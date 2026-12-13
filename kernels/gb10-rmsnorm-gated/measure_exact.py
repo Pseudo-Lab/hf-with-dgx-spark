@@ -21,11 +21,11 @@ def bit_differences(a, b):
     return torch.count_nonzero(a.view(torch.int16) != b.view(torch.int16)).item()
 
 
-def stress(package):
+def stress(package, *, candidate=None, dtypes=(torch.bfloat16, torch.float16)):
     torch.manual_seed(110)
     report = []
     sizes = (1, 32, 128, 255, 256, 257, 32768, 131072)
-    for dtype in (torch.bfloat16, torch.float16):
+    for dtype in dtypes:
         layer = Qwen4MoeTextRMSNormGated(128, activation="sigmoid").cuda().to(dtype)
         for case in ("small", "scaled", "wide_gate", "mixed_exponents", "finite_bits"):
             differences = elements = 0
@@ -48,7 +48,11 @@ def stress(package):
                     v = bits.view(dtype)
                     x = torch.where(v.isfinite(), v, 0.0)
                 expected = layer(x, g)
-                actual = package.rms_norm_gated_exact(x, g, layer.weight, checked=False)
+                actual = (
+                    package.rms_norm_gated_exact(x, g, layer.weight, checked=False)
+                    if candidate is None
+                    else candidate(x, g, layer.weight)
+                )
                 differences += bit_differences(expected, actual)
                 elements += x.numel()
             report.append(
@@ -62,7 +66,7 @@ def stress(package):
     return {"seed": 110, "rows": sizes, "results": report}
 
 
-def latency():
+def latency(*, extra=()):
     torch.manual_seed(42)
     base = Qwen4MoeTextRMSNormGated(128, activation="sigmoid").eval().cuda().bfloat16()
     layers = {"eager": base}
@@ -70,6 +74,7 @@ def latency():
         ("legacy", "RMSNormGated"),
         ("ordered", "RMSNormGatedOrdered"),
         ("checked", "RMSNormGatedExact"),
+        *extra,
     ):
         layer = copy.deepcopy(base)
         repo = kernels.LocalLayerRepository(BUILD, layer_name=name)

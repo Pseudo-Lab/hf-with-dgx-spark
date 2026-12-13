@@ -19,7 +19,7 @@ import quality as q
 LAYERS = {"ordered": "RMSNormGatedOrdered", "checked": "RMSNormGatedExact"}
 
 
-def bind(model, old):
+def bind(model, old, layers=LAYERS):
     old("baseline")
     norms = [
         block.linear_attn.norm
@@ -28,7 +28,7 @@ def bind(model, old):
     ]
     forwards = {"baseline": [n.forward for n in norms]}
     package = kernels.get_local_kernel(b.ROOT / "build")
-    for name, layer in LAYERS.items():
+    for name, layer in layers.items():
         repo = kernels.LocalLayerRepository(b.ROOT / "build", layer_name=layer)
         with kernels.use_kernel_mapping({"RMSNormGated": {"cuda": repo}}):
             for norm in norms:
@@ -121,12 +121,14 @@ def regressions(model, tok, select, base, out):
 
 
 @torch.inference_mode()
-def long_answers(model, tok, select, base, out):
-    select("checked")
+def long_answers(
+    model, tok, select, base, out, *, candidate="checked", audit_type=Audit
+):
+    select(candidate)
     ref = read(base / "quality/answers.json")
     report = {}
     for name, prompt in b.PROMPTS.items():
-        audit = Audit()
+        audit = audit_type()
         with audit.watch():
             result = q.answer(model, tok, q.encode(tok, prompt), ref["limit"])
         row = {
@@ -137,7 +139,7 @@ def long_answers(model, tok, select, base, out):
             "audit": audit.results(),
         }
         if audit.calls != 30 * result["length_with_eos"]:
-            raise RuntimeError("Some gated norms did not run the ordered kernel")
+            raise RuntimeError("Some gated norms did not run the candidate kernel")
         report[name] = row
         print(name, row, file=sys.stderr)
         q.save(out / "long.json", report)
@@ -154,13 +156,13 @@ def score_bits(scores):
 
 
 @torch.inference_mode()
-def quality(model, tok, select, base, out):
+def quality(model, tok, select, base, out, *, candidate="checked", audit_type=Audit):
     """Re-score the entire previous test panel with a fresh eager pass."""
     info = base / "quality"
     letter_ids = [tok.encode(c, add_special_tokens=False)[0] for c in q.LETTERS]
     cfg = q.greedy(model, 1)
     cfg.return_dict_in_generate = cfg.output_scores = True
-    audit = Audit()
+    audit = audit_type()
     with audit.watch(), (out / "exam.jsonl").open("w") as log:
         for i, (case, prior) in enumerate(
             zip(q.questions(), rows_from(info / "kmmlu.jsonl"), strict=True)
@@ -171,7 +173,7 @@ def quality(model, tok, select, base, out):
             inputs = q.encode(tok, prompt)
             row = {"subject": subject, "row": index}
             scores = {}
-            for mode in ("baseline", "checked"):
+            for mode in ("baseline", candidate):
                 select(mode)
                 ans = model.generate(**inputs, generation_config=cfg)
                 scores[mode] = ans.scores[0]
@@ -190,22 +192,22 @@ def quality(model, tok, select, base, out):
                 print("KMMLU", i + 1, file=sys.stderr)
     exam = rows_from(out / "exam.jsonl")
     if audit.calls != len(exam) * 30:
-        raise RuntimeError("Unexpected number of checked prefill layers")
+        raise RuntimeError("Unexpected number of candidate prefill layers")
     qa = {
         "audit": audit.results(),
         "cases": len(exam),
         "identical_tokens": sum(
-            r["baseline"]["id"] == r["checked"]["id"] for r in exam
+            r["baseline"]["id"] == r[candidate]["id"] for r in exam
         ),
         "identical_vocab_scores": sum(r["all_scores_equal"] for r in exam),
     }
-    for mode in ("baseline", "checked"):
+    for mode in ("baseline", candidate):
         qa[mode] = {
             k: sum(r[mode][k] for r in exam)
             for k in ("correct", "choice_correct", "matches_prior_baseline")
         }
     print("KMMLU summary", qa, file=sys.stderr)
-    audit = Audit()
+    audit = audit_type()
     items = []
     tokens = 0
     with audit.watch():
@@ -221,10 +223,10 @@ def quality(model, tok, select, base, out):
                 raise ValueError("JSON exercise changed")
             inputs = q.encode(tok, prompt)
             row = {"case": i, "task": task}
-            for mode in ("baseline", "checked"):
+            for mode in ("baseline", candidate):
                 select(mode)
                 ans = q.answer(model, tok, inputs, 48)
-                if mode == "checked":
+                if mode == candidate:
                     tokens += ans["length_with_eos"]
                 grade = {
                     "text": ans["text"],
@@ -238,16 +240,16 @@ def quality(model, tok, select, base, out):
                 }
             items.append(row)
     if audit.calls != tokens * 30:
-        raise RuntimeError("Unexpected number of checked JSON layers")
+        raise RuntimeError("Unexpected number of candidate JSON layers")
     summary = {
         "audit": audit.results(),
         "cases": len(items),
         "tokens": tokens,
         "identical_sequences": sum(
-            r["baseline"]["ids_sha256"] == r["checked"]["ids_sha256"] for r in items
+            r["baseline"]["ids_sha256"] == r[candidate]["ids_sha256"] for r in items
         ),
     }
-    for mode in ("baseline", "checked"):
+    for mode in ("baseline", candidate):
         summary[mode] = {
             k: sum(r[mode][k] for r in items)
             for k in ("correct", "matches_prior_baseline")
@@ -299,9 +301,9 @@ def logits(model, tok, select, base, out):
     q.save(out / "scores.json", results)
 
 
-def timing_summary(runs):
+def timing_summary(runs, modes=("baseline", "ordered", "checked")):
     result = {}
-    for mode in ("baseline", "ordered", "checked"):
+    for mode in modes:
         row = {
             k: statistics.median(r[mode][k] for r in runs)
             for k in ("ttft_ms", "decode_tok_s", "total_ms")
@@ -321,9 +323,10 @@ def timing_summary(runs):
 
 
 @torch.inference_mode()
-def speed(model, tok, select, base, out):
+def speed(model, tok, select, base, out, *, orders=None):
     reference = read(base / "generation.json")["cases"]
-    orders = list(itertools.permutations(("baseline", "ordered", "checked"))) * 2
+    if orders is None:
+        orders = list(itertools.permutations(("baseline", "ordered", "checked"))) * 2
     results = {}
     for name, prompt in b.PROMPTS.items():
         inputs = q.encode(tok, prompt)
@@ -345,7 +348,7 @@ def speed(model, tok, select, base, out):
             "input_tokens": inputs["input_ids"].shape[-1],
             "new_tokens": 32,
             "warmup": 1,
-            "summary": timing_summary(runs),
+            "summary": timing_summary(runs, orders[0]),
             "runs": runs,
         }
         q.save(out / "timings.json", results)
