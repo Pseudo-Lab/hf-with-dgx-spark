@@ -32,11 +32,20 @@ x = torch.randn(32, 128, device="cuda", dtype=torch.bfloat16)
 gate = torch.randn_like(x)
 w = torch.ones_like(x[0])
 with torch.inference_mode():
-    y = k.rms_norm_gated_exact(x, gate, w)
+    y = k.rms_norm_gated_gb10(x, gate, w)
 ```
 
 Use the Transformers mapping key `RMSNormGated` with one of these layers.
 
+- `RMSNormGatedGB10` targets inference on NVIDIA GB10, PyTorch
+  2.14.1+cu130 (commit `5c488690`) and Triton 3.8.0. It requires contiguous
+  16-byte aligned BF16 tensors on the current device, width 128, sigmoid,
+  epsilon 1e-6, fewer than 2^29 elements and autocast disabled. The first
+  call builds a 256 KiB FP32 table covering every BF16 gate pattern and
+  checks a synthetic input once per device. Subsequent calls launch a
+  single warp per row with an explicit reduction tree and BF16 rounding
+  at both layer boundaries. Unsupported cases and a failed bit check use
+  eager alone. Warm up before CUDA graph capture.
 - `RMSNormGatedExact` runs the ordered kernel and the eager reference. It
   checks the output bit patterns and substitutes the reference at every
   mismatch. The extra reference pass adds latency.

@@ -3,6 +3,7 @@ from torch import nn
 
 from .exact import rms_norm_gated_exact
 from .op import rms_norm_gated
+from .single import rms_norm_gated_gb10
 
 
 class RMSNormGated(nn.Module):
@@ -46,4 +47,20 @@ class RMSNormGatedOrdered(nn.Module):
         )
 
 
-__all__ = ["RMSNormGated", "RMSNormGatedExact", "RMSNormGatedOrdered"]
+class RMSNormGatedGB10(nn.Module):
+    """Pinned BF16 inference with an exact FP32 sigmoid lookup."""
+
+    has_backward = False
+
+    def forward(self, hidden_states: torch.Tensor, gate: torch.Tensor) -> torch.Tensor:
+        return rms_norm_gated_gb10(
+            hidden_states, gate, self.weight, self.variance_epsilon, self.activation
+        )
+
+
+__all__ = [
+    "RMSNormGated",
+    "RMSNormGatedExact",
+    "RMSNormGatedGB10",
+    "RMSNormGatedOrdered",
+]
