@@ -48,3 +48,13 @@ def test_pairing_and_output_mismatch(bench):
     assert report["paired_total_reduction_pct"] == pytest.approx(5.0)
     assert report["paired_total_q1_q3_pct"] == pytest.approx([-2.5, 12.5])
     assert report["triton_faster_pairs"] == report["identical_pairs"] == 1
+
+
+def test_replay_preserves_unforced_predictions(bench):
+    predictions = []
+    force = bench.ReplayTokens(2, [2, 1], predictions)
+    first = force(torch.tensor([[8, 9]]), torch.tensor([[4.0, 3.0, 2.0]]))
+    second = force(torch.tensor([[8, 9, 2]]), torch.tensor([[1.0, 2.0, 5.0]]))
+    assert predictions == [0, 2]
+    assert first.argmax().item() == 2
+    assert second.argmax().item() == 1

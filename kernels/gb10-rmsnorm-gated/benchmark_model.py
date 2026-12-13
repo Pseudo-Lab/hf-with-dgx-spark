@@ -21,6 +21,7 @@ from huggingface_hub import snapshot_download
 from transformers import (
     AutoTokenizer,
     GenerationConfig,
+    LogitsProcessor,
     Qwen4MoeForConditionalGeneration,
 )
 
@@ -112,7 +113,49 @@ class TokenTimer:
         pass
 
 
-def generate(model, inputs, count):
+class ReplayTokens(LogitsProcessor):
+    """Force a known sequence after computing the full logits at each step."""
+
+    def __init__(self, prompt_length, ids, predictions=None):
+        self.prompt_length = prompt_length
+        self.ids = ids
+        self.predictions = predictions
+
+    def __call__(self, input_ids, scores):
+        token = self.ids[input_ids.shape[-1] - self.prompt_length]
+        if self.predictions is not None:
+            # Inspect each path's own top choice only during untimed warmup.
+            self.predictions.append(scores.argmax(dim=-1).item())
+        scores.fill_(-torch.inf)
+        scores[:, token] = 0
+        return scores
+
+
+def replay_sequences(path, count):
+    source = json.loads(path.read_bytes())
+    if (
+        source["model"] != MODEL
+        or source["revision"] != REVISION
+        or source["new_tokens"] != count
+        or source["generation"] != "greedy, fixed length"
+    ):
+        raise ValueError("Replay requires a matching greedy generation report")
+    result = {}
+    for name, prompt in PROMPTS.items():
+        case = source["cases"][name]
+        idx = case["pairs"][0]["baseline"]["output"]
+        ids = case["output_token_ids"][idx]
+        if (
+            case["prompt_sha256"] != hashlib.sha256(prompt.encode()).hexdigest()
+            or len(ids) != count
+            or not all(type(token) is int and token >= 0 for token in ids)
+        ):
+            raise ValueError(f"Invalid prompt or tokens for {name}")
+        result[name] = ids
+    return result
+
+
+def generate(model, inputs, count, replay=None, predictions=None):
     config = GenerationConfig(
         do_sample=False,
         min_new_tokens=count,
@@ -123,15 +166,24 @@ def generate(model, inputs, count):
         eos_token_id=model.generation_config.eos_token_id,
         pad_token_id=model.generation_config.pad_token_id,
     )
+    options = {}
+    if replay is not None:
+        options["logits_processor"] = [
+            ReplayTokens(inputs["input_ids"].shape[1], replay, predictions)
+        ]
     timer = TokenTimer()
     torch.cuda.synchronize()
     start = perf_counter_ns()
-    output = model.generate(**inputs, generation_config=config, streamer=timer)
+    output = model.generate(
+        **inputs, generation_config=config, streamer=timer, **options
+    )
     torch.cuda.synchronize()
     end = perf_counter_ns()
     ids = output[0, inputs["input_ids"].shape[1] :].tolist()
     if len(ids) != count or len(timer.times) != count + 1:
         raise RuntimeError("Unexpected number of generated tokens or streamer events")
+    if replay is not None and ids != replay[:count]:
+        raise RuntimeError("Generated IDs do not match the requested replay")
     first = timer.times[1]
     return ids, {
         "ttft_ms": (first - start) / 1e6,
@@ -161,7 +213,7 @@ def summarize(pairs):
     return medians
 
 
-def benchmark(model, tokenizer, prompt, select, norm_count, args):
+def benchmark(model, tokenizer, prompt, select, norm_count, args, replay=None):
     inputs = tokenizer.apply_chat_template(
         [{"role": "user", "content": prompt}],
         enable_thinking=False,
@@ -173,14 +225,15 @@ def benchmark(model, tokenizer, prompt, select, norm_count, args):
     # Probe the prefill and one decode step. Do not instrument timed runs.
     jit = kernels.get_local_kernel(ROOT / "build").op._gated_rms
     probes = {}
+    predictions = {mode: [] for mode in MODES} if replay is not None else {}
     for mode in MODES:
         select(mode)
         with patch.object(jit, "run", wraps=jit.run) as launch:
-            generate(model, inputs, 2)
+            generate(model, inputs, 2, replay)
         probes[mode] = launch.call_count
         if launch.call_count != (0 if mode == "baseline" else 2 * norm_count):
             raise RuntimeError(f"Unexpected Triton dispatch count: {probes}")
-        generate(model, inputs, args.tokens)
+        generate(model, inputs, args.tokens, replay, predictions.get(mode))
 
     pairs, outputs = [], []
     for i in range(args.pairs):
@@ -188,7 +241,7 @@ def benchmark(model, tokenizer, prompt, select, norm_count, args):
         pair = {"order": list(order)}
         for mode in order:
             select(mode)
-            ids, sample = generate(model, inputs, args.tokens)
+            ids, sample = generate(model, inputs, args.tokens, replay)
             if ids not in outputs:
                 outputs.append(ids)
             sample["output"] = outputs.index(ids)
@@ -199,6 +252,7 @@ def benchmark(model, tokenizer, prompt, select, norm_count, args):
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
         "input_tokens": inputs["input_ids"].shape[1],
         "probe_launches": probes,
+        **({"warmup_unforced_top1": predictions} if predictions else {}),
         "output_token_ids": outputs,
         "summary": summarize(pairs),
         "pairs": pairs,
@@ -209,6 +263,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tokens", type=int, default=32)
     parser.add_argument("--pairs", type=int, default=12)
+    parser.add_argument(
+        "--replay",
+        type=Path,
+        help="Force the first baseline output in a generation JSON",
+    )
     args = parser.parse_args()
     if args.tokens < 2 or args.pairs < 2 or args.pairs % 2:
         parser.error("Use >=2 tokens and a positive even number of pairs")
@@ -216,6 +275,7 @@ def main():
         raise RuntimeError("Expected compute capability 12.1")
     if OP.read_bytes() != (ROOT / "build/torch-cuda/op.py").read_bytes():
         raise RuntimeError("Rebuild the kernel after changing op.py")
+    replay = replay_sequences(args.replay, args.tokens) if args.replay else {}
     torch.set_num_threads(4)
     torch.manual_seed(42)
     checkpoint = Path(
@@ -291,11 +351,16 @@ def main():
         "pairs_per_prompt": args.pairs,
         "cases": {},
     }
+    if args.replay:
+        report["generation"] = "fixed baseline token replay"
+        report["source_sha256"] = hashlib.sha256(args.replay.read_bytes()).hexdigest()
     print(report, file=sys.stderr, flush=True)
     torch.cuda.reset_peak_memory_stats()
     with torch.inference_mode():
         for name, prompt in PROMPTS.items():
-            result = benchmark(model, tokenizer, prompt, select, norm_count, args)
+            result = benchmark(
+                model, tokenizer, prompt, select, norm_count, args, replay.get(name)
+            )
             print(name, result["summary"], file=sys.stderr, flush=True)
             report["cases"][name] = result
     report["peak_cuda_allocated_bytes"] = torch.cuda.max_memory_allocated()

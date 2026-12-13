@@ -43,7 +43,7 @@ out=../../reports/qwen4-gb10/gb10-02
 mkdir "$out" && python check_qwen4.py > "$out/block.jsonl" && python measure.py > "$out/latency.json"
 ```
 
-`measure.py`는 동일한 입력으로 Transformers 기본 실행, TorchInductor, 로컬 커널을 비교합니다. 세 경로의 출력 검증에 실패하면 측정을 중단합니다. 장비별 결과 파일과 특이사항을 PR에 첨부합니다. 토큰, 가중치, 빌드 산출물은 커밋하지 않습니다.
+`measure.py`는 동일한 입력으로 Transformers 기본 실행, TorchInductor, 로컬 커널을 비교합니다. 세 경로의 출력 검증에 실패하면 측정을 중단합니다. 장비별 결과 파일과 특이사항을 PR에 첨부합니다. 인증 토큰, 가중치, 빌드 산출물은 커밋하지 않습니다.
 
 ## 4. 전체 모델에서 32토큰 생성 비교
 
@@ -65,6 +65,17 @@ HF_HUB_OFFLINE=1 python benchmark_model.py --tokens 32 --pairs 12 > "$out/genera
 - 결과를 비교하기 전에 `probe_launches`가 입력별로 기본 0회, Triton 60회인지 확인합니다. 2토큰을 생성하면서 선형 어텐션 블록 30개에서 프리필과 디코딩을 각각 한 번씩 검사합니다.
 - `pairs`는 실행 순서와 실측값을 담습니다. `output`은 같은 입력의 `output_token_ids` 배열을 가리키는 0부터 시작하는 인덱스입니다. `identical_pairs`가 반복 횟수보다 작으면 토큰 차이를 함께 보고해 주세요.
 - `paired_total_reduction_pct`는 쌍별 전체 시간 단축률의 중앙값입니다. 양수면 빨라졌고 음수면 느려졌습니다. 같은 조건에서 반복해도 클럭과 시스템 부하에 따라 달라질 수 있습니다.
+
+### 생성한 토큰이 다를 때
+
+두 경로가 서로 다른 문장을 생성하면 이후 입력도 달라집니다. 추가 비교에서는 각 프롬프트의 첫 번째 기본 실행에서 나온 토큰을 두 경로에 동일한 순서로 공급합니다. 입력 파일을 덮어쓰지 않도록 별도 파일에 기록합니다.
+
+```bash
+HF_HUB_OFFLINE=1 python benchmark_model.py --tokens 32 --pairs 12 \
+  --replay "$out/generation.json" > "$out/replay.json"
+```
+
+매 단계에서 전체 모델이 다음 토큰 점수를 계산한 후 `ReplayTokens`가 지정한 토큰만 선택할 수 있게 합니다. 두 경로 모두 같은 처리 비용이 추가됩니다. 이 보조 실험에서 생성한 토큰은 강제로 일치하므로 자연 생성의 정확성 판단에 사용하지 않습니다. 예열 중에만 강제 선택 직전 각 경로의 1순위 토큰을 `warmup_unforced_top1`에 기록합니다. `source_sha256`은 사용한 `generation.json`의 해시입니다.
 
 ## 구현 범위와 배포
 
