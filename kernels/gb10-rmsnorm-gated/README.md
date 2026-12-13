@@ -45,6 +45,27 @@ mkdir "$out" && python check_qwen4.py > "$out/block.jsonl" && python measure.py 
 
 `measure.py`는 동일한 입력으로 Transformers 기본 실행, TorchInductor, 로컬 커널을 비교합니다. 세 경로의 출력 검증에 실패하면 측정을 중단합니다. 장비별 결과 파일과 특이사항을 PR에 첨부합니다. 토큰, 가중치, 빌드 산출물은 커밋하지 않습니다.
 
+## 4. 전체 모델에서 32토큰 생성 비교
+
+앞 단계와 같은 가상환경과 커널 빌드를 사용합니다. 첫 장비에서는 128GB 통합 메모리의 GB10에서 실행했습니다. Hugging Face 캐시에 가중치 약 114GB가 필요하며, 실행 중 이 디렉터리의 `.local/`에 약 41GB짜리 임시 파일을 만듭니다. 다른 대형 모델은 동시에 실행하지 않는 편이 좋습니다.
+
+```bash
+hf download Qwen/Qwen4-35B-A3B \
+  --revision c93e56b88723044caa5fb44d752795e41f7a0cc8 \
+  --include '*.safetensors' --include 'model.safetensors.index.json' \
+  --include 'config.json' --include 'generation_config.json' \
+  --include 'tokenizer-compat/*' --max-workers 5
+
+# 3단계에서 정한 장비별 경로를 사용합니다.
+HF_HUB_OFFLINE=1 python benchmark_model.py --tokens 32 --pairs 12 > "$out/generation.json"
+```
+
+[측정 스크립트](benchmark_model.py)는 모델을 한 번 로드하고 두 경로에서 같은 BF16 가중치를 사용합니다. PLE의 대형 n-gram 임베딩 테이블만 CPU에서 파일로 매핑해 읽고, 나머지 파라미터는 GPU에 둡니다. 입력은 짧은 한국어 질문과 `op.py`를 포함한 코드 설명 요청입니다. 모델 리비전, [공식 호환 토크나이저](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8/tokenizer-compat), 프롬프트와 커널 소스를 고정해야 입력이 같습니다.
+
+- 결과를 비교하기 전에 `probe_launches`가 입력별로 기본 0회, Triton 60회인지 확인합니다. 2토큰을 생성하면서 선형 어텐션 블록 30개에서 프리필과 디코딩을 각각 한 번씩 검사합니다.
+- `pairs`는 실행 순서와 실측값을 담습니다. `output`은 같은 입력의 `output_token_ids` 배열을 가리키는 0부터 시작하는 인덱스입니다. `identical_pairs`가 반복 횟수보다 작으면 토큰 차이를 함께 보고해 주세요.
+- `paired_total_reduction_pct`는 쌍별 전체 시간 단축률의 중앙값입니다. 양수면 빨라졌고 음수면 느려졌습니다. 같은 조건에서 반복해도 클럭과 시스템 부하에 따라 달라질 수 있습니다.
+
 ## 구현 범위와 배포
 
 - 빠른 경로는 연속 CUDA 텐서, 동일한 BF16 또는 FP16 자료형, 마지막 차원 128, sigmoid, 추론 조건에서 사용합니다. 입력과 게이트의 모양은 같아야 하고 가중치는 길이 128의 벡터입니다.
