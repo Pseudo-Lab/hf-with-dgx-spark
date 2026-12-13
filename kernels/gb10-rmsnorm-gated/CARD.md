@@ -32,9 +32,25 @@ x = torch.randn(32, 128, device="cuda", dtype=torch.bfloat16)
 gate = torch.randn_like(x)
 w = torch.ones_like(x[0])
 with torch.inference_mode():
-    y = k.rms_norm_gated(x, gate, w)
+    y = k.rms_norm_gated_exact(x, gate, w)
 ```
 
-The layer entry point is `layers.RMSNormGated`. Apply it to Qwen4 via the
-`RMSNormGated` mapping. See the
+Use the Transformers mapping key `RMSNormGated` with one of these layers.
+
+- `RMSNormGatedExact` runs the ordered kernel and the eager reference. It
+  checks the output bit patterns and substitutes the reference at every
+  mismatch. The extra reference pass adds latency.
+- `RMSNormGatedOrdered` uses the ordered kernel without a reference pass.
+  This is equivalent to `rms_norm_gated_exact(..., checked=False)`. It
+  follows the CUDA reduction order of PyTorch 2.14.1 for 128 channels.
+  Bitwise equivalence on unseen inputs is unverified.
+- `RMSNormGated` exposes the original experimental `rms_norm_gated`
+  implementation for previous benchmarks. It can change generated tokens.
+
+The ordered kernel requires SM 12.1 and 16-byte aligned inputs in addition
+to the conditions above. Other supported inputs use eager PyTorch. The
+checked guarantee is local to this layer for the same inputs in eager
+inference. Other model operations and sampling can still change outputs.
+
+See the
 [project](https://github.com/Pseudo-Lab/hf-with-dgx-spark) for reproduction instructions.

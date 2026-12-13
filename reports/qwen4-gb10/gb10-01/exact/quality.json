@@ -1,0 +1,40 @@
+{
+  "exam": {
+    "audit": {
+      "calls": 7500,
+      "elements": 4433141760,
+      "different_bits_before_correction": 0
+    },
+    "cases": 250,
+    "identical_tokens": 250,
+    "identical_vocab_scores": 250,
+    "baseline": {
+      "correct": 147,
+      "choice_correct": 164,
+      "matches_prior_baseline": 250
+    },
+    "checked": {
+      "correct": 147,
+      "choice_correct": 164,
+      "matches_prior_baseline": 250
+    }
+  },
+  "structured": {
+    "audit": {
+      "calls": 13680,
+      "elements": 454901760,
+      "different_bits_before_correction": 0
+    },
+    "cases": 32,
+    "tokens": 456,
+    "identical_sequences": 32,
+    "baseline": {
+      "correct": 21,
+      "matches_prior_baseline": 32
+    },
+    "checked": {
+      "correct": 21,
+      "matches_prior_baseline": 32
+    }
+  }
+}

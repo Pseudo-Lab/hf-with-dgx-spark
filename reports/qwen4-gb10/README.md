@@ -1,5 +1,7 @@
 # Qwen 4의 출력 게이트와 RMSNorm을 합치면 얼마나 빨라질까?
 
+> **후속 실험** · [출력 동등성을 확인한 새 커널과 검사 비용](exact.md)에서 최신 결과를 확인할 수 있다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
+
 2026-12-13 · NVIDIA GB10 1대 · [재현 가이드](../../kernels/gb10-rmsnorm-gated/README.md) · [자유 생성 원본](gb10-01/generation.json) · [동일 토큰 비교 원본](gb10-01/replay.json) · [단일 연산 원본](gb10-01/latency.json) · [블록 검증 원본](gb10-01/block.jsonl)
 
 **Qwen4-35B-A3B 전체 모델에서 32토큰 생성 시간은 짧은 질문에서 1.13%, 코드 설명 요청에서 1.89% 줄었다.** 기본 구현과 Triton을 연달아 실행한 쌍마다 단축률을 구한 뒤 중앙값을 취했다. 24쌍 중 23쌍에서 Triton이 더 빨랐다.
