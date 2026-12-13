@@ -259,23 +259,11 @@ def benchmark(model, tokenizer, prompt, select, norm_count, args, replay=None):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tokens", type=int, default=32)
-    parser.add_argument("--pairs", type=int, default=12)
-    parser.add_argument(
-        "--replay",
-        type=Path,
-        help="Force the first baseline output in a generation JSON",
-    )
-    args = parser.parse_args()
-    if args.tokens < 2 or args.pairs < 2 or args.pairs % 2:
-        parser.error("Use >=2 tokens and a positive even number of pairs")
+def load_runtime():
     if torch.cuda.get_device_capability(0) != (12, 1):
         raise RuntimeError("Expected compute capability 12.1")
     if OP.read_bytes() != (ROOT / "build/torch-cuda/op.py").read_bytes():
         raise RuntimeError("Rebuild the kernel after changing op.py")
-    replay = replay_sequences(args.replay, args.tokens) if args.replay else {}
     torch.set_num_threads(4)
     torch.manual_seed(42)
     checkpoint = Path(
@@ -300,6 +288,23 @@ def main():
         raise FileNotFoundError("Download all 33 Qwen4 BF16 shards before benchmarking")
     model = load_model(checkpoint)
     select, norm_count = bind_forwards(model)
+    return model, tokenizer, select, norm_count
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tokens", type=int, default=32)
+    parser.add_argument("--pairs", type=int, default=12)
+    parser.add_argument(
+        "--replay",
+        type=Path,
+        help="Force the first baseline output in a generation JSON",
+    )
+    args = parser.parse_args()
+    if args.tokens < 2 or args.pairs < 2 or args.pairs % 2:
+        parser.error("Use >=2 tokens and a positive even number of pairs")
+    replay = replay_sequences(args.replay, args.tokens) if args.replay else {}
+    model, tokenizer, select, norm_count = load_runtime()
     report = {
         "model": MODEL,
         "revision": REVISION,

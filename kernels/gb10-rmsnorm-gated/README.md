@@ -77,6 +77,38 @@ HF_HUB_OFFLINE=1 python benchmark_model.py --tokens 32 --pairs 12 \
 
 매 단계에서 전체 모델이 다음 토큰 점수를 계산한 후 `ReplayTokens`가 지정한 토큰만 선택할 수 있게 합니다. 두 경로 모두 같은 처리 비용이 추가됩니다. 이 보조 실험에서 생성한 토큰은 강제로 일치하므로 자연 생성의 정확성 판단에 사용하지 않습니다. 예열 중에만 강제 선택 직전 각 경로의 1순위 토큰을 `warmup_unforced_top1`에 기록합니다. `source_sha256`은 사용한 `generation.json`의 해시입니다.
 
+## 5. 출력 차이와 답변 품질 확인
+
+[원인 분석과 품질 리포트](../../reports/qwen4-gb10/quality.md)에서 비교 방법을 확인할 수 있습니다. 같은 장비에서 4단계의 `generation.json`을 먼저 만듭니다. 다음 명령으로 [HAE-RAE의 KMMLU](https://huggingface.co/datasets/HAERAE-HUB/KMMLU) 테스트 파일 5개만 추가로 받습니다. 문항과 보기는 로컬 캐시에서 읽습니다.
+
+```bash
+hf download HAERAE-HUB/KMMLU --repo-type dataset \
+  --revision d61b3f19e552c576bf5960dd24289763edc36a88 \
+  data/Computer-Science-test.csv data/Information-Technology-test.csv \
+  data/Education-test.csv data/korean-history-test.csv data/math-test.csv
+
+HF_HUB_OFFLINE=1 python evaluate.py --reference "$out/generation.json" --out "$out/quality"
+```
+
+새 디렉터리에 결과를 기록합니다. 전체 모델을 한 번 로드하고 배치 1에서 두 경로를 교대로 선택합니다. [기본 측정](benchmark_model.py)과 같은 메모리 배치를 사용합니다. 진단 중에는 중간 텐서를 수집하므로 실행 시간을 속도 비교에 쓰지 않습니다.
+
+| 파일 | 점검할 내용 |
+| --- | --- |
+| `answers.json` | 원래 질문 두 개의 답변 전문, 종료 토큰, 첫 32토큰 ID와 길이. 길이 제한에 걸리면 `eos`가 거짓입니다. |
+| `kmmlu.jsonl` | 과목별 CSV의 0 기반 행 번호, 실제 첫 토큰과 정오, A~D 순서의 점수, 보기로 제한한 선택. 문항과 보기는 제외합니다. |
+| `diagnosis.json` | 동일한 토큰 이력에서 연산별 교체, 전문가 선택, 후보 점수, 첫 수치 차이와 sigmoid 전수 비교. 토큰 위치는 1부터, 레이어와 채널은 0부터 셉니다. |
+| `exam_changes.json` | 두 채점 방식 중 하나라도 정오가 달라진 문항에서 정규화, sigmoid, 라우팅을 분리해 재검사한 결과. |
+| `checks.jsonl` | 정수 배열 생성 과제의 입력, 계산한 정답, 출력과 정오. 배열 순서와 정수 자료형까지 검사합니다. |
+| `check_changes.json` | 정오가 달라진 배열 과제의 첫 분기 위치와 두 후보의 점수. |
+| `summary.json` | 두 경로에서 맞힌 수, 정답에서 오답으로 바뀐 수(`lost`), 오답에서 정답으로 바뀐 수(`gained`)와 앞선 측정의 출력 일치 여부. |
+
+기존 결과를 다시 채점하려면 아래 명령을 실행합니다. 모델은 로드하지 않습니다. 고정된 KMMLU 파일을 읽어 문항 ID와 정오를 확인하고 `summary.json`만 다시 씁니다.
+
+```bash
+HF_HUB_OFFLINE=1 python evaluate.py --reference "$out/generation.json" \
+  --out "$out/quality" --summary-only
+```
+
 ## 구현 범위와 배포
 
 - 빠른 경로는 연속 CUDA 텐서, 동일한 BF16 또는 FP16 자료형, 마지막 차원 128, sigmoid, 추론 조건에서 사용합니다. 입력과 게이트의 모양은 같아야 하고 가중치는 길이 128의 벡터입니다.
