@@ -20,6 +20,12 @@
 | 방식 | 순환 스터디 → 실제 문제 선정 → 개선 → 독립 검증 → 공개 |
 | 목표 | Hugging Face 생태계에 재현 가능한 코드·테스트·문서와 PR 1~3건 기여 |
 
+## GB10에서 FlashAttention 4 타일 비교
+
+[실험 보고서](reports/flash-attn4-gb10/README.md) · [FlashAttention 원리](reports/flash-attn4-gb10/basics.md) · [실험 코드](kernels/flash-attn4-gb10/README.md) · [전체 결과표](reports/flash-attn4-gb10/results.md)
+
+Hugging Face의 FlashAttention 4에서 입력 630개로 타일 6종을 비교하고 새 입력 44개에서 후보를 검증했습니다. 큰 헤드에서 기본 타일이 GB10의 블록당 공유 메모리 한도를 넘는 원인을 조사했습니다. 이후 Dao 구현과 겹치는 부분을 확인하고 실험을 종료했습니다.
+
 ## 왜 하나요?
 
 새 모델을 실행하면 다음과 같은 질문을 만나게 됩니다.

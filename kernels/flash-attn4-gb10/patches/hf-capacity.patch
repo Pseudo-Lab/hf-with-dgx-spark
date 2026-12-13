@@ -1,0 +1,91 @@
+diff --git a/flash-attn4/tests/test_sm12x_capacity.py b/flash-attn4/tests/test_sm12x_capacity.py
+new file mode 100644
+index 0000000..50ac02d
+--- /dev/null
++++ b/flash-attn4/tests/test_sm12x_capacity.py
+@@ -0,0 +1,41 @@
++import importlib
++
++import kernels
++import pytest
++import torch
++
++
++flash_attn4 = kernels.get_kernel("kernels-community/flash-attn4", version=2)
++
++pytestmark = [
++    pytest.mark.kernels_ci,
++    pytest.mark.skipif(
++        not torch.cuda.is_available() or torch.cuda.get_device_capability() not in ((12, 0), (12, 1)),
++        reason="requires SM12x",
++    ),
++]
++
++
++def check_attention(q, k, v):
++    out, lse = flash_attn4.flash_attn_func(q, k, v, return_lse=True)
++    scores = (q.transpose(1, 2).float() @ k.transpose(1, 2).float().transpose(-1, -2)) * q.shape[-1] ** -0.5
++    ref = (scores.softmax(-1) @ v.transpose(1, 2).float()).transpose(1, 2)
++    torch.testing.assert_close(out.float(), ref, atol=2e-2, rtol=2e-2)
++    torch.testing.assert_close(lse, scores.logsumexp(-1), atol=2e-3, rtol=2e-3)
++
++
++@pytest.mark.parametrize("head_dim", [208, 256])
++def test_sm12x_large_head_dim(head_dim):
++    torch.manual_seed(53)
++    q = torch.randn((1, 129, 4, head_dim), device="cuda", dtype=torch.bfloat16)
++    k = torch.randn((1, 257, 4, head_dim), device="cuda", dtype=torch.bfloat16)
++    v = torch.randn_like(k)
++    check_attention(q, k, v)
++
++
++def test_sm12x_explicit_tile_over_capacity():
++    interface = importlib.import_module(flash_attn4.flash_attn_func.__module__)
++    q = torch.randn((1, 129, 4, 256), device="cuda", dtype=torch.bfloat16)
++    k = torch.randn((1, 257, 4, 256), device="cuda", dtype=torch.bfloat16)
++    with pytest.raises(ValueError, match="exceeding 101376"):
++        interface._flash_attn_fwd(q, k, k, tile_mn=(128, 64))
+diff --git a/flash-attn4/torch-ext/flash_attn4/interface.py b/flash-attn4/torch-ext/flash_attn4/interface.py
+index bb0147b..0386b75 100644
+--- a/flash-attn4/torch-ext/flash_attn4/interface.py
++++ b/flash-attn4/torch-ext/flash_attn4/interface.py
+@@ -288,6 +288,17 @@ def num_splits_heuristic(total_mblocks, num_SMs, num_n_blocks, max_splits):
+     return min(num_SMs // total_mblocks, max_splits, num_n_blocks)
+
+
++def _sm12x_fwd_smem_bytes(head_dim, head_dim_v, tile_m, tile_n):
++    # SM12x forward uses 16-bit elements, 16-element padding, and 1 KiB alignment.
++    qk_row_bytes = ((head_dim + 15) // 16) * 32
++    v_row_bytes = ((head_dim_v + 15) // 16) * 32
++    qkv_bytes = sum(
++        ((size + 1023) // 1024) * 1024
++        for size in (tile_m * qk_row_bytes, tile_n * qk_row_bytes, tile_n * v_row_bytes)
++    )
++    return max(qkv_bytes, tile_m * v_row_bytes)
++
++
+ def _get_fwd_config(
+     *,
+     arch: int,
+@@ -333,6 +344,21 @@ def _get_fwd_config(
+     else:
+         cfg = FwdConfig(tile_mn[0], tile_mn[1], cfg.mma_pv_is_rs, cfg.intra_wg_overlap)
+
++    if arch in (120, 121):
++        capacity = 99 * 1024
++        if tile_mn is None and head_dim == head_dim_v and _sm12x_fwd_smem_bytes(
++            head_dim, head_dim_v, cfg.m_block_size, cfg.n_block_size
++        ) > capacity:
++            cfg = FwdConfig(64, 64, True, True)
++        shared_bytes = _sm12x_fwd_smem_bytes(
++            head_dim, head_dim_v, cfg.m_block_size, cfg.n_block_size
++        )
++        if shared_bytes > capacity:
++            raise ValueError(
++                f"SM{arch} forward tile {cfg.m_block_size}x{cfg.n_block_size} "
++                f"requires {shared_bytes} shared-memory bytes, exceeding {capacity}"
++            )
++
+     tile_m, tile_n = cfg.m_block_size, cfg.n_block_size
+     if mma_pv_is_rs is None:
+         mma_pv_is_rs = cfg.mma_pv_is_rs
