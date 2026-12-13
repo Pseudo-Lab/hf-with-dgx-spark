@@ -1,0 +1,2 @@
+{"model": "Qwen/Qwen4-35B-A3B", "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8", "block": "model.language_model.layers.0.linear_attn", "tokens": 1, "dtype": "torch.bfloat16", "seed": 42, "max_abs": 0.0, "triton_launches": 1, "mismatches": 0}
+{"model": "Qwen/Qwen4-35B-A3B", "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8", "block": "model.language_model.layers.0.linear_attn", "tokens": 64, "dtype": "torch.bfloat16", "seed": 42, "max_abs": 0.0, "triton_launches": 1, "mismatches": 0}
