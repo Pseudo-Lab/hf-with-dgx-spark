@@ -22,11 +22,11 @@
 
 ## 첫 실험 · Qwen 4
 
-[실행 가이드](kernels/gb10-rmsnorm-gated/README.md) · [새 커널의 출력 동등성](reports/qwen4-gb10/exact.md) · [기존 커널 속도](reports/qwen4-gb10/README.md) · [출력 차이의 원인](reports/qwen4-gb10/quality.md)
+[실행 가이드](kernels/gb10-rmsnorm-gated/README.md) · [GB10 전용 커널 리포트](reports/qwen4-gb10/single.md) · [이전 검사 방식](reports/qwen4-gb10/exact.md) · [출력 차이의 원인](reports/qwen4-gb10/quality.md) · [첫 측정](reports/qwen4-gb10/README.md)
 
-Qwen4-35B-A3B의 선형 어텐션에서 정규화와 출력 게이트를 하나의 Triton 커널로 실행합니다. 기존 구현에서 답변이 달라진 원인을 추적해 합산 순서와 sigmoid 계산을 PyTorch에 맞췄습니다. 첫 장비에서 새 커널로 생성한 두 긴 답변 4,390토큰과 객관식·배열 282문항의 출력이 기본 모델과 일치했습니다.
+Qwen4-35B-A3B의 선형 어텐션 블록 30개에서 정규화와 출력 게이트를 하나의 Triton 커널로 실행합니다. `RMSNormGatedGB10`은 합산 순서를 고정하고 모든 BF16 게이트 값의 sigmoid를 장치마다 한 번 준비합니다. 검증한 환경에서는 추론 중 PyTorch 기준값을 다시 계산하지 않습니다.
 
-32토큰 생성 시간은 새 커널만 실행할 때 1.18~1.53% 줄었습니다. 레이어 출력을 매번 검사해 기준값과 일치시키는 모드는 0.40~0.49% 늘었습니다. 나머지 두 장비의 결과는 각자 별도 폴더에 기록합니다.
+첫 장비에서 32토큰을 생성하는 시간은 PyTorch 대비 1.51~1.55%, 매번 검사하던 커널 대비 1.64~1.99% 줄었습니다. 두 입력에서 레이어 출력 117,719,040개와 전체 어휘 점수 15,892,480개가 비트 단위로 일치했습니다. 나머지 두 장비의 결과는 각자 별도 폴더에 기록합니다.
 
 ## 왜 하나요?
 

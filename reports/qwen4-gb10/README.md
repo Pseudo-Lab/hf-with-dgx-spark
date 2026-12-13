@@ -1,6 +1,6 @@
 # Qwen 4의 출력 게이트와 RMSNorm을 합치면 얼마나 빨라질까?
 
-> **후속 실험** · [출력 동등성을 확인한 새 커널과 검사 비용](exact.md)에서 최신 결과를 확인할 수 있다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
+> **후속 실험** · [기준값 재계산을 없앤 GB10 커널](single.md)과 [이전 비트 검사 방식](exact.md)을 비교했다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
 
 2026-12-13 · NVIDIA GB10 1대 · [재현 가이드](../../kernels/gb10-rmsnorm-gated/README.md) · [자유 생성 원본](gb10-01/generation.json) · [동일 토큰 비교 원본](gb10-01/replay.json) · [단일 연산 원본](gb10-01/latency.json) · [블록 검증 원본](gb10-01/block.jsonl)
 

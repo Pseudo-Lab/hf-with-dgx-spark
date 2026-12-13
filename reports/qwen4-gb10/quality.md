@@ -1,6 +1,6 @@
 # Qwen 4에서 커널 교체가 답변에 미치는 영향
 
-> **후속 실험** · [출력 동등성을 확인한 새 커널과 검사 비용](exact.md)에서 최신 결과를 확인할 수 있다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
+> **후속 실험** · [기준값 재계산을 없앤 GB10 커널](single.md)과 [이전 비트 검사 방식](exact.md)을 비교했다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
 
 2026-12-13 · DGX Spark 한 대 · [속도 리포트](README.md) · [재현 절차](../../kernels/gb10-rmsnorm-gated/README.md) · [채점 요약](gb10-01/quality/summary.json) · [원시 데이터](gb10-01/quality)
 

@@ -2,7 +2,7 @@
 
 Qwen4-35B-A3B의 선형 어텐션 블록은 정규화한 값에 채널별 가중치와 sigmoid 게이트를 곱합니다. 이 디렉터리에는 세 연산을 한 번에 처리하는 Triton 구현, Hugging Face Kernels 빌드 설정, 원본과 비교하는 테스트가 있습니다.
 
-[출력 동등성 검증](../../reports/qwen4-gb10/exact.md) · [첫 측정 리포트](../../reports/qwen4-gb10/README.md) · [English kernel card](CARD.md) · [Transformers 구현](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen4_moe/modeling_qwen4_moe.py#L102-L120)
+[GB10 단일 커널 검증](../../reports/qwen4-gb10/single.md) · [기존 검사 비용](../../reports/qwen4-gb10/exact.md) · [첫 측정 리포트](../../reports/qwen4-gb10/README.md) · [English kernel card](CARD.md) · [Transformers 구현](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen4_moe/modeling_qwen4_moe.py#L102-L120)
 
 ## 1. 환경 준비
 
@@ -109,11 +109,11 @@ HF_HUB_OFFLINE=1 python evaluate.py --reference "$out/generation.json" \
   --out "$out/quality" --summary-only
 ```
 
-## 6. PyTorch와 같은 출력을 요구하는 경우
+## 6. GB10에서 기준값 재계산 없이 추론하기
 
-[동등성 실험 결과](../../reports/qwen4-gb10/exact.md) · [전용 커널](torch-ext/gb10_rmsnorm_gated/exact.py) · [전체 모델 검증 코드](verify_exact.py)
+[실측 리포트](../../reports/qwen4-gb10/single.md) · [커널 소스](torch-ext/gb10_rmsnorm_gated/single.py) · [전체 모델 검증 코드](verify_single.py)
 
-원래 실험의 입력과 결과를 재현할 수 있도록 `op.py`와 기존 진입점은 유지했습니다. **기본 구현과 같은 레이어 출력을 요구한다면 `rms_norm_gated_exact` 또는 `RMSNormGatedExact`를 명시적으로 사용하세요.** 1~2단계의 새 빌드가 필요합니다. 아래 예제는 로컬 패키지에서 실행됩니다.
+**Qwen4-35B-A3B의 BF16 추론에는 `RMSNormGatedGB10`을 명시적으로 선택하세요.** 1~2단계의 빌드를 사용합니다. 기존 입력과 측정 기록을 재현할 수 있도록 `op.py`와 기존 진입점은 유지했습니다.
 
 ```python
 from pathlib import Path
@@ -126,22 +126,25 @@ x = torch.randn(32, 128, device="cuda", dtype=torch.bfloat16)
 gate = torch.randn_like(x)
 weight = torch.ones_like(x[0])
 with torch.inference_mode():
-    y = package.rms_norm_gated_exact(x, gate, weight)
+    y = package.rms_norm_gated_gb10(x, gate, weight)
 ```
 
 | 레이어 이름 | 함수 | 동작 |
 | --- | --- | --- |
-| `RMSNormGatedExact` | `rms_norm_gated_exact(...)` | 새 커널과 PyTorch 기준값을 매번 계산하고 다른 비트 패턴을 기준값으로 교체합니다. |
+| `RMSNormGatedGB10` | `rms_norm_gated_gb10(...)` | 초기화 후 한 번의 커널 실행으로 결과를 냅니다. 조건을 벗어나면 PyTorch로 한 번 계산합니다. |
+| `RMSNormGatedExact` | `rms_norm_gated_exact(...)` | 이전 순서 고정 커널과 PyTorch 기준값을 매번 계산하고 다른 비트 패턴을 기준값으로 교체합니다. |
 | `RMSNormGatedOrdered` | `rms_norm_gated_exact(..., checked=False)` | 같은 합산 순서와 sigmoid를 적용한 단일 커널입니다. 매번 검사하는 비용을 생략하며 새로운 입력에서 동일성을 보장하지 않습니다. |
 | `RMSNormGated` | `rms_norm_gated(...)` | 3~5단계의 기존 비교용 구현입니다. 이전 측정에서 답변 차이가 있었습니다. |
 
-기본 검사는 같은 입력과 가중치를 받은 PyTorch eager `RMSNormGated`의 출력에 적용합니다. 지원하는 빠른 경로는 SM 12.1, 16바이트 정렬, 연속 BF16 또는 FP16, 폭 128, sigmoid 추론입니다. 기타 유효한 입력에는 PyTorch 계산을 사용합니다. 모델의 다른 연산, 샘플링, 다른 장치나 버전까지 같은 문장이 생성된다는 보장은 없습니다.
+GB10 전용 경로는 이 저장소의 PyTorch 2.14.1+cu130 빌드와 Triton 3.8.0을 확인합니다. 현재 GPU의 16바이트 정렬된 연속 BF16 입력과 가중치, 폭 128, sigmoid, `eps=1e-6`, 자동 혼합 정밀도와 기울기 추적을 끈 추론이 대상입니다. 입력 원소 수는 1 이상 2²⁹ 미만입니다. FP16과 SiLU 등 지원 범위 밖의 유효한 호출은 PyTorch로 처리합니다.
+
+처음 사용할 때 장치마다 256 KiB의 sigmoid 표를 만들고 합성 입력을 한 번 대조합니다. 초기 검사에서 비트 차이가 나면 해당 프로세스의 그 장치에서 전용 경로를 사용하지 않습니다. 지연 시간을 잴 때나 CUDA 그래프를 캡처할 때는 위 예제로 먼저 준비하세요. 최초 호출이 캡처 안에서 일어나면 해당 그래프에는 PyTorch 경로가 기록됩니다. 동등성 범위는 같은 텐서를 넣은 이 레이어의 반환값입니다.
 
 기존 최적화가 적용되지 않은 Qwen 4 모델을 `model`로 준비했다면 다음과 같이 연결합니다. 매핑의 키는 Transformers에서 조회하는 이름이고 `layer_name`은 로컬 패키지에서 선택하는 구현입니다.
 
 ```python
 repo = kernels.LocalLayerRepository(
-    Path("build").resolve(), layer_name="RMSNormGatedExact"
+    Path("build").resolve(), layer_name="RMSNormGatedGB10"
 )
 with kernels.use_kernel_mapping({"RMSNormGated": {"cuda": repo}}):
     for block in model.model.language_model.layers:
@@ -151,23 +154,23 @@ with kernels.use_kernel_mapping({"RMSNormGated": {"cuda": repo}}):
             )
 ```
 
-### 재현 명령
+### 전용 커널 검증 재현
 
 단일 연산 측정은 체크포인트 없이 실행할 수 있습니다. 전체 모델 비교에는 4~5단계의 Qwen 4와 KMMLU 캐시가 필요합니다. 저장소에 포함된 첫 장비의 원본 데이터를 읽으므로 이전 장비의 실험을 먼저 다시 실행할 필요는 없습니다.
 
 ```bash
-# 기여자별로 아직 사용하지 않은 출력 디렉터리를 지정합니다.
-dest=../../reports/qwen4-gb10/gb10-02/exact
-HF_HUB_OFFLINE=1 python verify_exact.py --out "$dest"
-# 위 프로세스가 종료된 후 실행합니다.
-python measure_exact.py > "$dest/operator.json"
+# gb10-02 또는 gb10-03 아래 아직 사용하지 않은 경로를 고릅니다.
+dest=../../reports/qwen4-gb10/gb10-02/single
+HF_HUB_OFFLINE=1 python verify_single.py --out "$dest" && python measure_single.py > "$dest/operator.json"
 ```
 
-`verify_exact.py`는 기존 정오 변경 문항, 긴 답변 두 개, 두 입력의 전체 어휘 점수, KMMLU 250문항과 정수 배열 32문항, 세 경로의 생성 시간을 차례로 검사합니다. 긴 답변은 저장된 기본 답변의 토큰 ID 해시, 본문과 종료 여부를 대조합니다. 원래 정답 여부와 별개로 기본 모델의 오답도 동일하게 재현되는지 확인합니다. 검사 중 불일치가 발견되면 결과를 검토하세요. 정해진 동등성 조건을 통과하지 못하면 종료 코드가 0이 아닙니다. GPU 메모리 부족을 피하려면 전체 모델을 사용하는 동안 다른 테스트와 빌드를 동시에 실행하지 마세요.
+- `verify_single.py`는 전체 모델을 한 번 로드합니다. 네 경로의 32토큰 생성 시간을 측정한 뒤 별도 실행에서 레이어 비트와 어휘 점수를 비교합니다. KMMLU 250문항과 정수 배열 32문항은 기본 경로와 새 커널로 다시 풉니다. 긴 답변은 새 커널로 종료 토큰까지 생성해 저장된 기본 답변과 대조합니다. 기준값 재계산, 동등성 검사 실패 또는 예상 호출 수의 차이는 오류로 처리합니다.
+- `measure_single.py`는 체크포인트 없이 실행할 수 있습니다. 역제곱근과 두 곱셈의 입력 범위를 순회하고 합성 텐서로 전체 레이어를 검사합니다. 실행 시간은 이 검사가 끝난 뒤 측정합니다. 명령을 따로 실행한다면 출력 폴더를 미리 만들고, 전체 모델을 사용하는 동안에는 다른 GPU 작업을 피하세요.
+- [이전 실험](../../reports/qwen4-gb10/exact.md)은 별도의 빈 경로를 지정해 `HF_HUB_OFFLINE=1 python verify_exact.py --out "$dest"`와 `python measure_exact.py > "$dest/operator.json"` 순서로 재현합니다.
 
 ## 구현 범위와 배포
 
-- 빠른 경로는 연속 CUDA 텐서, 동일한 BF16 또는 FP16 자료형, 마지막 차원 128, sigmoid, 추론 조건에서 사용합니다. 입력과 게이트의 모양은 같아야 하고 가중치는 길이 128의 벡터입니다.
+- 기존 세 구현의 빠른 경로는 연속 CUDA 텐서, 동일한 BF16 또는 FP16 자료형, 마지막 차원 128, sigmoid, 추론 조건에서 사용합니다. 입력과 게이트의 모양은 같아야 하고 가중치는 길이 128의 벡터입니다.
 - 나머지 지원 입력과 SiLU, 기울기 추적은 PyTorch로 처리합니다. Hub 레이어는 추론 전용입니다. 다른 활성화 함수는 예외를 냅니다.
 - [build.toml](build.toml)의 `huggingface-KREW/gb10-rmsnorm-gated`는 배포 후보입니다. 위 명령은 로컬 패키지만 읽으며 Hub에 쓰지 않습니다. [CARD.md](CARD.md)의 원격 로딩 예제는 배포 후 사용할 수 있습니다.
 - 첫 장비에서 Docker가 중첩 네임스페이스 생성을 지원하지 않아 Nix 내부 샌드박스가 자동으로 해제됐습니다. 공개 배포용 빌드는 샌드박스가 활성화된 Nix 환경에서 깨끗한 Git 커밋으로 다시 만들고 [Hub 커널 요건](https://huggingface.co/docs/kernels/kernel-requirements)을 확인하세요.
