@@ -1,0 +1,186 @@
+"""Check every output bit, including NaNs and signed zeros."""
+
+from unittest.mock import patch
+
+import pytest
+import torch
+from torch.nn.attention import SDPBackend, sdpa_kernel
+from transformers.models.qwen4_moe import modeling_qwen4_moe as m
+
+
+def samples(*shape):
+    return torch.randn(*shape, device="cuda", dtype=torch.bfloat16)
+
+
+def inputs(n):
+    return (
+        samples(1, 16, 1, 256),
+        samples(1, 2, n, 256),
+        samples(1, 2, n, 256),
+        torch.rand((1, 1, 1, n), device="cuda") > 0.2,
+    )
+
+
+def reference(q, k, v, mask):
+    return torch.nn.functional.scaled_dot_product_attention(
+        q.reshape(1, 2, 8, 256), k, v, mask
+    ).reshape_as(q)
+
+
+def test_cpu_and_gradient_fallback(kernel, same):
+    q = torch.randn(1, 16, 1, 256, requires_grad=True)
+    k, v = torch.randn(2, 1, 2, 17, 256)
+    mask = torch.ones(1, 1, 1, 17, dtype=torch.bool)
+    out = kernel.decode_attention(q, k, v, mask)
+    same(out, reference(q, k, v, mask))
+    out.sum().backward()
+    assert q.grad is not None
+    with pytest.raises(ValueError):
+        kernel.decode_attention(q, k, v, mask.float())
+
+
+@pytest.mark.parametrize(
+    "n",
+    [1, 16, 49, 127, 128, 129, 256, 257, 383, 384, 385, 847, 2048, 2052, 8192, 65536],
+)
+@torch.inference_mode()
+def test_decode(gb10, same, n):
+    api = gb10.sdpa
+    for scale in (0.03, 1.0, 8.0):
+        q, k, v, mask = inputs(n)
+        q.mul_(scale)
+        k.mul_(scale)
+        if scale == 8.0:
+            mask[..., : n // 2] = False
+        assert api.eligible(q, k, v, mask)
+        same(api.decode_attention(q, k, v, mask), reference(q, k, v, mask))
+
+
+@pytest.mark.parametrize(
+    "mode", ["masked", "zeros", "infinity", "nan", "bits", "subnormal", "overflow"]
+)
+@torch.inference_mode()
+def test_decode_edges(gb10, same, mode):
+    q, k, v, mask = inputs(385)
+    if mode == "masked":
+        mask.zero_()
+    if mode == "zeros":
+        q.fill_(-0.0)
+        v.fill_(-0.0)
+    if mode in ("nan", "infinity"):
+        k[..., 0, 0] = float(mode)
+        mask[..., 0] = False
+    if mode == "bits":
+        for x in (q, k, v):
+            x.view(torch.int16).random_(-32768, 32768)
+    if mode == "subnormal":
+        q.mul_(8.0)
+        k.mul_(8.0)
+        v.mul_(1.0e-38)
+    if mode == "overflow":
+        q.mul_(3.0e19)
+        k.mul_(3.0e19)
+    same(gb10.sdpa._decode(q, k, v, mask).transpose(1, 2), reference(q, k, v, mask))
+
+
+@torch.inference_mode()
+def test_dispatch_and_once_only(gb10, same):
+    from importlib import import_module
+
+    checks = import_module(gb10.__package__ + ".checks")
+    api = gb10.sdpa
+    args = inputs(257)
+    expected = reference(*args)
+    state = torch.cuda.get_rng_state()
+    with (
+        patch.object(checks, "_results", {}),
+        patch.object(checks, "_check", wraps=checks._check) as probe,
+    ):
+        assert api.eligible(*args)
+        assert torch.equal(state, torch.cuda.get_rng_state())
+        with patch.object(
+            torch.nn.functional,
+            "scaled_dot_product_attention",
+            side_effect=AssertionError,
+        ):
+            same(api.decode_attention(*args), expected)
+            assert api.eligible(*inputs(49))
+        assert probe.call_count == 1
+    with (
+        patch.object(checks, "_results", {}),
+        patch.object(checks, "_check", return_value=False),
+    ):
+        assert not api.eligible(*args)
+        same(api.decode_attention(*args), expected)
+    with sdpa_kernel(SDPBackend.MATH):
+        assert not api.eligible(*args)
+        same(api.decode_attention(*args), reference(*args))
+    with torch.autocast("cuda", torch.bfloat16):
+        assert not api.eligible(*args)
+    q, k, v, mask = args
+    assert not api.eligible(q, k, v, mask[..., ::2])
+    assert not api.eligible(q, k, v, samples(1, 1, 1, 257))
+    assert not api.eligible(*inputs(65537))
+
+
+@pytest.mark.parametrize(
+    "n", [1, 3, 4, 5, 49, 513, 2047, 2048, 2049, 2052, 8192, 114114]
+)
+@torch.inference_mode()
+def test_sparse_ties_and_tail(gb10, same, n):
+    cfg = m.Qwen4MoeTextConfig()
+    cfg._attn_implementation = "sdpa"
+    for size in sorted({1, min(n, 4), min(n, 5), min(n, 65)}):
+        counts = torch.arange(n + 1, device="cuda")[None, :]
+        for padding in (False, True):
+            if padding:
+                counts[:, 1:] = torch.randint(0, 2, (1, n), device="cuda").cumsum(-1)
+            scores = torch.randn((1, size, (n + 3) // 4), device="cuda")
+            scores[..., ::2] = 1.0
+            scores[..., ::11] = float("nan")
+            scores[..., ::7] = -float("inf")
+            idx = m.select_compression_indices(scores, counts, 2048, 4)
+            same(gb10.qsa._select(scores, counts), idx)
+            same(
+                gb10.qsa._selection_mask(idx, n),
+                m.build_attention_mask_from_topk(cfg, idx, None, n),
+            )
+            x = samples(1, size, 256)
+            tail = samples(1, 4, 256) if n != size else None
+            if padding:
+                x.fill_(-0.0)
+                x[..., 0] = float("nan")
+            expected = m.prepare_compression_groups(x, counts, 4, tail)
+            for ref, out in zip(
+                expected, gb10.qsa._compress(x, counts, tail), strict=True
+            ):
+                same(ref, out)
+
+
+@pytest.mark.parametrize("length", [1, 2, 3, 4, 7, 8, 15, 16, 17, 49, 847])
+@torch.inference_mode()
+def test_partial_rotary_and_pitches(gb10, same, length):
+    for heads, width in ((1, 128), (4, 128), (2, 256), (16, 256)):
+        transpose = width == 256
+        layer = m.Qwen4MoeTextRMSNorm(width).bfloat16().cuda().eval()
+        layer.weight.normal_()
+        x = samples(1, length, heads, width)
+        if heads == 16:
+            x = samples(1, length, 16, 512)[..., :256]
+        if heads == 4:
+            x = samples(1, length, 640)[..., :512].view(1, length, 4, 128)
+        cos, sin = samples(2, 1, length, 64)
+        if heads == 1:
+            state = samples(1, length, 4, 256)
+            cos, sin = state[:, :, 0, 128:192], state[:, :, 0, 192:]
+        for edge in (False, True):
+            if edge:
+                x.view(torch.int16).random_(-32768, 32768)
+            baseline = layer(x)
+            expected = m.apply_rotary_pos_emb(
+                baseline.transpose(1, 2) if transpose else baseline,
+                cos=cos,
+                sin=sin,
+                unsqueeze_dim=1 if transpose else 2,
+            )
+            same(expected, gb10.norm._rotary(x, layer.weight, cos, sin, transpose))

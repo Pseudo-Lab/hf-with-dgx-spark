@@ -1,0 +1,100 @@
+"""Direct expert reads for the two pinned, single-token BF16 batched GEMMs."""
+
+from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, version
+
+import torch
+import triton
+import triton.language as tl
+
+from .checks import qualified
+from .runtime import supported, tensor
+
+
+@triton.jit
+def _indexed_mm(X, W, Ids, Out, M: tl.constexpr, K: tl.constexpr):
+    # One warp owns sixteen output channels. The original cuBLAS kernels
+    # for these two shapes use BF16 tensor ops with a 16-wide K dimension.
+    # Preserve their K order and FP32 accumulator across 128-wide tiles.
+    h = tl.program_id(1)
+    rows = tl.program_id(0) * 16 + tl.arange(0, 16)
+    expert = tl.load(Ids + h)
+    valid = (expert >= 0) & (expert < 256)
+    w = W + expert * M * K
+    x = X if K == 2048 else X + h * K
+    acc = tl.full((16, 16), 0.0, tl.float32)
+    for tile in range(K // 128):
+        col = tile * 128 + tl.arange(0, 128)
+        matrix = tl.load(w + rows[:, None] * K + col[None, :], mask=valid, other=0.0)
+        v = tl.load(x + col)
+        acc = tl.dot(
+            matrix, tl.broadcast_to(v[:, None], (128, 16)), acc, out_dtype=tl.float32
+        )
+    # Only one of the identical columns is needed.
+    n = tl.arange(0, 16)
+    tl.store(Out + h * M + rows[:, None] + n[None, :], acc, mask=n[None, :] == 0)
+
+
+def _project(x, weight, ids):
+    _, m, k = weight.shape
+    y = torch.empty((8, m), dtype=x.dtype, device=x.device)
+    _indexed_mm[(m // 16, 8)](x, weight, ids, y, m, k, num_warps=1, num_stages=3)
+    return y
+
+
+@lru_cache(maxsize=1)
+def _installed():
+    try:
+        return version("nvidia-cublas") == "13.1.1.3"
+    except PackageNotFoundError:
+        return False
+
+
+def _backend():
+    return (
+        _installed()
+        and torch.backends.cuda.preferred_blas_library() == torch._C._BlasBackend.Cublas
+        and torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction
+        and not torch.are_deterministic_algorithms_enabled()
+    )
+
+
+def experts(original, hidden_states, top_k_index, top_k_weights):
+    from transformers.integrations.moe import get_best_experts_implementation
+
+    layer = original.__self__
+    x = hidden_states
+    ids = top_k_index
+    device = x.device
+    impl = layer.config._experts_implementation
+    if (
+        x.shape == (1, 2048)
+        and not layer.training
+        and supported(x)
+        and _backend()
+        and tensor(x, device, torch.bfloat16, (1, 2048))
+        and tensor(ids, device, torch.int64, (1, 8))
+        and tensor(top_k_weights, device, x.dtype, (1, 8))
+        and layer.has_gate
+        and not layer.has_bias
+        and not layer._is_expert_parallel
+        and not layer.is_transposed
+        and not layer.has_post_expert_norm
+        and tensor(layer.gate_up_proj, device, x.dtype, (256, 1024, 2048))
+        and tensor(layer.down_proj, device, x.dtype, (256, 2048, 512))
+        and (
+            impl == "batched_mm"
+            or (
+                impl == "auto"
+                and get_best_experts_implementation(layer, x, ids) == "batched_mm"
+            )
+        )
+        and qualified("experts", device)
+    ):
+        up = _project(x, layer.gate_up_proj, ids)
+        middle = layer._apply_gate(up)
+        if not tensor(middle, device, x.dtype, (8, 512)):
+            return original(hidden_states, top_k_index, top_k_weights)
+        down = _project(middle, layer.down_proj, ids)
+        return (down.view(1, 8, 2048) * top_k_weights.unsqueeze(-1)).sum(1)
+    return original(hidden_states, top_k_index, top_k_weights)

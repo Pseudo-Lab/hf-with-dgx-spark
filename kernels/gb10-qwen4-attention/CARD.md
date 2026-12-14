@@ -1,0 +1,55 @@
+---
+library_name: kernels
+license: apache-2.0
+tags:
+- triton
+- qwen4_moe
+- dgx-spark
+---
+
+# Qwen4 attention on NVIDIA GB10
+
+This experimental inference package targets the BF16 text decoder of
+[Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B). It contains
+Triton kernels for one-query grouped attention, sparse selection and cache
+preparation, partial RoPE with RMSNorm, Gated DeltaNet, depthwise convolution,
+residual mixing and single-token expert projections.
+
+The tested stack is NVIDIA GB10 (SM 12.1), PyTorch 2.14.1+cu130
+(`5c488690`), Triton 3.8.0 and Transformers 5.27.1. The expert specialization
+also requires cuBLAS 13.1.1.3. The reference uses Transformers' built-in
+PyTorch paths with SDPA and no FLA or causal-conv1d extensions. Optimized
+calls require inference without autocast. The SDPA and expert kernels run
+synthetic bit checks once per device. A different dispatch choice or a
+failed check retains the original operator. No model output is recomputed
+to check or correct it on the hot path.
+
+After reviewing the code, use an explicit allowlist.
+
+```python
+import torch
+from kernels import get_kernel
+
+repo = "{{ repo_id }}"
+k = get_kernel(repo, version={{ version }}, trust_remote_code=[repo])
+q = torch.randn(1, 16, 1, 256, dtype=torch.bfloat16, device="cuda")
+key, value = torch.randn(2, 1, 2, 2048, 256, dtype=q.dtype, device=q.device)
+mask = torch.ones(1, 1, 1, 2048, dtype=torch.bool, device=q.device)
+with torch.inference_mode():
+    output = k.decode_attention(q, key, value, mask)
+```
+
+The result has the shape of `q`. This follows the masked, packed SDPA call
+with two KV heads, eight query heads per group and scale 1/16. Only cache
+lengths 1 through 65,536 can take the specialized path.
+
+For a stock, unquantized Qwen4 model in evaluation mode, wrap generation
+in `with torch.inference_mode(), k.optimize(model):`. The adapters are local
+to that model and restored on exit. Use one caller per model, a dynamic
+cache and batch size one. Leave the optional `graphs` flag off when using
+hooks, changing weights, modifying module configuration or sharing streams.
+The separate gated RMSNorm package is optional.
+
+Bit comparisons cover the pinned backend and tested inputs. New versions,
+other attention implementations and sampling configurations need independent
+verification. See the [reproduction guide](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/main/kernels/gb10-qwen4-attention).
