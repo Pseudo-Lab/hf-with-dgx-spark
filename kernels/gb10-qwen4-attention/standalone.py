@@ -2,9 +2,12 @@
 
 import argparse
 import itertools
+import os
 from collections import Counter
 from contextlib import ExitStack, nullcontext
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter_ns
 from unittest.mock import patch
 
 import torch
@@ -100,12 +103,48 @@ def inspect(model, inputs, expected):
     return results
 
 
+def startup(model, tok, cache):
+    """Time a first-use example separately from the balanced, warm runs."""
+    inputs = q.encode(tok, b.PROMPTS["short"])
+    reference, _ = b.generate(model, inputs, TOKENS)
+    rows = []
+    for mode in ("baseline", "default", "default"):
+        files = len(list(cache.rglob("*.cubin")))
+        torch.cuda.synchronize()
+        torch.cuda.reset_peak_memory_stats()
+        initial = torch.cuda.memory_allocated()
+        start = perf_counter_ns()
+        with context(model, mode):
+            ids, metrics = b.generate(model, inputs, TOKENS)
+        torch.cuda.synchronize()
+        elapsed = (perf_counter_ns() - start) / 1e6
+        if ids != reference:
+            raise RuntimeError("Startup changed the response")
+        rows.append(
+            {
+                "mode": mode,
+                "matches_baseline": True,
+                "cubin_files_before": files,
+                "including_context_ms": elapsed,
+                "additional_peak_bytes": torch.cuda.max_memory_allocated() - initial,
+                **metrics,
+            }
+        )
+    if rows[1]["cubin_files_before"] or not rows[2]["cubin_files_before"]:
+        raise RuntimeError("Expected a new Triton cache and first-use compilation")
+    return rows
+
+
 @torch.inference_mode()
-def measure(model, tok, folder):
+def measure(model, tok, folder, cache):
     forwards = [(layer, vars(layer).get("forward")) for layer in model.modules()]
     history = previous.read(BASE / "generation.json")["cases"]
     report = {"environment": environment(), "cases": {}}
     report["environment"]["seed"] = 42
+    report["startup"] = startup(model, tok, cache)
+    print("First use", report["startup"], flush=True)
+    setup(folder)
+    torch.manual_seed(42)
     for name, prompt in {**b.PROMPTS, "switch": b.PROMPTS["code"] * 8}.items():
         inputs = q.encode(tok, prompt)
         expected = None
@@ -150,7 +189,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    with torch.inference_mode():
-        setup(args.output)
+    torch.set_num_threads(4)
     torch.manual_seed(42)
-    measure(*load(), args.output)
+    model, tokenizer = load()
+    # Leave the user's persistent cache untouched.
+    with TemporaryDirectory() as cache, patch.dict(os.environ, TRITON_CACHE_DIR=cache):
+        measure(model, tokenizer, args.output, Path(cache))
