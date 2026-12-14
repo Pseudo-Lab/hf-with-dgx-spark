@@ -24,7 +24,7 @@
 
 ### 원본 출력으로 128토큰 생성하기
 
-[무손실 압축과 저비트 실험](reports/qwen4-gb10/lowbit.md) · [공개 구현과 비교](reports/qwen4-gb10/community.md) · [실행 가이드](kernels/gb10-qwen4-lowbit/README.md) · [측정표](reports/qwen4-gb10/gb10-01/lowbit/summary.csv)
+[무손실 압축과 저비트 실험](reports/qwen4-gb10/lowbit.md) · [압축 부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [공개 구현과 비교](reports/qwen4-gb10/community.md) · [실행 가이드](kernels/gb10-qwen4-lowbit/README.md) · [측정표](reports/qwen4-gb10/gb10-01/lowbit/summary.csv)
 
 단일 GB10에서 Qwen4-35B-A3B 전체 모델로 확인했습니다. 기본 실행기는 무손실 압축과 40개 층의 CUDA 그래프를 사용합니다. 디코딩 중에 PyTorch 기준값을 다시 계산하지 않습니다.
 

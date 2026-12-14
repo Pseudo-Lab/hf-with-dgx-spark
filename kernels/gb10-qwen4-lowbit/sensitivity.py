@@ -70,6 +70,7 @@ def summary(data, folder):
         == hashlib.sha256((ev.HERE / "isolate.py").read_bytes()).hexdigest(),
         "Source mismatch",
     )
+    ev.check(set(data["controls"]) <= {"0", "34", "47", "63"}, "Unexpected control")
     for mask in (0, 34, 63):
         ev.check(
             data["controls"][str(mask)]
@@ -93,7 +94,23 @@ def summary(data, folder):
             ev.check(
                 v[key] == "".join(str(int(r[key])) for r in items), "Unstable grading"
             )
+    subjects = [r["subject"] for r in items]
+    ev.check(
+        len(subjects) == 250 and all(subjects.count(s) == 50 for s in ev.SUBJECTS),
+        "Subject allocation",
+    )
     rows = [scores(variants[str(m)]) for m in range(64)]
+    # The keyed option for a question must be consistent across all variants,
+    # even if its letter can only be determined by elimination.
+    for i in range(250):
+        candidates = set("ABCD")
+        for v in variants.values():
+            letter = v["choices"][i]
+            if v["choice_correct"][i] == "1":
+                candidates.intersection_update([letter])
+            else:
+                candidates.discard(letter)
+        ev.check(candidates, "Conflicting labels across variants")
     ev.check(rows[0]["mean_kl"] == 0, "Original control")
     result = {
         "groups": {},
@@ -115,6 +132,27 @@ def summary(data, folder):
         )
         for name, part in estimates.items():
             result["groups"].setdefault(name, {})[key] = part
+    for i, name in enumerate(groups):
+        by_subject = {}
+        for subject in ev.SUBJECTS:
+            indices = [j for j, s in enumerate(subjects) if s == subject]
+            by_subject[subject] = {}
+            for metric, field in (("first", "correct"), ("choice", "choice_correct")):
+                values = [
+                    sum(variants[str(m)][field][j] == "1" for j in indices)
+                    for m in range(64)
+                ]
+                by_subject[subject][metric] = effects(values, i)["average"]
+        for key in ("first", "choice"):
+            ev.check(
+                math.isclose(
+                    sum(v[key] for v in by_subject.values()),
+                    result["groups"][name][key]["average"],
+                    abs_tol=1e-10,
+                ),
+                "Missing subject",
+            )
+        result["groups"][name]["subjects"] = by_subject
     return result
 
 
@@ -131,4 +169,11 @@ if __name__ == "__main__":
     else:
         ev.check(out == ev.read(path), "Stale report")
     for name, metrics in out["groups"].items():
-        print(name, *(f"{metric}={s['average']:+.4f}" for metric, s in metrics.items()))
+        print(
+            name,
+            *(
+                f"{metric}={s['average']:+.4f}"
+                for metric, s in metrics.items()
+                if metric != "subjects"
+            ),
+        )

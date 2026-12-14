@@ -57,6 +57,28 @@ def check(tok, questions, tasks, quality, natural=None):
         )
 
 
+def check_isolation(questions, data):
+    import sensitivity
+
+    ev.check(
+        data["inputs"] == ev.fingerprint([sha for _, _, sha, _ in questions]),
+        "Factorial inputs",
+    )
+    ev.check(set(data["variants"]) == set(map(str, range(64))), "Incomplete factorial")
+    for v in data["variants"].values():
+        sensitivity.scores(v)
+        for i, (_, _, _, gold) in enumerate(questions):
+            ev.check(
+                (v["token_ids"][i] == ord(gold) - ord("A") + 32)
+                == (v["correct"][i] == "1"),
+                "Factorial first-token grade",
+            )
+            ev.check(
+                (v["choices"][i] == gold) == (v["choice_correct"][i] == "1"),
+                "Factorial choice grade",
+            )
+
+
 def regrade(root, files):
     tok = AutoTokenizer.from_pretrained(
         root / "tokenizer-compat", local_files_only=True
@@ -66,6 +88,10 @@ def regrade(root, files):
     ev.check(len(questions) == 250 and len(exercises) == 32, "Missing grading data")
     for path in files:
         data = ev.read(path)
+        if "variants" in data:
+            check_isolation(questions, data)
+            print(path.stem, "64 x 250 first-token and choice grades", flush=True)
+            continue
         answers = path.with_name(path.stem + "-answers.json")
         natural = ev.read(answers) if answers.is_file() else None
         if "answers" in data["quality"]:
