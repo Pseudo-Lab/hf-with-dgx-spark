@@ -1,11 +1,12 @@
 """One private GB10 graph for a bounded greedy Qwen4 text stream."""
 
 import os
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 from threading import get_ident
 
 import torch
 
+from . import route
 from .checks import _CAPTURING, supported
 from .dense import PackedLinear
 from .model import PackedExperts, bf16_prefill
@@ -303,8 +304,34 @@ class Decoder:
             self.busy = False
 
 
+def _norm(original, rms, hidden_states, gate):
+    layer = original.__self__
+    return rms.rms_norm_gated_gb10(
+        hidden_states, gate, layer.weight, layer.variance_epsilon, layer.activation
+    )
+
+
+def _install_norm(layers, stack, attention, rms):
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import (
+        Qwen4MoeTextRMSNormGated,
+    )
+
+    for layer in layers:
+        if layer.layer_type == "linear_attention":
+            norm = layer.linear_attn.norm
+            if not (
+                type(norm) is Qwen4MoeTextRMSNormGated
+                and "forward" not in vars(norm)
+                and norm.activation == "sigmoid"
+                and norm.variance_epsilon == 1e-6
+                and norm.weight.shape == (128,)
+            ):
+                raise ValueError("Unexpected Qwen4 gated normalization")
+            stack.enter_context(attention.integration._replace(norm, _norm, rms))
+
+
 @contextmanager
-def decoder(model, attention):
+def decoder(model, attention, *, rms=None, router=False):
     """Prepare a single-greedy-stream decoder. No changes to global torch dispatch."""
     from transformers.models.qwen4_moe.modeling_qwen4_moe import (
         Qwen4MoeForConditionalGeneration,
@@ -325,6 +352,7 @@ def decoder(model, attention):
     packed = type(layers[0].mlp.experts) is PackedExperts
     with (
         attention.optimize(model, packed_linear=PackedLinear),
+        ExitStack() as stack,
         nullcontext() if packed else bf16_prefill(model),
     ):
         if len(layers) != 40 or [
@@ -353,6 +381,10 @@ def decoder(model, attention):
                 or layer.self_attn.config._attn_implementation != "sdpa"
             ):
                 raise ValueError("Expected the verified QSA path")
+        if router:
+            route.install(layers, stack, attention)
+        if rms is not None:
+            _install_norm(layers, stack, attention, rms)
         runner = Decoder(model, attention)
         try:
             yield runner

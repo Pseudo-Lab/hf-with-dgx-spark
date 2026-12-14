@@ -6,14 +6,15 @@ import torch
 import triton
 import triton.language as tl
 
-from . import lossless
+from . import hyper, lanes, lossless
 from .checks import _same, supported
 from .kernels import _args, _halves, _matrix, _serial, unpack
 from .packing import Packed, pack
 
 # The per-column normalization is shared only inside these output-row tiles.
 # The vocabulary has 97 x 2560 rows. Use 2048 rows for the other projections.
-SHAPES = ((248320, 2048), (8192, 2048), (4096, 2048), (2048, 4096))
+HYPER = ((8192, 256), (256, 8192))
+SHAPES = HYPER + ((248320, 2048), (8192, 2048), (4096, 2048), (2048, 4096))
 GROUP = 32
 
 
@@ -53,12 +54,18 @@ def _gemv(
 def tiled(m, k):
     if (m, k) not in SHAPES:
         raise ValueError("Unsupported Qwen4 dense matrix")
+    if (m, k) in HYPER:
+        return 1, m, k
     rows = 2560 if m == 248320 else 2048
     return m // rows, rows, k
 
 
 def gemv(x, w):
+    if getattr(w, "lane_words", False):
+        return lanes.gemv(x, w)
     n, m, k = w.shape
+    if (m, k) in HYPER:
+        return hyper.project(x, w)
     y = torch.empty((*x.shape[:-1], m * n), device=x.device, dtype=x.dtype)
     if w.bits == 12:
         r = 2 if n == 97 else 4
@@ -72,7 +79,7 @@ def gemv(x, w):
 
 @cache
 @torch.inference_mode()
-def qualify_dense(device, m, k, exact=False):
+def qualify_dense(device, m, k, exact=False, lane_words=False):
     if not supported(device):
         raise RuntimeError("Use the pinned GB10 build for W4 linear layers")
     gen = torch.Generator(device=device).manual_seed(429)
@@ -85,6 +92,8 @@ def qualify_dense(device, m, k, exact=False):
         w = pack(dense, 4, group=GROUP, iterations=0, steps=0, starts=1)
         ref = w.reference()
     del dense
+    if lane_words:
+        lanes.transform(w)
     _same(unpack(w), ref)
     for _ in range(3):
         x = torch.randn(1, 1, k, device=device, dtype=torch.bfloat16, generator=gen)
@@ -103,7 +112,13 @@ class PackedLinear(torch.nn.Module):
 
     def _signature(self):
         w = self.packed
-        return w.bits, w.group, w.shape, tuple(id(t) for t in w._buffers.values())
+        return (
+            w.bits,
+            w.group,
+            w.shape,
+            getattr(w, "lane_words", False),
+            tuple(id(t) for t in w._buffers.values()),
+        )
 
     def forward(self, input):
         w = self.packed
@@ -128,8 +143,8 @@ class PackedLinear(torch.nn.Module):
 
 
 def targets(model, mode):
-    if mode not in (None, "head", "delta", "all"):
-        raise ValueError("Use dense=None, head, delta or all")
+    if mode not in (None, "head", "delta", "all", "extended"):
+        raise ValueError("Use dense=None, head, delta, all or extended")
     if mode is None:
         return
     yield model, "lm_head"
@@ -139,9 +154,19 @@ def targets(model, mode):
         if block.layer_type == "linear_attention":
             for name in ("in_proj_qkv", "in_proj_z", "out_proj"):
                 yield block.linear_attn, name
-        elif mode == "all":
+        elif mode in ("all", "extended"):
             for name in ("q_proj", "o_proj"):
                 yield block.self_attn, name
+    if mode == "extended":
+        text = model.model.language_model
+        pairs = [
+            path
+            for layer in text.layers
+            for path in (layer.attn_hyper_connection, layer.mlp_hyper_connection)
+        ]
+        for path in [*pairs, text.hyper_connection_mixer]:
+            yield path, "input_mix_weight_down"
+            yield path, "input_mix_weight_up"
 
 
 def prepare(model, mode, device, *, empty=False, exact=False):
@@ -175,3 +200,27 @@ def install(model, mode, modules):
     for parent, name, layer in modules:
         setattr(parent, name, layer)
     model._gb10_dense = mode
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def interleave_(model):
+    """Reorder dense codes once after loading. Save any portable cache first."""
+    if model.training:
+        raise ValueError("Use an eval model before graph capture")
+    selected = []
+    for module in model.modules():
+        if type(module) is not PackedLinear:
+            continue
+        m, k = module.out_features, module.in_features
+        w = module.packed
+        if (m, k) in HYPER or getattr(w, "lane_words", False):
+            continue
+        if module._signature() != module._storage or not supported(w.low.device):
+            raise ValueError("Use the original GB10 layout before capture")
+        qualify_dense(w.low.device, m, k, w.bits == 12, True)
+        selected.append(module)
+    for module in selected:
+        lanes.transform(module.packed)
+        module._storage = module._signature()
+    return model

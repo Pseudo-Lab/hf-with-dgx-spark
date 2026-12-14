@@ -177,6 +177,8 @@ class Packed(torch.nn.Module):
             q |= (
                 (self.high[sl].view(torch.uint8).to(torch.int32)[..., None] >> lane) & 1
             ) << 2
+        if getattr(self, "lane_words", False):
+            q = q.reshape(-1, 16, 8).transpose(1, 2).contiguous()
         q = q.reshape(-1, m, k // g, g).float()
         if self.scale.dtype == torch.int16:
             grid = self.scale[sl].int()

@@ -152,14 +152,24 @@ class Verbatim(torch.nn.Module):
         for dst in flat.split(2**16):
             span = slice(lo, lo + dst.size(0))
             lo += dst.size(0)
-            dst[:, :, 0] = self.low.view(-1, 128)[span]
+
+            def bytes_in_order(raw):
+                if getattr(self, "lane_words", False):
+                    return raw.reshape(-1, 2, 16, 4).transpose(2, 3).reshape(-1, 128)
+                return raw
+
+            dst[:, :, 0] = bytes_in_order(self.low.view(-1, 128)[span])
             shifts = 4 * torch.arange(8, device=self.low.device, dtype=torch.int32)
             nibble = (self.high.view(-1, 16)[span][..., None] >> shifts) & 15
+            if getattr(self, "lane_words", False):
+                nibble = nibble.transpose(-1, -2)
             d = nibble.reshape(-1, 128)
             tag = self.tags[span]
             high = (((d & 7) + tag[:, None]) | ((d & 8) << 4)).byte()
             outliers = tag < 0
-            high[outliers] = self.literals.view(-1, 128)[-1 - tag[outliers].long()]
+            high[outliers] = bytes_in_order(
+                self.literals.view(-1, 128)[-1 - tag[outliers].long()]
+            )
             dst[:, :, 1] = high
         return result
 

@@ -16,13 +16,15 @@ def linear_budget(dense):
     # (count, row tiles, tile rows, input columns). 32-wide groups store
     # FP16 step and intercept, plus one FP16 factor per tile input column.
     shapes = []
-    if dense in ("head", "delta", "all"):
+    if dense in ("head", "delta", "all", "extended"):
         shapes.append((1, 97, 2560, 2048))
-    if dense in ("delta", "all"):
+    if dense in ("delta", "all", "extended"):
         shapes += [(30, 4, 2048, 2048), (30, 2, 2048, 2048), (30, 1, 2048, 4096)]
-    if dense == "all":
+    if dense in ("all", "extended"):
         shapes += [(10, 4, 2048, 2048), (10, 1, 2048, 4096)]
-    if dense not in (None, "head", "delta", "all"):
+    if dense == "extended":
+        shapes += [(81, 1, 256, 8192), (81, 1, 8192, 256)]
+    if dense not in (None, "head", "delta", "all", "extended"):
         raise ValueError("Unknown linear budget")
     elements = sum(t * n * m * k for t, n, m, k in shapes)
     return elements, elements * 5 + sum(t * n * k * 16 for t, n, _, k in shapes)

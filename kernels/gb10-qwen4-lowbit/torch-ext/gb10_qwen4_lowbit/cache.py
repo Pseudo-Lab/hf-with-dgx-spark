@@ -24,6 +24,8 @@ def save_cache(model, path):
     path = Path(path)
     if path.suffix != ".safetensors" or path.exists():
         raise ValueError("Expected a new .safetensors file")
+    if any(getattr(w, "lane_words", False) for w in model.modules()):
+        raise ValueError("Save the portable cache before interleaving")
     layers = model.model.language_model.layers
     table = layers[1].ple.ple_embedding.ngram_embedding
     if not isinstance(table, PackedEmbedding) or any(

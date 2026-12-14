@@ -179,6 +179,13 @@ def _args(w):
 
 
 def unpack(w, selected=None):
+    if getattr(w, "lane_words", False):
+        if selected is not None:
+            raise ValueError("Expected a complete dense projection")
+        from .lanes import restore
+
+        return restore(w)
+
     r, t, warps = 8, 128, 4
     n, m, k = w.shape
     if selected is not None and (
