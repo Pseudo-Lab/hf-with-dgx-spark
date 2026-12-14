@@ -15,6 +15,22 @@ OUTPUT_ROWS = 40 * 256 * (1024 + 2048)
 def linear_budget(dense):
     # (count, row tiles, tile rows, input columns). 32-wide groups store
     # FP16 step and intercept, plus one FP16 factor per tile input column.
+    if dense in ("hybrid", "int8", "recurrent", "mixer"):
+        # INT8 uses one 16-bit step per 128 weights. Compute the exact
+        # replaced groups as differences of nested projection sets.
+        choices = {
+            "hybrid": (1, 2, 3),
+            "int8": (0, 1, 2, 3),
+            "recurrent": (1,),
+            "mixer": (3,),
+        }
+        levels = [linear_budget(k) for k in (None, "head", "delta", "all", "extended")]
+        total, cost = levels[-1]
+        for i in choices[dense]:
+            n, b = levels[i]
+            nn, bb = levels[i + 1]
+            cost += (nn - n) * 8 + (nn - n) // 128 * 16 - (bb - b)
+        return total, cost
     shapes = []
     if dense in ("head", "delta", "all", "extended"):
         shapes.append((1, 97, 2560, 2048))
@@ -101,4 +117,56 @@ def mixed(records, compact, ple, dense=None):
         "capacity": capacity,
         "proxy_gain": score,
         "storage": storage(plan, 64, compact, ple, dense),
+    }
+
+
+def joint(records, ple, dense, ceiling):
+    """Choose an ordered pair of widths for every layer at fixed byte cost.
+
+    The cost for the two matrices is coupled by the local gate/up/down
+    surrogate. Separately ranking 80 individual improvements loses that term.
+    """
+    if len(records) != 40 or ceiling not in (3, 4):
+        raise ValueError("Expected 40 layers and a three- or four-bit budget")
+    low = ceiling - 1
+    base = storage([[low, low]] * 40, 64, True, ple, dense)
+    capacity = (
+        min(
+            ceiling * PARAMETERS - 8 * base["model_bytes"],
+            ceiling * EXPERTS
+            - 8 * (base["expert_codes_bytes"] + base["expert_metadata_bytes"]),
+        )
+        // UNIT
+    )
+    if not 0 <= capacity <= 120:
+        raise ValueError("Invalid layer budget")
+    states = {0: (0.0, ())}
+    for index, row in enumerate(records):
+        if row["layer"] != index:
+            raise ValueError("Layer indices changed")
+        after = {}
+        for a in (low, ceiling):
+            for b in (low, ceiling):
+                loss = row["pairs"][str(a) + str(b)]
+                if not isfinite(loss) or loss < 0:
+                    raise ValueError("Invalid channel cost")
+                cost = 2 * (a - low) + (b - low)
+                for used, (prior, path) in states.items():
+                    amount = used + cost
+                    candidate = (prior + loss, path + ((a, b),))
+                    if amount <= capacity and (
+                        amount not in after or candidate < after[amount]
+                    ):
+                        after[amount] = candidate
+        states = after
+    value, path = min(states.values())
+    plan = [list(pair) for pair in path]
+    storage_cost = storage(plan, 64, True, ple, dense)
+    if max(storage_cost["model_bpw"], storage_cost["expert_bpw"]) > ceiling:
+        raise ValueError("Exceeded bit cap")
+    return {
+        "plan": plan,
+        "capacity": capacity,
+        "proxy_error": value,
+        "storage": storage_cost,
     }

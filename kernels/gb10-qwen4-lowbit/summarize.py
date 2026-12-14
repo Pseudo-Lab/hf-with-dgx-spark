@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import subprocess
 from functools import cache
 from pathlib import Path
@@ -23,7 +24,7 @@ SOURCES = {
     "experiment.py": ATTN,
 }
 FIRST = "115e8dc24fc887612dd18f09e3e555b99203cd9b"
-SKIP = ("summary.json", "spectra.json")
+SKIP = ("summary.json", "spectra.json", "moment-costs.json")
 ALL = (*ev.EXACT, *plans.MIXED, *plans.UNIFORM)
 
 
@@ -98,6 +99,54 @@ def weights(s):
         ev.check(budgets.mixed(rows, *plans.MIXED[key]) == s[key], "Allocation changed")
 
 
+def moments(d, reference, git):
+    ev.check(
+        d["gpu"] == reference["gpu"] == "NVIDIA GB10"
+        and d["torch_git"] == reference["torch_git"]
+        and d["model_index"]
+        == "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947"
+        and d["inputs"] == 120
+        and d["matrices"] == 30_720
+        and ev.finite(d["seconds"])
+        and d["seconds"] > 0,
+        "Weight analysis source",
+    )
+    build = d["build"]
+    ev.check(
+        set(build) == {"kernel", "kernel-builder"}
+        and all(
+            p["dirty"] is False and re.fullmatch("[0-9a-f]{40}", p["commit"])
+            for p in build.values()
+        ),
+        "Uncommitted analysis kernel",
+    )
+    code = ev.HERE / "torch-ext" / "gb10_qwen4_lowbit"
+    files = [ev.HERE / x for x in ("moment_costs.py", "plans.py", "budgets.py")]
+    files += [code / x for x in ("packing.py", "moments.py", "loader.py", "kernels.py")]
+    ev.check(d["sources"].keys() == {f.name for f in files}, "Analysis source set")
+    for path in files:
+        checksum = d["sources"][path.name]
+        ev.sha(checksum)
+        if git:
+            ev.check(
+                historical(build["kernel"]["commit"], path) == checksum,
+                f"Weight analysis source mismatch for {path.name}",
+            )
+    rows = d["rows"]
+    ev.check([row["layer"] for row in rows] == list(range(40)), "Missing expert layer")
+    pairs = {str(i) + str(j) for i in (2, 3, 4) for j in (2, 3, 4)}
+    for row in rows:
+        ev.check(
+            set(row["pairs"]) == pairs
+            and all(ev.finite(v) and v > 0 for v in row["pairs"].values()),
+            "Incomplete joint costs",
+        )
+    ev.check(d["layouts"].keys() == plans.CHANNEL.keys(), "Missing channel plan")
+    for profile, (ple, cap, dense) in plans.CHANNEL.items():
+        plan = budgets.joint(rows, ple, dense, cap)
+        ev.check(d["layouts"][profile] == plan, "Inconsistent moment allocation")
+
+
 def compare(metrics, base, d, ref):
     ratios = {}
     for name in ev.CASES:
@@ -127,6 +176,8 @@ def collect(folder, git=False):
     ref = read("reference")
     if (folder / "spectra.json").exists():
         weights(read("spectra"))
+    if (folder / "moment-costs.json").exists():
+        moments(read("moment-costs"), ref, git)
     paths = {p.stem for p in folder.glob("*.json") if p.name not in SKIP}
     profiles = [n for n in ALL if n in paths]
     answers = {n for n in profiles if n + "-answers" in paths}

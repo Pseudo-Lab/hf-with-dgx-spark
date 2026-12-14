@@ -5,6 +5,20 @@ import json
 import budgets
 
 EXACT = ("bf16-graph", "lossless", "lossless-plus")
+# The second member is the overall cap, including scales and zero-points.
+CHANNEL = {
+    "channel-3": (2, 3, "hybrid"),
+    "channel-4": (3, 4, "hybrid"),
+    "channel-int8": (3, 4, "int8"),
+    "channel-ple4": (4, 4, "mixer"),
+    "channel-fast": (3, 4, "extended"),
+}
+# Use the exact same widths as a control. Refine only down codes.
+COUPLED = {
+    "coupled-3": "channel-3",
+    "coupled-4": "channel-4",
+    "coupled-ple4": "channel-ple4",
+}
 # Layouts are selected from weights and capacity alone. gamma keeps the
 # balanced allocation and quantizes dense paths without reusing freed bits.
 MIXED = {
@@ -19,7 +33,14 @@ MIXED = {
     "extended": (True, 3, "extended"),
     "extended-ple4": (True, 4, "extended"),
     "plain-fast": (False, 3, "extended"),
+    "mixer": (True, 3, "mixer"),
+    "mixer-ple4": (True, 4, "mixer"),
+    "hybrid": (True, 3, "hybrid"),
+    "int8": (True, 3, "int8"),
+    "recurrent": (True, 3, "recurrent"),
+    **{key: (True, ple, dense) for key, (ple, _, dense) in CHANNEL.items()},
 }
+MIXED.update({name: MIXED[base] for name, base in COUPLED.items()})
 UNIFORM = {
     # expert width, group, compact, PLE width
     "rtn3": (3, 128, False, 3),
@@ -32,7 +53,19 @@ UNIFORM = {
 
 
 def layout(profile, files):
-    if profile in MIXED:
+    if profile in COUPLED:
+        options, budget = layout(COUPLED[profile], files)
+        return dict(options, coupled=True), budget
+    if profile in CHANNEL:
+        compact, ple, dense = MIXED[profile]
+        group = 64
+        source = json.loads((files / "moment-costs.json").read_text())
+        cap = CHANNEL[profile][1]
+        design = budgets.joint(source["rows"], ple, dense, cap)
+        if source["layouts"][profile] != design:
+            raise ValueError("Channel plan does not match the weights-only record")
+        plan = design["plan"]
+    elif profile in MIXED:
         compact, ple, dense = MIXED[profile]
         group = 64
         scores = json.loads((files / "spectra.json").read_text())
@@ -56,4 +89,6 @@ def layout(profile, files):
         "steps": steps,
         "starts": starts,
     }
+    if profile in CHANNEL:
+        options["weighted"] = True
     return options, budgets.storage(plan, group, compact, ple, dense)
