@@ -73,7 +73,10 @@ def trace(t, name):
     )
     for prop in ("raw_sha256", "scores_sha256"):
         sha(t[prop])
-    n = CASES[name][0] + 127
+    return cache_size(t["cache"], CASES[name][0] + 127)
+
+
+def cache_size(cache, n):
     state = {
         "conv": (32, 1056770),
         "recurrent": (30, 15728640),
@@ -83,9 +86,9 @@ def trace(t, name):
         "groups": (10, 10 * 128 * ((n + 3) // 4)),
         "tail": (10, 10240),
     }
-    check(t["cache"].keys() == state.keys(), "Incomplete cache")
+    check(cache.keys() == state.keys(), "Incomplete cache")
     for k, (count, size) in state.items():
-        entry = t["cache"][k]
+        entry = cache[k]
         check((entry["tensors"], entry["elements"]) == (count, size), "Cache extent")
         sha(entry["sha256"])
     return sum(s[1] for s in state.values())
@@ -247,9 +250,12 @@ def continuations(data, control, baseline):
     )
     for k in ("revision", "torch_git", "driver", "transformers", "seed", "gpu", "sm"):
         check(data[k] == control[k], f"Continuation environment changed at {k}")
-    rows = data["answers"]
-    ref = baseline["answers"]
-    prompts = control["quality"]["kmmlu"]
+    return continuation_rows(
+        data["answers"], control["quality"]["kmmlu"], baseline["answers"]
+    )
+
+
+def continuation_rows(rows, prompts, ref):
     check(len(rows) == len(ref) == len(prompts) == 250, "Continuation extent")
     for x, y, first in zip(ref, rows, prompts, strict=True):
         check(
@@ -273,10 +279,24 @@ def continuations(data, control, baseline):
         )
         if x["letter"] == y["letter"]:
             check(x["correct"] == y["correct"], "Continuation grading changed")
-        if y["letter"] == first["choice"]:
+        if "choice" in first and y["letter"] == first["choice"]:
             check(first["choice_correct"] == y["correct"], "Continuation option grade")
+    # A descriptive split, since selecting only questions that both systems
+    # answered explicitly is itself an outcome of the experiment.
+    paired = [
+        (x, y)
+        for x, y in zip(ref, rows, strict=True)
+        if x["letter"] != "other" and y["letter"] != "other"
+    ]
+    parsed_ref = [x for x, _ in paired]
+    parsed_alt = [y for _, y in paired]
     return {
         **transitions(ref, rows),
+        "both_parsed": {
+            "count": len(paired),
+            "baseline_correct": sum(x["correct"] for x in parsed_ref),
+            **transitions(parsed_ref, parsed_alt),
+        },
         "same": sum(x["letter"] == y["letter"] for x, y in zip(ref, rows, strict=True)),
         "other": sum(y["letter"] == "other" for y in rows),
         "terminated": sum(y["eos"] for y in rows),

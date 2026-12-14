@@ -68,6 +68,8 @@ def regrade(root, files):
         data = ev.read(path)
         answers = path.with_name(path.stem + "-answers.json")
         natural = ev.read(answers) if answers.is_file() else None
+        if "answers" in data["quality"]:
+            natural = data["quality"]
         check(tok, questions, exercises, data["quality"], natural)
         print(
             path.stem,

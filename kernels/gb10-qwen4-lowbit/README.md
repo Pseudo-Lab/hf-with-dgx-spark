@@ -118,8 +118,10 @@ done
 첫 토큰을 포함해 최대 32토큰을 생성하고 고정된 규칙으로 첫 줄에 명시된 선택지를 채점할 수 있습니다. 비교 기준인 무손실 경로를 함께 실행하세요. 각 프로필은 원래 실험과 같은 빌드를 사용해야 합니다.
 
 ```bash
-python open_answers.py "$CKPT" lossless-plus "$raw" "$private"
-python open_answers.py "$CKPT" compact-fast "$raw" "$private"
+for name in lossless-plus compact-fast extended balanced
+do
+  python open_answers.py "$CKPT" "$name" "$raw" "$private" || break
+done
 ```
 
 ## 기록 검사
