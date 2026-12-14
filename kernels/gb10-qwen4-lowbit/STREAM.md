@@ -1,6 +1,6 @@
 # Qwen 4의 단일 요청 검증과 커널 측정 재현
 
-[기본 설치와 첫 실행](README.md) · [외부 런타임 준비](COMMUNITY.md) · [측정 프로그램](accelerated.py) · [기록 검사](accelerated_summary.py)
+[기본 설치와 첫 실행](README.md) · [외부 런타임 준비](COMMUNITY.md) · [3·4비트 모델 비교](../../reports/qwen4-gb10/quantization.md) · [측정 프로그램](accelerated.py) · [기록 검사](accelerated_summary.py)
 
 모든 명령은 `kernels/gb10-qwen4-lowbit`에서 실행합니다. 각 기여자는 본인 장비의 `gb10-02` 또는 `gb10-03` 폴더에 새로 측정합니다. 같은 장비의 GPU 작업은 하나씩 실행하세요. `private`에는 변환된 가중치와 문항별 생성 ID, 참조 배열이 남으므로 공유하지 마세요. 배포용 파일은 커널 소스와 검증을 통과한 측정 기록뿐입니다.
 
@@ -28,6 +28,8 @@ python summarize.py "$raw" --write
 - 각 새 프로필은 원래의 `study.py`에서 캐시를 쓰고 다시 읽은 뒤, 독립적으로 복원한 BF16 가중치의 PyTorch 실행과 대조합니다. `--cache`는 같은 이름의 기존 비공개 파일이 있으면 중단합니다. `open_answers.py`는 해당 프로필을 측정한 빌드에서 실행하세요.
 - `compact-fast` 등 기본 가이드에서 캐시를 남기지 않은 프로필은 아래 `accelerated.py`에서도 `--cache`를 생략하면 됩니다. 이때 이전 기록의 변환 설정으로 다시 만듭니다.
 - `operators.py`는 모델에서 사용하는 크기의 합성 입력을 사용합니다. 32개 입력을 한 그래프에 넣고 실행 순서를 번갈아 12쌍 측정합니다. 각 GPU 이벤트 구간을 32로 나눈 마이크로초 값이 기록됩니다. 별도 [검사기](operator_summary.py)가 56가지 조건의 누락, 시간 오류, 중앙값 비율과 소스 이력을 확인합니다.
+
+[짝지은 저비트 집계](quant_compare.py)는 `summarize.py`의 검증을 통과한 기록만 받습니다. `python quant_compare.py --records "$raw" --output "$audit/quantization.json" --git --write`로 만들고 `--write`를 제외해 다시 확인합니다. 이번 PR의 기록은 `python quant_compare.py --git`으로 확인할 수 있습니다.
 
 ## 같은 질문으로 원본과 목표 모델 실행
 
