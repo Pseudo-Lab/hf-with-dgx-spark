@@ -14,6 +14,7 @@ import torch
 from huggingface_hub import snapshot_download
 from transformers import AutoTokenizer
 
+from alternatives import compare
 from experiment import BASE, MODEL, REVISION, environment, kernel, save, setup
 from verify_attention import ATTENTION, b, previous, q
 
@@ -178,6 +179,7 @@ def measure(model, tok, folder, cache):
             "input_tokens": inputs["input_ids"].size(1),
             "new_tokens": TOKENS,
             "audit": audit,
+            "alternatives": compare(model, inputs, reference, b.generate),
             "warmup": 1,
             "runs": runs,
             "summary": previous.timing_summary(runs, MODES),
