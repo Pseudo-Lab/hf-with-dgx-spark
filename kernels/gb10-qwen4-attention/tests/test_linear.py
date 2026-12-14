@@ -156,3 +156,46 @@ def test_four_way_mix(gb10, same, length):
         for a, b in zip(ref, got, strict=True):
             same(a, b)
         assert x is got[1]
+
+
+@torch.inference_mode()
+def test_bf16_tables_and_gate_indexing(gb10, same):
+    # Include both zeros, both infinities and every NaN encoding.
+    pattern = torch.arange(65536, device="cuda", dtype=torch.int32).short()
+    x = pattern.view(torch.bfloat16)
+    silu, sigmoid, injection = gb10.gates.lookup(x.device)
+    same(silu, torch.nn.functional.silu(x))
+    same(sigmoid, x.sigmoid())
+    same(injection, 2 * (x / 4).sigmoid())
+
+    gates = torch.empty(1, 16, 16, 512, device=x.device, dtype=x.dtype)[..., 256:]
+    gates.copy_(x.view_as(gates))
+    values = torch.ones_like(gates, memory_format=torch.contiguous_format)
+    out = gb10.gates.attention_output(values, gates)
+    same(out, (values * gates.sigmoid()).flatten(-2))
+
+
+@torch.inference_mode()
+def test_recurrent_chain_and_immutable_inputs(gb10, same):
+    original = state()
+    fast = original.clone()
+    for i in range(24):
+        q, k = samples(2, 1, 1, 16, 128)
+        v = samples(1, 1, 32, 128)
+        g = -torch.rand(1, 1, 32, device="cuda") * (i % 8)
+        if i % 3 == 1:
+            g[..., ::2] = -90
+        beta = samples(1, 1, 32).sigmoid()
+        inputs = q, k, v, g, beta
+        before = fast.clone()
+        y, updated = gb10.delta._recurrent(*inputs, fast)
+        ref, original = m.torch_recurrent_gated_delta_rule(
+            *inputs,
+            initial_state=original,
+            output_final_state=True,
+            use_qk_l2norm_in_kernel=True,
+        )
+        same(before, fast)
+        same(y, ref)
+        same(updated, original)
+        fast = updated

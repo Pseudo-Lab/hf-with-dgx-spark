@@ -223,3 +223,71 @@ def test_current_stream_dynamic_cache(gb10, same, n):
             same(api.decode_attention(q, k, v, mask), reference(q, k, v, mask))
             k[..., 0, 0] = float("nan")
             same(api.decode_attention(q, k, v, mask), reference(q, k, v, mask))
+
+
+@pytest.mark.parametrize("n", [128, 129, 385, 5120, 5121, 8193])
+@torch.inference_mode()
+def test_online_softmax_boundaries(gb10, same, n):
+    # One nonzero channel gives controlled logits with no dot-product noise.
+    # Exercise entire masked tiles, maxima right at tile boundaries, near-zero
+    # rescaling and exact ties, also when a single key starts the final tile.
+    q, k, v, mask = inputs(n)
+    q.zero_()
+    q[..., 0] = 16
+    q[:, 1::2, :, 0] = -16
+    k.zero_()
+    k[..., 0] = -89
+    k[..., ::128, 0] = torch.arange((n + 127) // 128, device="cuda") * 0.125
+    k[..., 127::128, 0] = -87
+    v[..., ::2].mul_(1e36)
+    v[..., 1::2].mul_(1e-38)
+    for start in (0, 128, n - 1, n):
+        mask[:] = torch.arange(n, device=q.device) >= start
+        assert gb10.sdpa.eligible(q, k, v, mask)
+        same(gb10.sdpa.decode_attention(q, k, v, mask), reference(q, k, v, mask))
+
+
+@pytest.mark.parametrize("component", ["sdpa", "experts"])
+@torch.inference_mode()
+def test_one_bad_bit_disables_backend(gb10, same, component):
+    from importlib import import_module
+
+    checks = import_module(gb10.__package__ + ".checks")
+    owner, method = (
+        (gb10.sdpa, "_decode") if component == "sdpa" else (gb10.experts, "_project")
+    )
+    original = getattr(owner, method)
+    device = torch.device("cuda", torch.cuda.current_device())
+    state = torch.cuda.get_rng_state()
+
+    def corrupt(*args):
+        result = original(*args)
+        result.view(torch.int16).flatten()[0] ^= 1
+        return result
+
+    with (
+        patch.object(checks, "_results", {}),
+        patch.object(owner, method, side_effect=corrupt) as probe,
+    ):
+        assert not checks.qualified(component, device)
+        assert not checks.qualified(component, device)
+        assert torch.equal(state, torch.cuda.get_rng_state())
+        if component == "sdpa":
+            args = inputs(127)
+            same(gb10.sdpa.decode_attention(*args), reference(*args))
+        assert probe.call_count == 1
+
+
+@torch.inference_mode()
+def test_unaligned_and_strided_inputs_fall_back(gb10, same):
+    args = inputs(49)
+    for idx in range(3):
+        x = args[idx]
+        for skip in (1, 2):
+            space = torch.empty(1 + x.numel() * skip, device=x.device, dtype=x.dtype)
+            sample = space[1::skip].view_as(x)
+            sample.copy_(x)
+            modified = list(args)
+            modified[idx] = sample
+            assert not gb10.sdpa.eligible(*modified)
+            same(gb10.sdpa.decode_attention(*modified), reference(*modified))

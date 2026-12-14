@@ -116,3 +116,88 @@ def test_experts_only_one_token(gb10, same):
         if tokens == 1:
             with gb10.optimize(block, graphs=True):
                 same(expected, block(hidden_states=x))
+
+
+@pytest.mark.parametrize("kind", ["linear", "indexed"])
+@torch.inference_mode()
+def test_each_attention_feature_subset(gb10, same, kind):
+    """Ablations are public API. Compare both outputs and the next call's state."""
+    from itertools import combinations
+
+    from transformers.cache_utils import DynamicCache
+
+    cfg = m.Qwen4MoeTextConfig(
+        indexer_head_dim=128,
+        output_gate_type="sigmoid",
+        rope_parameters={
+            "rope_type": "default",
+            "partial_rotary_factor": 0.25,
+            "rope_theta": 1e7,
+        },
+    )
+    cfg._attn_implementation = "sdpa"
+    linear = kind == "linear"
+    features = (
+        ("conv", "prefill", "recurrent") if linear else ("rope", "qsa", "sdpa", "gates")
+    )
+    with torch.device("meta"):
+        layer = (
+            (
+                m.Qwen4MoeTextGatedDeltaNet(cfg, layer_idx=0)
+                if linear
+                else m.Qwen4MoeTextAttention(cfg, layer_idx=3)
+            )
+            .bfloat16()
+            .eval()
+        )
+    layer.to_empty(device="cuda")
+    for parameter in layer.parameters():
+        parameter.normal_(std=0.02)
+    inputs = []
+    offset = 0
+    for n in (65, 1, 1, 5):
+        offset += n
+        hidden = torch.randn(1, n, 2048, device="cuda", dtype=torch.bfloat16)
+        cos, sin = torch.randn(2, 1, n, 64, device="cuda", dtype=hidden.dtype)
+        mask = (torch.arange(offset + 1, device="cuda") - 2).clamp_min(0)[None]
+        inputs.append((hidden, (cos, sin), mask))
+
+    def run():
+        result = []
+        cache = DynamicCache(config=cfg)
+        for x, angles, mask in inputs:
+            if linear:
+                values = (
+                    layer(x, cache=cache),
+                    cache.get_conv_state(0),
+                    cache.get_recurrent_state(0),
+                )
+            else:
+                out = layer(x, angles, mask, cache=cache)[0]
+                kv = cache.layers[3]
+                values = (
+                    out,
+                    kv.keys,
+                    kv.values,
+                    kv.compressed_states["indexer"],
+                    cache.get_compression_tail(3),
+                )
+            result.extend(value.clone() for value in values)
+        return result
+
+    reference = run()
+    obj, method, feature = (
+        (gb10.delta, "_recurrent", "recurrent")
+        if linear
+        else (gb10.sdpa, "_decode", "sdpa")
+    )
+    for size in range(1, len(features) + 1):
+        for subset in combinations(features, size):
+            with (
+                gb10.optimize(layer, subset),
+                patch.object(obj, method, wraps=getattr(obj, method)) as probe,
+            ):
+                actual = run()
+                assert probe.call_count == (2 if feature in subset else 0)
+            for before, after in zip(reference, actual, strict=True):
+                same(before, after)
