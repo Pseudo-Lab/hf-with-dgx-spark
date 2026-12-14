@@ -52,9 +52,12 @@ function measure_gb10_stream() {
 measure_gb10_stream lossless-plus plain
 measure_gb10_stream lossless-plus mtp2
 measure_gb10_stream lossless-plus dfauto --dflash-root "$DRAFT"
-measure_gb10_stream channel-4 plain --cache
-measure_gb10_stream channel-4 mtp2 --cache
-measure_gb10_stream channel-4 dfauto --cache --dflash-root "$DRAFT"
+for profile in compact-fast channel-3 channel-4 coupled-4
+do
+  measure_gb10_stream "$profile" plain --cache
+  measure_gb10_stream "$profile" mtp2 --cache
+  measure_gb10_stream "$profile" dfauto --cache --dflash-root "$DRAFT"
+done
 
 python accelerated_summary.py "$audit/accelerated" --records "$raw" \
   --audit "$audit" --comparisons "$audit/community" --git --write
@@ -74,7 +77,10 @@ HF_HUB_OFFLINE=0 hf download openai/gsm8k main/test-00000-of-00001.parquet \
 folder="$audit/holdout"
 python final_eval.py "$CKPT" reference "$folder" "$raw" "$private" --resume
 python final_eval.py "$CKPT" lossless-plus "$folder" "$raw" "$private" --engine mtp2 --resume
-python final_eval.py "$CKPT" channel-4 "$folder" "$raw" "$private" --engine mtp2 --cache --resume
+for profile in compact-fast channel-3 channel-4 coupled-4
+do
+  python final_eval.py "$CKPT" "$profile" "$folder" "$raw" "$private" --engine mtp2 --cache --resume
+done
 python final_summary.py "$folder" --records "$raw" --git --regrade "$CKPT" "$private" --write
 ```
 

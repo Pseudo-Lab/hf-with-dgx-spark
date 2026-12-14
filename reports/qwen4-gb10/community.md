@@ -106,9 +106,12 @@ llama.cpp의 본체 세 파일을 그대로 두고 초안만 바꿨다. MTP의 �
 | --- | ---: | --- |
 | [TensorFold, Qwen FP8](https://github.com/robbert229/Qwen4-35B-A3B-Single-DGX-Spark-TensorFold/blob/76bb567c8d7904be8ec5d5f2b7d0bad676ad0a9e/README.md#L43-L52) | 산문 79.2, 코드 76.5 | MTP, MXFP8 선형층, FP8 KV, 출력 256개, 3회 중앙값. 선형층이 BF16인 앞선 빌드에서는 59.4, 61.1 |
 | [TensorFold, RadixArk NVFP4](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/README.md#L54-L76) | `lossless` 평균 96.7, 가중 74.4 | DFlash2, 생각 모드 끔. 자체 기본 NVFP4 디코딩과 48개 응답 바이트 일치. 같은 표의 `fast-plus`는 가중치도 바꿔 평균 125.4, 가중 99.9 |
+| [wenzhouwu, 1-bit VQ](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L36-L48) | 일반 64.56 / 68.67 / 62.73, MTP 84.34 / 89.24 / 103.00 | Full K=192, 입력 48 / 512 / 2,048토큰, 256개 생성. 초안은 최대 2개, 신뢰도 임계값 0.65. 출력 비교는 128개씩 자체 일반 생성과 수행 |
 | [NInfer, NVFP4 전문가와 FP8 선형층](https://github.com/Neroued/ninfer/blob/10fed7e83b7c219f5c94af41de441cf2ad24c608/docs/performance/qwen4-35b-a3b.md#L108-L130) | JSONL 251.3, C++ 편집 168.2 | 캘리브레이션한 모델과 DFlash2. 각각 출력 한도 8,192개와 4,096개. 배치가 가득 찬 1초 구간으로 산출. [75개 요청 묶음](https://github.com/Neroued/ninfer/blob/10fed7e83b7c219f5c94af41de441cf2ad24c608/docs/performance/qwen4-35b-a3b.md#L13-L18)의 동시 요청 1개 기준은 143.5 |
 
 TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이다. 가중값은 모든 출력 길이와 디코딩 시간을 합산한 값이다. [측정 코드](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/tensorfold/run_suite.py)는 내용 없이 도구 호출만 나온 경우 디코딩 속도를 비운다. NInfer의 반복 형식 생성은 수치가 높아도 자유 응답에서 같은 속도를 기대하기 어렵다.
+
+[1-bit VQ의 실제 구성](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L7-L16)에서 라우팅된 전문가는 4차원 코드북을 써서 가중치당 평균 2.406비트를 쓰고, 어텐션과 출력층은 Q4_K로 저장한다. 활성값으로 스케일을 정하고 보정 모듈을 학습하므로 캘리브레이션 없는 경로와 구분한다. 같은 프로젝트가 발표한 104.9~110.7토큰/초는 **다른 빌드**인 v6 K=164의 서버 결과다. [이 버전의 WikiText-2 512토큰 평가](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L89-L99)에서 원본 BF16과 다음 토큰 1위가 일치한 비율은 82.23%다. 이 지표만으로 정답률이나 유창성을 판단할 수는 없다.
 
 ### 같은 문항으로 재측정하기 위한 입력 고정
 

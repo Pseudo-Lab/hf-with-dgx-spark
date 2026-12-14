@@ -136,13 +136,19 @@ private=../../.local/gb10-02
 mkdir -p "$raw" "$private" ../gb10-rmsnorm-gated/.local
 python reference.py "$CKPT" "$private/wiki" "$raw/reference.json" --repeats 3
 python spectra.py "$CKPT" "$raw/spectra.json"
-for name in bf16-graph lossless lossless-plus compact-fast extended balanced
-do
-  python study.py "$CKPT" "$name" "$raw" "$private" --repeats 3 || break
-done
+(
+  set -e
+  for name in bf16-graph lossless lossless-plus extended balanced
+  do
+    python study.py "$CKPT" "$name" "$raw" "$private" --repeats 3
+  done
+  python study.py "$CKPT" compact-fast "$raw" "$private" --repeats 3 --cache
+)
 ```
 
 [기준 실행](reference.py)은 PyTorch 기본 경로로 생성한 후 일부 참조 로짓을 `private/wiki`에 둡니다. [가중치 분석](spectra.py)은 입력 토큰과 별개로 실행할 수 있습니다. [전체 실험](study.py)은 단계마다 JSON을 씁니다. 기준 이외의 파일은 마지막 `verified` 필드까지 있어야 완료입니다. 검증에 사용한 역변환과 모델 복원은 [별도 파일](verify_weights.py)에 있습니다. `--cache`를 추가하면 양자화 결과의 저장·재로딩도 검사합니다. 변환 가중치 또는 기준 로짓을 공유 폴더에 두지 마세요.
+
+`compact-fast`의 첫 측정에서 `--cache`를 지정하면 약 25.1GB인 `$private/compact-fast.safetensors`를 남깁니다. 이어지는 같은 입력 비교에 이 파일을 사용합니다. 캐시가 이미 있다면 변환을 반복하지 마세요. 다른 커밋이나 다른 비트 배분을 시험할 때는 별도 폴더를 사용합니다.
 
 첫 토큰을 포함해 최대 32토큰을 생성하고 고정된 규칙으로 첫 줄에 명시된 선택지를 채점할 수 있습니다. 비교 기준인 무손실 경로를 함께 실행하세요. 각 프로필은 원래 실험과 같은 빌드를 사용해야 합니다.
 
