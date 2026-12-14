@@ -1,0 +1,218 @@
+"""Paired calibration-free quantization comparisons, using published records only."""
+
+import argparse
+import json
+import math
+import random
+from collections import Counter
+from pathlib import Path
+from statistics import median
+
+import budgets
+import evidence as ev
+import footprint
+import plans
+import summarize
+
+HERE = ev.OUT.parent
+# Predefined contrasts. A changed assignment, even under the same bit ceiling,
+# is a joint comparison. Only the coupled runs hold all widths exactly fixed.
+CONTRASTS = (
+    ("compact-fast", "hybrid"),
+    ("hybrid", "channel-4"),
+    ("channel-3", "channel-4"),
+    ("channel-4", "coupled-4"),
+    ("channel-3", "coupled-3"),
+    ("channel-4", "channel-int8"),
+    ("channel-4", "channel-ple4"),
+    ("channel-4", "channel-fast"),
+    ("compact-fast", "channel-3"),
+    ("compact-fast", "channel-4"),
+    ("rtn3", "w3"),
+)
+REPEATS = 4096
+WINDOW = 8
+SEED = 74119
+
+
+def aggregate(samples, indices):
+    n = 0
+    change = 0.0
+    for i in indices:
+        total, diff = samples[i]
+        n += total
+        change += diff
+    return math.expm1(change / n)
+
+
+def loss_change(original, modified, *, repeats=REPEATS, window=WINDOW):
+    """Resample contiguous blocks in common, including a partial last block."""
+    samples = []
+    for i, (left, right) in enumerate(zip(original, modified, strict=True)):
+        ev.check(
+            left["block"] == right["block"] == i
+            and left["targets"] == right["targets"] > 0,
+            "Wiki alignment",
+        )
+        delta = right["nll_sum"] - left["nll_sum"]
+        ev.check(math.isfinite(delta), "Nonfinite NLL change")
+        samples.append((left["targets"], delta))
+    n = len(samples)
+    ev.check(1 <= window <= n and repeats > 0, "Invalid resampling setup")
+    draw = random.Random(SEED)
+    res = []
+    for _ in range(repeats):
+        indices = []
+        for _ in range(0, n, window):
+            first = draw.randrange(n)
+            indices.extend((first + i) % n for i in range(window))
+        res.append(aggregate(samples, indices[:n]))
+    res.sort()
+    return {
+        "ppl_relative_change": aggregate(samples, range(n)),
+        "block_resample_quantiles": [
+            res[math.floor(0.025 * repeats)],
+            median(res),
+            res[math.ceil(0.975 * repeats) - 1],
+        ],
+        "lower_nll_blocks": sum(d < 0 for _, d in samples),
+        "higher_nll_blocks": sum(d > 0 for _, d in samples),
+        "blocks": n,
+    }
+
+
+def compare(old, new, answers, after):
+    prior = old["quality"]
+    candidate = new["quality"]
+    for k in ("kmmlu", "checks"):
+        ev.check(
+            [r["ids_sha256"] for r in prior[k]]
+            == [r["ids_sha256"] for r in candidate[k]],
+            "Unpaired sample",
+        )
+    changed = sum(
+        a != b
+        for a, b in zip(old["options"]["bits"], new["options"]["bits"], strict=True)
+    )
+    exact_assignment = (
+        new["profile"] in plans.COUPLED
+        and plans.COUPLED[new["profile"]] == old["profile"]
+    )
+    if exact_assignment:
+        ev.check(
+            changed == 0
+            and dict(old["options"], coupled=True) == new["options"]
+            and old["storage"] == new["storage"],
+            "Changed fixed grid",
+        )
+    result = {
+        "same_widths_control": exact_assignment,
+        "changed_layer_pairs": changed,
+        "model_bytes_delta": new["model_bytes"] - old["model_bytes"],
+        "first_token": ev.transitions(prior["kmmlu"], candidate["kmmlu"]),
+        "restricted": ev.transitions(
+            prior["kmmlu"], candidate["kmmlu"], "choice_correct"
+        ),
+        "json": ev.transitions(prior["checks"], candidate["checks"]),
+        "wiki": loss_change(old["wiki"]["blocks"], new["wiki"]["blocks"]),
+    }
+    if answers and after:
+        ev.check(
+            [(r["subject"], r["row"]) for r in answers]
+            == [(r["subject"], r["row"]) for r in after],
+            "Answer alignment",
+        )
+        result["leading"] = ev.transitions(answers, after)
+        result["leading"].update(
+            original_correct=sum(r["correct"] for r in answers),
+            same_letter=sum(
+                a["letter"] == b["letter"] for a, b in zip(answers, after, strict=True)
+            ),
+            same_ids=sum(
+                a["output"] == b["output"] for a, b in zip(answers, after, strict=True)
+            ),
+        )
+    return result
+
+
+def layout(name, source, stats):
+    size = source["model_bytes"] - 280
+    weights = source["storage"]
+    ev.check(
+        size == weights["model_bytes"] and size > 2 * footprint.VISION, "Storage size"
+    )
+    text_bytes = size - 2 * footprint.VISION
+    plan = source["options"]["bits"]
+    if type(plan) is int:
+        plan = [[plan, plan] for _ in range(40)]
+    out = {
+        "profile": name,
+        "layer_counts": dict(sorted(Counter(str(a) + str(b) for a, b in plan).items())),
+        "model_bytes": size,
+        "model_bpw": 8 * size / budgets.PARAMETERS,
+        "text_bytes": text_bytes,
+        "text_bpw": 8 * text_bytes / footprint.TEXT,
+        "expert_bpw": weights["expert_bpw"],
+        "ple_bpw": 8 * weights["ple_bytes"] / budgets.PLE,
+        "dense": source["options"]["dense"],
+        "quality": stats["quality"],
+        "wiki": stats["wiki"],
+        "peak_gib": stats["peak_gib"],
+        "tps": [stats["timing"][k]["128"]["decode_tok_s"]["median"] for k in ev.CASES],
+        "first_difference": [
+            stats["vs_original"][k]["first_difference"] for k in ev.CASES
+        ],
+    }
+    if name in plans.CHANNEL or name in plans.COUPLED:
+        limit = plans.CHANNEL[plans.COUPLED.get(name, name)][1]
+        ev.check(
+            max(out[k] for k in ("model_bpw", "text_bpw", "expert_bpw")) <= limit,
+            "Exceeded declared ceiling",
+        )
+    return out
+
+
+def collect(folder, git):
+    stats = summarize.collect(folder, git=git)
+    inputs = {
+        name: ev.read(folder / (name + ".json"))
+        for name in stats
+        if name not in ev.EXACT
+    }
+    answers = {
+        name: ev.read(folder / (name + "-answers.json"))["answers"]
+        for name in inputs
+        if "leading" in stats[name]["quality"]
+    }
+    controls = {}
+    for a, b in CONTRASTS:
+        if a in inputs and b in inputs:
+            controls[f"{a}/{b}"] = compare(
+                inputs[a], inputs[b], answers.get(a), answers.get(b)
+            )
+    return {
+        "resampling": {"repeats": REPEATS, "window": WINDOW, "seed": SEED},
+        "models": {k: layout(k, x, stats[k]) for k, x in inputs.items()},
+        "contrasts": controls,
+    }
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--records", type=Path, default=ev.OUT)
+    p.add_argument("--output", type=Path, default=HERE / "quantization.json")
+    p.add_argument("--git", action="store_true")
+    p.add_argument("--write", action="store_true")
+    args = p.parse_args()
+    result = collect(args.records, args.git)
+    if args.write:
+        args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    ev.check(ev.read(args.output) == result, "Recompute the paired report")
+    for name, r in result["models"].items():
+        print(
+            name,
+            round(r["model_bpw"], 4),
+            round(r["text_bpw"], 4),
+            round(r["wiki"]["ppl"], 5),
+            r["quality"].get("leading", {}).get("correct"),
+        )
