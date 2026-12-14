@@ -21,7 +21,7 @@
   "safetensors": "0.8.0",
   "pyarrow": "22.0.0",
   "sources": {
-    "wiki_trace.py": "625435d491729d535dd640a06d08e351f3e0e647775e1fd6f2d244e9482c71cf",
+    "wiki_trace.py": "8d68da96bb2803add9a1eecf7a5ad2e5f0b9e53859b538b58c310b972977cf28",
     "record.py": "d021c26d54665ffcd71409b65cf6b1ba8b37d4876f4ea940d109aed4e682e064",
     "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
     "benchmark_model.py": "1d9a5df02a62d655a7dd84661e3c308ac600c308c1e387dcb01b6332a581272f"

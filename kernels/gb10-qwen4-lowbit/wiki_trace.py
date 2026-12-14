@@ -1,6 +1,7 @@
 """Hash every BF16 logit, including the last position of each WikiText block."""
 
 import argparse
+import hashlib
 from pathlib import Path
 
 import torch
@@ -12,9 +13,20 @@ import record as r
 import study
 
 
+def digest(scores, buffer):
+    """Hash the unchanged bytes in order, reusing a fixed host allocation."""
+    h = hashlib.sha256()
+    for block in accuracy.bits(scores).split(buffer.numel()):
+        slab = buffer[: block.numel()]
+        slab.copy_(block)
+        h.update(slab.numpy())
+    return h.hexdigest()
+
+
 @torch.inference_mode()
 def measure(model, tok, reference, private, expected=None):
     traces = []
+    buffer = torch.empty(64 * 2**20, dtype=torch.uint8, device="cpu")
 
     def capture(*args, **kwargs):
         index = len(traces)
@@ -34,7 +46,7 @@ def measure(model, tok, reference, private, expected=None):
             "block": index,
             "tokens": inputs.numel(),
             "input_sha256": accuracy.checksum(inputs),
-            "bf16_sha256": accuracy.checksum(scores),
+            "bf16_sha256": digest(scores, buffer),
         }
         if expected is not None:
             study.equal(row, expected[index], f"full logits at block {index}")
