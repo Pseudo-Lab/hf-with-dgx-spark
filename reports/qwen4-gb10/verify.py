@@ -1,0 +1,66 @@
+"""Recompute the published aggregate checks without CUDA, model weights or network access."""
+
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parents[2] / "kernels"
+ATTENTION = BASE / "gb10-qwen4-attention"
+LOWBIT = BASE / "gb10-qwen4-lowbit"
+# A fixed list is intentional. Losing an expected report must fail this command.
+CHECKS = (
+    (ATTENTION, "summarize.py", None),
+    (LOWBIT, "summarize.py", "--git"),
+    (LOWBIT, "limits_check.py", None),
+    (LOWBIT, "trace_check.py", "--sources"),
+    (LOWBIT, "factor_chart.py", None),
+    (LOWBIT, "quant_compare.py", "--git"),
+    (LOWBIT, "operator_summary.py", "--git"),
+    (LOWBIT, "nv_payload.py", None),
+    (LOWBIT, "velo_payload.py", None),
+    (LOWBIT, "community_summary.py", "--sources"),
+    (LOWBIT, "accelerated_summary.py", "--git"),
+    (LOWBIT, "matchup.py", "--git"),
+)
+
+
+def run(git):
+    env = {
+        **os.environ,
+        "CUDA_VISIBLE_DEVICES": "",
+        "HF_HUB_OFFLINE": "1",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+    errors = []
+    for root, name, history in CHECKS:
+        flags = [history] if history and git else []
+        label = " ".join([root.name + "/" + name, *flags])
+        job = subprocess.run(
+            [sys.executable, "-B", "-E", "-S", name, *flags],
+            cwd=root,
+            env=env,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if job.returncode:
+            print("FAIL", label, flush=True)
+            print(job.stderr or job.stdout, file=sys.stderr)
+            errors.append(label)
+        else:
+            print("PASS", label, flush=True)
+    print(f"{len(CHECKS) - len(errors)}/{len(CHECKS)} checks passed")
+    return int(bool(errors))
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument(
+        "--git",
+        action="store_true",
+        help="Also verify source digests at the measured revisions using local Git history.",
+    )
+    sys.exit(run(cli.parse_args().git))

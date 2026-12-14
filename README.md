@@ -22,6 +22,8 @@
 
 ## 첫 실험 · Qwen 4
 
+[GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md)
+
 ### 원본 출력을 유지하며 생성하기
 
 [전체 모델 결과](reports/qwen4-gb10/stream.md) · [커널 실행](kernels/gb10-qwen4-lowbit/README.md) · [검증 재현](kernels/gb10-qwen4-lowbit/STREAM.md) · [연산 56조건](reports/qwen4-gb10/operators.md) · [측정표](reports/qwen4-gb10/gb10-01/accelerated/summary.csv)

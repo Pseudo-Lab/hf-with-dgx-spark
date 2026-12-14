@@ -1,0 +1,4 @@
+# Generated measurement logs and charts. Human-readable summaries and CSV tables stay expanded.
+reports/qwen4-gb10/gb10-*/**/*.json linguist-generated
+reports/qwen4-gb10/gb10-*/**/*.jsonl linguist-generated
+reports/qwen4-gb10/gb10-*/**/*.svg linguist-generated
