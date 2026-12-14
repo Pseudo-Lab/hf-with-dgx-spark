@@ -41,6 +41,7 @@ SOURCES = {
 }
 DEPTH = {
     "plain": 0,
+    "dfauto": 7,
     "mtp1": 1,
     "mtp2": 2,
     "mtp3": 3,
@@ -113,6 +114,33 @@ def coverage(rows, depth):
     }
 
 
+def proposals(rows, depth, adaptive=False):
+    """Verify the measured depth distribution against actual committed IDs."""
+    stats = coverage(rows, depth)
+    if not depth:
+        return stats
+    by_width = [0] * depth
+    for row in rows:
+        hist = [0] * (depth + 1)
+        seen = set()
+        for k, hit, count in row.get("checked", ()):
+            ev.check(
+                all(type(x) is int for x in (k, hit, count))
+                and 0 <= hit <= k <= depth
+                and count > 0
+                and (k in (1, 2, 3, 5, 7) if adaptive else k == depth)
+                and (k, hit) not in seen,
+                "Invalid verification width",
+            )
+            seen.add((k, hit))
+            hist[hit] += count
+            by_width[k - 1] += count
+        ev.check(hist == row["matched"], "Different proposal counts")
+    stats["by_depth"] = by_width
+    stats["verified_proposals"] = sum((k + 1) * n for k, n in enumerate(by_width))
+    return stats
+
+
 def compare_public(candidate, control, check_output):
     stats = community.public_pairs(control, candidate)
     ev.check(stats["matched"], "Mismatched public prompts")
@@ -169,7 +197,8 @@ def mode(data, control, natural, plain, reference, *, git=False):
             == "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
             "Unexpected parallel drafter",
         )
-    expected_draft = 160315392 + (790317568 if parallel else 1717249536)
+    search = 248320 * 2048 // 4 + 2 * 248320 * (2048 // 256)
+    expected_draft = search + (790317568 if parallel else 1717249536)
     ev.check(
         data["draft_s"] >= 0
         and type(data["draft_bytes"]) is int
@@ -214,6 +243,10 @@ def mode(data, control, natural, plain, reference, *, git=False):
     answers = trace_check.answers(
         data["answers"], control["quality"]["kmmlu"], natural["answers"]
     )
+
+    def accounting(rows, depth):
+        return proposals(rows, depth, method == "dfauto")
+
     t = ev.timing(data["timing"])
     baseline = ev.timing(reference["timing"])
     old = ev.timing(control["timing"])
@@ -223,7 +256,7 @@ def mode(data, control, natural, plain, reference, *, git=False):
         rows = data["timing"]["cases"][k]["samples"]
         for n in (32, 128):
             sub = [r for r in rows if r["output_tokens"] == n]
-            cov = coverage(sub, depth)
+            cov = accounting(sub, depth)
             item = t[k][str(n)]
             item["coverage"] = cov
             item["e2e_tok_s"] = 1000 * n / item["total_ms"]["median"]
@@ -241,7 +274,7 @@ def mode(data, control, natural, plain, reference, *, git=False):
         measured[k] = t[k]
     public = data["public"]
     stats = community.public(public)
-    stats["coverage"] = coverage(public["samples"], depth)
+    stats["coverage"] = accounting(public["samples"], depth)
     stats["vs_plain"] = compare_public(public, plain["public"], True)
     categories = sorted({r["kind"] for r in public["samples"]})
     stats["by_task"] = {}
@@ -249,7 +282,7 @@ def mode(data, control, natural, plain, reference, *, git=False):
         rows = [s for s in public["samples"] if s["kind"] == category]
         stats["by_task"][category] = {
             "count": len(rows),
-            "coverage": coverage(rows, depth),
+            "coverage": accounting(rows, depth),
             "decode_tok_s": median(s["decode_tok_s"] for s in rows),
             "e2e_tok_s": 1000
             * sum(s["output_tokens"] for s in rows)
@@ -270,7 +303,7 @@ def mode(data, control, natural, plain, reference, *, git=False):
         "prepare_s": data["prepare_s"],
         "timing": measured,
         "public": stats,
-        "quick": quick_suite.check(data["quick"], plain["quick"], depth, coverage),
+        "quick": quick_suite.check(data["quick"], plain["quick"], depth, accounting),
         "answers": answers,
         "limits": limits,
         "forced_cache_elements": forced_cache,

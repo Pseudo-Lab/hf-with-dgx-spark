@@ -67,7 +67,18 @@ def coverage(runner, depth, count):
         0 <= singles and (not depth or singles <= depth)
     ):
         raise ValueError("Unaccounted decoded tokens")
-    return {"matched": histogram, "single_steps": singles}
+    result = {"matched": histogram, "single_steps": singles}
+    if depth:
+        # Number of proposals actually sent to the target crossed with
+        # the number accepted before the first correction or bonus.
+        checked = runner.checked
+        pairs = list(zip(checked, a, strict=True))
+        if any(not 0 <= hit <= k <= depth or k < 1 for k, hit in pairs):
+            raise ValueError("Unaccounted proposal width")
+        result["checked"] = [
+            [k, hit, pairs.count((k, hit))] for k, hit in sorted(set(pairs))
+        ]
+    return result
 
 
 def generate(runner, x):
@@ -186,7 +197,9 @@ def execute(api, model, tok, a, data, control, natural, expected, pub, corpus):
     depth = data["depth"]
     t = r.clock()
     if a.mode.startswith("df"):
-        draft = api.load_dflash(a.root, a.dflash_root, depth=depth)
+        draft = api.load_dflash(
+            a.root, a.dflash_root, depth=depth, adaptive=a.mode == "dfauto"
+        )
         data["draft_sha256"] = api.parallel.DIGEST
         data["draft_revision"] = api.parallel.REVISION
     else:
@@ -287,7 +300,7 @@ def run(a):
     data.update(
         profile=a.profile,
         mode=a.mode,
-        depth=0 if a.mode == "plain" else int(a.mode[-1]),
+        depth=0 if a.mode == "plain" else 7 if a.mode == "dfauto" else int(a.mode[-1]),
         cache=a.cache,
         reference="original" if exact else "eager-restored",
         control_sha256=ev.fingerprint(control),
@@ -359,7 +372,14 @@ if __name__ == "__main__":
     cli.add_argument("profile", choices=["lossless-plus", *study.MIXED])
     cli.add_argument(
         "mode",
-        choices=["plain", "mtp1", "mtp2", "mtp3", *[f"df{n}" for n in range(1, 8)]],
+        choices=[
+            "plain",
+            "dfauto",
+            "mtp1",
+            "mtp2",
+            "mtp3",
+            *[f"df{n}" for n in range(1, 8)],
+        ],
     )
     cli.add_argument("--quick", required=True, type=Path)
     cli.add_argument("--dflash-root", type=Path)

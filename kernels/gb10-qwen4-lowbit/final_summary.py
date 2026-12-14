@@ -14,7 +14,7 @@ import summarize
 import trace_check
 
 DEST = ev.OUT.parent / "holdout"
-EXPERIMENT = {"final_eval.py", "holdout.py", "grading.py"}
+EXPERIMENT = {"wiki_trace.py", "final_eval.py", "holdout.py", "grading.py"}
 
 
 def bilingual(rows):
@@ -67,7 +67,16 @@ def audit(data, base, control, git):
     ev.check(
         mode == "native"
         if name == "reference"
-        else mode in {"classic", "stream", "mtp1", "mtp2", "mtp3", "df3", "df5", "df7"},
+        else mode
+        in {
+            "classic",
+            "stream",
+            "mtp1",
+            "mtp2",
+            "mtp3",
+            "dfauto",
+            *[f"df{d}" for d in range(1, 8)],
+        },
         "Unknown decoder",
     )
     if mode.startswith("df"):

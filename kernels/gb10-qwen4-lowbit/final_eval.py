@@ -15,10 +15,11 @@ import grading
 import holdout
 import record as r
 import study
+import wiki_trace
 
 
 @torch.inference_mode()
-def answer(model, runner, tok, case):
+def answer(model, runner, tok, case, buffer):
     task, subject, idx, prompt, gold = case
     x = r.q.encode(tok, prompt)
     limit = holdout.LIMITS[task]
@@ -43,7 +44,7 @@ def answer(model, runner, tok, case):
         "length": len(generated),
         "eos": generated[-1] in accuracy.EOS,
         "output_sha256": accuracy.digest(generated),
-        "logits_sha256": accuracy.checksum(logits),
+        "logits_sha256": wiki_trace.digest(logits, buffer),
     }
     text = tok.decode(generated, skip_special_tokens=True)
     if task == "kmmlu":
@@ -92,7 +93,12 @@ def measure(a):
         "counts": holdout.COUNTS,
         "sha256": {
             path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in (Path(__file__), Path(grading.__file__), Path(holdout.__file__))
+            for path in (
+                Path(__file__),
+                Path(grading.__file__),
+                Path(holdout.__file__),
+                Path(wiki_trace.__file__),
+            )
         },
     }
     data["engine"] = "native" if a.profile == "reference" else a.engine
@@ -127,7 +133,12 @@ def measure(a):
         if a.engine.startswith("mtp"):
             draft = api.load_mtp(a.root, depth=int(a.engine[-1]))
         if a.engine.startswith("df"):
-            draft = api.load_dflash(a.root, a.dflash_root, depth=int(a.engine[-1]))
+            draft = api.load_dflash(
+                a.root,
+                a.dflash_root,
+                depth=7 if a.engine == "dfauto" else int(a.engine[-1]),
+                adaptive=a.engine == "dfauto",
+            )
             data["draft_sha256"] = api.parallel.DIGEST
         ctx = api.decoder(
             model,
@@ -153,6 +164,7 @@ def measure(a):
             study.equal(row["output_sha256"], accuracy.digest(ids), "restart tokens")
         if len(data["seconds"]) != len(tokens):
             raise ValueError("Missing request timings")
+    buffer = torch.empty(64 * 2**20, dtype=torch.uint8, device="cpu")
     start = r.clock()
     with torch.inference_mode(), ctx as decoder:
         if decoder is not None:
@@ -160,7 +172,7 @@ def measure(a):
         for i, case in enumerate(questions):
             if i < len(data["results"]):
                 continue
-            row, duration, ids = answer(model, decoder, tok, case)
+            row, duration, ids = answer(model, decoder, tok, case, buffer)
             data["seconds"].append(duration)
             tokens.append(ids)
             data["results"].append(row)
@@ -195,7 +207,15 @@ if __name__ == "__main__":
     parser.add_argument("private", type=Path)
     parser.add_argument(
         "--engine",
-        choices=("classic", "stream", "mtp1", "mtp2", "mtp3", "df3", "df5", "df7"),
+        choices=(
+            "classic",
+            "stream",
+            "mtp1",
+            "mtp2",
+            "mtp3",
+            "dfauto",
+            *[f"df{d}" for d in range(1, 8)],
+        ),
         default="classic",
     )
     parser.add_argument("--dflash-root", type=Path)

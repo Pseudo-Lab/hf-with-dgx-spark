@@ -38,6 +38,26 @@ python generate.py "$CKPT" '프리필과 디코딩의 차이를 두 문장으로
 
 한 프로세스에서 입력마다 새 상태를 만들고 그래프는 재사용합니다. 프롬프트를 생략하면 표준 입력 전체를 한 질문으로 읽습니다. `--jsonl`을 붙이면 토큰 ID, EOS 여부, 디코딩한 답변과 각 요청의 실행 초를 기록합니다. 첫 실행에는 모델을 불러오고 압축하는 시간과 커널 검사 및 그래프 준비 시간이 추가됩니다.
 
+### 한 번에 여러 토큰 검증하기
+
+`generate.py`는 273개 투영을 모두 패킹할 수 있는 모델에 기본으로 `stream`을 적용합니다. `--engine classic`을 주면 이전 단일 토큰 경로로 돌아갑니다. 두 경로의 그래프와 가중치 배열이 다르므로 변환 파일은 재배열 전에 저장합니다. 초안 모델은 다음처럼 직접 선택해야 합니다.
+
+```bash
+python generate.py "$CKPT" --engine stream --mtp 2 --jsonl \
+  '파이썬으로 안정 정렬을 설명하는 간단한 예제를 보여 줘.'
+
+draft_rev=162f0a55c9d0649a91eaf7d4514df15f6c5c95c8
+DRAFT="$(hf download RadixArk/Qwen4-35B-A3B-Dflash2 \
+  --revision "$draft_rev" --include 'model.safetensors' --quiet)"
+python generate.py "$CKPT" --engine stream --dflash "$DRAFT" --adaptive --jsonl \
+  '장기 기억과 단기 기억은 어떻게 다를까?'
+```
+
+- `--mtp 1`부터 `--mtp 3`까지는 원본 체크포인트의 MTP 가중치 31개를 읽습니다. `--dflash`는 5개 층의 출력에서 얻은 특징과 별도 [RadixArk DFlash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8) 가중치를 씁니다. 단일 파일의 SHA-256을 확인하며 외부 저장소의 Python 코드는 실행하지 않습니다.
+- 고정 `--dflash-depth`는 1~7이고 기본은 7입니다. `--adaptive`는 7개를 예측한 뒤 남은 캐시와 초안 확신도에 따라 1·2·3·5·7개를 검증합니다. 여러 폭의 그래프를 준비하므로 초기 비용이 큽니다. 동시에 두 초안 모델을 사용할 수 없습니다.
+- 초안용 2비트 어휘 투영은 후보를 고르는 데만 씁니다. 반환하는 모든 토큰은 목표 모델의 전체 어휘에서 고릅니다. 일치하는 접두부와 첫 보정 토큰 또는 추가 토큰만 반환합니다. 그래서 `matches`는 반환 토큰 수와 다릅니다. `proposals`는 예측한 수, `verified_proposals`는 실제 검증에 넘긴 수입니다.
+- `--thinking`은 채팅 템플릿의 추론 옵션을 켭니다. 기본은 끔입니다. `--jsonl`의 `ttft_seconds`는 첫 요청 직전부터 첫 생성 토큰까지의 시간으로 가중치 로딩과 그래프 준비를 제외합니다. `decode_tok_s`는 나머지 토큰 수를 첫 생성 토큰과 마지막 생성 토큰의 시각 차로 나눕니다. 한 토큰으로 끝나면 `null`입니다.
+
 ### Python에서 호출하기
 
 ```python
@@ -54,9 +74,15 @@ attn = get_local_kernel(Path("../gb10-qwen4-attention/build").resolve())
 rms = get_local_kernel(Path("../gb10-rmsnorm-gated/build").resolve())
 tok = AutoTokenizer.from_pretrained(root / "tokenizer-compat", local_files_only=True)
 model = low.load_lossless(root, dense="extended")
-low.interleave_(model)
+low.prepare_(model)
+draft = low.load_mtp(root, depth=2)  # 초안 없이 실행할 때는 None
 
-with torch.inference_mode(), low.decoder(model, attn, rms=rms, router=True) as runner:
+with (
+    torch.inference_mode(),
+    low.decoder(
+        model, attn, rms=rms, router=True, accelerated=True, draft=draft
+    ) as runner,
+):
     inputs = tok.apply_chat_template(
         [{"role": "user", "content": "한국어로 MoE의 동작을 설명해 줘."}],
         enable_thinking=False,
@@ -88,7 +114,7 @@ python generate.py "$CKPT" --profile extended --save-cache "$cache" '한글로 �
 python generate.py "$CKPT" --cached "$cache" '한글로 자기소개를 해 줘.'
 ```
 
-변환 결과는 모델 가중치입니다. 본인이 만든 로컬 파일만 사용하고 Git에 추가하지 마세요. 저장 API는 기존 파일 덮어쓰기를 거부합니다. Python에서는 `low.save_cache(model, path)`를 `low.interleave_(model)` 호출 전에 사용합니다. `low.load_cache(root, path)`로 불러온 뒤 한 번만 재배열하면 됩니다. 무손실 프로필은 원본에서 바로 읽습니다.
+변환 결과는 모델 가중치입니다. 본인이 만든 로컬 파일만 사용하고 Git에 추가하지 마세요. 저장 API는 기존 파일 덮어쓰기를 거부합니다. Python에서는 `low.save_cache(model, path)`를 `low.prepare_(model)` 또는 `low.interleave_(model)` 호출 전에 사용합니다. `low.load_cache(root, path)`로 불러온 뒤 한 번만 재배열하면 됩니다. 무손실 프로필은 원본에서 바로 읽습니다.
 
 ## 전체 실험 재현
 

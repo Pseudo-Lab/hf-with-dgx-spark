@@ -130,3 +130,23 @@ def test_public_spark_repeatability(tmp_path):
     bad["cases"]["code"][1]["total_ms"] = 9999
     with pytest.raises(ValueError, match="Inconsistent quick time"):
         quick.compare(bad, data)
+
+
+def test_only_verified_proposals_may_be_accepted():
+    row = {
+        "matched": [1, 2, 1, 0, 0, 0, 0, 0],
+        "single_steps": 0,
+        "output_tokens": 9,
+        "checked": [[1, 0, 1], [1, 1, 2], [5, 2, 1]],
+    }
+    verified = checks.proposals([row], 7, True)
+    assert verified["proposals"] == 28
+    assert verified["verified_proposals"] == 8
+    assert verified["accepted"] == 4
+    assert verified["by_depth"] == [3, 0, 0, 0, 1, 0, 0]
+    with pytest.raises(ValueError):
+        checks.proposals([row], 7, False)
+    for last in ([1, 2, 1], [4, 2, 1], [5, 2, True], [5, 2, 2], [5, 2, -1], [5, 1, 1]):
+        bad = dict(row, checked=row["checked"][:2] + [last])
+        with pytest.raises(ValueError):
+            checks.proposals([bad], 7, True)
