@@ -22,6 +22,7 @@ import grading
 import limits_check
 import public_local
 import public_suite
+import quick_suite
 import record as r
 import study
 import verify_weights
@@ -45,6 +46,7 @@ def declare(api):
         limits_check,
         public_local,
         public_suite,
+        quick_suite,
         wiki_trace,
     ):
         file = Path(module.__file__)
@@ -228,6 +230,8 @@ def execute(api, model, tok, a, data, control, natural, expected, pub, corpus):
             lambda x, n: boundary.candidate(runner, x, n), expected.get("cases")
         )
         data["public"] = public(runner, depth, tok, a.public, pub)
+        data["quick"] = quick_suite.run(runner, tok, a.quick, depth, coverage)
+        quick_suite.compare(data["quick"], expected.get("quick", data["quick"]))
         if depth == 0:
             torch.cuda.empty_cache()
             data["wiki"] = wiki_trace.measure(model, tok, control, a.private, corpus)
@@ -357,6 +361,7 @@ if __name__ == "__main__":
         "mode",
         choices=["plain", "mtp1", "mtp2", "mtp3", *[f"df{n}" for n in range(1, 8)]],
     )
+    cli.add_argument("--quick", required=True, type=Path)
     cli.add_argument("--dflash-root", type=Path)
     for name in ("records", "private", "audit", "public", "out"):
         cli.add_argument(name, type=Path)

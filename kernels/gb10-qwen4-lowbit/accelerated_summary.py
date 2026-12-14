@@ -13,6 +13,7 @@ import evidence as ev
 import footprint
 import limits_check
 import plans
+import quick_suite
 import summarize
 import trace_check
 
@@ -32,6 +33,7 @@ SOURCES = {
     "public_local.py",
     "public_suite.py",
     "quality.py",
+    "quick_suite.py",
     "record.py",
     "study.py",
     "verify_weights.py",
@@ -268,6 +270,7 @@ def mode(data, control, natural, plain, reference, *, git=False):
         "prepare_s": data["prepare_s"],
         "timing": measured,
         "public": stats,
+        "quick": quick_suite.check(data["quick"], plain["quick"], depth, coverage),
         "answers": answers,
         "limits": limits,
         "forced_cache_elements": forced_cache,

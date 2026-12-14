@@ -95,3 +95,38 @@ def test_full_corpus_includes_unscored_final_logits():
     rows[-1]["tokens"] -= 1
     with pytest.raises(ValueError):
         trace_check.wiki(rows, score)
+
+
+def test_public_spark_repeatability(tmp_path):
+    from copy import deepcopy
+
+    import quick_suite as quick
+
+    path = tmp_path / "wrong.py.txt"
+    path.write_text("PROSE_PROMPT = 'test'")
+    with pytest.raises(ValueError, match="Different quick"):
+        quick.prompts(path)
+    data = {"cases": {}, "source": quick.SOURCE, "sha256": quick.DIGEST}
+    for kind, (count, ids, prompt) in quick.INPUTS.items():
+        data["cases"][kind] = [
+            {
+                "prompt_tokens": count,
+                "ids_sha256": ids,
+                "input_sha256": prompt,
+                "output_tokens": 501,
+                "output_sha256": "b" * 64,
+                "stop": "stop",
+                "ttft_ms": 101,
+                "decode_tok_s": 50.0,
+                "total_ms": 10102,
+            }
+            for _ in range(3)
+        ]
+    quick.compare(data, data)
+    bad = deepcopy(data)
+    bad["cases"]["code"][1]["output_sha256"] = "c" * 64
+    with pytest.raises(ValueError, match="Changed quick output"):
+        quick.compare(bad, data)
+    bad["cases"]["code"][1]["total_ms"] = 9999
+    with pytest.raises(ValueError, match="Inconsistent quick time"):
+        quick.compare(bad, data)
