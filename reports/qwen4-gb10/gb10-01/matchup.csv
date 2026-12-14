@@ -1,5 +1,8 @@
 mode,kind,text_bpw,decode,wall,ttft_ms,at_limit,tokens,same_ids,kmmlu,json,short_decode_tok_s,short_total_ms,short_stable,code_decode_tok_s,code_total_ms,code_stable,frontier,record
+KREW/compact-fast/dfauto,weight-only,3.485651,102.21263,101.589326,111.889297,24,12288,0,130,17,89.560197,1521.926201,True,92.252349,1802.136667,True,True,accelerated/compact-fast/dfauto.json
+KREW/compact-fast/mtp2,weight-only,3.485651,101.695275,98.118423,110.777429,24,12288,0,130,17,100.191948,1369.097617,True,100.159924,1692.051967,True,False,accelerated/compact-fast/mtp2.json
 llama.cpp Q4 · MTP Q2,external,4.738902,79.902118,74.935243,205.032817,24,12288,,145,20,86.759657,1592.484801,False,77.077652,2123.34913,False,True,community/gguf-head.json
+KREW/compact-fast/plain,weight-only,3.485651,67.474916,66.540329,111.267089,24,12288,0,130,17,66.722428,2006.373255,True,65.679115,2374.060745,True,False,accelerated/compact-fast/plain.json
 llama.cpp Q4 · MTP,external,4.738902,66.984613,65.761474,205.353266,24,12288,,145,20,70.820424,1920.095823,True,66.885264,2388.880248,True,False,community/gguf-mtp.json
 llama.cpp Q4 · DFlash2,external,4.738902,55.323351,58.393319,201.80721,24,12288,,145,19,49.78192,2675.596214,True,55.522257,2746.948979,True,False,community/gguf-dflash.json
 KREW/lossless-plus/dfauto,original,12.376411,52.326056,54.157055,199.502263,24,12288,24,151,21,51.856433,2637.705036,True,54.65985,2925.111248,True,True,accelerated/lossless-plus/dfauto.json

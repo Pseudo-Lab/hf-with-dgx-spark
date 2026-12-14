@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="781" viewBox="0 0 1220 781" role="img" aria-labelledby="heading about">
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="919" viewBox="0 0 1220 919" role="img" aria-labelledby="heading about">
 <title id="heading">GB10 한 대에서 측정한 Qwen4-35B-A3B의 요청 전체 처리량과 정답 수</title>
 <desc id="about">공개 24회에서 생성한 토큰 수를 전체 요청 시간으로 나눠 정렬했다. 오른쪽은 별도 한국어 250문항과 JSON 32문항의 정답 수다. 세부 수치는 인접한 CSV 파일에 있다.</desc>
 <g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
-<rect x="0" y="0" width="1220.00" height="781" rx="0" fill="#fbfdff"/>
+<rect x="0" y="0" width="1220.00" height="919" rx="0" fill="#fbfdff"/>
 <text x="28" y="44" font-size="28" font-weight="700" fill="#142f42" text-anchor="start">Qwen4-35B-A3B   /   GB10 한 대에서 측정한 생성 속도와 정답 수</text>
 <text x="28" y="82" font-size="18" font-weight="400" fill="#476176" text-anchor="start">입력 12개 × 2회  ·  최대 512토큰  ·  배치 1  ·  greedy</text>
 <rect x="1060" y="68" width="14.00" height="14" rx="4" fill="#8c4920"/>
@@ -21,71 +21,92 @@
 <rect x="16" y="406" width="1188.00" height="46" rx="3" fill="#f0f5f9"/>
 <rect x="16" y="498" width="1188.00" height="46" rx="3" fill="#f0f5f9"/>
 <rect x="16" y="590" width="1188.00" height="46" rx="3" fill="#f0f5f9"/>
-<rect x="372" y="165" width="1.00" height="517" rx="0" fill="#c9d7e3"/>
+<rect x="16" y="682" width="1188.00" height="46" rx="3" fill="#f0f5f9"/>
+<rect x="16" y="774" width="1188.00" height="46" rx="3" fill="#f0f5f9"/>
+<rect x="372" y="165" width="1.00" height="655" rx="0" fill="#c9d7e3"/>
 <text x="372" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">0</text>
-<rect x="481" y="165" width="1.00" height="517" rx="0" fill="#c9d7e3"/>
-<text x="481" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">20</text>
-<rect x="590" y="165" width="1.00" height="517" rx="0" fill="#c9d7e3"/>
-<text x="590" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">40</text>
-<rect x="698" y="165" width="1.00" height="517" rx="0" fill="#c9d7e3"/>
-<text x="698" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">60</text>
-<rect x="807" y="165" width="1.00" height="517" rx="0" fill="#c9d7e3"/>
-<text x="807" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">80</text>
-<text x="30" y="205" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q4 · MTP Q2</text>
-<rect x="372" y="189" width="407.46" height="18" rx="4" fill="#8c4920"/>
-<text x="894" y="205" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">74.94</text>
-<text x="975" y="205" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">145</text>
-<text x="1129" y="205" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">20</text>
-<text x="30" y="251" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q4 · MTP</text>
-<rect x="372" y="235" width="357.58" height="18" rx="4" fill="#8c4920"/>
-<text x="894" y="251" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">65.76</text>
-<text x="975" y="251" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">145</text>
-<text x="1129" y="251" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">20</text>
-<text x="30" y="297" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q4 · DFlash2</text>
-<rect x="372" y="281" width="317.51" height="18" rx="4" fill="#8c4920"/>
-<text x="894" y="297" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">58.39</text>
+<rect x="444" y="165" width="1.00" height="655" rx="0" fill="#c9d7e3"/>
+<text x="444" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">20</text>
+<rect x="517" y="165" width="1.00" height="655" rx="0" fill="#c9d7e3"/>
+<text x="517" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">40</text>
+<rect x="590" y="165" width="1.00" height="655" rx="0" fill="#c9d7e3"/>
+<text x="590" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">60</text>
+<rect x="662" y="165" width="1.00" height="655" rx="0" fill="#c9d7e3"/>
+<text x="662" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">80</text>
+<rect x="734" y="165" width="1.00" height="655" rx="0" fill="#c9d7e3"/>
+<text x="734" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">100</text>
+<rect x="807" y="165" width="1.00" height="655" rx="0" fill="#c9d7e3"/>
+<text x="807" y="158" font-size="15" font-weight="400" fill="#476176" text-anchor="middle">120</text>
+<text x="30" y="205" font-size="18" font-weight="600" fill="#2858ab" text-anchor="start">KREW compact-fast · dfauto</text>
+<rect x="372" y="189" width="368.26" height="18" rx="4" fill="#2858ab"/>
+<text x="894" y="205" font-size="19" font-weight="700" fill="#2858ab" text-anchor="end">101.59</text>
+<text x="975" y="205" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">130</text>
+<text x="1129" y="205" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">17</text>
+<text x="30" y="251" font-size="18" font-weight="600" fill="#2858ab" text-anchor="start">KREW compact-fast · mtp2</text>
+<rect x="372" y="235" width="355.68" height="18" rx="4" fill="#2858ab"/>
+<text x="894" y="251" font-size="19" font-weight="700" fill="#2858ab" text-anchor="end">98.12</text>
+<text x="975" y="251" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">130</text>
+<text x="1129" y="251" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">17</text>
+<text x="30" y="297" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q4 · MTP Q2</text>
+<rect x="372" y="281" width="271.64" height="18" rx="4" fill="#8c4920"/>
+<text x="894" y="297" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">74.94</text>
 <text x="975" y="297" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">145</text>
-<text x="1129" y="297" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">19</text>
-<text x="30" y="343" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">KREW 무손실 · dfauto</text>
-<rect x="372" y="327" width="294.48" height="18" rx="4" fill="#006b60"/>
-<text x="894" y="343" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">54.16</text>
-<text x="975" y="343" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">151</text>
-<text x="1129" y="343" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">21</text>
-<text x="30" y="389" font-size="18" font-weight="600" fill="#2858ab" text-anchor="start">KREW compact-fast · classic</text>
-<rect x="372" y="373" width="293.43" height="18" rx="4" fill="#2858ab"/>
-<text x="894" y="389" font-size="19" font-weight="700" fill="#2858ab" text-anchor="end">53.96</text>
-<text x="975" y="389" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">130</text>
-<text x="1129" y="389" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">17</text>
-<text x="30" y="435" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q2</text>
-<rect x="372" y="419" width="280.41" height="18" rx="4" fill="#8c4920"/>
-<text x="894" y="435" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">51.57</text>
-<text x="975" y="435" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">132</text>
-<text x="1129" y="435" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">12</text>
-<text x="30" y="481" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">KREW 무손실 · mtp2</text>
-<rect x="372" y="465" width="276.35" height="18" rx="4" fill="#006b60"/>
-<text x="894" y="481" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">50.82</text>
+<text x="1129" y="297" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">20</text>
+<text x="30" y="343" font-size="18" font-weight="600" fill="#2858ab" text-anchor="start">KREW compact-fast · plain</text>
+<rect x="372" y="327" width="241.21" height="18" rx="4" fill="#2858ab"/>
+<text x="894" y="343" font-size="19" font-weight="700" fill="#2858ab" text-anchor="end">66.54</text>
+<text x="975" y="343" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">130</text>
+<text x="1129" y="343" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">17</text>
+<text x="30" y="389" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q4 · MTP</text>
+<rect x="372" y="373" width="238.39" height="18" rx="4" fill="#8c4920"/>
+<text x="894" y="389" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">65.76</text>
+<text x="975" y="389" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">145</text>
+<text x="1129" y="389" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">20</text>
+<text x="30" y="435" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q4 · DFlash2</text>
+<rect x="372" y="419" width="211.68" height="18" rx="4" fill="#8c4920"/>
+<text x="894" y="435" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">58.39</text>
+<text x="975" y="435" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">145</text>
+<text x="1129" y="435" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">19</text>
+<text x="30" y="481" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">KREW 무손실 · dfauto</text>
+<rect x="372" y="465" width="196.32" height="18" rx="4" fill="#006b60"/>
+<text x="894" y="481" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">54.16</text>
 <text x="975" y="481" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">151</text>
 <text x="1129" y="481" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">21</text>
-<text x="30" y="527" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q4</text>
-<rect x="372" y="511" width="264.60" height="18" rx="4" fill="#8c4920"/>
-<text x="894" y="527" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">48.66</text>
-<text x="975" y="527" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">144</text>
-<text x="1129" y="527" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">19</text>
-<text x="30" y="573" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">KREW 무손실 · plain</text>
-<rect x="372" y="557" width="182.04" height="18" rx="4" fill="#006b60"/>
-<text x="894" y="573" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">33.48</text>
-<text x="975" y="573" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">151</text>
-<text x="1129" y="573" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">21</text>
-<text x="30" y="619" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">KREW 무손실 · classic</text>
-<rect x="372" y="603" width="162.09" height="18" rx="4" fill="#006b60"/>
-<text x="894" y="619" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">29.81</text>
+<text x="30" y="527" font-size="18" font-weight="600" fill="#2858ab" text-anchor="start">KREW compact-fast · classic</text>
+<rect x="372" y="511" width="195.62" height="18" rx="4" fill="#2858ab"/>
+<text x="894" y="527" font-size="19" font-weight="700" fill="#2858ab" text-anchor="end">53.96</text>
+<text x="975" y="527" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">130</text>
+<text x="1129" y="527" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">17</text>
+<text x="30" y="573" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q2</text>
+<rect x="372" y="557" width="186.94" height="18" rx="4" fill="#8c4920"/>
+<text x="894" y="573" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">51.57</text>
+<text x="975" y="573" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">132</text>
+<text x="1129" y="573" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">12</text>
+<text x="30" y="619" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">KREW 무손실 · mtp2</text>
+<rect x="372" y="603" width="184.24" height="18" rx="4" fill="#006b60"/>
+<text x="894" y="619" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">50.82</text>
 <text x="975" y="619" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">151</text>
 <text x="1129" y="619" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">21</text>
-<text x="30" y="665" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">Transformers</text>
-<rect x="372" y="649" width="64.97" height="18" rx="4" fill="#006b60"/>
-<text x="894" y="665" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">11.95</text>
-<text x="975" y="665" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">151</text>
-<text x="1129" y="665" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">21</text>
-<text x="28" y="719" font-size="17" font-weight="400" fill="#476176" text-anchor="start">전체 출력 토큰 수 ÷ 요청 시간의 합. 오른쪽 정답 수는 별도 시험에서 측정했다.</text>
-<text x="28" y="750" font-size="17" font-weight="400" fill="#476176" text-anchor="start">모델과 실행기에 따라 출력 내용, 응답 길이, 시간 측정 구간이 다르다. 로짓 검증 범위는 본문을 참조한다.</text>
+<text x="30" y="665" font-size="18" font-weight="600" fill="#8c4920" text-anchor="start">llama.cpp Q4</text>
+<rect x="372" y="649" width="176.40" height="18" rx="4" fill="#8c4920"/>
+<text x="894" y="665" font-size="19" font-weight="700" fill="#8c4920" text-anchor="end">48.66</text>
+<text x="975" y="665" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">144</text>
+<text x="1129" y="665" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">19</text>
+<text x="30" y="711" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">KREW 무손실 · plain</text>
+<rect x="372" y="695" width="121.36" height="18" rx="4" fill="#006b60"/>
+<text x="894" y="711" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">33.48</text>
+<text x="975" y="711" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">151</text>
+<text x="1129" y="711" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">21</text>
+<text x="30" y="757" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">KREW 무손실 · classic</text>
+<rect x="372" y="741" width="108.06" height="18" rx="4" fill="#006b60"/>
+<text x="894" y="757" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">29.81</text>
+<text x="975" y="757" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">151</text>
+<text x="1129" y="757" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">21</text>
+<text x="30" y="803" font-size="18" font-weight="600" fill="#006b60" text-anchor="start">Transformers</text>
+<rect x="372" y="787" width="43.31" height="18" rx="4" fill="#006b60"/>
+<text x="894" y="803" font-size="19" font-weight="700" fill="#006b60" text-anchor="end">11.95</text>
+<text x="975" y="803" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">151</text>
+<text x="1129" y="803" font-size="19" font-weight="600" fill="#142f42" text-anchor="middle">21</text>
+<text x="28" y="857" font-size="17" font-weight="400" fill="#476176" text-anchor="start">전체 출력 토큰 수 ÷ 요청 시간의 합. 오른쪽 정답 수는 별도 시험에서 측정했다.</text>
+<text x="28" y="888" font-size="17" font-weight="400" fill="#476176" text-anchor="start">모델과 실행기에 따라 출력 내용, 응답 길이, 시간 측정 구간이 다르다. 로짓 검증 범위는 본문을 참조한다.</text>
 </g></svg>

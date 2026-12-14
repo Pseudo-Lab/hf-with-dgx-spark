@@ -2,11 +2,11 @@
 
 [전체 수치](gb10-01/matchup.csv) · [질문별 배율과 정오 변화](gb10-01/matchup.json) · [비교 코드](../../kernels/gb10-qwen4-lowbit/matchup.py) · [비트 검사](stream.md) · [외부 엔진의 측정 구간](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [기존 측정과 공개 자료](community.md)
 
-같은 GB10 한 대에서 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8) 계열 11개 실행 경로를 비교했다. 입력 토큰 ID를 맞추고 한 번에 요청 한 개를 실행했다. 첫 토큰을 기다린 시간까지 포함했을 때 각 그룹의 처리량이 가장 높았던 결과는 다음과 같다.
+같은 GB10 한 대에서 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8) 계열 14개 실행 경로를 비교했다. 입력 토큰 ID를 맞추고 한 번에 요청 한 개를 실행했다. 첫 토큰을 기다린 시간까지 포함했을 때 각 그룹의 처리량이 가장 높았던 결과는 다음과 같다.
 
 - **원본과 로짓을 검증한 경로** 가운데 [KREW 무손실 · dfauto](gb10-01/accelerated/lossless-plus/dfauto.json)의 전체 처리량은 **54.16토큰/초**였다. 디코딩 중앙값은 52.33토큰/초, 한국어 첫 줄 정답은 151개, JSON 정답은 21개였다.
 - **외부 구현** 가운데 [llama.cpp Q4 · MTP Q2](gb10-01/community/gguf-head.json)의 전체 처리량은 **74.94토큰/초**였다. 디코딩 중앙값은 79.90토큰/초, 한국어 첫 줄 정답은 145개, JSON 정답은 20개였다.
-- **KREW 저비트** 가운데 [KREW compact-fast · classic](gb10-01/community/public-compact-fast.json)의 전체 처리량은 **53.96토큰/초**였다. 디코딩 중앙값은 54.69토큰/초, 한국어 첫 줄 정답은 130개, JSON 정답은 17개였다. 원본 대비 품질 변화가 있는 별도 모델이다.
+- **KREW 저비트** 가운데 [KREW compact-fast · dfauto](gb10-01/accelerated/compact-fast/dfauto.json)의 전체 처리량은 **101.59토큰/초**였다. 디코딩 중앙값은 102.21토큰/초, 한국어 첫 줄 정답은 130개, JSON 정답은 17개였다. 원본 대비 품질 변화가 있는 별도 모델이다.
 
 공개 12문항에서 KREW 무손실 · dfauto의 디코딩 속도는 llama.cpp Q4 · MTP Q2 대비 질문별 중앙값 **0.698배**였다. 이 대조군보다 빠른 질문은 없었다. 각 구현의 체크포인트, 반올림 순서와 시간 기록 위치가 다르다. 이 비교로 개별 커널의 우열이나 공개된 모든 엔진 중 순위를 판단할 수는 없다. 연산 자체의 전후 비교는 [같은 데이터를 넣은 56개 조건](operators.md)에 있다.
 
@@ -22,7 +22,10 @@
 
 | 경로 | 텍스트 비트 | 첫 토큰(ms) | 디코딩 | 전체 | 512 | ID 일치 | 한국어 | JSON |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [KREW compact-fast · dfauto](gb10-01/accelerated/compact-fast/dfauto.json) | 3.486 | 111.9 | 102.21 | 101.59 | 24 | 0 | 130 | 17 |
+| [KREW compact-fast · mtp2](gb10-01/accelerated/compact-fast/mtp2.json) | 3.486 | 110.8 | 101.70 | 98.12 | 24 | 0 | 130 | 17 |
 | [llama.cpp Q4 · MTP Q2](gb10-01/community/gguf-head.json) | 4.739 | 205.0 | 79.90 | 74.94 | 24 | – | 145 | 20 |
+| [KREW compact-fast · plain](gb10-01/accelerated/compact-fast/plain.json) | 3.486 | 111.3 | 67.47 | 66.54 | 24 | 0 | 130 | 17 |
 | [llama.cpp Q4 · MTP](gb10-01/community/gguf-mtp.json) | 4.739 | 205.4 | 66.98 | 65.76 | 24 | – | 145 | 20 |
 | [llama.cpp Q4 · DFlash2](gb10-01/community/gguf-dflash.json) | 4.739 | 201.8 | 55.32 | 58.39 | 24 | – | 145 | 19 |
 | [KREW 무손실 · dfauto](gb10-01/accelerated/lossless-plus/dfauto.json) | 12.376 | 199.5 | 52.33 | 54.16 | 24 | 24 | 151 | 21 |
@@ -44,15 +47,18 @@
 | KREW 무손실 · dfauto | llama.cpp Q4 · MTP Q2 | 0.698 | 0.689–0.706 | 0/12 | 0.704 | 6 / 1 |
 | KREW 무손실 · dfauto | Transformers | 4.331 | 4.276–4.386 | 12/12 | 4.276 | 0 / 0 |
 | KREW 무손실 · dfauto | llama.cpp Q4 | 1.051 | 1.036–1.066 | 7/12 | 1.048 | 7 / 2 |
-| KREW compact-fast · classic | llama.cpp Q4 · MTP Q2 | 0.699 | 0.673–0.725 | 0/12 | 0.712 | -15 / -3 |
-| KREW compact-fast · classic | Transformers | 4.557 | 4.555–4.559 | 12/12 | 4.535 | -21 / -4 |
-| KREW compact-fast · classic | llama.cpp Q4 | 1.102 | 1.102–1.102 | 12/12 | 1.107 | -14 / -2 |
+| KREW compact-fast · dfauto | llama.cpp Q4 · MTP Q2 | 1.337 | 1.334–1.339 | 12/12 | 1.346 | -15 / -3 |
+| KREW compact-fast · dfauto | Transformers | 8.647 | 8.582–8.712 | 12/12 | 8.505 | -21 / -4 |
+| KREW compact-fast · dfauto | llama.cpp Q4 | 2.101 | 2.079–2.123 | 12/12 | 2.086 | -14 / -2 |
 
 ### 질문 유형별 디코딩 중앙값
 
 | 경로 | 산문 8회 | 코드 8회 | JSON 4회 | 추론 4회 |
 | --- | ---: | ---: | ---: | ---: |
+| KREW compact-fast · dfauto | 89.45 | 111.24 | 102.68 | 154.95 |
+| KREW compact-fast · mtp2 | 90.83 | 105.38 | 102.74 | 118.66 |
 | llama.cpp Q4 · MTP Q2 | 68.51 | 78.29 | 82.32 | 98.27 |
+| KREW compact-fast · plain | 67.39 | 67.50 | 67.63 | 67.55 |
 | llama.cpp Q4 · MTP | 58.54 | 69.68 | 70.77 | 86.99 |
 | llama.cpp Q4 · DFlash2 | 52.96 | 56.07 | 57.57 | 100.46 |
 | KREW 무손실 · dfauto | 48.71 | 53.72 | 55.04 | 85.00 |
@@ -70,7 +76,10 @@
 
 | 경로 | 디코딩(토큰/초) | 요청 전체(초) | 반복 간 출력 |
 | --- | ---: | ---: | ---: |
+| KREW compact-fast · dfauto | 89.56 / 92.25 | 1.522 / 1.802 | 같음 / 같음 |
+| KREW compact-fast · mtp2 | 100.19 / 100.16 | 1.369 / 1.692 | 같음 / 같음 |
 | llama.cpp Q4 · MTP Q2 | 86.76 / 77.08 | 1.592 / 2.123 | 다름 / 다름 |
+| KREW compact-fast · plain | 66.72 / 65.68 | 2.006 / 2.374 | 같음 / 같음 |
 | llama.cpp Q4 · MTP | 70.82 / 66.89 | 1.920 / 2.389 | 같음 / 같음 |
 | llama.cpp Q4 · DFlash2 | 49.78 / 55.52 | 2.676 / 2.747 | 같음 / 같음 |
 | KREW 무손실 · dfauto | 51.86 / 54.66 | 2.638 / 2.925 | 같음 / 같음 |
