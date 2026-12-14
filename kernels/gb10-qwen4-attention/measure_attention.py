@@ -26,7 +26,7 @@ def samples(*shape):
 
 def packed(q, k, v, mask):
     return torch.nn.functional.scaled_dot_product_attention(
-        q.reshape(1, 2, 8, 256), k, v, mask
+        q.reshape(q.size(0), 2, 8, 256), k, v, mask
     ).reshape_as(q)
 
 
@@ -222,6 +222,80 @@ def attention_timings():
         results.append({"keys": n, **row})
         print("GQA", n, round(row["paired_speedup"], 3), flush=True)
     return results
+
+
+def batched_attention(api):
+    """Test each supported grid and the conservative eight-row cutoff."""
+    stress = []
+    times = []
+    for batch in (2, 3, 4, 8):
+        limit = 1024 if batch == 8 else (1 << 20) // batch
+        if not api.sdpa.qualified("sdpa", torch.device("cuda", 0), batch):
+            raise RuntimeError(f"Batch {batch} failed qualification")
+        lengths = {1, 2, 127, 128, 129, 847, 1024, 1025, 2048, 4096, 8192, limit}
+        if batch != 8:
+            split = min(5120, 10240 // batch)
+            lengths.update((split, split + 1, 5120, 5121, 16384, 16385, 32768))
+        for n in sorted(lengths):
+            fast = n <= limit
+            repeats = 64 if n <= 4096 else 12 if n <= 32768 else 3
+            counts = torch.zeros(repeats, device="cuda", dtype=torch.int64)
+            for i in range(repeats):
+                q = samples(batch, 16, 1, 256)
+                k, v = samples(batch, 2, n, 256), samples(batch, 2, n, 256)
+                q.mul_((0.01, 1.0, 10.0, 0.5, 3.0)[i % 5])
+                k.mul_((1.0, 4.0, 8.0, 1.0)[i % 4])
+                v.mul_((1.0, 1.0e-37, 1.0e35)[i % 3])
+                mask = torch.rand(batch, 1, 1, n, device=q.device) > max(
+                    0.2, (n - 2048) / n
+                )
+                if i % 2 == 1:
+                    mask[0].zero_()
+                    mask[-1, ..., : n // 2] = False
+                args = (q, k, v, mask)
+                if api.sdpa.eligible(*args) != fast:
+                    raise RuntimeError(f"Unexpected SDPA path {batch=} {n=}")
+                expected = packed(*args)
+                # For rejected lengths test the experimental kernel directly.
+                # Do not count fallback-vs-itself as kernel validation.
+                actual = (
+                    kernel().decode_attention(*args)
+                    if fast
+                    else api.sdpa._decode(*args).transpose(1, 2)
+                )
+                counts[i] = differences(expected, actual)
+            row = {
+                "batch": batch,
+                "keys": n,
+                "enabled": fast,
+                "cases": repeats,
+                "bf16_elements": 4096 * batch * repeats,
+                "different_elements": counts.sum().item(),
+                "failed_cases": counts.nonzero().flatten().tolist(),
+            }
+            if row["different_elements"]:
+                raise RuntimeError(row)
+            stress.append(row)
+        for n in (49, 847, 1024, 2048, 4096, 8192):
+            q = samples(batch, 16, 1, 256)
+            k, v = samples(batch, 2, n, 256), samples(batch, 2, n, 256)
+            mask = torch.rand(batch, 1, 1, n, device=q.device) > max(
+                0.2, (n - 2048) / n
+            )
+            args = (q, k, v, mask)
+            enabled = n <= limit
+            timer = paired(
+                partial(packed, *args),
+                partial(
+                    kernel().decode_attention if enabled else api.sdpa._decode, *args
+                ),
+                max(8, min(100, 350000 // (batch * n))),
+            )
+            times.append({"batch": batch, "keys": n, "enabled": enabled, **timer})
+            print(
+                "GQA", batch, n, enabled, round(timer["paired_speedup"], 3), flush=True
+            )
+    return stress, times
 
 
 def rejected_flash():
@@ -420,6 +494,8 @@ def main():
     cfg, layers = blocks()
     result["blocks"] = block_validation(cfg, layers)
     result["prefill"] = block_timings(layers)
+    save(out / "operators.json", result)
+    result["batch_stress"], result["batch_attention"] = batched_attention(api)
     save(out / "operators.json", result)
 
 
