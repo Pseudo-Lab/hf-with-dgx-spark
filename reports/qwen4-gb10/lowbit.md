@@ -1,5 +1,7 @@
 # Qwen 4의 BF16 결과를 유지하며 GB10에서 초당 30토큰 생성하기
 
+> **다음 실험** · [같은 가중치와 연속 토큰 검증으로 얼마나 더 빨라졌는가](stream.md)
+
 > 아래 수치는 단일 토큰 경로 `--engine classic`에서 측정했다. 후속 `stream` 경로의 [연산별 비교](operators.md)와 [재현 절차](../../kernels/gb10-qwen4-lowbit/STREAM.md)를 함께 확인할 수 있다.
 
 2026-12-14 · 단일 DGX Spark · [실행 가이드](../../kernels/gb10-qwen4-lowbit/README.md) · [커널 소스](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit) · [CSV](gb10-01/lowbit/summary.csv) · [집계](gb10-01/lowbit/summary.json) · [원시 기록](gb10-01/lowbit/)

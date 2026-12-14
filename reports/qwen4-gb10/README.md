@@ -1,5 +1,7 @@
 # Qwen 4의 출력 게이트와 RMSNorm을 합치면 얼마나 빨라질까?
 
+> **최신 전체 모델** · [원본과 동일한 생성 로짓을 유지한 속도](stream.md) · [450문항 별도 평가 계획](evaluation-plan.md)
+
 > **다중 토큰 검증** · [GB10 어텐션과 전문가 커널 비교](operators.md) · [재현 절차](../../kernels/gb10-qwen4-lowbit/STREAM.md)
 
 > **전체 모델 실험** · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [공개 구현과 비교](community.md) · [선형·희소 어텐션과 MoE](attention.md)

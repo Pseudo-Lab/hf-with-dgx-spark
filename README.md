@@ -22,26 +22,27 @@
 
 ## 첫 실험 · Qwen 4
 
-### 한 번에 여러 토큰 검증하기
+### 원본 출력을 유지하며 생성하기
 
-[GB10 전용 커널 측정 56개](reports/qwen4-gb10/operators.md) · [실행 예제](kernels/gb10-qwen4-lowbit/README.md#한-번에-여러-토큰-검증하기) · [검증 재현](kernels/gb10-qwen4-lowbit/STREAM.md)
+[전체 모델 결과](reports/qwen4-gb10/stream.md) · [커널 실행](kernels/gb10-qwen4-lowbit/README.md) · [검증 재현](kernels/gb10-qwen4-lowbit/STREAM.md) · [연산 56조건](reports/qwen4-gb10/operators.md) · [측정표](reports/qwen4-gb10/gb10-01/accelerated/summary.csv)
 
-새 `stream` 경로에서는 Qwen 4의 MTP 또는 별도 DFlash2가 후보를 제안할 수 있습니다. 매번 전체 모델이 모든 어휘를 평가하고 일치하는 구간까지만 상태를 갱신합니다. 기본값은 무손실 가중치이며 초안은 직접 선택합니다. 8개 위치를 묶은 실험에서 문맥 길이 2,048의 희소 어텐션 계산이 208.21µs에서 84.20µs로 줄었습니다. 다음 표는 이전 `--engine classic`의 결과입니다.
+**DGX Spark 한 대에서 Qwen4-35B-A3B의 40개 층을 모두 실행했습니다.** 각 칸은 한국어 질문 49토큰 / 코드 설명 847토큰 순입니다. 생각 모드를 끄고 매번 새 문맥에서 128토큰을 생성한 3회의 중앙값입니다.
 
-### 원본 출력으로 128토큰 생성하기
-
-[무손실 압축과 저비트 실험](reports/qwen4-gb10/lowbit.md) · [압축 부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [공개 구현과 비교](reports/qwen4-gb10/community.md) · [실행 가이드](kernels/gb10-qwen4-lowbit/README.md) · [측정표](reports/qwen4-gb10/gb10-01/lowbit/summary.csv)
-
-단일 GB10에서 Qwen4-35B-A3B 전체 모델로 확인했습니다. 기본 실행기는 무손실 압축과 40개 층의 CUDA 그래프를 사용합니다. 디코딩 중에 PyTorch 기준값을 다시 계산하지 않습니다.
-
-| 입력 | 원본 → 무손실 디코딩 (토큰/초) | 첫 토큰을 포함한 총 시간 (초) |
+| 실행 방식 | 첫 토큰 이후 디코딩(토큰/초) | 첫 토큰 포함 시간(초) |
 | --- | ---: | ---: |
-| 한국어 질문 49토큰 | 12.68 → **30.33** | 10.26 → **4.36** |
-| 코드 설명 847토큰 | 12.45 → **29.95** | 11.13 → **4.83** |
+| Transformers 원본 | 12.68 / 12.45 | 10.259 / 11.125 |
+| 무손실 `plain` | 34.05 / 33.92 | 3.911 / 4.333 |
+| 무손실 `mtp2` | 55.61 / 52.30 | 2.458 / 3.023 |
 
-예열 후 3회의 중앙값입니다. 원본과 생성 로짓, 선택 토큰, 최종 캐시를 비교했고 한국어 객관식과 JSON 답변도 같았습니다. 이 실행기는 배치 1, greedy, 최대 2,048개 캐시 위치를 지원합니다. 가중치 크기는 줄었지만 CPU에서 읽던 표를 GPU에 올려 PyTorch의 최대 할당량은 66.42GiB에서 81.28GiB로 늘었습니다.
+기본 `plain`은 초안 없이 한 토큰씩 생성합니다. `mtp2`는 두 토큰을 제안하고, `dfauto`는 별도 DFlash2 모델이 제안한 토큰을 최대 일곱 개씩 검증합니다. 모든 모드에서 목표 모델이 전체 어휘 248,320개를 평가해 답을 정합니다. 요청 중에 PyTorch 기준값을 다시 계산하지 않습니다. 공개 질문 12개를 두 번씩 실행했을 때 무손실 경로 중 디코딩 중앙값이 가장 높았던 조합은 `mtp2`로 51.38토큰/초였습니다.
 
-캘리브레이션 데이터가 필요 없는 저비트 경로도 실험합니다. 양자화는 원본 답변을 바꿀 수 있어 별도 옵션으로 두고 가중치 복원 정확성과 실제 정답률을 구분해 기록했습니다. GPU가 없어도 `python3 kernels/gb10-qwen4-lowbit/summarize.py`로 결과를 검사할 수 있습니다.
+생성 로짓과 캐시를 원본과 비트 단위로 비교했고 한국어 250문항의 생성 결과도 같았습니다. 검증한 범위는 배치 1, greedy, 최대 2,048개 캐시 위치입니다. 무손실 경로는 n-gram 표를 GPU로 옮겨 원본보다 최대 CUDA 할당량이 높습니다. 각 실험은 [전체 기록](reports/qwen4-gb10/gb10-01/accelerated)에서 확인할 수 있습니다.
+
+### 캘리브레이션 없는 저비트 실험
+
+[가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
+
+4비트 이하 실험은 원본의 답이 달라질 수 있어 별도 옵션으로 둡니다. 목표로 정한 양자화 가중치를 독립적으로 복원해 커널이 같은 값을 내는지 확인하고, 원본과 비교해 한국어·JSON·문서 예측 품질을 측정합니다. GPU가 없어도 `python3 kernels/gb10-qwen4-lowbit/accelerated_summary.py`로 실험 기록과 표를 검사할 수 있습니다.
 
 ### 어텐션과 연산별 실험
 

@@ -1,6 +1,6 @@
 # 한 대의 GB10에서 비교한 Qwen 4의 속도와 품질
 
-[측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
+[새 검증 경로](stream.md) · [측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
 
 **같은 GB10에서 일반 생성 속도와 원본 출력의 일치 여부를 따로 측정했다.** 원본 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)의 비트 보존을 확인한 경로는 KREW의 `lossless-plus`다. 압축률을 더 올린 후보들은 속도가 높아도 품질 손실이 있다. 공개 모델과 겨룰 때는 가장 빠른 작업 종류, 동시 요청 처리량, 한 요청의 디코딩 속도를 구분했다.
 
