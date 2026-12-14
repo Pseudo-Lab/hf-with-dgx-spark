@@ -23,7 +23,7 @@ def inputs(n):
 
 def reference(q, k, v, mask):
     return torch.nn.functional.scaled_dot_product_attention(
-        q.reshape(1, 2, 8, 256), k, v, mask
+        q.reshape(q.size(0), 2, 8, 256), k, v, mask
     ).reshape_as(q)
 
 
@@ -291,3 +291,64 @@ def test_unaligned_and_strided_inputs_fall_back(gb10, same):
             modified[idx] = sample
             assert not gb10.sdpa.eligible(*modified)
             same(gb10.sdpa.decode_attention(*modified), reference(*modified))
+
+
+@pytest.mark.parametrize("batch", [2, 3, 4, 5, 8])
+@torch.inference_mode()
+def test_batched_dispatch_mask_and_boundaries(gb10, same, batch):
+    """A different mask per row, including silent rows and both grid changes."""
+    api = gb10.sdpa
+    boundary = min(5120, 10240 // batch)
+    for n in (1, 129, 847, 1024, 1025, boundary, boundary + 1, 16384, 16385):
+        q = samples(batch, 16, 1, 256)
+        k, v = samples(batch, 2, n, 256), samples(batch, 2, n, 256)
+        mask = torch.rand((batch, 1, 1, n), device=q.device) > 0.25
+        mask[0].zero_()
+        mask[-1, ..., : n // 3] = False
+        args = (q, k, v, mask)
+        use_kernel = batch != 5 and (batch != 8 or n <= 1024)
+        assert api.eligible(*args) == use_kernel
+        expected = reference(*args)
+        with (
+            patch.object(api, "_decode", wraps=api._decode) as op,
+            patch.object(
+                torch.nn.functional,
+                "scaled_dot_product_attention",
+                wraps=torch.nn.functional.scaled_dot_product_attention,
+            ) as fallback,
+        ):
+            same(api.decode_attention(*args), expected)
+            assert (op.call_count, fallback.call_count) == (
+                int(use_kernel),
+                int(not use_kernel),
+            )
+
+
+@pytest.mark.parametrize("component", ["sdpa", "experts"])
+@torch.inference_mode()
+def test_checks_are_per_batch(gb10, component):
+    from importlib import import_module
+
+    checks = import_module(gb10.__package__ + ".checks")
+    device = torch.device("cuda", torch.cuda.current_device())
+    state = torch.cuda.get_rng_state()
+    with (
+        patch.object(checks, "_results", {}),
+        patch.object(checks, "_check", wraps=checks._check) as probe,
+    ):
+        for batch in (2, 3, 2, 8, 8, 1):
+            assert checks.qualified(component, device, batch)
+        assert [call.args[-1] for call in probe.call_args_list] == [2, 3, 8, 1]
+    assert torch.equal(state, torch.cuda.get_rng_state())
+
+
+@torch.inference_mode()
+def test_unaligned_packed_inputs_use_sdpa(gb10, same):
+    api = gb10.sdpa
+    args = list(inputs(257))
+    for i in (0, 1, 2):
+        original = args[i]
+        args[i] = samples(original.numel() + 1)[1:].view_as(original)
+        assert not api.eligible(*args)
+        same(api.decode_attention(*args), reference(*args))
+        args[i] = original

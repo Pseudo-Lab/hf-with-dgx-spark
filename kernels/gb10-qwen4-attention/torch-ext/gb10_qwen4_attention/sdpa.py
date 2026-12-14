@@ -12,7 +12,7 @@ import triton
 import triton.language as tl
 
 from .checks import qualified
-from .runtime import supported, tensor
+from .runtime import BATCHES, supported, tensor
 
 
 @triton.jit
@@ -94,6 +94,21 @@ def _logit(product, valid, exists):
     return tl.where(exists, product * 0.0625 + bias, -float("inf")) * 1.4426950408889634
 
 
+@triton.jit
+def _load_wide(K, base, g, n, j):
+    # Read four consecutive K=8 fragments together, then put each
+    # pair of BF16 elements in the lane expected by mma.sync.
+    off = tl.arange(0, 128)
+    pos = base + off // 16
+    x = tl.load(K + (g * n + pos) * 128 + j * 16 + off % 16, mask=pos < n, other=0)
+    group = tl.reshape(tl.permute(tl.reshape(x, (8, 4, 4)), (0, 2, 1)), (32, 4))
+    group = tl.reshape(group, (32, 2, 2))
+    group02, group13 = tl.split(group)
+    group_0, group_2 = tl.split(group02)
+    group_1, group_3 = tl.split(group13)
+    return group_0, group_1, group_2, group_3
+
+
 @triton.jit(
     do_not_specialize=["n", "npad"], do_not_specialize_on_alignment=["n", "npad", "M"]
 )
@@ -109,12 +124,13 @@ def _qk8(Q, K, M, L, n, npad):
     k = i * 16 + h
     z = tl.full((32,), 0.0, tl.float32)
     a, b, c, d = z, z, z, z
-    for j in tl.static_range(32):
-        off = j * 4 + p
-        u = tl.load(K + (g * n + k) * 128 + off, mask=k < n, other=0)
-        v = tl.load(K + (g * n + k + 8) * 128 + off, mask=k + 8 < n, other=0)
-        q = tl.load(Q + (g * 8 + h) * 128 + off)
-        a, b, c, d = _mma(u, v, q, a, b, c, d)
+    for j in tl.static_range(8):
+        ua = _load_wide(K, i * 16, g, n, j)
+        va = _load_wide(K, i * 16 + 8, g, n, j)
+        for w in tl.static_range(4):
+            q = tl.load(Q + (g * 8 + h) * 128 + j * 16 + w * 4 + p)
+            a, b, c, d = _mma(ua[w], va[w], q, a, b, c, d)
+    M = M + (g // 2) * n
     valid = tl.load(M + k, mask=k < n, other=0)
     valid2 = tl.load(M + k + 8, mask=k + 8 < n, other=0)
     dst = L + (g * 8 + p * 2) * npad + k
@@ -122,13 +138,6 @@ def _qk8(Q, K, M, L, n, npad):
     tl.store(dst + npad, _logit(b, valid, k < n))
     tl.store(dst + 8, _logit(c, valid2, k + 8 < n))
     tl.store(dst + npad + 8, _logit(d, valid2, k + 8 < n))
-
-
-@triton.jit
-def _packed(a, b):
-    lo = a.to(tl.uint16, bitcast=True).to(tl.uint32)
-    hi = b.to(tl.uint16, bitcast=True).to(tl.uint32)
-    return lo | hi << 16
 
 
 @triton.jit
@@ -146,15 +155,16 @@ def _accumulate(previous, current, rescale, alpha, first, last):
 def _tile(P, V, g, h, p, d, n, T, i):
     z = tl.full((32,), 0.0, tl.float32)
     r, s, t, u = z, z, z, z
+    V = V.to(tl.pointer_type(tl.uint32))
     for j in tl.static_range(16):
         k = i * 128 + j * 8 + p * 2
-        vv = V + (g * n + k) * 256 + d
-        a = tl.load(vv, mask=k < n, other=0.0)
-        b = tl.load(vv + 256, mask=k + 1 < n, other=0.0)
-        c = tl.load(vv + 8, mask=k < n, other=0.0)
-        e = tl.load(vv + 264, mask=k + 1 < n, other=0.0)
+        vv = V + (g * n + k) * 128 + d // 2
+        x = tl.load(vv, mask=k < n, other=0)
+        y = tl.load(vv + 128, mask=k + 1 < n, other=0)
+        a = (x & 65535) | (y << 16)
+        b = (x >> 16) | (y & 0xFFFF0000)
         v = tl.load(P + h * T * 64 + i * 64 + j * 4 + p)
-        r, s, t, u = _mma(_packed(a, b), _packed(c, e), v, r, s, t, u)
+        r, s, t, u = _mma(a, b, v, r, s, t, u)
     return r, s, t, u
 
 
@@ -165,7 +175,7 @@ def _pv8(P, V, A, B, Y, n, T):
     lane = tl.arange(0, 32)
     h = g * 8 + lane // 4
     p = lane % 4
-    d = tl.program_id(0) * 16 + lane // 4
+    d = tl.program_id(0) * 16 + (lane // 4) * 2
     z = tl.full((32,), 0.0, tl.float32)
     total0 = z
     total1 = z
@@ -184,8 +194,8 @@ def _pv8(P, V, A, B, Y, n, T):
         total3 = _accumulate(total3, u, bb, ab, i == 0, i == T - 1)
     tl.store(Y + row * 256 + d, total0)
     tl.store(Y + row * 256 + d + 256, total1)
-    tl.store(Y + row * 256 + d + 8, total2)
-    tl.store(Y + row * 256 + d + 264, total3)
+    tl.store(Y + row * 256 + d + 1, total2)
+    tl.store(Y + row * 256 + d + 257, total3)
 
 
 # Long contexts expose more parallelism by assigning each 128-key tile
@@ -224,15 +234,17 @@ def _parts(L, M, P, B, S, T):
     tl.store(P + off, prob)
     tl.store(B + t, scale)
     vals = _warp_sums(prob)
-    tl.store(S + ((t % T) * 16 + t // T) * 4 + tl.arange(0, 4), vals)
+    tl.store(
+        S + ((t % T) * (tl.num_programs(0) // T) + t // T) * 4 + tl.arange(0, 4), vals
+    )
 
 
 @triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
 def _reduce(S, B, A, T):
-    h = tl.arange(0, 16)
+    h = tl.program_id(0) * 16 + tl.arange(0, 16)
     z = tl.full((16,), 0.0, tl.float32)
     for t in tl.range(T, loop_unroll_factor=8):
-        start = S + (t * 16 + h) * 4
+        start = S + (t * tl.num_programs(0) * 16 + h) * 4
         scale = tl.load(B + h * T + t)
         a = tl.load(start)
         b = tl.load(start + 1)
@@ -250,15 +262,37 @@ def _pv_part(P, V, U, n, T):
     lane = tl.arange(0, 32)
     h = g * 8 + lane // 4
     p = lane % 4
-    d = tl.program_id(0) * 16 + lane // 4
+    d = tl.program_id(0) * 32 + (lane // 4) * 4
     i = tl.program_id(2)
     row = g * 8 + p * 2
-    r, s, t, u = _tile(P, V, g, h, p, d, n, T, i)
-    addr = U + (i * 16 + row) * 256 + d
-    tl.store(addr, r)
-    tl.store(addr + 256, s)
-    tl.store(addr + 8, t)
-    tl.store(addr + 264, u)
+    z = tl.full((32,), 0.0, tl.float32)
+    # Read two pairs of V columns with each load. The two independent
+    # accumulators retain the original 16 K=8 instructions per tile.
+    V = V.to(tl.pointer_type(tl.uint32))
+    r0, s0, t0, u0 = z, z, z, z
+    r1, s1, t1, u1 = z, z, z, z
+    col = tl.arange(0, 2)
+    for j in tl.static_range(16):
+        k = i * 128 + j * 8 + p * 2
+        vv = V + (g * n + k) * 128 + d // 2
+        x = tl.load(vv[:, None] + col[None, :], mask=k[:, None] < n, other=0)
+        y = tl.load(vv[:, None] + col[None, :] + 128, mask=k[:, None] + 1 < n, other=0)
+        a = (x & 65535) | (y << 16)
+        b = (x >> 16) | (y & 0xFFFF0000)
+        v = tl.load(P + h * T * 64 + i * 64 + j * 4 + p)
+        a_0, a_1 = tl.split(a)
+        b_0, b_1 = tl.split(b)
+        r0, s0, t0, u0 = _mma(a_0, b_0, v, r0, s0, t0, u0)
+        r1, s1, t1, u1 = _mma(a_1, b_1, v, r1, s1, t1, u1)
+    addr = U + (i * tl.num_programs(1) * 8 + row) * 256 + d
+    tl.store(addr + 0, r0)
+    tl.store(addr + 256, s0)
+    tl.store(addr + 1, t0)
+    tl.store(addr + 257, u0)
+    tl.store(addr + 2, r1)
+    tl.store(addr + 258, s1)
+    tl.store(addr + 3, t1)
+    tl.store(addr + 259, u1)
 
 
 @triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
@@ -269,11 +303,11 @@ def _combine(U, A, B, Y, T, BS: tl.constexpr):
     v = tl.load(U + row)
     for i in tl.range(1, T - 1, loop_unroll_factor=8):
         scale = tl.load(B + h * T + i)
-        data = tl.load(U + i * 4096 + row)
+        data = tl.load(U + i * tl.num_programs(1) * 256 + row)
         v = tl.fma(v, scale, data)
     alpha = tl.load(A + h)
     beta = tl.load(B + h * T + T - 1)
-    last = tl.load(U + (T - 1) * 4096 + row)
+    last = tl.load(U + (T - 1) * tl.num_programs(1) * 256 + row)
     v = tl.fma(alpha, last, v * (alpha * beta))
     tl.store(Y + row, v)
 
@@ -281,42 +315,50 @@ def _combine(U, A, B, Y, T, BS: tl.constexpr):
 _compiled = {}
 _parallel = {}
 _SPLIT_AFTER = 5120
+_TILED_AFTER_TOTAL = 10240
+# With eight rows, the original backend wins on long contexts.
+_EIGHT_ROW_LIMIT = 1024
 _MAX_KEYS = 1 << 20
 
 
 @lru_cache(maxsize=64)
-def _split_grid(plan, t):
+def _split_grid(plan, t, batch):
     peak, scan, parts, reduce, pv, combine = plan
     return (
-        peak[(t * 16, 1, 1)],
-        scan[(16, 1, 1)],
-        parts[(t * 16, 1, 1)],
-        reduce[(1, 1, 1)],
-        pv[(16, 2, t)],
-        combine[(8, 16, 1)],
+        peak[(t * 16 * batch, 1, 1)],
+        scan[(16 * batch, 1, 1)],
+        parts[(t * 16 * batch, 1, 1)],
+        reduce[(batch, 1, 1)],
+        pv[(8, 2 * batch, t)],
+        combine[(8, 16 * batch, 1)],
     )
 
 
 def _parallel_tiles(logits, prob, v, alpha, scale, out, n, t):
     device = logits.device
+    batch = v.size(0)
+    # The launch grid changes with batch and length. Kernels themselves
+    # take generic int32 arguments, so only scan width specializes the plan.
+    scan_size = 128 if t <= 128 else 8192
+    key = (device, scan_size)
     scratch = torch.empty_like(scale)
     peaks = torch.empty_like(scale)
-    sums = torch.empty((t, 16, 4), device=device, dtype=torch.float32)
-    partials = torch.empty((t, 16, 256), device=device, dtype=torch.float32)
-    plan = _parallel.get(device)
+    sums = torch.empty((t, 16 * batch, 4), device=device, dtype=torch.float32)
+    partials = torch.empty((t, 16 * batch, 256), device=device, dtype=torch.float32)
+    plan = _parallel.get(key)
     if plan is None:
         opt = {"num_warps": 1, "enable_fp_fusion": False}
-        a = _peak[(16 * t,)](logits, scratch, **opt)
-        b = _scan[(16,)](
-            scratch, peaks, t, _MAX_KEYS // 128, num_warps=4, enable_fp_fusion=False
+        a = _peak[(16 * batch * t,)](logits, scratch, **opt)
+        b = _scan[(16 * batch,)](
+            scratch, peaks, t, scan_size, num_warps=4, enable_fp_fusion=False
         )
-        c = _parts[(16 * t,)](logits, peaks, prob, scale, sums, t, **opt)
-        d = _reduce[(1,)](sums, scale, alpha, t, **opt)
-        e = _pv_part[(16, 2, t)](prob, v, partials, n, t, **opt)
-        f = _combine[(8, 16)](partials, alpha, scale, out, t, 32, **opt)
-        _parallel[device] = (a, b, c, d, e, f)
+        c = _parts[(16 * batch * t,)](logits, peaks, prob, scale, sums, t, **opt)
+        d = _reduce[(batch,)](sums, scale, alpha, t, **opt)
+        e = _pv_part[(8, 2 * batch, t)](prob, v, partials, n, t, **opt)
+        f = _combine[(8, 16 * batch)](partials, alpha, scale, out, t, 32, **opt)
+        _parallel[key] = (a, b, c, d, e, f)
     else:
-        peak, scan, parts, reduce, pv, combine = _split_grid(plan, t)
+        peak, scan, parts, reduce, pv, combine = _split_grid(plan, t, batch)
         peak(logits, scratch)
         scan(scratch, peaks, t)
         parts(logits, peaks, prob, scale, sums, t)
@@ -326,78 +368,88 @@ def _parallel_tiles(logits, prob, v, alpha, scale, out, n, t):
 
 
 @lru_cache(maxsize=64)
-def _qk_grid(compiled, tiles):
-    return compiled[(tiles * 8, 2, 1)]
+def _qk_grid(compiled, tiles, batch):
+    return compiled[(tiles * 8, 2 * batch, 1)]
 
 
 def _decode(q, k, v, mask):
+    batch = q.size(0)
     n = k.size(-2)
     tiles = triton.cdiv(n, 128)
-    logits = torch.empty((16, tiles * 128), device=q.device, dtype=torch.float32)
+    logits = torch.empty(
+        (16 * batch, tiles * 128), device=q.device, dtype=torch.float32
+    )
     prob = torch.empty_like(logits, dtype=q.dtype)
-    alpha = torch.empty((16,), device=q.device, dtype=torch.float32)
-    scale = torch.empty((16, tiles), device=q.device, dtype=torch.float32)
-    out = torch.empty((1, 1, 16, 256), device=q.device, dtype=q.dtype)
+    alpha = torch.empty((16 * batch,), device=q.device, dtype=torch.float32)
+    scale = torch.empty((16 * batch, tiles), device=q.device, dtype=torch.float32)
+    out = torch.empty((batch, 1, 16, 256), device=q.device, dtype=q.dtype)
     first = (q, k, mask, logits, n, tiles * 128)
     second = (logits, prob, alpha, scale, tiles)
     third = (prob, v, alpha, scale, out, n, tiles)
-    plan = _compiled.get(q.device)
-    if n > _SPLIT_AFTER:
+    key = (q.device, batch)
+    plan = _compiled.get(key)
+    if n > _SPLIT_AFTER or batch * n > _TILED_AFTER_TOTAL:
         if plan is None:
-            _qk8[(tiles * 8, 2)](*first, num_warps=1, enable_fp_fusion=False)
+            _qk8[(tiles * 8, 2 * batch)](*first, num_warps=1, enable_fp_fusion=False)
         else:
-            _qk_grid(plan[0], tiles)(*first)
+            _qk_grid(plan[0], tiles, batch)(*first)
         _parallel_tiles(logits, prob, v, alpha, scale, out, n, tiles)
         return out
     if plan is None:
         # Lengths are ordinary int32 arguments. The aligned Q/K/V and
         # freshly allocated buffers are the only alignment assumptions.
-        a = _qk8[(tiles * 8, 2)](*first, num_warps=1, enable_fp_fusion=False)
-        b = _soft[(16,)](*second, num_warps=1, enable_fp_fusion=False)
-        c = _pv8[(16, 2)](*third, num_warps=1, enable_fp_fusion=False)
-        _compiled[q.device] = (a, b[(16, 1, 1)], c[(16, 2, 1)])
+        a = _qk8[(tiles * 8, 2 * batch)](*first, num_warps=1, enable_fp_fusion=False)
+        b = _soft[(16 * batch,)](*second, num_warps=1, enable_fp_fusion=False)
+        c = _pv8[(16, 2 * batch)](*third, num_warps=1, enable_fp_fusion=False)
+        _compiled[key] = (a, b[(16 * batch, 1, 1)], c[(16, 2 * batch, 1)])
     else:
         a, soft, pv = plan
-        _qk_grid(a, tiles)(*first)
+        _qk_grid(a, tiles, batch)(*first)
         soft(*second)
         pv(*third)
     return out
 
 
 def eligible(q, k, v, mask):
+    batch = q.size(0)
     n = k.size(-2)
     device = q.device
     if (
-        not 1 <= n <= _MAX_KEYS
+        batch not in BATCHES
+        or not 1 <= n <= _MAX_KEYS // batch
+        or (batch == 8 and n > _EIGHT_ROW_LIMIT)
         or not supported(q)
         or torch.are_deterministic_algorithms_enabled()
-        or not tensor(q, device, torch.bfloat16, (1, 16, 1, 256))
-        or not tensor(k, device, torch.bfloat16, (1, 2, n, 256))
-        or not tensor(v, device, torch.bfloat16, (1, 2, n, 256))
+        or not tensor(q, device, torch.bfloat16, (batch, 16, 1, 256))
+        or not tensor(k, device, torch.bfloat16, (batch, 2, n, 256))
+        or not tensor(v, device, torch.bfloat16, (batch, 2, n, 256))
         or any(x.data_ptr() % 16 for x in (q, k, v))
-        or not tensor(mask, device, torch.bool, (1, 1, 1, n))
+        or not tensor(mask, device, torch.bool, (batch, 1, 1, n))
     ):
         return False
     # Ask the dispatcher about the original packed call, without evaluating it.
-    backend = torch._fused_sdp_choice(q.view(1, 2, 8, 256), k, v, mask, scale=0.0625)
+    backend = torch._fused_sdp_choice(
+        q.view(batch, 2, 8, 256), k, v, mask, scale=0.0625
+    )
     return backend == int(
         torch.nn.attention.SDPBackend.EFFICIENT_ATTENTION
-    ) and qualified("sdpa", device)
+    ) and qualified("sdpa", device, batch)
 
 
 def decode_attention(query, key, value, mask):
     """Packed SDPA with 16 query heads, two KV heads and a shared boolean mask.
 
-    Accept (1,16,1,256), two (1,2,N,256) tensors and (1,1,1,N).
-    Return (1,16,1,256). Calls the original SDPA when not qualified.
+    Accept (B,16,1,256), two (B,2,N,256) tensors and (B,1,1,N).
+    Return (B,16,1,256). Calls the original SDPA when not qualified.
     """
+    batch = query.size(0) if query.ndim else 0
     if (
-        query.shape != (1, 16, 1, 256)
+        query.shape != (batch, 16, 1, 256)
         or key.ndim != 4
-        or key.shape[:2] != (1, 2)
+        or key.shape[:2] != (batch, 2)
         or key.shape[-1] != 256
         or value.shape != key.shape
-        or mask.shape != (1, 1, 1, key.shape[-2])
+        or mask.shape != (batch, 1, 1, key.shape[-2])
         or mask.dtype != torch.bool
     ):
         raise ValueError(
@@ -406,5 +458,5 @@ def decode_attention(query, key, value, mask):
     if eligible(query, key, value, mask):
         return _decode(query, key, value, mask).transpose(1, 2)
     return torch.nn.functional.scaled_dot_product_attention(
-        query.reshape(1, 2, 8, 256), key, value, mask, scale=0.0625
+        query.reshape(batch, 2, 8, 256), key, value, mask, scale=0.0625
     ).reshape_as(query)

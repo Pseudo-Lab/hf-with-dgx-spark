@@ -199,3 +199,40 @@ def test_recurrent_chain_and_immutable_inputs(gb10, same):
         same(y, ref)
         same(updated, original)
         fast = updated
+
+
+@pytest.mark.parametrize("batch", [2, 3, 4, 8])
+@torch.inference_mode()
+def test_batched_recurrent_chain(gb10, same, batch):
+    w = samples(8192, 4)
+    state = samples(batch, 8192, 4)
+    old = state.clone()
+    s = torch.randn(batch, 32, 128, 128, device="cuda")
+    guard = Mock(side_effect=AssertionError)
+    for _ in range(5):
+        x = samples(batch, 8192, 1)
+        expected = m.causal_conv1d_update(x, old, w, activation="silu")
+        out = gb10.conv.decode(guard, x, state, w, activation="silu")
+        same(out, expected)
+        same(old, state)
+        q, k, v = [a.view(batch, 1, -1, 128) for a in out.split((2048, 2048, 4096), 1)]
+        g = -torch.rand(batch, 1, 32, device="cuda")
+        beta = samples(batch, 1, 32).sigmoid()
+        kwargs = {
+            "initial_state": s,
+            "output_final_state": True,
+            "use_qk_l2norm_in_kernel": True,
+        }
+        expected = m.torch_recurrent_gated_delta_rule(q, k, v, g, beta, **kwargs)
+        actual = gb10.delta.recurrent(guard, q, k, v, g, beta, **kwargs)
+        same(actual[0], expected[0])
+        same(actual[1], expected[1])
+        assert actual[0].is_contiguous()
+        s = actual[1]
+    # A copy with a different batch stride must use the original operation.
+    fallback = Mock(return_value=object())
+    assert (
+        gb10.delta.recurrent(fallback, q.contiguous(), k, v, g, beta, **kwargs)
+        is fallback.return_value
+    )
+    fallback.assert_called_once()

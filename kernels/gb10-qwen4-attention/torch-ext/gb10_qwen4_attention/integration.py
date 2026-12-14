@@ -9,7 +9,7 @@ from types import MethodType
 import torch
 
 from . import conv, delta, experts, gates, norm, prefill, qsa, sdpa
-from .runtime import supported, tensor
+from .runtime import BATCHES, supported, tensor
 
 FEATURES = frozenset(
     (
@@ -26,12 +26,13 @@ FEATURES = frozenset(
 )
 
 
-def _eligible(x, position_embeddings, mask, cache, kwargs):
+def _eligible(x, position_embeddings, mask, cache, kwargs, *, allow_batched=False):
     from transformers.cache_utils import DynamicCache
 
     if (
         x.ndim != 3
-        or x.shape[0] != 1
+        or x.size(0) not in BATCHES
+        or (x.size(0) != 1 and (not allow_batched or x.size(1) != 1))
         or x.shape[-1] != 2048
         or x.dtype != torch.bfloat16
         or not supported(x)
@@ -45,7 +46,7 @@ def _eligible(x, position_embeddings, mask, cache, kwargs):
         or len(position_embeddings) != 2
         or mask is None
         or mask.ndim != 2
-        or mask.size(0) != 1
+        or mask.size(0) != x.size(0)
         or mask.dtype != torch.int64
         or not mask.is_contiguous()
         or mask.device != x.device
@@ -54,7 +55,10 @@ def _eligible(x, position_embeddings, mask, cache, kwargs):
     ):
         return False
     return all(
-        tensor(a, x.device, torch.bfloat16, (1, x.size(1), 64))
+        isinstance(a, torch.Tensor)
+        and a.ndim == 3
+        and a.size(0) in (1, x.size(0))
+        and tensor(a, x.device, torch.bfloat16, (a.size(0), x.size(1), 64))
         for a in position_embeddings
     )
 
@@ -148,7 +152,12 @@ def _attention(
         layer.training
         or layer.config._attn_implementation != "sdpa"
         or not _eligible(
-            hidden_states, position_embeddings, attention_mask, cache, kwargs
+            hidden_states,
+            position_embeddings,
+            attention_mask,
+            cache,
+            kwargs,
+            allow_batched="sdpa" in features,
         )
     ):
         return original(
@@ -158,18 +167,18 @@ def _attention(
             cache=cache,
             **kwargs,
         )
-    tokens = hidden_states.size(1)
+    batch, tokens, _ = hidden_states.shape
     cos, sin = position_embeddings
-    q, gate = layer.q_proj(hidden_states).view(1, tokens, 16, 512).chunk(2, -1)
-    k = layer.k_proj(hidden_states).view(1, tokens, 2, 256)
-    if "rope" in features:
+    q, gate = layer.q_proj(hidden_states).view(batch, tokens, 16, 512).chunk(2, -1)
+    k = layer.k_proj(hidden_states).view(batch, tokens, 2, 256)
+    if batch == 1 and "rope" in features:
         q = _rotated(layer.q_norm, q, cos, sin, True, True)
         k = _rotated(layer.k_norm, k, cos, sin, True, True)
     else:
         q, k = m.apply_rotary_pos_emb(
             layer.q_norm(q).transpose(1, 2), layer.k_norm(k).transpose(1, 2), cos, sin
         )
-    v = layer.v_proj(hidden_states).view(1, tokens, 2, 256).transpose(1, 2)
+    v = layer.v_proj(hidden_states).view(batch, tokens, 2, 256).transpose(1, 2)
     if cache is not None:
         k, v = cache.update(k, v, layer.layer_idx, kwargs=kwargs)
     indices = layer.indexer(
@@ -181,7 +190,8 @@ def _attention(
     )
     n = k.size(-2)
     if (
-        "qsa" in features
+        batch == 1
+        and "qsa" in features
         and n * tokens < 2**31
         and tensor(indices, k.device, torch.int32, (1, tokens, 2051))
     ):
@@ -218,12 +228,12 @@ def _attention(
             indices=indices,
             **kwargs,
         )
-    if "gates" in features:
+    if batch == 1 and "gates" in features:
         result = gates.attention_output(result, gate)
     else:
         result = (
-            result.reshape(1, tokens, -1).contiguous()
-            * gate.reshape(1, tokens, -1).sigmoid()
+            result.reshape(batch, tokens, -1).contiguous()
+            * gate.reshape(batch, tokens, -1).sigmoid()
         )
     return layer.o_proj(result), weights
 

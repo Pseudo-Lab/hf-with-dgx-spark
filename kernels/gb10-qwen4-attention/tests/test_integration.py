@@ -96,7 +96,7 @@ def test_tensor_core_checks_and_routing(gb10, same):
 
 
 @torch.inference_mode()
-def test_experts_only_one_token(gb10, same):
+def test_experts_only_qualified_batched_mm(gb10, same):
     cfg = m.Qwen4MoeTextConfig(num_experts=256, num_experts_per_tok=8)
     cfg._experts_implementation = "batched_mm"
     with torch.device("meta"):
@@ -104,7 +104,12 @@ def test_experts_only_one_token(gb10, same):
     block.to_empty(device="cuda")
     for p in block.parameters():
         p.normal_(std=0.02)
-    for tokens in [1, 2]:
+    for tokens in (1, 2, 3, 4, 5, 8, 9):
+        fast = tokens in (1, 2, 3, 4, 8)
+        if fast:
+            assert gb10.experts.qualified(
+                "experts", block.experts.down_proj.device, tokens
+            )
         x = torch.randn(1, tokens, 2048, device="cuda", dtype=torch.bfloat16)
         expected = block(x)
         with (
@@ -112,10 +117,18 @@ def test_experts_only_one_token(gb10, same):
             patch.object(gb10.experts, "_project", wraps=gb10.experts._project) as mock,
         ):
             same(expected, block(x))
-            assert mock.call_count == (2 if tokens == 1 else 0)
+            assert mock.call_count == (2 if fast else 0)
         if tokens == 1:
             with gb10.optimize(block, graphs=True):
                 same(expected, block(hidden_states=x))
+    cfg._experts_implementation = "grouped_mm"
+    x = torch.randn(4, 1, 2048, device="cuda", dtype=torch.bfloat16)
+    expected = block(x)
+    with (
+        gb10.optimize(block),
+        patch.object(gb10.experts, "_project", side_effect=AssertionError),
+    ):
+        same(expected, block(x))
 
 
 @pytest.mark.parametrize("kind", ["linear", "indexed"])
@@ -201,3 +214,25 @@ def test_each_attention_feature_subset(gb10, same, kind):
                 assert probe.call_count == (2 if feature in subset else 0)
             for before, after in zip(reference, actual, strict=True):
                 same(before, after)
+
+
+@torch.inference_mode()
+def test_batch_adapter_guard(gb10):
+    x = torch.zeros(4, 1, 2048, device="cuda", dtype=torch.bfloat16)
+    mask = torch.arange(50, device=x.device).repeat(4, 1)
+    angles = tuple(torch.randn(2, 4, 1, 64, device=x.device, dtype=x.dtype))
+    args = (x, angles, mask, None, {})
+    assert gb10._eligible(*args, allow_batched=True)
+    assert not gb10._eligible(*args)
+    for index, bad in [
+        (0, x.expand(4, 2, 2048)),
+        (1, angles[:1]),
+        (2, mask[:1]),
+        (2, mask.float()),
+        (3, object()),
+        (4, {"seq_idx": x}),
+        (4, {"cu_seqlens": mask}),
+    ]:
+        altered = list(args)
+        altered[index] = bad
+        assert not gb10._eligible(*altered, allow_batched=True)

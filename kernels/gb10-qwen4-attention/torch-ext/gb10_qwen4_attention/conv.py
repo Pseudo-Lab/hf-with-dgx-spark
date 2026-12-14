@@ -4,7 +4,7 @@ import torch
 import triton
 import triton.language as tl
 
-from .runtime import supported, tensor
+from .runtime import BATCHES, supported, tensor
 from .tables import lookup
 
 
@@ -43,11 +43,12 @@ def _decode(X, State, W, Table, Y):
     tl.store(State + 4 * col + 1, b)
     tl.store(State + 4 * col + 2, c)
     tl.store(State + 4 * col + 3, d)
+    w = W + 4 * (col % 8192)
     acc = tl.full((256,), 0.0, tl.float32)
-    acc = tl.fma(a.to(tl.float32), tl.load(W + 4 * col).to(tl.float32), acc)
-    acc = tl.fma(b.to(tl.float32), tl.load(W + 4 * col + 1).to(tl.float32), acc)
-    acc = tl.fma(c.to(tl.float32), tl.load(W + 4 * col + 2).to(tl.float32), acc)
-    acc = tl.fma(d.to(tl.float32), tl.load(W + 4 * col + 3).to(tl.float32), acc)
+    acc = tl.fma(a.to(tl.float32), tl.load(w).to(tl.float32), acc)
+    acc = tl.fma(b.to(tl.float32), tl.load(w + 1).to(tl.float32), acc)
+    acc = tl.fma(c.to(tl.float32), tl.load(w + 2).to(tl.float32), acc)
+    acc = tl.fma(d.to(tl.float32), tl.load(w + 3).to(tl.float32), acc)
     tl.store(Y + col, _silu(Table, acc))
 
 
@@ -70,7 +71,9 @@ def _run(x, weight, table):
 
 def _update(x, state, weight, table):
     y = torch.empty_like(x)
-    _decode[(32,)](x, state, weight, table, y, num_warps=4, enable_fp_fusion=False)
+    _decode[(32 * x.size(0),)](
+        x, state, weight, table, y, num_warps=4, enable_fp_fusion=False
+    )
     return y
 
 
@@ -108,9 +111,11 @@ def decode(
         and bias is None
         and supported(x)
         and not kwargs
-        and tensor(x, x.device, torch.bfloat16, (1, 8192, 1))
+        and x.ndim == 3
+        and x.size(0) in BATCHES
+        and tensor(x, x.device, torch.bfloat16, (x.size(0), 8192, 1))
         and tensor(weight, x.device, x.dtype, (8192, 4))
-        and tensor(conv_state, x.device, x.dtype, (1, 8192, 4))
+        and tensor(conv_state, x.device, x.dtype, (x.size(0), 8192, 4))
         and conv_state.untyped_storage().data_ptr()
         not in (x.untyped_storage().data_ptr(), weight.untyped_storage().data_ptr())
     ):

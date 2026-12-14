@@ -1,4 +1,4 @@
-"""Direct expert reads for the two pinned, single-token BF16 batched GEMMs."""
+"""Direct expert reads for the two pinned BF16 batched GEMMs."""
 
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError, version
@@ -8,7 +8,7 @@ import triton
 import triton.language as tl
 
 from .checks import qualified
-from .runtime import supported, tensor
+from .runtime import BATCHES, supported, tensor
 
 
 @triton.jit
@@ -21,7 +21,7 @@ def _indexed_mm(X, W, Ids, Out, M: tl.constexpr, K: tl.constexpr):
     expert = tl.load(Ids + h)
     valid = (expert >= 0) & (expert < 256)
     w = W + expert * M * K
-    x = X if K == 2048 else X + h * K
+    x = X + (h // 8) * K if K == 2048 else X + h * K
     acc = tl.full((16, 16), 0.0, tl.float32)
     for tile in range(K // 128):
         col = tile * 128 + tl.arange(0, 128)
@@ -37,8 +37,10 @@ def _indexed_mm(X, W, Ids, Out, M: tl.constexpr, K: tl.constexpr):
 
 def _project(x, weight, ids):
     _, m, k = weight.shape
-    y = torch.empty((8, m), dtype=x.dtype, device=x.device)
-    _indexed_mm[(m // 16, 8)](x, weight, ids, y, m, k, num_warps=1, num_stages=3)
+    y = torch.empty((ids.numel(), m), dtype=x.dtype, device=x.device)
+    _indexed_mm[(m // 16, ids.numel())](
+        x, weight, ids, y, m, k, num_warps=1, num_stages=3
+    )
     return y
 
 
@@ -68,13 +70,15 @@ def experts(original, hidden_states, top_k_index, top_k_weights):
     device = x.device
     impl = layer.config._experts_implementation
     if (
-        x.shape == (1, 2048)
+        x.ndim == 2
+        and x.size(0) in BATCHES
+        and x.size(1) == 2048
         and not layer.training
         and supported(x)
         and _backend()
-        and tensor(x, device, torch.bfloat16, (1, 2048))
-        and tensor(ids, device, torch.int64, (1, 8))
-        and tensor(top_k_weights, device, x.dtype, (1, 8))
+        and tensor(x, device, torch.bfloat16, (x.size(0), 2048))
+        and tensor(ids, device, torch.int64, (x.size(0), 8))
+        and tensor(top_k_weights, device, x.dtype, (x.size(0), 8))
         and layer.has_gate
         and not layer.has_bias
         and not layer._is_expert_parallel
@@ -89,12 +93,12 @@ def experts(original, hidden_states, top_k_index, top_k_weights):
                 and get_best_experts_implementation(layer, x, ids) == "batched_mm"
             )
         )
-        and qualified("experts", device)
+        and qualified("experts", device, x.size(0))
     ):
         up = _project(x, layer.gate_up_proj, ids)
         middle = layer._apply_gate(up)
-        if not tensor(middle, device, x.dtype, (8, 512)):
+        if not tensor(middle, device, x.dtype, (x.size(0) * 8, 512)):
             return original(hidden_states, top_k_index, top_k_weights)
         down = _project(middle, layer.down_proj, ids)
-        return (down.view(1, 8, 2048) * top_k_weights.unsqueeze(-1)).sum(1)
+        return (down.view(-1, 8, 2048) * top_k_weights.unsqueeze(-1)).sum(1)
     return original(hidden_states, top_k_index, top_k_weights)

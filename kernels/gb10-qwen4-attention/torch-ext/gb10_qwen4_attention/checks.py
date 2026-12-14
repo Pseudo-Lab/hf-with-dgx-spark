@@ -13,7 +13,7 @@ def _same(a, b):
 
 
 @torch.inference_mode()
-def _check(name, device):
+def _check(name, device, batch):
     generator = torch.Generator(device=device).manual_seed(741)
 
     def samples(*shape):
@@ -24,24 +24,28 @@ def _check(name, device):
     if name == "sdpa":
         from .sdpa import _decode
 
-        for n in (49, 257, 2049, 5121):
-            q = samples(1, 16, 1, 256)
-            k, v = samples(1, 2, n, 256), samples(1, 2, n, 256)
-            mask = (torch.arange(n, device=device) % 7 != 0).view(1, 1, 1, n)
-            expected = torch.nn.functional.scaled_dot_product_attention(
-                q.view(1, 2, 8, 256), k, v, mask, scale=0.0625
+        lengths = (49, 257, 1024) if batch == 8 else (49, 257, 2049, 5121)
+        for n in lengths:
+            q = samples(batch, 16, 1, 256)
+            k, v = samples(batch, 2, n, 256), samples(batch, 2, n, 256)
+            rows = torch.arange(batch, device=device)[:, None]
+            mask = ((torch.arange(n, device=device) + rows) % 7 != 0).view(
+                batch, 1, 1, n
             )
-            if not _same(_decode(q, k, v, mask), expected.reshape(1, 1, 16, 256)):
+            expected = torch.nn.functional.scaled_dot_product_attention(
+                q.view(batch, 2, 8, 256), k, v, mask, scale=0.0625
+            )
+            if not _same(_decode(q, k, v, mask), expected.reshape(batch, 1, 16, 256)):
                 return False
         return True
     if name == "experts":
         from .experts import _project
 
-        ids = torch.arange(7, -1, -1, device=device)
+        ids = torch.arange(7, -1, -1, device=device).repeat(batch)
         for m, k in ((1024, 2048), (2048, 512)):
             weights = samples(8, m, k)
-            x = samples(1 if k == 2048 else 8, k)
-            selected = x.expand(8, k).contiguous()
+            x = samples(batch if k == 2048 else 8 * batch, k)
+            selected = x.repeat_interleave(8, dim=0) if k == 2048 else x
             expected = torch.bmm(weights[ids], selected.unsqueeze(-1)).squeeze(-1)
             if not _same(_project(x, weights, ids), expected):
                 return False
@@ -49,12 +53,12 @@ def _check(name, device):
     raise ValueError(name)
 
 
-def qualified(name, device):
-    key = (name, device)
+def qualified(name, device, batch=1):
+    key = (name, device, batch)
     if key not in _results:
         if torch.cuda.is_current_stream_capturing():
             return False
         with _lock:
             if key not in _results:
-                _results[key] = _check(name, device)
+                _results[key] = _check(name, device, batch)
     return _results[key]

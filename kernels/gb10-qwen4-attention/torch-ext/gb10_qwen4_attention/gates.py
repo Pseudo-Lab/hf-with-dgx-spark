@@ -4,7 +4,7 @@ import torch
 import triton
 import triton.language as tl
 
-from .runtime import supported, tensor
+from .runtime import BATCHES, supported, tensor
 from .tables import lookup
 
 
@@ -42,9 +42,9 @@ def _gate(X, Gate, Table, Y):
 
 
 def _combine(x, gate, inject, tables):
-    y = torch.empty((1, x.size(1), 2048), device=x.device, dtype=x.dtype)
+    y = torch.empty((*x.shape[:2], 2048), device=x.device, dtype=x.dtype)
     weights = torch.empty_like(inject) if inject is not None else None
-    _mix[(x.size(1) * 8,)](
+    _mix[(x.size(0) * x.size(1) * 8,)](
         x,
         gate,
         inject,
@@ -66,9 +66,9 @@ def residual(original, hyper_input):
         layer.training
         or not supported(x)
         or x.ndim != 3
-        or x.size(0) != 1
-        or not 1 <= x.size(1) <= 8192
-        or not tensor(x, x.device, torch.bfloat16, (1, x.size(1), 8192))
+        or x.size(0) not in BATCHES
+        or not 1 <= x.size(0) * x.size(1) <= 8192
+        or not tensor(x, x.device, torch.bfloat16, (*x.shape[:2], 8192))
     ):
         return original(x)
     tables = lookup(x.device)
@@ -87,7 +87,7 @@ def residual(original, hyper_input):
         or not tensor(gate, x.device, x.dtype, x.shape)
         or (
             inject is not None
-            and not tensor(inject, x.device, x.dtype, (1, x.size(1), 4))
+            and not tensor(inject, x.device, x.dtype, (*x.shape[:2], 4))
         )
     ):
         return original(x)

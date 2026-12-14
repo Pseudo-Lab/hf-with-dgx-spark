@@ -5,6 +5,9 @@ from functools import cache
 import torch
 import triton
 
+# On the expert path this is the number of flattened token rows.
+BATCHES = (1, 2, 3, 4, 8)
+
 
 @cache
 def _backend(device):
