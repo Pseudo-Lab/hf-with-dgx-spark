@@ -227,7 +227,18 @@ def rejected_flash():
 
 
 def blocks():
-    root = Path(snapshot_download(MODEL, revision=REVISION, local_files_only=True))
+    root = Path(
+        snapshot_download(
+            MODEL,
+            revision=REVISION,
+            local_files_only=True,
+            allow_patterns=[
+                "*.safetensors",
+                "model.safetensors.index.json",
+                "config.json",
+            ],
+        )
+    )
     cfg = AutoConfig.from_pretrained(root, local_files_only=True).text_config
     cfg._attn_implementation = "sdpa"
     weights = json.loads((root / "model.safetensors.index.json").read_text())[
