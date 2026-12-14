@@ -40,3 +40,56 @@ def test_bilingual_pairs_are_matched_by_id():
     assert all(sum(row.values()) == 1 for row in paired)
     with pytest.raises(ValueError, match="Missing translation"):
         final_summary.bilingual(rows[1:])
+
+
+def cost_rows():
+    """One wrong value, one malformed answer and one truncated generation."""
+    good = [
+        {
+            "task": "ko",
+            "ids_sha256": str(i),
+            "length": 10,
+            "eos": True,
+            "correct": True,
+            "tagged": True,
+        }
+        for i in range(4)
+    ]
+    rows = [dict(row, correct=i == 0) for i, row in enumerate(good)]
+    rows[2]["tagged"] = False
+    rows[3].update(length=20, eos=False, tagged=False)
+    return rows, good
+
+
+def test_charge_all_tokens_to_correct_outputs():
+    rows, base = cost_rows()
+    result = final_summary.per_task(rows, base, 1.5)
+    assert (
+        result["errors"] == result["lost"] == {"truncated": 1, "format": 1, "answer": 1}
+    )
+    assert result["tokens_per_correct"] == 50
+    assert result["seconds_per_correct"] == 1.5
+    assert result["cost_ratio"] == 5
+    assert result["length_ratio"] == 1.25
+    rows[0]["correct"] = False
+    result = final_summary.per_task(rows, base, 1.5)
+    assert (
+        result["cost_ratio"]
+        is result["tokens_per_correct"]
+        is result["seconds_per_correct"]
+        is None
+    )
+    with pytest.raises(ValueError, match="Unpaired"):
+        final_summary.per_task(rows, base[::-1], 1.5)
+
+
+def test_graded_letter_can_precede_truncation():
+    rows, base = cost_rows()
+    for row in base + rows:
+        row.update(task="kmmlu", letter="B" if row["tagged"] else "other")
+    rows[0]["eos"] = False
+    base[2]["correct"] = False
+    result = final_summary.per_task(rows, base, 2.0)
+    assert result["errors"] == {"truncated": 1, "format": 1, "answer": 1}
+    assert result["lost"] == {"truncated": 1, "format": 0, "answer": 1}
+    assert result["cost_ratio"] == 3.75

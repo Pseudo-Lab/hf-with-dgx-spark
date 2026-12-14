@@ -62,7 +62,7 @@ python accelerated_summary.py "$audit/accelerated" --records "$raw" \
 
 ## 새 문항 450개에서 답변과 로짓 확인
 
-[별도 평가 문항](README.md#별도-평가-문항)의 규칙으로 채점합니다. 먼저 비교할 프로필과 모드를 결정하세요. 원본을 처음에 한 번 실행해야 합니다. 각 명령의 `--resume`은 열 문항 단위로 저장한 중간 결과와 비공개 생성 ID를 대조합니다.
+[평가 계획](../../reports/qwen4-gb10/evaluation-plan.md)과 [별도 평가 문항](README.md#별도-평가-문항)의 규칙으로 채점합니다. 먼저 비교할 프로필과 모드를 결정하세요. 원본을 처음에 한 번 실행해야 합니다. 각 명령의 `--resume`은 열 문항 단위로 저장한 중간 결과와 비공개 생성 ID를 대조합니다.
 
 ```bash
 HF_HUB_OFFLINE=0 hf download kuotient/gsm8k-ko data/test-00000-of-00001.parquet \

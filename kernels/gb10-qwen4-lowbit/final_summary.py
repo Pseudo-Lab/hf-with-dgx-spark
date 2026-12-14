@@ -37,6 +37,49 @@ def bilingual(rows):
     ]
 
 
+def per_task(rows, baseline, elapsed):
+    """Charge all workload tokens and generation seconds, including failures.
+
+    A successful answer is defined by the original protocol. Report only
+    descriptive rates for this finite set. Time includes streaming the
+    entire vocabulary to the audit code, so this is not serving latency.
+    """
+    task = rows[0]["task"]
+    ev.check(task in holdout.LIMITS, "Unknown task")
+    wrong = {"truncated": 0, "format": 0, "answer": 0}
+    lost = wrong.copy()
+    for row, ref in zip(rows, baseline, strict=True):
+        ev.check(
+            (row["task"], row["ids_sha256"]) == (task, ref["ids_sha256"])
+            and ref["task"] == task,
+            "Unpaired cost analysis",
+        )
+        if row["correct"]:
+            continue
+        if not row["eos"]:
+            reason = "truncated"
+        elif row["letter"] == "other" if task == "kmmlu" else not row["tagged"]:
+            reason = "format"
+        else:
+            reason = "answer"
+        wrong[reason] += 1
+        lost[reason] += int(ref["correct"])
+    count = len(rows)
+    good = sum(r["correct"] for r in rows)
+    total = sum(r["length"] for r in rows)
+    old = sum(r["length"] for r in baseline)
+    old_good = sum(r["correct"] for r in baseline)
+    return {
+        "tokens_per_request": total / count,
+        "tokens_per_correct": total / good if good else None,
+        "seconds_per_correct": elapsed / good if good else None,
+        "cost_ratio": total * old_good / (old * good) if good and old_good else None,
+        "length_ratio": total / old,
+        "errors": wrong,
+        "lost": lost,
+    }
+
+
 def audit(data, base, control, git):
     name = data["profile"]
     trace_check.environment(data, control)
@@ -145,6 +188,15 @@ def audit(data, base, control, git):
         durations = [t for x, t in zip(rows, seconds, strict=True) if x["task"] == kind]
         s["requests"] = len(durations)
         s["seconds"] = sum(durations)
+        s["cost"] = per_task(
+            [x for x in rows if x["task"] == kind],
+            [x for x in base["results"] if x["task"] == kind],
+            s["seconds"],
+        )
+        ev.check(
+            sum(s["cost"]["lost"].values()) == s["correct"]["correct_to_wrong"],
+            "Lost-answer counts",
+        )
         s["median_ms"] = median(durations) * 1000
         s["logits"] = s["tokens"] * ev.V
         s["same_full_logits"] = sum(
@@ -254,6 +306,12 @@ def report(folder, records, git, root=None, private=None):
             "tokens",
             "total_seconds",
             "median_ms",
+            "tokens_per_correct",
+            "seconds_per_correct",
+            "token_cost_vs_reference",
+            "wrong_truncated",
+            "wrong_format",
+            "wrong_answer",
         ]
     )
     for name, record in results.items():
@@ -274,6 +332,20 @@ def report(folder, records, git, root=None, private=None):
                     stats["tokens"],
                     round(stats["seconds"], 4),
                     round(stats["median_ms"], 3),
+                    *[
+                        round(stats["cost"][k], 4)
+                        if stats["cost"][k] is not None
+                        else ""
+                        for k in (
+                            "tokens_per_correct",
+                            "seconds_per_correct",
+                            "cost_ratio",
+                        )
+                    ],
+                    *[
+                        stats["cost"]["errors"][k]
+                        for k in ("truncated", "format", "answer")
+                    ],
                 ]
             )
     return {
