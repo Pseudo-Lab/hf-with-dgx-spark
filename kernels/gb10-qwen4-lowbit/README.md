@@ -1,0 +1,140 @@
+# GB10에서 Qwen 4를 압축해 실행하기
+
+[전체 모델 실험](../../reports/qwen4-gb10/lowbit.md) · [측정 기록](../../reports/qwen4-gb10/gb10-01/lowbit) · [커널 카드](CARD.md) · [동적 길이 어텐션](../gb10-qwen4-attention/README.md)
+
+**원본 출력이 중요하면 기본값을 사용하세요.** [실행기](generate.py)는 Qwen4-35B-A3B의 40개 텍스트 디코더 층에서 원래 BF16 비트를 복원하는 `lossless-plus`를 선택합니다. 저비트 실험은 프로필이나 변환 파일을 직접 지정해야 실행됩니다. 양자화된 모델은 같은 가중치를 BF16으로 따로 복원해 검증합니다. 원본과 답이 달라질 수 있습니다.
+
+## 첫 실행
+
+테스트 환경은 Linux aarch64의 NVIDIA GB10 한 대, 드라이버 580.196.07, Python 3.12.14, PyTorch 2.14.1+cu130, Triton 3.8.0, cuBLAS 13.1.1.3, Transformers 5.27.1입니다. 기본 SDPA 및 자동 전문가 디스패치를 사용합니다. FLA와 causal-conv1d 확장은 설치하지 않습니다. 다른 연산 순서가 사용될 수 있는 환경에서는 전용 경로가 실행을 거부할 수 있습니다.
+
+저장소 루트에서 시작합니다. Git, GCC, Docker와 uv가 필요합니다. 같은 가상환경이 이미 있으면 생성 단계를 건너뛰세요. 아래 빌드는 고정한 Hugging Face kernel-builder 0.19.1을 사용하고 패키지를 로컬에 둡니다. Hub의 KREW 저장소에 게시하지 않습니다.
+
+```bash
+uv venv --managed-python --python 3.12.14 .venv
+source .venv/bin/activate
+uv pip install -r kernels/gb10-rmsnorm-gated/requirements.txt \
+  'nvidia-cublas==13.1.1.3' 'pyarrow==22.0.0'
+cd kernels/gb10-qwen4-lowbit
+../gb10-rmsnorm-gated/build.sh
+../gb10-qwen4-attention/build.sh
+./build.sh
+python -m pytest -q tests
+kernels benchmark ./build --iterations 100 --warmup 30
+```
+
+원본 가중치 33개 샤드와 설정, 호환 토크나이저를 한 번 받습니다. 아래 경로는 기본 Hub 캐시를 가정합니다. 캐시 위치를 바꿨다면 `hf download`의 마지막 출력 경로를 `CKPT`로 사용하세요.
+
+```bash
+rev=c93e56b88723044caa5fb44d752795e41f7a0cc8
+hf download Qwen/Qwen4-35B-A3B --revision "$rev" \
+  --include '*.safetensors' --include 'model.safetensors.index.json' \
+  --include 'config.json' --include 'generation_config.json' \
+  --include 'tokenizer-compat/*' --max-workers 5
+export CKPT="${HF_HUB_CACHE:-${HF_HOME:-$HOME/.cache/huggingface}/hub}/models--Qwen--Qwen4-35B-A3B/snapshots/$rev"
+python generate.py "$CKPT" '프리필과 디코딩의 차이를 두 문장으로 설명해 줘.' \
+  '두 단계의 속도는 어떻게 재면 좋을까?' --max-new-tokens 128
+```
+
+한 프로세스에서 입력마다 새 상태를 만들고 그래프는 재사용합니다. 프롬프트를 생략하면 표준 입력 전체를 한 질문으로 읽습니다. `--jsonl`을 붙이면 토큰 ID, EOS 여부, 디코딩한 답변과 각 요청의 실행 초를 기록합니다. 첫 실행에는 모델을 불러오고 압축하는 시간과 커널 검사 및 그래프 준비 시간이 추가됩니다.
+
+### Python에서 호출하기
+
+```python
+import os
+from pathlib import Path
+
+import torch
+from kernels import get_local_kernel
+from transformers import AutoTokenizer
+
+root = Path(os.environ["CKPT"])
+low = get_local_kernel(Path("build").resolve())
+attn = get_local_kernel(Path("../gb10-qwen4-attention/build").resolve())
+rms = get_local_kernel(Path("../gb10-rmsnorm-gated/build").resolve())
+tok = AutoTokenizer.from_pretrained(root / "tokenizer-compat", local_files_only=True)
+model = low.load_lossless(root, dense="extended")
+low.interleave_(model)
+
+with torch.inference_mode(), low.decoder(model, attn, rms=rms, router=True) as runner:
+    inputs = tok.apply_chat_template(
+        [{"role": "user", "content": "한국어로 MoE의 동작을 설명해 줘."}],
+        enable_thinking=False, tokenize=True, add_generation_prompt=True,
+        return_dict=True, return_tensors="pt",
+    )
+    output, _ = runner.generate(inputs.input_ids.contiguous().cuda(), 128)
+    print(tok.decode(output, skip_special_tokens=True))
+```
+
+- 모델은 `inference_mode` 진입 전에 로드합니다. 캡처 중이나 이후에 가중치·버퍼·훅·모듈·백엔드 설정을 바꾸지 마세요. 한 모델을 한 호출자와 한 CUDA 스트림에서 사용합니다.
+- 한 행의 연속된 CUDA int64 토큰을 전달합니다. 패딩, 멀티모달 입력, 샘플링, 훈련은 지원하지 않습니다. 프롬프트 길이와 최대 생성 길이의 합에서 1을 뺀 값이 2,048 이하여야 합니다. 채팅 템플릿 토큰도 셉니다.
+- 기본 호출은 EOS에서 끝납니다. `fixed=True`는 시간 비교를 위해 EOS를 억제합니다. `output_logits=True`는 전 어휘 로짓을 저장하므로 측정 외에는 끄는 편이 좋습니다. `replay`는 입력 경로를 고정하는 실험용으로만 사용합니다.
+- 2,048을 넘는 경우 별도 [어텐션 패키지](../gb10-qwen4-attention/README.md)의 동적 캐시 경로를 참조하세요. 이 디코더의 수치와 속도는 위 범위에서 검증합니다.
+
+### 저비트 경로
+
+[프로필](plans.py)과 [할당 비용 계산](budgets.py)을 확인하세요. `bits`는 전체 공통 폭 또는 층별 `[게이트와 업, 다운]` 40쌍입니다. `ple_bits`는 128차원 n-gram 행의 코드 폭입니다. `dense`가 `head`면 출력층, `delta`면 출력층과 선형 어텐션의 큰 투영, `all`이면 희소 어텐션의 Q·O 투영까지, `extended`면 잔차 혼합의 저랭크 투영까지 압축합니다. 일부 가중치는 그대로 BF16입니다. '4비트'라는 코드 폭과 메타데이터를 포함한 실제 평균 비트를 구분해야 합니다.
+
+아래는 실험용 변환과 재사용 예입니다. 혼합 폭은 저장소의 [고정된 가중치 분석](../../reports/qwen4-gb10/gb10-01/lowbit/spectra.json)을 읽습니다. 검증용 질문과 정답은 변환에 쓰지 않습니다.
+
+```bash
+umask 077
+mkdir -p ../../.local/private
+cache=../../.local/private/extended.safetensors
+python generate.py "$CKPT" --profile extended --save-cache "$cache" '한글로 자기소개를 해 줘.'
+python generate.py "$CKPT" --cached "$cache" '한글로 자기소개를 해 줘.'
+```
+
+변환 결과는 모델 가중치입니다. 본인이 만든 로컬 파일만 사용하고 Git에 추가하지 마세요. 저장 API는 기존 파일 덮어쓰기를 거부합니다. Python에서는 `low.save_cache(model, path)`를 `low.interleave_(model)` 호출 전에 사용합니다. `low.load_cache(root, path)`로 불러온 뒤 한 번만 재배열하면 됩니다. 무손실 프로필은 원본에서 바로 읽습니다.
+
+## 전체 실험 재현
+
+각자 다른 기록 디렉터리를 만듭니다. 아래는 두 번째 장비의 예입니다. 한 장비에 한 프로세스만 실행합니다. 원본 체크포인트 이외에 약 41GB의 임시 n-gram 파일과 참조 점수를 둘 공간이 필요합니다. `--cache`를 쓰면 프로필마다 변환 파일만큼 공간을 더 사용합니다.
+
+```bash
+hf download HAERAE-HUB/KMMLU --repo-type dataset \
+  --revision d61b3f19e552c576bf5960dd24289763edc36a88 \
+  data/Computer-Science-test.csv data/Information-Technology-test.csv \
+  data/Education-test.csv data/korean-history-test.csv data/math-test.csv
+hf download Salesforce/wikitext --repo-type dataset \
+  --revision b08601e04326c79dfdd32d625aee71d232d685c3 \
+  wikitext-2-raw-v1/test-00000-of-00001.parquet
+
+export HF_HUB_OFFLINE=1 TORCHINDUCTOR_COMPILE_THREADS=1
+umask 077
+raw=../../reports/qwen4-gb10/gb10-02/lowbit
+private=../../.local/gb10-02
+mkdir -p "$raw" "$private" ../gb10-rmsnorm-gated/.local
+python reference.py "$CKPT" "$private/wiki" "$raw/reference.json" --repeats 3
+python spectra.py "$CKPT" "$raw/spectra.json"
+for name in bf16-graph lossless lossless-plus compact-fast extended balanced
+do
+  python study.py "$CKPT" "$name" "$raw" "$private" --repeats 3 || break
+done
+```
+
+[기준 실행](reference.py)은 PyTorch 기본 경로로 생성한 후 일부 참조 로짓을 `private/wiki`에 둡니다. [가중치 분석](spectra.py)은 입력 토큰과 별개로 실행할 수 있습니다. [전체 실험](study.py)은 단계마다 JSON을 씁니다. 기준 이외의 파일은 마지막 `verified` 필드까지 있어야 완료입니다. 검증에 사용한 역변환과 모델 복원은 [별도 파일](verify_weights.py)에 있습니다. `--cache`를 추가하면 양자화 결과의 저장·재로딩도 검사합니다. 변환 가중치 또는 기준 로짓을 공유 폴더에 두지 마세요.
+
+첫 토큰을 포함해 최대 32토큰을 생성하고 고정된 규칙으로 첫 줄에 명시된 선택지를 채점할 수 있습니다. 비교 기준인 무손실 경로를 함께 실행하세요. 각 프로필은 원래 실험과 같은 빌드를 사용해야 합니다.
+
+```bash
+python open_answers.py "$CKPT" lossless-plus "$raw" "$private"
+python open_answers.py "$CKPT" compact-fast "$raw" "$private"
+```
+
+## 기록 검사
+
+저장소에 포함된 원시 결과와 생성된 표를 대조하는 명령입니다. Python 3.12 표준 라이브러리만 필요합니다. 전체 Git 이력이 있으면 `--git`을 추가해 각 빌드의 측정 스크립트 해시를 비교합니다. 이 검사는 원시 기록의 정합성을 확인합니다. 커널 자체의 동등성을 재현하려면 위의 전체 실험이 필요합니다.
+
+```bash
+python summarize.py
+python summarize.py --git
+```
+
+두 번째 장비에서 직접 생성한 기록도 검사할 수 있습니다. `--write`는 지정한 폴더에서 집계와 체크섬 목록만 다시 만듭니다. 원본 모델의 토크나이저와 KMMLU가 캐시에 있으면 실제 정답과 생성 ID로 채점을 다시 확인할 수 있습니다.
+
+```bash
+python summarize.py "$raw" --write
+python summarize.py "$raw"
+python regrade.py "$CKPT" "$raw"/reference.json "$raw"/compact-fast.json
+```

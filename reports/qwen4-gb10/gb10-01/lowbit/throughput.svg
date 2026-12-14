@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="509" viewBox="0 0 1120 509" role="img" aria-labelledby="title about">
+<title id="title">Qwen4-35B-A3B · GB10에서 측정한 디코딩 속도와 품질</title>
+<desc id="about">입력 847토큰, 출력 128토큰. 원본 비트가 일치하는 경로와 다른 가중치를 쓰는 경로를 구분했다. 값은 옆의 CSV 파일에서도 확인할 수 있다.</desc>
+<g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" font-size="18">
+<rect x="0" y="0" width="1120" height="509" rx="4" fill="#fcfdff"/>
+<text x="31" y="43" text-anchor="start" font-size="28" font-weight="700" fill="#142c42">Qwen4-35B-A3B   /   NVIDIA GB10</text>
+<text x="31" y="76" text-anchor="start" font-size="18" font-weight="400" fill="#455e71">입력 847토큰  ·  생성 128토큰  ·  단일 요청  ·  예열 후 3회 중앙값</text>
+<text x="31" y="116" text-anchor="start" font-size="17" font-weight="600" fill="#455e71">모델 경로</text>
+<text x="266" y="116" text-anchor="start" font-size="17" font-weight="600" fill="#455e71">디코딩 (토큰/초)</text>
+<text x="753" y="116" text-anchor="end" font-size="17" font-weight="600" fill="#455e71">비트/가중치</text>
+<text x="901" y="116" text-anchor="end" font-size="17" font-weight="600" fill="#455e71">PPL ↓</text>
+<text x="1085" y="116" text-anchor="end" font-size="17" font-weight="600" fill="#455e71">첫 토큰 정답</text>
+<rect x="30" y="129" width="1060" height="1" rx="4" fill="#c6d4dd"/>
+<text x="31" y="167" text-anchor="start" font-size="18" font-weight="600" fill="#142c42">reference</text>
+<rect x="266" y="151" width="302" height="20" rx="4" fill="#e2eaf0"/>
+<rect x="266" y="151" width="62.68" height="20" rx="4" fill="#056b60"/>
+<text x="634" y="167" text-anchor="end" font-size="19" font-weight="700" fill="#056b60">12.45</text>
+<text x="753" y="167" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">16.000</text>
+<text x="901" y="167" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">7.543</text>
+<text x="1085" y="167" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">147 / 250</text>
+<rect x="22" y="189" width="1076" height="56" rx="4" fill="#f0f4f7"/>
+<text x="31" y="223" text-anchor="start" font-size="18" font-weight="600" fill="#142c42">bf16-graph</text>
+<rect x="266" y="207" width="302" height="20" rx="4" fill="#e2eaf0"/>
+<rect x="266" y="207" width="114.88" height="20" rx="4" fill="#056b60"/>
+<text x="634" y="223" text-anchor="end" font-size="19" font-weight="700" fill="#056b60">22.82</text>
+<text x="753" y="223" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">16.000</text>
+<text x="901" y="223" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">7.543</text>
+<text x="1085" y="223" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">147 / 250</text>
+<text x="31" y="279" text-anchor="start" font-size="18" font-weight="600" fill="#142c42">lossless</text>
+<rect x="266" y="263" width="302" height="20" rx="4" fill="#e2eaf0"/>
+<rect x="266" y="263" width="142.45" height="20" rx="4" fill="#056b60"/>
+<text x="634" y="279" text-anchor="end" font-size="19" font-weight="700" fill="#056b60">28.30</text>
+<text x="753" y="279" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">12.427</text>
+<text x="901" y="279" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">7.543</text>
+<text x="1085" y="279" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">147 / 250</text>
+<rect x="22" y="301" width="1076" height="56" rx="4" fill="#f0f4f7"/>
+<text x="31" y="335" text-anchor="start" font-size="18" font-weight="600" fill="#142c42">lossless-plus</text>
+<rect x="266" y="319" width="302" height="20" rx="4" fill="#e2eaf0"/>
+<rect x="266" y="319" width="150.75" height="20" rx="4" fill="#056b60"/>
+<text x="634" y="335" text-anchor="end" font-size="19" font-weight="700" fill="#056b60">29.95</text>
+<text x="753" y="335" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">12.405</text>
+<text x="901" y="335" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">7.543</text>
+<text x="1085" y="335" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">147 / 250</text>
+<text x="31" y="391" text-anchor="start" font-size="18" font-weight="600" fill="#142c42">compact-fast</text>
+<rect x="266" y="375" width="302" height="20" rx="4" fill="#e2eaf0"/>
+<rect x="266" y="375" width="275.07" height="20" rx="4" fill="#af4e1b"/>
+<text x="634" y="391" text-anchor="end" font-size="19" font-weight="700" fill="#af4e1b">54.65</text>
+<text x="753" y="391" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">3.586</text>
+<text x="901" y="391" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">8.238</text>
+<text x="1085" y="391" text-anchor="end" font-size="18" font-weight="400" fill="#142c42">86 / 250</text>
+<rect x="31" y="437" width="18" height="18" rx="4" fill="#056b60"/>
+<text x="59" y="453" text-anchor="start" font-size="17" font-weight="600" fill="#056b60">원본 BF16 동등성 확인</text>
+<rect x="360" y="437" width="18" height="18" rx="4" fill="#af4e1b"/>
+<text x="388" y="453" text-anchor="start" font-size="17" font-weight="600" fill="#af4e1b">변환 가중치 복원 기준</text>
+<text x="31" y="486" text-anchor="start" font-size="16" font-weight="400" fill="#455e71">PPL은 WikiText-2 전체 테스트, 첫 토큰은 한국어 KMMLU 5개 과목이다. 두 지표는 서로 다른 품질을 측정한다.</text>
+</g>
+</svg>
