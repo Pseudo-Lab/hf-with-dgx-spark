@@ -1,3 +1,4 @@
 profile,mode,bitwise_control,text_bpw,draft_GB,peak_GiB,short_decode,code_decode,short_total,code_total,public_decode,public_total,public_mean_commit
 lossless-plus,plain,original,12.3764,0.0000,81.2461,34.0521,33.9244,32.7297,29.5431,33.8793,33.4787,1.0000
+lossless-plus,dfauto,original,12.3764,0.9214,82.2917,51.8564,54.6598,48.5270,43.7590,52.3261,54.1571,2.6217
 lossless-plus,mtp2,original,12.3764,1.8484,83.0123,55.6107,52.3004,52.0718,42.3476,51.3827,50.8238,2.2474
