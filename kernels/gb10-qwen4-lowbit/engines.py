@@ -15,6 +15,17 @@ VTARGET = "b5e5f103d0413640b83981af5b9cb932fd0e6d53"
 VDRAFT = "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
 VIMG = "vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286"
 STOPS = (248044, 248046)
+TAPS = "5509c884b65fa7b12868db143a758c9ba4d4b0eb"
+TAP_FILES = {
+    "model_executor/models/config.py": (
+        "307e3633a8449cf0f401e976e3247a69504f9061be2eb7894b62b5af5e03848a",
+        "b812c567c1f3249116138973d4cd546cfaf663c25222c2126ceb93e54d591742",
+    ),
+    "models/qwen4_exp/nvidia/model.py": (
+        "7231086ca7f183da3806f30ffc9eb4f9e697c81e6471c206a715fcd2dd8a18cb",
+        "0af3945513aaa92456d40eaa45e3d3810fe891a6661a539bf1d32984ecbab999",
+    ),
+}
 
 
 def write(path, data):
@@ -258,6 +269,16 @@ def vllm_engine(depth, root, draft):
 
     if root.name != VTARGET or depth and draft.name != VDRAFT:
         raise ValueError("Use the pinned NVFP4 and DFlash2 snapshots")
+    # The pinned vLLM image supports Qwen 4 native MTP only. Use the two
+    # explicit, pinned tap changes only for the separate DFlash comparison.
+    hashes = {
+        name: hashlib.sha256(
+            (Path(vllm.__file__).parent / name).read_bytes()
+        ).hexdigest()
+        for name in TAP_FILES
+    }
+    if hashes != {name: both[int(bool(depth))] for name, both in TAP_FILES.items()}:
+        raise ValueError("Unexpected Qwen4 vLLM model or auxiliary feature taps")
     flags = {
         "dtype": "bfloat16",
         "max_model_len": 8192,
@@ -322,6 +343,8 @@ def vllm_engine(depth, root, draft):
         "draft": VDRAFT if depth else None,
         "depth": depth,
         "image": VIMG,
+        "taps": TAPS if depth else None,
+        "files": hashes,
         "flags": flags,
     }
 

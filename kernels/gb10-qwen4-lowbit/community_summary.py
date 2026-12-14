@@ -176,6 +176,12 @@ def validate_mode(row, mode, verify):
         ev.check(
             setup["image"] == engines.VIMG
             and setup["revision"] == engines.VTARGET
+            and setup["taps"] == (engines.TAPS if setup["depth"] else None)
+            and setup["files"]
+            == {
+                name: both[int(bool(setup["depth"]))]
+                for name, both in engines.TAP_FILES.items()
+            }
             and setup["draft"] == (engines.VDRAFT if setup["depth"] else None)
             and flags["enable_prefix_caching"] is False
             and flags["max_num_seqs"] == 1,
