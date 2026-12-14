@@ -135,9 +135,9 @@ def _rope(
     tl.store(Y + row * WIDTH + col, result)
 
 
-def _rotary(x, weight, cos, sin, transpose):
+def _rotary(x, weight, cos, sin, transpose, *, serial=False):
     batch, tokens, heads, width = x.shape
-    n = lanes(width, batch * tokens * heads)
+    n = lanes(width, heads if serial else batch * tokens * heads)
     y = torch.empty(
         (batch, heads, tokens, width) if transpose else x.shape,
         dtype=x.dtype,

@@ -1,0 +1,108 @@
+"""A rejected proposal must never affect any earlier QSA output or cache."""
+
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+
+def bf(*shape):
+    return torch.randn(*shape, device="cuda", dtype=torch.bfloat16)
+
+
+def normalization(k):
+    return SimpleNamespace(weight=bf(k), eps=1e-6, group_size=None)
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6, 7, 8])
+@torch.inference_mode()
+def test_causal_attention(kernel, gb10, same, n):
+    q = bf(n, 1, 16, 256)
+    k = bf(1, 2, 2048, 256)
+    v = bf(1, 2, 2048, 256)
+    for start in (2048 - n, 1023, 512, 511, 255, 127, 126, 12, 2, 1):
+        pos = torch.tensor([start], device="cuda")
+        k[:, :, start + n :] = float("nan")
+        v[:, :, start + n :] = float("nan")
+        y = kernel.causal.attend(q, k, v, pos)
+        for j in range(n):
+            length = start + j + 1
+            mask = torch.ones((1, 1, 1, length), device=q.device, dtype=torch.bool)
+            expected = torch.nn.functional.scaled_dot_product_attention(
+                q[j].view(1, 2, 8, 256),
+                k[:, :, :length].contiguous(),
+                v[:, :, :length].contiguous(),
+                mask,
+                scale=0.0625,
+            )
+            same(y[j], expected.reshape_as(y[j]))
+        # Even invalid numbers in an uncommitted future position are invisible.
+        if n > 1:
+            k[:, :, start + 1 : start + n] = float("nan")
+            v[:, :, start + 1 : start + n] = float("nan")
+            same(y[0], kernel.causal.attend(q, k, v, pos)[0])
+            k[:, :, : start + n].normal_()
+            v[:, :, : start + n].normal_()
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 6, 8])
+@torch.inference_mode()
+def test_index_rollbacks(kernel, gb10, same, n):
+    # Use separate calls for the serial control. For QSA the key normalization
+    # lanes at n=8 would change if selected as for a batch of eight requests.
+    kv = bf(n, 1024)
+    ix = bf(n, 128)
+    q = bf(n, 1, 8192)
+    kv[::2, 0] = -0.0
+    ix[:, ::4] = -0.0
+    ix[:, 2::4] = 0.0
+    angles = bf(n, 1, 64), bf(n, 1, 64)
+    cursor = 0
+    op = SimpleNamespace(
+        q_proj=lambda x: q[cursor : cursor + 1],
+        o_proj=lambda x: x,
+        k_proj=lambda x: kv[cursor, :512],
+        v_proj=lambda x: kv[cursor, 512:],
+        q_norm=normalization(256),
+        k_norm=normalization(256),
+        indexer=SimpleNamespace(
+            k_layernorm=normalization(128),
+            index_qk_proj=lambda x: torch.nn.functional.pad(
+                ix[cursor : cursor + 1, None], (512, 0)
+            ),
+        ),
+    )
+    for start in (1, 2, 3, 4, 126, 509, 1023, 2048 - n):
+        a, b = kernel.bounded.Prefix(q.device), kernel.bounded.Prefix(q.device)
+        for name in ("keys", "values", "tail", "groups"):
+            x = getattr(a, name)
+            x.normal_()
+            if name == "tail":
+                x[:, start % 4 :] = 0.0
+            getattr(b, name).copy_(x)
+        positions = start + torch.arange(n, device=q.device)
+        ys, tails, groups = kernel.causal.append(b, op, q, kv, ix, angles, positions)
+        for j in range(n):
+            cursor = j
+            pos = positions[j : j + 1]
+            counts = torch.stack((pos, pos + 1), dim=-1)
+            y = a.append(
+                op,
+                None,
+                tuple(t[j : j + 1] for t in angles),
+                pos,
+                counts,
+                pos >> 2,
+            )
+            same(y, ys[j : j + 1])
+            same(tails[j : j + 1], a.tail)
+            latest = (start + j) // 4
+            same(groups[j : j + 1], a.groups[:, latest : latest + 1])
+            # Rolling back only the final live group must restore every live byte.
+            rolled = b.groups[:, : latest + 1].clone()
+            rolled[:, latest:] = groups[j : j + 1]
+            same(rolled, a.groups[:, : latest + 1])
+        for name in ("keys", "values", "tail", "groups"):
+            same(getattr(a, name), getattr(b, name))
+    with pytest.raises(ValueError):
+        kernel.causal.append(b, op, q, kv, ix[:, :127], angles, positions)

@@ -71,3 +71,12 @@ bounded implementation is used by the companion GB10 low-bit package to
 replay a full decoder graph on one unpadded stream through position 2,048.
 It still updates the group's key and compression tail. The public
 `decode_attention` API and the default model adapter keep their dynamic lengths.
+
+The companion stream decoder has a private causal path for 1 to 8
+consecutive query positions. It shares read-only projections across
+positions. A query can only see its live prefix. For three or more
+positions the recurrent update retains a key, a delta vector and a
+decay scalar per head and step. A separate graph applies exactly the
+committed updates to the original FP32 state, in the same order.
+These internal graph operations require the companion model's private
+cache layout. They do not alter the public SDPA entry point.
