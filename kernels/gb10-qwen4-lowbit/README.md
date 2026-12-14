@@ -59,8 +59,11 @@ low.interleave_(model)
 with torch.inference_mode(), low.decoder(model, attn, rms=rms, router=True) as runner:
     inputs = tok.apply_chat_template(
         [{"role": "user", "content": "한국어로 MoE의 동작을 설명해 줘."}],
-        enable_thinking=False, tokenize=True, add_generation_prompt=True,
-        return_dict=True, return_tensors="pt",
+        enable_thinking=False,
+        tokenize=True,
+        add_generation_prompt=True,
+        return_dict=True,
+        return_tensors="pt",
     )
     output, _ = runner.generate(inputs.input_ids.contiguous().cuda(), 128)
     print(tok.decode(output, skip_special_tokens=True))
@@ -142,3 +145,11 @@ python summarize.py "$raw" --write
 python summarize.py "$raw"
 python regrade.py "$CKPT" "$raw"/reference.json "$raw"/compact-fast.json
 ```
+
+## 별도 평가 문항
+
+[두 번째 평가](final_eval.py)는 새 한국어 객관식 250개와 한국어·영어로 짝지은 수학 100문제씩을 사용합니다. 기존 평가를 기준으로 후보를 정한 뒤에 실행합니다. [문항 선정 코드](holdout.py)는 출력과 정답을 기준으로 표본을 바꾸지 않습니다. 입력 토큰 ID 450세트의 순서와 해시를 고정했습니다.
+
+- 첫 추출에서 행 번호만 비교하면 기존과 입력이 같은 문항이 9개, 세트 내부 중복이 2개 남았습니다. 정규화한 질문과 선택지에서 공백, 대소문자, 유니코드 폭 차이를 무시하고 중복을 제거합니다. 한국사에서 38개만 남아 컴퓨터과학, 정보기술, 수학을 54개씩, 교육학은 50개로 정했습니다. 과목 비중이 1차 평가와 다릅니다.
+- [한국어 GSM8K](https://huggingface.co/datasets/kuotient/gsm8k-ko/tree/0b63c02fedcdf506c2f98396659084da83471d1a)와 [영어 원본](https://huggingface.co/datasets/openai/gsm8k/tree/740312add88f781978c0658806c59bc2815b9866)은 대응하는 영어 질문과 정답을 대조합니다. 두 언어에 같은 100개 행을 적용합니다. 384토큰 안에 종료되고 마지막 줄이 `#### 정수` 형식이어야 정답으로 셉니다. 양쪽 언어에서 모두 맞힌 수와 마지막 수만 비교한 경우도 별도 기록합니다.
+- 전체 로짓을 대조하면서 재는 요청 시간에는 로짓을 모으는 비용이 들어갑니다. 처리량 비교는 별도의 스트리밍 실험을 사용합니다. [결과 검사](final_summary.py)는 공개 기록과 표준 라이브러리로 집계하고 측정한 장비에서는 저장해 둔 비공개 응답 ID로도 다시 채점합니다.
