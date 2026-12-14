@@ -88,11 +88,16 @@ def _expand(
     tail = (count >> 2) * 4 + i - 2048
     rank = tl.where(i < 2048, rank, tl.where(tail < count, tail, -1))
     if USE_MAP:
-        pos = tl.load(
-            Positions + row * size + rank + 1,
-            mask=(i < 2051) & (rank >= -1) & (rank < length),
-            other=-1,
-        )
+        # Packed boundaries may skip ranks. A visible rank can exceed the
+        # physical length; use the inverse map's own extent, not length.
+        if (count >= 0) & (count <= size - 1):
+            pos = tl.load(
+                Positions + row * size + rank + 1,
+                mask=(i < 2051) & (rank >= -1) & (rank < size - 1),
+                other=-1,
+            )
+        else:
+            pos = _upper_bound(Mask, rank, length, row)
     else:
         pos = _upper_bound(Mask, rank, length, row)
     tl.store(Out + q * 2051 + i, pos, mask=i < 2051)
@@ -192,3 +197,60 @@ def _compress(states, mask, tail):
     window.scatter_add_(1, slots[..., None].expand_as(states), masked)
     _copy_tail[(4, batch)](mask, window, result, q, n, blocks * 4)
     return window.view(batch, blocks, 4, 256)[:, :-1], result
+
+
+@triton.jit(do_not_specialize=["length", "queries", "width"])
+def _all_visible(
+    Mask, Limits, Out, length, queries, width, ONE: tl.constexpr, BLOCK: tl.constexpr
+):
+    # All physical positions with at least one selected rank in their
+    # searchsorted interval are visible. Match the negative-prefix convention
+    # in _upper_bound, even for a batch with padding or sequence resets.
+    row = tl.program_id(2)
+    q = tl.program_id(0)
+    first_offset = tl.load(Mask)
+    Mask += row * (length + 1)
+    if ONE:
+        here = tl.load(Mask + length)
+        prev = tl.load(Mask + length - 1)
+        count = tl.where(here == prev, 0, here)
+        start = tl.where(here - prev > 1, count - 1, 0) >> 2
+    else:
+        qi = row * queries + q
+        start = tl.load(Limits + qi)
+        count = tl.load(Limits + tl.num_programs(2) * queries + qi)
+    col = tl.program_id(1) * BLOCK + tl.arange(0, BLOCK)
+    pos = col - first_offset
+    a = tl.load(Mask + pos, mask=(pos >= 0) & (pos <= length), other=0)
+    b = tl.load(Mask + pos + 1, mask=(pos >= -1) & (pos < length), other=0)
+    # A physical position can also be the boundary just outside the
+    # cumulative sequence when the mask has a non-zero prefix.
+    a = tl.where(pos == -1, -(1 << 60), a)
+    b = tl.where(pos == length, 1 << 60, b)
+    tail = (count >> 2) * 4
+    low = tl.maximum(0, start * 4)
+    high = tl.minimum(width * 4, tail)
+    full = tl.maximum(a, low) < tl.minimum(b, high)
+    extra = tl.maximum(a, tail) < tl.minimum(b, count)
+    # Padding slots are -1 before searchsorted (up to 2051 total slots).
+    padding = ((high - low < 2048) | (count - tail < 3)) & (a <= -1) & (b > -1)
+    visible = (full | extra | padding) & (pos >= -1) & (pos <= length)
+    tl.store(Out + (row * queries + q) * length + col, visible, mask=col < length)
+
+
+def _unpruned(mask, queries, width):
+    batch = mask.size(0)
+    n = mask.size(-1) - 1
+    if not 0 <= width <= 512:
+        raise ValueError("The QSA budget does not cover all candidate groups")
+    out = torch.empty((batch, 1, queries, n), device=mask.device, dtype=torch.bool)
+    limits = None
+    if queries > 1:
+        limits = torch.empty(batch * queries * 2, device=mask.device, dtype=torch.int64)
+        _limits[(batch,)](
+            mask, limits, n, queries, max(2, triton.next_power_of_2(queries))
+        )
+    _all_visible[(queries, triton.cdiv(n, 256), batch)](
+        mask, limits, out, n, queries, width, queries == 1, 256
+    )
+    return out

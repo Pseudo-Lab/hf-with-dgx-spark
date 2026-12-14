@@ -95,12 +95,12 @@ def _logit(product, valid, exists):
 
 
 @triton.jit
-def _load_wide(K, base, g, n, j):
+def _load_wide(K, base, g, n, j, stride):
     # Read four consecutive K=8 fragments together, then put each
     # pair of BF16 elements in the lane expected by mma.sync.
     off = tl.arange(0, 128)
     pos = base + off // 16
-    x = tl.load(K + (g * n + pos) * 128 + j * 16 + off % 16, mask=pos < n, other=0)
+    x = tl.load(K + (g * stride + pos) * 128 + j * 16 + off % 16, mask=pos < n, other=0)
     group = tl.reshape(tl.permute(tl.reshape(x, (8, 4, 4)), (0, 2, 1)), (32, 4))
     group = tl.reshape(group, (32, 2, 2))
     group02, group13 = tl.split(group)
@@ -113,6 +113,11 @@ def _load_wide(K, base, g, n, j):
     do_not_specialize=["n", "npad"], do_not_specialize_on_alignment=["n", "npad", "M"]
 )
 def _qk8(Q, K, M, L, n, npad):
+    _qk_core(Q, K, M, L, n, npad, n)
+
+
+@triton.jit
+def _qk_core(Q, K, M, L, n, npad, stride):
     Q = Q.to(tl.pointer_type(tl.int32))
     K = K.to(tl.pointer_type(tl.int32))
     i = tl.program_id(0)
@@ -125,14 +130,18 @@ def _qk8(Q, K, M, L, n, npad):
     z = tl.full((32,), 0.0, tl.float32)
     a, b, c, d = z, z, z, z
     for j in tl.static_range(8):
-        ua = _load_wide(K, i * 16, g, n, j)
-        va = _load_wide(K, i * 16 + 8, g, n, j)
+        ua = _load_wide(K, i * 16, g, n, j, stride)
+        va = _load_wide(K, i * 16 + 8, g, n, j, stride)
         for w in tl.static_range(4):
             q = tl.load(Q + (g * 8 + h) * 128 + j * 16 + w * 4 + p)
             a, b, c, d = _mma(ua[w], va[w], q, a, b, c, d)
-    M = M + (g // 2) * n
-    valid = tl.load(M + k, mask=k < n, other=0)
-    valid2 = tl.load(M + k + 8, mask=k + 8 < n, other=0)
+    if M is None:
+        valid = k < n
+        valid2 = k + 8 < n
+    else:
+        M = M + (g // 2) * n
+        valid = tl.load(M + k, mask=k < n, other=0)
+        valid2 = tl.load(M + k + 8, mask=k + 8 < n, other=0)
     dst = L + (g * 8 + p * 2) * npad + k
     tl.store(dst, _logit(a, valid, k < n))
     tl.store(dst + npad, _logit(b, valid, k < n))
@@ -152,13 +161,13 @@ def _accumulate(previous, current, rescale, alpha, first, last):
 
 
 @triton.jit
-def _tile(P, V, g, h, p, d, n, T, i):
+def _tile(P, V, g, h, p, d, n, T, i, stride):
     z = tl.full((32,), 0.0, tl.float32)
     r, s, t, u = z, z, z, z
     V = V.to(tl.pointer_type(tl.uint32))
     for j in tl.static_range(16):
         k = i * 128 + j * 8 + p * 2
-        vv = V + (g * n + k) * 128 + d // 2
+        vv = V + (g * stride + k) * 128 + d // 2
         x = tl.load(vv, mask=k < n, other=0)
         y = tl.load(vv + 128, mask=k + 1 < n, other=0)
         a = (x & 65535) | (y << 16)
@@ -170,6 +179,11 @@ def _tile(P, V, g, h, p, d, n, T, i):
 
 @triton.jit(do_not_specialize=["n", "T"], do_not_specialize_on_alignment=["n", "T"])
 def _pv8(P, V, A, B, Y, n, T):
+    _pv_core(P, V, A, B, Y, n, T, n)
+
+
+@triton.jit
+def _pv_core(P, V, A, B, Y, n, T, stride):
     P = P.to(tl.pointer_type(tl.int32))
     g = tl.program_id(1)
     lane = tl.arange(0, 32)
@@ -185,7 +199,7 @@ def _pv8(P, V, A, B, Y, n, T):
     aa = tl.load(A + row)
     ab = tl.load(A + row + 1)
     for i in range(T):
-        r, s, t, u = _tile(P, V, g, h, p, d, n, T, i)
+        r, s, t, u = _tile(P, V, g, h, p, d, n, T, i, stride)
         ba = tl.load(B + row * T + i)
         bb = tl.load(B + (row + 1) * T + i)
         total0 = _accumulate(total0, r, ba, aa, i == 0, i == T - 1)

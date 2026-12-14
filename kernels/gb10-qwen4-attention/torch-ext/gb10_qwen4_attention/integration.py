@@ -96,8 +96,6 @@ def _indexer(
     cache=None,
     **kwargs,
 ):
-    from transformers.models.qwen4_moe import modeling_qwen4_moe as m
-
     layer = original.__self__
     if layer.training or not _eligible(
         hidden_states, position_embeddings, attention_mask, cache, kwargs
@@ -105,6 +103,30 @@ def _indexer(
         return original(
             hidden_states, position_embeddings, attention_mask, cache=cache, **kwargs
         )
+    return _index_path(
+        layer,
+        features,
+        hidden_states,
+        position_embeddings,
+        attention_mask,
+        cache,
+        kwargs,
+        False,
+    )
+
+
+def _index_path(
+    layer,
+    features,
+    hidden_states,
+    position_embeddings,
+    attention_mask,
+    cache,
+    kwargs,
+    mask_only,
+):
+    from transformers.models.qwen4_moe import modeling_qwen4_moe as m
+
     fast = "qsa" in features
     rotary = "rope" in features
     mask = attention_mask
@@ -112,9 +134,10 @@ def _indexer(
     cos, sin = position_embeddings
     qk = layer.index_qk_proj(hidden_states)
     q, k = qk.split((512, 128), -1)
-    q = _rotated(
-        layer.q_layernorm, q.view(batch, tokens, 4, 128), cos, sin, False, rotary
-    )
+    if not mask_only:
+        q = _rotated(
+            layer.q_layernorm, q.view(batch, tokens, 4, 128), cos, sin, False, rotary
+        )
     states = torch.cat((k, cos.expand(batch, -1, -1), sin.expand(batch, -1, -1)), -1)
     tail = None if cache is None else cache.get_compression_tail(layer.layer_idx)
     if fast and (tail is None or tensor(tail, k.device, k.dtype, (batch, 4, 256))):
@@ -133,11 +156,34 @@ def _indexer(
         k = cache.update_compressed_states(
             k, layer.layer_idx, mask, tokens, group_size=4, tail=tail, groups=groups
         )
+    if mask_only and k.shape[1] <= 512:
+        # ReLU scores can be finite, +inf or NaN, never the -inf sentinel.
+        # The top-k contains every valid group. Only the mask is observable
+        # here, while direct indexer calls retain PyTorch's ordered indices.
+        return qsa._unpruned(mask, tokens, k.shape[1])
+    if mask_only:
+        q = _rotated(
+            layer.q_layernorm, q.view(batch, tokens, 4, 128), cos, sin, False, rotary
+        )
     scores = torch.matmul(q.float(), k.transpose(-1, -2).float().unsqueeze(1))
     scores = scores.relu().sum(-2) / math.sqrt(128)
     if fast and scores.is_contiguous() and scores.numel() < 2**29:
         return qsa._select(scores, mask)
     return m.select_compression_indices(scores, mask, 2048, group_size=4, **kwargs)
+
+
+def _mask_only(ix):
+    scope = torch.nn.modules.module
+    return (
+        getattr(ix.forward, "_gb10_target", None) is _indexer
+        and not ix.training
+        and not scope._global_forward_hooks
+        and not scope._global_forward_pre_hooks
+        and not any(
+            m._forward_hooks or m._forward_pre_hooks or hasattr(m, "_hf_hook")
+            for m in ix.modules()
+        )
+    )
 
 
 def _attention(
@@ -184,22 +230,6 @@ def _attention(
     v = layer.v_proj(hidden_states).view(batch, tokens, 2, 256).transpose(1, 2)
     if cache is not None:
         k, v = cache.update(k, v, layer.layer_idx, kwargs=kwargs)
-    indices = layer.indexer(
-        hidden_states=hidden_states,
-        position_embeddings=position_embeddings,
-        attention_mask=attention_mask,
-        cache=cache,
-        **kwargs,
-    )
-    n = k.size(-2)
-    if (
-        "qsa" in features
-        and n * batch * tokens < 2**31
-        and tensor(indices, k.device, torch.int32, (batch, tokens, 2051))
-    ):
-        mask = qsa._selection_mask(indices, n)
-    else:
-        mask = m.build_attention_mask_from_topk(layer.config, indices, q, n)
     from transformers.integrations.sdpa_attention import sdpa_attention_forward
 
     interface = m.ALL_ATTENTION_FUNCTIONS.get_interface(
@@ -215,6 +245,46 @@ def _attention(
         and kwargs.get("position_bias") is None
         and os.environ.get("TRANSFORMERS_SDPA_FORCE_GQA") != "1"
     )
+    n = k.size(-2)
+    mask_only = (
+        "qsa" in features
+        and specialize
+        and n <= 2048
+        and n == attention_mask.shape[-1] - 1
+        and _mask_only(layer.indexer)
+    )
+    if mask_only:
+        selected = _index_path(
+            layer.indexer,
+            features,
+            hidden_states,
+            position_embeddings,
+            attention_mask,
+            cache,
+            kwargs,
+            True,
+        )
+    else:
+        selected = layer.indexer(
+            hidden_states=hidden_states,
+            position_embeddings=position_embeddings,
+            attention_mask=attention_mask,
+            cache=cache,
+            **kwargs,
+        )
+    if mask_only and selected.dtype == torch.bool:
+        indices = None
+        mask = selected
+    else:
+        indices = selected
+        if (
+            "qsa" in features
+            and n * batch * tokens < 2**31
+            and tensor(indices, k.device, torch.int32, (batch, tokens, 2051))
+        ):
+            mask = qsa._selection_mask(indices, n)
+        else:
+            mask = m.build_attention_mask_from_topk(layer.config, indices, q, n)
     if specialize and tokens == 1 and sdpa.eligible(q, k, v, mask):
         result, weights = sdpa._decode(q, k, v, mask), None
     elif specialize and batch == 1 and tokens > 1 and sdpa.can_share(q, k, v, mask):
@@ -249,6 +319,7 @@ def _replace(layer, fn, *bound):
     def forward(self, *args, **kwargs):
         return fn(original, *bound, *args, **kwargs)
 
+    forward._gb10_target = fn
     layer.forward = MethodType(forward, layer)
     try:
         yield
@@ -260,10 +331,11 @@ def _replace(layer, fn, *bound):
 
 
 @contextmanager
-def optimize(model, features=FEATURES, *, graphs=False):
+def optimize(model, features=FEATURES, *, graphs=False, packed_linear=None):
     """Temporarily select the GB10 kernels on one eval model, never process-wide."""
     import transformers
 
+    # The caller can explicitly opt in to an equivalent, BF16-output linear class.
     features = frozenset(features)
     if not features <= FEATURES:
         raise ValueError(f"Unknown features: {features - FEATURES}")
@@ -300,7 +372,7 @@ def optimize(model, features=FEATURES, *, graphs=False):
                     and "conv" in linear
                     and "recurrent" in linear
                     and "forward" not in vars(layer)
-                    and step.standard(layer)
+                    and step.standard(layer, packed_linear)
                 ):
                     factors = step.decay.coefficients(layer)
                     if factors is not None:
@@ -326,7 +398,7 @@ def optimize(model, features=FEATURES, *, graphs=False):
                     type(ix) is m.Qwen4MoeTextQSAIndexer
                     and layer.config.hidden_size == 2048
                     and all(
-                        type(p) is torch.nn.Linear and p.weight.dtype == torch.bfloat16
+                        step._projection(p, packed_linear)
                         for p in (
                             layer.q_proj,
                             layer.k_proj,

@@ -25,7 +25,13 @@ def _observable(layer):
     )
 
 
-def standard(layer):
+def _projection(layer, packed_linear=None):
+    return (
+        type(layer) is torch.nn.Linear and layer.weight.dtype == torch.bfloat16
+    ) or (packed_linear is not None and type(layer) is packed_linear)
+
+
+def standard(layer, packed_linear=None):
     """Check static geometry at installation rather than on every token."""
     targets = getattr(layer, "_kernel_funcs", {})
     return (
@@ -53,9 +59,8 @@ def standard(layer):
         and layer.head_v_dim == layer.head_k_dim == 128
         and not hasattr(layer, "_hf_hook")
         and all(
-            type(projection) is torch.nn.Linear
+            _projection(projection, packed_linear)
             and (projection.in_features, projection.out_features) == (2048, channels)
-            and projection.weight.dtype == torch.bfloat16
             and not hasattr(projection, "_hf_hook")
             for projection, channels in (
                 (layer.in_proj_qkv, 8192),

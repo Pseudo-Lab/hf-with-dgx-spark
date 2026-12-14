@@ -64,3 +64,10 @@ hooks or sharing streams. The separate gated RMSNorm package is optional.
 Bit comparisons cover the pinned backend and tested inputs. New versions,
 other attention implementations and sampling configurations need independent
 verification. See the [reproduction guide](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/main/kernels/gb10-qwen4-attention).
+
+For Qwen4 windows whose group count does not exceed its selection budget
+of 512, the mask can be formed directly from live token ranks. The separate
+bounded implementation is used by the companion GB10 low-bit package to
+replay a full decoder graph on one unpadded stream through position 2,048.
+It still updates the group's key and compression tail. The public
+`decode_attention` API and the default model adapter keep their dynamic lengths.
