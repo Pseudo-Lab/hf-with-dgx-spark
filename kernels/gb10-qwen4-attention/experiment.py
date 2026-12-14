@@ -80,7 +80,7 @@ def setup(folder):
         raise RuntimeError("Unsupported GB10 environment")
     if not api.experts._backend():
         raise RuntimeError("Expected cuBLAS default BF16 batched_mm")
-    for name in ("sdpa", "experts"):
+    for name in ("sdpa", "experts", "shared"):
         if not api.experts.qualified(name, torch.device("cuda", 0)):
             raise RuntimeError(f"{name} backend bit check failed")
     return api

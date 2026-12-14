@@ -1,5 +1,6 @@
 """Compare other attention choices on the actual first cached query at every layer."""
 
+from functools import cache
 from unittest.mock import patch
 
 import torch
@@ -7,6 +8,27 @@ from torch.nn.attention import SDPBackend, sdpa_kernel
 from transformers.models.qwen4_moe import modeling_qwen4_moe as m
 
 from experiment import differences, kernel
+
+
+@cache
+def compiled_flex():
+    from torch.nn.attention.flex_attention import flex_attention
+
+    def masked(q, k, v, mask, backend):
+        def visibility(score, batch, head, qi, ki):
+            return torch.where(mask[batch, 0, 0, ki], score, -float("inf"))
+
+        return flex_attention(
+            q,
+            k,
+            v,
+            score_mod=visibility,
+            scale=0.0625,
+            enable_gqa=True,
+            kernel_options={"BACKEND": backend},
+        )
+
+    return torch.compile(masked, fullgraph=True, dynamic=False)
 
 
 def choices(module, query, key, value, mask, expected):
@@ -39,6 +61,15 @@ def choices(module, query, key, value, mask, expected):
         outputs["compact_efficient"] = sdpa(query, short_k, short_v, all_visible)
     with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
         outputs["compact_flash"] = sdpa(q, short_k, short_v, enable_gqa=True)
+    # Distinguish an unavailable backend from a bit mismatch. Do not
+    # substitute the default math backend for an unavailable cuDNN kernel.
+    params = torch.backends.cuda.SDPAParams(query, key, value, mask, 0.0, False, False)
+    available = torch.backends.cuda.can_use_cudnn_attention(params)
+    if available:
+        with sdpa_kernel(SDPBackend.CUDNN_ATTENTION):
+            outputs["cudnn"] = sdpa(query, key, value, mask)
+    for name in ("TRITON", "TRITON_DECODE"):
+        outputs[f"flex_{name.lower()}"] = compiled_flex()(q, key, value, mask, name)
     delta = {
         name: differences(expected, out.reshape_as(expected)).item()
         for name, out in outputs.items()
@@ -47,6 +78,7 @@ def choices(module, query, key, value, mask, expected):
         raise RuntimeError("Bit mismatch in the active kernel")
     return {
         "layer": module.layer_idx,
+        "cudnn_available": available,
         "keys": key.size(2),
         "visible": selected.numel(),
         "bf16_elements": expected.numel(),

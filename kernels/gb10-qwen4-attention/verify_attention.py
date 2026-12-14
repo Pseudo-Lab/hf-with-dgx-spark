@@ -77,6 +77,8 @@ class Audit(single.SingleAudit):
     def counter(self, fn, label):
         def observe(*args, **kwargs):
             self.counts[label] += 1
+            if label == "recurrent" and kwargs.get("coefficients") is not None:
+                self.counts["verified_decay"] += 1
             return fn(*args, **kwargs)
 
         return observe
@@ -109,6 +111,13 @@ class Audit(single.SingleAudit):
                     checks,
                     "_check",
                     side_effect=AssertionError("unexpected calibration"),
+                )
+            )
+            stack.enter_context(
+                patch.object(
+                    api.step.decay,
+                    "_make",
+                    side_effect=AssertionError("unexpected coefficient rebuild"),
                 )
             )
             for module, name, label in targets:
@@ -287,6 +296,7 @@ def traced_generation(model, select, inputs, steps, expected, name):
                 "causal_prefill": 30,
                 "causal_step": 30 * (steps - 1),
                 "recurrent": 30 * (steps - 1),
+                "verified_decay": 30 * (steps - 1),
                 "norm_rope": 40 * steps,
                 "select": 10 * steps,
                 "mask": 10 * steps,
@@ -597,8 +607,19 @@ def main():
     with torch.inference_mode():
         select = Select(model, original)
         try:
+            # Prepare fixed coefficients even for an isolated --stages quality run.
+            # First-use latency is measured separately with a new model.
+            decay = kernel().integration.step.decay
+            prepared = sum(
+                decay.coefficients(layer.linear_attn) is not None
+                for layer in model.model.language_model.layers
+                if hasattr(layer, "linear_attn")
+            )
+            if prepared != 30:
+                raise RuntimeError("Expected 30 independently verified decay tables")
             config = environment()
             config.update(
+                decay_layers=prepared,
                 single=check_build(RMS),
                 seed=42,
                 norms=count,

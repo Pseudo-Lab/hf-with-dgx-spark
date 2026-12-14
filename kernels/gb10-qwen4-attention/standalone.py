@@ -69,11 +69,20 @@ def inspect(model, inputs, expected):
     for mode in (*MODES, "graph"):
         with context(model, mode), ExitStack() as stack:
             counts = Counter()
+            stack.enter_context(
+                patch.object(
+                    api.step.decay,
+                    "_make",
+                    side_effect=AssertionError("unexpected coefficient rebuild"),
+                )
+            )
             for module, name in targets:
                 fn = getattr(module, name)
 
                 def count_calls(*args, name=name, fn=fn, counts=counts, **kwargs):
                     counts[name] += 1
+                    if name == "_recurrent" and kwargs.get("coefficients") is not None:
+                        counts["verified_decay"] += 1
                     return fn(*args, **kwargs)
 
                 stack.enter_context(patch.object(module, name, count_calls))
