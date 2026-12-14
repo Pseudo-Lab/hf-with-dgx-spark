@@ -127,6 +127,20 @@ do
 done
 ```
 
+무손실 응답 기록이 끝나면 아래 명령으로 캐시 경계와 원본의 전체 어휘 로짓을 검사할 기준을 만듭니다. 저장 공간을 줄이기 위해 원본 토큰별 점수는 메모리에서 바로 해시합니다. 비교용 WikiText 표본은 앞에서 만든 전용 폴더에 있습니다.
+
+```bash
+audit=$(dirname "$raw")
+for name in reference lossless-plus
+do
+  python boundary.py "$CKPT" "$name" "$audit/boundary" "$private" || break
+done
+python limits_check.py "$audit/boundary" --write
+python answer_trace.py "$CKPT" "$raw" "$audit/answer-traces/reference.json"
+python wiki_trace.py "$CKPT" "$raw" "$private" "$audit/wiki-traces/reference.json"
+python trace_check.py "$audit" --records "$raw" --sources --write
+```
+
 [커뮤니티 구현과 비교하기](COMMUNITY.md)에서 외부 런타임과 같은 입력을 사용하는 방법과 실제 비트 수 계산을 확인할 수 있습니다.
 
 ## 기록 검사
