@@ -5,6 +5,8 @@ online normalization, BF16 probability conversion and the two distinct FP32
 epilogues of PyTorch's memory-efficient attention. See the experiment report.
 """
 
+from functools import lru_cache
+
 import torch
 import triton
 import triton.language as tl
@@ -22,7 +24,7 @@ def _exp2(x):
 
 
 @triton.jit
-def _sums(prob, z):
+def _warp_sums(prob):
     # [4 warps, 4 rounds, 4 lanes, 2 neighbors]
     layout = tl.reshape(prob, (4, 4, 4, 2))
     even, odd = tl.split(tl.permute(layout, (0, 2, 1, 3)))
@@ -37,13 +39,19 @@ def _sums(prob, z):
     # The two XOR shuffles pair neighbors first, then the halves.
     lo, hi = tl.split(tl.reshape(lane, (4, 2, 2)))
     left, right = tl.split(lo + hi)
-    even, odd = tl.split(tl.reshape(left + right, (2, 2)))
+    return left + right
+
+
+@triton.jit
+def _sums(prob, z):
+    sums = _warp_sums(prob)
+    even, odd = tl.split(tl.reshape(sums, (2, 2)))
     w0, w2 = tl.split(even)
     w1, w3 = tl.split(odd)
     return (((z + w0) + w1) + w2) + w3
 
 
-@triton.jit(do_not_specialize=["T"])
+@triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
 def _soft(L, P, A, B, T):
     h = tl.program_id(0)
     z = 0.0
@@ -86,8 +94,12 @@ def _logit(product, valid, exists):
     return tl.where(exists, product * 0.0625 + bias, -float("inf")) * 1.4426950408889634
 
 
-@triton.jit(do_not_specialize=["n", "npad"])
+@triton.jit(
+    do_not_specialize=["n", "npad"], do_not_specialize_on_alignment=["n", "npad", "M"]
+)
 def _qk8(Q, K, M, L, n, npad):
+    Q = Q.to(tl.pointer_type(tl.int32))
+    K = K.to(tl.pointer_type(tl.int32))
     i = tl.program_id(0)
     g = tl.program_id(1)
     lane = tl.arange(0, 32)
@@ -130,8 +142,25 @@ def _accumulate(previous, current, rescale, alpha, first, last):
     )
 
 
-@triton.jit(do_not_specialize=["n", "T"])
+@triton.jit
+def _tile(P, V, g, h, p, d, n, T, i):
+    z = tl.full((32,), 0.0, tl.float32)
+    r, s, t, u = z, z, z, z
+    for j in tl.static_range(16):
+        k = i * 128 + j * 8 + p * 2
+        vv = V + (g * n + k) * 256 + d
+        a = tl.load(vv, mask=k < n, other=0.0)
+        b = tl.load(vv + 256, mask=k + 1 < n, other=0.0)
+        c = tl.load(vv + 8, mask=k < n, other=0.0)
+        e = tl.load(vv + 264, mask=k + 1 < n, other=0.0)
+        v = tl.load(P + h * T * 64 + i * 64 + j * 4 + p)
+        r, s, t, u = _mma(_packed(a, b), _packed(c, e), v, r, s, t, u)
+    return r, s, t, u
+
+
+@triton.jit(do_not_specialize=["n", "T"], do_not_specialize_on_alignment=["n", "T"])
 def _pv8(P, V, A, B, Y, n, T):
+    P = P.to(tl.pointer_type(tl.int32))
     g = tl.program_id(1)
     lane = tl.arange(0, 32)
     h = g * 8 + lane // 4
@@ -146,16 +175,7 @@ def _pv8(P, V, A, B, Y, n, T):
     aa = tl.load(A + row)
     ab = tl.load(A + row + 1)
     for i in range(T):
-        r, s, t, u = z, z, z, z
-        for j in tl.static_range(16):
-            k = i * 128 + j * 8 + p * 2
-            vv = V + (g * n + k) * 256 + d
-            a = tl.load(vv, mask=k < n, other=0.0)
-            b = tl.load(vv + 256, mask=k + 1 < n, other=0.0)
-            c = tl.load(vv + 8, mask=k < n, other=0.0)
-            e = tl.load(vv + 264, mask=k + 1 < n, other=0.0)
-            v = tl.load(P + h * T * 64 + i * 64 + j * 4 + p)
-            r, s, t, u = _mma(_packed(a, b), _packed(c, e), v, r, s, t, u)
+        r, s, t, u = _tile(P, V, g, h, p, d, n, T, i)
         ba = tl.load(B + row * T + i)
         bb = tl.load(B + (row + 1) * T + i)
         total0 = _accumulate(total0, r, ba, aa, i == 0, i == T - 1)
@@ -168,6 +188,148 @@ def _pv8(P, V, A, B, Y, n, T):
     tl.store(Y + row * 256 + d + 264, total3)
 
 
+# Long contexts expose more parallelism by assigning each 128-key tile
+# its own warp. Only maxima can be scanned freely. The denominator and
+# the output still fold each tile in order, with no split-K reassociation.
+@triton.jit
+def _peak(L, Tile):
+    t = tl.program_id(0)
+    x = tl.load(L + t * 128 + tl.arange(0, 128))
+    tl.store(Tile + t, tl.max(x, 0))
+
+
+@triton.jit
+def _max(x, y):
+    return tl.maximum(x, y)
+
+
+@triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
+def _scan(Tile, M, T, BLOCK: tl.constexpr):
+    h = tl.program_id(0)
+    i = tl.arange(0, BLOCK)
+    x = tl.load(Tile + h * T + i, mask=i < T, other=-float("inf"))
+    peak = tl.associative_scan(x, 0, _max)
+    tl.store(M + h * T + i, peak, mask=i < T)
+
+
+@triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
+def _parts(L, M, P, B, S, T):
+    t = tl.program_id(0)
+    off = t * 128 + tl.arange(0, 128)
+    x = tl.load(L + off)
+    peak = tl.load(M + t)
+    last = tl.load(M + t - 1, mask=t % T != 0, other=-float("inf"))
+    scale = tl.where(peak > last, _exp2(last - peak), 1.0)
+    prob = _exp2(x - tl.where(peak == -float("inf"), 0.0, peak))
+    tl.store(P + off, prob)
+    tl.store(B + t, scale)
+    vals = _warp_sums(prob)
+    tl.store(S + ((t % T) * 16 + t // T) * 4 + tl.arange(0, 4), vals)
+
+
+@triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
+def _reduce(S, B, A, T):
+    h = tl.arange(0, 16)
+    z = tl.full((16,), 0.0, tl.float32)
+    for t in tl.range(T, loop_unroll_factor=8):
+        start = S + (t * 16 + h) * 4
+        scale = tl.load(B + h * T + t)
+        a = tl.load(start)
+        b = tl.load(start + 1)
+        c = tl.load(start + 2)
+        d = tl.load(start + 3)
+        z = (((z * scale + a) + b) + c) + d
+    denom = tl.where(z == 0, 1.0, z)
+    tl.store(A + h, tl.div_rn(tl.full((16,), 1.0, tl.float32), denom))
+
+
+@triton.jit(do_not_specialize=["n", "T"], do_not_specialize_on_alignment=["n", "T"])
+def _pv_part(P, V, U, n, T):
+    P = P.to(tl.pointer_type(tl.int32))
+    g = tl.program_id(1)
+    lane = tl.arange(0, 32)
+    h = g * 8 + lane // 4
+    p = lane % 4
+    d = tl.program_id(0) * 16 + lane // 4
+    i = tl.program_id(2)
+    row = g * 8 + p * 2
+    r, s, t, u = _tile(P, V, g, h, p, d, n, T, i)
+    addr = U + (i * 16 + row) * 256 + d
+    tl.store(addr, r)
+    tl.store(addr + 256, s)
+    tl.store(addr + 8, t)
+    tl.store(addr + 264, u)
+
+
+@triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
+def _combine(U, A, B, Y, T, BS: tl.constexpr):
+    h = tl.program_id(1)
+    d = tl.program_id(0) * BS + tl.arange(0, BS)
+    row = h * 256 + d
+    v = tl.load(U + row)
+    for i in tl.range(1, T - 1, loop_unroll_factor=8):
+        scale = tl.load(B + h * T + i)
+        data = tl.load(U + i * 4096 + row)
+        v = tl.fma(v, scale, data)
+    alpha = tl.load(A + h)
+    beta = tl.load(B + h * T + T - 1)
+    last = tl.load(U + (T - 1) * 4096 + row)
+    v = tl.fma(alpha, last, v * (alpha * beta))
+    tl.store(Y + row, v)
+
+
+_compiled = {}
+_parallel = {}
+_SPLIT_AFTER = 5120
+_MAX_KEYS = 1 << 20
+
+
+@lru_cache(maxsize=64)
+def _split_grid(plan, t):
+    peak, scan, parts, reduce, pv, combine = plan
+    return (
+        peak[(t * 16, 1, 1)],
+        scan[(16, 1, 1)],
+        parts[(t * 16, 1, 1)],
+        reduce[(1, 1, 1)],
+        pv[(16, 2, t)],
+        combine[(8, 16, 1)],
+    )
+
+
+def _parallel_tiles(logits, prob, v, alpha, scale, out, n, t):
+    device = logits.device
+    scratch = torch.empty_like(scale)
+    peaks = torch.empty_like(scale)
+    sums = torch.empty((t, 16, 4), device=device, dtype=torch.float32)
+    partials = torch.empty((t, 16, 256), device=device, dtype=torch.float32)
+    plan = _parallel.get(device)
+    if plan is None:
+        opt = {"num_warps": 1, "enable_fp_fusion": False}
+        a = _peak[(16 * t,)](logits, scratch, **opt)
+        b = _scan[(16,)](
+            scratch, peaks, t, _MAX_KEYS // 128, num_warps=4, enable_fp_fusion=False
+        )
+        c = _parts[(16 * t,)](logits, peaks, prob, scale, sums, t, **opt)
+        d = _reduce[(1,)](sums, scale, alpha, t, **opt)
+        e = _pv_part[(16, 2, t)](prob, v, partials, n, t, **opt)
+        f = _combine[(8, 16)](partials, alpha, scale, out, t, 32, **opt)
+        _parallel[device] = (a, b, c, d, e, f)
+    else:
+        peak, scan, parts, reduce, pv, combine = _split_grid(plan, t)
+        peak(logits, scratch)
+        scan(scratch, peaks, t)
+        parts(logits, peaks, prob, scale, sums, t)
+        reduce(sums, scale, alpha, t)
+        pv(prob, v, partials, n, t)
+        combine(partials, alpha, scale, out, t)
+
+
+@lru_cache(maxsize=64)
+def _qk_grid(compiled, tiles):
+    return compiled[(tiles * 8, 2, 1)]
+
+
 def _decode(q, k, v, mask):
     n = k.size(-2)
     tiles = triton.cdiv(n, 128)
@@ -176,24 +338,29 @@ def _decode(q, k, v, mask):
     alpha = torch.empty((16,), device=q.device, dtype=torch.float32)
     scale = torch.empty((16, tiles), device=q.device, dtype=torch.float32)
     out = torch.empty((1, 1, 16, 256), device=q.device, dtype=q.dtype)
-    # Packed views just reinterpret adjacent BF16 elements as an MMA operand.
-    qi = q.view(16, 256).view(torch.int32)
-    ki = k.view(-1, 256).view(torch.int32)
-    _qk8[(tiles * 8, 2)](
-        qi, ki, mask, logits, n, tiles * 128, num_warps=1, enable_fp_fusion=False
-    )
-    _soft[(16,)](logits, prob, alpha, scale, tiles, num_warps=1, enable_fp_fusion=False)
-    _pv8[(16, 2)](
-        prob.view(torch.int32),
-        v,
-        alpha,
-        scale,
-        out,
-        n,
-        tiles,
-        num_warps=1,
-        enable_fp_fusion=False,
-    )
+    first = (q, k, mask, logits, n, tiles * 128)
+    second = (logits, prob, alpha, scale, tiles)
+    third = (prob, v, alpha, scale, out, n, tiles)
+    plan = _compiled.get(q.device)
+    if n > _SPLIT_AFTER:
+        if plan is None:
+            _qk8[(tiles * 8, 2)](*first, num_warps=1, enable_fp_fusion=False)
+        else:
+            _qk_grid(plan[0], tiles)(*first)
+        _parallel_tiles(logits, prob, v, alpha, scale, out, n, tiles)
+        return out
+    if plan is None:
+        # Lengths are ordinary int32 arguments. The aligned Q/K/V and
+        # freshly allocated buffers are the only alignment assumptions.
+        a = _qk8[(tiles * 8, 2)](*first, num_warps=1, enable_fp_fusion=False)
+        b = _soft[(16,)](*second, num_warps=1, enable_fp_fusion=False)
+        c = _pv8[(16, 2)](*third, num_warps=1, enable_fp_fusion=False)
+        _compiled[q.device] = (a, b[(16, 1, 1)], c[(16, 2, 1)])
+    else:
+        a, soft, pv = plan
+        _qk_grid(a, tiles)(*first)
+        soft(*second)
+        pv(*third)
     return out
 
 
@@ -201,7 +368,7 @@ def eligible(q, k, v, mask):
     n = k.size(-2)
     device = q.device
     if (
-        not 1 <= n <= 65536
+        not 1 <= n <= _MAX_KEYS
         or not supported(q)
         or torch.are_deterministic_algorithms_enabled()
         or not tensor(q, device, torch.bfloat16, (1, 16, 1, 256))

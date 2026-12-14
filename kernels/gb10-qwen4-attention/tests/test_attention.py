@@ -41,7 +41,28 @@ def test_cpu_and_gradient_fallback(kernel, same):
 
 @pytest.mark.parametrize(
     "n",
-    [1, 16, 49, 127, 128, 129, 256, 257, 383, 384, 385, 847, 2048, 2052, 8192, 65536],
+    [
+        1,
+        16,
+        49,
+        127,
+        128,
+        129,
+        256,
+        257,
+        383,
+        384,
+        385,
+        847,
+        2048,
+        2052,
+        5120,
+        5121,
+        6143,
+        8192,
+        65536,
+        131072,
+    ],
 )
 @torch.inference_mode()
 def test_decode(gb10, same, n):
@@ -120,7 +141,8 @@ def test_dispatch_and_once_only(gb10, same):
     q, k, v, mask = args
     assert not api.eligible(q, k, v, mask[..., ::2])
     assert not api.eligible(q, k, v, samples(1, 1, 1, 257))
-    assert not api.eligible(*inputs(65537))
+    invalid = k[:, :, :1].expand(1, 2, 1048577, 256)
+    assert not api.eligible(q, invalid, invalid, mask)
 
 
 @pytest.mark.parametrize(
@@ -184,3 +206,20 @@ def test_partial_rotary_and_pitches(gb10, same, length):
                 unsqueeze_dim=1 if transpose else 2,
             )
             same(expected, gb10.norm._rotary(x, layer.weight, cos, sin, transpose))
+
+
+@pytest.mark.parametrize("n", [49, 5120, 5121, 32768])
+@torch.inference_mode()
+def test_current_stream_dynamic_cache(gb10, same, n):
+    api = gb10.sdpa
+    for size in (n, n + 1):
+        stream = torch.cuda.Stream()
+        with torch.cuda.stream(stream):
+            q, k, v, _ = inputs(size)
+            mask = (torch.arange(size + 1, device=q.device) % 3 == 0)[1:].view(
+                1, 1, 1, size
+            )
+            assert api.eligible(q, k, v, mask)
+            same(api.decode_attention(q, k, v, mask), reference(q, k, v, mask))
+            k[..., 0, 0] = float("nan")
+            same(api.decode_attention(q, k, v, mask), reference(q, k, v, mask))

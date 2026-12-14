@@ -41,7 +41,7 @@ with torch.inference_mode():
 
 The result has the shape of `q`. This follows the masked, packed SDPA call
 with two KV heads, eight query heads per group and scale 1/16. Only cache
-lengths 1 through 65,536 can take the specialized path.
+lengths 1 through 1,048,576 can take the specialized path.
 
 For a stock, unquantized Qwen4 model in evaluation mode, wrap generation
 in `with torch.inference_mode(), k.optimize(model):`. The adapters are local

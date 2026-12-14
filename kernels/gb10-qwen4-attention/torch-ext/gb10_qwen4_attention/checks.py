@@ -24,7 +24,7 @@ def _check(name, device):
     if name == "sdpa":
         from .sdpa import _decode
 
-        for n in (49, 257, 2049):
+        for n in (49, 257, 2049, 5121):
             q = samples(1, 16, 1, 256)
             k, v = samples(1, 2, n, 256), samples(1, 2, n, 256)
             mask = (torch.arange(n, device=device) % 7 != 0).view(1, 1, 1, n)

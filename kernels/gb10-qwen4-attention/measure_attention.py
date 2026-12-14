@@ -63,14 +63,33 @@ def stress(api):
         2213,
         4093,
         4096,
+        5119,
+        5120,
+        5121,
+        5250,
+        6144,
+        8191,
         8192,
         16384,
         32768,
         65536,
+        65537,
+        131072,
+        262144,
+        524288,
+        1048575,
+        1048576,
     )
     report = []
     for n in lengths:
-        repeats = 900 if n <= 1024 else 300 if n <= 8192 else 65
+        if n <= 1024:
+            repeats = 900
+        elif n <= 8192:
+            repeats = 300
+        elif n <= 65536:
+            repeats = 65
+        else:
+            repeats = 16
         counts = torch.zeros(repeats, device="cuda", dtype=torch.int64)
         for i in range(repeats):
             q = samples(1, 16, 1, 256)
@@ -174,7 +193,20 @@ def paired(reference, candidate, loops, scope=nullcontext):
 def attention_timings():
     results = []
     fn = kernel().decode_attention
-    for n in (49, 847, 2048, 4096, 8192, 32768, 65536):
+    for n in (
+        49,
+        847,
+        2048,
+        4096,
+        5120,
+        5121,
+        8192,
+        32768,
+        65536,
+        131072,
+        262144,
+        1048576,
+    ):
         q = samples(1, 16, 1, 256)
         k, v = samples(1, 2, n, 256), samples(1, 2, n, 256)
         mask = (
@@ -185,7 +217,7 @@ def attention_timings():
         row = paired(
             partial(packed, q, k, v, mask),
             partial(fn, q, k, v, mask),
-            max(6, min(100, 120000 // n)),
+            max(2 if n > 65536 else 6, min(100, 120000 // n)),
         )
         results.append({"keys": n, **row})
         print("GQA", n, round(row["paired_speedup"], 3), flush=True)
@@ -221,6 +253,35 @@ def rejected_flash():
                     "keys": n,
                     "elements": y.numel(),
                     "different_elements": differences(y, other).item(),
+                }
+            )
+    return rows
+
+
+def expert_control(api):
+    """Show why replacing a grouped prefill GEMM with decode MMAs is unsafe."""
+    rows = []
+    device = torch.device("cuda")
+    ids = torch.zeros(8, dtype=torch.int64, device=device)
+    for msize, k in ((1024, 2048), (2048, 512)):
+        weight = samples(1, msize, k)
+        x = samples(64, k)
+        if k == 2048:
+            direct = torch.stack(
+                [api.experts._project(row[None], weight, ids)[0] for row in x]
+            )
+        else:
+            direct = torch.cat(
+                [api.experts._project(chunk, weight, ids) for chunk in x.split(8)]
+            )
+        for n in (1, 2, 8, 16, 17, 31, 32, 48, 64):
+            expected = x[:n] @ weight[0].T
+            rows.append(
+                {
+                    "rows": n,
+                    "channels": k,
+                    "elements": expected.numel(),
+                    "different_elements": differences(expected, direct[:n]).item(),
                 }
             )
     return rows
@@ -355,6 +416,7 @@ def main():
     save(out / "operators.json", result)
     result["rejected_flash"] = rejected_flash()
     result["attention"] = attention_timings()
+    result["prefill_expert_control"] = expert_control(api)
     cfg, layers = blocks()
     result["blocks"] = block_validation(cfg, layers)
     result["prefill"] = block_timings(layers)
