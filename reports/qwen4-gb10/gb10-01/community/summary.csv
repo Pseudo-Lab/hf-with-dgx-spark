@@ -1,4 +1,6 @@
 profile,prompt,text_bpw,decode_tok_s,total_ms,wall_tok_s,stable,first,natural,json,ppl,public_median
+gguf-q2,short,4.0136,51.5824,2569.5612,49.8140,True,103,132,12,7.9204,52.5159
+gguf-q2,code,4.0136,51.3923,2908.4749,44.0093,True,103,132,12,7.9204,52.5159
 gguf-q4,short,4.7389,48.6250,2728.8283,46.9066,True,126,144,19,7.5772,49.4920
 gguf-q4,code,4.7389,48.0330,3097.5840,41.3225,True,126,144,19,7.5772,49.4920
 krew-balanced,short,3.9026,27.3185,4753.4987,26.9275,True,128,136,12,7.7071,

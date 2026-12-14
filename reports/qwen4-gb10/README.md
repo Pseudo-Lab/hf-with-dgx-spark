@@ -1,6 +1,6 @@
 # Qwen 4의 출력 게이트와 RMSNorm을 합치면 얼마나 빨라질까?
 
-> **전체 모델 실험** · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [선형·희소 어텐션과 MoE](attention.md)
+> **전체 모델 실험** · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [공개 구현과 비교](community.md) · [선형·희소 어텐션과 MoE](attention.md)
 
 > **후속 실험** · [기준값 재계산을 없앤 GB10 커널](single.md)과 [이전 비트 검사 방식](exact.md)을 비교했다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
 
