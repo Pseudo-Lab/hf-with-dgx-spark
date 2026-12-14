@@ -1,0 +1,67 @@
+{
+  "exam": {
+    "audit": {
+      "calls": 7500,
+      "elements": 4433141760,
+      "reference_calls": 0,
+      "optimized_calls": {
+        "group_norm": 21000,
+        "mix": 20250,
+        "causal_prefill": 7500,
+        "chunk": 7500,
+        "norm_rope": 10000,
+        "compress": 2500,
+        "select": 2500,
+        "mask": 2500,
+        "attention_gate": 2500
+      }
+    },
+    "cases": 250,
+    "identical_tokens": 250,
+    "identical_vocab_scores": 250,
+    "baseline": {
+      "correct": 147,
+      "choice_correct": 164,
+      "matches_prior_baseline": 250
+    },
+    "suite": {
+      "correct": 147,
+      "choice_correct": 164,
+      "matches_prior_baseline": 250
+    }
+  },
+  "structured": {
+    "audit": {
+      "calls": 13680,
+      "elements": 454901760,
+      "reference_calls": 0,
+      "optimized_calls": {
+        "group_norm": 38304,
+        "mix": 36936,
+        "causal_prefill": 960,
+        "chunk": 960,
+        "norm_rope": 18240,
+        "compress": 4560,
+        "select": 4560,
+        "mask": 4560,
+        "attention_gate": 4560,
+        "causal_step": 12720,
+        "recurrent": 12720,
+        "verified_decay": 12720,
+        "expert_projection": 33920,
+        "sdpa": 4240
+      }
+    },
+    "cases": 32,
+    "tokens": 456,
+    "identical_sequences": 32,
+    "baseline": {
+      "correct": 21,
+      "matches_prior_baseline": 32
+    },
+    "suite": {
+      "correct": 21,
+      "matches_prior_baseline": 32
+    }
+  }
+}

@@ -1,0 +1,7695 @@
+{
+  "environment": {
+    "model": "Qwen/Qwen4-35B-A3B",
+    "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "seed": 42,
+    "kernel": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "c0a7ac11db6d06da31b53011284081401aa0cc60",
+        "dirty": false
+      }
+    },
+    "git": "c0a7ac11db6d06da31b53011284081401aa0cc60",
+    "os": "Linux",
+    "arch": "aarch64",
+    "python": "3.12.14",
+    "gpu": "NVIDIA GB10",
+    "sm": [
+      12,
+      1
+    ],
+    "driver": "580.196.07",
+    "torch": "2.14.1+cu130",
+    "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+    "cuda": "13.0",
+    "triton": "3.8.0",
+    "kernels": "0.19.1",
+    "transformers": "5.27.1",
+    "nvidia-cublas": "13.1.1.3",
+    "safetensors": "0.8.0"
+  },
+  "prompts": [
+    "배치 크기가 1인 언어 모델에서 프리필과 디코딩의 차이를 한국어로 자세히 설명해 주세요.",
+    "Write a function for computing the next even number after n.",
+    "아침 식사에 어울리는 차 한 가지를 소개해 줘.",
+    "What is 7 + 42?",
+    "빵 23개를 5명이 나눌 때 한 명당 몫과 남는 수를 구해 줘.",
+    "Generate a list of the first 6 Fibonacci numbers.",
+    "정렬과 해싱의 차이를 한 문단으로 요약해 줘.",
+    "Write JSON containing three ascending prime numbers."
+  ],
+  "cases": {
+    "2": {
+      "non_padding": [
+        49,
+        35
+      ],
+      "input_tokens": 49,
+      "new_tokens": 32,
+      "full_vocab": {
+        "baseline": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              4277,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              4277,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              4277,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      },
+      "trace_steps": 8,
+      "audit": {
+        "baseline": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ]
+          ],
+          "calls": {},
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 6881280,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 15728640,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 251658240,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 2293760,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4300800,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4300800,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 276480,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 163840,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 2297120,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 18350080,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 35840,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 917504,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 9175040,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 35840,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 35840,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 3973120,
+          "fp32_scores": 3973120,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ]
+          ],
+          "calls": {
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_decode": 70
+          },
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 6881280,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 15728640,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 251658240,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 2293760,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4300800,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4300800,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 276480,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 163840,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 2297120,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 18350080,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 35840,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 917504,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 9175040,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 35840,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 35840,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 3973120,
+          "fp32_scores": 3973120,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ]
+          ],
+          "calls": {
+            "_norm": 672,
+            "_combine": 648,
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "attention_gate": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_project": 560,
+            "_decode": 70
+          },
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 6881280,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 15728640,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 251658240,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 2293760,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4300800,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4300800,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 276480,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 163840,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 2297120,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 18350080,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 35840,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 917504,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 9175040,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 35840,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 35840,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 3973120,
+          "fp32_scores": 3973120,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      },
+      "ids": [
+        [
+          2,
+          204376,
+          197107,
+          220,
+          16,
+          182035,
+          160610,
+          54581,
+          157151,
+          158737,
+          5136,
+          1062,
+          473,
+          8,
+          51879,
+          151524,
+          149754,
+          169063,
+          7,
+          4741,
+          3574,
+          8,
+          19779,
+          208143,
+          271,
+          4277,
+          271,
+          550,
+          220,
+          16,
+          13,
+          172464
+        ],
+        [
+          2,
+          5534,
+          310,
+          21902,
+          279,
+          9019,
+          7183,
+          5447,
+          4486,
+          1510,
+          77,
+          63,
+          271,
+          71093,
+          12305,
+          198,
+          727,
+          1727,
+          66034,
+          1393,
+          1590,
+          198,
+          262,
+          4071,
+          198,
+          262,
+          5019,
+          279,
+          1727,
+          1442,
+          1324,
+          1238
+        ]
+      ],
+      "warmup": 1,
+      "runs": [
+        {
+          "order": [
+            "baseline",
+            "attention",
+            "default"
+          ],
+          "baseline": {
+            "total_ms": 3770.639682,
+            "ttft_ms": 316.316674,
+            "decode_tok_s": 17.95040672862496,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 3437.286927,
+            "ttft_ms": 300.283978,
+            "decode_tok_s": 19.76579202515181,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2138.729379,
+            "ttft_ms": 291.42744,
+            "decode_tok_s": 33.570485639915056,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "baseline",
+            "default",
+            "attention"
+          ],
+          "baseline": {
+            "total_ms": 3761.784431,
+            "ttft_ms": 312.920776,
+            "decode_tok_s": 17.980907838415472,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2132.751831,
+            "ttft_ms": 290.23127,
+            "decode_tok_s": 33.661367979155166,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 3433.721943,
+            "ttft_ms": 297.464003,
+            "decode_tok_s": 19.770699163243616,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "attention",
+            "baseline",
+            "default"
+          ],
+          "attention": {
+            "total_ms": 3438.086575,
+            "ttft_ms": 299.413773,
+            "decode_tok_s": 19.755455601617122,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 3754.463441,
+            "ttft_ms": 310.41413,
+            "decode_tok_s": 18.005185333652673,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2128.341875,
+            "ttft_ms": 294.449017,
+            "decode_tok_s": 33.816648306962875,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "attention",
+            "default",
+            "baseline"
+          ],
+          "attention": {
+            "total_ms": 3422.186323,
+            "ttft_ms": 297.684588,
+            "decode_tok_s": 19.84495093105905,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2123.904227,
+            "ttft_ms": 289.633495,
+            "decode_tok_s": 33.808878512287286,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 3757.821468,
+            "ttft_ms": 306.506289,
+            "decode_tok_s": 17.96583070486686,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "default",
+            "baseline",
+            "attention"
+          ],
+          "default": {
+            "total_ms": 2138.512637,
+            "ttft_ms": 292.218741,
+            "decode_tok_s": 33.58623017087525,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 3794.846947,
+            "ttft_ms": 309.517105,
+            "decode_tok_s": 17.79138802381812,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 3483.037552,
+            "ttft_ms": 300.99633,
+            "decode_tok_s": 19.4891008839448,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "default",
+            "attention",
+            "baseline"
+          ],
+          "default": {
+            "total_ms": 2166.300651,
+            "ttft_ms": 294.002236,
+            "decode_tok_s": 33.12007146593465,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 3482.121533,
+            "ttft_ms": 300.987688,
+            "decode_tok_s": 19.491927375992326,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 3864.398028,
+            "ttft_ms": 315.927092,
+            "decode_tok_s": 17.475654217943013,
+            "matches_baseline": true
+          }
+        }
+      ],
+      "summary": {
+        "baseline": {
+          "ttft_ms": 311.667453,
+          "decode_tok_s": 17.958118716745908,
+          "total_ms": 3766.2120565
+        },
+        "attention": {
+          "ttft_ms": 299.84887549999996,
+          "decode_tok_s": 19.760623813384466,
+          "total_ms": 3437.686751,
+          "paired_total_reduction_pct": 8.78083772057484,
+          "paired_quartiles_pct": [
+            8.500246758558191,
+            8.78083772057484,
+            8.908918208304378
+          ],
+          "faster": 6
+        },
+        "default": {
+          "ttft_ms": 291.82309050000003,
+          "decode_tok_s": 33.62379907501521,
+          "total_ms": 2135.6322339999997,
+          "paired_total_reduction_pct": 43.39606408948889,
+          "paired_quartiles_pct": [
+            43.306510048743334,
+            43.39606408948889,
+            43.60530941008632
+          ],
+          "faster": 6
+        }
+      }
+    },
+    "3": {
+      "non_padding": [
+        49,
+        35,
+        38
+      ],
+      "input_tokens": 49,
+      "new_tokens": 32,
+      "full_vocab": {
+        "baseline": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              4277,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              15964,
+              279,
+              1727,
+              1442,
+              1324,
+              1238,
+              307,
+              71483
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              59228,
+              181019,
+              205153,
+              192656,
+              149846,
+              12434,
+              171860,
+              2972
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 23838720,
+          "fp32_scores": 23838720,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              4277,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              15964,
+              279,
+              1727,
+              1442,
+              1324,
+              1238,
+              307,
+              71483
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              59228,
+              181019,
+              205153,
+              192656,
+              149846,
+              12434,
+              171860,
+              2972
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 23838720,
+          "fp32_scores": 23838720,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              4277,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              15964,
+              279,
+              1727,
+              1442,
+              1324,
+              1238,
+              307,
+              71483
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              59228,
+              181019,
+              205153,
+              192656,
+              149846,
+              12434,
+              171860,
+              2972
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 23838720,
+          "fp32_scores": 23838720,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      },
+      "trace_steps": 8,
+      "audit": {
+        "baseline": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ]
+          ],
+          "calls": {},
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 10321920,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 23592960,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 377487360,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 3440640,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 6451200,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 6451200,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 414720,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 245760,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 3445680,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 53760,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 20643840,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 1376256,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 55050240,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 53760,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 53760,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 5959680,
+          "fp32_scores": 5959680,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ]
+          ],
+          "calls": {
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_decode": 70
+          },
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 10321920,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 23592960,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 377487360,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 3440640,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 6451200,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 6451200,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 414720,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 245760,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 3445680,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 53760,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 20643840,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 1376256,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 55050240,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 53760,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 53760,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 5959680,
+          "fp32_scores": 5959680,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              2,
+              204376,
+              197107,
+              220,
+              16,
+              182035,
+              160610,
+              54581
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ]
+          ],
+          "calls": {
+            "_norm": 672,
+            "_combine": 648,
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "attention_gate": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_route": 280,
+            "_project": 560,
+            "_decode": 70
+          },
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 10321920,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 23592960,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 377487360,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 3440640,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 6451200,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 6451200,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 414720,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 245760,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 3445680,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 53760,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 20643840,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 1376256,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 55050240,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 53760,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 53760,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 5959680,
+          "fp32_scores": 5959680,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      },
+      "ids": [
+        [
+          2,
+          204376,
+          197107,
+          220,
+          16,
+          182035,
+          160610,
+          54581,
+          157151,
+          158737,
+          5136,
+          1062,
+          473,
+          8,
+          51879,
+          151524,
+          149754,
+          169063,
+          7,
+          4741,
+          3574,
+          8,
+          19779,
+          208143,
+          271,
+          4277,
+          271,
+          550,
+          220,
+          16,
+          13,
+          172464
+        ],
+        [
+          2,
+          5534,
+          310,
+          21902,
+          279,
+          9019,
+          7183,
+          5447,
+          4486,
+          1510,
+          77,
+          63,
+          271,
+          71093,
+          12305,
+          198,
+          727,
+          1727,
+          66034,
+          1393,
+          1590,
+          198,
+          262,
+          4071,
+          15964,
+          279,
+          1727,
+          1442,
+          1324,
+          1238,
+          307,
+          71483
+        ],
+        [
+          2,
+          10838,
+          235,
+          113,
+          177943,
+          180617,
+          18803,
+          210527,
+          155246,
+          150287,
+          25,
+          2972,
+          64587,
+          152030,
+          149357,
+          7,
+          64587,
+          152030,
+          14799,
+          31230,
+          271,
+          51181,
+          150218,
+          18803,
+          59228,
+          181019,
+          205153,
+          192656,
+          149846,
+          12434,
+          171860,
+          2972
+        ]
+      ],
+      "warmup": 1,
+      "runs": [
+        {
+          "order": [
+            "baseline",
+            "attention",
+            "default"
+          ],
+          "baseline": {
+            "total_ms": 4775.302442,
+            "ttft_ms": 355.878852,
+            "decode_tok_s": 21.04617898960087,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 4409.53598,
+            "ttft_ms": 333.735895,
+            "decode_tok_s": 22.819656052594073,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2446.116622,
+            "ttft_ms": 329.550379,
+            "decode_tok_s": 43.94562999970112,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "baseline",
+            "default",
+            "attention"
+          ],
+          "baseline": {
+            "total_ms": 4797.360579,
+            "ttft_ms": 353.533504,
+            "decode_tok_s": 20.929487897008826,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2451.921673,
+            "ttft_ms": 326.421396,
+            "decode_tok_s": 43.76098912254127,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 4410.075733,
+            "ttft_ms": 338.417885,
+            "decode_tok_s": 22.84257773903585,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "attention",
+            "baseline",
+            "default"
+          ],
+          "attention": {
+            "total_ms": 4408.975571,
+            "ttft_ms": 334.798181,
+            "decode_tok_s": 22.828658145407058,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 4781.048833,
+            "ttft_ms": 349.512063,
+            "decode_tok_s": 20.988352335132102,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2442.029172,
+            "ttft_ms": 324.663473,
+            "decode_tok_s": 43.934051077784474,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "attention",
+            "default",
+            "baseline"
+          ],
+          "attention": {
+            "total_ms": 4412.269952,
+            "ttft_ms": 336.43321,
+            "decode_tok_s": 22.819299482309006,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2440.928294,
+            "ttft_ms": 324.548109,
+            "decode_tok_s": 43.949490657514765,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 4790.948145,
+            "ttft_ms": 351.490132,
+            "decode_tok_s": 20.952261032924913,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "default",
+            "baseline",
+            "attention"
+          ],
+          "default": {
+            "total_ms": 2445.329306,
+            "ttft_ms": 325.538625,
+            "decode_tok_s": 43.87906171718884,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 4788.379203,
+            "ttft_ms": 353.345547,
+            "decode_tok_s": 20.971730726661278,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 4420.409091,
+            "ttft_ms": 334.969112,
+            "decode_tok_s": 22.765420400645514,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "default",
+            "attention",
+            "baseline"
+          ],
+          "default": {
+            "total_ms": 2443.533128,
+            "ttft_ms": 324.02085,
+            "decode_tok_s": 43.88381665920666,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 4400.415375,
+            "ttft_ms": 335.718538,
+            "decode_tok_s": 22.881766641148797,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 4801.944802,
+            "ttft_ms": 352.548015,
+            "decode_tok_s": 20.90331440361622,
+            "matches_baseline": true
+          }
+        }
+      ],
+      "summary": {
+        "baseline": {
+          "ttft_ms": 352.946781,
+          "decode_tok_s": 20.961995879793093,
+          "total_ms": 4789.663674
+        },
+        "attention": {
+          "ttft_ms": 335.34382500000004,
+          "decode_tok_s": 22.824157099000566,
+          "total_ms": 4409.805856499999,
+          "paired_total_reduction_pct": 7.843143169657485,
+          "paired_quartiles_pct": [
+            7.709049363357606,
+            7.843143169657485,
+            8.03066366712003
+          ],
+          "faster": 6
+        },
+        "default": {
+          "ttft_ms": 325.101049,
+          "decode_tok_s": 43.908933868495566,
+          "total_ms": 2444.4312170000003,
+          "paired_total_reduction_pct": 48.927367451005026,
+          "paired_quartiles_pct": [
+            48.89832844594034,
+            48.927367451005026,
+            49.02143688720148
+          ],
+          "faster": 6
+        }
+      }
+    },
+    "4": {
+      "non_padding": [
+        49,
+        35,
+        38,
+        32
+      ],
+      "input_tokens": 49,
+      "new_tokens": 32,
+      "full_vocab": {
+        "baseline": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464,
+              204231,
+              178664,
+              95562,
+              271,
+              71093,
+              198
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              92273,
+              162100,
+              171860,
+              150287,
+              17862,
+              59228,
+              159402,
+              173788
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19,
+              24,
+              332,
+              25677,
+              226,
+              271,
+              7,
+              13007,
+              11,
+              279,
+              4087,
+              310,
+              279,
+              16233,
+              3296,
+              314,
+              2199,
+              11,
+              279,
+              15039,
+              11,
+              321,
+              4156,
+              5946,
+              10838
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 31784960,
+          "fp32_scores": 31784960,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464,
+              204231,
+              178664,
+              95562,
+              271,
+              71093,
+              198
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              92273,
+              162100,
+              171860,
+              150287,
+              17862,
+              59228,
+              159402,
+              173788
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19,
+              24,
+              332,
+              25677,
+              226,
+              271,
+              7,
+              13007,
+              11,
+              279,
+              4087,
+              310,
+              279,
+              16233,
+              3296,
+              314,
+              2199,
+              11,
+              279,
+              15039,
+              11,
+              321,
+              4156,
+              5946,
+              10838
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 31784960,
+          "fp32_scores": 31784960,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464,
+              204231,
+              178664,
+              95562,
+              271,
+              71093,
+              198
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              92273,
+              162100,
+              171860,
+              150287,
+              17862,
+              59228,
+              159402,
+              173788
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19,
+              24,
+              332,
+              25677,
+              226,
+              271,
+              7,
+              13007,
+              11,
+              279,
+              4087,
+              310,
+              279,
+              16233,
+              3296,
+              314,
+              2199,
+              11,
+              279,
+              15039,
+              11,
+              321,
+              4156,
+              5946,
+              10838
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 31784960,
+          "fp32_scores": 31784960,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      },
+      "trace_steps": 8,
+      "audit": {
+        "baseline": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ]
+          ],
+          "calls": {},
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 31457280,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 503316480,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4587520,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 8601600,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 8601600,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 552960,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 327680,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 4594240,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 71680,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 1835008,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 18350080,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 73400320,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 71680,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 71680,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 7946240,
+          "fp32_scores": 7946240,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ]
+          ],
+          "calls": {
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_decode": 70
+          },
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 31457280,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 503316480,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4587520,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 8601600,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 8601600,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 552960,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 327680,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 4594240,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 71680,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 1835008,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 18350080,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 73400320,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 71680,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 71680,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 7946240,
+          "fp32_scores": 7946240,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ]
+          ],
+          "calls": {
+            "_norm": 672,
+            "_combine": 648,
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "attention_gate": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_route": 280,
+            "_project": 560,
+            "_decode": 70
+          },
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 13762560,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 31457280,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 503316480,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 4587520,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 8601600,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 8601600,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 552960,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 327680,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 4594240,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 71680,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 1835008,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 18350080,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 73400320,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 71680,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 71680,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 7946240,
+          "fp32_scores": 7946240,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      },
+      "ids": [
+        [
+          2,
+          182035,
+          160610,
+          54581,
+          157151,
+          158737,
+          5136,
+          1062,
+          473,
+          8,
+          51879,
+          151524,
+          149754,
+          169063,
+          7,
+          4741,
+          3574,
+          8,
+          19779,
+          208143,
+          271,
+          550,
+          220,
+          16,
+          13,
+          172464,
+          204231,
+          178664,
+          95562,
+          271,
+          71093,
+          198
+        ],
+        [
+          2,
+          5534,
+          310,
+          21902,
+          279,
+          9019,
+          7183,
+          5447,
+          4486,
+          1510,
+          77,
+          63,
+          271,
+          71093,
+          12305,
+          198,
+          727,
+          1727,
+          66034,
+          1393,
+          1590,
+          198,
+          262,
+          4071,
+          198,
+          262,
+          5019,
+          279,
+          1727,
+          1442,
+          1324,
+          1238
+        ],
+        [
+          2,
+          10838,
+          235,
+          113,
+          177943,
+          180617,
+          18803,
+          210527,
+          155246,
+          150287,
+          25,
+          2972,
+          64587,
+          152030,
+          149357,
+          7,
+          64587,
+          152030,
+          14799,
+          31230,
+          271,
+          51181,
+          150218,
+          18803,
+          92273,
+          162100,
+          171860,
+          150287,
+          17862,
+          59228,
+          159402,
+          173788
+        ],
+        [
+          22,
+          478,
+          220,
+          19,
+          17,
+          283,
+          2972,
+          19,
+          24,
+          332,
+          25677,
+          226,
+          271,
+          7,
+          13007,
+          11,
+          279,
+          4087,
+          310,
+          279,
+          16233,
+          3296,
+          314,
+          2199,
+          11,
+          279,
+          15039,
+          11,
+          321,
+          4156,
+          5946,
+          10838
+        ]
+      ],
+      "warmup": 1,
+      "runs": [
+        {
+          "order": [
+            "baseline",
+            "attention",
+            "default"
+          ],
+          "baseline": {
+            "total_ms": 5993.894116,
+            "ttft_ms": 404.915859,
+            "decode_tok_s": 22.187672056450157,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 5461.715314,
+            "ttft_ms": 378.915424,
+            "decode_tok_s": 24.39909047321547,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2791.742992,
+            "ttft_ms": 367.21351,
+            "decode_tok_s": 51.15451434049092,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "baseline",
+            "default",
+            "attention"
+          ],
+          "baseline": {
+            "total_ms": 5860.664448,
+            "ttft_ms": 408.26096,
+            "decode_tok_s": 22.743653902355714,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2742.355606,
+            "ttft_ms": 360.078951,
+            "decode_tok_s": 52.05779219478403,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 5382.839684,
+            "ttft_ms": 378.005091,
+            "decode_tok_s": 24.777770108169836,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "attention",
+            "baseline",
+            "default"
+          ],
+          "attention": {
+            "total_ms": 5364.314945,
+            "ttft_ms": 376.477143,
+            "decode_tok_s": 24.862032361913045,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 5793.541573,
+            "ttft_ms": 399.056863,
+            "decode_tok_s": 22.98783196584468,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2724.623997,
+            "ttft_ms": 357.877409,
+            "decode_tok_s": 52.4091008239591,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "attention",
+            "default",
+            "baseline"
+          ],
+          "attention": {
+            "total_ms": 5409.315295,
+            "ttft_ms": 373.182605,
+            "decode_tok_s": 24.623756702439625,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 2710.196268,
+            "ttft_ms": 359.590664,
+            "decode_tok_s": 52.759404998117475,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 5847.366095,
+            "ttft_ms": 399.353369,
+            "decode_tok_s": 22.761925238616623,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "default",
+            "baseline",
+            "attention"
+          ],
+          "default": {
+            "total_ms": 2785.999647,
+            "ttft_ms": 362.127557,
+            "decode_tok_s": 51.16773065801753,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 5877.727665,
+            "ttft_ms": 408.493789,
+            "decode_tok_s": 22.673690404235575,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 5392.718452,
+            "ttft_ms": 378.913015,
+            "decode_tok_s": 24.735562745946485,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "default",
+            "attention",
+            "baseline"
+          ],
+          "default": {
+            "total_ms": 2740.450642,
+            "ttft_ms": 357.809429,
+            "decode_tok_s": 52.050406313636046,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 5396.984976,
+            "ttft_ms": 377.341722,
+            "decode_tok_s": 24.704581557810076,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 5775.421565,
+            "ttft_ms": 401.216392,
+            "decode_tok_s": 23.075248618357858,
+            "matches_baseline": true
+          }
+        }
+      ],
+      "summary": {
+        "baseline": {
+          "ttft_ms": 403.0661255,
+          "decode_tok_s": 22.75278957048617,
+          "total_ms": 5854.0152715
+        },
+        "attention": {
+          "ttft_ms": 377.6734065,
+          "decode_tok_s": 24.72007215187828,
+          "total_ms": 5394.851714,
+          "paired_total_reduction_pct": 7.8222512798513275,
+          "paired_quartiles_pct": [
+            7.4293868477018625,
+            7.8222512798513275,
+            8.227004087609998
+          ],
+          "faster": 6
+        },
+        "default": {
+          "ttft_ms": 359.8348075,
+          "decode_tok_s": 52.05409925421004,
+          "total_ms": 2741.403124,
+          "paired_total_reduction_pct": 53.08939260045153,
+          "paired_quartiles_pct": [
+            52.69339126968712,
+            53.08939260045153,
+            53.36952091003383
+          ],
+          "faster": 6
+        }
+      }
+    },
+    "8": {
+      "non_padding": [
+        49,
+        35,
+        38,
+        32,
+        49,
+        34,
+        40,
+        31
+      ],
+      "input_tokens": 49,
+      "new_tokens": 32,
+      "full_vocab": {
+        "baseline": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464,
+              204231,
+              178664,
+              95562,
+              271,
+              71093,
+              198
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              210050,
+              58907,
+              152030,
+              199884,
+              59228,
+              181019,
+              153515,
+              32762
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19,
+              24,
+              332,
+              10838,
+              236,
+              231,
+              271,
+              7,
+              13007,
+              11,
+              264,
+              2384,
+              2029,
+              25,
+              220,
+              19,
+              24,
+              369,
+              220,
+              22,
+              28495,
+              11,
+              748,
+              411,
+              369
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20,
+              175925,
+              187974,
+              19862,
+              271,
+              332,
+              17,
+              18,
+              1624,
+              115,
+              220,
+              20,
+              283,
+              220,
+              19,
+              4444,
+              220,
+              18,
+              332,
+              271,
+              12,
+              2972,
+              22836,
+              150657,
+              62602
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947,
+              25,
+              271,
+              16,
+              11,
+              220,
+              16,
+              11,
+              220,
+              17,
+              11,
+              220,
+              18,
+              11,
+              220,
+              20,
+              11,
+              220,
+              23,
+              271,
+              4699,
+              1324,
+              369,
+              279,
+              2542
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500,
+              153421,
+              25845,
+              7,
+              55351,
+              61023,
+              149357,
+              153068,
+              13535,
+              91932,
+              150875,
+              149357,
+              153068,
+              74370,
+              8,
+              16869,
+              149823,
+              150483,
+              52143,
+              41486,
+              74706,
+              82122,
+              40649,
+              11,
+              34861
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631,
+              1672,
+              763,
+              498,
+              17,
+              11,
+              220,
+              18,
+              11,
+              220,
+              20,
+              60,
+              198,
+              92,
+              198,
+              71093,
+              271,
+              9205,
+              513,
+              279,
+              1118,
+              2250,
+              9944,
+              4947,
+              303
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 63569920,
+          "fp32_scores": 63569920,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464,
+              204231,
+              178664,
+              95562,
+              271,
+              71093,
+              198
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              210050,
+              58907,
+              152030,
+              199884,
+              59228,
+              181019,
+              153515,
+              32762
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19,
+              24,
+              332,
+              10838,
+              236,
+              231,
+              271,
+              7,
+              13007,
+              11,
+              264,
+              2384,
+              2029,
+              25,
+              220,
+              19,
+              24,
+              369,
+              220,
+              22,
+              28495,
+              11,
+              748,
+              411,
+              369
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20,
+              175925,
+              187974,
+              19862,
+              271,
+              332,
+              17,
+              18,
+              1624,
+              115,
+              220,
+              20,
+              283,
+              220,
+              19,
+              4444,
+              220,
+              18,
+              332,
+              271,
+              12,
+              2972,
+              22836,
+              150657,
+              62602
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947,
+              25,
+              271,
+              16,
+              11,
+              220,
+              16,
+              11,
+              220,
+              17,
+              11,
+              220,
+              18,
+              11,
+              220,
+              20,
+              11,
+              220,
+              23,
+              271,
+              4699,
+              1324,
+              369,
+              279,
+              2542
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500,
+              153421,
+              25845,
+              7,
+              55351,
+              61023,
+              149357,
+              153068,
+              13535,
+              91932,
+              150875,
+              149357,
+              153068,
+              74370,
+              8,
+              16869,
+              149823,
+              150483,
+              52143,
+              41486,
+              74706,
+              82122,
+              40649,
+              11,
+              34861
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631,
+              1672,
+              763,
+              498,
+              17,
+              11,
+              220,
+              18,
+              11,
+              220,
+              20,
+              60,
+              198,
+              92,
+              198,
+              71093,
+              271,
+              9205,
+              513,
+              279,
+              1118,
+              2250,
+              9944,
+              4947,
+              303
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 63569920,
+          "fp32_scores": 63569920,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062,
+              473,
+              8,
+              51879,
+              151524,
+              149754,
+              169063,
+              7,
+              4741,
+              3574,
+              8,
+              19779,
+              208143,
+              271,
+              550,
+              220,
+              16,
+              13,
+              172464,
+              204231,
+              178664,
+              95562,
+              271,
+              71093,
+              198
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447,
+              4486,
+              1510,
+              77,
+              63,
+              271,
+              71093,
+              12305,
+              198,
+              727,
+              1727,
+              66034,
+              1393,
+              1590,
+              198,
+              262,
+              4071,
+              198,
+              262,
+              5019,
+              279,
+              1727,
+              1442,
+              1324,
+              1238
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527,
+              155246,
+              150287,
+              25,
+              2972,
+              64587,
+              152030,
+              149357,
+              7,
+              64587,
+              152030,
+              14799,
+              31230,
+              271,
+              51181,
+              150218,
+              18803,
+              210050,
+              58907,
+              152030,
+              199884,
+              59228,
+              181019,
+              153515,
+              32762
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19,
+              24,
+              332,
+              10838,
+              236,
+              231,
+              271,
+              7,
+              13007,
+              11,
+              264,
+              2384,
+              2029,
+              25,
+              220,
+              19,
+              24,
+              369,
+              220,
+              22,
+              28495,
+              11,
+              748,
+              411,
+              369
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20,
+              175925,
+              187974,
+              19862,
+              271,
+              332,
+              17,
+              18,
+              1624,
+              115,
+              220,
+              20,
+              283,
+              220,
+              19,
+              4444,
+              220,
+              18,
+              332,
+              271,
+              12,
+              2972,
+              22836,
+              150657,
+              62602
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947,
+              25,
+              271,
+              16,
+              11,
+              220,
+              16,
+              11,
+              220,
+              17,
+              11,
+              220,
+              18,
+              11,
+              220,
+              20,
+              11,
+              220,
+              23,
+              271,
+              4699,
+              1324,
+              369,
+              279,
+              2542
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500,
+              153421,
+              25845,
+              7,
+              55351,
+              61023,
+              149357,
+              153068,
+              13535,
+              91932,
+              150875,
+              149357,
+              153068,
+              74370,
+              8,
+              16869,
+              149823,
+              150483,
+              52143,
+              41486,
+              74706,
+              82122,
+              40649,
+              11,
+              34861
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631,
+              1672,
+              763,
+              498,
+              17,
+              11,
+              220,
+              18,
+              11,
+              220,
+              20,
+              60,
+              198,
+              92,
+              198,
+              71093,
+              271,
+              9205,
+              513,
+              279,
+              1118,
+              2250,
+              9944,
+              4947,
+              303
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 63569920,
+          "fp32_scores": 63569920,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      },
+      "trace_steps": 8,
+      "audit": {
+        "baseline": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631
+            ]
+          ],
+          "calls": {},
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 62914560,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 1006632960,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 9175040,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 17203200,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 17203200,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 1105920,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 655360,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 9188480,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 73400320,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 143360,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 55050240,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 3670016,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 146800640,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 143360,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 143360,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631
+            ]
+          ],
+          "calls": {
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_decode": 70
+          },
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 62914560,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 1006632960,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 9175040,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 17203200,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 17203200,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 1105920,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 655360,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 9188480,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 73400320,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 143360,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 55050240,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 3670016,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 146800640,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 143360,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 143360,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              2,
+              182035,
+              160610,
+              54581,
+              157151,
+              158737,
+              5136,
+              1062
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631
+            ]
+          ],
+          "calls": {
+            "_norm": 672,
+            "_combine": 648,
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "attention_gate": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_route": 280,
+            "_project": 560,
+            "_decode": 70
+          },
+          "trace": {
+            "linear_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 27525120,
+              "different_elements": 0
+            },
+            "conv_state": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 62914560,
+              "different_elements": 0
+            },
+            "recurrent_state": {
+              "dtype": "torch.float32",
+              "tensors": 240,
+              "elements": 1006632960,
+              "different_elements": 0
+            },
+            "full_out": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 9175040,
+              "different_elements": 0
+            },
+            "key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 17203200,
+              "different_elements": 0
+            },
+            "value": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 17203200,
+              "different_elements": 0
+            },
+            "compressed_key": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 1105920,
+              "different_elements": 0
+            },
+            "tail": {
+              "dtype": "torch.bfloat16",
+              "tensors": 80,
+              "elements": 655360,
+              "different_elements": 0
+            },
+            "selected_position": {
+              "dtype": "torch.int32",
+              "tensors": 80,
+              "elements": 9188480,
+              "different_elements": 0
+            },
+            "mixed_hidden": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 73400320,
+              "different_elements": 0
+            },
+            "injection_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 640,
+              "elements": 143360,
+              "different_elements": 0
+            },
+            "rms_gated": {
+              "dtype": "torch.bfloat16",
+              "tensors": 240,
+              "elements": 55050240,
+              "different_elements": 0
+            },
+            "ple": {
+              "dtype": "torch.bfloat16",
+              "tensors": 8,
+              "elements": 3670016,
+              "different_elements": 0
+            },
+            "mlp": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 36700160,
+              "different_elements": 0
+            },
+            "decoder": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 146800640,
+              "different_elements": 0
+            },
+            "expert_weight": {
+              "dtype": "torch.bfloat16",
+              "tensors": 320,
+              "elements": 143360,
+              "different_elements": 0
+            },
+            "expert_id": {
+              "dtype": "torch.int64",
+              "tensors": 320,
+              "elements": 143360,
+              "different_elements": 0
+            }
+          },
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      },
+      "ids": [
+        [
+          2,
+          182035,
+          160610,
+          54581,
+          157151,
+          158737,
+          5136,
+          1062,
+          473,
+          8,
+          51879,
+          151524,
+          149754,
+          169063,
+          7,
+          4741,
+          3574,
+          8,
+          19779,
+          208143,
+          271,
+          550,
+          220,
+          16,
+          13,
+          172464,
+          204231,
+          178664,
+          95562,
+          271,
+          71093,
+          198
+        ],
+        [
+          2,
+          5534,
+          310,
+          21902,
+          279,
+          9019,
+          7183,
+          5447,
+          4486,
+          1510,
+          77,
+          63,
+          271,
+          71093,
+          12305,
+          198,
+          727,
+          1727,
+          66034,
+          1393,
+          1590,
+          198,
+          262,
+          4071,
+          198,
+          262,
+          5019,
+          279,
+          1727,
+          1442,
+          1324,
+          1238
+        ],
+        [
+          2,
+          10838,
+          235,
+          113,
+          177943,
+          180617,
+          18803,
+          210527,
+          155246,
+          150287,
+          25,
+          2972,
+          64587,
+          152030,
+          149357,
+          7,
+          64587,
+          152030,
+          14799,
+          31230,
+          271,
+          51181,
+          150218,
+          18803,
+          210050,
+          58907,
+          152030,
+          199884,
+          59228,
+          181019,
+          153515,
+          32762
+        ],
+        [
+          22,
+          478,
+          220,
+          19,
+          17,
+          283,
+          2972,
+          19,
+          24,
+          332,
+          10838,
+          236,
+          231,
+          271,
+          7,
+          13007,
+          11,
+          264,
+          2384,
+          2029,
+          25,
+          220,
+          19,
+          24,
+          369,
+          220,
+          22,
+          28495,
+          11,
+          748,
+          411,
+          369
+        ],
+        [
+          550,
+          235988,
+          220,
+          17,
+          18,
+          192387,
+          220,
+          20,
+          175925,
+          187974,
+          19862,
+          271,
+          332,
+          17,
+          18,
+          1624,
+          115,
+          220,
+          20,
+          283,
+          220,
+          19,
+          4444,
+          220,
+          18,
+          332,
+          271,
+          12,
+          2972,
+          22836,
+          150657,
+          62602
+        ],
+        [
+          8160,
+          513,
+          279,
+          1118,
+          220,
+          21,
+          76938,
+          4947,
+          25,
+          271,
+          16,
+          11,
+          220,
+          16,
+          11,
+          220,
+          17,
+          11,
+          220,
+          18,
+          11,
+          220,
+          20,
+          11,
+          220,
+          23,
+          271,
+          4699,
+          1324,
+          369,
+          279,
+          2542
+        ],
+        [
+          28322,
+          169307,
+          3631,
+          49738,
+          8,
+          32587,
+          195180,
+          182500,
+          153421,
+          25845,
+          7,
+          55351,
+          61023,
+          149357,
+          153068,
+          13535,
+          91932,
+          150875,
+          149357,
+          153068,
+          74370,
+          8,
+          16869,
+          149823,
+          150483,
+          52143,
+          41486,
+          74706,
+          82122,
+          40649,
+          11,
+          34861
+        ],
+        [
+          71093,
+          2164,
+          198,
+          90,
+          198,
+          220,
+          328,
+          631,
+          1672,
+          763,
+          498,
+          17,
+          11,
+          220,
+          18,
+          11,
+          220,
+          20,
+          60,
+          198,
+          92,
+          198,
+          71093,
+          271,
+          9205,
+          513,
+          279,
+          1118,
+          2250,
+          9944,
+          4947,
+          303
+        ]
+      ],
+      "warmup": 1,
+      "runs": [
+        {
+          "order": [
+            "baseline",
+            "attention",
+            "default"
+          ],
+          "baseline": {
+            "total_ms": 9833.711908,
+            "ttft_ms": 573.819497,
+            "decode_tok_s": 26.783144728589885,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 8833.430077,
+            "ttft_ms": 510.960093,
+            "decode_tok_s": 29.800083092869432,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 3646.191074,
+            "ttft_ms": 478.657511,
+            "decode_tok_s": 78.30292979176693,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "baseline",
+            "default",
+            "attention"
+          ],
+          "baseline": {
+            "total_ms": 9807.664882,
+            "ttft_ms": 560.724415,
+            "decode_tok_s": 26.8218974637981,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 3672.162961,
+            "ttft_ms": 480.799726,
+            "decode_tok_s": 77.71780957730024,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 8960.907463,
+            "ttft_ms": 522.388468,
+            "decode_tok_s": 29.39028759637086,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "attention",
+            "baseline",
+            "default"
+          ],
+          "attention": {
+            "total_ms": 8938.821536,
+            "ttft_ms": 519.794977,
+            "decode_tok_s": 29.458339528513203,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 9819.787779,
+            "ttft_ms": 559.903819,
+            "decode_tok_s": 26.784066714610464,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 3692.007958,
+            "ttft_ms": 484.696185,
+            "decode_tok_s": 77.33933080300976,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "attention",
+            "default",
+            "baseline"
+          ],
+          "attention": {
+            "total_ms": 8962.320245,
+            "ttft_ms": 522.459111,
+            "decode_tok_s": 29.385561051855646,
+            "matches_baseline": true
+          },
+          "default": {
+            "total_ms": 3694.404029,
+            "ttft_ms": 483.561453,
+            "decode_tok_s": 77.2461606672486,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 9802.875519,
+            "ttft_ms": 569.531976,
+            "decode_tok_s": 26.860158965640508,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "default",
+            "baseline",
+            "attention"
+          ],
+          "default": {
+            "total_ms": 3650.19117,
+            "ttft_ms": 484.079675,
+            "decode_tok_s": 78.3365076576051,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 9786.026085,
+            "ttft_ms": 557.225385,
+            "decode_tok_s": 26.874599430302705,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 9055.526767,
+            "ttft_ms": 524.749942,
+            "decode_tok_s": 29.0722750925674,
+            "matches_baseline": true
+          }
+        },
+        {
+          "order": [
+            "default",
+            "attention",
+            "baseline"
+          ],
+          "default": {
+            "total_ms": 3715.179553,
+            "ttft_ms": 484.987656,
+            "decode_tok_s": 76.79058957582176,
+            "matches_baseline": true
+          },
+          "attention": {
+            "total_ms": 9050.963405,
+            "ttft_ms": 524.391935,
+            "decode_tok_s": 29.086677601994676,
+            "matches_baseline": true
+          },
+          "baseline": {
+            "total_ms": 9737.715334,
+            "ttft_ms": 559.405577,
+            "decode_tok_s": 27.022587291913904,
+            "matches_baseline": true
+          }
+        }
+      ],
+      "summary": {
+        "baseline": {
+          "ttft_ms": 560.314117,
+          "decode_tok_s": 26.8410282147193,
+          "total_ms": 9805.2702005
+        },
+        "attention": {
+          "ttft_ms": 522.4237895,
+          "decode_tok_s": 29.387924324113254,
+          "total_ms": 8961.613854,
+          "paired_total_reduction_pct": 8.604103938115,
+          "paired_quartiles_pct": [
+            7.742183685444909,
+            8.604103938115,
+            8.886909963166854
+          ],
+          "faster": 6
+        },
+        "default": {
+          "ttft_ms": 483.820564,
+          "decode_tok_s": 77.528570190155,
+          "total_ms": 3682.0854595,
+          "paired_total_reduction_pct": 62.4802994138155,
+          "paired_quartiles_pct": [
+            62.33538463636202,
+            62.4802994138155,
+            62.66453206780645
+          ],
+          "faster": 6
+        }
+      }
+    }
+  },
+  "crossing": {
+    "2": {
+      "input_tokens": 5118,
+      "non_padding": [
+        5118,
+        35
+      ],
+      "new_tokens": 8,
+      "runs": {
+        "baseline": {
+          "ids": [
+            [
+              1510,
+              11212,
+              4942,
+              7401,
+              478,
+              6961,
+              11,
+              6696
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 3973120,
+          "fp32_scores": 3973120,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              1510,
+              11212,
+              4942,
+              7401,
+              478,
+              6961,
+              11,
+              6696
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ]
+          ],
+          "calls": {
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_rotary": 280,
+            "_compress": 70,
+            "_select": 70,
+            "_selection_mask": 70,
+            "_decode": 70,
+            "_parallel_tiles": 50
+          },
+          "trace": {},
+          "fp32_logits": 3973120,
+          "fp32_scores": 3973120,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              1510,
+              11212,
+              4942,
+              7401,
+              478,
+              6961,
+              11,
+              6696
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ]
+          ],
+          "calls": {
+            "_norm": 672,
+            "_combine": 567,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_project": 560,
+            "_rotary": 280,
+            "_compress": 70,
+            "_select": 70,
+            "_selection_mask": 70,
+            "_decode": 70,
+            "attention_gate": 70,
+            "_parallel_tiles": 50
+          },
+          "trace": {},
+          "fp32_logits": 3973120,
+          "fp32_scores": 3973120,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      }
+    },
+    "3": {
+      "input_tokens": 3411,
+      "non_padding": [
+        3411,
+        35,
+        38
+      ],
+      "new_tokens": 8,
+      "runs": {
+        "baseline": {
+          "ids": [
+            [
+              1159,
+              7,
+              15,
+              8,
+              1159,
+              7,
+              15,
+              8
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 5959680,
+          "fp32_scores": 5959680,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              1159,
+              7,
+              15,
+              8,
+              1159,
+              7,
+              15,
+              8
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ]
+          ],
+          "calls": {
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_rotary": 280,
+            "_compress": 70,
+            "_select": 70,
+            "_selection_mask": 70,
+            "_decode": 70,
+            "_parallel_tiles": 50
+          },
+          "trace": {},
+          "fp32_logits": 5959680,
+          "fp32_scores": 5959680,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              1159,
+              7,
+              15,
+              8,
+              1159,
+              7,
+              15,
+              8
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ]
+          ],
+          "calls": {
+            "_norm": 672,
+            "_combine": 567,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_route": 280,
+            "_project": 560,
+            "_rotary": 280,
+            "_compress": 70,
+            "_select": 70,
+            "_selection_mask": 70,
+            "_decode": 70,
+            "attention_gate": 70,
+            "_parallel_tiles": 50
+          },
+          "trace": {},
+          "fp32_logits": 5959680,
+          "fp32_scores": 5959680,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      }
+    },
+    "4": {
+      "input_tokens": 2558,
+      "non_padding": [
+        2558,
+        35,
+        38,
+        32
+      ],
+      "new_tokens": 8,
+      "runs": {
+        "baseline": {
+          "ids": [
+            [
+              103838,
+              108874,
+              9616,
+              103838,
+              108874,
+              7313,
+              9616,
+              103838
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 7946240,
+          "fp32_scores": 7946240,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              103838,
+              108874,
+              9616,
+              103838,
+              108874,
+              7313,
+              9616,
+              103838
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ]
+          ],
+          "calls": {
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_rotary": 280,
+            "_compress": 70,
+            "_select": 70,
+            "_selection_mask": 70,
+            "_decode": 70,
+            "_parallel_tiles": 50
+          },
+          "trace": {},
+          "fp32_logits": 7946240,
+          "fp32_scores": 7946240,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              103838,
+              108874,
+              9616,
+              103838,
+              108874,
+              7313,
+              9616,
+              103838
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              10838,
+              235,
+              113,
+              177943,
+              180617,
+              18803,
+              210527
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ]
+          ],
+          "calls": {
+            "_norm": 672,
+            "_combine": 567,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_route": 280,
+            "_project": 560,
+            "_rotary": 280,
+            "_compress": 70,
+            "_select": 70,
+            "_selection_mask": 70,
+            "_decode": 70,
+            "attention_gate": 70,
+            "_parallel_tiles": 50
+          },
+          "trace": {},
+          "fp32_logits": 7946240,
+          "fp32_scores": 7946240,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      }
+    },
+    "8": {
+      "input_tokens": 1022,
+      "non_padding": [
+        1022,
+        35,
+        38,
+        32,
+        49,
+        34,
+        40,
+        31
+      ],
+      "new_tokens": 8,
+      "runs": {
+        "baseline": {
+          "ids": [
+            [
+              262,
+              74537,
+              24201,
+              478,
+              4528,
+              348,
+              62695,
+              3163
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              24329,
+              243,
+              177943,
+              18803,
+              171860,
+              150287,
+              25
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631
+            ]
+          ],
+          "calls": {},
+          "trace": {},
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "attention": {
+          "ids": [
+            [
+              262,
+              74537,
+              24201,
+              478,
+              4528,
+              348,
+              62695,
+              3163
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              24329,
+              243,
+              177943,
+              18803,
+              171860,
+              150287,
+              25
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631
+            ]
+          ],
+          "calls": {
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_decode": 20
+          },
+          "trace": {},
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        },
+        "default": {
+          "ids": [
+            [
+              262,
+              74537,
+              24201,
+              478,
+              4528,
+              348,
+              62695,
+              3163
+            ],
+            [
+              2,
+              5534,
+              310,
+              21902,
+              279,
+              9019,
+              7183,
+              5447
+            ],
+            [
+              2,
+              24329,
+              243,
+              177943,
+              18803,
+              171860,
+              150287,
+              25
+            ],
+            [
+              22,
+              478,
+              220,
+              19,
+              17,
+              283,
+              2972,
+              19
+            ],
+            [
+              550,
+              235988,
+              220,
+              17,
+              18,
+              192387,
+              220,
+              20
+            ],
+            [
+              8160,
+              513,
+              279,
+              1118,
+              220,
+              21,
+              76938,
+              4947
+            ],
+            [
+              28322,
+              169307,
+              3631,
+              49738,
+              8,
+              32587,
+              195180,
+              182500
+            ],
+            [
+              71093,
+              2164,
+              198,
+              90,
+              198,
+              220,
+              328,
+              631
+            ]
+          ],
+          "calls": {
+            "_norm": 672,
+            "_combine": 648,
+            "_run": 30,
+            "_chunk": 30,
+            "_rotary": 320,
+            "_compress": 80,
+            "_select": 80,
+            "_selection_mask": 80,
+            "attention_gate": 80,
+            "_update": 210,
+            "_recurrent": 210,
+            "verified_decay": 210,
+            "_route": 280,
+            "_project": 560,
+            "_decode": 20
+          },
+          "trace": {},
+          "fp32_logits": 15892480,
+          "fp32_scores": 15892480,
+          "different_logits": 0,
+          "different_scores": 0
+        }
+      }
+    }
+  },
+  "appended": {
+    "baseline": {
+      "trace": {
+        "linear_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 126074880,
+          "different_elements": 0
+        },
+        "conv_state": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 19660800,
+          "different_elements": 0
+        },
+        "recurrent_state": {
+          "dtype": "torch.float32",
+          "tensors": 600,
+          "elements": 314572800,
+          "different_elements": 0
+        },
+        "full_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 42024960,
+          "different_elements": 0
+        },
+        "key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 53719040,
+          "different_elements": 0
+        },
+        "value": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 53719040,
+          "different_elements": 0
+        },
+        "compressed_key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 3363840,
+          "different_elements": 0
+        },
+        "tail": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 204800,
+          "different_elements": 0
+        },
+        "selected_position": {
+          "dtype": "torch.int32",
+          "tensors": 200,
+          "elements": 42086520,
+          "different_elements": 0
+        },
+        "mixed_hidden": {
+          "dtype": "torch.bfloat16",
+          "tensors": 1600,
+          "elements": 336199680,
+          "different_elements": 0
+        },
+        "injection_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 1600,
+          "elements": 656640,
+          "different_elements": 0
+        },
+        "rms_gated": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 252149760,
+          "different_elements": 0
+        },
+        "ple": {
+          "dtype": "torch.bfloat16",
+          "tensors": 20,
+          "elements": 16809984,
+          "different_elements": 0
+        },
+        "mlp": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 168099840,
+          "different_elements": 0
+        },
+        "decoder": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 672399360,
+          "different_elements": 0
+        },
+        "expert_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 656640,
+          "different_elements": 0
+        },
+        "expert_id": {
+          "dtype": "torch.int64",
+          "tensors": 800,
+          "elements": 656640,
+          "different_elements": 0
+        }
+      },
+      "calls": {},
+      "verified_cache_lengths": [
+        3,
+        4,
+        5,
+        8,
+        16,
+        20,
+        49,
+        63,
+        64,
+        65,
+        127,
+        128,
+        129,
+        256,
+        512,
+        847,
+        2047,
+        2048,
+        2049,
+        2052
+      ],
+      "bf16_logits": 509552640,
+      "logit_sha256": "9f4b6b128f981076e7282ed3f564863e7c27ea732f221d50ab9e185ea8764c2c",
+      "different_logits": 0
+    },
+    "attention": {
+      "trace": {
+        "linear_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 126074880,
+          "different_elements": 0
+        },
+        "conv_state": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 19660800,
+          "different_elements": 0
+        },
+        "recurrent_state": {
+          "dtype": "torch.float32",
+          "tensors": 600,
+          "elements": 314572800,
+          "different_elements": 0
+        },
+        "full_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 42024960,
+          "different_elements": 0
+        },
+        "key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 53719040,
+          "different_elements": 0
+        },
+        "value": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 53719040,
+          "different_elements": 0
+        },
+        "compressed_key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 3363840,
+          "different_elements": 0
+        },
+        "tail": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 204800,
+          "different_elements": 0
+        },
+        "selected_position": {
+          "dtype": "torch.int32",
+          "tensors": 200,
+          "elements": 42086520,
+          "different_elements": 0
+        },
+        "mixed_hidden": {
+          "dtype": "torch.bfloat16",
+          "tensors": 1600,
+          "elements": 336199680,
+          "different_elements": 0
+        },
+        "injection_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 1600,
+          "elements": 656640,
+          "different_elements": 0
+        },
+        "rms_gated": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 252149760,
+          "different_elements": 0
+        },
+        "ple": {
+          "dtype": "torch.bfloat16",
+          "tensors": 20,
+          "elements": 16809984,
+          "different_elements": 0
+        },
+        "mlp": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 168099840,
+          "different_elements": 0
+        },
+        "decoder": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 672399360,
+          "different_elements": 0
+        },
+        "expert_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 656640,
+          "different_elements": 0
+        },
+        "expert_id": {
+          "dtype": "torch.int64",
+          "tensors": 800,
+          "elements": 656640,
+          "different_elements": 0
+        }
+      },
+      "calls": {
+        "_run": 360,
+        "_chunk": 360,
+        "_rotary": 800,
+        "_compress": 200,
+        "_select": 200,
+        "_selection_mask": 200,
+        "_update": 240,
+        "_recurrent": 240,
+        "verified_decay": 240,
+        "_decode": 80,
+        "_shared": 40
+      },
+      "verified_cache_lengths": [
+        3,
+        4,
+        5,
+        8,
+        16,
+        20,
+        49,
+        63,
+        64,
+        65,
+        127,
+        128,
+        129,
+        256,
+        512,
+        847,
+        2047,
+        2048,
+        2049,
+        2052
+      ],
+      "bf16_logits": 509552640,
+      "logit_sha256": "9f4b6b128f981076e7282ed3f564863e7c27ea732f221d50ab9e185ea8764c2c",
+      "different_logits": 0
+    },
+    "default": {
+      "trace": {
+        "linear_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 126074880,
+          "different_elements": 0
+        },
+        "conv_state": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 19660800,
+          "different_elements": 0
+        },
+        "recurrent_state": {
+          "dtype": "torch.float32",
+          "tensors": 600,
+          "elements": 314572800,
+          "different_elements": 0
+        },
+        "full_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 42024960,
+          "different_elements": 0
+        },
+        "key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 53719040,
+          "different_elements": 0
+        },
+        "value": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 53719040,
+          "different_elements": 0
+        },
+        "compressed_key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 3363840,
+          "different_elements": 0
+        },
+        "tail": {
+          "dtype": "torch.bfloat16",
+          "tensors": 200,
+          "elements": 204800,
+          "different_elements": 0
+        },
+        "selected_position": {
+          "dtype": "torch.int32",
+          "tensors": 200,
+          "elements": 42086520,
+          "different_elements": 0
+        },
+        "mixed_hidden": {
+          "dtype": "torch.bfloat16",
+          "tensors": 1600,
+          "elements": 336199680,
+          "different_elements": 0
+        },
+        "injection_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 1600,
+          "elements": 656640,
+          "different_elements": 0
+        },
+        "rms_gated": {
+          "dtype": "torch.bfloat16",
+          "tensors": 600,
+          "elements": 252149760,
+          "different_elements": 0
+        },
+        "ple": {
+          "dtype": "torch.bfloat16",
+          "tensors": 20,
+          "elements": 16809984,
+          "different_elements": 0
+        },
+        "mlp": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 168099840,
+          "different_elements": 0
+        },
+        "decoder": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 672399360,
+          "different_elements": 0
+        },
+        "expert_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 800,
+          "elements": 656640,
+          "different_elements": 0
+        },
+        "expert_id": {
+          "dtype": "torch.int64",
+          "tensors": 800,
+          "elements": 656640,
+          "different_elements": 0
+        }
+      },
+      "calls": {
+        "_norm": 1680,
+        "_combine": 1620,
+        "_run": 360,
+        "_chunk": 360,
+        "_route": 200,
+        "_project": 1040,
+        "_rotary": 800,
+        "_compress": 200,
+        "_select": 200,
+        "_selection_mask": 200,
+        "attention_gate": 200,
+        "_update": 240,
+        "_recurrent": 240,
+        "verified_decay": 240,
+        "_decode": 80,
+        "_shared": 40
+      },
+      "verified_cache_lengths": [
+        3,
+        4,
+        5,
+        8,
+        16,
+        20,
+        49,
+        63,
+        64,
+        65,
+        127,
+        128,
+        129,
+        256,
+        512,
+        847,
+        2047,
+        2048,
+        2049,
+        2052
+      ],
+      "bf16_logits": 509552640,
+      "logit_sha256": "9f4b6b128f981076e7282ed3f564863e7c27ea732f221d50ab9e185ea8764c2c",
+      "different_logits": 0
+    }
+  },
+  "continuation": {
+    "prefix": 1799,
+    "width": 4,
+    "steps": 8,
+    "audit": {
+      "baseline": {
+        "shared_calls": 0,
+        "bf16_logits": 7946240,
+        "different_logits": 0
+      },
+      "attention_copy": {
+        "shared_calls": 0,
+        "bf16_logits": 7946240,
+        "different_logits": 0
+      },
+      "attention": {
+        "shared_calls": 80,
+        "bf16_logits": 7946240,
+        "different_logits": 0
+      }
+    },
+    "runs": [
+      {
+        "order": [
+          "baseline",
+          "attention_copy",
+          "attention"
+        ],
+        "baseline": {
+          "total_ms": 1355.660368,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "attention_copy": {
+          "total_ms": 1286.334881,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "attention": {
+          "total_ms": 1272.186477,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        }
+      },
+      {
+        "order": [
+          "baseline",
+          "attention",
+          "attention_copy"
+        ],
+        "baseline": {
+          "total_ms": 1431.287511,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "attention": {
+          "total_ms": 1275.406513,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "attention_copy": {
+          "total_ms": 1286.427728,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        }
+      },
+      {
+        "order": [
+          "attention_copy",
+          "baseline",
+          "attention"
+        ],
+        "attention_copy": {
+          "total_ms": 1290.843479,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "baseline": {
+          "total_ms": 1355.364131,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "attention": {
+          "total_ms": 1273.430041,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        }
+      },
+      {
+        "order": [
+          "attention_copy",
+          "attention",
+          "baseline"
+        ],
+        "attention_copy": {
+          "total_ms": 1287.425269,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "attention": {
+          "total_ms": 1267.066778,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "baseline": {
+          "total_ms": 1352.56853,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        }
+      },
+      {
+        "order": [
+          "attention",
+          "baseline",
+          "attention_copy"
+        ],
+        "attention": {
+          "total_ms": 1309.535394,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "baseline": {
+          "total_ms": 1392.855465,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "attention_copy": {
+          "total_ms": 1319.600451,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        }
+      },
+      {
+        "order": [
+          "attention",
+          "attention_copy",
+          "baseline"
+        ],
+        "attention": {
+          "total_ms": 1311.990498,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "attention_copy": {
+          "total_ms": 1324.898953,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        },
+        "baseline": {
+          "total_ms": 1391.453692,
+          "bf16_logits": 7946240,
+          "different_logits": 0
+        }
+      }
+    ],
+    "reference_sha256": "c870c840c8816a34fc4ba9a5d23abae37af92d8ce5987aeb8fd996921f5539aa",
+    "median_ms": {
+      "baseline": 1373.55703,
+      "attention_copy": 1289.134374,
+      "attention": 1274.418277
+    }
+  },
+  "expert_replay": {
+    "2": {
+      "calls_per_trial": 160,
+      "bf16_elements_per_method": 655360,
+      "different_elements": 0,
+      "distinct_experts": [
+        11,
+        11,
+        11,
+        12,
+        9,
+        13,
+        12,
+        11,
+        10,
+        10,
+        11,
+        12,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        14,
+        12,
+        10,
+        11,
+        12,
+        14,
+        13,
+        12,
+        14,
+        13,
+        15,
+        15,
+        15,
+        14,
+        16,
+        16,
+        16,
+        15,
+        16,
+        15,
+        15,
+        16,
+        13,
+        11,
+        16,
+        15,
+        14,
+        16,
+        16,
+        16,
+        16,
+        16,
+        15,
+        14,
+        13,
+        16,
+        16,
+        16,
+        15,
+        15,
+        14,
+        16,
+        15,
+        14,
+        15,
+        16,
+        15,
+        15,
+        14,
+        15,
+        16,
+        16,
+        13,
+        15,
+        16,
+        16,
+        15,
+        16,
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        16,
+        16,
+        16,
+        15,
+        16,
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        13,
+        15,
+        16,
+        15,
+        14,
+        15,
+        15,
+        15,
+        15,
+        15,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        15,
+        16,
+        16,
+        14,
+        16,
+        16,
+        14,
+        13,
+        13,
+        15,
+        13,
+        12,
+        16,
+        15,
+        15,
+        12,
+        14,
+        15,
+        16,
+        15,
+        14,
+        13,
+        16,
+        16,
+        16,
+        15,
+        15,
+        16,
+        16,
+        16,
+        16,
+        15,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "runs_us": [
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 481.4023625,
+          "grouped": 480.9447625
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 476.7887,
+          "direct": 484.18164375
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 492.0977875,
+          "grouped": 472.828525
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 475.63290625,
+          "direct": 474.9320125
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 479.155375,
+          "grouped": 480.65256875
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 480.59126875,
+          "direct": 482.8252625
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 490.29770625,
+          "grouped": 474.13552500000003
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 479.2851875,
+          "direct": 474.478325
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 480.25468125000003,
+          "grouped": 478.81139375
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 479.6423875,
+          "direct": 482.90515625
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 473.62733125,
+          "grouped": 476.33310625
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 477.908,
+          "direct": 482.11346875
+        }
+      ],
+      "speedup": 1.0038313704286272
+    },
+    "3": {
+      "calls_per_trial": 160,
+      "bf16_elements_per_method": 983040,
+      "different_elements": 0,
+      "distinct_experts": [
+        11,
+        12,
+        12,
+        13,
+        10,
+        13,
+        13,
+        13,
+        10,
+        11,
+        11,
+        14,
+        12,
+        12,
+        11,
+        10,
+        10,
+        10,
+        10,
+        18,
+        17,
+        14,
+        12,
+        14,
+        22,
+        18,
+        13,
+        19,
+        17,
+        18,
+        19,
+        21,
+        21,
+        22,
+        21,
+        21,
+        20,
+        20,
+        17,
+        16,
+        24,
+        18,
+        14,
+        23,
+        23,
+        20,
+        24,
+        23,
+        21,
+        21,
+        23,
+        22,
+        20,
+        19,
+        23,
+        22,
+        22,
+        20,
+        22,
+        21,
+        24,
+        22,
+        17,
+        20,
+        23,
+        23,
+        20,
+        20,
+        23,
+        22,
+        23,
+        21,
+        22,
+        24,
+        22,
+        21,
+        21,
+        23,
+        23,
+        21,
+        23,
+        23,
+        22,
+        23,
+        24,
+        23,
+        21,
+        24,
+        24,
+        23,
+        24,
+        23,
+        19,
+        19,
+        22,
+        23,
+        22,
+        21,
+        22,
+        22,
+        24,
+        22,
+        21,
+        20,
+        23,
+        23,
+        21,
+        21,
+        22,
+        21,
+        21,
+        23,
+        22,
+        24,
+        22,
+        22,
+        22,
+        21,
+        20,
+        19,
+        23,
+        22,
+        23,
+        23,
+        24,
+        22,
+        23,
+        24,
+        23,
+        19,
+        24,
+        23,
+        18,
+        19,
+        23,
+        23,
+        22,
+        18,
+        20,
+        23,
+        23,
+        22,
+        18,
+        18,
+        24,
+        22,
+        21,
+        21,
+        20,
+        20,
+        22,
+        22,
+        20,
+        22,
+        22,
+        21,
+        20,
+        20,
+        20,
+        18
+      ],
+      "runs_us": [
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 694.9664812499999,
+          "grouped": 634.48420625
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 642.76085,
+          "direct": 695.090875
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 695.400575,
+          "grouped": 632.349025
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 633.2880124999999,
+          "direct": 703.80971875
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 697.6327687500001,
+          "grouped": 640.01768125
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 642.4042625,
+          "direct": 698.7951625
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 699.89195625,
+          "grouped": 639.95078125
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 640.481175,
+          "direct": 694.73069375
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 702.6504375,
+          "grouped": 641.0334812499999
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 647.6601374999999,
+          "direct": 708.1441125
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 696.95359375,
+          "grouped": 642.9096687499999
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 633.2429375,
+          "direct": 700.9562625
+        }
+      ],
+      "speedup": 1.0935268685443125
+    },
+    "4": {
+      "calls_per_trial": 160,
+      "bf16_elements_per_method": 1310720,
+      "different_elements": 0,
+      "distinct_experts": [
+        15,
+        15,
+        15,
+        20,
+        16,
+        17,
+        18,
+        19,
+        17,
+        15,
+        18,
+        21,
+        19,
+        16,
+        17,
+        18,
+        14,
+        16,
+        16,
+        26,
+        25,
+        19,
+        19,
+        19,
+        28,
+        27,
+        21,
+        27,
+        27,
+        25,
+        27,
+        29,
+        28,
+        30,
+        29,
+        29,
+        28,
+        28,
+        25,
+        24,
+        30,
+        25,
+        20,
+        27,
+        30,
+        26,
+        28,
+        29,
+        27,
+        24,
+        28,
+        29,
+        26,
+        20,
+        30,
+        29,
+        26,
+        21,
+        29,
+        30,
+        27,
+        28,
+        25,
+        24,
+        28,
+        30,
+        28,
+        28,
+        27,
+        28,
+        29,
+        30,
+        30,
+        32,
+        30,
+        28,
+        30,
+        31,
+        28,
+        29,
+        30,
+        29,
+        30,
+        28,
+        28,
+        28,
+        27,
+        28,
+        28,
+        27,
+        27,
+        24,
+        25,
+        25,
+        30,
+        26,
+        22,
+        22,
+        28,
+        30,
+        31,
+        27,
+        27,
+        27,
+        30,
+        29,
+        29,
+        28,
+        29,
+        28,
+        26,
+        31,
+        29,
+        32,
+        29,
+        28,
+        29,
+        29,
+        28,
+        27,
+        30,
+        30,
+        30,
+        29,
+        29,
+        29,
+        27,
+        30,
+        31,
+        26,
+        28,
+        28,
+        24,
+        25,
+        31,
+        27,
+        30,
+        24,
+        28,
+        26,
+        28,
+        25,
+        23,
+        25,
+        30,
+        27,
+        29,
+        31,
+        26,
+        26,
+        29,
+        30,
+        27,
+        30,
+        28,
+        26,
+        27,
+        29,
+        22,
+        25
+      ],
+      "runs_us": [
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 934.20295625,
+          "grouped": 827.8595
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 832.8379625,
+          "direct": 924.289625
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 925.42121875,
+          "grouped": 834.37855625
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 830.27909375,
+          "direct": 930.76899375
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 922.49125625,
+          "grouped": 820.29906875
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 823.69694375,
+          "direct": 925.2441375
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 924.7631375,
+          "grouped": 822.04316875
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 824.08065625,
+          "direct": 922.72846875
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 915.8325187500001,
+          "grouped": 821.364675
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 822.7908687500001,
+          "direct": 922.48536875
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 923.4095749999999,
+          "grouped": 831.76021875
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 829.87943125,
+          "direct": 926.11176875
+        }
+      ],
+      "speedup": 1.1203689863287578
+    },
+    "8": {
+      "calls_per_trial": 160,
+      "bf16_elements_per_method": 2621440,
+      "different_elements": 0,
+      "distinct_experts": [
+        32,
+        23,
+        23,
+        28,
+        27,
+        24,
+        31,
+        31,
+        29,
+        22,
+        30,
+        30,
+        26,
+        22,
+        32,
+        26,
+        19,
+        20,
+        29,
+        35,
+        37,
+        30,
+        27,
+        30,
+        41,
+        42,
+        38,
+        44,
+        41,
+        41,
+        45,
+        47,
+        42,
+        50,
+        47,
+        47,
+        43,
+        40,
+        39,
+        41,
+        49,
+        37,
+        35,
+        44,
+        47,
+        46,
+        43,
+        44,
+        46,
+        39,
+        48,
+        45,
+        44,
+        32,
+        56,
+        44,
+        39,
+        30,
+        44,
+        43,
+        47,
+        45,
+        39,
+        38,
+        44,
+        50,
+        46,
+        50,
+        47,
+        46,
+        50,
+        49,
+        45,
+        52,
+        48,
+        49,
+        49,
+        47,
+        44,
+        46,
+        51,
+        41,
+        50,
+        43,
+        49,
+        44,
+        41,
+        44,
+        46,
+        44,
+        47,
+        41,
+        40,
+        38,
+        52,
+        40,
+        31,
+        33,
+        44,
+        44,
+        44,
+        42,
+        43,
+        44,
+        49,
+        48,
+        45,
+        47,
+        49,
+        51,
+        50,
+        49,
+        44,
+        48,
+        50,
+        47,
+        52,
+        47,
+        48,
+        48,
+        53,
+        48,
+        51,
+        46,
+        50,
+        45,
+        44,
+        42,
+        51,
+        47,
+        48,
+        45,
+        45,
+        45,
+        56,
+        42,
+        46,
+        44,
+        49,
+        45,
+        45,
+        47,
+        43,
+        44,
+        47,
+        47,
+        52,
+        49,
+        42,
+        47,
+        48,
+        46,
+        37,
+        50,
+        43,
+        43,
+        44,
+        44,
+        42,
+        41
+      ],
+      "runs_us": [
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 1808.63380625,
+          "grouped": 1326.12495625
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 1324.252375,
+          "direct": 1808.805025
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 1822.05105,
+          "grouped": 1321.5040125
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 1323.8068,
+          "direct": 1813.5506312500002
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 1803.91240625,
+          "grouped": 1319.76085625
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 1319.82495625,
+          "direct": 1809.7217875000001
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 1809.97,
+          "grouped": 1324.25304375
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 1317.41759375,
+          "direct": 1805.3790562499998
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 1806.79165,
+          "grouped": 1331.222125
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 1324.5263687499998,
+          "direct": 1803.7647
+        },
+        {
+          "order": [
+            "direct",
+            "grouped"
+          ],
+          "direct": 1801.1872250000001,
+          "grouped": 1325.3699875
+        },
+        {
+          "order": [
+            "grouped",
+            "direct"
+          ],
+          "grouped": 1320.19691875,
+          "direct": 1807.8876062499999
+        }
+      ],
+      "speedup": 1.3668167728822245
+    }
+  }
+}

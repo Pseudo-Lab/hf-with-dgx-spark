@@ -1,0 +1,548 @@
+{
+  "input_tokens": 8192,
+  "new_tokens": 9,
+  "compared_to_historical_ids": false,
+  "runs": {
+    "baseline": {
+      "ids": [
+        198,
+        262,
+        1510,
+        519,
+        283,
+        7586,
+        81160,
+        413,
+        14658
+      ],
+      "matches_baseline": true,
+      "fp32_scores": 2234880,
+      "different_scores": 0,
+      "fp32_logits": 2234880,
+      "different_logits": 0,
+      "trace": {
+        "linear_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 503808000,
+          "different_elements": 0
+        },
+        "conv_state": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 8847360,
+          "different_elements": 0
+        },
+        "recurrent_state": {
+          "dtype": "torch.float32",
+          "tensors": 270,
+          "elements": 141557760,
+          "different_elements": 0
+        },
+        "full_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 167936000,
+          "different_elements": 0
+        },
+        "key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 377671680,
+          "different_elements": 0
+        },
+        "value": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 377671680,
+          "different_elements": 0
+        },
+        "compressed_key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 23608320,
+          "different_elements": 0
+        },
+        "tail": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 92160,
+          "different_elements": 0
+        },
+        "selected_position": {
+          "dtype": "torch.int32",
+          "tensors": 90,
+          "elements": 168182000,
+          "different_elements": 0
+        },
+        "mixed_hidden": {
+          "dtype": "torch.bfloat16",
+          "tensors": 720,
+          "elements": 1343488000,
+          "different_elements": 0
+        },
+        "injection_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 720,
+          "elements": 2624000,
+          "different_elements": 0
+        },
+        "rms_gated": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 1007616000,
+          "different_elements": 0
+        },
+        "ple": {
+          "dtype": "torch.bfloat16",
+          "tensors": 9,
+          "elements": 67174400,
+          "different_elements": 0
+        },
+        "mlp": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 671744000,
+          "different_elements": 0
+        },
+        "decoder": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 2686976000,
+          "different_elements": 0
+        },
+        "expert_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 2624000,
+          "different_elements": 0
+        },
+        "expert_id": {
+          "dtype": "torch.int64",
+          "tensors": 360,
+          "elements": 2624000,
+          "different_elements": 0
+        }
+      },
+      "audit": {
+        "calls": 0,
+        "elements": 0,
+        "reference_calls": 0,
+        "optimized_calls": {}
+      }
+    },
+    "attention": {
+      "ids": [
+        198,
+        262,
+        1510,
+        519,
+        283,
+        7586,
+        81160,
+        413,
+        14658
+      ],
+      "matches_baseline": true,
+      "fp32_scores": 2234880,
+      "different_scores": 0,
+      "fp32_logits": 2234880,
+      "different_logits": 0,
+      "trace": {
+        "linear_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 503808000,
+          "different_elements": 0
+        },
+        "conv_state": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 8847360,
+          "different_elements": 0
+        },
+        "recurrent_state": {
+          "dtype": "torch.float32",
+          "tensors": 270,
+          "elements": 141557760,
+          "different_elements": 0
+        },
+        "full_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 167936000,
+          "different_elements": 0
+        },
+        "key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 377671680,
+          "different_elements": 0
+        },
+        "value": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 377671680,
+          "different_elements": 0
+        },
+        "compressed_key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 23608320,
+          "different_elements": 0
+        },
+        "tail": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 92160,
+          "different_elements": 0
+        },
+        "selected_position": {
+          "dtype": "torch.int32",
+          "tensors": 90,
+          "elements": 168182000,
+          "different_elements": 0
+        },
+        "mixed_hidden": {
+          "dtype": "torch.bfloat16",
+          "tensors": 720,
+          "elements": 1343488000,
+          "different_elements": 0
+        },
+        "injection_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 720,
+          "elements": 2624000,
+          "different_elements": 0
+        },
+        "rms_gated": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 1007616000,
+          "different_elements": 0
+        },
+        "ple": {
+          "dtype": "torch.bfloat16",
+          "tensors": 9,
+          "elements": 67174400,
+          "different_elements": 0
+        },
+        "mlp": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 671744000,
+          "different_elements": 0
+        },
+        "decoder": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 2686976000,
+          "different_elements": 0
+        },
+        "expert_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 2624000,
+          "different_elements": 0
+        },
+        "expert_id": {
+          "dtype": "torch.int64",
+          "tensors": 360,
+          "elements": 2624000,
+          "different_elements": 0
+        }
+      },
+      "audit": {
+        "calls": 270,
+        "elements": 1007616000,
+        "reference_calls": 0,
+        "optimized_calls": {
+          "causal_prefill": 30,
+          "chunk": 30,
+          "norm_rope": 360,
+          "compress": 90,
+          "select": 90,
+          "mask": 90,
+          "causal_step": 240,
+          "recurrent": 240,
+          "verified_decay": 240,
+          "sdpa": 80
+        }
+      }
+    },
+    "suite": {
+      "ids": [
+        198,
+        262,
+        1510,
+        519,
+        283,
+        7586,
+        81160,
+        413,
+        14658
+      ],
+      "matches_baseline": true,
+      "fp32_scores": 2234880,
+      "different_scores": 0,
+      "fp32_logits": 2234880,
+      "different_logits": 0,
+      "trace": {
+        "linear_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 503808000,
+          "different_elements": 0
+        },
+        "conv_state": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 8847360,
+          "different_elements": 0
+        },
+        "recurrent_state": {
+          "dtype": "torch.float32",
+          "tensors": 270,
+          "elements": 141557760,
+          "different_elements": 0
+        },
+        "full_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 167936000,
+          "different_elements": 0
+        },
+        "key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 377671680,
+          "different_elements": 0
+        },
+        "value": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 377671680,
+          "different_elements": 0
+        },
+        "compressed_key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 23608320,
+          "different_elements": 0
+        },
+        "tail": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 92160,
+          "different_elements": 0
+        },
+        "selected_position": {
+          "dtype": "torch.int32",
+          "tensors": 90,
+          "elements": 168182000,
+          "different_elements": 0
+        },
+        "mixed_hidden": {
+          "dtype": "torch.bfloat16",
+          "tensors": 720,
+          "elements": 1343488000,
+          "different_elements": 0
+        },
+        "injection_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 720,
+          "elements": 2624000,
+          "different_elements": 0
+        },
+        "rms_gated": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 1007616000,
+          "different_elements": 0
+        },
+        "ple": {
+          "dtype": "torch.bfloat16",
+          "tensors": 9,
+          "elements": 67174400,
+          "different_elements": 0
+        },
+        "mlp": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 671744000,
+          "different_elements": 0
+        },
+        "decoder": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 2686976000,
+          "different_elements": 0
+        },
+        "expert_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 2624000,
+          "different_elements": 0
+        },
+        "expert_id": {
+          "dtype": "torch.int64",
+          "tensors": 360,
+          "elements": 2624000,
+          "different_elements": 0
+        }
+      },
+      "audit": {
+        "calls": 270,
+        "elements": 1007616000,
+        "reference_calls": 0,
+        "optimized_calls": {
+          "group_norm": 756,
+          "mix": 729,
+          "causal_prefill": 30,
+          "chunk": 30,
+          "norm_rope": 360,
+          "compress": 90,
+          "select": 90,
+          "mask": 90,
+          "attention_gate": 90,
+          "causal_step": 240,
+          "recurrent": 240,
+          "verified_decay": 240,
+          "expert_projection": 640,
+          "sdpa": 80
+        }
+      }
+    },
+    "graph": {
+      "ids": [
+        198,
+        262,
+        1510,
+        519,
+        283,
+        7586,
+        81160,
+        413,
+        14658
+      ],
+      "matches_baseline": true,
+      "fp32_scores": 2234880,
+      "different_scores": 0,
+      "fp32_logits": 2234880,
+      "different_logits": 0,
+      "trace": {
+        "linear_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 503808000,
+          "different_elements": 0
+        },
+        "conv_state": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 8847360,
+          "different_elements": 0
+        },
+        "recurrent_state": {
+          "dtype": "torch.float32",
+          "tensors": 270,
+          "elements": 141557760,
+          "different_elements": 0
+        },
+        "full_out": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 167936000,
+          "different_elements": 0
+        },
+        "key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 377671680,
+          "different_elements": 0
+        },
+        "value": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 377671680,
+          "different_elements": 0
+        },
+        "compressed_key": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 23608320,
+          "different_elements": 0
+        },
+        "tail": {
+          "dtype": "torch.bfloat16",
+          "tensors": 90,
+          "elements": 92160,
+          "different_elements": 0
+        },
+        "selected_position": {
+          "dtype": "torch.int32",
+          "tensors": 90,
+          "elements": 168182000,
+          "different_elements": 0
+        },
+        "mixed_hidden": {
+          "dtype": "torch.bfloat16",
+          "tensors": 720,
+          "elements": 1343488000,
+          "different_elements": 0
+        },
+        "injection_weight": {
+          "dtype": "torch.bfloat16",
+          "tensors": 720,
+          "elements": 2624000,
+          "different_elements": 0
+        },
+        "rms_gated": {
+          "dtype": "torch.bfloat16",
+          "tensors": 270,
+          "elements": 1007616000,
+          "different_elements": 0
+        },
+        "ple": {
+          "dtype": "torch.bfloat16",
+          "tensors": 9,
+          "elements": 67174400,
+          "different_elements": 0
+        },
+        "mlp": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 671744000,
+          "different_elements": 0
+        },
+        "decoder": {
+          "dtype": "torch.bfloat16",
+          "tensors": 360,
+          "elements": 2686976000,
+          "different_elements": 0
+        }
+      },
+      "audit": {
+        "calls": 270,
+        "elements": 1007616000,
+        "reference_calls": 0,
+        "optimized_calls": {
+          "group_norm": 116,
+          "mix": 89,
+          "causal_prefill": 30,
+          "chunk": 30,
+          "norm_rope": 360,
+          "compress": 90,
+          "select": 90,
+          "mask": 90,
+          "attention_gate": 90,
+          "replay": 960,
+          "causal_step": 240,
+          "recurrent": 240,
+          "verified_decay": 240,
+          "sdpa": 80
+        }
+      }
+    }
+  }
+}

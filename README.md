@@ -22,11 +22,24 @@
 
 ## 첫 실험 · Qwen 4
 
-[실행 가이드](kernels/gb10-rmsnorm-gated/README.md) · [GB10 전용 커널 리포트](reports/qwen4-gb10/single.md) · [이전 검사 방식](reports/qwen4-gb10/exact.md) · [출력 차이의 원인](reports/qwen4-gb10/quality.md) · [첫 측정](reports/qwen4-gb10/README.md)
+[전체 모델 리포트](reports/qwen4-gb10/attention.md) · [어텐션 커널 실행 가이드](kernels/gb10-qwen4-attention/README.md) · [측정 데이터](reports/qwen4-gb10/gb10-01/attention)
 
-Qwen4-35B-A3B의 선형 어텐션 블록 30개에서 정규화와 출력 게이트를 하나의 Triton 커널로 실행합니다. `RMSNormGatedGB10`은 합산 순서를 고정하고 모든 BF16 게이트 값의 sigmoid를 장치마다 한 번 준비합니다. 검증한 환경에서는 추론 중 PyTorch 기준값을 다시 계산하지 않습니다.
+Qwen4-35B-A3B의 선형 어텐션 30개와 희소 어텐션 10개를 NVIDIA GB10에서 최적화했습니다. 어텐션, 잔차 혼합, 전문가 행렬곱의 효과를 나눠 측정하고, 각 층의 출력과 캐시부터 다음 토큰의 전체 어휘 점수까지 비트를 비교합니다. 초기화한 뒤에는 매 호출마다 PyTorch 기준값을 다시 계산하지 않습니다.
 
-첫 장비에서 32토큰을 생성하는 시간은 PyTorch 대비 1.51~1.55%, 매번 검사하던 커널 대비 1.64~1.99% 줄었습니다. 두 입력에서 레이어 출력 117,719,040개와 전체 어휘 점수 15,892,480개가 비트 단위로 일치했습니다. 나머지 두 장비의 결과는 각자 별도 폴더에 기록합니다.
+첫 장비에서 예열한 전체 모델이 32토큰을 생성하는 시간을 측정했습니다. 각 수치는 같은 순회에서 PyTorch 원본과 비교한 단축률의 중앙값입니다.
+
+| 적용한 최적화 | 한국어 질문 49토큰 | 코드 설명 847토큰 |
+| --- | ---: | ---: |
+| 어텐션만 적용한 독립 실험 | 9.86% | 11.56% |
+| 기존 RMSNormGated와 두 어텐션 | 11.05% | 12.70% |
+| 잔차·게이트·전문가 투영까지 적용 | **34.53%** | **34.45%** |
+| CUDA 그래프까지 재사용 | 37.39% | 36.58% |
+
+긴 답변 두 개의 종료 토큰까지 총 4,390단계에서 전체 커널과 그래프 경로 각각 FP32 로짓 1,090,124,800개가 원본과 일치했습니다. 비트 비교의 기준은 같은 배치와 입력 조건입니다. 원본도 배치 크기가 달라지면 답이 달라질 수 있습니다. 다른 두 장비의 결과는 별도 폴더에 기록합니다.
+
+GPU 없이도 `python3 kernels/gb10-qwen4-attention/summarize.py`로 저장된 결과를 검사할 수 있습니다.
+
+이전 실험도 살펴보세요. [단일 패스 RMSNormGated](reports/qwen4-gb10/single.md) · [정규화 실행 가이드](kernels/gb10-rmsnorm-gated/README.md) · [매 호출 검사](reports/qwen4-gb10/exact.md) · [출력 차이의 원인](reports/qwen4-gb10/quality.md) · [첫 측정](reports/qwen4-gb10/README.md)
 
 ## 왜 하나요?
 

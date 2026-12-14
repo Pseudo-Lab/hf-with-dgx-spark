@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="613" viewBox="0 0 1100 613" role="img" aria-labelledby="title desc">
+<title id="title">Qwen 4 전체 모델의 배치별 디코딩 처리량</title>
+<desc id="desc">32토큰씩 생성할 때 모든 요청을 합한 초당 토큰 수다. 기존 RMSNormGated 패키지와 그래프 없이 각 경로를 여섯 번씩 측정했다.</desc>
+<rect width="1100" height="613" rx="18" fill="#f8fafc"/>
+<g font-family="Noto Sans CJK KR,Apple SD Gothic Neo,Malgun Gothic,sans-serif" fill="#182a41">
+<text x="34" y="47" font-size="27" font-weight="700">전체 모델의 배치별 디코딩 처리량</text>
+<text x="34" y="79" font-size="16" fill="#526478">Qwen4-35B-A3B  ·  NVIDIA GB10  ·  입력 49토큰까지 왼쪽 패딩  ·  각 32토큰 생성  ·  6회 중앙값</text>
+<rect x="22" y="466" width="1056" height="76" rx="8" fill="#e2f3ef"/>
+<text x="34" y="123" font-size="16" font-weight="600">토큰/초</text>
+<path d="M143.0 137 V537" stroke="#cbd9e8"/><text x="143.0" y="123" text-anchor="middle" font-size="15" fill="#526478">0</text>
+<path d="M219.9 137 V537" stroke="#cbd9e8"/><text x="219.9" y="123" text-anchor="middle" font-size="15" fill="#526478">12</text>
+<path d="M296.7 137 V537" stroke="#cbd9e8"/><text x="296.7" y="123" text-anchor="middle" font-size="15" fill="#526478">24</text>
+<path d="M373.6 137 V537" stroke="#cbd9e8"/><text x="373.6" y="123" text-anchor="middle" font-size="15" fill="#526478">36</text>
+<path d="M450.4 137 V537" stroke="#cbd9e8"/><text x="450.4" y="123" text-anchor="middle" font-size="15" fill="#526478">48</text>
+<path d="M527.3 137 V537" stroke="#cbd9e8"/><text x="527.3" y="123" text-anchor="middle" font-size="15" fill="#526478">60</text>
+<path d="M604.1 137 V537" stroke="#cbd9e8"/><text x="604.1" y="123" text-anchor="middle" font-size="15" fill="#526478">72</text>
+<path d="M681.0 137 V537" stroke="#cbd9e8"/><text x="681.0" y="123" text-anchor="middle" font-size="15" fill="#526478">84</text>
+<text x="36" y="186" font-weight="600" font-size="18">배치 1</text>
+<text x="817" y="123" text-anchor="end" font-size="17" font-weight="700" fill="#425a76">원본</text>
+<g fill="#425a76">
+<title>배치 1 · 원본 · 초당 12.73토큰</title>
+<rect x="143" y="159" width="81.5" height="10" rx="4"/>
+<text x="817" y="187" text-anchor="end" font-weight="700" font-size="20">12.73</text>
+</g>
+<text x="928" y="123" text-anchor="end" font-size="17" font-weight="700" fill="#b55511">어텐션만</text>
+<g fill="#b55511">
+<title>배치 1 · 어텐션만 · 초당 14.21토큰</title>
+<rect x="143" y="175" width="91.0" height="10" rx="4"/>
+<text x="928" y="187" text-anchor="end" font-weight="700" font-size="20">14.21</text>
+</g>
+<text x="1039" y="123" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">기본 설정</text>
+<g fill="#006f66">
+<title>배치 1 · 기본 설정 · 초당 19.56토큰</title>
+<rect x="143" y="191" width="125.3" height="10" rx="4"/>
+<text x="1039" y="187" text-anchor="end" font-weight="700" font-size="20">19.56</text>
+</g>
+<text x="36" y="267" font-weight="600" font-size="18">배치 2</text>
+<g fill="#425a76">
+<title>배치 2 · 원본 · 초당 17.96토큰</title>
+<rect x="143" y="240" width="115.0" height="10" rx="4"/>
+<text x="817" y="268" text-anchor="end" font-weight="700" font-size="20">17.96</text>
+</g>
+<g fill="#b55511">
+<title>배치 2 · 어텐션만 · 초당 19.76토큰</title>
+<rect x="143" y="256" width="126.6" height="10" rx="4"/>
+<text x="928" y="268" text-anchor="end" font-weight="700" font-size="20">19.76</text>
+</g>
+<g fill="#006f66">
+<title>배치 2 · 기본 설정 · 초당 33.62토큰</title>
+<rect x="143" y="272" width="215.4" height="10" rx="4"/>
+<text x="1039" y="268" text-anchor="end" font-weight="700" font-size="20">33.62</text>
+</g>
+<text x="36" y="348" font-weight="600" font-size="18">배치 3</text>
+<g fill="#425a76">
+<title>배치 3 · 원본 · 초당 20.96토큰</title>
+<rect x="143" y="321" width="134.3" height="10" rx="4"/>
+<text x="817" y="349" text-anchor="end" font-weight="700" font-size="20">20.96</text>
+</g>
+<g fill="#b55511">
+<title>배치 3 · 어텐션만 · 초당 22.82토큰</title>
+<rect x="143" y="337" width="146.2" height="10" rx="4"/>
+<text x="928" y="349" text-anchor="end" font-weight="700" font-size="20">22.82</text>
+</g>
+<g fill="#006f66">
+<title>배치 3 · 기본 설정 · 초당 43.91토큰</title>
+<rect x="143" y="353" width="281.2" height="10" rx="4"/>
+<text x="1039" y="349" text-anchor="end" font-weight="700" font-size="20">43.91</text>
+</g>
+<text x="36" y="429" font-weight="600" font-size="18">배치 4</text>
+<g fill="#425a76">
+<title>배치 4 · 원본 · 초당 22.75토큰</title>
+<rect x="143" y="402" width="145.7" height="10" rx="4"/>
+<text x="817" y="430" text-anchor="end" font-weight="700" font-size="20">22.75</text>
+</g>
+<g fill="#b55511">
+<title>배치 4 · 어텐션만 · 초당 24.72토큰</title>
+<rect x="143" y="418" width="158.3" height="10" rx="4"/>
+<text x="928" y="430" text-anchor="end" font-weight="700" font-size="20">24.72</text>
+</g>
+<g fill="#006f66">
+<title>배치 4 · 기본 설정 · 초당 52.05토큰</title>
+<rect x="143" y="434" width="333.4" height="10" rx="4"/>
+<text x="1039" y="430" text-anchor="end" font-weight="700" font-size="20">52.05</text>
+</g>
+<text x="36" y="510" font-weight="600" font-size="18">배치 8</text>
+<g fill="#425a76">
+<title>배치 8 · 원본 · 초당 26.84토큰</title>
+<rect x="143" y="483" width="171.9" height="10" rx="4"/>
+<text x="817" y="511" text-anchor="end" font-weight="700" font-size="20">26.84</text>
+</g>
+<g fill="#b55511">
+<title>배치 8 · 어텐션만 · 초당 29.39토큰</title>
+<rect x="143" y="499" width="188.2" height="10" rx="4"/>
+<text x="928" y="511" text-anchor="end" font-weight="700" font-size="20">29.39</text>
+</g>
+<g fill="#006f66">
+<title>배치 8 · 기본 설정 · 초당 77.53토큰</title>
+<rect x="143" y="515" width="496.6" height="10" rx="4"/>
+<text x="1039" y="511" text-anchor="end" font-weight="700" font-size="20">77.53</text>
+</g>
+<text x="34" y="581" font-size="16" fill="#526478">모든 요청의 디코딩 처리량을 합했습니다. 기존 RMSNormGated 커널과 CUDA 그래프는 사용하지 않았습니다.</text>
+</g>
+</svg>
