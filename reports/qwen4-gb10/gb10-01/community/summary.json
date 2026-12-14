@@ -1,4 +1,619 @@
 {
+  "gguf-dflash": {
+    "cases": {
+      "code": {
+        "accepted": 195,
+        "decode_tok_s": {
+          "max": 55.577314827983834,
+          "median": 55.522256774261805,
+          "min": 54.53087134321129
+        },
+        "e2e_tok_s": 46.59715232373816,
+        "original_common_prefix": [
+          16,
+          16,
+          16
+        ],
+        "prompt_ms": {
+          "max": 458.01,
+          "median": 457.859,
+          "min": 457.113
+        },
+        "proposed": 1269,
+        "stable": true,
+        "total_ms": {
+          "max": 2789.066523,
+          "median": 2746.948979,
+          "min": 2744.883363
+        }
+      },
+      "short": {
+        "accepted": 171,
+        "decode_tok_s": {
+          "max": 50.5050705897839,
+          "median": 49.78191991225839,
+          "min": 49.728587633714106
+        },
+        "e2e_tok_s": 47.839804575235505,
+        "original_common_prefix": [
+          10,
+          10,
+          10
+        ],
+        "prompt_ms": {
+          "max": 122.747,
+          "median": 122.115,
+          "min": 121.911
+        },
+        "proposed": 1428,
+        "stable": true,
+        "total_ms": {
+          "max": 2678.460033,
+          "median": 2675.596214,
+          "min": 2638.231806
+        }
+      }
+    },
+    "draft_file_bytes": 431124512,
+    "file_bytes": 32897838496,
+    "public": {
+      "at_limit": 24,
+      "decode_tok_s": {
+        "max": 113.74123336717149,
+        "median": 55.32335084306645,
+        "min": 47.85638850807558
+      },
+      "e2e_tok_s": 58.39331865924328,
+      "mean_decode": 63.0516716881222,
+      "median_e2e": 54.22690372340171,
+      "outputs": 12288,
+      "same_ids_as_first": 24,
+      "total_ms": {
+        "max": 10869.097942,
+        "median": 9441.815786,
+        "min": 4714.069429
+      },
+      "ttft_ms": {
+        "max": 221.311747,
+        "median": 201.8072105,
+        "min": 191.17502
+      },
+      "vs_gguf_q4": {
+        "both_at_limit": 24,
+        "decode_tok_s": {
+          "by_prompt": [
+            1.4034548355798053,
+            1.0252900907163185,
+            1.2058434233383075,
+            1.071443922033063,
+            1.0493104008138945,
+            1.1093466517134296,
+            1.0459868976850435,
+            1.0323629409830761,
+            1.1636951652620262,
+            1.259452183466321,
+            2.309696137970396,
+            1.6233137598771
+          ],
+          "median": 1.136520908487728,
+          "tenth": 1.4034548355798053,
+          "third": 1.0459868976850435,
+          "wins": 12
+        },
+        "e2e_tok_s": {
+          "by_prompt": [
+            1.3902160820280087,
+            1.0229085933998463,
+            1.198471773857782,
+            1.067914078577044,
+            1.046353995480689,
+            1.104456267615653,
+            1.0428146968976306,
+            1.028913828193623,
+            1.1577513694231873,
+            1.2504179226803056,
+            2.2442280848366427,
+            1.5992819023392213
+          ],
+          "median": 1.1311038185194202,
+          "tenth": 1.3902160820280087,
+          "third": 1.0428146968976306,
+          "wins": 12
+        },
+        "matched": true
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 19,
+        "correct_to_wrong": 5,
+        "identical": 19,
+        "mcnemar_p": 0.7265625,
+        "terminated": 32,
+        "wrong_to_correct": 3
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 37,
+          "Education": 27,
+          "Information-Technology": 40,
+          "korean-history": 15,
+          "math": 7
+        },
+        "correct": 126,
+        "correct_to_wrong": 30,
+        "mcnemar_p": 0.0010650196345523,
+        "other": 61,
+        "same_first": 171,
+        "wrong_to_correct": 9
+      },
+      "natural": {
+        "both_parsed": {
+          "baseline_correct": 146,
+          "correct": 138,
+          "correct_to_wrong": 16,
+          "count": 201,
+          "mcnemar_p": 0.15158963203430176,
+          "wrong_to_correct": 8
+        },
+        "correct": 145,
+        "correct_to_wrong": 21,
+        "mcnemar_p": 0.40503224614076316,
+        "other": 36,
+        "recovered_after_nonletter": 19,
+        "same": 192,
+        "terminated": 190,
+        "tokens": 2348,
+        "wrong_to_correct": 15
+      }
+    },
+    "text_bpw": 4.738901933249829,
+    "text_bytes": 32886833664,
+    "vs_no_draft": {
+      "answers": {
+        "baseline_correct": 144,
+        "correct": 145,
+        "correct_to_wrong": 0,
+        "identical": 216,
+        "mcnemar_p": 1.0,
+        "wrong_to_correct": 1
+      },
+      "checks": {
+        "baseline_correct": 19,
+        "correct": 19,
+        "correct_to_wrong": 1,
+        "identical": 28,
+        "mcnemar_p": 1.0,
+        "wrong_to_correct": 1
+      },
+      "code": {
+        "identical": 0,
+        "prefixes": [
+          42,
+          42,
+          42
+        ]
+      },
+      "short": {
+        "identical": 0,
+        "prefixes": [
+          10,
+          10,
+          10
+        ]
+      }
+    }
+  },
+  "gguf-head": {
+    "cases": {
+      "code": {
+        "accepted": 224,
+        "decode_tok_s": {
+          "max": 77.32690038468611,
+          "median": 77.07765239678118,
+          "min": 77.05179215188062
+        },
+        "e2e_tok_s": 60.28212609576834,
+        "original_common_prefix": [
+          16,
+          16,
+          16
+        ],
+        "prompt_ms": {
+          "max": 486.339,
+          "median": 479.216,
+          "min": 466.744
+        },
+        "proposed": 422,
+        "stable": false,
+        "total_ms": {
+          "max": 2136.635718,
+          "median": 2123.34913,
+          "min": 2116.073262
+        }
+      },
+      "short": {
+        "accepted": 239,
+        "decode_tok_s": {
+          "max": 88.55055295288203,
+          "median": 86.7596566230409,
+          "min": 83.84570541636656
+        },
+        "e2e_tok_s": 80.37753322331395,
+        "original_common_prefix": [
+          25,
+          25,
+          25
+        ],
+        "prompt_ms": {
+          "max": 127.189,
+          "median": 123.799,
+          "min": 123.014
+        },
+        "proposed": 392,
+        "stable": false,
+        "total_ms": {
+          "max": 1640.58344,
+          "median": 1592.484801,
+          "min": 1558.553166
+        }
+      }
+    },
+    "draft_file_bytes": 1633332896,
+    "file_bytes": 32897838496,
+    "public": {
+      "at_limit": 24,
+      "decode_tok_s": {
+        "max": 106.93941689813828,
+        "median": 79.90211843089165,
+        "min": 61.79528441490675
+      },
+      "e2e_tok_s": 74.93524343652798,
+      "mean_decode": 78.94823027327662,
+      "median_e2e": 77.50647777447466,
+      "outputs": 12288,
+      "same_ids_as_first": 24,
+      "total_ms": {
+        "max": 8472.836337,
+        "median": 6605.911216500001,
+        "min": 4994.929417
+      },
+      "ttft_ms": {
+        "max": 226.982357,
+        "median": 205.0328175,
+        "min": 197.052314
+      },
+      "vs_gguf_q4": {
+        "both_at_limit": 24,
+        "decode_tok_s": {
+          "by_prompt": [
+            1.6997443966616426,
+            1.3490417306706308,
+            1.6514326734359177,
+            1.4610551066537054,
+            1.301351764857029,
+            1.5121164763742885,
+            1.3672277821644574,
+            1.3916143634813127,
+            1.6342903259432586,
+            1.8230108055082943,
+            2.1858638335520872,
+            1.7732049480469059
+          ],
+          "median": 1.5732034011587737,
+          "tenth": 1.7732049480469059,
+          "third": 1.3672277821644574,
+          "wins": 12
+        },
+        "e2e_tok_s": {
+          "by_prompt": [
+            1.6731976890294114,
+            1.336455305327295,
+            1.6244260523351073,
+            1.4433327362889936,
+            1.2906291926691411,
+            1.4936448468205488,
+            1.3546804311314378,
+            1.3776904980901399,
+            1.6106973923978056,
+            1.790406455106888,
+            2.1300419837595093,
+            1.7406175868140872
+          ],
+          "median": 1.5521711196091772,
+          "tenth": 1.7406175868140872,
+          "third": 1.3546804311314378,
+          "wins": 12
+        },
+        "matched": true
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 20,
+        "correct_to_wrong": 5,
+        "identical": 18,
+        "mcnemar_p": 1.0,
+        "terminated": 32,
+        "wrong_to_correct": 4
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 37,
+          "Education": 27,
+          "Information-Technology": 40,
+          "korean-history": 15,
+          "math": 7
+        },
+        "correct": 126,
+        "correct_to_wrong": 30,
+        "mcnemar_p": 0.0010650196345523,
+        "other": 61,
+        "same_first": 171,
+        "wrong_to_correct": 9
+      },
+      "natural": {
+        "both_parsed": {
+          "baseline_correct": 146,
+          "correct": 138,
+          "correct_to_wrong": 16,
+          "count": 201,
+          "mcnemar_p": 0.15158963203430176,
+          "wrong_to_correct": 8
+        },
+        "correct": 145,
+        "correct_to_wrong": 21,
+        "mcnemar_p": 0.40503224614076316,
+        "other": 36,
+        "recovered_after_nonletter": 20,
+        "same": 192,
+        "terminated": 187,
+        "tokens": 2425,
+        "wrong_to_correct": 15
+      }
+    },
+    "text_bpw": 4.738901933249829,
+    "text_bytes": 32886833664,
+    "vs_no_draft": {
+      "answers": {
+        "baseline_correct": 144,
+        "correct": 145,
+        "correct_to_wrong": 0,
+        "identical": 214,
+        "mcnemar_p": 1.0,
+        "wrong_to_correct": 1
+      },
+      "checks": {
+        "baseline_correct": 19,
+        "correct": 20,
+        "correct_to_wrong": 1,
+        "identical": 25,
+        "mcnemar_p": 1.0,
+        "wrong_to_correct": 2
+      },
+      "code": {
+        "identical": 0,
+        "prefixes": [
+          59,
+          59,
+          59
+        ]
+      },
+      "short": {
+        "identical": 0,
+        "prefixes": [
+          92,
+          92,
+          67
+        ]
+      }
+    }
+  },
+  "gguf-mtp": {
+    "cases": {
+      "code": {
+        "accepted": 228,
+        "decode_tok_s": {
+          "max": 67.10115102250002,
+          "median": 66.88526385973265,
+          "min": 66.71226213401495
+        },
+        "e2e_tok_s": 53.581589159675616,
+        "original_common_prefix": [
+          16,
+          16,
+          16
+        ],
+        "prompt_ms": {
+          "max": 487.914,
+          "median": 485.941,
+          "min": 485.612
+        },
+        "proposed": 417,
+        "stable": true,
+        "total_ms": {
+          "max": 2391.170571,
+          "median": 2388.880248,
+          "min": 2380.313271
+        }
+      },
+      "short": {
+        "accepted": 234,
+        "decode_tok_s": {
+          "max": 70.83025890969365,
+          "median": 70.82042394109524,
+          "min": 70.81647492316134
+        },
+        "e2e_tok_s": 66.66333964521102,
+        "original_common_prefix": [
+          25,
+          25,
+          25
+        ],
+        "prompt_ms": {
+          "max": 128.86,
+          "median": 125.208,
+          "min": 123.633
+        },
+        "proposed": 423,
+        "stable": true,
+        "total_ms": {
+          "max": 1923.958683,
+          "median": 1920.095823,
+          "min": 1918.158862
+        }
+      }
+    },
+    "draft_file_bytes": 2006806176,
+    "file_bytes": 32897838496,
+    "public": {
+      "at_limit": 24,
+      "decode_tok_s": {
+        "max": 90.48519866095754,
+        "median": 66.98461292032367,
+        "min": 57.48279802352434
+      },
+      "e2e_tok_s": 65.76147424624746,
+      "mean_decode": 68.579906112169,
+      "median_e2e": 65.36274086105381,
+      "outputs": 12288,
+      "same_ids_as_first": 24,
+      "total_ms": {
+        "max": 9091.705781,
+        "median": 7833.208865500001,
+        "min": 5869.040119
+      },
+      "ttft_ms": {
+        "max": 225.680591,
+        "median": 205.35326600000002,
+        "min": 198.464725
+      },
+      "vs_gguf_q4": {
+        "both_at_limit": 24,
+        "decode_tok_s": {
+          "by_prompt": [
+            1.4116477164052275,
+            1.2665667460569272,
+            1.4629082580098045,
+            1.3807688938687803,
+            1.2197045938595563,
+            1.1738321212348561,
+            1.2378024587740541,
+            1.1994866871234204,
+            1.4306858283268131,
+            1.410962683324249,
+            1.8597142771381252,
+            1.5919318147067363
+          ],
+          "median": 1.3958657885965147,
+          "tenth": 1.4629082580098045,
+          "third": 1.2197045938595563,
+          "wins": 12
+        },
+        "e2e_tok_s": {
+          "by_prompt": [
+            1.397763209782907,
+            1.2570308388621458,
+            1.4455496373408867,
+            1.366871033054384,
+            1.2117792078645446,
+            1.1670046872805202,
+            1.229108937468534,
+            1.191987851217584,
+            1.4155274091870866,
+            1.3958403030951538,
+            1.8226516584692771,
+            1.567681175351733
+          ],
+          "median": 1.381355668074769,
+          "tenth": 1.4455496373408867,
+          "third": 1.2117792078645446,
+          "wins": 12
+        },
+        "matched": true
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 20,
+        "correct_to_wrong": 5,
+        "identical": 18,
+        "mcnemar_p": 1.0,
+        "terminated": 32,
+        "wrong_to_correct": 4
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 37,
+          "Education": 27,
+          "Information-Technology": 40,
+          "korean-history": 15,
+          "math": 7
+        },
+        "correct": 126,
+        "correct_to_wrong": 30,
+        "mcnemar_p": 0.0010650196345523,
+        "other": 61,
+        "same_first": 171,
+        "wrong_to_correct": 9
+      },
+      "natural": {
+        "both_parsed": {
+          "baseline_correct": 146,
+          "correct": 138,
+          "correct_to_wrong": 16,
+          "count": 201,
+          "mcnemar_p": 0.15158963203430176,
+          "wrong_to_correct": 8
+        },
+        "correct": 145,
+        "correct_to_wrong": 21,
+        "mcnemar_p": 0.40503224614076316,
+        "other": 36,
+        "recovered_after_nonletter": 20,
+        "same": 192,
+        "terminated": 187,
+        "tokens": 2425,
+        "wrong_to_correct": 15
+      }
+    },
+    "text_bpw": 4.738901933249829,
+    "text_bytes": 32886833664,
+    "vs_no_draft": {
+      "answers": {
+        "baseline_correct": 144,
+        "correct": 145,
+        "correct_to_wrong": 0,
+        "identical": 216,
+        "mcnemar_p": 1.0,
+        "wrong_to_correct": 1
+      },
+      "checks": {
+        "baseline_correct": 19,
+        "correct": 20,
+        "correct_to_wrong": 1,
+        "identical": 25,
+        "mcnemar_p": 1.0,
+        "wrong_to_correct": 2
+      },
+      "code": {
+        "identical": 0,
+        "prefixes": [
+          59,
+          59,
+          59
+        ]
+      },
+      "short": {
+        "identical": 0,
+        "prefixes": [
+          92,
+          92,
+          92
+        ]
+      }
+    }
+  },
   "gguf-q2": {
     "cases": {
       "code": {
