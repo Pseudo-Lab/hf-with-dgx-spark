@@ -1,0 +1,654 @@
+{
+  "gguf-q4": {
+    "cases": {
+      "code": {
+        "accepted": 0,
+        "decode_tok_s": {
+          "max": 48.24291332495857,
+          "median": 48.03295590272078,
+          "min": 48.003961271764794
+        },
+        "e2e_tok_s": 41.322527745858714,
+        "original_common_prefix": [
+          16,
+          16,
+          16
+        ],
+        "prompt_ms": {
+          "max": 451.994,
+          "median": 451.951,
+          "min": 451.161
+        },
+        "proposed": 0,
+        "stable": true,
+        "total_ms": {
+          "max": 3098.497589,
+          "median": 3097.583981,
+          "min": 3087.131265
+        }
+      },
+      "short": {
+        "accepted": 0,
+        "decode_tok_s": {
+          "max": 48.67407227984755,
+          "median": 48.62498497219952,
+          "min": 48.56882585054722
+        },
+        "e2e_tok_s": 46.90657805574323,
+        "original_common_prefix": [
+          25,
+          25,
+          25
+        ],
+        "prompt_ms": {
+          "max": 115.895,
+          "median": 115.454,
+          "min": 115.282
+        },
+        "proposed": 0,
+        "stable": true,
+        "total_ms": {
+          "max": 2731.738548,
+          "median": 2728.82835,
+          "min": 2727.453299
+        }
+      }
+    },
+    "draft_file_bytes": 0,
+    "file_bytes": 32897838496,
+    "public": {
+      "at_limit": 24,
+      "decode_tok_s": {
+        "max": 50.10185386768889,
+        "median": 49.492046584310835,
+        "min": 48.14561229986973
+      },
+      "e2e_tok_s": 48.66251817080873,
+      "mean_decode": 49.431830814081124,
+      "median_e2e": 48.734859402757664,
+      "outputs": 12288,
+      "same_ids_as_first": 24,
+      "total_ms": {
+        "max": 10807.301802,
+        "median": 10505.827063,
+        "min": 10383.33248
+      },
+      "ttft_ms": {
+        "max": 198.095036,
+        "median": 180.1930435,
+        "min": 171.392974
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 19,
+        "correct_to_wrong": 6,
+        "identical": 16,
+        "mcnemar_p": 0.75390625,
+        "terminated": 32,
+        "wrong_to_correct": 4
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 37,
+          "Education": 27,
+          "Information-Technology": 40,
+          "korean-history": 15,
+          "math": 7
+        },
+        "correct": 126,
+        "correct_to_wrong": 30,
+        "mcnemar_p": 0.0010650196345523,
+        "other": 61,
+        "same_first": 171,
+        "wrong_to_correct": 9
+      },
+      "natural": {
+        "both_parsed": {
+          "baseline_correct": 146,
+          "correct": 138,
+          "correct_to_wrong": 16,
+          "count": 201,
+          "mcnemar_p": 0.15158963203430176,
+          "wrong_to_correct": 8
+        },
+        "correct": 144,
+        "correct_to_wrong": 21,
+        "mcnemar_p": 0.31050465907901525,
+        "other": 36,
+        "recovered_after_nonletter": 19,
+        "same": 192,
+        "terminated": 188,
+        "tokens": 2400,
+        "wrong_to_correct": 14
+      }
+    },
+    "text_bpw": 4.738901933249829,
+    "text_bytes": 32886833664,
+    "wiki": {
+      "accuracy": 0.5642709739536168,
+      "agreement": 0.9050486959976031,
+      "kl_positions": 1280,
+      "mean_kl": 0.08449996969042237,
+      "nll": 2.0251469989278084,
+      "ppl": 7.577224706681572,
+      "targets": 297047
+    }
+  },
+  "krew-balanced": {
+    "cases": {
+      "code": {
+        "decode_tok_s": {
+          "max": 27.580045602728056,
+          "median": 27.327046771327176,
+          "min": 27.102012082741094
+        },
+        "e2e_tok_s": 25.198879176296987,
+        "original_common_prefix": [
+          13,
+          13,
+          13
+        ],
+        "prompt_ms": {
+          "max": 437.582816,
+          "median": 432.112766,
+          "min": 424.102923
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 5123.652928,
+          "median": 5079.591005,
+          "min": 5028.948954
+        }
+      },
+      "short": {
+        "decode_tok_s": {
+          "max": 27.643412803984123,
+          "median": 27.31847189160245,
+          "min": 27.15656314550369
+        },
+        "e2e_tok_s": 26.92753469310594,
+        "original_common_prefix": [
+          1,
+          1,
+          1
+        ],
+        "prompt_ms": {
+          "max": 104.559503,
+          "median": 103.01129,
+          "min": 102.865786
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 4779.533164,
+          "median": 4753.498657,
+          "min": 4697.313561
+        }
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 12,
+        "correct_to_wrong": 10,
+        "identical": 10,
+        "mcnemar_p": 0.01171875,
+        "terminated": 32,
+        "wrong_to_correct": 1
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 37,
+          "Education": 34,
+          "Information-Technology": 39,
+          "korean-history": 14,
+          "math": 4
+        },
+        "correct": 128,
+        "correct_to_wrong": 30,
+        "mcnemar_p": 0.00432400493446039,
+        "other": 63,
+        "same_first": 148,
+        "wrong_to_correct": 11
+      },
+      "natural": {
+        "both_parsed": {
+          "baseline_correct": 148,
+          "correct": 135,
+          "correct_to_wrong": 23,
+          "count": 198,
+          "mcnemar_p": 0.03508203336969018,
+          "wrong_to_correct": 10
+        },
+        "correct": 136,
+        "correct_to_wrong": 26,
+        "mcnemar_p": 0.020073851919732988,
+        "other": 48,
+        "recovered_after_nonletter": 9,
+        "same": 183,
+        "terminated": 190,
+        "tokens": 2312,
+        "wrong_to_correct": 11
+      }
+    },
+    "text_bpw": 3.9026060502133135,
+    "text_bytes": 27083142432,
+    "wiki": {
+      "accuracy": 0.5609415345046407,
+      "agreement": 0.8514275518688962,
+      "kl_positions": 1280,
+      "mean_kl": 0.2025514532504981,
+      "nll": 2.042137081154652,
+      "ppl": 7.707062229334471,
+      "targets": 297047
+    }
+  },
+  "krew-compact-fast": {
+    "cases": {
+      "code": {
+        "decode_tok_s": {
+          "max": 54.780500403299,
+          "median": 54.649413510605555,
+          "min": 54.63676307369257
+        },
+        "e2e_tok_s": 46.05877534990074,
+        "original_common_prefix": [
+          1,
+          1,
+          1
+        ],
+        "prompt_ms": {
+          "max": 461.503788,
+          "median": 459.413649,
+          "min": 455.068117
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 2786.000541,
+          "median": 2779.057824,
+          "min": 2777.816838
+        }
+      },
+      "short": {
+        "decode_tok_s": {
+          "max": 55.73842127078432,
+          "median": 55.44700634969992,
+          "min": 54.82432797505404
+        },
+        "e2e_tok_s": 53.37431942874407,
+        "original_common_prefix": [
+          1,
+          1,
+          1
+        ],
+        "prompt_ms": {
+          "max": 110.466053,
+          "median": 109.75792,
+          "min": 107.61389
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 2426.319448,
+          "median": 2398.157042,
+          "min": 2389.043653
+        }
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 17,
+        "correct_to_wrong": 8,
+        "identical": 11,
+        "mcnemar_p": 0.3876953125,
+        "terminated": 32,
+        "wrong_to_correct": 4
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 27,
+          "Education": 16,
+          "Information-Technology": 30,
+          "korean-history": 11,
+          "math": 2
+        },
+        "correct": 86,
+        "correct_to_wrong": 66,
+        "mcnemar_p": 1.1901876782304671e-14,
+        "other": 130,
+        "same_first": 100,
+        "wrong_to_correct": 5
+      },
+      "natural": {
+        "both_parsed": {
+          "baseline_correct": 145,
+          "correct": 128,
+          "correct_to_wrong": 25,
+          "count": 192,
+          "mcnemar_p": 0.004551384132355452,
+          "wrong_to_correct": 8
+        },
+        "correct": 130,
+        "correct_to_wrong": 31,
+        "mcnemar_p": 0.0014504910141113214,
+        "other": 53,
+        "recovered_after_nonletter": 44,
+        "same": 172,
+        "terminated": 138,
+        "tokens": 3911,
+        "wrong_to_correct": 10
+      }
+    },
+    "text_bpw": 3.485651259195799,
+    "text_bytes": 24189576992,
+    "wiki": {
+      "accuracy": 0.5533501432433251,
+      "agreement": 0.8058691048891253,
+      "kl_positions": 1280,
+      "mean_kl": 0.3232348285302099,
+      "nll": 2.108817332044274,
+      "ppl": 8.238492120116817,
+      "targets": 297047
+    }
+  },
+  "krew-extended": {
+    "cases": {
+      "code": {
+        "decode_tok_s": {
+          "max": 54.52652452080584,
+          "median": 54.14660330898428,
+          "min": 53.56956488988155
+        },
+        "e2e_tok_s": 45.81786206417365,
+        "original_common_prefix": [
+          1,
+          1,
+          1
+        ],
+        "prompt_ms": {
+          "max": 448.118105,
+          "median": 445.719709,
+          "min": 445.450739
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 2816.594755,
+          "median": 2793.67029,
+          "min": 2774.694883
+        }
+      },
+      "short": {
+        "decode_tok_s": {
+          "max": 55.3929416516748,
+          "median": 54.72051911727797,
+          "min": 54.25364801796269
+        },
+        "e2e_tok_s": 52.63981307385238,
+        "original_common_prefix": [
+          2,
+          2,
+          2
+        ],
+        "prompt_ms": {
+          "max": 110.665322,
+          "median": 109.815204,
+          "min": 107.732508
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 2450.744547,
+          "median": 2431.619577,
+          "min": 2400.547836
+        }
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 19,
+        "correct_to_wrong": 6,
+        "identical": 15,
+        "mcnemar_p": 0.75390625,
+        "terminated": 32,
+        "wrong_to_correct": 4
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 25,
+          "Education": 12,
+          "Information-Technology": 25,
+          "korean-history": 9,
+          "math": 3
+        },
+        "correct": 74,
+        "correct_to_wrong": 78,
+        "mcnemar_p": 6.403904916571207e-18,
+        "other": 147,
+        "same_first": 88,
+        "wrong_to_correct": 5
+      },
+      "natural": {
+        "both_parsed": {
+          "baseline_correct": 141,
+          "correct": 130,
+          "correct_to_wrong": 20,
+          "count": 188,
+          "mcnemar_p": 0.06142834573984146,
+          "wrong_to_correct": 9
+        },
+        "correct": 134,
+        "correct_to_wrong": 30,
+        "mcnemar_p": 0.0137181850586785,
+        "other": 50,
+        "recovered_after_nonletter": 60,
+        "same": 165,
+        "terminated": 138,
+        "tokens": 4004,
+        "wrong_to_correct": 13
+      }
+    },
+    "text_bpw": 3.867624239008359,
+    "text_bytes": 26840377120,
+    "wiki": {
+      "accuracy": 0.5552488326763105,
+      "agreement": 0.8235060444980087,
+      "kl_positions": 1280,
+      "mean_kl": 0.2637641333680055,
+      "nll": 2.0956397294654265,
+      "ppl": 8.13064071725922,
+      "targets": 297047
+    }
+  },
+  "krew-lossless-plus": {
+    "cases": {
+      "code": {
+        "decode_tok_s": {
+          "max": 30.362499870272035,
+          "median": 29.951071333206997,
+          "min": 29.73687533317125
+        },
+        "e2e_tok_s": 26.52641619344236,
+        "original_common_prefix": [
+          128,
+          128,
+          128
+        ],
+        "prompt_ms": {
+          "max": 593.881159,
+          "median": 591.207254,
+          "min": 585.062898
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 4864.781296,
+          "median": 4825.378561,
+          "min": 4774.067217
+        }
+      },
+      "short": {
+        "decode_tok_s": {
+          "max": 30.448772842036735,
+          "median": 30.326681539976107,
+          "min": 30.099728584608904
+        },
+        "e2e_tok_s": 29.35547834172875,
+        "original_common_prefix": [
+          128,
+          128,
+          128
+        ],
+        "prompt_ms": {
+          "max": 176.33898,
+          "median": 174.538217,
+          "min": 172.539356
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 4395.765473,
+          "median": 4360.34455,
+          "min": 4345.535075
+        }
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 21,
+        "correct_to_wrong": 0,
+        "identical": 32,
+        "mcnemar_p": 1.0,
+        "terminated": 31,
+        "wrong_to_correct": 0
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 43,
+          "Education": 36,
+          "Information-Technology": 40,
+          "korean-history": 22,
+          "math": 6
+        },
+        "correct": 147,
+        "correct_to_wrong": 0,
+        "mcnemar_p": 1.0,
+        "other": 41,
+        "same_first": 250,
+        "wrong_to_correct": 0
+      },
+      "natural": {
+        "both_parsed": {
+          "baseline_correct": 151,
+          "correct": 151,
+          "correct_to_wrong": 0,
+          "count": 214,
+          "mcnemar_p": 1.0,
+          "wrong_to_correct": 0
+        },
+        "correct": 151,
+        "correct_to_wrong": 0,
+        "mcnemar_p": 1.0,
+        "other": 36,
+        "recovered_after_nonletter": 5,
+        "same": 250,
+        "terminated": 199,
+        "tokens": 2080,
+        "wrong_to_correct": 0
+      }
+    },
+    "text_bpw": 12.376410789494964,
+    "text_bytes": 85889298560,
+    "wiki": {
+      "accuracy": 0.5654896363201782,
+      "agreement": 1.0,
+      "kl_positions": 1280,
+      "mean_kl": 0.0,
+      "nll": 2.0206335702609897,
+      "ppl": 7.543102505461459,
+      "targets": 297047
+    }
+  },
+  "krew-reference": {
+    "cases": {
+      "code": {
+        "decode_tok_s": {
+          "max": 12.583331961618041,
+          "median": 12.452832826733529,
+          "min": 12.36689504533196
+        },
+        "e2e_tok_s": 11.505535230752916,
+        "original_common_prefix": [
+          128,
+          128,
+          128
+        ],
+        "prompt_ms": {
+          "max": 927.978893,
+          "median": 926.173671,
+          "min": 923.836301
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 11197.596819,
+          "median": 11125.08001,
+          "min": 11016.810971
+        }
+      },
+      "short": {
+        "decode_tok_s": {
+          "max": 12.828969104266145,
+          "median": 12.684947684630387,
+          "min": 12.613154180312955
+        },
+        "e2e_tok_s": 12.477160246240253,
+        "original_common_prefix": [
+          128,
+          128,
+          128
+        ],
+        "prompt_ms": {
+          "max": 248.065871,
+          "median": 246.628981,
+          "min": 245.33994
+        },
+        "stable": true,
+        "total_ms": {
+          "max": 10317.420399,
+          "median": 10258.744576,
+          "min": 10145.090077
+        }
+      }
+    },
+    "quality": {
+      "json": {
+        "correct": 21,
+        "correct_to_wrong": 0,
+        "identical": 32,
+        "mcnemar_p": 1.0,
+        "terminated": 31,
+        "wrong_to_correct": 0
+      },
+      "kmmlu": {
+        "by_subject": {
+          "Computer-Science": 43,
+          "Education": 36,
+          "Information-Technology": 40,
+          "korean-history": 22,
+          "math": 6
+        },
+        "correct": 147,
+        "correct_to_wrong": 0,
+        "mcnemar_p": 1.0,
+        "other": 41,
+        "same_first": 250,
+        "wrong_to_correct": 0
+      }
+    },
+    "text_bpw": 16.0,
+    "text_bytes": 111036131584,
+    "wiki": {
+      "accuracy": 0.5654896363201782,
+      "agreement": 1.0,
+      "kl_positions": 1280,
+      "mean_kl": 0.0,
+      "nll": 2.0206335702609897,
+      "ppl": 7.543102505461459,
+      "targets": 297047
+    }
+  }
+}

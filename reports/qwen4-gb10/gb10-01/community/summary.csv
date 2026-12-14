@@ -1,0 +1,13 @@
+profile,prompt,text_bpw,decode_tok_s,total_ms,wall_tok_s,stable,first,natural,json,ppl,public_median
+gguf-q4,short,4.7389,48.6250,2728.8283,46.9066,True,126,144,19,7.5772,49.4920
+gguf-q4,code,4.7389,48.0330,3097.5840,41.3225,True,126,144,19,7.5772,49.4920
+krew-balanced,short,3.9026,27.3185,4753.4987,26.9275,True,128,136,12,7.7071,
+krew-balanced,code,3.9026,27.3270,5079.5910,25.1989,True,128,136,12,7.7071,
+krew-compact-fast,short,3.4857,55.4470,2398.1570,53.3743,True,86,130,17,8.2385,
+krew-compact-fast,code,3.4857,54.6494,2779.0578,46.0588,True,86,130,17,8.2385,
+krew-extended,short,3.8676,54.7205,2431.6196,52.6398,True,74,134,19,8.1306,
+krew-extended,code,3.8676,54.1466,2793.6703,45.8179,True,74,134,19,8.1306,
+krew-lossless-plus,short,12.3764,30.3267,4360.3445,29.3555,True,147,151,21,7.5431,
+krew-lossless-plus,code,12.3764,29.9511,4825.3786,26.5264,True,147,151,21,7.5431,
+krew-reference,short,16.0000,12.6849,10258.7446,12.4772,True,147,,21,7.5431,
+krew-reference,code,16.0000,12.4528,11125.0800,11.5055,True,147,,21,7.5431,
