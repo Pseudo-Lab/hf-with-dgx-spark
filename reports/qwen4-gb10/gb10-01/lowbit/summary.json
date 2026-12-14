@@ -1366,6 +1366,204 @@
     "peak_gib": 26.487639904022217,
     "ppl_increase": 0.021677317268034457
   },
+  "channel-3": {
+    "bytes": 20963257352,
+    "model_bpw": 2.9966433348997557,
+    "logits": 222743040,
+    "cache_values": 45736000,
+    "quality": {
+      "kmmlu": {
+        "correct": 114,
+        "wrong_to_correct": 17,
+        "correct_to_wrong": 50,
+        "mcnemar_p": 6.737973666915461e-05,
+        "same_first": 124,
+        "other": 70,
+        "by_subject": {
+          "Computer-Science": 31,
+          "Information-Technology": 32,
+          "Education": 30,
+          "korean-history": 15,
+          "math": 6
+        }
+      },
+      "json": {
+        "correct": 12,
+        "wrong_to_correct": 1,
+        "correct_to_wrong": 10,
+        "mcnemar_p": 0.01171875,
+        "identical": 5,
+        "terminated": 32
+      },
+      "choice": {
+        "correct": 137,
+        "wrong_to_correct": 26,
+        "correct_to_wrong": 53,
+        "mcnemar_p": 0.0031830106288350717,
+        "same": 149
+      },
+      "leading": {
+        "correct": 123,
+        "wrong_to_correct": 20,
+        "correct_to_wrong": 48,
+        "mcnemar_p": 0.0009143907212875583,
+        "both_parsed": {
+          "count": 195,
+          "baseline_correct": 145,
+          "correct": 123,
+          "wrong_to_correct": 20,
+          "correct_to_wrong": 42,
+          "mcnemar_p": 0.007148733833163067
+        },
+        "same": 156,
+        "other": 51,
+        "terminated": 173,
+        "recovered_after_nonletter": 10,
+        "tokens": 3037
+      }
+    },
+    "wiki": {
+      "targets": 297047,
+      "nll": 2.1324925008513484,
+      "ppl": 8.43586703479683,
+      "accuracy": 0.5481354802438672,
+      "agreement": 0.774927873366841,
+      "kl_positions": 1280,
+      "mean_kl": 0.4321408037389781
+    },
+    "timing": {
+      "short": {
+        "32": {
+          "ttft_ms": {
+            "median": 107.042489,
+            "min": 106.671367,
+            "max": 108.007438
+          },
+          "decode_tok_s": {
+            "median": 47.325178398022956,
+            "min": 46.2918647628089,
+            "max": 47.63866172205224
+          },
+          "total_ms": {
+            "median": 763.117392,
+            "min": 757.842935,
+            "max": 776.400076
+          }
+        },
+        "128": {
+          "ttft_ms": {
+            "median": 106.913465,
+            "min": 105.734771,
+            "max": 108.922818
+          },
+          "decode_tok_s": {
+            "median": 46.949492700250914,
+            "min": 46.457281037965515,
+            "max": 47.58981236043339
+          },
+          "total_ms": {
+            "median": 2810.84302,
+            "min": 2777.675572,
+            "max": 2840.681192
+          }
+        }
+      },
+      "code": {
+        "32": {
+          "ttft_ms": {
+            "median": 442.302917,
+            "min": 439.427944,
+            "max": 446.468984
+          },
+          "decode_tok_s": {
+            "median": 46.17855842031625,
+            "min": 45.643954144287356,
+            "max": 47.07109659883221
+          },
+          "total_ms": {
+            "median": 1110.8109,
+            "min": 1100.947398,
+            "max": 1125.714137
+          }
+        },
+        "128": {
+          "ttft_ms": {
+            "median": 436.004184,
+            "min": 433.956703,
+            "max": 447.468525
+          },
+          "decode_tok_s": {
+            "median": 47.32446196397186,
+            "min": 46.758705995461405,
+            "max": 47.81642566654118
+          },
+          "total_ms": {
+            "median": 3131.14543,
+            "min": 3090.023126,
+            "max": 3152.145285
+          }
+        }
+      }
+    },
+    "forced": {
+      "short": {
+        "128": {
+          "ttft_ms": {
+            "median": 106.560102,
+            "min": 106.0013,
+            "max": 107.707484
+          },
+          "decode_tok_s": {
+            "median": 47.542301812149965,
+            "min": 47.52858432775972,
+            "max": 47.988316001307595
+          },
+          "total_ms": {
+            "median": 2778.717011,
+            "min": 2752.592382,
+            "max": 2779.086757
+          }
+        }
+      },
+      "code": {
+        "128": {
+          "ttft_ms": {
+            "median": 433.671181,
+            "min": 433.642924,
+            "max": 441.82021
+          },
+          "decode_tok_s": {
+            "median": 47.43999440524831,
+            "min": 47.36116716484455,
+            "max": 47.45748220643362
+          },
+          "total_ms": {
+            "median": 3115.26639,
+            "min": 3110.783199,
+            "max": 3117.972883
+          }
+        }
+      }
+    },
+    "vs_original": {
+      "short": {
+        "decode_speedup": 3.70119718799762,
+        "total_speedup": 3.6497038443648124,
+        "first_difference": 3,
+        "positional_mismatches": 126
+      },
+      "code": {
+        "decode_speedup": 3.800296898098279,
+        "total_speedup": 3.553038419553703,
+        "first_difference": 22,
+        "positional_mismatches": 105
+      }
+    },
+    "expert_bpw": 2.7942708333333335,
+    "state_ratio": 0.18729021046429306,
+    "peak_gib": 19.977874279022217,
+    "ppl_increase": 0.11835508382512105
+  },
   "channel-4": {
     "bytes": 27952499736,
     "model_bpw": 3.995737441988063,
@@ -1563,5 +1761,203 @@
     "state_ratio": 0.24973359200110515,
     "peak_gib": 26.487639904022217,
     "ppl_increase": 0.02516046619114265
+  },
+  "coupled-4": {
+    "bytes": 27952499736,
+    "model_bpw": 3.995737441988063,
+    "logits": 233420800,
+    "cache_values": 45736000,
+    "quality": {
+      "kmmlu": {
+        "correct": 132,
+        "wrong_to_correct": 12,
+        "correct_to_wrong": 27,
+        "mcnemar_p": 0.023702702470473014,
+        "same_first": 167,
+        "other": 53,
+        "by_subject": {
+          "Computer-Science": 42,
+          "Information-Technology": 40,
+          "Education": 31,
+          "korean-history": 12,
+          "math": 7
+        }
+      },
+      "json": {
+        "correct": 19,
+        "wrong_to_correct": 3,
+        "correct_to_wrong": 5,
+        "mcnemar_p": 0.7265625,
+        "identical": 17,
+        "terminated": 32
+      },
+      "choice": {
+        "correct": 149,
+        "wrong_to_correct": 18,
+        "correct_to_wrong": 33,
+        "mcnemar_p": 0.04887389231827033,
+        "same": 176
+      },
+      "leading": {
+        "correct": 140,
+        "wrong_to_correct": 12,
+        "correct_to_wrong": 23,
+        "mcnemar_p": 0.0895310789346695,
+        "both_parsed": {
+          "count": 204,
+          "baseline_correct": 149,
+          "correct": 139,
+          "wrong_to_correct": 11,
+          "correct_to_wrong": 21,
+          "mcnemar_p": 0.11018416518345475
+        },
+        "same": 190,
+        "other": 42,
+        "terminated": 201,
+        "recovered_after_nonletter": 9,
+        "tokens": 2016
+      }
+    },
+    "wiki": {
+      "targets": 297047,
+      "nll": 2.045513089288085,
+      "ppl": 7.733125303927145,
+      "accuracy": 0.5609920315640285,
+      "agreement": 0.856113678980094,
+      "kl_positions": 1280,
+      "mean_kl": 0.1650354387734046
+    },
+    "timing": {
+      "short": {
+        "32": {
+          "ttft_ms": {
+            "median": 110.711195,
+            "min": 110.001241,
+            "max": 110.874104
+          },
+          "decode_tok_s": {
+            "median": 43.5646954249082,
+            "min": 43.16762897268052,
+            "max": 43.856293570316936
+          },
+          "total_ms": {
+            "median": 821.65935,
+            "min": 817.636443,
+            "max": 829.071037
+          }
+        },
+        "128": {
+          "ttft_ms": {
+            "median": 112.32187,
+            "min": 111.615402,
+            "max": 112.862065
+          },
+          "decode_tok_s": {
+            "median": 43.64129535140314,
+            "min": 43.46698948187363,
+            "max": 43.729079160633034
+          },
+          "total_ms": {
+            "median": 3022.483772,
+            "min": 3017.187751,
+            "max": 3033.452044
+          }
+        }
+      },
+      "code": {
+        "32": {
+          "ttft_ms": {
+            "median": 457.969633,
+            "min": 453.370808,
+            "max": 458.724246
+          },
+          "decode_tok_s": {
+            "median": 43.02229448191291,
+            "min": 42.95306477045051,
+            "max": 43.32184967058792
+          },
+          "total_ms": {
+            "median": 1178.592274,
+            "min": 1169.014432,
+            "max": 1180.508822
+          }
+        },
+        "128": {
+          "ttft_ms": {
+            "median": 454.047693,
+            "min": 451.161083,
+            "max": 455.535842
+          },
+          "decode_tok_s": {
+            "median": 43.252741357470086,
+            "min": 43.017842083908675,
+            "max": 43.402589309485805
+          },
+          "total_ms": {
+            "median": 3391.842301,
+            "min": 3380.221679,
+            "max": 3403.539106
+          }
+        }
+      }
+    },
+    "forced": {
+      "short": {
+        "128": {
+          "ttft_ms": {
+            "median": 110.323408,
+            "min": 110.101023,
+            "max": 114.020839
+          },
+          "decode_tok_s": {
+            "median": 44.31071889715921,
+            "min": 43.55857285690652,
+            "max": 44.515411903332115
+          },
+          "total_ms": {
+            "median": 2976.521824,
+            "min": 2963.125405,
+            "max": 3029.716339
+          }
+        }
+      },
+      "code": {
+        "128": {
+          "ttft_ms": {
+            "median": 451.011571,
+            "min": 449.517785,
+            "max": 454.078713
+          },
+          "decode_tok_s": {
+            "median": 44.100329519190055,
+            "min": 43.33567350747435,
+            "max": 44.26533296542917
+          },
+          "total_ms": {
+            "median": 3330.883176,
+            "min": 3318.653378,
+            "max": 3384.767231
+          }
+        }
+      }
+    },
+    "vs_original": {
+      "short": {
+        "decode_speedup": 3.4404001054163396,
+        "total_speedup": 3.394143806837286,
+        "first_difference": 2,
+        "positional_mismatches": 127
+      },
+      "code": {
+        "decode_speedup": 3.4733254641157503,
+        "total_speedup": 3.2799520209769324,
+        "first_difference": 22,
+        "positional_mismatches": 106
+      }
+    },
+    "expert_bpw": 3.894270833333333,
+    "state_ratio": 0.24973359200110515,
+    "peak_gib": 26.487639904022217,
+    "ppl_increase": 0.02519159700244078
   }
 }
