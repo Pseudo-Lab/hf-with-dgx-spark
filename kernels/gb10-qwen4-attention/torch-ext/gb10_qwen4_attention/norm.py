@@ -88,7 +88,7 @@ def rms(original, x):
     return original(x)
 
 
-@triton.jit(do_not_specialize=["tokens"])
+@triton.jit(do_not_specialize=["tokens", "row_stride", "angle_stride"])
 def _rope(
     X,
     W,
@@ -96,6 +96,8 @@ def _rope(
     Sin,
     Y,
     tokens,
+    row_stride,
+    angle_stride,
     WIDTH: tl.constexpr,
     LANES: tl.constexpr,
     HEADS: tl.constexpr,
@@ -105,6 +107,11 @@ def _rope(
     TRANSPOSE: tl.constexpr,
 ):
     row = tl.program_id(0)
+    batch = tl.program_id(1)
+    X += batch * row_stride
+    Cos += batch * angle_stride
+    Sin += batch * angle_stride
+    Y += batch * tokens * HEADS * WIDTH
     t = row // HEADS
     h = row % HEADS
     ptr = X + t * PITCH + h * PACK
@@ -129,20 +136,22 @@ def _rope(
 
 
 def _rotary(x, weight, cos, sin, transpose):
-    _, tokens, heads, width = x.shape
-    n = lanes(width, tokens * heads)
+    batch, tokens, heads, width = x.shape
+    n = lanes(width, batch * tokens * heads)
     y = torch.empty(
-        (1, heads, tokens, width) if transpose else x.shape,
+        (batch, heads, tokens, width) if transpose else x.shape,
         dtype=x.dtype,
         device=x.device,
     )
-    _rope[(tokens * heads,)](
+    _rope[(tokens * heads, batch)](
         x,
         weight,
         cos,
         sin,
         y,
         tokens,
+        x.stride(0) if batch > 1 else 0,
+        cos.stride(0) if cos.size(0) > 1 else 0,
         width,
         n,
         heads,

@@ -14,8 +14,11 @@ def _silu(table, x):
     return tl.load(table + index)
 
 
-@triton.jit(do_not_specialize=["time_stride", "channel_stride"])
-def _causal(X, W, Table, Y, time_stride, channel_stride):
+@triton.jit(do_not_specialize=["time_stride", "channel_stride", "row_stride"])
+def _causal(X, W, Table, Y, time_stride, channel_stride, row_stride):
+    start = tl.program_id(1) * row_stride
+    X += start
+    Y += start
     pid = tl.program_id(0)
     t = pid // 32
     col = pid % 32 * 256 + tl.arange(0, 256)
@@ -55,14 +58,15 @@ def _decode(X, State, W, Table, Y):
 def _run(x, weight, table):
     # Produce channel-last storage for the following Q/K/V split.
     n = x.size(-1)
-    y = torch.empty((1, n, 8192), dtype=x.dtype, device=x.device)
-    _causal[(32 * n,)](
+    y = torch.empty((x.size(0), n, 8192), dtype=x.dtype, device=x.device)
+    _causal[(32 * n, x.size(0))](
         x,
         weight,
         table,
         y,
         x.stride(-1),
         x.stride(-2),
+        8192 * n,
         num_warps=4,
         enable_fp_fusion=False,
     )
@@ -89,8 +93,9 @@ def causal(
         and kwargs.get("seq_idx") is None
         and kwargs.get("cu_seqlens") is None
         and x.ndim == 3
-        and x.shape[:2] == (1, 8192)
-        and 0 < x.size(-1) <= 8196
+        and x.size(0) in BATCHES
+        and x.size(1) == 8192
+        and 0 < x.size(-1) <= 8192 // x.size(0) + 4
         and x.dtype == torch.bfloat16
         and not x.is_neg()
         and (x.is_contiguous() or x.transpose(1, 2).is_contiguous())

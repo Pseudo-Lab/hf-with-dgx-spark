@@ -10,7 +10,20 @@ from .runtime import BATCHES, supported, tensor
 
 @triton.jit
 def _fused(
-    Q, K, V, Decay, Beta, State, Out, Next, C: tl.constexpr, BATCH: tl.constexpr
+    Q,
+    K,
+    V,
+    Decay,
+    Beta,
+    State,
+    Out,
+    Next,
+    Lookup,
+    Keys,
+    Sigmoid,
+    C: tl.constexpr,
+    BATCH: tl.constexpr,
+    RAW: tl.constexpr,
 ):
     pid = tl.program_id(0)
     h = pid // (128 // C)
@@ -18,8 +31,15 @@ def _fused(
     col = (pid % (128 // C)) * C + tl.arange(0, C)
     off = (h * 128 + row[:, None]) * 128 + col[None, :]
     prev = tl.load(State + off)
-    beta = tl.load(Beta + h).to(tl.float32)
-    decay = tl.load(Decay + h)
+    if RAW:
+        index = tl.load(Beta + h).to(tl.uint16, bitcast=True).to(tl.int32)
+        beta = tl.load(Sigmoid + index).to(tl.float32)
+        a = tl.load(Decay + h).to(tl.uint16, bitcast=True).to(tl.int32)
+        key_index = tl.load(Keys + a)
+        decay = tl.load(Lookup + key_index * 32 + h % 32)
+    else:
+        beta = tl.load(Beta + h).to(tl.float32)
+        decay = tl.load(Decay + h)
     # In decode, Q/K/V are three views into one [batch,1,8192] tensor.
     if BATCH:
         base = (h // 32) * 8192
@@ -43,12 +63,14 @@ def _fused(
     tl.store(Out + h * 128 + col, y)
 
 
-def _recurrent(query, key, value, g, beta, initial_state):
+def _recurrent(query, key, value, g, beta, initial_state, *, coefficients=None):
     out = torch.empty_like(value, memory_format=torch.contiguous_format)
     state = torch.empty_like(initial_state)
-    # Keep the exact ATen exponential. This is the only computation of
-    # the 32 decay coefficients per row, not a second pass over the states.
-    decay = g.exp()
+    # In the full adapter, g and beta are the two raw projections. Each
+    # tile looks up the verified decay and sigmoid. The standalone rule
+    # instead receives g and beta from Transformers and computes exp(g).
+    raw = coefficients is not None
+    decay = g if raw else g.exp()
     _fused[(256 * query.size(0),)](
         query,
         key,
@@ -58,8 +80,10 @@ def _recurrent(query, key, value, g, beta, initial_state):
         initial_state,
         out,
         state,
+        *(coefficients if raw else (None, None, None)),
         16,
         query.size(0) > 1,
+        raw,
         num_warps=1,
         enable_fp_fusion=False,
     )

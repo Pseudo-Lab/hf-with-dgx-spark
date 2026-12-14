@@ -4,7 +4,7 @@ import torch
 import triton
 import triton.language as tl
 
-from .runtime import supported, tensor
+from .runtime import BATCHES, supported, tensor
 
 
 @triton.jit
@@ -21,8 +21,18 @@ def _unit(x):
     return x * tl.rsqrt(tl.sum(total, axis=0) + 1.0e-6)
 
 
-@triton.jit(do_not_specialize=["tokens", "padded", "time_stride", "channels"])
-def _pack(Q, K, V, Beta, Qout, Kout, KB, VB, tokens, padded, time_stride, channels):
+@triton.jit(
+    do_not_specialize=["tokens", "padded", "time_stride", "channels", "row_stride"]
+)
+def _pack(
+    Q, K, V, Beta, Qout, Kout, KB, VB, tokens, padded, time_stride, channels, row_stride
+):
+    row = tl.program_id(1)
+    src = row * row_stride
+    Q += src
+    K += src
+    V += src
+    Beta += row * tokens * 32
     pid = tl.program_id(0)
     t = pid % padded
     h = pid // padded
@@ -41,7 +51,7 @@ def _pack(Q, K, V, Beta, Qout, Kout, KB, VB, tokens, padded, time_stride, channe
             mask=t < tokens,
             other=0.0,
         ).to(tl.float32)
-        dst = (head * padded + t) * 128 + col
+        dst = ((row * 32 + head) * padded + t) * 128 + col
         tl.store(Qout + dst, q)
         tl.store(Kout + dst, k)
         tl.store(KB + dst, k * beta)
@@ -75,27 +85,28 @@ def _state(State, Update, Decay, chunks, index):
 def _read(Inter, Intra, Result, tokens, index):
     i = tl.program_id(0)
     t = index * 64 + i % 64
-    h = i // 64
+    h = (i // 64) % 32
+    row = i // 2048
     col = tl.arange(0, 128)
     a = tl.load(Inter + i * 128 + col)
     b = tl.load(Intra + i * 128 + col)
-    tl.store(Result + (t * 32 + h) * 128 + col, a + b, mask=t < tokens)
+    tl.store(Result + ((row * tokens + t) * 32 + h) * 128 + col, a + b, mask=t < tokens)
 
 
 def _inputs(query, key, value, g, beta):
-    tokens = query.size(1)
+    batch, tokens = query.shape[:2]
     chunks = triton.cdiv(tokens, 64)
     padded = chunks * 64
     decays = torch.nn.functional.pad(
         g.transpose(1, 2).contiguous(), (0, padded - tokens)
     )
-    cum = decays.view(1, 32, chunks, 64).cumsum(-1)
+    cum = decays.view(batch, 32, chunks, 64).cumsum(-1)
     device = query.device
-    shape = (1, 32, chunks, 64, 128)
+    shape = (batch, 32, chunks, 64, 128)
     q, k, kb, vb = [
         torch.empty(shape, dtype=torch.float32, device=device) for _ in range(4)
     ]
-    _pack[(16 * padded,)](
+    _pack[(16 * padded, batch)](
         query,
         key,
         value,
@@ -108,6 +119,7 @@ def _inputs(query, key, value, g, beta):
         padded,
         query.stride(1),
         query.stride(-1),
+        query.stride(0) if batch > 1 else 0,
         num_warps=1,
         enable_fp_fusion=False,
     )
@@ -115,7 +127,7 @@ def _inputs(query, key, value, g, beta):
 
 
 def _chunk(query, key, value, g, beta, initial_state):
-    tokens = query.size(1)
+    batch, tokens = query.shape[:2]
     q, k, kb, vb, cum = _inputs(query, key, value, g, beta)
     chunks = q.size(2)
     device = q.device
@@ -128,34 +140,34 @@ def _chunk(query, key, value, g, beta, initial_state):
     intra = (q @ kt).mul_(pair)
     mul_q = cum.exp()
     mul_k = (cum[..., -1:] - cum).exp_()
-    _scale[(32 * chunks * 64,)](
+    _scale[(batch * 32 * chunks * 64,)](
         q, k, kb, mul_q, mul_k, num_warps=1, enable_fp_fusion=False
     )
     values = torch.linalg.solve_triangular(system, vb, upper=False, unitriangular=True)
     keys = torch.linalg.solve_triangular(system, kb, upper=False, unitriangular=True)
     decay = cum[..., -1].exp()
-    out = torch.empty((1, tokens, 32, 128), device=device, dtype=query.dtype)
+    out = torch.empty((batch, tokens, 32, 128), device=device, dtype=query.dtype)
     state = initial_state
     if state is None:
-        state = torch.zeros((1, 32, 128, 128), device=device, dtype=torch.float32)
+        state = torch.zeros((batch, 32, 128, 128), device=device, dtype=torch.float32)
     for i in range(chunks):
         corrected = values[:, :, i] - keys[:, :, i] @ state
         inter = q[:, :, i] @ state
         local = intra[:, :, i] @ corrected
         update = kt[:, :, i] @ corrected
-        _read[(32 * 64,)](
+        _read[(batch * 32 * 64,)](
             inter, local, out, tokens, i, num_warps=1, enable_fp_fusion=False
         )
-        _state[(1024,)](
+        _state[(batch * 1024,)](
             state, update, decay, chunks, i, num_warps=4, enable_fp_fusion=False
         )
         state = update
     return out, state
 
 
-def _heads(x, device, tokens, heads):
+def _heads(x, device, batch, tokens, heads):
     return (
-        x.shape == (1, tokens, heads, 128)
+        x.shape == (batch, tokens, heads, 128)
         and x.device == device
         and x.dtype == torch.bfloat16
         and not x.is_neg()
@@ -182,24 +194,32 @@ def prefill(
     **kwargs,
 ):
     device = query.device
-    tokens = query.size(1)
+    batch, tokens = query.shape[:2]
     if (
         use_qk_l2norm_in_kernel
         and chunk_size == 64
         and kwargs.get("cu_seqlens") is None
         and kwargs.get("seq_idx") is None
-        and 1 <= tokens <= 8192
+        and batch in BATCHES
+        and 1 <= batch * tokens <= 8192
         and supported(query)
-        and _heads(query, device, tokens, 16)
-        and _heads(key, device, tokens, 16)
-        and _heads(value, device, tokens, 32)
+        and _heads(query, device, batch, tokens, 16)
+        and _heads(key, device, batch, tokens, 16)
+        and _heads(value, device, batch, tokens, 32)
         and (tokens == 1 or query.stride(1) == key.stride(1) == value.stride(1))
         and query.stride(-1) == key.stride(-1) == value.stride(-1)
-        and tensor(g, device, torch.float32, (1, tokens, 32))
-        and tensor(beta, device, torch.bfloat16, (1, tokens, 32))
+        and (
+            batch == 1
+            or (
+                query.stride(0) == key.stride(0) == value.stride(0)
+                and batch * query.stride(0) < 2**30
+            )
+        )
+        and tensor(g, device, torch.float32, (batch, tokens, 32))
+        and tensor(beta, device, torch.bfloat16, (batch, tokens, 32))
         and (
             initial_state is None
-            or tensor(initial_state, device, torch.float32, (1, 32, 128, 128))
+            or tensor(initial_state, device, torch.float32, (batch, 32, 128, 128))
         )
     ):
         y, state = _chunk(query, key, value, g, beta, initial_state)

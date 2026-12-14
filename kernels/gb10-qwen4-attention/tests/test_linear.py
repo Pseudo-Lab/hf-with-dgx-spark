@@ -58,17 +58,24 @@ def test_recurrent(gb10, same, case):
 
 @pytest.mark.parametrize("tokens", [1, 2, 4, 49, 63, 64, 65, 127, 128, 129, 257, 847])
 @torch.inference_mode()
-def test_prefill_state(gb10, same, tokens):
+@pytest.mark.parametrize("batch", [1, 2, 3, 4, 8])
+def test_prefill_state(gb10, same, tokens, batch):
     for layout in ("strided", "packed", "cached", "nonfinite"):
-        x = samples(1, 8192, tokens).transpose(1, 2)
+        x = samples(batch, 8192, tokens).transpose(1, 2)
         if layout == "packed":
-            x = samples(1, tokens, 8192)
+            x = samples(batch, tokens, 8192)
         if layout == "nonfinite":
             x.view(torch.int16).random_(-32768, 32768)
-        q, k, v = [a.view(1, tokens, -1, 128) for a in x.split((2048, 2048, 4096), -1)]
-        g = samples(1, tokens, 32).float().abs().neg()
-        beta = samples(1, tokens, 32).sigmoid()
-        s = state() if layout == "cached" else None
+        q, k, v = [
+            a.view(batch, tokens, -1, 128) for a in x.split((2048, 2048, 4096), -1)
+        ]
+        g = samples(batch, tokens, 32).float().abs().neg()
+        beta = samples(batch, tokens, 32).sigmoid()
+        s = (
+            torch.randn(batch, 32, 128, 128, device="cuda")
+            if layout == "cached"
+            else None
+        )
         expected = m.torch_chunk_gated_delta_rule(
             q,
             k,
@@ -96,10 +103,11 @@ def test_prefill_state(gb10, same, tokens):
 
 @pytest.mark.parametrize("case", ["base", "zero", "bits", "subnormal", "extreme"])
 @torch.inference_mode()
-def test_causal_conv_update(gb10, same, case):
+@pytest.mark.parametrize("batch", [1, 2, 3, 4, 8])
+def test_causal_conv_update(gb10, same, case, batch):
     w = samples(8192, 4)
-    x = samples(1, 49, 8192).transpose(1, 2)
-    s = samples(1, 8192, 4)
+    x = samples(batch, 49, 8192).transpose(1, 2)
+    s = samples(batch, 8192, 4)
     for t in (w, x, s):
         if case == "bits":
             t.view(torch.int16).random_(-32768, 32768)

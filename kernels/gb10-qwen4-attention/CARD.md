@@ -20,9 +20,12 @@ The tested stack is NVIDIA GB10 (SM 12.1), PyTorch 2.14.1+cu130
 also requires cuBLAS 13.1.1.3. The reference uses Transformers' built-in
 PyTorch paths with SDPA and no FLA or causal-conv1d extensions. Optimized
 calls require inference without autocast. The SDPA and expert kernels run
-synthetic bit checks once per device, operator and supported row count. A different dispatch choice or a
-failed check retains the original operator. No model output is recomputed
-to check or correct it on the hot path.
+synthetic bit checks once per device, operator and supported row count.
+A different dispatch choice or failed check retains the original operator.
+For unmodified, versioned DeltaNet parameters the combined convolution and
+recurrent path also checks all 65,536 BF16 inputs per head before using a
+compressed FP32 decay table. The 30 tables occupy 47.81 MiB, plus shared
+indexing storage. No model output is recomputed to check it on the hot path.
 
 After reviewing the code, use an explicit allowlist.
 
@@ -47,11 +50,16 @@ supports 1, 2, 3 or 4 batch rows with at most 1,048,576 keys in total, or
 For a stock, unquantized Qwen4 model in evaluation mode, wrap generation
 in `with torch.inference_mode(), k.optimize(model):`. The adapters are local
 to that model and restored on exit. Use one caller per model, a dynamic
-cache and batch size 1, 2, 3, 4 or 8. Batch sizes above one use the original
-sparse indexer, rotary embeddings and chunked prefill. Graph replay requires
-single-row decode. Leave the optional `graphs` flag off when using
-hooks, changing weights, modifying module configuration or sharing streams.
-The separate gated RMSNorm package is optional.
+cache and batch size 1, 2, 3, 4 or 8. Batched sparse indexing, rotary
+embeddings and chunked prefill support up to 8,192 input tokens in total.
+For short appends to a single-row cache the adapter passes shared KV views
+to the same efficient SDPA backend. The expert kernel reuses selected
+weights across 3, 4 or 8 token rows and restores the original top-k order.
+
+Keep weights and module configuration fixed inside the context. Load the
+model before entering inference mode for versioned weights. Graph replay
+requires single-row decode. Leave the optional `graphs` flag off when using
+hooks or sharing streams. The separate gated RMSNorm package is optional.
 
 Bit comparisons cover the pinned backend and tested inputs. New versions,
 other attention implementations and sampling configurations need independent

@@ -35,12 +35,51 @@ def _indexed_mm(X, W, Ids, Out, M: tl.constexpr, K: tl.constexpr):
     tl.store(Out + h * M + rows[:, None] + n[None, :], acc, mask=n[None, :] == 0)
 
 
-def _project(x, weight, ids):
+@triton.jit
+def _grouped_mm(X, W, Sorted, Positions, Out, M: tl.constexpr, K: tl.constexpr):
+    row = tl.program_id(0) * 16 + tl.arange(0, 16)
+    first = tl.program_id(1)
+    total = tl.num_programs(1)
+    expert = tl.load(Sorted + first)
+    prev = tl.load(Sorted + first - 1, mask=first > 0, other=-1)
+    # Only the first slot per expert computes a tile. Split long runs at
+    # multiples of 16 to keep at most 16 output columns in a warp.
+    if (first % 16 != 0) & (expert == prev):
+        return
+    valid = (expert >= 0) & (expert < 256)
+    w = W + expert * M * K
+    item = first + tl.arange(0, 16)
+    allowed = (item < total) & (item // 16 == first // 16)
+    choose = tl.load(Sorted + item, mask=allowed, other=-1)
+    live = allowed & (choose == expert)
+    slot = tl.load(Positions + item, mask=live, other=0).to(tl.int32)
+    src = slot // 8 if K == 2048 else slot
+    acc = tl.full((16, 16), 0.0, tl.float32)
+    for tile in range(K // 128):
+        col = tile * 128 + tl.arange(0, 128)
+        matrix = tl.load(w + row[:, None] * K + col[None, :], mask=valid, other=0.0)
+        v = tl.load(X + src[:, None] * K + col[None, :], mask=live[:, None], other=0.0)
+        acc = tl.dot(matrix, tl.trans(v), acc, out_dtype=tl.float32)
+    # Store in the original top-k order before gating and summation.
+    tl.store(Out + slot[None, :] * M + row[:, None], acc, mask=live[None, :])
+
+
+def _route(ids):
+    # Compute the permutation once per layer for both projections.
+    return ids.flatten().sort()
+
+
+def _project(x, weight, ids, route=None):
     _, m, k = weight.shape
     y = torch.empty((ids.numel(), m), dtype=x.dtype, device=x.device)
-    _indexed_mm[(m // 16, ids.numel())](
-        x, weight, ids, y, m, k, num_warps=1, num_stages=3
-    )
+    grid = (m // 16, ids.numel())
+    if route is None:
+        _indexed_mm[grid](x, weight, ids, y, m, k, num_warps=1, num_stages=3)
+    else:
+        labels, positions = route
+        _grouped_mm[grid](
+            x, weight, labels, positions, y, m, k, num_warps=1, num_stages=3
+        )
     return y
 
 
@@ -95,10 +134,11 @@ def experts(original, hidden_states, top_k_index, top_k_weights):
         )
         and qualified("experts", device, x.size(0))
     ):
-        up = _project(x, layer.gate_up_proj, ids)
+        route = _route(ids) if x.size(0) >= 3 else None
+        up = _project(x, layer.gate_up_proj, ids, route)
         middle = layer._apply_gate(up)
         if not tensor(middle, device, x.dtype, (x.size(0) * 8, 512)):
             return original(hidden_states, top_k_index, top_k_weights)
-        down = _project(middle, layer.down_proj, ids)
+        down = _project(middle, layer.down_proj, ids, route)
         return (down.view(-1, 8, 2048) * top_k_weights.unsqueeze(-1)).sum(1)
     return original(hidden_states, top_k_index, top_k_weights)

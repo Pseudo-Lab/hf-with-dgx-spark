@@ -109,11 +109,14 @@ def attention_output(x, gate):
         or gate.stride(-1) != 1
         or gate.stride(-2) != 512
         or gate.stride(-3) != 8192
+        or (gate.size(0) > 1 and gate.stride(0) != gate.size(1) * 8192)
     ):
         return (
-            x.reshape(1, x.size(1), -1).contiguous()
-            * gate.reshape(1, x.size(1), -1).sigmoid()
+            x.reshape(*x.shape[:2], -1).contiguous()
+            * gate.reshape(*x.shape[:2], -1).sigmoid()
         )
     y = torch.empty_like(x)
-    _gate[(x.size(1) * 16,)](x, gate, tables[1], y, num_warps=4, enable_fp_fusion=False)
-    return y.view(1, x.size(1), 4096)
+    _gate[(x.size(0) * x.size(1) * 16,)](
+        x, gate, tables[1], y, num_warps=4, enable_fp_fusion=False
+    )
+    return y.view(*x.shape[:2], 4096)

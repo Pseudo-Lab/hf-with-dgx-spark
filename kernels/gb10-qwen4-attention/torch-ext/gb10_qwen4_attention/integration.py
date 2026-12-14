@@ -8,7 +8,7 @@ from types import MethodType
 
 import torch
 
-from . import conv, delta, experts, gates, norm, prefill, qsa, sdpa
+from . import conv, delta, experts, gates, norm, prefill, qsa, sdpa, step
 from .runtime import BATCHES, supported, tensor
 
 FEATURES = frozenset(
@@ -26,17 +26,16 @@ FEATURES = frozenset(
 )
 
 
-def _eligible(x, position_embeddings, mask, cache, kwargs, *, allow_batched=False):
+def _eligible(x, position_embeddings, mask, cache, kwargs):
     from transformers.cache_utils import DynamicCache
 
     if (
         x.ndim != 3
         or x.size(0) not in BATCHES
-        or (x.size(0) != 1 and (not allow_batched or x.size(1) != 1))
         or x.shape[-1] != 2048
         or x.dtype != torch.bfloat16
         or not supported(x)
-        or not (1 <= x.size(1) <= 8192)
+        or not (1 <= x.size(0) * x.size(1) <= 8192)
         or any(
             kwargs.get(k) is not None
             for k in ("cu_seq_lens_q", "cu_seqlens", "seq_idx", "past_key_values")
@@ -70,6 +69,9 @@ def _rotated(layer, x, cos, sin, transpose, fast):
         and tensor(layer.weight, x.device, torch.bfloat16, (x.size(-1),))
         and x.stride(-1) == 1
         and x.stride(1) * x.size(1) < 2**31
+        and (x.size(0) == 1 or x.stride(0) * x.size(0) < 2**31)
+        and cos.shape == sin.shape
+        and cos.stride() == sin.stride()
         and x.dtype == torch.bfloat16
         and not x.is_neg()
     ):
@@ -106,14 +108,16 @@ def _indexer(
     fast = "qsa" in features
     rotary = "rope" in features
     mask = attention_mask
-    tokens = hidden_states.size(1)
+    batch, tokens, _ = hidden_states.shape
     cos, sin = position_embeddings
     qk = layer.index_qk_proj(hidden_states)
     q, k = qk.split((512, 128), -1)
-    q = _rotated(layer.q_layernorm, q.view(1, tokens, 4, 128), cos, sin, False, rotary)
-    states = torch.cat((k, cos, sin), -1)
+    q = _rotated(
+        layer.q_layernorm, q.view(batch, tokens, 4, 128), cos, sin, False, rotary
+    )
+    states = torch.cat((k, cos.expand(batch, -1, -1), sin.expand(batch, -1, -1)), -1)
     tail = None if cache is None else cache.get_compression_tail(layer.layer_idx)
-    if fast and (tail is None or tensor(tail, k.device, k.dtype, (1, 4, 256))):
+    if fast and (tail is None or tensor(tail, k.device, k.dtype, (batch, 4, 256))):
         groups, tail = qsa._compress(states, mask, tail)
     else:
         groups, tail = m.prepare_compression_groups(
@@ -157,7 +161,6 @@ def _attention(
             attention_mask,
             cache,
             kwargs,
-            allow_batched="sdpa" in features,
         )
     ):
         return original(
@@ -171,7 +174,7 @@ def _attention(
     cos, sin = position_embeddings
     q, gate = layer.q_proj(hidden_states).view(batch, tokens, 16, 512).chunk(2, -1)
     k = layer.k_proj(hidden_states).view(batch, tokens, 2, 256)
-    if batch == 1 and "rope" in features:
+    if "rope" in features:
         q = _rotated(layer.q_norm, q, cos, sin, True, True)
         k = _rotated(layer.k_norm, k, cos, sin, True, True)
     else:
@@ -190,10 +193,9 @@ def _attention(
     )
     n = k.size(-2)
     if (
-        batch == 1
-        and "qsa" in features
-        and n * tokens < 2**31
-        and tensor(indices, k.device, torch.int32, (1, tokens, 2051))
+        "qsa" in features
+        and n * batch * tokens < 2**31
+        and tensor(indices, k.device, torch.int32, (batch, tokens, 2051))
     ):
         mask = qsa._selection_mask(indices, n)
     else:
@@ -203,9 +205,8 @@ def _attention(
     interface = m.ALL_ATTENTION_FUNCTIONS.get_interface(
         "sdpa", m.eager_attention_forward
     )
-    if (
+    specialize = (
         "sdpa" in features
-        and tokens == 1
         and interface is sdpa_attention_forward
         and layer.scaling == 0.0625
         and layer.num_key_value_groups == 8
@@ -213,9 +214,11 @@ def _attention(
         and kwargs.get("softcap") is None
         and kwargs.get("position_bias") is None
         and os.environ.get("TRANSFORMERS_SDPA_FORCE_GQA") != "1"
-        and sdpa.eligible(q, k, v, mask)
-    ):
+    )
+    if specialize and tokens == 1 and sdpa.eligible(q, k, v, mask):
         result, weights = sdpa._decode(q, k, v, mask), None
+    elif specialize and batch == 1 and tokens > 1 and sdpa.can_share(q, k, v, mask):
+        result, weights = sdpa._shared(q, k, v, mask), None
     else:
         result, weights = interface(
             layer,
@@ -228,7 +231,7 @@ def _attention(
             indices=indices,
             **kwargs,
         )
-    if batch == 1 and "gates" in features:
+    if "gates" in features:
         result = gates.attention_output(result, gate)
     else:
         result = (
@@ -292,6 +295,16 @@ def optimize(model, features=FEATURES, *, graphs=False):
                 continue
             if type(layer) is m.Qwen4MoeTextGatedDeltaNet:
                 targets = getattr(layer, "_kernel_funcs", {})
+                if (
+                    {"conv", "recurrent"} <= features
+                    and "conv" in linear
+                    and "recurrent" in linear
+                    and "forward" not in vars(layer)
+                    and step.standard(layer)
+                ):
+                    factors = step.decay.coefficients(layer)
+                    if factors is not None:
+                        stack.enter_context(_replace(layer, step.decode, factors))
                 for feature, functions in linear.items():
                     if feature not in features:
                         continue

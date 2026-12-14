@@ -149,15 +149,18 @@ def test_dispatch_and_once_only(gb10, same):
     "n", [1, 3, 4, 5, 49, 513, 2047, 2048, 2049, 2052, 8192, 114114]
 )
 @torch.inference_mode()
-def test_sparse_ties_and_tail(gb10, same, n):
+@pytest.mark.parametrize("batch", [1, 3, 8])
+def test_sparse_ties_and_tail(gb10, same, n, batch):
     cfg = m.Qwen4MoeTextConfig()
     cfg._attn_implementation = "sdpa"
     for size in sorted({1, min(n, 4), min(n, 5), min(n, 65)}):
-        counts = torch.arange(n + 1, device="cuda")[None, :]
+        counts = torch.arange(n + 1, device="cuda")[None, :].repeat(batch, 1)
         for padding in (False, True):
             if padding:
-                counts[:, 1:] = torch.randint(0, 2, (1, n), device="cuda").cumsum(-1)
-            scores = torch.randn((1, size, (n + 3) // 4), device="cuda")
+                counts[:, 1:] = torch.randint(0, 2, (batch, n), device="cuda").cumsum(
+                    -1
+                )
+            scores = torch.randn((batch, size, (n + 3) // 4), device="cuda")
             scores[..., ::2] = 1.0
             scores[..., ::11] = float("nan")
             scores[..., ::7] = -float("inf")
@@ -167,8 +170,8 @@ def test_sparse_ties_and_tail(gb10, same, n):
                 gb10.qsa._selection_mask(idx, n),
                 m.build_attention_mask_from_topk(cfg, idx, None, n),
             )
-            x = samples(1, size, 256)
-            tail = samples(1, 4, 256) if n != size else None
+            x = samples(batch, size, 256)
+            tail = samples(batch, 4, 256) if n != size else None
             if padding:
                 x.fill_(-0.0)
                 x[..., 0] = float("nan")
@@ -181,19 +184,20 @@ def test_sparse_ties_and_tail(gb10, same, n):
 
 @pytest.mark.parametrize("length", [1, 2, 3, 4, 7, 8, 15, 16, 17, 49, 847])
 @torch.inference_mode()
-def test_partial_rotary_and_pitches(gb10, same, length):
+@pytest.mark.parametrize("batch", [1, 2, 3, 8])
+def test_partial_rotary_and_pitches(gb10, same, length, batch):
     for heads, width in ((1, 128), (4, 128), (2, 256), (16, 256)):
         transpose = width == 256
         layer = m.Qwen4MoeTextRMSNorm(width).bfloat16().cuda().eval()
         layer.weight.normal_()
-        x = samples(1, length, heads, width)
+        x = samples(batch, length, heads, width)
         if heads == 16:
-            x = samples(1, length, 16, 512)[..., :256]
+            x = samples(batch, length, 16, 512)[..., :256]
         if heads == 4:
-            x = samples(1, length, 640)[..., :512].view(1, length, 4, 128)
-        cos, sin = samples(2, 1, length, 64)
+            x = samples(batch, length, 640)[..., :512].view(batch, length, 4, 128)
+        cos, sin = samples(2, batch if length % 2 else 1, length, 64)
         if heads == 1:
-            state = samples(1, length, 4, 256)
+            state = samples(batch, length + 1, 4, 256)[:, :length]
             cos, sin = state[:, :, 0, 128:192], state[:, :, 0, 192:]
         for edge in (False, True):
             if edge:
@@ -247,21 +251,23 @@ def test_online_softmax_boundaries(gb10, same, n):
         same(gb10.sdpa.decode_attention(q, k, v, mask), reference(q, k, v, mask))
 
 
-@pytest.mark.parametrize("component", ["sdpa", "experts"])
+@pytest.mark.parametrize("component", ["sdpa", "shared", "experts"])
 @torch.inference_mode()
 def test_one_bad_bit_disables_backend(gb10, same, component):
     from importlib import import_module
 
     checks = import_module(gb10.__package__ + ".checks")
-    owner, method = (
-        (gb10.sdpa, "_decode") if component == "sdpa" else (gb10.experts, "_project")
-    )
+    owner, method = {
+        "sdpa": (gb10.sdpa, "_decode"),
+        "experts": (gb10.experts, "_project"),
+        "shared": (gb10.sdpa, "_shared"),
+    }[component]
     original = getattr(owner, method)
     device = torch.device("cuda", torch.cuda.current_device())
     state = torch.cuda.get_rng_state()
 
-    def corrupt(*args):
-        result = original(*args)
+    def corrupt(*args, **kwargs):
+        result = original(*args, **kwargs)
         result.view(torch.int16).flatten()[0] ^= 1
         return result
 
@@ -352,3 +358,41 @@ def test_unaligned_packed_inputs_use_sdpa(gb10, same):
         assert not api.eligible(*args)
         same(api.decode_attention(*args), reference(*args))
         args[i] = original
+
+
+@pytest.mark.parametrize(
+    "tokens,n",
+    [(2, 2), (49, 49), (128, 512), (5, 847), (4, 1803), (3, 2052), (64, 8192)],
+)
+@torch.inference_mode()
+def test_shared_kv(gb10, same, tokens, n):
+    api = gb10.sdpa
+    from transformers.integrations.sdpa_attention import repeat_kv
+
+    for transpose in (False, True):
+        q = samples(1, 16, tokens, 256)
+        k = samples(1, 2, n, 256)
+        v = (
+            samples(1, n, 2, 256).transpose(1, 2)
+            if transpose
+            else samples(1, 2, n, 256)
+        )
+        mask = torch.rand((1, 1, tokens, n), device=q.device) > 0.2
+        mask[..., 0, :] = False
+        assert api.can_share(q, k, v, mask) == (n >= 256 and tokens <= min(512, n // 2))
+        for extreme in (False, True):
+            if extreme:
+                q.view(torch.int16).random_(-32768, 32768)
+                v.view(torch.int16).random_(-32768, 32768)
+            gold = torch.nn.functional.scaled_dot_product_attention(
+                q, repeat_kv(k, 8), repeat_kv(v, 8), mask, scale=0.0625
+            ).transpose(1, 2)
+            out = api._shared(q, k, v, mask)
+            assert out.is_contiguous()
+            same(gold, out)
+        # Preserve both the packed input convention and the backend guard.
+        assert not api.can_share(q, k, v, mask.float())
+        assert not api.can_share(q[:, :, :1], k, v, mask[:, :, :1])
+        assert not api.can_share(q, k, v[:, :1], mask)
+        with torch.nn.attention.sdpa_kernel(torch.nn.attention.SDPBackend.MATH):
+            assert not api.can_share(q, k, v, mask)

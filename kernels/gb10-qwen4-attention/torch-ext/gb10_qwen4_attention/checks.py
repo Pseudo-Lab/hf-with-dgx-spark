@@ -38,16 +38,46 @@ def _check(name, device, batch):
             if not _same(_decode(q, k, v, mask), expected.reshape(batch, 1, 16, 256)):
                 return False
         return True
+    if name == "shared":
+        from .sdpa import _shared
+
+        for t, n in ((128, 256), (512, 2049), (4, 1803)):
+            q = samples(1, 16, t, 256)
+            k = samples(1, 2, n, 256)
+            v = (
+                samples(1, n, 2, 256).transpose(1, 2)
+                if t == 128
+                else samples(1, 2, n, 256)
+            )
+            mask = (
+                torch.arange(n, device=device)[None, :]
+                <= torch.arange(n - t, n, device=device)[:, None]
+            )[None, None]
+            expected = (
+                torch.nn.functional.scaled_dot_product_attention(
+                    q,
+                    k.repeat_interleave(8, 1),
+                    v.repeat_interleave(8, 1),
+                    mask,
+                    scale=0.0625,
+                )
+                .transpose(1, 2)
+                .contiguous()
+            )
+            if not _same(_shared(q, k, v, mask), expected):
+                return False
+        return True
     if name == "experts":
-        from .experts import _project
+        from .experts import _project, _route
 
         ids = torch.arange(7, -1, -1, device=device).repeat(batch)
+        route = _route(ids) if batch >= 3 else None
         for m, k in ((1024, 2048), (2048, 512)):
             weights = samples(8, m, k)
             x = samples(batch if k == 2048 else 8 * batch, k)
             selected = x.repeat_interleave(8, dim=0) if k == 2048 else x
             expected = torch.bmm(weights[ids], selected.unsqueeze(-1)).squeeze(-1)
-            if not _same(_project(x, weights, ids), expected):
+            if not _same(_project(x, weights, ids, route), expected):
                 return False
         return True
     raise ValueError(name)

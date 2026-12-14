@@ -436,6 +436,62 @@ def eligible(q, k, v, mask):
     ) and qualified("sdpa", device, batch)
 
 
+def _shared(q, k, v, mask):
+    """Use two independent groups of eight heads, without expanding KV storage."""
+    tokens = q.size(2)
+    out = torch.nn.functional.scaled_dot_product_attention(
+        q.view(2, 8, tokens, 256),
+        k.transpose(0, 1).expand(2, 8, -1, -1),
+        v.transpose(0, 1).expand(2, 8, -1, -1),
+        mask,
+        scale=0.0625,
+    )
+    return out.permute(2, 0, 1, 3).reshape(1, tokens, 16, 256).contiguous()
+
+
+def can_share(q, k, v, mask):
+    """Only for a short append to a longer single-row cache."""
+    device = q.device
+    tokens, length = q.size(2), k.size(2)
+    if (
+        not 2 <= tokens <= min(512, length // 2)
+        or not 256 <= length <= _MAX_KEYS
+        or not tensor(q, device, torch.bfloat16, (1, 16, tokens, 256))
+        or not tensor(k, device, q.dtype, (1, 2, length, 256))
+        or v.device != device
+        or v.dtype != q.dtype
+        or v.shape != k.shape
+        or v.is_neg()
+        or not (v.is_contiguous() or v.transpose(1, 2).is_contiguous())
+        or any(t.data_ptr() % 16 for t in (q, k, v))
+        or not tensor(mask, device, torch.bool, (1, 1, tokens, length))
+        or torch.are_deterministic_algorithms_enabled()
+    ):
+        return False
+    # Check the backend on the original logical shape and on the shared
+    # views. Broadcast one head for the shape probe to avoid KV copies.
+    efficient = int(torch.nn.attention.SDPBackend.EFFICIENT_ATTENTION)
+    return (
+        torch._fused_sdp_choice(
+            q,
+            k[:, :1].expand(1, 16, -1, -1),
+            v[:, :1].expand(1, 16, -1, -1),
+            mask,
+            scale=0.0625,
+        )
+        == efficient
+        and torch._fused_sdp_choice(
+            q.view(2, 8, tokens, 256),
+            k.transpose(0, 1).expand(2, 8, -1, -1),
+            v.transpose(0, 1).expand(2, 8, -1, -1),
+            mask,
+            scale=0.0625,
+        )
+        == efficient
+        and qualified("shared", device)
+    )
+
+
 def decode_attention(query, key, value, mask):
     """Packed SDPA with 16 query heads, two KV heads and a shared boolean mask.
 

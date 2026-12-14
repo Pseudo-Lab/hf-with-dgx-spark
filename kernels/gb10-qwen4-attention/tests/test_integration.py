@@ -132,8 +132,9 @@ def test_experts_only_qualified_batched_mm(gb10, same):
 
 
 @pytest.mark.parametrize("kind", ["linear", "indexed"])
+@pytest.mark.parametrize("batch", [1, 3, 8])
 @torch.inference_mode()
-def test_each_attention_feature_subset(gb10, same, kind):
+def test_each_attention_feature_subset(gb10, same, kind, batch):
     """Ablations are public API. Compare both outputs and the next call's state."""
     from itertools import combinations
 
@@ -170,9 +171,13 @@ def test_each_attention_feature_subset(gb10, same, kind):
     offset = 0
     for n in (65, 1, 1, 5):
         offset += n
-        hidden = torch.randn(1, n, 2048, device="cuda", dtype=torch.bfloat16)
+        hidden = torch.randn(batch, n, 2048, device="cuda", dtype=torch.bfloat16)
         cos, sin = torch.randn(2, 1, n, 64, device="cuda", dtype=hidden.dtype)
-        mask = (torch.arange(offset + 1, device="cuda") - 2).clamp_min(0)[None]
+        mask = (
+            torch.arange(offset + 1, device="cuda")
+            - torch.arange(batch, device="cuda")[:, None]
+            - 2
+        ).clamp_min(0)
         inputs.append((hidden, (cos, sin), mask))
 
     def run():
@@ -184,6 +189,7 @@ def test_each_attention_feature_subset(gb10, same, kind):
                     layer(x, cache=cache),
                     cache.get_conv_state(0),
                     cache.get_recurrent_state(0),
+                    cache.layers[0].cumulative_length_linear,
                 )
             else:
                 out = layer(x, angles, mask, cache=cache)[0]
@@ -204,6 +210,8 @@ def test_each_attention_feature_subset(gb10, same, kind):
         if linear
         else (gb10.sdpa, "_decode", "sdpa")
     )
+    if not linear:
+        assert gb10.sdpa.qualified("sdpa", hidden.device, batch)
     for size in range(1, len(features) + 1):
         for subset in combinations(features, size):
             with (
@@ -222,10 +230,10 @@ def test_batch_adapter_guard(gb10):
     mask = torch.arange(50, device=x.device).repeat(4, 1)
     angles = tuple(torch.randn(2, 4, 1, 64, device=x.device, dtype=x.dtype))
     args = (x, angles, mask, None, {})
-    assert gb10._eligible(*args, allow_batched=True)
-    assert not gb10._eligible(*args)
+    assert gb10._eligible(*args)
     for index, bad in [
         (0, x.expand(4, 2, 2048)),
+        (0, x.expand(4, 2049, 2048)),
         (1, angles[:1]),
         (2, mask[:1]),
         (2, mask.float()),
@@ -235,4 +243,30 @@ def test_batch_adapter_guard(gb10):
     ]:
         altered = list(args)
         altered[index] = bad
-        assert not gb10._eligible(*altered, allow_batched=True)
+        assert not gb10._eligible(*altered)
+
+
+@pytest.mark.parametrize("batch", [3, 4, 8])
+@torch.inference_mode()
+def test_shared_expert_slots(gb10, same, batch):
+    """The same expert can cross a 16-slot tile boundary or fill the entire tile."""
+    api = gb10.experts
+    d = torch.device("cuda", torch.cuda.current_device())
+    patterns = (
+        torch.arange(batch * 8, device=d),
+        torch.zeros(batch * 8, device=d, dtype=torch.int64),
+        torch.arange(batch * 8, device=d).remainder(3),
+        torch.randint(0, 19, (batch * 8,), device=d),
+    )
+    for msize, k in ((1024, 2048), (2048, 512)):
+        w = torch.randn((batch * 8, msize, k), device=d, dtype=torch.bfloat16)
+        x = torch.randn(batch if k == 2048 else batch * 8, k, device=d, dtype=w.dtype)
+        for edge in (False, True):
+            if edge:
+                x.view(torch.int16).random_(-32768, 32768)
+                w[0].fill_(-0.0)
+            expanded = x.repeat_interleave(8, 0) if k == 2048 else x
+            for ids in patterns:
+                route = api._route(ids)
+                y = torch.bmm(w[ids], expanded[..., None]).squeeze(-1)
+                same(y, api._project(x, w, ids, route))
