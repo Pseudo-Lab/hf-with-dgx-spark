@@ -59,7 +59,7 @@ def test_live_length(kernel, gb10, same):
             v[:, :, :n].contiguous(),
             mask,
             scale=0.0625,
-        ).view_as(y)
+        ).reshape_as(y)
         same(y, expected)
 
 
