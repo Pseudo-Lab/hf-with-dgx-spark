@@ -98,6 +98,32 @@ llama.cpp의 본체 세 파일을 그대로 두고 초안만 바꿨다. MTP의 �
 
 여러 사용자 처리량은 단일 사용자의 응답 속도와 다른 지표다. 예를 들어 [동시 요청 10개에서 353.6토큰/초를 기록한 vLLM 실험](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-on-one-dgx-spark-354-tok-s-at-c10-106-tok-s-100k-with-anti-loop-sampling-on-stock-vllm-image-dflash2-rust-frontend/391684)은 단일 요청에서 약 96토큰/초를 보고했다. 초안을 채택하며 원본과 동일하다고 말할 때는 어떤 가중치, 샘플링 규칙과 실행 경로를 기준으로 삼았는지도 확인해야 한다.
 
+### 공개 수치에서 ‘무손실’의 비교 대상
+
+같은 GB10 한 대로 발표한 결과 중에는 **이미 양자화한 모델의 기본 디코더**와 출력을 비교한 경우가 있다. 원본 Qwen 4 BF16과의 비트 동등성을 의미하지 않는다. 아래 값은 각 프로젝트가 발표한 수치다. 우리 장비에서 한 번에 한 요청씩 실행한 [직접 비교](matchup.md)와 분리한다.
+
+| 구현과 비교 대상 | 단일 요청 디코딩(토큰/초) | 측정 조건 |
+| --- | ---: | --- |
+| [TensorFold, Qwen FP8](https://github.com/robbert229/Qwen4-35B-A3B-Single-DGX-Spark-TensorFold/blob/76bb567c8d7904be8ec5d5f2b7d0bad676ad0a9e/README.md#L43-L52) | 산문 79.2, 코드 76.5 | MTP, MXFP8 선형층, FP8 KV, 출력 256개, 3회 중앙값. 선형층이 BF16인 앞선 빌드에서는 59.4, 61.1 |
+| [TensorFold, RadixArk NVFP4](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/README.md#L54-L76) | `lossless` 평균 96.7, 가중 74.4 | DFlash2, 생각 모드 끔. 자체 기본 NVFP4 디코딩과 48개 응답 바이트 일치. 같은 표의 `fast-plus`는 가중치도 바꿔 평균 125.4, 가중 99.9 |
+| [NInfer, NVFP4 전문가와 FP8 선형층](https://github.com/Neroued/ninfer/blob/10fed7e83b7c219f5c94af41de441cf2ad24c608/docs/performance/qwen4-35b-a3b.md#L108-L130) | JSONL 251.3, C++ 편집 168.2 | 캘리브레이션한 모델과 DFlash2. 각각 출력 한도 8,192개와 4,096개. 배치가 가득 찬 1초 구간으로 산출. [75개 요청 묶음](https://github.com/Neroued/ninfer/blob/10fed7e83b7c219f5c94af41de441cf2ad24c608/docs/performance/qwen4-35b-a3b.md#L13-L18)의 동시 요청 1개 기준은 143.5 |
+
+TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이다. 가중값은 모든 출력 길이와 디코딩 시간을 합산한 값이다. [측정 코드](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/tensorfold/run_suite.py)는 내용 없이 도구 호출만 나온 경우 디코딩 속도를 비운다. NInfer의 반복 형식 생성은 수치가 높아도 자유 응답에서 같은 속도를 기대하기 어렵다.
+
+### 같은 문항으로 재측정하기 위한 입력 고정
+
+[입력 검사기](../../kernels/gb10-qwen4-lowbit/input_grid.py)는 [TensorFold 16문항](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/tensorfold/prompts/suite.json)과 [NInfer JSONL](https://github.com/Neroued/ninfer/blob/c64a4600f9603ab41c2455845907d754b33c495b/examples/cli/messages/scenario_structured_jsonl.json)의 파일 해시와 17개 입력의 정수 토큰열, 순서, 출력 한도를 검사한다. 원본 토크나이저에서 생각 모드를 끄고 도구 스키마까지 넣었다. 도구를 호출하거나 생성 코드를 실행하지 않는다. 16개 입력은 43~2,355토큰, JSONL은 150토큰이다. 코드와 수학은 1,024토큰, 그 밖의 12개는 512토큰, JSONL은 8,192토큰까지 생성한다.
+
+입력별 시간은 첫 토큰 이후부터 계산하고, 요청 전체 시간도 별도로 기록한다. 내용이 있는 14문항과 도구 2문항, 반복 형식의 장문 생성은 각각 따로 본다. 외부 실행기의 템플릿 처리와 실제 입력 ID, 샘플링, 스트리밍 구간까지 일치하는지는 공개된 결과만으로 확인할 수 없다. 그래서 이 입력 고정만으로 외부 발표 대비 속도 배율을 산출하지 않는다.
+
+```bash
+# kernels/gb10-qwen4-lowbit에서 실행. CKPT는 고정한 원본 스냅샷이다.
+inputs=$(mktemp -d)
+curl -fLsS 'https://raw.githubusercontent.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/tensorfold/prompts/suite.json' -o "$inputs/suite.json"
+curl -fLsS 'https://raw.githubusercontent.com/Neroued/ninfer/c64a4600f9603ab41c2455845907d754b33c495b/examples/cli/messages/scenario_structured_jsonl.json' -o "$inputs/scenario_structured_jsonl.json"
+python input_grid.py "$CKPT" "$inputs"
+```
+
 ## 재현 범위
 
 [고정한 llama.cpp](https://github.com/ggml-org/llama.cpp/tree/84bfd4ac407f18f337ba0ec67afac53b8b383d81)는 SM 12.1, Flash Attention 활성, 모든 레이어 GPU 오프로드 요청, 단일 슬롯, 문맥 한도 8,192와 배치·마이크로배치 2,048을 사용했다. [원본 비교](lowbit.md)는 전용 커널에서 검증한 2,048 캐시 위치 안으로 제한했다. 모든 고정 길이 요청은 이 두 한도 안에 있다. 각 엔진에서 모델 로드와 예열 시간을 제외했고, GPU 클록을 고정하지 않았다. 세 번의 짧은 반복은 같은 장비의 실행 변동을 기술하는 용도다.
