@@ -1,5 +1,7 @@
 # 한 대의 GB10에서 외부 Qwen 4 구현과 비교하기
 
+[전체 비교](../../reports/qwen4-gb10/matchup.md) · [원본과의 비트 검사](STREAM.md) · [veloGB10 비교 실행](VELO.md)
+
 [패키지 설명](README.md)에 따라 세 커널을 빌드하고 `CKPT`, `raw`, `private`와 원본 대조군을 준비하세요. 셸 명령은 이 폴더에서 실행합니다. 두 번째와 세 번째 장비의 기록은 각각 `gb10-02`, `gb10-03` 아래에 둡니다. 모델 파일, 초안 가중치, 토큰화한 평가 입력과 서버 로그는 개인 폴더에만 둡니다.
 
 ## 입력과 시간 구간
@@ -95,3 +97,90 @@ python community_summary.py --directory "$dest" --controls "$rows" --sources
 ```
 
 기존 장비의 결과만 확인하려면 `python community_summary.py --sources`를 실행하세요. 원래 프롬프트, 정답과 토크나이저가 있으면 `regrade.py`로 출력 ID를 다시 채점할 수 있습니다. [검사기](community_summary.py)는 원본 입력, 호출 조건, 요약, 체크섬, 종료와 채점의 일관성을 확인합니다.
+
+## NVFP4 모델과 GPTQ 3비트 전문가
+
+이 실험은 별도의 [오프라인 실행기](compare_engines.sh)로 진행합니다. 매번 원본 토크나이저로 만든 정수열을 입력합니다. [기록 코드](engines.py)에서 예열 후 128토큰 6회, 한국어 250개와 JSON 32개, GPUwerk 24회, [공개 빠른 시험](https://github.com/prestonlogan/Qwen4-35B-Single-DGX-Spark/blob/5509c884b65fa7b12868db143a758c9ba4d4b0eb/bench/bench_quick.py)의 산문과 코드 각각 3회를 실행합니다. 마지막 두 시험에서는 요청마다 512토큰 이내에서 종료합니다. 입력에 모델별 서비스 템플릿을 다시 씌우지 않습니다. 시간 범위가 같은지 확인할 수 있도록 각 엔진의 측정 지점도 함께 기록합니다.
+
+Hibana 두 구현의 기본 예열은 배치 상한이 1이어도 합성 요청 세 개를 동시에 열어 DFlash2 할당 한도를 초과했습니다. [실행기](engines.py)는 난수 시드 11의 300토큰 입력으로 한 요청에서 32토큰을 예열하고 캐시를 비웁니다. 이 결과와 각 고정 길이의 첫 실행은 집계에서 뺍니다. 측정 중에는 예열 때와 같은 동시성 1을 유지합니다.
+
+아래 명령은 각 체크포인트의 고정 리비전을 Hugging Face 캐시에 설치합니다. `NV_WORK`는 이 캐시와 같은 파일시스템의 **비어 있는 개인 폴더**로 지정하세요. 원본 모델과 다른 런타임을 모두 쓰면 추가 용량이 필요합니다. Hibana 설정을 미리 지정하지 않은 새 셸에서 실행하세요. 외부 구현은 각 저장소의 사용 조건을 따릅니다.
+
+```bash
+set -euo pipefail
+umask 077
+export NV_WORK="$out/nv"
+export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+mkdir -p "$NV_WORK/vllm"
+cp "$suite" "$NV_WORK/gpuwerk-bench.txt"
+export pinned=https://raw.githubusercontent.com/prestonlogan/Qwen4-35B-Single-DGX-Spark/5509c884b65fa7b12868db143a758c9ba4d4b0eb
+curl -fsSL "$pinned/bench/bench_quick.py" -o "$NV_WORK/bench_quick.py.txt"
+curl -fsSL "$pinned/tools/hibana-fast.env" -o "$NV_WORK/hibana-fast.env"
+curl -fsSL "$pinned/tools/apply_dflash2_taps.py" -o "$NV_WORK/vllm/apply_dflash2_taps.py"
+function fetch_weights() {
+  HF_HUB_OFFLINE=0 hf download "$1" --revision "$2"
+}
+fetch_weights RadixArk/Qwen4-35B-A3B-NVFP4 7d83fac3c8f038eebf69d6373e332853fb5001a7
+fetch_weights RadixArk/Qwen4-35B-A3B-NVFP4 b5e5f103d0413640b83981af5b9cb932fd0e6d53
+fetch_weights RadixArk/Qwen4-35B-A3B-Dflash2 cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
+fetch_weights RadixArk/Qwen4-35B-A3B-Dflash2 162f0a55c9d0649a91eaf7d4514df15f6c5c95c8
+fetch_weights prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana 4c786e3ed901beeb9f6b9c5f6fcf13f19f45fb68
+git clone https://github.com/sharar-project/hibana "$NV_WORK/hibana"
+git -C "$NV_WORK/hibana" checkout --detach c572dd1b2a811ffab69172aa747e35649d409a8e
+git clone https://github.com/prestonlogan/hibana "$NV_WORK/preston-hibana"
+git -C "$NV_WORK/preston-hibana" checkout --detach 4073e1ff7abb5bf0632420f66b09fe9a9e75f5a0
+(cd "$NV_WORK/hibana" && unset VIRTUAL_ENV && uv sync --frozen --python 3.12)
+docker pull vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+bash compare_engines.sh prepare
+bash compare_engines.sh taps
+```
+
+`prepare`는 원본 입력을 만들고 [가중치 검사기](nv_payload.py)로 두 NVFP4 본체와 두 DFlash2의 파일 해시·텐서 범위, GPTQ 전문가 80개의 해시를 검사합니다. `taps`는 일회성 작업입니다. [고정 패치](https://github.com/prestonlogan/Qwen4-35B-Single-DGX-Spark/blob/5509c884b65fa7b12868db143a758c9ba4d4b0eb/tools/apply_dflash2_taps.py)의 해시를 확인한 뒤 네트워크가 차단된 컨테이너에서 `patch_config`와 `patch_model`만 실행합니다. 결과는 두 파일의 사본에만 씁니다. DFlash2에서만 이 사본을 사용합니다. 초안 출력층 FP8 변환과 별도 양자화 패치는 적용하지 않습니다.
+
+```bash
+modes=(hibana-0 hibana-7 hibana-fast-12 vllm-0 vllm-7)
+for mode in "${modes[@]}"; do
+  bash compare_engines.sh "$mode" --smoke
+done
+for mode in "${modes[@]}"; do
+  bash compare_engines.sh "$mode"
+  install -m 644 "$NV_WORK/$mode.json" "$dest/$mode.json"
+done
+install -m 644 "$NV_WORK/nv-sizes.json" "$(dirname "$dest")/nv-sizes.json"
+python regrade.py "$CKPT" "$dest"/hibana-*.json "$dest"/vllm-*.json
+python community_summary.py --directory "$dest" --controls "$rows" --sources --write
+python community_summary.py --directory "$dest" --controls "$rows" --sources
+```
+
+- [Hibana 원본](https://github.com/sharar-project/hibana/tree/c572dd1b2a811ffab69172aa747e35649d409a8e)의 `exact`는 이 런타임의 NVFP4 설정 이름입니다. 요청마다 캐시를 비우고 제안 0개 또는 DFlash2 7개를 지정했습니다. `prefill_seconds`와 `decode_seconds`는 엔진 내부 시계이며 전체 시간은 `generate` 호출 전후입니다.
+- [Hibana 파생판](https://github.com/prestonlogan/hibana/tree/4073e1ff7abb5bf0632420f66b09fe9a9e75f5a0)은 [고정 설정](https://github.com/prestonlogan/Qwen4-35B-Single-DGX-Spark/blob/5509c884b65fa7b12868db143a758c9ba4d4b0eb/tools/hibana-fast.env)을 데이터로 읽고, [GPTQ 전문가](https://huggingface.co/prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana/tree/4c786e3ed901beeb9f6b9c5f6fcf13f19f45fb68)를 사용합니다. DFlash2 최대 12개, n-gram `6:15`, 초안 어휘 98,304개와 전문가 예산 `20:64`를 유지합니다. 두 Hibana 모두 텍스트 한 요청, 최대 문맥 8,192, KV 풀 16,384, 디스크 캐시·비전·완화 채택 끄기를 사용합니다.
+- vLLM은 컨테이너에서 동시성 1, 최대 문맥 8,192, BF16, Marlin, 접두사 재사용 끄기로 실행합니다. 엔진이 기록한 첫 토큰 지연 및 첫 토큰과 마지막 토큰의 시간 차이를 사용하고 전체 시간은 오프라인 `LLM.generate` 호출 전후입니다. 중간 선점, 프롬프트 재사용 또는 토큰 수 불일치가 있으면 측정을 거부합니다.
+
+## 외부 모델도 별도 450문항에 채점하기
+
+[대상과 문항 고정 규칙](../../reports/qwen4-gb10/evaluation-plan.md)을 따릅니다. [원본 실행](STREAM.md#새-문항-450개에서-답변과-로짓-확인)과 위의 1차 엔진 실행이 끝나면 숫자 입력만 각 런타임에 넘깁니다. 같은 요청 안에서 이전에 생성한 토큰은 사용할 수 있습니다. 요청이 끝나면 캐시를 비웁니다. 외부에서 실행하는 [생성 코드](external_eval.py)에는 정답과 원본 로짓이 필요하지 않습니다. 입력 파일, 생성 정수열과 로그는 모두 개인 폴더에 둡니다.
+
+```bash
+export audit="$(dirname "$rows")"
+mkdir -p "$NV_WORK/samples"
+python external_eval.py prepare --root "$CKPT" --out "$NV_WORK/heldout-inputs.json"
+for mode in gguf-q4 gguf-head; do
+  extra=()
+  if [[ "$mode" = gguf-head ]]; then extra=(--draft "$light"); fi
+  python external_eval.py gguf --input "$NV_WORK/heldout-inputs.json" \
+    --server "$lb/bin/llama-server" --log "$NV_WORK/$mode-450.server" \
+    --model "$gg/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf" \
+    --out "$NV_WORK/samples/$mode-450.json" "${extra[@]}"
+done
+for mode in hibana-7 vllm-7 hibana-fast-12; do
+  bash compare_engines.sh "$mode" --evaluation
+done
+python external_summary.py "$audit/external" --complete --write \
+  --base "$audit/holdout" --controls "$dest" --records "$rows" \
+  --root "$CKPT" --grade "$NV_WORK"/samples/*-450.json
+python external_summary.py "$audit/external" --complete \
+  --base "$audit/holdout" --controls "$dest" --records "$rows" \
+  --root "$CKPT" --grade "$NV_WORK"/samples/*-450.json
+```
+
+[재채점과 검사](external_summary.py)는 원래 토크나이저로 생성 결과를 읽고 정답과 대조합니다. 원본과 같은 입력, 앞서 측정한 엔진의 설정과 같은지 확인합니다. `--complete`를 쓰면 다섯 조합 중 하나라도 빠지면 실패합니다. 공개 파일에는 원래 질문이나 생성문을 복원할 배열을 저장하지 않습니다. 외부 응답은 생성한 ID와 정답률을 비교합니다. 어휘 전체 점수가 필요한 선택지 제한 실험과 로짓 비트 일치 주장은 KREW 실험에만 해당합니다.

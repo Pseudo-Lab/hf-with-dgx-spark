@@ -418,6 +418,7 @@ def collect(folder, records, audit, comparisons, git):
                 *community.MODES,
                 "hibana-0",
                 "hibana-7",
+                "hibana-fast-12",
                 "vllm-0",
                 "vllm-7",
             ]:

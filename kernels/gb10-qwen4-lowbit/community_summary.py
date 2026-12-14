@@ -14,6 +14,7 @@ import engines
 import evidence as ev
 import footprint
 import public_suite as suite
+import quick_suite
 import summarize
 
 HERE = ev.HERE
@@ -132,6 +133,8 @@ def validate_mode(row, mode, verify):
             ("-b", "2048"),
             ("-ub", "2048"),
             ("-cram", "0"),
+            ("-t", "6"),
+            ("-tb", "10"),
             ("-fit", "off"),
             ("-lzm", "off"),
         ]:
@@ -144,6 +147,9 @@ def validate_mode(row, mode, verify):
             ev.check(
                 flags[flags.index("-md") + 1] == draft
                 and flags[flags.index("--spec-draft-n-max") + 1] == str(n)
+                and flags[flags.index("--spec-draft-ngl") + 1] == "999"
+                and flags[flags.index("--spec-draft-p-min") + 1]
+                == ("0.0" if n == 7 else "0.3")
                 and flags[flags.index("--spec-type") + 1]
                 == ("draft-dflash2" if n == 7 else "draft-mtp"),
                 "Draft settings",
@@ -163,13 +169,40 @@ def validate_mode(row, mode, verify):
         row["gpu"] == "NVIDIA GB10" and mode == f"{setup['engine']}-{setup['depth']}",
         "Engine mismatch",
     )
+    ev.check(
+        mode in {"hibana-0", "hibana-7", "hibana-fast-12", "vllm-0", "vllm-7"},
+        "Unsupported comparison",
+    )
     if setup["engine"] == "hibana":
         ev.check(
             setup["revision"] == engines.HTARGET
             and setup["draft"] == (engines.HDRAFT if setup["depth"] else None)
             and setup["version"] == engines.HCOMMIT
-            and setup["profile"] == "exact",
+            and setup["profile"] == "exact"
+            and setup["pool_tokens"] == 16384,
             "Unpinned Hibana",
+        )
+    elif setup["engine"] == "hibana-fast":
+        ev.check(
+            setup["revision"] == engines.HTARGET
+            and setup["draft"] == engines.HDRAFT
+            and setup["version"] == engines.FAST_COMMIT
+            and setup["profile"] == "fast"
+            and setup["recipe_sha256"] == engines.FAST_RECIPE
+            and setup["settings_revision"] == engines.TAPS
+            and setup["w3_revision"] == engines.FAST_WEIGHTS
+            and setup["w3_manifest"] == engines.FAST_MANIFEST
+            and setup["depth"] == 12
+            and setup["pool_tokens"] == 16384
+            and setup["moe_budget"] == [20, 64]
+            and setup["edge_layers"] == 4
+            and setup["draft_vocab"] == 98304
+            and setup["expert"] == "w3"
+            and setup["trunk"] == "nvfp4"
+            and setup["ngram"] == "6:15"
+            and setup["vision"] is False
+            and setup["ssd"] is False,
+            "Unpinned W3 or altered routing and acceptance settings",
         )
     elif setup["engine"] == "vllm":
         flags = setup["flags"]
@@ -184,7 +217,22 @@ def validate_mode(row, mode, verify):
             }
             and setup["draft"] == (engines.VDRAFT if setup["depth"] else None)
             and flags["enable_prefix_caching"] is False
-            and flags["max_num_seqs"] == 1,
+            and flags["max_num_seqs"] == 1
+            and flags["max_model_len"] == 8192
+            and flags["moe_backend"] == "marlin"
+            and flags["dtype"] == "bfloat16"
+            and flags["seed"] == 741
+            and flags["limit_mm_per_prompt"] == {"image": 0, "video": 0}
+            and flags.get("speculative_config")
+            == (
+                {
+                    "method": "dflash",
+                    "num_speculative_tokens": 7,
+                    "model": "/draft/snapshots/" + engines.VDRAFT,
+                }
+                if setup["depth"]
+                else None
+            ),
             "Unpinned vLLM",
         )
     else:
@@ -247,6 +295,30 @@ def fixed(cases, baseline, *, server):
             accepted=accepted,
         )
         result[name] = row
+    return result
+
+
+def quick(data):
+    """The external runtime may change outputs across repeated requests."""
+    ev.check(
+        data["source"] == quick_suite.SOURCE
+        and data["sha256"] == quick_suite.DIGEST
+        and data["cases"].keys() == quick_suite.INPUTS.keys(),
+        "Quick protocol",
+    )
+    result = {}
+    for name, rows in data["cases"].items():
+        ev.check(len(rows) == 3, "Quick repetitions")
+        outputs = [quick_suite.validate(item, name) for item in rows]
+        result[name] = {
+            "stable": len(set(outputs)) == 1,
+            "tokens": [r[0] for r in outputs],
+            "decode_tok_s": ev.describe(rows, "decode_tok_s"),
+            "ttft_ms": ev.describe(rows, "ttft_ms"),
+            "e2e_tok_s": median(
+                r["output_tokens"] * 1000 / r["total_ms"] for r in rows
+            ),
+        }
     return result
 
 
@@ -399,6 +471,7 @@ def collect(folder, controls, verify):
     results = {}
     prompts = {}
     logs = {}
+    workload = None
     skip = {"footprint", "summary", "q2-ppl", "q4-ppl"}
     for f in sorted(folder.glob("*.json")):
         name = f.stem
@@ -441,6 +514,12 @@ def collect(folder, controls, verify):
                     )
                     ev.sha(teacher["library_sha256"])
                     row["wiki"] = ev.distribution(teacher["wiki"], exact=False)
+        if not name.startswith("public-") and name not in MODES:
+            if workload is None:
+                workload = d["workload"]
+            ev.check(d["workload"] == workload, "Different prepared engine workload")
+            ev.check("public" in d, "Missing public requests")
+            row["quick"] = quick(d["quick"])
         if "public" in d:
             row["public"] = public(d["public"])
             prompts[name] = [

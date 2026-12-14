@@ -1,0 +1,12 @@
+mode,kind,text_bpw,decode,wall,ttft_ms,at_limit,tokens,same_ids,kmmlu,json,short_decode_tok_s,short_total_ms,short_stable,code_decode_tok_s,code_total_ms,code_stable,frontier,record
+llama.cpp Q4 · MTP Q2,external,4.738902,79.902118,74.935243,205.032817,24,12288,,145,20,86.759657,1592.484801,False,77.077652,2123.34913,False,True,community/gguf-head.json
+llama.cpp Q4 · MTP,external,4.738902,66.984613,65.761474,205.353266,24,12288,,145,20,70.820424,1920.095823,True,66.885264,2388.880248,True,False,community/gguf-mtp.json
+llama.cpp Q4 · DFlash2,external,4.738902,55.323351,58.393319,201.80721,24,12288,,145,19,49.78192,2675.596214,True,55.522257,2746.948979,True,False,community/gguf-dflash.json
+KREW/lossless-plus/dfauto,original,12.376411,52.326056,54.157055,199.502263,24,12288,24,151,21,51.856433,2637.705036,True,54.65985,2925.111248,True,True,accelerated/lossless-plus/dfauto.json
+KREW/compact-fast/classic,weight-only,3.485651,54.689529,53.96484,120.260127,24,12288,0,130,17,55.447006,2398.157042,True,54.649414,2779.057824,True,False,community/public-compact-fast.json
+llama.cpp Q2,external,4.013637,52.515874,51.570433,171.262358,24,12288,,132,12,51.582423,2569.561238,True,51.392307,2908.474865,True,False,community/gguf-q2.json
+KREW/lossless-plus/mtp2,original,12.376411,51.382736,50.823796,200.002349,24,12288,24,151,21,55.610686,2458.145713,True,52.300352,3022.601279,True,False,accelerated/lossless-plus/mtp2.json
+llama.cpp Q4,external,4.738902,49.492047,48.662518,180.193043,24,12288,,144,19,48.624985,2728.82835,True,48.032956,3097.583981,True,False,community/gguf-q4.json
+KREW/lossless-plus/plain,original,12.376411,33.879261,33.478712,200.911549,24,12288,24,151,21,34.052087,3910.826745,True,33.924411,4332.649101,True,False,accelerated/lossless-plus/plain.json
+KREW/lossless-plus/classic,original,12.376411,30.114477,29.809436,200.628044,24,12288,24,151,21,30.326682,4360.34455,True,29.951071,4825.378561,True,False,community/public-lossless-plus.json
+Transformers,original,16.0,12.016648,11.947745,340.436224,24,12288,24,151,21,12.684948,10258.744576,True,12.452833,11125.08001,True,False,public-reference.json

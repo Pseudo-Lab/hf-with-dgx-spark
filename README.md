@@ -41,7 +41,7 @@
 
 ### 캘리브레이션 없는 저비트 실험
 
-[가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
+[한 대에서 비교한 속도와 정답 수](reports/qwen4-gb10/matchup.md) · [가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
 
 4비트 이하 실험은 원본의 답이 달라질 수 있어 별도 옵션으로 둡니다. 목표로 정한 양자화 가중치를 독립적으로 복원해 커널이 같은 값을 내는지 확인하고, 원본과 비교해 한국어·JSON·문서 예측 품질을 측정합니다. GPU가 없어도 `python3 kernels/gb10-qwen4-lowbit/accelerated_summary.py`로 실험 기록과 표를 검사할 수 있습니다.
 

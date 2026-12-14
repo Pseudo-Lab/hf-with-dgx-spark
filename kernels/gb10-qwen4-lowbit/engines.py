@@ -16,6 +16,10 @@ VDRAFT = "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
 VIMG = "vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286"
 STOPS = (248044, 248046)
 TAPS = "5509c884b65fa7b12868db143a758c9ba4d4b0eb"
+FAST_COMMIT = "4073e1ff7abb5bf0632420f66b09fe9a9e75f5a0"
+FAST_WEIGHTS = "4c786e3ed901beeb9f6b9c5f6fcf13f19f45fb68"
+FAST_MANIFEST = "e6292b90b15c4e4733b71fca516ef8e7b032d5185034715521660a930dee57c7"
+FAST_RECIPE = "8fe0ecbdaad4ff7923902bade03fb2e2d1d7e34c35c2ae7f29771058a32e5731"
 TAP_FILES = {
     "model_executor/models/config.py": (
         "307e3633a8449cf0f401e976e3247a69504f9061be2eb7894b62b5af5e03848a",
@@ -38,7 +42,7 @@ def digest(ids):
     return hashlib.sha256(json.dumps(ids).encode()).hexdigest()
 
 
-def workload(root, source=None):
+def workload(root, source=None, quick=None):
     from community import AutoTokenizer, encode, q
 
     tok = AutoTokenizer.from_pretrained(
@@ -81,17 +85,43 @@ def workload(root, source=None):
             "sha256": suite.BENCH_SHA,
             "samples": samples,
         }
+    if quick is not None:
+        import quick_suite
+
+        prompts = quick_suite.prompts(quick)
+        cases = {}
+        for name, (size, tokens, checksum) in quick_suite.INPUTS.items():
+            ids = tok.apply_chat_template(
+                [{"role": "user", "content": prompts[name]}],
+                tokenize=True,
+                add_generation_prompt=True,
+                return_dict=True,
+            )["input_ids"]
+            if len(ids) != size or digest(ids) != tokens:
+                raise ValueError("Different quick inputs")
+            cases[name] = {
+                "kind": name,
+                "ids": ids,
+                "ids_sha256": tokens,
+                "n": 512,
+                "input_sha256": checksum,
+            }
+        inputs["quick"] = {
+            "source": quick_suite.SOURCE,
+            "sha256": quick_suite.DIGEST,
+            "cases": cases,
+        }
     return inputs
 
 
-def score(root, raw, source=None):
+def score(root, raw, source=None, quick=None):
     import grading
     from community import AutoTokenizer, q
 
     tok = AutoTokenizer.from_pretrained(
         root / "tokenizer-compat", local_files_only=True
     )
-    spec = workload(root, source)
+    spec = workload(root, source, quick)
     if raw["script_sha256"] != hashlib.sha256(Path(__file__).read_bytes()).hexdigest():
         raise ValueError("Engine driver changed")
     if source is not None:
@@ -158,7 +188,50 @@ def score(root, raw, source=None):
     return raw
 
 
-def hibana(depth, draft):
+def fast_profile(checkpoint, path, depth):
+    """Read pinned settings as data. Use a single context with no SSD or vision."""
+    if (
+        depth != 12
+        or checkpoint is None
+        or checkpoint.name != FAST_WEIGHTS
+        or path is None
+    ):
+        raise ValueError("Provide the qualified W3 snapshot, recipe and depth 12")
+    if (
+        len(list(checkpoint.glob("layers.*.experts.*.safetensors"))) != 80
+        or not (checkpoint / "manifest.json").is_file()
+    ):
+        raise ValueError("Incomplete W3 experts")
+    manifest = (checkpoint / "manifest.json").read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != FAST_MANIFEST:
+        raise ValueError("Different W3 manifest")
+    metadata = json.loads(manifest)
+    if metadata["target_revision"] != HTARGET or len(metadata["weights"]) != 80:
+        raise ValueError("Different W3 target")
+    for item in metadata["weights"].values():
+        with (checkpoint / item["file"]).open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != item["sha256"]:
+                raise ValueError("Mismatched GPTQ weights")
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != FAST_RECIPE:
+        raise ValueError("Unqualified fast-mode settings")
+    for line in raw.decode("utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        key, value = line.split("=", 1)
+        if not key.startswith("HIBANA_"):
+            raise ValueError("Unexpected setting")
+        os.environ[key] = value
+    os.environ.update(
+        HIBANA_W3_CHECKPOINT=str(checkpoint),
+        HIBANA_VISION="0",
+        HIBANA_SSD="0",
+        HIBANA_KV_POOL_TOKENS="16384",
+        HIBANA_ACCEPT_DEFAULT="off",
+    )
+
+
+def hibana(depth, draft, *, fast=False):
     import hibana
     import torch
     from hibana.cli import engine_parser, resolved_engine_env
@@ -171,10 +244,12 @@ def hibana(depth, draft):
             ["git", "-C", str(repo), *opts], text=True
         ).strip()
 
-    if git("rev-parse", "HEAD") != HCOMMIT or git("status", "--porcelain", "-uno"):
+    commit = FAST_COMMIT if fast else HCOMMIT
+    profile = "fast" if fast else "exact"
+    if git("rev-parse", "HEAD") != commit or git("status", "--porcelain", "-uno"):
         raise ValueError("Use a clean pinned Hibana checkout")
-    if os.environ.get("HIBANA_PROFILE") != "exact":
-        raise ValueError("Set HIBANA_PROFILE=exact")
+    if os.environ.get("HIBANA_PROFILE") != profile:
+        raise ValueError(f"Set HIBANA_PROFILE={profile}")
     opts = [
         "--target",
         "qwen4",
@@ -191,6 +266,40 @@ def hibana(depth, draft):
     ]
     args = engine_parser().parse_args(opts)
     cfg = EngineConfig.from_env(resolved_engine_env(args))
+    extra = {}
+    if fast:
+        if not (
+            cfg.profile == "fast"
+            and cfg.w3_decode
+            and not cfg.w3_warning
+            and cfg.flashnext_experts == "w3"
+            and cfg.flashnext_trunk == "nvfp4"
+            and Path(cfg.w3_checkpoint).name == FAST_WEIGHTS
+            and cfg.moe_budget == 64
+            and cfg.moe_budget_per_request == 20
+            and cfg.moe_edge_layers == 4
+            and cfg.ngram_draft == "6:15"
+            and not cfg.accept_soft
+            and cfg.kv_pool_tokens == 16384
+            and not cfg.ssd
+        ):
+            raise ValueError("Fast profile changed or fallback to another precision")
+        extra = {
+            "recipe_sha256": FAST_RECIPE,
+            "settings_revision": TAPS,
+            "w3_revision": FAST_WEIGHTS,
+            "w3_manifest": FAST_MANIFEST,
+            "moe_budget": [20, 64],
+            "edge_layers": 4,
+            "ngram": cfg.ngram_draft,
+            "draft_vocab": cfg.draft_vocab,
+            "trunk": cfg.flashnext_trunk,
+            "expert": cfg.flashnext_experts,
+            "vision": False,
+            "ssd": False,
+        }
+    elif cfg.profile != "exact" or cfg.w3_decode or cfg.moe_budget:
+        raise ValueError("Unexpected reduced precision or expert cap in exact profile")
     install(cfg)
     from hibana import target
     from hibana.cache.spec_budget import SpecConfig
@@ -215,7 +324,22 @@ def hibana(depth, draft):
         num_pages=cfg.kv_pool_tokens,
     )
     ex.capture_graphs(log=print)
-    ex.warmup(log=print)
+    # Upstream warmup admits three simultaneous requests even at max_batch=1.
+    # Keep the batch-one draft pool and exercise the same serial path we time.
+    from hibana.engine.prompts import random_ids
+
+    ex.generate(
+        random_ids(300, 11, site.first_text_token, site.vocab_size),
+        SamplingParams(
+            max_new_tokens=32,
+            temperature=0.0,
+            ignore_eos=True,
+            seed=741,
+            accept_top_k=1,
+            accept_margin=0.0,
+        ),
+    )
+    ex.flush_cache()
     ex.timing = True
 
     def run(ids, n, fixed):
@@ -249,11 +373,12 @@ def hibana(depth, draft):
         return out
 
     return run, {
-        "engine": "hibana",
-        "version": HCOMMIT,
+        **extra,
+        "engine": "hibana-fast" if fast else "hibana",
+        "version": commit,
         "revision": HTARGET,
         "draft": HDRAFT if depth else None,
-        "profile": "exact",
+        "profile": profile,
         "depth": depth,
         "verify_state": args.verify_state,
         "draft_precision": args.draft_precision,
@@ -350,9 +475,12 @@ def vllm_engine(depth, root, draft):
 
 
 def profile(a, inputs):
+    fast = a.mode == "hibana-fast"
+    if fast:
+        fast_profile(a.experts, a.recipe, a.depth)
     fn, setup = (
-        hibana(a.depth, a.draft)
-        if a.mode == "hibana"
+        hibana(a.depth, a.draft, fast=fast)
+        if a.mode in ("hibana", "hibana-fast")
         else vllm_engine(a.depth, a.root, a.draft)
     )
     import torch
@@ -440,15 +568,50 @@ def profile(a, inputs):
             )
         data["public"] = {**suite, "samples": samples}
         write(a.out, data)
+    if "quick" in inputs and a.quality == 250:
+        quick = inputs["quick"]
+        data["quick"] = {**quick, "cases": {}}
+        for name, row in quick["cases"].items():
+            samples = []
+            for i in range(3):
+                stats = invoke(row, False)
+                ids = stats.pop("output")
+                if len(ids) < 2 or len(ids) < row["n"] and ids[-1] not in STOPS:
+                    raise ValueError("Truncated quick generation")
+                stats.update(
+                    ttft_ms=stats.pop("prompt_ms"),
+                    output_tokens=len(ids),
+                    output_sha256=digest(ids),
+                    prompt_tokens=len(row["ids"]),
+                    stop="stop" if ids[-1] in STOPS else "length",
+                    ids_sha256=row["ids_sha256"],
+                    input_sha256=row["input_sha256"],
+                )
+                samples.append(stats)
+                print(
+                    "quick",
+                    name,
+                    i,
+                    len(ids),
+                    round(stats["decode_tok_s"], 2),
+                    flush=True,
+                )
+            data["quick"]["cases"][name] = samples
+        write(a.out, data)
     print("completed", a.mode, a.depth, flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["prepare", "hibana", "vllm", "score"])
+    parser.add_argument(
+        "mode", choices=["prepare", "hibana", "hibana-fast", "vllm", "score"]
+    )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--input", type=Path)
     parser.add_argument("--public-suite", type=Path)
+    parser.add_argument("--experts", type=Path)
+    parser.add_argument("--recipe", type=Path)
+    parser.add_argument("--quick", type=Path)
     parser.add_argument("--root", type=Path)
     parser.add_argument("--draft", type=Path)
     parser.add_argument("--depth", type=int, default=0)
@@ -456,12 +619,17 @@ if __name__ == "__main__":
     parser.add_argument("--repeats", type=int, default=3)
     args = parser.parse_args()
     if args.mode == "prepare":
-        write(args.out, workload(args.root, args.public_suite))
+        write(args.out, workload(args.root, args.public_suite, args.quick))
         args.out.chmod(0o600)
     elif args.mode == "score":
         write(
             args.out,
-            score(args.root, json.loads(args.input.read_text()), args.public_suite),
+            score(
+                args.root,
+                json.loads(args.input.read_text()),
+                args.public_suite,
+                args.quick,
+            ),
         )
     else:
         profile(args, json.loads(args.input.read_text()))

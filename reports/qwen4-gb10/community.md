@@ -1,6 +1,6 @@
 # 한 대의 GB10에서 비교한 Qwen 4의 속도와 품질
 
-[새 검증 경로](stream.md) · [측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
+[같은 GB10에서의 통합 비교](matchup.md) · [새 검증 경로](stream.md) · [측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
 
 **같은 GB10에서 일반 생성 속도와 원본 출력의 일치 여부를 따로 측정했다.** 원본 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)의 비트 보존을 확인한 경로는 KREW의 `lossless-plus`다. 압축률을 더 올린 후보들은 속도가 높아도 품질 손실이 있다. 공개 모델과 겨룰 때는 가장 빠른 작업 종류, 동시 요청 처리량, 한 요청의 디코딩 속도를 구분했다.
 
@@ -89,6 +89,9 @@ llama.cpp의 본체 세 파일을 그대로 두고 초안만 바꿨다. MTP의 �
 | --- | --- | --- |
 | [GPUwerk](https://gpuwerk.com/blog/qwen4-35b-a3b-dgx-spark/) | Q4_K_M 54.6, MTP 3 사용 시 64.4 | 한 요청, 생각 모드, 영어 12문항, 최대 512토큰 |
 | [NVIDIA 포럼의 vLLM 측정](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-single-spark-native-vllm-nvfp4-c1-60-4-71-5-101-5-tps-base-mtp-dflash/391496) | NVFP4 일반 60.4, MTP 71.5, DFlash 101.5 | 별도 압축본과 런타임 설정 |
+| [Djordje Stojanovic](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-on-a-single-dgx-spark-100-2-tok-s-c1-284-2-c10-85-0-100k-0-custom-cuda-0-0247-kld-vs-bf16/391368) | 128토큰 생성 100.2, 문맥 100K에서 85.0 | 단일 요청, NVFP4 전문가와 FP8 어텐션, DFlash2 7개. 이 실험의 RadixArk 원본 파일과 다름 |
+| [Q8과 경량 MTP](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-in-q8-on-one-dgx-spark-97-tok-s-code-single-stream-150-tok-s-across-three-streams-and-the-one-tensor-that-got-us-there/391632) | 코드 97.4, 산문 44.4 | UD-Q8_K_XL, 초안 출력층 Q2_K, 3개 슬롯에 문맥 393K를 나눠 할당하고 1개 요청 |
+| [Ascent GX10의 SGLang](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-in-one-click-on-a-spark-136-7-tok-s-on-math-106-5-on-code-the-full-1m-context/391154) | 코드 106.5, 수학 136.7 | NVFP4와 DFlash2, 네 번의 중앙값. 코드는 greedy, 수학은 온도 0.6 |
 | [sxuff](https://github.com/sxuff/qwen4-35b-a3b-single-spark) | NVFP4와 DFlash2 조합 99.64 | 프롬프트 4개 각각의 중앙값을 평균 |
 | [Hibana 기반 실험](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-at-149-tok-s-on-one-dgx-spark-new-fast-mode-hibana-3-bit-experts/391396) | 에이전트 대화 149 | GPTQ 3비트 전문가와 DFlash2를 사용한 빠른 모드 |
 | [ZOFAR-LAB](https://huggingface.co/ZOFAR-LAB/Qwen4-35B-A3B-EXLR8-K4-V4) | 일반 62.1, DFlash2 사용 시 코드 181.5~183.1, 수학 233.1~253.4 | 캘리브레이션한 K4, FP8 KV, 2,200 MHz 제한. 수학의 한 번당 처리 길이가 코드보다 길다. |
