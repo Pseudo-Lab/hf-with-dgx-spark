@@ -1,0 +1,258 @@
+"""Explicit, local Qwen4 integration. Routed experts and optional projections."""
+
+from contextlib import ExitStack, contextmanager
+
+import torch
+
+from . import dense as linear
+from . import kernels as ops
+from .checks import PROJECTIONS, qualify, supported
+from .packing import pack
+
+
+def _validate(layer):
+    from transformers.integrations.moe import _default_apply_gate
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextExperts
+
+    if not (
+        type(layer) is Qwen4MoeTextExperts
+        and not layer.training
+        and not layer._is_expert_parallel
+        and layer.has_gate
+        and not layer.has_bias
+        and not layer.has_post_expert_norm
+        and not layer.is_transposed
+        and layer._apply_gate.__func__ is _default_apply_gate
+        and layer.config.hidden_act == "silu"
+        and layer.config._experts_implementation == "auto"
+        and layer.config.num_experts_per_tok == 8
+    ):
+        raise ValueError(
+            "Expected the unmodified Qwen4 text experts in eval and auto mode"
+        )
+    device = layer.gate_up_proj.device
+    for w, shape in zip((layer.gate_up_proj, layer.down_proj), PROJECTIONS):
+        if not _tensor(w, torch.bfloat16, shape, device):
+            raise ValueError("Expected contiguous BF16 Qwen4 expert projections")
+    return device
+
+
+def _tensor(x, dtype, shape, device):
+    return (
+        isinstance(x, torch.Tensor)
+        and x.dtype == dtype
+        and x.shape == shape
+        and x.device == device
+        and x.is_contiguous()
+        and not x.is_neg()
+    )
+
+
+def _valid(x, ids, gates, device):
+    n = x.size(0) if x.ndim == 2 else 0
+    return (
+        supported(device)
+        and _tensor(x, torch.bfloat16, (n, 2048), device)
+        and _tensor(ids, torch.int64, (n, 8), device)
+        and _tensor(gates, torch.bfloat16, (n, 8), device)
+        and n > 0
+    )
+
+
+def _mix(x, weights):
+    return (x.view(-1, 8, 2048) * weights.unsqueeze(-1)).sum(1)
+
+
+def _prefill(x, ids, gates, up, down, act):
+    from transformers.integrations.moe import _unsort
+
+    idx, plan = ops.schedule(ids)
+    z = ops.grouped(x[idx // 8], up, plan)
+    a, b = z.chunk(2, dim=-1)
+    y = ops.grouped(act(a) * b, down, plan)
+    return _mix(_unsort(y, idx), gates)
+
+
+def _native(x, ids, gates, up, down, act):
+    from transformers.integrations.moe import _unsort
+
+    labels, idx = ids.flatten().sort()
+    counts = torch.histc(labels.int(), bins=256, min=0, max=255)
+    offsets = torch.cumsum(counts, dim=0, dtype=torch.int32)
+
+    def project(x, w):
+        return torch.nn.functional.grouped_mm(
+            x, ops.unpack(w).transpose(1, 2), offs=offsets
+        )
+
+    z = project(x[idx // 8], up)
+    a, b = z.chunk(2, dim=-1)
+    y = project(act(a) * b, down)
+    return _mix(_unsort(y, idx), gates)
+
+
+class PackedExperts(torch.nn.Module):
+    """Inference only. Each projection is stored once, in compressed form."""
+
+    def __init__(self, layer, up, down):
+        super().__init__()
+        self.up = up
+        self.down = down
+        self.act_fn = layer.act_fn
+        self.config = layer.config
+        self.eval()
+        self._storage = self._signature()
+
+    def _signature(self):
+        # Reject conversion or replacement of packed buffers after preparation.
+        return tuple(
+            (w.bits, w.group, w.shape, tuple(id(b) for b in w._buffers.values()))
+            for w in (self.up, self.down)
+        )
+
+    def forward(self, hidden_states, top_k_index, top_k_weights):
+        x, ids, gates = hidden_states, top_k_index, top_k_weights
+        if (
+            self.training
+            or self._storage != self._signature()
+            or self.config._experts_implementation != "auto"
+            or not _valid(x, ids, gates, self.up.low.device)
+        ):
+            raise RuntimeError(
+                "Unsupported input or inference setting for packed Qwen4 experts"
+            )
+        if x.size(0) > 8192:
+            return _native(x, ids, gates, self.up, self.down, self.act_fn)
+        if x.size(0) > 12:
+            return _prefill(x, ids, gates, self.up, self.down, self.act_fn)
+        route = ids.flatten().sort() if x.size(0) >= 3 else None
+        z = ops.project(x, self.up, ids, route)
+        a, b = z.chunk(2, dim=-1)
+        y = ops.project(self.act_fn(a) * b, self.down, ids, route)
+        return _mix(y, gates)
+
+
+def _blocks(model):
+    if model.training:
+        raise ValueError("Call model.eval() before preparing inference")
+    blocks = [layer.mlp for layer in model.model.language_model.layers]
+    if len(blocks) != 40 or len(set(map(id, blocks))) != 40:
+        raise ValueError("Expected all 40 distinct Qwen4 decoder blocks")
+    devices = {_validate(block.experts) for block in blocks}
+    if len(devices) != 1:
+        raise ValueError("Use a single GB10")
+    return blocks, devices.pop()
+
+
+def layout(bits):
+    if not isinstance(bits, (int, list, tuple)):
+        raise TypeError("Expected one width or a sequence of width pairs")
+    plan = [(bits, bits)] * 40 if isinstance(bits, int) else list(bits)
+    if len(plan) != 40 or any(
+        not isinstance(pair, (list, tuple))
+        or len(pair) != 2
+        or any(type(b) is not int or b not in (2, 3, 4) for b in pair)
+        for pair in plan
+    ):
+        raise ValueError("Expected W2, W3 or W4 for both projections of all 40 layers")
+    return plan
+
+
+@torch.no_grad()
+def quantize_(
+    model,
+    bits,
+    *,
+    group=64,
+    ple_bits=None,
+    iterations=3,
+    steps=8,
+    starts=4,
+    compact=False,
+    dense=None,
+):
+    """Replace all routed experts on this model only. This conversion is lossy.
+
+    Use a fresh model and reload the original checkpoint to undo. A scalar
+    bit width or 40 explicit (gate_up, down) pairs are accepted. Conversion
+    does not need an input batch or a tokenizer.
+    """
+    blocks, device = _blocks(model)
+    plan = layout(bits)
+    if any(
+        "forward" in vars(b.experts)
+        or b.experts._forward_hooks
+        or b.experts._forward_pre_hooks
+        for b in blocks
+    ):
+        raise ValueError("Convert before attaching hooks or other kernels")
+    for width in sorted({b for pair in plan for b in pair}):
+        qualify(device, width, group, compact)
+    replacements = linear.prepare(model, dense, device)
+    prepared = []
+    for block, (up_bits, down_bits) in zip(blocks, plan):
+        layer = block.experts
+        options = {
+            "group": group,
+            "iterations": iterations,
+            "steps": steps,
+            "starts": starts,
+            "compact": compact,
+        }
+        up = pack(layer.gate_up_proj, up_bits, **options)
+        down = pack(layer.down_proj, down_bits, **options)
+        prepared.append(PackedExperts(layer, up, down))
+    if ple_bits is not None:
+        from .embedding import pack_embedding, qualify_embedding
+
+        qualify_embedding(device, ple_bits)
+        ple = model.model.language_model.layers[1].ple.ple_embedding
+        if type(ple.ngram_embedding) is not torch.nn.Embedding:
+            raise ValueError("Expected dense Qwen4 n-gram table")
+        table = pack_embedding(ple.ngram_embedding.weight, ple_bits, device)
+    # No mutation of the original model until all 80 projections succeed.
+    linear.install(model, dense, replacements)
+    for block, experts in zip(blocks, prepared):
+        block.experts = experts
+    if ple_bits is not None:
+        ple.ngram_embedding = table
+    return model
+
+
+@contextmanager
+def _attach(layer, device):
+    old = layer.forward
+    overridden = "forward" in vars(layer)
+
+    def forward(hidden_states, top_k_index, top_k_weights):
+        x, ids, gates = hidden_states, top_k_index, top_k_weights
+        if (
+            12 < x.size(0) <= 8192
+            and not layer.training
+            and _valid(x, ids, gates, device)
+            and _validate(layer) == device
+        ):
+            return _prefill(
+                x, ids, gates, layer.gate_up_proj, layer.down_proj, layer.act_fn
+            )
+        return old(x, ids, gates)
+
+    layer.forward = forward
+    try:
+        yield
+    finally:
+        if overridden:
+            layer.forward = old
+        else:
+            del layer.forward
+
+
+@contextmanager
+def bf16_prefill(model):
+    """Temporary full-precision grouped projections on the original weights."""
+    blocks, device = _blocks(model)
+    qualify(device, 16, 64)
+    with ExitStack() as stack:
+        for block in blocks:
+            stack.enter_context(_attach(block.experts, device))
+        yield model

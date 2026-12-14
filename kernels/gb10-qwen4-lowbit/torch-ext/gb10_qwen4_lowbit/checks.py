@@ -1,0 +1,157 @@
+"""Constrain optimized execution to the backend whose BF16 order we test."""
+
+from contextvars import ContextVar
+from functools import cache
+from importlib.metadata import version
+from threading import Lock
+from types import SimpleNamespace
+
+import torch
+import triton
+
+from . import kernels as ops
+from . import lossless
+from .packing import pack
+
+_CAPTURING = ContextVar("gb10_lowbit_capturing", default=False)
+QUALIFIED = set()
+_LOCK = Lock()
+PROJECTIONS = ((256, 1024, 2048), (256, 2048, 512))
+
+
+@cache
+def installed(device):
+    return (
+        device.type == "cuda"
+        and torch.cuda.get_device_capability(device) == (12, 1)
+        and torch.cuda.get_device_name(device) == "NVIDIA GB10"
+        and str(torch.__version__) == "2.14.1+cu130"
+        and torch.version.git_version == "5c4886908584029761b579af026dcfb627c84070"
+        and triton.__version__ == "3.8.0"
+        and version("nvidia-cublas") == "13.1.1.3"
+        and version("transformers") == "5.27.1"
+    )
+
+
+def supported(device):
+    return (
+        installed(device)
+        and device.index == torch.cuda.current_device()
+        and not torch.is_grad_enabled()
+        and not torch.is_autocast_enabled("cuda")
+        and not torch.compiler.is_compiling()
+        and not torch.are_deterministic_algorithms_enabled()
+        and torch.backends.cuda.preferred_blas_library() == torch._C._BlasBackend.Cublas
+        and torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction
+        and (_CAPTURING.get() or not torch.cuda.is_current_stream_capturing())
+    )
+
+
+def _dispatch(device):
+    from transformers.integrations.moe import get_best_experts_implementation
+
+    # Shape-only views. The auto heuristic reads dtype and numel, never values.
+    base = torch.empty((), device=device, dtype=torch.bfloat16)
+    layer = SimpleNamespace(
+        has_gate=True,
+        gate_up_proj=base.expand(PROJECTIONS[0]),
+        down_proj=base.expand(PROJECTIONS[1]),
+    )
+    for rows in (*range(1, 14), 32, 512, 8192):
+        impl = get_best_experts_implementation(
+            layer, base.expand(rows, 2048), base.expand(rows, 8)
+        )
+        if impl != ("batched_mm" if rows <= 12 else "grouped_mm"):
+            raise RuntimeError("Unexpected Transformers expert dispatch")
+
+
+def _same(value, expected):
+    if (
+        value.dtype != torch.bfloat16
+        or value.shape != expected.shape
+        or not torch.equal(value.view(torch.int16), expected.view(torch.int16))
+    ):
+        raise RuntimeError("GB10 projection failed a bitwise preflight check")
+
+
+@torch.inference_mode()
+def _check(device, bits, group, compact):
+    _dispatch(device)
+    gen = torch.Generator(device=device).manual_seed(919)
+
+    def random(*shape):
+        return torch.randn(shape, device=device, dtype=torch.bfloat16, generator=gen)
+
+    # Include both sides of each observed grouped GEMM boundary. Exercise
+    # all 8×16 subtiles, not only the first output in a group.
+    counts = [
+        0,
+        1,
+        2,
+        3,
+        4,
+        8,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        31,
+        32,
+        33,
+        47,
+        64,
+        65,
+        79,
+        80,
+        81,
+        96,
+        255,
+    ]
+    ids = torch.repeat_interleave(
+        torch.arange(len(counts), device=device), torch.tensor(counts, device=device)
+    )
+    _, plan = ops.schedule(ids)
+    for _, m, k in PROJECTIONS:
+        w = random(len(counts), m, k)
+        if bits != 16:
+            if bits == 12:
+                ref = w
+                w = lossless.encode(w)
+                _same(w.reference(), ref)
+            else:
+                w = pack(w, bits, group=group, compact=compact)
+                ref = w.reference()
+            _same(ops.unpack(w), ref)
+            for rows in range(1, 13):
+                labels = torch.arange(7, -1, -1, device=device).repeat(rows)
+                x = random(rows if k == 2048 else rows * 8, k)
+                v = x.repeat_interleave(8, 0) if k == 2048 else x
+                expected = torch.bmm(ref[labels], v[:, :, None]).squeeze(-1)
+                _same(
+                    ops.project(x, w, labels, labels.sort() if rows >= 3 else None),
+                    expected,
+                )
+                del expected
+        else:
+            ref = w
+        x = random(ids.numel(), k)
+        _same(
+            ops.grouped(x, w, plan),
+            torch.nn.functional.grouped_mm(
+                x, ref.transpose(1, 2), offs=plan[0][: len(counts)]
+            ),
+        )
+        del ref, w
+
+
+def qualify(device, bits, group, compact=False):
+    if not supported(device):
+        raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
+    key = (device, bits, group, compact)
+    with _LOCK:
+        if key not in QUALIFIED:
+            _check(*key)
+            QUALIFIED.add(key)

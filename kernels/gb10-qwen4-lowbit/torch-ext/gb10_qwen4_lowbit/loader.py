@@ -1,0 +1,206 @@
+"""Stream the pinned, local Qwen4 safetensors checkpoint without dense model residency."""
+
+import json
+from pathlib import Path
+
+import torch
+
+from . import dense as linear
+from . import lossless
+from .checks import PROJECTIONS, qualify
+from .embedding import PackedEmbedding, fill, qualify_embedding
+from .model import PackedExperts, layout
+from .packing import pack
+
+PREFIX = "model.language_model.layers."
+NGRAM = PREFIX + "1.ple.ple_embedding.ngram_embedding"
+ROWS = 160003584
+PARAMETERS = 55964637040
+
+
+def _blank(root, device):
+    from transformers import (
+        AutoConfig,
+        GenerationConfig,
+        Qwen4MoeForConditionalGeneration,
+    )
+    from transformers.models.qwen4_moe import modeling_qwen4_moe as m
+
+    cfg = AutoConfig.from_pretrained(root, local_files_only=True)
+    if (
+        cfg.model_type != "qwen4_moe"
+        or cfg.text_config.num_hidden_layers != 40
+        or cfg.text_config.num_experts != 256
+        or cfg.text_config.hidden_act != "silu"
+        or cfg.text_config.hidden_size != 2048
+        or cfg.text_config.num_experts_per_tok != 8
+        or cfg.text_config.moe_intermediate_size != 512
+    ):
+        raise ValueError("Expected Qwen/Qwen4-35B-A3B")
+    with torch.device("meta"):
+        model = Qwen4MoeForConditionalGeneration._from_config(
+            cfg,
+            dtype=torch.bfloat16,
+            attn_implementation="sdpa",
+            experts_implementation="auto",
+        )
+    if sum(p.numel() for p in model.parameters()) != PARAMETERS:
+        raise RuntimeError("Unexpected model layout")
+    # The four non-persistent RoPE buffers are absent from the checkpoint.
+    model.model.visual.rotary_emb = m.Qwen4MoeVisionRotaryEmbedding(
+        cfg.vision_config
+    ).to(device)
+    model.model.language_model.rotary_emb = m.Qwen4MoeTextRotaryEmbedding(
+        cfg.text_config
+    ).to(device)
+    model.generation_config = GenerationConfig.from_pretrained(
+        root, local_files_only=True
+    )
+    return model.eval()
+
+
+class _Shards:
+    def __init__(self, root):
+        self.root = root
+        self.files = json.loads((root / "model.safetensors.index.json").read_text())[
+            "weight_map"
+        ]
+        self.remaining = {k for k in self.files if not k.startswith("mtp.")}
+        if len(set(self.files.values())) != 33:
+            raise ValueError("Expected 33 original Qwen4 shards")
+
+    def tensor(self, name, shape, dtype):
+        from safetensors import safe_open
+
+        self.remaining.remove(name)
+        filename = self.files[name]
+        if Path(filename).name != filename or not filename.endswith(".safetensors"):
+            raise ValueError("Expected a local safetensors basename")
+        with safe_open(self.root / filename, framework="pt", device="cpu") as f:
+            w = f.get_tensor(name)
+            if w.shape != shape or w.dtype != dtype:
+                raise ValueError(f"Unexpected tensor signature for {name}")
+            return w
+
+
+def load_lossless(root, *, dense="all"):
+    """Preserve every BF16 bit. Compact experts, PLE and selected projections."""
+    return _load(root, bits=12, ple_bits=12, group=128, dense=dense, exact=True)
+
+
+def load_quantized(
+    root,
+    *,
+    bits,
+    ple_bits,
+    group=128,
+    iterations=3,
+    steps=8,
+    starts=4,
+    compact=False,
+    dense=None,
+):
+    """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
+
+    Conversion happens layer by layer. The source files are never modified.
+    """
+    return _load(
+        root,
+        bits=bits,
+        ple_bits=ple_bits,
+        group=group,
+        iterations=iterations,
+        steps=steps,
+        starts=starts,
+        compact=compact,
+        dense=dense,
+    )
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def _load(
+    root,
+    *,
+    bits,
+    ple_bits,
+    group,
+    iterations=3,
+    steps=8,
+    starts=4,
+    compact=False,
+    dense=None,
+    exact=False,
+):
+    device = torch.device("cuda", torch.cuda.current_device())
+    root = Path(root)
+    plan = [(12, 12)] * 40 if exact else layout(bits)
+    for b in sorted({width for pair in plan for width in pair}):
+        qualify(device, b, group, compact)
+    if not exact and ple_bits is not None:
+        qualify_embedding(device, ple_bits)
+    model = _blank(root, device)
+    reader = _Shards(root)
+    layers = model.model.language_model.layers
+    # Read every remaining parameter and persistent buffer. Load the original
+    # gate/up and down matrices one at a time and release each after packing.
+    for name, t in model.state_dict().items():
+        if name.startswith(NGRAM + ".") or ".mlp.experts." in name:
+            continue
+        value = reader.tensor(name, t.shape, t.dtype).clone().to(device)
+        parent, key = name.rsplit(".", 1)
+        module = model.get_submodule(parent)
+        if key in module._parameters:
+            value = torch.nn.Parameter(value, requires_grad=False)
+        elif key not in module._buffers:
+            raise RuntimeError(f"Unexpected persistent state {name}")
+        setattr(module, key, value)
+    linear.install(model, dense, linear.prepare(model, dense, device, exact=exact))
+    for i, pair in enumerate(plan):
+        matrices = []
+        for key, shape, b in zip(("gate_up_proj", "down_proj"), PROJECTIONS, pair):
+            name = f"{PREFIX}{i}.mlp.experts.{key}"
+            w = reader.tensor(name, shape, torch.bfloat16).clone().to(device)
+            matrices.append(
+                lossless.encode(w)
+                if exact
+                else pack(
+                    w,
+                    b,
+                    group=group,
+                    iterations=iterations,
+                    steps=steps,
+                    starts=starts,
+                    compact=compact,
+                )
+            )
+            del w
+        mlp = layers[i].mlp
+        mlp.experts = PackedExperts(mlp.experts, *matrices)
+    ple = layers[1].ple.ple_embedding
+    block = ROWS // 128
+
+    def shards():
+        for i in range(128):
+            name = f"{NGRAM}.shard_{i}.weight"
+            yield reader.tensor(name, (block, 128), torch.bfloat16)
+
+    if exact:
+        table = lossless.VerbatimEmbedding(ROWS, device)
+        table.fill(w.clone().to(device) for w in shards())
+        ple.ngram_embedding = table
+    elif ple_bits is not None:
+        table = PackedEmbedding(ROWS, ple_bits, device)
+        for i, w in enumerate(shards()):
+            fill(table, w, i * block)
+        ple.ngram_embedding = table
+    else:
+        original = torch.empty((ROWS, 128), device="cpu", dtype=torch.bfloat16)
+        for i, w in enumerate(shards()):
+            original[i * block : (i + 1) * block].copy_(w)
+        ple.ngram_embedding.weight = torch.nn.Parameter(original, requires_grad=False)
+    if reader.remaining or any(
+        t.is_meta for t in (*model.parameters(), *model.buffers())
+    ):
+        raise RuntimeError("Incomplete Qwen4 import")
+    return model.eval()

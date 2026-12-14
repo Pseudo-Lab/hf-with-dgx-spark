@@ -1,0 +1,563 @@
+"""Tightly packed BF16 expert projections. K is always consumed in order."""
+
+import torch
+import triton
+import triton.language as tl
+
+from . import lossless
+
+
+@triton.jit
+def _matrix(
+    Low,
+    High,
+    Scale,
+    Bias,
+    Column,
+    expert,
+    row,
+    tile,
+    valid,
+    M: tl.constexpr,
+    K: tl.constexpr,
+    B: tl.constexpr,
+    G: tl.constexpr,
+    R: tl.constexpr,
+    T: tl.constexpr,
+):
+    if B == 12:
+        base = (expert * M + row) * K + tile * T
+        return lossless.decode(Low, High, Scale, Bias, base, valid, R, T)
+    elif B == 16:
+        pos = (expert * M + row)[:, None] * K + tile * T + tl.arange(0, T)[None, :]
+        return tl.load(Low + pos, mask=valid, other=0.0)
+    else:
+        w = (
+            (expert * M + row)[:, None] * (K // 8)
+            + tile * (T // 8)
+            + tl.arange(0, T // 8)[None, :]
+        )
+        low = tl.load(Low + w, mask=valid, other=0).to(tl.int32)
+        lane = tl.arange(0, 8)
+        if B == 4:
+            q = (low[:, :, None] >> (4 * lane[None, None, :])) & 15
+        else:
+            q = (low[:, :, None] >> (2 * lane[None, None, :])) & 3
+            if B == 3:
+                # Use 16-bit loads for both W3 planes. With an 8-bit operand
+                # the compiler selected a different dot operand layout on GB10.
+                word = tl.load(High + w // 2, mask=valid, other=0).to(tl.int32)
+                high = (word >> ((w & 1) * 8)) & 255
+                q = q | (((high[:, :, None] >> lane[None, None, :]) & 1) << 2)
+        col = tile * T + tl.arange(0, T)
+        H: tl.constexpr = T // G if T >= G else 1
+        S: tl.constexpr = T // H
+        meta = (
+            (expert * M + row)[:, None] * (K // G)
+            + (tile * T) // G
+            + tl.arange(0, H)[None, :]
+        )
+        factor = tl.load(Column + expert * K + col, mask=valid, other=0.0).to(
+            tl.float32
+        )
+        values = tl.reshape(q, (R, H, S)).to(tl.float32)
+        if Scale.dtype.element_ty == tl.int16:
+            grid = tl.load(Scale + meta, mask=valid, other=0).to(tl.int32)
+            unit = Bias + (expert * M + row) * 2
+            us = tl.load(unit, mask=valid, other=0.0).to(tl.float32)
+            ub = tl.load(unit + 1, mask=valid, other=0.0).to(tl.float32)
+            scale = (grid & 255).to(tl.float32) * us[:, None]
+            bias = (grid >> 8).to(tl.float32) * ub[:, None]
+            values = values - (((1 << B) - 1) * 0.5)
+        else:
+            scale = tl.load(Scale + meta, mask=valid, other=0.0).to(tl.float32)
+            bias = tl.load(Bias + meta, mask=valid, other=0.0).to(tl.float32)
+        return (
+            tl.reshape(values * scale[:, :, None] + bias[:, :, None], (R, T))
+            * factor[None, :]
+        ).to(tl.bfloat16)
+
+
+@triton.jit
+def _unpack(
+    Low,
+    High,
+    Scale,
+    Bias,
+    Column,
+    Select,
+    Output,
+    N: tl.constexpr,
+    M: tl.constexpr,
+    K: tl.constexpr,
+    B: tl.constexpr,
+    G: tl.constexpr,
+    R: tl.constexpr,
+    T: tl.constexpr,
+    INDEXED: tl.constexpr,
+):
+    slot = tl.program_id(1)
+    expert = tl.load(Select + slot) if INDEXED else slot
+    valid = (expert >= 0) & (expert < N)
+    row = tl.program_id(0) // (K // T) * R + tl.arange(0, R)
+    tile = tl.program_id(0) % (K // T)
+    value = _matrix(
+        Low, High, Scale, Bias, Column, expert, row, tile, valid, M, K, B, G, R, T
+    )
+    col = tile * T + tl.arange(0, T)
+    tl.store(Output + slot * M * K + row[:, None] * K + col[None, :], value)
+
+
+@triton.jit
+def _mm(
+    X,
+    Low,
+    High,
+    Scale,
+    Bias,
+    Column,
+    Ids,
+    Positions,
+    Out,
+    N: tl.constexpr,
+    M: tl.constexpr,
+    K: tl.constexpr,
+    B: tl.constexpr,
+    G: tl.constexpr,
+    T: tl.constexpr,
+    SORTED: tl.constexpr,
+):
+    row = tl.program_id(0) * 16 + tl.arange(0, 16)
+    first = tl.program_id(1)
+    expert = tl.load(Ids + first).to(tl.int32)
+    valid = (expert >= 0) & (expert < N)
+    if SORTED:
+        prev = tl.load(Ids + first - 1, mask=first > 0, other=-1)
+        if (first % 16 != 0) & (prev == expert):
+            return
+        item = first + tl.arange(0, 16)
+        allowed = (item < tl.num_programs(1)) & (item // 16 == first // 16)
+        live = allowed & (tl.load(Ids + item, mask=allowed, other=-1) == expert)
+        slots = tl.load(Positions + item, mask=live, other=0).to(tl.int32)
+        src = slots // 8 if K == 2048 else slots
+    else:
+        src = first // 8 if K == 2048 else first
+    acc = tl.full((16, 16), 0.0, tl.float32)
+    for tile in range(K // T):
+        column = tile * T + tl.arange(0, T)
+        matrix = _matrix(
+            Low, High, Scale, Bias, Column, expert, row, tile, valid, M, K, B, G, 16, T
+        )
+        if SORTED:
+            v = tl.load(
+                X + src[:, None] * K + column[None, :], mask=live[:, None], other=0.0
+            )
+            rhs = tl.trans(v)
+        else:
+            v = tl.load(X + src * K + column)
+            rhs = tl.broadcast_to(v[:, None], (T, 16))
+        acc = tl.dot(matrix, rhs, acc, out_dtype=tl.float32)
+    if SORTED:
+        tl.store(Out + slots[None, :] * M + row[:, None], acc, mask=live[None, :])
+    else:
+        n = tl.arange(0, 16)
+        tl.store(Out + first * M + row[:, None] + n[None, :], acc, mask=n[None, :] == 0)
+
+
+def _args(w):
+    if isinstance(w, torch.Tensor):
+        return w, None, None, None, None
+    if w.bits == 12:
+        return (
+            w.low.view(torch.int16),
+            w.high,
+            w.tags,
+            w.literals.view(torch.int16),
+            None,
+        )
+    return w.low, w.high, w.scale, w.bias, w.column
+
+
+def unpack(w, selected=None):
+    r, t, warps = 8, 128, 4
+    n, m, k = w.shape
+    if selected is not None and (
+        selected.device != w.low.device
+        or not selected.is_contiguous()
+        or selected.dtype != torch.int64
+        or selected.numel() > n
+    ):
+        raise ValueError("Expected at most N contiguous expert indices")
+    count = n if selected is None else selected.numel()
+    y = torch.empty((count, m, k), dtype=torch.bfloat16, device=w.low.device)
+    if count:
+        _unpack[(m // r * (k // t), count)](
+            *_args(w),
+            selected,
+            y,
+            n,
+            m,
+            k,
+            w.bits,
+            w.group,
+            r,
+            t,
+            selected is not None,
+            num_warps=warps,
+        )
+    return y
+
+
+def project(x, w, ids, route=None):
+    n, m, k = w.shape
+    t, stages, warps = 256, 2, 2
+    if w.bits == 12:
+        t, stages, warps = 128, 2, 1
+    elif k == 512 and route is None and w.scale.dtype == torch.int16:
+        t, warps = 128, 1
+    y = torch.empty((ids.numel(), m), dtype=x.dtype, device=x.device)
+    labels, pos = route if route is not None else (ids, None)
+    _mm[(m // 16, ids.numel())](
+        x,
+        *_args(w),
+        labels,
+        pos,
+        y,
+        n,
+        m,
+        k,
+        w.bits,
+        w.group,
+        t,
+        route is not None,
+        num_warps=warps,
+        num_stages=stages,
+    )
+    return y
+
+
+@triton.jit
+def _halves(x, R: tl.constexpr, H: tl.constexpr):
+    # First half plus second half, in logical lane order regardless of
+    # register layout. A generic reduction changes some final BF16 values.
+    left, right = tl.split(tl.permute(tl.reshape(x, (R, 2, H)), (0, 2, 1)))
+    return left + right
+
+
+@triton.jit
+def _serial(x, carry):
+    # The last axis holds 8 consecutive values. Preserve FP32 partial sums.
+    even, odd = tl.split(tl.reshape(x, (x.shape[0], x.shape[1], 2, 2, 2)))
+    a, b = tl.split(even)
+    c, d = tl.split(odd)
+    a0, a1 = tl.split(a)
+    b0, b1 = tl.split(b)
+    c0, c1 = tl.split(c)
+    d0, d1 = tl.split(d)
+    return (((((((carry + a0) + c0) + b0) + d0) + a1) + c1) + b1) + d1
+
+
+@triton.jit
+def _single(
+    X,
+    Low,
+    High,
+    Scale,
+    Bias,
+    Column,
+    Offsets,
+    Jobs,
+    Out,
+    M: tl.constexpr,
+    K: tl.constexpr,
+    B: tl.constexpr,
+    G: tl.constexpr,
+    R: tl.constexpr,
+):
+    # GB10 selects a matrix-vector product for a singleton expert during
+    # grouped prefill. Its FP32 reduction differs from decode's batched_mm.
+    row = tl.program_id(0) * R + tl.arange(0, R)
+    expert = tl.load(Jobs + tl.program_id(1))
+    start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
+    if K == 2048:
+        lanes = tl.full((R, 16), 0.0, tl.float32)
+        for t in range(16):
+            weight = _matrix(
+                Low, High, Scale, Bias, Column, expert, row, t, True, M, K, B, G, R, 128
+            )
+            vector = tl.load(X + start * K + t * 128 + tl.arange(0, 128))
+            product = weight.to(tl.float32) * vector[None, :].to(tl.float32)
+            lanes = _serial(
+                tl.permute(tl.reshape(product, (R, 8, 16)), (0, 2, 1)), lanes
+            )
+        acc = lanes
+    else:
+        weight = _matrix(
+            Low, High, Scale, Bias, Column, expert, row, 0, True, M, K, B, G, R, 512
+        )
+        vector = tl.load(X + start * K + tl.arange(0, 512))
+        product = weight.to(tl.float32) * vector[None, :].to(tl.float32)
+        first, second = tl.split(
+            tl.permute(tl.reshape(product, (R, 32, 2, 8)), (0, 1, 3, 2))
+        )
+        partial = _serial(first, tl.full((R, 32), 0.0, tl.float32))
+        acc = _halves(_serial(second, partial), R, 16)
+    a = _halves(acc, R, 8)
+    b = _halves(a, R, 4)
+    c = _halves(b, R, 2)
+    result = tl.reshape(_halves(c, R, 1), (R,))
+    tl.store(Out + start * M + row, result)
+
+
+@triton.jit
+def _short_groups(
+    X,
+    Low,
+    High,
+    Scale,
+    Bias,
+    Column,
+    Offsets,
+    Jobs,
+    Out,
+    M: tl.constexpr,
+    K: tl.constexpr,
+    B: tl.constexpr,
+    G: tl.constexpr,
+    T: tl.constexpr,
+):
+    row = tl.program_id(0) * 16 + tl.arange(0, 16)
+    expert = tl.load(Jobs + tl.program_id(1))
+    start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
+    end = tl.load(Offsets + expert)
+    slot = start + tl.arange(0, 16)
+    live = slot < end
+    acc = tl.full((16, 16), 0.0, tl.float32)
+    for t in range(K // T):
+        weight = _matrix(
+            Low, High, Scale, Bias, Column, expert, row, t, True, M, K, B, G, 16, T
+        )
+        v = tl.load(
+            X + slot[:, None] * K + t * T + tl.arange(0, T)[None, :],
+            mask=live[:, None],
+            other=0.0,
+        )
+        acc = tl.dot(weight, tl.trans(v), acc, out_dtype=tl.float32)
+    tl.store(Out + slot[None, :] * M + row[:, None], acc, mask=live[None, :])
+
+
+def _format(w):
+    return (16, 64) if isinstance(w, torch.Tensor) else (w.bits, w.group)
+
+
+@triton.jit
+def _quarters(x, R: tl.constexpr):
+    # Keep the 16-wide tensor core operands intact.
+    lo, hi = tl.split(tl.permute(tl.reshape(x, (R, 2, 2, 16)), (0, 3, 1, 2)))
+    a, c = tl.split(lo)
+    b, d = tl.split(hi)
+    return a, b, c, d
+
+
+@triton.jit
+def _combine(a, b, c, count, row, pos, K: tl.constexpr):
+    # Each clipped group of 8 token rows x 16 output channels has its own
+    # final FP32 add order. Positions are relative to this expert.
+    i = pos[None, :] // 8
+    j = row[:, None] // 16
+    first = tl.where(
+        (i % 4) == 1, (a + c) + b, tl.where((i % 4) == 2, (b + c) + a, (a + b) + c)
+    )
+    second = tl.where(
+        i % 2 == j % 2, (a + b) + c, tl.where(i % 2 == 1, (a + c) + b, (b + c) + a)
+    )
+    if K == 2048:
+        return tl.where(
+            (count >= 20) & (count <= 32),
+            (a + b) + c,
+            tl.where((count >= 33) & (count <= 64), second, first),
+        )
+    else:
+        return tl.where(count < 22, second, first)
+
+
+@triton.jit
+def _medium(
+    X,
+    Low,
+    High,
+    Scale,
+    Bias,
+    Column,
+    Offsets,
+    Jobs,
+    Out,
+    M: tl.constexpr,
+    K: tl.constexpr,
+    B: tl.constexpr,
+    G: tl.constexpr,
+    R: tl.constexpr,
+    U: tl.constexpr,
+):
+    job = tl.load(Jobs + tl.program_id(1))
+    expert = job % 256
+    block = (job // 256) * U
+    start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
+    count = tl.load(Offsets + expert) - start
+    row = tl.program_id(0) * R + tl.arange(0, R)
+    pos = block + tl.arange(0, U)
+    slot = start + pos
+    a = tl.full((R, U), 0.0, tl.float32)
+    b = tl.full((R, U), 0.0, tl.float32)
+    c = tl.full((R, U), 0.0, tl.float32)
+    for tile in range(K // 64):
+        w = _matrix(
+            Low, High, Scale, Bias, Column, expert, row, tile, True, M, K, B, G, R, 64
+        )
+        v = tl.load(
+            X + slot[:, None] * K + tile * 64 + tl.arange(0, 64)[None, :],
+            mask=pos[:, None] < count,
+            other=0.0,
+        )
+        w0, w1, w2, w3 = _quarters(w, R)
+        x0, x1, x2, x3 = _quarters(v, U)
+        a = tl.dot(w0, tl.trans(x0), a)
+        b = tl.dot(w1, tl.trans(x1), b)
+        c = tl.dot(w2, tl.trans(x2), c)
+        a = tl.dot(w3, tl.trans(x3), a)
+    value = _combine(a, b, c, count, row, pos, K)
+    tl.store(Out + slot[None, :] * M + row[:, None], value, mask=pos[None, :] < count)
+
+
+@triton.jit
+def _long(
+    X,
+    Low,
+    High,
+    Scale,
+    Bias,
+    Column,
+    Offsets,
+    Jobs,
+    Out,
+    M: tl.constexpr,
+    K: tl.constexpr,
+    B: tl.constexpr,
+    G: tl.constexpr,
+    R: tl.constexpr,
+    U: tl.constexpr,
+):
+    job = tl.load(Jobs + tl.program_id(1))
+    expert = job % 256
+    block = (job // 256) * U
+    start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
+    count = tl.load(Offsets + expert) - start
+    row = tl.program_id(0) * R + tl.arange(0, R)
+    pos = block + tl.arange(0, U)
+    slot = start + pos
+    acc = tl.full((R, U), 0.0, tl.float32)
+    for tile in range(K // 64):
+        w = _matrix(
+            Low, High, Scale, Bias, Column, expert, row, tile, True, M, K, B, G, R, 64
+        )
+        v = tl.load(
+            X + slot[:, None] * K + tile * 64 + tl.arange(0, 64)[None, :],
+            mask=pos[:, None] < count,
+            other=0.0,
+        )
+        acc = tl.dot(w, tl.trans(v), acc)
+    tl.store(Out + slot[None, :] * M + row[:, None], acc, mask=pos[None, :] < count)
+
+
+@triton.jit
+def _jobs(Counts, Offsets, Jobs, Sizes, U: tl.constexpr, LU: tl.constexpr):
+    # The 256 expert counts fit in a single program. Schedule only live
+    # groups. Parallelize long runs by token without splitting reductions.
+    experts = tl.arange(0, 256)
+    count = tl.load(Counts + experts).to(tl.int32)
+    tl.store(Offsets + experts, tl.cumsum(count, 0))
+    tl.store(Sizes + 6, tl.sum(count, 0))
+    tl.store(Sizes + 7, tl.max(count, 0))
+    for part in tl.static_range(6):
+        if part == 0:
+            active = count == 1
+        elif part == 1:
+            active = (count >= 2) & (count <= 16)
+        elif part == 2:
+            active = (count >= 17) & (count <= 80)
+        elif part == 3:
+            active = (count >= 17) & (count <= 32)
+        elif part == 4:
+            active = (count > 80) & (count <= 8192)
+        else:
+            active = (count > 32) & (count <= 8192)
+        if part < 2:
+            length = active.to(tl.int32)
+        elif part < 4:
+            length = tl.where(active, tl.cdiv(count, U), 0)
+        else:
+            length = tl.where(active, tl.cdiv(count, LU), 0)
+        index = tl.cumsum(length, 0) - length
+        tl.store(Sizes + part, tl.sum(length, 0))
+        if part < 2:
+            tl.store(Jobs + part * 4096 + index, experts, mask=active)
+        else:
+            for step in range(0, tl.max(length, 0), 8):
+                pos = step + tl.arange(0, 8)
+                tl.store(
+                    Jobs + part * 4096 + index[:, None] + pos[None, :],
+                    experts[:, None] + pos[None, :] * 256,
+                    mask=pos[None, :] < length[:, None],
+                )
+
+
+def schedule(ids):
+    if not 0 < ids.numel() <= 65536:
+        raise ValueError("Expected at most 8192 × 8 routes")
+    u, lu = 32, 64
+    labels, indices = ids.flatten().sort()
+    counts = torch.histc(labels.int(), bins=256, min=0, max=255)
+    offsets = torch.empty_like(counts, dtype=torch.int32)
+    sizes = torch.empty(8, dtype=torch.int32, device=ids.device)
+    jobs = torch.empty((6, 4096), dtype=torch.int32, device=ids.device)
+    _jobs[(1,)](counts, offsets, jobs, sizes, u, lu, num_warps=4)
+    summary = sizes.tolist()
+    if summary[6] != ids.numel() or summary[7] > 8192:
+        raise ValueError("Out-of-range expert index")
+    return indices, (offsets, jobs.unbind(), summary, u, lu)
+
+
+def grouped(x, w, plan):
+    offsets, jobs, sizes, u, lu = plan
+    _, m, k = w.shape
+    bits, g = _format(w)
+    y = torch.empty((x.size(0), m), device=x.device, dtype=x.dtype)
+
+    def task(fn, num, rows, nw, ns, *extra):
+        if sizes[num]:
+            fn[(m // rows, sizes[num])](
+                x,
+                *_args(w),
+                offsets,
+                jobs[num],
+                y,
+                m,
+                k,
+                bits,
+                g,
+                *extra,
+                num_warps=nw,
+                num_stages=ns,
+            )
+
+    if bits == 16:
+        task(_single, 0, 4, 4, 1, 4)
+        task(_short_groups, 1, 16, 2, 2, 256)
+        task(_medium, 2 if k == 2048 else 3, 16, 2, 1, 16, u)
+        task(_long, 4 if k == 2048 else 5, 128, 4, 1, 128, lu)
+    else:
+        task(_single, 0, 4, 1, 1, 4)
+        task(_short_groups, 1, 16, 1, 2, 128)
+        task(_medium, 2 if k == 2048 else 3, 64, 4, 1, 64, u)
+        task(_long, 4 if k == 2048 else 5, 64, 2, 2, 64, lu)
+    return y
