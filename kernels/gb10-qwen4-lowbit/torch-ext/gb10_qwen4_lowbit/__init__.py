@@ -1,9 +1,11 @@
 from .cache import load_cache, save_cache
 from .decoder import decoder
-from .dense import PackedLinear, interleave_
+from .dense import PackedLinear, interleave_, prepare_
+from .draft import load_mtp
 from .loader import load_lossless, load_quantized
 from .model import bf16_prefill, quantize_
 from .packing import pack
+from .parallel import load_dflash
 from .replay import optimize
 
 __all__ = [
@@ -12,10 +14,13 @@ __all__ = [
     "decoder",
     "interleave_",
     "load_cache",
+    "load_dflash",
     "load_lossless",
+    "load_mtp",
     "load_quantized",
     "optimize",
     "pack",
+    "prepare_",
     "quantize_",
     "save_cache",
 ]

@@ -1,4 +1,4 @@
-"""Optional W4 weights for bandwidth-heavy GEMVs. Logits stay BF16 before casting."""
+"""Optional W4 and INT8 weights for bandwidth-heavy GEMVs. Logits stay BF16 before casting."""
 
 from functools import cache
 
@@ -6,7 +6,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import hyper, lanes, lossless
+from . import hyper, lanes, lossless, symmetric
 from .checks import _same, supported
 from .kernels import _args, _halves, _matrix, _serial, unpack
 from .packing import Packed, pack
@@ -64,6 +64,8 @@ def gemv(x, w):
     if getattr(w, "lane_words", False):
         return lanes.gemv(x, w)
     n, m, k = w.shape
+    if w.bits == 8 and not getattr(w, "fragment_words", False):
+        return torch.nn.functional.linear(x, unpack(w).view(n * m, k))
     if (m, k) in HYPER:
         return hyper.project(x, w)
     y = torch.empty((*x.shape[:-1], m * n), device=x.device, dtype=x.dtype)
@@ -79,21 +81,27 @@ def gemv(x, w):
 
 @cache
 @torch.inference_mode()
-def qualify_dense(device, m, k, exact=False, lane_words=False):
+def qualify_dense(device, m, k, exact=False, lane_words=False, *, int8=False):
     if not supported(device):
-        raise RuntimeError("Use the pinned GB10 build for W4 linear layers")
+        raise RuntimeError("Use the pinned GB10 build for packed linear layers")
     gen = torch.Generator(device=device).manual_seed(429)
     shape = tiled(m, k)
     dense = torch.randn(shape, device=device, dtype=torch.bfloat16, generator=gen)
     if exact:
         w = lossless.encode(dense)
         ref = dense
+    elif int8:
+        w = symmetric.pack(dense)
+        ref = w.reference()
     else:
         w = pack(dense, 4, group=GROUP, iterations=0, steps=0, starts=1)
         ref = w.reference()
     del dense
     if lane_words:
-        lanes.transform(w)
+        if int8 and (m, k) in HYPER:
+            symmetric.transform(w, fragments=True)
+        else:
+            lanes.transform(w)
     _same(unpack(w), ref)
     for _ in range(3):
         x = torch.randn(1, 1, k, device=device, dtype=torch.bfloat16, generator=gen)
@@ -117,6 +125,7 @@ class PackedLinear(torch.nn.Module):
             w.group,
             w.shape,
             getattr(w, "lane_words", False),
+            getattr(w, "fragment_words", False),
             tuple(id(t) for t in w._buffers.values()),
         )
 
@@ -142,9 +151,25 @@ class PackedLinear(torch.nn.Module):
         )
 
 
+# Keep the projection set fixed when comparing bit assignments.
+INT8_MODES = ("hybrid", "int8", "recurrent", "mixer")
+
+
+def use_int8(mode, key):
+    if mode == "int8":
+        return True
+    if mode == "hybrid":
+        return key != "lm_head"
+    if mode == "recurrent":
+        return key in ("in_proj_qkv", "in_proj_z", "out_proj")
+    return mode == "mixer" and key.startswith("input_mix_")
+
+
 def targets(model, mode):
+    if mode in INT8_MODES:
+        mode = "extended"
     if mode not in (None, "head", "delta", "all", "extended"):
-        raise ValueError("Use dense=None, head, delta, all or extended")
+        raise ValueError("Unsupported dense projection layout")
     if mode is None:
         return
     yield model, "lm_head"
@@ -185,8 +210,17 @@ def prepare(model, mode, device, *, empty=False, exact=False):
             raise ValueError("Expected a standard Qwen4 layer before installing hooks")
         m, k = layer.weight.shape
         shape = tiled(m, k)
-        qualify_dense(device, m, k, exact)
-        if exact:
+        int8 = use_int8(mode, name)
+        if int8 and exact:
+            raise ValueError("INT8 cannot be used for lossless encoding")
+        qualify_dense(device, m, k, exact, int8=int8)
+        if int8:
+            w = (
+                symmetric.Symmetric(shape, "meta")
+                if empty
+                else symmetric.pack(layer.weight.view(shape))
+            )
+        elif exact:
             w = lossless.encode(layer.weight.view(shape))
         elif empty:
             w = Packed(shape, 4, GROUP, "meta")
@@ -218,9 +252,53 @@ def interleave_(model):
             continue
         if module._signature() != module._storage or not supported(w.low.device):
             raise ValueError("Use the original GB10 layout before capture")
-        qualify_dense(w.low.device, m, k, w.bits == 12, True)
+        qualify_dense(w.low.device, m, k, w.bits == 12, True, int8=w.bits == 8)
         selected.append(module)
     for module in selected:
         lanes.transform(module.packed)
         module._storage = module._signature()
+    return model
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def prepare_(model):
+    """Interleave an extended, already-packed checkpoint before graph capture."""
+    from . import fragments, loss_frag
+    from .model import interleave_experts_
+
+    if model.training:
+        raise ValueError("Use a packed checkpoint in eval mode")
+    selected = []
+    for owner, attr in targets(model, "extended"):
+        op = getattr(owner, attr)
+        if type(op) is not PackedLinear or op._signature() != op._storage:
+            raise ValueError(
+                "Expected the original extended set of 273 packed projections"
+            )
+        w = op.packed
+        if not supported(w.low.device) or w.bits not in (4, 8, 12):
+            raise ValueError(
+                "Expected the pinned GB10 and W4g32, W8g128 or lossless dense weights"
+            )
+        if (op.out_features, op.in_features) in HYPER:
+            selected.append(op)
+    if len(selected) != 162:
+        raise ValueError("Expected 81 pairs of hyper-connection projections")
+    interleave_experts_(model)
+    interleave_(model)
+    for op in selected:
+        w = op.packed
+        if w.bits == 8:
+            qualify_dense(
+                w.low.device,
+                op.out_features,
+                op.in_features,
+                lane_words=True,
+                int8=True,
+            )
+            symmetric.transform(w, fragments=True)
+        else:
+            (loss_frag if w.bits == 12 else fragments).transform(w)
+        op._storage = op._signature()
     return model

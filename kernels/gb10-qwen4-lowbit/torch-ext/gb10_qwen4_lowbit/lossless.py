@@ -142,6 +142,10 @@ class Verbatim(torch.nn.Module):
         return self
 
     def reference(self, start=0, end=None):
+        if getattr(self, "fragment_words", False):
+            from .loss_frag import reference
+
+            return reference(self, start, end)
         n, m, k = self.shape
         start, end, _ = slice(start, end).indices(n)
         result = torch.empty(
@@ -158,13 +162,23 @@ class Verbatim(torch.nn.Module):
                     return raw.reshape(-1, 2, 16, 4).transpose(2, 3).reshape(-1, 128)
                 return raw
 
-            dst[:, :, 0] = bytes_in_order(self.low.view(-1, 128)[span])
+            low = self.low.view(-1, 128)[span]
+            high_words = self.high.view(-1, 16)[span]
+            tag = self.tags[span]
+            if getattr(self, "lane_words", False):
+                low = low.view(-1, k // 128, 2, 16, 64).permute(0, 3, 1, 2, 4)
+                high_words = (
+                    high_words.view(-1, k // 128, 16, 16)
+                    .transpose(1, 2)
+                    .reshape(-1, 16)
+                )
+                tag = tag.view(-1, k // 128, 16).transpose(1, 2).reshape(-1)
+            dst[:, :, 0] = bytes_in_order(low)
             shifts = 4 * torch.arange(8, device=self.low.device, dtype=torch.int32)
-            nibble = (self.high.view(-1, 16)[span][..., None] >> shifts) & 15
+            nibble = (high_words[..., None] >> shifts) & 15
             if getattr(self, "lane_words", False):
                 nibble = nibble.transpose(-1, -2)
             d = nibble.reshape(-1, 128)
-            tag = self.tags[span]
             high = (((d & 7) + tag[:, None]) | ((d & 8) << 4)).byte()
             outliers = tag < 0
             high[outliers] = bytes_in_order(

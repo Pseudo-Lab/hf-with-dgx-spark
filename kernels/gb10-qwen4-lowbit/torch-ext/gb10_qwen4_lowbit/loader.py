@@ -5,8 +5,8 @@ from pathlib import Path
 
 import torch
 
+from . import analytic, lossless, moments
 from . import dense as linear
-from . import lossless
 from .checks import PROJECTIONS, qualify
 from .embedding import PackedEmbedding, fill, qualify_embedding
 from .model import PackedExperts, layout
@@ -99,6 +99,8 @@ def load_quantized(
     starts=4,
     compact=False,
     dense=None,
+    weighted=False,
+    coupled=False,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
@@ -114,6 +116,8 @@ def load_quantized(
         starts=starts,
         compact=compact,
         dense=dense,
+        weighted=weighted,
+        coupled=coupled,
     )
 
 
@@ -131,9 +135,15 @@ def _load(
     compact=False,
     dense=None,
     exact=False,
+    weighted=False,
+    coupled=False,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
+    if type(weighted) is not bool or (exact and weighted):
+        raise ValueError("Channel weighting requires a lossy expert layout")
+    if type(coupled) is not bool or (coupled and not (compact and weighted)):
+        raise ValueError("Cross-channel correction needs compact, weighted experts")
     plan = [(12, 12)] * 40 if exact else layout(bits)
     for b in sorted({width for pair in plan for width in pair}):
         qualify(device, b, group, compact)
@@ -143,7 +153,7 @@ def _load(
     reader = _Shards(root)
     layers = model.model.language_model.layers
     # Read every remaining parameter and persistent buffer. Load the original
-    # gate/up and down matrices one at a time and release each after packing.
+    # gate/up and down matrices, keeping at most one layer for joint correction.
     for name, t in model.state_dict().items():
         if name.startswith(NGRAM + ".") or ".mlp.experts." in name:
             continue
@@ -158,9 +168,17 @@ def _load(
     linear.install(model, dense, linear.prepare(model, dense, device, exact=exact))
     for i, pair in enumerate(plan):
         matrices = []
+        if weighted:
+            incoming = moments.incoming(layers[i].mlp_hyper_connection.hc_norm.weight)
+        prior = None
         for key, shape, b in zip(("gate_up_proj", "down_proj"), PROJECTIONS, pair):
             name = f"{PREFIX}{i}.mlp.experts.{key}"
             w = reader.tensor(name, shape, torch.bfloat16).clone().to(device)
+            if weighted and key == "gate_up_proj":
+                prior = incoming
+                hidden = moments.hidden(w, incoming)
+            elif weighted:
+                prior = hidden
             matrices.append(
                 lossless.encode(w)
                 if exact
@@ -172,8 +190,15 @@ def _load(
                     steps=steps,
                     starts=starts,
                     compact=compact,
+                    prior=prior,
                 )
             )
+            if coupled:
+                if key == "gate_up_proj":
+                    source = w
+                else:
+                    analytic.refine(source, w, matrices[0], matrices[1], incoming)
+                    del source
             del w
         mlp = layers[i].mlp
         mlp.experts = PackedExperts(mlp.experts, *matrices)

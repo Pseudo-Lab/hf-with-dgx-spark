@@ -106,7 +106,13 @@ class PackedExperts(torch.nn.Module):
     def _signature(self):
         # Reject conversion or replacement of packed buffers after preparation.
         return tuple(
-            (w.bits, w.group, w.shape, tuple(id(b) for b in w._buffers.values()))
+            (
+                w.bits,
+                w.group,
+                w.shape,
+                getattr(w, "fragment_words", False),
+                tuple(id(b) for b in w._buffers.values()),
+            )
             for w in (self.up, self.down)
         )
 
@@ -256,3 +262,30 @@ def bf16_prefill(model):
         for block in blocks:
             stack.enter_context(_attach(block.experts, device))
         yield model
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def interleave_experts_(model):
+    """Convert low-bit experts to warp order after saving the portable cache."""
+    layers = [mod for mod in model.modules() if type(mod) is PackedExperts]
+    if model.training or len(layers) != 40:
+        raise ValueError("Use all 40 packed Qwen4 decoder blocks in eval mode")
+    for layer in layers:
+        if layer._storage != layer._signature():
+            raise ValueError("Use the original packed expert layout")
+        for w in (layer.up, layer.down):
+            if w.bits not in (2, 3, 4, 12):
+                raise ValueError("Expected packed expert weights")
+            qualify(
+                w.low.device,
+                w.bits,
+                w.group,
+                w.bits != 12 and w.scale.dtype == torch.int16,
+                fragments=True,
+            )
+    for layer in layers:
+        for w in (layer.up, layer.down):
+            (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
+        layer._storage = layer._signature()
+    return model

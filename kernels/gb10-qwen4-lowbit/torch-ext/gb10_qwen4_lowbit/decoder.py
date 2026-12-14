@@ -270,38 +270,41 @@ class Decoder:
             raise ValueError("Expected fixed-length token IDs")
         self.busy = True
         try:
-            if streamer:
-                streamer.put(ids.cpu())
-            out = self._prefill(ids)
-            logits = out.logits
-            outputs = []
-            token = self.token
-            saved = []
-            for i in range(count):
-                if i == 1:
-                    self._load(out.cache, ids.size(1))
-                    del out
-                if i:
-                    logits = self._step(token)
-                if output_logits:
-                    saved.append(logits.clone())
-                scores = logits[:, -1].float()
-                if fixed:
-                    scores.index_fill_(1, self.eos, -float("inf"))
-                token = scores.argmax(-1, keepdim=True)
-                if replay is not None:
-                    token.fill_(replay[i])
-                item = token.cpu()
-                outputs.append(item.item())
-                if streamer:
-                    streamer.put(item.view(-1))
-                if not fixed and outputs[-1] in (248044, 248046):
-                    break
-            if streamer:
-                streamer.end()
-            return outputs, saved
+            return self._generate(ids, count, fixed, streamer, output_logits, replay)
         finally:
             self.busy = False
+
+    def _generate(self, ids, count, fixed, streamer, output_logits, replay):
+        if streamer:
+            streamer.put(ids.cpu())
+        out = self._prefill(ids)
+        logits = out.logits
+        outputs = []
+        token = self.token
+        saved = []
+        for i in range(count):
+            if i == 1:
+                self._load(out.cache, ids.size(1))
+                del out
+            if i:
+                logits = self._step(token)
+            if output_logits:
+                saved.append(logits.clone())
+            scores = logits[:, -1].float()
+            if fixed:
+                scores.index_fill_(1, self.eos, -float("inf"))
+            token = scores.argmax(-1, keepdim=True)
+            if replay is not None:
+                token.fill_(replay[i])
+            item = token.cpu()
+            outputs.append(item.item())
+            if streamer:
+                streamer.put(item.view(-1))
+            if not fixed and outputs[-1] in (248044, 248046):
+                break
+        if streamer:
+            streamer.end()
+        return outputs, saved
 
 
 def _norm(original, rms, hidden_states, gate):
@@ -331,8 +334,13 @@ def _install_norm(layers, stack, attention, rms):
 
 
 @contextmanager
-def decoder(model, attention, *, rms=None, router=False):
-    """Prepare a single-greedy-stream decoder. No changes to global torch dispatch."""
+def decoder(model, attention, *, rms=None, router=False, accelerated=False, draft=None):
+    """Prepare a single-stream greedy decoder. Dispatch is local to this model.
+
+    For accelerated replay use prepare_ before entering. An optional local
+    proposal model is used only to predict IDs. Every committed score and
+    every returned ID comes from the target or its explicit replay input.
+    """
     from transformers.models.qwen4_moe.modeling_qwen4_moe import (
         Qwen4MoeForConditionalGeneration,
     )
@@ -385,7 +393,18 @@ def decoder(model, attention, *, rms=None, router=False):
             route.install(layers, stack, attention)
         if rms is not None:
             _install_norm(layers, stack, attention, rms)
-        runner = Decoder(model, attention)
+        if accelerated:
+            from .stream import Stream
+
+            if not (packed and router and rms is not None):
+                raise ValueError(
+                    "Use prepare_, rms and router=True for accelerated replay"
+                )
+            runner = Stream(model, attention, draft, stack)
+        elif draft is not None:
+            raise ValueError("Draft decoding requires accelerated=True")
+        else:
+            runner = Decoder(model, attention)
         try:
             yield runner
         finally:

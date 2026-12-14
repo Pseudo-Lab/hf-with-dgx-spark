@@ -48,3 +48,32 @@ Do not modify hooks, weights, configuration, backend settings or streams
 inside this context. A successful bit comparison on tested inputs is not a
 proof for other devices, software versions or arbitrary inputs. Neither
 the package nor its offline study includes model weights.
+
+### Verified multi-token decoding on one stream
+
+For the extended lossless layout, load the local
+`gb10-rmsnorm-gated` package as rms. Use the same companion attention
+build as the target. Prepare the layout before entering inference mode.
+
+```python
+root = Path("/path/to/Qwen4-35B-A3B")
+rms = get_local_kernel(Path("kernels/gb10-rmsnorm-gated/build").resolve())
+model = low.load_lossless(root, dense="extended")
+low.prepare_(model)
+draft = low.load_mtp(root, depth=2)
+with (
+    torch.inference_mode(),
+    low.decoder(
+        model, attn, rms=rms, router=True, accelerated=True, draft=draft
+    ) as runner,
+):
+    ids = torch.tensor([[1, 2, 3]], device="cuda", dtype=torch.long)
+    generated_ids, _ = runner.generate(ids, 32)
+```
+
+Omit the draft to run one token per target step. Optional proposals use
+the local MTP tensors or a separately downloaded
+[RadixArk DFlash2 checkpoint](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8).
+The proposal head uses two-bit codes. Every emitted ID is selected from
+the target's full vocabulary. Only the accepted prefix advances its live
+cache. Greedy decoding of a lossy target can still change the answer.

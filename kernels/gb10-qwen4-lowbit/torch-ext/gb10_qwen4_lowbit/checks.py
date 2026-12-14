@@ -75,7 +75,7 @@ def _same(value, expected):
 
 
 @torch.inference_mode()
-def _check(device, bits, group, compact):
+def _check(device, bits, group, compact, fragments=False):
     _dispatch(device)
     gen = torch.Generator(device=device).manual_seed(919)
 
@@ -124,6 +124,9 @@ def _check(device, bits, group, compact):
             else:
                 w = pack(w, bits, group=group, compact=compact)
                 ref = w.reference()
+            if fragments:
+                (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
+                _same(w.reference(), ref)
             _same(ops.unpack(w), ref)
             for rows in range(1, 13):
                 labels = torch.arange(7, -1, -1, device=device).repeat(rows)
@@ -147,10 +150,10 @@ def _check(device, bits, group, compact):
         del ref, w
 
 
-def qualify(device, bits, group, compact=False):
+def qualify(device, bits, group, compact=False, *, fragments=False):
     if not supported(device):
         raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
-    key = (device, bits, group, compact)
+    key = (device, bits, group, compact) + ((True,) if fragments else ())
     with _LOCK:
         if key not in QUALIFIED:
             _check(*key)

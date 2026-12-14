@@ -4,7 +4,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import lossless
+from . import fragments, loss_frag, lossless
 
 
 @triton.jit
@@ -20,35 +20,43 @@ def _matrix(
     valid,
     M: tl.constexpr,
     K: tl.constexpr,
-    B: tl.constexpr,
+    FORMAT: tl.constexpr,
     G: tl.constexpr,
     R: tl.constexpr,
     T: tl.constexpr,
 ):
+    B: tl.constexpr = FORMAT % 32
     if B == 12:
+        if FORMAT >= 32:
+            return loss_frag.decode(
+                Low, High, Scale, Bias, expert, row, tile, valid, M, K, R, T
+            )
         base = (expert * M + row) * K + tile * T
         return lossless.decode(Low, High, Scale, Bias, base, valid, R, T)
     elif B == 16:
         pos = (expert * M + row)[:, None] * K + tile * T + tl.arange(0, T)[None, :]
         return tl.load(Low + pos, mask=valid, other=0.0)
     else:
-        w = (
-            (expert * M + row)[:, None] * (K // 8)
-            + tile * (T // 8)
-            + tl.arange(0, T // 8)[None, :]
-        )
-        low = tl.load(Low + w, mask=valid, other=0).to(tl.int32)
-        lane = tl.arange(0, 8)
-        if B == 4:
-            q = (low[:, :, None] >> (4 * lane[None, None, :])) & 15
+        if FORMAT >= 32:
+            q = fragments.codes(Low, High, expert, row, tile, valid, M, K, B, R, T)
         else:
-            q = (low[:, :, None] >> (2 * lane[None, None, :])) & 3
-            if B == 3:
-                # Use 16-bit loads for both W3 planes. With an 8-bit operand
-                # the compiler selected a different dot operand layout on GB10.
-                word = tl.load(High + w // 2, mask=valid, other=0).to(tl.int32)
-                high = (word >> ((w & 1) * 8)) & 255
-                q = q | (((high[:, :, None] >> lane[None, None, :]) & 1) << 2)
+            w = (
+                (expert * M + row)[:, None] * (K // 8)
+                + tile * (T // 8)
+                + tl.arange(0, T // 8)[None, :]
+            )
+            low = tl.load(Low + w, mask=valid, other=0).to(tl.int32)
+            lane = tl.arange(0, 8)
+            if B == 4:
+                q = (low[:, :, None] >> (4 * lane[None, None, :])) & 15
+            else:
+                q = (low[:, :, None] >> (2 * lane[None, None, :])) & 3
+                if B == 3:
+                    # Use 16-bit loads for both W3 planes. With an 8-bit operand
+                    # the compiler selected a different dot operand layout on GB10.
+                    word = tl.load(High + w // 2, mask=valid, other=0).to(tl.int32)
+                    high = (word >> ((w & 1) * 8)) & 255
+                    q = q | (((high[:, :, None] >> lane[None, None, :]) & 1) << 2)
         col = tile * T + tl.arange(0, T)
         H: tl.constexpr = T // G if T >= G else 1
         S: tl.constexpr = T // H
@@ -168,6 +176,14 @@ def _args(w):
     if isinstance(w, torch.Tensor):
         return w, None, None, None, None
     if w.bits == 12:
+        if getattr(w, "fragment_words", False):
+            return (
+                w.low.view(torch.int32),
+                w.high,
+                w.tags,
+                w.literals.view(torch.int32),
+                None,
+            )
         return (
             w.low.view(torch.int16),
             w.high,
@@ -175,10 +191,24 @@ def _args(w):
             w.literals.view(torch.int16),
             None,
         )
+    if getattr(w, "fragment_words", False):
+        return (
+            w.low.view(torch.int32),
+            w.high.view(torch.int32),
+            w.scale,
+            w.bias,
+            w.column,
+        )
     return w.low, w.high, w.scale, w.bias, w.column
 
 
 def unpack(w, selected=None):
+    if w.bits == 8:
+        if selected is not None:
+            raise ValueError("Expected a complete dense projection")
+        from .symmetric import restore
+
+        return restore(w)
     if getattr(w, "lane_words", False):
         if selected is not None:
             raise ValueError("Expected a complete dense projection")
@@ -205,7 +235,7 @@ def unpack(w, selected=None):
             n,
             m,
             k,
-            w.bits,
+            _format(w)[0],
             w.group,
             r,
             t,
@@ -216,6 +246,18 @@ def unpack(w, selected=None):
 
 
 def project(x, w, ids, route=None):
+    # The model always supplies the newly allocated gate product here.
+    # cuBLAS can change its BF16 reduction on misaligned K=512 inputs.
+    if w.shape[-1] == 512 and x.data_ptr() % 16:
+        raise ValueError("Expected a 16-byte aligned gate product")
+    if (
+        getattr(w, "fragment_words", False)
+        and route is None
+        and not x.storage_offset() % 2
+    ):
+        if w.bits == 12:
+            return loss_frag.project(x, w, ids)
+        return fragments.project(x, w, ids)
     n, m, k = w.shape
     t, stages, warps = 256, 2, 2
     if w.bits == 12:
@@ -233,7 +275,7 @@ def project(x, w, ids, route=None):
         n,
         m,
         k,
-        w.bits,
+        _format(w)[0],
         w.group,
         t,
         route is not None,
@@ -354,7 +396,9 @@ def _short_groups(
 
 
 def _format(w):
-    return (16, 64) if isinstance(w, torch.Tensor) else (w.bits, w.group)
+    if isinstance(w, torch.Tensor):
+        return 16, 64
+    return w.bits + (32 if getattr(w, "fragment_words", False) else 0), w.group
 
 
 @triton.jit

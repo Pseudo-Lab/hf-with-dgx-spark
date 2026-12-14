@@ -22,6 +22,7 @@ def _code(x, scale, bias, LIMIT: tl.constexpr):
 def _fit(
     Weight,
     Column,
+    Prior,
     Low,
     High,
     Scale,
@@ -47,8 +48,16 @@ def _fit(
     step = (high - low) / LIMIT
     # Weighted least squares in the normalized domain is least squares
     # in the original coordinates. Retain the best actual rounded grid.
-    mass = tl.sum(c * c, 1)
-    wc = tl.sum(w * c, 1)
+    # Prior holds input standard deviations derived from the preceding
+    # weights. Scale the residual objective, never the stored coordinates.
+    wc_input = w
+    wc_column = c
+    if Prior is not None:
+        magnitude = tl.load(Prior + offset // (M * K) * K + offset % K)
+        wc_input = w * magnitude
+        wc_column = c * magnitude
+    mass = tl.sum(wc_column * wc_column, 1)
+    wc = tl.sum(wc_input * wc_column, 1)
     best_err = tl.full((R,), float("inf"), tl.float32)
     best_s = tl.full((R,), 0.0, tl.float32)
     best_b = tl.full((R,), 0.0, tl.float32)
@@ -62,15 +71,17 @@ def _fit(
             q = _code(z, s[:, None], b[:, None], LIMIT)
             recon = ((q * s[:, None] + b[:, None]) * c).to(tl.bfloat16).to(tl.float32)
             delta = w - recon
+            if Prior is not None:
+                delta = delta * magnitude
             loss = tl.sum(delta * delta, 1)
             keep = loss < best_err
             best_s = tl.where(keep, s, best_s)
             best_b = tl.where(keep, b, best_b)
             best_err = tl.minimum(best_err, loss)
-            cq = c * q
-            cq1 = tl.sum(cq * c, 1)
+            cq = wc_column * q
+            cq1 = tl.sum(cq * wc_column, 1)
             cq2 = tl.sum(cq * cq, 1)
-            cross = tl.sum(cq * w, 1)
+            cross = tl.sum(cq * wc_input, 1)
             denom = mass * cq2 - cq1 * cq1
             slope = (mass * cross - cq1 * wc) / tl.maximum(denom, 1.0e-30)
             ok = (denom > 1.0e-6 * mass * cq2) & (slope > 0)
@@ -169,16 +180,22 @@ class Packed(torch.nn.Module):
             return out
         sl = slice(start, end)
         g = self.group
-        low = self.low[sl].to(torch.int32)
-        lane = torch.arange(8, device=low.device, dtype=torch.int32)
-        q = low[..., None] >> (lane * (4 if self.bits == 4 else 2))
-        q &= 15 if self.bits == 4 else 3
-        if self.bits == 3:
-            q |= (
-                (self.high[sl].view(torch.uint8).to(torch.int32)[..., None] >> lane) & 1
-            ) << 2
-        if getattr(self, "lane_words", False):
-            q = q.reshape(-1, 16, 8).transpose(1, 2).contiguous()
+        if getattr(self, "fragment_words", False):
+            from . import fragments
+
+            q = fragments.reference(self, start, end)
+        else:
+            low = self.low[sl].to(torch.int32)
+            lane = torch.arange(8, device=low.device, dtype=torch.int32)
+            q = low[..., None] >> (lane * (4 if self.bits == 4 else 2))
+            q &= 15 if self.bits == 4 else 3
+            if self.bits == 3:
+                q |= (
+                    (self.high[sl].view(torch.uint8).to(torch.int32)[..., None] >> lane)
+                    & 1
+                ) << 2
+            if getattr(self, "lane_words", False):
+                q = q.view(-1, k // 128, 16, 16, 8).permute(0, 2, 1, 4, 3).contiguous()
         q = q.reshape(-1, m, k // g, g).float()
         if self.scale.dtype == torch.int16:
             grid = self.scale[sl].int()
@@ -188,6 +205,9 @@ class Packed(torch.nn.Module):
         else:
             s = self.scale[sl].float()
             b = self.bias[sl].float()
+            if getattr(self, "lane_words", False):
+                s = s.view(-1, k // 128, 4, 16).permute(0, 3, 1, 2).reshape_as(s)
+                b = b.view(-1, k // 128, 4, 16).permute(0, 3, 1, 2).reshape_as(b)
         x = q * s[..., None] + b[..., None]
         return (x.flatten(-2) * self.column[sl, None, :].float()).bfloat16()
 
@@ -214,7 +234,17 @@ def _compact(out):
 
 
 @torch.no_grad()
-def pack(weight, bits, *, group=64, iterations=3, steps=8, starts=4, compact=False):
+def pack(
+    weight,
+    bits,
+    *,
+    group=64,
+    iterations=3,
+    steps=8,
+    starts=4,
+    compact=False,
+    prior=None,
+):
     """Fit a grid from the weights alone, in bounded scratch space."""
     if (
         weight.ndim != 3
@@ -233,6 +263,16 @@ def pack(weight, bits, *, group=64, iterations=3, steps=8, starts=4, compact=Fal
     ):
         raise ValueError("Invalid normalization iterations, fit steps or initial grids")
     n, m, k = weight.shape
+    if prior is not None and not (
+        prior.shape == (n, k)
+        and prior.dtype == torch.float32
+        and prior.device == weight.device
+        and prior.is_contiguous()
+        and not prior.is_neg()
+        and (prior > 0).all()
+        and (prior <= 16).all()
+    ):
+        raise ValueError("Expected bounded input-channel weights per expert")
     out = Packed(weight.shape, bits, group, weight.device)
     if not (weight.abs().amax() <= 64):
         raise ValueError("Expected finite model weights with absolute value at most 64")
@@ -246,6 +286,7 @@ def pack(weight, bits, *, group=64, iterations=3, steps=8, starts=4, compact=Fal
             _fit[(w.numel() // (r * group),)](
                 w,
                 out.column[s],
+                None if prior is None else prior[s],
                 out.low[s],
                 out.high[s].view(torch.uint8),
                 out.scale[s],
