@@ -4,11 +4,17 @@ import csv
 import hashlib
 import random
 import re
+import unicodedata
 from pathlib import Path
 
 import evidence as ev
 
 SEED = 74119
+INPUT_SHA = "117bc7fe13970c102f02823dc2b659cfd45645b857480b3e69c8620b87c7fdd2"
+# The original history test has only 38 unused distinct normalized prompts.
+# Education has 50. Allocate the 12 remaining slots equally to the three
+# subjects with spare questions. No model output is used in this choice.
+COUNTS = dict(zip(ev.SUBJECTS, (54, 54, 50, 38, 54), strict=True))
 KOREAN = (
     "kuotient/gsm8k-ko",
     "0b63c02fedcdf506c2f98396659084da83471d1a",
@@ -92,10 +98,43 @@ def word_problems():
             )
 
 
+def normalized(prompt):
+    # Some KMMLU rows repeat a question at another index. Ignore whitespace,
+    # Unicode width and casing for de-duplication, never for grading.
+    return "".join(unicodedata.normalize("NFKC", prompt).casefold().split())
+
+
+def unique_draw(data, preferred, unused, used, subject, q):
+    # Preserve the initial deterministic draw wherever possible. Replacement
+    # ordering has an independent RNG so no later subject is reshuffled.
+    remaining = sorted(set(unused) - set(preferred))
+    random.Random(f"{SEED}/{subject}").shuffle(remaining)
+    chosen = []
+    for row in [*sorted(preferred), *remaining]:
+        item = data[row]
+        options = "\n".join(f"{c}. {item[c]}" for c in q.LETTERS)
+        prompt = (
+            "다음 객관식 문제를 풀고 정답 하나를 A, B, C, D 중 한 글자로만 답하세요.\n\n"
+            + item["question"]
+            + "\n"
+            + options
+        )
+        key = normalized(prompt)
+        if key in used:
+            continue
+        used.add(key)
+        chosen.append((row, prompt))
+        if len(chosen) == COUNTS[subject]:
+            return sorted(chosen)
+    raise ValueError("Insufficient unique KMMLU questions")
+
+
 def questions(q):
     from huggingface_hub import hf_hub_download
 
-    seen = {(s, i) for s, i, _, _ in q.questions()}
+    prior = list(q.questions())
+    seen = {(s, i) for s, i, _, _ in prior}
+    used = {normalized(p) for _, _, p, _ in prior}
     rng = random.Random(SEED)
     for subject in q.SUBJECTS:
         name = f"data/{subject}-test.csv"
@@ -109,16 +148,10 @@ def questions(q):
         with open(file, encoding="utf-8-sig") as f:
             data = list(csv.DictReader(f))
         unused = [i for i in range(len(data)) if (subject, i) not in seen]
-        for row in sorted(rng.sample(unused, 50)):
-            item = data[row]
-            options = "\n".join(f"{c}. {item[c]}" for c in q.LETTERS)
-            prompt = (
-                "다음 객관식 문제를 풀고 정답 하나를 A, B, C, D 중 한 글자로만 답하세요.\n\n"
-                + item["question"]
-                + "\n"
-                + options
-            )
-            yield "kmmlu", subject, row, prompt, q.LETTERS[int(item["answer"]) - 1]
+        for row, prompt in unique_draw(
+            data, rng.sample(unused, 50), unused, used, subject, q
+        ):
+            yield "kmmlu", subject, row, prompt, q.LETTERS[int(data[row]["answer"]) - 1]
     yield from word_problems()
 
 
@@ -138,6 +171,18 @@ def validate(data, base):
     ev.check(data["revision"] == base["revision"] == ev.REVISION, "Wrong checkpoint")
     if data["profile"] in ev.EXACT:
         ev.check(rows == ref, "Original generation changed")
+    ev.check(
+        ev.fingerprint([r["ids_sha256"] for r in rows]) == INPUT_SHA,
+        "Unexpected evaluation prompt digest",
+    )
+    inputs = {r["ids_sha256"] for r in rows}
+    dev = ev.read(ev.OUT / "reference.json")["quality"]
+    used = {r["ids_sha256"] for r in dev["kmmlu"] + dev["checks"]}
+    used.update(sha for _, sha in ev.CASES.values())
+    ev.check(
+        len(inputs) == 450 and not inputs.intersection(used),
+        "Repeated tokenized question",
+    )
     groups = {}
     for x, y in zip(rows, ref, strict=True):
         k = x["task"]
@@ -179,7 +224,7 @@ def validate(data, base):
     test = groups["kmmlu"]["x"]
     for subject in ev.SUBJECTS:
         ev.check(
-            len({r["row"] for r in test if r["subject"] == subject}) == 50,
+            len({r["row"] for r in test if r["subject"] == subject}) == COUNTS[subject],
             "KMMLU sample",
         )
     return {

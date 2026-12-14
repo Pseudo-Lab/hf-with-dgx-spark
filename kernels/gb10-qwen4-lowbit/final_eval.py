@@ -24,11 +24,13 @@ def answer(model, runner, tok, case):
     limit = holdout.LIMITS[task]
     if x.input_ids.size(1) + limit - 1 > 2048:
         raise ValueError("Out of context range")
+    start = r.clock()
     if runner is None:
         generated, logits = r.native(model, x, limit)
     else:
         generated, scores = runner.generate(x.input_ids, limit, output_logits=True)
         logits = torch.cat(scores).view(len(generated), -1).float()
+    duration = (r.clock() - start) / 1e9
     if logits.shape != (len(generated), 248320) or not torch.isfinite(logits).all():
         raise ValueError("Expected finite whole-vocabulary scores")
     if logits.argmax(dim=-1).tolist() != generated:
@@ -53,16 +55,24 @@ def answer(model, runner, tok, case):
             correct=option == gold,
             first=first["correct"],
             choice=first["choice_correct"],
+            option_logits=first["scores"],
             letter=option,
         )
     else:
         item.update(holdout.arithmetic(text, gold, item["eos"]))
-    return item
+    return item, duration, generated
 
 
 def measure(a):
     r.setup()
+    if a.profile == "reference" and (a.engine != "classic" or a.cache):
+        raise ValueError("Use the native, uncached reference")
+    if a.profile == "lossless-plus" and a.cache:
+        raise ValueError("Lossless weights use the original checkpoint")
+    if a.engine.startswith("df") and a.dflash_root is None:
+        raise ValueError("Provide a pinned local DFlash2 draft")
     output = a.folder / (a.profile + ".json")
+    private = a.private / "holdout" / (a.profile + ".json")
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
@@ -78,12 +88,18 @@ def measure(a):
         "en": list(holdout.ENGLISH),
         "limits": holdout.LIMITS,
         "seed": holdout.SEED,
+        "inputs": holdout.INPUT_SHA,
+        "counts": holdout.COUNTS,
         "sha256": {
             path.name: hashlib.sha256(path.read_bytes()).hexdigest()
             for path in (Path(__file__), Path(grading.__file__), Path(holdout.__file__))
         },
     }
+    data["engine"] = "native" if a.profile == "reference" else a.engine
+    data["cache"] = a.cache
     data["results"] = []
+    data["seconds"] = []
+    tokens = []
     record = json.loads((a.records / f"{a.profile}.json").read_text())
     if record["profile"] != a.profile or (
         a.profile != "reference" and not record.get("verified")
@@ -105,11 +121,21 @@ def measure(a):
             model = api.interleave_(api.load_cache(a.root, path))
         else:
             model = study.load(api, a.root, a.profile, a.records, a.private, {}, False)
+        if a.engine != "classic":
+            api.prepare_(model)
+        draft = None
+        if a.engine.startswith("mtp"):
+            draft = api.load_mtp(a.root, depth=int(a.engine[-1]))
+        if a.engine.startswith("df"):
+            draft = api.load_dflash(a.root, a.dflash_root, depth=int(a.engine[-1]))
+            data["draft_sha256"] = api.parallel.DIGEST
         ctx = api.decoder(
             model,
             study.experiment.kernel(),
             rms=kernels.get_local_kernel(rms / "build"),
             router=True,
+            accelerated=a.engine != "classic",
+            draft=draft,
         )
     if output.is_file():
         if not a.resume:
@@ -118,9 +144,15 @@ def measure(a):
             )
         prior = json.loads(output.read_text())
         for key in data:
-            if key != "results":
+            if key not in ("results", "seconds"):
                 study.equal(data[key], prior[key], key)
         data["results"] = prior["results"]
+        data["seconds"] = prior["seconds"]
+        tokens = json.loads(private.read_text())[: len(data["results"])]
+        for row, ids in zip(data["results"], tokens, strict=True):
+            study.equal(row["output_sha256"], accuracy.digest(ids), "restart tokens")
+        if len(data["seconds"]) != len(tokens):
+            raise ValueError("Missing request timings")
     start = r.clock()
     with torch.inference_mode(), ctx as decoder:
         if decoder is not None:
@@ -128,17 +160,22 @@ def measure(a):
         for i, case in enumerate(questions):
             if i < len(data["results"]):
                 continue
-            row = answer(model, decoder, tok, case)
+            row, duration, ids = answer(model, decoder, tok, case)
+            data["seconds"].append(duration)
+            tokens.append(ids)
             data["results"].append(row)
             if control and a.profile == "lossless-plus":
                 study.equal(row, control["results"][i], f"answer {i}")
             if (i + 1) % 10 == 0:
+                staged_ids = private.with_suffix(".part")
+                r.save(staged_ids, tokens)
+                staged_ids.replace(private)
                 staged = output.with_suffix(".part")
                 r.save(staged, data)
                 staged.replace(output)
                 print(i + 1, "elapsed", (r.clock() - start) / 1e9, flush=True)
     data["summary"] = holdout.validate(data, control or data)
-    data["verified"] = study.signature(data["results"])
+    data["verified"] = study.signature(data)
     r.save(output, data)
     print(
         a.profile,
@@ -156,6 +193,12 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("records", type=Path)
     parser.add_argument("private", type=Path)
+    parser.add_argument(
+        "--engine",
+        choices=("classic", "stream", "mtp1", "mtp2", "mtp3", "df3", "df5", "df7"),
+        default="classic",
+    )
+    parser.add_argument("--dflash-root", type=Path)
     parser.add_argument("--cache", action="store_true")
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
