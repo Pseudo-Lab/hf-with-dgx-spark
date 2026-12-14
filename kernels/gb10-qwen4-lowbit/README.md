@@ -1,6 +1,6 @@
 # GB10에서 Qwen 4를 압축해 실행하기
 
-[전체 모델 실험](../../reports/qwen4-gb10/lowbit.md) · [압축 부위별 민감도](../../reports/qwen4-gb10/sensitivity.md) · [측정 기록](../../reports/qwen4-gb10/gb10-01/lowbit) · [커널 카드](CARD.md) · [동적 길이 어텐션](../gb10-qwen4-attention/README.md)
+[다중 토큰 검증 재현](STREAM.md) · [전체 모델 실험](../../reports/qwen4-gb10/lowbit.md) · [압축 부위별 민감도](../../reports/qwen4-gb10/sensitivity.md) · [측정 기록](../../reports/qwen4-gb10/gb10-01/lowbit) · [커널 카드](CARD.md) · [동적 길이 어텐션](../gb10-qwen4-attention/README.md)
 
 **원본 출력이 중요하면 기본값을 사용하세요.** [실행기](generate.py)는 Qwen4-35B-A3B의 40개 텍스트 디코더 층에서 원래 BF16 비트를 복원하는 `lossless-plus`를 선택합니다. 저비트 실험은 프로필이나 변환 파일을 직접 지정해야 실행됩니다. 양자화된 모델은 같은 가중치를 BF16으로 따로 복원해 검증합니다. 원본과 답이 달라질 수 있습니다.
 

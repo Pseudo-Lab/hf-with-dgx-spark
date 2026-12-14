@@ -1,5 +1,7 @@
 # Qwen 4의 BF16 결과를 유지하며 GB10에서 초당 30토큰 생성하기
 
+> 아래 수치는 단일 토큰 경로 `--engine classic`에서 측정했다. 후속 `stream` 경로의 [연산별 비교](operators.md)와 [재현 절차](../../kernels/gb10-qwen4-lowbit/STREAM.md)를 함께 확인할 수 있다.
+
 2026-12-14 · 단일 DGX Spark · [실행 가이드](../../kernels/gb10-qwen4-lowbit/README.md) · [커널 소스](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit) · [CSV](gb10-01/lowbit/summary.csv) · [집계](gb10-01/lowbit/summary.json) · [원시 기록](gb10-01/lowbit/)
 
 **원본 출력을 유지할 때는 `lossless-plus`를 권한다.** Qwen4-35B-A3B의 40개 디코더 층을 전부 실행했다. 49토큰짜리 한국어 질문의 디코딩은 12.68에서 30.33토큰/초로, 847토큰짜리 코드 설명은 12.45에서 29.95토큰/초로 빨라졌다. 첫 토큰을 포함한 128토큰 생성 시간은 각각 10.26초에서 4.36초, 11.13초에서 4.83초로 줄었다.

@@ -22,6 +22,12 @@
 
 ## 첫 실험 · Qwen 4
 
+### 한 번에 여러 토큰 검증하기
+
+[GB10 전용 커널 측정 56개](reports/qwen4-gb10/operators.md) · [실행 예제](kernels/gb10-qwen4-lowbit/README.md#한-번에-여러-토큰-검증하기) · [검증 재현](kernels/gb10-qwen4-lowbit/STREAM.md)
+
+새 `stream` 경로에서는 Qwen 4의 MTP 또는 별도 DFlash2가 후보를 제안할 수 있습니다. 매번 전체 모델이 모든 어휘를 평가하고 일치하는 구간까지만 상태를 갱신합니다. 기본값은 무손실 가중치이며 초안은 직접 선택합니다. 8개 위치를 묶은 실험에서 문맥 길이 2,048의 희소 어텐션 계산이 208.21µs에서 84.20µs로 줄었습니다. 다음 표는 이전 `--engine classic`의 결과입니다.
+
 ### 원본 출력으로 128토큰 생성하기
 
 [무손실 압축과 저비트 실험](reports/qwen4-gb10/lowbit.md) · [압축 부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [공개 구현과 비교](reports/qwen4-gb10/community.md) · [실행 가이드](kernels/gb10-qwen4-lowbit/README.md) · [측정표](reports/qwen4-gb10/gb10-01/lowbit/summary.csv)
