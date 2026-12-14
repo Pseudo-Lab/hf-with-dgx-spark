@@ -278,10 +278,48 @@ def mode(data, control, natural, plain, reference, *, git=False):
     }
 
 
+def original_public(data, ref, check_sources):
+    trace_check.environment(data, ref)
+    ev.check(
+        data["profile"] == "reference"
+        and data["traces_sha256"] == ev.fingerprint(ref["traces"])
+        and data["verified"]
+        == ev.fingerprint({k: v for k, v in data.items() if k != "verified"}),
+        "Changed native public control",
+    )
+    files = {
+        "public_original.py",
+        "accelerated.py",
+        "accuracy.py",
+        "public_suite.py",
+        "public_local.py",
+        "quick_suite.py",
+        "record.py",
+        "benchmark_model.py",
+        "quality.py",
+    }
+    ev.check(set(data["sources"]) == files, "Wrong stock sources")
+    for key, digest in data["sources"].items():
+        ev.sha(digest)
+        if check_sources:
+            path = summarize.SOURCES.get(key, ev.HERE) / key
+            ev.check(
+                summarize.digest(path.read_bytes()) == digest, f"Changed source {key}"
+            )
+    result = community.public(data["public"])
+    result["coverage"] = coverage(data["public"]["samples"], 0)
+    result["quick"] = quick_suite.check(data["quick"], data["quick"], 0, coverage)
+    return result
+
+
 def collect(folder, records, audit, comparisons, git):
     ref = ev.read(records / "reference.json")
     ev.validate(ref, ref)
     results = {}
+    stock = audit / "public-reference.json"
+    if stock.exists():
+        source = ev.read(stock)
+        original_public(source, ref, git)
     dirs = sorted(d for d in folder.iterdir() if d.is_dir())
     for d in dirs:
         name = d.name
@@ -336,6 +374,13 @@ def collect(folder, records, audit, comparisons, git):
                 transfer_logits=score["logits"], transfer_cache=score["cache_values"]
             )
             row["public"]["comparisons"] = {}
+            if stock.exists():
+                exact = name == "lossless-plus"
+                row["public"]["comparisons"]["reference"] = compare_public(
+                    item["public"], source["public"], exact
+                )
+                if exact:
+                    quick_suite.compare(item["quick"], source["quick"])
             for candidate in [
                 *community.MODES,
                 "hibana-0",
