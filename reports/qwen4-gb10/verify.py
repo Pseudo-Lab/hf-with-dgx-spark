@@ -38,6 +38,7 @@ CHECKS = (
     (LOWBIT, "prompt_check.py", "--git"),
     (LOWBIT, "search_check.py", "--git"),
     (LOWBIT, "expert_tiles_check.py", "--git"),
+    (LOWBIT, "expert_check.py", "--git"),
 )
 
 
