@@ -121,6 +121,78 @@ class LinearAttention(Benchmark):
     verify_qkv16 = verify_qkv3
 
 
+class AttentionProjection(Benchmark):
+    """Synthetic BF16 checks for joint inputs and 4096-column outputs."""
+
+    bitwise_verification = True
+    seed = 745
+
+    @torch.inference_mode()
+    def _setup(self, width, kind):
+        self.ops = importlib.import_module(self.kernel.__name__ + ".qkv")
+        shape = self.ops.EXTRA[kind]
+        k = shape[-1]
+        self.x = torch.randn(width, k, device=self.device, dtype=torch.bfloat16)
+        binding = self.ops.qualify(self.x.device, projections=True)
+
+        def weight(dims, layout):
+            source = torch.randn(dims, device=self.device).mul_(0.03125).bfloat16()
+            source[:, 0].zero_()
+            source[0, 1, 5::128] *= 2**18
+            return layout(source, binding), source.view(-1, k)
+
+        self.w, self.ref = weight(shape, self.ops.Projection)
+        if kind == "in_proj_z":
+            self.qkv, self.ref_qkv = weight(self.ops.QKV.shape, self.ops.QKV)
+            self.benchmark_joint3()
+            _check_projection(self.out, self.verify_joint3())
+        else:
+            self.benchmark_query3()
+            _check_projection(self.out, self.verify_query3())
+
+    def setup_joint3(self):
+        self._setup(3, "in_proj_z")
+
+    def setup_joint7(self):
+        self._setup(7, "in_proj_z")
+
+    def setup_joint16(self):
+        self._setup(16, "in_proj_z")
+
+    def setup_query3(self):
+        self._setup(3, "q_proj")
+
+    def setup_output1(self):
+        self._setup(1, "out_proj")
+
+    def setup_output8(self):
+        self._setup(8, "out_proj")
+
+    @torch.inference_mode()
+    def benchmark_joint3(self):
+        # The CLI verifies one tensor. Include the copy on both sides.
+        self.out = torch.cat(self.ops.joint(self.x, self.qkv, self.w), dim=-1)
+
+    @torch.inference_mode()
+    def verify_joint3(self):
+        return torch.cat(
+            (_linear(self.x, self.ref_qkv), _linear(self.x, self.ref)), dim=-1
+        )
+
+    @torch.inference_mode()
+    def benchmark_query3(self):
+        self.out = self.w.linear(self.x)
+
+    @torch.inference_mode()
+    def verify_query3(self):
+        return _linear(self.x, self.ref)
+
+    benchmark_joint7 = benchmark_joint16 = benchmark_joint3
+    verify_joint7 = verify_joint16 = verify_joint3
+    benchmark_output1 = benchmark_output8 = benchmark_query3
+    verify_output1 = verify_output8 = verify_query3
+
+
 class SharedProjection(Benchmark):
     bitwise_verification = True
     seed = 187
