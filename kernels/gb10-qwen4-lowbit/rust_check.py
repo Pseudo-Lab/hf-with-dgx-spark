@@ -94,7 +94,13 @@ def detail(data, labels, *, wide=False):
     }
 
 
-def placement(data, target, experts, *, wide=False, head_qkv=False):
+def placement(data, target, experts, *, wide=False, head_qkv=False, gate_kv=False):
+    ev.check(
+        ("gate_kv" in data) == gate_kv and (not gate_kv or head_qkv),
+        "Wrong gate/KV projection configuration",
+    )
+    if gate_kv:
+        expert_check.check_gates("C", data["gate_kv"])
     ev.check(
         data.get("depth", 5) == (7 if wide else 5) and (experts or not wide),
         "Wrong MTP policy",
@@ -147,11 +153,12 @@ def validate(
     experts=False,
     wide=False,
     head_qkv=False,
+    gate_kv=False,
 ):
     retrieval_check.provenance(
         data, ref, PACKED if experts else SOURCES, git, builds=search_check.BUILDS
     )
-    placement(data, target, experts, wide=wide, head_qkv=head_qkv)
+    placement(data, target, experts, wide=wide, head_qkv=head_qkv, gate_kv=gate_kv)
     ev.check(
         data["control"] == original["verified"]
         and data["prior"] == prior["verified"]
@@ -169,11 +176,25 @@ def validate(
 
 
 def compare(
-    data, controls, response, *, git, experts=False, wide=False, head_qkv=False
+    data,
+    controls,
+    response,
+    *,
+    git,
+    experts=False,
+    wide=False,
+    head_qkv=False,
+    gate_kv=False,
 ):
     ref, target, original, prior = controls
     result = validate(
-        data, *controls, git=git, experts=experts, wide=wide, head_qkv=head_qkv
+        data,
+        *controls,
+        git=git,
+        experts=experts,
+        wide=wide,
+        head_qkv=head_qkv,
+        gate_kv=gate_kv,
     )
     key = "rates"
     summary = {}
@@ -218,7 +239,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Check wide MTP with grouped W4 screening and CUDA Rust QKV",
     )
+    p.add_argument(
+        "--gate-kv",
+        action="store_true",
+        help="Require Rust shared gates and K/V in addition to QKV",
+    )
     a = p.parse_args()
+    if a.gate_kv:
+        a.head_qkv = True
+        if a.folder == DEST:
+            a.folder = ev.OUT.parent / "gate-kv-evaluation"
     if a.head_qkv:
         a.wide = True
         if a.folder == DEST:
@@ -237,6 +267,7 @@ if __name__ == "__main__":
         experts=a.experts,
         wide=a.wide,
         head_qkv=a.head_qkv,
+        gate_kv=a.gate_kv,
     )
     text = json.dumps(summary, indent=2, allow_nan=False) + "\n"
     f = a.folder / "summary.json"
