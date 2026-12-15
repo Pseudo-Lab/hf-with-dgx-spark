@@ -1,0 +1,376 @@
+"""Fused prefill inside the private, version-checked GB10 stream.
+
+Every permutation is constructed by the sort below (or by kernels.schedule).
+It is never supplied by the caller. A token still gets its eight routed
+expert products in router order, each rounded to BF16 before the FP32 sum.
+"""
+
+import ctypes
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache
+from pathlib import Path
+
+import torch
+
+_ACTIVE = ContextVar("gb10_front", default=None)
+_WATCH = ContextVar("gb10_front_observations", default=None)
+
+
+@contextmanager
+def observe(*, prior=False):
+    """A local differential test. Disable only the fused prefill operations."""
+    hits = []
+    saved = _WATCH.set((prior, hits))
+    try:
+        yield hits
+    finally:
+        _WATCH.reset(saved)
+
+
+def _hit(name):
+    watch = _WATCH.get()
+    if watch:
+        watch[1].append(name)
+
+
+@contextmanager
+def active(binding, ids):
+    watch = _WATCH.get()
+    allowed = (
+        binding is not None
+        and ids.ndim == 2
+        and ids.size(0) == 1
+        and 13 <= ids.size(1) <= 32768
+        and not (watch and watch[0])
+    )
+    mark = _ACTIVE.set(binding if allowed else None)
+    try:
+        yield
+    finally:
+        _ACTIVE.reset(mark)
+
+
+def _launch(function, blocks, threads, *tensors, rows=1):
+    # The device kernels use pointer arguments on the caller's current stream.
+    from cuda.bindings import driver as cu
+
+    args = (ctypes.c_uint64 * len(tensors))(*(t.data_ptr() for t in tensors))
+    ptrs = (ctypes.c_void_p * len(args))(
+        *(ctypes.addressof(args) + 8 * i for i in range(len(args)))
+    )
+    stream = cu.CUstream(torch.cuda.current_stream().cuda_stream)
+    (status,) = cu.cuLaunchKernel(
+        function, blocks, rows, 1, threads, 1, 1, 0, stream, ctypes.addressof(ptrs), 0
+    )
+    if status != cu.CUresult.CUDA_SUCCESS:
+        raise RuntimeError(f"Rust prefill launch failed with {status!r}")
+
+
+@cache
+def _functions(context, index):
+    from cuda.bindings import driver as cu
+
+    def unwrap(result):
+        status, value = result
+        if status != cu.CUresult.CUDA_SUCCESS:
+            raise RuntimeError(f"Rust prefill module failed with {status!r}")
+        return value
+
+    if not context or index != torch.cuda.current_device():
+        raise RuntimeError("Use the current CUDA context")
+    from . import pairs
+
+    ptx = Path(__file__).with_name("device.ptx").read_bytes()
+    module = unwrap(cu.cuModuleLoadData(ptx + b"\0"))
+    functions = {
+        name: unwrap(cu.cuModuleGetFunction(module, name.encode("ascii")))
+        for name in (
+            "fanout",
+            "mix",
+            "mid_up",
+            "mid_down",
+            "wide_up",
+            "gather_jobs",
+            *pairs.NAMES,
+        )
+    }
+    return module, functions
+
+
+def _gather(binding, labels):
+    """Compress duplicate routes into m16n8k16 jobs, at most eight per warp.
+
+    labels are produced by the private router. Widths above eight may have
+    more than eight requests for the same expert, requiring two jobs.
+    """
+    if not (
+        labels.ndim == 2
+        and labels.size(1) == 8
+        and 2 <= labels.size(0) <= 16
+        and labels.dtype == torch.int64
+        and labels.is_cuda
+        and labels.is_contiguous()
+        and not labels.is_neg()
+    ):
+        raise ValueError("Expected 2..16 sets of eight contiguous expert IDs")
+    _, functions, launch = binding
+    mapped = labels.new_empty((labels.numel(), 9), dtype=torch.int32)
+    launch(functions["gather_jobs"], labels.numel(), 32, labels, mapped)
+    return mapped
+
+
+def _check_jobs(binding, device):
+    # One expert is selected for all 16 requests, with another selected
+    # for the last nine. The rest exercise tails and singleton groups.
+    rows = [[255, 1 if t >= 7 else 2, *range(8 + 6 * t, 14 + 6 * t)] for t in range(16)]
+    entries = {}
+    flat = [e for row in rows for e in row]
+    expected = [[-1] * 9 for _ in flat]
+    for slot, expert in enumerate(flat):
+        group = entries.setdefault(expert, [])
+        if len(group) == 8:
+            group.clear()
+        group.append(slot)
+        job = expected[group[0]]
+        job[0] = expert
+        job[len(group)] = slot
+    result = _gather(binding, torch.tensor(rows, dtype=torch.long, device=device))
+    return result.tolist() == expected
+
+
+def _fanout(binding, x, index):
+    # Each sorted row has 2,048 channels. A thread moves eight BF16s.
+    _, functions, launch = binding
+    y = x.new_empty((index.numel(), 2048))
+    inv = index.new_empty((index.numel(),), dtype=torch.int32)
+    launch(functions["fanout"], 2 * index.numel(), 128, x, index, y, inv)
+    return y, inv
+
+
+def _reduce(binding, y, gates, inverse):
+    _, functions, launch = binding
+    result = y.new_empty((y.size(0) // 8, 2048))
+    launch(functions["mix"], result.size(0) * 2, 128, y, gates, inverse, result)
+    return result
+
+
+def group(number, x, w, plan, y):
+    """Replace only selected grouped matrix products in the lossless layout."""
+    binding = _ACTIVE.get()
+    if binding is None or number not in (2, 3, 4):
+        return False
+    offsets, jobs, counts, short, long = plan
+    if not (
+        short == 32
+        and long == 64
+        and w.bits == 12
+        and getattr(w, "fragment_words", False)
+        and w.shape[1:] == ((2048, 512) if number == 3 else (1024, 2048))
+        and x.dtype == torch.bfloat16
+        and x.is_contiguous()
+        and x.data_ptr() % 4 == 0
+    ):
+        return False
+    _, functions, launch = binding
+    key = ("mid_up", "mid_down", "wide_up")[number - 2]
+    warps = 2 if number == 4 else 4
+    launch(
+        functions[key],
+        w.shape[1] // (16 * warps),
+        warps * 32,
+        x,
+        w.low,
+        w.high,
+        w.tags,
+        w.literals,
+        offsets,
+        jobs[number],
+        y,
+        rows=counts[number],
+    )
+    _hit(key)
+    return True
+
+
+def routed(x, ids, weights, up, down, act):
+    """All tensors have already passed PackedExperts' shape and storage guards."""
+    from . import kernels
+
+    binding = _ACTIVE.get()
+    if binding is None or x.data_ptr() % 16:
+        return None
+    if x.size(0) > 8192:
+        # Keep the native grouping algorithm for very long sequences.
+        labels, idx = ids.flatten().sort()
+        counts = torch.histc(labels.int(), bins=256, min=0, max=255)
+        offsets = counts.cumsum(0, dtype=torch.int32)
+
+        def apply(x, w):
+            return torch.nn.functional.grouped_mm(
+                x, kernels.unpack(w).transpose(1, 2), offs=offsets
+            )
+    else:
+        idx, plan = kernels.schedule(ids)
+
+        def apply(x, w):
+            return kernels.grouped(x, w, plan)
+
+    sorted_inputs, inverse = _fanout(binding, x, idx)
+    z = apply(sorted_inputs, up)
+    del sorted_inputs
+    a, b = z.chunk(2, dim=-1)
+    activated = act(a) * b
+    del a, b, z
+    outputs = apply(activated, down)
+    _hit("routed")
+    return _reduce(binding, outputs, weights, inverse)
+
+
+def _inject(x, y, f):
+    from . import small
+
+    if (
+        x.is_contiguous()
+        and y.is_contiguous()
+        and f.is_contiguous()
+        and x.dtype == y.dtype == f.dtype == torch.bfloat16
+        and x.shape[-1] == 8192
+        and y.shape == (*x.shape[:-1], 2048)
+        and f.shape == (*x.shape[:-1], 4)
+    ):
+        _hit("residual")
+        return small.join(x, y, f)
+    return x + (y.unsqueeze(-2) * f.unsqueeze(-1)).flatten(-2)
+
+
+def _layer(
+    original,
+    hidden_states,
+    position_embeddings,
+    attention_mask=None,
+    conv_mask=None,
+    cache=None,
+    ple_input_ids=None,
+    **kwargs,
+):
+    # This is a temporary adapter on validated private decoder layers only.
+    # Retain calls through the public child modules (including the MTP taps).
+    if _ACTIVE.get() is None:
+        return original(
+            hidden_states,
+            position_embeddings=position_embeddings,
+            attention_mask=attention_mask,
+            conv_mask=conv_mask,
+            cache=cache,
+            ple_input_ids=ple_input_ids,
+            **kwargs,
+        )
+    layer = original.__self__
+    x = hidden_states
+    if layer.ple is not None:
+        x = x + layer.ple(x, ple_input_ids, cache, conv_mask=conv_mask, **kwargs)
+    hidden, skip, weight = layer.attn_hyper_connection(x)
+    if layer.layer_type == "linear_attention":
+        update = layer.linear_attn(
+            hidden, cache=cache, attention_mask=conv_mask, **kwargs
+        )
+    else:
+        update, _ = layer.self_attn(
+            hidden_states=hidden,
+            position_embeddings=position_embeddings,
+            attention_mask=attention_mask,
+            cache=cache,
+            **kwargs,
+        )
+    x = _inject(skip, update, weight)
+    del hidden_states, skip, hidden, update
+    hidden, skip, weight = layer.mlp_hyper_connection(x)
+    return _inject(skip, layer.mlp(hidden), weight)
+
+
+@cache
+@torch.inference_mode()
+def _qualified(context, device):
+    """Use only a local generator and small synthetic layers, once per context."""
+    from transformers.integrations.moe import _unsort
+
+    from . import kernels, loss_frag, lossless
+
+    binding = (*_functions(context, device.index), _launch)
+    if not _check_jobs(binding, device):
+        return None
+    generator = torch.Generator(device=device).manual_seed(741)
+
+    def values(*shape):
+        return torch.randn(
+            *shape, device=device, dtype=torch.bfloat16, generator=generator
+        )
+
+    def equal(a, b):
+        return torch.equal(a.view(torch.int16), b.view(torch.int16))
+
+    from . import pairs
+
+    if not pairs.check(binding, values):
+        return None
+    for n in (13, 127, 847):
+        x = values(n, 2048)
+        gates = values(n, 8)
+        y = values(8 * n, 2048)
+        y[::19] *= 2**32
+        p = torch.randperm(n * 8, generator=generator, device=device)
+        sorted_x, inverse = _fanout(binding, x, p)
+        wanted = (_unsort(y, p).view(n, 8, 2048) * gates.unsqueeze(-1)).sum(1)
+        if not equal(sorted_x, x[p // 8]) or not equal(
+            _reduce(binding, y, gates, inverse), wanted
+        ):
+            return None
+    counts = (17, 19, 20, 21, 22, 31, 32, 33, 47, 64, 65, 79, 80, 81, 117, 255)
+    ids = torch.repeat_interleave(
+        torch.arange(len(counts), device=device), torch.tensor(counts, device=device)
+    )
+    _, plan = kernels.schedule(ids)
+    with observe(), active(binding, ids.view(1, -1)):
+        for m, k in ((1024, 2048), (2048, 512)):
+            w = values(len(counts), m, k)
+            x = values(ids.numel(), k)
+            obj = lossless.encode(w)
+            loss_frag.transform(obj)
+            z = kernels.grouped(x, obj, plan)
+            ref = torch.nn.functional.grouped_mm(
+                x, w.transpose(1, 2), offs=plan[0][: len(counts)]
+            )
+            if not equal(z, ref):
+                return None
+    return binding
+
+
+def qualify(device):
+    try:
+        from cuda.bindings import driver as cu
+    except ImportError:
+        return None
+    if torch.cuda.is_current_stream_capturing():
+        return None
+    from .checks import supported
+
+    if not supported(device):
+        return None
+    status, context = cu.cuCtxGetCurrent()
+    if status == cu.CUresult.CUDA_SUCCESS and not int(context):
+        # A device query alone can leave the caller thread without a
+        # current context. Initialize through PyTorch before loading PTX.
+        torch.zeros(1, device=device)
+        status, context = cu.cuCtxGetCurrent()
+    if status != cu.CUresult.CUDA_SUCCESS or not int(context):
+        return None
+    return _qualified(int(context), device)
+
+
+def install(model, attention, stack):
+    binding = qualify(model.model.language_model.embed_tokens.weight.device)
+    if binding is not None:
+        for layer in model.model.language_model.layers:
+            stack.enter_context(attention.integration._replace(layer, _layer))
+    return binding

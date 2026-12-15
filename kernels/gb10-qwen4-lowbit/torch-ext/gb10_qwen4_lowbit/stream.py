@@ -4,9 +4,9 @@ from contextlib import ExitStack
 
 import torch
 
-from . import dense, target
+from . import dense, front, target
 from .decoder import Decoder
-from .draft import Predictor, Proposal
+from .draft import Adaptive, Predictor, Proposal
 from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
 from .replay import _hooks, _same
@@ -116,13 +116,14 @@ def _layout(model):
                 and _valid(indexed.v_proj, (512, 2048), dev)
                 and _valid(indexed.indexer.index_qk_proj, (640, 2048), dev)
                 and indexed.indexer.compress_ratio == 4
-                and indexed.indexer.token_budget >= 2048
+                and indexed.indexer.token_budget == 2048
             ):
                 raise ValueError("Unexpected QSA projection")
             for layer, width in (
                 (indexed.q_norm, 256),
                 (indexed.k_norm, 256),
                 (indexed.indexer.k_layernorm, 128),
+                (indexed.indexer.q_layernorm, 128),
             ):
                 if not (
                     layer.eps == 1e-6
@@ -149,23 +150,50 @@ def _check(a, b, what):
 
 
 class Stream(Decoder):
-    def __init__(self, model, attention, draft, stack):
+    def __init__(
+        self,
+        model,
+        attention,
+        draft,
+        stack,
+        capacity=2048,
+        screen_head=False,
+        retain_prefill=False,
+    ):
         self.packed_modules = _layout(model)
-        super().__init__(model, attention)
+        self.front = front.install(model, attention, stack)
+        self.prefill_bytes = (
+            dense.retain_prefill(self.packed_modules, stack) if retain_prefill else 0
+        )
+        self.head = None
+        self._only_ids = False
+        if screen_head:
+            from .winner import Screen
+
+            self.head = Screen(model.lm_head.packed)
+        super().__init__(model, attention, capacity)
         self.predictor = None
         self.accepted = []
         self.checked = []
+        self.drafted = None
         if draft is not None:
             if (
                 type(draft) is not Proposal
                 or type(draft.depth) is not int
                 or type(draft.adaptive) is not bool
-                or (draft.adaptive and (draft.kind != "dflash" or draft.depth != 7))
                 or draft.kind not in ("mtp", "dflash")
-                or not 1 <= draft.depth <= (3 if draft.kind == "mtp" else 7)
+                or (
+                    draft.depth != (5 if draft.kind == "mtp" else 7)
+                    if draft.adaptive
+                    else not 1 <= draft.depth <= (3 if draft.kind == "mtp" else 7)
+                )
             ):
                 raise ValueError("Expected a local draft from load_mtp or load_dflash")
             self._attach(draft, stack)
+
+    def _prefill(self, ids):
+        with front.active(self.front, ids):
+            return super()._prefill(ids)
 
     def _capture(self):
         att = self.attention
@@ -177,11 +205,13 @@ class Stream(Decoder):
                 if values is None:
                     raise ValueError("Missing prequalified decay tables")
                 self.coeff[i] = values[1]
-        if self.cpu or self.tables is None or self.capacity != 2048:
+        if self.cpu or self.tables is None:
             raise ValueError(
                 "Use fully resident packed weights and verified activation tables"
             )
         super()._capture()
+        if self.head is not None:
+            self.head.prepare(self.logits)
 
     def _body(self):
         return target.forward(self, self.token)[0]
@@ -200,9 +230,17 @@ class Stream(Decoder):
             raise ValueError("Expected a local draft on the target GPU")
         if draft.kind == "mtp":
             stack.enter_context(self.attention.optimize(draft.network))
-        cls = Predictor if draft.kind == "mtp" else Parallel
         self.adaptive = draft.adaptive
-        widths = WIDTHS if draft.adaptive else (draft.depth + 1,)
+        if draft.kind == "mtp":
+            cls = Adaptive if draft.adaptive else Predictor
+            widths = (
+                tuple(range(2, draft.depth + 2))
+                if draft.adaptive
+                else (draft.depth + 1,)
+            )
+        else:
+            cls = Parallel
+            widths = WIDTHS if draft.adaptive else (draft.depth + 1,)
         self.blocks = {n: target.Block(self, n, cls.taps) for n in widths}
         self.block = self.blocks[widths[-1]]
         self.minimum = widths[0]
@@ -223,8 +261,10 @@ class Stream(Decoder):
             self._preflight(block)
 
     def _ready(self):
-        return super()._ready() and all(
-            op._storage == op._signature() for op in self.packed_modules
+        return (
+            (self.head is None or self.head.ready())
+            and super()._ready()
+            and all(op._storage == op._signature() for op in self.packed_modules)
         )
 
     def _preflight(self, block):
@@ -241,6 +281,8 @@ class Stream(Decoder):
             actual = block.verify(tokens[:1], tokens[1:])
             block.commit(self, take)
             _check(actual[:take], scores, "logits")
+            if self.head is not None and take == width:
+                self.head.prepare(block.logits)
             if self.position.item() != self.length or self.length != ids.size(1) + take:
                 raise RuntimeError("Unexpected rollback length")
             for (name, x), (key, y, _) in zip(
@@ -278,7 +320,12 @@ class Stream(Decoder):
                     replace(self.text.hyper_connection_mixer, save_input)
                 )
             out = self._prefill(ids)
-        features = torch.cat([captured[i] for i in taps], -1) if taps else captured[0]
+        if taps:
+            # One additional hidden vector is needed for the first decode call.
+            tail = self.predictor.capacity + 1
+            features = torch.cat([captured[i][:, -tail:] for i in taps], -1)
+        else:
+            features = captured[0]
         return out, features
 
     def _pick(self, logits, fixed, forced):
@@ -289,9 +336,27 @@ class Stream(Decoder):
             values.index_fill_(1, self.eos, -torch.inf)
         return values.argmax(-1, keepdim=True)
 
+    def _score(self, z):
+        if self.head is None:
+            return z
+        if self._only_ids:
+            return self.head.select(z)
+        return target._linear(self.model.lm_head, z)
+
+    def _step(self, token):
+        return self._score(super()._step(token))
+
     def _generate(self, ids, count, fixed, streamer, output_logits, replay):
+        self._only_ids = not output_logits and replay is None
+        try:
+            return self._sample(ids, count, fixed, streamer, output_logits, replay)
+        finally:
+            self._only_ids = False
+
+    def _sample(self, ids, count, fixed, streamer, output_logits, replay):
         self.accepted = []
         self.checked = []
+        self.drafted = [] if isinstance(self.predictor, Adaptive) else None
         if self.predictor is None or count <= self.minimum:
             return super()._generate(ids, count, fixed, streamer, output_logits, replay)
         if streamer:
@@ -331,14 +396,17 @@ class Stream(Decoder):
                 if streamer:
                     streamer.put(item)
                 continue
-            prediction = self.predictor.predict(take)
-            if self.adaptive:
-                candidates, probability = prediction
+            if isinstance(self.predictor, Adaptive):
+                guess, drafted = self.predictor.propose(take, count - offset)
+                self.drafted.append(drafted)
+                width = guess.size(0) + 1
+            elif self.adaptive:
+                candidates, probability = self.predictor.predict(take)
                 width = width_for(probability.tolist(), count - offset)
                 guess = candidates[: width - 1]
             else:
                 width = self.block.width
-                guess = prediction
+                guess = self.predictor.predict(take)
             block = self.blocks[width]
             logits = block.verify(token, guess)
             picks = self._pick(
@@ -366,3 +434,9 @@ class Stream(Decoder):
         if streamer:
             streamer.end()
         return outputs, saved
+
+    def batch(self, width):
+        """Prepare a static group of independent single-token requests."""
+        from .batch import Batch
+
+        return Batch(self, width)

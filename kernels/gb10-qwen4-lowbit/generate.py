@@ -1,10 +1,11 @@
 """Greedy text generation from a pinned local Qwen4 checkpoint."""
 
 import argparse
+import itertools
 import json
 import sys
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, perf_counter_ns
 
 import kernels
 import torch
@@ -60,20 +61,119 @@ def options(api, model, args):
     accelerated = capable if args.engine == "auto" else args.engine == "stream"
     if accelerated and not capable:
         raise ValueError("The stream engine requires all 273 projections to be packed")
+    if not accelerated and getattr(args, "retain_prefill", False):
+        raise ValueError("Keeping expanded dense weights requires the stream engine")
     if not accelerated and (args.mtp or args.dflash):
         raise ValueError("Drafts require the stream engine and 273 packed projections")
+    if not accelerated and getattr(args, "batch_size", 1) > 1:
+        raise ValueError(
+            "Grouping requires the stream engine and 273 packed projections"
+        )
+    rust = getattr(args, "rust_draft", False)
+    if rust and not args.mtp:
+        raise ValueError("CUDA Rust binary proposals require MTP")
     if accelerated:
         api.prepare_(model)
     else:
         api.interleave_(model)
     draft = None
-    if args.mtp:
-        draft = api.load_mtp(args.root, depth=args.mtp)
+    proposal = {"binary": package("gb10-binary-draft")} if rust else {}
+    if args.mtp == "auto":
+        draft = api.load_mtp(args.root, depth=5, adaptive=True, **proposal)
+    elif args.mtp:
+        draft = api.load_mtp(args.root, depth=args.mtp, **proposal)
     elif args.dflash:
         draft = api.load_dflash(
             args.root, args.dflash, depth=args.dflash_depth or 7, adaptive=args.adaptive
         )
-    return {"accelerated": accelerated, "draft": draft}
+    if args.capacity > 2048 and not accelerated:
+        raise ValueError(
+            "Long prefixes require --engine stream with 273 packed projections"
+        )
+    return {"accelerated": accelerated, "draft": draft, "capacity": args.capacity}
+
+
+def grouped_conditions(args):
+    if args.batch_size > 1 and (args.mtp or args.dflash or args.engine == "classic"):
+        raise ValueError("Concurrent prompts use the stream engine without a draft")
+
+
+def group_records(group, index, sources, outputs, arrivals, start, end):
+    if (
+        len(outputs) != len(sources)
+        or not outputs
+        or not all(outputs)
+        or len(arrivals) != max(map(len, outputs))
+        or not start < end
+        or not start <= arrivals[0] <= arrivals[-1] <= end
+        or any(a >= b for a, b in itertools.pairwise(arrivals))
+    ):
+        raise RuntimeError("Incomplete synchronous request trace")
+    elapsed = (end - start) / 1e9
+    total = sum(map(len, outputs))
+    for j, (x, ids) in enumerate(zip(sources, outputs, strict=True)):
+        size = len(ids)
+        finished = arrivals[size - 1]
+        yield {
+            "batch_index": group,
+            "request_index": index + j,
+            "batch_size": len(outputs),
+            "slot": j,
+            "batch_tokens": total,
+            "batch_tok_s": total / elapsed,
+            "ttft_seconds": (arrivals[0] - start) / 1e9,
+            "finished_seconds": (finished - start) / 1e9,
+            "total_seconds": elapsed,
+            "decode_tok_s": (size - 1) * 1e9 / (finished - arrivals[0])
+            if size > 1
+            else None,
+            "generated_ids": ids,
+            "prompt_tokens": x.size(1),
+            "eos": ids[-1] in (248044, 248046),
+        }
+
+
+def concurrent(runner, tok, inputs, args):
+    # The final group uses its own width. Do not pad, duplicate or cache prompts.
+    workers = {}
+    for group, i in enumerate(range(0, len(inputs), args.batch_size)):
+        xs = inputs[i : i + args.batch_size]
+        width = len(xs)
+        if width > 1 and width not in workers:
+            workers[width] = runner.batch(width)
+        timer = Timer()
+        torch.cuda.synchronize()
+        start = perf_counter_ns()
+        if width == 1:
+            ids, _ = runner.generate(xs[0], args.max_new_tokens, streamer=timer)
+            outputs = [ids]
+            arrivals = [round(t * 1e9) for t in timer.times[1:]]
+        else:
+            worker = workers[width]
+            outputs, _ = worker.generate(xs, args.max_new_tokens)
+            arrivals = worker.arrivals
+        torch.cuda.synchronize()
+        end = perf_counter_ns()
+        for row in group_records(group, i, xs, outputs, arrivals, start, end):
+            text = tok.decode(row["generated_ids"], skip_special_tokens=True)
+            if args.jsonl:
+                row.update(
+                    engine="stream",
+                    profile=args.profile or "user-cache",
+                    thinking=args.thinking,
+                    draft=None,
+                    proposals=0,
+                    matches=0,
+                    verified_proposals=0,
+                    verification_blocks=0,
+                    adaptive=False,
+                    screen_head=args.screen_head,
+                    prefill_bytes=getattr(runner, "prefill_bytes", 0),
+                    text=text,
+                )
+                print(json.dumps(row, ensure_ascii=False, allow_nan=False), flush=True)
+            else:
+                print(text, flush=True)
 
 
 def main():
@@ -96,6 +196,13 @@ def main():
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--jsonl", action="store_true")
     parser.add_argument(
+        "--batch-size",
+        type=int,
+        choices=range(1, 17),
+        default=1,
+        help="Group independent prompts in order without padding. No draft.",
+    )
+    parser.add_argument(
         "--engine",
         choices=("auto", "stream", "classic"),
         default="auto",
@@ -110,6 +217,13 @@ def main():
         type=int,
         choices=(1, 2, 3),
         help="Greedy verification of local MTP proposals.",
+    )
+    proposals.add_argument(
+        "--mtp-auto",
+        action="store_const",
+        dest="mtp",
+        const="auto",
+        help="Use the local MTP head to draft between one and five tokens.",
     )
     proposals.add_argument(
         "--dflash",
@@ -128,23 +242,57 @@ def main():
         action="store_true",
         help="Verify 1, 2, 3, 5 or 7 parallel proposals based on draft confidence.",
     )
+    parser.add_argument(
+        "--capacity",
+        type=int,
+        choices=(2048, 4096, 8192, 16384, 32768),
+        default=2048,
+        help="Fixed cache allocation. Above 2048, only supported by the stream decoder.",
+    )
+    parser.add_argument(
+        "--rust-draft",
+        action="store_true",
+        help="Use the local gb10-binary-draft CUDA Rust module for MTP proposals only.",
+    )
+    parser.add_argument(
+        "--screen-head",
+        action="store_true",
+        help="Greedy only. Screen the lossless head with conservative error bounds, then score all remaining rows in the original order.",
+    )
+    parser.add_argument(
+        "--retain-prefill",
+        action="store_true",
+        help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
+    )
     args = parser.parse_intermixed_args()
+    try:
+        grouped_conditions(args)
+    except ValueError as e:
+        parser.error(str(e))
+    if args.rust_draft and not args.mtp:
+        parser.error("--rust-draft requires --mtp or --mtp-auto")
     if args.adaptive and (args.dflash is None or args.dflash_depth not in (None, 7)):
         parser.error("Use --adaptive only with --dflash and depth 7")
     if args.dflash_depth is not None and args.dflash is None:
         parser.error("--dflash-depth requires --dflash DIR")
+    if args.capacity > 2048 and args.engine == "classic":
+        parser.error("Use --engine stream or auto for long prompts")
     if args.engine == "classic" and (args.mtp or args.dflash):
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.screen_head and (
+        args.engine == "classic" or args.profile != "lossless-plus"
+    ):
+        parser.error("Use --screen-head with the lossless-plus stream decoder")
     if args.save_cache and (args.profile == "lossless-plus" or args.cached):
         parser.error("--save-cache requires a fresh low-bit conversion")
     if args.save_cache and (
         args.save_cache.exists() or args.save_cache.suffix != ".safetensors"
     ):
         parser.error("--save-cache needs an unused .safetensors path")
-    if not 1 <= args.max_new_tokens <= 2048:
-        parser.error("Use 1..2048 output tokens")
+    if not 1 <= args.max_new_tokens <= args.capacity:
+        parser.error(f"Use 1..{args.capacity} output tokens")
     prompts = args.prompts or [sys.stdin.read()]
     if any(not p.strip() for p in prompts):
         parser.error("Provide at least one nonempty prompt")
@@ -160,20 +308,24 @@ def main():
     )
     inputs = [encode(tok, prompt, args.thinking) for prompt in prompts]
     for ids in inputs:
-        if ids.size(1) + args.max_new_tokens - 1 > 2048:
+        if ids.size(1) + args.max_new_tokens - 1 > args.capacity:
             parser.error(
-                f"Prompt has {ids.size(1)} tokens. Need input + output - 1 <= 2048."
+                f"Prompt has {ids.size(1)} tokens. Need input + output - 1 <= {args.capacity}."
             )
     api = package("gb10-qwen4-lowbit")
     attn = package("gb10-qwen4-attention")
     rms = package("gb10-rmsnorm-gated")
     model = prepare(api, args)
     configuration = options(api, model, args)
+    configuration["screen_head"] = args.screen_head
+    configuration["retain_prefill"] = args.retain_prefill
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
+        if args.batch_size > 1:
+            return concurrent(runner, tok, inputs, args)
         for ids in inputs:
             timer = Timer() if args.jsonl else None
             torch.cuda.synchronize()
@@ -192,11 +344,16 @@ def main():
                 row = {
                     "engine": "stream" if configuration["accelerated"] else "classic",
                     "thinking": args.thinking,
+                    "screen_head": args.screen_head,
+                    "rust_draft": args.rust_draft,
+                    "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,
-                    "proposals": draft.depth * len(accepted) if draft else 0,
+                    "proposals": sum(runner.drafted)
+                    if getattr(runner, "drafted", None) is not None
+                    else (draft.depth * len(accepted) if draft else 0),
                     "matches": sum(accepted),
                     "verified_proposals": sum(getattr(runner, "checked", ())),
-                    "adaptive": args.adaptive,
+                    "adaptive": bool(draft and draft.adaptive),
                     "verification_blocks": len(accepted),
                     "ttft_seconds": timer.times[1] - start,
                     "decode_tok_s": rate,

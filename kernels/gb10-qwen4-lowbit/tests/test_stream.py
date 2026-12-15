@@ -100,7 +100,7 @@ def test_projection_blocks(gb10, shape, exact, same):
     same(gb10.kernels.unpack(w).view(m, k), ref)
     assert expected_size == w.nbytes
     layer = gb10.PackedLinear(w)
-    for n in (1, 2, 3, 4, 6, 8):
+    for n in range(1, 17 if hc else 9):
         x = random(n, 1, k)
         target = torch.cat([F.linear(row, ref) for row in x.split(1)])
         y = gb10.hyper.block(x, w) if hc else gb10.lanes.gemv(x, w)
@@ -211,7 +211,7 @@ def test_int8_projection(gb10, same, shape):
     same(w.reference(0, 0), ref[:0])
     same(w.reference(1, 2), ref[1:2])
     same(gb10.kernels.unpack(w), ref)
-    for n in (1, 2, 3, 4, 6, 8):
+    for n in range(1, 17 if hc else 9):
         v = random(n, 1, k)
         out = gb10.hyper.block(v, w) if hc else gb10.lanes.gemv(v, w)
         target = torch.cat([F.linear(row, ref.view(-1, k)) for row in v.split(1)])

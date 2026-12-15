@@ -1,3 +1,4 @@
+from . import trellis, winner
 from .cache import load_cache, save_cache
 from .decoder import decoder
 from .dense import PackedLinear, interleave_, prepare_
@@ -23,4 +24,6 @@ __all__ = [
     "prepare_",
     "quantize_",
     "save_cache",
+    "trellis",
+    "winner",
 ]

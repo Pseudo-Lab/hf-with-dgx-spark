@@ -164,6 +164,10 @@ class Packed(torch.nn.Module):
 
     def reference(self, start=0, end=None):
         """Independent eager PyTorch decoder, also usable on CPU."""
+        if getattr(self, "trellis", False):
+            from . import tc_matrix
+
+            return tc_matrix.reference(self, start, end)
         n, m, k = self.shape
         start, end, _ = slice(start, end).indices(n)
         if end <= start:

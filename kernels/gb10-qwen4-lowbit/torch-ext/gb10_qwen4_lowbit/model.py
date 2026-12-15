@@ -5,6 +5,7 @@ from contextlib import ExitStack, contextmanager
 import torch
 
 from . import dense as linear
+from . import front
 from . import kernels as ops
 from .checks import PROJECTIONS, qualify, supported
 from .packing import pack
@@ -109,6 +110,7 @@ class PackedExperts(torch.nn.Module):
             (
                 w.bits,
                 w.group,
+                getattr(w, "trellis", False),
                 w.shape,
                 getattr(w, "fragment_words", False),
                 tuple(id(b) for b in w._buffers.values()),
@@ -127,6 +129,10 @@ class PackedExperts(torch.nn.Module):
             raise RuntimeError(
                 "Unsupported input or inference setting for packed Qwen4 experts"
             )
+        if x.size(0) > 12:
+            result = front.routed(x, ids, gates, self.up, self.down, self.act_fn)
+            if result is not None:
+                return result
         if x.size(0) > 8192:
             return _native(x, ids, gates, self.up, self.down, self.act_fn)
         if x.size(0) > 12:
@@ -283,6 +289,7 @@ def interleave_experts_(model):
                 w.group,
                 w.bits != 12 and w.scale.dtype == torch.int16,
                 fragments=True,
+                trellis=getattr(w, "trellis", False),
             )
     for layer in layers:
         for w in (layer.up, layer.down):

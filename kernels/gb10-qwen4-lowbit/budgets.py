@@ -46,13 +46,25 @@ def linear_budget(dense):
     return elements, elements * 5 + sum(t * n * k * 16 for t, n, _, k in shapes)
 
 
-def storage(plan, group, compact, ple, dense=None):
+def storage(plan, group, compact, ple, dense=None, *, trellis=False):
     """Bits including affine metadata, one column scale, and the PLE table grid."""
     codes = sum(2 * a + b for a, b in plan) * UNIT
     overhead = EXPERTS // group * (16 if compact else 32) + COLUMNS * 16
     if compact:
         overhead += OUTPUT_ROWS * 32
     table = PLE * 16 if ple is None else PLE * ple + ROWS * 16 + (1 << ple) * 32
+    if trellis:
+        if not compact or ple not in (2, 3) or group not in (64, 128):
+            raise ValueError("Invalid trellis metadata budget")
+        # One FP16 RMS per group replaces the two 8-bit fields.
+        # A fixed pair book per matrix replaces two FP16 units per row.
+        for pair in plan:
+            for width, rows in zip(pair, (256 * 1024, 256 * 2048), strict=True):
+                if width in (2, 3):
+                    overhead += (16 << (2 * width)) * 32 - rows * 32
+                elif width != 4:
+                    raise ValueError("Invalid trellis width")
+        table += (16 << ple) * 16 - (1 << ple) * 32
     linear, packed = linear_budget(dense)
     total = codes + overhead + table + packed + (OTHER - linear) * 16
     return {
@@ -120,7 +132,7 @@ def mixed(records, compact, ple, dense=None):
     }
 
 
-def joint(records, ple, dense, ceiling):
+def joint(records, ple, dense, ceiling, *, trellis128=False):
     """Choose an ordered pair of widths for every layer at fixed byte cost.
 
     The cost for the two matrices is coupled by the local gate/up/down
@@ -129,7 +141,10 @@ def joint(records, ple, dense, ceiling):
     if len(records) != 40 or ceiling not in (3, 4):
         raise ValueError("Expected 40 layers and a three- or four-bit budget")
     low = ceiling - 1
-    base = storage([[low, low]] * 40, 64, True, ple, dense)
+    if trellis128 and (ceiling, ple, dense) != (3, 2, "hybrid"):
+        raise ValueError("Use the PLE2 three-bit plan with 128-column trellis groups")
+    group = 128 if trellis128 else 64
+    base = storage([[low, low]] * 40, group, True, ple, dense, trellis=trellis128)
     capacity = (
         min(
             ceiling * PARAMETERS - 8 * base["model_bytes"],
@@ -138,6 +153,22 @@ def joint(records, ple, dense, ceiling):
         )
         // UNIT
     )
+    if trellis128:
+        # Three-bit books cost slightly more per matrix. Bound all book
+        # assignments with the two extreme inventories. The integer floor
+        # must be identical, before solving in units of 256*512*2048 bits.
+        full = storage([[3, 3]] * 40, group, True, ple, dense, trellis=True)
+        min_cap = (
+            120
+            + min(
+                3 * PARAMETERS - 8 * full["model_bytes"],
+                3 * EXPERTS
+                - 8 * (full["expert_codes_bytes"] + full["expert_metadata_bytes"]),
+            )
+            // UNIT
+        )
+        if capacity != min_cap:
+            raise ValueError("Codebook cost can change the integer budget")
     if not 0 <= capacity <= 120:
         raise ValueError("Invalid layer budget")
     states = {0: (0.0, ())}
@@ -161,7 +192,7 @@ def joint(records, ple, dense, ceiling):
         states = after
     value, path = min(states.values())
     plan = [list(pair) for pair in path]
-    storage_cost = storage(plan, 64, True, ple, dense)
+    storage_cost = storage(plan, group, True, ple, dense, trellis=trellis128)
     if max(storage_cost["model_bpw"], storage_cost["expert_bpw"]) > ceiling:
         raise ValueError("Exceeded bit cap")
     return {

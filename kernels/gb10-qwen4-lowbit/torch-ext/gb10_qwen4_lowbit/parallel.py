@@ -152,16 +152,19 @@ class Parallel(Predictor):
         )
         self.tokens = torch.ones(1, self.width, device=self.device, dtype=torch.long)
         self.noise = torch.full((1, 8), 248077, device=self.device, dtype=torch.long)
-        self.capacity = runner.capacity
+        # DFlash2 attends to a private window of previously verified positions.
+        # Its eight proposal slots never overwrite any committed key or value.
+        self.capacity = min(2048, runner.capacity)
         self.keys = self.h.new_zeros((5, 1, 2, self.capacity + 8, 128))
         self.values = torch.zeros_like(self.keys)
-        self.locations = torch.arange(self.capacity + 8, device=self.device)
+        self.absolute = torch.arange(runner.capacity + 8, device=self.device)
+        self.locations = self.absolute[: self.capacity + 8]
         self.slots = self.locations[:8]
         self.masked = self.locations >= self.capacity
         frequency = (1e7) ** (
             -torch.arange(0, 128, 2, device=self.device).float() / 128
         )
-        angles = self.locations[:, None, None] * frequency
+        angles = self.absolute[:, None, None] * frequency
         self.cos = angles.cos().bfloat16()
         self.sin = angles.sin().bfloat16()
         self.capture()
@@ -170,9 +173,13 @@ class Parallel(Predictor):
         return self.cos.index_select(0, p), self.sin.index_select(0, p)
 
     def prime(self, hidden, ids):
-        n = hidden.size(1) - 1
-        if n:
-            self.context(hidden[:, :n], self.locations[:n])
+        n = ids.size(1) - 1
+        live = min(self.capacity, n)
+        if n < self.capacity:
+            self.keys.zero_()
+            self.values.zero_()
+        if live:
+            self.context(hidden[:, -1 - live : -1], self.absolute[n - live : n])
         self.h[:, :1].copy_(hidden[:, -1:])
 
     def context(self, hidden, positions):
@@ -181,6 +188,9 @@ class Parallel(Predictor):
             self.weights["hidden_norm.weight"],
         )
         theta = self.angles(positions)
+        # The RoPE angle uses the absolute index. Only storage wraps.
+        if self.capacity < self.runner.capacity:
+            positions = positions % self.capacity
         for i, w in enumerate(self.layers):
             self.keys[i].index_copy_(2, positions, _project(w, x, "k", theta))
             self.values[i].index_copy_(2, positions, _project(w, x, "v"))

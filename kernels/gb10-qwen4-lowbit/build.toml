@@ -9,3 +9,5 @@ backends = ["cuda"]
 repo-id = "huggingface-KREW/gb10-qwen4-lowbit"
 
 [torch-noarch]
+pyext = ["py", "pyi", "ptx"]
+cuda_capabilities = ["12.1"]

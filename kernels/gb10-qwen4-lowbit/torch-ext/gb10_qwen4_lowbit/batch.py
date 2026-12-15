@@ -1,0 +1,360 @@
+"""Synchronous, independent requests sharing reads of the same GB10 weights.
+
+Only dense projections, expert projections and their pointwise operations
+may see consecutive request rows. Attention, convolution and positional
+state remain disjoint. Prefill deliberately uses the single-prompt path.
+"""
+
+from threading import get_ident
+from time import perf_counter_ns
+
+import torch
+
+from . import lexical, moe, pairs, small, target
+from .checks import _CAPTURING
+from .decoder import Decoder
+from .stream import _check
+
+
+def _linear_many(parts, i, layer, ys):
+
+    runner = parts[0].runner
+    qkv = pairs.forward(runner.front, layer.in_proj_qkv, ys)
+    z = pairs.forward(runner.front, layer.in_proj_z, ys)
+    rows = []
+    for p, q, gate, x in zip(parts, qkv, z, ys, strict=True):
+        history, state, length = p.states[i]
+        ab = small.coefficients(layer, x)
+        values = runner.attention.window.independent(
+            q, ab, layer.conv1d.weight, history, state, runner.coeff[i], runner.tables
+        )
+        length.add_(1)
+        normalized = layer.norm(values.view(-1, 128), gate.view(-1, 128))
+        rows.append(normalized.view(x.size(0), 1, 4096))
+    return pairs.forward(runner.front, layer.out_proj, rows)
+
+
+def _indexed_many(parts, i, op, ys, angles):
+
+    rows = []
+    runner = parts[0].runner
+    qs = pairs.forward(runner.front, op.q_proj, ys)
+    for group, y, angle, query in zip(parts, ys, angles, qs, strict=True):
+        kv, index = moe.projections(op, y, runner.capacity > 2048)
+        if i in group.indexed:
+            z = group.indexed[i].append(op, query, kv, index, angle, group.positions)
+        else:
+            outputs = []
+            for j, slot in enumerate(group.slots):
+                out, _, _ = runner.attention.causal.append(
+                    slot.prefixes[i],
+                    op,
+                    query[j : j + 1],
+                    kv[j : j + 1],
+                    index[j : j + 1],
+                    angle[j],
+                    slot.position,
+                )
+                outputs.append(out)
+            z = torch.cat(outputs)
+        rows.append(z)
+    return pairs.forward(runner.front, op.o_proj, rows)
+
+
+def _start(group):
+    runner = group.runner
+    tokens = group.tokens
+    x = runner.text.embed_tokens(tokens)
+    angles = [
+        runner.text.rotary_emb(x[j : j + 1], slot.position.view(1, 1, 1))
+        for j, slot in enumerate(group.slots)
+    ]
+    if group.indexed:
+        angles = tuple(torch.cat(rows, 0) for rows in zip(*angles, strict=True))
+    return x.repeat(1, 1, 4), angles
+
+
+def _residual_many(runner, op, inputs):
+
+    if len(inputs) == 1:
+        return zip(
+            *(target._residual(runner.attention, op, x, runner.tables) for x in inputs),
+            strict=True,
+        )
+    y, f = target._residual(
+        runner.attention, op, torch.cat(tuple(inputs)), runner.tables
+    )
+    return y.chunk(2), f.chunk(2)
+
+
+def _step(parts, i, layer, values, angles):
+    runner = parts[0].runner
+    if i == 1:
+        values = [
+            lexical.independent(p.slots, layer.ple, x, p.tokens)
+            for p, x in zip(parts, values, strict=True)
+        ]
+    ys, fs = _residual_many(runner, layer.attn_hyper_connection, values)
+    if i in runner.prefixes:
+        zs = _indexed_many(parts, i, layer.self_attn, ys, angles)
+    else:
+        zs = _linear_many(parts, i, layer.linear_attn, ys)
+    xs = [small.join(x, z, f) for x, z, f in zip(values, zs, fs, strict=True)]
+    ys, fs = _residual_many(runner, layer.mlp_hyper_connection, xs)
+    return zip(xs, ys, fs, strict=True)
+
+
+def _body(group):
+    runner = group.runner
+    parts = group.parts
+    values, angles = zip(*(_start(p) for p in parts), strict=True)
+    for i, layer in enumerate(runner.text.layers):
+        stages = _step(parts, i, layer, values, angles)
+        xs, inputs, weights = zip(*stages, strict=True)
+        outputs = moe.independent(layer.mlp, inputs, runner.tables, runner.front)
+        values = [
+            small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
+        ]
+
+    features = [
+        target._residual(
+            runner.attention, runner.text.hyper_connection_mixer, x, runner.tables
+        )[0]
+        for x in values
+    ]
+    if runner.head is not None:
+        results = features
+    else:
+        results = pairs.forward(runner.front, runner.model.lm_head, features)
+    group.positions.add_(1)
+    return torch.cat(results) if len(results) > 1 else results[0]
+
+
+class _Part:
+    """Views of a batch with at most eight rows per independent attention call."""
+
+    def __init__(self, group, span):
+        runner = self.runner = group.runner
+        self.slots = group.slots[span]
+        self.positions = group.positions[span]
+        self.tokens = group.tokens[span]
+        self.states = {i: _states(self.slots, i) for i in runner.coeff}
+        self.indexed = {}
+        if runner.capacity == runner.attention.bounded.CAPACITY:
+            self.indexed = {
+                i: runner.attention.independent.Group(
+                    [slot.prefixes[i] for slot in self.slots]
+                )
+                for i in runner.prefixes
+            }
+
+
+class _Slot:
+    """Each cache is private to a single row, including PLE and QSA tails."""
+
+    _load = Decoder._load
+    _views = Decoder._views
+
+    def __init__(self, runner, position, seed):
+        self.position = position
+        self.prefixes = {
+            i: runner.attention.bounded.Prefix(runner.device, runner.capacity)
+            for i in runner.prefixes
+        }
+        self.private = runner._prefill(seed).cache
+        self._load(self.private, seed.size(1))
+
+
+def _states(slots, layer):
+    # Bind the Qwen4 cache fields to nonoverlapping views of shared allocations.
+    # A load through Decoder._load now resets exactly one row of each tensor.
+    records = [s.private.layers[layer] for s in slots]
+    hist = torch.cat([l.conv_states[0] for l in records])
+    state = torch.cat([l.recurrent_states[0] for l in records])
+    length = torch.stack([l.cumulative_length_linear.view(()) for l in records])
+    for j, entry in enumerate(records):
+        entry.conv_states[0] = hist[j : j + 1]
+        entry.recurrent_states[0] = state[j : j + 1]
+        entry.cumulative_length_linear = length[j].view_as(
+            entry.cumulative_length_linear
+        )
+    return hist, state, length
+
+
+def _available(runner):
+    if (
+        runner.closed
+        or runner.busy
+        or runner.predictor is not None
+        or get_ident() != runner.owner
+        or runner.stream != torch.cuda.current_stream(runner.device)
+        or not runner._ready()
+    ):
+        raise RuntimeError("Use the active, idle, single-owner stream without a draft")
+
+
+def _check_prompts(prompts, n, count, device, capacity):
+    if (
+        not isinstance(prompts, (list, tuple))
+        or len(prompts) != n
+        or type(count) is not int
+        or count <= 0
+    ):
+        raise ValueError("Expected a prompt per slot and a positive token limit")
+    for x in prompts:
+        if not (
+            isinstance(x, torch.Tensor)
+            and x.dtype == torch.int64
+            and x.ndim == 2
+            and x.size(0) == 1
+            and x.size(1) > 0
+            and x.device == device
+            and x.is_contiguous()
+            and not x.is_neg()
+            and x.size(1) + count - 1 <= capacity
+        ):
+            raise ValueError("Use bounded unpadded contiguous single-prompt IDs")
+    ids = torch.cat(prompts, dim=1)
+    if not bool(((ids >= 0) & (ids < 248320)).all()):
+        raise ValueError("Token ID outside the Qwen4 vocabulary")
+
+
+def _parts(width):
+    # The second slice can be shorter. Tensor.chunk(2) gives the same
+    # boundaries on reassembly, including the last group of a CLI request.
+    if type(width) is not int or not 2 <= width <= 16:
+        raise ValueError("Use 2..16 independent prompts")
+    span = width if width <= 8 else (width + 1) // 2
+    return tuple(slice(i, min(i + span, width)) for i in range(0, width, span))
+
+
+class Batch:
+    """Use inside the parent accelerated decoder's context, on its owning stream."""
+
+    def __init__(self, runner, width):
+        groups = _parts(width)
+        _available(runner)
+        self.runner = runner
+        self.width = width
+        device = runner.device
+        self.positions = torch.zeros(width, device=device, dtype=torch.int64)
+        self.tokens = (torch.arange(width, device=device) * 113 + 705).reshape(width, 1)
+        seeds = [
+            (torch.arange(11 + j, device=device) * 71 + 39 + j).view(1, -1)
+            for j in range(width)
+        ]
+        self.slots = [
+            _Slot(runner, self.positions[j : j + 1], seed)
+            for j, seed in enumerate(seeds)
+        ]
+        self.parts = tuple(_Part(self, span) for span in groups)
+        self.graph = torch.cuda.CUDAGraph()
+        stream = torch.cuda.Stream(device=device)
+        stream.wait_stream(runner.stream)
+        with torch.cuda.stream(stream):
+            for _ in range(2):
+                _body(self)
+        runner.stream.wait_stream(stream)
+        mark = _CAPTURING.set(True)
+        try:
+            with torch.cuda.graph(self.graph, stream=stream):
+                self.output = _body(self)
+        finally:
+            _CAPTURING.reset(mark)
+        if runner.head is not None:
+            for span in groups:
+                if span.stop - span.start not in runner.head.graphs:
+                    runner.head.prepare(self.output[span])
+        self._preflight(seeds)
+        self.arrivals = []
+
+    def _score(self, full):
+        runner = self.runner
+        if runner.head is None:
+            return self.output
+        split = self.output.chunk(len(self.parts))
+        if full:
+            scores = [target._linear(runner.model.lm_head, x) for x in split]
+        elif len(split) == 1:
+            return runner.head.select(self.output)
+        else:
+            # The head graph reuses an output buffer. Save each slab before
+            # replaying the same graph for the next slab of requests.
+            scores = [runner.head.select(x).clone() for x in split]
+        return torch.cat(scores) if len(scores) > 1 else scores[0]
+
+    def _preflight(self, seeds):
+        runner = self.runner
+        # Input lengths span the four QSA phases. Compare independent
+        # executions to detect accidental sequence semantics in any operator.
+        for j, seed in enumerate(seeds):
+            self.slots[j]._load(runner._prefill(seed).cache, seed.size(1))
+        self.graph.replay()
+        scores = self._score(True)
+        for j, seed in enumerate(seeds):
+            cache = runner._prefill(seed).cache
+            runner._load(cache, seed.size(1))
+            ref = runner._step(self.tokens[j : j + 1])
+            _check(scores[j : j + 1], ref, "independent logits")
+            slot = self.slots[j]
+            slot.length += 1
+            for (name, got, _), (key, want, _) in zip(
+                slot._views(cache), runner._views(cache), strict=True
+            ):
+                if key != name:
+                    raise RuntimeError("Cache layout changed")
+                _check(got, want, name)
+
+    def generate(self, prompts, count, *, fixed=False, output_logits=False):
+        """Return generated IDs and optional per-request BF16 logits.
+
+        Prefill each unpadded prompt in isolation. Stopped requests contribute
+        no further outputs. Later writes to those private scratch slots are
+        discarded. All slots are reloaded at the next call.
+        """
+        r = self.runner
+        _available(r)
+        if type(fixed) is not bool or type(output_logits) is not bool:
+            raise ValueError("Expected boolean output controls")
+        _check_prompts(prompts, self.width, count, r.device, r.capacity)
+        r.busy = True
+        try:
+            return self._run(prompts, count, fixed, output_logits)
+        finally:
+            r.busy = False
+
+    def _run(self, prompts, count, fixed, save):
+        r = self.runner
+        self.arrivals = []
+        initial = []
+        for a, x in zip(self.slots, prompts, strict=True):
+            z = r._prefill(x)
+            a._load(z.cache, x.size(1))
+            initial.append(z.logits)
+            del z
+        out = [[] for _ in self.slots]
+        recorded = [[] for _ in self.slots]
+        active = [True] * self.width
+        scores = torch.cat(initial)
+        for i in range(count):
+            if i:
+                self.graph.replay()
+                scores = self._score(save)
+                for s in self.slots:
+                    s.length += 1
+            if save:
+                for j in range(self.width):
+                    if active[j]:
+                        recorded[j].append(scores[j : j + 1].clone())
+            picks = r._pick(scores, fixed, None)
+            self.tokens.copy_(picks)
+            ids = picks.flatten().tolist()
+            self.arrivals.append(perf_counter_ns())
+            for j, t in enumerate(ids):
+                if active[j]:
+                    out[j].append(t)
+                    if not fixed and t in (248044, 248046):
+                        active[j] = False
+            if not any(active):
+                break
+        return out, recorded

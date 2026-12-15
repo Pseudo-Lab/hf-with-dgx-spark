@@ -19,6 +19,11 @@ COUPLED = {
     "coupled-4": "channel-4",
     "coupled-ple4": "channel-ple4",
 }
+# Fix every layer width to isolate changing the W2/W3 codec and metadata.
+TRELLIS = {"trellis-3": "channel-3", "trellis-4": "channel-4"}
+# These alternatives change group size and/or widths. They do not belong
+# in TRELLIS, which is reserved for exactly matched width assignments.
+WIDE = {"trellis-fit3": None, "trellis-small": 2, "trellis-mid": 3}
 # Layouts are selected from weights and capacity alone. gamma keeps the
 # balanced allocation and quantizes dense paths without reusing freed bits.
 MIXED = {
@@ -40,7 +45,8 @@ MIXED = {
     "recurrent": (True, 3, "recurrent"),
     **{key: (True, ple, dense) for key, (ple, _, dense) in CHANNEL.items()},
 }
-MIXED.update({name: MIXED[base] for name, base in COUPLED.items()})
+MIXED.update({name: MIXED[base] for name, base in (COUPLED | TRELLIS).items()})
+MIXED.update({name: (True, w or 2, "hybrid") for name, w in WIDE.items()})
 UNIFORM = {
     # expert width, group, compact, PLE width
     "rtn3": (3, 128, False, 3),
@@ -53,6 +59,31 @@ UNIFORM = {
 
 
 def layout(profile, files):
+    if profile in WIDE:
+        width = WIDE[profile]
+        options, _ = layout("channel-4" if width == 3 else "channel-3", files)
+        if width is None:
+            # Use only the frozen analytical costs from the weight
+            # matrices. No evaluation IDs, activations or labels.
+            rows = json.loads((files / "moment-costs.json").read_text())["rows"]
+            plan = budgets.joint(rows, 2, "hybrid", 3, trellis128=True)["plan"]
+        else:
+            plan = [[width, width] for _ in range(40)]
+        options.update(bits=plan, group=128, trellis=True)
+        return options, budgets.storage(
+            plan, 128, True, options["ple_bits"], options["dense"], trellis=True
+        )
+    if profile in TRELLIS:
+        options, _ = layout(TRELLIS[profile], files)
+        budget = budgets.storage(
+            options["bits"],
+            options["group"],
+            options["compact"],
+            options["ple_bits"],
+            options["dense"],
+            trellis=True,
+        )
+        return dict(options, trellis=True), budget
     if profile in COUPLED:
         options, budget = layout(COUPLED[profile], files)
         return dict(options, coupled=True), budget

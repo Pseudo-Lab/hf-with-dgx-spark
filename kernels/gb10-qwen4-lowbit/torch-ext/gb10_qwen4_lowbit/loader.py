@@ -101,9 +101,11 @@ def load_quantized(
     dense=None,
     weighted=False,
     coupled=False,
+    trellis=False,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
+    trellis=True uses 16-state W2/W3 experts and PLE under the channel plan.
     Conversion happens layer by layer. The source files are never modified.
     """
     return _load(
@@ -118,6 +120,7 @@ def load_quantized(
         dense=dense,
         weighted=weighted,
         coupled=coupled,
+        trellis=trellis,
     )
 
 
@@ -137,6 +140,7 @@ def _load(
     exact=False,
     weighted=False,
     coupled=False,
+    trellis=False,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -145,9 +149,29 @@ def _load(
     if type(coupled) is not bool or (coupled and not (compact and weighted)):
         raise ValueError("Cross-channel correction needs compact, weighted experts")
     plan = [(12, 12)] * 40 if exact else layout(bits)
+    if type(trellis) is not bool or (
+        trellis
+        and not (
+            weighted
+            and not coupled
+            and group in (64, 128)
+            and compact
+            and ple_bits in (2, 3)
+            and iterations == 3
+            and steps == 8
+            and starts == 4
+        )
+    ):
+        raise ValueError(
+            "Use a compact weighted plan with W2/W3 PLE for trellis conversion"
+        )
+    if trellis:
+        from . import trellis as tc
+
+        tc.qualify_table(device, ple_bits)
     for b in sorted({width for pair in plan for width in pair}):
-        qualify(device, b, group, compact)
-    if not exact and ple_bits is not None:
+        qualify(device, b, group, compact, trellis=trellis and b <= 3)
+    if not trellis and not exact and ple_bits is not None:
         qualify_embedding(device, ple_bits)
     model = _blank(root, device)
     reader = _Shards(root)
@@ -182,6 +206,8 @@ def _load(
             matrices.append(
                 lossless.encode(w)
                 if exact
+                else tc.pack(w, b, group, prior)
+                if trellis and b <= 3
                 else pack(
                     w,
                     b,
@@ -213,6 +239,11 @@ def _load(
     if exact:
         table = lossless.VerbatimEmbedding(ROWS, device)
         table.fill(w.clone().to(device) for w in shards())
+        ple.ngram_embedding = table
+    elif trellis:
+        table = tc.Table(ROWS, ple_bits, device)
+        for i, w in enumerate(shards()):
+            table.fill(w, i * block)
         ple.ngram_embedding = table
     elif ple_bits is not None:
         table = PackedEmbedding(ROWS, ple_bits, device)

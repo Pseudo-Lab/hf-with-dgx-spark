@@ -1,0 +1,115 @@
+"""Bitwise checks for CUDA Rust expert dispatch at prefill boundaries."""
+
+import pytest
+import torch
+import torch.nn.functional as F
+
+
+def random(*shape):
+    return torch.randn(shape, dtype=torch.bfloat16, device="cuda")
+
+
+@pytest.fixture
+def binding(gb10):
+    device = torch.device("cuda", torch.cuda.current_device())
+    before = torch.cuda.get_rng_state()
+    driver = gb10.front.qualify(device)
+    assert driver is not None and gb10.front.qualify(device) is driver
+    assert torch.equal(before, torch.cuda.get_rng_state())
+    return driver
+
+
+@pytest.mark.parametrize("shape", [(1,), (1, 0), (1, 12), (2, 13), (1, 32769)])
+def test_scoped_dispatch(kernel, shape):
+    api = kernel.front
+    marker = object()
+    assert api._ACTIVE.get() is None
+    with api.observe() as outer, api.active(marker, torch.empty(1, 13)):
+        assert api._ACTIVE.get() is marker
+        with api.active(marker, torch.empty(shape)):
+            assert api._ACTIVE.get() is None
+        with api.observe(prior=True) as off, api.active(marker, torch.empty(1, 13)):
+            assert api._ACTIVE.get() is None
+            assert off == []
+        api._hit("active")
+        assert outer == ["active"]
+    with pytest.raises(RuntimeError), api.active(marker, torch.empty(1, 32768)):
+        assert api._ACTIVE.get() is marker
+        raise RuntimeError
+    assert api._ACTIVE.get() is None and api._WATCH.get() is None
+
+
+@pytest.mark.parametrize("n", [13, 17, 127, 128, 511, 847, 2049, 8192, 8193, 32768])
+def test_round_trip_and_reduce(gb10, binding, n, same):
+    from transformers.integrations.moe import _unsort
+
+    api = gb10.front
+    x = random(n, 2048)
+    p = torch.randperm(n * 8, device="cuda")
+    sorted_x, inv = api._fanout(binding, x, p)
+    same(sorted_x, x[p // 8])
+    same(inv[p], torch.arange(n * 8, dtype=inv.dtype, device=p.device))
+    del sorted_x, x
+    y = random(n * 8, 2048)
+    gate = random(n, 8)
+    # Adjacent-slot, sequential and pairwise trees give different answers.
+    # Include negative zero, ties and very different product scales.
+    y[::13] *= 2**40
+    y[inv[:8].long()] = -0.0
+    gate[0] = 1
+    gate[1] = 1
+    adversary = [2**34, 1, 3, 1, -(2**34), 2, -3, 2]
+    for i, v in enumerate(adversary):
+        y[inv[8 + i].long()] = float(v)
+    result = api._reduce(binding, y, gate, inv)
+    expected = (_unsort(y, p).view(n, 8, 2048) * gate.unsqueeze(2)).sum(1)
+    same(result, expected)
+
+
+@pytest.mark.parametrize("n", [13, 20, 32, 81, 128, 511, 847, 4096, 8192])
+def test_routed_projection(gb10, binding, n, same):
+    api = gb10.front
+
+    def weight(m, k):
+        raw = random(16, m, k)
+        raw[0, :, 0] = 2**28
+        w = gb10.kernels.lossless.encode(raw)
+        gb10.kernels.loss_frag.transform(w)
+        return w, raw
+
+    up, a = weight(1024, 2048)
+    down, b = weight(2048, 512)
+    x = random(n, 2048)
+    ids = torch.rand(n, 16, device=x.device).topk(8, dim=1).indices
+    gates = random(n, 8)
+    order, plan = gb10.kernels.schedule(ids)
+
+    def mat(y, w):
+        return F.grouped_mm(y, w.transpose(1, 2), offs=plan[0][:16])
+
+    u, v = mat(x[order // 8], a).chunk(2, -1)
+    y = mat(F.silu(u) * v, b)
+    z = torch.empty_like(y)
+    z[order] = y
+    expected = (z.view(n, 8, 2048) * gates.unsqueeze(-1)).sum(1)
+    with api.observe() as hits, api.active(binding, ids[:, :1].view(1, -1)):
+        observed = api.routed(x, ids, gates, up, down, F.silu)
+    same(observed, expected)
+    assert hits[-1:] == ["routed"]
+    for index, label in enumerate(("mid_up", "mid_down", "wide_up"), 2):
+        assert hits.count(label) == int(plan[2][index] > 0)
+    assert api.routed(x, ids, gates, up, down, F.silu) is None
+    unaligned = random(x.numel() + 1)[1:].view_as(x)
+    with api.active(binding, ids.view(1, -1)):
+        assert api.routed(unaligned, ids, gates, up, down, F.silu) is None
+
+
+@pytest.mark.parametrize("n", [13, 64, 847, 8193, 32768])
+def test_residual_join(gb10, n, same):
+    x = random(1, n, 8192)
+    y = random(1, n, 2048)
+    weights = random(1, n, 4)
+    with gb10.front.observe() as hits:
+        result = gb10.front._inject(x, y, weights)
+    same(result, x + (y.unsqueeze(-2) * weights.unsqueeze(-1)).flatten(-2))
+    assert hits == ["residual"]

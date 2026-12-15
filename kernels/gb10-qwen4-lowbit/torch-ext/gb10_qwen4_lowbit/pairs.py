@@ -1,0 +1,125 @@
+"""Project multiple positions with independent, ordered FP32 accumulators.
+
+Only for the internal, qualified Qwen 4 weight layout. We can group
+positions from one verification block or from unrelated batches without
+reducing across them. The row order is the caller's order.
+"""
+
+import torch
+
+from . import lanes
+
+WIDTHS = {2048: (6, 8, 10, 12, 16), 4096: (4, 6, 8, 10, 12, 16)}
+NAMES = tuple(
+    f"project{bits}_k{k}_d{d}"
+    for bits in (4, 8, 12)
+    for k in WIDTHS
+    for d in WIDTHS[k]
+    if not (bits == 4 and d == 4)
+)
+
+
+def _pack(x, n, k, width, bits):
+    # Pack one or four pairs per memory transaction. A partial vector
+    # only adds lanes inside this linear operation, never cache positions.
+    vector = width == 16 or (
+        bits == 4 and (width == 8 or width == 12 or (width == 10 and k == 4096))
+    )
+    size = 8 if vector else 2
+    width = ((width + size - 1) // size) * size
+    raw = x.view(n, k)
+    if width != n:
+        raw = torch.nn.functional.pad(raw, (0, 0, 0, width - n))
+    return raw.view(-1, size, k).transpose(1, 2).contiguous()
+
+
+def _pointers(w):
+    if w.bits == 4:
+        return w.scale, w.bias, w.column
+    if w.bits == 12:
+        return w.high, w.tags, w.literals
+    # Only the scale pointer is read in the signed byte specialization.
+    return w.scale, w.scale, w.scale
+
+
+def shape(bits, k, n):
+    if bits == 4 and n < 6:
+        return None
+    if bits not in (4, 8, 12) or k not in WIDTHS or not WIDTHS[k][0] <= n <= 16:
+        return None
+    return next(count for count in WIDTHS[k] if count >= n)
+
+
+def _project(binding, x, w, width):
+    tiles, m, k = w.shape
+    n = x.numel() // k
+    if not (
+        getattr(w, "lane_words", False)
+        and x.is_contiguous()
+        and not x.is_neg()
+        and x.dtype == torch.bfloat16
+        and x.shape[-1] == k
+        and x.is_cuda
+        and x.device == w.low.device
+        and width == shape(w.bits, k, n)
+        and m % 16 == 0
+        and (w.bits != 4 or (w.scale.dtype == torch.float16 and w.group == 32))
+        and (tiles * m) * k < 2**31
+    ):
+        raise ValueError("Expected qualified BF16 input rows in lane order")
+    _, functions, launch = binding
+    packed = _pack(x, n, k, width, w.bits)
+    result = x.new_empty((width, tiles * m))
+    key = f"project{w.bits}_k{k}_d{width}"
+    args = (packed, w.low, *_pointers(w), result)
+    if w.bits == 4:
+        launch(functions[key], m // 8, 128, *args, rows=tiles)
+    else:
+        launch(functions[key], tiles * m // 4, 64, *args)
+    return result[:n].view(*x.shape[:-1], tiles * m)
+
+
+def project(binding, x, w):
+    d = x.numel() // w.shape[2]
+    width = shape(w.bits, w.shape[2], d)
+    if width is not None and binding is not None:
+        return _project(binding, x, w, width)
+    if d <= 8:
+        return lanes.gemv(x, w)
+    if w.bits == 4:
+        t, m, _ = w.shape
+        return lanes._baseline(x, w, x.new_empty((*x.shape[:-1], t * m)))
+    return torch.cat([lanes.gemv(p, w) for p in x.chunk(2)])
+
+
+def forward(binding, op, parts):
+    if len(parts) == 1:
+        return (project(binding, parts[0], op.packed),)
+    return project(binding, torch.cat(parts), op.packed).chunk(2)
+
+
+def check(binding, values):
+    from . import lossless, packing, symmetric
+
+    for k, widths in WIDTHS.items():
+        x = values(16, 1, k)
+        t = values(2, 16, k)
+        t[0, 1, 4] = 2**25
+        regular = t.clamp(-6, 6)
+        for w in (
+            lossless.encode(t),
+            symmetric.pack(regular),
+            packing.pack(regular, 4, group=32, steps=1, starts=1),
+        ):
+            lanes.transform(w)
+            expected = torch.cat([lanes.gemv(v, w) for v in x.split(8)])
+            for d in widths:
+                if shape(w.bits, k, d) is None:
+                    continue
+                baseline = expected[:d]
+                actual = _project(binding, x[:d], w, d)
+                if not torch.equal(
+                    baseline.view(torch.int16), actual.view(torch.int16)
+                ):
+                    return False
+    return True

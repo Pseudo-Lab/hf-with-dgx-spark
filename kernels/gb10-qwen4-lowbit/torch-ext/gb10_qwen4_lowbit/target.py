@@ -7,7 +7,7 @@ prefix has a rollback graph that restores its exact live state.
 
 import torch
 
-from . import hyper, lanes, lexical, moe, small
+from . import hyper, lexical, moe, pairs, small
 from .checks import _CAPTURING
 
 
@@ -36,15 +36,15 @@ def _residual(att, op, x, tables):
     return att.gates._combine(normalized, gate, inject, tables)
 
 
-def _linear(op, x):
-    return lanes.gemv(x, op.packed)
+def _linear(op, x, binding=None):
+    return pairs.project(binding, x, op.packed)
 
 
 def _indexed(runner, op, i, y, positions, undo):
     prefix = runner.prefixes[i]
     angles, offsets, groups = positions
-    query = _linear(op.q_proj, y)
-    kv, index = moe.projections(op, y)
+    query = _linear(op.q_proj, y, runner.front)
+    kv, index = moe.projections(op, y, runner.capacity > 2048)
     z, tails, key = runner.attention.causal.append(
         prefix, op, query, kv, index, angles, offsets
     )
@@ -57,15 +57,15 @@ def _indexed(runner, op, i, y, positions, undo):
                 (prefix.tail, tails[j : j + 1]),
             ]
         )
-    return _linear(op.o_proj, z)
+    return _linear(op.o_proj, z, runner.front)
 
 
 def _recurrent(runner, op, i, y, undo, pending):
     cache = runner.private
     history = cache.get_conv_state(i)
     initial = cache.get_recurrent_state(i)
-    qkv = _linear(op.in_proj_qkv, y)
-    z = _linear(op.in_proj_z, y)
+    qkv = _linear(op.in_proj_qkv, y, runner.front)
+    z = _linear(op.in_proj_z, y, runner.front)
     ab = small.coefficients(op, y)
     defer = y.size(0) >= 3
     result = runner.attention.window.advance(
@@ -89,7 +89,7 @@ def _recurrent(runner, op, i, y, undo, pending):
             changes.extend([(history, old_history), (initial, state)])
     cache.layers[i].cumulative_length_linear.add_(y.size(0))
     normalized = op.norm(values.view(-1, 128), z.view(-1, 128))
-    return _linear(op.out_proj, normalized.view(y.size(0), 1, 4096))
+    return _linear(op.out_proj, normalized.view(y.size(0), 1, 4096), runner.front)
 
 
 def forward(runner, ids, taps=()):
@@ -129,7 +129,13 @@ def forward(runner, ids, taps=()):
         z = moe.block(layer.mlp, y, runner.tables)
         x = small.join(x, z, f)
     top, _ = _residual(att, runner.text.hyper_connection_mixer, x, runner.tables)
-    logits = _linear(runner.model.lm_head, top)
+    # The optional greedy head runs after replay. Logit requests must
+    # instead get the complete, ordered output projection.
+    logits = (
+        top
+        if runner.head is not None
+        else _linear(runner.model.lm_head, top, runner.front)
+    )
     runner.position.add_(n)
     return logits, torch.cat(features, dim=-1) if features else x, undo, pending
 
@@ -155,6 +161,7 @@ class Block:
     def __init__(self, runner, width, taps):
         if not 2 <= width <= 8:
             raise ValueError("Block width must be 2 to 8")
+        self.runner = runner
         self.width = width
         self.tokens = torch.ones((width, 1), device=runner.device, dtype=torch.long)
         self.graph = torch.cuda.CUDAGraph()
@@ -185,7 +192,7 @@ class Block:
         self.tokens[:1].copy_(current)
         self.tokens[1:].copy_(proposal)
         self.graph.replay()
-        return self.logits
+        return self.runner._score(self.logits)
 
     def commit(self, runner, n):
         if n in self.back:

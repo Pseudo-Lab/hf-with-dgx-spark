@@ -106,6 +106,13 @@ def qualify_dense(device, m, k, exact=False, lane_words=False, *, int8=False):
     for _ in range(3):
         x = torch.randn(1, 1, k, device=device, dtype=torch.bfloat16, generator=gen)
         _same(gemv(x, w), torch.nn.functional.linear(x, ref.view(m, k)))
+    if lane_words and int8 and shape[1] == 2048 and k in (2048, 4096):
+        for d in range(2, 9):
+            x = torch.randn(d, 1, k, device=device, dtype=torch.bfloat16, generator=gen)
+            target = torch.cat(
+                [torch.nn.functional.linear(t, ref.view(m, k)) for t in x.split(1)]
+            )
+            _same(gemv(x, w), target)
 
 
 class PackedLinear(torch.nn.Module):
@@ -146,9 +153,10 @@ class PackedLinear(torch.nn.Module):
         if x.numel() == self.in_features and x.is_contiguous() and not x.is_neg():
             return gemv(x, w)
         # Keep the matrix-matrix dispatch and precise rounding of the original.
-        return torch.nn.functional.linear(
-            x, unpack(w).view(self.out_features, self.in_features)
-        )
+        matrix = getattr(self, "_gb10_prompt_weight", None)
+        if matrix is None:
+            matrix = unpack(w).view(self.out_features, self.in_features)
+        return torch.nn.functional.linear(x, matrix)
 
 
 # Keep the projection set fixed when comparing bit assignments.
@@ -302,3 +310,24 @@ def prepare_(model):
             (loss_frag if w.bits == 12 else fragments).transform(w)
         op._storage = op._signature()
     return model
+
+
+def retain_prefill(modules, stack):
+    """Expand only projections whose prompt path otherwise decodes full matrices.
+
+    The final vocabulary projection uses a single token, so skip it. Expert
+    weights are conditional and stay compressed. Scratch tensors belong to one
+    decoder, never to the checkpoint or to another user's prompt.
+    """
+    size = 0
+    with torch.inference_mode(False), torch.no_grad():
+        for module in modules:
+            if type(module) is not PackedLinear or module.out_features == 248320:
+                continue
+            if hasattr(module, "_gb10_prompt_weight"):
+                raise ValueError("A dense prefill buffer already exists")
+            matrix = unpack(module.packed).view(module.out_features, module.in_features)
+            module.register_buffer("_gb10_prompt_weight", matrix, persistent=False)
+            stack.callback(delattr, module, "_gb10_prompt_weight")
+            size += matrix.nbytes
+    return size

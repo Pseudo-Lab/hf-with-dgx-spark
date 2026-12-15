@@ -24,22 +24,35 @@ class Proposal:
         )
 
 
-def _draft_head(reader, device):
+def _draft_head(reader, device, binary=None):
     # A separate low-cost vocabulary projection for proposals only. It is
     # never installed on the target, including on the first or final step.
     w = reader.tensor("lm_head.weight", (248320, 2048), torch.bfloat16).to(device)
+    if binary is not None:
+        return binary.BinaryDraft(w, group=256)
     return rough.Rough(w)
 
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def load_mtp(root, *, depth=1):
-    """Load the 31 native MTP tensors and a separate two-bit proposal head."""
+def load_mtp(root, *, depth=1, adaptive=False, binary=None):
+    """Load the 31 native MTP tensors and a separate proposal head.
+
+    The default two-bit search can be replaced with the Hugging Face
+    gb10-binary-draft module. Neither search can accept a token.
+
+    Fixed depths are 1..3. Use depth=5 and adaptive=True to generate at most
+    five proposals, only continuing while the shortlist stays confident.
+    """
     from transformers import AutoConfig
     from transformers.models.qwen4_moe import modeling_qwen4_moe as m
 
-    if type(depth) is not int or not 1 <= depth <= 3:
-        raise ValueError("Use one, two or three proposed MTP tokens")
+    if (
+        type(depth) is not int
+        or type(adaptive) is not bool
+        or (depth != 5 if adaptive else not 1 <= depth <= 3)
+    ):
+        raise ValueError("Use depth 1..3, or depth 5 with adaptive=True")
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
     reader = _Shards(root)
@@ -68,7 +81,9 @@ def load_mtp(root, *, depth=1):
     }
     mt.load_state_dict(state, assign=True, strict=True)
     mt.rope = m.Qwen4MoeTextRotaryEmbedding(cfg).to(device)
-    return Proposal(mt.eval(), _draft_head(reader, device), depth)
+    return Proposal(
+        mt.eval(), _draft_head(reader, device, binary), depth, adaptive=adaptive
+    )
 
 
 class Predictor:
@@ -151,18 +166,24 @@ class Predictor:
         z = self.mt.hyper_connection_mixer(end)
         scores = self.head.project(z)
         scores.index_fill_(1, self.runner.eos, -torch.inf)
-        return shortlist.select(self.runner, z, scores, 1), end
+        return self.select(z, scores), end
+
+    def select(self, z, scores):
+        return shortlist.select(self.runner, z, scores, 1)
 
     def capture(self):
+        self._capture(range(1, self.width + 1))
+
+    def _capture(self, lengths):
         self.graphs = {}
         self.predictions = {}
         stream = torch.cuda.Stream(device=self.device)
         stream.wait_stream(self.runner.stream)
         with torch.cuda.stream(stream):
-            for n in range(1, self.width + 1):
+            for n in lengths:
                 self.body(n)
         self.runner.stream.wait_stream(stream)
-        for n in range(1, self.width + 1):
+        for n in lengths:
             graph = torch.cuda.CUDAGraph()
             with torch.cuda.graph(graph, stream=stream):
                 self.predictions[n] = self.body(n)
@@ -175,3 +196,66 @@ class Predictor:
     def remember(self, features, picks, n):
         self.tokens[:, :n].copy_(picks[:n].view(1, n))
         self.h[:, :n].copy_(features[:n].view(1, n, -1))
+
+
+def branch(probability, length, budget):
+    """Keep at least one proposal. Use confidence only to cap verification cost."""
+    if not 1 <= length <= budget <= 5:
+        raise ValueError("Expected 1..5 MTP proposals within the remaining budget")
+    if not 0.35 <= probability <= 1.0:
+        return max(1, length - 1)
+    if probability >= 0.8 and length < budget:
+        return None
+    return length
+
+
+class Adaptive(Predictor):
+    """Draft one token per graph. Only the exact target can accept a token.
+
+    The first graph writes the shifted, verified prefix over speculative
+    rows. Unused later rows stay masked. One continuation graph reuses the hidden state just produced.
+    No proposal is evaluated past the requested or allocated context.
+    """
+
+    def select(self, z, scores):
+        ids = scores.topk(128, dim=-1, sorted=False).indices
+        values = shortlist.rescore(
+            z.contiguous(), self.runner.model.lm_head.packed, ids
+        )
+        top = values.argmax(-1, keepdim=True)
+        self.probability = values.float().softmax(-1).gather(1, top)
+        return ids.gather(1, top)
+
+    def body(self, n):
+        if n:
+            positions = self.position - n + self.positions[:n]
+            inputs = self.context(self.h[:, :n], self.tokens[:, :n], positions)
+            pos = positions[-1:]
+        else:
+            pos = self.edge
+            inputs = self.context(self.previous, self.last, pos)
+        token, hidden = self.step(*inputs, pos)
+        self.last.copy_(token)
+        self.previous.copy_(hidden)
+        self.edge.copy_(pos + 1)
+        return self.probability
+
+    def capture(self):
+        self.last = torch.ones_like(self.tokens[:, :1])
+        self.previous = torch.zeros_like(self.h[:, :1])
+        self.edge = torch.zeros_like(self.position)
+        self.guesses = self.tokens.new_zeros((self.depth, 1))
+        self._capture(range(self.width + 1))
+
+    def propose(self, take, room):
+        budget = min(self.depth, room - 1)
+        product = 1.0
+        for i in range(budget):
+            confidence = self.predict(take)
+            self.guesses[i : i + 1].copy_(self.last)
+            product *= confidence.item()
+            keep = branch(product, i + 1, budget)
+            if keep is not None:
+                return self.guesses[:keep], i + 1
+            take = 0
+        raise ValueError("No room for verification")

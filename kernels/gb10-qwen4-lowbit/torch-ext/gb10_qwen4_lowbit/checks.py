@@ -75,7 +75,7 @@ def _same(value, expected):
 
 
 @torch.inference_mode()
-def _check(device, bits, group, compact, fragments=False):
+def _check(device, bits, group, compact, fragments=False, trellis=False):
     _dispatch(device)
     gen = torch.Generator(device=device).manual_seed(919)
 
@@ -91,6 +91,8 @@ def _check(device, bits, group, compact, fragments=False):
         3,
         4,
         8,
+        9,
+        15,
         16,
         17,
         18,
@@ -122,7 +124,15 @@ def _check(device, bits, group, compact, fragments=False):
                 w = lossless.encode(w)
                 _same(w.reference(), ref)
             else:
-                w = pack(w, bits, group=group, compact=compact)
+                if trellis:
+                    from .trellis import pack as trellis_pack
+
+                    prior = torch.ones(
+                        len(counts), k, device=device, dtype=torch.float32
+                    )
+                    w = trellis_pack(w, bits, group, prior)
+                else:
+                    w = pack(w, bits, group=group, compact=compact)
                 ref = w.reference()
             if fragments:
                 (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
@@ -150,10 +160,14 @@ def _check(device, bits, group, compact, fragments=False):
         del ref, w
 
 
-def qualify(device, bits, group, compact=False, *, fragments=False):
+def qualify(device, bits, group, compact=False, *, fragments=False, trellis=False):
     if not supported(device):
         raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
     key = (device, bits, group, compact) + ((True,) if fragments else ())
+    if trellis:
+        if bits not in (2, 3) or group not in (64, 128):
+            raise ValueError("Unsupported trellis qualification")
+        key = (device, bits, group, False, fragments, True)
     with _LOCK:
         if key not in QUALIFIED:
             _check(*key)

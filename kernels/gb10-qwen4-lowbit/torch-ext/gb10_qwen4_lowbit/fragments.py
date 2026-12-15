@@ -310,12 +310,12 @@ def coalesce(labels):
 
 
 @triton.jit
-def _inputs(Map, tid, K: tl.constexpr):
+def _inputs(Map, tid, K: tl.constexpr, SORTED: tl.constexpr = False):
     position = (tid // 4) % 8
     # Unused MMA columns read the first input, never an out-of-range row.
     # Only the indicated original slot can be written to the output.
     slot = tl.maximum(0, tl.load(Map + 1 + position))
-    return slot // 8 if K == 2048 else slot
+    return slot // 8 if K == 2048 and not SORTED else slot
 
 
 @triton.jit
@@ -447,6 +447,10 @@ def _apply(
 
 
 def project(x, w, ids, *, mapped=None):
+    if getattr(w, "trellis", False):
+        from . import tc_project
+
+        return tc_project.project(x, w, ids, mapped)
     n, m, k = w.shape
     compact = w.scale.dtype == torch.int16
     if ids is None:

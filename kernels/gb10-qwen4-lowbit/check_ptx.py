@@ -1,0 +1,222 @@
+"""Inspect all GB10 PTX signatures without loading a driver or importing Torch.
+
+--recompile builds a fresh copy from Rust with the pinned local toolchain.
+--build also compares every packaged Python and PTX file to the source tree
+and the HF build's SHA-256 inventory. The inventory is not a signature.
+"""
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import tomllib
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parents[1]
+BINARY = "gb10-binary-draft"
+ATTENTION = "gb10-qwen4-attention"
+LOWBIT = "gb10-qwen4-lowbit"
+EXPECTED = {
+    BINARY: {
+        **{f"input{g}": 4 for g in (128, 256)},
+        **{f"rank{g}_{d}": 6 for g in (128, 256) for d in range(1, 9)},
+    },
+    ATTENTION: {
+        "score": 3,
+        "attend": 5,
+        "solve": 3,
+        "equations": 8,
+        "query_tiles": 7,
+        "value_tiles": 8,
+        **{
+            f"{mode}{cap}": nargs
+            for mode, nargs in (("prefill", 2), ("merged", 2), ("decode", 3))
+            for cap in (1024, 2048, 4096, 8192)
+        },
+    },
+    LOWBIT: {
+        "mix": 4,
+        "fanout": 4,
+        "mid_up": 8,
+        "mid_down": 8,
+        "wide_up": 8,
+        "gather_jobs": 2,
+        **{
+            f"project{bits}_k{k}_d{d}": 6
+            for bits in (4, 8, 12)
+            for k in (2048, 4096)
+            for d in (4, 6, 8, 10, 12, 16)
+            if d != 4 or (bits != 4 and k == 4096)
+        },
+    },
+}
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def signatures(text):
+    # Strict grammar for the checked-in output of our pinned LLVM.
+    text = re.sub(r"//[^\n]*", "", text)
+    for key, value in (
+        ("version", "9.0"),
+        ("target", "sm_121"),
+        ("address_size", "64"),
+    ):
+        check(
+            re.findall(rf"(?m)^\.{key}[ \t]+(\S+)[ \t]*$", text) == [value],
+            f"Wrong PTX {key}",
+        )
+    entries = {}
+    for name, args in re.findall(r"\.visible\s+\.entry\s+(\w+)\s*\(([^)]*)\)", text):
+        check(name not in entries, f"Duplicate entry {name}")
+        params = args.split(",")
+        for i, param in enumerate(params):
+            check(
+                param.split()
+                == [".param", ".u64", ".ptr", ".align", "1", f"{name}_param_{i}"],
+                f"Expected a 64-bit device pointer at {name} parameter {i}",
+            )
+        entries[name] = len(params)
+    check(len(entries) == len(re.findall(r"\.entry\b", text)), "Unrecognized entry")
+    return entries
+
+
+def config(root):
+    spec = tomllib.loads((root / "build.toml").read_text())
+    general = spec["general"]
+    backend = spec["torch-noarch"]
+    check(
+        general["name"] == root.name
+        and general["backends"] == ["cuda"]
+        and general["edition"] == 6,
+        f"Different builder target in {root.name}",
+    )
+    check(
+        backend["cuda_capabilities"] == ["12.1"] and "ptx" in backend["pyext"],
+        f"Check PTX packaging and GPU capabilities in {root.name}",
+    )
+
+
+def verify_build(root, source):
+    target = root / "build/torch-cuda"
+    metadata = json.loads((target / "metadata.json").read_text())
+    check(
+        metadata["name"] == root.name
+        and metadata["backend"] == {"type": "cuda", "archs": ["12.1"]},
+        f"Wrong binary target in {root.name}",
+    )
+    check(metadata["digest"]["algorithm"] == "sha256", "Expected SHA-256")
+    files = metadata["digest"]["files"]
+    for path in source.iterdir():
+        if path.suffix in (".py", ".ptx", ".pyi"):
+            check(
+                path.name in files
+                and path.read_bytes() == (target / path.name).read_bytes(),
+                f"Stale build of {root.name}/{path.name}",
+            )
+    for name, declared in files.items():
+        check(
+            Path(name).name == name and name not in ("", ".", ".."),
+            "Expected a flat package",
+        )
+        raw = (target / name).read_bytes()
+        digest = base64.b64encode(hashlib.sha256(raw).digest()).decode("ascii")
+        check(digest == declared, f"Invalid packaged digest for {root.name}/{name}")
+
+
+def verify_api(name, metadata, index):
+    """Check the entry points that people can find via kernels describe-api."""
+    expected = {
+        BINARY: {"prepare_binary_draft"},
+        ATTENTION: {"decode_attention", "optimize"},
+        LOWBIT: {"decoder", "prepare_", "load_lossless", "load_mtp", "load_quantized"},
+    }
+    check(
+        "symbols.json" in metadata["digest"]["files"]
+        and index["schema_version"] == 1
+        and index["module"] == metadata["id"],
+        f"Wrong API manifest for {name}",
+    )
+    found = {
+        item["name"]
+        for item in index["functions"]
+        if item["kind"] == "function" and item["signature"] is not None
+    }
+    check(
+        expected[name] <= found,
+        f"Missing HF exports in {name}: {sorted(expected[name] - found)}",
+    )
+
+
+def recompile(root, relative):
+    with tempfile.TemporaryDirectory() as folder:
+        dest = Path(folder) / root.name
+        (dest / relative.parent).mkdir(parents=True)
+        for name in ("Cargo.toml", "Cargo.lock", "compile.sh"):
+            shutil.copyfile(root / name, dest / name)
+        shutil.copytree(root / "src", dest / "src")
+        subprocess.run(
+            ["bash", "compile.sh"],
+            check=True,
+            cwd=dest,
+            env={**os.environ, "CARGO_NET_OFFLINE": "true"},
+        )
+        check(
+            (dest / relative).read_bytes() == (root / relative).read_bytes(),
+            f"Rebuilt PTX differs in {root.name}",
+        )
+
+
+def run(names, *, build=False, compile_again=False):
+    for name in names:
+        root = BASE / name
+        source = root / "torch-ext" / name.replace("-", "_")
+        ptx = source / "device.ptx"
+        config(root)
+        check(
+            signatures(ptx.read_text()) == EXPECTED[name],
+            f"Unexpected CUDA ABI in {name}",
+        )
+        if build:
+            verify_build(root, source)
+            variant = root / "build/torch-cuda"
+            verify_api(
+                name,
+                json.loads((variant / "metadata.json").read_text()),
+                json.loads((variant / "symbols.json").read_text()),
+            )
+        if compile_again:
+            recompile(root, ptx.relative_to(root))
+        print(
+            name,
+            len(EXPECTED[name]),
+            hashlib.sha256(ptx.read_bytes()).hexdigest(),
+            flush=True,
+        )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--build", action="store_true", help="Inspect local HF packages"
+    )
+    parser.add_argument(
+        "--recompile",
+        action="store_true",
+        help="Use a fresh, offline Cargo target directory",
+    )
+    parser.add_argument("--only", choices=tuple(EXPECTED))
+    args = parser.parse_args()
+    run(
+        [args.only] if args.only else EXPECTED,
+        build=args.build,
+        compile_again=args.recompile,
+    )

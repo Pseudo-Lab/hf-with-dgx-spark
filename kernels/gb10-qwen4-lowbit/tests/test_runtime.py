@@ -34,6 +34,7 @@ def config(mode="auto", **options):
         "dflash": None,
         "dflash_depth": None,
         "adaptive": False,
+        "capacity": 2048,
     }
     return SimpleNamespace(**(args | options))
 
@@ -51,6 +52,7 @@ def test_prepare_before_draft(dense):
     assert generate.options(api, model, config()) == {
         "accelerated": True,
         "draft": None,
+        "capacity": 2048,
     }
     api.prepare_.assert_called_once_with(model)
     api.interleave_.assert_not_called()
@@ -60,6 +62,11 @@ def test_prepare_before_draft(dense):
     api = kernel()
     kw = generate.options(api, model, config(mtp=2))
     api.load_mtp.assert_called_once_with(Path("target"), depth=2)
+    assert kw["draft"] is api.load_mtp.return_value
+
+    api = kernel()
+    kw = generate.options(api, model, config(mtp="auto"))
+    api.load_mtp.assert_called_once_with(Path("target"), depth=5, adaptive=True)
     assert kw["draft"] is api.load_mtp.return_value
 
     api = kernel()
@@ -73,6 +80,7 @@ def test_prepare_before_draft(dense):
     assert generate.options(api, model, config("classic")) == {
         "accelerated": False,
         "draft": None,
+        "capacity": 2048,
     }
     api.prepare_.assert_not_called()
     api.interleave_.assert_called_once_with(model)
@@ -94,3 +102,76 @@ def test_incomplete_projections_cannot_draft(dense):
     api.load_dflash.assert_not_called()
     assert not generate.options(api, model, config())["accelerated"]
     api.interleave_.assert_called_once_with(model)
+
+
+@pytest.mark.parametrize("mtp", [1, 2, 3, "auto"])
+def test_binary_proposals(monkeypatch, mtp):
+    pkg = Mock()
+    monkeypatch.setattr(generate, "package", pkg)
+    api = kernel()
+    target = SimpleNamespace(_gb10_dense="extended")
+    kw = generate.options(api, target, config(mtp=mtp, rust_draft=True))
+    pkg.assert_called_once_with("gb10-binary-draft")
+    extra = {"depth": 5, "adaptive": True} if mtp == "auto" else {"depth": mtp}
+    api.load_mtp.assert_called_once_with(
+        Path("target"), binary=pkg.return_value, **extra
+    )
+    assert kw["draft"] is api.load_mtp.return_value
+    api.load_dflash.assert_not_called()
+    pkg.reset_mock()
+    with pytest.raises(ValueError, match="require MTP"):
+        generate.options(api, target, config(dflash=Path("weights"), rust_draft=True))
+    pkg.assert_not_called()
+
+
+def test_extended_capacity():
+    model = SimpleNamespace(_gb10_dense="extended")
+    assert (
+        generate.options(kernel(), model, config(capacity=32768))["capacity"] == 32768
+    )
+    with pytest.raises(ValueError):
+        generate.options(kernel(), model, config("classic", capacity=4096))
+
+
+def test_synchronous_event_times():
+    rows = list(
+        generate.group_records(
+            4,
+            12,
+            [torch.ones(1, 3), torch.ones(1, 2)],
+            [[248044], [9, 8, 248046]],
+            [1_000_000, 3_000_000, 6_000_000],
+            0,
+            8_000_000,
+        )
+    )
+    assert rows[0]["batch_size"] == 2 and rows[0]["request_index"] == 12
+    assert rows[1]["batch_index"] == 4 and rows[1]["slot"] == 1
+    assert rows[0]["prompt_tokens"] == 3 and rows[1]["prompt_tokens"] == 2
+    assert rows[0]["decode_tok_s"] is None
+    assert rows[1]["decode_tok_s"] == 400
+    assert [r["finished_seconds"] for r in rows] == [0.001, 0.006]
+    for row in rows:
+        assert row["batch_tokens"] == 4 and row["batch_tok_s"] == 500
+        assert (
+            row["ttft_seconds"] == 0.001
+            and row["total_seconds"] == 0.008
+            and row["eos"]
+        )
+
+
+@pytest.mark.parametrize(
+    "times", ([1, 2], [1, 1, 2], [1, 3, 2], [-2, 1, 2], [2, 3, 5], [])
+)
+def test_incomplete_batch_timing(times):
+    with pytest.raises(RuntimeError):
+        list(generate.group_records(0, 0, [torch.ones(1, 1)], [[4, 5, 6]], times, 0, 4))
+
+
+def test_cli_incompatible_groups():
+    generate.grouped_conditions(config(batch_size=1, mtp=2))
+    generate.grouped_conditions(config(batch_size=8))
+    for args in (config(mtp=2), config(dflash="path"), config("classic")):
+        args.batch_size = 2
+        with pytest.raises(ValueError):
+            generate.grouped_conditions(args)

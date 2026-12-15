@@ -1,0 +1,262 @@
+"""Exercise the three packaged CUDA Rust modules under Compute Sanitizer.
+
+Small deterministic inputs start on the host, so initialization checks do
+not rely on a device writer excluded by a kernel-name filter. This smoke
+test does not replace numeric comparisons in the GPU test suites.
+"""
+
+import argparse
+from pathlib import Path
+
+import torch
+from cuda.bindings import driver as cu
+from kernels import get_local_kernel
+
+
+def tensor(*shape, dtype=torch.bfloat16):
+    return torch.randn(shape, dtype=dtype, device="cpu").cuda()
+
+
+def output(*shape, dtype=torch.bfloat16):
+    return torch.empty(shape, device="cuda", dtype=dtype)
+
+
+def binary_cases(binary, context, index, launch):
+    f = binary._functions(context, index)[1]
+    x = tensor(8, 2048)
+    for g in (128, 256):
+        weights = torch.randn(32, 2048, dtype=torch.bfloat16, device="cpu")
+        words, scales = (t.cuda() for t in binary._pack(weights, g))
+        for d in range(1, 9):
+            n = d * (2048 // g)
+            q = output(d, 2048, dtype=torch.int8)
+            scale = output(n, dtype=torch.float32)
+            offset = output(n, dtype=torch.int32)
+            launch(f[f"input{g}"], n, 32, x, q, scale, offset)
+            launch(
+                f[f"rank{g}_{d}"], 1, 64, words, scales, q, scale, offset, output(d, 32)
+            )
+
+
+def routing(front, context, index, launch):
+    binding = (*front._functions(context, index), launch)
+    # An expert shared by all rows produces two jobs above width eight.
+    for n in (2, 7, 8, 9, 10, 12, 16):
+        labels = torch.arange(8, device="cpu").repeat(n, 1).cuda()
+        front._gather(binding, labels)
+    n = 17
+    p = torch.randperm(8 * n, device="cpu").cuda()
+    values, inverse = front._fanout(binding, tensor(n, 2048), p)
+    front._reduce(binding, values, tensor(n, 8), inverse)
+    # Cover side-table and direct restoration, the first and last row,
+    # a partial final tile and a nonzero expert prefix.
+    for name, m, k, rows, step in (
+        ("mid_up", 1024, 2048, 59, 32),
+        ("mid_down", 2048, 512, 31, 32),
+        ("wide_up", 1024, 2048, 85, 64),
+    ):
+        total = 2 * m * k
+        low = torch.full((total,), 130, dtype=torch.uint8, device="cpu").cuda()
+        high = torch.full((total // 8,), 129, dtype=torch.int32, device="cpu").cuda()
+        codes = torch.full((total // 128,), 60, dtype=torch.int32, device="cpu")
+        codes[1::3] = -1
+        side = torch.full((128,), 63, dtype=torch.uint8, device="cpu").cuda()
+        offsets = torch.tensor([1, 1 + rows], dtype=torch.int32, device="cpu").cuda()
+        jobs = torch.tensor(
+            [1 + 256 * i for i in range((rows + step - 1) // step)],
+            dtype=torch.int32,
+            device="cpu",
+        ).cuda()
+        threads = 64 if step == 64 else 128
+        launch(
+            binding[1][name],
+            m // (threads // 2),
+            threads,
+            tensor(rows + 1, k),
+            low,
+            high,
+            codes.cuda(),
+            side,
+            offsets,
+            jobs,
+            output(rows + 1, m),
+            rows=len(jobs),
+        )
+
+
+def projections(low, context, index):
+    # Keep the tiny buffers on the CPU until they are fully initialized.
+    # Exercise every PTX specialization, including the extra internal lanes
+    # of the 10- and 12-row vector variants and both lossless block types.
+    from types import SimpleNamespace
+
+    binding = (*low.front._functions(context, index), low.front._launch)
+    t, m = 2, 16
+    for bits in (4, 8, 12):
+        for k, widths in low.pairs.WIDTHS.items():
+            count = t * m * k
+
+            def full(length, kind, value):
+                return torch.full((length,), value, dtype=kind, device="cpu").cuda()
+
+            w = SimpleNamespace(shape=(t, m, k), bits=bits, lane_words=True)
+            if bits == 4:
+                w.low = full(count // 8, torch.int32, 0x135729)
+                w.group = 32
+                w.scale = full(count // 32, torch.float16, 0.0625)
+                w.bias = full(count // 32, torch.float16, -0.25)
+                w.column = full(t * k, torch.float16, 0.5)
+            elif bits == 8:
+                w.low = full(count, torch.int8, -14)
+                w.scale = full(count // 128, torch.float16, 0.0625)
+            else:
+                w.low = full(count, torch.uint8, 91)
+                w.high = full(count // 8, torch.int32, 0x1ABC)
+                tags = torch.full((count // 128,), 60, dtype=torch.int32, device="cpu")
+                tags[1::2] = -1
+                w.tags = tags.cuda()
+                w.literals = full(128, torch.uint8, 61)
+            for d in widths:
+                if low.pairs.shape(bits, k, d) is not None:
+                    low.pairs._project(binding, tensor(d, 1, k), w, d)
+
+
+def prefix_ops(f, launch, quick):
+    # Three 128-key tiles exercise first, intermediate and final updates.
+    # Issue all heads in the memory check and retain one for race checks.
+    n = 384
+    q = tensor(16, n, 256)
+    k = tensor(2, n, 256)
+    v = tensor(2, n, 256)
+    masks = torch.full((3, n), -1, dtype=torch.int32).cuda()
+    launch(
+        f["attend"],
+        n // 32,
+        128,
+        q,
+        k,
+        v,
+        masks,
+        output(n, 16, 256),
+        rows=1 if quick else 16,
+    )
+
+    chunks = 2 if quick else 128
+
+    def matrix(*shape):
+        return tensor(chunks, *shape, dtype=torch.float32)
+
+    q, k, kb = (matrix(64, 128) for _ in range(3))
+    mq, mk = matrix(64), matrix(64)
+    pair = matrix(64, 64)
+    system, intra = (output(chunks, 64, 64, dtype=torch.float32) for _ in range(2))
+    launch(f["equations"], chunks, 256, q, k, kb, mq, mk, pair, system, intra)
+    launch(
+        f["solve"],
+        chunks,
+        128,
+        system,
+        kb,
+        output(chunks, 128, 64, dtype=torch.float32),
+    )
+
+
+def suffix_ops(f, launch, quick):
+    cap, d = (384, 3) if quick else (32768, 8)
+    t = cap // 128
+    # Cross a live tile boundary with a final partial group.
+    pos = torch.arange(cap - 129, cap - 129 + d, dtype=torch.int64, device="cpu").cuda()
+    chosen = torch.arange(cap, dtype=torch.long, device="cpu") % 13 < 3
+    live = chosen.repeat(d, 1).cuda()
+    q, k, v = tensor(d, 16, 256), tensor(2, cap, 256), tensor(2, cap, 256)
+
+    def scratch(*shape):
+        return output(*shape, dtype=torch.float32)
+
+    scores = scratch(d, 16, cap)
+    peaks = scratch(d, 16, t)
+    launch(
+        f["query_tiles"], t, 128, q, k, live, live, pos, scores, peaks, rows=2, planes=d
+    )
+    # For bounds checking only. The integration tests insert the prefix scan.
+    launch(
+        f["value_tiles"],
+        t,
+        128,
+        scores,
+        peaks,
+        v,
+        live,
+        pos,
+        scratch(d, 16, t),
+        scratch(d, t, 16, 4),
+        scratch(d, t, 16, 256),
+        rows=2,
+        planes=d,
+    )
+
+
+def selector(att, context, index, launch, quick):
+    f = att._functions(context, index)[1]
+    prefix_ops(f, launch, quick)
+    suffix_ops(f, launch, quick)
+    for cap, threads in att._DECODE.items():
+        scores = tensor(2, 4, cap, dtype=torch.float32)
+        pos = torch.tensor([2047, 4 * cap - 1], device="cpu").cuda()
+        launch(
+            f[f"decode{cap}"],
+            2,
+            threads,
+            scores,
+            output(2, cap, dtype=torch.int32),
+            pos,
+        )
+    if quick:
+        return
+    # Minimal non-trivial prefix. score() intentionally skips the causal
+    # triangle which the merged kernel must never read.
+    n = 2053
+    rows, width = 2080, 640
+    w = (n + 3) // 4
+    a = tensor(128, 4 * rows, dtype=torch.float32)
+    b = tensor(128, width, dtype=torch.float32)
+    y = output(rows, width, dtype=torch.float32)
+    bits = output(n, (w + 31) // 32, dtype=torch.int32)
+    launch(f["score"], width // 32, 128, a, b, y, rows=rows // 32)
+    launch(f["merged1024"], n, 256, y, bits)
+    dots = tensor(n, 4, w, dtype=torch.float32)
+    launch(f["prefill1024"], n, 256, dots, bits)
+
+
+@torch.inference_mode()
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--quick",
+        action="store_true",
+        help="Skip prefix sorting. Decode exercises the same shared-memory radix code.",
+    )
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    low = get_local_kernel(root / "gb10-qwen4-lowbit/build")
+    att = get_local_kernel(root / "gb10-qwen4-attention/build").membership
+    binary = get_local_kernel(root / "gb10-binary-draft/build").dispatch
+    torch.manual_seed(741)
+    index = torch.cuda.current_device()
+    torch.cuda.init()
+    torch.cuda.set_device(index)
+    torch.empty(1, device="cuda")  # Ensure the primary context is current.
+    context = int(att._checked(cu.cuCtxGetCurrent()))
+    binary_cases(binary, context, index, att._launch)
+    print("binary complete", flush=True)
+    routing(low.front, context, index, low.front._launch)
+    print("routing complete", flush=True)
+    projections(low, context, index)
+    print("projections complete", flush=True)
+    selector(att, context, index, att._launch, args.quick)
+    torch.cuda.synchronize()
+    print("selector complete", flush=True)
+
+
+if __name__ == "__main__":
+    main()

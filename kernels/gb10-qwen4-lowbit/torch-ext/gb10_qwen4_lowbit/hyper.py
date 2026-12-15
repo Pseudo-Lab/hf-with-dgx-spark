@@ -171,6 +171,12 @@ def _hcproj(
     t0 = tl.full((R * 32,), 0.0, tl.float32)
     s1 = tl.full((R * 32,), 0.0, tl.float32)
     t1 = tl.full((R * 32,), 0.0, tl.float32)
+    if NT > 8:
+        second = (8 + row % (NT - 8)) * (K // 2)
+        z0 = tl.full((R * 32,), 0.0, tl.float32)
+        u0 = tl.full((R * 32,), 0.0, tl.float32)
+        z1 = tl.full((R * 32,), 0.0, tl.float32)
+        u1 = tl.full((R * 32,), 0.0, tl.float32)
     C: tl.constexpr = 6 if K == 8192 else 8
     P: tl.constexpr = 43 if K == 8192 else 1
     for j in tl.static_range(C):
@@ -228,7 +234,17 @@ def _hcproj(
                 s0, t0, s1, t1 = _mma2(ma, mb, mc, md, x0, x1, s0, t0, s1, t1)
             else:
                 s0, s1 = _mma(ma, mb, mc, md, x0, x1, s0, s1)
+            if NT > 8:
+                q0 = tl.load(X + second + off, mask=valid, other=0)
+                q1 = tl.load(X + second + off + 4, mask=valid, other=0)
+                z0, u0, z1, u1 = _mma2(ma, mb, mc, md, q0, q1, z0, u0, z1, u1)
     dest = pos * M + r
+    if NT > 8:
+        addr = Out + 8 * P * M + P * M * (lane * 2) + dest
+        tl.store(addr, z0, mask=lane * 2 < NT - 8)
+        tl.store(addr + 8, z1, mask=lane * 2 < NT - 8)
+        tl.store(addr + P * M, u0, mask=lane * 2 + 1 < NT - 8)
+        tl.store(addr + P * M + 8, u1, mask=lane * 2 + 1 < NT - 8)
     tl.store(Out + P * M * (lane * 2) + dest, s0, mask=lane * 2 < NT)
     tl.store(Out + P * M * (lane * 2) + dest + 8, s1, mask=lane * 2 < NT)
     if NT > 1:
@@ -240,13 +256,13 @@ def block(x, w, act=None):
     _, m, k = w.shape
     n = x.numel() // k
     if not (
-        1 <= n <= 8
+        1 <= n <= 16
         and x.is_contiguous()
         and x.shape[-1] == k
         and not x.is_neg()
         and getattr(w, "fragment_words", False)
     ):
-        raise ValueError("Expected one to eight HC rows in fragment order")
+        raise ValueError("Expected one to sixteen HC rows in fragment order")
     r = 1
     if w.bits == 4:
         args = (w.low, None, w.scale, w.bias, w.column.view(torch.int32))

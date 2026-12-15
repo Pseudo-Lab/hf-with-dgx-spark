@@ -4,7 +4,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import fragments, loss_frag, lossless
+from . import fragments, front, loss_frag, lossless, tc_matrix
 
 
 @triton.jit
@@ -26,7 +26,26 @@ def _matrix(
     T: tl.constexpr,
 ):
     B: tl.constexpr = FORMAT % 32
-    if B == 12:
+    if FORMAT >= 64:
+        return tc_matrix.decode(
+            Low,
+            High,
+            Scale,
+            Bias,
+            Column,
+            expert,
+            row,
+            tile,
+            valid,
+            M,
+            K,
+            B,
+            G,
+            R,
+            T,
+            FORMAT >= 96,
+        )
+    elif B == 12:
         if FORMAT >= 32:
             return loss_frag.decode(
                 Low, High, Scale, Bias, expert, row, tile, valid, M, K, R, T
@@ -175,6 +194,15 @@ def _mm(
 def _args(w):
     if isinstance(w, torch.Tensor):
         return w, None, None, None, None
+    if getattr(w, "trellis", False):
+        frag = getattr(w, "fragment_words", False)
+        return (
+            w.low.view(torch.int32) if frag else w.low,
+            w.high.view(torch.int32) if frag else w.high,
+            w.scale,
+            w.bias.view(torch.int32),
+            w.column,
+        )
     if w.bits == 12:
         if getattr(w, "fragment_words", False):
             return (
@@ -259,7 +287,9 @@ def project(x, w, ids, route=None):
             return loss_frag.project(x, w, ids)
         return fragments.project(x, w, ids)
     n, m, k = w.shape
-    t, stages, warps = 256, 2, 2
+    # Keep the per-position BF16 result identical to the restored bmm.
+    # The 256-wide generic plan failed that test for trellis weights.
+    t, stages, warps = (128 if getattr(w, "trellis", False) else 256), 2, 2
     if w.bits == 12:
         t, stages, warps = 128, 2, 1
     elif k == 512 and route is None and w.scale.dtype == torch.int16:
@@ -398,7 +428,9 @@ def _short_groups(
 def _format(w):
     if isinstance(w, torch.Tensor):
         return 16, 64
-    return w.bits + (32 if getattr(w, "fragment_words", False) else 0), w.group
+    return w.bits + (32 if getattr(w, "fragment_words", False) else 0) + (
+        64 if getattr(w, "trellis", False) else 0
+    ), w.group
 
 
 @triton.jit
@@ -578,6 +610,27 @@ def schedule(ids):
     return indices, (offsets, jobs.unbind(), summary, u, lu)
 
 
+@triton.jit
+def _blocks8(Offsets, Jobs, Map):
+    # Expand each sorted run of 2..16 rows into up to two m16n8k16 jobs.
+    # The input and output here both follow the flattened sorted order.
+    tile = tl.program_id(0)
+    expert = tl.load(Jobs + tile // 2)
+    begin = tl.load(Offsets + expert - 1, mask=expert > 0, other=0) + 8 * (tile % 2)
+    end = tl.load(Offsets + expert)
+    row = begin + tl.arange(0, 8)
+    tl.store(Map + tile * 9, tl.where(begin < end, expert, -1))
+    tl.store(Map + tile * 9 + 1 + tl.arange(0, 8), tl.where(row < end, row, -1))
+
+
+def _short_mma(x, w, ids, offsets, out):
+    rows = x.new_empty((ids.numel() * 2, 9), dtype=torch.int32)
+    _blocks8[(rows.size(0),)](offsets, ids, rows, num_warps=1)
+    from . import tc_project
+
+    tc_project.project(x, w, rows[:, 0], mapped=rows, out=out)
+
+
 def grouped(x, w, plan):
     offsets, jobs, sizes, u, lu = plan
     _, m, k = w.shape
@@ -585,7 +638,17 @@ def grouped(x, w, plan):
     y = torch.empty((x.size(0), m), device=x.device, dtype=x.dtype)
 
     def task(fn, num, rows, nw, ns, *extra):
-        if sizes[num]:
+        if bits == 44 and sizes[num] and front.group(num, x, w, plan, y):
+            return
+        if (
+            num == 1
+            and sizes[1]
+            and bits >= 96
+            and x.is_contiguous()
+            and x.storage_offset() % 2 == 0
+        ):
+            _short_mma(x, w, jobs[1][: sizes[1]], offsets, y)
+        elif sizes[num]:
             fn[(m // rows, sizes[num])](
                 x,
                 *_args(w),
@@ -608,7 +671,7 @@ def grouped(x, w, plan):
         task(_long, 4 if k == 2048 else 5, 128, 4, 1, 128, lu)
     else:
         task(_single, 0, 4, 1, 1, 4)
-        task(_short_groups, 1, 16, 1, 2, 128)
+        task(_short_groups, 1, 16, 1, 1 if bits >= 64 else 2, 64 if bits >= 64 else 128)
         task(_medium, 2 if k == 2048 else 3, 64, 4, 1, 64, u)
         task(_long, 4 if k == 2048 else 5, 64, 2, 2, 64, lu)
     return y

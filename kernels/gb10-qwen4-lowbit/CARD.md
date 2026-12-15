@@ -3,13 +3,15 @@ library_name: kernels
 license: apache-2.0
 tags:
 - triton
+- rust
+- cuda
 - qwen4_moe
 - dgx-spark
 ---
 
 # Compressed Qwen4 inference on GB10
 
-These experimental Triton kernels target the 40-layer text decoder of
+These experimental Triton and CUDA Rust kernels target the 40-layer text decoder of
 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B). There are two
 distinct references.
 
@@ -74,6 +76,27 @@ with (
 Omit the draft to run one token per target step. Optional proposals use
 the local MTP tensors or a separately downloaded
 [RadixArk DFlash2 checkpoint](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8).
-The proposal head uses two-bit codes. Every emitted ID is selected from
-the target's full vocabulary. Only the accepted prefix advances its live
+The proposal head defaults to two-bit codes. To try a one-bit MTP search,
+load the local `gb10-binary-draft` kernel and pass it to
+`low.load_mtp(root, depth=5, adaptive=True, binary=binary)`.
+The target chooses every emitted ID from its full vocabulary. Only the accepted prefix advances its live
 cache. Greedy decoding of a lossy target can still change the answer.
+
+### Hardware and supported paths
+
+The PTX targets SM 12.1 on NVIDIA GB10, with the pinned CUDA, cuBLAS and
+PyTorch build. The Python code loads the PTX through CUDA Python bindings.
+Review the source and use `check_ptx.py --build --recompile` in the
+source checkout to compare local builds and packaged code. No build or
+benchmark uploads a kernel to the Hub.
+
+On the accelerated path, the prompt uses CUDA Rust for expert routing,
+selected lossless expert products and output mixing. Several verification
+positions can share one weight read. A batch of up to 16 independent
+prompts uses separate caches with a common decoding graph. Use
+`runner.batch(n)` with no draft for this mode. For a single prompt,
+`capacity=32768` accommodates up to 32,768 live positions including the
+prompt. The optional `screen_head=True` uses conservative bounds to skip
+rows during greedy selection. Requesting full logits evaluates all rows.
+The setup checks and regression results apply to the supported model,
+environment and tested cases.

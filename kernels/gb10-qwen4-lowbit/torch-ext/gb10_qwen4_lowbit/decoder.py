@@ -16,11 +16,11 @@ from .replay import _hooks, _same
 class Decoder:
     """A single-stream decoder. Never reuses a user's prefix across requests."""
 
-    def __init__(self, model, attention):
+    def __init__(self, model, attention, capacity=2048):
         self.model = model
         self.text = model.model.language_model
         self.attention = attention
-        self.capacity = attention.bounded.CAPACITY
+        self.capacity = capacity
         self.device = self.text.embed_tokens.weight.device
         self.owner = get_ident()
         self.stream = torch.cuda.current_stream(self.device)
@@ -35,7 +35,7 @@ class Decoder:
                 (1, 1, 2048), device=self.device, dtype=torch.bfloat16
             )
         self.prefixes = {
-            i: attention.bounded.Prefix(self.device)
+            i: attention.bounded.Prefix(self.device, capacity)
             for i, layer in enumerate(self.text.layers)
             if layer.layer_type == "indexed_attention"
         }
@@ -258,7 +258,7 @@ class Decoder:
             or ids.size(1) + count - 1 > self.capacity
         ):
             raise ValueError(
-                "Use one unpadded prompt and at most 2048 cached positions"
+                f"Use one unpadded prompt and at most {self.capacity} cached positions"
             )
         if ids.is_neg() or not bool(((ids >= 0) & (ids < 248320)).all()):
             raise ValueError("Token ID outside the Qwen4 vocabulary")
@@ -334,12 +334,25 @@ def _install_norm(layers, stack, attention, rms):
 
 
 @contextmanager
-def decoder(model, attention, *, rms=None, router=False, accelerated=False, draft=None):
+def decoder(
+    model,
+    attention,
+    *,
+    rms=None,
+    router=False,
+    accelerated=False,
+    draft=None,
+    capacity=2048,
+    screen_head=False,
+    retain_prefill=False,
+):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
 
     For accelerated replay use prepare_ before entering. An optional local
     proposal model is used only to predict IDs. Every committed score and
     every returned ID comes from the target or its explicit replay input.
+    retain_prefill keeps the BF16 matrices of the dense prompt projections
+    resident during the context. It never caches prompts or hidden states.
     """
     from transformers.models.qwen4_moe.modeling_qwen4_moe import (
         Qwen4MoeForConditionalGeneration,
@@ -355,6 +368,22 @@ def decoder(model, attention, *, rms=None, router=False, accelerated=False, draf
     ):
         raise ValueError(
             "Use the standard GB10 Qwen4 model, streaming BF16 or packed, without hooks"
+        )
+    if (
+        type(capacity) is not int
+        or capacity not in (2048, 4096, 8192, 16384, 32768)
+        or (capacity > 2048 and not accelerated)
+    ):
+        raise ValueError(
+            "Use 2048 positions, or 4096/8192/16384/32768 on the accelerated path"
+        )
+    if capacity > 2048 and capacity not in getattr(attention.bounded, "CAPACITIES", ()):
+        raise ValueError("Use a matching build of GB10 Qwen4 attention")
+    if type(retain_prefill) is not bool or (retain_prefill and not accelerated):
+        raise ValueError("Retaining BF16 prefill weights requires accelerated=True")
+    if type(screen_head) is not bool or (screen_head and not accelerated):
+        raise ValueError(
+            "Screening is only available for the accelerated lossless head"
         )
     layers = model.model.language_model.layers
     packed = type(layers[0].mlp.experts) is PackedExperts
@@ -400,7 +429,9 @@ def decoder(model, attention, *, rms=None, router=False, accelerated=False, draf
                 raise ValueError(
                     "Use prepare_, rms and router=True for accelerated replay"
                 )
-            runner = Stream(model, attention, draft, stack)
+            runner = Stream(
+                model, attention, draft, stack, capacity, screen_head, retain_prefill
+            )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")
         else:
@@ -409,3 +440,6 @@ def decoder(model, attention, *, rms=None, router=False, accelerated=False, draf
             yield runner
         finally:
             runner.closed = True
+            # Drop tensor guards before the stack removes the temporary buffers.
+            if retain_prefill:
+                runner.tensors = ()

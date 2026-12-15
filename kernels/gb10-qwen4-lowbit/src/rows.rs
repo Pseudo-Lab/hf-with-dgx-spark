@@ -1,0 +1,379 @@
+//! Share one read of a lossless 12-bit, INT8 or 4-bit weight across
+//! multiple positions. The final reductions use four XOR shuffles in order.
+use super::{ld, vector};
+use core::arch::{asm, nvptx::*};
+#[inline(always)]
+unsafe fn bf(value: f32) -> u16 {
+    let v: u16;
+    asm!("cvt.rn.bf16.f32 {o}, {x};",o=out(reg16)v,x=in(reg32)value,options(nomem,nostack,pure));
+    v
+}
+#[inline(always)]
+unsafe fn combine<const N: u32>(s: f32) -> f32 {
+    let v: f32;
+    asm!("shfl.sync.bfly.b32 {o}, {x}, {n}, 31, 0xffffffff;",o=out(reg32)v,x=in(reg32)s,n=const N,options(nostack));
+    s + v
+}
+#[inline(always)]
+unsafe fn finish(s: f32) -> u16 {
+    bf(combine::<1>(combine::<2>(combine::<4>(combine::<8>(s)))))
+}
+#[inline(always)]
+unsafe fn cvt<const SHIFT: u32>(lo: u32, hi: u32) -> f32 {
+    f32::from_bits((((lo >> SHIFT) & 255) << 16) | ((hi >> SHIFT) << 24))
+}
+#[inline(always)]
+unsafe fn hi(h: u32, base: u32) -> u32 {
+    let bytes = ((h & 0xff00) << 8) | (h & 255);
+    let t = (bytes & 0xf000f0) << 4 | (bytes & 0xf000f);
+    (base.wrapping_add(t & 0x07070707)) | ((t & 0x08080808) << 4)
+}
+#[inline(always)]
+unsafe fn mac2(a: f32, b: f32, w: f32, s: f32, t: f32) -> (f32, f32) {
+    let c: f32;
+    let d: f32;
+    asm!("{{ .reg .b64 x, y, z, rs;",
+            "mov.b64 x, {{{a},{b}}};",
+            "mov.b64 y, {{{w},{w}}};",
+            "mov.b64 z, {{{s},{t}}};",
+            "fma.rn.f32x2 rs,x,y,z;",
+            "mov.b64 {{{c},{d}}}, rs; }}",
+            c=out(reg32)c,d=out(reg32)d,a=in(reg32)a,b=in(reg32)b,w=in(reg32)w,s=in(reg32)s,t=in(reg32)t,options(nomem,nostack,pure));
+    (c, d)
+}
+
+macro_rules! each2 {
+    ($reach:expr,$var:ident, $body:block) => {{
+        if 0 < $reach {
+            let $var: usize = 0;
+            $body
+        }
+        if 1 < $reach {
+            let $var: usize = 1;
+            $body
+        }
+    }};
+}
+macro_rules! each4 {
+    ($reach:expr,$var:ident, $body:block) => {{
+        if 0 < $reach {
+            let $var: usize = 0;
+            $body
+        }
+        if 1 < $reach {
+            let $var: usize = 1;
+            $body
+        }
+        if 2 < $reach {
+            let $var: usize = 2;
+            $body
+        }
+        if 3 < $reach {
+            let $var: usize = 3;
+            $body
+        }
+    }};
+}
+macro_rules! each {
+    ($reach:expr,$var:ident, $body:block) => {{
+        if 0 < $reach {
+            let $var: usize = 0;
+            $body
+        }
+        if 1 < $reach {
+            let $var: usize = 1;
+            $body
+        }
+        if 2 < $reach {
+            let $var: usize = 2;
+            $body
+        }
+        if 3 < $reach {
+            let $var: usize = 3;
+            $body
+        }
+        if 4 < $reach {
+            let $var: usize = 4;
+            $body
+        }
+        if 5 < $reach {
+            let $var: usize = 5;
+            $body
+        }
+        if 6 < $reach {
+            let $var: usize = 6;
+            $body
+        }
+        if 7 < $reach {
+            let $var: usize = 7;
+            $body
+        }
+    }};
+}
+
+#[inline(always)]
+unsafe fn scale16(h: u16) -> f32 {
+    let x: f32;
+    asm!("cvt.f32.f16 {x},{h};",x=out(reg32)x,h=in(reg16)h,options(nomem,nostack,pure));
+    x
+}
+#[inline(always)]
+unsafe fn read_sq<const S: u32>(word: u32, scale: f32) -> f32 {
+    let v = (word >> S) as i8;
+    f32::from_bits((bf(v as f32 * scale) as u32) << 16)
+}
+
+// Each half warp owns one output channel. Lane t receives columns
+// t, t + 16, ... in the same order as the single-row FP32 projection.
+// Each component of f32x2 belongs to its own independent request.
+#[inline(always)]
+unsafe fn span<const D: usize, const K: u32, const B: u32>(
+    x: *const u32,
+    lo: *const u32,
+    top: *const u32,
+    tags: *const i32,
+    side: *const u32,
+    dst: *mut u16,
+    rows: u32,
+) {
+    let lane = _thread_idx_x() & 15;
+    let row = (_block_idx_x() * _block_dim_x() + _thread_idx_x()) >> 4;
+    let slot = row & 15;
+    let mut sum = [0.0f32; D];
+    let mut tile = 0;
+    while tile < K / 128 {
+        let block = row / 16 * (K / 128) + tile;
+        let tag = if B == 12 {
+            ld(tags, block * 16 + slot)
+        } else {
+            0
+        };
+        let packed = if B == 12 {
+            ld(top, (block * 16 + slot) * 16 + lane)
+        } else {
+            0
+        };
+        let base = (tag as u32).wrapping_mul(0x01010101);
+        let scale = if B == 8 {
+            scale16(ld(tags as *const u16, block * 16 + slot))
+        } else {
+            0.0
+        };
+        each2!(2, half0, {
+            let half = half0 as u32;
+            let low = ld(lo, block * 512 + half * 256 + slot * 16 + lane);
+            let high = if tag < 0 {
+                ld(side, (!tag as u32) * 32 + half * 16 + lane)
+            } else {
+                hi(packed >> (half * 16), base)
+            };
+            let word = if B == 12 {
+                [
+                    cvt::<0>(low, high),
+                    cvt::<8>(low, high),
+                    cvt::<16>(low, high),
+                    cvt::<24>(low, high),
+                ]
+            } else {
+                [
+                    read_sq::<0>(low, scale),
+                    read_sq::<8>(low, scale),
+                    read_sq::<16>(low, scale),
+                    read_sq::<24>(low, scale),
+                ]
+            };
+            each4!(4, j, {
+                let origin = tile * 128 + half * 64 + j as u32 * 16 + lane;
+                each2!((D + 7) / 8, stripe, {
+                    // A full sixteen-row projection uses two aligned
+                    // 128-bit loads. Shorter calls read pairs instead.
+                    let v = if D == 16 {
+                        vector(x, stripe as u32 * K * 4 + origin * 4)
+                    } else {
+                        [0u32; 4]
+                    };
+                    each4!(4, index, {
+                        let b = stripe * 4 + index;
+                        if b < D / 2 {
+                            let pair = if D == 16 {
+                                v[index]
+                            } else {
+                                ld(x, origin + b as u32 * K)
+                            };
+                            let left = f32::from_bits(pair << 16);
+                            let right = f32::from_bits(pair & 0xffff0000);
+                            (sum[b * 2], sum[b * 2 + 1]) =
+                                mac2(left, right, word[j], sum[b * 2], sum[b * 2 + 1]);
+                        }
+                    });
+                });
+            });
+        });
+        tile += 1;
+    }
+    each!(D / 2, i, {
+        let a = finish(sum[2 * i]);
+        let b = finish(sum[2 * i + 1]);
+        if lane == 0 {
+            *dst.add((2 * i as u32 * rows + row) as usize) = a;
+            *dst.add(((2 * i + 1) as u32 * rows + row) as usize) = b;
+        }
+    });
+}
+macro_rules! projection {
+    ($name:ident,$b:literal,$k:literal,$d:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            tags: *const i32,
+            side: *const u32,
+            dst: *mut u16,
+        ) {
+            span::<$d, $k, $b>(
+                x,
+                low,
+                high,
+                tags,
+                side,
+                dst,
+                _grid_dim_x() * _block_dim_x() / 16,
+            );
+        }
+    };
+}
+projection!(project8_k2048_d6, 8, 2048, 6);
+projection!(project8_k2048_d8, 8, 2048, 8);
+projection!(project8_k2048_d10, 8, 2048, 10);
+projection!(project8_k2048_d12, 8, 2048, 12);
+projection!(project8_k2048_d16, 8, 2048, 16);
+projection!(project8_k4096_d4, 8, 4096, 4);
+projection!(project8_k4096_d6, 8, 4096, 6);
+projection!(project8_k4096_d8, 8, 4096, 8);
+projection!(project8_k4096_d10, 8, 4096, 10);
+projection!(project8_k4096_d12, 8, 4096, 12);
+projection!(project8_k4096_d16, 8, 4096, 16);
+projection!(project12_k2048_d6, 12, 2048, 6);
+projection!(project12_k2048_d8, 12, 2048, 8);
+projection!(project12_k2048_d10, 12, 2048, 10);
+projection!(project12_k2048_d12, 12, 2048, 12);
+projection!(project12_k2048_d16, 12, 2048, 16);
+projection!(project12_k4096_d4, 12, 4096, 4);
+projection!(project12_k4096_d6, 12, 4096, 6);
+projection!(project12_k4096_d8, 12, 4096, 8);
+projection!(project12_k4096_d10, 12, 4096, 10);
+projection!(project12_k4096_d12, 12, 4096, 12);
+projection!(project12_k4096_d16, 12, 4096, 16);
+
+// The affine path applies the FP16 column factor in FP32 and
+// rounds the reconstructed weight to BF16 before the first multiply.
+#[inline(always)]
+unsafe fn weight2(q0: f32, q1: f32, scale: f32, bias: f32, m0: f32, m1: f32) -> [f32; 2] {
+    let c: u32;
+    asm!("{{ .reg .b64 x, y, z, m, f, t; .reg .b32 a,b;",
+         "mov.b64 x, {{{q0},{q1}}};mov.b64 y, {{{s},{s}}}; mov.b64 z, {{{b},{b}}};",
+         "mov.b64 m, {{{m0},{m1}}}; fma.rn.f32x2 f,x,y,z; mul.rn.f32x2 t,f,m;",
+         "mov.b64 {{a,b}}, t; cvt.rn.bf16x2.f32 {c}, b,a; }}",
+         c=out(reg32)c,q0=in(reg32)q0,q1=in(reg32)q1,s=in(reg32)scale,b=in(reg32)bias,m0=in(reg32)m0,m1=in(reg32)m1,options(nomem,nostack,pure));
+    [f32::from_bits(c << 16), f32::from_bits(c & 0xffff0000)]
+}
+#[inline(always)]
+unsafe fn span4<const D: usize, const K: u32, const VM: bool, const FM: bool>(
+    x: *const u32,
+    low: *const u32,
+    scales: *const u16,
+    bias: *const u16,
+    col: *const u16,
+    dst: *mut u16,
+) {
+    let rows = _grid_dim_x() * _block_dim_x() / 16;
+    let tile = _block_idx_y();
+    let r = tile * rows + (_block_idx_x() * _block_dim_x() + _thread_idx_x()) / 16;
+    let stride = rows * _grid_dim_y();
+    let slot = r % 16;
+    let lane = _thread_idx_x() % 16;
+    let mut sum = [0.0f32; D];
+    let mut step = 0;
+    while step < K / 128 {
+        let group = (r / 16) * (K / 128) + step;
+        let word = ld(low, group * 256 + slot * 16 + lane);
+        each4!(4, j, {
+            let entry = group * 64 + j as u32 * 16 + slot;
+            let scale = scale16(ld(scales, entry));
+            let z = scale16(ld(bias, entry));
+            let a = (word >> (j * 8)) & 255;
+            let q0 = (a & 15) as f32;
+            let q1 = (a >> 4) as f32;
+            let k0 = step * 128 + (j as u32) * 32 + lane;
+            let m0 = scale16(ld(col, tile * K + k0));
+            let m1 = scale16(ld(col, tile * K + k0 + 16));
+            let w = if FM {
+                weight2(q0, q1, scale, z, m0, m1)
+            } else {
+                [
+                    f32::from_bits((bf((q0 * scale + z) * m0) as u32) << 16),
+                    f32::from_bits((bf((q1 * scale + z) * m1) as u32) << 16),
+                ]
+            };
+            each2!(2, t, {
+                let origin = k0 + t as u32 * 16;
+                each2!((D + 7) / 8, stripe, {
+                    let v = if VM {
+                        vector(x, stripe as u32 * K * 4 + origin * 4)
+                    } else {
+                        [0u32; 4]
+                    };
+                    each4!(4, index, {
+                        let b = stripe * 4 + index;
+                        if b < D / 2 {
+                            let pair = if VM {
+                                v[index]
+                            } else {
+                                ld(x, origin + b as u32 * K)
+                            };
+                            let left = f32::from_bits(pair << 16);
+                            let right = f32::from_bits(pair & 0xffff0000);
+                            (sum[b * 2], sum[b * 2 + 1]) =
+                                mac2(left, right, w[t], sum[b * 2], sum[b * 2 + 1]);
+                        }
+                    });
+                });
+            });
+        });
+        step += 1;
+    }
+    each!(D / 2, i, {
+        let a = finish(sum[2 * i]);
+        let b = finish(sum[2 * i + 1]);
+        if lane == 0 {
+            *dst.add((2 * i as u32 * stride + r) as usize) = a;
+            *dst.add(((2 * i + 1) as u32 * stride + r) as usize) = b;
+        }
+    });
+}
+macro_rules! projection4 {
+    ($name:ident,$k:literal,$d:literal,$vm:literal,$fm:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            scales: *const u16,
+            bias: *const u16,
+            col: *const u16,
+            dst: *mut u16,
+        ) {
+            span4::<$d, $k, $vm, $fm>(x, low, scales, bias, col, dst);
+        }
+    };
+}
+projection4!(project4_k2048_d6, 2048, 6, false, true);
+projection4!(project4_k2048_d8, 2048, 8, true, false);
+projection4!(project4_k2048_d10, 2048, 10, false, true);
+projection4!(project4_k2048_d12, 2048, 12, true, true);
+projection4!(project4_k2048_d16, 2048, 16, true, true);
+projection4!(project4_k4096_d6, 4096, 6, false, true);
+projection4!(project4_k4096_d8, 4096, 8, true, false);
+projection4!(project4_k4096_d10, 4096, 10, true, true);
+projection4!(project4_k4096_d12, 4096, 12, true, true);
+projection4!(project4_k4096_d16, 4096, 16, true, true);

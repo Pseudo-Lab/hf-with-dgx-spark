@@ -70,13 +70,33 @@ def forward(runner, layer, x, ids, undo):
     combined = projections(emb, layer.key_proj.weight, layer.value_proj.weight)
     out = []
     for j, (hidden, y) in enumerate(zip(x.split(1), combined.split(1), strict=True)):
-        k, v = y.split((8192, 2048), -1)
-        product = layer.norm_key(k) * layer.norm_query(hidden)
-        score = product.view(1, 1, 4, 2048).sum(-1, keepdim=True) / math.sqrt(2048)
-        logits = score.abs().clamp_min(1e-6).sqrt() * score.sign()
-        f = (logits.sigmoid() * v.unsqueeze(-2)).flatten(-2)
-        out.append(f + layer._short_conv(layer.norm_conv(f), cache))
+        out.append(_condition(layer, hidden, y, cache))
         if j < len(undo):
             history = cache.get_conv_state(1, 1)
             undo[j].append((history, history.clone()))
     return x + (torch.cat(out) if undo else out[0])
+
+
+def _condition(layer, hidden, y, cache):
+    k, v = y.split((8192, 2048), -1)
+    product = layer.norm_key(k) * layer.norm_query(hidden)
+    score = product.view(1, 1, 4, 2048).sum(-1, keepdim=True) / math.sqrt(2048)
+    logits = score.abs().clamp_min(1e-6).sqrt() * score.sign()
+    f = (logits.sigmoid() * v.unsqueeze(-2)).flatten(-2)
+    return f + layer._short_conv(layer.norm_conv(f), cache)
+
+
+def independent(slots, layer, x, ids):
+    # Reuse the key/value matrices, never a token or a causal filter state.
+    rows = [
+        layer.ple_embedding(token, slot.private)
+        for slot, token in zip(slots, ids.split(1), strict=True)
+    ]
+    combined = projections(
+        torch.cat(rows), layer.key_proj.weight, layer.value_proj.weight
+    )
+    result = [
+        _condition(layer, h, y, slot.private)
+        for h, y, slot in zip(x.split(1), combined.split(1), slots, strict=True)
+    ]
+    return x + torch.cat(result)

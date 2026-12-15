@@ -18,7 +18,10 @@ def _front(X, Gate, Up, Router, Act, Y, P, D: tl.constexpr, INDEX: tl.constexpr)
     # Two output rows per warp. Gate and Up share a 512-row boundary.
     tile = tl.program_id(0)
     r = tile * 2 + tl.arange(0, 2)
-    row = r % 512
+    if INDEX == 2:
+        row = tl.where(tile < 512, r % 512, r - 1024)
+    else:
+        row = r % 512
     if tile < 256:
         w = Gate
     elif tile < 512:
@@ -48,7 +51,7 @@ def _front(X, Gate, Up, Router, Act, Y, P, D: tl.constexpr, INDEX: tl.constexpr)
                 idx = y.to(tl.bfloat16).to(tl.uint16, bitcast=True).to(tl.int32)
                 y = tl.load(Act + idx).to(tl.float32)
         if tile >= 512:
-            tl.store(P + j * (128 if INDEX else 256) + row, y)
+            tl.store(P + j * (640 if INDEX == 2 else 128 if INDEX else 256) + row, y)
         else:
             tl.store(Y + j * 1024 + r, y)
 
@@ -145,22 +148,22 @@ def front(x, shared, router, silu):
     return mid[:, :512] * mid[:, 512:], logits
 
 
-def projections(op, x):
-    # At most 512 groups are visible, so no query ranking is needed.
-    # The final 128 rows are the index key, retained for cache equivalence.
+def projections(op, x, ranked=False):
+    # The index query is only necessary for more than 512 groups.
+    # The key is retained in the cache at every context length.
     n = x.size(0)
     kv = x.new_empty((n, 1024))
-    ix = x.new_empty((n, 128))
-    _front[(576,)](
+    ix = x.new_empty((n, 640 if ranked else 128))
+    _front[(832 if ranked else 576,)](
         x,
         op.k_proj.weight,
         op.v_proj.weight,
-        op.indexer.index_qk_proj.weight[512:],
+        op.indexer.index_qk_proj.weight[0 if ranked else 512 :],
         None,
         kv,
         ix,
         n,
-        True,
+        2 if ranked else 1,
         num_warps=1,
         num_stages=2,
         enable_fp_fusion=False,
@@ -168,17 +171,42 @@ def projections(op, x):
     return kv, ix
 
 
-def block(op, x, tables):
+def _prepare(op, x, tables):
     n = x.size(0)
     flat = x.view(n, 2048)
-    silu, sigmoid, _ = tables
+    silu = tables[0]
     shared, logits = front(flat, op.shared_expert, op.gate, silu)
     values = down(shared, op.shared_expert.down_proj.weight)
     weights = small.shared(flat, op.shared_expert_gate.weight)
     gates, labels = route.select(
         torch.nn.functional.softmax(logits, dim=-1, dtype=torch.float32)
     )
-    mapped = kernels.fragments.coalesce(labels) if n > 1 else None
+    return values, weights, gates, labels
+
+
+def block(op, x, tables):
+    parts = _prepare(op, x, tables)
+    mapped = kernels.fragments.coalesce(parts[-1]) if x.size(0) > 1 else None
+    return _finish(op, x, tables, *parts, mapped)
+
+
+def independent(op, rows, tables, binding):
+    if len(rows) == 1 or binding is None:
+        return [block(op, x, tables) for x in rows]
+    from . import front as rust
+
+    # No cross-request reduction. Only the shared weight read is combined.
+    inputs = torch.cat(rows)
+    parts = _prepare(op, inputs, tables)
+    mapped = rust._gather(binding, parts[-1])
+    out = _finish(op, inputs, tables, *parts, mapped)
+    return out.chunk(len(rows))
+
+
+def _finish(op, x, tables, values, weights, gates, labels, mapped):
+    n = x.size(0)
+    silu, sigmoid, _ = tables
+    flat = x.view(n, 2048)
 
     def project(value, w):
         fmt = kernels.loss_frag if w.bits == 12 else kernels.fragments

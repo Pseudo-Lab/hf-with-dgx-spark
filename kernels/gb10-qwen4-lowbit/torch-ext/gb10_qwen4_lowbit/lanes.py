@@ -12,6 +12,7 @@ import torch
 import triton
 import triton.language as tl
 
+from . import paired_rows
 from .kernels import _halves
 
 
@@ -276,6 +277,17 @@ def gemv(x, w):
     ):
         raise ValueError("Expected one to eight GB10 projection rows")
     y = torch.empty((*x.shape[:-1], m * n), device=x.device, dtype=x.dtype)
+    if w.bits == 8 and m == 2048 and k in (2048, 4096):
+        paired_rows._product[(m // 4, n)](
+            x, w.low.view(torch.int32), w.scale, y, m, k, d, num_warps=1, num_stages=2
+        )
+        return y
+    return _baseline(x, w, y)
+
+
+def _baseline(x, w, y):
+    n, m, k = w.shape
+    d = x.numel() // k
     r, u, stages = _layout(d, n, w.bits)
     if w.bits == 8:
         ptrs = (w.low.view(torch.int32), None, w.scale, None, None)
