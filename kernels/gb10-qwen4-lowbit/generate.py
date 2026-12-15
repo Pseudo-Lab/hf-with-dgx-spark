@@ -137,7 +137,6 @@ def group_records(group, index, sources, outputs, arrivals, start, end):
             "batch_index": group,
             "request_index": index + j,
             "batch_size": len(outputs),
-            "rust_experts": getattr(args, "rust_experts", False),
             "slot": j,
             "batch_tokens": total,
             "batch_tok_s": total / elapsed,
@@ -188,6 +187,7 @@ def concurrent(runner, tok, inputs, args):
                     verification_blocks=0,
                     adaptive=False,
                     screen_head=args.screen_head,
+                    rust_experts=args.rust_experts,
                     prefill_bytes=getattr(runner, "prefill_bytes", 0),
                     text=text,
                 )
