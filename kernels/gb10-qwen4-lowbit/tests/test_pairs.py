@@ -43,6 +43,9 @@ def test_groups(kernel):
                     if d == 6:
                         assert grouped == (k == 2048 and tiles == 4)
                     keys.add(key)
+                    base = pairs._plan(4, tiles, m, k, d, grouped=False)
+                    assert base == (f"project4_k{k}_d{d}", m // 8, 128, tiles)
+                    keys.add(base[0])
     assert keys == {name for name in pairs.NAMES if name.startswith("project4")}
 
 
