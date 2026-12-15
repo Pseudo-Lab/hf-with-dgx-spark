@@ -57,6 +57,8 @@
 
 4비트 이하 실험은 원본의 답이 달라질 수 있어 별도 옵션으로 둡니다. 목표로 정한 양자화 가중치를 독립적으로 복원해 커널이 같은 값을 내는지 확인하고, 원본과 비교해 한국어·JSON·문서 예측 품질을 측정합니다. GPU가 없어도 `python3 kernels/gb10-qwen4-lowbit/accelerated_summary.py`로 실험 기록과 표를 검사할 수 있습니다.
 
+[같은 GB10에서 33개 경로](reports/qwen4-gb10/matchup.md)에 같은 입력 ID를 넣었습니다. [veloGB10의 2.26비트 전문가](reports/qwen4-gb10/community.md#velogb10의-초안과-출력-문자열)는 나머지 가중치를 포함하면 텍스트 기준 3.659비트였습니다. 첫 토큰을 포함해 초당 101.39토큰을 생성했고, 한국어 250문항 중 146개를 맞혔습니다. 엔진이 출력 ID를 보내지 않아 응답 문자열로 대조했습니다.
+
 ### 어텐션과 연산별 실험
 
 [전체 모델 리포트](reports/qwen4-gb10/attention.md) · [어텐션 커널 실행 가이드](kernels/gb10-qwen4-attention/README.md) · [측정 데이터](reports/qwen4-gb10/gb10-01/attention)

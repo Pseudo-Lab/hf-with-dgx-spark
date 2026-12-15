@@ -5,7 +5,7 @@
 대상은 GB10 한 대에서 실행하는 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8) 계열의 텍스트 디코더다.
 
 <!-- comparison summary -->
-**28개 실행 경로**에서 한 번에 한 요청씩 같은 입력 ID로 비교했다. 첫 토큰을 기다린 시간까지 포함해 각 그룹의 처리량이 가장 높았던 결과를 요약했다.
+**33개 실행 경로**에서 한 번에 한 요청씩 같은 입력 ID로 비교했다. 첫 토큰을 기다린 시간까지 포함해 각 그룹의 처리량이 가장 높았던 결과를 요약했다.
 
 - **원본과 로짓을 검증한 경로**에서 [KREW 무손실 · dfauto](gb10-01/accelerated/lossless-plus/dfauto.json)의 전체 처리량은 **54.16토큰/초**였다. 디코딩 중앙값은 52.33토큰/초, 한국어 첫 줄 정답은 151개, JSON 정답은 21개였다.
 - **외부 구현**에서 [Hibana fast W3](gb10-01/community/hibana-fast-12.json)의 전체 처리량은 **164.32토큰/초**였다. 디코딩 중앙값은 157.99토큰/초, 한국어 첫 줄 정답은 130개, JSON 정답은 15개였다.
@@ -30,11 +30,13 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Hibana fast W3](gb10-01/community/hibana-fast-12.json) | – | 66.3 | 157.99 | 164.32 | 24 | 0 | 130 | 15 |
 | [KREW compact-fast · dfauto](gb10-01/accelerated/compact-fast/dfauto.json) | 3.486 | 111.9 | 102.21 | 101.59 | 24 | 0 | 130 | 17 |
+| [veloGB10 VeloQ1 2.26](gb10-01/velo/v226-warp.json) | 3.659 | 121.4 | 103.44 | 101.39 | 24 | – | 146 | 18 |
 | [KREW compact-fast · mtp2](gb10-01/accelerated/compact-fast/mtp2.json) | 3.486 | 110.8 | 101.70 | 98.12 | 24 | 0 | 130 | 17 |
 | [KREW channel-3 · dfauto](gb10-01/accelerated/channel-3/dfauto.json) | 2.892 | 105.9 | 93.35 | 95.55 | 24 | 0 | 123 | 12 |
 | [KREW channel-3 · mtp2](gb10-01/accelerated/channel-3/mtp2.json) | 2.892 | 105.0 | 95.42 | 94.12 | 24 | 0 | 123 | 12 |
 | [KREW channel-4 · dfauto](gb10-01/accelerated/channel-4/dfauto.json) | 3.899 | 116.4 | 89.82 | 91.66 | 24 | 0 | 143 | 16 |
 | [KREW coupled-4 · dfauto](gb10-01/accelerated/coupled-4/dfauto.json) | 3.899 | 114.7 | 85.89 | 90.87 | 24 | 0 | 140 | 19 |
+| [veloGB10 VeloQ1 3.35](gb10-01/velo/v335-warp.json) | 4.441 | 129.2 | 84.47 | 89.25 | 24 | – | 142 | 17 |
 | [KREW channel-4 · mtp2](gb10-01/accelerated/channel-4/mtp2.json) | 3.899 | 114.9 | 90.67 | 88.78 | 24 | 0 | 143 | 16 |
 | [KREW coupled-4 · mtp2](gb10-01/accelerated/coupled-4/mtp2.json) | 3.899 | 114.6 | 89.07 | 87.96 | 24 | 0 | 140 | 19 |
 | [llama.cpp Q4 · MTP Q2](gb10-01/community/gguf-head.json) | 4.739 | 205.0 | 79.90 | 74.94 | 24 | – | 145 | 20 |
@@ -51,10 +53,13 @@
 | [llama.cpp Q2](gb10-01/community/gguf-q2.json) | 4.014 | 171.3 | 52.52 | 51.57 | 24 | – | 132 | 12 |
 | [KREW 무손실 · mtp2](gb10-01/accelerated/lossless-plus/mtp2.json) | 12.376 | 200.0 | 51.38 | 50.82 | 24 | 24 | 151 | 21 |
 | [llama.cpp Q4](gb10-01/community/gguf-q4.json) | 4.739 | 180.2 | 49.49 | 48.66 | 24 | – | 144 | 19 |
+| [veloGB10 BF16 · DWarp](gb10-01/velo/bf16-warp.json) | 16.000 | 244.2 | 37.09 | 39.21 | 24 | – | 153 | 20 |
 | [KREW 무손실 · plain](gb10-01/accelerated/lossless-plus/plain.json) | 12.376 | 200.9 | 33.88 | 33.48 | 24 | 24 | 151 | 21 |
 | [vLLM NVFP4](gb10-01/community/vllm-0.json) | 6.376 | 77.1 | 32.77 | 32.67 | 24 | 0 | 144 | 23 |
+| [veloGB10 BF16 · MTP](gb10-01/velo/bf16-mtp.json) | 16.000 | 256.4 | 30.40 | 31.45 | 24 | – | 153 | 20 |
 | [KREW 무손실 · classic](gb10-01/community/public-lossless-plus.json) | 12.376 | 200.6 | 30.11 | 29.81 | 24 | 24 | 151 | 21 |
 | [Hibana NVFP4](gb10-01/community/hibana-0.json) | 6.376 | 92.4 | 29.42 | 29.27 | 24 | 0 | 136 | 19 |
+| [veloGB10 BF16](gb10-01/velo/bf16.json) | 16.000 | 217.1 | 22.93 | 22.76 | 24 | – | 153 | 20 |
 | [Transformers](gb10-01/public-reference.json) | 16.000 | 340.4 | 12.02 | 11.95 | 24 | 24 | 151 | 21 |
 
 
@@ -86,11 +91,13 @@
 | --- | ---: | ---: | ---: | ---: |
 | Hibana fast W3 | 146.90 | 174.06 | 160.31 | 273.38 |
 | KREW compact-fast · dfauto | 89.45 | 111.24 | 102.68 | 154.95 |
+| veloGB10 VeloQ1 2.26 | 84.34 | 109.01 | 109.00 | 159.86 |
 | KREW compact-fast · mtp2 | 90.83 | 105.38 | 102.74 | 118.66 |
 | KREW channel-3 · dfauto | 82.65 | 94.91 | 96.71 | 151.61 |
 | KREW channel-3 · mtp2 | 86.99 | 98.26 | 96.98 | 112.46 |
 | KREW channel-4 · dfauto | 80.78 | 93.51 | 89.36 | 141.92 |
 | KREW coupled-4 · dfauto | 82.98 | 95.94 | 86.73 | 141.86 |
+| veloGB10 VeloQ1 3.35 | 80.48 | 88.70 | 89.75 | 137.49 |
 | KREW channel-4 · mtp2 | 81.92 | 93.35 | 90.89 | 104.28 |
 | KREW coupled-4 · mtp2 | 82.24 | 92.09 | 88.29 | 106.02 |
 | llama.cpp Q4 · MTP Q2 | 68.51 | 78.29 | 82.32 | 98.27 |
@@ -107,10 +114,13 @@
 | llama.cpp Q2 | 52.94 | 52.35 | 52.55 | 51.89 |
 | KREW 무손실 · mtp2 | 48.92 | 51.80 | 52.41 | 59.85 |
 | llama.cpp Q4 | 49.70 | 49.58 | 49.45 | 49.18 |
+| veloGB10 BF16 · DWarp | 35.28 | 38.55 | 39.07 | 64.24 |
 | KREW 무손실 · plain | 33.92 | 33.93 | 33.82 | 33.68 |
 | vLLM NVFP4 | 32.75 | 32.76 | 32.84 | 32.78 |
+| veloGB10 BF16 · MTP | 29.18 | 31.57 | 31.82 | 42.37 |
 | KREW 무손실 · classic | 30.20 | 30.03 | 30.05 | 30.04 |
 | Hibana NVFP4 | 29.40 | 29.46 | 29.52 | 29.33 |
+| veloGB10 BF16 | 22.81 | 22.93 | 22.86 | 23.18 |
 | Transformers | 12.06 | 11.94 | 11.99 | 12.07 |
 
 ### 출력 길이를 128토큰으로 고정한 경우
@@ -121,11 +131,13 @@
 | --- | ---: | ---: | ---: |
 | Hibana fast W3 | 126.95 / 109.67 | 1.060 / 1.365 | 같음 / 같음 |
 | KREW compact-fast · dfauto | 89.56 / 92.25 | 1.522 / 1.802 | 같음 / 같음 |
+| veloGB10 VeloQ1 2.26 | 68.24 / 83.06 | 1.970 / 1.793 | 같음 / 같음 |
 | KREW compact-fast · mtp2 | 100.19 / 100.16 | 1.369 / 1.692 | 같음 / 같음 |
 | KREW channel-3 · dfauto | 112.85 / 95.90 | 1.232 / 1.739 | 같음 / 같음 |
 | KREW channel-3 · mtp2 | 108.17 / 95.31 | 1.272 / 1.738 | 같음 / 같음 |
 | KREW channel-4 · dfauto | 101.18 / 83.55 | 1.359 / 1.944 | 같음 / 같음 |
 | KREW coupled-4 · dfauto | 93.43 / 82.89 | 1.465 / 1.948 | 같음 / 같음 |
+| veloGB10 VeloQ1 3.35 | 71.13 / 65.65 | 1.905 / 2.196 | 같음 / 같음 |
 | KREW channel-4 · mtp2 | 99.77 / 92.31 | 1.375 / 1.793 | 같음 / 같음 |
 | KREW coupled-4 · mtp2 | 93.43 / 94.75 | 1.464 / 1.755 | 같음 / 같음 |
 | llama.cpp Q4 · MTP Q2 | 86.76 / 77.08 | 1.592 / 2.123 | 다름 / 다름 |
@@ -142,10 +154,13 @@
 | llama.cpp Q2 | 51.58 / 51.39 | 2.570 / 2.908 | 같음 / 같음 |
 | KREW 무손실 · mtp2 | 55.61 / 52.30 | 2.458 / 3.023 | 같음 / 같음 |
 | llama.cpp Q4 | 48.62 / 48.03 | 2.729 / 3.098 | 같음 / 같음 |
+| veloGB10 BF16 · DWarp | 36.67 / 32.99 | 3.668 / 4.277 | 같음 / 같음 |
 | KREW 무손실 · plain | 34.05 / 33.92 | 3.911 / 4.333 | 같음 / 같음 |
 | vLLM NVFP4 | 32.75 / 32.63 | 3.948 / 4.094 | 다름 / 다름 |
+| veloGB10 BF16 · MTP | 37.51 / 33.67 | 3.613 / 4.218 | 같음 / 같음 |
 | KREW 무손실 · classic | 30.33 / 29.95 | 4.360 / 4.825 | 같음 / 같음 |
 | Hibana NVFP4 | 30.93 / 30.78 | 4.178 / 4.335 | 같음 / 같음 |
+| veloGB10 BF16 | 25.21 / 24.85 | 5.228 / 5.520 | 같음 / 같음 |
 | Transformers | 12.68 / 12.45 | 10.259 / 11.125 | 같음 / 같음 |
 
 ## 파일 크기와 실행 옵션
@@ -166,6 +181,8 @@ RadixArk의 [Hibana용 리비전](https://huggingface.co/RadixArk/Qwen4-35B-A3B-
 [3비트 GPTQ 경로](https://huggingface.co/prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana/tree/4c786e3ed901beeb9f6b9c5f6fcf13f19f45fb68)는 NVFP4 본체에 별도 전문가 파일 80개를 더한다. 3.28125는 그 80개 파일이 나타내는 전문가만 분모로 한 값이다. 전체 모델이나 최대 실행 메모리에는 적용할 수 없다. [제작자의 설명](https://huggingface.co/prestonlogan/Qwen4-35B-A3B-Experts-W3-GPTQ-Hibana/blob/4c786e3ed901beeb9f6b9c5f6fcf13f19f45fb68/README.md)에 따르면 GPTQ 변환에 320개 입력과 373,207토큰을 썼다. 이 경로는 캘리브레이션 없이 가중치만 사용하는 KREW 실험과 구분한다.
 
 ### veloGB10의 저장 형식
+
+[같은 엔진 안에서 초안과 답변을 비교한 기록](community.md#velogb10의-초안과-출력-문자열)에서 BF16 세 설정은 282건의 응답 문자열이 일치했다. 이 엔진은 생성 ID를 반환하지 않아 ID 일치 열은 비워 뒀다.
 
 [원본 BF16](https://huggingface.co/Qwen/Qwen4-35B-A3B)과 [VeloQ1 2.26](https://huggingface.co/doth4580/Qwen4-35B-A3B-VeloQ1-2.26bpw), [VeloQ1 3.35](https://huggingface.co/doth4580/Qwen4-35B-A3B-VeloQ1-3.35bpw)의 [실제 파일](gb10-01/velo-sizes.json)을 검사했다. 두 VeloQ1 이름의 비트 수는 텍스트 전체의 비트 수와 다르다.
 

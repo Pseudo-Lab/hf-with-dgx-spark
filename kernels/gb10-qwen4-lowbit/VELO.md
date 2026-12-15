@@ -56,3 +56,4 @@ python velo_score.py --folder "$VELOCITY_WORK/graded"
 - 원본 파일을 쓰는 세 조건은 `--dense-dtype bf16 --kv-cache bf16 --ple-offload ssd`로 고정한다. `[pf8-on]` 로그는 [가중치 형식과 길이를 확인하기 전](https://github.com/sf-stav/veloGB10/blob/03c7d030119dffcb814a1f9d6a3dd51b496e1905/src/gpu/gemm_prefill.rs#L432-L440)에 찍히므로 로그만으로 FP8 실행으로 분류하지 않는다. 원본을 읽는 것과 모든 연산의 출력이 같은 것은 따로 검증한다.
 - 한국어 문항과 JSON은 끝까지 받은 응답 문자열 하나를 채점한다. 첫 토큰 ID를 추정하거나 텍스트를 재토큰화하지 않는다. `stop`이 있어야 완결된 JSON으로 인정한다.
 - 텍스트 가중치 수는 55,518,065,792개다. 40개 층의 전문가 파일, PLE 바이너리, 압축 테이블과 나머지 텍스트 텐서의 바이트를 센다. VeloQ1 파일 내부의 헤더와 정렬 여유가 포함된다. 토크나이저, MTP, 비전, 정수 버퍼, 별도 초안은 이 평균에서 뺀다. 전체 폴더 바이트는 별도다. 파일 크기로 실행 중 메모리 할당량을 추정하지 않는다.
+- [다섯 설정의 전체 결과](../../reports/qwen4-gb10/community.md#velogb10의-초안과-출력-문자열)에서 `vs_velo_bf16`은 초안을 끈 veloGB10 BF16과 비교한다. `same`은 공개 요청의 문자열 조각 배열 또는 채점 요청의 완성 문자열이 일치한 개수다. `same_stop_length`는 여기에 종료 사유와 서버의 출력 길이까지 일치해야 센다.

@@ -114,3 +114,23 @@ def test_reject_driver_and_smoke(variant):
     meta["config"]["flags"].pop()
     with pytest.raises(ValueError):
         score.checked_meta(meta)
+
+
+def test_compare_visible_text_is_separate_from_stop_and_length():
+    _, a = observation()
+    a.update(tag="tag", kind="code", input_sha256="1" * 64)
+    b = dict(a, stop="stop")
+    assert score.paired_strings([a], [b], "pieces_sha256") == {
+        "n": 1,
+        "same": 1,
+        "same_stop_length": 0,
+    }
+    assert not score.paired_strings(
+        [a], [dict(a, pieces_sha256="2" * 64)], "pieces_sha256"
+    )["same"]
+    with pytest.raises(ValueError):
+        score.paired_strings([a], [dict(b, tag="other")], "pieces_sha256")
+    with pytest.raises(ValueError):
+        score.paired_strings([a], [dict(b, ids_sha256="1" * 64)], "pieces_sha256")
+    with pytest.raises(ValueError):
+        score.paired_strings([a], [], "pieces_sha256")

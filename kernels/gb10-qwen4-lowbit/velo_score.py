@@ -347,15 +347,53 @@ def summary(raw, stock, answers, public, name):
     return out
 
 
+def paired_strings(control, selected, key):
+    """Compare visible responses under the same engine. Neither digest covers IDs."""
+    matched = same_stop_length = 0
+    for a, b in zip(control, selected, strict=True):
+        ev.check(a["ids_sha256"] == b["ids_sha256"], "Unpaired input")
+        if key == "pieces_sha256":
+            ev.check(all(a[k] == b[k] for k in IDENTITY), "Unpaired stream")
+        if a[key] == b[key]:
+            matched += 1
+            same_stop_length += (a["stop"], a["output_tokens"]) == (
+                b["stop"],
+                b["output_tokens"],
+            )
+    return {"n": len(control), "same": matched, "same_stop_length": same_stop_length}
+
+
+def compare_base(control, selected):
+    result = {
+        "public_pieces": paired_strings(
+            control["public"]["samples"],
+            selected["public"]["samples"],
+            "pieces_sha256",
+        )
+    }
+    for k in ("kmmlu", "checks"):
+        result[k + "_text"] = paired_strings(
+            control["quality"][k], selected["quality"][k], "text_sha256"
+        )
+    return result
+
+
 def collect(folder):
     stock = ev.read(ev.OUT / "reference.json")
     answers = ev.read(ev.OUT / "lossless-plus-answers.json")
     public = ev.read(ev.OUT.parent / "public-reference.json")["public"]
     data = {}
+    records = {}
     for name in probe.VARIANTS:
         path = folder / (name + ".json")
         if path.is_file():
-            data[name] = summary(ev.read(path), stock, answers, public, name)
+            records[name] = ev.read(path)
+            data[name] = summary(records[name], stock, answers, public, name)
+    if folder.resolve() == OUT.resolve():
+        ev.check(data.keys() == probe.VARIANTS.keys(), "Missing published variant")
+    if "bf16" in records:
+        for name, row in data.items():
+            row["vs_velo_bf16"] = compare_base(records["bf16"], records[name])
     ev.check(data, "Missing records")
     return data
 
