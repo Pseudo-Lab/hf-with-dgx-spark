@@ -45,6 +45,7 @@ CHECKS = (
     (LOWBIT, "expert_check.py", "--git", "--wide"),
     (LOWBIT, "public_panel.py", None),
     (LOWBIT, "head_check.py", "--git", "--grouped"),
+    (LOWBIT, "qkv_check.py", "--git"),
 )
 
 
