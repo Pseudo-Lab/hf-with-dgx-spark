@@ -22,7 +22,7 @@
 
 ## 첫 실험 · Qwen 4
 
-[GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md)
+[GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md) · [Hugging Face 배포 전 검사와 기여 후보](docs/hf-snapshot.md)
 
 ### 원본 출력을 유지하며 생성하기
 

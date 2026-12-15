@@ -16,6 +16,7 @@ CHECKS = (
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--projections"),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--hub-format"),
     (BASE.parent / "docs", "test_hf_benchmark.py", None),
+    (BASE.parent / "docs", "test_hf_snapshot.py", None),
     (ATTENTION, "summarize.py", None),
     (LOWBIT, "summarize.py", "--git"),
     (LOWBIT, "limits_check.py", None),

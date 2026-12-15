@@ -61,5 +61,11 @@ to the conditions above. Other supported inputs use eager PyTorch. The
 checked guarantee is local to this layer for the same inputs in eager
 inference. Other model operations and sampling can still change outputs.
 
-See the
-[project](https://github.com/Pseudo-Lab/hf-with-dgx-spark) for reproduction instructions.
+### GB10 measurements
+
+On one GB10, the median warm time for a 32-by-128 BF16 input fell from
+48.29 to 8.26 microseconds. Replacing this layer alone reduced the time
+to generate 32 tokens by 1.55% and 1.51% on the two test prompts.
+The GB10 version matched all 117,719,040 inspected layer outputs bitwise.
+See the [full-model measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/single.md)
+and [reproduction guide](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/kernels/gb10-rmsnorm-gated/README.md).

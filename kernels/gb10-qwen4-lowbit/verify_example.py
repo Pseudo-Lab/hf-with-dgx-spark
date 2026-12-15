@@ -44,10 +44,9 @@ def check_chat(path):
 
 
 def native(root):
+    import record
     import torch
     from transformers import BatchEncoding
-
-    import record
 
     record.setup()
     source = BatchEncoding(
@@ -60,11 +59,17 @@ def native(root):
 
 
 def candidate(root, packages):
-    import torch
     from kernels import get_local_kernel
 
     def local(name):
         return get_local_kernel((packages / name / "build").resolve())
+
+    return run_with(root, local)
+
+
+def run_with(root, local):
+    """Use the same decoder with a local build or an offline snapshot."""
+    import torch
 
     low = local("gb10-qwen4-lowbit")
     attn = local("gb10-qwen4-attention")

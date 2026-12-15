@@ -161,3 +161,16 @@ prompt. The optional `screen_head=True` uses conservative bounds to skip
 rows during greedy selection. Requesting full logits evaluates all rows.
 The setup checks and regression results apply to the supported model,
 environment and tested cases.
+
+### GB10 measurements
+
+The [full-model measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/rust.md)
+separate the contribution of each kernel from the combined decoder.
+With the last example's settings, private gate and sparse attention
+projections raised aggregate decode throughput from 66.39 to 66.77
+tokens/s (+0.57%) on one GB10 and cost 178.2 MiB of extra storage.
+All 192 timed sequences across four configurations and two passes
+matched greedy Transformers (24 batch-one inputs per pass, 512 tokens).
+The [repeat measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/public-panel.md) show why the paired change
+within a process matters. Separate runs can differ by more than 1%. See the [run instructions](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/kernels/gb10-qwen4-lowbit/README.md)
+and [answer quality study](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/answer-changes.md).

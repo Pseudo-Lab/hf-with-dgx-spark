@@ -67,7 +67,7 @@ hooks or sharing streams. The separate gated RMSNorm package is optional.
 
 Bit comparisons cover the pinned backend and tested inputs. New versions,
 other attention implementations and sampling configurations need independent
-verification. See the [reproduction guide](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/main/kernels/gb10-qwen4-attention).
+verification. See the [reproduction guide](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/kernels/gb10-qwen4-attention/README.md).
 
 For Qwen4 windows whose group count does not exceed its selection budget
 of 512, the mask can be formed directly from live token ranks. The separate
@@ -96,4 +96,12 @@ bounded decode. Retest when changing the backend or checkpoint.
 The optional prefill kernels consume group bits directly in BF16 attention
 and prepare Gated DeltaNet systems in FP32. The unit-triangular solver
 uses the observed eight-row reduction order. These kernels depend on the
-pinned algorithms. See PREFILL.md for gates, limits and reproduction.
+pinned algorithms. See the [prefill guide](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/kernels/gb10-qwen4-attention/PREFILL.md) for gates, limits and reproduction.
+
+### GB10 measurements
+
+On a single GB10, replacing only the six attention operations reduced
+the time to generate 32 tokens by 9.86% for a 49-token Korean prompt and
+11.56% for an 847-token code prompt. This comparison used batch size one
+without graph replay. The [measurements and bit checks](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/attention.md)
+also cover the optional decoder optimizations separately.

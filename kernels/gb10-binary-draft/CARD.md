@@ -87,3 +87,13 @@ with torch.inference_mode():
     op = api.prepare_mtp_projection(w, bits=8)
     assert op(x).shape == (1, 8192)
 ```
+
+### GB10 measurements
+
+On one GB10, replacing just the two-bit vocabulary search with Rust
+W1A8 raised aggregate decode throughput from 61.67 to 62.43 tokens/s
+(+1.24%). Across 192 batch-one requests of 512 tokens, the verified token
+sequences matched greedy Transformers. This measures the full speculative
+decoder. Individual proposals can differ or be rejected.
+See the [controlled comparison](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/rust.md)
+and [reproduction guide](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/kernels/gb10-binary-draft/README.md).
