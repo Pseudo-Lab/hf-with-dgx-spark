@@ -142,3 +142,56 @@ def test_bad_mtp_bits(kernel, bits):
     mod = SimpleNamespace(prepare_mtp_projection=object, BinaryDraft=object)
     with pytest.raises(ValueError, match="Packed MTP"):
         kernel.load_mtp(None, projection_bits=bits, binary=mod)
+
+
+def test_wide_policy(kernel):
+    advance = kernel.draft.branch
+    for n in range(1, 8):
+        assert advance(0.45, n, n, depth=7) == n
+        assert advance(0.44999, n, n, depth=7) == max(1, n - 1)
+        assert advance(1.0, n, n, depth=7) == n
+        for invalid in (-1, 1.00001, float("nan"), float("inf")):
+            assert advance(invalid, n, 7, depth=7) == max(1, n - 1)
+        if n < 7:
+            assert advance(0.74999, n, n + 1, depth=7) == n
+            assert advance(0.75, n, n + 1, depth=7) is None
+    for n, budget, depth in [(0, 1, 7), (1, 0, 7), (1, 6, 6), (1, 7, 5), (7, 8, 7)]:
+        with pytest.raises(ValueError):
+            advance(0.99, n, budget, depth=depth)
+
+
+@pytest.mark.parametrize("room", range(2, 11))
+def test_wide_budget(kernel, room):
+    last = torch.zeros((1, 1), dtype=torch.long)
+    inputs = []
+
+    def predict(take):
+        inputs.append(take)
+        last.fill_(len(inputs))
+        return torch.tensor(1.0)
+
+    stub = SimpleNamespace(
+        depth=7,
+        last=last,
+        predict=predict,
+        guesses=torch.empty((7, 1), dtype=torch.long),
+    )
+    ids, count = kernel.draft.Adaptive.propose(stub, 8, room)
+    assert count == min(room - 1, 7)
+    assert inputs == [8] + [0] * (count - 1)
+    assert ids.flatten().tolist() == list(range(1, count + 1))
+
+
+def test_seven_is_not_always_parallel():
+    runner = SimpleNamespace(checked=[6, 7], drafted=[7, 7], accepted=[6, 1])
+    row = accelerated.coverage(runner, 7, 10)
+    row.update(output_tokens=10, projected=15)
+    out = greedy_check.coverage([row], 7, True, mtp_wide=True)
+    assert out["proposals"] == 14 and out["verified_proposals"] == 13
+    assert out["by_depth"] == [0, 0, 0, 0, 0, 1, 1]
+    with pytest.raises(ValueError):
+        greedy_check.coverage([row], 7, True)
+    with pytest.raises(ValueError):
+        greedy_check.coverage([row], 5, True, mtp_wide=True)
+    with pytest.raises(ValueError):
+        greedy_check.coverage([row | {"drafted": [[6, 6, 2]]}], 7, True, mtp_wide=True)

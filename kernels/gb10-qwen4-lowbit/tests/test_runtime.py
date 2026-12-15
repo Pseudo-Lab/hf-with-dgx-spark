@@ -104,7 +104,7 @@ def test_incomplete_projections_cannot_draft(dense):
     api.interleave_.assert_called_once_with(model)
 
 
-@pytest.mark.parametrize("mtp", [1, 2, 3, "auto"])
+@pytest.mark.parametrize("mtp", [1, 2, 3, "auto", "wide"])
 def test_binary_proposals(monkeypatch, mtp):
     pkg = Mock()
     monkeypatch.setattr(generate, "package", pkg)
@@ -112,7 +112,10 @@ def test_binary_proposals(monkeypatch, mtp):
     target = SimpleNamespace(_gb10_dense="extended")
     kw = generate.options(api, target, config(mtp=mtp, rust_draft=True))
     pkg.assert_called_once_with("gb10-binary-draft")
-    extra = {"depth": 5, "adaptive": True} if mtp == "auto" else {"depth": mtp}
+    if mtp in ("auto", "wide"):
+        extra = {"depth": 7 if mtp == "wide" else 5, "adaptive": True}
+    else:
+        extra = {"depth": mtp}
     api.load_mtp.assert_called_once_with(
         Path("target"), binary=pkg.return_value, **extra
     )
@@ -223,17 +226,22 @@ def test_expert_mode():
 
 
 @pytest.mark.parametrize("bits", [(8, 4), [4, 4], (8, 8), (4, 8)])
-def test_packed_mtp(monkeypatch, bits):
+@pytest.mark.parametrize("choice,depth", [("auto", 5), ("wide", 7)])
+def test_packed_mtp(monkeypatch, bits, choice, depth):
     api = kernel()
     target = SimpleNamespace(_gb10_dense="extended")
     mod = object()
     monkeypatch.setattr(generate, "package", lambda name: mod)
     actual = generate.options(
-        api, target, config(mtp="auto", rust_draft=True, mtp_bits=bits)
+        api, target, config(mtp=choice, rust_draft=True, mtp_bits=bits)
     )
     api.prepare_.assert_called_once_with(target)
     api.load_mtp.assert_called_once_with(
-        Path("target"), depth=5, adaptive=True, binary=mod, projection_bits=tuple(bits)
+        Path("target"),
+        depth=depth,
+        adaptive=True,
+        binary=mod,
+        projection_bits=tuple(bits),
     )
     assert actual["draft"] is api.load_mtp.return_value
 

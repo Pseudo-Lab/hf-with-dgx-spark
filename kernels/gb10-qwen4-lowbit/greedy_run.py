@@ -35,6 +35,7 @@ def restricted(runner, source, limit, depth, fixed=False):
         ],
         depth,
         runner.head is not None,
+        mtp_wide=depth == 7 and getattr(runner, "drafted", None) is not None,
     )
     return ids
 

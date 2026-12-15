@@ -118,13 +118,13 @@ def proposals(rows, depth, adaptive=False, *, mtp_auto=False):
     """Verify the measured depth distribution against actual committed IDs."""
     stats = coverage(rows, depth)
     if mtp_auto:
-        ev.check(depth == 5 and not adaptive, "Invalid adaptive MTP mode")
+        ev.check(depth in (5, 7) and not adaptive, "Invalid adaptive MTP mode")
         stats["proposals"] = 0
     if not depth:
         return stats
     allowed = (1, 2, 3, 5, 7) if adaptive else (depth,)
     if mtp_auto:
-        allowed = range(1, 6)
+        allowed = range(1, depth + 1)
     by_width = [0] * depth
     for row in rows:
         hist = [0] * (depth + 1)

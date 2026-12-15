@@ -96,8 +96,11 @@ def boundary_record(entry):
     }
 
 
-def coverage(rows, depth, screened):
-    result = history.proposals(rows, depth, depth == 7, mtp_auto=depth == 5)
+def coverage(rows, depth, screened, *, mtp_wide=False):
+    ev.check(not mtp_wide or depth == 7, "Unexpected wide MTP depth")
+    result = history.proposals(
+        rows, depth, depth == 7 and not mtp_wide, mtp_auto=depth == 5 or mtp_wide
+    )
     for row in rows:
         screened_rows = row["single_steps"] + sum(
             (k + 1) * n for k, _, n in row.get("checked", ())
