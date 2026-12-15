@@ -61,3 +61,31 @@ def test_corrupt_projection(kind, k):
         row["runs"]["rust"][k] = "0" * 64
     with pytest.raises(ValueError):
         list(g.validate(record, kind, base))
+
+
+def test_sustained_units():
+    sample, base = group("shared")
+    short = list(g.validate(sample, "shared", base))
+    for case in sample["cases"]:
+        for run in case["runs"].values():
+            run["ms"] = [x * 8 for x in run["ms"]]
+    long = list(g.validate(sample, "shared", base, replays=g.STEADY_REPLAYS))
+    assert long == short
+
+
+@pytest.mark.parametrize(
+    "key", ["control", "input", "routing", "source", "side", "warm_pairs", "earlier"]
+)
+def test_wrong_steady_workload(key):
+    from copy import deepcopy
+
+    group_row, _ = group("shared")
+    first = {"groups": [group_row], "verified": "0" * 64}
+    second = {"groups": [deepcopy(group_row)], "earlier": "0" * 64, "warm_pairs": 256}
+    g.same_work(second, first)
+    row = second if key in second else second["groups"][0]
+    if key not in row:
+        row = row["cases"][2]
+    row[key] = None
+    with pytest.raises(ValueError):
+        g.same_work(second, first)

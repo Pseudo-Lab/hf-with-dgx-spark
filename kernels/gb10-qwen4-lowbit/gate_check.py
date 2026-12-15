@@ -11,6 +11,8 @@ import retrieval_check
 
 OUT = ev.OUT.parent / "gate-tiles"
 SOURCES = timing.SOURCES | {"gate_check.py", "gate_tiles.py"}
+WARM_PAIRS = 256
+STEADY_REPLAYS = 32
 INDEXED = (3, 7, 11, 15, 23, 27, 35, 39)
 SHAPES = {
     "shared": (timing.LAYERS, 256),
@@ -19,7 +21,7 @@ SHAPES = {
 }
 
 
-def validate(record, kind, base):
+def validate(record, kind, base, *, replays=timing.REPLAYS):
     layers, tail = SHAPES[kind]
     side = record["side"]
     count = len(layers) * (1024 + tail) * 2048
@@ -56,15 +58,47 @@ def validate(record, kind, base):
             d,
             rows * ((512 if shared else 1024) + tail),
             rows * 8 if shared else 0,
-            *timing.times(case),
+            *timing.times(case, replays=replays),
         )
 
 
-def report(data, reference, *, git):
+def same_work(data, earlier):
+    ev.check(
+        data["earlier"] == earlier["verified"] and data["warm_pairs"] == WARM_PAIRS,
+        "Wrong warmup or comparison",
+    )
+    for current, previous in zip(data["groups"], earlier["groups"], strict=True):
+        for field in (
+            "kind",
+            "layers",
+            "columns",
+            "source",
+            "restored",
+            "bytes",
+            "side",
+        ):
+            ev.check(current[field] == previous[field], "Changed projection layout")
+        for new, old in zip(current["cases"], previous["cases"], strict=True):
+            ev.check(
+                all(new[k] == old[k] for k in ("width", "input", "control", "routing")),
+                "Changed input, route or reference",
+            )
+
+
+def report(data, reference, *, git, earlier=None):
+    if earlier is not None:
+        report(earlier, reference, git=git)
+        same_work(data, earlier)
+    else:
+        ev.check(
+            not {"warm_pairs", "earlier"} & data.keys(), "Missing earlier measurements"
+        )
     retrieval_check.provenance(data, reference, SOURCES, git, builds=(ev.HERE,))
     ev.check(
         data["rounds"] == timing.ROUNDS == timing.lanes.ROUNDS
-        and data["replays"] == timing.REPLAYS == timing.lanes.REPEATS
+        and timing.REPLAYS == timing.lanes.REPEATS
+        and data["replays"]
+        == (STEADY_REPLAYS if earlier is not None else timing.REPLAYS)
         and len(INDEXED) == len(timing.LAYERS),
         "Changed timing schedule",
     )
@@ -87,7 +121,7 @@ def report(data, reference, *, git):
         ]
     )
     for record, kind in zip(data["groups"], SHAPES, strict=True):
-        out.writerows(validate(record, kind, prior["cases"]))
+        out.writerows(validate(record, kind, prior["cases"], replays=data["replays"]))
     return text.getvalue()
 
 
@@ -97,11 +131,18 @@ if __name__ == "__main__":
     cli.add_argument("--records", type=Path, default=ev.OUT)
     cli.add_argument("--git", action="store_true")
     cli.add_argument("--write", action="store_true")
+    cli.add_argument(
+        "--steady", action="store_true", help="Check the sustained comparison"
+    )
+    cli.add_argument("--short", type=Path, default=OUT)
     a = cli.parse_args()
+    if a.steady and a.folder == OUT:
+        a.folder = OUT / "steady"
     summary = report(
         ev.read(a.folder / "gates.json"),
         ev.read(a.records / "reference.json"),
         git=a.git,
+        earlier=ev.read(a.short / "gates.json") if a.steady else None,
     )
     path = a.folder / "summary.csv"
     if a.write:

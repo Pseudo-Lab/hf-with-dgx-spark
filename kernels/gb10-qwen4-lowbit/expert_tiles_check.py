@@ -78,7 +78,7 @@ def paired_times(prior, current):
     )
 
 
-def times(record, order=ORDER):
+def times(record, order=ORDER, *, replays=REPLAYS):
     values = record["runs"]
     ev.check(set(values) == set(order), "Missing projection")
     if order == TRIPLE:
@@ -93,7 +93,7 @@ def times(record, order=ORDER):
             "Incomplete timings",
         )
     prior, current = (values[key]["ms"] for key in ORDER)
-    scale = 1000 / (REPLAYS * len(LAYERS))
+    scale = 1000 / (replays * len(LAYERS))
     row = (
         round(median(prior) * scale, 4),
         round(median(current) * scale, 4),
