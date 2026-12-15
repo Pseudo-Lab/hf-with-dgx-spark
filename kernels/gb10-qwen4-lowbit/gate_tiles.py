@@ -63,7 +63,18 @@ def route_digest(rows, moe=None):
     return lanes.digest(values)
 
 
-def measure(moe, layers, items, kind, table, d):
+def steady_ms(graph):
+    start = torch.cuda.Event(enable_timing=True)
+    end = torch.cuda.Event(enable_timing=True)
+    start.record()
+    for _ in range(audit.STEADY_REPLAYS):
+        graph.replay()
+    end.record()
+    end.synchronize()
+    return start.elapsed_time(end)
+
+
+def measure(moe, layers, items, kind, table, d, *, steady):
     shared = kind == "shared"
     ranked = kind == "ranked"
 
@@ -105,9 +116,16 @@ def measure(moe, layers, items, kind, table, d):
             ev.check(
                 route_digest(outputs, moe) == votes, "Expert order or weights changed"
             )
+    if steady:
+        # Warm both paths symmetrically after all setup and correctness checks.
+        for _ in range(audit.WARM_PAIRS):
+            for graph, _ in graphs.values():
+                graph.replay()
+        torch.cuda.synchronize()
+    timer = steady_ms if steady else lanes.elapsed
     for order in timing.sequences(timing.ORDER):
         for k in order:
-            intervals[k].append(lanes.elapsed(graphs[k][0]))
+            intervals[k].append(timer(graphs[k][0]))
     return {
         "width": d,
         "input": lanes.digest(xs),
@@ -137,6 +155,14 @@ def run(args):
     binding = mod.qualify(torch.device("cuda:0"))
     table = F.silu(torch.arange(65536, device="cuda").short().view(torch.bfloat16))
     data.update(rounds=timing.ROUNDS, replays=timing.REPLAYS, groups=[])
+    earlier = None
+    if args.steady is not None:
+        earlier = ev.read(args.steady / "gates.json")
+        data.update(
+            replays=audit.STEADY_REPLAYS,
+            warm_pairs=audit.WARM_PAIRS,
+            earlier=earlier["verified"],
+        )
     for kind, (layers, tail) in audit.SHAPES.items():
         reader = api.loader._Shards(args.root)
         items = []
@@ -160,13 +186,18 @@ def run(args):
             "bytes": sum(w.nbytes for _, _, w in items),
             "side": sum(w.literals.nbytes for _, _, w in items),
             "cases": [
-                measure(moe, layers, items, kind, table, d) for d in timing.lanes.WIDTHS
+                measure(moe, layers, items, kind, table, d, steady=earlier is not None)
+                for d in timing.lanes.WIDTHS
             ],
         }
         print(kind, record["bytes"], flush=True)
         data["groups"].append(record)
     data["verified"] = ev.fingerprint(data)
-    print(audit.report(data, ev.read(args.records / "reference.json"), git=True))
+    print(
+        audit.report(
+            data, ev.read(args.records / "reference.json"), git=True, earlier=earlier
+        )
+    )
     r.save(path, data)
 
 
@@ -175,4 +206,10 @@ if __name__ == "__main__":
     cli.add_argument("root", type=Path)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--records", type=Path, default=ev.OUT)
+    cli.add_argument(
+        "--steady",
+        type=Path,
+        metavar="FIRST",
+        help="Warm both paths and compare with gates.json in FIRST",
+    )
     run(cli.parse_args())

@@ -54,9 +54,22 @@ def query(worker, tensors, limit, *, full, fixed):
     return tokens, saved, worker.slots, worker.arrivals
 
 
-def prove(worker, width, inputs, questions, first, natural, traces, answers):
+def prove(
+    worker,
+    width,
+    inputs,
+    questions,
+    first,
+    natural,
+    traces,
+    answers,
+    *,
+    schedule=check.groups,
+):
     records = []
-    for indices in check.groups(0, width):
+    expected = []
+    for indices in schedule(0, width):
+        expected.extend(traces[j] for j in indices)
         xs = [inputs[j].input_ids for j in indices]
         ids, mats, slots, _ = query(worker, xs, check.COUNT, full=True, fixed=True)
         for x, tokens, logits, slot in zip(xs, ids, mats, slots, strict=True):
@@ -71,14 +84,15 @@ def prove(worker, width, inputs, questions, first, natural, traces, answers):
             trace = boundary.stats(tokens, raw, scores, x, state)
             trace["ids_sha256"] = accuracy.digest(x[0].tolist())
             records.append(trace)
-    study.equal(records, traces, "fixed logits, scores, outputs and private state")
+    study.equal(records, expected, "fixed logits, scores, outputs and private state")
     quizzes = [None] * check.N
-    for indices in check.groups(1, width):
+    for indices in schedule(1, width):
         xs = [questions[j] for j in indices]
         ids, mats, _, _ = query(worker, xs, 32, full=True, fixed=False)
         for j, tokens, logits in zip(indices, ids, mats, strict=True):
             raw = torch.cat(logits).view(len(tokens), ev.V).float()
             quizzes[j] = answer_trace.row(raw, tokens, first[j], natural[j])
+            study.equal(quizzes[j], answers[j], "natural output at this slot")
         # Also test different stop lengths through ID-only screening.
         fast, _, _, _ = query(worker, xs, 32, full=False, fixed=False)
         study.equal(fast, ids, "early EOS on the greedy head")
