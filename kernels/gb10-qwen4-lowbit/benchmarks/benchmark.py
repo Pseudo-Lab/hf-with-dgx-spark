@@ -1,8 +1,9 @@
-"""Single-token Qwen4 gate/up projection on eight selected experts."""
+"""GB10 projections and greedy selection on synthetic Qwen4-shaped inputs."""
 
 import importlib
 
 import torch
+import torch.nn.functional as F
 from kernels.benchmark import Benchmark
 
 
@@ -29,11 +30,7 @@ class RoutedProjection(Benchmark):
 
     def _check(self, run):
         run()
-        ref = self.verify_lossless()
-        if self.out.dtype != ref.dtype or not torch.equal(
-            ref.view(torch.int16), self.out.view(torch.int16)
-        ):
-            raise RuntimeError("BF16 projection mismatch")
+        _check_projection(self.out, self.verify_lossless())
 
     @torch.inference_mode()
     def setup_rust_exponents(self):
@@ -73,3 +70,148 @@ class RoutedProjection(Benchmark):
 
     benchmark_w3 = benchmark_w4 = benchmark_lossless
     verify_w3 = verify_w4 = verify_rust_exponents = verify_lossless
+
+
+def _linear(x, weight):
+    # Match one-token cuBLAS, even in the 16-request case.
+    return torch.cat([F.linear(t, weight) for t in x.split(1)])
+
+
+def _check_projection(got, reference):
+    if (
+        got.shape != reference.shape
+        or got.dtype != torch.bfloat16
+        or reference.dtype != got.dtype
+        or not torch.equal(got.view(torch.int16), reference.view(torch.int16))
+    ):
+        raise RuntimeError("BF16 projection mismatch")
+
+
+class LinearAttention(Benchmark):
+    bitwise_verification = True
+    seed = 741
+
+    @torch.inference_mode()
+    def _setup(self, width):
+        mod = importlib.import_module(self.kernel.__name__ + ".qkv")
+        self.x = torch.randn(width, 2048, dtype=torch.bfloat16, device=self.device)
+        raw = torch.randn(mod.QKV.shape, device=self.device).mul_(0.03125).bfloat16()
+        raw[:, 0].zero_()
+        raw[0, 2, 17::128] *= 2**18
+        self.ref = raw.view(-1, 2048)
+        self.weights = mod.QKV(raw, mod.qualify(raw.device))
+        self.benchmark_qkv3()
+        _check_projection(self.out, self.verify_qkv3())
+
+    def setup_qkv3(self):
+        self._setup(3)
+
+    def setup_qkv16(self):
+        self._setup(16)
+
+    @torch.inference_mode()
+    def benchmark_qkv3(self):
+        self.out = self.weights.linear(self.x)
+
+    @torch.inference_mode()
+    def verify_qkv3(self):
+        return _linear(self.x, self.ref)
+
+    benchmark_qkv16 = benchmark_qkv3
+    verify_qkv16 = verify_qkv3
+
+
+class SharedProjection(Benchmark):
+    bitwise_verification = True
+    seed = 187
+
+    @torch.inference_mode()
+    def _setup(self, width, tail):
+        mod = importlib.import_module(self.kernel.__name__ + ".gate_kv")
+        self.x = torch.randn(width, 2048, device=self.device, dtype=torch.bfloat16)
+        raw = (
+            torch.randn(1024 + tail, 2048, device=self.device).mul_(0.015625).bfloat16()
+        )
+        raw[0, :128] = 0
+        raw[1, ::32] *= 2**-14
+        self.ref = raw.split((512, 512, tail))
+        self.table = None
+        if tail == 256:
+            bits = torch.arange(65536, device=self.device).short().view(torch.bfloat16)
+            self.table = F.silu(bits)
+        self.weights = mod.Rows(raw, mod.qualify(raw.device))
+        self.benchmark_gate3()
+        _check_projection(self.out, self.verify_gate3())
+
+    def setup_gate3(self):
+        self._setup(3, 256)
+
+    def setup_kv8(self):
+        self._setup(8, 128)
+
+    def setup_index8(self):
+        self._setup(8, 640)
+
+    @torch.inference_mode()
+    def benchmark_gate3(self):
+        # The CLI expects a single tensor. Include both outputs in its check.
+        self.out = torch.cat(self.weights.project(self.x, self.table), dim=-1)
+
+    @torch.inference_mode()
+    def verify_gate3(self):
+        a, b, c = (_linear(self.x, w) for w in self.ref)
+        if self.table is not None:
+            return torch.cat((F.silu(a) * b, c), dim=-1)
+        return torch.cat((a, b, c), dim=-1)
+
+    benchmark_kv8 = benchmark_index8 = benchmark_gate3
+    verify_kv8 = verify_index8 = verify_gate3
+
+
+class FirstMaximum(Benchmark):
+    """Compare output token IDs, never the deliberately masked full tensor."""
+
+    bitwise_verification = True
+    seed = 113981
+
+    @torch.no_grad()
+    def setup_screen4(self):
+        raw = torch.randn(248320, 2048, device=self.device).mul_(0.02).bfloat16()
+        raw[128:130, 0] = 16
+        raw[10:12, 1] = 16
+        raw[248044, 1] = raw[248046, 1] = 32
+        self.x = torch.randn(3, 2048, device=self.device, dtype=raw.dtype)
+        self.x[:2].zero_()
+        self.x[0, 0] = self.x[1, 1] = 1
+        weight = self.kernel.lossless.encode(raw.view(97, 2560, 2048))
+        self.kernel.lanes.transform(weight)
+        self.index = self.kernel.winner.Index(weight, gain=raw[:4].flatten().clone())
+        self.ref = raw
+        self.benchmark_screen4()
+        gold = _linear(self.x, self.ref)
+        alive = self.scores.isfinite()
+        if int(self.kept) != int(alive.sum()):
+            raise RuntimeError("Incorrect count of finite BF16 scores")
+        _check_projection(self.scores[alive], gold[alive])
+        ids = self._choose(gold)
+        if ids[:, :2].tolist() != [[128, 248044], [128, 10]] or not torch.equal(
+            self.out, ids
+        ):
+            raise RuntimeError("Ties or end-of-sequence choices changed")
+
+    @staticmethod
+    def _choose(scores):
+        x = scores.float()
+        ids = x.argmax(-1)
+        x[:, 248044] = -torch.inf
+        x[:, 248046] = -torch.inf
+        return torch.stack((ids, x.argmax(-1)))
+
+    @torch.inference_mode()
+    def benchmark_screen4(self):
+        self.scores, self.kept = self.index.masked(self.x)
+        self.out = self._choose(self.scores)
+
+    @torch.inference_mode()
+    def verify_screen4(self):
+        return self._choose(_linear(self.x, self.ref))
