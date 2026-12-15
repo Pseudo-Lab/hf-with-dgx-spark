@@ -165,3 +165,50 @@ def test_qualify(gb10):
     device = torch.device("cuda", torch.cuda.current_device())
     exp, _ = load(gb10, device)
     assert exp.qualify(device) is not None
+
+
+def test_all_escape_prefixes(gb10, same):
+    """Exercise every incoming rank, four-byte mask and escape nibble.
+
+    Reach both ends of a half-tile including the 32-weight split.
+    When rank + popcount(mask) > 8 the group must use the side table.
+    """
+    m, k = 2048, 512
+    device = torch.device("cuda", torch.cuda.current_device())
+    exp, binding = load(gb10, device)
+    case = torch.arange(9 * 16 * 4 * 16, device=device, dtype=torch.int32)
+    rank = case % 9
+    mask = (case // 9) % 16
+    offset = torch.tensor([8, 28, 32, 60], device=device)[(case // 144) % 4]
+    roll = case // 576
+    column = torch.arange(64, device=device, dtype=torch.int32)
+    relative = column[None, :] - offset[:, None]
+    marked = (column[None, :] < rank[:, None]) | (
+        (relative >= 0)
+        & (relative < 4)
+        & ((mask[:, None] >> relative.clamp(0, 3)) & 1).bool()
+    )
+    index = marked.int().cumsum(1) - 1
+    digit = (index + roll[:, None]) & 15
+    rare = torch.where(digit < 12, digit + 105, digit + 112)
+    exponents = torch.full((m * k // 64, 64), 120, device=device, dtype=torch.int32)
+    exponents[: len(case)] = torch.where(marked, rare, 117 + column % 7)
+    word = (exponents << 7) | column | ((column & 1) << 15)
+    # Inverse of the lane permutation in components().
+    raw = (
+        word.short()
+        .view(-1, 32, 16, 4)
+        .transpose(1, 2)
+        .reshape(-1, k // 128, 8, 2, 8, 4, 2, 2)
+        .permute(0, 3, 4, 1, 2, 6, 5, 7)
+        .reshape(1, m, k)
+        .view(torch.bfloat16)
+    )
+    obj = exp.Exponents(raw, binding)
+    assert obj.literals.size(0) == int((marked.sum(1) > 8).sum())
+    same(obj.restore(), raw)
+    # The unfolded MMA path consumes the same stream of escapes.
+    ids = torch.zeros((1, 8), device=device, dtype=torch.long)
+    x = torch.randn(8, k, device=device, dtype=raw.dtype)
+    expected = torch.bmm(raw[ids[0]], x[:, :, None]).squeeze(-1)
+    same(obj.project(x, ids), expected)

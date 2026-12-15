@@ -150,3 +150,61 @@ def test_tile_plan():
     data["runs"]["rust"]["ms"][3] = float("inf")
     with pytest.raises(ValueError, match="timings"):
         tiles.times(data)
+
+
+def test_three_way_pairing():
+    from collections import Counter
+
+    import expert_tiles_check as tiles
+
+    scheduled = list(tiles.sequences(tiles.TRIPLE))
+    assert len(scheduled) == 12
+    assert len(set(scheduled)) == 6
+    for col in zip(*scheduled, strict=True):
+        assert Counter(col) == dict.fromkeys(tiles.TRIPLE, 4)
+    entry = {
+        "control": "x",
+        "order": [list(seq) for seq in scheduled],
+        "runs": {
+            "prior": {"ms": [2.0] * 12, "output": "x"},
+            "earlier": {"ms": [3.0] * 12, "output": "x"},
+            "rust": {"ms": [1.0] * 12, "output": "x"},
+        },
+    }
+    assert tiles.times(entry, tiles.TRIPLE) == (
+        62.5,
+        31.25,
+        2.0,
+        2.0,
+        2.0,
+        12,
+        93.75,
+        3.0,
+        3.0,
+        3.0,
+        12,
+    )
+    with pytest.raises(ValueError, match="order"):
+        tiles.times(entry | {"order": entry["order"][:-1]}, tiles.TRIPLE)
+    entry["runs"]["earlier"]["output"] = "y"
+    with pytest.raises(ValueError, match="output"):
+        tiles.times(entry, tiles.TRIPLE)
+
+
+def test_previous_revision():
+    import expert_tiles_check as tiles
+
+    meta = {
+        "kernel-builder": {"commit": "a" * 40},
+        "kernel": {"commit": tiles.PREVIOUS, "dirty": False},
+    }
+    new = meta | {"kernel": {"commit": "b" * 40, "dirty": False}}
+    data = {"previous": meta, "build": {tiles.ev.HERE.name: new}}
+    tiles.previous_build(data)
+    for bad in (
+        new,
+        meta | {"kernel": {**meta["kernel"], "dirty": True}},
+        meta | {"kernel-builder": {"commit": "a" * 38}},
+    ):
+        with pytest.raises(ValueError, match="earlier"):
+            tiles.previous_build(data | {"previous": bad})

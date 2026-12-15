@@ -135,7 +135,7 @@ class Exponents(torch.nn.Module):
             ):
                 raise ValueError("Invalid internal expert slots")
         out = self._output(x, n)
-        warps = (1 if n == 8 else 4) if self.suffix == "up" else 8
+        warps = 4 if self.suffix == "up" else 8
         _, functions, launch = self.binding
         launch(
             functions["exp_" + self.suffix],
@@ -161,10 +161,10 @@ class Exponents(torch.nn.Module):
         _, functions, launch = self.binding
         shift = int(self.suffix == "down")
         for job, size, warps in (
-            (0, "one", 4),
-            (1, "short", 1 if shift else 8),
+            (0, "one", 8),
+            (1, "short", 4 if shift else 2),
             (2 + shift, "mid", 8),
-            (4 + shift, "long", 2 if shift else 1),
+            (4 + shift, "long", 1),
         ):
             if sizes[job]:
                 name = f"exp_{size}_{self.suffix}"
