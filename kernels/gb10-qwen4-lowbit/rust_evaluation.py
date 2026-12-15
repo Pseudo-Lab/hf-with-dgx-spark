@@ -22,7 +22,7 @@ import study
 import verify_weights
 
 
-def collect(runner, tok, cases, gold):
+def collect(runner, tok, cases, gold, depth):
     buffer = torch.empty(64 * 2**20, dtype=torch.uint8, device="cpu")
     records = []
     start = r.clock()
@@ -39,7 +39,7 @@ def collect(runner, tok, cases, gold):
                 "logits_sha256": item["logits_sha256"],
                 "output_tokens": len(ids),
                 "projected": runner.head.projected - before,
-                **accelerated.coverage(runner, 5, len(ids)),
+                **accelerated.coverage(runner, depth, len(ids)),
             }
         )
         if (i + 1) % 25 == 0:
@@ -47,15 +47,15 @@ def collect(runner, tok, cases, gold):
     return records
 
 
-def time_ids(runner, tok, cases, gold):
+def time_ids(runner, tok, cases, gold, depth):
     for inputs in r.inputs(tok).values():
-        response_time.one(runner, inputs.input_ids, 32, 5, runner.head)
+        response_time.one(runner, inputs.input_ids, 32, depth, runner.head)
     records = []
     start = r.clock()
     for i, (case, expected) in enumerate(zip(cases, gold, strict=True)):
         task, _, _, prompt, _ = case
         ids = r.q.encode(tok, prompt).input_ids
-        row = response_time.one(runner, ids, holdout.LIMITS[task], 5, runner.head)
+        row = response_time.one(runner, ids, holdout.LIMITS[task], depth, runner.head)
         row["ids_sha256"] = accuracy.digest(ids[0].tolist())
         response_check.match([row], [expected])
         records.append(row)
@@ -65,6 +65,8 @@ def time_ids(runner, tok, cases, gold):
 
 
 def run(a):
+    depth = 7 if a.wide else 5
+    a.experts = a.experts or a.wide
     file = a.out / "rust.json"
     ev.check(not file.exists(), "Choose a fresh output")
     r.setup()
@@ -76,6 +78,7 @@ def run(a):
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         profile="lossless-plus",
         draft="rust-mtauto",
+        depth=depth,
         inputs=holdout.INPUT_SHA,
         control=baseline["verified"],
         prior=prior["verified"],
@@ -103,7 +106,7 @@ def run(a):
         data["projection_bits"] = bits
         accelerated.release()
     draft = api.load_mtp(
-        a.root, depth=5, adaptive=True, binary=rust, projection_bits=bits
+        a.root, depth=depth, adaptive=True, binary=rust, projection_bits=bits
     )
     if a.experts:
         data["packed_layers"] = sum(
@@ -129,15 +132,15 @@ def run(a):
         traces = r.runner_stamp(runner, tok)
         study.equal(traces, target["traces"], "original traces")
         data["traces"] = ev.fingerprint(traces)
-        data["full"] = collect(runner, tok, cases, baseline["results"])
-        data["timed"] = time_ids(runner, tok, cases, baseline["results"])
+        data["full"] = collect(runner, tok, cases, baseline["results"], depth)
+        data["timed"] = time_ids(runner, tok, cases, baseline["results"], depth)
     del runner, draft
     accelerated.release()
     weights = verify_weights.verify(api, model, a.root, a.private, lossless=True)
     study.equal(weights, target["weights"], "lossless payload")
     data["weights"] = ev.fingerprint(weights)
     data["verified"] = ev.fingerprint(data)
-    result = check.validate(data, *previous, git=True, experts=a.experts)
+    result = check.validate(data, *previous, git=True, experts=a.experts, wide=a.wide)
     r.save(file, data)
     print("verified", result["positions"], result["logits"], result["rates"]["all"])
 
@@ -150,5 +153,10 @@ if __name__ == "__main__":
         "--experts",
         action="store_true",
         help="Use the compact experts and packed proposal from the C crossover cell",
+    )
+    p.add_argument(
+        "--wide",
+        action="store_true",
+        help="Use the wide MTP policy with Rust experts and W8A8/W4A8 proposal weights",
     )
     run(p.parse_args())

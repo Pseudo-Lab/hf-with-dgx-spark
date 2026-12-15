@@ -23,10 +23,22 @@ METHODS = {"A": (False, None), "B": (True, None), "C": (True, PACK), "D": (False
 ORDER = "ABCDDCBA"
 DEPTH = 5
 PAIRS = ("AC", "AB", "DC", "AD", "BC")
+WIDE_PAIRS = ("AB", "DC", "AD", "BC", "AC")
 SOURCES = block.SOURCES | {"expert_run.py", "expert_check.py"}
 COUNT = 40 * 256 * 2048 * (1024 + 512)
 # Observed once at setup on the pinned checkpoint. No tuning input.
 SIDE = {False: 255_179_008, True: 19_731_392}
+
+
+def settings(key, wide):
+    """The first study varies storage and draft. The second fixes storage."""
+    if wide:
+        return (
+            True,
+            (PACK if key in ("A", "B") else [4, 4]),
+            (7 if key in ("B", "C") else 5),
+        )
+    return *METHODS[key], DEPTH
 
 
 def expert_bytes(compact):
@@ -57,10 +69,10 @@ def footprint(compact, original):
     }
 
 
-def check_run(run, i, control, plain):
+def check_run(run, i, control, plain, *, wide=False):
     key = ORDER[i]
-    compact, bits = METHODS[key]
-    prior = METHODS[ORDER[i - 1]][0] if i else False
+    compact, bits, depth = settings(key, wide)
+    prior = settings(ORDER[i - 1], wide)[0] if i else False
     ev.check(
         run["method"] == key
         and type(run["run"]) is int
@@ -70,7 +82,8 @@ def check_run(run, i, control, plain):
         and run["draft_bytes"] == draft_bytes(bits)
         and run["packed_layers"] == (4 if bits else 0)
         and run["index_bytes"] == greedy.INDEX_BYTES
-        and run["prefill_bytes"] == 0,
+        and run["prefill_bytes"] == (greedy.RESIDENT if wide else 0)
+        and run.get("depth", None if wide else 5) == depth,
         "Unexpected projection, layout or run order",
     )
     ev.check(
@@ -102,7 +115,7 @@ def check_run(run, i, control, plain):
     public = run["public"]
     community.public(public)
     history.compare_public(public, plain["public"], True)
-    history.proposals(public["samples"], DEPTH, mtp_auto=True)
+    history.proposals(public["samples"], depth, mtp_auto=True)
 
 
 def paired(x, y, same_draft):
@@ -122,12 +135,14 @@ def paired(x, y, same_draft):
     return diff
 
 
-def analyze(data, reference, control, natural, plain, *, git):
+def analyze(data, reference, control, natural, plain, *, git, wide=False):
     retrieval_check.provenance(
         data, reference, SOURCES, git, builds=search_check.BUILDS
     )
     ev.check(
-        data["profile"] == greedy.PROFILE == plain["profile"] == control["profile"]
+        data.get("study", "storage") == ("wide" if wide else "storage")
+        and data.get("audit_method", "C") == ("B" if wide else "C")
+        and data["profile"] == greedy.PROFILE == plain["profile"] == control["profile"]
         and data["baseline"] == plain["verified"]
         and data["model_bytes"] == control["model_bytes"] <= data["load_peak"]
         and data["weights_native"]
@@ -141,7 +156,7 @@ def analyze(data, reference, control, natural, plain, *, git):
     groups = {key: [] for key in METHODS}
     cases = []
     for i, run in enumerate(data["runs"]):
-        check_run(run, i, control, plain)
+        check_run(run, i, control, plain, wide=wide)
         key = run["method"]
         groups[key].append(run)
         sample = run["public"]["samples"]
@@ -149,6 +164,7 @@ def analyze(data, reference, control, natural, plain, *, git):
     result = {}
     for key, (first, second) in groups.items():
         paired(first, second, True)
+        _, bits, depth = settings(key, wide)
         xs = first["public"]["samples"] + second["public"]["samples"]
         result[key] = {
             "expert_bytes": first["storage"]["experts"],
@@ -158,13 +174,21 @@ def analyze(data, reference, control, natural, plain, *, git):
             "median_ttft_ms": median(x["ttft_ms"] for x in xs),
             "median_decode": median(x["decode_tok_s"] for x in xs),
             **search_check.aggregate(xs),
-            **history.proposals(xs, DEPTH, mtp_auto=True),
+            **history.proposals(xs, depth, mtp_auto=True),
         }
+        if wide:
+            result[key].update(
+                prefill_bytes=first["prefill_bytes"],
+                q_o_bits=bits[0],
+                expert_bits=bits[1],
+                depth=depth,
+                capture_s=median((first["capture_s"], second["capture_s"])),
+            )
     comparisons = {}
-    for pair in PAIRS:
+    for pair in WIDE_PAIRS if wide else PAIRS:
         a, b = pair
         tests = [
-            paired(x, y, METHODS[a][1] == METHODS[b][1])
+            paired(x, y, settings(a, wide)[1:] == settings(b, wide)[1:])
             for x, y in zip(groups[a], groups[b], strict=True)
         ]
         ratios = {
@@ -178,7 +202,7 @@ def analyze(data, reference, control, natural, plain, *, git):
     return {"runs": cases, "summary": result, "comparisons": comparisons}
 
 
-def table(summary):
+def table(summary, *, wide=False):
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     fields = [
@@ -195,8 +219,11 @@ def table(summary):
         "decode_tok_s",
         "e2e_tok_s",
     ]
+    if wide:
+        fields[:0] = ["depth", "q_o_bits", "expert_bits", "prefill_bytes", "capture_s"]
     writer.writerow(["method", "rust_experts", "packed_mtp", *fields])
-    for key, (expert, bits) in METHODS.items():
+    for key in METHODS:
+        expert, bits, _ = settings(key, wide)
         row = summary["summary"][key]
         writer.writerow(
             [
@@ -210,22 +237,31 @@ def table(summary):
 
 
 def main(a):
+    if a.folder is None:
+        a.folder = OUT.with_name("wide") if a.wide else OUT
     inputs = greedy.controls(a.records, a.prior, git=a.git)
-    summary = analyze(ev.read(a.folder / "experts.json"), *inputs, git=a.git)
+    summary = analyze(
+        ev.read(a.folder / "experts.json"), *inputs, git=a.git, wide=a.wide
+    )
     for name, text in (
         ("summary.json", json.dumps(summary, indent=2, allow_nan=False) + "\n"),
-        ("summary.csv", table(summary)),
+        ("summary.csv", table(summary, wide=a.wide)),
     ):
         path = a.folder / name
         if a.write:
             path.write_text(text)
         ev.check(path.read_text() == text, "Rebuild " + name)
-    print(table(summary), end="")
+    print(table(summary, wide=a.wide), end="")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("folder", type=Path, nargs="?", default=OUT)
+    cli.add_argument("folder", type=Path, nargs="?")
+    cli.add_argument(
+        "--wide",
+        action="store_true",
+        help="Check the MTP depth and Q/O precision panel",
+    )
     cli.add_argument("--records", type=Path, default=ev.OUT)
     cli.add_argument("--prior", type=Path, default=ev.OUT.parent / "accelerated")
     cli.add_argument("--git", action="store_true")

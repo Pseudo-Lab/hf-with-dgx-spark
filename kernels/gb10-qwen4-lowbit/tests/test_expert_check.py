@@ -208,3 +208,65 @@ def test_previous_revision():
     ):
         with pytest.raises(ValueError, match="earlier"):
             tiles.previous_build(data | {"previous": bad})
+
+
+def test_wide_design():
+    assert check.WIDE_PAIRS[0] == "AB"
+    assert [check.settings(key, True) for key in "ABCD"] == [
+        (True, [8, 4], 5),
+        (True, [8, 4], 7),
+        (True, [4, 4], 7),
+        (True, [4, 4], 5),
+    ]
+    assert check.draft_bytes([4, 4]) == 569009664
+    assert check.greedy.RESIDENT == 3196059648
+
+
+@pytest.mark.parametrize("i", range(8))
+def test_wide_flags(monkeypatch, i):
+    control, row = sample()
+    key = check.ORDER[i]
+    compact, bits, depth = check.settings(key, True)
+    assert compact
+    row.update(
+        run=i,
+        method=key,
+        depth=depth,
+        switch_s=1 if i == 0 else 0,
+        packed_layers=4,
+        draft_bytes=check.draft_bytes(bits),
+        projection_bits=bits,
+        prefill_bytes=check.greedy.RESIDENT,
+    )
+    monkeypatch.setattr(check.community, "public", lambda x: None)
+    monkeypatch.setattr(check.history, "compare_public", lambda *args: None)
+
+    def check_mode(samples, observed, *, mtp_auto):
+        assert observed == depth and mtp_auto
+
+    monkeypatch.setattr(check.history, "proposals", check_mode)
+    check.check_run(row, i, control, {"public": {}}, wide=True)
+    for edit in (
+        {"depth": 12 - depth},
+        {"prefill_bytes": 0},
+        {"projection_bits": [4, 8]},
+        {"switch_s": int(i != 0)},
+    ):
+        with pytest.raises(ValueError):
+            check.check_run(row | edit, i, control, {"public": {}}, wide=True)
+    with pytest.raises(ValueError):
+        check.check_run(row, i, control, {"public": {}})
+
+
+def test_wide_evaluation_requires_packed_experts():
+    import rust_check
+
+    control, row = sample()
+    row.update(draft="mtp-w8a8-w4a8", switch_s=1, depth=7)
+    rust_check.placement(row, control, True, wide=True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row, control, True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row, control, False, wide=True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row | {"depth": 5}, control, True, wide=True)
