@@ -56,13 +56,13 @@ def groups(pass_id, width):
     return [codes[j : j + width] for j in range(0, N, width)]
 
 
-def rates(rows, w):
+def rates(rows, w, *, requests=N):
     """One pass over an identical mix at every width, including group barriers."""
-    count = COUNT * N
+    count = COUNT * requests
     first = [r["ttft_ms"] for r in rows]
     total = sum(r["total_ms"] for r in rows)
     decode = sum(r["decode_ms"] for r in rows)
-    n = (COUNT - 1) * N
+    n = (COUNT - 1) * requests
     return {
         "prefill_to_first_ms": median(first),
         "last_ms": median(r["total_ms"] for r in rows),
@@ -73,31 +73,33 @@ def rates(rows, w):
     }
 
 
+def validate_groups(rows, traces, expected):
+    for group, indices in zip(rows, expected, strict=True):
+        ev.check(
+            group["requests"] == indices
+            and all(type(i) is int for i in group["requests"])
+            and type(group["count"]) is int
+            and group["count"] == COUNT,
+            "Work changed",
+        )
+        ev.check(
+            group["output_sha256"] == [traces[j]["output_sha256"] for j in indices],
+            "Different timed IDs",
+        )
+        first, decode, total = (group[k] for k in ("ttft_ms", "decode_ms", "total_ms"))
+        ev.check(
+            all(ev.finite(v) and v > 0 for v in (first, decode, total))
+            and first + decode <= total + 0.001,
+            "Invalid arrival times",
+        )
+
+
 def validate_trials(observations, traces, width):
     trials = []
     ev.check(len(observations) == REPS, "Missing repetition")
     for i, rows in enumerate(observations):
         ev.check(len(rows) * width == N, "Missing group")
-        for group, indices in zip(rows, groups(i, width), strict=True):
-            ev.check(
-                group["requests"] == indices
-                and all(type(i) is int for i in group["requests"])
-                and type(group["count"]) is int
-                and group["count"] == COUNT,
-                "Work changed",
-            )
-            ev.check(
-                group["output_sha256"] == [traces[j]["output_sha256"] for j in indices],
-                "Different timed IDs",
-            )
-            first, decode, total = (
-                group[k] for k in ("ttft_ms", "decode_ms", "total_ms")
-            )
-            ev.check(
-                all(ev.finite(v) and v > 0 for v in (first, decode, total))
-                and first + decode <= total + 0.001,
-                "Invalid arrival times",
-            )
+        validate_groups(rows, traces, groups(i, width))
         trials.append(rates(rows, width))
     return {
         "runs": trials,
