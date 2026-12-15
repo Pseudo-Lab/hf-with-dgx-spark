@@ -34,6 +34,7 @@ CHECKS = (
     (LOWBIT, "lane_check.py", "--git"),
     (LOWBIT, "tile_check.py", "--git"),
     (LOWBIT, "prompt_check.py", "--git"),
+    (LOWBIT, "search_check.py", "--git"),
 )
 
 
