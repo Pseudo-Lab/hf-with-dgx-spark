@@ -19,16 +19,67 @@ REVISION = "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
 DIGEST = "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
 
 
+def _compress(params, rust, bits):
+    # Retain the BF16 prefix K/V projections for context lengths other
+    # than eight. All packed layers operate only on the eight noisy slots.
+    blocks = torch.nn.ModuleList()
+    for i in range(5):
+
+        def take(key, i=i):
+            return params.pop(f"layers.{i}.{key}.weight")
+
+        def pack(weight):
+            return rust.prepare_block_linear(weight, bits=bits)
+
+        gate_up = torch.cat((take("mlp.gate_proj"), take("mlp.up_proj")))
+        blocks.append(
+            torch.nn.ModuleDict(
+                {
+                    "gate_up": pack(gate_up),
+                    "down": pack(take("mlp.down_proj")),
+                    "q": pack(take("self_attn.q_proj")),
+                    "o": pack(take("self_attn.o_proj")),
+                }
+            )
+        )
+    return blocks
+
+
 @torch.inference_mode(False)
 @torch.no_grad()
-def load_dflash(root, draft_root, *, depth=7, adaptive=False):
-    """Use only RadixArk/Qwen4-35B-A3B-Dflash2 at the qualified blob hash."""
+def load_dflash(
+    root,
+    draft_root,
+    *,
+    depth=7,
+    adaptive=False,
+    rust=None,
+    block_bits=None,
+    binary=False,
+):
+    """Use only RadixArk/Qwen4-35B-A3B-Dflash2 at the qualified blob hash.
+
+    Pass the local gb10-binary-draft module as rust to opt into W4A8 or
+    W8A8 proposal layers (block_bits=4 or 8), binary retrieval (binary=True)
+    or both. Defaults keep BF16 proposal layers and the existing W2 head.
+    The target verifies every output position under all configurations.
+    """
     from safetensors.torch import load_file
 
     if type(depth) is not int or not 1 <= depth <= 7:
         raise ValueError("Use 1 to 7 parallel proposals")
     if type(adaptive) is not bool or (adaptive and depth != 7):
         raise ValueError("Adaptive selection requires a seven-slot parallel draft")
+    if block_bits is not None and (
+        type(block_bits) is not int or block_bits not in (4, 8)
+    ):
+        raise ValueError("Use 4 or 8 bits for packed DFlash2 layers")
+    if type(binary) is not bool or (rust is not None) != (
+        binary or block_bits is not None
+    ):
+        raise ValueError(
+            "Supply the Rust module exactly when using binary retrieval or packed layers"
+        )
     path = Path(draft_root) / "model.safetensors"
     with path.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != DIGEST:
@@ -36,12 +87,14 @@ def load_dflash(root, draft_root, *, depth=7, adaptive=False):
     device = torch.device("cuda", torch.cuda.current_device())
     params = load_file(path, device=str(device))
     network = torch.nn.Module()
+    if block_bits is not None:
+        network.blocks = _compress(params, rust, block_bits)
     network.names = tuple(sorted(params))
     for i, name in enumerate(network.names):
         network.register_buffer(f"tensor_{i}", params[name])
     return Proposal(
         network.eval(),
-        _draft_head(_Shards(Path(root)), device),
+        _draft_head(_Shards(Path(root)), device, rust if binary else None),
         depth,
         "dflash",
         adaptive,
@@ -62,11 +115,24 @@ def _filter(x, delta, base):
     ).flatten(-2)
 
 
+def _linear(w, z, key):
+    if key in w:
+        return w[key](z.contiguous())
+    return F.linear(z, w[f"self_attn.{key}_proj.weight"])
+
+
+def _mlp(w, z):
+    if "gate_up" in w:
+        gate, up = w["gate_up"](z.contiguous()).chunk(2, dim=-1)
+        return w["down"](F.silu(gate) * up)
+    gate = F.silu(F.linear(z, w["mlp.gate_proj.weight"]))
+    mid = gate * F.linear(z, w["mlp.up_proj.weight"])
+    return F.linear(mid, w["mlp.down_proj.weight"])
+
+
 def _project(w, z, kind, angles=None):
     key = f"self_attn.{kind}"
-    x = F.linear(z, w[key + "_proj.weight"]).unflatten(
-        -1, (16 if kind == "q" else 2, 128)
-    )
+    x = _linear(w, z, kind).unflatten(-1, (16 if kind == "q" else 2, 128))
     if angles is not None:
         a, b = _rms(x, w[key + "_norm.weight"]).chunk(2, -1)
         c, s = angles
@@ -135,7 +201,7 @@ class Parallel(Predictor):
         self.depth = draft.depth
         self.adaptive = draft.adaptive
         self.weights = dict(
-            zip(draft.network.names, draft.network.buffers(), strict=True)
+            zip(draft.network.names, draft.network.buffers(recurse=False), strict=True)
         )
         self.layers = []
         for i in range(5):
@@ -147,6 +213,8 @@ class Parallel(Predictor):
                     if k.startswith(prefix)
                 }
             )
+            if hasattr(draft.network, "blocks"):
+                self.layers[-1].update(draft.network.blocks[i].items())
         self.h = torch.zeros(
             1, self.width, 10240, dtype=torch.bfloat16, device=self.device
         )
@@ -239,13 +307,11 @@ class Parallel(Predictor):
                 q, self.keys[i], self.values[i], attn_mask=keep, enable_gqa=True
             )
             h = _end(
-                F.linear(y.transpose(1, 2).flatten(-2), w["self_attn.o_proj.weight"]),
+                _linear(w, y.transpose(1, 2).flatten(-2), "o"),
                 params,
             )
             z, params = _start(w, h, "mlp")
-            gate = F.silu(F.linear(z, w["mlp.gate_proj.weight"]))
-            mid = gate * F.linear(z, w["mlp.up_proj.weight"])
-            h = _end(F.linear(mid, w["mlp.down_proj.weight"]), params)
+            h = _end(_mlp(w, z), params)
         return self.select(
             _rms(h[0, 1 : self.width], self.weights["norm.weight"]), token
         )

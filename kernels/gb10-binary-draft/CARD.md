@@ -8,7 +8,7 @@ tags:
 - qwen4_moe
 ---
 
-# Binary draft vocabulary search on GB10
+# Binary vocabulary search and packed draft projections on GB10
 
 Use this experimental kernel to **propose** vocabulary candidates for
 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B).
@@ -41,3 +41,31 @@ call are supported. Keep the buffers on the original GPU and unchanged.
 Do not feed these scores into sampling or a target API. The standalone
 benchmark compares with the same quantized computation expanded in PyTorch.
 It does not measure text generation or the original BF16 projection.
+
+## Packed DFlash2 projections
+
+`prepare_block_linear` packs a contiguous BF16 CUDA weight matrix once.
+Use 4 or 8 signed bits for weights and dynamic signed INT8 inputs in groups
+of 128. Each group has a separate FP32 scale. The inclusive weight cost
+is 4.25 or 8.25 bits per parameter. No calibration data is required.
+
+```python
+from pathlib import Path
+
+import torch
+from kernels import get_local_kernel
+
+api = get_local_kernel(Path("build"))
+with torch.inference_mode():
+    w = torch.randn(2048, 6144, device="cuda", dtype=torch.bfloat16)
+    x = torch.randn(8, 6144, device=w.device, dtype=w.dtype)
+    layer = api.prepare_block_linear(w, bits=4)
+    assert layer(x).shape == (8, 2048)
+```
+
+The projection consumes eight contiguous rows. It accepts 2048 or 6144
+columns and 16 through 65536 output channels in multiples of 16.
+Keep weights within ±65536 and inputs within ±2³². Prepare outside graph
+capture and use inference mode. Match the same grouped integer calculation
+when testing bits. The approximation can change a proposal. Only a separate
+target verifier can decide which tokens to emit.

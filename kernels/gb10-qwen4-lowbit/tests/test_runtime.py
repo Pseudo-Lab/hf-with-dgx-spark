@@ -120,8 +120,41 @@ def test_binary_proposals(monkeypatch, mtp):
     api.load_dflash.assert_not_called()
     pkg.reset_mock()
     with pytest.raises(ValueError, match="require MTP"):
-        generate.options(api, target, config(dflash=Path("weights"), rust_draft=True))
+        generate.options(api, target, config(rust_draft=True))
     pkg.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "bits,binary", ((4, True), (8, True), (None, True), (4, False), (8, False))
+)
+def test_rust_dflash(monkeypatch, bits, binary):
+    package = Mock()
+    monkeypatch.setattr(generate, "package", package)
+    api = kernel()
+    target = SimpleNamespace(_gb10_dense="extended")
+    cfg = config(
+        dflash=Path("draft"), adaptive=True, dflash_bits=bits, rust_draft=binary
+    )
+    opts = generate.options(api, target, cfg)
+    package.assert_called_once_with("gb10-binary-draft")
+    api.load_dflash.assert_called_once_with(
+        Path("target"),
+        Path("draft"),
+        depth=7,
+        adaptive=True,
+        rust=package.return_value,
+        block_bits=bits,
+        binary=binary,
+    )
+    api.load_mtp.assert_not_called()
+    assert opts["draft"] is api.load_dflash.return_value
+    for other in [
+        config(dflash_bits=4),
+        config(mtp=2, dflash_bits=8),
+        config(dflash=Path("draft"), dflash_bits=3),
+    ]:
+        with pytest.raises(ValueError, match="require DFlash2"):
+            generate.options(api, target, other)
 
 
 def test_extended_capacity():

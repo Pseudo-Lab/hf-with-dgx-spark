@@ -1,4 +1,4 @@
-# GB10용 CUDA Rust 초안 검색
+# GB10용 CUDA Rust 초안 검색과 DFlash2 투영
 
 [실행 계약](CARD.md) · [Rust 소스](src/device.rs) · [Python 호출부](torch-ext/gb10_binary_draft/dispatch.py) · [독립 검사](tests/oracle.py) · [빌더 설정 재현](../../docs/hf-kernel-builder-archs.md)
 
@@ -52,3 +52,32 @@ with torch.inference_mode():
 입력은 마지막 차원이 2,048인 연속 BF16 텐서로 1~8행까지 지원한다. 출력은 `[입력 행 수, 어휘 수]`다. 유한한 가중치와 활성값을 사용하고 가중치 절댓값은 65,536 이하, 입력 절댓값은 2³² 이하로 한정한다. 가중치는 준비할 때 검사한다. 입력 범위는 호출자가 지킨다. 투영마다 동기화를 유발하는 검사나 PyTorch 기준값 계산은 하지 않는다. 준비한 부호와 스케일, 디바이스와 CUDA 컨텍스트를 변경하면 안 된다. 그래프 캡처 전에 검색기를 만들고 사용 중인 그래프와 입력·출력을 함께 유지한다.
 
 HF의 개별 벤치마크는 32,768행에서 같은 W1A8 수식을 풀어 계산한 검사기와 비교한다. 그 배율로 원본 모델의 추론 속도를 추정할 수 없다.
+
+## DFlash2의 여덟 위치를 한 번에 투영하기
+
+[장치 연산](src/block.rs) · [저장 배치와 호출](torch-ext/gb10_binary_draft/block.py) · [독립 검사](tests/test_block.py) · [전체 모델 비교 계획](../../reports/qwen4-gb10/proposal-plan.md)
+
+`prepare_block_linear`는 동일한 8개 위치를 읽는 초안용 행렬 곱이다. 가중치와 입력은 연속된 CUDA BF16 텐서여야 한다. 가중치 모양은 `[M, K]`이며, `M`은 16~65,536 사이의 16의 배수, `K`는 2,048 또는 6,144다. 입력은 끝 차원 `K`를 제외한 원소 수가 8이어야 한다. 출력은 입력의 마지막 차원만 `M`으로 바꾼 모양이다. 입력과 가중치의 유한 범위와 실행 제약은 위의 검색기와 같다.
+
+```python
+from pathlib import Path
+
+import torch
+from kernels import get_local_kernel
+
+api = get_local_kernel(Path("build"))
+with torch.inference_mode():
+    w = torch.randn(12288, 2048, device="cuda", dtype=torch.bfloat16)
+    x = torch.randn(1, 8, 2048, device=w.device, dtype=w.dtype)
+    op = api.prepare_block_linear(w, bits=4)
+    gate, up = op(x).chunk(2, dim=-1)
+    assert gate.shape == up.shape == (1, 8, 6144)
+    assert op.nbytes == 13_369_344
+```
+
+1. 독립된 128개 열마다 절댓값의 최댓값을 기준으로 스케일을 정한다. 가중치는 `bits=4`에서 −7~7, `bits=8`에서 −127~127, 입력은 −127~127을 쓴다. 입력 스케일은 검색기와 같은 Rust 함수가 계산한다. 새 입력에 대해 다시 구하며 보정용 데이터셋을 읽지 않는다.
+2. W4의 부호 있는 두 정수를 한 바이트로 합친다. 각 4비트를 8비트 정수의 상위 절반으로 옮기면 원래 정수의 16배가 된다. 미리 저장하는 FP32 스케일에 1/16을 곱해 보상한다. 스케일을 포함한 비용은 W4에서 4.25비트, W8에서 8.25비트다.
+3. 한 블록에서 출력 채널 16개와 초안 위치 8개를 처리한다. 열 32개씩 네 번 `mma.sync`로 누적한다. 128개 정수곱 부분합의 절댓값은 `128 × 127²` 이하이므로 INT32에서 넘치지 않고 FP32로 정확히 변환된다. 두 FP32 스케일을 먼저 곱하고 정수 부분합에 곱한다. K가 2,048이고 M이 8,192 이상이면 4워프, 나머지는 8워프를 쓴다. 각 워프가 맡은 그룹을 열 순서대로 합친 다음, 워프 번호 순으로 더해 BF16으로 반올림한다.
+4. DFlash2에서는 다섯 층 각각 Q와 출력 투영, 게이트와 업 투영을 합친 행렬, 다운 투영에 적용한다. 가변 길이의 이전 문맥을 읽는 K·V 투영은 BF16을 유지한다. 이 투영과 부호 1비트 어휘 검색은 독립적으로 켜고 끌 수 있다.
+
+HF 벤치마크의 `w4_gate_up`과 `w8_down`은 각각 펼쳐 둔 정수 코드와 스케일을 사용하는 PyTorch 계산과 비교한다. 속도 측정 때마다 목표 모델을 다시 계산하는 구조는 없다. 각 커널의 출력은 같은 그룹 양자화 수식과 비트 단위로 비교하며 초안 모델 자체에는 손실이 있다.

@@ -14,3 +14,16 @@ def test_describe_api():
     args = entry["signature"]["parameters"]
     assert [arg["name"] for arg in args] == ["weight", "group"]
     assert args[1]["kind"] == "KEYWORD_ONLY" and args[1]["default"] == "256"
+
+
+def test_block_api():
+    root = Path(__file__).resolve().parents[1] / "build" / "torch-cuda"
+    manifest = json.loads((root / "symbols.json").read_text())
+    entry = next(
+        s for s in manifest["functions"] if s["name"] == "prepare_block_linear"
+    )
+    assert entry["kind"] == "function"
+    args = entry["signature"]["parameters"]
+    assert [a["name"] for a in args] == ["weight", "bits"]
+    assert args[1]["kind"] == "KEYWORD_ONLY" and args[1]["default"] == "4"
+    assert "proposal" in entry["doc"]

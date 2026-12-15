@@ -68,10 +68,17 @@ def test_build_mismatch(tmp_path):
 def test_public_api():
     meta = {"id": "example", "digest": {"files": {"symbols.json": "hash"}}}
     symbol = {"name": "prepare_binary_draft", "kind": "function", "signature": {}}
-    data = {"schema_version": 1, "module": "example", "functions": [symbol]}
+    other = dict(symbol, name="prepare_block_linear")
+    data = {"schema_version": 1, "module": "example", "functions": [symbol, other]}
     audit.verify_api(audit.BINARY, meta, data)
     with pytest.raises(ValueError, match="manifest"):
         audit.verify_api(audit.BINARY, meta, dict(data, module="other"))
-    for exports in ([], [dict(symbol, signature=None)], [dict(symbol, kind="class")]):
+    for exports in (
+        [],
+        [symbol],
+        [other],
+        [dict(symbol, signature=None), other],
+        [dict(symbol, kind="class"), other],
+    ):
         with pytest.raises(ValueError, match="Missing HF exports"):
             audit.verify_api(audit.BINARY, meta, dict(data, functions=exports))

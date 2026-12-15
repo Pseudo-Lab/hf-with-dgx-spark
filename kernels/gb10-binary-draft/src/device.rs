@@ -1,4 +1,4 @@
-//! W1A8 candidate retrieval for a draft model on NVIDIA GB10.
+//! W1A8 candidate retrieval and low-bit auxiliary linear layers for a draft model on NVIDIA GB10.
 //!
 //! Supported shapes and pointer contracts are checked by the host. A warp owns
 //! one 256/128 element activation group or a complete 16 x D score tile.
@@ -11,6 +11,8 @@ use core::arch::{asm, nvptx::*};
 fn panic(_: &core::panic::PanicInfo) -> ! {
     unsafe { trap() }
 }
+
+mod block;
 
 const K: u32 = 2048;
 
@@ -36,7 +38,12 @@ unsafe fn xor<const DIST: u32>(value: u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn quantize<const G: u32>(x: *const u16, q: *mut u8, step: *mut f32, offset: *mut i32) {
+unsafe fn quantize<const G: u32, const BIAS: bool>(
+    x: *const u16,
+    q: *mut u8,
+    step: *mut f32,
+    offset: *mut i32,
+) {
     let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let group = tid / 32;
     let lane = tid % 32;
@@ -67,14 +74,18 @@ unsafe fn quantize<const G: u32>(x: *const u16, q: *mut u8, step: *mut f32, offs
         *q.add((base + i * 32) as usize) = v as u8;
         sum += v;
     }
-    sum += xor::<16>(sum as u32) as i32;
-    sum += xor::<8>(sum as u32) as i32;
-    sum += xor::<4>(sum as u32) as i32;
-    sum += xor::<2>(sum as u32) as i32;
-    sum += xor::<1>(sum as u32) as i32;
+    if BIAS {
+        sum += xor::<16>(sum as u32) as i32;
+        sum += xor::<8>(sum as u32) as i32;
+        sum += xor::<4>(sum as u32) as i32;
+        sum += xor::<2>(sum as u32) as i32;
+        sum += xor::<1>(sum as u32) as i32;
+        if lane == 0 {
+            *offset.add(group as usize) = sum;
+        }
+    }
     if lane == 0 {
         *step.add(group as usize) = inv;
-        *offset.add(group as usize) = sum;
     }
 }
 
@@ -89,7 +100,7 @@ macro_rules! inputs {
             step: *mut f32,
             sum: *mut i32,
         ) {
-            quantize::<$g>(x, q, step, sum);
+            quantize::<$g, true>(x, q, step, sum);
         }
     };
 }

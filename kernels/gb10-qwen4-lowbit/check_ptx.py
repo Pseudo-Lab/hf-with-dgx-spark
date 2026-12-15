@@ -23,6 +23,12 @@ ATTENTION = "gb10-qwen4-attention"
 LOWBIT = "gb10-qwen4-lowbit"
 EXPECTED = {
     BINARY: {
+        "act128": 3,
+        **{
+            f"block{k}_{b}_{warps}": 5
+            for k, warps in ((2048, 4), (2048, 8), (6144, 8))
+            for b in (4, 8)
+        },
         **{f"input{g}": 4 for g in (128, 256)},
         **{f"rank{g}_{d}": 6 for g in (128, 256) for d in range(1, 9)},
     },
@@ -135,7 +141,7 @@ def verify_build(root, source):
 def verify_api(name, metadata, index):
     """Check the entry points that people can find via kernels describe-api."""
     expected = {
-        BINARY: {"prepare_binary_draft"},
+        BINARY: {"prepare_binary_draft", "prepare_block_linear"},
         ATTENTION: {"decode_attention", "optimize"},
         LOWBIT: {"decoder", "prepare_", "load_lossless", "load_mtp", "load_quantized"},
     }

@@ -38,6 +38,27 @@ def binary_cases(binary, context, index, launch):
             )
 
 
+def block_cases(block, context, index, launch):
+    code = block._kernels(context, index)
+    for k, warps in ((2048, 4), (2048, 8), (6144, 8)):
+        q = output(8, k, dtype=torch.int8)
+        sx = output(8, k // 128, dtype=torch.float32)
+        launch(code["act128"], sx.numel() // 4, 128, tensor(8, k), q, sx)
+        for bits in (4, 8):
+            weights = torch.randn(32, k, dtype=torch.bfloat16, device="cpu")
+            w, sw = (v.cuda() for v in block._pack(weights, bits))
+            launch(
+                code[f"block{k}_{bits}_{warps}"],
+                2,
+                warps * 32,
+                w,
+                sw,
+                q,
+                sx,
+                output(8, 32),
+            )
+
+
 def routing(front, context, index, launch):
     binding = (*front._functions(context, index), launch)
     # An expert shared by all rows produces two jobs above width eight.
@@ -240,14 +261,15 @@ def main():
     root = Path(__file__).resolve().parents[1]
     low = get_local_kernel(root / "gb10-qwen4-lowbit/build")
     att = get_local_kernel(root / "gb10-qwen4-attention/build").membership
-    binary = get_local_kernel(root / "gb10-binary-draft/build").dispatch
+    binary = get_local_kernel(root / "gb10-binary-draft/build")
     torch.manual_seed(741)
     index = torch.cuda.current_device()
     torch.cuda.init()
     torch.cuda.set_device(index)
     torch.empty(1, device="cuda")  # Ensure the primary context is current.
     context = int(att._checked(cu.cuCtxGetCurrent()))
-    binary_cases(binary, context, index, att._launch)
+    binary_cases(binary.dispatch, context, index, att._launch)
+    block_cases(binary.block, context, index, att._launch)
     print("binary complete", flush=True)
     routing(low.front, context, index, low.front._launch)
     print("routing complete", flush=True)

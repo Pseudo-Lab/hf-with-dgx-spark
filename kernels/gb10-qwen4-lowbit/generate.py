@@ -70,21 +70,36 @@ def options(api, model, args):
             "Grouping requires the stream engine and 273 packed projections"
         )
     rust = getattr(args, "rust_draft", False)
-    if rust and not args.mtp:
-        raise ValueError("CUDA Rust binary proposals require MTP")
+    bits = getattr(args, "dflash_bits", None)
+    if rust and not (args.mtp or args.dflash):
+        raise ValueError("CUDA Rust binary proposals require MTP or DFlash2")
+    if bits is not None and (
+        not args.dflash or args.mtp or type(bits) is not int or bits not in (4, 8)
+    ):
+        raise ValueError("Packed proposal layers require DFlash2 and 4 or 8 bits")
     if accelerated:
         api.prepare_(model)
     else:
         api.interleave_(model)
     draft = None
-    proposal = {"binary": package("gb10-binary-draft")} if rust else {}
+    module = package("gb10-binary-draft") if rust or bits is not None else None
+    proposal = {"binary": module} if rust else {}
     if args.mtp == "auto":
         draft = api.load_mtp(args.root, depth=5, adaptive=True, **proposal)
     elif args.mtp:
         draft = api.load_mtp(args.root, depth=args.mtp, **proposal)
     elif args.dflash:
+        extra = (
+            {"rust": module, "block_bits": bits, "binary": rust}
+            if module is not None
+            else {}
+        )
         draft = api.load_dflash(
-            args.root, args.dflash, depth=args.dflash_depth or 7, adaptive=args.adaptive
+            args.root,
+            args.dflash,
+            depth=args.dflash_depth or 7,
+            adaptive=args.adaptive,
+            **extra,
         )
     if args.capacity > 2048 and not accelerated:
         raise ValueError(
@@ -252,7 +267,13 @@ def main():
     parser.add_argument(
         "--rust-draft",
         action="store_true",
-        help="Use the local gb10-binary-draft CUDA Rust module for MTP proposals only.",
+        help="Use CUDA Rust W1A8 vocabulary search for MTP or DFlash2 proposals.",
+    )
+    parser.add_argument(
+        "--dflash-bits",
+        type=int,
+        choices=(4, 8),
+        help="Use CUDA Rust grouped integer projections for the DFlash2 proposal layers.",
     )
     parser.add_argument(
         "--screen-head",
@@ -269,8 +290,10 @@ def main():
         grouped_conditions(args)
     except ValueError as e:
         parser.error(str(e))
-    if args.rust_draft and not args.mtp:
-        parser.error("--rust-draft requires --mtp or --mtp-auto")
+    if args.rust_draft and not (args.mtp or args.dflash):
+        parser.error("--rust-draft requires --mtp, --mtp-auto or --dflash")
+    if args.dflash_bits is not None and not args.dflash:
+        parser.error("--dflash-bits requires --dflash DIR")
     if args.adaptive and (args.dflash is None or args.dflash_depth not in (None, 7)):
         parser.error("Use --adaptive only with --dflash and depth 7")
     if args.dflash_depth is not None and args.dflash is None:
@@ -346,6 +369,7 @@ def main():
                     "thinking": args.thinking,
                     "screen_head": args.screen_head,
                     "rust_draft": args.rust_draft,
+                    "dflash_bits": args.dflash_bits,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,
                     "proposals": sum(runner.drafted)

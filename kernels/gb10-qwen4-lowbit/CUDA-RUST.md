@@ -36,6 +36,27 @@ python generate.py "$CKPT" --mtp-auto --rust-draft --screen-head --jsonl \
 
 이때 목표 모델의 저장 형식은 계속 무손실입니다. `--rust-draft`만 생략하면 MTP의 후보 검색에 기존 2비트 투영을 씁니다. 어느 경우든 제안된 토큰은 목표 모델의 그리디 결과와 일치하는 동안만 채택하고, 처음으로 어긋나면 목표 모델이 고른 토큰을 내보냅니다. 유효한 캐시도 같은 길이까지만 갱신합니다. 거절률과 검증할 행 수, 준비 비용이 달라져 속도가 오를 수도 내려갈 수도 있습니다. DFlash2에는 이 옵션을 적용하지 않습니다.
 
+### DFlash2 초안층을 4비트나 8비트로 계산하기
+
+[로컬 DFlash2 가중치](README.md)와 `gb10-binary-draft`가 필요합니다. `--dflash-bits 4`는 초안의 Q·출력 투영과 MLP를 W4A8로 바꿉니다. `--dflash-bits 8`은 W8A8입니다. 가변 길이의 문맥을 처리하는 K·V와 두 코드북은 BF16으로 둡니다. `--rust-draft`는 어휘 검색을 W1A8로 바꾸며 두 기능은 각자 쓸 수 있습니다. 두 옵션 모두 목표 모델의 가중치는 그대로 유지합니다.
+
+```bash
+python generate.py "$CKPT" --dflash "$DRAFT" --adaptive --dflash-bits 4 \
+    --rust-draft --screen-head --jsonl '반복문과 재귀로 각각 팩토리얼을 구현해 줘.'
+```
+
+[비교 계획](../../reports/qwen4-gb10/proposal-plan.md)의 다섯 구성을 한 프로세스에서 교대로 실행할 수 있습니다. [전체 모델과 공개 입력](STREAM.md#같은-질문으로-원본과-목표-모델-실행)을 준비합니다. 아래 명령은 각 경로의 기존 `plain.json`과 개인 캐시를 사용합니다. 결과 폴더 `RUN`은 새로 준비합니다.
+
+```bash
+mkdir -p "$RUN/draft-blocks"
+for p in lossless-plus compact-fast channel-4; do
+    python block_run.py "$CKPT" "$p" "$raw" "$private" "$audit/accelerated" \
+        "$DRAFT" "$suite" "$RUN/draft-blocks"
+done
+python -BES block_check.py "$RUN/draft-blocks" --records "$raw" \
+    --prior "$audit/accelerated" --git --write
+```
+
 ## 어떤 계산이 바뀌나
 
 | 코드 | 적용 조건과 작업 |
