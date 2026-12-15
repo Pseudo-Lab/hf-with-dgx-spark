@@ -1,5 +1,7 @@
 # Qwen 4를 GB10 한 대에서 실행할 때의 속도와 품질
 
+> [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
+
 [전체 수치](gb10-01/matchup.csv) · [질문별 배율과 정오 변화](gb10-01/matchup.json) · [비교 코드](../../kernels/gb10-qwen4-lowbit/matchup.py) · [비트 검사](stream.md) · [외부 엔진의 측정 구간](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [기존 측정과 공개 자료](community.md)
 
 대상은 GB10 한 대에서 실행하는 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8) 계열의 텍스트 디코더다.

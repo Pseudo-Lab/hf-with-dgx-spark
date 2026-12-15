@@ -1,0 +1,114 @@
+"""Cross-run pooling, public input identity and text-only evidence."""
+
+import copy
+
+import pytest
+
+import public_panel as panel
+
+
+def workload(amount, milliseconds):
+    return [
+        {
+            "tag": f"c1r{r}n{i}",
+            "output_tokens": amount,
+            "total_ms": milliseconds,
+        }
+        for r in (1, 2)
+        for i in range(12)
+    ]
+
+
+def test_pairs_are_per_question_and_weighted_by_elapsed_time():
+    # Two equal-output repeats differ by 3x in elapsed time.
+    baseline = workload(500, 10000)
+    a = workload(250, 2500) + workload(250, 7500)
+    same = panel.contrasts(a, baseline)
+    assert same["primary_faster_prompts"] == 0
+    assert same["primary_over_row"] == same["median_prompt_ratio"] == 1.0
+    # The full effect is concentrated in one of the 12 questions.
+    a[0]["total_ms"] = 1000
+    changes = panel.contrasts(a, baseline)
+    assert changes["primary_faster_prompts"] == 1
+    assert changes["median_prompt_ratio"] == changes["omit_one_min"] == 1.0
+    assert changes["omit_one_max"] > changes["primary_over_row"] > 1.0
+
+
+def test_missing_or_mislabelled_queries():
+    sample = workload(512, 10_000)
+    for part in ([], sample[:-1], list(reversed(sample)), sample[:12] * 2):
+        with pytest.raises(ValueError):
+            panel.prompts(part)
+
+
+@pytest.fixture
+def original():
+    return panel.ev.read(panel.ROOT / "public-isolated.json")["public"]
+
+
+def test_repeated_outputs(original):
+    a = copy.deepcopy(original)
+    a["samples"][2]["output_sha256"] = "0" * 64
+    _, measures = panel.scores(original, [a, original])
+    assert measures["matching_ids"] == 47
+    assert measures["requests"] == 48
+    assert measures["output_tokens"] == 48 * 512
+    assert measures["end_to_end"] == pytest.approx(panel.rate(original["samples"]))
+
+
+def test_text_only_is_never_token_evidence(original):
+    a = copy.deepcopy(original)
+    for row in a["samples"]:
+        row["pieces_sha256"] = row.pop("output_sha256")
+    assert panel.scores(original, [a], pieces=True)[1]["matching_ids"] is None
+    a["samples"][0]["output_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="Partial ID"):
+        panel.scores(original, [a], pieces=True)
+
+
+@pytest.mark.parametrize("key", ("ids_sha256", "input_sha256", "kind", "prompt_tokens"))
+def test_changed_inputs(original, key):
+    a = copy.deepcopy(original)
+    a["samples"][3][key] = None
+    with pytest.raises(ValueError, match="inputs changed"):
+        panel.scores(original, [a])
+
+
+def test_source_digest():
+    a = {"public": [1, 2, 3]}
+    a["verified"] = panel.ev.fingerprint(a)
+    panel.fingerprint(a)
+    a["public"][0] = 4
+    with pytest.raises(ValueError, match="Measurement changed"):
+        panel.fingerprint(a)
+
+
+def test_decode_and_total_time_can_disagree(monkeypatch):
+    import csv
+    import io
+
+    monkeypatch.setattr(panel, "STUDIES", ("search",))
+    a = [dict(x, decode_tok_s=25.0) for x in workload(201, 10_000)]
+    b = [dict(x, decode_tok_s=50.0) for x in workload(201, 12_500)]
+    results = list(
+        csv.DictReader(io.StringIO(panel.paired_table({"search/A": a, "search/B": b})))
+    )
+    assert [z["metric"] for z in results] == ["decode", "end_to_end"]
+    assert [float(z["variant_over_control"]) for z in results] == [2.0, 0.8]
+    assert [int(z["faster_prompts"]) for z in results] == [12, 0]
+
+
+def test_primary_effect_chart():
+    from xml.etree import ElementTree as et
+
+    chart = panel.public_control_chart
+    data = {"search/A": {"decode": 1.0}, "search/B": {"decode": 0.97}}
+    effects = (
+        "control,variant,metric,variant_over_control,faster_prompts,omit_one_min,omit_one_max\n"
+        "search/A,search/B,decode,0.97,2,0.955,1.002\n"
+    )
+    raw = chart.render(data, effects, {"search"})
+    assert len(et.fromstring(raw).findall(".//{*}circle")) == 1
+    assert "-3.00%" in raw and "2/12" in raw
+    with pytest.raises(ValueError):
+        chart.render(data, effects, {"search", "experts"})

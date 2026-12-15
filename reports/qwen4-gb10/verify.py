@@ -42,6 +42,8 @@ CHECKS = (
     (LOWBIT, "expert_check.py", "--git"),
     (LOWBIT, "expert_tiles_check.py", "--git", str(DATA / "escape-tiles")),
     (LOWBIT, "velo_score.py", None),
+    (LOWBIT, "expert_check.py", "--git", "--wide"),
+    (LOWBIT, "public_panel.py", None),
 )
 
 
