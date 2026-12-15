@@ -1,9 +1,18 @@
 mode,kind,text_bpw,decode,wall,ttft_ms,at_limit,tokens,same_ids,kmmlu,json,short_decode_tok_s,short_total_ms,short_stable,code_decode_tok_s,code_total_ms,code_stable,frontier,record
 KREW/compact-fast/dfauto,weight-only,3.485651,102.21263,101.589326,111.889297,24,12288,0,130,17,89.560197,1521.926201,True,92.252349,1802.136667,True,True,accelerated/compact-fast/dfauto.json
 KREW/compact-fast/mtp2,weight-only,3.485651,101.695275,98.118423,110.777429,24,12288,0,130,17,100.191948,1369.097617,True,100.159924,1692.051967,True,False,accelerated/compact-fast/mtp2.json
+KREW/channel-3/dfauto,weight-only,2.892048,93.352337,95.547342,105.899988,24,12288,0,123,12,112.84988,1232.444248,True,95.895399,1739.027547,True,False,accelerated/channel-3/dfauto.json
+KREW/channel-3/mtp2,weight-only,2.892048,95.418832,94.115709,104.958561,24,12288,0,123,12,108.172068,1272.213445,True,95.311142,1737.714563,True,False,accelerated/channel-3/mtp2.json
+KREW/channel-4/dfauto,weight-only,3.899179,89.817075,91.659151,116.398621,24,12288,0,143,16,101.176285,1359.175547,True,83.546468,1944.109825,True,True,accelerated/channel-4/dfauto.json
+KREW/coupled-4/dfauto,weight-only,3.899179,85.886125,90.872308,114.719782,24,12288,0,140,19,93.432216,1465.172654,True,82.889288,1948.412919,True,True,accelerated/coupled-4/dfauto.json
+KREW/channel-4/mtp2,weight-only,3.899179,90.672482,88.775573,114.854961,24,12288,0,143,16,99.766131,1375.190358,True,92.309071,1793.004635,True,False,accelerated/channel-4/mtp2.json
+KREW/coupled-4/mtp2,weight-only,3.899179,89.074969,87.959654,114.648855,24,12288,0,140,19,93.433633,1464.281796,True,94.74959,1755.256584,True,False,accelerated/coupled-4/mtp2.json
 llama.cpp Q4 · MTP Q2,external,4.738902,79.902118,74.935243,205.032817,24,12288,,145,20,86.759657,1592.484801,False,77.077652,2123.34913,False,True,community/gguf-head.json
 KREW/compact-fast/plain,weight-only,3.485651,67.474916,66.540329,111.267089,24,12288,0,130,17,66.722428,2006.373255,True,65.679115,2374.060745,True,False,accelerated/compact-fast/plain.json
 llama.cpp Q4 · MTP,external,4.738902,66.984613,65.761474,205.353266,24,12288,,145,20,70.820424,1920.095823,True,66.885264,2388.880248,True,False,community/gguf-mtp.json
+KREW/channel-3/plain,weight-only,2.892048,64.072293,63.347648,104.34549,24,12288,0,123,12,64.526447,2065.273262,True,63.178304,2409.483087,True,False,accelerated/channel-3/plain.json
+KREW/coupled-4/plain,weight-only,3.899179,60.235773,59.548506,114.241515,24,12288,0,140,19,60.365757,2208.835047,True,59.535657,2550.585093,True,False,accelerated/coupled-4/plain.json
+KREW/channel-4/plain,weight-only,3.899179,60.078099,59.407128,114.950241,24,12288,0,143,16,60.299945,2213.300437,True,59.481199,2554.632792,True,False,accelerated/channel-4/plain.json
 llama.cpp Q4 · DFlash2,external,4.738902,55.323351,58.393319,201.80721,24,12288,,145,19,49.78192,2675.596214,True,55.522257,2746.948979,True,False,community/gguf-dflash.json
 KREW/lossless-plus/dfauto,original,12.376411,52.326056,54.157055,199.502263,24,12288,24,151,21,51.856433,2637.705036,True,54.65985,2925.111248,True,True,accelerated/lossless-plus/dfauto.json
 KREW/compact-fast/classic,weight-only,3.485651,54.689529,53.96484,120.260127,24,12288,0,130,17,55.447006,2398.157042,True,54.649414,2779.057824,True,False,community/public-compact-fast.json

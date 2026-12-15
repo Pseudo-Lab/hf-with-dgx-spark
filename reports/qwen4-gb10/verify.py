@@ -23,6 +23,7 @@ CHECKS = (
     (LOWBIT, "community_summary.py", "--sources"),
     (LOWBIT, "accelerated_summary.py", "--git"),
     (LOWBIT, "matchup.py", "--git"),
+    (LOWBIT, "matchup_tables.py", None),
     (LOWBIT, "final_summary.py", "--git"),
 )
 
