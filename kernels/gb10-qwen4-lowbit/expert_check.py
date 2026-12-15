@@ -30,8 +30,15 @@ COUNT = 40 * 256 * 2048 * (1024 + 512)
 SIDE = {False: 255_179_008, True: 19_731_392}
 
 
-def settings(key, wide):
-    """The first study varies storage and draft. The second fixes storage."""
+GROUPED_INDEX = ev.V * (1024 + 4 * (2048 // 128) + 4) + 8192
+QKV_WEIGHTS = 30 * 8192 * 2048
+
+
+def settings(key, wide, head_qkv=False):
+    """Expert, MTP and joint head/QKV studies use a common crossover."""
+    if head_qkv:
+        ev.check(not wide, "Choose one study")
+        return True, PACK, 7
     if wide:
         return (
             True,
@@ -69,21 +76,61 @@ def footprint(compact, original):
     }
 
 
-def check_run(run, i, control, plain, *, wide=False):
+def head_bits(key):
+    return 4 if key in ("B", "C") else 5
+
+
+def rust_qkv(key):
+    return key in ("C", "D")
+
+
+def check_qkv(layout, rust):
+    side = layout["side"]
+    ev.check(
+        layout["bits"] == (11 if rust else 12)
+        and layout["matrices"] == 30
+        and type(side) is int
+        and 0 <= side <= QKV_WEIGHTS
+        and side % (64 if rust else 128) == 0
+        and layout["bytes"] == QKV_WEIGHTS * (46 if rust else 49) // 32 + side,
+        "Wrong QKV layout",
+    )
+
+
+def check_run(run, i, control, plain, *, wide=False, native_qkv=None):
     key = ORDER[i]
-    compact, bits, depth = settings(key, wide)
-    prior = settings(ORDER[i - 1], wide)[0] if i else False
+    head_qkv = native_qkv is not None
+    compact, bits, depth = settings(key, wide, head_qkv)
+    prior = settings(ORDER[i - 1], wide, head_qkv)[0] if i else False
+    storage = footprint(compact, control["model_bytes"])
+    index = greedy.INDEX_BYTES
+    if head_qkv:
+        if head_bits(key) == 4:
+            index = GROUPED_INDEX
+        rust = rust_qkv(key)
+        check_qkv(native_qkv, False)
+        check_qkv(run["qkv"], rust)
+        storage["total"] += run["qkv"]["bytes"] - native_qkv["bytes"]
+        changed = i > 0 and rust_qkv(ORDER[i - 1]) != rust
+        elapsed = run["qkv_s"]
+        ev.check(
+            run["screen_bits"] == head_bits(key)
+            and (rust or run["qkv"] == native_qkv)
+            and ev.finite(elapsed)
+            and (elapsed > 0 if changed else elapsed == 0),
+            "Unexpected QKV switch or screening index",
+        )
     ev.check(
         run["method"] == key
         and type(run["run"]) is int
         and run["run"] == i
-        and run["storage"] == footprint(compact, control["model_bytes"])
+        and run["storage"] == storage
         and run["projection_bits"] == bits
         and run["draft_bytes"] == draft_bytes(bits)
         and run["packed_layers"] == (4 if bits else 0)
-        and run["index_bytes"] == greedy.INDEX_BYTES
-        and run["prefill_bytes"] == (greedy.RESIDENT if wide else 0)
-        and run.get("depth", None if wide else 5) == depth,
+        and run["index_bytes"] == index
+        and run["prefill_bytes"] == (greedy.RESIDENT if wide or head_qkv else 0)
+        and run.get("depth", None if wide or head_qkv else 5) == depth,
         "Unexpected projection, layout or run order",
     )
     ev.check(
@@ -135,12 +182,15 @@ def paired(x, y, same_draft):
     return diff
 
 
-def analyze(data, reference, control, natural, plain, *, git, wide=False):
+def analyze(
+    data, reference, control, natural, plain, *, git, wide=False, head_qkv=False
+):
     retrieval_check.provenance(
         data, reference, SOURCES, git, builds=search_check.BUILDS
     )
     ev.check(
-        data.get("study", "storage") == ("wide" if wide else "storage")
+        data.get("study", "storage")
+        == ("head-qkv" if head_qkv else "wide" if wide else "storage")
         and data.get("audit_method", "C") == ("B" if wide else "C")
         and data["profile"] == greedy.PROFILE == plain["profile"] == control["profile"]
         and data["baseline"] == plain["verified"]
@@ -155,8 +205,13 @@ def analyze(data, reference, control, natural, plain, *, git, wide=False):
     block.audit_primary(data["audit"], control, natural, plain)
     groups = {key: [] for key in METHODS}
     cases = []
+    native_qkv = data["qkv_native"] if head_qkv else None
+    if head_qkv:
+        ev.check(isinstance(native_qkv, dict), "Missing QKV control")
     for i, run in enumerate(data["runs"]):
-        check_run(run, i, control, plain, wide=wide)
+        check_run(run, i, control, plain, wide=wide, native_qkv=native_qkv)
+        if head_qkv and rust_qkv(run["method"]):
+            ev.check(run["qkv"] == data["runs"][2]["qkv"], "QKV storage drift")
         key = run["method"]
         groups[key].append(run)
         sample = run["public"]["samples"]
@@ -164,7 +219,7 @@ def analyze(data, reference, control, natural, plain, *, git, wide=False):
     result = {}
     for key, (first, second) in groups.items():
         paired(first, second, True)
-        _, bits, depth = settings(key, wide)
+        _, bits, depth = settings(key, wide, head_qkv)
         xs = first["public"]["samples"] + second["public"]["samples"]
         result[key] = {
             "expert_bytes": first["storage"]["experts"],
@@ -176,7 +231,14 @@ def analyze(data, reference, control, natural, plain, *, git, wide=False):
             **search_check.aggregate(xs),
             **history.proposals(xs, depth, mtp_auto=True),
         }
-        if wide:
+        if head_qkv:
+            result[key].update(
+                screen_bits=head_bits(key),
+                index_bytes=first["index_bytes"],
+                qkv_bits=first["qkv"]["bits"],
+                qkv_bytes=first["qkv"]["bytes"],
+            )
+        if wide or head_qkv:
             result[key].update(
                 prefill_bytes=first["prefill_bytes"],
                 q_o_bits=bits[0],
@@ -188,7 +250,9 @@ def analyze(data, reference, control, natural, plain, *, git, wide=False):
     for pair in WIDE_PAIRS if wide else PAIRS:
         a, b = pair
         tests = [
-            paired(x, y, settings(a, wide)[1:] == settings(b, wide)[1:])
+            paired(
+                x, y, settings(a, wide, head_qkv)[1:] == settings(b, wide, head_qkv)[1:]
+            )
             for x, y in zip(groups[a], groups[b], strict=True)
         ]
         ratios = {
@@ -202,7 +266,7 @@ def analyze(data, reference, control, natural, plain, *, git, wide=False):
     return {"runs": cases, "summary": result, "comparisons": comparisons}
 
 
-def table(summary, *, wide=False):
+def table(summary, *, wide=False, head_qkv=False):
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     fields = [
@@ -219,11 +283,13 @@ def table(summary, *, wide=False):
         "decode_tok_s",
         "e2e_tok_s",
     ]
-    if wide:
+    if head_qkv:
+        fields[:0] = ["screen_bits", "index_bytes", "qkv_bits", "qkv_bytes"]
+    if wide or head_qkv:
         fields[:0] = ["depth", "q_o_bits", "expert_bits", "prefill_bytes", "capture_s"]
     writer.writerow(["method", "rust_experts", "packed_mtp", *fields])
     for key in METHODS:
-        expert, bits, _ = settings(key, wide)
+        expert, bits, _ = settings(key, wide, head_qkv)
         row = summary["summary"][key]
         writer.writerow(
             [
@@ -238,26 +304,40 @@ def table(summary, *, wide=False):
 
 def main(a):
     if a.folder is None:
-        a.folder = OUT.with_name("wide") if a.wide else OUT
+        a.folder = (
+            OUT.with_name("head-qkv")
+            if a.head_qkv
+            else OUT.with_name("wide")
+            if a.wide
+            else OUT
+        )
     inputs = greedy.controls(a.records, a.prior, git=a.git)
     summary = analyze(
-        ev.read(a.folder / "experts.json"), *inputs, git=a.git, wide=a.wide
+        ev.read(a.folder / "experts.json"),
+        *inputs,
+        git=a.git,
+        wide=a.wide,
+        head_qkv=a.head_qkv,
     )
     for name, text in (
         ("summary.json", json.dumps(summary, indent=2, allow_nan=False) + "\n"),
-        ("summary.csv", table(summary, wide=a.wide)),
+        ("summary.csv", table(summary, wide=a.wide, head_qkv=a.head_qkv)),
     ):
         path = a.folder / name
         if a.write:
             path.write_text(text)
         ev.check(path.read_text() == text, "Rebuild " + name)
-    print(table(summary, wide=a.wide), end="")
+    print(table(summary, wide=a.wide, head_qkv=a.head_qkv), end="")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path, nargs="?")
-    cli.add_argument(
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument(
+        "--head-qkv", action="store_true", help="Check grouped screening and Rust QKV"
+    )
+    group.add_argument(
         "--wide",
         action="store_true",
         help="Check the MTP depth and Q/O precision panel",

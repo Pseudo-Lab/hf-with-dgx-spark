@@ -65,6 +65,7 @@ def time_ids(runner, tok, cases, gold, depth):
 
 
 def run(a):
+    a.wide = a.wide or a.head_qkv
     depth = 7 if a.wide else 5
     a.experts = a.experts or a.wide
     file = a.out / "rust.json"
@@ -100,6 +101,11 @@ def run(a):
         t = r.clock()
         expert_run.switch(api, model, True)
         data["switch_s"] = (r.clock() - t) / 1e9
+        if a.head_qkv:
+            data["qkv_native"] = expert_run.qkv_size(model)
+            expert_run.switch_qkv(api, model, True)
+            data["qkv"] = expert_run.qkv_size(model)
+            data["screen_bits"] = 4
         data["storage"] = expert_run.sizes(model)
         data["draft"] = "mtp-w8a8-w4a8"
         bits = expert_check.METHODS["C"][1]
@@ -123,6 +129,7 @@ def run(a):
             accelerated=True,
             draft=draft,
             screen_head=True,
+            screen_bits=4 if a.head_qkv else 5,
             retain_prefill=True,
             capacity=2048,
         ) as runner,
@@ -140,7 +147,9 @@ def run(a):
     study.equal(weights, target["weights"], "lossless payload")
     data["weights"] = ev.fingerprint(weights)
     data["verified"] = ev.fingerprint(data)
-    result = check.validate(data, *previous, git=True, experts=a.experts, wide=a.wide)
+    result = check.validate(
+        data, *previous, git=True, experts=a.experts, wide=a.wide, head_qkv=a.head_qkv
+    )
     r.save(file, data)
     print("verified", result["positions"], result["logits"], result["rates"]["all"])
 
@@ -158,5 +167,10 @@ if __name__ == "__main__":
         "--wide",
         action="store_true",
         help="Use the wide MTP policy with Rust experts and W8A8/W4A8 proposal weights",
+    )
+    p.add_argument(
+        "--head-qkv",
+        action="store_true",
+        help="Verify the joint W4 screening and Rust QKV condition",
     )
     run(p.parse_args())

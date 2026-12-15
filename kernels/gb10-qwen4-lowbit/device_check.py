@@ -134,6 +134,13 @@ def exponent_cases(low, context, index):
 
     mod = importlib.import_module(low.__name__ + ".exponent")
     binding = (*low.front._functions(context, index), low.front._launch)
+    qkv = importlib.import_module(low.__name__ + ".qkv")
+    base = torch.full(qkv.QKV.shape, 0.015625, dtype=torch.bfloat16, device="cpu")
+    base[0, 0].zero_()
+    base[-1, -1, -1] = -0.0
+    weight = qkv.QKV(base.cuda(), binding)
+    for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
+        weight.linear(tensor(n, 2048))
     for m, k in ((1024, 2048), (2048, 512)):
         raw = torch.full((1, m, k), 0.015625, dtype=torch.bfloat16, device="cpu")
         raw[0, 0, ::16] = 0.0

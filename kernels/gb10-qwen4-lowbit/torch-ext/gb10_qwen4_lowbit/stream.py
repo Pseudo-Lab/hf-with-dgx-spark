@@ -43,6 +43,8 @@ def _valid(layer, shape, device):
 def _layout(model):
     from transformers.models.qwen4_moe import modeling_qwen4_moe as m
 
+    from .qkv import QKV
+
     text = model.model.language_model
     dev = text.embed_tokens.weight.device
     ple = text.layers[1].ple
@@ -68,10 +70,12 @@ def _layout(model):
             raise ValueError("Use prepare_ on the original packed model")
         w = op.packed
         hc = (op.out_features, op.in_features) in dense.HYPER
-        if not (
-            w.low.device == dev
-            and getattr(w, "fragment_words" if hc else "lane_words", False)
-            and w.bits in (4, 8, 12)
+        if w.low.device != dev or not (
+            (attr == "in_proj_qkv" and type(w) is QKV)
+            or (
+                getattr(w, "fragment_words" if hc else "lane_words", False)
+                and w.bits in (4, 8, 12)
+            )
         ):
             raise ValueError("Expected an interleaved extended dense projection")
         modules.append(op)

@@ -71,6 +71,18 @@ python generate.py "$CKPT" --profile lossless-plus --mtp-wide --rust-draft \
 
 제안용 검색과 별개로 목표 모델의 그리디 1순위를 찾을 때 [4비트 색인](SCREENING.md#보정-문장-없이-4비트-후보-색인-사용하기)을 쓸 수 있습니다. `--screen-head` 자리에 `--screen-bits 4`를 넣습니다. 4비트 내적은 후보를 제외하는 데만 사용합니다. 상한이 충분히 낮지 않은 행은 모두 무손실 점수를 계산합니다.
 
+### 선형 어텐션의 QKV를 더 작게 저장하려면
+
+`--rust-qkv`는 30개 선형 어텐션 층의 `in_proj_qkv`만 [CUDA Rust](src/qkv.rs)로 바꿉니다. 각 행을 계산할 때 한 스레드가 읽는 열은 16칸씩 전진합니다. 지수를 원래대로 복원하고 기존의 덧셈 순서와 BF16 반올림을 지킵니다. 같은 입력을 읽는 Z 투영과 크기가 다른 출력 투영은 기존 경로로 둡니다. 이 옵션은 `--rust-experts`와 별도로 켤 수 있습니다.
+
+```bash
+python generate.py "$CKPT" --profile lossless-plus --mtp-wide --rust-draft \
+    --mtp-bits 8 4 --rust-experts --rust-qkv --screen-bits 4 --retain-prefill --jsonl \
+    '정수 1부터 100까지 더하는 방법을 설명해 줘.'
+```
+
+[검증 절차](../../reports/qwen4-gb10/head-qkv-plan.md)에서 출력층의 4비트 후보 선별과 QKV 변경을 각각 측정합니다. 이 경로도 원본 BF16 모델과 같은 결과를 목표로 합니다. 저장할 때는 런타임 전용 구조로 바꾸기 전의 원본을 유지하세요. `--retain-prefill`을 켜면 프롬프트용 BF16 사본을 디코더가 닫힐 때까지 따로 유지합니다.
+
 ### DFlash2 초안층을 4비트나 8비트로 계산하기
 
 [로컬 DFlash2 가중치](README.md)와 `gb10-binary-draft`가 필요합니다. `--dflash-bits 4`는 초안의 Q·출력 투영과 MLP를 W4A8로 바꿉니다. `--dflash-bits 8`은 W8A8입니다. 가변 길이의 문맥을 처리하는 K·V와 두 코드북은 BF16으로 둡니다. `--rust-draft`는 어휘 검색을 W1A8로 바꾸며 두 기능은 각자 쓸 수 있습니다. 두 옵션 모두 목표 모델의 가중치는 그대로 유지합니다.

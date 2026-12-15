@@ -48,7 +48,7 @@ def _plan(bits, tiles, m, k, width, grouped=True):
 def _pack(x, n, k, width, bits):
     # Pack one or four pairs per memory transaction. A partial vector
     # only adds lanes inside this linear operation, never cache positions.
-    vector = width == 16 or (
+    vector = (width == 16 and bits != 11) or (
         bits == 4 and (width == 8 or width == 12 or (width == 10 and k == 4096))
     )
     size = 8 if vector else 2
@@ -103,6 +103,8 @@ def _project(binding, x, w, width, *, grouped=True):
 
 
 def project(binding, x, w):
+    if w.bits == 11:
+        return w.linear(x)
     d = x.numel() // w.shape[2]
     width = shape(w.bits, w.shape[2], d)
     if width is not None and binding is not None:

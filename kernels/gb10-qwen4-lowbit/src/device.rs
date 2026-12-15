@@ -17,6 +17,7 @@ unsafe fn ld<T: Copy>(p: *const T, i: u32) -> T {
 
 mod experts;
 mod exponent;
+mod qkv;
 mod routes;
 mod rows;
 #[inline(always)]
