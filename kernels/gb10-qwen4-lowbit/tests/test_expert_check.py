@@ -310,6 +310,28 @@ def test_head_and_qkv(monkeypatch, i):
     monkeypatch.setattr(check.history, "compare_public", lambda *args: None)
     monkeypatch.setattr(check.history, "proposals", lambda *args, **kwargs: None)
     check.check_run(row, i, control, {"public": {}}, native_qkv=native)
+    active = {"tables": 50, "bytes": check.GATE_WEIGHTS * 23 // 16 + 64, "side": 64}
+    off = {"tables": 0, "bytes": 0, "side": 0}
+    case = row | {
+        "screen_bits": 4,
+        "index_bytes": check.GROUPED_INDEX,
+        "gate_kv": active if grouped else off,
+    }
+
+    def audit(test):
+        check.check_run(
+            test, i, control, {"public": {}}, native_qkv=native, gate_kv=True
+        )
+
+    audit(case)
+    for change in (
+        {"gate_kv": off if grouped else active},
+        {"gate_kv": dict(active, side=63)},
+        {"screen_bits": 5},
+        {"index_bytes": check.greedy.INDEX_BYTES},
+    ):
+        with pytest.raises(ValueError):
+            audit(case | change)
     for edit in (
         {"depth": 5},
         {"qkv_s": 1 - row["qkv_s"]},

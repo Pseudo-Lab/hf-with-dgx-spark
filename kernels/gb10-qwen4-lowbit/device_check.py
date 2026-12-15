@@ -134,6 +134,14 @@ def exponent_cases(low, context, index):
 
     mod = importlib.import_module(low.__name__ + ".exponent")
     binding = (*low.front._functions(context, index), low.front._launch)
+    panels = importlib.import_module(low.__name__ + ".gate_kv")
+    activation = tensor(65536)
+    for rows in (1152, 1280, 1664):
+        raw = torch.full((rows, 2048), 0.015625, dtype=torch.bfloat16, device="cpu")
+        raw[0].zero_()
+        packed = panels.Rows(raw.cuda(), binding)
+        for length in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
+            packed.project(tensor(length, 2048), activation if rows == 1280 else None)
     qkv = importlib.import_module(low.__name__ + ".qkv")
     base = torch.full(qkv.QKV.shape, 0.015625, dtype=torch.bfloat16, device="cpu")
     base[0, 0].zero_()

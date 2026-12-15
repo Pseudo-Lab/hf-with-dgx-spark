@@ -40,7 +40,7 @@ def _indexed_many(parts, i, op, ys, angles):
     runner = parts[0].runner
     qs = pairs.forward(runner.front, op.q_proj, ys)
     for group, y, angle, query in zip(parts, ys, angles, qs, strict=True):
-        kv, index = moe.projections(op, y, runner.capacity > 2048)
+        kv, index = moe.projections(op, y, runner.capacity > 2048, runner.gate_kv)
         if i in group.indexed:
             z = group.indexed[i].append(op, query, kv, index, angle, group.positions)
         else:
@@ -111,7 +111,9 @@ def _body(group):
     for i, layer in enumerate(runner.text.layers):
         stages = _step(parts, i, layer, values, angles)
         xs, inputs, weights = zip(*stages, strict=True)
-        outputs = moe.independent(layer.mlp, inputs, runner.tables, runner.front)
+        outputs = moe.independent(
+            layer.mlp, inputs, runner.tables, runner.front, runner.gate_kv
+        )
         values = [
             small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
         ]

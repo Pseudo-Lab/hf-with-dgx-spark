@@ -23,7 +23,10 @@ NAMES = (
 )
 
 
-class Exponents(torch.nn.Module):
+class Tiles(torch.nn.Module):
+    """Common conversion and inversion for tiled BF16 matrices."""
+
+    shapes = ((1024, 2048), (2048, 512))
     bits = 11
     group = 64
     fragment_words = True
@@ -33,7 +36,7 @@ class Exponents(torch.nn.Module):
         if not (
             raw.ndim == 3
             and 1 <= raw.size(0) <= 256
-            and raw.shape[1:] in ((1024, 2048), (2048, 512))
+            and raw.shape[1:] in self.shapes
             and raw.dtype == torch.bfloat16
             and raw.is_cuda
             and raw.device.index == torch.cuda.current_device()
@@ -77,6 +80,10 @@ class Exponents(torch.nn.Module):
         raw = self.low.new_empty(self.shape, dtype=torch.bfloat16)
         self._tile("exp_restore", self.low, self.high, self.literals, raw)
         return raw
+
+
+class Exponents(Tiles):
+    """Expert-only projections. Other row layouts use their own dispatch."""
 
     def reference(self, start=0, end=None):
         return self.restore()[start:end]

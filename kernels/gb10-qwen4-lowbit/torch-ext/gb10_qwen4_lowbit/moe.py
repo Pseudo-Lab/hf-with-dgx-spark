@@ -148,7 +148,12 @@ def front(x, shared, router, silu):
     return mid[:, :512] * mid[:, 512:], logits
 
 
-def projections(op, x, ranked=False):
+def projections(op, x, ranked=False, packed=None):
+    if packed is not None:
+        weights = packed[op]
+        if weights.tail != (640 if ranked else 128):
+            raise ValueError("Wrong attention index width")
+        return weights.project(x.view(-1, 2048), None)
     # The index query is only necessary for more than 512 groups.
     # The key is retained in the cache at every context length.
     n = x.size(0)
@@ -171,11 +176,14 @@ def projections(op, x, ranked=False):
     return kv, ix
 
 
-def _prepare(op, x, tables):
+def _prepare(op, x, tables, packed=None):
     n = x.size(0)
     flat = x.view(n, 2048)
     silu = tables[0]
-    shared, logits = front(flat, op.shared_expert, op.gate, silu)
+    if packed is None:
+        shared, logits = front(flat, op.shared_expert, op.gate, silu)
+    else:
+        shared, logits = packed[op].project(flat, silu)
     values = down(shared, op.shared_expert.down_proj.weight)
     weights = small.shared(flat, op.shared_expert_gate.weight)
     gates, labels = route.select(
@@ -184,20 +192,20 @@ def _prepare(op, x, tables):
     return values, weights, gates, labels
 
 
-def block(op, x, tables):
-    parts = _prepare(op, x, tables)
+def block(op, x, tables, packed=None):
+    parts = _prepare(op, x, tables, packed)
     mapped = kernels.fragments.coalesce(parts[-1]) if x.size(0) > 1 else None
     return _finish(op, x, tables, *parts, mapped)
 
 
-def independent(op, rows, tables, binding):
+def independent(op, rows, tables, binding, packed=None):
     if len(rows) == 1 or binding is None:
-        return [block(op, x, tables) for x in rows]
+        return [block(op, x, tables, packed) for x in rows]
     from . import front as rust
 
     # No cross-request reduction. Only the shared weight read is combined.
     inputs = torch.cat(rows)
-    parts = _prepare(op, inputs, tables)
+    parts = _prepare(op, inputs, tables, packed)
     mapped = rust._gather(binding, parts[-1])
     out = _finish(op, inputs, tables, *parts, mapped)
     return out.chunk(len(rows))
