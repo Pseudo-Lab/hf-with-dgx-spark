@@ -54,7 +54,10 @@ unsafe fn quantize<const G: u32>(x: *const u16, q: *mut u8, step: *mut f32, offs
     high = high.max(xor::<2>(high));
     high = high.max(xor::<1>(high));
     // Keep zero groups and values below the FP32 scale floor well-defined.
-    let inv = (f32::from_bits(high << 16) / 127.0).max(1.0e-12);
+    // PyTorch on CUDA turns division by the host scalar 127 into a multiply
+    // by its rounded FP32 reciprocal. A direct div.rn can move a halfway
+    // activation across the integer threshold (e.g. abs=4.5, peak=9).
+    let inv = (f32::from_bits(high << 16) * (1.0_f32 / 127.0_f32)).max(1.0e-12);
     let mut sum = 0i32;
     for i in 0..G / 32 {
         let val = raw[i as usize];

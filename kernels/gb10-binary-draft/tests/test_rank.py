@@ -100,3 +100,22 @@ def test_boundaries(gpu):
     with torch.inference_mode():
         op = gpu.BinaryDraft(w)
         _same(op(x), expected(x, w, 256))
+
+
+@pytest.mark.kernels_ci
+@pytest.mark.parametrize("g", [128, 256])
+def test_halfway_scales(gpu, g):
+    # PyTorch CUDA scales by a rounded reciprocal for a Python scalar divisor.
+    # These inputs distinguish 63 from 64 before the first integer dot product.
+    peaks = torch.tensor(
+        [8.9375, 9.0, 10.9375, 12.9375], device="cuda", dtype=torch.bfloat16
+    )
+    x = peaks.new_zeros((8, 2048))
+    x[:, ::g] = peaks.repeat(2)[:, None]
+    x[:, 1::g] = x[:, ::g] * 0.5
+    x[4:, 1::g].neg_()
+    w = x.new_ones((64, 2048))
+    w[::2, 1::g] = -1.0
+    op = gpu.prepare_binary_draft(w, group=g)
+    for d in (1, 3, 8):
+        _same(op(x[:d]), expected(x[:d], w, g))

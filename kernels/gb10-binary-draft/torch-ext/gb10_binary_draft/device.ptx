@@ -76,7 +76,7 @@
 	// end inline asm
 	max.u32 	%r37, %r12, %r11;
 	shl.b32 	%r38, %r37, 16;
-	div.rn.f32 	%r39, %r38, 0f42FE0000;
+	mul.rn.f32 	%r39, %r38, 0f3C010204;
 	max.f32 	%r1, %r39, 0f2B8CBCCC;
 	shl.b32 	%r40, %r31, 16;
 	div.rn.f32 	%r41, %r40, %r1;
@@ -259,7 +259,7 @@ $L__BB0_2:
 	// end inline asm
 	max.u32 	%r45, %r12, %r11;
 	shl.b32 	%r46, %r45, 16;
-	div.rn.f32 	%r47, %r46, 0f42FE0000;
+	mul.rn.f32 	%r47, %r46, 0f3C010204;
 	max.f32 	%r1, %r47, 0f2B8CBCCC;
 	shl.b32 	%r48, %r31, 16;
 	div.rn.f32 	%r49, %r48, %r1;
