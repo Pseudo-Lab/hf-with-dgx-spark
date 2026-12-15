@@ -12,7 +12,13 @@ import torch
 from . import exponent
 
 M, K = 8192, 2048
-WARPS = {1: 4, 2: 4, 4: 4, 6: 2, 8: 4, 10: 2, 12: 2, 16: 2}
+WARPS = {1: 4, 2: 4, 4: 4, 6: 2, 8: 4, 10: 4, 12: 4, 14: 4, 16: 4}
+VECTOR = (
+    10,
+    12,
+    14,
+    16,
+)
 NAMES = tuple(f"qkv_d{d}" for d in WARPS)
 
 # A pair of rows owns two K=1024 segments. Split columns into the
@@ -66,12 +72,14 @@ class QKV(torch.nn.Module):
         return _undo(self.tiles.restore()).view(self.shape)
 
     def _project(self, x):
-        from .pairs import _pack
+        from .pairs import _pack_words
 
         n = x.size(0)
         width = next(d for d in WARPS if n <= d)
         threads = 32 * WARPS[width]
-        packed = x if n == 1 else _pack(x, n, K, width, 11)
+        packed = (
+            x if n == 1 else _pack_words(x, n, K, width, 8 if width in VECTOR else 2)
+        )
         out = x.new_empty((width, M))
         tile = self.tiles
         _, functions, launch = tile.binding

@@ -51,7 +51,10 @@ def _pack(x, n, k, width, bits):
     vector = (width == 16 and bits != 11) or (
         bits == 4 and (width == 8 or width == 12 or (width == 10 and k == 4096))
     )
-    size = 8 if vector else 2
+    return _pack_words(x, n, k, width, 8 if vector else 2)
+
+
+def _pack_words(x, n, k, width, size):
     width = ((width + size - 1) // size) * size
     raw = x.view(n, k)
     if width != n:

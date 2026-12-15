@@ -111,7 +111,7 @@ macro_rules! each {
     }};
 }
 
-pub(super) use {each, each4};
+pub(super) use {each, each2, each4};
 
 #[inline(always)]
 unsafe fn scale16(h: u16) -> f32 {

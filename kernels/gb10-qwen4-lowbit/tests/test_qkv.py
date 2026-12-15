@@ -85,3 +85,20 @@ def test_ordered_linear_and_guards(gb10, same):
     assert projection._storage != projection._signature()
     with pytest.raises(RuntimeError):
         projection(x)
+
+
+@pytest.mark.parametrize("n", range(2, 17))
+def test_qkv_input_words(kernel, n):
+    # Start at an odd BF16 offset. Vector loads may never read this
+    # directly. Check all live bits and the contents of the extra lanes.
+    mod = qkv(kernel)
+    width = next(d for d in mod.WARPS if d >= n)
+    size = 8 if width in mod.VECTOR else 2
+    view = torch.arange(n * mod.K + 1).short()[1:].view(n, mod.K)
+    view[0, :3] = torch.tensor([-32768, 32705, 32706], dtype=torch.int16)
+    words = kernel.pairs._pack_words(view.view(torch.bfloat16), n, mod.K, width, size)
+    assert words.is_contiguous() and words.data_ptr() % (size * 2) == 0
+    assert words.shape == ((width + size - 1) // size, mod.K, size)
+    plain = words.view(torch.int16).transpose(1, 2).reshape(-1, mod.K)
+    assert torch.equal(plain[:n], view)
+    assert torch.count_nonzero(plain[n:]) == 0

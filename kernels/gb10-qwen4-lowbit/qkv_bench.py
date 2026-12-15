@@ -1,7 +1,9 @@
 """QKV tiles over the same weights and inputs as the public projection panel."""
 
 import argparse
+import hashlib
 import importlib
+import subprocess
 from pathlib import Path
 
 import kernels
@@ -17,7 +19,48 @@ import retrieval_check
 import study
 
 
-def measure(api, binding, raw, layouts, d):
+def original(api):
+    """The released D/2 path in a second module, with identical exponent tiles."""
+    from cuda.bindings import driver as cu
+
+    ptx = subprocess.check_output(
+        ["git", "show", f"{check.PAIR_REV}:{check.PAIR_PATH}"], cwd=ev.ROOT
+    )
+    ev.check(hashlib.sha256(ptx).hexdigest() == check.PAIR_PTX, "Wrong baseline PTX")
+
+    def unwrap(result):
+        status, value = result
+        ev.check(status == cu.CUresult.CUDA_SUCCESS, "Cannot load baseline PTX")
+        return value
+
+    module = unwrap(cu.cuModuleLoadData(ptx + b"\0"))
+    handles = {
+        d: unwrap(cu.cuModuleGetFunction(module, f"qkv_d{d}".encode("ascii")))
+        for d, _ in check.WARPS
+    }
+
+    def project(x, w):
+        n = x.size(0)
+        width, warps = next((d, t) for d, t in check.WARPS if n <= d)
+        words = x if n == 1 else api.pairs._pack_words(x, n, 2048, width, 2)
+        out = x.new_empty((width, 8192))
+        tile = w.tiles
+        api.front._launch(
+            handles[width],
+            4096 // warps,
+            32 * warps,
+            words,
+            tile.low,
+            tile.high,
+            tile.literals,
+            out,
+        )
+        return out[:n].view(n, 1, 8192)
+
+    return module, project
+
+
+def measure(api, binding, raw, layouts, d, original_project):
     rng = torch.Generator(device="cuda").manual_seed(741 + d)
     xs = [
         torch.randn(d, 1, 2048, dtype=torch.bfloat16, device="cuda", generator=rng)
@@ -32,7 +75,10 @@ def measure(api, binding, raw, layouts, d):
         return api.pairs.project(binding, x, w)
 
     graphs = {
-        key: lane.execute(project, list(zip(xs, matrices, strict=True)))
+        key: lane.execute(
+            original_project if key == "pairs" else project,
+            list(zip(xs, matrices, strict=True)),
+        )
         for key, matrices in layouts.items()
     }
     target = lane.digest(gold)
@@ -40,7 +86,7 @@ def measure(api, binding, raw, layouts, d):
     for _, result in graphs.values():
         ev.check(lane.digest(result) == target, "QKV differed before measurement")
     for i in range(grid.ROUNDS):
-        for key in check.PATHS if i % 2 == 0 else reversed(check.PATHS):
+        for key in check.ORDERS[i % len(check.ORDERS)]:
             times[key].append(lane.elapsed(graphs[key][0]))
     return {
         "width": d,
@@ -65,7 +111,8 @@ def run(args):
     binding = mod.qualify(torch.device("cuda:0"))
     reader = api.loader._Shards(args.root)
     raw = []
-    layouts = {key: [] for key in check.PATHS}
+    module, original_project = original(api)
+    layouts = {key: [] for key in check.TRIO}
     for index in grid.LAYERS:
         key = f"model.language_model.layers.{index}.linear_attn.in_proj_qkv.weight"
         w = reader.tensor(key, (8192, 2048), torch.bfloat16).cuda()
@@ -74,7 +121,11 @@ def run(args):
         api.lanes.transform(prior)
         layouts["prior"].append(prior)
         layouts["rust"].append(mod.QKV(w.view(mod.QKV.shape), binding))
+    layouts["pairs"] = layouts["rust"]
     data.update(
+        pair_ptx=check.PAIR_PTX,
+        order=[list(x) for x in check.ORDERS],
+        vector_widths=list(mod.VECTOR),
         layers=list(grid.LAYERS),
         repeats=grid.REPEATS,
         rounds=grid.ROUNDS,
@@ -89,7 +140,16 @@ def run(args):
             tag: sum(w.nbytes for w in weights) for tag, weights in layouts.items()
         },
         warps=[list(p) for p in sorted(mod.WARPS.items())],
-        cases=[measure(api, binding, raw, layouts, d) for d in grid.WIDTHS],
+        cases=[
+            measure(api, binding, raw, layouts, d, original_project)
+            for d in grid.WIDTHS
+        ],
+    )
+    from cuda.bindings import driver as cu
+
+    ev.check(
+        cu.cuModuleUnload(module)[0] == cu.CUresult.CUDA_SUCCESS,
+        "Baseline module unload failed",
     )
     data["verified"] = ev.fingerprint(data)
     print(check.report(data, ev.read(args.records / "reference.json"), git=True))
