@@ -57,6 +57,8 @@ def timed(worker, work, indices, limit, refill):
     width = worker.width
     before = worker.runner.head.projected
     groups = []
+    trace = [] if worker._live is not None else None
+    worker._mask_trace = trace
     start = r.clock()
     if refill:
         outputs, _ = worker.generate_queue(xs, limit)
@@ -68,6 +70,7 @@ def timed(worker, work, indices, limit, refill):
             result, _ = worker.generate(xs[i : i + width], limit)
             groups.append((admit, result, worker.arrivals))
     end = r.clock()
+    worker._mask_trace = None
     if not refill:
         events = []
         outputs = []
@@ -101,16 +104,21 @@ def timed(worker, work, indices, limit, refill):
         "total_ns": end - start,
         "steps": steps,
         "screened": worker.runner.head.projected - before,
+        **(
+            {"live_masks": [f"{v % 2**64:016x}" for v in trace]}
+            if trace is not None
+            else {}
+        ),
     }
 
 
-def measure(decoder, work, labels, data):
+def measure(decoder, work, labels, data, idle):
     for step, method in enumerate(check.ORDER):
-        width, refill = check.METHODS[method]
+        width, refill, skip = check.condition(method, idle)
         print("setup", step, method, width, flush=True)
         torch.cuda.reset_peak_memory_stats()
         start = r.clock()
-        worker = decoder.batch(width)
+        worker = decoder.batch(width, skip_idle=skip)
         run = {
             "step": step,
             "method": method,
@@ -119,6 +127,8 @@ def measure(decoder, work, labels, data):
             "setup_s": (r.clock() - start) / 1e9,
             "times": {},
         }
+        if idle:
+            run["skip_idle"] = worker._live is not None
         if step < 4:
             run["full"] = proof(worker, work, labels, step, refill)
         # The same four active positions per slot before each timed pass.
@@ -127,7 +137,7 @@ def measure(decoder, work, labels, data):
         for name, (_, _, limit) in check.SPLITS.items():
             indices = check.inputs(name, step)
             value = timed(worker, work, indices, limit, refill)
-            check.audit_segment(value, labels, indices, limit, width, refill)
+            check.audit_segment(value, labels, indices, limit, width, refill, skip=skip)
             run["times"][name] = value
             print(
                 "timed",
@@ -139,7 +149,7 @@ def measure(decoder, work, labels, data):
                 flush=True,
             )
         run["peak_bytes"] = torch.cuda.max_memory_allocated()
-        check.check_pass(run, step, labels, data["storage"]["total"])
+        check.check_pass(run, step, labels, data["storage"]["total"], idle=idle)
         data["runs"].append(run)
         print(
             "complete",
@@ -173,11 +183,11 @@ def main(a):
     tok, work = runner.inputs(a.root, answers, range(450))
 
     def capture(api, decoder):
-        measure(decoder, work, answers["results"], data)
+        measure(decoder, work, answers["results"], data, a.idle)
 
     runner.measured(a, tok, data, target, capture)
     data["verified"] = ev.fingerprint(data)
-    summary = check.validate(data, *refs, git=True)
+    summary = check.validate(data, *refs, git=True, idle=a.idle)
     print(summary["comparisons"])
     r.save(path, data)
 
@@ -186,4 +196,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "records", "private", "holdout", "out"):
         parser.add_argument(name, type=Path)
+    parser.add_argument(
+        "--idle",
+        action="store_true",
+        help="Use 50 slots and cross FIFO refill with live expert masks",
+    )
     main(parser.parse_args())

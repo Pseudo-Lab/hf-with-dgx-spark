@@ -129,6 +129,8 @@ def options(api, model, args):
 
 
 def grouped_conditions(args):
+    if getattr(args, "skip_idle_experts", False) and args.batch_size <= 16:
+        raise ValueError("Use --skip-idle-experts with 17..64 slots")
     if getattr(args, "refill", False) and (
         args.batch_size < 2 or args.capacity != 2048
     ):
@@ -219,8 +221,13 @@ def queue_records(width, sources, outputs, events, steps, start, end):
 
 
 def _groups(runner, inputs, args):
+    def prepare(width):
+        if width > 16 and getattr(args, "skip_idle_experts", False):
+            return runner.batch(width, skip_idle=True)
+        return runner.batch(width)
+
     if getattr(args, "refill", False):
-        worker = runner.batch(args.batch_size)
+        worker = prepare(args.batch_size)
         torch.cuda.synchronize()
         start = perf_counter_ns()
         outputs, _ = worker.generate_queue(inputs, args.max_new_tokens)
@@ -245,7 +252,7 @@ def _groups(runner, inputs, args):
         if width > 1 and width != prepared:
             # Release the preceding group before allocating a shorter tail.
             worker = None
-            worker = runner.batch(width)
+            worker = prepare(width)
             prepared = width
         timer = Timer()
         torch.cuda.synchronize()
@@ -279,6 +286,8 @@ def concurrent(runner, tok, inputs, args):
                 adaptive=False,
                 screen_head=args.screen_head,
                 screen_bits=args.screen_bits,
+                skip_idle_experts=getattr(args, "skip_idle_experts", False)
+                and row["batch_size"] > 16,
                 rust_experts=args.rust_experts,
                 rust_qkv=args.rust_qkv,
                 rust_gate_kv=args.rust_gate_kv,
@@ -312,6 +321,11 @@ def main():
     parser.add_argument("--records", type=Path, default=DEFAULT_RECORDS)
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--jsonl", action="store_true")
+    parser.add_argument(
+        "--skip-idle-experts",
+        action="store_true",
+        help="Skip the routed experts of finished rows in 17..64-slot groups. Smaller final groups keep their ordinary router.",
+    )
     parser.add_argument(
         "--refill",
         action="store_true",

@@ -93,6 +93,7 @@ def _functions(context, index):
             "wide_up",
             "gather_jobs",
             "gather_many",
+            "gather_live",
             *pairs.NAMES,
             *exponent.NAMES,
             *qkv.NAMES,
@@ -102,7 +103,7 @@ def _functions(context, index):
     return module, functions
 
 
-def _gather(binding, labels):
+def _gather(binding, labels, live=None):
     """Compress duplicate routes into m16n8k16 jobs, at most eight per warp.
 
     labels are produced by the private router. Widths above eight may have
@@ -120,8 +121,19 @@ def _gather(binding, labels):
         raise ValueError("Expected 2..64 sets of eight contiguous expert IDs")
     _, functions, launch = binding
     mapped = labels.new_empty((labels.numel(), 9), dtype=torch.int32)
-    name = "gather_jobs" if labels.size(0) <= 16 else "gather_many"
-    launch(functions[name], labels.numel(), 32, labels, mapped)
+    if live is not None:
+        if not (
+            labels.size(0) > 16
+            and live.shape == (1,)
+            and live.dtype == torch.int64
+            and live.device == labels.device
+            and not live.is_neg()
+        ):
+            raise ValueError("Expected one 64-bit live mask for 17..64 requests")
+        launch(functions["gather_live"], labels.numel(), 32, labels, mapped, live)
+    else:
+        name = "gather_jobs" if labels.size(0) <= 16 else "gather_many"
+        launch(functions[name], labels.numel(), 32, labels, mapped)
     return mapped
 
 
@@ -138,11 +150,20 @@ def _check_jobs(binding, device):
     )
 
 
-def _matches_slots(binding, device, rows):
+def _check_live(binding, device):
+    # Qualify the optional planner once, outside capture. Include slot
+    # 63 in a job that crosses a hole at slot 62.
+    rows = [[255, 0, 1, 2, 3, 4, 5, 6 + i] for i in range(64)]
+    return _matches_slots(binding, device, rows, -0x5555555555555556)
+
+
+def _matches_slots(binding, device, rows, mask=None):
     entries = {}
     flat = [e for row in rows for e in row]
     expected = [[-1] * 9 for _ in flat]
     for slot, expert in enumerate(flat):
+        if mask is not None and not mask & (1 << (slot // 8)):
+            continue
         group = entries.setdefault(expert, [])
         if len(group) == 8:
             group.clear()
@@ -150,7 +171,10 @@ def _matches_slots(binding, device, rows):
         job = expected[group[0]]
         job[0] = expert
         job[len(group)] = slot
-    result = _gather(binding, torch.tensor(rows, dtype=torch.long, device=device))
+    live = (
+        None if mask is None else torch.tensor([mask], dtype=torch.long, device=device)
+    )
+    result = _gather(binding, torch.tensor(rows, dtype=torch.long, device=device), live)
     return result.tolist() == expected
 
 

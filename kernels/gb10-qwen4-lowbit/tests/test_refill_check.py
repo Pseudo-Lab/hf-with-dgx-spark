@@ -125,3 +125,18 @@ def test_queue_geometry_and_original_order():
     ):
         with pytest.raises(ValueError):
             check.plan(*args)
+
+
+def test_live_decisions():
+    assert [check.condition(k, True) for k in "ABCD"] == [
+        (50, False, False),
+        (50, False, True),
+        (50, True, True),
+        (50, True, False),
+    ]
+    assert check.masks([(63, 0, 1), (0, 0, 0), (0, 0, 2), (2, 1, 2)], 2) == [
+        "8000000000000001",
+        "0000000000000005",
+    ]
+    with pytest.raises(ValueError, match="slot"):
+        check.masks([(2, 0, 1), (2, 0, 2)], 2)

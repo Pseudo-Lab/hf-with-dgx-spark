@@ -88,6 +88,10 @@ def routing(front, context, index, launch):
     for n in (2, 7, 8, 9, 10, 12, 16, 17, 19, 32, 48, 63, 64):
         labels = torch.arange(8, device="cpu").repeat(n, 1).cuda()
         front._gather(binding, labels)
+        if n > 16:
+            for mask in (0, -1, -(1 << 63), 0x5555555555555555):
+                live = torch.tensor([mask], dtype=torch.int64, device="cpu").cuda()
+                front._gather(binding, labels, live)
     n = 17
     p = torch.randperm(8 * n, device="cpu").cuda()
     values, inverse = front._fanout(binding, tensor(n, 2048), p)
@@ -160,12 +164,14 @@ def exponent_cases(low, context, index):
             projection.linear(x)
             if kind == "in_proj_z":
                 qkv.joint(x, weight, projection)
+    weights = []
     for m, k in ((1024, 2048), (2048, 512)):
         raw = torch.full((1, m, k), 0.015625, dtype=torch.bfloat16, device="cpu")
         raw[0, 0, ::16] = 0.0
         raw[0, -1, -1] = -0.0
         raw[0, 1, 7::128] = 1.0
         obj = mod.Exponents(raw.cuda(), binding)
+        weights.append(obj)
         labels = torch.zeros((1, 8), dtype=torch.long, device="cpu").cuda()
         obj.project(tensor(1 if k == 2048 else 8, k), labels)
         for n in (17, 64):
@@ -193,6 +199,26 @@ def exponent_cases(low, context, index):
             sizes[part] = num
             offsets = torch.tensor([count], dtype=torch.int32, device="cpu").cuda()
             obj.grouped(tensor(count, k), (offsets, jobs, sizes, 32, 64))
+
+    # Masking deliberately leaves parts of both projection buffers
+    # unwritten. Initcheck must cover the downstream consumers as well.
+    moe = importlib.import_module(low.__name__ + ".moe")
+    op = SimpleNamespace(experts=SimpleNamespace(up=weights[0], down=weights[1]))
+    for n, mask in [(17, 0), (50, 0x2222222222222), (64, -(1 << 63))]:
+        ids = torch.zeros((n, 8), dtype=torch.int64, device="cpu").cuda()
+        live = torch.tensor([mask], dtype=torch.int64, device="cpu").cuda()
+        mapped = low.front._gather(binding, ids, live)
+        moe._finish(
+            op,
+            tensor(n, 1, 2048),
+            (activation, activation, None),
+            tensor(n, 2048),
+            tensor(n),
+            tensor(n, 8, dtype=torch.float32),
+            ids,
+            mapped,
+            live=live,
+        )
 
 
 def projections(low, context, index):
