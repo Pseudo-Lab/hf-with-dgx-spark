@@ -35,10 +35,12 @@ kernels benchmark ./build --iterations 25 --warmup 5
 ## 개별 사용
 
 ```python
+from pathlib import Path
+
 import torch
 from kernels import get_local_kernel
 
-api = get_local_kernel("build")
+api = get_local_kernel(Path("build"))
 with torch.inference_mode():
     w = torch.randn(248320, 2048, device="cuda", dtype=torch.bfloat16)
     x = torch.randn(1, 2048, device=w.device, dtype=w.dtype)

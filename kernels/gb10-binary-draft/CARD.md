@@ -22,11 +22,15 @@ in the active PyTorch context before graph capture. The Python host uses
 the CUDA bindings included with the tested Linux PyTorch distribution.
 
 ```python
+from pathlib import Path
+
 import torch
 from kernels import get_local_kernel
 
-kernel = get_local_kernel("build")
+kernel = get_local_kernel(Path("build"))
 with torch.inference_mode():
+    weight = torch.randn(32768, 2048, device="cuda", dtype=torch.bfloat16)
+    hidden = torch.randn(1, 2048, device=weight.device, dtype=weight.dtype)
     draft = kernel.prepare_binary_draft(weight, group=256)
     ids = draft.project(hidden).topk(128).indices
 ```
