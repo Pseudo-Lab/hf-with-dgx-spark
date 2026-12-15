@@ -1,6 +1,6 @@
 """Greedy selection for the lossless 248320-by-2048 Qwen4 head.
 
-The packed W5 × A8 product is used *only* for exclusion. Its maximum
+The packed W5 × A8 or W4 × A8 product is used *only* for exclusion. Its maximum
 among non-EOS rows supplies an admissible seed after exact rescoring.
 Keep every row, including both stop tokens, whose upper bound can tie
 that seed after BF16 conversion. Store the full-precision target's BF16
@@ -280,7 +280,7 @@ class Index:
 
     @torch.inference_mode(False)
     @torch.no_grad()
-    def __init__(self, w):
+    def __init__(self, w, *, gain=None):
         if (
             w.bits != 12
             or tuple(w.shape) != (97, 2560, 2048)
@@ -292,8 +292,19 @@ class Index:
         raw = lanes.restore(w).view(-1, 2048)
         if not bool((raw.abs() <= 65536).all()):
             raise ValueError("Expected bounded finite BF16 output weights")
+        self.order = None
+        if gain is not None:
+            from . import grouped_head
+
+            self.order = grouped_head.permutation(gain, raw.device)
         codes, scales, norms = [], [], []
         for block in raw.split(4096):
+            if self.order is not None:
+                words, factors, lengths = grouped_head.pack(block, self.order)
+                codes.append(words)
+                scales.append(factors)
+                norms.append(lengths)
+                continue
             v = block.float()
             q, s = _codes(v)
             codes.append(_store(q))
@@ -312,7 +323,8 @@ class Index:
         )
 
     def tensors(self):
-        return self.words, self.scales, self.norms
+        items = self.words, self.scales, self.norms
+        return items if self.order is None else (*items, self.order)
 
     @property
     def nbytes(self):
@@ -329,6 +341,10 @@ class Index:
             and 1 <= x.numel() // k <= 8
         ):
             raise ValueError("Expected one to eight consecutive GB10 head inputs")
+        if self.order is not None:
+            from . import grouped_head
+
+            return grouped_head.estimate(self, x)
         r, stages = 1, 3
         d = x.numel() // k
         m, g = _VOCAB, _GROUP
@@ -397,8 +413,8 @@ class Index:
 class Screen:
     """Separate CUDA graph per verifier width. Prepare with synthetic data only."""
 
-    def __init__(self, w):
-        self.index = Index(w)
+    def __init__(self, w, *, gain=None):
+        self.index = Index(w, gain=gain)
         self.graphs = {}
         self.projected = 0
         self._stamp = self.signature()

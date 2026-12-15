@@ -46,7 +46,8 @@ def check(lanes, label, proj, x, promised=None):
         assert n == m
 
 
-def test_worst_case(gb10):
+@pytest.mark.parametrize("four", [False, True])
+def test_worst_case(gb10, four):
     lanes, lossless = gb10.lanes, gb10.lossless
     torch.manual_seed(113981)
     data = torch.randn((248320, 2048), device="cuda", dtype=torch.bfloat16) * 0.02
@@ -68,8 +69,14 @@ def test_worst_case(gb10):
     assert torch.equal(
         lanes.restore(w).view(torch.int16).reshape_as(data), data.view(torch.int16)
     )
-    p = gb10.winner.Index(w)
-    assert p.nbytes == 335728640
+    gain = data[:4].flatten().clone() if four else None
+    p = gb10.winner.Index(w, gain=gain)
+    assert p.nbytes == (271173632 if four else 335728640)
+    if four:
+        expected = (gain.float() + 1).view(4, -1).square().mean(0).sqrt()
+        rows = torch.argsort(expected, descending=True, stable=True).int()
+        assert p.order.dtype == torch.int32 and torch.equal(p.order, rows)
+        assert p.order.sort().values.tolist() == list(range(2048))
     with pytest.raises(ValueError):
         p.filter(data[:9])
     with pytest.raises(ValueError):
@@ -112,3 +119,36 @@ def test_worst_case(gb10):
     x[1] *= 1e-32
     x[2, :256] *= 1e-8
     verify("mixed", p, x)
+
+
+def test_group_order_contract(gb10):
+    import importlib
+
+    grouped = importlib.import_module(gb10.__name__ + ".grouped_head")
+    raw = torch.zeros(8192, dtype=torch.bfloat16, device="cuda")
+    original = torch.arange(2048, device=raw.device, dtype=torch.int32)
+    assert torch.equal(grouped.permutation(raw, raw.device), original)
+    for v in (
+        raw.float(),
+        raw[:1],
+        raw.view(4, -1),
+        raw.cpu(),
+        torch._neg_view(raw),
+        None,
+    ):
+        with pytest.raises(ValueError):
+            grouped.permutation(v, raw.device)
+    for number in (torch.nan, torch.inf):
+        raw[0] = number
+        with pytest.raises(ValueError):
+            grouped.permutation(raw, raw.device)
+
+
+def test_four_index_invalidation(gb10):
+    raw = torch.zeros((97, 2560, 2048), device="cuda", dtype=torch.bfloat16)
+    w = gb10.lossless.encode(raw)
+    gb10.lanes.transform(w)
+    s = gb10.winner.Screen(w, gain=raw.flatten()[:8192])
+    assert s.ready()
+    s.index.order[0].copy_(s.index.order[1])
+    assert not s.ready()

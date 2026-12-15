@@ -263,3 +263,51 @@ def test_incompatible_mtp_mode(params):
     with pytest.raises(ValueError, match="Packed MTP"):
         generate.options(api, target, config(**params))
     api.prepare_.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected"),
+    [
+        ([], (False, 5)),
+        (["--screen-head"], (True, 5)),
+        (["--screen-bits", "4"], (True, 4)),
+        (["--screen-bits", "5"], (True, 5)),
+        (["--screen-head", "--screen-bits", "4"], (True, 4)),
+    ],
+)
+def test_screen_cli(monkeypatch, flags, expected):
+    api = Mock()
+
+    class StopHere(Exception):
+        pass
+
+    api.decoder.side_effect = StopHere
+    monkeypatch.setattr(sys, "argv", ["generate.py", "dummy", *flags, "prompt"])
+    monkeypatch.setattr(generate, "AutoTokenizer", Mock())
+    monkeypatch.setattr(
+        generate, "encode", lambda *a: torch.ones(1, 4, dtype=torch.long)
+    )
+    monkeypatch.setattr(generate, "package", lambda n: api)
+    monkeypatch.setattr(generate, "prepare", Mock())
+    monkeypatch.setattr(generate, "options", lambda *a: {"draft": None})
+    monkeypatch.setattr(torch, "set_num_threads", lambda n: None)
+    with pytest.raises(StopHere):
+        generate.main()
+    config = api.decoder.call_args.kwargs
+    assert (config["screen_head"], config["screen_bits"]) == expected
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ["--screen-bits", "0"],
+        ["--screen-bits", "6"],
+        ["--screen-bits", "4", "--engine", "classic"],
+        ["--screen-bits", "4", "--profile", "compact-fast"],
+    ],
+)
+def test_invalid_screen(monkeypatch, flags):
+    monkeypatch.setattr(sys, "argv", ["generate.py", "dummy", *flags, "prompt"])
+    with pytest.raises(SystemExit) as error:
+        generate.main()
+    assert error.value.code == 2

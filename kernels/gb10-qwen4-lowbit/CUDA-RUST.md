@@ -69,6 +69,8 @@ python generate.py "$CKPT" --profile lossless-plus --mtp-wide --rust-draft \
 
 후보를 늘리면 목표 모델 호출 수를 줄일 수 있는 반면, 처음에 틀리면 검증한 뒷부분을 모두 버립니다. 너비 7·8의 검증 그래프와 되돌리기 그래프를 추가하므로 준비 시간과 메모리도 늘어납니다. `--jsonl`의 `proposal_depth`, `proposals`, `verified_proposals`, `matches`를 함께 확인하세요.
 
+제안용 검색과 별개로 목표 모델의 그리디 1순위를 찾을 때 [4비트 색인](SCREENING.md#보정-문장-없이-4비트-후보-색인-사용하기)을 쓸 수 있습니다. `--screen-head` 자리에 `--screen-bits 4`를 넣습니다. 4비트 내적은 후보를 제외하는 데만 사용합니다. 상한이 충분히 낮지 않은 행은 모두 무손실 점수를 계산합니다.
+
 ### DFlash2 초안층을 4비트나 8비트로 계산하기
 
 [로컬 DFlash2 가중치](README.md)와 `gb10-binary-draft`가 필요합니다. `--dflash-bits 4`는 초안의 Q·출력 투영과 MLP를 W4A8로 바꿉니다. `--dflash-bits 8`은 W8A8입니다. 가변 길이의 문맥을 처리하는 K·V와 두 코드북은 BF16으로 둡니다. `--rust-draft`는 어휘 검색을 W1A8로 바꾸며 두 기능은 각자 쓸 수 있습니다. 두 옵션 모두 목표 모델의 가중치는 그대로 유지합니다.

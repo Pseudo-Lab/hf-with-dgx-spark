@@ -159,6 +159,7 @@ class Stream(Decoder):
         capacity=2048,
         screen_head=False,
         retain_prefill=False,
+        screen_bits=5,
     ):
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
@@ -170,7 +171,12 @@ class Stream(Decoder):
         if screen_head:
             from .winner import Screen
 
-            self.head = Screen(model.lm_head.packed)
+            gain = (
+                model.model.language_model.hyper_connection_mixer.hc_norm.weight
+                if screen_bits == 4
+                else None
+            )
+            self.head = Screen(model.lm_head.packed, gain=gain)
         super().__init__(model, attention, capacity)
         self.predictor = None
         self.accepted = []

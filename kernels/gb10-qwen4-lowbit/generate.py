@@ -201,6 +201,7 @@ def concurrent(runner, tok, inputs, args):
                     verification_blocks=0,
                     adaptive=False,
                     screen_head=args.screen_head,
+                    screen_bits=args.screen_bits,
                     rust_experts=args.rust_experts,
                     prefill_bytes=getattr(runner, "prefill_bytes", 0),
                     text=text,
@@ -320,11 +321,21 @@ def main():
         help="Greedy only. Screen the lossless head with conservative error bounds, then score all remaining rows in the original order.",
     )
     parser.add_argument(
+        "--screen-bits",
+        type=int,
+        choices=(4, 5),
+        help="Enable greedy screening with a 4-bit grouped or 5-bit standard index. The BF16 target is unchanged.",
+    )
+    parser.add_argument(
         "--retain-prefill",
         action="store_true",
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
     args = parser.parse_intermixed_args()
+    if args.screen_bits is not None:
+        args.screen_head = True
+    elif args.screen_head:
+        args.screen_bits = 5
     try:
         grouped_conditions(args)
     except ValueError as e:
@@ -388,6 +399,7 @@ def main():
     model = prepare(api, args)
     configuration = options(api, model, args)
     configuration["screen_head"] = args.screen_head
+    configuration["screen_bits"] = args.screen_bits or 5
     configuration["retain_prefill"] = args.retain_prefill
     draft = configuration["draft"]
     with (
@@ -415,6 +427,7 @@ def main():
                     "engine": "stream" if configuration["accelerated"] else "classic",
                     "thinking": args.thinking,
                     "screen_head": args.screen_head,
+                    "screen_bits": args.screen_bits,
                     "rust_draft": args.rust_draft,
                     "rust_experts": args.rust_experts,
                     "dflash_bits": args.dflash_bits,

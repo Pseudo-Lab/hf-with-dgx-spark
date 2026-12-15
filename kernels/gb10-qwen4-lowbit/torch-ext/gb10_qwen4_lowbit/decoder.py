@@ -344,6 +344,7 @@ def decoder(
     draft=None,
     capacity=2048,
     screen_head=False,
+    screen_bits=5,
     retain_prefill=False,
 ):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
@@ -381,6 +382,12 @@ def decoder(
         raise ValueError("Use a matching build of GB10 Qwen4 attention")
     if type(retain_prefill) is not bool or (retain_prefill and not accelerated):
         raise ValueError("Retaining BF16 prefill weights requires accelerated=True")
+    if (
+        type(screen_bits) is not int
+        or screen_bits not in (4, 5)
+        or (screen_bits == 4 and not screen_head)
+    ):
+        raise ValueError("Use a 4- or 5-bit index with screen_head=True")
     if type(screen_head) is not bool or (screen_head and not accelerated):
         raise ValueError(
             "Screening is only available for the accelerated lossless head"
@@ -430,7 +437,14 @@ def decoder(
                     "Use prepare_, rms and router=True for accelerated replay"
                 )
             runner = Stream(
-                model, attention, draft, stack, capacity, screen_head, retain_prefill
+                model,
+                attention,
+                draft,
+                stack,
+                capacity,
+                screen_head,
+                retain_prefill,
+                screen_bits,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")

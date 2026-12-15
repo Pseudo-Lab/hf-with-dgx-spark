@@ -226,10 +226,26 @@ def benchmark(args):
             "inputs": accuracy.checksum(features),
             "scores": accuracy.checksum(labels),
         }
+    torch.cuda.synchronize()
     t = r.clock()
     index = api.winner.Index(packed)
+    torch.cuda.synchronize()
     result["index_ms"] = (r.clock() - t) / 1e6
     result["index_bytes"] = index.nbytes
+    if args.grouped:
+        name = "model.language_model.hyper_connection_mixer.hc_norm.weight"
+        gain = reader.tensor(name, (8192,), torch.bfloat16).cuda()
+        torch.cuda.synchronize()
+        t = r.clock()
+        group_index = api.winner.Index(packed, gain=gain)
+        torch.cuda.synchronize()
+        result["grouped"] = {
+            "index_ms": (r.clock() - t) / 1e6,
+            "index_bytes": group_index.nbytes,
+            "scale_sha256": accuracy.checksum(gain),
+            "order_sha256": accuracy.checksum(group_index.order),
+            "group": 128,
+        }
     peer = load_peer(args.peer, w) if args.peer else {}
     compare = {"batched": lambda x: maximum(F.linear(x, w)), **peer}
     methods = {
@@ -244,6 +260,25 @@ def benchmark(args):
             row[tag] = verify(data, labels, d, api, packed, index, compare)
         inputs = [real[i : i + d] for i in check.STARTS]
         row["us"] = run_events(methods, inputs)
+        if args.grouped:
+            row["grouped"] = {
+                tag: verify(data, labels, d, api, packed, group_index, {})
+                for tag, (data, labels) in pairs.items()
+            }
+            # Cover every position. If the width does not divide 256,
+            # the final window overlaps its predecessor by at most d-1.
+            windows = [
+                real[min(i, len(real) - d) : min(i, len(real) - d) + d]
+                for i in range(0, len(real), d)
+            ]
+            row["windows"] = len(windows)
+            row["sweep_us"] = run_events(
+                {
+                    "w5": methods["screen"],
+                    "w4": lambda x: maximum(group_index.masked(x)[0]),
+                },
+                windows,
+            )
         result["records"].append(row)
         print(
             "verified width",
@@ -255,7 +290,7 @@ def benchmark(args):
             flush=True,
         )
     result["verified"] = ev.fingerprint(result)
-    check.validate(result, original, git=True)
+    check.validate(result, original, git=True, grouped=args.grouped)
     r.save(args.output, result)
 
 
@@ -265,6 +300,11 @@ if __name__ == "__main__":
         p.add_argument(name, type=Path)
     p.add_argument(
         "--peer", type=Path, help="Pinned local source of bbopen/exact-lm-head"
+    )
+    p.add_argument(
+        "--grouped",
+        action="store_true",
+        help="Also check W4 and compare it with W5 on all native positions.",
     )
     p.add_argument("--records", type=Path, default=ev.OUT)
     benchmark(p.parse_args())
