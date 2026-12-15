@@ -100,8 +100,9 @@ def options(api, model, args):
     proposal = {"binary": module} if rust else {}
     if mtp_bits is not None:
         proposal["projection_bits"] = tuple(mtp_bits)
-    if args.mtp == "auto":
-        draft = api.load_mtp(args.root, depth=5, adaptive=True, **proposal)
+    if args.mtp in ("auto", "wide"):
+        depth = 7 if args.mtp == "wide" else 5
+        draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
     elif args.mtp:
         draft = api.load_mtp(args.root, depth=args.mtp, **proposal)
     elif args.dflash:
@@ -193,6 +194,7 @@ def concurrent(runner, tok, inputs, args):
                     profile=args.profile or "user-cache",
                     thinking=args.thinking,
                     draft=None,
+                    proposal_depth=0,
                     proposals=0,
                     matches=0,
                     verified_proposals=0,
@@ -258,6 +260,13 @@ def main():
         help="Use the local MTP head to draft between one and five tokens.",
     )
     proposals.add_argument(
+        "--mtp-wide",
+        action="store_const",
+        dest="mtp",
+        const="wide",
+        help="Use the seven-proposal MTP policy. Requires two additional verifier graphs.",
+    )
+    proposals.add_argument(
         "--dflash",
         type=Path,
         metavar="DIR",
@@ -321,11 +330,13 @@ def main():
     except ValueError as e:
         parser.error(str(e))
     if args.rust_draft and not (args.mtp or args.dflash):
-        parser.error("--rust-draft requires --mtp, --mtp-auto or --dflash")
+        parser.error("--rust-draft requires --mtp, --mtp-auto, --mtp-wide or --dflash")
     if args.dflash_bits is not None and not args.dflash:
         parser.error("--dflash-bits requires --dflash DIR")
     if args.mtp_bits and not (args.mtp and args.rust_draft and args.dflash is None):
-        parser.error("Use --mtp-bits with --mtp or --mtp-auto and --rust-draft")
+        parser.error(
+            "Use --mtp-bits with --rust-draft and one of --mtp, --mtp-auto or --mtp-wide"
+        )
     if args.adaptive and (args.dflash is None or args.dflash_depth not in (None, 7)):
         parser.error("Use --adaptive only with --dflash and depth 7")
     if args.dflash_depth is not None and args.dflash is None:
@@ -410,6 +421,7 @@ def main():
                     "mtp_bits": args.mtp_bits,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,
+                    "proposal_depth": draft.depth if draft else 0,
                     "proposals": sum(runner.drafted)
                     if getattr(runner, "drafted", None) is not None
                     else (draft.depth * len(accepted) if draft else 0),

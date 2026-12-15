@@ -58,7 +58,7 @@ def rates(rows, labels):
     return result
 
 
-def detail(data, labels):
+def detail(data, labels, *, wide=False):
     scores = data["full"]
     timed = data["timed"]
     ev.check(len(labels) == len(scores) == len(timed) == 450, "Incomplete Rust panel")
@@ -73,8 +73,9 @@ def detail(data, labels):
             "Different original logits, labels or tokens",
         )
     response_check.match(timed, labels)
-    full = greedy_check.coverage(scores, 5, False)
-    timing = greedy_check.coverage(timed, 5, True)
+    depth = 7 if wide else 5
+    full = greedy_check.coverage(scores, depth, False, mtp_wide=wide)
+    timing = greedy_check.coverage(timed, depth, True, mtp_wide=wide)
     ev.check(full == timing, "Different proposal workload")
     for x, y in zip(scores, timed, strict=True):
         ev.check(
@@ -93,7 +94,11 @@ def detail(data, labels):
     }
 
 
-def placement(data, target, experts):
+def placement(data, target, experts, *, wide=False):
+    ev.check(
+        data.get("depth", 5) == (7 if wide else 5) and (experts or not wide),
+        "Wrong MTP policy",
+    )
     if experts:
         ev.check(
             data["storage"] == expert_check.footprint(True, target["model_bytes"])
@@ -119,11 +124,11 @@ def placement(data, target, experts):
         )
 
 
-def validate(data, ref, target, original, prior, *, git, experts=False):
+def validate(data, ref, target, original, prior, *, git, experts=False, wide=False):
     retrieval_check.provenance(
         data, ref, PACKED if experts else SOURCES, git, builds=search_check.BUILDS
     )
-    placement(data, target, experts)
+    placement(data, target, experts, wide=wide)
     ev.check(
         data["control"] == original["verified"]
         and data["prior"] == prior["verified"]
@@ -136,12 +141,12 @@ def validate(data, ref, target, original, prior, *, git, experts=False):
         and data["traces"] == ev.fingerprint(ref["traces"]),
         "Unpaired model or run",
     )
-    return detail(data, original["results"])
+    return detail(data, original["results"], wide=wide)
 
 
-def compare(data, controls, response, *, git, experts=False):
+def compare(data, controls, response, *, git, experts=False, wide=False):
     ref, target, original, prior = controls
-    result = validate(data, *controls, git=git, experts=experts)
+    result = validate(data, *controls, git=git, experts=experts, wide=wide)
     key = "rates"
     summary = {}
     for source, record, model in [
@@ -175,7 +180,16 @@ if __name__ == "__main__":
         help="Check packed MTP with lossless Rust experts",
     )
     p.add_argument("--write", action="store_true")
+    p.add_argument(
+        "--wide",
+        action="store_true",
+        help="Check the seven-proposal W8A8/W4A8 evaluation",
+    )
     a = p.parse_args()
+    if a.wide:
+        a.experts = True
+        if a.folder == DEST:
+            a.folder = ev.OUT.parent / "wide-evaluation"
     if a.experts and a.folder == DEST:
         a.folder = ev.OUT.parent / "expert-evaluation"
     summary = compare(
@@ -184,6 +198,7 @@ if __name__ == "__main__":
         a.response,
         git=a.git,
         experts=a.experts,
+        wide=a.wide,
     )
     text = json.dumps(summary, indent=2, allow_nan=False) + "\n"
     f = a.folder / "summary.json"

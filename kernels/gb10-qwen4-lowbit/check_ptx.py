@@ -2,7 +2,9 @@
 
 --recompile builds a fresh copy from Rust with the pinned local toolchain.
 --build also compares every packaged Python and PTX file to the source tree
-and the HF build's SHA-256 inventory. The inventory is not a signature.
+and the HF build's SHA-256 inventory. Include the RMSNorm package when
+checking all builds. Benchmarks and rendered cards are checked directly
+against their sources. The inventory is not a signature.
 """
 
 import argparse
@@ -18,6 +20,7 @@ import tomllib
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
+RMS = "gb10-rmsnorm-gated"
 BINARY = "gb10-binary-draft"
 ATTENTION = "gb10-qwen4-attention"
 LOWBIT = "gb10-qwen4-lowbit"
@@ -134,12 +137,51 @@ def config(root):
     )
 
 
+def contents(folder):
+    """Only the generated Python caches can be absent from a flat manifest."""
+    names = set()
+    for path in folder.iterdir():
+        if path.name == "__pycache__" and path.is_dir() and not path.is_symlink():
+            continue
+        check(path.is_file() and not path.is_symlink(), f"Unexpected entry {path.name}")
+        names.add(path.name)
+    return names
+
+
+def verify_extras(root):
+    """Compare files shipped next to the variant, outside the digest."""
+    config = tomllib.loads((root / "build.toml").read_text())["general"]
+    repo = config["hub"]["repo-id"]
+    check(
+        repo == f"huggingface-KREW/{root.name}",
+        f"Unexpected Hub destination for {root.name}",
+    )
+    card = (root / "CARD.md").read_text()
+    card = card.replace("{{ repo_id }}", repo).replace(
+        "{{ version }}", str(config["version"])
+    )
+    build = root / "build"
+    check(
+        card.rstrip("\n") == (build / "CARD.md").read_text().rstrip("\n"),
+        f"Stale rendered card in {root.name}",
+    )
+    source, target = root / "benchmarks", build / "benchmarks"
+    check(
+        contents(source) == contents(target) == {"benchmark.py"}
+        and (source / "benchmark.py").read_bytes()
+        == (target / "benchmark.py").read_bytes(),
+        f"Stale benchmark in {root.name}",
+    )
+
+
 def verify_build(root, source):
     target = root / "build/torch-cuda"
     metadata = json.loads((target / "metadata.json").read_text())
+    backend = {"type": "cuda"}
+    if root.name != RMS:
+        backend["archs"] = ["12.1"]
     check(
-        metadata["name"] == root.name
-        and metadata["backend"] == {"type": "cuda", "archs": ["12.1"]},
+        metadata["name"] == root.name and metadata["backend"] == backend,
         f"Wrong binary target in {root.name}",
     )
     check(metadata["digest"]["algorithm"] == "sha256", "Expected SHA-256")
@@ -151,6 +193,15 @@ def verify_build(root, source):
                 and path.read_bytes() == (target / path.name).read_bytes(),
                 f"Stale build of {root.name}/{path.name}",
             )
+    # A copy over an earlier build can leave files outside the inventory.
+    manifest = set(files)
+    actual = contents(target) - {"metadata.json"}
+    allowed = {p.name for p in source.iterdir() if p.suffix in (".py", ".ptx", ".pyi")}
+    allowed.update(("_ops.py", "symbols.json"))
+    check(
+        actual == manifest and manifest <= allowed,
+        f"Unexpected packaged files in {root.name}: {sorted((actual ^ manifest) | (manifest - allowed))}",
+    )
     for name, declared in files.items():
         check(
             Path(name).name == name and name not in ("", ".", ".."),
@@ -164,6 +215,7 @@ def verify_build(root, source):
 def verify_api(name, metadata, index):
     """Check the entry points that people can find via kernels describe-api."""
     expected = {
+        RMS: {"rms_norm_gated", "rms_norm_gated_exact", "rms_norm_gated_gb10"},
         BINARY: {
             "prepare_binary_draft",
             "prepare_block_linear",
@@ -208,6 +260,17 @@ def recompile(root, relative):
         )
 
 
+def package(root, source):
+    verify_build(root, source)
+    verify_extras(root)
+    variant = root / "build/torch-cuda"
+    verify_api(
+        root.name,
+        json.loads((variant / "metadata.json").read_text()),
+        json.loads((variant / "symbols.json").read_text()),
+    )
+
+
 def run(names, *, build=False, compile_again=False):
     for name in names:
         root = BASE / name
@@ -219,13 +282,7 @@ def run(names, *, build=False, compile_again=False):
             f"Unexpected CUDA ABI in {name}",
         )
         if build:
-            verify_build(root, source)
-            variant = root / "build/torch-cuda"
-            verify_api(
-                name,
-                json.loads((variant / "metadata.json").read_text()),
-                json.loads((variant / "symbols.json").read_text()),
-            )
+            package(root, source)
         if compile_again:
             recompile(root, ptx.relative_to(root))
         print(
@@ -234,6 +291,11 @@ def run(names, *, build=False, compile_again=False):
             hashlib.sha256(ptx.read_bytes()).hexdigest(),
             flush=True,
         )
+
+    if build and set(names) == set(EXPECTED):
+        root = BASE / RMS
+        package(root, root / "torch-ext" / RMS.replace("-", "_"))
+        print(f"Checked {RMS} (Triton) and all three PTX packages")
 
 
 if __name__ == "__main__":

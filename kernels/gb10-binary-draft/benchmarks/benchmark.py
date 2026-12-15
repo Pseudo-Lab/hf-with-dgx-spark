@@ -4,16 +4,14 @@ import torch
 from kernels.benchmark import Benchmark
 
 
-def expected(x, weight, group):
-    m = weight.size(0)
+def expected(x, signs, magnitudes, group):
+    m = signs.size(0)
     chunks = 2048 // group
     activation = x.float().reshape(-1, chunks, group)
     step = (activation.abs().amax(-1) / 127).clamp_min(1e-12)
     q = (activation.abs() / step[..., None] + 0.5).floor().clamp_max(
         127
     ) * activation.sign()
-    magnitudes = weight.float().abs().view(m, chunks, group).mean(2)
-    signs = (weight.view(m, chunks, group) >= 0).float() * 2 - 1
     # These dot products only use integers from [-127, 127]. Even the
     # largest absolute partial sum is below 2**15 and exactly representable.
     dot = torch.bmm(q.transpose(0, 1), signs.permute(1, 2, 0))
@@ -24,12 +22,25 @@ def expected(x, weight, group):
 
 
 class DraftSearch(Benchmark):
+    bitwise_verification = True
     seed = 741
+
+    def _check(self, run, reference_fn):
+        run()
+        ref = reference_fn()
+        if self.out.dtype != ref.dtype or not torch.equal(
+            ref.view(torch.int16), self.out.view(torch.int16)
+        ):
+            raise RuntimeError("Packed draft output differs from the integer reference")
 
     def setup_binary(self):
         self.w = torch.randn(32768, 2048, device=self.device, dtype=torch.bfloat16)
         self.x = torch.randn(1, 2048, device=self.device, dtype=torch.bfloat16)
         self.search = self.kernel.BinaryDraft(self.w)
+        grouped = self.w.view(len(self.w), 8, 256)
+        self.magnitudes = grouped.float().abs().mean(2)
+        self.signs = (grouped >= 0).float() * 2 - 1
+        self._check(self.benchmark_binary, self.verify_binary)
 
     @torch.inference_mode()
     def benchmark_binary(self):
@@ -37,10 +48,7 @@ class DraftSearch(Benchmark):
 
     @torch.inference_mode()
     def verify_binary(self):
-        y = expected(self.x, self.w, 256)
-        if not torch.equal(y.view(torch.int16), self.out.view(torch.int16)):
-            raise RuntimeError("Binary retrieval differs from W1A8 reference")
-        return y
+        return expected(self.x, self.signs, self.magnitudes, 256)
 
     def _blocks(self, n, k, bits):
         self.w = torch.randn(n, k, device=self.device, dtype=torch.bfloat16)
@@ -50,6 +58,7 @@ class DraftSearch(Benchmark):
 
     def setup_w4_gate_up(self):
         self._blocks(12288, 2048, 4)
+        self._check(self.benchmark_w4_gate_up, self.verify_w4_gate_up)
 
     @torch.inference_mode()
     def benchmark_w4_gate_up(self):
@@ -61,6 +70,7 @@ class DraftSearch(Benchmark):
 
     def setup_w8_down(self):
         self._blocks(2048, 6144, 8)
+        self._check(self.benchmark_w8_down, self.verify_w8_down)
 
     @torch.inference_mode()
     def benchmark_w8_down(self):
@@ -75,6 +85,7 @@ class DraftSearch(Benchmark):
         self.x = torch.randn(1, 2048, device=self.device, dtype=torch.bfloat16)
         self.op = self.kernel.prepare_mtp_projection(w, bits=8)
         self.codes, self.steps = codes(w, 127)
+        self._check(self.benchmark_mtp_q, self.verify_mtp_q)
 
     @torch.inference_mode()
     def benchmark_mtp_q(self):
@@ -104,7 +115,4 @@ def reference(case, warps):
     total = torch.zeros_like(pieces[0])
     for part in pieces:
         total += part
-    expected_y = total.bfloat16()
-    if not torch.equal(case.out.view(torch.int16), expected_y.view(torch.int16)):
-        raise RuntimeError("Packed draft layer differs from grouped integer reference")
-    return expected_y
+    return total.bfloat16()

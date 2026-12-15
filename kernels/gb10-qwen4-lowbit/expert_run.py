@@ -80,6 +80,8 @@ def run(a):
         profile=a.profile,
         baseline=plain["verified"],
         runs=[],
+        study="wide" if a.wide else "storage",
+        audit_method="B" if a.wide else "C",
     )
     api, rust, att, rms = [kernels.get_local_kernel(p / "build") for p in builds]
     tok = AutoTokenizer.from_pretrained(
@@ -89,7 +91,7 @@ def run(a):
     start_size = sizes(model)
     old = False
     for i, key in enumerate(check.ORDER):
-        experts, bits = check.METHODS[key]
+        experts, bits, depth = check.settings(key, a.wide)
         conversion = 0
         if experts != old:
             t = r.clock()
@@ -103,7 +105,7 @@ def run(a):
         t = r.clock()
         draft = api.load_mtp(
             a.root,
-            depth=check.DEPTH,
+            depth=depth,
             adaptive=True,
             binary=rust,
             projection_bits=bits,
@@ -111,6 +113,7 @@ def run(a):
         row = {
             "run": i,
             "method": key,
+            "depth": depth,
             "switch_s": conversion,
             "storage": storage,
             "projection_bits": bits,
@@ -132,6 +135,7 @@ def run(a):
                 accelerated=True,
                 draft=draft,
                 screen_head=True,
+                retain_prefill=a.wide,
                 capacity=2048,
             ) as runner,
         ):
@@ -139,12 +143,12 @@ def run(a):
             row["index_bytes"] = runner.head.index.nbytes
             row["prefill_bytes"] = runner.prefill_bytes
             row["traces_sha256"], row["greedy_traces"] = block_run.traces(
-                runner, tok, control, check.DEPTH
+                runner, tok, control, depth
             )
             row["draft_us"] = block_run.graph_us(runner.predictor)
             row["before"] = r.hardware()
             row["public"] = accelerated.public(
-                runner, check.DEPTH, tok, a.public, plain["public"]["samples"]
+                runner, depth, tok, a.public, plain["public"]["samples"]
             )
             row["after"] = r.hardware()
         del runner, draft
@@ -159,16 +163,19 @@ def run(a):
         )
     # Source scans and natural-answer tests follow the complete crossover.
     # No diagnostic metadata or event calls on the live decoding path.
-    ev.check(not old, "Expected the final run in the original layout")
+    if old:
+        switch(api, model, False)
+        study.equal(sizes(model), start_size, "Reversible expert packing")
     data["weights_native"] = verify(api, model, a, control)
     switch(api, model, True)
     study.equal(sizes(model), data["runs"][1]["storage"], "Reconverted expert storage")
+    _, bits, depth = check.settings(data["audit_method"], a.wide)
     draft = api.load_mtp(
         a.root,
-        depth=check.DEPTH,
+        depth=depth,
         adaptive=True,
         binary=rust,
-        projection_bits=check.METHODS["C"][1],
+        projection_bits=bits,
     )
     with (
         torch.inference_mode(),
@@ -180,17 +187,16 @@ def run(a):
             accelerated=True,
             draft=draft,
             screen_head=True,
+            retain_prefill=a.wide,
             capacity=2048,
         ) as runner,
     ):
-        data["audit"] = block_run.audit(
-            runner, tok, control, natural, plain, check.DEPTH
-        )
+        data["audit"] = block_run.audit(runner, tok, control, natural, plain, depth)
     del runner, draft
     accelerated.release()
     data["weights_rust"] = verify(api, model, a, control)
     data["verified"] = ev.fingerprint(data)
-    check.analyze(data, *previous, git=True)
+    check.analyze(data, *previous, git=True, wide=a.wide)
     r.save(path, data)
 
 
@@ -198,4 +204,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("root", "records", "private", "prior", "public", "folder"):
         parser.add_argument(key, type=Path)
+    parser.add_argument(
+        "--wide",
+        action="store_true",
+        help="Compare five and seven MTP proposals at two Q/O precisions",
+    )
     run(parser.parse_args())

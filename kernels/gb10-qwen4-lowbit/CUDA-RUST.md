@@ -40,7 +40,7 @@ python generate.py "$CKPT" --mtp-auto --rust-draft --screen-head --jsonl \
 
 `--rust-experts`는 `lossless-plus`의 전문가 40층에서 부호와 가수 8비트를 보존합니다. 지수 필드가 117~123이면 3비트로 직접 저장하고 다른 지수는 코드 7로 표시합니다. 64개마다 별도 32비트에 예외 8개까지 담습니다. 표현할 수 없는 지수와 표식 충돌이 있는 묶음은 64개 지수를 모두 보관합니다. **11.5비트는 예외 표를 제외한 값**입니다. [Rust의 인코더와 계산 경로](src/exponent.rs)는 1행 프리필, 그룹별 프리필, 토큰 검증에 맞춰 곱과 합의 순서를 다르게 유지합니다.
 
-`--mtp-bits 8 4`는 초안의 Q·출력 투영에 W8A8, 상위 8개 전문가에 W4A8을 적용합니다. 두 숫자는 각각 4 또는 8입니다. `--mtp-auto` 또는 `--mtp 1`~`3`과 `--rust-draft`가 필요합니다. [위의 네 패키지](#부호-1비트로-mtp-후보를-검색하려면)를 같은 커밋에서 빌드합니다.
+`--mtp-bits 8 4`는 초안의 Q·출력 투영에 W8A8, 상위 8개 전문가에 W4A8을 적용합니다. 두 숫자는 각각 4 또는 8입니다. `--mtp-auto`, `--mtp-wide`, `--mtp 1`~`3` 중 하나와 `--rust-draft`가 필요합니다. [위의 네 패키지](#부호-1비트로-mtp-후보를-검색하려면)를 같은 커밋에서 빌드합니다.
 
 ```bash
 python generate.py "$CKPT" --rust-experts --mtp-auto --rust-draft \
@@ -49,6 +49,25 @@ python generate.py "$CKPT" --rust-experts --mtp-auto --rust-draft \
 ```
 
 두 옵션은 독립적으로 끌 수 있습니다. `--rust-experts`는 로드할 때 한 번 원본과 대조한 다음 원래 전문가 버퍼를 교체합니다. `--mtp-bits`는 초안을 바꿀 수 있어 최종 ID를 정할 권한이 없습니다. 토큰 선택과 캐시 확정은 계속 목표 모델이 수행합니다. 이 설정과 4비트 **목표 모델**은 평가 기준이 다릅니다. [교차 측정 절차](../../reports/qwen4-gb10/experts-plan.md)에서 저장 형식과 초안 정밀도의 효과를 따로 검사합니다.
+
+### MTP 후보를 일곱 개까지 검증하려면
+
+`--mtp-wide`를 `--mtp-auto` 대신 선택할 수 있습니다. `lossless-plus`의 경우 아래 설정은 40층 목표 모델에서 BF16을 유지하고, 후보를 제안하는 MTP에만 W8A8과 W4A8을 적용합니다. `--retain-prefill` 없이도 동작합니다.
+
+```bash
+python generate.py "$CKPT" --profile lossless-plus --mtp-wide --rust-draft \
+    --mtp-bits 8 4 --rust-experts --screen-head --retain-prefill --jsonl \
+    '데이터를 압축해도 원래 수를 잃지 않는 예를 들어 줘.'
+```
+
+| 옵션 | 최대 후보 | 마지막 후보를 검증에 포함할 기준 | 다음 제안까지 시도할 기준 |
+| --- | ---: | ---: | ---: |
+| `--mtp-auto` | 5 | 0.35 | 0.80 |
+| `--mtp-wide` | 7 | 0.45 | 0.75 |
+
+각 단계에서 검색으로 고른 128개 토큰의 점수를 다시 구합니다. 그중 최댓값의 소프트맥스 확률을 지금까지의 값과 곱해 두 기준에 적용합니다. 이 값은 의사 결정에 쓰는 근사치이며 실제 채택률을 보장하지 않습니다. 최소 한 후보는 검증하며 출력 한도까지 한 자리만 남으면 초안을 건너뜁니다. 첫 불일치까지의 원본 선택과 그 위치의 캐시만 확정합니다.
+
+후보를 늘리면 목표 모델 호출 수를 줄일 수 있는 반면, 처음에 틀리면 검증한 뒷부분을 모두 버립니다. 너비 7·8의 검증 그래프와 되돌리기 그래프를 추가하므로 준비 시간과 메모리도 늘어납니다. `--jsonl`의 `proposal_depth`, `proposals`, `verified_proposals`, `matches`를 함께 확인하세요.
 
 ### DFlash2 초안층을 4비트나 8비트로 계산하기
 
@@ -92,8 +111,8 @@ python -BES block_check.py "$RUN/draft-blocks" --records "$raw" \
 
 ## 빌드와 결과를 검사하는 순서
 
-1. `python -BES check_ptx.py`로 PTX 버전, SM, 공개 함수의 이름과 인자를 검사합니다. `--build`는 패키지의 Python 및 PTX와 원본, Hugging Face의 해시 목록을 대조합니다. `kernels describe-api`에서 찾을 수 있는 주요 함수와 서명도 확인합니다. `--recompile`은 임시 폴더에서 Rust 소스를 다시 컴파일한 바이트와 비교합니다. 목록의 해시는 출처 인증 기능이 없습니다.
-2. `python -m pytest -q tests`를 세 패키지에서 각각 실행합니다. [장치 검사](device_check.sh)는 `compute-sanitizer`의 메모리 접근, 초기화, 경합, 동기화 검사를 차례로 수행합니다. CUDA 바인딩이 선택 사항인 드라이버 함수를 탐색하는 동안 생기는 API 반환값 보고만 memcheck에서 끕니다. 경합과 동기화는 축소된 입력을 사용합니다.
+1. `python -BES check_ptx.py`로 PTX 버전, SM, 공개 함수의 이름과 인자를 검사합니다. `--build`는 Python과 PTX를 원본 및 Hugging Face 해시 목록과 대조하고, 목록 밖의 파일과 오래된 벤치마크 및 패키지 카드를 검사합니다. `--only`를 생략하면 Triton으로 작성한 RMSNormGated도 검사합니다. `kernels describe-api`에서 찾을 수 있는 주요 함수와 서명도 확인합니다. `--recompile`은 임시 폴더에서 Rust 소스를 다시 컴파일한 바이트와 비교합니다. 목록의 해시는 출처 인증 기능이 없습니다.
+2. `python -m pytest -q tests`를 네 패키지에서 각각 실행합니다. [장치 검사](device_check.sh)는 `compute-sanitizer`의 메모리 접근, 초기화, 경합, 동기화 검사를 차례로 수행합니다. CUDA 바인딩이 선택 사항인 드라이버 함수를 탐색하는 동안 생기는 API 반환값 보고만 memcheck에서 끕니다. 경합과 동기화는 축소된 입력을 사용합니다.
 3. 다음 실행에 필요한 로컬 파일과 캐시는 [실험 준비](README.md#전체-실험-재현)에서 만듭니다. `RUN`은 결과를 저장할 새 디렉터리, `raw`는 동일한 기준 모델 및 환경 기록을 담은 디렉터리입니다. 측정할 때 다른 GPU 작업을 중단합니다.
 
 ```bash
@@ -113,6 +132,27 @@ python -BES prompt_check.py "$RUN/prompt" --records "$raw" --git --write
 - [행 투영 실험](lane_bench.py)은 실제 8개 층의 QKV·Z·출력 투영과 합성 활성값을 사용합니다. 3개 저장 형식 × 3개 투영 × 16개 행 수를 시험합니다. 참조는 독립 복원 가중치에 행 하나씩 적용한 BF16 선형 연산입니다. 현재 스크립트는 `prior`(이전 GEMV), `single`(16개 스레드당 1채널), `candidate`(조건부 2 또는 4채널)의 가능한 여섯 순서를 두 번씩 순환합니다. 같은 경로를 호출하는 작은 행 수도 표에 남깁니다.
 - [프리필 실험](front_bench.py)은 실제 라우팅과 가중치로 전문가 경로를 검사합니다. [그룹 선택 실험](qsa_bench.py)은 점수, 마스크와 캐시 계층을 분리합니다. [어텐션과 연립방정식 실험](prompt_bench.py)은 같은 본문으로 실행한 실제 첫 층과 마지막 층의 입력을 대조합니다. CUDA 그래프를 재생한 연산 지연 시간과 전체 요청의 처리량은 별도로 비교합니다.
 - 전체 모델은 [MTP 제안 검색 실험](../../reports/qwen4-gb10/rust-plan.md)과 [서로 다른 문맥 길이 및 동시 요청 실험](../../reports/qwen4-gb10/concurrency-plan.md)을 따릅니다. 검증 단계에서만 로짓과 캐시를 수집하며, 속도 측정에서는 생성 ID의 일치 여부를 다시 확인합니다.
+
+### 모델을 받지 않고 HF 패키지 확인하기
+
+[빌드한 네 패키지](#부호-1비트로-mtp-후보를-검색하려면)를 같은 디렉터리 구조에 둡니다. GB10에서 아래 명령을 실행하면 합성 입력으로 실제 배포 파일을 실행합니다. 각 준비 함수는 측정을 시작하기 전에 커널과 독립 계산의 BF16 비트 또는 마스크 전체를 대조합니다. 기준값을 계산하는 `verify_*` 함수 안에 비교나 호스트 동기화를 넣으면 기준 시간에 그 비용이 더해집니다. 비교는 준비 단계에서 끝냅니다.
+
+```bash
+python -BES check_ptx.py --build
+for pkg in gb10-rmsnorm-gated gb10-qwen4-attention gb10-qwen4-lowbit gb10-binary-draft
+do
+    (cd "../$pkg" && HF_HUB_OFFLINE=1 kernels benchmark ./build --iterations 25 --warmup 5) || exit 1
+done
+```
+
+| 패키지 | 비교하는 연산 | 기준 |
+| --- | --- | --- |
+| [RMSNormGated](../gb10-rmsnorm-gated/benchmarks/benchmark.py) | 32행과 8,192행에서 단일 실행 커널 | 정규화와 가중치 적용 직후 각각 BF16 반올림 |
+| [어텐션](../gb10-qwen4-attention/benchmarks/benchmark.py) | 길이 49·4,096의 단일 쿼리, 길이 4,097의 그룹 선택 | PyTorch SDPA, 네 헤드의 FP32 점수로 완성된 그룹을 최대 512개 선택하고 마지막 미완성 그룹까지 넣은 인과 마스크 |
+| [전문가](benchmarks/benchmark.py) | 한 위치의 무손실 두 종류와 W3·W4 게이트 및 업 투영 | 미리 선택한 전문가 8개의 BF16 가중치로 계산한 `torch.bmm`. W3·W4는 해당 형식으로 양자화했다가 복원한 가중치 |
+| [초안](../gb10-binary-draft/benchmarks/benchmark.py) | W1A8 검색, W4A8 게이트·업, W8A8 다운과 MTP 쿼리 | 가중치의 부호·정수와 스케일을 준비 단계에서 계산하고 활성값은 호출할 때마다 양자화하는 PyTorch 구현 |
+
+전문가의 `rust_exponents`는 전체 256개가 들어갈 크기의 텐서를 만들고 8개를 선택합니다. 다른 세 조건은 가중치 8개만 만듭니다. 반복 시 선택과 입력이 고정되므로 캐시 효과가 있습니다. 형식끼리의 비교에는 [레이어를 바꿔 가며 측정한 결과](../../reports/qwen4-gb10/rust.md#같은-활성값과-전문가를-사용했을-때)를 사용합니다. 위 13개 항목의 CLI 배율로 전체 모델의 개선폭을 추정하면 안 됩니다.
 
 ## 초안 검색과 전체 모델 분리 측정
 

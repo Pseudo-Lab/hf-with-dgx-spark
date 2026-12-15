@@ -150,3 +150,123 @@ def test_tile_plan():
     data["runs"]["rust"]["ms"][3] = float("inf")
     with pytest.raises(ValueError, match="timings"):
         tiles.times(data)
+
+
+def test_three_way_pairing():
+    from collections import Counter
+
+    import expert_tiles_check as tiles
+
+    scheduled = list(tiles.sequences(tiles.TRIPLE))
+    assert len(scheduled) == 12
+    assert len(set(scheduled)) == 6
+    for col in zip(*scheduled, strict=True):
+        assert Counter(col) == dict.fromkeys(tiles.TRIPLE, 4)
+    entry = {
+        "control": "x",
+        "order": [list(seq) for seq in scheduled],
+        "runs": {
+            "prior": {"ms": [2.0] * 12, "output": "x"},
+            "earlier": {"ms": [3.0] * 12, "output": "x"},
+            "rust": {"ms": [1.0] * 12, "output": "x"},
+        },
+    }
+    assert tiles.times(entry, tiles.TRIPLE) == (
+        62.5,
+        31.25,
+        2.0,
+        2.0,
+        2.0,
+        12,
+        93.75,
+        3.0,
+        3.0,
+        3.0,
+        12,
+    )
+    with pytest.raises(ValueError, match="order"):
+        tiles.times(entry | {"order": entry["order"][:-1]}, tiles.TRIPLE)
+    entry["runs"]["earlier"]["output"] = "y"
+    with pytest.raises(ValueError, match="output"):
+        tiles.times(entry, tiles.TRIPLE)
+
+
+def test_previous_revision():
+    import expert_tiles_check as tiles
+
+    meta = {
+        "kernel-builder": {"commit": "a" * 40},
+        "kernel": {"commit": tiles.PREVIOUS, "dirty": False},
+    }
+    new = meta | {"kernel": {"commit": "b" * 40, "dirty": False}}
+    data = {"previous": meta, "build": {tiles.ev.HERE.name: new}}
+    tiles.previous_build(data)
+    for bad in (
+        new,
+        meta | {"kernel": {**meta["kernel"], "dirty": True}},
+        meta | {"kernel-builder": {"commit": "a" * 38}},
+    ):
+        with pytest.raises(ValueError, match="earlier"):
+            tiles.previous_build(data | {"previous": bad})
+
+
+def test_wide_design():
+    assert check.WIDE_PAIRS[0] == "AB"
+    assert [check.settings(key, True) for key in "ABCD"] == [
+        (True, [8, 4], 5),
+        (True, [8, 4], 7),
+        (True, [4, 4], 7),
+        (True, [4, 4], 5),
+    ]
+    assert check.draft_bytes([4, 4]) == 569009664
+    assert check.greedy.RESIDENT == 3196059648
+
+
+@pytest.mark.parametrize("i", range(8))
+def test_wide_flags(monkeypatch, i):
+    control, row = sample()
+    key = check.ORDER[i]
+    compact, bits, depth = check.settings(key, True)
+    assert compact
+    row.update(
+        run=i,
+        method=key,
+        depth=depth,
+        switch_s=1 if i == 0 else 0,
+        packed_layers=4,
+        draft_bytes=check.draft_bytes(bits),
+        projection_bits=bits,
+        prefill_bytes=check.greedy.RESIDENT,
+    )
+    monkeypatch.setattr(check.community, "public", lambda x: None)
+    monkeypatch.setattr(check.history, "compare_public", lambda *args: None)
+
+    def check_mode(samples, observed, *, mtp_auto):
+        assert observed == depth and mtp_auto
+
+    monkeypatch.setattr(check.history, "proposals", check_mode)
+    check.check_run(row, i, control, {"public": {}}, wide=True)
+    for edit in (
+        {"depth": 12 - depth},
+        {"prefill_bytes": 0},
+        {"projection_bits": [4, 8]},
+        {"switch_s": int(i != 0)},
+    ):
+        with pytest.raises(ValueError):
+            check.check_run(row | edit, i, control, {"public": {}}, wide=True)
+    with pytest.raises(ValueError):
+        check.check_run(row, i, control, {"public": {}})
+
+
+def test_wide_evaluation_requires_packed_experts():
+    import rust_check
+
+    control, row = sample()
+    row.update(draft="mtp-w8a8-w4a8", switch_s=1, depth=7)
+    rust_check.placement(row, control, True, wide=True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row, control, True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row, control, False, wide=True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row | {"depth": 5}, control, True, wide=True)
