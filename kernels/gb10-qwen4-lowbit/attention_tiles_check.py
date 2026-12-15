@@ -1,0 +1,208 @@
+"""Check all attention projection layouts, controls and paired GPU times offline."""
+
+import argparse
+import csv
+import io
+from itertools import permutations
+from pathlib import Path
+from statistics import median
+
+import evidence as ev
+import lane_check as grid
+import retrieval_check
+
+OUT = ev.OUT.parent / "attention-tiles"
+GROUPS = {
+    "qkv_z": ("in_proj_qkv", "in_proj_z"),
+    "out_proj": ("out_proj",),
+    "q_proj": ("q_proj",),
+    "o_proj": ("o_proj",),
+}
+SHAPES = {**grid.SHAPES, "q_proj": (8192, 2048), "o_proj": (2048, 4096)}
+SEEDS = {"qkv_z": 0, "out_proj": 2, "q_proj": 3, "o_proj": 4}
+SPARSE = (3, 7, 11, 15, 19, 23, 31, 39)
+SOURCES = grid.SOURCES | {
+    "retrieval_check.py",
+    "attention_tiles.py",
+    "attention_tiles_check.py",
+}
+WARPS = [
+    [1, 8, 2],
+    [2, 1, 4],
+    [4, 4, 1],
+    [6, 8, 8],
+    [8, 8, 1],
+    [10, 2, 4],
+    [12, 1, 4],
+    [14, 1, 8],
+    [16, 8, 8],
+]
+
+
+def methods(name):
+    return (
+        ("prior", "split", "candidate") if name == "qkv_z" else ("prior", "candidate")
+    )
+
+
+def schedule(name):
+    choices = list(permutations(methods(name)))
+    return [list(choices[i % len(choices)]) for i in range(grid.ROUNDS)]
+
+
+def layers(name):
+    if name in ("q_proj", "o_proj"):
+        return SPARSE, "self_attn"
+    return grid.LAYERS, "linear_attn"
+
+
+def layout(name, group, controls):
+    weights = set(GROUPS[name])
+    count = len(group["layers"])
+    ev.check(
+        group["layers"] == list(layers(name)[0])
+        and group["order"] == schedule(name)
+        and set(group["source"]) == weights
+        and set(group["storage"]) == {"prior", "candidate"},
+        "Projection sources or order changed",
+    )
+    for key, hashes in group["source"].items():
+        ev.check(len(hashes) == count, "Missing layers")
+        for digest in hashes:
+            ev.sha(digest)
+        if key in controls:
+            ev.check(hashes == controls[key]["source"], "Different projection weights")
+    for tag, parts in group["storage"].items():
+        ev.check(set(parts) == weights, "Incomplete projection storage")
+        for key, row in parts.items():
+            compact = key == "in_proj_qkv" or tag == "candidate"
+            m, k = SHAPES[key]
+            size = count * m * k
+            side = row["side"]
+            ev.check(
+                row["bits"] == (11 if compact else 12)
+                and type(side) is int
+                and 0 <= side <= size
+                and side % (64 if compact else 128) == 0
+                and row["bytes"] == size * (46 if compact else 49) // 32 + side
+                and row["restored"] == ev.fingerprint(group["source"][key]),
+                "Incorrect layout or restoration",
+            )
+    if name == "qkv_z":
+        ev.check(
+            group["storage"]["prior"]["in_proj_qkv"]
+            == group["storage"]["candidate"]["in_proj_qkv"],
+            "Changed QKV layout",
+        )
+
+
+def contrast(a, b):
+    ratio = [x / y for x, y in zip(a, b, strict=True)]
+    return [
+        round(median(ratio), 5),
+        round(min(ratio), 5),
+        round(max(ratio), 5),
+        sum(v > 1 for v in ratio),
+    ]
+
+
+def report(data, reference, *, git):
+    retrieval_check.provenance(data, reference, SOURCES, git, builds=(ev.HERE,))
+    ev.check(
+        data["rounds"] == grid.ROUNDS
+        and data["repeats"] == grid.REPEATS
+        and data["warps"] == WARPS
+        and set(data["groups"]) == GROUPS.keys(),
+        "Projection measurement design changed",
+    )
+    controls = {
+        g["name"]: g
+        for g in ev.read(grid.OUT / "rows.json")["groups"]
+        if g["bits"] == 12
+    }
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(
+        [
+            "operation",
+            "positions",
+            "elements",
+            "prior_us",
+            "rust_us",
+            "prior_over_rust",
+            "min",
+            "max",
+            "wins",
+            "split_us",
+            "split_over_rust",
+            "split_min",
+            "split_max",
+            "split_wins",
+        ]
+    )
+    for name, matrices in GROUPS.items():
+        group = data["groups"][name]
+        layout(name, group, controls)
+        n = len(group["layers"])
+        total = n * sum(SHAPES[key][0] for key in matrices)
+        scale = 1000 / (n * grid.REPEATS)
+        for d, row in zip(grid.WIDTHS, group["cases"], strict=True):
+            ev.sha(row["input"])
+            ev.sha(row["control"])
+            if name in ("qkv_z", "out_proj"):
+                previous = controls[matrices[0]]["cases"][d - 1]
+                ev.check(
+                    row["input"] == previous["input"], "Input seed or order changed"
+                )
+                if name == "out_proj":
+                    ev.check(
+                        row["control"] == previous["control"], "Changed GEMV control"
+                    )
+            runs = row["runs"]
+            ev.check(
+                d == row["positions"] and set(runs) == set(methods(name)),
+                "Missing width or variant",
+            )
+            for run in runs.values():
+                ev.check(
+                    run["output"] == row["control"]
+                    and len(run["ms"]) == grid.ROUNDS
+                    and all(ev.finite(ms) and ms > 0 for ms in run["ms"]),
+                    "Output bits changed or bad timing",
+                )
+            a, b = [runs[key]["ms"] for key in ("prior", "candidate")]
+            split = [""] * 5
+            if "split" in runs:
+                c = runs["split"]["ms"]
+                split = [round(scale * median(c), 4), *contrast(c, b)]
+            writer.writerow(
+                [
+                    name,
+                    d,
+                    total * d,
+                    round(scale * median(a), 4),
+                    round(scale * median(b), 4),
+                    *contrast(a, b),
+                    *split,
+                ]
+            )
+    return buf.getvalue()
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("folder", type=Path, nargs="?", default=OUT)
+    cli.add_argument("--records", type=Path, default=ev.OUT)
+    cli.add_argument("--write", action="store_true")
+    cli.add_argument("--git", action="store_true")
+    a = cli.parse_args()
+    path = a.folder / "summary.csv"
+    text = report(
+        ev.read(a.folder / "tiles.json"),
+        ev.read(a.records / "reference.json"),
+        git=a.git,
+    )
+    if a.write:
+        path.write_text(text)
+    ev.check(text == path.read_text(), "Rebuild attention projection summary")
+    print(text, end="")

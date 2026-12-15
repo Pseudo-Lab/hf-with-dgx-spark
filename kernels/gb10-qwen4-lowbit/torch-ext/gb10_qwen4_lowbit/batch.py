@@ -13,14 +13,21 @@ import torch
 from . import lexical, moe, pairs, small, target
 from .checks import _CAPTURING
 from .decoder import Decoder
+from .qkv import Projection, joint
 from .stream import _check
 
 
 def _linear_many(parts, i, layer, ys):
 
     runner = parts[0].runner
-    qkv = pairs.forward(runner.front, layer.in_proj_qkv, ys)
-    z = pairs.forward(runner.front, layer.in_proj_z, ys)
+    if type(layer.in_proj_z.packed) is Projection:
+        merged = ys[0] if len(ys) == 1 else torch.cat(ys)
+        a, b = joint(merged, layer.in_proj_qkv.packed, layer.in_proj_z.packed)
+        sizes = [t.size(0) for t in ys]
+        qkv, z = a.split(sizes), b.split(sizes)
+    else:
+        qkv = pairs.forward(runner.front, layer.in_proj_qkv, ys)
+        z = pairs.forward(runner.front, layer.in_proj_z, ys)
     rows = []
     for p, q, gate, x in zip(parts, qkv, z, ys, strict=True):
         history, state, length = p.states[i]

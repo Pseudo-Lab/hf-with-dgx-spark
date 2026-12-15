@@ -1,0 +1,158 @@
+"""Time the independent and joint Rust projections on 16 real attention layers."""
+
+import argparse
+import importlib
+from pathlib import Path
+
+import kernels
+import torch
+
+import accuracy
+import attention_tiles_check as check
+import evidence as ev
+import lane_bench as lane
+import lane_check as grid
+import record as r
+import retrieval_check
+import study
+
+
+def flatten(rows):
+    return [x for row in rows for x in row]
+
+
+def measure(api, mod, binding, name, raw, layouts, d):
+    seed = 741 + d + 32 * check.SEEDS[name]
+    rng = torch.Generator(device="cuda").manual_seed(seed)
+    xs = [
+        torch.randn(
+            d,
+            1,
+            weights[0].shape[-1],
+            device="cuda",
+            dtype=torch.bfloat16,
+            generator=rng,
+        )
+        for weights in raw
+    ]
+    expected = flatten(
+        [
+            tuple(
+                torch.cat([torch.nn.functional.linear(v, w) for v in x.split(1)])
+                for w in weights
+            )
+            for x, weights in zip(xs, raw, strict=True)
+        ]
+    )
+    gold = lane.digest(expected)
+
+    def separate(x, matrices):
+        return tuple(api.pairs.project(binding, x, w) for w in matrices)
+
+    def joint(x, matrices):
+        return mod.joint(x, *matrices)
+
+    runs = {}
+    graphs = {}
+    for tag in check.methods(name):
+        fn = joint if name == "qkv_z" and tag == "candidate" else separate
+        pack = layouts["prior" if tag == "prior" else "candidate"]
+        graph, outputs = lane.execute(fn, list(zip(xs, pack, strict=True)))
+        values = flatten(outputs)
+        for control, value in zip(expected, values, strict=True):
+            ev.check(
+                control.dtype == value.dtype
+                and torch.equal(control.view(torch.int16), value.view(torch.int16)),
+                "Different BF16 attention projection",
+            )
+        graphs[tag] = graph, values
+        runs[tag] = {"ms": []}
+    for order in check.schedule(name):
+        for tag in order:
+            runs[tag]["ms"].append(lane.elapsed(graphs[tag][0]))
+    for tag, (_, outputs) in graphs.items():
+        runs[tag]["output"] = lane.digest(outputs)
+        ev.check(runs[tag]["output"] == gold, "Projection replay drifted")
+    return {"positions": d, "input": lane.digest(xs), "control": gold, "runs": runs}
+
+
+def group(api, mod, binding, reader, name):
+    matrices = check.GROUPS[name]
+    layers, kind = check.layers(name)
+    raw = []
+    layouts = {"prior": [], "candidate": []}
+    source = {key: [] for key in matrices}
+    for i in layers:
+        inputs = []
+        stored = {key: [] for key in layouts}
+        for key in matrices:
+            dims = check.SHAPES[key]
+            path = f"model.language_model.layers.{i}.{kind}.{key}.weight"
+            w = reader.tensor(path, dims, torch.bfloat16).cuda()
+            inputs.append(w)
+            source[key].append(accuracy.checksum(w))
+            view = w.view(api.dense.tiled(*dims))
+            if key == "in_proj_qkv":
+                prior = candidate = mod.QKV(view, binding)
+            else:
+                prior = api.lossless.encode(view)
+                api.lanes.transform(prior)
+                candidate = mod.Projection(view, binding)
+            stored["prior"].append(prior)
+            stored["candidate"].append(candidate)
+        raw.append(inputs)
+        for tag, weights in stored.items():
+            layouts[tag].append(weights)
+    storage = {}
+    for tag, rows in layouts.items():
+        storage[tag] = {}
+        for key, weights in zip(matrices, zip(*rows, strict=True), strict=True):
+            values = [api.kernels.unpack(w).view(check.SHAPES[key]) for w in weights]
+            storage[tag][key] = {
+                "bits": weights[0].bits,
+                "restored": lane.digest(values),
+                "side": sum(getattr(w, "tiles", w).literals.nbytes for w in weights),
+                "bytes": sum(w.nbytes for w in weights),
+            }
+    return {
+        "layers": list(layers),
+        "source": source,
+        "storage": storage,
+        "order": check.schedule(name),
+        "cases": [
+            measure(api, mod, binding, name, raw, layouts, d) for d in grid.WIDTHS
+        ],
+    }
+
+
+@torch.inference_mode()
+def run(args):
+    path = args.folder / "tiles.json"
+    ev.check(not path.exists(), "Use a new measurement folder")
+    r.setup()
+    data = r.environment([retrieval_check.source(f) for f in sorted(check.SOURCES)])
+    data["build"] = {ev.HERE.name: study.experiment.check_build(ev.HERE)}
+    api = kernels.get_local_kernel(ev.HERE / "build")
+    mod = importlib.import_module(api.__name__ + ".qkv")
+    binding = mod.qualify(torch.device("cuda:0"), projections=True)
+    reader = api.loader._Shards(args.root)
+    data.update(
+        warps=[[d, mod.INPUT_WARPS[d], mod.OUTPUT_WARPS[d]] for d in mod.WARPS],
+        rounds=grid.ROUNDS,
+        repeats=grid.REPEATS,
+        groups={},
+    )
+    for name in check.GROUPS:
+        print(name, flush=True)
+        data["groups"][name] = group(api, mod, binding, reader, name)
+    data["verified"] = ev.fingerprint(data)
+    print(check.report(data, ev.read(args.records / "reference.json"), git=True))
+    r.save(path, data)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("root", type=Path)
+    cli.add_argument("folder", type=Path)
+    cli.add_argument("--records", type=Path, default=ev.OUT)
+    run(cli.parse_args())

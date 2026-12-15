@@ -376,6 +376,20 @@ def test_rust_mtp7_matches_explicit_flags(monkeypatch):
     )
     assert setup("--rust-mtp7") == expected
     assert setup("--rust-mtp7", "--screen-head", "--mtp-bits", "8", "4") == expected
+    projected, packed, same_draft, same_decoder = setup(
+        "--rust-mtp7", "--rust-attn-proj"
+    )
+    assert projected["rust_attn_proj"] and projected["rust_qkv"]
+    assert packed.kwargs == {
+        "rust_qkv": True,
+        "rust_experts": True,
+        "rust_attn_proj": True,
+    }
+    assert (same_draft, same_decoder) == expected[2:]
+    assert setup("--rust-attn-proj")[1].kwargs == {
+        "rust_qkv": True,
+        "rust_attn_proj": True,
+    }
     _, target, draft, decoder = expected
     assert target.kwargs == {"rust_experts": True, "rust_qkv": True}
     assert draft.kwargs["depth"] == 7 and draft.kwargs["projection_bits"] == (8, 4)

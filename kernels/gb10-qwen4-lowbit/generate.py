@@ -88,7 +88,9 @@ def options(api, model, args):
     ):
         raise ValueError("Packed MTP requires a Rust draft and two widths of 4 or 8")
     lossless = {
-        key: True for key in ("rust_experts", "rust_qkv") if getattr(args, key, False)
+        key: True
+        for key in ("rust_experts", "rust_qkv", "rust_attn_proj")
+        if getattr(args, key, False)
     }
     if lossless and (not accelerated or args.profile != "lossless-plus"):
         raise ValueError("Rust projections require the lossless-plus stream decoder")
@@ -210,6 +212,8 @@ def concurrent(runner, tok, inputs, args):
                     prefill_bytes=getattr(runner, "prefill_bytes", 0),
                     text=text,
                 )
+                if getattr(args, "rust_attn_proj", False):
+                    row["rust_attn_proj"] = True
                 print(json.dumps(row, ensure_ascii=False, allow_nan=False), flush=True)
             else:
                 print(text, flush=True)
@@ -325,6 +329,11 @@ def main():
         help="Keep exact linear-attention QKV projections in lossless CUDA Rust tiles",
     )
     parser.add_argument(
+        "--rust-attn-proj",
+        action="store_true",
+        help="Use lossless Rust QKV, Z, sparse Q and both output projections (implies --rust-qkv)",
+    )
+    parser.add_argument(
         "--rust-gate-kv",
         action="store_true",
         help="Keep extra lossless CUDA Rust tiles for shared gates, routing and attention K/V during decode",
@@ -396,11 +405,13 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.rust_attn_proj:
+        args.rust_qkv = True
     if (args.rust_experts or args.rust_qkv or args.rust_gate_kv) and (
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
         parser.error(
-            "Use --rust-experts, --rust-qkv or --rust-gate-kv with the lossless-plus stream decoder"
+            "Use --rust-experts, --rust-qkv, --rust-attn-proj or --rust-gate-kv with the lossless-plus stream decoder"
         )
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
@@ -495,6 +506,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_attn_proj:
+                    row["rust_attn_proj"] = True
                 print(json.dumps(row, ensure_ascii=False), flush=True)
             else:
                 print(text, flush=True)

@@ -11,21 +11,22 @@ def qkv(api):
     return importlib.import_module(api.__name__ + ".qkv")
 
 
-def test_permutation_and_packed_lane_order(kernel):
+@pytest.mark.parametrize("k", [2048, 4096])
+def test_permutation_and_packed_lane_order(kernel, k):
     """Every lane of an exponent tile must consume exactly its assigned columns."""
     mod = qkv(kernel)
-    k = 2048
     raw = torch.arange(16 * k, dtype=torch.int32).view(16, k)
     packed = mod._shuffle(raw)
-    assert torch.equal(mod._undo(packed), raw)
+    assert torch.equal(mod._undo(packed, k), raw)
     # Reconstruct the addresses read by the expert tile loader, independently
     # of the packing permutation. Lanes 0..15 and 16..31 own neighboring rows.
-    viewed = packed.view(-1, 2, 8, k // 128, 8, 2, 4, 2)
+    segments = k // 1024
+    viewed = packed.view(-1, 2, 8, 16, 8, 2, 4, 2)
     values = viewed.permute(0, 3, 4, 1, 2, 6, 5, 7).reshape(-1, 16, 32, 4)
-    values = values.view(8, 2, 8, 2, 32, 2, 2)
+    values = values.view(8, segments, 8, 2, 32, 2, 2)
     # Data::tile emits pair 0 of both halves, then pair 1 of both halves.
-    got = values.permute(0, 1, 2, 4, 5, 3, 6).reshape(8, 2, 8, 32, 8)
-    expected = raw.view(8, 2, 2, 8, 8, 16).permute(0, 2, 3, 1, 5, 4)
+    got = values.permute(0, 1, 2, 4, 5, 3, 6).reshape(8, segments, 8, 32, 8)
+    expected = raw.view(8, 2, segments, 8, 8, 16).permute(0, 2, 3, 1, 5, 4)
     assert torch.equal(got, expected.reshape_as(got))
 
 
@@ -102,3 +103,77 @@ def test_qkv_input_words(kernel, n):
     plain = words.view(torch.int16).transpose(1, 2).reshape(-1, mod.K)
     assert torch.equal(plain[:n], view)
     assert torch.count_nonzero(plain[n:]) == 0
+
+
+@pytest.mark.parametrize(
+    "shape", [(1, 2048, 2048), (4, 2048, 4096), (2048, 4096), (2, 2048, 4096)]
+)
+def test_projection_shape_guard(kernel, shape):
+    mod = qkv(kernel)
+    with pytest.raises(ValueError, match="Unexpected projection shape"):
+        mod.Projection(torch.empty(shape, device="meta"), None)
+
+
+@pytest.mark.parametrize("name", ["in_proj_z", "q_proj", "out_proj"])
+def test_projection_bits(gb10, same, name):
+    mod = qkv(gb10)
+    device = torch.device("cuda:0")
+    binding = mod.qualify(device, projections=True)
+    shape = mod.EXTRA[name]
+    raw = torch.full(shape, 0.015625, dtype=torch.bfloat16, device=device)
+    raw.view(torch.int16).view(-1)[-65536:] = torch.arange(65536, device=device).short()
+    packed = mod.Projection(raw, binding)
+    same(gb10.kernels.unpack(packed), raw)
+    assert packed.nbytes == sum(t.nbytes for t in packed.buffers())
+    assert packed.tiles.literals.numel() > 0
+
+
+@pytest.mark.parametrize("name", ["in_proj_z", "q_proj", "out_proj"])
+def test_attention_projection(gb10, same, name):
+    from contextlib import ExitStack
+
+    mod = qkv(gb10)
+    device = torch.device("cuda:0")
+    binding = mod.qualify(device, projections=True)
+    raw = torch.randn(mod.EXTRA[name], dtype=torch.bfloat16, device=device) / 64
+    raw[:, 0, ::4].zero_()
+    packed = mod.Projection(raw, binding)
+    op = gb10.PackedLinear(packed)
+    k = raw.shape[-1]
+    matrix = raw.view(-1, k)
+    x = torch.randn(16, 1, k, dtype=raw.dtype, device=device)
+    original = torch.cat([torch.nn.functional.linear(v, matrix) for v in x.split(1)])
+    same(op(x[:1]), original[:1])
+    for n in range(1, 17):
+        same(gb10.pairs.project(binding, x[:n], packed), original[:n])
+    prompt = torch.nn.functional.linear(x, matrix)
+    same(op(x), prompt)
+    with ExitStack() as stack:
+        assert gb10.dense.retain_prefill([op], stack) == raw.nbytes
+        same(op(x), prompt)
+    for bad in (x[:0], x.cpu(), x.float(), x[..., :-1], x[::2], x.repeat(2, 1, 1)):
+        with pytest.raises(ValueError):
+            packed.linear(bad)
+    if name != "in_proj_z":
+        with pytest.raises(ValueError):
+            mod.joint(x, packed, packed)
+        return
+    base = torch.randn(mod.QKV.shape, dtype=raw.dtype, device=device) / 64
+    base[:, 3, ::3].zero_()
+    weight = mod.QKV(base, binding)
+    expected = torch.cat(
+        [torch.nn.functional.linear(v, base.view(mod.M, k)) for v in x.split(1)]
+    )
+    for n in range(1, 17):
+        a, b = mod.joint(x[:n], weight, packed)
+        assert a.is_contiguous() and b.is_contiguous()
+        same(a, expected[:n])
+        same(b, original[:n])
+        # The second matrix starts after the padded first output even
+        # when the last input pair contains a single live position.
+        width = next(d for d in mod.WARPS if d >= n)
+        assert b.data_ptr() - a.data_ptr() == width * mod.M * a.element_size()
+    with pytest.raises(ValueError):
+        mod.joint(x, weight, weight)
+    with pytest.raises(ValueError):
+        mod.joint(x[..., :-1], weight, packed)

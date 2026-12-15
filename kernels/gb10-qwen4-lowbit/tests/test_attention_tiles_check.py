@@ -1,0 +1,89 @@
+"""Exercise the CPU checker with synthetic times and archived projection hashes."""
+
+import copy
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import attention_tiles_check as check
+
+
+def example():
+    archived = {
+        g["name"]: g
+        for g in check.ev.read(check.grid.OUT / "rows.json")["groups"]
+        if g["bits"] == 12
+    }
+    data = {
+        "repeats": check.grid.REPEATS,
+        "rounds": 12,
+        "warps": check.WARPS,
+        "groups": {},
+    }
+    for name, keys in check.GROUPS.items():
+        group = {
+            "layers": list(check.layers(name)[0]),
+            "order": check.schedule(name),
+            "cases": [],
+            "source": {},
+            "storage": {"prior": {}, "candidate": {}},
+        }
+        for key in keys:
+            shape = check.SHAPES[key]
+            digest = archived.get(key, archived["out_proj"])["source"]
+            group["source"][key] = digest
+            for method, rows in group["storage"].items():
+                compact = method == "candidate" or key == "in_proj_qkv"
+                rows[key] = {
+                    "bits": 11 if compact else 12,
+                    "side": 128,
+                    "bytes": 8 * shape[0] * shape[1] * (46 if compact else 49) // 32
+                    + 128,
+                    "restored": check.ev.fingerprint(digest),
+                }
+        for d in check.grid.WIDTHS:
+            control = archived.get(keys[0], archived["out_proj"])["cases"][d - 1]
+            group["cases"].append(
+                {
+                    "positions": d,
+                    "input": control["input"],
+                    "control": control["control"],
+                    "runs": {
+                        k: {
+                            "output": control["control"],
+                            "ms": [3 if k == "prior" else 2] * 12,
+                        }
+                        for k in check.methods(name)
+                    },
+                }
+            )
+        data["groups"][name] = group
+    return data
+
+
+def test_projection_report(monkeypatch):
+    monkeypatch.setattr(check.retrieval_check, "provenance", lambda *a, **kw: None)
+    data = example()
+    rows = check.report(data, None, git=False).splitlines()
+    assert len(rows) == 65 and all(len(row.split(",")) == 14 for row in rows)
+    assert sum(int(row.split(",")[2]) for row in rows[1:]) == 26738688
+    assert all(row.split(",")[5:9] == ["1.5", "1.5", "1.5", "12"] for row in rows[1:])
+    assert all(row.endswith(",1.0,1.0,1.0,0") for row in rows[1:17])
+    for mutate in (
+        lambda g: g["source"].pop("in_proj_qkv"),
+        lambda g: g["storage"]["prior"]["in_proj_z"].update(bits=11),
+        lambda g: g["storage"]["candidate"]["in_proj_z"].update(side=1),
+        lambda g: g["storage"]["candidate"]["in_proj_z"].update(restored="0" * 64),
+        lambda g: g["cases"][0]["runs"]["split"].update(output="0" * 64),
+        lambda g: g["cases"][0]["runs"]["candidate"]["ms"].pop(),
+        lambda g: g["cases"][4]["runs"]["prior"]["ms"].__setitem__(0, float("nan")),
+        lambda g: g["cases"][-1].update(positions=11),
+        lambda g: g["order"].reverse(),
+        lambda g: g["layers"].reverse(),
+    ):
+        invalid = copy.deepcopy(data)
+        mutate(invalid["groups"]["qkv_z"])
+        with pytest.raises(ValueError):
+            check.report(invalid, None, git=False)
