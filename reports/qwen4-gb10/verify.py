@@ -49,6 +49,7 @@ CHECKS = (
     (LOWBIT, "rollback_check.py", "--git"),
     (LOWBIT, "qkv_check.py", "--git", str(DATA / "qkv/vector")),
     (LOWBIT, "gate_check.py", "--git"),
+    (LOWBIT, "gate_check.py", "--git", "--steady"),
 )
 
 

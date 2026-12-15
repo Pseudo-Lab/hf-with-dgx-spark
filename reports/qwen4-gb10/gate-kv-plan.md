@@ -43,3 +43,16 @@ python -BES gate_check.py "$RUN/tiles" --records "$RAW" --git --write
 python expert_run.py --gate-kv "$CKPT" "$RAW" "$PRIVATE" "$PRIOR" "$SUITE" "$RUN/cross"
 python -BES expert_check.py --gate-kv "$RUN/cross" --records "$RAW" --prior "$PRIOR" --git --write
 ```
+
+## 같은 투영을 예열하고 다시 측정하기
+
+첫 실험의 반복 시간이 짧아 추가로 측정했다. 앞 실험의 입력, 압축한 가중치, 원본 복원과 투영 결과, 라우팅 결과가 모두 같은지를 먼저 확인한다. 연산과 위치 수를 바꿀 때마다 두 그래프를 256쌍 예열한다. 측정 순서는 앞과 같이 12쌍이며, 한 구간에서 32회 재생한다. 두 실험은 다른 시점에 실행했으므로 그래프 예열과 재생 횟수의 효과를 따로 식별하지는 못한다.
+
+```bash
+mkdir -p "$RUN/tiles/steady"
+python gate_tiles.py "$CKPT" "$RUN/tiles/steady" --records "$RAW" --steady "$RUN/tiles"
+python -BES gate_check.py "$RUN/tiles/steady" --records "$RAW" --git --write \
+    --steady --short "$RUN/tiles"
+```
+
+[결과와 해석](rust.md#공유-게이트라우터와-희소-어텐션-투영) · [여러 요청에서의 비교 설계](concurrency-plan.md#12개16개-요청에서-투영-커널의-효과-분리)
