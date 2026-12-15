@@ -1,0 +1,156 @@
+"""Cross-check two independent runs of Rust draft search against the same 450 responses."""
+
+import argparse
+import json
+from pathlib import Path
+from statistics import median
+
+import evidence as ev
+import final_summary
+import greedy_check
+import holdout
+import response_check
+import retrieval_check
+import search_check
+
+DEST = ev.OUT.parent / "rust-evaluation"
+SOURCES = (
+    response_check.SOURCES
+    | final_summary.EXPERIMENT
+    | search_check.SOURCES
+    | {"rust_evaluation.py", "rust_check.py", "search_check.py"}
+) - {"search_run.py"}
+
+
+def controls(records, panel, *, git):
+    ref = ev.read(records / "reference.json")
+    target = ev.read(records / "lossless-plus.json")
+    original = ev.read(panel / "reference.json")
+    prior = ev.read(panel / "lossless-plus.json")
+    ev.validate(ref, ref)
+    ev.validate(target, ref)
+    final_summary.audit(original, original, ref, git)
+    final_summary.audit(prior, original, target, git)
+    ev.check(original["results"] == prior["results"], "Baseline holdout drift")
+    return ref, target, original, prior
+
+
+def rates(rows, labels):
+    result = {}
+    for task in ("all", "kmmlu", "ko", "en"):
+        pairs = [
+            (r, b)
+            for r, b in zip(rows, labels, strict=True)
+            if task == "all" or b["task"] == task
+        ]
+        times, subset = zip(*pairs, strict=True)
+        keys = response_check.metric(subset, [r["total_ns"] / 1e6 for r in times])
+        amount = sum(r["output_tokens"] - 1 for r in times)
+        duration = sum(r["last_ns"] - r["first_ns"] for r in times)
+        keys.update(
+            first_ms=median(r["first_ns"] for r in times) / 1e6,
+            decode_s=duration / 1e9,
+            decode_tok_s=amount * 1e9 / duration if duration else None,
+        )
+        result[task] = keys
+    return result
+
+
+def detail(data, labels):
+    scores = data["full"]
+    timed = data["timed"]
+    ev.check(len(labels) == len(scores) == len(timed) == 450, "Incomplete Rust panel")
+    for row, baseline in zip(scores, labels, strict=True):
+        ev.check(
+            row["row_digest"] == ev.fingerprint(baseline)
+            and row["logits_sha256"] == baseline["logits_sha256"]
+            and row["output_tokens"] == baseline["length"]
+            and row["ids_sha256"] == baseline["ids_sha256"]
+            and row["output_sha256"] == baseline["output_sha256"]
+            and row["eos"] is baseline["eos"],
+            "Different original logits, labels or tokens",
+        )
+    response_check.match(timed, labels)
+    full = greedy_check.coverage(scores, 5, False)
+    timing = greedy_check.coverage(timed, 5, True)
+    ev.check(full == timing, "Different proposal workload")
+    for x, y in zip(scores, timed, strict=True):
+        ev.check(
+            all(
+                x[k] == y[k] for k in ("matched", "checked", "drafted", "single_steps")
+            ),
+            "Different proposal distribution",
+        )
+    total = sum(r["length"] for r in labels)
+    return {
+        "positions": total,
+        "logits": total * ev.V,
+        "requests": len(timed),
+        "proposals": timing,
+        "rates": rates(timed, labels),
+    }
+
+
+def validate(data, ref, target, original, prior, *, git):
+    retrieval_check.provenance(data, ref, SOURCES, git, builds=search_check.BUILDS)
+    ev.check(
+        data["control"] == original["verified"]
+        and data["prior"] == prior["verified"]
+        and data["inputs"] == holdout.INPUT_SHA
+        and data["profile"] == "lossless-plus"
+        and data["draft"] == "rust-mtauto"
+        and data["weights"] == ev.fingerprint(target["weights"])
+        and data["model_bytes"] == target["model_bytes"]
+        and data["draft_bytes"] == 1717249536 + 71516160
+        and data["index_bytes"] == greedy_check.INDEX_BYTES
+        and data["prefill_bytes"] == greedy_check.RESIDENT
+        and data["traces"] == ev.fingerprint(ref["traces"]),
+        "Unpaired model or run",
+    )
+    return detail(data, original["results"])
+
+
+def compare(data, controls, response, *, git):
+    ref, target, original, prior = controls
+    result = validate(data, *controls, git=git)
+    key = "rates"
+    summary = {}
+    for source, record, model in [
+        ("reference", original, ref),
+        ("lossless-plus", prior, target),
+    ]:
+        other = ev.read(response / (source + ".json"))
+        response_check.audit(other, record, model, git)
+        measured = rates(other["requests"], record["results"])
+        for task, values in measured.items():
+            own = result[key][task]
+            values["relative_wall"] = values["wall_seconds"] / own["wall_seconds"]
+            values["relative_decode"] = (
+                values["decode_s"] / own["decode_s"] if own["decode_s"] else None
+            )
+        summary[source] = measured
+    result["controls"] = summary
+    return result
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", type=Path, nargs="?", default=DEST)
+    p.add_argument("--records", type=Path, default=ev.OUT)
+    p.add_argument("--holdout", type=Path, default=final_summary.DEST)
+    p.add_argument("--response", type=Path, default=ev.OUT.parent / "response")
+    p.add_argument("--git", action="store_true")
+    p.add_argument("--write", action="store_true")
+    a = p.parse_args()
+    summary = compare(
+        ev.read(a.folder / "rust.json"),
+        controls(a.records, a.holdout, git=a.git),
+        a.response,
+        git=a.git,
+    )
+    text = json.dumps(summary, indent=2, allow_nan=False) + "\n"
+    f = a.folder / "summary.json"
+    if a.write:
+        f.write_text(text)
+    ev.check(f.read_text() == text, "Stale Rust panel")
+    print(text, end="")

@@ -1,0 +1,76 @@
+# GB10용 Qwen 4 CUDA Rust 커널 사용법
+
+[전체 실행](README.md) · [동시 요청과 문맥 길이](REQUESTS.md) · [원본 출력층 검사](SCREENING.md) · [희소 어텐션](../gb10-qwen4-attention/SELECTOR.md) · [초안 검색](../gb10-binary-draft/README.md) · [HF 빌더에서 확인한 설정](../../docs/hf-kernel-builder-archs.md)
+
+대상은 NVIDIA GB10 한 대에서 실행하는 `Qwen/Qwen4-35B-A3B`의 텍스트 생성입니다. GPU가 실행하는 코드를 Rust로 작성하고 `rustc`의 [NVPTX 대상](https://doc.rust-lang.org/rustc/platform-support/nvptx64-nvidia-cuda.html)으로 컴파일합니다. [PTX 명령](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html)을 직접 지정한 곳은 누적과 반올림 순서, 워프 안에서의 교환, 행렬 곱셈의 단위를 보존하기 위해서입니다. Python 패키지는 Hugging Face `kernels`를 통해 로드합니다. 모델 파일과 토크나이저, 외부 초안 모델은 포함하지 않습니다.
+
+## 로컬에서 실행하기
+
+[기본 실습](README.md#첫-실행)에 따라 환경을 준비하고 `CKPT`를 지정합니다. 아래 명령은 `kernels/gb10-qwen4-lowbit` 폴더를 기준으로 합니다. 기본 경로는 저장소에 포함된 PTX로 동작합니다. 같은 커밋의 어텐션 및 게이트 정규화 패키지를 함께 빌드합니다.
+
+```bash
+bash ../gb10-rmsnorm-gated/build.sh
+bash ../gb10-qwen4-attention/build.sh
+bash build.sh
+python -BES check_ptx.py --only gb10-qwen4-lowbit --build
+python -BES check_ptx.py --only gb10-qwen4-attention --build
+python generate.py "$CKPT" --mtp-auto --screen-head --jsonl \
+    '수열의 첫 항이 3이고 공차가 4일 때 20번째 항은?'
+```
+
+`--mtp-auto`는 현 단계의 확신도에 따라 1~5개 토큰을 제안할 수 있습니다. `--screen-head`는 이길 가능성이 남은 행의 점수를 원래 순서로 다시 계산합니다. 로짓 전체가 필요한 검사는 모든 행을 계산합니다. `--retain-prefill`을 선택하면 272개 투영을 BF16으로 보관하여 프롬프트 처리에 쓰며 약 3.20GB를 더 사용합니다.
+
+### 부호 1비트로 MTP 후보를 검색하려면
+
+초안 검색을 실험하려면 `gb10-binary-draft`도 빌드합니다. 이 패키지의 빌드 스크립트는 GPU 코드를 직접 컴파일합니다. Rust 도구 설치와 CUDA 13의 `ptxas`가 필요합니다. 동일한 도구로 세 패키지를 모두 새로 컴파일해 비교할 수 있습니다.
+
+```bash
+rustup toolchain install nightly-2026-12-15 --profile minimal \
+    --component rust-src --component llvm-tools --component llvm-bitcode-linker
+export RUSTUP_TOOLCHAIN=nightly-2026-12-15
+bash ../gb10-binary-draft/build.sh
+python -BES check_ptx.py --build --recompile
+python generate.py "$CKPT" --mtp-auto --rust-draft --screen-head --jsonl \
+    '수열의 첫 항이 3이고 공차가 4일 때 20번째 항은?'
+```
+
+이때 목표 모델의 저장 형식은 계속 무손실입니다. `--rust-draft`만 생략하면 MTP의 후보 검색에 기존 2비트 투영을 씁니다. 어느 경우든 제안된 토큰은 목표 모델의 그리디 결과와 일치하는 동안만 채택하고, 처음으로 어긋나면 목표 모델이 고른 토큰을 내보냅니다. 유효한 캐시도 같은 길이까지만 갱신합니다. 거절률과 검증할 행 수, 준비 비용이 달라져 속도가 오를 수도 내려갈 수도 있습니다. DFlash2에는 이 옵션을 적용하지 않습니다.
+
+## 어떤 계산이 바뀌나
+
+| 코드 | 적용 조건과 작업 |
+| --- | --- |
+| [프리필 복사와 합산](src/device.rs) | 한 요청에 13~32,768개 입력을 넣을 때 전문가별로 토큰을 복사하고, 역순열을 통해 각 토큰의 전문가 출력을 본래의 순서로 합칩니다. |
+| [전문가 곱](src/experts.rs) | 8,192개 이하에서 무손실 가중치와 지원하는 32·64행 타일을 쓰는 일부 곱에 적용합니다. 복원한 BF16을 곧바로 `mma.sync`로 전달합니다. 더 긴 입력은 원래의 그룹 행렬 곱을 사용합니다. |
+| [행 투영](src/rows.rs) | 다른 요청이나 검증 위치 사이에서 가중치 읽기를 공유합니다. 각 행의 합산은 독립적입니다. `K=2048`은 6행, `K=4096`은 4행부터 사용하며 4비트는 둘 다 6행부터 사용합니다. |
+| [동시 요청의 전문가 배정](src/routes.rs) | 같은 전문가의 첫 요청이 최대 8개 위치를 기록하고, 아홉 번째 요청에서 새 묶음을 엽니다. 16개 요청까지 지원합니다. |
+| [희소 어텐션](../gb10-qwen4-attention/SELECTOR.md) | 긴 첫 입력에서 필요한 FP32 점수만 계산하고 그룹당 1비트로 마스크를 전달합니다. 직접 인덱스를 조회할 때의 순위와 패딩은 보존합니다. |
+| [여러 위치의 검증](../gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/suffix.py) | 길이가 다른 각 행에서 읽을 수 있는 키를 따로 고릅니다. Rust로 점수와 최댓값, 확률과 값 행렬 곱을 각각 함께 계산합니다. |
+| [긴 입력의 어텐션과 FP32 삼각행렬 풀이](../gb10-qwen4-attention/PREFILL.md) | 한 블록이 32개 쿼리의 그룹 비트를 직접 처리합니다. Gated DeltaNet은 두 64×64 행렬을 함께 만들고 8행 단위의 같은 누적 순서로 풉니다. |
+| [MTP 초안](../gb10-binary-draft/src/device.rs) | 256개 가중치의 부호와 FP32 크기 하나로 검색합니다. 테이블은 가중치당 1.125비트입니다. 동적 INT8 입력과 정수 누적을 씁니다. |
+
+[행 투영 선택 코드](torch-ext/gb10_qwen4_lowbit/pairs.py)는 원래의 16개 부분합을 유지합니다. 열을 16칸씩 건너뛰며 FP32로 누적하고 XOR 거리를 8, 4, 2, 1 순서로 줄입니다. 홀수 행을 처리할 때는 투영 내부에서만 빈 칸을 추가하고 결과에서 버립니다. 캐시, 로터리 위치와 생성 개수에는 영향을 주지 않습니다. 넓이가 맞지 않으면 기존 경로를 사용합니다. 12비트 저장 방식의 예외값에는 별도 공간이 필요합니다. 8비트 및 4비트 투영을 쓰는 손실 압축에서는 **같은 압축 가중치를 독립적으로 복원한 모델**을 기준으로 비교합니다.
+
+장치와 소프트웨어 버전, 자료형, 모양과 메모리 배치를 검사합니다. [첫 사용 검사](torch-ext/gb10_qwen4_lowbit/front.py)는 합성 입력에서 비트를 대조해 해당 장치와 CUDA 컨텍스트에서의 사용 가능 여부를 확인합니다. 실제 요청마다 참조 모델을 재실행할 필요가 없습니다. 다른 툴체인이나 하드웨어 및 임의의 입력 전체에 대한 수학적 보증은 제공하지 않습니다.
+
+## 빌드와 결과를 검사하는 순서
+
+1. `python -BES check_ptx.py`로 PTX 버전, SM, 공개 함수의 이름과 인자를 검사합니다. `--build`는 패키지의 Python 및 PTX와 원본, Hugging Face의 해시 목록을 대조합니다. `kernels describe-api`에서 찾을 수 있는 주요 함수와 서명도 확인합니다. `--recompile`은 임시 폴더에서 Rust 소스를 다시 컴파일한 바이트와 비교합니다. 목록의 해시는 출처 인증 기능이 없습니다.
+2. `python -m pytest -q tests`를 세 패키지에서 각각 실행합니다. [장치 검사](device_check.sh)는 `compute-sanitizer`의 메모리 접근, 초기화, 경합, 동기화 검사를 차례로 수행합니다. CUDA 바인딩이 선택 사항인 드라이버 함수를 탐색하는 동안 생기는 API 반환값 보고만 memcheck에서 끕니다. 경합과 동기화는 축소된 입력을 사용합니다.
+3. 다음 실행에 필요한 로컬 파일과 캐시는 [실험 준비](README.md#전체-실험-재현)에서 만듭니다. `RUN`은 결과를 저장할 새 디렉터리, `raw`는 동일한 기준 모델 및 환경 기록을 담은 디렉터리입니다. 측정할 때 다른 GPU 작업을 중단합니다.
+
+```bash
+bash device_check.sh
+python lane_bench.py "$CKPT" "$RUN/projection" --records "$raw"
+python -BES lane_check.py "$RUN/projection" --records "$raw" --git --write
+python front_bench.py "$CKPT" "$RUN/front/front.json" --records "$raw"
+python -BES front_check.py "$RUN/front" --records "$raw" --git --write
+python qsa_bench.py "$RUN/selector/selector.json" --records "$raw"
+python -BES qsa_check.py "$RUN/selector" --records "$raw" --git --write
+python prompt_bench.py "$CKPT" "$RUN/prompt/prompt.json" --records "$raw"
+python -BES prompt_check.py "$RUN/prompt" --records "$raw" --git --write
+```
+
+- [행 투영 실험](lane_bench.py)은 실제 8개 층의 QKV·Z·출력 투영과 합성 활성값을 사용합니다. 3개 저장 형식 × 3개 투영 × 16개 행 수를 시험합니다. 참조는 독립 복원 가중치에 행 하나씩 적용한 BF16 선형 연산입니다. 세 구현의 가능한 여섯 순서를 두 번씩 순환합니다. 같은 경로를 호출하는 작은 행 수도 표에 남깁니다.
+- [프리필 실험](front_bench.py)은 실제 라우팅과 가중치로 전문가 경로를 검사합니다. [그룹 선택 실험](qsa_bench.py)은 점수, 마스크와 캐시 계층을 분리합니다. [어텐션과 연립방정식 실험](prompt_bench.py)은 같은 본문으로 실행한 실제 첫 층과 마지막 층의 입력을 대조합니다. CUDA 그래프를 재생한 연산 지연 시간과 전체 요청의 처리량은 별도로 비교합니다.
+- 전체 모델은 [MTP 제안 검색 실험](../../reports/qwen4-gb10/rust-plan.md)과 [서로 다른 문맥 길이 및 동시 요청 실험](../../reports/qwen4-gb10/concurrency-plan.md)을 따릅니다. 검증 단계에서만 로짓과 캐시를 수집하며, 속도 측정에서는 생성 ID의 일치 여부를 다시 확인합니다.

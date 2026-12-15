@@ -1,6 +1,6 @@
 # GB10에서 Qwen 4를 압축해 실행하기
 
-[무손실 속도와 정확성](../../reports/qwen4-gb10/stream.md) · [다중 토큰 검증 재현](STREAM.md) · [전체 모델 실험](../../reports/qwen4-gb10/lowbit.md) · [채널별 비트 배분](../../reports/qwen4-gb10/quantization.md) · [압축 부위별 민감도](../../reports/qwen4-gb10/sensitivity.md) · [측정 기록](../../reports/qwen4-gb10/gb10-01/lowbit) · [커널 카드](CARD.md) · [동적 길이 어텐션](../gb10-qwen4-attention/README.md)
+[CUDA Rust 빌드와 검사](CUDA-RUST.md) · [동시 요청과 32K 문맥](REQUESTS.md) · [출력층 선별](SCREENING.md) · [무손실 속도와 정확성](../../reports/qwen4-gb10/stream.md) · [다중 토큰 검증 재현](STREAM.md) · [전체 모델 실험](../../reports/qwen4-gb10/lowbit.md) · [채널별 비트 배분](../../reports/qwen4-gb10/quantization.md) · [압축 부위별 민감도](../../reports/qwen4-gb10/sensitivity.md) · [측정 기록](../../reports/qwen4-gb10/gb10-01/lowbit) · [커널 카드](CARD.md) · [동적 길이 어텐션](../gb10-qwen4-attention/README.md)
 
 **원본 출력이 중요하면 기본값을 사용하세요.** [실행기](generate.py)는 Qwen4-35B-A3B의 40개 텍스트 디코더 층에서 원래 BF16 비트를 복원하는 `lossless-plus`를 선택합니다. 저비트 실험은 프로필이나 변환 파일을 직접 지정해야 실행됩니다. 양자화된 모델은 같은 가중치를 BF16으로 따로 복원해 검증합니다. 원본과 답이 달라질 수 있습니다.
 
@@ -55,7 +55,7 @@ python generate.py "$CKPT" --engine stream --dflash "$DRAFT" --adaptive --jsonl 
 
 - `--mtp 1`부터 `--mtp 3`까지는 원본 체크포인트의 MTP 가중치 31개를 읽습니다. `--dflash`는 5개 층의 출력에서 얻은 특징과 별도 [RadixArk DFlash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8) 가중치를 씁니다. 단일 파일의 SHA-256을 확인하며 외부 저장소의 Python 코드는 실행하지 않습니다.
 - 고정 `--dflash-depth`는 1~7이고 기본은 7입니다. `--adaptive`는 7개를 예측한 뒤 남은 캐시와 초안 확신도에 따라 1·2·3·5·7개를 검증합니다. 여러 폭의 그래프를 준비하므로 초기 비용이 큽니다. 동시에 두 초안 모델을 사용할 수 없습니다.
-- 초안용 2비트 어휘 투영은 후보를 고르는 데만 씁니다. 반환하는 모든 토큰은 목표 모델의 전체 어휘에서 고릅니다. 일치하는 접두부와 첫 보정 토큰 또는 추가 토큰만 반환합니다. 그래서 `matches`는 반환 토큰 수와 다릅니다. `proposals`는 예측한 수, `verified_proposals`는 실제 검증에 넘긴 수입니다.
+- `--mtp-auto`는 확신도에 따라 1~5개를 제안합니다. [별도 패키지](CUDA-RUST.md)를 빌드한 뒤 `--rust-draft`를 함께 사용하면 MTP 후보를 W1A8로 찾습니다. 기본값은 2비트 초안 검색입니다. `--screen-head`는 무손실 그리디 출력층에서 안전하게 제외할 수 있는 행을 줄입니다. 반환하는 모든 토큰은 목표 모델의 전체 어휘에서 고릅니다. 일치하는 접두부와 첫 보정 토큰 또는 추가 토큰만 반환합니다. 그래서 `matches`는 반환 토큰 수와 다릅니다. `proposals`는 예측한 수, `verified_proposals`는 실제 검증에 넘긴 수입니다.
 - `--thinking`은 채팅 템플릿의 추론 옵션을 켭니다. 기본은 끔입니다. `--jsonl`의 `ttft_seconds`는 첫 요청 직전부터 첫 생성 토큰까지의 시간으로 가중치 로딩과 그래프 준비를 제외합니다. `decode_tok_s`는 나머지 토큰 수를 첫 생성 토큰과 마지막 생성 토큰의 시각 차로 나눕니다. 한 토큰으로 끝나면 `null`입니다.
 
 ### Python에서 호출하기
@@ -136,19 +136,13 @@ private=../../.local/gb10-02
 mkdir -p "$raw" "$private" ../gb10-rmsnorm-gated/.local
 python reference.py "$CKPT" "$private/wiki" "$raw/reference.json" --repeats 3
 python spectra.py "$CKPT" "$raw/spectra.json"
-(
-  set -e
-  for name in bf16-graph lossless lossless-plus extended balanced
-  do
-    python study.py "$CKPT" "$name" "$raw" "$private" --repeats 3
-  done
-  python study.py "$CKPT" compact-fast "$raw" "$private" --repeats 3 --cache
-)
+for name in bf16-graph lossless lossless-plus compact-fast extended balanced
+do
+  python study.py "$CKPT" "$name" "$raw" "$private" --repeats 3 || break
+done
 ```
 
 [기준 실행](reference.py)은 PyTorch 기본 경로로 생성한 후 일부 참조 로짓을 `private/wiki`에 둡니다. [가중치 분석](spectra.py)은 입력 토큰과 별개로 실행할 수 있습니다. [전체 실험](study.py)은 단계마다 JSON을 씁니다. 기준 이외의 파일은 마지막 `verified` 필드까지 있어야 완료입니다. 검증에 사용한 역변환과 모델 복원은 [별도 파일](verify_weights.py)에 있습니다. `--cache`를 추가하면 양자화 결과의 저장·재로딩도 검사합니다. 변환 가중치 또는 기준 로짓을 공유 폴더에 두지 마세요.
-
-`compact-fast`의 첫 측정에서 `--cache`를 지정하면 약 25.1GB인 `$private/compact-fast.safetensors`를 남깁니다. 이어지는 같은 입력 비교에 이 파일을 사용합니다. 캐시가 이미 있다면 변환을 반복하지 마세요. 다른 커밋이나 다른 비트 배분을 시험할 때는 별도 폴더를 사용합니다.
 
 첫 토큰을 포함해 최대 32토큰을 생성하고 고정된 규칙으로 첫 줄에 명시된 선택지를 채점할 수 있습니다. 비교 기준인 무손실 경로를 함께 실행하세요. 각 프로필은 원래 실험과 같은 빌드를 사용해야 합니다.
 

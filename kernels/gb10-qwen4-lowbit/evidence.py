@@ -419,7 +419,14 @@ def validate_weights(d):
             and all(len(v) == 2 and all(c in (2, 3, 4) for c in v) for v in p),
             "Invalid plan",
         )
-        budget = budgets.storage(p, s["group"], s["compact"], s["ple_bits"], s["dense"])
+        budget = budgets.storage(
+            p,
+            s["group"],
+            s["compact"],
+            s["ple_bits"],
+            s["dense"],
+            trellis=s.get("trellis", False),
+        )
         check(
             d["storage"] == budget and budget["model_bytes"] + 280 == d["model_bytes"],
             "Incorrect bits per weight",

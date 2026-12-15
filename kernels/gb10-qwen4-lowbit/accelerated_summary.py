@@ -114,28 +114,57 @@ def coverage(rows, depth):
     }
 
 
-def proposals(rows, depth, adaptive=False):
+def proposals(rows, depth, adaptive=False, *, mtp_auto=False):
     """Verify the measured depth distribution against actual committed IDs."""
     stats = coverage(rows, depth)
+    if mtp_auto:
+        ev.check(depth == 5 and not adaptive, "Invalid adaptive MTP mode")
+        stats["proposals"] = 0
     if not depth:
         return stats
+    allowed = (1, 2, 3, 5, 7) if adaptive else (depth,)
+    if mtp_auto:
+        allowed = range(1, 6)
     by_width = [0] * depth
     for row in rows:
         hist = [0] * (depth + 1)
         seen = set()
+        checked = [0] * depth
         for k, hit, count in row.get("checked", ()):
             ev.check(
                 all(type(x) is int for x in (k, hit, count))
                 and 0 <= hit <= k <= depth
                 and count > 0
-                and (k in (1, 2, 3, 5, 7) if adaptive else k == depth)
+                and k in allowed
                 and (k, hit) not in seen,
                 "Invalid verification width",
             )
             seen.add((k, hit))
             hist[hit] += count
             by_width[k - 1] += count
+            checked[k - 1] += count
         ev.check(hist == row["matched"], "Different proposal counts")
+        if mtp_auto:
+            ev.check(
+                row["single_steps"] <= 1 and "drafted" in row,
+                "Missing adaptive MTP accounting",
+            )
+            seen = set()
+            for k, n, count in row["drafted"]:
+                ev.check(
+                    all(type(v) is int for v in (k, n, count))
+                    and 1 <= k <= n <= depth
+                    and n - k <= 1
+                    and count > 0
+                    and (k, n) not in seen,
+                    "Invalid MTP proposal cost",
+                )
+                seen.add((k, n))
+                checked[k - 1] -= count
+                stats["proposals"] += n * count
+            ev.check(not any(checked), "Mismatched draft and verification counts")
+        else:
+            ev.check("drafted" not in row, "Unexpected adaptive MTP proposal costs")
     stats["by_depth"] = by_width
     stats["verified_proposals"] = sum((k + 1) * n for k, n in enumerate(by_width))
     return stats
@@ -311,6 +340,12 @@ def mode(data, control, natural, plain, reference, *, git=False):
     }
 
 
+# The stock control and its unchanged repeat predate adaptive MTP cost
+# accounting in accelerated.py. Check all nine files at the published
+# stock revision, as for the other versioned execution traces.
+STOCK_REVISION = "99dcdc7d083c0b3e47e16aa8b9fd6251bfe33fa2"
+
+
 def original_public(data, ref, check_sources):
     trace_check.environment(data, ref)
     ev.check(
@@ -337,7 +372,8 @@ def original_public(data, ref, check_sources):
         if check_sources:
             path = summarize.SOURCES.get(key, ev.HERE) / key
             ev.check(
-                summarize.digest(path.read_bytes()) == digest, f"Changed source {key}"
+                summarize.historical(STOCK_REVISION, path) == digest,
+                f"Changed source {key}",
             )
     result = community.public(data["public"])
     result["coverage"] = coverage(data["public"]["samples"], 0)

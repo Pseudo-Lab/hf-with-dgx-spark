@@ -1,0 +1,132 @@
+# 길이가 다른 요청과 긴 문맥에서 Qwen 4 실행하기
+
+[기본 환경과 빌드](README.md) · [입력·참조 생성](STREAM.md) · [그리디 출력층](SCREENING.md) · [비교할 외부 입력](COMMUNITY.md)
+
+`gb10-qwen4-lowbit` 폴더에서 실행합니다. 로컬 캐시는 본인이 만든 파일만 불러옵니다. `--profile`을 생략하면 원본 가중치를 손실 없이 저장하는 `lossless-plus`입니다. `--screen-head`를 쓰면 다음 ID만 요청할 때 원본 BF16로 이길 가능성이 있는 행만 다시 계산합니다. 전체 점수나 로짓을 원하면 `output_logits=True`로 호출합니다.
+
+## 문맥 길이와 제약
+
+`--capacity`는 한 슬롯이 보관할 수 있는 위치 수입니다. 기본값 2048 외에 4096, 8192, 16384, 32768을 선택할 수 있습니다. 입력 토큰 수와 생성 상한의 합에서 1을 뺀 값이 여기에 들어가야 합니다. 마지막 출력은 캐시에 다시 넣지 않습니다. 채팅 템플릿이 붙은 뒤의 입력 길이로 확인합니다.
+
+```bash
+python generate.py "$CKPT" --capacity 4096 --mtp 2 --screen-head \
+  --max-new-tokens 128 --jsonl '128개씩 처리하는 누적합에서 마지막 묶음이 다른 이유를 설명해 줘.'
+```
+
+- 2,048개까지는 모든 유효한 그룹을 볼 수 있습니다. [긴 경로](../gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/causal.py)는 4개씩 완성된 그룹의 상위 512개와 미완성 꼬리를 따로 처리합니다. 검증 블록의 각 위치는 자기보다 미래인 키를 볼 수 없습니다.
+- 프롬프트를 작은 덩어리로 나눌 때는 [PyTorch의 CUTLASS 구현](https://github.com/pytorch/pytorch/blob/5c4886908584029761b579af026dcfb627c84070/aten/src/ATen/native/transformers/cuda/mem_eff_attention/epilogue/epilogue_rescale_output.h)이 마지막 블록에서만 적용하는 반올림을 고려합니다. [분할 코드](../gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/passage.py)는 128개 키 경계를 맞춥니다. 마지막 연산이 원래와 같은 위치에서 일어나거나, 유효한 키가 모두 중간 블록에 남도록 마스킹된 키를 최대 128개 더 둡니다. 미래 키를 모두 잘라 버린 버전은 [실험용 대조군](tile_bench.py)에만 들어 있습니다.
+- 입력이 지원 범위를 벗어나거나, 마스크가 미래 키를 가리키거나, 값의 범위 및 백엔드 확인에 실패하면 분할을 사용하지 않습니다. 장치 초기 검사에서는 합성 데이터로 실행을 확인합니다. 요청을 받을 때마다 원본 Qwen 4를 다시 실행하지 않습니다.
+- DFlash2의 초안은 최근 2,048개 위치의 창을 따로 보관합니다. 목표 모델의 문맥은 설정한 용량까지 유지합니다. 초안의 출력은 채택 여부를 결정하지 않습니다.
+
+### 프롬프트 처리 중 줄인 중간 배열
+
+- [QSA 인덱서](../gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/qsa.py)는 네 헤드의 FP32 점수에서 음수를 0으로 바꾸고, 헤드 순서로 합산하고, 스케일과 인과 마스크를 적용하는 연산을 합칩니다. 전부 가려진 타일은 점수를 읽을 필요가 없습니다. 상위 그룹을 고를 때는 경계의 동점 처리를 보존합니다.
+- [Gated DeltaNet](../gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/chunk_scan.py)은 64토큰 단위의 시간 순서를 유지합니다. 한 프로그램이 한 헤드의 상태 열 16개를 유지하며 중간 FP32 상태를 매번 전역 메모리로 옮기지 않습니다. 곱셈 누적과 구간 사이 덧셈을 원본과 같은 지점에서 반올림합니다. 256~32,768토큰에 대해 중간 배열 형상과 배치, FP32 정밀도, 장치 검사가 맞을 때만 선택합니다.
+- [긴 입력의 CUDA Rust 커널](../gb10-qwen4-attention/PREFILL.md)은 마스크를 직접 읽어 어텐션을 구하고 Gated DeltaNet의 FP32 연립방정식을 구성하고 풉니다. [실제 층별 측정](prompt_bench.py)은 Q·K·V의 배치 변환까지 포함합니다.
+- [측정](tile_bench.py)과 [검사](tile_check.py)의 `phases.csv`는 위 두 구간의 지연 시간과 추가 할당량을 보여 줍니다. `summary.csv`의 분할 SDPA 시간 및 전체 모델 첫 토큰 시간과 측정 구간이 다릅니다.
+
+## 여러 질문을 함께 처리하기
+
+```bash
+python generate.py "$CKPT" --batch-size 3 --screen-head --jsonl \
+  '한글 자모란 무엇인가요?' '17 곱하기 25를 계산해 줘.' 'Explain gravity in one sentence.' \
+  '함수가 순수하다는 말의 뜻은?'
+```
+
+입력 순서대로 3개를 함께 처리하고 남은 1개를 별도로 처리합니다. 마지막 그룹을 복제하거나 패딩하지 않습니다. 크기는 1~16입니다. 9개부터는 어텐션 캐시를 최대 여덟 요청씩 두 묶음으로 관리합니다. 한 전문가가 아홉 번 이상 필요하면 CUDA Rust 코드가 여덟 칸짜리 작업을 더 만들어 각 요청의 출력을 원래 위치로 보냅니다. 홀수 요청에서도 작은 묶음에 토큰을 덧붙이지 않습니다. 그룹 생성은 스트림 디코더만 지원하며 초안 생성과 동시에 쓰지 않습니다. 긴 프롬프트를 먼저 병렬로 채우지 않습니다. 각 질문의 프롬프트를 별도로 처리하고, 그룹의 첫 토큰을 한꺼번에 돌려줍니다.
+
+[배치 디코더](torch-ext/gb10_qwen4_lowbit/batch.py)는 가중치 읽기를 공유합니다. 각 행에는 별개의 회전 각도, 위치, PLE 이력, 합성곱, GDN 순환 상태, 키와 값, 압축 그룹과 꼬리가 있습니다. 일찍 종료한 요청의 이후 계산은 버리고 다음 호출에서 모든 슬롯을 새 입력으로 초기화합니다. 대기 요청을 중간에 끼워 넣는 스케줄러는 없습니다.
+
+```python
+from pathlib import Path
+
+import torch
+from transformers import AutoTokenizer
+from generate import encode, package
+
+root = Path("/path/to/Qwen4-35B-A3B")
+api = package("gb10-qwen4-lowbit")
+attn = package("gb10-qwen4-attention")
+rms = package("gb10-rmsnorm-gated")
+tok = AutoTokenizer.from_pretrained(root / "tokenizer-compat", local_files_only=True)
+model = api.load_lossless(root, dense="extended")
+api.prepare_(model)
+xs = [encode(tok, text) for text in ("3 더하기 7은?", "What is a byte?")]
+
+with torch.inference_mode(), api.decoder(
+    model, attn, rms=rms, router=True, accelerated=True, screen_head=True
+) as decoder:
+    group = decoder.batch(len(xs))
+    ids, _ = group.generate(xs, 64)
+    for row in ids:
+        print(tok.decode(row, skip_special_tokens=True))
+```
+
+그룹과 원래 디코더는 같은 스레드, 같은 CUDA 스트림, 같은 컨텍스트 안에서 한 번에 한 호출만 사용합니다. 각 입력은 GPU에 있는 패딩 없는 `[1, 길이]` 형태의 연속 `torch.int64` 텐서입니다.
+
+### JSONL 측정값 읽기
+
+`--batch-size`가 2 이상인 경우 한 줄은 한 요청입니다. `batch_index`와 `slot`으로 묶여 있습니다. 측정은 이미 준비한 모델과 그래프를 사용합니다. 토큰화, 최초 그래프 생성, 문자열 복원과 화면 출력은 제외합니다.
+
+| 필드 | 의미 |
+| --- | --- |
+| `ttft_seconds` | 해당 그룹의 첫 토큰이 CPU에 도착한 시간까지의 간격 |
+| `finished_seconds` | 해당 요청의 마지막 토큰이 CPU에 도착할 때까지의 간격 |
+| `decode_tok_s` | 이 요청의 첫 토큰 다음부터 마지막 토큰까지의 속도. 1토큰으로 종료하면 `null` |
+| `total_seconds` | 가장 늦은 요청까지 그룹 전체를 처리한 시간. 그룹당 한 번만 합산 |
+| `batch_tokens`, `batch_tok_s` | 그룹에서 실제로 내보낸 토큰의 총수와 그 수를 `total_seconds`로 나눈 값. 그룹 안에서 반복 기재 |
+
+전체 처리량은 그룹별 `batch_tokens`의 합을 그룹별 `total_seconds`의 합으로 나눕니다. 한 사람의 생성 속도는 그 사람의 `decode_tok_s`에서 확인합니다. 곧바로 종료한 요청의 빈 슬롯은 생성량에 더하지 않습니다.
+
+## 원본 대조와 재현
+
+[측정 준비](STREAM.md)의 `CKPT`, `raw`, `private`, `DRAFT`를 사용합니다. `public-reference.json`과 `answer-traces/reference.json`은 `raw`의 상위 폴더에 있어야 합니다. `suite`는 [GPUwerk 질문 파일](public_suite.py)의 경로입니다. 측정 기록을 공유할 때는 공개용 JSON과 표만 사용합니다. 새 측정은 빈 출력 폴더에서 시작하고, 원본과 후보 측정 사이에 빌드를 바꾸지 않습니다.
+
+```bash
+set -e
+umask 077
+measure="$(dirname "$raw")"
+python tile_bench.py "$measure/prefill" --records "$raw"
+python tile_check.py "$measure/prefill" --records "$raw" --git --write
+
+for mode in reference plain mtp2 dfauto; do
+  python long_context.py "$CKPT" "$mode" "$raw" "$private" "$measure/long" \
+    --dflash-root "$DRAFT"
+done
+python long_check.py "$measure/long" --records "$raw" --git --complete --write
+
+for mode in reference batch; do
+  python batch_run.py "$mode" "$CKPT" "$suite" "$raw" "$private" "$measure/batch"
+done
+python batch_check.py "$measure/batch" --records "$raw" --git --write
+```
+
+집계 명령의 `--write`를 빼면 이미 만든 표와 원자료의 일치를 검사합니다. 같은 GPU에서 둘 이상의 실행을 겹치지 않습니다. [긴 문맥 검사기](long_check.py)는 길이 경계와 다른 입력으로 초기화한 뒤의 재호출을 확인합니다. [그룹 검사기](batch_check.py)는 요청 24개를 묶는 순서를 바꾸고 각 그룹 크기에서 세 번씩 같은 토큰 수를 생성합니다. 원본 대조에서는 64개 고정 출력의 로짓과 종료 처리 후 점수, 상태, 별도 한국어 입력의 자연 종료를 검사합니다. 그리디 전용 속도 측정은 같은 토큰열을 다시 확인합니다.
+
+각 용량에서 128개를 생성하는 실험은 같은 디코더에서 한 단계씩 바꿔 경로별로 세 번 측정합니다. 두 경로를 비교할 때는 실행 순서를 번갈아 배치합니다. 각 쌍의 전체 로짓, 종료 처리 후 점수, 캐시는 시간 측정 전에 대조합니다.
+
+| 디코더 | 바꾸는 입력 처리 단계 | 고정한 조건 |
+| --- | --- | --- |
+| `plain` | 순서가 있는 인덱스 → Rust 그룹 선택 | 양쪽에 분할 SDPA |
+| `mtp2` | 분할 SDPA → Rust 어텐션 | 같은 그룹 비트 |
+| `dfauto` | 별도 행렬 곱과 삼각행렬 풀이 → Rust 준비와 풀이 | 같은 상태 갱신 |
+| `rust-mtauto` | 기존 전문가 처리 → Rust 프리필 | 같은 W1 초안 검색 |
+
+`mtp2`에는 검증 위치 세 개를 [이전 어텐션 경로](../gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/causal.py)로 처리하는 그래프도 함께 준비합니다. 이때 프리필과 마지막 한 토큰의 처리, 초안 모델은 그대로 둡니다. 기본 경로, 프리필 대조군, 검증 대조군이 실행 순서의 각 자리에 한 번씩 오도록 돌립니다. `verification_ratio`는 검증 대조군에 대한 기본 경로의 첫 토큰 이후 생성 속도 중앙값 비율입니다. 채택 개수별 빈도와 마지막 단독 실행 수도 비교합니다.
+
+전체 디코더 간의 차이에는 초안과 검증 방식의 차이도 들어갑니다. 커널의 효과는 같은 행의 두 경로로 비교합니다.
+
+## 별도 평가에 사용한 응답의 시간 측정
+
+[문항과 채점 방식](../../reports/qwen4-gb10/evaluation-plan.md)은 그대로 둡니다. [원본 및 KREW 평가](STREAM.md)와 [외부 평가](COMMUNITY.md)를 모두 끝낸 뒤 실행합니다. 각 모델에 대응하는 공개 기록을 `$measure/holdout`에 둡니다. 변환한 저비트 파일은 `$private`에 둡니다. 이때 생성했던 텍스트나 정답을 다음 토큰 선택에 사용하지 않습니다.
+
+```bash
+for name in lossless-plus compact-fast channel-3 channel-4 coupled-4 reference; do
+  python response_time.py "$CKPT" "$name" "$raw" "$private" \
+    "$measure/holdout" "$measure/response"
+done
+python response_check.py "$measure/response" --evidence "$measure" \
+  --git --complete --write
+```
+
+`--evidence`의 루트에는 `holdout`, `lowbit`(기존 `raw`에 해당), `external`, `community`가 필요합니다. 같은 문항의 입력 ID, 출력 ID, 길이, EOS가 모두 맞아야 시간을 채점표와 연결합니다. 원래 판정에는 전체 로짓을 보존하는 검증을 사용하고 시간에는 그 작업을 제외합니다. 발행된 표만 검증할 때는 저장소에서 `python -BES response_check.py --git --complete`를 실행합니다.

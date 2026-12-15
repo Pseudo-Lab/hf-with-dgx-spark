@@ -16,13 +16,19 @@ import summarize
 
 HERE = ev.OUT.parent
 # Predefined contrasts. A changed assignment, even under the same bit ceiling,
-# is a joint comparison. Only the coupled runs hold all widths exactly fixed.
+# is a joint comparison. The coupled and trellis runs keep all nominal widths.
 CONTRASTS = (
     ("compact-fast", "hybrid"),
     ("hybrid", "channel-4"),
     ("channel-3", "channel-4"),
     ("channel-4", "coupled-4"),
     ("channel-3", "coupled-3"),
+    ("channel-3", "trellis-3"),
+    ("channel-4", "trellis-4"),
+    ("trellis-3", "trellis-fit3"),
+    ("channel-3", "trellis-fit3"),
+    ("trellis-fit3", "trellis-small"),
+    ("compact-fast", "trellis-mid"),
     ("channel-4", "channel-int8"),
     ("channel-4", "channel-ple4"),
     ("channel-4", "channel-fast"),
@@ -45,12 +51,12 @@ def aggregate(samples, indices):
     return math.expm1(change / n)
 
 
-def loss_change(original, modified, *, repeats=REPEATS, window=WINDOW):
+def loss_change(original, modified, *, repeats=REPEATS, window=WINDOW, offset=0):
     """Resample contiguous blocks in common, including a partial last block."""
     samples = []
     for i, (left, right) in enumerate(zip(original, modified, strict=True)):
         ev.check(
-            left["block"] == right["block"] == i
+            left["block"] == right["block"] == i + offset
             and left["targets"] == right["targets"] > 0,
             "Wiki alignment",
         )
@@ -81,6 +87,28 @@ def loss_change(original, modified, *, repeats=REPEATS, window=WINDOW):
     }
 
 
+def subsets(left, right):
+    """Contrast a fixed development prefix and the remaining aligned blocks."""
+    ev.check(len(left) == len(right) == 146, "Unexpected Wiki split")
+    output = {}
+    for key, start, end in (("development", 0, 32), ("remaining", 32, 146)):
+        a = left[start:end]
+        b = right[start:end]
+        result = loss_change(a, b, offset=start)
+        n = sum(r["targets"] for r in a)
+        ev.check(
+            n == (65504 if not start else 231543), "Unexpected number of positions"
+        )
+        result.update(
+            first_block=start,
+            targets=n,
+            base_ppl=math.exp(sum(r["nll_sum"] for r in a) / n),
+            candidate_ppl=math.exp(sum(r["nll_sum"] for r in b) / n),
+        )
+        output[key] = result
+    return output
+
+
 def compare(old, new, answers, after):
     prior = old["quality"]
     candidate = new["quality"]
@@ -98,6 +126,17 @@ def compare(old, new, answers, after):
         new["profile"] in plans.COUPLED
         and plans.COUPLED[new["profile"]] == old["profile"]
     )
+    trellis_control = plans.TRELLIS.get(new["profile"]) == old["profile"]
+    if trellis_control:
+        ev.check(
+            changed == 0
+            and dict(old["options"], trellis=True) == new["options"]
+            and old["storage"]["expert_codes_bytes"]
+            == new["storage"]["expert_codes_bytes"]
+            and old["storage"]["packed_linear_bytes"]
+            == new["storage"]["packed_linear_bytes"],
+            "Changed trellis control",
+        )
     if exact_assignment:
         ev.check(
             changed == 0
@@ -106,7 +145,7 @@ def compare(old, new, answers, after):
             "Changed fixed grid",
         )
     result = {
-        "same_widths_control": exact_assignment,
+        "same_widths_control": exact_assignment or trellis_control,
         "changed_layer_pairs": changed,
         "model_bytes_delta": new["model_bytes"] - old["model_bytes"],
         "first_token": ev.transitions(prior["kmmlu"], candidate["kmmlu"]),
@@ -116,6 +155,9 @@ def compare(old, new, answers, after):
         "json": ev.transitions(prior["checks"], candidate["checks"]),
         "wiki": loss_change(old["wiki"]["blocks"], new["wiki"]["blocks"]),
     }
+    codecs = plans.TRELLIS.keys() | plans.WIDE.keys()
+    if old["profile"] in codecs or new["profile"] in codecs:
+        result["subsets"] = subsets(old["wiki"]["blocks"], new["wiki"]["blocks"])
     if answers and after:
         ev.check(
             [(r["subject"], r["row"]) for r in answers]
@@ -163,8 +205,11 @@ def layout(name, source, stats):
             stats["vs_original"][k]["first_difference"] for k in ev.CASES
         ],
     }
-    if name in plans.CHANNEL or name in plans.COUPLED:
-        limit = plans.CHANNEL[plans.COUPLED.get(name, name)][1]
+    control = (plans.COUPLED | plans.TRELLIS).get(name, name)
+    if control == "trellis-fit3":
+        control = "channel-3"
+    if control in plans.CHANNEL:
+        limit = plans.CHANNEL[control][1]
         ev.check(
             max(out[k] for k in ("model_bpw", "text_bpw", "expert_bpw")) <= limit,
             "Exceeded declared ceiling",

@@ -1,0 +1,129 @@
+"""Collect full vocabulary hashes once, then time an independent ID-only decode."""
+
+import argparse
+from pathlib import Path
+
+import kernels
+import torch
+from transformers import AutoTokenizer
+
+import accelerated
+import accuracy
+import evidence as ev
+import final_eval
+import holdout
+import record as r
+import response_check
+import response_time
+import retrieval_check
+import rust_check as check
+import search_check
+import study
+import verify_weights
+
+
+def collect(runner, tok, cases, gold):
+    buffer = torch.empty(64 * 2**20, dtype=torch.uint8, device="cpu")
+    records = []
+    start = r.clock()
+    for i, (case, expected) in enumerate(zip(cases, gold, strict=True)):
+        before = runner.head.projected
+        item, _, ids = final_eval.answer(None, runner, tok, case, buffer)
+        study.equal(item, expected, "whole vocabulary and grading row " + str(i))
+        records.append(
+            {
+                "row_digest": ev.fingerprint(item),
+                "ids_sha256": item["ids_sha256"],
+                "output_sha256": item["output_sha256"],
+                "eos": item["eos"],
+                "logits_sha256": item["logits_sha256"],
+                "output_tokens": len(ids),
+                "projected": runner.head.projected - before,
+                **accelerated.coverage(runner, 5, len(ids)),
+            }
+        )
+        if (i + 1) % 25 == 0:
+            print("scores", i + 1, round((r.clock() - start) / 1e9, 3), flush=True)
+    return records
+
+
+def time_ids(runner, tok, cases, gold):
+    for inputs in r.inputs(tok).values():
+        response_time.one(runner, inputs.input_ids, 32, 5, runner.head)
+    records = []
+    start = r.clock()
+    for i, (case, expected) in enumerate(zip(cases, gold, strict=True)):
+        task, _, _, prompt, _ = case
+        ids = r.q.encode(tok, prompt).input_ids
+        row = response_time.one(runner, ids, holdout.LIMITS[task], 5, runner.head)
+        row["ids_sha256"] = accuracy.digest(ids[0].tolist())
+        response_check.match([row], [expected])
+        records.append(row)
+        if (i + 1) % 25 == 0:
+            print("timed", i + 1, round((r.clock() - start) / 1e9, 3), flush=True)
+    return records
+
+
+def run(a):
+    file = a.out / "rust.json"
+    ev.check(not file.exists(), "Choose a fresh output")
+    r.setup()
+    previous = check.controls(a.records, a.holdout, git=True)
+    _, target, baseline, prior = previous
+    data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    data.update(
+        build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
+        profile="lossless-plus",
+        draft="rust-mtauto",
+        inputs=holdout.INPUT_SHA,
+        control=baseline["verified"],
+        prior=prior["verified"],
+    )
+    api, rust, att, rms = [
+        kernels.get_local_kernel(p / "build") for p in search_check.BUILDS
+    ]
+    cases = list(holdout.questions(r.q))
+    tok = AutoTokenizer.from_pretrained(
+        a.root / "tokenizer-compat", local_files_only=True
+    )
+    a.profile = data["profile"]
+    model = accelerated.new_model(api, a, target, data)
+    draft = api.load_mtp(a.root, depth=5, adaptive=True, binary=rust)
+    data["draft_bytes"] = draft.nbytes
+    with (
+        torch.inference_mode(),
+        api.decoder(
+            model,
+            att,
+            rms=rms,
+            router=True,
+            accelerated=True,
+            draft=draft,
+            screen_head=True,
+            retain_prefill=True,
+            capacity=2048,
+        ) as runner,
+    ):
+        data["index_bytes"] = runner.head.index.nbytes
+        data["prefill_bytes"] = runner.prefill_bytes
+        traces = r.runner_stamp(runner, tok)
+        study.equal(traces, target["traces"], "original traces")
+        data["traces"] = ev.fingerprint(traces)
+        data["full"] = collect(runner, tok, cases, baseline["results"])
+        data["timed"] = time_ids(runner, tok, cases, baseline["results"])
+    del runner, draft
+    accelerated.release()
+    weights = verify_weights.verify(api, model, a.root, a.private, lossless=True)
+    study.equal(weights, target["weights"], "lossless payload")
+    data["weights"] = ev.fingerprint(weights)
+    data["verified"] = ev.fingerprint(data)
+    result = check.validate(data, *previous, git=True)
+    r.save(file, data)
+    print("verified", result["positions"], result["logits"], result["rates"]["all"])
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    for key in ("root", "records", "private", "holdout", "out"):
+        p.add_argument(key, type=Path)
+    run(p.parse_args())

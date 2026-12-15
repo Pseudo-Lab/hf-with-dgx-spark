@@ -78,6 +78,12 @@ def coverage(runner, depth, count):
         result["checked"] = [
             [k, hit, pairs.count((k, hit))] for k, hit in sorted(set(pairs))
         ]
+        drafted = getattr(runner, "drafted", None)
+        if drafted is not None:
+            cost = list(zip(checked, drafted, strict=True))
+            result["drafted"] = [
+                [k, n, cost.count((k, n))] for k, n in sorted(set(cost))
+            ]
     return result
 
 
