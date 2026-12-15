@@ -1,0 +1,167 @@
+"""All BF16 codes, inline and direct exponents, and Qwen 4 routing orders."""
+
+import importlib
+
+import pytest
+import torch
+
+
+def load(api, device):
+    exp = importlib.import_module(api.__name__ + ".exponent")
+    binding = api.front.qualify(device)
+    assert binding is not None
+    return exp, binding
+
+
+def components(raw):
+    # Independent PyTorch encoder. Inspect the Rust buffers, not just the
+    # result of composing the Rust packer and unpacker.
+    k = raw.size(-1)
+    v = raw.view(torch.int16).view(-1, 2, 8, k // 128, 8, 2, 4, 2)
+    v = v.permute(0, 3, 4, 1, 2, 6, 5, 7).reshape(-1, 16, 32, 4)
+    lo = ((v & 127) | ((v >> 8) & 128)).byte().contiguous()
+    e = ((v >> 7) & 255).transpose(1, 2).reshape(-1, 32, 64)
+    rare = (e < 117) | (e > 123)
+    ranks = rare.int().cumsum(-1, dtype=torch.int32) - 1
+    digit = torch.where(e < 117, e - 105, e - 112).int() & 15
+    payload = torch.where(rare, digit << ((ranks & 7) * 4), 0).sum(
+        -1, dtype=torch.int32
+    )
+    literal = (
+        ((e < 105) | (e > 127)).any(-1) | (rare.sum(-1) > 8) | ((payload >> 24) == -1)
+    )
+    direct = e[literal].byte().contiguous()
+    payload[literal] = -(1 << 24) + torch.arange(
+        len(direct), device=raw.device, dtype=torch.int32
+    )
+    q = torch.where(rare, 7, e - 117).view(-1, 32, 2, 8, 4).int()
+    shift = torch.tensor([0, 8, 16, 24], device=raw.device, dtype=torch.int32)
+    rows = (q << shift).sum(-1, dtype=torch.int32).permute(0, 2, 3, 1)
+    a, b, c, d, f, g, u, t = rows.unbind(2)
+    high = torch.stack(
+        (
+            a | (b << 3) | ((u & 0x03030303) << 6),
+            c | (d << 3) | ((u & 0x04040404) << 4) | ((t & 0x01010101) << 7),
+            f | (g << 3) | ((t & 0x06060606) << 5),
+        ),
+        2,
+    )
+    return lo, torch.cat((high.view(-1, 6, 32), payload[:, None]), 1), direct
+
+
+@pytest.mark.parametrize("k", [2048, 512])
+def test_bits(gb10, same, k):
+    m = 1024 if k == 2048 else 2048
+    data = torch.full((1, m, k), 0.015625, dtype=torch.bfloat16, device="cuda")
+    exp, binding = load(gb10, data.device)
+    obj = exp.Exponents(data, binding)
+    assert obj.nbytes * 16 == 23 * data.numel()
+    assert obj.literals.numel() == 0
+    # Visit all BF16 words including subnormals, signed zeros, infinities and NaNs.
+    data.view(torch.int16).flatten()[-65536:] = torch.arange(
+        65536, device="cuda"
+    ).short()
+    # Four pairs of columns share lane indices across two output row groups.
+    # Lanes 0 and 1 have eight escapes. The second hits the 0xff
+    # payload marker. Lane 2 overflows. Lane 3 needs a raw exponent.
+    for col in (0, 2, 4):
+        for row in (0, 8):
+            data[0, row, col : col + 2] = 1.0 if col == 2 else 2.0**-18
+            data[0, row, col + 8 : col + 10] = 1.0 if col == 2 else 2.0**-18
+    data[0, 0, 20] = 2.0**-18
+    data[0, 0, 6] = -0.0
+    for mat in (data, torch.randn_like(data) * 0.03125):
+        obj = exp.Exponents(mat, binding)
+        for expected, actual in zip(
+            components(mat), (obj.low, obj.high, obj.literals), strict=True
+        ):
+            same(actual.view(expected.dtype).view_as(expected), expected)
+        same(gb10.kernels.unpack(obj), mat)
+        same(obj.reference(), mat)
+        if mat is data:
+            tag = obj.high.view(-1, 7, 32)[0, -1, :4]
+            assert (tag >> 24).tolist() == [0x44, -1, -1, -1]
+    with pytest.raises(ValueError):
+        exp.Exponents(data[:, :, ::2], binding)
+    with pytest.raises(ValueError):
+        exp.Exponents(data.float(), binding)
+
+
+@pytest.mark.parametrize("k", [512, 2048])
+def test_routed(gb10, same, k):
+    m = 1024 if k == 2048 else 2048
+    counts = (
+        0,
+        1,
+        2,
+        7,
+        8,
+        9,
+        15,
+        16,
+        17,
+        19,
+        20,
+        21,
+        22,
+        31,
+        32,
+        33,
+        63,
+        64,
+        65,
+        79,
+        80,
+        81,
+        127,
+        128,
+        129,
+        255,
+    )
+    n = len(counts)
+    raw = torch.randn(n, m, k, device="cuda", dtype=torch.bfloat16) * 0.03125
+    exp, binding = load(gb10, raw.device)
+    raw[0, 0].zero_()
+    raw[::3, 10, ::8] *= 2**24
+    obj = exp.Exponents(raw, binding)
+    for rows in (1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 16):
+        # Simulate a real router with unique choices per position.
+        ids = torch.rand((rows, n - 1), device=raw.device).topk(7).indices + 1
+        ids = torch.nn.functional.pad(ids, (1, 0))
+        x = torch.randn(
+            rows if k == 2048 else rows * 8, k, device=raw.device, dtype=raw.dtype
+        )
+        values = x.repeat_interleave(8, 0) if k == 2048 else x
+        ref = torch.cat(
+            [
+                torch.bmm(raw[l], v[:, :, None]).squeeze(-1)
+                for l, v in zip(ids, values.split(8), strict=True)
+            ]
+        )
+        same(obj.project(x, ids), ref)
+        if 2 <= rows <= 8:
+            same(obj.project(x, ids, mapped=gb10.kernels.fragments.coalesce(ids)), ref)
+    labels = torch.repeat_interleave(
+        torch.arange(n, device=raw.device), torch.tensor(counts, device=raw.device)
+    )
+    _, plan = gb10.kernels.schedule(labels)
+    x = torch.randn(len(labels), k, device=raw.device, dtype=raw.dtype)
+    reference = torch.nn.functional.grouped_mm(x, raw.transpose(1, 2), offs=plan[0][:n])
+    same(gb10.kernels.grouped(x, obj, plan), reference)
+    with pytest.raises(ValueError):
+        obj.project(x, ids)
+    with pytest.raises(ValueError):
+        obj.project(x[:1], ids.float())
+    with pytest.raises(ValueError):
+        obj.grouped(x[:-1], plan)
+    with pytest.raises(ValueError, match="outside"):
+        obj.project(x[: 1 if k == 2048 else 8], ids[:1].fill_(n))
+    with pytest.raises(ValueError, match="outside"):
+        _, invalid = gb10.kernels.schedule(labels.fill_(n))
+        obj.grouped(x, invalid)
+
+
+def test_qualify(gb10):
+    device = torch.device("cuda", torch.cuda.current_device())
+    exp, _ = load(gb10, device)
+    assert exp.qualify(device) is not None

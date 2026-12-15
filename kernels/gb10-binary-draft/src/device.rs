@@ -13,6 +13,7 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
 }
 
 mod block;
+mod vector;
 
 const K: u32 = 2048;
 

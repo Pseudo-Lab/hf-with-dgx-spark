@@ -33,13 +33,53 @@ def _draft_head(reader, device, binary=None):
     return rough.Rough(w)
 
 
+class _DraftExperts(torch.nn.Module):
+    """Keep the router and shared MLP, pack only the proposal's routed experts."""
+
+    def __init__(self, mlp, binary, bits):
+        super().__init__()
+        self.gate = mlp.gate
+        self.shared_expert = mlp.shared_expert
+        self.shared_expert_gate = mlp.shared_expert_gate
+        self.experts = torch.nn.Module()
+        self.experts.up = binary.prepare_mtp_projection(
+            mlp.experts.gate_up_proj, bits=bits
+        )
+        self.experts.down = binary.prepare_mtp_projection(
+            mlp.experts.down_proj, bits=bits
+        )
+        self.eval()
+
+    def forward(self, x, tables):
+        from . import moe
+
+        if x.shape != (1, 1, 2048):
+            raise ValueError("The packed MTP network proposes one position at a time")
+        parts = moe._prepare(self, x, tables)
+        return moe._finish(self, x, tables, *parts, None, proposal=True)
+
+
+def _compress_mtp(layer, binary, bits):
+    for name in ("q_proj", "o_proj"):
+        op = getattr(layer.self_attn, name)
+        setattr(
+            layer.self_attn,
+            name,
+            binary.prepare_mtp_projection(op.weight, bits=bits[0]),
+        )
+    layer.mlp = _DraftExperts(layer.mlp, binary, bits[1])
+
+
 @torch.inference_mode(False)
 @torch.no_grad()
-def load_mtp(root, *, depth=1, adaptive=False, binary=None):
+def load_mtp(root, *, depth=1, adaptive=False, binary=None, projection_bits=None):
     """Load the 31 native MTP tensors and a separate proposal head.
 
     The default two-bit search can be replaced with the Hugging Face
     gb10-binary-draft module. Neither search can accept a token.
+    With this module, projection_bits=(8, 4) selects W8A8 for MTP Q/O
+    and W4A8 for MTP routed experts. Each entry can be 4 or 8. The base
+    model has no shared projection, activation quantizer or weights.
 
     Fixed depths are 1..3. Use depth=5 and adaptive=True to generate at most
     five proposals, only continuing while the shortlist stays confident.
@@ -53,6 +93,16 @@ def load_mtp(root, *, depth=1, adaptive=False, binary=None):
         or (depth != 5 if adaptive else not 1 <= depth <= 3)
     ):
         raise ValueError("Use depth 1..3, or depth 5 with adaptive=True")
+    if projection_bits is not None and not (
+        isinstance(projection_bits, (tuple, list))
+        and len(projection_bits) == 2
+        and all(type(value) is int and value in (4, 8) for value in projection_bits)
+        and callable(getattr(binary, "prepare_mtp_projection", None))
+        and callable(getattr(binary, "BinaryDraft", None))
+    ):
+        raise ValueError(
+            "Packed MTP requires gb10-binary-draft and two widths of 4 or 8"
+        )
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
     reader = _Shards(root)
@@ -80,6 +130,8 @@ def load_mtp(root, *, depth=1, adaptive=False, binary=None):
         for name, param in shapes.items()
     }
     mt.load_state_dict(state, assign=True, strict=True)
+    if projection_bits is not None:
+        _compress_mtp(mt.layers[0], binary, projection_bits)
     mt.rope = m.Qwen4MoeTextRotaryEmbedding(cfg).to(device)
     return Proposal(
         mt.eval(), _draft_head(reader, device, binary), depth, adaptive=adaptive
@@ -161,7 +213,8 @@ class Predictor:
         out = self.l.o_proj(attention.gates.attention_output(y, gate))
         x = res + (out.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
         x, res, factors = self.layer.mlp_hyper_connection(x)
-        y = self.layer.mlp(x)
+        mlp = self.layer.mlp
+        y = mlp(x, self.runner.tables) if isinstance(mlp, _DraftExperts) else mlp(x)
         end = res + (y.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
         z = self.mt.hyper_connection_mixer(end)
         scores = self.head.project(z)

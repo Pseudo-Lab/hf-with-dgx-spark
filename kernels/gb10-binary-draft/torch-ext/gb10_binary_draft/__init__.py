@@ -1,7 +1,15 @@
 from .block import BlockLinear
 from .dispatch import BinaryDraft
+from .vector import DraftVector
 
-__all__ = ["BinaryDraft", "BlockLinear", "prepare_binary_draft", "prepare_block_linear"]
+__all__ = [
+    "BinaryDraft",
+    "BlockLinear",
+    "DraftVector",
+    "prepare_binary_draft",
+    "prepare_block_linear",
+    "prepare_mtp_projection",
+]
 
 
 def prepare_binary_draft(weight, *, group: int = 256) -> BinaryDraft:
@@ -22,3 +30,13 @@ def prepare_block_linear(weight, *, bits: int = 4) -> BlockLinear:
     outside CUDA graph capture and verify every proposed ID on the target.
     """
     return BlockLinear(weight, bits=bits)
+
+
+def prepare_mtp_projection(weight, *, bits: int = 4) -> DraftVector:
+    """Pack a single-position Qwen4 proposal projection on GB10.
+
+    Use the BF16 Q, output or stacked routed MTP expert weights. Supply
+    one activation for Q, output and gate/up, or eight for down. Routed
+    projections need eight int64 expert IDs. Verify proposals on the target.
+    """
+    return DraftVector(weight, bits=bits)

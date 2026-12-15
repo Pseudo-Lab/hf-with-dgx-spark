@@ -59,6 +59,27 @@ def block_cases(block, context, index, launch):
             )
 
 
+def vector_cases(binary, context, index, launch):
+    # Allocate two tiny output tiles for each entry point. Use the front
+    # of expert 0 for both routed calls. GPU unit tests also take ID 255.
+    code = binary.block._kernels(context, index)
+    for shape, (tag, warps, n) in binary.vector._SHAPES.items():
+        k = shape[-1]
+        q = output(n, k, dtype=torch.int8)
+        sx = output(n, k // 128, dtype=torch.float32)
+        launch(code["act128"], sx.numel() // 4, 128, tensor(n, k), q, sx)
+        ids = torch.zeros(8, dtype=torch.int64, device="cpu").cuda()
+        for bits in (4, 8):
+            w, sw = (
+                v.cuda()
+                for v in binary.block._pack(
+                    torch.randn(32, k, dtype=torch.bfloat16, device="cpu"), bits
+                )
+            )
+            fn = binary.vector._resolve(context, index, f"vec_{tag}_{bits}_{warps}")
+            launch(fn, 2, warps * 32, w, sw, q, sx, output(32), ids)
+
+
 def routing(front, context, index, launch):
     binding = (*front._functions(context, index), launch)
     # An expert shared by all rows produces two jobs above width eight.
@@ -103,6 +124,45 @@ def routing(front, context, index, launch):
             output(rows + 1, m),
             rows=len(jobs),
         )
+
+
+def exponent_cases(low, context, index):
+    """Exercise the encoder, side table and every reduction in exponent mode."""
+    import importlib
+
+    mod = importlib.import_module(low.__name__ + ".exponent")
+    binding = (*low.front._functions(context, index), low.front._launch)
+    for m, k in ((1024, 2048), (2048, 512)):
+        raw = torch.full((1, m, k), 0.015625, dtype=torch.bfloat16, device="cpu")
+        raw[0, 0, ::16] = 0.0
+        raw[0, -1, -1] = -0.0
+        raw[0, 1, 7::128] = 1.0
+        obj = mod.Exponents(raw.cuda(), binding)
+        labels = torch.zeros((1, 8), dtype=torch.long, device="cpu").cuda()
+        obj.project(tensor(1 if k == 2048 else 8, k), labels)
+        # Two complete, disjoint eight-slot jobs with a single stored expert.
+        plan = torch.full((16, 9), -1, dtype=torch.int32, device="cpu")
+        plan[:2, 0] = 0
+        plan[:2, 1:] = torch.arange(16, device="cpu").view(2, 8)
+        obj.project(
+            tensor(2 if k == 2048 else 16, k), labels.repeat(2, 1), mapped=plan.cuda()
+        )
+        shift = int(k == 512)
+        for part, count, span in (
+            (0, 1, 1),
+            (1, 15, 16),
+            (2 + shift, 29, 32),
+            (4 + shift, 85, 64),
+        ):
+            num = (count + span - 1) // span
+            jobs = [None] * 6
+            jobs[part] = (
+                torch.arange(num, dtype=torch.int32, device="cpu") * 256
+            ).cuda()
+            sizes = [0] * 6 + [count, count]
+            sizes[part] = num
+            offsets = torch.tensor([count], dtype=torch.int32, device="cpu").cuda()
+            obj.grouped(tensor(count, k), (offsets, jobs, sizes, 32, 64))
 
 
 def projections(low, context, index):
@@ -273,9 +333,12 @@ def main():
     context = int(att._checked(cu.cuCtxGetCurrent()))
     binary_cases(binary.dispatch, context, index, att._launch)
     block_cases(binary.block, context, index, att._launch)
+    vector_cases(binary, context, index, att._launch)
     print("binary complete", flush=True)
     routing(low.front, context, index, low.front._launch)
     print("routing complete", flush=True)
+    exponent_cases(low, context, index)
+    print("exponents complete", flush=True)
     projections(low, context, index)
     print("projections complete", flush=True)
     selector(att, context, index, att._launch, args.quick)

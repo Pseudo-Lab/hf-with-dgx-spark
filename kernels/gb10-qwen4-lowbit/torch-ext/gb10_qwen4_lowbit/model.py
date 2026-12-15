@@ -272,11 +272,23 @@ def bf16_prefill(model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def interleave_experts_(model):
+def interleave_experts_(model, *, rust_experts=False):
     """Convert low-bit experts to warp order after saving the portable cache."""
     layers = [mod for mod in model.modules() if type(mod) is PackedExperts]
     if model.training or len(layers) != 40:
         raise ValueError("Use all 40 packed Qwen4 decoder blocks in eval mode")
+    if type(rust_experts) is not bool:
+        raise ValueError("Use a boolean Rust expert selection")
+    if rust_experts:
+        from . import exponent
+
+        if not all(
+            w.bits == 12 and w.shape == shape
+            for layer in layers
+            for w, shape in zip((layer.up, layer.down), PROJECTIONS, strict=True)
+        ):
+            raise ValueError("Rust experts require all original BF16 values")
+        binding = exponent.qualify(layers[0].up.low.device)
     for layer in layers:
         if layer._storage != layer._signature():
             raise ValueError("Use the original packed expert layout")
@@ -292,7 +304,12 @@ def interleave_experts_(model):
                 trellis=getattr(w, "trellis", False),
             )
     for layer in layers:
-        for w in (layer.up, layer.down):
-            (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
+        for attr in ("up", "down"):
+            w = getattr(layer, attr)
+            if rust_experts:
+                # Replace one matrix at a time. Keep a single representation.
+                setattr(layer, attr, exponent.Exponents(ops.unpack(w), binding))
+            else:
+                (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
         layer._storage = layer._signature()
     return model

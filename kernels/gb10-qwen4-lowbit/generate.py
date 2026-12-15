@@ -77,13 +77,29 @@ def options(api, model, args):
         not args.dflash or args.mtp or type(bits) is not int or bits not in (4, 8)
     ):
         raise ValueError("Packed proposal layers require DFlash2 and 4 or 8 bits")
-    if accelerated:
+    mtp_bits = getattr(args, "mtp_bits", None)
+    if mtp_bits is not None and not (
+        rust
+        and args.mtp
+        and not args.dflash
+        and isinstance(mtp_bits, (tuple, list))
+        and len(mtp_bits) == 2
+        and all(type(v) is int and v in (4, 8) for v in mtp_bits)
+    ):
+        raise ValueError("Packed MTP requires a Rust draft and two widths of 4 or 8")
+    if getattr(args, "rust_experts", False):
+        if not accelerated or args.profile != "lossless-plus":
+            raise ValueError("Rust experts require the lossless-plus stream decoder")
+        api.prepare_(model, rust_experts=True)
+    elif accelerated:
         api.prepare_(model)
     else:
         api.interleave_(model)
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
+    if mtp_bits is not None:
+        proposal["projection_bits"] = tuple(mtp_bits)
     if args.mtp == "auto":
         draft = api.load_mtp(args.root, depth=5, adaptive=True, **proposal)
     elif args.mtp:
@@ -183,6 +199,7 @@ def concurrent(runner, tok, inputs, args):
                     verification_blocks=0,
                     adaptive=False,
                     screen_head=args.screen_head,
+                    rust_experts=args.rust_experts,
                     prefill_bytes=getattr(runner, "prefill_bytes", 0),
                     text=text,
                 )
@@ -265,6 +282,19 @@ def main():
         help="Fixed cache allocation. Above 2048, only supported by the stream decoder.",
     )
     parser.add_argument(
+        "--mtp-bits",
+        nargs=2,
+        type=int,
+        choices=(4, 8),
+        metavar=("QO", "EXPERTS"),
+        help="Pack MTP proposal Q/O and routed experts at 4 or 8 bits each (requires --rust-draft)",
+    )
+    parser.add_argument(
+        "--rust-experts",
+        action="store_true",
+        help="Use lossless 11.5-bit expert tiles plus a literal table (GB10 stream)",
+    )
+    parser.add_argument(
         "--rust-draft",
         action="store_true",
         help="Use CUDA Rust W1A8 vocabulary search for MTP or DFlash2 proposals.",
@@ -294,6 +324,8 @@ def main():
         parser.error("--rust-draft requires --mtp, --mtp-auto or --dflash")
     if args.dflash_bits is not None and not args.dflash:
         parser.error("--dflash-bits requires --dflash DIR")
+    if args.mtp_bits and not (args.mtp and args.rust_draft and args.dflash is None):
+        parser.error("Use --mtp-bits with --mtp or --mtp-auto and --rust-draft")
     if args.adaptive and (args.dflash is None or args.dflash_depth not in (None, 7)):
         parser.error("Use --adaptive only with --dflash and depth 7")
     if args.dflash_depth is not None and args.dflash is None:
@@ -304,6 +336,10 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.rust_experts and (
+        args.engine == "classic" or args.profile != "lossless-plus"
+    ):
+        parser.error("Use --rust-experts with the lossless-plus stream decoder")
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
@@ -369,7 +405,9 @@ def main():
                     "thinking": args.thinking,
                     "screen_head": args.screen_head,
                     "rust_draft": args.rust_draft,
+                    "rust_experts": args.rust_experts,
                     "dflash_bits": args.dflash_bits,
+                    "mtp_bits": args.mtp_bits,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,
                     "proposals": sum(runner.drafted)

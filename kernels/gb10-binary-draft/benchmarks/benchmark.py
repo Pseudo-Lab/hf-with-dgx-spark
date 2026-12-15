@@ -70,6 +70,20 @@ class DraftSearch(Benchmark):
     def verify_w8_down(self):
         return reference(self, 8)
 
+    def setup_mtp_q(self):
+        w = torch.randn(8192, 2048, device=self.device, dtype=torch.bfloat16)
+        self.x = torch.randn(1, 2048, device=self.device, dtype=torch.bfloat16)
+        self.op = self.kernel.prepare_mtp_projection(w, bits=8)
+        self.codes, self.steps = codes(w, 127)
+
+    @torch.inference_mode()
+    def benchmark_mtp_q(self):
+        self.out = self.op(self.x)
+
+    @torch.inference_mode()
+    def verify_mtp_q(self):
+        return reference(self, 4)
+
 
 def codes(x, maximum):
     rows = x.float().view(len(x), -1, 128)

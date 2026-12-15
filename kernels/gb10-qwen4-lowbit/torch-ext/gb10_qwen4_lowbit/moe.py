@@ -203,12 +203,16 @@ def independent(op, rows, tables, binding):
     return out.chunk(len(rows))
 
 
-def _finish(op, x, tables, values, weights, gates, labels, mapped):
+def _finish(op, x, tables, values, weights, gates, labels, mapped, *, proposal=False):
     n = x.size(0)
     silu, sigmoid, _ = tables
     flat = x.view(n, 2048)
 
     def project(value, w):
+        if proposal:
+            return w(value, labels)
+        if w.bits == 11:
+            return w.project(value, labels, mapped=mapped)
         fmt = kernels.loss_frag if w.bits == 12 else kernels.fragments
         return fmt.project(value, w, labels, mapped=mapped)
 

@@ -79,7 +79,7 @@ def _functions(context, index):
 
     if not context or index != torch.cuda.current_device():
         raise RuntimeError("Use the current CUDA context")
-    from . import pairs
+    from . import exponent, pairs
 
     ptx = Path(__file__).with_name("device.ptx").read_bytes()
     module = unwrap(cu.cuModuleLoadData(ptx + b"\0"))
@@ -93,6 +93,7 @@ def _functions(context, index):
             "wide_up",
             "gather_jobs",
             *pairs.NAMES,
+            *exponent.NAMES,
         )
     }
     return module, functions
