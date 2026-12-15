@@ -72,6 +72,8 @@ python -BES block_check.py "$RUN/draft-blocks" --records "$raw" \
 
 [행 투영 선택 코드](torch-ext/gb10_qwen4_lowbit/pairs.py)는 원래의 16개 부분합을 유지합니다. 열을 16칸씩 건너뛰며 FP32로 누적하고 XOR 거리를 8, 4, 2, 1 순서로 줄입니다. 홀수 행을 처리할 때는 투영 내부에서만 빈 칸을 추가하고 결과에서 버립니다. 캐시, 로터리 위치와 생성 개수에는 영향을 주지 않습니다. 넓이가 맞지 않으면 기존 경로를 사용합니다. 12비트 저장 방식의 예외값에는 별도 공간이 필요합니다. 8비트 및 4비트 투영을 쓰는 손실 압축에서는 **같은 압축 가중치를 독립적으로 복원한 모델**을 기준으로 비교합니다.
 
+4비트의 경우 16개 스레드가 여러 출력 채널을 처리하는 [여섯 특수화](src/rows.rs)가 있습니다. `K=2048`에서 7~10행은 2채널, 11~16행은 4채널로 묶습니다. 6행은 QKV에서만 4채널을 씁니다. `K=4096`에서는 7~8행에만 2채널을 씁니다. 같은 K와 출력행 너비에서 입력값을 재사용해도 한 채널의 16개 부분합과 결합 순서는 유지합니다. 행 수에 따라 개선 폭이 다르며 [실측표](../../reports/qwen4-gb10/rust.md#w4에서-한-번에-여러-출력-채널을-계산한-효과)에 느려진 경우도 있습니다.
+
 장치와 소프트웨어 버전, 자료형, 모양과 메모리 배치를 검사합니다. [첫 사용 검사](torch-ext/gb10_qwen4_lowbit/front.py)는 합성 입력에서 비트를 대조해 해당 장치와 CUDA 컨텍스트에서의 사용 가능 여부를 확인합니다. 실제 요청마다 참조 모델을 재실행할 필요가 없습니다. 다른 툴체인이나 하드웨어 및 임의의 입력 전체에 대한 수학적 보증은 제공하지 않습니다.
 
 ## 빌드와 결과를 검사하는 순서
@@ -82,8 +84,8 @@ python -BES block_check.py "$RUN/draft-blocks" --records "$raw" \
 
 ```bash
 bash device_check.sh
-python lane_bench.py "$CKPT" "$RUN/projection" --records "$raw"
-python -BES lane_check.py "$RUN/projection" --records "$raw" --git --write
+python lane_bench.py "$CKPT" "$RUN/channels" --records "$raw"
+python -BES lane_check.py "$RUN/channels" --records "$raw" --git --write
 python front_bench.py "$CKPT" "$RUN/front/front.json" --records "$raw"
 python -BES front_check.py "$RUN/front" --records "$raw" --git --write
 python qsa_bench.py "$RUN/selector/selector.json" --records "$raw"
@@ -94,7 +96,7 @@ python prompt_bench.py "$CKPT" "$RUN/prompt/prompt.json" --records "$raw"
 python -BES prompt_check.py "$RUN/prompt" --records "$raw" --git --write
 ```
 
-- [행 투영 실험](lane_bench.py)은 실제 8개 층의 QKV·Z·출력 투영과 합성 활성값을 사용합니다. 3개 저장 형식 × 3개 투영 × 16개 행 수를 시험합니다. 참조는 독립 복원 가중치에 행 하나씩 적용한 BF16 선형 연산입니다. 세 구현의 가능한 여섯 순서를 두 번씩 순환합니다. 같은 경로를 호출하는 작은 행 수도 표에 남깁니다.
+- [행 투영 실험](lane_bench.py)은 실제 8개 층의 QKV·Z·출력 투영과 합성 활성값을 사용합니다. 3개 저장 형식 × 3개 투영 × 16개 행 수를 시험합니다. 참조는 독립 복원 가중치에 행 하나씩 적용한 BF16 선형 연산입니다. 현재 스크립트는 `prior`(이전 GEMV), `single`(16개 스레드당 1채널), `candidate`(조건부 2 또는 4채널)의 가능한 여섯 순서를 두 번씩 순환합니다. 같은 경로를 호출하는 작은 행 수도 표에 남깁니다.
 - [프리필 실험](front_bench.py)은 실제 라우팅과 가중치로 전문가 경로를 검사합니다. [그룹 선택 실험](qsa_bench.py)은 점수, 마스크와 캐시 계층을 분리합니다. [어텐션과 연립방정식 실험](prompt_bench.py)은 같은 본문으로 실행한 실제 첫 층과 마지막 층의 입력을 대조합니다. CUDA 그래프를 재생한 연산 지연 시간과 전체 요청의 처리량은 별도로 비교합니다.
 - 전체 모델은 [MTP 제안 검색 실험](../../reports/qwen4-gb10/rust-plan.md)과 [서로 다른 문맥 길이 및 동시 요청 실험](../../reports/qwen4-gb10/concurrency-plan.md)을 따릅니다. 검증 단계에서만 로짓과 캐시를 수집하며, 속도 측정에서는 생성 ID의 일치 여부를 다시 확인합니다.
 

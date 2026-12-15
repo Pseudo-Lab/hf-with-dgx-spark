@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+DATA = Path(__file__).resolve().parent / "gb10-01"
 BASE = Path(__file__).resolve().parents[2] / "kernels"
 ATTENTION = BASE / "gb10-qwen4-attention"
 LOWBIT = BASE / "gb10-qwen4-lowbit"
@@ -32,6 +33,7 @@ CHECKS = (
     (LOWBIT, "rounding_check.py", "--git"),
     (LOWBIT, "head_check.py", "--git"),
     (LOWBIT, "lane_check.py", "--git"),
+    (LOWBIT, "lane_check.py", "--git", str(DATA / "channels")),
     (LOWBIT, "tile_check.py", "--git"),
     (LOWBIT, "prompt_check.py", "--git"),
     (LOWBIT, "search_check.py", "--git"),
@@ -47,8 +49,8 @@ def run(git):
         "GIT_TERMINAL_PROMPT": "0",
     }
     errors = []
-    for root, name, history in CHECKS:
-        flags = [history] if history and git else []
+    for root, name, history, *required in CHECKS:
+        flags = [*required, *([history] if history and git else [])]
         label = " ".join([root.name + "/" + name, *flags])
         job = subprocess.run(
             [sys.executable, "-B", "-E", "-S", name, *flags],
