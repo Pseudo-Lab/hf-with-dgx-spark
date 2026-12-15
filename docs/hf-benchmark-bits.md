@@ -50,6 +50,10 @@ assert b.view(torch.int16).item() == 0x3F81
 
 출력층은 후보를 거를 때만 W4A8을 사용한다. 동점에서 가장 작은 어휘 번호를 선택해야 한다. 첫 입력은 허용 조건과 관계없이 128, 두 번째 입력은 종료 토큰을 허용하면 248044, 금지하면 10을 반환해야 한다. CLI에는 두 경우의 ID를 전달하고 준비 단계에서 남긴 점수 비트도 따로 확인한다. 탈락한 후보의 점수는 반환하지 않는다. 원본 패키지 검증을 위해 연결이나 인덱스 선택까지 포함한 시간은 전체 모델의 속도 측정과 분리한다.
 
+[네 패키지를 함께 쓰는 예제](../kernels/gb10-qwen4-lowbit/CARD.md#sharing-projections-across-verification-positions)도 GB10에서 별도 실행했다. 합성 입력 ID `[1, 2, 3]`으로 실제 Qwen4-35B-A3B를 호출했다. 예제의 ID 전용 경로에서 생성한 32개 토큰이 별도 Transformers 실행과 같았다. 전체 로짓을 요청해 다시 실행했을 때에도 ID와 7,946,240개 FP32 로짓의 비트가 일치했다. 이 입력은 API 검증에만 사용했다.
+
+[검사 명령](../kernels/gb10-qwen4-lowbit/README.md#네-패키지의-cuda-rust-조합으로-확인하기)은 이 입력의 ID와 전체 로짓을 SHA-256으로 확인한다. 같은 GB10에서 `--rust-mtp7`과 개별 옵션 조합으로 두 질문을 실행했을 때 요청별로 시간을 제외한 24개 필드가 모두 같았다. 한국어·영어 각각 64개 토큰의 ID와 텍스트는 초안 없이 실행한 `lossless-plus`와도 일치했다. 이 두 질문에서는 별도의 원본 로짓 비교를 수행하지 않았다.
+
 ## 재현
 
 패치는 별도 소스 사본에서만 시험했다. 개발판 테스트 전체를 실행하려면 최신 PyArrow를 지원하는 `datasets` 5 이상과 CUDA 환경이 필요하다. 각 리비전의 [개발 환경](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/CONTRIBUTING.md)에 해당 소스에서 빌드한 확장과 PyTorch가 필요하다. `KREW_REPO`는 이 저장소의 절대 경로다. 다음은 `huggingface/kernels`의 별도 작업 디렉터리에서 실행한다.

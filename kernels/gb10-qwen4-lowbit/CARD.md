@@ -92,6 +92,57 @@ projection_bits=(8, 4))` with the local `gb10-binary-draft` package.
 The two widths each accept 4 or 8. No calibration text is needed.
 All accepted outputs still come from the verifier.
 
+### Sharing projections across verification positions
+
+Use a fresh process and the four local packages built from one revision.
+Set `root` to the model snapshot including its local MTP weights. This
+example uses synthetic token IDs to show the package API. For chat, use
+the checkpoint's chat template and an unpadded integer tensor.
+
+```python
+from pathlib import Path
+
+import torch
+from kernels import get_local_kernel
+
+root = Path("/path/to/Qwen4-35B-A3B")
+
+def local(name):
+    return get_local_kernel((Path("kernels") / name / "build").resolve())
+
+low = local("gb10-qwen4-lowbit")
+attn = local("gb10-qwen4-attention")
+rms = local("gb10-rmsnorm-gated")
+binary = local("gb10-binary-draft")
+model = low.load_lossless(root, dense="extended")
+low.prepare_(model, rust_experts=True, rust_qkv=True)
+draft = low.load_mtp(root, depth=7, adaptive=True, binary=binary,
+                     projection_bits=(8, 4))
+with (
+    torch.inference_mode(),
+    low.decoder(
+        model, attn, rms=rms, router=True, accelerated=True, draft=draft,
+        screen_head=True, screen_bits=4, retain_prefill=True, rust_gate_kv=True,
+    ) as runner,
+):
+    ids = torch.tensor([[1, 2, 3]], device="cuda", dtype=torch.long)
+    generated_ids, _ = runner.generate(ids, 32)
+```
+
+`rust_qkv` repacks the linear-attention projections once. `rust_gate_kv`
+adds private, lossless copies for the shared expert gates, routers,
+sparse-attention keys, values and indices. `retain_prefill` keeps dense
+BF16 projections in memory while the decoder is open. The four-bit
+index bounds the scores of possible winners. Surviving vocabulary rows
+are scored with the original weights. Use the full-logit path when you
+need scores for all tokens.
+
+The synthetic HF workloads also run without a model snapshot. From the
+source package directory, run
+`HF_HUB_OFFLINE=1 kernels benchmark ./build --warmup 5 --iterations 25`.
+The setup checks both tied maxima and the two EOS choices. It compares
+the raw BF16 bits of retained scores before timing.
+
 ### Hardware and supported paths
 
 The PTX targets SM 12.1 on NVIDIA GB10, with the pinned CUDA, cuBLAS and

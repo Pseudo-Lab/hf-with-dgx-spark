@@ -38,6 +38,32 @@ python generate.py "$CKPT" '프리필과 디코딩의 차이를 두 문장으로
 
 한 프로세스에서 입력마다 새 상태를 만들고 그래프는 재사용합니다. 프롬프트를 생략하면 표준 입력 전체를 한 질문으로 읽습니다. `--jsonl`을 붙이면 토큰 ID, EOS 여부, 디코딩한 답변과 각 요청의 실행 초를 기록합니다. 첫 실행에는 모델을 불러오고 압축하는 시간과 커널 검사 및 그래프 준비 시간이 추가됩니다.
 
+### 네 패키지의 CUDA Rust 조합으로 확인하기
+
+기본 빌드 세 개에 이진 초안 검색 패키지를 더합니다. `--rust-mtp7`은 한 번에 요청 하나를 처리합니다. 여러 질문을 넘기면 각각 새 문맥에서 순서대로 답합니다.
+
+```bash
+bash ../gb10-binary-draft/build.sh
+python -BES check_ptx.py --build
+export HF_HUB_OFFLINE=1
+out=$(mktemp)
+python generate.py "$CKPT" --rust-mtp7 --max-new-tokens 64 --jsonl \
+  '행렬의 전치 연산을 두 문장으로 설명해 줘.' \
+  'Show a Python function that sums all even numbers from 1 to n.' > "$out"
+python -BES verify_example.py --chat "$out"
+```
+
+두 요청의 출력 파일 경로는 `$out`입니다. `--chat`은 기록한 토큰 ID, 답변, 종료, 후보 수와 실행 설정을 확인합니다. 요청 시간 세 항목은 건너뜁니다. 질문이나 생성 길이를 바꾼 결과에는 이 검사를 적용할 수 없습니다. 다른 질문은 `python generate.py "$CKPT" --rust-mtp7 '질문'`으로 실행하세요.
+
+[모델 카드](CARD.md#sharing-projections-across-verification-positions)의 합성 입력도 독립적으로 확인할 수 있습니다. 첫 명령은 로컬 패키지만 로드해 ID 전용과 전체 로짓 경로를 검사합니다. 둘째 명령은 원본 모델만 로드해 같은 지문을 검사합니다. 두 명령 모두 가중치가 필요합니다.
+
+```bash
+python verify_example.py "$CKPT"
+python verify_example.py "$CKPT" --reference
+```
+
+`--rust-mtp7`은 [개별 옵션 여덟 개](CUDA-RUST.md#공유-게이트와-희소-어텐션을-한-워프에서-계산하기)를 함께 켭니다. 목표 가중치를 무손실로 보존하고 체크포인트에 포함된 MTP 초안, 출력 후보 선별과 프리필 사본을 사용합니다. 그래프와 사본을 위한 추가 메모리가 필요합니다. 실제 채택 수와 속도는 질문에 따라 달라집니다.
+
 ### 한 번에 여러 토큰 검증하기
 
 `generate.py`는 273개 투영을 모두 패킹할 수 있는 모델에 기본으로 `stream`을 적용합니다. `--engine classic`을 주면 이전 단일 토큰 경로로 돌아갑니다. 두 경로의 그래프와 가중치 배열이 다르므로 변환 파일은 재배열 전에 저장합니다. 초안 모델은 다음처럼 직접 선택해야 합니다.

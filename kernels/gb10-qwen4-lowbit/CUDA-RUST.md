@@ -22,6 +22,8 @@ python generate.py "$CKPT" --mtp-auto --screen-head --jsonl \
 
 `--mtp-auto`는 현 단계의 확신도에 따라 1~5개 토큰을 제안할 수 있습니다. `--screen-head`는 이길 가능성이 남은 행의 점수를 원래 순서로 다시 계산합니다. 로짓 전체가 필요한 검사는 모든 행을 계산합니다. `--retain-prefill`을 선택하면 272개 투영을 BF16으로 보관하여 프롬프트 처리에 쓰며 약 3.20GB를 더 사용합니다.
 
+네 패키지를 모두 빌드한 뒤에는 `--rust-mtp7` 하나로 [W8A8·W4A8 초안과 W4 출력 후보를 조합한 실행](README.md#네-패키지의-cuda-rust-조합으로-확인하기)을 재현할 수 있습니다. 기본 프로필 `lossless-plus`에서 `--mtp-wide --rust-draft --mtp-bits 8 4 --rust-experts --rust-qkv --rust-gate-kv --screen-bits 4 --retain-prefill`을 함께 지정한 것과 같습니다. 기본값, `--thinking` 여부, 입력 길이와 생성 한도는 바꾸지 않습니다.
+
 ### 부호 1비트로 MTP 후보를 검색하려면
 
 초안 검색을 실험하려면 `gb10-binary-draft`도 빌드합니다. 이 패키지의 빌드 스크립트는 GPU 코드를 직접 컴파일합니다. Rust 도구 설치와 CUDA 13의 `ptxas`가 필요합니다. 동일한 도구로 세 패키지를 모두 새로 컴파일해 비교할 수 있습니다.
