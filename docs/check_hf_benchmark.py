@@ -1,0 +1,193 @@
+"""Extract a small, reproducible matrix from local kernels benchmark --json runs."""
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / "reports/qwen4-gb10/gb10-01/hf-benchmark.json"
+PATCH = ROOT / "docs/benchmark-bitwise.diff"
+SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
+RELEASE = "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
+DEV = "0ff339e9ce37e9a02003ae7c2543e74c691fb80e"
+CASES = {
+    "stable": (RELEASE, False, 25),
+    "hf-src": (RELEASE, True, 5),
+    "hf-next": (DEV, True, 5),
+}
+PACKAGES = {
+    "gb10-rmsnorm-gated": "Qwen4GB10GatedNorm.decode Qwen4GB10GatedNorm.prefill",
+    "gb10-qwen4-attention": "Qwen4DecodeAttention.long Qwen4DecodeAttention.short Qwen4GroupSelection.prompt",
+    "gb10-binary-draft": "DraftSearch.binary DraftSearch.mtp_q DraftSearch.w4_gate_up DraftSearch.w8_down",
+    "gb10-qwen4-lowbit": "RoutedProjection.lossless RoutedProjection.rust_exponents RoutedProjection.w3 RoutedProjection.w4",
+}
+
+
+def workload_records(text, dev):
+    if dev:
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            yield (
+                r["gpu"],
+                r["backend"],
+                r["torch_version"],
+                r["kernel_sha"],
+                r["benchmark_sha"],
+                r["benchmark"] + "." + r["workload"],
+                r["verified"],
+                r["timing_mode"],
+                r["iterations"],
+                r["wall_mean_ms"],
+            )
+    else:
+        data = json.loads(text)
+        m = data["machineInfo"]
+        for r in data["results"]:
+            t = r["timingResults"]
+            yield (
+                m["gpu"],
+                m["backend"],
+                m["pytorchVersion"],
+                data["kernelCommitSha"],
+                data["benchmarkScriptSha"],
+                r["workload"],
+                r["verified"],
+                "eager",
+                t["iterations"],
+                t["mean_ms"],
+            )
+
+
+def require(ok, item):
+    if not ok:
+        raise ValueError(f"Unexpected benchmark record: {item}")
+
+
+def extract(base):
+    runs = {}
+    for case, (revision, patched, _) in CASES.items():
+        packages = {}
+        for name in PACKAGES:
+            rows = {}
+            identity = set()
+            text = (base / case / name / "timing.json").read_text()
+            for (
+                gpu,
+                backend,
+                torch,
+                kernel,
+                sha,
+                key,
+                passed,
+                method,
+                iters,
+                ms,
+            ) in workload_records(text, revision == DEV):
+                require(key not in rows, key)
+                rows[key] = {
+                    "verified": passed,
+                    "timing_mode": method,
+                    "iterations": iters,
+                    "wall_mean_ms": ms,
+                }
+                identity.add((gpu, backend, torch, kernel, sha))
+            require(len(identity) == 1, name)
+            gpu, backend, torch, kernel, sha = identity.pop()
+            packages[name] = {
+                "gpu": gpu,
+                "backend": backend,
+                "torch": torch,
+                "build": kernel,
+                "benchmark_sha256": sha,
+                "workloads": rows,
+            }
+        runs[case] = {
+            "cli_source": revision,
+            "bitwise_patch": patched,
+            "packages": packages,
+        }
+    return {
+        "source": SOURCE,
+        "patch_sha256": hashlib.sha256(PATCH.read_bytes()).hexdigest(),
+        "runs": runs,
+    }
+
+
+def verify(data, history):
+    require(data["source"] == SOURCE, "source")
+    require(
+        data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
+    )
+    require(data["runs"].keys() == CASES.keys(), "runs")
+    total = 0
+    identity = {}
+    for case, (revision, patched, iterations) in CASES.items():
+        run = data["runs"][case]
+        require(run["cli_source"] == revision and run["bitwise_patch"] is patched, case)
+        require(run["packages"].keys() == PACKAGES.keys(), case)
+        for name, expected in PACKAGES.items():
+            obj = run["packages"][name]
+            require("GB10" in obj["gpu"] and obj["backend"].split()[0] == "CUDA", name)
+            build = obj["build"]
+            require(len(build) >= 7 and SOURCE.startswith(build), name)
+            sha = obj["benchmark_sha256"]
+            require(re.fullmatch("[0-9a-f]{64}", sha), name)
+            current = (sha, build, obj["gpu"], obj["torch"])
+            require(identity.setdefault(name, current) == current, name)
+            require(sorted(obj["workloads"]) == sorted(expected.split()), name)
+            for key, r in obj["workloads"].items():
+                require(r["verified"] is True and r["iterations"] == iterations, key)
+                require(
+                    r["timing_mode"] == "eager"
+                    or (revision == DEV and r["timing_mode"] == "cuda_graph"),
+                    key,
+                )
+                ms = r["wall_mean_ms"]
+                require(type(ms) in (float, int) and math.isfinite(ms) and ms > 0, key)
+                total += 1
+    if history:
+        for name, (sha, *_) in identity.items():
+            path = f"kernels/{name}/benchmarks/benchmark.py"
+            source = subprocess.check_output(
+                ["git", "show", f"{SOURCE}:{path}"], cwd=ROOT
+            )
+            require(hashlib.sha256(source).hexdigest() == sha, path)
+    return total
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--git", action="store_true")
+    cli.add_argument(
+        "--runs",
+        type=Path,
+        help="Read <case>/<package>/timing.json and check against the saved report.",
+    )
+    cli.add_argument("--output", type=Path, default=REPORT)
+    cli.add_argument(
+        "--write",
+        action="store_true",
+        help="Save a new result with --runs and --output.",
+    )
+    args = cli.parse_args()
+    if args.write and not args.runs:
+        cli.error("--write requires --runs")
+    data = extract(args.runs) if args.runs else json.loads(args.output.read_text())
+    count = verify(data, args.git)
+    if args.write:
+        args.output.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    elif args.runs:
+        require(data == json.loads(args.output.read_text()), "extracted data")
+    print(
+        f"Verified {count} workload records across {len(PACKAGES)} packages and {len(CASES)} CLI setups"
+    )
+
+
+if __name__ == "__main__":
+    main()

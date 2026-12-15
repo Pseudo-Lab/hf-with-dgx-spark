@@ -12,6 +12,7 @@ ATTENTION = BASE / "gb10-qwen4-attention"
 LOWBIT = BASE / "gb10-qwen4-lowbit"
 # A fixed list is intentional. Losing an expected report must fail this command.
 CHECKS = (
+    (BASE.parent / "docs", "check_hf_benchmark.py", "--git"),
     (ATTENTION, "summarize.py", None),
     (LOWBIT, "summarize.py", "--git"),
     (LOWBIT, "limits_check.py", None),
@@ -39,6 +40,7 @@ CHECKS = (
     (LOWBIT, "search_check.py", "--git"),
     (LOWBIT, "expert_tiles_check.py", "--git"),
     (LOWBIT, "expert_check.py", "--git"),
+    (LOWBIT, "expert_tiles_check.py", "--git", str(DATA / "escape-tiles")),
 )
 
 

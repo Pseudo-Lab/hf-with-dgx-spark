@@ -1,6 +1,6 @@
 # Qwen 4 전문가 저장 형식과 MTP 정밀도의 교차 실험
 
-[결과와 비트 검사](rust.md#무손실-전문가와-저비트-초안을-함께-쓴-전체-모델) · [전체 모델 실행](../../kernels/gb10-qwen4-lowbit/expert_run.py) · [결과 검사](../../kernels/gb10-qwen4-lowbit/expert_check.py) · [옵션 설명](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)
+[다음 실험의 기준과 실행 방법](wide-plan.md) · [결과와 비트 검사](rust.md#무손실-전문가와-저비트-초안을-함께-쓴-전체-모델) · [전체 모델 실행](../../kernels/gb10-qwen4-lowbit/expert_run.py) · [결과 검사](../../kernels/gb10-qwen4-lowbit/expert_check.py) · [옵션 설명](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)
 
 ## 바꾸는 두 가지
 

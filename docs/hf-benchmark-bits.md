@@ -1,0 +1,84 @@
+# Hugging Face 벤치마크에서 BF16 한 비트 차이 검출하기
+
+[제안 패치](benchmark-bitwise.diff) · [KREW의 네 패키지](../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [장치 실행 기록](../reports/qwen4-gb10/gb10-01/hf-benchmark.json) · [기록 검사기](check_hf_benchmark.py) · [별도 빌더 검토안](hf-kernel-builder-archs.md)
+
+## 어떤 차이를 찾는가
+
+[0.19.1의 검증부](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/kernels/src/kernels/_internals/cli/benchmark.py#L531)와 [개발판 검증부](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/kernels/src/kernels/_internals/cli/benchmark.py#L518)는 `torch.allclose`에 절대 허용오차 `0.01`을 준다. BF16의 1과 그 다음 표현 가능한 수 1.0078125는 이 검사를 통과한다. 무손실 커널에서 찾고 싶은 차이 중 하나다.
+
+```python
+import torch
+
+a = torch.tensor(1.0, dtype=torch.bfloat16)
+b = torch.tensor(1.0078125, dtype=torch.bfloat16)
+assert torch.allclose(a, b, atol=0.01)
+assert a.view(torch.int16).item() == 0x3F80
+assert b.view(torch.int16).item() == 0x3F81
+```
+
+제안한 변경은 `Benchmark` 하위 클래스에서 `bitwise_verification = True`를 지정할 때만 사용한다. 모양·자료형·장치가 같아야 한다. 각 원소에 길이 1인 차원을 추가하고 부호와 켤레 뷰를 해석해 바이트로 본 뒤 비교한다. 물리적 배치가 달라도 논리적 위치가 같으면 비교할 수 있다. 부호가 다른 0은 다르고 같은 비트의 NaN은 같다. 양자화 텐서, 희소 텐서, 중첩 텐서는 지원하지 않는다. `verify_*`가 없는 경우와 기존 클래스의 기본 비교 방식은 유지한다.
+
+## Qwen 4에서 확인한 범위
+
+코드는 [검사 당시 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/4b197f6a199a26d4bb29253d64149bacf0e4c057/kernels)에 있다. 네 패키지 모두 기본 CLI에서도 준비 단계에 비트를 직접 대조한다. 참조 계산의 시간을 재는 `verify_*` 안에서는 비교와 동기화를 추가로 실행하지 않는다. 이 경로는 측정용이다. 모델이 답을 생성할 때 기준값을 다시 계산하지 않는다.
+
+| CLI | 패치 | CPU 벤치마크 테스트 | GB10 검증 통과 | 워크로드별 반복 |
+| --- | --- | ---: | ---: | ---: |
+| [0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f) | 없음 | 별도 실행 없음 | 13/13 | 25 |
+| 같은 리비전 | 적용 | 6/6 | 13/13 | 5 |
+| [0.20.0-dev0](https://github.com/huggingface/kernels/tree/0ff339e9ce37e9a02003ae7c2543e74c691fb80e) | 적용 | 32/32, 4건 제외 | 13/13 | 5 |
+
+신규 테스트만 적용했을 때 두 버전 모두 한 단계 차이에 대한 실패가 발생하지 않아 회귀 검사가 실패했다. 패치를 전부 적용하자 두 버전 모두 새 검사를 통과했다. 개발판의 CPU 실행은 CUDA 전용 3건과 선택 의존성 `datasets` 검사 1건을 건너뛰었다. GB10과 `datasets 5.2.0`, `pyarrow 26.0.1`을 갖춘 별도 환경에서는 **0.19.1의 6개와 개발판의 36개가 모두 통과**했다. 두 소스에서 바꾼 Python 파일 세 개씩은 해당 프로젝트가 지정한 Ruff 0.15.10의 포맷과 린트 검사를 통과했다.
+
+처음에는 패키지 준비 단계가 그래디언트를 켠 채로 GB10 경로를 요청해 어텐션과 지수 압축 투영이 거부됐다. 해당 준비 함수를 추론 모드로 실행하도록 고친 뒤 네 패키지를 다시 빌드해 세 환경의 39개 실행을 모두 새로 측정했다. 추론용 경로의 실행 조건은 유지했다.
+
+- GB10, PyTorch `2.14.1+cu130`에서 RMSNormGated 2개, 어텐션과 그룹 선택 3개, 라우팅 전문가 4개, 초안 4개를 실행했다. W1·W3·W4·W8은 각각 같은 방식으로 양자화한 독립 구현과 대조한다. 양자화하기 전 BF16과의 일치는 무손실 경로에서 검사한다.
+- 기록 파일에 CLI와 커널 소스, 패치와 벤치마크의 SHA-256, 각 워크로드의 검증 여부·반복 수·타이밍 방식·호스트 평균 시간을 남겼다. 모두 eager 방식이지만 CLI 리비전에 따라 참조 계산 시간과 분산을 수집하는 방식이 다르다. 짧은 실행을 패키지 호환성과 정확성 확인에 사용했다. 추론 속도는 [실제 40층 모델 교차 측정](../reports/qwen4-gb10/rust.md)을 따른다.
+
+## 재현
+
+패치는 별도 소스 사본에서만 시험했다. 개발판 테스트 전체를 실행하려면 최신 PyArrow를 지원하는 `datasets` 5 이상과 CUDA 환경이 필요하다. 각 리비전의 [개발 환경](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/CONTRIBUTING.md)에 해당 소스에서 빌드한 확장과 PyTorch가 필요하다. `KREW_REPO`는 이 저장소의 절대 경로다. 다음은 `huggingface/kernels`의 별도 작업 디렉터리에서 실행한다.
+
+```bash
+patch="$KREW_REPO/docs/benchmark-bitwise.diff"
+git apply --check "$patch"
+git apply --include=kernels/tests/test_cli_benchmark.py "$patch"
+(cd kernels && CUDA_VISIBLE_DEVICES="" python -m pytest -q tests/test_cli_benchmark.py -k bitwise)
+# 위의 신규 검사에서 실패를 확인한 뒤 나머지 변경을 적용한다.
+git apply --exclude=kernels/tests/test_cli_benchmark.py "$patch"
+(cd kernels && CUDA_VISIBLE_DEVICES="" python -m pytest -q tests/test_cli_benchmark.py)
+(cd kernels && python -m pytest -q tests/test_cli_benchmark.py)
+```
+
+네 커널은 같은 커밋의 [빌드 절차](../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)를 따른다. 아래 명령을 `stable`, `hf-src`, `hf-next` 순으로 해당 CLI 환경에서 실행한다. `RUN`은 새 디렉터리의 절대 경로다. CLI가 로컬 패키지를 불러오도록 별도 작업 폴더에 빌드 결과를 복사한다.
+
+```bash
+iterations=5
+if [ "$CASE" = stable ]; then iterations=25; fi
+for pkg in gb10-rmsnorm-gated gb10-qwen4-attention gb10-binary-draft gb10-qwen4-lowbit
+do
+    target="$RUN/$CASE/$pkg"
+    mkdir -p "$target"
+    cp -r "$KREW_REPO/kernels/$pkg/build" "$target/package"
+    (cd "$target" && HF_HUB_OFFLINE=1 kernels benchmark ./package \
+        --iterations "$iterations" --warmup 5 --json >timing.json) || exit 1
+done
+```
+
+```bash
+# 공개 기록을 오프라인으로 검사한다. --git은 측정 시점의 소스가 있을 때만 사용한다.
+python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --git
+# 같은 커밋에서 만든 새 결과를 공개 기록과 별도 파일에 보관한다.
+python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --runs "$RUN" \
+    --write --output "$RUN/checked.json" --git
+```
+
+## 상위 프로젝트에 제안할 내용
+
+[기여 안내](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/CONTRIBUTING.md#open-an-issue-first)에 따라 변경 범위를 이슈에서 먼저 논의할 수 있도록 작성한 초안이다. 아래 영어 문장은 이 실험의 요구사항을 재현할 수 있게 정리한 제안이다. 외부 이슈나 PR은 제출하지 않았다.
+
+> **Should Benchmark support opt-in bitwise verification?**
+>
+> On GB10 we test kernels that must reproduce BF16 outputs exactly. The current CLI accepts 1.0 versus 1.0078125. Moving a stricter comparison into a timed reference also changes the measurement. Would a class attribute be a suitable way to request an exact comparison before timing? Would you prefer a comparison hook?
+>
+> This investigation and local prototype used an AI coding assistant. A focused reproduction prompt is “Add an opt-in bitwise check to kernels benchmark. Keep the current allclose behavior by default. Compare logical elements outside the timer, cover one BF16 ULP, signed zero, NaN payloads and noncontiguous views, and demonstrate that default workloads still pass.”
