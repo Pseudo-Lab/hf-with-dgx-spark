@@ -310,6 +310,28 @@ def test_head_and_qkv(monkeypatch, i):
     monkeypatch.setattr(check.history, "compare_public", lambda *args: None)
     monkeypatch.setattr(check.history, "proposals", lambda *args, **kwargs: None)
     check.check_run(row, i, control, {"public": {}}, native_qkv=native)
+    active = {"tables": 50, "bytes": check.GATE_WEIGHTS * 23 // 16 + 64, "side": 64}
+    off = {"tables": 0, "bytes": 0, "side": 0}
+    case = row | {
+        "screen_bits": 4,
+        "index_bytes": check.GROUPED_INDEX,
+        "gate_kv": active if grouped else off,
+    }
+
+    def audit(test):
+        check.check_run(
+            test, i, control, {"public": {}}, native_qkv=native, gate_kv=True
+        )
+
+    audit(case)
+    for change in (
+        {"gate_kv": off if grouped else active},
+        {"gate_kv": dict(active, side=63)},
+        {"screen_bits": 5},
+        {"index_bytes": check.greedy.INDEX_BYTES},
+    ):
+        with pytest.raises(ValueError):
+            audit(case | change)
     for edit in (
         {"depth": 5},
         {"qkv_s": 1 - row["qkv_s"]},
@@ -348,3 +370,38 @@ def test_joint_evaluation_metadata():
             rust_check.placement(row | bad, control, True, wide=True, head_qkv=True)
     with pytest.raises(ValueError):
         rust_check.placement(row, control, True, wide=True)
+
+
+def test_gate_kv_evaluation_metadata():
+    import rust_check
+
+    control, row = sample()
+    n = check.QKV_WEIGHTS
+    row.update(
+        qkv_native={
+            "matrices": 30,
+            "bits": 12,
+            "bytes": n * 49 // 32 + 128,
+            "side": 128,
+        },
+        qkv={"matrices": 30, "bits": 11, "bytes": n * 23 // 16 + 64, "side": 64},
+        draft="mtp-w8a8-w4a8",
+        switch_s=1,
+        depth=7,
+        screen_bits=4,
+        gate_kv={"tables": 50, "side": 64, "bytes": check.GATE_WEIGHTS * 23 // 16 + 64},
+    )
+    row["storage"]["total"] += row["qkv"]["bytes"] - row["qkv_native"]["bytes"]
+    rust_check.placement(row, control, True, wide=True, head_qkv=True, gate_kv=True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row, control, True, wide=True, head_qkv=True)
+    for edit in ({"side": 64.0}, {"tables": 40}, {"bytes": 0}):
+        with pytest.raises(ValueError):
+            rust_check.placement(
+                row | {"gate_kv": row["gate_kv"] | edit},
+                control,
+                True,
+                wide=True,
+                head_qkv=True,
+                gate_kv=True,
+            )

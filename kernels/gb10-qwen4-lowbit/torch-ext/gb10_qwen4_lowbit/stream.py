@@ -164,12 +164,21 @@ class Stream(Decoder):
         screen_head=False,
         retain_prefill=False,
         screen_bits=5,
+        rust_gate_kv=False,
     ):
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
         self.prefill_bytes = (
             dense.retain_prefill(self.packed_modules, stack) if retain_prefill else 0
         )
+        self.gate_kv = None
+        self.gate_kv_bytes = 0
+        if rust_gate_kv:
+            from .gate_kv import Tables
+
+            self.gate_kv = Tables(model.model.language_model, capacity)
+            self.gate_kv_bytes = self.gate_kv.nbytes
+        self._captured_tables = self.gate_kv
         self.head = None
         self._only_ids = False
         if screen_head:
@@ -272,7 +281,9 @@ class Stream(Decoder):
 
     def _ready(self):
         return (
-            (self.head is None or self.head.ready())
+            self.gate_kv is self._captured_tables
+            and (self.gate_kv is None or self.gate_kv.ready())
+            and (self.head is None or self.head.ready())
             and super()._ready()
             and all(op._storage == op._signature() for op in self.packed_modules)
         )

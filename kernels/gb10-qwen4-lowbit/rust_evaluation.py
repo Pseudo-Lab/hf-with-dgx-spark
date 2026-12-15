@@ -65,6 +65,7 @@ def time_ids(runner, tok, cases, gold, depth):
 
 
 def run(a):
+    a.head_qkv = a.head_qkv or a.gate_kv
     a.wide = a.wide or a.head_qkv
     depth = 7 if a.wide else 5
     a.experts = a.experts or a.wide
@@ -130,10 +131,13 @@ def run(a):
             draft=draft,
             screen_head=True,
             screen_bits=4 if a.head_qkv else 5,
+            rust_gate_kv=a.gate_kv,
             retain_prefill=True,
             capacity=2048,
         ) as runner,
     ):
+        if a.gate_kv:
+            data["gate_kv"] = expert_run.gate_layout(runner)
         data["index_bytes"] = runner.head.index.nbytes
         data["prefill_bytes"] = runner.prefill_bytes
         traces = r.runner_stamp(runner, tok)
@@ -148,7 +152,13 @@ def run(a):
     data["weights"] = ev.fingerprint(weights)
     data["verified"] = ev.fingerprint(data)
     result = check.validate(
-        data, *previous, git=True, experts=a.experts, wide=a.wide, head_qkv=a.head_qkv
+        data,
+        *previous,
+        git=True,
+        experts=a.experts,
+        wide=a.wide,
+        head_qkv=a.head_qkv,
+        gate_kv=a.gate_kv,
     )
     r.save(file, data)
     print("verified", result["positions"], result["logits"], result["rates"]["all"])
@@ -172,5 +182,10 @@ if __name__ == "__main__":
         "--head-qkv",
         action="store_true",
         help="Verify the joint W4 screening and Rust QKV condition",
+    )
+    p.add_argument(
+        "--gate-kv",
+        action="store_true",
+        help="Also use lossless shared gate, router and K/V tiles",
     )
     run(p.parse_args())

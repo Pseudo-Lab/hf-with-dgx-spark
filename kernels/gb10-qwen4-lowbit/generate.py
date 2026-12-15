@@ -205,6 +205,8 @@ def concurrent(runner, tok, inputs, args):
                     screen_bits=args.screen_bits,
                     rust_experts=args.rust_experts,
                     rust_qkv=args.rust_qkv,
+                    rust_gate_kv=args.rust_gate_kv,
+                    gate_kv_bytes=getattr(runner, "gate_kv_bytes", 0),
                     prefill_bytes=getattr(runner, "prefill_bytes", 0),
                     text=text,
                 )
@@ -312,6 +314,11 @@ def main():
         help="Keep exact linear-attention QKV projections in lossless CUDA Rust tiles",
     )
     parser.add_argument(
+        "--rust-gate-kv",
+        action="store_true",
+        help="Keep extra lossless CUDA Rust tiles for shared gates, routing and attention K/V during decode",
+    )
+    parser.add_argument(
         "--rust-draft",
         action="store_true",
         help="Use CUDA Rust W1A8 vocabulary search for MTP or DFlash2 proposals.",
@@ -365,11 +372,11 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
-    if (args.rust_experts or args.rust_qkv) and (
+    if (args.rust_experts or args.rust_qkv or args.rust_gate_kv) and (
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
         parser.error(
-            "Use --rust-experts or --rust-qkv with the lossless-plus stream decoder"
+            "Use --rust-experts, --rust-qkv or --rust-gate-kv with the lossless-plus stream decoder"
         )
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
@@ -410,6 +417,7 @@ def main():
     configuration["screen_head"] = args.screen_head
     configuration["screen_bits"] = args.screen_bits or 5
     configuration["retain_prefill"] = args.retain_prefill
+    configuration["rust_gate_kv"] = args.rust_gate_kv
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
@@ -440,6 +448,8 @@ def main():
                     "rust_draft": args.rust_draft,
                     "rust_experts": args.rust_experts,
                     "rust_qkv": args.rust_qkv,
+                    "rust_gate_kv": args.rust_gate_kv,
+                    "gate_kv_bytes": getattr(runner, "gate_kv_bytes", 0),
                     "dflash_bits": args.dflash_bits,
                     "mtp_bits": args.mtp_bits,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),

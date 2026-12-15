@@ -44,7 +44,7 @@ def _indexed(runner, op, i, y, positions, undo):
     prefix = runner.prefixes[i]
     angles, offsets, groups = positions
     query = _linear(op.q_proj, y, runner.front)
-    kv, index = moe.projections(op, y, runner.capacity > 2048)
+    kv, index = moe.projections(op, y, runner.capacity > 2048, runner.gate_kv)
     z, tails, key = runner.attention.causal.append(
         prefix, op, query, kv, index, angles, offsets
     )
@@ -126,7 +126,7 @@ def forward(runner, ids, taps=()):
             z = _recurrent(runner, layer.linear_attn, i, y, undo, pending)
         x = small.join(x, z, f)
         y, f = _residual(att, layer.mlp_hyper_connection, x, runner.tables)
-        z = moe.block(layer.mlp, y, runner.tables)
+        z = moe.block(layer.mlp, y, runner.tables, runner.gate_kv)
         x = small.join(x, z, f)
     top, _ = _residual(att, runner.text.hyper_connection_mixer, x, runner.tables)
     # The optional greedy head runs after replay. Logit requests must

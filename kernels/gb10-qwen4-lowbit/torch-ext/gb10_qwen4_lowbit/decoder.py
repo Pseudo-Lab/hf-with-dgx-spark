@@ -346,6 +346,7 @@ def decoder(
     screen_head=False,
     screen_bits=5,
     retain_prefill=False,
+    rust_gate_kv=False,
 ):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
 
@@ -354,6 +355,8 @@ def decoder(
     every returned ID comes from the target or its explicit replay input.
     retain_prefill keeps the BF16 matrices of the dense prompt projections
     resident during the context. It never caches prompts or hidden states.
+    rust_gate_kv packs a private copy of shared gate, up, router, attention
+    key, value and index weights for the lifetime of the accelerated decoder.
     """
     from transformers.models.qwen4_moe.modeling_qwen4_moe import (
         Qwen4MoeForConditionalGeneration,
@@ -380,6 +383,8 @@ def decoder(
         )
     if capacity > 2048 and capacity not in getattr(attention.bounded, "CAPACITIES", ()):
         raise ValueError("Use a matching build of GB10 Qwen4 attention")
+    if type(rust_gate_kv) is not bool or (rust_gate_kv and not accelerated):
+        raise ValueError("Rust gate and K/V projections require accelerated=True")
     if type(retain_prefill) is not bool or (retain_prefill and not accelerated):
         raise ValueError("Retaining BF16 prefill weights requires accelerated=True")
     if (
@@ -445,6 +450,7 @@ def decoder(
                 screen_head,
                 retain_prefill,
                 screen_bits,
+                rust_gate_kv,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")
@@ -454,6 +460,8 @@ def decoder(
             yield runner
         finally:
             runner.closed = True
+            if rust_gate_kv:
+                runner.gate_kv = runner._captured_tables = None
             # Drop tensor guards before the stack removes the temporary buffers.
             if retain_prefill:
                 runner.tensors = ()

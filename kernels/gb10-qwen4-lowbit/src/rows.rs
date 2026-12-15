@@ -9,7 +9,7 @@ unsafe fn bf(value: f32) -> u16 {
     v
 }
 #[inline(always)]
-unsafe fn combine<const N: u32>(s: f32) -> f32 {
+pub(super) unsafe fn combine<const N: u32>(s: f32) -> f32 {
     let v: f32;
     asm!("shfl.sync.bfly.b32 {o}, {x}, {n}, 31, 0xffffffff;",o=out(reg32)v,x=in(reg32)s,n=const N,options(nostack));
     s + v

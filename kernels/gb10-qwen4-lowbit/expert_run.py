@@ -109,7 +109,19 @@ def verify(api, model, a, control):
     return ev.fingerprint(result)
 
 
+def gate_layout(runner):
+    if runner.gate_kv is None:
+        return {"tables": 0, "bytes": 0, "side": 0}
+    weights = list(runner.gate_kv._ops.values())
+    return {
+        "tables": len(weights),
+        "bytes": runner.gate_kv_bytes,
+        "side": sum(w.literals.nbytes for w in weights),
+    }
+
+
 def run(a):
+    qkv_trial = a.head_qkv or a.gate_kv
     path = a.folder / "experts.json"
     ev.check(not path.exists(), "Choose a new expert comparison folder")
     r.setup()
@@ -123,7 +135,13 @@ def run(a):
         profile=a.profile,
         baseline=plain["verified"],
         runs=[],
-        study="head-qkv" if a.head_qkv else "wide" if a.wide else "storage",
+        study="gate-kv"
+        if a.gate_kv
+        else "head-qkv"
+        if a.head_qkv
+        else "wide"
+        if a.wide
+        else "storage",
         audit_method="B" if a.wide else "C",
     )
     api, rust, att, rms = [kernels.get_local_kernel(p / "build") for p in builds]
@@ -134,10 +152,10 @@ def run(a):
     start_size = sizes(model)
     old = False
     old_qkv = False
-    if a.head_qkv:
+    if qkv_trial:
         data["qkv_native"] = qkv_size(model)
     for i, key in enumerate(check.ORDER):
-        experts, bits, depth = check.settings(key, a.wide, a.head_qkv)
+        experts, bits, depth = check.settings(key, a.wide, qkv_trial)
         conversion = 0
         if experts != old:
             t = r.clock()
@@ -146,8 +164,8 @@ def run(a):
             old = experts
             accelerated.release()
         qkv_s = 0
-        screen_bits = check.head_bits(key) if a.head_qkv else 5
-        if a.head_qkv and check.rust_qkv(key) != old_qkv:
+        screen_bits = check.head_bits(key, a.gate_kv) if qkv_trial else 5
+        if qkv_trial and check.rust_qkv(key) != old_qkv:
             t = r.clock()
             old_qkv = check.rust_qkv(key)
             switch_qkv(api, model, old_qkv)
@@ -177,7 +195,7 @@ def run(a):
                 isinstance(m, rust.DraftVector) for m in draft.network.modules()
             ),
         }
-        if a.head_qkv:
+        if qkv_trial:
             row.update(qkv_s=qkv_s, qkv=qkv_size(model), screen_bits=screen_bits)
         print("starting", i, key, storage, row["draft_bytes"], flush=True)
         t = r.clock()
@@ -192,11 +210,14 @@ def run(a):
                 draft=draft,
                 screen_head=True,
                 screen_bits=screen_bits,
-                retain_prefill=a.wide or a.head_qkv,
+                rust_gate_kv=a.gate_kv and check.has_gate_kv(key),
+                retain_prefill=a.wide or qkv_trial,
                 capacity=2048,
             ) as runner,
         ):
             row["capture_s"] = (r.clock() - t) / 1e9
+            if a.gate_kv:
+                row["gate_kv"] = gate_layout(runner)
             row["index_bytes"] = runner.head.index.nbytes
             row["prefill_bytes"] = runner.prefill_bytes
             row["traces_sha256"], row["greedy_traces"] = block_run.traces(
@@ -223,19 +244,19 @@ def run(a):
     if old:
         switch(api, model, False)
         study.equal(sizes(model), start_size, "Reversible expert packing")
-    if a.head_qkv:
+    if qkv_trial:
         study.equal(qkv_size(model), data["qkv_native"], "Reversible QKV storage")
     data["weights_native"] = verify(api, model, a, control)
     switch(api, model, True)
-    if a.head_qkv:
+    if qkv_trial:
         switch_qkv(api, model, True)
         study.equal(qkv_size(model), data["runs"][2]["qkv"], "Reconverted QKV storage")
     study.equal(
         sizes(model),
-        data["runs"][2 if a.head_qkv else 1]["storage"],
+        data["runs"][2 if qkv_trial else 1]["storage"],
         "Reconverted storage",
     )
-    _, bits, depth = check.settings(data["audit_method"], a.wide, a.head_qkv)
+    _, bits, depth = check.settings(data["audit_method"], a.wide, qkv_trial)
     draft = api.load_mtp(
         a.root,
         depth=depth,
@@ -253,17 +274,26 @@ def run(a):
             accelerated=True,
             draft=draft,
             screen_head=True,
-            screen_bits=4 if a.head_qkv else 5,
-            retain_prefill=a.wide or a.head_qkv,
+            screen_bits=4 if qkv_trial else 5,
+            rust_gate_kv=a.gate_kv,
+            retain_prefill=a.wide or qkv_trial,
             capacity=2048,
         ) as runner,
     ):
+        if a.gate_kv:
+            study.equal(
+                gate_layout(runner),
+                data["runs"][2]["gate_kv"],
+                "gate/KV reconstruction",
+            )
         data["audit"] = block_run.audit(runner, tok, control, natural, plain, depth)
     del runner, draft
     accelerated.release()
     data["weights_rust"] = verify(api, model, a, control)
     data["verified"] = ev.fingerprint(data)
-    check.analyze(data, *previous, git=True, wide=a.wide, head_qkv=a.head_qkv)
+    check.analyze(
+        data, *previous, git=True, wide=a.wide, head_qkv=a.head_qkv, gate_kv=a.gate_kv
+    )
     r.save(path, data)
 
 
@@ -272,6 +302,11 @@ if __name__ == "__main__":
     for key in ("root", "records", "private", "prior", "public", "folder"):
         parser.add_argument(key, type=Path)
     group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--gate-kv",
+        action="store_true",
+        help="Compare the Rust gates and attention K/V with and without QKV",
+    )
     group.add_argument(
         "--head-qkv",
         action="store_true",
