@@ -184,3 +184,71 @@ python external_summary.py "$audit/external" --complete \
 ```
 
 [재채점과 검사](external_summary.py)는 원래 토크나이저로 생성 결과를 읽고 정답과 대조합니다. 원본과 같은 입력, 앞서 측정한 엔진의 설정과 같은지 확인합니다. `--complete`를 쓰면 다섯 조합 중 하나라도 빠지면 실패합니다. 공개 파일에는 원래 질문이나 생성문을 복원할 배열을 저장하지 않습니다. 외부 응답은 생성한 ID와 정답률을 비교합니다. 어휘 전체 점수가 필요한 선택지 제한 실험과 로짓 비트 일치 주장은 KREW 실험에만 해당합니다.
+
+## TensorFold와 NInfer의 공개 입력으로 길게 생성하기
+
+[입력 17개](input_grid.py)의 원문 대신 커밋을 고정한 URL, 파일 해시, 템플릿 적용 후의 토큰열 해시를 사용합니다. [측정기](grid_run.py)는 외부 프로그램과 도구를 실행하지 않습니다. Qwen 4 원본은 입력당 한 번, KREW는 세 번 생성합니다. 동일한 가중치와 그리디 설정에서 17개 모두 토큰 ID와 종료 사유가 같아야 합니다. `reference`는 별도 프로세스로 먼저 실행합니다. KREW의 타이밍 구간에서는 원본 모델을 호출하지 않습니다.
+
+아래 명령은 `--capacity`와 `--screen-head`를 지원하는 빌드를 대상으로 합니다. `DRAFT`는 [검증한 초안](STREAM.md) 폴더입니다. 생성 ID는 재채점용으로만 개인 폴더에 둡니다. 공개 결과는 `grid` 아래 JSON과 요약표입니다.
+
+```bash
+set -e
+umask 077
+inputs="$private/frozen"
+grid="$(dirname "$raw")/community-inputs"
+mkdir -p "$inputs" "$grid"
+curl -fLsS 'https://raw.githubusercontent.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/tensorfold/prompts/suite.json' -o "$inputs/suite.json"
+curl -fLsS 'https://raw.githubusercontent.com/Neroued/ninfer/c64a4600f9603ab41c2455845907d754b33c495b/examples/cli/messages/scenario_structured_jsonl.json' -o "$inputs/scenario_structured_jsonl.json"
+python input_grid.py "$CKPT" "$inputs"
+for method in reference plain screen-plain screen-mtp2 screen-dfauto; do
+  python grid_run.py "$CKPT" "$method" "$raw" "$private" "$inputs" "$grid" \
+    --dflash-root "$DRAFT"
+done
+python grid_check.py "$grid" --records "$raw" --git --write --regrade "$CKPT" "$private/grid"
+python grid_check.py "$grid" --records "$raw" --git
+```
+
+문장·코드 등 14개, 도구 2개, JSONL 1개를 따로 집계합니다. `mean_tok_s`는 요청별 단순 평균, `weighted_tok_s`는 첫 토큰을 제외한 전체 토큰 수를 디코딩 시간의 합으로 나눈 값입니다. `end_to_end`는 첫 토큰을 포함하며 GPU 동기화와 호스트 전달이 끝날 때까지 잽니다. 프롬프트 변환, 복호화, 검사와 모델 로딩은 시간에서 제외합니다. 입력 16개에는 4,096칸, 마지막 입력에는 16,384칸을 할당합니다. 원본은 자체 동적 캐시를 씁니다.
+
+[마지막 요청 검사](grid_fixture.py)에서 생성된 숫자는 가상의 테스트 값입니다. 줄별 JSON 파싱, 8개 필드, ID 순서, 두 모델의 교대, 다섯 줄마다 상태 수 4대 1, 숫자별 등차수열을 확인합니다. 수치의 시작점과 증가량, 첫 모델과 경고 위치는 고정하지 않습니다. 중복 키, 비유한수, 불완전한 줄은 인정하지 않습니다. `prefix`는 첫 줄부터 스키마·ID·교대가 연속으로 맞는 길이입니다. 잘린 답변은 앞부분이 모두 유효해도 완성으로 집계하지 않습니다. 이 과제의 한도는 원문 조건인 8,192토큰입니다. 외부 엔진이 일부 초만 잘라 보고한 값과 직접적인 속도 비율을 계산하지 않습니다.
+
+## 저비트 모델도 같은 공개 입력으로 실행하기
+
+재사용할 모델은 [가중치 복원과 커널 검사](STREAM.md)를 먼저 통과해야 합니다. `--lowbit`은 무손실 결과의 하위 폴더에 가중치별로 기록합니다. 같은 저비트 모델에서 한 토큰씩 생성한 `plain`을 먼저 실행합니다. 두 초안 방식이 `plain`과 전체 ID 및 종료 사유까지 일치해야 합니다. 원본 BF16과 일치하는 문항 수도 따로 기록합니다.
+
+```bash
+for mode in plain mtp2 dfauto; do
+  python grid_run.py "$CKPT" "$mode" "$raw" "$private" "$inputs" "$grid" \
+    --lowbit compact-fast --dflash-root "$DRAFT"
+done
+python grid_check.py "$grid" --records "$raw" --git --write --regrade "$CKPT" "$private/grid"
+python grid_check.py "$grid" --records "$raw" --git
+```
+
+## 빠르게 생성한 수학 예제의 출처와 재측정
+
+[UniRound-Tec의 TensorFold 공개 코드](https://github.com/UniRound-Tec/Qwen4-35B-A3B-EXLR8-K4-TensorFold-DGX-Spark/blob/51ecba35b7f521d29585d5756b57ac28a8382994/scripts/benchmark_decode.py)와 [세 번의 공개 기록](https://github.com/UniRound-Tec/Qwen4-35B-A3B-EXLR8-K4-TensorFold-DGX-Spark/tree/51ecba35b7f521d29585d5756b57ac28a8382994/evidence)을 [자료 읽기 코드](peer_text.py)로 확인한다. 매번 바뀌는 세션 번호에 사용한 Unix 시각은 공개 기록에 없다. 우리 실험에서는 태그를 유지하고 고정한 세 숫자를 넣는다. 각 입력의 **토큰 수**는 외부 자료와 같아야 한다. ID가 완전히 같은 비교는 이 실험 안의 실행 경로 사이에서만 가능하다.
+
+- 중복된 영어 입력을 한 번만 써서 영어, 중국어, 코드, 산술 각 하나씩 3세트다. 이미지와 도구 호출은 다루지 않는다. 산술에서만 생각 모드를 켜고 최대 512개, 나머지는 끄고 최대 192개를 생성한다. 원격 코드나 생성 코드는 실행하지 않는다.
+- 공개 기록의 `GSM8K`는 같은 제과점 문제 한 개다. [검사기](peer_check.py)는 실제로 종료한 응답의 마지막 숫자가 계산값 625인지 확인한다. 정답 수가 아닌 개별 출력 확인용이다. 코드는 완성도나 실행 성공 여부를 평가하지 않는다.
+- 원본은 세트당 1회, KREW는 3회다. 생성은 매번 새 대화에서 시작한다. 같은 세트의 모든 반복에서 출력 ID와 종료 조건이 같아야 한다. 무손실의 대조군은 Transformers, 저비트의 대조군은 각 목표의 `plain`이다. 가중치 파일 하나를 공유하는 여러 커널의 동등성 확인은 [전체 모델 실험](STREAM.md)을 참고한다.
+
+```bash
+umask 077
+s="$audit/scenario-inputs"
+o="$audit/scenarios"
+mkdir -p "$s" "$o" "$private/scenarios"
+base=https://raw.githubusercontent.com/UniRound-Tec/Qwen4-35B-A3B-EXLR8-K4-TensorFold-DGX-Spark/51ecba35b7f521d29585d5756b57ac28a8382994
+curl --fail --location "$base/scripts/benchmark_decode.py" -o "$s/benchmark_decode.py.txt"
+for f in bench_before_boost bench_final_boost bench_decode_after_prefill_nobulk
+do
+    curl --fail --location "$base/evidence/$f.json" -o "$s/$f.json"
+done
+# $private에는 STREAM.md에서 검증한 저비트 가중치 캐시가 있어야 한다.
+python peer_run.py "$CKPT" "$raw" "$private" "$s" "$o" reference reference
+python peer_run.py "$CKPT" "$raw" "$private" "$s" "$o" lossless-plus screen-plain
+python peer_run.py "$CKPT" "$raw" "$private" "$s" "$o" lossless-plus screen-dfauto --dflash-root "$DRAFT"
+python peer_run.py "$CKPT" "$raw" "$private" "$s" "$o" compact-fast plain
+python peer_run.py "$CKPT" "$raw" "$private" "$s" "$o" compact-fast dfauto --dflash-root "$DRAFT"
+python peer_check.py "$o" --git --records "$raw" --regrade "$CKPT" "$s" "$private/scenarios"
+```

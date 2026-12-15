@@ -10,6 +10,7 @@ from pathlib import Path
 
 import accelerated_summary as history
 import evidence as ev
+import greedy_check as greedy
 import input_grid
 import public_suite
 import summarize
@@ -17,6 +18,18 @@ import trace_check
 from grid_fixture import fixture, valid
 
 OUT = ev.OUT.parent / "community-inputs"
+LOWBIT = (
+    "compact-fast",
+    "channel-3",
+    "channel-4",
+    "coupled-4",
+    "trellis-4",
+    "trellis-mid",
+    "trellis-3",
+    "trellis-fit3",
+    "trellis-small",
+)
+LOW_METHODS = ("plain", "mtp2", "dfauto", "rust-mtauto")
 GROUPS = {"text": slice(0, 14), "tools": slice(14, 16), "jsonl": slice(16, 17)}
 METHODS = {
     "reference": 0,
@@ -26,6 +39,9 @@ METHODS = {
     "screen-plain": 0,
     "screen-mtp2": 2,
     "screen-dfauto": 7,
+    "rust-mtauto": 5,
+    "screen-rust-mtauto": 5,
+    "resident-rust-mtauto": 5,
 }
 SOURCES = {
     "record.py",
@@ -40,6 +56,7 @@ SOURCES = {
     "grid_fixture.py",
     "grid_run.py",
     "grid_check.py",
+    "greedy_check.py",
     "input_grid.py",
     "trace_check.py",
     "study.py",
@@ -52,20 +69,75 @@ CTRL = "reference"
 MATCHES = ("output_tokens", "output_sha256", "stop", "fixture")
 
 
+def deployment(d):
+    method = d["method"]
+    if not greedy.rust(method):
+        ev.check(
+            "binary" not in d and "binary_build" not in d, "Unexpected binary draft"
+        )
+        return
+    _, screen, resident = greedy.settings(method)
+    ev.check(
+        d.get("binary")
+        == {
+            "bytes": 1717249536 + ev.V * (2048 // 8 + 4 * 2048 // 256),
+            "index": greedy.INDEX_BYTES if screen else 0,
+            "retained": greedy.RESIDENT if resident else 0,
+        },
+        "Invalid binary draft or verifier",
+    )
+    for name in ("kernel", "kernel-builder"):
+        b = d["binary_build"][name]
+        ev.check(
+            b["dirty"] is False and re.fullmatch("[0-9a-f]{40}", b["commit"]),
+            "Modified binary draft",
+        )
+
+
+def counts(samples, method):
+    return history.proposals(
+        samples,
+        METHODS[method],
+        adaptive=method.endswith("dfauto"),
+        mtp_auto=greedy.rust(method),
+    )
+
+
 def fingerprint(d):
     return ev.fingerprint({k: v for k, v in d.items() if k != "verified"})
 
 
-def inspect_grid(d, original, control, git=False):
+def inspect_grid(d, original, control, git=False, *, plain=None):
     method = d["method"]
     ev.check(method in METHODS, "Unknown method")
     native = method == CTRL
     ev.check(d["verified"] == fingerprint(d), "Changed input grid record")
     trace_check.environment(d, control)
+    deployment(d)
+    if plain is not None:
+        # Exact output comparison belongs to a particular weight set.
+        # The original BF16 trace is still required for timing and input alignment.
+        ev.check(
+            method in LOW_METHODS
+            and d["profile"] in LOWBIT
+            and plain["method"] == "plain"
+            and d["profile"] == plain["profile"]
+            and d["build"] == plain["build"]
+            and (
+                (plain == d and "plain_sha256" not in d)
+                if method == "plain"
+                else d.get("plain_sha256") == plain["verified"]
+            ),
+            "Mismatched compressed control",
+        )
     ev.check(
         d["profile"]
         == control["profile"]
-        == ("reference" if native else "lossless-plus"),
+        == (
+            plain["profile"]
+            if plain is not None
+            else ("reference" if native else "lossless-plus")
+        ),
         "Weight set",
     )
     ev.check(d["traces_sha256"] == ev.fingerprint(control["traces"]), "Trace mismatch")
@@ -107,6 +179,7 @@ def inspect_grid(d, original, control, git=False):
                     and re.fullmatch(r"[a-f0-9]{40}", b[name]["commit"]),
                     "Modified kernel",
                 )
+    expected = original if plain is None else plain
     prompts = input_grid.audit(d["prompts"])
     count = 1 if native else 3
     ev.check(
@@ -114,7 +187,7 @@ def inspect_grid(d, original, control, git=False):
     )
     for trial, rows in enumerate(d["runs"]):
         ev.check(len(rows) == 17, "Incomplete community benchmark")
-        for p, x, y in zip(prompts, rows, original["runs"][0], strict=True):
+        for p, x, y in zip(prompts, rows, expected["runs"][0], strict=True):
             ev.check(x["name"] == p["name"] and x["repeat"] == trial, "Prompt order")
             ev.check(
                 x["capacity"] == (16384 if p["category"] == "SATURATION" else 4096),
@@ -146,7 +219,7 @@ def inspect_grid(d, original, control, git=False):
                 and first + decode <= total,
                 "Clock mismatch",
             )
-        history.proposals(rows, METHODS[method], adaptive=method.endswith("dfauto"))
+        counts(rows, method)
 
 
 def regrade(d, private, tok):
@@ -171,18 +244,25 @@ def regrade(d, private, tok):
                 )
 
 
-def summary(d):
+def summary(d, original=None):
     method = d["method"]
     for group, section in GROUPS.items():
         samples = [x for run in d["runs"] for x in run[section]]
         ticks = sum(x["decode_ns"] for x in samples)
         total = sum(x["total_ns"] for x in samples)
         steps = sum(x["output_tokens"] - 1 for x in samples)
-        stat = history.proposals(
-            samples, METHODS[method], adaptive=method.endswith("dfauto")
-        )
+        stat = counts(samples, method)
         yield {
+            "profile": d["profile"],
             "method": method,
+            "same_as_bf16_per_run": sum(
+                all(row.get(k) == ref.get(k) for k in MATCHES)
+                for row, ref in zip(
+                    d["runs"][0][section],
+                    (original or d)["runs"][0][section],
+                    strict=True,
+                )
+            ),
             "group": group,
             "per_run": len(samples) // len(d["runs"]),
             "repeats": len(d["runs"]),
@@ -215,7 +295,25 @@ def collect(folder, records, git, recheck=None):
         inspect_grid(d, original, previous, git)
         if recheck:
             regrade(d, *recheck)
-        results.extend(summary(d))
+        results.extend(summary(d, original))
+    for profile in LOWBIT:
+        group = folder / profile
+        if not group.is_dir():
+            continue
+        plain = ev.read(group / "plain.json")
+        ev.check(plain["profile"] == profile, "Compressed folder label")
+        previous = ev.read(records / (profile + ".json"))
+        ev.validate(previous, base)
+        for method in LOW_METHODS:
+            file = group / (method + ".json")
+            if not file.exists():
+                continue
+            run = ev.read(file)
+            ev.check(run["method"] == method, "Wrong compressed engine")
+            inspect_grid(run, original, previous, git, plain=plain)
+            if recheck:
+                regrade(run, recheck[0] / profile, recheck[1])
+            results.extend(summary(run, original))
     return results
 
 

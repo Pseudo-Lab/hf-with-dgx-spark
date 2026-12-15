@@ -161,6 +161,68 @@ def test_independent_checks(monkeypatch):
             check.inspect_grid(copied, copied, control)
 
 
+def test_binary_record(monkeypatch):
+    control, original = fake(monkeypatch)
+    kernel = {"dirty": False, "commit": "1" * 40}
+    build = {
+        key: {"kernel": kernel, "kernel-builder": kernel}
+        for key in (ev.HERE.name, check.summarize.ATTN.name, check.summarize.RMS.name)
+    }
+    trial = copy.deepcopy(original)
+    trial.update(
+        method="resident-rust-mtauto",
+        profile="lossless-plus",
+        reference_sha256=original["verified"],
+        build=build,
+        binary_build={"kernel": kernel, "kernel-builder": kernel},
+        binary={
+            "bytes": 1788765696,
+            "index": check.greedy.INDEX_BYTES,
+            "retained": check.greedy.RESIDENT,
+        },
+        runs=[
+            [
+                dict(
+                    x,
+                    repeat=i,
+                    matched=[0, 2, 1, 0, 0, 0],
+                    checked=[[1, 1, 2], [2, 2, 1]],
+                    drafted=[[1, 2, 2], [2, 2, 1]],
+                    single_steps=0,
+                )
+                for x in trial["runs"][0]
+            ]
+            for i in range(3)
+        ],
+    )
+    previous = dict(control, profile="lossless-plus")
+    trial["verified"] = check.fingerprint(trial)
+    check.inspect_grid(trial, original, previous)
+    for change in ("confidence", "index", "bytes", "retained", "build", "scope"):
+        bad = copy.deepcopy(trial)
+        if change == "confidence":
+            bad["runs"][0][0]["drafted"][0][1] = 4
+        elif change == "build":
+            bad["binary_build"]["kernel"] = {"dirty": True, "commit": "b" * 40}
+        elif change == "scope":
+            bad["method"] = "screen-rust-mtauto"
+        else:
+            bad["binary"][change] -= 1
+        bad["verified"] = check.fingerprint(bad)
+        with pytest.raises(ValueError):
+            check.inspect_grid(bad, original, previous)
+
+
+def test_paired_peer():
+    import peer_check
+
+    method = "resident-rust-mtauto"
+    assert peer_check.control("channel-4", "rust-mtauto") == "channel-4-plain"
+    assert peer_check.control("lossless-plus", method) == "reference"
+    with pytest.raises(ValueError):
+        peer_check.key("channel-4", method)
+
+
 def test_weight_and_output_guards(monkeypatch):
     control, d = fake(monkeypatch)
     kernel = {"dirty": False, "commit": "1" * 40}
@@ -183,3 +245,45 @@ def test_weight_and_output_guards(monkeypatch):
     three["verified"] = check.fingerprint(three)
     with pytest.raises(ValueError, match="Different tokens"):
         check.inspect_grid(three, d, previous)
+
+
+def test_lowbit_is_bound_to_its_own_weights(monkeypatch):
+    control, original = fake(monkeypatch)
+    version = {"dirty": False, "commit": "1" * 40}
+    build = {
+        p.name: {"kernel": version, "kernel-builder": version}
+        for p in (ev.HERE, check.summarize.ATTN, check.summarize.RMS)
+    }
+    plain = copy.deepcopy(original)
+    plain.update(
+        method="plain",
+        profile="compact-fast",
+        build=build,
+        reference_sha256=original["verified"],
+        runs=[
+            [dict(x, repeat=i, output_sha256="f" * 64) for x in original["runs"][0]]
+            for i in range(3)
+        ],
+    )
+    previous = dict(control, profile="compact-fast")
+    plain["verified"] = check.fingerprint(plain)
+    check.inspect_grid(plain, original, previous, plain=plain)
+    assert all(
+        row["same_as_bf16_per_run"] == 0 for row in check.summary(plain, original)
+    )
+    with pytest.raises(ValueError, match="Weight set"):
+        check.inspect_grid(plain, original, previous)
+    alt = copy.deepcopy(plain)
+    alt["runs"][-1][0]["output_sha256"] = "a" * 64
+    alt["verified"] = check.fingerprint(alt)
+    with pytest.raises(ValueError, match="Different tokens"):
+        check.inspect_grid(alt, original, previous, plain=alt)
+    alt.update(method="mtp2", plain_sha256="b" * 64)
+    alt["verified"] = check.fingerprint(alt)
+    with pytest.raises(ValueError, match="Mismatched compressed"):
+        check.inspect_grid(alt, original, previous, plain=plain)
+    alt["plain_sha256"] = plain["verified"]
+    alt["profile"] = "channel-3"
+    alt["verified"] = check.fingerprint(alt)
+    with pytest.raises(ValueError, match="Mismatched compressed"):
+        check.inspect_grid(alt, original, previous, plain=plain)

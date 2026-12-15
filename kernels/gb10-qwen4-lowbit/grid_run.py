@@ -56,7 +56,7 @@ def one(runner, tok, entry, depth, cap, repeat):
 
 def setup(method, a):
     native = method == "reference"
-    profile = "reference" if native else "lossless-plus"
+    profile = "reference" if native else (a.lowbit or "lossless-plus")
     base = ev.read(a.records / "reference.json")
     previous = ev.read(a.records / (profile + ".json"))
     ev.validate(previous, base)
@@ -91,7 +91,12 @@ def setup(method, a):
         check.inspect_grid(reference, reference, base, git=True)
         study.equal(data["sources"], reference["sources"], "benchmark code")
         data["reference_sha256"] = reference["verified"]
-    return data, tok, jobs, reference, previous
+    baseline = None
+    if a.lowbit and method != "plain":
+        baseline = ev.read(a.out / a.lowbit / "plain.json")
+        check.inspect_grid(baseline, reference, previous, git=True, plain=baseline)
+        data["plain_sha256"] = baseline["verified"]
+    return data, tok, jobs, reference, previous, baseline
 
 
 def contexts(a, native, info, tok, previous):
@@ -107,9 +112,28 @@ def contexts(a, native, info, tok, previous):
         p.name: study.experiment.check_build(p)
         for p in (ev.HERE, summarize.ATTN, summarize.RMS)
     }
-    model = api.load_lossless(a.root, dense="extended")
+    if info["profile"] == "lossless-plus":
+        model = api.load_lossless(a.root, dense="extended")
+    else:
+        # peer_run also exercises an independently checked low-bit target.
+        model = api.load_cache(a.root, a.private / (info["profile"] + ".safetensors"))
+        study.equal(
+            sum(t.nbytes for t in model.state_dict().values()),
+            previous["model_bytes"],
+            "target weight size",
+        )
     api.prepare_(model)
     draft = None
+    if check.greedy.rust(a.method):
+        path = check.greedy.RUST
+        info["binary_build"] = study.experiment.check_build(path)
+        draft = api.load_mtp(
+            a.root,
+            depth=5,
+            adaptive=True,
+            binary=kernels.get_local_kernel(path / "build"),
+        )
+        info["binary"] = {"bytes": draft.nbytes}
     if a.method.endswith("mtp2"):
         draft = api.load_mtp(a.root, depth=2)
     if a.method.endswith("dfauto"):
@@ -123,19 +147,36 @@ def contexts(a, native, info, tok, previous):
         accelerated=True,
         draft=draft,
         capacity=cap,
-        screen_head=a.method.startswith("screen-"),
+        screen_head=a.method.startswith(("screen-", "resident-")),
+        retain_prefill=a.method.startswith("resident-"),
     )
+
+
+def record_binary(info, runner):
+    if not check.greedy.rust(info["method"]):
+        return
+    binary = {
+        "bytes": info["binary"]["bytes"],
+        "index": runner.head.index.nbytes if runner.head is not None else 0,
+        "retained": runner.prefill_bytes,
+    }
+    if "retained" in info["binary"]:
+        study.equal(info["binary"], binary, "Binary setup across capacities")
+    info["binary"] = binary
+    check.deployment(info)
 
 
 @torch.inference_mode()
 def measure(a):
     r.setup()
-    private = a.private / "grid" / (a.method + ".json")
-    dest = a.out / (a.method + ".json")
+    label = a.lowbit or ""
+    private = a.private / "grid" / label / (a.method + ".json")
+    dest = a.out / label / (a.method + ".json")
     ev.check(not private.exists() and not dest.exists(), "Use fresh output paths")
     native = a.method == "reference"
     depth = check.METHODS[a.method]
-    data, tok, jobs, original, previous = setup(a.method, a)
+    data, tok, jobs, original, previous, baseline = setup(a.method, a)
+    expected = baseline if a.lowbit else original
     ctx = contexts(a, native, data, tok, previous)
     torch.cuda.reset_peak_memory_stats()
     count = 1 if native else 3
@@ -143,6 +184,7 @@ def measure(a):
     answers = [[] for _ in range(count)]
     for cap, entries in ((4096, jobs[:16]), (16384, jobs[16:])):
         with ctx(cap) as runner:
+            record_binary(data, runner)
             if not native:
                 study.equal(
                     r.runner_stamp(runner, tok), previous["traces"], "short traces"
@@ -154,8 +196,8 @@ def measure(a):
             for trial in range(count):
                 for job in entries:
                     item, output = one(runner, tok, job, depth, cap, trial)
-                    if original is not None:
-                        ref = original["runs"][0][len(answers[trial])]
+                    if expected is not None:
+                        ref = expected["runs"][0][len(answers[trial])]
                         for key in check.MATCHES:
                             study.equal(
                                 item.get(key), ref.get(key), item["name"] + " " + key
@@ -176,7 +218,13 @@ def measure(a):
         torch.cuda.empty_cache()
     data["peak_bytes"] = torch.cuda.max_memory_allocated()
     data["verified"] = ev.fingerprint(data)
-    check.inspect_grid(data, original or data, previous, git=True)
+    check.inspect_grid(
+        data,
+        original or data,
+        previous,
+        git=True,
+        plain=(baseline or data) if a.lowbit else None,
+    )
     r.save(private, answers)
     check.regrade(data, private.parent, tok)
     r.save(dest, data)
@@ -190,7 +238,10 @@ if __name__ == "__main__":
     for arg in ("records", "private", "inputs", "out"):
         parser.add_argument(arg, type=Path)
     parser.add_argument("--dflash-root", type=Path)
+    parser.add_argument("--lowbit", choices=check.LOWBIT)
     options = parser.parse_args()
+    if options.lowbit and options.method not in check.LOW_METHODS:
+        parser.error("Choose a low-bit method from " + ", ".join(check.LOW_METHODS))
     if options.method.endswith("dfauto") and not options.dflash_root:
         parser.error("Specify the pinned --dflash-root for adaptive verification")
     measure(options)
