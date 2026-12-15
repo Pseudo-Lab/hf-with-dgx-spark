@@ -272,6 +272,17 @@ def main():
         help="Use the seven-proposal MTP policy. Requires two additional verifier graphs.",
     )
     proposals.add_argument(
+        "--rust-mtp7",
+        action="store_const",
+        dest="mtp",
+        const="rust7",
+        help=(
+            "Single-request lossless GB10 setup: --mtp-wide --rust-draft "
+            "--mtp-bits 8 4 --rust-experts --rust-qkv --rust-gate-kv "
+            "--screen-bits 4 --retain-prefill. Requires all four local kernels."
+        ),
+    )
+    proposals.add_argument(
         "--dflash",
         type=Path,
         metavar="DIR",
@@ -346,6 +357,19 @@ def main():
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
     args = parser.parse_intermixed_args()
+    if args.mtp == "rust7":
+        if args.mtp_bits is not None and tuple(args.mtp_bits) != (8, 4):
+            parser.error("--rust-mtp7 uses --mtp-bits 8 4")
+        if args.screen_bits not in (None, 4):
+            parser.error("--rust-mtp7 uses --screen-bits 4")
+        args.mtp = "wide"
+        args.rust_draft = True
+        args.mtp_bits = [8, 4]
+        args.rust_experts = True
+        args.rust_qkv = True
+        args.rust_gate_kv = True
+        args.screen_bits = 4
+        args.retain_prefill = True
     if args.screen_bits is not None:
         args.screen_head = True
     elif args.screen_head:
