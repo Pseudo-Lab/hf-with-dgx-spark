@@ -30,6 +30,10 @@ CHECKS = (
     (LOWBIT, "qsa_check.py", "--git"),
     (LOWBIT, "retrieval_check.py", "--git"),
     (LOWBIT, "rounding_check.py", "--git"),
+    (LOWBIT, "head_check.py", "--git"),
+    (LOWBIT, "lane_check.py", "--git"),
+    (LOWBIT, "tile_check.py", "--git"),
+    (LOWBIT, "prompt_check.py", "--git"),
 )
 
 
