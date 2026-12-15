@@ -328,3 +328,80 @@ def test_qkv_mode(experts):
             generate.options(
                 kernel(), model, config(engine, rust_qkv=True, profile=profile)
             )
+
+
+def test_rust_mtp7_matches_explicit_flags(monkeypatch):
+    class StopHere(Exception):
+        pass
+
+    model = SimpleNamespace(_gb10_dense="extended")
+    api = kernel()
+    api.decoder.side_effect = StopHere
+    monkeypatch.setattr(generate, "AutoTokenizer", Mock())
+    monkeypatch.setattr(
+        generate, "encode", lambda *a: torch.ones(1, 4, dtype=torch.long)
+    )
+    monkeypatch.setattr(generate, "package", lambda name: api)
+    monkeypatch.setattr(generate, "prepare", Mock(return_value=model))
+    monkeypatch.setattr(torch, "set_num_threads", lambda n: None)
+
+    def setup(*flags):
+        api.reset_mock()
+        argv = ["generate.py", "dummy", "prompt", "--thinking", *flags]
+        monkeypatch.setattr(sys, "argv", argv)
+        with pytest.raises(StopHere):
+            generate.main()
+        args = generate.prepare.call_args.args[1]
+        assert args.thinking and args.prompts == ["prompt"]
+        assert args.profile == "lossless-plus"
+        return (
+            vars(args),
+            api.prepare_.call_args,
+            api.load_mtp.call_args,
+            api.decoder.call_args,
+        )
+
+    expected = setup(
+        "--mtp-wide",
+        "--rust-draft",
+        "--mtp-bits",
+        "8",
+        "4",
+        "--rust-experts",
+        "--rust-qkv",
+        "--rust-gate-kv",
+        "--screen-bits",
+        "4",
+        "--retain-prefill",
+    )
+    assert setup("--rust-mtp7") == expected
+    assert setup("--rust-mtp7", "--screen-head", "--mtp-bits", "8", "4") == expected
+    _, target, draft, decoder = expected
+    assert target.kwargs == {"rust_experts": True, "rust_qkv": True}
+    assert draft.kwargs["depth"] == 7 and draft.kwargs["projection_bits"] == (8, 4)
+    assert decoder.kwargs["rust_gate_kv"] and decoder.kwargs["retain_prefill"]
+    assert decoder.kwargs["screen_head"] and decoder.kwargs["screen_bits"] == 4
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ["--profile", "compact-fast"],
+        ["--cached", "lossy.safetensors"],
+        ["--engine", "classic"],
+        ["--mtp", "2"],
+        ["--mtp-auto"],
+        ["--mtp-wide"],
+        ["--dflash", "weights"],
+        ["--mtp-bits", "4", "4"],
+        ["--screen-bits", "5"],
+        ["--batch-size", "2"],
+    ],
+)
+def test_rust_mtp7_rejects_conflicts_before_loading(monkeypatch, flags):
+    monkeypatch.setattr(
+        sys, "argv", ["generate.py", "dummy", "--rust-mtp7", *flags, "prompt"]
+    )
+    with pytest.raises(SystemExit) as error:
+        generate.main()
+    assert error.value.code == 2
