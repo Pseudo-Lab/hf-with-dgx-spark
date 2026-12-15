@@ -1,4 +1,4 @@
-"""Compare two exact expert layouts over the same eight real layers and routes."""
+"""Compare exact expert projections over the same eight real layers and routes."""
 
 import argparse
 from pathlib import Path
@@ -15,16 +15,23 @@ import retrieval_check
 import study
 
 
-def pair(api, binding, raw):
+def variants(api, binding, raw, earlier):
     a = api.lossless.encode(raw)
     api.kernels.loss_frag.transform(a)
     b = api.exponent.Exponents(raw, binding)
-    for w in (a, b):
+    weights = [a, b]
+    if earlier is not None:
+        old, old_binding = earlier
+        original = old.exponent.Exponents(raw, old_binding)
+        for first, second in zip(b.buffers(), original.buffers(), strict=True):
+            ev.check(torch.equal(first, second), "Changed packed expert data")
+        weights.append(original)
+    for w in weights:
         ev.check(
             torch.equal(api.kernels.unpack(w).view(torch.int16), raw.view(torch.int16)),
             "Changed expert bits",
         )
-    return a, b
+    return weights
 
 
 def inputs(api, binding, raw, spec, generator):
@@ -63,6 +70,7 @@ def measure(api, binding, spec, original, packed, seed):
         *(inputs(api, binding, w, spec, gen) for w in original), strict=True
     )
     phase = spec[0]
+    order = check.TRIPLE if len(packed) == 3 else check.ORDER
 
     def project(item, w):
         x, ids, job = item
@@ -78,7 +86,7 @@ def measure(api, binding, spec, original, packed, seed):
     # Both layouts use exactly the same precomputed routing schedule.
     tokens = torch.arange(128, device="cuda").view(1, -1)
     with api.front.active(binding, tokens):
-        for tag, weights in zip(check.ORDER, packed, strict=True):
+        for tag, weights in zip(order, packed, strict=True):
             graph, values = lane_bench.execute(
                 project, list(zip(data, weights, strict=True))
             )
@@ -89,8 +97,8 @@ def measure(api, binding, spec, original, packed, seed):
                 )
             graphs[tag] = graph, values
             runs[tag] = {"output": lane_bench.digest(values), "ms": []}
-        for i in range(check.ROUNDS):
-            for tag in check.ORDER[:: (-1 if i % 2 else 1)]:
+        for sequence in check.sequences(order):
+            for tag in sequence:
                 runs[tag]["ms"].append(lane_bench.elapsed(graphs[tag][0]))
         for tag, (_, values) in graphs.items():
             ev.check(
@@ -103,11 +111,13 @@ def measure(api, binding, spec, original, packed, seed):
         "schedule": list(spec),
         "runs": runs,
     }
-    print(phase, *spec[1:], *check.times(row), flush=True)
+    if order == check.TRIPLE:
+        row["order"] = [list(z) for z in check.sequences(order)]
+    print(phase, *spec[1:], *check.times(row, order), flush=True)
     return row
 
 
-def run_projection(api, binding, reader, name):
+def run_projection(api, binding, reader, name, earlier):
     m, k = check.SHAPES[name]
     raw = [
         reader.tensor(
@@ -119,9 +129,10 @@ def run_projection(api, binding, reader, name):
     ]
     print("loaded", name, flush=True)
     sources = [accuracy.checksum(w) for w in raw]
-    packed = list(zip(*(pair(api, binding, w) for w in raw), strict=True))
+    packed = list(zip(*(variants(api, binding, w, earlier) for w in raw), strict=True))
     layouts = {}
-    for tag, group in zip(check.ORDER, packed, strict=True):
+    order = check.TRIPLE if earlier is not None else check.ORDER
+    for tag, group in zip(order, packed, strict=True):
         layouts[tag] = {
             "bytes": sum(w.nbytes for w in group),
             "side": sum(w.literals.nbytes for w in group),
@@ -150,9 +161,22 @@ def run(a):
     api = kernels.get_local_kernel(ev.HERE / "build")
     binding = api.front.qualify(torch.device("cuda", torch.cuda.current_device()))
     ev.check(binding is not None, "GB10 qualification failed")
+    earlier = None
+    if a.previous is not None:
+        doc["previous"] = study.experiment.check_build(a.previous)
+        check.previous_build(doc)
+        old = kernels.get_local_kernel(a.previous / "build")
+        old_binding = old.front.qualify(
+            torch.device("cuda", torch.cuda.current_device())
+        )
+        ev.check(
+            old_binding is not None and old is not api,
+            "Expected two distinct HF packages",
+        )
+        earlier = old, old_binding
     reader = api.loader._Shards(a.root)
     doc["groups"] = [
-        run_projection(api, binding, reader, name) for name in check.SHAPES
+        run_projection(api, binding, reader, name, earlier) for name in check.SHAPES
     ]
     doc["verified"] = ev.fingerprint(doc)
     check.report(doc, ev.read(a.records / "reference.json"), True)
@@ -164,4 +188,7 @@ if __name__ == "__main__":
     cli.add_argument("root", type=Path)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--records", type=Path, default=ev.OUT)
+    cli.add_argument(
+        "--previous", type=Path, help="Also load the local cc2e587 lowbit package"
+    )
     run(cli.parse_args())

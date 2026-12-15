@@ -81,8 +81,8 @@ def load_mtp(root, *, depth=1, adaptive=False, binary=None, projection_bits=None
     and W4A8 for MTP routed experts. Each entry can be 4 or 8. The base
     model has no shared projection, activation quantizer or weights.
 
-    Fixed depths are 1..3. Use depth=5 and adaptive=True to generate at most
-    five proposals, only continuing while the shortlist stays confident.
+    Fixed depths are 1..3. Adaptive depth 5 or 7 limits the proposal
+    length. Only shortlisted predictions can extend the draft.
     """
     from transformers import AutoConfig
     from transformers.models.qwen4_moe import modeling_qwen4_moe as m
@@ -90,9 +90,9 @@ def load_mtp(root, *, depth=1, adaptive=False, binary=None, projection_bits=None
     if (
         type(depth) is not int
         or type(adaptive) is not bool
-        or (depth != 5 if adaptive else not 1 <= depth <= 3)
+        or (depth not in (5, 7) if adaptive else not 1 <= depth <= 3)
     ):
-        raise ValueError("Use depth 1..3, or depth 5 with adaptive=True")
+        raise ValueError("Use depth 1..3, or depth 5 or 7 with adaptive=True")
     if projection_bits is not None and not (
         isinstance(projection_bits, (tuple, list))
         and len(projection_bits) == 2
@@ -251,13 +251,16 @@ class Predictor:
         self.h[:, :n].copy_(features[:n].view(1, n, -1))
 
 
-def branch(probability, length, budget):
+def branch(probability, length, budget, *, depth=5):
     """Keep at least one proposal. Use confidence only to cap verification cost."""
-    if not 1 <= length <= budget <= 5:
-        raise ValueError("Expected 1..5 MTP proposals within the remaining budget")
-    if not 0.35 <= probability <= 1.0:
+    if depth not in (5, 7) or not 1 <= length <= budget <= depth:
+        raise ValueError("Invalid adaptive MTP depth or remaining budget")
+    # Use the policy of the chosen graph set even for a shorter final block.
+    # The cumulative score only changes how many guesses reach verification.
+    keep, extend = (0.35, 0.8) if depth == 5 else (0.45, 0.75)
+    if not keep <= probability <= 1.0:
         return max(1, length - 1)
-    if probability >= 0.8 and length < budget:
+    if probability >= extend and length < budget:
         return None
     return length
 
@@ -307,7 +310,7 @@ class Adaptive(Predictor):
             confidence = self.predict(take)
             self.guesses[i : i + 1].copy_(self.last)
             product *= confidence.item()
-            keep = branch(product, i + 1, budget)
+            keep = branch(product, i + 1, budget, depth=self.depth)
             if keep is not None:
                 return self.guesses[:keep], i + 1
             take = 0

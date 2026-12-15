@@ -27,19 +27,30 @@ unsafe fn shuffle(x: u32, y: u32, k: u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn expand(v: u32, aux: &mut u32) -> u32 {
-    let bad = (v + 0x01010101) & 0x08080808;
-    let base = v + 0x75757575;
-    // Unpack up to four exponents. Lanes with fewer exceptions ignore the rest.
-    let mut a = *aux;
+fn expand_four(mut a: u32) -> u32 {
     a = (a & 255) | ((a & 0xff00) << 8);
     a = (a & 0x000f000f) | ((a & 0x00f000f0) << 4);
-    let extra = (a + 0x69696969) + ((((a + 0x04040404) >> 4) & 0x01010101) * 7);
-    // Prefix ranks for the exceptional values. prmt selector is in nibbles.
-    let ptr = ((bad & 0x8) * 0x222) + ((bad & 0x800) >> 3) * 0x11 + ((bad & 0x80000) >> 7);
-    let mapped = shuffle(extra, extra, ptr);
+    (a + 0x69696969) + ((((a + 0x04040404) >> 4) & 0x01010101) * 7)
+}
+
+#[inline(always)]
+unsafe fn expand(v: u32, extra: [u32; 2], start: &mut u32) -> u32 {
+    let bad = (v + 0x01010101) & 0x08080808;
+    let base = v + 0x75757575;
+    // PRMT selects the next escaped exponent for each marked byte.
+    // A selector for a non-escape may run past the end and is masked away.
+    // Each marked byte contributes 8. Multiplication by 0x01010101
+    // forms byte-wise prefix sums, including the current byte. An
+    // inline group has at most eight marks so no carry crosses a byte.
+    // Literal groups ignore these dummy results. Preserve low bits on
+    // overflow even when Rust overflow checks are enabled.
+    let total = bad
+        .wrapping_mul(0x01010101)
+        .wrapping_add(start.wrapping_mul(0x08080808));
+    let ptr = *start | ((total & 0x38) << 1) | ((total & 0x3800) >> 3) | ((total & 0x380000) >> 7);
+    *start = total >> 27;
+    let mapped = shuffle(extra[0], extra[1], ptr);
     let mask = (bad >> 3) * 255;
-    *aux >>= bad.count_ones() * 4;
     (mapped & mask) | (base & !mask)
 }
 #[inline(always)]
@@ -177,7 +188,10 @@ impl Data {
     ) {
         let ptr = g * 224 + lane;
         let raw = ld(self.high, ptr + 192);
-        let mut aux = raw;
+        // Decode eight nibbles only once per 64 weights. Their byte
+        // order is the order in which the two MMA subtiles consume them.
+        let extra = [expand_four(raw), expand_four(raw >> 16)];
+        let mut start = 0u32;
         macro_rules! half_tile {
             ($outer:expr) => {{
                 let h: u32 = $outer;
@@ -201,7 +215,7 @@ impl Data {
                         for half in 0..2 {
                             let i = j * 2 + half;
                             let q = codes4(codes, (s * 2 + half) as usize);
-                            let reconstructed = expand(q, &mut aux);
+                            let reconstructed = expand(q, extra, &mut start);
                             let ex = if raw < LITERAL {
                                 reconstructed
                             } else if prefetch {
@@ -282,7 +296,7 @@ unsafe fn project<const K: u32, const M: u32>(
     let mut acc = [0f32; 4];
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.tile(g, lane, true, false, |j, w| {
+        data.tile(g, lane, true, true, |j, w| {
             let f = input * (K / 2) + i * 64 + j * 8 + l;
             acc = mma(w, ld(x, f), ld(x, f + 4), acc);
         });
@@ -360,7 +374,7 @@ unsafe fn group<const K: u32, const M: u32, const W: usize, const MED: bool>(
             g,
             lane,
             !MED && (K == 2048 || W == 8),
-            K == 512 && !MED,
+            !MED && (K == 512 || W == 2),
             |j, w| {
                 for n in 0..W {
                     let f = base[n] + i * 64 + j * 8 + l;

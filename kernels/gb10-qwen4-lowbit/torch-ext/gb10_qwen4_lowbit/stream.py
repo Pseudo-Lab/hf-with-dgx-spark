@@ -183,7 +183,7 @@ class Stream(Decoder):
                 or type(draft.adaptive) is not bool
                 or draft.kind not in ("mtp", "dflash")
                 or (
-                    draft.depth != (5 if draft.kind == "mtp" else 7)
+                    draft.depth not in ((5, 7) if draft.kind == "mtp" else (7,))
                     if draft.adaptive
                     else not 1 <= draft.depth <= (3 if draft.kind == "mtp" else 7)
                 )
