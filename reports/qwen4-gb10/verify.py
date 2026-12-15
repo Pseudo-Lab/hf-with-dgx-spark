@@ -44,6 +44,7 @@ CHECKS = (
     (LOWBIT, "velo_score.py", None),
     (LOWBIT, "expert_check.py", "--git", "--wide"),
     (LOWBIT, "public_panel.py", None),
+    (LOWBIT, "head_check.py", "--git", "--grouped"),
 )
 
 
