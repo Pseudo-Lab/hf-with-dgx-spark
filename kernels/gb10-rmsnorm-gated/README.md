@@ -27,8 +27,10 @@ python -c 'import torch; print(torch.__version__, torch.cuda.get_device_properti
 ./build.sh
 python -m pytest -q tests
 python check_qwen4.py
-kernels benchmark . --iterations 100 --warmup 30
+kernels benchmark ./build --iterations 100 --warmup 30
 ```
+
+`kernels benchmark`는 `rms_norm_gated_gb10`의 단일 실행 경로를 사용합니다. [네 패키지의 검사 방법](../gb10-qwen4-lowbit/CUDA-RUST.md#모델을-받지-않고-hf-패키지-확인하기)에서 입력과 비교 기준을 확인할 수 있습니다.
 
 `build.sh`는 임시 Git 복제본에서 고정된 Nix 이미지와 Hugging Face `kernel-builder`를 사용합니다. Docker에는 호스트의 GPU나 Hub 인증 정보가 필요 없습니다. 빌드 결과는 `build/torch-cuda`에 생성됩니다. Python 테스트와 벤치마크는 호스트의 GB10에서 실행합니다. 커널 코드를 바꾼 뒤에는 다시 빌드하세요.
 

@@ -53,6 +53,19 @@ def test_build_mismatch(tmp_path):
     meta = target / "metadata.json"
     meta.write_text(json.dumps(info))
     audit.verify_build(root, src)
+    leftover = target / "obsolete.py"
+    leftover.touch()
+    with pytest.raises(ValueError, match="Unexpected packaged files"):
+        audit.verify_build(root, src)
+    info["digest"]["files"][leftover.name] = base64.b64encode(
+        hashlib.sha256(b"").digest()
+    ).decode()
+    meta.write_text(json.dumps(info))
+    with pytest.raises(ValueError, match="Unexpected packaged files"):
+        audit.verify_build(root, src)
+    del info["digest"]["files"][leftover.name]
+    meta.write_text(json.dumps(info))
+    leftover.unlink()
     (src / "device.ptx").write_bytes(raw + b"// changed")
     with pytest.raises(ValueError, match="Stale"):
         audit.verify_build(root, src)
@@ -86,3 +99,31 @@ def test_public_api():
     ):
         with pytest.raises(ValueError, match="Missing HF exports"):
             audit.verify_api(audit.BINARY, meta, dict(data, functions=exports))
+
+
+def test_card_and_benchmark(tmp_path):
+    root = tmp_path / audit.RMS
+    build = root / "build"
+    for folder in root, build:
+        (folder / "benchmarks").mkdir(parents=True)
+        (folder / "benchmarks/benchmark.py").write_bytes(b"# test")
+    repo = f"huggingface-KREW/{root.name}"
+    (root / "build.toml").write_text(
+        f'[general]\nversion = 1\n[general.hub]\nrepo-id = "{repo}"\n'
+    )
+    (root / "CARD.md").write_text("{{ repo_id }} v{{ version }}\n")
+    card = build / "CARD.md"
+    card.write_text(f"{repo} v1")
+    audit.verify_extras(root)
+    card.write_text(f"{repo} v2")
+    with pytest.raises(ValueError, match="card"):
+        audit.verify_extras(root)
+    card.write_text(f"{repo} v1")
+    old = build / "benchmarks/benchmark_old.py"
+    old.touch()
+    with pytest.raises(ValueError, match="benchmark"):
+        audit.verify_extras(root)
+    old.unlink()
+    (build / "benchmarks/benchmark.py").write_bytes(b"# older test")
+    with pytest.raises(ValueError, match="benchmark"):
+        audit.verify_extras(root)
