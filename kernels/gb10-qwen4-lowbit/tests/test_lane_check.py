@@ -78,3 +78,19 @@ def test_reject_bad_data(change):
         d["cases"][1]["control"] = "0" * 64
     with pytest.raises(ValueError):
         c.rows(d)
+
+
+def test_channels():
+    assert c.impl(4, 2048, 6, grouped_rows=8192) == "project4_k2048_d6x4"
+    assert c.impl(4, 2048, 6, grouped_rows=4096) == "project4_k2048_d6"
+    assert c.impl(4, 4096, 7, grouped_rows=2048) == "project4_k4096_d8x2"
+    assert c.impl(4, 4096, 9, grouped_rows=2048) == "project4_k4096_d10"
+    assert c.impl(4, 2048, 13, grouped_rows=4096) == "project4_k2048_d16x4"
+    d = record()
+    with pytest.raises(ValueError):
+        c.rows(d, True)
+    for v in d["cases"]:
+        v["runs"]["single"] = v["runs"].pop("scalar")
+    assert c.rows(d, True)[0][8] == 3
+    with pytest.raises(ValueError):
+        c.rows(d)

@@ -12,7 +12,7 @@ def pair_module(kernel):
 
 def test_kernel_schedule(kernel):
     pairs = pair_module(kernel)
-    assert len(pairs.NAMES) == len(set(pairs.NAMES)) == 32
+    assert len(pairs.NAMES) == len(set(pairs.NAMES)) == 38
     for bits in (4, 8, 12):
         for k in (2048, 4096):
             for n in range(18):
@@ -23,6 +23,27 @@ def test_kernel_schedule(kernel):
                 else:
                     assert n <= d <= 16
                     assert f"project{bits}_k{k}_d{d}" in pairs.NAMES
+
+
+def test_groups(kernel):
+    pairs = pair_module(kernel)
+    keys = set()
+    for tiles in (1, 2, 4):
+        for m in (16, 32, 48, 2048, 2560):
+            for k, widths in pairs.WIDTHS.items():
+                for d in widths:
+                    if d < 6:
+                        continue
+                    key, blocks, threads, grid_y = pairs._plan(4, tiles, m, k, d)
+                    assert grid_y == tiles and key in pairs.NAMES
+                    assert 32 <= threads <= 256 and threads % 32 == 0
+                    grouped = "x" in key
+                    rows = int(key[-1]) if grouped else 1
+                    assert blocks * rows * threads == m * 16
+                    if d == 6:
+                        assert grouped == (k == 2048 and tiles == 4)
+                    keys.add(key)
+    assert keys == {name for name in pairs.NAMES if name.startswith("project4")}
 
 
 @pytest.mark.parametrize("bits", [12, 8, 4])
@@ -53,6 +74,9 @@ def test_pairs(gb10, bits, shape, same):
     for n in range(1, 17):
         y = pairs.project(binding, x[:n], w)
         same(y, expected[:n])
+        if bits == 4 and n >= 6:
+            d = pairs.shape(bits, k, n)
+            same(pairs._project(binding, x[:n], w, d, grouped=False), expected[:n])
         if n > 8:
             same(pairs.project(None, x[:n], w), expected[:n])
     for bad in (x[::2], x.float(), x.cpu(), x.view(16, 2, -1), x[:0]):
