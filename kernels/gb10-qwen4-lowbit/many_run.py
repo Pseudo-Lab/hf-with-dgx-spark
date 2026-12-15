@@ -197,6 +197,19 @@ def open_passes(runner, work, record, labels):
 
 
 def candidate(a, tok, work, record, reference, prior, answers):
+    record["reference_sha256"] = reference["verified"]
+
+    def capture(api, runner):
+        if a.mode == "fixed":
+            fixed_passes(api, runner, work, record, reference)
+        else:
+            open_passes(runner, work, record, answers["results"])
+
+    measured(a, tok, record, prior, capture)
+
+
+def measured(a, tok, record, prior, capture):
+    """Use the same pinned no-draft target and audit it after the last pass."""
     api = kernels.get_local_kernel(ev.HERE / "build")
     att = study.experiment.kernel()
     rms = kernels.get_local_kernel(summarize.RMS / "build")
@@ -205,7 +218,6 @@ def candidate(a, tok, work, record, reference, prior, answers):
     record.update(
         qkv_native=layouts.qkv_size(model),
         extra_native=layouts.attention_size(api, model),
-        reference_sha256=reference["verified"],
         runs=[],
     )
     layouts.switch_qkv(api, model, True)
@@ -245,10 +257,7 @@ def candidate(a, tok, work, record, reference, prior, answers):
         study.equal(
             r.runner_stamp(runner, tok), prior["traces"], "serial logits and caches"
         )
-        if a.mode == "fixed":
-            fixed_passes(api, runner, work, record, reference)
-        else:
-            open_passes(runner, work, record, answers["results"])
+        capture(api, runner)
     del runner
     accelerated.release()
     record["weights"] = verify_weights.verify(

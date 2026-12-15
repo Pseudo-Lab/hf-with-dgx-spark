@@ -352,6 +352,8 @@ class Batch:
                     runner.head.prepare(self.output[span])
         self._preflight(seeds)
         self.arrivals = []
+        self.events = []
+        self.queue_steps = 0
 
     def _score(self, full):
         runner = self.runner
@@ -411,6 +413,8 @@ class Batch:
     def _run(self, prompts, count, fixed, save):
         r = self.runner
         self.arrivals = []
+        self.events = []
+        self.queue_steps = 0
         initial = []
         for a, x in zip(self.slots, prompts, strict=True):
             z = r._prefill(x)
@@ -443,3 +447,37 @@ class Batch:
             if not any(active):
                 break
         return out, recorded
+
+    @torch.inference_mode()
+    def generate_queue(self, prompts, count, *, output_logits=False):
+        """Greedy, natural EOS with one shared per-request output limit.
+
+        Supply at least one prompt per slot. Each newly vacant slot takes
+        the next prompt in input order. The two returned lists follow the
+        original order, regardless of completion order. As for generate(),
+        requesting logits retains all valid vocabulary rows on the device.
+        events stores the slot, decode steps and perf_counter_ns times of
+        admission, first token and last token for each request.
+        """
+        from . import refill
+
+        r = self.runner
+        _available(r)
+        if (
+            type(output_logits) is not bool
+            or r.capacity != 2048
+            or not isinstance(prompts, (list, tuple))
+            or len(prompts) < self.width
+        ):
+            raise ValueError(
+                "Use the 2048-slot cache, at least one prompt per slot and a Boolean logits flag"
+            )
+        _check_prompts(prompts, len(prompts), count, r.device, r.capacity)
+        self.events = []
+        self.queue_steps = 0
+        self.arrivals = []
+        r.busy = True
+        try:
+            return refill.run(self, prompts, count, output_logits)
+        finally:
+            r.busy = False

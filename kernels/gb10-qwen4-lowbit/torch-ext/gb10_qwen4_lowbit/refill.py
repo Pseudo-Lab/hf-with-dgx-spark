@@ -1,0 +1,94 @@
+"""FIFO assignment of requests to a fixed GB10 batch graph.
+
+Decode rows never move. A replacement overwrites the completed slot's
+prompt state in the same storage captured by the graph. A row waiting for
+its first token is never advanced by another row's graph replay.
+"""
+
+from time import perf_counter_ns
+
+import torch
+
+from .stream import _EOS
+
+
+def run(group, prompts, count, save):
+    runner = group.runner
+    owners = [None] * group.width
+    ids = [[] for _ in prompts]
+    recorded = [[] for _ in prompts]
+    events = []
+    next_id = 0
+    step = 0
+    idle_cache = None
+
+    def commit(slot, token, when):
+        index = owners[slot]
+        ids[index].append(token)
+        if token in _EOS or len(ids[index]) == count:
+            events[index].update(last_ns=when, last_step=step)
+            owners[slot] = None
+
+    while True:
+        # Process the entire current wave before reusing a slot which
+        # emitted EOS on the very first token. Fresh prompts stay in FIFO order.
+        free = [j for j, key in enumerate(owners) if key is None]
+        while next_id < len(prompts) and free:
+            batch = free[: len(prompts) - next_id]
+            picks = []
+            for j in batch:
+                x = prompts[next_id]
+                events.append(
+                    {"slot": j, "start_ns": perf_counter_ns(), "first_step": step}
+                )
+                initial = runner._prefill(x)
+                group.slots[j]._load(initial.cache, x.size(1))
+                if save:
+                    recorded[next_id].append(initial.logits.clone())
+                first = runner._pick(initial.logits, False, None)
+                group.tokens[j : j + 1].copy_(first)
+                picks.append(first)
+                owners[j] = next_id
+                next_id += 1
+                del initial
+            tokens = torch.cat(picks).flatten().tolist()
+            when = perf_counter_ns()
+            for j, t in zip(batch, tokens, strict=True):
+                events[owners[j]]["first_ns"] = when
+                commit(j, t, when)
+            free = [j for j, key in enumerate(owners) if key is None]
+
+        if all(key is None for key in owners):
+            break
+
+        # When the queue drains a finished, short answer can leave a
+        # full-length prefix beside a continuing slot. Never replay a graph
+        # with an out-of-range write, even if this slot's result is discarded.
+        for j in free:
+            slot = group.slots[j]
+            if slot.length >= runner.capacity:
+                if idle_cache is None:
+                    seed = group.tokens.new_ones((1, 1))
+                    idle_cache = runner._prefill(seed).cache
+                slot._load(idle_cache, 1)
+                group.tokens[j].fill_(1)
+        if any(slot.length >= runner.capacity for slot in group.slots):
+            raise RuntimeError("Refill exceeded the private cache")
+        group.graph.replay()
+        scores = group._score(save)
+        if save:
+            for j, index in enumerate(owners):
+                if index is not None:
+                    recorded[index].append(scores[j : j + 1].clone())
+        group.tokens.copy_(runner._pick(scores, False, None))
+        tokens = group.tokens.flatten().tolist()
+        when = perf_counter_ns()
+        step += 1
+        for j, slot in enumerate(group.slots):
+            slot.length += 1
+            if owners[j] is not None:
+                commit(j, tokens[j], when)
+
+    group.events = events
+    group.queue_steps = step
+    return ids, recorded

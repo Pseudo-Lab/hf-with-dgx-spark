@@ -129,6 +129,10 @@ def options(api, model, args):
 
 
 def grouped_conditions(args):
+    if getattr(args, "refill", False) and (
+        args.batch_size < 2 or args.capacity != 2048
+    ):
+        raise ValueError("Use --refill with at least two slots and --capacity 2048")
     if args.batch_size > 1 and (args.mtp or args.dflash or args.engine == "classic"):
         raise ValueError("Concurrent prompts use the stream engine without a draft")
     if args.batch_size > 16 and (
@@ -172,7 +176,66 @@ def group_records(group, index, sources, outputs, arrivals, start, end):
         }
 
 
-def concurrent(runner, tok, inputs, args):
+def queue_records(width, sources, outputs, events, steps, start, end):
+    if not (
+        len(sources) == len(outputs) == len(events) >= width >= 2
+        and end > start
+        and all(outputs)
+        and max(x["last_step"] for x in events) == steps
+    ):
+        raise RuntimeError("Incomplete refill trace")
+    elapsed = (end - start) / 1e9
+    total = sum(len(x) for x in outputs)
+    for i, (x, ids, event) in enumerate(zip(sources, outputs, events, strict=True)):
+        admission, first, last = (event[k] for k in ("start_ns", "first_ns", "last_ns"))
+        if not (
+            start <= admission <= first <= last <= end
+            and 0 <= event["slot"] < width
+            and 0 <= event["first_step"] <= event["last_step"] <= steps
+            and event["last_step"] - event["first_step"] == len(ids) - 1
+            and (len(ids) == 1) == (first == last)
+        ):
+            raise RuntimeError("Inconsistent slot or clock")
+        yield {
+            "refill": True,
+            "batch_index": 0,
+            "request_index": i,
+            "batch_size": width,
+            "slot": event["slot"],
+            "first_step": event["first_step"],
+            "last_step": event["last_step"],
+            "batch_tokens": total,
+            "batch_tok_s": total / elapsed,
+            "admission_seconds": (admission - start) / 1e9,
+            "ttft_seconds": (first - start) / 1e9,
+            "finished_seconds": (last - start) / 1e9,
+            "total_seconds": elapsed,
+            "decode_tok_s": (len(ids) - 1) * 1e9 / (last - first)
+            if len(ids) > 1
+            else None,
+            "generated_ids": ids,
+            "prompt_tokens": x.size(1),
+        }
+
+
+def _groups(runner, inputs, args):
+    if getattr(args, "refill", False):
+        worker = runner.batch(args.batch_size)
+        torch.cuda.synchronize()
+        start = perf_counter_ns()
+        outputs, _ = worker.generate_queue(inputs, args.max_new_tokens)
+        torch.cuda.synchronize()
+        end = perf_counter_ns()
+        yield from queue_records(
+            args.batch_size,
+            inputs,
+            outputs,
+            worker.events,
+            worker.queue_steps,
+            start,
+            end,
+        )
+        return
     # The final group uses its own width. Do not pad, duplicate or cache prompts.
     worker = None
     prepared = 0
@@ -196,34 +259,38 @@ def concurrent(runner, tok, inputs, args):
             arrivals = worker.arrivals
         torch.cuda.synchronize()
         end = perf_counter_ns()
-        for row in group_records(group, i, xs, outputs, arrivals, start, end):
-            text = tok.decode(row["generated_ids"], skip_special_tokens=True)
-            if args.jsonl:
-                row.update(
-                    engine="stream",
-                    profile=args.profile or "user-cache",
-                    thinking=args.thinking,
-                    draft=None,
-                    proposal_depth=0,
-                    proposals=0,
-                    matches=0,
-                    verified_proposals=0,
-                    verification_blocks=0,
-                    adaptive=False,
-                    screen_head=args.screen_head,
-                    screen_bits=args.screen_bits,
-                    rust_experts=args.rust_experts,
-                    rust_qkv=args.rust_qkv,
-                    rust_gate_kv=args.rust_gate_kv,
-                    gate_kv_bytes=getattr(runner, "gate_kv_bytes", 0),
-                    prefill_bytes=getattr(runner, "prefill_bytes", 0),
-                    text=text,
-                )
-                if getattr(args, "rust_attn_proj", False):
-                    row["rust_attn_proj"] = True
-                print(json.dumps(row, ensure_ascii=False, allow_nan=False), flush=True)
-            else:
-                print(text, flush=True)
+        yield from group_records(group, i, xs, outputs, arrivals, start, end)
+
+
+def concurrent(runner, tok, inputs, args):
+    for row in _groups(runner, inputs, args):
+        text = tok.decode(row["generated_ids"], skip_special_tokens=True)
+        if args.jsonl:
+            row.update(
+                engine="stream",
+                profile=args.profile or "user-cache",
+                thinking=args.thinking,
+                draft=None,
+                proposal_depth=0,
+                proposals=0,
+                matches=0,
+                verified_proposals=0,
+                verification_blocks=0,
+                adaptive=False,
+                screen_head=args.screen_head,
+                screen_bits=args.screen_bits,
+                rust_experts=args.rust_experts,
+                rust_qkv=args.rust_qkv,
+                rust_gate_kv=args.rust_gate_kv,
+                gate_kv_bytes=getattr(runner, "gate_kv_bytes", 0),
+                prefill_bytes=getattr(runner, "prefill_bytes", 0),
+                text=text,
+            )
+            if getattr(args, "rust_attn_proj", False):
+                row["rust_attn_proj"] = True
+            print(json.dumps(row, ensure_ascii=False, allow_nan=False), flush=True)
+        else:
+            print(text, flush=True)
 
 
 def main():
@@ -245,6 +312,11 @@ def main():
     parser.add_argument("--records", type=Path, default=DEFAULT_RECORDS)
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--jsonl", action="store_true")
+    parser.add_argument(
+        "--refill",
+        action="store_true",
+        help="Give the next prompt to each vacant decode slot, in input order. Requires a 2048-token cache and at least one prompt per slot.",
+    )
     parser.add_argument(
         "--batch-size",
         type=int,
@@ -434,6 +506,8 @@ def main():
     if not 1 <= args.max_new_tokens <= args.capacity:
         parser.error(f"Use 1..{args.capacity} output tokens")
     prompts = args.prompts or [sys.stdin.read()]
+    if args.refill and len(prompts) < args.batch_size:
+        parser.error("Supply at least --batch-size prompts for --refill")
     if any(not p.strip() for p in prompts):
         parser.error("Provide at least one nonempty prompt")
     if args.profile != "lossless-plus":
