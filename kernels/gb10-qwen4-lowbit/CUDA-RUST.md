@@ -67,6 +67,8 @@ python front_bench.py "$CKPT" "$RUN/front/front.json" --records "$raw"
 python -BES front_check.py "$RUN/front" --records "$raw" --git --write
 python qsa_bench.py "$RUN/selector/selector.json" --records "$raw"
 python -BES qsa_check.py "$RUN/selector" --records "$raw" --git --write
+python tile_bench.py "$RUN/prefill" --records "$raw"
+python -BES tile_check.py "$RUN/prefill" --records "$raw" --git --write
 python prompt_bench.py "$CKPT" "$RUN/prompt/prompt.json" --records "$raw"
 python -BES prompt_check.py "$RUN/prompt" --records "$raw" --git --write
 ```
@@ -74,3 +76,25 @@ python -BES prompt_check.py "$RUN/prompt" --records "$raw" --git --write
 - [행 투영 실험](lane_bench.py)은 실제 8개 층의 QKV·Z·출력 투영과 합성 활성값을 사용합니다. 3개 저장 형식 × 3개 투영 × 16개 행 수를 시험합니다. 참조는 독립 복원 가중치에 행 하나씩 적용한 BF16 선형 연산입니다. 세 구현의 가능한 여섯 순서를 두 번씩 순환합니다. 같은 경로를 호출하는 작은 행 수도 표에 남깁니다.
 - [프리필 실험](front_bench.py)은 실제 라우팅과 가중치로 전문가 경로를 검사합니다. [그룹 선택 실험](qsa_bench.py)은 점수, 마스크와 캐시 계층을 분리합니다. [어텐션과 연립방정식 실험](prompt_bench.py)은 같은 본문으로 실행한 실제 첫 층과 마지막 층의 입력을 대조합니다. CUDA 그래프를 재생한 연산 지연 시간과 전체 요청의 처리량은 별도로 비교합니다.
 - 전체 모델은 [MTP 제안 검색 실험](../../reports/qwen4-gb10/rust-plan.md)과 [서로 다른 문맥 길이 및 동시 요청 실험](../../reports/qwen4-gb10/concurrency-plan.md)을 따릅니다. 검증 단계에서만 로짓과 캐시를 수집하며, 속도 측정에서는 생성 ID의 일치 여부를 다시 확인합니다.
+
+## 초안 검색과 전체 모델 분리 측정
+
+[공개 입력과 원본 디코더 준비](STREAM.md#같은-질문으로-원본과-목표-모델-실행)에 따라 `audit`, `raw`, `private`, `suite`를 지정합니다. `lossless-plus` 캐시와 `public-reference.json`이 필요합니다. 네 패키지를 같은 커밋에서 빌드합니다. `--git`은 측정한 스크립트와 빌드 커밋을 대조합니다. 원본 은닉 상태를 이미 수집했다면 `head_inputs.py`는 생략합니다.
+
+```bash
+umask 077
+head_dir="$RUN/head"
+mkdir -p "$head_dir" "$RUN/search"
+python head_inputs.py "$CKPT" "$private/native-head.safetensors" --records "$raw"
+python retrieval_bench.py "$CKPT" "$private/native-head.safetensors" \
+  "$head_dir/retrieval.json" --records "$raw"
+python -BES retrieval_check.py "$head_dir" --records "$raw" --git --write
+python search_run.py "$CKPT" "$raw" "$private" "$audit/public-reference.json" \
+  "$suite" "$RUN/search/alternating.json"
+python -BES search_check.py "$RUN/search" --public-control "$audit/public-reference.json" \
+  --records "$raw" --git --write
+```
+
+[실제 은닉 상태를 쓴 표](../../reports/qwen4-gb10/rust.md)는 한 묶음의 어휘 점수 계산만 잽니다. [전체 생성](search_run.py)은 한 프로세스에서 목표 모델을 유지하고 W2와 W1A8을 A B B A B A A B 순으로 바꿉니다. 두 조건에서 모두 `--mtp-auto --screen-head`를 사용합니다. 제안이 바뀌면 검증 폭과 목표 모델 호출 횟수도 바뀔 수 있습니다. 네 회차의 모든 응답을 각각 원본과 비교합니다. 속도 비교에는 로드와 그래프 준비를 포함하지 않습니다.
+
+초기 W1A8의 반올림 오류는 [과거 두 PTX를 고정한 재현 실험](../../reports/qwen4-gb10/rust.md#실제-입력에서-드러난-반올림-차이)에서 다룹니다. 해당 실험을 다시 실행하려면 [검사기 추가 시점](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/aaac9d22cf41af7e977468a35e574ab631b49cbd)의 소스와 패키지를 사용합니다. 최신 커밋에서는 `python -BES rounding_check.py --git`로 공개 기록을 검사할 수 있습니다.

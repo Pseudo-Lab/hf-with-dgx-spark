@@ -70,7 +70,7 @@
 
 [행별 차이와 점수 해시](gb10-01/head/rounding.json) · [두 모듈을 실행하는 코드](../../kernels/gb10-qwen4-lowbit/rounding_check.py) · [검사기 회귀 테스트](../../kernels/gb10-qwen4-lowbit/tests/test_rounding.py)
 
-`kernels/gb10-qwen4-lowbit`에서 `python -BES rounding_check.py --git`를 실행하면 GPU 없이 공개 자료와 Git 이력을 대조할 수 있다. 과거 모듈을 다시 실행하려면 이 검사기를 처음 추가한 리비전에서 [어휘 검색 실험](rust-plan.md)의 입력과 `retrieval.json`을 준비한다. `rounding.json`이 없는 개인 결과 디렉터리에서 아래 명령을 한 번 실행한다. Git 이력과 해당 리비전의 패키지 빌드가 필요하다.
+`kernels/gb10-qwen4-lowbit`에서 `python -BES rounding_check.py --git`를 실행하면 GPU 없이 공개 자료와 Git 이력을 대조할 수 있다. 과거 모듈을 다시 실행하려면 [검사기를 처음 추가한 리비전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/aaac9d22cf41af7e977468a35e574ab631b49cbd)에서 [어휘 검색 실험](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md#초안-검색과-전체-모델-분리-측정)의 입력과 `retrieval.json`을 준비한다. `rounding.json`이 없는 개인 결과 디렉터리에서 아래 명령을 한 번 실행한다. Git 이력과 해당 리비전의 패키지 빌드가 필요하다.
 
 ```bash
 python rounding_check.py "$head_dir" --records "$raw" --git \
