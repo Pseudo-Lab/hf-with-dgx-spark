@@ -1,0 +1,87 @@
+"""Linear attention QKV uses one weight layout for verification and prefill."""
+
+import importlib
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+
+def qkv(api):
+    return importlib.import_module(api.__name__ + ".qkv")
+
+
+def test_permutation_and_packed_lane_order(kernel):
+    """Every lane of an exponent tile must consume exactly its assigned columns."""
+    mod = qkv(kernel)
+    k = 2048
+    raw = torch.arange(16 * k, dtype=torch.int32).view(16, k)
+    packed = mod._shuffle(raw)
+    assert torch.equal(mod._undo(packed), raw)
+    # Reconstruct the addresses read by the expert tile loader, independently
+    # of the packing permutation. Lanes 0..15 and 16..31 own neighboring rows.
+    viewed = packed.view(-1, 2, 8, k // 128, 8, 2, 4, 2)
+    values = viewed.permute(0, 3, 4, 1, 2, 6, 5, 7).reshape(-1, 16, 32, 4)
+    values = values.view(8, 2, 8, 2, 32, 2, 2)
+    # Data::tile emits pair 0 of both halves, then pair 1 of both halves.
+    got = values.permute(0, 1, 2, 4, 5, 3, 6).reshape(8, 2, 8, 32, 8)
+    expected = raw.view(8, 2, 2, 8, 8, 16).permute(0, 2, 3, 1, 5, 4)
+    assert torch.equal(got, expected.reshape_as(got))
+
+
+def test_guards(kernel):
+    mod = qkv(kernel)
+    with pytest.raises(ValueError):
+        mod.QKV(torch.zeros(1), None)
+    with pytest.raises(ValueError):
+        mod.select(
+            SimpleNamespace(
+                model=SimpleNamespace(
+                    language_model=SimpleNamespace(
+                        layers=[], hyper_connection_mixer=object()
+                    )
+                )
+            )
+        )
+
+
+def test_all_raw_words_and_prompt(gb10, same):
+    mod = qkv(gb10)
+    binding = mod.qualify(torch.device("cuda:0"))
+    raw = torch.full(mod.QKV.shape, 0.015625, dtype=torch.bfloat16, device="cuda")
+    raw.view(torch.int16).view(-1)[:65536] = torch.arange(65536, device="cuda").short()
+    w = mod.QKV(raw, binding)
+    assert w.tiles.literals.numel() > 0
+    same(gb10.kernels.unpack(w), raw)
+    assert w.nbytes == sum(t.nbytes for t in w.buffers())
+
+
+def test_ordered_linear_and_guards(gb10, same):
+    from contextlib import ExitStack
+
+    mod = qkv(gb10)
+    binding = mod.qualify(torch.device("cuda:0"))
+    raw = torch.randn(mod.QKV.shape, device="cuda", dtype=torch.bfloat16) / 64
+    raw[:, 1, ::3].zero_()
+    packed = mod.QKV(raw, binding)
+    projection = gb10.PackedLinear(packed)
+    matrix = raw.view(mod.M, mod.K)
+    x = torch.randn(16, 1, mod.K, device="cuda", dtype=torch.bfloat16)
+    expected = torch.cat([torch.nn.functional.linear(v, matrix) for v in x.split(1)])
+    same(projection(x[:1]), expected[:1])
+    for n in range(1, 17):
+        same(gb10.pairs.project(binding, x[:n], packed), expected[:n])
+    prompt = torch.nn.functional.linear(x, matrix)
+    same(projection(x), prompt)
+    with ExitStack() as stack:
+        assert gb10.dense.retain_prefill([projection], stack) == raw.nbytes
+        same(projection(x), prompt)
+    assert not hasattr(projection, "_gb10_prompt_weight")
+    for bad in (x[:0], x.float(), x.cpu(), x[..., :-1], x[::2], x.repeat(2, 1, 1)):
+        with pytest.raises(ValueError):
+            packed.linear(bad)
+    assert projection._storage == projection._signature()
+    packed.tiles.high = packed.tiles.high.clone()
+    assert projection._storage != projection._signature()
+    with pytest.raises(RuntimeError):
+        projection(x)

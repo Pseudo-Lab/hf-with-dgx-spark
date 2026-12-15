@@ -270,3 +270,81 @@ def test_wide_evaluation_requires_packed_experts():
         rust_check.placement(row, control, False, wide=True)
     with pytest.raises(ValueError):
         rust_check.placement(row | {"depth": 5}, control, True, wide=True)
+
+
+@pytest.mark.parametrize("i", range(8))
+def test_head_and_qkv(monkeypatch, i):
+    control, row = sample()
+    assert check.GROUPED_INDEX == 271173632
+    key = check.ORDER[i]
+    assert check.settings(key, False, True) == (True, [8, 4], 7)
+    with pytest.raises(ValueError):
+        check.settings(key, True, True)
+    native = {
+        "matrices": 30,
+        "bits": 12,
+        "bytes": check.QKV_WEIGHTS * 49 // 32 + 128,
+        "side": 128,
+    }
+    rust = {
+        "matrices": 30,
+        "bits": 11,
+        "bytes": check.QKV_WEIGHTS * 23 // 16 + 64,
+        "side": 64,
+    }
+    grouped = key in ("B", "C")
+    layout = rust if key in ("C", "D") else native
+    row.update(
+        run=i,
+        method=key,
+        depth=7,
+        switch_s=int(i == 0),
+        qkv_s=int(i in (2, 6)),
+        qkv=layout,
+        index_bytes=check.GROUPED_INDEX if grouped else check.greedy.INDEX_BYTES,
+        screen_bits=4 if grouped else 5,
+        prefill_bytes=check.greedy.RESIDENT,
+    )
+    row["storage"]["total"] += layout["bytes"] - native["bytes"]
+    monkeypatch.setattr(check.community, "public", lambda x: None)
+    monkeypatch.setattr(check.history, "compare_public", lambda *args: None)
+    monkeypatch.setattr(check.history, "proposals", lambda *args, **kwargs: None)
+    check.check_run(row, i, control, {"public": {}}, native_qkv=native)
+    for edit in (
+        {"depth": 5},
+        {"qkv_s": 1 - row["qkv_s"]},
+        {"qkv": dict(layout, side=layout["side"] + 1)},
+        {"qkv": dict(layout, matrices=20)},
+        {"screen_bits": 9 - row["screen_bits"]},
+        {"index_bytes": row["index_bytes"] - 8192},
+        {"storage": dict(row["storage"], total=row["storage"]["total"] + 1)},
+    ):
+        with pytest.raises(ValueError):
+            check.check_run(row | edit, i, control, {"public": {}}, native_qkv=native)
+
+
+def test_joint_evaluation_metadata():
+    import rust_check
+
+    control, row = sample()
+    n = check.QKV_WEIGHTS
+    row.update(
+        qkv_native={
+            "matrices": 30,
+            "bits": 12,
+            "bytes": n * 49 // 32 + 128,
+            "side": 128,
+        },
+        qkv={"matrices": 30, "bits": 11, "bytes": n * 23 // 16 + 64, "side": 64},
+        draft="mtp-w8a8-w4a8",
+        switch_s=1,
+        depth=7,
+        screen_bits=4,
+    )
+    row["storage"]["total"] += row["qkv"]["bytes"] - row["qkv_native"]["bytes"]
+    rust_check.placement(row, control, True, wide=True, head_qkv=True)
+    for bad in ({"screen_bits": 5}, {"depth": 5}, {"qkv": row["qkv_native"]}):
+        with pytest.raises(ValueError):
+            rust_check.placement(row | bad, control, True, wide=True, head_qkv=True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row, control, True, wide=True)

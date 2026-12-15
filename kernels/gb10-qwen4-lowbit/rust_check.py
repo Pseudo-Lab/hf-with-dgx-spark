@@ -94,14 +94,26 @@ def detail(data, labels, *, wide=False):
     }
 
 
-def placement(data, target, experts, *, wide=False):
+def placement(data, target, experts, *, wide=False, head_qkv=False):
     ev.check(
         data.get("depth", 5) == (7 if wide else 5) and (experts or not wide),
         "Wrong MTP policy",
     )
+    ev.check(
+        ("qkv" in data) == head_qkv
+        and ("qkv_native" in data) == head_qkv
+        and ("screen_bits" in data) == head_qkv
+        and (not head_qkv or (wide and data["screen_bits"] == 4)),
+        "Mismatched QKV and screening options",
+    )
     if experts:
+        storage = expert_check.footprint(True, target["model_bytes"])
+        if head_qkv:
+            expert_check.check_qkv(data["qkv_native"], False)
+            expert_check.check_qkv(data["qkv"], True)
+            storage["total"] += data["qkv"]["bytes"] - data["qkv_native"]["bytes"]
         ev.check(
-            data["storage"] == expert_check.footprint(True, target["model_bytes"])
+            data["storage"] == storage
             and data["draft"] == "mtp-w8a8-w4a8"
             and data["projection_bits"] == expert_check.METHODS["C"][1]
             and data["packed_layers"] == 4
@@ -124,11 +136,22 @@ def placement(data, target, experts, *, wide=False):
         )
 
 
-def validate(data, ref, target, original, prior, *, git, experts=False, wide=False):
+def validate(
+    data,
+    ref,
+    target,
+    original,
+    prior,
+    *,
+    git,
+    experts=False,
+    wide=False,
+    head_qkv=False,
+):
     retrieval_check.provenance(
         data, ref, PACKED if experts else SOURCES, git, builds=search_check.BUILDS
     )
-    placement(data, target, experts, wide=wide)
+    placement(data, target, experts, wide=wide, head_qkv=head_qkv)
     ev.check(
         data["control"] == original["verified"]
         and data["prior"] == prior["verified"]
@@ -136,7 +159,8 @@ def validate(data, ref, target, original, prior, *, git, experts=False, wide=Fal
         and data["profile"] == "lossless-plus"
         and data["weights"] == ev.fingerprint(target["weights"])
         and data["model_bytes"] == target["model_bytes"]
-        and data["index_bytes"] == greedy_check.INDEX_BYTES
+        and data["index_bytes"]
+        == (expert_check.GROUPED_INDEX if head_qkv else greedy_check.INDEX_BYTES)
         and data["prefill_bytes"] == greedy_check.RESIDENT
         and data["traces"] == ev.fingerprint(ref["traces"]),
         "Unpaired model or run",
@@ -144,9 +168,13 @@ def validate(data, ref, target, original, prior, *, git, experts=False, wide=Fal
     return detail(data, original["results"], wide=wide)
 
 
-def compare(data, controls, response, *, git, experts=False, wide=False):
+def compare(
+    data, controls, response, *, git, experts=False, wide=False, head_qkv=False
+):
     ref, target, original, prior = controls
-    result = validate(data, *controls, git=git, experts=experts, wide=wide)
+    result = validate(
+        data, *controls, git=git, experts=experts, wide=wide, head_qkv=head_qkv
+    )
     key = "rates"
     summary = {}
     for source, record, model in [
@@ -185,7 +213,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Check the seven-proposal W8A8/W4A8 evaluation",
     )
+    p.add_argument(
+        "--head-qkv",
+        action="store_true",
+        help="Check wide MTP with grouped W4 screening and CUDA Rust QKV",
+    )
     a = p.parse_args()
+    if a.head_qkv:
+        a.wide = True
+        if a.folder == DEST:
+            a.folder = ev.OUT.parent / "head-qkv-evaluation"
     if a.wide:
         a.experts = True
         if a.folder == DEST:
@@ -199,6 +236,7 @@ if __name__ == "__main__":
         git=a.git,
         experts=a.experts,
         wide=a.wide,
+        head_qkv=a.head_qkv,
     )
     text = json.dumps(summary, indent=2, allow_nan=False) + "\n"
     f = a.folder / "summary.json"

@@ -15,7 +15,7 @@ unsafe fn combine<const N: u32>(s: f32) -> f32 {
     s + v
 }
 #[inline(always)]
-unsafe fn finish(s: f32) -> u16 {
+pub(super) unsafe fn finish(s: f32) -> u16 {
     bf(combine::<1>(combine::<2>(combine::<4>(combine::<8>(s)))))
 }
 #[inline(always)]
@@ -29,7 +29,7 @@ unsafe fn hi(h: u32, base: u32) -> u32 {
     (base.wrapping_add(t & 0x07070707)) | ((t & 0x08080808) << 4)
 }
 #[inline(always)]
-unsafe fn mac2(a: f32, b: f32, w: f32, s: f32, t: f32) -> (f32, f32) {
+pub(super) unsafe fn mac2(a: f32, b: f32, w: f32, s: f32, t: f32) -> (f32, f32) {
     let c: f32;
     let d: f32;
     asm!("{{ .reg .b64 x, y, z, rs;",
@@ -110,6 +110,8 @@ macro_rules! each {
         }
     }};
 }
+
+pub(super) use {each, each4};
 
 #[inline(always)]
 unsafe fn scale16(h: u16) -> f32 {

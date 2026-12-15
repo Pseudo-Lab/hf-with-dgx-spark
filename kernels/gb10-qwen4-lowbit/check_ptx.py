@@ -63,6 +63,7 @@ EXPECTED = {
         "exp_pack": 4,
         "exp_side": 4,
         "exp_restore": 4,
+        **{f"qkv_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 16)},
         "exp_up": 6,
         "exp_down": 6,
         **{

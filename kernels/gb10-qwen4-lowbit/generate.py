@@ -87,12 +87,13 @@ def options(api, model, args):
         and all(type(v) is int and v in (4, 8) for v in mtp_bits)
     ):
         raise ValueError("Packed MTP requires a Rust draft and two widths of 4 or 8")
-    if getattr(args, "rust_experts", False):
-        if not accelerated or args.profile != "lossless-plus":
-            raise ValueError("Rust experts require the lossless-plus stream decoder")
-        api.prepare_(model, rust_experts=True)
-    elif accelerated:
-        api.prepare_(model)
+    lossless = {
+        key: True for key in ("rust_experts", "rust_qkv") if getattr(args, key, False)
+    }
+    if lossless and (not accelerated or args.profile != "lossless-plus"):
+        raise ValueError("Rust projections require the lossless-plus stream decoder")
+    if accelerated:
+        api.prepare_(model, **lossless)
     else:
         api.interleave_(model)
     draft = None
@@ -203,6 +204,7 @@ def concurrent(runner, tok, inputs, args):
                     screen_head=args.screen_head,
                     screen_bits=args.screen_bits,
                     rust_experts=args.rust_experts,
+                    rust_qkv=args.rust_qkv,
                     prefill_bytes=getattr(runner, "prefill_bytes", 0),
                     text=text,
                 )
@@ -305,6 +307,11 @@ def main():
         help="Use lossless 11.5-bit expert tiles plus a literal table (GB10 stream)",
     )
     parser.add_argument(
+        "--rust-qkv",
+        action="store_true",
+        help="Keep exact linear-attention QKV projections in lossless CUDA Rust tiles",
+    )
+    parser.add_argument(
         "--rust-draft",
         action="store_true",
         help="Use CUDA Rust W1A8 vocabulary search for MTP or DFlash2 proposals.",
@@ -358,10 +365,12 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
-    if args.rust_experts and (
+    if (args.rust_experts or args.rust_qkv) and (
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
-        parser.error("Use --rust-experts with the lossless-plus stream decoder")
+        parser.error(
+            "Use --rust-experts or --rust-qkv with the lossless-plus stream decoder"
+        )
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
@@ -430,6 +439,7 @@ def main():
                     "screen_bits": args.screen_bits,
                     "rust_draft": args.rust_draft,
                     "rust_experts": args.rust_experts,
+                    "rust_qkv": args.rust_qkv,
                     "dflash_bits": args.dflash_bits,
                     "mtp_bits": args.mtp_bits,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),

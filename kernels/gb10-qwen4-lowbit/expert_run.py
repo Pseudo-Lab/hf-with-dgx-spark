@@ -1,6 +1,7 @@
 """Matched two-factor GB10 study. All four cells must reproduce the BF16 target."""
 
 import argparse
+import importlib
 from pathlib import Path
 
 import kernels
@@ -60,6 +61,48 @@ def switch(api, model, to_rust):
         experts._storage = experts._signature()
 
 
+def qkv_modules(model):
+    return [
+        block.linear_attn.in_proj_qkv
+        for block in model.model.language_model.layers
+        if block.layer_type == "linear_attention"
+    ]
+
+
+def qkv_size(model):
+    matrices = [op.packed for op in qkv_modules(model)]
+    ev.check(
+        len(matrices) == 30 and len({w.bits for w in matrices}) == 1,
+        "Expected one layout for 30 QKV matrices",
+    )
+    return {
+        "bits": matrices[0].bits,
+        "matrices": len(matrices),
+        "bytes": sum(w.nbytes for w in matrices),
+        "side": sum(getattr(w, "tiles", w).literals.nbytes for w in matrices),
+    }
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def switch_qkv(api, model, to_rust):
+    if to_rust:
+        mod = importlib.import_module(api.__name__ + ".qkv")
+        mod.convert(*mod.select(model))
+        return
+    for op in qkv_modules(model):
+        ev.check(op.packed.bits == 11, "Expected QKV tiles")
+        raw = op.packed.restore()
+        packed = api.lossless.encode(raw)
+        api.lanes.transform(packed)
+        if not torch.equal(
+            raw.view(torch.int16), api.kernels.unpack(packed).view(torch.int16)
+        ):
+            raise RuntimeError("QKV rollback changed a BF16 value")
+        op.packed = packed
+        op._storage = op._signature()
+
+
 def verify(api, model, a, control):
     result = verify_weights.verify(api, model, a.root, a.private, lossless=True)
     study.equal(result, control["weights"], "Original model including experts")
@@ -80,7 +123,7 @@ def run(a):
         profile=a.profile,
         baseline=plain["verified"],
         runs=[],
-        study="wide" if a.wide else "storage",
+        study="head-qkv" if a.head_qkv else "wide" if a.wide else "storage",
         audit_method="B" if a.wide else "C",
     )
     api, rust, att, rms = [kernels.get_local_kernel(p / "build") for p in builds]
@@ -90,14 +133,25 @@ def run(a):
     model = accelerated.new_model(api, a, control, data)
     start_size = sizes(model)
     old = False
+    old_qkv = False
+    if a.head_qkv:
+        data["qkv_native"] = qkv_size(model)
     for i, key in enumerate(check.ORDER):
-        experts, bits, depth = check.settings(key, a.wide)
+        experts, bits, depth = check.settings(key, a.wide, a.head_qkv)
         conversion = 0
         if experts != old:
             t = r.clock()
             switch(api, model, experts)
             conversion = (r.clock() - t) / 1e9
             old = experts
+            accelerated.release()
+        qkv_s = 0
+        screen_bits = check.head_bits(key) if a.head_qkv else 5
+        if a.head_qkv and check.rust_qkv(key) != old_qkv:
+            t = r.clock()
+            old_qkv = check.rust_qkv(key)
+            switch_qkv(api, model, old_qkv)
+            qkv_s = (r.clock() - t) / 1e9
             accelerated.release()
         storage = sizes(model)
         if not experts:
@@ -123,6 +177,8 @@ def run(a):
                 isinstance(m, rust.DraftVector) for m in draft.network.modules()
             ),
         }
+        if a.head_qkv:
+            row.update(qkv_s=qkv_s, qkv=qkv_size(model), screen_bits=screen_bits)
         print("starting", i, key, storage, row["draft_bytes"], flush=True)
         t = r.clock()
         with (
@@ -135,7 +191,8 @@ def run(a):
                 accelerated=True,
                 draft=draft,
                 screen_head=True,
-                retain_prefill=a.wide,
+                screen_bits=screen_bits,
+                retain_prefill=a.wide or a.head_qkv,
                 capacity=2048,
             ) as runner,
         ):
@@ -166,10 +223,19 @@ def run(a):
     if old:
         switch(api, model, False)
         study.equal(sizes(model), start_size, "Reversible expert packing")
+    if a.head_qkv:
+        study.equal(qkv_size(model), data["qkv_native"], "Reversible QKV storage")
     data["weights_native"] = verify(api, model, a, control)
     switch(api, model, True)
-    study.equal(sizes(model), data["runs"][1]["storage"], "Reconverted expert storage")
-    _, bits, depth = check.settings(data["audit_method"], a.wide)
+    if a.head_qkv:
+        switch_qkv(api, model, True)
+        study.equal(qkv_size(model), data["runs"][2]["qkv"], "Reconverted QKV storage")
+    study.equal(
+        sizes(model),
+        data["runs"][2 if a.head_qkv else 1]["storage"],
+        "Reconverted storage",
+    )
+    _, bits, depth = check.settings(data["audit_method"], a.wide, a.head_qkv)
     draft = api.load_mtp(
         a.root,
         depth=depth,
@@ -187,7 +253,8 @@ def run(a):
             accelerated=True,
             draft=draft,
             screen_head=True,
-            retain_prefill=a.wide,
+            screen_bits=4 if a.head_qkv else 5,
+            retain_prefill=a.wide or a.head_qkv,
             capacity=2048,
         ) as runner,
     ):
@@ -196,7 +263,7 @@ def run(a):
     accelerated.release()
     data["weights_rust"] = verify(api, model, a, control)
     data["verified"] = ev.fingerprint(data)
-    check.analyze(data, *previous, git=True, wide=a.wide)
+    check.analyze(data, *previous, git=True, wide=a.wide, head_qkv=a.head_qkv)
     r.save(path, data)
 
 
@@ -204,7 +271,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("root", "records", "private", "prior", "public", "folder"):
         parser.add_argument(key, type=Path)
-    parser.add_argument(
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--head-qkv",
+        action="store_true",
+        help="Compare W4 screening and lossless QKV tiles",
+    )
+    group.add_argument(
         "--wide",
         action="store_true",
         help="Compare five and seven MTP proposals at two Q/O precisions",

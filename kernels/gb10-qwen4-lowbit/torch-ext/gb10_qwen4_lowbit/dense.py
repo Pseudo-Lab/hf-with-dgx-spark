@@ -61,6 +61,8 @@ def tiled(m, k):
 
 
 def gemv(x, w):
+    if w.bits == 11:
+        return w.linear(x)
     if getattr(w, "lane_words", False):
         return lanes.gemv(x, w)
     n, m, k = w.shape
@@ -133,7 +135,7 @@ class PackedLinear(torch.nn.Module):
             w.shape,
             getattr(w, "lane_words", False),
             getattr(w, "fragment_words", False),
-            tuple(id(t) for t in w._buffers.values()),
+            tuple(id(t) for t in getattr(w, "tiles", w)._buffers.values()),
         )
 
     def forward(self, input):
@@ -256,7 +258,7 @@ def interleave_(model):
             continue
         m, k = module.out_features, module.in_features
         w = module.packed
-        if (m, k) in HYPER or getattr(w, "lane_words", False):
+        if (m, k) in HYPER or getattr(w, "lane_words", False) or w.bits == 11:
             continue
         if module._signature() != module._storage or not supported(w.low.device):
             raise ValueError("Use the original GB10 layout before capture")
@@ -270,7 +272,7 @@ def interleave_(model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def prepare_(model, *, rust_experts=False):
+def prepare_(model, *, rust_experts=False, rust_qkv=False):
     """Interleave an extended, already-packed checkpoint before graph capture."""
     from . import fragments, loss_frag
     from .model import interleave_experts_
@@ -293,7 +295,15 @@ def prepare_(model, *, rust_experts=False):
             selected.append(op)
     if len(selected) != 162:
         raise ValueError("Expected 81 pairs of hyper-connection projections")
+    if type(rust_qkv) is not bool:
+        raise ValueError("Use a boolean Rust QKV selection")
+    if rust_qkv:
+        from . import qkv
+
+        qkv_ops, binding = qkv.select(model)
     interleave_experts_(model, rust_experts=rust_experts)
+    if rust_qkv:
+        qkv.convert(qkv_ops, binding)
     interleave_(model)
     for op in selected:
         w = op.packed

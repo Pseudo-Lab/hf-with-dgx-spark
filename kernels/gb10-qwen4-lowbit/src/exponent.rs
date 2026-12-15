@@ -167,10 +167,10 @@ pub unsafe extern "ptx-kernel" fn exp_side(
 // Sequence every escape in the same order as the encoder. Two groups
 // of eight 4-byte codes use three u32 each. No BF16 arithmetic on storage.
 #[derive(Copy, Clone)]
-struct Data {
-    low: *const u32,
-    high: *const u32,
-    side: *const u32,
+pub(super) struct Data {
+    pub(super) low: *const u32,
+    pub(super) high: *const u32,
+    pub(super) side: *const u32,
 }
 
 impl Data {
@@ -178,7 +178,7 @@ impl Data {
     // three accumulators and uses a loop over two half tiles to save registers.
     // Decode needs both halves in flight to hide the exponent load.
     #[inline(always)]
-    unsafe fn tile(
+    pub(super) unsafe fn tile(
         self,
         g: u32,
         lane: u32,

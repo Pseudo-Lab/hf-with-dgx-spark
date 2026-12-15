@@ -311,3 +311,20 @@ def test_invalid_screen(monkeypatch, flags):
     with pytest.raises(SystemExit) as error:
         generate.main()
     assert error.value.code == 2
+
+
+@pytest.mark.parametrize("experts", [False, True])
+def test_qkv_mode(experts):
+    api = kernel()
+    model = SimpleNamespace(_gb10_dense="extended")
+    args = config(rust_qkv=True, profile="lossless-plus", rust_experts=experts)
+    generate.options(api, model, args)
+    expected = {"rust_qkv": True}
+    if experts:
+        expected["rust_experts"] = True
+    api.prepare_.assert_called_once_with(model, **expected)
+    for engine, profile in (("classic", "lossless-plus"), ("stream", "compact-fast")):
+        with pytest.raises(ValueError, match="lossless-plus"):
+            generate.options(
+                kernel(), model, config(engine, rust_qkv=True, profile=profile)
+            )
