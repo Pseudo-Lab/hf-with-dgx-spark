@@ -54,7 +54,10 @@ def load_model(checkpoint):
     # the OS can reclaim unused pages. Qwen4 explicitly supports a CPU lookup.
     table = model.model.language_model.layers[1].ple.ple_embedding.ngram_embedding
     shape = table.weight.shape
-    with tempfile.TemporaryDirectory(dir=ROOT / ".local") as tmp:
+    # Other validation entry points also call load_model in clean checkouts.
+    staging = ROOT / ".local"
+    staging.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=staging) as tmp:
         path = Path(tmp) / "ngram.bf16"
         with path.open("wb") as file:
             table.weight.detach().view(torch.uint8).numpy().tofile(file)
@@ -280,7 +283,6 @@ def load_runtime():
             ],
         )
     )
-    (ROOT / ".local").mkdir(exist_ok=True)
     tokenizer = AutoTokenizer.from_pretrained(
         checkpoint / "tokenizer-compat", local_files_only=True
     )
