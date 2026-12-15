@@ -13,11 +13,11 @@ pub unsafe extern "ptx-kernel" fn act128(x: *const u16, q: *mut u8, step: *mut f
 }
 
 #[inline(always)]
-unsafe fn shared(addr: u32, a: f32) {
+pub(super) unsafe fn shared(addr: u32, a: f32) {
     asm!("st.shared.f32 [{p}],{x};",p=in(reg32)addr,x=in(reg32)a,options(nostack));
 }
 #[inline(always)]
-unsafe fn fetch(addr: u32) -> f32 {
+pub(super) unsafe fn fetch(addr: u32) -> f32 {
     let a: f32;
     asm!("ld.shared.f32 {x},[{addr}];",addr=in(reg32)addr,x=out(reg32)a,options(nostack));
     a
@@ -26,7 +26,7 @@ unsafe fn fetch(addr: u32) -> f32 {
 #[inline(always)]
 // Two signed nibbles become signed bytes scaled by 16; the host
 // divides the W4 scale by 16. No sign extension or lookup table.
-unsafe fn packed<const B: u32>(ptr: *const u32, offset: u32) -> [u32; 4] {
+pub(super) unsafe fn packed<const B: u32>(ptr: *const u32, offset: u32) -> [u32; 4] {
     let (a, b): (u32, u32);
     if B == 8 {
         let (c, d): (u32, u32);

@@ -220,3 +220,38 @@ def test_expert_mode():
             generate.options(
                 kernel(), model, config(engine, rust_experts=True, profile=profile)
             )
+
+
+@pytest.mark.parametrize("bits", [(8, 4), [4, 4], (8, 8), (4, 8)])
+def test_packed_mtp(monkeypatch, bits):
+    api = kernel()
+    target = SimpleNamespace(_gb10_dense="extended")
+    mod = object()
+    monkeypatch.setattr(generate, "package", lambda name: mod)
+    actual = generate.options(
+        api, target, config(mtp="auto", rust_draft=True, mtp_bits=bits)
+    )
+    api.prepare_.assert_called_once_with(target)
+    api.load_mtp.assert_called_once_with(
+        Path("target"), depth=5, adaptive=True, binary=mod, projection_bits=tuple(bits)
+    )
+    assert actual["draft"] is api.load_mtp.return_value
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"mtp": 2, "mtp_bits": [4, 8]},
+        {"rust_draft": True, "mtp_bits": [4, 8], "dflash": Path("draft")},
+        {"rust_draft": True, "mtp_bits": [8], "mtp": "auto"},
+        {"rust_draft": True, "mtp_bits": 4, "mtp": 1},
+        {"rust_draft": True, "mtp_bits": (8, True), "mtp": 1},
+        {"rust_draft": True, "mtp_bits": (2, 4), "mtp": 3},
+    ],
+)
+def test_incompatible_mtp_mode(params):
+    api = kernel()
+    target = SimpleNamespace(_gb10_dense="extended")
+    with pytest.raises(ValueError, match="Packed MTP"):
+        generate.options(api, target, config(**params))
+    api.prepare_.assert_not_called()

@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 
 def test_describe_api():
     build = Path(__file__).resolve().parents[1] / "build" / "torch-cuda"
@@ -16,12 +18,11 @@ def test_describe_api():
     assert args[1]["kind"] == "KEYWORD_ONLY" and args[1]["default"] == "256"
 
 
-def test_block_api():
+@pytest.mark.parametrize("name", ["prepare_block_linear", "prepare_mtp_projection"])
+def test_block_api(name):
     root = Path(__file__).resolve().parents[1] / "build" / "torch-cuda"
     manifest = json.loads((root / "symbols.json").read_text())
-    entry = next(
-        s for s in manifest["functions"] if s["name"] == "prepare_block_linear"
-    )
+    entry = next(s for s in manifest["functions"] if s["name"] == name)
     assert entry["kind"] == "function"
     args = entry["signature"]["parameters"]
     assert [a["name"] for a in args] == ["weight", "bits"]

@@ -25,6 +25,11 @@ EXPECTED = {
     BINARY: {
         "act128": 3,
         **{
+            f"vec_{op}_{b}_{nw}": 6
+            for op, nw in (("q", 4), ("o", 8), ("up", 4), ("down", 2))
+            for b in (4, 8)
+        },
+        **{
             f"block{k}_{b}_{warps}": 5
             for k, warps in ((2048, 4), (2048, 8), (6144, 8))
             for b in (4, 8)
@@ -159,7 +164,11 @@ def verify_build(root, source):
 def verify_api(name, metadata, index):
     """Check the entry points that people can find via kernels describe-api."""
     expected = {
-        BINARY: {"prepare_binary_draft", "prepare_block_linear"},
+        BINARY: {
+            "prepare_binary_draft",
+            "prepare_block_linear",
+            "prepare_mtp_projection",
+        },
         ATTENTION: {"decode_attention", "optimize"},
         LOWBIT: {"decoder", "prepare_", "load_lossless", "load_mtp", "load_quantized"},
     }

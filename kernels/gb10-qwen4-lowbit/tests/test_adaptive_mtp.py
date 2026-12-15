@@ -85,3 +85,60 @@ def test_actual_proposals():
     del row["drafted"]
     with pytest.raises(ValueError):
         greedy_check.coverage([row], 5, True)
+
+
+@pytest.mark.parametrize("widths", [(4, 8), (8, 4), (4, 4), (8, 8)])
+def test_compress_mtp(kernel, widths):
+    class Packed(torch.nn.Module):
+        def __init__(self, tensor, *, bits):
+            super().__init__()
+            self.register_buffer("codes", tensor.clone())
+            self.bits = bits
+            self.eval()
+
+    layer = torch.nn.Module()
+    layer.self_attn = torch.nn.Module()
+    layer.mlp = torch.nn.Module()
+    layer.mlp.experts = torch.nn.Module()
+    for i, name in enumerate(("q_proj", "o_proj", "k_proj", "v_proj")):
+        setattr(layer.self_attn, name, torch.nn.Linear(4, i + 1, bias=False))
+    for name in ("gate", "shared_expert", "shared_expert_gate"):
+        setattr(layer.mlp, name, torch.nn.Linear(4, 4, bias=False))
+    for key in ("gate_up_proj", "down_proj"):
+        layer.mlp.experts.register_buffer(key, torch.randn(4, 2, 4))
+    m = layer.mlp
+    before = layer.state_dict()
+    mod = SimpleNamespace(prepare_mtp_projection=Packed)
+    kernel.draft._compress_mtp(layer, mod, widths)
+    for name, part in (
+        ("q_proj", layer.self_attn.q_proj),
+        ("o_proj", layer.self_attn.o_proj),
+    ):
+        assert isinstance(part, Packed) and part.bits == widths[0]
+        assert torch.equal(part.codes, before["self_attn." + name + ".weight"])
+    for name, part in (
+        ("gate_up_proj", layer.mlp.experts.up),
+        ("down_proj", layer.mlp.experts.down),
+    ):
+        assert isinstance(part, Packed) and part.bits == widths[1]
+        assert torch.equal(part.codes, before["mlp.experts." + name])
+    assert layer.mlp.gate is m.gate
+    assert layer.mlp.shared_expert is m.shared_expert
+    assert layer.mlp.shared_expert_gate is m.shared_expert_gate
+    for name in ("k_proj", "v_proj"):
+        assert torch.equal(
+            getattr(layer.self_attn, name).weight,
+            before["self_attn." + name + ".weight"],
+        )
+    assert not any("gate_up_proj" in key for key in layer.state_dict())
+    with pytest.raises(ValueError, match="one position"):
+        layer.mlp(torch.empty(1, 2, 2048), None)
+    with pytest.raises(ValueError, match="Packed MTP"):
+        kernel.load_mtp(None, projection_bits=widths)
+
+
+@pytest.mark.parametrize("bits", [4, (4,), (4, 8, 4), (4, 0), (True, 8), (8, 8.0)])
+def test_bad_mtp_bits(kernel, bits):
+    mod = SimpleNamespace(prepare_mtp_projection=object, BinaryDraft=object)
+    with pytest.raises(ValueError, match="Packed MTP"):
+        kernel.load_mtp(None, projection_bits=bits, binary=mod)

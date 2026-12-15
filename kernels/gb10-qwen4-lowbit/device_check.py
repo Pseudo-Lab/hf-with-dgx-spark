@@ -59,6 +59,27 @@ def block_cases(block, context, index, launch):
             )
 
 
+def vector_cases(binary, context, index, launch):
+    # Allocate two tiny output tiles for each entry point. Use the front
+    # of expert 0 for both routed calls. GPU unit tests also take ID 255.
+    code = binary.block._kernels(context, index)
+    for shape, (tag, warps, n) in binary.vector._SHAPES.items():
+        k = shape[-1]
+        q = output(n, k, dtype=torch.int8)
+        sx = output(n, k // 128, dtype=torch.float32)
+        launch(code["act128"], sx.numel() // 4, 128, tensor(n, k), q, sx)
+        ids = torch.zeros(8, dtype=torch.int64, device="cpu").cuda()
+        for bits in (4, 8):
+            w, sw = (
+                v.cuda()
+                for v in binary.block._pack(
+                    torch.randn(32, k, dtype=torch.bfloat16, device="cpu"), bits
+                )
+            )
+            fn = binary.vector._resolve(context, index, f"vec_{tag}_{bits}_{warps}")
+            launch(fn, 2, warps * 32, w, sw, q, sx, output(32), ids)
+
+
 def routing(front, context, index, launch):
     binding = (*front._functions(context, index), launch)
     # An expert shared by all rows produces two jobs above width eight.
@@ -312,6 +333,7 @@ def main():
     context = int(att._checked(cu.cuCtxGetCurrent()))
     binary_cases(binary.dispatch, context, index, att._launch)
     block_cases(binary.block, context, index, att._launch)
+    vector_cases(binary, context, index, att._launch)
     print("binary complete", flush=True)
     routing(low.front, context, index, low.front._launch)
     print("routing complete", flush=True)
