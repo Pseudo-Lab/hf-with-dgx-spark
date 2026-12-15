@@ -116,11 +116,36 @@ def _body(group):
     parts = group.parts
     values, angles = zip(*(_start(p) for p in parts), strict=True)
     for i, layer in enumerate(runner.text.layers):
-        stages = _step(parts, i, layer, values, angles)
+        if len(group.stripes) == 1:
+            stages = _step(parts, i, layer, values, angles)
+        else:
+            stages = (
+                entry
+                for span in group.stripes
+                for entry in _step(parts[span], i, layer, values[span], angles[span])
+            )
         xs, inputs, weights = zip(*stages, strict=True)
-        outputs = moe.independent(
-            layer.mlp, inputs, runner.tables, runner.front, runner.gate_kv
-        )
+        if len(group.stripes) == 1:
+            outputs = moe.independent(
+                layer.mlp, inputs, runner.tables, runner.front, runner.gate_kv
+            )
+        elif not group.combine_experts:
+            outputs = [
+                out
+                for span in group.stripes
+                for out in moe.independent(
+                    layer.mlp, inputs[span], runner.tables, runner.front, runner.gate_kv
+                )
+            ]
+        else:
+            outputs = moe.many(
+                layer.mlp,
+                inputs,
+                group.stripes,
+                runner.tables,
+                runner.front,
+                runner.gate_kv,
+            )
         values = [
             small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
         ]
@@ -134,7 +159,11 @@ def _body(group):
     if runner.head is not None:
         results = features
     else:
-        results = pairs.forward(runner.front, runner.model.lm_head, features)
+        results = [
+            t
+            for span in group.stripes
+            for t in pairs.forward(runner.front, runner.model.lm_head, features[span])
+        ]
     group.positions.add_(1)
     return torch.cat(results) if len(results) > 1 else results[0]
 
@@ -237,12 +266,59 @@ def _parts(width):
     return tuple(slice(i, min(i + span, width)) for i in range(0, width, span))
 
 
+def _layout(width):
+    """Group balanced dense projections, then split for per-slot attention.
+
+    A stripe contains one or two parts in the exact proportions expected by
+    Tensor.chunk(2). Different stripes can have different sizes. In particular
+    never split 17 into 16 + 1, as one row lacks a batch attention graph.
+    """
+    if type(width) is not int or not 2 <= width <= 64:
+        raise ValueError("Use 2..64 independent prompts")
+    count = (width + 15) // 16
+    size, extra = divmod(width, count)
+    parts, stripes = [], []
+    offset = 0
+    for i in range(count):
+        n = size + int(i < extra)
+        first = len(parts)
+        for span in _parts(n):
+            parts.append(slice(offset + span.start, offset + span.stop))
+        stripes.append(slice(first, len(parts)))
+        offset += n
+    return tuple(parts), tuple(stripes)
+
+
+def _wide_ready(runner):
+    from .exponent import Exponents
+
+    if (
+        runner.capacity != 2048
+        or runner.front is None
+        or not all(
+            type(x) is Exponents
+            for layer in runner.text.layers
+            for x in (layer.mlp.experts.up, layer.mlp.experts.down)
+        )
+    ):
+        raise ValueError(
+            "17..64 requests require lossless Rust experts and capacity 2048"
+        )
+
+
 class Batch:
     """Use inside the parent accelerated decoder's context, on its owning stream."""
 
-    def __init__(self, runner, width):
-        groups = _parts(width)
+    def __init__(self, runner, width, *, combine_experts=True):
+        groups, self.stripes = _layout(width)
+        # The internal control keeps four ordinary routers in a 64-slot graph.
+        if type(combine_experts) is not bool:
+            raise ValueError("Expected a Boolean expert grouping switch")
+        self.combine_experts = combine_experts
+        self.part_sizes = tuple(s.stop - s.start for s in groups)
         _available(runner)
+        if width > 16:
+            _wide_ready(runner)
         self.runner = runner
         self.width = width
         device = runner.device
@@ -281,7 +357,7 @@ class Batch:
         runner = self.runner
         if runner.head is None:
             return self.output
-        split = self.output.chunk(len(self.parts))
+        split = self.output.split(self.part_sizes)
         if full:
             scores = [target._linear(runner.model.lm_head, x) for x in split]
         elif len(split) == 1:

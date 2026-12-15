@@ -92,6 +92,7 @@ def _functions(context, index):
             "mid_down",
             "wide_up",
             "gather_jobs",
+            "gather_many",
             *pairs.NAMES,
             *exponent.NAMES,
             *qkv.NAMES,
@@ -105,21 +106,22 @@ def _gather(binding, labels):
     """Compress duplicate routes into m16n8k16 jobs, at most eight per warp.
 
     labels are produced by the private router. Widths above eight may have
-    more than eight requests for the same expert, requiring two jobs.
+    more than eight requests for the same expert, requiring up to eight jobs.
     """
     if not (
         labels.ndim == 2
         and labels.size(1) == 8
-        and 2 <= labels.size(0) <= 16
+        and 2 <= labels.size(0) <= 64
         and labels.dtype == torch.int64
         and labels.is_cuda
         and labels.is_contiguous()
         and not labels.is_neg()
     ):
-        raise ValueError("Expected 2..16 sets of eight contiguous expert IDs")
+        raise ValueError("Expected 2..64 sets of eight contiguous expert IDs")
     _, functions, launch = binding
     mapped = labels.new_empty((labels.numel(), 9), dtype=torch.int32)
-    launch(functions["gather_jobs"], labels.numel(), 32, labels, mapped)
+    name = "gather_jobs" if labels.size(0) <= 16 else "gather_many"
+    launch(functions[name], labels.numel(), 32, labels, mapped)
     return mapped
 
 
@@ -127,6 +129,16 @@ def _check_jobs(binding, device):
     # One expert is selected for all 16 requests, with another selected
     # for the last nine. The rest exercise tails and singleton groups.
     rows = [[255, 1 if t >= 7 else 2, *range(8 + 6 * t, 14 + 6 * t)] for t in range(16)]
+    wide = [
+        [255, 1 if t >= 7 else 2, *(8 + (6 * t + j) % 247 for j in range(6))]
+        for t in range(61)
+    ]
+    return _matches_slots(binding, device, rows) and _matches_slots(
+        binding, device, wide
+    )
+
+
+def _matches_slots(binding, device, rows):
     entries = {}
     flat = [e for row in rows for e in row]
     expected = [[-1] * 9 for _ in flat]

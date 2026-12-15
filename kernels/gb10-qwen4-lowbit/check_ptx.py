@@ -60,6 +60,7 @@ EXPECTED = {
         "mid_down": 8,
         "wide_up": 8,
         "gather_jobs": 2,
+        "gather_many": 2,
         "exp_pack": 4,
         "exp_side": 4,
         "exp_restore": 4,

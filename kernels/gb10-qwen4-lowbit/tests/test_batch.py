@@ -32,7 +32,7 @@ def test_split_request_order(kernel, width):
 
 def test_width_and_input_contract(kernel):
     batch = module(kernel)
-    for n in (1, True, 2.0, 0, -1, 17, 99):
+    for n in (1, True, 2.0, 0, -1, 65, 99):
         with pytest.raises(ValueError):
             batch.Batch(None, n)
     x = torch.tensor([[0, 248319]])
@@ -158,3 +158,43 @@ def test_incomplete_observations():
     for width in (9, 5, 0, 2.0, True):
         with pytest.raises(ValueError):
             check.groups(1, width)
+
+
+@pytest.mark.parametrize("width", range(2, 65))
+def test_preserve_all_slots_across_stripes(kernel, width):
+    batch = module(kernel)
+    parts, stripes = batch._layout(width)
+    expected = torch.arange(width)
+    values = [expected[span] for span in parts]
+    assert torch.equal(torch.cat(values), expected)
+    assert len(stripes) == (width + 15) // 16
+    assert all(2 <= len(x) <= 8 for x in values)
+    sizes = []
+    rebuilt = []
+    for stripe in stripes:
+        group = values[stripe]
+        slab = torch.cat(group)
+        assert 2 <= len(slab) <= 16
+        sizes.append(len(slab))
+        for x, y in zip(group, slab.chunk(len(group)), strict=True):
+            assert torch.equal(x, y)
+            rebuilt.append(y)
+    assert max(sizes) - min(sizes) <= 1
+    assert torch.equal(torch.cat(rebuilt), expected)
+    if width <= 16:
+        assert parts == batch._parts(width)
+
+
+def test_wide_requires_rust_and_short_cache(kernel):
+    batch = module(kernel)
+    for cache, front in [(4096, object()), (2048, None)]:
+        with pytest.raises(ValueError, match="lossless Rust"):
+            batch._wide_ready(SimpleNamespace(capacity=cache, front=front))
+    exps = SimpleNamespace(up=None, down=None)
+    block = SimpleNamespace(mlp=SimpleNamespace(experts=exps))
+    with pytest.raises(ValueError, match="lossless Rust"):
+        batch._wide_ready(
+            SimpleNamespace(
+                capacity=2048, front=object(), text=SimpleNamespace(layers=[block])
+            )
+        )

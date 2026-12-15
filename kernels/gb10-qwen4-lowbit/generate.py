@@ -131,6 +131,10 @@ def options(api, model, args):
 def grouped_conditions(args):
     if args.batch_size > 1 and (args.mtp or args.dflash or args.engine == "classic"):
         raise ValueError("Concurrent prompts use the stream engine without a draft")
+    if args.batch_size > 16 and (
+        not getattr(args, "rust_experts", False) or args.capacity != 2048
+    ):
+        raise ValueError("17..64 prompts require --rust-experts and --capacity 2048")
 
 
 def group_records(group, index, sources, outputs, arrivals, start, end):
@@ -170,12 +174,16 @@ def group_records(group, index, sources, outputs, arrivals, start, end):
 
 def concurrent(runner, tok, inputs, args):
     # The final group uses its own width. Do not pad, duplicate or cache prompts.
-    workers = {}
+    worker = None
+    prepared = 0
     for group, i in enumerate(range(0, len(inputs), args.batch_size)):
         xs = inputs[i : i + args.batch_size]
         width = len(xs)
-        if width > 1 and width not in workers:
-            workers[width] = runner.batch(width)
+        if width > 1 and width != prepared:
+            # Release the preceding group before allocating a shorter tail.
+            worker = None
+            worker = runner.batch(width)
+            prepared = width
         timer = Timer()
         torch.cuda.synchronize()
         start = perf_counter_ns()
@@ -184,7 +192,6 @@ def concurrent(runner, tok, inputs, args):
             outputs = [ids]
             arrivals = [round(t * 1e9) for t in timer.times[1:]]
         else:
-            worker = workers[width]
             outputs, _ = worker.generate(xs, args.max_new_tokens)
             arrivals = worker.arrivals
         torch.cuda.synchronize()
@@ -241,9 +248,10 @@ def main():
     parser.add_argument(
         "--batch-size",
         type=int,
-        choices=range(1, 17),
+        choices=range(1, 65),
+        metavar="1..64",
         default=1,
-        help="Group independent prompts in order without padding. No draft.",
+        help="Group prompts without a draft. Above 16, use --rust-experts with capacity 2048.",
     )
     parser.add_argument(
         "--engine",

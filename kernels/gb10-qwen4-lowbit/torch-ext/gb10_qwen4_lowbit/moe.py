@@ -211,6 +211,23 @@ def independent(op, rows, tables, binding, packed=None):
     return out.chunk(len(rows))
 
 
+def many(op, rows, stripes, tables, binding, packed=None):
+    """Share experts across 17..64 independent requests.
+
+    Keep each router and shared expert launch at its original width.
+    Flatten the resulting label lists in request order. Only the reads
+    of an expert's weights are shared across stripes, never the sums.
+    """
+    from . import front as rust
+
+    pieces = [torch.cat(rows[span]) for span in stripes]
+    routed = [_prepare(op, group, tables, packed) for group in pieces]
+    parts = [torch.cat(col) for col in zip(*routed, strict=True)]
+    mapped = rust._gather(binding, parts[-1])
+    out = _finish(op, torch.cat(pieces), tables, *parts, mapped)
+    return out.split([x.size(0) for x in rows])
+
+
 def _finish(op, x, tables, values, weights, gates, labels, mapped, *, proposal=False):
     n = x.size(0)
     silu, sigmoid, _ = tables
