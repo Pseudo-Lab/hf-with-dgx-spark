@@ -186,6 +186,8 @@ done
 | [RMSNormGated](../gb10-rmsnorm-gated/benchmarks/benchmark.py) | 32행과 8,192행에서 단일 실행 커널 | 정규화와 가중치 적용 직후 각각 BF16 반올림 |
 | [어텐션](../gb10-qwen4-attention/benchmarks/benchmark.py) | 길이 49·4,096의 단일 쿼리, 길이 4,097의 그룹 선택 | PyTorch SDPA, 네 헤드의 FP32 점수로 완성된 그룹을 최대 512개 선택하고 마지막 미완성 그룹까지 넣은 인과 마스크 |
 | [전문가](benchmarks/benchmark.py) | 한 위치의 무손실 두 종류와 W3·W4 게이트 및 업 투영 | 미리 선택한 전문가 8개의 BF16 가중치로 계산한 `torch.bmm`. W3·W4는 해당 형식으로 양자화했다가 복원한 가중치 |
+| [선형 어텐션과 공유 투영](benchmarks/benchmark.py) | QKV 3·16개 위치, 공유 게이트·라우터 3개 위치, KV와 인덱스 8개 위치 | 한 위치씩 실행한 투영의 BF16 원시 비트 |
+| [W4 출력 색인](benchmarks/benchmark.py) | 전체 어휘에서 동점 두 개와 난수 입력 한 개 | 종료 토큰 허용·금지 시점의 첫 최댓값 ID와 남긴 점수의 비트 |
 | [초안](../gb10-binary-draft/benchmarks/benchmark.py) | W1A8 검색, W4A8 게이트·업, W8A8 다운과 MTP 쿼리 | 가중치의 부호·정수와 스케일을 준비 단계에서 계산하고 활성값은 호출할 때마다 양자화하는 PyTorch 구현 |
 
 전문가의 `rust_exponents`는 전체 256개가 들어갈 크기의 텐서를 만들고 8개를 선택합니다. 다른 세 조건은 가중치 8개만 만듭니다. 반복 시 선택과 입력이 고정되므로 캐시 효과가 있습니다. 형식끼리의 비교에는 [레이어를 바꿔 가며 측정한 결과](../../reports/qwen4-gb10/rust.md#같은-활성값과-전문가를-사용했을-때)를 사용합니다. 위 13개 항목의 CLI 배율로 전체 모델의 개선폭을 추정하면 안 됩니다.

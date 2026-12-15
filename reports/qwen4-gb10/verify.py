@@ -13,6 +13,7 @@ LOWBIT = BASE / "gb10-qwen4-lowbit"
 # A fixed list is intentional. Losing an expected report must fail this command.
 CHECKS = (
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git"),
+    (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--projections"),
     (ATTENTION, "summarize.py", None),
     (LOWBIT, "summarize.py", "--git"),
     (LOWBIT, "limits_check.py", None),

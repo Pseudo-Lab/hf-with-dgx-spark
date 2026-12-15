@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/qwen4-gb10/gb10-01/hf-benchmark.json"
 PATCH = ROOT / "docs/benchmark-bitwise.diff"
 SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
+PROJECTIONS = "ce78fa87153ca2577fe4eee8e6b8589afabf6a58"
 RELEASE = "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
 DEV = "0ff339e9ce37e9a02003ae7c2543e74c691fb80e"
 CASES = {
@@ -24,6 +25,16 @@ PACKAGES = {
     "gb10-qwen4-attention": "Qwen4DecodeAttention.long Qwen4DecodeAttention.short Qwen4GroupSelection.prompt",
     "gb10-binary-draft": "DraftSearch.binary DraftSearch.mtp_q DraftSearch.w4_gate_up DraftSearch.w8_down",
     "gb10-qwen4-lowbit": "RoutedProjection.lossless RoutedProjection.rust_exponents RoutedProjection.w3 RoutedProjection.w4",
+}
+
+
+EXPANDED = {
+    **PACKAGES,
+    "gb10-qwen4-lowbit": (
+        PACKAGES["gb10-qwen4-lowbit"]
+        + " LinearAttention.qkv3 LinearAttention.qkv16 SharedProjection.gate3"
+        + " SharedProjection.kv8 SharedProjection.index8 FirstMaximum.screen4"
+    ),
 }
 
 
@@ -69,7 +80,7 @@ def require(ok, item):
         raise ValueError(f"Unexpected benchmark record: {item}")
 
 
-def extract(base):
+def extract(base, source=SOURCE):
     runs = {}
     for case, (revision, patched, _) in CASES.items():
         packages = {}
@@ -113,29 +124,34 @@ def extract(base):
             "packages": packages,
         }
     return {
-        "source": SOURCE,
+        "source": source,
         "patch_sha256": hashlib.sha256(PATCH.read_bytes()).hexdigest(),
         "runs": runs,
     }
 
 
-def verify(data, history):
-    require(data["source"] == SOURCE, "source")
+def verify(data, history, source=SOURCE):
+    require(data["source"] == source and source in (SOURCE, PROJECTIONS), "source")
+    wanted = EXPANDED if source == PROJECTIONS else PACKAGES
     require(
         data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
     )
     require(data["runs"].keys() == CASES.keys(), "runs")
     total = 0
     identity = {}
+    expected_device = None
     for case, (revision, patched, iterations) in CASES.items():
         run = data["runs"][case]
         require(run["cli_source"] == revision and run["bitwise_patch"] is patched, case)
-        require(run["packages"].keys() == PACKAGES.keys(), case)
-        for name, expected in PACKAGES.items():
+        require(run["packages"].keys() == wanted.keys(), case)
+        for name, expected in wanted.items():
             obj = run["packages"][name]
             require("GB10" in obj["gpu"] and obj["backend"].split()[0] == "CUDA", name)
+            if expected_device is None:
+                expected_device = (obj["gpu"], obj["torch"])
+            require((obj["gpu"], obj["torch"]) == expected_device, name)
             build = obj["build"]
-            require(len(build) >= 7 and SOURCE.startswith(build), name)
+            require(len(build) >= 7 and source.startswith(build), name)
             sha = obj["benchmark_sha256"]
             require(re.fullmatch("[0-9a-f]{64}", sha), name)
             current = (sha, build, obj["gpu"], obj["torch"])
@@ -154,10 +170,10 @@ def verify(data, history):
     if history:
         for name, (sha, *_) in identity.items():
             path = f"kernels/{name}/benchmarks/benchmark.py"
-            source = subprocess.check_output(
-                ["git", "show", f"{SOURCE}:{path}"], cwd=ROOT
+            script = subprocess.check_output(
+                ["git", "show", f"{source}:{path}"], cwd=ROOT
             )
-            require(hashlib.sha256(source).hexdigest() == sha, path)
+            require(hashlib.sha256(script).hexdigest() == sha, path)
     return total
 
 
@@ -169,7 +185,12 @@ def main():
         type=Path,
         help="Read <case>/<package>/timing.json and check against the saved report.",
     )
-    cli.add_argument("--output", type=Path, default=REPORT)
+    cli.add_argument(
+        "--projections",
+        action="store_true",
+        help="Check the later run including linear attention, shared gates, KV and W4 selection.",
+    )
+    cli.add_argument("--output", type=Path)
     cli.add_argument(
         "--write",
         action="store_true",
@@ -178,8 +199,15 @@ def main():
     args = cli.parse_args()
     if args.write and not args.runs:
         cli.error("--write requires --runs")
-    data = extract(args.runs) if args.runs else json.loads(args.output.read_text())
-    count = verify(data, args.git)
+    source = PROJECTIONS if args.projections else SOURCE
+    if not args.output:
+        args.output = (
+            REPORT.with_name("hf-projections.json") if args.projections else REPORT
+        )
+    data = (
+        extract(args.runs, source) if args.runs else json.loads(args.output.read_text())
+    )
+    count = verify(data, args.git, source)
     if args.write:
         args.output.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
     elif args.runs:

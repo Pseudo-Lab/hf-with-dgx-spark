@@ -35,6 +35,21 @@ assert b.view(torch.int16).item() == 0x3F81
 - GB10, PyTorch `2.14.1+cu130`에서 RMSNormGated 2개, 어텐션과 그룹 선택 3개, 라우팅 전문가 4개, 초안 4개를 실행했다. W1·W3·W4·W8은 각각 같은 방식으로 양자화한 독립 구현과 대조한다. 양자화하기 전 BF16과의 일치는 무손실 경로에서 검사한다.
 - 기록 파일에 CLI와 커널 소스, 패치와 벤치마크의 SHA-256, 각 워크로드의 검증 여부·반복 수·타이밍 방식·호스트 평균 시간을 남겼다. 모두 eager 방식이지만 CLI 리비전에 따라 참조 계산 시간과 분산을 수집하는 방식이 다르다. 짧은 실행을 패키지 호환성과 정확성 확인에 사용했다. 추론 속도는 [실제 40층 모델 교차 측정](../reports/qwen4-gb10/rust.md)을 따른다.
 
+### 새 투영과 W4 출력층을 포함한 재검사
+
+[커널을 빌드한 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/ce78fa87153ca2577fe4eee8e6b8589afabf6a58/kernels) · [추가 워크로드](../kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py) · [CLI별 기록](../reports/qwen4-gb10/gb10-01/hf-projections.json)
+
+원래의 13개에 다음 6개를 추가했다. Qwen 4의 모델 파일을 받지 않고도 동일한 차원과 저장 형식으로 실행할 수 있다. 0.19.1 기본 환경과 두 패치 환경에서 각각 19개, 총 **57건 모두 통과**했다. 앞의 39건과 중복되는 시험은 서로 독립인 사례로 세지 않는다.
+
+| 시험 | 합성 입력과 참조 계산 | 검증 대상 |
+| --- | --- | --- |
+| `LinearAttention.qkv3`, `qkv16` | 3개 또는 16개 위치의 입력을 1개씩 8,192행 행렬에 투영한다. 0과 지수 예외를 섞었다. | 선형 어텐션의 모든 QKV 출력 비트 |
+| `SharedProjection.gate3` | 3개 위치에서 게이트와 업을 별도로 투영하고 SiLU와 곱을 적용한다. 라우터에 같은 입력을 준다. | 곱과 256개 라우터 점수 |
+| `SharedProjection.kv8`, `index8` | 8개 위치에서 K와 V, 인덱스 128행 또는 640행을 각각 계산한다. | 두 결과를 연결한 BF16 텐서 |
+| `FirstMaximum.screen4` | 어휘 248,320개 전체를 한 위치씩 투영한다. 일부러 만든 두 동점과 한 난수 입력에서 종료 토큰 두 개의 허용 여부를 바꾼다. | 남긴 점수의 원본 비트와 수, 여섯 개의 첫 최댓값 ID |
+
+출력층은 후보를 거를 때만 W4A8을 사용한다. 동점에서 가장 작은 어휘 번호를 선택해야 한다. 첫 입력은 허용 조건과 관계없이 128, 두 번째 입력은 종료 토큰을 허용하면 248044, 금지하면 10을 반환해야 한다. CLI에는 두 경우의 ID를 전달하고 준비 단계에서 남긴 점수 비트도 따로 확인한다. 탈락한 후보의 점수는 반환하지 않는다. 원본 패키지 검증을 위해 연결이나 인덱스 선택까지 포함한 시간은 전체 모델의 속도 측정과 분리한다.
+
 ## 재현
 
 패치는 별도 소스 사본에서만 시험했다. 개발판 테스트 전체를 실행하려면 최신 PyArrow를 지원하는 `datasets` 5 이상과 CUDA 환경이 필요하다. 각 리비전의 [개발 환경](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/CONTRIBUTING.md)에 해당 소스에서 빌드한 확장과 PyTorch가 필요하다. `KREW_REPO`는 이 저장소의 절대 경로다. 다음은 `huggingface/kernels`의 별도 작업 디렉터리에서 실행한다.
@@ -50,7 +65,7 @@ git apply --exclude=kernels/tests/test_cli_benchmark.py "$patch"
 (cd kernels && python -m pytest -q tests/test_cli_benchmark.py)
 ```
 
-네 커널은 같은 커밋의 [빌드 절차](../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)를 따른다. 아래 명령을 `stable`, `hf-src`, `hf-next` 순으로 해당 CLI 환경에서 실행한다. `RUN`은 새 디렉터리의 절대 경로다. CLI가 로컬 패키지를 불러오도록 별도 작업 폴더에 빌드 결과를 복사한다.
+19개는 [확장 실험 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/ce78fa87153ca2577fe4eee8e6b8589afabf6a58), 13개는 [초기 실험 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/4b197f6a199a26d4bb29253d64149bacf0e4c057)을 쓴다. 검사기는 이 PR의 최신 버전을 쓴다. 각 시점의 네 커널은 같은 커밋의 [빌드 절차](../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)를 따른다. 아래 명령을 `stable`, `hf-src`, `hf-next` 순으로 해당 CLI 환경에서 실행한다. `RUN`은 새 디렉터리의 절대 경로다. CLI가 로컬 패키지를 불러오도록 별도 작업 폴더에 빌드 결과를 복사한다.
 
 ```bash
 iterations=5
@@ -68,8 +83,10 @@ done
 ```bash
 # 공개 기록을 오프라인으로 검사한다. --git은 측정 시점의 소스가 있을 때만 사용한다.
 python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --git
-# 같은 커밋에서 만든 새 결과를 공개 기록과 별도 파일에 보관한다.
-python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --runs "$RUN" \
+python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --projections --git
+python3 -BES "$KREW_REPO/docs/test_hf_benchmark.py"
+# 확장 실험에서 만든 새 결과를 별도 파일에 보관한다. 초기 실험은 --projections를 뺀다.
+python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --projections --runs "$RUN" \
     --write --output "$RUN/checked.json" --git
 ```
 
