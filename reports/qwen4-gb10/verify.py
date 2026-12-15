@@ -58,6 +58,7 @@ CHECKS = (
     (LOWBIT, "answer_effects.py", "--git"),
     (LOWBIT, "answer_changes.py", None),
     (LOWBIT, "expert_check.py", "--git", "--head-qkv"),
+    (LOWBIT, "expert_check.py", "--git", "--gate-kv"),
 )
 
 

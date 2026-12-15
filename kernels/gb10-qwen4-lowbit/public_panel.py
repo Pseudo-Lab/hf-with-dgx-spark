@@ -22,9 +22,9 @@ import search_check
 ROOT = ev.OUT.parent
 PROFILE = greedy_check.PROFILE
 ISOLATED = "Transformers/isolated"
-PRIMARY = "head-qkv/C"
+PRIMARY = "gate-kv/C"
 # Each experiment has a separate record check. Do not skip missing inputs.
-STUDIES = ("search", "experts", "wide", "head-qkv")
+STUDIES = ("search", "experts", "wide", "head-qkv", "gate-kv")
 
 
 def fingerprint(data):
@@ -291,6 +291,111 @@ def series(*, paired=False):
     return (results, paired_table(pool)) if paired else results
 
 
+# Nominally identical switches appear in two different processes. Compare
+# their observed levels without treating this as an isolated kernel effect.
+REPEATS = (
+    ("wide/B", "head-qkv/A"),
+    ("head-qkv/B", "gate-kv/A"),
+    ("head-qkv/C", "gate-kv/D"),
+)
+
+
+def repeat_inputs(run):
+    # The first seven-proposal experiment predates the W4 screen and Rust
+    # QKV switches. Its decoder only offered W5 and the native 12-bit layout.
+    ev.check(run.get("gate_kv", {}).get("tables", 0) == 0, "Extra gate/KV projection")
+    options = (
+        run["storage"],
+        run["depth"],
+        run["projection_bits"],
+        run["draft_bytes"],
+        run["packed_layers"],
+        run["index_bytes"],
+        run["prefill_bytes"],
+        run.get("screen_bits", 5),
+        run.get("qkv", {}).get("bits", 12),
+        run["traces_sha256"],
+        run["greedy_traces"],
+        run["public"]["sha256"],
+    )
+    samples = run["public"]["samples"]
+    ev.check(len(samples) == 24, "Expected a full public pass")
+    return ev.fingerprint(
+        [
+            options,
+            [
+                {
+                    k: v
+                    for k, v in r.items()
+                    if k not in ("ttft_ms", "decode_tok_s", "total_ms")
+                }
+                for r in samples
+            ],
+        ]
+    )
+
+
+def repeat_table(root):
+    def read(name):
+        study, key = name.split("/")
+        d = ev.read(root / study / "experts.json")
+        fingerprint(d)
+        ev.check(d["profile"] == PROFILE, "Unexpected repeated profile")
+        runs = [x for x in d["runs"] if x["method"] == key]
+        ev.check(len(runs) == 2, "Missing repeated condition")
+        return runs
+
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(
+        [
+            "first",
+            "later",
+            "pairs",
+            "same_work_sha256",
+            "first_decode",
+            "later_decode",
+            "later_over_first",
+            "first_wall",
+            "later_wall",
+            "wall_ratio",
+            "faster_decode_prompts",
+        ]
+    )
+
+    def decode(rows):
+        return search_check.aggregate(rows)["decode_tok_s"]
+
+    for a, b in REPEATS:
+        left, right = read(a), read(b)
+        keys = {repeat_inputs(x) for x in left + right}
+        ev.check(len(keys) == 1, "Mismatched inputs, outputs, proposals or options")
+        x, y = (
+            [r for item in pair for r in item["public"]["samples"]]
+            for pair in (left, right)
+        )
+        c = contrasts(y, x, metric=decode)
+        numbers = (
+            decode(x),
+            decode(y),
+            c["primary_over_row"],
+            rate(x),
+            rate(y),
+            rate(y) / rate(x),
+        )
+        writer.writerow(
+            [
+                a,
+                b,
+                len(x),
+                keys.pop(),
+                *(f"{n:.8f}" for n in numbers),
+                c["primary_faster_prompts"],
+            ]
+        )
+    return out.getvalue()
+
+
 def table(rows):
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
@@ -312,6 +417,7 @@ if __name__ == "__main__":
     for file, expected in (
         ("public-panel.csv", table(result)),
         ("public-controls.csv", effects),
+        ("public-repeats.csv", repeat_table(ROOT)),
         ("public-controls.svg", public_control_chart.render(result, effects, STUDIES)),
     ):
         path = ROOT / file

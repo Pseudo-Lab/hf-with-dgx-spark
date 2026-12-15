@@ -128,3 +128,25 @@ def test_remove_development_prompts_including_both_tags_and_all_repeats():
             row["total_ms"] = 3_000
     # The eight-prompt rate must use the sum of elapsed times.
     assert panel.other_eight(changed, baseline, panel.rate) == (80, 100, 1.25, 1)
+
+
+@pytest.mark.parametrize("field", ["output_sha256", "matched", "tag", "ids_sha256"])
+def test_nominal_repeats_include_all_non_clock_data(field):
+    run = panel.ev.read(panel.ROOT / "wide/experts.json")["runs"][1]
+    check = panel.repeat_inputs(run)
+    row = run["public"]["samples"][1]
+    row["total_ms"] *= 1.08
+    row["ttft_ms"] *= 1.02
+    row["decode_tok_s"] *= 0.9
+    assert panel.repeat_inputs(run) == check
+    row[field] = None
+    assert panel.repeat_inputs(run) != check
+
+
+def test_nominal_repeats_check_prefill_and_projection():
+    run = panel.ev.read(panel.ROOT / "wide/experts.json")["runs"][1]
+    check = panel.repeat_inputs(run)
+    for opt in [{"prefill_bytes": 0}, {"screen_bits": 4}, {"qkv": {"bits": 11}}]:
+        assert panel.repeat_inputs({**run, **opt}) != check
+    with pytest.raises(ValueError, match="Extra gate"):
+        panel.repeat_inputs(dict(run, gate_kv={"tables": 50}))
