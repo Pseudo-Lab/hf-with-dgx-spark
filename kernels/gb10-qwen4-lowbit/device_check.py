@@ -1,4 +1,4 @@
-"""Exercise the three packaged CUDA Rust modules under Compute Sanitizer.
+"""Exercise packaged CUDA Rust and the grouped Triton head under Compute Sanitizer.
 
 Small deterministic inputs start on the host, so initialization checks do
 not rely on a device writer excluded by a kernel-name filter. This smoke
@@ -6,7 +6,9 @@ test does not replace numeric comparisons in the GPU test suites.
 """
 
 import argparse
+import importlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import torch
 from cuda.bindings import driver as cu
@@ -312,6 +314,24 @@ def selector(att, context, index, launch, quick):
     launch(f["prefill1024"], n, 256, dots, bits)
 
 
+def grouped_head(low):
+    # Use two complete 16-row tiles and include every verifier width.
+    grouped = importlib.import_module(low.__name__ + ".grouped_head")
+    w = torch.randn((32, 2048), dtype=torch.bfloat16)
+    gain = torch.randn(8192, dtype=torch.bfloat16)
+    order = grouped.permutation(gain, w.device)
+    words, scales, norms = grouped.pack(w, order)
+    probe = SimpleNamespace(
+        order=order.cuda(), words=words.cuda(), scales=scales.cuda(), norms=norms.cuda()
+    )
+    x = torch.randn((8, 2048), dtype=torch.bfloat16)
+    full = x.float() @ w.float().T
+    for d in range(1, 9):
+        z, err = grouped.estimate(probe, x[:d].cuda())
+        if not ((z.cpu() - full[:d]).abs() <= err.cpu()).all():
+            raise RuntimeError("Unexpected group interval")
+
+
 @torch.inference_mode()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -344,6 +364,8 @@ def main():
     selector(att, context, index, att._launch, args.quick)
     torch.cuda.synchronize()
     print("selector complete", flush=True)
+    grouped_head(low)
+    print("grouped head complete", flush=True)
 
 
 if __name__ == "__main__":

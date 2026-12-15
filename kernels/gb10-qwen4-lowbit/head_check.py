@@ -40,7 +40,7 @@ def integer(n, lo, hi):
     return type(n) is int and lo <= n <= hi
 
 
-def validate(data, reference, *, git):
+def validate(data, reference, *, git, grouped=False):
     ev.check(
         data["verified"]
         == ev.fingerprint({k: v for k, v in data.items() if k != "verified"}),
@@ -75,6 +75,19 @@ def validate(data, reference, *, git):
         and data["index_ms"] > 0,
         "Unexpected index size or cost",
     )
+    ev.check(("grouped" in data) == grouped, "Choose the matching grouped setting")
+    if grouped:
+        group = data["grouped"]
+        ev.check(
+            type(group["group"]) is int
+            and group["group"] == 128
+            and group["index_bytes"] == ev.V * (1024 + 4 * (2048 // 128) + 4) + 8192
+            and ev.finite(group["index_ms"])
+            and group["index_ms"] > 0,
+            "Wrong grouped index",
+        )
+        ev.sha(group["scale_sha256"])
+        ev.sha(group["order_sha256"])
     ev.check(data["peer"] in (None, REVISION), "Unknown peer")
     others = {"batched"}
     if data["peer"]:
@@ -125,6 +138,8 @@ def validate(data, reference, *, git):
                     run[field] == cases[0][name][field],
                     "Candidate set depends on batch width",
                 )
+        if grouped:
+            verify_grouped(item, cases[0])
         times = item["us"]
         ev.check(
             set(times) == others | {"serial", "lossless", "screen"}, "Missing timing"
@@ -137,17 +152,71 @@ def validate(data, reference, *, git):
             "Invalid timing rounds",
         )
         result[item["width"]] = {key: median(values) for key, values in times.items()}
+        if grouped:
+            result[item["width"]].update(sweep_summary(item))
     return result
+
+
+def verify_grouped(item, first):
+    ev.check(
+        set(item["grouped"]) == {"native", "rounding"}, "Missing grouped verification"
+    )
+    for key, run in item["grouped"].items():
+        ev.check(
+            run["peer_overflows"] == 0
+            and run["differences"] == {}
+            and all(
+                run[k] == item[key][k]
+                for k in ("tied_positions", "logits_checked", "argmax_checks")
+            ),
+            "Different grouped coverage",
+        )
+        counts = run["kept"]
+        ev.check(
+            len(counts) == 256
+            and all(integer(i, 1, ev.V) for i in counts)
+            and counts == first["grouped"][key]["kept"],
+            "Bad grouped candidate counts",
+        )
+    clocks = item["sweep_us"]
+    d = item["width"]
+    ev.check(
+        integer(item["windows"], 1, 256)
+        and item["windows"] == (256 + d - 1) // d
+        and set(clocks) == {"w4", "w5"}
+        and all(
+            len(values) == ROUNDS and all(ev.finite(x) and x > 0 for x in values)
+            for values in clocks.values()
+        ),
+        "Missing full sweep",
+    )
+
+
+def sweep_summary(item):
+    timing = item["sweep_us"]
+    ratios = [a / b for a, b in zip(timing["w5"], timing["w4"], strict=True)]
+    return {
+        "w5_us": median(timing["w5"]),
+        "w4_us": median(timing["w4"]),
+        "paired_percent": 100 * (median(ratios) - 1),
+        "wins": sum(v > 1 for v in ratios),
+    }
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("input", type=Path, nargs="?", default=DST / "screen.json")
+    p.add_argument("input", type=Path, nargs="?")
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--git", action="store_true")
+    p.add_argument("--grouped", action="store_true")
     args = p.parse_args()
     rows = validate(
-        ev.read(args.input), ev.read(args.records / "reference.json"), git=args.git
+        ev.read(
+            args.input or DST / ("grouped.json" if args.grouped else "screen.json")
+        ),
+        ev.read(args.records / "reference.json"),
+        git=args.git,
+        grouped=args.grouped,
     )
     for width, measurements in rows.items():
         print(width, {key: round(t, 1) for key, t in measurements.items()})
