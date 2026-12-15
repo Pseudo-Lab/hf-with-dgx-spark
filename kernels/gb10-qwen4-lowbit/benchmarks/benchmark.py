@@ -10,6 +10,7 @@ class RoutedProjection(Benchmark):
     bitwise_verification = True
     seed = 919
 
+    @torch.inference_mode()
     def inputs(self, bits):
         def random(*shape):
             return torch.randn(*shape, device=self.device, dtype=torch.bfloat16)
@@ -34,6 +35,7 @@ class RoutedProjection(Benchmark):
         ):
             raise RuntimeError("BF16 projection mismatch")
 
+    @torch.inference_mode()
     def setup_rust_exponents(self):
         # A full table uses the same no-host-read route as the real model.
         # Avoid the high exact-zero frequency of randn(dtype=bfloat16).

@@ -8,6 +8,7 @@ class Qwen4DecodeAttention(Benchmark):
     bitwise_verification = True
     seed = 741
 
+    @torch.inference_mode()
     def inputs(self, n):
         def samples(*shape):
             return torch.randn(*shape, device=self.device, dtype=torch.bfloat16)
@@ -52,6 +53,7 @@ class Qwen4GroupSelection(Benchmark):
     bitwise_verification = True
     seed = 223
 
+    @torch.inference_mode()
     def setup(self):
         n = 4097
         self.q = torch.randn(1, n, 4, 128, device=self.device, dtype=torch.bfloat16)
