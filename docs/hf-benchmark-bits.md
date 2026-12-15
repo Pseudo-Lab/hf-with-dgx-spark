@@ -54,6 +54,8 @@ assert b.view(torch.int16).item() == 0x3F81
 
 [검사 명령](../kernels/gb10-qwen4-lowbit/README.md#네-패키지의-cuda-rust-조합으로-확인하기)은 이 입력의 ID와 전체 로짓을 SHA-256으로 확인한다. 같은 GB10에서 `--rust-mtp7`과 개별 옵션 조합으로 두 질문을 실행했을 때 요청별로 시간을 제외한 24개 필드가 모두 같았다. 한국어·영어 각각 64개 토큰의 ID와 텍스트는 초안 없이 실행한 `lossless-plus`와도 일치했다. 이 두 질문에서는 별도의 원본 로짓 비교를 수행하지 않았다.
 
+[새 개발판의 로컬 기록 38건](hf-benchmark-reader.md)은 기본 CLI와 비트 검사 수정안을 같은 커널에 각각 적용한 추가 실험이다. Hub 형식의 파일을 다시 읽는 데 필요한 변경도 별도 패치로 분리했다.
+
 ## 재현
 
 패치는 별도 소스 사본에서만 시험했다. 개발판 테스트 전체를 실행하려면 최신 PyArrow를 지원하는 `datasets` 5 이상과 CUDA 환경이 필요하다. 각 리비전의 [개발 환경](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/CONTRIBUTING.md)에 해당 소스에서 빌드한 확장과 PyTorch가 필요하다. `KREW_REPO`는 이 저장소의 절대 경로다. 다음은 `huggingface/kernels`의 별도 작업 디렉터리에서 실행한다.

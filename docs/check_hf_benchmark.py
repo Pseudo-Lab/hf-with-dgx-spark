@@ -15,6 +15,11 @@ SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
 PROJECTIONS = "ce78fa87153ca2577fe4eee8e6b8589afabf6a58"
 RELEASE = "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
 DEV = "0ff339e9ce37e9a02003ae7c2543e74c691fb80e"
+HUB_FORMAT = "668d09cb75f62ddd58ee01199b2d058562ac8bd1"
+HUB_CASES = {
+    "stock": (HUB_FORMAT, False, 5),
+    "exact": (HUB_FORMAT, True, 5),
+}
 CASES = {
     "stable": (RELEASE, False, 25),
     "hf-src": (RELEASE, True, 5),
@@ -80,9 +85,10 @@ def require(ok, item):
         raise ValueError(f"Unexpected benchmark record: {item}")
 
 
-def extract(base, source=SOURCE):
+def extract(base, source=SOURCE, *, hub_format=False):
     runs = {}
-    for case, (revision, patched, _) in CASES.items():
+    cases = HUB_CASES if hub_format else CASES
+    for case, (revision, patched, _) in cases.items():
         packages = {}
         for name in PACKAGES:
             rows = {}
@@ -99,7 +105,7 @@ def extract(base, source=SOURCE):
                 method,
                 iters,
                 ms,
-            ) in workload_records(text, revision == DEV):
+            ) in workload_records(text, revision in (DEV, HUB_FORMAT)):
                 require(key not in rows, key)
                 rows[key] = {
                     "verified": passed,
@@ -130,17 +136,19 @@ def extract(base, source=SOURCE):
     }
 
 
-def verify(data, history, source=SOURCE):
+def verify(data, history, source=SOURCE, *, hub_format=False):
+    cases = HUB_CASES if hub_format else CASES
+    require(not hub_format or source == PROJECTIONS, "hub format source")
     require(data["source"] == source and source in (SOURCE, PROJECTIONS), "source")
     wanted = EXPANDED if source == PROJECTIONS else PACKAGES
     require(
         data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
     )
-    require(data["runs"].keys() == CASES.keys(), "runs")
+    require(data["runs"].keys() == cases.keys(), "runs")
     total = 0
     identity = {}
     expected_device = None
-    for case, (revision, patched, iterations) in CASES.items():
+    for case, (revision, patched, iterations) in cases.items():
         run = data["runs"][case]
         require(run["cli_source"] == revision and run["bitwise_patch"] is patched, case)
         require(run["packages"].keys() == wanted.keys(), case)
@@ -151,17 +159,27 @@ def verify(data, history, source=SOURCE):
                 expected_device = (obj["gpu"], obj["torch"])
             require((obj["gpu"], obj["torch"]) == expected_device, name)
             build = obj["build"]
-            require(len(build) >= 7 and source.startswith(build), name)
+            require(
+                re.fullmatch("[0-9a-f]{7,40}", build) and source.startswith(build), name
+            )
             sha = obj["benchmark_sha256"]
             require(re.fullmatch("[0-9a-f]{64}", sha), name)
             current = (sha, build, obj["gpu"], obj["torch"])
             require(identity.setdefault(name, current) == current, name)
             require(sorted(obj["workloads"]) == sorted(expected.split()), name)
             for key, r in obj["workloads"].items():
-                require(r["verified"] is True and r["iterations"] == iterations, key)
+                require(
+                    r["verified"] is True
+                    and type(r["iterations"]) is int
+                    and r["iterations"] == iterations,
+                    key,
+                )
                 require(
                     r["timing_mode"] == "eager"
-                    or (revision == DEV and r["timing_mode"] == "cuda_graph"),
+                    or (
+                        revision in (DEV, HUB_FORMAT)
+                        and r["timing_mode"] == "cuda_graph"
+                    ),
                     key,
                 )
                 ms = r["wall_mean_ms"]
@@ -185,7 +203,13 @@ def main():
         type=Path,
         help="Read <case>/<package>/timing.json and check against the saved report.",
     )
-    cli.add_argument(
+    archive = cli.add_mutually_exclusive_group()
+    archive.add_argument(
+        "--hub-format",
+        action="store_true",
+        help="Check local JSON Lines from the Hub-capable CLI before and after the patch. No uploads.",
+    )
+    archive.add_argument(
         "--projections",
         action="store_true",
         help="Check the later run including linear attention, shared gates, KV and W4 selection.",
@@ -199,21 +223,28 @@ def main():
     args = cli.parse_args()
     if args.write and not args.runs:
         cli.error("--write requires --runs")
-    source = PROJECTIONS if args.projections else SOURCE
+    source = PROJECTIONS if args.projections or args.hub_format else SOURCE
+    cases = HUB_CASES if args.hub_format else CASES
     if not args.output:
         args.output = (
-            REPORT.with_name("hf-projections.json") if args.projections else REPORT
+            REPORT.with_name("hf-hub-format.json")
+            if args.hub_format
+            else REPORT.with_name("hf-projections.json")
+            if args.projections
+            else REPORT
         )
     data = (
-        extract(args.runs, source) if args.runs else json.loads(args.output.read_text())
+        extract(args.runs, source, hub_format=args.hub_format)
+        if args.runs
+        else json.loads(args.output.read_text())
     )
-    count = verify(data, args.git, source)
+    count = verify(data, args.git, source, hub_format=args.hub_format)
     if args.write:
         args.output.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
     elif args.runs:
         require(data == json.loads(args.output.read_text()), "extracted data")
     print(
-        f"Verified {count} workload records across {len(PACKAGES)} packages and {len(CASES)} CLI setups"
+        f"Verified {count} workload records across {len(PACKAGES)} packages and {len(cases)} CLI setups"
     )
 
 

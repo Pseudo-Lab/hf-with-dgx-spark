@@ -6,6 +6,8 @@ KREW의 GB10 전용 Rust 커널을 패키징하는 중 `[torch-noarch]` 설정�
 
 다음은 유지보수자와 논의할 때 쓸 초안이다. [소스와 문서](https://github.com/huggingface/kernels/tree/0ff339e9ce37e9a02003ae7c2543e74c691fb80e)는 두 번째 리비전에서도 확인했다. 최초의 패키지 빌드에는 첫 번째 리비전을 사용했다. 상위 프로젝트는 변경 전 이슈 논의를 요청한다. 외부 이슈나 PR은 작성하지 않았다.
 
+[아키텍처 제한을 도입한 PR](https://github.com/huggingface/kernels/pull/668)은 하드웨어에 따라 달라지는 패키지를 메타데이터에서 구분하는 목적을 설명한다. [668d09c](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1)에서도 설정 파서와 해당 문서의 내용은 `0ff339e`와 같았고 두 수정안의 `git apply --check`가 각각 통과했다. 아래 빌더 실행 수는 앞서 검사한 두 리비전만 센다.
+
 ## 유지보수자 검토를 위한 문서 수정안
 
 현재 파서를 따르기로 하면 [세 줄의 수정안](torch-noarch-spelling.diff)을 사용할 수 있다. `torch-noarch` 문단만 고치며 다른 백엔드와 파서는 바꾸지 않는다. 두 리비전에서 `git apply --check`가 통과했고 `0ff339e`의 문서 복사본에 적용해 해당 문단 밖의 변화가 없는지 확인했다. 검토하는 사람이 아래 명령으로 적용 가능 여부만 확인할 수 있다.
@@ -116,3 +118,5 @@ The names in the user guide should pass `check-config`. Would the maintainers pr
 ### AI assistance
 
 This reproduction and issue draft were developed with Codex during a request to build and benchmark CUDA Rust kernels on GB10 and investigate any improvements needed in Hugging Face Kernels.
+
+A focused reproduction prompt is “Test the documented `torch-noarch` architecture keys with `kernel-builder check-config`, preserve current spellings and duplicate-key errors, and show the smallest documentation or parser change.”
