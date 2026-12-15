@@ -85,6 +85,15 @@ python generate.py "$CKPT" --profile lossless-plus --mtp-wide --rust-draft \
 
 [검증 절차](../../reports/qwen4-gb10/head-qkv-plan.md)에서 출력층의 4비트 후보 선별과 QKV 변경을 각각 측정합니다. 이 경로도 원본 BF16 모델과 같은 결과를 목표로 합니다. 저장할 때는 런타임 전용 구조로 바꾸기 전의 원본을 유지하세요. `--retain-prefill`을 켜면 프롬프트용 BF16 사본을 디코더가 닫힐 때까지 따로 유지합니다.
 
+9~16개 위치는 [8개씩 입력을 읽는 벡터 경로](../../reports/qwen4-gb10/rust.md#qkv가-8개-위치를-넘을-때의-개선)를 자동으로 씁니다. 다음 명령에서 첫 줄은 공개 기록만 검사합니다. 새로 시간을 재려면 이전 PTX를 불러올 수 있게 전체 Git 이력과 빌드, 모델을 준비하고 `RUN`에 새 결과 폴더 경로를 지정하세요.
+
+```bash
+python -BES qkv_check.py ../../reports/qwen4-gb10/gb10-01/qkv/vector
+mkdir -p "$RUN"
+python qkv_bench.py "$CKPT" "$RUN"
+python -BES qkv_check.py "$RUN" --write --git
+```
+
 ### DFlash2 초안층을 4비트나 8비트로 계산하기
 
 [로컬 DFlash2 가중치](README.md)와 `gb10-binary-draft`가 필요합니다. `--dflash-bits 4`는 초안의 Q·출력 투영과 MLP를 W4A8로 바꿉니다. `--dflash-bits 8`은 W8A8입니다. 가변 길이의 문맥을 처리하는 K·V와 두 코드북은 BF16으로 둡니다. `--rust-draft`는 어휘 검색을 W1A8로 바꾸며 두 기능은 각자 쓸 수 있습니다. 두 옵션 모두 목표 모델의 가중치는 그대로 유지합니다.
