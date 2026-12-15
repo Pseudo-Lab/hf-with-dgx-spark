@@ -22,26 +22,31 @@ git -C "$HF_KERNELS" apply --check "$KREW_REPO/docs/torch-noarch-spelling.diff"
 - 다른 이름을 허용하는 범위를 늘리지 않는다. 두 표기를 한 파일에 중복 기입하면 실패하며, 문서에 있던 오타 `cuda-capabilites`도 실패해야 한다. 이 오타만 문서에서 바로잡는다.
 - 먼저 테스트만 적용하면 두 리비전 모두 `unknown field`로 실패했다. 파서까지 적용한 뒤에는 아래와 같았다. `check-config`는 각 리비전에서 빌드한 실행 파일을 사용했다. CUDA 패키지의 실제 빌드는 앞서 설명한 `0.19.1`의 기존 문법을 썼고, ROCm은 설정 검사에만 포함했다.
 
-| 원본 리비전 | `kernels-common` 라이브러리 테스트 | `check-config` 성공 | 의도한 거부 |
+| 원본 리비전 | `kernels-common` 라이브러리 테스트 | 수정 후 정상 설정 | 수정 후 잘못된 설정 거부 |
 | --- | ---: | ---: | ---: |
-| [0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f) | 129/129 | 4/4 | 3/3 |
-| [0.20.0-dev0](https://github.com/huggingface/kernels/tree/0ff339e9ce37e9a02003ae7c2543e74c691fb80e) | 132/132 | 4/4 | 3/3 |
+| [0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f) | 129/129 | 4/4 | 5/5 |
+| [0.20.0-dev0](https://github.com/huggingface/kernels/tree/0ff339e9ce37e9a02003ae7c2543e74c691fb80e) | 132/132 | 4/4 | 5/5 |
+
+[설정 검사기](check_noarch.py)는 CUDA와 ROCm에서 각 표기를 한 번씩 쓰고, 두 표기를 함께 넣은 두 순서와 CUDA 오타까지 총 9개 입력을 만든다. 수정 전에는 밑줄 두 건만 통과하고 나머지 7건은 `Unknown field`로 실패했다. 수정 후에는 두 종류의 표기를 모두 받아들였다. 중복 네 건은 `Duplicate field`로, 오타 한 건은 `Unknown field`로 거부했다. 두 리비전 모두 수정 전후 18건씩, 총 36건의 종료 상태와 오류 종류를 확인했다.
 
 검토용으로 따로 받은 깨끗한 소스 디렉터리에서 아래 명령을 실행한다. Cargo와 C/C++ 빌드 도구, OpenSSL 개발 헤더가 필요하다. `KREW_REPO`는 이 저장소의 절대 경로다.
 
 ```bash
 patch="$KREW_REPO/docs/torch-noarch-aliases.diff"
 git apply --check "$patch"
+cargo build --locked -p hf-kernel-builder --bin kernel-builder
+python3 -BES "$KREW_REPO/docs/check_noarch.py" target/debug/kernel-builder
 git apply --include=kernels-common/src/config/mod.rs "$patch"
 # 새 테스트만 적용한 이 시점에는 실패해야 한다.
 cargo test --locked -p kernels-common --lib v6_torch_noarch_arch_keys
 git apply --exclude=kernels-common/src/config/mod.rs "$patch"
 cargo test --locked -p kernels-common --lib
 cargo build --locked -p hf-kernel-builder --bin kernel-builder
+python3 -BES "$KREW_REPO/docs/check_noarch.py" target/debug/kernel-builder --expect-aliases
 export PATH="$PWD/target/debug:$PATH"
 ```
 
-아래의 `Reproduction` 명령을 다시 실행한다. 중복 필드 검사는 정상인 각 밑줄 설정에 대응하는 하이픈 표기를 한 줄 더 추가해서 실행한다. 로컬 검증에만 사용했으며 외부 저장소에 변경을 올리지 않았다.
+아래의 `Reproduction` 명령으로 각 사례를 직접 확인할 수도 있다. 로컬 검증에만 사용했으며 외부 저장소에 변경을 올리지 않았다.
 
 ## Draft issue for huggingface/kernels
 
@@ -51,7 +56,7 @@ I ran into this while packaging a GB10-specific PTX kernel using the Torch JIT p
 
 - Tested on Linux aarch64 with `hf-kernel-builder 0.19.1` from [a7d7093](https://github.com/huggingface/kernels/commit/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f).
 - At [0ff339e, docs](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/docs/source/builder/writing-kernels.md#L309-L328), the option list uses hyphens. The preceding paragraph also spells the CUDA option `cuda-capabilites`.
-- At [0ff339e, source](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/kernels-common/src/config/v6.rs#L136-L146), `TorchNoarch` rejects unknown fields and declares both options with underscores. I checked the source of that revision without running its binary.
+- At [0ff339e, source](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/kernels-common/src/config/v6.rs#L136-L146), `TorchNoarch` rejects unknown fields and declares both options with underscores. I built and ran `kernel-builder` from both revisions, before and after the alias patch. The two original binaries reject the hyphenated keys. Both patched binaries accept either spelling and reject duplicates in either order.
 
 ### Reproduction
 
