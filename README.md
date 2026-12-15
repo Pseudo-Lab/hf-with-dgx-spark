@@ -43,7 +43,7 @@
 
 ### CUDA Rust로 긴 문맥과 여러 요청 처리하기
 
-[빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md)
+[Rust 커널 실측과 비트 검증](reports/qwen4-gb10/rust.md) · [빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md)
 
 위 표는 [기존 디코더에서 측정한 값](reports/qwen4-gb10/stream.md)입니다. Rust를 적용한 뒤에는 프롬프트 처리 시간, 첫 토큰 이후 속도, 동시 요청의 합산 처리량을 [각각 대조](reports/qwen4-gb10/concurrency-plan.md)합니다. `--mtp-auto --rust-draft`는 다음 토큰을 제안할 때만 부호 1비트를 사용합니다. 제안이 틀리면 무손실 모델이 고른 토큰을 내보내고 그 위치까지의 상태를 보존합니다. `--screen-head`는 전체 점수 배열을 반환하지 않는 그리디 전용 옵션입니다.
 

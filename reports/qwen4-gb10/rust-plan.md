@@ -1,6 +1,6 @@
 # CUDA Rust가 GB10의 Qwen 4 추론에 미치는 효과를 재는 방법
 
-[기준 모델과 입력](evaluation-plan.md) · [초안 검색의 저장 방식](../../kernels/gb10-binary-draft/README.md) · [전체 모델 기준 속도](stream.md) · [Hugging Face 빌더 확인](../../docs/hf-kernel-builder-archs.md)
+[실측 결과와 반올림 수정](rust.md) · [기준 모델과 입력](evaluation-plan.md) · [초안 검색의 저장 방식](../../kernels/gb10-binary-draft/README.md) · [전체 모델 기준 속도](stream.md) · [Hugging Face 빌더 확인](../../docs/hf-kernel-builder-archs.md)
 
 장치는 NVIDIA GB10 한 대다. 목표 모델은 `Qwen/Qwen4-35B-A3B`의 텍스트 디코더 40개 층이다. 비교 기준은 같은 리비전의 원본 BF16 greedy 생성이다. CUDA Rust 후보 중 비트 검사에 실패한 것은 실행 경로에 넣지 않는다. 원본이 정답을 맞혔는지와 원본 출력을 재현했는지는 서로 다른 질문이다.
 
