@@ -2,7 +2,7 @@
 
 > **결과 검토** · [세 사람이 나눠 검토하는 순서와 CPU에서 실행하는 검사](review.md)
 
-> **최신 전체 모델** · [원본과 동일한 생성 로짓을 유지한 속도](stream.md) · [450문항 별도 평가 계획](evaluation-plan.md)
+> **최신 전체 모델** · [원본과 동일한 생성 로짓을 유지한 속도](stream.md) · [450문항의 출력과 정답 변화](holdout.md) · [CUDA Rust 실험](rust-plan.md)
 
 > **저비트 선택** · [3·4비트 예산과 답변 품질](quantization.md) · [같은 장비에서 실행한 외부 구현](matchup.md)
 
