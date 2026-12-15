@@ -1,0 +1,148 @@
+"""Exact sparse decode with a private device length and an SFU softmax."""
+
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+import torch
+
+from . import membership, segmented, watch
+from .checks import qualified
+from .runtime import supported, tensor
+
+_mode = ContextVar("observe_sparse_decode", default=None)
+
+
+@contextmanager
+def observe(*, prior=False):
+    """Track graph construction only. There are no host callbacks on replay."""
+    calls = []
+    marker = _mode.set((prior, calls))
+    try:
+        yield calls
+    finally:
+        _mode.reset(marker)
+
+
+def attend(q, k, v, positions, mask, unsafe):
+    mark = _mode.get()
+    if mark and mark[0]:
+        return None
+    d, device, cap = q.size(0), q.device, k.size(-2)
+    if not (
+        1 <= d <= 8
+        and cap in (4096, 8192, 16384, 32768)
+        and supported(q)
+        and not torch.are_deterministic_algorithms_enabled()
+        and tensor(q, device, torch.bfloat16, (d, 1, 16, 256))
+        and tensor(k, device, torch.bfloat16, (1, 2, cap, 256))
+        and tensor(v, device, torch.bfloat16, (1, 2, cap, 256))
+        and tensor(positions, device, torch.int64, (d,))
+        and tensor(unsafe, device, torch.bool, (cap,))
+        and tensor(mask, device, torch.bool, (d, cap))
+        and q.data_ptr() % 4 == 0
+        and k.data_ptr() % 4 == 0
+        and v.data_ptr() % 16 == 0
+        and qualified("suffix", device)
+    ):
+        return None
+    f = membership._loaded(device)
+    if f is None:
+        return None
+    result = _apply(f, q, k, v, positions, mask, unsafe)
+    if mark:
+        mark[1].append((cap, d))
+    return result
+
+
+def _apply(f, q, k, v, positions, mask, unsafe):
+    d, cap = mask.shape
+    # Keep FP32 tiles hot across both the value product and ordered sum.
+    # Choose from the reservation (never synchronise the GPU for a length).
+    width = 2 if cap == 32768 or (cap == 16384 and d >= 4) else d
+    output = torch.empty_like(q)
+    for i in range(0, d, width):
+        part = slice(i, i + width)
+        _tiles(f, q[part], k, v, positions[part], mask[part], unsafe, output[part])
+    return output
+
+
+def _tiles(f, q, k, v, positions, mask, unsafe, output):
+    d, cap = mask.shape
+    rows = cap // 128
+    read = watch.choose(q, unsafe, mask, positions, False)
+    logits = q.new_empty((d, 16, cap), dtype=torch.float32)
+    scales = logits.new_empty((d, 16, rows))
+    sums = logits.new_empty((d, rows, 16, 4))
+    peaks = torch.empty_like(scales)
+    maxima = torch.empty_like(scales)
+    partial = logits.new_empty((d, rows, 16, 256))
+    alpha = logits.new_empty((d, 16))
+    membership._launch(
+        f["query_tiles"],
+        rows,
+        128,
+        q,
+        k,
+        mask,
+        read,
+        positions,
+        logits,
+        peaks,
+        rows=2,
+        planes=d,
+    )
+    segmented._prefix[(16, d)](
+        peaks, maxima, positions, cap, num_warps=4, enable_fp_fusion=False
+    )
+    membership._launch(
+        f["value_tiles"],
+        rows,
+        128,
+        logits,
+        maxima,
+        v,
+        read,
+        positions,
+        scales,
+        sums,
+        partial,
+        rows=2,
+        planes=d,
+    )
+    opt = {"num_warps": 1, "enable_fp_fusion": False}
+    segmented._denominator[(1, d)](sums, scales, alpha, positions, cap, **opt)
+    segmented._ordered[(8, 16, d)](
+        partial, alpha, scales, output, positions, cap, **opt
+    )
+
+
+def check(device, generator):
+    from . import causal
+
+    f = membership._loaded(device)
+    if f is None:
+        return False
+    cap = 4096
+
+    def data(*shape):
+        return torch.randn(
+            *shape, dtype=torch.bfloat16, device=device, generator=generator
+        )
+
+    k, v = (data(1, 2, cap, 256) for _ in range(2))
+    unsafe = k.new_zeros((cap,), dtype=torch.bool)
+    for n, d in ((cap, 3), (2064, 2), (129, 4)):
+        # The boundary at 128 changes the final FP32 epilogue.
+        q = data(d, 1, 16, 256)
+        pos = torch.arange(n - d, n, device=device)
+        mask = torch.rand((d, cap), device=device, generator=generator) < 0.15
+        mask[:, 0] = True
+        mask[0, :128] = False
+        k[:, :, n:] = torch.nan
+        v[:, :, n:] = torch.nan
+        watch.mark(k, v, unsafe, None, cap)
+        expected = causal.attend(q, k, v, pos, mask)
+        got = _apply(f, q, k, v, pos, mask, unsafe)
+        if not torch.equal(got.view(torch.int16), expected.view(torch.int16)):
+            return False
+    return True

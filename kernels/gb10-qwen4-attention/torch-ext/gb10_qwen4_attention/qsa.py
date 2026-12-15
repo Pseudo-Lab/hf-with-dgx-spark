@@ -111,6 +111,43 @@ def _scatter_mask(Indices, Mask, length, BLOCK: tl.constexpr):
     tl.store(Mask + q * length + idx, True, mask=(idx >= 0) & (idx < length))
 
 
+@triton.jit(do_not_specialize=["width"])
+def _reduce_scores(Scores, Limits, Out, width, BLOCK: tl.constexpr):
+    # Each FP32 head arrives in matmul order. A masked score needs no loads.
+    tile = tl.program_id(0)
+    row = tl.program_id(1)
+    i = tile * BLOCK + tl.arange(0, BLOCK)
+    first = tl.load(Limits + row)
+    last = tl.load(Limits + tl.num_programs(1) + row) >> 2
+    value = tl.full((BLOCK,), 0.0, tl.float32)
+    valid = (i >= first) & (i < last) & (i < width)
+    if (tile * BLOCK < last) & ((tile + 1) * BLOCK > first):
+        for head in tl.static_range(4):
+            x = tl.load(Scores + (row * 4 + head) * width + i, mask=valid, other=0.0)
+            value = value + tl.where(x < 0.0, 0.0, x)
+    scaled = value * 0.08838834764831843
+    tl.store(
+        Out + row * width + i, tl.where(valid, scaled, -float("inf")), mask=i < width
+    )
+
+
+def _fold(dot, limits):
+    b, n, _, w = dot.shape
+    out = dot.new_empty((b, n, w))
+    _reduce_scores[(triton.cdiv(w, 256), b * n)](
+        dot, limits, out, w, 256, num_warps=4, enable_fp_fusion=False
+    )
+    return out
+
+
+def _from_heads(dot, mask):
+    b, n, _, _ = dot.shape
+    limits = torch.empty(b * n * 2, device=dot.device, dtype=torch.int64)
+    _limits[(b,)](mask, limits, mask.size(-1) - 1, n, max(2, triton.next_power_of_2(n)))
+    merged = _fold(dot, limits)
+    return _membership(merged, mask, limits)
+
+
 def _select(scores, mask):
     batch, queries, width = scores.shape
     rows = batch * queries
@@ -122,6 +159,13 @@ def _select(scores, mask):
     _mask_scores[(rows, triton.cdiv(width, 256))](
         scores, limits, masked, rows, width, 256
     )
+    return _membership(masked, mask, limits)
+
+
+def _membership(masked, mask, limits):
+    batch, queries, width = masked.shape
+    device = masked.device
+    n = mask.size(-1) - 1
     # topk is sensitive to ties, NaNs and the number of candidates.
     k = min(512, width)
     values, groups = masked.topk(k, dim=-1)

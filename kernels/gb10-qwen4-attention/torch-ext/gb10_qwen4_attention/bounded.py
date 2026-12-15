@@ -1,4 +1,4 @@
-"""Exact B1 attention for a private, unpadded prefix of at most 2048 tokens.
+"""One private, unpadded prefix for batch-one Qwen4 generation.
 
 All three kernels read the live length from device memory. Only the K and V
 strides use the capacity. Changing the number of softmax tiles would change
@@ -13,7 +13,10 @@ from . import gates, qsa
 from .integration import _rotated
 from .sdpa import _pv_core, _qk_core, _soft
 
+# The ordinary forward uses the unpruned 2048-token budget. Longer
+# contexts are handled only in causal.append, including group selection.
 CAPACITY = 2048
+CAPACITIES = (2048, 4096, 8192, 16384, 32768)
 
 
 @triton.jit
@@ -54,21 +57,32 @@ def _attention(q, k, v, position):
 class Prefix:
     """Private fixed storage. Caller checks the monotone append position."""
 
-    def __init__(self, device):
+    def __init__(self, device, capacity=CAPACITY):
+        if type(capacity) is not int or capacity not in CAPACITIES:
+            raise ValueError("Unsupported GB10 cache capacity")
         options = {"device": device, "dtype": torch.bfloat16}
-        self.keys = torch.empty((1, 2, CAPACITY, 256), **options)
+        self.unsafe = torch.zeros(capacity, dtype=torch.bool, device=device)
+        self.keys = torch.empty((1, 2, capacity, 256), **options)
         self.values = torch.empty_like(self.keys)
-        self.groups = torch.empty((1, CAPACITY // 4, 128), **options)
+        self.groups = torch.zeros((1, capacity // 4, 128), **options)
         self.tail = torch.empty((1, 4, 256), **options)
 
     def reset(self, layer):
         n = layer.keys.size(2)
+        if not 1 <= n <= self.keys.size(2):
+            raise ValueError("Prefix is empty or exceeds the allocated cache")
         self.keys[:, :, :n].copy_(layer.keys)
         self.values[:, :, :n].copy_(layer.values)
         self.groups[:, : (n + 3) // 4].copy_(layer.compressed_states["indexer"])
+        if self.keys.size(-2) > CAPACITY:
+            from . import watch
+
+            watch.mark(self.keys, self.values, self.unsafe, None, n)
         self.tail.copy_(layer.compression_tails["indexer"])
 
     def append(self, layer, x, angles, position, counts, group):
+        if self.keys.size(2) != CAPACITY:
+            raise ValueError("Long contexts require ranked causal attention")
         cos, sin = angles
         q, gate = layer.q_proj(x).view(1, 1, 16, 512).chunk(2, -1)
         k = layer.k_proj(x).view(1, 1, 2, 256)

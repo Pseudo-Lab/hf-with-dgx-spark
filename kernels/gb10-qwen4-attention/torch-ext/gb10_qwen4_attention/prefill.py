@@ -1,9 +1,10 @@
-"""Chunk preparation and state updates around the original cuBLAS solves."""
+"""Chunk preparation, unit-triangular solves and ordered state updates."""
 
 import torch
 import triton
 import triton.language as tl
 
+from . import chunk_scan, prompt
 from .runtime import BATCHES, supported, tensor
 
 
@@ -126,7 +127,7 @@ def _inputs(query, key, value, g, beta):
     return q, k, kb, vb, cum
 
 
-def _chunk(query, key, value, g, beta, initial_state):
+def _prepare(query, key, value, g, beta, initial_state):
     batch, tokens = query.shape[:2]
     q, k, kb, vb, cum = _inputs(query, key, value, g, beta)
     chunks = q.size(2)
@@ -135,21 +136,46 @@ def _chunk(query, key, value, g, beta, initial_state):
     pair = (
         (cum.unsqueeze(4) - cum.unsqueeze(3)).masked_fill_(mask, -float("inf")).exp_()
     )
-    kt = k.transpose(-1, -2)
-    system = (kb @ kt).mul_(pair)
-    intra = (q @ kt).mul_(pair)
     mul_q = cum.exp()
     mul_k = (cum[..., -1:] - cum).exp_()
-    _scale[(batch * 32 * chunks * 64,)](
-        q, k, kb, mul_q, mul_k, num_warps=1, enable_fp_fusion=False
-    )
-    values = torch.linalg.solve_triangular(system, vb, upper=False, unitriangular=True)
-    keys = torch.linalg.solve_triangular(system, kb, upper=False, unitriangular=True)
+    result = prompt.equations(q, k, kb, mul_q, mul_k, pair, tokens)
+    if result is None:
+        kt = k.transpose(-1, -2)
+        system = (kb @ kt).mul_(pair)
+        intra = (q @ kt).mul_(pair)
+        _scale[(batch * 32 * chunks * 64,)](
+            q, k, kb, mul_q, mul_k, num_warps=1, enable_fp_fusion=False
+        )
+    else:
+        system, intra = result
+    solved = None if result is None else prompt.solve(system, vb, kb)
+    if solved is None:
+        values = torch.linalg.solve_triangular(
+            system, vb, upper=False, unitriangular=True
+        )
+        keys = torch.linalg.solve_triangular(
+            system, kb, upper=False, unitriangular=True
+        )
+    else:
+        values, keys = solved
     decay = cum[..., -1].exp()
-    out = torch.empty((batch, tokens, 32, 128), device=device, dtype=query.dtype)
     state = initial_state
     if state is None:
         state = torch.zeros((batch, 32, 128, 128), device=device, dtype=torch.float32)
+    return q, k, keys, values, intra, decay, state, tokens
+
+
+def _chunk(query, key, value, g, beta, initial_state):
+    args = _prepare(query, key, value, g, beta, initial_state)
+    if chunk_scan.eligible(*args):
+        return chunk_scan.scan(*args)
+    return _loop(*args)
+
+
+def _loop(q, k, keys, values, intra, decay, state, tokens):
+    batch, _, chunks, _, _ = q.shape
+    kt = k.transpose(-1, -2)
+    out = torch.empty((batch, tokens, 32, 128), device=q.device, dtype=torch.bfloat16)
     for i in range(chunks):
         corrected = values[:, :, i] - keys[:, :, i] @ state
         inter = q[:, :, i] @ state
@@ -201,7 +227,7 @@ def prefill(
         and kwargs.get("cu_seqlens") is None
         and kwargs.get("seq_idx") is None
         and batch in BATCHES
-        and 1 <= batch * tokens <= 8192
+        and 1 <= batch * tokens <= (32768 if batch == 1 else 8192)
         and supported(query)
         and _heads(query, device, batch, tokens, 16)
         and _heads(key, device, batch, tokens, 16)

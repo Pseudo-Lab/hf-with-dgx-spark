@@ -147,7 +147,7 @@ def test_unsupported_dispatch(gb10):
     assert fn.call_count == 4
 
 
-@pytest.mark.parametrize("length", [1, 2, 3, 4, 8, 16, 49, 257])
+@pytest.mark.parametrize("length", [1, 2, 3, 4, 8, 16, 49, 257, 8193, 16321, 32768])
 @torch.inference_mode()
 def test_four_way_mix(gb10, same, length):
     cfg = m.Qwen4MoeTextConfig()

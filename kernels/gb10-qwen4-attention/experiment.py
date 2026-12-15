@@ -28,7 +28,8 @@ def save(path, data):
 
 def check_build(root):
     target = root / "build/torch-cuda"
-    files = list((root / "torch-ext" / root.name.replace("-", "_")).glob("*.py"))
+    src = root / "torch-ext" / root.name.replace("-", "_")
+    files = [*src.glob("*.py"), *src.glob("*.ptx")]
     if not files or any(
         (target / f.name).read_bytes() != f.read_bytes() for f in files
     ):

@@ -10,18 +10,29 @@ import torch
 import triton
 import triton.language as tl
 
-from . import gates, norm
+from . import gates, norm, ranking, segmented, suffix, twin, watch
 from .bounded import CAPACITY
 from .sdpa import _pv_core, _qk_core, _soft
 
 
 @triton.jit
-def _query(Q, K, L, Position, capacity: tl.constexpr):
+def _query(Q, K, M, L, Position, capacity: tl.constexpr):
     j = tl.program_id(2)
     n = tl.load(Position).to(tl.int32) + j + 1
     padded = ((n + 127) // 128) * 128
     if tl.program_id(0) * 16 < padded:
-        _qk_core(Q + j * 4096, K, None, L + j * 16 * capacity, n, padded, capacity)
+        if M is None:
+            _qk_core(Q + j * 4096, K, None, L + j * 16 * capacity, n, padded, capacity)
+        else:
+            _qk_core(
+                Q + j * 4096,
+                K,
+                M + j * capacity,
+                L + j * 16 * capacity,
+                n,
+                padded,
+                capacity,
+            )
 
 
 @triton.jit
@@ -55,17 +66,47 @@ def _value(P, V, A, B, Y, Position, capacity: tl.constexpr):
     )
 
 
-def attend(q, k, v, position):
+def attend(q, k, v, position, mask=None, *, unsafe=None):
+    capacity = k.size(-2)
     count = q.size(0)
-    logits = torch.empty((count, 16, CAPACITY), device=q.device, dtype=torch.float32)
+    if mask is not None and unsafe is not None:
+        y = suffix.attend(q, k, v, position, mask, unsafe)
+        if y is not None:
+            return y
+    logits = torch.empty((count, 16, capacity), device=q.device, dtype=torch.float32)
     prob = torch.empty_like(logits, dtype=q.dtype)
     alpha = logits.new_empty((count, 16))
-    scale = logits.new_empty((count, 16, CAPACITY // 128))
+    scale = logits.new_empty((count, 16, capacity // 128))
     y = q.new_empty((count, 1, 16, 256))
     opt = {"num_warps": 1, "enable_fp_fusion": False}
-    _query[(CAPACITY // 16, 2, count)](q, k, logits, position, CAPACITY, **opt)
-    _normalize[(16, count)](logits, prob, alpha, scale, position, CAPACITY, **opt)
-    _value[(16, 2, count)](prob, v, alpha, scale, y, position, CAPACITY, **opt)
+    if capacity <= CAPACITY:
+        _query[(capacity // 16, 2, count)](
+            q, k, mask, logits, position, capacity, **opt
+        )
+        _normalize[(16, count)](logits, prob, alpha, scale, position, capacity, **opt)
+        _value[(16, 2, count)](prob, v, alpha, scale, y, position, capacity, **opt)
+        return y
+
+    # Read the union of both queries' selected and unsafe rows. Each
+    # query still gets its own causal cutoff and original reduction order.
+    read = None
+    if mask is not None and unsafe is not None:
+        read = watch.choose(q, unsafe, mask, position, count > 1)
+    twin.score(q, k, mask, logits, position, capacity, opt, read)
+    segmented.distribution(logits, prob, alpha, scale, position, capacity, opt)
+    if count % 2 and (count > 1 or read is None):
+        segmented.values(prob, v, alpha, scale, y, position, capacity, opt)
+    else:
+        t = alpha.new_empty((count, capacity // 128, 16, 256))
+        if count == 1:
+            segmented._skip[(8, 2, capacity // 128)](
+                prob, v, t, position, read, capacity, **opt
+            )
+        else:
+            twin.products(prob, v, t, position, capacity, opt, read)
+        segmented._ordered[(8, 16, count)](
+            t, alpha, scale, y, position, capacity, **opt
+        )
     return y
 
 
@@ -110,11 +151,12 @@ def windows(x, previous, position):
 def append(prefix, op, raw_query, kv, index, angles, positions):
     """Internal graph interface. The owner validates capacity before replay."""
     n = raw_query.size(0)
+    ranked = prefix.keys.size(-2) > CAPACITY
     if not (
         1 <= n <= 8
         and raw_query.shape == (n, 1, 8192)
         and kv.shape == (n, 1024)
-        and index.shape == (n, 128)
+        and index.shape == (n, 640 if ranked else 128)
         and positions.shape == (n,)
         and positions.dtype == torch.int64
         and all(t.shape == (n, 1, 64) for t in angles)
@@ -132,6 +174,15 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
     prefix.keys.index_copy_(2, positions, k.transpose(0, 1).transpose(1, 2))
     prefix.values.index_copy_(2, positions, v.transpose(0, 1)[None])
 
+    if ranked:
+        iq, index = index.split((512, 128), dim=-1)
+        iq = norm._rotary(
+            iq.view(n, 1, 4, 128),
+            op.indexer.q_layernorm.weight,
+            *angles,
+            False,
+            serial=True,
+        )
     block, tails = windows(
         torch.cat([index.view(n, 1, 128), *angles], dim=-1), prefix.tail, positions
     )
@@ -147,5 +198,12 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
         serial=True,
     ).view(n, 1, 128)
     _save[(n,)](key, prefix.groups, positions, n, num_warps=1)
-    y = attend(q, prefix.keys, prefix.values, positions)
+    mask = selection(iq, prefix.groups, positions) if ranked else None
+    if ranked:
+        watch.mark(prefix.keys, prefix.values, prefix.unsafe, positions, n)
+    y = attend(q, prefix.keys, prefix.values, positions, mask, unsafe=prefix.unsafe)
     return gates.attention_output(y, gate), tails, key
+
+
+def selection(q, keys, positions):
+    return ranking.select(q, keys, positions)

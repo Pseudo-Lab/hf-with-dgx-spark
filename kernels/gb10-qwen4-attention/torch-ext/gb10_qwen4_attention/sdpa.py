@@ -238,6 +238,11 @@ def _scan(Tile, M, T, BLOCK: tl.constexpr):
 
 @triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
 def _parts(L, M, P, B, S, T):
+    _parts_core(L, M, P, B, S, T, tl.num_programs(0) // T)
+
+
+@triton.jit
+def _parts_core(L, M, P, B, S, T, heads):
     t = tl.program_id(0)
     off = t * 128 + tl.arange(0, 128)
     x = tl.load(L + off)
@@ -248,9 +253,7 @@ def _parts(L, M, P, B, S, T):
     tl.store(P + off, prob)
     tl.store(B + t, scale)
     vals = _warp_sums(prob)
-    tl.store(
-        S + ((t % T) * (tl.num_programs(0) // T) + t // T) * 4 + tl.arange(0, 4), vals
-    )
+    tl.store(S + ((t % T) * heads + t // T) * 4 + tl.arange(0, 4), vals)
 
 
 @triton.jit(do_not_specialize=["T"], do_not_specialize_on_alignment=["T"])
@@ -271,13 +274,17 @@ def _reduce(S, B, A, T):
 
 @triton.jit(do_not_specialize=["n", "T"], do_not_specialize_on_alignment=["n", "T"])
 def _pv_part(P, V, U, n, T):
+    _pv_tile(P, V, U, n, T, tl.program_id(2), n)
+
+
+@triton.jit
+def _pv_tile(P, V, U, n, T, i, stride):
     P = P.to(tl.pointer_type(tl.int32))
     g = tl.program_id(1)
     lane = tl.arange(0, 32)
     h = g * 8 + lane // 4
     p = lane % 4
     d = tl.program_id(0) * 32 + (lane // 4) * 4
-    i = tl.program_id(2)
     row = g * 8 + p * 2
     z = tl.full((32,), 0.0, tl.float32)
     # Read two pairs of V columns with each load. The two independent
@@ -288,7 +295,7 @@ def _pv_part(P, V, U, n, T):
     col = tl.arange(0, 2)
     for j in tl.static_range(16):
         k = i * 128 + j * 8 + p * 2
-        vv = V + (g * n + k) * 128 + d // 2
+        vv = V + (g * stride + k) * 128 + d // 2
         x = tl.load(vv[:, None] + col[None, :], mask=k[:, None] < n, other=0)
         y = tl.load(vv[:, None] + col[None, :] + 128, mask=k[:, None] + 1 < n, other=0)
         a = (x & 65535) | (y << 16)

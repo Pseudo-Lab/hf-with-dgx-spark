@@ -3,12 +3,26 @@
 import math
 import os
 from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 from importlib.util import find_spec
 from types import MethodType
 
 import torch
 
-from . import conv, delta, experts, gates, norm, prefill, qsa, sdpa, step
+from . import (
+    conv,
+    delta,
+    experts,
+    gates,
+    membership,
+    norm,
+    prefill,
+    prompt,
+    qsa,
+    sdpa,
+    step,
+    triangle,
+)
 from .runtime import BATCHES, supported, tensor
 
 FEATURES = frozenset(
@@ -35,7 +49,7 @@ def _eligible(x, position_embeddings, mask, cache, kwargs):
         or x.shape[-1] != 2048
         or x.dtype != torch.bfloat16
         or not supported(x)
-        or not (1 <= x.size(0) * x.size(1) <= 8192)
+        or not (1 <= x.size(0) * x.size(1) <= (32768 if x.size(0) == 1 else 8192))
         or any(
             kwargs.get(k) is not None
             for k in ("cu_seq_lens_q", "cu_seqlens", "seq_idx", "past_key_values")
@@ -115,6 +129,21 @@ def _indexer(
     )
 
 
+# Local observation for reproducible, paired prefill probes. CUDA graph
+# replay and indexed decoding are unchanged by this context.
+_observe = ContextVar("_observe", default=None)
+
+
+@contextmanager
+def _prefix_calls(*, ordered=False):
+    calls = []
+    token = _observe.set((ordered, calls))
+    try:
+        yield calls
+    finally:
+        _observe.reset(token)
+
+
 def _index_path(
     layer,
     features,
@@ -134,7 +163,8 @@ def _index_path(
     cos, sin = position_embeddings
     qk = layer.index_qk_proj(hidden_states)
     q, k = qk.split((512, 128), -1)
-    if not mask_only:
+    delay_query = mask_only and tokens <= 2048
+    if not delay_query:
         q = _rotated(
             layer.q_layernorm, q.view(batch, tokens, 4, 128), cos, sin, False, rotary
         )
@@ -161,11 +191,39 @@ def _index_path(
         # The top-k contains every valid group. Only the mask is observable
         # here, while direct indexer calls retain PyTorch's ordered indices.
         return qsa._unpruned(mask, tokens, k.shape[1])
-    if mask_only:
+    if delay_query:
         q = _rotated(
             layer.q_layernorm, q.view(batch, tokens, 4, 128), cos, sin, False, rotary
         )
+    observer = _observe.get() if tokens > 2048 else None
+    rust = mask_only and fast and tokens > 2048 and not (observer and observer[0])
+    if rust:
+        compact = triangle.select(q, k, mask)
+        if compact is not None:
+            if observer:
+                observer[1].append("triangle")
+            return compact
     scores = torch.matmul(q.float(), k.transpose(-1, -2).float().unsqueeze(1))
+    if (
+        fast
+        and batch == 1
+        and 2048 < tokens <= 32768
+        and tokens + 1 == mask.size(-1)
+        and scores.dtype == torch.float32
+        and scores.is_contiguous()
+        and scores.numel() < 2**31
+        and scores.size(-2) == 4
+        and 512 <= scores.size(-1) <= 8192
+    ):
+        if rust:
+            compact = membership.prefix(scores, mask)
+            if compact is not None:
+                if observer:
+                    observer[1].append("membership")
+                return compact
+        if observer:
+            observer[1].append("ordered")
+        return qsa._from_heads(scores, mask)
     scores = scores.relu().sum(-2) / math.sqrt(128)
     if fast and scores.is_contiguous() and scores.numel() < 2**29:
         return qsa._select(scores, mask)
@@ -249,7 +307,7 @@ def _attention(
     mask_only = (
         "qsa" in features
         and specialize
-        and n <= 2048
+        and (n <= 2048 or (batch == 1 and tokens == n <= 32768))
         and n == attention_mask.shape[-1] - 1
         and _mask_only(layer.indexer)
     )
@@ -272,7 +330,24 @@ def _attention(
             cache=cache,
             **kwargs,
         )
-    if mask_only and selected.dtype == torch.bool:
+    from . import passage
+
+    prefix = (
+        specialize
+        and tokens == n
+        and tokens > 2048
+        and batch == 1
+        and "qsa" in features
+        and _mask_only(layer.indexer)
+        and passage.eligible(q, k, v, selected)
+    )
+    if prefix:
+        mask = None
+        indices = selected
+    elif isinstance(selected, membership.Membership):
+        indices = None
+        mask = selected.expand(0, n, n)
+    elif mask_only and selected.dtype == torch.bool:
         indices = None
         mask = selected
     else:
@@ -285,7 +360,11 @@ def _attention(
             mask = qsa._selection_mask(indices, n)
         else:
             mask = m.build_attention_mask_from_topk(layer.config, indices, q, n)
-    if specialize and tokens == 1 and sdpa.eligible(q, k, v, mask):
+    if prefix:
+        result, weights = prompt.attend(q, k, v, indices), None
+        if result is None:
+            result = passage.prefill(q, k, v, indices)
+    elif specialize and tokens == 1 and sdpa.eligible(q, k, v, mask):
         result, weights = sdpa._decode(q, k, v, mask), None
     elif specialize and batch == 1 and tokens > 1 and sdpa.can_share(q, k, v, mask):
         result, weights = sdpa._shared(q, k, v, mask), None

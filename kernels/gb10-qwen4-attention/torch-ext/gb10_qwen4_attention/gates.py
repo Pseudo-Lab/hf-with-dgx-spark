@@ -67,7 +67,7 @@ def residual(original, hyper_input):
         or not supported(x)
         or x.ndim != 3
         or x.size(0) not in BATCHES
-        or not 1 <= x.size(0) * x.size(1) <= 8192
+        or not 1 <= x.size(0) * x.size(1) <= (32768 if x.size(0) == 1 else 8192)
         or not tensor(x, x.device, torch.bfloat16, (*x.shape[:2], 8192))
     ):
         return original(x)

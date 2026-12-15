@@ -21,6 +21,22 @@ def _check(name, device, batch):
             *shape, dtype=torch.bfloat16, device=device, generator=generator
         )
 
+    if name in {"attend", "equations", "solve"}:
+        from . import prompt
+
+        return prompt.check(name, device, generator)
+    if name == "suffix":
+        from . import suffix
+
+        return suffix.check(device, generator)
+    if name == "triangle":
+        from . import triangle
+
+        return triangle._check(device, samples)
+    if name == "chunk_scan":
+        from . import chunk_scan
+
+        return chunk_scan.check(device, generator)
     if name == "sdpa":
         from .sdpa import _decode
 
@@ -36,6 +52,32 @@ def _check(name, device, batch):
                 q.view(batch, 2, 8, 256), k, v, mask, scale=0.0625
             )
             if not _same(_decode(q, k, v, mask), expected.reshape(batch, 1, 16, 256)):
+                return False
+        return True
+    if name == "passage":
+        from . import passage, qsa
+
+        # Tile 1024 contains the last live key for some queries but is
+        # neither the first nor final 128-key tile of the full operation.
+        # Sample both sides of the final rounding instruction once per device.
+        for n in (2177, 2816):
+            q = samples(1, n, 16, 256).transpose(1, 2)
+            k = samples(1, n, 2, 256).transpose(1, 2)
+            v = samples(1, n, 2, 256).transpose(1, 2)
+            scores = samples(1, n, (n + 3) // 4).float()
+            indices = qsa._select(scores, torch.arange(n + 1, device=device)[None])
+            expected = (
+                torch.nn.functional.scaled_dot_product_attention(
+                    q,
+                    k.repeat_interleave(8, 1),
+                    v.repeat_interleave(8, 1),
+                    qsa._selection_mask(indices, n),
+                    scale=0.0625,
+                )
+                .transpose(1, 2)
+                .contiguous()
+            )
+            if not _same(passage.prefill(q, k, v, indices), expected):
                 return False
         return True
     if name == "shared":

@@ -1,0 +1,172 @@
+"""Direct controls for QSA and Gated DeltaNet under the pinned GB10 backend."""
+
+import importlib
+from unittest.mock import patch
+
+import pytest
+import torch
+
+
+def _mod(kernel, name):
+    return importlib.import_module(f"{kernel.__name__}.{name}")
+
+
+def _same(x, y):
+    assert x.dtype == y.dtype and x.shape == y.shape
+    assert torch.equal(
+        x.contiguous().view(torch.int16), y.contiguous().view(torch.int16)
+    )
+
+
+def test_nested_ablation(kernel):
+    p = _mod(kernel, "prompt")
+    with p.observe(attention=False, equations=True) as a:
+        assert p._observation.get()[0] is a
+        assert p._observation.get()[1] == {
+            "attend": False,
+            "equations": True,
+            "solve": True,
+        }
+        with p.observe(equations=False) as b:
+            assert p._observation.get()[0] is b
+            assert not p._observation.get()[1]["solve"]
+        assert p._observation.get()[0] is a
+    assert p._observation.get() is None
+
+
+def _inputs(n, case):
+    def get(h):
+        x = torch.randn((1, n, h, 256), device="cuda", dtype=torch.bfloat16)
+        return x.transpose(1, 2)
+
+    q, k, v = map(get, (16, 2, 2))
+    bits = torch.randint(
+        -(2**31), 2**31, (n, (n + 127) // 128), device="cuda", dtype=torch.int32
+    )
+    t = torch.arange(n, device="cuda")
+    bits[t, t // 128] |= (1 << ((t // 4) % 32)).int()
+    if case == "cancel":
+        bits.fill_(-1)
+        q.fill_(1.0)
+        k.zero_()
+        k[..., 0] = torch.linspace(-1710, 40, n, device="cuda")
+        v.sign_()
+    elif case == "empty":
+        bits.zero_()
+    elif case == "zero":
+        q.mul_(0)
+        k.mul_(0)
+        v.mul_(0)
+    elif case == "huge":
+        for x in q, k, v:
+            x.sign_().mul_(2**32)
+    elif case == "tiny":
+        q.mul_(2**-65)
+        k.mul_(2**-63)
+        v.mul_(2**-123)
+    elif case == "strided":
+        # Physical storage for the eight KV siblings may be shared.
+        k = k[:, :1].expand_as(k)
+    return q, k, v, bits
+
+
+@pytest.mark.parametrize(
+    "n,case",
+    [
+        (2049, "normal"),
+        (2050, "empty"),
+        (2175, "tiny"),
+        (2176, "cancel"),
+        (2177, "zero"),
+        (2305, "huge"),
+        (2817, "strided"),
+        (4096, "normal"),
+    ],
+)
+@torch.inference_mode()
+def test_prefix_outputs(kernel, gb10, n, case):
+    p = _mod(kernel, "prompt")
+    base = _mod(kernel, "passage")
+    q, k, v, bits = _inputs(n, case)
+    selection = p.membership.Membership(bits)
+    assert base.eligible(q, k, v, selection)
+    ref = torch.nn.functional.scaled_dot_product_attention(
+        q,
+        k.repeat_interleave(8, 1),
+        v.repeat_interleave(8, 1),
+        selection.expand(0, n, n),
+        scale=0.0625,
+    ).transpose(1, 2)
+    with p.observe() as calls:
+        got = p.attend(q, k, v, selection)
+    assert calls == ["attend"]
+    _same(got, ref)
+    _same(got, base.prefill(q, k, v, selection))
+    with p.observe(attention=False) as calls:
+        assert p.attend(q, k, v, selection) is None
+    assert not calls
+    assert p.attend(q, k, v, bits) is None
+    assert p.attend(q, k, v, p.membership.Membership(bits[:-1])) is None
+
+
+@pytest.mark.parametrize("n", [255, 256, 257, 847, 2049, 4096])
+@pytest.mark.parametrize("scale", [1.0, 24.0])
+@torch.inference_mode()
+def test_prepare_and_triangular_solution(kernel, gb10, n, scale):
+    p = _mod(kernel, "prompt")
+    prepare = _mod(kernel, "prefill")._prepare
+    q, k, v = (
+        torch.randn(1, n, h, 128, device="cuda", dtype=torch.bfloat16)
+        for h in (16, 16, 32)
+    )
+    g = -torch.rand(1, n, 32, device="cuda") * scale
+    b = torch.rand(1, n, 32, device="cuda", dtype=torch.bfloat16)
+    v[:, ::7].mul_(0)
+    k[:, ::3].mul_(0)
+    before = [a.clone() for a in (q, k, v, g, b)]
+
+    def run():
+        return prepare(q, k, v, g, b, None)
+
+    with p.observe(equations=False) as seen:
+        ref = run()
+    assert not seen
+    with p.observe(solve=False) as seen:
+        partial = run()
+    assert seen == (["equations"] if n >= 256 else [])
+    with p.observe() as seen:
+        full = run()
+    assert seen == (["equations", "solve"] if n >= 256 else [])
+    for trial in (partial, full):
+        assert trial[-1] == ref[-1] == n
+        for a, t in zip(trial[:-1], ref[:-1], strict=True):
+            _same(a, t)
+        for x in trial[2:4]:
+            assert x.transpose(-2, -1).is_contiguous()
+    for a, t in zip(before, (q, k, v, g, b), strict=True):
+        _same(a, t)
+
+
+@torch.inference_mode()
+def test_solves_signed_zero_and_no_reference_replay(kernel, gb10):
+    p = _mod(kernel, "prompt")
+    shape = (1, 32, 4, 64)
+    a = torch.randn(*shape, 64, device="cuda").mul_(0.125).tril_(-1)
+    b = torch.randn(*shape, 128, device="cuda")
+    c = torch.full_like(b, -0.0)
+    c[..., 1::2] = 0.0
+
+    def native(t):
+        return torch.linalg.solve_triangular(a, t, upper=False, unitriangular=True)
+
+    expected = native(b), native(c)
+    assert p.qualified("solve", a.device)
+    with patch.object(
+        torch.linalg, "solve_triangular", side_effect=AssertionError("reference replay")
+    ):
+        for _ in range(2):
+            got = p.solve(a, b, c)
+            for x, y in zip(got, expected, strict=True):
+                _same(x, y)
+        assert p.solve(a.transpose(-1, -2), b, c) is None
+        assert p.solve(a, b[..., 1:], c) is None

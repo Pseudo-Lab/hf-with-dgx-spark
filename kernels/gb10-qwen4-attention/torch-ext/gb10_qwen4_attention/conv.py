@@ -95,7 +95,7 @@ def causal(
         and x.ndim == 3
         and x.size(0) in BATCHES
         and x.size(1) == 8192
-        and 0 < x.size(-1) <= 8192 // x.size(0) + 4
+        and 0 < x.size(-1) <= (32768 if x.size(0) == 1 else 8192) // x.size(0) + 4
         and x.dtype == torch.bfloat16
         and not x.is_neg()
         and (x.is_contiguous() or x.transpose(1, 2).is_contiguous())

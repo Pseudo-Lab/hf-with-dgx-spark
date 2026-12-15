@@ -3,6 +3,8 @@ library_name: kernels
 license: apache-2.0
 tags:
 - triton
+- cuda
+- rust
 - qwen4_moe
 - dgx-spark
 ---
@@ -13,7 +15,9 @@ This experimental inference package targets the BF16 text decoder of
 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B). It contains
 Triton kernels for one-query grouped attention, sparse selection and cache
 preparation, partial RoPE with RMSNorm, Gated DeltaNet, depthwise convolution,
-residual mixing and indexed expert projections.
+residual mixing and indexed expert projections. The package also contains
+SM 12.1 PTX compiled from Rust for the sparse attention indexer. It loads
+on the active PyTorch stream through cuda.bindings.
 
 The tested stack is NVIDIA GB10 (SM 12.1), PyTorch 2.14.1+cu130
 (`5c488690`), Triton 3.8.0 and Transformers 5.27.1. The expert specialization
@@ -80,3 +84,16 @@ decay scalar per head and step. A separate graph applies exactly the
 committed updates to the original FP32 state, in the same order.
 These internal graph operations require the companion model's private
 cache layout. They do not alter the public SDPA entry point.
+
+For a single initial unpadded prefix of 2,049 to 32,768 tokens the internal
+indexer can compute just the causal blocks, match the pinned FP32 batched
+product with cuBLAS 13.1.1.3, and send a bit per group to the mask builder.
+The Rust selector resolves cutoff ties by group ID on this stack. The
+top-k API makes no cross-backend tie guarantee. Direct indexer calls
+keep ordered indices. A separate path uses the same selection rule for
+bounded decode. Retest when changing the backend or checkpoint.
+
+The optional prefill kernels consume group bits directly in BF16 attention
+and prepare Gated DeltaNet systems in FP32. The unit-triangular solver
+uses the observed eight-row reduction order. These kernels depend on the
+pinned algorithms. See PREFILL.md for gates, limits and reproduction.

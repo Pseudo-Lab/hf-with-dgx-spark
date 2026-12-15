@@ -181,3 +181,72 @@ def advance(qkv, ab, weight, history, state, coefficients, tables, *, defer=Fals
     return outputs, [
         (prior[i].view_as(history), saved[i].view_as(state)) for i in range(n - 1)
     ]
+
+
+@triton.jit
+def _batch_window(X, History, Weight, Table, Y):
+    slot = tl.program_id(1)
+    _window(
+        X + slot * 8192,
+        History + slot * (8192 * 4),
+        Weight,
+        Table,
+        Y + slot * 8192,
+        None,
+        1,
+    )
+
+
+@triton.jit
+def _batch_advance(X, AB, State, Out, Lookup, Keys, Sigmoid):
+    slot = tl.program_id(1)
+    _advance(
+        X + slot * 8192,
+        AB + slot * 64,
+        State + slot * (32 * 128 * 128),
+        Out + slot * 4096,
+        None,
+        Lookup,
+        Keys,
+        Sigmoid,
+        16,
+        1,
+        False,
+    )
+
+
+def independent(qkv, ab, weight, history, state, coefficients, tables):
+    """One ordered update per independent request. The second grid axis owns the cache."""
+    n = qkv.size(0)
+    if not (
+        2 <= n <= 8
+        and qkv.shape == (n, 1, 8192)
+        and ab.shape == (n, 2, 32)
+        and weight.shape == (8192, 1, 4)
+        and history.shape == (n, 8192, 4)
+        and state.shape == (n, 32, 128, 128)
+        and state.dtype == torch.float32
+        and qkv.is_cuda
+        and all(t.dtype == torch.bfloat16 for t in (qkv, ab, weight, history))
+        and all(
+            t.is_contiguous() and not t.is_neg() and t.device == qkv.device
+            for t in (qkv, ab, history, weight, state)
+        )
+    ):
+        raise ValueError("Expected a private state for each GB10 request")
+    filtered = torch.empty_like(qkv)
+    output = qkv.new_empty((n, 32, 128))
+    _batch_window[(32, n)](
+        qkv, history, weight, tables[0], filtered, num_warps=4, enable_fp_fusion=False
+    )
+    _batch_advance[(256, n)](
+        filtered,
+        ab,
+        state,
+        output,
+        *coefficients,
+        tables[1],
+        num_warps=1,
+        enable_fp_fusion=False,
+    )
+    return output
