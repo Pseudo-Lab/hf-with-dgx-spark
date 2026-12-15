@@ -51,3 +51,35 @@ python rust_evaluation.py "$CKPT" "$raw" "$private" "$holdout" "$RUN/expert-eval
 python -BES rust_check.py "$RUN/expert-evaluation" --records "$raw" --holdout "$holdout" \
     --response "$response" --experts --git --write
 ```
+
+## HF 패키지에서 확인한 동작
+
+[cc2e587](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/cc2e587c0b485f8b0624ec98f933d2eeabd714f6)에서 네 패키지를 다시 빌드했다. CUDA Rust 공개 함수는 추론 57개, 초안 33개, 어텐션 18개다. [검사기](../../kernels/gb10-qwen4-lowbit/check_ptx.py)가 로컬에서 재생성한 PTX와 HF 빌드의 PTX, SHA-256과 함수 목록을 대조했다. `prepare_mtp_projection`도 실제 HF의 `symbols.json`에서 확인했다. 실험 당시에 저장한 PTX는 다른 CUDA나 Rust 버전과 바이트 단위로 다를 수 있다.
+
+| GB10에서 실행한 검사 | 결과 |
+| --- | --- |
+| 추론 · 초안 · 어텐션 · RMSNorm의 `pytest` | 762 · 45 · 442 · 74개 통과 |
+| [Compute Sanitizer 2025.3.1](../../kernels/gb10-qwen4-lowbit/device_check.sh)의 `memcheck`, `initcheck`, `synccheck` | 보고된 오류 0개 |
+| 같은 도구의 `racecheck` | 충돌·경고 0개 |
+
+`memcheck`는 선택적 드라이버 함수 조회의 API 반환 코드 보고를 끈다. 메모리 접근 오류는 계속 검사한다. `racecheck`와 `synccheck`는 같은 공유 메모리 경로의 짧은 입력을 쓴다. 이 검사는 개별 커널을 대상으로 한다.
+
+새 [단일 위치 Q 투영](../../kernels/gb10-binary-draft/src/vector.rs)은 입력 2,048개와 출력 8,192개, W8A8로 확인했다. [HF 벤치마크](../../kernels/gb10-binary-draft/benchmarks/benchmark.py)는 5회 예열 뒤 25회 실행했고 CUDA Rust에서 평균 41.9µs, 최솟값 36.2µs, 최댓값 149.4µs였다. PyTorch에서 그룹별 정수 곱을 펼쳐 계산한 검산용 구현은 460.5µs였다. 이 검산은 동일한 양자화 수식을 확인하기 위한 것으로, 원래 BF16 초안 속도나 전체 모델 가속 배수를 추정하는 데 쓸 수 없다.
+
+```bash
+cd kernels/gb10-binary-draft
+kernels describe-api ./build/torch-cuda --json
+kernels benchmark ./build --iterations 25 --warmup 5
+cd ../gb10-qwen4-lowbit
+python -BES check_ptx.py --build --recompile
+bash device_check.sh
+```
+
+같은 체크포인트로 [명령행](../../kernels/gb10-qwen4-lowbit/generate.py)도 확인했다. 생각 모드를 끄고 두 질문을 한 프로세스에서 순서대로 생성했다. `--profile lossless-plus --max-new-tokens 64 --jsonl`을 공통으로 쓰고 두 번째 프로세스에만 `--rust-experts --mtp-auto --rust-draft --mtp-bits 8 4 --screen-head`를 추가했다. 초안이 없는 무손실 경로와 비교해 두 질문 모두 출력 ID 64개, 디코딩한 문자열과 종료 조건이 같았다. 두 경우 모두 길이 제한에서 끝났다.
+
+| 질문 | 원본 입력 토큰 | 검증한 후보 | 채택한 후보 |
+| --- | ---: | ---: | ---: |
+| 행렬의 전치 연산을 두 문장으로 설명해 줘. | 38 | 68 | 35 |
+| Show a Python function that sums all even numbers from 1 to n. | 38 | 57 | 46 |
+
+첫 불일치 이후에 버리는 후보도 검증에 들어간다. 검증한 후보의 수가 최종 생성 길이보다 클 수 있다. 이 두 문항은 기능 점검에만 사용한다.

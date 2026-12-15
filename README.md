@@ -43,7 +43,7 @@
 
 ### CUDA Rust로 긴 문맥과 여러 요청 처리하기
 
-[Rust 커널 실측과 비트 검증](reports/qwen4-gb10/rust.md) · [빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md)
+[Rust 커널 실측과 비트 검증](reports/qwen4-gb10/rust.md) · [빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [전문가 저장 형식과 4·8비트 MTP](reports/qwen4-gb10/experts-plan.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md)
 
 **원본과 같은 토큰열을 유지한 채 초당 62.43토큰**을 생성했습니다. [교차 측정](reports/qwen4-gb10/rust.md#초안-검색만-바꾼-전체-모델-비교)에 사용한 24개 입력은 위 표의 고정 128토큰 실험과 다릅니다. 같은 입력으로 따로 잰 원본은 초당 12.50토큰으로, 전체 경로의 속도 차이는 4.99배였습니다. 기존 무손실 경로에서 초안 검색만 바꾸면 61.67에서 62.43토큰/초로 1.24% 개선됐습니다.
 

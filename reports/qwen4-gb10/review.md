@@ -1,6 +1,6 @@
 # Qwen 4 실험을 세 사람이 나눠 검토하는 방법
 
-[전체 모델](stream.md) · [저비트](quantization.md) · [같은 장비에서 비교한 구현](matchup.md) · [원자료](gb10-01) · [검사 코드](verify.py)
+[전체 모델](stream.md) · [저비트](quantization.md) · [같은 장비에서 비교한 구현](matchup.md) · [원자료](gb10-01) · [전문가와 MTP의 교차 검증](experts-plan.md) · [검사 코드](verify.py)
 
 ## 모델을 받기 전에 결과표 확인하기
 
