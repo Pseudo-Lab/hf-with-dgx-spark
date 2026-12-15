@@ -43,7 +43,7 @@
 
 ### CUDA Rust로 긴 문맥과 여러 요청 처리하기
 
-[Rust 커널 실측과 비트 검증](reports/qwen4-gb10/rust.md) · [빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [전문가 저장 형식과 4·8비트 MTP](reports/qwen4-gb10/experts-plan.md) · [7개 후보를 쓰는 MTP](reports/qwen4-gb10/wide-plan.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md) · [HF 벤치마크의 비트 검사](docs/hf-benchmark-bits.md)
+[Rust 커널 실측과 비트 검증](reports/qwen4-gb10/rust.md) · [빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [전문가 저장 형식과 4·8비트 MTP](reports/qwen4-gb10/experts-plan.md) · [7개 후보를 쓰는 MTP](reports/qwen4-gb10/wide-plan.md) · [공유 게이트와 희소 어텐션](reports/qwen4-gb10/gate-kv-plan.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md) · [HF 벤치마크의 비트 검사](docs/hf-benchmark-bits.md)
 
 **원본과 같은 출력으로 초당 65.72토큰**을 생성했습니다. [MTP의 최대 후보 수와 중단 기준을 바꾼 전체 모델](reports/qwen4-gb10/rust.md#mtp의-최대-후보-수와-중단-기준을-바꾼-전체-모델)에서 같은 공개 입력 24개를 두 번씩 실행했습니다. 디코딩은 별도 측정한 원본 12.50토큰/초의 5.26배, 첫 토큰까지 포함하면 12.43에서 64.45토큰/초로 5.19배였습니다. 위의 128토큰 실험과 입력이 다릅니다.
 

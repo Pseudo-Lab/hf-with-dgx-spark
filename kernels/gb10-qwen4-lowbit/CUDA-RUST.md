@@ -94,6 +94,17 @@ python qkv_bench.py "$CKPT" "$RUN"
 python -BES qkv_check.py "$RUN" --write --git
 ```
 
+### 공유 게이트와 희소 어텐션을 한 워프에서 계산하기
+
+`--rust-gate-kv`를 켜면 40개 층의 공유 전문가 게이트·업과 라우터, 10개 희소 어텐션 층의 키·값과 인덱스 투영에 같은 CUDA Rust 커널을 씁니다. 원래 프롬프트 가중치를 그대로 두고 디코더에 별도 무손실 타일 50개를 만듭니다. `gate_kv_bytes`에 추가 용량을 바이트로 표시합니다. 단일 요청, 초안 검증, 여러 요청에 사용할 수 있습니다. [비교 방법](../../reports/qwen4-gb10/gate-kv-plan.md)에서 출력이 같은지 확인하는 방법과 측정 범위를 설명합니다.
+
+```bash
+python generate.py "$CKPT" --profile lossless-plus --mtp-wide --rust-draft \
+    --mtp-bits 8 4 --rust-experts --rust-qkv --rust-gate-kv \
+    --screen-bits 4 --retain-prefill --jsonl \
+    '해시 테이블에서 충돌이 생기는 이유를 쉽게 설명해 줘.'
+```
+
 ### DFlash2 초안층을 4비트나 8비트로 계산하기
 
 [로컬 DFlash2 가중치](README.md)와 `gb10-binary-draft`가 필요합니다. `--dflash-bits 4`는 초안의 Q·출력 투영과 MLP를 W4A8로 바꿉니다. `--dflash-bits 8`은 W8A8입니다. 가변 길이의 문맥을 처리하는 K·V와 두 코드북은 BF16으로 둡니다. `--rust-draft`는 어휘 검색을 W1A8로 바꾸며 두 기능은 각자 쓸 수 있습니다. 두 옵션 모두 목표 모델의 가중치는 그대로 유지합니다.

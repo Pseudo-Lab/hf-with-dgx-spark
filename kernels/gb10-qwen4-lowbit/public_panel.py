@@ -135,7 +135,7 @@ def paired_table(rows):
     def decode(items):
         return search_check.aggregate(items)["decode_tok_s"]
 
-    for study in ("search", "experts", "wide", "head-qkv"):
+    for study in ("search", "experts", "wide", "head-qkv", "gate-kv"):
         if study not in STUDIES:
             continue
         if study == "search":
@@ -143,7 +143,7 @@ def paired_table(rows):
         else:
             comparisons = (
                 expert_check.PAIRS
-                if study in ("experts", "head-qkv")
+                if study in ("experts", "head-qkv", "gate-kv")
                 else expert_check.WIDE_PAIRS
             )
         for left, right in comparisons:
@@ -235,7 +235,7 @@ def series(*, paired=False):
 
     if "search" in STUDIES:
         repeat("search", "search/alternating.json", search_check.ORDER, field="search")
-    for study in ("experts", "wide", "head-qkv"):
+    for study in ("experts", "wide", "head-qkv", "gate-kv"):
         if study in STUDIES:
             repeat(study, f"{study}/experts.json", expert_check.ORDER)
     if "draft-blocks" in STUDIES:
