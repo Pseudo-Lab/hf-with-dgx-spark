@@ -65,6 +65,7 @@ def time_ids(runner, tok, cases, gold, depth):
 
 
 def run(a):
+    a.gate_kv = a.gate_kv or a.attn_proj
     a.head_qkv = a.head_qkv or a.gate_kv
     a.wide = a.wide or a.head_qkv
     depth = 7 if a.wide else 5
@@ -107,6 +108,12 @@ def run(a):
             expert_run.switch_qkv(api, model, True)
             data["qkv"] = expert_run.qkv_size(model)
             data["screen_bits"] = 4
+        if a.attn_proj:
+            data["extra_native"] = expert_run.attention_size(api, model)
+            t = r.clock()
+            expert_run.switch_attention(api, model, True)
+            data["extra_s"] = (r.clock() - t) / 1e9
+            data["extra"] = expert_run.attention_size(api, model)
         data["storage"] = expert_run.sizes(model)
         data["draft"] = "mtp-w8a8-w4a8"
         bits = expert_check.METHODS["C"][1]
@@ -159,6 +166,7 @@ def run(a):
         wide=a.wide,
         head_qkv=a.head_qkv,
         gate_kv=a.gate_kv,
+        attn_proj=a.attn_proj,
     )
     r.save(file, data)
     print("verified", result["positions"], result["logits"], result["rates"]["all"])
@@ -187,5 +195,10 @@ if __name__ == "__main__":
         "--gate-kv",
         action="store_true",
         help="Also use lossless shared gate, router and K/V tiles",
+    )
+    p.add_argument(
+        "--attn-proj",
+        action="store_true",
+        help="Use gate/KV and the 80 additional lossless attention projections with joint QKV and Z",
     )
     run(p.parse_args())

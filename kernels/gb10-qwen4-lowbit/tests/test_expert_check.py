@@ -372,8 +372,20 @@ def test_joint_evaluation_metadata():
         rust_check.placement(row, control, True, wide=True)
 
 
-def test_gate_kv_evaluation_metadata():
-    import rust_check
+def projection_layout(rust):
+    result = {}
+    for name, (n, m, k) in check.EXTRA_SHAPES.items():
+        side = (64 if rust else 128) * n
+        result[name] = {
+            "bits": 11 if rust else 12,
+            "matrices": n,
+            "side": side,
+            "bytes": n * m * k * (46 if rust else 49) // 32 + side,
+        }
+    return result
+
+
+def active_gates():
 
     control, row = sample()
     n = check.QKV_WEIGHTS
@@ -392,6 +404,13 @@ def test_gate_kv_evaluation_metadata():
         gate_kv={"tables": 50, "side": 64, "bytes": check.GATE_WEIGHTS * 23 // 16 + 64},
     )
     row["storage"]["total"] += row["qkv"]["bytes"] - row["qkv_native"]["bytes"]
+    return control, row
+
+
+def test_gate_kv_evaluation_metadata():
+    import rust_check
+
+    control, row = active_gates()
     rust_check.placement(row, control, True, wide=True, head_qkv=True, gate_kv=True)
     with pytest.raises(ValueError):
         rust_check.placement(row, control, True, wide=True, head_qkv=True)
@@ -419,27 +438,15 @@ def test_all_attention_storage(monkeypatch):
     check.analyze(data, ref, control, natural, plain, git=False, gate_kv=True)
     assert sum(n * m * k for n, m, k in check.EXTRA_SHAPES.values()) == 754974720
 
-    def layout(rust):
-        result = {}
-        for name, (n, m, k) in check.EXTRA_SHAPES.items():
-            side = (64 if rust else 128) * n
-            result[name] = {
-                "bits": 11 if rust else 12,
-                "matrices": n,
-                "side": side,
-                "bytes": n * m * k * (46 if rust else 49) // 32 + side,
-            }
-        return result
-
     job = copy.deepcopy(data)
-    job.update(study="attn-proj", extra_native=layout(False))
+    job.update(study="attn-proj", extra_native=projection_layout(False))
     base = data["runs"][2]
     for i, row in enumerate(job["runs"]):
         use = row["method"] in ("C", "D")
         row.update(
             qkv=base["qkv"],
             qkv_s=int(i == 0),
-            extra=layout(use),
+            extra=projection_layout(use),
             extra_s=int(i in (2, 6)),
         )
         row["storage"]["total"] = base["storage"]["total"] + sum(
@@ -460,10 +467,10 @@ def test_all_attention_storage(monkeypatch):
         summary["summary"]["B"]["projection_bytes"] == 754974720 * 49 // 32 + 80 * 128
     )
     for i, field, bad in (
-        (0, "extra", layout(True)),
+        (0, "extra", projection_layout(True)),
         (1, "qkv_s", 1),
         (2, "extra_s", 0),
-        (2, "extra", layout(False)),
+        (2, "extra", projection_layout(False)),
         (3, "gate_kv", base["gate_kv"]),
         (4, "extra", {}),
         (5, "qkv", data["qkv_native"]),
@@ -477,7 +484,45 @@ def test_all_attention_storage(monkeypatch):
             audit()
         row[field] = before
     for field in ("matrices", "bits", "bytes", "side"):
-        change = layout(True)
+        change = projection_layout(True)
         change["in_proj_z"][field] += 1
         with pytest.raises(ValueError):
             check.extra_size(change, True)
+
+
+def test_projection_evaluation_metadata():
+    import rust_check
+
+    control, row = active_gates()
+    enabled = {"wide": True, "head_qkv": True, "gate_kv": True, "attn_proj": True}
+
+    def verify(test, **overrides):
+        rust_check.placement(test, control, True, **(enabled | overrides))
+
+    with pytest.raises(ValueError):
+        verify(row)
+    row.update(
+        extra_native=projection_layout(False),
+        extra=projection_layout(True),
+        extra_s=1.0,
+    )
+    with pytest.raises(ValueError):
+        verify(row)
+    row["storage"]["total"] -= 754_974_720 * 3 // 32 + 80 * 64
+    verify(row)
+    for field in ("extra_native", "extra", "extra_s"):
+        with pytest.raises(ValueError):
+            verify({k: v for k, v in row.items() if k != field})
+    for change in (
+        {"extra_s": 0},
+        {"extra_s": float("nan")},
+        {"extra_native": row["extra"]},
+        {"extra": row["extra_native"]},
+        {"extra": {}},
+    ):
+        with pytest.raises(ValueError):
+            verify(row | change)
+    with pytest.raises(ValueError):
+        verify(row, attn_proj=False)
+    with pytest.raises(ValueError):
+        verify({k: v for k, v in row.items() if k != "gate_kv"}, gate_kv=False)
