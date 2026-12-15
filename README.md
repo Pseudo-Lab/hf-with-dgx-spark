@@ -41,6 +41,12 @@
 
 생성 로짓과 캐시를 원본과 비트 단위로 비교했고 한국어 250문항의 생성 결과도 같았습니다. 검증한 범위는 배치 1, greedy, 최대 2,048개 캐시 위치입니다. 무손실 경로는 n-gram 표를 GPU로 옮겨 원본보다 최대 CUDA 할당량이 높습니다. 각 실험은 [전체 기록](reports/qwen4-gb10/gb10-01/accelerated)에서 확인할 수 있습니다.
 
+### CUDA Rust로 긴 문맥과 여러 요청 처리하기
+
+[빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md)
+
+위 표는 [기존 디코더에서 측정한 값](reports/qwen4-gb10/stream.md)입니다. Rust를 적용한 뒤에는 프롬프트 처리 시간, 첫 토큰 이후 속도, 동시 요청의 합산 처리량을 [각각 대조](reports/qwen4-gb10/concurrency-plan.md)합니다. `--mtp-auto --rust-draft`는 다음 토큰을 제안할 때만 부호 1비트를 사용합니다. 제안이 틀리면 무손실 모델이 고른 토큰을 내보내고 그 위치까지의 상태를 보존합니다. `--screen-head`는 전체 점수 배열을 반환하지 않는 그리디 전용 옵션입니다.
+
 ### 캘리브레이션 없는 저비트 실험
 
 [한 대에서 비교한 속도와 정답 수](reports/qwen4-gb10/matchup.md) · [3·4비트 예산과 답변 품질](reports/qwen4-gb10/quantization.md) · [가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
