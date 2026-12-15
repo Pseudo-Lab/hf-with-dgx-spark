@@ -19,8 +19,13 @@ import verify_weights
 from plans import EXACT, MIXED, UNIFORM, layout
 
 ATTENTION = r.HERE.parent / "gb10-qwen4-attention"
+# Only the shared setup lives in the sibling package. Leaving its path
+# first also shadows this directory's summarize.py and long_context.py.
 sys.path.insert(0, str(ATTENTION))
-import experiment
+try:
+    import experiment
+finally:
+    sys.path.remove(str(ATTENTION))
 
 
 def equal(actual, expected, section):
