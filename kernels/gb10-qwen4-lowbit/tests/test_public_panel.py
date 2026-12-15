@@ -112,3 +112,19 @@ def test_primary_effect_chart():
     assert "-3.00%" in raw and "2/12" in raw
     with pytest.raises(ValueError):
         chart.render(data, effects, {"search", "experts"})
+
+
+def test_remove_development_prompts_including_both_tags_and_all_repeats():
+    assert panel.DRAFT_DEVELOPMENT == {0, 5, 8, 10}
+    baseline = workload(100, 1_000)
+    changed = workload(100, 1_000) + workload(100, 1_000)
+    for i, row in enumerate(changed):
+        if i % 12 in (0, 5, 8, 10):
+            row["total_ms"] = 200
+    assert panel.rate(changed) > panel.rate(baseline)
+    assert panel.other_eight(baseline, changed, panel.rate) == (100, 100, 1, 0)
+    for i, row in enumerate(changed):
+        if i % 12 == 7:
+            row["total_ms"] = 3_000
+    # The eight-prompt rate must use the sum of elapsed times.
+    assert panel.other_eight(changed, baseline, panel.rate) == (80, 100, 1.25, 1)

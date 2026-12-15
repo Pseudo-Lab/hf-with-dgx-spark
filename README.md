@@ -45,9 +45,9 @@
 
 [Rust 커널 실측과 비트 검증](reports/qwen4-gb10/rust.md) · [빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [전문가 저장 형식과 4·8비트 MTP](reports/qwen4-gb10/experts-plan.md) · [7개 후보를 쓰는 MTP](reports/qwen4-gb10/wide-plan.md) · [공유 게이트와 희소 어텐션](reports/qwen4-gb10/gate-kv-plan.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md) · [HF 벤치마크의 비트 검사](docs/hf-benchmark-bits.md)
 
-**원본과 같은 출력으로 초당 65.72토큰**을 생성했습니다. [MTP의 최대 후보 수와 중단 기준을 바꾼 전체 모델](reports/qwen4-gb10/rust.md#mtp의-최대-후보-수와-중단-기준을-바꾼-전체-모델)에서 같은 공개 입력 24개를 두 번씩 실행했습니다. 디코딩은 별도 측정한 원본 12.50토큰/초의 5.26배, 첫 토큰까지 포함하면 12.43에서 64.45토큰/초로 5.19배였습니다. 위의 128토큰 실험과 입력이 다릅니다.
+**원본과 같은 출력으로 초당 67.16토큰**을 생성했습니다. [W4 출력 후보와 선형 어텐션 QKV를 바꾼 전체 모델](reports/qwen4-gb10/rust.md#w4-출력-후보와-선형-어텐션-qkv를-바꾼-전체-모델)에서 같은 공개 입력 24개를 두 번씩 실행했습니다. 디코딩은 별도 측정한 원본 12.50토큰/초의 5.37배, 첫 토큰까지 포함하면 12.43에서 65.84토큰/초로 5.30배였습니다. 위의 128토큰 실험과 입력이 다릅니다.
 
-같은 실행에서 최대 후보 수와 중단 기준을 바꾸면 64.71 → 65.72토큰/초로 **1.56%** 빨라졌습니다. [문항별 반복을 반영한 비교](reports/qwen4-gb10/public-panel.md)에서 네 조건의 192회 모두 생성 ID 해시와 종료 사유가 원본과 같았습니다. B에서 별도로 검사한 한국어 250문항과 JSON 과제 32개의 생성 ID도 같았습니다.
+같은 실행에서 4비트 출력 후보와 선형 어텐션의 무손실 QKV 투영을 바꾸면 66.41 → 67.16토큰/초로 **1.13%** 빨라졌습니다. [문항별 반복을 반영한 비교](reports/qwen4-gb10/public-panel.md)에서 네 조건의 192회 모두 생성 ID 해시와 종료 사유가 원본과 같았습니다. C에서 별도로 검사한 한국어 250문항과 JSON 과제 32개의 생성 ID도 같았습니다.
 
 프롬프트 처리 시간, 첫 토큰 이후 속도, 동시 요청의 합산 처리량을 [각각 대조](reports/qwen4-gb10/concurrency-plan.md)합니다. `--mtp-auto --rust-draft`는 다음 토큰을 제안할 때만 부호 1비트를 사용합니다. 제안이 틀리면 무손실 모델이 고른 토큰을 내보내고 그 위치까지의 상태를 보존합니다. `--screen-head`는 전체 점수 배열을 반환하지 않는 그리디 전용 옵션입니다.
 

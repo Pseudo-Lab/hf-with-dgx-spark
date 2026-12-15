@@ -22,9 +22,9 @@ import search_check
 ROOT = ev.OUT.parent
 PROFILE = greedy_check.PROFILE
 ISOLATED = "Transformers/isolated"
-PRIMARY = "wide/B"
+PRIMARY = "head-qkv/C"
 # Each experiment has a separate record check. Do not skip missing inputs.
-STUDIES = ("search", "experts", "wide")
+STUDIES = ("search", "experts", "wide", "head-qkv")
 
 
 def fingerprint(data):
@@ -115,6 +115,25 @@ def natural(profile):
     }
 
 
+# The first 192 tokens of the first tag were used to develop the draft
+# policy on these four prompts. Remove both tags and every repeat together.
+DRAFT_DEVELOPMENT = frozenset((0, 5, 8, 10))
+
+
+def other_eight(control, variant, metric):
+    """Sensitivity to development overlap. These are still public prompts."""
+
+    def subset(rows):
+        groups = [g for i, g in enumerate(prompts(rows)) if i not in DRAFT_DEVELOPMENT]
+        ev.check(len(groups) == 8, "Incorrect prompt subset")
+        return groups, metric([x for group in groups for x in group])
+
+    a, before = subset(control)
+    b, after = subset(variant)
+    wins = sum(metric(y) > metric(x) for x, y in zip(a, b, strict=True))
+    return before, after, after / before, wins
+
+
 def paired_table(rows):
     """Use the pre-specified within-process controls for the effects of a single change."""
     out = io.StringIO()
@@ -129,6 +148,10 @@ def paired_table(rows):
             "median_prompt_ratio",
             "omit_one_min",
             "omit_one_max",
+            "control_other_8",
+            "variant_other_8",
+            "ratio_other_8",
+            "faster_other_8",
         ]
     )
 
@@ -157,7 +180,10 @@ def paired_table(rows):
                         label,
                         *(
                             f"{v:.8f}" if isinstance(v, float) else v
-                            for v in result.values()
+                            for v in (
+                                *result.values(),
+                                *other_eight(rows[before], rows[after], fn),
+                            )
                         ),
                     ]
                 )
