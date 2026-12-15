@@ -127,8 +127,9 @@ def test_public_spark_repeatability(tmp_path):
     bad["cases"]["code"][1]["output_sha256"] = "c" * 64
     with pytest.raises(ValueError, match="Changed quick output"):
         quick.compare(bad, data)
+    bad = deepcopy(data)
     bad["cases"]["code"][1]["total_ms"] = 9999
-    with pytest.raises(ValueError, match="Inconsistent quick time"):
+    with pytest.raises(ValueError, match="Inconsistent request time"):
         quick.compare(bad, data)
 
 

@@ -69,7 +69,8 @@ def test_public_api():
     meta = {"id": "example", "digest": {"files": {"symbols.json": "hash"}}}
     symbol = {"name": "prepare_binary_draft", "kind": "function", "signature": {}}
     other = dict(symbol, name="prepare_block_linear")
-    data = {"schema_version": 1, "module": "example", "functions": [symbol, other]}
+    vec = dict(symbol, name="prepare_mtp_projection")
+    data = {"schema_version": 1, "module": "example", "functions": [symbol, other, vec]}
     audit.verify_api(audit.BINARY, meta, data)
     with pytest.raises(ValueError, match="manifest"):
         audit.verify_api(audit.BINARY, meta, dict(data, module="other"))
@@ -77,8 +78,11 @@ def test_public_api():
         [],
         [symbol],
         [other],
-        [dict(symbol, signature=None), other],
-        [dict(symbol, kind="class"), other],
+        [symbol, other],
+        [symbol, vec],
+        [other, vec],
+        [dict(symbol, signature=None), other, vec],
+        [dict(symbol, kind="class"), other, vec],
     ):
         with pytest.raises(ValueError, match="Missing HF exports"):
             audit.verify_api(audit.BINARY, meta, dict(data, functions=exports))
