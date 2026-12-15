@@ -1,6 +1,6 @@
 # GB10에서 CUDA Rust로 줄인 Qwen 4의 연산 시간
 
-[전체 모델의 기준 속도](stream.md) · [실험 순서](rust-plan.md) · [빌드와 실행](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [기록 검사](review.md)
+[전체 모델의 기준 속도](stream.md) · [실험 순서](rust-plan.md) · [빌드와 실행](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [기록 검사](review.md) · [검증 도중 틀린 토큰을 넣은 실험](rollback.md)
 
 ## MTP의 최대 후보 수와 중단 기준을 바꾼 전체 모델
 
