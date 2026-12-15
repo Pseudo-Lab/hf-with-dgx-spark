@@ -209,6 +209,8 @@ def _finish(op, x, tables, values, weights, gates, labels, mapped):
     flat = x.view(n, 2048)
 
     def project(value, w):
+        if w.bits == 11:
+            return w.project(value, labels, mapped=mapped)
         fmt = kernels.loss_frag if w.bits == 12 else kernels.fragments
         return fmt.project(value, w, labels, mapped=mapped)
 

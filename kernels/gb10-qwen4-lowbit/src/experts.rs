@@ -4,7 +4,7 @@ use super::ld;
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn mma(w: [u32; 4], x: u32, y: u32, acc: [f32; 4]) -> [f32; 4] {
+pub(super) unsafe fn mma(w: [u32; 4], x: u32, y: u32, acc: [f32; 4]) -> [f32; 4] {
     let a: f32;
     let b: f32;
     let c: f32;
@@ -17,7 +17,7 @@ unsafe fn mma(w: [u32; 4], x: u32, y: u32, acc: [f32; 4]) -> [f32; 4] {
     [a, b, c, d]
 }
 #[inline(always)]
-unsafe fn bf(y: f32) -> u16 {
+pub(super) unsafe fn bf(y: f32) -> u16 {
     let b: u16;
     asm!("cvt.rn.bf16.f32 {b}, {y};",b=out(reg16)b,y=in(reg32)y,options(nomem,nostack));
     b
@@ -46,7 +46,7 @@ unsafe fn pair(lo: u32, high: u32, tag: i32, lit: *const u32, off: u32) -> [u32;
 
 // Match the final two FP32 additions for each 8-by-16 output tile.
 #[inline(always)]
-fn combine<const K: u32>(a: f32, b: f32, c: f32, count: u32, i: u32, j: u32) -> f32 {
+pub(super) fn combine<const K: u32>(a: f32, b: f32, c: f32, count: u32, i: u32, j: u32) -> f32 {
     if K == 2048 && (20..=32).contains(&count) {
         return (a + b) + c;
     }

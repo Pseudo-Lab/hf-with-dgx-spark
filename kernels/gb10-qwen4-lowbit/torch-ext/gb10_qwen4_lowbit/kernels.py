@@ -231,6 +231,16 @@ def _args(w):
 
 
 def unpack(w, selected=None):
+    if w.bits == 11:
+        if selected is not None:
+            if not (
+                selected.dtype == torch.int64
+                and selected.device == w.low.device
+                and selected.numel() <= w.shape[0]
+            ):
+                raise ValueError("Expected at most N expert indices")
+            return w.restore().index_select(0, selected.flatten())
+        return w.restore()
     if w.bits == 8:
         if selected is not None:
             raise ValueError("Expected a complete dense projection")
@@ -278,6 +288,8 @@ def project(x, w, ids, route=None):
     # cuBLAS can change its BF16 reduction on misaligned K=512 inputs.
     if w.shape[-1] == 512 and x.data_ptr() % 16:
         raise ValueError("Expected a 16-byte aligned gate product")
+    if w.bits == 11:
+        return w.project(x, ids)
     if (
         getattr(w, "fragment_words", False)
         and route is None
@@ -632,6 +644,8 @@ def _short_mma(x, w, ids, offsets, out):
 
 
 def grouped(x, w, plan):
+    if getattr(w, "bits", None) == 11:
+        return w.grouped(x, plan)
     offsets, jobs, sizes, u, lu = plan
     _, m, k = w.shape
     bits, g = _format(w)

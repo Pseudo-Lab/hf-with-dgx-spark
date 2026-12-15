@@ -270,7 +270,7 @@ def interleave_(model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def prepare_(model):
+def prepare_(model, *, rust_experts=False):
     """Interleave an extended, already-packed checkpoint before graph capture."""
     from . import fragments, loss_frag
     from .model import interleave_experts_
@@ -293,7 +293,7 @@ def prepare_(model):
             selected.append(op)
     if len(selected) != 162:
         raise ValueError("Expected 81 pairs of hyper-connection projections")
-    interleave_experts_(model)
+    interleave_experts_(model, rust_experts=rust_experts)
     interleave_(model)
     for op in selected:
         w = op.packed

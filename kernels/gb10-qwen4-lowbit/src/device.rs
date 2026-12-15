@@ -16,8 +16,9 @@ unsafe fn ld<T: Copy>(p: *const T, i: u32) -> T {
 }
 
 mod experts;
-mod rows;
+mod exponent;
 mod routes;
+mod rows;
 #[inline(always)]
 unsafe fn vector(p: *const u32, off: u32) -> [u32; 4] {
     let x: u32;

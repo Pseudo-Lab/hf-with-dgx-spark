@@ -105,6 +105,45 @@ def routing(front, context, index, launch):
         )
 
 
+def exponent_cases(low, context, index):
+    """Exercise the encoder, side table and every reduction in exponent mode."""
+    import importlib
+
+    mod = importlib.import_module(low.__name__ + ".exponent")
+    binding = (*low.front._functions(context, index), low.front._launch)
+    for m, k in ((1024, 2048), (2048, 512)):
+        raw = torch.full((1, m, k), 0.015625, dtype=torch.bfloat16, device="cpu")
+        raw[0, 0, ::16] = 0.0
+        raw[0, -1, -1] = -0.0
+        raw[0, 1, 7::128] = 1.0
+        obj = mod.Exponents(raw.cuda(), binding)
+        labels = torch.zeros((1, 8), dtype=torch.long, device="cpu").cuda()
+        obj.project(tensor(1 if k == 2048 else 8, k), labels)
+        # Two complete, disjoint eight-slot jobs with a single stored expert.
+        plan = torch.full((16, 9), -1, dtype=torch.int32, device="cpu")
+        plan[:2, 0] = 0
+        plan[:2, 1:] = torch.arange(16, device="cpu").view(2, 8)
+        obj.project(
+            tensor(2 if k == 2048 else 16, k), labels.repeat(2, 1), mapped=plan.cuda()
+        )
+        shift = int(k == 512)
+        for part, count, span in (
+            (0, 1, 1),
+            (1, 15, 16),
+            (2 + shift, 29, 32),
+            (4 + shift, 85, 64),
+        ):
+            num = (count + span - 1) // span
+            jobs = [None] * 6
+            jobs[part] = (
+                torch.arange(num, dtype=torch.int32, device="cpu") * 256
+            ).cuda()
+            sizes = [0] * 6 + [count, count]
+            sizes[part] = num
+            offsets = torch.tensor([count], dtype=torch.int32, device="cpu").cuda()
+            obj.grouped(tensor(count, k), (offsets, jobs, sizes, 32, 64))
+
+
 def projections(low, context, index):
     # Keep the tiny buffers on the CPU until they are fully initialized.
     # Exercise every PTX specialization, including the extra internal lanes
@@ -276,6 +315,8 @@ def main():
     print("binary complete", flush=True)
     routing(low.front, context, index, low.front._launch)
     print("routing complete", flush=True)
+    exponent_cases(low, context, index)
+    print("exponents complete", flush=True)
     projections(low, context, index)
     print("projections complete", flush=True)
     selector(att, context, index, att._launch, args.quick)

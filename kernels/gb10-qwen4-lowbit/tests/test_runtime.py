@@ -208,3 +208,15 @@ def test_cli_incompatible_groups():
         args.batch_size = 2
         with pytest.raises(ValueError):
             generate.grouped_conditions(args)
+
+
+def test_expert_mode():
+    model = SimpleNamespace(_gb10_dense="extended")
+    api = kernel()
+    generate.options(api, model, config(rust_experts=True, profile="lossless-plus"))
+    api.prepare_.assert_called_once_with(model, rust_experts=True)
+    for engine, profile in (("classic", "lossless-plus"), ("stream", "compact-fast")):
+        with pytest.raises(ValueError, match="lossless-plus"):
+            generate.options(
+                kernel(), model, config(engine, rust_experts=True, profile=profile)
+            )

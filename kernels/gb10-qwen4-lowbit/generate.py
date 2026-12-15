@@ -77,7 +77,11 @@ def options(api, model, args):
         not args.dflash or args.mtp or type(bits) is not int or bits not in (4, 8)
     ):
         raise ValueError("Packed proposal layers require DFlash2 and 4 or 8 bits")
-    if accelerated:
+    if getattr(args, "rust_experts", False):
+        if not accelerated or args.profile != "lossless-plus":
+            raise ValueError("Rust experts require the lossless-plus stream decoder")
+        api.prepare_(model, rust_experts=True)
+    elif accelerated:
         api.prepare_(model)
     else:
         api.interleave_(model)
@@ -133,6 +137,7 @@ def group_records(group, index, sources, outputs, arrivals, start, end):
             "batch_index": group,
             "request_index": index + j,
             "batch_size": len(outputs),
+            "rust_experts": getattr(args, "rust_experts", False),
             "slot": j,
             "batch_tokens": total,
             "batch_tok_s": total / elapsed,
@@ -265,6 +270,11 @@ def main():
         help="Fixed cache allocation. Above 2048, only supported by the stream decoder.",
     )
     parser.add_argument(
+        "--rust-experts",
+        action="store_true",
+        help="Use lossless 11.5-bit expert tiles plus a literal table (GB10 stream)",
+    )
+    parser.add_argument(
         "--rust-draft",
         action="store_true",
         help="Use CUDA Rust W1A8 vocabulary search for MTP or DFlash2 proposals.",
@@ -304,6 +314,10 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.rust_experts and (
+        args.engine == "classic" or args.profile != "lossless-plus"
+    ):
+        parser.error("Use --rust-experts with the lossless-plus stream decoder")
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
@@ -369,6 +383,7 @@ def main():
                     "thinking": args.thinking,
                     "screen_head": args.screen_head,
                     "rust_draft": args.rust_draft,
+                    "rust_experts": args.rust_experts,
                     "dflash_bits": args.dflash_bits,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,
