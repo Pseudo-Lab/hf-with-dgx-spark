@@ -41,12 +41,12 @@ def graph_us(predictor):
     return [a.elapsed_time(b) * 1000 / check.REPLAYS for a, b in pairs]
 
 
-def traces(runner, tok, control):
+def traces(runner, tok, control, depth=check.WIDTH):
     trace = r.runner_stamp(runner, tok)
     study.equal(trace, control["traces"], "Full scores and cache")
     greedy_traces = {}
     for name, x in r.inputs(tok).items():
-        ids = greedy_run.restricted(runner, x.input_ids, 128, check.WIDTH, True)
+        ids = greedy_run.restricted(runner, x.input_ids, 128, depth, True)
         state = greedy_run.cache_after(runner, x.input_ids.size(1) + 127)
         study.equal(ids, trace[name]["output"], "Greedy-only tokens")
         study.equal(state, trace[name]["cache"], "Greedy-only state")
@@ -54,7 +54,7 @@ def traces(runner, tok, control):
     return ev.fingerprint(trace), greedy_traces
 
 
-def audit(runner, tok, control, natural, plain):
+def audit(runner, tok, control, natural, plain, depth=check.WIDTH):
     stamp = runner.head.projected if runner.head else 0
     forced = accelerated.verify_replay(runner, tok, plain["forced"])
     ev.check(
@@ -63,8 +63,8 @@ def audit(runner, tok, control, natural, plain):
     )
     return {
         "forced_sha256": ev.fingerprint(forced),
-        "natural": greedy_run.natural_ids(runner, tok, check.WIDTH, control, natural),
-        "limits": greedy_run.states(runner, check.WIDTH, plain),
+        "natural": greedy_run.natural_ids(runner, tok, depth, control, natural),
+        "limits": greedy_run.states(runner, depth, plain),
     }
 
 

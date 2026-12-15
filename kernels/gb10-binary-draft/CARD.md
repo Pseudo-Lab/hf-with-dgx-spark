@@ -69,3 +69,21 @@ Keep weights within ±65536 and inputs within ±2³². Prepare outside graph
 capture and use inference mode. Match the same grouped integer calculation
 when testing bits. The approximation can change a proposal. Only a separate
 target verifier can decide which tokens to emit.
+
+### One MTP position with routed projections
+
+`prepare_mtp_projection` accepts the Qwen4 BF16 proposal weights for Q
+`[8192,2048]`, output `[2048,4096]`, stacked gate/up `[256,1024,2048]`
+or down `[256,2048,512]`. Set `bits=4` or `bits=8`. For routed calls,
+pass eight contiguous CUDA int64 IDs in `0..255`. Gate/up shares a single
+input row. Down has one input per selected expert in the same order.
+Every group of 128 activations receives a fresh INT8 scale. Q and output
+take one input row without IDs. The same magnitude limits apply.
+
+```python
+with torch.inference_mode():
+    w = torch.randn(8192, 2048, device="cuda", dtype=torch.bfloat16)
+    x = torch.randn(1, 2048, device=w.device, dtype=w.dtype)
+    op = api.prepare_mtp_projection(w, bits=8)
+    assert op(x).shape == (1, 8192)
+```

@@ -70,7 +70,8 @@ def run(a):
     r.setup()
     previous = check.controls(a.records, a.holdout, git=True)
     _, target, baseline, prior = previous
-    data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    sources = check.PACKED if a.experts else check.SOURCES
+    data = r.environment([retrieval_check.source(n) for n in sorted(sources)])
     data.update(
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         profile="lossless-plus",
@@ -88,7 +89,26 @@ def run(a):
     )
     a.profile = data["profile"]
     model = accelerated.new_model(api, a, target, data)
-    draft = api.load_mtp(a.root, depth=5, adaptive=True, binary=rust)
+    bits = None
+    if a.experts:
+        import expert_check
+        import expert_run
+
+        t = r.clock()
+        expert_run.switch(api, model, True)
+        data["switch_s"] = (r.clock() - t) / 1e9
+        data["storage"] = expert_run.sizes(model)
+        data["draft"] = "mtp-w8a8-w4a8"
+        bits = expert_check.METHODS["C"][1]
+        data["projection_bits"] = bits
+        accelerated.release()
+    draft = api.load_mtp(
+        a.root, depth=5, adaptive=True, binary=rust, projection_bits=bits
+    )
+    if a.experts:
+        data["packed_layers"] = sum(
+            isinstance(m, rust.DraftVector) for m in draft.network.modules()
+        )
     data["draft_bytes"] = draft.nbytes
     with (
         torch.inference_mode(),
@@ -117,7 +137,7 @@ def run(a):
     study.equal(weights, target["weights"], "lossless payload")
     data["weights"] = ev.fingerprint(weights)
     data["verified"] = ev.fingerprint(data)
-    result = check.validate(data, *previous, git=True)
+    result = check.validate(data, *previous, git=True, experts=a.experts)
     r.save(file, data)
     print("verified", result["positions"], result["logits"], result["rates"]["all"])
 
@@ -126,4 +146,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("root", "records", "private", "holdout", "out"):
         p.add_argument(key, type=Path)
+    p.add_argument(
+        "--experts",
+        action="store_true",
+        help="Use the compact experts and packed proposal from the C crossover cell",
+    )
     run(p.parse_args())

@@ -1,0 +1,201 @@
+"""Matched two-factor GB10 study. All four cells must reproduce the BF16 target."""
+
+import argparse
+from pathlib import Path
+
+import kernels
+import torch
+from transformers import AutoTokenizer
+
+import accelerated
+import block_run
+import evidence as ev
+import expert_check as check
+import greedy_check
+import record as r
+import retrieval_check
+import search_check
+import study
+import verify_weights
+
+
+def sizes(model):
+    layers = model.model.language_model.layers
+    parts = [
+        v for layer in layers for v in (layer.mlp.experts.up, layer.mlp.experts.down)
+    ]
+    formats = sorted({w.bits for w in parts})
+    if len(formats) != 1 or len(parts) != 80:
+        raise ValueError("Expected a uniform lossless expert layout")
+    return {
+        "bits": formats[0],
+        "matrices": len(parts),
+        "experts": sum(w.nbytes for w in parts),
+        "side": sum(w.literals.nbytes for w in parts),
+        "total": sum(t.nbytes for t in model.state_dict().values()),
+    }
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def switch(api, model, to_rust):
+    if to_rust:
+        api.model.interleave_experts_(model, rust_experts=True)
+        return
+    for block in model.model.language_model.layers:
+        experts = block.mlp.experts
+        for key in ("up", "down"):
+            old = getattr(experts, key)
+            if old.bits != 11:
+                raise ValueError("Expected CUDA Rust expert storage")
+            raw = old.restore()
+            packed = api.lossless.encode(raw)
+            api.kernels.loss_frag.transform(packed)
+            if not torch.equal(
+                raw.view(torch.int16), api.kernels.unpack(packed).view(torch.int16)
+            ):
+                raise RuntimeError("Back conversion changed a BF16 value")
+            setattr(experts, key, packed)
+            del old, raw
+        experts._storage = experts._signature()
+
+
+def verify(api, model, a, control):
+    result = verify_weights.verify(api, model, a.root, a.private, lossless=True)
+    study.equal(result, control["weights"], "Original model including experts")
+    return ev.fingerprint(result)
+
+
+def run(a):
+    path = a.folder / "experts.json"
+    ev.check(not path.exists(), "Choose a new expert comparison folder")
+    r.setup()
+    a.profile = greedy_check.PROFILE
+    previous = greedy_check.controls(a.records, a.prior, git=True)
+    _, control, natural, plain = previous
+    data = r.environment([retrieval_check.source(k) for k in sorted(check.SOURCES)])
+    builds = search_check.BUILDS
+    data.update(
+        build={p.name: study.experiment.check_build(p) for p in builds},
+        profile=a.profile,
+        baseline=plain["verified"],
+        runs=[],
+    )
+    api, rust, att, rms = [kernels.get_local_kernel(p / "build") for p in builds]
+    tok = AutoTokenizer.from_pretrained(
+        a.root / "tokenizer-compat", local_files_only=True
+    )
+    model = accelerated.new_model(api, a, control, data)
+    start_size = sizes(model)
+    old = False
+    for i, key in enumerate(check.ORDER):
+        experts, bits = check.METHODS[key]
+        conversion = 0
+        if experts != old:
+            t = r.clock()
+            switch(api, model, experts)
+            conversion = (r.clock() - t) / 1e9
+            old = experts
+            accelerated.release()
+        storage = sizes(model)
+        if not experts:
+            study.equal(storage, start_size, "Reversible expert packing")
+        t = r.clock()
+        draft = api.load_mtp(
+            a.root,
+            depth=check.DEPTH,
+            adaptive=True,
+            binary=rust,
+            projection_bits=bits,
+        )
+        row = {
+            "run": i,
+            "method": key,
+            "switch_s": conversion,
+            "storage": storage,
+            "projection_bits": bits,
+            "draft_bytes": draft.nbytes,
+            "draft_s": (r.clock() - t) / 1e9,
+            "packed_layers": sum(
+                isinstance(m, rust.DraftVector) for m in draft.network.modules()
+            ),
+        }
+        print("starting", i, key, storage, row["draft_bytes"], flush=True)
+        t = r.clock()
+        with (
+            torch.inference_mode(),
+            api.decoder(
+                model,
+                att,
+                rms=rms,
+                router=True,
+                accelerated=True,
+                draft=draft,
+                screen_head=True,
+                capacity=2048,
+            ) as runner,
+        ):
+            row["capture_s"] = (r.clock() - t) / 1e9
+            row["index_bytes"] = runner.head.index.nbytes
+            row["prefill_bytes"] = runner.prefill_bytes
+            row["traces_sha256"], row["greedy_traces"] = block_run.traces(
+                runner, tok, control, check.DEPTH
+            )
+            row["draft_us"] = block_run.graph_us(runner.predictor)
+            row["before"] = r.hardware()
+            row["public"] = accelerated.public(
+                runner, check.DEPTH, tok, a.public, plain["public"]["samples"]
+            )
+            row["after"] = r.hardware()
+        del runner, draft
+        accelerated.release()
+        data["runs"].append(row)
+        print(
+            "completed",
+            i,
+            key,
+            search_check.aggregate(row["public"]["samples"]),
+            flush=True,
+        )
+    # Source scans and natural-answer tests follow the complete crossover.
+    # No diagnostic metadata or event calls on the live decoding path.
+    ev.check(not old, "Expected the final run in the original layout")
+    data["weights_native"] = verify(api, model, a, control)
+    switch(api, model, True)
+    study.equal(sizes(model), data["runs"][1]["storage"], "Reconverted expert storage")
+    draft = api.load_mtp(
+        a.root,
+        depth=check.DEPTH,
+        adaptive=True,
+        binary=rust,
+        projection_bits=check.METHODS["C"][1],
+    )
+    with (
+        torch.inference_mode(),
+        api.decoder(
+            model,
+            att,
+            rms=rms,
+            router=True,
+            accelerated=True,
+            draft=draft,
+            screen_head=True,
+            capacity=2048,
+        ) as runner,
+    ):
+        data["audit"] = block_run.audit(
+            runner, tok, control, natural, plain, check.DEPTH
+        )
+    del runner, draft
+    accelerated.release()
+    data["weights_rust"] = verify(api, model, a, control)
+    data["verified"] = ev.fingerprint(data)
+    check.analyze(data, *previous, git=True)
+    r.save(path, data)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("root", "records", "private", "prior", "public", "folder"):
+        parser.add_argument(key, type=Path)
+    run(parser.parse_args())

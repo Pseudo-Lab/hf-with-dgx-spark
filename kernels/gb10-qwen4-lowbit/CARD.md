@@ -82,6 +82,16 @@ load the local `gb10-binary-draft` kernel and pass it to
 The target chooses every emitted ID from its full vocabulary. Only the accepted prefix advances its live
 cache. Greedy decoding of a lossy target can still change the answer.
 
+Two options can be used independently on a fresh extended model.
+`low.prepare_(model, rust_experts=True)` converts the lossless target
+experts once. Each 64 weights use 11.5 bits per value plus a literal
+table. The converter checks all BF16 bits before releasing the previous
+buffer. To pack only the proposal's Q and output projections and routed
+experts, call `low.load_mtp(root, depth=5, adaptive=True, binary=binary,
+projection_bits=(8, 4))` with the local `gb10-binary-draft` package.
+The two widths each accept 4 or 8. No calibration text is needed.
+All accepted outputs still come from the verifier.
+
 ### Hardware and supported paths
 
 The PTX targets SM 12.1 on NVIDIA GB10, with the pinned CUDA, cuBLAS and

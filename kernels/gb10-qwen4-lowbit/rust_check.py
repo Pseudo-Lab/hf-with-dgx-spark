@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import median
 
 import evidence as ev
+import expert_check
 import final_summary
 import greedy_check
 import holdout
@@ -20,6 +21,7 @@ SOURCES = (
     | search_check.SOURCES
     | {"rust_evaluation.py", "rust_check.py", "search_check.py"}
 ) - {"search_run.py"}
+PACKED = SOURCES | expert_check.SOURCES
 
 
 def controls(records, panel, *, git):
@@ -91,17 +93,44 @@ def detail(data, labels):
     }
 
 
-def validate(data, ref, target, original, prior, *, git):
-    retrieval_check.provenance(data, ref, SOURCES, git, builds=search_check.BUILDS)
+def placement(data, target, experts):
+    if experts:
+        ev.check(
+            data["storage"] == expert_check.footprint(True, target["model_bytes"])
+            and data["draft"] == "mtp-w8a8-w4a8"
+            and data["projection_bits"] == expert_check.METHODS["C"][1]
+            and data["packed_layers"] == 4
+            and data["draft_bytes"] == expert_check.draft_bytes(data["projection_bits"])
+            and ev.finite(data["switch_s"])
+            and data["switch_s"] > 0,
+            "Mismatched packed experts or MTP",
+        )
+    else:
+        ev.check(
+            data["draft"] == "rust-mtauto"
+            and data["draft_bytes"] == 1717249536 + 71516160
+            and not {
+                "storage",
+                "projection_bits",
+                "packed_layers",
+                "switch_s",
+            }.intersection(data),
+            "Expected original MTP proposal weights",
+        )
+
+
+def validate(data, ref, target, original, prior, *, git, experts=False):
+    retrieval_check.provenance(
+        data, ref, PACKED if experts else SOURCES, git, builds=search_check.BUILDS
+    )
+    placement(data, target, experts)
     ev.check(
         data["control"] == original["verified"]
         and data["prior"] == prior["verified"]
         and data["inputs"] == holdout.INPUT_SHA
         and data["profile"] == "lossless-plus"
-        and data["draft"] == "rust-mtauto"
         and data["weights"] == ev.fingerprint(target["weights"])
         and data["model_bytes"] == target["model_bytes"]
-        and data["draft_bytes"] == 1717249536 + 71516160
         and data["index_bytes"] == greedy_check.INDEX_BYTES
         and data["prefill_bytes"] == greedy_check.RESIDENT
         and data["traces"] == ev.fingerprint(ref["traces"]),
@@ -110,9 +139,9 @@ def validate(data, ref, target, original, prior, *, git):
     return detail(data, original["results"])
 
 
-def compare(data, controls, response, *, git):
+def compare(data, controls, response, *, git, experts=False):
     ref, target, original, prior = controls
-    result = validate(data, *controls, git=git)
+    result = validate(data, *controls, git=git, experts=experts)
     key = "rates"
     summary = {}
     for source, record, model in [
@@ -140,13 +169,21 @@ if __name__ == "__main__":
     p.add_argument("--holdout", type=Path, default=final_summary.DEST)
     p.add_argument("--response", type=Path, default=ev.OUT.parent / "response")
     p.add_argument("--git", action="store_true")
+    p.add_argument(
+        "--experts",
+        action="store_true",
+        help="Check packed MTP with lossless Rust experts",
+    )
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    if a.experts and a.folder == DEST:
+        a.folder = ev.OUT.parent / "expert-evaluation"
     summary = compare(
         ev.read(a.folder / "rust.json"),
         controls(a.records, a.holdout, git=a.git),
         a.response,
         git=a.git,
+        experts=a.experts,
     )
     text = json.dumps(summary, indent=2, allow_nan=False) + "\n"
     f = a.folder / "summary.json"

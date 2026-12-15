@@ -1,0 +1,167 @@
+"""Compare two exact expert layouts over the same eight real layers and routes."""
+
+import argparse
+from pathlib import Path
+
+import kernels
+import torch
+
+import accuracy
+import evidence as ev
+import expert_tiles_check as check
+import lane_bench
+import record as r
+import retrieval_check
+import study
+
+
+def pair(api, binding, raw):
+    a = api.lossless.encode(raw)
+    api.kernels.loss_frag.transform(a)
+    b = api.exponent.Exponents(raw, binding)
+    for w in (a, b):
+        ev.check(
+            torch.equal(api.kernels.unpack(w).view(torch.int16), raw.view(torch.int16)),
+            "Changed expert bits",
+        )
+    return a, b
+
+
+def inputs(api, binding, raw, spec, generator):
+    phase, n, shared, size = spec
+    e, _, k = raw.shape
+    device = raw.device
+    if phase == "prefill":
+        labels = torch.arange(size // n, device=device).repeat_interleave(n)
+        _, plan = api.kernels.schedule(labels)
+        x = torch.randn(size, k, generator=generator, device=device, dtype=raw.dtype)
+        expected = torch.nn.functional.grouped_mm(x, raw.transpose(1, 2), offs=plan[0])
+        return (x, labels, plan), expected
+    order = torch.randperm(e, generator=generator, device=device)
+    tail = order[shared : shared + n * (8 - shared)].reshape(n, 8 - shared)
+    ids = torch.cat([order[None, :shared].expand(n, shared), tail], dim=1)
+    perm = torch.rand(n, 8, generator=generator, device=device).argsort(1)
+    ids = ids.gather(1, perm)
+    mapped = api.front._gather(binding, ids) if n > 1 else None
+    x = torch.randn(
+        n if k == 2048 else size, k, generator=generator, device=device, dtype=raw.dtype
+    )
+    vectors = x.repeat_interleave(8, 0) if k == 2048 else x
+    # Use one reference BMM per position, matching independent decode steps.
+    expected = torch.cat(
+        [
+            torch.bmm(raw[key], values[:, :, None]).squeeze(-1)
+            for key, values in zip(ids, vectors.split(8), strict=True)
+        ]
+    )
+    return (x, ids, mapped), expected
+
+
+def measure(api, binding, spec, original, packed, seed):
+    gen = torch.Generator(device="cuda").manual_seed(seed)
+    data, control = zip(
+        *(inputs(api, binding, w, spec, gen) for w in original), strict=True
+    )
+    phase = spec[0]
+
+    def project(item, w):
+        x, ids, job = item
+        if phase == "prefill":
+            return api.kernels.grouped(x, w, job)
+        if w.bits == 12:
+            return api.kernels.loss_frag.project(x, w, ids, mapped=job)
+        return w.project(x, ids, mapped=job)
+
+    runs = {}
+    graphs = {}
+    # Mark grouped prefill active on the original Rust/Triton hybrid path.
+    # Both layouts use exactly the same precomputed routing schedule.
+    tokens = torch.arange(128, device="cuda").view(1, -1)
+    with api.front.active(binding, tokens):
+        for tag, weights in zip(check.ORDER, packed, strict=True):
+            graph, values = lane_bench.execute(
+                project, list(zip(data, weights, strict=True))
+            )
+            for got, want in zip(values, control, strict=True):
+                ev.check(
+                    torch.equal(got.view(torch.int16), want.view(torch.int16)),
+                    "Different BF16 output",
+                )
+            graphs[tag] = graph, values
+            runs[tag] = {"output": lane_bench.digest(values), "ms": []}
+        for i in range(check.ROUNDS):
+            for tag in check.ORDER[:: (-1 if i % 2 else 1)]:
+                runs[tag]["ms"].append(lane_bench.elapsed(graphs[tag][0]))
+        for tag, (_, values) in graphs.items():
+            ev.check(
+                runs[tag]["output"] == lane_bench.digest(values), "Graph replay drift"
+            )
+    row = {
+        "input": lane_bench.digest(x for x, _, _ in data),
+        "router": lane_bench.digest(ids for _, ids, _ in data),
+        "control": lane_bench.digest(control),
+        "schedule": list(spec),
+        "runs": runs,
+    }
+    print(phase, *spec[1:], *check.times(row), flush=True)
+    return row
+
+
+def run_projection(api, binding, reader, name):
+    m, k = check.SHAPES[name]
+    raw = [
+        reader.tensor(
+            f"model.language_model.layers.{idx}.mlp.experts.{name}",
+            (256, m, k),
+            torch.bfloat16,
+        ).cuda()
+        for idx in check.LAYERS
+    ]
+    print("loaded", name, flush=True)
+    sources = [accuracy.checksum(w) for w in raw]
+    packed = list(zip(*(pair(api, binding, w) for w in raw), strict=True))
+    layouts = {}
+    for tag, group in zip(check.ORDER, packed, strict=True):
+        layouts[tag] = {
+            "bytes": sum(w.nbytes for w in group),
+            "side": sum(w.literals.nbytes for w in group),
+            "restored": lane_bench.digest(api.kernels.unpack(w) for w in group),
+        }
+    rows = [
+        measure(api, binding, spec, raw, packed, 741 + i)
+        for i, spec in enumerate(check.plan())
+    ]
+    return {"name": name, "source": sources, "layouts": layouts, "cases": rows}
+
+
+@torch.inference_mode()
+def run(a):
+    r.setup()
+    target = a.folder / "times.json"
+    ev.check(not target.exists(), "Use a new expert timings directory")
+    ev.check(check.REPLAYS == lane_bench.audit.REPEATS, "Repetition setting changed")
+    doc = r.environment([retrieval_check.source(f) for f in sorted(check.SOURCES)])
+    doc.update(
+        build={ev.HERE.name: study.experiment.check_build(ev.HERE)},
+        layers=list(check.LAYERS),
+        rounds=check.ROUNDS,
+        replays=check.REPLAYS,
+    )
+    api = kernels.get_local_kernel(ev.HERE / "build")
+    binding = api.front.qualify(torch.device("cuda", torch.cuda.current_device()))
+    ev.check(binding is not None, "GB10 qualification failed")
+    reader = api.loader._Shards(a.root)
+    doc["groups"] = [
+        run_projection(api, binding, reader, name) for name in check.SHAPES
+    ]
+    doc["verified"] = ev.fingerprint(doc)
+    check.report(doc, ev.read(a.records / "reference.json"), True)
+    r.save(target, doc)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("root", type=Path)
+    cli.add_argument("folder", type=Path)
+    cli.add_argument("--records", type=Path, default=ev.OUT)
+    run(cli.parse_args())

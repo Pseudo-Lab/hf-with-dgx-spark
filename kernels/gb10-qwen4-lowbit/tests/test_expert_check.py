@@ -1,0 +1,152 @@
+"""Independent accounting checks for the matched W11.5 and MTP projection runs."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import expert_check as check
+
+
+def test_design():
+    assert check.ORDER == "ABCDDCBA"
+    assert check.PAIRS[0] == "AC"
+    assert set(check.PAIRS[1:]) == {"AB", "BC", "AD", "DC"}
+    assert check.COUNT == 32212254720
+    assert check.expert_bytes(False) == 49580194048
+    assert check.expert_bytes(True) == 46324847552
+    assert check.draft_bytes(None) == 1788765696
+    assert check.draft_bytes(check.PACK) == 581592576
+    assert check.footprint(True, 86782441336)["total"] == 83527094840
+
+
+def sample():
+    status = {
+        "temperature_c": "68",
+        "mem_mhz": "[N/A]",
+        "sm_mhz": "2502",
+        "power_w": "38.80",
+    }
+    control = {
+        "traces": {"a": {"output": [1, 2, 3], "cache": "old"}},
+        "model_bytes": 86782441336,
+    }
+    return control, {
+        "run": 2,
+        "method": "C",
+        "storage": check.footprint(True, control["model_bytes"]),
+        "projection_bits": [8, 4],
+        "draft_bytes": 581592576,
+        "packed_layers": 4,
+        "index_bytes": 335728640,
+        "prefill_bytes": 0,
+        "switch_s": 0,
+        "draft_s": 0.2,
+        "capture_s": 8,
+        "draft_us": [999] * check.block.EVENTS,
+        "before": status,
+        "after": status,
+        "traces_sha256": check.ev.fingerprint(control["traces"]),
+        "greedy_traces": {"a": check.ev.fingerprint([[1, 2, 3], "old"])},
+        "public": {"samples": []},
+    }
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        {"method": "A"},
+        {"run": 1},
+        {"switch_s": 1},
+        {"switch_s": -1},
+        {"projection_bits": [4, 4]},
+        {"draft_bytes": 1788765696},
+        {"packed_layers": 3},
+        {"prefill_bytes": 1},
+        {"draft_us": [41] * 13},
+        {"index_bytes": 0},
+        {"storage": {}},
+        {"before": {}},
+        {"capture_s": float("nan")},
+        {"traces_sha256": ""},
+        {"greedy_traces": {}},
+    ],
+)
+def test_changed_setup(monkeypatch, edit):
+    control, row = sample()
+    monkeypatch.setattr(check.community, "public", lambda v: None)
+    monkeypatch.setattr(check.history, "compare_public", lambda *args: None)
+    monkeypatch.setattr(check.history, "proposals", lambda *args, **kwargs: None)
+    check.check_run(row, 2, control, {"public": {}})
+    with pytest.raises(ValueError):
+        check.check_run(row | edit, 2, control, {"public": {}})
+
+
+def test_unmatched_proposals(monkeypatch):
+    monkeypatch.setattr(check.block, "contrast", lambda *args: None)
+    item = {
+        "ids_sha256": "fixed",
+        "drafted": [[1, 1, 1]],
+        "matched": [1, 0, 0, 0, 0, 0],
+        "checked": [[1, 0, 1]],
+        "single_steps": 0,
+    }
+
+    def wrap(x):
+        return {"public": {"samples": [x]}}
+
+    left = wrap(item)
+    right = wrap(item | {"drafted": [[1, 2, 1]]})
+    check.paired(left, right, False)
+    with pytest.raises(ValueError, match="history"):
+        check.paired(left, right, True)
+    with pytest.raises(ValueError, match="prompt"):
+        check.paired(left, wrap(item | {"ids_sha256": "changed"}), False)
+
+
+def test_packed_panel():
+    import rust_check
+
+    control, row = sample()
+    row["draft"] = "mtp-w8a8-w4a8"
+    row["switch_s"] = 3.1
+    rust_check.placement(row, control, True)
+    for edit in [
+        {"draft": "rust-mtauto"},
+        {"packed_layers": 3},
+        {"projection_bits": [4, 8]},
+        {"switch_s": 0},
+        {"storage": check.footprint(False, control["model_bytes"])},
+    ]:
+        with pytest.raises(ValueError):
+            rust_check.placement(row | edit, control, True)
+    with pytest.raises(ValueError):
+        rust_check.placement(row, control, False)
+    rust_check.placement(
+        {"draft": "rust-mtauto", "draft_bytes": 1788765696}, control, False
+    )
+
+
+def test_tile_plan():
+    import expert_tiles_check as tiles
+
+    stages = list(tiles.plan())
+    assert len(stages) == 19
+    assert all(0 <= shared <= 8 and size <= 65536 for phase, n, shared, size in stages)
+    assert stages[0] == ("decode", 1, 0, 8)
+    assert stages[-1] == ("prefill", 129, 0, 129 * 127)
+    assert len(set(stages)) == len(stages)
+    data = {
+        "control": "x",
+        "runs": {
+            "prior": {"ms": [2.0] * 12, "output": "x"},
+            "rust": {"ms": [1.0] * 12, "output": "x"},
+        },
+    }
+    assert tiles.times(data) == (62.5, 31.25, 2.0, 2.0, 2.0, 12)
+    with pytest.raises(ValueError, match="output"):
+        tiles.times(data | {"control": "y"})
+    data["runs"]["rust"]["ms"][3] = float("inf")
+    with pytest.raises(ValueError, match="timings"):
+        tiles.times(data)

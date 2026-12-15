@@ -54,6 +54,7 @@ python generate.py "$CKPT" --engine stream --dflash "$DRAFT" --adaptive --jsonl 
 ```
 
 - `--mtp 1`부터 `--mtp 3`까지는 원본 체크포인트의 MTP 가중치 31개를 읽습니다. `--dflash`는 5개 층의 출력에서 얻은 특징과 별도 [RadixArk DFlash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8) 가중치를 씁니다. 단일 파일의 SHA-256을 확인하며 외부 저장소의 Python 코드는 실행하지 않습니다.
+- `--rust-experts`는 `lossless-plus`에서 원본 전문가를 비트 손실 없이 다시 저장합니다. `--mtp-bits 8 4`는 CUDA Rust에서 초안의 Q와 출력만 W8A8, 초안의 라우팅 전문가만 W4A8로 바꿉니다. [실행과 검증](CUDA-RUST.md#전문가-가중치를-무손실로-줄이고-초안-생성만-정수화하기)에서 켜는 방법을 확인하세요.
 - `--dflash-bits 4` 또는 `--dflash-bits 8`은 DFlash2의 초안층을 정수 텐서 코어로 실행합니다. `--rust-draft`로 초안 어휘 검색도 바꿀 수 있습니다. [준비와 검증 절차](CUDA-RUST.md#dflash2-초안층을-4비트나-8비트로-계산하기)를 따릅니다.
 - 고정 `--dflash-depth`는 1~7이고 기본은 7입니다. `--adaptive`는 7개를 예측한 뒤 남은 캐시와 초안 확신도에 따라 1·2·3·5·7개를 검증합니다. 여러 폭의 그래프를 준비하므로 초기 비용이 큽니다. 동시에 두 초안 모델을 사용할 수 없습니다.
 - `--mtp-auto`는 확신도에 따라 1~5개를 제안합니다. [별도 패키지](CUDA-RUST.md)를 빌드한 뒤 `--rust-draft`를 함께 사용하면 MTP 후보를 W1A8로 찾습니다. 기본값은 2비트 초안 검색입니다. `--screen-head`는 무손실 그리디 출력층에서 안전하게 제외할 수 있는 행을 줄입니다. 반환하는 모든 토큰은 목표 모델의 전체 어휘에서 고릅니다. 일치하는 접두부와 첫 보정 토큰 또는 추가 토큰만 반환합니다. 그래서 `matches`는 반환 토큰 수와 다릅니다. `proposals`는 예측한 수, `verified_proposals`는 실제 검증에 넘긴 수입니다.

@@ -1,0 +1,233 @@
+"""Audit the lossless expert and packed MTP crossover without importing PyTorch."""
+
+import argparse
+import csv
+import io
+import json
+from pathlib import Path
+from statistics import median
+
+import accelerated_summary as history
+import block_check as block
+import community_summary as community
+import evidence as ev
+import greedy_check as greedy
+import retrieval_check
+import search_check
+
+OUT = ev.OUT.parent / "experts"
+# The middle two cells share the Rust experts. Comparing C against A is
+# the main question. B and D separate the two changes in both directions.
+PACK = [8, 4]
+METHODS = {"A": (False, None), "B": (True, None), "C": (True, PACK), "D": (False, PACK)}
+ORDER = "ABCDDCBA"
+DEPTH = 5
+PAIRS = ("AC", "AB", "DC", "AD", "BC")
+SOURCES = block.SOURCES | {"expert_run.py", "expert_check.py"}
+COUNT = 40 * 256 * 2048 * (1024 + 512)
+# Observed once at setup on the pinned checkpoint. No tuning input.
+SIDE = {False: 255_179_008, True: 19_731_392}
+
+
+def expert_bytes(compact):
+    # Original 12 bits + 32-bit tag per 128, compact 11 bits + 32 per 64.
+    return (
+        COUNT * (23 if compact else 24) // 16
+        + (0 if compact else COUNT // 32)
+        + SIDE[compact]
+    )
+
+
+def draft_bytes(bits):
+    size = 1_717_249_536 + 71_516_160
+    if bits is not None:
+        for n, b in zip((2048 * (8192 + 4096), COUNT // 40), bits, strict=True):
+            size += n * b // 8 + 4 * (n // 128) - 2 * n
+    return size
+
+
+def footprint(compact, original):
+    size = expert_bytes(compact)
+    return {
+        "bits": 11 if compact else 12,
+        "matrices": 80,
+        "experts": size,
+        "side": SIDE[compact],
+        "total": original - expert_bytes(False) + size,
+    }
+
+
+def check_run(run, i, control, plain):
+    key = ORDER[i]
+    compact, bits = METHODS[key]
+    prior = METHODS[ORDER[i - 1]][0] if i else False
+    ev.check(
+        run["method"] == key
+        and type(run["run"]) is int
+        and run["run"] == i
+        and run["storage"] == footprint(compact, control["model_bytes"])
+        and run["projection_bits"] == bits
+        and run["draft_bytes"] == draft_bytes(bits)
+        and run["packed_layers"] == (4 if bits else 0)
+        and run["index_bytes"] == greedy.INDEX_BYTES
+        and run["prefill_bytes"] == 0,
+        "Unexpected projection, layout or run order",
+    )
+    ev.check(
+        ev.finite(run["switch_s"])
+        and (run["switch_s"] > 0 if prior != compact else run["switch_s"] == 0),
+        "Unexpected expert conversion",
+    )
+    for field in ("capture_s", "draft_s"):
+        ev.check(ev.finite(run[field]) and run[field] > 0, "Invalid startup cost")
+    for field in ("before", "after"):
+        ev.check(
+            set(run[field]) == {"temperature_c", "sm_mhz", "mem_mhz", "power_w"},
+            "No telemetry",
+        )
+    ev.check(
+        len(run["draft_us"]) == block.EVENTS
+        and all(ev.finite(v) and v > 0 for v in run["draft_us"]),
+        "Bad draft sample",
+    )
+    ev.check(
+        run["traces_sha256"] == ev.fingerprint(control["traces"])
+        and run["greedy_traces"]
+        == {
+            k: ev.fingerprint([v["output"], v["cache"]])
+            for k, v in control["traces"].items()
+        },
+        "Full scores or cache changed",
+    )
+    public = run["public"]
+    community.public(public)
+    history.compare_public(public, plain["public"], True)
+    history.proposals(public["samples"], DEPTH, mtp_auto=True)
+
+
+def paired(x, y, same_draft):
+    diff = block.contrast(x, y)
+    left = x["public"]["samples"]
+    right = y["public"]["samples"]
+    for a, b in zip(left, right, strict=True):
+        ev.check(a["ids_sha256"] == b["ids_sha256"], "Changed prompt IDs")
+        if same_draft:
+            ev.check(
+                all(
+                    a[k] == b[k]
+                    for k in ("checked", "drafted", "matched", "single_steps")
+                ),
+                "Changed proposal history with identical draft",
+            )
+    return diff
+
+
+def analyze(data, reference, control, natural, plain, *, git):
+    retrieval_check.provenance(
+        data, reference, SOURCES, git, builds=search_check.BUILDS
+    )
+    ev.check(
+        data["profile"] == greedy.PROFILE == plain["profile"] == control["profile"]
+        and data["baseline"] == plain["verified"]
+        and data["model_bytes"] == control["model_bytes"] <= data["load_peak"]
+        and data["weights_native"]
+        == data["weights_rust"]
+        == ev.fingerprint(control["weights"])
+        and control["weights"]["checked"]["experts"] == COUNT
+        and len(data["runs"]) == len(ORDER),
+        "Wrong baseline, source verification or run count",
+    )
+    block.audit_primary(data["audit"], control, natural, plain)
+    groups = {key: [] for key in METHODS}
+    cases = []
+    for i, run in enumerate(data["runs"]):
+        check_run(run, i, control, plain)
+        key = run["method"]
+        groups[key].append(run)
+        sample = run["public"]["samples"]
+        cases.append({"run": i, "method": key, **search_check.aggregate(sample)})
+    result = {}
+    for key, (first, second) in groups.items():
+        paired(first, second, True)
+        xs = first["public"]["samples"] + second["public"]["samples"]
+        result[key] = {
+            "expert_bytes": first["storage"]["experts"],
+            "model_bytes": first["storage"]["total"],
+            "draft_bytes": first["draft_bytes"],
+            "draft_us": median(first["draft_us"] + second["draft_us"]),
+            "median_ttft_ms": median(x["ttft_ms"] for x in xs),
+            "median_decode": median(x["decode_tok_s"] for x in xs),
+            **search_check.aggregate(xs),
+            **history.proposals(xs, DEPTH, mtp_auto=True),
+        }
+    comparisons = {}
+    for pair in PAIRS:
+        a, b = pair
+        tests = [
+            paired(x, y, METHODS[a][1] == METHODS[b][1])
+            for x, y in zip(groups[a], groups[b], strict=True)
+        ]
+        ratios = {
+            "decode_ratio": result[b]["decode_tok_s"] / result[a]["decode_tok_s"],
+            "wall_ratio": result[b]["e2e_tok_s"] / result[a]["e2e_tok_s"],
+            "wins_decode": sum(t["wins_decode"] for t in tests),
+            "wins_wall": sum(t["wins_wall"] for t in tests),
+            "sets": tests,
+        }
+        comparisons[pair] = ratios
+    return {"runs": cases, "summary": result, "comparisons": comparisons}
+
+
+def table(summary):
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    fields = [
+        "expert_bytes",
+        "model_bytes",
+        "draft_bytes",
+        "draft_us",
+        "blocks",
+        "accepted",
+        "proposals",
+        "verified_proposals",
+        "median_ttft_ms",
+        "median_decode",
+        "decode_tok_s",
+        "e2e_tok_s",
+    ]
+    writer.writerow(["method", "rust_experts", "packed_mtp", *fields])
+    for key, (expert, bits) in METHODS.items():
+        row = summary["summary"][key]
+        writer.writerow(
+            [
+                key,
+                int(expert),
+                int(bits is not None),
+                *[round(row[f], 5) for f in fields],
+            ]
+        )
+    return buf.getvalue()
+
+
+def main(a):
+    inputs = greedy.controls(a.records, a.prior, git=a.git)
+    summary = analyze(ev.read(a.folder / "experts.json"), *inputs, git=a.git)
+    for name, text in (
+        ("summary.json", json.dumps(summary, indent=2, allow_nan=False) + "\n"),
+        ("summary.csv", table(summary)),
+    ):
+        path = a.folder / name
+        if a.write:
+            path.write_text(text)
+        ev.check(path.read_text() == text, "Rebuild " + name)
+    print(table(summary), end="")
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("folder", type=Path, nargs="?", default=OUT)
+    cli.add_argument("--records", type=Path, default=ev.OUT)
+    cli.add_argument("--prior", type=Path, default=ev.OUT.parent / "accelerated")
+    cli.add_argument("--git", action="store_true")
+    cli.add_argument("--write", action="store_true")
+    main(cli.parse_args())
