@@ -45,7 +45,21 @@ def prompts(path):
     return values
 
 
-def validate(row, key):
+def check_time(row, *, vllm=False):
+    """Reject impossible totals. Only the pinned vLLM splits clock domains."""
+    t, p, speed = (row[k] for k in ("total_ms", "ttft_ms", "decode_tok_s"))
+    ev.check(all(ev.finite(v) and v > 0 for v in (t, p, speed)), "Invalid time")
+    decode = (row["output_tokens"] - 1) * 1000 / speed
+    # vLLM measures TTFT at the front end and the decode interval in
+    # EngineCore. The return of the first token can overlap that interval.
+    # Keep both raw times. Bound the overlap, never subtract it from total.
+    ev.check(
+        max(p, decode) <= t and p + decode <= t + (2.0 if vllm else 1e-3),
+        "Inconsistent request time",
+    )
+
+
+def validate(row, key, *, vllm=False):
     ev.check(
         (row["prompt_tokens"], row["ids_sha256"], row["input_sha256"]) == INPUTS[key],
         "Changed quick input",
@@ -60,14 +74,7 @@ def validate(row, key):
         "Bad quick length",
     )
     ev.sha(row["output_sha256"])
-    t = row["total_ms"]
-    p = row["ttft_ms"]
-    speed = row["decode_tok_s"]
-    ev.check(
-        all(ev.finite(v) and v > 0 for v in (t, p, speed))
-        and t + 1e-3 >= p + (row["output_tokens"] - 1) * 1000 / speed,
-        "Inconsistent quick time",
-    )
+    check_time(row, vllm=vllm)
     return (row["output_tokens"], row["output_sha256"], row["stop"])
 
 

@@ -201,3 +201,46 @@ def test_gguf_size_and_importance_records():
     sizes["Q2_K"]["importance_metadata"].clear()
     with pytest.raises(ValueError, match="importance metadata"):
         report.totals(sizes)
+
+
+def test_clock_domains():
+    row = {
+        "output_tokens": 512,
+        "total_ms": 10299.0,
+        "ttft_ms": 80.0,
+        "decode_tok_s": 50,
+    }
+    with pytest.raises(ValueError):
+        report.quick_suite.check_time(row)
+    before = row.copy()
+    report.quick_suite.check_time(row, vllm=True)
+    assert row == before
+    for bad in (
+        {"total_ms": 10297.9},
+        {"ttft_ms": -1},
+        {"decode_tok_s": float("inf")},
+        {"total_ms": 10219.9, "ttft_ms": 0.1},
+        {"decode_tok_s": 0},
+    ):
+        with pytest.raises(ValueError):
+            report.quick_suite.check_time(row | bad, vllm=True)
+
+
+def test_draft_ids_and_clocks():
+    folder = report.OUT
+    if not (folder / "vllm-7.json").is_file():
+        pytest.skip("Optional vLLM logs")
+    base, spec = [ev.read(folder / f"vllm-{i}.json") for i in (0, 7)]
+    report.validate_mode(base, "vllm-0", False)
+    self_pair = report.draft_effect(base, base)
+    assert self_pair["public"] == {"identical": 24, "requests": 24}
+    result = report.draft_effect(base, spec)
+    assert 0 <= result["public"]["identical"] <= 24
+    assert report.vllm_timing(base)["max_excess_ms"] <= 2.0
+    sample = spec["public"]["samples"][0]
+    sample.pop("output_sha256")
+    with pytest.raises(ValueError, match="Partial"):
+        report.draft_effect(base, spec)
+    sample["tag"] = "wrong"
+    with pytest.raises(ValueError, match="inputs"):
+        report.draft_effect(base, spec)

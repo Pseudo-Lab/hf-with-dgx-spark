@@ -5,16 +5,18 @@
 대상은 GB10 한 대에서 실행하는 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8) 계열의 텍스트 디코더다.
 
 <!-- comparison summary -->
-**23개 실행 경로**에서 한 번에 한 요청씩 같은 입력 ID로 비교했다. 첫 토큰을 기다린 시간까지 포함해 각 그룹의 처리량이 가장 높았던 결과를 요약했다.
+**28개 실행 경로**에서 한 번에 한 요청씩 같은 입력 ID로 비교했다. 첫 토큰을 기다린 시간까지 포함해 각 그룹의 처리량이 가장 높았던 결과를 요약했다.
 
 - **원본과 로짓을 검증한 경로**에서 [KREW 무손실 · dfauto](gb10-01/accelerated/lossless-plus/dfauto.json)의 전체 처리량은 **54.16토큰/초**였다. 디코딩 중앙값은 52.33토큰/초, 한국어 첫 줄 정답은 151개, JSON 정답은 21개였다.
-- **외부 구현**에서 [llama.cpp Q4 · MTP Q2](gb10-01/community/gguf-head.json)의 전체 처리량은 **74.94토큰/초**였다. 디코딩 중앙값은 79.90토큰/초, 한국어 첫 줄 정답은 145개, JSON 정답은 20개였다.
+- **외부 구현**에서 [Hibana fast W3](gb10-01/community/hibana-fast-12.json)의 전체 처리량은 **164.32토큰/초**였다. 디코딩 중앙값은 157.99토큰/초, 한국어 첫 줄 정답은 130개, JSON 정답은 15개였다.
 - **KREW 저비트**에서 [KREW compact-fast · dfauto](gb10-01/accelerated/compact-fast/dfauto.json)의 전체 처리량은 **101.59토큰/초**였다. 디코딩 중앙값은 102.21토큰/초, 한국어 첫 줄 정답은 130개, JSON 정답은 17개였다.
 
-공개 12문항에서 KREW 무손실 · dfauto의 디코딩 속도는 llama.cpp Q4 · MTP Q2 대비 질문별 중앙값 **0.698배**였다. 12문항 중 0문항에서 더 빨랐다. 저비트 목표 모델은 원본과 답이 달라질 수 있다. 구현마다 체크포인트, 반올림 순서와 시간 기록 위치가 다르다. 이 표로 개별 커널의 우열이나 모든 공개 엔진 중 순위를 판단할 수는 없다. 연산 자체의 전후 비교는 [같은 데이터를 넣은 56개 조건](operators.md)에 있다.
+공개 12문항에서 KREW 무손실 · dfauto의 디코딩 속도는 Hibana fast W3 대비 질문별 중앙값 **0.326배**였다. 12문항 중 0문항에서 더 빨랐다. 저비트 목표 모델은 원본과 답이 달라질 수 있다. 구현마다 체크포인트, 반올림 순서와 시간 기록 위치가 다르다. 이 표로 개별 커널의 우열이나 모든 공개 엔진 중 순위를 판단할 수는 없다. 연산 자체의 전후 비교는 [같은 데이터를 넣은 56개 조건](operators.md)에 있다.
 <!-- end comparison summary -->
 
 ![Qwen 4의 전체 처리량과 별도 정답 수 비교](gb10-01/matchup.svg)
+
+[NVFP4의 초안 적용 전후](community.md#초안을-켜도-같은-답이-나왔는가)에는 같은 대상 모델에서 정답을 잃은 경우와 얻은 경우를 따로 집계했다. [후속 CUDA Rust 교차 실험](rust.md#초안-검색만-바꾼-전체-모델-비교)은 24개 요청을 설정별 네 번 측정해 원본과 동일한 ID로 첫 토큰 포함 61.10토큰/초를 기록했다. 아래 표는 설정별로 한 번 측정한 경로만 비교한다.
 
 ## 첫 토큰을 포함한 요청 처리량
 
@@ -26,6 +28,7 @@
 
 | 경로 | 텍스트 비트 | 첫 토큰(ms) | 디코딩 | 전체 | 512 | ID 일치 | 한국어 | JSON |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Hibana fast W3](gb10-01/community/hibana-fast-12.json) | – | 66.3 | 157.99 | 164.32 | 24 | 0 | 130 | 15 |
 | [KREW compact-fast · dfauto](gb10-01/accelerated/compact-fast/dfauto.json) | 3.486 | 111.9 | 102.21 | 101.59 | 24 | 0 | 130 | 17 |
 | [KREW compact-fast · mtp2](gb10-01/accelerated/compact-fast/mtp2.json) | 3.486 | 110.8 | 101.70 | 98.12 | 24 | 0 | 130 | 17 |
 | [KREW channel-3 · dfauto](gb10-01/accelerated/channel-3/dfauto.json) | 2.892 | 105.9 | 93.35 | 95.55 | 24 | 0 | 123 | 12 |
@@ -38,6 +41,8 @@
 | [KREW compact-fast · plain](gb10-01/accelerated/compact-fast/plain.json) | 3.486 | 111.3 | 67.47 | 66.54 | 24 | 0 | 130 | 17 |
 | [llama.cpp Q4 · MTP](gb10-01/community/gguf-mtp.json) | 4.739 | 205.4 | 66.98 | 65.76 | 24 | – | 145 | 20 |
 | [KREW channel-3 · plain](gb10-01/accelerated/channel-3/plain.json) | 2.892 | 104.3 | 64.07 | 63.35 | 24 | 0 | 123 | 12 |
+| [Hibana NVFP4 · DFlash2](gb10-01/community/hibana-7.json) | 6.376 | 85.9 | 57.95 | 63.30 | 24 | 0 | 137 | 18 |
+| [vLLM NVFP4 · DFlash2](gb10-01/community/vllm-7.json) | 6.376 | 113.2 | 55.65 | 59.86 | 24 | 0 | 151 | 20 |
 | [KREW coupled-4 · plain](gb10-01/accelerated/coupled-4/plain.json) | 3.899 | 114.2 | 60.24 | 59.55 | 24 | 0 | 140 | 19 |
 | [KREW channel-4 · plain](gb10-01/accelerated/channel-4/plain.json) | 3.899 | 115.0 | 60.08 | 59.41 | 24 | 0 | 143 | 16 |
 | [llama.cpp Q4 · DFlash2](gb10-01/community/gguf-dflash.json) | 4.739 | 201.8 | 55.32 | 58.39 | 24 | – | 145 | 19 |
@@ -47,7 +52,9 @@
 | [KREW 무손실 · mtp2](gb10-01/accelerated/lossless-plus/mtp2.json) | 12.376 | 200.0 | 51.38 | 50.82 | 24 | 24 | 151 | 21 |
 | [llama.cpp Q4](gb10-01/community/gguf-q4.json) | 4.739 | 180.2 | 49.49 | 48.66 | 24 | – | 144 | 19 |
 | [KREW 무손실 · plain](gb10-01/accelerated/lossless-plus/plain.json) | 12.376 | 200.9 | 33.88 | 33.48 | 24 | 24 | 151 | 21 |
+| [vLLM NVFP4](gb10-01/community/vllm-0.json) | 6.376 | 77.1 | 32.77 | 32.67 | 24 | 0 | 144 | 23 |
 | [KREW 무손실 · classic](gb10-01/community/public-lossless-plus.json) | 12.376 | 200.6 | 30.11 | 29.81 | 24 | 24 | 151 | 21 |
+| [Hibana NVFP4](gb10-01/community/hibana-0.json) | 6.376 | 92.4 | 29.42 | 29.27 | 24 | 0 | 136 | 19 |
 | [Transformers](gb10-01/public-reference.json) | 16.000 | 340.4 | 12.02 | 11.95 | 24 | 24 | 151 | 21 |
 
 
@@ -57,19 +64,19 @@
 
 | KREW | 대조군 | 디코딩 배율 | 한 문제씩 제외 | 빠른 질문 | 전체 배율 | 정답 차이 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| KREW 무손실 · dfauto | llama.cpp Q4 · MTP Q2 | 0.698 | 0.689–0.706 | 0/12 | 0.704 | 6 / 1 |
+| KREW 무손실 · dfauto | Hibana fast W3 | 0.326 | 0.325–0.326 | 0/12 | 0.331 | 21 / 6 |
 | KREW 무손실 · dfauto | Transformers | 4.331 | 4.276–4.386 | 12/12 | 4.276 | 0 / 0 |
 | KREW 무손실 · dfauto | llama.cpp Q4 | 1.051 | 1.036–1.066 | 7/12 | 1.048 | 7 / 2 |
-| KREW channel-3 · dfauto | llama.cpp Q4 · MTP Q2 | 1.246 | 1.238–1.254 | 12/12 | 1.259 | -22 / -8 |
+| KREW channel-3 · dfauto | Hibana fast W3 | 0.574 | 0.573–0.574 | 0/12 | 0.577 | -7 / -3 |
 | KREW channel-3 · dfauto | Transformers | 7.685 | 7.598–7.771 | 12/12 | 7.600 | -28 / -9 |
 | KREW channel-3 · dfauto | llama.cpp Q4 | 1.857 | 1.832–1.882 | 12/12 | 1.854 | -21 / -7 |
-| KREW channel-4 · dfauto | llama.cpp Q4 · MTP Q2 | 1.200 | 1.195–1.205 | 11/12 | 1.212 | -2 / -4 |
+| KREW channel-4 · dfauto | Hibana fast W3 | 0.548 | 0.545–0.550 | 0/12 | 0.551 | 13 / 1 |
 | KREW channel-4 · dfauto | Transformers | 7.459 | 7.388–7.531 | 12/12 | 7.368 | -8 / -5 |
 | KREW channel-4 · dfauto | llama.cpp Q4 | 1.808 | 1.790–1.827 | 12/12 | 1.803 | -1 / -3 |
-| KREW compact-fast · dfauto | llama.cpp Q4 · MTP Q2 | 1.337 | 1.334–1.339 | 12/12 | 1.346 | -15 / -3 |
+| KREW compact-fast · dfauto | Hibana fast W3 | 0.609 | 0.606–0.612 | 0/12 | 0.620 | 0 / 2 |
 | KREW compact-fast · dfauto | Transformers | 8.647 | 8.582–8.712 | 12/12 | 8.505 | -21 / -4 |
 | KREW compact-fast · dfauto | llama.cpp Q4 | 2.101 | 2.079–2.123 | 12/12 | 2.086 | -14 / -2 |
-| KREW coupled-4 · dfauto | llama.cpp Q4 · MTP Q2 | 1.224 | 1.222–1.225 | 11/12 | 1.234 | -5 / -1 |
+| KREW coupled-4 · dfauto | Hibana fast W3 | 0.549 | 0.548–0.551 | 0/12 | 0.554 | 10 / 4 |
 | KREW coupled-4 · dfauto | Transformers | 7.281 | 7.034–7.527 | 12/12 | 7.197 | -11 / -2 |
 | KREW coupled-4 · dfauto | llama.cpp Q4 | 1.749 | 1.705–1.792 | 12/12 | 1.745 | -4 / 0 |
 
@@ -77,6 +84,7 @@
 
 | 경로 | 산문 8회 | 코드 8회 | JSON 4회 | 추론 4회 |
 | --- | ---: | ---: | ---: | ---: |
+| Hibana fast W3 | 146.90 | 174.06 | 160.31 | 273.38 |
 | KREW compact-fast · dfauto | 89.45 | 111.24 | 102.68 | 154.95 |
 | KREW compact-fast · mtp2 | 90.83 | 105.38 | 102.74 | 118.66 |
 | KREW channel-3 · dfauto | 82.65 | 94.91 | 96.71 | 151.61 |
@@ -89,6 +97,8 @@
 | KREW compact-fast · plain | 67.39 | 67.50 | 67.63 | 67.55 |
 | llama.cpp Q4 · MTP | 58.54 | 69.68 | 70.77 | 86.99 |
 | KREW channel-3 · plain | 64.26 | 64.01 | 64.06 | 64.02 |
+| Hibana NVFP4 · DFlash2 | 54.74 | 64.99 | 57.95 | 110.59 |
+| vLLM NVFP4 · DFlash2 | 50.65 | 63.35 | 52.70 | 102.30 |
 | KREW coupled-4 · plain | 60.23 | 60.20 | 60.22 | 60.36 |
 | KREW channel-4 · plain | 60.14 | 60.00 | 60.28 | 60.06 |
 | llama.cpp Q4 · DFlash2 | 52.96 | 56.07 | 57.57 | 100.46 |
@@ -98,7 +108,9 @@
 | KREW 무손실 · mtp2 | 48.92 | 51.80 | 52.41 | 59.85 |
 | llama.cpp Q4 | 49.70 | 49.58 | 49.45 | 49.18 |
 | KREW 무손실 · plain | 33.92 | 33.93 | 33.82 | 33.68 |
+| vLLM NVFP4 | 32.75 | 32.76 | 32.84 | 32.78 |
 | KREW 무손실 · classic | 30.20 | 30.03 | 30.05 | 30.04 |
+| Hibana NVFP4 | 29.40 | 29.46 | 29.52 | 29.33 |
 | Transformers | 12.06 | 11.94 | 11.99 | 12.07 |
 
 ### 출력 길이를 128토큰으로 고정한 경우
@@ -107,6 +119,7 @@
 
 | 경로 | 디코딩(토큰/초) | 요청 전체(초) | 반복 간 출력 |
 | --- | ---: | ---: | ---: |
+| Hibana fast W3 | 126.95 / 109.67 | 1.060 / 1.365 | 같음 / 같음 |
 | KREW compact-fast · dfauto | 89.56 / 92.25 | 1.522 / 1.802 | 같음 / 같음 |
 | KREW compact-fast · mtp2 | 100.19 / 100.16 | 1.369 / 1.692 | 같음 / 같음 |
 | KREW channel-3 · dfauto | 112.85 / 95.90 | 1.232 / 1.739 | 같음 / 같음 |
@@ -119,6 +132,8 @@
 | KREW compact-fast · plain | 66.72 / 65.68 | 2.006 / 2.374 | 같음 / 같음 |
 | llama.cpp Q4 · MTP | 70.82 / 66.89 | 1.920 / 2.389 | 같음 / 같음 |
 | KREW channel-3 · plain | 64.53 / 63.18 | 2.065 / 2.409 | 같음 / 같음 |
+| Hibana NVFP4 · DFlash2 | 72.51 / 48.36 | 1.828 / 2.836 | 같음 / 같음 |
+| vLLM NVFP4 · DFlash2 | 65.68 / 53.71 | 2.007 / 2.613 | 다름 / 다름 |
 | KREW coupled-4 · plain | 60.37 / 59.54 | 2.209 / 2.551 | 같음 / 같음 |
 | KREW channel-4 · plain | 60.30 / 59.48 | 2.213 / 2.555 | 같음 / 같음 |
 | llama.cpp Q4 · DFlash2 | 49.78 / 55.52 | 2.676 / 2.747 | 같음 / 같음 |
@@ -128,7 +143,9 @@
 | KREW 무손실 · mtp2 | 55.61 / 52.30 | 2.458 / 3.023 | 같음 / 같음 |
 | llama.cpp Q4 | 48.62 / 48.03 | 2.729 / 3.098 | 같음 / 같음 |
 | KREW 무손실 · plain | 34.05 / 33.92 | 3.911 / 4.333 | 같음 / 같음 |
+| vLLM NVFP4 | 32.75 / 32.63 | 3.948 / 4.094 | 다름 / 다름 |
 | KREW 무손실 · classic | 30.33 / 29.95 | 4.360 / 4.825 | 같음 / 같음 |
+| Hibana NVFP4 | 30.93 / 30.78 | 4.178 / 4.335 | 같음 / 같음 |
 | Transformers | 12.68 / 12.45 | 10.259 / 11.125 | 같음 / 같음 |
 
 ## 파일 크기와 실행 옵션

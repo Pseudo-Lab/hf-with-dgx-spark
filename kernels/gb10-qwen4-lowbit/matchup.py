@@ -42,7 +42,7 @@ LABELS = {
 }
 
 
-def compare_rows(stock, sample):
+def compare_rows(stock, sample, *, vllm=False):
     """Check the unit of every public measurement against the original."""
     pairs = list(zip(stock["samples"], sample["samples"], strict=True))
     ev.check(
@@ -64,7 +64,7 @@ def compare_rows(stock, sample):
             all(a[k] == b[k] for k in ("output_tokens", "output_sha256", "stop"))
             for a, b in pairs
         )
-    summary = community.public(sample)
+    summary = community.public(sample, vllm=vllm)
     kinds = {row["kind"] for _, row in pairs}
     tasks = {}
     for category in sorted(kinds):
@@ -144,7 +144,9 @@ def collect(*, git=False):
                 ],
             )
         samples[name] = doc
-        item = compare_rows(stock, doc)
+        item = compare_rows(
+            stock, doc, vllm=file in ("community/vllm-0.json", "community/vllm-7.json")
+        )
         ev.check(len(answers) == 250 and len(checks) == 32, "Missing answers")
         ev.check(
             all(

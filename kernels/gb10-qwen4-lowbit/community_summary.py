@@ -298,7 +298,7 @@ def fixed(cases, baseline, *, server):
     return result
 
 
-def quick(data):
+def quick(data, *, vllm=False):
     """The external runtime may change outputs across repeated requests."""
     ev.check(
         data["source"] == quick_suite.SOURCE
@@ -309,7 +309,7 @@ def quick(data):
     result = {}
     for name, rows in data["cases"].items():
         ev.check(len(rows) == 3, "Quick repetitions")
-        outputs = [quick_suite.validate(item, name) for item in rows]
+        outputs = [quick_suite.validate(item, name, vllm=vllm) for item in rows]
         result[name] = {
             "stable": len(set(outputs)) == 1,
             "tokens": [r[0] for r in outputs],
@@ -322,7 +322,7 @@ def quick(data):
     return result
 
 
-def public(data):
+def public(data, *, vllm=False):
     values = data["samples"]
     ev.check(
         (data["source"], data["sha256"]) == (suite.SOURCE, suite.BENCH_SHA),
@@ -347,8 +347,7 @@ def public(data):
             "Public suite length",
         )
         ev.check(s["stop"] in ("stop", "length"), "Public suite stop reason")
-        elapsed = s["ttft_ms"] + 1000 * (s["output_tokens"] - 1) / s["decode_tok_s"]
-        ev.check(0 < elapsed <= s["total_ms"] + 1e-3, "Public suite timing")
+        quick_suite.check_time(s, vllm=vllm)
     out = {k: ev.describe(values, k) for k in ("ttft_ms", "decode_tok_s", "total_ms")}
     out.update(
         mean_decode=mean(r["decode_tok_s"] for r in values),
@@ -362,6 +361,26 @@ def public(data):
     return out
 
 
+def vllm_timing(d):
+    """Describe overlap between the front-end and engine-core intervals."""
+    samples = list(d["public"]["samples"])
+    for rows in d["quick"]["cases"].values():
+        samples.extend(rows)
+    ev.check(len(samples) == 30, "Incomplete vLLM timing audit")
+    excess = [
+        s["ttft_ms"]
+        + 1000 * (s["output_tokens"] - 1) / s["decode_tok_s"]
+        - s["total_ms"]
+        for s in samples
+    ]
+    return {
+        "count": len(excess),
+        "over_1us": sum(delta > 1e-3 for delta in excess),
+        "max_excess_ms": max(excess),
+        "min_excess_ms": min(excess),
+    }
+
+
 def draft_effect(control, candidate):
     """Same target and engine. Compare IDs, including unparseable outputs."""
     output = {}
@@ -371,6 +390,26 @@ def draft_effect(control, candidate):
         )
         prefixes = [common_prefix(x["output"], y["output"]) for x, y in pairs]
         output[name] = {"identical": prefixes.count(128), "prefixes": prefixes}
+    if "public" in control and "public" in candidate:
+        left, right = (v["public"]["samples"] for v in (control, candidate))
+        pairs = list(zip(left, right, strict=True))
+        ev.check(
+            all(
+                (a["tag"], a["ids_sha256"]) == (b["tag"], b["ids_sha256"])
+                for a, b in pairs
+            ),
+            "Changed draft inputs",
+        )
+        if any("output_sha256" in r for r in left + right):
+            ev.check(
+                all("output_sha256" in r for r in left + right),
+                "Partial draft output hashes",
+            )
+            fields = ("output_sha256", "output_tokens", "stop")
+            output["public"] = {
+                "identical": sum(all(a[k] == b[k] for k in fields) for a, b in pairs),
+                "requests": len(pairs),
+            }
     for key in ("answers", "checks"):
         a, b = control["quality"][key], candidate["quality"][key]
         output[key] = {
@@ -519,9 +558,11 @@ def collect(folder, controls, verify):
                 workload = d["workload"]
             ev.check(d["workload"] == workload, "Different prepared engine workload")
             ev.check("public" in d, "Missing public requests")
-            row["quick"] = quick(d["quick"])
+            row["quick"] = quick(d["quick"], vllm=name in ("vllm-0", "vllm-7"))
         if "public" in d:
-            row["public"] = public(d["public"])
+            row["public"] = public(d["public"], vllm=name in ("vllm-0", "vllm-7"))
+            if name in ("vllm-0", "vllm-7"):
+                row["vllm_timing"] = vllm_timing(d)
             prompts[name] = [
                 (s["input_sha256"], s["ids_sha256"], s["prompt_tokens"])
                 for s in d["public"]["samples"]
