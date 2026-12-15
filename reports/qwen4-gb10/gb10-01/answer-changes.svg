@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="772" viewBox="0 0 1160 772" role="img" aria-labelledby="title desc">
+<title id="title">원본과 비교해 정답이 바뀐 요청 수</title>
+<desc id="desc">각 행은 원본과 같은 450개 요청이다. 가운데 선의 왼쪽은 원본 정답을 놓친 수, 오른쪽은 새로 맞힌 수다.</desc>
+<g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+<rect x="0" y="0" width="1160" height="772" fill="#FCFEFF"/>
+<rect x="0" y="0" width="9" height="772" fill="#086457"/>
+<text x="35" y="45" font-size="28" fill="#102D43" font-weight="700" text-anchor="start">Qwen 4의 답이 바뀌면 정답 수도 달라질까?</text>
+<text x="35" y="80" font-size="18" fill="#456579" font-weight="400" text-anchor="start">같은 입력 450개  ·  원본 정답 306개  ·  한국어 객관식 250개와 수학 100문제의 한글·영문 쌍</text>
+<rect x="25" y="100" width="1110" height="56" fill="#E7EFF4"/>
+<text x="36" y="134" font-size="18" fill="#102D43" font-weight="700" text-anchor="start">실행 경로</text>
+<text x="326" y="134" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">ID 일치</text>
+<text x="443" y="134" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">정오 유지</text>
+<text x="551" y="134" font-size="17" fill="#9B401E" font-weight="700" text-anchor="middle">놓침</text>
+<text x="840" y="134" font-size="17" fill="#086457" font-weight="700" text-anchor="middle">새로 맞힘</text>
+<text x="982" y="134" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">정답 수</text>
+<text x="1085" y="134" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">순변화</text>
+<text x="695" y="134" font-size="16" fill="#456579" font-weight="400" text-anchor="middle">0</text>
+<rect x="695" y="156" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="188" font-size="17" fill="#102D43" font-weight="700" text-anchor="start">KREW 무손실</text>
+<text x="326" y="188" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="443" y="188" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">0</text>
+<text x="982" y="188" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<text x="551" y="188" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">0</text>
+<text x="839" y="188" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">0</text>
+<text x="1085" y="188" font-size="18" fill="#456579" font-weight="700" text-anchor="middle">0</text>
+<rect x="25" y="207" width="1110" height="51" fill="#F2F6FA"/>
+<rect x="695" y="207" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="239" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">KREW channel-3</text>
+<text x="326" y="239" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">87</text>
+<text x="443" y="239" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">297</text>
+<text x="982" y="239" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">292</text>
+<rect x="586" y="225" width="109" height="15" fill="#9B401E"/>
+<text x="551" y="239" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">40</text>
+<rect x="696" y="225" width="70.85" height="15" fill="#086457"/>
+<text x="839" y="239" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">26</text>
+<text x="1085" y="239" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">-14</text>
+<rect x="695" y="258" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="290" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">KREW compact-fast</text>
+<text x="326" y="290" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">80</text>
+<text x="443" y="290" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">309</text>
+<text x="982" y="290" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">295</text>
+<rect x="596.9" y="276" width="98.1" height="15" fill="#9B401E"/>
+<text x="551" y="290" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">36</text>
+<rect x="696" y="276" width="68.125" height="15" fill="#086457"/>
+<text x="839" y="290" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">25</text>
+<text x="1085" y="290" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">-11</text>
+<rect x="25" y="309" width="1110" height="51" fill="#F2F6FA"/>
+<rect x="695" y="309" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="341" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">KREW channel-4</text>
+<text x="326" y="341" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">156</text>
+<text x="443" y="341" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">248</text>
+<text x="982" y="341" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="632.325" y="327" width="62.675" height="15" fill="#9B401E"/>
+<text x="551" y="341" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">23</text>
+<rect x="696" y="327" width="62.675" height="15" fill="#086457"/>
+<text x="839" y="341" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">23</text>
+<text x="1085" y="341" font-size="18" fill="#456579" font-weight="700" text-anchor="middle">0</text>
+<rect x="695" y="360" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="392" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">KREW coupled-4</text>
+<text x="326" y="392" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">152</text>
+<text x="443" y="392" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">250</text>
+<text x="982" y="392" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">308</text>
+<rect x="632.325" y="378" width="62.675" height="15" fill="#9B401E"/>
+<text x="551" y="392" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">23</text>
+<rect x="696" y="378" width="68.125" height="15" fill="#086457"/>
+<text x="839" y="392" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">25</text>
+<text x="1085" y="392" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">+2</text>
+<rect x="25" y="411" width="1110" height="51" fill="#F2F6FA"/>
+<rect x="695" y="411" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="443" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">llama.cpp Q4</text>
+<text x="326" y="443" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">154</text>
+<text x="443" y="443" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">249</text>
+<text x="982" y="443" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">321</text>
+<rect x="651.4" y="429" width="43.6" height="15" fill="#9B401E"/>
+<text x="551" y="443" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">16</text>
+<rect x="696" y="429" width="84.475" height="15" fill="#086457"/>
+<text x="839" y="443" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">31</text>
+<text x="1085" y="443" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">+15</text>
+<rect x="695" y="462" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="494" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">llama.cpp Q4 · MTP</text>
+<text x="326" y="494" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">156</text>
+<text x="443" y="494" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">249</text>
+<text x="982" y="494" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">323</text>
+<rect x="656.85" y="480" width="38.15" height="15" fill="#9B401E"/>
+<text x="551" y="494" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">14</text>
+<rect x="696" y="480" width="84.475" height="15" fill="#086457"/>
+<text x="839" y="494" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">31</text>
+<text x="1085" y="494" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">+17</text>
+<rect x="25" y="513" width="1110" height="51" fill="#F2F6FA"/>
+<rect x="695" y="513" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="545" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">Hibana NVFP4 · DFlash2</text>
+<text x="326" y="545" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">140</text>
+<text x="443" y="545" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">258</text>
+<text x="982" y="545" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">310</text>
+<rect x="629.6" y="531" width="65.4" height="15" fill="#9B401E"/>
+<text x="551" y="545" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">24</text>
+<rect x="696" y="531" width="76.3" height="15" fill="#086457"/>
+<text x="839" y="545" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">28</text>
+<text x="1085" y="545" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">+4</text>
+<rect x="695" y="564" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="596" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">vLLM NVFP4 · DFlash2</text>
+<text x="326" y="596" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">164</text>
+<text x="443" y="596" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">242</text>
+<text x="982" y="596" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">310</text>
+<rect x="640.5" y="582" width="54.5" height="15" fill="#9B401E"/>
+<text x="551" y="596" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">20</text>
+<rect x="696" y="582" width="65.4" height="15" fill="#086457"/>
+<text x="839" y="596" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">24</text>
+<text x="1085" y="596" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">+4</text>
+<rect x="25" y="615" width="1110" height="51" fill="#F2F6FA"/>
+<rect x="695" y="615" width="1" height="51" fill="#96AAB8"/>
+<text x="36" y="647" font-size="17" fill="#102D43" font-weight="400" text-anchor="start">Hibana fast W3</text>
+<text x="326" y="647" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">120</text>
+<text x="443" y="647" font-size="18" fill="#102D43" font-weight="400" text-anchor="middle">273</text>
+<text x="982" y="647" font-size="18" fill="#102D43" font-weight="700" text-anchor="middle">299</text>
+<rect x="607.8" y="633" width="87.2" height="15" fill="#9B401E"/>
+<text x="551" y="647" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">32</text>
+<rect x="696" y="633" width="68.125" height="15" fill="#086457"/>
+<text x="839" y="647" font-size="18" fill="#086457" font-weight="700" text-anchor="middle">25</text>
+<text x="1085" y="647" font-size="18" fill="#9B401E" font-weight="700" text-anchor="middle">-7</text>
+<text x="36" y="709" font-size="17" fill="#456579" font-weight="400" text-anchor="start">ID 일치는 출력 토큰열 전체가 같은 요청이다. 정오 유지는 출력이 달라도 채점 결과가 같은 요청만 센다.</text>
+<text x="36" y="739" font-size="17" fill="#456579" font-weight="400" text-anchor="start">막대 양쪽의 눈금은 각각 0~40문항이다. 같은 수학 문제의 두 언어를 독립 표본으로 간주하지 않는다.</text>
+</g>
+</svg>

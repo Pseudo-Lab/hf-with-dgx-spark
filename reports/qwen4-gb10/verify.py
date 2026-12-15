@@ -51,6 +51,10 @@ CHECKS = (
     (LOWBIT, "qkv_check.py", "--git", str(DATA / "qkv/vector")),
     (LOWBIT, "gate_check.py", "--git"),
     (LOWBIT, "gate_check.py", "--git", "--steady"),
+    (LOWBIT, "external_summary.py", None, "--complete"),
+    (LOWBIT, "paired.py", "--git"),
+    (LOWBIT, "answer_effects.py", "--git"),
+    (LOWBIT, "answer_changes.py", None),
 )
 
 

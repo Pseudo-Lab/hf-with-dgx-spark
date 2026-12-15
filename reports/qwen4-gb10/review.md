@@ -2,7 +2,7 @@
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
 
-[전체 모델](stream.md) · [저비트](quantization.md) · [같은 장비에서 비교한 구현](matchup.md) · [원자료](gb10-01) · [전문가와 MTP의 교차 검증](experts-plan.md) · [검사 코드](verify.py) · [검증 도중 틀린 토큰을 넣은 실험](rollback.md)
+[450개 입력의 정답 변화](answer-changes.md) · [전체 모델](stream.md) · [저비트](quantization.md) · [같은 장비에서 비교한 구현](matchup.md) · [원자료](gb10-01) · [전문가와 MTP의 교차 검증](experts-plan.md) · [검사 코드](verify.py) · [검증 도중 틀린 토큰을 넣은 실험](rollback.md)
 
 ## 모델을 받기 전에 결과표 확인하기
 
