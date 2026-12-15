@@ -4,18 +4,24 @@
 //!
 //! SAFETY: qkv.py supplies an 8192 x 2048 matrix in the permuted layout
 //! and launches exactly 16 threads/output channel. D = 1 reads BF16,
-//! otherwise the input is D/2 pairs of 2048 aligned u32 words. A final
-//! unpaired position has a padded zero partner. The destination holds
+//! otherwise x holds 2048 columns per group of 2 (scalar) or 8
+//! (vector) BF16 positions. The last group is zero padded and each
+//! eight-position group starts at a 16-byte boundary. The destination holds
 //! D x 8192 BF16 values and never aliases any input.
 use super::{
     exponent::Data,
     ld,
-    rows::{each, each4, finish, mac2},
+    rows::{each, each2, each4, finish, mac2},
+    vector,
 };
 use core::arch::nvptx::*;
 
 #[inline(always)]
-unsafe fn dense<const D: usize, const WIDE: bool>(x: *const u32, data: Data, dst: *mut u16) {
+unsafe fn dense<const D: usize, const WIDE: bool, const VEC: bool>(
+    x: *const u32,
+    data: Data,
+    dst: *mut u16,
+) {
     const K: u32 = 2048;
     let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let rows = 8192;
@@ -36,24 +42,32 @@ unsafe fn dense<const D: usize, const WIDE: bool>(x: *const u32, data: Data, dst
                     acc[0] += r0 * a;
                     acc[0] += r1 * b;
                 } else {
-                    each!(D / 2, r, {
-                        let p = q + r as u32 * K;
-                        let first = ld(x, p);
-                        let second = ld(x, p + 16);
-                        let (s, v) = mac2(
-                            f32::from_bits(first << 16),
-                            f32::from_bits(first & 0xffff0000),
-                            a,
-                            acc[2 * r],
-                            acc[2 * r + 1],
-                        );
-                        (acc[2 * r], acc[2 * r + 1]) = mac2(
-                            f32::from_bits(second << 16),
-                            f32::from_bits(second & 0xffff0000),
-                            b,
-                            s,
-                            v,
-                        );
+                    each2!(D.div_ceil(8), stripe, {
+                        let pos = stripe as u32 * K * 4 + q * 4;
+                        let first_four = if VEC { vector(x, pos) } else { [0; 4] };
+                        let next_four = if VEC { vector(x, pos + 64) } else { [0; 4] };
+                        each4!(4, pair, {
+                            let r = stripe * 4 + pair;
+                            if 2 * r < D {
+                                let p = q + r as u32 * K;
+                                let first = if VEC { first_four[pair] } else { ld(x, p) };
+                                let second = if VEC { next_four[pair] } else { ld(x, p + 16) };
+                                let (s, v) = mac2(
+                                    f32::from_bits(first << 16),
+                                    f32::from_bits(first & 0xffff0000),
+                                    a,
+                                    acc[2 * r],
+                                    acc[2 * r + 1],
+                                );
+                                (acc[2 * r], acc[2 * r + 1]) = mac2(
+                                    f32::from_bits(second << 16),
+                                    f32::from_bits(second & 0xffff0000),
+                                    b,
+                                    s,
+                                    v,
+                                );
+                            }
+                        });
                     });
                 }
             });
@@ -79,7 +93,7 @@ unsafe fn dense<const D: usize, const WIDE: bool>(x: *const u32, data: Data, dst
     }
 }
 macro_rules! entry {
-    ($n:ident,$d:literal,$w:literal) => {
+    ($n:ident,$d:literal,$w:literal,$v:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $n(
             x: *const u32,
@@ -88,15 +102,16 @@ macro_rules! entry {
             side: *const u32,
             dst: *mut u16,
         ) {
-            dense::<$d, $w>(x, Data { low, high, side }, dst);
+            dense::<$d, $w, $v>(x, Data { low, high, side }, dst);
         }
     };
 }
-entry!(qkv_d1, 1, false);
-entry!(qkv_d2, 2, true);
-entry!(qkv_d4, 4, true);
-entry!(qkv_d6, 6, true);
-entry!(qkv_d8, 8, true);
-entry!(qkv_d10, 10, true);
-entry!(qkv_d12, 12, true);
-entry!(qkv_d16, 16, true);
+entry!(qkv_d1, 1, false, false);
+entry!(qkv_d2, 2, true, false);
+entry!(qkv_d4, 4, true, false);
+entry!(qkv_d6, 6, true, false);
+entry!(qkv_d8, 8, true, false);
+entry!(qkv_d10, 10, false, true);
+entry!(qkv_d12, 12, true, true);
+entry!(qkv_d14, 14, true, true);
+entry!(qkv_d16, 16, true, true);
