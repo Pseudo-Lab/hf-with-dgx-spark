@@ -53,6 +53,14 @@ EXPECTED = {
         "wide_up": 8,
         "gather_jobs": 2,
         **{
+            f"project4_k{k}_d{d}x{r}": 6
+            for k, widths in (
+                (2048, ((6, 4), (8, 2), (10, 2), (12, 4), (16, 4))),
+                (4096, ((8, 2),)),
+            )
+            for d, r in widths
+        },
+        **{
             f"project{bits}_k{k}_d{d}": 6
             for bits in (4, 8, 12)
             for k in (2048, 4096)

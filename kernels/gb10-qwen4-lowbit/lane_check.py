@@ -21,7 +21,8 @@ LAYERS = (0, 1, 6, 10, 17, 22, 30, 37)
 WIDTHS = tuple(range(1, 17))
 BITS = (12, 8, 4)
 PATHS = ("scalar", "prior", "candidate")
-ORDERS = tuple(permutations(PATHS))
+GROUPED = ("prior", "single", "candidate")
+ORDERS = tuple(permutations(GROUPED))
 ROUNDS = 12
 REPEATS = 4
 SOURCES = {
@@ -40,16 +41,23 @@ SOURCES = {
 OUT = ev.OUT.parent / "projection"
 
 
-def impl(bits, k, d):
+def impl(bits, k, d, *, grouped_rows=None):
     # Independent copy of the launch policy for auditing the device log.
     first = 4 if k == 4096 and bits != 4 else 6
     if d < first:
         return "prior"
     width = next(n for n in (4, 6, 8, 10, 12, 16) if n >= d)
-    return f"project{bits}_k{k}_d{width}"
+    symbol = f"project{bits}_k{k}_d{width}"
+    if bits == 4 and grouped_rows:
+        if width == 8 or (k == 2048 and width == 10):
+            return symbol + "x2"
+        if k == 2048 and (width in (12, 16) or (width == 6 and grouped_rows == 8192)):
+            return symbol + "x4"
+    return symbol
 
 
-def rows(group):
+def rows(group, grouped=False):
+    paths = GROUPED if grouped else PATHS
     name = group["name"]
     m, k = SHAPES[name]
     n = len(LAYERS)
@@ -86,18 +94,20 @@ def rows(group):
     for v in group["cases"]:
         d = v["width"]
         ev.check(
-            type(d) is int and v["kernel"] == impl(bits, k, d), "Unexpected dispatch"
+            type(d) is int
+            and v["kernel"] == impl(bits, k, d, grouped_rows=m if grouped else None),
+            "Unexpected dispatch",
         )
         ev.sha(v["input"])
         ev.sha(v["control"])
-        ev.check(set(v["runs"]) == set(PATHS), "Missing comparison")
+        ev.check(set(v["runs"]) == set(paths), "Missing comparison")
         for s in v["runs"].values():
             ev.check(s["output"] == v["control"], "Different projection")
             ev.check(
                 len(s["ms"]) == ROUNDS and all(ev.finite(t) and t > 0 for t in s["ms"]),
                 "Invalid times",
             )
-        scalar, a, b = (v["runs"][key]["ms"] for key in PATHS)
+        first, a, b = (v["runs"][key]["ms"] for key in paths)
         ratios = [x / y for x, y in zip(a, b, strict=True)]
         scale = 1000 / (REPEATS * n)
         table.append(
@@ -107,7 +117,7 @@ def rows(group):
                 d,
                 v["kernel"],
                 n * m * d,
-                round(median(scalar) * scale, 4),
+                round(median(first) * scale, 4),
                 round(median(a) * scale, 4),
                 round(median(b) * scale, 4),
                 round(median(ratios), 5),
@@ -155,6 +165,9 @@ def report(doc, reference, git):
         == [(b, k) for b in BITS for k in SHAPES],
         "Missing group",
     )
+    mode = doc.get("schedule", "positions")
+    ev.check(mode in ("positions", "channels"), "Unexpected schedule")
+    grouped = mode == "channels"
     matched = {}
     for group in doc["groups"]:
         key = group["name"]
@@ -171,9 +184,7 @@ def report(doc, reference, git):
             "width",
             "kernel",
             "elements",
-            "scalar_us",
-            "prior_us",
-            "candidate_us",
+            *[name + "_us" for name in (GROUPED if grouped else PATHS)],
             "paired_median",
             "paired_min",
             "paired_max",
@@ -181,7 +192,7 @@ def report(doc, reference, git):
         ]
     )
     for g in doc["groups"]:
-        out.writerows(rows(g))
+        out.writerows(rows(g, grouped))
     return buf.getvalue()
 
 

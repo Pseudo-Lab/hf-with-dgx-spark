@@ -278,8 +278,9 @@ unsafe fn weight2(q0: f32, q1: f32, scale: f32, bias: f32, m0: f32, m1: f32) -> 
          c=out(reg32)c,q0=in(reg32)q0,q1=in(reg32)q1,s=in(reg32)scale,b=in(reg32)bias,m0=in(reg32)m0,m1=in(reg32)m1,options(nomem,nostack,pure));
     [f32::from_bits(c << 16), f32::from_bits(c & 0xffff0000)]
 }
+
 #[inline(always)]
-unsafe fn span4<const D: usize, const K: u32, const VM: bool, const FM: bool>(
+unsafe fn span4<const D: usize, const K: u32, const R: usize, const VM: bool, const FM: bool>(
     x: *const u32,
     low: *const u32,
     scales: *const u16,
@@ -287,55 +288,65 @@ unsafe fn span4<const D: usize, const K: u32, const VM: bool, const FM: bool>(
     col: *const u16,
     dst: *mut u16,
 ) {
-    let rows = _grid_dim_x() * _block_dim_x() / 16;
+    let rows = _grid_dim_x() * _block_dim_x() / 16 * R as u32;
     let tile = _block_idx_y();
-    let r = tile * rows + (_block_idx_x() * _block_dim_x() + _thread_idx_x()) / 16;
+    // The two half-warps own the even and odd channels in a 2R span.
+    // R divides eight, so no span crosses a 16-channel weight group.
+    let u = (_block_idx_x() * _block_dim_x() + _thread_idx_x()) / 16;
+    let r = tile * rows + (u & !1) * R as u32 + u % 2;
     let stride = rows * _grid_dim_y();
     let slot = r % 16;
     let lane = _thread_idx_x() % 16;
-    let mut sum = [0.0f32; D];
+    let mut sum = [[0.0f32; D]; R];
     let mut step = 0;
     while step < K / 128 {
         let group = (r / 16) * (K / 128) + step;
-        let word = ld(low, group * 256 + slot * 16 + lane);
+        let mut words = [0u32; R];
+        each4!(R, s, {
+            words[s] = ld(low, group * 256 + (slot + (s as u32) * 2) * 16 + lane);
+        });
         each4!(4, j, {
             let entry = group * 64 + j as u32 * 16 + slot;
-            let scale = scale16(ld(scales, entry));
-            let z = scale16(ld(bias, entry));
-            let a = (word >> (j * 8)) & 255;
-            let q0 = (a & 15) as f32;
-            let q1 = (a >> 4) as f32;
             let k0 = step * 128 + (j as u32) * 32 + lane;
             let m0 = scale16(ld(col, tile * K + k0));
             let m1 = scale16(ld(col, tile * K + k0 + 16));
-            let w = if FM {
-                weight2(q0, q1, scale, z, m0, m1)
-            } else {
-                [
-                    f32::from_bits((bf((q0 * scale + z) * m0) as u32) << 16),
-                    f32::from_bits((bf((q1 * scale + z) * m1) as u32) << 16),
-                ]
-            };
+            let mut w = [[0.0f32; 2]; R];
+            each4!(R, s, {
+                let scale = scale16(ld(scales, entry + s as u32 * 2));
+                let z = scale16(ld(bias, entry + s as u32 * 2));
+                let q = words[s] >> (j * 8);
+                let q0 = (q & 15) as f32;
+                let q1 = ((q >> 4) & 15) as f32;
+                w[s] = if FM {
+                    weight2(q0, q1, scale, z, m0, m1)
+                } else {
+                    [
+                        f32::from_bits((bf((q0 * scale + z) * m0) as u32) << 16),
+                        f32::from_bits((bf((q1 * scale + z) * m1) as u32) << 16),
+                    ]
+                };
+            });
             each2!(2, t, {
-                let origin = k0 + t as u32 * 16;
+                let k = k0 + t as u32 * 16;
                 each2!((D + 7) / 8, stripe, {
+                    // Reuse each activation and column factor across R channels.
+                    // A channel's column order and reduction tree stay fixed.
                     let v = if VM {
-                        vector(x, stripe as u32 * K * 4 + origin * 4)
+                        vector(x, stripe as u32 * K * 4 + k * 4)
                     } else {
                         [0u32; 4]
                     };
                     each4!(4, index, {
                         let b = stripe * 4 + index;
                         if b < D / 2 {
-                            let pair = if VM {
-                                v[index]
-                            } else {
-                                ld(x, origin + b as u32 * K)
-                            };
+                            let off = k + b as u32 * K;
+                            let pair = if VM { v[index] } else { ld(x, off) };
                             let left = f32::from_bits(pair << 16);
                             let right = f32::from_bits(pair & 0xffff0000);
-                            (sum[b * 2], sum[b * 2 + 1]) =
-                                mac2(left, right, w[t], sum[b * 2], sum[b * 2 + 1]);
+                            each4!(R, s, {
+                                (sum[s][b * 2], sum[s][b * 2 + 1]) =
+                                    mac2(left, right, w[s][t], sum[s][b * 2], sum[s][b * 2 + 1]);
+                            });
                         }
                     });
                 });
@@ -343,17 +354,19 @@ unsafe fn span4<const D: usize, const K: u32, const VM: bool, const FM: bool>(
         });
         step += 1;
     }
-    each!(D / 2, i, {
-        let a = finish(sum[2 * i]);
-        let b = finish(sum[2 * i + 1]);
-        if lane == 0 {
-            *dst.add((2 * i as u32 * stride + r) as usize) = a;
-            *dst.add(((2 * i + 1) as u32 * stride + r) as usize) = b;
-        }
+    each4!(R, s, {
+        each!(D / 2, i, {
+            let a = finish(sum[s][2 * i]);
+            let b = finish(sum[s][2 * i + 1]);
+            if lane == 0 {
+                *dst.add((2 * i as u32 * stride + r + s as u32 * 2) as usize) = a;
+                *dst.add(((2 * i + 1) as u32 * stride + r + s as u32 * 2) as usize) = b;
+            }
+        });
     });
 }
 macro_rules! projection4 {
-    ($name:ident,$k:literal,$d:literal,$vm:literal,$fm:literal) => {
+    ($name:ident,$k:literal,$d:literal,$vm:literal,$fm:literal,$r:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -363,17 +376,24 @@ macro_rules! projection4 {
             col: *const u16,
             dst: *mut u16,
         ) {
-            span4::<$d, $k, $vm, $fm>(x, low, scales, bias, col, dst);
+            span4::<$d, $k, $r, $vm, $fm>(x, low, scales, bias, col, dst);
         }
     };
 }
-projection4!(project4_k2048_d6, 2048, 6, false, true);
-projection4!(project4_k2048_d8, 2048, 8, true, false);
-projection4!(project4_k2048_d10, 2048, 10, false, true);
-projection4!(project4_k2048_d12, 2048, 12, true, true);
-projection4!(project4_k2048_d16, 2048, 16, true, true);
-projection4!(project4_k4096_d6, 4096, 6, false, true);
-projection4!(project4_k4096_d8, 4096, 8, true, false);
-projection4!(project4_k4096_d10, 4096, 10, true, true);
-projection4!(project4_k4096_d12, 4096, 12, true, true);
-projection4!(project4_k4096_d16, 4096, 16, true, true);
+projection4!(project4_k2048_d6, 2048, 6, false, true, 1);
+projection4!(project4_k2048_d8, 2048, 8, true, false, 1);
+projection4!(project4_k2048_d10, 2048, 10, false, true, 1);
+projection4!(project4_k2048_d12, 2048, 12, true, true, 1);
+projection4!(project4_k2048_d16, 2048, 16, true, true, 1);
+projection4!(project4_k4096_d6, 4096, 6, false, true, 1);
+projection4!(project4_k4096_d8, 4096, 8, true, false, 1);
+projection4!(project4_k4096_d10, 4096, 10, true, true, 1);
+projection4!(project4_k4096_d12, 4096, 12, true, true, 1);
+projection4!(project4_k4096_d16, 4096, 16, true, true, 1);
+
+projection4!(project4_k2048_d6x4, 2048, 6, false, true, 4);
+projection4!(project4_k2048_d8x2, 2048, 8, true, true, 2);
+projection4!(project4_k2048_d10x2, 2048, 10, false, true, 2);
+projection4!(project4_k2048_d12x4, 2048, 12, true, true, 4);
+projection4!(project4_k2048_d16x4, 2048, 16, true, true, 4);
+projection4!(project4_k4096_d8x2, 4096, 8, true, true, 2);

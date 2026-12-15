@@ -54,10 +54,13 @@ def measure(api, binding, matrices, reference, name, width):
         for x, w in zip(xs, reference, strict=True)
     ]
 
-    def scalar(x, w):
-        return api.lanes._baseline(x, w, x.new_empty((x.size(0), 1, m)))
+    def single(x, w):
+        if active is not None:
+            return api.pairs._project(binding, x, w, active, grouped=False)
+        return prior(x, w)
 
-    def prior(x, w, fn):
+    def prior(x, w):
+        fn = api.lanes.gemv
         if width <= 8:
             return fn(x, w)
         return torch.cat([fn(v, w) for v in x.chunk(2)])
@@ -67,15 +70,14 @@ def measure(api, binding, matrices, reference, name, width):
 
     bits = matrices[0].bits
     active = api.pairs.shape(bits, k, width)
-    kernel = "prior" if active is None else f"project{bits}_k{k}_d{active}"
-    ev.check(kernel == audit.impl(bits, k, width), "Different width policy")
-    runs, graphs = {}, {}
-    calls = (
-        lambda x, w: prior(x, w, scalar),
-        lambda x, w: prior(x, w, api.lanes.gemv),
-        candidate,
+    kernel = "prior"
+    if active is not None:
+        kernel = api.pairs._plan(bits, *matrices[0].shape, active)[0]
+    ev.check(
+        kernel == audit.impl(bits, k, width, grouped_rows=m), "Different width policy"
     )
-    for tag, fn in zip(audit.PATHS, calls, strict=True):
+    runs, graphs = {}, {}
+    for tag, fn in zip(audit.GROUPED, (prior, single, candidate), strict=True):
         graph, actual = execute(fn, pairs)
         graphs[tag] = (graph, actual)
         for y, z in zip(actual, expected, strict=True):
@@ -136,7 +138,7 @@ def study_matrix(api, binding, reader, name, bits):
             measure(api, binding, mats, restored, name, width) for width in audit.WIDTHS
         ],
     }
-    for row in audit.rows(data):
+    for row in audit.rows(data, grouped=True):
         print(*row, flush=True)
     return data
 
@@ -156,6 +158,7 @@ def run(args):
     binding = api.front.qualify(device)
     ev.check(binding is not None, "Rust projection path did not qualify")
     proof.update(layers=list(audit.LAYERS), repeats=audit.REPEATS, rounds=audit.ROUNDS)
+    proof["schedule"] = "channels"
     proof["groups"] = []
     for bits in audit.BITS:
         reader = api.loader._Shards(args.root)

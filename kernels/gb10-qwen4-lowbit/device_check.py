@@ -112,7 +112,7 @@ def projections(low, context, index):
     from types import SimpleNamespace
 
     binding = (*low.front._functions(context, index), low.front._launch)
-    t, m = 2, 16
+    t, m = 4, 16
     for bits in (4, 8, 12):
         for k, widths in low.pairs.WIDTHS.items():
             count = t * m * k
@@ -139,7 +139,10 @@ def projections(low, context, index):
                 w.literals = full(128, torch.uint8, 61)
             for d in widths:
                 if low.pairs.shape(bits, k, d) is not None:
-                    low.pairs._project(binding, tensor(d, 1, k), w, d)
+                    x = tensor(d, 1, k)
+                    low.pairs._project(binding, x, w, d)
+                    if bits == 4:
+                        low.pairs._project(binding, x, w, d, grouped=False)
 
 
 def prefix_ops(f, launch, quick):

@@ -10,13 +10,39 @@ import torch
 from . import lanes
 
 WIDTHS = {2048: (6, 8, 10, 12, 16), 4096: (4, 6, 8, 10, 12, 16)}
+# (input features, position count) -> (channels per half-warp, warps).
+# The six-position QKV shape amortizes extra accumulators over four tiles.
+# Keep the one-channel path for the smaller Z projection and narrow widths.
+GROUPS = {
+    (2048, 6): (4, 1),
+    (2048, 8): (2, 4),
+    (2048, 10): (2, 2),
+    (2048, 12): (4, 1),
+    (2048, 16): (4, 4),
+    (4096, 8): (2, 8),
+}
 NAMES = tuple(
     f"project{bits}_k{k}_d{d}"
     for bits in (4, 8, 12)
     for k in WIDTHS
     for d in WIDTHS[k]
     if not (bits == 4 and d == 4)
-)
+) + tuple(f"project4_k{k}_d{d}x{r}" for (k, d), (r, _) in GROUPS.items())
+
+
+def _plan(bits, tiles, m, k, width, grouped=True):
+    key = f"project{bits}_k{k}_d{width}"
+    if bits != 4:
+        return key, tiles * m // 4, 64, 1
+    group = GROUPS.get((k, width)) if grouped else None
+    if group is None or (width == 6 and tiles != 4):
+        return key, m // 8, 128, tiles
+    channels, warps = group
+    span = 2 * channels * warps
+    if m % span:
+        # The public layout is aligned to 16 rows, including tiny probes.
+        span = 16
+    return f"{key}x{channels}", m // span, (span // channels) * 16, tiles
 
 
 def _pack(x, n, k, width, bits):
@@ -50,7 +76,7 @@ def shape(bits, k, n):
     return next(count for count in WIDTHS[k] if count >= n)
 
 
-def _project(binding, x, w, width):
+def _project(binding, x, w, width, *, grouped=True):
     tiles, m, k = w.shape
     n = x.numel() // k
     if not (
@@ -70,12 +96,9 @@ def _project(binding, x, w, width):
     _, functions, launch = binding
     packed = _pack(x, n, k, width, w.bits)
     result = x.new_empty((width, tiles * m))
-    key = f"project{w.bits}_k{k}_d{width}"
+    key, blocks, threads, rows = _plan(w.bits, tiles, m, k, width, grouped)
     args = (packed, w.low, *_pointers(w), result)
-    if w.bits == 4:
-        launch(functions[key], m // 8, 128, *args, rows=tiles)
-    else:
-        launch(functions[key], tiles * m // 4, 64, *args)
+    launch(functions[key], blocks, threads, *args, rows=rows)
     return result[:n].view(*x.shape[:-1], tiles * m)
 
 
@@ -103,7 +126,7 @@ def check(binding, values):
 
     for k, widths in WIDTHS.items():
         x = values(16, 1, k)
-        t = values(2, 16, k)
+        t = values(4, 16, k)
         t[0, 1, 4] = 2**25
         regular = t.clamp(-6, 6)
         for w in (
@@ -117,9 +140,10 @@ def check(binding, values):
                 if shape(w.bits, k, d) is None:
                     continue
                 baseline = expected[:d]
-                actual = _project(binding, x[:d], w, d)
-                if not torch.equal(
-                    baseline.view(torch.int16), actual.view(torch.int16)
-                ):
-                    return False
+                for grouped in (True, False) if w.bits == 4 else (True,):
+                    actual = _project(binding, x[:d], w, d, grouped=grouped)
+                    if not torch.equal(
+                        baseline.view(torch.int16), actual.view(torch.int16)
+                    ):
+                        return False
     return True
