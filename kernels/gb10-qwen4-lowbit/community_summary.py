@@ -108,7 +108,10 @@ def gguf(provenance, mode, *, verify):
                 if name in ("quality.py", "benchmark_model.py")
                 else HERE
             )
-            ev.check(sha(directory / name) == digest, f"Changed harness {name}")
+            ev.check(
+                summarize.harness_matches(directory / name, digest),
+                f"Changed harness {name}",
+            )
 
 
 def validate_mode(row, mode, verify):

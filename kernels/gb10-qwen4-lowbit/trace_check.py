@@ -100,9 +100,7 @@ def collect(folder, records, check):
             ev.sha(expected)
             if check:
                 path = summarize.SOURCES.get(name, ev.HERE) / name
-                ev.check(
-                    summarize.digest(path.read_bytes()) == expected, f"Modified {name}"
-                )
+                ev.check(summarize.harness_matches(path, expected), f"Modified {name}")
     first = base["quality"]["kmmlu"]
     ev.check(
         ans["prompts_sha256"] == ev.fingerprint(first)

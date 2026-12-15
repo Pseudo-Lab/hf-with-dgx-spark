@@ -18,6 +18,24 @@ def baseline():
     return ev.read(ev.OUT / "reference.json")
 
 
+def test_historical_staging_helper(tmp_path, monkeypatch, baseline):
+    path = summarize.RMS / "benchmark_model.py"
+    old = baseline["sources"][path.name]
+    assert summarize.harness_matches(path, old)
+    assert summarize.harness_matches(path, summarize.STAGING_FIX)
+    assert not summarize.harness_matches(path, "0" * 64)
+    copy = tmp_path / path.name
+    copy.write_bytes(path.read_bytes())
+    assert not summarize.harness_matches(copy, old)
+    monkeypatch.setattr(summarize, "RMS", tmp_path)
+    copy.write_bytes(copy.read_bytes() + b"# unrelated edit\n")
+    assert not summarize.harness_matches(copy, old)
+    altered = deepcopy(baseline)
+    altered["sources"][path.name] = summarize.STAGING_FIX
+    with pytest.raises(ValueError, match="Reference staging helper"):
+        summarize.sources(altered, False)
+
+
 def test_integrity():
     data = summarize.collect(ev.OUT)
     assert set(ev.EXACT).issubset(data)

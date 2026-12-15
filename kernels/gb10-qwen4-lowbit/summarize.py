@@ -24,12 +24,25 @@ SOURCES = {
     "experiment.py": ATTN,
 }
 FIRST = "115e8dc24fc887612dd18f09e3e555b99203cd9b"
+FIRST_BENCHMARK = "1d9a5df02a62d655a7dd84661e3c308ac600c308c1e387dcb01b6332a581272f"
+STAGING_FIX = "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea"
 SKIP = ("summary.json", "spectra.json", "moment-costs.json")
 ALL = (*ev.EXACT, *plans.MIXED, *plans.UNIFORM)
 
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+def harness_matches(path, expected):
+    # The original reference traces and GGUF runs predate per-run Git
+    # revisions. Only the mkdir relocation in 8e5726e is allowed here.
+    actual = digest(path.read_bytes())
+    return actual == expected or (
+        path == RMS / "benchmark_model.py"
+        and expected == FIRST_BENCHMARK
+        and actual == STAGING_FIX
+    )
 
 
 @cache
@@ -63,6 +76,8 @@ def sources(d, git, *, answers=False):
     ev.check(files == d["sources"].keys(), "Source set")
     for name, fingerprint in d["sources"].items():
         ev.sha(fingerprint)
+        if revision == FIRST and name == "benchmark_model.py":
+            ev.check(fingerprint == FIRST_BENCHMARK, "Reference staging helper")
         if git:
             path = SOURCES.get(name, ev.HERE) / name
             if name in ("grading.py", "open_answers.py"):
