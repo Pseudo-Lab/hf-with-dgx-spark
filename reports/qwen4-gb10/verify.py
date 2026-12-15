@@ -25,6 +25,7 @@ CHECKS = (
     (LOWBIT, "matchup.py", "--git"),
     (LOWBIT, "matchup_tables.py", None),
     (LOWBIT, "final_summary.py", "--git"),
+    (LOWBIT, "stock_repeat.py", "--git"),
 )
 
 
