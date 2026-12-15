@@ -27,7 +27,7 @@ from kernels import get_local_kernel
 
 kernel = get_local_kernel("build")
 with torch.inference_mode():
-    draft = kernel.BinaryDraft(weight, group=256)
+    draft = kernel.prepare_binary_draft(weight, group=256)
     ids = draft.project(hidden).topk(128).indices
 ```
 

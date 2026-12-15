@@ -33,7 +33,8 @@ def test_integers(gpu, g, d):
     w = torch.randn(96, 2048, device="cuda", dtype=torch.bfloat16)
     w[1] = 0
     w[2, ::3] = -0.0
-    op = gpu.BinaryDraft(w, group=g)
+    op = gpu.prepare_binary_draft(w, group=g)
+    assert isinstance(op, gpu.BinaryDraft)
     assert op.nbytes == w.numel() // 8 + w.numel() // g * 4
     _same(op(x), expected(x, w, g))
 

@@ -21,11 +21,16 @@ rustup toolchain install nightly-2026-12-15 --profile minimal \
 export RUSTUP_TOOLCHAIN=nightly-2026-12-15
 bash build.sh
 git diff --exit-code -- torch-ext/gb10_binary_draft/device.ptx
+kernels describe-api ./build/torch-cuda --json
 python -m pytest -q tests
 kernels benchmark ./build --iterations 25 --warmup 5
 ```
 
 `compile.sh`는 rustc 리비전을 확인하고 `core`까지 `sm_121` 대상으로 다시 빌드한다. 패키지에 포함하는 PTX 9.0은 텍스트 형식이다. 컴파일러 출력과 대조할 수 있도록 같은 버전의 PTX를 저장한다. `ptxas`로 조립이 가능한지 검사한 뒤 Hugging Face `kernel-builder`가 PTX와 Python 코드를 패키지에 담고 해시를 기록한다. 실제 실행 시 CUDA 드라이버가 PTX를 로드한다. 첫 로드, 가중치 변환과 CUDA 그래프 캡처는 한 번만 수행한다. 측정 시간을 비교할 때에는 이 비용을 분리한다.
+
+## 패키지에서 함수를 찾는 방법
+
+[`kernels describe-api`](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/docs/source/cli-describe-api.md)는 빌드 때 만든 `symbols.json`에서 공개 함수와 `layers` 모듈에 등록한 클래스를 조회한다. 출력층의 가중치를 미리 준비해야 하므로 기존 레이어에 `forward`를 덮어씌우는 방식으로 사용하지 않는다. 준비 함수 `prepare_binary_draft(weight, *, group=256)`를 한 번 호출하고 반환한 검색기를 재사용한다. 기존 `BinaryDraft` 생성자도 유지한다. [API 검사](tests/test_api.py)는 빌드 결과에 실제 사용법과 인자가 있는지 확인한다.
 
 ## 개별 사용
 
@@ -37,7 +42,7 @@ api = get_local_kernel("build")
 with torch.inference_mode():
     w = torch.randn(248320, 2048, device="cuda", dtype=torch.bfloat16)
     x = torch.randn(1, 2048, device=w.device, dtype=w.dtype)
-    search = api.BinaryDraft(w, group=256)
+    search = api.prepare_binary_draft(w, group=256)
     proposed = search.project(x).topk(128).indices
 ```
 
