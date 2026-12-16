@@ -94,10 +94,21 @@ def detail(data, labels, *, wide=False):
     }
 
 
-def placement(data, target, experts, *, wide=False, head_qkv=False, gate_kv=False):
+def placement(
+    data, target, experts, *, wide=False, head_qkv=False, gate_kv=False, attn_proj=False
+):
     ev.check(
         ("gate_kv" in data) == gate_kv and (not gate_kv or head_qkv),
         "Wrong gate/KV projection configuration",
+    )
+    extra_keys = {"extra", "extra_native", "extra_s"}
+    ev.check(
+        (extra_keys.intersection(data) == (extra_keys if attn_proj else set()))
+        and (
+            not attn_proj
+            or (gate_kv and ev.finite(data["extra_s"]) and data["extra_s"] > 0)
+        ),
+        "Wrong additional attention projections",
     )
     if gate_kv:
         expert_check.check_gates("C", data["gate_kv"])
@@ -118,6 +129,10 @@ def placement(data, target, experts, *, wide=False, head_qkv=False, gate_kv=Fals
             expert_check.check_qkv(data["qkv_native"], False)
             expert_check.check_qkv(data["qkv"], True)
             storage["total"] += data["qkv"]["bytes"] - data["qkv_native"]["bytes"]
+        if attn_proj:
+            before = expert_check.extra_size(data["extra_native"], False)
+            after = expert_check.extra_size(data["extra"], True)
+            storage["total"] += after - before
         ev.check(
             data["storage"] == storage
             and data["draft"] == "mtp-w8a8-w4a8"
@@ -154,11 +169,20 @@ def validate(
     wide=False,
     head_qkv=False,
     gate_kv=False,
+    attn_proj=False,
 ):
     retrieval_check.provenance(
         data, ref, PACKED if experts else SOURCES, git, builds=search_check.BUILDS
     )
-    placement(data, target, experts, wide=wide, head_qkv=head_qkv, gate_kv=gate_kv)
+    placement(
+        data,
+        target,
+        experts,
+        wide=wide,
+        head_qkv=head_qkv,
+        gate_kv=gate_kv,
+        attn_proj=attn_proj,
+    )
     ev.check(
         data["control"] == original["verified"]
         and data["prior"] == prior["verified"]
@@ -185,6 +209,7 @@ def compare(
     wide=False,
     head_qkv=False,
     gate_kv=False,
+    attn_proj=False,
 ):
     ref, target, original, prior = controls
     result = validate(
@@ -195,6 +220,7 @@ def compare(
         wide=wide,
         head_qkv=head_qkv,
         gate_kv=gate_kv,
+        attn_proj=attn_proj,
     )
     key = "rates"
     summary = {}
@@ -244,7 +270,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Require Rust shared gates and K/V in addition to QKV",
     )
+    p.add_argument(
+        "--attn-proj",
+        action="store_true",
+        help="Use gate/KV and the 80 additional lossless attention projections with joint QKV and Z",
+    )
     a = p.parse_args()
+    if a.attn_proj:
+        a.gate_kv = True
+        if a.folder == DEST:
+            a.folder = ev.OUT.parent / "attn-proj-evaluation"
     if a.gate_kv:
         a.head_qkv = True
         if a.folder == DEST:
@@ -268,6 +303,7 @@ if __name__ == "__main__":
         wide=a.wide,
         head_qkv=a.head_qkv,
         gate_kv=a.gate_kv,
+        attn_proj=a.attn_proj,
     )
     text = json.dumps(summary, indent=2, allow_nan=False) + "\n"
     f = a.folder / "summary.json"
