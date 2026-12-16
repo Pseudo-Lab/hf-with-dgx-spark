@@ -162,6 +162,7 @@ CHECKS = (
     (LOWBIT, "batch128_check.py", "--git", "--mixer"),
     (LOWBIT, "dash_check.py", "--git", "--mixer"),
     (LOWBIT, "residual_check.py", "--git"),
+    (LOWBIT, "residual_check.py", "--git", "--parity"),
 )
 
 

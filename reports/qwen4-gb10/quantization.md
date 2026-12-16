@@ -1,6 +1,6 @@
 # 캘리브레이션 문장 없이 Qwen 4를 3·4비트 예산에 맞추기
 
-[원시 기록](gb10-01/lowbit/) · [비교 집계](gb10-01/quantization.json) · [비트 배분 원자료](gb10-01/lowbit/moment-costs.json) · [부품별 민감도 실험](sensitivity.md) · [무손실 커널](stream.md) · [별도 450문항 계획](evaluation-plan.md) · [월시 변환을 쓴 잔차 실험](residual.md#실제-전문가-행렬-80개의-오차) · [2·3비트 순환 경로 복원 시험](cyclic-trellis.md#실제-40개-층에서-한-전문가씩-고른-결과)
+[원시 기록](gb10-01/lowbit/) · [비교 집계](gb10-01/quantization.json) · [비트 배분 원자료](gb10-01/lowbit/moment-costs.json) · [부품별 민감도 실험](sensitivity.md) · [무손실 커널](stream.md) · [별도 450문항 계획](evaluation-plan.md) · [패리티와 4비트 예산](parity.md#패리티-보정의-실측-결과) · [월시 변환을 쓴 잔차 실험](residual.md#실제-전문가-행렬-80개의-오차) · [2·3비트 순환 경로 복원 시험](cyclic-trellis.md#실제-40개-층에서-한-전문가씩-고른-결과)
 
 **모델, 텍스트, 전문가 평균이 모두 4비트 이내인 실측 후보 중 영어 PPL 최솟값은 `hybrid`에서 7.7066, 한국어 첫 줄 채점 최고점은 `channel-4`에서 143/250이었다. 원본의 PPL은 7.5431, 한국어 정답은 151/250이다.** 이 개발 문항은 후보를 설계하고 문제를 찾는 데 사용했다. 새 문항을 통한 평가와 분리한다.
 
