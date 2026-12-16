@@ -1,0 +1,1694 @@
+{
+  "patch_sha256": "a2e8d5ff1c0a08fba59414d9f6f6de0bdb6aaba2e2733f564f9b7a7800b58973",
+  "runs": {
+    "bits": {
+      "bitwise_patch": true,
+      "cli_sha256": "6a4b700e051fdb24e12771eee4465e86952be8d6df7ab6982b7bff680246bc0c",
+      "cli_source": "34d890fc3738c1c09389ac7e5efda1028fea4cb8",
+      "packages": {
+        "gb10-binary-draft": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "2eac80b55699632f75a979f1fa65226dc55e83018902c74e9398bf2fe0aec162",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "DraftSearch.binary": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0360322
+            },
+            "DraftSearch.mtp_q": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.035933
+            },
+            "DraftSearch.w4_gate_up": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0358178
+            },
+            "DraftSearch.w8_down": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0369314
+            }
+          }
+        },
+        "gb10-qwen4-attention": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "4ba80a27cc4a0eb77986f141ce55e96dc6e6f1babfa28bd7addf8b51a0194f3d",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4DecodeAttention.long": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0912966
+            },
+            "Qwen4DecodeAttention.short": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0334082
+            },
+            "Qwen4GroupSelection.prompt": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.37532679999999996
+            }
+          }
+        },
+        "gb10-qwen4-lowbit": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "53cbae469602e6ec7b70bb1e2d26ddec96db4ee699cf65c09c9e680d9763a180",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "AttentionProjection.joint16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.1920285
+            },
+            "AttentionProjection.joint3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.19506466
+            },
+            "AttentionProjection.joint7": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17588762
+            },
+            "AttentionProjection.output1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01908554
+            },
+            "AttentionProjection.output8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03002606
+            },
+            "AttentionProjection.panel_joint17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.28966611999999997
+            },
+            "AttentionProjection.panel_joint32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.31424189999999996
+            },
+            "AttentionProjection.panel_query17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.16404564
+            },
+            "AttentionProjection.panel_query32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.20014757999999996
+            },
+            "AttentionProjection.query3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.051905219999999995
+            },
+            "AttentionProjection.vector_joint16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17575994
+            },
+            "AttentionProjection.vector_joint2": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.15660526
+            },
+            "AttentionProjection.vector_joint7": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.19390402
+            },
+            "AttentionProjection.vector_output1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01628968
+            },
+            "AttentionProjection.vector_output8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.02794318
+            },
+            "AttentionProjection.vector_query3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.06010814
+            },
+            "CyclicPaths.w2": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.06903400000000001
+            },
+            "CyclicPaths.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.10880700000000001
+            },
+            "FirstMaximum.panel16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 21.546790859999998
+            },
+            "FirstMaximum.panel32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 38.777251359999994
+            },
+            "FirstMaximum.screen4": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 4.45057908
+            },
+            "H16Experts.down1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.0248718
+            },
+            "H16Experts.down8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.13058654
+            },
+            "H16Experts.triton_down1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.09964656000000001
+            },
+            "H16Experts.triton_down8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.46282464
+            },
+            "H16Experts.triton_up1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.1924707
+            },
+            "H16Experts.triton_up8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.9542632000000001
+            },
+            "H16Experts.up1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.048033179999999995
+            },
+            "H16Experts.up8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.36262192
+            },
+            "LinearAttention.qkv16": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.1819432
+            },
+            "LinearAttention.qkv3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0819588
+            },
+            "LiveRows.last64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.017055999999999998
+            },
+            "LiveRows.mixed64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.017232
+            },
+            "LiveRows.tile_all128": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.021299400000000003
+            },
+            "LiveRows.tile_mask64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.016544200000000002
+            },
+            "PairedExperts.down7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.2002218
+            },
+            "PairedExperts.up7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.3834322
+            },
+            "PairedExperts.vector_down7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.19486799999999999
+            },
+            "PairedExperts.vector_up7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.4297718
+            },
+            "ResidualMixer.rows128": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.05956862
+            },
+            "ResidualMixer.rows17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.021112739999999998
+            },
+            "ResidualMixer.rows32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01802186
+            },
+            "ResidualMixer.rows33": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.041012360000000005
+            },
+            "ResidualMixer.rows64": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03306
+            },
+            "ResidualMixer.rows65": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.07078018
+            },
+            "RoutedProjection.lossless": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.13021180000000002
+            },
+            "RoutedProjection.rust_exponents": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.06956520000000001
+            },
+            "RoutedProjection.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0700804
+            },
+            "RoutedProjection.w4": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0598372
+            },
+            "SharedProjection.gate3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.047526599999999995
+            },
+            "SharedProjection.index8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.038349
+            },
+            "SharedProjection.kv8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0326112
+            },
+            "TiledExperts.down33": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.7214082
+            },
+            "TiledExperts.up33": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 1.5213258
+            }
+          }
+        },
+        "gb10-rmsnorm-gated": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4GB10GatedNorm.decode": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.012083199999999999
+            },
+            "Qwen4GB10GatedNorm.prefill": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.019769600000000002
+            }
+          }
+        }
+      },
+      "verify_replay": false
+    },
+    "both": {
+      "bitwise_patch": true,
+      "cli_sha256": "f8afecfac25be6590d515daf8ce2101e9481cdd3ab60178b5c3c362dc87af8dc",
+      "cli_source": "34d890fc3738c1c09389ac7e5efda1028fea4cb8",
+      "packages": {
+        "gb10-binary-draft": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "2eac80b55699632f75a979f1fa65226dc55e83018902c74e9398bf2fe0aec162",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "DraftSearch.binary": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0372064
+            },
+            "DraftSearch.mtp_q": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0362208
+            },
+            "DraftSearch.w4_gate_up": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.036416199999999996
+            },
+            "DraftSearch.w8_down": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.035241800000000004
+            }
+          }
+        },
+        "gb10-qwen4-attention": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "4ba80a27cc4a0eb77986f141ce55e96dc6e6f1babfa28bd7addf8b51a0194f3d",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4DecodeAttention.long": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.061737799999999995
+            },
+            "Qwen4DecodeAttention.short": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0335906
+            },
+            "Qwen4GroupSelection.prompt": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.3762898
+            }
+          }
+        },
+        "gb10-qwen4-lowbit": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "53cbae469602e6ec7b70bb1e2d26ddec96db4ee699cf65c09c9e680d9763a180",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "AttentionProjection.joint16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.19936602
+            },
+            "AttentionProjection.joint3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17704656000000002
+            },
+            "AttentionProjection.joint7": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17606161999999997
+            },
+            "AttentionProjection.output1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01649128
+            },
+            "AttentionProjection.output8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.036572339999999995
+            },
+            "AttentionProjection.panel_joint17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.27949952
+            },
+            "AttentionProjection.panel_joint32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.29837514
+            },
+            "AttentionProjection.panel_query17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.19683708
+            },
+            "AttentionProjection.panel_query32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17056846
+            },
+            "AttentionProjection.query3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.058553240000000006
+            },
+            "AttentionProjection.vector_joint16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.16751148
+            },
+            "AttentionProjection.vector_joint2": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.16329516
+            },
+            "AttentionProjection.vector_joint7": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.15866954
+            },
+            "AttentionProjection.vector_output1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.016407440000000002
+            },
+            "AttentionProjection.vector_output8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.027975820000000002
+            },
+            "AttentionProjection.vector_query3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.05036022
+            },
+            "CyclicPaths.w2": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0685476
+            },
+            "CyclicPaths.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.10911420000000001
+            },
+            "FirstMaximum.panel16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 21.4973441
+            },
+            "FirstMaximum.panel32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 38.58768702
+            },
+            "FirstMaximum.screen4": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 4.4966366
+            },
+            "H16Experts.down1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.025058999999999998
+            },
+            "H16Experts.down8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.14440704
+            },
+            "H16Experts.triton_down1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.08232996000000001
+            },
+            "H16Experts.triton_down8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.4296419
+            },
+            "H16Experts.triton_up1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17874030000000002
+            },
+            "H16Experts.triton_up8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.9876360600000001
+            },
+            "H16Experts.up1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.04806068
+            },
+            "H16Experts.up8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.37751624
+            },
+            "LinearAttention.qkv16": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.105162
+            },
+            "LinearAttention.qkv3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0866692
+            },
+            "LiveRows.last64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0144128
+            },
+            "LiveRows.mixed64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0176802
+            },
+            "LiveRows.tile_all128": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0182338
+            },
+            "LiveRows.tile_mask64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0172128
+            },
+            "PairedExperts.down7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.196052
+            },
+            "PairedExperts.up7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.383141
+            },
+            "PairedExperts.vector_down7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.20389200000000002
+            },
+            "PairedExperts.vector_up7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.4683796
+            },
+            "ResidualMixer.rows128": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.0675907
+            },
+            "ResidualMixer.rows17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.02136584
+            },
+            "ResidualMixer.rows32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01795496
+            },
+            "ResidualMixer.rows33": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03445136
+            },
+            "ResidualMixer.rows64": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03081324
+            },
+            "ResidualMixer.rows65": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.07328002
+            },
+            "RoutedProjection.lossless": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0965412
+            },
+            "RoutedProjection.rust_exponents": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.078381
+            },
+            "RoutedProjection.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0697284
+            },
+            "RoutedProjection.w4": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0595682
+            },
+            "SharedProjection.gate3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.044563399999999996
+            },
+            "SharedProjection.index8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0407968
+            },
+            "SharedProjection.kv8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0325922
+            },
+            "TiledExperts.down33": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.7311776
+            },
+            "TiledExperts.up33": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 1.4692386000000002
+            }
+          }
+        },
+        "gb10-rmsnorm-gated": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4GB10GatedNorm.decode": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0123328
+            },
+            "Qwen4GB10GatedNorm.prefill": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0192994
+            }
+          }
+        }
+      },
+      "verify_replay": true
+    },
+    "guard": {
+      "bitwise_patch": false,
+      "cli_sha256": "1dce81e85526607b6910e075e9b5a3825daf342fbf3062f7cc2431359267d932",
+      "cli_source": "34d890fc3738c1c09389ac7e5efda1028fea4cb8",
+      "packages": {
+        "gb10-binary-draft": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "2eac80b55699632f75a979f1fa65226dc55e83018902c74e9398bf2fe0aec162",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "DraftSearch.binary": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0381442
+            },
+            "DraftSearch.mtp_q": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.07496040000000001
+            },
+            "DraftSearch.w4_gate_up": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.035939399999999996
+            },
+            "DraftSearch.w8_down": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.034557000000000004
+            }
+          }
+        },
+        "gb10-qwen4-attention": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "4ba80a27cc4a0eb77986f141ce55e96dc6e6f1babfa28bd7addf8b51a0194f3d",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4DecodeAttention.long": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0628002
+            },
+            "Qwen4DecodeAttention.short": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0338466
+            },
+            "Qwen4GroupSelection.prompt": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.42470600000000003
+            }
+          }
+        },
+        "gb10-qwen4-lowbit": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "53cbae469602e6ec7b70bb1e2d26ddec96db4ee699cf65c09c9e680d9763a180",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "AttentionProjection.joint16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.1911014
+            },
+            "AttentionProjection.joint3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17113041999999998
+            },
+            "AttentionProjection.joint7": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.1618763
+            },
+            "AttentionProjection.output1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01673256
+            },
+            "AttentionProjection.output8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.02985486
+            },
+            "AttentionProjection.panel_joint17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.28356936
+            },
+            "AttentionProjection.panel_joint32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.2952715
+            },
+            "AttentionProjection.panel_query17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.18379737999999998
+            },
+            "AttentionProjection.panel_query32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17994198
+            },
+            "AttentionProjection.query3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.052878
+            },
+            "AttentionProjection.vector_joint16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17509684
+            },
+            "AttentionProjection.vector_joint2": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.16784912
+            },
+            "AttentionProjection.vector_joint7": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.1646363
+            },
+            "AttentionProjection.vector_output1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01647656
+            },
+            "AttentionProjection.vector_output8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.02784846
+            },
+            "AttentionProjection.vector_query3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.05985692
+            },
+            "CyclicPaths.w2": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.07151080000000001
+            },
+            "CyclicPaths.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.10922620000000001
+            },
+            "FirstMaximum.panel16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 21.32446784
+            },
+            "FirstMaximum.panel32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 38.71432088
+            },
+            "FirstMaximum.screen4": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 4.3939154
+            },
+            "H16Experts.down1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.02485962
+            },
+            "H16Experts.down8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.1328934
+            },
+            "H16Experts.triton_down1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.0826727
+            },
+            "H16Experts.triton_down8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.45537202
+            },
+            "H16Experts.triton_up1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.19446938
+            },
+            "H16Experts.triton_up8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.98739434
+            },
+            "H16Experts.up1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.04794774
+            },
+            "H16Experts.up8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.35727174
+            },
+            "LinearAttention.qkv16": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.135591
+            },
+            "LinearAttention.qkv3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0771652
+            },
+            "LiveRows.last64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.014665800000000001
+            },
+            "LiveRows.mixed64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.015936
+            },
+            "LiveRows.tile_all128": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.018576000000000002
+            },
+            "LiveRows.tile_mask64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.122999
+            },
+            "PairedExperts.down7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.2023626
+            },
+            "PairedExperts.up7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.37749299999999997
+            },
+            "PairedExperts.vector_down7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.19995939999999998
+            },
+            "PairedExperts.vector_up7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.43073480000000003
+            },
+            "ResidualMixer.rows128": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.059593560000000004
+            },
+            "ResidualMixer.rows17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.02089066
+            },
+            "ResidualMixer.rows32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01811528
+            },
+            "ResidualMixer.rows33": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03421776
+            },
+            "ResidualMixer.rows64": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03044686
+            },
+            "ResidualMixer.rows65": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.07060960000000001
+            },
+            "RoutedProjection.lossless": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.1042116
+            },
+            "RoutedProjection.rust_exponents": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.07306280000000001
+            },
+            "RoutedProjection.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0738308
+            },
+            "RoutedProjection.w4": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0593252
+            },
+            "SharedProjection.gate3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.046291399999999996
+            },
+            "SharedProjection.index8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0397506
+            },
+            "SharedProjection.kv8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.032995399999999994
+            },
+            "TiledExperts.down33": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.7287106
+            },
+            "TiledExperts.up33": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 1.6694030000000002
+            }
+          }
+        },
+        "gb10-rmsnorm-gated": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4GB10GatedNorm.decode": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0157602
+            },
+            "Qwen4GB10GatedNorm.prefill": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.019459399999999998
+            }
+          }
+        }
+      },
+      "verify_replay": true
+    },
+    "stock": {
+      "bitwise_patch": false,
+      "cli_sha256": "eb69a396fa3fa657700437fe0c5bfae5d7ea6a46d32f6f5e1f9c487f24ba3ec7",
+      "cli_source": "34d890fc3738c1c09389ac7e5efda1028fea4cb8",
+      "packages": {
+        "gb10-binary-draft": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "2eac80b55699632f75a979f1fa65226dc55e83018902c74e9398bf2fe0aec162",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "DraftSearch.binary": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0359074
+            },
+            "DraftSearch.mtp_q": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0408898
+            },
+            "DraftSearch.w4_gate_up": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.037113799999999995
+            },
+            "DraftSearch.w8_down": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0335874
+            }
+          }
+        },
+        "gb10-qwen4-attention": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "4ba80a27cc4a0eb77986f141ce55e96dc6e6f1babfa28bd7addf8b51a0194f3d",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4DecodeAttention.long": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0607266
+            },
+            "Qwen4DecodeAttention.short": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0343618
+            },
+            "Qwen4GroupSelection.prompt": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.3979188
+            }
+          }
+        },
+        "gb10-qwen4-lowbit": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "53cbae469602e6ec7b70bb1e2d26ddec96db4ee699cf65c09c9e680d9763a180",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "AttentionProjection.joint16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.20308654
+            },
+            "AttentionProjection.joint3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17195934
+            },
+            "AttentionProjection.joint7": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17011868
+            },
+            "AttentionProjection.output1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01630664
+            },
+            "AttentionProjection.output8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03259537999999999
+            },
+            "AttentionProjection.panel_joint17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.28266169999999996
+            },
+            "AttentionProjection.panel_joint32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.31449706
+            },
+            "AttentionProjection.panel_query17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.16731258
+            },
+            "AttentionProjection.panel_query32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.18159969999999998
+            },
+            "AttentionProjection.query3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.0532726
+            },
+            "AttentionProjection.vector_joint16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.16895098
+            },
+            "AttentionProjection.vector_joint2": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.15676436
+            },
+            "AttentionProjection.vector_joint7": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.16150135999999998
+            },
+            "AttentionProjection.vector_output1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.0165316
+            },
+            "AttentionProjection.vector_output8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03224402
+            },
+            "AttentionProjection.vector_query3": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.050623640000000004
+            },
+            "CyclicPaths.w2": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0675396
+            },
+            "CyclicPaths.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.111047
+            },
+            "FirstMaximum.panel16": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 21.44245832
+            },
+            "FirstMaximum.panel32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 38.94741338
+            },
+            "FirstMaximum.screen4": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 4.46004852
+            },
+            "H16Experts.down1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.026199499999999997
+            },
+            "H16Experts.down8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.15802066
+            },
+            "H16Experts.triton_down1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.08238474
+            },
+            "H16Experts.triton_down8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.45022984
+            },
+            "H16Experts.triton_up1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.17230264
+            },
+            "H16Experts.triton_up8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.94704932
+            },
+            "H16Experts.up1": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.04820602
+            },
+            "H16Experts.up8": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.36227034
+            },
+            "LinearAttention.qkv16": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.104967
+            },
+            "LinearAttention.qkv3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0889796
+            },
+            "LiveRows.last64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.014493
+            },
+            "LiveRows.mixed64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.08033320000000001
+            },
+            "LiveRows.tile_all128": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.018432
+            },
+            "LiveRows.tile_mask64": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0249632
+            },
+            "PairedExperts.down7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.195665
+            },
+            "PairedExperts.up7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.3766258
+            },
+            "PairedExperts.vector_down7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.2632078
+            },
+            "PairedExperts.vector_up7": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.38841479999999995
+            },
+            "ResidualMixer.rows128": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.05956157999999999
+            },
+            "ResidualMixer.rows17": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.02158314
+            },
+            "ResidualMixer.rows32": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.01854442
+            },
+            "ResidualMixer.rows33": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.03433104
+            },
+            "ResidualMixer.rows64": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.030302879999999997
+            },
+            "ResidualMixer.rows65": {
+              "iterations": 5,
+              "timing_mode": "cuda_graph",
+              "verified": true,
+              "wall_mean_ms": 0.07252454
+            },
+            "RoutedProjection.lossless": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.1409958
+            },
+            "RoutedProjection.rust_exponents": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0781956
+            },
+            "RoutedProjection.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0802948
+            },
+            "RoutedProjection.w4": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.06897640000000001
+            },
+            "SharedProjection.gate3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0453154
+            },
+            "SharedProjection.index8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0421442
+            },
+            "SharedProjection.kv8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0329986
+            },
+            "TiledExperts.down33": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.7322374
+            },
+            "TiledExperts.up33": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 1.5861328000000001
+            }
+          }
+        },
+        "gb10-rmsnorm-gated": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a",
+          "build": "fa3b52a",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4GB10GatedNorm.decode": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.012048
+            },
+            "Qwen4GB10GatedNorm.prefill": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0195904
+            }
+          }
+        }
+      },
+      "verify_replay": false
+    }
+  },
+  "source": "fa3b52ad71dda05f5f37f76f1b1ae53afa4b96a7"
+}

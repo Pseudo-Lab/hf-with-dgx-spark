@@ -50,6 +50,19 @@ class BenchmarkRecord(unittest.TestCase):
                         audit.verify(data, False, audit.H16, replay=True)
                     row[field] = old
 
+    def test_snapshot(self):
+        for enabled in (True, False):
+            path = "hf-h16-snapshot.json" if enabled else "hf-h16-replay.json"
+            data = json.loads(audit.REPORT.with_name(path).read_text())
+            self.assertEqual(
+                audit.verify(data, False, audit.H16, replay=True, snapshot=enabled), 252
+            )
+            with self.assertRaises(ValueError):
+                audit.verify(data, False, audit.H16, replay=True, snapshot=not enabled)
+            data["runs"]["bits"]["cli_sha256"] = data["runs"]["both"]["cli_sha256"]
+            with self.assertRaises(ValueError):
+                audit.verify(data, False, audit.H16, replay=True, snapshot=enabled)
+
     def test_mixer_replay(self):
         data = json.loads(audit.REPORT.with_name("hf-mixers-replay.json").read_text())
         self.assertEqual(audit.verify(data, False, audit.MIXERS, replay=True), 220)

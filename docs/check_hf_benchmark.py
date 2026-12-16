@@ -167,13 +167,20 @@ def require(ok, item):
         raise ValueError(f"Unexpected benchmark record: {item}")
 
 
-def replay_metadata(case, root=None):
+def replay_metadata(case, root=None, *, snapshot=False):
     import check_hf_graph_records as record
 
-    expected = record.CLI_HASHES[case]
+    name = case
+    if snapshot:
+        import check_hf_output_records as eager
+
+        expected = eager.CLI[case]
+        name += "-snap"
+    else:
+        expected = record.CLI_HASHES[case]
     if root is not None:
         require(
-            record.file_hash(root / case / record.SOURCE) == expected, "CLI " + case
+            record.file_hash(root / name / record.SOURCE) == expected, "CLI " + case
         )
     return {
         "cli_sha256": expected,
@@ -191,7 +198,7 @@ def read_jsonl(text):
     ]
 
 
-def extract(base, source=SOURCE, *, hub_format=False, replay=False):
+def extract(base, source=SOURCE, *, hub_format=False, replay=False, snapshot=False):
     runs = {}
     cases = REPLAY_CASES if replay else HUB_CASES if hub_format else CASES
     for case, (revision, patched, _) in cases.items():
@@ -248,7 +255,11 @@ def extract(base, source=SOURCE, *, hub_format=False, replay=False):
             "cli_source": revision,
             "bitwise_patch": patched,
             "packages": packages,
-            **(replay_metadata(case, base.parent.parent) if replay else {}),
+            **(
+                replay_metadata(case, base.parent.parent, snapshot=snapshot)
+                if replay
+                else {}
+            ),
         }
     return {
         "source": source,
@@ -257,8 +268,11 @@ def extract(base, source=SOURCE, *, hub_format=False, replay=False):
     }
 
 
-def verify(data, history, source=SOURCE, *, hub_format=False, replay=False):
+def verify(
+    data, history, source=SOURCE, *, hub_format=False, replay=False, snapshot=False
+):
     cases = REPLAY_CASES if replay else HUB_CASES if hub_format else CASES
+    require(not snapshot or (source == H16 and replay), "unmeasured output check")
     require(source not in (MIXERS, H16) or replay, "mixer or H16 replay required")
     require(
         not replay or (source in (PANELS, MIXERS, H16) and not hub_format),
@@ -293,7 +307,7 @@ def verify(data, history, source=SOURCE, *, hub_format=False, replay=False):
         run = data["runs"][case]
         require(run["cli_source"] == revision and run["bitwise_patch"] is patched, case)
         if replay:
-            meta = replay_metadata(case)
+            meta = replay_metadata(case, snapshot=snapshot)
             require(
                 run["verify_replay"] is meta["verify_replay"]
                 and run["cli_sha256"] == meta["cli_sha256"],
@@ -368,6 +382,11 @@ def main():
         "--runs",
         type=Path,
         help="Read <case>/<package>/timing.json and check against the saved report.",
+    )
+    cli.add_argument(
+        "--snapshot",
+        action="store_true",
+        help="Use the pre-reference output copy on the --h16 --replay panel.",
     )
     archive = cli.add_mutually_exclusive_group()
     archive.add_argument(
@@ -448,6 +467,8 @@ def main():
         if args.projections or args.hub_format
         else SOURCE
     )
+    if args.snapshot and not (args.h16 and args.replay):
+        cli.error("--snapshot requires --h16 and --replay")
     if args.mixers and not args.replay:
         cli.error("--mixers requires --replay")
     if args.h16 and not args.replay:
@@ -455,6 +476,8 @@ def main():
     if args.replay and not (args.panels or args.mixers or args.h16):
         cli.error("--replay requires --panels, --mixers or --h16")
     cases = REPLAY_CASES if args.replay else HUB_CASES if args.hub_format else CASES
+    if args.snapshot and not args.output:
+        args.output = REPORT.with_name("hf-h16-snapshot.json")
     if args.h16 and not args.output:
         args.output = REPORT.with_name("hf-h16-replay.json")
     if args.mixers and not args.output:
@@ -482,12 +505,23 @@ def main():
             else REPORT
         )
     data = (
-        extract(args.runs, source, hub_format=args.hub_format, replay=args.replay)
+        extract(
+            args.runs,
+            source,
+            hub_format=args.hub_format,
+            replay=args.replay,
+            snapshot=args.snapshot,
+        )
         if args.runs
         else json.loads(args.output.read_text())
     )
     count = verify(
-        data, args.git, source, hub_format=args.hub_format, replay=args.replay
+        data,
+        args.git,
+        source,
+        hub_format=args.hub_format,
+        replay=args.replay,
+        snapshot=args.snapshot,
     )
     if args.write:
         args.output.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
