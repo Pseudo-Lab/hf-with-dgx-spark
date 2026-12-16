@@ -193,6 +193,12 @@ def test_total_budget_at_boundaries():
         )
     assert results[3, 0, 120]["resident_model_bytes"] == 27_927_665_696
     assert results[3, 26, 94]["margin_bytes"] == 126872
+    assert round(results[3, 0, 120]["resident_text_bpw"], 6) == 3.8956
+    assert (
+        results[2, 0, 120]["resident_text_bpw"]
+        < 3
+        < results[2, 0, 120]["resident_model_bpw"]
+    )
     assert results[3, 120, 0]["margin_bytes"] < 0 < results[3, 112, 0]["margin_bytes"]
     assert results[2, 0, 120]["margin_bytes"] < 0 < results[2, 0, 105]["margin_bytes"]
     for args in ((4, 0, 0), (2, -1, 0), (3, True, 0), (3, 1, 120)):

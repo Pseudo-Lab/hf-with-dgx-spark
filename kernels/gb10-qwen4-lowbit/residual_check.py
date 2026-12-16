@@ -11,6 +11,7 @@ from statistics import median
 import budgets
 import cyclic_check as cyclic
 import evidence as ev
+import footprint
 import retrieval_check
 
 OUT = ev.OUT.parent / "residual"
@@ -34,7 +35,7 @@ class Protocol:
 
     @property
     def sources(self):
-        return SOURCES | {"budgets.py"} if self is PARITY else SOURCES
+        return SOURCES | {"budgets.py", "footprint.py"} if self is PARITY else SOURCES
 
     @property
     def names(self):
@@ -380,6 +381,12 @@ def capacity():
     for bits in (2, 3):
         for e4, h16 in ((0, 0), (120, 0), (112, 0), (0, 120), (26, 94), (0, 105)):
             stats = budgets.parity_storage(bits, e4, h16)
+            stats["resident_text_bytes"] = (
+                stats["resident_model_bytes"] - 2 * footprint.VISION
+            )
+            stats["resident_text_bpw"] = (
+                8 * stats["resident_text_bytes"] / footprint.TEXT
+            )
             yield dict(
                 bits=bits,
                 e4=e4,

@@ -80,7 +80,7 @@ def storage(plan, group, compact, ple, dense=None, *, trellis=False):
 
 
 def parity_storage(bits, e4, h16):
-    """Count uniform cyclic experts and shared side tables for the text model.
+    """Count uniform cyclic experts and shared side tables for the model including vision.
 
     Units are 256 x 512 x 2048 values. One gate/up costs two units and
     one down costs one. model_bytes counts weight tensors as in storage().
