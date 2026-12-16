@@ -311,16 +311,16 @@ class Stream(Decoder):
                 cls is Adaptive
                 and draft.depth == 7
                 and self.front is not None
-                and self.capacity == 2048
+                and self.capacity in (2048, 4096, 8192, 16384, 32768)
             ):
                 raise ValueError(
-                    "A wide suffix needs adaptive MTP7, Rust expert routing and 2048 slots"
+                    "A wide suffix needs adaptive MTP7 and Rust expert routing"
                 )
             widths += (16,)
             if draft.double_suffix:
                 from .batch import _tiled_ready, _wide_ready
 
-                _wide_ready(self)
+                _wide_ready(self, linked=True)
                 if draft.expert_tile == 32:
                     _tiled_ready(self)
                 widths += (32,)

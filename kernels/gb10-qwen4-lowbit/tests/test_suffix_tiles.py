@@ -3,10 +3,9 @@
 import importlib
 from types import SimpleNamespace
 
-import pytest
-
 import dash_check as check
 import generate
+import pytest
 
 
 def test_slot_capture_order_and_schedule():
@@ -83,7 +82,7 @@ def test_single_request_conditions():
         {"rust_experts": False},
         {"rust_vector_experts": True},
         {"rust_paired_experts": True},
-        {"capacity": 4096},
+        {"capacity": 4095},
     ):
         with pytest.raises(ValueError):
             generate.grouped_conditions(SimpleNamespace(**{**args, **opts}))

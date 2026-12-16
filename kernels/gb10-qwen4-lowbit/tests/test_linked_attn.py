@@ -3,11 +3,10 @@
 import importlib
 from types import SimpleNamespace as NS
 
-import pytest
-
 import dash_check as check
 import dash_run
 import generate
+import pytest
 
 
 @pytest.mark.parametrize("tiles", (2, 4, 8))
@@ -139,7 +138,7 @@ def test_single_requirements(kernel):
         {"mtp": "auto"},
         {"double_suffix": False},
         {"rust_experts": False},
-        {"capacity": 4096},
+        {"capacity": 4095},
         {"rust_vector_attn": True},
     ):
         with pytest.raises(ValueError, match="attn-tile"):
@@ -209,7 +208,7 @@ def test_mixer_switch(kernel):
         {"rust_mixer": 1},
         {"mtp": "auto"},
         {"rust_experts": False},
-        {"capacity": 4096},
+        {"capacity": 4095},
     ):
         with pytest.raises(ValueError, match="rust-mixer"):
             generate.grouped_conditions(NS(**{**params, **bad}))

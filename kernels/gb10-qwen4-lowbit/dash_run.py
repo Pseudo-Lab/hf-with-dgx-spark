@@ -119,13 +119,15 @@ def timed(runner, source, limit, method, expected):
     }
 
 
-def prepare(root, data, native):
+def modules():
+    return tuple(kernels.get_local_kernel(p / "build") for p in search_check.BUILDS)
+
+
+def prepare(root, data, native, *, capacity=2048, packages=None):
     if native:
         model = r.b.load_model(root)
         return model, nullcontext(public_original.Original(model)), None
-    api, draft, att, rms = [
-        kernels.get_local_kernel(p / "build") for p in search_check.BUILDS
-    ]
+    api, draft, att, rms = modules() if packages is None else packages
     model = api.load_lossless(root, dense="extended")
     api.prepare_(model, rust_experts=True, rust_qkv=True, rust_attn_proj=True)
     policy = api.load_mtp(
@@ -155,7 +157,7 @@ def prepare(root, data, native):
         screen_bits=4,
         rust_gate_kv=True,
         retain_prefill=True,
-        capacity=2048,
+        capacity=capacity,
     )
 
     return model, active, importlib.import_module(api.__name__ + ".front")

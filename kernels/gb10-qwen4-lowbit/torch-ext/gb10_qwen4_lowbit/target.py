@@ -390,7 +390,7 @@ class Block:
             2 <= width <= 8
             or (
                 width in (16, 32, 64, 128)
-                and runner.capacity == 2048
+                and runner.capacity in (2048, 4096, 8192, 16384, 32768)
                 and runner.front is not None
             )
         ):

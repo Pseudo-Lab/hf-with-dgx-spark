@@ -4,10 +4,9 @@ import importlib
 import sys
 from types import SimpleNamespace
 
+import dash_check as check
 import pytest
 import torch
-
-import dash_check as check
 
 
 def test_32_prefixes_eos_and_deferred_state(kernel):
@@ -54,7 +53,7 @@ def test_four_reused_output_tiles_and_options(kernel):
     with pytest.raises(ValueError):
         runner.enable_suffix(wide=True, series=True, double=True)
     runner.blocks[32] = None
-    for options in (dict(wide=True), dict(wide=False, series=True)):
+    for options in ({"wide": True}, {"wide": False, "series": True}):
         with pytest.raises(ValueError):
             runner.enable_suffix(**options, double=True)
     runner.enable_suffix(wide=True, series=True, double=True)
@@ -124,7 +123,7 @@ def test_past_end_or_missing_graph_returns_to_mtp(kernel, size, room, length):
 
 
 @pytest.mark.parametrize(
-    "flags", [[], ["--mtp-wide"], ["--rust-mtp7", "--capacity", "32768"]]
+    "flags", [[], ["--mtp-wide"], ["--rust-mtp7", "--capacity", "32767"]]
 )
 def test_double_stream_options(monkeypatch, flags):
     import generate
