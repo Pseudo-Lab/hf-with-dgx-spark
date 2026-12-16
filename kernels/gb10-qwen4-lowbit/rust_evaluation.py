@@ -27,7 +27,7 @@ def collect(runner, tok, cases, gold, depth):
     records = []
     start = r.clock()
     for i, (case, expected) in enumerate(zip(cases, gold, strict=True)):
-        before = runner.head.projected
+        before = runner.head.projected if runner.head is not None else 0
         item, _, ids = final_eval.answer(None, runner, tok, case, buffer)
         study.equal(item, expected, "whole vocabulary and grading row " + str(i))
         records.append(
@@ -38,7 +38,9 @@ def collect(runner, tok, cases, gold, depth):
                 "eos": item["eos"],
                 "logits_sha256": item["logits_sha256"],
                 "output_tokens": len(ids),
-                "projected": runner.head.projected - before,
+                "projected": runner.head.projected - before
+                if runner.head is not None
+                else 0,
                 **accelerated.coverage(runner, depth, len(ids)),
             }
         )

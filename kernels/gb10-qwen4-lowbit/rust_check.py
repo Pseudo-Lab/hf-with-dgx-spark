@@ -58,7 +58,7 @@ def rates(rows, labels):
     return result
 
 
-def detail(data, labels, *, wide=False):
+def detail(data, labels, *, wide=False, screened=True):
     scores = data["full"]
     timed = data["timed"]
     ev.check(len(labels) == len(scores) == len(timed) == 450, "Incomplete Rust panel")
@@ -75,7 +75,7 @@ def detail(data, labels, *, wide=False):
     response_check.match(timed, labels)
     depth = 7 if wide else 5
     full = greedy_check.coverage(scores, depth, False, mtp_wide=wide)
-    timing = greedy_check.coverage(timed, depth, True, mtp_wide=wide)
+    timing = greedy_check.coverage(timed, depth, screened, mtp_wide=wide)
     ev.check(full == timing, "Different proposal workload")
     for x, y in zip(scores, timed, strict=True):
         ev.check(
