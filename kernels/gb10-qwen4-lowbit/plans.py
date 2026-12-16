@@ -25,6 +25,7 @@ TRELLIS = {"trellis-3": "channel-3", "trellis-4": "channel-4"}
 # in TRELLIS, which is reserved for exactly matched width assignments.
 WIDE = {"trellis-fit3": None, "trellis-small": 2, "trellis-mid": 3}
 # Same on-device format and plans. Only the offline search changes.
+CYCLIC = {"cyclic-fit3": "signed-fit3"}
 SIGNED = {
     "signed-fit3": "trellis-fit3",
     "signed-small": "trellis-small",
@@ -54,6 +55,7 @@ MIXED = {
 MIXED.update({name: MIXED[base] for name, base in (COUPLED | TRELLIS).items()})
 MIXED.update({name: (True, w or 2, "hybrid") for name, w in WIDE.items()})
 MIXED.update({name: MIXED[base] for name, base in SIGNED.items()})
+MIXED.update({name: MIXED[base] for name, base in CYCLIC.items()})
 UNIFORM = {
     # expert width, group, compact, PLE width
     "rtn3": (3, 128, False, 3),
@@ -66,6 +68,9 @@ UNIFORM = {
 
 
 def layout(profile, files):
+    if profile in CYCLIC:
+        options, budget = layout(CYCLIC[profile], files)
+        return dict(options, cyclic=True), budget
     if profile in SIGNED:
         options, budget = layout(SIGNED[profile], files)
         return dict(options, signed_scales=True), budget

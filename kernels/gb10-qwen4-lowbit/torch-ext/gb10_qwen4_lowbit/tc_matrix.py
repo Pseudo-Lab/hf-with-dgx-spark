@@ -52,6 +52,7 @@ def _point(
     R: tl.constexpr,
     N: tl.constexpr,
     FRAG: tl.constexpr,
+    CYCLIC: tl.constexpr,
 ):
     if FRAG:
         J: tl.constexpr = max(1, N // 128)
@@ -72,15 +73,25 @@ def _point(
             c = b
         j = tl.arange(0, S // 8)[None, None, :, None] + (tile * N % 128) // 8
         p = _lane(a, b, c, j, B)
-        prev = _lane(a, b, c, tl.maximum(0, j - 1), B)
-        idx = (p << 4) | tl.where(j > 0, prev >> (2 * B - 4), 0)
+        if CYCLIC:
+            prev = _lane(a, b, c, (j + 15) % 16, B)
+            idx = (p << 4) | (prev >> (2 * B - 4))
+        else:
+            prev = _lane(a, b, c, tl.maximum(0, j - 1), B)
+            idx = (p << 4) | tl.where(j > 0, prev >> (2 * B - 4), 0)
     else:
         step = (tile * N) // 8 + tl.arange(0, N // 8)
         p = _words(W, H, e, row, step, valid, M, K, B)
-        prev = _words(W, H, e, row, tl.maximum(0, step - 1), valid, M, K, B)
-        idx = (p << 4) | tl.where(
-            (step % 16 > 0)[None, :, None], prev >> (2 * B - 4), 0
-        )
+        if CYCLIC:
+            # Wrap separately inside every 128-column panel (four paths).
+            back = tl.where(step % 16 == 0, step + 15, step - 1)
+            prev = _words(W, H, e, row, back, valid, M, K, B)
+            idx = (p << 4) | (prev >> (2 * B - 4))
+        else:
+            prev = _words(W, H, e, row, tl.maximum(0, step - 1), valid, M, K, B)
+            idx = (p << 4) | tl.where(
+                (step % 16 > 0)[None, :, None], prev >> (2 * B - 4), 0
+            )
     data = tl.load(T + tl.reshape(idx, (R, N // 2)))
     a = (data & 65535).to(tl.uint16).to(tl.float16, bitcast=True).to(tl.float32)
     b = (data >> 16).to(tl.uint16).to(tl.float16, bitcast=True).to(tl.float32)
@@ -105,8 +116,9 @@ def decode(
     R: tl.constexpr,
     N: tl.constexpr,
     FRAG: tl.constexpr,
+    CYCLIC: tl.constexpr,
 ):
-    v = _point(W, H, Table, e, row, tile, valid, M, K, B, R, N, FRAG)
+    v = _point(W, H, Table, e, row, tile, valid, M, K, B, R, N, FRAG, CYCLIC)
     col = tile * N + tl.arange(0, N)
     J: tl.constexpr = max(1, N // G)
     groups = (
@@ -137,7 +149,12 @@ def reference(w, start=0, end=None):
                 )
         x = q.view(-1, 16, 4, 2)
         v = x[..., 0] | (x[..., 1] << w.bits)
-        old = torch.nn.functional.pad(v[:, :-1] >> (2 * w.bits - 4), (0, 0, 1, 0))
+        history = v >> (2 * w.bits - 4)
+        old = (
+            torch.roll(history, 1, 1)
+            if w.cyclic
+            else torch.nn.functional.pad(history[:, :-1], (0, 0, 1, 0))
+        )
         scale = w.scale[sl].float()
         val = w.bias[(v << 4) | old].float().view(*scale.shape, -1)
         dst.copy_((val * scale[..., None]).flatten(-2) * w.column[sl, None, :].float())

@@ -15,14 +15,21 @@ import signed_weights_check as check
 import study
 
 
-def fixed(api, a, b):
+def fixed(api, a, b, *, cyclic=False):
     # Compare every other checkpoint tensor directly, including the W4
     # projections, column factors, codebooks and any unchanged buffers.
     names = set()
     for prefix, mod in a.named_modules():
         if isinstance(mod, api.trellis.Expert):
+            other = b.get_submodule(prefix)
+            ev.check(
+                isinstance(other, api.trellis.Expert)
+                and not mod.cyclic
+                and other.cyclic is cyclic,
+                "Wrong trellis path mode",
+            )
             keys = ("low", "high", "scale")
-        elif isinstance(mod, api.trellis.Table):
+        elif not cyclic and isinstance(mod, api.trellis.Table):
             keys = ("weight", "high", "scale")
         else:
             continue
@@ -48,10 +55,11 @@ def fixed(api, a, b):
     return size
 
 
-def score(parts, number, kind, bits, g, old_scale, new_scale):
+def score(parts, number, kind, bits, g, old_scale, new_scale, *, cyclic=False):
     ev.check(
         old_scale.dtype == new_scale.dtype == torch.float16
-        and bool((old_scale >= 0).all())
+        and (cyclic or bool((old_scale >= 0).all()))
+        and bool(torch.isfinite(old_scale).all())
         and bool(torch.isfinite(new_scale).all()),
         "Invalid signed-scale inputs",
     )
@@ -86,7 +94,7 @@ def score(parts, number, kind, bits, g, old_scale, new_scale):
         "group": g,
         "energy": energy,
         "original": old,
-        "signed": new,
+        ("cyclic" if cyclic else "signed"): new,
         "improved": int(win),
         "tied": int(tie),
         "worse": int(worse),
@@ -94,7 +102,7 @@ def score(parts, number, kind, bits, g, old_scale, new_scale):
     }
 
 
-def rows(api, models, root, options):
+def rows(api, models, root, options, *, cyclic=False):
     reader = api.loader._Shards(root)
     moment = importlib.import_module(api.__name__ + ".moments")
     layers = [model.model.language_model.layers for model in models]
@@ -133,12 +141,15 @@ def rows(api, models, root, options):
                     options["group"],
                     a.scale,
                     b.scale,
+                    cyclic=cyclic,
                 )
             if key == "up" and widths[1] < 4:
                 prior = moment.hidden(raw, prior)
             del raw
         if (i + 1) % 10 == 0:
             print("layers", i + 1, flush=True)
+    if cyclic:
+        return
     a, b = (l[1].ple.ple_embedding.ngram_embedding for l in layers)
     ev.check(a.bits == b.bits == options["ple_bits"], "Different PLE widths")
     count = api.loader.ROWS // 128
@@ -162,7 +173,8 @@ def rows(api, models, root, options):
 
 def run(args):
     r.setup()
-    prior = plans.SIGNED[args.candidate]
+    cyclic = args.candidate in plans.CYCLIC
+    prior = (plans.SIGNED | plans.CYCLIC)[args.candidate]
     path = args.folder / (args.candidate + ".json")
     ev.check(not path.exists(), "Choose a new result path")
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
@@ -187,11 +199,13 @@ def run(args):
         models.append(api.load_cache(args.root, cache))
         print("loaded", key, flush=True)
     with torch.inference_mode():
-        data["fixed_bytes"] = fixed(api, *models)
+        data["fixed_bytes"] = fixed(api, *models, cyclic=cyclic)
         for row, spec in zip(
-            rows(api, models, args.root, options), check.specs(options), strict=True
+            rows(api, models, args.root, options, cyclic=cyclic),
+            check.specs(options, cyclic=cyclic),
+            strict=True,
         ):
-            check.validate_row(row, spec)
+            check.validate_row(row, spec, cyclic=cyclic)
             data["rows"].append(row)
     data["verified"] = ev.fingerprint(data)
     print(check.report(data, args.records, True))
@@ -201,7 +215,7 @@ def run(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
-    p.add_argument("candidate", choices=plans.SIGNED)
+    p.add_argument("candidate", choices=plans.SIGNED | plans.CYCLIC)
     p.add_argument("private", type=Path)
     p.add_argument("folder", type=Path)
     p.add_argument("--records", type=Path, default=ev.OUT)

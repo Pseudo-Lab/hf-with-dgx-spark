@@ -5,8 +5,8 @@ import pytest
 import torch
 
 
-def _walk(values, bits, levels):
-    prev = 0
+def _walk(values, bits, levels, cyclic=False):
+    prev = ((values[-2] << bits) | values[-1]) & 15 if cyclic else 0
     out = []
     for c in values:
         word = (prev << bits) + c
@@ -129,14 +129,15 @@ def test_trellis_table(gb10, same, bits, signed):
 
 @pytest.mark.parametrize("bits", (2, 3))
 @pytest.mark.parametrize("group", (64, 128))
-def test_trellis_experts(gb10, same, bits, group):
+@pytest.mark.parametrize("cyclic", (False, True))
+def test_trellis_experts(gb10, same, bits, group, cyclic):
     tc = gb10.trellis
     w = torch.randn(7, 32, 256, dtype=torch.bfloat16, device="cuda") * 0.025
     w[0] = 0
     w[2] = 0.25
     prior = torch.rand(7, 256, device=w.device)
     prior[1, ::2] = 0
-    p = tc.pack(w, bits, group, prior)
+    p = tc.pack(w, bits, group, prior, cyclic=cyclic)
     assert p.nbytes == (
         w.numel() * bits // 8
         + w.numel() // group * 2
@@ -152,13 +153,20 @@ def test_trellis_experts(gb10, same, bits, group):
     initial = src.view(-1, group).square().mean(-1).sqrt().half()
     book = tc._book(bits, w.device)
     lo, hi, best, ratio = tc._fit(
-        w, col.float()[:, None], prior[:, None], group, initial, book, bits
+        w,
+        col.float()[:, None],
+        prior[:, None],
+        group,
+        initial,
+        book,
+        bits,
+        cyclic=cyclic,
     )
     same(p.scale.flatten(), tc._balanced(best, ratio))
     levels = tc.BOOKS[bits]
     paths = tc._unpack(lo, hi, bits)
     walked = torch.tensor(
-        [_walk(q, bits, levels) for q in paths.tolist()],
+        [_walk(q, bits, levels, cyclic) for q in paths.tolist()],
         dtype=torch.float32,
         device=w.device,
     )
@@ -177,7 +185,9 @@ def test_trellis_experts(gb10, same, bits, group):
         same(p.reference(2, 5), ref[2:5])
         same(gb10.kernels.unpack(p), ref)
         same(gb10.kernels.unpack(p, ids), ref[ids])
-        gb10.checks.qualify(w.device, bits, group, True, fragments=frag, trellis=True)
+        gb10.checks.qualify(
+            w.device, bits, group, True, fragments=frag, trellis=True, cyclic=cyclic
+        )
     same(p.cpu().reference(), ref.cpu())
 
 
@@ -192,7 +202,8 @@ def test_trellis_fail_closed(kernel, b, g):
 def test_refitting_keeps_paths(kernel, monkeypatch, bits, group):
     tc = kernel.trellis
 
-    def host(x, scale, book, b, weights=None, group=128):
+    def host(x, scale, book, b, weights=None, group=128, *, cyclic=False):
+        assert not cyclic
         expanded = scale.repeat_interleave(group).view(-1, 128)
         expanded = tc._lanes(expanded) if weights is not None else expanded
         seq = _oracle(
