@@ -156,6 +156,7 @@ CHECKS = (
     (LOWBIT, "batch128_check.py", "--git", "--attention"),
     (LOWBIT, "batch_comparison.py", None),
     (LOWBIT, "dash_check.py", "--git", "--attention"),
+    (LOWBIT, "prefill_order_check.py", "--git"),
 )
 
 
