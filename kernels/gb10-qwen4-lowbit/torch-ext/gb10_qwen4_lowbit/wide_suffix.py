@@ -118,7 +118,9 @@ def _step(seq, p):
     return None
 
 
-def counters(ids):
+def counters(ids, width=15):
+    if type(width) is not int or width not in (15, 31):
+        raise ValueError("Expected 15 or 31 decimal proposals")
     if len(ids) < 24:
         return ()
     seq, digits = _fields(ids)
@@ -129,7 +131,7 @@ def counters(ids):
         if not inc:
             continue
         span = []
-        for j in range(15 + len(digits)):
+        for j in range(width + len(digits)):
             i = j % p
             item = seq[i - p]
             if type(item) is int:
@@ -140,9 +142,9 @@ def counters(ids):
                 if not 0 <= number < 10**9:
                     break
                 span.extend(_DIGIT + int(c) for c in str(number).zfill(w))
-            if len(span) >= 15 + len(digits):
+            if len(span) >= width + len(digits):
                 if span[: len(digits)] == digits:
-                    return tuple(span[len(digits) : len(digits) + 15])
+                    return tuple(span[len(digits) : len(digits) + width])
                 break
     return ()
 
@@ -151,8 +153,12 @@ class SeriesSuffix(WideSuffix):
     """Try decimal fields before the original bounded proposal search."""
 
     series = False
+    extend = False
 
     def continuation(self, ids, budget):
-        hint = counters(ids) if budget >= 15 else ()
+        width = 31 if self.extend and budget >= 31 else 15
+        hint = counters(ids, width) if budget >= 15 else ()
+        if width == 31 and not hint:
+            hint = counters(ids)
         self.series = bool(hint)
         return hint or super().continuation(ids, budget)

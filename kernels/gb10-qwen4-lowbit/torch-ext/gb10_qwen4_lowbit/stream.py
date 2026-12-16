@@ -211,6 +211,7 @@ class Stream(Decoder):
         self._reuse_suffix = False
         self._wide_suffix = False
         self._series = False
+        self._double_suffix = False
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -221,6 +222,8 @@ class Stream(Decoder):
                 or type(draft.depth) is not int
                 or type(draft.adaptive) is not bool
                 or type(draft.wide_suffix) is not bool
+                or type(draft.double_suffix) is not bool
+                or (draft.double_suffix and not draft.wide_suffix)
                 or draft.kind not in ("mtp", "dflash")
                 or (
                     draft.depth not in ((5, 7) if draft.kind == "mtp" else (7,))
@@ -292,6 +295,11 @@ class Stream(Decoder):
                     "A wide suffix needs adaptive MTP7, Rust expert routing and 2048 slots"
                 )
             widths += (16,)
+            if draft.double_suffix:
+                from .batch import _wide_ready
+
+                _wide_ready(self)
+                widths += (32,)
         self.blocks = {n: target.Block(self, n, cls.taps) for n in widths}
         self.block = self.blocks[widths[-1]]
         self.minimum = widths[0]
@@ -335,8 +343,8 @@ class Stream(Decoder):
             block.commit(self, take)
             _check(actual[:take], scores, "logits")
             if self.head is not None and take == width:
-                if width == 16:
-                    # Reuse the two already qualified eight-row head replays.
+                if width in (16, 32):
+                    # Reuse the already qualified eight-row head replays.
                     screened = self._screen(block.logits)
                     for fixed in (True, False):
                         if not torch.equal(
@@ -400,6 +408,8 @@ class Stream(Decoder):
         return values.argmax(-1, keepdim=True)
 
     def _screen(self, z):
+        if z.size(0) == 32:
+            return torch.cat([self.head.select(part).clone() for part in z.split(8)])
         if z.size(0) == 16:
             # select(8) returns the same graph-owned tensor on every replay.
             return torch.cat((self.head.select(z[:8]).clone(), self.head.select(z[8:])))
@@ -410,6 +420,10 @@ class Stream(Decoder):
             return z
         if self._only_ids:
             return self._screen(z)
+        if z.size(0) == 32:
+            return torch.cat(
+                [target._linear(self.model.lm_head, part) for part in z.split(16)]
+            )
         return target._linear(self.model.lm_head, z)
 
     def _step(self, token):
@@ -422,7 +436,7 @@ class Stream(Decoder):
         finally:
             self._only_ids = False
 
-    def enable_suffix(self, enabled=True, *, wide=False, series=False):
+    def enable_suffix(self, enabled=True, *, wide=False, series=False, double=False):
         """Allow repeated continuations from the current response only."""
         if type(enabled) is not bool or (
             enabled
@@ -435,6 +449,9 @@ class Stream(Decoder):
             )
         if type(series) is not bool or (series and not wide):
             raise ValueError("Decimal fields require the 16-position suffix path")
+        if type(double) is not bool or (double and not (series and 32 in self.blocks)):
+            raise ValueError("Prepare and enable 32-position series verification")
+        self._double_suffix = double
         self._series = series
         self._reuse_suffix = enabled
         self._wide_suffix = wide
@@ -490,6 +507,12 @@ class Stream(Decoder):
                     streamer.put(item)
                 continue
             if isinstance(self.predictor, Adaptive):
+                if self._double_suffix:
+                    suffix.extend = bool(
+                        self.checked
+                        and self.checked[-1] >= 15
+                        and self.checked[-1] == self.accepted[-1]
+                    )
                 hint = (
                     ()
                     if suffix is None
@@ -498,7 +521,11 @@ class Stream(Decoder):
                 guess, drafted = self.predictor.propose(take, count - offset, hint)
                 if suffix is not None:
                     self.copied.append(self.predictor.copied)
-                    if self._series and suffix.series and self.predictor.copied == 14:
+                    if (
+                        self._series
+                        and suffix.series
+                        and self.predictor.copied in (14, 30)
+                    ):
                         self.series_blocks += 1
                 self.drafted.append(drafted)
                 width = guess.size(0) + 1
