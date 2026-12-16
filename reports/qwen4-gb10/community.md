@@ -166,6 +166,18 @@ TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이�
 
 [1-bit VQ의 실제 구성](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L7-L16)에서 라우팅된 전문가는 4차원 코드북을 써서 가중치당 평균 2.406비트를 쓰고, 어텐션과 출력층은 Q4_K로 저장한다. 활성값으로 스케일을 정하고 보정 모듈을 학습하므로 캘리브레이션 없는 경로와 구분한다. 같은 프로젝트가 발표한 104.9~110.7토큰/초는 **다른 빌드**인 v6 K=164의 서버 결과다. [이 버전의 WikiText-2 512토큰 평가](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L89-L99)에서 원본 BF16과 다음 토큰 1위가 일치한 비율은 82.23%다. 이 지표만으로 정답률이나 유창성을 판단할 수는 없다.
 
+### 코드와 산문에서 초안의 효과를 구분하기
+
+| 구현과 가중치 | 코드 | 산문 | 조건 |
+| --- | ---: | ---: | --- |
+| [sojufx SGLang `lossless`](https://github.com/sojufx/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe/blob/b2820463198448c04548c8d4e5b35d40db12854c/README.md#L3-L34) | 184.9 | 79.5 | RadixArk NVFP4, DFlash2, 접두부 캐시 켬 |
+| [같은 프로젝트 `fastest`](https://github.com/sojufx/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe/blob/b2820463198448c04548c8d4e5b35d40db12854c/README.md#L21-L34) | 259.1 | 119.6 | 선형층, 출력층과 초안 MLP에 MXFP8을 추가 적용 |
+| [aktor-lab FITQ 4.00 bpw](https://github.com/aktor-lab/Qwen4-TensorFold-FITQ/blob/f7a066d5ba6bf398207c72b2c88a0de143f73134/receipts/blackwell-fitq-rc-b2e11b03e-tree-hc-adaptive-20261209/README.md#L41-L56) | 152.01 | 105.75 | DFlash2 6비트, 반복 구간 제안 켬, GPU 클록 상한 2,200 MHz |
+
+세 행은 모두 다른 팀이 GB10 한 대에서 한 요청씩 측정한 디코딩 토큰/초다. 앞의 두 행은 sparkDash 1.8.6에서 400토큰씩 세 번 잰 중앙값이다. `fastest`의 범위는 코드 255.8~260.2, 산문 105.7~122.8이다. 이 설정은 [초안 어휘를 248,320개에서 49,152개로 줄이고 검증 길이를 학습한 예측기로 결정](https://github.com/sojufx/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe/blob/b2820463198448c04548c8d4e5b35d40db12854c/README.md#L205-L218)한다. 목표 모델의 어휘는 전체를 유지한다. `lossless`의 기준은 RadixArk NVFP4다. 두 행은 측정 날짜와 여러 설정이 함께 달라 개별 커널의 이득으로 해석하기 어렵다.
+
+마지막 행은 약 256토큰의 입력에서 최대 128토큰을 생성한 별도 시험이다. 초기 상태에서 A B B A로 교차 측정한 B 두 번의 평균이고, 대화 101.95, 구조화된 출력 166.33도 보고했다. [실행 구성](https://github.com/aktor-lab/Qwen4-TensorFold-FITQ/blob/f7a066d5ba6bf398207c72b2c88a0de143f73134/BENCHMARKS.md#L30)에 적힌 640/640 일치는 같은 양자화 모델로 초안을 검증한 결과다. [BF16과 비교한 84개 문서의 KL 발산](https://github.com/aktor-lab/Qwen4-TensorFold-FITQ/blob/f7a066d5ba6bf398207c72b2c88a0de143f73134/README.md#L55-L64)은 이 속도 시험에 쓰인 `4067a980`이 0.02342, 이후 `1197886d`가 0.02187이다. 새 가중치의 품질 수치와 이전 가중치의 속도를 한 실행 결과로 합치지 않았다.
+
 ### 같은 문항으로 재측정하기 위한 입력 고정
 
 [입력 검사기](../../kernels/gb10-qwen4-lowbit/input_grid.py)는 [TensorFold 16문항](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/tensorfold/prompts/suite.json)과 [NInfer JSONL](https://github.com/Neroued/ninfer/blob/c64a4600f9603ab41c2455845907d754b33c495b/examples/cli/messages/scenario_structured_jsonl.json)의 파일 해시와 17개 입력의 정수 토큰열, 순서, 출력 한도를 검사한다. 원본 토크나이저에서 생각 모드를 끄고 도구 스키마까지 넣었다. 도구를 호출하거나 생성 코드를 실행하지 않는다. 16개 입력은 43~2,355토큰, JSONL은 150토큰이다. 코드와 수학은 1,024토큰, 그 밖의 12개는 512토큰, JSONL은 8,192토큰까지 생성한다.
