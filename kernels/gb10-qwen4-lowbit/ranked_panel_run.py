@@ -6,9 +6,6 @@ from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
 
-import torch
-from transformers import AutoTokenizer
-
 import accuracy
 import dash_run as dash
 import evidence as ev
@@ -20,6 +17,8 @@ import record as r
 import retrieval_check
 import search_check
 import study
+import torch
+from transformers import AutoTokenizer
 
 
 def controls(runner, att, initial):
@@ -276,6 +275,16 @@ def probe(att, calls, signatures, cap, arms=check.ARMS):
     return {"layers": signatures, "times_us": times}
 
 
+def prepare(root, data, cap, packages):
+    # "index" labels a measurement, while dash.prepare uses "mode" to
+    # choose which widths and optimizations to install. Both comparisons
+    # must retain the wide, linked, 32-row mixer layout.
+    plan = {"mode": "mixer"}
+    model, ctx, _ = dash.prepare(root, plan, False, capacity=cap, packages=packages)
+    data["draft_bytes"] = plan["draft_bytes"]
+    return model, ctx
+
+
 def run(root, records, folder, cap, *, index=False):
     arms = check.INDEX if index else check.ARMS
     r.setup()
@@ -312,7 +321,7 @@ def run(root, records, folder, cap, *, index=False):
     )
     packages = dash.modules()
     api, _, att, _ = packages
-    model, ctx, _ = dash.prepare(root, data, False, capacity=cap, packages=packages)
+    model, ctx = prepare(root, data, cap, packages)
     ids = []
     with torch.inference_mode(), ExitStack() as stack:
         # Reproduce the original split/joint crossover with the corrected
