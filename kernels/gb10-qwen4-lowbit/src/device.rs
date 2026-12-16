@@ -20,6 +20,7 @@ mod exponent;
 mod gate_kv;
 mod hc;
 mod qkv;
+mod refine;
 mod ring;
 mod ring_pairs;
 mod routes;
