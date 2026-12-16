@@ -17,6 +17,7 @@ from .packing import Packed
 FORMAT = "gb10-qwen4-lowbit-v1"
 TRELLIS = "gb10-qwen4-lowbit-trellis-v1"
 CYCLIC = "gb10-qwen4-lowbit-tailbit-v1"
+PARITY = "gb10-qwen4-lowbit-parity-v1"
 
 
 def save_cache(model, path):
@@ -53,6 +54,18 @@ def save_cache(model, path):
     }
     if len(formats) > 1:
         raise ValueError("Mixed circular and linear trellises")
+    codes = {getattr(w, "scheme", None) for pair in pairs for w in pair}
+    if len(codes) != 1:
+        raise ValueError("Use one residual code for all expert projections")
+    sign_code = codes.pop()
+    if sign_code is not None:
+        from . import parity
+
+        if sign_code not in parity.SCHEMES or formats != {True}:
+            raise ValueError("Unsupported parity cache")
+        for pair in pairs:
+            for w in pair:
+                w._check()
     modes = {
         (w.group, getattr(w, "trellis", False) or w.scale.dtype == torch.int16)
         for pair in pairs
@@ -62,10 +75,17 @@ def save_cache(model, path):
         raise ValueError("Expected one group size and metadata format")
     group, compact = modes.pop()
     meta = {
-        "format": CYCLIC if formats == {True} else TRELLIS if trellis else FORMAT,
+        "format": PARITY
+        if sign_code is not None
+        else CYCLIC
+        if formats == {True}
+        else TRELLIS
+        if trellis
+        else FORMAT,
         "layout": json.dumps(
             {
                 "plan": [[a.bits, b.bits] for a, b in pairs],
+                **({"sign_code": sign_code} if sign_code is not None else {}),
                 "group": group,
                 "compact": compact,
                 "ple_bits": table.bits,
@@ -96,7 +116,8 @@ def load_cache(root, path):
     device = torch.device("cuda", torch.cuda.current_device())
     with safe_open(path, framework="pt", device="cpu") as file:
         meta = file.metadata() or {}
-        cyclic = meta.get("format") == CYCLIC
+        coded = meta.get("format") == PARITY
+        cyclic = coded or meta.get("format") == CYCLIC
         trellis = cyclic or meta.get("format") == TRELLIS
         if not trellis and meta.get("format") != FORMAT:
             raise ValueError("Expected a gb10-qwen4-lowbit cache")
@@ -105,6 +126,20 @@ def load_cache(root, path):
         group, compact = spec["group"], spec["compact"]
         if type(compact) is not bool or group not in (32, 64, 128):
             raise ValueError("Unsupported metadata")
+        sign_code = spec.get("sign_code")
+        if coded:
+            from . import parity
+
+            if (
+                type(sign_code) is not str
+                or sign_code not in parity.SCHEMES
+                or group != 128
+                or not compact
+                or any(b not in (2, 3) for pair in plan for b in pair)
+            ):
+                raise ValueError("Invalid parity cache layout")
+        elif "sign_code" in spec:
+            raise ValueError("Unexpected residual code")
         for bits in sorted({width for pair in plan for width in pair}):
             qualify(
                 device,
@@ -113,6 +148,7 @@ def load_cache(root, path):
                 compact,
                 trellis=trellis and bits <= 3,
                 cyclic=cyclic and bits <= 3,
+                scheme=sign_code,
             )
         if trellis:
             from . import trellis as tc
@@ -131,6 +167,9 @@ def load_cache(root, path):
                 else Packed(shape, b, group, "meta", compact=compact)
                 for shape, b in zip(PROJECTIONS, pair)
             ]
+            if coded:
+                up = parity.Coded.empty(up, sign_code)
+                down = parity.Coded.empty(down, sign_code)
             layer.mlp.experts = PackedExperts(layer.mlp.experts, up, down)
         layers[1].ple.ple_embedding.ngram_embedding = (
             tc.Table if trellis else PackedEmbedding
@@ -160,6 +199,9 @@ def load_cache(root, path):
             proj._storage = proj._signature()
         for layer in layers:
             packed = layer.mlp.experts
+            if coded:
+                packed.up._check()
+                packed.down._check()
             packed._storage = packed._signature()
     if any(t.is_meta for t in (*model.parameters(), *model.buffers())):
         raise RuntimeError("Incomplete cache")

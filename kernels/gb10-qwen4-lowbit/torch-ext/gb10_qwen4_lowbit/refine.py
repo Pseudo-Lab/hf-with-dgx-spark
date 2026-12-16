@@ -72,7 +72,7 @@ def _tensor(t, shape, dtype, where, alignment):
         or t.shape != shape
         or t.is_neg()
         or not t.is_contiguous()
-        or t.data_ptr() % alignment
+        or (not t.is_meta and t.data_ptr() % alignment)
     ):
         raise ValueError(
             "Wrong residual buffer shape, type, layout, device or alignment"

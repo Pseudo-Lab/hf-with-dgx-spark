@@ -155,6 +155,7 @@ def residual_cases(low):
     # sign bit in the code. Initialize all data before host-to-device copy.
     ref = importlib.import_module(low.__name__ + ".refine")
     coded = importlib.import_module(low.__name__ + ".parity")
+    ops = importlib.import_module(low.__name__ + ".kernels")
     alt = importlib.import_module(low.__name__ + ".refine_matrix")
     coded.match_h16(tensor(4, 16, dtype=torch.float32))
     for bits in (2, 3):
@@ -195,6 +196,32 @@ def residual_cases(low):
                         gold.view(torch.int16), value.cpu().view(torch.int16)
                     ):
                         raise RuntimeError("Parity decoder changed BF16 bits")
+                if bits == 3:
+                    labels = (
+                        torch.arange(8, dtype=torch.int64, device="cpu")
+                        .remainder(2)
+                        .cuda()
+                    )
+                    ops.unpack(z, torch.tensor([1, -1], device="cpu").cuda())
+                    # Use each full output dimension. The bmm contract
+                    # does not extend to a small decoder-only fixture.
+                    m = 2048 if k == 512 else 1024
+                    raw = ref.trellis.Expert((2, m, k), 3, 128, "cpu", cyclic=True)
+                    raw.low.random_(-32768, 32768)
+                    raw.high.random_(-32768, 32768)
+                    raw.scale.uniform_(-1, 1)
+                    raw.column.uniform_(0.25, 1.75)
+                    z = coded.Coded.empty(raw, scheme)
+                    z.code.random_(-(1 << 31), 1 << 31)
+                    z.tag.random_(0, 256)
+                    z.cuda()
+                    x = tensor(8 if k == 512 else 1, k)
+                    ops.project(x, z, labels)
+                    ops.project(x, z, labels, labels.sort())
+                    # Both singleton and multi-row jobs occur within 16 rows.
+                    ids = torch.tensor([0, 1, 1, 1], device="cpu").cuda()
+                    _, plan = ops.schedule(ids)
+                    ops.grouped(tensor(4, k), z, plan)
 
 
 def cyclic_cases(low):

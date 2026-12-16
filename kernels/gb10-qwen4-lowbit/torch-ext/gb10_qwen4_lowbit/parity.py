@@ -133,6 +133,57 @@ class Coded(torch.nn.Module):
         self.scheme = scheme
         self._check()
 
+    @classmethod
+    def empty(cls, base, scheme):
+        n, m, k = ref._check_base(base)
+        dev = base.low.device
+        code = torch.empty(n, m, k // 128, 3, dtype=torch.int32, device=dev)
+        tag = torch.empty(
+            (n, m, k // 128) if scheme == "e4" else (0,), dtype=torch.uint8, device=dev
+        )
+        return cls(base, code, tag, scheme)
+
+    trellis = True
+    cyclic = True
+    group = 128
+
+    @property
+    def shape(self):
+        return self.base.shape
+
+    @property
+    def bits(self):
+        return self.base.bits
+
+    @property
+    def low(self):
+        return self.base.low
+
+    @property
+    def scale(self):
+        return self.base.scale
+
+    def projection_args(self):
+        # Reuse the generic grouped and batched drivers. A pair and a
+        # triple pass the additional pointers to only this specialization.
+        self._check()
+        w = self.base
+        if self.scheme == "e4":
+            # A byte load in the input graph can change the K grouping
+            # of dot operands (kWidth=4). Fetch whole aligned words.
+            if not self.tag.is_meta and self.tag.data_ptr() % 4:
+                raise ValueError("Unaligned parity tags")
+            side = self.tag.view(torch.int32)
+        else:
+            side = _book(w.low.device)
+        return (
+            w.low,
+            w.high,
+            (w.scale, self.code),
+            (w.bias.view(torch.int32), side, ref._diagonals(w.low.device)),
+            w.column,
+        )
+
     def _check(self):
         n, m, k = ref._check_base(self.base)
         if type(self.scheme) is not str or self.scheme not in SCHEMES:

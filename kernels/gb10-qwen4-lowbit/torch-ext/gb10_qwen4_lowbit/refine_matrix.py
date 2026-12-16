@@ -66,7 +66,11 @@ def _compact(Code, Side, group, j, valid, FORMAT: tl.constexpr):
         tag = (c >> 24) & 255
     else:
         d = ((a >> 24) & 255) | (((b >> 24) & 255) << 8) | (((c >> 24) & 255) << 16)
-        tag = tl.load(Side + group, mask=valid, other=0).to(tl.int32)
+        if FORMAT == E4 and Side.dtype.element_ty == tl.int32:
+            packed = tl.load(Side + group // 4, mask=valid, other=0)
+            tag = (packed >> (8 * (group % 4))) & 255
+        else:
+            tag = tl.load(Side + group, mask=valid, other=0).to(tl.int32)
     v = tl.where(j == 0, a, tl.where(j == 1, b, tl.where(j == 2, c, d)))
     if FORMAT == H16:
         lo = tl.load(Side + (v & 2047)).to(tl.int32)

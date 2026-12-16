@@ -58,6 +58,10 @@ MIXED.update({name: (True, w or 2, "hybrid") for name, w in WIDE.items()})
 MIXED.update({name: MIXED[base] for name, base in SIGNED.items()})
 MIXED.update({name: MIXED[base] for name, base in CYCLIC.items()})
 MIXED.update({name: MIXED[base] for name, base in RING.items()})
+# A uniform cyclic W3 control and the same converted matrix plus 12 bytes
+# per 128 weights. They share the entire PLE, dense and channel plan.
+CORRECTION = {"ring-mid": None, "parity-h16": "h16"}
+MIXED.update({name: MIXED["trellis-mid"] for name in CORRECTION})
 UNIFORM = {
     # expert width, group, compact, PLE width
     "rtn3": (3, 128, False, 3),
@@ -70,6 +74,13 @@ UNIFORM = {
 
 
 def layout(profile, files):
+    if profile in CORRECTION:
+        options, budget = layout("trellis-mid", files)
+        options.update(signed_scales=True, cyclic=True, closed_search=True)
+        if CORRECTION[profile] is not None:
+            options.update(sign_code=CORRECTION[profile])
+            budget = budgets.parity_storage(3, 0, 120)
+        return options, budget
     if profile in RING:
         options, budget = layout(RING[profile], files)
         return dict(options, closed_search=True), budget

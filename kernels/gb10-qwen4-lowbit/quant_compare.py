@@ -38,6 +38,9 @@ CONTRASTS = (
     *((prior, signed) for signed, prior in plans.SIGNED.items()),
     *((prior, cyclic) for cyclic, prior in plans.CYCLIC.items()),
     *((prior, refined) for refined, prior in plans.RING.items()),
+    ("ring-mid", "parity-h16"),
+    ("channel-4", "parity-h16"),
+    ("hybrid", "parity-h16"),
 )
 REPEATS = 4096
 WINDOW = 8
@@ -129,6 +132,15 @@ def compare(old, new, answers, after):
         new["profile"] in plans.COUPLED
         and plans.COUPLED[new["profile"]] == old["profile"]
     )
+    residual = (old["profile"], new["profile"]) == ("ring-mid", "parity-h16")
+    if residual:
+        ev.check(
+            changed == 0
+            and dict(old["options"], sign_code="h16") == new["options"]
+            and new["storage"] == budgets.parity_storage(3, 0, 120)
+            and new["model_bytes"] - old["model_bytes"] == 12 * budgets.EXPERTS // 128,
+            "Changed parity control",
+        )
     ring_control = plans.RING.get(new["profile"]) == old["profile"]
     if ring_control:
         ev.check(
@@ -184,7 +196,8 @@ def compare(old, new, answers, after):
         or trellis_control
         or signed_control
         or cyclic_control
-        or ring_control,
+        or ring_control
+        or residual,
         "changed_layer_pairs": changed,
         "model_bytes_delta": new["model_bytes"] - old["model_bytes"],
         "first_token": ev.transitions(prior["kmmlu"], candidate["kmmlu"]),
@@ -200,6 +213,7 @@ def compare(old, new, answers, after):
         | plans.SIGNED.keys()
         | plans.CYCLIC.keys()
         | plans.RING.keys()
+        | plans.CORRECTION.keys()
     )
     if old["profile"] in codecs or new["profile"] in codecs:
         result["subsets"] = subsets(old["wiki"]["blocks"], new["wiki"]["blocks"])
@@ -250,6 +264,28 @@ def layout(name, source, stats):
             stats["vs_original"][k]["first_difference"] for k in ev.CASES
         ],
     }
+    if name in plans.CORRECTION:
+        resident = size + weights.get("shared_bytes", 0)
+        out.update(
+            resident_model_bytes=resident,
+            resident_model_bpw=8 * resident / budgets.PARAMETERS,
+            resident_text_bpw=8 * (resident - 2 * footprint.VISION) / footprint.TEXT,
+            resident_expert_bpw=weights.get(
+                "resident_expert_bpw", weights["expert_bpw"]
+            ),
+        )
+        ev.check(
+            max(
+                out[k]
+                for k in (
+                    "resident_model_bpw",
+                    "resident_text_bpw",
+                    "resident_expert_bpw",
+                )
+            )
+            <= 4,
+            "Exceeded parity ceiling",
+        )
     cycle = plans.RING.get(name, name)
     parent = plans.CYCLIC.get(cycle, cycle)
     baseline = plans.SIGNED.get(parent, parent)
