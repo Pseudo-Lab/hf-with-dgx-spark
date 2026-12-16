@@ -1,0 +1,187 @@
+"""Measure single-request, greedy DecodeBench tasks without an HTTP server."""
+
+import argparse
+from contextlib import nullcontext
+from pathlib import Path
+
+import kernels
+import torch
+from transformers import AutoTokenizer
+
+import accuracy
+import dash_check as check
+import dash_inputs as spec
+import evidence as ev
+import public_original
+import record as r
+import retrieval_check
+import search_check
+import study
+
+
+def proof(model, runner, inputs, limit, native):
+    count = inputs.input_ids.shape[1]
+    if native:
+        ids, raw, scores, cache = r.native(model, inputs, limit, inspect=True)
+        ev.check(
+            torch.equal(raw.view(torch.int32), scores.view(torch.int32)),
+            "Unexpected greedy postprocessing",
+        )
+        state = r.cached(cache)
+    else:
+        ids, logits = runner.generate(inputs.input_ids, limit, output_logits=True)
+        raw = torch.cat(logits).view(len(ids), ev.V).float()
+        state = r.from_runner(runner, count + len(ids) - 1)
+    ev.check(
+        raw.shape == (len(ids), ev.V)
+        and torch.isfinite(raw).all()
+        and raw.argmax(-1).tolist() == ids,
+        "Different target argmax",
+    )
+    return {
+        "tokens": len(ids),
+        "output": accuracy.digest(ids),
+        "eos": ids[-1] in accuracy.EOS,
+        "logits": accuracy.checksum(raw),
+        "cache": r.cache_stamp(state, count + len(ids) - 1),
+    }
+
+
+def timed(runner, source, limit, method, expected):
+    timer = r.b.TokenTimer()
+    ids = source.input_ids
+    start = r.clock()
+    tokens, _ = runner.generate(ids, limit, streamer=timer)
+    end = r.clock()
+    n = len(tokens)
+    ev.check(
+        n == expected["tokens"]
+        and len(timer.times) == n + 1
+        and accuracy.digest(tokens) == expected["output"],
+        "Changed timed output",
+    )
+    events = []
+    if method != "reference":
+        copies = runner.copied if method == "reuse" else [0] * len(runner.accepted)
+        events = [
+            list(v)
+            for v in zip(
+                runner.drafted, runner.checked, runner.accepted, copies, strict=True
+            )
+        ]
+        length = ids.shape[1] + n - 1
+        stamp = r.cache_stamp(r.from_runner(runner, length), length)
+        study.equal(stamp, expected["cache"], "timed target cache")
+    return {
+        "output": accuracy.digest(tokens),
+        "tokens": n,
+        "first_ns": timer.times[1] - start,
+        "last_ns": timer.times[-1] - start,
+        "total_ns": end - start,
+        "events": events,
+        "cache": None if method == "reference" else ev.fingerprint(stamp),
+    }
+
+
+def prepare(root, data, native):
+    if native:
+        model = r.b.load_model(root)
+        return model, nullcontext(public_original.Original(model))
+    api, draft, att, rms = [
+        kernels.get_local_kernel(p / "build") for p in search_check.BUILDS
+    ]
+    model = api.load_lossless(root, dense="extended")
+    api.prepare_(model, rust_experts=True, rust_qkv=True, rust_attn_proj=True)
+    policy = api.load_mtp(
+        root, depth=7, adaptive=True, binary=draft, projection_bits=(8, 4)
+    )
+    data["draft_bytes"] = policy.nbytes
+    return model, api.decoder(
+        model,
+        att,
+        rms=rms,
+        router=True,
+        accelerated=True,
+        draft=policy,
+        screen_head=True,
+        screen_bits=4,
+        rust_gate_kv=True,
+        retain_prefill=True,
+        capacity=2048,
+    )
+
+
+def run(a):
+    native = a.mode == "reference"
+    dest = a.out / (a.mode + ".json")
+    ev.check(not dest.exists(), "Use a new path")
+    r.setup()
+    base = ev.read(a.records / "reference.json")
+    old = None if native else ev.read(a.out / "reference.json")
+    if old:
+        check.audit(old, base, None, git=True)
+    tok = AutoTokenizer.from_pretrained(
+        a.root / "tokenizer-compat", local_files_only=True
+    )
+    cases = {}
+    data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    data.update(
+        mode=a.mode,
+        source=spec.SOURCE,
+        reference=old["verified"] if old else None,
+        build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
+        prompts={},
+        traces=ev.fingerprint(base["traces"]),
+        proof={},
+        runs=[],
+    )
+    for task, text in spec.prompts(a.prompts).items():
+        inputs = r.q.encode(tok, text)
+        cases[task] = inputs
+        data["prompts"][task] = {
+            "sha256": spec.digest(text),
+            "ids": accuracy.digest(inputs.input_ids[0].tolist()),
+            "length": inputs.input_ids.size(1),
+        }
+    model, active = prepare(a.root, data, native)
+    with torch.inference_mode(), active as runner:
+        observed = r.native_stamp(model, tok) if native else r.runner_stamp(runner, tok)
+        study.equal(observed, base["traces"], "control traces")
+        for mode in dict.fromkeys(check.order(native)):
+            if not native:
+                runner.enable_suffix(mode == "reuse")
+            result = {}
+            for task, inputs in cases.items():
+                result[task] = proof(model, runner, inputs, spec.LIMITS[task], native)
+                if old:
+                    study.equal(
+                        result[task],
+                        old["proof"]["reference"][task],
+                        task + " output, logits and cache",
+                    )
+                print("proof", mode, task, result[task]["tokens"], flush=True)
+            data["proof"][mode] = result
+        for index, mode in enumerate(check.order(native)):
+            if not native:
+                runner.enable_suffix(mode == "reuse")
+            samples = {}
+            for task, inputs in cases.items():
+                runner.generate(inputs.input_ids, 32, streamer=None)
+                row = timed(
+                    runner, inputs, spec.LIMITS[task], mode, data["proof"][mode][task]
+                )
+                samples[task] = row
+                print("timed", index, mode, task, round(check.rate(row), 2), flush=True)
+            data["runs"].append({"method": mode, "samples": samples})
+    data["verified"] = ev.fingerprint(data)
+    check.audit(data, base, old, git=True)
+    r.save(dest, data)
+    print("verified", a.mode, data["verified"])
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode", choices=["reference", "suffix"])
+    for name in ("root", "records", "prompts", "out"):
+        p.add_argument(name, type=Path)
+    run(p.parse_args())

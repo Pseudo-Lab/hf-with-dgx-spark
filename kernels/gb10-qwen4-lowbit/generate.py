@@ -440,6 +440,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--reuse-suffix",
+        action="store_true",
+        help="Propose repeated output spans after a matching first MTP token (--mtp-wide or --rust-mtp7)",
+    )
+    parser.add_argument(
         "--rust-vector-attn",
         action="store_true",
         help="Read all lossless attention projections with 128/64-bit loads (implies --rust-attn-proj)",
@@ -514,6 +519,8 @@ def main():
         grouped_conditions(args)
     except ValueError as e:
         parser.error(str(e))
+    if args.reuse_suffix and args.mtp != "wide":
+        parser.error("--reuse-suffix requires --mtp-wide or --rust-mtp7")
     if args.rust_draft and not (args.mtp or args.dflash):
         parser.error("--rust-draft requires --mtp, --mtp-auto, --mtp-wide or --dflash")
     if args.dflash_bits is not None and not args.dflash:
@@ -587,6 +594,8 @@ def main():
         torch.inference_mode(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
+        if args.reuse_suffix:
+            runner.enable_suffix()
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
         for ids in inputs:
@@ -635,6 +644,14 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.reuse_suffix:
+                    row["copied_proposals"] = sum(runner.copied)
+                    row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
+                    row["copied_matches"] = sum(
+                        max(0, n - 1)
+                        for n, c in zip(accepted, runner.copied, strict=True)
+                        if c
+                    )
                 if args.rust_attn_proj:
                     row["rust_attn_proj"] = True
                 if getattr(args, "rust_paired_experts", False):

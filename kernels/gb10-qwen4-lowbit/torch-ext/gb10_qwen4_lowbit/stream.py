@@ -10,6 +10,7 @@ from .draft import Adaptive, Predictor, Proposal
 from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
 from .replay import _hooks, _same
+from .suffix import Suffix
 
 _EOS = (248044, 248046)
 
@@ -206,6 +207,8 @@ class Stream(Decoder):
             self.head = Screen(model.lm_head.packed, gain=gain)
         super().__init__(model, attention, capacity)
         self.predictor = None
+        self._reuse_suffix = False
+        self.copied = []
         self.accepted = []
         self.checked = []
         self.drafted = None
@@ -388,7 +391,18 @@ class Stream(Decoder):
         finally:
             self._only_ids = False
 
+    def enable_suffix(self, enabled=True):
+        """Allow repeated continuations from the current response only."""
+        if type(enabled) is not bool or (
+            enabled
+            and not (isinstance(self.predictor, Adaptive) and self.predictor.depth == 7)
+        ):
+            raise ValueError("Suffix proposals require adaptive MTP with depth seven")
+        self._reuse_suffix = enabled
+
     def _sample(self, ids, count, fixed, streamer, output_logits, replay):
+        suffix = Suffix() if self._reuse_suffix else None
+        self.copied = []
         self.accepted = []
         self.checked = []
         self.drafted = [] if isinstance(self.predictor, Adaptive) else None
@@ -432,7 +446,14 @@ class Stream(Decoder):
                     streamer.put(item)
                 continue
             if isinstance(self.predictor, Adaptive):
-                guess, drafted = self.predictor.propose(take, count - offset)
+                hint = (
+                    ()
+                    if suffix is None
+                    else suffix.continuation(outputs, count - offset - 1)
+                )
+                guess, drafted = self.predictor.propose(take, count - offset, hint)
+                if suffix is not None:
+                    self.copied.append(self.predictor.copied)
                 self.drafted.append(drafted)
                 width = guess.size(0) + 1
             elif self.adaptive:

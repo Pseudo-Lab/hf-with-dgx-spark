@@ -303,13 +303,27 @@ class Adaptive(Predictor):
         self.guesses = self.tokens.new_zeros((self.depth, 1))
         self._capture(range(self.width + 1))
 
-    def propose(self, take, room):
+    def propose(self, take, room, continuation=()):
+        self.copied = 0
         budget = min(self.depth, room - 1)
         product = 1.0
         for i in range(budget):
             confidence = self.predict(take)
             self.guesses[i : i + 1].copy_(self.last)
             product *= confidence.item()
+            # The first real MTP call also updates its private KV prefix
+            # for the previously committed block. Skip only later draft
+            # steps. The next call writes the entire accepted prefix.
+            if (
+                i == 0
+                and 4 <= len(continuation) <= budget
+                and 0.75 <= product <= 1.0
+                and self.last.item() == continuation[0]
+            ):
+                n = len(continuation)
+                self.guesses[1:n, 0].copy_(self.guesses.new_tensor(continuation[1:]))
+                self.copied = n - 1
+                return self.guesses[:n], n
             keep = branch(product, i + 1, budget, depth=self.depth)
             if keep is not None:
                 return self.guesses[:keep], i + 1

@@ -1,0 +1,226 @@
+"""Verify 400-token sparkDash and independent Korean responses on a CPU."""
+
+import argparse
+import csv
+import io
+from pathlib import Path
+from statistics import median
+
+import dash_inputs as spec
+import evidence as ev
+import retrieval_check
+import search_check
+
+OUT = ev.OUT.parent / "dash"
+SOURCES = {
+    "dash_check.py",
+    "dash_inputs.py",
+    "dash_run.py",
+    "record.py",
+    "quality.py",
+    "accuracy.py",
+    "evidence.py",
+    "benchmark_model.py",
+    "retrieval_check.py",
+    "public_original.py",
+    "search_check.py",
+    "study.py",
+    "summarize.py",
+    "experiment.py",
+    "trace_check.py",
+}
+
+
+def order(native):
+    return (
+        ["reference"] * 3
+        if native
+        else ["mtp", "reuse", "reuse", "mtp", "mtp", "reuse"]
+    )
+
+
+def rate(row):
+    return (row["tokens"] - 1) * 1e9 / (row["last_ns"] - row["first_ns"])
+
+
+def events(rows, n, limit, method):
+    remaining = limit - 1
+    confirmed = 1
+    drafted = matched = copied = hits = blocks = 0
+    for event in rows:
+        d, k, m, c = event
+        ev.check(
+            all(type(v) is int for v in event)
+            and 1 <= k <= d <= min(7, remaining - 1)
+            and d - k <= 1
+            and 0 <= m <= k
+            and (
+                c == 0
+                or (
+                    method == "reuse" and k == d == c + 1 and c >= 3 and confirmed >= 16
+                )
+            ),
+            "Invalid proposal or history",
+        )
+        confirmed += m + 1
+        remaining -= m + 1
+        drafted += d
+        matched += m
+        copied += c
+        if c:
+            hits += max(m - 1, 0)
+            blocks += 1
+    ev.check(
+        (method == "reference" and not rows)
+        or (
+            method in ("mtp", "reuse")
+            and (
+                confirmed == n or (remaining == 1 and n == limit and n == confirmed + 1)
+            )
+        ),
+        "Incomplete target steps",
+    )
+    return {
+        "blocks": len(rows),
+        "matched": matched,
+        "proposals": drafted,
+        "neural_steps": drafted - copied,
+        "copy_blocks": blocks,
+        "copied": copied,
+        "copied_matches": hits,
+    }
+
+
+def audit(data, base, old, *, git):
+    native = old is None
+    retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
+    ev.check(
+        len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
+        and data["traces"] == ev.fingerprint(base["traces"])
+        and data["source"] == spec.SOURCE
+        and data["mode"] == ("reference" if native else "suffix")
+        and data["reference"] == (None if native else old["verified"]),
+        "Changed benchmark, model or source",
+    )
+    if old:
+        ev.check(
+            data["prompts"] == old["prompts"]
+            and data["build"] == old["build"]
+            and data["sources"] == old["sources"]
+            and data["draft_bytes"] == 581592576,
+            "Changed input or execution setup",
+        )
+    ev.check(
+        data["prompts"].keys() == spec.LIMITS.keys()
+        and data["proof"].keys() == set(order(native))
+        and [r["method"] for r in data["runs"]] == order(native),
+        "Missing task or timing",
+    )
+    proofs = (data if native else old)["proof"]["reference"]
+    for key, value in data["proof"].items():
+        ev.check(
+            value == proofs and value.keys() == spec.LIMITS.keys(),
+            "Different raw logits or state " + key,
+        )
+    for task, row in proofs.items():
+        item = data["prompts"][task]
+        n = row["tokens"]
+        limit = spec.LIMITS[task]
+        ev.check(
+            item["sha256"] == spec.SHA[task]
+            and type(item["length"]) is int
+            and 0 < item["length"] <= 2049 - limit,
+            "Unexpected request",
+        )
+        ev.check(
+            type(n) is int
+            and 1 < n <= limit
+            and type(row["eos"]) is bool
+            and (row["eos"] or n == limit),
+            "Incomplete answer",
+        )
+        for x in (item["ids"], row["output"], row["logits"]):
+            ev.sha(x)
+        ev.cache_size(row["cache"], item["length"] + n - 1)
+    seen = {}
+    for run in data["runs"]:
+        mode = run["method"]
+        ev.check(run["samples"].keys() == spec.LIMITS.keys(), "Missing timed prompt")
+        for task, row in run["samples"].items():
+            gold = proofs[task]
+            n = row["tokens"]
+            f, l, t = (row[k + "_ns"] for k in ("first", "last", "total"))
+            ev.check(
+                row["output"] == gold["output"]
+                and row["cache"] == (None if native else ev.fingerprint(gold["cache"]))
+                and type(n) is int
+                and n == gold["tokens"]
+                and all(type(z) is int for z in (f, l, t))
+                and 0 < f < l <= t,
+                "Wrong token or clock",
+            )
+            events(row["events"], n, spec.LIMITS[task], mode)
+            ev.check(
+                seen.setdefault((task, mode), row["events"]) == row["events"],
+                "Draft schedule changed",
+            )
+    return proofs
+
+
+def table(*studies):
+    buf = io.StringIO()
+    out = None
+    for study in studies:
+        for method in dict.fromkeys(order(study["mode"] == "reference")):
+            for task, limit in spec.LIMITS.items():
+                rows = [
+                    r["samples"][task] for r in study["runs"] if r["method"] == method
+                ]
+                rates = [rate(row) for row in rows]
+                n = rows[0]["tokens"]
+                result = {
+                    "method": method,
+                    "task": task,
+                    "limit": limit,
+                    "tokens": n,
+                    "decode_median": median(rates),
+                    "lo": min(rates),
+                    "hi": max(rates),
+                    "first_ms_median": median(r["first_ns"] for r in rows) / 1e6,
+                    "wall_tok_s": len(rows)
+                    * n
+                    * 1e9
+                    / sum(r["total_ns"] for r in rows),
+                    **events(rows[0]["events"], n, limit, method),
+                }
+                if out is None:
+                    out = csv.DictWriter(buf, fieldnames=result, lineterminator="\n")
+                    out.writeheader()
+                out.writerow(result)
+    return buf.getvalue()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("--records", type=Path, default=ev.OUT)
+    p.add_argument("--git", action="store_true")
+    p.add_argument("--write", action="store_true")
+    a = p.parse_args()
+    base = ev.read(a.records / "reference.json")
+    ev.validate(base, base)
+    ref, experiment = (
+        ev.read(a.folder / (k + ".json")) for k in ("reference", "suffix")
+    )
+    audit(ref, base, None, git=a.git)
+    audit(experiment, base, ref, git=a.git)
+    result = table(ref, experiment)
+    path = a.folder / "summary.csv"
+    if a.write:
+        path.write_text(result)
+    ev.check(path.read_text() == result, "Changed timings")
+    print(result, end="")
+
+
+if __name__ == "__main__":
+    main()
