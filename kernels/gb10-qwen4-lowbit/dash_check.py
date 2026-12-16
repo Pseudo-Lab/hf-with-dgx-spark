@@ -31,7 +31,10 @@ SOURCES = {
 }
 
 
-def order(native, *, wide=False, series=False):
+def order(native, *, wide=False, series=False, double=False):
+    if double:
+        ev.check(wide and series and not native, "Needs a series reference")
+        return ["series" if key == "A" else "double" for key in "ABBABAAB"]
     if series:
         ev.check(wide and not native, "Series trials require 16-position verification")
         return ["wide" if key == "A" else "series" for key in "ABBABAAB"]
@@ -53,6 +56,7 @@ def events(rows, n, limit, method):
     remaining = limit - 1
     confirmed = 1
     drafted = matched = copied = hits = blocks = 0
+    previous_match = False
     for event in rows:
         d, k, m, c = event
         ev.check(
@@ -61,18 +65,19 @@ def events(rows, n, limit, method):
             and (
                 d <= 7
                 or (
-                    method in ("wide", "series")
+                    method in ("wide", "series", "double")
                     and confirmed >= 24
                     and d == k == 15
                     and c == 14
                 )
+                or (method == "double" and previous_match and d == k == 31 and c == 30)
             )
             and d - k <= 1
             and 0 <= m <= k
             and (
                 c == 0
                 or (
-                    method in ("reuse", "wide", "series")
+                    method in ("reuse", "wide", "series", "double")
                     and k == d == c + 1
                     and c >= 3
                     and confirmed >= 16
@@ -80,6 +85,7 @@ def events(rows, n, limit, method):
             ),
             "Invalid proposal or history",
         )
+        previous_match = k == m and k >= 15
         confirmed += m + 1
         remaining -= m + 1
         drafted += d
@@ -91,7 +97,7 @@ def events(rows, n, limit, method):
     ev.check(
         (method == "reference" and not rows)
         or (
-            method in ("mtp", "reuse", "wide", "series")
+            method in ("mtp", "reuse", "wide", "series", "double")
             and (
                 confirmed == n or (remaining == 1 and n == limit and n == confirmed + 1)
             )
@@ -111,9 +117,10 @@ def events(rows, n, limit, method):
 
 def audit(data, base, old, *, git):
     native = old is None
-    series = data["mode"] == "series"
+    double = data["mode"] == "double"
+    series = double or data["mode"] == "series"
     wide = series or data["mode"] == "wide"
-    expected = order(native, wide=wide, series=series)
+    expected = order(native, wide=wide, series=series, double=double)
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
@@ -123,6 +130,8 @@ def audit(data, base, old, *, git):
         == (
             "reference"
             if native
+            else "double"
+            if double
             else "series"
             if series
             else "wide"
@@ -204,11 +213,13 @@ def audit(data, base, old, *, git):
                 "Wrong token or clock",
             )
             events(row["events"], n, spec.LIMITS[task], mode)
-            if mode == "series":
+            if mode in ("series", "double"):
                 blocks = row["series_blocks"]
                 ev.check(
                     type(blocks) is int
-                    and 0 <= blocks <= sum(e[0] == 15 for e in row["events"])
+                    and sum(e[0] == 31 for e in row["events"])
+                    <= blocks
+                    <= sum(e[0] >= 15 for e in row["events"])
                     and seen.setdefault((task, mode, "series"), blocks) == blocks,
                     "Invalid decimal series count",
                 )
@@ -225,10 +236,11 @@ def table(*studies):
     buf = io.StringIO()
     out = None
     for study in studies:
-        series = study["mode"] == "series"
+        double = study["mode"] == "double"
+        series = double or study["mode"] == "series"
         wide = series or study["mode"] == "wide"
         for method in dict.fromkeys(
-            order(study["mode"] == "reference", wide=wide, series=series)
+            order(study["mode"] == "reference", wide=wide, series=series, double=double)
         ):
             for task, limit in spec.LIMITS.items():
                 rows = [
@@ -257,6 +269,10 @@ def table(*studies):
                     result["wide_matches"] = sum(e[2] for e in large)
                 if series:
                     result["series_blocks"] = rows[0].get("series_blocks", 0)
+                if double:
+                    extra = [e for e in rows[0]["events"] if e[0] == 31]
+                    result["double_blocks"] = len(extra)
+                    result["double_matches"] = sum(e[2] for e in extra)
                 if out is None:
                     out = csv.DictWriter(buf, fieldnames=result, lineterminator="\n")
                     out.writeheader()
@@ -273,6 +289,7 @@ def main():
     extended = p.add_mutually_exclusive_group()
     extended.add_argument("--wide", action="store_true")
     extended.add_argument("--series", action="store_true")
+    extended.add_argument("--double", action="store_true")
     a = p.parse_args()
     base = ev.read(a.records / "reference.json")
     ev.validate(base, base)
@@ -282,8 +299,8 @@ def main():
     audit(ref, base, None, git=a.git)
     audit(experiment, base, ref, git=a.git)
     ev.check(experiment["mode"] == "suffix", "Expected a short-suffix trial")
-    if a.wide or a.series:
-        mode = "series" if a.series else "wide"
+    if a.wide or a.series or a.double:
+        mode = "double" if a.double else "series" if a.series else "wide"
         other = ev.read(a.folder / (mode + ".json"))
         ev.check(other["mode"] == mode, "Expected " + mode + " trial")
         audit(other, base, ref, git=a.git)
@@ -291,7 +308,13 @@ def main():
     else:
         result = table(ref, experiment)
     path = a.folder / (
-        "series.csv" if a.series else "wide.csv" if a.wide else "summary.csv"
+        "double.csv"
+        if a.double
+        else "series.csv"
+        if a.series
+        else "wide.csv"
+        if a.wide
+        else "summary.csv"
     )
     if a.write:
         path.write_text(result)

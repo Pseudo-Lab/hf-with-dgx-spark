@@ -64,7 +64,7 @@ def timed(runner, source, limit, method, expected):
     if method != "reference":
         copies = (
             runner.copied
-            if method in ("reuse", "wide", "series")
+            if method in ("reuse", "wide", "series", "double")
             else [0] * len(runner.accepted)
         )
         events = [
@@ -83,7 +83,11 @@ def timed(runner, source, limit, method, expected):
         "last_ns": timer.times[-1] - start,
         "total_ns": end - start,
         "events": events,
-        **({"series_blocks": runner.series_blocks} if method == "series" else {}),
+        **(
+            {"series_blocks": runner.series_blocks}
+            if method in ("series", "double")
+            else {}
+        ),
         "cache": None if method == "reference" else ev.fingerprint(stamp),
     }
 
@@ -103,7 +107,8 @@ def prepare(root, data, native):
         adaptive=True,
         binary=draft,
         projection_bits=(8, 4),
-        wide_suffix=data["mode"] in ("wide", "series"),
+        wide_suffix=data["mode"] in ("wide", "series", "double"),
+        double_suffix=data["mode"] == "double",
     )
     data["draft_bytes"] = policy.nbytes
     return model, api.decoder(
@@ -133,13 +138,18 @@ def run(a):
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
-    series = a.mode == "series"
+    series = a.mode in ("series", "double")
     if series:
         ev.check(
             tok.encode("0123456789", add_special_tokens=False) == list(range(15, 25)),
             "Expected Qwen4 decimal digit IDs",
         )
-    modes = check.order(native, wide=a.mode in ("wide", "series"), series=series)
+    modes = check.order(
+        native,
+        wide=a.mode in ("wide", "series", "double"),
+        series=series,
+        double=a.mode == "double",
+    )
     cases = {}
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     data.update(
@@ -168,8 +178,9 @@ def run(a):
             if not native:
                 runner.enable_suffix(
                     mode != "mtp",
-                    wide=mode in ("wide", "series"),
-                    series=mode == "series",
+                    wide=mode in ("wide", "series", "double"),
+                    series=mode in ("series", "double"),
+                    double=mode == "double",
                 )
             result = {}
             for task, inputs in cases.items():
@@ -186,8 +197,9 @@ def run(a):
             if not native:
                 runner.enable_suffix(
                     mode != "mtp",
-                    wide=mode in ("wide", "series"),
-                    series=mode == "series",
+                    wide=mode in ("wide", "series", "double"),
+                    series=mode in ("series", "double"),
+                    double=mode == "double",
                 )
             samples = {}
             for task, inputs in cases.items():
@@ -206,7 +218,7 @@ def run(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=["reference", "suffix", "wide", "series"])
+    p.add_argument("mode", choices=["reference", "suffix", "wide", "series", "double"])
     for name in ("root", "records", "prompts", "out"):
         p.add_argument(name, type=Path)
     run(p.parse_args())

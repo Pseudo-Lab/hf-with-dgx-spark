@@ -112,6 +112,8 @@ def options(api, model, args):
         proposal["projection_bits"] = tuple(mtp_bits)
     if getattr(args, "wide_suffix", False):
         proposal["wide_suffix"] = True
+        if getattr(args, "double_suffix", False):
+            proposal["double_suffix"] = True
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -465,6 +467,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--double-suffix",
+        action="store_true",
+        help="After a full match, verify up to 31 numeric proposals in two linked tiles",
+    )
+    parser.add_argument(
         "--series-suffix",
         action="store_true",
         help="Extend repeated decimal fields before trying --wide-suffix",
@@ -533,6 +540,8 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.double_suffix:
+        args.series_suffix = True
     if args.series_suffix:
         args.wide_suffix = True
     if args.wide_suffix:
@@ -636,7 +645,11 @@ def main():
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
         if args.reuse_suffix:
-            runner.enable_suffix(wide=args.wide_suffix, series=args.series_suffix)
+            runner.enable_suffix(
+                wide=args.wide_suffix,
+                series=args.series_suffix,
+                double=args.double_suffix,
+            )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
         for ids in inputs:
@@ -691,6 +704,8 @@ def main():
                         row["wide_blocks"] = runner.checked.count(15)
                         if args.series_suffix:
                             row["series_blocks"] = runner.series_blocks
+                        if args.double_suffix:
+                            row["double_blocks"] = runner.checked.count(31)
                     row["copied_proposals"] = sum(runner.copied)
                     row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
                     row["copied_matches"] = sum(

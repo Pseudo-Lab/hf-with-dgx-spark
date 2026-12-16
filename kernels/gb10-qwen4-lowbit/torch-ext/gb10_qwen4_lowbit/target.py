@@ -61,10 +61,11 @@ def _indexed(runner, op, i, y, positions, undo):
     return _linear(op.o_proj, z, runner.front)
 
 
-def _recurrent(runner, op, i, y, undo, pending):
+def _recurrent(runner, op, i, y, undo, pending, *, initial=None):
     cache = runner.private
     history = cache.get_conv_state(i)
-    initial = cache.get_recurrent_state(i)
+    if initial is None:
+        initial = cache.get_recurrent_state(i)
     if type(op.in_proj_z.packed) is Projection:
         qkv, z = joint(y, op.in_proj_qkv.packed, op.in_proj_z.packed)
     else:
@@ -96,6 +97,83 @@ def _recurrent(runner, op, i, y, undo, pending):
     return _linear(op.out_proj, normalized.view(y.size(0), 1, 4096), runner.front)
 
 
+def _double(runner, ids, embedded, positions, undo, pending):
+    """One causal 32-position graph with two 16-position projection tiles.
+
+    Only routed expert jobs span both tiles. The second sees exactly the
+    FP32 state at the seam. The private starting state remains untouched
+    until the target accepts a prefix.
+    """
+    tokens = ids.split(16)
+    angles, offsets, groups = positions
+    parts = [
+        (tuple(v[t : t + 16] for v in angles), offsets[t : t + 16], groups[t : t + 16])
+        for t in (0, 16)
+    ]
+    # The first tile has to be restorable at its last position, too.
+    slabs = (undo[:16], undo[16:])
+    xs = list(embedded.repeat(1, 1, 4).split(16))
+    att, tables = runner.attention, runner.tables
+    for i, layer in enumerate(runner.text.layers):
+        feed, rest = [], []
+        middle = None
+        updates = []
+        for p, x in enumerate(xs):
+            if i == 1:
+                x = lexical.forward(runner, layer.ple, x, tokens[p], slabs[p])
+            y, f = _residual(att, layer.attn_hyper_connection, x, tables)
+            if i in runner.prefixes:
+                z = _indexed(runner, layer.self_attn, i, y, parts[p], slabs[p])
+            else:
+                z = _recurrent(
+                    runner,
+                    layer.linear_attn,
+                    i,
+                    y,
+                    slabs[p][:15],
+                    updates,
+                    initial=middle,
+                )
+                if p == 0:
+                    history = runner.private.get_conv_state(i)
+                    undo[15].append((history, history.clone()))
+                    start, records = updates[0]
+                    middle = start.clone()
+                    att.window.commit(middle, records, 16)
+                else:
+                    pending.append((*updates[0], *updates[1]))
+            x = small.join(x, z, f)
+            y, f = _residual(att, layer.mlp_hyper_connection, x, tables)
+            feed.append(y)
+            rest.append((x, f))
+        pair = moe.many(
+            layer.mlp,
+            feed,
+            (slice(0, 1), slice(1, 2)),
+            tables,
+            runner.front,
+            runner.gate_kv,
+        )
+        xs = [small.join(x, y, f) for (x, f), y in zip(rest, pair, strict=True)]
+    scores = []
+    for x in xs:
+        top = _residual(att, runner.text.hyper_connection_mixer, x, tables)[0]
+        if runner.head is None:
+            top = _linear(runner.model.lm_head, top, runner.front)
+        scores.append(top)
+    runner.position.add_(32)
+    return torch.cat(scores), torch.cat(xs), undo, pending
+
+
+def _settle(window, update, take):
+    if take <= 16:
+        window.commit(update[0], update[1], take)
+    else:
+        state, _, middle, records = update
+        state.copy_(middle)
+        window.commit(state, records, take - 16)
+
+
 def forward(runner, ids, taps=()):
     """Capture only. ids is private, contiguous, and checked by the caller."""
     n = ids.size(0)
@@ -115,6 +193,10 @@ def forward(runner, ids, taps=()):
         pieces[0] if n == 1 else tuple(torch.cat(v) for v in zip(*pieces, strict=True))
     )
     positions = angles, offsets, offsets >> 2
+    if n == 32:
+        if taps:
+            raise ValueError("Double blocks are for MTP only")
+        return _double(runner, ids, x, positions, undo, pending)
     x = x.repeat(1, 1, 4)
     features = []
     att = runner.attention
@@ -151,8 +233,8 @@ def forward(runner, ids, taps=()):
 
 
 def _commit(runner, snapshots, pending, width, take):
-    for state, records in pending:
-        runner.attention.window.commit(state, records, take)
+    for update in pending:
+        _settle(runner.attention.window, update, take)
     if take == width:
         return
     n = width - take
@@ -171,9 +253,15 @@ class Block:
     def __init__(self, runner, width, taps):
         if not (
             2 <= width <= 8
-            or (width == 16 and runner.capacity == 2048 and runner.front is not None)
+            or (
+                width in (16, 32)
+                and runner.capacity == 2048
+                and runner.front is not None
+            )
         ):
-            raise ValueError("Use 2..8 positions or the 16-position GB10 suffix path")
+            raise ValueError(
+                "Use 2..8 positions or the 16/32-position GB10 suffix path"
+            )
         self.runner = runner
         self.width = width
         self.tokens = torch.ones((width, 1), device=runner.device, dtype=torch.long)
