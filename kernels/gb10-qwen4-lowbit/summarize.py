@@ -26,6 +26,8 @@ SOURCES = {
 FIRST = "115e8dc24fc887612dd18f09e3e555b99203cd9b"
 FIRST_BENCHMARK = "1d9a5df02a62d655a7dd84661e3c308ac600c308c1e387dcb01b6332a581272f"
 STAGING_FIX = "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea"
+FIRST_RECORD = "d021c26d54665ffcd71409b65cf6b1ba8b37d4876f4ea940d109aed4e682e064"
+STRIPED_RECORD = "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6"
 SKIP = ("summary.json", "spectra.json", "moment-costs.json")
 ALL = (*ev.EXACT, *plans.MIXED, *plans.UNIFORM)
 
@@ -36,8 +38,12 @@ def digest(raw):
 
 def harness_matches(path, expected):
     # The original reference traces and GGUF runs predate per-run Git
-    # revisions. Only the mkdir relocation in 8e5726e is allowed here.
+    # revisions. Pin both ends of the mkdir relocation and the optional
+    # logical-order key reader. Old recordings never stored striped keys.
+    # For revisioned runs historical() still checks the exact source.
     actual = digest(path.read_bytes())
+    if path == ev.HERE / "record.py" and expected == FIRST_RECORD:
+        return actual in (FIRST_RECORD, STRIPED_RECORD)
     return actual == expected or (
         path == RMS / "benchmark_model.py"
         and expected == FIRST_BENCHMARK
@@ -76,6 +82,8 @@ def sources(d, git, *, answers=False):
     ev.check(files == d["sources"].keys(), "Source set")
     for name, fingerprint in d["sources"].items():
         ev.sha(fingerprint)
+        if revision == FIRST and name == "record.py":
+            ev.check(fingerprint == FIRST_RECORD, "Reference cache reader")
         if revision == FIRST and name == "benchmark_model.py":
             ev.check(fingerprint == FIRST_BENCHMARK, "Reference staging helper")
         if git:
