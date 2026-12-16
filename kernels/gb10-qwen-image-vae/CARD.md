@@ -23,4 +23,4 @@ with torch.inference_mode():
 
 This template assumes a trusted Hub build. For the local build use `get_local_kernel` as shown in the README. RGB pixels have shape `[B,3,1,H,W]` in `[-1,1]` with height and width divisible by 8. Raw latents have shape `[B,16,1,H/8,W/8]`.
 
-BF16 and FP16 use spatial convolution where applicable. FP32 retains Diffusers arithmetic. All three paths omit temporal history. The functions are inference only and do not patch the model. Use the original VAE for video. See NOTICE for the modified vLLM-Omni helpers.
+BF16 and FP16 use spatial convolution where applicable. Both paths omit temporal history. The functions are inference only and do not patch the model. Use the original VAE for video. See NOTICE for the modified vLLM-Omni helpers.

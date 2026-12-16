@@ -13,7 +13,7 @@ bash kernels/gb10-qwen-image-vae/build.sh
 python -m unittest discover -s kernels/gb10-qwen-image-vae/tests -v
 ```
 
-The example loads only the [VAE weights](https://huggingface.co/Qwen/Qwen-Image/tree/75e0b4be04f60ec59a75f475837eced720f823b6/vae). Set `torch_dtype` to `torch.bfloat16`, `torch.float16` or `torch.float32`.
+The example loads only the [VAE weights](https://huggingface.co/Qwen/Qwen-Image/tree/75e0b4be04f60ec59a75f475837eced720f823b6/vae). Set `torch_dtype` to `torch.bfloat16` or `torch.float16`.
 
 ```python
 from pathlib import Path
@@ -57,7 +57,6 @@ For the first frame of a causal convolution with three temporal taps, the output
 The first two contributions vanish. No later frame needs the intermediate features, so neither function stores temporal history.
 
 - BF16 and FP16 use the current temporal slice for eligible convolutions, keep 3D convolution at layout-sensitive boundaries, and reuse channels-last normalization, residual addition and spatial upsampling helpers. Rounding can differ from Diffusers.
-- FP32 keeps the native Diffusers convolutions and normalization with `feat_cache=None`. The experimental FP32 spatial rewrite showed large output differences on some inputs. Its timings do not apply to this path.
 - For `torch.compile`, compile a function that calls the package and returns tensors. The reduced-precision path uses a custom RMSNorm operator and traceable PyTorch operations for padding, residual addition and upsampling where needed.
 
 See the [benchmark report](../../reports/qwen-image-vae-gb10/README.md) for the prototype timings and [package checks](validation/outputs.csv) for the final output comparisons. [NOTICE](NOTICE) lists upstream sources.

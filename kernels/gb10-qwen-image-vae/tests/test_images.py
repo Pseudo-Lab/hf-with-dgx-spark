@@ -23,26 +23,16 @@ class ImageVAETest(unittest.TestCase):
                 with self.subTest(fn=call.__name__, frames=count), self.assertRaisesRegex(ValueError, "T=1"):
                     call(self.vae, torch.zeros(1, channels, count, 16, 16, device="cuda"))
         with self.assertRaisesRegex(ValueError, "multiples of 8"):
-            self.kernel.encode_image(self.vae, torch.zeros(1, 3, 1, 47, 72, device="cuda"))
+            self.kernel.encode_image(self.vae.half(), torch.zeros(1, 3, 1, 47, 72, device="cuda", dtype=torch.float16))
 
-    @torch.inference_mode()
-    def test_fp32_without_temporal_cache(self):
-        vae = self.vae
-        x = torch.rand(8, 3, 1, 64, 72, device="cuda") * 2 - 1
-        z = torch.randn(8, 16, 1, 8, 9, device="cuda")
-        expected_enc = vae.encode(x).latent_dist.parameters
-        expected_dec = vae.decode(z).sample
-        caches = vae._enc_feat_map, vae._feat_map
-        actual_enc = self.kernel.encode_image(vae, x, return_dict=False)[0].parameters
-        actual_dec = self.kernel.decode_image(vae, z, return_dict=False)[0]
-        torch.testing.assert_close(actual_enc, expected_enc, rtol=0, atol=0)
-        torch.testing.assert_close(actual_dec, expected_dec, rtol=0, atol=0)
-        self.assertIs(caches[0], vae._enc_feat_map)
-        self.assertIs(caches[1], vae._feat_map)
+    def test_reject_fp32(self):
+        for call, channels in ((self.kernel.encode_image, 3), (self.kernel.decode_image, 16)):
+            with self.subTest(fn=call.__name__), self.assertRaisesRegex(ValueError, "BF16 or FP16"):
+                call(self.vae, torch.zeros(1, channels, 1, 16, 16, device="cuda", dtype=torch.float32))
 
     @torch.inference_mode()
     def test_image_outputs_and_model_state(self):
-        for dtype in (torch.float16, torch.bfloat16, torch.float32):
+        for dtype in (torch.float16, torch.bfloat16):
             with self.subTest(dtype=dtype):
                 vae = copy.deepcopy(self.vae).to(dtype=dtype)
                 x = torch.rand(2, 3, 1, 56, 104, dtype=dtype, device="cuda") * 2 - 1

@@ -30,8 +30,8 @@ def _validate(vae, x, channels):
     weight = vae.quant_conv.weight
     if not x.is_cuda or x.device != weight.device or x.dtype != weight.dtype:
         raise ValueError("Input and VAE must use the same CUDA device and dtype")
-    if x.dtype not in (torch.bfloat16, torch.float16, torch.float32):
-        raise ValueError("Expected BF16, FP16 or FP32")
+    if x.dtype not in (torch.bfloat16, torch.float16):
+        raise ValueError("Expected BF16 or FP16")
 
 
 def _spatial(layer, x):
@@ -158,10 +158,7 @@ def encode_image(vae, pixels, return_dict=True):
     _validate(vae, pixels, 3)
     if pixels.shape[-2] % 8 or pixels.shape[-1] % 8:
         raise ValueError("Pixel height and width must be multiples of 8")
-    if pixels.dtype == torch.float32:
-        moments = vae.quant_conv(vae.encoder(pixels, feat_cache=None))
-    else:
-        moments = _encode_spatial(vae, pixels)
+    moments = _encode_spatial(vae, pixels)
     posterior = DiagonalGaussianDistribution(moments)
     return AutoencoderKLOutput(latent_dist=posterior) if return_dict else (posterior,)
 
@@ -186,9 +183,6 @@ def _decode_spatial(vae, latents):
 def decode_image(vae, latents, return_dict=True):
     """Decode [B,16,1,h,w] into clamped RGB pixels without temporal history."""
     _validate(vae, latents, 16)
-    if latents.dtype == torch.float32:
-        x = vae.decoder(vae.post_quant_conv(latents), feat_cache=None)
-    else:
-        x = _decode_spatial(vae, latents)
+    x = _decode_spatial(vae, latents)
     out = x.clamp(-1, 1)
     return DecoderOutput(sample=out) if return_dict else (out,)
