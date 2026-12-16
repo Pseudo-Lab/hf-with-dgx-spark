@@ -427,10 +427,11 @@ def validate_weights(d):
             s["dense"],
             trellis=s.get("trellis", False),
         )
-        if name == "parity-h16":
+        if name in ("parity-h16", "polish-h16"):
             check(
                 p == [[3, 3]] * 40
                 and s.get("sign_code") == "h16"
+                and s.get("polish") is (True if name == "polish-h16" else None)
                 and s.get("closed_search") is True
                 and s.get("cyclic") is True
                 and s.get("signed_scales") is True
@@ -444,7 +445,7 @@ def validate_weights(d):
                 "Exceeded four-bit budget with shared constants",
             )
         else:
-            check("sign_code" not in s, "Unexpected residuals")
+            check("sign_code" not in s and "polish" not in s, "Unexpected residuals")
         check(
             d["storage"] == budget and budget["model_bytes"] + 280 == d["model_bytes"],
             "Incorrect bits per weight",

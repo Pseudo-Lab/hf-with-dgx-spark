@@ -787,8 +787,10 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
-    if args.rust_h16 and not (args.profile == "parity-h16" or args.cached):
-        parser.error("--rust-h16 requires --profile parity-h16 or a W3 H16 cache")
+    if args.rust_h16 and not (
+        args.profile in ("parity-h16", "polish-h16") or args.cached
+    ):
+        parser.error("--rust-h16 requires a W3 H16 profile or cache")
     if args.rust_attn_proj:
         args.rust_qkv = True
     if (args.rust_experts or args.rust_qkv or args.rust_gate_kv) and (

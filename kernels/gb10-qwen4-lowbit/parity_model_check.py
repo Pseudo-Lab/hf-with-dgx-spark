@@ -64,6 +64,7 @@ def checked_profiles(folder, records, git):
 
 
 def compare(models, stats, outputs, raw, baseline):
+    # Include the storage of the shared lookup tables.
     layouts = {
         name: qc.layout(name, model, stats[name]) for name, model in models.items()
     }
@@ -76,12 +77,26 @@ def compare(models, stats, outputs, raw, baseline):
             "Different control width",
         )
         contrasts[name] = entry
+    rows = table(models, stats, raw, baseline, layouts, MEASURED)
+    ev.check(
+        contrasts[inv.BASE]["changed_layer_pairs"] == 0
+        and contrasts[inv.BASE]["model_bytes_delta"] == 12 * budgets.EXPERTS // 128,
+        "Different base",
+    )
+    return rows, {
+        "controls": contrasts,
+        "layouts": layouts,
+        "resampling": {"repeats": qc.REPEATS, "window": qc.WINDOW, "seed": qc.SEED},
+    }
+
+
+def table(models, stats, raw, baseline, layouts, names):
     initial = ev.validate(raw, raw)
     initial["quality"]["leading"] = {
         "correct": sum(item["correct"] for item in baseline)
     }
     rows = []
-    for key in ("reference", *MEASURED):
+    for key in ("reference", *names):
         m = initial if key == "reference" else stats[key]
         q = m["quality"]
         info = layouts.get(key, {})
@@ -116,16 +131,7 @@ def compare(models, stats, outputs, raw, baseline):
                 else None
             )
         rows.append(row)
-    ev.check(
-        contrasts[inv.BASE]["changed_layer_pairs"] == 0
-        and contrasts[inv.BASE]["model_bytes_delta"] == 12 * budgets.EXPERTS // 128,
-        "Different base",
-    )
-    return rows, {
-        "controls": contrasts,
-        "layouts": layouts,
-        "resampling": {"repeats": qc.REPEATS, "window": qc.WINDOW, "seed": qc.SEED},
-    }
+    return rows
 
 
 def report(folder, records, *, git, private=None, write=False):
@@ -139,6 +145,10 @@ def report(folder, records, *, git, private=None, write=False):
         ev.check(ev.read(payload) == scan, "Changed private cache")
     inv.validate(ev.read(payload), models)
     rows, detail = compare(*values)
+    return save(folder, rows, detail, write)
+
+
+def save(folder, rows, detail, write):
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=list(rows[0]), lineterminator="\n")
     writer.writeheader()

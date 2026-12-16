@@ -90,26 +90,40 @@ def file_hash(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def strip_h16(api, root, files, private, data):
-    """Reuse the exact expert bases, dense layers and PLE from a verified run."""
+def _verified_h16(api, root, files, private):
+    """Read and verify the portable checkpoint before changing a single panel."""
     path = private / "parity-h16.safetensors"
     paired_run = json.loads((files / "parity-h16.json").read_text())
     equal(paired_run["options"], layout("parity-h16", files)[0], "conversion")
     if paired_run["profile"] != "parity-h16" or not paired_run.get("verified"):
-        raise ValueError("Verify the coded model before removing its residuals")
+        raise ValueError("Verify the coded model before deriving a new one")
     digest = file_hash(path)
     equal(digest, paired_run["cache"]["sha256"], "paired file")
     model = api.load_cache(root, path)
     layers = model.model.language_model.layers
     if len(layers) != 40:
         raise ValueError("Incomplete parity control")
-    removed = 0
     for layer in layers:
+        ex = layer.mlp.experts
+        for w in (ex.up, ex.down):
+            if (
+                w.scheme != "h16"
+                or w.bits != 3
+                or not w.base.cyclic
+                or w.fragment_words
+            ):
+                raise ValueError("Unexpected expert data")
+    return model, digest
+
+
+def strip_h16(api, root, files, private, data):
+    """Reuse the exact expert bases, dense layers and PLE from a verified run."""
+    model, digest = _verified_h16(api, root, files, private)
+    removed = 0
+    for layer in model.model.language_model.layers:
         ex = layer.mlp.experts
         for name in ("up", "down"):
             w = getattr(ex, name)
-            if w.scheme != "h16" or w.bits != 3 or not w.base.cyclic:
-                raise ValueError("Unexpected expert data")
             removed += w.code.nbytes
             setattr(ex, name, w.base)
         ex._storage = ex._signature()
@@ -118,13 +132,127 @@ def strip_h16(api, root, files, private, data):
     return model
 
 
+def _panel_scores(x, prior, y, z):
+    """Independent audit on the before/after decoder outputs, after rounding."""
+
+    def loss(t):
+        residual = x.double() - t.double()
+        weighted = residual * prior.double()[:, None, :]
+        return (
+            weighted.view(-1, 128).square().sum(1),
+            residual.view(-1, 128).square().sum(1),
+        )
+
+    a, b = loss(y)
+    c, d = loss(z)
+    diff = (y.view(torch.int16) != z.view(torch.int16)).view(-1, 128)
+    changed = diff.any(1)
+    valid = ((a > c) == changed) & (a >= c) & (b >= d)
+    return torch.stack(
+        (
+            a.sum(),
+            b.sum(),
+            c.sum(),
+            d.sum(),
+            changed.sum(),
+            diff.sum(),
+            (b > d).sum(),
+            (~valid).sum(),
+        )
+    )
+
+
+@torch.no_grad()
+def _polish_projection(api, w, prior, old):
+    t = r.clock()
+    new = api.polish_h16(w, prior, old)
+    seconds = (r.clock() - t) / 1e9
+    # Both decodes are separately compared to eager PyTorch by verify_weights
+    # in the corresponding two full studies. Never timed as inference.
+    y, z = (api.kernels.unpack(m) for m in (old, new))
+    checks = torch.stack(
+        [
+            _panel_scores(*args)
+            for args in zip(*(a.split(4) for a in (w, prior, y, z)), strict=True)
+        ]
+    )
+    a, b, c, d, changed, values, plain, failed = checks.sum(0).tolist()
+    equal(failed, 0, "panels increasing either error")
+    bits = old.code[..., 2] ^ new.code[..., 2]
+    equal(int(((bits >> 24) & 15).count_nonzero()), 0, "basis")
+    x = old.scale.view(torch.int16)
+    y = new.scale.view(torch.int16)
+    equal(int(((x ^ y) < 0).sum()), 0, "polarity")
+    return new, {
+        "seconds": seconds,
+        "panels": old.scale.numel(),
+        "values_changed": int(values),
+        "weighted_improved": int(changed),
+        "plain_improved": int(plain),
+        "weighted_before": a,
+        "plain_before": b,
+        "weighted_after": c,
+        "plain_after": d,
+        "scale": int((x != y).sum()),
+        "gain": int((bits >> 28 != 0).sum()),
+        "signs": int(
+            (
+                (old.code[..., :2] != new.code[..., :2]).any(-1)
+                | ((bits & 0xFFFFFF) != 0)
+            ).sum()
+        ),
+        "violations": int(failed),
+    }
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def polish_h16(api, root, files, private, data):
+    """Fit using the checkpoint only. Reuse the original portable W3 digits."""
+    model, digest = _verified_h16(api, root, files, private)
+    reader = api.loader._Shards(root)
+    rows = []
+    for i, layer in enumerate(model.model.language_model.layers):
+        ex = layer.mlp.experts
+        for key, part in (("gate_up_proj", "up"), ("down_proj", "down")):
+            source = f"{api.loader.PREFIX}{i}.mlp.experts.{key}"
+            old = getattr(ex, part)
+            w = (
+                reader.tensor(source, old.shape, torch.bfloat16)
+                .clone()
+                .to(old.low.device)
+            )
+            if part == "up":
+                gain = layer.mlp_hyper_connection.hc_norm.weight
+                pi, pd = api.h16_priors(w, gain)
+            new, stats = _polish_projection(api, w, pi if part == "up" else pd, old)
+            del w, old
+            setattr(ex, part, new)
+            rows.append(dict(layer=i, part=part, **stats))
+            print(
+                "refit",
+                i,
+                part,
+                round(stats["seconds"], 3),
+                stats["weighted_improved"],
+                flush=True,
+            )
+        ex._storage = ex._signature()
+    data["refit"] = {"source": digest, "rows": rows, "verified": signature(rows)}
+    return model
+
+
+def _from_h16(profile, cache):
+    if not cache or profile not in ("ring-mid", "polish-h16"):
+        raise ValueError("Use --from-h16 only with ring-mid or polish-h16 and --cache")
+    return strip_h16 if profile == "ring-mid" else polish_h16
+
+
 def _packed(api, root, profile, files, private, data, cache, *, from_h16=False):
     options, budget = layout(profile, files)
     data.update(options=options, storage=budget)
     if from_h16:
-        if profile != "ring-mid" or not cache:
-            raise ValueError("Use --from-h16 only with ring-mid and --cache")
-        model = strip_h16(api, root, files, private, data)
+        model = _from_h16(profile, cache)(api, root, files, private, data)
     else:
         model = api.load_quantized(root, **options)
     if cache:
@@ -240,8 +368,8 @@ def reconstructed(model, tok, private, data):
 
 
 def measure(root, profile, files, private, *, repeats, cache, from_h16=False):
-    if from_h16 and (not cache or profile != "ring-mid"):
-        raise ValueError("Use --from-h16 only with ring-mid and --cache")
+    if from_h16:
+        _from_h16(profile, cache)
     if repeats < 1 or (cache and profile in EXACT):
         raise ValueError("Check repeats and cache mode")
     r.setup()
@@ -290,7 +418,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--from-h16",
         action="store_true",
-        help="Make the ring-mid control by dropping only residuals from the verified private parity-h16 cache",
+        help="Derive ring-mid or polish-h16 from the verified private parity-h16 cache",
     )
     args = parser.parse_args()
     measure(
