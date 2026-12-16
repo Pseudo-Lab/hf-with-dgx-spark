@@ -531,6 +531,35 @@ def grouped_head(low, context, index):
 
 
 @torch.inference_mode()
+def prompt_lists(low):
+    """Exercise padded scans and the 4,096 singleton limit under all four tools."""
+    pre = importlib.import_module(low.__name__ + ".prefill_group")
+    for prompts in (2, 7, 8, 14, 16):
+        total = (prompts + 1) * 256
+        counts = torch.ones(total, dtype=torch.int32, device="cpu")
+        counts[:256] = 0
+        counts = counts.cuda()
+        jobs = counts.new_empty((6, 4096))
+        sizes = counts.new_empty(6)
+        for cluster in (True, False):
+            pre._lists[(6,)](
+                counts,
+                jobs,
+                sizes,
+                total,
+                1 << (total - 1).bit_length(),
+                cluster,
+                num_warps=8,
+            )
+            if sizes.tolist() != [prompts * 256, 0, 0, 0, 0, 0]:
+                raise RuntimeError("Missing per-prompt singleton")
+            expected = list(range(256, total))
+            if cluster:
+                expected.sort(key=lambda e: e % 256)
+            if jobs[0, : prompts * 256].tolist() != expected:
+                raise RuntimeError("Incorrect prefill order")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -554,6 +583,7 @@ def main():
     vector_cases(binary, context, index, att._launch)
     print("binary complete", flush=True)
     routing(low.front, context, index, low.front._launch)
+    prompt_lists(low)
     print("routing complete", flush=True)
     exponent_cases(low, context, index)
     print("exponents complete", flush=True)

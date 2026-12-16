@@ -1,6 +1,6 @@
-"""Share only the routed expert reads of independently prefilling prompts.
+"""Share routed expert and output weight reads during independent prefills.
 
-Every prompt has its own position ids, attention, state, router and dense
+Every prompt has its own position ids, attention, state, router and hidden
 projections. The per-token top eight never mix across prompts. Split the
 routed result back before adding the shared expert and applying the gate.
 """
@@ -125,11 +125,19 @@ def _partition(ids, lengths):
 
 
 @triton.jit
-def _lists(Counts, Jobs, Sizes, S: tl.constexpr, P: tl.constexpr):
+def _lists(
+    Counts, Jobs, Sizes, S: tl.constexpr, P: tl.constexpr, cluster: tl.constexpr
+):
     # Slot 0..255 pools only groups using the one-accumulator MMA path.
     # Other slots carry an independent prompt number in bits 16..20.
-    slot = tl.arange(0, P)
-    count = tl.load(Counts + slot, mask=slot < S, other=0)
+    seq = tl.arange(0, P)
+    if cluster:
+        # Each job still names its original prompt and offsets. The grid
+        # visits adjacent copies of the same weight before moving on.
+        slot = (seq % (S // 256)) * 256 + seq // (S // 256)
+    else:
+        slot = seq
+    count = tl.load(Counts + slot, mask=seq < S, other=0)
     part = tl.program_id(0)
     private = slot >= 256
     limit = tl.where(part == 2, 80, 32)
@@ -157,7 +165,11 @@ def _lists(Counts, Jobs, Sizes, S: tl.constexpr, P: tl.constexpr):
             tl.store(base + i, word | (i << 8), mask=i < length)
 
 
-def schedule(ids, lengths):
+def schedule(ids, lengths, *, cluster=True):
+    if type(cluster) is not bool:
+        raise ValueError("Expected a boolean prefill order")
+    if cluster:
+        front._hit("cluster_plan")
     indices, counts, valid = _partition(ids, lengths)
     offsets = counts.cumsum(0, dtype=torch.int32)
     # At most 16 * 256 private singletons, 256 pooled short jobs, and
@@ -165,7 +177,9 @@ def schedule(ids, lengths):
     jobs = counts.new_empty((6, 4096))
     sizes = counts.new_empty(6)
     n = counts.numel()
-    _lists[(6,)](counts, jobs, sizes, n, triton.next_power_of_2(n), num_warps=8)
+    _lists[(6,)](
+        counts, jobs, sizes, n, triton.next_power_of_2(n), cluster, num_warps=8
+    )
     info = torch.cat(
         (sizes, offsets[-1:], counts.amax().view(1), valid.int().view(1))
     ).tolist()
@@ -199,6 +213,42 @@ def _experts(op, inputs):
     ]
 
 
+def _heads(runner, rows, *, share=True):
+    """Multiply only the final position of each prompt by the lossless head."""
+    from . import pairs
+    from .dense import PackedLinear
+
+    op = runner.model.lm_head
+    if type(share) is not bool or not 2 <= len(rows) <= 16:
+        raise ValueError("Expected a group of 2..16 prompt features")
+    if not (
+        share
+        and type(op) is PackedLinear
+        and op.packed.bits == 12
+        and getattr(op.packed, "lane_words", False)
+        and op.packed.shape == (97, 2560, 2048)
+    ):
+        return tuple(op(x) for x in rows)
+    if (
+        op.training
+        or op._storage != op._signature()
+        or runner.front is None
+        or any(
+            x.shape != (1, 1, 2048)
+            or x.device != op.packed.low.device
+            or x.dtype != torch.bfloat16
+            or x.is_neg()
+            for x in rows
+        )
+    ):
+        raise ValueError("Incompatible prefill output projection")
+    # pairs.project preserves the per-row reduction including padding.
+    # No row is an input to any other prompt's output or cache.
+    scores = pairs.project(runner.front, torch.cat(rows), op.packed)
+    front._hit("shared_prompt_head")
+    return scores.split(1)
+
+
 def packed(runner, prompts):
     """Private, already validated GB10 text path, at most 2,048 rows in all."""
     if not (
@@ -213,12 +263,12 @@ def packed(runner, prompts):
             inputs = [_attend(layer, req) for req in requests]
             for req, output in zip(requests, _experts(layer.mlp, inputs), strict=True):
                 req.x = front._inject(req.x, output, req.factors)
-        results = []
-        for req in requests:
-            top = runner.text.hyper_connection_mixer(req.x)
-            scores = runner.model.lm_head(top[:, -1:])
-            results.append(SimpleNamespace(cache=req.cache, logits=scores))
-    return results
+        rows = [runner.text.hyper_connection_mixer(req.x)[:, -1:] for req in requests]
+        scores = _heads(runner, rows)
+        return [
+            SimpleNamespace(cache=req.cache, logits=logits)
+            for req, logits in zip(requests, scores, strict=True)
+        ]
 
 
 def qualify(group):
