@@ -1,0 +1,107 @@
+diff --git a/kernel-builder/src/pyproject/templates/tvm_ffi/pyproject.toml b/kernel-builder/src/pyproject/templates/tvm_ffi/pyproject.toml
+--- a/kernel-builder/src/pyproject/templates/tvm_ffi/pyproject.toml
++++ b/kernel-builder/src/pyproject/templates/tvm_ffi/pyproject.toml
+@@ -2,6 +2,7 @@
+ name = "{{ python_name }}"
+ version = "0.1.0"
+ requires-python = ">=3.9"
++dependencies = ["apache-tvm-ffi>=0.1.9,<0.2.0"]
+
+ [build-system]
+ requires = [
+@@ -9,7 +10,7 @@
+   "ninja",
+   "packaging",
+   "setuptools>=61",
+-  "tvm-ffi",
++  "apache-tvm-ffi>=0.1.9,<0.2.0",
+   "wheel",
+   {{python_dependencies}}
+ ]
+diff --git a/kernel-builder/src/pyproject/templates/tvm_ffi/setup.py b/kernel-builder/src/pyproject/templates/tvm_ffi/setup.py
+--- a/kernel-builder/src/pyproject/templates/tvm_ffi/setup.py
++++ b/kernel-builder/src/pyproject/templates/tvm_ffi/setup.py
+@@ -137,6 +137,11 @@
+             ["cmake", "--build", str(build_temp), *build_args], cwd=build_temp, check=True
+         )
+
++        # build_py may already have run when CMake creates this loader.
++        generated_ops = Path(ext.sourcedir) / "tvm-ffi-ext" / "{{ python_name }}" / "_ops.py"
++        if generated_ops.parent.resolve() != extdir:
++            self.copy_file(str(generated_ops), str(extdir / "_ops.py"))
++
+         if sys.platform == "win32":
+             # Move the dylib one folder up for discovery.
+             for filename in os.listdir(extdir / cfg):
+@@ -146,7 +151,7 @@
+         # The dynamic library is not a real Python extension, so it does not have
+         # the usual Python platform information.
+         suffix = sysconfig.get_config_var("SHLIB_SUFFIX")
+-        return f"{ext_name.replace(".", "/")}/{ops_name}{suffix}"
++        return ext_name.replace(".", "/") + suffix
+
+
+ class BuildKernel(build):
+@@ -196,6 +201,5 @@
+     package_data={"{{ python_name }}": [ {{ data_globs }} ]},
+ {% endif %}
+     zip_safe=False,
+-    install_requires=["tvm-ffi"],
+     python_requires=">=3.9",
+ )
+diff --git a/kernel-builder/tests/tvm_ffi_dependencies.rs b/kernel-builder/tests/tvm_ffi_dependencies.rs
+new file mode 100644
+--- /dev/null
++++ b/kernel-builder/tests/tvm_ffi_dependencies.rs
+@@ -0,0 +1,51 @@
++use std::fs;
++use std::process::Command;
++
++#[test]
++fn tvm_ffi_distribution_is_required_at_build_and_runtime() {
++    let tmp = tempfile::tempdir().unwrap();
++    let dir = tmp.path();
++    fs::write(
++        dir.join("build.toml"),
++        r#"
++[general]
++name = "ffi-test"
++version = 1
++edition = 6
++license = "Apache-2.0"
++backends = ["cpu"]
++
++[tvm-ffi]
++src = ["tvm-ffi-ext/binding.cpp"]
++
++[kernel.relu_cpu]
++language = "cpp-cpu"
++depends = []
++src = ["relu.cpp"]
++"#,
++    )
++    .unwrap();
++    let result = Command::new(env!("CARGO_BIN_EXE_kernel-builder"))
++        .current_dir(dir)
++        .args(["create-pyproject", "."])
++        .output()
++        .unwrap();
++    assert!(
++        result.status.success(),
++        "{}",
++        String::from_utf8_lossy(&result.stderr)
++    );
++
++    let text = fs::read_to_string(dir.join("pyproject.toml")).unwrap();
++    let metadata: toml::Value = toml::from_str(&text).unwrap();
++    for (section, field) in [("build-system", "requires"), ("project", "dependencies")] {
++        let requirements = metadata[section][field].as_array().unwrap();
++        assert!(
++            requirements
++                .iter()
++                .any(|v| v.as_str() == Some("apache-tvm-ffi>=0.1.9,<0.2.0")),
++            "missing apache-tvm-ffi in {section}.{field}: {requirements:?}"
++        );
++        assert!(!requirements.iter().any(|v| v.as_str() == Some("tvm-ffi")));
++    }
++}
