@@ -1,0 +1,57 @@
+# Hugging Face에서 CUDA 그래프의 마지막 출력까지 검사하기
+
+[그래프 검증 제안](benchmark-replay.diff) · [선택적 비트 검사](benchmark-bitwise.diff) · [두 변경을 연결하는 한 줄](benchmark-replay-exact.diff) · [재현 코드](check_hf_replay.py) · [GB10 측정값](../reports/qwen4-gb10/gb10-01/hf-replay.json) · [기록 검사](check_hf_graph_records.py)
+
+## 어떤 출력이 검증을 받았나
+
+Hugging Face [개발판 34d890f의 벤치마크 실행부](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/kernels/src/kernels/_internals/cli/benchmark.py#L509-L556)는 일반 호출의 출력과 기준값을 허용오차로 비교한다. 이후 그래프 캡처가 성공하면 [호출 10개를 담은 그래프](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/kernels/src/kernels/_internals/cli/benchmark.py#L561-L574)의 재생 시간을 잰다. 여기서 `verified=True`는 처음의 일반 호출이 검사를 통과했다는 뜻이다.
+
+Qwen 4 커널도 한 주소에 출력을 다시 쓰는 그래프로 측정한다. 일반 호출에서는 맞고 캡처 때만 연산이 달라지는 경우를 일부러 만들었다. **아래 결함은 검사를 시험하기 위해 주입했다.** Hugging Face나 Qwen 4가 평소에 그 값들을 잘못 계산했다는 관측은 없다.
+
+1. GB10에서 `Benchmark`가 BF16 네 원소를 채운다. 일반 실행에서는 정답을 쓴다. `torch.cuda.is_current_stream_capturing()`이 참일 때만 값을 바꾼 연산을 캡처한다. 기준 함수는 다른 고정 텐서에서 정답을 복사한다. 드라이버와 PyTorch가 실제로 재생한 BF16 비트를 CPU에서 다시 읽는다.
+2. 출력과 기준값이 같은 저장소를 쓸 때와 따로 쓸 때를 모두 시험한다. 같은 저장소에서는 잘못 쓴 출력이 원래 기준값까지 덮어쓰므로 기준값 사본이 필요하다.
+3. 기준과 같은 값, 1 → 1.25, 1 → 1.0078125, +0 → −0을 사용한다. 그래프를 끈 대조군에서는 1 → 1.25 결함을 설정해도 출력은 1이다. 로컬 패키지 로더만 대체했다. CUDA 그래프, CLI의 검증·시간 측정 및 PyTorch 비교는 실제 경로를 따른다.
+
+## 54번의 실행에서 나온 판정
+
+세 열의 분모 2는 저장소 분리와 공유를 뜻한다. 숫자는 오류를 검출해 실행을 거부한 횟수다. 마지막 열의 분모 3은 정상 그래프 두 번과 일반 호출 한 번이다.
+
+| CLI와 비교 기준 | 1 → 1.25 | BF16 한 단계 | 0의 부호 | 정상 실행 통과 |
+| --- | ---: | ---: | ---: | ---: |
+| 원래 코드 | 0/2 | 0/2 | 0/2 | 3/3 |
+| 비트 검사 패치, 허용오차 | 0/2 | 0/2 | 0/2 | 3/3 |
+| 비트 검사 패치, 비트 비교 | 0/2 | 0/2 | 0/2 | 3/3 |
+| 재생 검사 추가, 허용오차 | 2/2 | 0/2 | 0/2 | 3/3 |
+| 두 변경 결합, 허용오차 | 2/2 | 0/2 | 0/2 | 3/3 |
+| 두 변경 결합, 비트 비교 | **2/2** | **2/2** | **2/2** | **3/3** |
+
+BF16에서 `3f80`은 1, `3fa0`은 1.25, `3f81`은 1.0078125다. `0000`과 `8000`은 부호가 다른 0이다. 허용오차로 비교할 때 마지막 두 차이를 허용하는 것은 기존의 의도다. [비트 검사만 추가](hf-benchmark-bits.md)해도 그 검사가 실행되지 않는 구간의 차이는 찾을 수 없다.
+
+## 제안 범위와 비용
+
+- 독립 수정안은 참조 함수가 있고 CUDA 그래프를 요청한 경우에 한해 일반 호출 기준값을 복사한다. 커널 캡처 직후의 출력 텐서를 보관하고 호스트 시간과 장치 이벤트 측정을 마친 뒤 **마지막 재생의 출력**을 비교한다. 추가 그래프 재생이나 기준 함수 재호출은 없다. 기준값 한 벌의 저장 공간과 복사, 마지막 비교와 동기화 비용은 생긴다. 추가 작업은 개별 시간 표본 밖에서 수행한다.
+- 정상적인 일반 호출, 참조가 없는 벤치마크, 캡처 실패 후 일반 호출로 전환하는 경우의 판정 규칙은 그대로다. 그래프가 매번 다른 값을 만드는 작업에는 고정 기준과 마지막 출력의 비교가 적합한지 별도로 판단해야 한다. 첫 재생만 틀리고 마지막은 정상인 오류, 중간 단계가 달라도 최종값이 같은 오류까지 잡지는 못한다. ROCm은 시험하지 않았다.
+- 이 변경은 CLI 벤치마크용이다. Qwen 4가 토큰을 만들 때마다 PyTorch 정답을 다시 계산하지 않는다. [전체 모델의 로짓과 캐시 비교](../reports/qwen4-gb10/stream.md)는 별도 검증 실행에서 한다.
+- [두 개발판](hf-patches.md)의 고정 Git 객체에서 대상 파일을 꺼내 임시 복사본에 직접 적용했다. 668d09c와 34d890f의 해당 파일 및 결과가 동일했다. GB10에서 실행한 판본은 34d890f다. 이 검토안은 앞의 13개 묶음과 분리했다. 외부 저장소에 제출하지 않았다.
+
+## 재현
+
+저장소 루트에서 Python 표준 라이브러리로 기록을 확인한다. `HF_SRC`는 34d890f 또는 668d09c가 HEAD인 로컬 체크아웃이다. `--checkout`을 빼면 외부 소스 없이 실행한다. 기록 파일의 54개 판정을 하나씩 뒤집은 경우 등도 별도로 거부해야 한다.
+
+```bash
+python3 -BES docs/check_hf_graph_records.py --checkout "$HF_SRC"
+python3 -BES docs/test_hf_graph_records.py
+```
+
+장치 실험에는 각 판본에서 빌드한 `kernels` 패키지, PyTorch, CUDA가 필요하다. 소스 루트에 각각 다음 순서로 적용한다. 각 행에서 패키지의 Python 소스가 해당 복사본을 가리키는지 확인한다. `KREW`는 이 저장소 루트다.
+
+| 결과 이름 | 적용할 `docs/*.diff`의 순서 | GB10 재현 명령 |
+| --- | --- | --- |
+| stock | 없음 | `python "$KREW/docs/check_hf_replay.py"` |
+| bits | benchmark-bitwise | `python "$KREW/docs/check_hf_replay.py"` |
+| guard | benchmark-replay | `python "$KREW/docs/check_hf_replay.py" --guard` |
+| both | benchmark-bitwise → benchmark-replay → benchmark-replay-exact | `python "$KREW/docs/check_hf_replay.py" --guard` |
+
+각 행의 표준 출력을 `$RUN/stock.json` 등으로 보존하고, 각 소스를 `$RUN/stock/kernels/src` 등의 위치에 두면 `python3 -BES docs/check_hf_graph_records.py --collect "$RUN" --record "$RUN/result.json"`으로 실측값과 소스 해시를 수집할 수 있다. 같은 경로에 `check_hf_replay.py`도 복사한다. 기존 결과 파일은 덮어쓰지 않는다.
+
+PyTorch `2.14.1+cu130`과 GB10에서 `kernels/tests/test_cli_benchmark.py`를 실행했다. 재생 검사만 추가하면 **38/38**, 두 변경을 결합하면 **40/40** 통과했다. CUDA를 끈 실행에서는 그래프 전용 5건씩을 제외한 33건, 35건이 통과했다. 이 중 새 두 검사는 실제 GPU에서만 실행한다. 변경한 CLI와 테스트는 상위 프로젝트의 Ruff 0.15.10 설정을 통과했다.
