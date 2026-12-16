@@ -153,8 +153,8 @@ class PackedExperts(torch.nn.Module):
             ids.flatten().sort()
             if x.size(0) >= 3
             and not (
-                getattr(self.up, "scheme", None)
-                and self.up.fragment_words
+                (getattr(self.up, "scheme", None) or getattr(self.down, "scheme", None))
+                and getattr(self.up, "fragment_words", False)
                 and getattr(self.down, "fragment_words", False)
             )
             else None
@@ -321,19 +321,16 @@ def interleave_experts_(
     rust_paired_experts = rust_paired_experts or rust_vector_experts
     rust_experts = rust_experts or rust_paired_experts
     if rust_h16:
-        from . import hproj, parity
+        from . import hproj, partial
 
-        if rust_experts or not all(
-            type(w) is parity.Coded
-            and w.bits == 3
-            and w.scheme == "h16"
-            and w._check() == shape
-            for layer in layers
-            for w, shape in zip((layer.up, layer.down), PROJECTIONS, strict=True)
-        ):
-            raise ValueError(
-                "Use 40 layers of W3 H16 experts without lossless Rust options"
-            )
+        if rust_experts:
+            raise ValueError("Do not mix H16 and lossless Rust options")
+        mask = getattr(model, "_gb10_h16_mask", None)
+        partial.validate(
+            layers,
+            (3,) * 40 if mask is None else partial.normalize(mask),
+            portable=False,
+        )
     if rust_experts:
         from . import exponent
 
@@ -360,7 +357,7 @@ def interleave_experts_(
                 w.group,
                 w.bits != 12 and w.scale.dtype == torch.int16,
                 fragments=rust_h16 or not hasattr(w, "scheme"),
-                h16_table=h16_table,
+                h16_table=h16_table and hasattr(w, "scheme"),
                 scheme=getattr(w, "scheme", None),
                 trellis=getattr(w, "trellis", False),
                 cyclic=getattr(w, "cyclic", False),
@@ -380,7 +377,7 @@ def interleave_experts_(
                         vectorized=rust_vector_experts,
                     ),
                 )
-            elif rust_h16:
+            elif rust_h16 and hasattr(w, "scheme"):
                 hproj.transform(w, table=h16_table)
             elif not hasattr(w, "scheme"):
                 (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)

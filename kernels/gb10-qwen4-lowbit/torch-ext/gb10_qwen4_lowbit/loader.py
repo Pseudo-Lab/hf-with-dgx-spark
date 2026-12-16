@@ -107,6 +107,7 @@ def load_quantized(
     closed_search=False,
     sign_code=None,
     polish=False,
+    h16_mask=None,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
@@ -117,6 +118,7 @@ def load_quantized(
     each signed cyclic expert with 128 values per scale.
     sign_code="h16" or "e4" adds a calibration-free parity residual to each expert.
     polish=True refits W3 H16 using the same checkpoint and payload size.
+    h16_mask keeps H16 only on selected matrices (bit 1 gate/up, bit 0 down).
     Conversion happens layer by layer. The source files are never modified.
     """
     return _load(
@@ -137,6 +139,7 @@ def load_quantized(
         closed_search=closed_search,
         sign_code=sign_code,
         polish=polish,
+        h16_mask=h16_mask,
     )
 
 
@@ -162,6 +165,7 @@ def _load(
     closed_search=False,
     sign_code=None,
     polish=False,
+    h16_mask=None,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -194,6 +198,12 @@ def _load(
         raise ValueError(
             "Use a compact weighted plan with W2/W3 PLE for trellis conversion"
         )
+    if h16_mask is not None:
+        from . import partial
+
+        h16_mask = partial.normalize(h16_mask)
+        if sign_code != "h16" or any(v != 3 for pair in plan for v in pair):
+            raise ValueError("Partial residuals require W3 + H16")
     if type(polish) is not bool or (
         polish and (sign_code != "h16" or any(v != 3 for pair in plan for v in pair))
     ):
@@ -222,6 +232,8 @@ def _load(
             cyclic=cyclic and b <= 3,
             scheme=sign_code,
         )
+    if h16_mask is not None:
+        qualify(device, 3, 128, True, trellis=True, cyclic=True)
     if not trellis and not exact and ple_bits is not None:
         qualify_embedding(device, ple_bits)
     model = _blank(root, device)
@@ -278,7 +290,9 @@ def _load(
                     prior=prior,
                 )
             )
-            if sign_code is not None:
+            if sign_code is not None and (
+                h16_mask is None or h16_mask[i] & (2 if key == "gate_up_proj" else 1)
+            ):
                 matrices[-1] = parity.encode(w, matrices[-1], prior, scheme=sign_code)
                 if polish:
                     from .polish import polish_h16
@@ -293,6 +307,11 @@ def _load(
             del w
         mlp = layers[i].mlp
         mlp.experts = PackedExperts(mlp.experts, *matrices)
+    if h16_mask is not None:
+        partial.validate(
+            [layer.mlp.experts for layer in layers], h16_mask, portable=True
+        )
+        model._gb10_h16_mask = h16_mask
     ple = layers[1].ple.ple_embedding
     block = ROWS // 128
 

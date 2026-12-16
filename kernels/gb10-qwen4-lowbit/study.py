@@ -242,9 +242,24 @@ def polish_h16(api, root, files, private, data):
     return model
 
 
+def select_h16(api, root, files, private, data):
+    model, digest = _verified_h16(api, root, files, private)
+    allocation = plans.allocation(files)
+    equal(digest, allocation["cache"], "scored checkpoint")
+    mask = data["options"]["h16_mask"]
+    equal(mask, allocation["plans"][plans.PARTIAL[data["profile"]]], "selection")
+    api.select_h16_(model, mask)
+    data["selected"] = {"source": digest, "scores": allocation["verified"]}
+    return model
+
+
 def _from_h16(profile, cache):
+    if cache and profile in plans.PARTIAL:
+        return select_h16
     if not cache or profile not in ("ring-mid", "polish-h16"):
-        raise ValueError("Use --from-h16 only with ring-mid or polish-h16 and --cache")
+        raise ValueError(
+            "Use --from-h16 with ring-mid, polish-h16 or a partial H16 plan and --cache"
+        )
     return strip_h16 if profile == "ring-mid" else polish_h16
 
 
@@ -265,6 +280,8 @@ def _packed(api, root, profile, files, private, data, cache, *, from_h16=False):
         torch.cuda.empty_cache()
         t = r.clock()
         model = api.load_cache(root, path)
+        if profile in plans.PARTIAL:
+            equal(list(model._gb10_h16_mask), options["h16_mask"], "reloaded selection")
         data["cache"] = {
             "bytes": path.stat().st_size,
             "save_s": save,

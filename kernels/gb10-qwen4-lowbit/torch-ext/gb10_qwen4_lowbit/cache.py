@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import torch
 
 from . import dense as linear
+from . import partial
 from .checks import PROJECTIONS, qualify
 from .embedding import PackedEmbedding, qualify_embedding
 from .loader import ROWS, _blank
@@ -18,6 +19,23 @@ FORMAT = "gb10-qwen4-lowbit-v1"
 TRELLIS = "gb10-qwen4-lowbit-trellis-v1"
 CYCLIC = "gb10-qwen4-lowbit-tailbit-v1"
 PARITY = "gb10-qwen4-lowbit-parity-v1"
+PARTIAL = "gb10-qwen4-lowbit-partial-v1"
+
+
+def _mask(fmt, spec, plan):
+    if fmt != PARTIAL:
+        if "h16_mask" in spec:
+            raise ValueError("Unexpected H16 mask in a uniform cache")
+        return None
+    if (
+        spec.get("sign_code") != "h16"
+        or any(b != 3 for pair in plan for b in pair)
+        or type(spec.get("group")) is not int
+        or spec["group"] != 128
+        or spec.get("compact") is not True
+    ):
+        raise ValueError("Partial parity requires compact cyclic W3 and H16")
+    return partial.normalize(spec.get("h16_mask"))
 
 
 def save_cache(model, path):
@@ -55,10 +73,16 @@ def save_cache(model, path):
     if len(formats) > 1:
         raise ValueError("Mixed circular and linear trellises")
     codes = {getattr(w, "scheme", None) for pair in pairs for w in pair}
-    if len(codes) != 1:
-        raise ValueError("Use one residual code for all expert projections")
-    sign_code = codes.pop()
-    if sign_code is not None:
+    mask = getattr(model, "_gb10_h16_mask", None)
+    if mask is not None:
+        mask = partial.normalize(mask)
+        partial.validate([layer.mlp.experts for layer in layers], mask, portable=True)
+        sign_code = "h16"
+    elif len(codes) != 1:
+        raise ValueError("Use select_h16_ before saving a partial cache")
+    else:
+        sign_code = codes.pop()
+    if sign_code is not None and mask is None:
         from . import parity
 
         if sign_code not in parity.SCHEMES or formats != {True}:
@@ -75,7 +99,9 @@ def save_cache(model, path):
         raise ValueError("Expected one group size and metadata format")
     group, compact = modes.pop()
     meta = {
-        "format": PARITY
+        "format": PARTIAL
+        if mask is not None
+        else PARITY
         if sign_code is not None
         else CYCLIC
         if formats == {True}
@@ -86,6 +112,7 @@ def save_cache(model, path):
             {
                 "plan": [[a.bits, b.bits] for a, b in pairs],
                 **({"sign_code": sign_code} if sign_code is not None else {}),
+                **({"h16_mask": list(mask)} if mask is not None else {}),
                 "group": group,
                 "compact": compact,
                 "ple_bits": table.bits,
@@ -116,13 +143,14 @@ def load_cache(root, path):
     device = torch.device("cuda", torch.cuda.current_device())
     with safe_open(path, framework="pt", device="cpu") as file:
         meta = file.metadata() or {}
-        coded = meta.get("format") == PARITY
+        coded = meta.get("format") in (PARITY, PARTIAL)
         cyclic = coded or meta.get("format") == CYCLIC
         trellis = cyclic or meta.get("format") == TRELLIS
         if not trellis and meta.get("format") != FORMAT:
             raise ValueError("Expected a gb10-qwen4-lowbit cache")
         spec = json.loads(meta["layout"])
         plan = layout(spec["plan"])
+        mask = _mask(meta["format"], spec, plan)
         group, compact = spec["group"], spec["compact"]
         if type(compact) is not bool or group not in (32, 64, 128):
             raise ValueError("Unsupported metadata")
@@ -150,6 +178,8 @@ def load_cache(root, path):
                 cyclic=cyclic and bits <= 3,
                 scheme=sign_code,
             )
+        if mask is not None:
+            qualify(device, 3, 128, True, trellis=True, cyclic=True)
         if trellis:
             from . import trellis as tc
 
@@ -160,15 +190,16 @@ def load_cache(root, path):
             qualify_embedding(device, spec["ple_bits"])
         model = _blank(Path(root), device)
         layers = model.model.language_model.layers
-        for layer, pair in zip(layers, plan):
+        for i, (layer, pair) in enumerate(zip(layers, plan, strict=True)):
             up, down = [
                 tc.Expert(shape, b, group, "meta", cyclic=cyclic)
                 if trellis and b <= 3
                 else Packed(shape, b, group, "meta", compact=compact)
                 for shape, b in zip(PROJECTIONS, pair)
             ]
-            if coded:
+            if coded and (mask is None or mask[i] & 2):
                 up = parity.Coded.empty(up, sign_code)
+            if coded and (mask is None or mask[i] & 1):
                 down = parity.Coded.empty(down, sign_code)
             layer.mlp.experts = PackedExperts(layer.mlp.experts, up, down)
         layers[1].ple.ple_embedding.ngram_embedding = (
@@ -199,10 +230,15 @@ def load_cache(root, path):
             proj._storage = proj._signature()
         for layer in layers:
             packed = layer.mlp.experts
-            if coded:
+            if coded and mask is None:
                 packed.up._check()
                 packed.down._check()
             packed._storage = packed._signature()
+        if mask is not None:
+            partial.validate(
+                [layer.mlp.experts for layer in layers], mask, portable=True
+            )
+            model._gb10_h16_mask = mask
     if any(t.is_meta for t in (*model.parameters(), *model.buffers())):
         raise RuntimeError("Incomplete cache")
     return model.eval()

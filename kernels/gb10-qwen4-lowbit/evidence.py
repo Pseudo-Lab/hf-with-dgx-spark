@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import median
 
 import budgets
-from plans import EXACT
+from plans import EXACT, PARTIAL
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -427,7 +427,8 @@ def validate_weights(d):
             s["dense"],
             trellis=s.get("trellis", False),
         )
-        if name in ("parity-h16", "polish-h16"):
+        check(("h16_mask" in s) == (name in PARTIAL), "Unexpected partial layout")
+        if name in ("parity-h16", "polish-h16") or name in PARTIAL:
             check(
                 p == [[3, 3]] * 40
                 and s.get("sign_code") == "h16"
@@ -439,7 +440,18 @@ def validate_weights(d):
                 == budgets.storage([[3, 3]] * 40, 128, True, 3, "hybrid", trellis=True),
                 "Unexpected H16 base",
             )
-            budget = budgets.parity_storage(3, 0, 120)
+            units = 120
+            if name in PARTIAL:
+                mask = s["h16_mask"]
+                check(
+                    type(mask) is list
+                    and len(mask) == 40
+                    and all(type(m) is int and 0 <= m <= 3 for m in mask)
+                    and sum(mask) == 52,
+                    "Invalid 3.75 bpw plan",
+                )
+                units = sum(mask)
+            budget = budgets.parity_storage(3, 0, units)
             check(
                 max(budget["resident_model_bpw"], budget["resident_expert_bpw"]) <= 4.0,
                 "Exceeded four-bit budget with shared constants",
