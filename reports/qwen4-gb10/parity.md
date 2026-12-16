@@ -2,6 +2,8 @@
 
 [앞선 32개·24개 부호 실험](residual.md) · [압축과 독립 복원](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/parity.py) · [CUDA Rust 경로 탐색](../../kernels/gb10-qwen4-lowbit/src/parity.rs) · [복원 커널](../../kernels/gb10-qwen4-lowbit/src/refine.rs) · [같은 데이터를 읽는 Triton](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/refine_matrix.py)
 
+[실제 40개 층에서 모든 전문가를 변환한 결과](parity-model.md)에서 H16은 같은 W3 모델보다 문장 예측 손실을 줄였다. 450개 답변 중 168개가 원본과 ID까지 일치했다. 이 문서에서 다루는 표본 오차와 전체 모델의 답변 품질은 구별한다.
+
 ## 비교의 기준
 
 32개 부호 중 일부를 생략한 방식은 그 성분을 0으로 복원했다. 이번에는 저장하는 부호 수를 줄이되, 복원할 때에는 32개 성분을 모두 +1 또는 −1로 채운다. 허용하는 부호열을 제한하고 그중 원본 가중치의 오차를 잘 나타내는 것을 찾는다. **가중치 양자화에는 손실이 있다.** 비트 일치는 같은 압축값을 읽은 CUDA Rust, Triton, 독립 PyTorch 복원 간에만 요구한다.

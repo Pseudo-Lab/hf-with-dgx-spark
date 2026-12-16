@@ -151,6 +151,17 @@ llama.cpp의 본체 세 파일을 그대로 두고 초안만 바꿨다. MTP의 �
 
 여러 사용자 처리량은 단일 사용자의 응답 속도와 다른 지표다. 예를 들어 [동시 요청 10개에서 353.6토큰/초를 기록한 vLLM 실험](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-on-one-dgx-spark-354-tok-s-at-c10-106-tok-s-100k-with-anti-loop-sampling-on-stock-vllm-image-dflash2-rust-frontend/391684)은 단일 요청에서 약 96토큰/초를 보고했다. 초안을 채택하며 원본과 동일하다고 말할 때는 어떤 가중치, 샘플링 규칙과 실행 경로를 기준으로 삼았는지도 확인해야 한다.
 
+### 입력 길이와 캐시 조건을 함께 공개한 구현
+
+| 한 대의 GB10에서 발표한 모델 | 입력 처리(토큰/초) | 생성(토큰/초) | 측정 방법 |
+| --- | --- | --- | --- |
+| [Athena Engine 1.3.0](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-prefill-4260tok-s-and-65-9-tok-s-after-241k-decode-input-tokens-on-one-gb10-athena-engine-logos-1-3-0/392215) | 7,771토큰에서 4,261, 31,298토큰에서 4,194, 241,220토큰에서 3,419 | 같은 순서로 63.8, 63.9, 65.9 | 동시 요청 1, 온도 0, 256토큰 출력, 예열 뒤 캐시를 재사용하지 않은 두 번째 실행 |
+| [veloGB10의 VeloQ1 3.35](https://forums.developer.nvidia.com/t/velogb10-v0-8-5-2-5-3x-faster-qwen4-prefill-on-sm121a-near-bf16-veloq1-3-35bpw-pack-tp-1-8-scaling/392112) | 8K에서 9,013, 64K에서 11,054 | C 코드 156, Python 146 | TP=1, 샘플링, DWarp-v2, KV k8v4, 접두 캐시 사용 |
+
+[Athena가 공개한 원시 측정 설명](https://github.com/xangel82/Athena-Engine/blob/main/docs/benchmarks/data/meta.json)은 입력 처리 시간을 엔진 내부 단계로, 생성 시간을 첫 스트림 토큰에서 마지막 토큰까지로 정의한다. 전문가와 n-gram 표에는 중요도 행렬을 쓴 NVFP4, 일반 투영에는 MXFP8을 사용했다. 초안은 [KREW가 사용한 리비전](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)의 MTP를 Q8로 변환한 것이다. 초안을 바꾸기 전후 8K 입력 1개의 256개 생성 토큰이 같았다고 보고했다. 원본 BF16 모델과 로짓까지 같은지 판단할 자료는 없다.
+
+veloGB10의 3.35는 전문가의 평균 비트 수다. 제작자 보고의 Hessian 보정, 샘플링, 접두 캐시가 결과에 관여한다. [우리 측 실측](#velogb10의-초안과-출력-문자열)은 같은 계열의 공개 압축 파일을 새 문맥에서 고정 ID로 실행했다. 텍스트 전체의 저장량은 4.441비트다. [H16](parity-model.md)의 텍스트 3.896비트와 비교할 때 분모를 맞추고, 첫 토큰 시간에는 입력 단계 밖의 비용도 들어간다는 점을 고려해야 한다.
+
 ### 공개 수치에서 ‘무손실’의 비교 대상
 
 같은 GB10 한 대로 발표한 결과 중에는 **이미 양자화한 모델의 기본 디코더**와 출력을 비교한 경우가 있다. 원본 Qwen 4 BF16과의 비트 동등성을 의미하지 않는다. 아래 값은 각 프로젝트가 발표한 수치다. 우리 장비에서 한 번에 한 요청씩 실행한 [직접 비교](matchup.md)와 분리한다.

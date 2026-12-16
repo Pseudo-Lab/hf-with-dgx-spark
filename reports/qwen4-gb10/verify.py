@@ -163,6 +163,9 @@ CHECKS = (
     (LOWBIT, "dash_check.py", "--git", "--mixer"),
     (LOWBIT, "residual_check.py", "--git"),
     (LOWBIT, "residual_check.py", "--git", "--parity"),
+    (LOWBIT, "parity_model_check.py", "--git"),
+    (LOWBIT, "parity_holdout_check.py", "--git"),
+    (LOWBIT, "h16_effects.py", None),
 )
 
 
