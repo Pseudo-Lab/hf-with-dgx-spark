@@ -220,6 +220,8 @@ CHECKS = (
     (LOWBIT, "h16_partial_check.py", "--git"),
     (LOWBIT, "h16_margins.py", "--git", "--partial"),
     (LOWBIT, "h16_check.py", "--git", "--joint"),
+    (LOWBIT, "lookup_check.py", "--git"),
+    (LOWBIT, "ranked_chart.py", None, "--lookup"),
 )
 
 

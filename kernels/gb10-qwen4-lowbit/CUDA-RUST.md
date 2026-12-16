@@ -119,6 +119,17 @@ python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --wide-suffix \
 
 준비 중에는 검증 블록마다 가능한 모든 확정 길이를 단독 실행과 대조합니다. 한 길이가 통과해야 다음 단독 스텝으로 넘어갑니다. [세 폭의 검사를 합친 시간](../../reports/qwen4-gb10/preflight.md#112가지-확정-길이와-두-입력의-결과)은 91.81초에서 21.77초로 줄었습니다. 요청당 측정에는 그래프 준비 시간이 들어가지 않습니다.
 
+### 문서의 일부만 바꾸고 전체를 다시 출력하기
+
+`--prompt-lookup`은 `--rust-mtp7`과 함께 쓰며 `--suffix-127`을 자동으로 적용합니다. 단일 요청 안에서만 입력을 검색합니다. 마지막으로 확정한 여섯 토큰 이상이 원문과 일치하고 첫 MTP 제안까지 맞으면 최대 127개 후보를 목표 모델에서 검증합니다. [네 가지 편집과 대조군](../../reports/qwen4-gb10/prompt-lookup.md)에서 입력 재사용 효과와 전체 로짓, 종료 캐시를 확인했습니다.
+
+```bash
+prompt="$(python -BES -c 'import lookup_tasks as t; print(t.cases()["korean"].prompt)')"
+python -Bu generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --prompt-lookup \
+    --capacity 4096 --expert-tile 32 --rust-screen --attn-tile 32 --rust-mixer \
+    --max-new-tokens 384 --jsonl "$prompt"
+```
+
 ### 2,048칸보다 긴 캐시에서 127개까지 제안하기
 
 `--capacity`는 이미 읽은 문맥과 출력을 함께 담는 크기입니다. 단일 요청에서 4,096·8,192·16,384·32,768칸도 선택할 수 있습니다. 입력 길이에 생성 상한을 더하고 1을 뺀 수가 용량 이하여야 합니다. 아래는 [같은 표를 요청한 실험](../../reports/qwen4-gb10/ranked-suffix.md)의 4,093토큰 입력입니다.

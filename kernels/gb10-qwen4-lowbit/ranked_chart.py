@@ -1,4 +1,4 @@
-"""Build two same-scale panels from the checked ranked-suffix CSV."""
+"""Build two same-scale panels for ranked contexts or prompt lookup."""
 
 import argparse
 import csv
@@ -42,10 +42,79 @@ def read(folder):
 
 
 def draw(data):
-    # The wall rate and the decode rate share both a zero and a scale.
     ordered = sorted(data, key=lambda item: (item[1] != "table", item[0]))
+    rows = [
+        (
+            "Table" if key[1] == "table" else "Explanation",
+            prompts.LENGTH[key[0]],
+            *data[key],
+        )
+        for key in ordered
+    ]
+    return panels(
+        rows,
+        "MTP7 + long proposals",
+        "MTP with long proposals",
+        "The table repeats fixed fields and increments a row number. Explanations use the same topic.",
+    )
+
+
+def lookup(folder):
+    tasks = {
+        "letter": "Letter",
+        "korean": "Korean notice",
+        "python": "Python",
+        "csv": "CSV",
+        "rewrite": "Rewrite",
+        "free": "Free response",
+    }
+    with (folder / "summary.csv").open(newline="") as src:
+        rows = list(csv.DictReader(src))
+    ev.check(
+        [(r["task"], r["method"]) for r in rows]
+        == [
+            (key, arm)
+            for key in tasks
+            for arm in ("reference", "mtp", "answer", "lookup")
+        ],
+        "Missing prompt lookup comparison",
+    )
+    data = []
+    for j, title in enumerate(tasks.values()):
+        ref, mtp, answer, reuse = rows[4 * j : 4 * j + 4]
+        ev.check(
+            all(
+                r["input"] == ref["input"] and r["output"] == ref["output"]
+                for r in (mtp, answer, reuse)
+            )
+            and (
+                (reuse["strict_edit"] == "True")
+                if j < 4
+                else reuse["prompt_blocks"] == "0"
+            ),
+            "Changed length, edit or control policy",
+        )
+        rates = [
+            [float(r[metric]) for r in (ref, mtp, reuse)]
+            for metric in ("decode_tok_s", "wall_tok_s")
+        ]
+        ev.check(
+            all(math.isfinite(n) and n > 0 for col in rates for n in col),
+            "Invalid rate",
+        )
+        data.append((title, int(ref["input"]), int(ref["output"]), rates))
+    return panels(
+        data,
+        "MTP7 + prompt lookup",
+        "MTP with prompt lookup",
+        "All four single edits matched the requested text exactly. The last two tasks reused no prompt spans.",
+    )
+
+
+def panels(data, legend, description, note):
+    # The wall rate and the decode rate share both a zero and a scale.
     ceiling = 100 * math.ceil(
-        max(n for _, cols in data.values() for col in cols for n in col) / 100
+        max(n for _, _, _, cols in data for col in cols for n in col) / 100
     )
     colors = ("#56667b", "#325dab", "#007467")
     anchors = (220, 706)
@@ -55,7 +124,7 @@ def draw(data):
     doc = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="{h}" viewBox="0 0 1160 {h}" role="img" aria-labelledby="title desc">',
         '<title id="title">Qwen4-35B-A3B on NVIDIA GB10, tokens per second</title>',
-        '<desc id="desc">One request at a time. Longer bars indicate more tokens per second. Each row compares the original model, MTP7 and MTP with long proposals. The left panel excludes the wait for the first token. The right panel includes it.</desc>',
+        f'<desc id="desc">One request at a time. Longer bars indicate more tokens per second. Each row compares the original model, MTP7 and {description}. The left panel excludes the wait for the first token. The right panel includes it.</desc>',
         f'<rect width="1160" height="{h}" fill="#ffffff"/>',
         '<g font-family="DejaVu Sans, sans-serif" fill="#172941" style="font-variant-numeric:tabular-nums">',
     ]
@@ -70,7 +139,7 @@ def draw(data):
     for i, (x, title) in enumerate(
         zip(
             (31, 284, 470),
-            ("BF16 reference", "MTP7", "MTP7 + long proposals"),
+            ("BF16 reference", "MTP7", legend),
             strict=True,
         )
     ):
@@ -86,11 +155,10 @@ def draw(data):
             doc.append(
                 f'<path d="M{px} 163V{bottom - 18}" stroke="#d1dae2" stroke-width="1"/>'
             )
-    for j, (cap, task) in enumerate(ordered):
-        n, pair = data[cap, task]
+    for j, (task, length, n, pair) in enumerate(data):
         y = 177 + j * 83
-        label(30, y + 21, "Table" if task == "table" else "Explanation", 19, 700)
-        label(30, y + 45, f"{prompts.LENGTH[cap]:,} → {n}", 16)
+        label(30, y + 21, task, 19, 700)
+        label(30, y + 45, f"{length:,} → {n}", 16)
         for x, rates in zip(anchors, pair, strict=True):
             for i, num in enumerate(rates):
                 w = num * width / ceiling
@@ -106,12 +174,12 @@ def draw(data):
                     700 if i == 2 else 400,
                 )
         if j + 1 < len(data):
-            stroke = "#8798ab" if ordered[j + 1][1] != task else "#e5eaf0"
+            stroke = "#8798ab" if data[j + 1][0] != task else "#e5eaf0"
             doc.append(f'<path d="M30 {y + 68}H1130" stroke="{stroke}"/>')
     label(
         30,
         bottom + 9,
-        "The table repeats fixed fields and increments a row number. Explanations use the same topic.",
+        note,
         17,
     )
     label(
@@ -127,16 +195,20 @@ def draw(data):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
+    p.add_argument("folder", type=Path, nargs="?")
     p.add_argument("--write", action="store_true")
+    p.add_argument("--lookup", action="store_true")
     a = p.parse_args()
+    a.folder = a.folder or (OUT.parent / "lookup" if a.lookup else OUT)
     path = a.folder / "rates.svg"
-    data = read(a.folder)
-    expected = draw(data).encode()
+    expected = (lookup(a.folder) if a.lookup else draw(read(a.folder))).encode()
     if a.write:
         path.write_bytes(expected)
     ev.check(path.read_bytes() == expected, "Stale ranked suffix chart")
-    print("Verified both rates for", len(data), "ranked suffix tasks")
+    print(
+        "Verified both rates for",
+        "prompt lookup" if a.lookup else "ranked suffix tasks",
+    )
 
 
 if __name__ == "__main__":

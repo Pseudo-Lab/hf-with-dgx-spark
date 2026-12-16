@@ -201,6 +201,10 @@ TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이�
 
 [한 답변에서 잔차 혼합까지 공유](residual-mixer.md#단일-요청에서-잔차-혼합을-공유한-결과)한 뒤 코드에서 **271.37 → 277.04토큰/초**(276.26~277.40), 산문에서 76.72 → 76.86토큰/초(76.64~77.63)였다. 첫 토큰을 포함하면 각각 243.47, 75.09토큰/초다. 공개된 `fastest`의 디코딩 수치 259.1과 119.6에 견주면 코드에서 6.9% 높고 산문에서 35.7% 낮다. 공개 구성과 접두부 캐시, 가중치 형식 및 서버 경로가 달라 이 비율에는 구현 외의 차이도 포함된다.
 
+[PLE 계산을 결합한 측정](ple.md)에서 같은 고정 입력의 코드는 278.88 → **283.56**, 산문은 77.17 → **77.47**토큰/초였다. 첫 토큰까지 포함하면 새 경로는 각각 248.77과 75.54토큰/초다. 위 `fastest`의 공개값에 비해 코드에서 9.4% 높고 산문에서 35.2% 낮다. 실행 환경과 정밀도는 다르다.
+
+[원문의 한 구간만 수정하는 별도 실험](prompt-lookup.md)에서는 입력 속 문장을 후보로 사용했다. [BARE의 문서 편집 실험](https://github.com/thefullctx/qwen4-35b-a3b-bare-dgx-spark/blob/69fee6076ddacb3e1f02574da1a392847437e823/README.md)도 별도의 편집 과제를 제시하지만 원문과 가중치, 초안이 달라 두 속도의 비율은 구하지 않았다.
+
 ### 같은 문항으로 재측정하기 위한 입력 고정
 
 [입력 검사기](../../kernels/gb10-qwen4-lowbit/input_grid.py)는 [TensorFold 16문항](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/tensorfold/prompts/suite.json)과 [NInfer JSONL](https://github.com/Neroued/ninfer/blob/c64a4600f9603ab41c2455845907d754b33c495b/examples/cli/messages/scenario_structured_jsonl.json)의 파일 해시와 17개 입력의 정수 토큰열, 순서, 출력 한도를 검사한다. 원본 토크나이저에서 생각 모드를 끄고 도구 스키마까지 넣었다. 도구를 호출하거나 생성 코드를 실행하지 않는다. 16개 입력은 43~2,355토큰, JSONL은 150토큰이다. 코드와 수학은 1,024토큰, 그 밖의 12개는 512토큰, JSONL은 8,192토큰까지 생성한다.

@@ -70,3 +70,5 @@ python3 -BES check_ptx.py --build --recompile
 ```
 
 [허깅페이스 배포 전 검사](../../docs/hf-snapshot.md)는 같은 커밋으로 빌드한 네 패키지를 빈 오프라인 캐시에 넣어 `get_kernel`로 읽는다. 로그인과 업로드가 필요 없다. `--files-only`는 기존 빌드가 있을 때 GPU 없이 해시와 파일 구성을 확인한다.
+
+문서 편집 검증에는 [입력문 재사용 실험](prompt-lookup.md)을 참고하세요. `python -BES lookup_check.py --git`에서 제안한 입력 위치, 거절 경계, 채택한 토큰과 원본 캐시를 대조하고 `python -BES ranked_chart.py --lookup`으로 그림을 확인합니다.

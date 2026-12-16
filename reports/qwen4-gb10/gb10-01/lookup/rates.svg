@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="765" viewBox="0 0 1160 765" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4-35B-A3B on NVIDIA GB10, tokens per second</title>
+<desc id="desc">One request at a time. Longer bars indicate more tokens per second. Each row compares the original model, MTP7 and MTP with prompt lookup. The left panel excludes the wait for the first token. The right panel includes it.</desc>
+<rect width="1160" height="765" fill="#ffffff"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172941" style="font-variant-numeric:tabular-nums">
+<text x="30" y="42" font-size="27" font-weight="700" text-anchor="start" fill="#172941">Qwen4-35B-A3B   /   GB10</text>
+<text x="1130" y="41" font-size="18" font-weight="400" text-anchor="end" fill="#172941">1 request   ·   greedy   ·   tokens/s</text>
+<rect x="31" y="69" width="24" height="12" fill="#56667b"/>
+<text x="66" y="81" font-size="17" font-weight="600" text-anchor="start" fill="#172941">BF16 reference</text>
+<rect x="284" y="69" width="24" height="12" fill="#325dab"/>
+<text x="319" y="81" font-size="17" font-weight="600" text-anchor="start" fill="#172941">MTP7</text>
+<rect x="470" y="69" width="24" height="12" fill="#007467"/>
+<text x="505" y="81" font-size="17" font-weight="600" text-anchor="start" fill="#172941">MTP7 + prompt lookup</text>
+<text x="30" y="126" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Task</text>
+<text x="30" y="151" font-size="15" font-weight="400" text-anchor="start" fill="#455769">Input → output</text>
+<text x="220" y="126" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Decode</text>
+<text x="220" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">0</text>
+<path d="M220 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="307" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">100</text>
+<path d="M307 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="394" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">200</text>
+<path d="M394 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="481" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">300</text>
+<path d="M481 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="568" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">400</text>
+<path d="M568 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="706" y="126" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Including first token</text>
+<text x="706" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">0</text>
+<path d="M706 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="793" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">100</text>
+<path d="M793 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="880" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">200</text>
+<path d="M880 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="967" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">300</text>
+<path d="M967 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="1054" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">400</text>
+<path d="M1054 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="30" y="198" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Letter</text>
+<text x="30" y="222" font-size="16" font-weight="400" text-anchor="start" fill="#172941">293 → 237</text>
+<rect x="220" y="177" width="11.454" height="13" fill="#56667b"/>
+<text x="240.45" y="189" font-size="15" font-weight="400" text-anchor="start" fill="#172941">13.17</text>
+<rect x="220" y="197" width="117.216" height="13" fill="#325dab"/>
+<text x="346.22" y="209" font-size="15" font-weight="400" text-anchor="start" fill="#172941">134.73</text>
+<rect x="220" y="217" width="193.100" height="13" fill="#007467"/>
+<text x="422.1" y="229" font-size="15" font-weight="700" text-anchor="start" fill="#172941">221.95</text>
+<rect x="706" y="177" width="11.208" height="13" fill="#56667b"/>
+<text x="726.21" y="189" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.88</text>
+<rect x="706" y="197" width="103.061" height="13" fill="#325dab"/>
+<text x="818.06" y="209" font-size="15" font-weight="400" text-anchor="start" fill="#172941">118.46</text>
+<rect x="706" y="217" width="156.671" height="13" fill="#007467"/>
+<text x="871.67" y="229" font-size="15" font-weight="700" text-anchor="start" fill="#172941">180.08</text>
+<path d="M30 245H1130" stroke="#8798ab"/>
+<text x="30" y="281" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Korean notice</text>
+<text x="30" y="305" font-size="16" font-weight="400" text-anchor="start" fill="#172941">228 → 166</text>
+<rect x="220" y="260" width="11.429" height="13" fill="#56667b"/>
+<text x="240.43" y="272" font-size="15" font-weight="400" text-anchor="start" fill="#172941">13.14</text>
+<rect x="220" y="280" width="104.575" height="13" fill="#325dab"/>
+<text x="333.58" y="292" font-size="15" font-weight="400" text-anchor="start" fill="#172941">120.20</text>
+<rect x="220" y="300" width="184.196" height="13" fill="#007467"/>
+<text x="413.2" y="312" font-size="15" font-weight="700" text-anchor="start" fill="#172941">211.72</text>
+<rect x="706" y="260" width="11.152" height="13" fill="#56667b"/>
+<text x="726.15" y="272" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.82</text>
+<rect x="706" y="280" width="90.215" height="13" fill="#325dab"/>
+<text x="805.21" y="292" font-size="15" font-weight="400" text-anchor="start" fill="#172941">103.70</text>
+<rect x="706" y="300" width="143.027" height="13" fill="#007467"/>
+<text x="858.03" y="312" font-size="15" font-weight="700" text-anchor="start" fill="#172941">164.40</text>
+<path d="M30 328H1130" stroke="#8798ab"/>
+<text x="30" y="364" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Python</text>
+<text x="30" y="388" font-size="16" font-weight="400" text-anchor="start" fill="#172941">311 → 253</text>
+<rect x="220" y="343" width="11.413" height="13" fill="#56667b"/>
+<text x="240.41" y="355" font-size="15" font-weight="400" text-anchor="start" fill="#172941">13.12</text>
+<rect x="220" y="363" width="112.131" height="13" fill="#325dab"/>
+<text x="341.13" y="375" font-size="15" font-weight="400" text-anchor="start" fill="#172941">128.89</text>
+<rect x="220" y="383" width="289.954" height="13" fill="#007467"/>
+<text x="518.95" y="395" font-size="15" font-weight="700" text-anchor="start" fill="#172941">333.28</text>
+<rect x="706" y="343" width="11.168" height="13" fill="#56667b"/>
+<text x="726.17" y="355" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.84</text>
+<rect x="706" y="363" width="98.956" height="13" fill="#325dab"/>
+<text x="813.96" y="375" font-size="15" font-weight="400" text-anchor="start" fill="#172941">113.74</text>
+<rect x="706" y="383" width="215.064" height="13" fill="#007467"/>
+<text x="930.06" y="395" font-size="15" font-weight="700" text-anchor="start" fill="#172941">247.20</text>
+<path d="M30 411H1130" stroke="#8798ab"/>
+<text x="30" y="447" font-size="19" font-weight="700" text-anchor="start" fill="#172941">CSV</text>
+<text x="30" y="471" font-size="16" font-weight="400" text-anchor="start" fill="#172941">332 → 274</text>
+<rect x="220" y="426" width="11.420" height="13" fill="#56667b"/>
+<text x="240.42" y="438" font-size="15" font-weight="400" text-anchor="start" fill="#172941">13.13</text>
+<rect x="220" y="446" width="111.200" height="13" fill="#325dab"/>
+<text x="340.2" y="458" font-size="15" font-weight="400" text-anchor="start" fill="#172941">127.82</text>
+<rect x="220" y="466" width="232.172" height="13" fill="#007467"/>
+<text x="461.17" y="478" font-size="15" font-weight="700" text-anchor="start" fill="#172941">266.86</text>
+<rect x="706" y="426" width="11.205" height="13" fill="#56667b"/>
+<text x="726.2" y="438" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.88</text>
+<rect x="706" y="446" width="99.566" height="13" fill="#325dab"/>
+<text x="814.57" y="458" font-size="15" font-weight="400" text-anchor="start" fill="#172941">114.44</text>
+<rect x="706" y="466" width="185.630" height="13" fill="#007467"/>
+<text x="900.63" y="478" font-size="15" font-weight="700" text-anchor="start" fill="#172941">213.37</text>
+<path d="M30 494H1130" stroke="#8798ab"/>
+<text x="30" y="530" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Rewrite</text>
+<text x="30" y="554" font-size="16" font-weight="400" text-anchor="start" fill="#172941">224 → 192</text>
+<rect x="220" y="509" width="11.432" height="13" fill="#56667b"/>
+<text x="240.43" y="521" font-size="15" font-weight="400" text-anchor="start" fill="#172941">13.14</text>
+<rect x="220" y="529" width="44.306" height="13" fill="#325dab"/>
+<text x="273.31" y="541" font-size="15" font-weight="400" text-anchor="start" fill="#172941">50.93</text>
+<rect x="220" y="549" width="44.111" height="13" fill="#007467"/>
+<text x="273.11" y="561" font-size="15" font-weight="700" text-anchor="start" fill="#172941">50.70</text>
+<rect x="706" y="509" width="11.196" height="13" fill="#56667b"/>
+<text x="726.2" y="521" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.87</text>
+<rect x="706" y="529" width="42.025" height="13" fill="#325dab"/>
+<text x="757.02" y="541" font-size="15" font-weight="400" text-anchor="start" fill="#172941">48.30</text>
+<rect x="706" y="549" width="41.810" height="13" fill="#007467"/>
+<text x="756.81" y="561" font-size="15" font-weight="700" text-anchor="start" fill="#172941">48.06</text>
+<path d="M30 577H1130" stroke="#8798ab"/>
+<text x="30" y="613" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Free response</text>
+<text x="30" y="637" font-size="16" font-weight="400" text-anchor="start" fill="#172941">54 → 192</text>
+<rect x="220" y="592" width="11.444" height="13" fill="#56667b"/>
+<text x="240.44" y="604" font-size="15" font-weight="400" text-anchor="start" fill="#172941">13.15</text>
+<rect x="220" y="612" width="51.642" height="13" fill="#325dab"/>
+<text x="280.64" y="624" font-size="15" font-weight="400" text-anchor="start" fill="#172941">59.36</text>
+<rect x="220" y="632" width="51.737" height="13" fill="#007467"/>
+<text x="280.74" y="644" font-size="15" font-weight="700" text-anchor="start" fill="#172941">59.47</text>
+<rect x="706" y="592" width="11.300" height="13" fill="#56667b"/>
+<text x="726.3" y="604" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.99</text>
+<rect x="706" y="612" width="49.517" height="13" fill="#325dab"/>
+<text x="764.52" y="624" font-size="15" font-weight="400" text-anchor="start" fill="#172941">56.92</text>
+<rect x="706" y="632" width="49.555" height="13" fill="#007467"/>
+<text x="764.56" y="644" font-size="15" font-weight="700" text-anchor="start" fill="#172941">56.96</text>
+<text x="30" y="698" font-size="17" font-weight="400" text-anchor="start" fill="#172941">All four single edits matched the requested text exactly. The last two tasks reused no prompt spans.</text>
+<text x="30" y="728" font-size="16" font-weight="400" text-anchor="start" fill="#455769">Timed after setup. One reference run per task, two per accelerated method. Both match the original outputs.</text>
+</g>
+</svg>
