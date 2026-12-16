@@ -114,6 +114,8 @@ CHECKS = (
     (LOWBIT, "dash_check.py", "--git"),
     (LOWBIT, "suffix_limit.py", "--git"),
     (LOWBIT, "dash_check.py", "--git", "--wide"),
+    (LOWBIT, "prefill_group_check.py", "--git"),
+    (LOWBIT, "dash_check.py", "--git", "--series"),
 )
 
 
