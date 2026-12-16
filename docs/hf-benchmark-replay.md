@@ -34,6 +34,28 @@ BF16에서 `3f80`은 1, `3fa0`은 1.25, `3f81`은 1.0078125다. `0000`과 `8000`
 - 이 변경은 CLI 벤치마크용이다. Qwen 4가 토큰을 만들 때마다 PyTorch 정답을 다시 계산하지 않는다. [전체 모델의 로짓과 캐시 비교](../reports/qwen4-gb10/stream.md)는 별도 검증 실행에서 한다.
 - [두 개발판](hf-patches.md)의 고정 Git 객체에서 대상 파일을 꺼내 임시 복사본에 직접 적용했다. 668d09c와 34d890f의 해당 파일 및 결과가 동일했다. GB10에서 실행한 판본은 34d890f다. 이 검토안은 앞의 13개 묶음과 분리했다. 외부 저장소에 제출하지 않았다.
 
+## 실제 배포 형식의 네 패키지에서 정상 경로 검사
+
+[측정 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/42df56a96c07d2b470c61d124ec16a71e65d8735/kernels) · [49개 작업의 정의](hf-benchmark-bits.md#넓은-투영과-순환-부호화의-경계) · [검사 기록 196건](../reports/qwen4-gb10/gb10-01/hf-panels-replay.json) · [기록 대조 코드](check_hf_benchmark.py)
+
+[같은 개발판](https://github.com/huggingface/kernels/tree/34d890fc3738c1c09389ac7e5efda1028fea4cb8)에서 패치 구성만 바꿔, GB10 한 대와 동일한 네 패키지로 49개 작업을 각각 한 번씩 호출했다. 각 작업의 워밍업과 시간 측정은 각 5회다. 입력은 합성했다.
+
+| CLI 사본 | 일반 호출 통과 | CUDA 그래프 통과 | 그래프에서 검사한 결과 |
+| --- | ---: | ---: | --- |
+| stock | 30/30 | 19/19 | 일반 호출 |
+| bits | 30/30 | 19/19 | 일반 호출, 비트 비교 |
+| guard | 30/30 | 19/19 | 일반 호출과 마지막 재생 |
+| both | 30/30 | 19/19 | 일반 호출과 마지막 재생, 비트 비교 |
+
+그래프 작업은 어텐션 투영 16개와 출력층 선택 3개다. `stock`과 `bits`에서도 그래프로 시간을 재지만 마지막 출력은 별도로 대조하지 않는다. 네 경우 모두 정상 입력을 통과해, 오류를 심은 위 시험과 함께 봐야 차이를 확인할 수 있다. 네 CLI 파일의 SHA-256, 패키지 버전과 벤치마크 소스 해시, 실행 방식, 판정 및 반복 수를 확인했다. 로컬 JSONL 파일을 표준 출력과 비교해 필드가 다르거나 같은 키가 중복되면 거부한다. 작업·장치별 변동이 있으므로 이 측정으로 두 패치의 속도 우열을 정하지 않았다.
+
+공개 기록을 검사할 때는 저장소 루트에서 실행한다.
+
+```bash
+python3 -BES docs/check_hf_benchmark.py --git --panels --replay
+python3 -BES docs/test_hf_benchmark.py
+```
+
 ## 재현
 
 저장소 루트에서 Python 표준 라이브러리로 기록을 확인한다. `HF_SRC`는 34d890f 또는 668d09c가 HEAD인 로컬 체크아웃이다. `--checkout`을 빼면 외부 소스 없이 실행한다. 기록 파일의 54개 판정을 하나씩 뒤집은 경우 등도 별도로 거부해야 한다.
@@ -55,3 +77,28 @@ python3 -BES docs/test_hf_graph_records.py
 각 행의 표준 출력을 `$RUN/stock.json` 등으로 보존하고, 각 소스를 `$RUN/stock/kernels/src` 등의 위치에 두면 `python3 -BES docs/check_hf_graph_records.py --collect "$RUN" --record "$RUN/result.json"`으로 실측값과 소스 해시를 수집할 수 있다. 같은 경로에 `check_hf_replay.py`도 복사한다. 기존 결과 파일은 덮어쓰지 않는다.
 
 PyTorch `2.14.1+cu130`과 GB10에서 `kernels/tests/test_cli_benchmark.py`를 실행했다. 재생 검사만 추가하면 **38/38**, 두 변경을 결합하면 **40/40** 통과했다. CUDA를 끈 실행에서는 그래프 전용 5건씩을 제외한 33건, 35건이 통과했다. 이 중 새 두 검사는 실제 GPU에서만 실행한다. 변경한 CLI와 테스트는 상위 프로젝트의 Ruff 0.15.10 설정을 통과했다.
+
+아래는 위 네 환경에서 패키지 정상 경로를 재실행하는 방법이다. `BUILD_ROOT`에는 [42df56a](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/42df56a96c07d2b470c61d124ec16a71e65d8735/kernels)의 네 패키지를 빌드한다. `RUN`과 `BUILD_ROOT`는 절대 경로다. 새 디렉터리에서 실행해야 `--output` 파일에 이전 행이 섞이지 않는다.
+
+```bash
+set -eu
+rev=42df56a96c07d2b470c61d124ec16a71e65d8735
+dir="$RUN/matrix/$rev"
+export HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1
+for variant in stock bits guard both
+do
+  export PYTHONPATH="$RUN/$variant/kernels/src"
+  for name in gb10-rmsnorm-gated gb10-qwen4-attention gb10-binary-draft gb10-qwen4-lowbit
+  do
+    task="$dir/$variant/$name"
+    mkdir -p "$task"
+    cp -r "$BUILD_ROOT/kernels/$name/build" "$task/package"
+    (cd "$task" && kernels benchmark ./package --iterations 5 --warmup 5 \
+        --json --output observations.jsonl > timing.json)
+  done
+done
+python3 -BES docs/check_hf_benchmark.py --git --panels --replay --runs "$dir" \
+  --write --output "$RUN/observed.json"
+```
+
+새로 측정할 때 걸린 시간은 바뀐다. `--write`로 별도 파일을 만들면 작업 목록, 검증 여부, 환경과 해시를 대조하고 그 실행의 시간을 저장한다.

@@ -19,6 +19,11 @@ PROJECTIONS = "ce78fa87153ca2577fe4eee8e6b8589afabf6a58"
 RELEASE = "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
 DEV = "0ff339e9ce37e9a02003ae7c2543e74c691fb80e"
 HUB_FORMAT = "668d09cb75f62ddd58ee01199b2d058562ac8bd1"
+REPLAY_CLI = "34d890fc3738c1c09389ac7e5efda1028fea4cb8"
+REPLAY_CASES = {
+    k: (REPLAY_CLI, k in ("bits", "both"), 5)
+    for k in ("stock", "bits", "guard", "both")
+}
 HUB_CASES = {
     "stock": (HUB_FORMAT, False, 5),
     "exact": (HUB_FORMAT, True, 5),
@@ -134,15 +139,53 @@ def require(ok, item):
         raise ValueError(f"Unexpected benchmark record: {item}")
 
 
-def extract(base, source=SOURCE, *, hub_format=False):
+def replay_metadata(case, root=None):
+    import check_hf_graph_records as record
+
+    expected = record.CLI_HASHES[case]
+    if root is not None:
+        require(
+            record.file_hash(root / case / record.SOURCE) == expected, "CLI " + case
+        )
+    return {
+        "cli_sha256": expected,
+        "verify_replay": case in ("guard", "both"),
+    }
+
+
+def read_jsonl(text):
+    from check_hf_graph_records import unique
+
+    return [
+        json.loads(line, object_pairs_hook=unique)
+        for line in text.splitlines()
+        if line.strip()
+    ]
+
+
+def extract(base, source=SOURCE, *, hub_format=False, replay=False):
     runs = {}
-    cases = HUB_CASES if hub_format else CASES
+    cases = REPLAY_CASES if replay else HUB_CASES if hub_format else CASES
     for case, (revision, patched, _) in cases.items():
         packages = {}
         for name in PACKAGES:
             rows = {}
             identity = set()
             text = (base / case / name / "timing.json").read_text()
+            if replay:
+                folder = base / case / name
+                rows_cli = read_jsonl(text)
+                require(
+                    rows_cli == read_jsonl((folder / "observations.jsonl").read_text()),
+                    "JSON output " + name,
+                )
+                require(
+                    all(
+                        type(x.get("warmup")) is int and x["warmup"] == 5
+                        for x in rows_cli
+                    ),
+                    "Warmup " + name,
+                )
             for (
                 gpu,
                 backend,
@@ -154,7 +197,7 @@ def extract(base, source=SOURCE, *, hub_format=False):
                 method,
                 iters,
                 ms,
-            ) in workload_records(text, revision in (DEV, HUB_FORMAT)):
+            ) in workload_records(text, revision in (DEV, HUB_FORMAT, REPLAY_CLI)):
                 require(key not in rows, key)
                 rows[key] = {
                     "verified": passed,
@@ -177,6 +220,7 @@ def extract(base, source=SOURCE, *, hub_format=False):
             "cli_source": revision,
             "bitwise_patch": patched,
             "packages": packages,
+            **(replay_metadata(case, base.parent.parent) if replay else {}),
         }
     return {
         "source": source,
@@ -185,8 +229,12 @@ def extract(base, source=SOURCE, *, hub_format=False):
     }
 
 
-def verify(data, history, source=SOURCE, *, hub_format=False):
-    cases = HUB_CASES if hub_format else CASES
+def verify(data, history, source=SOURCE, *, hub_format=False, replay=False):
+    cases = REPLAY_CASES if replay else HUB_CASES if hub_format else CASES
+    require(
+        not replay or (source == PANELS and not hub_format),
+        "replay archive",
+    )
     require(
         not hub_format or source in (PROJECTIONS, ATTENTION, VECTORS, PANELS),
         "hub format source",
@@ -213,6 +261,13 @@ def verify(data, history, source=SOURCE, *, hub_format=False):
     for case, (revision, patched, iterations) in cases.items():
         run = data["runs"][case]
         require(run["cli_source"] == revision and run["bitwise_patch"] is patched, case)
+        if replay:
+            meta = replay_metadata(case)
+            require(
+                run["verify_replay"] is meta["verify_replay"]
+                and run["cli_sha256"] == meta["cli_sha256"],
+                case,
+            )
         require(run["packages"].keys() == wanted.keys(), case)
         for name, expected in wanted.items():
             obj = run["packages"][name]
@@ -239,15 +294,17 @@ def verify(data, history, source=SOURCE, *, hub_format=False):
                 require(
                     r["timing_mode"] == "eager"
                     or (
-                        revision in (DEV, HUB_FORMAT)
+                        revision in (DEV, HUB_FORMAT, REPLAY_CLI)
                         and r["timing_mode"] == "cuda_graph"
                     ),
                     key,
                 )
-                if source == PANELS and name == "gb10-qwen4-lowbit":
-                    graph = revision in (DEV, HUB_FORMAT) and key.startswith(
-                        ("AttentionProjection.", "FirstMaximum.")
-                    )
+                if source == PANELS and (replay or name == "gb10-qwen4-lowbit"):
+                    graph = revision in (
+                        DEV,
+                        HUB_FORMAT,
+                        REPLAY_CLI,
+                    ) and key.startswith(("AttentionProjection.", "FirstMaximum."))
                     require(
                         r["timing_mode"] == ("cuda_graph" if graph else "eager"), key
                     )
@@ -273,6 +330,11 @@ def main():
         help="Read <case>/<package>/timing.json and check against the saved report.",
     )
     archive = cli.add_mutually_exclusive_group()
+    archive.add_argument(
+        "--replay",
+        action="store_true",
+        help="Check the --panels matrix for stock, bitwise, graph and joint CLI builds.",
+    )
     archive.add_argument(
         "--hub-format",
         action="store_true",
@@ -320,7 +382,11 @@ def main():
         if args.projections or args.hub_format
         else SOURCE
     )
-    cases = HUB_CASES if args.hub_format else CASES
+    if args.replay and not args.panels:
+        cli.error("--replay requires --panels")
+    cases = REPLAY_CASES if args.replay else HUB_CASES if args.hub_format else CASES
+    if args.replay and not args.output:
+        args.output = REPORT.with_name("hf-panels-replay.json")
     if args.panels and not args.output:
         args.output = REPORT.with_name(
             "hf-panels-hub.json" if args.hub_format else "hf-panels.json"
@@ -342,11 +408,13 @@ def main():
             else REPORT
         )
     data = (
-        extract(args.runs, source, hub_format=args.hub_format)
+        extract(args.runs, source, hub_format=args.hub_format, replay=args.replay)
         if args.runs
         else json.loads(args.output.read_text())
     )
-    count = verify(data, args.git, source, hub_format=args.hub_format)
+    count = verify(
+        data, args.git, source, hub_format=args.hub_format, replay=args.replay
+    )
     if args.write:
         args.output.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
     elif args.runs:

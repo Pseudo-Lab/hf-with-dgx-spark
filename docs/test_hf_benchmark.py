@@ -32,6 +32,36 @@ class BenchmarkRecord(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit.verify(data, False, source, hub_format=not hub_format)
 
+    def test_replay_matrix(self):
+        data = json.loads(audit.REPORT.with_name("hf-panels-replay.json").read_text())
+
+        def verify(record):
+            return audit.verify(record, False, audit.PANELS, replay=True)
+
+        self.assertEqual(verify(data), 196)
+        for key in ("bits", "guard", "both", "stock"):
+            for field in ("verify_replay", "bitwise_patch", "cli_sha256", "cli_source"):
+                bad = copy.deepcopy(data)
+                run = bad["runs"][key]
+                run[field] = (
+                    int(run[field])
+                    if type(run[field]) is bool
+                    else "0" * len(run[field])
+                )
+                with self.assertRaises(ValueError):
+                    verify(bad)
+        for pkg, case, mode in (
+            ("gb10-qwen4-lowbit", "FirstMaximum.panel32", "eager"),
+            ("gb10-qwen4-attention", "Qwen4GroupSelection.prompt", "cuda_graph"),
+            ("gb10-binary-draft", "DraftSearch.mtp_q", "cuda_graph"),
+        ):
+            bad = copy.deepcopy(data)
+            bad["runs"]["both"]["packages"][pkg]["workloads"][case]["timing_mode"] = (
+                mode
+            )
+            with self.assertRaises(ValueError):
+                verify(bad)
+
     def test_graph_fallback(self):
         path = audit.REPORT.with_name("hf-panels.json")
         data = json.loads(path.read_text())
