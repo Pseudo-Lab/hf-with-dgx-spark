@@ -91,3 +91,119 @@ class Qwen4GroupSelection(Benchmark):
         visible = (keep & done) | (groups == counts // 4)
         expanded = visible.repeat_interleave(4, dim=-1)[..., :n]
         return (expanded & (torch.arange(n, device=self.device) < counts))[:, None]
+
+
+class Qwen4RankedAttention(Benchmark):
+    """Select four-token groups, then score 16 successive positions on GB10."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 284601
+
+    @torch.inference_mode()
+    def inputs(self, cap, start, split):
+        def bf(*shape):
+            return torch.randn(*shape, device=self.device, dtype=torch.bfloat16)
+
+        self.start = start
+        self.split = split
+        self.positions = torch.arange(start, start + 16, device=self.device)
+        self.q = bf(16, 1, 16, 256)
+        self.iq = bf(16, 1, 4, 128)
+        self.k = bf(1, 2, cap, 256)
+        self.v = bf(1, 2, cap, 256)
+        self.groups = bf(1, cap // 4, 128)
+        self.groups[:, 32:64].copy_(self.groups[:, :32])
+        self.iq[::5].zero_()
+        self.unsafe = self.positions.new_empty(cap, dtype=torch.bool)
+        self.kernel.watch.mark(self.k, self.v, self.unsafe, None, cap)
+        # Check membership separately. A wrong decision need not change
+        # the final BF16 output if its probability rounds to zero.
+        mask = self.kernel.causal.selection(self.iq, self.groups, self.positions)
+        if not torch.equal(mask, self.reference_mask()):
+            raise RuntimeError("Top-512 membership differs")
+        with self.kernel.suffix.observe() as calls:
+            self.benchmark_joint4()
+        if calls != ([(cap, 8)] * 2 if split else [(cap, 16)]):
+            raise RuntimeError("Expected the GB10 sparse attention kernel")
+        if not torch.equal(
+            self.out.view(torch.int16), self.verify_joint4().view(torch.int16)
+        ):
+            raise RuntimeError("Ranked BF16 attention mismatch")
+
+    def setup_joint4(self):
+        self.inputs(4096, 2045, False)
+
+    def setup_joint8(self):
+        self.inputs(8192, 4093, False)
+
+    def setup_joint16(self):
+        self.inputs(16384, 8195, False)
+
+    def setup_joint32(self):
+        self.inputs(32768, 32257, False)
+
+    def setup_split4(self):
+        self.inputs(4096, 2045, True)
+
+    def setup_split8(self):
+        self.inputs(8192, 4093, True)
+
+    def setup_split16(self):
+        self.inputs(16384, 8195, True)
+
+    def setup_split32(self):
+        self.inputs(32768, 32257, True)
+
+    def selected(self, sl):
+        causal = self.kernel.causal
+        mask = causal.selection(self.iq[sl], self.groups, self.positions[sl])
+        return causal.attend(
+            self.q[sl], self.k, self.v, self.positions[sl], mask, unsafe=self.unsafe
+        )
+
+    @torch.inference_mode()
+    def benchmark_joint4(self):
+        self.out = (
+            torch.cat((self.selected(slice(0, 8)), self.selected(slice(8, 16))))
+            if self.split
+            else self.selected(slice(None))
+        )
+
+    def reference_mask(self):
+        # Use one four-head GEMM per query. Merging all 64 rows can
+        # change the FP32 reduction order and the last admitted group.
+        width = self.groups.shape[1]
+        keys = self.groups[0].float().T
+        dots = torch.stack([q.view(4, 128).float() @ keys for q in self.iq])
+        scores = dots.relu().sum(1) / 128**0.5
+        columns = torch.arange(width, device=self.device)
+        complete = (self.positions[:, None] + 1) // 4
+        prior = columns < complete
+        ids = scores.masked_fill(~prior, -torch.inf).topk(512).indices
+        keep = torch.zeros_like(prior).scatter_(1, ids, True)
+        return ((keep & prior) | (columns == complete)).repeat_interleave(4, dim=1)
+
+    @torch.inference_mode()
+    def verify_joint4(self):
+        mask = self.reference_mask()
+        rows = []
+        for i in range(16):
+            n = self.start + i + 1
+            rows.append(
+                torch.nn.functional.scaled_dot_product_attention(
+                    self.q[i].view(1, 2, 8, 256),
+                    self.k[:, :, :n].contiguous(),
+                    self.v[:, :, :n].contiguous(),
+                    mask[i, :n].view(1, 1, 1, n),
+                    scale=0.0625,
+                ).view(1, 1, 16, 256)
+            )
+        return torch.cat(rows)
+
+    benchmark_joint8 = benchmark_joint16 = benchmark_joint32 = benchmark_joint4
+    benchmark_split4 = benchmark_split8 = benchmark_split16 = benchmark_split32 = (
+        benchmark_joint4
+    )
+    verify_joint8 = verify_joint16 = verify_joint32 = verify_joint4
+    verify_split4 = verify_split8 = verify_split16 = verify_split32 = verify_joint4
