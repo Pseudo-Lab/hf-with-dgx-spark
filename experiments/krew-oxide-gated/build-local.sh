@@ -25,10 +25,17 @@ mkdir -m 700 -- "$1"
 cd -- "$1"
 cp -R "$src"/{src,tvm-ffi-ext,Cargo.toml,Cargo.lock,rust-git-hashes.json,build.toml,LICENSE} .
 "$builder" create-pyproject .
-cmake -B _obj -GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_ALL_SUPPORTED_ARCHS=ON \
+cmake -B _obj -GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_ALL_SUPPORTED_ARCHS=ON -DCMAKE_SKIP_RPATH=ON \
     -DPython_EXECUTABLE="$python" -DGPU_LANG=CUDA -DCUDA_OXIDE_BACKEND="$CUDA_OXIDE_BACKEND"
 cmake --build _obj --parallel "$CARGO_BUILD_JOBS" --target local_install
 cmp "$src/Cargo.lock" Cargo.lock
 test -f build/tvm-ffi01-cu130-aarch64-linux/metadata.json
+for so in build/*/*.so; do
+    dynamic=$(readelf -d "$so")
+    if grep -Eq '\((RUNPATH|RPATH)\)' <<<"$dynamic"; then
+        echo "Unexpected library search path in $so" >&2
+        exit 4
+    fi
+done
 cuobjdump --dump-resource-usage build/*/*.so
 sha256sum build/*/*.so
