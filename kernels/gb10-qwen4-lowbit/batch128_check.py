@@ -66,10 +66,28 @@ def reference(old, new, base, answers, git):
     return size + batch.audit_native(new, base, prompts, git, sources=SOURCES)
 
 
-def check_row(row, fixed, step, storage, *, tiles=0):
+def check_setup(row, step):
+    separate = step in (0, 3)
+    sizes = list(range(11, 11 + N))
+    expected = sizes * 3 if separate else sizes[::16]
+    ev.check(
+        row["setup"] == ("separate" if separate else "chains")
+        and row["lengths"] == expected
+        and row["positions"] == sizes * (1 if separate else 2)
+        and all(type(v) is int for v in row["lengths"] + row["positions"]),
+        "Missing or reordered synthetic prefill or decode",
+    )
+
+
+def check_row(row, fixed, step, storage, *, tiles=0, chains=False):
+    if chains:
+        ev.check(tiles == 128, "Preflight comparison requires 128 slots")
+        check_setup(row, step)
+    else:
+        ev.check("setup" not in row, "Unexpected setup experiment")
     schedule = groups(step, tiles=tiles)
     if tiles:
-        tile = TILES[step]
+        tile = 32 if chains else TILES[step]
         name = "exp" if tile == 8 else "tiled"
         ev.check(
             type(row.get("tile")) is int
@@ -186,7 +204,7 @@ def projection_summary(probe, fixed):
     }
 
 
-def report(data, old, new, base, target, answers, *, git, tiles=0):
+def report(data, old, new, base, target, answers, *, git, tiles=0, chains=False):
     size = reference(old, new, base, answers, git)
     batch.header(data, target, git, sources=SOURCES)
     many.layout(data, target)
@@ -212,22 +230,43 @@ def report(data, old, new, base, target, answers, *, git, tiles=0):
     fixed = old["fixed"] + new["fixed"]
     lines = []
     for i, row in enumerate(data["runs"]):
-        check_row(row, fixed, i, data["storage"]["total"], tiles=tiles)
+        check_row(row, fixed, i, data["storage"]["total"], tiles=tiles, chains=chains)
         lines.append(
             {
                 "step": i,
                 "width": row["width"],
                 **({"tile": row["tile"]} if tiles else {}),
+                **(
+                    {
+                        "setup": row["setup"],
+                        "prefills": len(row["lengths"]),
+                        "steps": len(row["positions"]),
+                    }
+                    if chains
+                    else {}
+                ),
                 "setup_s": row["setup_s"],
                 **rates([row], row["width"]),
             }
         )
-    key = "tile" if tiles else "width"
-    a, b = (8, 32) if tiles else (64, 128)
+    if chains:
+        key, a, b = "setup", "separate", "chains"
+    else:
+        key = "tile" if tiles else "width"
+        a, b = (8, 32) if tiles else (64, 128)
     aggregate = {
         str(q): rates([r for r in data["runs"] if r[key] == q], tiles or q)
         for q in (a, b)
     }
+
+    if chains:
+        for mode in (a, b):
+            pair = [r for r in lines if r[key] == mode]
+            stats = aggregate[mode]
+            stats["setup_s"] = sum(x["setup_s"] for x in pair) / 2
+            stats["first_batch_s"] = stats["setup_s"] + stats["wall_seconds"] / 2
+        for r in lines:
+            r["first_batch_s"] = r["setup_s"] + r["wall_seconds"]
 
     def ratio(a, b):
         return {
@@ -238,6 +277,7 @@ def report(data, old, new, base, target, answers, *, git, tiles=0):
                 "slot_tok_s",
                 "submitted_first_ms",
                 "submitted_last_ms",
+                *(("setup_s", "first_batch_s") if chains else ()),
             )
         }
 
@@ -252,7 +292,11 @@ def report(data, old, new, base, target, answers, *, git, tiles=0):
         "tokens": N * batch.COUNT * len(ORDER),
         "logits": N * batch.COUNT * len(ORDER) * ev.V,
         "state_elements": size * len(ORDER),
-        **({"probe": projection_summary(data["probe"], fixed)} if tiles == 128 else {}),
+        **(
+            {"probe": projection_summary(data["probe"], fixed)}
+            if tiles == 128 and not chains
+            else {}
+        ),
     }
 
 
@@ -260,10 +304,12 @@ def main(a):
     base, target, answers = many.controls(a.records, a.holdout, a.git)
     old = ev.read(a.many / "reference.json")
     new = ev.read(a.out / "reference.json")
-    name = f"tiles{a.tiles}" if a.tiles else "summary"
+    if a.chains:
+        a.tiles = 128
+    name = "chains" if a.chains else f"tiles{a.tiles}" if a.tiles else "summary"
     data = ev.read(a.out / (name + ".json" if a.tiles else "fixed.json"))
     rows, summary = report(
-        data, old, new, base, target, answers, git=a.git, tiles=a.tiles
+        data, old, new, base, target, answers, git=a.git, tiles=a.tiles, chains=a.chains
     )
     buff = io.StringIO()
     writer = csv.DictWriter(buff, fieldnames=list(rows[0]), lineterminator="\n")
@@ -289,7 +335,9 @@ if __name__ == "__main__":
     cli.add_argument("--many", type=Path, default=many.OUT)
     cli.add_argument("--records", type=Path, default=ev.OUT)
     cli.add_argument("--holdout", type=Path, default=ev.OUT.parent / "holdout")
-    cli.add_argument("--tiles", type=int, choices=(64, 128), default=0)
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--tiles", type=int, choices=(64, 128), default=0)
+    mode.add_argument("--chains", action="store_true")
     cli.add_argument("--git", action="store_true")
     cli.add_argument("--write", action="store_true")
     main(cli.parse_args())

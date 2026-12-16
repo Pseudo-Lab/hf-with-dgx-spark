@@ -42,16 +42,19 @@ def _payload(slot):
         yield name, live
 
 
-def _transfer(batch, src, dst, *, verify=False):
-    a, b = batch.slots[src], batch.slots[dst]
+def _copy_cache(a, b, *, verify=False):
     b.length = a.length
-    batch.tokens[dst].copy_(batch.tokens[src])
     for (name, x), (key, y) in zip(_payload(a), _payload(b), strict=True):
         if key != name or x.size() != y.size() or x.dtype != y.dtype:
             raise RuntimeError("Incompatible GB10 cache views")
         y.copy_(x)
         if verify:
             _check(y, x, "moved " + name)
+
+
+def _transfer(batch, src, dst, *, verify=False):
+    batch.tokens[dst].copy_(batch.tokens[src])
+    _copy_cache(batch.slots[src], batch.slots[dst], verify=verify)
     if verify:
         _check(batch.tokens[dst], batch.tokens[src], "moved next token")
 
