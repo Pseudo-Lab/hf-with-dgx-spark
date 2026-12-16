@@ -148,5 +148,43 @@ def test_nominal_repeats_check_prefill_and_projection():
     check = panel.repeat_inputs(run)
     for opt in [{"prefill_bytes": 0}, {"screen_bits": 4}, {"qkv": {"bits": 11}}]:
         assert panel.repeat_inputs({**run, **opt}) != check
-    with pytest.raises(ValueError, match="Extra gate"):
+    with pytest.raises(ValueError, match="Malformed gate"):
         panel.repeat_inputs(dict(run, gate_kv={"tables": 50}))
+
+
+def test_gate_and_attention_repeats_use_the_original_switches():
+    run = panel.ev.read(panel.ROOT / "gate-kv/experts.json")["runs"][2]
+    check = panel.repeat_inputs(run)
+    # Copies differ despite sharing the same base model and index.
+    assert (
+        panel.repeat_inputs(dict(run, gate_kv={"tables": 0, "bytes": 0, "side": 0}))
+        != check
+    )
+    a = dict(run["gate_kv"])
+    a["bytes"] += 64
+    a["side"] += 64
+    assert panel.repeat_inputs(dict(run, gate_kv=a)) != check
+    native = {
+        k: {"bits": 12, "matrices": n, "side": 0, "bytes": n * m * d * 49 // 32}
+        for k, (n, m, d) in panel.expert_check.EXTRA_SHAPES.items()
+    }
+    assert panel.repeat_inputs(dict(run, extra=native)) == check
+    with pytest.raises(ValueError, match="Incomplete attention"):
+        panel.repeat_inputs(dict(run, extra={}))
+    native["in_proj_z"]["bits"] = 11
+    with pytest.raises(ValueError, match="Wrong in_proj_z"):
+        panel.repeat_inputs(dict(run, extra=native))
+
+
+def test_attention_primary_includes_gate_kv_copies():
+    effects = (
+        "control,variant,metric,variant_over_control,faster_prompts,omit_one_min,omit_one_max\n"
+        "attn-proj/A,attn-proj/D,decode,0.97,2,0.955,1.002\n"
+        "attn-proj/B,attn-proj/C,decode,1.01,9,1.003,1.014\n"
+    )
+    chart = panel.public_control_chart
+    (row,) = chart.records(effects, {"attn-proj"})
+    assert row[0] == ("attn-proj/B", "attn-proj/C")
+    assert row[3][0] == pytest.approx(1.0)
+    assert len(panel.REPEATS) >= 5
+    assert ("gate-kv/C", "attn-proj/B") in panel.REPEATS

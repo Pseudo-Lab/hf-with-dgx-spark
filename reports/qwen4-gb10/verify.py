@@ -65,6 +65,7 @@ CHECKS = (
     (LOWBIT, "rust_check.py", "--git"),
     (LOWBIT, "attention_tiles_check.py", "--git"),
     (LOWBIT, "attention_tiles_check.py", "--git", "--steady"),
+    (LOWBIT, "expert_check.py", "--git", "--attn-proj"),
 )
 
 
