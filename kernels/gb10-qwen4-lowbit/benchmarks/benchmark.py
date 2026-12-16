@@ -126,6 +126,7 @@ class AttentionProjection(Benchmark):
 
     bitwise_verification = True
     seed = 745
+    cuda_graph = True
 
     @torch.inference_mode()
     def _setup(self, width, kind, *, vectorized=False):
@@ -154,6 +155,18 @@ class AttentionProjection(Benchmark):
         else:
             self.benchmark_query3()
             _check_projection(self.out, self.verify_query3())
+
+    def setup_panel_joint17(self):
+        self._setup(17, "in_proj_z")
+
+    def setup_panel_joint32(self):
+        self._setup(32, "in_proj_z")
+
+    def setup_panel_query17(self):
+        self._setup(17, "q_proj")
+
+    def setup_panel_query32(self):
+        self._setup(32, "q_proj")
 
     def setup_joint3(self):
         self._setup(3, "in_proj_z")
@@ -194,7 +207,8 @@ class AttentionProjection(Benchmark):
     @torch.inference_mode()
     def benchmark_joint3(self):
         # The CLI verifies one tensor. Include the copy on both sides.
-        self.out = torch.cat(self.ops.joint(self.x, self.qkv, self.w), dim=-1)
+        op = self.ops.panel if len(self.x) > 16 else self.ops.joint
+        self.out = torch.cat(op(self.x, self.qkv, self.w), dim=-1)
 
     @torch.inference_mode()
     def verify_joint3(self):
@@ -204,12 +218,19 @@ class AttentionProjection(Benchmark):
 
     @torch.inference_mode()
     def benchmark_query3(self):
-        self.out = self.w.linear(self.x)
+        if len(self.x) > 16:
+            (self.out,) = self.ops.panel(self.x, self.w)
+        else:
+            self.out = self.w.linear(self.x)
 
     @torch.inference_mode()
     def verify_query3(self):
         return _linear(self.x, self.ref)
 
+    benchmark_panel_joint17 = benchmark_panel_joint32 = benchmark_joint3
+    verify_panel_joint17 = verify_panel_joint32 = verify_joint3
+    benchmark_panel_query17 = benchmark_panel_query32 = benchmark_query3
+    verify_panel_query17 = verify_panel_query32 = verify_query3
     benchmark_joint7 = benchmark_joint16 = benchmark_joint3
     verify_joint7 = verify_joint16 = verify_joint3
     benchmark_output1 = benchmark_output8 = benchmark_query3
@@ -279,31 +300,39 @@ class PairedExperts(Benchmark):
 
 
 class LiveRows(Benchmark):
-    """Every one of the nine fields per expert assignment must match."""
+    """Every field per 8- or 32-position expert assignment must match."""
 
     bitwise_verification = True
     seed = 617
 
     @torch.inference_mode()
-    def _setup(self, active):
-        rows = [[255, 0, 1, 2, 3, i + 4, i + 68, i + 132] for i in range(64)]
+    def _setup(self, active, *, width=64, tile=8):
+        self.tile = tile
+        rows = [
+            [255, 0, 1, 2, 3, i % 64 + 4, i % 64 + 68, i % 64 + 132]
+            for i in range(width)
+        ]
         # Encode bit 63 in a signed device word without an out-of-range cast.
         bits = sum(1 << i for i in active)
-        self.live = torch.tensor(
-            [bits - (1 << 64) if bits >= (1 << 63) else bits],
-            device=self.device,
-            dtype=torch.int64,
+        self.live = (
+            None
+            if width > 64
+            else torch.tensor(
+                [bits - (1 << 64) if bits >= (1 << 63) else bits],
+                device=self.device,
+                dtype=torch.int64,
+            )
         )
         self.ids = torch.tensor(rows, device=self.device, dtype=torch.long)
         self.binding = self.kernel.front.qualify(self.ids.device)
-        jobs = [[-1] * 9 for _ in range(64 * 8)]
+        jobs = [[-1] * (tile + 1) for _ in range(width * 8)]
         by_expert = {}
         for i in active:
             for j, key in enumerate(rows[i]):
                 by_expert.setdefault(key, []).append(i * 8 + j)
         for key, places in by_expert.items():
-            for start in range(0, len(places), 8):
-                chunk = places[start : start + 8]
+            for start in range(0, len(places), tile):
+                chunk = places[start : start + tile]
                 jobs[chunk[0]][: 1 + len(chunk)] = [key, *chunk]
         self.reference = torch.tensor(jobs, device=self.device, dtype=torch.int32)
         self.benchmark_mixed64()
@@ -311,6 +340,12 @@ class LiveRows(Benchmark):
             self.out, self.reference
         ):
             raise RuntimeError("Wrong live row mapping")
+
+    def setup_tile_mask64(self):
+        self._setup([i for i in range(64) if i % 3 == 0 or i >= 32], tile=32)
+
+    def setup_tile_all128(self):
+        self._setup(range(128), width=128, tile=32)
 
     def setup_mixed64(self):
         self._setup([i for i in range(64) if i % 3 == 1 or i == 63])
@@ -320,11 +355,15 @@ class LiveRows(Benchmark):
 
     @torch.inference_mode()
     def benchmark_mixed64(self):
-        self.out = self.kernel.front._gather(self.binding, self.ids, self.live)
+        self.out = self.kernel.front._gather(
+            self.binding, self.ids, self.live, tile=self.tile
+        )
 
     def verify_mixed64(self):
         return self.reference
 
+    benchmark_tile_mask64 = benchmark_tile_all128 = benchmark_mixed64
+    verify_tile_mask64 = verify_tile_all128 = verify_mixed64
     benchmark_last64 = benchmark_mixed64
     verify_last64 = verify_mixed64
 
@@ -381,14 +420,18 @@ class FirstMaximum(Benchmark):
 
     bitwise_verification = True
     seed = 113981
+    cuda_graph = True
 
     @torch.no_grad()
-    def setup_screen4(self):
+    def _setup(self, width):
         raw = torch.randn(248320, 2048, device=self.device).mul_(0.02).bfloat16()
         raw[128:130, 0] = 16
         raw[10:12, 1] = 16
         raw[248044, 1] = raw[248046, 1] = 32
-        self.x = torch.randn(3, 2048, device=self.device, dtype=raw.dtype)
+        self.x = torch.randn(width, 2048, device=self.device, dtype=raw.dtype)
+        self.binding = self.kernel.front.qualify(self.x.device) if width > 8 else None
+        if width > 8 and self.binding is None:
+            raise RuntimeError("Missing wide Rust projection")
         self.x[:2].zero_()
         self.x[0, 0] = self.x[1, 1] = 1
         weight = self.kernel.lossless.encode(raw.view(97, 2560, 2048))
@@ -407,6 +450,15 @@ class FirstMaximum(Benchmark):
         ):
             raise RuntimeError("Ties or end-of-sequence choices changed")
 
+    def setup_screen4(self):
+        self._setup(3)
+
+    def setup_panel16(self):
+        self._setup(16)
+
+    def setup_panel32(self):
+        self._setup(32)
+
     @staticmethod
     def _choose(scores):
         x = scores.float()
@@ -417,9 +469,125 @@ class FirstMaximum(Benchmark):
 
     @torch.inference_mode()
     def benchmark_screen4(self):
-        self.scores, self.kept = self.index.masked(self.x)
+        self.scores, self.kept = self.index.masked(self.x, wide=self.binding)
         self.out = self._choose(self.scores)
 
     @torch.inference_mode()
     def verify_screen4(self):
         return self._choose(_linear(self.x, self.ref))
+
+    benchmark_panel16 = benchmark_panel32 = benchmark_screen4
+    verify_panel16 = verify_panel32 = verify_screen4
+
+
+class TiledExperts(Benchmark):
+    """A full 32-position expert job and a one-position tail share a projection."""
+
+    bitwise_verification = True
+    seed = 8163
+
+    @torch.inference_mode()
+    def _setup(self, up):
+        m, k = (1024, 2048) if up else (2048, 512)
+        mod = importlib.import_module(self.kernel.__name__ + ".exponent")
+        raw = torch.randn(256, m, k, device=self.device).mul_(0.015625).bfloat16()
+        raw[0, 0].zero_()
+        raw[255, 1, ::4] *= 2**18
+        labels = [[255, 0, 1, 2, 3, 4 + i, 48 + i, 96 + i] for i in range(33)]
+        self.ids = torch.tensor(labels, dtype=torch.long, device=self.device)
+        self.x = torch.randn(33 if up else 264, k, dtype=raw.dtype, device=self.device)
+        self.binding = mod.qualify(raw.device)
+        self.w = mod.Exponents(raw, self.binding)
+        self.reference = torch.cat(
+            [
+                torch.bmm(
+                    raw[row],
+                    (
+                        self.x[i : i + 1].expand(8, -1)
+                        if up
+                        else self.x[i * 8 : i * 8 + 8]
+                    ).unsqueeze(2),
+                ).squeeze(2)
+                for i, row in enumerate(self.ids)
+            ]
+        )
+        self.benchmark_up33()
+        _check_projection(self.out, self.reference)
+
+    def setup_up33(self):
+        self._setup(True)
+
+    def setup_down33(self):
+        self._setup(False)
+
+    @torch.inference_mode()
+    def benchmark_up33(self):
+        plan = self.kernel.front._gather(self.binding, self.ids, tile=32)
+        self.out = self.w.project(self.x, self.ids, mapped=plan)
+
+    def verify_up33(self):
+        return self.reference
+
+    benchmark_down33 = benchmark_up33
+    verify_down33 = verify_up33
+
+
+class CyclicPaths(Benchmark):
+    """Unique, exact closed paths mixed with full ties in neighboring half warps."""
+
+    bitwise_verification = True
+    seed = 1903
+
+    @torch.inference_mode()
+    def _setup(self, bits):
+        paths = 4096
+        mask = (1 << bits) - 1
+        rows = torch.arange(paths)
+        first = (rows * 13 + 7) & 15
+        symbols = (rows[:, None] * 3 + torch.arange(32) * 7) & mask
+        symbols[:, -2] = first >> bits
+        symbols[:, -1] = first & mask
+        table = torch.arange(1, 1 + (16 << bits), dtype=torch.float32)
+        scale = torch.where(torch.arange(paths // 4) % 2 == 1, -1.0, 1.0)
+        state = first
+        values = []
+        for digit in symbols.T:
+            edge = (state << bits) | digit
+            values.append(table[edge])
+            state = edge & 15
+        if not torch.equal(state, first):
+            raise RuntimeError("An expected zero-cost path is open")
+        x = torch.stack(values, 1) * scale.repeat_interleave(4)[:, None]
+        prior = torch.ones_like(x)
+        # With all costs equal, lowest predecessor and seed win.
+        prior[1::11] = 0
+        symbols[1::11] = 0
+        self.reference = symbols.byte().to(self.device)
+        self.args = (
+            x.bfloat16().to(self.device),
+            torch.ones_like(x, device=self.device),
+            prior.to(self.device),
+            scale.to(self.device),
+            table.to(self.device),
+            bits,
+        )
+        self.ring = importlib.import_module(self.kernel.__name__ + ".ring")
+        self.benchmark_w2()
+        if self.out.dtype != torch.uint8 or not torch.equal(self.out, self.reference):
+            raise RuntimeError("Changed cyclic symbols or tie order")
+
+    def setup_w2(self):
+        self._setup(2)
+
+    def setup_w3(self):
+        self._setup(3)
+
+    @torch.inference_mode()
+    def benchmark_w2(self):
+        self.out = self.ring.encode(*self.args)
+
+    def verify_w2(self):
+        return self.reference
+
+    benchmark_w3 = benchmark_w2
+    verify_w3 = verify_w2

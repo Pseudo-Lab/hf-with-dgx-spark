@@ -1,0 +1,72 @@
+"""Verify the bytes the Hub benchmark actually writes during replay on GB10."""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+import torch
+
+
+def script():
+    p = Path(__file__).resolve().parents[1] / "benchmarks" / "benchmark.py"
+    spec = importlib.util.spec_from_file_location("gb10_tests_benchmark", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+CASES = {
+    "AttentionProjection": (
+        "joint3 joint7 joint16 query3 output1 output8 "
+        "vector_joint2 vector_joint7 vector_joint16 vector_query3 vector_output1 vector_output8 "
+        "panel_joint17 panel_joint32 panel_query17 panel_query32"
+    ),
+    "FirstMaximum": "screen4 panel16 panel32",
+}
+
+
+def test_graph_workload_list():
+    mod = script()
+    observed = {}
+    for name, obj in vars(mod).items():
+        if not isinstance(obj, type) or not getattr(obj, "cuda_graph", False):
+            continue
+        assert obj.bitwise_verification
+        methods = {
+            k.removeprefix("benchmark_") for k in dir(obj) if k.startswith("benchmark_")
+        }
+        for suffix in methods:
+            assert callable(getattr(obj, "setup_" + suffix))
+            assert callable(getattr(obj, "verify_" + suffix))
+        observed[name] = methods
+    assert observed == {k: set(v.split()) for k, v in CASES.items()}
+
+
+@pytest.mark.parametrize(
+    "family,workload", [(k, s) for k, v in CASES.items() for s in v.split()]
+)
+def test_last_output_of_captured_calls(gb10, same, family, workload):
+    item = getattr(script(), family)()
+    item.device = "cuda"
+    item.kernel = gb10
+    torch.manual_seed(item.seed)
+    getattr(item, "setup_" + workload)()
+    work = getattr(item, "benchmark_" + workload)
+    gold = getattr(item, "verify_" + workload)().clone()
+    work()
+    same(item.out, gold)
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        for _ in range(3):
+            work()
+    torch.cuda.current_stream().wait_stream(stream)
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph, stream=stream):
+        for _ in range(10):
+            work()
+    for _ in range(2):
+        # A stale buffer must fail, even when the eager run was correct.
+        item.out.view(torch.uint8).fill_(255)
+        graph.replay()
+        same(item.out, gold)
