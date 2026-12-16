@@ -23,13 +23,7 @@ unsafe fn from_lane(word: u32, lane: u32) -> f32 {
 }
 
 #[inline(always)]
-unsafe fn dense<
-    const D: usize,
-    const WIDE: bool,
-    const VEC: bool,
-    const K: u32,
-    const SHARE: bool,
->(
+unsafe fn dense<const D: usize, const WIDE: bool, const VEC: bool, const K: u32>(
     x: *const u32,
     data: Data,
     dst: *mut u16,
@@ -41,25 +35,14 @@ unsafe fn dense<
     let mut acc = [0.0f32; D];
     for i in 0..K / 1024 {
         let g = row / 2 * (K / 1024) + i;
-        data.tile(g, lane, WIDE, !SHARE, |j, w| {
+        data.tile(g, lane, WIDE, true, |j, w| {
             each4!(4, t, {
                 let a = f32::from_bits(w[t] << 16);
                 let b = f32::from_bits(w[t] & 0xffff0000);
                 let q = i * 1024 + j * 128 + t as u32 * 32 + col;
                 if D == 1 {
-                    let (r0, r1) = if SHARE {
-                        // Two half-warps multiply the same input with different
-                        // rows. Each lane reads one BF16. Every lane reaches both
-                        // shuffles after the optional per-lane exponent escape.
-                        let start = i * 1024 + j * 128 + t as u32 * 32;
-                        let p = ld(x as *const u16, start + lane) as u32;
-                        (from_lane(p, col), from_lane(p, col + 16))
-                    } else {
-                        (
-                            f32::from_bits((ld(x as *const u16, q) as u32) << 16),
-                            f32::from_bits((ld(x as *const u16, q + 16) as u32) << 16),
-                        )
-                    };
+                    let r0 = f32::from_bits((ld(x as *const u16, q) as u32) << 16);
+                    let r1 = f32::from_bits((ld(x as *const u16, q + 16) as u32) << 16);
                     acc[0] += r0 * a;
                     acc[0] += r1 * b;
                 } else {
@@ -124,14 +107,7 @@ macro_rules! entry {
             dst: *mut u16,
         ) {
             let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
-            dense::<$d, $w, $v, $k, false>(
-                x,
-                Data { low, high, side },
-                dst,
-                tid / 16,
-                $m,
-                tid % 32,
-            );
+            dense::<$d, $w, $v, $k>(x, Data { low, high, side }, dst, tid / 16, $m, tid % 32);
         }
     };
 }
@@ -157,14 +133,39 @@ pub unsafe extern "ptx-kernel" fn attn_out_shared(
     dst: *mut u16,
 ) {
     let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
-    dense::<1, false, false, 4096, true>(
-        x.cast(),
-        Data { low, high, side },
-        dst,
-        tid / 16,
-        2048,
-        tid % 32,
-    );
+    let lane = tid % 32;
+    let col = tid % 16;
+    let row = tid / 16;
+    let data = Data { low, high, side };
+    let mut acc = 0.0f32;
+    // Keep this as a straight D=1 entry. Both half-warps read the
+    // same vector. All lanes reach each shfl after an optional exponent
+    // escape. No BF16 pairing or additional alignment is required.
+    for i in 0..4 {
+        let g = row / 2 * 4 + i;
+        data.tile(g, lane, false, false, |j, w| {
+            macro_rules! step {
+                ($t:literal) => {{
+                    let a = f32::from_bits(w[$t] << 16);
+                    let b = f32::from_bits(w[$t] & 0xffff0000);
+                    let base = i * 1024 + j * 128 + $t * 32;
+                    let p = ld(x, base + lane) as u32;
+                    let first = from_lane(p, col);
+                    let second = from_lane(p, col + 16);
+                    acc += first * a;
+                    acc += second * b;
+                }};
+            }
+            step!(0);
+            step!(1);
+            step!(2);
+            step!(3);
+        });
+    }
+    let y = finish(acc);
+    if col == 0 {
+        *dst.add(row as usize) = y;
+    }
 }
 
 entry!(attn_out_d1, 1, false, false, 4096, 2048);
@@ -211,7 +212,7 @@ macro_rules! joint {
             } else {
                 (Data { low, high, side }, dst, index, rows.min(8192))
             };
-            dense::<$d, $w, $v, 2048, false>(x, data, output, row, count, tid % 32);
+            dense::<$d, $w, $v, 2048>(x, data, output, row, count, tid % 32);
         }
     };
 }
