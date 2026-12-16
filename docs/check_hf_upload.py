@@ -75,7 +75,8 @@ def fixture(cases, patched):
     return code + "    }\n"
 
 
-def run(archive, cases, temp, *, patch=PATCH, make_fixture=fixture, revision=None):
+def sources(archive, temp, patch, revision):
+    """Yield the original and patched source with offline Cargo settings."""
     content = archive.read_bytes()
     digest = hashlib.sha256(content).hexdigest()
     require(digest in ARCHIVES, "Use a reviewed, pinned source archive")
@@ -101,13 +102,18 @@ def run(archive, cases, temp, *, patch=PATCH, make_fixture=fixture, revision=Non
         GIT_CEILING_DIRECTORIES=str(temp),
         CARGO_NET_OFFLINE="true",
     )
-    upload = source / "kernel-builder/src/upload.rs"
     for patched in (False, True):
         if patched:
             subprocess.run(
                 ["git", "apply", "--check", patch], cwd=source, env=env, check=True
             )
             subprocess.run(["git", "apply", patch], cwd=source, env=env, check=True)
+        yield patched, source, env
+
+
+def run(archive, cases, temp, *, patch=PATCH, make_fixture=fixture, revision=None):
+    for patched, source, env in sources(archive, temp, patch, revision):
+        upload = source / "kernel-builder/src/upload.rs"
         original = upload.read_text()
         marker = "mod tests {\n    use super::*;"
         require(original.count(marker) == 1, "Missing test module")

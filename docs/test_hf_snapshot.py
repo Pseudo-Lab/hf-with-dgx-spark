@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 import check_hf_batches as batches
+import check_hf_interrupt as interrupt
 import check_hf_snapshot as snap
 import check_hf_upload as upload
 
@@ -173,6 +174,51 @@ class SnapshotTests(unittest.TestCase):
         p.symlink_to(self.root / "elsewhere")
         with self.assertRaisesRegex(ValueError, "linked"):
             snap.package(self.folder)
+
+
+class CommitTests(unittest.TestCase):
+    """Check the loopback fixture itself with no compiler or socket required."""
+
+    def setUp(self):
+        self.delete = {"key": "deletedFile", "value": {"path": "old.py"}}
+        self.add = {"key": "file", "value": {"path": "new.py", "content": "eA=="}}
+
+    @staticmethod
+    def payload(*entries):
+        return b"\n".join(
+            json.dumps(item).encode() for item in ({"key": "header"}, *entries)
+        )
+
+    def test_stop_and_retry(self):
+        hub = interrupt.Hub({"old.py": b"retire"})
+        hub.fail = 1
+        data = self.payload(self.delete, self.add)
+        self.assertEqual(hub.commit("v1", data)[0], 400)
+        self.assertEqual(hub.files["v1"], {"old.py": b"retire"})
+        self.assertEqual(hub.commits, [])
+        hub.fail = None
+        self.assertEqual(hub.commit("v1", data)[0], 200)
+        self.assertEqual(hub.files["v1"], {"new.py": b"x"})
+        self.assertEqual(hub.commits, [("v1", 2)])
+
+    def test_reject_invalid_batch(self):
+        hub = interrupt.Hub({"old.py": b"retire"})
+        with self.assertRaisesRegex(ValueError, "Repeated path"):
+            hub.commit("v1", self.payload(self.delete, self.delete))
+        with self.assertRaisesRegex(ValueError, "Invalid batch"):
+            hub.commit("v1", self.payload(*([self.add] * 1001)))
+        self.assertEqual(hub.files["v1"], {"old.py": b"retire"})
+        self.assertEqual(hub.commits, [])
+
+    def test_changed_bytes_and_missing_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new, groups = interrupt.example(Path(tmp), [3, 4], True)
+        for complete in (old, new):
+            self.assertEqual(interrupt.broken(old, new, complete, groups), [])
+        current = new.copy()
+        current[groups[0] + "data/0000.txt"] = b"unexpected"
+        del current[groups[1] + "metadata.json"]
+        self.assertEqual(interrupt.broken(old, new, current, groups), groups)
 
 
 if __name__ == "__main__":
