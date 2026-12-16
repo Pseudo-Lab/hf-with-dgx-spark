@@ -61,3 +61,98 @@ class WideSuffix:
             if wide:
                 return wide
         return self.short.continuation(ids, budget)
+
+
+# Qwen4-35B-A3B c93e56b tokenizes each ASCII decimal digit separately
+# (15..24). A wrong proposal can only cost a verification, never an ID.
+_DIGIT = 15
+
+
+def _fields(ids):
+    """Collapse decimal strings into (value, minimum_width) pairs.
+
+    Leave a partial last field out of the pattern search. Its observed
+    digits must agree with the start of the proposal before we use it.
+    """
+    seq = []
+    digits = []
+    start = max(0, len(ids) - 192)
+    cropped = start and _DIGIT <= ids[start - 1] < _DIGIT + 10
+    for token in ids[start:]:
+        if _DIGIT <= token < _DIGIT + 10:
+            if not cropped:
+                digits.append(token)
+                if len(digits) > 9:
+                    return [], []
+            continue
+        if digits:
+            value = 0
+            for digit in digits:
+                value = 10 * value + digit - _DIGIT
+            seq.append((value, len(digits) if digits[0] == _DIGIT else 1))
+            digits = []
+        cropped = False
+        seq.append(token)
+    return seq, digits
+
+
+def _step(seq, p):
+    """Compare two preceding rows. Keep matched numbers, step changed ones."""
+    inc = {}
+    fixed = 0
+    for i in range(p):
+        a, b = seq[i - p * 2], seq[i - p]
+        if type(a) is int:
+            if a != b:
+                return None
+            fixed += 1
+        else:
+            if type(b) is int:
+                return None
+            d = b[0] - a[0]
+            if abs(d) > 64:
+                return None
+            inc[i] = d, max(a[1], b[1])
+    if fixed >= 5 and any(d for d, _ in inc.values()):
+        return inc
+    return None
+
+
+def counters(ids):
+    if len(ids) < 24:
+        return ()
+    seq, digits = _fields(ids)
+    if not any(type(item) is tuple for item in seq):
+        return ()
+    for p in range(6, min(64, len(seq) // 2) + 1):
+        inc = _step(seq, p)
+        if not inc:
+            continue
+        span = []
+        for j in range(15 + len(digits)):
+            i = j % p
+            item = seq[i - p]
+            if type(item) is int:
+                span.append(item)
+            else:
+                d, w = inc[i]
+                number = item[0] + (j // p + 1) * d
+                if not 0 <= number < 10**9:
+                    break
+                span.extend(_DIGIT + int(c) for c in str(number).zfill(w))
+            if len(span) >= 15 + len(digits):
+                if span[: len(digits)] == digits:
+                    return tuple(span[len(digits) : len(digits) + 15])
+                break
+    return ()
+
+
+class SeriesSuffix(WideSuffix):
+    """Try decimal fields before the original bounded proposal search."""
+
+    series = False
+
+    def continuation(self, ids, budget):
+        hint = counters(ids) if budget >= 15 else ()
+        self.series = bool(hint)
+        return hint or super().continuation(ids, budget)

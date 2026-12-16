@@ -465,6 +465,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--series-suffix",
+        action="store_true",
+        help="Extend repeated decimal fields before trying --wide-suffix",
+    )
+    parser.add_argument(
         "--wide-suffix",
         action="store_true",
         help="Verify up to 15 tokens from repeated output spans (--rust-mtp7, capacity 2048)",
@@ -528,6 +533,8 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.series_suffix:
+        args.wide_suffix = True
     if args.wide_suffix:
         if args.mtp != "rust7" or args.capacity != 2048:
             parser.error("--wide-suffix requires --rust-mtp7 and --capacity 2048")
@@ -629,7 +636,7 @@ def main():
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
         if args.reuse_suffix:
-            runner.enable_suffix(wide=args.wide_suffix)
+            runner.enable_suffix(wide=args.wide_suffix, series=args.series_suffix)
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
         for ids in inputs:
@@ -682,6 +689,8 @@ def main():
                     if args.wide_suffix:
                         row["wide_suffix"] = True
                         row["wide_blocks"] = runner.checked.count(15)
+                        if args.series_suffix:
+                            row["series_blocks"] = runner.series_blocks
                     row["copied_proposals"] = sum(runner.copied)
                     row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
                     row["copied_matches"] = sum(

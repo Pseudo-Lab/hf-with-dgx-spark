@@ -11,7 +11,7 @@ from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
 from .replay import _hooks, _same
 from .suffix import Suffix
-from .wide_suffix import WideSuffix
+from .wide_suffix import SeriesSuffix, WideSuffix
 
 _EOS = (248044, 248046)
 
@@ -210,6 +210,7 @@ class Stream(Decoder):
         self.predictor = None
         self._reuse_suffix = False
         self._wide_suffix = False
+        self._series = False
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -421,7 +422,7 @@ class Stream(Decoder):
         finally:
             self._only_ids = False
 
-    def enable_suffix(self, enabled=True, *, wide=False):
+    def enable_suffix(self, enabled=True, *, wide=False, series=False):
         """Allow repeated continuations from the current response only."""
         if type(enabled) is not bool or (
             enabled
@@ -432,15 +433,19 @@ class Stream(Decoder):
             raise ValueError(
                 "Load adaptive MTP7 with wide_suffix=True before enabling it"
             )
+        if type(series) is not bool or (series and not wide):
+            raise ValueError("Decimal fields require the 16-position suffix path")
+        self._series = series
         self._reuse_suffix = enabled
         self._wide_suffix = wide
 
     def _sample(self, ids, count, fixed, streamer, output_logits, replay):
-        suffix = (
-            (WideSuffix() if self._wide_suffix else Suffix())
-            if self._reuse_suffix
-            else None
-        )
+        suffix = None
+        if self._series:
+            suffix = SeriesSuffix()
+        elif self._reuse_suffix:
+            suffix = WideSuffix() if self._wide_suffix else Suffix()
+        self.series_blocks = 0
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -493,6 +498,8 @@ class Stream(Decoder):
                 guess, drafted = self.predictor.propose(take, count - offset, hint)
                 if suffix is not None:
                     self.copied.append(self.predictor.copied)
+                    if self._series and suffix.series and self.predictor.copied == 14:
+                        self.series_blocks += 1
                 self.drafted.append(drafted)
                 width = guess.size(0) + 1
             elif self.adaptive:
