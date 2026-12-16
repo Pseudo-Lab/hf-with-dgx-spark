@@ -216,6 +216,7 @@ CHECKS = (
     (LOWBIT, "index_speed_check.py", "--git"),
     (LOWBIT, "ple_check.py", "--git"),
     (LOWBIT, "h16_recode_check.py", "--git"),
+    (LOWBIT, "h16_allocation_check.py", "--git"),
 )
 
 
