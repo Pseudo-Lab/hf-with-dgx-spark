@@ -22,6 +22,7 @@ class Proposal:
     octet_suffix: bool = False
     expert_tile: int = 8
     rust_screen: bool = False
+    attn_tile: int = 16
 
     @property
     def nbytes(self):
@@ -91,6 +92,7 @@ def load_mtp(
     octet_suffix=False,
     expert_tile=8,
     rust_screen=False,
+    attn_tile=16,
 ):
     """Load the 31 native MTP tensors and a separate proposal head.
 
@@ -108,6 +110,8 @@ def load_mtp(
     With wide_suffix, rust_screen shares the grouped W4 output index.
     With double_suffix, expert_tile=32 shares lossless Rust expert
     reads across as many as 32 positions in the linked verifier.
+    attn_tile=32 shares only QKV+Z or sparse query input weights
+    across adjacent 16-row blocks. It needs double_suffix too.
     Neural proposals still stop at depth seven.
     """
     from transformers import AutoConfig
@@ -135,6 +139,12 @@ def load_mtp(
         or (expert_tile == 32 and not double_suffix)
     ):
         raise ValueError("Use expert_tile=32 only with double_suffix")
+    if (
+        type(attn_tile) is not int
+        or attn_tile not in (16, 32)
+        or (attn_tile == 32 and not double_suffix)
+    ):
+        raise ValueError("Use attn_tile=32 only with double_suffix")
     if projection_bits is not None and not (
         isinstance(projection_bits, (tuple, list))
         and len(projection_bits) == 2
@@ -186,6 +196,7 @@ def load_mtp(
         octet_suffix=octet_suffix,
         expert_tile=expert_tile,
         rust_screen=rust_screen,
+        attn_tile=attn_tile,
     )
 
 

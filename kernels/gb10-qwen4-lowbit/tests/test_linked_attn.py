@@ -1,0 +1,154 @@
+"""Causality and compatible verification graphs across adjacent 16-row tiles."""
+
+import importlib
+from types import SimpleNamespace as NS
+
+import pytest
+
+import dash_check as check
+import dash_run
+import generate
+
+
+@pytest.mark.parametrize("tiles", (2, 4, 8))
+@pytest.mark.parametrize("i", (1, 3))
+def test_projection_order(kernel, monkeypatch, i, tiles):
+    m = importlib.import_module(kernel.__name__ + ".target")
+    q = importlib.import_module(kernel.__name__ + ".qkv")
+    indexed = i == 3
+    runner = NS(prefixes={3: object()}, attention=None, tables=None)
+    layer = NS(
+        ple=None, attn_hyper_connection=None, self_attn=object(), linear_attn=object()
+    )
+    tokens = list(range(tiles))
+    xs = [p * 100 for p in tokens]
+    calls = []
+
+    def lexical(runner, layer, x, token, slab):
+        assert slab == token + 7
+        calls.append(("ple", token))
+        return x + token
+
+    def project(op, ys, query):
+        assert query == indexed and op is (
+            layer.self_attn if indexed else layer.linear_attn
+        )
+        calls.append(("panel", len(ys)))
+        return [(y * 7,) if indexed else (y * 7, y + 7) for y in ys]
+
+    monkeypatch.setattr(m.lexical, "forward", lexical)
+    monkeypatch.setattr(m, "_residual", lambda a, b, x, t: (x + 4, x + 3))
+    monkeypatch.setattr(q, "panel_parts", project)
+
+    def make(d):
+        return m._linked_inputs(
+            runner, layer, i, xs, tokens, [p + 7 for p in tokens], d
+        )
+
+    original = list(make(16))
+    assert [slot for name, slot in calls if name == "ple"] == (
+        [] if indexed else tokens
+    )
+    calls.clear()
+    rows = make(32)
+    for p, (x, y, f, proj) in enumerate(rows):
+        assert (x, y, f, None) == original[p]
+        assert proj == ((y * 7,) if indexed else (y * 7, y + 7))
+        # At most the current pair is projected ahead of the causal update.
+        assert calls.count(("panel", 2)) == p // 2 + 1
+    assert [slot for name, slot in calls if name == "ple"] == (
+        [] if indexed else tokens
+    )
+    assert len(calls) == tiles // 2 + (0 if indexed else tiles)
+
+
+def test_attention_verifier_controls():
+    options = {
+        "wide": True,
+        "series": True,
+        "double": True,
+        "quad": True,
+        "octet": True,
+        "attention": True,
+    }
+    keys = check.order(False, **options)
+    assert keys == ["octet" if tag == "A" else "attention" for tag in "ABBABAAB"]
+    for invalid in (
+        {"wide": False},
+        {"quad": False},
+        {"octet": False},
+        {"tiles": True},
+        {"panels": True},
+    ):
+        with pytest.raises(ValueError):
+            check.order(False, **{**options, **invalid})
+    experts = ["tiled_up", "tiled_down"] * 120
+    records = {
+        "octet": {"experts": experts, "attention": []},
+        "attention": {
+            "experts": experts,
+            "attention": [
+                op
+                for n in (1, 2, 4)
+                for op in (["panel_joint"] * (3 * n) + ["panel_query"] * n) * 10
+            ],
+        },
+    }
+    check.linked_panels(records)
+    records["attention"]["attention"][0] = "panel_query"
+    with pytest.raises(ValueError):
+        check.linked_panels(records)
+    active = []
+    runner = NS(
+        _rust_screen=True,
+        blocks={16: NS(expert_tile=8, attn_tile=16)},
+        enable_suffix=lambda flag, **kwargs: active.append((flag, kwargs)),
+    )
+    groups = {
+        name: {n: NS(expert_tile=32, attn_tile=tile) for n in (32, 64, 128)}
+        for name, tile in (("octet", 16), ("attention", 32))
+    }
+    for name in keys:
+        dash_run.select(runner, name, groups)
+        assert active[-1][0] and all(active[-1][1].values())
+        row = {
+            "method": name,
+            "attn_tiles": [runner.blocks[n].attn_tile for n in (16, 32, 64, 128)],
+        }
+        check.linked_widths(row)
+        row["attn_tiles"][-1] = float(row["attn_tiles"][-1])
+        with pytest.raises(ValueError):
+            check.linked_widths(row)
+
+
+def test_single_requirements(kernel):
+    opts = {
+        "batch_size": 1,
+        "capacity": 2048,
+        "rust_attn_proj": True,
+        "attn_tile": 32,
+        "mtp": "wide",
+        "double_suffix": True,
+        "rust_experts": True,
+        "dflash": None,
+        "engine": "stream",
+    }
+    generate.grouped_conditions(NS(**opts))
+    for invalid in (
+        {"batch_size": 2},
+        {"mtp": "auto"},
+        {"double_suffix": False},
+        {"rust_experts": False},
+        {"capacity": 4096},
+        {"rust_vector_attn": True},
+    ):
+        with pytest.raises(ValueError, match="attn-tile"):
+            generate.grouped_conditions(NS(**{**opts, **invalid}))
+    m = importlib.import_module(kernel.__name__ + ".target")
+    for bad in (8, 32.0, True, 32):
+        with pytest.raises(ValueError, match="panel"):
+            m.Block(None, 16, (), attn_tile=bad)
+        with pytest.raises(ValueError, match="attn_tile"):
+            kernel.load_mtp(
+                "absent", depth=7, adaptive=True, wide_suffix=True, attn_tile=bad
+            )

@@ -237,6 +237,9 @@ class Stream(Decoder):
                     draft.rust_screen
                     and (not draft.wide_suffix or self.head is None or screen_bits != 4)
                 )
+                or type(draft.attn_tile) is not int
+                or draft.attn_tile not in (16, 32)
+                or (draft.attn_tile == 32 and not draft.double_suffix)
                 or type(draft.expert_tile) is not int
                 or draft.expert_tile not in (8, 32)
                 or (draft.expert_tile == 32 and not draft.double_suffix)
@@ -325,7 +328,11 @@ class Stream(Decoder):
                         widths += (128,)
         self.blocks = {
             n: target.Block(
-                self, n, cls.taps, expert_tile=draft.expert_tile if n >= 32 else 8
+                self,
+                n,
+                cls.taps,
+                expert_tile=draft.expert_tile if n >= 32 else 8,
+                attn_tile=draft.attn_tile if n >= 32 else 16,
             )
             for n in widths
         }
