@@ -1,6 +1,6 @@
 # 4비트 예산에서 H16이 Qwen 4의 답을 얼마나 바꾸는가
 
-[같은 크기에서 배율과 부호를 다시 맞춘 결과](h16-refit.md#전체-모델에서-다시-고른-결과) · [부호 탐색과 표본 오차](parity.md) · [전체 측정표](gb10-01/parity-model/summary.csv) · [손실 비교](gb10-01/parity-model/comparisons.json) · [450문항 채점](gb10-01/parity-model/answers450/grade.csv) · [문항별 전환 집계와 검정](gb10-01/parity-model/answers450/changes.json) · [측정한 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/2ebb749be19ca5c903444f7af30486cb73477a27/kernels/gb10-qwen4-lowbit)
+[같은 크기에서 배율과 부호를 다시 맞춘 결과](h16-refit.md#전체-모델에서-다시-고른-결과) · [450문항 단일 요청 실측](h16-answers.md) · [부호 탐색과 표본 오차](parity.md) · [전체 측정표](gb10-01/parity-model/summary.csv) · [손실 비교](gb10-01/parity-model/comparisons.json) · [450문항 채점](gb10-01/parity-model/answers450/grade.csv) · [문항별 전환 집계와 검정](gb10-01/parity-model/answers450/changes.json) · [측정한 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/2ebb749be19ca5c903444f7af30486cb73477a27/kernels/gb10-qwen4-lowbit)
 
 **[H16 보정](parity.md)을 추가하면 같은 W3 대조군에 비해 WikiText-2 PPL이 7.7871에서 7.7002로 1.12% 줄었다.** 전체 평균 3.9922비트, 텍스트 평균 3.8956비트로 4비트 예산 안에 들어온다. 450개 응답에서는 원본 BF16이 306개, W3 대조군이 310개, H16이 304개를 맞혔다. H16의 답변이 원본과 토큰 하나까지 같은 경우는 168개였다. 출력 보존이 필수인 작업에는 [원본 BF16 기준 무손실 경로](public-panel.md)를 사용한다.
 

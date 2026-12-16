@@ -188,6 +188,8 @@ CHECKS = (
     (LOWBIT, "h16_margins.py", "--git"),
     (LOWBIT, "h16_margins.py", "--git", "--holdout"),
     (LOWBIT, "h16_answers_check.py", "--git", "parity-h16"),
+    (LOWBIT, "h16_answers_check.py", "--git", "ring-mid"),
+    (LOWBIT, "w3_compare.py", "--git"),
 )
 
 
