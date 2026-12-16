@@ -1,4 +1,4 @@
-"""Linear attention during verification of one to eight serial decode positions.
+"""Linear attention during verification of one to eight or sixteen decode positions.
 
 For short drafts, save the intermediate states. For deeper drafts, defer the
 recurrent write and record only the FP32 factors for the rank-one updates.
@@ -117,7 +117,8 @@ def commit(state, records, take):
     """Apply exactly the accepted prefix, without reconstructing discarded states."""
     if not (
         type(take) is int
-        and 1 <= take <= len(records) <= 8
+        and 1 <= take <= len(records)
+        and (len(records) <= 8 or len(records) == 16)
         and records.shape == (len(records), 32, 260)
         and state.shape == (1, 32, 128, 128)
         and state.dtype == records.dtype == torch.float32
@@ -133,7 +134,7 @@ def advance(qkv, ab, weight, history, state, coefficients, tables, *, defer=Fals
     """Private graph path. Coefficients and activation tables are pre-qualified."""
     n = qkv.size(0)
     if not (
-        1 <= n <= 8
+        (1 <= n <= 8 or (n == 16 and defer is True))
         and qkv.shape == (n, 1, 8192)
         and ab.shape == (n, 2, 32)
         and weight.shape == (8192, 1, 4)

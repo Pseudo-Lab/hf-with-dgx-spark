@@ -67,3 +67,31 @@ def test_median_excludes_first_token():
     assert list(dash_inputs.LIMITS) == [r["task"] for r in rows]
     for row in rows:
         assert float(row["decode_median"]) == 1.0 and float(row["wall_tok_s"]) == 0.75
+
+
+def test_wide_protocol_and_copy_lengths():
+    plan = d.order(False, wide=True)
+    assert len(plan) == 12
+    for method in ("mtp", "reuse", "wide"):
+        assert plan.count(method) == 4
+        assert sum(i for i, item in enumerate(plan) if item == method) == 22
+    with pytest.raises(ValueError):
+        d.order(True, wide=True)
+    four = [[7, 7, 7, 0]] * 3 + [[15, 15, 10, 14]]
+    stats = d.events(four, 36, 42, "wide")
+    assert stats["copied_matches"] == 9 and stats["neural_steps"] == 22
+    for method in ("mtp", "reuse", "reference"):
+        with pytest.raises(ValueError):
+            d.events(four, 36, 42, method)
+    for event in [
+        [15, 15, 10, 0],
+        [11, 11, 10, 10],
+        [15, 14, 10, 14],
+        [15, 15, 10, 13],
+    ]:
+        with pytest.raises(ValueError):
+            d.events([*four[:3], event], 36, 42, "wide")
+    with pytest.raises(ValueError):
+        d.events(four[1:], 28, 42, "wide")
+    with pytest.raises(ValueError):
+        d.events(four, 36, 40, "wide")

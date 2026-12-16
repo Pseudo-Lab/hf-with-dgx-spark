@@ -62,7 +62,9 @@ def timed(runner, source, limit, method, expected):
     )
     events = []
     if method != "reference":
-        copies = runner.copied if method == "reuse" else [0] * len(runner.accepted)
+        copies = (
+            runner.copied if method in ("reuse", "wide") else [0] * len(runner.accepted)
+        )
         events = [
             list(v)
             for v in zip(
@@ -93,7 +95,12 @@ def prepare(root, data, native):
     model = api.load_lossless(root, dense="extended")
     api.prepare_(model, rust_experts=True, rust_qkv=True, rust_attn_proj=True)
     policy = api.load_mtp(
-        root, depth=7, adaptive=True, binary=draft, projection_bits=(8, 4)
+        root,
+        depth=7,
+        adaptive=True,
+        binary=draft,
+        projection_bits=(8, 4),
+        wide_suffix=data["mode"] == "wide",
     )
     data["draft_bytes"] = policy.nbytes
     return model, api.decoder(
@@ -147,9 +154,9 @@ def run(a):
     with torch.inference_mode(), active as runner:
         observed = r.native_stamp(model, tok) if native else r.runner_stamp(runner, tok)
         study.equal(observed, base["traces"], "control traces")
-        for mode in dict.fromkeys(check.order(native)):
+        for mode in dict.fromkeys(check.order(native, wide=a.mode == "wide")):
             if not native:
-                runner.enable_suffix(mode == "reuse")
+                runner.enable_suffix(mode in ("reuse", "wide"), wide=mode == "wide")
             result = {}
             for task, inputs in cases.items():
                 result[task] = proof(model, runner, inputs, spec.LIMITS[task], native)
@@ -161,9 +168,9 @@ def run(a):
                     )
                 print("proof", mode, task, result[task]["tokens"], flush=True)
             data["proof"][mode] = result
-        for index, mode in enumerate(check.order(native)):
+        for index, mode in enumerate(check.order(native, wide=a.mode == "wide")):
             if not native:
-                runner.enable_suffix(mode == "reuse")
+                runner.enable_suffix(mode in ("reuse", "wide"), wide=mode == "wide")
             samples = {}
             for task, inputs in cases.items():
                 runner.generate(inputs.input_ids, 32, streamer=None)
@@ -181,7 +188,7 @@ def run(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=["reference", "suffix"])
+    p.add_argument("mode", choices=["reference", "suffix", "wide"])
     for name in ("root", "records", "prompts", "out"):
         p.add_argument(name, type=Path)
     run(p.parse_args())

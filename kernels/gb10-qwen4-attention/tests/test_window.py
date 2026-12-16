@@ -4,7 +4,7 @@ import pytest
 import torch
 
 
-@pytest.mark.parametrize("width", range(1, 9))
+@pytest.mark.parametrize("width", [*range(1, 9), 16])
 @torch.inference_mode()
 def test_interval_matches_serial_state(gb10, kernel, width, same):
     device = torch.device("cuda", torch.cuda.current_device())
@@ -36,13 +36,21 @@ def test_interval_matches_serial_state(gb10, kernel, width, same):
             q, k, v, a, b, before, coefficients=(*coeff, tables[1])
         )
         expected.append((c.clone(), before, y))
-    out, past = kernel.window.advance(x, ab, weights, history, initial, coeff, tables)
-    assert len(past) == width - 1
-    for j, (h, s, y) in enumerate(expected):
-        actual_h, actual_s = (history, initial) if j == width - 1 else past[j]
-        same(actual_h, h)
-        same(actual_s, s)
-        same(out[j].view_as(y), y)
+    if width <= 8:
+        out, past = kernel.window.advance(
+            x, ab, weights, history, initial, coeff, tables
+        )
+        assert len(past) == width - 1
+        for j, (h, s, y) in enumerate(expected):
+            actual_h, actual_s = (history, initial) if j == width - 1 else past[j]
+            same(actual_h, h)
+            same(actual_s, s)
+            same(out[j].view_as(y), y)
+    else:
+        with pytest.raises(ValueError):
+            kernel.window.advance(x, ab, weights, history, initial, coeff, tables)
+        history = c
+        out = torch.stack([y.reshape(32, 128) for _, _, y in expected])
     start = seed.clone()
     result, histories, records = kernel.window.advance(
         x, ab, weights, old, start, coeff, tables, defer=True

@@ -11,6 +11,7 @@ from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
 from .replay import _hooks, _same
 from .suffix import Suffix
+from .wide_suffix import WideSuffix
 
 _EOS = (248044, 248046)
 
@@ -208,6 +209,7 @@ class Stream(Decoder):
         super().__init__(model, attention, capacity)
         self.predictor = None
         self._reuse_suffix = False
+        self._wide_suffix = False
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -217,6 +219,7 @@ class Stream(Decoder):
                 type(draft) is not Proposal
                 or type(draft.depth) is not int
                 or type(draft.adaptive) is not bool
+                or type(draft.wide_suffix) is not bool
                 or draft.kind not in ("mtp", "dflash")
                 or (
                     draft.depth not in ((5, 7) if draft.kind == "mtp" else (7,))
@@ -277,6 +280,17 @@ class Stream(Decoder):
         else:
             cls = Parallel
             widths = WIDTHS if draft.adaptive else (draft.depth + 1,)
+        if draft.wide_suffix:
+            if not (
+                cls is Adaptive
+                and draft.depth == 7
+                and self.front is not None
+                and self.capacity == 2048
+            ):
+                raise ValueError(
+                    "A wide suffix needs adaptive MTP7, Rust expert routing and 2048 slots"
+                )
+            widths += (16,)
         self.blocks = {n: target.Block(self, n, cls.taps) for n in widths}
         self.block = self.blocks[widths[-1]]
         self.minimum = widths[0]
@@ -320,7 +334,17 @@ class Stream(Decoder):
             block.commit(self, take)
             _check(actual[:take], scores, "logits")
             if self.head is not None and take == width:
-                self.head.prepare(block.logits)
+                if width == 16:
+                    # Reuse the two already qualified eight-row head replays.
+                    screened = self._screen(block.logits)
+                    for fixed in (True, False):
+                        if not torch.equal(
+                            self._pick(screened, fixed, None),
+                            self._pick(scores, fixed, None),
+                        ):
+                            raise RuntimeError("Wide head changed a greedy choice")
+                else:
+                    self.head.prepare(block.logits)
             if self.position.item() != self.length or self.length != ids.size(1) + take:
                 raise RuntimeError("Unexpected rollback length")
             for (name, x), (key, y, _) in zip(
@@ -374,11 +398,17 @@ class Stream(Decoder):
             values.index_fill_(1, self.eos, -torch.inf)
         return values.argmax(-1, keepdim=True)
 
+    def _screen(self, z):
+        if z.size(0) == 16:
+            # select(8) returns the same graph-owned tensor on every replay.
+            return torch.cat((self.head.select(z[:8]).clone(), self.head.select(z[8:])))
+        return self.head.select(z)
+
     def _score(self, z):
         if self.head is None:
             return z
         if self._only_ids:
-            return self.head.select(z)
+            return self._screen(z)
         return target._linear(self.model.lm_head, z)
 
     def _step(self, token):
@@ -391,17 +421,26 @@ class Stream(Decoder):
         finally:
             self._only_ids = False
 
-    def enable_suffix(self, enabled=True):
+    def enable_suffix(self, enabled=True, *, wide=False):
         """Allow repeated continuations from the current response only."""
         if type(enabled) is not bool or (
             enabled
             and not (isinstance(self.predictor, Adaptive) and self.predictor.depth == 7)
         ):
             raise ValueError("Suffix proposals require adaptive MTP with depth seven")
+        if type(wide) is not bool or (wide and not (enabled and 16 in self.blocks)):
+            raise ValueError(
+                "Load adaptive MTP7 with wide_suffix=True before enabling it"
+            )
         self._reuse_suffix = enabled
+        self._wide_suffix = wide
 
     def _sample(self, ids, count, fixed, streamer, output_logits, replay):
-        suffix = Suffix() if self._reuse_suffix else None
+        suffix = (
+            (WideSuffix() if self._wide_suffix else Suffix())
+            if self._reuse_suffix
+            else None
+        )
         self.copied = []
         self.accepted = []
         self.checked = []

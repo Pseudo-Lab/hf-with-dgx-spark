@@ -110,6 +110,8 @@ def options(api, model, args):
     proposal = {"binary": module} if rust else {}
     if mtp_bits is not None:
         proposal["projection_bits"] = tuple(mtp_bits)
+    if getattr(args, "wide_suffix", False):
+        proposal["wide_suffix"] = True
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -440,6 +442,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--wide-suffix",
+        action="store_true",
+        help="Verify up to 15 tokens from repeated output spans (--rust-mtp7, capacity 2048)",
+    )
+    parser.add_argument(
         "--reuse-suffix",
         action="store_true",
         help="Propose repeated output spans after a matching first MTP token (--mtp-wide or --rust-mtp7)",
@@ -498,6 +505,10 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.wide_suffix:
+        if args.mtp != "rust7" or args.capacity != 2048:
+            parser.error("--wide-suffix requires --rust-mtp7 and --capacity 2048")
+        args.reuse_suffix = True
     if args.mtp == "rust7":
         if args.mtp_bits is not None and tuple(args.mtp_bits) != (8, 4):
             parser.error("--rust-mtp7 uses --mtp-bits 8 4")
@@ -595,7 +606,7 @@ def main():
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
         if args.reuse_suffix:
-            runner.enable_suffix()
+            runner.enable_suffix(wide=args.wide_suffix)
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
         for ids in inputs:
@@ -645,6 +656,9 @@ def main():
                     "text": text,
                 }
                 if args.reuse_suffix:
+                    if args.wide_suffix:
+                        row["wide_suffix"] = True
+                        row["wide_blocks"] = runner.checked.count(15)
                     row["copied_proposals"] = sum(runner.copied)
                     row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
                     row["copied_matches"] = sum(

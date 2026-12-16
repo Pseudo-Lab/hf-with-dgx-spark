@@ -16,6 +16,7 @@ class Proposal:
     depth: int
     kind: str = "mtp"
     adaptive: bool = False
+    wide_suffix: bool = False
 
     @property
     def nbytes(self):
@@ -72,7 +73,15 @@ def _compress_mtp(layer, binary, bits):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def load_mtp(root, *, depth=1, adaptive=False, binary=None, projection_bits=None):
+def load_mtp(
+    root,
+    *,
+    depth=1,
+    adaptive=False,
+    binary=None,
+    projection_bits=None,
+    wide_suffix=False,
+):
     """Load the 31 native MTP tensors and a separate proposal head.
 
     The default two-bit search can be replaced with the Hugging Face
@@ -82,7 +91,8 @@ def load_mtp(root, *, depth=1, adaptive=False, binary=None, projection_bits=None
     model has no shared projection, activation quantizer or weights.
 
     Fixed depths are 1..3. Adaptive depth 5 or 7 limits the proposal
-    length. Only shortlisted predictions can extend the draft.
+    length. Optional wide_suffix additionally prepares a 16-position
+    verification graph. Neural proposals still stop at depth seven.
     """
     from transformers import AutoConfig
     from transformers.models.qwen4_moe import modeling_qwen4_moe as m
@@ -93,6 +103,8 @@ def load_mtp(root, *, depth=1, adaptive=False, binary=None, projection_bits=None
         or (depth not in (5, 7) if adaptive else not 1 <= depth <= 3)
     ):
         raise ValueError("Use depth 1..3, or depth 5 or 7 with adaptive=True")
+    if type(wide_suffix) is not bool or (wide_suffix and not (depth == 7 and adaptive)):
+        raise ValueError("Wide suffix proposals require adaptive depth seven")
     if projection_bits is not None and not (
         isinstance(projection_bits, (tuple, list))
         and len(projection_bits) == 2
@@ -134,7 +146,11 @@ def load_mtp(root, *, depth=1, adaptive=False, binary=None, projection_bits=None
         _compress_mtp(mt.layers[0], binary, projection_bits)
     mt.rope = m.Qwen4MoeTextRotaryEmbedding(cfg).to(device)
     return Proposal(
-        mt.eval(), _draft_head(reader, device, binary), depth, adaptive=adaptive
+        mt.eval(),
+        _draft_head(reader, device, binary),
+        depth,
+        adaptive=adaptive,
+        wide_suffix=wide_suffix,
     )
 
 
@@ -147,7 +163,7 @@ class Predictor:
         self.runner = runner
         self.head = draft.head
         self.depth = draft.depth
-        self.width = draft.depth + 1
+        self.width = 16 if draft.wide_suffix else draft.depth + 1
         self.mt = draft.network
         self.layer = self.mt.layers[0]
         self.l = self.layer.self_attn
@@ -300,7 +316,7 @@ class Adaptive(Predictor):
         self.last = torch.ones_like(self.tokens[:, :1])
         self.previous = torch.zeros_like(self.h[:, :1])
         self.edge = torch.zeros_like(self.position)
-        self.guesses = self.tokens.new_zeros((self.depth, 1))
+        self.guesses = self.tokens.new_zeros((self.width - 1, 1))
         self._capture(range(self.width + 1))
 
     def propose(self, take, room, continuation=()):
@@ -316,7 +332,14 @@ class Adaptive(Predictor):
             # steps. The next call writes the entire accepted prefix.
             if (
                 i == 0
-                and 4 <= len(continuation) <= budget
+                and (
+                    4 <= len(continuation) <= budget
+                    or (
+                        len(continuation) == 15
+                        and room >= 16
+                        and self.guesses.size(0) == 15
+                    )
+                )
                 and 0.75 <= product <= 1.0
                 and self.last.item() == continuation[0]
             ):
