@@ -24,6 +24,7 @@ RUST = (
     "expert",
     "wide",
     "head-qkv",
+    "gate-kv",
 )
 CHECKED = ("lossless-plus", *RUST)
 TASKS = ("all", "kmmlu", "ko", "en")
