@@ -1,6 +1,8 @@
 """Chronological n-gram histories, filtered residuals and all rollback prefixes."""
 
 import importlib
+import math
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -86,8 +88,50 @@ def _ops(kernel):
     return front, binding, importlib.import_module(kernel.__name__ + ".ple")
 
 
+@pytest.fixture(scope="module")
+def attention():
+    from kernels import get_local_kernel
+
+    return get_local_kernel(
+        Path(__file__).resolve().parents[2] / "gb10-qwen4-attention" / "build"
+    )
+
+
+@pytest.mark.parametrize("n", [2, 4, 16])
+def test_serial_fold(gb10, same, attention, n):
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextRMSNorm
+
+    _, _, ple = _ops(gb10)
+    with torch.device("cuda"):
+        norms = [Qwen4MoeTextRMSNorm(8192, 2048).eval().bfloat16() for _ in range(3)]
+    for norm in norms:
+        norm.weight.normal_()
+    layer = SimpleNamespace(norm_key=norms[0], norm_query=norms[1], norm_conv=norms[2])
+    # A batch reduction may agree on random BF16 outputs but perturb
+    # the last rounded value written into the next token's history.
+    for i in range(16):
+        x = torch.randn(n, 1, 8192, device="cuda", dtype=torch.bfloat16)
+        y = torch.randn(n, 1, 10240, device=x.device, dtype=x.dtype)
+        if i % 2:
+            x[..., ::3] *= 2**-8
+            y[..., ::7] *= 2**6
+        z, states = ple._gate(attention, layer, x, y)
+        keys, values = y.split((8192, 2048), -1)
+        for norm, source in zip(norms, (keys, x, z), strict=True):
+            expected = torch.cat([norm(t) for t in source.split(1)])
+            same(ple._norm(attention, source, norm.weight), expected)
+        ref = []
+        for h, k, v in zip(x.split(1), keys.split(1), values.split(1), strict=True):
+            dot = (layer.norm_key(k) * layer.norm_query(h)).view(1, 1, 4, 2048)
+            score = dot.sum(-1, keepdim=True) / math.sqrt(2048)
+            gate = score.abs().clamp_min(1e-6).sqrt() * score.sign()
+            ref.append((gate.sigmoid() * v.unsqueeze(-2)).flatten(-2))
+        same(z, torch.cat(ref))
+        same(states, torch.cat([layer.norm_conv(t) for t in ref]))
+
+
 @pytest.mark.parametrize("width", [1, 2, 3, 4, 5, 6, 7, 8, 16])
-def test_capture_and_rollback(gb10, same, width):
+def test_capture_and_rollback(gb10, same, width, attention):
     from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextPLELayer
 
     front, binding, ple = _ops(gb10)
@@ -96,6 +140,10 @@ def test_capture_and_rollback(gb10, same, width):
     with torch.device("cuda"):
         layer = Qwen4MoeTextPLELayer(cfg, 1, 0).bfloat16().eval()
     ple.qualify(layer, binding)
+    with attention.integration._replace(layer.norm_conv, attention.norm.rms):
+        ple.qualify(layer, binding, attention=attention)
+        with pytest.raises(ValueError, match="frozen"):
+            ple.qualify(layer, binding)
     patterns = (
         torch.arange(65536, device="cuda", dtype=torch.int32)
         .short()
@@ -111,7 +159,11 @@ def test_capture_and_rollback(gb10, same, width):
 
     def setup(rust):
         return SimpleNamespace(
-            private=_state(cfg, windows), tables=(table,), front=binding, rust_ple=rust
+            private=_state(cfg, windows),
+            tables=(table,),
+            front=binding,
+            rust_ple=rust,
+            attention=attention,
         )
 
     fast = setup(True)
@@ -198,6 +250,10 @@ def test_bad_layout(gb10):
             torch.zeros((1, 4), device="cuda", dtype=torch.int32),
             layer.ple_embedding,
         )
+    layer.norm_conv.eps = 1e-5
+    with pytest.raises(ValueError, match="frozen"):
+        ple.qualify(layer, binding)
+    layer.norm_conv.eps = 1e-6
     layer.ple_embedding.ngram_heads_vocab_sizes[0] = 0
     with pytest.raises(ValueError, match="hash"):
         ple.qualify(layer, binding)

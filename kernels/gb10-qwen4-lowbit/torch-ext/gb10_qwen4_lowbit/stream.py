@@ -191,7 +191,11 @@ class Stream(Decoder):
         if rust_ple:
             from . import ple
 
-            ple.qualify(model.model.language_model.layers[1].ple, self.front)
+            ple.qualify(
+                model.model.language_model.layers[1].ple,
+                self.front,
+                attention=attention,
+            )
         self.prefill_bytes = (
             dense.retain_prefill(self.packed_modules, stack) if retain_prefill else 0
         )

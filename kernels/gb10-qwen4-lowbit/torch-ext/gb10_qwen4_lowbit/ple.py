@@ -27,9 +27,10 @@ def _tensor(a, device, shape, dtype):
     )
 
 
-def qualify(layer, binding):
+def qualify(layer, binding, *, attention=None):
     from transformers.models.qwen4_moe.modeling_qwen4_moe import (
         Qwen4MoeTextNGramEmbedding,
+        Qwen4MoeTextRMSNorm,
     )
 
     embedding = layer.ple_embedding
@@ -50,6 +51,23 @@ def qualify(layer, binding):
         and _tensor(embedding.layer_multipliers, device, (3,), torch.int64)
         and _tensor(embedding.ngram_heads_vocab_sizes, device, (16,), torch.int64)
         and _tensor(embedding.ngram_heads_offsets, device, (16,), torch.int64)
+        and all(
+            type(norm) is Qwen4MoeTextRMSNorm
+            and norm.eps == 1e-6
+            and norm.group_size == 2048
+            and not norm.training
+            and (
+                "forward" not in vars(norm)
+                or (
+                    attention is not None
+                    and getattr(norm.forward, "_gb10_target", None)
+                    is attention.norm.rms
+                )
+            )
+            and "_norm" not in vars(norm)
+            and _tensor(norm.weight, device, (8192,), torch.bfloat16)
+            for norm in (layer.norm_key, layer.norm_query, layer.norm_conv)
+        )
         and type(conv) is torch.nn.Conv1d
         and layer.short_conv_state_len == 9
         and conv.dilation == (3,)
@@ -110,6 +128,43 @@ def _residual(binding, all_states, weight, table, z, x):
     return out
 
 
+def _norm(attention, x, weight):
+    # ATen selects its FP32 reduction tree from the *logical* row
+    # count. The reference always has four groups, even when the
+    # speculative verifier handles 16 tokens in one invocation. Keep
+    # its 128-lane fold, including on the strided K half of (K,V).
+    out = x.new_empty(x.shape)
+    attention.norm._rms[(x.size(0) * 4,)](
+        x,
+        weight,
+        out,
+        2048,
+        128,
+        4,
+        2048,
+        x.stride(0),
+        4,
+        num_warps=4,
+        enable_fp_fusion=False,
+    )
+    return out
+
+
+def _gate(attention, layer, x, y):
+    k, v = y.split((8192, 2048), -1)
+    product = _norm(attention, k, layer.norm_key.weight) * _norm(
+        attention, x, layer.norm_query.weight
+    )
+    # The dot reduction must also have the same logical shape as
+    # _condition, including when mixed exponents nearly cancel.
+    pieces = product.view(x.size(0), 1, 4, 2048).split(1)
+    parts = [p.sum(-1, keepdim=True) for p in pieces]
+    score = (torch.cat(parts) if len(parts) > 1 else parts[0]) / math.sqrt(2048)
+    logits = score.abs().clamp_min(1e-6).sqrt() * score.sign()
+    z = (logits.sigmoid() * v.unsqueeze(-2)).flatten(-2)
+    return z, _norm(attention, z, layer.norm_conv.weight)
+
+
 def window(runner, layer, x, ids, undo):
     from .lexical import projections
 
@@ -122,6 +177,7 @@ def window(runner, layer, x, ids, undo):
     if not (
         1 <= n <= 16
         and len(undo) in (n - 1, n)
+        and _tensor(x, embedding.layer_multipliers.device, (n, 1, 8192), torch.bfloat16)
         and _tensor(ids, x.device, (n, 1), torch.long)
         and _tensor(tokens, x.device, (1, 2), torch.long)
         and _tensor(states, x.device, (1, 8192, 9), torch.bfloat16)
@@ -134,12 +190,8 @@ def window(runner, layer, x, ids, undo):
     keys = _grams(runner.front, history, embedding)
     rows = embedding.ngram_embedding(keys).view(n, 1, 2048)
     y = projections(rows, layer.key_proj.weight, layer.value_proj.weight)
-    k, v = y.split((8192, 2048), -1)
-    product = layer.norm_key(k) * layer.norm_query(x)
-    score = product.view(n, 1, 4, 2048).sum(-1, keepdim=True) / math.sqrt(2048)
-    logits = score.abs().clamp_min(1e-6).sqrt() * score.sign()
-    z = (logits.sigmoid() * v.unsqueeze(-2)).flatten(-2)
-    values = layer.norm_conv(z).view(1, n, 8192).transpose(1, 2)
+    z, normalized = _gate(runner.attention, layer, x, y)
+    values = normalized.view(1, n, 8192).transpose(1, 2)
     all_states = cache.update_conv_state(values, 1, state_idx=1, conv_kernel_size=9)
     result = _residual(
         runner.front, all_states, layer.conv1d.weight, runner.tables[0], z, x
