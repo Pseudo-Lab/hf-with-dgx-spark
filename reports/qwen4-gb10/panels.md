@@ -29,3 +29,16 @@ python -BES panel_check.py "$HEAD_OUT" --records "$RAW" --git --write
 python batch128_run.py screen "$CKPT" "$RAW" "$PRIVATE" "$HOLDOUT" "$MANY" "$BATCH128"
 python -BES batch128_check.py "$BATCH128" --many "$MANY" --records "$RAW" --holdout "$HOLDOUT" --screen --git --write
 ```
+
+## 한 요청 안에서 64개 위치를 검증하는 경우
+
+[63개 제안 방식](quad-suffix.md)과 [전문가 가중치 공유](tiled-experts.md)를 고정한다. 16개 위치에서는 기존 전문가를, 32·64개 위치에서는 최대 32개 공유를 쓴다. A는 기존 8개씩 출력층을 실행한다. B는 16개 또는 32개 위치에서 CUDA Rust로 색인을 읽고, 64개면 32개씩 두 번 실행한다. 짧은 제안은 두 방법이 같다. 63개 제안이 들어간 코드 문항의 디코딩 중앙값을 주 지표로 삼는다. 이 입력을 보고 설계했으므로 일반 질문의 개선폭으로 해석할 수 없다.
+
+두 출력 그래프를 미리 준비하고 A B B A B A A B 순서로 실행한다. [시간 측정](../../kernels/gb10-qwen4-lowbit/dash_run.py)과 [검사](../../kernels/gb10-qwen4-lowbit/dash_check.py)에서 각 입력의 초안·검증·채택·복사 토큰 수가 블록별로 일치해야 한다. 원본에 대한 전체 로짓·캐시·ID 검증과 따로, 시간 측정에서 실제 16개 이상인 출력 그래프를 통과한 위치 수를 매 문항 기록한다. 63개 중 몇 개만 채택하더라도 출력층은 입력 위치까지 64개를 계산한다. 요청 사이 접두부는 재사용하지 않는다.
+
+```bash
+python dash_run.py panels "$CKPT" "$RAW" "$RUN/llmPrompts.js" "$RUN"
+python -BES dash_check.py "$RUN" --records "$RAW" --git --panels --write
+```
+
+일반 생성 명령에서는 `--rust-mtp7 --rust-attn-proj --quad-suffix --expert-tile 32 --rust-screen`을 함께 사용한다.

@@ -31,7 +31,22 @@ SOURCES = {
 }
 
 
-def order(native, *, wide=False, series=False, double=False, quad=False, tiles=False):
+def order(
+    native,
+    *,
+    wide=False,
+    series=False,
+    double=False,
+    quad=False,
+    tiles=False,
+    panels=False,
+):
+    if panels:
+        ev.check(
+            wide and series and double and quad and not tiles and not native,
+            "Needs one tiled quad model",
+        )
+        return ["tiles" if v == "A" else "panels" for v in "ABBABAAB"]
     if tiles:
         ev.check(
             wide and series and double and quad and not native, "Needs a quad reference"
@@ -61,7 +76,7 @@ def rate(row):
 
 
 def events(rows, n, limit, method):
-    if method == "tiles":
+    if method in ("tiles", "panels"):
         method = "quad"
     remaining = limit - 1
     confirmed = 1
@@ -147,15 +162,38 @@ def captures(traces):
     )
 
 
+def panel_capture(names):
+    ev.check(names == ["tiled_up", "tiled_down"] * 80, "Unexpected panel expert graphs")
+
+
+def panel_events(row, mode):
+    expected = (
+        sum(n + 1 for _, n, _, _ in row["events"] if n in (15, 31, 63))
+        if mode == "panels"
+        else 0
+    )
+    ev.check(
+        type(row.get("wide_projected")) is int and row["wide_projected"] == expected,
+        "Wrong wide screen coverage",
+    )
+
+
 def audit(data, base, old, *, git):
     native = old is None
     tiles = data["mode"] == "tiles"
-    quad = tiles or data["mode"] == "quad"
+    panels = data["mode"] == "panels"
+    quad = tiles or panels or data["mode"] == "quad"
     double = quad or data["mode"] == "double"
     series = double or data["mode"] == "series"
     wide = series or data["mode"] == "wide"
     expected = order(
-        native, wide=wide, series=series, double=double, quad=quad, tiles=tiles
+        native,
+        wide=wide,
+        series=series,
+        double=double,
+        quad=quad,
+        tiles=tiles,
+        panels=panels,
     )
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
@@ -166,6 +204,8 @@ def audit(data, base, old, *, git):
         == (
             "reference"
             if native
+            else "panels"
+            if panels
             else "tiles"
             if tiles
             else "quad"
@@ -239,10 +279,12 @@ def audit(data, base, old, *, git):
     widths = set()
     if tiles:
         captures(data["projections"])
+    if panels:
+        panel_capture(data["projections"])
     for run in data["runs"]:
         mode = run["method"]
-        if tiles:
-            tile = 32 if mode == "tiles" else 8
+        if tiles or panels:
+            tile = 32 if panels or mode == "tiles" else 8
             ev.check(
                 run["expert_tiles"] == [8, tile, tile]
                 and all(type(k) is int for k in run["expert_tiles"]),
@@ -265,7 +307,9 @@ def audit(data, base, old, *, git):
                 "Wrong token or clock",
             )
             events(row["events"], n, spec.LIMITS[task], mode)
-            if tiles:
+            if panels:
+                panel_events(row, run["method"])
+            if tiles or panels:
                 widths.update(k + 1 for _, k, _, _ in row["events"])
             if mode in ("series", "double", "quad"):
                 blocks = row["series_blocks"]
@@ -283,7 +327,9 @@ def audit(data, base, old, *, git):
                 seen.setdefault((task, mode), row["events"]) == row["events"],
                 "Draft schedule changed",
             )
-    if tiles:
+    if panels:
+        ev.check(16 in widths, "Missing 16-row panel replay")
+    if tiles or panels:
         ev.check({32, 64} <= widths, "Missing linked graph replay")
     return proofs
 
@@ -293,7 +339,8 @@ def table(*studies):
     out = None
     for study in studies:
         tiles = study["mode"] == "tiles"
-        quad = tiles or study["mode"] == "quad"
+        panels = study["mode"] == "panels"
+        quad = tiles or panels or study["mode"] == "quad"
         double = quad or study["mode"] == "double"
         series = double or study["mode"] == "series"
         wide = series or study["mode"] == "wide"
@@ -305,6 +352,7 @@ def table(*studies):
                 double=double,
                 quad=quad,
                 tiles=tiles,
+                panels=panels,
             )
         ):
             for task, limit in spec.LIMITS.items():
@@ -342,6 +390,10 @@ def table(*studies):
                     largest = [e for e in rows[0]["events"] if e[0] == 63]
                     result["quad_blocks"] = len(largest)
                     result["quad_matches"] = sum(e[2] for e in largest)
+                if panels:
+                    result["expert_tile"] = 32
+                    result["screen"] = 32 if method == "panels" else 8
+                    result["wide_projected"] = rows[0]["wide_projected"]
                 if tiles:
                     result["expert_tile"] = 32 if method == "tiles" else 8
                 if out is None:
@@ -363,6 +415,7 @@ def main():
     extended.add_argument("--double", action="store_true")
     extended.add_argument("--quad", action="store_true")
     extended.add_argument("--tiles", action="store_true")
+    extended.add_argument("--panels", action="store_true")
     a = p.parse_args()
     base = ev.read(a.records / "reference.json")
     ev.validate(base, base)
@@ -373,9 +426,11 @@ def main():
     audit(experiment, base, ref, git=a.git)
     ev.check(experiment["mode"] == "suffix", "Expected a short-suffix trial")
     mode = "summary"
-    if a.wide or a.series or a.double or a.quad or a.tiles:
+    if a.wide or a.series or a.double or a.quad or a.tiles or a.panels:
         mode = next(
-            k for k in ("wide", "series", "double", "quad", "tiles") if getattr(a, k)
+            k
+            for k in ("wide", "series", "double", "quad", "tiles", "panels")
+            if getattr(a, k)
         )
         other = ev.read(a.folder / (mode + ".json"))
         ev.check(other["mode"] == mode, "Expected " + mode + " trial")
