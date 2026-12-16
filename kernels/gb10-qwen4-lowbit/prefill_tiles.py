@@ -1,6 +1,7 @@
 """Compare two GB10 expert layouts and two prefill implementations on the same data."""
 
 import argparse
+import importlib
 from pathlib import Path
 
 import kernels
@@ -70,8 +71,13 @@ def run(a):
     ]
     ev.check(api is not previous, "Expected two distinct HF packages")
     device = torch.device("cuda", torch.cuda.current_device())
-    binding = api.exponent.qualify(device, paired=True)
-    old = previous.exponent.qualify(device, paired=True)
+
+    # get_local_kernel loads only modules imported by the entry point.
+    def qualify(package):
+        module = importlib.import_module(package.__name__ + ".exponent")
+        return module.qualify(device, paired=True)
+
+    binding, old = qualify(api), qualify(previous)
     doc = r.environment([retrieval_check.source(k) for k in sorted(check.SOURCES)])
     doc.update(
         build={ev.HERE.name: study.experiment.check_build(ev.HERE)},
