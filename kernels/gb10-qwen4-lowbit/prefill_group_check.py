@@ -44,6 +44,8 @@ def verify_row(row, fixed, step, storage):
         and row["full"] == ev.fingerprint(expected)
         and all(type(row[k]) is int for k in ("routed", "screened", "peak_bytes"))
         and row["routed"] == 40 * len(groups)
+        and type(row["plans"]) is int
+        and row["plans"] == 40 * sum(n > 1 for n in groups)
         and row["screened"] == (batch.COUNT - 1) * many.N
         and row["peak_bytes"] > storage
         and row["groups"] == groups

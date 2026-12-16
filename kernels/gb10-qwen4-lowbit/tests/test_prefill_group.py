@@ -170,6 +170,7 @@ def test_protocol_reject_tampering():
         "group": 8,
         "full": check.ev.fingerprint(expected),
         "routed": 320,
+        "plans": 320,
         "screened": 64 * 63,
         "peak_bytes": 1000,
         "groups": [8] * 8,
@@ -179,6 +180,7 @@ def test_protocol_reject_tampering():
     for k, v in [
         ("full", "xxx"),
         ("routed", 2560),
+        ("plans", 0),
         ("screened", 1),
         ("groups", [4] * 16),
         ("group", 8.0),
@@ -186,3 +188,112 @@ def test_protocol_reject_tampering():
     ]:
         with pytest.raises(ValueError):
             check.verify_row(row | {k: v}, expected, 1, 100)
+
+
+def grouped_routes(lengths):
+    """Every request has a singleton and its own run of a selected length."""
+    labels = []
+    for j, n in enumerate(lengths):
+        chunk = torch.arange(31, 39).repeat(n, 1)
+        chunk[:, 0] = 254
+        chunk[0, 1] = 255
+        chunk[:, 2] = torch.arange(n) % 7
+        chunk[:, 3] = torch.arange(n) % 13 + 128
+        chunk[:, 4] = torch.arange(n) % 2 + 7
+        chunk[:, 5] = torch.arange(n) % 27 + 49
+        chunk[:, 6] = j + 91
+        labels.append(chunk)
+    return torch.cat(labels)
+
+
+LENGTHS = (13, 15, 16, 17, 19, 20, 21, 22, 31, 32, 33, 63, 64, 80, 81, 129)
+
+
+def test_independent_order_including_singletons_and_medium_runs(kernel):
+    scheduler = module(kernel)
+    for lengths in ((96, 100), LENGTHS, (128,) * 16, (13, 2035)):
+        ids = grouped_routes(lengths)
+        idx, counts, valid = scheduler._partition(ids, lengths)
+        assert valid
+        expected = [[] for _ in range((len(lengths) + 1) * 256)]
+        offset = 0
+        for prompt, m in enumerate(ids.split(lengths)):
+            keys, order = m.flatten().sort()
+            sizes = keys.bincount(minlength=256)
+            for expert, index in zip(keys.tolist(), order.tolist(), strict=True):
+                n = int(sizes[expert])
+                pool = n in range(2, 17) or n > 80
+                slot = expert + (0 if pool else 256 * (prompt + 1))
+                expected[slot].append(offset + index)
+            offset += keys.numel()
+        assert counts.tolist() == [len(k) for k in expected]
+        assert idx.tolist() == [i for group in expected for i in group]
+        assert sorted(idx.tolist()) == list(range(ids.numel()))
+    for bad in (-1, 256, 2**32):
+        ids[0, 0] = bad
+        assert not scheduler._partition(ids, lengths)[2]
+
+
+def test_gpu_mixed_plan_and_empty_lanes(gb10):
+    scheduler = module(gb10)
+    for lengths in ((13, 2035), LENGTHS, (128,) * 16):
+        ids = grouped_routes(lengths).cuda()
+        idx, (offsets, jobs, info, _, _) = scheduler.schedule(ids, lengths)
+        _, counts, _ = scheduler._partition(ids.cpu(), lengths)
+        assert offsets.tolist() == counts.cumsum(0).tolist()
+        want = [[] for _ in range(6)]
+        for slot, n in enumerate(counts.tolist()):
+            if n == 0:
+                continue
+            if n == 1:
+                want[0].append(slot)
+                continue
+            base = (slot % 256) + ((slot // 256) << 16)
+            if n <= 16:
+                want[1].append(base)
+                continue
+            for side, limit in enumerate((80, 32)):
+                medium = slot >= 256 and n <= limit
+                g, tile = (2, 32) if medium else (4, 64)
+                want[g + side].extend(
+                    base + 256 * step for step in range((n + tile - 1) // tile)
+                )
+        assert info == list(map(len, want)) + [ids.numel(), int(counts.max())]
+        assert [job[:m].tolist() for job, m in zip(jobs, info[:6], strict=True)] == want
+        assert len(idx) == ids.numel()
+    for bad in (-1, 256, 2**32):
+        ids[0, 0] = bad
+        with pytest.raises(ValueError):
+            scheduler.schedule(ids, lengths)
+
+
+@pytest.mark.parametrize("k,m", [(512, 2048), (2048, 1024)])
+@pytest.mark.parametrize("paired,vector", [(False, False), (True, False), (True, True)])
+def test_pooled_and_private_experts_match_separate_grouped_mm(
+    gb10, same, k, m, paired, vector
+):
+    exp = importlib.import_module(gb10.__name__ + ".exponent")
+    device = torch.device("cuda", torch.cuda.current_device())
+    weights = torch.empty((256, m, k), device=device, dtype=torch.bfloat16).normal_(
+        std=0.03
+    )
+    packed = exp.Exponents(
+        weights, gb10.front.qualify(device), paired=paired, vectorized=vector
+    )
+    ids = grouped_routes(LENGTHS).to(device)
+    data = torch.randn(ids.numel(), k, device=device, dtype=torch.bfloat16)
+    expected = torch.empty(ids.numel(), m, device=device, dtype=data.dtype)
+    start = 0
+    for prompt in ids.split(LENGTHS):
+        perm, local = gb10.kernels.schedule(prompt)
+        positions = perm + start
+        ref = torch.nn.functional.grouped_mm(
+            data[positions], weights.transpose(1, 2), offs=local[0]
+        )
+        expected[positions] = ref
+        start += prompt.numel()
+    perm, fused = module(gb10).schedule(ids, LENGTHS)
+    same(packed.grouped(data[perm], fused), expected[perm])
+    # A single sort of all requests changes the target's reduction order.
+    merged, naive = gb10.kernels.schedule(ids)
+    assert not torch.equal(packed.grouped(data[merged], naive), expected[merged])
