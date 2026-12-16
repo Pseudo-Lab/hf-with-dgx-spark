@@ -2,6 +2,8 @@
 
 [제안 패치](benchmark-bitwise.diff) · [KREW의 네 패키지](../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [장치 실행 기록](../reports/qwen4-gb10/gb10-01/hf-benchmark.json) · [기록 검사기](check_hf_benchmark.py) · [별도 빌더 검토안](hf-kernel-builder-archs.md)
 
+[GB10에서 같은 PTX가 서로 다른 FP32 잔차를 낸 사례](f32x2.md)도 이 수정안으로 검사할 수 있다.
+
 ## 어떤 차이를 찾는가
 
 [0.19.1의 검증부](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/kernels/src/kernels/_internals/cli/benchmark.py#L531)와 [개발판 검증부](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/kernels/src/kernels/_internals/cli/benchmark.py#L518)는 `torch.allclose`에 절대 허용오차 `0.01`을 준다. BF16의 1과 그 다음 표현 가능한 수 1.0078125는 이 검사를 통과한다. 무손실 커널에서 찾고 싶은 차이 중 하나다.

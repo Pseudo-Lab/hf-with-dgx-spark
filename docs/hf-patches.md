@@ -1,6 +1,6 @@
 # Hugging Face Kernels 기여 후보를 함께 검증한 결과
 
-[수정안 목록과 재현 근거](hf-snapshot.md#직접-만든-커널과-공통-도구-개선의-기여-경로) · [순서와 파일 해시 검사](check_hf_patches.py) · [검사기의 실패 조건](test_hf_patches.py) · [BF16 검사](check_hf_bitwise.py)
+[수정안 목록과 재현 근거](hf-snapshot.md#직접-만든-커널과-공통-도구-개선의-기여-경로) · [순서와 파일 해시 검사](check_hf_patches.py) · [검사기의 실패 조건](test_hf_patches.py) · [BF16·FP32 검사](check_hf_bitwise.py) · [GB10 반올림 재현](f32x2.md)
 
 **가장 먼저 검토할 후보는 [벤치마크의 선택적 비트 검사](hf-benchmark-bits.md)다.** GB10에서 같은 토큰을 생성해도 로짓 비트가 달라질 수 있다. 특히 BF16의 1.0과 1.0078125는 기본 허용오차로 같다고 판정된다. 검증을 요청한 작업만 원소별 비트를 비교하고 기존 작업의 기본값과 시간 측정 구간을 유지한다. Qwen 4에서 이 검사는 개발 및 사후 검증에 쓴다. 실제 생성 중에 토큰마다 원본을 다시 계산할 필요가 없다.
 

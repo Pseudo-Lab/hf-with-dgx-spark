@@ -20,7 +20,45 @@ def exact(out, ref):
     return _matches_reference(out, ref, bitwise=True)
 
 
+def rounding(device):
+    """Feed each recorded GB10 result through the actual candidate comparator."""
+    import json
+
+    from check_f32x2 import RECORD, validate
+
+    data = json.loads(RECORD.read_text())
+    validate(data, recorded=True)
+
+    def tensor(hex_words):
+        raw = bytearray.fromhex("".join(v for v in hex_words))
+        # Hex values specify words, without regard to host byte order.
+        return torch.tensor(
+            [
+                int.from_bytes(raw[i : i + 4], "big", signed=True)
+                for i in range(0, len(raw), 4)
+            ],
+            dtype=torch.int32,
+            device=device,
+        ).view(torch.float32)
+
+    ref = tensor(data["expected"]["separate"])
+    changed = 0
+    for entry in data["runs"]:
+        for words in entry["output"].values():
+            actual = tensor(words)
+            expected = words == data["expected"]["separate"]
+            check(
+                _matches_reference(actual, ref, bitwise=False),
+                "Tolerance control changed",
+            )
+            check(exact(actual, ref) == expected, "Wrong FP32 contraction decision")
+            changed += int(not expected)
+    check(changed == 8, "Expected five fused controls and three paired results")
+    print(f"{device} 15 FP32 comparisons / {changed} differences / OK")
+
+
 def run(device):
+    rounding(device)
     bits = torch.arange(-32768, 32768, dtype=torch.int32, device=device).to(torch.int16)
     flat = bits.view(torch.bfloat16)
     transposed = flat.view(256, 256).T
