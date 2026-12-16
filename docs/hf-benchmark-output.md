@@ -4,6 +4,27 @@
 
 **커널이 1.25를 썼는데 기준 함수가 같은 자리에 1.0을 쓰면 두 값이 같다고 판정된다.** [Hugging Face Kernels 0.19.1](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/kernels/src/kernels/_internals/cli/benchmark.py)과 [개발판 34d890f](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/kernels/src/kernels/_internals/cli/benchmark.py#L512-L520)에서 재현했다. GB10용 Qwen 4 커널은 할당 비용을 줄이기 위해 출력 버퍼를 재사용한다. 이 예제는 그런 커널의 검사 방법을 시험하려고 의도적으로 틀린 값을 넣었다. 아래의 실제 패키지 시험에서는 이 오류가 발견되지 않았다.
 
+## 실제 CLI로 두 값만 검사하기
+
+[예제 폴더](verify-buffer) 하나에 커널과 로컬 메타데이터, 벤치마크를 담았다. `kernels[benchmark]==0.19.1`과 PyTorch를 설치한 뒤 저장소 루트에서 실행한다. 계정, 가중치, GB10이나 빌더가 필요 없다. GPU가 없는 환경에서는 CPU용 PyTorch를 쓴다.
+
+```bash
+HF_HUB_OFFLINE=1 DEMO_CASE=shared kernels benchmark ./docs/verify-buffer --iterations 2 --warmup 1 --json
+```
+
+[두 값만 쓰는 커널](verify-buffer/torch-universal/__init__.py)은 `[1, 2]`를 만든다. [기준 함수](verify-buffer/benchmarks/benchmark.py)는 같은 텐서를 `[1, 1]`로 채운다. 원본 CLI는 종료 코드 0과 `"verified": true`를 반환했다. 위 명령에서 `DEMO_CASE=independent`로 바꾸면 커널이 같은 두 값을 쓰더라도 기준 함수가 새 텐서를 써서 오류를 검출했다. `DEMO_CASE=correct`는 정답을 쓰는 대조군이다.
+
+| 실행 파일 | 틀림 · 같은 버퍼 | 틀림 · 독립 버퍼 | 맞음 · 같은 버퍼 |
+| --- | --- | --- | --- |
+| 0.19.1과 34d890f 원본 | 통과 ⚠ | 거부 | 통과 |
+| 각각에 출력 보존 수정 적용 | 거부 | 거부 | 통과 |
+
+CPU와 GB10에서 각각 12번씩 실제 `kernels` 명령을 호출했다. 두 환경의 PyTorch는 `2.14.1+cpu`와 `2.14.1+cu130`이다. 로더나 백엔드 탐지 함수를 교체하지 않았다. 거부할 때는 종료 코드 1, `Verification failed for rows`, 결과 JSON 없음까지 확인했다. [검사 스크립트](verify-buffer/check.py)는 세 호출을 연달아 실행하고 성공한 출력의 소스 해시도 대조한다. 수정된 CLI가 실행 경로에 있으면 `--fixed`를 붙인다.
+
+```bash
+python3 -BES docs/verify-buffer/check.py
+```
+
 ## 설치된 패키지로 CPU에서 바로 재현하기
 
 `kernels==0.19.1`과 PyTorch, Git이 설치돼 있으면 이 저장소 루트에서 한 줄로 확인할 수 있다. Python 3.12, PyTorch `2.14.1+cu130`에서 CPU로 실행했다. 모델 가중치, GPU, Hugging Face 소스 체크아웃이나 Rust 빌드가 필요 없다.
@@ -59,6 +80,27 @@ patched   5/5   independent, same, overlap, transpose, rebind
 
 [252건의 실행 기록](../reports/qwen4-gb10/gb10-01/hf-h16-snapshot.json)에는 CLI 소스 해시와 각 작업의 검증 결과, 5회 예열 뒤 5회 측정한 시간이 있다. `--snapshot`은 저장된 기록을 검사할 때 패치 적용 여부를 구분하는 **이 저장소 검사기의 옵션**이다. 실제 `kernels benchmark` 명령은 그대로다. [재현 절차](hf-benchmark-replay.md#재현)에서 H16 커밋을 고르고 각 CLI에 이 패치를 추가한다. 기본과 재생 검사 환경에는 `benchmark-snapshot.diff`, 비트 검사를 포함한 두 환경에는 `benchmark-snapshot-exact.diff`를 **마지막 패치로** 적용한다. 기록 검사 명령에 `--h16 --replay --snapshot`을 함께 쓴다.
 
+### H16 부호 표를 포함한 67개 작업
+
+[별도 빌드의 H16Experts](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/04eeb17f4be359c1c4c5772c175f25c0a6132553/kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py#L668)는 같은 합성 W3 코드와 H16 잔차를 사용한다. 1개 또는 8개 위치에서 각각 게이트·업과 다운 투영을 실행한다. Triton, CUDA Rust 직접 계산, 64 KiB 표를 쓰는 CUDA Rust가 모두 원래 저장 순서에서 복원한 BF16 행렬의 곱과 일치해야 한다. [별도 재생 검사](../kernels/gb10-qwen4-lowbit/tests/test_hf_replay.py)는 그래프를 다시 캡처하지 않고 입력 부호를 바꾸고, 전문가 ID를 반복하거나 서로 다르게 지정한다.
+
+[전체 268건](../reports/qwen4-gb10/gb10-01/hf-h16-table.json)이 통과했다. 위 네 가지 CLI 각각에서 일반 30개와 CUDA 그래프 37개다. 표는 비트 비교와 마지막 재생 확인을 모두 켠 한 사본의 평균 시간이다. 각 작업을 다섯 번 예열하고 다섯 번 측정했다. 단위는 µs다.
+
+| 위치 수와 투영 | Triton | Rust 직접 | Rust 표 |
+| --- | ---: | ---: | ---: |
+| 1 · 게이트·업 | 175.60 | 47.95 | 47.96 |
+| 1 · 다운 | 94.64 | 24.84 | 22.93 |
+| 8 · 게이트·업 | 990.12 | 377.16 | 364.56 |
+| 8 · 다운 | 433.36 | 170.16 | 151.08 |
+
+8개 위치의 다운 투영에서는 표를 쓰면 시간이 11.21% 줄었다. [전체 모델로 순서를 번갈아 실행한 96회](../reports/qwen4-gb10/h16-table.md)에서는 이득이 이어지지 않았다. 합성 입력과 실제 전문가 배정이 다르고, 전체 모델은 표와 다른 가중치도 같은 캐시에서 읽는다. 두 시험만으로 각각의 영향을 분리할 수 없다.
+
+같은 리비전으로 KREW 네 패키지를 오프라인 모드의 로컬 Hub 캐시에서 시험했다. 파일 120개를 검사하고 Qwen 4의 생성 ID 32개와 FP32 로짓 7,946,240개를 비교해 일치를 확인했다. 체크아웃을 바꿔 실행하려면 [오프라인 캐시 검사](hf-snapshot.md)를 참고한다.
+
+```bash
+python -BES docs/check_hf_benchmark.py --h16 --table --replay --snapshot --git
+```
+
 ## 최소 재현과 회귀 검사
 
 아래 명령은 Torch와 Hugging Face Kernels 및 테스트 의존성이 설치된 환경에서 실행한다. `HF_EXT`는 해당 커밋으로 빌드한 `kernels/_rust.abi3.so`의 절대 경로다. `HF_SRC`는 34d890f의 **수정하지 않은** 소스 체크아웃이고 현재 위치는 이 저장소 루트다. 임시 디렉터리의 사본만 변경한다. 첫 검사의 예상 실패는 세 건이다. 같은 절차를 a7d7093에서도 확인했다.
@@ -103,6 +145,8 @@ python3 -BES docs/check_hf_output_records.py --checkout "$HF_SRC"
 > **Can a reference overwrite the output before benchmark verification?**
 >
 > On 0.19.1 and 34d890f, a benchmark writing `[1, 2]` passes verification if the reference fills the same output tensor with ones and returns it. Replacing `self.out` in the reference or writing into an overlapping view also hides the wrong element. With independent buffers the mismatch raises an error as expected.
+>
+> A [two-element example](verify-buffer) runs with the unmodified `kernels benchmark` command on both CPU and GB10. It includes an independent reference and a correct kernel as controls. All three cases run offline without a model or a build step.
 >
 > Would you accept saving a detached copy of the eager output before any reference calls, including reference warmup? The proposed fix keeps the comparison policy and the timing loops unchanged. It costs one temporary output and an extra synchronization outside the timers. We reproduced the issue on CPU and NVIDIA GB10 and have regression tests for the three cases.
 >

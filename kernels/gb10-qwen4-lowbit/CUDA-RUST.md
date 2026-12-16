@@ -172,6 +172,8 @@ python -BES block_check.py "$RUN/draft-blocks" --records "$raw" \
     --prior "$audit/accelerated" --git --write
 ```
 
+32,768칸을 예약하고 여러 토큰을 검증한다면 [그룹 선택기의 반올림 수정](../../reports/qwen4-gb10/index-order.md)을 포함한 어텐션 패키지를 함께 빌드하세요. 유효 길이가 2,052인 입력에서도 마지막 그룹이 바뀔 수 있습니다.
+
 ## 어떤 계산이 바뀌나
 
 | 코드 | 적용 조건과 작업 |

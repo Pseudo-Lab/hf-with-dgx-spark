@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/qwen4-gb10/gb10-01/hf-benchmark.json"
 PATCH = ROOT / "docs/benchmark-bitwise.diff"
 SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
+TABLE = "04eeb17f4be359c1c4c5772c175f25c0a6132553"
 H16 = "fa3b52ad71dda05f5f37f76f1b1ae53afa4b96a7"
 MIXERS = "2e3c250fb4680d9233b063bc8e4a6d39db76c6d2"
 PANELS = "42df56a96c07d2b470c61d124ec16a71e65d8735"
@@ -122,6 +123,13 @@ WITH_H16 = {
             "triton_down8",
         ]
     ),
+}
+
+
+WITH_TABLE = {
+    **WITH_H16,
+    "gb10-qwen4-lowbit": WITH_H16["gb10-qwen4-lowbit"]
+    + "".join(f" H16Experts.table_{k}" for k in ("up1", "down1", "up8", "down8")),
 }
 
 
@@ -272,10 +280,14 @@ def verify(
     data, history, source=SOURCE, *, hub_format=False, replay=False, snapshot=False
 ):
     cases = REPLAY_CASES if replay else HUB_CASES if hub_format else CASES
-    require(not snapshot or (source == H16 and replay), "unmeasured output check")
-    require(source not in (MIXERS, H16) or replay, "mixer or H16 replay required")
     require(
-        not replay or (source in (PANELS, MIXERS, H16) and not hub_format),
+        not snapshot or (source in (H16, TABLE) and replay), "unmeasured output check"
+    )
+    require(
+        source not in (MIXERS, H16, TABLE) or replay, "mixer or H16 replay required"
+    )
+    require(
+        not replay or (source in (PANELS, MIXERS, H16, TABLE) and not hub_format),
         "replay archive",
     )
     require(
@@ -284,9 +296,11 @@ def verify(
     )
     require(
         data["source"] == source
-        and source in (SOURCE, PROJECTIONS, ATTENTION, VECTORS, PANELS, MIXERS, H16),
+        and source
+        in (SOURCE, PROJECTIONS, ATTENTION, VECTORS, PANELS, MIXERS, H16, TABLE),
         "source",
     )
+    require(source != TABLE or snapshot, "copy actual output for table archive")
     wanted = {
         SOURCE: PACKAGES,
         PROJECTIONS: EXPANDED,
@@ -295,6 +309,7 @@ def verify(
         PANELS: WIDE,
         MIXERS: WITH_MIXER,
         H16: WITH_H16,
+        TABLE: WITH_TABLE,
     }[source]
     require(
         data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
@@ -344,7 +359,7 @@ def verify(
                     ),
                     key,
                 )
-                if source in (PANELS, MIXERS, H16) and (
+                if source in (PANELS, MIXERS, H16, TABLE) and (
                     replay or name == "gb10-qwen4-lowbit"
                 ):
                     graph = revision in (
@@ -429,6 +444,11 @@ def main():
         action="store_true",
         help="Include W3 H16 projections using Triton and Rust.",
     )
+    cli.add_argument(
+        "--table",
+        action="store_true",
+        help="Use the later H16 archive with precomputed correlations, replay and snapshot.",
+    )
     cli.add_argument("--output", type=Path)
     cli.add_argument(
         "--write",
@@ -452,8 +472,12 @@ def main():
         > 1
     ):
         cli.error("Select one benchmark archive")
+    if args.table and not (args.h16 and args.replay and args.snapshot):
+        cli.error("--table requires --h16, --snapshot and --replay")
     source = (
-        H16
+        TABLE
+        if args.table
+        else H16
         if args.h16
         else MIXERS
         if args.mixers
@@ -476,6 +500,8 @@ def main():
     if args.replay and not (args.panels or args.mixers or args.h16):
         cli.error("--replay requires --panels, --mixers or --h16")
     cases = REPLAY_CASES if args.replay else HUB_CASES if args.hub_format else CASES
+    if args.table and not args.output:
+        args.output = REPORT.with_name("hf-h16-table.json")
     if args.snapshot and not args.output:
         args.output = REPORT.with_name("hf-h16-snapshot.json")
     if args.h16 and not args.output:

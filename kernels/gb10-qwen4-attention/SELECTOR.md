@@ -34,6 +34,10 @@ BF16 입력을 FP32로 바꾼 다음 `[1, N, 4, 128] @ [1, 1, 128, ceil(N/4)]`�
 
 SDPA는 [1,024개 쿼리씩](torch-ext/gb10_qwen4_attention/passage.py) 마스크를 만듭니다. 마지막 유효 키 타일이 중간 타일로 계산되던 경우를 보존하도록 가능한 한 128개 키를 더 남깁니다. 타일 경계에서 바로 자르는 방식은 [반례 실험](../gb10-qwen4-lowbit/tile_bench.py)에서만 사용합니다.
 
+## 32K 캐시에서 여러 질의를 검증할 때
+
+8,192개 그룹을 예약한 상태에서 네 질의의 16개 행을 합치면 GB10의 FP32 행렬곱이 다른 순서로 더합니다. [마지막 그룹이 바뀌는 반례와 검사 기록](../../reports/qwen4-gb10/index-order.md)에 따라 이 형상의 내적은 최대 세 질의씩 나눕니다. 이 조건은 실제로 채운 길이와 별개입니다.
+
 ## 빌드와 재현
 
 일반 설치는 포함된 PTX를 사용합니다. 구현은 Rust의 [NVPTX 대상](https://doc.rust-lang.org/rustc/platform-support/nvptx64-nvidia-cuda.html)과 [PTX 명령](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html)을 사용합니다. CUDA 13의 `ptxas`와 아래 고정한 도구로 같은 PTX를 다시 만들 수 있습니다. 아래 명령은 이 폴더에서 실행합니다.

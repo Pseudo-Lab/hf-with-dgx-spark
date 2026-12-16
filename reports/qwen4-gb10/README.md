@@ -14,11 +14,11 @@
 
 > **전체 모델 기준 실험** · [원본과 동일한 생성 로짓을 유지한 속도](stream.md) · [정답당 시간과 첫 토큰 지연](answer-time.md) · [450문항의 출력과 정답 변화](holdout.md) · [동시 요청과 자연 종료](many-plan.md#자연-종료-비교) · [CUDA Rust 실험](rust-plan.md)
 
-> **저비트 선택** · [3·4비트 예산과 답변 품질](quantization.md) · [같은 장비에서 실행한 외부 구현](matchup.md)
+> **저비트 선택** · [3·4비트 예산과 답변 품질](quantization.md) · [같은 장비에서 실행한 외부 구현](matchup.md) · [GSQ-RCO와 W3의 저장 비용](gsq.md)
 
 > **다중 토큰 검증** · [GB10 어텐션과 전문가 커널 비교](operators.md) · [재현 절차](../../kernels/gb10-qwen4-lowbit/STREAM.md)
 
-> **전체 모델 실험** · [H16 전문가의 CUDA Rust 교차 측정](h16-mma.md) · [보정 문장 없는 H16과 W3의 품질·속도](parity-model.md) · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [2·3비트에서 가능한 순환 경로 탐색](ring-trellis.md#실제-전문가에서-추가-탐색으로-줄어든-오차) · [CUDA Rust로 2·3비트 압축 단축](ring-pairs.md#실제-40개-층에서-확인한-속도와-비트-일치) · [순환 코드의 오차를 24개 부호로 보정](residual.md#실제-전문가-행렬-80개의-오차) · [32개 보정 부호를 22비트에 저장](parity.md#패리티-보정의-실측-결과) · [비트 예산과 40개 층의 검증 계획](ring-fit3.md) · [공개 구현과 비교](community.md) · [선형·희소 어텐션과 MoE](attention.md)
+> **전체 모델 실험** · [450문항에서 W3와 H16을 외부 5개 구성과 대조](h16-answers.md) · [H16 전문가의 CUDA Rust 교차 측정](h16-mma.md) · [H16 부호 표의 전체 모델 비용](h16-table.md) · [보정 문장 없는 H16과 W3의 품질·속도](parity-model.md) · [재보정과 답변 변화](h16-refit.md#전체-모델에서-다시-고른-결과) · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [2·3비트에서 가능한 순환 경로 탐색](ring-trellis.md#실제-전문가에서-추가-탐색으로-줄어든-오차) · [CUDA Rust로 2·3비트 압축 단축](ring-pairs.md#실제-40개-층에서-확인한-속도와-비트-일치) · [순환 코드의 오차를 24개 부호로 보정](residual.md#실제-전문가-행렬-80개의-오차) · [32개 보정 부호를 22비트에 저장](parity.md#패리티-보정의-실측-결과) · [비트 예산과 40개 층의 검증 계획](ring-fit3.md) · [공개 구현과 비교](community.md) · [선형·희소 어텐션과 MoE](attention.md)
 
 > **후속 실험** · [기준값 재계산을 없앤 GB10 커널](single.md)과 [이전 비트 검사 방식](exact.md)을 비교했다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
 
