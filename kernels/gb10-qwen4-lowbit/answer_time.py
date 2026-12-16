@@ -19,7 +19,7 @@ import paired
 import response_check as response
 import rust_check as rust
 
-RUST = ()
+RUST = ("rust",)
 CHECKED = ("lossless-plus", *RUST)
 TASKS = ("all", "kmmlu", "ko", "en")
 
