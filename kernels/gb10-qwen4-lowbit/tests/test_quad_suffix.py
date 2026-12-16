@@ -4,10 +4,9 @@ import importlib
 import sys
 from types import SimpleNamespace
 
+import dash_check as check
 import pytest
 import torch
-
-import dash_check as check
 
 
 @pytest.mark.parametrize("width", [64, 128])
@@ -152,9 +151,9 @@ def test_record_needs_a_full_previous_31():
 
 
 @pytest.mark.parametrize(
-    "args", [[], ["--mtp-wide"], ["--rust-mtp7", "--capacity", "32768"]]
+    "args", [[], ["--mtp-wide"], ["--rust-mtp7", "--capacity", "32767"]]
 )
-def test_cli_needs_short_mtp(monkeypatch, args):
+def test_cli_needs_rust_mtp(monkeypatch, args):
     import generate
 
     monkeypatch.setattr(

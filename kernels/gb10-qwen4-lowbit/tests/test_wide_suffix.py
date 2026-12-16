@@ -135,11 +135,11 @@ def test_duplicate_graph_storage_keeps_both_halves(kernel):
     [
         [],
         ["--mtp-wide"],
-        ["--rust-mtp7", "--capacity", "32768"],
+        ["--rust-mtp7", "--capacity", "32767"],
         ["--rust-mtp7", "--batch-size", "3"],
     ],
 )
-def test_wide_flags_require_2048_rust_stream(monkeypatch, flags):
+def test_wide_flags_require_rust_stream(monkeypatch, flags):
     import generate
 
     monkeypatch.setattr(
@@ -148,3 +148,41 @@ def test_wide_flags_require_2048_rust_stream(monkeypatch, flags):
     with pytest.raises(SystemExit) as e:
         generate.main()
     assert e.value.code == 2
+
+
+@pytest.mark.parametrize("capacity", [2048, 4096, 8192, 16384, 32768])
+@pytest.mark.parametrize("suffix", ["--wide-suffix", "--double-suffix", "--suffix-127"])
+def test_ranked_single_stream_cli(monkeypatch, capacity, suffix):
+    import generate
+
+    class Parsed(Exception):
+        pass
+
+    def stop(*args, **kwargs):
+        raise Parsed
+
+    flags = [
+        "generate.py",
+        "not-a-model",
+        "--rust-mtp7",
+        suffix,
+        "--capacity",
+        str(capacity),
+    ]
+    if suffix != "--wide-suffix":
+        flags.extend(
+            [
+                "--expert-tile",
+                "32",
+                "--rust-attn-proj",
+                "--attn-tile",
+                "32",
+                "--rust-mixer",
+            ]
+        )
+    monkeypatch.setattr(sys, "argv", [*flags, "prompt"])
+    monkeypatch.setattr(generate.AutoTokenizer, "from_pretrained", stop)
+    monkeypatch.setattr(generate.torch, "set_num_threads", lambda n: None)
+    monkeypatch.setattr(generate.torch, "manual_seed", lambda n: None)
+    with pytest.raises(Parsed):
+        generate.main()

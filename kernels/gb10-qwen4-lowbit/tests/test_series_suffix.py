@@ -3,9 +3,8 @@
 import importlib
 import sys
 
-import pytest
-
 import dash_check as check
+import pytest
 
 
 def engine(kernel):
@@ -98,7 +97,7 @@ def test_trial_and_counts():
 
 
 @pytest.mark.parametrize(
-    "flags", [[], ["--mtp-wide"], ["--rust-mtp7", "--capacity", "32768"]]
+    "flags", [[], ["--mtp-wide"], ["--rust-mtp7", "--capacity", "32767"]]
 )
 def test_series_requires_prepared_wide_verification(monkeypatch, flags):
     import generate

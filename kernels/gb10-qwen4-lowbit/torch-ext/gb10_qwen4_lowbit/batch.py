@@ -372,11 +372,14 @@ def _layout(width):
     return tuple(parts), tuple(stripes)
 
 
-def _wide_ready(runner):
+def _wide_ready(runner, *, linked=False):
     from .exponent import Exponents
 
     if (
-        runner.capacity != 2048
+        type(linked) is not bool
+        or type(runner.capacity) is not int
+        or runner.capacity
+        not in ((2048, 4096, 8192, 16384, 32768) if linked else (2048,))
         or runner.front is None
         or not all(
             type(x) is Exponents
@@ -385,7 +388,9 @@ def _wide_ready(runner):
         )
     ):
         raise ValueError(
-            "17..128 requests require lossless Rust experts and capacity 2048"
+            "Linked verification requires lossless Rust experts"
+            if linked
+            else "17..128 requests require lossless Rust experts and capacity 2048"
         )
 
 

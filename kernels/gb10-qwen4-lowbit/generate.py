@@ -7,11 +7,11 @@ import sys
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
-import kernels
 import torch
+from plans import MIXED, UNIFORM, layout
 from transformers import AutoTokenizer
 
-from plans import MIXED, UNIFORM, layout
+import kernels
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -176,6 +176,10 @@ def options(api, model, args):
     return {"accelerated": accelerated, "draft": draft, "capacity": args.capacity}
 
 
+def _suffix_capacity(n):
+    return type(n) is int and n in (2048, 4096, 8192, 16384, 32768)
+
+
 def grouped_conditions(args):
     if getattr(args, "rust_screen", False) and (
         getattr(args, "screen_bits", None) != 4
@@ -200,7 +204,7 @@ def grouped_conditions(args):
                         args.batch_size == 1
                         and getattr(args, "double_suffix", False)
                         and args.mtp == "wide"
-                        and args.capacity == 2048
+                        and _suffix_capacity(args.capacity)
                         and getattr(args, "rust_experts", False)
                     )
                 )
@@ -223,7 +227,7 @@ def grouped_conditions(args):
                     args.batch_size == 1
                     and getattr(args, "double_suffix", False)
                     and args.mtp == "wide"
-                    and args.capacity == 2048
+                    and _suffix_capacity(args.capacity)
                 )
             )
         )
@@ -245,7 +249,7 @@ def grouped_conditions(args):
                         and getattr(args, "double_suffix", False)
                         and args.mtp == "wide"
                         and getattr(args, "rust_experts", False)
-                        and args.capacity == 2048
+                        and _suffix_capacity(args.capacity)
                     )
                 )
                 or getattr(args, "rust_paired_experts", False)
@@ -668,7 +672,7 @@ def main():
     parser.add_argument(
         "--wide-suffix",
         action="store_true",
-        help="Verify up to 15 tokens from repeated output spans (--rust-mtp7, capacity 2048)",
+        help="Verify up to 15 tokens from repeated output spans (--rust-mtp7, one request)",
     )
     parser.add_argument(
         "--reuse-suffix",
@@ -743,8 +747,8 @@ def main():
     if args.series_suffix:
         args.wide_suffix = True
     if args.wide_suffix:
-        if args.mtp != "rust7" or args.capacity != 2048:
-            parser.error("--wide-suffix requires --rust-mtp7 and --capacity 2048")
+        if args.mtp != "rust7" or not _suffix_capacity(args.capacity):
+            parser.error("--wide-suffix requires --rust-mtp7")
         args.reuse_suffix = True
     if args.mtp == "rust7":
         if args.mtp_bits is not None and tuple(args.mtp_bits) != (8, 4):

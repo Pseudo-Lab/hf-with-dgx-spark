@@ -106,3 +106,64 @@ def test_index_rollbacks(kernel, gb10, same, n):
             same(getattr(a, name), getattr(b, name))
     with pytest.raises(ValueError):
         kernel.causal.append(b, op, q, kv, ix[:, :127], angles, positions)
+
+
+@pytest.mark.parametrize("cap", [4096, 8192, 16384, 32768])
+@torch.inference_mode()
+def test_ranked_suffix_all_committed_lengths(kernel, gb10, same, cap):
+    """Try all cuts, including 7/8/9, on both sides of the ranking switch."""
+    op = SimpleNamespace(
+        q_norm=normalization(256),
+        k_norm=normalization(256),
+        indexer=SimpleNamespace(
+            q_layernorm=normalization(128),
+            k_layernorm=normalization(128),
+        ),
+    )
+    q, kv, ix = bf(16, 1, 8192), bf(16, 1024), bf(16, 640)
+    angles = bf(16, 1, 64), bf(16, 1, 64)
+    ix[::2, 512::4] = -0.0
+    kv[1::2, 1::16] = 0.0
+    buf, ref = (kernel.bounded.Prefix(q.device, cap) for _ in range(2))
+    for start in (2045, 2046, cap - 17, cap - 16):
+        for name in ("keys", "values", "tail", "groups"):
+            x = getattr(ref, name)
+            x.normal_()
+            if name == "tail":
+                x[:, start % 4 :] = 0.0
+            if name == "groups" and start == cap - 17:
+                x.copy_(x[:, :16].repeat(1, cap // 64, 1))
+            getattr(buf, name).copy_(x)
+        positions = start + torch.arange(16, device=q.device)
+
+        def append(prefix, sel, positions=positions):
+            return kernel.causal.append(
+                prefix,
+                op,
+                q[sel],
+                kv[sel],
+                ix[sel],
+                tuple(a[sel] for a in angles),
+                positions[sel],
+            )
+
+        actual, tails, keys = append(buf, slice(None))
+        for j in range(16):
+            y, tail, key = append(ref, slice(j, j + 1))
+            same(actual[j : j + 1], y)
+            same(tails[j : j + 1], tail)
+            same(keys[j : j + 1], key)
+            same(tail, ref.tail)
+            live = (start + j) // 4
+            recovered = buf.groups[:, : live + 1].clone()
+            recovered[:, live:] = keys[j : j + 1]
+            same(recovered, ref.groups[:, : live + 1])
+        for name in ("keys", "values", "tail", "groups", "unsafe"):
+            same(getattr(buf, name), getattr(ref, name))
+    # Reject widths which would otherwise be silently truncated to 16.
+    with pytest.raises(ValueError):
+        append(buf, slice(0, 15))
+    with pytest.raises(ValueError):
+        kernel.causal.append(
+            buf, op, q, kv, ix[:, :128].contiguous(), angles, positions
+        )

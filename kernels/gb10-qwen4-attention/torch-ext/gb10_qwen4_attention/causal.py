@@ -153,7 +153,7 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
     n = raw_query.size(0)
     ranked = prefix.keys.size(-2) > CAPACITY
     if not (
-        (1 <= n <= 8 or (n == 16 and not ranked))
+        (1 <= n <= 8 or n == 16)
         and raw_query.shape == (n, 1, 8192)
         and kv.shape == (n, 1024)
         and index.shape == (n, 640 if ranked else 128)
@@ -167,6 +167,24 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
         )
     ):
         raise ValueError("Expected contiguous GB10 queries, projections and positions")
+    if ranked and n == 16:
+        # Keep the indexer and sparse softmax within their tested width.
+        # The next half consumes the live (possibly partial) 4-token group
+        # and tail written by the first. Keep the 16 per-position copies
+        # for any subsequent rollback. Never pad a ranked query with zeros.
+        parts = [
+            append(
+                prefix,
+                op,
+                raw_query[sl],
+                kv[sl],
+                index[sl],
+                tuple(t[sl] for t in angles),
+                positions[sl],
+            )
+            for sl in (slice(0, 8), slice(8, 16))
+        ]
+        return tuple(torch.cat(fields, dim=0) for fields in zip(*parts, strict=True))
     q, gate = raw_query.view(n, 1, 16, 512).chunk(2, -1)
     k, v = kv.view(n, 2, 2, 256).unbind(1)
     q = norm._rotary(q, op.q_norm.weight, *angles, False, serial=True)
