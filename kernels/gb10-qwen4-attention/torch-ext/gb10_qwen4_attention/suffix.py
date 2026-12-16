@@ -13,10 +13,10 @@ _mode = ContextVar("observe_sparse_decode", default=None)
 
 
 @contextmanager
-def observe(*, prior=False, split=False, stripes=None):
+def observe(*, prior=False, split=False, stripes=None, previous=False, gathered=None):
     """Track graph construction only. There are no host callbacks on replay."""
     calls = []
-    marker = _mode.set((prior, calls, split, stripes))
+    marker = _mode.set((prior, calls, split, stripes, previous, gathered))
     try:
         yield calls
     finally:
@@ -62,7 +62,15 @@ def attend(q, k, v, positions, mask, unsafe, *, striped=False):
     return result
 
 
-def _apply(f, q, k, v, positions, mask, unsafe, *, striped=False):
+def _gather_width(cap, striped):
+    """Use a compact list of four-key groups on long striped caches."""
+    mode = _mode.get()
+    if not striped or (mode and mode[4]):
+        return 0
+    return {16384: 4, 32768: 2}.get(cap, 0)
+
+
+def _apply(f, q, k, v, positions, mask, unsafe, *, striped=False, verify_width=None):
     d, cap = mask.shape
     # Keep FP32 tiles hot across both the value product and ordered sum.
     # Choose from the reservation (never synchronise the GPU for a length).
@@ -71,6 +79,16 @@ def _apply(f, q, k, v, positions, mask, unsafe, *, striped=False):
     # two-row inner slices at large capacities. Do not combine masks
     # across queries, even if the four-token group IDs agree.
     read = watch.choose(q, unsafe, mask, positions, False)
+    gather = _gather_width(cap, striped) if verify_width is None else verify_width
+    if gather and (
+        not striped
+        or gather not in (2, 4)
+        or not read.is_contiguous()
+        or read.data_ptr() % 4
+    ):
+        raise ValueError(
+            "Gathered attention requires four-byte aligned fresh flags and striped K"
+        )
     output = torch.empty_like(q)
     for i in range(0, d, width):
         part = slice(i, i + width)
@@ -84,11 +102,12 @@ def _apply(f, q, k, v, positions, mask, unsafe, *, striped=False):
             read[part],
             output[part],
             striped=striped,
+            gather=gather,
         )
     return output
 
 
-def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False):
+def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False, gather=0):
     d, cap = mask.shape
     rows = cap // 128
     logits = q.new_empty((d, 16, cap), dtype=torch.float32)
@@ -98,10 +117,17 @@ def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False):
     maxima = torch.empty_like(scales)
     partial = logits.new_empty((d, rows, 16, 256))
     alpha = logits.new_empty((d, 16))
+    if gather:
+        name = f"query_gather{gather}"
+        mark = _mode.get()
+        if cap >= 16384 and mark and mark[5] is not None:
+            mark[5].append((cap, d, gather))
+    else:
+        name = "query_striped" if striped else "query_tiles"
     membership._launch(
-        f["query_striped" if striped else "query_tiles"],
-        rows,
-        128,
+        f[name],
+        d if gather else rows,
+        32 * gather if gather else 128,
         q,
         k,
         mask,
@@ -110,7 +136,7 @@ def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False):
         logits,
         peaks,
         rows=2,
-        planes=d,
+        planes=rows if gather else d,
     )
     segmented._prefix[(16, d)](
         peaks, maxima, positions, cap, num_warps=4, enable_fp_fusion=False
@@ -167,7 +193,10 @@ def check(device, generator, *, striped=False):
         if striped:
             physical = torch.empty_like(k)
             watch._write(physical, k)
-        got = _apply(f, q, physical, v, pos, mask, unsafe, striped=striped)
-        if not torch.equal(got.view(torch.int16), expected.view(torch.int16)):
-            return False
+        for size in (0, 2, 4) if striped else (0,):
+            got = _apply(
+                f, q, physical, v, pos, mask, unsafe, striped=striped, verify_width=size
+            )
+            if not torch.equal(got.view(torch.int16), expected.view(torch.int16)):
+                return False
     return True

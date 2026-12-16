@@ -6,7 +6,7 @@ import pytest
 import ranked_panel_check as p
 
 
-@pytest.mark.parametrize("mode", ["index", "mixer", "striped"])
+@pytest.mark.parametrize("mode", ["index", "mixer", "striped", "gather"])
 def test_same_decoder(monkeypatch, mode):
     import ranked_panel_run as run
 
@@ -15,12 +15,16 @@ def test_same_decoder(monkeypatch, mode):
     def prepare(root, plan, native, **kwargs):
         assert root == "model" and kwargs == {"capacity": 32768, "packages": packages}
         assert not native and plan["mode"] == "mixer"
+        assert plan.get("striped", False) is (mode == "gather")
         plan["draft_bytes"] = 987
         return "text", "decoder", None
 
     monkeypatch.setattr(run.dash, "prepare", prepare)
     data = {"mode": mode}
-    assert run.prepare("model", data, 32768, packages) == ("text", "decoder")
+    assert run.prepare("model", data, 32768, packages, gather=mode == "gather") == (
+        "text",
+        "decoder",
+    )
     assert data == {"mode": mode, "draft_bytes": 987}
 
 
@@ -202,3 +206,42 @@ def test_striped_handoff():
         assert runner._captured_striped_k is current
         assert all(buf.striped is current for buf in buffers.values())
         assert before == [buf.keys for buf in buffers.values()]
+
+
+@pytest.mark.parametrize(
+    "cap,partial", [(16384, [90, 4050, 30]), (32768, [120, 4080, 0])]
+)
+def test_gathered_counts(cap, partial):
+    import ranked_panel_run as run
+
+    active = [30] * 8 + [450]
+    assert p.inner(cap, zip(p.WIDTHS, active, strict=True)) == partial
+    count = 4 if cap == 16384 else 2
+    rows = [(cap, width, count) for width, n in enumerate(partial, 1) for _ in range(n)]
+    assert run.gather_counts(cap, rows) == partial
+    with pytest.raises(ValueError):
+        run.gather_counts(cap, [*rows, (cap, 1, 6 - count)])
+    record = {
+        k: {side: list(active) for side in p.GATHER}
+        for k in ("attention", "striped", "index")
+    }
+    record["gathered"] = {"striped": [0] * 3, "gather": partial}
+    p.gather_placement(record, cap)
+    for key in record:
+        for name in p.GATHER:
+            for i in range(len(record[key][name])):
+                data = copy.deepcopy(record)
+                data[key][name][i] += 1
+                with pytest.raises(ValueError, match="Missing gather"):
+                    p.gather_placement(data, cap)
+    with pytest.raises(ValueError, match="long"):
+        p.gather_placement(record, 8192)
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [(True, True, False), (True, False, True), (False, True, True), (False, False, 1)],
+)
+def test_one_experiment(flags):
+    with pytest.raises(ValueError, match="one feature"):
+        p.feature(*flags)

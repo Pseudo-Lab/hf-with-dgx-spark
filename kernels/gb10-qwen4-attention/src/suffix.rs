@@ -198,6 +198,159 @@ unsafe fn query<const STRIPED: bool>(
     }
 }
 
+#[inline(always)]
+unsafe fn ballot32(test: bool) -> u32 {
+    let bits: u32;
+    asm!("{{.reg .pred a;setp.ne.u32 a,{x},0;vote.sync.ballot.b32 {v},a,0xffffffff;}}",v=out(reg32)bits,x=in(reg32)test as u32,options(nostack));
+    bits
+}
+
+#[inline(always)]
+// One CTA covers one tile of 128 keys, one KV head and one query.
+// The private launcher supplies W full warps and a grid of (queries, 2, tiles).
+// read is a newly allocated torch.bool array. Only the ballot reads four
+// consecutive bytes at a time. The source always starts on a 4-byte boundary.
+// The score layout and the FP32 maximum stride use the actual prefix length.
+unsafe fn gathered<const W: u32>(
+    q: *const u32,
+    k: *const u32,
+    mask: *const u8,
+    read: *const u8,
+    p: *const i64,
+    out: *mut f32,
+    peaks: *mut f32,
+) {
+    let j = _block_idx_x();
+    let tile = _block_idx_z();
+    let nt = _grid_dim_z();
+    let g = _block_idx_y();
+    let cap = nt * 128;
+    let n = *p as u32 + j + 1;
+    let m = (n + 127) / 128;
+    if tile >= m {
+        return;
+    }
+    let lane = _thread_idx_x() % 32;
+    let w = _thread_idx_x() / 32;
+    let u = lane / 4;
+    let r = lane % 4;
+    let sh: u32;
+    asm!("{{.shared .align 16 .b8 temp[4352];mov.u32 {p},temp;}}",p=out(reg32)sh,options(nostack));
+    // First 128 bytes hold up to 32 group offsets. Eight 132-float rows
+    // follow. Four padding floats per head stagger the two-head stores.
+    let base = sh + 128;
+    let lo = tile * 128;
+    let flags = read.add((j * cap + lo) as usize);
+    let live = *(flags as *const u32).add(lane as usize) != 0;
+    let all = ballot32(live);
+    // A flag may come from a non-finite K/V or a dangerous query even
+    // when the additive mask is -inf. Include the whole four-key group
+    // in the ballot if it contains any such row, then check each byte.
+    if w == 0 && live {
+        let rank = (all & ((1u32 << lane) - 1)).count_ones();
+        st(sh + rank * 4, lane * 4);
+    }
+    {
+        for h in 0..(8 / W) {
+            let pos = base + (h * W + w) * 528 + lane * 4;
+            e4!(b, {
+                st(pos + b as u32 * 128, f32::NEG_INFINITY.to_bits());
+            });
+        }
+    }
+    barrier();
+    let count = all.count_ones();
+    // Four groups supply the 16 rows of each m16n8k8 operation.
+    // Rearrange independent rows, preserving all 32 steps in K order.
+    let mut block = w * 4;
+    while block < count {
+        let first = block + u / 4;
+        let second = first + 2;
+        let a = if first < count {
+            ld(sh + first * 4) + u % 4
+        } else {
+            0
+        };
+        let b = if second < count {
+            ld(sh + second * 4) + u % 4
+        } else {
+            0
+        };
+        let r0 = first < count && *flags.add(a as usize) != 0;
+        let r1 = second < count && *flags.add(b as usize) != 0;
+        let row = j * 16 + g * 8 + u;
+        let off = g * cap + lo;
+        let mut acc = [0f32; 4];
+        e8!(c, {
+            let qq = stripe(q, row, r, c as u32);
+            let aa = if r0 {
+                keys::<true>(k, off + a, r, c as u32)
+            } else {
+                [0u32; 4]
+            };
+            let bb = if r1 {
+                keys::<true>(k, off + b, r, c as u32)
+            } else {
+                [0u32; 4]
+            };
+            e4!(d, {
+                acc = mma8(aa[d], bb[d], qq[d], acc);
+            });
+        });
+        e2!(s, {
+            let i = if s == 0 { a } else { b };
+            let valid = if s == 0 { r0 } else { r1 };
+            if valid {
+                let active = *mask.add((j * cap + lo + i) as usize) != 0;
+                e2!(h, {
+                    let raw = transform(acc[s * 2 + h], active, lo + i < n);
+                    st(base + (2 * r + h as u32) * 528 + i * 4, raw.to_bits());
+                });
+            }
+        });
+        block += 4 * W;
+    }
+    barrier();
+    // Copy the entire tile back in time order. Each lane seeds its
+    // maximum with -inf, matching the dense reduction for NaN inputs.
+    for z in 0..(8 / W) {
+        let h = z * W + w;
+        let index = j * nt * 16 + (g * 8 + h) * m + tile;
+        let mut v = f32::NEG_INFINITY;
+        e4!(b, {
+            let i = lane + 32 * b as u32;
+            let raw = f32::from_bits(ld(base + h * 528 + i * 4));
+            *out.add((index * 128 + i) as usize) = raw;
+            v = peak(v, raw);
+        });
+        v = peak(v, flip::<1>(v));
+        v = peak(v, flip::<2>(v));
+        v = lane_max(v);
+        if lane == 0 {
+            *peaks.add(index as usize) = v;
+        }
+    }
+}
+
+macro_rules! gather {
+    ($name:ident, $warps:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            q: *const u32,
+            k: *const u32,
+            mask: *const u8,
+            read: *const u8,
+            p: *const i64,
+            scores: *mut f32,
+            peaks: *mut f32,
+        ) {
+            gathered::<$warps>(q, k, mask, read, p, scores, peaks);
+        }
+    };
+}
+gather!(query_gather2, 2);
+gather!(query_gather4, 4);
+
 // Match the four 32-key warp sums before rounding probabilities to
 // BF16. Each warp then owns 64 columns and reads all four warp slices.
 #[no_mangle]
