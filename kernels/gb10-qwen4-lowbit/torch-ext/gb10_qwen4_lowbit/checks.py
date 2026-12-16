@@ -84,6 +84,7 @@ def _check(
     trellis=False,
     cyclic=False,
     scheme=None,
+    h16_table=False,
 ):
     _dispatch(device)
     gen = torch.Generator(device=device).manual_seed(919)
@@ -157,7 +158,7 @@ def _check(
                 if scheme is not None:
                     from . import hproj
 
-                    hproj.transform(w)
+                    hproj.transform(w, table=h16_table)
                 else:
                     (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
                 _same(w.reference(), ref)
@@ -199,6 +200,7 @@ def qualify(
     trellis=False,
     cyclic=False,
     scheme=None,
+    h16_table=False,
 ):
     if not supported(device):
         raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
@@ -221,6 +223,12 @@ def qualify(
         ):
             raise ValueError("Use a 128-wide cyclic projection for parity weights")
         key = (*key, scheme)
+    if type(h16_table) is not bool or (
+        h16_table and not (fragments and scheme == "h16")
+    ):
+        raise ValueError("The H16 table requires W3 H16 fragments")
+    if h16_table:
+        key = (*key, True)
     with _LOCK:
         if key not in QUALIFIED:
             _check(*key)

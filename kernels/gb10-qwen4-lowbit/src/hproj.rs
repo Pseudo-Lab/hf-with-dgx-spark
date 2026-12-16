@@ -9,12 +9,14 @@
 //! the route mode. The private scheduler assigns each live position
 //! to exactly one job, with eight int32 positions after each expert.
 //! Ordinary routing uses int64 expert IDs and one job per slot.
+//! ph_* requires a dictionary of 2048 halfwords, pw_* an aligned
+//! 16384-word read-only table of packed H16 row distances.
 
 use super::experts::{bf, mma};
 use super::refine::{basis, diagonal, half};
 use super::ring::{add, mul};
 use super::{ld, pack, parity};
-use core::arch::nvptx::*;
+use core::arch::{asm, nvptx::*};
 
 #[derive(Copy, Clone)]
 struct Panel {
@@ -29,7 +31,7 @@ struct Panel {
 }
 impl Panel {
     #[inline(always)]
-    unsafe fn load(
+    unsafe fn load<const TABLE: bool>(
         low: *const u32,
         high: *const u32,
         scale: *const u16,
@@ -49,7 +51,17 @@ impl Panel {
         let step = half(ld(scale, group));
         let mag = f32::from_bits(step.to_bits() & 0x7fffffff);
         let gain = mul(
-            mul(mag, if mode == 0 { 1. / 64. } else { 1. / 512. }),
+            // Direct rows use coefficients ±8 with TABLE instead of ±1.
+            // 8x the coefficient and 1/8 the gain are exact for all
+            // finite half scales and columns, including subnormals.
+            mul(
+                mag,
+                if mode == 0 && !TABLE {
+                    1. / 64.
+                } else {
+                    1. / 512.
+                },
+            ),
             (c >> 28) as f32,
         );
         Self {
@@ -74,12 +86,95 @@ impl Panel {
             (self.sym[(i / 5) as usize] >> (6 * (i % 5))) & 63
         }
     }
+    // For a length-32 word [u,v], Walsh coefficients are obtained by
+    // adding/subtracting the length-16 transforms. Each lookup provides
+    // four distances in 0..16 instead. Adjacent bytes never carry/borrow.
     #[inline(always)]
-    unsafe fn values(&self, book: *const u32, code: u32, cols: u32, i: u32, l: u32) -> u32 {
+    unsafe fn distances<const TABLE: bool>(
+        &self,
+        slot: u32,
+        l: u32,
+        table: *const u16,
+    ) -> [u32; 2] {
+        if !TABLE {
+            return [parity::h16(self.a, self.b, self.c, slot, table), 0];
+        }
+        let code = match slot {
+            0 => self.a,
+            1 => self.b,
+            2 => self.c,
+            _ => (self.a >> 22) | ((self.b >> 22) << 10) | (((self.c >> 22) & 3) << 20),
+        };
+        let direct = self.mode == 0;
+        let base = (if direct { 8192 } else { 0 }) + l;
+        let a = ld(table.cast::<u32>(), base + (code & 2047) * 4);
+        let b = ld(table.cast::<u32>(), base + ((code >> 11) & 2047) * 4);
+        if direct {
+            [a, b]
+        } else {
+            [a + b, a + 0x10101010 - b]
+        }
+    }
+    #[inline(always)]
+    unsafe fn values<const TABLE: bool>(
+        &self,
+        book: *const u32,
+        code: [u32; 2],
+        cols: u32,
+        i: u32,
+        l: u32,
+    ) -> u32 {
         let pos = (self.digit(i) << 4) | (self.digit((i + 15) & 15) >> 2);
         let x = ld(book, pos);
         let c0 = half(cols as u16);
         let c1 = half((cols >> 16) as u16);
+        if TABLE {
+            // Keep the two BF16 roundings. In SM121 driver JITs the
+            // consecutive packed mul/add in the correction can contract.
+            // Split one of them into explicit scalar RN instructions.
+            let j = (i % 4) * 8 + l * 2;
+            let pair = code[(i / 2 % 2) as usize] >> (16 * (i % 2));
+            let flip = self.diag >> j;
+            let first = pair & 255;
+            let second = (pair >> 8) & 255;
+            let a = if flip & 1 != 0 { 32 - first } else { first };
+            let b = if flip & 2 != 0 { 32 - second } else { second };
+            let f0 = 8388640.0 - f32::from_bits(0x4b000000 + 2 * a);
+            let f1 = 8388640.0 - f32::from_bits(0x4b000000 + 2 * b);
+            let out: u32;
+            asm!("{{ .reg .b64 a,c,s,p,r,b,step;",
+             ".reg .b32 x0,x1,y0,y1,base,z0,z1,sum;",
+             ".reg .b16 l0,l1;",
+             ".reg .pred disable;",
+             "mov.b32 {{l0,l1}},{x};",
+             "cvt.f32.f16 x0,l0;",
+             "cvt.f32.f16 x1,l1;",
+             "mov.b64 a, {{x0,x1}};",
+             "mov.b64 c, {{{c0},{c1}}};",
+             "mov.b64 s, {{{f0},{f1}}};",
+             "mov.b64 step, {{{scale},{scale}}};",
+             "mul.rn.f32x2 p,a,step;",
+             "mul.rn.f32x2 p,p,c;",
+             "mul.rn.f32x2 r,s,c;",
+             "mov.b64 {{x0,x1}},r;",
+             "mul.rn.f32 x0,x0,{gain};",
+             "mul.rn.f32 x1,x1,{gain};",
+             "mov.b64 r, {{x0,x1}};",
+             "mov.b64 {{y0,y1}},p;",
+             "cvt.rn.bf16x2.f32 base,y1,y0;",
+             "shl.b32 z0,base,16; and.b32 z1,base,0xffff0000;",
+             "mov.b64 b, {{z0,z1}};",
+             "add.rn.f32x2 p,b,r;",
+             "mov.b64 {{y0,y1}},p;",
+             "cvt.rn.bf16x2.f32 sum,y1,y0;",
+             "setp.eq.f32 disable,{gain},0f00000000;",
+             "selp.b32 {out},base,sum,disable; }}",
+             x=in(reg32)x,c0=in(reg32)c0,c1=in(reg32)c1,
+             f0=in(reg32)f0,f1=in(reg32)f1,gain=in(reg32)self.gain,scale=in(reg32)self.step,
+             out=out(reg32)out,options(nomem,nostack,pure));
+            return out;
+        }
+        let code = code[0];
         let base = pack(
             mul(mul(half(x as u16), self.step), c0),
             mul(mul(half((x >> 16) as u16), self.step), c1),
@@ -101,7 +196,7 @@ impl Panel {
 }
 
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32>(
+unsafe fn apply<const K: u32, const M: u32, const TABLE: bool>(
     x: *const u32,
     low: *const u32,
     high: *const u32,
@@ -147,23 +242,23 @@ unsafe fn apply<const K: u32, const M: u32>(
     for panel in 0..K / 128 {
         let g = (e * M + row) * (K / 128) + panel;
         let at = ((e * M + row) / 16 * (K / 128) + panel) * 128 + lane;
-        let u = Panel::load(low, high, scale, code, g, at);
-        let v = Panel::load(low, high, scale, code, g + 8 * (K / 128), at + 32);
+        let u = Panel::load::<TABLE>(low, high, scale, code, g, at);
+        let v = Panel::load::<TABLE>(low, high, scale, code, g + 8 * (K / 128), at + 32);
         let col = e * K / 2 + panel * 64 + l;
         let ix = input * K / 2 + panel * 64 + l;
         macro_rules! issue {
             ($pos:literal) => {{
-                let h = parity::h16(u.a, u.b, u.c, $pos, dict);
-                let z = parity::h16(v.a, v.b, v.c, $pos, dict);
+                let h = u.distances::<TABLE>($pos, l, dict);
+                let z = v.distances::<TABLE>($pos, l, dict);
                 macro_rules! step {
                     ($delta:literal) => {{
                         let t = $pos * 4 + $delta;
                         let c0 = ld(column, col + 4 * t);
                         let c1 = ld(column, col + 4 * t + 4);
-                        let a = u.values(book, h, c0, t, l);
-                        let b = v.values(book, z, c0, t, l);
-                        let c = u.values(book, h, c1, t + 1, l);
-                        let d = v.values(book, z, c1, t + 1, l);
+                        let a = u.values::<TABLE>(book, h, c0, t, l);
+                        let b = v.values::<TABLE>(book, z, c0, t, l);
+                        let c = u.values::<TABLE>(book, h, c1, t + 1, l);
+                        let d = v.values::<TABLE>(book, z, c1, t + 1, l);
                         acc = mma([a, b, c, d], ld(x, ix + 4 * t), ld(x, ix + 4 * t + 4), acc);
                     }};
                 }
@@ -193,7 +288,7 @@ unsafe fn apply<const K: u32, const M: u32>(
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal) => {
+    ($name:ident,$k:literal,$m:literal,$table:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -208,11 +303,68 @@ macro_rules! entry {
             y: *mut u16,
             control: u64,
         ) {
-            apply::<$k, $m>(
+            apply::<$k, $m, $table>(
                 x, low, high, scale, column, book, code, dict, labels, y, control,
             )
         }
     };
 }
-entry!(ph_up, 2048, 1024);
-entry!(ph_down, 512, 2048);
+entry!(ph_up, 2048, 1024, false);
+entry!(ph_down, 512, 2048, false);
+entry!(pw_up, 2048, 1024, true);
+entry!(pw_down, 512, 2048, true);
+
+// Offline audit only. Emit the BF16 pairs before MMA so a cancellation in
+// the projection cannot hide a single changed weight. The grid covers
+// E*M*4 threads in x and K/128 panels in y. The output holds E*M*K/2 words.
+#[inline(always)]
+unsafe fn decode<const TABLE: bool>(
+    low: *const u32,
+    high: *const u32,
+    scale: *const u16,
+    column: *const u32,
+    book: *const u32,
+    code: *const u32,
+    dict: *const u16,
+    y: *mut u32,
+) {
+    let thread = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = thread % 64;
+    let row = thread / 4;
+    let l = thread % 4;
+    let panels = _grid_dim_y();
+    let panel = _block_idx_y();
+    let at = (thread / 64 * panels + panel) * 128 + lane;
+    let group = row * panels + panel;
+    let w = Panel::load::<TABLE>(low, high, scale, code, group, at);
+    let m = if panels == 16 { 1024 } else { 2048 };
+    let col = (row / m * panels + panel) * 64 + l;
+    for slot in 0..4 {
+        let word = w.distances::<TABLE>(slot, l, dict);
+        for delta in 0..4 {
+            let i = 4 * slot + delta;
+            let pair = w.values::<TABLE>(book, word, ld(column, col + 4 * i), i, l);
+            *y.add((group * 64 + 4 * i + l) as usize) = pair;
+        }
+    }
+}
+
+macro_rules! audit {
+    ($name:ident,$table:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            low: *const u32,
+            high: *const u32,
+            scale: *const u16,
+            column: *const u32,
+            book: *const u32,
+            code: *const u32,
+            dict: *const u16,
+            y: *mut u32,
+        ) {
+            decode::<$table>(low, high, scale, column, book, code, dict, y)
+        }
+    };
+}
+audit!(ph_restore, false);
+audit!(pw_restore, true);

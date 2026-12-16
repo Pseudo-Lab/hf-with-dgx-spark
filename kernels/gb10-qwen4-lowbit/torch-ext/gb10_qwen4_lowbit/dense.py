@@ -279,6 +279,7 @@ def prepare_(
     rust_paired_experts=False,
     rust_vector_experts=False,
     rust_h16=None,
+    h16_table=False,
     rust_qkv=False,
     rust_attn_proj=False,
     rust_vector_attn=False,
@@ -331,6 +332,7 @@ def prepare_(
         rust_paired_experts=rust_paired_experts,
         rust_vector_experts=rust_vector_experts,
         rust_h16=rust_h16,
+        h16_table=h16_table,
     )
     if rust_qkv or rust_attn_proj:
         qkv.convert(qkv_ops, binding, vectorized=rust_vector_attn)

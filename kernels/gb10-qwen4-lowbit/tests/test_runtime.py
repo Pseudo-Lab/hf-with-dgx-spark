@@ -497,12 +497,20 @@ def test_h16_engine_by_cache(scheme, bits, expected):
         api.interleave_h16_.assert_not_called()
         generate.options(api, model, config("classic", rust_h16=True))
         api.interleave_h16_.assert_called_once_with(model)
+        opt = kernel()
+        generate.options(opt, model, config(h16_table=True))
+        opt.prepare_.assert_called_once_with(model, rust_h16=True, h16_table=True)
+        opt = kernel()
+        generate.options(opt, model, config("classic", h16_table=True))
+        opt.interleave_h16_.assert_called_once_with(model, table=True)
         model[0].bits = 2
     else:
         api.prepare_.assert_not_called()
         api.interleave_.assert_called_once_with(model)
     with pytest.raises(ValueError, match="W3 H16"):
         generate.options(api, model, config(rust_h16=True))
+    with pytest.raises(ValueError, match="W3 H16"):
+        generate.options(api, model, config(h16_table=True))
     with pytest.raises(ValueError, match="classic"):
         generate.options(api, model, config("stream"))
 

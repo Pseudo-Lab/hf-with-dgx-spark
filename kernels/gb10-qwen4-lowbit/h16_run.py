@@ -68,6 +68,34 @@ def clock(fn):
     return value, (r.clock() - start) / 1e9
 
 
+def observe(data, runner, tok, control, natural, draft, first):
+    traces = r.runner_stamp(runner, tok)
+    study.equal(traces, control["traces"], "All H16 logits, scores, IDs and cache")
+    data["traces_sha256"] = ev.fingerprint(traces)
+
+    def timed(x, n, forced):
+        ids, meta = r.stream_runner(runner, x, n, forced)
+        # Reading the state implies synchronization. Do it after
+        # the measured wall and streaming intervals have both ended.
+        length = x.input_ids.size(1) + n - 1
+        if runner.length != length or runner.position.item() != length:
+            raise RuntimeError("Incorrect committed generation length")
+        cache = r.cache_stamp(r.from_runner(runner, length), length)
+        meta.update(state=cache, output=ev.fingerprint(ids))
+        if draft is not None:
+            meta.update(accelerated.coverage(runner, 7, n))
+        return ids, meta
+
+    data["timing"] = r.timings(tok, timed, traces)
+    if first:
+        quality = r.runner_quality(runner, tok)
+        study.equal(quality, control["quality"], "KMMLU first logits and JSON")
+        data["quality_sha256"] = ev.fingerprint(quality)
+        data["answers"] = answer_trace.measure(
+            tok, lambda x: accelerated.generate(runner, x), control, natural
+        )
+
+
 @torch.inference_mode()
 def trial(i, key, api, rust, att, rms, root, path, tok, control, natural):
     data = {"index": i, "method": key}
@@ -119,31 +147,7 @@ def trial(i, key, api, rust, att, rms, root, path, tok, control, natural):
         data["capture_s"] = (r.clock() - start) / 1e9
         data["calls"] = [v for v in captures if v in ("ph_up", "ph_down")]
         check.conversion(data, first)
-        traces = r.runner_stamp(runner, tok)
-        study.equal(traces, control["traces"], "All H16 logits, scores, IDs and cache")
-        data["traces_sha256"] = ev.fingerprint(traces)
-
-        def timed(x, n, forced):
-            ids, meta = r.stream_runner(runner, x, n, forced)
-            # Reading the state implies synchronization. Do it after
-            # the measured wall and streaming intervals have both ended.
-            length = x.input_ids.size(1) + n - 1
-            if runner.length != length or runner.position.item() != length:
-                raise RuntimeError("Incorrect committed generation length")
-            cache = r.cache_stamp(r.from_runner(runner, length), length)
-            meta.update(state=cache, output=ev.fingerprint(ids))
-            if draft is not None:
-                meta.update(accelerated.coverage(runner, 7, n))
-            return ids, meta
-
-        data["timing"] = r.timings(tok, timed, traces)
-        if first:
-            quality = r.runner_quality(runner, tok)
-            study.equal(quality, control["quality"], "KMMLU first logits and JSON")
-            data["quality_sha256"] = ev.fingerprint(quality)
-            data["answers"] = answer_trace.measure(
-                tok, lambda x: accelerated.generate(runner, x), control, natural
-            )
+        observe(data, runner, tok, control, natural, draft, first)
     return data
 
 
