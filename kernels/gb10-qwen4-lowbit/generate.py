@@ -100,6 +100,9 @@ def options(api, model, args):
     ):
         raise ValueError("Striped K needs one stream with capacity above 2048")
     use_w3 = getattr(args, "rust_w3", False)
+    use_cyclic = getattr(args, "rust_cyclic", False)
+    if use_cyclic and (use_w3 or scheme == "h16" or not accelerated):
+        raise ValueError("Rust W2/W3 requires bare cyclic experts and stream decoding")
     if use_w3 and not accelerated:
         raise ValueError("Rust W3 requires the stream engine")
     if getattr(args, "rust_ple", False) and (
@@ -148,6 +151,8 @@ def options(api, model, args):
         raise ValueError("Rust projections require the lossless-plus stream decoder")
     if accelerated:
         extra = {"rust_w3": True} if use_w3 else {}
+        if use_cyclic:
+            extra["rust_cyclic"] = True
         if scheme == "h16":
             api.prepare_(
                 model,
@@ -494,6 +499,8 @@ def concurrent(runner, tok, inputs, args):
                 prefill_bytes=getattr(runner, "prefill_bytes", 0),
                 text=text,
             )
+            if getattr(args, "rust_cyclic", False):
+                row["rust_cyclic"] = True
             if getattr(args, "rust_w3", False):
                 row["rust_w3"] = True
             if getattr(args, "rust_h16", False):
@@ -537,6 +544,11 @@ def main():
     )
     parser.add_argument(
         "--save-cache", type=Path, help="Save a new, private cache before interleaving"
+    )
+    parser.add_argument(
+        "--rust-cyclic",
+        action="store_true",
+        help="Use CUDA Rust for both W2 and W3 bare cyclic projections in ring-fit3 and cyclic-fit3",
     )
     parser.add_argument(
         "--rust-w3",
@@ -853,6 +865,16 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.rust_cyclic and (
+        args.engine == "classic"
+        or args.rust_w3
+        or args.rust_h16
+        or args.h16_table
+        or not (args.cached or args.profile in ("ring-fit3", "cyclic-fit3"))
+    ):
+        parser.error(
+            "--rust-cyclic requires stream decoding with ring-fit3, cyclic-fit3 or an uncorrected cyclic W2/W3 cache"
+        )
     if args.rust_w3 and (
         args.engine == "classic"
         or not (
@@ -988,6 +1010,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_cyclic:
+                    row["rust_cyclic"] = True
                 if args.rust_w3:
                     row["rust_w3"] = True
                 if args.rust_h16:

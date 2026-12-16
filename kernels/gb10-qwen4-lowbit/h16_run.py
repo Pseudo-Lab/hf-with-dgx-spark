@@ -37,12 +37,13 @@ def decoded(api, model, *, independent):
     return result
 
 
-def inspect(model, *, ring=False):
+def inspect(model, *, ring=False, control=None):
+    widths = check.widths(control)
     experts = matrices(model)
     mask = getattr(model, "_gb10_h16_mask", (0 if ring else 3,) * 40)
     ev.check(
         all(
-            w.bits == 3
+            w.bits == widths[i]
             and w.group == 128
             and (
                 getattr(w, "trellis", False)
@@ -54,7 +55,7 @@ def inspect(model, *, ring=False):
             )
             for i, (w, shape) in enumerate(zip(experts, check.SHAPES, strict=True))
         ),
-        "Expected 80 cyclic W3 matrices in one format",
+        "Expected 80 cyclic matrices in plan order",
     )
     return {
         "model": sum(t.nbytes for t in model.state_dict().values()),

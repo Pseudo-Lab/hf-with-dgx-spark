@@ -115,6 +115,7 @@ class PackedExperts(torch.nn.Module):
                 w.shape,
                 getattr(w, "fragment_words", False),
                 getattr(w, "rust_w3", False),
+                getattr(w, "rust_w2", False),
                 tuple(id(b) for b in w._buffers.values()),
                 (
                     w.scheme,
@@ -308,6 +309,7 @@ def interleave_experts_(
     rust_h16=False,
     h16_table=False,
     rust_w3=False,
+    rust_cyclic=False,
 ):
     """Convert low-bit experts to warp order after saving the portable cache."""
     layers = [mod for mod in model.modules() if type(mod) is PackedExperts]
@@ -321,6 +323,7 @@ def interleave_experts_(
             rust_vector_experts,
             rust_h16,
             rust_w3,
+            rust_cyclic,
         )
     ):
         raise ValueError("Use a boolean Rust expert selection")
@@ -328,7 +331,9 @@ def interleave_experts_(
         raise ValueError("The H16 table requires rust_h16=True")
     rust_paired_experts = rust_paired_experts or rust_vector_experts
     rust_experts = rust_experts or rust_paired_experts
-    if rust_w3:
+    if rust_cyclic and (rust_h16 or rust_w3):
+        raise ValueError("Use rust_cyclic only with bare cyclic W2/W3 projections")
+    if rust_w3 or rust_cyclic:
         from . import partial, w3
 
         mask = getattr(model, "_gb10_h16_mask", None)
@@ -341,11 +346,12 @@ def interleave_experts_(
             layers,
             (0,) * 40 if mask is None else partial.normalize(mask),
             portable=True,
+            allow_w2=rust_cyclic,
         )
         for layer in layers:
             for w in (layer.up, layer.down):
                 if not hasattr(w, "scheme"):
-                    w3.validate(w, transformed=False)
+                    w3.validate(w, transformed=False, allow_w2=rust_cyclic)
     if rust_h16:
         from . import hproj, partial
 
@@ -384,7 +390,9 @@ def interleave_experts_(
                 w.bits != 12 and w.scale.dtype == torch.int16,
                 fragments=rust_h16 or not hasattr(w, "scheme"),
                 h16_table=h16_table and hasattr(w, "scheme"),
-                rust_w3=rust_w3 and not hasattr(w, "scheme"),
+                rust_w3=(rust_w3 and not hasattr(w, "scheme"))
+                or (rust_cyclic and w.bits == 3),
+                rust_w2=rust_cyclic and w.bits == 2,
                 scheme=getattr(w, "scheme", None),
                 trellis=getattr(w, "trellis", False),
                 cyclic=getattr(w, "cyclic", False),
@@ -406,8 +414,8 @@ def interleave_experts_(
                 )
             elif rust_h16 and hasattr(w, "scheme"):
                 hproj.transform(w, table=h16_table)
-            elif rust_w3:
-                w3.transform(w)
+            elif rust_w3 or rust_cyclic:
+                w3.transform(w, allow_w2=rust_cyclic)
             elif not hasattr(w, "scheme"):
                 (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
         layer._storage = layer._signature()

@@ -85,6 +85,9 @@ EXPECTED = {
         "ple_residual": 6,
         "ph_restore": 8,
         "pw_restore": 8,
+        "w2_up": 9,
+        "w2_down": 9,
+        "w2_restore": 6,
         "w3_up": 9,
         "w3_down": 9,
         "w3_restore": 6,
@@ -171,7 +174,7 @@ def signatures(text):
         check(name not in entries, f"Duplicate entry {name}")
         params = args.split(",")
         for i, param in enumerate(params):
-            if name in ("w3_up", "w3_down") and i == 8:
+            if name in ("w2_up", "w2_down", "w3_up", "w3_down") and i == 8:
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected the W3 control word at {name} parameter {i}",

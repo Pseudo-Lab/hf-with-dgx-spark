@@ -23,7 +23,13 @@ import study
 
 @torch.inference_mode()
 def run(a):
-    ring = a.profile == check.mma.inv.BASE
+    mixed = a.profile == check.mma.FIT3
+    ring = mixed or a.profile == check.mma.inv.BASE
+    ev.check(
+        mixed == a.rust_cyclic and not (mixed and a.rust_w3),
+        "Only use --rust-cyclic with ring-fit3",
+    )
+    vector = mixed or a.rust_w3
     ev.check(ring or not a.rust_w3, "Rust W3 requires the cyclic W3 cache")
     output = a.out / (a.profile + ".json")
     ev.check(not output.exists(), "Use a new output path")
@@ -42,7 +48,7 @@ def run(a):
         control=control["verified"],
         baseline=labels["verified"],
         profile=a.profile,
-        method="W" if a.rust_w3 else "T" if ring else "D",
+        method="M" if mixed else "W" if a.rust_w3 else "T" if ring else "D",
         inputs=holdout.INPUT_SHA,
         depth=7,
         projection_bits=bits,
@@ -56,13 +62,17 @@ def run(a):
     api, rust, att, rms = [kernels.get_local_kernel(p / "build") for p in builds]
     model, data["load_s"] = mma.clock(lambda: api.load_cache(a.root, path))
     study.equal(
-        mma.inspect(model, ring=ring), check.mma.layout(control, False), "Input model"
+        mma.inspect(model, ring=ring, control=control),
+        check.mma.layout(control, False),
+        "Input model",
     )
     data["source_matrices"] = mma.decoded(api, model, independent=True)
     _, data["prepare_s"] = mma.clock(
-        lambda: api.prepare_(model, rust_h16=not ring, rust_w3=a.rust_w3)
+        lambda: api.prepare_(
+            model, rust_h16=not ring, rust_w3=a.rust_w3, rust_cyclic=mixed
+        )
     )
-    data["storage"] = mma.inspect(model, ring=ring)
+    data["storage"] = mma.inspect(model, ring=ring, control=control)
     study.equal(data["storage"], check.mma.layout(control, True), "Expert permutation")
     accelerated.release()
     draft, data["draft_s"] = mma.clock(
@@ -77,7 +87,7 @@ def run(a):
     print("prepared", data["profile"], data["draft_bytes"], flush=True)
     start = r.clock()
     with ExitStack() as stack:
-        with api.front.observe(graph_only=a.rust_w3) as captures:
+        with api.front.observe(graph_only=vector) as captures:
             runner = stack.enter_context(
                 api.decoder(
                     model,
@@ -99,17 +109,19 @@ def run(a):
             "pr_down",
             "pw_up",
             "pw_down",
+            "w2_up",
+            "w2_down",
             "w3_up",
             "w3_down",
         )
-        if a.rust_w3:
-            observed += ("tc_up", "tc_down")
+        if vector:
+            observed += ("tc_up", "tc_down", "tc2_up", "tc2_down")
             data["rust_matrices"] = sum(
-                getattr(w, "rust_w3", False) for w in mma.matrices(model)
+                getattr(w, f"rust_w{w.bits}", False) for w in mma.matrices(model)
             )
         data["calls"] = [k for k in captures if k in observed]
         data["prefill_bytes"] = runner.prefill_bytes
-        check.projections(data, rust_w3=a.rust_w3)
+        check.projections(data, rust_w3=a.rust_w3, control=control)
         ev.check(
             runner.head is None
             and data["packed_layers"] == 4
@@ -128,7 +140,7 @@ def run(a):
         data["peak"] = torch.cuda.max_memory_allocated()
     del runner, draft
     accelerated.release()
-    if a.rust_w3:
+    if vector:
         w3 = importlib.import_module(api.__name__ + ".w3")
         data["decoded"] = [
             accuracy.checksum(w3.audit_weights(w)) for w in mma.matrices(model)
@@ -149,4 +161,5 @@ if __name__ == "__main__":
     for name in ("folder", "records", "holdout", "private", "out"):
         p.add_argument(name, type=Path)
     p.add_argument("--rust-w3", action="store_true")
+    p.add_argument("--rust-cyclic", action="store_true")
     run(p.parse_args())

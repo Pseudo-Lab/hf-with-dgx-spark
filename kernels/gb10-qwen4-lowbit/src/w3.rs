@@ -1,10 +1,10 @@
-//! Cyclic W3 experts. The 1024 FP16 pairs are shared across one CTA.
+//! Cyclic W2 and W3 experts. The 256 or 1024 FP16 pairs are shared across one CTA.
 //! Each lane consumes 16 pairs in order per 128 inputs. Keep both
 //! FP32 roundings, the BF16 cast and the target's MMA reduction order.
 //!
 //! SAFETY: w3.py validates GB10, shapes, alignments and private buffers.
 //! For E<=256, M*K is 1024*2048 or 2048*512. Every 16x128 tile
-//! has 128 low and 64 high words. The x grid has M/16 warps. Grid y
+//! has 128 low and 0 (W2) or 64 (W3) high words. The x grid has M/16 warps. Grid y
 //! indexes the router's int64 labels or the private scheduler's groups
 //! of nine int32 values. Each live output slot has exactly one writer.
 //! Control bits 0 and 1 indicate mapped jobs and sorted activations,
@@ -17,12 +17,17 @@ use super::{ld, vector};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn stage(book: *const u32) -> u32 {
+unsafe fn stage<const TWO: bool>(book: *const u32) -> u32 {
     let shared: u32;
-    asm!("{{.shared .align 16 .b8 pairs[4096];mov.u32 {p},pairs;}}",
-        p=out(reg32)shared,options(nostack));
+    if TWO {
+        asm!("{{.shared .align 16 .b8 pairs[1024];mov.u32 {p},pairs;}}",
+            p=out(reg32)shared,options(nostack));
+    } else {
+        asm!("{{.shared .align 16 .b8 pairs[4096];mov.u32 {p},pairs;}}",
+            p=out(reg32)shared,options(nostack));
+    }
     let mut i = _thread_idx_x();
-    while i < 1024 {
+    while i < (if TWO { 256 } else { 1024 }) {
         asm!("st.shared.b32 [{p}],{w};", p=in(reg32)shared+i*4,
              w=in(reg32)ld(book,i), options(nostack));
         i += _block_dim_x();
@@ -32,12 +37,12 @@ unsafe fn stage(book: *const u32) -> u32 {
 }
 
 #[derive(Copy, Clone)]
-struct Panel {
+struct Panel<const TWO: bool> {
     sym: [u32; 3],
     step: f32,
 }
 
-impl Panel {
+impl<const TWO: bool> Panel<TWO> {
     #[inline(always)]
     unsafe fn load(
         low: *const u32,
@@ -49,7 +54,11 @@ impl Panel {
         stride: u32,
     ) -> [Self; 2] {
         let ab = vector(low, tile * 128 + lane * 4);
-        let c = ld(high.cast::<u64>(), tile * 32 + lane);
+        let c = if TWO {
+            0
+        } else {
+            ld(high.cast::<u64>(), tile * 32 + lane)
+        };
         [
             Self {
                 sym: [ab[0], ab[2], c as u32],
@@ -61,7 +70,7 @@ impl Panel {
             },
         ]
     }
-    // 15 six-bit pairs and the six bits of the final pair distributed
+    // W3: 15 six-bit pairs and the six bits of the final pair distributed
     // across the three two-bit tails. Keep wraparound per lane.
     #[inline(always)]
     fn digit(&self, i: u32) -> u32 {
@@ -74,7 +83,16 @@ impl Panel {
     }
     #[inline(always)]
     fn index(&self, i: u32) -> u32 {
-        if i % 5 != 0 {
+        if TWO {
+            // W2 has eight consecutive nibbles per word. The preceding
+            // state is the last nibble of the other word at i=0 and i=8.
+            let current = self.sym[(i / 8) as usize];
+            if i % 8 == 0 {
+                ((current & 15) << 4) | (self.sym[(1 - i / 8) as usize] >> 28)
+            } else {
+                (current >> (4 * (i % 8) - 4)) & 255
+            }
+        } else if i % 5 != 0 {
             (self.sym[(i / 5) as usize] >> (6 * (i % 5) - 4)) & 1023
         } else {
             (self.digit(i) << 4) | (self.digit((i + 15) & 15) >> 2)
@@ -106,7 +124,7 @@ impl Panel {
     }
 }
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32>(
+unsafe fn apply<const K: u32, const M: u32, const TWO: bool>(
     x: *const u32,
     low: *const u32,
     high: *const u32,
@@ -140,7 +158,7 @@ unsafe fn apply<const K: u32, const M: u32>(
         }
         return;
     }
-    let shared = stage(book);
+    let shared = stage::<TWO>(book);
     let e = id as u32;
     let ix = if mapped {
         ld(meta, 1 + lane / 4) as u32
@@ -157,7 +175,7 @@ unsafe fn apply<const K: u32, const M: u32>(
     for panel in 0..K / 128 {
         let g = (e * M + row) * (K / 128) + panel;
         let tile = (e * M + row) / 16 * (K / 128) + panel;
-        let [u, v] = Panel::load(low, high, scale, tile, lane, g, 8 * (K / 128));
+        let [u, v] = Panel::<TWO>::load(low, high, scale, tile, lane, g, 8 * (K / 128));
         let col = e * K / 2 + panel * 64 + l;
         let ix = input * K / 2 + panel * 64 + l;
         macro_rules! issue {
@@ -200,7 +218,7 @@ unsafe fn apply<const K: u32, const M: u32>(
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal) => {
+    ($name:ident,$k:literal,$m:literal,$two:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -213,18 +231,20 @@ macro_rules! entry {
             y: *mut u16,
             control: u64,
         ) {
-            apply::<$k, $m>(x, low, high, scale, column, book, labels, y, control)
+            apply::<$k, $m, $two>(x, low, high, scale, column, book, labels, y, control)
         }
     };
 }
-entry!(w3_up, 2048, 1024);
-entry!(w3_down, 512, 2048);
+entry!(w3_up, 2048, 1024, false);
+entry!(w3_down, 512, 2048, false);
+entry!(w2_up, 2048, 1024, true);
+entry!(w2_down, 512, 2048, true);
 
 // Offline bit check. Reuse the actual vector loads, index extraction
 // and two multiply steps. Emit every BF16 pair immediately before MMA.
 // Grid x covers E*M*4 threads, grid y enumerates K/128 panels.
-#[no_mangle]
-pub unsafe extern "ptx-kernel" fn w3_restore(
+#[inline(always)]
+unsafe fn restore<const TWO: bool>(
     low: *const u32,
     high: *const u32,
     scale: *const u16,
@@ -241,14 +261,32 @@ pub unsafe extern "ptx-kernel" fn w3_restore(
     let tile = tid / 64 * panels + panel;
     let group = r * panels + panel;
     let row = tid / 32 % 2;
-    let two = Panel::load(low, high, scale, tile, lane, group, 8 * panels);
+    let two = Panel::<TWO>::load(low, high, scale, tile, lane, group, 8 * panels);
     let w = two[row as usize];
     let m = if panels == 16 { 1024 } else { 2048 };
     let col = (r / m * panels + panel) * 64 + l;
-    let shared = stage(book);
+    let shared = stage::<TWO>(book);
     for i in 0..16 {
         let pair = w.values(shared, i, ld(column, col + 4 * i));
         let p = (group + row * 8 * panels) * 64 + 4 * i + l;
         *y.add(p as usize) = pair;
     }
 }
+
+macro_rules! audit {
+    ($name:ident,$two:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            low: *const u32,
+            high: *const u32,
+            scale: *const u16,
+            column: *const u32,
+            book: *const u32,
+            y: *mut u32,
+        ) {
+            restore::<$two>(low, high, scale, column, book, y)
+        }
+    };
+}
+audit!(w3_restore, false);
+audit!(w2_restore, true);

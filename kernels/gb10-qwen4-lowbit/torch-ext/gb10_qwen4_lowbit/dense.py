@@ -280,6 +280,7 @@ def prepare_(
     rust_vector_experts=False,
     rust_h16=None,
     rust_w3=False,
+    rust_cyclic=False,
     h16_table=False,
     rust_qkv=False,
     rust_attn_proj=False,
@@ -290,6 +291,7 @@ def prepare_(
     Packed W3 H16 uses the dedicated SM121 projection. Other parity
     formats must use interleave_ and a classic decoder. Set rust_w3 for
     bare cyclic W3 matrices, including the bare part of a mixed H16 model.
+    Set rust_cyclic for uncorrected mixtures of cyclic W2/W3.
     """
     from . import fragments, loss_frag
     from .model import interleave_experts_
@@ -335,6 +337,7 @@ def prepare_(
         rust_vector_experts=rust_vector_experts,
         rust_h16=rust_h16,
         rust_w3=rust_w3,
+        rust_cyclic=rust_cyclic,
         h16_table=h16_table,
     )
     if rust_qkv or rust_attn_proj:

@@ -70,15 +70,46 @@ def controls(folder, records, git, *, joint=False):
     return models[inv.CODED], ev.read(folder / (inv.CODED + "-answers.json"))
 
 
+FIT3 = "ring-fit3"
+
+
+def widths(control):
+    """Order matters. The router invokes up then down for each layer."""
+    if not control or control.get("profile") != FIT3:
+        return [3] * 80
+    rows = control["options"]["bits"]
+    ev.check(
+        len(rows) == 40
+        and rows.count([2, 2]) == 13
+        and rows.count([2, 3]) == 1
+        and rows.count([3, 3]) == 26
+        and all(type(b) is int for row in rows for b in row),
+        "Unexpected ring-fit3 bit allocation",
+    )
+    return [b for row in rows for b in row]
+
+
+def cyclic_calls(control, rust):
+    return [
+        (f"w{bits}_" if rust else ("tc2_" if bits == 2 else "tc_"))
+        + ("up" if i % 2 == 0 else "down")
+        for i, bits in enumerate(widths(control))
+    ]
+
+
 def layout(control, packed):
-    storage = (
-        budgets.storage([[3, 3]] * 40, 128, True, 3, "hybrid", trellis=True)
-        if control.get("profile") == inv.BASE
-        else budgets.parity_storage(
+    if control.get("profile") == FIT3:
+        widths(control)
+        storage = budgets.storage(
+            control["options"]["bits"], 128, True, 2, "hybrid", trellis=True
+        )
+    elif control.get("profile") == inv.BASE:
+        storage = budgets.storage([[3, 3]] * 40, 128, True, 3, "hybrid", trellis=True)
+    else:
+        storage = budgets.parity_storage(
             3, 0, 52 if control.get("profile") == JOINT else 120
         )
-    )
-    ev.check(control["storage"] == storage, "Wrong cyclic W3 weight budget")
+    ev.check(control["storage"] == storage, "Wrong cyclic weight budget")
     return {
         "model": control["model_bytes"],
         "experts": storage["expert_codes_bytes"] + storage["expert_metadata_bytes"],

@@ -17,9 +17,11 @@ def normalize(mask):
     return tuple(mask)
 
 
-def validate(layers, mask, *, portable):
+def validate(layers, mask, *, portable, allow_w2=False):
     from .model import PackedExperts
 
+    if type(allow_w2) is not bool or (allow_w2 and any(mask)):
+        raise ValueError("W2 requires bare cyclic projections")
     if len(layers) != 40 or any(
         type(ex) is not PackedExperts or ex.training or ex._storage != ex._signature()
         for ex in layers
@@ -39,7 +41,7 @@ def validate(layers, mask, *, portable):
                 base = w
             if (
                 actual != shape
-                or w.bits != 3
+                or (w.bits != 3 and not allow_w2)
                 or (portable and getattr(w, "fragment_words", False))
                 or id(base) in seen
             ):

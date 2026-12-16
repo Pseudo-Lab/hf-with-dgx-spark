@@ -99,7 +99,7 @@ def reference(w, start, end):
 
     def planes(x, size):
         values = x[start:end].view(torch.int32)
-        if getattr(w, "rust_w3", False):
+        if getattr(w, "rust_w3", False) or getattr(w, "rust_w2", False):
             values = values.view(-1, 32, size).transpose(1, 2).contiguous()
         return values
 

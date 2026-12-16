@@ -146,7 +146,7 @@ def _fast(
 def project(x, w, ids, mapped=None, *, out=None):
     from . import front
 
-    if getattr(w, "rust_w3", False):
+    if getattr(w, "rust_w3", False) or getattr(w, "rust_w2", False):
         from . import w3
 
         return w3.project(x, w, ids, mapped, out=out)
@@ -154,6 +154,8 @@ def project(x, w, ids, mapped=None, *, out=None):
     n, m, k = w.shape
     if w.bits == 3 and w.cyclic and w.group == 128:
         front._hit("tc_up" if k == 2048 else "tc_down")
+    elif w.bits == 2 and w.cyclic and w.group == 128:
+        front._hit("tc2_up" if k == 2048 else "tc2_down")
     y = out if out is not None else x.new_empty((ids.numel(), m))
     _fast[(m // (r * 16), ids.numel())](
         x.view(torch.int32),
