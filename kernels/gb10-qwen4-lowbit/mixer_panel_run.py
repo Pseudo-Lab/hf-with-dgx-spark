@@ -133,7 +133,9 @@ def run(a):
     data = r.environment(
         [summarize.SOURCES.get(name, ev.HERE) / name for name in sorted(check.SOURCES)]
     )
-    data.update(seed=check.SEED, build=study.experiment.check_build(ev.HERE), layers=[])
+    data.update(
+        input_seed=check.SEED, build=study.experiment.check_build(ev.HERE), layers=[]
+    )
     api = kernels.get_local_kernel(ev.HERE / "build")
     mod = importlib.import_module(api.__name__ + ".mixer")
     device = torch.device("cuda:0")
