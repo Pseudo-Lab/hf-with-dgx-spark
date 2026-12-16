@@ -99,8 +99,8 @@ def test_rounded_path_search(gb10, bits):
     ref, dist = closed(edges, bits)
     buffers = [torch.from_numpy(t).cuda() for t in (x, col, prior, scale, levels)]
     buffers[0] = buffers[0].bfloat16()
-    for _ in range(2):
-        codes = ring.encode(*buffers, bits).int().cpu().numpy()
+    for paired in (True, False, True):
+        codes = ring.encode(*buffers, bits, paired=paired).int().cpu().numpy()
         np.testing.assert_array_equal(codes, ref)
         np.testing.assert_array_equal(evaluate(edges, bits, codes), dist)
     from ring_bench import triton_encode
@@ -110,6 +110,8 @@ def test_rounded_path_search(gb10, bits):
         np.testing.assert_array_equal(other.int().cpu().numpy(), ref)
     assert not codes[:4].any()
     assert not codes[7].any()
+    with pytest.raises(ValueError):
+        ring.encode(*buffers, bits, paired=1)
     for i, wrong in enumerate(
         [
             buffers[0].float(),
@@ -182,6 +184,13 @@ def test_instruction_profile(bits):
     assert code.count("bar.sync 0;") == 2
     assert ".ftz." not in code and "fma." not in code
     assert "add.rn.f32" in code and "mul.rn.f32" in code
+    pair = path.read_text().split(f".entry ring_pair{bits}(")[1].split("\n}")[0]
+    assert f"errors[{((16 << bits) + 4) * 32}]" in pair
+    assert "bar.warp.sync" in pair and "bar.sync " not in pair
+    assert "vote.sync.ballot.b32" in pair and "ld.shared.v4.f32" in pair
+    assert "add.rn.f32" in pair and "mul.rn.f32" in pair
+    assert "cvt.rn.bf16x2.f32" in pair and "shfl.sync.idx.b32" in pair
+    assert ".ftz." not in pair and "fma." not in pair
 
 
 def test_replay_order_and_clock_audit():

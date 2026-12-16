@@ -99,9 +99,9 @@ def benchmark(api, x, prior, w, check):
     )
 
     def dispatch(name):
-        return (
-            mod.encode(*args) if name == "rust" else triton_encode(*args, int(name[-1]))
-        )
+        if name in ("rust", "pairs"):
+            return mod.encode(*args, paired=name == "pairs")
+        return triton_encode(*args, int(name[-1]))
 
     stream = torch.cuda.Stream(device=x.device)
     stream.wait_stream(torch.cuda.current_stream())
@@ -146,3 +146,61 @@ def benchmark(api, x, prior, w, check):
         checksum = hashlib.sha256(reference.cpu().numpy()).hexdigest()
     torch.cuda.current_stream().wait_stream(stream)
     return {"symbols_sha256": checksum, "times_us": elapsed}
+
+
+def compare_pack(api, x, prior, reference, check):
+    """Time the complete conversion of one resident BF16 expert matrix.
+
+    Only this single-threaded benchmark swaps the private encoder. The
+    shipped default, argument checks, scale selection, acceptance test and
+    final packing all run normally. Fixture checks are outside the timer.
+    """
+    import time
+    from functools import partial
+    from unittest.mock import patch
+
+    ring = importlib.import_module(api.__name__ + ".ring")
+    encode = ring.encode
+    device = x.device
+
+    def buffers(w):
+        return {k: v.contiguous().view(torch.uint8) for k, v in w.named_buffers()}
+
+    target = buffers(reference)
+    if set(target) != {"low", "high", "scale", "bias", "column"}:
+        raise ValueError("Incomplete packed expert")
+
+    def once(name):
+        adapter = partial(encode, paired=name == "pairs")
+        with patch.object(ring, "encode", adapter):
+            torch.cuda.synchronize(device)
+            start = time.perf_counter_ns()
+            actual = api.trellis.pack(
+                x,
+                reference.bits,
+                128,
+                prior,
+                signed_scales=True,
+                cyclic=True,
+                closed_search=True,
+            )
+            torch.cuda.synchronize(device)
+            ns = time.perf_counter_ns() - start
+        found = buffers(actual)
+        if (
+            actual.nbytes != reference.nbytes
+            or found.keys() != target.keys()
+            or any(not torch.equal(value, found[key]) for key, value in target.items())
+        ):
+            raise ValueError(f"Conversion changed a packed {name} field")
+        return ns
+
+    for name in ("rust", "pairs"):
+        once(name)
+    return {
+        "pack_ns": [[name, once(name)] for name in check.PACK_ORDER],
+        "buffer_sha256": {
+            k: hashlib.sha256(v.cpu().numpy().tobytes()).hexdigest()
+            for k, v in target.items()
+        },
+    }

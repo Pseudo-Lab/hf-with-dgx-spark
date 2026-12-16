@@ -47,6 +47,10 @@ def measure(api, x, prior, bits, *, extra=None, timed=False):
             import ring_bench
 
             timings = ring_bench.benchmark(api, x, prior, w, extra)
+        if timed and method == "refined" and "pairs" in extra.METHODS:
+            import ring_bench
+
+            timings.update(ring_bench.compare_pack(api, x, prior, w, extra))
         expected = w.reference()
         sizes.append(w.nbytes)
         hashes.append(digest(expected))
@@ -99,8 +103,12 @@ def measure(api, x, prior, bits, *, extra=None, timed=False):
 
 
 @torch.inference_mode()
-def run(root, dest, records, *, closed_search=False):
-    if closed_search:
+def run(root, dest, records, *, closed_search=False, paired_search=False):
+    if paired_search:
+        import ring_pairs_check as audit
+
+        closed_search = True
+    elif closed_search:
         import ring_check as audit
     else:
         audit = check
@@ -147,7 +155,13 @@ if __name__ == "__main__":
     p.add_argument("root", type=Path)
     p.add_argument("folder", type=Path)
     p.add_argument("--records", type=Path, default=ev.OUT)
-    p.add_argument(
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--paired-search",
+        action="store_true",
+        help="Compare both CUDA Rust encoders with Triton and time full expert conversion",
+    )
+    modes.add_argument(
         "--closed-search",
         action="store_true",
         help="Also exhaust the 16 circular starting states at the stored scales",
@@ -158,4 +172,5 @@ if __name__ == "__main__":
         args.folder / "sample.json",
         args.records,
         closed_search=args.closed_search,
+        paired_search=args.paired_search,
     )

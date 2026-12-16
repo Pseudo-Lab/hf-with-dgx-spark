@@ -20,6 +20,7 @@ mod exponent;
 mod gate_kv;
 mod qkv;
 mod ring;
+mod ring_pairs;
 mod routes;
 mod rows;
 #[inline(always)]

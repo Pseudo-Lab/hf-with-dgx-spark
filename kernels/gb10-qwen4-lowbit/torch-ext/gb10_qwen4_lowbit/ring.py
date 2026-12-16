@@ -4,17 +4,18 @@ import torch
 
 
 @torch.no_grad()
-def encode(x, column, importance, scales, levels, bits):
+def encode(x, column, importance, scales, levels, bits, *, paired=True):
     """Return a fresh byte per symbol in 32-column path order.
 
-    The caller supplies the converted FP16 levels and scales as FP32. Each
-    lane follows one possible initial state and one current state. All
-    16 starting states use the same table of rounded edge costs.
+    The caller supplies the converted FP16 levels and scales as FP32. The
+    paired search handles two paths per warp and retraces only the chosen
+    seed. Set paired=False for the original one-block-per-path control.
     """
     from . import checks, front
 
     if (
-        type(bits) is not int
+        type(paired) is not bool
+        or type(bits) is not int
         or bits not in (2, 3)
         or x.ndim != 2
         or x.size(1) != 32
@@ -52,9 +53,9 @@ def encode(x, column, importance, scales, levels, bits):
     _, entries = front._functions(int(context), x.device.index)
     codes = torch.empty(x.shape, dtype=torch.uint8, device=x.device)
     front._launch(
-        entries[f"ring{bits}"],
-        x.size(0),
-        256,
+        entries[f"ring_pair{bits}" if paired else f"ring{bits}"],
+        x.size(0) // 4 if paired else x.size(0),
+        64 if paired else 256,
         x,
         column,
         importance,

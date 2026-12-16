@@ -64,6 +64,8 @@ EXPECTED = {
         "gather_live": 3,
         "ring2": 6,
         "ring3": 6,
+        "ring_pair2": 6,
+        "ring_pair3": 6,
         "exp_pack": 4,
         "exp_side": 4,
         "exp_restore": 4,

@@ -125,6 +125,8 @@ def _functions(context, index):
             "gather_live",
             "ring2",
             "ring3",
+            "ring_pair2",
+            "ring_pair3",
             *pairs.NAMES,
             *exponent.NAMES,
             *qkv.NAMES,
