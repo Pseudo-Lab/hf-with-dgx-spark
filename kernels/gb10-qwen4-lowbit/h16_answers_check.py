@@ -59,8 +59,7 @@ def projections(data, *, rust_w3=False):
             data["method"] == "W"
             and data["profile"] == mma.inv.BASE
             and data["rust_matrices"] == 80
-            and len(calls) >= 80
-            and len(calls) % 80 == 0
+            and len(calls) == 640
             and calls == ["w3_up", "w3_down"] * (len(calls) // 2),
             "Expected only Rust W3 expert captures",
         )

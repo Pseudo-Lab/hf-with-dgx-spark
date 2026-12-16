@@ -10,7 +10,7 @@ def trial(key):
     pair = ["w3_up", "w3_down"] if rust else ["tc_up", "tc_down"]
     return {
         "method": key,
-        "calls": pair * 80,
+        "calls": pair * (320 if draft else 40),
         "rust_matrices": 80 if rust else 0,
         "draft_bytes": w.expert_check.draft_bytes(w.expert_check.PACK) if draft else 0,
         "packed_layers": 4 if draft else 0,
@@ -28,6 +28,7 @@ def test_crossover(key):
     calls = row["calls"]
     for bad in (
         {"calls": calls[:-2]},
+        {"calls": calls + calls[:80]},
         {"calls": calls[::-1]},
         {"calls": ["ph_up", "ph_down"] * 80},
         {"calls": trial("A" if row["rust_matrices"] else "B")["calls"]},

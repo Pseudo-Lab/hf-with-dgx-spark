@@ -138,7 +138,9 @@ def trial(i, key, api, rust, att, rms, root, path, tok, control, natural):
     data["draft_bytes"] = draft.nbytes if draft is not None else 0
     start = r.clock()
     with ExitStack() as stack:
-        with api.front.observe() as captures:
+        with api.front.observe(
+            graph_only=control["profile"] == check.JOINT
+        ) as captures:
             runner = stack.enter_context(
                 api.decoder(
                     model,
