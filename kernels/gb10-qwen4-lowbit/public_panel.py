@@ -22,9 +22,9 @@ import search_check
 ROOT = ev.OUT.parent
 PROFILE = greedy_check.PROFILE
 ISOLATED = "Transformers/isolated"
-PRIMARY = "gate-kv/C"
+PRIMARY = "attn-proj/C"
 # Each experiment has a separate record check. Do not skip missing inputs.
-STUDIES = ("search", "experts", "wide", "head-qkv", "gate-kv")
+STUDIES = ("search", "experts", "wide", "head-qkv", "gate-kv", "attn-proj")
 
 
 def fingerprint(data):
@@ -158,7 +158,7 @@ def paired_table(rows):
     def decode(items):
         return search_check.aggregate(items)["decode_tok_s"]
 
-    for study in ("search", "experts", "wide", "head-qkv", "gate-kv"):
+    for study in ("search", "experts", "wide", "head-qkv", "gate-kv", "attn-proj"):
         if study not in STUDIES:
             continue
         if study == "search":
@@ -166,7 +166,7 @@ def paired_table(rows):
         else:
             comparisons = (
                 expert_check.PAIRS
-                if study in ("experts", "head-qkv", "gate-kv")
+                if study in ("experts", "head-qkv", "gate-kv", "attn-proj")
                 else expert_check.WIDE_PAIRS
             )
         for left, right in comparisons:
@@ -261,7 +261,7 @@ def series(*, paired=False):
 
     if "search" in STUDIES:
         repeat("search", "search/alternating.json", search_check.ORDER, field="search")
-    for study in ("experts", "wide", "head-qkv", "gate-kv"):
+    for study in ("experts", "wide", "head-qkv", "gate-kv", "attn-proj"):
         if study in STUDIES:
             repeat(study, f"{study}/experts.json", expert_check.ORDER)
     if "draft-blocks" in STUDIES:
@@ -297,15 +297,29 @@ REPEATS = (
     ("wide/B", "head-qkv/A"),
     ("head-qkv/B", "gate-kv/A"),
     ("head-qkv/C", "gate-kv/D"),
+    ("gate-kv/D", "attn-proj/A"),
+    ("gate-kv/C", "attn-proj/B"),
 )
 
 
 def repeat_inputs(run):
     # The first seven-proposal experiment predates the W4 screen and Rust
     # QKV switches. Its decoder only offered W5 and the native 12-bit layout.
-    ev.check(run.get("gate_kv", {}).get("tables", 0) == 0, "Extra gate/KV projection")
+    # Earlier runs have neither the new gate/KV copies nor the other 80
+    # attention projections. A repeated control must use the native layout
+    # for those 80 weights. Two runs with extra gate/KV tables are comparable
+    # only when the complete copy footprints match.
+    gate = run.get("gate_kv", {"tables": 0, "bytes": 0, "side": 0})
+    ev.check(
+        isinstance(gate, dict) and set(gate) == {"tables", "bytes", "side"},
+        "Malformed gate/KV layout",
+    )
+    expert_check.check_gates("B" if gate["tables"] else "A", gate)
+    if "extra" in run:
+        expert_check.extra_size(run["extra"], False)
     options = (
         run["storage"],
+        gate,
         run["depth"],
         run["projection_bits"],
         run["draft_bytes"],

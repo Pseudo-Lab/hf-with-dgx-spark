@@ -62,6 +62,8 @@ python verify_example.py "$CKPT"
 python verify_example.py "$CKPT" --reference
 ```
 
+`--rust-attn-proj`를 추가하면 [같은 두 질문의 응답에 변화가 있는지](CUDA-RUST.md#qkv와-z를-한-번에-계산하려면) 확인할 수 있습니다.
+
 `--rust-mtp7`은 [개별 옵션 여덟 개](CUDA-RUST.md#공유-게이트와-희소-어텐션을-한-워프에서-계산하기)를 함께 켭니다. 목표 가중치를 무손실로 보존하고 체크포인트에 포함된 MTP 초안, 출력 후보 선별과 프리필 사본을 사용합니다. 그래프와 사본을 위한 추가 메모리가 필요합니다. 실제 채택 수와 속도는 질문에 따라 달라집니다.
 
 ### 한 번에 여러 토큰 검증하기

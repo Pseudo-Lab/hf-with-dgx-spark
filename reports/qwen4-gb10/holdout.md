@@ -1,6 +1,6 @@
 # 원본 Qwen 4와 같은 답을 냈는가
 
-[외부 구현 다섯 경로와 비교한 정답 변화 및 불확실성](answer-changes.md) · [평가 계획](evaluation-plan.md) · [450문항별 검사 기록](gb10-01/holdout/) · [세부 표](gb10-01/holdout/summary.csv) · [한글·영문 쌍 분석](gb10-01/holdout/summary.json) · [실행 코드](../../kernels/gb10-qwen4-lowbit/final_eval.py) · [오프라인 검사기](../../kernels/gb10-qwen4-lowbit/final_summary.py)
+[전체 로짓 검사와 분리해 측정한 응답 시간](answer-time.md) · [외부 구현 다섯 경로와 비교한 정답 변화 및 불확실성](answer-changes.md) · [평가 계획](evaluation-plan.md) · [450문항별 검사 기록](gb10-01/holdout/) · [세부 표](gb10-01/holdout/summary.csv) · [한글·영문 쌍 분석](gb10-01/holdout/summary.json) · [실행 코드](../../kernels/gb10-qwen4-lowbit/final_eval.py) · [오프라인 검사기](../../kernels/gb10-qwen4-lowbit/final_summary.py)
 
 **무손실 모델의 응답 450개에서 원본과 다른 출력 토큰과 로짓을 발견하지 못했다.** 4비트 `channel-4`는 세 과제의 정답 수를 합하면 원본과 같지만, 원래 맞힌 23개를 틀리고 틀린 23개를 맞혔다. 이 결과를 바탕으로 원본과 같은 답이 필요한 경우에는 `lossless-plus`를 선택한다.
 

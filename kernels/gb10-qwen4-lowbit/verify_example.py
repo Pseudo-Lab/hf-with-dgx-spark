@@ -32,21 +32,27 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def check_chat(path):
+def check_chat(path, *, rust_attn_proj=False):
     with path.open(encoding="utf-8") as f:
         rows = [json.loads(line) for line in f]
     require(len(rows) == len(CHATS), "Expected the two README prompts in order")
     for i, (row, expected) in enumerate(zip(rows, CHATS, strict=True)):
         for field in ("ttft_seconds", "decode_tok_s", "total_seconds"):
             row.pop(field, None)
+        if rust_attn_proj:
+            require(
+                row.pop("rust_attn_proj", None) is True,
+                f"Missing Rust attention projections on request {i + 1}",
+            )
         require(digest(row) == expected, f"Unexpected CLI output on request {i + 1}")
     print("Both chat outputs and proposal counts match")
 
 
 def native(root):
-    import record
     import torch
     from transformers import BatchEncoding
+
+    import record
 
     record.setup()
     source = BatchEncoding(
@@ -129,9 +135,16 @@ def main():
     mode.add_argument(
         "--chat", action="store_true", help="Verify both --rust-mtp7 CLI outputs on CPU"
     )
+    parser.add_argument(
+        "--rust-attn-proj",
+        action="store_true",
+        help="With --chat require the optional attention projection kernels",
+    )
     args = parser.parse_args()
+    if args.rust_attn_proj and not args.chat:
+        parser.error("--rust-attn-proj requires --chat")
     if args.chat:
-        return check_chat(args.path)
+        return check_chat(args.path, rust_attn_proj=args.rust_attn_proj)
     require(args.path.is_dir(), "Expected the local checkpoint directory")
     package_root = Path(__file__).resolve().parents[1]
     ids, scores = (

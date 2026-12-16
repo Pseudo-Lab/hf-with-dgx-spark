@@ -45,19 +45,17 @@
 
 [Rust 커널 실측과 비트 검증](reports/qwen4-gb10/rust.md) · [빌드와 실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [긴 입력과 동시 요청](kernels/gb10-qwen4-lowbit/REQUESTS.md) · [희소 어텐션과 Gated DeltaNet](kernels/gb10-qwen4-attention/PREFILL.md) · [이진 초안 검색](kernels/gb10-binary-draft/README.md) · [전문가 저장 형식과 4·8비트 MTP](reports/qwen4-gb10/experts-plan.md) · [7개 후보를 쓰는 MTP](reports/qwen4-gb10/wide-plan.md) · [공유 게이트와 희소 어텐션](reports/qwen4-gb10/gate-kv-plan.md) · [HF 빌더 기여 검토안](docs/hf-kernel-builder-archs.md) · [HF 벤치마크의 비트 검사](docs/hf-benchmark-bits.md)
 
-**원본과 같은 출력으로 초당 66.77토큰**을 생성했습니다. [공유 전문가와 희소 어텐션을 바꾼 전체 모델](reports/qwen4-gb10/rust.md#공유-전문가와-희소-어텐션을-바꾼-전체-모델)에서 같은 공개 입력 24개를 두 번씩 실행했습니다. 디코딩은 별도 측정한 원본 12.50토큰/초의 5.34배, 첫 토큰까지 포함하면 12.43에서 65.45토큰/초로 5.27배였습니다. 위의 128토큰 실험과 입력이 다릅니다.
+**원본과 같은 출력으로 초당 67.92토큰**을 생성했습니다. [QKV와 Z를 결합하고 어텐션 투영을 확장한 전체 모델](reports/qwen4-gb10/rust.md#qkv와-z를-결합하고-어텐션-투영을-확장한-전체-모델)에서 같은 공개 입력 24개를 두 번씩 실행했습니다. 디코딩은 별도 측정한 원본 12.50토큰/초의 5.43배, 첫 토큰까지 포함하면 12.43에서 66.53토큰/초로 5.35배였습니다. 위의 128토큰 실험과 입력이 다릅니다.
 
-같은 실행에서 공유 전문가·라우터와 희소 어텐션의 투영을 바꾸면 66.39 → 66.77토큰/초로 **0.57%** 빨라졌습니다. [문항별 반복을 반영한 비교](reports/qwen4-gb10/public-panel.md)에서 네 조건의 192회 모두 생성 ID 해시와 종료 사유가 원본과 같았습니다. 새 경로에서 별도로 검사한 한국어 250문항과 JSON 과제 32개의 생성 ID도 같았습니다.
+같은 실행에서 QKV와 Z를 함께 계산하고 투영 80개를 바꾸면 66.69 → 67.92토큰/초로 **1.83%** 빨라졌습니다. [문항별 반복을 반영한 비교](reports/qwen4-gb10/public-panel.md)에서 네 조건의 192회 모두 생성 ID 해시와 종료 사유가 원본과 같았습니다. 새 경로에서 별도로 검사한 한국어 250문항과 JSON 과제 32개의 생성 ID도 같았습니다.
 
-이 조합은 디코더를 열어 둔 동안 투영 사본에 178.2 MiB를 더 씁니다. [같은 설정을 다른 실행에서 반복](reports/qwen4-gb10/public-panel.md#같은-설정을-다른-실행에서-반복하면)했을 때도 67.16에서 66.39토큰/초로 변동해, 실행 간 최고 속도만으로는 이번 0.57% 차이를 판별하기 어렵습니다.
-
-[실행 예제](kernels/gb10-qwen4-lowbit/README.md#네-패키지의-cuda-rust-조합으로-확인하기)에서 `--rust-mtp7` 한 옵션으로 무손실 전문가와 QKV, 공유 게이트, 희소 어텐션, 최대 7개 후보 검증을 함께 켤 수 있습니다.
+[실행 예제](kernels/gb10-qwen4-lowbit/README.md#네-패키지의-cuda-rust-조합으로-확인하기)에서 `--rust-mtp7 --rust-attn-proj`를 쓰면 이 조합을 켭니다. 투영 80개의 저장 공간은 73.34 MiB 줄었습니다. 게이트와 희소 K/V의 사본 178.16 MiB는 두 조건 모두에 포함합니다.
 
 프롬프트 처리 시간, 첫 토큰 이후 속도, 동시 요청의 합산 처리량을 [각각 대조](reports/qwen4-gb10/concurrency-plan.md)합니다. `--mtp-auto --rust-draft`는 다음 토큰을 제안할 때만 부호 1비트를 사용합니다. 제안이 틀리면 무손실 모델이 고른 토큰을 내보내고 그 위치까지의 상태를 보존합니다. `--screen-head`는 전체 점수 배열을 반환하지 않는 그리디 전용 옵션입니다.
 
 ### 캘리브레이션 없는 저비트 실험
 
-[11개 경로에 동일한 450개 입력을 준 결과](reports/qwen4-gb10/answer-changes.md) · [한 대에서 비교한 속도와 정답 수](reports/qwen4-gb10/matchup.md) · [3·4비트 예산과 답변 품질](reports/qwen4-gb10/quantization.md) · [가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
+[450문항에서 정답 하나를 얻기까지 걸린 시간](reports/qwen4-gb10/answer-time.md) · [11개 경로에 동일한 450개 입력을 준 결과](reports/qwen4-gb10/answer-changes.md) · [한 대에서 비교한 속도와 정답 수](reports/qwen4-gb10/matchup.md) · [3·4비트 예산과 답변 품질](reports/qwen4-gb10/quantization.md) · [가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
 
 4비트 이하 실험은 원본의 답이 달라질 수 있어 별도 옵션으로 둡니다. 목표로 정한 양자화 가중치를 독립적으로 복원해 커널이 같은 값을 내는지 확인하고, 원본과 비교해 한국어·JSON·문서 예측 품질을 측정합니다. GPU가 없어도 `python3 kernels/gb10-qwen4-lowbit/accelerated_summary.py`로 실험 기록과 표를 검사할 수 있습니다.
 

@@ -60,6 +60,12 @@ CHECKS = (
     (LOWBIT, "answer_changes.py", None),
     (LOWBIT, "expert_check.py", "--git", "--head-qkv"),
     (LOWBIT, "expert_check.py", "--git", "--gate-kv"),
+    (LOWBIT, "response_check.py", "--git", "--complete"),
+    (LOWBIT, "answer_time.py", "--git"),
+    (LOWBIT, "rust_check.py", "--git"),
+    (LOWBIT, "attention_tiles_check.py", "--git"),
+    (LOWBIT, "attention_tiles_check.py", "--git", "--steady"),
+    (LOWBIT, "expert_check.py", "--git", "--attn-proj"),
 )
 
 

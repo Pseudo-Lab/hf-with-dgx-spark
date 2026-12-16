@@ -26,6 +26,8 @@ SOURCES = grid.SOURCES | {
     "attention_tiles.py",
     "attention_tiles_check.py",
 }
+WARMUPS = 256
+REPLAYS = 32
 WARPS = [
     [1, 8, 2],
     [2, 1, 4],
@@ -106,11 +108,52 @@ def contrast(a, b):
     ]
 
 
-def report(data, reference, *, git):
+def check_repeat(data, earlier, git):
+    ev.check(
+        data["earlier"] == earlier["verified"] and data["warmups"] == WARMUPS,
+        "Missing earlier run or warm-up",
+    )
+    for name, group in data["groups"].items():
+        prior = earlier["groups"][name]
+        ev.check(
+            all(
+                group[key] == prior[key]
+                for key in ("source", "storage", "layers", "order")
+            ),
+            "The projections, storage or order changed",
+        )
+        for row, old in zip(group["cases"], prior["cases"], strict=True):
+            ev.check(
+                all(row[key] == old[key] for key in ("positions", "input", "control")),
+                "Different activation or output",
+            )
+    if git:
+        import summarize
+
+        for name in ("qkv.py", "pairs.py", "lanes.py", "device.ptx"):
+            p = ev.HERE / "torch-ext" / "gb10_qwen4_lowbit" / name
+            a, b = [
+                item["build"][ev.HERE.name]["kernel"]["commit"]
+                for item in (data, earlier)
+            ]
+            ev.check(
+                summarize.historical(a, p) == summarize.historical(b, p),
+                "Changed implementation " + name,
+            )
+
+
+def report(data, reference, *, git, earlier=None):
     retrieval_check.provenance(data, reference, SOURCES, git, builds=(ev.HERE,))
+    if earlier is None:
+        ev.check(
+            not {"earlier", "warmups"} & data.keys(), "Missing original projections"
+        )
+    else:
+        report(earlier, reference, git=git)
+        check_repeat(data, earlier, git)
     ev.check(
         data["rounds"] == grid.ROUNDS
-        and data["repeats"] == grid.REPEATS
+        and data["repeats"] == (REPLAYS if earlier is not None else grid.REPEATS)
         and data["warps"] == WARPS
         and set(data["groups"]) == GROUPS.keys(),
         "Projection measurement design changed",
@@ -145,7 +188,7 @@ def report(data, reference, *, git):
         layout(name, group, controls)
         n = len(group["layers"])
         total = n * sum(SHAPES[key][0] for key in matrices)
-        scale = 1000 / (n * grid.REPEATS)
+        scale = 1000 / (n * data["repeats"])
         for d, row in zip(grid.WIDTHS, group["cases"], strict=True):
             ev.sha(row["input"])
             ev.sha(row["control"])
@@ -195,12 +238,19 @@ if __name__ == "__main__":
     cli.add_argument("--records", type=Path, default=ev.OUT)
     cli.add_argument("--write", action="store_true")
     cli.add_argument("--git", action="store_true")
+    cli.add_argument(
+        "--steady", action="store_true", help="Check sustained projections"
+    )
+    cli.add_argument("--first", type=Path, default=OUT)
     a = cli.parse_args()
+    if a.steady and a.folder == OUT:
+        a.folder = OUT / "steady"
     path = a.folder / "summary.csv"
     text = report(
         ev.read(a.folder / "tiles.json"),
         ev.read(a.records / "reference.json"),
         git=a.git,
+        earlier=ev.read(a.first / "tiles.json") if a.steady else None,
     )
     if a.write:
         path.write_text(text)

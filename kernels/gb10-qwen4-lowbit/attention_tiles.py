@@ -21,7 +21,18 @@ def flatten(rows):
     return [x for row in rows for x in row]
 
 
-def measure(api, mod, binding, name, raw, layouts, d):
+def sustained(graph):
+    a = torch.cuda.Event(enable_timing=True)
+    b = torch.cuda.Event(enable_timing=True)
+    a.record()
+    for _ in range(check.REPLAYS):
+        graph.replay()
+    b.record()
+    b.synchronize()
+    return a.elapsed_time(b)
+
+
+def measure(api, mod, binding, name, raw, layouts, d, *, steady):
     seed = 741 + d + 32 * check.SEEDS[name]
     rng = torch.Generator(device="cuda").manual_seed(seed)
     xs = [
@@ -67,16 +78,23 @@ def measure(api, mod, binding, name, raw, layouts, d):
             )
         graphs[tag] = graph, values
         runs[tag] = {"ms": []}
+    if steady:
+        # Every implementation sees exactly the same number of warm replays.
+        for _ in range(check.WARMUPS):
+            for graph, _ in graphs.values():
+                graph.replay()
+        torch.cuda.synchronize()
+    timer = sustained if steady else lane.elapsed
     for order in check.schedule(name):
         for tag in order:
-            runs[tag]["ms"].append(lane.elapsed(graphs[tag][0]))
+            runs[tag]["ms"].append(timer(graphs[tag][0]))
     for tag, (_, outputs) in graphs.items():
         runs[tag]["output"] = lane.digest(outputs)
         ev.check(runs[tag]["output"] == gold, "Projection replay drifted")
     return {"positions": d, "input": lane.digest(xs), "control": gold, "runs": runs}
 
 
-def group(api, mod, binding, reader, name):
+def group(api, mod, binding, reader, name, *, steady):
     matrices = check.GROUPS[name]
     layers, kind = check.layers(name)
     raw = []
@@ -121,7 +139,8 @@ def group(api, mod, binding, reader, name):
         "storage": storage,
         "order": check.schedule(name),
         "cases": [
-            measure(api, mod, binding, name, raw, layouts, d) for d in grid.WIDTHS
+            measure(api, mod, binding, name, raw, layouts, d, steady=steady)
+            for d in grid.WIDTHS
         ],
     }
 
@@ -143,11 +162,23 @@ def run(args):
         repeats=grid.REPEATS,
         groups={},
     )
+    original = None
+    if args.steady is not None:
+        original = ev.read(args.steady / "tiles.json")
+        data.update(
+            earlier=original["verified"], warmups=check.WARMUPS, repeats=check.REPLAYS
+        )
     for name in check.GROUPS:
         print(name, flush=True)
-        data["groups"][name] = group(api, mod, binding, reader, name)
+        data["groups"][name] = group(
+            api, mod, binding, reader, name, steady=original is not None
+        )
     data["verified"] = ev.fingerprint(data)
-    print(check.report(data, ev.read(args.records / "reference.json"), git=True))
+    print(
+        check.report(
+            data, ev.read(args.records / "reference.json"), git=True, earlier=original
+        )
+    )
     r.save(path, data)
 
 
@@ -156,4 +187,10 @@ if __name__ == "__main__":
     cli.add_argument("root", type=Path)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--records", type=Path, default=ev.OUT)
+    cli.add_argument(
+        "--steady",
+        type=Path,
+        metavar="FIRST",
+        help="Compare a sustained run with the original tiles.json under FIRST",
+    )
     run(cli.parse_args())

@@ -54,3 +54,37 @@ def test_verify_chat_skips_only_timing(monkeypatch, tmp_path, field):
         rows[0][field] = None
     with pytest.raises(ValueError):
         check()
+
+
+@pytest.mark.parametrize("invalid", [None, False, 1, "true"])
+def test_projection_flag_is_explicit_per_request(monkeypatch, tmp_path, invalid):
+    rows = [{"text": "첫째"}, {"text": "둘째"}]
+    monkeypatch.setattr(example, "CHATS", tuple(map(example.digest, rows)))
+    path = tmp_path / "chat.jsonl"
+
+    def write():
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    write()
+    with pytest.raises(ValueError, match="request 1"):
+        example.check_chat(path, rust_attn_proj=True)
+    for row in rows:
+        row["rust_attn_proj"] = True
+    write()
+    example.check_chat(path, rust_attn_proj=True)
+    with pytest.raises(ValueError, match="CLI output"):
+        example.check_chat(path)
+    rows[1]["rust_attn_proj"] = invalid
+    write()
+    with pytest.raises(ValueError, match="request 2"):
+        example.check_chat(path, rust_attn_proj=True)
+
+
+def test_rust_attn_proj_is_a_chat_option(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(
+        sys, "argv", ["verify_example.py", str(tmp_path), "--rust-attn-proj"]
+    )
+    with pytest.raises(SystemExit) as e:
+        example.main()
+    assert e.value.code == 2
+    assert "--rust-attn-proj requires --chat" in capsys.readouterr().err
