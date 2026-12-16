@@ -11,6 +11,10 @@ Qwen 4의 정규화 커널을 [빌더의 실험적인 Rust CUDA 방식](https://
 | Rust 링크 순서 | `--as-needed`를 쓰는 Linux에서 14종의 TVM FFI 함수가 공유 라이브러리에 있어도 링크에 실패했다. | [개발판](kernel-builder-tvm-link.diff) · [안정판](kernel-builder-tvm-link-stable.diff) |
 | CMake로 직접 로컬 설치 | `Python_EXECUTABLE`만 지정하면 메타데이터 스크립트를 인터프리터 없이 실행하다 실패했다. | [빌더가 찾은 Python 사용](kernel-builder-tvm-local.diff) |
 
+## GB10에서 Qwen 4를 적용해 본 결과
+
+[CUDA Rust 게이트](../experiments/krew-oxide-gated/README.md)를 이 세 수정안과 함께 빌드했다. [두 번의 전체 모델 교차 측정](../reports/qwen4-gb10/oxide-gated.md)에서 508,559,360개 원시 로짓의 해시와 캐시가 원본에 일치했다. 디코딩 변화는 첫 실행 +0.58%, 역순 실행 −0.12%였다. 빌더 호환성의 근거로 사용하며 전체 모델의 일관된 가속으로 해석하지 않는다.
+
 ## 무엇을 바꾸었나
 
 - [Apache의 설치 안내](https://tvm.apache.org/ffi/)와 [kernels의 선택 의존성](https://github.com/huggingface/kernels/blob/668d09cb75f62ddd58ee01199b2d058562ac8bd1/kernels/pyproject.toml#L31-L56)에 맞춰 `apache-tvm-ffi>=0.1.9,<0.2.0`을 [빌드와 실행 메타데이터](https://github.com/huggingface/kernels/blob/668d09cb75f62ddd58ee01199b2d058562ac8bd1/kernel-builder/src/pyproject/templates/tvm_ffi/pyproject.toml)에 넣었다. 확인한 [tvm-ffi 0.1](https://pypi.org/project/tvm-ffi/0.1/)의 소스 아카이브에는 `tvm/__init__.py`만 있었다. 파일 목록을 읽었고 이 배포본을 실행하지 않았다. setuptools 84.2.1에서는 기존 `setup.py`의 `install_requires`를 덮어쓰는 경고와 `Requires-Dist` 누락을 확인했다.
