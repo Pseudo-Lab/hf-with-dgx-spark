@@ -72,7 +72,7 @@ def timing(row, idx, d):
 def proof(data, ref, model):
     ev.check(
         data["reference"] == ref["verified"]
-        and data["model"] == model["verified"]
+        and data["model_trace"] == model["verified"]
         and data["layers"] == list(LAYERS)
         and data["warmups"] == WARMUPS
         and all(data[k] == model[k] for k in ("weights", "pairs", "experts")),

@@ -20,6 +20,7 @@ import prefill_latency_check as prior
 import record as r
 import retrieval_check
 import study
+import trace_check
 import vector_experts_check as check
 
 
@@ -284,15 +285,17 @@ def run(a):
     model = ev.read(a.traces / "model.json")
     prior.report(model, ref, base, control, True)
     data = r.environment([retrieval_check.source(k) for k in sorted(check.SOURCES)])
-    data.update(
+    data = dict(
+        **data,
         reference=ref["verified"],
-        model=model["verified"],
+        model_trace=model["verified"],
         build={p.name: study.experiment.check_build(p) for p in prior.PACKAGES},
         layers=list(check.LAYERS),
         proof=[],
         groups=[],
         warmups=check.WARMUPS,
     )
+    trace_check.environment(data, base)
     api = kernels.get_local_kernel(ev.HERE / "build")
     batches = capture(api, a, data, ref, control)
     accelerated.release()
