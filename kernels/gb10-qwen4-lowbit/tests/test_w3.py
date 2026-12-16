@@ -171,8 +171,21 @@ def test_replay_different_labels(gb10, same, m, k):
         compute()
     torch.cuda.current_stream().wait_stream(stream)
     graph = torch.cuda.CUDAGraph()
+    # Mirror target.Block's private, prequalified capture. Arbitrary external
+    # CUDA graphs must still be rejected, even for a supported device.
+    capture = mod.checks._CAPTURING
+    assert not capture.get()
     with torch.cuda.graph(graph, stream=stream):
-        result = compute()
+        assert not mod.checks.supported(dev)
+        with pytest.raises(ValueError, match="cyclic W3"):
+            compute()
+        mark = capture.set(True)
+        try:
+            result = compute()
+        finally:
+            capture.reset(mark)
+        assert not mod.checks.supported(dev)
+    assert not capture.get()
     for _ in range(3):
         x.normal_()
         ids.copy_(
