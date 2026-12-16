@@ -209,9 +209,15 @@ def _prepare(op, x, tables, packed=None):
     return values, weights, gates, labels
 
 
-def block(op, x, tables, packed=None):
+def block(op, x, tables, packed=None, *, binding=None):
     parts = _prepare(op, x, tables, packed)
-    mapped = kernels.fragments.coalesce(parts[-1]) if x.size(0) > 1 else None
+    if binding is not None:
+        # One expert can occur at all 16 positions. Keep eight per job.
+        from . import front as rust
+
+        mapped = rust._gather(binding, parts[-1])
+    else:
+        mapped = kernels.fragments.coalesce(parts[-1]) if x.size(0) > 1 else None
     return _finish(op, x, tables, *parts, mapped)
 
 

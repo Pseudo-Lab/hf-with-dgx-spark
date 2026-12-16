@@ -397,6 +397,35 @@ def test_rust_mtp7_matches_explicit_flags(monkeypatch):
         "rust_qkv": True,
         "rust_attn_proj": True,
     }
+    joined, bindings, proposal, engine = setup("--rust-mtp7", "--rust-paired-experts")
+    assert joined["rust_experts"] and joined["rust_paired_experts"]
+    assert bindings.kwargs == {**expected[1].kwargs, "rust_paired_experts": True}
+    assert (proposal, engine) == expected[2:]
+    assert setup("--rust-paired-experts")[1].kwargs == {
+        "rust_experts": True,
+        "rust_paired_experts": True,
+    }
+    args, vector, proposal, engine = setup(
+        "--rust-mtp7", "--rust-vector-attn", "--rust-vector-experts"
+    )
+    assert args["rust_paired_experts"] and args["rust_attn_proj"]
+    assert vector.kwargs == {
+        **packed.kwargs,
+        "rust_vector_attn": True,
+        "rust_paired_experts": True,
+        "rust_vector_experts": True,
+    }
+    assert (proposal, engine) == expected[2:]
+    assert setup("--rust-vector-attn")[1].kwargs == {
+        "rust_qkv": True,
+        "rust_attn_proj": True,
+        "rust_vector_attn": True,
+    }
+    assert setup("--rust-vector-experts")[1].kwargs == {
+        "rust_experts": True,
+        "rust_paired_experts": True,
+        "rust_vector_experts": True,
+    }
     _, target, draft, decoder = expected
     assert target.kwargs == {"rust_experts": True, "rust_qkv": True}
     assert draft.kwargs["depth"] == 7 and draft.kwargs["projection_bits"] == (8, 4)
@@ -423,6 +452,24 @@ def test_rust_mtp7_rejects_conflicts_before_loading(monkeypatch, flags):
     monkeypatch.setattr(
         sys, "argv", ["generate.py", "dummy", "--rust-mtp7", *flags, "prompt"]
     )
+    with pytest.raises(SystemExit) as error:
+        generate.main()
+    assert error.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ["--engine", "classic"],
+        ["--profile", "compact-fast"],
+        ["--cached", "wrong.safetensors"],
+    ],
+)
+@pytest.mark.parametrize(
+    "flag", ["--rust-paired-experts", "--rust-vector-attn", "--rust-vector-experts"]
+)
+def test_paired_experts_reject_non_stream_or_lossy(monkeypatch, flags, flag):
+    monkeypatch.setattr(sys, "argv", ["generate.py", "local", flag, *flags, "prompt"])
     with pytest.raises(SystemExit) as error:
         generate.main()
     assert error.value.code == 2

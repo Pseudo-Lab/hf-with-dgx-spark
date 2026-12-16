@@ -14,7 +14,7 @@ def normalization(k):
     return SimpleNamespace(weight=bf(k), eps=1e-6, group_size=None)
 
 
-@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6, 7, 8])
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6, 7, 8, 16])
 @torch.inference_mode()
 def test_causal_attention(kernel, gb10, same, n):
     q = bf(n, 1, 16, 256)
@@ -45,7 +45,7 @@ def test_causal_attention(kernel, gb10, same, n):
             v[:, :, : start + n].normal_()
 
 
-@pytest.mark.parametrize("n", [1, 2, 3, 4, 6, 8])
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 6, 8, 16])
 @torch.inference_mode()
 def test_index_rollbacks(kernel, gb10, same, n):
     # Use separate calls for the serial control. For QSA the key normalization

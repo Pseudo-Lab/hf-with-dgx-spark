@@ -61,6 +61,51 @@ def switch(api, model, to_rust):
         experts._storage = experts._signature()
 
 
+def paired_counts(model, enabled):
+    weights = [
+        w
+        for layer in model.model.language_model.layers
+        for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+    ]
+    ev.check(
+        len(weights) == 80
+        and all(w.bits == 11 and w.paired is enabled for w in weights),
+        "Wrong expert format",
+    )
+    return [w.overflow_pairs for w in weights] if enabled else []
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def repack_experts(api, model, enabled, *, vectorized=False):
+    # No direct casts between packed formats. Verify the old and new
+    # representations independently, one projection at a time.
+    mod = importlib.import_module(api.__name__ + ".exponent")
+    layers = model.model.language_model.layers
+    binding = mod.qualify(
+        layers[0].mlp.experts.up.low.device, paired=enabled, vectorized=vectorized
+    )
+    for layer in layers:
+        op = layer.mlp.experts
+        ev.check(op._signature() == op._storage, "Changed expert weights")
+        for key in ("up", "down"):
+            old = getattr(op, key)
+            ev.check(
+                type(old) is mod.Exponents
+                and (old.paired, old.vectorized) != (enabled, vectorized),
+                "Wrong starting expert format",
+            )
+            setattr(
+                op,
+                key,
+                mod.Exponents(
+                    old.restore(), binding, paired=enabled, vectorized=vectorized
+                ),
+            )
+            del old
+        op._storage = op._signature()
+
+
 def qkv_modules(model):
     return [
         block.linear_attn.in_proj_qkv
@@ -85,10 +130,10 @@ def qkv_size(model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def switch_qkv(api, model, to_rust):
+def switch_qkv(api, model, to_rust, *, vectorized=False):
     if to_rust:
         mod = importlib.import_module(api.__name__ + ".qkv")
-        mod.convert(*mod.select(model))
+        mod.convert(*mod.select(model, vectorized=vectorized), vectorized=vectorized)
         return
     for op in qkv_modules(model):
         ev.check(op.packed.bits == 11, "Expected QKV tiles")
@@ -133,12 +178,17 @@ def attention_size(api, model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def switch_attention(api, model, to_rust):
+def switch_attention(api, model, to_rust, *, vectorized=False):
     mod = importlib.import_module(api.__name__ + ".qkv")
     if to_rust:
         dev = qkv_modules(model)[0].packed.low.device
         ops = mod.select_extra(model, dev)
-        mod.convert(ops, mod.qualify(dev, projections=True), mod.Projection)
+        mod.convert(
+            ops,
+            mod.qualify(dev, projections=True, vectorized=vectorized),
+            mod.Projection,
+            vectorized=vectorized,
+        )
         return
     for _, op in attention_modules(api, model):
         ev.check(type(op.packed) is mod.Projection, "Expected Rust attention tiles")
@@ -151,6 +201,44 @@ def switch_attention(api, model, to_rust):
             raise RuntimeError("Attention rollback changed a BF16 value")
         op.packed = packed
         op._storage = op._signature()
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def repack_attention(api, model, extra, vectorized):
+    mod = importlib.import_module(api.__name__ + ".qkv")
+    ops = (
+        [op for _, op in attention_modules(api, model)] if extra else qkv_modules(model)
+    )
+    kind = mod.Projection if extra else mod.QKV
+    ev.check(
+        len(ops) == (80 if extra else 30)
+        and all(
+            type(op.packed) is kind
+            and op.packed.tiles.vectorized is not vectorized
+            and op._signature() == op._storage
+            for op in ops
+        ),
+        "Invalid source attention tiles",
+    )
+    binding = mod.qualify(
+        ops[0].packed.low.device, projections=True, vectorized=vectorized
+    )
+    mod.convert(ops, binding, kind, vectorized=vectorized)
+
+
+def vector_counts(api, model):
+    return {
+        "qkv": sum(op.packed.tiles.vectorized for op in qkv_modules(model)),
+        "extra": sum(
+            op.packed.tiles.vectorized for _, op in attention_modules(api, model)
+        ),
+        "experts": sum(
+            w.vectorized
+            for layer in model.model.language_model.layers
+            for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+        ),
+    }
 
 
 def verify(api, model, a, control):
@@ -171,7 +259,9 @@ def gate_layout(runner):
 
 
 def run(a):
-    gates = a.gate_kv or a.attn_proj
+    paired = a.paired_experts or a.vectors
+    extended = a.attn_proj or paired
+    gates = a.gate_kv or extended
     qkv_trial = a.head_qkv or gates
     path = a.folder / "experts.json"
     ev.check(not path.exists(), "Choose a new expert comparison folder")
@@ -186,7 +276,11 @@ def run(a):
         profile=a.profile,
         baseline=plain["verified"],
         runs=[],
-        study="attn-proj"
+        study="vectors"
+        if a.vectors
+        else "paired-experts"
+        if a.paired_experts
+        else "attn-proj"
         if a.attn_proj
         else "gate-kv"
         if a.gate_kv
@@ -206,33 +300,62 @@ def run(a):
     old = False
     old_qkv = False
     old_extra = False
-    if a.attn_proj:
+    old_pair = False
+    if extended:
         data["extra_native"] = attention_size(api, model)
     if qkv_trial:
         data["qkv_native"] = qkv_size(model)
     for i, key in enumerate(check.ORDER):
         experts, bits, depth = check.settings(key, a.wide, qkv_trial)
         conversion = 0
-        if experts != old:
+        move = (
+            a.vectors
+            and i > 0
+            and check.has_extra(key) != check.has_extra(check.ORDER[i - 1])
+        )
+        if a.vectors:
+            if i == 0 or check.uses_pairs(key) != check.uses_pairs(check.ORDER[i - 1]):
+                t = r.clock()
+                if i == 0:
+                    api.model.interleave_experts_(model, rust_paired_experts=True)
+                else:
+                    repack_experts(api, model, True, vectorized=check.uses_pairs(key))
+                old = old_pair = True
+                conversion = (r.clock() - t) / 1e9
+                accelerated.release()
+        elif experts != old:
             t = r.clock()
             switch(api, model, experts)
             conversion = (r.clock() - t) / 1e9
             old = experts
             accelerated.release()
+        if a.paired_experts and check.uses_pairs(key) != old_pair:
+            t = r.clock()
+            old_pair = check.uses_pairs(key)
+            repack_experts(api, model, old_pair)
+            conversion = (r.clock() - t) / 1e9
+            accelerated.release()
         qkv_s = 0
         screen_bits = check.head_bits(key, gates) if qkv_trial else 5
-        use_qkv = a.attn_proj or check.rust_qkv(key)
-        if qkv_trial and use_qkv != old_qkv:
+        use_qkv = extended or check.rust_qkv(key)
+        if qkv_trial and (use_qkv != old_qkv or move):
             t = r.clock()
             old_qkv = use_qkv
-            switch_qkv(api, model, old_qkv)
+            if move:
+                repack_attention(api, model, False, check.has_extra(key))
+            else:
+                switch_qkv(api, model, old_qkv)
             qkv_s = (r.clock() - t) / 1e9
             accelerated.release()
         extra_s = 0
-        if a.attn_proj and check.has_extra(key) != old_extra:
+        use_extra = a.vectors or check.has_extra(key)
+        if extended and (use_extra != old_extra or move):
             t = r.clock()
-            old_extra = check.has_extra(key)
-            switch_attention(api, model, old_extra)
+            old_extra = use_extra
+            if move:
+                repack_attention(api, model, True, check.has_extra(key))
+            else:
+                switch_attention(api, model, old_extra)
             extra_s = (r.clock() - t) / 1e9
             accelerated.release()
         storage = sizes(model)
@@ -259,9 +382,14 @@ def run(a):
                 isinstance(m, rust.DraftVector) for m in draft.network.modules()
             ),
         }
+        if a.vectors:
+            row["vectors"] = vector_counts(api, model)
+            check.check_vectors(row, key)
+        if paired:
+            row["pair_counts"] = paired_counts(model, old_pair)
         if qkv_trial:
             row.update(qkv_s=qkv_s, qkv=qkv_size(model), screen_bits=screen_bits)
-        if a.attn_proj:
+        if extended:
             row.update(extra_s=extra_s, extra=attention_size(api, model))
         print("starting", i, key, storage, row["draft_bytes"], flush=True)
         t = r.clock()
@@ -276,7 +404,7 @@ def run(a):
                 draft=draft,
                 screen_head=True,
                 screen_bits=screen_bits,
-                rust_gate_kv=gates and check.has_gate_kv(key),
+                rust_gate_kv=paired or (gates and check.has_gate_kv(key)),
                 retain_prefill=a.wide or qkv_trial,
                 capacity=2048,
             ) as runner,
@@ -307,7 +435,9 @@ def run(a):
         )
     # Source scans and natural-answer tests follow the complete crossover.
     # No diagnostic metadata or event calls on the live decoding path.
-    if a.attn_proj:
+    if a.vectors:
+        switch_attention(api, model, False)
+    if extended:
         study.equal(
             attention_size(api, model), data["extra_native"], "Attention rollback"
         )
@@ -318,12 +448,22 @@ def run(a):
     if qkv_trial:
         study.equal(qkv_size(model), data["qkv_native"], "Reversible QKV storage")
     data["weights_native"] = verify(api, model, a, control)
-    switch(api, model, True)
+    if paired:
+        api.model.interleave_experts_(
+            model, rust_paired_experts=True, rust_vector_experts=a.vectors
+        )
+        study.equal(
+            paired_counts(model, True),
+            data["runs"][2]["pair_counts"],
+            "Paired conversion",
+        )
+    else:
+        switch(api, model, True)
     if qkv_trial:
-        switch_qkv(api, model, True)
+        switch_qkv(api, model, True, vectorized=a.vectors)
         study.equal(qkv_size(model), data["runs"][2]["qkv"], "Reconverted QKV storage")
-    if a.attn_proj:
-        switch_attention(api, model, True)
+    if extended:
+        switch_attention(api, model, True, vectorized=a.vectors)
         study.equal(
             attention_size(api, model),
             data["runs"][2]["extra"],
@@ -334,6 +474,10 @@ def run(a):
         data["runs"][2 if qkv_trial else 1]["storage"],
         "Reconverted storage",
     )
+    if a.vectors:
+        study.equal(
+            vector_counts(api, model), data["runs"][2]["vectors"], "Vector conversion"
+        )
     _, bits, depth = check.settings(data["audit_method"], a.wide, qkv_trial)
     draft = api.load_mtp(
         a.root,
@@ -377,6 +521,8 @@ def run(a):
         head_qkv=a.head_qkv,
         gate_kv=a.gate_kv,
         attn_proj=a.attn_proj,
+        paired_experts=a.paired_experts,
+        vectors=a.vectors,
     )
     r.save(path, data)
 
@@ -386,6 +532,16 @@ if __name__ == "__main__":
     for key in ("root", "records", "private", "prior", "public", "folder"):
         parser.add_argument(key, type=Path)
     group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--vectors",
+        action="store_true",
+        help="Compare vector reads for attention and paired experts",
+    )
+    group.add_argument(
+        "--paired-experts",
+        action="store_true",
+        help="Share escape words across 128 weights with and without joint attention projections",
+    )
     group.add_argument(
         "--attn-proj",
         action="store_true",

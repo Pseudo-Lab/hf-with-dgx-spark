@@ -567,14 +567,27 @@ def _long(
 
 
 @triton.jit
-def _jobs(Counts, Offsets, Jobs, Sizes, U: tl.constexpr, LU: tl.constexpr):
+def _jobs(
+    Counts, Offsets, Jobs, Sizes, U: tl.constexpr, LU: tl.constexpr, Labels=None, n=0
+):
     # The 256 expert counts fit in a single program. Schedule only live
     # groups. Parallelize long runs by token without splitting reductions.
     experts = tl.arange(0, 256)
     count = tl.load(Counts + experts).to(tl.int32)
+    total = tl.sum(count, 0)
+    longest = tl.max(count, 0)
+    if Labels is not None:
+        # The sort is internal. Check both INT64 ends before trusting
+        # the histogram of the INT32 conversion. If anything fails,
+        # safely cover every row while the host awaits the error flag.
+        bad = (tl.load(Labels) < 0) | (tl.load(Labels + n - 1) >= 256)
+        bad = bad | (total != n) | (longest > 8192)
+        fallback = n // 256 + (experts < (n % 256)).to(tl.int32)
+        count = tl.where(bad, fallback, count)
+        total = tl.where(bad, -1, total)
     tl.store(Offsets + experts, tl.cumsum(count, 0))
-    tl.store(Sizes + 6, tl.sum(count, 0))
-    tl.store(Sizes + 7, tl.max(count, 0))
+    tl.store(Sizes + 6, total)
+    tl.store(Sizes + 7, longest)
     for part in tl.static_range(6):
         if part == 0:
             active = count == 1
@@ -608,6 +621,40 @@ def _jobs(Counts, Offsets, Jobs, Sizes, U: tl.constexpr, LU: tl.constexpr):
                 )
 
 
+def _job_limits(n):
+    # For each of 256 experts, jobs 0/1 need at least 1/2 slots.
+    # Mid up: 17..32, 33..64 or 65..80 rows yield 1, 2 or 3 jobs.
+    # Long up: ceil(r/64) <= r/40 for every r >= 81.
+    # Long down: ceil(r/64) <= r/32 for every r >= 33.
+    if type(n) is not int or not 0 < n <= 65536:
+        raise ValueError("Invalid number of assignments")
+    return (
+        min(n, 256),
+        min(n // 2, 256),
+        min(n // 16, 768),
+        min(n // 17, 256),
+        n // 40,
+        n // 32,
+        n,
+        8192,
+    )
+
+
+def _device_schedule(ids, pending):
+    # Private GB10 Rust path only. The callers consume every pending
+    # check before returning a result or committing the prompt cache.
+    n = ids.numel()
+    limits = _job_limits(n)
+    labels, indices = ids.flatten().sort()
+    counts = torch.histc(labels.int(), bins=256, min=0, max=255)
+    offsets = torch.empty_like(counts, dtype=torch.int32)
+    sizes = torch.empty(8, dtype=torch.int32, device=ids.device)
+    jobs = torch.full((6, 4096), -1, dtype=torch.int32, device=ids.device)
+    _jobs[(1,)](counts, offsets, jobs, sizes, 32, 64, labels, n, num_warps=4)
+    pending.append(sizes)
+    return indices, (offsets, jobs.unbind(), limits, 32, 64)
+
+
 def schedule(ids):
     if not 0 < ids.numel() <= 65536:
         raise ValueError("Expected at most 8192 × 8 routes")
@@ -619,6 +666,7 @@ def schedule(ids):
     jobs = torch.empty((6, 4096), dtype=torch.int32, device=ids.device)
     _jobs[(1,)](counts, offsets, jobs, sizes, u, lu, num_warps=4)
     summary = sizes.tolist()
+    front._hit("job_transfer")
     if summary[6] != ids.numel() or summary[7] > 8192:
         raise ValueError("Out-of-range expert index")
     return indices, (offsets, jobs.unbind(), summary, u, lu)

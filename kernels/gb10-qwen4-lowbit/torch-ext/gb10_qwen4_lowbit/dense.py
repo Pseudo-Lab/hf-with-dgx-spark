@@ -272,7 +272,16 @@ def interleave_(model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def prepare_(model, *, rust_experts=False, rust_qkv=False, rust_attn_proj=False):
+def prepare_(
+    model,
+    *,
+    rust_experts=False,
+    rust_paired_experts=False,
+    rust_vector_experts=False,
+    rust_qkv=False,
+    rust_attn_proj=False,
+    rust_vector_attn=False,
+):
     """Interleave an extended, already-packed checkpoint before graph capture."""
     from . import fragments, loss_frag
     from .model import interleave_experts_
@@ -295,19 +304,27 @@ def prepare_(model, *, rust_experts=False, rust_qkv=False, rust_attn_proj=False)
             selected.append(op)
     if len(selected) != 162:
         raise ValueError("Expected 81 pairs of hyper-connection projections")
-    if type(rust_qkv) is not bool or type(rust_attn_proj) is not bool:
+    if any(type(v) is not bool for v in (rust_qkv, rust_attn_proj, rust_vector_attn)):
         raise ValueError("Use boolean Rust projection selections")
+    rust_attn_proj = rust_attn_proj or rust_vector_attn
     if rust_qkv or rust_attn_proj:
         from . import qkv
 
-        qkv_ops, binding = qkv.select(model, projections=rust_attn_proj)
+        qkv_ops, binding = qkv.select(
+            model, projections=rust_attn_proj, vectorized=rust_vector_attn
+        )
         if rust_attn_proj:
             extras = qkv.select_extra(model, qkv_ops[0].packed.low.device)
-    interleave_experts_(model, rust_experts=rust_experts)
+    interleave_experts_(
+        model,
+        rust_experts=rust_experts,
+        rust_paired_experts=rust_paired_experts,
+        rust_vector_experts=rust_vector_experts,
+    )
     if rust_qkv or rust_attn_proj:
-        qkv.convert(qkv_ops, binding)
+        qkv.convert(qkv_ops, binding, vectorized=rust_vector_attn)
         if rust_attn_proj:
-            qkv.convert(extras, binding, qkv.Projection)
+            qkv.convert(extras, binding, qkv.Projection, vectorized=rust_vector_attn)
     interleave_(model)
     for op in selected:
         w = op.packed

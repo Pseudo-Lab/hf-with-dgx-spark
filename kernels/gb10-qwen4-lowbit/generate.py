@@ -89,7 +89,14 @@ def options(api, model, args):
         raise ValueError("Packed MTP requires a Rust draft and two widths of 4 or 8")
     lossless = {
         key: True
-        for key in ("rust_experts", "rust_qkv", "rust_attn_proj")
+        for key in (
+            "rust_experts",
+            "rust_paired_experts",
+            "rust_vector_experts",
+            "rust_qkv",
+            "rust_attn_proj",
+            "rust_vector_attn",
+        )
         if getattr(args, key, False)
     }
     if lossless and (not accelerated or args.profile != "lossless-plus"):
@@ -103,6 +110,8 @@ def options(api, model, args):
     proposal = {"binary": module} if rust else {}
     if mtp_bits is not None:
         proposal["projection_bits"] = tuple(mtp_bits)
+    if getattr(args, "wide_suffix", False):
+        proposal["wide_suffix"] = True
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -297,6 +306,11 @@ def concurrent(runner, tok, inputs, args):
             )
             if getattr(args, "rust_attn_proj", False):
                 row["rust_attn_proj"] = True
+            if getattr(args, "rust_paired_experts", False):
+                row["rust_paired_experts"] = True
+            for flag in ("rust_vector_experts", "rust_vector_attn"):
+                if getattr(args, flag, False):
+                    row[flag] = True
             print(json.dumps(row, ensure_ascii=False, allow_nan=False), flush=True)
         else:
             print(text, flush=True)
@@ -418,6 +432,31 @@ def main():
         help="Use lossless 11.5-bit expert tiles plus a literal table (GB10 stream)",
     )
     parser.add_argument(
+        "--rust-paired-experts",
+        action="store_true",
+        help="Share an escape word between two lossless 64-value expert groups (implies --rust-experts)",
+    )
+    parser.add_argument(
+        "--rust-vector-experts",
+        action="store_true",
+        help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
+    )
+    parser.add_argument(
+        "--wide-suffix",
+        action="store_true",
+        help="Verify up to 15 tokens from repeated output spans (--rust-mtp7, capacity 2048)",
+    )
+    parser.add_argument(
+        "--reuse-suffix",
+        action="store_true",
+        help="Propose repeated output spans after a matching first MTP token (--mtp-wide or --rust-mtp7)",
+    )
+    parser.add_argument(
+        "--rust-vector-attn",
+        action="store_true",
+        help="Read all lossless attention projections with 128/64-bit loads (implies --rust-attn-proj)",
+    )
+    parser.add_argument(
         "--rust-qkv",
         action="store_true",
         help="Keep exact linear-attention QKV projections in lossless CUDA Rust tiles",
@@ -460,6 +499,16 @@ def main():
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
     args = parser.parse_intermixed_args()
+    if args.rust_vector_experts:
+        args.rust_paired_experts = True
+    if args.rust_vector_attn:
+        args.rust_attn_proj = True
+    if args.rust_paired_experts:
+        args.rust_experts = True
+    if args.wide_suffix:
+        if args.mtp != "rust7" or args.capacity != 2048:
+            parser.error("--wide-suffix requires --rust-mtp7 and --capacity 2048")
+        args.reuse_suffix = True
     if args.mtp == "rust7":
         if args.mtp_bits is not None and tuple(args.mtp_bits) != (8, 4):
             parser.error("--rust-mtp7 uses --mtp-bits 8 4")
@@ -481,6 +530,8 @@ def main():
         grouped_conditions(args)
     except ValueError as e:
         parser.error(str(e))
+    if args.reuse_suffix and args.mtp != "wide":
+        parser.error("--reuse-suffix requires --mtp-wide or --rust-mtp7")
     if args.rust_draft and not (args.mtp or args.dflash):
         parser.error("--rust-draft requires --mtp, --mtp-auto, --mtp-wide or --dflash")
     if args.dflash_bits is not None and not args.dflash:
@@ -505,7 +556,7 @@ def main():
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
         parser.error(
-            "Use --rust-experts, --rust-qkv, --rust-attn-proj or --rust-gate-kv with the lossless-plus stream decoder"
+            "Use Rust attention, expert and gate projections with the lossless-plus stream decoder"
         )
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
@@ -554,6 +605,8 @@ def main():
         torch.inference_mode(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
+        if args.reuse_suffix:
+            runner.enable_suffix(wide=args.wide_suffix)
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
         for ids in inputs:
@@ -602,8 +655,24 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.reuse_suffix:
+                    if args.wide_suffix:
+                        row["wide_suffix"] = True
+                        row["wide_blocks"] = runner.checked.count(15)
+                    row["copied_proposals"] = sum(runner.copied)
+                    row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
+                    row["copied_matches"] = sum(
+                        max(0, n - 1)
+                        for n, c in zip(accepted, runner.copied, strict=True)
+                        if c
+                    )
                 if args.rust_attn_proj:
                     row["rust_attn_proj"] = True
+                if getattr(args, "rust_paired_experts", False):
+                    row["rust_paired_experts"] = True
+                for flag in ("rust_vector_experts", "rust_vector_attn"):
+                    if getattr(args, flag, False):
+                        row[flag] = True
                 print(json.dumps(row, ensure_ascii=False), flush=True)
             else:
                 print(text, flush=True)

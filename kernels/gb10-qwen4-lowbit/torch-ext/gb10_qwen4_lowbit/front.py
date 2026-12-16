@@ -15,6 +15,30 @@ import torch
 
 _ACTIVE = ContextVar("gb10_front", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
+_PENDING = ContextVar("gb10_prefill_checks", default=None)
+_DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+
+
+@contextmanager
+def device_plan(enabled=True):
+    """Scope device-resident job dispatch to a validated private prefill."""
+    if type(enabled) is not bool:
+        raise ValueError("Expected boolean prefill setting")
+    token = _DEVICE_PLAN.set(enabled)
+    try:
+        yield
+    finally:
+        _DEVICE_PLAN.reset(token)
+
+
+def _check_pending(pending):
+    if not pending:
+        return None
+    result = torch.stack(pending).tolist()
+    _hit("job_transfer")
+    if any(s[6] < 0 for s in result):
+        raise ValueError("Out-of-range expert index")
+    return result
 
 
 @contextmanager
@@ -45,9 +69,13 @@ def active(binding, ids):
         and not (watch and watch[0])
     )
     mark = _ACTIVE.set(binding if allowed else None)
+    checks = [] if allowed and _DEVICE_PLAN.get() else None
+    token = _PENDING.set(checks)
     try:
         yield
+        _check_pending(checks)
     finally:
+        _PENDING.reset(token)
         _ACTIVE.reset(mark)
 
 
@@ -250,7 +278,19 @@ def routed(x, ids, weights, up, down, act):
                 x, kernels.unpack(w).transpose(1, 2), offs=offsets
             )
     else:
-        idx, plan = kernels.schedule(ids)
+        from .exponent import Exponents
+
+        pending = _PENDING.get()
+        if (
+            pending is not None
+            and type(up) is Exponents
+            and type(down) is Exponents
+            and up.shape[0] == down.shape[0] == 256
+        ):
+            idx, plan = kernels._device_schedule(ids, pending)
+            _hit("device_jobs")
+        else:
+            idx, plan = kernels.schedule(ids)
 
         def apply(x, w):
             return kernels.grouped(x, w, plan)

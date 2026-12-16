@@ -1,4 +1,4 @@
-"""Time the independent and joint Rust projections on 16 real attention layers."""
+"""Time the independent and joint Rust projections on real attention layers."""
 
 import argparse
 import importlib
@@ -32,7 +32,7 @@ def sustained(graph):
     return a.elapsed_time(b)
 
 
-def measure(api, mod, binding, name, raw, layouts, d, *, steady):
+def measure(api, mod, binding, name, raw, layouts, d, *, steady, vectors=False):
     seed = 741 + d + 32 * check.SEEDS[name]
     rng = torch.Generator(device="cuda").manual_seed(seed)
     xs = [
@@ -65,8 +65,8 @@ def measure(api, mod, binding, name, raw, layouts, d, *, steady):
 
     runs = {}
     graphs = {}
-    for tag in check.methods(name):
-        fn = joint if name == "qkv_z" and tag == "candidate" else separate
+    for tag in check.methods(name, vectors=vectors):
+        fn = joint if name == "qkv_z" and (vectors or tag == "candidate") else separate
         pack = layouts["prior" if tag == "prior" else "candidate"]
         graph, outputs = lane.execute(fn, list(zip(xs, pack, strict=True)))
         values = flatten(outputs)
@@ -85,7 +85,7 @@ def measure(api, mod, binding, name, raw, layouts, d, *, steady):
                 graph.replay()
         torch.cuda.synchronize()
     timer = sustained if steady else lane.elapsed
-    for order in check.schedule(name):
+    for order in check.schedule(name, vectors=vectors):
         for tag in order:
             runs[tag]["ms"].append(timer(graphs[tag][0]))
     for tag, (_, outputs) in graphs.items():
@@ -94,9 +94,9 @@ def measure(api, mod, binding, name, raw, layouts, d, *, steady):
     return {"positions": d, "input": lane.digest(xs), "control": gold, "runs": runs}
 
 
-def group(api, mod, binding, reader, name, *, steady):
+def group(api, mod, binding, reader, name, *, steady, vectors=False):
     matrices = check.GROUPS[name]
-    layers, kind = check.layers(name)
+    layers, kind = check.layers(name, vectors=vectors)
     raw = []
     layouts = {"prior": [], "candidate": []}
     source = {key: [] for key in matrices}
@@ -110,12 +110,21 @@ def group(api, mod, binding, reader, name, *, steady):
             inputs.append(w)
             source[key].append(accuracy.checksum(w))
             view = w.view(api.dense.tiled(*dims))
-            if key == "in_proj_qkv":
+            if vectors:
+                cls = mod.QKV if key == "in_proj_qkv" else mod.Projection
+                prior = cls(view, binding)
+                candidate = cls(view, binding, vectorized=True)
+                ev.check(
+                    not prior.tiles.vectorized and candidate.tiles.vectorized,
+                    "Wrong attention layout",
+                )
+            elif key == "in_proj_qkv":
                 prior = candidate = mod.QKV(view, binding)
             else:
                 prior = api.lossless.encode(view)
                 api.lanes.transform(prior)
-                candidate = mod.Projection(view, binding)
+                # Preserve the original paired comparison.
+                candidate = mod.Projection(view, binding, share_input=False)
             stored["prior"].append(prior)
             stored["candidate"].append(candidate)
         raw.append(inputs)
@@ -136,9 +145,11 @@ def group(api, mod, binding, reader, name, *, steady):
         "layers": list(layers),
         "source": source,
         "storage": storage,
-        "order": check.schedule(name),
+        "order": check.schedule(name, vectors=vectors),
         "cases": [
-            measure(api, mod, binding, name, raw, layouts, d, steady=steady)
+            measure(
+                api, mod, binding, name, raw, layouts, d, steady=steady, vectors=vectors
+            )
             for d in grid.WIDTHS
         ],
     }
@@ -154,6 +165,8 @@ def run(args):
     api = kernels.get_local_kernel(ev.HERE / "build")
     mod = importlib.import_module(api.__name__ + ".qkv")
     binding = mod.qualify(torch.device("cuda:0"), projections=True)
+    if args.vectors:
+        binding = mod.qualify(torch.device("cuda:0"), projections=True, vectorized=True)
     reader = api.loader._Shards(args.root)
     data.update(
         warps=[[d, mod.INPUT_WARPS[d], mod.OUTPUT_WARPS[d]] for d in mod.WARPS],
@@ -162,6 +175,15 @@ def run(args):
         groups={},
     )
     original = None
+    if args.vectors:
+        data.update(
+            vector_warps=[
+                [d, mod.VECTOR_INPUT[d], mod.VECTOR_OUTPUT[d]] for d in mod.WARPS
+            ],
+            shared_warps=mod.SHARED_WARPS,
+            warmups=check.WARMUPS,
+            repeats=check.REPLAYS,
+        )
     if args.steady is not None:
         original = ev.read(args.steady / "tiles.json")
         data.update(
@@ -170,26 +192,46 @@ def run(args):
     for name in check.GROUPS:
         print(name, flush=True)
         data["groups"][name] = group(
-            api, mod, binding, reader, name, steady=original is not None
+            api,
+            mod,
+            binding,
+            reader,
+            name,
+            steady=original is not None or args.vectors,
+            vectors=args.vectors,
         )
     data["verified"] = ev.fingerprint(data)
     print(
         check.report(
-            data, ev.read(args.records / "reference.json"), git=True, earlier=original
+            data,
+            ev.read(args.records / "reference.json"),
+            git=True,
+            earlier=original,
+            vectors=args.vectors,
         )
     )
     r.save(path, data)
 
 
-if __name__ == "__main__":
+def arguments(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("root", type=Path)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--records", type=Path, default=ev.OUT)
-    cli.add_argument(
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--vectors",
+        action="store_true",
+        help="Compare both vector layouts on layers excluded from the vector search",
+    )
+    mode.add_argument(
         "--steady",
         type=Path,
         metavar="FIRST",
         help="Compare a sustained run with the original tiles.json under FIRST",
     )
-    run(cli.parse_args())
+    return cli.parse_args(argv)
+
+
+if __name__ == "__main__":
+    run(arguments())

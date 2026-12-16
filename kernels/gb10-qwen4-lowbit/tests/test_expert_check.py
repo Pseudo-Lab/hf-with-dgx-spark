@@ -489,6 +489,198 @@ def test_all_attention_storage(monkeypatch):
         with pytest.raises(ValueError):
             check.extra_size(change, True)
 
+    # A second 2x2 design. Keep the gates and QKV, vary the number of
+    # lanes per escape word (A/D vs B/C), and vary the remaining projections.
+    job["study"] = "paired-experts"
+    pairs = [4001 + i for i in range(80)]
+    delta = 64 * sum((n + 7) // 8 for n in pairs)
+    size = check.COUNT * 45 // 32 + check.SIDE[True] + delta
+    for i, row in enumerate(job["runs"]):
+        compressed = row["method"] in "BC"
+        row["gate_kv"] = copy.deepcopy(base["gate_kv"])
+        row["pair_counts"] = pairs.copy() if compressed else []
+        row["switch_s"] = float(i in (0, 1, 3, 5, 7))
+        if compressed:
+            row["storage"]["total"] += size - row["storage"]["experts"]
+            row["storage"].update(experts=size, side=check.SIDE[True] + delta)
+
+    def audit_pairs():
+        return check.analyze(
+            job, ref, control, natural, plain, git=False, paired_experts=True
+        )
+
+    results = audit_pairs()
+    assert len(check.table(results, paired_experts=True).splitlines()) == 5
+    assert results["summary"]["C"]["expert_bytes"] == size
+    assert results["summary"]["B"]["overflow_pairs"] == sum(pairs)
+    assert results["summary"]["A"]["paired_experts"] == 0
+    assert results["summary"]["D"]["expert_bytes"] == check.expert_bytes(True)
+    with pytest.raises(ValueError):
+        audit()
+    for i, field, value in (
+        (0, "pair_counts", [0] * 80),
+        (0, "gate_kv", {"tables": 0, "bytes": 0, "side": 0}),
+        (1, "pair_counts", pairs[:-1]),
+        (2, "pair_counts", [0] * 80),
+        (2, "pair_counts", [pairs[0] + 1, *pairs[1:]]),
+        (2, "storage", {**job["runs"][2]["storage"], "side": 0}),
+        (3, "switch_s", 0),
+        (4, "switch_s", 0.5),
+        (7, "pair_counts", pairs),
+    ):
+        row = job["runs"][i]
+        before = row[field]
+        row[field] = value
+        with pytest.raises(ValueError):
+            audit_pairs()
+        row[field] = before
+
+    # A third panel. The number of bytes stays constant. A/D and B/C
+    # differ only in expert loads. A/B and C/D differ in attention loads.
+    job["study"] = "vectors"
+    joint = job["runs"][2]
+    for i, row in enumerate(job["runs"]):
+        q = 30 if i in (2, 3, 4, 5) else 0
+        count = 80 if i in (1, 2, 5, 6) else 0
+        row.update(
+            qkv_s=float(i in (0, 2, 6)),
+            extra_s=float(i in (0, 2, 6)),
+            storage=copy.deepcopy(joint["storage"]),
+            extra=copy.deepcopy(joint["extra"]),
+            pair_counts=pairs.copy(),
+            vectors={"experts": count, "qkv": q, "extra": 80 if q else 0},
+        )
+
+    def audit_vectors():
+        return check.analyze(job, ref, control, natural, plain, git=False, vectors=True)
+
+    result = audit_vectors()
+    assert len(check.table(result, vectors=True).splitlines()) == 5
+    for key in "ABCD":
+        d = result["summary"][key]
+        assert d["vector_experts"] == (key in "BC")
+        assert d["vector_attn"] == (key in "CD")
+        assert d["projection_bits"] == 11 and d["paired_experts"] == 1
+    with pytest.raises(ValueError):
+        audit_pairs()
+    for i, k, v in (
+        (1, "pair_counts", []),
+        (2, "switch_s", 1),
+        (4, "extra_s", 1),
+        (0, "qkv_s", 0),
+        (5, "vectors", {"experts": 80, "qkv": 30, "extra": 79}),
+        (6, "vectors", {"experts": 80, "qkv": 30, "extra": 80}),
+        (2, "vectors", {"experts": 80, "qkv": 30.0, "extra": 80}),
+        (3, "vectors", {"experts": 1, "qkv": 30, "extra": 80}),
+        (7, "extra", projection_layout(False)),
+    ):
+        row = job["runs"][i]
+        prev = row[k]
+        row[k] = v
+        with pytest.raises(ValueError):
+            audit_vectors()
+        row[k] = prev
+
+
+def test_overflow_bounds_and_per_matrix_alignment():
+    counts = [8000] * 80
+    size = check.compact_footprint(10**11, counts)
+    altered = counts.copy()
+    altered[0] += 1
+    altered[1] -= 1
+    other = check.compact_footprint(10**11, altered)
+    for field in ("side", "experts", "total"):
+        assert other[field] - size[field] == 64
+    for i, bad in ((0, 2**22 + 1), (1, 2**21 + 1), (2, -1), (3, True), (4, 1.25)):
+        invalid = counts.copy()
+        invalid[i] = bad
+        with pytest.raises(ValueError):
+            check.compact_footprint(10**11, invalid)
+
+
+def test_shared_escape_schedule(monkeypatch):
+    import copy
+
+    import expert_tiles_check as tiles
+
+    record = tiles.ev.read(tiles.OUT / "times.json")
+    job = copy.deepcopy(record)
+    job.update(paired_experts=True, warmups=16, replays=8)
+    order = [list(keys) for keys in tiles.sequences(tiles.ORDER)]
+    for group in job["groups"]:
+        m, k = tiles.SHAPES[group["name"]]
+        n = 256 * m * k * len(tiles.LAYERS)
+        single = group["layouts"]["rust"]
+        counts = [60000] * len(tiles.LAYERS)
+        side = single["side"] + sum(counts) * 8
+        group["layouts"] = {
+            "prior": single,
+            "rust": {
+                "bytes": n * 45 // 32 + side,
+                "side": side,
+                "pairs": counts,
+                "restored": single["restored"],
+            },
+        }
+        for i, row in enumerate(group["cases"]):
+            row["order"] = copy.deepcopy(order)
+            row["runs"]["prior"]["ms"] = [2.0] * tiles.ROUNDS
+            row["runs"]["rust"]["ms"] = [1.0] * tiles.ROUNDS
+    monkeypatch.setattr(tiles.retrieval_check, "provenance", lambda *a, **kw: None)
+    data = tiles.report(job, None, False).splitlines()
+    assert len(data) == 39
+    assert all(row.split(",")[6:9] == ["31.25", "15.625", "2.0"] for row in data[1:])
+    for fn in (
+        lambda d: d.update(warmups=8),
+        lambda d: d.update(replays=4),
+        lambda d: d["groups"][0]["layouts"]["rust"].update(pairs=[True] * 8),
+        lambda d: d["groups"][0]["layouts"]["rust"].update(side=0),
+        lambda d: d["groups"][1]["cases"][2].update(router="0" * 64),
+        lambda d: d["groups"][1]["cases"][11]["order"].reverse(),
+    ):
+        other = copy.deepcopy(job)
+        fn(other)
+        with pytest.raises(ValueError):
+            tiles.report(other, None, False)
+
+
+def test_vector_attention_design():
+    import attention_tiles_check as panel
+
+    assert len(panel.HELD_SPARSE) == 2 and len(panel.HELD_LINEAR) == 8
+    assert not set(panel.HELD_LINEAR).intersection((0, 4, 9, 13, 17, 24, 32, 36))
+    assert not set(panel.HELD_SPARSE).intersection((7, 11, 15, 19, 23, 27, 31, 39))
+    assert all(i % 4 == 3 for i in panel.HELD_SPARSE)
+    assert all(i % 4 != 3 for i in panel.HELD_LINEAR)
+    for key, parts in panel.GROUPS.items():
+        assert panel.methods(key, vectors=True) == ("prior", "candidate")
+        schedule = panel.schedule(key, vectors=True)
+        assert len(schedule) == 12 and schedule[::2] == [["prior", "candidate"]] * 6
+        assert schedule[1::2] == [["candidate", "prior"]] * 6
+        layers = list(panel.layers(key, vectors=True)[0])
+        src = {k: [panel.ev.fingerprint([i, k]) for i in layers] for k in parts}
+        storage = {}
+        for k in parts:
+            m, n = panel.SHAPES[k]
+            storage[k] = {
+                "restored": panel.ev.fingerprint(src[k]),
+                "bytes": m * n * len(layers) * 46 // 32,
+                "side": 0,
+                "bits": 11,
+            }
+        alternate = {k: dict(v) for k, v in storage.items()}
+        group = {
+            "layers": layers,
+            "order": schedule,
+            "source": src,
+            "storage": {"prior": storage, "candidate": alternate},
+        }
+        panel.layout(key, group, {}, vectors=True)
+        alternate[parts[0]]["side"] += 64
+        alternate[parts[0]]["bytes"] += 64
+        with pytest.raises(ValueError):
+            panel.layout(key, group, {}, vectors=True)
+
 
 def test_projection_evaluation_metadata():
     import rust_check
