@@ -39,9 +39,9 @@ SOURCES = (
 OUT = ev.OUT.parent / "prefill-latency"
 
 
-def order(i):
+def order(i, methods=METHODS):
     # Every permutation once. Each method appears twice at each position.
-    choices = list(itertools.permutations(METHODS))
+    choices = list(itertools.permutations(methods))
     return list(itertools.chain.from_iterable(choices[i:] + choices[:i]))
 
 
@@ -106,7 +106,7 @@ def schedules(jobs, n):
         )
 
 
-def summarize_row(row, ref, i):
+def summarize_row(row, ref, i, methods=METHODS):
     name, _, n, _ = CASES[i]
     ev.check(row["name"] == name, "Missing prompt")
     schedules(row["jobs"], n)
@@ -120,12 +120,12 @@ def summarize_row(row, ref, i):
                     [ref["trace"]["output_sha256"], ref["trace"]["state"]]
                 ),
             }
-            for k in METHODS
+            for k in methods
         ],
         "Full trace mismatch",
     )
     times = row["timed"]
-    ev.check([x["method"] for x in times] == order(i), "Changed time order")
+    ev.check([x["method"] for x in times] == order(i, methods), "Changed time order")
     for t in times:
         long_check.sample(t, TOKENS, ref["prefix"])
 
@@ -133,10 +133,10 @@ def summarize_row(row, ref, i):
         return [t[field] for t in times if t["method"] == key]
 
     def stats(field):
-        medians = [round(median(samples(k, field)), 4) for k in METHODS]
+        medians = [round(median(samples(k, field)), 4) for k in methods]
         result = []
-        current = samples("tuned", field)
-        for other in METHODS[:2]:
+        current = samples(methods[-1], field)
+        for other in methods[:2]:
             ratios = [
                 a / b for a, b in zip(samples(other, field), current, strict=True)
             ]
@@ -170,14 +170,18 @@ def report(data, ref, base, control, git):
         and data["extra"] == expert.expert_bytes(True) - expert.COUNT,
         "Unexpected target or control storage",
     )
+    return table(data, ref, METHODS)
+
+
+def table(data, ref, methods):
     out = io.StringIO()
     w = csv.writer(out, lineterminator="\n")
     fields = [
-        *METHODS,
+        *methods,
         *(
             m + "_" + k
-            for m in METHODS[:2]
-            for k in ("over_tuned", "min", "max", "wins_for_tuned")
+            for m in methods[:2]
+            for k in ("over_" + methods[-1], "min", "max", "wins_for_" + methods[-1])
         ),
     ]
     w.writerow(
@@ -188,7 +192,7 @@ def report(data, ref, base, control, git):
         ]
     )
     for i, (row, orig) in enumerate(zip(data["rows"], ref["rows"], strict=True)):
-        w.writerow(summarize_row(row, orig, i))
+        w.writerow(summarize_row(row, orig, i, methods))
     return out.getvalue()
 
 

@@ -202,10 +202,12 @@ def exponent_cases(low, context, index):
                 num = (count + span - 1) // span
                 jobs = [None] * 6
                 jobs[part] = (
-                    torch.arange(num, dtype=torch.int32, device="cpu") * 256
+                    torch.arange(num + 1, dtype=torch.int32, device="cpu") * 256
                 ).cuda()
                 sizes = [0] * 6 + [count, count]
-                sizes[part] = num
+                # The sentinel block must not touch an expert or an output.
+                jobs[part][-1] = -1
+                sizes[part] = num + 1
                 offsets = torch.tensor([count], dtype=torch.int32, device="cpu").cuda()
                 obj.grouped(tensor(count, k), (offsets, jobs, sizes, 32, 64))
 

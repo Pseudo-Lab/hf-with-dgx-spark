@@ -499,6 +499,11 @@ unsafe fn group<const ZIP: bool, const K: u32, const M: u32, const W: usize, con
     let row = lane / 4;
     let l = lane % 4;
     let job = ld(labels, _block_idx_y());
+    // A device-planned grid may extend beyond the compact job list.
+    // The whole warp exits before using any data derived from the slot.
+    if job == u32::MAX {
+        return;
+    }
     let e = job % 256;
     let count = ld(offs, e);
     let start = if e == 0 { 0 } else { ld(offs, e - 1) };
@@ -621,6 +626,10 @@ unsafe fn singleton<const ZIP: bool, const K: u32, const M: u32>(
     let row = lane / 4;
     let l = lane % 4;
     let e = ld(labels, _block_idx_y());
+    // See group(): the unused slots have no expert or output row.
+    if e == u32::MAX {
+        return;
+    }
     let start = if e == 0 { 0 } else { ld(offs, e - 1) };
     let mut up = [[0f32; 4]; 2];
     let mut down = [[0f32; 8]; 2];
