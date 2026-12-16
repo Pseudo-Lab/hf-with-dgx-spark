@@ -308,6 +308,19 @@ def _wide_ready(runner):
         )
 
 
+def _tiled_ready(runner, skip_idle=False):
+    from . import front
+
+    if any(
+        x.paired or x.vectorized
+        for layer in runner.text.layers
+        for x in (layer.mlp.experts.up, layer.mlp.experts.down)
+    ):
+        raise ValueError("32-slot jobs require the ordinary Rust exponent layout")
+    if not front._check_tiles(runner.front, runner.device, skip_idle):
+        raise RuntimeError("Invalid 32-slot expert job")
+
+
 def _mask(active):
     """Signed storage for one bit per row, including the high bit of row 63."""
     bits = sum(1 << j for j, running in enumerate(active) if running)
@@ -352,18 +365,7 @@ class Batch:
         self.width = width
         device = runner.device
         if expert_tile == 32:
-            from . import front
-
-            if any(
-                x.paired or x.vectorized
-                for layer in runner.text.layers
-                for x in (layer.mlp.experts.up, layer.mlp.experts.down)
-            ):
-                raise ValueError(
-                    "32-slot jobs require the ordinary Rust exponent layout"
-                )
-            if not front._check_tiles(runner.front, device, skip_idle):
-                raise RuntimeError("Invalid 32-slot expert job")
+            _tiled_ready(runner, skip_idle)
         if skip_idle:
             from . import front
 

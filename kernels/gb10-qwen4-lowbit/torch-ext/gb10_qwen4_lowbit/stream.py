@@ -227,6 +227,9 @@ class Stream(Decoder):
                 or (draft.quad_suffix and not draft.double_suffix)
                 or type(draft.double_suffix) is not bool
                 or (draft.double_suffix and not draft.wide_suffix)
+                or type(draft.expert_tile) is not int
+                or draft.expert_tile not in (8, 32)
+                or (draft.expert_tile == 32 and not draft.double_suffix)
                 or draft.kind not in ("mtp", "dflash")
                 or (
                     draft.depth not in ((5, 7) if draft.kind == "mtp" else (7,))
@@ -299,13 +302,20 @@ class Stream(Decoder):
                 )
             widths += (16,)
             if draft.double_suffix:
-                from .batch import _wide_ready
+                from .batch import _tiled_ready, _wide_ready
 
                 _wide_ready(self)
+                if draft.expert_tile == 32:
+                    _tiled_ready(self)
                 widths += (32,)
                 if draft.quad_suffix:
                     widths += (64,)
-        self.blocks = {n: target.Block(self, n, cls.taps) for n in widths}
+        self.blocks = {
+            n: target.Block(
+                self, n, cls.taps, expert_tile=draft.expert_tile if n >= 32 else 8
+            )
+            for n in widths
+        }
         self.block = self.blocks[widths[-1]]
         self.minimum = widths[0]
         self.predictor = cls(self, draft)

@@ -1,7 +1,8 @@
 """Measure single-request, greedy DecodeBench tasks without an HTTP server."""
 
 import argparse
-from contextlib import nullcontext
+import importlib
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 
 import kernels
@@ -64,7 +65,7 @@ def timed(runner, source, limit, method, expected):
     if method != "reference":
         copies = (
             runner.copied
-            if method in ("reuse", "wide", "series", "double", "quad")
+            if method in ("reuse", "wide", "series", "double", "quad", "tiles")
             else [0] * len(runner.accepted)
         )
         events = [
@@ -85,7 +86,7 @@ def timed(runner, source, limit, method, expected):
         "events": events,
         **(
             {"series_blocks": runner.series_blocks}
-            if method in ("series", "double", "quad")
+            if method in ("series", "double", "quad", "tiles")
             else {}
         ),
         "cache": None if method == "reference" else ev.fingerprint(stamp),
@@ -95,7 +96,7 @@ def timed(runner, source, limit, method, expected):
 def prepare(root, data, native):
     if native:
         model = r.b.load_model(root)
-        return model, nullcontext(public_original.Original(model))
+        return model, nullcontext(public_original.Original(model)), None
     api, draft, att, rms = [
         kernels.get_local_kernel(p / "build") for p in search_check.BUILDS
     ]
@@ -107,12 +108,13 @@ def prepare(root, data, native):
         adaptive=True,
         binary=draft,
         projection_bits=(8, 4),
-        wide_suffix=data["mode"] in ("wide", "series", "double", "quad"),
-        double_suffix=data["mode"] in ("double", "quad"),
-        quad_suffix=data["mode"] == "quad",
+        wide_suffix=data["mode"] in ("wide", "series", "double", "quad", "tiles"),
+        double_suffix=data["mode"] in ("double", "quad", "tiles"),
+        quad_suffix=data["mode"] in ("quad", "tiles"),
+        expert_tile=32 if data["mode"] == "tiles" else 8,
     )
     data["draft_bytes"] = policy.nbytes
-    return model, api.decoder(
+    active = api.decoder(
         model,
         att,
         rms=rms,
@@ -124,6 +126,53 @@ def prepare(root, data, native):
         rust_gate_kv=True,
         retain_prefill=True,
         capacity=2048,
+    )
+
+    return model, active, importlib.import_module(api.__name__ + ".front")
+
+
+def projections(captured):
+    return [
+        name.removeprefix("capture_")
+        for name in captured
+        if name.startswith("capture_")
+    ]
+
+
+def compare_graphs(runner, front, tiled, data):
+    """Benchmark-only. Qualify the two controls once before any measured input."""
+    wide = (32, 64)
+    saved = {n: runner.blocks[n] for n in wide}
+    controls = {}
+    with front.observe() as captured:
+        for n in wide:
+            block = type(saved[n])(runner, n, (), expert_tile=8)
+            runner._preflight(block)
+            controls[n] = block
+    data["projections"] = {"quad": projections(captured), "tiles": projections(tiled)}
+    check.captures(data["projections"])
+    return {"quad": controls, "tiles": saved}
+
+
+def select(runner, mode, groups):
+    if groups is not None:
+        runner.blocks.update(groups[mode])
+        runner.block = runner.blocks[64]
+        tile = 32 if mode == "tiles" else 8
+        ev.check(
+            all(
+                block.expert_tile == (tile if n >= 32 else 8)
+                for n, block in runner.blocks.items()
+            ),
+            "Unexpected verification graph",
+        )
+        mode = "quad"
+    runner.enable_suffix(
+        mode != "mtp",
+        wide=mode in ("wide", "series", "double", "quad"),
+        series=mode in ("series", "double", "quad"),
+        double=mode in ("double", "quad"),
+        quad=mode == "quad",
     )
 
 
@@ -139,7 +188,7 @@ def run(a):
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
-    series = a.mode in ("series", "double", "quad")
+    series = a.mode in ("series", "double", "quad", "tiles")
     if series:
         ev.check(
             tok.encode("0123456789", add_special_tokens=False) == list(range(15, 25)),
@@ -147,10 +196,11 @@ def run(a):
         )
     modes = check.order(
         native,
-        wide=a.mode in ("wide", "series", "double", "quad"),
+        wide=a.mode in ("wide", "series", "double", "quad", "tiles"),
         series=series,
-        double=a.mode in ("double", "quad"),
-        quad=a.mode == "quad",
+        double=a.mode in ("double", "quad", "tiles"),
+        quad=a.mode in ("quad", "tiles"),
+        tiles=a.mode == "tiles",
     )
     cases = {}
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
@@ -172,19 +222,20 @@ def run(a):
             "ids": accuracy.digest(inputs.input_ids[0].tolist()),
             "length": inputs.input_ids.size(1),
         }
-    model, active = prepare(a.root, data, native)
-    with torch.inference_mode(), active as runner:
+    model, active, front = prepare(a.root, data, native)
+    with torch.inference_mode(), ExitStack() as context:
+        groups = None
+        if a.mode == "tiles":
+            with front.observe() as captured:
+                runner = context.enter_context(active)
+            groups = compare_graphs(runner, front, captured, data)
+        else:
+            runner = context.enter_context(active)
         observed = r.native_stamp(model, tok) if native else r.runner_stamp(runner, tok)
         study.equal(observed, base["traces"], "control traces")
         for mode in dict.fromkeys(modes):
             if not native:
-                runner.enable_suffix(
-                    mode != "mtp",
-                    wide=mode in ("wide", "series", "double", "quad"),
-                    series=mode in ("series", "double", "quad"),
-                    double=mode in ("double", "quad"),
-                    quad=mode == "quad",
-                )
+                select(runner, mode, groups)
             result = {}
             for task, inputs in cases.items():
                 result[task] = proof(model, runner, inputs, spec.LIMITS[task], native)
@@ -198,13 +249,7 @@ def run(a):
             data["proof"][mode] = result
         for index, mode in enumerate(modes):
             if not native:
-                runner.enable_suffix(
-                    mode != "mtp",
-                    wide=mode in ("wide", "series", "double", "quad"),
-                    series=mode in ("series", "double", "quad"),
-                    double=mode in ("double", "quad"),
-                    quad=mode == "quad",
-                )
+                select(runner, mode, groups)
             samples = {}
             for task, inputs in cases.items():
                 runner.generate(inputs.input_ids, 32, streamer=None)
@@ -213,7 +258,12 @@ def run(a):
                 )
                 samples[task] = row
                 print("timed", index, mode, task, round(check.rate(row), 2), flush=True)
-            data["runs"].append({"method": mode, "samples": samples})
+            row = {"method": mode, "samples": samples}
+            if groups is not None:
+                row["expert_tiles"] = [
+                    runner.blocks[n].expert_tile for n in (16, 32, 64)
+                ]
+            data["runs"].append(row)
     data["verified"] = ev.fingerprint(data)
     check.audit(data, base, old, git=True)
     r.save(dest, data)
@@ -223,7 +273,8 @@ def run(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
-        "mode", choices=["reference", "suffix", "wide", "series", "double", "quad"]
+        "mode",
+        choices=["reference", "suffix", "wide", "series", "double", "quad", "tiles"],
     )
     for name in ("root", "records", "prompts", "out"):
         p.add_argument(name, type=Path)

@@ -114,6 +114,8 @@ def options(api, model, args):
         proposal["wide_suffix"] = True
         if getattr(args, "double_suffix", False):
             proposal["double_suffix"] = True
+            if getattr(args, "expert_tile", 8) == 32:
+                proposal["expert_tile"] = 32
         if getattr(args, "quad_suffix", False):
             proposal["quad_suffix"] = True
     if args.mtp in ("auto", "wide"):
@@ -149,14 +151,23 @@ def grouped_conditions(args):
         or (
             tile == 32
             and (
-                not 17 <= args.batch_size <= 128
+                not (
+                    17 <= args.batch_size <= 128
+                    or (
+                        args.batch_size == 1
+                        and getattr(args, "double_suffix", False)
+                        and args.mtp == "wide"
+                        and getattr(args, "rust_experts", False)
+                        and args.capacity == 2048
+                    )
+                )
                 or getattr(args, "rust_paired_experts", False)
                 or getattr(args, "rust_vector_experts", False)
             )
         )
     ):
         raise ValueError(
-            "Use --expert-tile 32 with 17..128 requests and ordinary --rust-experts"
+            "Use --expert-tile 32 with 17..128 requests or --double-suffix, using ordinary --rust-experts"
         )
     if getattr(args, "compact_tail", False) and (
         not getattr(args, "refill", False) or not 17 <= args.batch_size <= 64
@@ -403,7 +414,7 @@ def main():
         type=int,
         choices=(8, 32),
         default=8,
-        help="Share each lossless Rust expert across up to 32 positions with 17..128 concurrent requests",
+        help="Share each lossless Rust expert across up to 32 positions with 17..128 concurrent requests or --double-suffix",
     )
     parser.add_argument(
         "--skip-idle-experts",
@@ -764,6 +775,7 @@ def main():
                             row["series_blocks"] = runner.series_blocks
                         if args.double_suffix:
                             row["double_blocks"] = runner.checked.count(31)
+                            row["expert_tile"] = runner.blocks[32].expert_tile
                         if args.quad_suffix:
                             row["quad_blocks"] = runner.checked.count(63)
                     row["copied_proposals"] = sum(runner.copied)
