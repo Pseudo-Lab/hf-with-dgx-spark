@@ -39,6 +39,7 @@ SOURCES = (
     "src/lib.rs",
     "tvm-ffi-ext/krew_oxide_gated/__init__.py",
     "build-local.sh",
+    "rustc-remap.sh",
     "compare.py",
     "contract.py",
 )
@@ -123,7 +124,7 @@ def benchmark(a):
     print("Loaded full model", flush=True)
     runs = []
     same = {}
-    for idx, method in enumerate(ORDER):
+    for idx, method in enumerate("BAAB" if a.reverse else ORDER):
         draft = api.load_mtp(
             root, depth=7, adaptive=True, binary=binary, projection_bits=(8, 4)
         )
@@ -198,6 +199,7 @@ def benchmark(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("build", type=Path)
+    p.add_argument("--reverse", action="store_true", help="Run BAAB in a fresh process")
     p.add_argument("--model", required=True, type=Path)
     p.add_argument("--packages", type=Path, default=contract.DEFAULT)
     p.add_argument("--out", type=Path, required=True)
