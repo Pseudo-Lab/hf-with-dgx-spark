@@ -3,8 +3,25 @@
 import copy
 
 import pytest
-
 import ranked_panel_check as p
+
+
+@pytest.mark.parametrize("mode", ["index", "mixer"])
+def test_same_decoder(monkeypatch, mode):
+    import ranked_panel_run as run
+
+    packages = object()
+
+    def prepare(root, plan, native, **kwargs):
+        assert root == "model" and kwargs == {"capacity": 32768, "packages": packages}
+        assert not native and plan["mode"] == "mixer"
+        plan["draft_bytes"] = 987
+        return "text", "decoder", None
+
+    monkeypatch.setattr(run.dash, "prepare", prepare)
+    data = {"mode": mode}
+    assert run.prepare("model", data, 32768, packages) == ("text", "decoder")
+    assert data == {"mode": mode, "draft_bytes": 987}
 
 
 def test_joint_and_split_graphs():
