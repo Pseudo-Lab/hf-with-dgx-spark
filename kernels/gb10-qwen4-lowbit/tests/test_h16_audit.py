@@ -94,8 +94,12 @@ def test_partial_expert_capture():
     for row in runs:
         coded = row["method"] != "A"
         row["storage"] = h.layout(control, coded)
-        row["calls"] = seq * 4 if coded else []
+        row["calls"] = seq * (8 if row["method"] == "D" else 1) if coded else []
     h.partial(runs, control, natural)
+    incomplete = copy.deepcopy(runs)
+    incomplete[3]["calls"] = incomplete[3]["calls"][:-80]
+    with pytest.raises(ValueError, match="capture count"):
+        h.partial(incomplete, control, natural)
     for field in ("up", "down"):
         bad = copy.deepcopy(runs)
         j = 2 if field == "up" else 1

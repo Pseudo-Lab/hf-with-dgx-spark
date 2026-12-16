@@ -61,7 +61,7 @@ def trial(i, key, api, rust, att, rms, root, path, tok, control, natural):
     )
     start = r.clock()
     with ExitStack() as stack:
-        with api.front.observe() as hits:
+        with api.front.observe(graph_only=True) as hits:
             runner = stack.enter_context(
                 api.decoder(
                     model,

@@ -77,7 +77,7 @@ def run(a):
     print("prepared", data["profile"], data["draft_bytes"], flush=True)
     start = r.clock()
     with ExitStack() as stack:
-        with api.front.observe() as captures:
+        with api.front.observe(graph_only=a.rust_w3) as captures:
             runner = stack.enter_context(
                 api.decoder(
                     model,
