@@ -129,6 +129,12 @@ def _functions(context, index):
             "gather_tiles_live",
             "ring_pair2",
             "ring_pair3",
+            *(
+                f"recover{b}{flag}_{part}"
+                for b in (2, 3)
+                for flag in ("", "t")
+                for part in ("up", "down")
+            ),
             "screen16",
             "screen32",
             "mixer_down32",

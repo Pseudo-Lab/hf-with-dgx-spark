@@ -70,6 +70,12 @@ EXPECTED = {
         "tiled_down": 6,
         "ring_pair2": 6,
         "ring_pair3": 6,
+        **{
+            f"recover{b}{flag}_{part}": 8
+            for b in (2, 3)
+            for flag in ("", "t")
+            for part in ("up", "down")
+        },
         "screen16": 8,
         "screen32": 8,
         "mixer_down32": 6,

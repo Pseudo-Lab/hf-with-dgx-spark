@@ -150,6 +150,35 @@ def ring_cases(low):
             raise RuntimeError("Two-pass search changed cyclic symbols")
 
 
+def residual_cases(low):
+    # Entire 128-column rings, two experts, every scale tag and the high
+    # sign bit in the code. Initialize all data before host-to-device copy.
+    ref = importlib.import_module(low.__name__ + ".refine")
+    for bits in (2, 3):
+        for k in (512, 2048):
+            w = ref.trellis.Expert((2, 16, k), bits, 128, "cpu", cyclic=True)
+            w.scale.uniform_(-1, 1)
+            w.column.uniform_(0.25, 1.75)
+            w.low.random_(-32768, 32768)
+            if bits == 3:
+                w.high.random_(-32768, 32768)
+            code = torch.empty(2, 16, k // 32, dtype=torch.int32, device="cpu")
+            code.random_(-(1 << 31), 1 << 31)
+            mode = torch.arange(w.scale.numel(), device="cpu").view_as(w.scale) % 16
+            tag, _ = ref._metadata(w.scale.float().abs(), mode)
+            z = ref.Refined(w, code, tag)
+            gold = z.reference()
+            got = z.cuda().restore()
+            if not torch.equal(gold.view(torch.int16), got.cpu().view(torch.int16)):
+                raise RuntimeError("Residual decoder changed BF16 bits")
+            words = ref._pack24(code.view(2, 16, k // 128, 4))
+            t = ref.Refined(w.cpu(), words.flatten(-2), (mode + 160).byte(), trim=True)
+            gold = t.reference()
+            got = t.cuda().restore()
+            if not torch.equal(gold.view(torch.int16), got.cpu().view(torch.int16)):
+                raise RuntimeError("Trimmed decoder changed BF16 bits")
+
+
 def cyclic_cases(low):
     tc = importlib.import_module(low.__name__ + ".trellis")
     ops = importlib.import_module(low.__name__ + ".kernels")
@@ -606,6 +635,7 @@ def main():
     mixer_cases(low, context, index)
     print("projections complete", flush=True)
     ring_cases(low)
+    residual_cases(low)
     print("ring complete", flush=True)
     if not args.quick:
         cyclic_cases(low)
