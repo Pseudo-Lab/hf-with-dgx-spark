@@ -37,19 +37,28 @@ def decoded(api, model, *, independent):
     return result
 
 
-def inspect(model):
+def inspect(model, *, ring=False):
     experts = matrices(model)
     ev.check(
         all(
-            w.bits == 3 and w.scheme == "h16" and w._check() == shape
+            w.bits == 3
+            and w.group == 128
+            and (
+                getattr(w, "trellis", False)
+                and w.cyclic
+                and w.shape == shape
+                and not hasattr(w, "scheme")
+                if ring
+                else w.scheme == "h16" and w._check() == shape
+            )
             for w, shape in zip(experts, check.SHAPES, strict=True)
         ),
-        "Expected 80 W3 H16 matrices",
+        "Expected 80 cyclic W3 matrices in one format",
     )
     return {
         "model": sum(t.nbytes for t in model.state_dict().values()),
         "experts": sum(w.nbytes for w in experts),
-        "fragments": sum(w.fragment_words for w in experts),
+        "fragments": sum(getattr(w, "fragment_words", False) for w in experts),
     }
 
 

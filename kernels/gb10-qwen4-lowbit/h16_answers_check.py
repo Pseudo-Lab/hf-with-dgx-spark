@@ -1,4 +1,4 @@
-"""Audit a CUDA Rust H16 MTP7 run against every score of its classic model."""
+"""Audit an H16 or W3 MTP7 run against every score of its classic model."""
 
 import argparse
 import csv
@@ -18,7 +18,7 @@ import rust_check as rust
 import summarize
 
 OUT = ev.OUT.parent / "h16-answers"
-PROFILES = ("parity-h16", "polish-h16")
+PROFILES = ("parity-h16", "polish-h16", mma.inv.BASE)
 SOURCES = (
     mma.SOURCES
     | rust.SOURCES
@@ -35,7 +35,7 @@ SOURCES = (
 
 
 def paired_control(folder, profile, records, base, git):
-    ev.check(profile in PROFILES, "Unknown H16 calibration-free profile")
+    ev.check(profile in PROFILES, "Unknown calibration-free profile")
     control = ev.read(folder / (profile + ".json"))
     labels = ev.read(folder / "answers450" / (profile + ".json"))
     ev.validate(control, ev.read(records / "reference.json"))
@@ -47,9 +47,15 @@ def paired_control(folder, profile, records, base, git):
         and labels["cache"] is True
         and control["build"] == labels["build"]
         and labels["protocol"] == base["protocol"],
-        "Use the matching cached H16 greedy results",
+        "Use the matching cyclic W3 greedy results",
     )
     return control, labels
+
+
+def projections(data):
+    method = "T" if data["profile"] == mma.inv.BASE else "D"
+    ev.check(data["method"] == method, "Wrong expert or draft path")
+    mma.conversion(data, False)
 
 
 def audit(data, control, labels, *, git):
@@ -64,12 +70,11 @@ def audit(data, control, labels, *, git):
         and data["inputs"] == holdout.INPUT_SHA
         and data["baseline"] == labels["verified"]
         and data["storage"] == mma.layout(control, True),
-        "Changed H16 conversion, inputs or control",
+        "Changed expert conversion, inputs or control",
     )
     ev.sha(data["cache"])
     ev.check(
         data["depth"] == 7
-        and data["method"] == "D"
         and data["projection_bits"] == expert_check.PACK
         and data["packed_layers"] == 4
         and data["draft_bytes"] == expert_check.draft_bytes(expert_check.PACK)
@@ -78,7 +83,7 @@ def audit(data, control, labels, *, git):
         and data["peak"] >= data["prefill_bytes"] + data["draft_bytes"],
         "Wrong draft or prefill configuration",
     )
-    mma.conversion(data, False)
+    projections(data)
     ev.check(
         len(data["decoded"]) == 80 and data["decoded"] == data["source_matrices"],
         "Incomplete post-run permutation check",
@@ -142,7 +147,7 @@ def report(out, profile, folder, records, panel, *, git, write):
         path = out / (profile + suffix)
         if write:
             path.write_text(content)
-        ev.check(path.read_bytes() == content.encode(), "Stale H16 benchmark")
+        ev.check(path.read_bytes() == content.encode(), "Stale expert benchmark")
     return stream.getvalue()
 
 
@@ -157,7 +162,7 @@ if __name__ == "__main__":
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     folder = a.folder or a.panel / (
-        "parity-model" if a.profile == PROFILES[0] else "h16-refit"
+        "h16-refit" if a.profile == "polish-h16" else "parity-model"
     )
     print(
         report(a.out, a.profile, folder, a.records, a.panel, git=a.git, write=a.write),
