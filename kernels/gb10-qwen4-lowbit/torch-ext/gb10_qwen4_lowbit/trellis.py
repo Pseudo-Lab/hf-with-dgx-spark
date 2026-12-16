@@ -425,7 +425,21 @@ class Expert(Packed):
 
 
 @torch.no_grad()
-def pack(weight, bits, group, prior, *, signed_scales=False, cyclic=False):
+def pack(
+    weight,
+    bits,
+    group,
+    prior,
+    *,
+    signed_scales=False,
+    cyclic=False,
+    closed_search=False,
+):
+    """Optionally refine signed W2/W3 paths on GB10 after fixing their FP16 scales."""
+    if type(closed_search) is not bool or (
+        closed_search and not (cyclic and signed_scales and group == 128)
+    ):
+        raise ValueError("Closed search requires signed cyclic experts with group 128")
     n, m, k = weight.shape
     if (
         type(signed_scales) is not bool
@@ -463,7 +477,20 @@ def pack(weight, bits, group, prior, *, signed_scales=False, cyclic=False):
         )
         # Rotate only even W3 symbols so bits 2..5 of the previous
         # pair expose the entire state to each independent warp lane.
-        raw = _rows(_unpack(low, high, bits))
+        symbols = _unpack(low, high, bits)
+        if closed_search:
+            from . import ring
+
+            symbols = ring.refine(
+                x,
+                col.float()[:, None],
+                prior[sl, None].float(),
+                scale,
+                book,
+                bits,
+                symbols,
+            )
+        raw = _rows(symbols)
         v = _rotate(raw, bits).view(-1, m, k // 8, 8)
         out.column[sl].copy_(col)
         out.scale[sl].copy_(scale.reshape(-1, m, k // group))

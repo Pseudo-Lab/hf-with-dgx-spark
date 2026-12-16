@@ -132,6 +132,19 @@ def routing(front, context, index, launch):
         )
 
 
+def ring_cases(low):
+    ring = importlib.import_module(low.__name__ + ".ring")
+    for bits in (2, 3):
+        ring.encode(
+            tensor(8, 32),
+            tensor(8, 32, dtype=torch.float32),
+            tensor(8, 32, dtype=torch.float32),
+            tensor(2, dtype=torch.float32),
+            tensor(16 << bits, dtype=torch.float32),
+            bits,
+        )
+
+
 def cyclic_cases(low):
     tc = importlib.import_module(low.__name__ + ".trellis")
     ops = importlib.import_module(low.__name__ + ".kernels")
@@ -474,6 +487,8 @@ def main():
     print("exponents complete", flush=True)
     projections(low, context, index)
     print("projections complete", flush=True)
+    ring_cases(low)
+    print("ring complete", flush=True)
     if not args.quick:
         cyclic_cases(low)
         print("cyclic complete", flush=True)

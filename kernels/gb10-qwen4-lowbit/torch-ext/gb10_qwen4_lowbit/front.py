@@ -123,6 +123,8 @@ def _functions(context, index):
             "gather_jobs",
             "gather_many",
             "gather_live",
+            "ring2",
+            "ring3",
             *pairs.NAMES,
             *exponent.NAMES,
             *qkv.NAMES,
