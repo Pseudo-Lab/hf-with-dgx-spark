@@ -19,6 +19,7 @@ class Proposal:
     wide_suffix: bool = False
     double_suffix: bool = False
     quad_suffix: bool = False
+    octet_suffix: bool = False
     expert_tile: int = 8
     rust_screen: bool = False
 
@@ -87,6 +88,7 @@ def load_mtp(
     wide_suffix=False,
     double_suffix=False,
     quad_suffix=False,
+    octet_suffix=False,
     expert_tile=8,
     rust_screen=False,
 ):
@@ -102,6 +104,7 @@ def load_mtp(
     length. Optional wide_suffix additionally prepares a 16-position
     verification graph. double_suffix adds a 32-position graph for two
     consecutive 16-row tiles. quad_suffix enables four linked tiles.
+    octet_suffix enables eight, only for fully matched numeric sequences.
     With wide_suffix, rust_screen shares the grouped W4 output index.
     With double_suffix, expert_tile=32 shares lossless Rust expert
     reads across as many as 32 positions in the linked verifier.
@@ -124,6 +127,8 @@ def load_mtp(
         raise ValueError("Double verification also needs wide suffix proposals")
     if type(quad_suffix) is not bool or (quad_suffix and not double_suffix):
         raise ValueError("Quad verification also needs double suffix proposals")
+    if type(octet_suffix) is not bool or (octet_suffix and not quad_suffix):
+        raise ValueError("Eight tiles also require four-tile verification")
     if (
         type(expert_tile) is not int
         or expert_tile not in (8, 32)
@@ -178,6 +183,7 @@ def load_mtp(
         wide_suffix=wide_suffix,
         double_suffix=double_suffix,
         quad_suffix=quad_suffix,
+        octet_suffix=octet_suffix,
         expert_tile=expert_tile,
         rust_screen=rust_screen,
     )
@@ -193,7 +199,9 @@ class Predictor:
         self.head = draft.head
         self.depth = draft.depth
         self.width = (
-            64
+            128
+            if draft.octet_suffix
+            else 64
             if draft.quad_suffix
             else 32
             if draft.double_suffix
@@ -282,7 +290,7 @@ class Predictor:
 
     def _warmup(self, lengths):
         # Target graph setup leaves an unrelated, short synthetic prefix.
-        # MTP may gather 64 previously accepted positions, starting at
+        # MTP may gather 128 previously accepted positions, starting at
         # position - n. Supply a separate cursor for this dry run only.
         live = self.position
         self.position = torch.full_like(live, self.width)
@@ -384,7 +392,7 @@ class Adaptive(Predictor):
                 and (
                     4 <= len(continuation) <= budget
                     or (
-                        len(continuation) in (15, 31, 63)
+                        len(continuation) in (15, 31, 63, 127)
                         and room > len(continuation)
                         and self.guesses.size(0) >= len(continuation)
                     )

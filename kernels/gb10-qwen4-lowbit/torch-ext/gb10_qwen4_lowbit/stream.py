@@ -215,6 +215,7 @@ class Stream(Decoder):
         self._series = False
         self._double_suffix = False
         self._quad_suffix = False
+        self._octet_suffix = False
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -225,6 +226,8 @@ class Stream(Decoder):
                 or type(draft.depth) is not int
                 or type(draft.adaptive) is not bool
                 or type(draft.wide_suffix) is not bool
+                or type(draft.octet_suffix) is not bool
+                or (draft.octet_suffix and not draft.quad_suffix)
                 or type(draft.quad_suffix) is not bool
                 or (draft.quad_suffix and not draft.double_suffix)
                 or type(draft.double_suffix) is not bool
@@ -318,6 +321,8 @@ class Stream(Decoder):
                 widths += (32,)
                 if draft.quad_suffix:
                     widths += (64,)
+                    if draft.octet_suffix:
+                        widths += (128,)
         self.blocks = {
             n: target.Block(
                 self, n, cls.taps, expert_tile=draft.expert_tile if n >= 32 else 8
@@ -375,7 +380,7 @@ class Stream(Decoder):
             block.commit(self, take)
             _check(actual[:take], scores, "logits")
             if self.head is not None and take == width:
-                if width in (16, 32, 64):
+                if width in (16, 32, 64, 128):
                     if self._rust_screen:
                         self.head.panels(block.logits, self.front)
                     screened = self._screen(block.logits)
@@ -441,11 +446,11 @@ class Stream(Decoder):
         return values.argmax(-1, keepdim=True)
 
     def _screen(self, z):
-        if self._rust_screen and z.size(0) in (16, 32, 64):
+        if self._rust_screen and z.size(0) in (16, 32, 64, 128):
             if z.size(0) <= 32:
                 return self.head.select(z)
             return torch.cat([self.head.select(part).clone() for part in z.split(32)])
-        if z.size(0) in (32, 64):
+        if z.size(0) in (32, 64, 128):
             return torch.cat([self.head.select(part).clone() for part in z.split(8)])
         if z.size(0) == 16:
             # select(8) returns the same graph-owned tensor on every replay.
@@ -457,7 +462,7 @@ class Stream(Decoder):
             return z
         if self._only_ids:
             return self._screen(z)
-        if z.size(0) in (32, 64):
+        if z.size(0) in (32, 64, 128):
             return torch.cat(
                 [target._linear(self.model.lm_head, part) for part in z.split(16)]
             )
@@ -474,7 +479,14 @@ class Stream(Decoder):
             self._only_ids = False
 
     def enable_suffix(
-        self, enabled=True, *, wide=False, series=False, double=False, quad=False
+        self,
+        enabled=True,
+        *,
+        wide=False,
+        series=False,
+        double=False,
+        quad=False,
+        octet=False,
     ):
         """Allow repeated continuations from the current response only."""
         if type(enabled) is not bool or (
@@ -492,6 +504,9 @@ class Stream(Decoder):
             raise ValueError("Prepare and enable 32-position series verification")
         if type(quad) is not bool or (quad and not (double and 64 in self.blocks)):
             raise ValueError("Prepare and enable 64-position series verification")
+        if type(octet) is not bool or (octet and not (quad and 128 in self.blocks)):
+            raise ValueError("Prepare and enable 128-position series verification")
+        self._octet_suffix = octet
         self._quad_suffix = quad
         self._double_suffix = double
         self._series = series
@@ -502,6 +517,7 @@ class Stream(Decoder):
         suffix = None
         if self._series:
             suffix = SeriesSuffix()
+            suffix.octet = self._octet_suffix
         elif self._reuse_suffix:
             suffix = WideSuffix() if self._wide_suffix else Suffix()
         self.series_blocks = 0
@@ -569,7 +585,7 @@ class Stream(Decoder):
                     if (
                         self._series
                         and suffix.series
-                        and self.predictor.copied in (14, 30, 62)
+                        and self.predictor.copied in (14, 30, 62, 126)
                     ):
                         self.series_blocks += 1
                 self.drafted.append(drafted)

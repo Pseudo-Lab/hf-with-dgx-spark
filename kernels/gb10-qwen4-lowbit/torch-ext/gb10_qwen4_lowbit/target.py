@@ -98,7 +98,7 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None):
 
 
 def _linked(runner, ids, embedded, positions, undo, pending, *, expert_tile):
-    """One causal graph with two or four consecutive 16-position tiles.
+    """One causal graph with two, four or eight consecutive 16-position tiles.
 
     Only routed expert jobs span tiles. Each tile sees the exact
     FP32 state at its start. The private starting state remains untouched
@@ -196,7 +196,7 @@ def forward(runner, ids, taps=(), *, expert_tile=8):
         pieces[0] if n == 1 else tuple(torch.cat(v) for v in zip(*pieces, strict=True))
     )
     positions = angles, offsets, offsets >> 2
-    if n in (32, 64):
+    if n in (32, 64, 128):
         if taps:
             raise ValueError("Linked blocks are for MTP only")
         return _linked(
@@ -259,20 +259,22 @@ class Block:
         if (
             type(expert_tile) is not int
             or expert_tile not in (8, 32)
-            or (expert_tile == 32 and width not in (32, 64))
+            or (expert_tile == 32 and (width not in (32, 64, 128) or runner is None))
         ):
-            raise ValueError("32-slot jobs require 32 or 64 verification positions")
+            raise ValueError(
+                "32-slot jobs require 32, 64 or 128 verification positions"
+            )
         self.expert_tile = expert_tile
         if not (
             2 <= width <= 8
             or (
-                width in (16, 32, 64)
+                width in (16, 32, 64, 128)
                 and runner.capacity == 2048
                 and runner.front is not None
             )
         ):
             raise ValueError(
-                "Use 2..8 positions or the 16/32/64-position GB10 suffix path"
+                "Use 2..8 positions or the 16/32/64/128-position GB10 suffix path"
             )
         self.runner = runner
         self.width = width
