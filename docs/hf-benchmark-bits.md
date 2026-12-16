@@ -70,6 +70,27 @@ assert b.view(torch.int16).item() == 0x3F81
 
 시드 745에서 합성한 가중치에 0과 큰 지수 차이를 넣고, 한 위치씩 호출한 `F.linear`와 BF16 비트를 대조했다. 기본 CLI에서도 준비 단계의 원시 비트 검사를 거친다. 기본 CLI 자체의 허용 오차는 그대로다. CLI가 한 텐서를 받으므로 결합 시험에서는 양쪽 모두 결과를 `torch.cat`으로 연결한다. 여기에 쓴 시간도 평균에 들어간다. 모델은 두 텐서를 그대로 쓰므로 전체 모델 추론 속도는 위 대조 실험에서 확인한다.
 
+### 벡터 읽기와 64개 슬롯의 전문가 배정
+
+[빌드 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/a3f534148e7b4a35f3cd734cae123a001da64863/kernels) · [37개 작업의 세 환경 측정](../reports/qwen4-gb10/gb10-01/hf-vectors.json) · [Hub 지원 CLI 두 환경](../reports/qwen4-gb10/gb10-01/hf-vectors-hub.json) · [코드](../kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py)
+
+기존 25개에 다음 12개를 더했다. 같은 장치에서 0.19.1 원본과 두 버전의 비트 검사 패치로 **111/111건**이 통과했다. [JSONL 지원 리비전](hf-benchmark-reader.md)에서 별도로 실행한 원본과 패치도 74/74건이 통과했다. 모두 합성 입력으로 실행했다. 전체 모델의 속도 및 출력은 [별도 실험](../reports/qwen4-gb10/vectors-plan.md)에서 비교한다.
+
+| 추가한 작업 | 수 | 기준과 대조한 내용 |
+| --- | ---: | --- |
+| `AttentionProjection`의 벡터 읽기 | 6 | QKV와 Z 2·7·16위치, 희소 쿼리 3위치, 선형 출력 1위치, 희소 출력 8위치의 BF16 비트 |
+| `PairedExperts`의 게이트·업과 다운 | 4 | 전체 256개 전문가 중 일곱 위치가 각각 여덟 개를 사용한다. 두 가지 지수 공유 배치에서 각각 56개 출력을 원본 BF16 `bmm`과 대조한다. |
+| `LiveRows`의 처리 중인 행 배정 | 2 | 64개 중 22개만 남은 경우와 마지막 한 개만 남은 경우다. 호스트에서 독립적으로 작성한 표와 512 × 9개의 정수 전체를 대조한다. |
+
+두 마스크 모두 첫 행을 제외하고 64번째 행은 남긴다. 한 전문가를 아홉 번 이상 선택했을 때는 새 작업으로 나뉘는지도 확인한다. 배정은 정수 배열 전체를, 실수 투영은 BF16 형상과 비트를 준비 단계에서도 확인한다. 준비 시간과 `verify_*` 실행 시간은 커널 벤치마크 수치에 합치지 않는다.
+
+위 커밋에서 네 패키지를 빌드해 아래의 절차를 실행한다. 추출 시 `--projections` 대신 `--vectors`를 사용하고 Hub 지원 실행에는 `--hub-format`도 함께 사용한다. 기록 검사는 다음 명령으로 가능하다.
+
+```bash
+python3 -BES docs/check_hf_benchmark.py --git --vectors
+python3 -BES docs/check_hf_benchmark.py --git --vectors --hub-format
+```
+
 ## 재현
 
 패치는 별도 소스 사본에서만 시험했다. 개발판 테스트 전체를 실행하려면 최신 PyArrow를 지원하는 `datasets` 5 이상과 CUDA 환경이 필요하다. 각 리비전의 [개발 환경](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/CONTRIBUTING.md)에 해당 소스에서 빌드한 확장과 PyTorch가 필요하다. `KREW_REPO`는 이 저장소의 절대 경로다. 다음은 `huggingface/kernels`의 별도 작업 디렉터리에서 실행한다.

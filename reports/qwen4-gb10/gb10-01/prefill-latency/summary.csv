@@ -1,0 +1,6 @@
+case,tokens,ttft_ms_single,ttft_ms_earlier,ttft_ms_tuned,ttft_ms_single_over_tuned,ttft_ms_single_min,ttft_ms_single_max,ttft_ms_single_wins_for_tuned,ttft_ms_earlier_over_tuned,ttft_ms_earlier_min,ttft_ms_earlier_max,ttft_ms_earlier_wins_for_tuned,total_ms_single,total_ms_earlier,total_ms_tuned,total_ms_single_over_tuned,total_ms_single_min,total_ms_single_max,total_ms_single_wins_for_tuned,total_ms_earlier_over_tuned,total_ms_earlier_min,total_ms_earlier_max,total_ms_earlier_wins_for_tuned
+short,49,142.259,142.5578,141.2621,1.01184,0.99614,1.02303,4,1.00868,1.002,1.02555,6,517.2319,517.0797,515.5532,1.00343,0.99939,1.00682,4,1.00227,1.00038,1.00893,6
+code,847,430.3014,478.01,424.8949,1.01113,1.0037,1.02053,6,1.12442,1.1127,1.13734,6,810.4052,856.3976,803.7974,1.00785,1.00264,1.01066,6,1.06537,1.05585,1.07106,6
+wiki-2k,2044,806.1786,959.2652,793.6321,1.01441,1.00379,1.0299,6,1.20471,1.20188,1.21272,6,1188.8107,1341.2072,1176.151,1.00883,1.00013,1.02051,6,1.13655,1.13377,1.14189,6
+wiki-4k,3969,1434.1888,1737.0732,1412.7476,1.01683,1.01062,1.02236,6,1.22939,1.22432,1.23386,6,1816.1973,2116.1304,1793.5772,1.01519,1.00801,1.01807,6,1.18027,1.17729,1.18413,6
+wiki-8k,8065,2811.4979,3448.6767,2780.907,1.011,1.00779,1.01316,6,1.24091,1.23693,1.24258,6,3195.4856,3832.6403,3167.5859,1.00884,1.00641,1.01129,6,1.21062,1.20821,1.2122,6

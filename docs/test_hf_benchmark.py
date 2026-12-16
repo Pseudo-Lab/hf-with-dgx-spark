@@ -12,6 +12,8 @@ ARCHIVES = (
     (audit.PROJECTIONS, audit.REPORT.with_name("hf-hub-format.json"), 38, True),
     (audit.ATTENTION, audit.REPORT.with_name("hf-attention.json"), 75, False),
     (audit.ATTENTION, audit.REPORT.with_name("hf-attention-hub.json"), 50, True),
+    (audit.VECTORS, audit.REPORT.with_name("hf-vectors.json"), 111, False),
+    (audit.VECTORS, audit.REPORT.with_name("hf-vectors-hub.json"), 74, True),
 )
 
 

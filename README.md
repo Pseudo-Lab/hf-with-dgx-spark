@@ -55,6 +55,8 @@
 
 독립 요청은 [최대 64개](kernels/gb10-qwen4-lowbit/REQUESTS.md#무손실-전문가로-1764개-묶기)까지 함께 처리할 수 있습니다. [16개와 64개로 나눠 실행한 81개 응답](reports/qwen4-gb10/many-plan.md#64개와-나머지-17개의-실제-실행-확인)의 생성 ID 1,246개가 같았습니다. 프롬프트 처리 시간, 첫 토큰 이후 속도, 동시 요청의 합산 처리량을 [각각 대조](reports/qwen4-gb10/concurrency-plan.md)합니다. `--mtp-auto --rust-draft`는 다음 토큰을 제안할 때만 부호 1비트를 사용합니다. 제안이 틀리면 무손실 모델이 고른 토큰을 내보내고 그 위치까지의 상태를 보존합니다. `--screen-head`는 전체 점수 배열을 반환하지 않는 그리디 전용 옵션입니다.
 
+[반복을 유도한 별도 코드 입력](reports/qwen4-gb10/wide-suffix.md#15개-제안이-실제로-쓰인-문항)에서는 `--wide-suffix`를 켜서 초당 176.53토큰을 얻었습니다. 7개까지 제안할 때의 139.41토큰보다 26.63% 빠릅니다. 일반 산문에서는 이 규칙을 쓸 구간이 없었습니다. [긴 프롬프트의 첫 토큰 시간](reports/qwen4-gb10/prefill-latency-plan.md)과 [64개 요청의 전체 처리량](reports/qwen4-gb10/many-plan.md)도 따로 측정했습니다.
+
 ### 캘리브레이션 없는 저비트 실험
 
 [450문항에서 정답 하나를 얻기까지 걸린 시간](reports/qwen4-gb10/answer-time.md) · [11개 경로에 동일한 450개 입력을 준 결과](reports/qwen4-gb10/answer-changes.md) · [한 대에서 비교한 속도와 정답 수](reports/qwen4-gb10/matchup.md) · [3·4비트 예산과 답변 품질](reports/qwen4-gb10/quantization.md) · [가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)

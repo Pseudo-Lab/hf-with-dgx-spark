@@ -15,6 +15,14 @@ CHECKS = (
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git"),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--projections"),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--hub-format"),
+    (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--vectors"),
+    (
+        BASE.parent / "docs",
+        "check_hf_benchmark.py",
+        "--git",
+        "--vectors",
+        "--hub-format",
+    ),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--attention"),
     (
         BASE.parent / "docs",
@@ -97,6 +105,15 @@ CHECKS = (
     (LOWBIT, "many_check.py", "--git", "--natural"),
     (LOWBIT, "many_chart.py", "--git"),
     (LOWBIT, "cyclic_check.py", "--git"),
+    (LOWBIT, "expert_tiles_check.py", "--git", "--paired-experts"),
+    (LOWBIT, "prefill_tiles_check.py", "--git"),
+    (LOWBIT, "prefill_latency_check.py", "--git"),
+    (LOWBIT, "device_jobs_check.py", "--git"),
+    (LOWBIT, "vector_experts_check.py", "--git"),
+    (LOWBIT, "attention_tiles_check.py", "--git", "--vectors"),
+    (LOWBIT, "dash_check.py", "--git"),
+    (LOWBIT, "suffix_limit.py", "--git"),
+    (LOWBIT, "dash_check.py", "--git", "--wide"),
 )
 
 

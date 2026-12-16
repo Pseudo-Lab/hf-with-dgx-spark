@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/qwen4-gb10/gb10-01/hf-benchmark.json"
 PATCH = ROOT / "docs/benchmark-bitwise.diff"
 SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
+VECTORS = "a3f534148e7b4a35f3cd734cae123a001da64863"
 ATTENTION = "303da51c1885a7b925cd4c3b08a75cafd8e96e0a"
 PROJECTIONS = "ce78fa87153ca2577fe4eee8e6b8589afabf6a58"
 RELEASE = "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
@@ -49,6 +50,26 @@ FUSED = {
     "gb10-qwen4-lowbit": EXPANDED["gb10-qwen4-lowbit"]
     + " AttentionProjection.joint3 AttentionProjection.joint7 AttentionProjection.joint16"
     + " AttentionProjection.query3 AttentionProjection.output1 AttentionProjection.output8",
+}
+
+
+VECTORIZED = {
+    **FUSED,
+    "gb10-qwen4-lowbit": (
+        FUSED["gb10-qwen4-lowbit"]
+        + " PairedExperts.up7"
+        + " PairedExperts.down7"
+        + " PairedExperts.vector_up7"
+        + " PairedExperts.vector_down7"
+        + " LiveRows.mixed64"
+        + " LiveRows.last64"
+        + " AttentionProjection.vector_joint2"
+        + " AttentionProjection.vector_joint7"
+        + " AttentionProjection.vector_joint16"
+        + " AttentionProjection.vector_query3"
+        + " AttentionProjection.vector_output1"
+        + " AttentionProjection.vector_output8"
+    ),
 }
 
 
@@ -147,12 +168,21 @@ def extract(base, source=SOURCE, *, hub_format=False):
 
 def verify(data, history, source=SOURCE, *, hub_format=False):
     cases = HUB_CASES if hub_format else CASES
-    require(not hub_format or source in (PROJECTIONS, ATTENTION), "hub format source")
     require(
-        data["source"] == source and source in (SOURCE, PROJECTIONS, ATTENTION),
+        not hub_format or source in (PROJECTIONS, ATTENTION, VECTORS),
+        "hub format source",
+    )
+    require(
+        data["source"] == source
+        and source in (SOURCE, PROJECTIONS, ATTENTION, VECTORS),
         "source",
     )
-    wanted = {SOURCE: PACKAGES, PROJECTIONS: EXPANDED, ATTENTION: FUSED}[source]
+    wanted = {
+        SOURCE: PACKAGES,
+        PROJECTIONS: EXPANDED,
+        ATTENTION: FUSED,
+        VECTORS: VECTORIZED,
+    }[source]
     require(
         data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
     )
@@ -231,6 +261,11 @@ def main():
         action="store_true",
         help="Use the QKV+Z, query and output projection archive. May be used with --hub-format.",
     )
+    cli.add_argument(
+        "--vectors",
+        action="store_true",
+        help="Include vector layouts, paired expert projections and masked routing.",
+    )
     cli.add_argument("--output", type=Path)
     cli.add_argument(
         "--write",
@@ -240,16 +275,22 @@ def main():
     args = cli.parse_args()
     if args.write and not args.runs:
         cli.error("--write requires --runs")
-    if args.attention and args.projections:
+    if sum((args.attention, args.projections, args.vectors)) > 1:
         cli.error("Select one benchmark archive")
     source = (
-        ATTENTION
+        VECTORS
+        if args.vectors
+        else ATTENTION
         if args.attention
         else PROJECTIONS
         if args.projections or args.hub_format
         else SOURCE
     )
     cases = HUB_CASES if args.hub_format else CASES
+    if args.vectors and not args.output:
+        args.output = REPORT.with_name(
+            "hf-vectors-hub.json" if args.hub_format else "hf-vectors.json"
+        )
     if args.attention and not args.output:
         args.output = REPORT.with_name(
             "hf-attention-hub.json" if args.hub_format else "hf-attention.json"

@@ -18,6 +18,56 @@
 2. 한 그래프에 같은 종류의 서로 다른 층을 넣는다. 각 그래프를 256번 번갈아 예열하고 32번 재생하는 시간을 CUDA 이벤트로 잰다. 두 경로의 순서를 바꿔 가며 12쌍을 측정한다. 마지막 재생의 해시를 다시 비교한다.
 3. 각 조건에서 12개 짝의 시간비 중앙값을 구한다. 주 지표는 MTP 검증에 쓰는 폭 2~8의 28개 조건을 같은 비중으로 합친 기하평균이다. 전체 모델에 나타나는 빈도와 실제 입력에서의 이득은 다를 수 있다.
 
+## 벡터 탐색에서 제외한 열 개 층의 결과
+
+[검증한 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/46e45f25599cd7a1dcce4e1610776311f6c87c48/kernels) · [64개 조건별 결과](gb10-01/attention-tiles/vectors/summary.csv) · [개별 시간과 해시](gb10-01/attention-tiles/vectors/tiles.json)
+
+폭 2~8에서 **28개 조건 중 26개가 빨라졌고 기하평균은 1.1086배**였다. 전체 64개 조건에서 두 경로 각각 BF16 18,382,848개가 위치별 원본과 같은 비트였다. 입력은 난수다. 아래 표의 배율은 각 조건에서 구한 쌍별 배율의 중앙값을 조건 간에 기하평균한 값이다. 1을 넘으면 벡터 방식이 더 빠르다.
+
+| 경로 | 한 위치 | 2~8개 위치 | 2~8개에서 앞선 쌍 | 9~16개 위치 |
+| --- | ---: | ---: | ---: | ---: |
+| 선형 QKV와 Z | 1.0069 | 1.0385 | 80/84 | 1.0735 |
+| 선형 출력 | 0.9503 | 1.0334 | 63/84 | 1.1047 |
+| 희소 쿼리 | 0.9642 | 1.0524 | 58/84 | 1.1047 |
+| 희소 출력 | 1.2843 | 1.3372 | 83/84 | 1.2350 |
+| 전체 | 1.0433 | 1.1086 | 284/336 | 1.1278 |
+
+- 2~8개에서 느린 두 조건은 선형 출력 8개(0.9979배), 희소 쿼리 6개(0.9912배)다. 둘 다 빠른 쌍은 6/12였다. 위치가 하나인 경우 선형 출력은 1/12쌍, 희소 쿼리는 4/12쌍에서만 앞섰다.
+- 가장 큰 차이가 난 희소 출력은 작은 두 층의 가중치를 반복해서 읽었다. 캐시 재사용 여건과 층 수가 전체 40층의 실행과 다르다. 실제로는 희소 어텐션이 열 층이고 선형 어텐션이 서른 층이다.
+- 첫 실행은 CLI 옵션 그룹이 측정 함수와 같은 이름이라 측정 전에 중단됐다. 이름을 분리하고 인자 검사와 GPU 테스트를 다시 거친 후 측정했다.
+
+### 실제 검증 폭에 맞춰 본 투영 시간의 추정치
+
+[이전 어텐션 실험](gb10-01/attn-proj/experts.json)의 C 조건 48회에서 초안을 검증한 9,652회 중 4,696회(48.7%)가 두 위치였다. 남은 공간이 하나뿐이었던 단독 진행 18회는 제외했다. 폭별 출현 횟수와 해당 층 수를 위의 층당 중앙값에 곱해 더하면, 네 연산 합계는 84.93 → 80.93초(1.0494배)로 추정된다. 희소 출력을 빼면 80.76 → 77.96초(1.0360배)다. 네 경로가 차지하는 시간이 서로 달라서 28개 조건에 같은 비중을 준 수치보다 작다.
+
+이 계산은 이전 실험의 검증 횟수에 독립 측정한 커널 시간을 대입한 것이다. 캐시 경쟁, 프리필, 다른 연산은 포함하지 않는다. 전체 모델에 대한 판단은 아래 교차 실험을 따른다. 다음 명령은 이 문서가 있는 폴더에서 두 추정치를 다시 구한다.
+
+```bash
+python -BES - <<'PY'
+from collections import Counter
+import csv, json
+from pathlib import Path
+
+root = Path("gb10-01")
+runs = json.loads((root / "attn-proj/experts.json").read_text())["runs"]
+rows = list(csv.DictReader((root / "attention-tiles/vectors/summary.csv").open()))
+samples = [s for r in runs if r["method"] == "C" for s in r["public"]["samples"]]
+counts = Counter()
+for s in samples:
+    for proposals, accepted, n in s["checked"]:
+        counts[proposals + 1] += n
+print(len(samples), counts, sum(counts.values()), sum(s["single_steps"] for s in samples))
+layers = dict(qkv_z=30, out_proj=30, q_proj=10, o_proj=10)
+for excluded in (None, "o_proj"):
+    a, b = (
+        sum(float(r[key]) * counts[int(r["positions"])] * layers[r["operation"]]
+            for r in rows if r["operation"] != excluded) / 1e6
+        for key in ("scalar_us", "vector_us")
+    )
+    print(excluded, round(a, 2), round(b, 2), round(a / b, 4))
+PY
+```
+
 ## 전체 모델 실험
 
 [실행 코드](../../kernels/gb10-qwen4-lowbit/expert_run.py) · [검증 코드](../../kernels/gb10-qwen4-lowbit/expert_check.py)

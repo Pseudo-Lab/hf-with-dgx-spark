@@ -53,6 +53,8 @@ GB10의 `test_cli_benchmark.py`와 `test_cli_benchmark_hub.py`에서 비트 검�
 
 [어텐션 투영을 추가한 기록](../reports/qwen4-gb10/gb10-01/hf-attention-hub.json)으로 한 번 더 확인했다. [303da51](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/303da51c1885a7b925cd4c3b08a75cafd8e96e0a)의 25개 워크로드를 같은 개발판 두 환경에서 실행했다. 원본 판독기가 파일 8개 모두를 거부했고, 수정한 판독기는 **50/50행의 모든 필드**를 보존했다. 두 표현을 합치면 100행이다. 읽기 패치만 적용한 경우와 두 패치를 함께 적용한 경우 모두 통과했다. 25개로 재현하려면 아래에서 빌드 커밋을 바꾸고 `check_hf_hub_records.py`와 `check_hf_benchmark.py` 명령에 `--attention`을 더한다.
 
+[37개로 확장한 패키지](hf-benchmark-bits.md#벡터-읽기와-64개-슬롯의-전문가-배정)도 두 환경에서 재실행했다. [74개 행](../reports/qwen4-gb10/gb10-01/hf-vectors-hub.json)을 Hub 형식으로 변환하니 원본 판독기는 8개 파일을 모두 거부했다. 수정안 단독 및 비트 검사와의 조합에서 모두 74개 행이 원래 필드와 같았고, 두 표현을 합친 데이터세트 148개 행을 읽었다. 재현 시 빌드를 [a3f5341](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/a3f534148e7b4a35f3cd734cae123a001da64863/kernels)로 바꾸고 두 검사기에 `--vectors`를 사용한다.
+
 [비트 검사 실험](hf-benchmark-bits.md#재현)과 같은 네 패키지를 [ce78fa8](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/ce78fa87153ca2577fe4eee8e6b8589afabf6a58)에서 빌드한다. 같은 개발판의 두 사본을 준비해 기본 CLI를 `stock`, [비트 검사 패치](benchmark-bitwise.diff)를 적용한 CLI를 `exact`로 두고 각각의 환경에서 다음을 실행한다. `BUILD_ROOT`는 빌드한 저장소, `RUN`은 두 실행에 공통으로 쓸 새 결과 폴더의 절대 경로다. `CASE`에는 각각 `stock`, `exact`를 넣는다.
 
 ```bash

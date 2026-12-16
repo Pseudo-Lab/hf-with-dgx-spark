@@ -168,6 +168,8 @@ TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이�
 
 ### 코드와 산문에서 초안의 효과를 구분하기
 
+[같은 두 프롬프트의 KREW 측정](suffix-plan.md#코드와-산문에서-달랐던-속도)에서는 원본 BF16의 생성 결과를 유지한 채 각각 139.17, 77.04토큰/초를 얻었다. 코드에서만 재사용할 토큰이 나왔다. 아래의 서버 측정과 달리 한 프로세스 내에서 토큰 도착을 재고 매번 프리필을 실행했다.
+
 | 구현과 가중치 | 코드 | 산문 | 조건 |
 | --- | ---: | ---: | --- |
 | [sojufx SGLang `lossless`](https://github.com/sojufx/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe/blob/b2820463198448c04548c8d4e5b35d40db12854c/README.md#L3-L34) | 184.9 | 79.5 | RadixArk NVFP4, DFlash2, 접두부 캐시 켬 |

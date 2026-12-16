@@ -14,8 +14,8 @@ def check(ok, message):
         raise ValueError(message)
 
 
-def compare(folder, original, *, attention=False):
-    from check_hf_benchmark import EXPANDED, FUSED
+def compare(folder, original, *, attention=False, vectors=False):
+    from check_hf_benchmark import EXPANDED, FUSED, VECTORIZED
     from kernels._internals.cli.benchmark_compare import Status, compare_records
     from kernels._internals.cli.benchmark_results import (
         load_records,
@@ -74,7 +74,7 @@ def compare(folder, original, *, attention=False):
                 "Changed median, context or workload key",
             )
             paths.extend([path, hub])
-        cases = FUSED if attention else EXPANDED
+        cases = VECTORIZED if vectors else FUSED if attention else EXPANDED
         expected = {
             (variant, (name, *work.split(".")))
             for variant in ("stock", "exact")
@@ -101,10 +101,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Expect the upstream reader to reject Hub rows",
     )
-    p.add_argument(
+    versions = p.add_mutually_exclusive_group()
+    versions.add_argument(
+        "--vectors",
+        action="store_true",
+        help="Also expect vector layouts, paired experts and live routing",
+    )
+    versions.add_argument(
         "--attention",
         action="store_true",
         help="Also expect fused attention and wide output projections",
     )
     args = p.parse_args()
-    compare(args.folder, args.original, attention=args.attention)
+    compare(args.folder, args.original, attention=args.attention, vectors=args.vectors)
