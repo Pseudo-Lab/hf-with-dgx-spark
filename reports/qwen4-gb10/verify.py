@@ -219,6 +219,7 @@ CHECKS = (
     (LOWBIT, "h16_allocation_check.py", "--git"),
     (LOWBIT, "h16_partial_check.py", "--git"),
     (LOWBIT, "h16_margins.py", "--git", "--partial"),
+    (LOWBIT, "h16_check.py", "--git", "--joint"),
 )
 
 
