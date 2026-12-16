@@ -9,7 +9,7 @@ from .decoder import Decoder
 from .draft import Adaptive, Predictor, Proposal
 from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
-from .prompt_lookup import PromptLookup
+from .prompt_lookup import PromptLookup, WidePromptLookup
 from .replay import _hooks, _same
 from .suffix import Suffix
 from .wide_suffix import SeriesSuffix, WideSuffix
@@ -238,6 +238,7 @@ class Stream(Decoder):
         self._quad_suffix = False
         self._octet_suffix = False
         self._prompt_lookup = False
+        self._prompt_lookup_127 = False
         self.prompt_spans = []
         self.copied = []
         self.accepted = []
@@ -524,6 +525,7 @@ class Stream(Decoder):
         quad=False,
         octet=False,
         prompt_lookup=False,
+        prompt_lookup_127=False,
     ):
         """Propose repeats in this answer and optionally spans of its own prompt."""
         if type(enabled) is not bool or (
@@ -545,6 +547,11 @@ class Stream(Decoder):
             raise ValueError("Prepare and enable 128-position series verification")
         if type(prompt_lookup) is not bool or (prompt_lookup and not octet):
             raise ValueError("Prompt lookup needs the 128-position verification path")
+        if type(prompt_lookup_127) is not bool or (
+            prompt_lookup_127 and not prompt_lookup
+        ):
+            raise ValueError("Wide prompt proposals need prompt lookup")
+        self._prompt_lookup_127 = prompt_lookup_127
         self._prompt_lookup = prompt_lookup
         self._octet_suffix = octet
         self._quad_suffix = quad
@@ -575,7 +582,8 @@ class Stream(Decoder):
             if replay is None
             else torch.tensor(replay, device=self.device, dtype=torch.long)
         )
-        lookup = PromptLookup(ids[0].tolist()) if self._prompt_lookup else None
+        proposer = WidePromptLookup if self._prompt_lookup_127 else PromptLookup
+        lookup = proposer(ids[0].tolist()) if self._prompt_lookup else None
         out, features = self._inputs(ids)
         token = self._pick(out.logits, fixed, None if forced is None else forced[:1])
         first = token.cpu().view(1)

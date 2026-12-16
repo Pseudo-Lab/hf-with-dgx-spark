@@ -727,6 +727,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--prompt-lookup-127",
+        action="store_true",
+        help="For near-copy edits, try up to 127 prompt tokens after only a four-token match. Implies --prompt-lookup.",
+    )
+    parser.add_argument(
         "--prompt-lookup",
         action="store_true",
         help="Try up to 127 tokens from this request's prompt for edits. Requires --rust-mtp7 and implies --suffix-127.",
@@ -835,6 +840,8 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.prompt_lookup_127:
+        args.prompt_lookup = True
     if args.prompt_lookup:
         args.suffix_127 = True
     if args.suffix_127:
@@ -990,6 +997,7 @@ def main():
                 quad=args.quad_suffix,
                 octet=args.suffix_127,
                 prompt_lookup=args.prompt_lookup,
+                prompt_lookup_127=args.prompt_lookup_127,
             )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
@@ -1069,6 +1077,8 @@ def main():
                         if args.suffix_127:
                             row["octet_blocks"] = runner.checked.count(127)
                     if args.prompt_lookup:
+                        if args.prompt_lookup_127:
+                            row["prompt_lookup_127"] = True
                         row["prompt_blocks"] = len(runner.prompt_spans)
                         row["prompt_proposals"] = sum(
                             runner.checked[i] for i, _ in runner.prompt_spans
