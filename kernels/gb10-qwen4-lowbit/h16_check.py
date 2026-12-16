@@ -117,6 +117,12 @@ def conversion(row, first, control=None):
             "before" not in row and "after" not in row, "Unexpected permutation trace"
         )
     calls = row["calls"]
+    if control is not None and control.get("profile") == JOINT:
+        # One decode graph. Adaptive MTP7 adds widths two through eight.
+        ev.check(
+            len(calls) == {"A": 0, "B": 80, "C": 80, "D": 640}[key],
+            "Incorrect mixed expert capture count",
+        )
     ev.check(
         calls == []
         if key in ("A", "T")
