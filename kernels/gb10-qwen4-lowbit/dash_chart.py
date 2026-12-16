@@ -21,6 +21,7 @@ PAIRS = (
     ("series", "wide", "series", "숫자 필드 연장", "긴 반복 15 → 숫자 연장 15"),
     ("double", "series", "double", "두 블록 검증", "숫자 연장 15 → 최대 31"),
     ("quad", "double", "quad", "네 블록 검증", "최대 31 → 최대 63"),
+    ("tiles", "quad", "tiles", "전문가 가중치 공유", "최대 8 → 최대 32개 공유"),
 )
 
 
@@ -65,7 +66,7 @@ def svg(rows):
     height = foot + 72
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="{height}" viewBox="0 0 1120 {height}" role="img" aria-labelledby="title desc">',
-        '<title id="title">Qwen 4에서 제안 방식을 바꿀 때의 디코딩 처리량 변화</title>',
+        '<title id="title">Qwen 4에서 제안과 검증 방식을 바꿀 때의 디코딩 처리량 변화</title>',
         (
             '<desc id="desc">각 행은 별도 실험이다. 각 칸에 같은 실험 안에서 비교한 두 속도와 변화율을 적었다. '
             "영점 왼쪽은 감소, 오른쪽은 증가다. 문항마다 차이가 크다.</desc>"
@@ -83,7 +84,7 @@ def svg(rows):
     def line(x1, x2, y):
         out.append(f'<path d="M{x1} {y}H{x2}" stroke="#d4dee6" />')
 
-    label(30, 44, "제안 방식을 바꿨을 때 문항별 디코딩 속도", 27, ink, 700)
+    label(30, 44, "제안과 검증 방식을 바꿨을 때 문항별 디코딩 속도", 27, ink, 700)
     label(1090, 42, "GB10   /   Qwen4-35B-A3B", 16, soft, 700, "end")
     label(
         31,

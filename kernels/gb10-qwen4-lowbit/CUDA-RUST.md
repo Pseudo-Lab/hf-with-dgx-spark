@@ -109,6 +109,8 @@ python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --wide-suffix \
 
 이전 15개 제안을 다 맞힌 뒤에는 `--double-suffix`로 31개까지 제안할 수 있습니다. 앞 명령의 `--wide-suffix`를 바꾸면 됩니다. 그래프가 커지고 준비할 때 32가지 확정 길이 모두를 검사합니다. `--jsonl`의 `double_blocks`는 31개를 제안한 횟수입니다. [네 입력에서 확인한 결과](../../reports/qwen4-gb10/double-suffix.md#두-구간을-연결한-결과)에서는 코드와 표가 10% 넘게 빨라졌고 산문에는 효과가 없었습니다.
 
+같은 조건에서 `--quad-suffix`는 직전에 31개를 모두 맞혔을 때 63개까지 제안합니다. `--jsonl`의 `quad_blocks`는 63개를 제안한 횟수입니다. 여기에 `--expert-tile 32`를 붙이면 [32개 또는 64개 위치의 검증에서 같은 전문가가 처리할 최대 위치 수를 늘립니다](../../reports/qwen4-gb10/suffix-tiles.md#전문가-가중치를-최대-32개-위치가-공유한-결과). 이 옵션은 `--rust-paired-experts`, `--rust-vector-experts`와 함께 쓰지 않습니다. 반복되기 쉬운 코드와 표에서는 도움이 됐고 산문에서는 사용되지 않았습니다.
+
 ### 선형 어텐션의 QKV를 더 작게 저장하려면
 
 `--rust-qkv`는 30개 선형 어텐션 층의 `in_proj_qkv`만 [CUDA Rust](src/qkv.rs)로 바꿉니다. 각 행을 계산할 때 한 스레드가 읽는 열은 16칸씩 전진합니다. 지수를 원래대로 복원하고 기존의 덧셈 순서와 BF16 반올림을 지킵니다. 같은 입력을 읽는 Z 투영과 크기가 다른 출력 투영은 기존 경로로 둡니다. 이 옵션은 `--rust-experts`와 별도로 켤 수 있습니다.
