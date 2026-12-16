@@ -11,6 +11,7 @@ from time import perf_counter_ns
 import torch
 
 from . import lexical, moe, pairs, prefill_group, small, target
+from .chains import Chains
 from .checks import _CAPTURING
 from .decoder import Decoder
 from .qkv import Projection, joint
@@ -195,14 +196,17 @@ class _Slot:
     _load = Decoder._load
     _views = Decoder._views
 
-    def __init__(self, runner, position, seed):
+    def __init__(self, runner, position, seed, *, warm=None):
         self.position = position
         self.prefixes = {
             i: runner.attention.bounded.Prefix(runner.device, runner.capacity)
             for i in runner.prefixes
         }
-        self.private = runner._prefill(seed).cache
-        self._load(self.private, seed.size(1))
+        if warm is None:
+            self.private, n = runner._prefill(seed).cache, seed.size(1)
+        else:
+            self.private, n = warm
+        self._load(self.private, n)
 
 
 def _states(slots, layer):
@@ -339,7 +343,14 @@ class Batch:
     expert_tile = 8
 
     def __init__(
-        self, runner, width, *, combine_experts=True, skip_idle=False, expert_tile=8
+        self,
+        runner,
+        width,
+        *,
+        combine_experts=True,
+        skip_idle=False,
+        expert_tile=8,
+        _separate=False,
     ):
         groups, self.stripes = _layout(width)
         # The internal control keeps four ordinary routers in a 64-slot graph.
@@ -380,12 +391,20 @@ class Batch:
             (torch.arange(11 + j, device=device) * 71 + 39 + j).view(1, -1)
             for j in range(width)
         ]
+        # Only the synthetic construction changes. Rows retain private
+        # state. The _separate switch is the original benchmark control.
+        chains = Chains(runner, seeds) if width > 16 and not _separate else None
         self.slots = [
-            _Slot(runner, self.positions[j : j + 1], seed)
+            _Slot(
+                runner,
+                self.positions[j : j + 1],
+                seed,
+                warm=chains.warm(j) if chains is not None else None,
+            )
             for j, seed in enumerate(seeds)
         ]
         self.parts = tuple(_Part(self, span) for span in groups)
-        self._capture(groups, seeds)
+        self._capture(groups, chains if chains is not None else seeds)
 
     def _capture(self, groups, seeds):
         runner = self.runner
@@ -447,6 +466,9 @@ class Batch:
         return torch.cat(scores) if len(scores) > 1 else scores[0]
 
     def _preflight(self, seeds):
+        if isinstance(seeds, Chains):
+            seeds.check(self)
+            return
         runner = self.runner
         # Input lengths span the four QSA phases. Compare independent
         # executions to detect accidental sequence semantics in any operator.

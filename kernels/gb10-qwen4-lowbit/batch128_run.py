@@ -35,7 +35,36 @@ def reference(a, tok, work, data, base):
             print("reference", j + 1, case["prompt"], flush=True)
 
 
-def measure(api, runner, data, work, fixed, *, tiles=0):
+def prepare_chains(api, runner, width, step):
+    from unittest.mock import patch
+
+    batch_type = importlib.import_module(api.__name__ + ".batch").Batch
+    prefill, single = runner._prefill, runner._step
+    lengths = []
+    positions = []
+
+    def record_inputs(ids):
+        lengths.append(ids.size(1))
+        return prefill(ids)
+
+    def record_steps(token):
+        positions.append(runner.length)
+        return single(token)
+
+    separate = step in (0, 3)
+    with (
+        patch.object(runner, "_prefill", record_inputs),
+        patch.object(runner, "_step", record_steps),
+    ):
+        group = batch_type(runner, width, expert_tile=32, _separate=separate)
+    return group, {
+        "setup": "separate" if separate else "chains",
+        "lengths": lengths,
+        "positions": positions,
+    }
+
+
+def measure(api, runner, data, work, fixed, *, tiles=0, chains=False):
     front = importlib.import_module(api.__name__ + ".front")
     policy = importlib.import_module(api.__name__ + ".prefill_group")
     for i, width in enumerate(check.ORDER):
@@ -45,8 +74,12 @@ def measure(api, runner, data, work, fixed, *, tiles=0):
         torch.cuda.reset_peak_memory_stats()
         start = r.clock()
         print("prepare", i, width, flush=True)
+        setup = {}
         with front.observe() as captured:
-            group = runner.batch(width, expert_tile=tile)
+            if chains:
+                group, setup = prepare_chains(api, runner, width, i)
+            else:
+                group = runner.batch(width, expert_tile=tile)
         group.set_prefill_group(8)
         prep = (r.clock() - start) / 1e9
         schedule = check.groups(i, tiles=tiles)
@@ -63,6 +96,7 @@ def measure(api, runner, data, work, fixed, *, tiles=0):
         before = runner.head.projected
         timed = [client.timed(group, part, work, fixed) for part in schedule]
         row = {
+            **setup,
             "step": i,
             "width": group.width,
             "combined": group.combine_experts,
@@ -84,7 +118,9 @@ def measure(api, runner, data, work, fixed, *, tiles=0):
                 for name in captured
                 if name.startswith("capture_")
             ]
-        check.check_row(row, fixed, i, data["storage"]["total"], tiles=tiles)
+        check.check_row(
+            row, fixed, i, data["storage"]["total"], tiles=tiles, chains=chains
+        )
         data["runs"].append(row)
         print("timed", i, width, check.rates([row], width), flush=True)
         del group
@@ -208,7 +244,8 @@ def run(a):
     old = ev.read(a.many / "reference.json")
     many.audit_reference(old, base, answers, True)
     collect = a.mode == "reference"
-    tiles = {"tiles64": 64, "tiles128": 128}.get(a.mode, 0)
+    chains = a.mode == "chains"
+    tiles = {"tiles64": 64, "tiles128": 128, "chains": 128}.get(a.mode, 0)
     prior = base if collect else target
     data = r.environment(
         [summarize.SOURCES.get(k, ev.HERE) / k for k in sorted(check.SOURCES)]
@@ -234,8 +271,8 @@ def run(a):
         fixed = old["fixed"] + new["fixed"]
 
         def capture(api, runner):
-            measure(api, runner, data, work, fixed, tiles=tiles)
-            if tiles == 128:
+            measure(api, runner, data, work, fixed, tiles=tiles, chains=chains)
+            if tiles == 128 and not chains:
                 probe(api, runner, data, work, fixed)
 
         trial.measured(a, tok, data, target, capture)
@@ -243,14 +280,18 @@ def run(a):
     if collect:
         check.reference(old, data, base, answers, True)
     else:
-        check.report(data, old, new, base, target, answers, git=True, tiles=tiles)
+        check.report(
+            data, old, new, base, target, answers, git=True, tiles=tiles, chains=chains
+        )
     r.save(dest, data)
     print("verified", data["verified"], flush=True)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=("reference", "fixed", "tiles64", "tiles128"))
+    cli.add_argument(
+        "mode", choices=("reference", "fixed", "tiles64", "tiles128", "chains")
+    )
     for name in ("root", "records", "private", "holdout", "many", "out"):
         cli.add_argument(name, type=Path)
     run(cli.parse_args())
