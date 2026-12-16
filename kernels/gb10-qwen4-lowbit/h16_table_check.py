@@ -1,4 +1,4 @@
-"""Check the 64 KiB table and popcount crossover against the first H16 run."""
+"""Check the Walsh table or shared dictionaries against the first H16 run."""
 
 import argparse
 from pathlib import Path
@@ -26,10 +26,16 @@ def methods(key):
     return key in ("B", "C"), key in ("C", "D")
 
 
-def setup(row):
+def setup(row, *, shared=False):
     table, draft = methods(row["method"])
     calls = row["calls"]
-    expected = ["pw_up", "pw_down"] if table else ["ph_up", "ph_down"]
+    if shared:
+        ev.check(
+            len(calls) == (640 if draft else 80),
+            "Expected one or eight complete graphs",
+        )
+    variant = ["ps_up", "ps_down"] if shared else ["pw_up", "pw_down"]
+    expected = variant if table else ["ph_up", "ph_down"]
     ev.check(
         len(calls) >= 80
         and len(calls) % 80 == 0
@@ -37,7 +43,7 @@ def setup(row):
         "Unexpected Rust expert capture",
     )
     ev.check(
-        row["table_bytes"] == (TABLE if table else 0)
+        row["table_bytes"] == (TABLE if table and not shared else 0)
         and row["draft_bytes"]
         == (expert_check.draft_bytes(expert_check.PACK) if draft else 0)
         and row["packed_layers"] == (4 if draft else 0),
@@ -49,7 +55,7 @@ def setup(row):
         )
 
 
-def partial(runs, control, study):
+def partial(runs, control, study, *, shared=False):
     states = {}
     ref = study["runs"]
     # Carry the original short cache stamps over as well as the long ones.
@@ -62,7 +68,7 @@ def partial(runs, control, study):
         ev.check(
             row["method"] == key and row["index"] == i, "Unexpected crossover order"
         )
-        setup(row)
+        setup(row, shared=shared)
         if i < 2:
             ev.check(row["weights"] == expected, "Changed BF16 pairs at MMA input")
         else:
@@ -86,7 +92,7 @@ def partial(runs, control, study):
             )
 
 
-def verify(data, control, study, git):
+def verify(data, control, study, git, *, shared=False):
     retrieval_check.provenance(data, control, SOURCES, git, builds=core.BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
@@ -95,7 +101,7 @@ def verify(data, control, study, git):
         "Wrong cache or first H16 study",
     )
     ev.check(len(data["runs"]) == len(core.ORDER), "Incomplete table benchmark")
-    partial(data["runs"], control, study)
+    partial(data["runs"], control, study, shared=shared)
     return core.summary(data["runs"])
 
 
@@ -107,9 +113,14 @@ def main():
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
+    p.add_argument("--shared", action="store_true")
     a = p.parse_args()
+    if a.shared and a.folder == OUT:
+        a.folder = OUT.parent / "h16-shared"
     control, _, study = prior(a.prior, a.pair, a.records, a.git)
-    csv = verify(ev.read(a.folder / "crossover.json"), control, study, a.git)
+    csv = verify(
+        ev.read(a.folder / "crossover.json"), control, study, a.git, shared=a.shared
+    )
     path = a.folder / "summary.csv"
     if a.write:
         path.write_text(csv)

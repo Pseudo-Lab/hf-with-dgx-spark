@@ -97,7 +97,7 @@ def test_emit_all_codes_and_bases(gb10, same, m, k, n):
     base.scale.view(-1)[::89] = -0.0
     base.scale.view(-1)[::97] = -(2.0**-24)
     expected = z.reference()
-    for table in (False, True):
-        h.transform(z, table=table)
+    for table, shared in ((False, False), (True, False), (False, True)):
+        h.transform(z, table=table, shared=shared)
         same(h.audit_weights(z), expected)
-        assert z.h16_table is table
+        assert z.h16_table is table and z.h16_shared is shared

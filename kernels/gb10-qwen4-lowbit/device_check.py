@@ -254,10 +254,11 @@ def residual_cases(low):
         y = h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes)
         y.cpu()
         h.audit_weights(z)
-        h.transform(z, table=True)
-        h.audit_weights(z)
-        ops.project(x, z, labels)
-        h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes).cpu()
+        for shared in (False, True):
+            h.transform(z, table=not shared, shared=shared)
+            h.audit_weights(z)
+            ops.project(x, z, labels)
+            h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes).cpu()
 
 
 def cyclic_cases(low):

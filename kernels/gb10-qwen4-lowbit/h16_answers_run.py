@@ -29,6 +29,10 @@ def run(a):
         mixed == a.rust_cyclic and not (mixed and a.rust_w3),
         "Only use --rust-cyclic with ring-fit3",
     )
+    ev.check(
+        not a.shared or a.profile == "parity-h16",
+        "Use the parity-h16 control for shared dictionaries",
+    )
     vector = mixed or a.rust_w3
     ev.check(ring or not a.rust_w3, "Rust W3 requires the cyclic W3 cache")
     output = a.out / (a.profile + ".json")
@@ -48,7 +52,15 @@ def run(a):
         control=control["verified"],
         baseline=labels["verified"],
         profile=a.profile,
-        method="M" if mixed else "W" if a.rust_w3 else "T" if ring else "D",
+        method="S"
+        if a.shared
+        else "M"
+        if mixed
+        else "W"
+        if a.rust_w3
+        else "T"
+        if ring
+        else "D",
         inputs=holdout.INPUT_SHA,
         depth=7,
         projection_bits=bits,
@@ -69,7 +81,11 @@ def run(a):
     data["source_matrices"] = mma.decoded(api, model, independent=True)
     _, data["prepare_s"] = mma.clock(
         lambda: api.prepare_(
-            model, rust_h16=not ring, rust_w3=a.rust_w3, rust_cyclic=mixed
+            model,
+            rust_h16=not ring,
+            rust_w3=a.rust_w3,
+            rust_cyclic=mixed,
+            h16_shared=a.shared,
         )
     )
     data["storage"] = mma.inspect(model, ring=ring, control=control)
@@ -87,7 +103,7 @@ def run(a):
     print("prepared", data["profile"], data["draft_bytes"], flush=True)
     start = r.clock()
     with ExitStack() as stack:
-        with api.front.observe(graph_only=vector) as captures:
+        with api.front.observe(graph_only=vector or a.shared) as captures:
             runner = stack.enter_context(
                 api.decoder(
                     model,
@@ -109,6 +125,8 @@ def run(a):
             "pr_down",
             "pw_up",
             "pw_down",
+            "ps_up",
+            "ps_down",
             "w2_up",
             "w2_down",
             "w3_up",
@@ -119,9 +137,12 @@ def run(a):
             data["rust_matrices"] = sum(
                 getattr(w, f"rust_w{w.bits}", False) for w in mma.matrices(model)
             )
+        if a.shared:
+            data["shared_matrices"] = sum(w.h16_shared for w in mma.matrices(model))
+            observed += ("tc_up", "tc_down")
         data["calls"] = [k for k in captures if k in observed]
         data["prefill_bytes"] = runner.prefill_bytes
-        check.projections(data, rust_w3=a.rust_w3, control=control)
+        check.projections(data, rust_w3=a.rust_w3, control=control, shared=a.shared)
         ev.check(
             runner.head is None
             and data["packed_layers"] == 4
@@ -140,7 +161,12 @@ def run(a):
         data["peak"] = torch.cuda.max_memory_allocated()
     del runner, draft
     accelerated.release()
-    if vector:
+    if a.shared:
+        hproj = importlib.import_module(api.__name__ + ".hproj")
+        data["decoded"] = [
+            accuracy.checksum(hproj.audit_weights(w)) for w in mma.matrices(model)
+        ]
+    elif vector:
         w3 = importlib.import_module(api.__name__ + ".w3")
         data["decoded"] = [
             accuracy.checksum(w3.audit_weights(w)) for w in mma.matrices(model)
@@ -149,7 +175,9 @@ def run(a):
         data["decoded"] = mma.decoded(api, model, independent=False)
     study.equal(data["decoded"], data["source_matrices"], "Post-run weights")
     data["verified"] = ev.fingerprint(data)
-    summary = check.audit(data, control, labels, git=True, rust_w3=a.rust_w3)
+    summary = check.audit(
+        data, control, labels, git=True, rust_w3=a.rust_w3, shared=a.shared
+    )
     r.save(output, data)
     print(summary["logits"], summary["rates"]["all"], flush=True)
 
@@ -162,4 +190,5 @@ if __name__ == "__main__":
         p.add_argument(name, type=Path)
     p.add_argument("--rust-w3", action="store_true")
     p.add_argument("--rust-cyclic", action="store_true")
+    p.add_argument("--shared", action="store_true")
     run(p.parse_args())

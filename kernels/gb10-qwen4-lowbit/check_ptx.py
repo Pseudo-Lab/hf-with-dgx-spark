@@ -77,6 +77,9 @@ EXPECTED = {
         "ring_pair3": 6,
         "ring_h16": 7,
         "match_h16": 2,
+        "ps_up": 11,
+        "ps_down": 11,
+        "ps_restore": 8,
         "ph_up": 11,
         "ph_down": 11,
         "pw_up": 11,
@@ -180,7 +183,10 @@ def signatures(text):
                     f"Expected the W3 control word at {name} parameter {i}",
                 )
                 continue
-            if name in ("ph_up", "ph_down", "pw_up", "pw_down") and i == 10:
+            if (
+                name in ("ph_up", "ph_down", "pw_up", "pw_down", "ps_up", "ps_down")
+                and i == 10
+            ):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected the H16 control word at {name} parameter {i}",

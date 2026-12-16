@@ -210,3 +210,53 @@ def test_precomputed_table_crossover():
             t.partial(bad, control, study)
     with pytest.raises(ValueError):
         t.methods("E")
+
+
+def test_shared_crossover_dispatch():
+    import h16_answers_check as a
+    import h16_table_check as t
+
+    for method in "ABCD":
+        shared = method in "BC"
+        draft = method in "CD"
+        calls = (["ps_up", "ps_down"] if shared else ["ph_up", "ph_down"]) * (
+            320 if draft else 40
+        )
+        row = {
+            "method": method,
+            "calls": calls,
+            "table_bytes": 0,
+            "packed_layers": 4 if draft else 0,
+            "draft_bytes": t.expert_check.draft_bytes(t.expert_check.PACK)
+            if draft
+            else 0,
+            "load_s": 1.1,
+            "prepare_s": 1.2,
+            "capture_s": 1.3,
+            "draft_s": 1.4,
+        }
+        t.setup(row, shared=True)
+        for bad in (
+            {"calls": calls[:-2]},
+            {"calls": calls + calls[:80]},
+            {"calls": ["pw_up", "pw_down"] * (len(calls) // 2)},
+            {"table_bytes": 65536},
+        ):
+            with pytest.raises(ValueError):
+                t.setup({**row, **bad}, shared=True)
+        if method == "C":
+            scores = {
+                **row,
+                "profile": "parity-h16",
+                "method": "S",
+                "shared_matrices": 80,
+            }
+            a.projections(scores, shared=True)
+            for bad in (
+                {"calls": calls[:-80]},
+                {"method": "D"},
+                {"profile": "ring-mid"},
+                {"shared_matrices": 79},
+            ):
+                with pytest.raises(ValueError):
+                    a.projections({**scores, **bad}, shared=True)

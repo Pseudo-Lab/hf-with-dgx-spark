@@ -86,6 +86,7 @@ def _check(
     scheme=None,
     h16_table=False,
     rust_words=False,
+    h16_shared=False,
 ):
     _dispatch(device)
     gen = torch.Generator(device=device).manual_seed(919)
@@ -159,7 +160,9 @@ def _check(
                 if scheme is not None:
                     from . import hproj
 
-                    hproj.transform(w, table=h16_table)
+                    hproj.transform(w, table=h16_table, shared=h16_shared)
+                    if h16_shared:
+                        _same(hproj.audit_weights(w), ref)
                 elif rust_words:
                     from . import w3
 
@@ -210,6 +213,7 @@ def qualify(
     h16_table=False,
     rust_w3=False,
     rust_w2=False,
+    h16_shared=False,
 ):
     if not supported(device):
         raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
@@ -236,6 +240,12 @@ def qualify(
         h16_table and not (fragments and scheme == "h16")
     ):
         raise ValueError("The H16 table requires W3 H16 fragments")
+    if type(h16_shared) is not bool or (
+        h16_shared and not (fragments and scheme == "h16" and not h16_table)
+    ):
+        raise ValueError("Shared H16 requires W3 H16 fragments without a Walsh table")
+    if h16_shared:
+        key = (*key, False, False, True)
     if h16_table:
         key = (*key, True)
     if type(rust_w3) is not bool or (

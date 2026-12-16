@@ -282,6 +282,7 @@ def prepare_(
     rust_w3=False,
     rust_cyclic=False,
     h16_table=False,
+    h16_shared=False,
     rust_qkv=False,
     rust_attn_proj=False,
     rust_vector_attn=False,
@@ -339,6 +340,7 @@ def prepare_(
         rust_w3=rust_w3,
         rust_cyclic=rust_cyclic,
         h16_table=h16_table,
+        h16_shared=h16_shared,
     )
     if rust_qkv or rust_attn_proj:
         qkv.convert(qkv_ops, binding, vectorized=rust_vector_attn)

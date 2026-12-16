@@ -61,7 +61,18 @@ def paired_control(folder, profile, records, base, git):
     return control, labels
 
 
-def projections(data, *, rust_w3=False, control=None):
+def projections(data, *, rust_w3=False, control=None, shared=False):
+    if shared:
+        ev.check(
+            not rust_w3
+            and data["profile"] == "parity-h16"
+            and data["method"] == "S"
+            and data["shared_matrices"] == 80
+            and data["calls"] == ["ps_up", "ps_down"] * 320,
+            "Expected shared H16 on eight graphs",
+        )
+        mma.conversion({**data, "method": "T", "calls": []}, False)
+        return
     if data["profile"] == mma.FIT3:
         ev.check(
             not rust_w3
@@ -92,7 +103,7 @@ def projections(data, *, rust_w3=False, control=None):
     mma.conversion(data, False)
 
 
-def audit(data, control, labels, *, git, rust_w3=False):
+def audit(data, control, labels, *, git, rust_w3=False, shared=False):
     retrieval_check.provenance(data, control, SOURCES, git, builds=mma.BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
@@ -117,7 +128,7 @@ def audit(data, control, labels, *, git, rust_w3=False):
         and data["peak"] >= data["prefill_bytes"] + data["draft_bytes"],
         "Wrong draft or prefill configuration",
     )
-    projections(data, rust_w3=rust_w3, control=control)
+    projections(data, rust_w3=rust_w3, control=control, shared=shared)
     ev.check(
         len(data["decoded"]) == 80 and data["decoded"] == data["source_matrices"],
         "Incomplete post-run permutation check",
@@ -177,14 +188,24 @@ def compare_w3(before, after, labels):
 
 
 def report(
-    out, profile, folder, records, panel, *, git, write, rust_w3=False, regrade=None
+    out,
+    profile,
+    folder,
+    records,
+    panel,
+    *,
+    git,
+    write,
+    rust_w3=False,
+    regrade=None,
+    shared=False,
 ):
     base = ev.read(panel / "holdout" / "reference.json")
     control, labels = paired_control(folder, profile, records, base, git)
     if regrade is not None:
         final_summary.regrade(*regrade, labels)
     data = ev.read(out / (profile + ".json"))
-    detail = audit(data, control, labels, git=git, rust_w3=rust_w3)
+    detail = audit(data, control, labels, git=git, rust_w3=rust_w3, shared=shared)
     if profile == mma.FIT3:
         detail["versus_bf16"] = final_summary.audit(labels, base, control, git)
     series = reference_times(base, records, panel, git)
@@ -193,7 +214,17 @@ def report(
         audit(before, control, labels, git=git)
         detail["versus_triton_w3"] = compare_w3(before, data, labels["results"])
         series[profile] = labels["results"], before["timed"]
-    series["rust-w3" if rust_w3 else profile] = labels["results"], data["timed"]
+    if shared:
+        earlier = ev.read(panel / "h16-answers" / (profile + ".json"))
+        audit(earlier, control, labels, git=git)
+        ev.check(
+            earlier["source_matrices"] == data["source_matrices"]
+            and earlier["full"] == data["full"],
+            "Changed H16 operands, draft history or logits",
+        )
+        series[profile] = labels["results"], earlier["timed"]
+    tag = "h16-shared" if shared else "rust-w3" if rust_w3 else profile
+    series[tag] = labels["results"], data["timed"]
     rows, detail["gains"] = compare(series)
     stream = io.StringIO()
     writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
@@ -221,7 +252,14 @@ if __name__ == "__main__":
     p.add_argument("--regrade", type=Path, nargs=2, metavar=("ROOT", "PRIVATE"))
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
+    p.add_argument("--shared", action="store_true")
     a = p.parse_args()
+    if a.shared:
+        ev.check(
+            not a.rust_w3 and a.profile == "parity-h16",
+            "Shared replay requires parity-h16",
+        )
+        a.out = a.out or a.panel / "h16-shared"
     if a.profile == mma.FIT3:
         a.out = a.out or a.panel / "fit3-mma"
         a.folder = a.folder or a.out
@@ -239,6 +277,7 @@ if __name__ == "__main__":
             git=a.git,
             write=a.write,
             rust_w3=a.rust_w3,
+            shared=a.shared,
             regrade=a.regrade,
         ),
         end="",

@@ -594,3 +594,20 @@ def test_rust_cyclic_profile(monkeypatch, flags):
     )
     with pytest.raises(SystemExit, match="2"):
         generate.main()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        ["--h16-table", "--profile", "parity-h16"],
+        ["--profile", "ring-mid"],
+        ["--profile", "lossless-plus"],
+        ["--cached", "private", "--rust-cyclic"],
+    ],
+)
+def test_shared_h16_arguments(monkeypatch, bad):
+    monkeypatch.setattr(
+        sys, "argv", ["generate.py", "dummy", "--h16-shared", *bad, "text"]
+    )
+    with pytest.raises(SystemExit, match="2"):
+        generate.main()

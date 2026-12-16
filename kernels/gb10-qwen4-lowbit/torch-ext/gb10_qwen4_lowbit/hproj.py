@@ -34,7 +34,9 @@ def _table(device):
 
 
 @torch.no_grad()
-def transform(w, *, table=False):
+def transform(w, *, table=False, shared=False):
+    if type(shared) is not bool or (table and shared):
+        raise ValueError("Shared H16 and the Walsh table are separate paths")
     if type(table) is not bool:
         raise ValueError("Use a boolean table switch")
     if type(w) is not parity.Coded or w.scheme != "h16" or w.bits != 3:
@@ -48,6 +50,7 @@ def transform(w, *, table=False):
         fragments.transform(w.base)
         w.fragment_words = True
     w.h16_table = table
+    w.h16_shared = shared
     w._check()
     return w
 
@@ -76,7 +79,11 @@ def project(x, w, labels, *, mapped=None):
     b = w.base
     output = x.new_empty((slots, m))
     warps = 4 if slots == 8 else 2
-    if w.h16_table:
+    if w.h16_shared:
+        warps = 4
+        name = "ps_up" if k == 2048 else "ps_down"
+        book = parity._book(device)
+    elif w.h16_table:
         warps = 4
         name = "pw_up" if k == 2048 else "pw_down"
         book = _table(device)
@@ -112,7 +119,9 @@ def audit_weights(w):
     n, m, k = w._check()
     device = w.low.device
     names = parity._functions(device)
-    name = "pw_restore" if w.h16_table else "ph_restore"
+    name = (
+        "ps_restore" if w.h16_shared else "pw_restore" if w.h16_table else "ph_restore"
+    )
     book = _table(device) if w.h16_table else parity._book(device)
     raw = torch.empty((n, m, k), device=device, dtype=torch.bfloat16)
     b = w.base

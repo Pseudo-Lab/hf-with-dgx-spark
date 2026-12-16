@@ -83,7 +83,10 @@ def options(api, model, args):
     capable = getattr(model, "_gb10_dense", None) in ("extended", *api.dense.INT8_MODES)
     scheme = residual_plan(model)
     use_table = getattr(args, "h16_table", False)
-    use_h16 = getattr(args, "rust_h16", False) or use_table
+    use_shared = getattr(args, "h16_shared", False)
+    if use_shared and use_table:
+        raise ValueError("Use only one H16 dictionary method")
+    use_h16 = getattr(args, "rust_h16", False) or use_table or use_shared
     if use_h16 and scheme != "h16":
         raise ValueError(
             "--rust-h16 requires a W3 H16 model or a validated partial cache"
@@ -159,13 +162,18 @@ def options(api, model, args):
                 rust_h16=True,
                 **extra,
                 **({"h16_table": True} if use_table else {}),
+                **({"h16_shared": True} if use_shared else {}),
             )
         else:
             api.prepare_(model, **lossless, **extra)
     else:
         api.interleave_(model)
         if use_h16:
-            api.interleave_h16_(model, **({"table": True} if use_table else {}))
+            api.interleave_h16_(
+                model,
+                **({"table": True} if use_table else {}),
+                **({"shared": True} if use_shared else {}),
+            )
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
@@ -505,6 +513,8 @@ def concurrent(runner, tok, inputs, args):
                 row["rust_w3"] = True
             if getattr(args, "rust_h16", False):
                 row["rust_h16"] = True
+                if getattr(args, "h16_shared", False):
+                    row["h16_shared"] = True
                 if getattr(args, "h16_table", False):
                     row["h16_table"] = True
             if getattr(args, "expert_tile", 8) == 32:
@@ -559,6 +569,11 @@ def main():
         "--rust-h16",
         action="store_true",
         help="Enable the Rust expert kernel on classic W3 H16. Stream selects it automatically.",
+    )
+    parser.add_argument(
+        "--h16-shared",
+        action="store_true",
+        help="Stage cyclic pairs in shared memory for Rust H16. Implies --rust-h16.",
     )
     parser.add_argument(
         "--h16-table",
@@ -870,6 +885,7 @@ def main():
         or args.rust_w3
         or args.rust_h16
         or args.h16_table
+        or args.h16_shared
         or not (args.cached or args.profile in ("ring-fit3", "cyclic-fit3"))
     ):
         parser.error(
@@ -886,7 +902,9 @@ def main():
         parser.error(
             "--rust-w3 requires stream decoding with ring-mid, refit-w3, a partial H16 model or a matching cache"
         )
-    args.rust_h16 = args.rust_h16 or args.h16_table
+    if args.h16_shared and args.h16_table:
+        parser.error("Choose --h16-shared or --h16-table")
+    args.rust_h16 = args.rust_h16 or args.h16_table or args.h16_shared
     if args.rust_h16 and not (
         args.profile in ("parity-h16", "polish-h16")
         or args.profile in PARTIAL
@@ -1016,6 +1034,8 @@ def main():
                     row["rust_w3"] = True
                 if args.rust_h16:
                     row["rust_h16"] = True
+                    if getattr(args, "h16_shared", False):
+                        row["h16_shared"] = True
                     if getattr(args, "h16_table", False):
                         row["h16_table"] = True
                 if args.reuse_suffix:
