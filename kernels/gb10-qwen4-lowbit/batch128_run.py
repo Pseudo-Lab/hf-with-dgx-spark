@@ -65,7 +65,17 @@ def prepare_chains(api, runner, width, step):
 
 
 def measure(
-    api, runner, data, work, fixed, *, tiles=0, chains=False, screen=False, attn=False
+    api,
+    runner,
+    data,
+    work,
+    fixed,
+    *,
+    tiles=0,
+    chains=False,
+    screen=False,
+    attn=False,
+    mixer=False,
 ):
     front = importlib.import_module(api.__name__ + ".front")
     policy = importlib.import_module(api.__name__ + ".prefill_group")
@@ -85,7 +95,8 @@ def measure(
                     width,
                     expert_tile=32,
                     rust_screen=attn or check.TILES[i] == 32,
-                    attn_tile=check.ATTN[i] if attn else 16,
+                    attn_tile=32 if mixer else check.ATTN[i] if attn else 16,
+                    rust_mixer=mixer and check.MIXER[i],
                 )
                 setup = {
                     "panel": max(
@@ -126,6 +137,11 @@ def measure(
             "peak_bytes": torch.cuda.max_memory_allocated(),
             "reserved_bytes": torch.cuda.max_memory_reserved(),
         }
+        if mixer:
+            row["rust_mixer"] = group.rust_mixer
+            row["mixer_calls"] = [
+                name for name in captured if name.startswith("mixer_")
+            ]
         if attn:
             row["attn_tile"] = group.attn_tile
             row["panels"] = [name for name in captured if name.startswith("panel_")]
@@ -147,6 +163,7 @@ def measure(
             chains=chains,
             screen=screen,
             attn=attn,
+            mixer=mixer,
         )
         data["runs"].append(row)
         print("timed", i, width, check.rates([row], width), flush=True)
@@ -273,13 +290,15 @@ def run(a):
     collect = a.mode == "reference"
     chains = a.mode == "chains"
     screen = a.mode == "screen"
-    attn = a.mode == "attention"
+    mixer = a.mode == "mixer"
+    attn = mixer or a.mode == "attention"
     tiles = {
         "tiles64": 64,
         "tiles128": 128,
         "chains": 128,
         "screen": 128,
         "attention": 128,
+        "mixer": 128,
     }.get(a.mode, 0)
     prior = base if collect else target
     data = r.environment(
@@ -316,6 +335,7 @@ def run(a):
                 chains=chains,
                 screen=screen,
                 attn=attn,
+                mixer=mixer,
             )
             if tiles == 128 and not chains and not screen and not attn:
                 probe(api, runner, data, work, fixed)
@@ -337,6 +357,7 @@ def run(a):
             chains=chains,
             screen=screen,
             attn=attn,
+            mixer=mixer,
         )
     r.save(dest, data)
     print("verified", data["verified"], flush=True)
@@ -354,6 +375,7 @@ if __name__ == "__main__":
             "chains",
             "screen",
             "attention",
+            "mixer",
         ),
     )
     for name in ("root", "records", "private", "holdout", "many", "out"):

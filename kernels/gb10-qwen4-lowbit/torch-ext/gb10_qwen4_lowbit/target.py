@@ -12,7 +12,19 @@ from .checks import _CAPTURING
 from .qkv import Projection, joint
 
 
-def _residual(att, op, x, tables):
+def _mixed_residual(runner, op, parts):
+    sizes = [v.size(0) for v in parts]
+    y, f = _residual(
+        runner.attention,
+        op,
+        torch.cat(parts),
+        runner.tables,
+        mixer_binding=runner.front,
+    )
+    return y.split(sizes), None if f is None else f.split(sizes)
+
+
+def _residual(att, op, x, tables, *, mixer_binding=None):
     normalized = torch.empty_like(x)
     att.norm._rms[(4 * x.size(0),)](
         x,
@@ -27,8 +39,13 @@ def _residual(att, op, x, tables):
         num_warps=4,
         enable_fp_fusion=False,
     )
-    inner = hyper.block(normalized, op.input_mix_weight_down.packed, act=tables[0])
-    gate = hyper.block(inner, op.input_mix_weight_up.packed)
+    if mixer_binding is None:
+        inner = hyper.block(normalized, op.input_mix_weight_down.packed, act=tables[0])
+        gate = hyper.block(inner, op.input_mix_weight_up.packed)
+    else:
+        from . import mixer
+
+        gate = mixer.project(mixer_binding, normalized, op, tables[0])
     inject = (
         None
         if op.block_inject_weight is None
