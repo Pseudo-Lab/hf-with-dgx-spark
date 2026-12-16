@@ -37,7 +37,7 @@
 
 ## 재현
 
-[0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f)과 [개발판 668d09c](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1) 사본에 같은 패치를 적용했다. 두 버전에서 위 표가 같았다. 대상 지정, 의존성, CLI의 잘못된 인수, 백엔드 충돌을 검사하는 19개 테스트를 추가했다. GPU를 가리고 아래 다섯 파일을 시험한 결과는 각각 **1,406개 통과, 1개 건너뜀**과 **1,405개 통과, 1개 건너뜀**이다. 건너뛴 항목은 실제 GPU에서 로더의 거부 동작을 확인하는 기존 테스트다.
+[0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f)과 [개발판 668d09c](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1) 사본에 같은 패치를 적용했다. 두 버전에서 위 표가 같았다. 대상 지정, 의존성, CLI의 잘못된 인수, 백엔드 충돌을 검사하는 19개 테스트를 추가했다. GPU를 가리고 아래 다섯 파일을 시험한 결과는 각각 **1,406개 통과, 1개 건너뜀**과 **1,405개 통과, 1개 건너뜀**이다. 건너뛴 항목은 실제 GPU에서 로더의 거부 동작을 확인하는 기존 테스트다. 이후 두 리비전에서 GPU를 다시 노출해 해당 테스트를 따로 실행했고 둘 다 통과했다. 로컬 네 빌드의 로더 검사도 두 버전에서 모두 통과했다.
 
 각 리비전의 Rust 확장과 테스트 의존성, CUDA용 Torch를 준비한다. `HF_KERNELS`는 별도 소스 사본, `KREW_REPO`는 이 저장소와 같은 버전의 빌드가 있는 경로다. 원본에 없는 선택 기능이고 외부에 제출하지 않았다.
 
@@ -48,8 +48,51 @@ git apply "$KREW_REPO/docs/kernels-cuda-target.diff"
 export PYTHONPATH="$HF_KERNELS/kernels/src"
 CUDA_VISIBLE_DEVICES="" python -B -m pytest -q kernels/tests/test_{archs,validate,cli_variants,variants,data_kernel_lock}.py
 python -B "$KREW_REPO/docs/check_hf_target.py" --packages "$KREW_REPO/kernels"
+python -B -m pytest -q kernels/tests/test_archs.py::test_get_kernel_rejects_unsupported_capability
+python -B "$KREW_REPO/docs/check_hf_snapshot.py" --packages "$KREW_REPO/kernels"
 # 고정된 공개 파일을 읽는 별도 검사, Linux aarch64와 Torch 2.14 CUDA 13.0
 python -B "$KREW_REPO/docs/check_hf_target.py" --public
 ```
 
-위 테스트 중 공개 빌드 목록을 읽는 한 건과 `--public` 명령에 인터넷 연결이 필요하다. 일반 로컬 검사에서는 임시 경로를 만들고 사용자 토큰을 쓰지 않는다. 커널이나 모델을 업로드하지 않는다.
+공개 빌드 목록을 읽거나 `--public` 명령을 실행할 때는 인터넷 연결이 필요하다. 일반 로컬 검사에서는 임시 경로를 만들고 사용자 토큰을 쓰지 않는다. 커널이나 모델을 업로드하지 않는다.
+
+## GPU 판정과 실제 바이너리를 대조하기
+
+[컴파일과 실행 코드](check_hf_arch_matrix.py) · [0.19.1 기록](../reports/qwen4-gb10/gb10-01/hf-arch/0.19.1.json) · [개발판 기록](../reports/qwen4-gb10/gb10-01/hf-arch/0.20.0.dev0.json)
+
+[Qwen 4용 CUDA Rust 배정 커널](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/1ec68c8f0f9a9922ec9e9a8b65932f5d85c0a439/kernels/gb10-qwen4-lowbit/src/routes.rs)을 타깃 11개로 각각 컴파일했다. 각 타깃마다 기계어만 담은 파일과 PTX를 함께 담은 파일을 만들어 `cuobjdump`로 내용을 확인했다. 두 가지 HF 클라이언트는 동일한 파일 22개에 각각 대응하는 메타데이터를 읽었다. 파일별로 아키텍처 항목 하나만 넣은 실험용 메타데이터를 사용했다.
+
+새 경로에서 두 번째로 전부 다시 컴파일해 각 바이너리의 SHA-256도 대조했다. 22개가 각각 일치했다.
+
+**클라이언트별로 12개를 허용하고 10개를 거부했다.** 기존 로더 판정, 설치 전 판정과 NVIDIA GB10에서 실제로 모듈을 불러온 결과가 모두 일치했다. 거부된 파일에서는 CUDA가 오류 코드 209를 반환했다.
+
+| 명시한 CUDA 타깃 | 기계어만 포함 | 같은 타깃의 PTX도 포함 |
+| --- | --- | --- |
+| `9.0` | 거부 | 실행 |
+| `9.0a` | 거부 | 거부 |
+| `10.0` | 거부 | 실행 |
+| `10.0a` | 거부 | 거부 |
+| `10.0f` | 거부 | 거부 |
+| `12.0` | 실행 | 실행 |
+| `12.0a` | 거부 | 거부 |
+| `12.0f` | 실행 | 실행 |
+| `12.1` | 실행 | 실행 |
+| `12.1a` | 실행 | 실행 |
+| `12.1f` | 실행 | 실행 |
+
+- 각 성공 파일에서 마스크 없는 `gather_many`와 세 가지 마스크의 `gather_live`를 실행했다. 입력은 64개 요청에서 각각 8개씩 고른 전문가 ID다. 마스크에는 전부 종료, 한 칸씩 건너뛰기, 64번째 요청이 살아 있는 희소 배정이 있다. 총 96번의 실행에서 슬롯 번호와 빈칸을 포함한 int32 값 442,368개가 CPU가 독립적으로 계산한 결과와 같았다.
+- `12.0`과 `12.0a`는 표기가 비슷해도 이 장치의 실행 결과가 달랐다. [NVIDIA PTX 사양](https://docs.nvidia.com/cuda/archive/12.9.1/parallel-thread-execution/index.html#ptx-module-directives-target)의 기본·아키텍처 전용·계열 전용 대상 구분에 따른다. 테스트한 커널에는 특정 계열에서만 사용할 수 있는 행렬 명령이 없다. 이 표를 Qwen 4 패키지 전체나 다른 GPU·드라이버의 호환성으로 확대하지 않는다.
+- [Hugging Face의 고정 빌더](https://github.com/huggingface/kernels/blob/668d09cb75f62ddd58ee01199b2d058562ac8bd1/kernel-builder/src/pyproject/templates/torch/preamble.cmake#L103-L114)는 이미 해당 CUDA 버전의 Torch 빌드 목록에 `12.1+PTX`를 둔다. [별도 JSON](https://github.com/huggingface/kernels/blob/668d09cb75f62ddd58ee01199b2d058562ac8bd1/kernel-builder/src/cuda_supported_archs.json)의 마지막 항목만 보고 지원이 없다고 판단하면 안 된다. [Nix에서 빌드 스레드 수를 계산하는 용도](https://github.com/huggingface/kernels/blob/668d09cb75f62ddd58ee01199b2d058562ac8bd1/nix-builder/lib/build.nix#L218-L225)와 구분해야 한다.
+
+원자료는 저장소 루트에서 `python -BES docs/check_hf_arch_matrix.py --git`으로 검산한다. 하드웨어 재실행에는 [측정한 리비전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/1ec68c8f0f9a9922ec9e9a8b65932f5d85c0a439)과 위 패치를 적용한 두 HF 환경이 필요하다. Rust nightly 및 `rust-src`, `llvm-tools`, `llvm-bitcode-linker`, CUDA 도구와 빌드에 필요한 로컬 Cargo 캐시를 준비한다. 한 폴더를 두 환경에서 공유하고, 같은 파일은 덮어쓰지 않는다.
+
+```bash
+# 0.19.1과 개발판 소스에서 각각 실행
+mkdir -p "$RESULTS"
+export PYTHONPATH="$HF_KERNELS/kernels/src"
+export CUDA_MODULE_LOADING=EAGER CARGO_NET_OFFLINE=true HF_HUB_OFFLINE=1
+version=$(python -B -c 'import kernels;print(kernels.__version__)')
+python -B "$KREW_REPO/docs/check_hf_arch_matrix.py" --output "$RESULTS/$version.json" --git
+# 두 기록이 완성된 뒤
+python -BES "$KREW_REPO/docs/check_hf_arch_matrix.py" --records "$RESULTS" --git
+```
