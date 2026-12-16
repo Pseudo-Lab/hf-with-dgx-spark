@@ -146,6 +146,7 @@ def _body(group):
                 runner.front,
                 runner.gate_kv,
                 group._live,
+                expert_tile=group.expert_tile,
             )
         values = [
             small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
@@ -322,8 +323,11 @@ class Batch:
     _mask_value = None
     _mask_trace = None
     _tails = ()
+    expert_tile = 8
 
-    def __init__(self, runner, width, *, combine_experts=True, skip_idle=False):
+    def __init__(
+        self, runner, width, *, combine_experts=True, skip_idle=False, expert_tile=8
+    ):
         groups, self.stripes = _layout(width)
         # The internal control keeps four ordinary routers in a 64-slot graph.
         if type(combine_experts) is not bool:
@@ -332,6 +336,13 @@ class Batch:
             skip_idle and (not 17 <= width <= 64 or not combine_experts)
         ):
             raise ValueError("Skipping idle experts needs the 17..64 slot Rust router")
+        if (
+            type(expert_tile) is not int
+            or expert_tile not in (8, 32)
+            or (expert_tile == 32 and (width <= 16 or not combine_experts))
+        ):
+            raise ValueError("32 slots require 17..128 requests and combined experts")
+        self.expert_tile = expert_tile
         self.combine_experts = combine_experts
         self.part_sizes = tuple(s.stop - s.start for s in groups)
         _available(runner)
@@ -340,6 +351,19 @@ class Batch:
         self.runner = runner
         self.width = width
         device = runner.device
+        if expert_tile == 32:
+            from . import front
+
+            if any(
+                x.paired or x.vectorized
+                for layer in runner.text.layers
+                for x in (layer.mlp.experts.up, layer.mlp.experts.down)
+            ):
+                raise ValueError(
+                    "32-slot jobs require the ordinary Rust exponent layout"
+                )
+            if not front._check_tiles(runner.front, device, skip_idle):
+                raise RuntimeError("Invalid 32-slot expert job")
         if skip_idle:
             from . import front
 

@@ -67,6 +67,8 @@ def prepare(group):
         spans, stripes = _layout(width)
         child = copy(group)
         child.width = width
+        if width <= 16:
+            child.expert_tile = 8
         child.slots = group.slots[:width]
         child.positions = group.positions[:width]
         child.tokens = group.tokens[:width]

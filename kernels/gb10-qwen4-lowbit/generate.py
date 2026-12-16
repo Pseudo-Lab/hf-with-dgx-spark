@@ -140,6 +140,22 @@ def options(api, model, args):
 
 
 def grouped_conditions(args):
+    tile = getattr(args, "expert_tile", 8)
+    if (
+        type(tile) is not int
+        or tile not in (8, 32)
+        or (
+            tile == 32
+            and (
+                not 17 <= args.batch_size <= 128
+                or getattr(args, "rust_paired_experts", False)
+                or getattr(args, "rust_vector_experts", False)
+            )
+        )
+    ):
+        raise ValueError(
+            "Use --expert-tile 32 with 17..128 requests and ordinary --rust-experts"
+        )
     if getattr(args, "compact_tail", False) and (
         not getattr(args, "refill", False) or not 17 <= args.batch_size <= 64
     ):
@@ -245,11 +261,13 @@ def queue_records(width, sources, outputs, events, steps, start, end):
 
 def _groups(runner, inputs, args):
     def prepare(width):
-        worker = (
-            runner.batch(width, skip_idle=True)
-            if width > 16 and getattr(args, "skip_idle_experts", False)
-            else runner.batch(width)
-        )
+        options = {}
+        if width > 16:
+            if getattr(args, "skip_idle_experts", False):
+                options["skip_idle"] = True
+            if getattr(args, "expert_tile", 8) == 32:
+                options["expert_tile"] = 32
+        worker = runner.batch(width, **options)
         if getattr(args, "prefill_group", 1) > 1:
             worker.set_prefill_group(args.prefill_group)
         if getattr(args, "compact_tail", False):
@@ -335,6 +353,8 @@ def concurrent(runner, tok, inputs, args):
                 prefill_bytes=getattr(runner, "prefill_bytes", 0),
                 text=text,
             )
+            if getattr(args, "expert_tile", 8) == 32:
+                row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
             if getattr(args, "prefill_group", 1) > 1:
                 row["prefill_group"] = args.prefill_group
             if getattr(args, "rust_attn_proj", False):
@@ -375,6 +395,13 @@ def main():
         default=1,
         metavar="1..16",
         help="Share routed expert reads across adjacent prompt prefills. Requires --rust-experts and a 2048-position batch.",
+    )
+    parser.add_argument(
+        "--expert-tile",
+        type=int,
+        choices=(8, 32),
+        default=8,
+        help="Share each lossless Rust expert across up to 32 positions with 17..128 concurrent requests",
     )
     parser.add_argument(
         "--skip-idle-experts",

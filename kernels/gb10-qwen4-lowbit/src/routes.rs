@@ -1,6 +1,6 @@
-//! One warp for each routed token/expert pair. Pack at most eight slots
-//! into each tensor-core job. The next writer for a popular expert is its
-//! ninth occurrence. Jobs for every other slot are inactive.
+//! One warp for each routed token/expert pair. Group eight
+//! or 32 slots per job. An expert's first occurrence in each such group
+//! writes the job. Jobs for other occurrences are inactive.
 use super::ld;
 use core::arch::{asm, nvptx::*};
 
@@ -67,7 +67,7 @@ pub unsafe extern "ptx-kernel" fn gather_jobs(labels: *const u64, out: *mut i32)
 /// per block. Input and output storage may not alias.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn gather_many(labels: *const u64, out: *mut i32) {
-    schedule::<false>(labels, out, u64::MAX);
+    schedule::<false, 8>(labels, out, u64::MAX);
 }
 
 /// Keep only requests whose bit is set. This is a separate entry point
@@ -83,7 +83,29 @@ pub unsafe extern "ptx-kernel" fn gather_live(
     out: *mut i32,
     active: *const u64,
 ) {
-    schedule::<true>(labels, out, ld(active, 0));
+    schedule::<true, 8>(labels, out, ld(active, 0));
+}
+
+/// Schedule up to 32 positions per expert job, one warp per label.
+///
+/// # Safety
+/// Same input as gather_many. Allocate exactly 33 writable i32 words
+/// per label and keep them disjoint from the label tensor.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn gather_tiles(labels: *const u64, out: *mut i32) {
+    schedule::<false, 32>(labels, out, u64::MAX);
+}
+
+/// # Safety
+/// As in gather_tiles, limited to 136..512 labels. The read-only u64
+/// mask is valid for the entire launch, with one bit per request.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn gather_tiles_live(
+    labels: *const u64,
+    out: *mut i32,
+    active: *const u64,
+) {
+    schedule::<true, 32>(labels, out, ld(active, 0));
 }
 
 #[inline(always)]
@@ -98,15 +120,22 @@ fn enabled<const MASK: bool>(mask: u64, slot: u32) -> bool {
 }
 
 #[inline(always)]
-unsafe fn schedule<const MASK: bool>(labels: *const u64, out: *mut i32, mask: u64) {
+unsafe fn schedule<const MASK: bool, const WIDTH: u32>(
+    labels: *const u64,
+    out: *mut i32,
+    mask: u64,
+) {
     let slot = _block_idx_x();
     let n = _grid_dim_x();
     let lane = _thread_idx_x();
-    let dest = out.add((slot * 9) as usize);
+    let dest = out.add((slot * (WIDTH + 1)) as usize);
     // A whole warp owns one expert slot. This return is warp-uniform.
     if !enabled::<MASK>(mask, slot) {
-        if lane < 9 {
+        if lane < WIDTH + 1 {
             *dest.add(lane as usize) = -1;
+        }
+        if WIDTH == 32 && lane == 0 {
+            *dest.add(32) = -1;
         }
         return;
     }
@@ -124,7 +153,7 @@ unsafe fn schedule<const MASK: bool>(labels: *const u64, out: *mut i32, mask: u6
     let lower = (1u32 << (slot % 32)) - 1;
     before += (votes & lower).count_ones();
     votes &= !lower;
-    let leader = before % 8 == 0;
+    let leader = before % WIDTH == 0;
     if lane == 0 {
         *dest = if leader { expert as i32 } else { -1 };
     }
@@ -133,18 +162,18 @@ unsafe fn schedule<const MASK: bool>(labels: *const u64, out: *mut i32, mask: u6
         loop {
             let bit = 1u32 << lane;
             let rank = used + (votes & (bit - 1)).count_ones();
-            if rank < 8 && votes & bit != 0 {
+            if rank < WIDTH && votes & bit != 0 {
                 *dest.add((1 + rank) as usize) = pos as i32;
             }
             used += votes.count_ones();
             pos += 32;
-            if used >= 8 || pos / 32 * 32 >= n {
+            if used >= WIDTH || pos / 32 * 32 >= n {
                 break;
             }
             votes = ballot(pos < n && enabled::<MASK>(mask, pos) && ld(labels, pos) == expert);
         }
     }
-    if lane < 8 && lane >= used {
+    if lane < WIDTH && lane >= used {
         *dest.add((1 + lane) as usize) = -1;
     }
 }

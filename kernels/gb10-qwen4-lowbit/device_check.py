@@ -88,10 +88,13 @@ def routing(front, context, index, launch):
     for n in (2, 7, 8, 9, 10, 12, 16, 17, 19, 32, 48, 63, 64, 65, 127, 128):
         labels = torch.arange(8, device="cpu").repeat(n, 1).cuda()
         front._gather(binding, labels)
+        if n > 16:
+            front._gather(binding, labels, tile=32)
         if 16 < n <= 64:
             for mask in (0, -1, -(1 << 63), 0x5555555555555555):
                 live = torch.tensor([mask], dtype=torch.int64, device="cpu").cuda()
                 front._gather(binding, labels, live)
+                front._gather(binding, labels, live, tile=32)
     n = 17
     p = torch.randperm(8 * n, device="cpu").cuda()
     values, inverse = front._fanout(binding, tensor(n, 2048), p)
@@ -202,6 +205,7 @@ def exponent_cases(low, context, index):
                 if kind == "in_proj_z":
                     qkv.joint(x, weight, projection)
     weights = []
+    plain = []
     for m, k in ((1024, 2048), (2048, 512)):
         raw = torch.full((1, m, k), 0.015625, dtype=torch.bfloat16, device="cpu")
         raw[0, 0, ::16] = 0.0
@@ -211,12 +215,20 @@ def exponent_cases(low, context, index):
             obj = mod.Exponents(
                 raw.cuda(), binding, paired=paired, vectorized=vectorized
             )
+            if not paired:
+                plain.append(obj)
             if vectorized:
                 weights.append(obj)
             labels = torch.zeros((1, 8), dtype=torch.long, device="cpu").cuda()
             obj.project(tensor(1 if k == 2048 else 8, k), labels)
             for n in (17, 64, 65, 128):
                 obj.project(tensor(n if k == 2048 else 8 * n, k), labels.repeat(n, 1))
+                if not paired:
+                    routes = labels.repeat(n, 1)
+                    jobs = low.front._gather(binding, routes, tile=32)
+                    obj.project(
+                        tensor(n if k == 2048 else 8 * n, k), routes, mapped=jobs
+                    )
             # Two complete, disjoint eight-slot jobs with a single stored expert.
             plan = torch.full((16, 9), -1, dtype=torch.int32, device="cpu")
             plan[:2, 0] = 0
@@ -275,22 +287,29 @@ def exponent_cases(low, context, index):
     # Masking deliberately leaves parts of both projection buffers
     # unwritten. Initcheck must cover the downstream consumers as well.
     moe = importlib.import_module(low.__name__ + ".moe")
-    op = SimpleNamespace(experts=SimpleNamespace(up=weights[0], down=weights[1]))
-    for n, mask in [(17, 0), (50, 0x2222222222222), (64, -(1 << 63))]:
-        ids = torch.zeros((n, 8), dtype=torch.int64, device="cpu").cuda()
-        live = torch.tensor([mask], dtype=torch.int64, device="cpu").cuda()
-        mapped = low.front._gather(binding, ids, live)
-        moe._finish(
-            op,
-            tensor(n, 1, 2048),
-            (activation, activation, None),
-            tensor(n, 2048),
-            tensor(n),
-            tensor(n, 8, dtype=torch.float32),
-            ids,
-            mapped,
-            live=live,
-        )
+    for tile, table in ((8, weights), (32, plain)):
+        op = SimpleNamespace(experts=SimpleNamespace(up=table[0], down=table[1]))
+        for n, mask in [
+            (17, 0),
+            (50, 0x2222222222222),
+            (64, -(1 << 63)),
+            (64, 14),
+            (64, 6),
+        ]:
+            ids = torch.zeros((n, 8), dtype=torch.int64, device="cpu").cuda()
+            live = torch.tensor([mask], dtype=torch.int64, device="cpu").cuda()
+            mapped = low.front._gather(binding, ids, live, tile=tile)
+            moe._finish(
+                op,
+                tensor(n, 1, 2048),
+                (activation, activation, None),
+                tensor(n, 2048),
+                tensor(n),
+                tensor(n, 8, dtype=torch.float32),
+                ids,
+                mapped,
+                live=live,
+            )
 
 
 def projections(low, context, index):

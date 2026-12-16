@@ -125,6 +125,8 @@ def _functions(context, index):
             "gather_live",
             "ring2",
             "ring3",
+            "gather_tiles",
+            "gather_tiles_live",
             *pairs.NAMES,
             *exponent.NAMES,
             *qkv.NAMES,
@@ -134,8 +136,8 @@ def _functions(context, index):
     return module, functions
 
 
-def _gather(binding, labels, live=None):
-    """Compress duplicate routes into m16n8k16 jobs, at most eight per warp.
+def _gather(binding, labels, live=None, *, tile=8):
+    """Group duplicate routes in jobs with one, two or four MMA fragments.
 
     labels are produced by the private router. Widths above eight may have
     more than eight requests for the same expert, requiring up to 16 jobs.
@@ -151,7 +153,13 @@ def _gather(binding, labels, live=None):
     ):
         raise ValueError("Expected 2..128 sets of eight contiguous expert IDs")
     _, functions, launch = binding
-    mapped = labels.new_empty((labels.numel(), 9), dtype=torch.int32)
+    if (
+        type(tile) is not int
+        or tile not in (8, 32)
+        or (tile == 32 and labels.size(0) <= 16)
+    ):
+        raise ValueError("Use eight slots, or 32 with 17..128 requests")
+    mapped = labels.new_empty((labels.numel(), tile + 1), dtype=torch.int32)
     if live is not None:
         if not (
             16 < labels.size(0) <= 64
@@ -161,9 +169,14 @@ def _gather(binding, labels, live=None):
             and not live.is_neg()
         ):
             raise ValueError("Expected one 64-bit live mask for 17..64 requests")
-        launch(functions["gather_live"], labels.numel(), 32, labels, mapped, live)
+        name = "gather_tiles_live" if tile == 32 else "gather_live"
+        launch(functions[name], labels.numel(), 32, labels, mapped, live)
     else:
-        name = "gather_jobs" if labels.size(0) <= 16 else "gather_many"
+        name = (
+            "gather_jobs"
+            if labels.size(0) <= 16
+            else ("gather_tiles" if tile == 32 else "gather_many")
+        )
         launch(functions[name], labels.numel(), 32, labels, mapped)
     return mapped
 
@@ -192,15 +205,33 @@ def _check_live(binding, device):
     return _matches_slots(binding, device, rows, -0x5555555555555556)
 
 
-def _matches_slots(binding, device, rows, mask=None):
+def _check_tiles(binding, device, masked):
+    # Include 17th, 32nd, 33rd and 128th occurrences and short mixed groups.
+    rows = [
+        [
+            255,
+            0,
+            1 if i < 33 else 2,
+            3 if i < 17 else 4,
+            *(5 + (i * 4 + j) % 250 for j in range(4)),
+        ]
+        for i in range(128)
+    ]
+    return _matches_slots(binding, device, rows, tile=32) and (
+        not masked
+        or _matches_slots(binding, device, rows[:64], -0x1111111111111112, tile=32)
+    )
+
+
+def _matches_slots(binding, device, rows, mask=None, *, tile=8):
     entries = {}
     flat = [e for row in rows for e in row]
-    expected = [[-1] * 9 for _ in flat]
+    expected = [[-1] * (tile + 1) for _ in flat]
     for slot, expert in enumerate(flat):
         if mask is not None and not mask & (1 << (slot // 8)):
             continue
         group = entries.setdefault(expert, [])
-        if len(group) == 8:
+        if len(group) == tile:
             group.clear()
         group.append(slot)
         job = expected[group[0]]
@@ -209,7 +240,9 @@ def _matches_slots(binding, device, rows, mask=None):
     live = (
         None if mask is None else torch.tensor([mask], dtype=torch.long, device=device)
     )
-    result = _gather(binding, torch.tensor(rows, dtype=torch.long, device=device), live)
+    result = _gather(
+        binding, torch.tensor(rows, dtype=torch.long, device=device), live, tile=tile
+    )
     return result.tolist() == expected
 
 
