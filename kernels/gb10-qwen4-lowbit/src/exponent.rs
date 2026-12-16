@@ -552,9 +552,12 @@ unsafe fn group<
         return;
     }
     let e = job % 256;
-    let count = ld(offs, e);
-    let start = if e == 0 { 0 } else { ld(offs, e - 1) };
-    let offset = job / 256 * (W as u32 * 8);
+    // Prompt-local jobs identify a private run, but read the same expert.
+    // Ordinary jobs have a zero high field and at most 128 subtiles.
+    let slot = e + (job >> 16) * 256;
+    let count = ld(offs, slot);
+    let start = if slot == 0 { 0 } else { ld(offs, slot - 1) };
+    let offset = (job / 256 % 256) * (W as u32 * 8);
     let begin = start + offset;
     if begin >= count {
         return;
@@ -678,6 +681,7 @@ unsafe fn singleton<const ZIP: bool, const VECTOR: bool, const K: u32, const M: 
         return;
     }
     let start = if e == 0 { 0 } else { ld(offs, e - 1) };
+    let e = e % 256; // one independent run per (prompt, expert)
     let mut up = [[0f32; 4]; 2];
     let mut down = [[0f32; 8]; 2];
     for i in 0..K / 128 {

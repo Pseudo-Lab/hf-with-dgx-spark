@@ -9,6 +9,7 @@ from time import perf_counter_ns
 
 import torch
 
+from . import prefill_group
 from .stream import _EOS
 
 
@@ -36,21 +37,24 @@ def run(group, prompts, count, save):
         while next_id < len(prompts) and free:
             batch = free[: len(prompts) - next_id]
             picks = []
-            for j in batch:
-                x = prompts[next_id]
+
+            def begin(slot, step=step):
                 events.append(
-                    {"slot": j, "start_ns": perf_counter_ns(), "first_step": step}
+                    {"slot": slot, "start_ns": perf_counter_ns(), "first_step": step}
                 )
-                initial = runner._prefill(x)
-                group.slots[j]._load(initial.cache, x.size(1))
+
+            initial = prefill_group.load(
+                group, batch, prompts[next_id : next_id + len(batch)], begin
+            )
+            for j, logits in zip(batch, initial, strict=True):
                 if save:
-                    recorded[next_id].append(initial.logits.clone())
-                first = runner._pick(initial.logits, False, None)
+                    recorded[next_id].append(logits.clone())
+                first = runner._pick(logits, False, None)
                 group.tokens[j : j + 1].copy_(first)
                 picks.append(first)
                 owners[j] = next_id
                 next_id += 1
-                del initial
+                del logits
             tokens = torch.cat(picks).flatten().tolist()
             when = perf_counter_ns()
             for j, t in zip(batch, tokens, strict=True):

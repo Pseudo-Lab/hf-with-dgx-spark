@@ -14,6 +14,7 @@ from pathlib import Path
 import torch
 
 _ACTIVE = ContextVar("gb10_front", default=None)
+_PROMPTS = ContextVar("gb10_prompt_lengths", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
@@ -265,6 +266,9 @@ def routed(x, ids, weights, up, down, act):
     from . import kernels
 
     binding = _ACTIVE.get()
+    prompts = _PROMPTS.get()
+    if prompts and (binding is None or x.data_ptr() % 16 or x.size(0) > 2048):
+        raise ValueError("Cannot preserve the grouped prompt reduction")
     if binding is None or x.data_ptr() % 16:
         return None
     if x.size(0) > 8192:
@@ -281,7 +285,14 @@ def routed(x, ids, weights, up, down, act):
         from .exponent import Exponents
 
         pending = _PENDING.get()
-        if (
+        if prompts:
+            from . import prefill_group
+
+            if type(up) is not Exponents or type(down) is not Exponents:
+                raise ValueError("Grouped prompts require the two Rust projections")
+            idx, plan = prefill_group.schedule(ids, prompts)
+            _hit("prompt_plan")
+        elif (
             pending is not None
             and type(up) is Exponents
             and type(down) is Exponents
