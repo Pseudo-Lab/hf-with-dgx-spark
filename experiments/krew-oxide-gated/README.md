@@ -1,6 +1,6 @@
 # Qwen 4의 정규화 게이트를 CUDA Rust로 빌드하기
 
-[실험 카드](CARD.md) · [실제 GB10 결과와 한계](../../reports/qwen4-gb10/oxide-gated.md) · [Hugging Face 빌더 수정과 회귀 테스트](../../docs/hf-tvm-rust.md)
+[실험 카드](CARD.md) · [실제 GB10 결과와 한계](../../reports/qwen4-gb10/oxide-gated.md) · [Hugging Face 빌더 수정과 회귀 테스트](../../docs/hf-tvm-rust.md) · [Rust 커뮤니티 RMSNorm 통합](../../docs/hf-community-rs.md)
 
 이 디렉터리는 한 연산을 위한 독립 실험이다. 기존 네 커널 패키지와 Rust 도구 모음이 다르다. 비교 대상은 이미 한 번의 커널 호출로 실행되는 [Triton 구현](../../kernels/gb10-rmsnorm-gated/torch-ext/gb10_rmsnorm_gated/single.py)이다. Hub에 공개한 바이너리는 없다. `build.toml`의 이름은 로컬 스냅샷 구성에만 사용한다.
 

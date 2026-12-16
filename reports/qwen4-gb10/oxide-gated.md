@@ -1,6 +1,6 @@
 # Hugging Face의 CUDA Rust 빌더로 실행한 Qwen 4 게이트
 
-[실험 코드와 실행 방법](../../experiments/krew-oxide-gated/README.md) · [빌더 수정안](../../docs/hf-tvm-rust.md) · [첫 실행](gb10-01/oxide-gated.json) · [역순 실행](gb10-01/oxide-gated-baab.json) · [CPU 검사기](../../experiments/krew-oxide-gated/audit.py)
+[실험 코드와 실행 방법](../../experiments/krew-oxide-gated/README.md) · [빌더 수정안](../../docs/hf-tvm-rust.md) · [첫 실행](gb10-01/oxide-gated.json) · [역순 실행](gb10-01/oxide-gated-baab.json) · [CPU 검사기](../../experiments/krew-oxide-gated/audit.py) · [Rust 커뮤니티 RMSNorm 통합](../../docs/hf-community-rs.md)
 
 **한 대의 GB10에서 40개 층을 모두 거쳐 디코딩 70.68 → 70.85토큰/초(+0.23%)를 기록했다. 순서를 바꿨을 때 차이의 방향도 바뀌어 기존 Triton을 기본으로 유지한다.** 이 실험의 목적은 [Hugging Face 빌더가 지원하는 CUDA Rust 방식](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1/examples/kernels/relu-rust-cuda-oxide)으로 게이트를 만들어 출력과 처리량을 검증하는 것이다.
 

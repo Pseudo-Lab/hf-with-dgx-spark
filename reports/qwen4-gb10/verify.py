@@ -80,6 +80,8 @@ CHECKS = (
     (LOWBIT, "kernel_time_chart.py", None),
     (BASE.parent / "experiments/krew-oxide-gated", "audit.py", "--git"),
     (BASE.parent / "experiments/krew-oxide-gated", "test_audit.py", None),
+    (BASE.parent / "experiments/krew-oxide-gated", "community_audit.py", "--git"),
+    (BASE.parent / "experiments/krew-oxide-gated", "test_community.py", None),
     (LOWBIT, "rust_check.py", "--git", "--experts"),
 )
 

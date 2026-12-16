@@ -1,6 +1,6 @@
 # Hugging Face의 Rust 커널을 새 빌더로 옮기기
 
-[CUDA Rust와 TVM FFI 빌드](hf-tvm-rust.md) · [문서 변경안](kernel-builder-rust-doc.diff) · [오류 안내와 회귀 테스트 변경안](kernel-builder-rust-hint.diff) · [CLI 검사](check_rust_language.py)
+[CUDA Rust와 TVM FFI 빌드](hf-tvm-rust.md) · [문서 변경안](kernel-builder-rust-doc.diff) · [오류 안내와 회귀 테스트 변경안](kernel-builder-rust-hint.diff) · [CLI 검사](check_rust_language.py) · [RMSNorm에 게이트 추가](hf-community-rs.md)
 
 ## Qwen 4 게이트를 옮기며 만난 설정 차이
 
