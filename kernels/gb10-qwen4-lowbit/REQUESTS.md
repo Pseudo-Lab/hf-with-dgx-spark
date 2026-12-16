@@ -70,6 +70,12 @@ Python에서는 `runner.batch(128, expert_tile=32)`를 사용합니다. 같은 �
 
 Python에서는 `runner.batch(128, expert_tile=32, rust_screen=True).set_prefill_group(8)`처럼 씁니다. [CUDA Rust 출력층의 실제 입력 검사](../../reports/qwen4-gb10/panels.md#출력층-입력-512개에서의-검사와-시간)와 [128건을 함께 실행한 결과](../../reports/qwen4-gb10/panels.md#128개-요청에서-출력층만-바꾼-결과)를 확인하세요.
 
+### 어텐션 입력 투영을 32개 위치가 공유하려면
+
+17~128개 요청에서 `--rust-attn-proj`와 `--attn-tile 32`를 함께 씁니다. `--rust-vector-attn`은 끕니다. 선형 어텐션의 QKV와 Z, 희소 어텐션의 질의 투영에서 같은 가중치 읽기를 최대 32개 위치로 넓힙니다. 기본값은 16개입니다. 남은 묶음이 16개 이하면 작은 커널로 전환됩니다.
+
+Python에서는 `runner.batch(128, expert_tile=32, rust_screen=True, attn_tile=32).set_prefill_group(8)`을 사용합니다. [128개 요청에서 합산 디코딩이 3.58% 증가](../../reports/qwen4-gb10/attention-panels.md#128개-요청에서-어텐션-입력만-바꾼-결과)했습니다. 첫 토큰 계산은 이 설정과 별개입니다.
+
 ### 첫 토큰을 더 일찍 받으려면
 
 여러 요청을 처음 받을 때 위 명령에 `--prefill-group 8`을 추가합니다. 최대 여덟 요청의 프리필에서 같은 전문가가 읽는 가중치를 공유합니다. `--rust-experts`, 캐시 2,048칸과 두 슬롯 이상이 필요합니다. 묶음 크기는 1~16이고 기본값은 1입니다. 요청마다 어텐션과 캐시를 따로 유지하고 전문가별 행 수에 따른 누산 순서를 보존합니다. 실제 요청에 앞서 합성 입력으로 한 번 점검합니다.
