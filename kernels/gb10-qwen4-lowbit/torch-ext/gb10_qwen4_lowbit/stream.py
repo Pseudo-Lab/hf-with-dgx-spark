@@ -625,13 +625,17 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
-    def batch(self, width, *, skip_idle=False, expert_tile=8, rust_screen=False):
+    def batch(
+        self, width, *, skip_idle=False, expert_tile=8, attn_tile=16, rust_screen=False
+    ):
         """Prepare independent single-token requests.
 
         With 17..64 rows, skip_idle can suppress expert jobs of completed
         requests. Other operations retain the captured batch dimensions.
         With 17..128 rows, expert_tile=32 shares up to four MMA fragments
         per weight tile. Use the ordinary lossless Rust expert layout.
+        With 17..128 rows, attn_tile=32 shares QKV+Z or sparse query
+        weights across two stripes. Requires ordinary Rust projections.
         With 16..128 rows, rust_screen shares the W4 output index across
         panels of 16 or 32 rows. Full logits still use the lossless head.
         """
@@ -642,5 +646,6 @@ class Stream(Decoder):
             width,
             skip_idle=skip_idle,
             expert_tile=expert_tile,
+            attn_tile=attn_tile,
             rust_screen=rust_screen,
         )

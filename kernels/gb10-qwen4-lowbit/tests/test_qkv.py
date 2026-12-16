@@ -291,7 +291,7 @@ def test_vector_planes(kernel, paired):
 
 def test_attention_vector_dispatch(kernel):
     mod = qkv(kernel)
-    assert len(mod.NAMES) == len(set(mod.NAMES)) == 47
+    assert len(mod.NAMES) == len(set(mod.NAMES)) == 48
     calls = []
     tile = SimpleNamespace(
         low=None,

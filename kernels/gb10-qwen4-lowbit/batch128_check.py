@@ -16,6 +16,7 @@ OUT = ev.OUT.parent / "batch128"
 SOURCES = prefill.SOURCES | {"batch128_run.py", "batch128_check.py"}
 ORDER = (64, 128, 128, 64)
 TILES = (8, 32, 32, 8)
+ATTN = (16, 32, 32, 16)
 N = 128
 
 
@@ -79,8 +80,20 @@ def check_setup(row, step):
     )
 
 
-def check_screen(row, tiles, chains, step):
-    expected = TILES[step]
+def check_attention(row, step, *, screen):
+    expected = ATTN[step]
+    calls = (["panel_joint"] * 12 + ["panel_query"] * 4) * 10 if expected == 32 else []
+    ev.check(
+        not screen
+        and type(row.get("attn_tile")) is int
+        and row["attn_tile"] == expected
+        and row.get("panels") == calls,
+        "Attention panel order, count or control changed",
+    )
+
+
+def check_screen(row, tiles, chains, step, *, attn=False):
+    expected = 32 if attn else TILES[step]
     ev.check(
         tiles == 128
         and not chains
@@ -92,9 +105,18 @@ def check_screen(row, tiles, chains, step):
     )
 
 
-def check_row(row, fixed, step, storage, *, tiles=0, chains=False, screen=False):
-    if screen:
-        check_screen(row, tiles, chains, step)
+def check_row(
+    row, fixed, step, storage, *, tiles=0, chains=False, screen=False, attn=False
+):
+    if attn:
+        check_attention(row, step, screen=screen)
+    else:
+        ev.check(
+            "panels" not in row and "attn_tile" not in row,
+            "Unexpected attention experiment",
+        )
+    if screen or attn:
+        check_screen(row, tiles, chains, step, attn=attn)
     else:
         ev.check(
             "panel" not in row and "wide_projected" not in row,
@@ -107,7 +129,7 @@ def check_row(row, fixed, step, storage, *, tiles=0, chains=False, screen=False)
         ev.check("setup" not in row, "Unexpected setup experiment")
     schedule = groups(step, tiles=tiles)
     if tiles:
-        tile = 32 if chains or screen else TILES[step]
+        tile = 32 if chains or screen or attn else TILES[step]
         name = "exp" if tile == 8 else "tiled"
         ev.check(
             type(row.get("tile")) is int
@@ -225,7 +247,18 @@ def projection_summary(probe, fixed):
 
 
 def report(
-    data, old, new, base, target, answers, *, git, tiles=0, chains=False, screen=False
+    data,
+    old,
+    new,
+    base,
+    target,
+    answers,
+    *,
+    git,
+    tiles=0,
+    chains=False,
+    screen=False,
+    attn=False,
 ):
     size = reference(old, new, base, answers, git)
     batch.header(data, target, git, sources=SOURCES)
@@ -260,6 +293,7 @@ def report(
             tiles=tiles,
             chains=chains,
             screen=screen,
+            attn=attn,
         )
         lines.append(
             {
@@ -267,8 +301,13 @@ def report(
                 "width": row["width"],
                 **({"tile": row["tile"]} if tiles else {}),
                 **(
+                    {"attn_tile": row["attn_tile"], "captures": len(row["panels"])}
+                    if attn
+                    else {}
+                ),
+                **(
                     {"panel": row["panel"], "wide_projected": row["wide_projected"]}
-                    if screen
+                    if screen or attn
                     else {}
                 ),
                 **(
@@ -286,6 +325,8 @@ def report(
         )
     if chains:
         key, a, b = "setup", "separate", "chains"
+    elif attn:
+        key, a, b = "attn_tile", 16, 32
     else:
         key = "panel" if screen else "tile" if tiles else "width"
         a, b = (8, 32) if tiles else (64, 128)
@@ -329,7 +370,7 @@ def report(
         "state_elements": size * len(ORDER),
         **(
             {"probe": projection_summary(data["probe"], fixed)}
-            if tiles == 128 and not chains and not screen
+            if tiles == 128 and not chains and not screen and not attn
             else {}
         ),
     }
@@ -339,10 +380,12 @@ def main(a):
     base, target, answers = many.controls(a.records, a.holdout, a.git)
     old = ev.read(a.many / "reference.json")
     new = ev.read(a.out / "reference.json")
-    if a.chains or a.screen:
+    if a.chains or a.screen or a.attention:
         a.tiles = 128
     name = (
-        "screen"
+        "attention"
+        if a.attention
+        else "screen"
         if a.screen
         else "chains"
         if a.chains
@@ -362,6 +405,7 @@ def main(a):
         tiles=a.tiles,
         chains=a.chains,
         screen=a.screen,
+        attn=a.attention,
     )
     buff = io.StringIO()
     writer = csv.DictWriter(buff, fieldnames=list(rows[0]), lineterminator="\n")
@@ -391,6 +435,7 @@ if __name__ == "__main__":
     mode.add_argument("--tiles", type=int, choices=(64, 128), default=0)
     mode.add_argument("--chains", action="store_true")
     mode.add_argument("--screen", action="store_true")
+    mode.add_argument("--attention", action="store_true")
     cli.add_argument("--git", action="store_true")
     cli.add_argument("--write", action="store_true")
     main(cli.parse_args())

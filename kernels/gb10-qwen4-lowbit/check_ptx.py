@@ -84,6 +84,7 @@ EXPECTED = {
         "vzip_restore": 4,
         "vzip_up": 6,
         "vzip_down": 6,
+        "attn_in_d32": 8,
         "attn_out_shared": 5,
         "vattn_out_shared": 5,
         **{f"vattn_out_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},

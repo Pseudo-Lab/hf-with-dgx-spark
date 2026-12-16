@@ -64,7 +64,9 @@ def prepare_chains(api, runner, width, step):
     }
 
 
-def measure(api, runner, data, work, fixed, *, tiles=0, chains=False, screen=False):
+def measure(
+    api, runner, data, work, fixed, *, tiles=0, chains=False, screen=False, attn=False
+):
     front = importlib.import_module(api.__name__ + ".front")
     policy = importlib.import_module(api.__name__ + ".prefill_group")
     for i, width in enumerate(check.ORDER):
@@ -78,9 +80,12 @@ def measure(api, runner, data, work, fixed, *, tiles=0, chains=False, screen=Fal
         with front.observe() as captured:
             if chains:
                 group, setup = prepare_chains(api, runner, width, i)
-            elif screen:
+            elif screen or attn:
                 group = runner.batch(
-                    width, expert_tile=32, rust_screen=check.TILES[i] == 32
+                    width,
+                    expert_tile=32,
+                    rust_screen=attn or check.TILES[i] == 32,
+                    attn_tile=check.ATTN[i] if attn else 16,
                 )
                 setup = {
                     "panel": max(
@@ -121,7 +126,10 @@ def measure(api, runner, data, work, fixed, *, tiles=0, chains=False, screen=Fal
             "peak_bytes": torch.cuda.max_memory_allocated(),
             "reserved_bytes": torch.cuda.max_memory_reserved(),
         }
-        if screen:
+        if attn:
+            row["attn_tile"] = group.attn_tile
+            row["panels"] = [name for name in captured if name.startswith("panel_")]
+        if screen or attn:
             row["wide_projected"] = runner.head.wide_projected - wide_before
         if tiles:
             row["tile"] = group.expert_tile
@@ -138,6 +146,7 @@ def measure(api, runner, data, work, fixed, *, tiles=0, chains=False, screen=Fal
             tiles=tiles,
             chains=chains,
             screen=screen,
+            attn=attn,
         )
         data["runs"].append(row)
         print("timed", i, width, check.rates([row], width), flush=True)
@@ -264,9 +273,14 @@ def run(a):
     collect = a.mode == "reference"
     chains = a.mode == "chains"
     screen = a.mode == "screen"
-    tiles = {"tiles64": 64, "tiles128": 128, "chains": 128, "screen": 128}.get(
-        a.mode, 0
-    )
+    attn = a.mode == "attention"
+    tiles = {
+        "tiles64": 64,
+        "tiles128": 128,
+        "chains": 128,
+        "screen": 128,
+        "attention": 128,
+    }.get(a.mode, 0)
     prior = base if collect else target
     data = r.environment(
         [summarize.SOURCES.get(k, ev.HERE) / k for k in sorted(check.SOURCES)]
@@ -301,8 +315,9 @@ def run(a):
                 tiles=tiles,
                 chains=chains,
                 screen=screen,
+                attn=attn,
             )
-            if tiles == 128 and not chains and not screen:
+            if tiles == 128 and not chains and not screen and not attn:
                 probe(api, runner, data, work, fixed)
 
         trial.measured(a, tok, data, target, capture)
@@ -321,6 +336,7 @@ def run(a):
             tiles=tiles,
             chains=chains,
             screen=screen,
+            attn=attn,
         )
     r.save(dest, data)
     print("verified", data["verified"], flush=True)
@@ -330,7 +346,15 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
         "mode",
-        choices=("reference", "fixed", "tiles64", "tiles128", "chains", "screen"),
+        choices=(
+            "reference",
+            "fixed",
+            "tiles64",
+            "tiles128",
+            "chains",
+            "screen",
+            "attention",
+        ),
     )
     for name in ("root", "records", "private", "holdout", "many", "out"):
         cli.add_argument(name, type=Path)

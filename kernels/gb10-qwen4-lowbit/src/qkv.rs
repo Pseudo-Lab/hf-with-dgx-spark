@@ -12,7 +12,7 @@
 use super::{
     exponent::Data,
     ld,
-    rows::{each, each2, each4, finish, mac2},
+    rows::{each, each4, finish, mac2},
     vector,
 };
 use core::arch::{asm, nvptx::*};
@@ -23,6 +23,20 @@ unsafe fn from_lane(word: u32, lane: u32) -> f32 {
     asm!("shfl.sync.idx.b32 {r}, {x}, {s}, 31, 0xffffffff;",
          r=out(reg32) bits, x=in(reg32) word, s=in(reg32) lane, options(nostack));
     f32::from_bits(bits << 16)
+}
+
+// Compile-time indices let the 32-row panel keep every partial sum
+// in registers through the same 16-lane reductions as the 16-row case.
+macro_rules! each2_chunks {
+    ($count:expr,$i:ident,$body:block) => {{
+        each!($count.min(8), $i, $body);
+        if $count > 8 {
+            each!($count - 8, j, {
+                let $i = j + 8;
+                $body
+            });
+        }
+    }};
 }
 
 #[inline(always)]
@@ -55,7 +69,7 @@ unsafe fn dense<
                     acc[0] += r0 * a;
                     acc[0] += r1 * b;
                 } else {
-                    each2!(D.div_ceil(8), stripe, {
+                    each4!(D.div_ceil(8), stripe, {
                         let pos = stripe as u32 * K * 4 + q * 4;
                         let first_four = if VEC { vector(x, pos) } else { [0; 4] };
                         let next_four = if VEC { vector(x, pos + 64) } else { [0; 4] };
@@ -87,14 +101,14 @@ unsafe fn dense<
         });
     }
     // The first specialization has no partner. The others emit up to
-    // eight independent pairs without storing the accumulators in memory.
+    // sixteen independent pairs, in two chunks of up to eight pairs.
     if D == 1 {
         let v = finish(acc[0]);
         if col == 0 {
             *dst.add(row as usize) = v;
         }
     } else {
-        each!(D / 2, i, {
+        each2_chunks!(D / 2, i, {
             let first = finish(acc[2 * i]);
             let second = finish(acc[2 * i + 1]);
             if col == 0 {
@@ -263,6 +277,8 @@ joint!(attn_in_d10, 10, false, true);
 joint!(attn_in_d12, 12, false, true);
 joint!(attn_in_d14, 14, true, true);
 joint!(attn_in_d16, 16, true, true);
+// Two independent 16-position panels. Read the exponent halves in a loop.
+joint!(attn_in_d32, 32, false, true);
 
 // The vector entries share one kernel for QKV-only, Z-only, sparse
 // queries and fused QKV+Z. Use a loop over the two halves at D=2..8.
