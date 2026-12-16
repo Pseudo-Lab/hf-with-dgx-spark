@@ -1,8 +1,8 @@
 # Hugging Face Rust RMSNorm에서 Qwen 4의 게이트 실행하기
 
-[준비 코드](../experiments/krew-oxide-gated/community.py) · [오프라인 실험](../experiments/krew-oxide-gated/community_probe.py) · [측정 파일](../reports/qwen4-gb10/gb10-01/community-rs) · [CPU 검사기](../experiments/krew-oxide-gated/community_audit.py)
+[준비 코드](../experiments/krew-oxide-gated/community.py) · [오프라인 실험](../experiments/krew-oxide-gated/community_probe.py) · [측정 파일](../reports/qwen4-gb10/gb10-01/community-rs) · [CPU 검사기](../experiments/krew-oxide-gated/community_audit.py) · [실제 문장에서 합산 순서의 영향](../reports/qwen4-gb10/reduction-order.md)
 
-**기존 RMSNorm을 그대로 두고 Qwen 4 전용 추론 함수를 추가했다.** NVIDIA GB10에서 [커뮤니티 Rust RMSNorm](https://github.com/huggingface/kernels-community-rs/tree/0c12668032a049c4173191dda42161643c8e505c/rmsnorm)의 기존 테스트가 변경 전후에 각각 118개 통과했다. 로컬 확장판을 Transformers의 30개 게이트에 연결했을 때 40층 모델의 생성 토큰과 원시 로짓, 캐시가 원본과 같았다. 이 결과는 로컬 빌드에서 얻었다. 공식 Hub 패키지에는 이 함수가 없다고 가정하고 별도 보관한 소스에서만 실행한다.
+**기존 RMSNorm을 그대로 두고 Qwen 4 전용 추론 함수를 추가했다.** NVIDIA GB10에서 [커뮤니티 Rust RMSNorm](https://github.com/huggingface/kernels-community-rs/tree/0c12668032a049c4173191dda42161643c8e505c/rmsnorm)의 기존 테스트가 변경 전후에 각각 118개 통과했다. 로컬 확장판을 Transformers의 30개 게이트에 연결했을 때 40층 모델의 생성 토큰과 원시 로짓, 캐시가 원본과 같았다. 이 결과는 로컬 빌드에서 얻었다. 이 글의 추가 함수는 별도 보관한 소스에서만 실행했다.
 
 ## 일반 RMSNorm에 시그모이드를 곱하면 충분한가
 
