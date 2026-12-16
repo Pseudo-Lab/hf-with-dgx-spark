@@ -12,7 +12,6 @@ from types import SimpleNamespace
 
 import torch
 from cuda.bindings import driver as cu
-
 from kernels import get_local_kernel
 
 
@@ -149,6 +148,10 @@ def ring_cases(low):
         )
         if not torch.equal(ring.encode(*args), ring.encode(*args, paired=False)):
             raise RuntimeError("Two-pass search changed cyclic symbols")
+        if bits == 3:
+            corrected = ring.encode(*args, correction=torch.zeros_like(args[1]))
+            if not torch.equal(corrected, ring.encode(*args)):
+                raise RuntimeError("Zero residual changed cyclic symbols")
 
 
 @torch.inference_mode()
