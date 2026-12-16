@@ -138,6 +138,14 @@ def options(api, model, args):
 
 
 def grouped_conditions(args):
+    if getattr(args, "prefill_group", 1) > 1 and (
+        args.batch_size < 2
+        or not getattr(args, "rust_experts", False)
+        or args.capacity != 2048
+    ):
+        raise ValueError(
+            "Use --prefill-group with at least two slots, --rust-experts and --capacity 2048"
+        )
     if getattr(args, "skip_idle_experts", False) and args.batch_size <= 16:
         raise ValueError("Use --skip-idle-experts with 17..64 slots")
     if getattr(args, "refill", False) and (
@@ -231,9 +239,14 @@ def queue_records(width, sources, outputs, events, steps, start, end):
 
 def _groups(runner, inputs, args):
     def prepare(width):
-        if width > 16 and getattr(args, "skip_idle_experts", False):
-            return runner.batch(width, skip_idle=True)
-        return runner.batch(width)
+        worker = (
+            runner.batch(width, skip_idle=True)
+            if width > 16 and getattr(args, "skip_idle_experts", False)
+            else runner.batch(width)
+        )
+        if getattr(args, "prefill_group", 1) > 1:
+            worker.set_prefill_group(args.prefill_group)
+        return worker
 
     if getattr(args, "refill", False):
         worker = prepare(args.batch_size)
@@ -304,6 +317,8 @@ def concurrent(runner, tok, inputs, args):
                 prefill_bytes=getattr(runner, "prefill_bytes", 0),
                 text=text,
             )
+            if getattr(args, "prefill_group", 1) > 1:
+                row["prefill_group"] = args.prefill_group
             if getattr(args, "rust_attn_proj", False):
                 row["rust_attn_proj"] = True
             if getattr(args, "rust_paired_experts", False):
@@ -335,6 +350,14 @@ def main():
     parser.add_argument("--records", type=Path, default=DEFAULT_RECORDS)
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--jsonl", action="store_true")
+    parser.add_argument(
+        "--prefill-group",
+        type=int,
+        choices=range(1, 17),
+        default=1,
+        metavar="1..16",
+        help="Share routed expert reads across adjacent prompt prefills. Requires --rust-experts and a 2048-position batch.",
+    )
     parser.add_argument(
         "--skip-idle-experts",
         action="store_true",

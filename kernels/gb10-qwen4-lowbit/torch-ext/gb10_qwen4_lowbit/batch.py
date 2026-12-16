@@ -2,7 +2,7 @@
 
 Only dense projections, expert projections and their pointwise operations
 may see consecutive request rows. Attention, convolution and positional
-state remain disjoint. Prefill deliberately uses the single-prompt path.
+state remain disjoint. Optional grouped prefill shares routed experts only.
 """
 
 from threading import get_ident
@@ -10,7 +10,7 @@ from time import perf_counter_ns
 
 import torch
 
-from . import lexical, moe, pairs, small, target
+from . import lexical, moe, pairs, prefill_group, small, target
 from .checks import _CAPTURING
 from .decoder import Decoder
 from .qkv import Projection, joint
@@ -317,6 +317,8 @@ class Batch:
     """Use inside the parent accelerated decoder's context, on its owning stream."""
 
     _live = None
+    prefill_group = 1
+    _prefill_qualified = False
     _mask_value = None
     _mask_trace = None
 
@@ -424,10 +426,23 @@ class Batch:
                     raise RuntimeError("Cache layout changed")
                 _check(got, want, name)
 
+    def set_prefill_group(self, width=1):
+        """Pack routing jobs across up to width prompts at admission time."""
+        if type(width) is not int or not 1 <= width <= 16:
+            raise ValueError("Use a prefill group of 1..16 requests")
+        _available(self.runner)
+        if width > 1:
+            _wide_ready(self.runner)
+            if not self._prefill_qualified:
+                prefill_group.qualify(self)
+                self._prefill_qualified = True
+        self.prefill_group = width
+        return self
+
     def generate(self, prompts, count, *, fixed=False, output_logits=False):
         """Return generated IDs and optional per-request BF16 logits.
 
-        Prefill each unpadded prompt in isolation. Stopped requests contribute
+        Prefill unpadded prompts with private state. Stopped requests contribute
         no further outputs. Later writes to those private scratch slots are
         discarded. All slots are reloaded at the next call.
         """
@@ -447,12 +462,7 @@ class Batch:
         self.arrivals = []
         self.events = []
         self.queue_steps = 0
-        initial = []
-        for a, x in zip(self.slots, prompts, strict=True):
-            z = r._prefill(x)
-            a._load(z.cache, x.size(1))
-            initial.append(z.logits)
-            del z
+        initial = list(prefill_group.load(self, range(self.width), prompts))
         out = [[] for _ in self.slots]
         recorded = [[] for _ in self.slots]
         active = [True] * self.width
