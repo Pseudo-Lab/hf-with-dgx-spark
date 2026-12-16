@@ -12,6 +12,8 @@ ATTENTION = BASE / "gb10-qwen4-attention"
 LOWBIT = BASE / "gb10-qwen4-lowbit"
 # A fixed list is intentional. Losing an expected report must fail this command.
 CHECKS = (
+    (BASE.parent / "docs", "check_hf_patches.py", None),
+    (BASE.parent / "docs", "test_hf_patches.py", None),
     (BASE.parent / "docs", "check_hf_arch_matrix.py", "--git"),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git"),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--projections"),
@@ -122,6 +124,8 @@ CHECKS = (
     (LOWBIT, "dash_check.py", "--git", "--double"),
     (LOWBIT, "dash_chart.py", None),
     (LOWBIT, "ring_check.py", "--git"),
+    (LOWBIT, "refill_check.py", "--git", "--compact-tail"),
+    (LOWBIT, "queue_progress.py", "--git", "--compact-tail"),
 )
 
 

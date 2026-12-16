@@ -13,6 +13,7 @@ from html import escape
 from math import ceil
 from pathlib import Path
 
+import drain_check as drain
 import evidence as ev
 import refill_check as check
 
@@ -90,7 +91,7 @@ def stairs(items, bound, x, y, width, h):
     return "".join(line)
 
 
-def draw(data, idle):
+def draw(data, idle, compact=False):
     ink, note, prior, new = "#132E42", "#405E73", "#AD501B", "#006D68"
     old_name, new_name = (
         ("빈 행도 계산", "끝난 행의 전문가 생략")
@@ -102,6 +103,11 @@ def draw(data, idle):
         if idle
         else "슬롯을 다시 쓸 때의 응답 완료 시점"
     )
+    pair = "DC"
+    if compact:
+        pair = "AB"
+        old_name, new_name = "폭 50 유지", "남은 요청에 맞춰 축소"
+        title = "대기열 끝에서 폭을 줄일 때의 응답 완료 시점"
     svg = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="810" viewBox="0 0 1140 810" role="img" aria-labelledby="title desc">',
         f'<title id="title">{title}</title>',
@@ -143,12 +149,12 @@ def draw(data, idle):
         tmax = max(
             i["last_ns"]
             for order in ("original", "reverse")
-            for key in "DC"
+            for key in pair
             for i in data[key, split, order]
         )
         bound = ceil(tmax / 4e9) * 4 * 10**9
         for x, order in [(87, "original"), (628, "reverse")]:
-            a, b = [data[k, split, order] for k in "DC"]
+            a, b = [data[k, split, order] for k in pair]
             n = len(a)
             text(x, y - h - 12, f"{label}  ·  완료한 응답 수", note, 15)
             ev.check(n == len(b) and n > 0, "Incomplete graph")
@@ -194,9 +200,16 @@ def table(rows):
     return buf.getvalue()
 
 
-def outputs(data, labels, *, idle):
+def outputs(data, labels, *, idle, compact=False):
+    ev.check(not (idle and compact), "Incompatible queue comparisons")
+    methods = "AB" if compact else check.METHODS
+    order = drain.ORDER if compact else check.ORDER
+    ev.check(
+        "".join(r["method"] for r in data["runs"]) == order, "Unexpected queue schedule"
+    )
+    half = len(order) // 2
     timed = {
-        (r["method"], split, "original" if r["step"] < 4 else "reverse"): segment[
+        (r["method"], split, "original" if r["step"] < half else "reverse"): segment[
             "items"
         ]
         for r in data["runs"]
@@ -205,7 +218,7 @@ def outputs(data, labels, *, idle):
     stats, changes = [], []
     for split in check.SPLITS:
         for order in ("original", "reverse"):
-            for key in check.METHODS:
+            for key in methods:
                 stats.append(
                     dict(
                         split=split,
@@ -214,7 +227,7 @@ def outputs(data, labels, *, idle):
                         **summary(timed[key, split, order], labels),
                     )
                 )
-            for a, b in ("DC", "AB"):
+            for a, b in ("AB",) if compact else ("DC", "AB"):
                 changes.append(
                     dict(
                         split=split,
@@ -226,7 +239,7 @@ def outputs(data, labels, *, idle):
     return {
         "progress.csv": table(stats),
         "latency-change.csv": table(changes),
-        "progress.svg": draw(timed, idle),
+        "progress.svg": draw(timed, idle, compact),
     }
 
 
@@ -235,15 +248,24 @@ def main():
     p.add_argument("folder", type=Path, nargs="?")
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--holdout", type=Path, default=check.final_summary.DEST)
-    p.add_argument("--idle", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--idle", action="store_true")
+    mode.add_argument("--compact-tail", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    folder = a.folder or (check.OUT.parent / "idle" if a.idle else check.OUT)
+    folder = a.folder or check.OUT
+    if not a.folder and (a.idle or a.compact_tail):
+        folder = folder.parent / ("idle" if a.idle else "drain")
     refs = check.many.controls(a.records, a.holdout, a.git)
     data = ev.read(folder / "runs.json")
-    check.validate(data, *refs, git=a.git, idle=a.idle)
-    for name, text in outputs(data, refs[-1]["results"], idle=a.idle).items():
+    if a.compact_tail:
+        drain.validate(data, *refs, git=a.git)
+    else:
+        check.validate(data, *refs, git=a.git, idle=a.idle)
+    for name, text in outputs(
+        data, refs[-1]["results"], idle=a.idle, compact=a.compact_tail
+    ).items():
         path = folder / name
         if a.write:
             path.write_text(text)

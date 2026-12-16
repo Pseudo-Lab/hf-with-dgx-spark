@@ -1,0 +1,64 @@
+# Hugging Face Kernels 기여 후보를 함께 검증한 결과
+
+[수정안 목록과 재현 근거](hf-snapshot.md#직접-만든-커널과-공통-도구-개선의-기여-경로) · [순서와 파일 해시 검사](check_hf_patches.py) · [검사기의 실패 조건](test_hf_patches.py) · [BF16 검사](check_hf_bitwise.py)
+
+**가장 먼저 검토할 후보는 [벤치마크의 선택적 비트 검사](hf-benchmark-bits.md)다.** GB10에서 같은 토큰을 생성해도 로짓 비트가 달라질 수 있다. 특히 BF16의 1.0과 1.0078125는 기본 허용오차로 같다고 판정된다. 검증을 요청한 작업만 원소별 비트를 비교하고 기존 작업의 기본값과 시간 측정 구간을 유지한다. Qwen 4에서 이 검사는 개발 및 사후 검증에 쓴다. 실제 생성 중에 토큰마다 원본을 다시 계산할 필요가 없다.
+
+## 세 사람이 독립적으로 확인할 부분
+
+| 담당 범위 | 가장 작은 검토 단위 | 한 가지 실패 사례 |
+| --- | --- | --- |
+| 모델과 수치 | [벤치마크 비교](benchmark-bitwise.diff)와 [재현](hf-benchmark-bits.md) | 부호가 다른 0이나 NaN의 다른 페이로드를 같은 출력으로 판정하는지 본다. |
+| 설치와 호환성 | [CUDA 대상 검사](hf-cuda-target.md) 및 [관련 논의 #698](https://github.com/huggingface/kernels/issues/698) | GB10용으로 한정한 빌드를 다른 GPU에 미리 받을 때, 설치 불가능한 본문까지 받는지 확인한다. |
+| 빌더와 배포 | [빌드 경계](hf-kernel-builder-batches.md)와 [옵션으로 정하는 파일 한도](hf-kernel-builder-file-limit.md) | 중단 후 불완전한 빌드가 남거나 최종 회차의 한도 초과를 첫 전송 뒤에 아는지 본다. |
+
+[상위 프로젝트의 기여 절차](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/CONTRIBUTING.md)에 따라 각 문제의 기존 논의와 담당자를 확인하고, 재현 조건과 변경 범위를 유지보수자와 먼저 논의한다. AI로 작성한 초안에 관해 요청한 공개 방식과 기여자 승인 절차도 확인한다. 예를 들어 [SDK 명칭 #1068](https://github.com/huggingface/kernels/issues/1068)에는 다른 기여자의 제안이 있다. KREW가 추가로 제공할 근거는 점과 밑줄 표기 모두에서 실제 Nix 빌드 대상이 같은지 확인한 [48개 사례](hf-kernel-builder-variant.md)다. 외부 이슈, PR이나 Hub 저장소를 만들지 않았다.
+
+## 버전별로 수정안을 함께 적용한 시험
+
+| Hugging Face 소스 | 수정안 / 영향 파일 | 빌더 + TVM 통합 + 공통 Rust | 오프라인 Python | 공개 목록 조회 | GPU 전용 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f) | 11 / 22 | 70 + 1 + 131 | 1,448 | 1 | 1 |
+| [668d09c](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
+| [34d890f](https://github.com/huggingface/kernels/tree/34d890fc3738c1c09389ac7e5efda1028fea4cb8) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
+
+표의 테스트 수는 각 환경에서 선택해 통과한 범위다. 개발판 두 개는 [CI 변경](https://github.com/huggingface/kernels/commit/34d890fc3738c1c09389ac7e5efda1028fea4cb8)을 사이에 두고 대상 27개 파일의 입력과 출력이 모두 같았다. 0.19.1에서는 개발판의 [Hub 벤치마크 읽기](hf-benchmark-reader.md)와 SDK 이름 변경을 빼고 기존 TVM 링크 템플릿에 맞춘 [별도 패치](kernel-builder-tvm-link-stable.diff)를 사용했다. 아키텍처 키는 두 철자를 모두 허용하는 [호환 별칭](torch-noarch-aliases.diff)을 선택했다. [문서만 수정하는 방법](torch-noarch-spelling.diff)은 이 조합에서 제외했다.
+
+- [CPU와 GB10의 비트 검사](check_hf_bitwise.py)는 BF16의 가능한 65,536개 표현을 한 배열에 넣었다. 전치와 저장소 오프셋이 달라도 복사본이 같았고 31개 위치에서 16개 비트 중 하나만 뒤집은 496건은 모두 검출했다. 65,536개 전체에서 각 비트를 한꺼번에 뒤집은 16개 배열도 거부했다. 모양·자료형이 다른 입력과 부호가 다른 0을 검출했다.
+- [설치 검사기](check_hf_target.py)에서 [네 개의 고정 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/eaeb59450b7e1a0546691f51b7f6f78942d91179/kernels)를 로컬 전송 계층에 둔 결과가 단독 패치 때와 일치했다. 대상 GPU의 계산 능력 12.1을 지정하면 본문 9,085,850바이트를 허용했다. 계산 능력 12.0으로 잠금 파일을 지정한 CLI는 첫 메타데이터 1,103바이트만 읽고 중단했다. RTX나 다른 GPU에서 실행한 수치로 해석할 수 없다.
+- 각 빌더에서 [별칭 및 중복 검사](check_noarch.py) 10개와 [로컬 서버의 중단 시험](check_hf_interrupt.py)을 통과했다. 시험 한도 50,000개에 50,712개가 될 때 전송 전에 중단했고, 교체 결과가 정확히 50,000개인 사례는 허용했다. 파일 수 검사에는 페이지 누락과 기존 PR의 별도 파일 목록을 포함했다. 실제 Hub에는 쓰지 않았다.
+- 각 클라이언트는 같은 GB10에서 [5cf317d 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/5cf317d37af7157a76ce191b64820ba4b094705d/kernels) 네 개를 로컬 스냅샷 110개 파일로 불러왔다. 각 패키지의 공개 함수와 모듈 출처를 확인했다. 이 단계의 목적은 배포 호환성이다. 전체 모델의 속도와 로짓 검증은 [모델 보고서](../reports/qwen4-gb10/stream.md)에서 다룬다.
+
+## 원본 체크아웃을 유지하면서 재현하기
+
+첫 두 명령에는 Python 표준 라이브러리만 필요하다. 마지막 명령에서 `HF_SRC`는 위 세 버전 중 하나를 가리키는 로컬 Git 체크아웃이다. `--checkout`을 여러 번 지정할 수 있다.
+
+```bash
+python3 -BES docs/check_hf_patches.py --show-order
+python3 -BES docs/test_hf_patches.py
+python3 -BES docs/check_hf_patches.py --checkout "$HF_SRC" --show-order
+```
+
+기본 검사는 패치 이름·순서·바이트의 SHA-256을 확인한다. 체크아웃을 주면 `HEAD`의 Git 객체에서 대상 파일만 읽어 임시 디렉터리에 복사한다. 각 수정안에 `git apply --check`를 실행한 뒤 그 복사본에 차례로 적용하고 전후 파일 해시도 비교한다. 작업 중인 파일과 인덱스를 수정하지 않는다. 모르는 커밋이면 중단한다. 이 명령은 아래 빌드와 테스트를 대신 실행하지 않는다.
+
+실물 검증에는 위 순서로 수정안을 적용한 **별도 사본**과 그 소스로 다시 빌드한 Rust 확장 및 Python 클라이언트를 썼다. 다른 버전의 설치본을 가져오지 않도록 `kernels.__file__`과 `kernels._rust.__file__`을 확인한다. `KREW_REPO`는 이 저장소의 절대 경로다. `--offline`은 Cargo의 캐시가 있을 때 사용한다. 아래 명령은 사본의 루트에서 Bash로 실행한다.
+
+```bash
+cargo test --locked --offline -p hf-kernel-builder --bin kernel-builder --test tvm_ffi_dependencies
+cargo test --locked --offline -p kernels-common --lib
+python -B -c 'import kernels, kernels._rust; print(kernels.__file__, kernels._rust.__file__)'
+cases=(kernels/tests/test_{archs,validate,cli_variants,variants,data_kernel_lock,data_config,data_metadata,data_version,data_digest,cli_benchmark}.py)
+if test -f kernels/tests/test_cli_benchmark_hub.py; then
+  cases+=(kernels/tests/test_cli_benchmark_hub.py)
+fi
+HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 CUDA_VISIBLE_DEVICES="" python -B -m pytest -q "${cases[@]}" -k 'not test_get_variants'
+python -B "$KREW_REPO/docs/check_hf_bitwise.py"
+python -B "$KREW_REPO/docs/check_hf_bitwise.py" --cuda
+```
+
+공개 `kernels-community/relu`를 읽는 항목과 GPU 전용 항목은 따로 실행했다. 로컬 캐시의 영향을 피하려면 새 `HF_HOME`과 `KERNELS_CACHE`를 지정한다. 시험 환경은 AArch64, Python 3.12, Torch 2.14.1+cu130, `datasets` 5.2.0이다.
+
+```bash
+HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python -B -m pytest -q kernels/tests/test_variants.py::test_get_variants
+HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python -B -m pytest -q -m cuda_only kernels/tests/test_{archs,cli_benchmark}.py
+```

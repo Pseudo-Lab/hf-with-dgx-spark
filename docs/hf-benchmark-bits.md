@@ -141,3 +141,7 @@ python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --projections --runs "$RUN"
 > On GB10 we test kernels that must reproduce BF16 outputs exactly. The current CLI accepts 1.0 versus 1.0078125. Moving a stricter comparison into a timed reference also changes the measurement. Would a class attribute be a suitable way to request an exact comparison before timing? Would you prefer a comparison hook?
 >
 > This investigation and local prototype used an AI coding assistant. A focused reproduction prompt is “Add an opt-in bitwise check to kernels benchmark. Keep the current allclose behavior by default. Compare logical elements outside the timer, cover one BF16 ULP, signed zero, NaN payloads and noncontiguous views, and demonstrate that default workloads still pass.”
+
+## 모든 BF16 패턴과 한 비트 오류 검사
+
+[입력 생성과 오류 주입](check_hf_bitwise.py)으로 BF16의 65,536개 표현을 한 배열에 넣었다. 별도 저장소의 복사본은 통과하고, 전치된 배열에서 원소 하나의 비트 하나만 뒤집은 496건은 모두 거부했다. [세 버전에서 함께 사용한 수정안과 재현 명령](hf-patches.md)에 CPU와 GB10의 검사 범위를 정리했다.

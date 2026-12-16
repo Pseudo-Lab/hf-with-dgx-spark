@@ -73,6 +73,8 @@ python -IB docs/check_hf_layer.py --model "$CKPT" --out "$NEW_RECORD" --git
 
 ## 직접 만든 커널과 공통 도구 개선의 기여 경로
 
+[세 사람이 나눠 확인할 수정안과 버전별 결과](hf-patches.md)에서 0.19.1과 개발판 두 커밋에 적용할 순서와 확인 방법을 정리했다.
+
 [TVM FFI 휠과 Rust CUDA 빌드](hf-tvm-rust.md)에서 패키지 의존성, 로더 위치, 링크 순서와 로컬 설치 문제를 재현했다. 두 버전의 빌더를 수정한 사본에서 CPU 예제 네 개를 각각 새 환경에 설치하고 출력 비트를 확인했다.
 
 [Hugging Face의 기여 지침](https://github.com/huggingface/kernels/blob/main/CONTRIBUTING.md)에 따라 공통 도구 변경은 먼저 문제를 재현한 이슈로 논의하고 유지보수자의 범위 동의와 기여자 등록 절차를 확인한다. 이 저장소에는 검토용 패치와 재현 결과만 두었다. HF 이슈, PR, 커널, 측정 데이터셋을 외부에 등록하지 않았다.

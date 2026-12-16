@@ -80,3 +80,28 @@ def test_pairing_both_orders_and_tasks(idle):
     paths = [x for x in svg.iter() if x.attrib.get("stroke-width") == "2.8"]
     assert len(paths) == 8
     assert "nan" not in result["progress.svg"].lower()
+
+
+def test_compact_comparison_uses_abba_midpoint():
+    runs = []
+    for step, key in enumerate("ABBA"):
+        seq = (BASE if key == "A" else NEW) if step < 2 else BASE[::-1]
+        runs.append(
+            {
+                "method": key,
+                "step": step,
+                "times": {t: {"items": seq} for t in q.check.SPLITS},
+            }
+        )
+    data = {"runs": runs}
+    result = q.outputs(data, LABELS, idle=False, compact=True)
+    assert len(list(csv.DictReader(io.StringIO(result["progress.csv"])))) == 8
+    pairs = list(csv.DictReader(io.StringIO(result["latency-change.csv"])))
+    assert len(pairs) == 4 and {p["change"] for p in pairs} == {"AB"}
+    for row in pairs:
+        assert row["last_tied"] == ("3" if row["order"] == "reverse" else "1")
+    assert "폭 50 유지" in result["progress.svg"]
+    with pytest.raises(ValueError, match="schedule"):
+        q.outputs(data, LABELS, idle=False)
+    with pytest.raises(ValueError, match="Incompatible"):
+        q.outputs(data, LABELS, idle=True, compact=True)
