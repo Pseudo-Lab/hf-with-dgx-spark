@@ -118,6 +118,8 @@ CHECKS = (
     (LOWBIT, "dash_check.py", "--git", "--series"),
     (LOWBIT, "refill_check.py", "--git"),
     (LOWBIT, "queue_progress.py", "--git"),
+    (LOWBIT, "dash_check.py", "--git", "--double"),
+    (LOWBIT, "dash_chart.py", None),
 )
 
 
