@@ -61,6 +61,8 @@
 
 [128개 요청의 전문가 가중치 공유](reports/qwen4-gb10/tiled-experts.md#128개-동시-요청에서-가중치-공유를-늘린-효과)를 8개에서 32개로 늘리자 합산 디코딩은 **264.68 → 292.49토큰/초(+10.51%)**, 첫 토큰 포함 처리량은 172.32 → 183.95토큰/초(+6.75%)였습니다. 한 요청당 디코딩은 2.29토큰/초입니다.
 
+[첫 토큰 대기 시간](reports/qwen4-gb10/prefill-order.md)은 128개를 한꺼번에 처리할 때 프리필 순서와 마지막 투영을 바꿔 16.83 → 14.14초로 줄었습니다. 이어 [잔차 혼합 81쌍](reports/qwen4-gb10/residual-mixer.md)을 따로 비교한 실험에서는 합산 디코딩이 **313.02 → 325.21토큰/초(+3.89%)**, 첫 토큰 포함 처리량은 205.05 → 210.34토큰/초(+2.58%)였습니다. 한 요청당 디코딩은 2.54토큰/초입니다. [한 조건씩 바꾼 여섯 실험](reports/qwen4-gb10/batch128.md)에서는 그래프 준비 비용도 함께 비교했습니다.
+
 독립 요청은 [최대 128개](kernels/gb10-qwen4-lowbit/REQUESTS.md#무손실-전문가로-17128개-묶기)까지 함께 처리할 수 있습니다. [16개와 64개로 나눠 실행한 81개 응답](reports/qwen4-gb10/many-plan.md#64개와-나머지-17개의-실제-실행-확인)의 생성 ID 1,246개가 같았습니다. 프롬프트 처리 시간, 첫 토큰 이후 속도, 동시 요청의 합산 처리량을 [각각 대조](reports/qwen4-gb10/concurrency-plan.md)합니다. `--mtp-auto --rust-draft`는 다음 토큰을 제안할 때만 부호 1비트를 사용합니다. 제안이 틀리면 무손실 모델이 고른 토큰을 내보내고 그 위치까지의 상태를 보존합니다. `--screen-head`는 전체 점수 배열을 반환하지 않는 그리디 전용 옵션입니다.
 
 한 요청에서 [숫자가 바뀌며 반복되는 코드와 표](reports/qwen4-gb10/double-suffix.md#두-구간을-연결한-결과)는 `--double-suffix`로 31개까지 제안할 수 있습니다. 코드 한 문항에서는 15개까지 제안할 때의 182.97토큰/초가 **204.20토큰/초**로 올랐습니다. 첫 토큰 대기를 포함하면 184.82토큰/초입니다. 한국어 표는 디코딩이 10.74% 빨라졌고 산문과 한국어 설명에서는 이득이 없었습니다.
@@ -72,6 +74,8 @@
 [반복을 유도한 별도 코드 입력](reports/qwen4-gb10/wide-suffix.md#15개-제안이-실제로-쓰인-문항)에서는 `--wide-suffix`를 켜서 초당 176.53토큰을 얻었습니다. 7개까지 제안할 때의 139.41토큰보다 26.63% 빠릅니다. 일반 산문에서는 이 규칙을 쓸 구간이 없었습니다. [긴 프롬프트의 첫 토큰 시간](reports/qwen4-gb10/prefill-latency-plan.md)과 [64개 요청의 전체 처리량](reports/qwen4-gb10/many-plan.md)도 따로 측정했습니다.
 
 ### 캘리브레이션 없는 저비트 실험
+
+[평균 3.9922비트인 W3 H16 모델](reports/qwen4-gb10/parity-model.md)의 [전문가 투영만 CUDA Rust로 바꿔](reports/qwen4-gb10/h16-mma.md) 128토큰을 생성할 때 한국어 입력에서 34.59%, 코드 입력에서 34.81% 빨라졌습니다. 한국어 개발 문항 250개의 출력과 로짓이 기존 H16 경로와 일치했습니다. [한 파일로 네 경로를 비교하는 방법](kernels/gb10-qwen4-lowbit/H16.md)을 제공합니다.
 
 [450문항에서 정답 하나를 얻기까지 걸린 시간](reports/qwen4-gb10/answer-time.md) · [11개 경로에 동일한 450개 입력을 준 결과](reports/qwen4-gb10/answer-changes.md) · [한 대에서 비교한 속도와 정답 수](reports/qwen4-gb10/matchup.md) · [3·4비트 예산과 답변 품질](reports/qwen4-gb10/quantization.md) · [가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
 

@@ -1,0 +1,526 @@
+{
+  "revision": "34d890fc3738c1c09389ac7e5efda1028fea4cb8",
+  "runner_sha256": "a3ffadb0e33c3d4cdb720163a86512d827c7bb7799b753d4c3aced15e22c691c",
+  "cli_sha256": {
+    "stock": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+    "bits": "a8d70a1106adcd336e9912781251a340be2b0501842063a08dbfde7087556ef6",
+    "guard": "27bd89a82a00008275843a30b93b38db77cc6bde93031d95e0992b6f3d50e9ec",
+    "both": "20ce22790491f49e674d55cb817a41b70606355c3a558e0b44ec70dd250d95c1"
+  },
+  "runs": {
+    "stock": {
+      "device": "NVIDIA GB10",
+      "torch": "2.14.1+cu130",
+      "calls": 10,
+      "records": [
+        {
+          "fault": "none",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "none",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": false
+        },
+        {
+          "fault": "ulp",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "ulp",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": false,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        }
+      ]
+    },
+    "bits": {
+      "device": "NVIDIA GB10",
+      "torch": "2.14.1+cu130",
+      "calls": 10,
+      "records": [
+        {
+          "fault": "none",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "none",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": false
+        },
+        {
+          "fault": "ulp",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "ulp",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": false,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "none",
+          "shared": false,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "none",
+          "shared": true,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": true,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": false
+        },
+        {
+          "fault": "ulp",
+          "shared": false,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "ulp",
+          "shared": true,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": false,
+          "graph": true,
+          "exact": true,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": true,
+          "graph": true,
+          "exact": true,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": false,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        }
+      ]
+    },
+    "guard": {
+      "device": "NVIDIA GB10",
+      "torch": "2.14.1+cu130",
+      "calls": 10,
+      "records": [
+        {
+          "fault": "none",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "none",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": true
+        },
+        {
+          "fault": "large",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": true
+        },
+        {
+          "fault": "ulp",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "ulp",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": false,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        }
+      ]
+    },
+    "both": {
+      "device": "NVIDIA GB10",
+      "torch": "2.14.1+cu130",
+      "calls": 10,
+      "records": [
+        {
+          "fault": "none",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "none",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": true
+        },
+        {
+          "fault": "large",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": true
+        },
+        {
+          "fault": "ulp",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "ulp",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": false,
+          "graph": true,
+          "exact": false,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "zero",
+          "shared": true,
+          "graph": true,
+          "exact": false,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": false,
+          "exact": false,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "none",
+          "shared": false,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "none",
+          "shared": true,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": true
+        },
+        {
+          "fault": "large",
+          "shared": true,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3fa0",
+          "rejected": true
+        },
+        {
+          "fault": "ulp",
+          "shared": false,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": true
+        },
+        {
+          "fault": "ulp",
+          "shared": true,
+          "graph": true,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f81",
+          "rejected": true
+        },
+        {
+          "fault": "zero",
+          "shared": false,
+          "graph": true,
+          "exact": true,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": true
+        },
+        {
+          "fault": "zero",
+          "shared": true,
+          "graph": true,
+          "exact": true,
+          "expected": "0000",
+          "observed": "8000",
+          "rejected": true
+        },
+        {
+          "fault": "large",
+          "shared": false,
+          "graph": false,
+          "exact": true,
+          "expected": "3f80",
+          "observed": "3f80",
+          "rejected": false
+        }
+      ]
+    }
+  }
+}
