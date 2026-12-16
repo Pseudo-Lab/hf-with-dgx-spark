@@ -131,6 +131,9 @@ def _check(device, bits, group, compact, fragments=False, trellis=False):
                         len(counts), k, device=device, dtype=torch.float32
                     )
                     w = trellis_pack(w, bits, group, prior)
+                    # Both signs are legal in the FP16 scale slot of a
+                    # trellis cache, including across a 128-value panel.
+                    w.scale.view(-1)[::2].neg_()
                 else:
                     w = pack(w, bits, group=group, compact=compact)
                 ref = w.reference()

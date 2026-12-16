@@ -108,3 +108,27 @@ def test_reserved_development_prefix():
     b[32]["block"] = 0
     with pytest.raises(ValueError, match="alignment"):
         qc.subsets(a, b)
+
+
+@pytest.mark.parametrize("profile", tuple(plans.SIGNED))
+def test_signed_budget(profile):
+    base = plans.SIGNED[profile]
+    assert (base, profile) in qc.CONTRASTS
+    source = qc.ev.OUT / "moment-costs.json"
+    if not source.is_file():
+        pytest.skip("Needs the recorded analytical allocation")
+    original, budget = plans.layout(base, source.parent)
+    expected, cost = plans.layout(profile, source.parent)
+    assert cost == budget and expected == dict(original, signed_scales=True)
+    options = {
+        "quality": {"kmmlu": [], "checks": []},
+        "profile": base,
+        "options": original,
+        "storage": budget,
+        "model_bytes": budget["model_bytes"] + 280,
+    }
+    changed = dict(options, profile=profile, options=dict(expected, group=32))
+    with pytest.raises(ValueError, match="signed-scale control"):
+        qc.compare(options, changed, [], [])
+    with pytest.raises(ValueError, match="signed-scale control"):
+        qc.compare(options, dict(changed, options=expected, model_bytes=0), [], [])

@@ -257,6 +257,66 @@ def _balanced(scale, ratio):
     return s.clamp_max(65504).half().reshape_as(scale)
 
 
+def _panel_error(x, col, prior, group, book, bits, codes):
+    """Score exactly the stored scale, decoded BF16 and every linked path."""
+    lo, hi, scale = codes
+    y = _decode(_unpack(lo, hi, bits), book, bits)
+    if col is not None:
+        y = _rows(y)
+    y = (y.view(-1, group) * scale.float()[:, None]).reshape_as(x)
+    if col is not None:
+        y = y * col
+    delta = x.float() - y.bfloat16().float()
+    if prior is not None:
+        delta = delta * prior
+    return delta.view(-1, 128).square().sum(-1)
+
+
+def _choose(x, col, prior, group, initial, book, bits, *, signed_scales):
+    """Keep the original quantizer among the choices, including RMS correction.
+
+    Reflection uses the same positive Viterbi solver on -x. The sign
+    travels in the existing FP16 scale. Wider starts are only used for
+    expert matrices. Selection is by whole, independently decodable
+    128-value panel. No scale or symbol changes after the comparison.
+    """
+
+    def candidate(target, scale, negative):
+        lo, hi, s, ratio = _fit(target, col, prior, group, scale, book, bits)
+        final = _balanced(s, ratio)
+        return lo, hi, (-final if negative else final)
+
+    result = candidate(x, initial, False)
+    if not signed_scales:
+        return result
+
+    def loss(record):
+        return _panel_error(x, col, prior, group, book, bits, record)
+
+    best = loss(result)
+    reflected = -x
+    # Use round-to-nearest FP16 after widening the original FP16 RMS.
+    starts = (
+        (initial,)
+        if col is None
+        else (initial, (initial.float() * 1.5).clamp_max(65504).half())
+    )
+    for i, scale in enumerate(starts):
+        for neg in (True,) if i == 0 else (False, True):
+            trial = candidate(reflected if neg else x, scale, neg)
+            scores = loss(trial)
+            take = scores < best
+            best = torch.minimum(best, scores)
+            rows = take if col is None else take.repeat_interleave(4)
+            lo, hi, s = result
+            lo = torch.where(rows[:, None], trial[0], lo)
+            if bits == 3:
+                hi = torch.where(rows[:, None], trial[1], hi)
+            s = torch.where(take.repeat_interleave(128 // group), trial[2], s)
+            result = lo, hi, s
+    return result
+
+
 def _book(bits, device):
     return torch.tensor(BOOKS[bits], device=device, dtype=torch.float16)
 
@@ -308,10 +368,11 @@ class Expert(Packed):
 
 
 @torch.no_grad()
-def pack(weight, bits, group, prior):
+def pack(weight, bits, group, prior, *, signed_scales=False):
     n, m, k = weight.shape
     if (
-        not weight.is_cuda
+        type(signed_scales) is not bool
+        or not weight.is_cuda
         or weight.dtype != torch.bfloat16
         or weight.is_neg()
         or not weight.is_contiguous()
@@ -332,10 +393,16 @@ def pack(weight, bits, group, prior):
         col = _columns(x, group, 3)
         z = x.float() / col[:, None].float()
         scale = z.reshape(-1, group).square().mean(-1).sqrt().half()
-        low, high, scale, ratio = _fit(
-            x, col.float()[:, None], prior[sl, None].float(), group, scale, book, bits
+        low, high, scale = _choose(
+            x,
+            col.float()[:, None],
+            prior[sl, None].float(),
+            group,
+            scale,
+            book,
+            bits,
+            signed_scales=signed_scales,
         )
-        scale = _balanced(scale, ratio)
         # Rotate only even W3 symbols so bits 2..5 of the previous
         # pair expose the entire state to each independent warp lane.
         raw = _rows(_unpack(low, high, bits))
@@ -423,9 +490,10 @@ class Table(PackedEmbedding):
         arr = _decode(codes, self.centroids, self.bits)
         return (arr * self.scale[x, None].float()).bfloat16().view(*ids.shape, 128)
 
-    def fill(self, values, offset):
+    def fill(self, values, offset, *, signed_scales=False):
         if not (
-            values.ndim == 2
+            type(signed_scales) is bool
+            and values.ndim == 2
             and values.shape[1] == 128
             and values.dtype == torch.bfloat16
             and values.size(0) % 2 == 0
@@ -443,10 +511,16 @@ class Table(PackedEmbedding):
             if not bool(x.abs().amax() <= 64):
                 raise ValueError("Expected finite PLE values")
             scale = x.float().square().mean(1).sqrt().half()
-            low, high, scale, ratio = _fit(
-                x, None, None, 128, scale, self.centroids, self.bits
+            low, high, scale = _choose(
+                x,
+                None,
+                None,
+                128,
+                scale,
+                self.centroids,
+                self.bits,
+                signed_scales=signed_scales,
             )
-            scale = _balanced(scale, ratio)
             sl = slice(offset, offset + len(x))
             self.weight[sl].copy_(low)
             if self.bits == 3:
@@ -461,7 +535,7 @@ def qualify_table(device, bits):
     x = torch.randn(128, 128, generator=g, device=device, dtype=torch.bfloat16)
     x[0].zero_()
     candidate = Table(len(x), bits, device)
-    candidate.fill(x, 0)
+    candidate.fill(x, 0, signed_scales=True)
     ids = torch.arange(len(x), device=device)
     if not torch.equal(
         candidate(ids).view(torch.int16), candidate.reference(ids).view(torch.int16)

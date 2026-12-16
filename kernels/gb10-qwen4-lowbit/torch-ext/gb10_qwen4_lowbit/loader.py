@@ -102,10 +102,12 @@ def load_quantized(
     weighted=False,
     coupled=False,
     trellis=False,
+    signed_scales=False,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
     trellis=True uses 16-state W2/W3 experts and PLE under the channel plan.
+    signed_scales=True compares reflected paths before storing the same format.
     Conversion happens layer by layer. The source files are never modified.
     """
     return _load(
@@ -121,6 +123,7 @@ def load_quantized(
         weighted=weighted,
         coupled=coupled,
         trellis=trellis,
+        signed_scales=signed_scales,
     )
 
 
@@ -141,6 +144,7 @@ def _load(
     weighted=False,
     coupled=False,
     trellis=False,
+    signed_scales=False,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -149,6 +153,8 @@ def _load(
     if type(coupled) is not bool or (coupled and not (compact and weighted)):
         raise ValueError("Cross-channel correction needs compact, weighted experts")
     plan = [(12, 12)] * 40 if exact else layout(bits)
+    if type(signed_scales) is not bool or (signed_scales and not trellis):
+        raise ValueError("Signed scales require trellis conversion")
     if type(trellis) is not bool or (
         trellis
         and not (
@@ -206,7 +212,7 @@ def _load(
             matrices.append(
                 lossless.encode(w)
                 if exact
-                else tc.pack(w, b, group, prior)
+                else tc.pack(w, b, group, prior, signed_scales=signed_scales)
                 if trellis and b <= 3
                 else pack(
                     w,
@@ -243,7 +249,7 @@ def _load(
     elif trellis:
         table = tc.Table(ROWS, ple_bits, device)
         for i, w in enumerate(shards()):
-            table.fill(w, i * block)
+            table.fill(w, i * block, signed_scales=signed_scales)
         ple.ngram_embedding = table
     elif ple_bits is not None:
         table = PackedEmbedding(ROWS, ple_bits, device)
