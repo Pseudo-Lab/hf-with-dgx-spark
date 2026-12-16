@@ -212,6 +212,7 @@ class Stream(Decoder):
         self._wide_suffix = False
         self._series = False
         self._double_suffix = False
+        self._quad_suffix = False
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -222,6 +223,8 @@ class Stream(Decoder):
                 or type(draft.depth) is not int
                 or type(draft.adaptive) is not bool
                 or type(draft.wide_suffix) is not bool
+                or type(draft.quad_suffix) is not bool
+                or (draft.quad_suffix and not draft.double_suffix)
                 or type(draft.double_suffix) is not bool
                 or (draft.double_suffix and not draft.wide_suffix)
                 or draft.kind not in ("mtp", "dflash")
@@ -300,6 +303,8 @@ class Stream(Decoder):
 
                 _wide_ready(self)
                 widths += (32,)
+                if draft.quad_suffix:
+                    widths += (64,)
         self.blocks = {n: target.Block(self, n, cls.taps) for n in widths}
         self.block = self.blocks[widths[-1]]
         self.minimum = widths[0]
@@ -343,7 +348,7 @@ class Stream(Decoder):
             block.commit(self, take)
             _check(actual[:take], scores, "logits")
             if self.head is not None and take == width:
-                if width in (16, 32):
+                if width in (16, 32, 64):
                     # Reuse the already qualified eight-row head replays.
                     screened = self._screen(block.logits)
                     for fixed in (True, False):
@@ -408,7 +413,7 @@ class Stream(Decoder):
         return values.argmax(-1, keepdim=True)
 
     def _screen(self, z):
-        if z.size(0) == 32:
+        if z.size(0) in (32, 64):
             return torch.cat([self.head.select(part).clone() for part in z.split(8)])
         if z.size(0) == 16:
             # select(8) returns the same graph-owned tensor on every replay.
@@ -420,7 +425,7 @@ class Stream(Decoder):
             return z
         if self._only_ids:
             return self._screen(z)
-        if z.size(0) == 32:
+        if z.size(0) in (32, 64):
             return torch.cat(
                 [target._linear(self.model.lm_head, part) for part in z.split(16)]
             )
@@ -436,7 +441,9 @@ class Stream(Decoder):
         finally:
             self._only_ids = False
 
-    def enable_suffix(self, enabled=True, *, wide=False, series=False, double=False):
+    def enable_suffix(
+        self, enabled=True, *, wide=False, series=False, double=False, quad=False
+    ):
         """Allow repeated continuations from the current response only."""
         if type(enabled) is not bool or (
             enabled
@@ -451,6 +458,9 @@ class Stream(Decoder):
             raise ValueError("Decimal fields require the 16-position suffix path")
         if type(double) is not bool or (double and not (series and 32 in self.blocks)):
             raise ValueError("Prepare and enable 32-position series verification")
+        if type(quad) is not bool or (quad and not (double and 64 in self.blocks)):
+            raise ValueError("Prepare and enable 64-position series verification")
+        self._quad_suffix = quad
         self._double_suffix = double
         self._series = series
         self._reuse_suffix = enabled
@@ -513,6 +523,9 @@ class Stream(Decoder):
                         and self.checked[-1] >= 15
                         and self.checked[-1] == self.accepted[-1]
                     )
+                    suffix.extend_again = (
+                        self._quad_suffix and suffix.extend and self.checked[-1] >= 31
+                    )
                 hint = (
                     ()
                     if suffix is None
@@ -524,7 +537,7 @@ class Stream(Decoder):
                     if (
                         self._series
                         and suffix.series
-                        and self.predictor.copied in (14, 30)
+                        and self.predictor.copied in (14, 30, 62)
                     ):
                         self.series_blocks += 1
                 self.drafted.append(drafted)
