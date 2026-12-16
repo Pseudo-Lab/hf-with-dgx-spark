@@ -1,0 +1,122 @@
+"""Compare all H16 scores and separately time the same 450 greedy responses."""
+
+import argparse
+from contextlib import ExitStack
+from pathlib import Path
+
+import kernels
+import torch
+from transformers import AutoTokenizer
+
+import accelerated
+import evidence as ev
+import h16_answers_check as check
+import h16_run as mma
+import holdout
+import record as r
+import retrieval_check
+import rust_evaluation
+import study
+
+
+@torch.inference_mode()
+def run(a):
+    output = a.out / (a.profile + ".json")
+    ev.check(not output.exists(), "Use a new output path")
+    r.setup()
+    base = ev.read(a.holdout / "reference.json")
+    control, labels = check.paired_control(a.folder, a.profile, a.records, base, True)
+    sources = [retrieval_check.source(k) for k in sorted(check.SOURCES)]
+    path = a.private / (a.profile + ".safetensors")
+    sha = study.file_hash(path)
+    ev.check(sha == control["cache"]["sha256"], "Changed H16 weights")
+    data = r.environment(sources)
+    bits = check.expert_check.PACK
+    builds = check.mma.BUILDS
+    data.update(
+        build={p.name: study.experiment.check_build(p) for p in builds},
+        control=control["verified"],
+        baseline=labels["verified"],
+        profile=a.profile,
+        method="D",
+        inputs=holdout.INPUT_SHA,
+        depth=7,
+        projection_bits=bits,
+        cache=sha,
+        screen_head=False,
+    )
+    cases = list(holdout.questions(r.q))
+    tok = AutoTokenizer.from_pretrained(
+        a.root / "tokenizer-compat", local_files_only=True
+    )
+    api, rust, att, rms = [kernels.get_local_kernel(p / "build") for p in builds]
+    model, data["load_s"] = mma.clock(lambda: api.load_cache(a.root, path))
+    study.equal(mma.inspect(model), check.mma.layout(control, False), "H16 model")
+    data["source_matrices"] = mma.decoded(api, model, independent=True)
+    _, data["prepare_s"] = mma.clock(lambda: api.prepare_(model, rust_h16=True))
+    data["storage"] = mma.inspect(model)
+    study.equal(data["storage"], check.mma.layout(control, True), "H16 permutation")
+    accelerated.release()
+    draft, data["draft_s"] = mma.clock(
+        lambda: api.load_mtp(
+            a.root, depth=7, adaptive=True, binary=rust, projection_bits=tuple(bits)
+        )
+    )
+    data["packed_layers"] = sum(
+        isinstance(m, rust.DraftVector) for m in draft.network.modules()
+    )
+    data["draft_bytes"] = draft.nbytes
+    print("prepared", data["profile"], data["draft_bytes"], flush=True)
+    start = r.clock()
+    with ExitStack() as stack:
+        with api.front.observe() as captures:
+            runner = stack.enter_context(
+                api.decoder(
+                    model,
+                    att,
+                    rms=rms,
+                    router=True,
+                    accelerated=True,
+                    draft=draft,
+                    screen_head=False,
+                    retain_prefill=True,
+                    capacity=2048,
+                )
+            )
+        data["capture_s"] = (r.clock() - start) / 1e9
+        data["calls"] = [k for k in captures if k in ("ph_up", "ph_down")]
+        data["prefill_bytes"] = runner.prefill_bytes
+        check.mma.conversion(data, False)
+        ev.check(
+            runner.head is None
+            and data["packed_layers"] == 4
+            and data["prefill_bytes"] == check.greedy_check.RESIDENT
+            and data["draft_bytes"] == check.expert_check.draft_bytes(bits),
+            "Incomplete H16 setup",
+        )
+        traces = r.runner_stamp(runner, tok)
+        study.equal(traces, control["traces"], "H16 traces and caches")
+        data["traces"] = ev.fingerprint(traces)
+        data["full"] = rust_evaluation.collect(runner, tok, cases, labels["results"], 7)
+        torch.cuda.reset_peak_memory_stats()
+        data["timed"] = rust_evaluation.time_ids(
+            runner, tok, cases, labels["results"], 7
+        )
+        data["peak"] = torch.cuda.max_memory_allocated()
+    del runner, draft
+    accelerated.release()
+    data["decoded"] = mma.decoded(api, model, independent=False)
+    study.equal(data["decoded"], data["source_matrices"], "Post-run H16 weights")
+    data["verified"] = ev.fingerprint(data)
+    summary = check.audit(data, control, labels, git=True)
+    r.save(output, data)
+    print(summary["logits"], summary["rates"]["all"], flush=True)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root", type=Path)
+    p.add_argument("profile", choices=check.PROFILES)
+    for name in ("folder", "records", "holdout", "private", "out"):
+        p.add_argument(name, type=Path)
+    run(p.parse_args())
