@@ -128,18 +128,23 @@ class AttentionProjection(Benchmark):
     seed = 745
 
     @torch.inference_mode()
-    def _setup(self, width, kind):
+    def _setup(self, width, kind, *, vectorized=False):
         self.ops = importlib.import_module(self.kernel.__name__ + ".qkv")
         shape = self.ops.EXTRA[kind]
         k = shape[-1]
         self.x = torch.randn(width, k, device=self.device, dtype=torch.bfloat16)
-        binding = self.ops.qualify(self.x.device, projections=True)
+        binding = self.ops.qualify(
+            self.x.device, projections=True, vectorized=vectorized
+        )
 
         def weight(dims, layout):
             source = torch.randn(dims, device=self.device).mul_(0.03125).bfloat16()
             source[:, 0].zero_()
             source[0, 1, 5::128] *= 2**18
-            return layout(source, binding), source.view(-1, k)
+            packed = layout(source, binding, vectorized=vectorized)
+            if packed.tiles.vectorized is not vectorized:
+                raise RuntimeError("Incorrect attention layout")
+            return packed, source.view(-1, k)
 
         self.w, self.ref = weight(shape, self.ops.Projection)
         if kind == "in_proj_z":
@@ -168,6 +173,24 @@ class AttentionProjection(Benchmark):
     def setup_output8(self):
         self._setup(8, "out_proj")
 
+    def setup_vector_joint2(self):
+        self._setup(2, "in_proj_z", vectorized=True)
+
+    def setup_vector_joint7(self):
+        self._setup(7, "in_proj_z", vectorized=True)
+
+    def setup_vector_joint16(self):
+        self._setup(16, "in_proj_z", vectorized=True)
+
+    def setup_vector_query3(self):
+        self._setup(3, "q_proj", vectorized=True)
+
+    def setup_vector_output1(self):
+        self._setup(1, "out_proj", vectorized=True)
+
+    def setup_vector_output8(self):
+        self._setup(8, "o_proj", vectorized=True)
+
     @torch.inference_mode()
     def benchmark_joint3(self):
         # The CLI verifies one tensor. Include the copy on both sides.
@@ -191,6 +214,119 @@ class AttentionProjection(Benchmark):
     verify_joint7 = verify_joint16 = verify_joint3
     benchmark_output1 = benchmark_output8 = benchmark_query3
     verify_output1 = verify_output8 = verify_query3
+    benchmark_vector_joint2 = benchmark_vector_joint7 = benchmark_vector_joint16 = (
+        benchmark_joint3
+    )
+    verify_vector_joint2 = verify_vector_joint7 = verify_vector_joint16 = verify_joint3
+    benchmark_vector_output1 = benchmark_vector_output8 = benchmark_vector_query3 = (
+        benchmark_query3
+    )
+    verify_vector_output1 = verify_vector_output8 = verify_vector_query3 = verify_query3
+
+
+class PairedExperts(Benchmark):
+    """Seven rows, with both shared and private expert assignments."""
+
+    bitwise_verification = True
+    seed = 917
+
+    @torch.inference_mode()
+    def _setup(self, up, vectorized):
+        # Use all 256 experts. A smaller test table checks indices on the host.
+        m, k = (1024, 2048) if up else (2048, 512)
+        mod = importlib.import_module(self.kernel.__name__ + ".exponent")
+        raw = torch.randn(256, m, k, device=self.device).mul_(0.015625).bfloat16()
+        raw[0, 0].zero_()
+        raw[255, 1, ::4] *= 2**18
+        self.ids = torch.tensor(
+            [[255, 0, 1, 2, 3, 4 + i, 16 + i, 32 + i] for i in range(7)],
+            dtype=torch.long,
+            device=self.device,
+        )
+        self.x = torch.randn(7 if up else 56, k, dtype=raw.dtype, device=self.device)
+        self.ref_x = self.x.repeat_interleave(8, 0) if up else self.x
+        self.ref_w = raw[self.ids.flatten()]
+        settings = {"paired": True, "vectorized": vectorized}
+        binding = mod.qualify(raw.device, **settings)
+        self.w = mod.Exponents(raw, binding, **settings)
+        if not self.w.paired or self.w.vectorized is not vectorized:
+            raise RuntimeError("Incorrect expert layout")
+        self.benchmark_up7()
+        _check_projection(self.out, self.verify_up7())
+
+    def setup_up7(self):
+        self._setup(True, False)
+
+    def setup_down7(self):
+        self._setup(False, False)
+
+    def setup_vector_up7(self):
+        self._setup(True, True)
+
+    def setup_vector_down7(self):
+        self._setup(False, True)
+
+    @torch.inference_mode()
+    def benchmark_up7(self):
+        self.out = self.w.project(self.x, self.ids)
+
+    @torch.inference_mode()
+    def verify_up7(self):
+        return torch.bmm(self.ref_w, self.ref_x[:, :, None]).squeeze(-1)
+
+    benchmark_down7 = benchmark_vector_up7 = benchmark_vector_down7 = benchmark_up7
+    verify_down7 = verify_vector_up7 = verify_vector_down7 = verify_up7
+
+
+class LiveRows(Benchmark):
+    """Every one of the nine fields per expert assignment must match."""
+
+    bitwise_verification = True
+    seed = 617
+
+    @torch.inference_mode()
+    def _setup(self, active):
+        rows = [[255, 0, 1, 2, 3, i + 4, i + 68, i + 132] for i in range(64)]
+        # Encode bit 63 in a signed device word without an out-of-range cast.
+        bits = sum(1 << i for i in active)
+        self.live = torch.tensor(
+            [bits - (1 << 64) if bits >= (1 << 63) else bits],
+            device=self.device,
+            dtype=torch.int64,
+        )
+        self.ids = torch.tensor(rows, device=self.device, dtype=torch.long)
+        self.binding = self.kernel.front.qualify(self.ids.device)
+        jobs = [[-1] * 9 for _ in range(64 * 8)]
+        by_expert = {}
+        for i in active:
+            for j, key in enumerate(rows[i]):
+                by_expert.setdefault(key, []).append(i * 8 + j)
+        for key, places in by_expert.items():
+            for start in range(0, len(places), 8):
+                chunk = places[start : start + 8]
+                jobs[chunk[0]][: 1 + len(chunk)] = [key, *chunk]
+        self.reference = torch.tensor(jobs, device=self.device, dtype=torch.int32)
+        self.benchmark_mixed64()
+        if self.out.dtype != self.reference.dtype or not torch.equal(
+            self.out, self.reference
+        ):
+            raise RuntimeError("Wrong live row mapping")
+
+    def setup_mixed64(self):
+        self._setup([i for i in range(64) if i % 3 == 1 or i == 63])
+
+    def setup_last64(self):
+        self._setup([63])
+
+    @torch.inference_mode()
+    def benchmark_mixed64(self):
+        self.out = self.kernel.front._gather(self.binding, self.ids, self.live)
+
+    def verify_mixed64(self):
+        return self.reference
+
+    benchmark_last64 = benchmark_mixed64
+    verify_last64 = verify_mixed64
 
 
 class SharedProjection(Benchmark):

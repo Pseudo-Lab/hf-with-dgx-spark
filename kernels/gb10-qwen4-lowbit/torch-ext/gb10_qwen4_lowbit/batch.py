@@ -2,7 +2,7 @@
 
 Only dense projections, expert projections and their pointwise operations
 may see consecutive request rows. Attention, convolution and positional
-state remain disjoint. Prefill deliberately uses the single-prompt path.
+state remain disjoint. Optional grouped prefill shares routed experts only.
 """
 
 from threading import get_ident
@@ -10,7 +10,7 @@ from time import perf_counter_ns
 
 import torch
 
-from . import lexical, moe, pairs, small, target
+from . import lexical, moe, pairs, prefill_group, small, target
 from .checks import _CAPTURING
 from .decoder import Decoder
 from .qkv import Projection, joint
@@ -145,6 +145,7 @@ def _body(group):
                 runner.tables,
                 runner.front,
                 runner.gate_kv,
+                group._live,
             )
         values = [
             small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
@@ -306,14 +307,30 @@ def _wide_ready(runner):
         )
 
 
+def _mask(active):
+    """Signed storage for one bit per row, including the high bit of row 63."""
+    bits = sum(1 << j for j, running in enumerate(active) if running)
+    return bits - (1 << 64) if bits & (1 << 63) else bits
+
+
 class Batch:
     """Use inside the parent accelerated decoder's context, on its owning stream."""
 
-    def __init__(self, runner, width, *, combine_experts=True):
+    _live = None
+    prefill_group = 1
+    _prefill_qualified = False
+    _mask_value = None
+    _mask_trace = None
+
+    def __init__(self, runner, width, *, combine_experts=True, skip_idle=False):
         groups, self.stripes = _layout(width)
         # The internal control keeps four ordinary routers in a 64-slot graph.
         if type(combine_experts) is not bool:
             raise ValueError("Expected a Boolean expert grouping switch")
+        if type(skip_idle) is not bool or (
+            skip_idle and (width <= 16 or not combine_experts)
+        ):
+            raise ValueError("Skipping idle experts needs the 17..64 slot Rust router")
         self.combine_experts = combine_experts
         self.part_sizes = tuple(s.stop - s.start for s in groups)
         _available(runner)
@@ -322,6 +339,14 @@ class Batch:
         self.runner = runner
         self.width = width
         device = runner.device
+        if skip_idle:
+            from . import front
+
+            if not front._check_live(runner.front, device):
+                raise RuntimeError("Live expert planner failed its slot check")
+            # Fixed address captured by all layers of the graph. Only the
+            # owning stream updates it, before the corresponding replay.
+            self._live = torch.full((1,), -1, dtype=torch.int64, device=device)
         self.positions = torch.zeros(width, device=device, dtype=torch.int64)
         self.tokens = (torch.arange(width, device=device) * 113 + 705).reshape(width, 1)
         seeds = [
@@ -352,6 +377,17 @@ class Batch:
                     runner.head.prepare(self.output[span])
         self._preflight(seeds)
         self.arrivals = []
+        self.events = []
+        self.queue_steps = 0
+
+    def _sync_live(self, active):
+        if self._live is not None:
+            value = _mask(active)
+            if self._mask_trace is not None:
+                self._mask_trace.append(value)
+            if value != self._mask_value:
+                self._live.fill_(value)
+                self._mask_value = value
 
     def _score(self, full):
         runner = self.runner
@@ -390,10 +426,23 @@ class Batch:
                     raise RuntimeError("Cache layout changed")
                 _check(got, want, name)
 
+    def set_prefill_group(self, width=1):
+        """Pack routing jobs across up to width prompts at admission time."""
+        if type(width) is not int or not 1 <= width <= 16:
+            raise ValueError("Use a prefill group of 1..16 requests")
+        _available(self.runner)
+        if width > 1:
+            _wide_ready(self.runner)
+            if not self._prefill_qualified:
+                prefill_group.qualify(self)
+                self._prefill_qualified = True
+        self.prefill_group = width
+        return self
+
     def generate(self, prompts, count, *, fixed=False, output_logits=False):
         """Return generated IDs and optional per-request BF16 logits.
 
-        Prefill each unpadded prompt in isolation. Stopped requests contribute
+        Prefill unpadded prompts with private state. Stopped requests contribute
         no further outputs. Later writes to those private scratch slots are
         discarded. All slots are reloaded at the next call.
         """
@@ -411,18 +460,16 @@ class Batch:
     def _run(self, prompts, count, fixed, save):
         r = self.runner
         self.arrivals = []
-        initial = []
-        for a, x in zip(self.slots, prompts, strict=True):
-            z = r._prefill(x)
-            a._load(z.cache, x.size(1))
-            initial.append(z.logits)
-            del z
+        self.events = []
+        self.queue_steps = 0
+        initial = list(prefill_group.load(self, range(self.width), prompts))
         out = [[] for _ in self.slots]
         recorded = [[] for _ in self.slots]
         active = [True] * self.width
         scores = torch.cat(initial)
         for i in range(count):
             if i:
+                self._sync_live(active)
                 self.graph.replay()
                 scores = self._score(save)
                 for s in self.slots:
@@ -443,3 +490,37 @@ class Batch:
             if not any(active):
                 break
         return out, recorded
+
+    @torch.inference_mode()
+    def generate_queue(self, prompts, count, *, output_logits=False):
+        """Greedy, natural EOS with one shared per-request output limit.
+
+        Supply at least one prompt per slot. Each newly vacant slot takes
+        the next prompt in input order. The two returned lists follow the
+        original order, regardless of completion order. As for generate(),
+        requesting logits retains all valid vocabulary rows on the device.
+        events stores the slot, decode steps and perf_counter_ns times of
+        admission, first token and last token for each request.
+        """
+        from . import refill
+
+        r = self.runner
+        _available(r)
+        if (
+            type(output_logits) is not bool
+            or r.capacity != 2048
+            or not isinstance(prompts, (list, tuple))
+            or len(prompts) < self.width
+        ):
+            raise ValueError(
+                "Use the 2048-slot cache, at least one prompt per slot and a Boolean logits flag"
+            )
+        _check_prompts(prompts, len(prompts), count, r.device, r.capacity)
+        self.events = []
+        self.queue_steps = 0
+        self.arrivals = []
+        r.busy = True
+        try:
+            return refill.run(self, prompts, count, output_logits)
+        finally:
+            r.busy = False

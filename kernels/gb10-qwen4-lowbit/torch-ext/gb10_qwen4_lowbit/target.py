@@ -130,7 +130,13 @@ def forward(runner, ids, taps=()):
             z = _recurrent(runner, layer.linear_attn, i, y, undo, pending)
         x = small.join(x, z, f)
         y, f = _residual(att, layer.mlp_hyper_connection, x, runner.tables)
-        z = moe.block(layer.mlp, y, runner.tables, runner.gate_kv)
+        z = moe.block(
+            layer.mlp,
+            y,
+            runner.tables,
+            runner.gate_kv,
+            binding=runner.front if n == 16 else None,
+        )
         x = small.join(x, z, f)
     top, _ = _residual(att, runner.text.hyper_connection_mixer, x, runner.tables)
     # The optional greedy head runs after replay. Logit requests must
@@ -163,8 +169,11 @@ def _commit(runner, snapshots, pending, width, take):
 
 class Block:
     def __init__(self, runner, width, taps):
-        if not 2 <= width <= 8:
-            raise ValueError("Block width must be 2 to 8")
+        if not (
+            2 <= width <= 8
+            or (width == 16 and runner.capacity == 2048 and runner.front is not None)
+        ):
+            raise ValueError("Use 2..8 positions or the 16-position GB10 suffix path")
         self.runner = runner
         self.width = width
         self.tokens = torch.ones((width, 1), device=runner.device, dtype=torch.long)

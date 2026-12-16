@@ -67,21 +67,54 @@ pub unsafe extern "ptx-kernel" fn gather_jobs(labels: *const u64, out: *mut i32)
 /// per block. Input and output storage may not alias.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn gather_many(labels: *const u64, out: *mut i32) {
+    schedule::<false>(labels, out, u64::MAX);
+}
+
+/// Keep only requests whose bit is set. This is a separate entry point
+/// so unmasked batches keep their existing loop and memory accesses.
+/// The mask is identical for all warps in a layer and all 40 layers.
+///
+/// # Safety
+/// See gather_many. The additional aligned eight bytes must contain a
+/// single immutable mask. Bit 63 represents the last request of width 64.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn gather_live(
+    labels: *const u64,
+    out: *mut i32,
+    active: *const u64,
+) {
+    schedule::<true>(labels, out, ld(active, 0));
+}
+
+#[inline(always)]
+fn enabled<const MASK: bool>(mask: u64, slot: u32) -> bool {
+    !MASK || (mask >> (slot / 8)) & 1 != 0
+}
+
+#[inline(always)]
+unsafe fn schedule<const MASK: bool>(labels: *const u64, out: *mut i32, mask: u64) {
     let slot = _block_idx_x();
     let n = _grid_dim_x();
     let lane = _thread_idx_x();
-    let expert = ld(labels, slot);
     let dest = out.add((slot * 9) as usize);
+    // A whole warp owns one expert slot. This return is warp-uniform.
+    if !enabled::<MASK>(mask, slot) {
+        if lane < 9 {
+            *dest.add(lane as usize) = -1;
+        }
+        return;
+    }
+    let expert = ld(labels, slot);
     let mut before = 0;
     let mut pos = lane;
     let start = slot & !31;
     while pos < start {
-        before += ballot(ld(labels, pos) == expert).count_ones();
+        before += ballot(enabled::<MASK>(mask, pos) && ld(labels, pos) == expert).count_ones();
         pos += 32;
     }
     // The loop count and decision to stop are shared by all lanes.
     // Mask the last partial stripe even when a slot is active.
-    let mut votes = ballot(pos < n && ld(labels, pos) == expert);
+    let mut votes = ballot(pos < n && enabled::<MASK>(mask, pos) && ld(labels, pos) == expert);
     let lower = (1u32 << (slot % 32)) - 1;
     before += (votes & lower).count_ones();
     votes &= !lower;
@@ -102,7 +135,7 @@ pub unsafe extern "ptx-kernel" fn gather_many(labels: *const u64, out: *mut i32)
             if used >= 8 || pos / 32 * 32 >= n {
                 break;
             }
-            votes = ballot(pos < n && ld(labels, pos) == expert);
+            votes = ballot(pos < n && enabled::<MASK>(mask, pos) && ld(labels, pos) == expert);
         }
     }
     if lane < 8 && lane >= used {

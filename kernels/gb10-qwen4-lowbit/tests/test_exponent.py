@@ -13,7 +13,7 @@ def load(api, device):
     return exp, binding
 
 
-def components(raw):
+def components(raw, *, paired=False):
     # Independent PyTorch encoder. Inspect the Rust buffers, not just the
     # result of composing the Rust packer and unpacker.
     k = raw.size(-1)
@@ -46,7 +46,112 @@ def components(raw):
         ),
         2,
     )
-    return lo, torch.cat((high.view(-1, 6, 32), payload[:, None]), 1), direct
+    planes = torch.cat((high.view(-1, 6, 32), payload[:, None]), 1)
+    if paired:
+        return join_pairs(lo, planes, direct, rare.reshape(-1, 128).sum(-1))
+    return lo, planes, direct
+
+
+def reverse_bits(v):
+    # Unroll the mathematical definition, independent of PTX brev.
+    bits = torch.arange(32, dtype=torch.int64, device=v.device)
+    return ((((v.long()[..., None] >> bits) & 1) << (31 - bits)).sum(-1)).int()
+
+
+def join_pairs(low, high, direct, counts):
+    left, right = high[:, 6].reshape(-1, 2).unbind(-1)
+    hooks = high[:, 6].reshape(-1, 2)
+    tags = left | reverse_bits(right)
+
+    def marker(v):
+        return v >> 24 == -1
+
+    bad = (
+        marker(left)
+        | marker(right)
+        | marker(tags)
+        | marker(reverse_bits(tags))
+        | (counts > 8)
+    )
+    extra = hooks[bad].clone()
+    lines = (len(extra) + 7) // 8
+    extra[marker(extra)] += lines
+    words = high.new_zeros((lines, 16))
+    words.view(-1)[: extra.numel()] = extra.flatten()
+    tags[bad] = -(1 << 24) + torch.arange(
+        len(extra), device=tags.device, dtype=torch.int32
+    )
+    paired = torch.cat((high[:, :6].reshape(-1, 384), tags.view(-1, 32)), dim=1)
+    side = torch.cat((words, direct.view(torch.int32).reshape(-1, 16)))
+    return low, paired, side, len(extra)
+
+
+def test_decode_pair_markers():
+    # CPU-only, 32 pairs. Both words may look empty when the digits
+    # are all zero. Counts still force an overflow. Check the collisions
+    # at the high byte and at the reversed high byte separately.
+    high = torch.zeros((2, 7, 32), dtype=torch.int32)
+    high[0, 6, :12] = torch.tensor(
+        [0, 0, 0, 0xFF, 0xFF, 0, -(1 << 24), 0, 0x12, 0x34, 1, 0]
+    )
+    counts = torch.zeros(32, dtype=torch.int64)
+    counts[:6] = torch.tensor([9, 2, 2, 1, 4, 1])
+    direct = torch.arange(64, dtype=torch.uint8).view(1, 64)
+    _, codes, side, count = join_pairs(None, high, direct, counts)
+    assert count == 4
+    assert codes[0, 384:388].tolist() == [-(1 << 24) + i for i in range(4)]
+    assert codes[0, 388:390].tolist() == [0x2C000012, 1]
+    assert side[0].tolist() == [0, 0, 0, 255, 255, 0, -(1 << 24) + 1, 0] + [0] * 8
+    assert torch.equal(side[1].view(torch.uint8), direct[0])
+
+
+@pytest.mark.parametrize("k", [2048, 512])
+def test_paired_exponent_storage(gb10, same, k):
+    m = 1024 if k == 2048 else 2048
+    a = torch.full((1, m, k), 0.015625, device="cuda", dtype=torch.bfloat16)
+    exp, binding = load(gb10, a.device)
+    with pytest.raises(ValueError, match="boolean"):
+        exp.Exponents(a, binding, paired=1)
+    with pytest.raises(ValueError, match="boolean"):
+        exp.Exponents(a, binding, vectorized=1)
+    empty = exp.Exponents(a, binding, paired=True)
+    assert not empty.vectorized
+    assert empty.paired and empty.high.shape == (a.numel() // 4096, 416)
+    assert empty.nbytes * 32 == 45 * a.numel() and empty.literals.numel() == 0
+    with pytest.raises(ValueError, match="original"):
+        empty._join()
+    a.view(torch.int16).flatten()[-65536:] = torch.arange(65536, device="cuda").short()
+    a[:, 0, :] = 2.0**-22  # digit zero, even with more than eight escapes
+    b = torch.randn_like(a) * 0.03125
+    c = torch.full_like(a, -0.0)
+    for raw in (a, b, c):
+        obj = exp.Exponents(raw, binding, paired=True)
+        lo, hi, side, pairs = components(raw, paired=True)
+        vector = exp.Exponents(raw, binding, vectorized=True)
+        assert vector.paired and vector.vectorized
+        assert vector.overflow_pairs == pairs
+        assert vector.nbytes == obj.nbytes
+        assert vector.low.shape == (raw.numel() // 512, 32, 4)
+        with pytest.raises(ValueError, match="scalar"):
+            vector._interleave()
+        same(vector.low.transpose(1, 2).reshape_as(obj.low), obj.low)
+        same(vector.high[:, 384:], obj.high[:, 384:])
+        orig = obj.high[:, :384].view(-1, 4, 96)
+        twin = vector.high[:, :384].view_as(orig)
+        same(twin[:, :, :64:2], orig[:, :, :32])
+        same(twin[:, :, 1:64:2], orig[:, :, 32:64])
+        same(twin[:, :, 64:], orig[:, :, 64:])
+        same(vector.literals, obj.literals)
+        same(vector.restore(), raw)
+        same(gb10.kernels.unpack(vector), raw)
+        assert pairs == obj.overflow_pairs
+        for v, t in zip((lo, hi, side), obj.buffers(), strict=True):
+            same(t.view(v.dtype).reshape_as(v), v)
+        same(obj.restore(), raw)
+        same(gb10.kernels.unpack(obj), raw)
+        if raw is c:
+            assert pairs == raw.numel() // 128
+            assert obj.literals.size(0) == raw.numel() // 64 + pairs // 8
 
 
 @pytest.mark.parametrize("k", [2048, 512])
@@ -88,7 +193,8 @@ def test_bits(gb10, same, k):
 
 
 @pytest.mark.parametrize("k", [512, 2048])
-def test_routed(gb10, same, k):
+@pytest.mark.parametrize("paired", [False, True])
+def test_routed(gb10, same, k, paired):
     m = 1024 if k == 2048 else 2048
     counts = (
         0,
@@ -123,7 +229,7 @@ def test_routed(gb10, same, k):
     exp, binding = load(gb10, raw.device)
     raw[0, 0].zero_()
     raw[::3, 10, ::8] *= 2**24
-    obj = exp.Exponents(raw, binding)
+    obj = exp.Exponents(raw, binding, paired=paired)
     for rows in (1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 16, 17, 24, 31, 48, 63, 64):
         # Simulate a real router with unique choices per position.
         ids = torch.rand((rows, n - 1), device=raw.device).topk(7).indices + 1
@@ -165,6 +271,7 @@ def test_qualify(gb10):
     device = torch.device("cuda", torch.cuda.current_device())
     exp, _ = load(gb10, device)
     assert exp.qualify(device) is not None
+    assert exp.qualify(device, paired=True) is not None
 
 
 def test_all_escape_prefixes(gb10, same):
@@ -212,3 +319,42 @@ def test_all_escape_prefixes(gb10, same):
     x = torch.randn(8, k, device=device, dtype=raw.dtype)
     expected = torch.bmm(raw[ids[0]], x[:, :, None]).squeeze(-1)
     same(obj.project(x, ids), expected)
+    shared = exp.Exponents(raw, binding, paired=True)
+    same(shared.restore(), raw)
+    same(shared.project(x, ids), expected)
+    lo, hi, side, count = components(raw, paired=True)
+    for v, t in zip((lo, hi, side), shared.buffers(), strict=True):
+        same(t.view(v.dtype).reshape_as(v), v)
+    assert count == shared.overflow_pairs
+
+    # Force each paired prefill specialization through all of the escape
+    # masks above, including the two half-tiles and overflowing records.
+    for n in (2, 16, 17, 32, 33, 81, 129, 257):
+        _, plan = gb10.kernels.schedule(torch.zeros(n, device=device, dtype=torch.long))
+        features = torch.randn(n, k, device=device, dtype=raw.dtype)
+        expected = torch.nn.functional.grouped_mm(
+            features, raw.transpose(1, 2), offs=plan[0][:1]
+        )
+        same(shared.grouped(features, plan), expected)
+
+
+def test_nibble_prefix():
+    # The PTX PRMT selector 0x3120 uses byte order [0, 2, 1, 3].
+    # Check every possible inline rank and four-byte escape mask.
+    for rank in range(9):
+        for mask in range(16):
+            if rank + mask.bit_count() > 8:
+                continue
+            markers = [8 * ((mask >> j) & 1) for j in range(4)]
+            word = sum(markers[j] << (8 * i) for i, j in enumerate((0, 2, 1, 3)))
+            flags = ((word & 0x0808) << 1) | ((word & 0x08080000) >> 11)
+            pointer = ((flags | rank) * 0x11111) & 0xFFFFFFFF
+            for j in range(5):
+                entering = rank + (mask & ((1 << j) - 1)).bit_count()
+                assert (pointer >> (4 * j)) & 15 == entering
+
+
+def test_vector_qualification(gb10):
+    device = torch.device("cuda", torch.cuda.current_device())
+    exp, binding = load(gb10, device)
+    assert exp.qualify(device, vectorized=True) == binding

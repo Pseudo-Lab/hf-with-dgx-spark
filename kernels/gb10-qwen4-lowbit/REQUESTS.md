@@ -52,7 +52,21 @@ python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
 
 각 요청이 선택한 전문가 여덟 개의 순서를 유지한 채, 같은 전문가를 사용하는 최대 여덟 위치가 한 번의 가중치 읽기를 공유합니다. 더 많은 위치가 필요하면 다음 묶음을 엽니다. [측정 설계와 재현법](../../reports/qwen4-gb10/many-plan.md)에서 64개 요청의 가중치 공유를 16개씩으로 제한한 대조군도 확인할 수 있습니다. 요청 수를 늘리면 개인별 대기 시간과 캐시 공간이 늘어날 수 있습니다.
 
-[배치 디코더](torch-ext/gb10_qwen4_lowbit/batch.py)는 가중치 읽기를 공유합니다. 각 행에는 별개의 회전 각도, 위치, PLE 이력, 합성곱, GDN 순환 상태, 키와 값, 압축 그룹과 꼬리가 있습니다. 일찍 종료한 요청의 이후 계산은 버리고 다음 호출에서 모든 슬롯을 새 입력으로 초기화합니다. 대기 요청을 중간에 끼워 넣는 스케줄러는 없습니다.
+[배치 디코더](torch-ext/gb10_qwen4_lowbit/batch.py)는 가중치 읽기를 공유합니다. 각 행에는 별개의 회전 각도, 위치, PLE 이력, 합성곱, GDN 순환 상태, 키와 값, 압축 그룹과 꼬리가 있습니다. 일찍 종료한 요청의 이후 계산은 버리고 다음 호출에서 모든 슬롯을 새 입력으로 초기화합니다. 기본값은 한 묶음이 전부 끝난 뒤 다음 묶음을 시작하는 방식입니다.
+
+### 빈 슬롯에 다음 요청 넣기
+
+`--refill`을 쓰면 먼저 끝난 자리에 대기 중인 입력을 넣습니다. 예를 들어 다음은 세 슬롯에 네 질문을 순서대로 배정합니다.
+
+```bash
+python generate.py "$CKPT" --batch-size 3 --refill --screen-head --jsonl \
+    '가장 작은 소수는?' '등비급수의 합을 유도해 줘.' \
+    'Rewrite this in Korean. Welcome home!' 'What is 6 times 7?'
+```
+
+2~64개의 슬롯, 2,048칸 캐시, 초안 없는 스트림 모드에서 쓸 수 있습니다. 슬롯 수 이상의 입력을 주세요. 17개 이상 슬롯에는 `--rust-experts`가 필요합니다. Python에서는 `group.generate_queue(prompts, count)`가 입력 순서의 ID 목록과 점수 목록을 반환합니다. 전체 로짓이 필요하면 `output_logits=True`를 지정하세요. 이때 요청별 **모든 출력 위치의 어휘 점수**를 장치에 보관하므로 긴 대기열에서는 메모리 소모가 커집니다.
+
+결과 순서는 질문 순서입니다. `request_index`는 질문마다 다르고 `slot`은 재사용됩니다. `admission_seconds`는 전체 입력을 제출한 시점부터 프롬프트 처리를 시작하기까지의 시간입니다. `ttft_seconds`와 `finished_seconds`는 같은 제출 시점을 기준으로 합니다. 응답이 끝난 시각은 지연 측정용이며 명령줄로 결과가 도착하는 시각과는 다릅니다. 전체 목록을 처리한 뒤 결과를 내보냅니다. `first_step`과 `last_step`은 각 요청이 사용한 첫 번째와 마지막 단계입니다. [비교 방법과 제약](../../reports/qwen4-gb10/refill-plan.md)도 확인하세요.
 
 ```python
 from pathlib import Path
@@ -80,6 +94,20 @@ with torch.inference_mode(), api.decoder(
 ```
 
 그룹과 원래 디코더는 같은 스레드, 같은 CUDA 스트림, 같은 컨텍스트 안에서 한 번에 한 호출만 사용합니다. 각 입력은 GPU에 있는 패딩 없는 `[1, 길이]` 형태의 연속 `torch.int64` 텐서입니다.
+
+### 종료된 요청의 전문가 연산 건너뛰기
+
+`--skip-idle-experts`는 17~64개 슬롯에서 종료된 행의 상위 여덟 전문가를 배정할 때 쓰는 옵션입니다. 위의 32개 입력을 그대로 준비하고 다음처럼 실행합니다. `--refill`과도 함께 쓸 수 있습니다.
+
+```bash
+python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
+    --rust-experts --rust-attn-proj --rust-gate-kv --screen-bits 4 --retain-prefill \
+    --skip-idle-experts --jsonl "${prompts[@]}"
+```
+
+`decoder.batch(32, skip_idle=True)`로도 선택할 수 있습니다. 대기열에서 다른 요청으로 채운 자리는 새 요청이 진행 중이면 즉시 계산에 포함합니다. `--refill` 없이 마지막 묶음이 16개 이하면 기존 방식으로 실행합니다. 각 JSONL 출력의 `skip_idle_experts`는 해당 묶음에 이 옵션을 적용했는지 알려 줍니다.
+
+위치를 예측해 미리 제외하지 않습니다. 종료 여부를 알게 된 다음 단계부터 [CUDA Rust 배정 커널](src/routes.rs)이 빈 행의 전문가 작업을 생략합니다. 어텐션, 공유 전문가, 출력층과 캐시 용량은 그대로입니다. 모든 요청의 길이가 같으면 줄일 작업이 없습니다. [원본과 대조하는 실험](../../reports/qwen4-gb10/idle-plan.md)은 같은 크기의 고정 묶음과 빈 슬롯을 채우는 대기열에서 효과를 각각 확인합니다.
 
 ### JSONL 측정값 읽기
 

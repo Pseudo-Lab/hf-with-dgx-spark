@@ -89,7 +89,14 @@ def options(api, model, args):
         raise ValueError("Packed MTP requires a Rust draft and two widths of 4 or 8")
     lossless = {
         key: True
-        for key in ("rust_experts", "rust_qkv", "rust_attn_proj")
+        for key in (
+            "rust_experts",
+            "rust_paired_experts",
+            "rust_vector_experts",
+            "rust_qkv",
+            "rust_attn_proj",
+            "rust_vector_attn",
+        )
         if getattr(args, key, False)
     }
     if lossless and (not accelerated or args.profile != "lossless-plus"):
@@ -103,6 +110,8 @@ def options(api, model, args):
     proposal = {"binary": module} if rust else {}
     if mtp_bits is not None:
         proposal["projection_bits"] = tuple(mtp_bits)
+    if getattr(args, "wide_suffix", False):
+        proposal["wide_suffix"] = True
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -129,6 +138,20 @@ def options(api, model, args):
 
 
 def grouped_conditions(args):
+    if getattr(args, "prefill_group", 1) > 1 and (
+        args.batch_size < 2
+        or not getattr(args, "rust_experts", False)
+        or args.capacity != 2048
+    ):
+        raise ValueError(
+            "Use --prefill-group with at least two slots, --rust-experts and --capacity 2048"
+        )
+    if getattr(args, "skip_idle_experts", False) and args.batch_size <= 16:
+        raise ValueError("Use --skip-idle-experts with 17..64 slots")
+    if getattr(args, "refill", False) and (
+        args.batch_size < 2 or args.capacity != 2048
+    ):
+        raise ValueError("Use --refill with at least two slots and --capacity 2048")
     if args.batch_size > 1 and (args.mtp or args.dflash or args.engine == "classic"):
         raise ValueError("Concurrent prompts use the stream engine without a draft")
     if args.batch_size > 16 and (
@@ -172,7 +195,76 @@ def group_records(group, index, sources, outputs, arrivals, start, end):
         }
 
 
-def concurrent(runner, tok, inputs, args):
+def queue_records(width, sources, outputs, events, steps, start, end):
+    if not (
+        len(sources) == len(outputs) == len(events) >= width >= 2
+        and end > start
+        and all(outputs)
+        and max(x["last_step"] for x in events) == steps
+    ):
+        raise RuntimeError("Incomplete refill trace")
+    elapsed = (end - start) / 1e9
+    total = sum(len(x) for x in outputs)
+    for i, (x, ids, event) in enumerate(zip(sources, outputs, events, strict=True)):
+        admission, first, last = (event[k] for k in ("start_ns", "first_ns", "last_ns"))
+        if not (
+            start <= admission <= first <= last <= end
+            and 0 <= event["slot"] < width
+            and 0 <= event["first_step"] <= event["last_step"] <= steps
+            and event["last_step"] - event["first_step"] == len(ids) - 1
+            and (len(ids) == 1) == (first == last)
+        ):
+            raise RuntimeError("Inconsistent slot or clock")
+        yield {
+            "refill": True,
+            "batch_index": 0,
+            "request_index": i,
+            "batch_size": width,
+            "slot": event["slot"],
+            "first_step": event["first_step"],
+            "last_step": event["last_step"],
+            "batch_tokens": total,
+            "batch_tok_s": total / elapsed,
+            "admission_seconds": (admission - start) / 1e9,
+            "ttft_seconds": (first - start) / 1e9,
+            "finished_seconds": (last - start) / 1e9,
+            "total_seconds": elapsed,
+            "decode_tok_s": (len(ids) - 1) * 1e9 / (last - first)
+            if len(ids) > 1
+            else None,
+            "generated_ids": ids,
+            "prompt_tokens": x.size(1),
+        }
+
+
+def _groups(runner, inputs, args):
+    def prepare(width):
+        worker = (
+            runner.batch(width, skip_idle=True)
+            if width > 16 and getattr(args, "skip_idle_experts", False)
+            else runner.batch(width)
+        )
+        if getattr(args, "prefill_group", 1) > 1:
+            worker.set_prefill_group(args.prefill_group)
+        return worker
+
+    if getattr(args, "refill", False):
+        worker = prepare(args.batch_size)
+        torch.cuda.synchronize()
+        start = perf_counter_ns()
+        outputs, _ = worker.generate_queue(inputs, args.max_new_tokens)
+        torch.cuda.synchronize()
+        end = perf_counter_ns()
+        yield from queue_records(
+            args.batch_size,
+            inputs,
+            outputs,
+            worker.events,
+            worker.queue_steps,
+            start,
+            end,
+        )
+        return
     # The final group uses its own width. Do not pad, duplicate or cache prompts.
     worker = None
     prepared = 0
@@ -182,7 +274,7 @@ def concurrent(runner, tok, inputs, args):
         if width > 1 and width != prepared:
             # Release the preceding group before allocating a shorter tail.
             worker = None
-            worker = runner.batch(width)
+            worker = prepare(width)
             prepared = width
         timer = Timer()
         torch.cuda.synchronize()
@@ -196,34 +288,47 @@ def concurrent(runner, tok, inputs, args):
             arrivals = worker.arrivals
         torch.cuda.synchronize()
         end = perf_counter_ns()
-        for row in group_records(group, i, xs, outputs, arrivals, start, end):
-            text = tok.decode(row["generated_ids"], skip_special_tokens=True)
-            if args.jsonl:
-                row.update(
-                    engine="stream",
-                    profile=args.profile or "user-cache",
-                    thinking=args.thinking,
-                    draft=None,
-                    proposal_depth=0,
-                    proposals=0,
-                    matches=0,
-                    verified_proposals=0,
-                    verification_blocks=0,
-                    adaptive=False,
-                    screen_head=args.screen_head,
-                    screen_bits=args.screen_bits,
-                    rust_experts=args.rust_experts,
-                    rust_qkv=args.rust_qkv,
-                    rust_gate_kv=args.rust_gate_kv,
-                    gate_kv_bytes=getattr(runner, "gate_kv_bytes", 0),
-                    prefill_bytes=getattr(runner, "prefill_bytes", 0),
-                    text=text,
-                )
-                if getattr(args, "rust_attn_proj", False):
-                    row["rust_attn_proj"] = True
-                print(json.dumps(row, ensure_ascii=False, allow_nan=False), flush=True)
-            else:
-                print(text, flush=True)
+        yield from group_records(group, i, xs, outputs, arrivals, start, end)
+
+
+def concurrent(runner, tok, inputs, args):
+    for row in _groups(runner, inputs, args):
+        text = tok.decode(row["generated_ids"], skip_special_tokens=True)
+        if args.jsonl:
+            row.update(
+                engine="stream",
+                profile=args.profile or "user-cache",
+                thinking=args.thinking,
+                draft=None,
+                proposal_depth=0,
+                proposals=0,
+                matches=0,
+                verified_proposals=0,
+                verification_blocks=0,
+                adaptive=False,
+                screen_head=args.screen_head,
+                screen_bits=args.screen_bits,
+                skip_idle_experts=getattr(args, "skip_idle_experts", False)
+                and row["batch_size"] > 16,
+                rust_experts=args.rust_experts,
+                rust_qkv=args.rust_qkv,
+                rust_gate_kv=args.rust_gate_kv,
+                gate_kv_bytes=getattr(runner, "gate_kv_bytes", 0),
+                prefill_bytes=getattr(runner, "prefill_bytes", 0),
+                text=text,
+            )
+            if getattr(args, "prefill_group", 1) > 1:
+                row["prefill_group"] = args.prefill_group
+            if getattr(args, "rust_attn_proj", False):
+                row["rust_attn_proj"] = True
+            if getattr(args, "rust_paired_experts", False):
+                row["rust_paired_experts"] = True
+            for flag in ("rust_vector_experts", "rust_vector_attn"):
+                if getattr(args, flag, False):
+                    row[flag] = True
+            print(json.dumps(row, ensure_ascii=False, allow_nan=False), flush=True)
+        else:
+            print(text, flush=True)
 
 
 def main():
@@ -245,6 +350,24 @@ def main():
     parser.add_argument("--records", type=Path, default=DEFAULT_RECORDS)
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--jsonl", action="store_true")
+    parser.add_argument(
+        "--prefill-group",
+        type=int,
+        choices=range(1, 17),
+        default=1,
+        metavar="1..16",
+        help="Share routed expert reads across adjacent prompt prefills. Requires --rust-experts and a 2048-position batch.",
+    )
+    parser.add_argument(
+        "--skip-idle-experts",
+        action="store_true",
+        help="Skip the routed experts of finished rows in 17..64-slot groups. Smaller final groups keep their ordinary router.",
+    )
+    parser.add_argument(
+        "--refill",
+        action="store_true",
+        help="Give the next prompt to each vacant decode slot, in input order. Requires a 2048-token cache and at least one prompt per slot.",
+    )
     parser.add_argument(
         "--batch-size",
         type=int,
@@ -332,6 +455,31 @@ def main():
         help="Use lossless 11.5-bit expert tiles plus a literal table (GB10 stream)",
     )
     parser.add_argument(
+        "--rust-paired-experts",
+        action="store_true",
+        help="Share an escape word between two lossless 64-value expert groups (implies --rust-experts)",
+    )
+    parser.add_argument(
+        "--rust-vector-experts",
+        action="store_true",
+        help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
+    )
+    parser.add_argument(
+        "--wide-suffix",
+        action="store_true",
+        help="Verify up to 15 tokens from repeated output spans (--rust-mtp7, capacity 2048)",
+    )
+    parser.add_argument(
+        "--reuse-suffix",
+        action="store_true",
+        help="Propose repeated output spans after a matching first MTP token (--mtp-wide or --rust-mtp7)",
+    )
+    parser.add_argument(
+        "--rust-vector-attn",
+        action="store_true",
+        help="Read all lossless attention projections with 128/64-bit loads (implies --rust-attn-proj)",
+    )
+    parser.add_argument(
         "--rust-qkv",
         action="store_true",
         help="Keep exact linear-attention QKV projections in lossless CUDA Rust tiles",
@@ -374,6 +522,16 @@ def main():
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
     args = parser.parse_intermixed_args()
+    if args.rust_vector_experts:
+        args.rust_paired_experts = True
+    if args.rust_vector_attn:
+        args.rust_attn_proj = True
+    if args.rust_paired_experts:
+        args.rust_experts = True
+    if args.wide_suffix:
+        if args.mtp != "rust7" or args.capacity != 2048:
+            parser.error("--wide-suffix requires --rust-mtp7 and --capacity 2048")
+        args.reuse_suffix = True
     if args.mtp == "rust7":
         if args.mtp_bits is not None and tuple(args.mtp_bits) != (8, 4):
             parser.error("--rust-mtp7 uses --mtp-bits 8 4")
@@ -395,6 +553,8 @@ def main():
         grouped_conditions(args)
     except ValueError as e:
         parser.error(str(e))
+    if args.reuse_suffix and args.mtp != "wide":
+        parser.error("--reuse-suffix requires --mtp-wide or --rust-mtp7")
     if args.rust_draft and not (args.mtp or args.dflash):
         parser.error("--rust-draft requires --mtp, --mtp-auto, --mtp-wide or --dflash")
     if args.dflash_bits is not None and not args.dflash:
@@ -419,7 +579,7 @@ def main():
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
         parser.error(
-            "Use --rust-experts, --rust-qkv, --rust-attn-proj or --rust-gate-kv with the lossless-plus stream decoder"
+            "Use Rust attention, expert and gate projections with the lossless-plus stream decoder"
         )
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
@@ -434,6 +594,8 @@ def main():
     if not 1 <= args.max_new_tokens <= args.capacity:
         parser.error(f"Use 1..{args.capacity} output tokens")
     prompts = args.prompts or [sys.stdin.read()]
+    if args.refill and len(prompts) < args.batch_size:
+        parser.error("Supply at least --batch-size prompts for --refill")
     if any(not p.strip() for p in prompts):
         parser.error("Provide at least one nonempty prompt")
     if args.profile != "lossless-plus":
@@ -466,6 +628,8 @@ def main():
         torch.inference_mode(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
+        if args.reuse_suffix:
+            runner.enable_suffix(wide=args.wide_suffix)
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
         for ids in inputs:
@@ -514,8 +678,24 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.reuse_suffix:
+                    if args.wide_suffix:
+                        row["wide_suffix"] = True
+                        row["wide_blocks"] = runner.checked.count(15)
+                    row["copied_proposals"] = sum(runner.copied)
+                    row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
+                    row["copied_matches"] = sum(
+                        max(0, n - 1)
+                        for n, c in zip(accepted, runner.copied, strict=True)
+                        if c
+                    )
                 if args.rust_attn_proj:
                     row["rust_attn_proj"] = True
+                if getattr(args, "rust_paired_experts", False):
+                    row["rust_paired_experts"] = True
+                for flag in ("rust_vector_experts", "rust_vector_attn"):
+                    if getattr(args, flag, False):
+                        row[flag] = True
                 print(json.dumps(row, ensure_ascii=False), flush=True)
             else:
                 print(text, flush=True)

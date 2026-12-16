@@ -153,7 +153,7 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
     n = raw_query.size(0)
     ranked = prefix.keys.size(-2) > CAPACITY
     if not (
-        1 <= n <= 8
+        (1 <= n <= 8 or (n == 16 and not ranked))
         and raw_query.shape == (n, 1, 8192)
         and kv.shape == (n, 1024)
         and index.shape == (n, 640 if ranked else 128)

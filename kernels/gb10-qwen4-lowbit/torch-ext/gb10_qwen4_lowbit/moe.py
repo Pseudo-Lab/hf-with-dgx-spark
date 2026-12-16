@@ -88,8 +88,20 @@ def down(x, w):
 
 
 @triton.jit
-def _activate(Z, Silu, Y):
+def _idle(Live, request):
+    # Arithmetic right shift keeps bit 63 accessible even for negative masks.
+    return ((tl.load(Live) >> request.to(tl.int64)) & 1) == 0
+
+
+@triton.jit
+def _activate(Z, Silu, Y, Live=None):
     i = tl.program_id(0) * 128 + tl.arange(0, 128)
+    if Live is not None:  # noqa: SIM102 - specialize away the pointer before loading
+        if _idle(Live, tl.program_id(0) // 32):
+            # Unused lanes of a partly filled MMA may read index zero.
+            # Initialize the row even when the first request is idle.
+            tl.store(Y + i, 0.0)
+            return
     gate_pos = (i // 512) * 1024 + i % 512
     code = tl.load(Z + gate_pos).to(tl.uint16, bitcast=True).to(tl.int32)
     silu = tl.load(Silu + code).to(tl.float32)
@@ -105,9 +117,14 @@ def _term(Y, G, i: tl.constexpr, col):
 
 
 @triton.jit
-def _combine(Y, G, Shared, Weight, Table, Out):
+def _combine(Y, G, Shared, Weight, Table, Out, Live=None):
     batch = tl.program_id(1)
     col = tl.program_id(0) * 128 + tl.arange(0, 128)
+    if Live is not None:  # noqa: SIM102 - specialize away the pointer before loading
+        if _idle(Live, batch):
+            # No expert job wrote this row. Do not read it.
+            tl.store(Out + batch * 2048 + col, 0.0)
+            return
     y = Y + batch * 8 * 2048
     gates = G + batch * 8
     a = _term(y, gates, 0, col) + _term(y, gates, 4, col)
@@ -192,9 +209,15 @@ def _prepare(op, x, tables, packed=None):
     return values, weights, gates, labels
 
 
-def block(op, x, tables, packed=None):
+def block(op, x, tables, packed=None, *, binding=None):
     parts = _prepare(op, x, tables, packed)
-    mapped = kernels.fragments.coalesce(parts[-1]) if x.size(0) > 1 else None
+    if binding is not None:
+        # One expert can occur at all 16 positions. Keep eight per job.
+        from . import front as rust
+
+        mapped = rust._gather(binding, parts[-1])
+    else:
+        mapped = kernels.fragments.coalesce(parts[-1]) if x.size(0) > 1 else None
     return _finish(op, x, tables, *parts, mapped)
 
 
@@ -211,7 +234,7 @@ def independent(op, rows, tables, binding, packed=None):
     return out.chunk(len(rows))
 
 
-def many(op, rows, stripes, tables, binding, packed=None):
+def many(op, rows, stripes, tables, binding, packed=None, live=None):
     """Share experts across 17..64 independent requests.
 
     Keep each router and shared expert launch at its original width.
@@ -223,12 +246,14 @@ def many(op, rows, stripes, tables, binding, packed=None):
     pieces = [torch.cat(rows[span]) for span in stripes]
     routed = [_prepare(op, group, tables, packed) for group in pieces]
     parts = [torch.cat(col) for col in zip(*routed, strict=True)]
-    mapped = rust._gather(binding, parts[-1])
-    out = _finish(op, torch.cat(pieces), tables, *parts, mapped)
+    mapped = rust._gather(binding, parts[-1], live)
+    out = _finish(op, torch.cat(pieces), tables, *parts, mapped, live=live)
     return out.split([x.size(0) for x in rows])
 
 
-def _finish(op, x, tables, values, weights, gates, labels, mapped, *, proposal=False):
+def _finish(
+    op, x, tables, values, weights, gates, labels, mapped, *, proposal=False, live=None
+):
     n = x.size(0)
     silu, sigmoid, _ = tables
     flat = x.view(n, 2048)
@@ -243,7 +268,7 @@ def _finish(op, x, tables, values, weights, gates, labels, mapped, *, proposal=F
 
     z = project(flat, op.experts.up)
     mid = x.new_empty((n * 8, 512))
-    _activate[(n * 32,)](z, silu, mid, num_warps=1)
+    _activate[(n * 32,)](z, silu, mid, live, num_warps=1)
     experts = project(mid, op.experts.down)
     output = torch.empty_like(x)
     _combine[(16, n)](
@@ -253,6 +278,7 @@ def _finish(op, x, tables, values, weights, gates, labels, mapped, *, proposal=F
         weights,
         sigmoid,
         output,
+        live,
         num_warps=1,
         enable_fp_fusion=False,
     )

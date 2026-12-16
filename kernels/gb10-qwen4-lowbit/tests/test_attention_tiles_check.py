@@ -117,3 +117,16 @@ def test_steady_projection_report(monkeypatch):
         change(broken)
         with pytest.raises(ValueError):
             check.report(broken, None, git=False, earlier=first)
+
+
+def test_parse_does_not_shadow_projection_group():
+    import attention_tiles as bench
+
+    inputs = ["snapshot", "results"]
+    assert bench.arguments(inputs).steady is None
+    assert bench.arguments(inputs + ["--steady", "old"]).steady == Path("old")
+    assert bench.arguments(["--vectors", *inputs]).vectors
+    assert callable(bench.group)
+    with pytest.raises(SystemExit) as error:
+        bench.arguments([*inputs, "--vectors", "--steady", "old"])
+    assert error.value.code == 2
