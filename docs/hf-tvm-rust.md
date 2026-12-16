@@ -1,6 +1,6 @@
 # Hugging Face 빌더에서 CUDA Rust와 TVM FFI 패키지 확인하기
 
-[GB10 빌드 안내](hf-snapshot.md) · [재현 검사기](check_hf_tvm.py) · [CUDA Rust 예제](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1/examples/kernels/relu-rust-cuda-oxide)
+[GB10 빌드 안내](hf-snapshot.md) · [재현 검사기](check_hf_tvm.py) · [Rust 설정 이전과 CLI 검사](hf-rust-language.md) · [CUDA Rust 예제](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1/examples/kernels/relu-rust-cuda-oxide)
 
 Qwen 4의 정규화 커널을 [빌더의 실험적인 Rust CUDA 방식](https://github.com/huggingface/kernels/blob/668d09cb75f62ddd58ee01199b2d058562ac8bd1/docs/source/builder/writing-kernels.md#rust-cuda-oxide-experimental-and-subject-to-change)으로 옮기는 과정에서 발견한 문제들이다. 표의 링크는 리뷰할 수 있는 변경안이다. 수정은 분리된 로컬 소스 사본에서만 검증했다.
 
