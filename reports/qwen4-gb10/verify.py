@@ -96,6 +96,7 @@ CHECKS = (
     (LOWBIT, "rust_check.py", "--git", "--attn-proj"),
     (LOWBIT, "many_check.py", "--git", "--natural"),
     (LOWBIT, "many_chart.py", "--git"),
+    (LOWBIT, "cyclic_check.py", "--git"),
 )
 
 
