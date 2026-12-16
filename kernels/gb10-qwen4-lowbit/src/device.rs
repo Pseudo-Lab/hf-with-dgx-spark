@@ -21,6 +21,7 @@ mod gate_kv;
 mod hc;
 mod hproj;
 mod parity;
+mod ple;
 mod qkv;
 mod refine;
 mod ring;

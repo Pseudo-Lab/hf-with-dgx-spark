@@ -82,6 +82,10 @@ def options(api, model, args):
     accelerated = capable if args.engine == "auto" else args.engine == "stream"
     if accelerated and not capable:
         raise ValueError("The stream engine requires all 273 projections to be packed")
+    if getattr(args, "rust_ple", False) and (
+        not accelerated or getattr(args, "batch_size", 1) != 1
+    ):
+        raise ValueError("Rust PLE needs a single accelerated request")
     if not accelerated and getattr(args, "retain_prefill", False):
         raise ValueError("Keeping expanded dense weights requires the stream engine")
     if not accelerated and (args.mtp or args.dflash):
@@ -705,6 +709,11 @@ def main():
         help="Use lossless Rust QKV, Z, sparse Q and both output projections (implies --rust-qkv)",
     )
     parser.add_argument(
+        "--rust-ple",
+        action="store_true",
+        help="Share PLE lookup and dilated convolution across consecutive verification positions",
+    )
+    parser.add_argument(
         "--rust-gate-kv",
         action="store_true",
         help="Keep extra lossless CUDA Rust tiles for shared gates, routing and attention K/V during decode",
@@ -859,6 +868,7 @@ def main():
     configuration["screen_bits"] = args.screen_bits or 5
     configuration["retain_prefill"] = args.retain_prefill
     configuration["rust_gate_kv"] = args.rust_gate_kv
+    configuration["rust_ple"] = args.rust_ple
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
@@ -950,6 +960,8 @@ def main():
                         for n, c in zip(accepted, runner.copied, strict=True)
                         if c
                     )
+                if args.rust_ple:
+                    row["rust_ple"] = runner.rust_ple
                 if args.rust_attn_proj:
                     row["rust_attn_proj"] = True
                 if getattr(args, "rust_paired_experts", False):

@@ -1,0 +1,206 @@
+"""Chronological n-gram histories, filtered residuals and all rollback prefixes."""
+
+import importlib
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+
+def _config():
+    from transformers import Qwen4MoeTextConfig
+
+    return Qwen4MoeTextConfig(
+        vocab_size=248320,
+        eos_token_id=248044,
+        hidden_size=2048,
+        ngram_vocab_size_base=255,
+        ngram_size=3,
+        heads_per_ngram=8,
+        ple_conv_kernel_size=4,
+        hc_count=4,
+        ple_embed_dim=2048,
+        ple_layer_ids=[1],
+    )
+
+
+@pytest.mark.parametrize("stream,batch", [(False, 1), (True, 2), (True, 16)])
+def test_options(kernel, stream, batch):
+    import generate
+
+    args = SimpleNamespace(
+        engine="stream" if stream else "classic", rust_ple=True, batch_size=batch
+    )
+    model = SimpleNamespace(_gb10_dense="extended")
+    with pytest.raises(ValueError, match="Rust PLE"):
+        generate.options(kernel, model, args)
+
+
+def test_expected_hash(kernel):
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import (
+        Qwen4MoeTextNGramEmbedding,
+    )
+
+    # Each possible EOS arrangement in a ten-token sequence. The next 8
+    # positions all have a full two-token history. Include the other stop
+    # token, which is an ordinary token in this specific n-gram hash.
+    e = Qwen4MoeTextNGramEmbedding(_config(), 2048, 1)
+    indices = torch.arange(1024)[:, None]
+    positions = torch.arange(10)
+    values = torch.tensor([0, 248046, 248319, 79])
+    seq = torch.where(
+        ((indices >> positions) & 1) == 1, 248044, values[(indices + positions) % 4]
+    )
+    a, b, c = seq[:, 2:], seq[:, 1:-1], seq[:, :-2]
+    m = e.layer_multipliers
+    h = (a * m[0]) ^ (b * m[1])
+    mixed = torch.stack(
+        [h, h ^ (torch.where(b == 248044, b, c) * m[2])], -1
+    ).repeat_interleave(8, dim=-1)
+    expected = mixed % e.ngram_heads_vocab_sizes + e.ngram_heads_offsets
+    for t in range(8):
+        full = seq[:, : t + 3]
+        shifts = [e._shift_right_ignore_eos(full, i)[:, -1:] for i in range(3)]
+        pair = shifts[0] * m[0] ^ shifts[1] * m[1]
+        target = torch.cat(
+            (pair.expand(-1, 8), (pair ^ (shifts[2] * m[2])).expand(-1, 8)), 1
+        )
+        assert torch.equal(
+            expected[:, t], target % e.ngram_heads_vocab_sizes + e.ngram_heads_offsets
+        )
+
+
+def _state(cfg, windows):
+    from transformers import DynamicCache
+
+    cache = DynamicCache(config=cfg)
+    for i, t in enumerate(windows, 1):
+        cache.update_conv_state(t, 1, state_idx=i, conv_kernel_size=t.size(-1))
+    return cache
+
+
+def _ops(kernel):
+    front = importlib.import_module(kernel.__name__ + ".front")
+    binding = front.qualify(torch.empty(1, device="cuda").device)
+    assert binding is not None
+    return front, binding, importlib.import_module(kernel.__name__ + ".ple")
+
+
+@pytest.mark.parametrize("width", [1, 2, 3, 4, 5, 6, 7, 8, 16])
+def test_capture_and_rollback(gb10, same, width):
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextPLELayer
+
+    front, binding, ple = _ops(gb10)
+    lex = importlib.import_module(gb10.__name__ + ".lexical")
+    cfg = _config()
+    with torch.device("cuda"):
+        layer = Qwen4MoeTextPLELayer(cfg, 1, 0).bfloat16().eval()
+    ple.qualify(layer, binding)
+    patterns = (
+        torch.arange(65536, device="cuda", dtype=torch.int32)
+        .short()
+        .view(torch.bfloat16)
+    )
+    table = torch.nn.functional.silu(patterns)
+    x = torch.randn((width, 1, 8192), device="cuda", dtype=torch.bfloat16)
+    ids = torch.randint(248320, (width, 1), device=x.device)
+    windows = (
+        torch.randn((1, 8192, 9), device=x.device, dtype=x.dtype),
+        ids.new_tensor([[248044, 11]]),
+    )
+
+    def setup(rust):
+        return SimpleNamespace(
+            private=_state(cfg, windows), tables=(table,), front=binding, rust_ple=rust
+        )
+
+    fast = setup(True)
+    # A 16-row interior slab must preserve a snapshot even at its end.
+    count = width if width == 16 else width - 1
+
+    def step(runner):
+        undo = [[] for _ in range(count)]
+        return lex.forward(runner, layer, x, ids, undo), undo
+
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        step(fast)
+        graph = torch.cuda.CUDAGraph()
+        with front.observe() as hits, torch.cuda.graph(graph, stream=stream):
+            y, changes = step(fast)
+        assert hits == ["ple_grams", "ple_residual"]
+        for j in range(5):
+            ids.random_(248320)
+            ids[j % 3 :: 3] = 248044
+            if j == 1:
+                ids.fill_(248046)
+            if j == 2:
+                ids.fill_(248044)
+            x.normal_()
+            windows[0].normal_()
+            windows[1].random_(248320)
+            if j > 2:
+                windows[1][0, -1] = 248044
+            for i, t in enumerate(windows, 1):
+                fast.private.get_conv_state(1, i).copy_(t)
+            slow = setup(False)
+            ref, saved = step(slow)
+            graph.replay()
+            same(y, ref)
+            for i in (1, 2):
+                same(
+                    fast.private.get_conv_state(1, i), slow.private.get_conv_state(1, i)
+                )
+            for a, b in zip(changes, saved, strict=True):
+                assert len(a) == len(b) == 2
+                for (dst, row), (_, expected) in zip(a, b, strict=True):
+                    assert (
+                        row.untyped_storage().data_ptr()
+                        != dst.untyped_storage().data_ptr()
+                    )
+                    dst.copy_(row)
+                    same(dst, expected)
+    torch.cuda.current_stream().wait_stream(stream)
+
+
+def test_residual_bits(gb10, same):
+    _, binding, ple = _ops(gb10)
+    p = (
+        torch.arange(65536, device="cuda", dtype=torch.int32)
+        .short()
+        .view(torch.bfloat16)
+    )
+    table = torch.nn.functional.silu(p)
+    x = p.view(8, 1, 8192)
+    w = torch.zeros((8192, 1, 4), device=x.device, dtype=x.dtype)
+    w[:, :, 3] = 1
+    whole = torch.zeros((1, 8192, 17), device=x.device, dtype=x.dtype)
+    whole[:, :, 9:] = x.view(8, -1).T
+    z = torch.zeros_like(x)
+    y = ple._residual(binding, whole, w, table, z, z)
+    v = torch.nn.functional.conv1d(whole, w, groups=8192, dilation=3)
+    ref = torch.nn.functional.silu(v).transpose(1, 2).reshape_as(z)
+    same(y, z + (z + ref))
+    with pytest.raises(ValueError, match="contiguous"):
+        ple._residual(binding, whole[:, :, :16], w, table, z, z)
+
+
+def test_bad_layout(gb10):
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextPLELayer
+
+    _, binding, ple = _ops(gb10)
+    with torch.device("cuda"):
+        layer = Qwen4MoeTextPLELayer(_config(), 1, 0).bfloat16().eval()
+    with pytest.raises(ValueError, match="history"):
+        ple._grams(
+            binding,
+            torch.zeros((1, 4), device="cuda", dtype=torch.int32),
+            layer.ple_embedding,
+        )
+    layer.ple_embedding.ngram_heads_vocab_sizes[0] = 0
+    with pytest.raises(ValueError, match="hash"):
+        ple.qualify(layer, binding)
+    layer.conv1d.dilation = (1,)
+    with pytest.raises(ValueError, match="frozen"):
+        ple.qualify(layer, binding)

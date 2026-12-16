@@ -183,9 +183,15 @@ class Stream(Decoder):
         retain_prefill=False,
         screen_bits=5,
         rust_gate_kv=False,
+        rust_ple=False,
     ):
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
+        self.rust_ple = self._captured_ple = rust_ple
+        if rust_ple:
+            from . import ple
+
+            ple.qualify(model.model.language_model.layers[1].ple, self.front)
         self.prefill_bytes = (
             dense.retain_prefill(self.packed_modules, stack) if retain_prefill else 0
         )
@@ -359,7 +365,8 @@ class Stream(Decoder):
 
     def _ready(self):
         return (
-            self.gate_kv is self._captured_tables
+            self.rust_ple is self._captured_ple
+            and self.gate_kv is self._captured_tables
             and (self.gate_kv is None or self.gate_kv.ready())
             and (self.head is None or self.head.ready())
             and super()._ready()
