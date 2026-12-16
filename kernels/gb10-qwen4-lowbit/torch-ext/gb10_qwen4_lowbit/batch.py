@@ -321,6 +321,7 @@ class Batch:
     _prefill_qualified = False
     _mask_value = None
     _mask_trace = None
+    _tails = ()
 
     def __init__(self, runner, width, *, combine_experts=True, skip_idle=False):
         groups, self.stripes = _layout(width)
@@ -358,6 +359,11 @@ class Batch:
             for j, seed in enumerate(seeds)
         ]
         self.parts = tuple(_Part(self, span) for span in groups)
+        self._capture(groups, seeds)
+
+    def _capture(self, groups, seeds):
+        runner = self.runner
+        device = runner.device
         self.graph = torch.cuda.CUDAGraph()
         stream = torch.cuda.Stream(device=device)
         stream.wait_stream(runner.stream)
@@ -379,6 +385,16 @@ class Batch:
         self.arrivals = []
         self.events = []
         self.queue_steps = 0
+        self.transitions = []
+
+    def enable_compact_tail(self):
+        """Capture smaller graphs for generate_queue(), sharing live state."""
+        from . import drain
+
+        _available(self.runner)
+        if not self._tails:
+            self._tails = drain.prepare(self)
+        return self
 
     def _sync_live(self, active):
         if self._live is not None:
@@ -499,8 +515,10 @@ class Batch:
         the next prompt in input order. The two returned lists follow the
         original order, regardless of completion order. As for generate(),
         requesting logits retains all valid vocabulary rows on the device.
-        events stores the slot, decode steps and perf_counter_ns times of
-        admission, first token and last token for each request.
+        events stores the admission slot, decode steps and perf_counter_ns
+        times of admission, first token and last token for each request.
+        With enable_compact_tail(), transitions records every change as
+        [step, old width, new width, [[request index, source, destination], ...]].
         """
         from . import refill
 
@@ -519,6 +537,7 @@ class Batch:
         self.events = []
         self.queue_steps = 0
         self.arrivals = []
+        self.transitions = []
         r.busy = True
         try:
             return refill.run(self, prompts, count, output_logits)

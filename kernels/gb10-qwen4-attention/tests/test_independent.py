@@ -42,3 +42,23 @@ def test_private_gdn_updates(gb10, kernel, same, n):
             window.independent(qkv, ab, weight, h, bad, coeff, tables)
     with pytest.raises(ValueError):
         window.independent(qkv, ab, weight, h[:1].expand_as(h), s, coeff, tables)
+
+
+def test_shorter_qsa_graph_shares_rows(kernel):
+    group = object.__new__(kernel.independent.Group)
+    group.width = 7
+    group.device = torch.device("cpu")
+    names = ("keys", "values", "groups", "tail")
+    for i, field in enumerate(names):
+        setattr(group, field, torch.zeros(7, 4, 8 + i))
+    small = group.leading(2)
+    assert small.width == 2 and group.width == 7
+    for field in names:
+        part = getattr(small, field)
+        full = getattr(group, field)
+        assert part.data_ptr() == full.data_ptr() and part.is_contiguous()
+        part.fill_(3)
+        assert torch.all(full[:2] == 3) and torch.all(full[2:] == 0)
+    for bad in (None, True, 1, 8, 2.0):
+        with pytest.raises(ValueError):
+            group.leading(bad)

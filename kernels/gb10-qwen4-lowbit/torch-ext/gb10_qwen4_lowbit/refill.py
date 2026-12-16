@@ -1,19 +1,21 @@
 """FIFO assignment of requests to a fixed GB10 batch graph.
 
-Decode rows never move. A replacement overwrites the completed slot's
-prompt state in the same storage captured by the graph. A row waiting for
-its first token is never advanced by another row's graph replay.
+Replacements overwrite completed slots. The optional compact tail only moves
+active rows after the last admission. Every graph sees its own fixed prefix of
+the same storage. A pending prompt is never advanced by another row.
 """
 
 from time import perf_counter_ns
 
 import torch
 
-from . import prefill_group
+from . import drain, prefill_group
 from .stream import _EOS
 
 
 def run(group, prompts, count, save):
+    root = group
+    transitions = []
     runner = group.runner
     owners = [None] * group.width
     ids = [[] for _ in prompts]
@@ -65,6 +67,12 @@ def run(group, prompts, count, save):
         if all(key is None for key in owners):
             break
 
+        if root._tails and next_id == len(prompts):
+            group, owners = drain.compact(
+                group, owners, root._tails, transitions, step, verify=save
+            )
+            free = [j for j, key in enumerate(owners) if key is None]
+
         # When the queue drains a finished, short answer can leave a
         # full-length prefix beside a continuing slot. Never replay a graph
         # with an out-of-range write, even if this slot's result is discarded.
@@ -79,6 +87,7 @@ def run(group, prompts, count, save):
         if any(slot.length >= runner.capacity for slot in group.slots):
             raise RuntimeError("Refill exceeded the private cache")
         if group._live is not None:
+            group._mask_trace = root._mask_trace
             group._sync_live(key is not None for key in owners)
         group.graph.replay()
         scores = group._score(save)
@@ -95,6 +104,7 @@ def run(group, prompts, count, save):
             if owners[j] is not None:
                 commit(j, tokens[j], when)
 
-    group.events = events
-    group.queue_steps = step
+    root.events = events
+    root.queue_steps = step
+    root.transitions = transitions
     return ids, recorded

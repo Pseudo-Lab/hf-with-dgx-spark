@@ -74,13 +74,16 @@ def masks(schedule, steps):
     return [f"{word:016x}" for word in bits]
 
 
-def audit_segment(segment, labels, indices, limit, width, refill, *, skip=False):
+def audit_segment(
+    segment, labels, indices, limit, width, refill, *, skip=False, replays=None
+):
     reference = [labels[i] for i in indices]
     schedule, steps = plan(width, refill, [x["length"] for x in reference])
     ev.check(
         segment["limit"] == limit
         and segment["steps"] == steps
-        and segment["screened"] == steps * width
+        and segment["screened"]
+        == (steps * width if replays is None else replays["positions"])
         and all(
             type(segment[k]) is int for k in ("limit", "steps", "screened", "total_ns")
         )
@@ -89,7 +92,11 @@ def audit_segment(segment, labels, indices, limit, width, refill, *, skip=False)
     )
     ev.check(
         ("live_masks" in segment) == skip
-        and (not skip or segment["live_masks"] == masks(schedule, steps)),
+        and (
+            not skip
+            or segment["live_masks"]
+            == (masks(schedule, steps) if replays is None else replays["live_masks"])
+        ),
         "Wrong live expert mask",
     )
     last_by_slot = [0] * width
@@ -141,14 +148,18 @@ def stats(segments, labels, width):
     tokens = sum(r["tokens"] for r in items)
     useful = tokens - len(items)
     steps = sum(s["steps"] for s in segments)
+    positions = sum(s["screened"] for s in segments)
+    ev.check(
+        0 < useful <= positions <= steps * width, "Invalid count of screened positions"
+    )
     result = {
         "requests": len(items),
         "correct": correct,
         "tokens": tokens,
         "useful": useful,
         "steps": steps,
-        "positions": steps * width,
-        "utilization": useful / (steps * width),
+        "positions": positions,
+        "utilization": useful / positions,
         "wall_seconds": total,
         "wall_tok_s": tokens / total,
         "seconds_per_correct": total / correct if correct else None,
@@ -249,14 +260,14 @@ def validate(data, base, target, answers, *, git, idle=False):
     }
 
 
-def table(totals, *, idle=False):
+def table(totals, *, idle=False, compact=False):
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     fields = list(totals["A"]["all"]["total"])
-    extra = ["skip_idle"] if idle else []
+    extra = ["skip_idle", "compact_tail"] if compact else ["skip_idle"] if idle else []
     writer.writerow(["method", "width", "refill", *extra, "split", "pass", *fields])
-    for key in METHODS:
-        width, refill, skip = condition(key, idle)
+    for key in totals:
+        width, refill, skip = (50, True, True) if compact else condition(key, idle)
         for name in ("all", *SPLITS):
             result = totals[key][name]
             for tag, metric in zip(
@@ -269,7 +280,8 @@ def table(totals, *, idle=False):
                         key,
                         width,
                         int(refill),
-                        *([int(skip)] if idle else []),
+                        *([int(skip)] if idle or compact else []),
+                        *([int(key == "B")] if compact else []),
                         name,
                         tag,
                         *(metric[k] for k in fields),
@@ -285,16 +297,29 @@ def main():
     p.add_argument("--holdout", type=Path, default=final_summary.DEST)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
-    p.add_argument(
+    groups = p.add_mutually_exclusive_group()
+    groups.add_argument(
+        "--compact-tail",
+        action="store_true",
+        help="Verify the ABBA shrinking-queue experiment",
+    )
+    groups.add_argument(
         "--idle", action="store_true", help="Verify the 50-slot live expert crossover"
     )
     a = p.parse_args()
+    if a.compact_tail and a.folder == OUT:
+        a.folder = OUT.parent / "drain"
     if a.idle and a.folder == OUT:
         a.folder = OUT.parent / "idle"
     refs = many.controls(a.records, a.holdout, a.git)
     data = ev.read(a.folder / "runs.json")
-    result = validate(data, *refs, git=a.git, idle=a.idle)
-    report = table(result["summary"], idle=a.idle)
+    if a.compact_tail:
+        import drain_check
+
+        result = drain_check.validate(data, *refs, git=a.git)
+    else:
+        result = validate(data, *refs, git=a.git, idle=a.idle)
+    report = table(result["summary"], idle=a.idle, compact=a.compact_tail)
     for file, text in [
         ("summary.json", json.dumps(result, indent=2, allow_nan=False) + "\n"),
         ("summary.csv", report),

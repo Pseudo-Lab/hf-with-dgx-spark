@@ -140,6 +140,10 @@ def options(api, model, args):
 
 
 def grouped_conditions(args):
+    if getattr(args, "compact_tail", False) and (
+        not getattr(args, "refill", False) or not 17 <= args.batch_size <= 64
+    ):
+        raise ValueError("Use --compact-tail with --refill and 17..64 slots")
     if getattr(args, "prefill_group", 1) > 1 and (
         args.batch_size < 2
         or not getattr(args, "rust_experts", False)
@@ -248,6 +252,8 @@ def _groups(runner, inputs, args):
         )
         if getattr(args, "prefill_group", 1) > 1:
             worker.set_prefill_group(args.prefill_group)
+        if getattr(args, "compact_tail", False):
+            worker.enable_compact_tail()
         return worker
 
     if getattr(args, "refill", False):
@@ -257,7 +263,7 @@ def _groups(runner, inputs, args):
         outputs, _ = worker.generate_queue(inputs, args.max_new_tokens)
         torch.cuda.synchronize()
         end = perf_counter_ns()
-        yield from queue_records(
+        for row in queue_records(
             args.batch_size,
             inputs,
             outputs,
@@ -265,7 +271,17 @@ def _groups(runner, inputs, args):
             worker.queue_steps,
             start,
             end,
-        )
+        ):
+            if getattr(args, "compact_tail", False):
+                row["compact_tail"] = True
+                row["width_changes"] = [change[:3] for change in worker.transitions]
+                row["slot_moves"] = [
+                    [step, src, dst]
+                    for step, _, _, moves in worker.transitions
+                    for index, src, dst in moves
+                    if index == row["request_index"]
+                ]
+            yield row
         return
     # The final group uses its own width. Do not pad, duplicate or cache prompts.
     worker = None
@@ -364,6 +380,11 @@ def main():
         "--skip-idle-experts",
         action="store_true",
         help="Skip the routed experts of finished rows in 17..64-slot groups. Smaller final groups keep their ordinary router.",
+    )
+    parser.add_argument(
+        "--compact-tail",
+        action="store_true",
+        help="Use smaller CUDA graphs after the final admission in a 17..64-slot refill queue.",
     )
     parser.add_argument(
         "--refill",
