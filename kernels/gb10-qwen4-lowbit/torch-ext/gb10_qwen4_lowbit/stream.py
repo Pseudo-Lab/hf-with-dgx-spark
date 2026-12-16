@@ -343,15 +343,24 @@ class Stream(Decoder):
             and all(op._storage == op._signature() for op in self.packed_modules)
         )
 
-    def _preflight(self, block):
+    def _preflight(self, block, *, restart=False):
         # Only synthetic inputs at graph construction, never the user's prompt.
         width = block.width
         ids = (torch.arange(19, device=self.device) * 13 + 135).view(1, -1)
         cache = self._prefill(ids).cache
         tokens = (torch.arange(width, device=self.device) * 23 + 112).view(-1, 1)
+        # Every live cache view and both counters must match before a
+        # committed prefix can seed the next reference step. Save the
+        # logits as _step reuses its buffer. Each trial of the candidate
+        # still starts from the original prefill and runs a full rollback.
+        checked = []
         for take in range(1, width + 1):
-            self._load(cache, ids.size(1))
-            scores = torch.cat([self._step(t).clone() for t in tokens[:take].split(1)])
+            if take == 1 or restart:
+                self._load(cache, ids.size(1))
+                checked.clear()
+            for t in tokens[len(checked) : take].split(1):
+                checked.append(self._step(t).clone())
+            scores = torch.cat(checked)
             expected = [(name, x.clone()) for name, x, _ in self._views(cache)]
             self._load(cache, ids.size(1))
             actual = block.verify(tokens[:1], tokens[1:])
