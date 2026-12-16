@@ -663,3 +663,113 @@ class CyclicPaths(Benchmark):
 
     benchmark_w3 = benchmark_w2
     verify_w3 = verify_w2
+
+
+class H16Experts(Benchmark):
+    """Match W3 H16 projections before and after the fragment permutation.
+
+    The input is a synthetic *code stream*. There is no model or calibration
+    dataset. Reference weights are reconstructed once in portable order.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 884215
+
+    @torch.inference_mode()
+    def _setup(self, up, positions, rust):
+        m, k = (1024, 2048) if up else (2048, 512)
+        n = 64
+        self.up = up
+        self.rust = rust
+        self.ops = importlib.import_module(self.kernel.__name__ + ".hproj")
+        p = self.ops.parity
+        base = self.kernel.trellis.Expert((n, m, k), 3, 128, self.device, cyclic=True)
+        for t in (base.low, base.high):
+            t.random_(-(1 << 15), 1 << 15)
+        base.column.uniform_(0.5, 1.5)
+        base.scale.uniform_(-0.03, 0.03)
+        base.scale.view(-1)[::127] = -0.0
+        self.w = p.Coded.empty(base, "h16")
+        self.w.code.random_(-(1 << 31), 1 << 31)
+        # One repeated expert, two groups of four and 48 singletons
+        # for an eight-position job. Every row has eight distinct IDs.
+        rows = [[63, 61 + j // 4, *range(6 * j, 6 * j + 6)] for j in range(positions)]
+        self.labels = torch.tensor(rows, device=self.device)
+        self.x = torch.randn(
+            positions if up else 8 * positions,
+            k,
+            dtype=torch.bfloat16,
+            device=self.device,
+        )
+        self.portable = self.w.reference()
+        self._reference()
+        if rust:
+            self.ops.transform(self.w)
+        self.benchmark_up1()
+        _check_projection(self.out, self.verify_up1())
+
+    @torch.inference_mode()
+    def _reference(self):
+        self.ref_w = self.portable.index_select(0, self.labels.flatten())
+        self.ref_x = self.x.repeat_interleave(8, dim=0) if self.up else self.x.clone()
+
+    def setup_up1(self):
+        self._setup(True, 1, True)
+
+    def setup_down1(self):
+        self._setup(False, 1, True)
+
+    def setup_up8(self):
+        self._setup(True, 8, True)
+
+    def setup_down8(self):
+        self._setup(False, 8, True)
+
+    def setup_triton_up1(self):
+        self._setup(True, 1, False)
+
+    def setup_triton_down1(self):
+        self._setup(False, 1, False)
+
+    def setup_triton_up8(self):
+        self._setup(True, 8, False)
+
+    def setup_triton_down8(self):
+        self._setup(False, 8, False)
+
+    @torch.inference_mode()
+    def benchmark_up1(self):
+        # The regular decoder owns its graph context. Here HF performs
+        # capture, after _setup ran an eager check on these same tensors.
+        context = self.ops.checks._CAPTURING
+        token = context.set(True)
+        try:
+            self._project()
+        finally:
+            context.reset(token)
+
+    def _project(self):
+        multi = self.labels.size(0) > 1
+        if self.rust:
+            mapped = self.ops.fragments.coalesce(self.labels) if multi else None
+            self.out = self.ops.project(self.x, self.w, self.labels, mapped=mapped)
+        else:
+            route = self.labels.flatten().sort() if multi else None
+            self.out = self.kernel.kernels.project(self.x, self.w, self.labels, route)
+
+    @torch.inference_mode()
+    def verify_up1(self):
+        return torch.cat(
+            [
+                torch.bmm(w, x.unsqueeze(-1)).squeeze(-1)
+                for w, x in zip(self.ref_w.split(8), self.ref_x.split(8), strict=True)
+            ]
+        )
+
+    benchmark_down1 = benchmark_up8 = benchmark_down8 = benchmark_up1
+    benchmark_triton_up1 = benchmark_triton_up8 = benchmark_up1
+    benchmark_triton_down1 = benchmark_triton_down8 = benchmark_up1
+    verify_down1 = verify_up8 = verify_down8 = verify_up1
+    verify_triton_up1 = verify_triton_up8 = verify_up1
+    verify_triton_down1 = verify_triton_down8 = verify_up1
