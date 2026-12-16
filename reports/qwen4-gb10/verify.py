@@ -166,6 +166,8 @@ CHECKS = (
     (LOWBIT, "parity_model_check.py", "--git"),
     (LOWBIT, "parity_holdout_check.py", "--git"),
     (LOWBIT, "h16_effects.py", None),
+    (LOWBIT, "h16_check.py", "--git"),
+    (LOWBIT, "h16_chart.py", None),
 )
 
 
