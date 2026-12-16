@@ -144,8 +144,12 @@ def _fast(
 
 
 def project(x, w, ids, mapped=None, *, out=None):
+    from . import front
+
     r, stages = 1, 2
     n, m, k = w.shape
+    if w.bits == 3 and w.cyclic and w.group == 128:
+        front._hit("tc_up" if k == 2048 else "tc_down")
     y = out if out is not None else x.new_empty((ids.numel(), m))
     _fast[(m // (r * 16), ids.numel())](
         x.view(torch.int32),

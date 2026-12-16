@@ -39,6 +39,7 @@ def decoded(api, model, *, independent):
 
 def inspect(model, *, ring=False):
     experts = matrices(model)
+    mask = getattr(model, "_gb10_h16_mask", (0 if ring else 3,) * 40)
     ev.check(
         all(
             w.bits == 3
@@ -48,10 +49,10 @@ def inspect(model, *, ring=False):
                 and w.cyclic
                 and w.shape == shape
                 and not hasattr(w, "scheme")
-                if ring
+                if not mask[i // 2] & (2 if i % 2 == 0 else 1)
                 else w.scheme == "h16" and w._check() == shape
             )
-            for w, shape in zip(experts, check.SHAPES, strict=True)
+            for i, (w, shape) in enumerate(zip(experts, check.SHAPES, strict=True))
         ),
         "Expected 80 cyclic W3 matrices in one format",
     )
@@ -100,6 +101,10 @@ def observe(data, runner, tok, control, natural, draft, first):
 def trial(i, key, api, rust, att, rms, root, path, tok, control, natural):
     data = {"index": i, "method": key}
     model, data["load_s"] = clock(lambda: api.load_cache(root, path))
+    if control["profile"] == check.JOINT:
+        study.equal(
+            list(model._gb10_h16_mask), control["options"]["h16_mask"], "H16 mask"
+        )
     study.equal(inspect(model), check.layout(control, False), "Input storage")
     first = i == check.ORDER.index(key)
     if key == "B" and first:
@@ -145,8 +150,10 @@ def trial(i, key, api, rust, att, rms, root, path, tok, control, natural):
                 )
             )
         data["capture_s"] = (r.clock() - start) / 1e9
-        data["calls"] = [v for v in captures if v in ("ph_up", "ph_down")]
-        check.conversion(data, first)
+        data["calls"] = [
+            v for v in captures if v in ("ph_up", "ph_down", "tc_up", "tc_down")
+        ]
+        check.conversion(data, first, control)
         observe(data, runner, tok, control, natural, draft, first)
     return data
 
@@ -156,11 +163,11 @@ def run(a):
     part = a.folder / "partial.json"
     ev.check(not output.exists() and not part.exists(), "Choose a new output directory")
     r.setup()
-    control, natural = check.controls(a.control, a.records, True)
-    path = a.private / "parity-h16.safetensors"
+    control, natural = check.controls(a.control, a.records, True, joint=a.joint)
+    path = a.private / (control["profile"] + ".safetensors")
     study.equal(study.file_hash(path), control["cache"]["sha256"], "H16 cache hash")
     data = r.environment(
-        [retrieval_check.source(name) for name in sorted(check.SOURCES)]
+        [retrieval_check.source(name) for name in sorted(check.sources(control))]
     )
     data.update(
         build={p.name: study.experiment.check_build(p) for p in check.BUILDS},
@@ -191,4 +198,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("root", "control", "records", "private", "folder"):
         p.add_argument(key, type=Path)
+    p.add_argument("--joint", action="store_true")
     run(p.parse_args())
