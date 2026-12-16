@@ -139,6 +139,8 @@ CHECKS = (
     (LOWBIT, "dash_check.py", "--git", "--tiles"),
     (LOWBIT, "preflight_check.py", "--git"),
     (LOWBIT, "batch128_check.py", "--git", "--chains"),
+    (LOWBIT, "panel_check.py", "--git"),
+    (LOWBIT, "batch128_check.py", "--git", "--screen"),
 )
 
 

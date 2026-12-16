@@ -64,6 +64,12 @@ python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
 
 Python에서는 `runner.batch(128, expert_tile=32)`를 사용합니다. 같은 전문가를 고른 행을 연결하고 각 행의 계산과 결과 위치를 그대로 유지합니다. 전용 [CUDA Rust 코드](src/tiled.rs)와 [40개 층의 측정 결과](../../reports/qwen4-gb10/tiled-experts.md#128개-동시-요청에서-가중치-공유를-늘린-효과)을 확인하세요.
 
+### 출력층 가중치도 함께 읽으려면
+
+위 32개 요청 예제처럼 `--screen-bits 4`를 지정하고 `--rust-screen`을 추가합니다. 16~128개 슬롯에서 32개씩 우선 처리하고, 남은 16개도 전용 커널을 사용합니다. 더 작은 그래프로 전환되면 기존 묶음 크기를 자동으로 선택합니다. `--jsonl`의 `rust_screen`은 처음 만든 배치의 적용 여부입니다.
+
+Python에서는 `runner.batch(128, expert_tile=32, rust_screen=True).set_prefill_group(8)`처럼 씁니다. [CUDA Rust 출력층의 실제 입력 검사](../../reports/qwen4-gb10/panels.md#출력층-입력-512개에서의-검사와-시간)와 [128건을 함께 실행한 결과](../../reports/qwen4-gb10/panels.md#128개-요청에서-출력층만-바꾼-결과)를 확인하세요.
+
 ### 첫 토큰을 더 일찍 받으려면
 
 여러 요청을 처음 받을 때 위 명령에 `--prefill-group 8`을 추가합니다. 최대 여덟 요청의 프리필에서 같은 전문가가 읽는 가중치를 공유합니다. `--rust-experts`, 캐시 2,048칸과 두 슬롯 이상이 필요합니다. 묶음 크기는 1~16이고 기본값은 1입니다. 요청마다 어텐션과 캐시를 따로 유지하고 전문가별 행 수에 따른 누산 순서를 보존합니다. 실제 요청에 앞서 합성 입력으로 한 번 점검합니다.
