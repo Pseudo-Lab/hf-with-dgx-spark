@@ -75,7 +75,16 @@ def _same(value, expected):
 
 
 @torch.inference_mode()
-def _check(device, bits, group, compact, fragments=False, trellis=False, cyclic=False):
+def _check(
+    device,
+    bits,
+    group,
+    compact,
+    fragments=False,
+    trellis=False,
+    cyclic=False,
+    scheme=None,
+):
     _dispatch(device)
     gen = torch.Generator(device=device).manual_seed(919)
 
@@ -134,6 +143,13 @@ def _check(device, bits, group, compact, fragments=False, trellis=False, cyclic=
                     # Both signs are legal in the FP16 scale slot of a
                     # trellis cache, including across a 128-value panel.
                     w.scale.view(-1)[::2].neg_()
+                    if scheme is not None:
+                        from .parity import Coded
+
+                        w = Coded.empty(w, scheme)
+                        w.code.random_(-(1 << 31), 1 << 31, generator=gen)
+                        if w.tag.numel():
+                            w.tag.random_(0, 256, generator=gen)
                 else:
                     w = pack(w, bits, group=group, compact=compact)
                 ref = w.reference()
@@ -164,7 +180,15 @@ def _check(device, bits, group, compact, fragments=False, trellis=False, cyclic=
 
 
 def qualify(
-    device, bits, group, compact=False, *, fragments=False, trellis=False, cyclic=False
+    device,
+    bits,
+    group,
+    compact=False,
+    *,
+    fragments=False,
+    trellis=False,
+    cyclic=False,
+    scheme=None,
 ):
     if not supported(device):
         raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
@@ -177,6 +201,16 @@ def qualify(
         key = (device, bits, group, False, fragments, True) + (
             (True,) if cyclic else ()
         )
+    if scheme is not None:
+        if (
+            not cyclic
+            or group != 128
+            or fragments
+            or type(scheme) is not str
+            or scheme not in ("e4", "h16")
+        ):
+            raise ValueError("Use a 128-wide cyclic projection for parity weights")
+        key = (*key, scheme)
     with _LOCK:
         if key not in QUALIFIED:
             _check(*key)

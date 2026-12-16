@@ -115,6 +115,16 @@ class PackedExperts(torch.nn.Module):
                 w.shape,
                 getattr(w, "fragment_words", False),
                 tuple(id(b) for b in w._buffers.values()),
+                (
+                    w.scheme,
+                    id(w.base),
+                    tuple(id(b) for b in w.base._buffers.values()),
+                    w.base.cyclic,
+                    w.base.group,
+                    getattr(w.base, "fragment_words", False),
+                )
+                if hasattr(w, "scheme")
+                else None,
             )
             for w in (self.up, self.down)
         )
@@ -312,7 +322,8 @@ def interleave_experts_(
                 w.bits,
                 w.group,
                 w.bits != 12 and w.scale.dtype == torch.int16,
-                fragments=True,
+                fragments=not hasattr(w, "scheme"),
+                scheme=getattr(w, "scheme", None),
                 trellis=getattr(w, "trellis", False),
                 cyclic=getattr(w, "cyclic", False),
             )
@@ -331,7 +342,7 @@ def interleave_experts_(
                         vectorized=rust_vector_experts,
                     ),
                 )
-            else:
+            elif not hasattr(w, "scheme"):
                 (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
         layer._storage = layer._signature()
     return model

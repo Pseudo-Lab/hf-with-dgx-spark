@@ -85,10 +85,48 @@ def environment(api):
     return data
 
 
-def _packed(api, root, profile, files, private, data, cache):
+def file_hash(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def strip_h16(api, root, files, private, data):
+    """Reuse the exact expert bases, dense layers and PLE from a verified run."""
+    path = private / "parity-h16.safetensors"
+    paired_run = json.loads((files / "parity-h16.json").read_text())
+    equal(paired_run["options"], layout("parity-h16", files)[0], "conversion")
+    if paired_run["profile"] != "parity-h16" or not paired_run.get("verified"):
+        raise ValueError("Verify the coded model before removing its residuals")
+    digest = file_hash(path)
+    equal(digest, paired_run["cache"]["sha256"], "paired file")
+    model = api.load_cache(root, path)
+    layers = model.model.language_model.layers
+    if len(layers) != 40:
+        raise ValueError("Incomplete parity control")
+    removed = 0
+    for layer in layers:
+        ex = layer.mlp.experts
+        for name in ("up", "down"):
+            w = getattr(ex, name)
+            if w.scheme != "h16" or w.bits != 3 or not w.base.cyclic:
+                raise ValueError("Unexpected expert data")
+            removed += w.code.nbytes
+            setattr(ex, name, w.base)
+        ex._storage = ex._signature()
+    equal(removed, 12 * budgets.EXPERTS // 128, "removed parity data")
+    data["stripped"] = {"source": digest, "bytes": removed}
+    return model
+
+
+def _packed(api, root, profile, files, private, data, cache, *, from_h16=False):
     options, budget = layout(profile, files)
     data.update(options=options, storage=budget)
-    model = api.load_quantized(root, **options)
+    if from_h16:
+        if profile != "ring-mid" or not cache:
+            raise ValueError("Use --from-h16 only with ring-mid and --cache")
+        model = strip_h16(api, root, files, private, data)
+    else:
+        model = api.load_quantized(root, **options)
     if cache:
         path = private / (profile + ".safetensors")
         t = r.clock()
@@ -104,10 +142,12 @@ def _packed(api, root, profile, files, private, data, cache):
             "save_s": save,
             "reload_s": (r.clock() - t) / 1e9,
         }
+        if profile in plans.CORRECTION:
+            data["cache"]["sha256"] = file_hash(path)
     return model
 
 
-def load(api, root, profile, files, private, data, cache):
+def load(api, root, profile, files, private, data, cache, *, from_h16=False):
     t = r.clock()
     if profile == "bf16-graph":
         model = r.b.load_model(root)
@@ -116,7 +156,9 @@ def load(api, root, profile, files, private, data, cache):
             root, dense="extended" if profile == "lossless-plus" else "all"
         )
     else:
-        model = _packed(api, root, profile, files, private, data, cache)
+        model = _packed(
+            api, root, profile, files, private, data, cache, from_h16=from_h16
+        )
     if profile not in ("bf16-graph", "lossless"):
         api.interleave_(model)
     torch.cuda.empty_cache()
@@ -197,7 +239,9 @@ def reconstructed(model, tok, private, data):
     return native
 
 
-def measure(root, profile, files, private, *, repeats, cache):
+def measure(root, profile, files, private, *, repeats, cache, from_h16=False):
+    if from_h16 and (not cache or profile != "ring-mid"):
+        raise ValueError("Use --from-h16 only with ring-mid and --cache")
     if repeats < 1 or (cache and profile in EXACT):
         raise ValueError("Check repeats and cache mode")
     r.setup()
@@ -218,7 +262,7 @@ def measure(root, profile, files, private, *, repeats, cache):
     tok = AutoTokenizer.from_pretrained(
         root / "tokenizer-compat", local_files_only=True
     )
-    model = load(api, root, profile, files, private, data, cache)
+    model = load(api, root, profile, files, private, data, cache, from_h16=from_h16)
     candidate(api, attn, model, tok, controls, data, output, private, repeats)
     if profile != "bf16-graph":
         data["weights"] = verify_weights.verify(
@@ -243,6 +287,11 @@ if __name__ == "__main__":
     parser.add_argument("private", type=Path)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--cache", action="store_true")
+    parser.add_argument(
+        "--from-h16",
+        action="store_true",
+        help="Make the ring-mid control by dropping only residuals from the verified private parity-h16 cache",
+    )
     args = parser.parse_args()
     measure(
         args.root,
@@ -251,4 +300,5 @@ if __name__ == "__main__":
         args.private,
         repeats=args.repeats,
         cache=args.cache,
+        from_h16=args.from_h16,
     )

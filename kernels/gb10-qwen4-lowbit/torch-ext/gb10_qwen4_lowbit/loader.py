@@ -105,6 +105,7 @@ def load_quantized(
     signed_scales=False,
     cyclic=False,
     closed_search=False,
+    sign_code=None,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
@@ -113,6 +114,7 @@ def load_quantized(
     cyclic=True closes each W2/W3 expert path and uses a distinct cache format.
     closed_search=True evaluates all 16 possible initial states after fitting
     each signed cyclic expert with 128 values per scale.
+    sign_code="h16" or "e4" adds a calibration-free parity residual to each expert.
     Conversion happens layer by layer. The source files are never modified.
     """
     return _load(
@@ -131,6 +133,7 @@ def load_quantized(
         signed_scales=signed_scales,
         cyclic=cyclic,
         closed_search=closed_search,
+        sign_code=sign_code,
     )
 
 
@@ -154,6 +157,7 @@ def _load(
     signed_scales=False,
     cyclic=False,
     closed_search=False,
+    sign_code=None,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -186,6 +190,16 @@ def _load(
         raise ValueError(
             "Use a compact weighted plan with W2/W3 PLE for trellis conversion"
         )
+    if sign_code is not None:
+        from . import parity
+
+        if (
+            type(sign_code) is not str
+            or sign_code not in parity.SCHEMES
+            or not closed_search
+            or any(b not in (2, 3) for pair in plan for b in pair)
+        ):
+            raise ValueError("Parity residuals require closed signed W2/W3 conversion")
     if trellis:
         from . import trellis as tc
 
@@ -198,6 +212,7 @@ def _load(
             compact,
             trellis=trellis and b <= 3,
             cyclic=cyclic and b <= 3,
+            scheme=sign_code,
         )
     if not trellis and not exact and ple_bits is not None:
         qualify_embedding(device, ple_bits)
@@ -255,6 +270,8 @@ def _load(
                     prior=prior,
                 )
             )
+            if sign_code is not None:
+                matrices[-1] = parity.encode(w, matrices[-1], prior, scheme=sign_code)
             if coupled:
                 if key == "gate_up_proj":
                     source = w

@@ -148,6 +148,20 @@ def contrast(left, right, before, after):
 
 def compute(panel, repeats=REPEATS):
     ev.check(set(panel) == set(ALL) and repeats > 0, "Incomplete comparison")
+    return compare_pairs(panel, PAIRS, repeats)
+
+
+def compare_pairs(panel, pairs, repeats=REPEATS):
+    """Run one family of comparisons on the same four stratified draws."""
+    ev.check(
+        "reference" in panel
+        and type(repeats) is int
+        and repeats > 0
+        and pairs
+        and len(set(pairs)) == len(pairs)
+        and all(a != b and a in panel and b in panel for a, b in pairs),
+        "Invalid paired contrasts",
+    )
     tasks = {name: outcomes(rows) for name, rows in panel.items()}
     results = []
     for metric in METRICS:
@@ -166,7 +180,7 @@ def compute(panel, repeats=REPEATS):
         index = list(draws(sizes, repeats, SEED))
         values = {name: [t[metric][k] for k in keys] for name, t in tasks.items()}
         sampled = {name: aggregates(column, index) for name, column in values.items()}
-        for baseline, name in PAIRS:
+        for baseline, name in pairs:
             result = contrast(
                 values[baseline], values[name], sampled[baseline], sampled[name]
             )

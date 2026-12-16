@@ -427,6 +427,24 @@ def validate_weights(d):
             s["dense"],
             trellis=s.get("trellis", False),
         )
+        if name == "parity-h16":
+            check(
+                p == [[3, 3]] * 40
+                and s.get("sign_code") == "h16"
+                and s.get("closed_search") is True
+                and s.get("cyclic") is True
+                and s.get("signed_scales") is True
+                and budget
+                == budgets.storage([[3, 3]] * 40, 128, True, 3, "hybrid", trellis=True),
+                "Unexpected H16 base",
+            )
+            budget = budgets.parity_storage(3, 0, 120)
+            check(
+                max(budget["resident_model_bpw"], budget["resident_expert_bpw"]) <= 4.0,
+                "Exceeded four-bit budget with shared constants",
+            )
+        else:
+            check("sign_code" not in s, "Unexpected residuals")
         check(
             d["storage"] == budget and budget["model_bytes"] + 280 == d["model_bytes"],
             "Incorrect bits per weight",

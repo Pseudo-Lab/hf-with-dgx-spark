@@ -4,7 +4,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import fragments, front, loss_frag, lossless, tc_matrix
+from . import fragments, front, loss_frag, lossless, refine_matrix, tc_matrix
 
 
 @triton.jit
@@ -26,7 +26,28 @@ def _matrix(
     T: tl.constexpr,
 ):
     B: tl.constexpr = FORMAT % 32
-    if FORMAT >= 64:
+    if FORMAT >= 256:
+        return refine_matrix.decode(
+            Low,
+            High,
+            Scale[0],
+            Bias[0],
+            Column,
+            Scale[1],
+            Bias[1],
+            Bias[2],
+            expert,
+            row,
+            tile,
+            valid,
+            M,
+            K,
+            B,
+            R,
+            T,
+            refine_matrix.H16 if FORMAT < 512 else refine_matrix.E4,
+        )
+    elif FORMAT >= 64:
         return tc_matrix.decode(
             Low,
             High,
@@ -195,6 +216,8 @@ def _mm(
 def _args(w):
     if isinstance(w, torch.Tensor):
         return w, None, None, None, None
+    if getattr(w, "scheme", None) is not None:
+        return w.projection_args()
     if getattr(w, "trellis", False):
         frag = getattr(w, "fragment_words", False)
         return (
@@ -284,7 +307,18 @@ def unpack(w, selected=None):
     return y
 
 
+def _check_projection(w):
+    # cuBLAS can choose a different reduction for small test matrices.
+    # Keep arbitrary 16-row multiples only for the standalone decoder.
+    if getattr(w, "scheme", None) is not None and tuple(w.shape[1:]) not in (
+        (1024, 2048),
+        (2048, 512),
+    ):
+        raise ValueError("Expected a Qwen4 expert projection")
+
+
 def project(x, w, ids, route=None):
+    _check_projection(w)
     # The model always supplies the newly allocated gate product here.
     # cuBLAS can change its BF16 reduction on misaligned K=512 inputs.
     if w.shape[-1] == 512 and x.data_ptr() % 16:
@@ -303,7 +337,11 @@ def project(x, w, ids, route=None):
     # Keep the per-position BF16 result identical to the restored bmm.
     # The 256-wide generic plan failed that test for trellis weights.
     t, stages, warps = (128 if getattr(w, "trellis", False) else 256), 2, 2
-    if w.bits == 12:
+    if getattr(w, "scheme", None) is not None:
+        # Extra pipeline stages spill on SM121. Keep this reduction at
+        # two warps: some wider K groupings change the last BF16 bit.
+        t, stages, warps = 128, 1, 2
+    elif w.bits == 12:
         t, stages, warps = 128, 2, 1
     elif k == 512 and route is None and w.scale.dtype == torch.int16:
         t, warps = 128, 1
@@ -442,6 +480,9 @@ def _format(w):
     if isinstance(w, torch.Tensor):
         return 16, 64
     # Independent layout flags: fragments 32, trellis 64, circular paths 128.
+    # 256 and 512 add a parity residual to the ordinary cyclic layout.
+    if getattr(w, "scheme", None) is not None:
+        return w.bits + 192 + (256 if w.scheme == "h16" else 512), w.group
     return w.bits + (128 if getattr(w, "cyclic", False) else 0) + (
         32 if getattr(w, "fragment_words", False) else 0
     ) + (64 if getattr(w, "trellis", False) else 0), w.group
@@ -694,6 +735,7 @@ def _short_mma(x, w, ids, offsets, out):
 
 
 def grouped(x, w, plan):
+    _check_projection(w)
     if getattr(w, "bits", None) == 11:
         return w.grouped(x, plan)
     offsets, jobs, sizes, u, lu = plan
@@ -737,5 +779,7 @@ def grouped(x, w, plan):
         task(_single, 0, 4, 1, 1, 4)
         task(_short_groups, 1, 16, 1, 1 if bits >= 64 else 2, 64 if bits >= 64 else 128)
         task(_medium, 2 if k == 2048 else 3, 64, 4, 1, 64, u)
-        task(_long, 4 if k == 2048 else 5, 64, 2, 2, 64, lu)
+        # The E4 projection with a staged second tile used 106496 B
+        # of shared memory, above the 101376 B per-block GB10 limit.
+        task(_long, 4 if k == 2048 else 5, 64, 2, 1 if bits >= 256 else 2, 64, lu)
     return y
