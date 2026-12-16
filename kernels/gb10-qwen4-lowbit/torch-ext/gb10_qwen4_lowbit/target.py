@@ -97,7 +97,7 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None):
     return _linear(op.out_proj, normalized.view(y.size(0), 1, 4096), runner.front)
 
 
-def _linked(runner, ids, embedded, positions, undo, pending):
+def _linked(runner, ids, embedded, positions, undo, pending, *, expert_tile):
     """One causal graph with two or four consecutive 16-position tiles.
 
     Only routed expert jobs span tiles. Each tile sees the exact
@@ -155,6 +155,7 @@ def _linked(runner, ids, embedded, positions, undo, pending):
             tables,
             runner.front,
             runner.gate_kv,
+            expert_tile=expert_tile,
         )
         xs = [small.join(x, y, f) for (x, f), y in zip(rest, pair, strict=True)]
     scores = []
@@ -176,7 +177,7 @@ def _settle(window, update, take):
     window.commit(update[0], update[2 * tile + 1], offset + 1)
 
 
-def forward(runner, ids, taps=()):
+def forward(runner, ids, taps=(), *, expert_tile=8):
     """Capture only. ids is private, contiguous, and checked by the caller."""
     n = ids.size(0)
     undo = [[] for _ in range(n - 1)]
@@ -198,7 +199,9 @@ def forward(runner, ids, taps=()):
     if n in (32, 64):
         if taps:
             raise ValueError("Linked blocks are for MTP only")
-        return _linked(runner, ids, x, positions, undo, pending)
+        return _linked(
+            runner, ids, x, positions, undo, pending, expert_tile=expert_tile
+        )
     x = x.repeat(1, 1, 4)
     features = []
     att = runner.attention
@@ -252,7 +255,14 @@ def _commit(runner, snapshots, pending, width, take):
 
 
 class Block:
-    def __init__(self, runner, width, taps):
+    def __init__(self, runner, width, taps, *, expert_tile=8):
+        if (
+            type(expert_tile) is not int
+            or expert_tile not in (8, 32)
+            or (expert_tile == 32 and width not in (32, 64))
+        ):
+            raise ValueError("32-slot jobs require 32 or 64 verification positions")
+        self.expert_tile = expert_tile
         if not (
             2 <= width <= 8
             or (
@@ -273,7 +283,9 @@ class Block:
         stream.wait_stream(runner.stream)
         with torch.cuda.stream(stream):
             for _ in range(2):
-                _, _, snapshots, pending = forward(runner, self.tokens, taps)
+                _, _, snapshots, pending = forward(
+                    runner, self.tokens, taps, expert_tile=expert_tile
+                )
                 _commit(runner, snapshots, pending, width, 1)
             del snapshots, pending
         runner.stream.wait_stream(stream)
@@ -281,7 +293,7 @@ class Block:
         try:
             with torch.cuda.graph(self.graph, stream=stream):
                 self.logits, self.features, self.snapshots, self.pending = forward(
-                    runner, self.tokens, taps
+                    runner, self.tokens, taps, expert_tile=expert_tile
                 )
             # Keep all undo buffers live. A failed prediction is never repaired
             # by rereading a rounded state or by rerunning the target model.

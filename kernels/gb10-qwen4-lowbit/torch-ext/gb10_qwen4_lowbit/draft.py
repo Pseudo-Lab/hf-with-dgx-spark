@@ -19,6 +19,7 @@ class Proposal:
     wide_suffix: bool = False
     double_suffix: bool = False
     quad_suffix: bool = False
+    expert_tile: int = 8
 
     @property
     def nbytes(self):
@@ -85,6 +86,7 @@ def load_mtp(
     wide_suffix=False,
     double_suffix=False,
     quad_suffix=False,
+    expert_tile=8,
 ):
     """Load the 31 native MTP tensors and a separate proposal head.
 
@@ -98,6 +100,8 @@ def load_mtp(
     length. Optional wide_suffix additionally prepares a 16-position
     verification graph. double_suffix adds a 32-position graph for two
     consecutive 16-row tiles. quad_suffix enables four linked tiles.
+    With double_suffix, expert_tile=32 shares lossless Rust expert
+    reads across as many as 32 positions in the linked verifier.
     Neural proposals still stop at depth seven.
     """
     from transformers import AutoConfig
@@ -115,6 +119,12 @@ def load_mtp(
         raise ValueError("Double verification also needs wide suffix proposals")
     if type(quad_suffix) is not bool or (quad_suffix and not double_suffix):
         raise ValueError("Quad verification also needs double suffix proposals")
+    if (
+        type(expert_tile) is not int
+        or expert_tile not in (8, 32)
+        or (expert_tile == 32 and not double_suffix)
+    ):
+        raise ValueError("Use expert_tile=32 only with double_suffix")
     if projection_bits is not None and not (
         isinstance(projection_bits, (tuple, list))
         and len(projection_bits) == 2
@@ -163,6 +173,7 @@ def load_mtp(
         wide_suffix=wide_suffix,
         double_suffix=double_suffix,
         quad_suffix=quad_suffix,
+        expert_tile=expert_tile,
     )
 
 

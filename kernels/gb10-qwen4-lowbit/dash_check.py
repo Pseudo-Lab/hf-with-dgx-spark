@@ -31,7 +31,12 @@ SOURCES = {
 }
 
 
-def order(native, *, wide=False, series=False, double=False, quad=False):
+def order(native, *, wide=False, series=False, double=False, quad=False, tiles=False):
+    if tiles:
+        ev.check(
+            wide and series and double and quad and not native, "Needs a quad reference"
+        )
+        return ["quad" if key == "A" else "tiles" for key in "ABBABAAB"]
     if quad:
         ev.check(wide and series and double and not native, "Needs a double reference")
         return ["double" if key == "A" else "quad" for key in "ABBABAAB"]
@@ -56,6 +61,8 @@ def rate(row):
 
 
 def events(rows, n, limit, method):
+    if method == "tiles":
+        method = "quad"
     remaining = limit - 1
     confirmed = 1
     drafted = matched = copied = hits = blocks = 0
@@ -129,13 +136,27 @@ def events(rows, n, limit, method):
     }
 
 
+def captures(traces):
+    ev.check(
+        traces
+        == {
+            "quad": ["exp_up", "exp_down"] * 80,
+            "tiles": ["tiled_up", "tiled_down"] * 80,
+        },
+        "Unexpected 32/64-position expert graphs",
+    )
+
+
 def audit(data, base, old, *, git):
     native = old is None
-    quad = data["mode"] == "quad"
+    tiles = data["mode"] == "tiles"
+    quad = tiles or data["mode"] == "quad"
     double = quad or data["mode"] == "double"
     series = double or data["mode"] == "series"
     wide = series or data["mode"] == "wide"
-    expected = order(native, wide=wide, series=series, double=double, quad=quad)
+    expected = order(
+        native, wide=wide, series=series, double=double, quad=quad, tiles=tiles
+    )
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
@@ -145,6 +166,8 @@ def audit(data, base, old, *, git):
         == (
             "reference"
             if native
+            else "tiles"
+            if tiles
             else "quad"
             if quad
             else "double"
@@ -213,8 +236,20 @@ def audit(data, base, old, *, git):
             ev.sha(x)
         ev.cache_size(row["cache"], item["length"] + n - 1)
     seen = {}
+    widths = set()
+    if tiles:
+        captures(data["projections"])
     for run in data["runs"]:
         mode = run["method"]
+        if tiles:
+            tile = 32 if mode == "tiles" else 8
+            ev.check(
+                run["expert_tiles"] == [8, tile, tile]
+                and all(type(k) is int for k in run["expert_tiles"]),
+                "Wrong expert graphs",
+            )
+            # Both runs must execute the same draft and commit schedule.
+            mode = "quad"
         ev.check(run["samples"].keys() == spec.LIMITS.keys(), "Missing timed prompt")
         for task, row in run["samples"].items():
             gold = proofs[task]
@@ -230,6 +265,8 @@ def audit(data, base, old, *, git):
                 "Wrong token or clock",
             )
             events(row["events"], n, spec.LIMITS[task], mode)
+            if tiles:
+                widths.update(k + 1 for _, k, _, _ in row["events"])
             if mode in ("series", "double", "quad"):
                 blocks = row["series_blocks"]
                 ev.check(
@@ -246,6 +283,8 @@ def audit(data, base, old, *, git):
                 seen.setdefault((task, mode), row["events"]) == row["events"],
                 "Draft schedule changed",
             )
+    if tiles:
+        ev.check({32, 64} <= widths, "Missing linked graph replay")
     return proofs
 
 
@@ -253,7 +292,8 @@ def table(*studies):
     buf = io.StringIO()
     out = None
     for study in studies:
-        quad = study["mode"] == "quad"
+        tiles = study["mode"] == "tiles"
+        quad = tiles or study["mode"] == "quad"
         double = quad or study["mode"] == "double"
         series = double or study["mode"] == "series"
         wide = series or study["mode"] == "wide"
@@ -264,6 +304,7 @@ def table(*studies):
                 series=series,
                 double=double,
                 quad=quad,
+                tiles=tiles,
             )
         ):
             for task, limit in spec.LIMITS.items():
@@ -301,6 +342,8 @@ def table(*studies):
                     largest = [e for e in rows[0]["events"] if e[0] == 63]
                     result["quad_blocks"] = len(largest)
                     result["quad_matches"] = sum(e[2] for e in largest)
+                if tiles:
+                    result["expert_tile"] = 32 if method == "tiles" else 8
                 if out is None:
                     out = csv.DictWriter(buf, fieldnames=result, lineterminator="\n")
                     out.writeheader()
@@ -319,6 +362,7 @@ def main():
     extended.add_argument("--series", action="store_true")
     extended.add_argument("--double", action="store_true")
     extended.add_argument("--quad", action="store_true")
+    extended.add_argument("--tiles", action="store_true")
     a = p.parse_args()
     base = ev.read(a.records / "reference.json")
     ev.validate(base, base)
@@ -329,8 +373,10 @@ def main():
     audit(experiment, base, ref, git=a.git)
     ev.check(experiment["mode"] == "suffix", "Expected a short-suffix trial")
     mode = "summary"
-    if a.wide or a.series or a.double or a.quad:
-        mode = next(k for k in ("wide", "series", "double", "quad") if getattr(a, k))
+    if a.wide or a.series or a.double or a.quad or a.tiles:
+        mode = next(
+            k for k in ("wide", "series", "double", "quad", "tiles") if getattr(a, k)
+        )
         other = ev.read(a.folder / (mode + ".json"))
         ev.check(other["mode"] == mode, "Expected " + mode + " trial")
         audit(other, base, ref, git=a.git)
