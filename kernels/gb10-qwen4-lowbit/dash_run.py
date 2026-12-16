@@ -160,6 +160,7 @@ def prepare(root, data, native, *, capacity=2048, packages=None):
         rust_gate_kv=True,
         retain_prefill=True,
         capacity=capacity,
+        rust_striped_k=data.get("striped", False),
     )
 
     return model, active, importlib.import_module(api.__name__ + ".front")

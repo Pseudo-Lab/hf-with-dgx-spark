@@ -16,6 +16,65 @@ SOURCES = ranked.SOURCES | {"ranked_panel_run.py", "ranked_panel_check.py"}
 ARMS = ("split", "joint")
 INDEX = ("torch", "rust")
 STRIPED = ("plain", "striped")
+GATHER = ("striped", "gather")
+LONG = (16384, 32768)
+
+
+def feature(index, striped, gather):
+    ev.check(
+        all(type(v) is bool for v in (index, striped, gather))
+        and sum((index, striped, gather)) <= 1,
+        "Change one feature at a time",
+    )
+    if gather:
+        return GATHER, "gather"
+    if striped:
+        return STRIPED, "striped"
+    if index:
+        return INDEX, "index"
+    return ARMS, "panels"
+
+
+def inner(cap, widths):
+    ev.check(cap in LONG, "Expected a long gathered suffix")
+    a = [0, 0, 0]
+    for width, count in widths:
+        unit = 2 if cap == 32768 or width >= 4 else width
+        full, tail = divmod(width, unit)
+        a[unit - 1] += full * count
+        if tail:
+            a[tail - 1] += count
+    return a
+
+
+def gather_placement(graphs, cap):
+    # Both graphs must share the physical key order. Only one may
+    # launch compact queries. Count actual inner widths (1, 2 or 3).
+    active = [3 * len(LAYERS)] * 8 + [
+        3 * len(LAYERS) * sum(w // 16 for w in ranked.WIDE)
+    ]
+    both = {k: active for k in GATHER}
+    want = {
+        "attention": both,
+        "index": both,
+        "striped": both,
+        "gathered": {
+            "striped": [0, 0, 0],
+            "gather": inner(cap, zip(WIDTHS, active, strict=True)),
+        },
+    }
+    ev.check(
+        graphs == want
+        and all(
+            type(n) is int
+            for pair in graphs.values()
+            for counts in pair.values()
+            for n in counts
+        ),
+        "Missing gather calls or changed baseline",
+    )
+
+
 WIDTHS = (*range(1, 9), 16)
 
 
@@ -121,16 +180,17 @@ def trials(runs, control, comparison, arms=ARMS):
             )
 
 
-def verify(data, base, ref, prior, cap, *, git, index=False, striped=False):
-    ev.check(not (index and striped), "Change one feature at a time")
-    arms = STRIPED if striped else INDEX if index else ARMS
+def verify(
+    data, base, ref, prior, cap, *, git, index=False, striped=False, gather=False
+):
+    arms, part = feature(index, striped, gather)
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     control = ref["proof"]["reference"]
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
         and data["reference"] == ref["verified"]
         and data["prior"] == prior["verified"]
-        and data["mode"] == ("striped" if striped else "index" if index else "mixer")
+        and data["mode"] == ("mixer" if part == "panels" else part)
         and data["capacity"] == cap
         and data["prompts"] == text.metadata(cap)
         and data["traces"] == ev.fingerprint(base["traces"])
@@ -140,8 +200,11 @@ def verify(data, base, ref, prior, cap, *, git, index=False, striped=False):
         and data["peak"] > 0,
         "Changed environment, scores, responses or caches",
     )
-    if index or striped:
-        index_placement(data["graphs"], striped=striped)
+    if index or striped or gather:
+        if gather:
+            gather_placement(data["graphs"], cap)
+        else:
+            index_placement(data["graphs"], striped=striped)
         eights = data["graphs"]["index"][arms[1]][WIDTHS.index(8)]
     else:
         placement(data["graphs"])
@@ -208,8 +271,12 @@ def matched_inputs(earlier, current):
     )
 
 
-def report(folder, records, caps, *, git, write, index=False, striped=False):
-    ev.check(not (index and striped), "Change one feature at a time")
+def report(
+    folder, records, caps, *, git, write, index=False, striped=False, gather=False
+):
+    _, part = feature(index, striped, gather)
+    if gather:
+        ev.check(all(v in LONG for v in caps), "Expected a long gathered suffix")
     base = ev.read(records / "reference.json")
     ev.validate(base, base)
     results = []
@@ -221,15 +288,21 @@ def report(folder, records, caps, *, git, write, index=False, striped=False):
         ranked.verify(ref, base, None, cap, git=git)
         ranked.verify(prior, base, ref, cap, git=git)
         verify(data, base, ref, prior, cap, git=git)
-        if index or striped:
+        if index or striped or gather:
             later = ev.read(folder / f"{cap}-index.json")
             verify(later, base, ref, prior, cap, git=git, index=True)
             matched_inputs(data, later)
-            if striped:
+            if striped or gather:
                 packed = ev.read(folder / f"{cap}-striped.json")
                 verify(packed, base, ref, prior, cap, git=git, striped=True)
                 matched_inputs(later, packed)
-                results.extend(summarize(packed, STRIPED))
+                if gather:
+                    gathered = ev.read(folder / f"{cap}-gather.json")
+                    verify(gathered, base, ref, prior, cap, git=git, gather=True)
+                    matched_inputs(packed, gathered)
+                    results.extend(summarize(gathered, GATHER))
+                else:
+                    results.extend(summarize(packed, STRIPED))
             else:
                 results.extend(summarize(later, INDEX))
         else:
@@ -239,10 +312,8 @@ def report(folder, records, caps, *, git, write, index=False, striped=False):
     w.writeheader()
     w.writerows(results)
     print(buf.getvalue(), end="")
-    if tuple(caps) == tuple(text.LENGTH):
-        path = folder / (
-            "striped.csv" if striped else "index.csv" if index else "panels.csv"
-        )
+    if tuple(caps) == (LONG if gather else tuple(text.LENGTH)):
+        path = folder / f"{part}.csv"
         if write:
             path.write_text(buf.getvalue())
         ev.check(
@@ -255,13 +326,18 @@ if __name__ == "__main__":
     p.add_argument("folder", nargs="?", type=Path, default=ranked.OUT)
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--capacity", type=int, choices=text.LENGTH)
-    feature = p.add_mutually_exclusive_group()
-    feature.add_argument(
+    options = p.add_mutually_exclusive_group()
+    options.add_argument(
+        "--gather",
+        action="store_true",
+        help="Compare long striped queries with and without ballot compaction.",
+    )
+    options.add_argument(
         "--striped",
         action="store_true",
         help="Compare the original and striped K layouts with ordered Rust indexing.",
     )
-    feature.add_argument(
+    options.add_argument(
         "--index",
         action="store_true",
         help="Compare split cuBLAS calls to ordered Rust index dots.",
@@ -272,9 +348,10 @@ if __name__ == "__main__":
     report(
         a.folder,
         a.records,
-        [a.capacity] if a.capacity else text.LENGTH,
+        [a.capacity] if a.capacity else LONG if a.gather else text.LENGTH,
         index=a.index,
         striped=a.striped,
+        gather=a.gather,
         git=a.git,
         write=a.write,
     )

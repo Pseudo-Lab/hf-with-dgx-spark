@@ -525,6 +525,23 @@ def suffix_ops(f, launch, quick):
 
     scores = scratch(d, 16, cap)
     peaks = scratch(d, 16, t)
+    # Gathered queries use the tile as grid Z and one word of flags per
+    # four keys. Exercise both shared-memory layouts and partial groups.
+    for warps in (2, 4):
+        launch(
+            f[f"query_gather{warps}"],
+            d,
+            32 * warps,
+            q,
+            k,
+            live,
+            live,
+            pos,
+            scores,
+            peaks,
+            rows=2,
+            planes=t,
+        )
     for query in ("query_striped", "query_tiles"):
         launch(f[query], t, 128, q, k, live, live, pos, scores, peaks, rows=2, planes=d)
     # For bounds checking only. The integration tests insert the prefix scan.

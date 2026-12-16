@@ -54,6 +54,8 @@ def _functions(context, device):
             "solve",
             "query_tiles",
             "query_striped",
+            "query_gather2",
+            "query_gather4",
             "value_tiles",
         )
     )

@@ -90,16 +90,18 @@ def single(runner, api, *, switch_layout=False):
     return graph, logits
 
 
-def index_controls(runner, api, att, initial, dots, stripes=None):
+def index_controls(runner, api, att, initial, dots, stripes=None, gathered=None):
     """Compare all eleven verification widths and the final one-token graph."""
     blocks = dict(runner.blocks)
     blocks[1] = runner.graph, runner.logits
     other = {}
-    switch = stripes is not None
+    gather = gathered is not None
+    switch = stripes is not None and not gather
+    compact = []
     inserts = []
     with (
-        att.suffix.observe(stripes=inserts) as calls,
-        att.ranking.observe(prior=not switch) as off,
+        att.suffix.observe(stripes=inserts, previous=True, gathered=compact) as calls,
+        att.ranking.observe(prior=not (switch or gather)) as off,
     ):
         other[1] = single(runner, api, switch_layout=switch)
         for n, current in runner.blocks.items():
@@ -125,6 +127,27 @@ def index_controls(runner, api, att, initial, dots, stripes=None):
         ev.check(sum(out) == len(values), "Unexpected ranked width")
         return out
 
+    if gather:
+        evidence = {
+            "attention": {
+                "striped": counts(cap, calls),
+                "gather": counts(cap, initial),
+            },
+            "index": {
+                "striped": counts(cap // 4, off),
+                "gather": counts(cap // 4, dots),
+            },
+            "striped": {
+                "striped": counts(cap, inserts),
+                "gather": counts(cap, stripes),
+            },
+            "gathered": {
+                "striped": gather_counts(cap, compact),
+                "gather": gather_counts(cap, gathered),
+            },
+        }
+        check.gather_placement(evidence, cap)
+        return {"striped": other, "gather": blocks}, evidence
     if switch:
         evidence = {
             "attention": {"plain": counts(cap, initial), "striped": counts(cap, calls)},
@@ -144,9 +167,16 @@ def index_controls(runner, api, att, initial, dots, stripes=None):
     return {"rust": blocks, "torch": other}, evidence
 
 
+def gather_counts(cap, logs):
+    warps = {16384: 4, 32768: 2}[cap]
+    counts = [logs.count((cap, n, warps)) for n in (1, 2, 3)]
+    ev.check(sum(counts) == len(logs), "Unexpected grouped query")
+    return counts
+
+
 def activate(runner, groups, arm):
-    if arm in check.STRIPED:
-        set_layout(runner, arm == "striped")
+    if arm in (*check.STRIPED, "gather"):
+        set_layout(runner, arm != "plain")
     for n, block in groups[arm].items():
         if n == 1:
             runner.graph, runner.logits = block
@@ -265,22 +295,30 @@ def probe(att, calls, signatures, cap, arms=check.ARMS):
     def checksums(pair, result):
         return [parts_hash(result), state(pair[1][0], n + 16)]
 
-    with att.ranking.observe(prior=True):
+    with att.ranking.observe(prior=True), att.suffix.observe(previous=True):
         for record, pair in zip(signatures, calls, strict=True):
             record["serial"] = checksums(pair, serial(pair))
     graphs = {}
     outputs = {}
     copies = {
-        name: alternate(att, calls, cap, n) if name == "striped" else calls
+        name: alternate(att, calls, cap, n)
+        if name == "striped" and arms != check.GATHER
+        else calls
         for name in arms
     }
     side = torch.cuda.Stream()
     side.wait_stream(torch.cuda.current_stream())
     for name in arms:
-        rust = name in ("rust", *check.STRIPED)
+        rust = name in ("rust", "gather", *check.STRIPED)
+        compact = []
         stripes = []
         with (
-            att.suffix.observe(split=name == "split", stripes=stripes) as trace,
+            att.suffix.observe(
+                split=name == "split",
+                stripes=stripes,
+                previous=name != "gather",
+                gathered=compact,
+            ) as trace,
             att.ranking.observe(prior=not rust) as dots,
         ):
             with torch.cuda.stream(side):
@@ -293,13 +331,19 @@ def probe(att, calls, signatures, cap, arms=check.ARMS):
         expected = [(cap, 8)] * 40 if name == "split" else [(cap, 16)] * 20
         study.equal(trace, expected, "Unexpected sparse graph")
         study.equal(
-            stripes, expected if name == "striped" else [], "Unexpected K layout"
+            stripes, expected if name in check.GATHER else [], "Unexpected K layout"
         )
         study.equal(
             dots,
             [(cap // 4, 16)] * 20 if rust else [],
             "Unexpected index calls",
         )
+        if arms == check.GATHER:
+            study.equal(
+                gather_counts(cap, compact),
+                check.inner(cap, [(16, 20)]) if name == "gather" else [0] * 3,
+                "Unexpected gather replay",
+            )
         torch.cuda.current_stream().wait_stream(side)
         side.wait_stream(torch.cuda.current_stream())
 
@@ -330,19 +374,22 @@ def probe(att, calls, signatures, cap, arms=check.ARMS):
     return {"layers": signatures, "times_us": times}
 
 
-def prepare(root, data, cap, packages):
+def prepare(root, data, cap, packages, *, gather=False):
     # "index" labels a measurement, while dash.prepare uses "mode" to
     # choose which widths and optimizations to install. Both comparisons
     # must retain the wide, linked, 32-row mixer layout.
     plan = {"mode": "mixer"}
+    if gather:
+        plan["striped"] = True
     model, ctx, _ = dash.prepare(root, plan, False, capacity=cap, packages=packages)
     data["draft_bytes"] = plan["draft_bytes"]
     return model, ctx
 
 
-def run(root, records, folder, cap, *, index=False, striped=False):
-    ev.check(not (index and striped), "Change one feature at a time")
-    arms = check.STRIPED if striped else check.INDEX if index else check.ARMS
+def run(root, records, folder, cap, *, index=False, striped=False, gather=False):
+    arms, part = check.feature(index, striped, gather)
+    if gather:
+        ev.check(cap in check.LONG, "Gather comparison needs 16384 or 32768")
     r.setup()
     base = ev.read(records / "reference.json")
     ev.validate(base, base)
@@ -350,7 +397,6 @@ def run(root, records, folder, cap, *, index=False, striped=False):
     prior = ev.read(folder / f"{cap}-mixer.json")
     ranked.verify(control, base, None, cap, git=True)
     ranked.verify(prior, base, control, cap, git=True)
-    part = "striped" if striped else "index" if index else "panels"
     path = folder / f"{cap}-{part}.json"
     ev.check(not path.exists(), "Expected a new record")
     meta = text.metadata(cap)
@@ -366,7 +412,7 @@ def run(root, records, folder, cap, *, index=False, striped=False):
         prompts[task] = x
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     data.update(
-        mode="striped" if striped else "index" if index else "mixer",
+        mode="mixer" if part == "panels" else part,
         capacity=cap,
         prompts=meta,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
@@ -377,20 +423,21 @@ def run(root, records, folder, cap, *, index=False, striped=False):
     )
     packages = dash.modules()
     api, _, att, _ = packages
-    model, ctx = prepare(root, data, cap, packages)
+    model, ctx = prepare(root, data, cap, packages, gather=gather)
     ids = []
     with torch.inference_mode(), ExitStack() as stack:
         # Reproduce the original split/joint crossover with the corrected
         # PyTorch scorer. The index crossover keeps joint attention fixed.
-        stripes = [] if striped else None
+        stripes = [] if striped or gather else None
+        compact = [] if gather else None
         with (
-            att.suffix.observe(stripes=stripes) as initial,
-            att.ranking.observe(prior=not (index or striped)) as dots,
+            att.suffix.observe(stripes=stripes, gathered=compact) as initial,
+            att.ranking.observe(prior=not (index or striped or gather)) as dots,
         ):
             runner = stack.enter_context(ctx)
-        if index or striped:
+        if index or striped or gather:
             groups, data["graphs"] = index_controls(
-                runner, api, att, initial, dots, stripes
+                runner, api, att, initial, dots, stripes, compact
             )
         else:
             with att.ranking.observe(prior=True):
@@ -433,14 +480,24 @@ def run(root, records, folder, cap, *, index=False, striped=False):
             data["runs"].append({"arm": arm, "method": "mixer", "samples": samples})
         data["peak"] = torch.cuda.max_memory_allocated()
         activate(runner, groups, arms[0] if striped else arms[1])
-        with att.ranking.observe(prior=not (index or striped)):
+        with att.ranking.observe(prior=not (index or striped or gather)):
             calls, signatures = fetch(api, runner, prompts["table"], ids)
         data["table_ids"] = ids
         data["probe"] = probe(att, calls, signatures, cap, arms)
     data["verified"] = ev.fingerprint(data)
     check.verify(
-        data, base, control, prior, cap, git=True, index=index, striped=striped
+        data,
+        base,
+        control,
+        prior,
+        cap,
+        git=True,
+        index=index,
+        striped=striped,
+        gather=gather,
     )
+    if gather:
+        check.matched_inputs(ev.read(folder / f"{cap}-striped.json"), data)
     if striped:
         check.matched_inputs(ev.read(folder / f"{cap}-index.json"), data)
     if index:
@@ -456,6 +513,11 @@ if __name__ == "__main__":
     p.add_argument("capacity", type=int, choices=text.LENGTH)
     feature = p.add_mutually_exclusive_group()
     feature.add_argument(
+        "--gather",
+        action="store_true",
+        help="Use gathered queries against the same striped K.",
+    )
+    feature.add_argument(
         "--striped",
         action="store_true",
         help="Replace only the physical K layout and its append routine.",
@@ -466,4 +528,12 @@ if __name__ == "__main__":
         help="Replace only the index dots, including one-step fallback.",
     )
     a = p.parse_args()
-    run(a.root, a.records, a.folder, a.capacity, index=a.index, striped=a.striped)
+    run(
+        a.root,
+        a.records,
+        a.folder,
+        a.capacity,
+        index=a.index,
+        striped=a.striped,
+        gather=a.gather,
+    )
