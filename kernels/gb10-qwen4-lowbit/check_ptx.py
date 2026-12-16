@@ -73,6 +73,10 @@ EXPECTED = {
         "match_h16": 2,
         "ph_up": 11,
         "ph_down": 11,
+        "pw_up": 11,
+        "pw_down": 11,
+        "ph_restore": 8,
+        "pw_restore": 8,
         **{
             f"recover{b}{flag}_{part}": 8
             for b in (2, 3)
@@ -156,7 +160,7 @@ def signatures(text):
         check(name not in entries, f"Duplicate entry {name}")
         params = args.split(",")
         for i, param in enumerate(params):
-            if name in ("ph_up", "ph_down") and i == 10:
+            if name in ("ph_up", "ph_down", "pw_up", "pw_down") and i == 10:
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected the H16 control word at {name} parameter {i}",

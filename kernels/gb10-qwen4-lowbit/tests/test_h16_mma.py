@@ -10,7 +10,7 @@ import check_ptx
 
 def test_control_is_not_a_pointer():
     header = ".version 9.0\n.target sm_121\n.address_size 64\n"
-    for name in ("ph_up", "ph_down"):
+    for name in ("ph_up", "ph_down", "pw_up", "pw_down"):
         args = ", ".join(
             f".param .u64 .ptr .align 1 {name}_param_{i}" for i in range(10)
         )
@@ -24,15 +24,16 @@ def test_control_is_not_a_pointer():
                 f".u64 {name}_param_10", f".u64 .ptr .align 1 {name}_param_10"
             ),
             entry.replace(".u64 .ptr .align 1", ".u64", 1),
-            entry.replace("ph_", "alt_"),
+            entry.replace(name, "alt_kernel"),
         ):
             with pytest.raises(ValueError):
                 check_ptx.signatures(bad)
 
 
 @pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+@pytest.mark.parametrize("table", [False, True])
 @torch.inference_mode()
-def test_inline_projection(gb10, same, m, k):
+def test_inline_projection(gb10, same, m, k, table):
     h, op, p = [
         importlib.import_module(gb10.__name__ + "." + key)
         for key in ("hproj", "kernels", "parity")
@@ -50,10 +51,14 @@ def test_inline_projection(gb10, same, m, k):
     size = coded.nbytes
     with pytest.raises(ValueError):
         h.project(w[0, :1], coded, torch.arange(8, device=device))
-    assert h.transform(coded) is h.transform(coded)
+    with pytest.raises(ValueError):
+        h.transform(coded, table=1)
+    assert h.transform(coded, table=table) is h.transform(coded, table=table)
+    assert coded.h16_table is table
     assert coded.nbytes == size
     same(wanted, coded.reference())
     same(wanted, coded.restore())
+    same(wanted, h.audit_weights(coded))
     ids = torch.tensor([0, 9, 0, 3, 6, 5, 4, 1], device=device)
     same(wanted[ids], op.unpack(coded, ids))
     bad = torch.tensor(

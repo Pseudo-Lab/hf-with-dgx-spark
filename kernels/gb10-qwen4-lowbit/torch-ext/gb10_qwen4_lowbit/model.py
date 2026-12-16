@@ -117,6 +117,7 @@ class PackedExperts(torch.nn.Module):
                 tuple(id(b) for b in w._buffers.values()),
                 (
                     w.scheme,
+                    w.h16_table,
                     id(w.base),
                     tuple(id(b) for b in w.base._buffers.values()),
                     w.base.cyclic,
@@ -290,9 +291,9 @@ def bf16_prefill(model):
         yield model
 
 
-def interleave_h16_(model):
+def interleave_h16_(model, *, table=False):
     """Pack only H16 experts for CUDA Rust. Save the portable cache first."""
-    return interleave_experts_(model, rust_h16=True)
+    return interleave_experts_(model, rust_h16=True, h16_table=table)
 
 
 @torch.inference_mode(False)
@@ -304,6 +305,7 @@ def interleave_experts_(
     rust_paired_experts=False,
     rust_vector_experts=False,
     rust_h16=False,
+    h16_table=False,
 ):
     """Convert low-bit experts to warp order after saving the portable cache."""
     layers = [mod for mod in model.modules() if type(mod) is PackedExperts]
@@ -314,6 +316,8 @@ def interleave_experts_(
         for value in (rust_experts, rust_paired_experts, rust_vector_experts, rust_h16)
     ):
         raise ValueError("Use a boolean Rust expert selection")
+    if type(h16_table) is not bool or (h16_table and not rust_h16):
+        raise ValueError("The H16 table requires rust_h16=True")
     rust_paired_experts = rust_paired_experts or rust_vector_experts
     rust_experts = rust_experts or rust_paired_experts
     if rust_h16:
@@ -356,6 +360,7 @@ def interleave_experts_(
                 w.group,
                 w.bits != 12 and w.scale.dtype == torch.int16,
                 fragments=rust_h16 or not hasattr(w, "scheme"),
+                h16_table=h16_table,
                 scheme=getattr(w, "scheme", None),
                 trellis=getattr(w, "trellis", False),
                 cyclic=getattr(w, "cyclic", False),
@@ -376,7 +381,7 @@ def interleave_experts_(
                     ),
                 )
             elif rust_h16:
-                hproj.transform(w)
+                hproj.transform(w, table=h16_table)
             elif not hasattr(w, "scheme"):
                 (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
         layer._storage = layer._signature()

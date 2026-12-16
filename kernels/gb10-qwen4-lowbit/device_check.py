@@ -249,6 +249,11 @@ def residual_cases(low):
         slots = torch.tensor([0, 1] * 8, device="cpu", dtype=torch.int64).cuda()
         y = h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes)
         y.cpu()
+        h.audit_weights(z)
+        h.transform(z, table=True)
+        h.audit_weights(z)
+        ops.project(x, z, labels)
+        h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes).cpu()
 
 
 def cyclic_cases(low):

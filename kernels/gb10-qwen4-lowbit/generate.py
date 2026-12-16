@@ -71,7 +71,8 @@ def residual_plan(model):
 def options(api, model, args):
     capable = getattr(model, "_gb10_dense", None) in ("extended", *api.dense.INT8_MODES)
     scheme = residual_plan(model)
-    use_h16 = getattr(args, "rust_h16", False)
+    use_table = getattr(args, "h16_table", False)
+    use_h16 = getattr(args, "rust_h16", False) or use_table
     if use_h16 and scheme != "h16":
         raise ValueError("--rust-h16 requires 80 W3 H16 expert projections")
     if scheme == "classic":
@@ -123,13 +124,15 @@ def options(api, model, args):
         raise ValueError("Rust projections require the lossless-plus stream decoder")
     if accelerated:
         if scheme == "h16":
-            api.prepare_(model, rust_h16=True)
+            api.prepare_(
+                model, rust_h16=True, **({"h16_table": True} if use_table else {})
+            )
         else:
             api.prepare_(model, **lossless)
     else:
         api.interleave_(model)
         if use_h16:
-            api.interleave_h16_(model)
+            api.interleave_h16_(model, **({"table": True} if use_table else {}))
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
@@ -465,6 +468,8 @@ def concurrent(runner, tok, inputs, args):
             )
             if getattr(args, "rust_h16", False):
                 row["rust_h16"] = True
+                if getattr(args, "h16_table", False):
+                    row["h16_table"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
             if getattr(args, "attn_tile", 16) == 32:
@@ -507,6 +512,11 @@ def main():
         "--rust-h16",
         action="store_true",
         help="Enable the Rust expert kernel on classic W3 H16. Stream selects it automatically.",
+    )
+    parser.add_argument(
+        "--h16-table",
+        action="store_true",
+        help="Use the 64 KiB Walsh table for W3 H16 expert MMA. Implies --rust-h16.",
     )
     parser.add_argument("--records", type=Path, default=DEFAULT_RECORDS)
     parser.add_argument("--max-new-tokens", type=int, default=128)
@@ -791,6 +801,7 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    args.rust_h16 = args.rust_h16 or args.h16_table
     if args.rust_h16 and not (
         args.profile in ("parity-h16", "polish-h16") or args.cached
     ):
@@ -911,6 +922,8 @@ def main():
                 }
                 if args.rust_h16:
                     row["rust_h16"] = True
+                    if getattr(args, "h16_table", False):
+                        row["h16_table"] = True
                 if args.reuse_suffix:
                     if args.wide_suffix:
                         row["wide_suffix"] = True

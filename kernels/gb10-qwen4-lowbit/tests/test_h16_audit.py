@@ -112,3 +112,63 @@ def test_crossover():
         dst[path[-1]] = value
         with pytest.raises(ValueError):
             h.partial(bad, control, natural)
+
+
+def test_precomputed_table_crossover():
+    import h16_table_check as t
+
+    prior, control, natural = fixture()
+    h.partial(prior, control, natural)
+    study = {"runs": prior}
+    runs = []
+    # Build the two arms without reading t.methods for either switch.
+    for i, key in enumerate(h.ORDER):
+        table = key in "BC"
+        drafting = key in "CD"
+        row = copy.deepcopy(prior[3 if drafting else 2])
+        row.update(
+            method=key,
+            index=i,
+            calls=(["pw_up", "pw_down"] if table else ["ph_up", "ph_down"]) * 40,
+            table_bytes=65536 if table else 0,
+            packed_layers=4 if drafting else 0,
+            draft_bytes=t.expert_check.draft_bytes([8, 4]) if drafting else 0,
+        )
+        if i < 2:
+            row["weights"] = prior[1]["before"].copy()
+        if i != 2:
+            del row["answers"], row["quality_sha256"]
+        runs.append(row)
+    for n in range(1, 9):
+        t.partial(runs[:n], control, study)
+    for path, value in (
+        ((0, "calls", 6), "pw_up"),
+        ((5, "calls", 7), "ph_down"),
+        ((0, "table_bytes"), 65536),
+        ((2, "table_bytes"), 65535),
+        ((1, "draft_bytes"), 4096),
+        ((6, "packed_layers"), 4),
+        ((2, "draft_bytes"), 4096),
+        ((2, "packed_layers"), 0),
+        ((1, "weights", 79), "c" * 64),
+        ((0, "weights"), []),
+        ((0, "storage", "fragments"), 0),
+        ((2, "answers", 3, "logits_sha256"), "d" * 64),
+        ((2, "quality_sha256"), "f" * 64),
+        ((1, "timing", "cases", "short", "samples", 0, "output"), "e" * 64),
+        (
+            (4, "timing", "cases", "code", "samples", 0, "state", "tail", "sha256"),
+            "c" * 64,
+        ),
+        ((5, "timing", "cases", "short", "samples", 3, "drafted", 0, 2), 6),
+        ((3, "capture_s"), 0.0),
+    ):
+        bad = copy.deepcopy(runs)
+        dest = bad
+        for k in path[:-1]:
+            dest = dest[k]
+        dest[path[-1]] = value
+        with pytest.raises(ValueError):
+            t.partial(bad, control, study)
+    with pytest.raises(ValueError):
+        t.methods("E")

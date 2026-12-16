@@ -677,7 +677,7 @@ class H16Experts(Benchmark):
     seed = 884215
 
     @torch.inference_mode()
-    def _setup(self, up, positions, rust):
+    def _setup(self, up, positions, rust, *, table=False):
         m, k = (1024, 2048) if up else (2048, 512)
         n = 64
         self.up = up
@@ -705,7 +705,7 @@ class H16Experts(Benchmark):
         self.portable = self.w.reference()
         self._reference()
         if rust:
-            self.ops.transform(self.w)
+            self.ops.transform(self.w, table=table)
         self.benchmark_up1()
         _check_projection(self.out, self.verify_up1())
 
@@ -725,6 +725,18 @@ class H16Experts(Benchmark):
 
     def setup_down8(self):
         self._setup(False, 8, True)
+
+    def setup_table_up1(self):
+        self._setup(True, 1, True, table=True)
+
+    def setup_table_down1(self):
+        self._setup(False, 1, True, table=True)
+
+    def setup_table_up8(self):
+        self._setup(True, 8, True, table=True)
+
+    def setup_table_down8(self):
+        self._setup(False, 8, True, table=True)
 
     def setup_triton_up1(self):
         self._setup(True, 1, False)
@@ -768,6 +780,10 @@ class H16Experts(Benchmark):
         )
 
     benchmark_down1 = benchmark_up8 = benchmark_down8 = benchmark_up1
+    benchmark_table_up1 = benchmark_table_up8 = benchmark_up1
+    benchmark_table_down1 = benchmark_table_down8 = benchmark_up1
+    verify_table_up1 = verify_table_up8 = verify_up1
+    verify_table_down1 = verify_table_down8 = verify_up1
     benchmark_triton_up1 = benchmark_triton_up8 = benchmark_up1
     benchmark_triton_down1 = benchmark_triton_down8 = benchmark_up1
     verify_down1 = verify_up8 = verify_down8 = verify_up1

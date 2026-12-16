@@ -135,6 +135,10 @@ def _functions(context, index):
             "match_h16",
             "ph_up",
             "ph_down",
+            "pw_up",
+            "pw_down",
+            "ph_restore",
+            "pw_restore",
             *(
                 f"recover{b}{flag}_{part}"
                 for b in (2, 3)
