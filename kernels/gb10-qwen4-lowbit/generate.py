@@ -848,10 +848,14 @@ def main():
         args.profile = "lossless-plus"
     if args.rust_w3 and (
         args.engine == "classic"
-        or not (args.cached or args.profile == "ring-mid" or args.profile in PARTIAL)
+        or not (
+            args.cached
+            or args.profile in ("ring-mid", "refit-w3")
+            or args.profile in PARTIAL
+        )
     ):
         parser.error(
-            "--rust-w3 requires stream decoding with ring-mid, a partial H16 model or a matching cache"
+            "--rust-w3 requires stream decoding with ring-mid, refit-w3, a partial H16 model or a matching cache"
         )
     args.rust_h16 = args.rust_h16 or args.h16_table
     if args.rust_h16 and not (

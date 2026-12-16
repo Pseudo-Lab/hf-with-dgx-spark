@@ -1,4 +1,4 @@
-"""Recompute the whole-model H16 refinement report from public measurements."""
+"""Recompute the whole-model W3 or H16 refinement report from public measurements."""
 
 import argparse
 import json
@@ -158,46 +158,54 @@ def validate(data, records):
             )
 
 
-def experiment(folder, records, previous, *, git, private=None, write=False):
+def experiment(folder, records, previous, *, git, private=None, write=False, w3=False):
+    if w3:
+        import w3_refit_check as module
+
+        before, after = module.BEFORE, module.AFTER
+        read_file, verify_file, check_refit = module.scan, module.validate, module.refit
+    else:
+        before, after = BEFORE, AFTER
+        read_file, verify_file, check_refit = scan, validate, refit
     models, stats, outputs, raw, baseline = model.checked_profiles(
         previous, records, git
     )
     inv.validate(ev.read(previous / "payload.json"), models)
-    a = models[BEFORE]
-    b = ev.read(folder / (AFTER + ".json"))
-    answers = ev.read(folder / (AFTER + "-answers.json"))
+    a = models[before]
+    b = ev.read(folder / (after + ".json"))
+    answers = ev.read(folder / (after + "-answers.json"))
     natural = ev.read(records / "lossless-plus-answers.json")
     ev.check(
-        b["profile"] == AFTER
-        and (b["options"], b["storage"]) == plans.layout(AFTER, records)
+        b["profile"] == after
+        and (b["options"], b["storage"]) == plans.layout(after, records)
         and b["weights"] == a["weights"]
         and b["interleaved"] == a["interleaved"]
         and a["model_bytes"] == b["model_bytes"],
-        "Unmatched H16 study",
+        "Unmatched refit study",
     )
     summarize.sources(b, git)
     summarize.sources(answers, git, answers=True)
     m = ev.validate(b, raw)
     m.update(summarize.compare(m, ev.validate(raw, raw), b, raw))
     m["quality"]["leading"] = ev.continuations(answers, b, natural)
-    models[AFTER], stats[AFTER] = b, m
+    models[after], stats[after] = b, m
     payload = folder / "payload.json"
     if private is not None:
-        files = scan(private, models)
+        files = read_file(private, models)
         if write:
             payload.write_text(json.dumps(files, indent=2) + "\n")
         ev.check(ev.read(payload) == files, "Changed private file")
-    validate(ev.read(payload), models)
-    names = model.MEASURED + (AFTER,)
+    verify_file(ev.read(payload), models)
+    names = model.MEASURED + (after,)
     layouts = {n: qc.layout(n, models[n], stats[n]) for n in names}
     rows = model.table(models, stats, raw, baseline, layouts, names)
     contrasts = {}
-    for name in (BEFORE, *model.PEERS):
+    for name in (before, *model.PEERS):
         contrast = qc.compare(models[name], b, outputs[name], answers["answers"])
-        ev.check(contrast["same_widths_control"] == (name == BEFORE), "Unmatched plan")
+        ev.check(contrast["same_widths_control"] == (name == before), "Unmatched plan")
         contrasts[name] = contrast
     detail = {
-        "errors": refit(b, a),
+        "errors": check_refit(b, a),
         "layouts": layouts,
         "controls": contrasts,
         "resampling": {"repeats": qc.REPEATS, "window": qc.WINDOW, "seed": qc.SEED},
@@ -205,13 +213,22 @@ def experiment(folder, records, previous, *, git, private=None, write=False):
     return model.save(folder, rows, detail, write)
 
 
-def answers450(folder, records, previous, old, *, git, write=False, regrade=None):
+def answers450(
+    folder, records, previous, old, *, git, write=False, regrade=None, w3=False
+):
+    if w3:
+        import w3_refit_check as module
+
+        before, after = module.BEFORE, module.AFTER
+    else:
+        before, after = BEFORE, AFTER
+    pairs = tuple((k, after) for k in (before, *held.OTHERS)) if w3 else PAIRS
     base = ev.read(old / "reference.json")
     panel = {}
     elapsed = {}
-    for name in (*held.OTHERS, BEFORE, AFTER):
-        new = name in (BEFORE, AFTER)
-        here = folder if name == AFTER else previous
+    for name in (*held.OTHERS, before, after):
+        new = name in (before, after)
+        here = folder if name == after else previous
         d = ev.read((here / "answers450" if new else old) / (name + ".json"))
         control = ev.read((here if new else records) / (name + ".json"))
         ev.check(
@@ -229,13 +246,13 @@ def answers450(folder, records, previous, old, *, git, write=False, regrade=None
             if regrade is not None:
                 final_summary.regrade(*regrade, d)
         panel[name], elapsed[name] = d["results"], d["seconds"]
-    rows, detail = held.summary(panel, elapsed, pairs=PAIRS)
+    rows, detail = held.summary(panel, elapsed, pairs=pairs)
     return held.save(folder, rows, detail, write)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
+    p.add_argument("folder", type=Path, nargs="?", default=None)
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--previous", type=Path, default=model.OUT)
     p.add_argument("--holdout", type=Path, default=final_summary.DEST)
@@ -244,7 +261,10 @@ if __name__ == "__main__":
     p.add_argument("--write", action="store_true")
     p.add_argument("--answers450", action="store_true")
     p.add_argument("--regrade", type=Path, nargs=2, metavar=("ROOT", "PRIVATE"))
+    p.add_argument("--w3", action="store_true", help="Compare ring-mid and refit-w3")
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = ev.OUT.parent / "w3-refit" if a.w3 else OUT
     if a.regrade is not None and not a.answers450:
         p.error("Use --answers450 for regrading")
     if a.answers450:
@@ -255,6 +275,7 @@ if __name__ == "__main__":
                 a.previous,
                 a.holdout,
                 git=a.git,
+                w3=a.w3,
                 write=a.write,
                 regrade=a.regrade,
             ),
@@ -267,6 +288,7 @@ if __name__ == "__main__":
                 a.records,
                 a.previous,
                 git=a.git,
+                w3=a.w3,
                 write=a.write,
                 private=a.private,
             ),

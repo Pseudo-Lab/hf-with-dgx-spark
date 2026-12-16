@@ -61,7 +61,7 @@ def partition(old, new):
     return result
 
 
-def study(records, previous, folder, *, refit=None):
+def study(records, previous, folder, *, refit=None, w3=False):
     reference = ev.read(records / "reference.json")
     labels = ev.read(previous / "reference.json")
     original = ev.read(records / "lossless-plus-answers.json")
@@ -73,7 +73,7 @@ def study(records, previous, folder, *, refit=None):
     final_summary.audit(labels, labels, reference, False)
     paths = {k: folder for k in inv.NAMES}
     if refit is not None:
-        paths["polish-h16"] = refit
+        paths["refit-w3" if w3 else "polish-h16"] = refit
     for name, root in paths.items():
         control = ev.read(root / (name + ".json"))
         run = ev.read(root / (name + "-answers.json"))
@@ -86,7 +86,8 @@ def study(records, previous, folder, *, refit=None):
     out = {}
     pairs = [("reference", inv.BASE), ("reference", inv.CODED), (inv.BASE, inv.CODED)]
     if refit is not None:
-        pairs.extend((k, "polish-h16") for k in ("reference", inv.CODED))
+        name, target = (inv.BASE, "refit-w3") if w3 else (inv.CODED, "polish-h16")
+        pairs.extend((k, target) for k in ("reference", name))
     for old, new in pairs:
         first, a = staged[old]
         second, b = staged[new]
@@ -105,9 +106,9 @@ def study(records, previous, folder, *, refit=None):
     return out
 
 
-def report(records, previous, folder, *, refit=None, write=False):
+def report(records, previous, folder, *, refit=None, w3=False, write=False):
     path = (refit or folder) / "readability.json"
-    data = study(records, previous, folder, refit=refit)
+    data = study(records, previous, folder, refit=refit, w3=w3)
     result = json.dumps(data, indent=2, allow_nan=False) + "\n"
     if write:
         path.write_text(result)
@@ -122,10 +123,23 @@ if __name__ == "__main__":
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--previous", type=Path, default=final_summary.DEST)
     p.add_argument("--folder", type=Path, default=model.OUT)
-    p.add_argument("--refit", nargs="?", type=Path, const=ev.OUT.parent / "h16-refit")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--w3", nargs="?", type=Path, const=ev.OUT.parent / "w3-refit")
+    group.add_argument(
+        "--refit", nargs="?", type=Path, const=ev.OUT.parent / "h16-refit"
+    )
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     print(
         "Verified contrasts",
-        len(report(a.records, a.previous, a.folder, refit=a.refit, write=a.write)),
+        len(
+            report(
+                a.records,
+                a.previous,
+                a.folder,
+                refit=(a.w3 or a.refit),
+                w3=a.w3 is not None,
+                write=a.write,
+            )
+        ),
     )

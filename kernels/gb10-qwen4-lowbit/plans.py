@@ -60,7 +60,12 @@ MIXED.update({name: MIXED[base] for name, base in CYCLIC.items()})
 MIXED.update({name: MIXED[base] for name, base in RING.items()})
 # A uniform cyclic W3 control and the same converted matrix plus 12 bytes
 # per 128 weights. They share the entire PLE, dense and channel plan.
-CORRECTION = {"ring-mid": None, "parity-h16": "h16", "polish-h16": "h16"}
+CORRECTION = {
+    "ring-mid": None,
+    "refit-w3": None,
+    "parity-h16": "h16",
+    "polish-h16": "h16",
+}
 PARTIAL = {k + "-h16": k for k in ("joint", "even", "matched")}
 CORRECTION.update(dict.fromkeys(PARTIAL, "h16"))
 MIXED.update({name: MIXED["trellis-mid"] for name in CORRECTION})
@@ -97,6 +102,8 @@ def layout(profile, files):
             mask = allocation(files)["plans"][PARTIAL[profile]]
             options.update(h16_mask=mask)
             budget = budgets.parity_storage(3, 0, sum(mask))
+        if profile == "refit-w3":
+            options.update(fit_pairs=True)
         if profile == "polish-h16":
             options.update(polish=True)
         return options, budget
