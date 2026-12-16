@@ -740,6 +740,16 @@ class H16Experts(Benchmark):
 
     @torch.inference_mode()
     def benchmark_up1(self):
+        # The regular decoder owns its graph context. Here HF performs
+        # capture, after _setup ran an eager check on these same tensors.
+        context = self.ops.checks._CAPTURING
+        token = context.set(True)
+        try:
+            self._project()
+        finally:
+            context.reset(token)
+
+    def _project(self):
         multi = self.labels.size(0) > 1
         if self.rust:
             mapped = self.ops.fragments.coalesce(self.labels) if multi else None

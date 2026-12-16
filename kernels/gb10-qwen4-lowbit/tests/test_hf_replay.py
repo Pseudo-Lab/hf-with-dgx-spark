@@ -74,6 +74,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         same(item.out, gold)
 
     if family == "H16Experts":
+        assert not item.ops.checks._CAPTURING.get()
         # Index and input values change without reallocating graph inputs.
         # Switch from eight repeated experts to unique experts.
         with torch.inference_mode():
