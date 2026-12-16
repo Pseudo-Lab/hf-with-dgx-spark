@@ -218,7 +218,7 @@ class Qwen4RankedAttention(Benchmark):
                     self.v[:, :, :n].contiguous(),
                     mask[i, :n].view(1, 1, 1, n),
                     scale=0.0625,
-                ).view(1, 1, 16, 256)
+                ).reshape(1, 1, 16, 256)
             )
         return torch.cat(rows)
 
