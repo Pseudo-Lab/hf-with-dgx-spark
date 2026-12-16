@@ -188,6 +188,7 @@ class Stream(Decoder):
         rust_striped_k=False,
         rust_delta=False,
     ):
+        self._prefill_graphs = {}
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
         self.rust_ple = self._captured_ple = rust_ple
@@ -280,9 +281,37 @@ class Stream(Decoder):
             self._rust_screen = draft.rust_screen
             self._attach(draft, stack)
 
+    @torch.inference_mode()
+    def prepare_prefill(self, n):
+        """Prepare a reusable graph for this many prompt IDs on the owning stream."""
+        from . import prefill_graph as pg
+
+        pg._validate_size(n, self.capacity)
+        pg._validate_owner(self)
+        if n not in self._prefill_graphs:
+            self.busy = True
+            try:
+                self._prefill_graphs[n] = pg.Plan(self, n)
+            finally:
+                self.busy = False
+
+    @torch.inference_mode()
+    def clear_prefill_graphs(self):
+        """Release the captured prefill pools without changing the decode graphs."""
+        from . import prefill_graph as pg
+
+        pg._validate_owner(self)
+        self._prefill_graphs.clear()
+
+    def _front(self, ids, *, cache=None, deferred=None):
+        with front.active(self.front, ids, deferred=deferred):
+            return super()._prefill(ids, cache=cache)
+
     def _prefill(self, ids):
-        with front.active(self.front, ids):
-            return super()._prefill(ids)
+        plan = self._prefill_graphs.get(ids.size(1))
+        if plan is not None and self.busy:
+            return plan.replay(ids)[0]
+        return self._front(ids)
 
     def _capture(self):
         att = self.attention
@@ -439,6 +468,14 @@ class Stream(Decoder):
                 _check(x, y, name)
 
     def _inputs(self, ids):
+        plan = self._prefill_graphs.get(ids.size(1))
+        if plan is not None:
+            return plan.replay(ids)
+        return self._raw_inputs(ids)
+
+    def _raw_inputs(self, ids, *, cache=None, deferred=None):
+        if self.predictor is None:
+            return self._front(ids, cache=cache, deferred=deferred), None
         captured = {}
 
         def save_input(fn, x):
@@ -465,7 +502,7 @@ class Stream(Decoder):
                 stack.enter_context(
                     replace(self.text.hyper_connection_mixer, save_input)
                 )
-            out = self._prefill(ids)
+            out = self._front(ids, cache=cache, deferred=deferred)
         if taps:
             # One additional hidden vector is needed for the first decode call.
             tail = self.predictor.capacity + 1

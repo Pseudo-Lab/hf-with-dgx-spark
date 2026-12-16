@@ -84,10 +84,11 @@ class Decoder:
             )
         )
 
-    def _prefill(self, ids):
+    def _prefill(self, ids, *, cache=None):
         n = ids.size(1)
         return self.model(
             input_ids=ids,
+            cache=cache,
             position_ids=torch.arange(n, device=self.device)[None, :],
             attention_mask=torch.ones_like(ids),
             return_dict=True,

@@ -263,3 +263,30 @@ def test_w2_every_transition(gb10, same):
             w,
             torch.zeros(8, dtype=torch.int64, device=dev),
         )
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+@pytest.mark.parametrize("bits", [2, 3])
+def test_device_job_padding(gb10, same, m, k, bits):
+    # Every run length that changes a reduction, plus full and partial MMA tiles.
+    mod, w, gold = prepare(gb10, m, k, bits, n=17)
+    device = w.low.device
+    counts = torch.tensor(
+        [1, 2, 7, 8, 9, 15, 16, 17, 32, 33, 64, 65, 80, 81, 127, 129, 1], device=device
+    )
+    labels = torch.repeat_interleave(torch.arange(len(counts), device=device), counts)
+    checks = []
+    _, plan = gb10.kernels._device_schedule(labels, checks)
+    offsets, lists, sizes, *_ = plan
+    for i in range(6):
+        assert (lists[i][: sizes[i]] < 0).any()
+    x = torch.randn((len(labels), k), device=device, dtype=gold.dtype)
+    expected = torch.nn.functional.grouped_mm(
+        x, gold.transpose(1, 2), offs=offsets[: len(counts)]
+    )
+    same(gb10.kernels.grouped(x, w, plan), expected)
+    mod.front._check_pending(checks)
+    jobs = torch.full((2 * sizes[1], 9), 42, device=device, dtype=torch.int32)
+    gb10.kernels._blocks8[(jobs.size(0),)](offsets, lists[1], jobs, num_warps=1)
+    empty = (lists[1][: sizes[1]] < 0).repeat_interleave(2)
+    assert torch.all(jobs[empty] == -1)

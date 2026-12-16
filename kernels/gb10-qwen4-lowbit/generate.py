@@ -108,6 +108,17 @@ def options(api, model, args):
         raise ValueError("Rust W2/W3 requires bare cyclic experts and stream decoding")
     if use_w3 and not accelerated:
         raise ValueError("Rust W3 requires the stream engine")
+    if getattr(args, "prefill_graph", []) and (
+        not accelerated
+        or getattr(args, "batch_size", 1) != 1
+        or any(
+            type(n) is not int or not 13 <= n <= min(2048, args.capacity)
+            for n in args.prefill_graph
+        )
+    ):
+        raise ValueError(
+            "Prefill graphs require one accelerated request and sizes between 13 and 2048 within capacity"
+        )
     if getattr(args, "rust_delta", False) and not accelerated:
         raise ValueError("Rust DeltaNet requires the stream engine")
     if getattr(args, "rust_ple", False) and (
@@ -829,6 +840,14 @@ def main():
         help="Enable greedy screening with a 4-bit grouped or 5-bit standard index. The BF16 target is unchanged.",
     )
     parser.add_argument(
+        "--prefill-graph",
+        action="append",
+        default=[],
+        type=int,
+        metavar="N",
+        help="Prepare a reusable CUDA graph for exactly N input IDs, 13 through 2048. Repeat for other lengths. Single request, with Rust experts or Rust W3.",
+    )
+    parser.add_argument(
         "--retain-prefill",
         action="store_true",
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
@@ -989,6 +1008,8 @@ def main():
         torch.inference_mode(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
+        for size in dict.fromkeys(args.prefill_graph):
+            runner.prepare_prefill(size)
         if args.reuse_suffix:
             runner.enable_suffix(
                 wide=args.wide_suffix,
@@ -1095,6 +1116,8 @@ def main():
                     )
                 if args.rust_striped_k:
                     row["rust_striped_k"] = runner.rust_striped_k
+                if args.prefill_graph:
+                    row["prefill_graph"] = ids.size(1) in args.prefill_graph
                 if args.rust_delta:
                     row["rust_delta"] = True
                     row["delta_bytes"] = runner.delta_bytes

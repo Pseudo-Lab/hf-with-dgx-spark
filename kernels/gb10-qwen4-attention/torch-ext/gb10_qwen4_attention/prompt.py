@@ -35,13 +35,29 @@ def observe(*, attention=True, equations=True, solve=None):
         _observation.reset(mark)
 
 
+_capturing_equations = ContextVar("gb10_prefill_capture_equations", default=False)
+
+
+@contextmanager
+def _capture_equations():
+    """Only during an owned prefill capture after eager qualification."""
+    mark = _capturing_equations.set(True)
+    try:
+        yield
+    finally:
+        _capturing_equations.reset(mark)
+
+
 def _get(name, x):
     watch = _observation.get()
     if watch and not watch[1][name]:
         return None
     if not (
         supported(x)
-        and not torch.cuda.is_current_stream_capturing()
+        and (
+            not torch.cuda.is_current_stream_capturing()
+            or (name in ("equations", "solve") and _capturing_equations.get())
+        )
         and not torch.are_deterministic_algorithms_enabled()
         and qualified(name, x.device)
     ):

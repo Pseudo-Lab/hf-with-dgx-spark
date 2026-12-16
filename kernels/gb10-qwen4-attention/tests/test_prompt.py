@@ -170,3 +170,22 @@ def test_solves_signed_zero_and_no_reference_replay(kernel, gb10):
                 _same(x, y)
         assert p.solve(a.transpose(-1, -2), b, c) is None
         assert p.solve(a, b[..., 1:], c) is None
+
+
+def test_owned_prompt_capture_keeps_other_guards(kernel, monkeypatch):
+    p = _mod(kernel, "prompt")
+    monkeypatch.setattr(p, "supported", lambda x: True)
+    monkeypatch.setattr(p, "qualified", lambda name, device: name != "attend")
+    monkeypatch.setattr(
+        p.membership, "_loaded", lambda d: {"equations": 11, "solve": 12, "attend": 13}
+    )
+    monkeypatch.setattr(torch.cuda, "is_current_stream_capturing", lambda: True)
+    x = torch.zeros(1)
+    assert p._get("solve", x) is None
+    with p._capture_equations():
+        assert p._get("equations", x) == 11
+        assert p._get("solve", x) == 12
+        monkeypatch.setattr(p, "qualified", lambda name, device: name != "solve")
+        assert p._get("solve", x) is None
+        assert p._get("attend", x) is None
+    assert p._get("equations", x) is None

@@ -64,7 +64,7 @@ def _hit(name):
 
 
 @contextmanager
-def active(binding, ids):
+def active(binding, ids, *, deferred=None):
     watch = _WATCH.get()
     allowed = (
         binding is not None
@@ -73,12 +73,23 @@ def active(binding, ids):
         and 13 <= ids.size(1) <= 32768
         and not (watch and watch[0])
     )
+    if deferred is not None and not (
+        type(deferred) is list
+        and not deferred
+        and allowed
+        and _DEVICE_PLAN.get()
+        and torch.cuda.is_current_stream_capturing()
+    ):
+        raise RuntimeError("Only a private graph can defer its prompt checks")
     mark = _ACTIVE.set(binding if allowed else None)
     checks = [] if allowed and _DEVICE_PLAN.get() else None
     token = _PENDING.set(checks)
     try:
         yield
-        _check_pending(checks)
+        if deferred is None:
+            _check_pending(checks)
+        else:
+            deferred.extend(checks)
     finally:
         _PENDING.reset(token)
         _ACTIVE.reset(mark)
@@ -342,6 +353,23 @@ def group(number, x, w, plan, y):
     return True
 
 
+def _padded_pair(up, down):
+    from .exponent import Exponents
+
+    def packed(w):
+        return (
+            getattr(w, "rust_w3", False) is True
+            and w.bits == 3
+            or getattr(w, "rust_w2", False) is True
+            and w.bits == 2
+        )
+
+    return up.shape[0] == down.shape[0] == 256 and (
+        (type(up) is Exponents and type(down) is Exponents)
+        or (packed(up) and packed(down))
+    )
+
+
 def routed(x, ids, weights, up, down, act):
     """All tensors have already passed PackedExperts' shape and storage guards."""
     from . import kernels
@@ -373,12 +401,7 @@ def routed(x, ids, weights, up, down, act):
                 raise ValueError("Grouped prompts require the two Rust projections")
             idx, plan = prefill_group.schedule(ids, prompts)
             _hit("prompt_plan")
-        elif (
-            pending is not None
-            and type(up) is Exponents
-            and type(down) is Exponents
-            and up.shape[0] == down.shape[0] == 256
-        ):
+        elif pending is not None and _padded_pair(up, down):
             idx, plan = kernels._device_schedule(ids, pending)
             _hit("device_jobs")
         else:

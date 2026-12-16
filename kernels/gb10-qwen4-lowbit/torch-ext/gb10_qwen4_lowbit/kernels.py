@@ -416,6 +416,9 @@ def _single(
     # grouped prefill. Its FP32 reduction differs from decode's batched_mm.
     row = tl.program_id(0) * R + tl.arange(0, R)
     expert = tl.load(Jobs + tl.program_id(1))
+    if B >= 1024:  # noqa: SIM102 - compile away the sentinel branch for old layouts
+        if expert < 0:
+            return
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
     if K == 2048:
         lanes = tl.full((R, 16), 0.0, tl.float32)
@@ -466,6 +469,9 @@ def _short_groups(
 ):
     row = tl.program_id(0) * 16 + tl.arange(0, 16)
     expert = tl.load(Jobs + tl.program_id(1))
+    if B >= 1024:  # noqa: SIM102 - compile away the sentinel branch for old layouts
+        if expert < 0:
+            return
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
     end = tl.load(Offsets + expert)
     slot = start + tl.arange(0, 16)
@@ -550,6 +556,9 @@ def _medium(
     U: tl.constexpr,
 ):
     job = tl.load(Jobs + tl.program_id(1))
+    if B >= 1024:  # noqa: SIM102 - compile away the sentinel branch for old layouts
+        if job < 0:
+            return
     expert = job % 256
     block = (job // 256) * U
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
@@ -598,6 +607,9 @@ def _long(
     U: tl.constexpr,
 ):
     job = tl.load(Jobs + tl.program_id(1))
+    if B >= 1024:  # noqa: SIM102 - compile away the sentinel branch for old layouts
+        if job < 0:
+            return
     expert = job % 256
     block = (job // 256) * U
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
@@ -731,6 +743,12 @@ def _blocks8(Offsets, Jobs, Map):
     # The input and output here both follow the flattened sorted order.
     tile = tl.program_id(0)
     expert = tl.load(Jobs + tile // 2)
+    # A device-resident queue may have unused groups at its end. Do not
+    # access offset[-1] and do not leave a stale expert in the output.
+    if expert < 0:
+        tl.store(Map + tile * 9, -1)
+        tl.store(Map + tile * 9 + 1 + tl.arange(0, 8), -1)
+        return
     begin = tl.load(Offsets + expert - 1, mask=expert > 0, other=0) + 8 * (tile % 2)
     end = tl.load(Offsets + expert)
     row = begin + tl.arange(0, 8)
