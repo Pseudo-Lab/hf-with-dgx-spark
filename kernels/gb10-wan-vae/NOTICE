@@ -1,4 +1,0 @@
-Portions of wan_vae_kernel/_omni.py and _utils.py are adapted from vLLM-Omni contributors under the Apache License 2.0. The implementation was modified for single-device Wan VAE decoding.
-Source: https://github.com/vllm-project/vllm-omni, commit 0f4942faead2873238c02f97fd2f8e19a2ee07fb.
-The data-movement implementation includes adaptations of SGLang PR #34125.
-The single-frame normalization and SiLU operation in wan_vae_kernel/_single.py was adapted from the same vLLM-Omni revision and modified to omit temporal history and explicit spatial padding.

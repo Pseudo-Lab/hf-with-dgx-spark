@@ -3,6 +3,6 @@ __pycache__/
 /build/
 /result
 /metadata-*.json
-/torch-ext/wan_vae_kernel/_ops.py
+/torch-ext/qwen_image_vae/_ops.py
 /pyproject.toml
 /setup.py

@@ -1,12 +1,12 @@
 [general]
-name = "wan-vae-kernel"
+name = "qwen-image-vae"
 version = 1
 edition = 6
 license = "Apache-2.0"
 backends = ["cuda"]
 
 [general.hub]
-repo-id = "local/wan-vae-kernel"
+repo-id = "local/qwen-image-vae"
 
 [torch-noarch]
 

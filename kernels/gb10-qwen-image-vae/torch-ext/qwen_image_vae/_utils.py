@@ -1,12 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM-Omni project
-"""Shared helpers for configuring Wan VAE fast path kernels."""
+"""Adapted vLLM-Omni CUDA operations for single-device image inference."""
 
 from __future__ import annotations
 
 import torch
 
 _ROW_BLOCK_WIDTHS = (64, 128, 256)
+
+
+def on_kernel_device(x):
+    return x.device.type == "cuda"
 
 
 def suggests_channels_last(x: torch.Tensor) -> bool:
@@ -28,7 +32,6 @@ def suggests_channels_last(x: torch.Tensor) -> bool:
     for d in order:
         if sizes[d] == 0 or strides[d] < min_stride:
             return False
-        # ATen resolves ambiguous N111-like strides to channels-first.
         if d == 0 and min_stride == strides[1]:
             return False
         min_stride = strides[d] * sizes[d] if sizes[d] > 1 else strides[d]

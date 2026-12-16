@@ -1,0 +1,11 @@
+Qwen-Image single-frame VAE kernels
+
+The Triton helpers in _movement.py, _norm.py, _upsample.py and _utils.py are
+adapted from vLLM-Omni contributors under Apache-2.0. They are modified
+for single-device CUDA image encoding and decoding.
+https://github.com/vllm-project/vllm-omni/tree/608aa16ffea57ecafd71a9081cc95a5643bcd4b2/vllm_omni/diffusion/distributed/autoencoders/wan_vae_fastpath
+
+The data-movement kernels include adaptations from SGLang PR #34125.
+The functional model path follows Hugging Face Diffusers 0.39.0
+AutoencoderKLQwenImage, also licensed under Apache-2.0.
+https://github.com/huggingface/diffusers/blob/v0.39.0/src/diffusers/models/autoencoders/autoencoder_kl_qwenimage.py

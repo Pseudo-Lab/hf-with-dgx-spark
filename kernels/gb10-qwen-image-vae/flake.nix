@@ -1,5 +1,5 @@
 {
-  description = "Wan2.1 VAE single-frame CUDA kernels";
+  description = "Qwen-Image VAE single-frame CUDA kernels";
 
   inputs = {
     kernel-builder.url = "github:huggingface/kernels/torch-2.15.0-final";
