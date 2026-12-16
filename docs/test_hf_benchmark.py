@@ -32,6 +32,17 @@ class BenchmarkRecord(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit.verify(data, False, source, hub_format=not hub_format)
 
+    def test_mixer_replay(self):
+        data = json.loads(audit.REPORT.with_name("hf-mixers-replay.json").read_text())
+        self.assertEqual(audit.verify(data, False, audit.MIXERS, replay=True), 220)
+        for source, replay in ((audit.PANELS, True), (audit.MIXERS, False)):
+            with self.assertRaises(ValueError):
+                audit.verify(data, False, source, replay=replay)
+        rows = data["runs"]["both"]["packages"]["gb10-qwen4-lowbit"]["workloads"]
+        rows["ResidualMixer.rows65"]["timing_mode"] = "eager"
+        with self.assertRaises(ValueError):
+            audit.verify(data, False, audit.MIXERS, replay=True)
+
     def test_replay_matrix(self):
         data = json.loads(audit.REPORT.with_name("hf-panels-replay.json").read_text())
 

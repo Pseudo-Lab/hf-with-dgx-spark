@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/qwen4-gb10/gb10-01/hf-benchmark.json"
 PATCH = ROOT / "docs/benchmark-bitwise.diff"
 SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
+MIXERS = "2e3c250fb4680d9233b063bc8e4a6d39db76c6d2"
 PANELS = "42df56a96c07d2b470c61d124ec16a71e65d8735"
 VECTORS = "a3f534148e7b4a35f3cd734cae123a001da64863"
 ATTENTION = "303da51c1885a7b925cd4c3b08a75cafd8e96e0a"
@@ -94,6 +95,13 @@ WIDE = {
     + " TiledExperts.down33"
     + " CyclicPaths.w2"
     + " CyclicPaths.w3",
+}
+
+
+WITH_MIXER = {
+    **WIDE,
+    "gb10-qwen4-lowbit": WIDE["gb10-qwen4-lowbit"]
+    + "".join(f" ResidualMixer.rows{n}" for n in (17, 32, 33, 64, 65, 128)),
 }
 
 
@@ -231,8 +239,9 @@ def extract(base, source=SOURCE, *, hub_format=False, replay=False):
 
 def verify(data, history, source=SOURCE, *, hub_format=False, replay=False):
     cases = REPLAY_CASES if replay else HUB_CASES if hub_format else CASES
+    require(source != MIXERS or replay, "mixer replay required")
     require(
-        not replay or (source == PANELS and not hub_format),
+        not replay or (source in (PANELS, MIXERS) and not hub_format),
         "replay archive",
     )
     require(
@@ -241,7 +250,7 @@ def verify(data, history, source=SOURCE, *, hub_format=False, replay=False):
     )
     require(
         data["source"] == source
-        and source in (SOURCE, PROJECTIONS, ATTENTION, VECTORS, PANELS),
+        and source in (SOURCE, PROJECTIONS, ATTENTION, VECTORS, PANELS, MIXERS),
         "source",
     )
     wanted = {
@@ -250,6 +259,7 @@ def verify(data, history, source=SOURCE, *, hub_format=False, replay=False):
         ATTENTION: FUSED,
         VECTORS: VECTORIZED,
         PANELS: WIDE,
+        MIXERS: WITH_MIXER,
     }[source]
     require(
         data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
@@ -299,12 +309,16 @@ def verify(data, history, source=SOURCE, *, hub_format=False, replay=False):
                     ),
                     key,
                 )
-                if source == PANELS and (replay or name == "gb10-qwen4-lowbit"):
+                if source in (PANELS, MIXERS) and (
+                    replay or name == "gb10-qwen4-lowbit"
+                ):
                     graph = revision in (
                         DEV,
                         HUB_FORMAT,
                         REPLAY_CLI,
-                    ) and key.startswith(("AttentionProjection.", "FirstMaximum."))
+                    ) and key.startswith(
+                        ("AttentionProjection.", "FirstMaximum.", "ResidualMixer.")
+                    )
                     require(
                         r["timing_mode"] == ("cuda_graph" if graph else "eager"), key
                     )
@@ -360,6 +374,11 @@ def main():
         action="store_true",
         help="Include 32-position attention, expert tiles, W4 screening and cyclic coding.",
     )
+    cli.add_argument(
+        "--mixers",
+        action="store_true",
+        help="Include residual projections in the replay matrix.",
+    )
     cli.add_argument("--output", type=Path)
     cli.add_argument(
         "--write",
@@ -369,10 +388,15 @@ def main():
     args = cli.parse_args()
     if args.write and not args.runs:
         cli.error("--write requires --runs")
-    if sum((args.attention, args.projections, args.vectors, args.panels)) > 1:
+    if (
+        sum((args.attention, args.projections, args.vectors, args.panels, args.mixers))
+        > 1
+    ):
         cli.error("Select one benchmark archive")
     source = (
-        PANELS
+        MIXERS
+        if args.mixers
+        else PANELS
         if args.panels
         else VECTORS
         if args.vectors
@@ -382,9 +406,13 @@ def main():
         if args.projections or args.hub_format
         else SOURCE
     )
-    if args.replay and not args.panels:
-        cli.error("--replay requires --panels")
+    if args.mixers and not args.replay:
+        cli.error("--mixers requires --replay")
+    if args.replay and not (args.panels or args.mixers):
+        cli.error("--replay requires --panels or --mixers")
     cases = REPLAY_CASES if args.replay else HUB_CASES if args.hub_format else CASES
+    if args.mixers and not args.output:
+        args.output = REPORT.with_name("hf-mixers-replay.json")
     if args.replay and not args.output:
         args.output = REPORT.with_name("hf-panels-replay.json")
     if args.panels and not args.output:

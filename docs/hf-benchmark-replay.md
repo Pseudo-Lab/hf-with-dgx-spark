@@ -49,10 +49,28 @@ BF16에서 `3f80`은 1, `3fa0`은 1.25, `3f81`은 1.0078125다. `0000`과 `8000`
 
 그래프 작업은 어텐션 투영 16개와 출력층 선택 3개다. `stock`과 `bits`에서도 그래프로 시간을 재지만 마지막 출력은 별도로 대조하지 않는다. 네 경우 모두 정상 입력을 통과해, 오류를 심은 위 시험과 함께 봐야 차이를 확인할 수 있다. 네 CLI 파일의 SHA-256, 패키지 버전과 벤치마크 소스 해시, 실행 방식, 판정 및 반복 수를 확인했다. 로컬 JSONL 파일을 표준 출력과 비교해 필드가 다르거나 같은 키가 중복되면 거부한다. 작업·장치별 변동이 있으므로 이 측정으로 두 패치의 속도 우열을 정하지 않았다.
 
+## 잔차 혼합까지 확장한 55개 작업
+
+[네 패키지의 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/2e3c250fb4680d9233b063bc8e4a6d39db76c6d2/kernels) · [합성 입력과 기준식](../kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py) · [220건의 기록](../reports/qwen4-gb10/gb10-01/hf-mixers-replay.json) · [전체 모델의 잔차 혼합 측정](../reports/qwen4-gb10/residual-mixer.md)
+
+같은 HF 개발판 네 구성으로 앞의 49개 작업에 `ResidualMixer` 6개를 추가해 전부 다시 실행했다. 한 번에 처리하는 행은 17, 32, 33, 64, 65, 128개다. 한 행 차이로 CUDA Rust 커널 선택이 바뀌는 경계와 최댓값을 포함한다. 그래프는 두 번의 투영과 중간 SiLU를 함께 실행한다. 기준 출력은 원본 BF16 가중치와 행별 계산 `linear(silu(linear(x, down) × 0.25), up)`으로 만든다. 일반적인 값과 지수 범위가 큰 값이 한 가중치에 섞이도록 해, 무손실 압축과 원본 비트로 보관한 블록을 모두 읽는다.
+
+| CLI 사본 | 그래프 외 작업 | 기존 그래프 | 잔차 혼합 그래프 | 합계 |
+| --- | ---: | ---: | ---: | ---: |
+| stock | 30/30 | 19/19 | 6/6 | 55/55 |
+| bits | 30/30 | 19/19 | 6/6 | 55/55 |
+| guard | 30/30 | 19/19 | 6/6 | 55/55 |
+| both | 30/30 | 19/19 | 6/6 | 55/55 |
+
+검사 대상은 위 표와 같다. 마지막 그래프 출력을 기준값과 비트 단위로 대조한 것은 `both`다. 각 CLI에서 워밍업 5회와 측정 5회를 실행했다. 220건은 합성 입력을 쓴 55개 작업과 네 CLI 사본의 조합이다. 전체 모델 처리량은 링크한 별도 시험에서 측정했다.
+
+같은 커밋의 [로컬 스냅샷](hf-snapshot.md) 네 개는 113개 파일을 포함했다. 별도 프로세스에서 네 커널을 불러와 [실제 Qwen 4 예제](../kernels/gb10-qwen4-lowbit/verify_example.py)를 실행하자 생성 ID 32개와 FP32 로짓 7,946,240개의 SHA-256이 고정된 값과 일치했다. 이 검사에는 패키지를 Hub에 게시하거나 사용자 계정에서 토큰을 읽는 단계가 없다.
+
 공개 기록을 검사할 때는 저장소 루트에서 실행한다.
 
 ```bash
 python3 -BES docs/check_hf_benchmark.py --git --panels --replay
+python3 -BES docs/check_hf_benchmark.py --git --mixers --replay
 python3 -BES docs/test_hf_benchmark.py
 ```
 
@@ -102,3 +120,5 @@ python3 -BES docs/check_hf_benchmark.py --git --panels --replay --runs "$dir" \
 ```
 
 새로 측정할 때 걸린 시간은 바뀐다. `--write`로 별도 파일을 만들면 작업 목록, 검증 여부, 환경과 해시를 대조하고 그 실행의 시간을 저장한다.
+
+잔차 혼합을 포함하려면 `BUILD_ROOT`에서 [2e3c250](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/2e3c250fb4680d9233b063bc8e4a6d39db76c6d2/kernels)의 패키지를 빌드하고 `rev=2e3c250fb4680d9233b063bc8e4a6d39db76c6d2`로 바꾼다. 마지막 명령에는 `--panels` 대신 `--mixers`를 주고 새 경로에 결과를 쓴다.
