@@ -113,3 +113,34 @@ def test_residual_join(gb10, n, same):
         result = gb10.front._inject(x, y, weights)
     same(result, x + (y.unsqueeze(-2) * weights.unsqueeze(-1)).flatten(-2))
     assert hits == ["residual"]
+
+
+@pytest.mark.parametrize(
+    "width", [17, 18, 19, 20, 23, 24, 31, 32, 33, 47, 48, 49, 61, 62, 63, 64]
+)
+def test_large_route_order(gb10, binding, width):
+    # Include repeated lanes, a tail shorter than one warp, leaders in the
+    # middle of a stripe, and jobs whose last slot is the last input.
+    dev = torch.device("cuda", torch.cuda.current_device())
+    patterns = [
+        [[7] * 8 for _ in range(width)],
+        [[255, 8 + (i // 9), 0, 7, 4, 3, 2, 1] for i in range(width)],
+        [[(17 * i + 73 * j) % 256 for j in range(8)] for i in range(width)],
+    ]
+    for rows in patterns:
+        expected = [[-1] * 9 for _ in range(8 * width)]
+        for e in {v for row in rows for v in row}:
+            slots = [
+                i * 8 + j
+                for i, row in enumerate(rows)
+                for j, v in enumerate(row)
+                if v == e
+            ]
+            for i in range(0, len(slots), 8):
+                group = slots[i : i + 8]
+                expected[group[0]][: 1 + len(group)] = [e, *group]
+        labels = torch.tensor(rows, dtype=torch.long, device=dev)
+        mapped = gb10.front._gather(binding, labels)
+        assert mapped.dtype == torch.int32 and mapped.tolist() == expected
+    with pytest.raises(ValueError):
+        gb10.front._gather(binding, torch.zeros((65, 8), device=dev, dtype=torch.long))

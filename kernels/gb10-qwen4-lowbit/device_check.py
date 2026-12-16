@@ -84,8 +84,8 @@ def vector_cases(binary, context, index, launch):
 
 def routing(front, context, index, launch):
     binding = (*front._functions(context, index), launch)
-    # An expert shared by all rows produces two jobs above width eight.
-    for n in (2, 7, 8, 9, 10, 12, 16):
+    # An expert shared by all rows produces one job per group of eight.
+    for n in (2, 7, 8, 9, 10, 12, 16, 17, 19, 32, 48, 63, 64):
         labels = torch.arange(8, device="cpu").repeat(n, 1).cuda()
         front._gather(binding, labels)
     n = 17
@@ -168,6 +168,8 @@ def exponent_cases(low, context, index):
         obj = mod.Exponents(raw.cuda(), binding)
         labels = torch.zeros((1, 8), dtype=torch.long, device="cpu").cuda()
         obj.project(tensor(1 if k == 2048 else 8, k), labels)
+        for n in (17, 64):
+            obj.project(tensor(n if k == 2048 else 8 * n, k), labels.repeat(n, 1))
         # Two complete, disjoint eight-slot jobs with a single stored expert.
         plan = torch.full((16, 9), -1, dtype=torch.int32, device="cpu")
         plan[:2, 0] = 0
