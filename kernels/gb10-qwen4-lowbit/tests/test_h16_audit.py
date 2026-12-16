@@ -73,6 +73,44 @@ def fixture():
     return runs, control, natural
 
 
+def test_partial_expert_capture():
+    runs, control, natural = fixture()
+    mask = [0, 1, 2, 3] * 8 + [1] * 4 + [0] * 4
+    control["profile"] = h.JOINT
+    control["options"]["h16_mask"] = mask
+    control["storage"] = h.budgets.parity_storage(3, 0, sum(mask))
+    control["model_bytes"] = control["storage"]["model_bytes"] + 280
+    seq = h.dispatch(control)
+    assert seq[:8] == [
+        "tc_up",
+        "tc_down",
+        "tc_up",
+        "ph_down",
+        "ph_up",
+        "tc_down",
+        "ph_up",
+        "ph_down",
+    ]
+    for row in runs:
+        coded = row["method"] != "A"
+        row["storage"] = h.layout(control, coded)
+        row["calls"] = seq * (8 if row["method"] == "D" else 1) if coded else []
+    h.partial(runs, control, natural)
+    incomplete = copy.deepcopy(runs)
+    incomplete[3]["calls"] = incomplete[3]["calls"][:-80]
+    with pytest.raises(ValueError, match="capture count"):
+        h.partial(incomplete, control, natural)
+    for field in ("up", "down"):
+        bad = copy.deepcopy(runs)
+        j = 2 if field == "up" else 1
+        bad[1]["calls"][j] = "ph_" + field
+        with pytest.raises(ValueError, match="capture"):
+            h.partial(bad, control, natural)
+    control["options"]["h16_mask"][0] = True
+    with pytest.raises(ValueError):
+        h.partial(runs, control, natural)
+
+
 def test_crossover():
     runs, control, natural = fixture()
     h.partial(runs, control, natural)

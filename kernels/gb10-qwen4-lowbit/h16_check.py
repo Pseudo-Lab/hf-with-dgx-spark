@@ -16,6 +16,8 @@ import search_check
 import trace_check
 
 OUT = ev.OUT.parent / "h16-mma"
+JOINT = "joint-h16"
+MIXED = ev.OUT.parent / "h16-mixed-mma"
 ORDER = "ABCDDCBA"
 SOURCES = {
     "h16_run.py",
@@ -43,7 +45,27 @@ BUILDS = search_check.BUILDS
 SHAPES = ((256, 1024, 2048), (256, 2048, 512)) * 40
 
 
-def controls(folder, records, git):
+def sources(control):
+    if control.get("profile") == JOINT:
+        return SOURCES | {
+            "h16_partial_check.py",
+            "h16_effects.py",
+            "h16_allocation_check.py",
+            "h16_shards_check.py",
+            "cyclic_check.py",
+            "summarize.py",
+        }
+    return SOURCES
+
+
+def controls(folder, records, git, *, joint=False):
+    if joint:
+        import h16_partial_check as matched
+
+        matched.experiment(folder, records, records.parent / "parity-model", git=git)
+        return ev.read(folder / (JOINT + ".json")), ev.read(
+            folder / (JOINT + "-answers.json")
+        )
     models, *_ = parity.checked_profiles(folder, records, git)
     return models[inv.CODED], ev.read(folder / (inv.CODED + "-answers.json"))
 
@@ -52,7 +74,9 @@ def layout(control, packed):
     storage = (
         budgets.storage([[3, 3]] * 40, 128, True, 3, "hybrid", trellis=True)
         if control.get("profile") == inv.BASE
-        else budgets.parity_storage(3, 0, 120)
+        else budgets.parity_storage(
+            3, 0, 52 if control.get("profile") == JOINT else 120
+        )
     )
     ev.check(control["storage"] == storage, "Wrong cyclic W3 weight budget")
     return {
@@ -62,7 +86,24 @@ def layout(control, packed):
     }
 
 
-def conversion(row, first):
+def dispatch(control):
+    if control is None or control.get("profile") != JOINT:
+        return ["ph_up", "ph_down"] * 40
+    mask = control["options"]["h16_mask"]
+    ev.check(
+        len(mask) == 40
+        and all(type(v) is int and 0 <= v < 4 for v in mask)
+        and sum(mask) == 52,
+        "Changed joint mask",
+    )
+    return [
+        ("ph_" if value & flag else "tc_") + part
+        for value in mask
+        for part, flag in (("up", 2), ("down", 1))
+    ]
+
+
+def conversion(row, first, control=None):
     key = row["method"]
     if key == "B" and first:
         ev.check(
@@ -76,13 +117,19 @@ def conversion(row, first):
             "before" not in row and "after" not in row, "Unexpected permutation trace"
         )
     calls = row["calls"]
+    if control is not None and control.get("profile") == JOINT:
+        # One decode graph. Adaptive MTP7 adds widths two through eight.
+        ev.check(
+            len(calls) == {"A": 0, "B": 80, "C": 80, "D": 640}[key],
+            "Incorrect mixed expert capture count",
+        )
     ev.check(
         calls == []
         if key in ("A", "T")
         else len(calls) >= 80
         and len(calls) % 80 == 0
-        and calls == ["ph_up", "ph_down"] * (len(calls) // 2),
-        "Incomplete Rust capture",
+        and calls == dispatch(control) * (len(calls) // 80),
+        "Incomplete expert capture",
     )
     ev.check(
         type(row["draft_bytes"]) is int
@@ -180,7 +227,7 @@ def summary(runs):
 
 
 def evaluate(data, control, natural, *, git):
-    retrieval_check.provenance(data, control, SOURCES, git, builds=BUILDS)
+    retrieval_check.provenance(data, control, sources(control), git, builds=BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1,
         "Mixed builds",
@@ -202,7 +249,7 @@ def partial(runs, control, natural):
     for i, (key, row) in enumerate(zip(ORDER[: len(runs)], runs, strict=True)):
         ev.check(row["index"] == i and row["method"] == key, "Wrong crossover order")
         first = i == ORDER.index(key)
-        conversion(row, first)
+        conversion(row, first, control)
         ev.check(row["storage"] == layout(control, key != "A"), "Changed storage")
         ev.check(
             row["traces_sha256"] == ev.fingerprint(control["traces"]), "Wrong H16 trace"
@@ -233,13 +280,16 @@ def partial(runs, control, natural):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
-    p.add_argument("--control", type=Path, default=parity.OUT)
+    p.add_argument("folder", type=Path, nargs="?")
+    p.add_argument("--control", type=Path)
+    p.add_argument("--joint", action="store_true")
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    control, natural = controls(a.control, a.records, a.git)
+    a.folder = a.folder or (MIXED if a.joint else OUT)
+    folder = a.control or (a.records.parent / "h16-partial" if a.joint else parity.OUT)
+    control, natural = controls(folder, a.records, a.git, joint=a.joint)
     text = evaluate(ev.read(a.folder / "crossover.json"), control, natural, git=a.git)
     file = a.folder / "summary.csv"
     if a.write:

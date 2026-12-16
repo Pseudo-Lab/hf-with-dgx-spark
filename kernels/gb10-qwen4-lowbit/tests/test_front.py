@@ -173,3 +173,40 @@ def test_large_route_order(gb10, binding, width):
     if width > 64:
         with pytest.raises(ValueError, match="live mask"):
             gb10.front._gather(binding, labels, labels.new_full((1,), -1))
+
+
+def test_graph_observation_is_scoped(kernel, monkeypatch):
+    f = kernel.front
+    active = False
+    monkeypatch.setattr(torch.cuda, "is_current_stream_capturing", lambda: active)
+    with f.observe(graph_only=True) as symbols:
+        f._hit("tc_up")
+        active = True
+        f._hit("ph_up")
+        f._hit("tc_down")
+        active = False
+        with f.observe() as eager:
+            f._hit("tc_up")
+        f._hit("ph_down")
+    assert symbols == ["ph_up", "tc_down"]
+    assert eager == ["tc_up"]
+    assert f._WATCH.get() is None
+
+
+def test_graph_observation_skips_prompt_work(gb10):
+    graph = torch.cuda.CUDAGraph()
+    stream = torch.cuda.Stream()
+    x = torch.ones(1, device="cuda")
+    stream.wait_stream(torch.cuda.current_stream())
+    with gb10.front.observe(graph_only=True) as seen:
+        with torch.cuda.stream(stream):
+            gb10.front._hit("warmup")
+            x.add_(1)
+        torch.cuda.current_stream().wait_stream(stream)
+        with torch.cuda.graph(graph, stream=stream):
+            gb10.front._hit("target")
+            x.add_(2)
+        graph.replay()
+        gb10.front._hit("replay")
+    assert seen == ["target"]
+    assert x.item() == 4
