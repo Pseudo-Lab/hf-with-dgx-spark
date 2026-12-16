@@ -18,7 +18,7 @@
 
 > **다중 토큰 검증** · [GB10 어텐션과 전문가 커널 비교](operators.md) · [재현 절차](../../kernels/gb10-qwen4-lowbit/STREAM.md)
 
-> **전체 모델 실험** · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [2·3비트에서 가능한 순환 경로 탐색](ring-trellis.md#실제-전문가에서-추가-탐색으로-줄어든-오차) · [비트 예산과 40개 층의 검증 계획](ring-fit3.md) · [공개 구현과 비교](community.md) · [선형·희소 어텐션과 MoE](attention.md)
+> **전체 모델 실험** · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [2·3비트에서 가능한 순환 경로 탐색](ring-trellis.md#실제-전문가에서-추가-탐색으로-줄어든-오차) · [CUDA Rust로 2·3비트 압축 단축](ring-pairs.md#실제-40개-층에서-확인한-속도와-비트-일치) · [비트 예산과 40개 층의 검증 계획](ring-fit3.md) · [공개 구현과 비교](community.md) · [선형·희소 어텐션과 MoE](attention.md)
 
 > **후속 실험** · [기준값 재계산을 없앤 GB10 커널](single.md)과 [이전 비트 검사 방식](exact.md)을 비교했다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
 

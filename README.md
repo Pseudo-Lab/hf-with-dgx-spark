@@ -73,6 +73,8 @@
 
 [450문항에서 정답 하나를 얻기까지 걸린 시간](reports/qwen4-gb10/answer-time.md) · [11개 경로에 동일한 450개 입력을 준 결과](reports/qwen4-gb10/answer-changes.md) · [한 대에서 비교한 속도와 정답 수](reports/qwen4-gb10/matchup.md) · [3·4비트 예산과 답변 품질](reports/qwen4-gb10/quantization.md) · [가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
 
+[보정 문장 없이 2·3비트 전문가를 압축하는 CUDA Rust 탐색](reports/qwen4-gb10/ring-pairs.md#실제-40개-층에서-확인한-속도와-비트-일치)이 40개 층의 160개 조건에서 모두 빨라졌습니다. 탐색은 가장 빠른 Triton 대비 **2비트 2.43배, 3비트 2.20배**였습니다. 스케일 선택과 저장을 포함한 행렬 압축 시간은 이전 Rust보다 6.85%, 10.93% 줄었습니다. 각 비트 폭에서 기호 125,829,120개가 일치했습니다. 저장한 가중치를 불러와 토큰을 생성할 때는 이 탐색을 쓰지 않습니다.
+
 4비트 이하 실험은 원본의 답이 달라질 수 있어 별도 옵션으로 둡니다. 목표로 정한 양자화 가중치를 독립적으로 복원해 커널이 같은 값을 내는지 확인하고, 원본과 비교해 한국어·JSON·문서 예측 품질을 측정합니다. GPU가 없어도 `python3 kernels/gb10-qwen4-lowbit/accelerated_summary.py`로 실험 기록과 표를 검사할 수 있습니다.
 
 [같은 GB10에서 33개 경로](reports/qwen4-gb10/matchup.md)에 같은 입력 ID를 넣었습니다. [veloGB10의 2.26비트 전문가](reports/qwen4-gb10/community.md#velogb10의-초안과-출력-문자열)는 나머지 가중치를 포함하면 텍스트 기준 3.659비트였습니다. 첫 토큰을 포함해 초당 101.39토큰을 생성했고, 한국어 250문항 중 146개를 맞혔습니다. 엔진이 출력 ID를 보내지 않아 응답 문자열로 대조했습니다.

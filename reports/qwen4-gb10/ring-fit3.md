@@ -2,6 +2,8 @@
 
 [CUDA Rust로 경로 탐색](ring-trellis.md) · [순환 방식의 표본](cyclic-trellis.md) · [원래 비트 배분](trellis-plan.md) · [실험 설정](../../kernels/gb10-qwen4-lowbit/plans.py) · [독립 검사](../../kernels/gb10-qwen4-lowbit/signed_weights_check.py)
 
+[두 경로를 함께 계산한 실측](ring-pairs.md#실제-40개-층에서-확인한-속도와-비트-일치)에서 같은 기호와 변환 결과를 확인했다. 이후 전체 변환에서는 이 빠른 탐색으로 `ring-fit3`을 준비한다.
+
 ## 먼저 정한 비교
 
 Qwen4-35B-A3B 텍스트 디코더 40개 층에서 `cyclic-fit3`과 `ring-fit3`을 비교한다. 두 모델 모두 2·3비트 전문가와 2비트 PLE 코드를 사용한다. 스케일, 코드북, 나머지 투영과 시각부를 포함한 가중치는 20,971,890,528바이트다. 전체 55,964,637,040개 파라미터당 2.998비트이며 일부 연산에는 더 높은 정밀도가 남는다. 양자화할 때 예시 문장이나 활성값을 수집하지 않는다.
