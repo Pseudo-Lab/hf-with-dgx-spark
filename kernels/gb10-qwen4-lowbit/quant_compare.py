@@ -37,6 +37,7 @@ CONTRASTS = (
     ("rtn3", "w3"),
     *((prior, signed) for signed, prior in plans.SIGNED.items()),
     *((prior, cyclic) for cyclic, prior in plans.CYCLIC.items()),
+    *((prior, refined) for refined, prior in plans.RING.items()),
 )
 REPEATS = 4096
 WINDOW = 8
@@ -128,6 +129,18 @@ def compare(old, new, answers, after):
         new["profile"] in plans.COUPLED
         and plans.COUPLED[new["profile"]] == old["profile"]
     )
+    ring_control = plans.RING.get(new["profile"]) == old["profile"]
+    if ring_control:
+        ev.check(
+            changed == 0
+            and old["options"]["signed_scales"] is True
+            and old["options"]["cyclic"] is True
+            and old["options"]["group"] == 128
+            and dict(old["options"], closed_search=True) == new["options"]
+            and old["storage"] == new["storage"]
+            and old["model_bytes"] == new["model_bytes"],
+            "Changed closed-search control",
+        )
     cyclic_control = plans.CYCLIC.get(new["profile"]) == old["profile"]
     if cyclic_control:
         ev.check(
@@ -170,7 +183,8 @@ def compare(old, new, answers, after):
         "same_widths_control": exact_assignment
         or trellis_control
         or signed_control
-        or cyclic_control,
+        or cyclic_control
+        or ring_control,
         "changed_layer_pairs": changed,
         "model_bytes_delta": new["model_bytes"] - old["model_bytes"],
         "first_token": ev.transitions(prior["kmmlu"], candidate["kmmlu"]),
@@ -185,6 +199,7 @@ def compare(old, new, answers, after):
         | plans.WIDE.keys()
         | plans.SIGNED.keys()
         | plans.CYCLIC.keys()
+        | plans.RING.keys()
     )
     if old["profile"] in codecs or new["profile"] in codecs:
         result["subsets"] = subsets(old["wiki"]["blocks"], new["wiki"]["blocks"])
@@ -235,7 +250,8 @@ def layout(name, source, stats):
             stats["vs_original"][k]["first_difference"] for k in ev.CASES
         ],
     }
-    parent = plans.CYCLIC.get(name, name)
+    cycle = plans.RING.get(name, name)
+    parent = plans.CYCLIC.get(cycle, cycle)
     baseline = plans.SIGNED.get(parent, parent)
     control = (plans.COUPLED | plans.TRELLIS).get(baseline, baseline)
     if control == "trellis-fit3":

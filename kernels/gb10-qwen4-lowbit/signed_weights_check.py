@@ -28,6 +28,21 @@ SOURCES = {
 }
 
 
+CONTROLS = plans.SIGNED | plans.CYCLIC | plans.RING
+
+
+def modes(profile):
+    return {
+        "cyclic": profile in plans.CYCLIC or profile in plans.RING,
+        "closed": profile in plans.RING,
+    }
+
+
+def metric(cyclic, closed):
+    ev.check(cyclic or not closed, "Closed search needs a cyclic path")
+    return "refined" if closed else "cyclic" if cyclic else "signed"
+
+
 def checksum(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
@@ -44,7 +59,7 @@ def specs(options, *, cyclic=False):
         yield i, "ple", options["ple_bits"], budgets.PLE // 128, 128
 
 
-def validate_row(row, spec, *, cyclic=False):
+def validate_row(row, spec, *, cyclic=False, closed=False):
     number, kind, bits, n, g = spec
     ev.check(
         (row["index"], row["part"], row["bits"], row["values"], row["group"]) == spec
@@ -63,7 +78,8 @@ def validate_row(row, spec, *, cyclic=False):
                 "negative",
             )
         )
-        and (cyclic or row["worse"] == 0)
+        and (not closed or g == 128)
+        and ((cyclic and not closed) or row["worse"] == 0)
         and min(row["tied"], row["improved"], row["worse"]) >= 0
         and row["tied"] + row["improved"] + row["worse"] == n // 128
         and 0
@@ -71,32 +87,68 @@ def validate_row(row, spec, *, cyclic=False):
         <= (n // g if cyclic else row["improved"] * (128 // g)),
         f"Unexpected counts or larger panel error at {kind} {number}",
     )
-    key = "cyclic" if cyclic else "signed"
+    key = metric(cyclic, closed)
     ev.check(
         all(ev.finite(row[k]) and row[k] >= 0 for k in ("energy", "original", key))
         and (row["worse"] > 0 or row[key] <= row["original"])
         and (row["improved"] > 0 or row[key] >= row["original"])
-        and (cyclic or (row["original"] > row[key]) == (row["improved"] > 0)),
+        and (
+            (cyclic and not closed)
+            or (row["original"] > row[key]) == (row["improved"] > 0)
+        ),
         "Invalid weighted squared error",
     )
 
 
-def report(data, folder, git, private=None):
+def shared_control(data, previous):
+    """Both scans must see the same middle checkpoint, energies and losses."""
+    name = data["prior"]
+    ev.check(
+        name == previous["candidate"]
+        and name in plans.CYCLIC
+        and data["cache"][name] == previous["cache"][name],
+        "Changed shared cyclic checkpoint",
+    )
+    fields = ("index", "part", "bits", "values", "group", "energy", "negative")
+    for row, baseline in zip(data["rows"], previous["rows"], strict=True):
+        ev.check(
+            all(row[k] == baseline[k] for k in fields)
+            and row["original"] == baseline["cyclic"],
+            "Changed shared cyclic panel statistics",
+        )
+    scales = sum(row["values"] // row["group"] for row in data["rows"])
+    ev.check(
+        data["fixed_bytes"] == previous["fixed_bytes"] + 2 * scales,
+        "Unverified signed scale bytes",
+    )
+
+
+def report(data, folder, git, private=None, *, audits=OUT):
     control = ev.read(folder / "reference.json")
     retrieval_check.provenance(data, control, SOURCES, git, builds=(ev.HERE,))
     profile = data["candidate"]
-    cyclic = profile in plans.CYCLIC
-    key = "cyclic" if cyclic else "signed"
-    controls = plans.SIGNED | plans.CYCLIC
+    mode = modes(profile)
+    cyclic, closed = mode["cyclic"], mode["closed"]
+    key = metric(cyclic, closed)
     ev.check(
-        profile in controls and data["prior"] == controls[profile],
+        profile in CONTROLS and data["prior"] == CONTROLS[profile],
         "Wrong comparison",
     )
     old, new = data["prior"], profile
     options, budget = plans.layout(old, folder)
-    candidate = (
-        dict(options, cyclic=True) if cyclic else dict(options, signed_scales=True)
-    )
+    delta = "closed_search" if closed else "cyclic" if cyclic else "signed_scales"
+    candidate = {**options, delta: True}
+    if closed:
+        ev.check(
+            options["cyclic"] is True
+            and options["signed_scales"] is True
+            and options["group"] == 128
+            and options["trellis"] is True,
+            "Wrong fixed-scale control",
+        )
+        previous = ev.read(audits / (old + ".json"))
+        shared_control(data, previous)
+        report(previous, folder, git)
     for name in (old, new):
         run = ev.read(folder / f"{name}.json")
         ev.validate(run, control)
@@ -130,9 +182,10 @@ def report(data, folder, git, private=None):
     groups = {}
     coded = 0
     for row, spec in zip(data["rows"], specs(options, cyclic=cyclic), strict=True):
-        validate_row(row, spec, cyclic=cyclic)
+        validate_row(row, spec, **mode)
         _, kind, bits, n, g = spec
-        coded += n * bits // 8 + 2 * n // g
+        # Closed search keeps every scale in the bitwise fixed region.
+        coded += n * bits // 8 + (0 if closed else 2 * n // g)
         groups.setdefault((kind, bits), []).append(row)
     ev.check(
         coded + data["fixed_bytes"] == budget["model_bytes"] + 280,
@@ -166,7 +219,10 @@ def report(data, folder, git, private=None):
             for k in ("improved", "tied", "worse", "negative")
         ]
         ev.check(
-            energy > 0 and min(a, b) > 0 and (cyclic or b <= a) and counts[-1] > 0,
+            energy > 0
+            and min(a, b) > 0
+            and ((cyclic and not closed) or b <= a)
+            and counts[-1] > 0,
             "Missing signed candidate",
         )
         put(
@@ -187,7 +243,7 @@ def report(data, folder, git, private=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("candidate", choices=plans.SIGNED | plans.CYCLIC)
+    p.add_argument("candidate", choices=CONTROLS)
     p.add_argument("--folder", type=Path, default=OUT)
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--private", type=Path)
@@ -196,7 +252,7 @@ if __name__ == "__main__":
     a = p.parse_args()
     rec = ev.read(a.folder / (a.candidate + ".json"))
     ev.check(rec["candidate"] == a.candidate, "Mislabeled signed-weight record")
-    text = report(rec, a.records, a.git, a.private)
+    text = report(rec, a.records, a.git, a.private, audits=a.folder)
     path = a.folder / (a.candidate + ".csv")
     if a.write:
         path.write_text(text)

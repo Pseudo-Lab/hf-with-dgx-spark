@@ -15,20 +15,21 @@ import signed_weights_check as check
 import study
 
 
-def fixed(api, a, b, *, cyclic=False):
+def fixed(api, a, b, *, cyclic=False, closed=False):
     # Compare every other checkpoint tensor directly, including the W4
     # projections, column factors, codebooks and any unchanged buffers.
+    check.metric(cyclic, closed)
     names = set()
     for prefix, mod in a.named_modules():
         if isinstance(mod, api.trellis.Expert):
             other = b.get_submodule(prefix)
             ev.check(
                 isinstance(other, api.trellis.Expert)
-                and not mod.cyclic
+                and mod.cyclic is closed
                 and other.cyclic is cyclic,
                 "Wrong trellis path mode",
             )
-            keys = ("low", "high", "scale")
+            keys = ("low", "high") if closed else ("low", "high", "scale")
         elif not cyclic and isinstance(mod, api.trellis.Table):
             keys = ("weight", "high", "scale")
         else:
@@ -55,7 +56,9 @@ def fixed(api, a, b, *, cyclic=False):
     return size
 
 
-def score(parts, number, kind, bits, g, old_scale, new_scale, *, cyclic=False):
+def score(
+    parts, number, kind, bits, g, old_scale, new_scale, *, cyclic=False, closed=False
+):
     ev.check(
         old_scale.dtype == new_scale.dtype == torch.float16
         and (cyclic or bool((old_scale >= 0).all()))
@@ -63,6 +66,12 @@ def score(parts, number, kind, bits, g, old_scale, new_scale, *, cyclic=False):
         and bool(torch.isfinite(new_scale).all()),
         "Invalid signed-scale inputs",
     )
+    if closed:
+        ev.check(
+            g == 128
+            and torch.equal(old_scale.view(torch.int16), new_scale.view(torch.int16)),
+            "Changed stored FP16 scale",
+        )
     tally = torch.zeros(6, dtype=torch.float64, device=old_scale.device)
     n = 0
     for x, a, b, prior in parts:
@@ -94,7 +103,7 @@ def score(parts, number, kind, bits, g, old_scale, new_scale, *, cyclic=False):
         "group": g,
         "energy": energy,
         "original": old,
-        ("cyclic" if cyclic else "signed"): new,
+        check.metric(cyclic, closed): new,
         "improved": int(win),
         "tied": int(tie),
         "worse": int(worse),
@@ -102,7 +111,7 @@ def score(parts, number, kind, bits, g, old_scale, new_scale, *, cyclic=False):
     }
 
 
-def rows(api, models, root, options, *, cyclic=False):
+def rows(api, models, root, options, *, cyclic=False, closed=False):
     reader = api.loader._Shards(root)
     moment = importlib.import_module(api.__name__ + ".moments")
     layers = [model.model.language_model.layers for model in models]
@@ -142,6 +151,7 @@ def rows(api, models, root, options, *, cyclic=False):
                     a.scale,
                     b.scale,
                     cyclic=cyclic,
+                    closed=closed,
                 )
             if key == "up" and widths[1] < 4:
                 prior = moment.hidden(raw, prior)
@@ -173,8 +183,8 @@ def rows(api, models, root, options, *, cyclic=False):
 
 def run(args):
     r.setup()
-    cyclic = args.candidate in plans.CYCLIC
-    prior = (plans.SIGNED | plans.CYCLIC)[args.candidate]
+    mode = check.modes(args.candidate)
+    prior = check.CONTROLS[args.candidate]
     path = args.folder / (args.candidate + ".json")
     ev.check(not path.exists(), "Choose a new result path")
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
@@ -199,23 +209,23 @@ def run(args):
         models.append(api.load_cache(args.root, cache))
         print("loaded", key, flush=True)
     with torch.inference_mode():
-        data["fixed_bytes"] = fixed(api, *models, cyclic=cyclic)
+        data["fixed_bytes"] = fixed(api, *models, **mode)
         for row, spec in zip(
-            rows(api, models, args.root, options, cyclic=cyclic),
-            check.specs(options, cyclic=cyclic),
+            rows(api, models, args.root, options, **mode),
+            check.specs(options, cyclic=mode["cyclic"]),
             strict=True,
         ):
-            check.validate_row(row, spec, cyclic=cyclic)
+            check.validate_row(row, spec, **mode)
             data["rows"].append(row)
     data["verified"] = ev.fingerprint(data)
-    print(check.report(data, args.records, True))
+    print(check.report(data, args.records, True, audits=args.folder))
     r.save(path, data)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
-    p.add_argument("candidate", choices=plans.SIGNED | plans.CYCLIC)
+    p.add_argument("candidate", choices=check.CONTROLS)
     p.add_argument("private", type=Path)
     p.add_argument("folder", type=Path)
     p.add_argument("--records", type=Path, default=ev.OUT)
