@@ -67,8 +67,8 @@ def validate(data, native, *, git):
         data["verified"]
         == ev.fingerprint({k: v for k, v in data.items() if k != "verified"})
         and set(data["sources"]) == SOURCES
-        and data["seed"] == SEED
-        and type(data["seed"]) is int,
+        and data["input_seed"] == SEED
+        and type(data["input_seed"]) is int,
         "Different run, seed or sources",
     )
     for k in ("kernel", "kernel-builder"):
