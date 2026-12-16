@@ -25,10 +25,10 @@ def _check(name, device, batch):
         from . import prompt
 
         return prompt.check(name, device, generator)
-    if name == "suffix":
+    if name in {"suffix", "striped"}:
         from . import suffix
 
-        return suffix.check(device, generator)
+        return suffix.check(device, generator, striped=name == "striped")
     if name == "index":
         from . import ranking
 

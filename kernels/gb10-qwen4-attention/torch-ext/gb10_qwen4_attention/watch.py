@@ -49,6 +49,49 @@ def _allow(
     tl.store(Read + tl.program_id(1) * C + r, read)
 
 
+@triton.jit
+def _stripe(K, V, Positions, Keys, Values, Unsafe, C: tl.constexpr):
+    # One block per appended position. The two heads own disjoint rows.
+    t = tl.program_id(0)
+    i = tl.load(Positions + t).to(tl.int32)
+    j = tl.arange(0, 512)
+    base = (i + (j // 256) * C) * 256
+    raw = j % 256
+    # Swap bits (1,2) and (3,4). A pair of adjacent BF16 values is
+    # indivisible. QK reads four pairs per lane at 16-byte alignment.
+    dst = (raw & 225) | ((raw & 6) << 2) | ((raw & 24) >> 2)
+    k = tl.load(K + t * 512 + j)
+    v = tl.load(V + t * 1024 + j)
+    tl.store(Keys + base + dst, k)
+    tl.store(Values + base + raw, v)
+    a = k.to(tl.uint16, bitcast=True) & 32767
+    b = v.to(tl.uint16, bitcast=True) & 32767
+    peak = tl.maximum(a, b)
+    tl.store(Unsafe + i, tl.max(peak.to(tl.int32), 0) > 0x4F80)
+
+
+def _insert(k, v, positions, keys, values, unsafe):
+    # Called only with _rotary output and the second view of contiguous KV.
+    _stripe[(positions.numel(),)](
+        k, v, positions, keys, values, unsafe, keys.size(2), num_warps=2
+    )
+
+
+def _tiles(x):
+    return x.view(*x.shape[:-1], 8, 4, 4, 2)
+
+
+def _write(keys, k):
+    # Reset can copy from non-contiguous prompt states. This strided
+    # transpose writes directly into the live region of the reserved keys.
+    _tiles(keys).copy_(_tiles(k).transpose(-2, -3))
+
+
+def _read(keys):
+    # Diagnostic only. Never materialize a second prefix on graph replay.
+    return _tiles(keys).transpose(-2, -3).reshape(keys.shape)
+
+
 def mark(k, v, unsafe, pos, d):
     _mark[(d,)](k, v, unsafe, pos, k.size(2), num_warps=2)
 

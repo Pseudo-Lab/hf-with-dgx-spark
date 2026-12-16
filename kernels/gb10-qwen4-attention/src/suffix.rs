@@ -73,10 +73,47 @@ unsafe fn lane_max(mut v: f32) -> f32 {
     v = peak(v, flip::<8>(v));
     peak(v, flip::<16>(v))
 }
-// Keep K=8 instructions in increasing column order. The bit mask
-// includes exceptional rows even when their additive bias is -inf.
+// Transpose the inner 4 x 4 tile of u32s when inserting K. Each lane
+// then reads one aligned 16-byte vector in the original MMA order.
+#[inline(always)]
+unsafe fn keys<const STRIPED: bool>(x: *const u32, row: u32, lane: u32, col: u32) -> [u32; 4] {
+    if STRIPED {
+        global(x, row * 128 + col * 16 + lane * 4)
+    } else {
+        stripe(x, row, lane, col)
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn query_tiles(
+    q: *const u32,
+    k: *const u32,
+    mask: *const u8,
+    read: *const u8,
+    p: *const i64,
+    l: *mut f32,
+    t: *mut f32,
+) {
+    query::<false>(q, k, mask, read, p, l, t);
+}
+
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn query_striped(
+    q: *const u32,
+    k: *const u32,
+    mask: *const u8,
+    read: *const u8,
+    p: *const i64,
+    l: *mut f32,
+    t: *mut f32,
+) {
+    query::<true>(q, k, mask, read, p, l, t);
+}
+
+// Keep K=8 instructions in increasing column order. The bit mask
+// includes exceptional rows even when their additive bias is -inf.
+#[inline(always)]
+unsafe fn query<const STRIPED: bool>(
     q: *const u32,
     k: *const u32,
     mask: *const u8,
@@ -116,12 +153,12 @@ pub unsafe extern "ptx-kernel" fn query_tiles(
             e2!(a, {
                 let line = g * cap + key + a as u32 * 16;
                 let aa = if active[2 * a] {
-                    stripe(k, line, r, b as u32)
+                    keys::<STRIPED>(k, line, r, b as u32)
                 } else {
                     [0u32; 4]
                 };
                 let bb = if active[2 * a + 1] {
-                    stripe(k, line + 8, r, b as u32)
+                    keys::<STRIPED>(k, line + 8, r, b as u32)
                 } else {
                     [0u32; 4]
                 };

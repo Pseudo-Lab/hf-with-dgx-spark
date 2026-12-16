@@ -15,6 +15,7 @@ import search_check
 SOURCES = ranked.SOURCES | {"ranked_panel_run.py", "ranked_panel_check.py"}
 ARMS = ("split", "joint")
 INDEX = ("torch", "rust")
+STRIPED = ("plain", "striped")
 WIDTHS = (*range(1, 9), 16)
 
 
@@ -52,18 +53,26 @@ def placement(graphs):
     )
 
 
-def index_placement(graphs):
+def index_placement(graphs, *, striped=False):
     # Two warmups and one capture in ten sparse layers. The linked
     # 32, 64, 128-position blocks use 16-wide calls internally.
     expected = [3 * len(LAYERS)] * 8 + [
         3 * len(LAYERS) * sum(w // 16 for w in ranked.WIDE)
     ]
-    ev.check(
-        graphs
-        == {
-            "attention": {"torch": expected, "rust": expected},
-            "index": {"torch": [0] * len(WIDTHS), "rust": expected},
+    empty = [0] * len(WIDTHS)
+    if striped:
+        want = {
+            "attention": {"plain": expected, "striped": expected},
+            "index": {"plain": expected, "striped": expected},
+            "striped": {"plain": empty, "striped": expected},
         }
+    else:
+        want = {
+            "attention": {"torch": expected, "rust": expected},
+            "index": {"torch": empty, "rust": expected},
+        }
+    ev.check(
+        graphs == want
         and all(
             type(n) is int
             for mode in graphs.values()
@@ -112,15 +121,16 @@ def trials(runs, control, comparison, arms=ARMS):
             )
 
 
-def verify(data, base, ref, prior, cap, *, git, index=False):
-    arms = INDEX if index else ARMS
+def verify(data, base, ref, prior, cap, *, git, index=False, striped=False):
+    ev.check(not (index and striped), "Change one feature at a time")
+    arms = STRIPED if striped else INDEX if index else ARMS
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     control = ref["proof"]["reference"]
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
         and data["reference"] == ref["verified"]
         and data["prior"] == prior["verified"]
-        and data["mode"] == ("index" if index else "mixer")
+        and data["mode"] == ("striped" if striped else "index" if index else "mixer")
         and data["capacity"] == cap
         and data["prompts"] == text.metadata(cap)
         and data["traces"] == ev.fingerprint(base["traces"])
@@ -130,9 +140,9 @@ def verify(data, base, ref, prior, cap, *, git, index=False):
         and data["peak"] > 0,
         "Changed environment, scores, responses or caches",
     )
-    if index:
-        index_placement(data["graphs"])
-        eights = data["graphs"]["index"]["rust"][WIDTHS.index(8)]
+    if index or striped:
+        index_placement(data["graphs"], striped=striped)
+        eights = data["graphs"]["index"][arms[1]][WIDTHS.index(8)]
     else:
         placement(data["graphs"])
         eights = data["graphs"]["joint"][0]
@@ -198,7 +208,8 @@ def matched_inputs(earlier, current):
     )
 
 
-def report(folder, records, caps, *, git, write, index=False):
+def report(folder, records, caps, *, git, write, index=False, striped=False):
+    ev.check(not (index and striped), "Change one feature at a time")
     base = ev.read(records / "reference.json")
     ev.validate(base, base)
     results = []
@@ -210,11 +221,17 @@ def report(folder, records, caps, *, git, write, index=False):
         ranked.verify(ref, base, None, cap, git=git)
         ranked.verify(prior, base, ref, cap, git=git)
         verify(data, base, ref, prior, cap, git=git)
-        if index:
+        if index or striped:
             later = ev.read(folder / f"{cap}-index.json")
             verify(later, base, ref, prior, cap, git=git, index=True)
             matched_inputs(data, later)
-            results.extend(summarize(later, INDEX))
+            if striped:
+                packed = ev.read(folder / f"{cap}-striped.json")
+                verify(packed, base, ref, prior, cap, git=git, striped=True)
+                matched_inputs(later, packed)
+                results.extend(summarize(packed, STRIPED))
+            else:
+                results.extend(summarize(later, INDEX))
         else:
             results.extend(summarize(data))
     buf = io.StringIO()
@@ -223,7 +240,9 @@ def report(folder, records, caps, *, git, write, index=False):
     w.writerows(results)
     print(buf.getvalue(), end="")
     if tuple(caps) == tuple(text.LENGTH):
-        path = folder / ("index.csv" if index else "panels.csv")
+        path = folder / (
+            "striped.csv" if striped else "index.csv" if index else "panels.csv"
+        )
         if write:
             path.write_text(buf.getvalue())
         ev.check(
@@ -236,7 +255,13 @@ if __name__ == "__main__":
     p.add_argument("folder", nargs="?", type=Path, default=ranked.OUT)
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--capacity", type=int, choices=text.LENGTH)
-    p.add_argument(
+    feature = p.add_mutually_exclusive_group()
+    feature.add_argument(
+        "--striped",
+        action="store_true",
+        help="Compare the original and striped K layouts with ordered Rust indexing.",
+    )
+    feature.add_argument(
         "--index",
         action="store_true",
         help="Compare split cuBLAS calls to ordered Rust index dots.",
@@ -249,6 +274,7 @@ if __name__ == "__main__":
         a.records,
         [a.capacity] if a.capacity else text.LENGTH,
         index=a.index,
+        striped=a.striped,
         git=a.git,
         write=a.write,
     )

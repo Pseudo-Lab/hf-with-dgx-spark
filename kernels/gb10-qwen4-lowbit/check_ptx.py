@@ -48,6 +48,7 @@ EXPECTED = {
         "solve": 3,
         "equations": 8,
         "query_tiles": 7,
+        "query_striped": 7,
         "value_tiles": 8,
         **{
             f"{mode}{cap}": nargs

@@ -6,7 +6,7 @@ import pytest
 import ranked_panel_check as p
 
 
-@pytest.mark.parametrize("mode", ["index", "mixer"])
+@pytest.mark.parametrize("mode", ["index", "mixer", "striped"])
 def test_same_decoder(monkeypatch, mode):
     import ranked_panel_run as run
 
@@ -167,3 +167,38 @@ def test_index_replays_identical_inputs():
     later["table_ids"] = [1, 2, 4]
     with pytest.raises(ValueError):
         p.matched_inputs(data, later)
+
+
+@pytest.mark.parametrize("section", ["attention", "index", "striped"])
+def test_striped_counts(section):
+    active = [30] * 8 + [450]
+    valid = {
+        "attention": {"plain": active, "striped": active},
+        "index": {"plain": active, "striped": active},
+        "striped": {"plain": [0] * 9, "striped": active},
+    }
+    p.index_placement(valid, striped=True)
+    for arm in p.STRIPED:
+        for i in range(9):
+            for value in (True, 31, -1):
+                changed = copy.deepcopy(valid)
+                changed[section][arm] = list(valid[section][arm])
+                changed[section][arm][i] = value
+                with pytest.raises(ValueError, match="Missing index"):
+                    p.index_placement(changed, striped=True)
+
+
+def test_striped_handoff():
+    from types import SimpleNamespace
+
+    import ranked_panel_run as run
+
+    buffers = {k: SimpleNamespace(keys=object(), striped=False) for k in p.LAYERS}
+    runner = SimpleNamespace(prefixes=buffers)
+    before = [buf.keys for buf in buffers.values()]
+    for current in (True, False, True):
+        run.set_layout(runner, current)
+        assert runner.rust_striped_k is current
+        assert runner._captured_striped_k is current
+        assert all(buf.striped is current for buf in buffers.values())
+        assert before == [buf.keys for buf in buffers.values()]

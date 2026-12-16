@@ -16,7 +16,7 @@ from .replay import _hooks, _same
 class Decoder:
     """A single-stream decoder. Never reuses a user's prefix across requests."""
 
-    def __init__(self, model, attention, capacity=2048):
+    def __init__(self, model, attention, capacity=2048, *, striped=False):
         self.model = model
         self.text = model.model.language_model
         self.attention = attention
@@ -34,8 +34,10 @@ class Decoder:
             self.row = torch.empty(
                 (1, 1, 2048), device=self.device, dtype=torch.bfloat16
             )
+        self.rust_striped_k = self._captured_striped_k = striped
+        layout = {"striped": True} if striped else {}
         self.prefixes = {
-            i: attention.bounded.Prefix(self.device, capacity)
+            i: attention.bounded.Prefix(self.device, capacity, **layout)
             for i, layer in enumerate(self.text.layers)
             if layer.layer_type == "indexed_attention"
         }
@@ -59,6 +61,11 @@ class Decoder:
         # dispatch once per request. The caller must not modify an active model.
         return (
             supported(self.device)
+            and self.rust_striped_k is self._captured_striped_k
+            and all(
+                getattr(p, "striped", False) is self._captured_striped_k
+                for p in self.prefixes.values()
+            )
             and torch.is_inference_mode_enabled()
             and os.environ.get("TRANSFORMERS_SDPA_FORCE_GQA") != "1"
             and self.text.config._attn_implementation == "sdpa"
@@ -189,7 +196,12 @@ class Decoder:
         for i, layer in enumerate(cache.layers):
             if i in self.prefixes:
                 buf = self.prefixes[i]
-                yield "keys", buf.keys[:, :, : self.length], layer.keys
+                keys = (
+                    buf.read_keys(self.length)
+                    if self.rust_striped_k
+                    else buf.keys[:, :, : self.length]
+                )
+                yield "keys", keys, layer.keys
                 yield "values", buf.values[:, :, : self.length], layer.values
                 yield (
                     "groups",
@@ -348,6 +360,7 @@ def decoder(
     retain_prefill=False,
     rust_gate_kv=False,
     rust_ple=False,
+    rust_striped_k=False,
 ):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
 
@@ -356,6 +369,8 @@ def decoder(
     every returned ID comes from the target or its explicit replay input.
     retain_prefill keeps the BF16 matrices of the dense prompt projections
     resident during the context. It never caches prompts or hidden states.
+    rust_striped_k stores each private ranked key in the CUDA Rust lane
+    order. It requires a matching attention package and capacity above 2048.
     rust_ple evaluates a causal lexical window with a CUDA Rust hash and
     dilated residual. The prompt and independent batch path stay unchanged.
     rust_gate_kv packs a private copy of shared gate, up, router, attention
@@ -386,6 +401,11 @@ def decoder(
         )
     if capacity > 2048 and capacity not in getattr(attention.bounded, "CAPACITIES", ()):
         raise ValueError("Use a matching build of GB10 Qwen4 attention")
+    if type(rust_striped_k) is not bool or (
+        rust_striped_k
+        and (capacity <= 2048 or not hasattr(attention.bounded.Prefix, "read_keys"))
+    ):
+        raise ValueError("Striped K requires ranked GB10 attention with read_keys")
     if type(rust_ple) is not bool or (rust_ple and not accelerated):
         raise ValueError("Rust PLE requires accelerated=True")
     if type(rust_gate_kv) is not bool or (rust_gate_kv and not accelerated):
@@ -457,6 +477,7 @@ def decoder(
                 screen_bits,
                 rust_gate_kv,
                 rust_ple,
+                rust_striped_k,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")

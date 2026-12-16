@@ -13,10 +13,10 @@ _mode = ContextVar("observe_sparse_decode", default=None)
 
 
 @contextmanager
-def observe(*, prior=False, split=False):
+def observe(*, prior=False, split=False, stripes=None):
     """Track graph construction only. There are no host callbacks on replay."""
     calls = []
-    marker = _mode.set((prior, calls, split))
+    marker = _mode.set((prior, calls, split, stripes))
     try:
         yield calls
     finally:
@@ -29,7 +29,7 @@ def split_ranked():
     return mark is not None and mark[2]
 
 
-def attend(q, k, v, positions, mask, unsafe):
+def attend(q, k, v, positions, mask, unsafe, *, striped=False):
     mark = _mode.get()
     if mark and mark[0]:
         return None
@@ -46,21 +46,23 @@ def attend(q, k, v, positions, mask, unsafe):
         and tensor(unsafe, device, torch.bool, (cap,))
         and tensor(mask, device, torch.bool, (d, cap))
         and q.data_ptr() % 4 == 0
-        and k.data_ptr() % 4 == 0
+        and k.data_ptr() % (16 if striped else 4) == 0
         and v.data_ptr() % 16 == 0
-        and qualified("suffix", device)
+        and qualified("striped" if striped else "suffix", device)
     ):
         return None
     f = membership._loaded(device)
     if f is None:
         return None
-    result = _apply(f, q, k, v, positions, mask, unsafe)
+    result = _apply(f, q, k, v, positions, mask, unsafe, striped=striped)
     if mark:
         mark[1].append((cap, d))
+        if striped and mark[3] is not None:
+            mark[3].append((cap, d))
     return result
 
 
-def _apply(f, q, k, v, positions, mask, unsafe):
+def _apply(f, q, k, v, positions, mask, unsafe, *, striped=False):
     d, cap = mask.shape
     # Keep FP32 tiles hot across both the value product and ordered sum.
     # Choose from the reservation (never synchronise the GPU for a length).
@@ -72,11 +74,21 @@ def _apply(f, q, k, v, positions, mask, unsafe):
     output = torch.empty_like(q)
     for i in range(0, d, width):
         part = slice(i, i + width)
-        _tiles(f, q[part], k, v, positions[part], mask[part], read[part], output[part])
+        _tiles(
+            f,
+            q[part],
+            k,
+            v,
+            positions[part],
+            mask[part],
+            read[part],
+            output[part],
+            striped=striped,
+        )
     return output
 
 
-def _tiles(f, q, k, v, positions, mask, read, output):
+def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False):
     d, cap = mask.shape
     rows = cap // 128
     logits = q.new_empty((d, 16, cap), dtype=torch.float32)
@@ -87,7 +99,7 @@ def _tiles(f, q, k, v, positions, mask, read, output):
     partial = logits.new_empty((d, rows, 16, 256))
     alpha = logits.new_empty((d, 16))
     membership._launch(
-        f["query_tiles"],
+        f["query_striped" if striped else "query_tiles"],
         rows,
         128,
         q,
@@ -125,7 +137,7 @@ def _tiles(f, q, k, v, positions, mask, read, output):
     )
 
 
-def check(device, generator):
+def check(device, generator, *, striped=False):
     from . import causal
 
     f = membership._loaded(device)
@@ -151,7 +163,11 @@ def check(device, generator):
         v[:, :, n:] = torch.nan
         watch.mark(k, v, unsafe, None, cap)
         expected = causal.attend(q, k, v, pos, mask)
-        got = _apply(f, q, k, v, pos, mask, unsafe)
+        physical = k
+        if striped:
+            physical = torch.empty_like(k)
+            watch._write(physical, k)
+        got = _apply(f, q, physical, v, pos, mask, unsafe, striped=striped)
         if not torch.equal(got.view(torch.int16), expected.view(torch.int16)):
             return False
     return True

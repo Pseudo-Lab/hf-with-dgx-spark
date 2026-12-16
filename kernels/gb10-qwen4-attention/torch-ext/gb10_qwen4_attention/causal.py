@@ -66,13 +66,17 @@ def _value(P, V, A, B, Y, Position, capacity: tl.constexpr):
     )
 
 
-def attend(q, k, v, position, mask=None, *, unsafe=None):
+def attend(q, k, v, position, mask=None, *, unsafe=None, striped=False):
     capacity = k.size(-2)
     count = q.size(0)
     if mask is not None and unsafe is not None:
-        y = suffix.attend(q, k, v, position, mask, unsafe)
+        y = suffix.attend(q, k, v, position, mask, unsafe, striped=striped)
         if y is not None:
             return y
+    if striped:
+        # A raw-layout fallback would treat channel indices as features
+        # in a different order. Reject the graph before the first replay.
+        raise RuntimeError("Striped K requires qualified CUDA Rust attention")
     logits = torch.empty((count, 16, capacity), device=q.device, dtype=torch.float32)
     prob = torch.empty_like(logits, dtype=q.dtype)
     alpha = logits.new_empty((count, 16))
@@ -189,8 +193,11 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
     k, v = kv.view(n, 2, 2, 256).unbind(1)
     q = norm._rotary(q, op.q_norm.weight, *angles, False, serial=True)
     k = norm._rotary(k[:, None], op.k_norm.weight, *angles, False, serial=True)
-    prefix.keys.index_copy_(2, positions, k.transpose(0, 1).transpose(1, 2))
-    prefix.values.index_copy_(2, positions, v.transpose(0, 1)[None])
+    if prefix.striped:
+        watch._insert(k, v, positions, prefix.keys, prefix.values, prefix.unsafe)
+    else:
+        prefix.keys.index_copy_(2, positions, k.transpose(0, 1).transpose(1, 2))
+        prefix.values.index_copy_(2, positions, v.transpose(0, 1)[None])
 
     if ranked:
         iq, index = index.split((512, 128), dim=-1)
@@ -221,9 +228,17 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
     # below to restore the prefix after any rejected proposal.
     _save[(n,)](key, prefix.groups, positions, n, num_warps=1)
     mask = selection(iq, prefix.groups, positions) if ranked else None
-    if ranked:
+    if ranked and not prefix.striped:
         watch.mark(prefix.keys, prefix.values, prefix.unsafe, positions, n)
-    y = attend(q, prefix.keys, prefix.values, positions, mask, unsafe=prefix.unsafe)
+    y = attend(
+        q,
+        prefix.keys,
+        prefix.values,
+        positions,
+        mask,
+        unsafe=prefix.unsafe,
+        striped=prefix.striped,
+    )
     return gates.attention_output(y, gate), tails, key
 
 
