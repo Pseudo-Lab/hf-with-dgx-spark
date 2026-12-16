@@ -129,10 +129,11 @@ def _functions(context, index):
             "gather_tiles_live",
             "ring_pair2",
             "ring_pair3",
+            "match_h16",
             *(
                 f"recover{b}{flag}_{part}"
                 for b in (2, 3)
-                for flag in ("", "t")
+                for flag in ("", "t", "e4", "h16")
                 for part in ("up", "down")
             ),
             "screen16",

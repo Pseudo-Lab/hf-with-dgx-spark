@@ -79,6 +79,39 @@ def storage(plan, group, compact, ple, dense=None, *, trellis=False):
     }
 
 
+def parity_storage(bits, e4, h16):
+    """Count uniform cyclic experts and shared side tables for the text model.
+
+    Units are 256 x 512 x 2048 values. One gate/up costs two units and
+    one down costs one. model_bytes counts weight tensors as in storage().
+    Also count the shared lookup tables once for capacity decisions.
+    """
+    if (
+        type(bits) is not int
+        or bits not in (2, 3)
+        or any(type(n) is not int or n < 0 for n in (e4, h16))
+        or e4 + h16 > 120
+    ):
+        raise ValueError("Invalid parity storage request")
+    data = storage([[bits, bits]] * 40, 128, True, bits, "hybrid", trellis=True)
+    constant = (4096 if h16 else 0) + (64 if e4 + h16 else 0)
+    residual = UNIT // 128 * (13 * e4 + 12 * h16)
+    data["model_bytes"] += residual
+    data["expert_metadata_bytes"] += residual
+    data["expert_bpw"] = (
+        8 * (data["expert_codes_bytes"] + data["expert_metadata_bytes"]) / EXPERTS
+    )
+    data["model_bpw"] = 8 * data["model_bytes"] / PARAMETERS
+    return dict(
+        data,
+        residual_bytes=residual,
+        shared_bytes=constant,
+        resident_expert_bpw=data["expert_bpw"] + 8 * constant / EXPERTS,
+        resident_model_bytes=data["model_bytes"] + constant,
+        resident_model_bpw=8 * (data["model_bytes"] + constant) / PARAMETERS,
+    )
+
+
 def allocate(scores, capacity):
     """Exact 0/1 knapsack. Each gate+up tensor costs twice a down tensor."""
     states = {0: (0.0, ())}

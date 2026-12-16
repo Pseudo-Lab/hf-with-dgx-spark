@@ -6,7 +6,9 @@
 //! 16 << (2*B) aligned pairs of halves. There are n*k FP16 columns,
 //! one signed FP16 base scale and one residual tag per panel, and four
 //! residual u32 words per panel. The trimmed variant uses three u32
-//! words and a u8 tag per panel. Column and output pointers must be
+//! words and a u8 tag per panel. E4 uses this layout with parity.
+//! H16 has the tag in the third word and metadata points to a complete
+//! 2048-entry u16 check-code dictionary. Column and output pointers must be
 //! 16-byte aligned. Output is disjoint and has n*m*k BF16 elements.
 use super::ring::{add, mul};
 use super::{ld, pack, save, vector};
@@ -55,9 +57,9 @@ unsafe fn pair<const B: u32>(lo: u32, hi: u32, i: u32) -> u32 {
 }
 
 #[inline(always)]
-fn basis<const TRIM: bool>(code: u32, diag: u32, mode: u32, j: u32) -> f32 {
+fn basis<const WIDTH: u32>(code: u32, diag: u32, mode: u32, j: u32) -> f32 {
     if mode == 0 {
-        if TRIM && j >= 24 {
+        if WIDTH == 24 && j >= 24 {
             return 0.0;
         }
         (1 - 2 * ((code >> j) & 1) as i32) as f32
@@ -69,7 +71,7 @@ fn basis<const TRIM: bool>(code: u32, diag: u32, mode: u32, j: u32) -> f32 {
             ^ (if j & 4 != 0 { 0xf0f0f0f0 } else { 0 })
             ^ (if j & 8 != 0 { 0xff00ff00 } else { 0 })
             ^ (if j & 16 != 0 { 0xffff0000 } else { 0 });
-        let value = if TRIM {
+        let value = if WIDTH == 24 {
             24 - 2 * ((code ^ h) & 0xffffff).count_ones() as i32
         } else {
             32 - 2 * (code ^ h).count_ones() as i32
@@ -79,7 +81,7 @@ fn basis<const TRIM: bool>(code: u32, diag: u32, mode: u32, j: u32) -> f32 {
 }
 
 #[inline(always)]
-unsafe fn recover<const B: u32, const K: u32, const TRIM: bool>(
+unsafe fn recover<const B: u32, const K: u32, const WIDTH: u32>(
     low: *const u16,
     high: *const u8,
     scale: *const u16,
@@ -98,10 +100,19 @@ unsafe fn recover<const B: u32, const K: u32, const TRIM: bool>(
     let phi = if B == 3 { ld(high, prev) as u32 } else { 0 };
     let cols = vector(column, (e * K + (word * 8) % K) / 2);
     let step = half(ld(scale, word / 16));
-    let (code, mode, gain) = if TRIM {
+    let (code, mode, gain) = if WIDTH != 32 {
         let group = word / 16;
         let pos = (word / 4) & 3;
-        let tag = ld(metadata.cast::<u8>(), group) as u32;
+        // Pack the fourth 24-bit word in the three high bytes.
+        let start = 3 * group;
+        let a = ld(residual, start);
+        let b = ld(residual, start + 1);
+        let c = ld(residual, start + 2);
+        let tag = if WIDTH == 16 {
+            c >> 24
+        } else {
+            ld(metadata.cast::<u8>(), group) as u32
+        };
         let mode = tag & 15;
         let alpha = if B == 3 { 1.0 / 512.0 } else { 1.0 / 256.0 };
         let magnitude = f32::from_bits(step.to_bits() & 0x7fffffff);
@@ -109,18 +120,20 @@ unsafe fn recover<const B: u32, const K: u32, const TRIM: bool>(
             mul(magnitude, if mode == 0 { 8.0 * alpha } else { alpha }),
             (tag >> 4) as f32,
         );
-        // Pack the fourth 24-bit word in the three high bytes.
-        let start = 3 * group;
-        let a = ld(residual, start);
-        let b = ld(residual, start + 1);
-        let c = ld(residual, start + 2);
         let code = match pos {
             0 => a,
             1 => b,
             2 => c,
             _ => (a >> 24) | ((b >> 24) << 8) | ((c >> 24) << 16),
         };
-        (code & 0xffffff, mode, gain)
+        let full = if WIDTH == 16 {
+            super::parity::h16(a, b, c, pos, metadata)
+        } else if WIDTH == 4 {
+            super::parity::even4(code)
+        } else {
+            code & 0xffffff
+        };
+        (full, mode, gain)
     } else {
         let tag = ld(metadata, word / 16) as u32;
         let mode = (tag & 7) | ((tag >> 12) & 8);
@@ -144,10 +157,10 @@ unsafe fn recover<const B: u32, const K: u32, const TRIM: bool>(
         let a = f32::from_bits(base << 16);
         let b = f32::from_bits(base & 0xffff0000);
         let j = (word & 3) * 8 + i * 2;
-        let y0 = add(a, mul(gain, mul(basis::<TRIM>(code, diag, mode, j), c0)));
+        let y0 = add(a, mul(gain, mul(basis::<WIDTH>(code, diag, mode, j), c0)));
         let y1 = add(
             b,
-            mul(gain, mul(basis::<TRIM>(code, diag, mode, j + 1), c1)),
+            mul(gain, mul(basis::<WIDTH>(code, diag, mode, j + 1), c1)),
         );
         result[i as usize] = if gain == 0.0 { base } else { pack(y0, y1) };
     }
@@ -155,7 +168,7 @@ unsafe fn recover<const B: u32, const K: u32, const TRIM: bool>(
 }
 
 macro_rules! entry {
-    ($name:ident,$bits:literal,$k:literal,$trim:literal) => {
+    ($name:ident,$bits:literal,$k:literal,$width:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             low: *const u16,
@@ -167,15 +180,23 @@ macro_rules! entry {
             metadata: *const u16,
             out: *mut u32,
         ) {
-            recover::<$bits, $k, $trim>(low, high, scale, column, book, residual, metadata, out)
+            recover::<$bits, $k, $width>(low, high, scale, column, book, residual, metadata, out)
         }
     };
 }
-entry!(recover2_up, 2, 2048, false);
-entry!(recover2_down, 2, 512, false);
-entry!(recover3_up, 3, 2048, false);
-entry!(recover3_down, 3, 512, false);
-entry!(recover2t_up, 2, 2048, true);
-entry!(recover2t_down, 2, 512, true);
-entry!(recover3t_up, 3, 2048, true);
-entry!(recover3t_down, 3, 512, true);
+entry!(recover2_up, 2, 2048, 32);
+entry!(recover2_down, 2, 512, 32);
+entry!(recover3_up, 3, 2048, 32);
+entry!(recover3_down, 3, 512, 32);
+entry!(recover2t_up, 2, 2048, 24);
+entry!(recover2t_down, 2, 512, 24);
+entry!(recover3t_up, 3, 2048, 24);
+entry!(recover3t_down, 3, 512, 24);
+entry!(recover2e4_up, 2, 2048, 4);
+entry!(recover2e4_down, 2, 512, 4);
+entry!(recover3e4_up, 3, 2048, 4);
+entry!(recover3e4_down, 3, 512, 4);
+entry!(recover2h16_up, 2, 2048, 16);
+entry!(recover2h16_down, 2, 512, 16);
+entry!(recover3h16_up, 3, 2048, 16);
+entry!(recover3h16_down, 3, 512, 16);

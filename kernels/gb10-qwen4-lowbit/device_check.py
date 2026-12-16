@@ -154,6 +154,9 @@ def residual_cases(low):
     # Entire 128-column rings, two experts, every scale tag and the high
     # sign bit in the code. Initialize all data before host-to-device copy.
     ref = importlib.import_module(low.__name__ + ".refine")
+    coded = importlib.import_module(low.__name__ + ".parity")
+    alt = importlib.import_module(low.__name__ + ".refine_matrix")
+    coded.match_h16(tensor(4, 16, dtype=torch.float32))
     for bits in (2, 3):
         for k in (512, 2048):
             w = ref.trellis.Expert((2, 16, k), bits, 128, "cpu", cyclic=True)
@@ -177,6 +180,21 @@ def residual_cases(low):
             got = t.cuda().restore()
             if not torch.equal(gold.view(torch.int16), got.cpu().view(torch.int16)):
                 raise RuntimeError("Trimmed decoder changed BF16 bits")
+
+            for scheme in coded.SCHEMES:
+                tag = (
+                    (mode + 160).byte()
+                    if scheme == "e4"
+                    else torch.empty(0, dtype=torch.uint8, device="cpu")
+                )
+                z = coded.Coded(w.cpu(), words, tag, scheme)
+                gold = z.reference()
+                z.cuda()
+                for value in (z.restore(), alt.restore(z)):
+                    if not torch.equal(
+                        gold.view(torch.int16), value.cpu().view(torch.int16)
+                    ):
+                        raise RuntimeError("Parity decoder changed BF16 bits")
 
 
 def cyclic_cases(low):
