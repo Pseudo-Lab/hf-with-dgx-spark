@@ -182,6 +182,11 @@ CHECKS = (
     (LOWBIT, "index_order_check.py", "--git"),
     (LOWBIT, "h16_shards_check.py", "--git"),
     (LOWBIT, "h16_polish_check.py", "--git"),
+    (LOWBIT, "h16_model_check.py", "--git"),
+    (LOWBIT, "h16_model_check.py", "--git", "--answers450"),
+    (LOWBIT, "h16_effects.py", None, "--refit"),
+    (LOWBIT, "h16_margins.py", "--git"),
+    (LOWBIT, "h16_margins.py", "--git", "--holdout"),
 )
 
 

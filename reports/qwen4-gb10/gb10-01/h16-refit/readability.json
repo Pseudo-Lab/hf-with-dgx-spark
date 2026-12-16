@@ -1,0 +1,467 @@
+{
+  "reference->ring-mid": {
+    "before": "0c8dc07c5d64a0a775f302a85b9651c37abccf58989d8f79a4b6a777497c92b3",
+    "after": "9eb58a04a03a90f67cad503a86897ea9715b5a307d90e33b46fe9ccf4b6cc778",
+    "development": {
+      "both": {
+        "n": 190,
+        "old": 141,
+        "new": 132,
+        "gained": 10,
+        "lost": 19
+      },
+      "before_only": {
+        "n": 24,
+        "old": 10,
+        "new": 0,
+        "gained": 0,
+        "lost": 10
+      },
+      "after_only": {
+        "n": 1,
+        "old": 0,
+        "new": 1,
+        "gained": 1,
+        "lost": 0
+      },
+      "neither": {
+        "n": 35,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "kmmlu": {
+      "both": {
+        "n": 178,
+        "old": 122,
+        "new": 129,
+        "gained": 14,
+        "lost": 7
+      },
+      "before_only": {
+        "n": 30,
+        "old": 12,
+        "new": 0,
+        "gained": 0,
+        "lost": 12
+      },
+      "after_only": {
+        "n": 6,
+        "old": 0,
+        "new": 3,
+        "gained": 3,
+        "lost": 0
+      },
+      "neither": {
+        "n": 36,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "choice_margin": {
+      "under_1": {
+        "n": 46,
+        "rank_changes": 21,
+        "certified": 0,
+        "certified_but_changed_output": 0,
+        "lost": 2,
+        "lost_with_same_rank": 0,
+        "lost_with_restricted_correct": 0
+      },
+      "1_to_4": {
+        "n": 80,
+        "rank_changes": 39,
+        "certified": 6,
+        "certified_but_changed_output": 4,
+        "lost": 10,
+        "lost_with_same_rank": 4,
+        "lost_with_restricted_correct": 4
+      },
+      "at_least_4": {
+        "n": 124,
+        "rank_changes": 10,
+        "certified": 94,
+        "certified_but_changed_output": 17,
+        "lost": 7,
+        "lost_with_same_rank": 4,
+        "lost_with_restricted_correct": 4
+      }
+    }
+  },
+  "reference->parity-h16": {
+    "before": "0c8dc07c5d64a0a775f302a85b9651c37abccf58989d8f79a4b6a777497c92b3",
+    "after": "f42f455473c74a0b9a4304f35feeff659d3ba3b8f7d9f7b4aa6eba4b44afae99",
+    "development": {
+      "both": {
+        "n": 201,
+        "old": 149,
+        "new": 146,
+        "gained": 11,
+        "lost": 14
+      },
+      "before_only": {
+        "n": 13,
+        "old": 2,
+        "new": 0,
+        "gained": 0,
+        "lost": 2
+      },
+      "after_only": {
+        "n": 7,
+        "old": 0,
+        "new": 2,
+        "gained": 2,
+        "lost": 0
+      },
+      "neither": {
+        "n": 29,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "kmmlu": {
+      "both": {
+        "n": 192,
+        "old": 127,
+        "new": 126,
+        "gained": 7,
+        "lost": 8
+      },
+      "before_only": {
+        "n": 16,
+        "old": 7,
+        "new": 0,
+        "gained": 0,
+        "lost": 7
+      },
+      "after_only": {
+        "n": 7,
+        "old": 0,
+        "new": 3,
+        "gained": 3,
+        "lost": 0
+      },
+      "neither": {
+        "n": 35,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "choice_margin": {
+      "under_1": {
+        "n": 46,
+        "rank_changes": 16,
+        "certified": 0,
+        "certified_but_changed_output": 0,
+        "lost": 3,
+        "lost_with_same_rank": 0,
+        "lost_with_restricted_correct": 0
+      },
+      "1_to_4": {
+        "n": 80,
+        "rank_changes": 29,
+        "certified": 7,
+        "certified_but_changed_output": 4,
+        "lost": 9,
+        "lost_with_same_rank": 4,
+        "lost_with_restricted_correct": 4
+      },
+      "at_least_4": {
+        "n": 124,
+        "rank_changes": 3,
+        "certified": 113,
+        "certified_but_changed_output": 17,
+        "lost": 3,
+        "lost_with_same_rank": 2,
+        "lost_with_restricted_correct": 2
+      }
+    }
+  },
+  "ring-mid->parity-h16": {
+    "before": "9eb58a04a03a90f67cad503a86897ea9715b5a307d90e33b46fe9ccf4b6cc778",
+    "after": "f42f455473c74a0b9a4304f35feeff659d3ba3b8f7d9f7b4aa6eba4b44afae99",
+    "development": {
+      "both": {
+        "n": 184,
+        "old": 132,
+        "new": 138,
+        "gained": 14,
+        "lost": 8
+      },
+      "before_only": {
+        "n": 7,
+        "old": 1,
+        "new": 0,
+        "gained": 0,
+        "lost": 1
+      },
+      "after_only": {
+        "n": 24,
+        "old": 0,
+        "new": 10,
+        "gained": 10,
+        "lost": 0
+      },
+      "neither": {
+        "n": 35,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "kmmlu": {
+      "both": {
+        "n": 178,
+        "old": 128,
+        "new": 120,
+        "gained": 4,
+        "lost": 12
+      },
+      "before_only": {
+        "n": 6,
+        "old": 4,
+        "new": 0,
+        "gained": 0,
+        "lost": 4
+      },
+      "after_only": {
+        "n": 21,
+        "old": 0,
+        "new": 9,
+        "gained": 9,
+        "lost": 0
+      },
+      "neither": {
+        "n": 45,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "choice_margin": {
+      "under_1": {
+        "n": 45,
+        "rank_changes": 26,
+        "certified": 0,
+        "certified_but_changed_output": 0,
+        "lost": 6,
+        "lost_with_same_rank": 1,
+        "lost_with_restricted_correct": 1
+      },
+      "1_to_4": {
+        "n": 82,
+        "rank_changes": 20,
+        "certified": 12,
+        "certified_but_changed_output": 6,
+        "lost": 4,
+        "lost_with_same_rank": 1,
+        "lost_with_restricted_correct": 1
+      },
+      "at_least_4": {
+        "n": 123,
+        "rank_changes": 6,
+        "certified": 97,
+        "certified_but_changed_output": 12,
+        "lost": 6,
+        "lost_with_same_rank": 2,
+        "lost_with_restricted_correct": 2
+      }
+    }
+  },
+  "reference->polish-h16": {
+    "before": "0c8dc07c5d64a0a775f302a85b9651c37abccf58989d8f79a4b6a777497c92b3",
+    "after": "933c09a974ddf6ef04449b1ebbea6e379489e32dcfbb8f7152da14dc8fb1a767",
+    "development": {
+      "both": {
+        "n": 203,
+        "old": 148,
+        "new": 137,
+        "gained": 8,
+        "lost": 19
+      },
+      "before_only": {
+        "n": 11,
+        "old": 3,
+        "new": 0,
+        "gained": 0,
+        "lost": 3
+      },
+      "after_only": {
+        "n": 5,
+        "old": 0,
+        "new": 2,
+        "gained": 2,
+        "lost": 0
+      },
+      "neither": {
+        "n": 31,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "kmmlu": {
+      "both": {
+        "n": 195,
+        "old": 131,
+        "new": 132,
+        "gained": 11,
+        "lost": 10
+      },
+      "before_only": {
+        "n": 13,
+        "old": 3,
+        "new": 0,
+        "gained": 0,
+        "lost": 3
+      },
+      "after_only": {
+        "n": 6,
+        "old": 0,
+        "new": 3,
+        "gained": 3,
+        "lost": 0
+      },
+      "neither": {
+        "n": 36,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "choice_margin": {
+      "under_1": {
+        "n": 46,
+        "rank_changes": 20,
+        "certified": 0,
+        "certified_but_changed_output": 0,
+        "lost": 5,
+        "lost_with_same_rank": 0,
+        "lost_with_restricted_correct": 0
+      },
+      "1_to_4": {
+        "n": 80,
+        "rank_changes": 23,
+        "certified": 13,
+        "certified_but_changed_output": 9,
+        "lost": 6,
+        "lost_with_same_rank": 1,
+        "lost_with_restricted_correct": 1
+      },
+      "at_least_4": {
+        "n": 124,
+        "rank_changes": 6,
+        "certified": 111,
+        "certified_but_changed_output": 17,
+        "lost": 2,
+        "lost_with_same_rank": 0,
+        "lost_with_restricted_correct": 0
+      }
+    }
+  },
+  "parity-h16->polish-h16": {
+    "before": "f42f455473c74a0b9a4304f35feeff659d3ba3b8f7d9f7b4aa6eba4b44afae99",
+    "after": "933c09a974ddf6ef04449b1ebbea6e379489e32dcfbb8f7152da14dc8fb1a767",
+    "development": {
+      "both": {
+        "n": 202,
+        "old": 146,
+        "new": 138,
+        "gained": 4,
+        "lost": 12
+      },
+      "before_only": {
+        "n": 6,
+        "old": 2,
+        "new": 0,
+        "gained": 0,
+        "lost": 2
+      },
+      "after_only": {
+        "n": 6,
+        "old": 0,
+        "new": 1,
+        "gained": 1,
+        "lost": 0
+      },
+      "neither": {
+        "n": 36,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "kmmlu": {
+      "both": {
+        "n": 192,
+        "old": 127,
+        "new": 129,
+        "gained": 8,
+        "lost": 6
+      },
+      "before_only": {
+        "n": 7,
+        "old": 2,
+        "new": 0,
+        "gained": 0,
+        "lost": 2
+      },
+      "after_only": {
+        "n": 9,
+        "old": 0,
+        "new": 6,
+        "gained": 6,
+        "lost": 0
+      },
+      "neither": {
+        "n": 42,
+        "old": 0,
+        "new": 0,
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "choice_margin": {
+      "under_1": {
+        "n": 32,
+        "rank_changes": 15,
+        "certified": 0,
+        "certified_but_changed_output": 0,
+        "lost": 2,
+        "lost_with_same_rank": 0,
+        "lost_with_restricted_correct": 0
+      },
+      "1_to_4": {
+        "n": 91,
+        "rank_changes": 18,
+        "certified": 34,
+        "certified_but_changed_output": 12,
+        "lost": 5,
+        "lost_with_same_rank": 1,
+        "lost_with_restricted_correct": 1
+      },
+      "at_least_4": {
+        "n": 127,
+        "rank_changes": 0,
+        "certified": 120,
+        "certified_but_changed_output": 11,
+        "lost": 1,
+        "lost_with_same_rank": 1,
+        "lost_with_restricted_correct": 1
+      }
+    }
+  }
+}
