@@ -46,8 +46,85 @@ def controls(runner, att, initial):
     return {"joint": blocks, "split": other}, evidence
 
 
+def single(runner, api):
+    """Capture the last unpaired step into the same buffers and check its state."""
+    ev.check(not runner.cpu and not runner._only_ids, "Need the resident target")
+    state = importlib.import_module(api.__name__ + ".checks")._CAPTURING
+    ids = (torch.arange(17, device=runner.device) * 321 + 241).view(1, -1)
+    cache = runner._prefill(ids).cache
+    token = ids.new_full((1, 1), 121)
+
+    def proof():
+        runner._load(cache, 17)
+        score = runner._step(token)
+        return parts_hash(
+            (score, runner.position, *(x for _, x, _ in runner._views(cache)))
+        )
+
+    expected = proof()
+    runner._load(cache, 17)
+    side = torch.cuda.Stream(device=runner.device)
+    side.wait_stream(runner.stream)
+    with torch.cuda.stream(side):
+        for _ in range(2):
+            runner._body()
+    runner.stream.wait_stream(side)
+    graph = torch.cuda.CUDAGraph()
+    marker = state.set(True)
+    try:
+        with torch.cuda.graph(graph, stream=side):
+            logits = runner._body()
+    finally:
+        state.reset(marker)
+    runner.graph, runner.logits = graph, logits
+    study.equal(proof(), expected, "Changed single-position target")
+    return graph, logits
+
+
+def index_controls(runner, api, att, initial, dots):
+    """Compare all eleven verification widths and the final one-token graph."""
+    blocks = dict(runner.blocks)
+    blocks[1] = runner.graph, runner.logits
+    other = {}
+    with att.suffix.observe() as calls, att.ranking.observe(prior=True) as off:
+        other[1] = single(runner, api)
+        for n, current in runner.blocks.items():
+            block = type(current)(
+                runner,
+                n,
+                runner.predictor.taps,
+                expert_tile=current.expert_tile,
+                attn_tile=current.attn_tile,
+                rust_mixer=current.rust_mixer,
+            )
+            # _preflight creates a screened-head graph for each small
+            # width. Both paths use that same new graph, whose private
+            # input is copied from the active verifier at replay time.
+            if n <= 8:
+                runner.head.graphs.pop(n)
+            runner._preflight(block)
+            other[n] = block
+    cap = runner.capacity
+
+    def counts(width, values):
+        out = [values.count((width, n)) for n in check.WIDTHS]
+        ev.check(sum(out) == len(values), "Unexpected ranked width")
+        return out
+
+    evidence = {
+        "attention": {"torch": counts(cap, calls), "rust": counts(cap, initial)},
+        "index": {"torch": counts(cap // 4, off), "rust": counts(cap // 4, dots)},
+    }
+    check.index_placement(evidence)
+    return {"rust": blocks, "torch": other}, evidence
+
+
 def activate(runner, groups, arm):
-    runner.blocks.update(groups[arm])
+    for n, block in groups[arm].items():
+        if n == 1:
+            runner.graph, runner.logits = block
+        else:
+            runner.blocks[n] = block
     runner.block = runner.blocks[128]
     first.select(runner, "mixer")
 
@@ -111,7 +188,7 @@ def fetch(api, runner, inputs, ids):
     return calls, signatures
 
 
-def probe(att, calls, signatures, cap):
+def probe(att, calls, signatures, cap, arms=check.ARMS):
     """Test every position against individual calls, then time both graphs."""
     append = att.causal.append
     n = text.LENGTH[cap]
@@ -145,14 +222,18 @@ def probe(att, calls, signatures, cap):
     def checksums(pair, result):
         return [parts_hash(result), state(pair[1][0], n + 16)]
 
-    for record, pair in zip(signatures, calls, strict=True):
-        record["serial"] = checksums(pair, serial(pair))
+    with att.ranking.observe(prior=True):
+        for record, pair in zip(signatures, calls, strict=True):
+            record["serial"] = checksums(pair, serial(pair))
     graphs = {}
     outputs = {}
     side = torch.cuda.Stream()
     side.wait_stream(torch.cuda.current_stream())
-    for name in check.ARMS:
-        with att.suffix.observe(split=name == "split") as trace:
+    for name in arms:
+        with (
+            att.suffix.observe(split=name == "split") as trace,
+            att.ranking.observe(prior=name != "rust") as dots,
+        ):
             with torch.cuda.stream(side):
                 for pair in calls:
                     one(pair)
@@ -162,6 +243,11 @@ def probe(att, calls, signatures, cap):
             graphs[name] = graph
         expected = [(cap, 8)] * 40 if name == "split" else [(cap, 16)] * 20
         study.equal(trace, expected, "Unexpected sparse graph")
+        study.equal(
+            dots,
+            [(cap // 4, 16)] * 20 if name == "rust" else [],
+            "Unexpected index calls",
+        )
         torch.cuda.current_stream().wait_stream(side)
         side.wait_stream(torch.cuda.current_stream())
 
@@ -170,7 +256,7 @@ def probe(att, calls, signatures, cap):
             graph.replay()
     torch.cuda.synchronize()
     events = []
-    for order in check.ORDERS:
+    for order in check.orders(arms):
         for arm in order:
             begin, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
             begin.record()
@@ -190,7 +276,8 @@ def probe(att, calls, signatures, cap):
     return {"layers": signatures, "times_us": times}
 
 
-def run(root, records, folder, cap):
+def run(root, records, folder, cap, *, index=False):
+    arms = check.INDEX if index else check.ARMS
     r.setup()
     base = ev.read(records / "reference.json")
     ev.validate(base, base)
@@ -198,7 +285,8 @@ def run(root, records, folder, cap):
     prior = ev.read(folder / f"{cap}-mixer.json")
     ranked.verify(control, base, None, cap, git=True)
     ranked.verify(prior, base, control, cap, git=True)
-    path = folder / f"{cap}-panels.json"
+    part = "index" if index else "panels"
+    path = folder / f"{cap}-{part}.json"
     ev.check(not path.exists(), "Expected a new record")
     meta = text.metadata(cap)
     tok = AutoTokenizer.from_pretrained(
@@ -213,7 +301,7 @@ def run(root, records, folder, cap):
         prompts[task] = x
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     data.update(
-        mode="mixer",
+        mode="index" if index else "mixer",
         capacity=cap,
         prompts=meta,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
@@ -227,21 +315,30 @@ def run(root, records, folder, cap):
     model, ctx, _ = dash.prepare(root, data, False, capacity=cap, packages=packages)
     ids = []
     with torch.inference_mode(), ExitStack() as stack:
-        with att.suffix.observe() as initial:
+        # Reproduce the original split/joint crossover with the corrected
+        # PyTorch scorer. The index crossover keeps joint attention fixed.
+        with (
+            att.suffix.observe() as initial,
+            att.ranking.observe(prior=not index) as dots,
+        ):
             runner = stack.enter_context(ctx)
-        groups, data["graphs"] = controls(runner, att, initial)
+        if index:
+            groups, data["graphs"] = index_controls(runner, api, att, initial, dots)
+        else:
+            with att.ranking.observe(prior=True):
+                groups, data["graphs"] = controls(runner, att, initial)
         print("capture", data["graphs"], flush=True)
         data["layout"] = first.layout(runner, initial)
-        activate(runner, groups, "joint")
+        activate(runner, groups, arms[1])
         traces = r.runner_stamp(runner, tok)
         study.equal(traces, base["traces"], "Fixed short traces")
         data["traces"] = ev.fingerprint(traces)
         torch.cuda.reset_peak_memory_stats()
-        for arm in check.ARMS:
+        for arm in arms:
             activate(runner, groups, arm)
             results = {}
             for task, inputs in prompts.items():
-                dst = ids if task == "table" and arm == "joint" else None
+                dst = ids if task == "table" and arm == arms[1] else None
                 results[task] = dash.proof(
                     model, runner, inputs, text.MAXIMUM[task], False, confirmed=dst
                 )
@@ -252,7 +349,7 @@ def run(root, records, folder, cap):
                 )
                 print("proof", cap, arm, task, results[task]["tokens"], flush=True)
             data["proof"][arm] = results
-        for arm in check.PLAN:
+        for arm in check.plan(arms):
             activate(runner, groups, arm)
             samples = {}
             for task, inputs in prompts.items():
@@ -267,12 +364,15 @@ def run(root, records, folder, cap):
                 print(cap, arm, task, round(ranked.dash.rate(result), 2), flush=True)
             data["runs"].append({"arm": arm, "method": "mixer", "samples": samples})
         data["peak"] = torch.cuda.max_memory_allocated()
-        activate(runner, groups, "joint")
-        calls, signatures = fetch(api, runner, prompts["table"], ids)
+        activate(runner, groups, arms[1])
+        with att.ranking.observe(prior=not index):
+            calls, signatures = fetch(api, runner, prompts["table"], ids)
         data["table_ids"] = ids
-        data["probe"] = probe(att, calls, signatures, cap)
+        data["probe"] = probe(att, calls, signatures, cap, arms)
     data["verified"] = ev.fingerprint(data)
-    check.verify(data, base, control, prior, cap, git=True)
+    check.verify(data, base, control, prior, cap, git=True, index=index)
+    if index:
+        check.matched_inputs(ev.read(folder / f"{cap}-panels.json"), data)
     r.save(path, data)
     print("verified", data["verified"])
 
@@ -282,5 +382,10 @@ if __name__ == "__main__":
     for key in ("root", "records", "folder"):
         p.add_argument(key, type=Path)
     p.add_argument("capacity", type=int, choices=text.LENGTH)
+    p.add_argument(
+        "--index",
+        action="store_true",
+        help="Replace only the index dots, including one-step fallback.",
+    )
     a = p.parse_args()
-    run(a.root, a.records, a.folder, a.capacity)
+    run(a.root, a.records, a.folder, a.capacity, index=a.index)

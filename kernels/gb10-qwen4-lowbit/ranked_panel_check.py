@@ -14,8 +14,20 @@ import search_check
 
 SOURCES = ranked.SOURCES | {"ranked_panel_run.py", "ranked_panel_check.py"}
 ARMS = ("split", "joint")
-PLAN = (*ARMS, *reversed(ARMS), *reversed(ARMS), *ARMS)
-ORDERS = (ARMS, ARMS[::-1]) * 6
+INDEX = ("torch", "rust")
+WIDTHS = (*range(1, 9), 16)
+
+
+def plan(arms):
+    return (*arms, *reversed(arms), *reversed(arms), *arms)
+
+
+def orders(arms):
+    return (arms, arms[::-1]) * 6
+
+
+PLAN = plan(ARMS)
+ORDERS = orders(ARMS)
 REPEATS = 4
 LAYERS = tuple(range(3, 40, 4))
 
@@ -40,21 +52,43 @@ def placement(graphs):
     )
 
 
-def probe(row):
+def index_placement(graphs):
+    # Two warmups and one capture in ten sparse layers. The linked
+    # 32, 64, 128-position blocks use 16-wide calls internally.
+    expected = [3 * len(LAYERS)] * 8 + [
+        3 * len(LAYERS) * sum(w // 16 for w in ranked.WIDE)
+    ]
+    ev.check(
+        graphs
+        == {
+            "attention": {"torch": expected, "rust": expected},
+            "index": {"torch": [0] * len(WIDTHS), "rust": expected},
+        }
+        and all(
+            type(n) is int
+            for mode in graphs.values()
+            for counts in mode.values()
+            for n in counts
+        ),
+        "Missing index or attention calls",
+    )
+
+
+def probe(row, arms=ARMS):
     layers = row["layers"]
     ev.check([d["layer"] for d in layers] == list(LAYERS), "Missing attention layer")
     for d in layers:
         for field in ("projections", "prefix"):
             ev.sha(d[field])
         ev.check(
-            len(d["serial"]) == 2 and d["serial"] == d["joint"] == d["split"],
+            len(d["serial"]) == 2 and d["serial"] == d[arms[0]] == d[arms[1]],
             "Changed attention or prefix bits",
         )
         for digest in d["serial"]:
             ev.sha(digest)
     times = row["times_us"]
     ev.check(
-        times.keys() == set(ARMS)
+        times.keys() == set(arms)
         and all(
             len(v) == len(ORDERS) and all(ev.finite(t) and t > 0 for t in v)
             for v in times.values()
@@ -63,8 +97,8 @@ def probe(row):
     )
 
 
-def trials(runs, control, comparison):
-    ev.check([r["arm"] for r in runs] == list(PLAN), "Wrong order")
+def trials(runs, control, comparison, arms=ARMS):
+    ev.check([r["arm"] for r in runs] == list(plan(arms)), "Wrong order")
     # Verify the same full ledger, not just its length and final acceptance.
     ranked.check_runs(runs, control, False, ("mixer",) * len(PLAN))
     for row in runs:
@@ -78,46 +112,51 @@ def trials(runs, control, comparison):
             )
 
 
-def verify(data, base, ref, prior, cap, *, git):
+def verify(data, base, ref, prior, cap, *, git, index=False):
+    arms = INDEX if index else ARMS
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     control = ref["proof"]["reference"]
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
         and data["reference"] == ref["verified"]
         and data["prior"] == prior["verified"]
-        and data["mode"] == "mixer"
+        and data["mode"] == ("index" if index else "mixer")
         and data["capacity"] == cap
         and data["prompts"] == text.metadata(cap)
         and data["traces"] == ev.fingerprint(base["traces"])
         and data["draft_bytes"] == prior["draft_bytes"]
-        and data["proof"] == {k: control for k in ARMS}
+        and data["proof"] == {k: control for k in arms}
         and type(data["peak"]) is int
         and data["peak"] > 0,
         "Changed environment, scores, responses or caches",
     )
-    placement(data["graphs"])
+    if index:
+        index_placement(data["graphs"])
+        eights = data["graphs"]["index"]["rust"][WIDTHS.index(8)]
+    else:
+        placement(data["graphs"])
+        eights = data["graphs"]["joint"][0]
     ev.check(
-        data["layout"]
-        == {**prior["layout"], "ranked_eights": data["graphs"]["joint"][0]},
+        data["layout"] == {**prior["layout"], "ranked_eights": eights},
         "Unexpected projection, mixer, or decoder layout",
     )
     comparison = next(r["samples"] for r in prior["runs"] if r["method"] == "mixer")
-    trials(data["runs"], control, comparison)
+    trials(data["runs"], control, comparison, arms)
     ids = data["table_ids"]
     ev.tokens(ids, control["table"]["tokens"])
     ev.check(
         len(ids) >= 17 and ev.fingerprint(ids) == control["table"]["output"],
         "Changed table continuation",
     )
-    probe(data["probe"])
+    probe(data["probe"], arms)
 
 
-def paired(values):
-    a, b = (values[k] for k in ARMS)
+def paired(values, arms=ARMS):
+    a, b = (values[k] for k in arms)
     ratio = [x / y for x, y in zip(a, b, strict=True)]
     return {
-        "split_us": median(a),
-        "joint_us": median(b),
+        arms[0] + "_us": median(a),
+        arms[1] + "_us": median(b),
         "median_ratio": median(ratio),
         "min_ratio": min(ratio),
         "max_ratio": max(ratio),
@@ -126,15 +165,15 @@ def paired(values):
     }
 
 
-def summarize(data):
+def summarize(data, arms=ARMS):
     cap = data["capacity"]
     times = data["probe"]["times_us"]
-    yield {"cap": cap, "task": "attention", **paired(times)}
+    yield {"cap": cap, "task": "attention", **paired(times, arms)}
     for task in text.rows(cap):
         samples = [run["samples"][task] for run in data["runs"]]
         for name in ("decode", "total"):
-            by_arm = {k: [] for k in ARMS}
-            for arm, row in zip(PLAN, samples, strict=True):
+            by_arm = {k: [] for k in arms}
+            for arm, row in zip(plan(arms), samples, strict=True):
                 # Store microseconds per token, pair adjacent runs in the crossover.
                 ns, n = (
                     (row["last_ns"] - row["first_ns"], row["tokens"] - 1)
@@ -142,10 +181,24 @@ def summarize(data):
                     else (row["total_ns"], row["tokens"])
                 )
                 by_arm[arm].append(ns / (n * 1000))
-            yield {"cap": cap, "task": task + "-" + name, **paired(by_arm)}
+            yield {"cap": cap, "task": task + "-" + name, **paired(by_arm, arms)}
 
 
-def report(folder, records, caps, *, git, write):
+def matched_inputs(earlier, current):
+    def signature(d):
+        return [
+            [row[key] for key in ("layer", "prefix", "projections", "serial")]
+            for row in d["probe"]["layers"]
+        ]
+
+    ev.check(
+        signature(earlier) == signature(current)
+        and earlier["table_ids"] == current["table_ids"],
+        "Changed the replayed Qwen4 projection inputs or single-step outputs",
+    )
+
+
+def report(folder, records, caps, *, git, write, index=False):
     base = ev.read(records / "reference.json")
     ev.validate(base, base)
     results = []
@@ -157,14 +210,20 @@ def report(folder, records, caps, *, git, write):
         ranked.verify(ref, base, None, cap, git=git)
         ranked.verify(prior, base, ref, cap, git=git)
         verify(data, base, ref, prior, cap, git=git)
-        results.extend(summarize(data))
+        if index:
+            later = ev.read(folder / f"{cap}-index.json")
+            verify(later, base, ref, prior, cap, git=git, index=True)
+            matched_inputs(data, later)
+            results.extend(summarize(later, INDEX))
+        else:
+            results.extend(summarize(data))
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=results[0], lineterminator="\n")
     w.writeheader()
     w.writerows(results)
     print(buf.getvalue(), end="")
     if tuple(caps) == tuple(text.LENGTH):
-        path = folder / "panels.csv"
+        path = folder / ("index.csv" if index else "panels.csv")
         if write:
             path.write_text(buf.getvalue())
         ev.check(
@@ -177,6 +236,11 @@ if __name__ == "__main__":
     p.add_argument("folder", nargs="?", type=Path, default=ranked.OUT)
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--capacity", type=int, choices=text.LENGTH)
+    p.add_argument(
+        "--index",
+        action="store_true",
+        help="Compare split cuBLAS calls to ordered Rust index dots.",
+    )
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
@@ -184,6 +248,7 @@ if __name__ == "__main__":
         a.folder,
         a.records,
         [a.capacity] if a.capacity else text.LENGTH,
+        index=a.index,
         git=a.git,
         write=a.write,
     )
