@@ -214,6 +214,33 @@ def exponent_cases(low, context, index):
                 offsets = torch.tensor([count], dtype=torch.int32, device="cpu").cuda()
                 obj.grouped(tensor(count, k), (offsets, jobs, sizes, 32, 64))
 
+            # Slot e has one stored matrix. Read private runs from three
+            # distinct prompts, including the high bits of a second subtile.
+            offsets = torch.zeros(769, device="cpu", dtype=torch.int32)
+            offsets[256:512] = 1
+            offsets[512:768] = 20
+            offsets[768] = 85
+            offsets = offsets.cuda()
+            inputs, result = tensor(85, k), output(85, m)
+            for shape, row_ids in (
+                ("one", [256]),
+                ("mid", [2 << 16]),
+                ("long", [3 << 16, (3 << 16) + 256]),
+            ):
+                keys = torch.tensor(row_ids, dtype=torch.int32, device="cpu").cuda()
+                binding[2](
+                    binding[1][f"{obj._family}_{shape}_{obj.suffix}"],
+                    m // 32,
+                    64,
+                    inputs,
+                    obj.low,
+                    obj.high,
+                    obj.literals,
+                    offsets,
+                    keys,
+                    result,
+                    rows=len(row_ids),
+                )
     # Masking deliberately leaves parts of both projection buffers
     # unwritten. Initcheck must cover the downstream consumers as well.
     moe = importlib.import_module(low.__name__ + ".moe")

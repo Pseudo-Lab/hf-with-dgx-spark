@@ -8,6 +8,8 @@ routed result back before adding the shared expert and applying the gate.
 from types import SimpleNamespace
 
 import torch
+import triton
+import triton.language as tl
 
 from . import front
 
@@ -89,6 +91,90 @@ def _attend(layer, req):
     return y.view(-1, 2048)
 
 
+def _partition(ids, lengths):
+    """Keep *each* local sort. The medium kernel uses the position within the run."""
+    if not (
+        2 <= len(lengths) <= 16
+        and all(type(n) is int and n >= 13 for n in lengths)
+        and sum(lengths) <= 2048
+        and ids.shape == (sum(lengths), 8)
+        and ids.dtype == torch.long
+    ):
+        raise ValueError("Invalid private prompt routing shape")
+    valid = ((ids >= 0) & (ids < 256)).all()
+    # Even for a corrupted label we only index within allocated buffers.
+    # The plan's single host transfer will reject it before any projection.
+    labels, indices = [], []
+    offset = 0
+    for request, rows in enumerate(ids.clamp(0, 255).split(lengths)):
+        keys, order = rows.flatten().sort()
+        labels.append(keys + request * 256)
+        indices.append(order + offset)
+        offset += order.numel()
+    keys = torch.cat(labels)
+    counts = torch.zeros(len(lengths) * 256, device=ids.device, dtype=torch.int32)
+    counts.scatter_add_(0, keys, torch.ones_like(keys, dtype=torch.int32))
+    # Short and long share one MMA order for both projections. The other
+    # groups keep their exact local sizes, row positions and tile offsets.
+    share = ((counts >= 2) & (counts <= 16)) | (counts > 80)
+    target = torch.where(share[keys], keys % 256, keys + 256)
+    perm = target.argsort(stable=True)
+    keep = torch.where(share, 0, counts)
+    pool = (counts - keep).view(-1, 256).sum(0, dtype=torch.int32)
+    return torch.cat(indices)[perm], torch.cat((pool, keep)), valid
+
+
+@triton.jit
+def _lists(Counts, Jobs, Sizes, S: tl.constexpr, P: tl.constexpr):
+    # Slot 0..255 pools only groups using the one-accumulator MMA path.
+    # Other slots carry an independent prompt number in bits 16..20.
+    slot = tl.arange(0, P)
+    count = tl.load(Counts + slot, mask=slot < S, other=0)
+    part = tl.program_id(0)
+    private = slot >= 256
+    limit = tl.where(part == 2, 80, 32)
+    if part == 0:
+        length = (count == 1).to(tl.int32)
+    elif part == 1:
+        length = ((count >= 2) & (count <= 16)).to(tl.int32)
+    elif part < 4:
+        length = tl.where(
+            private & (count >= 17) & (count <= limit), tl.cdiv(count, 32), 0
+        )
+    else:
+        # A pool of short groups can total 17..80 rows. It must *not*
+        # switch to the medium kernel, which has three accumulators.
+        lower = tl.where(private, tl.where(part == 4, 80, 32), 16)
+        length = tl.where(count > lower, tl.cdiv(count, 64), 0)
+    start = tl.cumsum(length, 0) - length
+    tl.store(Sizes + part, tl.sum(length, 0))
+    base = Jobs + part * 4096 + start
+    if part == 0:
+        tl.store(base, slot, mask=length > 0)
+    else:
+        word = (slot % 256) | ((slot // 256) << 16)
+        for i in range(tl.max(length, 0)):
+            tl.store(base + i, word | (i << 8), mask=i < length)
+
+
+def schedule(ids, lengths):
+    indices, counts, valid = _partition(ids, lengths)
+    offsets = counts.cumsum(0, dtype=torch.int32)
+    # At most 16 * 256 private singletons, 256 pooled short jobs, and
+    # at most 16,384/16 jobs in any other list. Each run <= 2,048.
+    jobs = counts.new_empty((6, 4096))
+    sizes = counts.new_empty(6)
+    n = counts.numel()
+    _lists[(6,)](counts, jobs, sizes, n, triton.next_power_of_2(n), num_warps=8)
+    info = torch.cat(
+        (sizes, offsets[-1:], counts.amax().view(1), valid.int().view(1))
+    ).tolist()
+    front._hit("job_transfer")
+    if not info.pop() or info[6] != ids.numel() or max(info[:6]) > 4096:
+        raise ValueError("Invalid per-request expert schedule")
+    return indices, (offsets, jobs.unbind(), info, 32, 64)
+
+
 def _experts(op, inputs):
     # Preserve all individual GEMM and topk dispatch shapes. Only the routed
     # experts use the grouped GB10 MMA jobs and original per-row reductions.
@@ -101,8 +187,13 @@ def _experts(op, inputs):
         local.append(torch.sigmoid(op.shared_expert_gate(x)) * shared)
         gates.append(weights)
         routes.append(ids)
-    all_rows = op.experts(torch.cat(inputs), torch.cat(routes), torch.cat(gates))
-    parts = all_rows.split([x.size(0) for x in inputs])
+    lengths = tuple(x.size(0) for x in inputs)
+    token = front._PROMPTS.set(lengths)
+    try:
+        all_rows = op.experts(torch.cat(inputs), torch.cat(routes), torch.cat(gates))
+    finally:
+        front._PROMPTS.reset(token)
+    parts = all_rows.split(lengths)
     return [
         (part + other).unsqueeze(0) for part, other in zip(parts, local, strict=True)
     ]

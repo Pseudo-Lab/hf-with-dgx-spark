@@ -68,6 +68,7 @@ def run(a):
                 "step": step,
                 "group": group.prefill_group,
                 "routed": hits.count("routed"),
+                "plans": hits.count("prompt_plan"),
                 "groups": [b - a for a, b in spans],
                 "full": ev.fingerprint(traces),
                 "screened": runner.head.projected - before,
