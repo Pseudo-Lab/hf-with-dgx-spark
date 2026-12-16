@@ -16,7 +16,7 @@ def workload():
 
 
 @pytest.mark.parametrize("suffix", ["4", "8", "16", "32"])
-@pytest.mark.parametrize("layout", ["joint", "split"])
+@pytest.mark.parametrize("layout", ["joint", "split", "rust"])
 @torch.inference_mode()
 def test_ranked_replay(kernel, gb10, same, suffix, layout):
     cls = workload()
@@ -59,8 +59,12 @@ def test_ranked_replay(kernel, gb10, same, suffix, layout):
             )
             graph.replay()
             same(instance.out, reference())
-            actual = kernel.causal.selection(
-                instance.iq, instance.groups, instance.positions
+            with kernel.ranking.observe(prior=layout != "rust") as trace:
+                actual = kernel.causal.selection(
+                    instance.iq, instance.groups, instance.positions
+                )
+            assert trace == (
+                [(len(instance.unsafe) // 4, 16)] if layout == "rust" else []
             )
             same(actual, instance.reference_mask())
     torch.cuda.current_stream().wait_stream(stream)

@@ -101,9 +101,14 @@ class Qwen4RankedAttention(Benchmark):
     seed = 284601
 
     @torch.inference_mode()
-    def inputs(self, cap, start, split):
+    def inputs(self, cap, start, split, rust=False):
+        rng = torch.Generator(device=self.device).manual_seed(self.seed + cap)
+        self.rust = rust
+
         def bf(*shape):
-            return torch.randn(*shape, device=self.device, dtype=torch.bfloat16)
+            return torch.randn(
+                *shape, device=self.device, dtype=torch.bfloat16, generator=rng
+            )
 
         self.start = start
         self.split = split
@@ -119,7 +124,10 @@ class Qwen4RankedAttention(Benchmark):
         self.kernel.watch.mark(self.k, self.v, self.unsafe, None, cap)
         # Check membership separately. A wrong decision need not change
         # the final BF16 output if its probability rounds to zero.
-        mask = self.kernel.causal.selection(self.iq, self.groups, self.positions)
+        with self.kernel.ranking.observe(prior=not rust) as trace:
+            mask = self.kernel.causal.selection(self.iq, self.groups, self.positions)
+        if trace != ([(cap // 4, 16)] if rust else []):
+            raise RuntimeError("Unexpected ranked index kernel")
         if not torch.equal(mask, self.reference_mask()):
             raise RuntimeError("Top-512 membership differs")
         with self.kernel.suffix.observe() as calls:
@@ -155,6 +163,18 @@ class Qwen4RankedAttention(Benchmark):
     def setup_split32(self):
         self.inputs(32768, 32257, True)
 
+    def setup_rust4(self):
+        self.inputs(4096, 2045, False, True)
+
+    def setup_rust8(self):
+        self.inputs(8192, 4093, False, True)
+
+    def setup_rust16(self):
+        self.inputs(16384, 8195, False, True)
+
+    def setup_rust32(self):
+        self.inputs(32768, 32257, False, True)
+
     def selected(self, sl):
         causal = self.kernel.causal
         mask = causal.selection(self.iq[sl], self.groups, self.positions[sl])
@@ -164,11 +184,12 @@ class Qwen4RankedAttention(Benchmark):
 
     @torch.inference_mode()
     def benchmark_joint4(self):
-        self.out = (
-            torch.cat((self.selected(slice(0, 8)), self.selected(slice(8, 16))))
-            if self.split
-            else self.selected(slice(None))
-        )
+        with self.kernel.ranking.observe(prior=not self.rust):
+            self.out = (
+                torch.cat((self.selected(slice(0, 8)), self.selected(slice(8, 16))))
+                if self.split
+                else self.selected(slice(None))
+            )
 
     def reference_mask(self):
         # Use one four-head GEMM per query. Merging all 64 rows can
@@ -205,5 +226,9 @@ class Qwen4RankedAttention(Benchmark):
     benchmark_split4 = benchmark_split8 = benchmark_split16 = benchmark_split32 = (
         benchmark_joint4
     )
+    benchmark_rust4 = benchmark_rust8 = benchmark_rust16 = benchmark_rust32 = (
+        benchmark_joint4
+    )
+    verify_rust4 = verify_rust8 = verify_rust16 = verify_rust32 = verify_joint4
     verify_joint8 = verify_joint16 = verify_joint32 = verify_joint4
     verify_split4 = verify_split8 = verify_split16 = verify_split32 = verify_joint4
