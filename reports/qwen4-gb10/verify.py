@@ -135,6 +135,7 @@ CHECKS = (
     (LOWBIT, "ring_pairs_check.py", "--git"),
     (LOWBIT, "ring_pairs_chart.py", None),
     (LOWBIT, "dash_check.py", "--git", "--tiles"),
+    (LOWBIT, "preflight_check.py", "--git"),
 )
 
 
