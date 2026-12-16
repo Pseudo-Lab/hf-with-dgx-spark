@@ -15,6 +15,7 @@ NAMES = {
     "wide": "최대 일곱 후보",
     "head-qkv": "W4 후보와 QKV",
     "gate-kv": "공유 게이트와 희소 KV",
+    "attn-proj": "추가 투영과 QKV+Z",
 }
 
 

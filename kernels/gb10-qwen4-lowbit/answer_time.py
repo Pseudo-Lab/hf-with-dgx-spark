@@ -25,6 +25,7 @@ RUST = (
     "wide",
     "head-qkv",
     "gate-kv",
+    "attn-proj",
 )
 CHECKED = ("lossless-plus", *RUST)
 TASKS = ("all", "kmmlu", "ko", "en")
@@ -181,6 +182,7 @@ def assemble(folder, git, through):
             wide=i >= 2,
             head_qkv=i >= 3,
             gate_kv=i >= 4,
+            attn_proj=i >= 5,
         )
         add(tag, "krew", target, data["timed"])
     for name in paired.PEERS:

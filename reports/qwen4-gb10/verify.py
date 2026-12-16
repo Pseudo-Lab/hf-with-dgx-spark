@@ -91,6 +91,7 @@ CHECKS = (
     (LOWBIT, "rust_check.py", "--git", "--head-qkv"),
     (LOWBIT, "tests/test_checkpoint.py", None),
     (LOWBIT, "rust_check.py", "--git", "--gate-kv"),
+    (LOWBIT, "rust_check.py", "--git", "--attn-proj"),
 )
 
 
