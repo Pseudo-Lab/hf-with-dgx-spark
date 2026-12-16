@@ -132,6 +132,15 @@ python -Bu generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --suffix-127 \
 
 위 명령은 그래프를 준비하고 한 요청을 실행합니다. 일반 설명문에는 127개를 연달아 제안할 구간이 드뭅니다. 큰 그래프의 추가 준비 비용을 피하려면 `--rust-mtp7 --rust-attn-proj`와 용량만 유지하고 `--suffix-127`, 두 타일 옵션, `--rust-screen`, `--rust-mixer`를 뺄 수 있습니다. 어텐션 그룹을 정할 때 필요한 [32K 캐시의 내적 순서](../../reports/qwen4-gb10/index-order.md)를 고정했습니다.
 
+### 긴 문맥의 키를 읽는 순서대로 저장하려면
+
+`--rust-striped-k`는 용량이 2,048을 넘는 단일 스트림에서만 사용합니다. [디코더](torch-ext/gb10_qwen4_lowbit/decoder.py)가 희소 어텐션의 K를 [CUDA Rust 읽기 순서](../gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/suffix.py)로 저장합니다. BF16 값은 그대로이고 주소 배치만 달라집니다. 같은 리비전의 어텐션 패키지로 빌드하고, 사용 중인 그래프에서 배치를 바꾸지 마세요. 옵션을 빼면 기존 배치를 사용합니다.
+
+```bash
+python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --capacity 4096 \
+    --rust-striped-k --jsonl '긴 문서를 읽고 요지를 정리하는 순서를 설명해 줘.'
+```
+
 ### 단일 요청에서 PLE 계산을 묶으려면
 
 `--rust-ple`는 검증 중인 최대 16개 위치에 대해 한 번에 어휘 조합을 찾고 시간 방향의 합성곱을 실행합니다. `--suffix-127`처럼 더 긴 제안은 16개 위치씩 차례로 진행합니다. 이전 토큰 두 개와 합성곱 상태 아홉 개는 매 위치까지의 복구 지점을 따로 보관합니다. [계산 순서와 속도](../../reports/qwen4-gb10/ple.md)를 확인할 수 있습니다.
