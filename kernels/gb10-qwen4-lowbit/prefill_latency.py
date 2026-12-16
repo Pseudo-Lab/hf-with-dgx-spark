@@ -56,6 +56,7 @@ def original(a, data, model):
         del cache, raw, scores
 
 
+@torch.no_grad()
 def dispatch(weights, current, previous):
     # Decode keeps the very same model objects and captured graph. Only
     # the work on the prompt sees this table. The sign/mantissa arrays
