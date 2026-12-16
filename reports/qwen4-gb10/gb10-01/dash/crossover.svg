@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="770" viewBox="0 0 1120 770" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="859" viewBox="0 0 1120 859" role="img" aria-labelledby="title desc">
 <title id="title">Qwen 4에서 제안과 검증 방식을 바꿀 때의 디코딩 처리량 변화</title>
 <desc id="desc">각 행은 별도 실험이다. 각 칸에 같은 실험 안에서 비교한 두 속도와 변화율을 적었다. 영점 왼쪽은 감소, 오른쪽은 증가다. 문항마다 차이가 크다.</desc>
-<rect width="1120" height="770" fill="#fff"/>
+<rect width="1120" height="859" fill="#fff"/>
 <g font-family="Noto Sans CJK KR,Malgun Gothic,Apple SD Gothic Neo,sans-serif">
 <text x="30" y="44" text-anchor="start" font-size="27" font-weight="700" fill="#102b44">제안과 검증 방식을 바꿨을 때 문항별 디코딩 속도</text>
 <text x="1090" y="42" text-anchor="end" font-size="16" font-weight="700" fill="#456078">GB10   /   Qwen4-35B-A3B</text>
@@ -151,8 +151,31 @@
 <path d="M905 675h158" stroke="#cbd9e2" stroke-width="2"/>
 <path d="M984 675h2.283" stroke="#006b62" stroke-width="7"/>
 <path d="M984 668v14" stroke="#526b7d" stroke-width="1.5"/>
-<path d="M28 698H1092" stroke="#d4dee6" />
-<text x="31" y="727" text-anchor="start" font-size="15" font-weight="400" fill="#456078">막대 범위는 모두 −40% ~ +40%입니다. 가운데 선보다 왼쪽은 감소, 오른쪽은 증가입니다.</text>
-<text x="31" y="752" text-anchor="start" font-size="15" font-weight="400" fill="#456078">각 행은 별도 측정입니다. 입력은 종류별 한 문항이며 속도에는 첫 토큰 준비 시간이 포함되지 않습니다.</text>
+<rect x="28" y="696" width="1064" height="89" rx="5" fill="#f1f6fa"/>
+<text x="42" y="732" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">출력층 선별</text>
+<text x="42" y="759" text-anchor="start" font-size="15" font-weight="400" fill="#456078">8개 → 최대 32개</text>
+<text x="366" y="724" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+1.68%</text>
+<text x="366" y="748" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">239.10 → 243.13</text>
+<path d="M287 764h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 764h3.326" stroke="#006b62" stroke-width="7"/>
+<path d="M366 757v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="724" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.31%</text>
+<text x="572" y="748" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">76.69 → 76.45</text>
+<path d="M493 764h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 764h-0.620" stroke="#a9341b" stroke-width="7"/>
+<path d="M572 757v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="724" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+1.47%</text>
+<text x="778" y="748" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">220.91 → 224.17</text>
+<path d="M699 764h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 764h2.913" stroke="#006b62" stroke-width="7"/>
+<path d="M778 757v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="724" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.26%</text>
+<text x="984" y="748" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">70.69 → 70.88</text>
+<path d="M905 764h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 764h0.507" stroke="#006b62" stroke-width="7"/>
+<path d="M984 757v14" stroke="#526b7d" stroke-width="1.5"/>
+<path d="M28 787H1092" stroke="#d4dee6" />
+<text x="31" y="816" text-anchor="start" font-size="15" font-weight="400" fill="#456078">막대 범위는 모두 −40% ~ +40%입니다. 가운데 선보다 왼쪽은 감소, 오른쪽은 증가입니다.</text>
+<text x="31" y="841" text-anchor="start" font-size="15" font-weight="400" fill="#456078">각 행은 별도 측정입니다. 입력은 종류별 한 문항이며 속도에는 첫 토큰 준비 시간이 포함되지 않습니다.</text>
 </g>
 </svg>
