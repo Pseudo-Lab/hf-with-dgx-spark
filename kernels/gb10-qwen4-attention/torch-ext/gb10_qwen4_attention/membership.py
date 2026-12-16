@@ -159,7 +159,7 @@ def decode(dot, positions):
         return None
     d, _, w = dot.shape
     if not (
-        1 <= d <= 8
+        (1 <= d <= 8 or d == 16)
         and w in _DECODE
         and tensor(dot, dot.device, torch.float32, (d, 4, w))
         and tensor(positions, dot.device, torch.int64, (d,))

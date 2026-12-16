@@ -147,7 +147,22 @@ def test_ranked_suffix_all_committed_lengths(kernel, gb10, same, cap):
                 positions[sel],
             )
 
-        actual, tails, keys = append(buf, slice(None))
+        with kernel.suffix.observe() as calls:
+            actual, tails, keys = append(buf, slice(None))
+        assert calls == [(cap, 16)]
+        before = {
+            name: getattr(ref, name).clone()
+            for name in ("keys", "values", "tail", "groups", "unsafe")
+        }
+        with kernel.suffix.observe(split=True) as calls:
+            reference = append(ref, slice(None))
+        assert calls == [(cap, 8), (cap, 8)]
+        for a, b in zip((actual, tails, keys), reference, strict=True):
+            same(a, b)
+        for name in ("keys", "values", "tail", "groups", "unsafe"):
+            same(getattr(buf, name), getattr(ref, name))
+        for name, value in before.items():
+            getattr(ref, name).copy_(value)
         for j in range(16):
             y, tail, key = append(ref, slice(j, j + 1))
             same(actual[j : j + 1], y)

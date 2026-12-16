@@ -167,7 +167,7 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
         )
     ):
         raise ValueError("Expected contiguous GB10 queries, projections and positions")
-    if ranked and n == 16:
+    if ranked and n == 16 and suffix.split_ranked():
         # Keep the indexer and sparse softmax within their tested width.
         # The next half consumes the live (possibly partial) 4-token group
         # and tail written by the first. Keep the 16 per-position copies
@@ -215,6 +215,10 @@ def append(prefix, op, raw_query, kv, index, angles, positions):
         False,
         serial=True,
     ).view(n, 1, 128)
+    # Only complete groups enter the top-k. Each query includes the
+    # partial group without consulting its score. The last key for a
+    # group is enough for ranking, and all intermediate keys stay live
+    # below to restore the prefix after any rejected proposal.
     _save[(n,)](key, prefix.groups, positions, n, num_warps=1)
     mask = selection(iq, prefix.groups, positions) if ranked else None
     if ranked:
