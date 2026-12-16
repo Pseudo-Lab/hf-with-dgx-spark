@@ -154,7 +154,7 @@ def inspect_images(file):
             text=True,
         )
         images[kind] = re.findall(
-            r"\.sm_(\d+[af]?)\.(?:ptx|cubin)$", output, flags=re.M
+            r"\.sm_(\d+[af]?)\.(?:ptx|cubin)$", output, flags=re.MULTILINE
         )
     return images
 
