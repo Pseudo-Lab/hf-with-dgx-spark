@@ -32,7 +32,7 @@ def test_split_request_order(kernel, width):
 
 def test_width_and_input_contract(kernel):
     batch = module(kernel)
-    for n in (1, True, 2.0, 0, -1, 65, 99):
+    for n in (1, True, 2.0, 0, -1, 129, 199):
         with pytest.raises(ValueError):
             batch.Batch(None, n)
     x = torch.tensor([[0, 248319]])
@@ -160,7 +160,7 @@ def test_incomplete_observations():
             check.groups(1, width)
 
 
-@pytest.mark.parametrize("width", range(2, 65))
+@pytest.mark.parametrize("width", range(2, 129))
 def test_preserve_all_slots_across_stripes(kernel, width):
     batch = module(kernel)
     parts, stripes = batch._layout(width)

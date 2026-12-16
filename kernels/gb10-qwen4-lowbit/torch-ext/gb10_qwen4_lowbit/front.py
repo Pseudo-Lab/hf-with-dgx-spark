@@ -138,23 +138,23 @@ def _gather(binding, labels, live=None):
     """Compress duplicate routes into m16n8k16 jobs, at most eight per warp.
 
     labels are produced by the private router. Widths above eight may have
-    more than eight requests for the same expert, requiring up to eight jobs.
+    more than eight requests for the same expert, requiring up to 16 jobs.
     """
     if not (
         labels.ndim == 2
         and labels.size(1) == 8
-        and 2 <= labels.size(0) <= 64
+        and 2 <= labels.size(0) <= 128
         and labels.dtype == torch.int64
         and labels.is_cuda
         and labels.is_contiguous()
         and not labels.is_neg()
     ):
-        raise ValueError("Expected 2..64 sets of eight contiguous expert IDs")
+        raise ValueError("Expected 2..128 sets of eight contiguous expert IDs")
     _, functions, launch = binding
     mapped = labels.new_empty((labels.numel(), 9), dtype=torch.int32)
     if live is not None:
         if not (
-            labels.size(0) > 16
+            16 < labels.size(0) <= 64
             and live.shape == (1,)
             and live.dtype == torch.int64
             and live.device == labels.device
@@ -176,9 +176,13 @@ def _check_jobs(binding, device):
         [255, 1 if t >= 7 else 2, *(8 + (6 * t + j) % 247 for j in range(6))]
         for t in range(61)
     ]
-    return _matches_slots(binding, device, rows) and _matches_slots(
-        binding, device, wide
-    )
+    # In the longer unmasked scan the last warp starts after slot 991.
+    # Include an expert whose last job crosses the 64th request.
+    large = [
+        [255, int(i > 4), *(2 + (i * 6 + j) % 253 for j in range(6))]
+        for i in range(128)
+    ]
+    return all(_matches_slots(binding, device, ids) for ids in (rows, wide, large))
 
 
 def _check_live(binding, device):

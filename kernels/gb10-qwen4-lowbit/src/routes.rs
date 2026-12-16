@@ -55,14 +55,14 @@ pub unsafe extern "ptx-kernel" fn gather_jobs(labels: *const u64, out: *mut i32)
     }
 }
 
-/// Combine up to 64 requests without changing their route order. Use one
+/// Combine up to 128 requests without changing their route order. Use one
 /// full warp for each pair (request, top-8 slot). Earlier stripes only
 /// contribute to the occurrence count. A leader then scans until its
-/// eight slots are full. This avoids a per-thread array of 16 ranks and
+/// eight slots are full. This avoids a per-thread array of 32 ranks and
 /// leaves the 2..16 request kernel, including its launch bounds, untouched.
 ///
 /// # Safety
-/// Launch exactly one 32-lane warp per input slot, 136..512 blocks.
+/// Launch exactly one 32-lane warp per input slot, 136..1024 blocks.
 /// Read one contiguous u64 per block and write nine disjoint i32 words
 /// per block. Input and output storage may not alias.
 #[no_mangle]
@@ -75,7 +75,7 @@ pub unsafe extern "ptx-kernel" fn gather_many(labels: *const u64, out: *mut i32)
 /// The mask is identical for all warps in a layer and all 40 layers.
 ///
 /// # Safety
-/// See gather_many. The additional aligned eight bytes must contain a
+/// As in gather_many, limited to 136..512 blocks. The additional eight bytes hold a
 /// single immutable mask. Bit 63 represents the last request of width 64.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn gather_live(
@@ -88,7 +88,13 @@ pub unsafe extern "ptx-kernel" fn gather_live(
 
 #[inline(always)]
 fn enabled<const MASK: bool>(mask: u64, slot: u32) -> bool {
-    !MASK || (mask >> (slot / 8)) & 1 != 0
+    // The unmasked specialization can have 128 requests. It must never
+    // shift a u64 by 64 or more. Only the masked entry reads this argument.
+    if MASK {
+        (mask >> (slot / 8)) & 1 != 0
+    } else {
+        true
+    }
 }
 
 #[inline(always)]

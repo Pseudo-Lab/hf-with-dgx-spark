@@ -235,7 +235,7 @@ def independent(op, rows, tables, binding, packed=None):
 
 
 def many(op, rows, stripes, tables, binding, packed=None, live=None):
-    """Share experts across 17..64 independent requests.
+    """Share experts across 17..128 independent requests.
 
     Keep each router and shared expert launch at its original width.
     Flatten the resulting label lists in request order. Only the reads

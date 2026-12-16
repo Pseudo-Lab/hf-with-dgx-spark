@@ -230,7 +230,30 @@ def test_routed(gb10, same, k, paired):
     raw[0, 0].zero_()
     raw[::3, 10, ::8] *= 2**24
     obj = exp.Exponents(raw, binding, paired=paired)
-    for rows in (1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 16, 17, 24, 31, 48, 63, 64):
+    for rows in (
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        12,
+        15,
+        16,
+        17,
+        24,
+        31,
+        48,
+        63,
+        64,
+        65,
+        97,
+        127,
+        128,
+    ):
         # Simulate a real router with unique choices per position.
         ids = torch.rand((rows, n - 1), device=raw.device).topk(7).indices + 1
         ids = torch.nn.functional.pad(ids, (1, 0))

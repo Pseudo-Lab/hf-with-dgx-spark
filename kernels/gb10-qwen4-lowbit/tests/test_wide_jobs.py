@@ -4,7 +4,7 @@ import pytest
 import torch
 
 
-@pytest.mark.parametrize("width", [2, 4, 8, 9, 10, 12, 16, 32, 64])
+@pytest.mark.parametrize("width", [2, 4, 8, 9, 10, 12, 16, 32, 64, 65, 80, 127, 128])
 @pytest.mark.parametrize("experts", [8, 16, 256])
 def test_jobs(gb10, width, experts):
     api = gb10.front
@@ -30,7 +30,7 @@ def test_reject_synthetic_routes(gb10):
     assert binding is not None
     for bad in [
         labels[:1],
-        labels.repeat(5, 1),
+        labels.repeat(9, 1)[:129],
         labels[:, :7].contiguous(),
         labels.int(),
         labels.cpu(),

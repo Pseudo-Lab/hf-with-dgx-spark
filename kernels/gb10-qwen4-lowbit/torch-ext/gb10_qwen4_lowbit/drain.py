@@ -12,7 +12,7 @@ def _widths(width):
     from .batch import _layout
 
     parts, stripes = _layout(width)
-    if width <= 16:
+    if not 17 <= width <= 64:
         raise ValueError("Use 17..64 slots to compact the tail")
     sizes = [2, parts[0].stop, parts[stripes[0].stop - 1].stop]
     if len(stripes) > 2:

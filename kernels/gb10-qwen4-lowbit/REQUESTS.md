@@ -35,7 +35,9 @@ python generate.py "$CKPT" --batch-size 3 --screen-head --jsonl \
 
 입력 순서대로 3개를 함께 처리하고 남은 1개는 별도로 처리합니다. 마지막 그룹을 복제하거나 패딩하지 않습니다. 기본 커널로는 최대 16개를 묶습니다. 9개부터 어텐션 상태는 최대 여덟 요청씩 나눠 관리합니다. 그룹 생성은 스트림 디코더에서 초안을 끄고 사용합니다. 기본 설정에서는 각 질문의 프롬프트를 별도로 처리한 뒤 그룹의 첫 토큰을 한꺼번에 돌려줍니다.
 
-### 무손실 전문가로 17~64개 묶기
+### 무손실 전문가로 17~128개 묶기
+
+65~128개도 같은 방식으로 묶을 수 있습니다. 65개 이상에서는 요청별 종료 마스크와 작은 그래프를 쓰는 `--skip-idle-experts`, `--compact-tail`은 끕니다. 모든 슬롯에 독립 캐시와 그래프 공간이 필요합니다. 동시에 실행 중인 다른 프로그램과 로짓 보관 여부에 따라 메모리가 부족할 수 있습니다. [서로 다른 입력 128개 실험](../../reports/qwen4-gb10/batch128.md)을 참고하세요.
 
 `--rust-experts`와 `--capacity 2048`을 사용합니다. 한 요청의 최대 길이 제한은 유지됩니다. 다음은 Bash에서 32개를 함께 실행하는 예입니다. `--rust-attn-proj`가 QKV도 켭니다. `--rust-mtp7`과는 함께 사용하지 않습니다.
 
@@ -70,7 +72,7 @@ python generate.py "$CKPT" --batch-size 3 --refill --screen-head --jsonl \
     'Rewrite this in Korean. Welcome home!' 'What is 6 times 7?'
 ```
 
-2~64개의 슬롯, 2,048칸 캐시, 초안 없는 스트림 모드에서 쓸 수 있습니다. 슬롯 수 이상의 입력을 주세요. 17개 이상 슬롯에는 `--rust-experts`가 필요합니다. Python에서는 `group.generate_queue(prompts, count)`가 입력 순서의 ID 목록과 점수 목록을 반환합니다. 전체 로짓이 필요하면 `output_logits=True`를 지정하세요. 이때 요청별 **모든 출력 위치의 어휘 점수**를 장치에 보관하므로 긴 대기열에서는 메모리 소모가 커집니다.
+2~128개의 슬롯, 2,048칸 캐시, 초안 없는 스트림 모드에서 쓸 수 있습니다. 슬롯 수 이상의 입력을 주세요. 17개 이상 슬롯에는 `--rust-experts`가 필요합니다. Python에서는 `group.generate_queue(prompts, count)`가 입력 순서의 ID 목록과 점수 목록을 반환합니다. 전체 로짓이 필요하면 `output_logits=True`를 지정하세요. 이때 요청별 **모든 출력 위치의 어휘 점수**를 장치에 보관하므로 긴 대기열에서는 메모리 소모가 커집니다.
 
 결과 순서는 질문 순서입니다. `request_index`는 질문마다 다르고 `slot`은 재사용됩니다. `admission_seconds`는 전체 입력을 제출한 시점부터 프롬프트 처리를 시작하기까지의 시간입니다. `ttft_seconds`와 `finished_seconds`는 같은 제출 시점을 기준으로 합니다. 응답이 끝난 시각은 지연 측정용이며 명령줄로 결과가 도착하는 시각과는 다릅니다. 전체 목록을 처리한 뒤 결과를 내보냅니다. `first_step`과 `last_step`은 각 요청이 사용한 첫 번째와 마지막 단계입니다. [비교 방법과 제약](../../reports/qwen4-gb10/refill-plan.md)도 확인하세요.
 
