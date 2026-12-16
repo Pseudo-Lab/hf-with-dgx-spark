@@ -160,6 +160,7 @@ CHECKS = (
     (LOWBIT, "prefill_order_check.py", "--git"),
     (LOWBIT, "mixer_panel_check.py", "--git"),
     (LOWBIT, "batch128_check.py", "--git", "--mixer"),
+    (LOWBIT, "dash_check.py", "--git", "--mixer"),
 )
 
 

@@ -25,6 +25,7 @@ PAIRS = (
     ("panels", "tiles", "panels", "출력층 선별", "8개 → 최대 32개"),
     ("octet", "panels", "octet", "검증 구간", "63개 → 127개"),
     ("attention", "octet", "attention", "어텐션 입력", "16개 → 최대 32개"),
+    ("mixer", "attention", "mixer", "잔차 혼합", "16개 → 최대 128개"),
 )
 
 

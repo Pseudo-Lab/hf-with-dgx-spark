@@ -91,6 +91,8 @@ python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
 
 Python에서는 `runner.batch(128, expert_tile=32, rust_screen=True, attn_tile=32, rust_mixer=True).set_prefill_group(8)`을 사용합니다. [128개 실제 요청에서 잔차 혼합만 변경](../../reports/qwen4-gb10/residual-mixer.md#128건의-디코딩에서-잔차-혼합만-바꾼-결과)했을 때 디코딩은 합산 325.21토큰/초, 한 슬롯당 2.54토큰/초였습니다.
 
+단일 요청에서도 [긴 초안의 잔차 혼합](../../reports/qwen4-gb10/residual-mixer.md#단일-요청에서-잔차-혼합을-공유한-결과)에 이 옵션을 쓸 수 있습니다. `--rust-mtp7 --rust-attn-proj --suffix-127 --expert-tile 32 --rust-screen --attn-tile 32 --rust-mixer --capacity 2048`로 재현합니다. 반복 코드 400토큰은 271.37 → 277.04토큰/초, 한국어 표는 240.39 → 243.93토큰/초였습니다. 16개 이하 위치를 확인할 때는 기존 경로를 유지합니다.
+
 ### 첫 토큰을 더 일찍 받으려면
 
 여러 요청을 처음 받을 때 위 명령에 `--prefill-group 8`을 추가합니다. 최대 여덟 요청의 프리필에서 같은 전문가가 읽는 가중치를 공유합니다. `--rust-experts`, 캐시 2,048칸과 두 슬롯 이상이 필요합니다. 묶음 크기는 1~16이고 기본값은 1입니다. 요청마다 어텐션과 캐시를 따로 유지하고 전문가별 행 수에 따른 누산 순서를 보존합니다. 실제 요청에 앞서 합성 입력으로 한 번 점검합니다.
