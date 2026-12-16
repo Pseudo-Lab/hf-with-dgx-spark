@@ -537,12 +537,14 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
-    def batch(self, width, *, skip_idle=False):
+    def batch(self, width, *, skip_idle=False, expert_tile=8):
         """Prepare independent single-token requests.
 
         With 17..64 rows, skip_idle can suppress expert jobs of completed
         requests. Other operations retain the captured batch dimensions.
+        With 17..128 rows, expert_tile=32 shares up to four MMA fragments
+        per weight tile. Use the ordinary lossless Rust expert layout.
         """
         from .batch import Batch
 
-        return Batch(self, width, skip_idle=skip_idle)
+        return Batch(self, width, skip_idle=skip_idle, expert_tile=expert_tile)

@@ -10,6 +10,8 @@ from functools import cache
 
 import torch
 
+from .checks import _CAPTURING
+
 NAMES = (
     "exp_pack",
     "exp_side",
@@ -25,6 +27,8 @@ NAMES = (
     "vzip_down",
     "exp_up",
     "exp_down",
+    "tiled_up",
+    "tiled_down",
     *(
         f"{family}_{size}_{side}"
         for family in ("exp", "zip", "vzip")
@@ -241,7 +245,10 @@ class Exponents(Tiles):
                 else mapped
             )
             if not (
-                keys.shape == (n, 9)
+                (
+                    keys.shape == (n, 9)
+                    or (keys.shape == (n, 33) and n > 128 and self._family == "exp")
+                )
                 and keys.is_contiguous()
                 and not keys.is_neg()
                 and keys.dtype == torch.int32
@@ -249,15 +256,22 @@ class Exponents(Tiles):
             ):
                 raise ValueError("Invalid internal expert slots")
         out = self._output(x, n)
-        if self.vectorized:
+        tiled = n > 128 and keys.size(1) == 33
+        family = "tiled" if tiled else self._family
+        if tiled:
+            warps = 4
+        elif self.vectorized:
             warps = 8
         elif self.paired:
             warps = 2 if self.suffix == "up" else 4
         else:
             warps = 4 if self.suffix == "up" else 8
         _, functions, launch = self.binding
+        name = f"{family}_{self.suffix}"
+        if n > 128 and _CAPTURING.get():
+            front._hit("capture_" + name)
         launch(
-            functions[f"{self._family}_{self.suffix}"],
+            functions[name],
             out.size(1) // (16 * warps),
             warps * 32,
             x,

@@ -270,6 +270,13 @@ def test_routed(gb10, same, k, paired):
         same(obj.project(x, ids), ref)
         if 2 <= rows <= 8:
             same(obj.project(x, ids, mapped=gb10.kernels.fragments.coalesce(ids)), ref)
+        if rows > 16:
+            slots = gb10.front._gather(binding, ids, tile=32)
+            if paired:
+                with pytest.raises(ValueError, match="Invalid internal"):
+                    obj.project(x, ids, mapped=slots)
+            else:
+                same(obj.project(x, ids, mapped=slots), ref)
     labels = torch.repeat_interleave(
         torch.arange(n, device=raw.device), torch.tensor(counts, device=raw.device)
     )

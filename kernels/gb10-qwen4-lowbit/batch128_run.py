@@ -3,6 +3,7 @@
 import argparse
 import importlib
 from pathlib import Path
+from unittest.mock import patch
 
 import torch
 
@@ -34,18 +35,21 @@ def reference(a, tok, work, data, base):
             print("reference", j + 1, case["prompt"], flush=True)
 
 
-def measure(api, runner, data, work, fixed):
+def measure(api, runner, data, work, fixed, *, tiles=0):
     front = importlib.import_module(api.__name__ + ".front")
     policy = importlib.import_module(api.__name__ + ".prefill_group")
     for i, width in enumerate(check.ORDER):
+        width = tiles or width
+        tile = check.TILES[i] if tiles else 8
         accelerated.release()
         torch.cuda.reset_peak_memory_stats()
         start = r.clock()
         print("prepare", i, width, flush=True)
-        group = runner.batch(width)
+        with front.observe() as captured:
+            group = runner.batch(width, expert_tile=tile)
         group.set_prefill_group(8)
         prep = (r.clock() - start) / 1e9
-        schedule = check.groups(i)
+        schedule = check.groups(i, tiles=tiles)
         traces = []
         spans = []
         print("proof", i, width, prep, flush=True)
@@ -73,10 +77,127 @@ def measure(api, runner, data, work, fixed):
             "peak_bytes": torch.cuda.max_memory_allocated(),
             "reserved_bytes": torch.cuda.max_memory_reserved(),
         }
-        check.check_row(row, fixed, i, data["storage"]["total"])
+        if tiles:
+            row["tile"] = group.expert_tile
+            row["projections"] = [
+                name.removeprefix("capture_")
+                for name in captured
+                if name.startswith("capture_")
+            ]
+        check.check_row(row, fixed, i, data["storage"]["total"], tiles=tiles)
         data["runs"].append(row)
         print("timed", i, width, check.rates([row], width), flush=True)
         del group
+
+
+def reroute(front, runner, up, down, x, hidden, ids, tile):
+    # Gather once. Replay the gate/up and down projections using the
+    # exact input of each, including the already-rounded SiLU product.
+    mapped = front._gather(runner.front, ids, tile=tile)
+    return (
+        mapped,
+        up.project(x, ids, mapped=mapped),
+        down.project(hidden, ids, mapped=mapped),
+    )
+
+
+def independent(op, x, ids):
+    table = op.restore()
+    values = []
+    for j, labels in enumerate(ids):
+        inputs = (
+            x[j : j + 1].expand(8, -1) if op.suffix == "up" else x[8 * j : 8 * j + 8]
+        )
+        values.append(torch.bmm(table[labels], inputs.unsqueeze(-1)).squeeze(-1))
+    return torch.cat(values)
+
+
+def layer_probe(front, runner, layer, saved):
+    up, down = layer.mlp.experts.up, layer.mlp.experts.down
+    x, ids = saved[up]
+    hidden, again = saved[down]
+    ev.check(
+        torch.equal(ids, again)
+        and tuple(ids.shape) == (128, 8)
+        and bool(((ids >= 0) & (ids < 256)).all())
+        and bool((ids.sort(dim=1).values.diff(dim=1) > 0).all()),
+        "Bad layer routes",
+    )
+    reference = independent(up, x, ids), independent(down, hidden, ids)
+    hist = torch.bincount(ids.flatten(), minlength=256).tolist()
+    graphs = {}
+    outputs = {}
+    jobs = {}
+
+    def equal_pair(result):
+        for value, want in zip(result[1:], reference, strict=True):
+            ev.check(
+                torch.equal(value.view(torch.int16), want.view(torch.int16)),
+                "Expert fragment changed a BF16 value",
+            )
+
+    for tile in (8, 32):
+        args = (front, runner, up, down, x, hidden, ids, tile)
+        equal_pair(reroute(*args))
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph):
+            outputs[tile] = reroute(*args)
+        for value in outputs[tile][1:]:
+            value.view(torch.int16).fill_(0x7FFF)
+        graph.replay()
+        equal_pair(outputs[tile])
+        jobs[str(tile)] = int((outputs[tile][0][:, 0] >= 0).sum().item())
+        graphs[tile] = graph
+    begin, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+    times = []
+    for tile in check.REPLAY_ORDER:
+        graph = graphs[tile]
+        graph.replay()
+        begin.record()
+        for _ in range(check.REPEATS):
+            graph.replay()
+        end.record()
+        end.synchronize()
+        times.append([tile, begin.elapsed_time(end) * 1000 / check.REPEATS])
+    for value in outputs.values():
+        equal_pair(value)
+    return {
+        "histogram": hist,
+        "jobs": jobs,
+        "inputs": [accuracy.checksum(t) for t in (x, ids, hidden)],
+        "outputs": [accuracy.checksum(t) for t in reference],
+        "us": times,
+    }
+
+
+def probe(api, runner, data, work, fixed):
+    # A fifth, instrumented graph never used for the four timing passes.
+    print("collect last decode step", flush=True)
+    accelerated.release()
+    cls = importlib.import_module(api.__name__ + ".exponent").Exponents
+    front = importlib.import_module(api.__name__ + ".front")
+    saved = {}
+    project = cls.project
+
+    def record(w, x, ids, *, mapped=None):
+        if torch.cuda.is_current_stream_capturing() and ids.numel() == 1024:
+            ev.check(w not in saved, "Repeated projection in one graph")
+            saved[w] = x.clone(), ids.reshape(128, 8).clone()
+        return project(w, x, ids, mapped=mapped)
+
+    with patch.object(cls, "project", record):
+        group = runner.batch(128)
+        group.set_prefill_group(8)
+    ev.check(len(saved) == 80, "Expected two projections per layer")
+    traces = trial.proof(group, list(range(128)), work, fixed)
+    # The graph-owned records now hold the last verified decode step.
+    del group
+    accelerated.release()
+    rows = []
+    for i, layer in enumerate(runner.text.layers):
+        rows.append(layer_probe(front, runner, layer, saved))
+        print("layer", i, rows[-1]["jobs"], flush=True)
+    data["probe"] = {"proof": ev.fingerprint(traces), "layers": rows}
 
 
 def run(a):
@@ -87,6 +208,7 @@ def run(a):
     old = ev.read(a.many / "reference.json")
     many.audit_reference(old, base, answers, True)
     collect = a.mode == "reference"
+    tiles = {"tiles64": 64, "tiles128": 128}.get(a.mode, 0)
     prior = base if collect else target
     data = r.environment(
         [summarize.SOURCES.get(k, ev.HERE) / k for k in sorted(check.SOURCES)]
@@ -112,21 +234,23 @@ def run(a):
         fixed = old["fixed"] + new["fixed"]
 
         def capture(api, runner):
-            measure(api, runner, data, work, fixed)
+            measure(api, runner, data, work, fixed, tiles=tiles)
+            if tiles == 128:
+                probe(api, runner, data, work, fixed)
 
         trial.measured(a, tok, data, target, capture)
     data["verified"] = ev.fingerprint(data)
     if collect:
         check.reference(old, data, base, answers, True)
     else:
-        check.report(data, old, new, base, target, answers, git=True)
+        check.report(data, old, new, base, target, answers, git=True, tiles=tiles)
     r.save(dest, data)
     print("verified", data["verified"], flush=True)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=("reference", "fixed"))
+    cli.add_argument("mode", choices=("reference", "fixed", "tiles64", "tiles128"))
     for name in ("root", "records", "private", "holdout", "many", "out"):
         cli.add_argument(name, type=Path)
     run(cli.parse_args())
