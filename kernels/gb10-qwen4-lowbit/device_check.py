@@ -713,6 +713,15 @@ def prompt_lists(low):
                 raise RuntimeError("Incorrect prefill order")
 
 
+@torch.inference_mode()
+def delta_cases(low, context, index):
+    mod = importlib.import_module(low.__name__ + ".delta")
+    binding = (*low.front._functions(context, index), low.front._launch)
+    rows = mod.Rows(tensor(32, 2048), tensor(32, 2048), binding)
+    for n in range(1, 17):
+        rows.project(tensor(n, 2048))
+
+
 def ple_cases(low, context, index):
     ple = importlib.import_module(low.__name__ + ".ple")
     b = (*low.front._functions(context, index), low.front._launch)
@@ -784,6 +793,7 @@ def main():
     projections(low, context, index)
     mixer_cases(low, context, index)
     ple_cases(low, context, index)
+    delta_cases(low, context, index)
     print("projections complete", flush=True)
     ring_cases(low)
     residual_cases(low)

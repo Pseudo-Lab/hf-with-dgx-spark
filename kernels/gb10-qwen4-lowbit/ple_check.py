@@ -61,22 +61,22 @@ def clocks(row, baseline):
     )
 
 
-def pairs(rows):
+def pairs(rows, arms=ARMS):
     result = []
     for i in range(0, len(rows), 2):
         both = {q["method"]: q["samples"] for q in rows[i : i + 2]}
-        ev.check(both.keys() == set(ARMS), "Missing matched run")
+        ev.check(both.keys() == set(arms), "Missing matched run")
         result.append(both)
     return result
 
 
-def timing(runs):
-    ev.check(tuple(x["method"] for x in runs) == ORDER, "Expected two ABBA BAAB cycles")
-    matched = pairs(runs)
+def timing(runs, arms=ARMS, order=ORDER):
+    ev.check(tuple(x["method"] for x in runs) == order, "Expected two ABBA BAAB cycles")
+    matched = pairs(runs, arms)
     results = []
     for task in spec.LIMITS:
-        columns = {m: [group[m][task] for group in matched] for m in ARMS}
-        old, new = (columns[m] for m in ARMS)
+        columns = {m: [group[m][task] for group in matched] for m in arms}
+        old, new = (columns[m] for m in arms)
         gain = [dash.rate(q) / dash.rate(p) for p, q in zip(old, new, strict=True)]
         rates = [median(map(dash.rate, col)) for col in (old, new)]
         wall = [
@@ -89,14 +89,14 @@ def timing(runs):
                 "task": task,
                 "tokens": old[0]["tokens"],
                 "pairs": len(matched),
-                "serial_decode": rates[0],
-                "ple_decode": rates[1],
+                f"{arms[0]}_decode": rates[0],
+                f"{arms[1]}_decode": rates[1],
                 "decode_ratio": rates[1] / rates[0],
-                "serial_total": wall[0],
-                "ple_total": wall[1],
+                f"{arms[0]}_total": wall[0],
+                f"{arms[1]}_total": wall[1],
                 "total_ratio": wall[1] / wall[0],
-                "serial_first_ms": first[0],
-                "ple_first_ms": first[1],
+                f"{arms[0]}_first_ms": first[0],
+                f"{arms[1]}_first_ms": first[1],
                 "gain_min": min(gain),
                 "gain_median": median(gain),
                 "gain_max": max(gain),

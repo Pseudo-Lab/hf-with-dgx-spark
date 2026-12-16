@@ -84,6 +84,7 @@ EXPECTED = {
         "ph_down": 11,
         "pw_up": 11,
         "pw_down": 11,
+        "delta_ab": 4,
         "ple_grams": 5,
         "ple_residual": 6,
         "ph_restore": 8,

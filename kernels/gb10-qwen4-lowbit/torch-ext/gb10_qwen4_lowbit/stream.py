@@ -186,6 +186,7 @@ class Stream(Decoder):
         rust_gate_kv=False,
         rust_ple=False,
         rust_striped_k=False,
+        rust_delta=False,
     ):
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
@@ -209,6 +210,14 @@ class Stream(Decoder):
             self.gate_kv = Tables(model.model.language_model, capacity)
             self.gate_kv_bytes = self.gate_kv.nbytes
         self._captured_tables = self.gate_kv
+        self.delta = None
+        self.delta_bytes = 0
+        if rust_delta:
+            from . import delta
+
+            self.delta = delta.Tables(model.model.language_model)
+            self.delta_bytes = self.delta.nbytes
+        self._captured_delta = self.delta
         self.head = None
         self._only_ids = False
         if screen_head:
@@ -374,6 +383,8 @@ class Stream(Decoder):
     def _ready(self):
         return (
             self.rust_ple is self._captured_ple
+            and self.delta is self._captured_delta
+            and (self.delta is None or self.delta.ready())
             and self.gate_kv is self._captured_tables
             and (self.gate_kv is None or self.gate_kv.ready())
             and (self.head is None or self.head.ready())

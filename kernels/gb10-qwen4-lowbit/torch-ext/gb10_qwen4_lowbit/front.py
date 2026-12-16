@@ -145,6 +145,7 @@ def _functions(context, index):
             "ph_down",
             "pw_up",
             "pw_down",
+            "delta_ab",
             "ple_grams",
             "ple_residual",
             "ph_restore",

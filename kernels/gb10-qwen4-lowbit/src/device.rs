@@ -15,6 +15,7 @@ unsafe fn ld<T: Copy>(p: *const T, i: u32) -> T {
     *p.add(i as usize)
 }
 
+mod delta;
 mod experts;
 mod exponent;
 mod gate_kv;

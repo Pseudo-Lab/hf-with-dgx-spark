@@ -361,6 +361,7 @@ def decoder(
     rust_gate_kv=False,
     rust_ple=False,
     rust_striped_k=False,
+    rust_delta=False,
 ):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
 
@@ -371,6 +372,7 @@ def decoder(
     resident during the context. It never caches prompts or hidden states.
     rust_striped_k stores each private ranked key in the CUDA Rust lane
     order. It requires a matching attention package and capacity above 2048.
+    rust_delta packs 30 pairs of DeltaNet projections for 16-byte loads.
     rust_ple evaluates a causal lexical window with a CUDA Rust hash and
     dilated residual. The prompt and independent batch path stay unchanged.
     rust_gate_kv packs a private copy of shared gate, up, router, attention
@@ -406,6 +408,8 @@ def decoder(
         and (capacity <= 2048 or not hasattr(attention.bounded.Prefix, "read_keys"))
     ):
         raise ValueError("Striped K requires ranked GB10 attention with read_keys")
+    if type(rust_delta) is not bool or (rust_delta and not accelerated):
+        raise ValueError("Rust DeltaNet requires accelerated=True")
     if type(rust_ple) is not bool or (rust_ple and not accelerated):
         raise ValueError("Rust PLE requires accelerated=True")
     if type(rust_gate_kv) is not bool or (rust_gate_kv and not accelerated):
@@ -478,6 +482,7 @@ def decoder(
                 rust_gate_kv,
                 rust_ple,
                 rust_striped_k,
+                rust_delta,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")

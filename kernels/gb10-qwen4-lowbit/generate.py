@@ -108,6 +108,8 @@ def options(api, model, args):
         raise ValueError("Rust W2/W3 requires bare cyclic experts and stream decoding")
     if use_w3 and not accelerated:
         raise ValueError("Rust W3 requires the stream engine")
+    if getattr(args, "rust_delta", False) and not accelerated:
+        raise ValueError("Rust DeltaNet requires the stream engine")
     if getattr(args, "rust_ple", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -507,6 +509,9 @@ def concurrent(runner, tok, inputs, args):
                 prefill_bytes=getattr(runner, "prefill_bytes", 0),
                 text=text,
             )
+            if getattr(args, "rust_delta", False):
+                row["rust_delta"] = True
+                row["delta_bytes"] = runner.delta_bytes
             if getattr(args, "rust_cyclic", False):
                 row["rust_cyclic"] = True
             if getattr(args, "rust_w3", False):
@@ -777,6 +782,11 @@ def main():
         help="Write ranked K in CUDA Rust lane order for a single stream above capacity 2048",
     )
     parser.add_argument(
+        "--rust-delta",
+        action="store_true",
+        help="Use vector loads for the DeltaNet A and B coefficients in the stream engine",
+    )
+    parser.add_argument(
         "--rust-ple",
         action="store_true",
         help="Share PLE lookup and dilated convolution across consecutive verification positions",
@@ -964,6 +974,7 @@ def main():
     configuration["screen_bits"] = args.screen_bits or 5
     configuration["retain_prefill"] = args.retain_prefill
     configuration["rust_gate_kv"] = args.rust_gate_kv
+    configuration["rust_delta"] = args.rust_delta
     configuration["rust_ple"] = args.rust_ple
     configuration["rust_striped_k"] = args.rust_striped_k
     draft = configuration["draft"]
@@ -1074,6 +1085,9 @@ def main():
                     )
                 if args.rust_striped_k:
                     row["rust_striped_k"] = runner.rust_striped_k
+                if args.rust_delta:
+                    row["rust_delta"] = True
+                    row["delta_bytes"] = runner.delta_bytes
                 if args.rust_ple:
                     row["rust_ple"] = runner.rust_ple
                 if args.rust_attn_proj:

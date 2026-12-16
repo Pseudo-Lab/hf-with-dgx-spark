@@ -1,8 +1,11 @@
-"""Swap only the PLE implementation across all single-request verifier widths."""
+"""Pair PLE or DeltaNet A/B implementations across all single-request verifier widths."""
 
 import argparse
 from contextlib import ExitStack
 from pathlib import Path
+
+import torch
+from transformers import AutoTokenizer
 
 import accuracy
 import dash_inputs as spec
@@ -14,11 +17,9 @@ import record as r
 import retrieval_check
 import search_check
 import study
-import torch
-from transformers import AutoTokenizer
 
 
-def setup(root, packages, data):
+def setup(root, packages, data, *, delta=False):
     api, binary, att, rms = packages
     model = api.load_lossless(root, dense="extended")
     api.prepare_(model, rust_experts=True, rust_qkv=True, rust_attn_proj=True)
@@ -51,17 +52,21 @@ def setup(root, packages, data):
         retain_prefill=True,
         capacity=2048,
         rust_ple=True,
+        rust_delta=delta,
     )
     return model, active
 
 
-def capture(api, runner, initial):
+def capture(api, runner, initial, tables=None):
     # Keep the same model, private buffers and head graphs. Change only
-    # the lexical pass while rebuilding each graph with the same geometry.
+    # the selected pass while rebuilding each graph with the same geometry.
     fast = {1: (runner.graph, runner.logits), **runner.blocks}
     ref = {}
-    runner.rust_ple = runner._captured_ple = False
-    with api.front.observe() as calls:
+    if tables is None:
+        runner.rust_ple = runner._captured_ple = False
+    else:
+        runner.delta = runner._captured_delta = None
+    with api.front.observe(graph_only=tables is not None) as calls:
         ref[1] = replay.single(runner, api)
         for n, current in runner.blocks.items():
             block = type(current)(
@@ -77,6 +82,18 @@ def capture(api, runner, initial):
             runner._preflight(block)
             ref[n] = block
     ev.check(sorted(ref) == sorted(fast) == list(check.WIDTHS), "Missing widths")
+    if tables is not None:
+        import delta_check
+
+        traces = {
+            arm: [
+                name for name in trace if name == "delta_ab" or name.startswith("ple_")
+            ]
+            for arm, trace in zip(delta_check.ARMS, (calls, initial), strict=True)
+        }
+        for arm, trace in traces.items():
+            delta_check.histories(trace, arm)
+        return dict(zip(delta_check.ARMS, (ref, fast), strict=True)), traces
     names = {}
     for mode, trace in (("serial", calls), ("ple", initial)):
         names[mode] = [v for v in trace if v.startswith("ple_")]
@@ -84,9 +101,12 @@ def capture(api, runner, initial):
     return {"serial": ref, "ple": fast}, names
 
 
-def select(runner, modes, arm):
+def select(runner, modes, arm, tables=None):
     replay.activate(runner, modes, arm)
-    runner.rust_ple = runner._captured_ple = arm == "ple"
+    if tables is None:
+        runner.rust_ple = runner._captured_ple = arm == "ple"
+    else:
+        runner.delta = runner._captured_delta = tables if arm == "rust" else None
 
 
 def block_probe(api, runner, inputs, confirmed):
@@ -174,9 +194,15 @@ def block_probe(api, runner, inputs, confirmed):
 
 def run(a):
     r.setup()
-    base, old = check.prior(a.out, a.records, True)
-    dest = a.out / "ple.json"
-    ev.check(not dest.exists(), "Expected new PLE experiment")
+    if a.delta:
+        import delta_check as study_check
+        from delta_probe import measure
+    else:
+        study_check = check
+    baseline = "ple" if a.delta else "mixer"
+    base, old = study_check.prior(a.out, a.records, True)
+    dest = a.out / ("delta.json" if a.delta else "ple.json")
+    ev.check(not dest.exists(), "Expected a new paired experiment")
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
@@ -184,13 +210,15 @@ def run(a):
         tok.encode("0123456789", add_special_tokens=False) == list(range(15, 25)),
         "Unexpected decimal IDs",
     )
-    data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    data = r.environment(
+        [retrieval_check.source(n) for n in sorted(study_check.SOURCES)]
+    )
     data.update(
         reference=old["verified"],
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         prompts={},
         traces=ev.fingerprint(base["traces"]),
-        widths=list(check.WIDTHS),
+        widths=list(study_check.WIDTHS),
         proof={},
         probe64={},
         runs=[],
@@ -207,15 +235,19 @@ def run(a):
     study.equal(data["prompts"], old["prompts"], "prompt IDs")
     packages = dash.modules()
     api = packages[0]
-    model, active = setup(a.root, packages, data)
+    model, active = setup(a.root, packages, data, delta=a.delta)
     print("prepared", data["draft_bytes"], flush=True)
     with torch.inference_mode(), ExitStack() as stack:
-        with api.front.observe() as initial:
+        with api.front.observe(graph_only=a.delta) as initial:
             runner = stack.enter_context(active)
         print("active", initial.count("ple_grams"), flush=True)
-        modes, data["captures"] = capture(api, runner, initial)
-        for arm in check.ARMS:
-            select(runner, modes, arm)
+        tables = runner.delta
+        if a.delta:
+            data["delta_bytes"] = runner.delta_bytes
+            ev.check(tables is not None and tables.ready(), "Missing packed A/B")
+        modes, data["captures"] = capture(api, runner, initial, tables)
+        for arm in study_check.ARMS:
+            select(runner, modes, arm, tables)
             study.equal(r.runner_stamp(runner, tok), base["traces"], "Qwen4 traces")
             result = {}
             confirmed = []
@@ -228,26 +260,32 @@ def run(a):
                     False,
                     confirmed=confirmed if task == "code" else None,
                 )
-                study.equal(result[task], old["proof"]["mixer"][task], task + " proof")
+                study.equal(result[task], old["proof"][baseline][task], task + " proof")
                 print("proof", arm, task, result[task]["tokens"], flush=True)
             data["proof"][arm] = result
             data["probe64"][arm] = dash.probe64(
                 model, runner, cases["code"], result["code"]
             )
             study.equal(
-                data["probe64"][arm], old["probe64"]["mixer"], "64-position probe"
+                data["probe64"][arm], old["probe64"][baseline], "64-position probe"
             )
-        data["probe"] = block_probe(api, runner, cases["code"], confirmed)
-        for i, arm in enumerate(check.ORDER):
-            select(runner, modes, arm)
+        data["probe"] = (
+            measure(api, runner)
+            if a.delta
+            else block_probe(api, runner, cases["code"], confirmed)
+        )
+        for i, arm in enumerate(study_check.ORDER):
+            select(runner, modes, arm, tables)
             row = {"method": arm, "rust_ple": runner.rust_ple, "samples": {}}
+            if a.delta:
+                row["rust_delta"] = runner.delta is not None
             for task, inputs in cases.items():
                 runner.generate(inputs.input_ids, 32, streamer=None)
                 sample = dash.timed(
                     runner, inputs, spec.LIMITS[task], "mixer", data["proof"][arm][task]
                 )
                 row["samples"][task] = sample
-                print(i, arm, task, round(check.dash.rate(sample), 3), flush=True)
+                print(i, arm, task, round(study_check.dash.rate(sample), 3), flush=True)
             blocks = [runner.blocks[w] for w in (16, 32, 64, 128)]
             row.update(
                 expert_tiles=[b.expert_tile for b in blocks],
@@ -256,7 +294,7 @@ def run(a):
             )
             data["runs"].append(row)
     data["verified"] = ev.fingerprint(data)
-    check.audit(data, base, old, True)
+    study_check.audit(data, base, old, True)
     r.save(dest, data)
     print("verified", data["verified"], flush=True)
 
@@ -265,4 +303,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "records", "prompts", "out"):
         p.add_argument(name, type=Path)
+    p.add_argument(
+        "--delta",
+        action="store_true",
+        help="Compare A/B projections with Rust PLE kept on in both arms",
+    )
     run(p.parse_args())

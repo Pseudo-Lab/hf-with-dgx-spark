@@ -90,7 +90,11 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None)
     else:
         qkv = _linear(op.in_proj_qkv, y, runner.front)
         z = _linear(op.in_proj_z, y, runner.front)
-    ab = small.coefficients(op, y)
+    ab = (
+        runner.delta[op].project(y)
+        if runner.delta is not None
+        else small.coefficients(op, y)
+    )
     defer = y.size(0) >= 3
     result = runner.attention.window.advance(
         qkv,
