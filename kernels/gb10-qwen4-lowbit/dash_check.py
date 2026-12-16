@@ -31,7 +31,10 @@ SOURCES = {
 }
 
 
-def order(native, *, wide=False):
+def order(native, *, wide=False, series=False):
+    if series:
+        ev.check(wide and not native, "Series trials require 16-position verification")
+        return ["wide" if key == "A" else "series" for key in "ABBABAAB"]
     if wide:
         ev.check(not native, "Wide trials use the original reference")
         return [{"A": "mtp", "B": "reuse", "C": "wide"}[i] for i in "ABCCBACBAABC"]
@@ -57,14 +60,19 @@ def events(rows, n, limit, method):
             and 1 <= k <= d <= remaining - 1
             and (
                 d <= 7
-                or (method == "wide" and confirmed >= 24 and d == k == 15 and c == 14)
+                or (
+                    method in ("wide", "series")
+                    and confirmed >= 24
+                    and d == k == 15
+                    and c == 14
+                )
             )
             and d - k <= 1
             and 0 <= m <= k
             and (
                 c == 0
                 or (
-                    method in ("reuse", "wide")
+                    method in ("reuse", "wide", "series")
                     and k == d == c + 1
                     and c >= 3
                     and confirmed >= 16
@@ -83,7 +91,7 @@ def events(rows, n, limit, method):
     ev.check(
         (method == "reference" and not rows)
         or (
-            method in ("mtp", "reuse", "wide")
+            method in ("mtp", "reuse", "wide", "series")
             and (
                 confirmed == n or (remaining == 1 and n == limit and n == confirmed + 1)
             )
@@ -103,14 +111,24 @@ def events(rows, n, limit, method):
 
 def audit(data, base, old, *, git):
     native = old is None
-    wide = data["mode"] == "wide"
-    expected = order(native, wide=wide)
+    series = data["mode"] == "series"
+    wide = series or data["mode"] == "wide"
+    expected = order(native, wide=wide, series=series)
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
         and data["traces"] == ev.fingerprint(base["traces"])
         and data["source"] == spec.SOURCE
-        and data["mode"] == ("reference" if native else "wide" if wide else "suffix")
+        and data["mode"]
+        == (
+            "reference"
+            if native
+            else "series"
+            if series
+            else "wide"
+            if wide
+            else "suffix"
+        )
         and data["reference"] == (None if native else old["verified"]),
         "Changed benchmark, model or source",
     )
@@ -186,6 +204,16 @@ def audit(data, base, old, *, git):
                 "Wrong token or clock",
             )
             events(row["events"], n, spec.LIMITS[task], mode)
+            if mode == "series":
+                blocks = row["series_blocks"]
+                ev.check(
+                    type(blocks) is int
+                    and 0 <= blocks <= sum(e[0] == 15 for e in row["events"])
+                    and seen.setdefault((task, mode, "series"), blocks) == blocks,
+                    "Invalid decimal series count",
+                )
+            else:
+                ev.check("series_blocks" not in row, "Unexpected series count")
             ev.check(
                 seen.setdefault((task, mode), row["events"]) == row["events"],
                 "Draft schedule changed",
@@ -197,8 +225,11 @@ def table(*studies):
     buf = io.StringIO()
     out = None
     for study in studies:
-        wide = study["mode"] == "wide"
-        for method in dict.fromkeys(order(study["mode"] == "reference", wide=wide)):
+        series = study["mode"] == "series"
+        wide = series or study["mode"] == "wide"
+        for method in dict.fromkeys(
+            order(study["mode"] == "reference", wide=wide, series=series)
+        ):
             for task, limit in spec.LIMITS.items():
                 rows = [
                     r["samples"][task] for r in study["runs"] if r["method"] == method
@@ -224,6 +255,8 @@ def table(*studies):
                     large = [e for e in rows[0]["events"] if e[0] == 15]
                     result["wide_blocks"] = len(large)
                     result["wide_matches"] = sum(e[2] for e in large)
+                if series:
+                    result["series_blocks"] = rows[0].get("series_blocks", 0)
                 if out is None:
                     out = csv.DictWriter(buf, fieldnames=result, lineterminator="\n")
                     out.writeheader()
@@ -237,7 +270,9 @@ def main():
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
-    p.add_argument("--wide", action="store_true")
+    extended = p.add_mutually_exclusive_group()
+    extended.add_argument("--wide", action="store_true")
+    extended.add_argument("--series", action="store_true")
     a = p.parse_args()
     base = ev.read(a.records / "reference.json")
     ev.validate(base, base)
@@ -247,14 +282,17 @@ def main():
     audit(ref, base, None, git=a.git)
     audit(experiment, base, ref, git=a.git)
     ev.check(experiment["mode"] == "suffix", "Expected a short-suffix trial")
-    if a.wide:
-        other = ev.read(a.folder / "wide.json")
-        ev.check(other["mode"] == "wide", "Expected a wide trial")
+    if a.wide or a.series:
+        mode = "series" if a.series else "wide"
+        other = ev.read(a.folder / (mode + ".json"))
+        ev.check(other["mode"] == mode, "Expected " + mode + " trial")
         audit(other, base, ref, git=a.git)
         result = table(other)
     else:
         result = table(ref, experiment)
-    path = a.folder / ("wide.csv" if a.wide else "summary.csv")
+    path = a.folder / (
+        "series.csv" if a.series else "wide.csv" if a.wide else "summary.csv"
+    )
     if a.write:
         path.write_text(result)
     ev.check(path.read_text() == result, "Changed timings")
