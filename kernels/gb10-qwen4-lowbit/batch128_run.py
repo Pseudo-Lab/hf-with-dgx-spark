@@ -64,7 +64,7 @@ def prepare_chains(api, runner, width, step):
     }
 
 
-def measure(api, runner, data, work, fixed, *, tiles=0, chains=False):
+def measure(api, runner, data, work, fixed, *, tiles=0, chains=False, screen=False):
     front = importlib.import_module(api.__name__ + ".front")
     policy = importlib.import_module(api.__name__ + ".prefill_group")
     for i, width in enumerate(check.ORDER):
@@ -78,6 +78,15 @@ def measure(api, runner, data, work, fixed, *, tiles=0, chains=False):
         with front.observe() as captured:
             if chains:
                 group, setup = prepare_chains(api, runner, width, i)
+            elif screen:
+                group = runner.batch(
+                    width, expert_tile=32, rust_screen=check.TILES[i] == 32
+                )
+                setup = {
+                    "panel": max(
+                        group.head_sizes if group.rust_screen else group.part_sizes
+                    )
+                }
             else:
                 group = runner.batch(width, expert_tile=tile)
         group.set_prefill_group(8)
@@ -93,6 +102,7 @@ def measure(api, runner, data, work, fixed, *, tiles=0, chains=False):
                     [work[j].input_ids.size(1) for j in part], group.prefill_group
                 )
                 spans.append([b - a for a, b in cuts])
+        wide_before = runner.head.wide_projected
         before = runner.head.projected
         timed = [client.timed(group, part, work, fixed) for part in schedule]
         row = {
@@ -111,6 +121,8 @@ def measure(api, runner, data, work, fixed, *, tiles=0, chains=False):
             "peak_bytes": torch.cuda.max_memory_allocated(),
             "reserved_bytes": torch.cuda.max_memory_reserved(),
         }
+        if screen:
+            row["wide_projected"] = runner.head.wide_projected - wide_before
         if tiles:
             row["tile"] = group.expert_tile
             row["projections"] = [
@@ -119,7 +131,13 @@ def measure(api, runner, data, work, fixed, *, tiles=0, chains=False):
                 if name.startswith("capture_")
             ]
         check.check_row(
-            row, fixed, i, data["storage"]["total"], tiles=tiles, chains=chains
+            row,
+            fixed,
+            i,
+            data["storage"]["total"],
+            tiles=tiles,
+            chains=chains,
+            screen=screen,
         )
         data["runs"].append(row)
         print("timed", i, width, check.rates([row], width), flush=True)
@@ -245,7 +263,10 @@ def run(a):
     many.audit_reference(old, base, answers, True)
     collect = a.mode == "reference"
     chains = a.mode == "chains"
-    tiles = {"tiles64": 64, "tiles128": 128, "chains": 128}.get(a.mode, 0)
+    screen = a.mode == "screen"
+    tiles = {"tiles64": 64, "tiles128": 128, "chains": 128, "screen": 128}.get(
+        a.mode, 0
+    )
     prior = base if collect else target
     data = r.environment(
         [summarize.SOURCES.get(k, ev.HERE) / k for k in sorted(check.SOURCES)]
@@ -271,8 +292,17 @@ def run(a):
         fixed = old["fixed"] + new["fixed"]
 
         def capture(api, runner):
-            measure(api, runner, data, work, fixed, tiles=tiles, chains=chains)
-            if tiles == 128 and not chains:
+            measure(
+                api,
+                runner,
+                data,
+                work,
+                fixed,
+                tiles=tiles,
+                chains=chains,
+                screen=screen,
+            )
+            if tiles == 128 and not chains and not screen:
                 probe(api, runner, data, work, fixed)
 
         trial.measured(a, tok, data, target, capture)
@@ -281,7 +311,16 @@ def run(a):
         check.reference(old, data, base, answers, True)
     else:
         check.report(
-            data, old, new, base, target, answers, git=True, tiles=tiles, chains=chains
+            data,
+            old,
+            new,
+            base,
+            target,
+            answers,
+            git=True,
+            tiles=tiles,
+            chains=chains,
+            screen=screen,
         )
     r.save(dest, data)
     print("verified", data["verified"], flush=True)
@@ -290,7 +329,8 @@ def run(a):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "mode", choices=("reference", "fixed", "tiles64", "tiles128", "chains")
+        "mode",
+        choices=("reference", "fixed", "tiles64", "tiles128", "chains", "screen"),
     )
     for name in ("root", "records", "private", "holdout", "many", "out"):
         cli.add_argument(name, type=Path)

@@ -79,7 +79,27 @@ def check_setup(row, step):
     )
 
 
-def check_row(row, fixed, step, storage, *, tiles=0, chains=False):
+def check_screen(row, tiles, chains, step):
+    expected = TILES[step]
+    ev.check(
+        tiles == 128
+        and not chains
+        and type(row.get("panel")) is int
+        and row["panel"] == expected
+        and type(row.get("wide_projected")) is int
+        and row["wide_projected"] == (N * (batch.COUNT - 1) if expected == 32 else 0),
+        "Panel size, number of wide projections or screen control changed",
+    )
+
+
+def check_row(row, fixed, step, storage, *, tiles=0, chains=False, screen=False):
+    if screen:
+        check_screen(row, tiles, chains, step)
+    else:
+        ev.check(
+            "panel" not in row and "wide_projected" not in row,
+            "Unexpected screen comparison",
+        )
     if chains:
         ev.check(tiles == 128, "Preflight comparison requires 128 slots")
         check_setup(row, step)
@@ -87,7 +107,7 @@ def check_row(row, fixed, step, storage, *, tiles=0, chains=False):
         ev.check("setup" not in row, "Unexpected setup experiment")
     schedule = groups(step, tiles=tiles)
     if tiles:
-        tile = 32 if chains else TILES[step]
+        tile = 32 if chains or screen else TILES[step]
         name = "exp" if tile == 8 else "tiled"
         ev.check(
             type(row.get("tile")) is int
@@ -204,7 +224,9 @@ def projection_summary(probe, fixed):
     }
 
 
-def report(data, old, new, base, target, answers, *, git, tiles=0, chains=False):
+def report(
+    data, old, new, base, target, answers, *, git, tiles=0, chains=False, screen=False
+):
     size = reference(old, new, base, answers, git)
     batch.header(data, target, git, sources=SOURCES)
     many.layout(data, target)
@@ -230,12 +252,25 @@ def report(data, old, new, base, target, answers, *, git, tiles=0, chains=False)
     fixed = old["fixed"] + new["fixed"]
     lines = []
     for i, row in enumerate(data["runs"]):
-        check_row(row, fixed, i, data["storage"]["total"], tiles=tiles, chains=chains)
+        check_row(
+            row,
+            fixed,
+            i,
+            data["storage"]["total"],
+            tiles=tiles,
+            chains=chains,
+            screen=screen,
+        )
         lines.append(
             {
                 "step": i,
                 "width": row["width"],
                 **({"tile": row["tile"]} if tiles else {}),
+                **(
+                    {"panel": row["panel"], "wide_projected": row["wide_projected"]}
+                    if screen
+                    else {}
+                ),
                 **(
                     {
                         "setup": row["setup"],
@@ -252,7 +287,7 @@ def report(data, old, new, base, target, answers, *, git, tiles=0, chains=False)
     if chains:
         key, a, b = "setup", "separate", "chains"
     else:
-        key = "tile" if tiles else "width"
+        key = "panel" if screen else "tile" if tiles else "width"
         a, b = (8, 32) if tiles else (64, 128)
     aggregate = {
         str(q): rates([r for r in data["runs"] if r[key] == q], tiles or q)
@@ -294,7 +329,7 @@ def report(data, old, new, base, target, answers, *, git, tiles=0, chains=False)
         "state_elements": size * len(ORDER),
         **(
             {"probe": projection_summary(data["probe"], fixed)}
-            if tiles == 128 and not chains
+            if tiles == 128 and not chains and not screen
             else {}
         ),
     }
@@ -304,12 +339,29 @@ def main(a):
     base, target, answers = many.controls(a.records, a.holdout, a.git)
     old = ev.read(a.many / "reference.json")
     new = ev.read(a.out / "reference.json")
-    if a.chains:
+    if a.chains or a.screen:
         a.tiles = 128
-    name = "chains" if a.chains else f"tiles{a.tiles}" if a.tiles else "summary"
+    name = (
+        "screen"
+        if a.screen
+        else "chains"
+        if a.chains
+        else f"tiles{a.tiles}"
+        if a.tiles
+        else "summary"
+    )
     data = ev.read(a.out / (name + ".json" if a.tiles else "fixed.json"))
     rows, summary = report(
-        data, old, new, base, target, answers, git=a.git, tiles=a.tiles, chains=a.chains
+        data,
+        old,
+        new,
+        base,
+        target,
+        answers,
+        git=a.git,
+        tiles=a.tiles,
+        chains=a.chains,
+        screen=a.screen,
     )
     buff = io.StringIO()
     writer = csv.DictWriter(buff, fieldnames=list(rows[0]), lineterminator="\n")
@@ -338,6 +390,7 @@ if __name__ == "__main__":
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--tiles", type=int, choices=(64, 128), default=0)
     mode.add_argument("--chains", action="store_true")
+    mode.add_argument("--screen", action="store_true")
     cli.add_argument("--git", action="store_true")
     cli.add_argument("--write", action="store_true")
     main(cli.parse_args())

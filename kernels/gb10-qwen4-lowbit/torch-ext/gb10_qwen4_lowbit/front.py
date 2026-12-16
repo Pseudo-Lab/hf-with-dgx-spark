@@ -129,6 +129,8 @@ def _functions(context, index):
             "gather_tiles_live",
             "ring_pair2",
             "ring_pair3",
+            "screen16",
+            "screen32",
             *pairs.NAMES,
             *exponent.NAMES,
             *qkv.NAMES,

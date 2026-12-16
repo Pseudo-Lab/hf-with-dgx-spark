@@ -170,6 +170,8 @@ def _check(a, b, what):
 
 
 class Stream(Decoder):
+    _rust_screen = False
+
     def __init__(
         self,
         model,
@@ -227,6 +229,11 @@ class Stream(Decoder):
                 or (draft.quad_suffix and not draft.double_suffix)
                 or type(draft.double_suffix) is not bool
                 or (draft.double_suffix and not draft.wide_suffix)
+                or type(draft.rust_screen) is not bool
+                or (
+                    draft.rust_screen
+                    and (not draft.wide_suffix or self.head is None or screen_bits != 4)
+                )
                 or type(draft.expert_tile) is not int
                 or draft.expert_tile not in (8, 32)
                 or (draft.expert_tile == 32 and not draft.double_suffix)
@@ -238,6 +245,7 @@ class Stream(Decoder):
                 )
             ):
                 raise ValueError("Expected a local draft from load_mtp or load_dflash")
+            self._rust_screen = draft.rust_screen
             self._attach(draft, stack)
 
     def _prefill(self, ids):
@@ -368,7 +376,8 @@ class Stream(Decoder):
             _check(actual[:take], scores, "logits")
             if self.head is not None and take == width:
                 if width in (16, 32, 64):
-                    # Reuse the already qualified eight-row head replays.
+                    if self._rust_screen:
+                        self.head.panels(block.logits, self.front)
                     screened = self._screen(block.logits)
                     for fixed in (True, False):
                         if not torch.equal(
@@ -432,6 +441,10 @@ class Stream(Decoder):
         return values.argmax(-1, keepdim=True)
 
     def _screen(self, z):
+        if self._rust_screen and z.size(0) in (16, 32, 64):
+            if z.size(0) <= 32:
+                return self.head.select(z)
+            return torch.cat([self.head.select(part).clone() for part in z.split(32)])
         if z.size(0) in (32, 64):
             return torch.cat([self.head.select(part).clone() for part in z.split(8)])
         if z.size(0) == 16:
@@ -596,14 +609,22 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
-    def batch(self, width, *, skip_idle=False, expert_tile=8):
+    def batch(self, width, *, skip_idle=False, expert_tile=8, rust_screen=False):
         """Prepare independent single-token requests.
 
         With 17..64 rows, skip_idle can suppress expert jobs of completed
         requests. Other operations retain the captured batch dimensions.
         With 17..128 rows, expert_tile=32 shares up to four MMA fragments
         per weight tile. Use the ordinary lossless Rust expert layout.
+        With 16..128 rows, rust_screen shares the W4 output index across
+        panels of 16 or 32 rows. Full logits still use the lossless head.
         """
         from .batch import Batch
 
-        return Batch(self, width, skip_idle=skip_idle, expert_tile=expert_tile)
+        return Batch(
+            self,
+            width,
+            skip_idle=skip_idle,
+            expert_tile=expert_tile,
+            rust_screen=rust_screen,
+        )
