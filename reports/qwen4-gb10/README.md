@@ -14,7 +14,7 @@
 
 > **전체 모델 기준 실험** · [원본과 동일한 생성 로짓을 유지한 속도](stream.md) · [정답당 시간과 첫 토큰 지연](answer-time.md) · [450문항의 출력과 정답 변화](holdout.md) · [동시 요청과 자연 종료](many-plan.md#자연-종료-비교) · [CUDA Rust 실험](rust-plan.md)
 
-> **저비트 선택** · [3·4비트 예산과 답변 품질](quantization.md) · [같은 장비에서 실행한 외부 구현](matchup.md)
+> **저비트 선택** · [3·4비트 예산과 답변 품질](quantization.md) · [같은 장비에서 실행한 외부 구현](matchup.md) · [GSQ-RCO와 W3의 저장 비용](gsq.md)
 
 > **다중 토큰 검증** · [GB10 어텐션과 전문가 커널 비교](operators.md) · [재현 절차](../../kernels/gb10-qwen4-lowbit/STREAM.md)
 

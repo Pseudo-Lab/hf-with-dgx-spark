@@ -200,6 +200,7 @@ CHECKS = (
     (LOWBIT, "h16_answers_check.py", "--git", "ring-mid"),
     (LOWBIT, "w3_compare.py", "--git"),
     (LOWBIT, "h16_table_check.py", "--git"),
+    (LOWBIT, "gsq_inventory.py", None),
 )
 
 
