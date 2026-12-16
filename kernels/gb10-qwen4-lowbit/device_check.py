@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import torch
 from cuda.bindings import driver as cu
+
 from kernels import get_local_kernel
 
 
@@ -692,6 +693,25 @@ def prompt_lists(low):
                 raise RuntimeError("Incorrect prefill order")
 
 
+def ple_cases(low, context, index):
+    ple = importlib.import_module(low.__name__ + ".ple")
+    b = (*low.front._functions(context, index), low.front._launch)
+    table = tensor(65536)
+    weights = tensor(8192, 1, 4)
+    # Nonzero, irregular moduli also exercise the integer remainder path.
+    fixture = SimpleNamespace(
+        layer_multipliers=torch.tensor([5, 7, 11], device="cpu").cuda(),
+        ngram_heads_vocab_sizes=torch.arange(83, 99, device="cpu").cuda(),
+        ngram_heads_offsets=(torch.arange(16, device="cpu") * 111).cuda(),
+    )
+    for n in (1, 2, 3, 7, 8, 16):
+        ids = torch.arange(n + 2, device="cpu").view(1, -1)
+        ids[0, 1] = 248044
+        ple._grams(b, ids.cuda(), fixture)
+        z = tensor(n, 1, 8192)
+        ple._residual(b, tensor(1, 8192, n + 9), weights, table, z, z)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -721,6 +741,7 @@ def main():
     print("exponents complete", flush=True)
     projections(low, context, index)
     mixer_cases(low, context, index)
+    ple_cases(low, context, index)
     print("projections complete", flush=True)
     ring_cases(low)
     residual_cases(low)

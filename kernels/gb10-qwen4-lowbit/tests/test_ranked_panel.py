@@ -3,8 +3,25 @@
 import copy
 
 import pytest
-
 import ranked_panel_check as p
+
+
+@pytest.mark.parametrize("mode", ["index", "mixer"])
+def test_same_decoder(monkeypatch, mode):
+    import ranked_panel_run as run
+
+    packages = object()
+
+    def prepare(root, plan, native, **kwargs):
+        assert root == "model" and kwargs == {"capacity": 32768, "packages": packages}
+        assert not native and plan["mode"] == "mixer"
+        plan["draft_bytes"] = 987
+        return "text", "decoder", None
+
+    monkeypatch.setattr(run.dash, "prepare", prepare)
+    data = {"mode": mode}
+    assert run.prepare("model", data, 32768, packages) == ("text", "decoder")
+    assert data == {"mode": mode, "draft_bytes": 987}
 
 
 def test_joint_and_split_graphs():
@@ -91,3 +108,62 @@ def test_verify_every_proposal(monkeypatch):
             p.trials(bad, {}, samples)
     with pytest.raises(ValueError):
         p.trials(runs[1:], {}, samples)
+
+
+def test_index_both_graphs():
+    expected = [30] * 8 + [450]
+    valid = {
+        "attention": {"torch": expected.copy(), "rust": expected.copy()},
+        "index": {"torch": [0] * 9, "rust": expected.copy()},
+    }
+    p.index_placement(valid)
+    for family, arm in (
+        ("attention", "rust"),
+        ("attention", "torch"),
+        ("index", "rust"),
+        ("index", "torch"),
+    ):
+        for i in range(9):
+            wrong = copy.deepcopy(valid)
+            wrong[family][arm][i] += 1
+            with pytest.raises(ValueError):
+                p.index_placement(wrong)
+    assert p.plan(p.INDEX) == (
+        "torch",
+        "rust",
+        "rust",
+        "torch",
+        "rust",
+        "torch",
+        "torch",
+        "rust",
+    )
+    assert p.paired({"torch": [12, 14], "rust": [6, 7]}, p.INDEX)["median_ratio"] == 2
+
+
+def test_index_replays_identical_inputs():
+    data = {
+        "table_ids": [1, 2, 3],
+        "probe": {
+            "layers": [
+                {
+                    "layer": 3,
+                    "prefix": "1" * 64,
+                    "projections": "2" * 64,
+                    "serial": ["3" * 64, "4" * 64],
+                    "joint": [1],
+                }
+            ]
+        },
+    }
+    later = copy.deepcopy(data)
+    later["probe"]["layers"][0].pop("joint")
+    p.matched_inputs(data, later)
+    for field in ("layer", "serial", "prefix", "projections"):
+        changed = copy.deepcopy(later)
+        changed["probe"]["layers"][0][field] = 0
+        with pytest.raises(ValueError):
+            p.matched_inputs(data, changed)
+    later["table_ids"] = [1, 2, 4]
+    with pytest.raises(ValueError):
+        p.matched_inputs(data, later)

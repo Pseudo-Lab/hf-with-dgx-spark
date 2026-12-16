@@ -347,6 +347,7 @@ def decoder(
     screen_bits=5,
     retain_prefill=False,
     rust_gate_kv=False,
+    rust_ple=False,
 ):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
 
@@ -355,6 +356,8 @@ def decoder(
     every returned ID comes from the target or its explicit replay input.
     retain_prefill keeps the BF16 matrices of the dense prompt projections
     resident during the context. It never caches prompts or hidden states.
+    rust_ple evaluates a causal lexical window with a CUDA Rust hash and
+    dilated residual. The prompt and independent batch path stay unchanged.
     rust_gate_kv packs a private copy of shared gate, up, router, attention
     key, value and index weights for the lifetime of the accelerated decoder.
     """
@@ -383,6 +386,8 @@ def decoder(
         )
     if capacity > 2048 and capacity not in getattr(attention.bounded, "CAPACITIES", ()):
         raise ValueError("Use a matching build of GB10 Qwen4 attention")
+    if type(rust_ple) is not bool or (rust_ple and not accelerated):
+        raise ValueError("Rust PLE requires accelerated=True")
     if type(rust_gate_kv) is not bool or (rust_gate_kv and not accelerated):
         raise ValueError("Rust gate and K/V projections require accelerated=True")
     if type(retain_prefill) is not bool or (retain_prefill and not accelerated):
@@ -451,6 +456,7 @@ def decoder(
                 retain_prefill,
                 screen_bits,
                 rust_gate_kv,
+                rust_ple,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")

@@ -137,6 +137,8 @@ def _functions(context, index):
             "ph_down",
             "pw_up",
             "pw_down",
+            "ple_grams",
+            "ple_residual",
             "ph_restore",
             "pw_restore",
             *(
