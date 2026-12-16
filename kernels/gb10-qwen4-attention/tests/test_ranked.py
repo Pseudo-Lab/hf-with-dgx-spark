@@ -147,3 +147,41 @@ def test_sparse_guard(kernel, gb10, same):
     # The guarded path must keep the NaN payloads of the full read.
     full = kernel.causal.attend(q, k, v, positions, needed)
     same(full, kernel.causal.attend(q, k, v, positions, needed, unsafe=buf.unsafe))
+
+
+@pytest.mark.parametrize("cap", [4096, 8192, 16384, 32768])
+@torch.inference_mode()
+def test_all_index_dots(kernel, gb10, same, cap):
+    q = bf(16, 1, 4, 128)
+    k = bf(1, cap // 4, 128)
+    full = k.transpose(-1, -2).float().unsqueeze(1)
+    expected = torch.cat([row[None].float() @ full for row in q]).view(16, 4, -1)
+    for d in (*range(1, 9), 16):
+        same(kernel.ranking.scores(q[:d], k), expected[:d])
+
+
+@torch.inference_mode()
+def test_top512_cancellation(kernel, gb10, same):
+    """The last admitted group must not depend on the number of proposals."""
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import (
+        select_compression_indices,
+    )
+
+    q = bf(4, 1, 4, 128).zero_()
+    q[:, :, 0, [0, 1, 16]] = 1
+    k = bf(1, 8192, 128).zero_()
+    k[:, :511, 0] = 1
+    k[:, 511, 0] = 2.0**-26
+    k[:, 512, [0, 1, 16]] = k.new_tensor([1.0, 2.0**-25, -1.0])
+    pos = torch.arange(2051, 2055, device=q.device)
+    dots = kernel.ranking.scores(q, k)
+    same(dots[:, 0, 512], torch.full((4,), 2.0**-25, device=q.device))
+    chosen = kernel.causal.selection(q, k, pos)
+    for j in range(4):
+        n = 2052 + j
+        mat = k[:, : (n + 3) // 4].transpose(-1, -2).float().unsqueeze(1)
+        scores = (q[j : j + 1].float() @ mat).relu().sum(-2) / math.sqrt(128)
+        counts = torch.arange(n + 1, device=q.device)[None]
+        ids = select_compression_indices(scores, counts, 2048, 4)
+        same(chosen[j, :n], kernel.qsa._selection_mask(ids, n).flatten())
+    assert chosen[:, 2048:2052].all() and not chosen[:, 2044:2048].any()
