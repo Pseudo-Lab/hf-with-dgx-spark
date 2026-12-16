@@ -77,6 +77,7 @@ python -IB docs/check_hf_layer.py --model "$CKPT" --out "$NEW_RECORD" --git
 
 | 기여 후보 | 가장 작은 검토 단위 |
 | --- | --- |
+| [SDK 버전 표기](hf-kernel-builder-variant.md) | CLI가 디렉터리의 점 표기와 Nix의 밑줄 표기를 같은 빌드로 연결하는지 확인한다. |
 | [아키텍처 명칭](hf-kernel-builder-archs.md) | 문서 예시를 파서와 맞추거나 별칭을 허용하는 두 대안을 구분한다. |
 | [비트 검사](hf-benchmark-bits.md) | 기존 허용오차 비교는 두고 원시 비트 비교를 선택 사항으로 제공한다. |
 | [측정 파일 호환성](hf-benchmark-reader.md) | 로컬과 Hub에서 저장한 JSONL의 파라미터·하드웨어 정보를 똑같이 읽는다. |
