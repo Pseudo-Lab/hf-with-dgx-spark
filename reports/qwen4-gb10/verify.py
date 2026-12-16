@@ -83,6 +83,7 @@ CHECKS = (
     (BASE.parent / "experiments/krew-oxide-gated", "community_audit.py", "--git"),
     (BASE.parent / "experiments/krew-oxide-gated", "test_community.py", None),
     (LOWBIT, "rust_check.py", "--git", "--experts"),
+    (LOWBIT, "rust_check.py", "--git", "--wide"),
 )
 
 

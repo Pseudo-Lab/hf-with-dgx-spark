@@ -22,6 +22,7 @@ import rust_check as rust
 RUST = (
     "rust",
     "expert",
+    "wide",
 )
 CHECKED = ("lossless-plus", *RUST)
 TASKS = ("all", "kmmlu", "ko", "en")
