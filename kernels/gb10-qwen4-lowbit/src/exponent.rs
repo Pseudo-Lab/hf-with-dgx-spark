@@ -261,6 +261,21 @@ pub(super) struct Data {
     pub(super) side: *const u32,
 }
 
+// SAFETY: The vector layout interleaves the first two planes per
+// lane. Both 96-word half tiles and each 416-word row start on an
+// 8-byte boundary. The last, scalar plane stays at word 64.
+#[inline(always)]
+unsafe fn code_pair(p: *const u32, off: u32) -> [u32; 2] {
+    let x: u32;
+    let y: u32;
+    asm!("ld.global.v2.u32 {{{x},{y}}}, [{addr}];",
+        addr = in(reg64) p.add(off as usize),
+        x = out(reg32) x,
+        y = out(reg32) y,
+        options(readonly, nostack));
+    [x, y]
+}
+
 impl Data {
     // Keep the four K16 steps explicit. The medium grouped path alternates
     // three accumulators and uses a loop over two half tiles to save registers.
@@ -274,11 +289,11 @@ impl Data {
         prefetch: bool,
         body: impl FnMut(u32, [u32; 4]),
     ) {
-        self.read::<false, false>(g, lane, wide, prefetch, body)
+        self.read::<false, false, false>(g, lane, wide, prefetch, body)
     }
 
     #[inline(always)]
-    unsafe fn read<const ZIP: bool, const NIBBLES: bool>(
+    unsafe fn read<const ZIP: bool, const VECTOR: bool, const NIBBLES: bool>(
         self,
         g: u32,
         lane: u32,
@@ -310,17 +325,31 @@ impl Data {
             ($outer:expr) => {{
                 let h: u32 = $outer;
                 let p = ptr + h * 96;
+                // Four consecutive sign/fraction words per lane, always
+                // 16-byte aligned. Load a whole half tile before decoding.
+                let low = g * 512 + h * 256 + lane * 4;
+                let first = if VECTOR {
+                    super::vector(self.low, low)
+                } else {
+                    [0; 4]
+                };
+                let second = if VECTOR {
+                    super::vector(self.low, low + 128)
+                } else {
+                    [0; 4]
+                };
+                let head = if VECTOR {
+                    code_pair(self.high, p + lane)
+                } else {
+                    [ld(self.high, p), ld(self.high, p + 32)]
+                };
                 let mut direct = [0u32; 8];
                 if prefetch && raw >= LITERAL {
                     for i in 0..8 {
                         direct[i as usize] = ld(self.side, (raw & 0x00ffffff) * 16 + h * 8 + i);
                     }
                 }
-                let codes = [
-                    ld(self.high, p),
-                    ld(self.high, p + 32),
-                    ld(self.high, p + 64),
-                ];
+                let codes = [head[0], head[1], ld(self.high, p + 64)];
                 macro_rules! step {
                     ($inner:literal) => {{
                         let s: u32 = $inner;
@@ -337,7 +366,14 @@ impl Data {
                             } else {
                                 ld(self.side, (raw & 0x00ffffff) * 16 + i)
                             };
-                            let pair = interleave(ld(self.low, g * 512 + i * 32 + lane), ex);
+                            let lo = if !VECTOR {
+                                ld(self.low, g * 512 + i * 32 + lane)
+                            } else if s < 2 {
+                                first[((s * 2 + half) % 4) as usize]
+                            } else {
+                                second[((s * 2 + half) % 4) as usize]
+                            };
+                            let pair = interleave(lo, ex);
                             w[half as usize] = pair[0];
                             w[half as usize + 2] = pair[1];
                         }
@@ -362,7 +398,7 @@ impl Data {
 }
 
 #[inline(always)]
-unsafe fn unpack<const ZIP: bool>(
+unsafe fn unpack<const ZIP: bool, const VECTOR: bool>(
     low: *const u32,
     high: *const u32,
     side: *const u32,
@@ -370,7 +406,7 @@ unsafe fn unpack<const ZIP: bool>(
 ) {
     let (g, lane, origin, k) = position();
     let data = Data { low, high, side };
-    data.read::<ZIP, false>(g, lane, false, false, |j, w| {
+    data.read::<ZIP, VECTOR, false>(g, lane, false, false, |j, w| {
         for half in 0..2 {
             let addr = raw.add((origin + j * 8 + half * (k * 4)) as usize);
             *addr = w[half as usize];
@@ -380,7 +416,7 @@ unsafe fn unpack<const ZIP: bool>(
 }
 
 macro_rules! restore {
-    ($name:ident,$zip:literal) => {
+    ($name:ident,$zip:literal,$vector:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             low: *const u32,
@@ -388,17 +424,18 @@ macro_rules! restore {
             side: *const u32,
             raw: *mut u32,
         ) {
-            unpack::<$zip>(low, high, side, raw);
+            unpack::<$zip, $vector>(low, high, side, raw);
         }
     };
 }
-restore!(exp_restore, false);
-restore!(zip_restore, true);
+restore!(exp_restore, false, false);
+restore!(zip_restore, true, false);
+restore!(vzip_restore, true, true);
 
 // A verification block can supply up to eight positions per expert.
 // Unlike grouped prefill, even a single position uses the MMA reduction.
 #[inline(always)]
-unsafe fn project<const ZIP: bool, const K: u32, const M: u32>(
+unsafe fn project<const ZIP: bool, const VECTOR: bool, const K: u32, const M: u32>(
     x: *const u32,
     data: Data,
     labels: *const i32,
@@ -426,7 +463,7 @@ unsafe fn project<const ZIP: bool, const K: u32, const M: u32>(
     let mut acc = [0f32; 4];
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.read::<ZIP, false>(g, lane, true, true, |j, w| {
+        data.read::<ZIP, VECTOR, false>(g, lane, true, true, |j, w| {
             let f = input * (K / 2) + i * 64 + j * 8 + l;
             acc = mma(w, ld(x, f), ld(x, f + 4), acc);
         });
@@ -450,7 +487,7 @@ unsafe fn project<const ZIP: bool, const K: u32, const M: u32>(
 }
 
 macro_rules! projection {
-    ($name:ident,$zip:literal,$k:literal,$m:literal) => {
+    ($name:ident,$zip:literal,$vector:literal,$k:literal,$m:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -460,14 +497,16 @@ macro_rules! projection {
             labels: *const i32,
             y: *mut u16,
         ) {
-            project::<$zip, $k, $m>(x, Data { low, high, side }, labels, y);
+            project::<$zip, $vector, $k, $m>(x, Data { low, high, side }, labels, y);
         }
     };
 }
-projection!(exp_up, false, 2048, 1024);
-projection!(zip_up, true, 2048, 1024);
-projection!(exp_down, false, 512, 2048);
-projection!(zip_down, true, 512, 2048);
+projection!(exp_up, false, false, 2048, 1024);
+projection!(zip_up, true, false, 2048, 1024);
+projection!(vzip_up, true, true, 2048, 1024);
+projection!(exp_down, false, false, 512, 2048);
+projection!(zip_down, true, false, 512, 2048);
+projection!(vzip_down, true, true, 512, 2048);
 
 // Prefill X is a read-only compact copy in sorted expert order.
 // The producer runs in a separate kernel on the same stream. No
@@ -486,7 +525,14 @@ unsafe fn activation<const PAIRED: bool>(x: *const u32, at: u32) -> u32 {
 // Prefill receives a sorted batch. The schedule uses 16, 32 or 64
 // positions and two distinct FP32 accumulation patterns.
 #[inline(always)]
-unsafe fn group<const ZIP: bool, const K: u32, const M: u32, const W: usize, const MED: bool>(
+unsafe fn group<
+    const ZIP: bool,
+    const VECTOR: bool,
+    const K: u32,
+    const M: u32,
+    const W: usize,
+    const MED: bool,
+>(
     x: *const u32,
     data: Data,
     offs: *const u32,
@@ -524,7 +570,7 @@ unsafe fn group<const ZIP: bool, const K: u32, const M: u32, const W: usize, con
         // Paired prefill unrolls both halves only for the largest jobs.
         // Prefetch literal words before the MMA loop except in short
         // up projections. Keep the original non-paired path identical.
-        data.read::<ZIP, ZIP>(
+        data.read::<ZIP, VECTOR, ZIP>(
             g,
             lane,
             if ZIP {
@@ -613,7 +659,7 @@ unsafe fn reduce4(x: f32, lane: u32) -> f32 {
 // A prefill expert with exactly one token uses a different GB10 GEMV.
 // Preserve its lane-wise FP32 products, serial order and halving tree.
 #[inline(always)]
-unsafe fn singleton<const ZIP: bool, const K: u32, const M: u32>(
+unsafe fn singleton<const ZIP: bool, const VECTOR: bool, const K: u32, const M: u32>(
     x: *const u32,
     data: Data,
     offs: *const u32,
@@ -635,7 +681,7 @@ unsafe fn singleton<const ZIP: bool, const K: u32, const M: u32>(
     let mut down = [[0f32; 8]; 2];
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.read::<ZIP, false>(g, lane, false, false, |j, w| {
+        data.read::<ZIP, VECTOR, false>(g, lane, false, false, |j, w| {
             let f = start * (K / 2) + i * 64 + j * 8 + l;
             for h in 0..2 {
                 let mut dot = 0f32;
@@ -694,7 +740,7 @@ unsafe fn singleton<const ZIP: bool, const K: u32, const M: u32>(
 }
 
 macro_rules! prefill {
-    ($name:ident,$zip:literal,$k:literal,$m:literal,$w:literal,$med:literal) => {
+    ($name:ident,$zip:literal,$vector:literal,$k:literal,$m:literal,$w:literal,$med:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -707,26 +753,34 @@ macro_rules! prefill {
         ) {
             let data = Data { low, high, side };
             if $w == 0 {
-                singleton::<$zip, $k, $m>(x, data, offs, labels, y);
+                singleton::<$zip, $vector, $k, $m>(x, data, offs, labels, y);
             } else {
-                group::<$zip, $k, $m, $w, $med>(x, data, offs, labels, y);
+                group::<$zip, $vector, $k, $m, $w, $med>(x, data, offs, labels, y);
             }
         }
     };
 }
-prefill!(exp_one_up, false, 2048, 1024, 0, false);
-prefill!(zip_one_up, true, 2048, 1024, 0, false);
-prefill!(exp_one_down, false, 512, 2048, 0, false);
-prefill!(zip_one_down, true, 512, 2048, 0, false);
-prefill!(exp_short_up, false, 2048, 1024, 2, false);
-prefill!(zip_short_up, true, 2048, 1024, 2, false);
-prefill!(exp_short_down, false, 512, 2048, 2, false);
-prefill!(zip_short_down, true, 512, 2048, 2, false);
-prefill!(exp_mid_up, false, 2048, 1024, 4, true);
-prefill!(zip_mid_up, true, 2048, 1024, 4, true);
-prefill!(exp_mid_down, false, 512, 2048, 4, true);
-prefill!(zip_mid_down, true, 512, 2048, 4, true);
-prefill!(exp_long_up, false, 2048, 1024, 8, false);
-prefill!(zip_long_up, true, 2048, 1024, 8, false);
-prefill!(exp_long_down, false, 512, 2048, 8, false);
-prefill!(zip_long_down, true, 512, 2048, 8, false);
+prefill!(exp_one_up, false, false, 2048, 1024, 0, false);
+prefill!(zip_one_up, true, false, 2048, 1024, 0, false);
+prefill!(vzip_one_up, true, true, 2048, 1024, 0, false);
+prefill!(exp_one_down, false, false, 512, 2048, 0, false);
+prefill!(zip_one_down, true, false, 512, 2048, 0, false);
+prefill!(vzip_one_down, true, true, 512, 2048, 0, false);
+prefill!(exp_short_up, false, false, 2048, 1024, 2, false);
+prefill!(zip_short_up, true, false, 2048, 1024, 2, false);
+prefill!(vzip_short_up, true, true, 2048, 1024, 2, false);
+prefill!(exp_short_down, false, false, 512, 2048, 2, false);
+prefill!(zip_short_down, true, false, 512, 2048, 2, false);
+prefill!(vzip_short_down, true, true, 512, 2048, 2, false);
+prefill!(exp_mid_up, false, false, 2048, 1024, 4, true);
+prefill!(zip_mid_up, true, false, 2048, 1024, 4, true);
+prefill!(vzip_mid_up, true, true, 2048, 1024, 4, true);
+prefill!(exp_mid_down, false, false, 512, 2048, 4, true);
+prefill!(zip_mid_down, true, false, 512, 2048, 4, true);
+prefill!(vzip_mid_down, true, true, 512, 2048, 4, true);
+prefill!(exp_long_up, false, false, 2048, 1024, 8, false);
+prefill!(zip_long_up, true, false, 2048, 1024, 8, false);
+prefill!(vzip_long_up, true, true, 2048, 1024, 8, false);
+prefill!(exp_long_down, false, false, 512, 2048, 8, false);
+prefill!(zip_long_down, true, false, 512, 2048, 8, false);
+prefill!(vzip_long_down, true, true, 512, 2048, 8, false);

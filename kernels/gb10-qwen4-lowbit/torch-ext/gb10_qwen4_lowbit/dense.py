@@ -277,6 +277,7 @@ def prepare_(
     *,
     rust_experts=False,
     rust_paired_experts=False,
+    rust_vector_experts=False,
     rust_qkv=False,
     rust_attn_proj=False,
 ):
@@ -311,7 +312,10 @@ def prepare_(
         if rust_attn_proj:
             extras = qkv.select_extra(model, qkv_ops[0].packed.low.device)
     interleave_experts_(
-        model, rust_experts=rust_experts, rust_paired_experts=rust_paired_experts
+        model,
+        rust_experts=rust_experts,
+        rust_paired_experts=rust_paired_experts,
+        rust_vector_experts=rust_vector_experts,
     )
     if rust_qkv or rust_attn_proj:
         qkv.convert(qkv_ops, binding)

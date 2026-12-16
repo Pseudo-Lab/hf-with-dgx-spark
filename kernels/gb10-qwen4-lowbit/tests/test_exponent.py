@@ -112,7 +112,10 @@ def test_paired_exponent_storage(gb10, same, k):
     exp, binding = load(gb10, a.device)
     with pytest.raises(ValueError, match="boolean"):
         exp.Exponents(a, binding, paired=1)
+    with pytest.raises(ValueError, match="boolean"):
+        exp.Exponents(a, binding, vectorized=1)
     empty = exp.Exponents(a, binding, paired=True)
+    assert not empty.vectorized
     assert empty.paired and empty.high.shape == (a.numel() // 4096, 416)
     assert empty.nbytes * 32 == 45 * a.numel() and empty.literals.numel() == 0
     with pytest.raises(ValueError, match="original"):
@@ -124,6 +127,23 @@ def test_paired_exponent_storage(gb10, same, k):
     for raw in (a, b, c):
         obj = exp.Exponents(raw, binding, paired=True)
         lo, hi, side, pairs = components(raw, paired=True)
+        vector = exp.Exponents(raw, binding, vectorized=True)
+        assert vector.paired and vector.vectorized
+        assert vector.overflow_pairs == pairs
+        assert vector.nbytes == obj.nbytes
+        assert vector.low.shape == (raw.numel() // 512, 32, 4)
+        with pytest.raises(ValueError, match="scalar"):
+            vector._interleave()
+        same(vector.low.transpose(1, 2).reshape_as(obj.low), obj.low)
+        same(vector.high[:, 384:], obj.high[:, 384:])
+        orig = obj.high[:, :384].view(-1, 4, 96)
+        twin = vector.high[:, :384].view_as(orig)
+        same(twin[:, :, :64:2], orig[:, :, :32])
+        same(twin[:, :, 1:64:2], orig[:, :, 32:64])
+        same(twin[:, :, 64:], orig[:, :, 64:])
+        same(vector.literals, obj.literals)
+        same(vector.restore(), raw)
+        same(gb10.kernels.unpack(vector), raw)
         assert pairs == obj.overflow_pairs
         for v, t in zip((lo, hi, side), obj.buffers(), strict=True):
             same(t.view(v.dtype).reshape_as(v), v)
@@ -332,3 +352,9 @@ def test_nibble_prefix():
             for j in range(5):
                 entering = rank + (mask & ((1 << j) - 1)).bit_count()
                 assert (pointer >> (4 * j)) & 15 == entering
+
+
+def test_vector_qualification(gb10):
+    device = torch.device("cuda", torch.cuda.current_device())
+    exp, binding = load(gb10, device)
+    assert exp.qualify(device, vectorized=True) == binding

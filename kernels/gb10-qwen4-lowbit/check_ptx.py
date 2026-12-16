@@ -70,6 +70,9 @@ EXPECTED = {
         "zip_restore": 4,
         "zip_up": 6,
         "zip_down": 6,
+        "vzip_restore": 4,
+        "vzip_up": 6,
+        "vzip_down": 6,
         "attn_out_shared": 5,
         **{f"qkv_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
         **{f"attn_out_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
@@ -79,7 +82,7 @@ EXPECTED = {
         "exp_down": 6,
         **{
             f"{family}_{mode}_{which}": 7
-            for family in ("exp", "zip")
+            for family in ("exp", "zip", "vzip")
             for mode in ("one", "short", "mid", "long")
             for which in ("up", "down")
         },

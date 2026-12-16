@@ -175,9 +175,11 @@ def exponent_cases(low, context, index):
         raw[0, 0, ::16] = 0.0
         raw[0, -1, -1] = -0.0
         raw[0, 1, 7::128] = 1.0
-        for paired in (False, True):
-            obj = mod.Exponents(raw.cuda(), binding, paired=paired)
-            if paired:
+        for paired, vectorized in ((False, False), (True, False), (True, True)):
+            obj = mod.Exponents(
+                raw.cuda(), binding, paired=paired, vectorized=vectorized
+            )
+            if vectorized:
                 weights.append(obj)
             labels = torch.zeros((1, 8), dtype=torch.long, device="cpu").cuda()
             obj.project(tensor(1 if k == 2048 else 8, k), labels)

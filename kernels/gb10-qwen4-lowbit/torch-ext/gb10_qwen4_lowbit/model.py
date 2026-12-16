@@ -272,13 +272,19 @@ def bf16_prefill(model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def interleave_experts_(model, *, rust_experts=False, rust_paired_experts=False):
+def interleave_experts_(
+    model, *, rust_experts=False, rust_paired_experts=False, rust_vector_experts=False
+):
     """Convert low-bit experts to warp order after saving the portable cache."""
     layers = [mod for mod in model.modules() if type(mod) is PackedExperts]
     if model.training or len(layers) != 40:
         raise ValueError("Use all 40 packed Qwen4 decoder blocks in eval mode")
-    if type(rust_experts) is not bool or type(rust_paired_experts) is not bool:
+    if not all(
+        type(value) is bool
+        for value in (rust_experts, rust_paired_experts, rust_vector_experts)
+    ):
         raise ValueError("Use a boolean Rust expert selection")
+    rust_paired_experts = rust_paired_experts or rust_vector_experts
     rust_experts = rust_experts or rust_paired_experts
     if rust_experts:
         from . import exponent
@@ -289,7 +295,11 @@ def interleave_experts_(model, *, rust_experts=False, rust_paired_experts=False)
             for w, shape in zip((layer.up, layer.down), PROJECTIONS, strict=True)
         ):
             raise ValueError("Rust experts require all original BF16 values")
-        binding = exponent.qualify(layers[0].up.low.device, paired=rust_paired_experts)
+        binding = exponent.qualify(
+            layers[0].up.low.device,
+            paired=rust_paired_experts,
+            vectorized=rust_vector_experts,
+        )
     for layer in layers:
         if layer._storage != layer._signature():
             raise ValueError("Use the original packed expert layout")
@@ -313,7 +323,10 @@ def interleave_experts_(model, *, rust_experts=False, rust_paired_experts=False)
                     layer,
                     attr,
                     exponent.Exponents(
-                        ops.unpack(w), binding, paired=rust_paired_experts
+                        ops.unpack(w),
+                        binding,
+                        paired=rust_paired_experts,
+                        vectorized=rust_vector_experts,
                     ),
                 )
             else:

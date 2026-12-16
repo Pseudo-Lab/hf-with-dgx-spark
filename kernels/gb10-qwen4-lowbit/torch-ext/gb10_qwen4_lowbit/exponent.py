@@ -2,8 +2,8 @@
 
 Keep every BF16 sign and fraction. Exponents use three bits plus
 32 escape bits per 64 weights, and an optional full exponent table.
-Optional paired experts share one word per 128 values. Neither
-representation is written to the portable cache.
+Paired experts share one word per 128 values. Vector loads reorder
+those words once. These layouts never enter the portable cache.
 """
 
 from functools import cache
@@ -19,11 +19,14 @@ NAMES = (
     "zip_restore",
     "zip_up",
     "zip_down",
+    "vzip_restore",
+    "vzip_up",
+    "vzip_down",
     "exp_up",
     "exp_down",
     *(
         f"{family}_{size}_{side}"
-        for family in ("exp", "zip")
+        for family in ("exp", "zip", "vzip")
         for size in ("one", "short", "mid", "long")
         for side in ("up", "down")
     ),
@@ -92,13 +95,15 @@ class Tiles(torch.nn.Module):
 class Exponents(Tiles):
     """Expert-only projections. Other row layouts use their own dispatch."""
 
-    def __init__(self, raw, binding, *, paired=False):
-        if type(paired) is not bool:
+    def __init__(self, raw, binding, *, paired=False, vectorized=False):
+        if type(paired) is not bool or type(vectorized) is not bool:
             raise ValueError("Expected a boolean paired layout")
         super().__init__(raw, binding)
         self.overflow_pairs = 0
-        if paired:
+        if paired or vectorized:
             self._join()
+            if vectorized:
+                self._interleave()
             if not torch.equal(raw.view(torch.int16), self.restore().view(torch.int16)):
                 raise RuntimeError("Paired exponent packing changed BF16 bits")
 
@@ -107,7 +112,26 @@ class Exponents(Tiles):
         return self.high.size(-1) == 416
 
     @property
+    def vectorized(self):
+        return self.low.ndim == 3
+
+    def _interleave(self):
+        if not self.paired or self.vectorized:
+            raise ValueError("Expected scalar paired exponent planes")
+        # Each consecutive group of four words occupies one 16-byte
+        # transaction per lane. The four 96-word blocks in a pair of
+        # tiles each have two interleaved planes and one scalar plane.
+        self.low = self.low.view(-1, 4, 32).transpose(1, 2).contiguous()
+        high = self.high.clone()
+        dst = high[:, :384].view(-1, 4, 3, 32)
+        src = self.high[:, :384].view_as(dst)
+        dst[:, :, :2].copy_(src[:, :, :2].transpose(-2, -1).reshape(-1, 4, 2, 32))
+        self.high = high
+
+    @property
     def _family(self):
+        if self.vectorized:
+            return "vzip"
         return "zip" if self.paired else "exp"
 
     def _join(self):
@@ -151,7 +175,7 @@ class Exponents(Tiles):
         if not self.paired:
             return super().restore()
         raw = self.low.new_empty(self.shape, dtype=torch.bfloat16)
-        self._tile("zip_restore", self.low, self.high, self.literals, raw)
+        self._tile(f"{self._family}_restore", self.low, self.high, self.literals, raw)
         return raw
 
     def reference(self, start=0, end=None):
@@ -211,7 +235,9 @@ class Exponents(Tiles):
             ):
                 raise ValueError("Invalid internal expert slots")
         out = self._output(x, n)
-        if self.paired:
+        if self.vectorized:
+            warps = 8
+        elif self.paired:
             warps = 2 if self.suffix == "up" else 4
         else:
             warps = 4 if self.suffix == "up" else 8
@@ -269,7 +295,7 @@ class Exponents(Tiles):
 
 @cache
 @torch.inference_mode()
-def _check(context, device, paired):
+def _check(context, device, paired, vectorized):
     """Once per context. Exercise all grouped reduction boundaries and MMA."""
     from . import front, kernels
 
@@ -292,7 +318,7 @@ def _check(context, device, paired):
         raw = values(len(counts), m, k) * 0.03125
         raw[::3, 0].zero_()
         raw[0, 1, ::4] *= 2**24
-        weights = Exponents(raw, binding, paired=paired)
+        weights = Exponents(raw, binding, paired=paired, vectorized=vectorized)
         x = values(labels.numel(), k)
         equal(
             weights.grouped(x, plan),
@@ -311,7 +337,7 @@ def _check(context, device, paired):
     return binding
 
 
-def qualify(device, *, paired=False):
+def qualify(device, *, paired=False, vectorized=False):
     from cuda.bindings import driver as cu
 
     from . import front
@@ -321,4 +347,4 @@ def qualify(device, *, paired=False):
     status, ctx = cu.cuCtxGetCurrent()
     if status != cu.CUresult.CUDA_SUCCESS or not int(ctx):
         raise RuntimeError("Missing GB10 context")
-    return _check(int(ctx), device, paired)
+    return _check(int(ctx), device, paired or vectorized, vectorized)
