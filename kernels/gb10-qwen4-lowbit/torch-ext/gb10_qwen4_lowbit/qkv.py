@@ -1,7 +1,7 @@
-"""One lossless layout for the thirty linear-attention QKV projections.
+"""Lossless attention projections for the single-position Qwen4 decoder.
 
 Preserve the single-position GEMV's sixteen accumulation lanes. A warp
-reads two 1024-column segments with the existing exponent decoder. The
+reads two or four 1024-column segments with the existing exponent decoder. The
 permutation below is applied once, before packing, never per token.
 """
 
@@ -19,30 +19,46 @@ VECTOR = (
     14,
     16,
 )
-NAMES = tuple(f"qkv_d{d}" for d in WARPS)
 
-# A pair of rows owns two K=1024 segments. Split columns into the
-# decoder's eight groups, four weight pairs, two sides, and 16 lanes.
-_AXES = (2, 2, 8, 2, 2, 2, 4, 4)
+INPUT_WARPS = {1: 8, 2: 1, 4: 4, 6: 8, 8: 8, 10: 2, 12: 1, 14: 1, 16: 8}
+OUTPUT_WARPS = {1: 2, 2: 4, 4: 1, 6: 8, 8: 1, 10: 4, 12: 4, 14: 8, 16: 8}
+NAMES = tuple(
+    f"{prefix}_d{d}" for prefix in ("qkv", "attn_in", "attn_out") for d in WARPS
+)
+# Each projection is still a separate linear operator for unmodified
+# prompt inference. Only blocks of 1..16 independent GEMVs share inputs.
+EXTRA = {
+    "in_proj_z": (2, 2048, 2048),
+    "out_proj": (1, 2048, 4096),
+    "q_proj": (4, 2048, 2048),
+    "o_proj": (1, 2048, 4096),
+}
+
+# A pair of rows owns K/1024 tiles. The remaining axes are independent
+# of K. The last transpose matches the warp layout in exponent::Data.
 _ORDER = (0, 2, 5, 1, 7, 3, 4, 8, 6)
 _INVERSE = tuple(_ORDER.index(i) for i in range(len(_ORDER)))
 
 
+def _axes(k):
+    return 2, k // 1024, 8, 2, 2, 2, 4, 4
+
+
 def _shuffle(raw):
-    permuted = raw.view(-1, *_AXES).permute(_ORDER).contiguous()
+    permuted = raw.view(-1, *_axes(raw.size(-1))).permute(_ORDER).contiguous()
     return permuted.view(-1, 16, 16, 128).transpose(1, 2).contiguous()
 
 
-def _undo(raw):
-    shape = tuple(_AXES[i - 1] for i in _ORDER[1:])
+def _undo(raw, k=K):
+    axes = _axes(k)
+    shape = tuple(axes[i - 1] for i in _ORDER[1:])
     flat = raw.view(-1, 16, 16, 128).transpose(1, 2).contiguous()
-    return flat.view(-1, *shape).permute(_INVERSE).contiguous().view(-1, K)
+    return flat.view(-1, *shape).permute(_INVERSE).contiguous().view(-1, k)
 
 
-class QKV(torch.nn.Module):
+class _Matrix(torch.nn.Module):
     bits = 11
     group = 64
-    shape = (4, 2048, K)
 
     def __init__(self, raw, binding):
         super().__init__()
@@ -54,11 +70,11 @@ class QKV(torch.nn.Module):
             and not raw.is_neg()
             and raw.device.index == torch.cuda.current_device()
         ):
-            raise ValueError("Expected a contiguous BF16 QKV matrix on GB10")
-        self.tiles = exponent.Exponents(_shuffle(raw).view(-1, 1024, K), binding)
+            raise ValueError("Expected a contiguous BF16 attention matrix on GB10")
+        self.tiles = exponent.Tiles(_shuffle(raw).view(-1, 1024, K), binding)
         self.eval()
         if not torch.equal(self.restore().view(torch.int16), raw.view(torch.int16)):
-            raise RuntimeError("QKV conversion changed raw BF16 bits")
+            raise RuntimeError("Attention conversion changed raw BF16 bits")
 
     @property
     def low(self):
@@ -69,7 +85,30 @@ class QKV(torch.nn.Module):
         return self.tiles.nbytes
 
     def restore(self):
-        return _undo(self.tiles.restore()).view(self.shape)
+        return _undo(self.tiles.restore(), self.shape[-1]).view(self.shape)
+
+    def _check_input(self, x):
+        k = self.shape[-1]
+        if not (
+            x.is_contiguous()
+            and not x.is_neg()
+            and x.device == self.low.device
+            and x.device.index == torch.cuda.current_device()
+            and x.dtype == torch.bfloat16
+            and x.ndim >= 1
+            and x.size(-1) == k
+            and k <= x.numel() <= 16 * k
+        ):
+            raise ValueError("Expected 1 to 16 BF16 rows on the weight device")
+        return x.view(-1, k)
+
+    def linear(self, x):
+        out = self._project(self._check_input(x))
+        return out.view(*x.shape[:-1], self.shape[0] * self.shape[1])
+
+
+class QKV(_Matrix):
+    shape = (4, 2048, K)
 
     def _project(self, x):
         from .pairs import _pack_words
@@ -95,25 +134,66 @@ class QKV(torch.nn.Module):
         )
         return out[:n]
 
-    def linear(self, x):
-        if not (
-            x.is_contiguous()
-            and not x.is_neg()
-            and x.device == self.low.device
-            and x.device.index == torch.cuda.current_device()
-            and x.dtype == torch.bfloat16
-            and x.ndim >= 1
-            and x.size(-1) == K
-            and K <= x.numel() <= 16 * K
-        ):
-            raise ValueError("Expected 1 to 16 BF16 QKV rows on the weight device")
-        out = self._project(x.view(-1, K))
-        return out.view(*x.shape[:-1], M)
+
+class Projection(_Matrix):
+    """Sparse queries, linear gates, and both attention output matrices."""
+
+    def __init__(self, raw, binding):
+        if tuple(raw.shape) not in EXTRA.values():
+            raise ValueError("Unexpected projection shape")
+        self.shape = tuple(raw.shape)
+        super().__init__(raw, binding)
+
+    def _project(self, x):
+        return _apply(x, self)[0]
+
+
+def _apply(x, first, second=None):
+    from .pairs import _pack_words
+
+    n, k = x.shape
+    width = next(d for d in WARPS if n <= d)
+    inputs = k == K
+    warps = (INPUT_WARPS if inputs else OUTPUT_WARPS)[width]
+    size = 8 if width >= 6 else 2
+    packed = x if n == 1 else _pack_words(x, n, k, width, size)
+    m = first.shape[0] * first.shape[1]
+    rows = (m, 4096) if second is not None else (m,)
+    y = x.new_empty((sum(rows) * width,))
+    data = first.tiles
+    args = (data.low, data.high, data.literals)
+    if inputs:
+        gate = data if second is None else second.tiles
+        args += (gate.low, gate.high, gate.literals)
+    prefix = "attn_in" if inputs else "attn_out"
+    _, functions, launch = data.binding
+    launch(
+        functions[f"{prefix}_d{width}"],
+        sum(rows) // (2 * warps),
+        32 * warps,
+        packed,
+        *args,
+        y,
+    )
+    parts = y.split([d * width for d in rows])
+    return tuple(t.view(width, d)[:n] for t, d in zip(parts, rows, strict=True))
+
+
+def joint(x, qkv, gate):
+    if not (
+        type(qkv) is QKV
+        and type(gate) is Projection
+        and gate.shape == EXTRA["in_proj_z"]
+        and gate.low.device == qkv.low.device
+    ):
+        raise ValueError("Expected the linear-attention QKV and Z matrices")
+    a, b = _apply(qkv._check_input(x), qkv, gate)
+    return a.view(*x.shape[:-1], M), b.view(*x.shape[:-1], 4096)
 
 
 @cache
 @torch.inference_mode()
-def _check(context, device):
+def _check(context, device, projections=False):
     from . import front
 
     binding = (*front._functions(context, device.index), front._launch)
@@ -135,10 +215,40 @@ def _check(context, device):
             expected[:length].view(torch.int16), result.view(torch.int16)
         ):
             raise RuntimeError("CUDA Rust QKV changed BF16 GEMV")
+    if projections:
+        _qualify_extra(device, rng, binding, obj, expected, x)
     return binding
 
 
-def qualify(device):
+def _qualify_extra(device, rng, binding, qkv, expected, x):
+    for kind in ("in_proj_z", "q_proj", "out_proj"):
+        shape = EXTRA[kind]
+        raw = torch.randn(shape, device=device, dtype=x.dtype, generator=rng) / 32
+        raw[:, 0].zero_()
+        raw[0, 1, 5::128] *= 2**18
+        packed = Projection(raw, binding)
+        k = shape[-1]
+        z = (
+            x
+            if k == K
+            else torch.randn(16, k, device=device, dtype=x.dtype, generator=rng)
+        )
+        target = torch.cat(
+            [torch.nn.functional.linear(t, raw.view(-1, k)) for t in z.split(1)]
+        )
+        for n in range(1, 17):
+            cases = [(packed.linear(z[:n]), target[:n])]
+            if kind == "in_proj_z":
+                a, b = joint(x[:n], qkv, packed)
+                cases.extend([(a, expected[:n]), (b, target[:n])])
+            for actual, original in cases:
+                if not torch.equal(
+                    actual.view(torch.int16), original.view(torch.int16)
+                ):
+                    raise RuntimeError(f"Rust {kind} changed BF16 GEMV at width {n}")
+
+
+def qualify(device, *, projections=False):
     from cuda.bindings import driver as cu
 
     from . import front
@@ -148,10 +258,10 @@ def qualify(device):
     status, ctx = cu.cuCtxGetCurrent()
     if status != cu.CUresult.CUDA_SUCCESS or not int(ctx):
         raise RuntimeError("Missing GB10 context")
-    return _check(int(ctx), device)
+    return _check(int(ctx), device, projections)
 
 
-def select(model):
+def select(model, *, projections=False):
     from . import dense
 
     ops = [
@@ -168,12 +278,39 @@ def select(model):
         for op in ops
     ):
         raise ValueError("Use 30 lossless Qwen4 QKV projections before conversion")
-    return ops, qualify(ops[0].packed.low.device)
+    dev = ops[0].packed.low.device
+    return ops, qualify(dev, projections=projections)
 
 
-def convert(ops, binding):
+def select_extra(model, device):
+    from collections import Counter
+
+    from . import dense
+
+    selected = []
+    counts = Counter()
+    for owner, attr in dense.targets(model, "extended"):
+        if attr not in EXTRA:
+            continue
+        op = getattr(owner, attr)
+        if not (
+            type(op) is dense.PackedLinear
+            and op.packed.bits == 12
+            and op.packed.shape == EXTRA[attr]
+            and op._signature() == op._storage
+            and op.packed.low.device == device
+        ):
+            raise ValueError(f"Expected a lossless {attr} projection")
+        counts[attr] += 1
+        selected.append(op)
+    if counts != {"in_proj_z": 30, "out_proj": 30, "q_proj": 10, "o_proj": 10}:
+        raise ValueError("Expected all Qwen4 attention projections")
+    return selected
+
+
+def convert(ops, binding, layout=QKV):
     from .kernels import unpack
 
     for op in ops:
-        op.packed = QKV(unpack(op.packed), binding)
+        op.packed = layout(unpack(op.packed), binding)
         op._storage = op._signature()

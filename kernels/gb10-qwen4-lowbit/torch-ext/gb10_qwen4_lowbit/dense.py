@@ -272,7 +272,7 @@ def interleave_(model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def prepare_(model, *, rust_experts=False, rust_qkv=False):
+def prepare_(model, *, rust_experts=False, rust_qkv=False, rust_attn_proj=False):
     """Interleave an extended, already-packed checkpoint before graph capture."""
     from . import fragments, loss_frag
     from .model import interleave_experts_
@@ -295,15 +295,19 @@ def prepare_(model, *, rust_experts=False, rust_qkv=False):
             selected.append(op)
     if len(selected) != 162:
         raise ValueError("Expected 81 pairs of hyper-connection projections")
-    if type(rust_qkv) is not bool:
-        raise ValueError("Use a boolean Rust QKV selection")
-    if rust_qkv:
+    if type(rust_qkv) is not bool or type(rust_attn_proj) is not bool:
+        raise ValueError("Use boolean Rust projection selections")
+    if rust_qkv or rust_attn_proj:
         from . import qkv
 
-        qkv_ops, binding = qkv.select(model)
+        qkv_ops, binding = qkv.select(model, projections=rust_attn_proj)
+        if rust_attn_proj:
+            extras = qkv.select_extra(model, qkv_ops[0].packed.low.device)
     interleave_experts_(model, rust_experts=rust_experts)
-    if rust_qkv:
+    if rust_qkv or rust_attn_proj:
         qkv.convert(qkv_ops, binding)
+        if rust_attn_proj:
+            qkv.convert(extras, binding, qkv.Projection)
     interleave_(model)
     for op in selected:
         w = op.packed

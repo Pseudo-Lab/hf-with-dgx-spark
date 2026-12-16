@@ -35,6 +35,41 @@ GATE_WEIGHTS = (40 * 1280 + 10 * 1152) * 2048
 QKV_WEIGHTS = 30 * 8192 * 2048
 
 
+EXTRA_SHAPES = {
+    "in_proj_z": (30, 4096, 2048),
+    "out_proj": (30, 2048, 4096),
+    "q_proj": (10, 8192, 2048),
+    "o_proj": (10, 2048, 4096),
+}
+
+
+def has_extra(key):
+    return key in ("C", "D")
+
+
+def extra_size(layout, rust):
+    ev.check(set(layout) == set(EXTRA_SHAPES), "Incomplete attention projections")
+    size = 0
+    for key, (layers, m, k) in EXTRA_SHAPES.items():
+        weights = layers * m * k
+        side = layout[key]["side"]
+        ev.check(
+            type(side) is int
+            and 0 <= side <= weights
+            and side % (64 if rust else 128) == 0
+            and layout[key]
+            == {
+                "bits": 11 if rust else 12,
+                "matrices": layers,
+                "side": side,
+                "bytes": weights * (46 if rust else 49) // 32 + side,
+            },
+            f"Wrong {key} layout",
+        )
+        size += layout[key]["bytes"]
+    return size
+
+
 def settings(key, wide, head_qkv=False):
     """Expert, MTP and joint head/QKV studies use a common crossover."""
     if head_qkv:
@@ -119,24 +154,53 @@ def check_qkv(layout, rust):
     )
 
 
-def check_run(run, i, control, plain, *, wide=False, native_qkv=None, gate_kv=False):
+def check_run(
+    run,
+    i,
+    control,
+    plain,
+    *,
+    wide=False,
+    native_qkv=None,
+    gate_kv=False,
+    native_extra=None,
+):
     key = ORDER[i]
     head_qkv = native_qkv is not None
     compact, bits, depth = settings(key, wide, head_qkv)
     prior = settings(ORDER[i - 1], wide, head_qkv)[0] if i else False
     storage = footprint(compact, control["model_bytes"])
     index = greedy.INDEX_BYTES
+    extended = native_extra is not None
+    if extended:
+        ev.check(gate_kv and head_qkv, "Missing attention controls")
+        active = has_extra(key)
+        before = extra_size(native_extra, False)
+        after = extra_size(run["extra"], active)
+        storage["total"] += after - before
+        changed = i > 0 and has_extra(ORDER[i - 1]) != active
+        elapsed = run["extra_s"]
+        ev.check(
+            (active or run["extra"] == native_extra)
+            and ev.finite(elapsed)
+            and (elapsed > 0 if changed else elapsed == 0),
+            "Unexpected attention conversion",
+        )
+    else:
+        ev.check(
+            "extra" not in run and "extra_s" not in run, "Unexpected attention layout"
+        )
     if gate_kv:
         ev.check(head_qkv, "Missing combined QKV study")
         check_gates(key, run["gate_kv"])
     if head_qkv:
         if head_bits(key, gate_kv) == 4:
             index = GROUPED_INDEX
-        rust = rust_qkv(key)
+        rust = extended or rust_qkv(key)
         check_qkv(native_qkv, False)
         check_qkv(run["qkv"], rust)
         storage["total"] += run["qkv"]["bytes"] - native_qkv["bytes"]
-        changed = i > 0 and rust_qkv(ORDER[i - 1]) != rust
+        changed = i == 0 if extended else i > 0 and rust_qkv(ORDER[i - 1]) != rust
         elapsed = run["qkv_s"]
         ev.check(
             run["screen_bits"] == head_bits(key, gate_kv)
@@ -218,8 +282,10 @@ def analyze(
     wide=False,
     head_qkv=False,
     gate_kv=False,
+    attn_proj=False,
 ):
-    ev.check(sum([wide, head_qkv, gate_kv]) <= 1, "Choose one panel")
+    ev.check(sum([wide, head_qkv, gate_kv, attn_proj]) <= 1, "Choose one panel")
+    gate_kv = gate_kv or attn_proj
     head_qkv = head_qkv or gate_kv
     retrieval_check.provenance(
         data, reference, SOURCES, git, builds=search_check.BUILDS
@@ -227,7 +293,9 @@ def analyze(
     ev.check(
         data.get("study", "storage")
         == (
-            "gate-kv"
+            "attn-proj"
+            if attn_proj
+            else "gate-kv"
             if gate_kv
             else "head-qkv"
             if head_qkv
@@ -252,15 +320,29 @@ def analyze(
     native_qkv = data["qkv_native"] if head_qkv else None
     if head_qkv:
         ev.check(isinstance(native_qkv, dict), "Missing QKV control")
+    native_extra = data["extra_native"] if attn_proj else None
+    if attn_proj:
+        ev.check(isinstance(native_extra, dict), "Missing attention control")
     for i, run in enumerate(data["runs"]):
         check_run(
-            run, i, control, plain, wide=wide, native_qkv=native_qkv, gate_kv=gate_kv
+            run,
+            i,
+            control,
+            plain,
+            wide=wide,
+            native_qkv=native_qkv,
+            gate_kv=gate_kv,
+            native_extra=native_extra,
         )
         if gate_kv and has_gate_kv(run["method"]):
             ev.check(
                 run["gate_kv"] == data["runs"][2]["gate_kv"], "Gate/KV storage drift"
             )
-        if head_qkv and rust_qkv(run["method"]):
+        if attn_proj and has_extra(run["method"]):
+            ev.check(
+                run["extra"] == data["runs"][2]["extra"], "Attention projection drift"
+            )
+        if head_qkv and (attn_proj or rust_qkv(run["method"])):
             ev.check(run["qkv"] == data["runs"][2]["qkv"], "QKV storage drift")
         key = run["method"]
         groups[key].append(run)
@@ -281,6 +363,11 @@ def analyze(
             **search_check.aggregate(xs),
             **history.proposals(xs, depth, mtp_auto=True),
         }
+        if attn_proj:
+            result[key].update(
+                projection_bits=11 if has_extra(key) else 12,
+                projection_bytes=extra_size(first["extra"], has_extra(key)),
+            )
         if gate_kv:
             result[key]["gate_kv_bytes"] = first["gate_kv"]["bytes"]
         if head_qkv:
@@ -318,7 +405,8 @@ def analyze(
     return {"runs": cases, "summary": result, "comparisons": comparisons}
 
 
-def table(summary, *, wide=False, head_qkv=False, gate_kv=False):
+def table(summary, *, wide=False, head_qkv=False, gate_kv=False, attn_proj=False):
+    gate_kv = gate_kv or attn_proj
     head_qkv = head_qkv or gate_kv
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
@@ -342,6 +430,8 @@ def table(summary, *, wide=False, head_qkv=False, gate_kv=False):
         fields[:0] = ["depth", "q_o_bits", "expert_bits", "prefill_bytes", "capture_s"]
     if gate_kv:
         fields[:0] = ["gate_kv_bytes"]
+    if attn_proj:
+        fields[:0] = ["projection_bits", "projection_bytes"]
     writer.writerow(["method", "rust_experts", "packed_mtp", *fields])
     for key in METHODS:
         expert, bits, _ = settings(key, wide, head_qkv)
@@ -360,7 +450,9 @@ def table(summary, *, wide=False, head_qkv=False, gate_kv=False):
 def main(a):
     if a.folder is None:
         a.folder = (
-            OUT.with_name("gate-kv")
+            OUT.with_name("attn-proj")
+            if a.attn_proj
+            else OUT.with_name("gate-kv")
             if a.gate_kv
             else OUT.with_name("head-qkv")
             if a.head_qkv
@@ -376,25 +468,44 @@ def main(a):
         wide=a.wide,
         head_qkv=a.head_qkv,
         gate_kv=a.gate_kv,
+        attn_proj=a.attn_proj,
     )
     for name, text in (
         ("summary.json", json.dumps(summary, indent=2, allow_nan=False) + "\n"),
         (
             "summary.csv",
-            table(summary, wide=a.wide, head_qkv=a.head_qkv, gate_kv=a.gate_kv),
+            table(
+                summary,
+                wide=a.wide,
+                head_qkv=a.head_qkv,
+                gate_kv=a.gate_kv,
+                attn_proj=a.attn_proj,
+            ),
         ),
     ):
         path = a.folder / name
         if a.write:
             path.write_text(text)
         ev.check(path.read_text() == text, "Rebuild " + name)
-    print(table(summary, wide=a.wide, head_qkv=a.head_qkv, gate_kv=a.gate_kv), end="")
+    print(
+        table(
+            summary,
+            wide=a.wide,
+            head_qkv=a.head_qkv,
+            gate_kv=a.gate_kv,
+            attn_proj=a.attn_proj,
+        ),
+        end="",
+    )
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path, nargs="?")
     group = cli.add_mutually_exclusive_group()
+    group.add_argument(
+        "--attn-proj", action="store_true", help="Check all Rust attention projections"
+    )
     group.add_argument(
         "--gate-kv",
         action="store_true",

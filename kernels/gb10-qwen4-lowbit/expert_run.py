@@ -103,6 +103,56 @@ def switch_qkv(api, model, to_rust):
         op._storage = op._signature()
 
 
+def attention_modules(api, model):
+    return [
+        (attr, getattr(owner, attr))
+        for owner, attr in api.dense.targets(model, "extended")
+        if attr in check.EXTRA_SHAPES
+    ]
+
+
+def attention_size(api, model):
+    groups = {kind: [] for kind in check.EXTRA_SHAPES}
+    for attr, op in attention_modules(api, model):
+        _, m, k = check.EXTRA_SHAPES[attr]
+        ev.check(
+            op.out_features == m and op.in_features == k, "Projection shape changed"
+        )
+        groups[attr].append(op.packed)
+    result = {}
+    for kind, parts in groups.items():
+        ev.check(len({w.bits for w in parts}) == 1, "Expected uniform attention layout")
+        result[kind] = {
+            "bits": parts[0].bits,
+            "matrices": len(parts),
+            "bytes": sum(w.nbytes for w in parts),
+            "side": sum(getattr(w, "tiles", w).literals.nbytes for w in parts),
+        }
+    return result
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def switch_attention(api, model, to_rust):
+    mod = importlib.import_module(api.__name__ + ".qkv")
+    if to_rust:
+        dev = qkv_modules(model)[0].packed.low.device
+        ops = mod.select_extra(model, dev)
+        mod.convert(ops, mod.qualify(dev, projections=True), mod.Projection)
+        return
+    for _, op in attention_modules(api, model):
+        ev.check(type(op.packed) is mod.Projection, "Expected Rust attention tiles")
+        raw = op.packed.restore()
+        packed = api.lossless.encode(raw)
+        api.lanes.transform(packed)
+        if not torch.equal(
+            raw.view(torch.int16), api.kernels.unpack(packed).view(torch.int16)
+        ):
+            raise RuntimeError("Attention rollback changed a BF16 value")
+        op.packed = packed
+        op._storage = op._signature()
+
+
 def verify(api, model, a, control):
     result = verify_weights.verify(api, model, a.root, a.private, lossless=True)
     study.equal(result, control["weights"], "Original model including experts")
@@ -121,7 +171,8 @@ def gate_layout(runner):
 
 
 def run(a):
-    qkv_trial = a.head_qkv or a.gate_kv
+    gates = a.gate_kv or a.attn_proj
+    qkv_trial = a.head_qkv or gates
     path = a.folder / "experts.json"
     ev.check(not path.exists(), "Choose a new expert comparison folder")
     r.setup()
@@ -135,7 +186,9 @@ def run(a):
         profile=a.profile,
         baseline=plain["verified"],
         runs=[],
-        study="gate-kv"
+        study="attn-proj"
+        if a.attn_proj
+        else "gate-kv"
         if a.gate_kv
         else "head-qkv"
         if a.head_qkv
@@ -152,6 +205,9 @@ def run(a):
     start_size = sizes(model)
     old = False
     old_qkv = False
+    old_extra = False
+    if a.attn_proj:
+        data["extra_native"] = attention_size(api, model)
     if qkv_trial:
         data["qkv_native"] = qkv_size(model)
     for i, key in enumerate(check.ORDER):
@@ -164,12 +220,20 @@ def run(a):
             old = experts
             accelerated.release()
         qkv_s = 0
-        screen_bits = check.head_bits(key, a.gate_kv) if qkv_trial else 5
-        if qkv_trial and check.rust_qkv(key) != old_qkv:
+        screen_bits = check.head_bits(key, gates) if qkv_trial else 5
+        use_qkv = a.attn_proj or check.rust_qkv(key)
+        if qkv_trial and use_qkv != old_qkv:
             t = r.clock()
-            old_qkv = check.rust_qkv(key)
+            old_qkv = use_qkv
             switch_qkv(api, model, old_qkv)
             qkv_s = (r.clock() - t) / 1e9
+            accelerated.release()
+        extra_s = 0
+        if a.attn_proj and check.has_extra(key) != old_extra:
+            t = r.clock()
+            old_extra = check.has_extra(key)
+            switch_attention(api, model, old_extra)
+            extra_s = (r.clock() - t) / 1e9
             accelerated.release()
         storage = sizes(model)
         if not experts:
@@ -197,6 +261,8 @@ def run(a):
         }
         if qkv_trial:
             row.update(qkv_s=qkv_s, qkv=qkv_size(model), screen_bits=screen_bits)
+        if a.attn_proj:
+            row.update(extra_s=extra_s, extra=attention_size(api, model))
         print("starting", i, key, storage, row["draft_bytes"], flush=True)
         t = r.clock()
         with (
@@ -210,13 +276,13 @@ def run(a):
                 draft=draft,
                 screen_head=True,
                 screen_bits=screen_bits,
-                rust_gate_kv=a.gate_kv and check.has_gate_kv(key),
+                rust_gate_kv=gates and check.has_gate_kv(key),
                 retain_prefill=a.wide or qkv_trial,
                 capacity=2048,
             ) as runner,
         ):
             row["capture_s"] = (r.clock() - t) / 1e9
-            if a.gate_kv:
+            if gates:
                 row["gate_kv"] = gate_layout(runner)
             row["index_bytes"] = runner.head.index.nbytes
             row["prefill_bytes"] = runner.prefill_bytes
@@ -241,6 +307,11 @@ def run(a):
         )
     # Source scans and natural-answer tests follow the complete crossover.
     # No diagnostic metadata or event calls on the live decoding path.
+    if a.attn_proj:
+        study.equal(
+            attention_size(api, model), data["extra_native"], "Attention rollback"
+        )
+        switch_qkv(api, model, False)
     if old:
         switch(api, model, False)
         study.equal(sizes(model), start_size, "Reversible expert packing")
@@ -251,6 +322,13 @@ def run(a):
     if qkv_trial:
         switch_qkv(api, model, True)
         study.equal(qkv_size(model), data["runs"][2]["qkv"], "Reconverted QKV storage")
+    if a.attn_proj:
+        switch_attention(api, model, True)
+        study.equal(
+            attention_size(api, model),
+            data["runs"][2]["extra"],
+            "Attention reconversion",
+        )
     study.equal(
         sizes(model),
         data["runs"][2 if qkv_trial else 1]["storage"],
@@ -275,12 +353,12 @@ def run(a):
             draft=draft,
             screen_head=True,
             screen_bits=4 if qkv_trial else 5,
-            rust_gate_kv=a.gate_kv,
+            rust_gate_kv=gates,
             retain_prefill=a.wide or qkv_trial,
             capacity=2048,
         ) as runner,
     ):
-        if a.gate_kv:
+        if gates:
             study.equal(
                 gate_layout(runner),
                 data["runs"][2]["gate_kv"],
@@ -292,7 +370,13 @@ def run(a):
     data["weights_rust"] = verify(api, model, a, control)
     data["verified"] = ev.fingerprint(data)
     check.analyze(
-        data, *previous, git=True, wide=a.wide, head_qkv=a.head_qkv, gate_kv=a.gate_kv
+        data,
+        *previous,
+        git=True,
+        wide=a.wide,
+        head_qkv=a.head_qkv,
+        gate_kv=a.gate_kv,
+        attn_proj=a.attn_proj,
     )
     r.save(path, data)
 
@@ -302,6 +386,11 @@ if __name__ == "__main__":
     for key in ("root", "records", "private", "prior", "public", "folder"):
         parser.add_argument(key, type=Path)
     group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--attn-proj",
+        action="store_true",
+        help="Compare QKV+Z, sparse queries and attention output projections with both gate layouts",
+    )
     group.add_argument(
         "--gate-kv",
         action="store_true",

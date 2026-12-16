@@ -405,3 +405,79 @@ def test_gate_kv_evaluation_metadata():
                 head_qkv=True,
                 gate_kv=True,
             )
+
+
+def test_all_attention_storage(monkeypatch):
+    # Reuse the complete earlier observations as a fixture and change
+    # only the hypothetical placement. No synthetic timing is published.
+    import copy
+
+    data = check.ev.read(check.OUT.with_name("gate-kv") / "experts.json")
+    ref, control, natural, plain = check.greedy.controls(
+        check.ev.OUT, check.ev.OUT.parent / "accelerated", git=False
+    )
+    check.analyze(data, ref, control, natural, plain, git=False, gate_kv=True)
+    assert sum(n * m * k for n, m, k in check.EXTRA_SHAPES.values()) == 754974720
+
+    def layout(rust):
+        result = {}
+        for name, (n, m, k) in check.EXTRA_SHAPES.items():
+            side = (64 if rust else 128) * n
+            result[name] = {
+                "bits": 11 if rust else 12,
+                "matrices": n,
+                "side": side,
+                "bytes": n * m * k * (46 if rust else 49) // 32 + side,
+            }
+        return result
+
+    job = copy.deepcopy(data)
+    job.update(study="attn-proj", extra_native=layout(False))
+    base = data["runs"][2]
+    for i, row in enumerate(job["runs"]):
+        use = row["method"] in ("C", "D")
+        row.update(
+            qkv=base["qkv"],
+            qkv_s=int(i == 0),
+            extra=layout(use),
+            extra_s=int(i in (2, 6)),
+        )
+        row["storage"]["total"] = base["storage"]["total"] + sum(
+            row["extra"][k]["bytes"] - job["extra_native"][k]["bytes"]
+            for k in check.EXTRA_SHAPES
+        )
+    monkeypatch.setattr(check.retrieval_check, "provenance", lambda *a, **kw: None)
+
+    def audit():
+        return check.analyze(
+            job, ref, control, natural, plain, git=False, attn_proj=True
+        )
+
+    summary = audit()
+    assert len(check.table(summary, attn_proj=True).splitlines()) == 5
+    assert summary["summary"]["C"]["projection_bytes"] == 754974720 * 23 // 16 + 80 * 64
+    assert (
+        summary["summary"]["B"]["projection_bytes"] == 754974720 * 49 // 32 + 80 * 128
+    )
+    for i, field, bad in (
+        (0, "extra", layout(True)),
+        (1, "qkv_s", 1),
+        (2, "extra_s", 0),
+        (2, "extra", layout(False)),
+        (3, "gate_kv", base["gate_kv"]),
+        (4, "extra", {}),
+        (5, "qkv", data["qkv_native"]),
+        (6, "extra_s", 0),
+        (7, "storage", base["storage"] | {"total": 0}),
+    ):
+        row = job["runs"][i]
+        before = row[field]
+        row[field] = bad
+        with pytest.raises(ValueError):
+            audit()
+        row[field] = before
+    for field in ("matrices", "bits", "bytes", "side"):
+        change = layout(True)
+        change["in_proj_z"][field] += 1
+        with pytest.raises(ValueError):
+            check.extra_size(change, True)

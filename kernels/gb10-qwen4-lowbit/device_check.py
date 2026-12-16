@@ -149,6 +149,17 @@ def exponent_cases(low, context, index):
     weight = qkv.QKV(base.cuda(), binding)
     for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
         weight.linear(tensor(n, 2048))
+    for kind in ("in_proj_z", "q_proj", "out_proj"):
+        shape = qkv.EXTRA[kind]
+        raw = torch.full(shape, 0.015625, dtype=torch.bfloat16, device="cpu")
+        raw[0, 0].zero_()
+        raw[-1, -1, ::8] = -0.0
+        projection = qkv.Projection(raw.cuda(), binding)
+        for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
+            x = tensor(n, shape[-1])
+            projection.linear(x)
+            if kind == "in_proj_z":
+                qkv.joint(x, weight, projection)
     for m, k in ((1024, 2048), (2048, 512)):
         raw = torch.full((1, m, k), 0.015625, dtype=torch.bfloat16, device="cpu")
         raw[0, 0, ::16] = 0.0

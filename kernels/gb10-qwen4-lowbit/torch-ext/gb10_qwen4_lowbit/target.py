@@ -9,6 +9,7 @@ import torch
 
 from . import hyper, lexical, moe, pairs, small
 from .checks import _CAPTURING
+from .qkv import Projection, joint
 
 
 def _residual(att, op, x, tables):
@@ -64,8 +65,11 @@ def _recurrent(runner, op, i, y, undo, pending):
     cache = runner.private
     history = cache.get_conv_state(i)
     initial = cache.get_recurrent_state(i)
-    qkv = _linear(op.in_proj_qkv, y, runner.front)
-    z = _linear(op.in_proj_z, y, runner.front)
+    if type(op.in_proj_z.packed) is Projection:
+        qkv, z = joint(y, op.in_proj_qkv.packed, op.in_proj_z.packed)
+    else:
+        qkv = _linear(op.in_proj_qkv, y, runner.front)
+        z = _linear(op.in_proj_z, y, runner.front)
     ab = small.coefficients(op, y)
     defer = y.size(0) >= 3
     result = runner.attention.window.advance(
