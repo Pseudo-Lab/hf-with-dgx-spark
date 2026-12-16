@@ -7,11 +7,11 @@ import sys
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
+import kernels
 import torch
-from plans import MIXED, UNIFORM, layout
 from transformers import AutoTokenizer
 
-import kernels
+from plans import MIXED, PARTIAL, UNIFORM, layout
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -63,7 +63,18 @@ def residual_plan(model):
     coded = [w for w in model.modules() if hasattr(w, "scheme")]
     if not coded:
         return None
-    if len(coded) == 80 and all(w.scheme == "h16" and w.bits == 3 for w in coded):
+    mask = getattr(model, "_gb10_h16_mask", None)
+    expected = 80
+    if mask is not None:
+        if (
+            type(mask) is not tuple
+            or len(mask) != 40
+            or any(type(m) is not int or not 0 <= m < 4 for m in mask)
+            or sum(mask) in (0, 120)
+        ):
+            raise ValueError("Invalid partial H16 cache")
+        expected = sum(m.bit_count() for m in mask)
+    if len(coded) == expected and all(w.scheme == "h16" and w.bits == 3 for w in coded):
         return "h16"
     return "classic"
 
@@ -74,7 +85,9 @@ def options(api, model, args):
     use_table = getattr(args, "h16_table", False)
     use_h16 = getattr(args, "rust_h16", False) or use_table
     if use_h16 and scheme != "h16":
-        raise ValueError("--rust-h16 requires 80 W3 H16 expert projections")
+        raise ValueError(
+            "--rust-h16 requires a W3 H16 model or a validated partial cache"
+        )
     if scheme == "classic":
         if args.engine == "stream":
             raise ValueError("Use --engine classic for E4 or W2 parity weights")
@@ -821,7 +834,9 @@ def main():
         args.profile = "lossless-plus"
     args.rust_h16 = args.rust_h16 or args.h16_table
     if args.rust_h16 and not (
-        args.profile in ("parity-h16", "polish-h16") or args.cached
+        args.profile in ("parity-h16", "polish-h16")
+        or args.profile in PARTIAL
+        or args.cached
     ):
         parser.error("--rust-h16 requires a W3 H16 profile or cache")
     if args.rust_attn_proj:

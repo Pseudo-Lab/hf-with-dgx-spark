@@ -73,13 +73,23 @@ def inspect_file(path):
     return meta, tensors, entire.hexdigest(), 8 + length
 
 
-def separate(tensors, coded):
+def separate(tensors, coded, *, mask=None):
     """Peel off only the residuals. Preserve names, types, dimensions and bits."""
     common, extras = {}, {}
-    prefix = "base." if coded else ""
+    if mask is None:
+        mask = [3 if coded else 0] * 40
+    else:
+        ev.check(
+            coded
+            and len(mask) == 40
+            and all(type(m) is int and 0 <= m <= 3 for m in mask),
+            "Invalid mask",
+        )
     remaining = dict(tensors)
     for i in range(40):
         for part, (m, k) in PARTS.items():
+            selected = mask[i] & (2 if part == "up" else 1)
+            prefix = "base." if selected else ""
             start = f"{ROOT}{i}.mlp.experts.{part}."
             for suffix, dtype, dims in (
                 ("low", "I16", [256, m, k // 8]),
@@ -94,7 +104,7 @@ def separate(tensors, coded):
                     "Missing or wrong expert tensor",
                 )
                 common[start + suffix] = item
-            if coded:
+            if selected:
                 code = remaining.pop(start + "code", None)
                 tag = remaining.pop(start + "tag", None)
                 ev.check(

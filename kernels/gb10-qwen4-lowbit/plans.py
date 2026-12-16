@@ -61,6 +61,8 @@ MIXED.update({name: MIXED[base] for name, base in RING.items()})
 # A uniform cyclic W3 control and the same converted matrix plus 12 bytes
 # per 128 weights. They share the entire PLE, dense and channel plan.
 CORRECTION = {"ring-mid": None, "parity-h16": "h16", "polish-h16": "h16"}
+PARTIAL = {k + "-h16": k for k in ("joint", "even", "matched")}
+CORRECTION.update(dict.fromkeys(PARTIAL, "h16"))
 MIXED.update({name: MIXED["trellis-mid"] for name in CORRECTION})
 UNIFORM = {
     # expert width, group, compact, PLE width
@@ -73,6 +75,17 @@ UNIFORM = {
 }
 
 
+def allocation(files):
+    # The public and private run directories share this relative layout.
+    import h16_allocation_check as choice
+
+    folder = files.parent
+    scores = json.loads((folder / "h16-allocation" / "weights.json").read_text())
+    shards = json.loads((folder / "h16-shards" / "shards.json").read_text())
+    choice.audit(scores, shards, git=False)
+    return scores
+
+
 def layout(profile, files):
     if profile in CORRECTION:
         options, budget = layout("trellis-mid", files)
@@ -80,6 +93,10 @@ def layout(profile, files):
         if CORRECTION[profile] is not None:
             options.update(sign_code=CORRECTION[profile])
             budget = budgets.parity_storage(3, 0, 120)
+        if profile in PARTIAL:
+            mask = allocation(files)["plans"][PARTIAL[profile]]
+            options.update(h16_mask=mask)
+            budget = budgets.parity_storage(3, 0, sum(mask))
         if profile == "polish-h16":
             options.update(polish=True)
         return options, budget
