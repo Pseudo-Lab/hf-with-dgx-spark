@@ -68,6 +68,8 @@ EXPECTED = {
         "gather_tiles_live": 3,
         "tiled_up": 6,
         "tiled_down": 6,
+        "ring_pair2": 6,
+        "ring_pair3": 6,
         "exp_pack": 4,
         "exp_side": 4,
         "exp_restore": 4,

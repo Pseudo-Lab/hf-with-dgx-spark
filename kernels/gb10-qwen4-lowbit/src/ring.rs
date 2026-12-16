@@ -9,7 +9,7 @@ use super::{ld, pack};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn shuffle(word: u32, lane: u32) -> u32 {
+pub(super) unsafe fn shuffle(word: u32, lane: u32) -> u32 {
     let result: u32;
     asm!("shfl.sync.idx.b32 {r}, {x}, {i}, 31, 0xffffffff;",
          r=out(reg32) result, x=in(reg32) word, i=in(reg32) lane, options(nostack));
@@ -22,7 +22,7 @@ unsafe fn barrier() {
 }
 
 #[inline(always)]
-unsafe fn put(addr: u32, index: u32, x: f32) {
+pub(super) unsafe fn put(addr: u32, index: u32, x: f32) {
     asm!("st.shared.f32 [{p}], {x};",p=in(reg32) addr+4*index,x=in(reg32) x,options(nostack));
 }
 
@@ -34,14 +34,14 @@ unsafe fn read(addr: u32, index: u32) -> f32 {
 }
 
 #[inline(always)]
-unsafe fn mul(a: f32, b: f32) -> f32 {
+pub(super) unsafe fn mul(a: f32, b: f32) -> f32 {
     let c: f32;
     asm!("mul.rn.f32 {c}, {a}, {b};",c=out(reg32)c,a=in(reg32)a,b=in(reg32)b,options(nostack,nomem,pure));
     c
 }
 
 #[inline(always)]
-unsafe fn add(a: f32, b: f32) -> f32 {
+pub(super) unsafe fn add(a: f32, b: f32) -> f32 {
     let c: f32;
     asm!("add.rn.f32 {c}, {a}, {b};",c=out(reg32)c,a=in(reg32)a,b=in(reg32)b,options(nostack,nomem,pure));
     c
@@ -78,7 +78,7 @@ unsafe fn advance<const B: u32>(
 }
 
 #[inline(always)]
-unsafe fn back<const B: u32>(
+pub(super) unsafe fn back<const B: u32, const WRITER_MASK: u32>(
     out: *mut u64,
     offset: u32,
     history: u32,
@@ -92,7 +92,7 @@ unsafe fn back<const B: u32>(
         let predecessor = (choices >> (j * B)) & ((1 << B) - 1);
         last = (last >> B) | (predecessor << (4 - B));
     }
-    if _thread_idx_x() & 31 == 0 {
+    if _thread_idx_x() & WRITER_MASK == 0 {
         *out.add(offset as usize) = word;
     }
     last
@@ -156,10 +156,10 @@ unsafe fn search<const B: u32>(
     }
     if (tid >> 5) == (winner >> 1) {
         let half = (winner & 1) << 4;
-        let last = back::<B>(out, path * 4 + 3, h4, half, winner);
-        let last = back::<B>(out, path * 4 + 2, h3, half, last);
-        let last = back::<B>(out, path * 4 + 1, h2, half, last);
-        back::<B>(out, path * 4, h1, half, last);
+        let last = back::<B, 31>(out, path * 4 + 3, h4, half, winner);
+        let last = back::<B, 31>(out, path * 4 + 2, h3, half, last);
+        let last = back::<B, 31>(out, path * 4 + 1, h2, half, last);
+        back::<B, 31>(out, path * 4, h1, half, last);
     }
 }
 

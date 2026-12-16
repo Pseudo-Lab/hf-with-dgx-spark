@@ -138,7 +138,7 @@ def routing(front, context, index, launch):
 def ring_cases(low):
     ring = importlib.import_module(low.__name__ + ".ring")
     for bits in (2, 3):
-        ring.encode(
+        args = (
             tensor(8, 32),
             tensor(8, 32, dtype=torch.float32),
             tensor(8, 32, dtype=torch.float32),
@@ -146,6 +146,8 @@ def ring_cases(low):
             tensor(16 << bits, dtype=torch.float32),
             bits,
         )
+        if not torch.equal(ring.encode(*args), ring.encode(*args, paired=False)):
+            raise RuntimeError("Two-pass search changed cyclic symbols")
 
 
 def cyclic_cases(low):
