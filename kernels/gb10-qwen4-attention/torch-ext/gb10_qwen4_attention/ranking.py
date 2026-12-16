@@ -60,16 +60,18 @@ def _cut(Mat, Positions, Mask, WIDTH: tl.constexpr):
 
 
 def scores(q, keys):
-    # A joined 32-row matmul can change the FP32 summation order.
-    # The original single-query shape contains four heads.
+    # Each query has four heads. With 8192 columns even sixteen
+    # merged rows select a different FP32 reduction from one query
+    # on the pinned GB10. Three queries still preserve the fold.
+    limit = 3 if keys.size(1) == 8192 else 4
     source = q.float().view(-1, 4, 128)
     matrix = keys.float().view(-1, 128).T
-    if source.size(0) <= 4:
+    if source.size(0) <= limit:
         return (source.view(-1, 128) @ matrix).view(-1, 4, keys.size(1))
     return torch.cat(
         [
             (chunk.view(-1, 128) @ matrix).view(-1, 4, keys.size(1))
-            for chunk in source.split(4)
+            for chunk in source.split(limit)
         ],
         0,
     )

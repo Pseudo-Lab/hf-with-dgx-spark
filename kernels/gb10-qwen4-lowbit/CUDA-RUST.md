@@ -1,6 +1,6 @@
 # GB10용 Qwen 4 CUDA Rust 커널 사용법
 
-[전체 실행](README.md) · [동시 요청과 문맥 길이](REQUESTS.md) · [원본 출력층 검사](SCREENING.md) · [희소 어텐션](../gb10-qwen4-attention/SELECTOR.md) · [초안 검색](../gb10-binary-draft/README.md) · [HF 빌더에서 확인한 설정](../../docs/hf-kernel-builder-archs.md)
+[전체 실행](README.md) · [4비트 예산의 H16 전문가](H16.md) · [동시 요청과 문맥 길이](REQUESTS.md) · [원본 출력층 검사](SCREENING.md) · [희소 어텐션](../gb10-qwen4-attention/SELECTOR.md) · [초안 검색](../gb10-binary-draft/README.md) · [HF 빌더에서 확인한 설정](../../docs/hf-kernel-builder-archs.md)
 
 대상은 NVIDIA GB10 한 대에서 실행하는 `Qwen/Qwen4-35B-A3B`의 텍스트 생성입니다. GPU가 실행하는 코드를 Rust로 작성하고 `rustc`의 [NVPTX 대상](https://doc.rust-lang.org/rustc/platform-support/nvptx64-nvidia-cuda.html)으로 컴파일합니다. [PTX 명령](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html)을 직접 지정한 곳은 누적과 반올림 순서, 워프 안에서의 교환, 행렬 곱셈의 단위를 보존하기 위해서입니다. Python 패키지는 Hugging Face `kernels`를 통해 로드합니다. 모델 파일과 토크나이저, 외부 초안 모델은 포함하지 않습니다.
 
@@ -91,6 +91,8 @@ python generate.py "$CKPT" --profile lossless-plus --mtp-wide --rust-draft \
 
 제안용 검색과 별개로 목표 모델의 그리디 1순위를 찾을 때 [4비트 색인](SCREENING.md#보정-문장-없이-4비트-후보-색인-사용하기)을 쓸 수 있습니다. `--screen-head` 자리에 `--screen-bits 4`를 넣습니다. 4비트 내적은 후보를 제외하는 데만 사용합니다. 상한이 충분히 낮지 않은 행은 모두 무손실 점수를 계산합니다.
 
+`--rust-screen`은 같은 색인을 16개 또는 32개 위치의 점수에 재사용합니다. [배치 실행 예제](REQUESTS.md#출력층-가중치도-함께-읽으려면) 또는 아래의 `--rust-mtp7 --rust-attn-proj --wide-suffix` 조합에 추가합니다. [출력층 비교](../../reports/qwen4-gb10/panels.md)에서 4비트 후보 구간과 무손실 재채점을 구분했습니다. 전체 로짓을 저장하는 검증과 그리디 ID만 생성하는 실행은 별개입니다.
+
 ### 현재 답변의 반복 구간으로 후보를 늘리려면
 
 `--rust-mtp7 --rust-attn-proj`에 `--reuse-suffix`를 추가하면 이미 확정한 출력의 반복을 찾아 4~7개를 제안합니다. `--wide-suffix`를 선택하면 조건이 맞을 때 15개까지 제안합니다. 이때 배치 1, 캐시 2,048칸을 사용합니다. 두 옵션 모두 입력 프롬프트나 이전 사용자의 답을 검색하지 않습니다.
@@ -110,6 +112,10 @@ python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --wide-suffix \
 이전 15개 제안을 다 맞힌 뒤에는 `--double-suffix`로 31개까지 제안할 수 있습니다. 앞 명령의 `--wide-suffix`를 바꾸면 됩니다. 그래프가 커지고 준비할 때 32가지 확정 길이 모두를 검사합니다. `--jsonl`의 `double_blocks`는 31개를 제안한 횟수입니다. [네 입력에서 확인한 결과](../../reports/qwen4-gb10/double-suffix.md#두-구간을-연결한-결과)에서는 코드와 표가 10% 넘게 빨라졌고 산문에는 효과가 없었습니다.
 
 같은 조건에서 `--quad-suffix`는 직전에 31개를 모두 맞혔을 때 63개까지 제안합니다. `--jsonl`의 `quad_blocks`는 63개를 제안한 횟수입니다. 여기에 `--expert-tile 32`를 붙이면 [32개 또는 64개 위치의 검증에서 같은 전문가가 처리할 최대 위치 수를 늘립니다](../../reports/qwen4-gb10/suffix-tiles.md#전문가-가중치를-최대-32개-위치가-공유한-결과). 이 옵션은 `--rust-paired-experts`, `--rust-vector-experts`와 함께 쓰지 않습니다. 반복되기 쉬운 코드와 표에서는 도움이 됐고 산문에서는 사용되지 않았습니다.
+
+충분히 긴 수열에 `--suffix-127`을 쓰면 최대 여덟 구간을 연결합니다. 같은 답변에서 직전 31개 이상을 모두 맞히고 출력 예산과 캐시에 128칸 이상 남았을 때에만 127개까지 시도합니다. [네 문항 측정 결과](../../reports/qwen4-gb10/octet-suffix.md#여덟-구간을-연결한-결과)에서 코드 두 번과 한국어 표 한 번의 127개 제안을 모두 채택했습니다. 산문과 한국어 설명에서는 이 긴 제안을 쓰지 않았습니다.
+
+단일 요청의 `--double-suffix`, `--quad-suffix` 또는 `--suffix-127`에서 `--rust-attn-proj --attn-tile 32`를 추가하면 인접한 두 구간의 입력 투영이 가중치를 함께 읽습니다. 캐시는 원래 순서대로 반영합니다. `--rust-vector-attn`은 끕니다. [같은 제안 이력으로 비교한 결과](../../reports/qwen4-gb10/linked-attention.md#단일-요청에서-어텐션-입력을-공유한-결과)에서 코드의 디코딩은 265.12에서 272.00토큰/초로 올랐습니다. 산문에서는 긴 검증을 쓰지 않았습니다.
 
 준비 중에는 검증 블록마다 가능한 모든 확정 길이를 단독 실행과 대조합니다. 한 길이가 통과해야 다음 단독 스텝으로 넘어갑니다. [세 폭의 검사를 합친 시간](../../reports/qwen4-gb10/preflight.md#112가지-확정-길이와-두-입력의-결과)은 91.81초에서 21.77초로 줄었습니다. 요청당 측정에는 그래프 준비 시간이 들어가지 않습니다.
 
