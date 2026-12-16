@@ -1,6 +1,6 @@
 # Qwen-Image VAE for independent images
 
-This Hugging Face Kernels package provides two inference functions for the Diffusers 0.39.0 `AutoencoderKLQwenImage`. It leaves the model's methods, parameters and state dictionary intact. Call the package functions explicitly. Direct calls to `vae.encode`, `vae.decode` and `vae.forward` still use Diffusers.
+This Hugging Face Kernels package provides two inference functions for the Diffusers 0.39.0 `AutoencoderKLQwenImage`. It leaves the model's methods, parameters and state dictionary intact. Wrap the VAE once with `kernel.kernelize_vae(vae)` to keep calling `encode`, `decode` and `forward`. The original instance still uses Diffusers.
 
 **Use one temporal frame per example.** A batch can contain multiple independent images. A frame taken from an ongoing video can have the same shape but needs temporal context. Use the original VAE for video or streaming.
 
@@ -30,13 +30,24 @@ vae = AutoencoderKLQwenImage.from_pretrained(
 ).to("cuda").eval()
 kernel = get_local_kernel(Path("kernels/gb10-qwen-image-vae").resolve())
 
+vae = kernel.kernelize_vae(vae)
 pixels = torch.rand(1, 3, 1, 720, 1280, device=vae.device, dtype=vae.dtype) * 2 - 1
 with torch.inference_mode():
-    posterior = kernel.encode_image(vae, pixels).latent_dist
-    image = kernel.decode_image(vae, posterior.mode()).sample
+    posterior = vae.encode(pixels).latent_dist
+    image = vae.decode(posterior.mode()).sample
 ```
 
-## Inputs and outputs
+## Adapter behavior
+
+The wrapper shares the VAE parameters. It uses the image kernels for eligible single-frame CUDA inference with gradients disabled. It delegates video, training, gradient-enabled calls, CUDA autocast, slicing, tiling and unsupported inputs to the original VAE. A single frame extracted from a video cannot be identified by shape. Keep the original VAE for streaming.
+
+Wrap before compiling. Use `vae = kernel.unkernelize_vae(vae)` before saving or installing offload hooks. The wrapper changes the module type and adds an `original.` prefix to state dictionary keys. Wrapping twice with the same adapter and kernel returns the same wrapper.
+
+Only Qwen-Image has a built-in adapter. For another architecture, subclass `kernel.VAEAdapter`, define `supports(operation, tensor)` and pass `kernel.kernelize_vae(vae, other_kernel, adapter=OtherAdapter)`. Supply compatible `encode_image` or `decode_image` functions. The base adapter delegates `forward` to the original model until explicitly overridden.
+
+## Direct calls without the adapter
+
+Pass the original VAE to these inference-only functions. They validate inputs directly and do not provide automatic fallback.
 
 | Function | Input | Result |
 |---|---|---|

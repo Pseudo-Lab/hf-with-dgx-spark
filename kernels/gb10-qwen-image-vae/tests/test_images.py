@@ -1,6 +1,7 @@
 import copy
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import torch
 from diffusers import AutoencoderKLQwenImage
@@ -29,6 +30,44 @@ class ImageVAETest(unittest.TestCase):
         for call, channels in ((self.kernel.encode_image, 3), (self.kernel.decode_image, 16)):
             with self.subTest(fn=call.__name__), self.assertRaisesRegex(ValueError, "BF16 or FP16"):
                 call(self.vae, torch.zeros(1, channels, 1, 16, 16, device="cuda", dtype=torch.float32))
+
+    def test_adapter(self):
+        vae = self.vae.bfloat16()
+        wrapped = self.kernel.kernelize_vae(vae)
+        self.assertIs(self.kernel.kernelize_vae(wrapped), wrapped)
+        self.assertIs(self.kernel.unkernelize_vae(wrapped), vae)
+        self.assertIs(wrapped.config, vae.config)
+        self.assertIs(next(wrapped.parameters()), next(vae.parameters()))
+        x = torch.randn(1, 3, 1, 32, 40, device="cuda", dtype=vae.dtype)
+        with torch.inference_mode():
+            posterior = self.kernel.encode_image(vae, x).latent_dist
+            expected = self.kernel.decode_image(vae, posterior.mode()).sample
+            with patch.object(vae, "encode", side_effect=AssertionError), patch.object(
+                vae, "decode", side_effect=AssertionError
+            ):
+                torch.testing.assert_close(wrapped(x, return_dict=False)[0], expected)
+                generator = torch.Generator(device="cuda")
+                z = posterior.sample(generator=generator.manual_seed(42))
+                sampled = self.kernel.decode_image(vae, z).sample
+                actual = wrapped(x, sample_posterior=True, generator=generator.manual_seed(42))
+                torch.testing.assert_close(actual.sample, sampled)
+
+    def test_adapter_fallback(self):
+        vae = self.vae.bfloat16()
+        wrapped = self.kernel.kernelize_vae(vae)
+        x = torch.randn(1, 3, 1, 32, 40, device="cuda", dtype=vae.dtype)
+        self.assertTrue(wrapped.encode(x).latent_dist.mean.requires_grad)
+        with torch.inference_mode(), patch.object(vae, "encode") as encode:
+            for flag in ("training", "use_tiling", "use_slicing"):
+                with patch.object(vae, flag, True):
+                    self.assertIs(wrapped.encode(x), encode.return_value)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                self.assertIs(wrapped.encode(x), encode.return_value)
+        with torch.inference_mode():
+            z = torch.randn(1, 16, 2, 4, 5, device="cuda", dtype=vae.dtype)
+            torch.testing.assert_close(wrapped.decode(z).sample, vae.decode(z).sample)
+            vae.float()
+            torch.testing.assert_close(wrapped(x.float()).sample, vae(x.float()).sample)
 
     @torch.inference_mode()
     def test_image_outputs_and_model_state(self):
