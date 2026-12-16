@@ -237,6 +237,8 @@ class Stream(Decoder):
                     draft.rust_screen
                     and (not draft.wide_suffix or self.head is None or screen_bits != 4)
                 )
+                or type(draft.rust_mixer) is not bool
+                or (draft.rust_mixer and not draft.double_suffix)
                 or type(draft.attn_tile) is not int
                 or draft.attn_tile not in (16, 32)
                 or (draft.attn_tile == 32 and not draft.double_suffix)
@@ -333,6 +335,7 @@ class Stream(Decoder):
                 cls.taps,
                 expert_tile=draft.expert_tile if n >= 32 else 8,
                 attn_tile=draft.attn_tile if n >= 32 else 16,
+                rust_mixer=draft.rust_mixer and n >= 32,
             )
             for n in widths
         }

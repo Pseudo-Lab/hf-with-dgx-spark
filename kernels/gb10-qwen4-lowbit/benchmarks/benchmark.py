@@ -480,6 +480,78 @@ class FirstMaximum(Benchmark):
     verify_panel16 = verify_panel32 = verify_screen4
 
 
+class ResidualMixer(Benchmark):
+    """Both BF16 mixer projections, including the rounded SiLU lookup."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 42952
+
+    @torch.inference_mode()
+    def _setup(self, rows):
+        from types import SimpleNamespace
+
+        self.ops = importlib.import_module(self.kernel.__name__ + ".mixer")
+        fragments = importlib.import_module(self.kernel.__name__ + ".loss_frag")
+        self.x = torch.randn(rows, 1, 8192, device=self.device, dtype=torch.bfloat16)
+        self.binding = self.ops.front.qualify(self.x.device)
+        patterns = torch.arange(65536, device=self.device, dtype=torch.int32)
+        self.table = F.silu(patterns.short().view(torch.bfloat16))
+
+        def weight(shape):
+            data = torch.randn(shape, device=self.device).mul_(0.015625).bfloat16()
+            # Include both packed exponents and the fallback literal table.
+            data[:, 0] = 0.125
+            data[:, 1, 31::128] *= 2**18
+            packed = self.ops.lossless.encode(data)
+            fragments.transform(packed)
+            if (
+                not self.ops._layout(packed, shape, self.x.device)
+                or not self.ops._tags(packed).item()
+            ):
+                raise RuntimeError("Bad mixer storage")
+            return SimpleNamespace(packed=packed), data[0]
+
+        down, self.down = weight(self.ops._DOWN)
+        up, self.up = weight(self.ops._UP)
+        self.pair = SimpleNamespace(input_mix_weight_down=down, input_mix_weight_up=up)
+        self.benchmark_rows17()
+        _check_projection(self.out, self.verify_rows17())
+
+    def setup_rows17(self):
+        self._setup(17)
+
+    def setup_rows32(self):
+        self._setup(32)
+
+    def setup_rows33(self):
+        self._setup(33)
+
+    def setup_rows64(self):
+        self._setup(64)
+
+    def setup_rows65(self):
+        self._setup(65)
+
+    def setup_rows128(self):
+        self._setup(128)
+
+    @torch.inference_mode()
+    def benchmark_rows17(self):
+        self.out = self.ops.project(self.binding, self.x, self.pair, self.table)
+
+    @torch.inference_mode()
+    def verify_rows17(self):
+        # Original single-token GEMV and BF16 scaling. Never read self.out.
+        hidden = F.silu(_linear(self.x, self.down) * 0.25)
+        return _linear(hidden, self.up)
+
+    benchmark_rows32 = benchmark_rows33 = benchmark_rows17
+    benchmark_rows64 = benchmark_rows65 = benchmark_rows128 = benchmark_rows17
+    verify_rows32 = verify_rows33 = verify_rows17
+    verify_rows64 = verify_rows65 = verify_rows128 = verify_rows17
+
+
 class TiledExperts(Benchmark):
     """A full 32-position expert job and a one-position tail share a projection."""
 

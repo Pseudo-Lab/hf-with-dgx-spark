@@ -22,6 +22,7 @@ CASES = {
         "panel_joint17 panel_joint32 panel_query17 panel_query32"
     ),
     "FirstMaximum": "screen4 panel16 panel32",
+    "ResidualMixer": "rows17 rows32 rows33 rows64 rows65 rows128",
 }
 
 

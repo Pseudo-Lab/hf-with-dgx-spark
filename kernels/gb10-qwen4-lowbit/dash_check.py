@@ -31,6 +31,17 @@ SOURCES = {
 }
 
 
+# Each later experiment includes all verifier features to its right.
+ATTENTION = ("attention", "mixer")
+OCTET = ("octet", *ATTENTION)
+PANELS = ("panels", *OCTET)
+TILES = ("tiles", *PANELS)
+QUAD = ("quad", *TILES)
+DOUBLE = ("double", *QUAD)
+SERIES = ("series", *DOUBLE)
+WIDE = ("wide", *SERIES)
+
+
 def order(
     native,
     *,
@@ -42,7 +53,9 @@ def order(
     panels=False,
     octet=False,
     attention=False,
+    mixer=False,
 ):
+    ev.check(not mixer or attention, "Mixer trial requires both wide attention graphs")
     if attention:
         ev.check(
             octet
@@ -55,7 +68,8 @@ def order(
             and not native,
             "Needs both 128-position graphs",
         )
-        return ["octet" if v == "A" else "attention" for v in "ABBABAAB"]
+        pair = ("attention", "mixer") if mixer else ("octet", "attention")
+        return [pair[int(v == "B")] for v in "ABBABAAB"]
     if octet:
         ev.check(
             wide
@@ -103,8 +117,8 @@ def rate(row):
 
 
 def events(rows, n, limit, method):
-    octet = method in ("octet", "attention")
-    if method in ("tiles", "panels", "octet", "attention"):
+    octet = method in OCTET
+    if method in TILES:
         method = "quad"
     remaining = limit - 1
     confirmed = 1
@@ -221,8 +235,9 @@ def verify64(records, methods, expected):
         )
 
 
-def linked_panels(records):
-    ev.check(set(records) == {"octet", "attention"}, "Missing linked attention control")
+def linked_panels(records, *, mixer=False):
+    keys = {"attention", "mixer"} if mixer else {"octet", "attention"}
+    ev.check(set(records) == keys, "Missing linked attention control")
     expected = []
     for width in (32, 64, 128):
         for layer in range(40):
@@ -231,13 +246,38 @@ def linked_panels(records):
     for key, trace in records.items():
         panel_capture(trace["experts"], octet=True)
         ev.check(
-            trace["attention"] == (expected if key == "attention" else []),
+            trace["attention"] == (expected if key in ATTENTION else []),
             "Incorrect linked QKV+Z or sparse query geometry",
         )
 
+        if mixer:
+            calls = (
+                [
+                    name
+                    for width in (32, 64, 128)
+                    for _ in range(81)
+                    for name in (f"mixer_down{width}", f"mixer_up{min(64, width)}")
+                ]
+                if key == "mixer"
+                else []
+            )
+            ev.check(trace.get("mixer") == calls, "Wrong residual mixer captures")
+        else:
+            ev.check("mixer" not in trace, "Unexpected residual mixer")
 
-def linked_widths(run):
-    expected = 32 if run["method"] == "attention" else 16
+
+def linked_widths(run, *, mixer=False):
+    expected = 32 if run["method"] in ATTENTION else 16
+    if mixer:
+        active = run["method"] == "mixer"
+        flags = run.get("rust_mixer")
+        ev.check(
+            flags == [False, active, active, active]
+            and all(type(v) is bool for v in flags),
+            "Wrong residual mixer graphs",
+        )
+    else:
+        ev.check("rust_mixer" not in run, "Unexpected residual mixer graphs")
     widths = run["attn_tiles"]
     ev.check(
         widths == [16, expected, expected, expected]
@@ -249,7 +289,7 @@ def linked_widths(run):
 def panel_events(row, mode):
     expected = (
         sum(n + 1 for _, n, _, _ in row["events"] if n in (15, 31, 63, 127))
-        if mode in ("panels", "octet", "attention")
+        if mode in PANELS
         else 0
     )
     ev.check(
@@ -262,7 +302,8 @@ def audit(data, base, old, *, git):
     native = old is None
     tiles = data["mode"] == "tiles"
     panels = data["mode"] == "panels"
-    attention = data["mode"] == "attention"
+    mixer = data["mode"] == "mixer"
+    attention = data["mode"] in ATTENTION
     octet = attention or data["mode"] == "octet"
     quad = tiles or panels or octet or data["mode"] == "quad"
     double = quad or data["mode"] == "double"
@@ -278,6 +319,7 @@ def audit(data, base, old, *, git):
         panels=panels,
         octet=octet,
         attention=attention,
+        mixer=mixer,
     )
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
@@ -288,6 +330,8 @@ def audit(data, base, old, *, git):
         == (
             "reference"
             if native
+            else "mixer"
+            if mixer
             else "attention"
             if attention
             else "octet"
@@ -369,13 +413,13 @@ def audit(data, base, old, *, git):
         captures(data["projections"])
     if attention:
         verify64(data["probe64"], expected, proofs["code"])
-        linked_panels(data["projections"])
+        linked_panels(data["projections"], mixer=mixer)
     elif panels or octet:
         panel_capture(data["projections"], octet=octet)
     for run in data["runs"]:
         mode = run["method"]
         if attention:
-            linked_widths(run)
+            linked_widths(run, mixer=mixer)
             mode = "octet"
         else:
             ev.check("attn_tiles" not in run, "Unknown attention control")
@@ -441,7 +485,8 @@ def table(*studies):
     for study in studies:
         tiles = study["mode"] == "tiles"
         panels = study["mode"] == "panels"
-        attention = study["mode"] == "attention"
+        mixer = study["mode"] == "mixer"
+        attention = study["mode"] in ATTENTION
         octet = attention or study["mode"] == "octet"
         quad = tiles or panels or octet or study["mode"] == "quad"
         double = quad or study["mode"] == "double"
@@ -458,6 +503,7 @@ def table(*studies):
                 panels=panels,
                 octet=octet,
                 attention=attention,
+                mixer=mixer,
             )
         ):
             for task, limit in spec.LIMITS.items():
@@ -500,12 +546,12 @@ def table(*studies):
                     result["octet_blocks"] = len(largest)
                     result["octet_matches"] = sum(e[2] for e in largest)
                 if attention:
-                    result["attn_tile"] = 32 if method == "attention" else 16
+                    result["attn_tile"] = 32 if method in ATTENTION else 16
+                if mixer:
+                    result["rust_mixer"] = method == "mixer"
                 if panels or octet:
                     result["expert_tile"] = 32
-                    result["screen"] = (
-                        32 if method in ("panels", "octet", "attention") else 8
-                    )
+                    result["screen"] = 32 if method in PANELS else 8
                     result["wide_projected"] = rows[0]["wide_projected"]
                 if tiles:
                     result["expert_tile"] = 32 if method == "tiles" else 8
@@ -531,6 +577,7 @@ def main():
     extended.add_argument("--panels", action="store_true")
     extended.add_argument("--octet", action="store_true")
     extended.add_argument("--attention", action="store_true")
+    extended.add_argument("--mixer", action="store_true")
     a = p.parse_args()
     base = ev.read(a.records / "reference.json")
     ev.validate(base, base)
@@ -541,30 +588,8 @@ def main():
     audit(experiment, base, ref, git=a.git)
     ev.check(experiment["mode"] == "suffix", "Expected a short-suffix trial")
     mode = "summary"
-    if (
-        a.wide
-        or a.series
-        or a.double
-        or a.quad
-        or a.tiles
-        or a.panels
-        or a.octet
-        or a.attention
-    ):
-        mode = next(
-            k
-            for k in (
-                "wide",
-                "series",
-                "double",
-                "quad",
-                "tiles",
-                "panels",
-                "octet",
-                "attention",
-            )
-            if getattr(a, k)
-        )
+    if any(getattr(a, k) for k in WIDE):
+        mode = next(k for k in WIDE if getattr(a, k))
         other = ev.read(a.folder / (mode + ".json"))
         ev.check(other["mode"] == mode, "Expected " + mode + " trial")
         audit(other, base, ref, git=a.git)

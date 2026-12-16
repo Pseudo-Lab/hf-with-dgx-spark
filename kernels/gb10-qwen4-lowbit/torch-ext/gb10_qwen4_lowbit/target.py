@@ -116,7 +116,7 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None)
     return _linear(op.out_proj, normalized.view(y.size(0), 1, 4096), runner.front)
 
 
-def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile):
+def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer=False):
     """Advance PLE in order, then optionally share attention input weights.
 
     The projections are row-local. Query/conv state is consumed later, in
@@ -126,10 +126,21 @@ def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile):
 
     span = attn_tile // 16
     indexed = i in runner.prefixes
+    if rust_mixer:
+        if i == 1:
+            # Lexical history is causal. Only project after all snapshots exist.
+            xs = [
+                lexical.forward(runner, layer.ple, x, token, slab)
+                for x, token, slab in zip(xs, tokens, slabs, strict=True)
+            ]
+        ys, fs = _mixed_residual(runner, layer.attn_hyper_connection, xs)
     for start in range(0, len(xs), span):
         ready = []
         for p in range(start, start + span):
             x = xs[p]
+            if rust_mixer:
+                ready.append((x, ys[p], fs[p]))
+                continue
             if i == 1:
                 x = lexical.forward(runner, layer.ple, x, tokens[p], slabs[p])
             y, f = _residual(
@@ -146,7 +157,16 @@ def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile):
 
 
 def _linked(
-    runner, ids, embedded, positions, undo, pending, *, expert_tile, attn_tile=16
+    runner,
+    ids,
+    embedded,
+    positions,
+    undo,
+    pending,
+    *,
+    expert_tile,
+    attn_tile=16,
+    rust_mixer=False,
 ):
     """One causal graph with two, four or eight consecutive 16-position tiles.
 
@@ -171,7 +191,10 @@ def _linked(
         feed, rest = [], []
         middle = None
         updates = []
-        rows = _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile)
+        joined = []
+        rows = _linked_inputs(
+            runner, layer, i, xs, tokens, slabs, attn_tile, rust_mixer=rust_mixer
+        )
         for p, (x, y, f, projected) in enumerate(rows):
             if i in runner.prefixes:
                 z = _indexed(
@@ -203,9 +226,15 @@ def _linked(
                 else:
                     pending.append(tuple(v for pair in updates for v in pair))
             x = small.join(x, z, f)
-            y, f = _residual(att, layer.mlp_hyper_connection, x, tables)
-            feed.append(y)
-            rest.append((x, f))
+            if rust_mixer:
+                joined.append(x)
+            else:
+                y, f = _residual(att, layer.mlp_hyper_connection, x, tables)
+                feed.append(y)
+                rest.append((x, f))
+        if rust_mixer:
+            feed, weights = _mixed_residual(runner, layer.mlp_hyper_connection, joined)
+            rest = list(zip(joined, weights, strict=True))
         pair = moe.many(
             layer.mlp,
             feed,
@@ -217,8 +246,12 @@ def _linked(
         )
         xs = [small.join(x, y, f) for (x, f), y in zip(rest, pair, strict=True)]
     scores = []
-    for x in xs:
-        top = _residual(att, runner.text.hyper_connection_mixer, x, tables)[0]
+    op = runner.text.hyper_connection_mixer
+    if rust_mixer:
+        features, _ = _mixed_residual(runner, op, xs)
+    else:
+        features = (_residual(att, op, x, tables)[0] for x in xs)
+    for top in features:
         if runner.head is None:
             top = _linear(runner.model.lm_head, top, runner.front)
         scores.append(top)
@@ -235,7 +268,7 @@ def _settle(window, update, take):
     window.commit(update[0], update[2 * tile + 1], offset + 1)
 
 
-def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16):
+def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=False):
     """Capture only. ids is private, contiguous, and checked by the caller."""
     n = ids.size(0)
     undo = [[] for _ in range(n - 1)]
@@ -266,6 +299,7 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16):
             pending,
             expert_tile=expert_tile,
             attn_tile=attn_tile,
+            rust_mixer=rust_mixer,
         )
     x = x.repeat(1, 1, 4)
     features = []
@@ -320,7 +354,9 @@ def _commit(runner, snapshots, pending, width, take):
 
 
 class Block:
-    def __init__(self, runner, width, taps, *, expert_tile=8, attn_tile=16):
+    def __init__(
+        self, runner, width, taps, *, expert_tile=8, attn_tile=16, rust_mixer=False
+    ):
         if (
             type(attn_tile) is not int
             or attn_tile not in (16, 32)
@@ -331,6 +367,15 @@ class Block:
             from .qkv import panel_ready
 
             panel_ready(runner)
+        if type(rust_mixer) is not bool or (
+            rust_mixer and (width not in (32, 64, 128) or runner is None)
+        ):
+            raise ValueError("rust_mixer requires 32, 64 or 128 linked positions")
+        if rust_mixer:
+            from . import mixer
+
+            mixer.ready(runner)
+        self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile
         if (
             type(expert_tile) is not int
@@ -367,6 +412,7 @@ class Block:
                     taps,
                     expert_tile=expert_tile,
                     attn_tile=attn_tile,
+                    rust_mixer=rust_mixer,
                 )
                 _commit(runner, snapshots, pending, width, 1)
             del snapshots, pending
@@ -380,6 +426,7 @@ class Block:
                     taps,
                     expert_tile=expert_tile,
                     attn_tile=attn_tile,
+                    rust_mixer=rust_mixer,
                 )
             # Keep all undo buffers live. A failed prediction is never repaired
             # by rereading a rounded state or by rerunning the target model.
