@@ -201,6 +201,13 @@ def exponent_cases(low, context, index):
                 for mode in (False, True):
                     projection.share_input = mode
                     projection.linear(x)
+            if not vectorized and shape[-1] == 2048:
+                for n in (17, 32):
+                    x = tensor(n, 2048)
+                    if kind == "in_proj_z":
+                        qkv.panel(x, weight, projection)
+                    else:
+                        qkv.panel(x, projection)
             for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
                 x = tensor(n, shape[-1])
                 projection.linear(x)
@@ -461,7 +468,7 @@ def selector(att, context, index, launch, quick):
     launch(f["prefill1024"], n, 256, dots, bits)
 
 
-def grouped_head(low):
+def grouped_head(low, context, index):
     # Use two complete 16-row tiles and include every verifier width.
     grouped = importlib.import_module(low.__name__ + ".grouped_head")
     w = torch.randn((32, 2048), dtype=torch.bfloat16)
@@ -477,6 +484,50 @@ def grouped_head(low):
         z, err = grouped.estimate(probe, x[:d].cuda())
         if not ((z.cpu() - full[:d]).abs() <= err.cpu()).all():
             raise RuntimeError("Unexpected group interval")
+    # Restrict the sanitizer launch to the two allocated tiles. Keep
+    # the real output stride, including the last positions in the panel.
+    _, functions = low.front._functions(context, index)
+    launch = low.front._launch
+    for d in (16, 32):
+        src = torch.randn((d, 2048), dtype=torch.bfloat16, device="cuda")
+        si = src.new_empty(d * 2048, dtype=torch.int8)
+        scale = src.new_empty(d * 16, 2, dtype=torch.float32)
+        tmp = scale.new_empty(d * 16, 3)
+        norm = scale.new_empty(d, 2)
+        grouped._inputs[(d * 16,)](
+            src,
+            si,
+            scale,
+            tmp,
+            probe.order,
+            128,
+            num_warps=2,
+            enable_fp_fusion=False,
+        )
+        grouped._lengths[(d,)](tmp, norm, 16, num_warps=1)
+        # Give the final row exactly 32 output cells.
+        est = norm.new_empty((d - 1) * 248320 + 32)
+        bound = torch.empty_like(est)
+        launch(
+            functions[f"screen{d}"],
+            1,
+            64,
+            probe.words,
+            probe.scales,
+            si.view(torch.int32),
+            scale,
+            norm,
+            probe.norms,
+            est,
+            bound,
+        )
+        pairs = [grouped.estimate(probe, part) for part in src.split(8)]
+        for storage, cols in zip((est, bound), zip(*pairs, strict=True), strict=True):
+            found = storage.as_strided((d, 32), (248320, 1))
+            if not torch.equal(
+                found.view(torch.int32), torch.cat(cols).view(torch.int32)
+            ):
+                raise RuntimeError("Wide screen changed an output bit")
 
 
 @torch.inference_mode()
@@ -516,7 +567,7 @@ def main():
     selector(att, context, index, att._launch, args.quick)
     torch.cuda.synchronize()
     print("selector complete", flush=True)
-    grouped_head(low)
+    grouped_head(low, context, index)
     print("grouped head complete", flush=True)
 
 

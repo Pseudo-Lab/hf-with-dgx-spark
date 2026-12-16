@@ -112,12 +112,18 @@ def options(api, model, args):
         proposal["projection_bits"] = tuple(mtp_bits)
     if getattr(args, "wide_suffix", False):
         proposal["wide_suffix"] = True
+        if getattr(args, "rust_screen", False):
+            proposal["rust_screen"] = True
         if getattr(args, "double_suffix", False):
             proposal["double_suffix"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 proposal["expert_tile"] = 32
+            if getattr(args, "attn_tile", 16) == 32:
+                proposal["attn_tile"] = 32
         if getattr(args, "quad_suffix", False):
             proposal["quad_suffix"] = True
+        if getattr(args, "suffix_127", False):
+            proposal["octet_suffix"] = True
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -144,6 +150,41 @@ def options(api, model, args):
 
 
 def grouped_conditions(args):
+    if getattr(args, "rust_screen", False) and (
+        getattr(args, "screen_bits", None) != 4
+        or not (
+            16 <= args.batch_size <= 128
+            or (args.batch_size == 1 and getattr(args, "wide_suffix", False))
+        )
+    ):
+        raise ValueError(
+            "Use --rust-screen with --screen-bits 4 and 16..128 slots or --rust-mtp7 --wide-suffix"
+        )
+    attn = getattr(args, "attn_tile", 16)
+    if (
+        type(attn) is not int
+        or attn not in (16, 32)
+        or (
+            attn == 32
+            and (
+                not (
+                    17 <= args.batch_size <= 128
+                    or (
+                        args.batch_size == 1
+                        and getattr(args, "double_suffix", False)
+                        and args.mtp == "wide"
+                        and args.capacity == 2048
+                        and getattr(args, "rust_experts", False)
+                    )
+                )
+                or not getattr(args, "rust_attn_proj", False)
+                or getattr(args, "rust_vector_attn", False)
+            )
+        )
+    ):
+        raise ValueError(
+            "Use --attn-tile 32 with --rust-attn-proj and 17..128 requests or --double-suffix"
+        )
     tile = getattr(args, "expert_tile", 8)
     if (
         type(tile) is not int
@@ -280,6 +321,10 @@ def _groups(runner, inputs, args):
                 options["skip_idle"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 options["expert_tile"] = 32
+            if getattr(args, "attn_tile", 16) == 32:
+                options["attn_tile"] = 32
+        if width >= 16 and getattr(args, "rust_screen", False):
+            options["rust_screen"] = True
         worker = runner.batch(width, **options)
         if getattr(args, "prefill_group", 1) > 1:
             worker.set_prefill_group(args.prefill_group)
@@ -368,6 +413,10 @@ def concurrent(runner, tok, inputs, args):
             )
             if getattr(args, "expert_tile", 8) == 32:
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
+            if getattr(args, "attn_tile", 16) == 32:
+                row["attn_tile"] = 32 if row["batch_size"] > 16 else 16
+            if getattr(args, "rust_screen", False):
+                row["rust_screen"] = row["batch_size"] >= 16
             if getattr(args, "prefill_group", 1) > 1:
                 row["prefill_group"] = args.prefill_group
             if getattr(args, "rust_attn_proj", False):
@@ -408,6 +457,13 @@ def main():
         default=1,
         metavar="1..16",
         help="Share routed expert reads across adjacent prompt prefills. Requires --rust-experts and a 2048-position batch.",
+    )
+    parser.add_argument(
+        "--attn-tile",
+        type=int,
+        choices=(16, 32),
+        default=16,
+        help="Reuse ordinary --rust-attn-proj input weights across two stripes of requests or linked verification",
     )
     parser.add_argument(
         "--expert-tile",
@@ -528,6 +584,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--suffix-127",
+        action="store_true",
+        help="After a full match of 31 or more proposals, try up to 127 decimal predictions. Implies --quad-suffix.",
+    )
+    parser.add_argument(
         "--quad-suffix",
         action="store_true",
         help="After a full 31-token match, allow 63 proposals in four linked tiles",
@@ -584,6 +645,11 @@ def main():
         help="Use CUDA Rust grouped integer projections for the DFlash2 proposal layers.",
     )
     parser.add_argument(
+        "--rust-screen",
+        action="store_true",
+        help="Share the grouped W4 output index across 16 or 32 positions. Use with --screen-bits 4.",
+    )
+    parser.add_argument(
         "--screen-head",
         action="store_true",
         help="Greedy only. Screen the lossless head with conservative error bounds, then score all remaining rows in the original order.",
@@ -606,6 +672,8 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.suffix_127:
+        args.quad_suffix = True
     if args.quad_suffix:
         args.double_suffix = True
     if args.double_suffix:
@@ -718,6 +786,7 @@ def main():
                 series=args.series_suffix,
                 double=args.double_suffix,
                 quad=args.quad_suffix,
+                octet=args.suffix_127,
             )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
@@ -770,14 +839,20 @@ def main():
                 if args.reuse_suffix:
                     if args.wide_suffix:
                         row["wide_suffix"] = True
+                        if args.rust_screen:
+                            row["rust_screen"] = True
                         row["wide_blocks"] = runner.checked.count(15)
                         if args.series_suffix:
                             row["series_blocks"] = runner.series_blocks
                         if args.double_suffix:
                             row["double_blocks"] = runner.checked.count(31)
                             row["expert_tile"] = runner.blocks[32].expert_tile
+                            if args.attn_tile == 32:
+                                row["attn_tile"] = runner.blocks[32].attn_tile
                         if args.quad_suffix:
                             row["quad_blocks"] = runner.checked.count(63)
+                        if args.suffix_127:
+                            row["octet_blocks"] = runner.checked.count(127)
                     row["copied_proposals"] = sum(runner.copied)
                     row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
                     row["copied_matches"] = sum(

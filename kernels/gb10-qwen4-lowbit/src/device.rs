@@ -23,6 +23,7 @@ mod ring;
 mod ring_pairs;
 mod routes;
 mod rows;
+mod screen;
 mod tiled;
 #[inline(always)]
 unsafe fn vector(p: *const u32, off: u32) -> [u32; 4] {

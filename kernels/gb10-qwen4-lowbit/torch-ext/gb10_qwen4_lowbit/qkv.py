@@ -26,13 +26,13 @@ SHARED_WARPS = 8
 # Keep single-position and wide batch choices distinct from MTP verification.
 VECTOR_INPUT = {**INPUT_WARPS, 2: 1, 4: 1, 6: 1, 8: 1}
 VECTOR_OUTPUT = {**OUTPUT_WARPS, 2: 4, 4: 4, 6: 4, 8: 4}
-NAMES = ("attn_out_shared", "vattn_out_shared") + tuple(
+NAMES = ("attn_out_shared", "vattn_out_shared", "attn_in_d32") + tuple(
     f"{prefix}_d{d}"
     for prefix in ("qkv", "attn_in", "attn_out", "vattn_in", "vattn_out")
     for d in WARPS
 )
 # Each projection is still a separate linear operator for unmodified
-# prompt inference. Only blocks of 1..16 independent GEMVs share inputs.
+# prompt inference. The separate panel API handles 17..32 input rows.
 EXTRA = {
     "in_proj_z": (2, 2048, 2048),
     "out_proj": (1, 2048, 4096),
@@ -95,7 +95,7 @@ class _Matrix(torch.nn.Module):
     def restore(self):
         return _undo(self.tiles.restore(), self.shape[-1]).view(self.shape)
 
-    def _check_input(self, x):
+    def _check_input(self, x, *, limit=16):
         k = self.shape[-1]
         if not (
             x.is_contiguous()
@@ -105,9 +105,9 @@ class _Matrix(torch.nn.Module):
             and x.dtype == torch.bfloat16
             and x.ndim >= 1
             and x.size(-1) == k
-            and k <= x.numel() <= 16 * k
+            and k <= x.numel() <= limit * k
         ):
-            raise ValueError("Expected 1 to 16 BF16 rows on the weight device")
+            raise ValueError(f"Expected 1 to {limit} BF16 rows on the weight device")
         return x.view(-1, k)
 
     def linear(self, x):
@@ -165,10 +165,23 @@ def _apply(x, first, second=None):
     from .pairs import _pack_words
 
     n, k = x.shape
-    width = next(d for d in WARPS if n <= d)
+    width = 32 if n > 16 else next(d for d in WARPS if n <= d)
     inputs = k == K
     vec = first.tiles.vectorized
-    if vec:
+    if width == 32:
+        if (
+            not inputs
+            or vec
+            or n > width
+            or first.shape != QKV.shape
+            or (
+                second is not None
+                and (second.shape != EXTRA["in_proj_z"] or second.tiles.vectorized)
+            )
+        ):
+            raise ValueError("Invalid attention panel geometry")
+        warps = 8
+    elif vec:
         warps = (VECTOR_INPUT if inputs else VECTOR_OUTPUT)[width]
     else:
         warps = (INPUT_WARPS if inputs else OUTPUT_WARPS)[width]
@@ -200,6 +213,55 @@ def _apply(x, first, second=None):
     )
     parts = y.split([d * width for d in rows])
     return tuple(t.view(width, d)[:n] for t, d in zip(parts, rows, strict=True))
+
+
+def panel(x, first, second=None):
+    """Share one read across two sets of attention inputs, never their state."""
+    from . import front
+    from .checks import _CAPTURING
+
+    if second is None:
+        valid = type(first) is Projection and first.shape == EXTRA["q_proj"]
+    else:
+        valid = (
+            type(first) is QKV
+            and type(second) is Projection
+            and second.shape == EXTRA["in_proj_z"]
+            and second.low.device == first.low.device
+            and not second.tiles.vectorized
+        )
+    if not valid or first.tiles.vectorized:
+        raise ValueError("Use the ordinary Rust query or joint QKV and Z layout")
+    rows = first._check_input(x, limit=32)
+    if rows.size(0) < 17:
+        raise ValueError("Use 17..32 BF16 rows in an attention panel")
+    if _CAPTURING.get():
+        front._hit("panel_query" if second is None else "panel_joint")
+    return tuple(y.view(*x.shape[:-1], y.size(1)) for y in _apply(rows, first, second))
+
+
+def panel_parts(op, parts, indexed):
+    """One or two outputs per part, split at the original row boundaries."""
+    x = torch.cat(parts)
+    sizes = [t.size(0) for t in parts]
+    if indexed:
+        outputs = panel(x, op.q_proj.packed)
+    else:
+        outputs = panel(x, op.in_proj_qkv.packed, op.in_proj_z.packed)
+    return tuple(zip(*(t.split(sizes) for t in outputs), strict=True))
+
+
+def panel_ready(runner):
+    for i, layer in enumerate(runner.text.layers):
+        if i in runner.prefixes:
+            wanted = [(layer.self_attn.q_proj.packed, Projection)]
+        else:
+            wanted = [
+                (layer.linear_attn.in_proj_qkv.packed, QKV),
+                (layer.linear_attn.in_proj_z.packed, Projection),
+            ]
+        if any(type(w) is not kind or w.tiles.vectorized for w, kind in wanted):
+            raise ValueError("Use --attn-tile 32 with ordinary --rust-attn-proj")
 
 
 def joint(x, qkv, gate):
@@ -274,6 +336,23 @@ def _qualify_extra(device, rng, binding, qkv, expected, x):
                     raise RuntimeError(
                         "Rust output projection changed single-position bits"
                     )
+        if k == K and not qkv.tiles.vectorized:
+            # Every padding length has independent, non-identical rows.
+            xx = torch.cat((x, -x.roll(3, 0)))
+            joint_input = kind == "in_proj_z"
+            a, b = (qkv, packed) if joint_input else (packed, None)
+            targets = [expected, target] if joint_input else [target]
+            extra = _apply(xx[16:], a, b)
+            refs = [torch.cat((u, v)) for u, v in zip(targets, extra, strict=True)]
+            for n in range(17, 33):
+                results = panel(xx[:n], a, b)
+                for result, ref in zip(results, refs, strict=True):
+                    if not torch.equal(
+                        result.view(torch.int16), ref[:n].view(torch.int16)
+                    ):
+                        raise RuntimeError(
+                            f"Attention panel changed {kind} at width {n}"
+                        )
         for n in range(1, 17):
             cases = [(packed.linear(z[:n]), target[:n])]
             if kind == "in_proj_z":

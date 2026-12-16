@@ -49,6 +49,11 @@ def proof(model, runner, inputs, limit, native):
 
 
 def timed(runner, source, limit, method, expected):
+    wide_before = (
+        runner.head.wide_projected
+        if method in ("tiles", "panels", "octet", "attention")
+        else 0
+    )
     timer = r.b.TokenTimer()
     ids = source.input_ids
     start = r.clock()
@@ -65,7 +70,18 @@ def timed(runner, source, limit, method, expected):
     if method != "reference":
         copies = (
             runner.copied
-            if method in ("reuse", "wide", "series", "double", "quad", "tiles")
+            if method
+            in (
+                "reuse",
+                "wide",
+                "series",
+                "double",
+                "quad",
+                "tiles",
+                "panels",
+                "octet",
+                "attention",
+            )
             else [0] * len(runner.accepted)
         )
         events = [
@@ -85,8 +101,14 @@ def timed(runner, source, limit, method, expected):
         "total_ns": end - start,
         "events": events,
         **(
+            {"wide_projected": runner.head.wide_projected - wide_before}
+            if method in ("tiles", "panels", "octet", "attention")
+            else {}
+        ),
+        **(
             {"series_blocks": runner.series_blocks}
-            if method in ("series", "double", "quad", "tiles")
+            if method
+            in ("series", "double", "quad", "tiles", "panels", "octet", "attention")
             else {}
         ),
         "cache": None if method == "reference" else ev.fingerprint(stamp),
@@ -108,10 +130,26 @@ def prepare(root, data, native):
         adaptive=True,
         binary=draft,
         projection_bits=(8, 4),
-        wide_suffix=data["mode"] in ("wide", "series", "double", "quad", "tiles"),
-        double_suffix=data["mode"] in ("double", "quad", "tiles"),
-        quad_suffix=data["mode"] in ("quad", "tiles"),
-        expert_tile=32 if data["mode"] == "tiles" else 8,
+        wide_suffix=data["mode"]
+        in (
+            "wide",
+            "series",
+            "double",
+            "quad",
+            "tiles",
+            "panels",
+            "octet",
+            "attention",
+        ),
+        double_suffix=data["mode"]
+        in ("double", "quad", "tiles", "panels", "octet", "attention"),
+        quad_suffix=data["mode"] in ("quad", "tiles", "panels", "octet", "attention"),
+        expert_tile=32
+        if data["mode"] in ("tiles", "panels", "octet", "attention")
+        else 8,
+        rust_screen=data["mode"] in ("panels", "octet", "attention"),
+        octet_suffix=data["mode"] in ("octet", "attention"),
+        attn_tile=32 if data["mode"] == "attention" else 16,
     )
     data["draft_bytes"] = policy.nbytes
     active = api.decoder(
@@ -154,8 +192,45 @@ def compare_graphs(runner, front, tiled, data):
     return {"quad": controls, "tiles": saved}
 
 
+def paired_attention(runner, front, first, data):
+    """Compare projection tile size with identical 128-row coverage."""
+    widths = (32, 64, 128)
+    current = {n: runner.blocks[n] for n in widths}
+    control = {}
+    with front.observe() as baseline:
+        for n in widths:
+            block = type(current[n])(runner, n, (), expert_tile=32, attn_tile=16)
+            runner._preflight(block)
+            control[n] = block
+    data["projections"] = {
+        name: {
+            "experts": projections(trace),
+            "attention": [k for k in trace if k.startswith("panel_")],
+        }
+        for name, trace in (("octet", baseline), ("attention", first))
+    }
+    check.linked_panels(data["projections"])
+    return {"octet": control, "attention": current}
+
+
 def select(runner, mode, groups):
-    if groups is not None:
+    octet = mode in ("octet", "attention")
+    if groups is None and mode in ("tiles", "panels", "octet", "attention"):
+        # The same loaded weights, attention and expert graphs serve both
+        # passes. Only greedy selection chooses different preflighted graphs.
+        runner._rust_screen = mode in ("panels", "octet", "attention")
+        ev.check({8, 16, 32} <= runner.head.graphs.keys(), "Missing panel graph")
+        mode = "quad"
+    if groups is not None and octet:
+        runner.blocks.update(groups[mode])
+        runner.block = runner.blocks[128]
+        ev.check(
+            runner._rust_screen
+            and runner.block.attn_tile == (32 if mode == "attention" else 16),
+            "Wrong attention graph",
+        )
+        mode = "quad"
+    elif groups is not None:
         runner.blocks.update(groups[mode])
         runner.block = runner.blocks[64]
         tile = 32 if mode == "tiles" else 8
@@ -173,6 +248,7 @@ def select(runner, mode, groups):
         series=mode in ("series", "double", "quad"),
         double=mode in ("double", "quad"),
         quad=mode == "quad",
+        octet=octet,
     )
 
 
@@ -188,7 +264,15 @@ def run(a):
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
-    series = a.mode in ("series", "double", "quad", "tiles")
+    series = a.mode in (
+        "series",
+        "double",
+        "quad",
+        "tiles",
+        "panels",
+        "octet",
+        "attention",
+    )
     if series:
         ev.check(
             tok.encode("0123456789", add_special_tokens=False) == list(range(15, 25)),
@@ -196,11 +280,24 @@ def run(a):
         )
     modes = check.order(
         native,
-        wide=a.mode in ("wide", "series", "double", "quad", "tiles"),
+        wide=a.mode
+        in (
+            "wide",
+            "series",
+            "double",
+            "quad",
+            "tiles",
+            "panels",
+            "octet",
+            "attention",
+        ),
         series=series,
-        double=a.mode in ("double", "quad", "tiles"),
-        quad=a.mode in ("quad", "tiles"),
+        double=a.mode in ("double", "quad", "tiles", "panels", "octet", "attention"),
+        quad=a.mode in ("quad", "tiles", "panels", "octet", "attention"),
         tiles=a.mode == "tiles",
+        panels=a.mode == "panels",
+        octet=a.mode in ("octet", "attention"),
+        attention=a.mode == "attention",
     )
     cases = {}
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
@@ -225,7 +322,16 @@ def run(a):
     model, active, front = prepare(a.root, data, native)
     with torch.inference_mode(), ExitStack() as context:
         groups = None
-        if a.mode == "tiles":
+        if a.mode == "attention":
+            with front.observe() as captured:
+                runner = context.enter_context(active)
+            groups = paired_attention(runner, front, captured, data)
+        elif a.mode in ("panels", "octet"):
+            with front.observe() as captured:
+                runner = context.enter_context(active)
+            data["projections"] = projections(captured)
+            check.panel_capture(data["projections"], octet=a.mode == "octet")
+        elif a.mode == "tiles":
             with front.observe() as captured:
                 runner = context.enter_context(active)
             groups = compare_graphs(runner, front, captured, data)
@@ -259,9 +365,18 @@ def run(a):
                 samples[task] = row
                 print("timed", index, mode, task, round(check.rate(row), 2), flush=True)
             row = {"method": mode, "samples": samples}
-            if groups is not None:
+            if groups is not None or a.mode in ("panels", "octet", "attention"):
                 row["expert_tiles"] = [
-                    runner.blocks[n].expert_tile for n in (16, 32, 64)
+                    runner.blocks[n].expert_tile
+                    for n in (
+                        (16, 32, 64, 128)
+                        if a.mode in ("octet", "attention")
+                        else (16, 32, 64)
+                    )
+                ]
+            if a.mode == "attention":
+                row["attn_tiles"] = [
+                    runner.blocks[n].attn_tile for n in (16, 32, 64, 128)
                 ]
             data["runs"].append(row)
     data["verified"] = ev.fingerprint(data)
@@ -274,7 +389,18 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "mode",
-        choices=["reference", "suffix", "wide", "series", "double", "quad", "tiles"],
+        choices=[
+            "reference",
+            "suffix",
+            "wide",
+            "series",
+            "double",
+            "quad",
+            "tiles",
+            "panels",
+            "octet",
+            "attention",
+        ],
     )
     for name in ("root", "records", "prompts", "out"):
         p.add_argument(name, type=Path)

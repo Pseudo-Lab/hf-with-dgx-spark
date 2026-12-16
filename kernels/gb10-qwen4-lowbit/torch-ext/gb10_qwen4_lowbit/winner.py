@@ -275,6 +275,31 @@ def _bounds(values, codes, scale):
     return (torch.stack((a, b), 1) * 1.001 + 1e-15).float()
 
 
+def _panels(rows):
+    """Read the W4 index once per large panel. Keep <=8-row tails exact."""
+    if type(rows) is not int or not 1 <= rows <= 128:
+        raise ValueError("Expected 1..128 consecutive output positions")
+    sizes = []
+    for size in (32, 16, 8):
+        blocks, rows = divmod(rows, size)
+        sizes += [size] * blocks
+    if rows:
+        sizes.append(rows)
+    return tuple(sizes)
+
+
+def _check_filter(index, x, values):
+    # The entire error test has to agree, even for rows that do not win.
+    for part, score, limit in zip(
+        x.split(8), values[0].split(8), values[1].split(8), strict=True
+    ):
+        gold, bound = index.filter(part)
+        if not torch.equal(
+            score.view(torch.int32), gold.view(torch.int32)
+        ) or not torch.equal(limit.view(torch.int32), bound.view(torch.int32)):
+            raise RuntimeError("Wide W4 projection changed a score or error bound")
+
+
 class Index:
     """Private screening index tied to one immutable lossless projection."""
 
@@ -330,7 +355,7 @@ class Index:
     def nbytes(self):
         return sum(t.nbytes for t in self.tensors())
 
-    def filter(self, x):
+    def filter(self, x, *, wide=None):
         k = 2048
         if not (
             x.shape[-1] == k
@@ -338,13 +363,19 @@ class Index:
             and x.device == self.words.device
             and x.is_contiguous()
             and not x.is_neg()
-            and 1 <= x.numel() // k <= 8
+            and (
+                1 <= x.numel() // k <= 8
+                if wide is None
+                else self.order is not None and x.numel() // k in (16, 32)
+            )
         ):
-            raise ValueError("Expected one to eight consecutive GB10 head inputs")
+            raise ValueError(
+                "Expected one to eight consecutive GB10 head inputs, or 16/32 with the Rust W4 index"
+            )
         if self.order is not None:
             from . import grouped_head
 
-            return grouped_head.estimate(self, x)
+            return grouped_head.estimate(self, x, wide=wide)
         r, stages = 1, 3
         d = x.numel() // k
         m, g = _VOCAB, _GROUP
@@ -378,9 +409,9 @@ class Index:
         )
         return est, bound
 
-    def masked(self, x):
+    def masked(self, x, *, wide=None):
         m = _VOCAB
-        est, bound = self.filter(x)
+        est, bound = self.filter(x, wide=wide)
         d = est.size(0)
         # The seed must be legal even when both stop tokens are disabled.
         # Do not alter the two estimates used in the exclusion test.
@@ -417,6 +448,7 @@ class Screen:
         self.index = Index(w, gain=gain)
         self.graphs = {}
         self.projected = 0
+        self.wide_projected = 0
         self._stamp = self.signature()
 
     def signature(self):
@@ -428,7 +460,17 @@ class Screen:
     def ready(self):
         return self.signature() == self._stamp
 
-    def prepare(self, sample):
+    def panels(self, sample, binding):
+        if binding is None or self.index.order is None or not self.ready():
+            raise ValueError("Use an active GB10 Rust binding and a frozen W4 screen")
+        sizes = _panels(sample.size(0))
+        for part in sample.split(sizes):
+            d = part.size(0)
+            if d not in self.graphs:
+                self.prepare(part, wide=binding if d > 8 else None)
+        return sizes
+
+    def prepare(self, sample, *, wide=None):
         width = sample.size(0)
         if width in self.graphs:
             raise RuntimeError("Duplicate head graph")
@@ -438,15 +480,19 @@ class Screen:
         stream.wait_stream(outer)
         with torch.cuda.stream(stream):
             for _ in range(2):
-                self.index.masked(src)
+                self.index.masked(src, wide=wide)
         outer.wait_stream(stream)
         graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(graph, stream=stream):
-            out, n = self.index.masked(src)
+            out, n = self.index.masked(src, wide=wide)
         for x in (sample, sample.flip(-1), torch.zeros_like(sample)):
             src.copy_(x)
             graph.replay()
-            ref = lanes.gemv(x, self.index.w)
+            if wide is not None:
+                _check_filter(self.index, x, self.index.filter(x, wide=wide))
+                ref = torch.cat([lanes.gemv(t, self.index.w) for t in x.split(8)])
+            else:
+                ref = lanes.gemv(x, self.index.w)
             selected = out.isfinite()
             if not (
                 int(n) == int(selected.sum())
@@ -476,5 +522,7 @@ class Screen:
             raise ValueError("Unexpected output projection shape")
         src.copy_(x)
         self.projected += x.size(0)
+        if x.size(0) > 8:
+            self.wide_projected += x.size(0)
         graph.replay()
         return out

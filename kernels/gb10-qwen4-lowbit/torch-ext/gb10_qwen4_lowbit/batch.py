@@ -14,14 +14,16 @@ from . import lexical, moe, pairs, prefill_group, small, target
 from .chains import Chains
 from .checks import _CAPTURING
 from .decoder import Decoder
-from .qkv import Projection, joint
+from .qkv import Projection, joint, panel_parts, panel_ready
 from .stream import _check
 
 
-def _linear_many(parts, i, layer, ys):
+def _linear_many(parts, i, layer, ys, projected=None):
 
     runner = parts[0].runner
-    if type(layer.in_proj_z.packed) is Projection:
+    if projected is not None:
+        qkv, z = zip(*projected, strict=True)
+    elif type(layer.in_proj_z.packed) is Projection:
         merged = ys[0] if len(ys) == 1 else torch.cat(ys)
         a, b = joint(merged, layer.in_proj_qkv.packed, layer.in_proj_z.packed)
         sizes = [t.size(0) for t in ys]
@@ -42,11 +44,15 @@ def _linear_many(parts, i, layer, ys):
     return pairs.forward(runner.front, layer.out_proj, rows)
 
 
-def _indexed_many(parts, i, op, ys, angles):
+def _indexed_many(parts, i, op, ys, angles, projected=None):
 
     rows = []
     runner = parts[0].runner
-    qs = pairs.forward(runner.front, op.q_proj, ys)
+    qs = (
+        pairs.forward(runner.front, op.q_proj, ys)
+        if projected is None
+        else [x for (x,) in projected]
+    )
     for group, y, angle, query in zip(parts, ys, angles, qs, strict=True):
         kv, index = moe.projections(op, y, runner.capacity > 2048, runner.gate_kv)
         if i in group.indexed:
@@ -95,7 +101,7 @@ def _residual_many(runner, op, inputs):
     return y.chunk(2), f.chunk(2)
 
 
-def _step(parts, i, layer, values, angles):
+def _attn_inputs(parts, i, layer, values):
     runner = parts[0].runner
     if i == 1:
         values = [
@@ -103,13 +109,50 @@ def _step(parts, i, layer, values, angles):
             for p, x in zip(parts, values, strict=True)
         ]
     ys, fs = _residual_many(runner, layer.attn_hyper_connection, values)
+    return values, ys, fs
+
+
+def _attn_outputs(parts, i, layer, values, ys, fs, angles, projected=None):
+    runner = parts[0].runner
     if i in runner.prefixes:
-        zs = _indexed_many(parts, i, layer.self_attn, ys, angles)
+        zs = _indexed_many(parts, i, layer.self_attn, ys, angles, projected)
     else:
-        zs = _linear_many(parts, i, layer.linear_attn, ys)
+        zs = _linear_many(parts, i, layer.linear_attn, ys, projected)
     xs = [small.join(x, z, f) for x, z, f in zip(values, zs, fs, strict=True)]
     ys, fs = _residual_many(runner, layer.mlp_hyper_connection, xs)
     return zip(xs, ys, fs, strict=True)
+
+
+def _step(parts, i, layer, values, angles):
+    ready = _attn_inputs(parts, i, layer, values)
+    return _attn_outputs(parts, i, layer, *ready, angles)
+
+
+def _steps(group, i, layer, values, angles):
+    # Attention and mixing still use their original eight- and sixteen-row
+    # shapes. Two neighboring stripes only meet in the new input projection.
+    parts, stripes = group.parts, group.stripes
+    if group.attn_tile == 16:
+        for span in stripes:
+            yield from _step(parts[span], i, layer, values[span], angles[span])
+        return
+    indexed = i in group.runner.prefixes
+    op = layer.self_attn if indexed else layer.linear_attn
+    for lo in range(0, len(stripes), 2):
+        pair = stripes[lo : lo + 2]
+        if len(pair) == 1:
+            span = pair[0]
+            yield from _step(parts[span], i, layer, values[span], angles[span])
+            continue
+        ready = [_attn_inputs(parts[s], i, layer, values[s]) for s in pair]
+        projected = panel_parts(op, [y for _, ys, _ in ready for y in ys], indexed)
+        at = 0
+        for s, inputs in zip(pair, ready, strict=True):
+            end = at + len(inputs[1])
+            yield from _attn_outputs(
+                parts[s], i, layer, *inputs, angles[s], projected[at:end]
+            )
+            at = end
 
 
 def _body(group):
@@ -120,11 +163,7 @@ def _body(group):
         if len(group.stripes) == 1:
             stages = _step(parts, i, layer, values, angles)
         else:
-            stages = (
-                entry
-                for span in group.stripes
-                for entry in _step(parts[span], i, layer, values[span], angles[span])
-            )
+            stages = _steps(group, i, layer, values, angles)
         xs, inputs, weights = zip(*stages, strict=True)
         if len(group.stripes) == 1:
             outputs = moe.independent(
@@ -341,6 +380,8 @@ class Batch:
     _mask_trace = None
     _tails = ()
     expert_tile = 8
+    attn_tile = 16
+    rust_screen = False
 
     def __init__(
         self,
@@ -350,6 +391,8 @@ class Batch:
         combine_experts=True,
         skip_idle=False,
         expert_tile=8,
+        attn_tile=16,
+        rust_screen=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
@@ -366,6 +409,26 @@ class Batch:
             or (expert_tile == 32 and (width <= 16 or not combine_experts))
         ):
             raise ValueError("32 slots require 17..128 requests and combined experts")
+        if type(rust_screen) is not bool or (
+            rust_screen
+            and (
+                width < 16
+                or runner.front is None
+                or runner.head is None
+                or runner.head.index.order is None
+            )
+        ):
+            raise ValueError(
+                "Use rust_screen with 16..128 positions and a 4-bit Rust screen"
+            )
+        if (
+            type(attn_tile) is not int
+            or attn_tile not in (16, 32)
+            or (attn_tile == 32 and width <= 16)
+        ):
+            raise ValueError("Use --attn-tile 32 with 17..128 requests")
+        self.attn_tile = attn_tile
+        self.rust_screen = rust_screen
         self.expert_tile = expert_tile
         self.combine_experts = combine_experts
         self.part_sizes = tuple(s.stop - s.start for s in groups)
@@ -375,6 +438,8 @@ class Batch:
         self.runner = runner
         self.width = width
         device = runner.device
+        if attn_tile == 32:
+            panel_ready(runner)
         if expert_tile == 32:
             _tiled_ready(runner, skip_idle)
         if skip_idle:
@@ -422,7 +487,9 @@ class Batch:
                 self.output = _body(self)
         finally:
             _CAPTURING.reset(mark)
-        if runner.head is not None:
+        if self.rust_screen:
+            self.head_sizes = runner.head.panels(self.output, runner.front)
+        elif runner.head is not None:
             for span in groups:
                 if span.stop - span.start not in runner.head.graphs:
                     runner.head.prepare(self.output[span])
@@ -454,7 +521,9 @@ class Batch:
         runner = self.runner
         if runner.head is None:
             return self.output
-        split = self.output.split(self.part_sizes)
+        split = self.output.split(
+            self.head_sizes if self.rust_screen and not full else self.part_sizes
+        )
         if full:
             scores = [target._linear(runner.model.lm_head, x) for x in split]
         elif len(split) == 1:

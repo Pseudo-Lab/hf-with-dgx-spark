@@ -19,7 +19,10 @@ class Proposal:
     wide_suffix: bool = False
     double_suffix: bool = False
     quad_suffix: bool = False
+    octet_suffix: bool = False
     expert_tile: int = 8
+    rust_screen: bool = False
+    attn_tile: int = 16
 
     @property
     def nbytes(self):
@@ -86,7 +89,10 @@ def load_mtp(
     wide_suffix=False,
     double_suffix=False,
     quad_suffix=False,
+    octet_suffix=False,
     expert_tile=8,
+    rust_screen=False,
+    attn_tile=16,
 ):
     """Load the 31 native MTP tensors and a separate proposal head.
 
@@ -100,8 +106,12 @@ def load_mtp(
     length. Optional wide_suffix additionally prepares a 16-position
     verification graph. double_suffix adds a 32-position graph for two
     consecutive 16-row tiles. quad_suffix enables four linked tiles.
+    octet_suffix enables eight, only for fully matched numeric sequences.
+    With wide_suffix, rust_screen shares the grouped W4 output index.
     With double_suffix, expert_tile=32 shares lossless Rust expert
     reads across as many as 32 positions in the linked verifier.
+    attn_tile=32 shares only QKV+Z or sparse query input weights
+    across adjacent 16-row blocks. It needs double_suffix too.
     Neural proposals still stop at depth seven.
     """
     from transformers import AutoConfig
@@ -115,16 +125,26 @@ def load_mtp(
         raise ValueError("Use depth 1..3, or depth 5 or 7 with adaptive=True")
     if type(wide_suffix) is not bool or (wide_suffix and not (depth == 7 and adaptive)):
         raise ValueError("Wide suffix proposals require adaptive depth seven")
+    if type(rust_screen) is not bool or (rust_screen and not wide_suffix):
+        raise ValueError("Use rust_screen with wide_suffix")
     if type(double_suffix) is not bool or (double_suffix and not wide_suffix):
         raise ValueError("Double verification also needs wide suffix proposals")
     if type(quad_suffix) is not bool or (quad_suffix and not double_suffix):
         raise ValueError("Quad verification also needs double suffix proposals")
+    if type(octet_suffix) is not bool or (octet_suffix and not quad_suffix):
+        raise ValueError("Eight tiles also require four-tile verification")
     if (
         type(expert_tile) is not int
         or expert_tile not in (8, 32)
         or (expert_tile == 32 and not double_suffix)
     ):
         raise ValueError("Use expert_tile=32 only with double_suffix")
+    if (
+        type(attn_tile) is not int
+        or attn_tile not in (16, 32)
+        or (attn_tile == 32 and not double_suffix)
+    ):
+        raise ValueError("Use attn_tile=32 only with double_suffix")
     if projection_bits is not None and not (
         isinstance(projection_bits, (tuple, list))
         and len(projection_bits) == 2
@@ -173,7 +193,10 @@ def load_mtp(
         wide_suffix=wide_suffix,
         double_suffix=double_suffix,
         quad_suffix=quad_suffix,
+        octet_suffix=octet_suffix,
         expert_tile=expert_tile,
+        rust_screen=rust_screen,
+        attn_tile=attn_tile,
     )
 
 
@@ -187,7 +210,9 @@ class Predictor:
         self.head = draft.head
         self.depth = draft.depth
         self.width = (
-            64
+            128
+            if draft.octet_suffix
+            else 64
             if draft.quad_suffix
             else 32
             if draft.double_suffix
@@ -276,7 +301,7 @@ class Predictor:
 
     def _warmup(self, lengths):
         # Target graph setup leaves an unrelated, short synthetic prefix.
-        # MTP may gather 64 previously accepted positions, starting at
+        # MTP may gather 128 previously accepted positions, starting at
         # position - n. Supply a separate cursor for this dry run only.
         live = self.position
         self.position = torch.full_like(live, self.width)
@@ -378,7 +403,7 @@ class Adaptive(Predictor):
                 and (
                     4 <= len(continuation) <= budget
                     or (
-                        len(continuation) in (15, 31, 63)
+                        len(continuation) in (15, 31, 63, 127)
                         and room > len(continuation)
                         and self.guesses.size(0) >= len(continuation)
                     )

@@ -87,3 +87,32 @@ def test_single_request_conditions():
     ):
         with pytest.raises(ValueError):
             generate.grouped_conditions(SimpleNamespace(**{**args, **opts}))
+
+
+def test_panel_projection_audit():
+    flags = {"wide": True, "series": True, "double": True, "quad": True, "panels": True}
+    assert check.order(False, **flags) == [
+        "tiles" if v == "A" else "panels" for v in "ABBABAAB"
+    ]
+    with pytest.raises(ValueError):
+        check.order(False, **flags, tiles=True)
+    for option in ("wide", "series", "double", "quad"):
+        with pytest.raises(ValueError):
+            check.order(False, **{**flags, option: False})
+    pairs = ["tiled_up", "tiled_down"] * 80
+    check.panel_capture(pairs)
+    for bad in (pairs[:-2], pairs[::-1], pairs + ["exp_up", "exp_down"]):
+        with pytest.raises(ValueError):
+            check.panel_capture(bad)
+    events = [[7, 7, 7, 0]] * 3 + [[15, 15, 15, 14], [31, 31, 31, 30], [63, 63, 12, 62]]
+    n = 1 + sum(e[2] + 1 for e in events)
+    assert check.events(events, n, n + 51, "panels") == check.events(
+        events, n, n + 51, "tiles"
+    )
+    for mode, expected in (("tiles", 0), ("panels", 112)):
+        check.panel_events({"events": events, "wide_projected": expected}, mode)
+        for bad in (False, float(expected), expected + 1, 61, 136):
+            with pytest.raises(ValueError):
+                check.panel_events({"events": events, "wide_projected": bad}, mode)
+    # Generated text can have no reusable suffix.
+    check.panel_events({"events": events[:3], "wide_projected": 0}, "panels")

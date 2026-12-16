@@ -41,10 +41,10 @@ def _linear(op, x, binding=None):
     return pairs.project(binding, x, op.packed)
 
 
-def _indexed(runner, op, i, y, positions, undo):
+def _indexed(runner, op, i, y, positions, undo, *, projected=None):
     prefix = runner.prefixes[i]
     angles, offsets, groups = positions
-    query = _linear(op.q_proj, y, runner.front)
+    query = _linear(op.q_proj, y, runner.front) if projected is None else projected[0]
     kv, index = moe.projections(op, y, runner.capacity > 2048, runner.gate_kv)
     z, tails, key = runner.attention.causal.append(
         prefix, op, query, kv, index, angles, offsets
@@ -61,12 +61,14 @@ def _indexed(runner, op, i, y, positions, undo):
     return _linear(op.o_proj, z, runner.front)
 
 
-def _recurrent(runner, op, i, y, undo, pending, *, initial=None):
+def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None):
     cache = runner.private
     history = cache.get_conv_state(i)
     if initial is None:
         initial = cache.get_recurrent_state(i)
-    if type(op.in_proj_z.packed) is Projection:
+    if projected is not None:
+        qkv, z = projected
+    elif type(op.in_proj_z.packed) is Projection:
         qkv, z = joint(y, op.in_proj_qkv.packed, op.in_proj_z.packed)
     else:
         qkv = _linear(op.in_proj_qkv, y, runner.front)
@@ -97,10 +99,42 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None):
     return _linear(op.out_proj, normalized.view(y.size(0), 1, 4096), runner.front)
 
 
-def _linked(runner, ids, embedded, positions, undo, pending, *, expert_tile):
-    """One causal graph with two or four consecutive 16-position tiles.
+def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile):
+    """Advance PLE in order, then optionally share attention input weights.
 
-    Only routed expert jobs span tiles. Each tile sees the exact
+    The projections are row-local. Query/conv state is consumed later, in
+    the same order as the 16-row case. Neither cache sees a future row.
+    """
+    from .qkv import panel_parts
+
+    span = attn_tile // 16
+    indexed = i in runner.prefixes
+    for start in range(0, len(xs), span):
+        ready = []
+        for p in range(start, start + span):
+            x = xs[p]
+            if i == 1:
+                x = lexical.forward(runner, layer.ple, x, tokens[p], slabs[p])
+            y, f = _residual(
+                runner.attention, layer.attn_hyper_connection, x, runner.tables
+            )
+            ready.append((x, y, f))
+        if span == 1:
+            yield (*ready[0], None)
+        else:
+            op = layer.self_attn if indexed else layer.linear_attn
+            projected = panel_parts(op, [y for _, y, _ in ready], indexed)
+            for state, proj in zip(ready, projected, strict=True):
+                yield (*state, proj)
+
+
+def _linked(
+    runner, ids, embedded, positions, undo, pending, *, expert_tile, attn_tile=16
+):
+    """One causal graph with two, four or eight consecutive 16-position tiles.
+
+    Routed experts and input projections can share weights across
+    tiles. Each tile sees the exact
     FP32 state at its start. The private starting state remains untouched
     until the target accepts a prefix.
     """
@@ -120,12 +154,18 @@ def _linked(runner, ids, embedded, positions, undo, pending, *, expert_tile):
         feed, rest = [], []
         middle = None
         updates = []
-        for p, x in enumerate(xs):
-            if i == 1:
-                x = lexical.forward(runner, layer.ple, x, tokens[p], slabs[p])
-            y, f = _residual(att, layer.attn_hyper_connection, x, tables)
+        rows = _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile)
+        for p, (x, y, f, projected) in enumerate(rows):
             if i in runner.prefixes:
-                z = _indexed(runner, layer.self_attn, i, y, parts[p], slabs[p])
+                z = _indexed(
+                    runner,
+                    layer.self_attn,
+                    i,
+                    y,
+                    parts[p],
+                    slabs[p],
+                    projected=projected,
+                )
             else:
                 z = _recurrent(
                     runner,
@@ -135,6 +175,7 @@ def _linked(runner, ids, embedded, positions, undo, pending, *, expert_tile):
                     slabs[p][:15],
                     updates,
                     initial=middle,
+                    projected=projected,
                 )
                 if p + 1 < len(tiles):
                     history = runner.private.get_conv_state(i)
@@ -177,7 +218,7 @@ def _settle(window, update, take):
     window.commit(update[0], update[2 * tile + 1], offset + 1)
 
 
-def forward(runner, ids, taps=(), *, expert_tile=8):
+def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16):
     """Capture only. ids is private, contiguous, and checked by the caller."""
     n = ids.size(0)
     undo = [[] for _ in range(n - 1)]
@@ -196,11 +237,18 @@ def forward(runner, ids, taps=(), *, expert_tile=8):
         pieces[0] if n == 1 else tuple(torch.cat(v) for v in zip(*pieces, strict=True))
     )
     positions = angles, offsets, offsets >> 2
-    if n in (32, 64):
+    if n in (32, 64, 128):
         if taps:
             raise ValueError("Linked blocks are for MTP only")
         return _linked(
-            runner, ids, x, positions, undo, pending, expert_tile=expert_tile
+            runner,
+            ids,
+            x,
+            positions,
+            undo,
+            pending,
+            expert_tile=expert_tile,
+            attn_tile=attn_tile,
         )
     x = x.repeat(1, 1, 4)
     features = []
@@ -255,24 +303,37 @@ def _commit(runner, snapshots, pending, width, take):
 
 
 class Block:
-    def __init__(self, runner, width, taps, *, expert_tile=8):
+    def __init__(self, runner, width, taps, *, expert_tile=8, attn_tile=16):
+        if (
+            type(attn_tile) is not int
+            or attn_tile not in (16, 32)
+            or (attn_tile == 32 and (width not in (32, 64, 128) or runner is None))
+        ):
+            raise ValueError("A 32-row attention panel needs linked verification")
+        if attn_tile == 32:
+            from .qkv import panel_ready
+
+            panel_ready(runner)
+        self.attn_tile = attn_tile
         if (
             type(expert_tile) is not int
             or expert_tile not in (8, 32)
-            or (expert_tile == 32 and width not in (32, 64))
+            or (expert_tile == 32 and (width not in (32, 64, 128) or runner is None))
         ):
-            raise ValueError("32-slot jobs require 32 or 64 verification positions")
+            raise ValueError(
+                "32-slot jobs require 32, 64 or 128 verification positions"
+            )
         self.expert_tile = expert_tile
         if not (
             2 <= width <= 8
             or (
-                width in (16, 32, 64)
+                width in (16, 32, 64, 128)
                 and runner.capacity == 2048
                 and runner.front is not None
             )
         ):
             raise ValueError(
-                "Use 2..8 positions or the 16/32/64-position GB10 suffix path"
+                "Use 2..8 positions or the 16/32/64/128-position GB10 suffix path"
             )
         self.runner = runner
         self.width = width
@@ -284,7 +345,11 @@ class Block:
         with torch.cuda.stream(stream):
             for _ in range(2):
                 _, _, snapshots, pending = forward(
-                    runner, self.tokens, taps, expert_tile=expert_tile
+                    runner,
+                    self.tokens,
+                    taps,
+                    expert_tile=expert_tile,
+                    attn_tile=attn_tile,
                 )
                 _commit(runner, snapshots, pending, width, 1)
             del snapshots, pending
@@ -293,7 +358,11 @@ class Block:
         try:
             with torch.cuda.graph(self.graph, stream=stream):
                 self.logits, self.features, self.snapshots, self.pending = forward(
-                    runner, self.tokens, taps, expert_tile=expert_tile
+                    runner,
+                    self.tokens,
+                    taps,
+                    expert_tile=expert_tile,
+                    attn_tile=attn_tile,
                 )
             # Keep all undo buffers live. A failed prediction is never repaired
             # by rereading a rounded state or by rerunning the target model.

@@ -1,4 +1,4 @@
-"""Bounded proposal search for up to 63 consecutive tokens within one response."""
+"""Bounded proposal search for up to 127 consecutive tokens within one response."""
 
 from collections import deque
 
@@ -119,8 +119,8 @@ def _step(seq, p):
 
 
 def counters(ids, width=15):
-    if type(width) is not int or width not in (15, 31, 63):
-        raise ValueError("Expected 15, 31 or 63 decimal proposals")
+    if type(width) is not int or width not in (15, 31, 63, 127):
+        raise ValueError("Expected 15, 31, 63 or 127 decimal proposals")
     if len(ids) < 24:
         return ()
     seq, digits = _fields(ids)
@@ -155,10 +155,12 @@ class SeriesSuffix(WideSuffix):
     series = False
     extend = False
     extend_again = False
+    octet = False
 
     def continuation(self, ids, budget):
         hint = ()
         for width, enabled in (
+            (127, self.octet and self.extend and self.extend_again),
             (63, self.extend and self.extend_again),
             (31, self.extend),
             (15, True),

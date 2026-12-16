@@ -170,6 +170,8 @@ def _check(a, b, what):
 
 
 class Stream(Decoder):
+    _rust_screen = False
+
     def __init__(
         self,
         model,
@@ -213,6 +215,7 @@ class Stream(Decoder):
         self._series = False
         self._double_suffix = False
         self._quad_suffix = False
+        self._octet_suffix = False
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -223,10 +226,20 @@ class Stream(Decoder):
                 or type(draft.depth) is not int
                 or type(draft.adaptive) is not bool
                 or type(draft.wide_suffix) is not bool
+                or type(draft.octet_suffix) is not bool
+                or (draft.octet_suffix and not draft.quad_suffix)
                 or type(draft.quad_suffix) is not bool
                 or (draft.quad_suffix and not draft.double_suffix)
                 or type(draft.double_suffix) is not bool
                 or (draft.double_suffix and not draft.wide_suffix)
+                or type(draft.rust_screen) is not bool
+                or (
+                    draft.rust_screen
+                    and (not draft.wide_suffix or self.head is None or screen_bits != 4)
+                )
+                or type(draft.attn_tile) is not int
+                or draft.attn_tile not in (16, 32)
+                or (draft.attn_tile == 32 and not draft.double_suffix)
                 or type(draft.expert_tile) is not int
                 or draft.expert_tile not in (8, 32)
                 or (draft.expert_tile == 32 and not draft.double_suffix)
@@ -238,6 +251,7 @@ class Stream(Decoder):
                 )
             ):
                 raise ValueError("Expected a local draft from load_mtp or load_dflash")
+            self._rust_screen = draft.rust_screen
             self._attach(draft, stack)
 
     def _prefill(self, ids):
@@ -310,9 +324,15 @@ class Stream(Decoder):
                 widths += (32,)
                 if draft.quad_suffix:
                     widths += (64,)
+                    if draft.octet_suffix:
+                        widths += (128,)
         self.blocks = {
             n: target.Block(
-                self, n, cls.taps, expert_tile=draft.expert_tile if n >= 32 else 8
+                self,
+                n,
+                cls.taps,
+                expert_tile=draft.expert_tile if n >= 32 else 8,
+                attn_tile=draft.attn_tile if n >= 32 else 16,
             )
             for n in widths
         }
@@ -367,8 +387,9 @@ class Stream(Decoder):
             block.commit(self, take)
             _check(actual[:take], scores, "logits")
             if self.head is not None and take == width:
-                if width in (16, 32, 64):
-                    # Reuse the already qualified eight-row head replays.
+                if width in (16, 32, 64, 128):
+                    if self._rust_screen:
+                        self.head.panels(block.logits, self.front)
                     screened = self._screen(block.logits)
                     for fixed in (True, False):
                         if not torch.equal(
@@ -432,7 +453,11 @@ class Stream(Decoder):
         return values.argmax(-1, keepdim=True)
 
     def _screen(self, z):
-        if z.size(0) in (32, 64):
+        if self._rust_screen and z.size(0) in (16, 32, 64, 128):
+            if z.size(0) <= 32:
+                return self.head.select(z)
+            return torch.cat([self.head.select(part).clone() for part in z.split(32)])
+        if z.size(0) in (32, 64, 128):
             return torch.cat([self.head.select(part).clone() for part in z.split(8)])
         if z.size(0) == 16:
             # select(8) returns the same graph-owned tensor on every replay.
@@ -444,7 +469,7 @@ class Stream(Decoder):
             return z
         if self._only_ids:
             return self._screen(z)
-        if z.size(0) in (32, 64):
+        if z.size(0) in (32, 64, 128):
             return torch.cat(
                 [target._linear(self.model.lm_head, part) for part in z.split(16)]
             )
@@ -461,7 +486,14 @@ class Stream(Decoder):
             self._only_ids = False
 
     def enable_suffix(
-        self, enabled=True, *, wide=False, series=False, double=False, quad=False
+        self,
+        enabled=True,
+        *,
+        wide=False,
+        series=False,
+        double=False,
+        quad=False,
+        octet=False,
     ):
         """Allow repeated continuations from the current response only."""
         if type(enabled) is not bool or (
@@ -479,6 +511,9 @@ class Stream(Decoder):
             raise ValueError("Prepare and enable 32-position series verification")
         if type(quad) is not bool or (quad and not (double and 64 in self.blocks)):
             raise ValueError("Prepare and enable 64-position series verification")
+        if type(octet) is not bool or (octet and not (quad and 128 in self.blocks)):
+            raise ValueError("Prepare and enable 128-position series verification")
+        self._octet_suffix = octet
         self._quad_suffix = quad
         self._double_suffix = double
         self._series = series
@@ -489,6 +524,7 @@ class Stream(Decoder):
         suffix = None
         if self._series:
             suffix = SeriesSuffix()
+            suffix.octet = self._octet_suffix
         elif self._reuse_suffix:
             suffix = WideSuffix() if self._wide_suffix else Suffix()
         self.series_blocks = 0
@@ -556,7 +592,7 @@ class Stream(Decoder):
                     if (
                         self._series
                         and suffix.series
-                        and self.predictor.copied in (14, 30, 62)
+                        and self.predictor.copied in (14, 30, 62, 126)
                     ):
                         self.series_blocks += 1
                 self.drafted.append(drafted)
@@ -596,14 +632,27 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
-    def batch(self, width, *, skip_idle=False, expert_tile=8):
+    def batch(
+        self, width, *, skip_idle=False, expert_tile=8, attn_tile=16, rust_screen=False
+    ):
         """Prepare independent single-token requests.
 
         With 17..64 rows, skip_idle can suppress expert jobs of completed
         requests. Other operations retain the captured batch dimensions.
         With 17..128 rows, expert_tile=32 shares up to four MMA fragments
         per weight tile. Use the ordinary lossless Rust expert layout.
+        With 17..128 rows, attn_tile=32 shares QKV+Z or sparse query
+        weights across two stripes. Requires ordinary Rust projections.
+        With 16..128 rows, rust_screen shares the W4 output index across
+        panels of 16 or 32 rows. Full logits still use the lossless head.
         """
         from .batch import Batch
 
-        return Batch(self, width, skip_idle=skip_idle, expert_tile=expert_tile)
+        return Batch(
+            self,
+            width,
+            skip_idle=skip_idle,
+            expert_tile=expert_tile,
+            attn_tile=attn_tile,
+            rust_screen=rust_screen,
+        )

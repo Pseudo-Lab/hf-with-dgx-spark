@@ -206,7 +206,54 @@ def pack(block, order):
     return _store(q), scales, norms
 
 
-def estimate(index, x):
+def _rust(index, wide, si, scale, norm, est, bound):
+    # The index is private to the projection. Its four tensors are versioned
+    # by Screen. Validate the complete pointer ABI before graph capture.
+    _, functions, launch = wide
+    d = est.size(0)
+    if (
+        d not in (16, 32)
+        or not est.is_cuda
+        or est.device.index != torch.cuda.current_device()
+    ):
+        raise ValueError("Use a GB10 W4 panel on the current device")
+    m = 248320
+    for t, shape, dtype in (
+        (index.words, (m * 256,), torch.int32),
+        (index.scales, (m * 16,), torch.int32),
+        (index.norms, (m,), torch.float32),
+        (si, (d * 2048,), torch.int8),
+        (scale, (d * 16, 2), torch.float32),
+        (norm, (d, 2), torch.float32),
+        (est, (d, m), torch.float32),
+        (bound, (d, m), torch.float32),
+    ):
+        if (
+            t.shape != shape
+            or t.dtype != dtype
+            or t.device != est.device
+            or not t.is_contiguous()
+            or t.is_neg()
+            or t.data_ptr() % 4
+        ):
+            raise ValueError("Unexpected W4 projection storage")
+    warps = {16: 1, 32: 16}[d]
+    launch(
+        functions[f"screen{d}"],
+        m // (16 * warps),
+        32 * warps,
+        index.words,
+        index.scales,
+        si.view(torch.int32),
+        scale,
+        norm,
+        index.norms,
+        est,
+        bound,
+    )
+
+
+def estimate(index, x, *, wide=None):
     k = 2048
     r, stages = 1, 3
     d = x.numel() // k
@@ -221,6 +268,9 @@ def estimate(index, x):
     _lengths[(d,)](tmp, norm, k // g, num_warps=1)
     est = norm.new_empty(d, m)
     bound = torch.empty_like(est)
+    if wide is not None:
+        _rust(index, wide, si, scale, norm, est, bound)
+        return est, bound
     _project[(m // (r * 16),)](
         index.words,
         index.scales,
