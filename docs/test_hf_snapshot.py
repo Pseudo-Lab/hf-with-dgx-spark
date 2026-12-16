@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 import check_hf_batches as batches
+import check_hf_file_limit as limit
 import check_hf_interrupt as interrupt
 import check_hf_snapshot as snap
 import check_hf_upload as upload
@@ -188,6 +189,25 @@ class CommitTests(unittest.TestCase):
         return b"\n".join(
             json.dumps(item).encode() for item in ({"key": "header"}, *entries)
         )
+
+    def test_paginated_listing_stops_on_error(self):
+        hub = limit.CountedHub(limit.fill(3), page_size=2, reject_page=("v1", 2))
+        path = interrupt.API + "/tree/v1"
+        code, page = hub.respond("GET", path, b"")
+        self.assertEqual(code, 200)
+        self.assertEqual([p["type"] for p in page], ["directory", "file", "file"])
+        self.assertEqual(hub.next_page, 2)
+        code, _ = hub.respond("GET", path, b"", "page=2")
+        self.assertEqual(code, 400)
+        self.assertFalse(hub.requests)
+
+    def test_limit_server_keeps_previous_contents(self):
+        hub = limit.CountedHub(limit.fill(limit.LIMIT))
+        original = hub.files["v1"].copy()
+        self.assertEqual(hub.commit("v1", self.payload(self.add))[0], 400)
+        self.assertEqual(hub.files["v1"], original)
+        self.assertEqual(hub.requests, [("v1", limit.LIMIT + 1)])
+        self.assertEqual(hub.commits, [])
 
     def test_stop_and_retry(self):
         hub = interrupt.Hub({"old.py": b"retire"})

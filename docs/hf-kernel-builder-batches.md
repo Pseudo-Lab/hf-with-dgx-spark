@@ -1,6 +1,6 @@
 # Hugging Face Kernel Builder에서 빌드 하나를 한 커밋에 담기
 
-[공개 이슈 #986](https://github.com/huggingface/kernels/issues/986) · [제안 패치와 Rust 테스트](kernel-builder-batches.diff) · [로컬 재현](check_hf_batches.py) · [패키지 검사](hf-snapshot.md)
+[공개 이슈 #986](https://github.com/huggingface/kernels/issues/986) · [제안 패치와 Rust 테스트](kernel-builder-batches.diff) · [로컬 재현](check_hf_batches.py) · [파일 수 사전 검사](hf-kernel-builder-file-limit.md) · [패키지 검사](hf-snapshot.md)
 
 ## GB10과 관련된 문제
 

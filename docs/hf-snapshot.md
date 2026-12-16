@@ -82,3 +82,4 @@ python -IB docs/check_hf_layer.py --model "$CKPT" --out "$NEW_RECORD" --git
 | [측정 파일 호환성](hf-benchmark-reader.md) | 로컬과 Hub에서 저장한 JSONL의 파라미터·하드웨어 정보를 똑같이 읽는다. |
 | [Python 캐시 파일](hf-kernel-builder-bytecode.md) | 업로드 목록을 만들 때 해시와 다운로드가 이미 제외하는 캐시 파일을 뺀다. |
 | [빌드별 커밋 경계](hf-kernel-builder-batches.md) | 업로드가 중단돼도 한 빌드의 파일을 두 커밋으로 나누지 않는다. |
+| [파일 수 사전 검사](hf-kernel-builder-file-limit.md) | 전송할 커밋마다 예상 파일 수가 지정한 한도를 넘는지 검사한다. |

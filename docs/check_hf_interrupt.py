@@ -34,6 +34,7 @@ class Hub:
         self.commits = []
         self.errors = []
         self.fail = None
+        self.next_page = None
 
     def commit(self, branch, body):
         header, *ops = map(json.loads, body.splitlines())
@@ -57,7 +58,7 @@ class Hub:
         self.commits.append((branch, len(ops)))
         return 200, {"commitOid": SHA}
 
-    def respond(self, verb, path, body):
+    def respond(self, verb, path, body, query=""):
         if verb == "POST" and path == "/api/repos/create":
             return 200, {"url": "https://fixture.invalid/" + REPO}
         if verb == "GET" and path == API + "/refs":
@@ -93,12 +94,17 @@ class Handler(BaseHTTPRequestHandler):
         try:
             require(self.headers["Host"] == self.server.address, "Unexpected host")
             payload = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-            code, result = hub.respond(self.command, urlsplit(self.path).path, payload)
+            url = urlsplit(self.path)
+            hub.next_page = None
+            code, result = hub.respond(self.command, url.path, payload, url.query)
         except (KeyError, ValueError, TypeError, OSError) as exc:
             hub.errors.append(repr(exc))
             code, result = 400, {"error": "fixture failure"}
         raw = json.dumps(result).encode()
         self.send_response(code)
+        if code == 200 and hub.next_page is not None:
+            nxt = f"http://{self.server.address}{url.path}?page={hub.next_page}"
+            self.send_header("Link", f'<{nxt}>; rel="next"')
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
@@ -107,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_GET = respond
 
 
-def execute(binary, folder, hub):
+def execute(binary, folder, hub, *options):
     # No shell, inherited HF or proxy variables, user cache, or custom endpoint.
     with HTTPServer(("127.0.0.1", 0), Handler) as server:
         server.address = "127.0.0.1:" + str(server.server_port)
@@ -123,7 +129,17 @@ def execute(binary, folder, hub):
         worker.start()
         try:
             proc = subprocess.run(
-                [binary, "upload", "--quiet", "--repo-id", REPO, "--branch", V, "."],
+                [
+                    binary,
+                    "upload",
+                    "--quiet",
+                    "--repo-id",
+                    REPO,
+                    "--branch",
+                    V,
+                    *options,
+                    ".",
+                ],
                 env=env,
                 cwd=folder,
                 capture_output=True,
@@ -234,6 +250,38 @@ def check(binary, root, fixed):
         trial(binary, folder, name, counts, stale, *(after if fixed else before))
 
 
+def build(tree, env, root):
+    # An existing target may hold a patched binary newer than the archive.
+    env["CARGO_TARGET_DIR"] = str(root / "cargo-target")
+    (tree / "kernel-builder/src/upload.rs").touch()
+    run = subprocess.run(
+        [
+            "cargo",
+            "build",
+            "--offline",
+            "--locked",
+            "-p",
+            "hf-kernel-builder",
+            "--bin",
+            "kernel-builder",
+            "--message-format=json",
+        ],
+        env=env,
+        cwd=tree,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    require(run.returncode == 0, run.stderr + run.stdout[-2000:])
+    paths = [
+        d["executable"]
+        for d in map(json.loads, run.stdout.splitlines())
+        if d.get("executable") and d["target"]["name"] == "kernel-builder"
+    ]
+    require(len(paths) == 1, "Cannot identify kernel-builder executable")
+    return Path(paths[0]).resolve()
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("archive", type=Path)
@@ -241,35 +289,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         for fixed, tree, env in sources(args.archive, root, PATCH, REVISION):
-            # An existing target may hold a patched binary newer than the archive.
-            env["CARGO_TARGET_DIR"] = str(root / "cargo-target")
-            (tree / "kernel-builder/src/upload.rs").touch()
-            run = subprocess.run(
-                [
-                    "cargo",
-                    "build",
-                    "--offline",
-                    "--locked",
-                    "-p",
-                    "hf-kernel-builder",
-                    "--bin",
-                    "kernel-builder",
-                    "--message-format=json",
-                ],
-                env=env,
-                cwd=tree,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            require(run.returncode == 0, run.stderr + run.stdout[-2000:])
-            paths = [
-                d["executable"]
-                for d in map(json.loads, run.stdout.splitlines())
-                if d.get("executable") and d["target"]["name"] == "kernel-builder"
-            ]
-            require(len(paths) == 1, "Cannot identify kernel-builder executable")
-            check(Path(paths[0]).resolve(), root / str(fixed), fixed)
+            check(build(tree, env, root), root / str(fixed), fixed)
 
 
 if __name__ == "__main__":
