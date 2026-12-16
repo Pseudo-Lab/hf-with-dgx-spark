@@ -87,3 +87,33 @@ def test_projection_report(monkeypatch):
         mutate(invalid["groups"]["qkv_z"])
         with pytest.raises(ValueError):
             check.report(invalid, None, git=False)
+
+
+def test_steady_projection_report(monkeypatch):
+    monkeypatch.setattr(check.retrieval_check, "provenance", lambda *a, **kw: None)
+    first = example()
+    first["verified"] = check.ev.fingerprint(first)
+    repeated = copy.deepcopy(first)
+    repeated.update(earlier=first["verified"], warmups=256, repeats=32)
+    for group in repeated["groups"].values():
+        for row in group["cases"]:
+            for run in row["runs"].values():
+                run["ms"] = [x * 8 for x in run["ms"]]
+    assert check.report(repeated, None, git=False, earlier=first) == check.report(
+        first, None, git=False
+    )
+    with pytest.raises(ValueError, match="original"):
+        check.report(repeated, None, git=False)
+    for change in (
+        lambda d: d.update(warmups=128),
+        lambda d: d.update(earlier="0" * 64),
+        lambda d: d.update(repeats=4),
+        lambda d: d["groups"]["q_proj"]["cases"][6].update(input="f" * 64),
+        lambda d: d["groups"]["o_proj"]["storage"]["candidate"]["o_proj"].update(
+            side=0
+        ),
+    ):
+        broken = copy.deepcopy(repeated)
+        change(broken)
+        with pytest.raises(ValueError):
+            check.report(broken, None, git=False, earlier=first)
