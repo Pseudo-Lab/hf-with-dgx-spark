@@ -18,10 +18,10 @@ OTHERS = ("reference", "channel-4", "coupled-4")
 CONTRASTS = (("reference", inv.BASE), *((k, inv.CODED) for k in (*OTHERS, inv.BASE)))
 
 
-def summary(panel, seconds, *, repeats=paired.REPEATS):
-    contrasts = paired.compare_pairs(panel, CONTRASTS, repeats)
+def summary(panel, seconds, *, repeats=paired.REPEATS, pairs=CONTRASTS):
+    contrasts = paired.compare_pairs(panel, pairs, repeats)
     changes = []
-    for a, b in CONTRASTS:
+    for a, b in pairs:
         for task in holdout.LIMITS:
             rows = answer_effects.compare(
                 [r for r in panel[a] if r["task"] == task],
@@ -105,6 +105,10 @@ def report(folder, records, previous, *, git, write=False, regrade=None):
         panel[k] = data["results"]
         seconds[k] = data["seconds"]
     values, detail = summary(panel, seconds)
+    return save(folder, values, detail, write)
+
+
+def save(folder, values, detail, write):
     stream = io.StringIO()
     writer = csv.DictWriter(stream, fieldnames=list(values[0]), lineterminator="\n")
     writer.writeheader()

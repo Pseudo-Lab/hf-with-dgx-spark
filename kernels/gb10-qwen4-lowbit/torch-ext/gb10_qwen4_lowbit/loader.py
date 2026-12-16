@@ -106,6 +106,7 @@ def load_quantized(
     cyclic=False,
     closed_search=False,
     sign_code=None,
+    polish=False,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
@@ -115,6 +116,7 @@ def load_quantized(
     closed_search=True evaluates all 16 possible initial states after fitting
     each signed cyclic expert with 128 values per scale.
     sign_code="h16" or "e4" adds a calibration-free parity residual to each expert.
+    polish=True refits W3 H16 using the same checkpoint and payload size.
     Conversion happens layer by layer. The source files are never modified.
     """
     return _load(
@@ -134,6 +136,7 @@ def load_quantized(
         cyclic=cyclic,
         closed_search=closed_search,
         sign_code=sign_code,
+        polish=polish,
     )
 
 
@@ -158,6 +161,7 @@ def _load(
     cyclic=False,
     closed_search=False,
     sign_code=None,
+    polish=False,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -190,6 +194,10 @@ def _load(
         raise ValueError(
             "Use a compact weighted plan with W2/W3 PLE for trellis conversion"
         )
+    if type(polish) is not bool or (
+        polish and (sign_code != "h16" or any(v != 3 for pair in plan for v in pair))
+    ):
+        raise ValueError("Weight refinement requires W3 H16 for every expert")
     if sign_code is not None:
         from . import parity
 
@@ -272,6 +280,10 @@ def _load(
             )
             if sign_code is not None:
                 matrices[-1] = parity.encode(w, matrices[-1], prior, scheme=sign_code)
+                if polish:
+                    from .polish import polish_h16
+
+                    matrices[-1] = polish_h16(w, prior, matrices[-1])
             if coupled:
                 if key == "gate_up_proj":
                     source = w

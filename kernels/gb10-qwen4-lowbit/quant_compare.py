@@ -141,6 +141,15 @@ def compare(old, new, answers, after):
             and new["model_bytes"] - old["model_bytes"] == 12 * budgets.EXPERTS // 128,
             "Changed parity control",
         )
+    polish_control = (old["profile"], new["profile"]) == ("parity-h16", "polish-h16")
+    if polish_control:
+        ev.check(
+            changed == 0
+            and dict(old["options"], polish=True) == new["options"]
+            and old["storage"] == new["storage"] == budgets.parity_storage(3, 0, 120)
+            and old["model_bytes"] == new["model_bytes"],
+            "Changed H16 refinement control",
+        )
     ring_control = plans.RING.get(new["profile"]) == old["profile"]
     if ring_control:
         ev.check(
@@ -197,7 +206,8 @@ def compare(old, new, answers, after):
         or signed_control
         or cyclic_control
         or ring_control
-        or residual,
+        or residual
+        or polish_control,
         "changed_layer_pairs": changed,
         "model_bytes_delta": new["model_bytes"] - old["model_bytes"],
         "first_token": ev.transitions(prior["kmmlu"], candidate["kmmlu"]),
