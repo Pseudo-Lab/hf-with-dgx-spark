@@ -49,8 +49,12 @@ def controls(folder, records, git):
 
 
 def layout(control, packed):
-    storage = budgets.parity_storage(3, 0, 120)
-    ev.check(control["storage"] == storage, "Wrong H16 weight budget")
+    storage = (
+        budgets.storage([[3, 3]] * 40, 128, True, 3, "hybrid", trellis=True)
+        if control.get("profile") == inv.BASE
+        else budgets.parity_storage(3, 0, 120)
+    )
+    ev.check(control["storage"] == storage, "Wrong cyclic W3 weight budget")
     return {
         "model": control["model_bytes"],
         "experts": storage["expert_codes_bytes"] + storage["expert_metadata_bytes"],
@@ -74,7 +78,7 @@ def conversion(row, first):
     calls = row["calls"]
     ev.check(
         calls == []
-        if key == "A"
+        if key in ("A", "T")
         else len(calls) >= 80
         and len(calls) % 80 == 0
         and calls == ["ph_up", "ph_down"] * (len(calls) // 2),
@@ -82,14 +86,14 @@ def conversion(row, first):
     )
     ev.check(
         type(row["draft_bytes"]) is int
-        and (row["draft_bytes"] > 0 if key == "D" else row["draft_bytes"] == 0),
+        and (row["draft_bytes"] > 0 if key in ("D", "T") else row["draft_bytes"] == 0),
         "Wrong draft storage",
     )
     for name in (
         "load_s",
         "prepare_s",
         "capture_s",
-        *(("draft_s",) if key == "D" else ()),
+        *(("draft_s",) if key in ("D", "T") else ()),
     ):
         ev.check(ev.finite(row[name]) and row[name] > 0, "Invalid preparation time")
 
