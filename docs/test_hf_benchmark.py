@@ -7,6 +7,8 @@ import unittest
 import check_hf_benchmark as audit
 
 ARCHIVES = (
+    (audit.PANELS, audit.REPORT.with_name("hf-panels.json"), 147, False),
+    (audit.PANELS, audit.REPORT.with_name("hf-panels-hub.json"), 98, True),
     (audit.SOURCE, audit.REPORT, 39, False),
     (audit.PROJECTIONS, audit.REPORT.with_name("hf-projections.json"), 57, False),
     (audit.PROJECTIONS, audit.REPORT.with_name("hf-hub-format.json"), 38, True),
@@ -29,6 +31,16 @@ class BenchmarkRecord(unittest.TestCase):
                 audit.verify(data, False, other, hub_format=hub_format)
             with self.assertRaises(ValueError):
                 audit.verify(data, False, source, hub_format=not hub_format)
+
+    def test_graph_fallback(self):
+        path = audit.REPORT.with_name("hf-panels.json")
+        data = json.loads(path.read_text())
+        workloads = data["runs"]["hf-next"]["packages"]["gb10-qwen4-lowbit"][
+            "workloads"
+        ]
+        workloads["AttentionProjection.panel_joint32"]["timing_mode"] = "eager"
+        with self.assertRaises(ValueError):
+            audit.verify(data, False, audit.PANELS)
 
     def test_invalid_fields(self):
         for source, path, _, hub_format in ARCHIVES:

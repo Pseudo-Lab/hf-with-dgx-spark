@@ -21,6 +21,14 @@ CHECKS = (
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git"),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--projections"),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--hub-format"),
+    (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--panels"),
+    (
+        BASE.parent / "docs",
+        "check_hf_benchmark.py",
+        "--git",
+        "--panels",
+        "--hub-format",
+    ),
     (BASE.parent / "docs", "check_hf_benchmark.py", "--git", "--vectors"),
     (
         BASE.parent / "docs",

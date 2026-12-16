@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/qwen4-gb10/gb10-01/hf-benchmark.json"
 PATCH = ROOT / "docs/benchmark-bitwise.diff"
 SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
+PANELS = "42df56a96c07d2b470c61d124ec16a71e65d8735"
 VECTORS = "a3f534148e7b4a35f3cd734cae123a001da64863"
 ATTENTION = "303da51c1885a7b925cd4c3b08a75cafd8e96e0a"
 PROJECTIONS = "ce78fa87153ca2577fe4eee8e6b8589afabf6a58"
@@ -70,6 +71,24 @@ VECTORIZED = {
         + " AttentionProjection.vector_output1"
         + " AttentionProjection.vector_output8"
     ),
+}
+
+
+WIDE = {
+    **VECTORIZED,
+    "gb10-qwen4-lowbit": VECTORIZED["gb10-qwen4-lowbit"]
+    + " AttentionProjection.panel_joint17"
+    + " AttentionProjection.panel_joint32"
+    + " AttentionProjection.panel_query17"
+    + " AttentionProjection.panel_query32"
+    + " LiveRows.tile_mask64"
+    + " LiveRows.tile_all128"
+    + " FirstMaximum.panel16"
+    + " FirstMaximum.panel32"
+    + " TiledExperts.up33"
+    + " TiledExperts.down33"
+    + " CyclicPaths.w2"
+    + " CyclicPaths.w3",
 }
 
 
@@ -169,12 +188,12 @@ def extract(base, source=SOURCE, *, hub_format=False):
 def verify(data, history, source=SOURCE, *, hub_format=False):
     cases = HUB_CASES if hub_format else CASES
     require(
-        not hub_format or source in (PROJECTIONS, ATTENTION, VECTORS),
+        not hub_format or source in (PROJECTIONS, ATTENTION, VECTORS, PANELS),
         "hub format source",
     )
     require(
         data["source"] == source
-        and source in (SOURCE, PROJECTIONS, ATTENTION, VECTORS),
+        and source in (SOURCE, PROJECTIONS, ATTENTION, VECTORS, PANELS),
         "source",
     )
     wanted = {
@@ -182,6 +201,7 @@ def verify(data, history, source=SOURCE, *, hub_format=False):
         PROJECTIONS: EXPANDED,
         ATTENTION: FUSED,
         VECTORS: VECTORIZED,
+        PANELS: WIDE,
     }[source]
     require(
         data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
@@ -224,6 +244,13 @@ def verify(data, history, source=SOURCE, *, hub_format=False):
                     ),
                     key,
                 )
+                if source == PANELS and name == "gb10-qwen4-lowbit":
+                    graph = revision in (DEV, HUB_FORMAT) and key.startswith(
+                        ("AttentionProjection.", "FirstMaximum.")
+                    )
+                    require(
+                        r["timing_mode"] == ("cuda_graph" if graph else "eager"), key
+                    )
                 ms = r["wall_mean_ms"]
                 require(type(ms) in (float, int) and math.isfinite(ms) and ms > 0, key)
                 total += 1
@@ -266,6 +293,11 @@ def main():
         action="store_true",
         help="Include vector layouts, paired expert projections and masked routing.",
     )
+    cli.add_argument(
+        "--panels",
+        action="store_true",
+        help="Include 32-position attention, expert tiles, W4 screening and cyclic coding.",
+    )
     cli.add_argument("--output", type=Path)
     cli.add_argument(
         "--write",
@@ -275,10 +307,12 @@ def main():
     args = cli.parse_args()
     if args.write and not args.runs:
         cli.error("--write requires --runs")
-    if sum((args.attention, args.projections, args.vectors)) > 1:
+    if sum((args.attention, args.projections, args.vectors, args.panels)) > 1:
         cli.error("Select one benchmark archive")
     source = (
-        VECTORS
+        PANELS
+        if args.panels
+        else VECTORS
         if args.vectors
         else ATTENTION
         if args.attention
@@ -287,6 +321,10 @@ def main():
         else SOURCE
     )
     cases = HUB_CASES if args.hub_format else CASES
+    if args.panels and not args.output:
+        args.output = REPORT.with_name(
+            "hf-panels-hub.json" if args.hub_format else "hf-panels.json"
+        )
     if args.vectors and not args.output:
         args.output = REPORT.with_name(
             "hf-vectors-hub.json" if args.hub_format else "hf-vectors.json"

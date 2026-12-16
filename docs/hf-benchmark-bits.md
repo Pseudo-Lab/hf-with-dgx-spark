@@ -95,6 +95,29 @@ python3 -BES docs/check_hf_benchmark.py --git --vectors
 python3 -BES docs/check_hf_benchmark.py --git --vectors --hub-format
 ```
 
+### 넓은 투영과 순환 부호화의 경계
+
+[측정 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/42df56a96c07d2b470c61d124ec16a71e65d8735/kernels) · [CLI 세 환경의 147건](../reports/qwen4-gb10/gb10-01/hf-panels.json) · [JSONL을 지원하는 개발판의 98건](../reports/qwen4-gb10/gb10-01/hf-panels-hub.json) · [CUDA 그래프 재생 검사](../kernels/gb10-qwen4-lowbit/tests/test_hf_replay.py)
+
+네 패키지의 기존 37개 작업에 다음 12개를 더했다. 하나의 GB10에서 0.19.1 원본과 비트 검사 패치를 적용한 0.19.1 및 개발판의 **147/147건**, 다른 개발판의 원본 및 패치 적용본 **98/98건**이 통과했다. CLI의 `verified`가 비트 일치를 뜻하는 것은 패치와 해당 옵션을 함께 썼을 때다. 추가한 각 작업은 준비 단계에서도 직접 형상과 비트 또는 정수 결과를 비교한다.
+
+| 작업 | 수 | 검사 대상 |
+| --- | ---: | --- |
+| `AttentionProjection` | 4 | 17개와 32개 위치에서 QKV와 Z의 결합 및 희소 어텐션 질의 투영 |
+| `LiveRows` | 2 | 64개 슬롯의 부분 마스크와 128개 슬롯 전체에서 전문가 ID와 모든 원래 위치, 빈 칸을 포함한 33개 필드 |
+| `FirstMaximum` | 2 | 16개와 32개 위치에서 남은 BF16 점수와 후보 수, 동점일 때의 첫 ID, 종료 토큰 허용·금지 |
+| `TiledExperts` | 2 | 한 전문가를 33개 위치가 선택했을 때 32+1로 분리되는 게이트·업과 다운 투영. 각 264개 출력 행을 독립 BF16 행렬곱과 대조 |
+| `CyclicPaths` | 2 | W2와 W3에서 4,096개 경로의 131,072개 기호를 각각 비교. 부호가 다른 배율과 모든 비용이 같은 경로를 섞어 동점 순서도 확인 |
+
+가중치와 입력은 합성했다. 여기서의 측정은 패키지의 실행과 기록 검증을 위한 것이다. 같은 모델로 측정한 [어텐션 입력](../reports/qwen4-gb10/attention-panels.md), [전문가 공유](../reports/qwen4-gb10/tiled-experts.md), [출력 후보](../reports/qwen4-gb10/panels.md)와 [오프라인 순환 인코더](../reports/qwen4-gb10/ring-pairs.md)의 속도는 별도로 보고했다. 순환 인코더는 체크포인트 변환 때만 사용한다.
+
+위 소스로 빌드하고 아래 추출 명령에서 `--panels`를 사용한다. JSONL 지원 환경에서는 `--hub-format`도 함께 지정한다.
+
+```bash
+python3 -BES docs/check_hf_benchmark.py --git --panels
+python3 -BES docs/check_hf_benchmark.py --git --panels --hub-format
+```
+
 ## 재현
 
 패치는 별도 소스 사본에서만 시험했다. 개발판 테스트 전체를 실행하려면 최신 PyArrow를 지원하는 `datasets` 5 이상과 CUDA 환경이 필요하다. 각 리비전의 [개발 환경](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/CONTRIBUTING.md)에 해당 소스에서 빌드한 확장과 PyTorch가 필요하다. `KREW_REPO`는 이 저장소의 절대 경로다. 다음은 `huggingface/kernels`의 별도 작업 디렉터리에서 실행한다.
