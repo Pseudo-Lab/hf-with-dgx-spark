@@ -43,10 +43,14 @@ def _check_pending(pending):
 
 
 @contextmanager
-def observe(*, prior=False):
-    """A local differential test. Disable only the fused prefill operations."""
+def observe(*, prior=False, graph_only=False):
+    """Record launches, optionally only those actually captured by CUDA.
+
+    The classic and stream decoders both run synthetic prompts and warmup
+    before recording their graphs. Those passes can take different routes.
+    """
     hits = []
-    saved = _WATCH.set((prior, hits))
+    saved = _WATCH.set((prior, hits, graph_only))
     try:
         yield hits
     finally:
@@ -55,7 +59,7 @@ def observe(*, prior=False):
 
 def _hit(name):
     watch = _WATCH.get()
-    if watch:
+    if watch and (not watch[2] or torch.cuda.is_current_stream_capturing()):
         watch[1].append(name)
 
 
