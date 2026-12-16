@@ -18,6 +18,12 @@ SOURCES = many.SOURCES | {"refill_check.py", "refill_run.py"}
 SPLITS = {"kmmlu": (0, 250, 32), "math": (250, 450, 384)}
 
 
+def condition(method, idle):
+    if idle:
+        return 50, method in ("C", "D"), method in ("B", "C")
+    return *METHODS[method], False
+
+
 def inputs(name, step):
     a, b, _ = SPLITS[name]
     return list(range(a, b)) if step < 4 else list(reversed(range(a, b)))
@@ -57,7 +63,18 @@ def percentile(values, fraction):
     return sorted(values)[math.ceil(fraction * len(values)) - 1]
 
 
-def audit_segment(segment, labels, indices, limit, width, refill):
+def masks(schedule, steps):
+    """Recover each live word using only independently simulated admissions."""
+    bits = [0] * steps
+    for slot, begin, end in schedule:
+        for step in range(begin, end):
+            bit = 1 << slot
+            ev.check(not bits[step] & bit, "Two live requests in the same slot")
+            bits[step] |= bit
+    return [f"{word:016x}" for word in bits]
+
+
+def audit_segment(segment, labels, indices, limit, width, refill, *, skip=False):
     reference = [labels[i] for i in indices]
     schedule, steps = plan(width, refill, [x["length"] for x in reference])
     ev.check(
@@ -69,6 +86,11 @@ def audit_segment(segment, labels, indices, limit, width, refill):
         )
         and segment["total_ns"] > 0,
         "Wrong queue limit or work",
+    )
+    ev.check(
+        ("live_masks" in segment) == skip
+        and (not skip or segment["live_masks"] == masks(schedule, steps)),
+        "Wrong live expert mask",
     )
     last_by_slot = [0] * width
     previous = previous_first = 0
@@ -138,9 +160,9 @@ def stats(segments, labels, width):
     return result
 
 
-def check_pass(run, step, labels, storage):
+def check_pass(run, step, labels, storage, *, idle=False):
     method = ORDER[step]
-    width, refill = METHODS[method]
+    width, refill, skip = condition(method, idle)
     ev.check(
         type(run["step"]) is int
         and run["step"] == step
@@ -148,6 +170,8 @@ def check_pass(run, step, labels, storage):
         and type(run["width"]) is int
         and run["width"] == width
         and run["refill"] is refill
+        and ("skip_idle" in run) == idle
+        and (not idle or run["skip_idle"] is skip)
         and many.positive(run["setup_s"])
         and type(run["peak_bytes"]) is int
         and run["peak_bytes"] > storage
@@ -158,7 +182,9 @@ def check_pass(run, step, labels, storage):
     proof = []
     for name, (_, _, limit) in SPLITS.items():
         indices = inputs(name, step)
-        audit_segment(run["times"][name], labels, indices, limit, width, refill)
+        audit_segment(
+            run["times"][name], labels, indices, limit, width, refill, skip=skip
+        )
         proof.extend(many.natural_case(indices, labels))
     if step < 4:
         ev.check(
@@ -166,7 +192,7 @@ def check_pass(run, step, labels, storage):
         )
 
 
-def validate(data, base, target, answers, *, git):
+def validate(data, base, target, answers, *, git, idle=False):
     batch.header(data, target, git, sources=SOURCES)
     ev.check(
         base["profile"] == "reference"
@@ -180,8 +206,9 @@ def validate(data, base, target, answers, *, git):
     labels = answers["results"]
     totals = {}
     for step, run in enumerate(data["runs"]):
-        check_pass(run, step, labels, data["storage"]["total"])
-    for key, (width, _) in METHODS.items():
+        check_pass(run, step, labels, data["storage"]["total"], idle=idle)
+    for key in METHODS:
+        width, _, skip = condition(key, idle)
         runs = [r for r in data["runs"] if r["method"] == key]
         results = {"peak_bytes": max(r["peak_bytes"] for r in runs)}
         for split in ("all", *SPLITS):
@@ -191,6 +218,11 @@ def validate(data, base, target, answers, *, git):
                 "passes": [stats(s, labels, width) for s in groups],
                 "total": stats(groups[0] + groups[1], labels, width),
             }
+            if idle:
+                for item in [*results[split]["passes"], results[split]["total"]]:
+                    item["routed_positions"] = (
+                        item["useful"] if skip else item["positions"]
+                    )
         totals[key] = results
     comparisons = {}
     for pair in ("DC", "AB", "BC", "AD"):
@@ -217,12 +249,14 @@ def validate(data, base, target, answers, *, git):
     }
 
 
-def table(totals):
+def table(totals, *, idle=False):
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     fields = list(totals["A"]["all"]["total"])
-    writer.writerow(["method", "width", "refill", "split", "pass", *fields])
-    for key, (width, refill) in METHODS.items():
+    extra = ["skip_idle"] if idle else []
+    writer.writerow(["method", "width", "refill", *extra, "split", "pass", *fields])
+    for key in METHODS:
+        width, refill, skip = condition(key, idle)
         for name in ("all", *SPLITS):
             result = totals[key][name]
             for tag, metric in zip(
@@ -231,7 +265,15 @@ def table(totals):
                 strict=True,
             ):
                 writer.writerow(
-                    [key, width, int(refill), name, tag, *(metric[k] for k in fields)]
+                    [
+                        key,
+                        width,
+                        int(refill),
+                        *([int(skip)] if idle else []),
+                        name,
+                        tag,
+                        *(metric[k] for k in fields),
+                    ]
                 )
     return out.getvalue()
 
@@ -243,11 +285,16 @@ def main():
     p.add_argument("--holdout", type=Path, default=final_summary.DEST)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
+    p.add_argument(
+        "--idle", action="store_true", help="Verify the 50-slot live expert crossover"
+    )
     a = p.parse_args()
+    if a.idle and a.folder == OUT:
+        a.folder = OUT.parent / "idle"
     refs = many.controls(a.records, a.holdout, a.git)
     data = ev.read(a.folder / "runs.json")
-    result = validate(data, *refs, git=a.git)
-    report = table(result["summary"])
+    result = validate(data, *refs, git=a.git, idle=a.idle)
+    report = table(result["summary"], idle=a.idle)
     for file, text in [
         ("summary.json", json.dumps(result, indent=2, allow_nan=False) + "\n"),
         ("summary.csv", report),

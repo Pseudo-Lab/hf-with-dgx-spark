@@ -74,6 +74,8 @@ def run(group, prompts, count, save):
                 group.tokens[j].fill_(1)
         if any(slot.length >= runner.capacity for slot in group.slots):
             raise RuntimeError("Refill exceeded the private cache")
+        if group._live is not None:
+            group._sync_live(key is not None for key in owners)
         group.graph.replay()
         scores = group._score(save)
         if save:

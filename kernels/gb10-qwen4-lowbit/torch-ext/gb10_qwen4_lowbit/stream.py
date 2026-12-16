@@ -465,8 +465,12 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
-    def batch(self, width):
-        """Prepare a static group of independent single-token requests."""
+    def batch(self, width, *, skip_idle=False):
+        """Prepare independent single-token requests.
+
+        With 17..64 rows, skip_idle can suppress expert jobs of completed
+        requests. Other operations retain the captured batch dimensions.
+        """
         from .batch import Batch
 
-        return Batch(self, width)
+        return Batch(self, width, skip_idle=skip_idle)

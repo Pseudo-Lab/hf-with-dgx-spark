@@ -95,6 +95,20 @@ with torch.inference_mode(), api.decoder(
 
 그룹과 원래 디코더는 같은 스레드, 같은 CUDA 스트림, 같은 컨텍스트 안에서 한 번에 한 호출만 사용합니다. 각 입력은 GPU에 있는 패딩 없는 `[1, 길이]` 형태의 연속 `torch.int64` 텐서입니다.
 
+### 종료된 요청의 전문가 연산 건너뛰기
+
+`--skip-idle-experts`는 17~64개 슬롯에서 종료된 행의 상위 여덟 전문가를 배정할 때 쓰는 옵션입니다. 위의 32개 입력을 그대로 준비하고 다음처럼 실행합니다. `--refill`과도 함께 쓸 수 있습니다.
+
+```bash
+python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
+    --rust-experts --rust-attn-proj --rust-gate-kv --screen-bits 4 --retain-prefill \
+    --skip-idle-experts --jsonl "${prompts[@]}"
+```
+
+`decoder.batch(32, skip_idle=True)`로도 선택할 수 있습니다. 대기열에서 다른 요청으로 채운 자리는 새 요청이 진행 중이면 즉시 계산에 포함합니다. `--refill` 없이 마지막 묶음이 16개 이하면 기존 방식으로 실행합니다. 각 JSONL 출력의 `skip_idle_experts`는 해당 묶음에 이 옵션을 적용했는지 알려 줍니다.
+
+위치를 예측해 미리 제외하지 않습니다. 종료 여부를 알게 된 다음 단계부터 [CUDA Rust 배정 커널](src/routes.rs)이 빈 행의 전문가 작업을 생략합니다. 어텐션, 공유 전문가, 출력층과 캐시 용량은 그대로입니다. 모든 요청의 길이가 같으면 줄일 작업이 없습니다. [원본과 대조하는 실험](../../reports/qwen4-gb10/idle-plan.md)은 같은 크기의 고정 묶음과 빈 슬롯을 채우는 대기열에서 효과를 각각 확인합니다.
+
 ### JSONL 측정값 읽기
 
 `--batch-size`가 2 이상인 경우 한 줄은 한 요청입니다. `batch_index`와 `slot`으로 묶여 있습니다. 측정은 이미 준비한 모델과 그래프를 사용합니다. 토큰화, 최초 그래프 생성, 문자열 복원과 화면 출력은 제외합니다.

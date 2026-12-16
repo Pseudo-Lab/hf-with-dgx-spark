@@ -145,6 +145,7 @@ def _body(group):
                 runner.tables,
                 runner.front,
                 runner.gate_kv,
+                group._live,
             )
         values = [
             small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
@@ -306,14 +307,28 @@ def _wide_ready(runner):
         )
 
 
+def _mask(active):
+    """Signed storage for one bit per row, including the high bit of row 63."""
+    bits = sum(1 << j for j, running in enumerate(active) if running)
+    return bits - (1 << 64) if bits & (1 << 63) else bits
+
+
 class Batch:
     """Use inside the parent accelerated decoder's context, on its owning stream."""
 
-    def __init__(self, runner, width, *, combine_experts=True):
+    _live = None
+    _mask_value = None
+    _mask_trace = None
+
+    def __init__(self, runner, width, *, combine_experts=True, skip_idle=False):
         groups, self.stripes = _layout(width)
         # The internal control keeps four ordinary routers in a 64-slot graph.
         if type(combine_experts) is not bool:
             raise ValueError("Expected a Boolean expert grouping switch")
+        if type(skip_idle) is not bool or (
+            skip_idle and (width <= 16 or not combine_experts)
+        ):
+            raise ValueError("Skipping idle experts needs the 17..64 slot Rust router")
         self.combine_experts = combine_experts
         self.part_sizes = tuple(s.stop - s.start for s in groups)
         _available(runner)
@@ -322,6 +337,14 @@ class Batch:
         self.runner = runner
         self.width = width
         device = runner.device
+        if skip_idle:
+            from . import front
+
+            if not front._check_live(runner.front, device):
+                raise RuntimeError("Live expert planner failed its slot check")
+            # Fixed address captured by all layers of the graph. Only the
+            # owning stream updates it, before the corresponding replay.
+            self._live = torch.full((1,), -1, dtype=torch.int64, device=device)
         self.positions = torch.zeros(width, device=device, dtype=torch.int64)
         self.tokens = (torch.arange(width, device=device) * 113 + 705).reshape(width, 1)
         seeds = [
@@ -354,6 +377,15 @@ class Batch:
         self.arrivals = []
         self.events = []
         self.queue_steps = 0
+
+    def _sync_live(self, active):
+        if self._live is not None:
+            value = _mask(active)
+            if self._mask_trace is not None:
+                self._mask_trace.append(value)
+            if value != self._mask_value:
+                self._live.fill_(value)
+                self._mask_value = value
 
     def _score(self, full):
         runner = self.runner
@@ -427,6 +459,7 @@ class Batch:
         scores = torch.cat(initial)
         for i in range(count):
             if i:
+                self._sync_live(active)
                 self.graph.replay()
                 scores = self._score(save)
                 for s in self.slots:

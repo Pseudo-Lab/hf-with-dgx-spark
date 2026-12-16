@@ -175,8 +175,9 @@ def test_cli_compatibility_and_invalid_timeline():
 
 
 @pytest.mark.parametrize("enabled", (False, True))
+@pytest.mark.parametrize("skip", (False, True))
 def test_engine_and_auditor_agree_on_arbitrary_completions(
-    kernel, monkeypatch, enabled
+    kernel, monkeypatch, enabled, skip
 ):
     import random
 
@@ -187,7 +188,7 @@ def test_engine_and_auditor_agree_on_arbitrary_completions(
     monkeypatch.setattr(batch, "_available", lambda r: None)
     monkeypatch.setattr(refill_run.r, "clock", perf_counter_ns)
     gen = random.Random(74)
-    for width in (2, 8, 25, 50):
+    for width in (17, 25, 50, 64) if skip else (2, 8, 25, 50):
         n = width * 4
         seqs = {1: [1]}
         inputs = []
@@ -203,6 +204,8 @@ def test_engine_and_auditor_agree_on_arbitrary_completions(
                 }
             )
         worker = device(batch, width, seqs)
+        if skip:
+            worker._live = torch.empty(1, dtype=torch.int64)
         head = worker.runner.head = SimpleNamespace(projected=0)
 
         def replay(save, member=worker, counter=head):
@@ -212,4 +215,40 @@ def test_engine_and_auditor_agree_on_arbitrary_completions(
         worker._score = replay
         for order in (list(range(n)), list(reversed(range(n)))):
             record = refill_run.timed(worker, inputs, order, 10, enabled)
-            refill_check.audit_segment(record, labels, order, 10, width, enabled)
+            refill_check.audit_segment(
+                record, labels, order, 10, width, enabled, skip=skip
+            )
+            if skip:
+                record["live_masks"][-1] = "ffffffffffffffff"
+                with pytest.raises(ValueError, match="mask"):
+                    refill_check.audit_segment(
+                        record, labels, order, 10, width, enabled, skip=skip
+                    )
+
+
+@pytest.mark.parametrize("queued", (True, False))
+def test_router_live_bits_follow_completion_and_reuse(kernel, monkeypatch, queued):
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    seqs = {i: [i] * (i % 7) + [EOS] for i in range(2, 100)}
+    width = 64
+    worker = device(batch, width, seqs)
+    worker._live = torch.empty(1, dtype=torch.int64)
+    base = worker.graph.replay
+    live = []
+
+    def checked():
+        bits = worker._live.item()
+        live.append(bits)
+        for j, s in enumerate(worker.slots):
+            assert bool(bits & (1 << j)) == (s.offset < len(seqs[s.key]) - 1)
+        base()
+
+    worker.graph.replay = checked
+    for ids in [list(seqs), list(reversed(seqs))]:
+        keys = ids if queued else ids[:width]
+        prompts = [torch.full((1, 2), key) for key in keys]
+        method = worker.generate_queue if queued else worker.generate
+        got, _ = method(prompts, 8)
+        assert got == [seqs[key] for key in keys]
+    assert any(v < 0 for v in live) and any(v >= 0 for v in live)
