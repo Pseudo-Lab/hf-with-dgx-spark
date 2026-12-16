@@ -132,6 +132,18 @@ python -Bu generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --suffix-127 \
 
 위 명령은 그래프를 준비하고 한 요청을 실행합니다. 일반 설명문에는 127개를 연달아 제안할 구간이 드뭅니다. 큰 그래프의 추가 준비 비용을 피하려면 `--rust-mtp7 --rust-attn-proj`와 용량만 유지하고 `--suffix-127`, 두 타일 옵션, `--rust-screen`, `--rust-mixer`를 뺄 수 있습니다. 어텐션 그룹을 정할 때 필요한 [32K 캐시의 내적 순서](../../reports/qwen4-gb10/index-order.md)를 고정했습니다.
 
+### 단일 요청에서 PLE 계산을 묶으려면
+
+`--rust-ple`는 검증 중인 최대 16개 위치에 대해 한 번에 어휘 조합을 찾고 시간 방향의 합성곱을 실행합니다. `--suffix-127`처럼 더 긴 제안은 16개 위치씩 차례로 진행합니다. 이전 토큰 두 개와 합성곱 상태 아홉 개는 매 위치까지의 복구 지점을 따로 보관합니다. [계산 순서와 속도](../../reports/qwen4-gb10/ple.md)를 확인할 수 있습니다.
+
+```bash
+python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --rust-ple \
+    --suffix-127 --expert-tile 32 --rust-screen --attn-tile 32 --rust-mixer \
+    --jsonl '도서관의 대출 기록 예시를 열별로 정리해 줘.'
+```
+
+스트림 엔진에서 한 요청만 지원합니다. 출력층의 선별은 ID만 요구하는 실행에서 사용합니다. 모든 로짓을 받는 검사는 별도로 실행합니다.
+
 ### 선형 어텐션의 QKV를 더 작게 저장하려면
 
 `--rust-qkv`는 30개 선형 어텐션 층의 `in_proj_qkv`만 [CUDA Rust](src/qkv.rs)로 바꿉니다. 각 행을 계산할 때 한 스레드가 읽는 열은 16칸씩 전진합니다. 지수를 원래대로 복원하고 기존의 덧셈 순서와 BF16 반올림을 지킵니다. 같은 입력을 읽는 Z 투영과 크기가 다른 출력 투영은 기존 경로로 둡니다. 이 옵션은 `--rust-experts`와 별도로 켤 수 있습니다.
