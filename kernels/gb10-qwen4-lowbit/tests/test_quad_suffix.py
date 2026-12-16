@@ -141,3 +141,34 @@ def test_cli_needs_short_mtp(monkeypatch, args):
     with pytest.raises(SystemExit) as e:
         generate.main()
     assert e.value.code == 2
+
+
+@pytest.mark.parametrize("width", [8, 16, 32, 64])
+def test_predictor_warmup_has_its_own_cursor(kernel, width):
+    # Only 38 synthetic positions are live after single-token and block
+    # setup. The final warm-up would address positions -26..37 at width 64.
+    live = torch.tensor([38])
+    seen = []
+    proposal = SimpleNamespace(position=live, width=width)
+    keys = torch.zeros(2048, dtype=torch.long)
+
+    def write(n):
+        assert proposal.position is not live
+        if n:
+            where = proposal.position - n + torch.arange(n)
+            keys.index_copy_(0, where, torch.full((n,), n))
+        seen.append(n)
+
+    proposal.body = write
+    kernel.draft.Predictor._warmup(proposal, range(width + 1))
+    assert seen == list(range(width + 1))
+    assert keys[:width].eq(width).all() and not keys[width:].any()
+    assert proposal.position is live and live.item() == 38
+
+    def abort(n):
+        raise RuntimeError("aborted dry run")
+
+    proposal.body = abort
+    with pytest.raises(RuntimeError, match="aborted dry run"):
+        kernel.draft.Predictor._warmup(proposal, [1])
+    assert proposal.position is live and live.item() == 38

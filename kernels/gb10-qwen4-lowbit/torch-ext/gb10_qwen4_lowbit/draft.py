@@ -263,14 +263,26 @@ class Predictor:
     def capture(self):
         self._capture(range(1, self.width + 1))
 
+    def _warmup(self, lengths):
+        # Target graph setup leaves an unrelated, short synthetic prefix.
+        # MTP may gather 64 previously accepted positions, starting at
+        # position - n. Supply a separate cursor for this dry run only.
+        live = self.position
+        self.position = torch.full_like(live, self.width)
+        try:
+            for n in lengths:
+                self.body(n)
+        finally:
+            # Every captured graph must read the original target cursor.
+            self.position = live
+
     def _capture(self, lengths):
         self.graphs = {}
         self.predictions = {}
         stream = torch.cuda.Stream(device=self.device)
         stream.wait_stream(self.runner.stream)
         with torch.cuda.stream(stream):
-            for n in lengths:
-                self.body(n)
+            self._warmup(lengths)
         self.runner.stream.wait_stream(stream)
         for n in lengths:
             graph = torch.cuda.CUDAGraph()
