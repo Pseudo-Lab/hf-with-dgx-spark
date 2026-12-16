@@ -665,16 +665,10 @@ class CyclicPaths(Benchmark):
     verify_w3 = verify_w2
 
 
-class H16Experts(Benchmark):
-    """Match W3 H16 projections before and after the fragment permutation.
+class _TrellisCases:
+    """Eight routes per row, using identical synthetic bits for both projections."""
 
-    The input is a synthetic *code stream*. There is no model or calibration
-    dataset. Reference weights are reconstructed once in portable order.
-    """
-
-    bitwise_verification = True
-    cuda_graph = True
-    seed = 884215
+    h16 = False
 
     @torch.inference_mode()
     def _setup(self, up, positions, rust, *, table=False):
@@ -682,16 +676,20 @@ class H16Experts(Benchmark):
         n = 64
         self.up = up
         self.rust = rust
-        self.ops = importlib.import_module(self.kernel.__name__ + ".hproj")
-        p = self.ops.parity
+        self.ops = importlib.import_module(
+            self.kernel.__name__ + (".hproj" if self.h16 else ".w3")
+        )
         base = self.kernel.trellis.Expert((n, m, k), 3, 128, self.device, cyclic=True)
         for t in (base.low, base.high):
             t.random_(-(1 << 15), 1 << 15)
         base.column.uniform_(0.5, 1.5)
         base.scale.uniform_(-0.03, 0.03)
         base.scale.view(-1)[::127] = -0.0
-        self.w = p.Coded.empty(base, "h16")
-        self.w.code.random_(-(1 << 31), 1 << 31)
+        if self.h16:
+            self.w = self.ops.parity.Coded.empty(base, "h16")
+            self.w.code.random_(-(1 << 31), 1 << 31)
+        else:
+            self.w = base
         # One repeated expert, two groups of four and 48 singletons
         # for an eight-position job. Every row has eight distinct IDs.
         rows = [[63, 61 + j // 4, *range(6 * j, 6 * j + 6)] for j in range(positions)]
@@ -704,8 +702,13 @@ class H16Experts(Benchmark):
         )
         self.portable = self.w.reference()
         self._reference()
-        if rust:
-            self.ops.transform(self.w, table=table)
+        if self.h16:
+            if rust:
+                self.ops.transform(self.w, table=table)
+        elif rust:
+            self.ops.transform(self.w)
+        else:
+            self.ops.fragments.transform(self.w)
         self.benchmark_up1()
         _check_projection(self.out, self.verify_up1())
 
@@ -725,18 +728,6 @@ class H16Experts(Benchmark):
 
     def setup_down8(self):
         self._setup(False, 8, True)
-
-    def setup_table_up1(self):
-        self._setup(True, 1, True, table=True)
-
-    def setup_table_down1(self):
-        self._setup(False, 1, True, table=True)
-
-    def setup_table_up8(self):
-        self._setup(True, 8, True, table=True)
-
-    def setup_table_down8(self):
-        self._setup(False, 8, True, table=True)
 
     def setup_triton_up1(self):
         self._setup(True, 1, False)
@@ -763,9 +754,10 @@ class H16Experts(Benchmark):
 
     def _project(self):
         multi = self.labels.size(0) > 1
-        if self.rust:
+        if self.rust or not self.h16:
             mapped = self.ops.fragments.coalesce(self.labels) if multi else None
-            self.out = self.ops.project(self.x, self.w, self.labels, mapped=mapped)
+            ops = self.ops if self.rust else self.ops.fragments
+            self.out = ops.project(self.x, self.w, self.labels, mapped=mapped)
         else:
             route = self.labels.flatten().sort() if multi else None
             self.out = self.kernel.kernels.project(self.x, self.w, self.labels, route)
@@ -780,12 +772,64 @@ class H16Experts(Benchmark):
         )
 
     benchmark_down1 = benchmark_up8 = benchmark_down8 = benchmark_up1
-    benchmark_table_up1 = benchmark_table_up8 = benchmark_up1
-    benchmark_table_down1 = benchmark_table_down8 = benchmark_up1
-    verify_table_up1 = verify_table_up8 = verify_up1
-    verify_table_down1 = verify_table_down8 = verify_up1
     benchmark_triton_up1 = benchmark_triton_up8 = benchmark_up1
     benchmark_triton_down1 = benchmark_triton_down8 = benchmark_up1
     verify_down1 = verify_up8 = verify_down8 = verify_up1
     verify_triton_up1 = verify_triton_up8 = verify_up1
     verify_triton_down1 = verify_triton_down8 = verify_up1
+
+
+class H16Experts(_TrellisCases, Benchmark):
+    """Match W3 H16 projections before and after the fragment permutation.
+
+    The input is a synthetic *code stream*. There is no model or calibration
+    dataset. Reference weights are reconstructed once in portable order.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 884215
+
+    h16 = True
+
+    def setup_table_up1(self):
+        self._setup(True, 1, True, table=True)
+
+    def setup_table_down1(self):
+        self._setup(False, 1, True, table=True)
+
+    def setup_table_up8(self):
+        self._setup(True, 8, True, table=True)
+
+    def setup_table_down8(self):
+        self._setup(False, 8, True, table=True)
+
+    benchmark_table_up1 = benchmark_table_up8 = _TrellisCases.benchmark_up1
+    benchmark_table_down1 = benchmark_table_down8 = _TrellisCases.benchmark_up1
+    verify_table_up1 = verify_table_up8 = _TrellisCases.verify_up1
+    verify_table_down1 = verify_table_down8 = _TrellisCases.verify_up1
+
+
+class CyclicExperts(_TrellisCases, Benchmark):
+    """Bare cyclic W3 with one, four and eight positions and the same router."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 884216
+
+    def setup_up4(self):
+        self._setup(True, 4, True)
+
+    def setup_down4(self):
+        self._setup(False, 4, True)
+
+    def setup_triton_up4(self):
+        self._setup(True, 4, False)
+
+    def setup_triton_down4(self):
+        self._setup(False, 4, False)
+
+    benchmark_up4 = benchmark_down4 = _TrellisCases.benchmark_up1
+    benchmark_triton_up4 = benchmark_triton_down4 = _TrellisCases.benchmark_up1
+    verify_up4 = verify_down4 = _TrellisCases.verify_up1
+    verify_triton_up4 = verify_triton_down4 = _TrellisCases.verify_up1
