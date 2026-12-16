@@ -22,6 +22,7 @@ CASES = {
         "panel_joint17 panel_joint32 panel_query17 panel_query32"
     ),
     "FirstMaximum": "screen4 panel16 panel32",
+    "H16Experts": "up1 down1 up8 down8 triton_up1 triton_down1 triton_up8 triton_down8",
     "ResidualMixer": "rows17 rows32 rows33 rows64 rows65 rows128",
 }
 
@@ -71,3 +72,22 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "H16Experts":
+        # Index and input values change without reallocating graph inputs.
+        # Switch from eight repeated experts to unique experts.
+        with torch.inference_mode():
+            for labels in (
+                torch.arange(8, device="cuda").expand_as(item.labels).clone(),
+                torch.arange(item.labels.numel(), device="cuda").view_as(item.labels),
+            ):
+                item.labels.copy_(labels)
+                item.x.neg_()
+                item._reference()
+                replay_ref = getattr(item, "verify_" + workload)()
+                assert not torch.equal(
+                    replay_ref.view(torch.int16), gold.view(torch.int16)
+                )
+                item.out.view(torch.uint8).fill_(255)
+                graph.replay()
+                same(item.out, replay_ref)
