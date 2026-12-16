@@ -4,7 +4,7 @@
 
 > **Hugging Face 빌더** · [CUDA Rust와 TVM FFI로 만든 Qwen 4 게이트](oxide-gated.md)
 
-> **반복과 동시 요청** · [한 답변에서 15개 제안하기](wide-suffix.md) · [전문가 프리필과 첫 토큰 시간](prefill-latency-plan.md) · [64개 질문의 디코딩](many-plan.md)
+> **반복과 동시 요청** · [한 답변에서 15개 제안하기](wide-suffix.md) · [전문가 프리필과 첫 토큰 시간](prefill-latency-plan.md) · [64개 질문의 디코딩](many-plan.md) · [450문항을 끝내는 시간과 슬롯 재배정](refill-plan.md#같은-450문항에서-다시-배정한-효과)
 
 > **GPU 시간** · [실제 Qwen 4에서 프리필과 디코딩을 나눠 본 결과](kernel-time.md)
 
