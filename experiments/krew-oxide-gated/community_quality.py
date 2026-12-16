@@ -78,7 +78,12 @@ def gate(torch, mod, method, counts, x, g, w, eps, activation):
     capture = torch.cuda.is_current_stream_capturing()
     counts["capture" if capture else "host"] += 1
     if method == "ordinary":
-        y = mod.rms_norm(x, w, eps, casting_mode="llama", in_place=False)
+        import tvm_ffi
+
+        # Capture uses a non-default PyTorch stream. Bind the generic FFI
+        # operation to it just as the ordered Python entry point does.
+        with tvm_ffi.use_torch_stream():
+            y = mod.rms_norm(x, w, eps, casting_mode="llama", in_place=False)
         return (y * g.float().sigmoid()).bfloat16()
     require(method == "ordered", "Unknown gate")
     return mod.rms_norm_gated_gb10(x, g, w, eps, activation)
@@ -219,7 +224,7 @@ def main(a):
         if a.inputs_only:
             return
         require(a.method and a.out and a.model and a.private, "Missing study arguments")
-        private = a.private / "community-rs" / (a.method + ".json")
+        private = a.private / "holdout" / ("community-rs-" + a.method + ".json")
         require(not a.out.exists() and not private.exists(), "Choose fresh paths")
         mod = kernels.get_kernel(probe.REPO, version=1, trust_remote_code=[probe.REPO])
         require(
