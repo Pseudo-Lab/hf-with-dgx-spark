@@ -4,6 +4,23 @@
 
 **커널이 1.25를 썼는데 기준 함수가 같은 자리에 1.0을 쓰면 두 값이 같다고 판정된다.** [Hugging Face Kernels 0.19.1](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/kernels/src/kernels/_internals/cli/benchmark.py)과 [개발판 34d890f](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/kernels/src/kernels/_internals/cli/benchmark.py#L512-L520)에서 재현했다. GB10용 Qwen 4 커널은 할당 비용을 줄이기 위해 출력 버퍼를 재사용한다. 이 예제는 그런 커널의 검사 방법을 시험하려고 의도적으로 틀린 값을 넣었다. 아래의 실제 패키지 시험에서는 이 오류가 발견되지 않았다.
 
+## 설치된 패키지로 CPU에서 바로 재현하기
+
+`kernels==0.19.1`과 PyTorch, Git이 설치돼 있으면 이 저장소 루트에서 한 줄로 확인할 수 있다. Python 3.12, PyTorch `2.14.1+cu130`에서 CPU로 실행했다. 모델 가중치, GPU, Hugging Face 소스 체크아웃이나 Rust 빌드가 필요 없다.
+
+```bash
+python -B docs/reproduce_hf_output.py
+```
+
+```text
+kernels 0.19.1 torch 2.14.1+cu130 CPU
+Rejected 1.25 instead of 1.0
+release   1/5   independent
+patched   5/5   independent, same, overlap, transpose, rebind
+```
+
+[실행기](reproduce_hf_output.py)는 설치본의 버전과 CLI 해시를 확인한 뒤 임시 폴더에 복사한다. 오프라인 상태에서 원래 코드와 `benchmark-snapshot.diff`의 CLI 변경만 적용한 코드에 각각 20건을 실행한다. 첫 열은 검사한 사본, 다음은 차이가 큰 오류 다섯 건 중 거부한 수, 마지막은 거부한 저장 방식이다. 원본과 수정본의 나머지 15개 판정도 대조한다. 두 실행 모두 끝나면 설치된 CLI 파일의 해시를 다시 확인한다. 이 과정에서 설치 경로를 수정하거나 Hub에 접속하지 않는다.
+
 ## 원인과 작은 수정안
 
 1. `benchmark_fn()`이 `self.out`을 채운다. 동기화해도 출력의 사본은 생기지 않는다.
