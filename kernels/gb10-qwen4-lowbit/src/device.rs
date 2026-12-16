@@ -19,6 +19,7 @@ mod experts;
 mod exponent;
 mod gate_kv;
 mod qkv;
+mod ring;
 mod routes;
 mod rows;
 #[inline(always)]

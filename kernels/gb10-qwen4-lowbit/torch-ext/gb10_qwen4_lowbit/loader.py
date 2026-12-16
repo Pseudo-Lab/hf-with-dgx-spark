@@ -104,12 +104,15 @@ def load_quantized(
     trellis=False,
     signed_scales=False,
     cyclic=False,
+    closed_search=False,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
     trellis=True uses 16-state W2/W3 experts and PLE under the channel plan.
     signed_scales=True compares reflected paths before storing the same format.
     cyclic=True closes each W2/W3 expert path and uses a distinct cache format.
+    closed_search=True evaluates all 16 possible initial states after fitting
+    each signed cyclic expert with 128 values per scale.
     Conversion happens layer by layer. The source files are never modified.
     """
     return _load(
@@ -127,6 +130,7 @@ def load_quantized(
         trellis=trellis,
         signed_scales=signed_scales,
         cyclic=cyclic,
+        closed_search=closed_search,
     )
 
 
@@ -149,6 +153,7 @@ def _load(
     trellis=False,
     signed_scales=False,
     cyclic=False,
+    closed_search=False,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -157,6 +162,10 @@ def _load(
     if type(coupled) is not bool or (coupled and not (compact and weighted)):
         raise ValueError("Cross-channel correction needs compact, weighted experts")
     plan = [(12, 12)] * 40 if exact else layout(bits)
+    if type(closed_search) is not bool or (
+        closed_search and not (cyclic and signed_scales and group == 128)
+    ):
+        raise ValueError("Closed search requires signed cyclic experts with group 128")
     if type(cyclic) is not bool or (cyclic and not trellis):
         raise ValueError("Circular paths require trellis conversion")
     if type(signed_scales) is not bool or (signed_scales and not trellis):
@@ -226,7 +235,13 @@ def _load(
                 lossless.encode(w)
                 if exact
                 else tc.pack(
-                    w, b, group, prior, signed_scales=signed_scales, cyclic=cyclic
+                    w,
+                    b,
+                    group,
+                    prior,
+                    signed_scales=signed_scales,
+                    cyclic=cyclic,
+                    closed_search=closed_search,
                 )
                 if trellis and b <= 3
                 else pack(
