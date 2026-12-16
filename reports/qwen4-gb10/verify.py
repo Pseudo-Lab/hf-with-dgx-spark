@@ -25,6 +25,8 @@ CHECKS = (
     ),
     (BASE.parent / "docs", "test_hf_benchmark.py", None),
     (BASE.parent / "docs", "test_hf_snapshot.py", None),
+    (BASE.parent / "docs", "test_hf_layer.py", None),
+    (BASE.parent / "docs", "check_hf_layer.py", "--git"),
     (ATTENTION, "summarize.py", None),
     (LOWBIT, "summarize.py", "--git"),
     (LOWBIT, "limits_check.py", None),

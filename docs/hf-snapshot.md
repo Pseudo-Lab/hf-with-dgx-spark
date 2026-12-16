@@ -42,6 +42,33 @@ python -IB docs/check_hf_snapshot.py --model "$CKPT"
 
 이 검사는 파일 선택과 클라이언트 호환성, 해당 환경의 로컬 실행을 다룬다. Hub 쓰기 권한, 서명, 게시자 신뢰, 실제 네트워크 전송이나 다른 GPU 지원은 확인하지 않는다. [Hub 요구 사항](https://huggingface.co/docs/kernels/kernel-requirements)을 검토한 뒤 실제 게시할 때에는 배포 커밋과 권한, 로그인 없는 새 환경에서의 다운로드를 따로 확인해야 한다.
 
+## Transformers의 RMSNormGated 매핑
+
+[검증 코드](check_hf_layer.py) · [원본과 두 매핑의 해시](../reports/qwen4-gb10/gb10-01/hf-mapping.json) · [패키지 카드의 적용법](../kernels/gb10-rmsnorm-gated/CARD.md#using-the-gb10-layer-in-transformers) · [Hugging Face의 레이어 매핑 안내](https://github.com/huggingface/kernels/blob/main/docs/source/layers.md)
+
+[로컬 빌드 73f0742](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/73f074246424eec8ecfdc4425d1fa8a95cfceb5d/kernels)로 오프라인 Hub 캐시를 구성했다. `kernels 0.19.1`의 `LayerRepository`에서 버전 1과 빌드 커밋을 따로 지정했다. `use_kernel_mapping`의 키는 Transformers가 찾는 `RMSNormGated`이고, 실제로 선택하는 `layer_name`은 **`RMSNormGatedGB10`**이다. 이전 실험에 쓰던 `RMSNormGated` 구현은 생성 토큰을 바꿀 수 있다.
+
+일반 Transformers 모델의 40개 층은 유지하고, 선형 어텐션의 정규화 30곳에만 `kernelize`를 적용했다. [예제 입력 ID](../kernels/gb10-qwen4-lowbit/verify_example.py)로 32토큰을 생성한 뒤 매번 원래의 `forward`를 복원했다. 두 매핑 각각에서 다음을 확인했다.
+
+| 대상 | 조건별 관찰 수 | 결과 |
+| --- | ---: | --- |
+| 전용 커널 실행 | 960회 | 최초 준비 후 기준식 호출 0회 |
+| 레이어 출력 BF16 | 4,177,920개 | 바이트 해시 일치 |
+| 전체 어휘 로짓 FP32 | 7,946,240개 | 바이트 해시 일치 |
+| 그리디 결과와 처리한 점수 | 32위치 | 생성 ID 및 점수 해시 일치 |
+| 캐시 | 132개 텐서 | 종류별 모양, 자료형, 내용의 해시 일치 |
+
+일회성 합성 입력 검사와 시그모이드 표 준비를 마친 뒤, 기준식을 다시 부르면 즉시 실패하게 했다. 출력 수집과 호출 계측이 들어가므로 이 수치를 속도 측정에 사용하지 않았다. 이 검사는 고정된 입력의 호환성에 한정된다.
+
+```bash
+# 저장소에 포함된 해시와 이전 커밋의 소스 확인
+python3 -BES docs/test_hf_layer.py
+python3 -BES docs/check_hf_layer.py --git
+
+# 위와 같은 네 패키지와 원본 모델로 새 경로에 다시 기록
+python -IB docs/check_hf_layer.py --model "$CKPT" --out "$NEW_RECORD" --git
+```
+
 ## 직접 만든 커널과 공통 도구 개선의 기여 경로
 
 [TVM FFI 휠과 Rust CUDA 빌드](hf-tvm-rust.md)에서 패키지 의존성, 로더 위치, 링크 순서와 로컬 설치 문제를 재현했다. 두 버전의 빌더를 수정한 사본에서 CPU 예제 네 개를 각각 새 환경에 설치하고 출력 비트를 확인했다.

@@ -155,6 +155,25 @@ def execute(staged, model):
         print(f"{len(ids)} IDs and {scores.numel()} raw FP32 logits match")
 
 
+def offline(tmp, cache):
+    # Set these before importing either Hub or kernels. Never use the caller's cache.
+    for key in (
+        "HF_TOKEN",
+        "HUGGING_FACE_HUB_TOKEN",
+        "LOCAL_KERNELS",
+        "UNSTABLE_KERNELS_ALL_LATEST",
+    ):
+        os.environ.pop(key, None)
+    os.environ.update(
+        HF_HOME=tmp,
+        HF_HUB_CACHE=str(cache),
+        KERNELS_CACHE=str(cache),
+        HF_HUB_OFFLINE="1",
+        HF_HUB_DISABLE_TELEMETRY="1",
+        HF_HUB_DISABLE_IMPLICIT_TOKEN="1",
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--packages", type=Path, default=PACKAGES)
@@ -172,22 +191,7 @@ def main():
         )
         if args.files_only:
             return
-        # Set these before importing either Hub or kernels. Never use the caller's cache.
-        for key in (
-            "HF_TOKEN",
-            "HUGGING_FACE_HUB_TOKEN",
-            "LOCAL_KERNELS",
-            "UNSTABLE_KERNELS_ALL_LATEST",
-        ):
-            os.environ.pop(key, None)
-        os.environ.update(
-            HF_HOME=tmp,
-            HF_HUB_CACHE=str(cache),
-            KERNELS_CACHE=str(cache),
-            HF_HUB_OFFLINE="1",
-            HF_HUB_DISABLE_TELEMETRY="1",
-            HF_HUB_DISABLE_IMPLICIT_TOKEN="1",
-        )
+        offline(tmp, cache)
         execute(staged, args.model)
 
 
