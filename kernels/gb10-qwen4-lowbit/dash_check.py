@@ -41,7 +41,21 @@ def order(
     tiles=False,
     panels=False,
     octet=False,
+    attention=False,
 ):
+    if attention:
+        ev.check(
+            octet
+            and wide
+            and series
+            and double
+            and quad
+            and not panels
+            and not tiles
+            and not native,
+            "Needs both 128-position graphs",
+        )
+        return ["octet" if v == "A" else "attention" for v in "ABBABAAB"]
     if octet:
         ev.check(
             wide
@@ -89,8 +103,8 @@ def rate(row):
 
 
 def events(rows, n, limit, method):
-    octet = method == "octet"
-    if method in ("tiles", "panels", "octet"):
+    octet = method in ("octet", "attention")
+    if method in ("tiles", "panels", "octet", "attention"):
         method = "quad"
     remaining = limit - 1
     confirmed = 1
@@ -184,10 +198,35 @@ def panel_capture(names, *, octet=False):
     )
 
 
+def linked_panels(records):
+    ev.check(set(records) == {"octet", "attention"}, "Missing linked attention control")
+    expected = []
+    for width in (32, 64, 128):
+        for layer in range(40):
+            rule = "panel_query" if layer % 4 == 3 else "panel_joint"
+            expected.extend([rule] * (width // 32))
+    for key, trace in records.items():
+        panel_capture(trace["experts"], octet=True)
+        ev.check(
+            trace["attention"] == (expected if key == "attention" else []),
+            "Incorrect linked QKV+Z or sparse query geometry",
+        )
+
+
+def linked_widths(run):
+    expected = 32 if run["method"] == "attention" else 16
+    widths = run["attn_tiles"]
+    ev.check(
+        widths == [16, expected, expected, expected]
+        and all(type(k) is int for k in widths),
+        "Wrong attention input tile sizes",
+    )
+
+
 def panel_events(row, mode):
     expected = (
         sum(n + 1 for _, n, _, _ in row["events"] if n in (15, 31, 63, 127))
-        if mode in ("panels", "octet")
+        if mode in ("panels", "octet", "attention")
         else 0
     )
     ev.check(
@@ -200,7 +239,8 @@ def audit(data, base, old, *, git):
     native = old is None
     tiles = data["mode"] == "tiles"
     panels = data["mode"] == "panels"
-    octet = data["mode"] == "octet"
+    attention = data["mode"] == "attention"
+    octet = attention or data["mode"] == "octet"
     quad = tiles or panels or octet or data["mode"] == "quad"
     double = quad or data["mode"] == "double"
     series = double or data["mode"] == "series"
@@ -214,6 +254,7 @@ def audit(data, base, old, *, git):
         tiles=tiles,
         panels=panels,
         octet=octet,
+        attention=attention,
     )
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
@@ -224,6 +265,8 @@ def audit(data, base, old, *, git):
         == (
             "reference"
             if native
+            else "attention"
+            if attention
             else "octet"
             if octet
             else "panels"
@@ -301,10 +344,17 @@ def audit(data, base, old, *, git):
     widths = set()
     if tiles:
         captures(data["projections"])
-    if panels or octet:
+    if attention:
+        linked_panels(data["projections"])
+    elif panels or octet:
         panel_capture(data["projections"], octet=octet)
     for run in data["runs"]:
         mode = run["method"]
+        if attention:
+            linked_widths(run)
+            mode = "octet"
+        else:
+            ev.check("attn_tiles" not in run, "Unknown attention control")
         if tiles or panels or octet:
             tile = 32 if octet or panels or mode == "tiles" else 8
             ev.check(
@@ -334,7 +384,7 @@ def audit(data, base, old, *, git):
                 panel_events(row, run["method"])
             if tiles or panels or octet:
                 widths.update(k + 1 for _, k, _, _ in row["events"])
-            if mode in ("series", "double", "quad", "panels", "octet"):
+            if mode in ("series", "double", "quad", "panels", "octet", "attention"):
                 blocks = row["series_blocks"]
                 ev.check(
                     type(blocks) is int
@@ -365,7 +415,8 @@ def table(*studies):
     for study in studies:
         tiles = study["mode"] == "tiles"
         panels = study["mode"] == "panels"
-        octet = study["mode"] == "octet"
+        attention = study["mode"] == "attention"
+        octet = attention or study["mode"] == "octet"
         quad = tiles or panels or octet or study["mode"] == "quad"
         double = quad or study["mode"] == "double"
         series = double or study["mode"] == "series"
@@ -380,6 +431,7 @@ def table(*studies):
                 tiles=tiles,
                 panels=panels,
                 octet=octet,
+                attention=attention,
             )
         ):
             for task, limit in spec.LIMITS.items():
@@ -421,9 +473,13 @@ def table(*studies):
                     largest = [e for e in rows[0]["events"] if e[0] == 127]
                     result["octet_blocks"] = len(largest)
                     result["octet_matches"] = sum(e[2] for e in largest)
+                if attention:
+                    result["attn_tile"] = 32 if method == "attention" else 16
                 if panels or octet:
                     result["expert_tile"] = 32
-                    result["screen"] = 32 if method in ("panels", "octet") else 8
+                    result["screen"] = (
+                        32 if method in ("panels", "octet", "attention") else 8
+                    )
                     result["wide_projected"] = rows[0]["wide_projected"]
                 if tiles:
                     result["expert_tile"] = 32 if method == "tiles" else 8
@@ -448,6 +504,7 @@ def main():
     extended.add_argument("--tiles", action="store_true")
     extended.add_argument("--panels", action="store_true")
     extended.add_argument("--octet", action="store_true")
+    extended.add_argument("--attention", action="store_true")
     a = p.parse_args()
     base = ev.read(a.records / "reference.json")
     ev.validate(base, base)
@@ -458,10 +515,28 @@ def main():
     audit(experiment, base, ref, git=a.git)
     ev.check(experiment["mode"] == "suffix", "Expected a short-suffix trial")
     mode = "summary"
-    if a.wide or a.series or a.double or a.quad or a.tiles or a.panels or a.octet:
+    if (
+        a.wide
+        or a.series
+        or a.double
+        or a.quad
+        or a.tiles
+        or a.panels
+        or a.octet
+        or a.attention
+    ):
         mode = next(
             k
-            for k in ("wide", "series", "double", "quad", "tiles", "panels", "octet")
+            for k in (
+                "wide",
+                "series",
+                "double",
+                "quad",
+                "tiles",
+                "panels",
+                "octet",
+                "attention",
+            )
             if getattr(a, k)
         )
         other = ev.read(a.folder / (mode + ".json"))

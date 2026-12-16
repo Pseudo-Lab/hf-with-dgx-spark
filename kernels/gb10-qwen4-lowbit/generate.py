@@ -118,6 +118,8 @@ def options(api, model, args):
             proposal["double_suffix"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 proposal["expert_tile"] = 32
+            if getattr(args, "attn_tile", 16) == 32:
+                proposal["attn_tile"] = 32
         if getattr(args, "quad_suffix", False):
             proposal["quad_suffix"] = True
         if getattr(args, "suffix_127", False):
@@ -165,14 +167,23 @@ def grouped_conditions(args):
         or (
             attn == 32
             and (
-                not 17 <= args.batch_size <= 128
+                not (
+                    17 <= args.batch_size <= 128
+                    or (
+                        args.batch_size == 1
+                        and getattr(args, "double_suffix", False)
+                        and args.mtp == "wide"
+                        and args.capacity == 2048
+                        and getattr(args, "rust_experts", False)
+                    )
+                )
                 or not getattr(args, "rust_attn_proj", False)
                 or getattr(args, "rust_vector_attn", False)
             )
         )
     ):
         raise ValueError(
-            "Use --attn-tile 32 with --rust-attn-proj and 17..128 requests"
+            "Use --attn-tile 32 with --rust-attn-proj and 17..128 requests or --double-suffix"
         )
     tile = getattr(args, "expert_tile", 8)
     if (
@@ -452,7 +463,7 @@ def main():
         type=int,
         choices=(16, 32),
         default=16,
-        help="Reuse ordinary --rust-attn-proj input weights across two stripes of independent requests",
+        help="Reuse ordinary --rust-attn-proj input weights across two stripes of requests or linked verification",
     )
     parser.add_argument(
         "--expert-tile",
@@ -836,6 +847,8 @@ def main():
                         if args.double_suffix:
                             row["double_blocks"] = runner.checked.count(31)
                             row["expert_tile"] = runner.blocks[32].expert_tile
+                            if args.attn_tile == 32:
+                                row["attn_tile"] = runner.blocks[32].attn_tile
                         if args.quad_suffix:
                             row["quad_blocks"] = runner.checked.count(63)
                         if args.suffix_127:
