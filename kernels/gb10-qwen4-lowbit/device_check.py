@@ -150,6 +150,7 @@ def ring_cases(low):
             raise RuntimeError("Two-pass search changed cyclic symbols")
 
 
+@torch.inference_mode()
 def residual_cases(low):
     # Entire 128-column rings, two experts, every scale tag and the high
     # sign bit in the code. Initialize all data before host-to-device copy.
@@ -222,32 +223,6 @@ def residual_cases(low):
                     ids = torch.tensor([0, 1, 1, 1], device="cpu").cuda()
                     _, plan = ops.schedule(ids)
                     ops.grouped(tensor(4, k), z, plan)
-
-    h = importlib.import_module(low.__name__ + ".hproj")
-    for m, k in ((1024, 2048), (2048, 512)):
-        raw = ref.trellis.Expert((2, m, k), 3, 128, "cpu", cyclic=True)
-        raw.scale.uniform_(-1, 1)
-        raw.column.uniform_(0.25, 1.75)
-        raw.low.random_(-32768, 32768)
-        raw.high.random_(-32768, 32768)
-        z = coded.Coded.empty(raw, "h16")
-        z.code.random_(-(1 << 31), 1 << 31)
-        z.cuda()
-        h.transform(z)
-        labels = torch.tensor(
-            [0, 1, -1, 1 << 32, 1, -(1 << 32), 0, 2], dtype=torch.int64, device="cpu"
-        ).cuda()
-        x = tensor(8 if k == 512 else 1, k)
-        ops.project(x, z, labels)
-        routes = torch.tensor(
-            [[0, 0, 2, 4, 6, 8, 10, 12, 14], [1, 1, 3, 5, 7, 9, 11, 13, 15]]
-            + [[-1] * 9] * 14,
-            device="cpu",
-            dtype=torch.int32,
-        ).cuda()
-        slots = torch.tensor([0, 1] * 8, device="cpu", dtype=torch.int64).cuda()
-        y = h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes)
-        y.cpu()
 
     h = importlib.import_module(low.__name__ + ".hproj")
     for m, k in ((1024, 2048), (2048, 512)):
