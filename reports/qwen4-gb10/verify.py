@@ -187,6 +187,7 @@ CHECKS = (
     (LOWBIT, "h16_effects.py", None, "--refit"),
     (LOWBIT, "h16_margins.py", "--git"),
     (LOWBIT, "h16_margins.py", "--git", "--holdout"),
+    (LOWBIT, "h16_answers_check.py", "--git", "parity-h16"),
 )
 
 
