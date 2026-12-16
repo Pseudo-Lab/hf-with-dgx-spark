@@ -180,6 +180,8 @@ TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이�
 
 마지막 행은 약 256토큰의 입력에서 최대 128토큰을 생성한 별도 시험이다. 초기 상태에서 A B B A로 교차 측정한 B 두 번의 평균이고, 대화 101.95, 구조화된 출력 166.33도 보고했다. [실행 구성](https://github.com/aktor-lab/Qwen4-TensorFold-FITQ/blob/f7a066d5ba6bf398207c72b2c88a0de143f73134/BENCHMARKS.md#L30)에 적힌 640/640 일치는 같은 양자화 모델로 초안을 검증한 결과다. [BF16과 비교한 84개 문서의 KL 발산](https://github.com/aktor-lab/Qwen4-TensorFold-FITQ/blob/f7a066d5ba6bf398207c72b2c88a0de143f73134/README.md#L55-L64)은 이 속도 시험에 쓰인 `4067a980`이 0.02342, 이후 `1197886d`가 0.02187이다. 새 가중치의 품질 수치와 이전 가중치의 속도를 한 실행 결과로 합치지 않았다.
 
+**같은 두 지시문의 로컬 실행.** [sparkDash 1.8.6의 문항을 고정](suffix-plan.md)하고 400토큰, 한 번에 한 요청씩 실행했다. [최대 63개를 제안](quad-suffix.md#네-구간을-연결한-결과)했을 때 반복 코드에서 226.81토큰/초, 산문에서 77.24토큰/초였다. 첫 토큰 포함 처리량은 각각 203.89, 75.24토큰/초다. 코드는 위 표의 두 SGLang 기록 사이에 있고, 산문은 둘보다 낮다. 이 실험에서는 원본 BF16 Transformers의 출력 비트를 기준으로 삼았다. 다른 서버의 토크나이저가 내놓은 ID와 답변이 일치하는지는 확인할 수 없다. 이 로컬 측정은 네 번의 디코딩 중앙값이며 요청 간 접두부 공유와 HTTP가 빠진다. 숫자가 반복되는 문항을 보면서 작성한 제안 규칙이 포함된다. 산문은 별도 성능 과제로 남는다.
+
 ### 같은 문항으로 재측정하기 위한 입력 고정
 
 [입력 검사기](../../kernels/gb10-qwen4-lowbit/input_grid.py)는 [TensorFold 16문항](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark/blob/d7c3e1bf7fcf55a54570e03f47ed7ad4f0d4e986/tensorfold/prompts/suite.json)과 [NInfer JSONL](https://github.com/Neroued/ninfer/blob/c64a4600f9603ab41c2455845907d754b33c495b/examples/cli/messages/scenario_structured_jsonl.json)의 파일 해시와 17개 입력의 정수 토큰열, 순서, 출력 한도를 검사한다. 원본 토크나이저에서 생각 모드를 끄고 도구 스키마까지 넣었다. 도구를 호출하거나 생성 코드를 실행하지 않는다. 16개 입력은 43~2,355토큰, JSONL은 150토큰이다. 코드와 수학은 1,024토큰, 그 밖의 12개는 512토큰, JSONL은 8,192토큰까지 생성한다.

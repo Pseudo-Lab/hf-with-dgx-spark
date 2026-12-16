@@ -1,4 +1,4 @@
-"""Show the four *within-run* changes on each fixed prompt. Standard library only."""
+"""Show the *within-run* changes on each fixed prompt. Standard library only."""
 
 import argparse
 import csv
@@ -20,6 +20,7 @@ PAIRS = (
     ("wide", "reuse", "wide", "제안 길이 확대", "짧은 반복 7 → 긴 반복 15"),
     ("series", "wide", "series", "숫자 필드 연장", "긴 반복 15 → 숫자 연장 15"),
     ("double", "series", "double", "두 블록 검증", "숫자 연장 15 → 최대 31"),
+    ("quad", "double", "quad", "네 블록 검증", "최대 31 → 최대 63"),
 )
 
 
@@ -60,14 +61,16 @@ def read(folder):
 def svg(rows):
     bound = max(10, 10 * math.ceil(max(abs(v) for row in rows for _, _, v in row) / 10))
     ink, soft, good, bad = "#102b44", "#456078", "#006b62", "#a9341b"
+    foot = 164 + 89 * len(PAIRS)
+    height = foot + 72
     out = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="592" viewBox="0 0 1120 592" role="img" aria-labelledby="title desc">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="{height}" viewBox="0 0 1120 {height}" role="img" aria-labelledby="title desc">',
         '<title id="title">Qwen 4에서 제안 방식을 바꿀 때의 디코딩 처리량 변화</title>',
         (
             '<desc id="desc">각 행은 별도 실험이다. 각 칸에 같은 실험 안에서 비교한 두 속도와 변화율을 적었다. '
             "영점 왼쪽은 감소, 오른쪽은 증가다. 문항마다 차이가 크다.</desc>"
         ),
-        '<rect width="1120" height="592" fill="#fff"/>',
+        f'<rect width="1120" height="{height}" fill="#fff"/>',
         '<g font-family="Noto Sans CJK KR,Malgun Gothic,Apple SD Gothic Neo,sans-serif">',
     ]
 
@@ -118,17 +121,17 @@ def svg(rows):
                     f'<path d="M{x} {y + 61}v14" stroke="#526b7d" stroke-width="1.5"/>',
                 ]
             )
-    line(28, 1092, 520)
+    line(28, 1092, foot)
     label(
         31,
-        549,
+        foot + 29,
         f"막대 범위는 모두 −{bound}% ~ +{bound}%입니다. 가운데 선보다 왼쪽은 감소, 오른쪽은 증가입니다.",
         15,
         soft,
     )
     label(
         31,
-        574,
+        foot + 54,
         "각 행은 별도 측정입니다. 입력은 종류별 한 문항이며 속도에는 첫 토큰 준비 시간이 포함되지 않습니다.",
         15,
         soft,
@@ -147,4 +150,4 @@ if __name__ == "__main__":
     if args.write:
         path.write_text(expected, encoding="utf-8")
     ev.check(path.read_text(encoding="utf-8") == expected, "Stale crossover chart")
-    print("Verified four separate crossover measurements on four prompts")
+    print(f"Verified {len(PAIRS)} separate crossover measurements on four prompts")

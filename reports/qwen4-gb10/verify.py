@@ -130,6 +130,7 @@ CHECKS = (
     (LOWBIT, "batch128_chart.py", None),
     (LOWBIT, "batch128_check.py", "--git", "--tiles", "128"),
     (LOWBIT, "tile_chart.py", None),
+    (LOWBIT, "dash_check.py", "--git", "--quad"),
 )
 
 
