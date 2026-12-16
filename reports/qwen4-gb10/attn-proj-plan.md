@@ -44,3 +44,15 @@ python -BES attention_tiles_check.py "$RUN/attention-tiles" --records "$RAW" --g
 python expert_run.py --attn-proj "$CKPT" "$RAW" "$PRIVATE" "$PRIOR" "$SUITE" "$RUN/attn-proj"
 python -BES expert_check.py --attn-proj "$RUN/attn-proj" --records "$RAW" --prior "$PRIOR" --git --write
 ```
+
+## 같은 연산의 예열과 반복 횟수를 늘리면
+
+[재측정 결과](rust.md#같은-투영을-충분히-예열한-뒤)를 얻으려면 최초 실험의 `attention-tiles/tiles.json`과 새로운 빌드가 필요하다. 초기 측정과 두 번째 측정은 각각 기록에 명시된 커밋에서 실행한다. 측정 순서, 입력과 출력의 SHA-256, 저장된 가중치의 구성 및 Rust PTX가 같은지 비교한다. 구간마다 여덟 층을 묶은 그래프를 32번 재생하고, 측정 전에는 각 경로를 256회씩 번갈아 실행한다.
+
+```bash
+mkdir -p "$RUN/attention-tiles/steady"
+python attention_tiles.py "$CKPT" "$RUN/attention-tiles/steady" --records "$RAW" \
+    --steady "$RUN/attention-tiles"
+python -BES attention_tiles_check.py "$RUN/attention-tiles/steady" --git --write \
+    --steady --first "$RUN/attention-tiles" --records "$RAW"
+```
