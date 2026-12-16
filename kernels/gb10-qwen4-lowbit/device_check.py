@@ -170,35 +170,39 @@ def exponent_cases(low, context, index):
         raw[0, 0, ::16] = 0.0
         raw[0, -1, -1] = -0.0
         raw[0, 1, 7::128] = 1.0
-        obj = mod.Exponents(raw.cuda(), binding)
-        weights.append(obj)
-        labels = torch.zeros((1, 8), dtype=torch.long, device="cpu").cuda()
-        obj.project(tensor(1 if k == 2048 else 8, k), labels)
-        for n in (17, 64):
-            obj.project(tensor(n if k == 2048 else 8 * n, k), labels.repeat(n, 1))
-        # Two complete, disjoint eight-slot jobs with a single stored expert.
-        plan = torch.full((16, 9), -1, dtype=torch.int32, device="cpu")
-        plan[:2, 0] = 0
-        plan[:2, 1:] = torch.arange(16, device="cpu").view(2, 8)
-        obj.project(
-            tensor(2 if k == 2048 else 16, k), labels.repeat(2, 1), mapped=plan.cuda()
-        )
-        shift = int(k == 512)
-        for part, count, span in (
-            (0, 1, 1),
-            (1, 15, 16),
-            (2 + shift, 29, 32),
-            (4 + shift, 85, 64),
-        ):
-            num = (count + span - 1) // span
-            jobs = [None] * 6
-            jobs[part] = (
-                torch.arange(num, dtype=torch.int32, device="cpu") * 256
-            ).cuda()
-            sizes = [0] * 6 + [count, count]
-            sizes[part] = num
-            offsets = torch.tensor([count], dtype=torch.int32, device="cpu").cuda()
-            obj.grouped(tensor(count, k), (offsets, jobs, sizes, 32, 64))
+        for paired in (False, True):
+            obj = mod.Exponents(raw.cuda(), binding, paired=paired)
+            if paired:
+                weights.append(obj)
+            labels = torch.zeros((1, 8), dtype=torch.long, device="cpu").cuda()
+            obj.project(tensor(1 if k == 2048 else 8, k), labels)
+            for n in (17, 64):
+                obj.project(tensor(n if k == 2048 else 8 * n, k), labels.repeat(n, 1))
+            # Two complete, disjoint eight-slot jobs with a single stored expert.
+            plan = torch.full((16, 9), -1, dtype=torch.int32, device="cpu")
+            plan[:2, 0] = 0
+            plan[:2, 1:] = torch.arange(16, device="cpu").view(2, 8)
+            obj.project(
+                tensor(2 if k == 2048 else 16, k),
+                labels.repeat(2, 1),
+                mapped=plan.cuda(),
+            )
+            shift = int(k == 512)
+            for part, count, span in (
+                (0, 1, 1),
+                (1, 15, 16),
+                (2 + shift, 29, 32),
+                (4 + shift, 85, 64),
+            ):
+                num = (count + span - 1) // span
+                jobs = [None] * 6
+                jobs[part] = (
+                    torch.arange(num, dtype=torch.int32, device="cpu") * 256
+                ).cuda()
+                sizes = [0] * 6 + [count, count]
+                sizes[part] = num
+                offsets = torch.tensor([count], dtype=torch.int32, device="cpu").cuda()
+                obj.grouped(tensor(count, k), (offsets, jobs, sizes, 32, 64))
 
     # Masking deliberately leaves parts of both projection buffers
     # unwritten. Initcheck must cover the downstream consumers as well.

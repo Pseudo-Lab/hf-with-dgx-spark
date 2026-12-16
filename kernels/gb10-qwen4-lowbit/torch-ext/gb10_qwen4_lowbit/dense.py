@@ -272,7 +272,14 @@ def interleave_(model):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def prepare_(model, *, rust_experts=False, rust_qkv=False, rust_attn_proj=False):
+def prepare_(
+    model,
+    *,
+    rust_experts=False,
+    rust_paired_experts=False,
+    rust_qkv=False,
+    rust_attn_proj=False,
+):
     """Interleave an extended, already-packed checkpoint before graph capture."""
     from . import fragments, loss_frag
     from .model import interleave_experts_
@@ -303,7 +310,9 @@ def prepare_(model, *, rust_experts=False, rust_qkv=False, rust_attn_proj=False)
         qkv_ops, binding = qkv.select(model, projections=rust_attn_proj)
         if rust_attn_proj:
             extras = qkv.select_extra(model, qkv_ops[0].packed.low.device)
-    interleave_experts_(model, rust_experts=rust_experts)
+    interleave_experts_(
+        model, rust_experts=rust_experts, rust_paired_experts=rust_paired_experts
+    )
     if rust_qkv or rust_attn_proj:
         qkv.convert(qkv_ops, binding)
         if rust_attn_proj:

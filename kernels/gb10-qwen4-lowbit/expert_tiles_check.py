@@ -40,6 +40,8 @@ TRIPLE = (*ORDER, "earlier")
 PREVIOUS = "cc2e587c0b485f8b0624ec98f933d2eeabd714f6"
 ROUNDS = 12
 REPLAYS = 4
+PAIRED_REPLAYS = 8
+WARMUPS = 16
 
 
 def plan():
@@ -105,7 +107,7 @@ def times(record, order=ORDER, *, replays=REPLAYS):
     return row
 
 
-def projection(group, order):
+def projection(group, order, *, earlier=None):
     name = group["name"]
     m, k = SHAPES[name]
     elements = len(LAYERS) * 256 * m * k
@@ -121,32 +123,87 @@ def projection(group, order):
             group["layouts"]["earlier"] == group["layouts"]["rust"],
             "Different expert format",
         )
-    for tag, mult, block in (("prior", 49, 128), ("rust", 46, 64)):
+    if earlier is not None:
+        ev.check(
+            order == ORDER
+            and group["source"] == earlier["source"]
+            and group["name"] == earlier["name"]
+            and group["layouts"]["prior"] == earlier["layouts"]["rust"],
+            "Changed initial expert weights",
+        )
+        payload = group["layouts"]["rust"]
+        pairs = payload["pairs"]
+        fixed = group["layouts"]["prior"]["side"]
+        ev.check(
+            type(pairs) is list
+            and len(pairs) == len(LAYERS)
+            and all(type(v) is int and 0 <= v <= 256 * m * k // 128 for v in pairs)
+            and sum(pairs) * 2 >= fixed // 64
+            and payload["side"] == fixed + 64 * sum((v + 7) // 8 for v in pairs),
+            "Changed paired escape allocation",
+        )
+        layouts = (("prior", 46, 64), ("rust", 45, 64))
+    else:
+        layouts = (("prior", 49, 128), ("rust", 46, 64))
+    for tag, mult, block in layouts:
         store = group["layouts"][tag]
         side = store["side"]
         ev.check(
             type(side) is int
-            and 0 <= side <= elements
+            and 0 <= side <= (elements if mult != 45 else elements + elements // 16)
             and side % block == 0
             and store["bytes"] == elements * mult // 32 + side
             and store["restored"] == ev.fingerprint(group["source"]),
             "Storage or restored weights changed",
         )
     ev.check(len(group["cases"]) == len(tuple(plan())), "Missing routing case")
-    for case, signature in zip(group["cases"], plan(), strict=True):
+    for i, (case, signature) in enumerate(zip(group["cases"], plan(), strict=True)):
+        if earlier is not None:
+            ev.check(
+                case["order"] == [list(s) for s in sequences(order)]
+                and all(
+                    case[field] == earlier["cases"][i][field]
+                    for field in ("input", "router", "control", "schedule")
+                ),
+                "Changed activation, route, reference or order",
+            )
         ev.check(case["schedule"] == list(signature), "Unexpected routing pattern")
         for field in ("input", "router", "control"):
             ev.sha(case[field])
         amount = signature[-1] * len(LAYERS) * m
-        yield [name, *signature, amount, *times(case, order)]
+        yield [
+            name,
+            *signature,
+            amount,
+            *times(
+                case, order, replays=PAIRED_REPLAYS if earlier is not None else REPLAYS
+            ),
+        ]
 
 
 def report(doc, reference, git):
     retrieval_check.provenance(doc, reference, SOURCES, git, builds=(ev.HERE,))
+    paired = doc.get("paired_experts") is True
+    if paired:
+        ev.check(
+            "previous" not in doc and doc["warmups"] == WARMUPS,
+            "Unexpected paired warmup or source",
+        )
+        initial = ev.read(OUT / "times.json")
+        ev.check(
+            "paired_experts" not in initial and "previous" not in initial,
+            "Changed control document",
+        )
+        report(initial, reference, git)
+    else:
+        ev.check(
+            "paired_experts" not in doc and "warmups" not in doc,
+            "Unexpected paired measurements",
+        )
     ev.check(
         doc["layers"] == list(LAYERS)
         and doc["rounds"] == ROUNDS
-        and doc["replays"] == REPLAYS
+        and doc["replays"] == (PAIRED_REPLAYS if paired else REPLAYS)
         and [p["name"] for p in doc["groups"]] == list(SHAPES),
         "Changed schedule",
     )
@@ -171,8 +228,8 @@ def report(doc, reference, git):
             "shared",
             "assignments",
             "elements",
-            "prior_us",
-            "rust_us",
+            "single_us" if paired else "prior_us",
+            "shared_us" if paired else "rust_us",
             "paired_median",
             "paired_min",
             "paired_max",
@@ -180,8 +237,10 @@ def report(doc, reference, git):
             *extra,
         ]
     )
-    for group in doc["groups"]:
-        writer.writerows(projection(group, order))
+    for i, group in enumerate(doc["groups"]):
+        writer.writerows(
+            projection(group, order, earlier=initial["groups"][i] if paired else None)
+        )
     return buf.getvalue()
 
 
@@ -191,9 +250,19 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--records", type=Path, default=ev.OUT)
+    p.add_argument(
+        "--paired-experts", action="store_true", help="Check the 128-weight comparison"
+    )
     args = p.parse_args()
+    if args.paired_experts and args.folder == OUT:
+        args.folder = OUT.with_name("paired-tiles")
+    record = ev.read(args.folder / "times.json")
+    ev.check(
+        args.paired_experts is record.get("paired_experts", False),
+        "Incorrect expert timing selection",
+    )
     table = report(
-        ev.read(args.folder / "times.json"),
+        record,
         ev.read(args.records / "reference.json"),
         args.git,
     )

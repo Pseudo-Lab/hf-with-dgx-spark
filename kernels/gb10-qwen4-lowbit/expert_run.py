@@ -61,6 +61,42 @@ def switch(api, model, to_rust):
         experts._storage = experts._signature()
 
 
+def paired_counts(model, enabled):
+    weights = [
+        w
+        for layer in model.model.language_model.layers
+        for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+    ]
+    ev.check(
+        len(weights) == 80
+        and all(w.bits == 11 and w.paired is enabled for w in weights),
+        "Wrong expert format",
+    )
+    return [w.overflow_pairs for w in weights] if enabled else []
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def repack_experts(api, model, enabled):
+    # No direct casts between packed formats. Verify the old and new
+    # representations independently, one projection at a time.
+    mod = importlib.import_module(api.__name__ + ".exponent")
+    layers = model.model.language_model.layers
+    binding = mod.qualify(layers[0].mlp.experts.up.low.device, paired=enabled)
+    for layer in layers:
+        op = layer.mlp.experts
+        ev.check(op._signature() == op._storage, "Changed expert weights")
+        for key in ("up", "down"):
+            old = getattr(op, key)
+            ev.check(
+                type(old) is mod.Exponents and old.paired is not enabled,
+                "Wrong starting expert format",
+            )
+            setattr(op, key, mod.Exponents(old.restore(), binding, paired=enabled))
+            del old
+        op._storage = op._signature()
+
+
 def qkv_modules(model):
     return [
         block.linear_attn.in_proj_qkv
@@ -171,7 +207,8 @@ def gate_layout(runner):
 
 
 def run(a):
-    gates = a.gate_kv or a.attn_proj
+    extended = a.attn_proj or a.paired_experts
+    gates = a.gate_kv or extended
     qkv_trial = a.head_qkv or gates
     path = a.folder / "experts.json"
     ev.check(not path.exists(), "Choose a new expert comparison folder")
@@ -186,7 +223,9 @@ def run(a):
         profile=a.profile,
         baseline=plain["verified"],
         runs=[],
-        study="attn-proj"
+        study="paired-experts"
+        if a.paired_experts
+        else "attn-proj"
         if a.attn_proj
         else "gate-kv"
         if a.gate_kv
@@ -206,7 +245,8 @@ def run(a):
     old = False
     old_qkv = False
     old_extra = False
-    if a.attn_proj:
+    old_pair = False
+    if extended:
         data["extra_native"] = attention_size(api, model)
     if qkv_trial:
         data["qkv_native"] = qkv_size(model)
@@ -219,9 +259,15 @@ def run(a):
             conversion = (r.clock() - t) / 1e9
             old = experts
             accelerated.release()
+        if a.paired_experts and check.uses_pairs(key) != old_pair:
+            t = r.clock()
+            old_pair = check.uses_pairs(key)
+            repack_experts(api, model, old_pair)
+            conversion = (r.clock() - t) / 1e9
+            accelerated.release()
         qkv_s = 0
         screen_bits = check.head_bits(key, gates) if qkv_trial else 5
-        use_qkv = a.attn_proj or check.rust_qkv(key)
+        use_qkv = extended or check.rust_qkv(key)
         if qkv_trial and use_qkv != old_qkv:
             t = r.clock()
             old_qkv = use_qkv
@@ -229,7 +275,7 @@ def run(a):
             qkv_s = (r.clock() - t) / 1e9
             accelerated.release()
         extra_s = 0
-        if a.attn_proj and check.has_extra(key) != old_extra:
+        if extended and check.has_extra(key) != old_extra:
             t = r.clock()
             old_extra = check.has_extra(key)
             switch_attention(api, model, old_extra)
@@ -259,9 +305,11 @@ def run(a):
                 isinstance(m, rust.DraftVector) for m in draft.network.modules()
             ),
         }
+        if a.paired_experts:
+            row["pair_counts"] = paired_counts(model, old_pair)
         if qkv_trial:
             row.update(qkv_s=qkv_s, qkv=qkv_size(model), screen_bits=screen_bits)
-        if a.attn_proj:
+        if extended:
             row.update(extra_s=extra_s, extra=attention_size(api, model))
         print("starting", i, key, storage, row["draft_bytes"], flush=True)
         t = r.clock()
@@ -276,7 +324,7 @@ def run(a):
                 draft=draft,
                 screen_head=True,
                 screen_bits=screen_bits,
-                rust_gate_kv=gates and check.has_gate_kv(key),
+                rust_gate_kv=a.paired_experts or (gates and check.has_gate_kv(key)),
                 retain_prefill=a.wide or qkv_trial,
                 capacity=2048,
             ) as runner,
@@ -307,7 +355,7 @@ def run(a):
         )
     # Source scans and natural-answer tests follow the complete crossover.
     # No diagnostic metadata or event calls on the live decoding path.
-    if a.attn_proj:
+    if extended:
         study.equal(
             attention_size(api, model), data["extra_native"], "Attention rollback"
         )
@@ -318,11 +366,19 @@ def run(a):
     if qkv_trial:
         study.equal(qkv_size(model), data["qkv_native"], "Reversible QKV storage")
     data["weights_native"] = verify(api, model, a, control)
-    switch(api, model, True)
+    if a.paired_experts:
+        api.model.interleave_experts_(model, rust_paired_experts=True)
+        study.equal(
+            paired_counts(model, True),
+            data["runs"][2]["pair_counts"],
+            "Paired conversion",
+        )
+    else:
+        switch(api, model, True)
     if qkv_trial:
         switch_qkv(api, model, True)
         study.equal(qkv_size(model), data["runs"][2]["qkv"], "Reconverted QKV storage")
-    if a.attn_proj:
+    if extended:
         switch_attention(api, model, True)
         study.equal(
             attention_size(api, model),
@@ -377,6 +433,7 @@ def run(a):
         head_qkv=a.head_qkv,
         gate_kv=a.gate_kv,
         attn_proj=a.attn_proj,
+        paired_experts=a.paired_experts,
     )
     r.save(path, data)
 
@@ -386,6 +443,11 @@ if __name__ == "__main__":
     for key in ("root", "records", "private", "prior", "public", "folder"):
         parser.add_argument(key, type=Path)
     group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--paired-experts",
+        action="store_true",
+        help="Share escape words across 128 weights with and without joint attention projections",
+    )
     group.add_argument(
         "--attn-proj",
         action="store_true",

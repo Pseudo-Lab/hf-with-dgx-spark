@@ -397,6 +397,14 @@ def test_rust_mtp7_matches_explicit_flags(monkeypatch):
         "rust_qkv": True,
         "rust_attn_proj": True,
     }
+    joined, bindings, proposal, engine = setup("--rust-mtp7", "--rust-paired-experts")
+    assert joined["rust_experts"] and joined["rust_paired_experts"]
+    assert bindings.kwargs == {**expected[1].kwargs, "rust_paired_experts": True}
+    assert (proposal, engine) == expected[2:]
+    assert setup("--rust-paired-experts")[1].kwargs == {
+        "rust_experts": True,
+        "rust_paired_experts": True,
+    }
     _, target, draft, decoder = expected
     assert target.kwargs == {"rust_experts": True, "rust_qkv": True}
     assert draft.kwargs["depth"] == 7 and draft.kwargs["projection_bits"] == (8, 4)
@@ -422,6 +430,23 @@ def test_rust_mtp7_matches_explicit_flags(monkeypatch):
 def test_rust_mtp7_rejects_conflicts_before_loading(monkeypatch, flags):
     monkeypatch.setattr(
         sys, "argv", ["generate.py", "dummy", "--rust-mtp7", *flags, "prompt"]
+    )
+    with pytest.raises(SystemExit) as error:
+        generate.main()
+    assert error.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ["--engine", "classic"],
+        ["--profile", "compact-fast"],
+        ["--cached", "wrong.safetensors"],
+    ],
+)
+def test_paired_experts_reject_non_stream_or_lossy(monkeypatch, flags):
+    monkeypatch.setattr(
+        sys, "argv", ["generate.py", "local", "--rust-paired-experts", *flags, "prompt"]
     )
     with pytest.raises(SystemExit) as error:
         generate.main()

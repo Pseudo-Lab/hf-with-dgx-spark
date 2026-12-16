@@ -15,7 +15,11 @@ import retrieval_check
 import study
 
 
-def variants(api, binding, raw, earlier):
+def variants(api, binding, raw, earlier, *, paired=False):
+    if paired:
+        return [
+            api.exponent.Exponents(raw, binding, paired=flag) for flag in (False, True)
+        ]
     a = api.lossless.encode(raw)
     api.kernels.loss_frag.transform(a)
     b = api.exponent.Exponents(raw, binding)
@@ -64,7 +68,18 @@ def inputs(api, binding, raw, spec, generator):
     return (x, ids, mapped), expected
 
 
-def measure(api, binding, spec, original, packed, seed):
+def paired_elapsed(graph):
+    a = torch.cuda.Event(enable_timing=True)
+    b = torch.cuda.Event(enable_timing=True)
+    a.record()
+    for _ in range(check.PAIRED_REPLAYS):
+        graph.replay()
+    b.record()
+    b.synchronize()
+    return a.elapsed_time(b)
+
+
+def measure(api, binding, spec, original, packed, seed, *, paired=False):
     gen = torch.Generator(device="cuda").manual_seed(seed)
     data, control = zip(
         *(inputs(api, binding, w, spec, gen) for w in original), strict=True
@@ -97,9 +112,15 @@ def measure(api, binding, spec, original, packed, seed):
                 )
             graphs[tag] = graph, values
             runs[tag] = {"output": lane_bench.digest(values), "ms": []}
+        if paired:
+            for _ in range(check.WARMUPS):
+                for graph, _ in graphs.values():
+                    graph.replay()
+            torch.cuda.synchronize()
+        timer = paired_elapsed if paired else lane_bench.elapsed
         for sequence in check.sequences(order):
             for tag in sequence:
-                runs[tag]["ms"].append(lane_bench.elapsed(graphs[tag][0]))
+                runs[tag]["ms"].append(timer(graphs[tag][0]))
         for tag, (_, values) in graphs.items():
             ev.check(
                 runs[tag]["output"] == lane_bench.digest(values), "Graph replay drift"
@@ -111,13 +132,20 @@ def measure(api, binding, spec, original, packed, seed):
         "schedule": list(spec),
         "runs": runs,
     }
-    if order == check.TRIPLE:
+    if order == check.TRIPLE or paired:
         row["order"] = [list(z) for z in check.sequences(order)]
-    print(phase, *spec[1:], *check.times(row, order), flush=True)
+    print(
+        phase,
+        *spec[1:],
+        *check.times(
+            row, order, replays=check.PAIRED_REPLAYS if paired else check.REPLAYS
+        ),
+        flush=True,
+    )
     return row
 
 
-def run_projection(api, binding, reader, name, earlier):
+def run_projection(api, binding, reader, name, earlier, *, paired=False):
     m, k = check.SHAPES[name]
     raw = [
         reader.tensor(
@@ -129,7 +157,12 @@ def run_projection(api, binding, reader, name, earlier):
     ]
     print("loaded", name, flush=True)
     sources = [accuracy.checksum(w) for w in raw]
-    packed = list(zip(*(variants(api, binding, w, earlier) for w in raw), strict=True))
+    packed = list(
+        zip(
+            *(variants(api, binding, w, earlier, paired=paired) for w in raw),
+            strict=True,
+        )
+    )
     layouts = {}
     order = check.TRIPLE if earlier is not None else check.ORDER
     for tag, group in zip(order, packed, strict=True):
@@ -138,8 +171,14 @@ def run_projection(api, binding, reader, name, earlier):
             "side": sum(w.literals.nbytes for w in group),
             "restored": lane_bench.digest(api.kernels.unpack(w) for w in group),
         }
+    if paired:
+        ev.check(
+            all(not w.paired for w in packed[0]) and all(w.paired for w in packed[1]),
+            "Unmatched paired layouts",
+        )
+        layouts["rust"]["pairs"] = [w.overflow_pairs for w in packed[1]]
     rows = [
-        measure(api, binding, spec, raw, packed, 741 + i)
+        measure(api, binding, spec, raw, packed, 741 + i, paired=paired)
         for i, spec in enumerate(check.plan())
     ]
     return {"name": name, "source": sources, "layouts": layouts, "cases": rows}
@@ -174,9 +213,14 @@ def run(a):
             "Expected two distinct HF packages",
         )
         earlier = old, old_binding
+    if a.paired_experts:
+        doc.update(
+            replays=check.PAIRED_REPLAYS, warmups=check.WARMUPS, paired_experts=True
+        )
     reader = api.loader._Shards(a.root)
     doc["groups"] = [
-        run_projection(api, binding, reader, name, earlier) for name in check.SHAPES
+        run_projection(api, binding, reader, name, earlier, paired=a.paired_experts)
+        for name in check.SHAPES
     ]
     doc["verified"] = ev.fingerprint(doc)
     check.report(doc, ev.read(a.records / "reference.json"), True)
@@ -188,7 +232,13 @@ if __name__ == "__main__":
     cli.add_argument("root", type=Path)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--records", type=Path, default=ev.OUT)
-    cli.add_argument(
+    modes = cli.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--paired-experts",
+        action="store_true",
+        help="Compare 64 and 128 weights per escape word using identical routes",
+    )
+    modes.add_argument(
         "--previous", type=Path, help="Also load the local cc2e587 lowbit package"
     )
     run(cli.parse_args())

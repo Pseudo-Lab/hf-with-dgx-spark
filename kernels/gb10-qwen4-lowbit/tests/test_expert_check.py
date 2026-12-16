@@ -481,3 +481,111 @@ def test_all_attention_storage(monkeypatch):
         change["in_proj_z"][field] += 1
         with pytest.raises(ValueError):
             check.extra_size(change, True)
+
+    # A second 2x2 design. Keep the gates and QKV, vary the number of
+    # lanes per escape word (A/D vs B/C), and vary the remaining projections.
+    job["study"] = "paired-experts"
+    pairs = [4001 + i for i in range(80)]
+    delta = 64 * sum((n + 7) // 8 for n in pairs)
+    size = check.COUNT * 45 // 32 + check.SIDE[True] + delta
+    for i, row in enumerate(job["runs"]):
+        compressed = row["method"] in "BC"
+        row["gate_kv"] = copy.deepcopy(base["gate_kv"])
+        row["pair_counts"] = pairs.copy() if compressed else []
+        row["switch_s"] = float(i in (0, 1, 3, 5, 7))
+        if compressed:
+            row["storage"]["total"] += size - row["storage"]["experts"]
+            row["storage"].update(experts=size, side=check.SIDE[True] + delta)
+
+    def audit_pairs():
+        return check.analyze(
+            job, ref, control, natural, plain, git=False, paired_experts=True
+        )
+
+    results = audit_pairs()
+    assert len(check.table(results, paired_experts=True).splitlines()) == 5
+    assert results["summary"]["C"]["expert_bytes"] == size
+    assert results["summary"]["B"]["overflow_pairs"] == sum(pairs)
+    assert results["summary"]["A"]["paired_experts"] == 0
+    assert results["summary"]["D"]["expert_bytes"] == check.expert_bytes(True)
+    with pytest.raises(ValueError):
+        audit()
+    for i, field, value in (
+        (0, "pair_counts", [0] * 80),
+        (0, "gate_kv", {"tables": 0, "bytes": 0, "side": 0}),
+        (1, "pair_counts", pairs[:-1]),
+        (2, "pair_counts", [0] * 80),
+        (2, "pair_counts", [pairs[0] + 1, *pairs[1:]]),
+        (2, "storage", {**job["runs"][2]["storage"], "side": 0}),
+        (3, "switch_s", 0),
+        (4, "switch_s", 0.5),
+        (7, "pair_counts", pairs),
+    ):
+        row = job["runs"][i]
+        before = row[field]
+        row[field] = value
+        with pytest.raises(ValueError):
+            audit_pairs()
+        row[field] = before
+
+
+def test_overflow_bounds_and_per_matrix_alignment():
+    counts = [8000] * 80
+    size = check.compact_footprint(10**11, counts)
+    altered = counts.copy()
+    altered[0] += 1
+    altered[1] -= 1
+    other = check.compact_footprint(10**11, altered)
+    for field in ("side", "experts", "total"):
+        assert other[field] - size[field] == 64
+    for i, bad in ((0, 2**22 + 1), (1, 2**21 + 1), (2, -1), (3, True), (4, 1.25)):
+        invalid = counts.copy()
+        invalid[i] = bad
+        with pytest.raises(ValueError):
+            check.compact_footprint(10**11, invalid)
+
+
+def test_shared_escape_schedule(monkeypatch):
+    import copy
+
+    import expert_tiles_check as tiles
+
+    record = tiles.ev.read(tiles.OUT / "times.json")
+    job = copy.deepcopy(record)
+    job.update(paired_experts=True, warmups=16, replays=8)
+    order = [list(keys) for keys in tiles.sequences(tiles.ORDER)]
+    for group in job["groups"]:
+        m, k = tiles.SHAPES[group["name"]]
+        n = 256 * m * k * len(tiles.LAYERS)
+        single = group["layouts"]["rust"]
+        counts = [60000] * len(tiles.LAYERS)
+        side = single["side"] + sum(counts) * 8
+        group["layouts"] = {
+            "prior": single,
+            "rust": {
+                "bytes": n * 45 // 32 + side,
+                "side": side,
+                "pairs": counts,
+                "restored": single["restored"],
+            },
+        }
+        for i, row in enumerate(group["cases"]):
+            row["order"] = copy.deepcopy(order)
+            row["runs"]["prior"]["ms"] = [2.0] * tiles.ROUNDS
+            row["runs"]["rust"]["ms"] = [1.0] * tiles.ROUNDS
+    monkeypatch.setattr(tiles.retrieval_check, "provenance", lambda *a, **kw: None)
+    data = tiles.report(job, None, False).splitlines()
+    assert len(data) == 39
+    assert all(row.split(",")[6:9] == ["31.25", "15.625", "2.0"] for row in data[1:])
+    for fn in (
+        lambda d: d.update(warmups=8),
+        lambda d: d.update(replays=4),
+        lambda d: d["groups"][0]["layouts"]["rust"].update(pairs=[True] * 8),
+        lambda d: d["groups"][0]["layouts"]["rust"].update(side=0),
+        lambda d: d["groups"][1]["cases"][2].update(router="0" * 64),
+        lambda d: d["groups"][1]["cases"][11]["order"].reverse(),
+    ):
+        other = copy.deepcopy(job)
+        fn(other)
+        with pytest.raises(ValueError):
+            tiles.report(other, None, False)

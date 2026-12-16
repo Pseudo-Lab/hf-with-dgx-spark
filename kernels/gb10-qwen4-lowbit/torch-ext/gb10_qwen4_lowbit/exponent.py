@@ -2,7 +2,8 @@
 
 Keep every BF16 sign and fraction. Exponents use three bits plus
 32 escape bits per 64 weights, and an optional full exponent table.
-The layout is a runtime representation, never a portable cache.
+Optional paired experts share one word per 128 values. Neither
+representation is written to the portable cache.
 """
 
 from functools import cache
@@ -13,10 +14,16 @@ NAMES = (
     "exp_pack",
     "exp_side",
     "exp_restore",
+    "zip_plan",
+    "zip_side",
+    "zip_restore",
+    "zip_up",
+    "zip_down",
     "exp_up",
     "exp_down",
     *(
-        f"exp_{size}_{side}"
+        f"{family}_{size}_{side}"
+        for family in ("exp", "zip")
         for size in ("one", "short", "mid", "long")
         for side in ("up", "down")
     ),
@@ -85,6 +92,68 @@ class Tiles(torch.nn.Module):
 class Exponents(Tiles):
     """Expert-only projections. Other row layouts use their own dispatch."""
 
+    def __init__(self, raw, binding, *, paired=False):
+        if type(paired) is not bool:
+            raise ValueError("Expected a boolean paired layout")
+        super().__init__(raw, binding)
+        self.overflow_pairs = 0
+        if paired:
+            self._join()
+            if not torch.equal(raw.view(torch.int16), self.restore().view(torch.int16)):
+                raise RuntimeError("Paired exponent packing changed BF16 bits")
+
+    @property
+    def paired(self):
+        return self.high.size(-1) == 416
+
+    @property
+    def _family(self):
+        return "zip" if self.paired else "exp"
+
+    def _join(self):
+        if self.paired:
+            raise ValueError("Expected the original exponent planes")
+        _, functions, launch = self.binding
+        pairs = self.low.size(0) // 2
+        if not (pairs % 128 == 0 and 0 < pairs <= 2**22):
+            raise ValueError("Invalid paired exponent shape")
+        new = self.high.new_empty((pairs // 32, 416))
+        flags = self.high.new_empty((pairs,))
+        launch(functions["zip_plan"], pairs // 128, 128, self.high, new, flags)
+        prefix = flags.cumsum(0, dtype=torch.int32)
+        count = int(prefix[-1].item())
+        if not 0 <= count <= pairs:
+            raise RuntimeError("Bad paired exponent count")
+        if count:
+            # Overflow words occupy the first ceil(count/8) records.
+            # Keep literal entries in their original order, at a fixed offset.
+            extra = (count + 7) // 8
+            old = self.literals.size(0)
+            if old + extra >= 2**24:
+                raise RuntimeError("Literal table index overflow")
+            payload = self.low.new_empty((extra + old, 16))
+            payload[extra - 1].zero_()
+            payload[extra:].copy_(self.literals)
+            launch(
+                functions["zip_side"],
+                pairs // 128,
+                128,
+                self.high,
+                new,
+                prefix,
+                payload,
+            )
+            self.literals = payload
+        self.high = new
+        self.overflow_pairs = count
+
+    def restore(self):
+        if not self.paired:
+            return super().restore()
+        raw = self.low.new_empty(self.shape, dtype=torch.bfloat16)
+        self._tile("zip_restore", self.low, self.high, self.literals, raw)
+        return raw
+
     def reference(self, start=0, end=None):
         return self.restore()[start:end]
 
@@ -142,10 +211,13 @@ class Exponents(Tiles):
             ):
                 raise ValueError("Invalid internal expert slots")
         out = self._output(x, n)
-        warps = 4 if self.suffix == "up" else 8
+        if self.paired:
+            warps = 2 if self.suffix == "up" else 4
+        else:
+            warps = 4 if self.suffix == "up" else 8
         _, functions, launch = self.binding
         launch(
-            functions["exp_" + self.suffix],
+            functions[f"{self._family}_{self.suffix}"],
             out.size(1) // (16 * warps),
             warps * 32,
             x,
@@ -174,7 +246,7 @@ class Exponents(Tiles):
             (4 + shift, "long", 1),
         ):
             if sizes[job]:
-                name = f"exp_{size}_{self.suffix}"
+                name = f"{self._family}_{size}_{self.suffix}"
                 launch(
                     functions[name],
                     out.size(1) // (16 * warps),
@@ -193,7 +265,7 @@ class Exponents(Tiles):
 
 @cache
 @torch.inference_mode()
-def _check(context, device):
+def _check(context, device, paired):
     """Once per context. Exercise all grouped reduction boundaries and MMA."""
     from . import front, kernels
 
@@ -216,7 +288,7 @@ def _check(context, device):
         raw = values(len(counts), m, k) * 0.03125
         raw[::3, 0].zero_()
         raw[0, 1, ::4] *= 2**24
-        weights = Exponents(raw, binding)
+        weights = Exponents(raw, binding, paired=paired)
         x = values(labels.numel(), k)
         equal(
             weights.grouped(x, plan),
@@ -235,7 +307,7 @@ def _check(context, device):
     return binding
 
 
-def qualify(device):
+def qualify(device, *, paired=False):
     from cuda.bindings import driver as cu
 
     from . import front
@@ -245,4 +317,4 @@ def qualify(device):
     status, ctx = cu.cuCtxGetCurrent()
     if status != cu.CUresult.CUDA_SUCCESS or not int(ctx):
         raise RuntimeError("Missing GB10 context")
-    return _check(int(ctx), device)
+    return _check(int(ctx), device, paired)

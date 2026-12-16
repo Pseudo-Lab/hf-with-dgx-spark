@@ -164,6 +164,80 @@ pub unsafe extern "ptx-kernel" fn exp_side(
     }
 }
 
+// Pack two adjacent 64-value lanes into one 32-bit escape word.
+// Each lane reads from the low end. Odd lanes reverse all 32 bits.
+// Count actual escapes, including digit zero. Unused nibbles are zero
+// only before joining. Report a collision with the marker in either view.
+#[inline(always)]
+unsafe fn escapes(src: *const u32, origin: u32) -> u32 {
+    let mut hits = 0;
+    for h in 0..2 {
+        let base = origin + h * 96;
+        let c = [ld(src, base), ld(src, base + 32), ld(src, base + 64)];
+        for n in 0..8 {
+            hits += ((codes4(c, n) + 0x01010101) & 0x08080808).count_ones();
+        }
+    }
+    hits
+}
+
+#[inline(always)]
+fn tag_pos(i: u32) -> u32 {
+    i / 32 * 416 + 384 + i % 32
+}
+
+// The grid covers exactly numel / 128 pairs, 16 per 16x128 tile.
+// Store the code planes of two tiles back to back, then 32 tags.
+// 416 words per two tiles keeps every plane 128-byte aligned.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn zip_plan(high: *const u32, paired: *mut u32, flags: *mut u32) {
+    let i = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let src = i / 16 * 224 + (i % 16) * 2;
+    let dst = i / 32 * 416 + (i / 16 % 2) * 192 + (i % 16) * 2;
+    for plane in 0..6 {
+        for off in 0..2 {
+            *paired.add((dst + 32 * plane + off) as usize) = ld(high, src + 32 * plane + off);
+        }
+    }
+    let a = ld(high, src + 192);
+    let b = ld(high, src + 193);
+    let tag = a | b.reverse_bits();
+    let count = escapes(high, src) + escapes(high, src + 1);
+    let spill = a >= LITERAL
+        || b >= LITERAL
+        || count > 8
+        || tag >= LITERAL
+        || tag.reverse_bits() >= LITERAL;
+    *paired.add(tag_pos(i) as usize) = if spill { LITERAL } else { tag };
+    *flags.add(i as usize) = spill as u32;
+}
+
+// Each overflow stores two *original* words in front of the literal
+// table. Round this region up to whole 16-word literal records. At
+// most 2^22 pairs and 2^23 original records exist. Even if every pair
+// and every lane overflows, the two index spaces each fit in 24 bits.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn zip_side(
+    high: *const u32,
+    paired: *mut u32,
+    prefix: *const u32,
+    values: *mut u32,
+) {
+    let i = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let addr = paired.add(tag_pos(i) as usize);
+    if *addr == LITERAL {
+        let index = ld(prefix, i) - 1;
+        let count = ld(prefix, _grid_dim_x() * _block_dim_x() - 1);
+        let shift = count.div_ceil(8);
+        let src = i / 16 * 224 + (i % 16) * 2 + 192;
+        for lane in 0..2 {
+            let v = ld(high, src + lane);
+            *values.add((2 * index + lane) as usize) = if v >= LITERAL { v + shift } else { v };
+        }
+        *addr = LITERAL | index;
+    }
+}
+
 // Sequence every escape in the same order as the encoder. Two groups
 // of eight 4-byte codes use three u32 each. No BF16 arithmetic on storage.
 #[derive(Copy, Clone)]
@@ -184,10 +258,36 @@ impl Data {
         lane: u32,
         wide: bool,
         prefetch: bool,
+        body: impl FnMut(u32, [u32; 4]),
+    ) {
+        self.read::<false>(g, lane, wide, prefetch, body)
+    }
+
+    #[inline(always)]
+    unsafe fn read<const ZIP: bool>(
+        self,
+        g: u32,
+        lane: u32,
+        wide: bool,
+        prefetch: bool,
         mut body: impl FnMut(u32, [u32; 4]),
     ) {
-        let ptr = g * 224 + lane;
-        let raw = ld(self.high, ptr + 192);
+        let (ptr, raw) = if ZIP {
+            let base = (g / 2) * 416;
+            let code = base + (g % 2) * 192 + lane;
+            let tag = ld(self.high, base + 384 + (g % 2) * 16 + lane / 2);
+            let word = if tag >= LITERAL {
+                ld(self.side, (tag & 0x00ffffff) * 2 + lane % 2)
+            } else if lane % 2 == 0 {
+                tag
+            } else {
+                tag.reverse_bits()
+            };
+            (code, word)
+        } else {
+            let p = g * 224 + lane;
+            (p, ld(self.high, p + 192))
+        };
         // Decode eight nibbles only once per 64 weights. Their byte
         // order is the order in which the two MMA subtiles consume them.
         let extra = [expand_four(raw), expand_four(raw >> 16)];
@@ -247,8 +347,8 @@ impl Data {
     }
 }
 
-#[no_mangle]
-pub unsafe extern "ptx-kernel" fn exp_restore(
+#[inline(always)]
+unsafe fn unpack<const ZIP: bool>(
     low: *const u32,
     high: *const u32,
     side: *const u32,
@@ -256,7 +356,7 @@ pub unsafe extern "ptx-kernel" fn exp_restore(
 ) {
     let (g, lane, origin, k) = position();
     let data = Data { low, high, side };
-    data.tile(g, lane, false, false, |j, w| {
+    data.read::<ZIP>(g, lane, false, false, |j, w| {
         for half in 0..2 {
             let addr = raw.add((origin + j * 8 + half * (k * 4)) as usize);
             *addr = w[half as usize];
@@ -265,10 +365,26 @@ pub unsafe extern "ptx-kernel" fn exp_restore(
     });
 }
 
+macro_rules! restore {
+    ($name:ident,$zip:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            low: *const u32,
+            high: *const u32,
+            side: *const u32,
+            raw: *mut u32,
+        ) {
+            unpack::<$zip>(low, high, side, raw);
+        }
+    };
+}
+restore!(exp_restore, false);
+restore!(zip_restore, true);
+
 // A verification block can supply up to eight positions per expert.
 // Unlike grouped prefill, even a single position uses the MMA reduction.
 #[inline(always)]
-unsafe fn project<const K: u32, const M: u32>(
+unsafe fn project<const ZIP: bool, const K: u32, const M: u32>(
     x: *const u32,
     data: Data,
     labels: *const i32,
@@ -296,7 +412,7 @@ unsafe fn project<const K: u32, const M: u32>(
     let mut acc = [0f32; 4];
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.tile(g, lane, true, true, |j, w| {
+        data.read::<ZIP>(g, lane, true, true, |j, w| {
             let f = input * (K / 2) + i * 64 + j * 8 + l;
             acc = mma(w, ld(x, f), ld(x, f + 4), acc);
         });
@@ -320,7 +436,7 @@ unsafe fn project<const K: u32, const M: u32>(
 }
 
 macro_rules! projection {
-    ($name:ident,$k:literal,$m:literal) => {
+    ($name:ident,$zip:literal,$k:literal,$m:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -330,17 +446,19 @@ macro_rules! projection {
             labels: *const i32,
             y: *mut u16,
         ) {
-            project::<$k, $m>(x, Data { low, high, side }, labels, y);
+            project::<$zip, $k, $m>(x, Data { low, high, side }, labels, y);
         }
     };
 }
-projection!(exp_up, 2048, 1024);
-projection!(exp_down, 512, 2048);
+projection!(exp_up, false, 2048, 1024);
+projection!(zip_up, true, 2048, 1024);
+projection!(exp_down, false, 512, 2048);
+projection!(zip_down, true, 512, 2048);
 
 // Prefill receives a sorted batch. The schedule uses 16, 32 or 64
 // positions and two distinct FP32 accumulation patterns.
 #[inline(always)]
-unsafe fn group<const K: u32, const M: u32, const W: usize, const MED: bool>(
+unsafe fn group<const ZIP: bool, const K: u32, const M: u32, const W: usize, const MED: bool>(
     x: *const u32,
     data: Data,
     offs: *const u32,
@@ -370,7 +488,7 @@ unsafe fn group<const K: u32, const M: u32, const W: usize, const MED: bool>(
     }
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.tile(
+        data.read::<ZIP>(
             g,
             lane,
             !MED && (K == 2048 || W == 8),
@@ -451,7 +569,7 @@ unsafe fn reduce4(x: f32, lane: u32) -> f32 {
 // A prefill expert with exactly one token uses a different GB10 GEMV.
 // Preserve its lane-wise FP32 products, serial order and halving tree.
 #[inline(always)]
-unsafe fn singleton<const K: u32, const M: u32>(
+unsafe fn singleton<const ZIP: bool, const K: u32, const M: u32>(
     x: *const u32,
     data: Data,
     offs: *const u32,
@@ -469,7 +587,7 @@ unsafe fn singleton<const K: u32, const M: u32>(
     let mut down = [[0f32; 8]; 2];
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.tile(g, lane, false, false, |j, w| {
+        data.read::<ZIP>(g, lane, false, false, |j, w| {
             let f = start * (K / 2) + i * 64 + j * 8 + l;
             for h in 0..2 {
                 let mut dot = 0f32;
@@ -528,7 +646,7 @@ unsafe fn singleton<const K: u32, const M: u32>(
 }
 
 macro_rules! prefill {
-    ($name:ident,$k:literal,$m:literal,$w:literal,$med:literal) => {
+    ($name:ident,$zip:literal,$k:literal,$m:literal,$w:literal,$med:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -541,18 +659,26 @@ macro_rules! prefill {
         ) {
             let data = Data { low, high, side };
             if $w == 0 {
-                singleton::<$k, $m>(x, data, offs, labels, y);
+                singleton::<$zip, $k, $m>(x, data, offs, labels, y);
             } else {
-                group::<$k, $m, $w, $med>(x, data, offs, labels, y);
+                group::<$zip, $k, $m, $w, $med>(x, data, offs, labels, y);
             }
         }
     };
 }
-prefill!(exp_one_up, 2048, 1024, 0, false);
-prefill!(exp_one_down, 512, 2048, 0, false);
-prefill!(exp_short_up, 2048, 1024, 2, false);
-prefill!(exp_short_down, 512, 2048, 2, false);
-prefill!(exp_mid_up, 2048, 1024, 4, true);
-prefill!(exp_mid_down, 512, 2048, 4, true);
-prefill!(exp_long_up, 2048, 1024, 8, false);
-prefill!(exp_long_down, 512, 2048, 8, false);
+prefill!(exp_one_up, false, 2048, 1024, 0, false);
+prefill!(zip_one_up, true, 2048, 1024, 0, false);
+prefill!(exp_one_down, false, 512, 2048, 0, false);
+prefill!(zip_one_down, true, 512, 2048, 0, false);
+prefill!(exp_short_up, false, 2048, 1024, 2, false);
+prefill!(zip_short_up, true, 2048, 1024, 2, false);
+prefill!(exp_short_down, false, 512, 2048, 2, false);
+prefill!(zip_short_down, true, 512, 2048, 2, false);
+prefill!(exp_mid_up, false, 2048, 1024, 4, true);
+prefill!(zip_mid_up, true, 2048, 1024, 4, true);
+prefill!(exp_mid_down, false, 512, 2048, 4, true);
+prefill!(zip_mid_down, true, 512, 2048, 4, true);
+prefill!(exp_long_up, false, 2048, 1024, 8, false);
+prefill!(zip_long_up, true, 2048, 1024, 8, false);
+prefill!(exp_long_down, false, 512, 2048, 8, false);
+prefill!(zip_long_down, true, 512, 2048, 8, false);

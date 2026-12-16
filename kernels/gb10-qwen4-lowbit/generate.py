@@ -89,7 +89,7 @@ def options(api, model, args):
         raise ValueError("Packed MTP requires a Rust draft and two widths of 4 or 8")
     lossless = {
         key: True
-        for key in ("rust_experts", "rust_qkv", "rust_attn_proj")
+        for key in ("rust_experts", "rust_paired_experts", "rust_qkv", "rust_attn_proj")
         if getattr(args, key, False)
     }
     if lossless and (not accelerated or args.profile != "lossless-plus"):
@@ -297,6 +297,8 @@ def concurrent(runner, tok, inputs, args):
             )
             if getattr(args, "rust_attn_proj", False):
                 row["rust_attn_proj"] = True
+            if getattr(args, "rust_paired_experts", False):
+                row["rust_paired_experts"] = True
             print(json.dumps(row, ensure_ascii=False, allow_nan=False), flush=True)
         else:
             print(text, flush=True)
@@ -418,6 +420,11 @@ def main():
         help="Use lossless 11.5-bit expert tiles plus a literal table (GB10 stream)",
     )
     parser.add_argument(
+        "--rust-paired-experts",
+        action="store_true",
+        help="Share an escape word between two lossless 64-value expert groups (implies --rust-experts)",
+    )
+    parser.add_argument(
         "--rust-qkv",
         action="store_true",
         help="Keep exact linear-attention QKV projections in lossless CUDA Rust tiles",
@@ -460,6 +467,8 @@ def main():
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
     args = parser.parse_intermixed_args()
+    if args.rust_paired_experts:
+        args.rust_experts = True
     if args.mtp == "rust7":
         if args.mtp_bits is not None and tuple(args.mtp_bits) != (8, 4):
             parser.error("--rust-mtp7 uses --mtp-bits 8 4")
@@ -505,7 +514,7 @@ def main():
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
         parser.error(
-            "Use --rust-experts, --rust-qkv, --rust-attn-proj or --rust-gate-kv with the lossless-plus stream decoder"
+            "Use --rust-experts, --rust-paired-experts, --rust-qkv, --rust-attn-proj or --rust-gate-kv with the lossless-plus stream decoder"
         )
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
@@ -604,6 +613,8 @@ def main():
                 }
                 if args.rust_attn_proj:
                     row["rust_attn_proj"] = True
+                if getattr(args, "rust_paired_experts", False):
+                    row["rust_paired_experts"] = True
                 print(json.dumps(row, ensure_ascii=False), flush=True)
             else:
                 print(text, flush=True)
