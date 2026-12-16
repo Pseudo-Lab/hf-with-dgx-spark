@@ -128,7 +128,7 @@ def group(name):
     return "other"
 
 
-def window(rec, plan, phase, expected, ids):
+def window(rec, plan, phase, expected, ids, name_key):
     require(
         rec["ids"] == token(ids) and rec["plan"] == token(plan),
         "Profile changed trajectory",
@@ -175,9 +175,14 @@ def window(rec, plan, phase, expected, ids):
             and all(
                 counts[f"exp_{m}_{k}"] == 40
                 for k in ("up", "down")
-                for m in ("one", "short", "mid", "long")
+                for m in ("one", "short", "mid")
             )
-            and not counts["exp_up"],
+            # The 49-token control cannot route >80 assignments to
+            # a single expert. Only 13 layers have one with >32.
+            and (counts["exp_long_up"], counts["exp_long_down"])
+            == ((0, 13) if name_key == "short" else (40, 40))
+            and not counts["exp_up"]
+            and not counts["exp_down"],
             "Incorrect prefill coverage",
         )
     return {
@@ -205,7 +210,7 @@ def check(data, git=False):
             sizes = trajectory(plan, tag == "mtp7")
             for phase in ("prefill", "decode"):
                 result = window(
-                    row[phase], plan, phase, sizes, ref["traces"][name]["output"]
+                    row[phase], plan, phase, sizes, ref["traces"][name]["output"], name
                 )
                 output.append({"method": tag, "case": name, "phase": phase, **result})
     return output
@@ -216,4 +221,12 @@ if __name__ == "__main__":
     p.add_argument("path", type=Path, nargs="?", default=OUT / "kernel-time.json")
     p.add_argument("--git", action="store_true")
     args = p.parse_args()
-    print(json.dumps(check(json.loads(args.path.read_bytes()), args.git), indent=2))
+    raw = args.path.read_bytes()
+    if args.path == OUT / "kernel-time.json":
+        require(
+            hashlib.sha256(raw).hexdigest()
+            == "d83c5f219676ab239f40db213d44053547d78145857c32841dcf06c9d7b54d90",
+            "Archived CUDA measurements changed",
+        )
+    result = check(json.loads(raw), args.git)
+    print(json.dumps(result, indent=2))
