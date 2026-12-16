@@ -278,16 +278,26 @@ def prepare_(
     rust_experts=False,
     rust_paired_experts=False,
     rust_vector_experts=False,
+    rust_h16=None,
     rust_qkv=False,
     rust_attn_proj=False,
     rust_vector_attn=False,
 ):
-    """Interleave an extended, already-packed checkpoint before graph capture."""
+    """Interleave an extended, already-packed checkpoint before graph capture.
+
+    Packed W3 H16 uses the dedicated SM121 projection. Other parity
+    formats must use interleave_ and a classic decoder.
+    """
     from . import fragments, loss_frag
     from .model import interleave_experts_
 
     if model.training:
         raise ValueError("Use a packed checkpoint in eval mode")
+    coded = any(hasattr(w, "scheme") for w in model.modules())
+    if rust_h16 is None:
+        rust_h16 = coded
+    if type(rust_h16) is not bool or rust_h16 != coded:
+        raise ValueError("Streamed W3 H16 experts require rust_h16=True")
     selected = []
     for owner, attr in targets(model, "extended"):
         op = getattr(owner, attr)
@@ -320,6 +330,7 @@ def prepare_(
         rust_experts=rust_experts,
         rust_paired_experts=rust_paired_experts,
         rust_vector_experts=rust_vector_experts,
+        rust_h16=rust_h16,
     )
     if rust_qkv or rust_attn_proj:
         qkv.convert(qkv_ops, binding, vectorized=rust_vector_attn)

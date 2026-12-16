@@ -4,7 +4,7 @@ from .decoder import decoder
 from .dense import PackedLinear, interleave_, prepare_
 from .draft import load_mtp
 from .loader import load_lossless, load_quantized
-from .model import bf16_prefill, quantize_
+from .model import bf16_prefill, interleave_h16_, quantize_
 from .packing import pack
 from .parallel import load_dflash
 from .replay import optimize
@@ -14,6 +14,7 @@ __all__ = [
     "bf16_prefill",
     "decoder",
     "interleave_",
+    "interleave_h16_",
     "load_cache",
     "load_dflash",
     "load_lossless",

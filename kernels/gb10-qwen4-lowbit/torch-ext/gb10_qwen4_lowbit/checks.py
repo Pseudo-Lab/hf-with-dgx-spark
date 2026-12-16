@@ -154,7 +154,12 @@ def _check(
                     w = pack(w, bits, group=group, compact=compact)
                 ref = w.reference()
             if fragments:
-                (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
+                if scheme is not None:
+                    from . import hproj
+
+                    hproj.transform(w)
+                else:
+                    (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
                 _same(w.reference(), ref)
             _same(ops.unpack(w), ref)
             for rows in range(1, 13):
@@ -166,6 +171,11 @@ def _check(
                     ops.project(x, w, labels, labels.sort() if rows >= 3 else None),
                     expected,
                 )
+                if fragments and scheme is not None and rows > 1:
+                    from . import front
+
+                    mapped = front._gather(front.qualify(device), labels.view(rows, 8))
+                    _same(hproj.project(x, w, labels, mapped=mapped), expected)
                 del expected
         else:
             ref = w
@@ -205,7 +215,7 @@ def qualify(
         if (
             not cyclic
             or group != 128
-            or fragments
+            or (fragments and (bits != 3 or scheme != "h16"))
             or type(scheme) is not str
             or scheme not in ("e4", "h16")
         ):

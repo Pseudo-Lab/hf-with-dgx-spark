@@ -56,8 +56,28 @@ class Timer:
         pass
 
 
+def residual_plan(model):
+    """Inspect the loaded file too, including user caches with no profile."""
+    if not isinstance(model, torch.nn.Module):
+        return None
+    coded = [w for w in model.modules() if hasattr(w, "scheme")]
+    if not coded:
+        return None
+    if len(coded) == 80 and all(w.scheme == "h16" and w.bits == 3 for w in coded):
+        return "h16"
+    return "classic"
+
+
 def options(api, model, args):
     capable = getattr(model, "_gb10_dense", None) in ("extended", *api.dense.INT8_MODES)
+    scheme = residual_plan(model)
+    use_h16 = getattr(args, "rust_h16", False)
+    if use_h16 and scheme != "h16":
+        raise ValueError("--rust-h16 requires 80 W3 H16 expert projections")
+    if scheme == "classic":
+        if args.engine == "stream":
+            raise ValueError("Use --engine classic for E4 or W2 parity weights")
+        capable = False
     accelerated = capable if args.engine == "auto" else args.engine == "stream"
     if accelerated and not capable:
         raise ValueError("The stream engine requires all 273 projections to be packed")
@@ -102,9 +122,14 @@ def options(api, model, args):
     if lossless and (not accelerated or args.profile != "lossless-plus"):
         raise ValueError("Rust projections require the lossless-plus stream decoder")
     if accelerated:
-        api.prepare_(model, **lossless)
+        if scheme == "h16":
+            api.prepare_(model, rust_h16=True)
+        else:
+            api.prepare_(model, **lossless)
     else:
         api.interleave_(model)
+        if use_h16:
+            api.interleave_h16_(model)
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
@@ -434,6 +459,8 @@ def concurrent(runner, tok, inputs, args):
                 prefill_bytes=getattr(runner, "prefill_bytes", 0),
                 text=text,
             )
+            if getattr(args, "rust_h16", False):
+                row["rust_h16"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
             if getattr(args, "attn_tile", 16) == 32:
@@ -471,6 +498,11 @@ def main():
     )
     parser.add_argument(
         "--save-cache", type=Path, help="Save a new, private cache before interleaving"
+    )
+    parser.add_argument(
+        "--rust-h16",
+        action="store_true",
+        help="Enable the Rust expert kernel on classic W3 H16. Stream selects it automatically.",
     )
     parser.add_argument("--records", type=Path, default=DEFAULT_RECORDS)
     parser.add_argument("--max-new-tokens", type=int, default=128)
@@ -755,6 +787,8 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.rust_h16 and not (args.profile == "parity-h16" or args.cached):
+        parser.error("--rust-h16 requires --profile parity-h16 or a W3 H16 cache")
     if args.rust_attn_proj:
         args.rust_qkv = True
     if (args.rust_experts or args.rust_qkv or args.rust_gate_kv) and (
@@ -801,6 +835,9 @@ def main():
     rms = package("gb10-rmsnorm-gated")
     model = prepare(api, args)
     configuration = options(api, model, args)
+    args.rust_h16 = args.rust_h16 or (
+        residual_plan(model) == "h16" and configuration["accelerated"]
+    )
     configuration["screen_head"] = args.screen_head
     configuration["screen_bits"] = args.screen_bits or 5
     configuration["retain_prefill"] = args.retain_prefill
@@ -866,6 +903,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_h16:
+                    row["rust_h16"] = True
                 if args.reuse_suffix:
                     if args.wide_suffix:
                         row["wide_suffix"] = True

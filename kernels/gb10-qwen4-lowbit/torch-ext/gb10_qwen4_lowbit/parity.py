@@ -143,6 +143,7 @@ class Coded(torch.nn.Module):
         )
         return cls(base, code, tag, scheme)
 
+    fragment_words = False
     trellis = True
     cyclic = True
     group = 128
@@ -177,15 +178,27 @@ class Coded(torch.nn.Module):
         else:
             side = _book(w.low.device)
         return (
-            w.low,
-            w.high,
+            w.low.view(torch.int32) if self.fragment_words else w.low,
+            w.high.view(torch.int32) if self.fragment_words else w.high,
             (w.scale, self.code),
             (w.bias.view(torch.int32), side, ref._diagonals(w.low.device)),
             w.column,
         )
 
     def _check(self):
-        n, m, k = ref._check_base(self.base)
+        n, m, k = ref._check_base(self.base, fragments=self.fragment_words)
+        if type(self.fragment_words) is not bool or (
+            self.fragment_words
+            and (
+                self.scheme != "h16"
+                or self.bits != 3
+                or (m, k) not in ((1024, 2048), (2048, 512))
+                or not self.low.is_cuda
+                or self.low.data_ptr() % 4
+                or self.base.high.data_ptr() % 4
+            )
+        ):
+            raise ValueError("Unexpected H16 fragment layout")
         if type(self.scheme) is not str or self.scheme not in SCHEMES:
             raise ValueError("Expected e4 or h16 sign coding")
         device = self.base.low.device
@@ -237,6 +250,10 @@ class Coded(torch.nn.Module):
     @torch.no_grad()
     def restore(self):
         n, m, k = self._check()
+        if self.fragment_words:
+            from . import kernels
+
+            return kernels.unpack(self)
         w = self.base
         device = w.low.device
         part = "up" if k == 2048 else "down"

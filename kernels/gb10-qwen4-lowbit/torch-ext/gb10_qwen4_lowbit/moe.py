@@ -263,6 +263,10 @@ def _finish(
             return w(value, labels)
         if w.bits == 11:
             return w.project(value, labels, mapped=mapped)
+        if getattr(w, "scheme", None) is not None:
+            from . import hproj
+
+            return hproj.project(value, w, labels, mapped=mapped)
         fmt = kernels.loss_frag if w.bits == 12 else kernels.fragments
         return fmt.project(value, w, labels, mapped=mapped)
 

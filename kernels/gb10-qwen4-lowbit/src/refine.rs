@@ -15,7 +15,7 @@ use super::{ld, pack, save, vector};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn half(h: u16) -> f32 {
+pub(super) unsafe fn half(h: u16) -> f32 {
     let x: f32;
     asm!("cvt.f32.f16 {x},{h};",x=out(reg32)x,h=in(reg16)h,options(nomem,nostack,pure));
     x
@@ -24,7 +24,7 @@ unsafe fn half(h: u16) -> f32 {
 // Encoding is stable across compiler versions. Bit j flips input j
 // before the unnormalized order-32 Walsh transform.
 #[inline(always)]
-fn diagonal(mode: u32) -> u32 {
+pub(super) fn diagonal(mode: u32) -> u32 {
     match mode {
         1 => 0x74d95ec9,
         2 => 0xdbaa4fb2,
@@ -57,7 +57,7 @@ unsafe fn pair<const B: u32>(lo: u32, hi: u32, i: u32) -> u32 {
 }
 
 #[inline(always)]
-fn basis<const WIDTH: u32>(code: u32, diag: u32, mode: u32, j: u32) -> f32 {
+pub(super) fn basis<const WIDTH: u32>(code: u32, diag: u32, mode: u32, j: u32) -> f32 {
     if mode == 0 {
         if WIDTH == 24 && j >= 24 {
             return 0.0;
