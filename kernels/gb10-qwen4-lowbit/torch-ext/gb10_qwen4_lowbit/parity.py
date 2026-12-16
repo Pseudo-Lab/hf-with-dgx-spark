@@ -144,6 +144,7 @@ class Coded(torch.nn.Module):
         return cls(base, code, tag, scheme)
 
     fragment_words = False
+    h16_table = False
     trellis = True
     cyclic = True
     group = 128
@@ -187,6 +188,10 @@ class Coded(torch.nn.Module):
 
     def _check(self):
         n, m, k = ref._check_base(self.base, fragments=self.fragment_words)
+        if type(self.h16_table) is not bool or (
+            self.h16_table and not self.fragment_words
+        ):
+            raise ValueError("The H16 table requires the Rust fragment layout")
         if type(self.fragment_words) is not bool or (
             self.fragment_words
             and (

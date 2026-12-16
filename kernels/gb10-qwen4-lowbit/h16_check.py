@@ -98,7 +98,7 @@ def conversion(row, first):
         ev.check(ev.finite(row[name]) and row[name] > 0, "Invalid preparation time")
 
 
-def timings(row, reference, states):
+def timings(row, reference, states, *, drafts=("D",)):
     trials = row["timing"]
     ev.timing(trials)
     for name, case in trials["cases"].items():
@@ -116,7 +116,7 @@ def timings(row, reference, states):
                 and (count != 128 or state == trace["cache"]),
                 "Wrong timed cache",
             )
-            if row["method"] == "D":
+            if row["method"] in drafts:
                 proposals.proposals([sample], 7, mtp_auto=True)
             else:
                 ev.check(
