@@ -12,10 +12,24 @@ use super::{
     rows::{each, each2, each4, finish, mac2},
     vector,
 };
-use core::arch::nvptx::*;
+use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn dense<const D: usize, const WIDE: bool, const VEC: bool, const K: u32>(
+unsafe fn from_lane(word: u32, lane: u32) -> f32 {
+    let bits: u32;
+    asm!("shfl.sync.idx.b32 {r}, {x}, {s}, 31, 0xffffffff;",
+         r=out(reg32) bits, x=in(reg32) word, s=in(reg32) lane, options(nostack));
+    f32::from_bits(bits << 16)
+}
+
+#[inline(always)]
+unsafe fn dense<
+    const D: usize,
+    const WIDE: bool,
+    const VEC: bool,
+    const K: u32,
+    const SHARE: bool,
+>(
     x: *const u32,
     data: Data,
     dst: *mut u16,
@@ -27,14 +41,25 @@ unsafe fn dense<const D: usize, const WIDE: bool, const VEC: bool, const K: u32>
     let mut acc = [0.0f32; D];
     for i in 0..K / 1024 {
         let g = row / 2 * (K / 1024) + i;
-        data.tile(g, lane, WIDE, true, |j, w| {
+        data.tile(g, lane, WIDE, !SHARE, |j, w| {
             each4!(4, t, {
                 let a = f32::from_bits(w[t] << 16);
                 let b = f32::from_bits(w[t] & 0xffff0000);
                 let q = i * 1024 + j * 128 + t as u32 * 32 + col;
                 if D == 1 {
-                    let r0 = f32::from_bits((ld(x as *const u16, q) as u32) << 16);
-                    let r1 = f32::from_bits((ld(x as *const u16, q + 16) as u32) << 16);
+                    let (r0, r1) = if SHARE {
+                        // Two half-warps multiply the same input with different
+                        // rows. Each lane reads one BF16. Every lane reaches both
+                        // shuffles after the optional per-lane exponent escape.
+                        let start = i * 1024 + j * 128 + t as u32 * 32;
+                        let p = ld(x as *const u16, start + lane) as u32;
+                        (from_lane(p, col), from_lane(p, col + 16))
+                    } else {
+                        (
+                            f32::from_bits((ld(x as *const u16, q) as u32) << 16),
+                            f32::from_bits((ld(x as *const u16, q + 16) as u32) << 16),
+                        )
+                    };
                     acc[0] += r0 * a;
                     acc[0] += r1 * b;
                 } else {
@@ -99,7 +124,14 @@ macro_rules! entry {
             dst: *mut u16,
         ) {
             let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
-            dense::<$d, $w, $v, $k>(x, Data { low, high, side }, dst, tid / 16, $m, tid % 32);
+            dense::<$d, $w, $v, $k, false>(
+                x,
+                Data { low, high, side },
+                dst,
+                tid / 16,
+                $m,
+                tid % 32,
+            );
         }
     };
 }
@@ -114,6 +146,27 @@ entry!(qkv_d14, 14, true, true, 2048, 8192);
 entry!(qkv_d16, 16, true, true, 2048, 8192);
 
 // The output projections of both attention types have the same shape.
+// One position. 128 blocks of 8 full warps, two output rows per warp.
+// Keep the independent-load entry for the matched control.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attn_out_shared(
+    x: *const u16,
+    low: *const u32,
+    high: *const u32,
+    side: *const u32,
+    dst: *mut u16,
+) {
+    let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    dense::<1, false, false, 4096, true>(
+        x.cast(),
+        Data { low, high, side },
+        dst,
+        tid / 16,
+        2048,
+        tid % 32,
+    );
+}
+
 entry!(attn_out_d1, 1, false, false, 4096, 2048);
 entry!(attn_out_d2, 2, false, false, 4096, 2048);
 entry!(attn_out_d4, 4, false, false, 4096, 2048);
@@ -158,7 +211,7 @@ macro_rules! joint {
             } else {
                 (Data { low, high, side }, dst, index, rows.min(8192))
             };
-            dense::<$d, $w, $v, 2048>(x, data, output, row, count, tid % 32);
+            dense::<$d, $w, $v, 2048, false>(x, data, output, row, count, tid % 32);
         }
     };
 }

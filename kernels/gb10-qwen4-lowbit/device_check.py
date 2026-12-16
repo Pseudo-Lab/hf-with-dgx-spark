@@ -159,6 +159,11 @@ def exponent_cases(low, context, index):
         raw[0, 0].zero_()
         raw[-1, -1, ::8] = -0.0
         projection = qkv.Projection(raw.cuda(), binding)
+        if shape[-1] == 4096:
+            x = tensor(1, 4097).view(-1)[1:].view(1, 4096)
+            for mode in (False, True):
+                projection.share_input = mode
+                projection.linear(x)
         for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
             x = tensor(n, shape[-1])
             projection.linear(x)

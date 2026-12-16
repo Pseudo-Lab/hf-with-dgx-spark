@@ -178,3 +178,69 @@ def test_attention_projection(gb10, same, name):
         mod.joint(x, weight, weight)
     with pytest.raises(ValueError):
         mod.joint(x[..., :-1], weight, packed)
+
+
+def test_shared_mapping_and_dispatch(kernel):
+    mod = qkv(kernel)
+    assert mod.NAMES.count("attn_out_shared") == 1
+    # A warp reads a complete vector of 32 BF16 values. The two halves
+    # must see the same pair for the same lane modulo sixteen.
+    block = torch.arange(4096).view(4, 8, 4, 32)
+    lane = torch.arange(32) % 16
+    got = torch.stack([block[..., lane], block[..., lane + 16]], dim=-1)
+    prior = block.view(4, 8, 4, 2, 16).transpose(3, 4)
+    assert torch.equal(got, torch.cat([prior, prior], dim=3))
+    with pytest.raises(ValueError, match="boolean"):
+        mod.Projection(torch.empty(1, device="meta"), None, share_input=1)
+    calls = []
+    funcs = {k: k for k in mod.NAMES}
+    tile = SimpleNamespace(
+        low=None,
+        high=None,
+        literals=None,
+        binding=(None, funcs, lambda *args: calls.append(args)),
+    )
+    x = torch.empty(1, 4096, dtype=torch.bfloat16)
+    w = SimpleNamespace(shape=(1, 2048, 4096), tiles=tile, share_input=True)
+    assert mod._apply(x, w)[0].shape == (1, 2048)
+    assert calls[-1][:3] == ("attn_out_shared", 128, 256)
+    assert calls[-1][3] is x
+    w.share_input = False
+    mod._apply(x, w)
+    assert calls[-1][:3] == ("attn_out_d1", 512, 64)
+
+
+@pytest.mark.parametrize("offset", [0, 1, 7])
+def test_shared_projection_replay(gb10, same, offset):
+    mod = qkv(gb10)
+    device = torch.device("cuda:0")
+    binding = mod.qualify(device, projections=True)
+    gen = torch.Generator(device=device).manual_seed(917)
+    raw = (
+        torch.randn(1, 2048, 4096, device=device, dtype=torch.bfloat16, generator=gen)
+        / 64
+    )
+    raw[0, ::7, ::3] = 0
+    raw[0, 1::16, 1::32] = 2.0**-33
+    weights = mod.Projection(raw, binding)
+    assert weights.tiles.literals.numel() > 0
+    x = torch.randn(4096 + offset, device=device, dtype=raw.dtype, generator=gen)[
+        offset:
+    ].view(1, 1, 4096)
+    calls = []
+    for share in (False, True):
+        weights.share_input = share
+        weights.linear(x)
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph):
+            out = weights.linear(x)
+        calls.append((graph, out))
+    for mode in range(3):
+        if mode == 1:
+            x.normal_(generator=gen)
+        elif mode == 2:
+            x.fill_(-0.0)
+        expected = torch.nn.functional.linear(x.clone(), raw[0])
+        for graph, out in calls:
+            graph.replay()
+            same(out, expected)

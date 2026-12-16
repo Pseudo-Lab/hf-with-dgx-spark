@@ -70,6 +70,7 @@ EXPECTED = {
         "zip_restore": 4,
         "zip_up": 6,
         "zip_down": 6,
+        "attn_out_shared": 5,
         **{f"qkv_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
         **{f"attn_out_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
         **{f"attn_in_d{d}": 8 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},

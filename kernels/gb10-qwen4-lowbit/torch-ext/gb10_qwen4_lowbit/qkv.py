@@ -22,7 +22,8 @@ VECTOR = (
 
 INPUT_WARPS = {1: 8, 2: 1, 4: 4, 6: 8, 8: 8, 10: 2, 12: 1, 14: 1, 16: 8}
 OUTPUT_WARPS = {1: 2, 2: 4, 4: 1, 6: 8, 8: 1, 10: 4, 12: 4, 14: 8, 16: 8}
-NAMES = tuple(
+SHARED_WARPS = 8
+NAMES = ("attn_out_shared",) + tuple(
     f"{prefix}_d{d}" for prefix in ("qkv", "attn_in", "attn_out") for d in WARPS
 )
 # Each projection is still a separate linear operator for unmodified
@@ -138,7 +139,10 @@ class QKV(_Matrix):
 class Projection(_Matrix):
     """Sparse queries, linear gates, and both attention output matrices."""
 
-    def __init__(self, raw, binding):
+    def __init__(self, raw, binding, *, share_input=True):
+        if type(share_input) is not bool:
+            raise ValueError("Expected a boolean input sharing mode")
+        self.share_input = share_input
         if tuple(raw.shape) not in EXTRA.values():
             raise ValueError("Unexpected projection shape")
         self.shape = tuple(raw.shape)
@@ -166,9 +170,13 @@ def _apply(x, first, second=None):
         gate = data if second is None else second.tiles
         args += (gate.low, gate.high, gate.literals)
     prefix = "attn_in" if inputs else "attn_out"
+    name = f"{prefix}_d{width}"
+    if not inputs and width == 1 and first.share_input:
+        name = "attn_out_shared"
+        warps = SHARED_WARPS
     _, functions, launch = data.binding
     launch(
-        functions[f"{prefix}_d{width}"],
+        functions[name],
         sum(rows) // (2 * warps),
         32 * warps,
         packed,
@@ -236,6 +244,20 @@ def _qualify_extra(device, rng, binding, qkv, expected, x):
         target = torch.cat(
             [torch.nn.functional.linear(t, raw.view(-1, k)) for t in z.split(1)]
         )
+        if k == 4096:
+            # Qualify both paths before any capture. The shared path only
+            # needs BF16 alignment and also handles odd storage offsets.
+            unaligned = torch.empty(k + 1, device=device, dtype=z.dtype)[1:].view(1, k)
+            unaligned.copy_(z[:1])
+            for mode in (False, True):
+                packed.share_input = mode
+                test = packed.linear(unaligned)
+                if not torch.equal(
+                    test.view(torch.int16), target[:1].view(torch.int16)
+                ):
+                    raise RuntimeError(
+                        "Rust output projection changed single-position bits"
+                    )
         for n in range(1, 17):
             cases = [(packed.linear(z[:n]), target[:n])]
             if kind == "in_proj_z":

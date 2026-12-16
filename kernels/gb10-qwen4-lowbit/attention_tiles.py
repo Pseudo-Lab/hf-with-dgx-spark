@@ -97,7 +97,8 @@ def group(api, mod, binding, reader, name):
             else:
                 prior = api.lossless.encode(view)
                 api.lanes.transform(prior)
-                candidate = mod.Projection(view, binding)
+                # Preserve the original paired comparison.
+                candidate = mod.Projection(view, binding, share_input=False)
             stored["prior"].append(prior)
             stored["candidate"].append(candidate)
         raw.append(inputs)
