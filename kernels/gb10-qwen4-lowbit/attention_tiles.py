@@ -1,4 +1,4 @@
-"""Time the independent and joint Rust projections on 16 real attention layers."""
+"""Time the independent and joint Rust projections on real attention layers."""
 
 import argparse
 import importlib
@@ -213,21 +213,25 @@ def run(args):
     r.save(path, data)
 
 
-if __name__ == "__main__":
+def arguments(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("root", type=Path)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--records", type=Path, default=ev.OUT)
-    group = cli.add_mutually_exclusive_group()
-    group.add_argument(
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument(
         "--vectors",
         action="store_true",
         help="Compare both vector layouts on layers excluded from the vector search",
     )
-    group.add_argument(
+    mode.add_argument(
         "--steady",
         type=Path,
         metavar="FIRST",
         help="Compare a sustained run with the original tiles.json under FIRST",
     )
-    run(cli.parse_args())
+    return cli.parse_args(argv)
+
+
+if __name__ == "__main__":
+    run(arguments())
