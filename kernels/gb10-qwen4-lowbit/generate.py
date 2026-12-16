@@ -99,6 +99,9 @@ def options(api, model, args):
         not accelerated or args.capacity <= 2048 or getattr(args, "batch_size", 1) != 1
     ):
         raise ValueError("Striped K needs one stream with capacity above 2048")
+    use_w3 = getattr(args, "rust_w3", False)
+    if use_w3 and not accelerated:
+        raise ValueError("Rust W3 requires the stream engine")
     if getattr(args, "rust_ple", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -144,12 +147,16 @@ def options(api, model, args):
     if lossless and (not accelerated or args.profile != "lossless-plus"):
         raise ValueError("Rust projections require the lossless-plus stream decoder")
     if accelerated:
+        extra = {"rust_w3": True} if use_w3 else {}
         if scheme == "h16":
             api.prepare_(
-                model, rust_h16=True, **({"h16_table": True} if use_table else {})
+                model,
+                rust_h16=True,
+                **extra,
+                **({"h16_table": True} if use_table else {}),
             )
         else:
-            api.prepare_(model, **lossless)
+            api.prepare_(model, **lossless, **extra)
     else:
         api.interleave_(model)
         if use_h16:
@@ -487,6 +494,8 @@ def concurrent(runner, tok, inputs, args):
                 prefill_bytes=getattr(runner, "prefill_bytes", 0),
                 text=text,
             )
+            if getattr(args, "rust_w3", False):
+                row["rust_w3"] = True
             if getattr(args, "rust_h16", False):
                 row["rust_h16"] = True
                 if getattr(args, "h16_table", False):
@@ -528,6 +537,11 @@ def main():
     )
     parser.add_argument(
         "--save-cache", type=Path, help="Save a new, private cache before interleaving"
+    )
+    parser.add_argument(
+        "--rust-w3",
+        action="store_true",
+        help="Use a CTA-shared CUDA Rust pair dictionary for bare cyclic W3 and the bare part of partial H16 profiles",
     )
     parser.add_argument(
         "--rust-h16",
@@ -832,6 +846,13 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.rust_w3 and (
+        args.engine == "classic"
+        or not (args.cached or args.profile == "ring-mid" or args.profile in PARTIAL)
+    ):
+        parser.error(
+            "--rust-w3 requires stream decoding with ring-mid, a partial H16 model or a matching cache"
+        )
     args.rust_h16 = args.rust_h16 or args.h16_table
     if args.rust_h16 and not (
         args.profile in ("parity-h16", "polish-h16")
@@ -955,6 +976,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_w3:
+                    row["rust_w3"] = True
                 if args.rust_h16:
                     row["rust_h16"] = True
                     if getattr(args, "h16_table", False):

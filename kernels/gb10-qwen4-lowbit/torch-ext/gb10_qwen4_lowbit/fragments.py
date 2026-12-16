@@ -96,9 +96,16 @@ def reference(w, start, end):
     _, m, k = w.shape
     b = w.bits
     device = w.low.device
-    x = w.low[start:end].view(torch.int32).reshape(-1, 4 if b == 4 else 2, 16, 4)
+
+    def planes(x, size):
+        values = x[start:end].view(torch.int32)
+        if getattr(w, "rust_w3", False):
+            values = values.view(-1, 32, size).transpose(1, 2).contiguous()
+        return values
+
+    x = planes(w.low, 4).reshape(-1, 4 if b == 4 else 2, 16, 4)
     if b == 3:
-        high = w.high[start:end].view(torch.int32).reshape(-1, 1, 16, 4)
+        high = planes(w.high, 2).reshape(-1, 1, 16, 4)
         words = torch.cat([x, high], 1).permute(0, 2, 3, 1)
         shifts = torch.arange(5, device=device, dtype=torch.int32) * 6
         front = ((words[..., None] >> shifts) & 63).flatten(-2)

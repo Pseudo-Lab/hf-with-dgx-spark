@@ -146,6 +146,10 @@ def _fast(
 def project(x, w, ids, mapped=None, *, out=None):
     from . import front
 
+    if getattr(w, "rust_w3", False):
+        from . import w3
+
+        return w3.project(x, w, ids, mapped, out=out)
     r, stages = 1, 2
     n, m, k = w.shape
     if w.bits == 3 and w.cyclic and w.group == 128:

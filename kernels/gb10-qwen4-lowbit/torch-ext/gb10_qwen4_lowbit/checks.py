@@ -85,6 +85,7 @@ def _check(
     cyclic=False,
     scheme=None,
     h16_table=False,
+    rust_w3=False,
 ):
     _dispatch(device)
     gen = torch.Generator(device=device).manual_seed(919)
@@ -159,6 +160,11 @@ def _check(
                     from . import hproj
 
                     hproj.transform(w, table=h16_table)
+                elif rust_w3:
+                    from . import w3
+
+                    w3.transform(w)
+                    _same(w3.audit_weights(w), ref)
                 else:
                     (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
                 _same(w.reference(), ref)
@@ -172,11 +178,12 @@ def _check(
                     ops.project(x, w, labels, labels.sort() if rows >= 3 else None),
                     expected,
                 )
-                if fragments and scheme is not None and rows > 1:
+                if fragments and (scheme is not None or rust_w3) and rows > 1:
                     from . import front
 
                     mapped = front._gather(front.qualify(device), labels.view(rows, 8))
-                    _same(hproj.project(x, w, labels, mapped=mapped), expected)
+                    projector = w3 if rust_w3 else hproj
+                    _same(projector.project(x, w, labels, mapped=mapped), expected)
                 del expected
         else:
             ref = w
@@ -201,6 +208,7 @@ def qualify(
     cyclic=False,
     scheme=None,
     h16_table=False,
+    rust_w3=False,
 ):
     if not supported(device):
         raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
@@ -229,6 +237,13 @@ def qualify(
         raise ValueError("The H16 table requires W3 H16 fragments")
     if h16_table:
         key = (*key, True)
+    if type(rust_w3) is not bool or (
+        rust_w3
+        and not (fragments and cyclic and bits == 3 and group == 128 and scheme is None)
+    ):
+        raise ValueError("Rust W3 requires uncorrected cyclic 128-column W3 fragments")
+    if rust_w3:
+        key = (*key, None, False, True)
     with _LOCK:
         if key not in QUALIFIED:
             _check(*key)

@@ -53,6 +53,7 @@ def _point(
     N: tl.constexpr,
     FRAG: tl.constexpr,
     CYCLIC: tl.constexpr,
+    VECTOR: tl.constexpr = False,
 ):
     if FRAG:
         J: tl.constexpr = max(1, N // 128)
@@ -64,13 +65,24 @@ def _point(
             + tl.arange(0, J)[None, :]
         )
         off = (r % 16)[:, None, None] * 4 + tl.arange(0, 4)[None, None, :]
-        ptr = block[:, :, None] * 128 + off
-        a = tl.load(W + ptr, mask=valid, other=0)
-        b = tl.load(W + ptr + 64, mask=valid, other=0)
-        if B == 3:
-            c = tl.load(H + block[:, :, None] * 64 + off, mask=valid, other=0)
+        if VECTOR:
+            # The first two columns in each vector belong to the two
+            # eight-row halves. The last two contain the second plane.
+            lane = off % 32
+            ptr = block[:, :, None] * 128 + 4 * lane + off // 32
+            a = tl.load(W + ptr, mask=valid, other=0)
+            b = tl.load(W + ptr + 2, mask=valid, other=0)
+            c = tl.load(
+                H + block[:, :, None] * 64 + 2 * lane + off // 32, mask=valid, other=0
+            )
         else:
-            c = b
+            ptr = block[:, :, None] * 128 + off
+            a = tl.load(W + ptr, mask=valid, other=0)
+            b = tl.load(W + ptr + 64, mask=valid, other=0)
+            if B == 3:
+                c = tl.load(H + block[:, :, None] * 64 + off, mask=valid, other=0)
+            else:
+                c = b
         j = tl.arange(0, S // 8)[None, None, :, None] + (tile * N % 128) // 8
         p = _lane(a, b, c, j, B)
         if CYCLIC:
@@ -117,8 +129,9 @@ def decode(
     N: tl.constexpr,
     FRAG: tl.constexpr,
     CYCLIC: tl.constexpr,
+    VECTOR: tl.constexpr = False,
 ):
-    v = _point(W, H, Table, e, row, tile, valid, M, K, B, R, N, FRAG, CYCLIC)
+    v = _point(W, H, Table, e, row, tile, valid, M, K, B, R, N, FRAG, CYCLIC, VECTOR)
     col = tile * N + tl.arange(0, N)
     J: tl.constexpr = max(1, N // G)
     groups = (
