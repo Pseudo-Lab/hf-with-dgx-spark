@@ -116,7 +116,33 @@ def test_residual_join(gb10, n, same):
 
 
 @pytest.mark.parametrize(
-    "width", [17, 18, 19, 20, 23, 24, 31, 32, 33, 47, 48, 49, 61, 62, 63, 64]
+    "width",
+    [
+        17,
+        18,
+        19,
+        20,
+        23,
+        24,
+        31,
+        32,
+        33,
+        47,
+        48,
+        49,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        79,
+        96,
+        113,
+        126,
+        127,
+        128,
+    ],
 )
 def test_large_route_order(gb10, binding, width):
     # Include repeated lanes, a tail shorter than one warp, leaders in the
@@ -143,4 +169,7 @@ def test_large_route_order(gb10, binding, width):
         mapped = gb10.front._gather(binding, labels)
         assert mapped.dtype == torch.int32 and mapped.tolist() == expected
     with pytest.raises(ValueError):
-        gb10.front._gather(binding, torch.zeros((65, 8), device=dev, dtype=torch.long))
+        gb10.front._gather(binding, torch.zeros((129, 8), device=dev, dtype=torch.long))
+    if width > 64:
+        with pytest.raises(ValueError, match="live mask"):
+            gb10.front._gather(binding, labels, labels.new_full((1,), -1))

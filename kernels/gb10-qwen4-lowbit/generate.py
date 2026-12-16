@@ -150,7 +150,7 @@ def grouped_conditions(args):
         raise ValueError(
             "Use --prefill-group with at least two slots, --rust-experts and --capacity 2048"
         )
-    if getattr(args, "skip_idle_experts", False) and args.batch_size <= 16:
+    if getattr(args, "skip_idle_experts", False) and not 17 <= args.batch_size <= 64:
         raise ValueError("Use --skip-idle-experts with 17..64 slots")
     if getattr(args, "refill", False) and (
         args.batch_size < 2 or args.capacity != 2048
@@ -161,7 +161,7 @@ def grouped_conditions(args):
     if args.batch_size > 16 and (
         not getattr(args, "rust_experts", False) or args.capacity != 2048
     ):
-        raise ValueError("17..64 prompts require --rust-experts and --capacity 2048")
+        raise ValueError("17..128 prompts require --rust-experts and --capacity 2048")
 
 
 def group_records(group, index, sources, outputs, arrivals, start, end):
@@ -392,10 +392,10 @@ def main():
     parser.add_argument(
         "--batch-size",
         type=int,
-        choices=range(1, 65),
-        metavar="1..64",
+        choices=range(1, 129),
+        metavar="1..128",
         default=1,
-        help="Group prompts without a draft. Above 16, use --rust-experts with capacity 2048.",
+        help="Group prompts without a draft. Above 16, use --rust-experts with capacity 2048. Above 64, omit --skip-idle-experts and --compact-tail.",
     )
     parser.add_argument(
         "--engine",

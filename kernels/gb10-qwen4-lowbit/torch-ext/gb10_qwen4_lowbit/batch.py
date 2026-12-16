@@ -274,8 +274,8 @@ def _layout(width):
     Tensor.chunk(2). Different stripes can have different sizes. In particular
     never split 17 into 16 + 1, as one row lacks a batch attention graph.
     """
-    if type(width) is not int or not 2 <= width <= 64:
-        raise ValueError("Use 2..64 independent prompts")
+    if type(width) is not int or not 2 <= width <= 128:
+        raise ValueError("Use 2..128 independent prompts")
     count = (width + 15) // 16
     size, extra = divmod(width, count)
     parts, stripes = [], []
@@ -303,7 +303,7 @@ def _wide_ready(runner):
         )
     ):
         raise ValueError(
-            "17..64 requests require lossless Rust experts and capacity 2048"
+            "17..128 requests require lossless Rust experts and capacity 2048"
         )
 
 
@@ -329,7 +329,7 @@ class Batch:
         if type(combine_experts) is not bool:
             raise ValueError("Expected a Boolean expert grouping switch")
         if type(skip_idle) is not bool or (
-            skip_idle and (width <= 16 or not combine_experts)
+            skip_idle and (not 17 <= width <= 64 or not combine_experts)
         ):
             raise ValueError("Skipping idle experts needs the 17..64 slot Rust router")
         self.combine_experts = combine_experts

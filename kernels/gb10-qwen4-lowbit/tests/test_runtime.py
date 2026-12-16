@@ -207,12 +207,14 @@ def test_incomplete_batch_timing(times):
 def test_cli_incompatible_groups():
     generate.grouped_conditions(config(batch_size=1, mtp=2))
     generate.grouped_conditions(config(batch_size=8))
-    generate.grouped_conditions(config(batch_size=64, rust_experts=True))
+    for width in (64, 65, 97, 128):
+        generate.grouped_conditions(config(batch_size=width, rust_experts=True))
     for opt in [
         config(batch_size=17),
+        config(batch_size=128),
         config(batch_size=32, rust_experts=True, capacity=4096),
     ]:
-        with pytest.raises(ValueError, match="17..64 prompts"):
+        with pytest.raises(ValueError, match="17..128 prompts"):
             generate.grouped_conditions(opt)
     for args in (config(mtp=2), config(dflash="path"), config("classic")):
         args.batch_size = 2

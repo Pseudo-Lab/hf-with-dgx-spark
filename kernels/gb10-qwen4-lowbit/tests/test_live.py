@@ -32,7 +32,7 @@ def test_idle_preconditions(kernel):
     import generate
 
     batch = module(kernel, "batch")
-    for n in (2, 8, 16):
+    for n in (2, 8, 16, 65, 128):
         with pytest.raises(ValueError, match="17..64"):
             batch.Batch(None, n, skip_idle=True)
         with pytest.raises(ValueError, match="17..64"):
