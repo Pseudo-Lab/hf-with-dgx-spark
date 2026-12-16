@@ -115,6 +115,20 @@ python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
 
 위치를 예측해 미리 제외하지 않습니다. 종료 여부를 알게 된 다음 단계부터 [CUDA Rust 배정 커널](src/routes.rs)이 빈 행의 전문가 작업을 생략합니다. 어텐션, 공유 전문가, 출력층과 캐시 용량은 그대로입니다. 모든 요청의 길이가 같으면 줄일 작업이 없습니다. [원본과 대조하는 실험](../../reports/qwen4-gb10/idle-plan.md)은 같은 크기의 고정 묶음과 빈 슬롯을 채우는 대기열에서 효과를 각각 확인합니다.
 
+### 대기열 끝에서 그래프 줄이기
+
+`--compact-tail`을 `--refill`과 함께 쓰면 대기 중인 입력이 모두 들어간 뒤 남은 요청 수에 맞춰 작은 그래프로 바꿉니다. 17~64슬롯, `--rust-experts`, 용량 2,048에서 사용할 수 있습니다. 새 요청의 길이나 정답을 예측하지 않습니다. `--skip-idle-experts`를 함께 쓰면 17칸 이상에서만 빈 행의 전문가 계산을 건너뜁니다.
+
+```bash
+python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
+    --rust-experts --rust-attn-proj --rust-gate-kv --screen-bits 4 --retain-prefill \
+    --refill --prefill-group 8 --skip-idle-experts --compact-tail --jsonl "${prompts[@]}"
+```
+
+Python에서는 `decoder.batch(32, skip_idle=True).set_prefill_group(8).enable_compact_tail()`로 준비한 뒤 `generate_queue`를 호출합니다. 그래프 추가 준비 비용이 들고 길이가 균일하면 이득이 작을 수 있습니다. 새 호출은 항상 원래 폭으로 시작합니다. 한 묶음만 실행하는 `generate`에는 적용되지 않습니다.
+
+- `slot`은 처음 배정한 자리입니다. `width_changes`에는 `[완료한 디코딩 단계 수, 이전 폭, 새 폭]`, `slot_moves`에는 해당 요청의 `[완료한 단계 수, 이전 슬롯, 새 슬롯]`이 기록됩니다. 첫 토큰 직후는 0단계입니다. [상태 복사와 검증](../../reports/qwen4-gb10/drain.md)을 참고하세요.
+
 ### JSONL 측정값 읽기
 
 `--batch-size`가 2 이상인 경우 한 줄은 한 요청입니다. `batch_index`와 `slot`으로 묶여 있습니다. 측정은 이미 준비한 모델과 그래프를 사용합니다. 토큰화, 최초 그래프 생성, 문자열 복원과 화면 출력은 제외합니다.

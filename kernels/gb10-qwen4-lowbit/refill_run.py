@@ -18,7 +18,7 @@ import summarize
 import wiki_trace
 
 
-def proof(worker, work, labels, step, refill):
+def proof(worker, work, labels, step, refill, *, checked_moves=None):
     """Forward order only. Discard every score before the ID-only calls."""
     rows = []
     buffer = torch.empty(64 * 2**20, dtype=torch.uint8, device="cpu")
@@ -30,6 +30,8 @@ def proof(worker, work, labels, step, refill):
             part = indices[j : j + size]
             xs = [work[i].input_ids for i in part]
             ids, mats = run(xs, limit, output_logits=True)
+            if checked_moves is not None:
+                checked_moves[name] = worker.transitions
             expected = base.natural_case(part, labels)
             for x, tokens, scores, gold in zip(xs, ids, mats, expected, strict=True):
                 raw = torch.cat(scores).view(len(tokens), ev.V).float()
@@ -161,6 +163,63 @@ def measure(decoder, work, labels, data, idle):
         accelerated.release()
 
 
+def measure_tail(decoder, work, labels, data):
+    import drain_check as audit
+
+    for step, method in enumerate(audit.ORDER):
+        print("setup", step, method, audit.WIDTH, flush=True)
+        torch.cuda.reset_peak_memory_stats()
+        start = r.clock()
+        worker = decoder.batch(audit.WIDTH, skip_idle=True)
+        worker.set_prefill_group(audit.PREFILL)
+        if method == "B":
+            worker.enable_compact_tail()
+        run = {
+            "step": step,
+            "method": method,
+            "width": worker.width,
+            "refill": True,
+            "prefill_group": worker.prefill_group,
+            "tiers": [w.width for w in worker._tails],
+            "skip_idle": worker._live is not None,
+            "setup_s": (r.clock() - start) / 1e9,
+            "times": {},
+        }
+        if step < 2:
+            run["checked_moves"] = {}
+            run["full"] = proof(
+                worker, work, labels, step, True, checked_moves=run["checked_moves"]
+            )
+        worker.generate([x.input_ids for x in work[: worker.width]], 5, fixed=True)
+        for name, (_, _, limit) in check.SPLITS.items():
+            reverse = step >= 2
+            indices = check.inputs(name, 4 if reverse else 0)
+            value = timed(worker, work, indices, limit, True)
+            value["transitions"] = worker.transitions
+            schedule = audit.audit_segment(value, labels, name, reverse, method == "B")
+            run["times"][name] = value
+            print(
+                "timed",
+                step,
+                method,
+                name,
+                value["steps"],
+                schedule["by_width"],
+                round(value["total_ns"] / 1e9, 3),
+                flush=True,
+            )
+        run["peak_bytes"] = torch.cuda.max_memory_allocated()
+        data["runs"].append(run)
+        print(
+            "complete",
+            step,
+            check.stats(run["times"].values(), labels, worker.width),
+            flush=True,
+        )
+        del worker
+        accelerated.release()
+
+
 def main(a):
     path = a.out / "runs.json"
     if path.exists():
@@ -168,8 +227,12 @@ def main(a):
     r.setup()
     refs = base.controls(a.records, a.holdout, True)
     _, target, answers = refs
+    if a.compact_tail:
+        import drain_check as protocol
+    else:
+        protocol = check
     data = r.environment(
-        [summarize.SOURCES.get(k, ev.HERE) / k for k in sorted(check.SOURCES)]
+        [summarize.SOURCES.get(k, ev.HERE) / k for k in sorted(protocol.SOURCES)]
     )
     data.update(
         profile=target["profile"],
@@ -183,12 +246,18 @@ def main(a):
     tok, work = runner.inputs(a.root, answers, range(450))
 
     def capture(api, decoder):
-        measure(decoder, work, answers["results"], data, a.idle)
+        if a.compact_tail:
+            measure_tail(decoder, work, answers["results"], data)
+        else:
+            measure(decoder, work, answers["results"], data, a.idle)
 
     runner.measured(a, tok, data, target, capture)
     data["verified"] = ev.fingerprint(data)
-    summary = check.validate(data, *refs, git=True, idle=a.idle)
-    print(summary["comparisons"])
+    if a.compact_tail:
+        protocol.validate(data, *refs, git=True)
+    else:
+        summary = check.validate(data, *refs, git=True, idle=a.idle)
+        print(summary["comparisons"])
     r.save(path, data)
 
 
@@ -196,7 +265,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "records", "private", "holdout", "out"):
         parser.add_argument(name, type=Path)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--compact-tail",
+        action="store_true",
+        help="ABBA with 50 slots, grouped prefill and live expert masks",
+    )
+    mode.add_argument(
         "--idle",
         action="store_true",
         help="Use 50 slots and cross FIFO refill with live expert masks",

@@ -5,6 +5,8 @@ bounded owner. It checks prompt lengths and reserves space before replay.
 Every head still has a separate causal cutoff and final FP32 instruction.
 """
 
+from copy import copy
+
 import torch
 import triton
 import triton.language as tl
@@ -120,6 +122,16 @@ class Group:
         self.values = rebind("values")
         self.groups = rebind("groups")
         self.tail = rebind("tail")
+
+    def leading(self, n):
+        """A smaller graph may reuse the first n complete cache rows."""
+        if type(n) is not int or not 2 <= n <= self.width:
+            raise ValueError("Invalid prefix of the QSA batch")
+        group = copy(self)
+        group.width = n
+        for key in ("keys", "values", "groups", "tail"):
+            setattr(group, key, getattr(self, key)[:n])
+        return group
 
     def append(self, op, query, kv, index, angles, positions):
         n = self.width
