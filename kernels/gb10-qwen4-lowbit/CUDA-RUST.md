@@ -24,6 +24,20 @@ python generate.py "$CKPT" --mtp-auto --screen-head --jsonl \
 
 네 패키지를 모두 빌드한 뒤에는 `--rust-mtp7` 하나로 [W8A8·W4A8 초안과 W4 출력 후보를 조합한 실행](README.md#네-패키지의-cuda-rust-조합으로-확인하기)을 재현할 수 있습니다. 기본 프로필 `lossless-plus`에서 `--mtp-wide --rust-draft --mtp-bits 8 4 --rust-experts --rust-qkv --rust-gate-kv --screen-bits 4 --retain-prefill`을 함께 지정한 것과 같습니다. 기본값, `--thinking` 여부, 입력 길이와 생성 한도는 바꾸지 않습니다.
 
+### QKV와 Z를 한 번에 계산하려면
+
+`--rust-attn-proj`는 `lossless-plus`의 스트림 디코더에서 선택합니다. `--rust-qkv`도 함께 활성화합니다. `--rust-mtp7`만 지정하면 비교를 위해 기존 조합이 유지됩니다. 선형 어텐션의 QKV와 Z는 하나의 CUDA Rust 커널로, 선형 출력과 희소 어텐션의 쿼리·출력은 각 행렬 크기에 맞는 커널로 계산합니다. 프리필은 기존 연산 순서로 처리합니다. [80개 행렬의 저장 형식과 비트 검증](../../reports/qwen4-gb10/attn-proj-plan.md)과 [층별 시간](../../reports/qwen4-gb10/rust.md#선형-어텐션의-qkv와-z를-함께-계산하면)을 확인할 수 있습니다.
+
+네 패키지를 빌드한 후 [기본 실행 예제](README.md#네-패키지의-cuda-rust-조합으로-확인하기)의 두 입력으로 확인합니다. 아래 검사는 두 출력 모두 추가 투영을 사용했다는 표시가 있고, 시간과 해당 표시를 제외한 응답 및 실행 정보가 원래 예제와 같아야 통과합니다.
+
+```bash
+out=$(mktemp)
+python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --max-new-tokens 64 --jsonl \
+    '행렬의 전치 연산을 두 문장으로 설명해 줘.' \
+    'Show a Python function that sums all even numbers from 1 to n.' > "$out"
+python -BES verify_example.py "$out" --chat --rust-attn-proj
+```
+
 ### 부호 1비트로 MTP 후보를 검색하려면
 
 초안 검색을 실험하려면 `gb10-binary-draft`도 빌드합니다. 이 패키지의 빌드 스크립트는 GPU 코드를 직접 컴파일합니다. Rust 도구 설치와 CUDA 13의 `ptxas`가 필요합니다. 동일한 도구로 세 패키지를 모두 새로 컴파일해 비교할 수 있습니다.

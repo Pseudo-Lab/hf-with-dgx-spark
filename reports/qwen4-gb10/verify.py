@@ -63,6 +63,7 @@ CHECKS = (
     (LOWBIT, "response_check.py", "--git", "--complete"),
     (LOWBIT, "answer_time.py", "--git"),
     (LOWBIT, "rust_check.py", "--git"),
+    (LOWBIT, "attention_tiles_check.py", "--git"),
 )
 
 
