@@ -23,6 +23,7 @@ PAIRS = (
     ("quad", "double", "quad", "네 블록 검증", "최대 31 → 최대 63"),
     ("tiles", "quad", "tiles", "전문가 가중치 공유", "최대 8 → 최대 32개 공유"),
     ("panels", "tiles", "panels", "출력층 선별", "8개 → 최대 32개"),
+    ("octet", "panels", "octet", "검증 구간", "63개 → 127개"),
 )
 
 
