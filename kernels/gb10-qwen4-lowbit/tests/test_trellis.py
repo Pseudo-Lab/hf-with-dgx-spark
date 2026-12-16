@@ -95,14 +95,18 @@ def test_shortest_path(gb10, same, bits, group):
 
 
 @pytest.mark.parametrize("bits", (2, 3))
-def test_trellis_table(gb10, same, bits):
+@pytest.mark.parametrize("signed", (False, True))
+def test_trellis_table(gb10, same, bits, signed):
     tc = gb10.trellis
     x = torch.randn(132, 128, device="cuda", dtype=torch.bfloat16)
     x[0] = 0
     x[3] = -0.5
     table = tc.Table(len(x), bits, x.device)
-    table.fill(x[:64].cpu(), 0)
-    table.fill(x[64:], 64)
+    table.fill(x[:64].cpu(), 0, signed_scales=signed)
+    table.fill(x[64:], 64, signed_scales=signed)
+    assert bool((table.scale < 0).any()) == signed
+    with pytest.raises(ValueError):
+        table.fill(x, 0, signed_scales=1)
     assert sum(t.nbytes for t in table.buffers()) == 132 * (16 * bits + 2) + (
         32 << bits
     )
@@ -260,3 +264,84 @@ def test_refitting_keeps_paths(kernel, monkeypatch, bits, group):
     # 128-element panel cannot degrade the measured BF16 residual.
     one = run(1)
     assert torch.all(run(2) <= one)
+
+    # Independent selection over already decoded panels. Check that the
+    # packed paths, including signs, come from a single candidate and that
+    # ties on zero rows fall back to the old byte sequence.
+    trial = tc._choose(x, col, prior, width, initial, book, bits, signed_scales=True)
+    options = []
+    losses = []
+    for start in (1, -1, 1.5, -1.5) if group else (1, -1):
+        scale = (initial.float() * abs(start)).half()
+        lo, hi, s, ratio = tc._fit(
+            -x if start < 0 else x, col, prior, width, scale, book, bits
+        )
+        final = tc._balanced(s, ratio)
+        if start < 0:
+            final = -final
+        values = torch.tensor(
+            [_walk(q, bits, tc.BOOKS[bits]) for q in tc._unpack(lo, hi, bits).tolist()]
+        )
+        if group:
+            values = tc._rows(values)
+        estimate = (values.reshape(-1, width) * final.float()[:, None]).reshape_as(x)
+        if group:
+            estimate = estimate * col
+        delta = estimate.bfloat16().float() - x.float()
+        if group:
+            delta = delta * prior
+        options.append((lo, hi, final))
+        losses.append(delta.view(-1, 128).square().sum(1))
+    costs = torch.stack(losses)
+    best = costs.argmin(0)
+    assert torch.equal(
+        tc._panel_error(x, col, prior, width, book, bits, trial), costs.amin(0)
+    )
+    assert best[0] == 0
+    for i, value in enumerate(trial):
+        if i == 1 and bits == 2:
+            assert value.numel() == 0
+            continue
+        candidates = torch.stack(
+            [record[i].reshape(best.numel(), -1) for record in options]
+        )
+        expected = candidates[best, torch.arange(best.numel())].reshape_as(value)
+        assert torch.equal(value.view(torch.uint8), expected.view(torch.uint8))
+
+
+@pytest.mark.parametrize("bits", (2, 3))
+@pytest.mark.parametrize("group", (64, 128))
+def test_signed_experts(gb10, same, bits, group):
+    tc = gb10.trellis
+    x = torch.randn(8, 32, 256, device="cuda", dtype=torch.bfloat16) / 64
+    x[0] = 0
+    x[3, :, ::27] *= 32
+    prior = torch.rand(8, 256, device=x.device)
+    prior[2] = 0
+    with pytest.raises(ValueError):
+        tc.pack(x, bits, group, prior, signed_scales=1)
+    old = tc.pack(x, bits, group, prior)
+    new = tc.pack(x, bits, group, prior, signed_scales=True)
+    assert bool((new.scale < 0).any()) and bool((new.scale > 0).any())
+    assert new.nbytes == old.nbytes
+    same(old.column, new.column)
+    same(old.bias, new.bias)
+    for a, b in zip(old.buffers(), new.buffers(), strict=True):
+        if a.shape[0] == 8:
+            same(a[0], b[0])
+            same(a[2], b[2])
+
+    def cost(v):
+        return ((v.float() - x.float()) * prior[:, None]).view(-1, 128).square().sum(-1)
+
+    before = cost(old.reference())
+    ref = new.reference()
+    after = cost(ref)
+    assert (before >= after).all() and (before > after).any()
+    for frag in (False, True):
+        if frag:
+            gb10.fragments.transform(new)
+        same(gb10.kernels.unpack(new), ref)
+        same(new.reference(), ref)
+        labels = torch.tensor([5, 1, 5, 0, 3], device=x.device)
+        same(gb10.kernels.unpack(new, labels), ref[labels])

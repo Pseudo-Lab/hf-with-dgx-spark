@@ -24,6 +24,12 @@ TRELLIS = {"trellis-3": "channel-3", "trellis-4": "channel-4"}
 # These alternatives change group size and/or widths. They do not belong
 # in TRELLIS, which is reserved for exactly matched width assignments.
 WIDE = {"trellis-fit3": None, "trellis-small": 2, "trellis-mid": 3}
+# Same on-device format and plans. Only the offline search changes.
+SIGNED = {
+    "signed-fit3": "trellis-fit3",
+    "signed-small": "trellis-small",
+    "signed-4": "trellis-4",
+}
 # Layouts are selected from weights and capacity alone. gamma keeps the
 # balanced allocation and quantizes dense paths without reusing freed bits.
 MIXED = {
@@ -47,6 +53,7 @@ MIXED = {
 }
 MIXED.update({name: MIXED[base] for name, base in (COUPLED | TRELLIS).items()})
 MIXED.update({name: (True, w or 2, "hybrid") for name, w in WIDE.items()})
+MIXED.update({name: MIXED[base] for name, base in SIGNED.items()})
 UNIFORM = {
     # expert width, group, compact, PLE width
     "rtn3": (3, 128, False, 3),
@@ -59,6 +66,9 @@ UNIFORM = {
 
 
 def layout(profile, files):
+    if profile in SIGNED:
+        options, budget = layout(SIGNED[profile], files)
+        return dict(options, signed_scales=True), budget
     if profile in WIDE:
         width = WIDE[profile]
         options, _ = layout("channel-4" if width == 3 else "channel-3", files)
