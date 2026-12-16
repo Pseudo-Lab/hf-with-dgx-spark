@@ -128,6 +128,8 @@ CHECKS = (
     (LOWBIT, "queue_progress.py", "--git", "--compact-tail"),
     (LOWBIT, "batch128_check.py", "--git"),
     (LOWBIT, "batch128_chart.py", None),
+    (LOWBIT, "batch128_check.py", "--git", "--tiles", "128"),
+    (LOWBIT, "tile_chart.py", None),
 )
 
 

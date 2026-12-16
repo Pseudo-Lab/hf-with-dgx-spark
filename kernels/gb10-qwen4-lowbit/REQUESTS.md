@@ -60,7 +60,7 @@ python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
 
 위 예에 `--expert-tile 32`를 추가하면 디코딩에서 한 전문가의 가중치를 최대 32개 위치에 공유합니다. 8개가 기본값입니다. 17~128개 요청, `--rust-experts`와 캐시 2,048개가 필요합니다. `--rust-paired-experts`, `--rust-vector-experts`는 끕니다. 16개 이하로 줄어든 마지막 묶음과 작은 실행 그래프는 기존 8개 방식을 유지합니다. `--jsonl`의 `expert_tile`은 묶음 시작 시의 공유 상한입니다.
 
-Python에서는 `runner.batch(128, expert_tile=32)`를 사용합니다. 같은 전문가를 고른 행을 연결하고 각 행의 계산과 결과 위치를 그대로 유지합니다. 전용 [CUDA Rust 코드](src/tiled.rs)와 [검증 방법](../../reports/qwen4-gb10/tiled-experts.md)을 확인하세요.
+Python에서는 `runner.batch(128, expert_tile=32)`를 사용합니다. 같은 전문가를 고른 행을 연결하고 각 행의 계산과 결과 위치를 그대로 유지합니다. 전용 [CUDA Rust 코드](src/tiled.rs)와 [40개 층의 측정 결과](../../reports/qwen4-gb10/tiled-experts.md#128개-동시-요청에서-가중치-공유를-늘린-효과)을 확인하세요.
 
 ### 첫 토큰을 더 일찍 받으려면
 
