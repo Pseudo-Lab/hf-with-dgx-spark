@@ -17,6 +17,7 @@ SOURCES = prefill.SOURCES | {"batch128_run.py", "batch128_check.py"}
 ORDER = (64, 128, 128, 64)
 TILES = (8, 32, 32, 8)
 ATTN = (16, 32, 32, 16)
+MIXER = (False, True, True, False)
 N = 128
 
 
@@ -80,8 +81,17 @@ def check_setup(row, step):
     )
 
 
-def check_attention(row, step, *, screen):
-    expected = ATTN[step]
+def check_mixer(row, step, *, attn):
+    expected = MIXER[step]
+    calls = ["mixer_down128", "mixer_up64"] * 81 if expected else []
+    ev.check(
+        attn and row.get("rust_mixer") is expected and row.get("mixer_calls") == calls,
+        "Mixer kernel count, order or control changed",
+    )
+
+
+def check_attention(row, step, *, screen, mixer=False):
+    expected = 32 if mixer else ATTN[step]
     calls = (["panel_joint"] * 12 + ["panel_query"] * 4) * 10 if expected == 32 else []
     ev.check(
         not screen
@@ -106,10 +116,26 @@ def check_screen(row, tiles, chains, step, *, attn=False):
 
 
 def check_row(
-    row, fixed, step, storage, *, tiles=0, chains=False, screen=False, attn=False
+    row,
+    fixed,
+    step,
+    storage,
+    *,
+    tiles=0,
+    chains=False,
+    screen=False,
+    attn=False,
+    mixer=False,
 ):
+    if mixer:
+        check_mixer(row, step, attn=attn)
+    else:
+        ev.check(
+            "mixer_calls" not in row and "rust_mixer" not in row,
+            "Unexpected mixer experiment",
+        )
     if attn:
-        check_attention(row, step, screen=screen)
+        check_attention(row, step, screen=screen, mixer=mixer)
     else:
         ev.check(
             "panels" not in row and "attn_tile" not in row,
@@ -259,6 +285,7 @@ def report(
     chains=False,
     screen=False,
     attn=False,
+    mixer=False,
 ):
     size = reference(old, new, base, answers, git)
     batch.header(data, target, git, sources=SOURCES)
@@ -294,12 +321,21 @@ def report(
             chains=chains,
             screen=screen,
             attn=attn,
+            mixer=mixer,
         )
         lines.append(
             {
                 "step": i,
                 "width": row["width"],
                 **({"tile": row["tile"]} if tiles else {}),
+                **(
+                    {
+                        "rust_mixer": row["rust_mixer"],
+                        "mixer_calls": len(row["mixer_calls"]),
+                    }
+                    if mixer
+                    else {}
+                ),
                 **(
                     {"attn_tile": row["attn_tile"], "captures": len(row["panels"])}
                     if attn
@@ -325,6 +361,8 @@ def report(
         )
     if chains:
         key, a, b = "setup", "separate", "chains"
+    elif mixer:
+        key, a, b = "rust_mixer", False, True
     elif attn:
         key, a, b = "attn_tile", 16, 32
     else:
@@ -380,10 +418,14 @@ def main(a):
     base, target, answers = many.controls(a.records, a.holdout, a.git)
     old = ev.read(a.many / "reference.json")
     new = ev.read(a.out / "reference.json")
+    if a.mixer:
+        a.attention = True
     if a.chains or a.screen or a.attention:
         a.tiles = 128
     name = (
-        "attention"
+        "mixer"
+        if a.mixer
+        else "attention"
         if a.attention
         else "screen"
         if a.screen
@@ -406,6 +448,7 @@ def main(a):
         chains=a.chains,
         screen=a.screen,
         attn=a.attention,
+        mixer=a.mixer,
     )
     buff = io.StringIO()
     writer = csv.DictWriter(buff, fieldnames=list(rows[0]), lineterminator="\n")
@@ -436,6 +479,7 @@ if __name__ == "__main__":
     mode.add_argument("--chains", action="store_true")
     mode.add_argument("--screen", action="store_true")
     mode.add_argument("--attention", action="store_true")
+    mode.add_argument("--mixer", action="store_true")
     cli.add_argument("--git", action="store_true")
     cli.add_argument("--write", action="store_true")
     main(cli.parse_args())

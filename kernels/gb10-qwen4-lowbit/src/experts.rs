@@ -23,7 +23,7 @@ pub(super) unsafe fn bf(y: f32) -> u16 {
     b
 }
 #[inline(always)]
-unsafe fn pair(lo: u32, high: u32, tag: i32, lit: *const u32, off: u32) -> [u32; 2] {
+pub(super) unsafe fn pair(lo: u32, high: u32, tag: i32, lit: *const u32, off: u32) -> [u32; 2] {
     // Negative tags store the complemented row in the literal table.
     // Every value keeps its eight low bits and restores its high byte.
     let hi = if tag < 0 {

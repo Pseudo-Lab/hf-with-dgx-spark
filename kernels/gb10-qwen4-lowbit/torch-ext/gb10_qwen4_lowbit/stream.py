@@ -633,7 +633,14 @@ class Stream(Decoder):
         return outputs, saved
 
     def batch(
-        self, width, *, skip_idle=False, expert_tile=8, attn_tile=16, rust_screen=False
+        self,
+        width,
+        *,
+        skip_idle=False,
+        expert_tile=8,
+        attn_tile=16,
+        rust_screen=False,
+        rust_mixer=False,
     ):
         """Prepare independent single-token requests.
 
@@ -643,6 +650,8 @@ class Stream(Decoder):
         per weight tile. Use the ordinary lossless Rust expert layout.
         With 17..128 rows, attn_tile=32 shares QKV+Z or sparse query
         weights across two stripes. Requires ordinary Rust projections.
+        With 17..128 rows, rust_mixer shares both lossless residual
+        projections. Each position keeps its 43 rounded partials.
         With 16..128 rows, rust_screen shares the W4 output index across
         panels of 16 or 32 rows. Full logits still use the lossless head.
         """
@@ -655,4 +664,5 @@ class Stream(Decoder):
             expert_tile=expert_tile,
             attn_tile=attn_tile,
             rust_screen=rust_screen,
+            rust_mixer=rust_mixer,
         )

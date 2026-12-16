@@ -185,6 +185,12 @@ def grouped_conditions(args):
         raise ValueError(
             "Use --attn-tile 32 with --rust-attn-proj and 17..128 requests or --double-suffix"
         )
+    mixer = getattr(args, "rust_mixer", False)
+    if type(mixer) is not bool or (
+        mixer
+        and not (17 <= args.batch_size <= 128 and getattr(args, "rust_experts", False))
+    ):
+        raise ValueError("Use --rust-mixer with --rust-experts and 17..128 requests")
     tile = getattr(args, "expert_tile", 8)
     if (
         type(tile) is not int
@@ -323,6 +329,8 @@ def _groups(runner, inputs, args):
                 options["expert_tile"] = 32
             if getattr(args, "attn_tile", 16) == 32:
                 options["attn_tile"] = 32
+            if getattr(args, "rust_mixer", False):
+                options["rust_mixer"] = True
         if width >= 16 and getattr(args, "rust_screen", False):
             options["rust_screen"] = True
         worker = runner.batch(width, **options)
@@ -415,6 +423,8 @@ def concurrent(runner, tok, inputs, args):
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
             if getattr(args, "attn_tile", 16) == 32:
                 row["attn_tile"] = 32 if row["batch_size"] > 16 else 16
+            if getattr(args, "rust_mixer", False):
+                row["rust_mixer"] = row["batch_size"] > 16
             if getattr(args, "rust_screen", False):
                 row["rust_screen"] = row["batch_size"] >= 16
             if getattr(args, "prefill_group", 1) > 1:
@@ -464,6 +474,11 @@ def main():
         choices=(16, 32),
         default=16,
         help="Reuse ordinary --rust-attn-proj input weights across two stripes of requests or linked verification",
+    )
+    parser.add_argument(
+        "--rust-mixer",
+        action="store_true",
+        help="Share both lossless residual projections across 17..128 requests",
     )
     parser.add_argument(
         "--expert-tile",

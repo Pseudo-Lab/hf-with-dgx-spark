@@ -468,6 +468,21 @@ def selector(att, context, index, launch, quick):
     launch(f["prefill1024"], n, 256, dots, bits)
 
 
+def mixer_cases(low, context, index):
+    mix = importlib.import_module(low.__name__ + ".mixer")
+    frag = importlib.import_module(low.__name__ + ".loss_frag")
+    binding = low.front._functions(context, index)
+    for shape in (mix._DOWN, mix._UP):
+        raw = torch.randn(shape, dtype=torch.bfloat16)
+        raw[:, ::2, 0::128] = 0
+        raw[:, 1::2] = 0.125
+        w = mix.lossless.encode(raw)
+        frag.transform(w)
+        w.cuda()
+        for n in (17, 32, 64, 65, 128):
+            mix._project(binding, tensor(n, 1, shape[-1]), w)
+
+
 def grouped_head(low, context, index):
     # Use two complete 16-row tiles and include every verifier width.
     grouped = importlib.import_module(low.__name__ + ".grouped_head")
@@ -588,6 +603,7 @@ def main():
     exponent_cases(low, context, index)
     print("exponents complete", flush=True)
     projections(low, context, index)
+    mixer_cases(low, context, index)
     print("projections complete", flush=True)
     ring_cases(low)
     print("ring complete", flush=True)

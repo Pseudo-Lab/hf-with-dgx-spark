@@ -155,12 +155,49 @@ def _steps(group, i, layer, values, angles):
             at = end
 
 
+def _mixed_steps(group, i, layer, values, angles):
+    """Share the mixer matrices only. Keep attention states in their stripes."""
+    runner, parts, stripes = group.runner, group.parts, group.stripes
+    if i == 1:
+        values = [
+            lexical.independent(p.slots, layer.ple, x, p.tokens)
+            for p, x in zip(parts, values, strict=True)
+        ]
+    ys, fs = target._mixed_residual(runner, layer.attn_hyper_connection, values)
+    indexed = i in runner.prefixes
+    op = layer.self_attn if indexed else layer.linear_attn
+    span = group.attn_tile // 16
+    outputs = []
+    for start in range(0, len(stripes), span):
+        pair = stripes[start : start + span]
+        projected = (
+            panel_parts(op, [v for s in pair for v in ys[s]], indexed)
+            if len(pair) == 2
+            else None
+        )
+        at = 0
+        for s in pair:
+            end = at + len(ys[s])
+            row = None if projected is None else projected[at:end]
+            if indexed:
+                z = _indexed_many(parts[s], i, op, ys[s], angles[s], row)
+            else:
+                z = _linear_many(parts[s], i, op, ys[s], row)
+            outputs.extend(z)
+            at = end
+    xs = [small.join(x, y, f) for x, y, f in zip(values, outputs, fs, strict=True)]
+    ys, fs = target._mixed_residual(runner, layer.mlp_hyper_connection, xs)
+    return zip(xs, ys, fs, strict=True)
+
+
 def _body(group):
     runner = group.runner
     parts = group.parts
     values, angles = zip(*(_start(p) for p in parts), strict=True)
     for i, layer in enumerate(runner.text.layers):
-        if len(group.stripes) == 1:
+        if group.rust_mixer:
+            stages = _mixed_steps(group, i, layer, values, angles)
+        elif len(group.stripes) == 1:
             stages = _step(parts, i, layer, values, angles)
         else:
             stages = _steps(group, i, layer, values, angles)
@@ -192,12 +229,13 @@ def _body(group):
             small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
         ]
 
-    features = [
-        target._residual(
-            runner.attention, runner.text.hyper_connection_mixer, x, runner.tables
-        )[0]
-        for x in values
-    ]
+    op = runner.text.hyper_connection_mixer
+    if group.rust_mixer:
+        features, _ = target._mixed_residual(runner, op, values)
+    else:
+        features = [
+            target._residual(runner.attention, op, x, runner.tables)[0] for x in values
+        ]
     if runner.head is not None:
         results = features
     else:
@@ -382,6 +420,7 @@ class Batch:
     expert_tile = 8
     attn_tile = 16
     rust_screen = False
+    rust_mixer = False
 
     def __init__(
         self,
@@ -393,6 +432,7 @@ class Batch:
         expert_tile=8,
         attn_tile=16,
         rust_screen=False,
+        rust_mixer=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
@@ -427,6 +467,9 @@ class Batch:
             or (attn_tile == 32 and width <= 16)
         ):
             raise ValueError("Use --attn-tile 32 with 17..128 requests")
+        if type(rust_mixer) is not bool or (rust_mixer and width <= 16):
+            raise ValueError("Use rust_mixer with 17..128 concurrent requests")
+        self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile
         self.rust_screen = rust_screen
         self.expert_tile = expert_tile
@@ -440,6 +483,10 @@ class Batch:
         device = runner.device
         if attn_tile == 32:
             panel_ready(runner)
+        if rust_mixer:
+            from . import mixer
+
+            mixer.ready(runner)
         if expert_tile == 32:
             _tiled_ready(runner, skip_idle)
         if skip_idle:
