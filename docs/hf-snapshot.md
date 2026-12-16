@@ -9,7 +9,7 @@
 아래 명령은 검토한 로컬 소스와 [고정된 빌드 환경](../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)을 사용한다. 저장소 루트에서 실행한다. `CKPT`는 원본 체크포인트와 [로컬 토크나이저](../kernels/gb10-qwen4-lowbit/README.md)를 준비한 경로다.
 
 ```bash
-# GPU 없이 합성 빌드로 정상 동작과 거부 조건 등 여덟 건 확인
+# GPU 없이 합성 빌드로 정상 동작과 거부 조건, 커밋 경계 확인
 python3 -BES docs/test_hf_snapshot.py
 
 # 기존 실물 빌드와 소스, 빌드의 해시 목록을 대조
@@ -81,3 +81,4 @@ python -IB docs/check_hf_layer.py --model "$CKPT" --out "$NEW_RECORD" --git
 | [비트 검사](hf-benchmark-bits.md) | 기존 허용오차 비교는 두고 원시 비트 비교를 선택 사항으로 제공한다. |
 | [측정 파일 호환성](hf-benchmark-reader.md) | 로컬과 Hub에서 저장한 JSONL의 파라미터·하드웨어 정보를 똑같이 읽는다. |
 | [Python 캐시 파일](hf-kernel-builder-bytecode.md) | 업로드 목록을 만들 때 해시와 다운로드가 이미 제외하는 캐시 파일을 뺀다. |
+| [빌드별 커밋 경계](hf-kernel-builder-batches.md) | 업로드가 중단돼도 한 빌드의 파일을 두 커밋으로 나누지 않는다. |

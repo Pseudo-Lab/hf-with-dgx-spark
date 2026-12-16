@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import check_hf_batches as batches
 import check_hf_snapshot as snap
 import check_hf_upload as upload
 
@@ -72,6 +73,24 @@ class SnapshotTests(unittest.TestCase):
 
     def record(self):
         (self.variant / "metadata.json").write_text(json.dumps(self.meta))
+
+    def test_batch_boundaries(self):
+        for files, replicas, split, first in (
+            (8, 125, 16, 999),
+            (35, 32, 5, 972),
+            (46, 24, 3, 987),
+        ):
+            with self.subTest(files=files):
+                self.assertEqual(
+                    batches.interrupted(files + 1, replicas),
+                    ((1000, split), (first, 0)),
+                )
+                self.assertEqual(
+                    batches.interrupted(files + 1, 1), ((files + 1, 0),) * 2
+                )
+        self.assertEqual(batches.interrupted(1000, 1), ((1000, 0),) * 2)
+        with self.assertRaises(ValueError):
+            batches.interrupted(1001, 1)
 
     def test_cache(self):
         files = snap.stage(self.root, self.root / "cache")

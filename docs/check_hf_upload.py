@@ -75,10 +75,12 @@ def fixture(cases, patched):
     return code + "    }\n"
 
 
-def run(archive, cases, temp):
+def run(archive, cases, temp, *, patch=PATCH, make_fixture=fixture, revision=None):
     content = archive.read_bytes()
     digest = hashlib.sha256(content).hexdigest()
     require(digest in ARCHIVES, "Use a reviewed, pinned source archive")
+    if revision is not None:
+        require(ARCHIVES[digest] == revision, "Different Kernel Builder revision")
     with tarfile.open(mode="r:gz", fileobj=io.BytesIO(content)) as tar:
         tar.extractall(path=temp, filter="data")
     source = temp / ("kernels-" + ARCHIVES[digest])
@@ -103,14 +105,14 @@ def run(archive, cases, temp):
     for patched in (False, True):
         if patched:
             subprocess.run(
-                ["git", "apply", "--check", PATCH], cwd=source, env=env, check=True
+                ["git", "apply", "--check", patch], cwd=source, env=env, check=True
             )
-            subprocess.run(["git", "apply", PATCH], cwd=source, env=env, check=True)
+            subprocess.run(["git", "apply", patch], cwd=source, env=env, check=True)
         original = upload.read_text()
         marker = "mod tests {\n    use super::*;"
         require(original.count(marker) == 1, "Missing test module")
         upload.write_text(
-            original.replace(marker, marker + "\n" + fixture(cases, patched))
+            original.replace(marker, marker + "\n" + make_fixture(cases, patched))
         )
         proc = subprocess.run(
             [
