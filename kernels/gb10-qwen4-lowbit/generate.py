@@ -120,6 +120,8 @@ def options(api, model, args):
                 proposal["expert_tile"] = 32
             if getattr(args, "attn_tile", 16) == 32:
                 proposal["attn_tile"] = 32
+            if getattr(args, "rust_mixer", False):
+                proposal["rust_mixer"] = True
         if getattr(args, "quad_suffix", False):
             proposal["quad_suffix"] = True
         if getattr(args, "suffix_127", False):
@@ -188,9 +190,22 @@ def grouped_conditions(args):
     mixer = getattr(args, "rust_mixer", False)
     if type(mixer) is not bool or (
         mixer
-        and not (17 <= args.batch_size <= 128 and getattr(args, "rust_experts", False))
+        and not (
+            getattr(args, "rust_experts", False)
+            and (
+                17 <= args.batch_size <= 128
+                or (
+                    args.batch_size == 1
+                    and getattr(args, "double_suffix", False)
+                    and args.mtp == "wide"
+                    and args.capacity == 2048
+                )
+            )
+        )
     ):
-        raise ValueError("Use --rust-mixer with --rust-experts and 17..128 requests")
+        raise ValueError(
+            "Use --rust-mixer with --rust-experts and 17..128 requests or --double-suffix"
+        )
     tile = getattr(args, "expert_tile", 8)
     if (
         type(tile) is not int
@@ -478,7 +493,7 @@ def main():
     parser.add_argument(
         "--rust-mixer",
         action="store_true",
-        help="Share both lossless residual projections across 17..128 requests",
+        help="Share both lossless residual projections across concurrent requests or linked verification",
     )
     parser.add_argument(
         "--expert-tile",
@@ -864,6 +879,8 @@ def main():
                             row["expert_tile"] = runner.blocks[32].expert_tile
                             if args.attn_tile == 32:
                                 row["attn_tile"] = runner.blocks[32].attn_tile
+                            if args.rust_mixer:
+                                row["rust_mixer"] = runner.blocks[32].rust_mixer
                         if args.quad_suffix:
                             row["quad_blocks"] = runner.checked.count(63)
                         if args.suffix_127:

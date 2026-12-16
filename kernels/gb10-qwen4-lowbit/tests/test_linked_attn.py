@@ -152,3 +152,118 @@ def test_single_requirements(kernel):
             kernel.load_mtp(
                 "absent", depth=7, adaptive=True, wide_suffix=True, attn_tile=bad
             )
+
+
+@pytest.mark.parametrize("tile", (16, 32))
+@pytest.mark.parametrize("count", (2, 4, 8))
+@pytest.mark.parametrize("idx", (1, 3))
+def test_mixed_lexical_order(kernel, monkeypatch, tile, count, idx):
+    m = importlib.import_module(kernel.__name__ + ".target")
+    q = importlib.import_module(kernel.__name__ + ".qkv")
+    runner = NS(prefixes={3: object()})
+    layer = NS(ple=None, attn_hyper_connection=None, self_attn=None, linear_attn=None)
+    tokens = list(range(count))
+    xs = [p * 10 for p in tokens]
+    order = []
+
+    def lexical(r, ple, x, token, slab):
+        assert token == slab
+        order.append(token)
+        return x + token
+
+    def project(op, ys, indexed):
+        assert indexed == (idx == 3)
+        assert len(ys) == 2
+        return [(t + 3,) for t in ys]
+
+    def mix(r, op, values):
+        assert order == (tokens if idx == 1 else [])
+        return [v + 1 for v in values], [v + 2 for v in values]
+
+    monkeypatch.setattr(m.lexical, "forward", lexical)
+    monkeypatch.setattr(q, "panel_parts", project)
+    monkeypatch.setattr(m, "_mixed_residual", mix)
+    rows = list(
+        m._linked_inputs(runner, layer, idx, xs, tokens, tokens, tile, rust_mixer=True)
+    )
+    assert len(rows) == len(xs)
+    for j, item in enumerate(rows):
+        z = xs[j] + (j if idx == 1 else 0)
+        assert item == (z, z + 1, z + 2, None if tile == 16 else (z + 4,))
+
+
+def test_mixer_switch(kernel):
+    params = {
+        "batch_size": 1,
+        "engine": "stream",
+        "mtp": "wide",
+        "dflash": None,
+        "double_suffix": True,
+        "capacity": 2048,
+        "rust_experts": True,
+        "rust_mixer": True,
+    }
+    generate.grouped_conditions(NS(**params))
+    for bad in (
+        {"double_suffix": False},
+        {"rust_mixer": 1},
+        {"mtp": "auto"},
+        {"rust_experts": False},
+        {"capacity": 4096},
+    ):
+        with pytest.raises(ValueError, match="rust-mixer"):
+            generate.grouped_conditions(NS(**{**params, **bad}))
+    m = importlib.import_module(kernel.__name__ + ".target")
+    for flag in (True, 1, None):
+        with pytest.raises(ValueError, match="rust_mixer"):
+            kernel.load_mtp(
+                "absent", depth=7, adaptive=True, wide_suffix=True, rust_mixer=flag
+            )
+        with pytest.raises(ValueError, match="rust_mixer"):
+            m.Block(None, 16, (), rust_mixer=flag)
+
+
+def test_mixer_graphs():
+    active = {
+        "wide": True,
+        "series": True,
+        "double": True,
+        "quad": True,
+        "octet": True,
+        "attention": True,
+        "mixer": True,
+    }
+    keys = check.order(False, **active)
+    assert keys == ["attention" if k == "A" else "mixer" for k in "ABBABAAB"]
+    for name in ("wide", "quad", "attention", "octet"):
+        with pytest.raises(ValueError):
+            check.order(False, **{**active, name: False})
+    records = {}
+    for label in ("attention", "mixer"):
+        calls = [
+            s
+            for n in (32, 64, 128)
+            for s in [f"mixer_down{n}", f"mixer_up{min(64, n)}"] * 81
+        ]
+        records[label] = {
+            "experts": ["tiled_up", "tiled_down"] * 120,
+            "attention": [
+                q
+                for n in (1, 2, 4)
+                for q in (["panel_joint"] * (3 * n) + ["panel_query"] * n) * 10
+            ],
+            "mixer": calls if label == "mixer" else [],
+        }
+        row = {
+            "method": label,
+            "attn_tiles": [16, 32, 32, 32],
+            "rust_mixer": [False] + [label == "mixer"] * 3,
+        }
+        check.linked_widths(row, mixer=True)
+        for bad in ([True] * 4, [False, 1, 1, 1], [False, True, False, False]):
+            with pytest.raises(ValueError):
+                check.linked_widths({**row, "rust_mixer": bad}, mixer=True)
+    check.linked_panels(records, mixer=True)
+    records["mixer"]["mixer"].pop()
+    with pytest.raises(ValueError):
+        check.linked_panels(records, mixer=True)
