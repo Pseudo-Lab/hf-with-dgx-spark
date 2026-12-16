@@ -52,13 +52,27 @@ def paired_control(folder, profile, records, base, git):
     return control, labels
 
 
-def projections(data):
+def projections(data, *, rust_w3=False):
+    if rust_w3:
+        calls = data["calls"]
+        ev.check(
+            data["method"] == "W"
+            and data["profile"] == mma.inv.BASE
+            and data["rust_matrices"] == 80
+            and len(calls) >= 80
+            and len(calls) % 80 == 0
+            and calls == ["w3_up", "w3_down"] * (len(calls) // 2),
+            "Expected only Rust W3 expert captures",
+        )
+        # Use the same timing and draft guards as the classic W3 run.
+        mma.conversion({**data, "method": "T", "calls": []}, False)
+        return
     method = "T" if data["profile"] == mma.inv.BASE else "D"
     ev.check(data["method"] == method, "Wrong expert or draft path")
     mma.conversion(data, False)
 
 
-def audit(data, control, labels, *, git):
+def audit(data, control, labels, *, git, rust_w3=False):
     retrieval_check.provenance(data, control, SOURCES, git, builds=mma.BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
@@ -83,7 +97,7 @@ def audit(data, control, labels, *, git):
         and data["peak"] >= data["prefill_bytes"] + data["draft_bytes"],
         "Wrong draft or prefill configuration",
     )
-    projections(data)
+    projections(data, rust_w3=rust_w3)
     ev.check(
         len(data["decoded"]) == 80 and data["decoded"] == data["source_matrices"],
         "Incomplete post-run permutation check",
@@ -128,13 +142,32 @@ def compare(series):
     return rows, answer_time.gains(pairs)
 
 
-def report(out, profile, folder, records, panel, *, git, write):
+def compare_w3(before, after, labels):
+    ev.check(
+        before["source_matrices"] == after["source_matrices"]
+        and before["baseline"] == after["baseline"]
+        and before["full"] == after["full"],
+        "Changed W3 weights, proposals or scores",
+    )
+    pairs = {
+        k: (labels, [s["total_ns"] / 1e6 for s in row["timed"]])
+        for k, row in (("reference", before), ("rust-w3", after))
+    }
+    return answer_time.gains(pairs)[1]
+
+
+def report(out, profile, folder, records, panel, *, git, write, rust_w3=False):
     base = ev.read(panel / "holdout" / "reference.json")
     control, labels = paired_control(folder, profile, records, base, git)
     data = ev.read(out / (profile + ".json"))
-    detail = audit(data, control, labels, git=git)
+    detail = audit(data, control, labels, git=git, rust_w3=rust_w3)
     series = reference_times(base, records, panel, git)
-    series[profile] = labels["results"], data["timed"]
+    if rust_w3:
+        before = ev.read(panel / "h16-answers" / (profile + ".json"))
+        audit(before, control, labels, git=git)
+        detail["versus_triton_w3"] = compare_w3(before, data, labels["results"])
+        series[profile] = labels["results"], before["timed"]
+    series["rust-w3" if rust_w3 else profile] = labels["results"], data["timed"]
     rows, detail["gains"] = compare(series)
     stream = io.StringIO()
     writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
@@ -154,17 +187,28 @@ def report(out, profile, folder, records, panel, *, git, write):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("profile", choices=PROFILES)
-    p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--out", type=Path)
+    p.add_argument("--rust-w3", action="store_true")
     p.add_argument("--folder", type=Path)
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--panel", type=Path, default=ev.OUT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    a.out = a.out or (a.panel / "w3-mma" if a.rust_w3 else OUT)
     folder = a.folder or a.panel / (
         "h16-refit" if a.profile == "polish-h16" else "parity-model"
     )
     print(
-        report(a.out, a.profile, folder, a.records, a.panel, git=a.git, write=a.write),
+        report(
+            a.out,
+            a.profile,
+            folder,
+            a.records,
+            a.panel,
+            git=a.git,
+            write=a.write,
+            rust_w3=a.rust_w3,
+        ),
         end="",
     )
