@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+/build/
+/result
+/metadata-*.json
+/torch-ext/qwen_image_vae/_ops.py
+/pyproject.toml
+/setup.py
