@@ -1,4 +1,4 @@
-"""Bounded proposal search for 15 consecutive tokens within one response."""
+"""Bounded proposal search for up to 63 consecutive tokens within one response."""
 
 from collections import deque
 
@@ -118,7 +118,9 @@ def _step(seq, p):
     return None
 
 
-def counters(ids):
+def counters(ids, width=15):
+    if type(width) is not int or width not in (15, 31, 63):
+        raise ValueError("Expected 15, 31 or 63 decimal proposals")
     if len(ids) < 24:
         return ()
     seq, digits = _fields(ids)
@@ -129,7 +131,7 @@ def counters(ids):
         if not inc:
             continue
         span = []
-        for j in range(15 + len(digits)):
+        for j in range(width + len(digits)):
             i = j % p
             item = seq[i - p]
             if type(item) is int:
@@ -140,9 +142,9 @@ def counters(ids):
                 if not 0 <= number < 10**9:
                     break
                 span.extend(_DIGIT + int(c) for c in str(number).zfill(w))
-            if len(span) >= 15 + len(digits):
+            if len(span) >= width + len(digits):
                 if span[: len(digits)] == digits:
-                    return tuple(span[len(digits) : len(digits) + 15])
+                    return tuple(span[len(digits) : len(digits) + width])
                 break
     return ()
 
@@ -151,8 +153,19 @@ class SeriesSuffix(WideSuffix):
     """Try decimal fields before the original bounded proposal search."""
 
     series = False
+    extend = False
+    extend_again = False
 
     def continuation(self, ids, budget):
-        hint = counters(ids) if budget >= 15 else ()
+        hint = ()
+        for width, enabled in (
+            (63, self.extend and self.extend_again),
+            (31, self.extend),
+            (15, True),
+        ):
+            if enabled and budget >= width:
+                hint = counters(ids, width)
+                if hint:
+                    break
         self.series = bool(hint)
         return hint or super().continuation(ids, budget)
