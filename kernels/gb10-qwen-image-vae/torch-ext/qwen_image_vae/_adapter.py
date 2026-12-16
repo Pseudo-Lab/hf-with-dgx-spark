@@ -1,5 +1,8 @@
 """Inference adapter for Diffusers VAEs. No global model patches."""
 
+from copy import deepcopy
+from types import ModuleType
+
 import torch
 from torch import nn
 
@@ -15,6 +18,20 @@ class VAEAdapter(nn.Module):
         self.kernel = kernel
         self.training = vae.training
 
+    def __deepcopy__(self, memo):
+        clone = type(self).__new__(type(self))
+        memo[id(self)] = clone
+        if isinstance(self.kernel, ModuleType):
+            memo[id(self.kernel)] = self.kernel
+        clone.__setstate__(deepcopy(self.__getstate__(), memo))
+        return clone
+
+    def __setattr__(self, name, value):
+        if name in ("use_tiling", "use_slicing"):
+            setattr(self.original, name, value)
+        else:
+            super().__setattr__(name, value)
+
     def __getattr__(self, name):
         try:
             return super().__getattr__(name)
@@ -28,10 +45,12 @@ class VAEAdapter(nn.Module):
 
     def _can_run(self, operation, tensor):
         vae = self.original
-        return (not vae.training and not torch.is_grad_enabled()
-                and not torch.is_autocast_enabled("cuda")
-                and not getattr(vae, "use_tiling", False) and not getattr(vae, "use_slicing", False)
-                and not hasattr(vae, "_hf_hook") and self.supports(operation, tensor))
+        return (
+            not torch.is_grad_enabled()
+            and not hasattr(vae, "_hf_hook")
+            and _image.inference_enabled(vae)
+            and self.supports(operation, tensor)
+        )
 
     def _dispatch(self, operation, tensor, return_dict, args, kwargs):
         vae = self.original
@@ -52,17 +71,7 @@ class VAEAdapter(nn.Module):
 
 class QwenImageAdapter(VAEAdapter):
     def supports(self, operation, tensor):
-        vae = self.original
-        weight = vae.quant_conv.weight
-        if not (tensor.is_cuda and tensor.device == weight.device and tensor.dtype == weight.dtype
-                and tensor.dtype in (torch.float16, torch.bfloat16)
-                and tensor.ndim == 5 and tensor.shape[2] == 1 and min(tensor.shape) > 0
-                and vae.config.z_dim == 16 and vae.spatial_compression_ratio == 8
-                and vae.config.input_channels == 3 and not vae.config.attn_scales):
-            return False
-        if operation == "encode":
-            return tensor.shape[1] == 3 and tensor.shape[-2] % 8 == tensor.shape[-1] % 8 == 0
-        return tensor.shape[1] == 16
+        return _image.input_error(self.original, tensor, operation) is None
 
     def forward(self, sample, sample_posterior=False, return_dict=True, generator=None):
         if not self._can_run("encode", sample):

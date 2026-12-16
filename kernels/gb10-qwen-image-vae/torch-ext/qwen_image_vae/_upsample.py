@@ -80,7 +80,6 @@ def _upsample2x_pixels_kernel(
     stride_x_batch,
     stride_x_height,
     stride_x_width,
-    PADDED: tl.constexpr,
     BLOCK_W: tl.constexpr,
     BLOCK_C: tl.constexpr,
 ):
@@ -92,44 +91,31 @@ def _upsample2x_pixels_kernel(
     pid = tl.program_id(0).to(tl.int64)
     width_block = pid % width_blocks
     rest = pid // width_blocks
-    rows = height + PADDED
-    in_height = rest % rows
-    batch = rest // rows
+    in_height = rest % height
+    batch = rest // height
     cols = width_block * BLOCK_W + tl.arange(0, BLOCK_W)
     x_row = batch * stride_x_batch + in_height * stride_x_height
-    out_row_stride = (2 * (width + PADDED)).to(tl.int64) * channels
-    top = 2 * in_height + PADDED
-    left = 2 * cols + PADDED
-    bottom = top + 1
-    right = left + 1
-    if PADDED:
-        top = tl.where(in_height == height, 0, top)
-        bottom = tl.where(in_height == height, 2 * height + 1, bottom)
-        left = tl.where(cols == width, 0, left)
-        right = tl.where(cols == width, 2 * width + 1, right)
-    batch_offset = batch * 2 * rows * out_row_stride
+    out_row_stride = (2 * width).to(tl.int64) * channels
+    top = 2 * in_height
+    left = 2 * cols
+    batch_offset = batch * 2 * height * out_row_stride
     for c0 in range(0, channels, BLOCK_C):
         chans = c0 + tl.arange(0, BLOCK_C)
-        mask = (cols < width + PADDED)[:, None] & (chans < channels)[None, :]
-        load_mask = mask
-        if PADDED:
-            load_mask = (in_height < height) & (cols < width)[:, None] & (chans < channels)[None, :]
-        values = tl.load(x_ptr + (x_row + cols[:, None] * stride_x_width + chans[None, :]), mask=load_mask, other=0)
+        mask = (cols < width)[:, None] & (chans < channels)[None, :]
+        values = tl.load(x_ptr + (x_row + cols[:, None] * stride_x_width + chans[None, :]), mask=mask, other=0)
         first = batch_offset + top * out_row_stride + left[:, None] * channels + chans[None, :]
-        dx = (right - left)[:, None] * channels
-        dy = (bottom - top) * out_row_stride
         tl.store(out_ptr + first, values, mask=mask)
-        tl.store(out_ptr + first + dx, values, mask=mask)
-        tl.store(out_ptr + first + dy, values, mask=mask)
-        tl.store(out_ptr + first + dy + dx, values, mask=mask)
+        tl.store(out_ptr + first + channels, values, mask=mask)
+        tl.store(out_ptr + first + out_row_stride, values, mask=mask)
+        tl.store(out_ptr + first + out_row_stride + channels, values, mask=mask)
 
 
-def _launch_pixel_upsample(x: torch.Tensor, out: torch.Tensor, *, padded: bool) -> None:
+def _launch_pixel_upsample(x: torch.Tensor, out: torch.Tensor) -> None:
     batch, channels, height, width = x.shape
     block_c = min(triton.next_power_of_2(channels), _MAX_BLOCK_C)
     block_w = max(1, _TILE_ELEMENTS // block_c)
-    width_blocks = triton.cdiv(width + padded, block_w)
-    grid = (batch * (height + padded) * width_blocks,)
+    width_blocks = triton.cdiv(width, block_w)
+    grid = (batch * height * width_blocks,)
     with torch.get_device_module().device(x.device):
         _upsample2x_pixels_kernel[grid](
             x,
@@ -141,7 +127,6 @@ def _launch_pixel_upsample(x: torch.Tensor, out: torch.Tensor, *, padded: bool) 
             x.stride(0),
             x.stride(2),
             x.stride(3),
-            PADDED=padded,
             BLOCK_W=block_w,
             BLOCK_C=block_c,
             num_warps=_NUM_WARPS,
@@ -194,7 +179,7 @@ def upsample_nearest_2x(x: torch.Tensor) -> torch.Tensor | None:
 
     if channels_last and channels > 1 and x.is_contiguous(memory_format=torch.channels_last):
         out = torch.empty(out_shape, device=x.device, dtype=x.dtype, memory_format=torch.channels_last)
-        _launch_pixel_upsample(x, out, padded=False)
+        _launch_pixel_upsample(x, out)
         return out
 
     return None

@@ -16,22 +16,41 @@ from . import _upsample as up
 from ._utils import suggests_channels_last
 
 
-def _validate(vae, x, channels):
+def inference_enabled(vae):
+    return not (
+        vae.training
+        or getattr(vae, "use_tiling", False)
+        or getattr(vae, "use_slicing", False)
+        or torch.is_autocast_enabled("cuda")
+    )
+
+
+def input_error(vae, x, operation):
+    channels = 3 if operation == "encode" else 16
     if x.ndim != 5 or x.shape[2] != 1:
-        raise ValueError("Expected [B, C, T, H, W] with T=1 for independent images")
+        return "Expected [B, C, T, H, W] with T=1 for independent images"
     if x.shape[1] != channels or min(x.shape) < 1:
-        raise ValueError(f"Expected a nonempty tensor with {channels} channels")
+        return f"Expected a nonempty tensor with {channels} channels"
     if type(vae) is not AutoencoderKLQwenImage or vae.config.z_dim != 16 or vae.spatial_compression_ratio != 8:
-        raise ValueError("Expected the 16-channel Qwen-Image VAE with 8x spatial compression")
+        return "Expected the 16-channel Qwen-Image VAE with 8x spatial compression"
     if vae.config.attn_scales or vae.config.input_channels != 3:
-        raise ValueError("Expected the standard RGB Qwen-Image VAE without extra attention layers")
-    if vae.training or vae.use_tiling or vae.use_slicing or torch.is_autocast_enabled("cuda"):
-        raise ValueError("Use eval mode with tiling, slicing and autocast disabled")
+        return "Expected the standard RGB Qwen-Image VAE without extra attention layers"
     weight = vae.quant_conv.weight
     if not x.is_cuda or x.device != weight.device or x.dtype != weight.dtype:
-        raise ValueError("Input and VAE must use the same CUDA device and dtype")
+        return "Input and VAE must use the same CUDA device and dtype"
     if x.dtype not in (torch.bfloat16, torch.float16):
-        raise ValueError("Expected BF16 or FP16")
+        return "Expected BF16 or FP16"
+    if operation == "encode" and (x.shape[-2] % 8 or x.shape[-1] % 8):
+        return "Pixel height and width must be multiples of 8"
+    return None
+
+
+def _validate(vae, x, operation):
+    reason = input_error(vae, x, operation)
+    if reason is not None:
+        raise ValueError(reason)
+    if not inference_enabled(vae):
+        raise ValueError("Use eval mode with tiling, slicing and autocast disabled")
 
 
 def _spatial(layer, x):
@@ -56,7 +75,7 @@ def _pointwise(layer, x, bias):
 def _full_conv(layer, x, bias, *, spatial):
     weight = layer.weight.contiguous(memory_format=torch.channels_last_3d)
     if spatial:
-        padded = dm.cat_pad_5d(x, None, layer._padding)
+        padded = dm.pad_single_frame(x, layer._padding)
         if padded is None:
             padded = F.pad(x, layer._padding)
         padding = 0
@@ -155,9 +174,7 @@ def _encode_spatial(vae, pixels):
 @torch.no_grad()
 def encode_image(vae, pixels, return_dict=True):
     """Encode [B,3,1,H,W] to the full Qwen-Image posterior without temporal history."""
-    _validate(vae, pixels, 3)
-    if pixels.shape[-2] % 8 or pixels.shape[-1] % 8:
-        raise ValueError("Pixel height and width must be multiples of 8")
+    _validate(vae, pixels, "encode")
     moments = _encode_spatial(vae, pixels)
     posterior = DiagonalGaussianDistribution(moments)
     return AutoencoderKLOutput(latent_dist=posterior) if return_dict else (posterior,)
@@ -182,7 +199,7 @@ def _decode_spatial(vae, latents):
 @torch.no_grad()
 def decode_image(vae, latents, return_dict=True):
     """Decode [B,16,1,h,w] into clamped RGB pixels without temporal history."""
-    _validate(vae, latents, 16)
+    _validate(vae, latents, "decode")
     x = _decode_spatial(vae, latents)
     out = x.clamp(-1, 1)
     return DecoderOutput(sample=out) if return_dict else (out,)

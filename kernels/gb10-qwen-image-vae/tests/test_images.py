@@ -52,6 +52,58 @@ class ImageVAETest(unittest.TestCase):
                 actual = wrapped(x, sample_posterior=True, generator=generator.manual_seed(42))
                 torch.testing.assert_close(actual.sample, sampled)
 
+    @torch.inference_mode()
+    def test_adapter_flags(self):
+        wrapped = self.kernel.kernelize_vae(self.vae.bfloat16())
+        x = torch.randn(1, 3, 1, 32, 40, device="cuda", dtype=self.vae.dtype)
+        for flag in ("use_tiling", "use_slicing"):
+            with self.subTest(flag=flag), patch.object(self.vae, "encode") as encode:
+                setattr(wrapped, flag, True)
+                self.assertTrue(getattr(self.vae, flag))
+                self.assertIs(wrapped.encode(x), encode.return_value)
+                setattr(self.vae, flag, False)
+                self.assertFalse(getattr(wrapped, flag))
+
+    def test_adapter_copy(self):
+        wrapped = self.kernel.kernelize_vae(self.vae)
+        cloned = copy.deepcopy(wrapped)
+        self.assertIs(cloned.kernel, wrapped.kernel)
+        self.assertIsNot(cloned.original, self.vae)
+        self.assertNotEqual(next(cloned.parameters()).data_ptr(), next(wrapped.parameters()).data_ptr())
+        cloned.use_slicing = True
+        self.assertFalse(wrapped.use_slicing)
+
+    @torch.inference_mode()
+    def test_fullgraph(self):
+        vae = self.kernel.kernelize_vae(copy.deepcopy(self.vae).bfloat16())
+        pixels = torch.randn(1, 3, 1, 56, 104, device="cuda", dtype=vae.dtype)
+        latents = torch.randn(1, 16, 1, 7, 13, device="cuda", dtype=vae.dtype)
+
+        def run(x, z):
+            return vae.encode(x).latent_dist.parameters, vae.decode(z).sample
+
+        reference = (
+            self.vae.encode(pixels.float()).latent_dist.parameters,
+            self.vae.decode(latents.float()).sample,
+        )
+        baseline = (
+            vae.original.encode(pixels).latent_dist.parameters,
+            vae.original.decode(latents).sample,
+        )
+        actual = torch.compile(run, fullgraph=True, dynamic=False)(pixels, latents)
+        for output, eager, target in zip(actual, baseline, reference):
+            self.assertEqual(output.shape, eager.shape)
+            self.assertEqual(output.dtype, eager.dtype)
+            self.assertTrue(torch.isfinite(output).all())
+            self.assert_reference_error(output, eager, target)
+
+    def assert_reference_error(self, actual, expected, target):
+        # Compare each implementation to the same FP32 model on the same rounded input.
+        # The 25% margin on the reference RMSE is an empirical regression check.
+        baseline = (expected.float() - target).square().mean().sqrt()
+        error = (actual.float() - target).square().mean().sqrt()
+        self.assertLessEqual(error.item(), 1.25 * baseline.item())
+
     def test_adapter_fallback(self):
         vae = self.vae.bfloat16()
         wrapped = self.kernel.kernelize_vae(vae)
@@ -94,11 +146,7 @@ class ImageVAETest(unittest.TestCase):
                     self.assertEqual(actual.shape, expected.shape)
                     self.assertEqual(actual.dtype, dtype)
                     self.assertTrue(torch.isfinite(actual).all())
-                    # Compare each implementation to the same FP32 model on the same rounded input.
-                    # The 25% margin on the reference RMSE is an empirical regression check.
-                    baseline = (expected.float() - target).square().mean().sqrt()
-                    error = (actual.float() - target).square().mean().sqrt()
-                    self.assertLessEqual(error.item(), 1.25 * baseline.item())
+                    self.assert_reference_error(actual, expected, target)
 
 
 if __name__ == "__main__":
