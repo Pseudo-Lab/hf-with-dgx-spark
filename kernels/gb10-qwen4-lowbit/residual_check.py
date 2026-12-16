@@ -4,77 +4,151 @@ import argparse
 import csv
 import io
 import math
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
+import budgets
 import cyclic_check as cyclic
 import evidence as ev
+import footprint
 import retrieval_check
 
 OUT = ev.OUT.parent / "residual"
 PRIOR = ev.OUT.parent / "ring-pairs" / "sample.json"
 ARCHIVE = "ae719d5a32fa3f36755d517ff6a089eb862b8196e3cff8ce10ed13ac5a2d9f88"
-SOURCES = cyclic.SOURCES | {"residual_run.py", "residual_check.py", "study.py"}
-CANDIDATES = (
-    ("sign", 1, False, False),
-    ("walsh", 16, False, False),
-    ("full", 16, False, True),
-    ("walsh24", 16, True, False),
-    ("trim", 16, True, True),
-)
-NAMES = ("base", "direct", *(c[0] for c in CANDIDATES))
-PAIRS = (
-    ("base", "sign"),
-    ("sign", "walsh"),
-    ("walsh", "full"),
-    ("base", "walsh24"),
-    ("walsh24", "trim"),
-    ("direct", "full"),
-    ("direct", "trim"),
-)
-SOURCES_BY_PATH = {
-    "base": "base",
-    "direct": "direct",
-    "triton": "full",
-    "rust": "full",
-    "triton24": "trim",
-    "rust24": "trim",
+SOURCES = cyclic.SOURCES | {
+    "residual_run.py",
+    "residual_check.py",
+    "study.py",
 }
-METHODS = tuple(SOURCES_BY_PATH)
-ORDER = tuple(p for i in range(len(METHODS)) for p in METHODS[i:] + METHODS[:i])
-ORDER += ORDER[::-1]
+
+
+@dataclass(frozen=True)
+class Protocol:
+    # name, number of bases, representation, second fit proposal
+    candidates: tuple
+    pairs: tuple
+    # representation, Triton output, Rust output (same compressed object)
+    timed: tuple
+    tiles: dict
+
+    @property
+    def sources(self):
+        return SOURCES | {"budgets.py", "footprint.py"} if self is PARITY else SOURCES
+
+    @property
+    def names(self):
+        return ("base", "direct", *(c[0] for c in self.candidates))
+
+    @property
+    def paths(self):
+        paths = {"base": "base", "direct": "direct"}
+        for name, jit, rust in self.timed:
+            paths[jit] = paths[rust] = name
+        return paths
+
+    @property
+    def order(self):
+        methods = tuple(self.paths)
+        forward = tuple(
+            p for i in range(len(methods)) for p in methods[i:] + methods[:i]
+        )
+        return forward + forward[::-1]
+
+    def layout(self, part, bits):
+        return {jit: list(self.tiles[part, bits, name]) for name, jit, _ in self.timed}
+
+    def sizes(self, bits, m, k):
+        n = m * k
+        base = n * bits // 8 + n // 64 + k * 2 + (64 << (2 * bits))
+        direct = n * (bits + 1) // 8 + n // 32 + k * 2 + (4096 if bits == 2 else 0)
+        extra = {"plain": 18, "trim": 13, "e4": 13, "h16": 12}
+        return {
+            "base": base,
+            "direct": direct,
+            **{
+                name: base + n // 128 * extra[fmt]
+                for name, _, fmt, _ in self.candidates
+            },
+        }
+
+    def fixed_bytes(self, method):
+        # One dictionary shared by all experts, independent of widths.
+        return (
+            4096
+            if any(
+                name == method and fmt == "h16" for name, _, fmt, _ in self.candidates
+            )
+            else 0
+        )
+
+
 # Per-layout geometry fixed on a development sample before collecting times.
-TRITON = {
-    ("gate_up", 2, False): (4, 256, 4),
-    ("gate_up", 3, False): (8, 256, 4),
-    ("down", 2, False): (4, 256, 4),
-    ("down", 3, False): (8, 256, 8),
-    ("gate_up", 2, True): (4, 128, 1),
-    ("gate_up", 3, True): (4, 256, 4),
-    ("down", 2, True): (4, 128, 1),
-    ("down", 3, True): (8, 256, 4),
-}
+SIGNS = Protocol(
+    candidates=(
+        ("sign", 1, "plain", False),
+        ("walsh", 16, "plain", False),
+        ("full", 16, "plain", True),
+        ("walsh24", 16, "trim", False),
+        ("trim", 16, "trim", True),
+    ),
+    pairs=(
+        ("base", "sign"),
+        ("sign", "walsh"),
+        ("walsh", "full"),
+        ("base", "walsh24"),
+        ("walsh24", "trim"),
+        ("direct", "full"),
+        ("direct", "trim"),
+    ),
+    timed=(("full", "triton", "rust"), ("trim", "triton24", "rust24")),
+    tiles={
+        ("gate_up", 2, "full"): (4, 256, 4),
+        ("gate_up", 3, "full"): (8, 256, 4),
+        ("down", 2, "full"): (4, 256, 4),
+        ("down", 3, "full"): (8, 256, 8),
+        ("gate_up", 2, "trim"): (4, 128, 1),
+        ("gate_up", 3, "trim"): (4, 256, 4),
+        ("down", 2, "trim"): (4, 128, 1),
+        ("down", 3, "trim"): (8, 256, 4),
+    },
+)
 
-
-def sizes(bits, m, k):
-    n = m * k
-    base = n * bits // 8 + n // 64 + k * 2 + (64 << (2 * bits))
-    direct = n * (bits + 1) // 8 + n // 32 + k * 2 + (4096 if bits == 2 else 0)
-    return {
-        "base": base,
-        "direct": direct,
-        **{
-            name: base + n // 128 * (13 if trim else 18)
-            for name, _, trim, _ in CANDIDATES
-        },
-    }
+PARITY = Protocol(
+    candidates=(
+        ("e4initial", 16, "e4", False),
+        ("e4", 16, "e4", True),
+        ("h16initial", 16, "h16", False),
+        ("h16", 16, "h16", True),
+    ),
+    pairs=(
+        ("base", "e4initial"),
+        ("e4initial", "e4"),
+        ("base", "h16initial"),
+        ("h16initial", "h16"),
+        ("direct", "e4"),
+        ("direct", "h16"),
+    ),
+    timed=(("e4", "triton_e4", "rust_e4"), ("h16", "triton_h16", "rust_h16")),
+    tiles={
+        ("gate_up", 2, "e4"): (4, 128, 1),
+        ("gate_up", 3, "e4"): (4, 256, 4),
+        ("down", 2, "e4"): (8, 256, 8),
+        ("down", 3, "e4"): (8, 256, 4),
+        ("gate_up", 2, "h16"): (4, 256, 4),
+        ("gate_up", 3, "h16"): (4, 256, 4),
+        ("down", 2, "h16"): (8, 256, 8),
+        ("down", 3, "h16"): (16, 256, 4),
+    },
+)
 
 
 def count(x):
     return type(x) is int and x >= 0
 
 
-def sample(row, frozen, m, k):
+def sample(row, frozen, m, k, protocol=SIGNS):
     for key in (
         "layer",
         "expert",
@@ -95,7 +169,7 @@ def sample(row, frozen, m, k):
     )
     ev.sha(row["prior"])
     values = row["methods"]
-    ev.check(set(values) == set(NAMES), "Missing method")
+    ev.check(set(values) == set(protocol.names), "Missing method")
     base = values["base"]
     ev.check(
         base["bytes"] == frozen["bytes"]
@@ -104,7 +178,7 @@ def sample(row, frozen, m, k):
         and all(base[k] == frozen[k][-1] for k in ("sse", "weighted_sse")),
         "Changed cyclic decoder or error objective",
     )
-    required = sizes(row["bits"], m, k)
+    required = protocol.sizes(row["bits"], m, k)
     groups = m * k // 128
     for name, stats in values.items():
         ev.check(
@@ -132,13 +206,20 @@ def sample(row, frozen, m, k):
         )
         for key in ("code", "tag"):
             ev.sha(stats[key])
-    ev.check(set(row["eager"]) == set(METHODS), "Missing eager path")
-    for path, name in SOURCES_BY_PATH.items():
+        if protocol.fixed_bytes(name):
+            ev.check(
+                stats["tag"]
+                == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "Unexpected H16 side tags",
+            )
+    ev.check(set(row["eager"]) == set(protocol.paths), "Missing eager path")
+    for path, name in protocol.paths.items():
         ev.check(row["eager"][path] == values[name]["decoded"], "Wrong eager decoder")
     ev.check(
-        set(row["panels"]) == {f"{a}-{b}" for a, b in PAIRS}, "Missing panel comparison"
+        set(row["panels"]) == {f"{a}-{b}" for a, b in protocol.pairs},
+        "Missing panel comparison",
     )
-    for a, b in PAIRS:
+    for a, b in protocol.pairs:
         wins, ties, losses = row["panels"][f"{a}-{b}"]
         x = values[a]["weighted_sse"]
         y = values[b]["weighted_sse"]
@@ -153,12 +234,9 @@ def sample(row, frozen, m, k):
         )
 
 
-def validate_stream(stream, part, bits, rows):
+def validate_stream(stream, part, bits, rows, protocol=SIGNS):
     name, m, k = part
-    layout = {
-        method: list(TRITON[name, bits, trim])
-        for method, trim in (("triton", False), ("triton24", True))
-    }
+    layout = protocol.layout(name, bits)
     ev.check(
         stream["part"] == name
         and stream["bits"] == bits
@@ -169,18 +247,20 @@ def validate_stream(stream, part, bits, rows):
     )
     matching = [r for r in rows if r["part"] == name and r["bits"] == bits]
     ev.check([r["layer"] for r in matching] == list(range(40)), "Incomplete stream")
-    gold = {key: [r["eager"][key] for r in matching] for key in METHODS}
+    gold = {key: [r["eager"][key] for r in matching] for key in protocol.paths}
     ev.check(stream["initial"] == gold == stream["final"], "Changed graph output")
     records = stream["us"]
     ev.check(
-        tuple(key for key, t in records) == ORDER
+        tuple(key for key, t in records) == protocol.order
         and all(ev.finite(t) and t > 0 for _, t in records),
         "Missing or reordered graph timing pairs",
     )
-    times = {key: [t for method, t in records if key == method] for key in METHODS}
+    times = {
+        key: [t for method, t in records if key == method] for key in protocol.paths
+    }
     durations = {key: median(values) for key, values in times.items()}
     out = []
-    for variant, a, b in [("full", "triton", "rust"), ("trim", "triton24", "rust24")]:
+    for variant, a, b in protocol.timed:
         ratios = [x / y for x, y in zip(times[a], times[b], strict=True)]
         out.append(
             {
@@ -200,14 +280,14 @@ def validate_stream(stream, part, bits, rows):
     return out
 
 
-def grouped(rows):
+def grouped(rows, protocol=SIGNS):
     for bits in (2, 3):
         for part in ("gate_up", "down", "all"):
             take = [r for r in rows if r["bits"] == bits and part in (r["part"], "all")]
             n = sum(r["values"] for r in take)
-            for method in NAMES:
+            for method in protocol.names:
                 comps = [r["methods"][method] for r in take]
-                total = sum(a["bytes"] for a in comps)
+                total = sum(a["bytes"] for a in comps) + protocol.fixed_bytes(method)
                 item = {
                     "bits": bits,
                     "part": part,
@@ -242,9 +322,89 @@ def table(rows):
     return out.getvalue()
 
 
-def tables(data, records, prior, *, git):
+def paired(rows, control):
+    """Require identical inputs, original estimates and decoded comparisons."""
+    for new, old in zip(rows, control, strict=True):
+        ev.check(
+            all(
+                new[k] == old[k]
+                for k in (
+                    "layer",
+                    "part",
+                    "bits",
+                    "prior",
+                    "input_sha256",
+                    "stable_sha256",
+                )
+            )
+            and all(new["methods"][k] == old["methods"][k] for k in ("base", "direct")),
+            "Unmatched sign and parity runs",
+        )
+    for bits in (2, 3):
+        for part in ("gate_up", "down", "all"):
+            take = [
+                (c, r)
+                for c, r in zip(control, rows, strict=True)
+                if r["bits"] == bits and part in ("all", r["part"])
+            ]
+            for a, b in (
+                ("trim", "e4"),
+                ("trim", "h16"),
+                ("full", "e4"),
+                ("full", "h16"),
+                ("e4", "h16"),
+            ):
+                x = [(r if a == "e4" else c)["methods"][a] for c, r in take]
+                y = [r["methods"][b] for c, r in take]
+                ratio = {}
+                for key in ("weighted_sse", "sse"):
+                    ratio[key + "_ratio"] = math.fsum(i[key] for i in y) / math.fsum(
+                        i[key] for i in x
+                    )
+                    ratio[key + "_wins"] = sum(
+                        i[key] < j[key] for i, j in zip(y, x, strict=True)
+                    )
+                yield {
+                    "bits": bits,
+                    "part": part,
+                    "control": a,
+                    "test": b,
+                    "matrices": len(x),
+                    "saved_bytes": sum(i["bytes"] for i in x)
+                    - sum(i["bytes"] for i in y)
+                    - PARITY.fixed_bytes(b),
+                    **ratio,
+                }
+
+
+def capacity():
+    for bits in (2, 3):
+        for e4, h16 in ((0, 0), (120, 0), (112, 0), (0, 120), (26, 94), (0, 105)):
+            stats = budgets.parity_storage(bits, e4, h16)
+            stats["resident_text_bytes"] = (
+                stats["resident_model_bytes"] - 2 * footprint.VISION
+            )
+            stats["resident_text_bpw"] = (
+                8 * stats["resident_text_bytes"] / footprint.TEXT
+            )
+            yield dict(
+                bits=bits,
+                e4=e4,
+                h16=h16,
+                unrefined=120 - e4 - h16,
+                **stats,
+                margin_bytes=(bits + 1) * budgets.PARAMETERS // 8
+                - stats["resident_model_bytes"],
+            )
+
+
+def tables(data, records, prior, *, git, protocol=SIGNS, control=OUT):
     retrieval_check.provenance(
-        data, ev.read(records / "reference.json"), SOURCES, git, builds=(ev.HERE,)
+        data,
+        ev.read(records / "reference.json"),
+        protocol.sources,
+        git,
+        builds=(ev.HERE,),
     )
     frozen = ev.read(prior)
     ev.check(
@@ -257,7 +417,7 @@ def tables(data, records, prior, *, git):
     cyclic.validate(frozen["rows"])
     for row, old in zip(rows, frozen["rows"], strict=True):
         _, m, k = cyclic.PARTS[int(old["part"] == "down")]
-        sample(row, old, m, k)
+        sample(row, old, m, k, protocol)
     for a, b in zip(rows[::2], rows[1::2], strict=True):
         ev.check(a["prior"] == b["prior"], "Unpaired channel priors")
     times = []
@@ -266,20 +426,35 @@ def tables(data, records, prior, *, git):
         ((part, b) for part in cyclic.PARTS for b in (2, 3)),
         strict=True,
     ):
-        times.extend(validate_stream(r, part, bits, rows))
-    return {"summary": table(list(grouped(rows))), "times": table(times)}
+        times.extend(validate_stream(r, part, bits, rows, protocol))
+    results = {"summary": table(list(grouped(rows, protocol))), "times": table(times)}
+    if protocol is PARITY:
+        previous = ev.read(control / "sample.json")
+        tables(previous, records, prior, git=git)
+        results["pairs"] = table(list(paired(rows, previous["rows"])))
+        results["capacity"] = table(list(capacity()))
+    return results
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
+    p.add_argument("folder", type=Path, nargs="?")
+    p.add_argument("--control", type=Path, default=OUT)
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--prior", type=Path, default=PRIOR)
     p.add_argument("--git", action="store_true")
+    p.add_argument("--parity", action="store_true")
     p.add_argument("--write", action="store_true")
     args = p.parse_args()
+    if args.folder is None:
+        args.folder = OUT.parent / "parity" if args.parity else OUT
     computed = tables(
-        ev.read(args.folder / "sample.json"), args.records, args.prior, git=args.git
+        ev.read(args.folder / "sample.json"),
+        args.records,
+        args.prior,
+        git=args.git,
+        control=args.control,
+        protocol=PARITY if args.parity else SIGNS,
     )
     for name, body in computed.items():
         path = args.folder / (name + ".csv")

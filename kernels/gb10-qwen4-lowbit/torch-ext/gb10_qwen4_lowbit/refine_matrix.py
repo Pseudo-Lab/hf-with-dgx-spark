@@ -38,6 +38,46 @@ def _signs(code, diag, mode, j, TRIM: tl.constexpr):
     return tl.where(mode == 0, value, (1 - 2 * flip) * (size - 2 * bits)).to(tl.float32)
 
 
+# Trim keeps 24 signs per 32. E4 regenerates the other eight by parity.
+# H16 stores 22 bits per 32 signs and a tag inside the last word.
+PLAIN = tl.constexpr(0)
+TRIMMED = tl.constexpr(1)
+E4 = tl.constexpr(2)
+H16 = tl.constexpr(3)
+
+
+@triton.jit
+def _even4(code):
+    x = code.to(tl.uint32)
+    a = (x & 0xFFF) | ((x & 0xFFF000) << 4)
+    b = (a & 0x003F003F) | ((a & 0x0FC00FC0) << 2)
+    c = (b & 0x07070707) | ((b & 0x38383838) << 1)
+    return (c | (((c << 1) ^ (c << 2) ^ (c << 3)) & 0x88888888)).to(tl.int32)
+
+
+@triton.jit
+def _compact(Code, Side, group, j, valid, FORMAT: tl.constexpr):
+    start = group * 3
+    a = tl.load(Code + start, mask=valid, other=0)
+    b = tl.load(Code + start + 1, mask=valid, other=0)
+    c = tl.load(Code + start + 2, mask=valid, other=0)
+    if FORMAT == H16:
+        d = ((a >> 22) & 1023) | (((b >> 22) & 1023) << 10) | (((c >> 22) & 3) << 20)
+        tag = (c >> 24) & 255
+    else:
+        d = ((a >> 24) & 255) | (((b >> 24) & 255) << 8) | (((c >> 24) & 255) << 16)
+        tag = tl.load(Side + group, mask=valid, other=0).to(tl.int32)
+    v = tl.where(j == 0, a, tl.where(j == 1, b, tl.where(j == 2, c, d)))
+    if FORMAT == H16:
+        lo = tl.load(Side + (v & 2047)).to(tl.int32)
+        hi = tl.load(Side + ((v >> 11) & 2047)).to(tl.int32)
+        return (lo & 65535) | (hi << 16), tag
+    elif FORMAT == E4:
+        return _even4(v), tag
+    else:
+        return v & 0xFFFFFF, tag
+
+
 @triton.jit
 def decode(
     Low,
@@ -57,6 +97,7 @@ def decode(
     B: tl.constexpr,
     R: tl.constexpr,
     N: tl.constexpr,
+    FORMAT: tl.constexpr,
 ):
     base = tc_matrix.decode(
         Low,
@@ -79,10 +120,9 @@ def decode(
     )
     col = tile * N + tl.arange(0, N)
     idx = (e * M + row)[:, None]
-    tag = tl.load(
-        Tag + idx * (K // 128) + (col // 128)[None, :], mask=valid, other=0
-    ).to(tl.int32)
-    if Tag.dtype.element_ty == tl.uint8:
+    group = idx * (K // 128) + (col // 128)[None, :]
+    if FORMAT != PLAIN:
+        code, tag = _compact(Code, Tag, group, (col // 32 % 4)[None, :], valid, FORMAT)
         mode = tag & 15
         step = tl.abs(
             tl.load(
@@ -93,16 +133,8 @@ def decode(
         gain = (
             step * tl.where(mode == 0, 8.0 * alpha, alpha) * (tag >> 4).to(tl.float32)
         )
-        start = (idx * (K // 128) + (col // 128)[None, :]) * 3
-        a = tl.load(Code + start, mask=valid, other=0)
-        b = tl.load(Code + start + 1, mask=valid, other=0)
-        c = tl.load(Code + start + 2, mask=valid, other=0)
-        d = ((a >> 24) & 255) | (((b >> 24) & 255) << 8) | (((c >> 24) & 255) << 16)
-        j = (col // 32 % 4)[None, :]
-        code = (
-            tl.where(j == 0, a, tl.where(j == 1, b, tl.where(j == 2, c, d))) & 0xFFFFFF
-        )
     else:
+        tag = tl.load(Tag + group, mask=valid, other=0).to(tl.int32)
         mode = (tag & 7) | ((tag >> 12) & 8)
         gain = (tag & 0x7FF8).to(tl.uint16).to(tl.float16, bitcast=True).to(tl.float32)
         code = tl.load(
@@ -110,10 +142,7 @@ def decode(
         )
     diag = tl.load(Diagonals + mode)
     factors = tl.load(Column + e * K + col, mask=valid, other=0.0).to(tl.float32)
-    unit = (
-        _signs(code, diag, mode, col % 32, Tag.dtype.element_ty == tl.uint8)
-        * factors[None, :]
-    )
+    unit = _signs(code, diag, mode, col % 32, FORMAT == TRIMMED) * factors[None, :]
     # Disallow fusion across the two specified scale and sum operations.
     value = tl.inline_asm_elementwise(
         "{ .reg .f32 s; mul.rn.f32 s, $1, $2; add.rn.f32 $0, $3, s; }",
@@ -142,6 +171,7 @@ def _restore(
     B: tl.constexpr,
     R: tl.constexpr,
     N: tl.constexpr,
+    FORMAT: tl.constexpr,
 ):
     e = tl.program_id(1)
     row = tl.program_id(0) // (K // N) * R + tl.arange(0, R)
@@ -164,6 +194,7 @@ def _restore(
         B,
         R,
         N,
+        FORMAT,
     )
     col = tile * N + tl.arange(0, N)
     tl.store(Output + (e * M + row)[:, None] * K + col[None, :], value)
@@ -172,6 +203,10 @@ def _restore(
 @torch.no_grad()
 def restore(w, *, rows=8, width=128, warps=4):
     """Use a single launch, with no intermediate full-size matrix."""
+    from . import parity, refine
+
+    if type(w) not in (parity.Coded, refine.Refined):
+        raise TypeError("Expected residual weights")
     n, m, k = w._check()
     b = w.base
     if (
@@ -184,6 +219,13 @@ def restore(w, *, rows=8, width=128, warps=4):
         or warps not in (1, 2, 4, 8)
     ):
         raise ValueError("Unexpected residual launch")
+    side = w.tag
+    if type(w) is parity.Coded:
+        fmt = H16 if w.scheme == "h16" else E4
+        if fmt == H16:
+            side = parity._book(b.low.device)
+    else:
+        fmt = TRIMMED if w.trim else PLAIN
     out = torch.empty(b.shape, dtype=torch.bfloat16, device=b.low.device)
     _restore[(m // rows * (k // width), n)](
         b.low,
@@ -192,14 +234,15 @@ def restore(w, *, rows=8, width=128, warps=4):
         b.bias.view(torch.int32),
         b.column,
         w.code,
-        w.tag,
-        w.diagonals,
+        side,
+        refine._diagonals(b.low.device),
         out,
         m,
         k,
         b.bits,
         rows,
         width,
+        fmt.value,
         num_warps=warps,
     )
     return out

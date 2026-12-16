@@ -26,23 +26,23 @@ def compare(gold, actual):
     return digest(actual)
 
 
-def operators(ops, alt, part, bits):
-    def decoder(z):
-        r, w, u = check.TRITON[(part, bits, z.trim)]
+def operators(ops, alt, part, bits, protocol):
+    def decoder(z, name):
+        r, w, u = protocol.tiles[part, bits, name]
         return alt.restore(z, rows=r, width=w, warps=u)
 
-    return {
+    fns = {
         "base": lambda a: ops.unpack(a["base"]),
         "direct": lambda a: ops.unpack(a["direct"]),
-        "triton": lambda a: decoder(a["full"]),
-        "rust": lambda a: a["full"].restore(),
-        "triton24": lambda a: decoder(a["trim"]),
-        "rust24": lambda a: a["trim"].restore(),
     }
+    for name, jit, rust in protocol.timed:
+        fns[jit] = lambda a, n=name: decoder(a[n], n)
+        fns[rust] = lambda a, n=name: a[n].restore()
+    return fns
 
 
-def measure(x, p, bits, modules, part):
-    api, ref, ops, alt = modules
+def measure(x, p, bits, modules, part, protocol):
+    api, ref, ops, alt, parity = modules
     base = api.trellis.pack(
         x, bits, 128, p, signed_scales=True, cyclic=True, closed_search=True
     )
@@ -52,8 +52,15 @@ def measure(x, p, bits, modules, part):
         else api.pack(x, 4, group=128, prior=p)
     )
     values = {"base": base, "direct": direct}
-    for key, modes, trim, adjust in check.CANDIDATES:
-        values[key] = ref.refine(x, base, p, modes=modes, trim=trim, adjust=adjust)
+    for key, modes, fmt, adjust in protocol.candidates:
+        if fmt in parity.SCHEMES:
+            values[key] = parity.encode(
+                x, base, p, scheme=fmt, modes=modes, adjust=adjust
+            )
+        else:
+            values[key] = ref.refine(
+                x, base, p, modes=modes, trim=fmt == "trim", adjust=adjust
+            )
     raw = x.float()
 
     def weighted(y):
@@ -91,16 +98,16 @@ def measure(x, p, bits, modules, part):
         items[name] = obj
 
     comparisons = {}
-    for a, b in check.PAIRS:
+    for a, b in protocol.pairs:
         x0, y0 = costs[a], costs[b]
         counts = [int((y0 < x0).sum()), int((y0 == x0).sum()), int((y0 > x0).sum())]
         if a != "direct":
             ev.check(counts[2] == 0, "Increased rounded panel cost")
         comparisons[f"{a}-{b}"] = counts
-    kept = {k: values[k] for k in check.SOURCES_BY_PATH.values()}
+    kept = {k: values[k] for k in protocol.paths.values()}
     live = {}
-    for key, fn in operators(ops, alt, part, bits).items():
-        gold = kept[check.SOURCES_BY_PATH[key]].reference()
+    for key, fn in operators(ops, alt, part, bits, protocol).items():
+        gold = kept[protocol.paths[key]].reference()
         live[key] = compare(gold, fn(kept))
 
     row = {
@@ -117,7 +124,7 @@ def measure(x, p, bits, modules, part):
     return row, kept
 
 
-def timing(samples, fns, capturing):
+def timing(samples, fns, capturing, protocol):
     """Distinct outputs kept alive, one stream, no host transfers inside events."""
     stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
@@ -151,7 +158,7 @@ def timing(samples, fns, capturing):
         g.replay()
     torch.cuda.synchronize()
     events = []
-    for key in check.ORDER:
+    for key in protocol.order:
         start, stop = [torch.cuda.Event(enable_timing=True) for _ in range(2)]
         start.record()
         graphs[key].replay()
@@ -171,10 +178,11 @@ def timing(samples, fns, capturing):
 @torch.inference_mode()
 def run(args):
     record.setup()
+    protocol = check.PARITY if args.parity else check.SIGNS
     dest = args.out / "sample.json"
     ev.check(not dest.exists(), "Choose an empty output directory")
     data = record.environment(
-        [retrieval_check.source(n) for n in sorted(check.SOURCES)]
+        [retrieval_check.source(n) for n in sorted(protocol.sources)]
     )
     data.update(
         build={ev.HERE.name: study.experiment.check_build(ev.HERE)}, rows=[], streams=[]
@@ -186,7 +194,7 @@ def run(args):
 
     moment = mod("moments")
     reader = api.loader._Shards(args.root)
-    modules = (api, mod("refine"), mod("kernels"), mod("refine_matrix"))
+    modules = (api, mod("refine"), mod("kernels"), mod("refine_matrix"), mod("parity"))
     samples = {(name, bits): [] for name, _, _ in cyclic.PARTS for bits in (2, 3)}
     for i in range(40):
         expert = cyclic.index(i)
@@ -202,7 +210,7 @@ def run(args):
             x = t[expert : expert + 1].clone().cuda()
             del t
             for bits in (2, 3):
-                row, weights = measure(x, p, bits, modules, key)
+                row, weights = measure(x, p, bits, modules, key, protocol)
                 data["rows"].append(
                     dict(row, layer=i, expert=expert, part=key, bits=bits)
                 )
@@ -211,16 +219,20 @@ def run(args):
                 p = moment.hidden(x, p)
         print("layer", i, expert, flush=True)
     for (part, bits), collection in samples.items():
-        fns = operators(modules[2], modules[3], part, bits)
-        table = {
-            method: list(check.TRITON[part, bits, trim])
-            for method, trim in (("triton", False), ("triton24", True))
-        }
-        trial = timing(collection, fns, api.checks._CAPTURING)
+        fns = operators(modules[2], modules[3], part, bits, protocol)
+        table = protocol.layout(part, bits)
+        trial = timing(collection, fns, api.checks._CAPTURING, protocol)
         data["streams"].append(dict(part=part, bits=bits, tiles=table, **trial))
         print("timed", part, bits, flush=True)
     data["verified"] = ev.fingerprint(data)
-    check.tables(data, args.records, args.prior, git=True)
+    check.tables(
+        data,
+        args.records,
+        args.prior,
+        git=True,
+        protocol=protocol,
+        control=args.control,
+    )
     record.save(dest, data)
     print("verified", data["verified"])
 
@@ -231,4 +243,6 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument("--records", type=Path, default=ev.OUT)
     cli.add_argument("--prior", type=Path, default=check.PRIOR)
+    cli.add_argument("--control", type=Path, default=check.OUT)
+    cli.add_argument("--parity", action="store_true")
     run(cli.parse_args())
