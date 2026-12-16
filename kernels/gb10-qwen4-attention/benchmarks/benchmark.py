@@ -101,9 +101,10 @@ class Qwen4RankedAttention(Benchmark):
     seed = 284601
 
     @torch.inference_mode()
-    def inputs(self, cap, start, split, rust=False):
+    def inputs(self, cap, start, split, rust=False, *, striped=False):
         rng = torch.Generator(device=self.device).manual_seed(self.seed + cap)
         self.rust = rust
+        self.striped = striped
 
         def bf(*shape):
             return torch.randn(
@@ -116,6 +117,12 @@ class Qwen4RankedAttention(Benchmark):
         self.q = bf(16, 1, 16, 256)
         self.iq = bf(16, 1, 4, 128)
         self.k = bf(1, 2, cap, 256)
+        # Keep independent raw keys for SDPA. The measured graph starts
+        # from a resident prefix and excludes the one-time layout change.
+        self.physical = self.k
+        if striped:
+            self.physical = torch.empty_like(self.k)
+            self.kernel.watch._write(self.physical, self.k)
         self.v = bf(1, 2, cap, 256)
         self.groups = bf(1, cap // 4, 128)
         self.groups[:, 32:64].copy_(self.groups[:, :32])
@@ -130,8 +137,11 @@ class Qwen4RankedAttention(Benchmark):
             raise RuntimeError("Unexpected ranked index kernel")
         if not torch.equal(mask, self.reference_mask()):
             raise RuntimeError("Top-512 membership differs")
-        with self.kernel.suffix.observe() as calls:
+        stripes = []
+        with self.kernel.suffix.observe(stripes=stripes) as calls:
             self.benchmark_joint4()
+        if stripes != (calls if striped else []):
+            raise RuntimeError("Unexpected sparse K layout")
         if calls != ([(cap, 8)] * 2 if split else [(cap, 16)]):
             raise RuntimeError("Expected the GB10 sparse attention kernel")
         if not torch.equal(
@@ -175,11 +185,29 @@ class Qwen4RankedAttention(Benchmark):
     def setup_rust32(self):
         self.inputs(32768, 32257, False, True)
 
+    def setup_striped4(self):
+        self.inputs(4096, 2045, False, True, striped=True)
+
+    def setup_striped8(self):
+        self.inputs(8192, 4093, False, True, striped=True)
+
+    def setup_striped16(self):
+        self.inputs(16384, 8195, False, True, striped=True)
+
+    def setup_striped32(self):
+        self.inputs(32768, 32257, False, True, striped=True)
+
     def selected(self, sl):
         causal = self.kernel.causal
         mask = causal.selection(self.iq[sl], self.groups, self.positions[sl])
         return causal.attend(
-            self.q[sl], self.k, self.v, self.positions[sl], mask, unsafe=self.unsafe
+            self.q[sl],
+            self.physical,
+            self.v,
+            self.positions[sl],
+            mask,
+            unsafe=self.unsafe,
+            striped=self.striped,
         )
 
     @torch.inference_mode()
@@ -228,6 +256,12 @@ class Qwen4RankedAttention(Benchmark):
     )
     benchmark_rust4 = benchmark_rust8 = benchmark_rust16 = benchmark_rust32 = (
         benchmark_joint4
+    )
+    benchmark_striped4 = benchmark_striped8 = benchmark_striped16 = (
+        benchmark_striped32
+    ) = benchmark_joint4
+    verify_striped4 = verify_striped8 = verify_striped16 = verify_striped32 = (
+        verify_joint4
     )
     verify_rust4 = verify_rust8 = verify_rust16 = verify_rust32 = verify_joint4
     verify_joint8 = verify_joint16 = verify_joint32 = verify_joint4

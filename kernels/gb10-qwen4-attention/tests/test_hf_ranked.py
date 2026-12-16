@@ -16,7 +16,7 @@ def workload():
 
 
 @pytest.mark.parametrize("suffix", ["4", "8", "16", "32"])
-@pytest.mark.parametrize("layout", ["joint", "split", "rust"])
+@pytest.mark.parametrize("layout", ["joint", "split", "rust", "striped"])
 @torch.inference_mode()
 def test_ranked_replay(kernel, gb10, same, suffix, layout):
     cls = workload()
@@ -42,6 +42,7 @@ def test_ranked_replay(kernel, gb10, same, suffix, layout):
                 instance.q.neg_()
                 instance.iq.zero_()
                 instance.v.mul_(-0.5)
+                instance.k.mul_(-0.75)
             elif change == 2:
                 # All columns but #511 and #512 agree. The next dot
                 # must be formed as (1 - 1) + 2^-25 on every row.
@@ -57,14 +58,15 @@ def test_ranked_replay(kernel, gb10, same, suffix, layout):
             kernel.watch.mark(
                 instance.k, instance.v, instance.unsafe, None, len(instance.unsafe)
             )
+            if instance.striped:
+                assert instance.physical.data_ptr() != instance.k.data_ptr()
+                kernel.watch._write(instance.physical, instance.k)
             graph.replay()
             same(instance.out, reference())
-            with kernel.ranking.observe(prior=layout != "rust") as trace:
+            with kernel.ranking.observe(prior=not instance.rust) as trace:
                 actual = kernel.causal.selection(
                     instance.iq, instance.groups, instance.positions
                 )
-            assert trace == (
-                [(len(instance.unsafe) // 4, 16)] if layout == "rust" else []
-            )
+            assert trace == ([(len(instance.unsafe) // 4, 16)] if instance.rust else [])
             same(actual, instance.reference_mask())
     torch.cuda.current_stream().wait_stream(stream)
