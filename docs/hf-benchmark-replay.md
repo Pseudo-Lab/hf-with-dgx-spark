@@ -74,6 +74,29 @@ python3 -BES docs/check_hf_benchmark.py --git --mixers --replay
 python3 -BES docs/test_hf_benchmark.py
 ```
 
+## H16 전문가까지 확장한 63개 작업
+
+[H16Experts](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/fa3b52ad71dda05f5f37f76f1b1ae53afa4b96a7/kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py#L668)는 64개 전문가를 담은 합성 W3 H16 가중치로 게이트·업과 다운 투영을 실행한다. 한 위치에 전문가 8개를 골랐다. 8개 위치가 공유하는 경우에 한 전문가는 8번, 두 전문가는 각각 4번, 나머지 48개는 한 번씩 선택한다. 같은 난수 시드 884215로 Triton과 CUDA Rust에 제공할 값을 생성한다. 입력의 반복 순서와 수가 커널에 주는 영향을 함께 본다.
+
+네 CLI 사본에서 그래프 외 작업 30개와 CUDA 그래프 33개가 모두 통과했다. [총 252건의 기록](../reports/qwen4-gb10/gb10-01/hf-h16-replay.json)에서 비트 검사와 마지막 재생 검사를 함께 적용한 `both`의 **호출당 평균 시간(µs)**은 다음과 같다. 배속은 Triton 시간을 Rust 시간으로 나눴다.
+
+| 투영·위치 수 | Triton | CUDA Rust | 배속 |
+| --- | ---: | ---: | ---: |
+| 게이트·업 1개 | 195.82 | 51.23 | 3.82배 |
+| 다운 1개 | 88.86 | 25.08 | 3.54배 |
+| 게이트·업 8개 | 936.93 | 373.01 | 2.51배 |
+| 다운 8개 | 449.03 | 163.50 | 2.75배 |
+
+[CLI](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/kernels/src/kernels/_internals/cli/benchmark.py#L561-L592)는 그래프에 호출 10개를 넣고 5회 예열한 뒤 5회 측정해 호출당 시간으로 환산한다. 위 시간에는 여러 위치의 라우팅 준비가 포함되며, 미리 복원한 BF16 참조 행렬곱은 빠진다. 5회로 장시간의 차이를 추정하기는 어렵다. [같은 H16 파일을 쓴 전체 모델](../reports/qwen4-gb10/h16-mma.md)에서 실제 처리량과 답변을 따로 측정했다.
+
+[회귀 테스트](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/fa3b52ad71dda05f5f37f76f1b1ae53afa4b96a7/kernels/gb10-qwen4-lowbit/tests/test_hf_replay.py)에서는 출력 버퍼를 매번 `0xff`로 채웠다. 입력의 부호를 바꾸고 같은 전문가 8개를 반복하는 경로와 모두 다르게 선택하는 경로를 재생했다. 참조는 처음 복원한 가중치와 매번 바꾼 입력으로 `torch.bmm`을 다시 실행한다. 모든 출력 바이트가 일치했다. 코드 변환과 이 검사는 추론 중 토큰마다 실행하는 작업에 포함되지 않는다.
+
+같은 커밋의 네 패키지를 로컬 Hub 스냅샷 형식으로 다시 읽었다. 파일 117개를 확인한 후 별도 프로세스에서 [실제 모델](../kernels/gb10-qwen4-lowbit/verify_example.py)의 고정 입력에 대해 ID 32개와 FP32 로짓 7,946,240개가 기준 해시와 일치했다. 이 단계는 패키지 호환성 검사다.
+
+```bash
+python3 -BES docs/check_hf_benchmark.py --git --h16 --replay
+```
+
 ## 재현
 
 저장소 루트에서 Python 표준 라이브러리로 기록을 확인한다. `HF_SRC`는 34d890f 또는 668d09c가 HEAD인 로컬 체크아웃이다. `--checkout`을 빼면 외부 소스 없이 실행한다. 기록 파일의 54개 판정을 하나씩 뒤집은 경우 등도 별도로 거부해야 한다.
@@ -122,3 +145,5 @@ python3 -BES docs/check_hf_benchmark.py --git --panels --replay --runs "$dir" \
 새로 측정할 때 걸린 시간은 바뀐다. `--write`로 별도 파일을 만들면 작업 목록, 검증 여부, 환경과 해시를 대조하고 그 실행의 시간을 저장한다.
 
 잔차 혼합을 포함하려면 `BUILD_ROOT`에서 [2e3c250](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/2e3c250fb4680d9233b063bc8e4a6d39db76c6d2/kernels)의 패키지를 빌드하고 `rev=2e3c250fb4680d9233b063bc8e4a6d39db76c6d2`로 바꾼다. 마지막 명령에는 `--panels` 대신 `--mixers`를 주고 새 경로에 결과를 쓴다.
+
+H16 전문가까지 포함하려면 `BUILD_ROOT`에서 [fa3b52a](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/fa3b52ad71dda05f5f37f76f1b1ae53afa4b96a7/kernels)의 패키지를 빌드하고 `rev=fa3b52ad71dda05f5f37f76f1b1ae53afa4b96a7`로 바꾼다. 마지막 명령에 `--h16 --replay`를 쓰고 `--panels`를 뺀다. 결과는 새 경로에 저장한다.
