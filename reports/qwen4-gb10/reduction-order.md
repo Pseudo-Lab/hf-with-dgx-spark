@@ -1,5 +1,7 @@
 # Qwen 4 게이트의 작은 수치 차이가 생성 결과로 이어지는 과정
 
+[450문항의 답변과 정오 변화](gate-quality.md)
+
 [실제 게이트 입력 관찰 코드](../../experiments/krew-oxide-gated/community_trace.py) · [원자료](gb10-01/community-rs/trace.json) · [검사기](../../experiments/krew-oxide-gated/trace_audit.py) · [Rust RMSNorm 통합 방법](../../docs/hf-community-rs.md)
 
 **두 입력에서 원본과 같은 값을 넣고 비교한 게이트 출력 141,312,000개 중 161개가 달랐다.** 차이가 있는 방식을 실제 40층에 연결하자 한국어 질문은 세 번째, 코드 입력은 열일곱 번째 생성 토큰에서 원본과 갈라졌다. 전용 게이트로 실행하면 같은 두 입력의 256개 토큰과 63,569,920개 FP32 로짓, 캐시가 모두 원본과 일치했다.

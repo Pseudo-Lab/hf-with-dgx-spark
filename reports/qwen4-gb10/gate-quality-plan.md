@@ -1,5 +1,7 @@
 # 질문 450개에서 게이트의 계산 순서와 정답 변화를 비교하는 방법
 
+[450문항의 답변과 정오 변화](gate-quality.md)
+
 [두 입력의 첫 차이](reduction-order.md) · [데이터와 채점 기준](evaluation-plan.md) · [커뮤니티 Rust RMSNorm 확장](../../docs/hf-community-rs.md) · [실험 코드](../../experiments/krew-oxide-gated/community_quality.py)
 
 원본과 다른 생성 토큰이 관찰됐다. **이 차이가 최종 정오까지 바꾸는가**를 채점 결과를 보기 전에 다음과 같이 검증한다. 기존 최적화와 평가에 사용한 문항이므로 이번 결과를 새 입력에서의 일반화 성능으로 해석하지 않는다.
