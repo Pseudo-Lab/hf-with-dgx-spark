@@ -62,6 +62,7 @@ def _layout(model):
     modules = []
     extra = 0
     qkv_count = 0
+    vectors = 0
     for owner, attr in dense.targets(model, "extended"):
         op = getattr(owner, attr)
         if not (
@@ -76,6 +77,8 @@ def _layout(model):
         is_extra = type(w) is Projection and w.shape == EXTRA.get(attr)
         extra += is_extra
         qkv_count += is_qkv
+        if is_extra or is_qkv:
+            vectors += w.tiles.vectorized
         if w.low.device != dev or not (
             is_qkv
             or is_extra
@@ -86,6 +89,8 @@ def _layout(model):
         ):
             raise ValueError("Expected an interleaved extended dense projection")
         modules.append(op)
+    if vectors not in (0, 110):
+        raise ValueError("Expected a uniform Rust attention layout")
     if extra and (extra != 80 or qkv_count != 30):
         raise ValueError("Expected the complete set of Rust attention projections")
     if len(modules) != 273:

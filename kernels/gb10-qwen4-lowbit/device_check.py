@@ -150,25 +150,26 @@ def exponent_cases(low, context, index):
     base = torch.full(qkv.QKV.shape, 0.015625, dtype=torch.bfloat16, device="cpu")
     base[0, 0].zero_()
     base[-1, -1, -1] = -0.0
-    weight = qkv.QKV(base.cuda(), binding)
-    for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
-        weight.linear(tensor(n, 2048))
-    for kind in ("in_proj_z", "q_proj", "out_proj"):
-        shape = qkv.EXTRA[kind]
-        raw = torch.full(shape, 0.015625, dtype=torch.bfloat16, device="cpu")
-        raw[0, 0].zero_()
-        raw[-1, -1, ::8] = -0.0
-        projection = qkv.Projection(raw.cuda(), binding)
-        if shape[-1] == 4096:
-            x = tensor(1, 4097).view(-1)[1:].view(1, 4096)
-            for mode in (False, True):
-                projection.share_input = mode
-                projection.linear(x)
+    for vectorized in (False, True):
+        weight = qkv.QKV(base.cuda(), binding, vectorized=vectorized)
         for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
-            x = tensor(n, shape[-1])
-            projection.linear(x)
-            if kind == "in_proj_z":
-                qkv.joint(x, weight, projection)
+            weight.linear(tensor(n, 2048))
+        for kind in ("in_proj_z", "q_proj", "out_proj"):
+            shape = qkv.EXTRA[kind]
+            raw = torch.full(shape, 0.015625, dtype=torch.bfloat16, device="cpu")
+            raw[0, 0].zero_()
+            raw[-1, -1, ::8] = -0.0
+            projection = qkv.Projection(raw.cuda(), binding, vectorized=vectorized)
+            if shape[-1] == 4096:
+                x = tensor(1, 4097).view(-1)[1:].view(1, 4096)
+                for mode in (False, True):
+                    projection.share_input = mode
+                    projection.linear(x)
+            for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
+                x = tensor(n, shape[-1])
+                projection.linear(x)
+                if kind == "in_proj_z":
+                    qkv.joint(x, weight, projection)
     weights = []
     for m, k in ((1024, 2048), (2048, 512)):
         raw = torch.full((1, m, k), 0.015625, dtype=torch.bfloat16, device="cpu")

@@ -182,6 +182,20 @@ def check_qkv(layout, rust):
     )
 
 
+def check_vectors(run, key):
+    counts = run["vectors"]
+    ev.check(
+        counts
+        == {
+            "qkv": 30 * has_extra(key),
+            "extra": 80 * has_extra(key),
+            "experts": 80 * uses_pairs(key),
+        }
+        and all(type(v) is int for v in counts.values()),
+        "Wrong count of vectorized matrices",
+    )
+
+
 def check_run(
     run,
     i,
@@ -193,6 +207,7 @@ def check_run(
     gate_kv=False,
     native_extra=None,
     paired_experts=False,
+    vectors=False,
 ):
     key = ORDER[i]
     head_qkv = native_qkv is not None
@@ -202,9 +217,15 @@ def check_run(
     index = greedy.INDEX_BYTES
     extended = native_extra is not None
     switched = prior != compact
+    move = vectors and (i == 0 or has_extra(ORDER[i - 1]) != has_extra(key))
+    if vectors:
+        ev.check(paired_experts, "Use paired experts for the vector comparison")
+        check_vectors(run, key)
+    else:
+        ev.check("vectors" not in run, "Unrequested vector read counts")
     if paired_experts:
         ev.check(extended and gate_kv and compact, "Missing paired expert controls")
-        if uses_pairs(key):
+        if vectors or uses_pairs(key):
             storage = compact_footprint(control["model_bytes"], run["pair_counts"])
         else:
             ev.check(run["pair_counts"] == [], "Unrequested paired experts")
@@ -213,11 +234,11 @@ def check_run(
         ev.check("pair_counts" not in run, "Unexpected paired storage")
     if extended:
         ev.check(gate_kv and head_qkv, "Missing attention controls")
-        active = has_extra(key)
+        active = vectors or has_extra(key)
         before = extra_size(native_extra, False)
         after = extra_size(run["extra"], active)
         storage["total"] += after - before
-        changed = i > 0 and has_extra(ORDER[i - 1]) != active
+        changed = move if vectors else i > 0 and has_extra(ORDER[i - 1]) != active
         elapsed = run["extra_s"]
         ev.check(
             (active or run["extra"] == native_extra)
@@ -240,6 +261,8 @@ def check_run(
         check_qkv(run["qkv"], rust)
         storage["total"] += run["qkv"]["bytes"] - native_qkv["bytes"]
         changed = i == 0 if extended else i > 0 and rust_qkv(ORDER[i - 1]) != rust
+        if vectors:
+            changed = move
         elapsed = run["qkv_s"]
         ev.check(
             run["screen_bits"] == head_bits(key, gate_kv)
@@ -323,11 +346,13 @@ def analyze(
     gate_kv=False,
     attn_proj=False,
     paired_experts=False,
+    vectors=False,
 ):
     ev.check(
-        sum([wide, head_qkv, gate_kv, attn_proj, paired_experts]) <= 1,
+        sum([wide, head_qkv, gate_kv, attn_proj, paired_experts, vectors]) <= 1,
         "Choose one panel",
     )
+    paired_experts = paired_experts or vectors
     attn_proj = attn_proj or paired_experts
     gate_kv = gate_kv or attn_proj
     head_qkv = head_qkv or gate_kv
@@ -337,7 +362,9 @@ def analyze(
     ev.check(
         data.get("study", "storage")
         == (
-            "paired-experts"
+            "vectors"
+            if vectors
+            else "paired-experts"
             if paired_experts
             else "attn-proj"
             if attn_proj
@@ -380,8 +407,9 @@ def analyze(
             gate_kv=gate_kv,
             native_extra=native_extra,
             paired_experts=paired_experts,
+            vectors=vectors,
         )
-        if paired_experts and uses_pairs(run["method"]):
+        if paired_experts and (vectors or uses_pairs(run["method"])):
             ev.check(
                 run["pair_counts"] == data["runs"][2]["pair_counts"],
                 "Changed pair counts",
@@ -390,7 +418,7 @@ def analyze(
             ev.check(
                 run["gate_kv"] == data["runs"][2]["gate_kv"], "Gate/KV storage drift"
             )
-        if attn_proj and has_extra(run["method"]):
+        if attn_proj and (vectors or has_extra(run["method"])):
             ev.check(
                 run["extra"] == data["runs"][2]["extra"], "Attention projection drift"
             )
@@ -415,16 +443,20 @@ def analyze(
             **search_check.aggregate(xs),
             **history.proposals(xs, depth, mtp_auto=True),
         }
+        if vectors:
+            result[key].update(
+                vector_experts=int(uses_pairs(key)), vector_attn=int(has_extra(key))
+            )
         if paired_experts:
             result[key].update(
-                paired_experts=int(uses_pairs(key)),
+                paired_experts=int(vectors or uses_pairs(key)),
                 overflow_pairs=sum(first["pair_counts"]),
                 expert_side_bytes=first["storage"]["side"],
             )
         if attn_proj:
             result[key].update(
-                projection_bits=11 if has_extra(key) else 12,
-                projection_bytes=extra_size(first["extra"], has_extra(key)),
+                projection_bits=11 if vectors or has_extra(key) else 12,
+                projection_bytes=extra_size(first["extra"], vectors or has_extra(key)),
             )
         if gate_kv:
             result[key]["gate_kv_bytes"] = first["gate_kv"]["bytes"]
@@ -471,7 +503,9 @@ def table(
     gate_kv=False,
     attn_proj=False,
     paired_experts=False,
+    vectors=False,
 ):
+    paired_experts = paired_experts or vectors
     attn_proj = attn_proj or paired_experts
     gate_kv = gate_kv or attn_proj
     head_qkv = head_qkv or gate_kv
@@ -501,6 +535,8 @@ def table(
         fields[:0] = ["projection_bits", "projection_bytes"]
     if paired_experts:
         fields[:0] = ["paired_experts", "overflow_pairs", "expert_side_bytes"]
+    if vectors:
+        fields[:0] = ["vector_experts", "vector_attn"]
     writer.writerow(["method", "rust_experts", "packed_mtp", *fields])
     for key in METHODS:
         expert, bits, _ = settings(key, wide, head_qkv)
@@ -519,7 +555,9 @@ def table(
 def main(a):
     if a.folder is None:
         a.folder = (
-            OUT.with_name("paired-experts")
+            OUT.with_name("vectors")
+            if a.vectors
+            else OUT.with_name("paired-experts")
             if a.paired_experts
             else OUT.with_name("attn-proj")
             if a.attn_proj
@@ -541,6 +579,7 @@ def main(a):
         gate_kv=a.gate_kv,
         attn_proj=a.attn_proj,
         paired_experts=a.paired_experts,
+        vectors=a.vectors,
     )
     for name, text in (
         ("summary.json", json.dumps(summary, indent=2, allow_nan=False) + "\n"),
@@ -553,6 +592,7 @@ def main(a):
                 gate_kv=a.gate_kv,
                 attn_proj=a.attn_proj,
                 paired_experts=a.paired_experts,
+                vectors=a.vectors,
             ),
         ),
     ):
@@ -568,6 +608,7 @@ def main(a):
             gate_kv=a.gate_kv,
             attn_proj=a.attn_proj,
             paired_experts=a.paired_experts,
+            vectors=a.vectors,
         ),
         end="",
     )
@@ -577,6 +618,9 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path, nargs="?")
     group = cli.add_mutually_exclusive_group()
+    group.add_argument(
+        "--vectors", action="store_true", help="Check the vector reads crossover"
+    )
     group.add_argument(
         "--paired-experts",
         action="store_true",

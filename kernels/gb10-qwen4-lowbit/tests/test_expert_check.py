@@ -528,6 +528,52 @@ def test_all_attention_storage(monkeypatch):
             audit_pairs()
         row[field] = before
 
+    # A third panel. The number of bytes stays constant. A/D and B/C
+    # differ only in expert loads. A/B and C/D differ in attention loads.
+    job["study"] = "vectors"
+    joint = job["runs"][2]
+    for i, row in enumerate(job["runs"]):
+        q = 30 if i in (2, 3, 4, 5) else 0
+        count = 80 if i in (1, 2, 5, 6) else 0
+        row.update(
+            qkv_s=float(i in (0, 2, 6)),
+            extra_s=float(i in (0, 2, 6)),
+            storage=copy.deepcopy(joint["storage"]),
+            extra=copy.deepcopy(joint["extra"]),
+            pair_counts=pairs.copy(),
+            vectors={"experts": count, "qkv": q, "extra": 80 if q else 0},
+        )
+
+    def audit_vectors():
+        return check.analyze(job, ref, control, natural, plain, git=False, vectors=True)
+
+    result = audit_vectors()
+    assert len(check.table(result, vectors=True).splitlines()) == 5
+    for key in "ABCD":
+        d = result["summary"][key]
+        assert d["vector_experts"] == (key in "BC")
+        assert d["vector_attn"] == (key in "CD")
+        assert d["projection_bits"] == 11 and d["paired_experts"] == 1
+    with pytest.raises(ValueError):
+        audit_pairs()
+    for i, k, v in (
+        (1, "pair_counts", []),
+        (2, "switch_s", 1),
+        (4, "extra_s", 1),
+        (0, "qkv_s", 0),
+        (5, "vectors", {"experts": 80, "qkv": 30, "extra": 79}),
+        (6, "vectors", {"experts": 80, "qkv": 30, "extra": 80}),
+        (2, "vectors", {"experts": 80, "qkv": 30.0, "extra": 80}),
+        (3, "vectors", {"experts": 1, "qkv": 30, "extra": 80}),
+        (7, "extra", layout(False)),
+    ):
+        row = job["runs"][i]
+        prev = row[k]
+        row[k] = v
+        with pytest.raises(ValueError):
+            audit_vectors()
+        row[k] = prev
+
 
 def test_overflow_bounds_and_per_matrix_alignment():
     counts = [8000] * 80
@@ -589,3 +635,41 @@ def test_shared_escape_schedule(monkeypatch):
         fn(other)
         with pytest.raises(ValueError):
             tiles.report(other, None, False)
+
+
+def test_vector_attention_design():
+    import attention_tiles_check as panel
+
+    assert len(panel.HELD_SPARSE) == 2 and len(panel.HELD_LINEAR) == 8
+    assert not set(panel.HELD_LINEAR).intersection((0, 4, 9, 13, 17, 24, 32, 36))
+    assert not set(panel.HELD_SPARSE).intersection((7, 11, 15, 19, 23, 27, 31, 39))
+    assert all(i % 4 == 3 for i in panel.HELD_SPARSE)
+    assert all(i % 4 != 3 for i in panel.HELD_LINEAR)
+    for key, parts in panel.GROUPS.items():
+        assert panel.methods(key, vectors=True) == ("prior", "candidate")
+        schedule = panel.schedule(key, vectors=True)
+        assert len(schedule) == 12 and schedule[::2] == [["prior", "candidate"]] * 6
+        assert schedule[1::2] == [["candidate", "prior"]] * 6
+        layers = list(panel.layers(key, vectors=True)[0])
+        src = {k: [panel.ev.fingerprint([i, k]) for i in layers] for k in parts}
+        storage = {}
+        for k in parts:
+            m, n = panel.SHAPES[k]
+            storage[k] = {
+                "restored": panel.ev.fingerprint(src[k]),
+                "bytes": m * n * len(layers) * 46 // 32,
+                "side": 0,
+                "bits": 11,
+            }
+        alternate = {k: dict(v) for k, v in storage.items()}
+        group = {
+            "layers": layers,
+            "order": schedule,
+            "source": src,
+            "storage": {"prior": storage, "candidate": alternate},
+        }
+        panel.layout(key, group, {}, vectors=True)
+        alternate[parts[0]]["side"] += 64
+        alternate[parts[0]]["bytes"] += 64
+        with pytest.raises(ValueError):
+            panel.layout(key, group, {}, vectors=True)

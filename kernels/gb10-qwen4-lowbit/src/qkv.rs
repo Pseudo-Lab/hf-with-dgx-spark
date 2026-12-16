@@ -6,6 +6,9 @@
 //! BF16 directly, otherwise the activation packs 2 or 8 positions per
 //! group, zero padded and aligned to 16 bytes for vector loads. Outputs
 //! are independent BF16 matrices with D rows that never alias an input.
+//! PLANES uses 4 low words and 2 exponent words per aligned vector
+//! load. The third exponent plane and the escape word stay scalar.
+//! Both inputs to a joint launch must use the same physical layout.
 use super::{
     exponent::Data,
     ld,
@@ -23,7 +26,13 @@ unsafe fn from_lane(word: u32, lane: u32) -> f32 {
 }
 
 #[inline(always)]
-unsafe fn dense<const D: usize, const WIDE: bool, const VEC: bool, const K: u32>(
+unsafe fn dense<
+    const D: usize,
+    const WIDE: bool,
+    const VEC: bool,
+    const K: u32,
+    const PLANES: bool,
+>(
     x: *const u32,
     data: Data,
     dst: *mut u16,
@@ -35,7 +44,7 @@ unsafe fn dense<const D: usize, const WIDE: bool, const VEC: bool, const K: u32>
     let mut acc = [0.0f32; D];
     for i in 0..K / 1024 {
         let g = row / 2 * (K / 1024) + i;
-        data.tile(g, lane, WIDE, true, |j, w| {
+        data.read::<false, PLANES, false>(g, lane, WIDE, true, |j, w| {
             each4!(4, t, {
                 let a = f32::from_bits(w[t] << 16);
                 let b = f32::from_bits(w[t] & 0xffff0000);
@@ -98,6 +107,9 @@ unsafe fn dense<const D: usize, const WIDE: bool, const VEC: bool, const K: u32>
 }
 macro_rules! entry {
     ($n:ident,$d:literal,$w:literal,$v:literal,$k:literal,$m:literal) => {
+        entry!($n, $d, $w, $v, $k, $m, false);
+    };
+    ($n:ident,$d:literal,$w:literal,$v:literal,$k:literal,$m:literal,$planes:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $n(
             x: *const u32,
@@ -107,7 +119,14 @@ macro_rules! entry {
             dst: *mut u16,
         ) {
             let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
-            dense::<$d, $w, $v, $k>(x, Data { low, high, side }, dst, tid / 16, $m, tid % 32);
+            dense::<$d, $w, $v, $k, $planes>(
+                x,
+                Data { low, high, side },
+                dst,
+                tid / 16,
+                $m,
+                tid % 32,
+            );
         }
     };
 }
@@ -124,8 +143,8 @@ entry!(qkv_d16, 16, true, true, 2048, 8192);
 // The output projections of both attention types have the same shape.
 // One position. 128 blocks of 8 full warps, two output rows per warp.
 // Keep the independent-load entry for the matched control.
-#[no_mangle]
-pub unsafe extern "ptx-kernel" fn attn_out_shared(
+#[inline(always)]
+unsafe fn shared<const PLANES: bool>(
     x: *const u16,
     low: *const u32,
     high: *const u32,
@@ -143,7 +162,7 @@ pub unsafe extern "ptx-kernel" fn attn_out_shared(
     // escape. No BF16 pairing or additional alignment is required.
     for i in 0..4 {
         let g = row / 2 * 4 + i;
-        data.tile(g, lane, false, false, |j, w| {
+        data.read::<false, PLANES, false>(g, lane, false, false, |j, w| {
             macro_rules! step {
                 ($t:literal) => {{
                     let a = f32::from_bits(w[$t] << 16);
@@ -168,6 +187,22 @@ pub unsafe extern "ptx-kernel" fn attn_out_shared(
     }
 }
 
+macro_rules! shared_output {
+    ($name:ident,$planes:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u16,
+            low: *const u32,
+            high: *const u32,
+            side: *const u32,
+            dst: *mut u16,
+        ) {
+            shared::<$planes>(x, low, high, side, dst)
+        }
+    };
+}
+shared_output!(attn_out_shared, false);
+shared_output!(vattn_out_shared, true);
 entry!(attn_out_d1, 1, false, false, 4096, 2048);
 entry!(attn_out_d2, 2, false, false, 4096, 2048);
 entry!(attn_out_d4, 4, false, false, 4096, 2048);
@@ -184,6 +219,9 @@ entry!(attn_out_d16, 16, true, true, 4096, 2048);
 // contiguous [D, 8192] and [D, 4096] matrices to avoid a strided copy.
 macro_rules! joint {
     ($n:ident,$d:literal,$w:literal,$v:literal) => {
+        joint!($n, $d, $w, $v, false);
+    };
+    ($n:ident,$d:literal,$w:literal,$v:literal,$planes:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $n(
             x: *const u32,
@@ -212,7 +250,7 @@ macro_rules! joint {
             } else {
                 (Data { low, high, side }, dst, index, rows.min(8192))
             };
-            dense::<$d, $w, $v, 2048>(x, data, output, row, count, tid % 32);
+            dense::<$d, $w, $v, 2048, $planes>(x, data, output, row, count, tid % 32);
         }
     };
 }
@@ -225,3 +263,24 @@ joint!(attn_in_d10, 10, false, true);
 joint!(attn_in_d12, 12, false, true);
 joint!(attn_in_d14, 14, true, true);
 joint!(attn_in_d16, 16, true, true);
+
+// The vector entries share one kernel for QKV-only, Z-only, sparse
+// queries and fused QKV+Z. Use a loop over the two halves at D=2..8.
+joint!(vattn_in_d1, 1, true, false, true);
+joint!(vattn_in_d2, 2, false, false, true);
+joint!(vattn_in_d4, 4, false, false, true);
+joint!(vattn_in_d6, 6, false, true, true);
+joint!(vattn_in_d8, 8, false, true, true);
+joint!(vattn_in_d10, 10, false, true, true);
+joint!(vattn_in_d12, 12, false, true, true);
+joint!(vattn_in_d14, 14, true, true, true);
+joint!(vattn_in_d16, 16, true, true, true);
+entry!(vattn_out_d1, 1, false, false, 4096, 2048, true);
+entry!(vattn_out_d2, 2, false, false, 4096, 2048, true);
+entry!(vattn_out_d4, 4, false, false, 4096, 2048, true);
+entry!(vattn_out_d6, 6, false, true, 4096, 2048, true);
+entry!(vattn_out_d8, 8, false, true, 4096, 2048, true);
+entry!(vattn_out_d10, 10, false, true, 4096, 2048, true);
+entry!(vattn_out_d12, 12, true, true, 4096, 2048, true);
+entry!(vattn_out_d14, 14, true, true, 4096, 2048, true);
+entry!(vattn_out_d16, 16, true, true, 4096, 2048, true);

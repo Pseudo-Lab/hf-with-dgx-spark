@@ -262,7 +262,7 @@ pub(super) struct Data {
 }
 
 // SAFETY: The vector layout interleaves the first two planes per
-// lane. Both 96-word half tiles and each 416-word row start on an
+// lane. Both 96-word half tiles and both 224- and 416-word rows start on an
 // 8-byte boundary. The last, scalar plane stays at word 64.
 #[inline(always)]
 unsafe fn code_pair(p: *const u32, off: u32) -> [u32; 2] {
@@ -293,7 +293,7 @@ impl Data {
     }
 
     #[inline(always)]
-    unsafe fn read<const ZIP: bool, const VECTOR: bool, const NIBBLES: bool>(
+    pub(super) unsafe fn read<const ZIP: bool, const VECTOR: bool, const NIBBLES: bool>(
         self,
         g: u32,
         lane: u32,
@@ -429,6 +429,7 @@ macro_rules! restore {
     };
 }
 restore!(exp_restore, false, false);
+restore!(vexp_restore, false, true);
 restore!(zip_restore, true, false);
 restore!(vzip_restore, true, true);
 

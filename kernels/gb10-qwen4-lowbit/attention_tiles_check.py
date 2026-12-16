@@ -41,29 +41,38 @@ WARPS = [
 ]
 
 
-def methods(name):
+# Exclude all layers searched in the vector-load pilot. Keep both
+# sparse attention layers that remain. Do not count them as eight.
+HELD_LINEAR = (1, 5, 10, 14, 18, 26, 30, 38)
+HELD_SPARSE = (3, 35)
+VECTOR_WARPS = [[d, 1, 4] if 2 <= d <= 8 else [d, i, o] for d, i, o in WARPS]
+
+
+def methods(name, *, vectors=False):
     return (
-        ("prior", "split", "candidate") if name == "qkv_z" else ("prior", "candidate")
+        ("prior", "split", "candidate")
+        if name == "qkv_z" and not vectors
+        else ("prior", "candidate")
     )
 
 
-def schedule(name):
-    choices = list(permutations(methods(name)))
+def schedule(name, *, vectors=False):
+    choices = list(permutations(methods(name, vectors=vectors)))
     return [list(choices[i % len(choices)]) for i in range(grid.ROUNDS)]
 
 
-def layers(name):
+def layers(name, *, vectors=False):
     if name in ("q_proj", "o_proj"):
-        return SPARSE, "self_attn"
-    return grid.LAYERS, "linear_attn"
+        return (HELD_SPARSE if vectors else SPARSE), "self_attn"
+    return (HELD_LINEAR if vectors else grid.LAYERS), "linear_attn"
 
 
-def layout(name, group, controls):
+def layout(name, group, controls, *, vectors=False):
     weights = set(GROUPS[name])
     count = len(group["layers"])
     ev.check(
-        group["layers"] == list(layers(name)[0])
-        and group["order"] == schedule(name)
+        group["layers"] == list(layers(name, vectors=vectors)[0])
+        and group["order"] == schedule(name, vectors=vectors)
         and set(group["source"]) == weights
         and set(group["storage"]) == {"prior", "candidate"},
         "Projection sources or order changed",
@@ -77,7 +86,7 @@ def layout(name, group, controls):
     for tag, parts in group["storage"].items():
         ev.check(set(parts) == weights, "Incomplete projection storage")
         for key, row in parts.items():
-            compact = key == "in_proj_qkv" or tag == "candidate"
+            compact = vectors or key == "in_proj_qkv" or tag == "candidate"
             m, k = SHAPES[key]
             size = count * m * k
             side = row["side"]
@@ -90,6 +99,11 @@ def layout(name, group, controls):
                 and row["restored"] == ev.fingerprint(group["source"][key]),
                 "Incorrect layout or restoration",
             )
+    if vectors:
+        ev.check(
+            group["storage"]["prior"] == group["storage"]["candidate"],
+            "Vectorization changed storage",
+        )
     if name == "qkv_z":
         ev.check(
             group["storage"]["prior"]["in_proj_qkv"]
@@ -142,9 +156,18 @@ def check_repeat(data, earlier, git):
             )
 
 
-def report(data, reference, *, git, earlier=None):
+def report(data, reference, *, git, earlier=None, vectors=False):
     retrieval_check.provenance(data, reference, SOURCES, git, builds=(ev.HERE,))
-    if earlier is None:
+    if vectors:
+        ev.check(
+            earlier is None
+            and "earlier" not in data
+            and data["warmups"] == WARMUPS
+            and data["shared_warps"] == 8
+            and data["vector_warps"] == VECTOR_WARPS,
+            "Unexpected vector run",
+        )
+    elif earlier is None:
         ev.check(
             not {"earlier", "warmups"} & data.keys(), "Missing original projections"
         )
@@ -153,16 +176,21 @@ def report(data, reference, *, git, earlier=None):
         check_repeat(data, earlier, git)
     ev.check(
         data["rounds"] == grid.ROUNDS
-        and data["repeats"] == (REPLAYS if earlier is not None else grid.REPEATS)
+        and data["repeats"]
+        == (REPLAYS if vectors or earlier is not None else grid.REPEATS)
         and data["warps"] == WARPS
         and set(data["groups"]) == GROUPS.keys(),
         "Projection measurement design changed",
     )
-    controls = {
-        g["name"]: g
-        for g in ev.read(grid.OUT / "rows.json")["groups"]
-        if g["bits"] == 12
-    }
+    controls = (
+        {}
+        if vectors
+        else {
+            g["name"]: g
+            for g in ev.read(grid.OUT / "rows.json")["groups"]
+            if g["bits"] == 12
+        }
+    )
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(
@@ -170,29 +198,35 @@ def report(data, reference, *, git, earlier=None):
             "operation",
             "positions",
             "elements",
-            "prior_us",
-            "rust_us",
-            "prior_over_rust",
+            "scalar_us" if vectors else "prior_us",
+            "vector_us" if vectors else "rust_us",
+            "scalar_over_vector" if vectors else "prior_over_rust",
             "min",
             "max",
             "wins",
-            "split_us",
-            "split_over_rust",
-            "split_min",
-            "split_max",
-            "split_wins",
+            *(
+                []
+                if vectors
+                else [
+                    "split_us",
+                    "split_over_rust",
+                    "split_min",
+                    "split_max",
+                    "split_wins",
+                ]
+            ),
         ]
     )
     for name, matrices in GROUPS.items():
         group = data["groups"][name]
-        layout(name, group, controls)
+        layout(name, group, controls, vectors=vectors)
         n = len(group["layers"])
         total = n * sum(SHAPES[key][0] for key in matrices)
         scale = 1000 / (n * data["repeats"])
         for d, row in zip(grid.WIDTHS, group["cases"], strict=True):
             ev.sha(row["input"])
             ev.sha(row["control"])
-            if name in ("qkv_z", "out_proj"):
+            if not vectors and name in ("qkv_z", "out_proj"):
                 previous = controls[matrices[0]]["cases"][d - 1]
                 ev.check(
                     row["input"] == previous["input"], "Input seed or order changed"
@@ -203,7 +237,8 @@ def report(data, reference, *, git, earlier=None):
                     )
             runs = row["runs"]
             ev.check(
-                d == row["positions"] and set(runs) == set(methods(name)),
+                d == row["positions"]
+                and set(runs) == set(methods(name, vectors=vectors)),
                 "Missing width or variant",
             )
             for run in runs.values():
@@ -214,7 +249,7 @@ def report(data, reference, *, git, earlier=None):
                     "Output bits changed or bad timing",
                 )
             a, b = [runs[key]["ms"] for key in ("prior", "candidate")]
-            split = [""] * 5
+            split = [] if vectors else [""] * 5
             if "split" in runs:
                 c = runs["split"]["ms"]
                 split = [round(scale * median(c), 4), *contrast(c, b)]
@@ -238,11 +273,19 @@ if __name__ == "__main__":
     cli.add_argument("--records", type=Path, default=ev.OUT)
     cli.add_argument("--write", action="store_true")
     cli.add_argument("--git", action="store_true")
-    cli.add_argument(
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument(
+        "--vectors",
+        action="store_true",
+        help="Check the held-out vector read comparison",
+    )
+    group.add_argument(
         "--steady", action="store_true", help="Check sustained projections"
     )
     cli.add_argument("--first", type=Path, default=OUT)
     a = cli.parse_args()
+    if a.vectors and a.folder == OUT:
+        a.folder = OUT / "vectors"
     if a.steady and a.folder == OUT:
         a.folder = OUT / "steady"
     path = a.folder / "summary.csv"
@@ -250,6 +293,7 @@ if __name__ == "__main__":
         ev.read(a.folder / "tiles.json"),
         ev.read(a.records / "reference.json"),
         git=a.git,
+        vectors=a.vectors,
         earlier=ev.read(a.first / "tiles.json") if a.steady else None,
     )
     if a.write:

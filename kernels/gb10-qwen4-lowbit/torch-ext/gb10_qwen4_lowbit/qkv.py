@@ -23,8 +23,13 @@ VECTOR = (
 INPUT_WARPS = {1: 8, 2: 1, 4: 4, 6: 8, 8: 8, 10: 2, 12: 1, 14: 1, 16: 8}
 OUTPUT_WARPS = {1: 2, 2: 4, 4: 1, 6: 8, 8: 1, 10: 4, 12: 4, 14: 8, 16: 8}
 SHARED_WARPS = 8
-NAMES = ("attn_out_shared",) + tuple(
-    f"{prefix}_d{d}" for prefix in ("qkv", "attn_in", "attn_out") for d in WARPS
+# Keep single-position and wide batch choices distinct from MTP verification.
+VECTOR_INPUT = {**INPUT_WARPS, 2: 1, 4: 1, 6: 1, 8: 1}
+VECTOR_OUTPUT = {**OUTPUT_WARPS, 2: 4, 4: 4, 6: 4, 8: 4}
+NAMES = ("attn_out_shared", "vattn_out_shared") + tuple(
+    f"{prefix}_d{d}"
+    for prefix in ("qkv", "attn_in", "attn_out", "vattn_in", "vattn_out")
+    for d in WARPS
 )
 # Each projection is still a separate linear operator for unmodified
 # prompt inference. Only blocks of 1..16 independent GEMVs share inputs.
@@ -61,7 +66,7 @@ class _Matrix(torch.nn.Module):
     bits = 11
     group = 64
 
-    def __init__(self, raw, binding):
+    def __init__(self, raw, binding, *, vectorized=False):
         super().__init__()
         if not (
             raw.shape == self.shape
@@ -72,7 +77,9 @@ class _Matrix(torch.nn.Module):
             and raw.device.index == torch.cuda.current_device()
         ):
             raise ValueError("Expected a contiguous BF16 attention matrix on GB10")
-        self.tiles = exponent.Tiles(_shuffle(raw).view(-1, 1024, K), binding)
+        self.tiles = exponent.Tiles(
+            _shuffle(raw).view(-1, 1024, K), binding, vectorized=vectorized
+        )
         self.eval()
         if not torch.equal(self.restore().view(torch.int16), raw.view(torch.int16)):
             raise RuntimeError("Attention conversion changed raw BF16 bits")
@@ -114,6 +121,8 @@ class QKV(_Matrix):
     def _project(self, x):
         from .pairs import _pack_words
 
+        if self.tiles.vectorized:
+            return _apply(x, self)[0]
         n = x.size(0)
         width = next(d for d in WARPS if n <= d)
         threads = 32 * WARPS[width]
@@ -139,14 +148,14 @@ class QKV(_Matrix):
 class Projection(_Matrix):
     """Sparse queries, linear gates, and both attention output matrices."""
 
-    def __init__(self, raw, binding, *, share_input=True):
+    def __init__(self, raw, binding, *, share_input=True, vectorized=False):
         if type(share_input) is not bool:
             raise ValueError("Expected a boolean input sharing mode")
         self.share_input = share_input
         if tuple(raw.shape) not in EXTRA.values():
             raise ValueError("Unexpected projection shape")
         self.shape = tuple(raw.shape)
-        super().__init__(raw, binding)
+        super().__init__(raw, binding, vectorized=vectorized)
 
     def _project(self, x):
         return _apply(x, self)[0]
@@ -158,7 +167,11 @@ def _apply(x, first, second=None):
     n, k = x.shape
     width = next(d for d in WARPS if n <= d)
     inputs = k == K
-    warps = (INPUT_WARPS if inputs else OUTPUT_WARPS)[width]
+    vec = first.tiles.vectorized
+    if vec:
+        warps = (VECTOR_INPUT if inputs else VECTOR_OUTPUT)[width]
+    else:
+        warps = (INPUT_WARPS if inputs else OUTPUT_WARPS)[width]
     size = 8 if width >= 6 else 2
     packed = x if n == 1 else _pack_words(x, n, k, width, size)
     m = first.shape[0] * first.shape[1]
@@ -174,6 +187,8 @@ def _apply(x, first, second=None):
     if not inputs and width == 1 and first.share_input:
         name = "attn_out_shared"
         warps = SHARED_WARPS
+    if vec:
+        name = "v" + name
     _, functions, launch = data.binding
     launch(
         functions[name],
@@ -193,6 +208,7 @@ def joint(x, qkv, gate):
         and type(gate) is Projection
         and gate.shape == EXTRA["in_proj_z"]
         and gate.low.device == qkv.low.device
+        and gate.tiles.vectorized == qkv.tiles.vectorized
     ):
         raise ValueError("Expected the linear-attention QKV and Z matrices")
     a, b = _apply(qkv._check_input(x), qkv, gate)
@@ -201,7 +217,7 @@ def joint(x, qkv, gate):
 
 @cache
 @torch.inference_mode()
-def _check(context, device, projections=False):
+def _check(context, device, projections=False, vectorized=False):
     from . import front
 
     binding = (*front._functions(context, device.index), front._launch)
@@ -212,7 +228,7 @@ def _check(context, device, projections=False):
     )
     raw[:, 0].zero_()
     raw[0, 2, 17::128] *= 2**18
-    obj = QKV(raw, binding)
+    obj = QKV(raw, binding, vectorized=vectorized)
     x = torch.randn(16, K, device=device, dtype=raw.dtype, generator=rng)
     expected = torch.cat(
         [torch.nn.functional.linear(v, raw.view(M, K)) for v in x.split(1)]
@@ -234,7 +250,7 @@ def _qualify_extra(device, rng, binding, qkv, expected, x):
         raw = torch.randn(shape, device=device, dtype=x.dtype, generator=rng) / 32
         raw[:, 0].zero_()
         raw[0, 1, 5::128] *= 2**18
-        packed = Projection(raw, binding)
+        packed = Projection(raw, binding, vectorized=qkv.tiles.vectorized)
         k = shape[-1]
         z = (
             x
@@ -270,7 +286,7 @@ def _qualify_extra(device, rng, binding, qkv, expected, x):
                     raise RuntimeError(f"Rust {kind} changed BF16 GEMV at width {n}")
 
 
-def qualify(device, *, projections=False):
+def qualify(device, *, projections=False, vectorized=False):
     from cuda.bindings import driver as cu
 
     from . import front
@@ -280,10 +296,12 @@ def qualify(device, *, projections=False):
     status, ctx = cu.cuCtxGetCurrent()
     if status != cu.CUresult.CUDA_SUCCESS or not int(ctx):
         raise RuntimeError("Missing GB10 context")
-    return _check(int(ctx), device, projections)
+    if type(vectorized) is not bool:
+        raise ValueError("Expected a boolean attention layout")
+    return _check(int(ctx), device, projections, vectorized)
 
 
-def select(model, *, projections=False):
+def select(model, *, projections=False, vectorized=False):
     from . import dense
 
     ops = [
@@ -301,7 +319,7 @@ def select(model, *, projections=False):
     ):
         raise ValueError("Use 30 lossless Qwen4 QKV projections before conversion")
     dev = ops[0].packed.low.device
-    return ops, qualify(dev, projections=projections)
+    return ops, qualify(dev, projections=projections, vectorized=vectorized)
 
 
 def select_extra(model, device):
@@ -330,9 +348,9 @@ def select_extra(model, device):
     return selected
 
 
-def convert(ops, binding, layout=QKV):
+def convert(ops, binding, layout=QKV, *, vectorized=False):
     from .kernels import unpack
 
     for op in ops:
-        op.packed = layout(unpack(op.packed), binding)
+        op.packed = layout(unpack(op.packed), binding, vectorized=vectorized)
         op._storage = op._signature()

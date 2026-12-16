@@ -14,6 +14,7 @@ NAMES = (
     "exp_pack",
     "exp_side",
     "exp_restore",
+    "vexp_restore",
     "zip_plan",
     "zip_side",
     "zip_restore",
@@ -33,6 +34,22 @@ NAMES = (
 )
 
 
+def _vectors(low, high, *, paired):
+    """Pack 128-bit sign/fraction loads and 64-bit exponent loads by lane.
+
+    A half tile owns 96 exponent words. Keep the last plane in its
+    original position and never touch the escape words at the end.
+    """
+    n = 4 if paired else 2
+    columns = 416 if paired else 224
+    words = low.view(-1, 4, 32).transpose(1, 2).contiguous()
+    src = high.view(-1, columns)[:, : 96 * n].view(-1, n, 3, 32)
+    out = high.clone()
+    dest = out.view(-1, columns)[:, : 96 * n].view_as(src)
+    dest[:, :, :2].copy_(src[:, :, :2].transpose(-2, -1).reshape(-1, n, 2, 32))
+    return words, out
+
+
 class Tiles(torch.nn.Module):
     """Common conversion and inversion for tiled BF16 matrices."""
 
@@ -41,8 +58,10 @@ class Tiles(torch.nn.Module):
     group = 64
     fragment_words = True
 
-    def __init__(self, raw, binding):
+    def __init__(self, raw, binding, *, vectorized=False):
         super().__init__()
+        if type(vectorized) is not bool:
+            raise ValueError("Expected a boolean exponent layout")
         if not (
             raw.ndim == 3
             and 1 <= raw.size(0) <= 256
@@ -72,6 +91,8 @@ class Tiles(torch.nn.Module):
         self.register_buffer("literals", raw.new_empty((n, 16), dtype=torch.int32))
         if n:
             self._tile("exp_side", raw, self.high, offsets, self.literals)
+        if vectorized:
+            self.low, self.high = _vectors(self.low, self.high, paired=False)
         self.eval()
         # Conversion only. Replay uses no reference or comparison.
         if not torch.equal(raw.view(torch.int16), self.restore().view(torch.int16)):
@@ -83,12 +104,17 @@ class Tiles(torch.nn.Module):
         launch(functions[key], t * m // 64, 128, *args, rows=k // 128)
 
     @property
+    def vectorized(self):
+        return self.low.ndim == 3
+
+    @property
     def nbytes(self):
         return sum(t.nbytes for t in self.buffers())
 
     def restore(self):
         raw = self.low.new_empty(self.shape, dtype=torch.bfloat16)
-        self._tile("exp_restore", self.low, self.high, self.literals, raw)
+        name = "vexp_restore" if self.vectorized else "exp_restore"
+        self._tile(name, self.low, self.high, self.literals, raw)
         return raw
 
 
@@ -111,22 +137,10 @@ class Exponents(Tiles):
     def paired(self):
         return self.high.size(-1) == 416
 
-    @property
-    def vectorized(self):
-        return self.low.ndim == 3
-
     def _interleave(self):
         if not self.paired or self.vectorized:
             raise ValueError("Expected scalar paired exponent planes")
-        # Each consecutive group of four words occupies one 16-byte
-        # transaction per lane. The four 96-word blocks in a pair of
-        # tiles each have two interleaved planes and one scalar plane.
-        self.low = self.low.view(-1, 4, 32).transpose(1, 2).contiguous()
-        high = self.high.clone()
-        dst = high[:, :384].view(-1, 4, 3, 32)
-        src = self.high[:, :384].view_as(dst)
-        dst[:, :, :2].copy_(src[:, :, :2].transpose(-2, -1).reshape(-1, 4, 2, 32))
-        self.high = high
+        self.low, self.high = _vectors(self.low, self.high, paired=True)
 
     @property
     def _family(self):
