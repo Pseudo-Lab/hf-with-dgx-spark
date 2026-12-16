@@ -39,10 +39,13 @@ def _lookup(entry, scale, coeff):
 
 
 @triton.jit
-def _fetch(A, B, C, p: tl.constexpr, bits: tl.constexpr):
+def _fetch(A, B, C, p: tl.constexpr, bits: tl.constexpr, CYCLIC: tl.constexpr):
     current = _pair(A, B, C, A, p, bits)
     if p == 0:
-        return current << 4
+        if CYCLIC:
+            return (current << 4) | (_pair(A, B, C, A, 15, bits) >> (bits * 2 - 4))
+        else:
+            return current << 4
     elif (p % 8 == 0 and bits == 2) or (p % 5 == 0 and bits == 3):
         prev = _pair(A, B, C, A, p - 1, bits)
         return (current << 4) | (prev >> (bits * 2 - 4))
@@ -76,6 +79,7 @@ def _fast(
     B: tl.constexpr,
     R: tl.constexpr,
     GROUPED: tl.constexpr,
+    CYCLIC: tl.constexpr,
     SORTED: tl.constexpr = False,
 ):
     tid = tl.arange(0, R * 32)
@@ -120,10 +124,10 @@ def _fast(
                 x1 = tl.load(X + x * (K // 2) + off + 4)
                 f0 = tl.load(Col + e * (K // 2) + off)
                 f1 = tl.load(Col + e * (K // 2) + off + 4)
-                u = _fetch(a0, b0, c0, j * (G // 8) + 2 * p, B)
-                v = _fetch(a1, b1, c1, j * (G // 8) + 2 * p, B)
-                w = _fetch(a0, b0, c0, j * (G // 8) + 2 * p + 1, B)
-                z = _fetch(a1, b1, c1, j * (G // 8) + 2 * p + 1, B)
+                u = _fetch(a0, b0, c0, j * (G // 8) + 2 * p, B, CYCLIC)
+                v = _fetch(a1, b1, c1, j * (G // 8) + 2 * p, B, CYCLIC)
+                w = _fetch(a0, b0, c0, j * (G // 8) + 2 * p + 1, B, CYCLIC)
+                z = _fetch(a1, b1, c1, j * (G // 8) + 2 * p + 1, B, CYCLIC)
                 ma = _lookup(tl.load(Dict + u), s0, f0)
                 mb = _lookup(tl.load(Dict + v), s1, f0)
                 mc = _lookup(tl.load(Dict + w), s0, f1)
@@ -159,6 +163,7 @@ def project(x, w, ids, mapped=None, *, out=None):
         w.bits,
         r,
         mapped is not None,
+        CYCLIC=w.cyclic,
         SORTED=out is not None,
         num_warps=r,
         num_stages=stages,

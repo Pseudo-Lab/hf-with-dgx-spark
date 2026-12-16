@@ -1,7 +1,7 @@
 """16-state W2/W3 trellis codes for the Qwen 4 experts and n-gram table.
 
-The expensive part runs only during conversion. All paths begin in
-state zero. Each new b-bit symbol moves into the low bits of the next
+The expensive part runs only during conversion. Ordinary paths begin in
+state zero. Circular expert paths start in their terminal state. Each new b-bit symbol moves into the low bits of the next
 state and the oldest b bits leave the four-bit history. For prefill and
 decode only the current and two previous symbols are needed.
 """
@@ -27,6 +27,41 @@ def _rows(x):
 
 
 @triton.jit
+def _advance_step(
+    x,
+    F,
+    S,
+    n,
+    i,
+    cost,
+    dictionary,
+    previous,
+    B: tl.constexpr,
+    R: tl.constexpr,
+    J: tl.constexpr,
+    N: tl.constexpr,
+    WTD: tl.constexpr,
+):
+    D: tl.constexpr = 1 << B
+    if WTD:
+        f = tl.load(S + (n // 4) * (N // J) + i // J).to(tl.float32)
+        a = tl.load(F + n * N + i).to(tl.float32)
+    else:
+        f = tl.load(S + n).to(tl.float32)
+        a = tl.full((R,), 1.0, tl.float32)
+    best = tl.full((R, 16), float("inf"), tl.float32)
+    digit = tl.full((R, 16), 0, tl.int32)
+    for j in tl.static_range(D):
+        v = tl.gather(cost, previous[j], axis=1)
+        delta = x[:, None] - f[:, None] * dictionary[j][None, :]
+        err = v + delta * delta * a[:, None]
+        choose = err < best
+        best = tl.minimum(err, best)
+        digit = tl.where(choose, j, digit)
+    return best, digit
+
+
+@triton.jit
 def _joint(
     W,
     F,
@@ -40,6 +75,7 @@ def _joint(
     J: tl.constexpr,
     N: tl.constexpr,
     WTD: tl.constexpr,
+    CYCLIC: tl.constexpr,
 ):
     D: tl.constexpr = 1 << B
     A: tl.constexpr = 16 // D
@@ -53,6 +89,30 @@ def _joint(
         table = tl.load(Table + 16 * j + t).to(tl.float32)
         dictionary += (table,)
         previous += (state // D + j * A,)
+    if CYCLIC:
+        # Run an open search across the wrap point: last sixteen, then
+        # first sixteen. Propagate each survivor's state at the boundary.
+        # The best boundary becomes both ends of a second, closed path.
+        tl.static_assert(WTD and N == 32)
+        provisional = tl.full((R, 16), 0.0, tl.float32)
+        for k in range(16):
+            i = k + 16
+            x = tl.load(W + n * N + i).to(tl.float32)
+            provisional, _ = _advance_step(
+                x, F, S, n, i, provisional, dictionary, previous, B, R, J, N, WTD
+            )
+        origin = state
+        for i in range(16):
+            x = tl.load(W + n * N + i).to(tl.float32)
+            provisional, pred = _advance_step(
+                x, F, S, n, i, provisional, dictionary, previous, B, R, J, N, WTD
+            )
+            origin = tl.gather(origin, state // D + pred * A, axis=1)
+        winner = tl.argmin(provisional, axis=1)
+        seed = tl.gather(
+            origin, tl.broadcast_to(winner[:, None], (R, 16)).to(tl.int32), axis=1
+        )
+        cost = tl.where(state == seed, 0.0, float("inf"))
     # Each word stores a predecessor for this state for the last C steps.
     archive = ()
     for c in tl.static_range(N // C):
@@ -60,26 +120,17 @@ def _joint(
         for k in range(C):
             i = c * C + k
             x = tl.load(W + n * N + i).to(tl.float32)
-            if WTD:
-                f = tl.load(S + (n // 4) * (N // J) + i // J).to(tl.float32)
-                a = tl.load(F + n * N + i).to(tl.float32)
-            else:
-                f = tl.load(S + n).to(tl.float32)
-                a = tl.full((R,), 1.0, tl.float32)
-            best = tl.full((R, 16), float("inf"), tl.float32)
-            digit = tl.full((R, 16), 0, tl.int32)
-            for j in tl.static_range(D):
-                v = tl.gather(cost, previous[j], axis=1)
-                delta = x[:, None] - f[:, None] * dictionary[j][None, :]
-                err = v + delta * delta * a[:, None]
-                choose = err < best
-                best = tl.minimum(err, best)
-                digit = tl.where(choose, j, digit)
+            best, digit = _advance_step(
+                x, F, S, n, i, cost, dictionary, previous, B, R, J, N, WTD
+            )
             history = (history << B) | digit
             cost = best
         archive += (history,)
-    end = tl.argmin(cost, axis=1)
-    last = tl.broadcast_to(end[:, None], (R, 16)).to(tl.int32)
+    if CYCLIC:
+        last = seed
+    else:
+        end = tl.argmin(cost, axis=1)
+        last = tl.broadcast_to(end[:, None], (R, 16)).to(tl.int32)
     for c in tl.static_range(N // C):
         memo = archive[N // C - 1 - c]
         out = tl.full((R, 16), 0, tl.int32)
@@ -104,12 +155,14 @@ def _joint(
                 tl.store(H + offset, tl.max(high, 1))
 
 
-def encode(x, scale, book, bits, weights=None, group=128):
+def encode(x, scale, book, bits, weights=None, group=128, *, cyclic=False):
     """Viterbi with 32-symbol expert paths or a 128-symbol PLE row."""
     n, m = x.shape
     embedding = weights is None
     if (
-        bits not in BOOKS
+        type(cyclic) is not bool
+        or (cyclic and embedding)
+        or bits not in BOOKS
         or n % 2
         or n * m >= 2**31
         or m != (128 if embedding else 32)
@@ -149,6 +202,7 @@ def encode(x, scale, book, bits, weights=None, group=128):
             group // 4,
             m,
             not embedding,
+            cyclic,
             num_warps=1,
             enable_fp_fusion=False,
             num_stages=1,
@@ -174,13 +228,13 @@ def _unpack(low, high, bits):
     return q.flatten(-2)
 
 
-def _decode(q, book, bits):
-    p = torch.nn.functional.pad(q, (2, 0))
+def _decode(q, book, bits, *, cyclic=False):
+    p = torch.cat((q[:, -2:], q), 1) if cyclic else torch.nn.functional.pad(q, (2, 0))
     prev = (p[:, 1:-1] | (p[:, :-2] << bits)) & 15
     return book[(prev << bits) | q].float()
 
 
-def _fit(x, col, importance, group, scale, book, bits, steps=2):
+def _fit(x, col, importance, group, scale, book, bits, steps=2, *, cyclic=False):
     """Two paths per input, one panel-level choice before row RMS adjustment.
 
     The best error chooses a whole set of linked paths. Each alternating
@@ -200,9 +254,9 @@ def _fit(x, col, importance, group, scale, book, bits, steps=2):
     reference = target.view(-1, 128).square().sum(-1)
     best = None
     for _ in range(steps):
-        lo, hi = encode(z, scale, book, bits, encoded_weight, group)
+        lo, hi = encode(z, scale, book, bits, encoded_weight, group, cyclic=cyclic)
         symbols = _unpack(lo, hi, bits)
-        decoded = _decode(symbols, book, bits)
+        decoded = _decode(symbols, book, bits, cyclic=cyclic)
         if not table:
             decoded = _rows(decoded).reshape_as(x)
         multiplier = decoded if table else (decoded * col) * importance
@@ -257,10 +311,10 @@ def _balanced(scale, ratio):
     return s.clamp_max(65504).half().reshape_as(scale)
 
 
-def _panel_error(x, col, prior, group, book, bits, codes):
+def _panel_error(x, col, prior, group, book, bits, codes, *, cyclic=False):
     """Score exactly the stored scale, decoded BF16 and every linked path."""
     lo, hi, scale = codes
-    y = _decode(_unpack(lo, hi, bits), book, bits)
+    y = _decode(_unpack(lo, hi, bits), book, bits, cyclic=cyclic)
     if col is not None:
         y = _rows(y)
     y = (y.view(-1, group) * scale.float()[:, None]).reshape_as(x)
@@ -272,7 +326,7 @@ def _panel_error(x, col, prior, group, book, bits, codes):
     return delta.view(-1, 128).square().sum(-1)
 
 
-def _choose(x, col, prior, group, initial, book, bits, *, signed_scales):
+def _choose(x, col, prior, group, initial, book, bits, *, signed_scales, cyclic=False):
     """Keep the original quantizer among the choices, including RMS correction.
 
     Reflection uses the same positive Viterbi solver on -x. The sign
@@ -282,7 +336,9 @@ def _choose(x, col, prior, group, initial, book, bits, *, signed_scales):
     """
 
     def candidate(target, scale, negative):
-        lo, hi, s, ratio = _fit(target, col, prior, group, scale, book, bits)
+        lo, hi, s, ratio = _fit(
+            target, col, prior, group, scale, book, bits, cyclic=cyclic
+        )
         final = _balanced(s, ratio)
         return lo, hi, (-final if negative else final)
 
@@ -291,7 +347,7 @@ def _choose(x, col, prior, group, initial, book, bits, *, signed_scales):
         return result
 
     def loss(record):
-        return _panel_error(x, col, prior, group, book, bits, record)
+        return _panel_error(x, col, prior, group, book, bits, record, cyclic=cyclic)
 
     best = loss(result)
     reflected = -x
@@ -359,16 +415,17 @@ class Expert(Packed):
 
     trellis = True
 
-    def __init__(self, shape, bits, group, device):
-        if bits not in BOOKS or group not in (64, 128):
+    def __init__(self, shape, bits, group, device, *, cyclic=False):
+        if type(cyclic) is not bool or bits not in BOOKS or group not in (64, 128):
             raise ValueError("Expected W2/W3 groups of 64 or 128")
         super().__init__(shape, bits, group, device, compact=True)
+        self.cyclic = cyclic
         self.scale = self.scale.view(torch.float16)
         self.bias = _pairbook(_pairtable(_book(bits, device), bits), bits)
 
 
 @torch.no_grad()
-def pack(weight, bits, group, prior, *, signed_scales=False):
+def pack(weight, bits, group, prior, *, signed_scales=False, cyclic=False):
     n, m, k = weight.shape
     if (
         type(signed_scales) is not bool
@@ -384,7 +441,7 @@ def pack(weight, bits, group, prior, *, signed_scales=False):
         raise ValueError(
             "Expected bounded BF16 expert matrices and finite channel weights"
         )
-    out = Expert(weight.shape, bits, group, weight.device)
+    out = Expert(weight.shape, bits, group, weight.device, cyclic=cyclic)
     book = _book(bits, weight.device)
     j = torch.arange(8, device=weight.device, dtype=torch.int32)
     for i in range(0, n, 8):
@@ -402,6 +459,7 @@ def pack(weight, bits, group, prior, *, signed_scales=False):
             book,
             bits,
             signed_scales=signed_scales,
+            cyclic=cyclic,
         )
         # Rotate only even W3 symbols so bits 2..5 of the previous
         # pair expose the entire state to each independent warp lane.

@@ -111,6 +111,7 @@ class PackedExperts(torch.nn.Module):
                 w.bits,
                 w.group,
                 getattr(w, "trellis", False),
+                getattr(w, "cyclic", False),
                 w.shape,
                 getattr(w, "fragment_words", False),
                 tuple(id(b) for b in w._buffers.values()),
@@ -302,6 +303,7 @@ def interleave_experts_(model, *, rust_experts=False):
                 w.bits != 12 and w.scale.dtype == torch.int16,
                 fragments=True,
                 trellis=getattr(w, "trellis", False),
+                cyclic=getattr(w, "cyclic", False),
             )
     for layer in layers:
         for attr in ("up", "down"):

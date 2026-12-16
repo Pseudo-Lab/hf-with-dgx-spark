@@ -16,6 +16,7 @@ from .packing import Packed
 
 FORMAT = "gb10-qwen4-lowbit-v1"
 TRELLIS = "gb10-qwen4-lowbit-trellis-v1"
+CYCLIC = "gb10-qwen4-lowbit-tailbit-v1"
 
 
 def save_cache(model, path):
@@ -44,6 +45,14 @@ def save_cache(model, path):
         for w in pair
     ):
         raise ValueError("Inconsistent trellis cache")
+    formats = {
+        getattr(w, "cyclic", False)
+        for pair in pairs
+        for w in pair
+        if getattr(w, "trellis", False)
+    }
+    if len(formats) > 1:
+        raise ValueError("Mixed circular and linear trellises")
     modes = {
         (w.group, getattr(w, "trellis", False) or w.scale.dtype == torch.int16)
         for pair in pairs
@@ -53,7 +62,7 @@ def save_cache(model, path):
         raise ValueError("Expected one group size and metadata format")
     group, compact = modes.pop()
     meta = {
-        "format": TRELLIS if trellis else FORMAT,
+        "format": CYCLIC if formats == {True} else TRELLIS if trellis else FORMAT,
         "layout": json.dumps(
             {
                 "plan": [[a.bits, b.bits] for a, b in pairs],
@@ -87,7 +96,8 @@ def load_cache(root, path):
     device = torch.device("cuda", torch.cuda.current_device())
     with safe_open(path, framework="pt", device="cpu") as file:
         meta = file.metadata() or {}
-        trellis = meta.get("format") == TRELLIS
+        cyclic = meta.get("format") == CYCLIC
+        trellis = cyclic or meta.get("format") == TRELLIS
         if not trellis and meta.get("format") != FORMAT:
             raise ValueError("Expected a gb10-qwen4-lowbit cache")
         spec = json.loads(meta["layout"])
@@ -96,7 +106,14 @@ def load_cache(root, path):
         if type(compact) is not bool or group not in (32, 64, 128):
             raise ValueError("Unsupported metadata")
         for bits in sorted({width for pair in plan for width in pair}):
-            qualify(device, bits, group, compact, trellis=trellis and bits <= 3)
+            qualify(
+                device,
+                bits,
+                group,
+                compact,
+                trellis=trellis and bits <= 3,
+                cyclic=cyclic and bits <= 3,
+            )
         if trellis:
             from . import trellis as tc
 
@@ -109,7 +126,7 @@ def load_cache(root, path):
         layers = model.model.language_model.layers
         for layer, pair in zip(layers, plan):
             up, down = [
-                tc.Expert(shape, b, group, "meta")
+                tc.Expert(shape, b, group, "meta", cyclic=cyclic)
                 if trellis and b <= 3
                 else Packed(shape, b, group, "meta", compact=compact)
                 for shape, b in zip(PROJECTIONS, pair)

@@ -43,7 +43,8 @@ def _matrix(
             G,
             R,
             T,
-            FORMAT >= 96,
+            FORMAT % 128 >= 96,
+            FORMAT >= 128,
         )
     elif B == 12:
         if FORMAT >= 32:
@@ -440,9 +441,10 @@ def _short_groups(
 def _format(w):
     if isinstance(w, torch.Tensor):
         return 16, 64
-    return w.bits + (32 if getattr(w, "fragment_words", False) else 0) + (
-        64 if getattr(w, "trellis", False) else 0
-    ), w.group
+    # Independent layout flags: fragments 32, trellis 64, circular paths 128.
+    return w.bits + (128 if getattr(w, "cyclic", False) else 0) + (
+        32 if getattr(w, "fragment_words", False) else 0
+    ) + (64 if getattr(w, "trellis", False) else 0), w.group
 
 
 @triton.jit
@@ -657,7 +659,7 @@ def grouped(x, w, plan):
         if (
             num == 1
             and sizes[1]
-            and bits >= 96
+            and bits % 128 >= 96
             and x.is_contiguous()
             and x.storage_offset() % 2 == 0
         ):

@@ -103,11 +103,13 @@ def load_quantized(
     coupled=False,
     trellis=False,
     signed_scales=False,
+    cyclic=False,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
     trellis=True uses 16-state W2/W3 experts and PLE under the channel plan.
     signed_scales=True compares reflected paths before storing the same format.
+    cyclic=True closes each W2/W3 expert path and uses a distinct cache format.
     Conversion happens layer by layer. The source files are never modified.
     """
     return _load(
@@ -124,6 +126,7 @@ def load_quantized(
         coupled=coupled,
         trellis=trellis,
         signed_scales=signed_scales,
+        cyclic=cyclic,
     )
 
 
@@ -145,6 +148,7 @@ def _load(
     coupled=False,
     trellis=False,
     signed_scales=False,
+    cyclic=False,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -153,6 +157,8 @@ def _load(
     if type(coupled) is not bool or (coupled and not (compact and weighted)):
         raise ValueError("Cross-channel correction needs compact, weighted experts")
     plan = [(12, 12)] * 40 if exact else layout(bits)
+    if type(cyclic) is not bool or (cyclic and not trellis):
+        raise ValueError("Circular paths require trellis conversion")
     if type(signed_scales) is not bool or (signed_scales and not trellis):
         raise ValueError("Signed scales require trellis conversion")
     if type(trellis) is not bool or (
@@ -176,7 +182,14 @@ def _load(
 
         tc.qualify_table(device, ple_bits)
     for b in sorted({width for pair in plan for width in pair}):
-        qualify(device, b, group, compact, trellis=trellis and b <= 3)
+        qualify(
+            device,
+            b,
+            group,
+            compact,
+            trellis=trellis and b <= 3,
+            cyclic=cyclic and b <= 3,
+        )
     if not trellis and not exact and ple_bits is not None:
         qualify_embedding(device, ple_bits)
     model = _blank(root, device)
@@ -212,7 +225,9 @@ def _load(
             matrices.append(
                 lossless.encode(w)
                 if exact
-                else tc.pack(w, b, group, prior, signed_scales=signed_scales)
+                else tc.pack(
+                    w, b, group, prior, signed_scales=signed_scales, cyclic=cyclic
+                )
                 if trellis and b <= 3
                 else pack(
                     w,

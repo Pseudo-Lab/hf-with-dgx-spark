@@ -75,7 +75,7 @@ def _same(value, expected):
 
 
 @torch.inference_mode()
-def _check(device, bits, group, compact, fragments=False, trellis=False):
+def _check(device, bits, group, compact, fragments=False, trellis=False, cyclic=False):
     _dispatch(device)
     gen = torch.Generator(device=device).manual_seed(919)
 
@@ -130,7 +130,7 @@ def _check(device, bits, group, compact, fragments=False, trellis=False):
                     prior = torch.ones(
                         len(counts), k, device=device, dtype=torch.float32
                     )
-                    w = trellis_pack(w, bits, group, prior)
+                    w = trellis_pack(w, bits, group, prior, cyclic=cyclic)
                     # Both signs are legal in the FP16 scale slot of a
                     # trellis cache, including across a 128-value panel.
                     w.scale.view(-1)[::2].neg_()
@@ -163,14 +163,20 @@ def _check(device, bits, group, compact, fragments=False, trellis=False):
         del ref, w
 
 
-def qualify(device, bits, group, compact=False, *, fragments=False, trellis=False):
+def qualify(
+    device, bits, group, compact=False, *, fragments=False, trellis=False, cyclic=False
+):
     if not supported(device):
         raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
     key = (device, bits, group, compact) + ((True,) if fragments else ())
+    if type(cyclic) is not bool or (cyclic and not trellis):
+        raise ValueError("Circular paths require trellis weights")
     if trellis:
         if bits not in (2, 3) or group not in (64, 128):
             raise ValueError("Unsupported trellis qualification")
-        key = (device, bits, group, False, fragments, True)
+        key = (device, bits, group, False, fragments, True) + (
+            (True,) if cyclic else ()
+        )
     with _LOCK:
         if key not in QUALIFIED:
             _check(*key)

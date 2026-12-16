@@ -1,4 +1,4 @@
-"""Exercise packaged CUDA Rust and the grouped Triton head under Compute Sanitizer.
+"""Exercise packaged CUDA Rust and Triton kernels under Compute Sanitizer.
 
 Small deterministic inputs start on the host, so initialization checks do
 not rely on a device writer excluded by a kernel-name filter. This smoke
@@ -126,6 +126,24 @@ def routing(front, context, index, launch):
             output(rows + 1, m),
             rows=len(jobs),
         )
+
+
+def cyclic_cases(low):
+    tc = importlib.import_module(low.__name__ + ".trellis")
+    ops = importlib.import_module(low.__name__ + ".kernels")
+    # Exercise reads across both ends of the path and panel boundary.
+    labels = torch.zeros(8, dtype=torch.int64, device="cpu").cuda()
+    for bits in (2, 3):
+        for k in (512, 2048):
+            raw = tensor(1, 16, k)
+            prior = torch.ones(1, k, dtype=torch.float32, device="cpu").cuda()
+            w = tc.pack(raw, bits, 128, prior, cyclic=True)
+            x = tensor(8 if k == 512 else 1, k)
+            for fragments in (False, True):
+                if fragments:
+                    ops.fragments.transform(w)
+                ops.unpack(w)
+                ops.project(x, w, labels)
 
 
 def exponent_cases(low, context, index):
@@ -389,6 +407,9 @@ def main():
     print("exponents complete", flush=True)
     projections(low, context, index)
     print("projections complete", flush=True)
+    if not args.quick:
+        cyclic_cases(low)
+        print("cyclic complete", flush=True)
     selector(att, context, index, att._launch, args.quick)
     torch.cuda.synchronize()
     print("selector complete", flush=True)
