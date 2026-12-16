@@ -126,6 +126,8 @@ CHECKS = (
     (LOWBIT, "ring_check.py", "--git"),
     (LOWBIT, "refill_check.py", "--git", "--compact-tail"),
     (LOWBIT, "queue_progress.py", "--git", "--compact-tail"),
+    (LOWBIT, "batch128_check.py", "--git"),
+    (LOWBIT, "batch128_chart.py", None),
 )
 
 

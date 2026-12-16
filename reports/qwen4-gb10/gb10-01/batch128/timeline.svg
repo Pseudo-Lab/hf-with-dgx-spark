@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="552" viewBox="0 0 1040 552" role="img" aria-labelledby="title desc">
+<title id="title">128개 질문이 함께 도착하면 언제 답변을 받나</title>
+<desc id="desc">같은 질문을 64개씩 두 번 또는 128개 한 번에 처리했다. 각 막대의 시작은 제출 시점이다. 오른쪽은 제출 후 첫 토큰과 처리 완료까지의 초 단위 시간이다.</desc>
+<rect width="1040" height="552" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32.00" y="46.00" text-anchor="start" font-size="25" fill="#10324a" font-weight="700">128개 질문이 함께 도착하면 언제 답변을 받나</text>
+<text x="32.00" y="79.00" text-anchor="start" font-size="16" fill="#426073" font-weight="400">Qwen4-35B-A3B   /   GB10 한 대   /   64토큰 고정 생성   /   프리필 그룹 8</text>
+<rect x="32.00" y="105.00" width="18.00" height="14.00" fill="#c6d4df"/>
+<text x="59.00" y="118.00" text-anchor="start" font-size="15" fill="#426073" font-weight="400">앞 묶음 대기</text>
+<rect x="202.00" y="105.00" width="18.00" height="14.00" fill="#216098"/>
+<text x="229.00" y="118.00" text-anchor="start" font-size="15" fill="#426073" font-weight="400">호출 후 첫 토큰까지</text>
+<rect x="426.00" y="105.00" width="18.00" height="14.00" fill="#006b60"/>
+<text x="453.00" y="118.00" text-anchor="start" font-size="15" fill="#426073" font-weight="400">나머지 생성과 반환</text>
+<text x="899.00" y="159.00" text-anchor="end" font-size="15" fill="#426073" font-weight="400">첫 토큰</text>
+<text x="999.00" y="159.00" text-anchor="end" font-size="15" fill="#426073" font-weight="400">완료</text>
+<rect x="200.00" y="170.00" width="1.00" height="313.00" fill="#d6e2e8"/>
+<text x="200.00" y="159.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">0초</text>
+<rect x="298.50" y="170.00" width="1.00" height="313.00" fill="#d6e2e8"/>
+<text x="298.50" y="159.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">10초</text>
+<rect x="397.00" y="170.00" width="1.00" height="313.00" fill="#d6e2e8"/>
+<text x="397.00" y="159.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">20초</text>
+<rect x="495.50" y="170.00" width="1.00" height="313.00" fill="#d6e2e8"/>
+<text x="495.50" y="159.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">30초</text>
+<rect x="594.00" y="170.00" width="1.00" height="313.00" fill="#d6e2e8"/>
+<text x="594.00" y="159.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">40초</text>
+<rect x="692.50" y="170.00" width="1.00" height="313.00" fill="#d6e2e8"/>
+<text x="692.50" y="159.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">50초</text>
+<rect x="791.00" y="170.00" width="1.00" height="313.00" fill="#d6e2e8"/>
+<text x="791.00" y="159.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">60초</text>
+<text x="32.00" y="203.00" text-anchor="start" font-size="17" fill="#10324a" font-weight="700">정순</text>
+<text x="171.00" y="203.00" text-anchor="end" font-size="17" fill="#10324a" font-weight="400">64개 ①</text>
+<rect x="200.00" y="186.00" width="85.19" height="22.00" fill="#216098"/>
+<rect x="285.19" y="186.00" width="174.97" height="22.00" fill="#006b60"/>
+<text x="899.00" y="203.00" text-anchor="end" font-size="17" fill="#216098" font-weight="700">8.65초</text>
+<text x="999.00" y="203.00" text-anchor="end" font-size="17" fill="#006b60" font-weight="700">26.41초</text>
+<text x="171.00" y="252.00" text-anchor="end" font-size="17" fill="#10324a" font-weight="400">64개 ②</text>
+<rect x="200.00" y="235.00" width="260.16" height="22.00" fill="#c6d4df"/>
+<rect x="460.16" y="235.00" width="83.37" height="22.00" fill="#216098"/>
+<rect x="543.53" y="235.00" width="175.41" height="22.00" fill="#006b60"/>
+<text x="899.00" y="252.00" text-anchor="end" font-size="17" fill="#216098" font-weight="700">34.88초</text>
+<text x="999.00" y="252.00" text-anchor="end" font-size="17" fill="#006b60" font-weight="700">52.68초</text>
+<text x="171.00" y="301.00" text-anchor="end" font-size="17" fill="#10324a" font-weight="400">128개</text>
+<rect x="200.00" y="284.00" width="167.12" height="22.00" fill="#216098"/>
+<rect x="367.12" y="284.00" width="301.83" height="22.00" fill="#006b60"/>
+<text x="899.00" y="301.00" text-anchor="end" font-size="17" fill="#216098" font-weight="700">16.97초</text>
+<text x="999.00" y="301.00" text-anchor="end" font-size="17" fill="#006b60" font-weight="700">47.61초</text>
+<text x="32.00" y="370.00" text-anchor="start" font-size="17" fill="#10324a" font-weight="700">역순</text>
+<text x="171.00" y="370.00" text-anchor="end" font-size="17" fill="#10324a" font-weight="400">128개</text>
+<rect x="200.00" y="353.00" width="167.30" height="22.00" fill="#216098"/>
+<rect x="367.30" y="353.00" width="304.26" height="22.00" fill="#006b60"/>
+<text x="899.00" y="370.00" text-anchor="end" font-size="17" fill="#216098" font-weight="700">16.99초</text>
+<text x="999.00" y="370.00" text-anchor="end" font-size="17" fill="#006b60" font-weight="700">47.87초</text>
+<text x="171.00" y="419.00" text-anchor="end" font-size="17" fill="#10324a" font-weight="400">64개 ①</text>
+<rect x="200.00" y="402.00" width="83.19" height="22.00" fill="#216098"/>
+<rect x="283.19" y="402.00" width="175.50" height="22.00" fill="#006b60"/>
+<text x="899.00" y="419.00" text-anchor="end" font-size="17" fill="#216098" font-weight="700">8.45초</text>
+<text x="999.00" y="419.00" text-anchor="end" font-size="17" fill="#006b60" font-weight="700">26.26초</text>
+<text x="171.00" y="468.00" text-anchor="end" font-size="17" fill="#10324a" font-weight="400">64개 ②</text>
+<rect x="200.00" y="451.00" width="258.69" height="22.00" fill="#c6d4df"/>
+<rect x="458.69" y="451.00" width="84.17" height="22.00" fill="#216098"/>
+<rect x="542.86" y="451.00" width="174.99" height="22.00" fill="#006b60"/>
+<text x="899.00" y="468.00" text-anchor="end" font-size="17" fill="#216098" font-weight="700">34.81초</text>
+<text x="999.00" y="468.00" text-anchor="end" font-size="17" fill="#006b60" font-weight="700">52.57초</text>
+<rect x="32.00" y="330.00" width="967.00" height="1.00" fill="#d6e2e8"/>
+<text x="32.00" y="518.00" text-anchor="start" font-size="16" fill="#426073" font-weight="400">두 번째 64개는 앞 묶음의 출력이 모두 끝난 뒤 시작한다. 로드, 그래프 준비와 검증 시간은 제외했다.</text>
+</g>
+</svg>

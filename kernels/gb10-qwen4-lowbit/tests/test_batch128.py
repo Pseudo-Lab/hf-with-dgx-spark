@@ -88,3 +88,44 @@ def test_arrival_and_counts(step):
         broken["timed"][0][key].reverse()
         with pytest.raises(ValueError):
             check.check_row(broken, fixed, step, 100)
+
+
+def test_timeline_includes_prior_call():
+    from xml.etree import ElementTree
+
+    import batch128_chart as chart
+
+    record = {"runs": [fake(step)[0] for step in range(4)]}
+    bars = chart.timeline(record)
+    assert len(bars) == 6
+    for i in (1, 5):
+        assert bars[i][2:] == pytest.approx((0.099, 0.119, 0.198))
+    for i in (0, 2, 3, 4):
+        assert bars[i][2:] == pytest.approx((0, 0.020, 0.099))
+    svg = ElementTree.fromstring(chart.draw(bars))
+    assert svg.tag == "{http://www.w3.org/2000/svg}svg"
+    for extra in (-1, 1):
+        broken = deepcopy(record)
+        broken["runs"] = broken["runs"][:3] if extra < 0 else broken["runs"] * 2
+        with pytest.raises(ValueError):
+            chart.timeline(broken)
+    record["runs"][2]["timed"][0]["requests"].reverse()
+    with pytest.raises(ValueError):
+        chart.timeline(record)
+
+
+def test_project_setup_only_once():
+    import batch128_chart as chart
+
+    record = {"runs": [fake(step)[0] for step in range(4)]}
+    for r in record["runs"]:
+        for call in r["timed"]:
+            call["total_ms"] = 1000
+    assert chart.budget(record) == ({64: (1, 2), 128: (1, 1)}, 1)
+    for i in (1, 2):
+        record["runs"][i]["setup_s"] = 7
+    assert chart.budget(record)[1] == 7
+    assert "6,768,13.000000,13.000000" in chart.project(record)
+    for i in (1, 2):
+        record["runs"][i]["timed"][0]["total_ms"] = 2080
+    assert chart.budget(record)[1] is None
