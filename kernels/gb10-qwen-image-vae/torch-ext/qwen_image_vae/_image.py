@@ -56,7 +56,7 @@ def _pointwise(layer, x, bias):
 def _full_conv(layer, x, bias, *, spatial):
     weight = layer.weight.contiguous(memory_format=torch.channels_last_3d)
     if spatial:
-        padded = None if torch.compiler.is_compiling() else dm.cat_pad_5d(x, None, layer._padding)
+        padded = dm.cat_pad_5d(x, None, layer._padding)
         if padded is None:
             padded = F.pad(x, layer._padding)
         padding = 0
@@ -111,7 +111,7 @@ def _residual(layer, x, encoder):
     else:
         y = _conv(a, y, None)
     y = _conv(b, _norm(layer.norm2, y, bias=a.bias, encoder=encoder), None)
-    out = None if torch.compiler.is_compiling() else dm.add_bias_residual(y, b.bias, skip, skip_bias)
+    out = dm.add_bias_residual(y, b.bias, skip, skip_bias)
     if out is not None:
         return out
     if skip_bias is not None:
@@ -173,7 +173,7 @@ def _decode_spatial(vae, latents):
             x = _residual(layer, x, False)
         if block.upsamplers is not None:
             resize, conv = block.upsamplers[0].resample
-            y = None if torch.compiler.is_compiling() else up.upsample_nearest_2x(x)
+            y = up.upsample_nearest_2x(x)
             x = _spatial(conv, resize(x) if y is None else y)
     x = _conv(dec.conv_out, _norm(dec.norm_out, x), dec.conv_out.bias)
     return x.unsqueeze(2)

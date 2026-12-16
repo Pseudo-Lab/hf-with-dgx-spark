@@ -68,6 +68,6 @@ For the first frame of a causal convolution with three temporal taps, the output
 The first two contributions vanish. No later frame needs the intermediate features, so neither function stores temporal history.
 
 - BF16 and FP16 use the current temporal slice for eligible convolutions, keep 3D convolution at layout-sensitive boundaries, and reuse channels-last normalization, residual addition and spatial upsampling helpers. Rounding can differ from Diffusers.
-- For `torch.compile`, compile a function that calls the package and returns tensors. The reduced-precision path uses a custom RMSNorm operator and traceable PyTorch operations for padding, residual addition and upsampling where needed.
+- For `torch.compile`, compile a function that calls the package and returns tensors. RMSNorm runs through a custom operator. Padding, residual addition and upsampling use the same Triton helpers and layout-dependent PyTorch fallbacks as eager execution.
 
 See the [benchmark report](../../reports/qwen-image-vae-gb10/README.md) for the prototype timings and [package checks](validation/outputs.csv) for the final output comparisons. [NOTICE](NOTICE) lists upstream sources.
