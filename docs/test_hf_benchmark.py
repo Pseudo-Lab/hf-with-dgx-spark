@@ -50,6 +50,33 @@ class BenchmarkRecord(unittest.TestCase):
                         audit.verify(data, False, audit.H16, replay=True)
                     row[field] = old
 
+    def test_ranked_archive(self):
+        data = json.loads(audit.REPORT.with_name("hf-ranked.json").read_text())
+
+        def check(source=audit.RANKED, snapshot=True):
+            return audit.verify(data, False, source, replay=True, snapshot=snapshot)
+
+        self.assertEqual(check(), 316)
+        with self.assertRaises(ValueError):
+            check(audit.TABLE)
+        with self.assertRaises(ValueError):
+            check(snapshot=False)
+        for case in data["runs"].values():
+            rows = case["packages"]["gb10-qwen4-attention"]["workloads"]
+            self.assertEqual(
+                sum(k.startswith("Qwen4RankedAttention.") for k in rows), 12
+            )
+            for key in ("joint8", "rust32", "split16"):
+                row = rows["Qwen4RankedAttention." + key]
+                row["timing_mode"] = "eager"
+                with self.assertRaises(ValueError):
+                    check()
+                row["timing_mode"] = "cuda_graph"
+                row["verified"] = False
+                with self.assertRaises(ValueError):
+                    check()
+                row["verified"] = True
+
     def test_table_archive(self):
         data = json.loads(audit.REPORT.with_name("hf-h16-table.json").read_text())
 

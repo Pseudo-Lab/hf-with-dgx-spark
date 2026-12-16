@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/qwen4-gb10/gb10-01/hf-benchmark.json"
 PATCH = ROOT / "docs/benchmark-bitwise.diff"
 SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
+RANKED = "123ac6da56d1150eadf28befe88b7c176f35ee2f"
 TABLE = "04eeb17f4be359c1c4c5772c175f25c0a6132553"
 H16 = "fa3b52ad71dda05f5f37f76f1b1ae53afa4b96a7"
 MIXERS = "2e3c250fb4680d9233b063bc8e4a6d39db76c6d2"
@@ -130,6 +131,17 @@ WITH_TABLE = {
     **WITH_H16,
     "gb10-qwen4-lowbit": WITH_H16["gb10-qwen4-lowbit"]
     + "".join(f" H16Experts.table_{k}" for k in ("up1", "down1", "up8", "down8")),
+}
+
+
+WITH_RANKED = {
+    **WITH_TABLE,
+    "gb10-qwen4-attention": WITH_TABLE["gb10-qwen4-attention"]
+    + "".join(
+        f" Qwen4RankedAttention.{path}{width}"
+        for path in ("joint", "split", "rust")
+        for width in (4, 8, 16, 32)
+    ),
 }
 
 
@@ -281,13 +293,16 @@ def verify(
 ):
     cases = REPLAY_CASES if replay else HUB_CASES if hub_format else CASES
     require(
-        not snapshot or (source in (H16, TABLE) and replay), "unmeasured output check"
+        not snapshot or (source in (H16, TABLE, RANKED) and replay),
+        "unmeasured output check",
     )
     require(
-        source not in (MIXERS, H16, TABLE) or replay, "mixer or H16 replay required"
+        source not in (MIXERS, H16, TABLE, RANKED) or replay,
+        "mixer or H16 replay required",
     )
     require(
-        not replay or (source in (PANELS, MIXERS, H16, TABLE) and not hub_format),
+        not replay
+        or (source in (PANELS, MIXERS, H16, TABLE, RANKED) and not hub_format),
         "replay archive",
     )
     require(
@@ -297,10 +312,22 @@ def verify(
     require(
         data["source"] == source
         and source
-        in (SOURCE, PROJECTIONS, ATTENTION, VECTORS, PANELS, MIXERS, H16, TABLE),
+        in (
+            SOURCE,
+            PROJECTIONS,
+            ATTENTION,
+            VECTORS,
+            PANELS,
+            MIXERS,
+            H16,
+            TABLE,
+            RANKED,
+        ),
         "source",
     )
-    require(source != TABLE or snapshot, "copy actual output for table archive")
+    require(
+        source not in (TABLE, RANKED) or snapshot, "copy actual output for this archive"
+    )
     wanted = {
         SOURCE: PACKAGES,
         PROJECTIONS: EXPANDED,
@@ -310,6 +337,7 @@ def verify(
         MIXERS: WITH_MIXER,
         H16: WITH_H16,
         TABLE: WITH_TABLE,
+        RANKED: WITH_RANKED,
     }[source]
     require(
         data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
@@ -359,7 +387,7 @@ def verify(
                     ),
                     key,
                 )
-                if source in (PANELS, MIXERS, H16, TABLE) and (
+                if source in (PANELS, MIXERS, H16, TABLE, RANKED) and (
                     replay or name == "gb10-qwen4-lowbit"
                 ):
                     graph = revision in (
@@ -372,6 +400,7 @@ def verify(
                             "FirstMaximum.",
                             "ResidualMixer.",
                             "H16Experts.",
+                            "Qwen4RankedAttention.",
                         )
                     )
                     require(
@@ -449,6 +478,11 @@ def main():
         action="store_true",
         help="Use the later H16 archive with precomputed correlations, replay and snapshot.",
     )
+    cli.add_argument(
+        "--ranked",
+        action="store_true",
+        help="Check the ranked sparse attention crossover with CUDA Rust index dots.",
+    )
     cli.add_argument("--output", type=Path)
     cli.add_argument(
         "--write",
@@ -472,10 +506,14 @@ def main():
         > 1
     ):
         cli.error("Select one benchmark archive")
+    if args.ranked and not args.table:
+        cli.error("--ranked requires --table")
     if args.table and not (args.h16 and args.replay and args.snapshot):
         cli.error("--table requires --h16, --snapshot and --replay")
     source = (
-        TABLE
+        RANKED
+        if args.ranked
+        else TABLE
         if args.table
         else H16
         if args.h16
@@ -500,6 +538,8 @@ def main():
     if args.replay and not (args.panels or args.mixers or args.h16):
         cli.error("--replay requires --panels, --mixers or --h16")
     cases = REPLAY_CASES if args.replay else HUB_CASES if args.hub_format else CASES
+    if args.ranked and not args.output:
+        args.output = REPORT.with_name("hf-ranked.json")
     if args.table and not args.output:
         args.output = REPORT.with_name("hf-h16-table.json")
     if args.snapshot and not args.output:

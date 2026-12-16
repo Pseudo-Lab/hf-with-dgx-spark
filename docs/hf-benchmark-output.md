@@ -101,6 +101,25 @@ patched   5/5   independent, same, overlap, transpose, rebind
 python -BES docs/check_hf_benchmark.py --h16 --table --replay --snapshot --git
 ```
 
+### 16개 위치의 희소 어텐션을 포함한 79개 작업
+
+[123ac6d의 벤치마크](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/123ac6da56d1150eadf28befe88b7c176f35ee2f/kernels/gb10-qwen4-attention/benchmarks/benchmark.py)는 4개 토큰을 한 그룹으로 묶고 점수가 높은 그룹을 최대 512개 선택한 다음, 마스크를 적용해 연속 16개 위치의 어텐션을 계산한다. 같은 값을 가진 키 그룹과 0인 질의를 섞었다. 선택 오류가 BF16으로 반올림한 결과에서 사라질 수 있어 **그룹 선택과 최종 BF16 출력**을 따로 대조했다.
+
+네 환경에서 각각 일반 호출 30개와 CUDA 그래프 49개가 [전체 316건](../reports/qwen4-gb10/gb10-01/hf-ranked.json)에서 검증을 통과했다. 아래 값은 `both`에서 [검증된 CUDA 그래프를 재생](hf-benchmark-replay.md)한 회당 평균 시간이다. 5회씩 실행했고 단위는 µs다. 8개씩 두 번과 16개 한 번은 같은 분할 내적을 사용한다. 마지막 열만 내적을 [CUDA Rust](../reports/qwen4-gb10/index-order.md#단독-질의의-덧셈-순서를-cuda-rust로-구현하기)로 바꾼다.
+
+| 캐시 용량 | 첫 위치 | 8개씩 두 번 | 16개 한 번 | 16개와 Rust 내적 |
+| ---: | ---: | ---: | ---: | ---: |
+| 4,096 | 2,045 | 127.97 | 97.15 | 78.92 |
+| 8,192 | 4,093 | 156.96 | 135.29 | 118.79 |
+| 16,384 | 8,195 | 347.77 | 312.11 | 255.27 |
+| 32,768 | 32,257 | 1185.35 | 1236.45 | 1032.70 |
+
+32K에서 기존 내적으로 합치면 오히려 느려진 측정도 있다. 짧은 CLI 반복으로 전체 모델의 향상을 추정하지 않는다. 같은 커밋에서 KREW 네 패키지 파일 120개를 로컬 캐시로 불러와 생성 ID 32개와 FP32 로짓 7,946,240개의 일치도 확인했다.
+
+```bash
+python -BES docs/check_hf_benchmark.py --h16 --table --ranked --replay --snapshot --git
+```
+
 ## 최소 재현과 회귀 검사
 
 아래 명령은 Torch와 Hugging Face Kernels 및 테스트 의존성이 설치된 환경에서 실행한다. `HF_EXT`는 해당 커밋으로 빌드한 `kernels/_rust.abi3.so`의 절대 경로다. `HF_SRC`는 34d890f의 **수정하지 않은** 소스 체크아웃이고 현재 위치는 이 저장소 루트다. 임시 디렉터리의 사본만 변경한다. 첫 검사의 예상 실패는 세 건이다. 같은 절차를 a7d7093에서도 확인했다.

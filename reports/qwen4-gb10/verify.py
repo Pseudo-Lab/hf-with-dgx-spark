@@ -26,6 +26,16 @@ CHECKS = (
         "--replay",
         "--snapshot",
         "--table",
+        "--ranked",
+    ),
+    (
+        BASE.parent / "docs",
+        "check_hf_benchmark.py",
+        "--git",
+        "--h16",
+        "--replay",
+        "--snapshot",
+        "--table",
     ),
     (
         BASE.parent / "docs",
@@ -203,6 +213,7 @@ CHECKS = (
     (LOWBIT, "gsq_inventory.py", None),
     (LOWBIT, "ranked_suffix_check.py", "--git"),
     (LOWBIT, "ranked_chart.py", None),
+    (LOWBIT, "index_speed_check.py", "--git"),
 )
 
 
