@@ -21,6 +21,7 @@ import retrieval_check
 import study
 
 
+@torch.no_grad()
 def dispatch(weights, previous):
     old = previous.qualify(weights[0].low.device, paired=True)
     ev.check(old is not None, "Missing previous build")
