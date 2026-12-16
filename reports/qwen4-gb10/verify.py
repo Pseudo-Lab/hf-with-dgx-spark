@@ -121,6 +121,7 @@ CHECKS = (
     (LOWBIT, "queue_progress.py", "--git"),
     (LOWBIT, "dash_check.py", "--git", "--double"),
     (LOWBIT, "dash_chart.py", None),
+    (LOWBIT, "ring_check.py", "--git"),
 )
 
 
