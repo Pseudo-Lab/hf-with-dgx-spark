@@ -39,6 +39,8 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 
 ## CUDA Rust 패키지 점검
 
+[고정한 원본 41개 파일](../../kernels/gb10-qwen4-lowbit/README.md#비교-전-입력-파일-확인)을 로컬에서 다시 읽어 같은 가중치와 호환 토크나이저인지 확인할 수 있다. 실물 검사는 GPU 벤치마크와 시간을 분리한다. 기본 기록 검사는 모델 없이 작은 가상 파일로 누락과 변조를 검사한다.
+
 1. **어텐션 담당**은 [긴 입력과 검증 위치](../../kernels/gb10-qwen4-attention/PREFILL.md)에서 타일 경계, 미래 K·V 접근과 마스크 밖의 비정상 값을 확인한다. [비트 비교 테스트](../../kernels/gb10-qwen4-attention/tests/test_suffix.py)는 같은 CUDA 그래프를 다른 길이로 재생한다.
 2. **디코더 담당**은 [실행 가이드](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)에 따라 빌드하고, 생성 ID만 확인한 기록과 전체 로짓·캐시가 있는 검증 기록을 구별한다. 토큰 검증과 프리필 중 각각 어느 경로를 바꿨는지 확인한다.
 3. **양자화 담당**은 [초안 전용 투영](../../kernels/gb10-binary-draft/README.md)과 [모델 자체를 압축](trellis-plan.md)한 경우를 구별한다. 같은 정답 수라도 문항별로 달라진 방향과 개수를 별도로 확인한다.
