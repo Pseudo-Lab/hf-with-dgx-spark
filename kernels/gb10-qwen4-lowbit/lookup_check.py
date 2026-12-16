@@ -1,0 +1,344 @@
+"""Validate exact logits and every span copied from the local request."""
+
+import argparse
+import csv
+import io
+from pathlib import Path
+from statistics import median
+
+import dash_check as dash
+import engines
+import evidence as ev
+import lookup_tasks as tasks
+import ranked_suffix_check as ranked
+import retrieval_check
+import search_check
+
+CAP = 4096
+EXPECTED = {
+    "letter": [293, "ac572272121cf355106d02ed60603da265cddf75a982d65af50dc515c3f091d5"],
+    "korean": [228, "978b4b5c59f133b41441c0214a07a7f9f03042df48e89766b1016bdfc8387e08"],
+    "python": [311, "805d39853bc0001c29aa9892207e0c95c7d884cdec6c7dee8859a33341a1a00e"],
+    "csv": [332, "5b7fd2afba64a4d1a5e739d10bc0f8c53ed7e940ddffc06dc40d68683030ee3d"],
+    "rewrite": [
+        224,
+        "fbce2346888ea302ae9df9d7846caf207041d433ea8d050a65480f2f27e9715b",
+    ],
+    "free": [54, "57499440c89c1c00b00dc9e7ef3f745c48a645497f4c2084cf09cf1992d70eaf"],
+}
+SOURCES = ranked.SOURCES | {
+    "engines.py",
+    "lookup_tasks.py",
+    "lookup_run.py",
+    "lookup_check.py",
+}
+PLAN = ("mtp", "answer", "lookup", "lookup", "answer", "mtp")
+OUT = ev.OUT.parent / "lookup"
+
+
+def inputs(rows):
+    ev.check(
+        list(rows) == list(EXPECTED) == list(tasks.cases()), "Different edit tasks"
+    )
+    for k, seq in rows.items():
+        n, digest = EXPECTED[k]
+        ev.tokens(seq, n)
+        ev.check(engines.digest(seq) == digest, "Different input IDs")
+
+
+def span_check(source, verified, width, start, budget):
+    # Independent replay. Scan the raw prompt at each boundary instead
+    # of maintaining or trusting the generation-time hash table.
+    ev.check(
+        type(start) is int
+        and start >= 6
+        and start + width <= len(source)
+        and len(verified) >= 6
+        and max(verified[-6:]) < 248044,
+        "Invalid copied span",
+    )
+    scores = {}
+    for j in range(len(source) - 7, 5, -1):
+        if source[j - 6 : j] != verified[-6:]:
+            continue
+        score = 6
+        for t in range(7, min(48, j, len(verified)) + 1):
+            if source[j - t] >= 248044 or source[j - t] != verified[-t]:
+                break
+            score = t
+        scores[j] = score
+        if len(scores) >= 8:
+            break
+    ev.check(
+        start in scores and scores[start] == max(scores.values()), "Worse prompt suffix"
+    )
+    best = scores[start]
+    tied = [j for j, x in scores.items() if x == best]
+    ev.check(start == max(tied), "Ambiguous start")
+    limit = min(127 if best >= 32 else 31 if best >= 12 else 15, budget)
+    for n in (127, 63, 31, 15, 7):
+        offer = source[start : start + n]
+        if (
+            n <= limit
+            and len(offer) == n
+            and max(offer) < 248044
+            and all(source[j : j + n] == offer for j in tied)
+        ):
+            ev.check(n == width, "Wrong copied width")
+            return offer
+    raise ValueError("No valid prompt continuation")
+
+
+def events(row, method, prompt, actual, limit):
+    ledger = row["events"]
+    spans = row["spans"]
+    if method != "lookup":
+        ev.check(not spans, "Prompt used by control")
+        dash.events(
+            ledger, len(actual), limit, "mixer" if method == "answer" else method
+        )
+    if method in ("lookup", "answer"):
+        dash.panel_events(row, "mixer")
+    else:
+        ev.check(
+            not {"series_blocks", "wide_projected"}.intersection(row),
+            "Wide paths in control",
+        )
+        return
+    ev.check(
+        all(
+            type(pair) is list
+            and len(pair) == 2
+            and all(type(x) is int for x in pair)
+            and 0 <= pair[0] < len(ledger)
+            for pair in spans
+        )
+        and spans == sorted(spans)
+        and len(dict(spans)) == len(spans),
+        "Malformed span boundaries",
+    )
+    sources = dict(spans)
+    confirmed = 1
+    previous = ordinary = wide = 0
+    for i, event in enumerate(ledger):
+        d, k, m, c = event
+        room = limit - confirmed - 1
+        ev.check(
+            all(type(x) is int for x in event)
+            and 1 <= k <= d <= room
+            and 0 <= m <= k
+            and confirmed + m < len(actual),
+            "Invalid width or acceptance",
+        )
+        if i in sources:
+            ev.check(k == d == c + 1, "Malformed prompt verification")
+            offer = span_check(prompt, actual[:confirmed], k, sources[i], room)
+            ev.check(
+                offer[:m] == actual[confirmed : confirmed + m]
+                and (m == k or offer[m] != actual[confirmed + m]),
+                "Copy accepted past first mismatch",
+            )
+        elif d <= 7:
+            ev.check(
+                d - k <= 1
+                and (c == 0 or (confirmed >= 16 and d == k == c + 1 and c >= 3)),
+                "Unexpected short suggestion",
+            )
+        else:
+            ev.check(
+                d == k == c + 1
+                and confirmed >= 24
+                and (
+                    d == 15
+                    or d == 31
+                    and previous >= 15
+                    or d in (63, 127)
+                    and previous >= 31
+                ),
+                "Unsupported answer-only extension",
+            )
+            ordinary += int(k >= 31)
+            wide += 1
+        confirmed += 1 + m
+        previous = k if m == k else 0
+    ev.check(
+        type(row["series_blocks"]) is int and ordinary <= row["series_blocks"] <= wide,
+        "Incorrect decimal block count",
+    )
+    ev.check(
+        confirmed == len(actual) or (confirmed + 1 == len(actual) == limit),
+        "Missing steps",
+    )
+
+
+def audit(data, base, ctrl, *, git):
+    retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
+    inputs(data["inputs"])
+    native = ctrl is None
+    plan = ("reference",) if native else PLAN
+    ev.check(
+        data["capacity"] == CAP
+        and len({m["kernel"]["commit"] for m in data["build"].values()}) == 1
+        and data["mode"] == ("reference" if native else "mixer")
+        and data["traces"] == ev.fingerprint(base["traces"])
+        and type(data["peak"]) is int
+        and data["peak"] > 0,
+        "Different execution",
+    )
+    control = (data if native else ctrl)["proof"]["reference"]
+    cases = tasks.cases()
+    ev.check(
+        control.keys() == cases.keys() and data["proof"] == {k: control for k in plan},
+        "Different logits, IDs or state",
+    )
+    if native:
+        ev.check(
+            data["reference"] is None
+            and not {"layout", "draft_bytes"}.intersection(data),
+            "Expected native baseline",
+        )
+    else:
+        ranked.placement(data["layout"], CAP)
+        ev.check(
+            all(data[k] == ctrl[k] for k in ("inputs", "build", "sources"))
+            and data["draft_bytes"] == 581592576
+            and data["reference"] == ctrl["verified"],
+            "Different build, proposal or reference",
+        )
+    for task, proof in control.items():
+        ids = proof["ids"]
+        n = proof["tokens"]
+        ev.tokens(ids, n)
+        ev.sha(proof["logits"])
+        ev.check(
+            type(n) is int
+            and 2 <= n <= cases[task].limit
+            and proof["eos"] is (ids[-1] in ev.EOS)
+            and not set(ids[:-1]).intersection(ev.EOS)
+            and (proof["eos"] or n == cases[task].limit)
+            and engines.digest(ids) == proof["output"]
+            and isinstance(proof["decoded"], str),
+            "Incomplete text or output",
+        )
+        ev.cache_size(proof["cache"], len(data["inputs"][task]) + n - 1)
+    ev.check([run["method"] for run in data["runs"]] == list(plan), "Wrong crossover")
+    seen = {}
+    for index, run in enumerate(data["runs"]):
+        method = run["method"]
+        order = list(cases)
+        if index >= len(plan) / 2:
+            order.reverse()
+        ev.check(list(run["samples"]) == order, "Prompt order changed")
+        for task, row in run["samples"].items():
+            native_row = control[task]
+            f, l, t = [row[k + "_ns"] for k in ("first", "last", "total")]
+            ev.check(
+                row["output"] == native_row["output"]
+                and row["tokens"] == native_row["tokens"]
+                and row["cache"]
+                == (None if native else ev.fingerprint(native_row["cache"]))
+                and all(type(x) is int for x in (f, l, t))
+                and 0 < f < l <= t,
+                "Bad timing, response or cache",
+            )
+            events(
+                row, method, data["inputs"][task], native_row["ids"], cases[task].limit
+            )
+            history = row["events"], row["spans"], row.get("series_blocks")
+            ev.check(
+                seen.setdefault((method, task), history) == history,
+                "Different proposal history",
+            )
+
+
+def recheck(root, data):
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(
+        root / "tokenizer-compat", local_files_only=True
+    )
+    for k, task in tasks.cases().items():
+        row = data["proof"]["reference"][k]
+        actual = tok.apply_chat_template(
+            [{"role": "user", "content": task.prompt}],
+            enable_thinking=False,
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=True,
+        )
+        ev.check(
+            actual["input_ids"] == data["inputs"][k]
+            and tok.decode(row["ids"], skip_special_tokens=True) == row["decoded"],
+            "Different text",
+        )
+
+
+def stats(method, k, group, proof):
+    samples = [r["samples"][k] for r in group["runs"] if r["method"] == method]
+    first = samples[0]
+    ledger = first["events"]
+    source = [ledger[i] for i, _ in first["spans"]]
+    want = tasks.cases()[k].expected
+    return {
+        "method": method,
+        "task": k,
+        "input": len(group["inputs"][k]),
+        "output": first["tokens"],
+        "eos": proof["eos"],
+        "strict_edit": None if want is None else proof["decoded"] == want,
+        "trimmed_edit": None
+        if want is None
+        else proof["decoded"].strip() == want.strip(),
+        "trials": len(samples),
+        "blocks": len(ledger),
+        "mtp_steps": sum(d - c for d, _, _, c in ledger),
+        "prompt_blocks": len(source),
+        "prompt_checks": sum(k for _, k, _, _ in source),
+        "prompt_accepts": sum(m for _, _, m, _ in source),
+        "rejected_blocks": sum(k != m for _, k, m, _ in source),
+        "max_prompt_width": max([k for _, k, _, _ in source], default=0),
+        "ttft_ms": median(x["first_ns"] for x in samples) / 1e6,
+        "decode_tok_s": median(dash.rate(x) for x in samples),
+        "total_ms": median(x["total_ns"] for x in samples) / 1e6,
+        "wall_tok_s": first["tokens"] * 1e9 / median(x["total_ns"] for x in samples),
+    }
+
+
+def report(folder, records, *, git, write, root=None):
+    base = ev.read(records / "reference.json")
+    ev.validate(base, base)
+    ref = ev.read(folder / "reference.json")
+    data = ev.read(folder / "mixer.json")
+    audit(ref, base, None, git=git)
+    audit(data, base, ref, git=git)
+    if root:
+        recheck(root, ref)
+    stream = io.StringIO()
+    writer = None
+    for k, proof in ref["proof"]["reference"].items():
+        for method in dict.fromkeys(("reference", *PLAN)):
+            row = stats(method, k, ref if method == "reference" else data, proof)
+            if writer is None:
+                writer = csv.DictWriter(
+                    stream, fieldnames=list(row), lineterminator="\n"
+                )
+                writer.writeheader()
+            writer.writerow(row)
+    dst = folder / "summary.csv"
+    if write:
+        dst.write_text(stream.getvalue(), encoding="utf-8")
+    ev.check(
+        dst.read_text(encoding="utf-8") == stream.getvalue(), "Stale lookup summary"
+    )
+    print("Verified six edit and control cases", data["verified"])
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("--records", type=Path, default=ev.OUT)
+    p.add_argument("--root", type=Path)
+    p.add_argument("--git", action="store_true")
+    p.add_argument("--write", action="store_true")
+    a = p.parse_args()
+    report(a.folder, a.records, git=a.git, write=a.write, root=a.root)
