@@ -102,8 +102,12 @@ def compare(older, newer, x, y):
     }
 
 
-def assess(series, repeats=paired.REPEATS):
-    ev.check(series.keys() == NAMES.keys() and repeats > 0, "Incomplete paired study")
+def assess(series, repeats=paired.REPEATS, *, names=NAMES, pairs=PAIRS):
+    ev.check(
+        pairs and pairs[0] == ("reference", "attn-proj"),
+        "Start with the identical-label control",
+    )
+    ev.check(series.keys() == names.keys() and repeats > 0, "Incomplete paired study")
     counts = {"": 100, **holdout.COUNTS}
     first, _ = series["reference"]
     ids, _ = answer_time.cluster(*series["reference"])
@@ -115,7 +119,7 @@ def assess(series, repeats=paired.REPEATS):
         paired.draws([counts[k] for k in sorted(counts)], repeats, paired.SEED)
     )
     resampled, summary = {}, {}
-    for name in NAMES:
+    for name in names:
         labels, times = series[name]
         order, columns = answer_time.cluster(labels, times)
         ev.check(order == ids, "Unaligned draws")
@@ -125,7 +129,7 @@ def assess(series, repeats=paired.REPEATS):
             for task in answer_time.TASKS
         }
     effects = []
-    for old, new in PAIRS:
+    for old, new in pairs:
         effects.append(
             {
                 "before": old,
@@ -136,7 +140,7 @@ def assess(series, repeats=paired.REPEATS):
     # Exact paired tests use independent tasks. No pooled McNemar test
     # on 450 answers since the 100 translated pairs are correlated.
     quality = paired.compare_pairs(
-        {name: v[0] for name, v in series.items()}, PAIRS[1:], repeats
+        {name: v[0] for name, v in series.items()}, pairs[1:], repeats
     )
     return {
         "repeats": repeats,
