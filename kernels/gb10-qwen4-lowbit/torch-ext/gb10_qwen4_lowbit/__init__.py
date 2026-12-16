@@ -1,5 +1,6 @@
 from . import trellis, winner
 from .cache import load_cache, save_cache
+from .canonical import h16_priors, pack_h16
 from .decoder import decoder
 from .dense import PackedLinear, interleave_, prepare_
 from .draft import load_mtp
@@ -13,6 +14,7 @@ __all__ = [
     "PackedLinear",
     "bf16_prefill",
     "decoder",
+    "h16_priors",
     "interleave_",
     "interleave_h16_",
     "load_cache",
@@ -22,6 +24,7 @@ __all__ = [
     "load_quantized",
     "optimize",
     "pack",
+    "pack_h16",
     "prepare_",
     "quantize_",
     "save_cache",
