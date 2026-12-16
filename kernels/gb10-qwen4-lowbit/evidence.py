@@ -427,6 +427,20 @@ def validate_weights(d):
             s["dense"],
             trellis=s.get("trellis", False),
         )
+        if name == "refit-w3":
+            check(
+                p == [[3, 3]] * 40
+                and s.get("fit_pairs") is True
+                and s.get("cyclic") is True
+                and s.get("closed_search") is True
+                and s.get("signed_scales") is True
+                and s.get("weighted") is True
+                and budget
+                == budgets.storage([[3, 3]] * 40, 128, True, 3, "hybrid", trellis=True),
+                "Changed W3 refit",
+            )
+        else:
+            check("fit_pairs" not in s, "Unexpected pair table refit")
         check(("h16_mask" in s) == (name in PARTIAL), "Unexpected partial layout")
         if name in ("parity-h16", "polish-h16") or name in PARTIAL:
             check(

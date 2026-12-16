@@ -9,6 +9,7 @@ from .decoder import Decoder
 from .draft import Adaptive, Predictor, Proposal
 from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
+from .prompt_lookup import PromptLookup
 from .replay import _hooks, _same
 from .suffix import Suffix
 from .wide_suffix import SeriesSuffix, WideSuffix
@@ -227,6 +228,8 @@ class Stream(Decoder):
         self._double_suffix = False
         self._quad_suffix = False
         self._octet_suffix = False
+        self._prompt_lookup = False
+        self.prompt_spans = []
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -509,8 +512,9 @@ class Stream(Decoder):
         double=False,
         quad=False,
         octet=False,
+        prompt_lookup=False,
     ):
-        """Allow repeated continuations from the current response only."""
+        """Propose repeats in this answer and optionally spans of its own prompt."""
         if type(enabled) is not bool or (
             enabled
             and not (isinstance(self.predictor, Adaptive) and self.predictor.depth == 7)
@@ -528,6 +532,9 @@ class Stream(Decoder):
             raise ValueError("Prepare and enable 64-position series verification")
         if type(octet) is not bool or (octet and not (quad and 128 in self.blocks)):
             raise ValueError("Prepare and enable 128-position series verification")
+        if type(prompt_lookup) is not bool or (prompt_lookup and not octet):
+            raise ValueError("Prompt lookup needs the 128-position verification path")
+        self._prompt_lookup = prompt_lookup
         self._octet_suffix = octet
         self._quad_suffix = quad
         self._double_suffix = double
@@ -543,6 +550,7 @@ class Stream(Decoder):
         elif self._reuse_suffix:
             suffix = WideSuffix() if self._wide_suffix else Suffix()
         self.series_blocks = 0
+        self.prompt_spans = []
         self.copied = []
         self.accepted = []
         self.checked = []
@@ -556,6 +564,7 @@ class Stream(Decoder):
             if replay is None
             else torch.tensor(replay, device=self.device, dtype=torch.long)
         )
+        lookup = PromptLookup(ids[0].tolist()) if self._prompt_lookup else None
         out, features = self._inputs(ids)
         token = self._pick(out.logits, fixed, None if forced is None else forced[:1])
         first = token.cpu().view(1)
@@ -596,15 +605,21 @@ class Stream(Decoder):
                     suffix.extend_again = (
                         self._quad_suffix and suffix.extend and self.checked[-1] >= 31
                     )
-                hint = (
-                    ()
-                    if suffix is None
-                    else suffix.continuation(outputs, count - offset - 1)
-                )
+                budget = count - offset - 1
+                span = lookup.find(outputs, budget) if lookup is not None else None
+                if span is not None:
+                    start, hint = span
+                else:
+                    hint = (
+                        () if suffix is None else suffix.continuation(outputs, budget)
+                    )
                 guess, drafted = self.predictor.propose(take, count - offset, hint)
                 if suffix is not None:
                     self.copied.append(self.predictor.copied)
-                    if (
+                    if span is not None:
+                        if self.predictor.copied:
+                            self.prompt_spans.append((len(self.checked), start))
+                    elif (
                         self._series
                         and suffix.series
                         and self.predictor.copied in (14, 30, 62, 126)

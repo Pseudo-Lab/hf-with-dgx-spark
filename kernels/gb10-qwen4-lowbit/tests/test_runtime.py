@@ -524,3 +524,42 @@ def test_rust_h16_requires_valid_profile(monkeypatch, profile):
     )
     with pytest.raises(SystemExit, match="2"):
         generate.main()
+
+
+def test_rust_w3_stream_only():
+    model = torch.nn.Module()
+    model._gb10_dense = "hybrid"
+    api = kernel()
+    generate.options(api, model, config(rust_w3=True))
+    api.prepare_.assert_called_once_with(model, rust_w3=True)
+    with pytest.raises(ValueError, match="Rust W3 requires"):
+        generate.options(kernel(), model, config("classic", rust_w3=True))
+
+    model._gb10_h16_mask = (1,) * 40
+    for i in range(40):
+        layer = torch.nn.Module()
+        layer.scheme = "h16"
+        layer.bits = 3
+        model.add_module(f"d{i}", layer)
+    api = kernel()
+    generate.options(api, model, config(rust_w3=True, h16_table=True))
+    api.prepare_.assert_called_once_with(
+        model, rust_w3=True, rust_h16=True, h16_table=True
+    )
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ["--profile", "lossless-plus"],
+        ["--profile", "parity-h16"],
+        ["--profile", "channel-4"],
+        ["--profile", "ring-mid", "--engine", "classic"],
+    ],
+)
+def test_rust_w3_profile(monkeypatch, flags):
+    monkeypatch.setattr(
+        sys, "argv", ["generate.py", "dummy", "--rust-w3", *flags, "text"]
+    )
+    with pytest.raises(SystemExit, match="2"):
+        generate.main()

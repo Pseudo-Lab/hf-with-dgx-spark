@@ -279,6 +279,7 @@ def prepare_(
     rust_paired_experts=False,
     rust_vector_experts=False,
     rust_h16=None,
+    rust_w3=False,
     h16_table=False,
     rust_qkv=False,
     rust_attn_proj=False,
@@ -287,7 +288,8 @@ def prepare_(
     """Interleave an extended, already-packed checkpoint before graph capture.
 
     Packed W3 H16 uses the dedicated SM121 projection. Other parity
-    formats must use interleave_ and a classic decoder.
+    formats must use interleave_ and a classic decoder. Set rust_w3 for
+    bare cyclic W3 matrices, including the bare part of a mixed H16 model.
     """
     from . import fragments, loss_frag
     from .model import interleave_experts_
@@ -332,6 +334,7 @@ def prepare_(
         rust_paired_experts=rust_paired_experts,
         rust_vector_experts=rust_vector_experts,
         rust_h16=rust_h16,
+        rust_w3=rust_w3,
         h16_table=h16_table,
     )
     if rust_qkv or rust_attn_proj:

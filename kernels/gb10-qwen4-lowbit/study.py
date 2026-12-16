@@ -205,11 +205,73 @@ def _polish_projection(api, w, prior, old):
     }
 
 
+def _refit_projection(api, w, prior, old):
+    t = r.clock()
+    new = api.refit_w3(w, prior, old)
+    seconds = (r.clock() - t) / 1e9
+    for name in ("low", "high"):
+        equal(torch.equal(getattr(old, name), getattr(new, name)), True, "W3 path")
+    scores = []
+    before, after = (api.kernels.unpack(m) for m in (old, new))
+    for x, p, y, z in zip(
+        *(a.split(4) for a in (w, prior, before, after)), strict=True
+    ):
+        # Score the actual Triton decoder, separately from the eager acceptance test.
+        a, b = x.double() - y.double(), x.double() - z.double()
+        gains = p[:, None, :].double()
+        wa, wb = (a * gains).square().sum((1, 2)), (b * gains).square().sum((1, 2))
+        ua, ub = a.square().sum((1, 2)), b.square().sum((1, 2))
+        changed = (y.view(torch.int16) != z.view(torch.int16)).sum((1, 2))
+        scores.append(torch.stack([wa, ua, wb, ub, changed]))
+    wa, ua, wb, ub, changed = torch.cat(scores, dim=1)
+    failed = (wb > wa) | (ub > ua)
+    equal(int(failed.sum()), 0, "W3 per-expert error")
+    if not bool(((ua > 0) & (wa > 0)).all()):
+        raise ValueError("Cannot report relative error for zero distortion")
+    return new, {
+        "seconds": seconds,
+        "weighted_before": float(wa.sum()),
+        "weighted_after": float(wb.sum()),
+        "plain_before": float(ua.sum()),
+        "plain_after": float(ub.sum()),
+        "weighted_improved": int((wb < wa).sum()),
+        "plain_improved": int((ub < ua).sum()),
+        "max_weighted_ratio": float((wb / wa).max()),
+        "max_plain_ratio": float((ub / ua).max()),
+        "values_changed": int(changed.sum()),
+        "violations": int(failed.sum()),
+        **{
+            k: int(
+                (
+                    getattr(old, k).view(torch.int16)
+                    != getattr(new, k).view(torch.int16)
+                ).sum()
+            )
+            for k in ("scale", "bias", "column")
+        },
+    }
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def refit_w3(api, root, files, private, data):
+    model = strip_h16(api, root, files, private, data)
+    _refit_experts(
+        api, root, data, model, data["stripped"]["source"], _refit_projection
+    )
+    return model
+
+
 @torch.inference_mode(False)
 @torch.no_grad()
 def polish_h16(api, root, files, private, data):
     """Fit using the checkpoint only. Reuse the original portable W3 digits."""
     model, digest = _verified_h16(api, root, files, private)
+    _refit_experts(api, root, data, model, digest, _polish_projection)
+    return model
+
+
+def _refit_experts(api, root, data, model, digest, project):
     reader = api.loader._Shards(root)
     rows = []
     for i, layer in enumerate(model.model.language_model.layers):
@@ -225,7 +287,7 @@ def polish_h16(api, root, files, private, data):
             if part == "up":
                 gain = layer.mlp_hyper_connection.hc_norm.weight
                 pi, pd = api.h16_priors(w, gain)
-            new, stats = _polish_projection(api, w, pi if part == "up" else pd, old)
+            new, stats = project(api, w, pi if part == "up" else pd, old)
             del w, old
             setattr(ex, part, new)
             rows.append(dict(layer=i, part=part, **stats))
@@ -239,7 +301,6 @@ def polish_h16(api, root, files, private, data):
             )
         ex._storage = ex._signature()
     data["refit"] = {"source": digest, "rows": rows, "verified": signature(rows)}
-    return model
 
 
 def select_h16(api, root, files, private, data):
@@ -254,11 +315,13 @@ def select_h16(api, root, files, private, data):
 
 
 def _from_h16(profile, cache):
+    if cache and profile == "refit-w3":
+        return refit_w3
     if cache and profile in plans.PARTIAL:
         return select_h16
     if not cache or profile not in ("ring-mid", "polish-h16"):
         raise ValueError(
-            "Use --from-h16 with ring-mid, polish-h16 or a partial H16 plan and --cache"
+            "Use --from-h16 with ring-mid, refit-w3, polish-h16 or a partial H16 plan and --cache"
         )
     return strip_h16 if profile == "ring-mid" else polish_h16
 
@@ -435,7 +498,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--from-h16",
         action="store_true",
-        help="Derive ring-mid or polish-h16 from the verified private parity-h16 cache",
+        help="Derive ring-mid, refit-w3 or polish-h16 from the verified private parity-h16 cache",
     )
     args = parser.parse_args()
     measure(

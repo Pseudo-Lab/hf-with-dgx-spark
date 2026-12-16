@@ -11,6 +11,7 @@ from .parallel import load_dflash
 from .partial import select_h16_
 from .polish import polish_h16
 from .recode import recode_h16
+from .refit import refit_w3
 from .replay import optimize
 
 __all__ = [
@@ -32,6 +33,7 @@ __all__ = [
     "prepare_",
     "quantize_",
     "recode_h16",
+    "refit_w3",
     "save_cache",
     "select_h16_",
     "trellis",

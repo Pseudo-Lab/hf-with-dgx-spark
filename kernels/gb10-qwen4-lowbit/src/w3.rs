@@ -1,0 +1,254 @@
+//! Cyclic W3 experts. The 1024 FP16 pairs are shared across one CTA.
+//! Each lane consumes 16 pairs in order per 128 inputs. Keep both
+//! FP32 roundings, the BF16 cast and the target's MMA reduction order.
+//!
+//! SAFETY: w3.py validates GB10, shapes, alignments and private buffers.
+//! For E<=256, M*K is 1024*2048 or 2048*512. Every 16x128 tile
+//! has 128 low and 64 high words. The x grid has M/16 warps. Grid y
+//! indexes the router's int64 labels or the private scheduler's groups
+//! of nine int32 values. Each live output slot has exactly one writer.
+//! Control bits 0 and 1 indicate mapped jobs and sorted activations,
+//! bits 2..11 store E, and the remaining bits count output slots.
+//! Every thread of a block sees the same expert ID, even for empty jobs.
+
+use super::experts::{bf, mma};
+use super::refine::half;
+use super::{ld, vector};
+use core::arch::{asm, nvptx::*};
+
+#[inline(always)]
+unsafe fn stage(book: *const u32) -> u32 {
+    let shared: u32;
+    asm!("{{.shared .align 16 .b8 pairs[4096];mov.u32 {p},pairs;}}",
+        p=out(reg32)shared,options(nostack));
+    let mut i = _thread_idx_x();
+    while i < 1024 {
+        asm!("st.shared.b32 [{p}],{w};", p=in(reg32)shared+i*4,
+             w=in(reg32)ld(book,i), options(nostack));
+        i += _block_dim_x();
+    }
+    asm!("bar.sync 0;", options(nostack));
+    shared
+}
+
+#[derive(Copy, Clone)]
+struct Panel {
+    sym: [u32; 3],
+    step: f32,
+}
+
+impl Panel {
+    #[inline(always)]
+    unsafe fn load(
+        low: *const u32,
+        high: *const u32,
+        scale: *const u16,
+        tile: u32,
+        lane: u32,
+        group: u32,
+        stride: u32,
+    ) -> [Self; 2] {
+        let ab = vector(low, tile * 128 + lane * 4);
+        let c = ld(high.cast::<u64>(), tile * 32 + lane);
+        [
+            Self {
+                sym: [ab[0], ab[2], c as u32],
+                step: half(ld(scale, group)),
+            },
+            Self {
+                sym: [ab[1], ab[3], (c >> 32) as u32],
+                step: half(ld(scale, group + stride)),
+            },
+        ]
+    }
+    // 15 six-bit pairs and the six bits of the final pair distributed
+    // across the three two-bit tails. Keep wraparound per lane.
+    #[inline(always)]
+    fn digit(&self, i: u32) -> u32 {
+        let [a, b, c] = self.sym;
+        if i == 15 {
+            (a >> 30) | ((b >> 30) << 2) | ((c >> 30) << 4)
+        } else {
+            (self.sym[(i / 5) as usize] >> (6 * (i % 5))) & 63
+        }
+    }
+    #[inline(always)]
+    fn index(&self, i: u32) -> u32 {
+        if i % 5 != 0 {
+            (self.sym[(i / 5) as usize] >> (6 * (i % 5) - 4)) & 1023
+        } else {
+            (self.digit(i) << 4) | (self.digit((i + 15) & 15) >> 2)
+        }
+    }
+    #[inline(always)]
+    unsafe fn values(&self, shared: u32, i: u32, cols: u32) -> u32 {
+        let word: u32;
+        asm!("ld.shared.b32 {w},[{p}];",w=out(reg32)word,
+            p=in(reg32)shared+4*self.index(i),options(readonly,nostack));
+        let x0 = half(word as u16);
+        let x1 = half((word >> 16) as u16);
+        let c0 = half(cols as u16);
+        let c1 = half((cols >> 16) as u16);
+        let out: u32;
+        asm!(
+            "{{ .reg .b64 a,c,s,p; .reg .b32 y0,y1;",
+            "mov.b64 a, {{{x0},{x1}}};",
+            "mov.b64 c, {{{c0},{c1}}};",
+            "mov.b64 s, {{{step},{step}}};",
+            "mul.rn.f32x2 p,a,s;",
+            "mul.rn.f32x2 p,p,c;",
+            "mov.b64 {{y0,y1}},p;",
+            "cvt.rn.bf16x2.f32 {out},y1,y0; }}",
+            x0=in(reg32)x0,x1=in(reg32)x1, c0=in(reg32)c0,c1=in(reg32)c1,
+            step=in(reg32)self.step,out=out(reg32)out,options(nomem,nostack,pure)
+        );
+        out
+    }
+}
+#[inline(always)]
+unsafe fn apply<const K: u32, const M: u32>(
+    x: *const u32,
+    low: *const u32,
+    high: *const u32,
+    scale: *const u16,
+    column: *const u32,
+    book: *const u32,
+    labels: *const i32,
+    y: *mut u16,
+    control: u64,
+) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = t & 31;
+    let row = t / 32 * 16 + lane / 4;
+    let l = lane % 4;
+    let slot = _block_idx_y();
+    let mapped = control & 1 != 0;
+    let sorted = control & 2 != 0;
+    let cap = (control >> 2) & 1023;
+    let slots = (control >> 12) as u32;
+    let meta = labels.add((slot * if mapped { 9 } else { 2 }) as usize);
+    let id = if mapped {
+        ld(meta, 0) as i64
+    } else {
+        ld(meta.cast::<i64>(), 0)
+    };
+    if (id as u64) >= cap {
+        if !mapped && l == 0 {
+            let out = (slot * M + row) as usize;
+            *y.add(out) = 0;
+            *y.add(out + 8) = 0;
+        }
+        return;
+    }
+    let shared = stage(book);
+    let e = id as u32;
+    let ix = if mapped {
+        ld(meta, 1 + lane / 4) as u32
+    } else {
+        slot
+    };
+    let index = if ix < slots { ix } else { 0 };
+    let input = if K == 2048 && !sorted {
+        index / 8
+    } else {
+        index
+    };
+    let mut acc = [0f32; 4];
+    for panel in 0..K / 128 {
+        let g = (e * M + row) * (K / 128) + panel;
+        let tile = (e * M + row) / 16 * (K / 128) + panel;
+        let [u, v] = Panel::load(low, high, scale, tile, lane, g, 8 * (K / 128));
+        let col = e * K / 2 + panel * 64 + l;
+        let ix = input * K / 2 + panel * 64 + l;
+        macro_rules! issue {
+            ($pos:literal) => {{
+                macro_rules! step {
+                    ($delta:literal) => {{
+                        let t = $pos * 4 + $delta;
+                        let c0 = ld(column, col + 4 * t);
+                        let c1 = ld(column, col + 4 * t + 4);
+                        let a = u.values(shared, t, c0);
+                        let b = v.values(shared, t, c0);
+                        let c = u.values(shared, t + 1, c1);
+                        let d = v.values(shared, t + 1, c1);
+                        acc = mma([a, b, c, d], ld(x, ix + 4 * t), ld(x, ix + 4 * t + 4), acc);
+                    }};
+                }
+                step!(0);
+                step!(2);
+            }};
+        }
+        issue!(0);
+        issue!(1);
+        issue!(2);
+        issue!(3);
+    }
+
+    if mapped {
+        for i in 0..2 {
+            let z = ld(meta, 1 + l * 2 + i) as u32;
+            if z < slots {
+                let off = (z * M + row) as usize;
+                *y.add(off) = bf(acc[i as usize]);
+                *y.add(off + 8) = bf(acc[2 + i as usize]);
+            }
+        }
+    } else if l == 0 {
+        let off = (slot * M + row) as usize;
+        *y.add(off) = bf(acc[0]);
+        *y.add(off + 8) = bf(acc[2]);
+    }
+}
+macro_rules! entry {
+    ($name:ident,$k:literal,$m:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            scale: *const u16,
+            column: *const u32,
+            book: *const u32,
+            labels: *const i32,
+            y: *mut u16,
+            control: u64,
+        ) {
+            apply::<$k, $m>(x, low, high, scale, column, book, labels, y, control)
+        }
+    };
+}
+entry!(w3_up, 2048, 1024);
+entry!(w3_down, 512, 2048);
+
+// Offline bit check. Reuse the actual vector loads, index extraction
+// and two multiply steps. Emit every BF16 pair immediately before MMA.
+// Grid x covers E*M*4 threads, grid y enumerates K/128 panels.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn w3_restore(
+    low: *const u32,
+    high: *const u32,
+    scale: *const u16,
+    column: *const u32,
+    book: *const u32,
+    y: *mut u32,
+) {
+    let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = tid % 32;
+    let r = tid / 64 * 16 + lane / 4;
+    let l = lane % 4;
+    let panels = _grid_dim_y();
+    let panel = _block_idx_y();
+    let tile = tid / 64 * panels + panel;
+    let group = r * panels + panel;
+    let row = tid / 32 % 2;
+    let two = Panel::load(low, high, scale, tile, lane, group, 8 * panels);
+    let w = two[row as usize];
+    let m = if panels == 16 { 1024 } else { 2048 };
+    let col = (r / m * panels + panel) * 64 + l;
+    let shared = stage(book);
+    for i in 0..16 {
+        let pair = w.values(shared, i, ld(column, col + 4 * i));
+        let p = (group + row * 8 * panels) * 64 + 4 * i + l;
+        *y.add(p as usize) = pair;
+    }
+}

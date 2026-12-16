@@ -22,6 +22,7 @@ CASES = {
         "panel_joint17 panel_joint32 panel_query17 panel_query32"
     ),
     "FirstMaximum": "screen4 panel16 panel32",
+    "CyclicExperts": "up1 down1 up4 down4 up8 down8 triton_up1 triton_down1 triton_up4 triton_down4 triton_up8 triton_down8",
     "H16Experts": "up1 down1 up8 down8 triton_up1 triton_down1 triton_up8 triton_down8 table_up1 table_down1 table_up8 table_down8",
     "ResidualMixer": "rows17 rows32 rows33 rows64 rows65 rows128",
 }
@@ -73,9 +74,15 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         graph.replay()
         same(item.out, gold)
 
-    if family == "H16Experts":
-        assert item.w.h16_table is workload.startswith("table_")
-        assert item.w.fragment_words is (not workload.startswith("triton_"))
+    if family in ("H16Experts", "CyclicExperts"):
+        if family == "H16Experts":
+            assert item.w.h16_table is workload.startswith("table_")
+            assert item.w.fragment_words is (not workload.startswith("triton_"))
+        else:
+            assert getattr(item.w, "rust_w3", False) is (
+                not workload.startswith("triton_")
+            )
+            assert item.w.fragment_words is True
         assert not item.ops.checks._CAPTURING.get()
         # Index and input values change without reallocating graph inputs.
         # Switch from eight repeated experts to unique experts.

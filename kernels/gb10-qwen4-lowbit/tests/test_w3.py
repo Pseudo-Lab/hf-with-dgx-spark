@@ -1,0 +1,198 @@
+"""Check every W3 operand, sorted prefill and replay with changing routes."""
+
+from importlib import import_module
+
+import pytest
+import torch
+
+import check_ptx
+
+
+@pytest.mark.parametrize("part", ["up", "down"])
+def test_w3_control(part):
+    name = "w3_" + part
+    args = [f".param .u64 .ptr .align 1 {name}_param_{i}" for i in range(8)]
+    args.append(f".param .u64 {name}_param_8")
+    header = ".version 9.0\n.target sm_121\n.address_size 64\n"
+    ptx = header + f".visible .entry {name}({', '.join(args)}) {{ret;}}\n"
+    assert check_ptx.signatures(ptx) == {name: 9}
+    with pytest.raises(ValueError):
+        check_ptx.signatures(
+            ptx.replace(args[-1], f".param .u64 .ptr .align 1 {name}_param_8")
+        )
+
+
+def test_vector_word_order(kernel, same):
+    mod = import_module(kernel.__name__ + ".w3")
+    w = kernel.trellis.Expert((3, 32, 512), 3, 128, "cpu", cyclic=True)
+    w.low.random_(-32768, 32768)
+    w.high.random_(-32768, 32768)
+    w.fragment_words = True
+    low = w.low.view(torch.int32).view(-1, 4, 32)
+    high = w.high.view(torch.int32).view(-1, 2, 32)
+    fragments = mod.fragments
+    gold = fragments.reference(w, 1, 3)
+    w.low = mod._vectors(w.low, 4)
+    w.high = mod._vectors(w.high, 2)
+    w.rust_w3 = True
+    same(w.low.view(torch.int32).view(-1, 32, 4), low.transpose(1, 2))
+    same(w.high.view(torch.int32).view(-1, 32, 2), high.transpose(1, 2))
+    same(fragments.reference(w, 1, 3), gold)
+
+
+def test_reject_before_repacking(kernel, monkeypatch):
+    mod = import_module(kernel.__name__ + ".w3")
+    monkeypatch.setattr(mod.checks, "supported", lambda d: True)
+    for args in ((2, 128, True), (3, 64, True), (3, 128, False)):
+        b, g, ring = args
+        w = kernel.trellis.Expert((1, 1024, 2048), b, g, "meta", cyclic=ring)
+        with pytest.raises(ValueError):
+            mod.transform(w)
+        assert not getattr(w, "fragment_words", False)
+    for kw in ({"rust_w3": 1}, {"rust_w3": True}, {"rust_w3": True, "scheme": "h16"}):
+        with pytest.raises(ValueError):
+            mod.checks.qualify(
+                torch.device("meta"),
+                3,
+                128,
+                fragments=True,
+                trellis=True,
+                cyclic="scheme" in kw,
+                **kw,
+            )
+
+
+def prepare(gb10, m, k, n=11):
+    mod = import_module(gb10.__name__ + ".w3")
+    dev = torch.device("cuda", torch.cuda.current_device())
+    w = gb10.trellis.Expert((n, m, k), 3, 128, dev, cyclic=True)
+    w.low.random_(-32768, 32768)
+    w.high.random_(-32768, 32768)
+    w.scale.uniform_(-0.5, 0.5)
+    w.column.uniform_(0.25, 1.75)
+    # Include signed zero, subnormals and the smallest normal half.
+    w.scale.view(torch.int16).flatten()[:8] = torch.tensor(
+        [0, -32768, 1, -32767, 1023, -31745, 1024, -31744],
+        device=dev,
+        dtype=torch.int16,
+    )
+    gold = w.reference()
+    size = w.nbytes
+    mod.transform(w)
+    assert size == w.nbytes
+    return mod, w, gold
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_operand_and_route(gb10, same, m, k):
+    mod, w, gold = prepare(gb10, m, k)
+    dev = w.low.device
+    with pytest.raises(ValueError):
+        mod.transform(w)
+    same(w.reference(), gold)
+    same(gb10.kernels.unpack(w), gold)
+    same(mod.audit_weights(w), gold)
+    ids = torch.tensor([10, 0, 3, 9, 2], device=dev)
+    same(gb10.kernels.unpack(w, ids), gold[ids])
+    binding = mod.front.qualify(dev)
+    for d in (1, 2, 3, 4, 5, 6, 7, 8, 16, 32):
+        labels = torch.stack(
+            [torch.randperm(len(gold), device=dev)[:8] for _ in range(d)]
+        )
+        x = torch.randn(
+            (d if k == 2048 else d * 8, k), device=dev, dtype=torch.bfloat16
+        )
+        v = x.repeat_interleave(8, 0) if k == 2048 else x
+        expected = torch.cat(
+            [
+                torch.bmm(gold[ind], val[:, :, None]).squeeze(-1)
+                for ind, val in zip(labels, v.split(8), strict=True)
+            ]
+        )
+        same(mod.project(x, w, labels), expected)
+        same(gb10.kernels.project(x, w, labels.flatten()), expected)
+        if d > 1:
+            jobs = mod.front._gather(binding, labels)
+            same(mod.project(x, w, labels, jobs), expected)
+        else:
+            bad = labels.clone()
+            bad[0, 1:6] = torch.tensor(
+                [-1, 11, 1 << 32, -(1 << 63), (1 << 63) - 1], device=dev
+            )
+            y = mod.project(x, w, bad)
+            same(y[[0, 6, 7]], expected[[0, 6, 7]])
+            assert not y[1:6].view(torch.int16).any()
+            with pytest.raises(ValueError):
+                mod.project(x, w, labels.int())
+            with pytest.raises(ValueError):
+                mod.project(x, w, labels, labels)
+            with pytest.raises(ValueError):
+                mod.project(x, w, labels[:, :7])
+            with pytest.raises(ValueError):
+                mod.project(x, w, labels, out=y)
+            with pytest.raises(ValueError):
+                mod.project(
+                    x,
+                    w,
+                    labels,
+                    torch.zeros(8, 9, dtype=torch.int32, device=dev),
+                    out=y[:, :4],
+                )
+    # Exercise repeated, sorted, partly occupied jobs alongside unrelated groups.
+    counts = torch.tensor([1, 2, 3, 7, 8, 9, 15, 16, 17, 32, 129], device=dev)
+    sequence = torch.repeat_interleave(torch.arange(len(counts), device=dev), counts)
+    _, plan = gb10.kernels.schedule(sequence)
+    x = torch.randn(len(sequence), k, device=dev, dtype=torch.bfloat16)
+    with mod.front.observe() as calls:
+        result = gb10.kernels.grouped(x, w, plan)
+    assert ("w3_up" if k == 2048 else "w3_down") in calls
+    same(
+        result,
+        torch.nn.functional.grouped_mm(
+            x, gold.transpose(1, 2), offs=plan[0][: len(gold)]
+        ),
+    )
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_replay_different_labels(gb10, same, m, k):
+    mod, w, gold = prepare(gb10, m, k)
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    ids = torch.arange(8, device=dev).repeat(4, 1)
+    x = torch.randn((4 if k == 2048 else 32, k), device=dev, dtype=torch.bfloat16)
+    stream = torch.cuda.Stream(device=dev)
+    stream.wait_stream(torch.cuda.current_stream())
+
+    def compute():
+        return mod.project(x, w, ids, mod.front._gather(binding, ids))
+
+    with torch.cuda.stream(stream):
+        compute()
+    torch.cuda.current_stream().wait_stream(stream)
+    graph = torch.cuda.CUDAGraph()
+    # Mirror target.Block's private, prequalified capture. Arbitrary external
+    # CUDA graphs must still be rejected, even for a supported device.
+    capture = mod.checks._CAPTURING
+    assert not capture.get()
+    with torch.cuda.graph(graph, stream=stream):
+        assert not mod.checks.supported(dev)
+        with pytest.raises(ValueError, match="cyclic W3"):
+            compute()
+        mark = capture.set(True)
+        try:
+            result = compute()
+        finally:
+            capture.reset(mark)
+        assert not mod.checks.supported(dev)
+    assert not capture.get()
+    for _ in range(3):
+        x.normal_()
+        ids.copy_(
+            torch.stack([torch.randperm(len(gold), device=dev)[:8] for _ in range(4)])
+        )
+        result.fill_(float("nan"))
+        graph.replay()
+        v = x.repeat_interleave(8, 0) if k == 2048 else x
+        want = torch.bmm(gold[ids.flatten()], v[:, :, None]).squeeze(-1)
+        same(result, want)

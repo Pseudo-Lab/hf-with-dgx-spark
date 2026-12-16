@@ -6,11 +6,12 @@ from html import escape
 import evidence as ev
 
 
-def render(values, names):
+def render(values, names, *, extended=False):
+    extra = 235 if extended else 0
     rows = [(name, values[name]["all"]) for name in names]
     ev.check(
         values.keys() == names.keys()
-        and len(rows) == 9
+        and len(rows) == (14 if extended else 9)
         and all(
             r["questions"] == 450
             and 0 < r["correct"] <= 450
@@ -29,10 +30,10 @@ def render(values, names):
     grid = "#d8e1e7"
     cool = "#476883"
     parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="736" viewBox="0 0 1136 736" role="img" aria-labelledby="title desc">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="{736 + extra}" viewBox="0 0 1136 {736 + extra}" role="img" aria-labelledby="title desc">',
         '<title id="title">GB10 한 대에서 같은 450문항을 끝낸 경로별 정답 처리량</title>',
         '<desc id="desc">막대 길이는 틀린 응답과 첫 토큰 대기를 포함한 분당 정답 수다. 오른쪽에 정답당 초, 정답 수, BF16 원본과 생성 토큰열 전체가 일치하는 응답 수를 구분해 표시한다.</desc>',
-        '<rect width="1136" height="736" fill="#ffffff"/>',
+        f'<rect width="1136" height="{736 + extra}" fill="#ffffff"/>',
         '<g font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">',
     ]
 
@@ -64,13 +65,26 @@ def render(values, names):
     span = 362
     for j in range(5):
         x = 285 + span * j / 4
-        box(x, 178, 1, 431, grid)
+        box(x, 178, 1, 431 + extra, grid)
         label(x, 169, int(limit * j / 4), 13, muted, 500, "middle")
     for i, (key, row) in enumerate(rows):
-        y = 205 + 47 * i + (10 if i >= 4 else 0)
+        y = 205 + 47 * i + (10 if i >= (5 if extended else 4) else 0)
         rate = row["correct_per_minute"]
-        color = teal if key.startswith(("ring", "parity")) else cool if i < 4 else rust
-        label(43, y, names[key], 17, ink, 600 if i in (2, 3) else 500)
+        color = (
+            teal
+            if key.startswith(("ring", "parity"))
+            else cool
+            if i < (5 if extended else 4)
+            else rust
+        )
+        label(
+            43,
+            y,
+            names[key],
+            17,
+            ink,
+            600 if i in (2, 3) or (extended and i == 4) else 500,
+        )
         length = round(rate * span / limit, 2)
         box(285, y - 16, length, 19, color, 2)
         box(round(291 + length, 2), y - 17, 69, 23, "#ffffff")
@@ -78,11 +92,11 @@ def render(values, names):
         label(816, y, f"{row['seconds_per_correct']:.3f}", 17, ink, 500, "end")
         label(946, y, row["correct"], 17, ink, 600, "end")
         label(1093, y, row["matching_sequences"], 17, muted, 500, "end")
-    box(30, 369, 1076, 1, grid)
-    box(28, 624, 1080, 91, "#f1f5f7", 5)
+    box(30, 369 + (47 if extended else 0), 1076, 1, grid)
+    box(28, 624 + extra, 1080, 91, "#f1f5f7", 5)
     label(
         45,
-        658,
+        658 + extra,
         "같은 토큰열은 BF16 원본과 종료를 포함해 생성 ID가 모두 일치한 응답 수다. 정답 여부와 별개다.",
         16,
         ink,
@@ -90,7 +104,7 @@ def render(values, names):
     )
     label(
         45,
-        689,
+        689 + extra,
         "한 번에 요청 하나를 실행했다. 외부 구현마다 가중치와 호출 방식이 달라 개별 커널의 효과는 분리할 수 없다.",
         16,
         muted,

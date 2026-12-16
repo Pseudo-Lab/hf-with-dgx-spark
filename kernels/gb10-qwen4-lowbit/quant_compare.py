@@ -141,6 +141,15 @@ def compare(old, new, answers, after):
             and new["model_bytes"] - old["model_bytes"] == 12 * budgets.EXPERTS // 128,
             "Changed parity control",
         )
+    pairs_control = (old["profile"], new["profile"]) == ("ring-mid", "refit-w3")
+    if pairs_control:
+        ev.check(
+            changed == 0
+            and dict(old["options"], fit_pairs=True) == new["options"]
+            and old["storage"] == new["storage"]
+            and old["model_bytes"] == new["model_bytes"],
+            "Changed W3 refinement control",
+        )
     polish_control = (old["profile"], new["profile"]) == ("parity-h16", "polish-h16")
     if polish_control:
         ev.check(
@@ -207,6 +216,7 @@ def compare(old, new, answers, after):
         or cyclic_control
         or ring_control
         or residual
+        or pairs_control
         or polish_control,
         "changed_layer_pairs": changed,
         "model_bytes_delta": new["model_bytes"] - old["model_bytes"],

@@ -1,6 +1,7 @@
 """Compare all W3 and H16 scores and separately time the same 450 greedy responses."""
 
 import argparse
+import importlib
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import torch
 from transformers import AutoTokenizer
 
 import accelerated
+import accuracy
 import evidence as ev
 import h16_answers_check as check
 import h16_run as mma
@@ -22,6 +24,7 @@ import study
 @torch.inference_mode()
 def run(a):
     ring = a.profile == check.mma.inv.BASE
+    ev.check(ring or not a.rust_w3, "Rust W3 requires the cyclic W3 cache")
     output = a.out / (a.profile + ".json")
     ev.check(not output.exists(), "Use a new output path")
     r.setup()
@@ -39,7 +42,7 @@ def run(a):
         control=control["verified"],
         baseline=labels["verified"],
         profile=a.profile,
-        method="T" if ring else "D",
+        method="W" if a.rust_w3 else "T" if ring else "D",
         inputs=holdout.INPUT_SHA,
         depth=7,
         projection_bits=bits,
@@ -56,7 +59,9 @@ def run(a):
         mma.inspect(model, ring=ring), check.mma.layout(control, False), "Input model"
     )
     data["source_matrices"] = mma.decoded(api, model, independent=True)
-    _, data["prepare_s"] = mma.clock(lambda: api.prepare_(model, rust_h16=not ring))
+    _, data["prepare_s"] = mma.clock(
+        lambda: api.prepare_(model, rust_h16=not ring, rust_w3=a.rust_w3)
+    )
     data["storage"] = mma.inspect(model, ring=ring)
     study.equal(data["storage"], check.mma.layout(control, True), "Expert permutation")
     accelerated.release()
@@ -72,7 +77,7 @@ def run(a):
     print("prepared", data["profile"], data["draft_bytes"], flush=True)
     start = r.clock()
     with ExitStack() as stack:
-        with api.front.observe() as captures:
+        with api.front.observe(graph_only=a.rust_w3) as captures:
             runner = stack.enter_context(
                 api.decoder(
                     model,
@@ -87,11 +92,24 @@ def run(a):
                 )
             )
         data["capture_s"] = (r.clock() - start) / 1e9
-        data["calls"] = [
-            k for k in captures if k in ("ph_up", "ph_down", "pr_up", "pr_down")
-        ]
+        observed = (
+            "ph_up",
+            "ph_down",
+            "pr_up",
+            "pr_down",
+            "pw_up",
+            "pw_down",
+            "w3_up",
+            "w3_down",
+        )
+        if a.rust_w3:
+            observed += ("tc_up", "tc_down")
+            data["rust_matrices"] = sum(
+                getattr(w, "rust_w3", False) for w in mma.matrices(model)
+            )
+        data["calls"] = [k for k in captures if k in observed]
         data["prefill_bytes"] = runner.prefill_bytes
-        check.projections(data)
+        check.projections(data, rust_w3=a.rust_w3)
         ev.check(
             runner.head is None
             and data["packed_layers"] == 4
@@ -110,10 +128,16 @@ def run(a):
         data["peak"] = torch.cuda.max_memory_allocated()
     del runner, draft
     accelerated.release()
-    data["decoded"] = mma.decoded(api, model, independent=False)
+    if a.rust_w3:
+        w3 = importlib.import_module(api.__name__ + ".w3")
+        data["decoded"] = [
+            accuracy.checksum(w3.audit_weights(w)) for w in mma.matrices(model)
+        ]
+    else:
+        data["decoded"] = mma.decoded(api, model, independent=False)
     study.equal(data["decoded"], data["source_matrices"], "Post-run weights")
     data["verified"] = ev.fingerprint(data)
-    summary = check.audit(data, control, labels, git=True)
+    summary = check.audit(data, control, labels, git=True, rust_w3=a.rust_w3)
     r.save(output, data)
     print(summary["logits"], summary["rates"]["all"], flush=True)
 
@@ -124,4 +148,5 @@ if __name__ == "__main__":
     p.add_argument("profile", choices=check.PROFILES)
     for name in ("folder", "records", "holdout", "private", "out"):
         p.add_argument(name, type=Path)
+    p.add_argument("--rust-w3", action="store_true")
     run(p.parse_args())

@@ -26,7 +26,7 @@ def _matrix(
     T: tl.constexpr,
 ):
     B: tl.constexpr = FORMAT % 32
-    if FORMAT >= 256:
+    if FORMAT >= 256 and FORMAT < 1024:
         return refine_matrix.decode(
             Low,
             High,
@@ -67,6 +67,7 @@ def _matrix(
             T,
             FORMAT % 128 >= 96,
             FORMAT >= 128,
+            FORMAT >= 1024,
         )
     elif B == 12:
         if FORMAT >= 32:
@@ -488,12 +489,15 @@ def _format(w):
         return 16, 64
     # Independent layout flags: fragments 32, trellis 64, circular paths 128.
     # 256 and 512 add a parity residual to the ordinary cyclic layout.
+    # 1024 interleaves low and high words for the W3 vector loads.
     if getattr(w, "scheme", None) is not None:
         fmt = w.bits + 192 + (256 if w.scheme == "h16" else 512)
         return fmt + 32 * w.fragment_words, w.group
-    return w.bits + (128 if getattr(w, "cyclic", False) else 0) + (
-        32 if getattr(w, "fragment_words", False) else 0
-    ) + (64 if getattr(w, "trellis", False) else 0), w.group
+    return 1024 * getattr(w, "rust_w3", False) + w.bits + (
+        128 if getattr(w, "cyclic", False) else 0
+    ) + (32 if getattr(w, "fragment_words", False) else 0) + (
+        64 if getattr(w, "trellis", False) else 0
+    ), w.group
 
 
 @triton.jit
@@ -757,7 +761,7 @@ def grouped(x, w, plan):
         if (
             num == 1
             and sizes[1]
-            and bits < 256
+            and bits % 1024 < 256
             and bits % 128 >= 96
             and x.is_contiguous()
             and x.storage_offset() % 2 == 0
@@ -790,5 +794,7 @@ def grouped(x, w, plan):
         task(_medium, 2 if k == 2048 else 3, 64, 4, 1, 64, u)
         # The E4 projection with a staged second tile used 106496 B
         # of shared memory, above the 101376 B per-block GB10 limit.
-        task(_long, 4 if k == 2048 else 5, 64, 2, 1 if bits >= 256 else 2, 64, lu)
+        task(
+            _long, 4 if k == 2048 else 5, 64, 2, 1 if bits % 1024 >= 256 else 2, 64, lu
+        )
     return y

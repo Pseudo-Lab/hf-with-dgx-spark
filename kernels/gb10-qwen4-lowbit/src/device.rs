@@ -30,6 +30,7 @@ mod routes;
 mod rows;
 mod screen;
 mod tiled;
+mod w3;
 #[inline(always)]
 unsafe fn vector(p: *const u32, off: u32) -> [u32; 4] {
     let x: u32;

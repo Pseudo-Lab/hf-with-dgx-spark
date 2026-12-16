@@ -731,6 +731,28 @@ def ple_cases(low, context, index):
         ple._residual(b, tensor(1, 8192, n + 9), weights, table, z, z)
 
 
+@torch.inference_mode()
+def w3_cases(low):
+    """Exercise cooperative table fills, inactive jobs and pre-MMA restore."""
+    w3 = importlib.import_module(low.__name__ + ".w3")
+    for m, k in ((1024, 2048), (2048, 512)):
+        w = low.trellis.Expert((2, m, k), 3, 128, "cpu", cyclic=True)
+        w.low.random_(-32768, 32768)
+        w.high.random_(-32768, 32768)
+        w.scale.uniform_(-1, 1)
+        w.column.uniform_(0.25, 1.75)
+        w3.transform(w.cuda())
+        w3.audit_weights(w)
+        x = tensor(1 if k == 2048 else 8, k)
+        ids = torch.tensor([1, 0, -1, 2, 1, 1, 0, 1 << 32], device="cpu").cuda()
+        w3.project(x, w, ids)
+        rows = torch.full((8, 9), -1, dtype=torch.int32, device="cpu")
+        rows[2] = torch.tensor([0, *range(8)], dtype=torch.int32)
+        rows = rows.cuda()
+        w3.project(x, w, ids, rows)
+        w3.project(tensor(8, k), w, ids, rows, out=output(8, m))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -764,6 +786,8 @@ def main():
     print("projections complete", flush=True)
     ring_cases(low)
     residual_cases(low)
+    w3_cases(low)
+    print("W3 complete", flush=True)
     print("ring complete", flush=True)
     if not args.quick:
         cyclic_cases(low)

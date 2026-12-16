@@ -99,6 +99,9 @@ def options(api, model, args):
         not accelerated or args.capacity <= 2048 or getattr(args, "batch_size", 1) != 1
     ):
         raise ValueError("Striped K needs one stream with capacity above 2048")
+    use_w3 = getattr(args, "rust_w3", False)
+    if use_w3 and not accelerated:
+        raise ValueError("Rust W3 requires the stream engine")
     if getattr(args, "rust_ple", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -144,12 +147,16 @@ def options(api, model, args):
     if lossless and (not accelerated or args.profile != "lossless-plus"):
         raise ValueError("Rust projections require the lossless-plus stream decoder")
     if accelerated:
+        extra = {"rust_w3": True} if use_w3 else {}
         if scheme == "h16":
             api.prepare_(
-                model, rust_h16=True, **({"h16_table": True} if use_table else {})
+                model,
+                rust_h16=True,
+                **extra,
+                **({"h16_table": True} if use_table else {}),
             )
         else:
-            api.prepare_(model, **lossless)
+            api.prepare_(model, **lossless, **extra)
     else:
         api.interleave_(model)
         if use_h16:
@@ -487,6 +494,8 @@ def concurrent(runner, tok, inputs, args):
                 prefill_bytes=getattr(runner, "prefill_bytes", 0),
                 text=text,
             )
+            if getattr(args, "rust_w3", False):
+                row["rust_w3"] = True
             if getattr(args, "rust_h16", False):
                 row["rust_h16"] = True
                 if getattr(args, "h16_table", False):
@@ -528,6 +537,11 @@ def main():
     )
     parser.add_argument(
         "--save-cache", type=Path, help="Save a new, private cache before interleaving"
+    )
+    parser.add_argument(
+        "--rust-w3",
+        action="store_true",
+        help="Use a CTA-shared CUDA Rust pair dictionary for bare cyclic W3 and the bare part of partial H16 profiles",
     )
     parser.add_argument(
         "--rust-h16",
@@ -681,6 +695,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--prompt-lookup",
+        action="store_true",
+        help="Try up to 127 tokens from this request's prompt for edits. Requires --rust-mtp7 and implies --suffix-127.",
+    )
+    parser.add_argument(
         "--suffix-127",
         action="store_true",
         help="After a full match of 31 or more proposals, try up to 127 decimal predictions. Implies --quad-suffix.",
@@ -779,6 +798,8 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.prompt_lookup:
+        args.suffix_127 = True
     if args.suffix_127:
         args.quad_suffix = True
     if args.quad_suffix:
@@ -832,6 +853,17 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.rust_w3 and (
+        args.engine == "classic"
+        or not (
+            args.cached
+            or args.profile in ("ring-mid", "refit-w3")
+            or args.profile in PARTIAL
+        )
+    ):
+        parser.error(
+            "--rust-w3 requires stream decoding with ring-mid, refit-w3, a partial H16 model or a matching cache"
+        )
     args.rust_h16 = args.rust_h16 or args.h16_table
     if args.rust_h16 and not (
         args.profile in ("parity-h16", "polish-h16")
@@ -906,6 +938,7 @@ def main():
                 double=args.double_suffix,
                 quad=args.quad_suffix,
                 octet=args.suffix_127,
+                prompt_lookup=args.prompt_lookup,
             )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
@@ -955,6 +988,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_w3:
+                    row["rust_w3"] = True
                 if args.rust_h16:
                     row["rust_h16"] = True
                     if getattr(args, "h16_table", False):
@@ -978,6 +1013,14 @@ def main():
                             row["quad_blocks"] = runner.checked.count(63)
                         if args.suffix_127:
                             row["octet_blocks"] = runner.checked.count(127)
+                    if args.prompt_lookup:
+                        row["prompt_blocks"] = len(runner.prompt_spans)
+                        row["prompt_proposals"] = sum(
+                            runner.checked[i] for i, _ in runner.prompt_spans
+                        )
+                        row["prompt_matches"] = sum(
+                            accepted[i] for i, _ in runner.prompt_spans
+                        )
                     row["copied_proposals"] = sum(runner.copied)
                     row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
                     row["copied_matches"] = sum(

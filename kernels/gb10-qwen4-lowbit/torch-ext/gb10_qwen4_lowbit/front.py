@@ -85,7 +85,7 @@ def active(binding, ids):
 
 
 def _launch(function, blocks, threads, *tensors, rows=1, control=None):
-    # H16 expert projection appends a single by-value u64 after its pointers.
+    # H16 or W3 expert projection appends a single by-value u64 after its pointers.
     from cuda.bindings import driver as cu
 
     values = [t.data_ptr() for t in tensors]
@@ -146,6 +146,9 @@ def _functions(context, index):
             "ple_residual",
             "ph_restore",
             "pw_restore",
+            "w3_up",
+            "w3_down",
+            "w3_restore",
             *(
                 f"recover{b}{flag}_{part}"
                 for b in (2, 3)
