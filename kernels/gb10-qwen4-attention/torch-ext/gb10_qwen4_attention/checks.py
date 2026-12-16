@@ -29,6 +29,10 @@ def _check(name, device, batch):
         from . import suffix
 
         return suffix.check(device, generator)
+    if name == "index":
+        from . import ranking
+
+        return ranking._check(device, samples)
     if name == "triangle":
         from . import triangle
 

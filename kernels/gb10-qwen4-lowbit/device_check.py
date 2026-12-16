@@ -546,6 +546,17 @@ def selector(att, context, index, launch, quick):
     f = att._functions(context, index)[1]
     prefix_ops(f, launch, quick)
     suffix_ops(f, launch, quick)
+    count, width = (2, 128) if quick else (16, 8192)
+    for name, threads, group in (("index4", 256, 1), ("index8", 128, 2)):
+        launch(
+            f[name],
+            width * 4 // threads,
+            threads,
+            tensor(count, 1, 4, 128),
+            tensor(1, width, 128),
+            output(count, 4, width, dtype=torch.float32),
+            rows=count // group,
+        )
     for cap, threads in att._DECODE.items():
         scores = tensor(2, 4, cap, dtype=torch.float32)
         pos = torch.tensor([2047, 4 * cap - 1], device="cpu").cuda()

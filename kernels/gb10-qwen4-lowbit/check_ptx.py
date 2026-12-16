@@ -42,6 +42,8 @@ EXPECTED = {
     },
     ATTENTION: {
         "score": 3,
+        "index4": 3,
+        "index8": 3,
         "attend": 5,
         "solve": 3,
         "equations": 8,

@@ -45,7 +45,16 @@ def _functions(context, device):
         for w in widths
     ]
     names.extend(
-        ("score", "attend", "equations", "solve", "query_tiles", "value_tiles")
+        (
+            "score",
+            "index4",
+            "index8",
+            "attend",
+            "equations",
+            "solve",
+            "query_tiles",
+            "value_tiles",
+        )
     )
     return module, {
         k: _checked(cu.cuModuleGetFunction(module, k.encode("ascii"))) for k in names
@@ -159,7 +168,7 @@ def decode(dot, positions):
         return None
     d, _, w = dot.shape
     if not (
-        1 <= d <= 8
+        (1 <= d <= 8 or d == 16)
         and w in _DECODE
         and tensor(dot, dot.device, torch.float32, (d, 4, w))
         and tensor(positions, dot.device, torch.int64, (d,))

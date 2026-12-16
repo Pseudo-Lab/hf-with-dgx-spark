@@ -80,17 +80,19 @@ def test_prefix_cutoff(kernel, gb10, same, n):
 def test_decode_cutoff(kernel, gb10, same, width):
     api = module(kernel)
     fallback = importlib.import_module(kernel.__name__ + ".ranking")
-    dots = torch.randn((8, 4, width), device="cuda")
-    s = torch.arange(8, device="cuda")
+    dots = torch.randn((16, 4, width), device="cuda")
+    s = torch.arange(16, device="cuda")
     dots[0].zero_()
     dots[1].round_()
     dots[2, 0, ::2] = torch.nan
     dots[3, :, ::2] = torch.inf
     dots[4].abs_().mul_(1e-40)
     dots[6] = 0
+    dots[8:] = dots[:8].flip(0)
     assert api.decode(dots, s.int()) is None
-    for pos in (s + 2044, s + width * 4 - 8, s + width * 2):
-        for d in range(1, 9):
+    for pos in (s + 2044, s + width * 4 - 16, s + width * 2):
+        assert api.decode(dots[:15], pos[:15]) is None
+        for d in (*range(1, 9), 16):
             actual = api.decode(dots[:d], pos[:d])
             expected = fallback.mask(dots[:d], pos[:d])
             same(actual, expected)

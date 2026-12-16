@@ -36,6 +36,10 @@ def _inputs(kernel, cap, d):
         (32768, 6),
         (32768, 7),
         (32768, 8),
+        (4096, 16),
+        (8192, 16),
+        (16384, 16),
+        (32768, 16),
     ],
 )
 @torch.inference_mode()
@@ -84,9 +88,10 @@ def test_replay(kernel, gb10, same, cap, d):
     "case", ["nan-key", "inf-value", "nan-query", "overflow", "zero", "all-hidden"]
 )
 @torch.inference_mode()
-def test_exceptions(kernel, gb10, same, case):
+@pytest.mark.parametrize("width", [5, 16])
+def test_exceptions(kernel, gb10, same, case, width):
     layer = _module(kernel)
-    args = _inputs(kernel, 8192, 5)
+    args = _inputs(kernel, 8192, width)
     q, k, v, pos, mask, unsafe = args
     mask[:, 128:512] = False
     if case == "nan-key":
@@ -94,7 +99,7 @@ def test_exceptions(kernel, gb10, same, case):
     if case == "inf-value":
         v[:, :, 176] = torch.inf
     if case == "nan-query":
-        q[1, :, 1, :] = torch.nan
+        q[-1, :, 1, :] = torch.nan
     if case == "overflow":
         q[0] = 2.0**105
         k[:, :, 129] = 2.0**45

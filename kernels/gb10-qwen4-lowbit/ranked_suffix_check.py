@@ -40,6 +40,10 @@ def proof(result, cap):
 
 def samples(runs, cap, control, native):
     plan = ("reference",) if native else PLAN
+    check_runs(runs, control, native, plan)
+
+
+def check_runs(runs, control, native, plan):
     ev.check([r["method"] for r in runs] == list(plan), "Wrong crossover order")
     seen = {}
     for run in runs:

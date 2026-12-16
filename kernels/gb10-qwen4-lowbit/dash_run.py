@@ -20,7 +20,7 @@ import search_check
 import study
 
 
-def proof(model, runner, inputs, limit, native):
+def proof(model, runner, inputs, limit, native, *, confirmed=None):
     count = inputs.input_ids.shape[1]
     if native:
         ids, raw, scores, cache = r.native(model, inputs, limit, inspect=True)
@@ -39,6 +39,8 @@ def proof(model, runner, inputs, limit, native):
         and raw.argmax(-1).tolist() == ids,
         "Different target argmax",
     )
+    if confirmed is not None:
+        confirmed.extend(ids)
     return {
         "tokens": len(ids),
         "output": accuracy.digest(ids),

@@ -13,14 +13,20 @@ _mode = ContextVar("observe_sparse_decode", default=None)
 
 
 @contextmanager
-def observe(*, prior=False):
+def observe(*, prior=False, split=False):
     """Track graph construction only. There are no host callbacks on replay."""
     calls = []
-    marker = _mode.set((prior, calls))
+    marker = _mode.set((prior, calls, split))
     try:
         yield calls
     finally:
         _mode.reset(marker)
+
+
+def split_ranked():
+    """Reproduce two eight-position index updates for comparisons."""
+    mark = _mode.get()
+    return mark is not None and mark[2]
 
 
 def attend(q, k, v, positions, mask, unsafe):
@@ -29,7 +35,7 @@ def attend(q, k, v, positions, mask, unsafe):
         return None
     d, device, cap = q.size(0), q.device, k.size(-2)
     if not (
-        1 <= d <= 8
+        (1 <= d <= 8 or d == 16)
         and cap in (4096, 8192, 16384, 32768)
         and supported(q)
         and not torch.are_deterministic_algorithms_enabled()
@@ -58,18 +64,21 @@ def _apply(f, q, k, v, positions, mask, unsafe):
     d, cap = mask.shape
     # Keep FP32 tiles hot across both the value product and ordered sum.
     # Choose from the reservation (never synchronise the GPU for a length).
-    width = 2 if cap == 32768 or (cap == 16384 and d >= 4) else d
+    width = 2 if cap == 32768 or (cap == 16384 and d >= 4) else min(d, 8)
+    # One validity check per query for the entire block, including the
+    # two-row inner slices at large capacities. Do not combine masks
+    # across queries, even if the four-token group IDs agree.
+    read = watch.choose(q, unsafe, mask, positions, False)
     output = torch.empty_like(q)
     for i in range(0, d, width):
         part = slice(i, i + width)
-        _tiles(f, q[part], k, v, positions[part], mask[part], unsafe, output[part])
+        _tiles(f, q[part], k, v, positions[part], mask[part], read[part], output[part])
     return output
 
 
-def _tiles(f, q, k, v, positions, mask, unsafe, output):
+def _tiles(f, q, k, v, positions, mask, read, output):
     d, cap = mask.shape
     rows = cap // 128
-    read = watch.choose(q, unsafe, mask, positions, False)
     logits = q.new_empty((d, 16, cap), dtype=torch.float32)
     scales = logits.new_empty((d, 16, rows))
     sums = logits.new_empty((d, rows, 16, 4))
@@ -131,7 +140,7 @@ def check(device, generator):
 
     k, v = (data(1, 2, cap, 256) for _ in range(2))
     unsafe = k.new_zeros((cap,), dtype=torch.bool)
-    for n, d in ((cap, 3), (2064, 2), (129, 4)):
+    for n, d in ((cap, 3), (2064, 2), (2055, 16), (129, 4)):
         # The boundary at 128 changes the final FP32 epilogue.
         q = data(d, 1, 16, 256)
         pos = torch.arange(n - d, n, device=device)

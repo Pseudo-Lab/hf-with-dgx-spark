@@ -1,0 +1,189 @@
+"""Compare split and joint sparse verification on unchanged target scores."""
+
+import argparse
+import csv
+import io
+from pathlib import Path
+from statistics import median
+
+import evidence as ev
+import ranked_inputs as text
+import ranked_suffix_check as ranked
+import retrieval_check
+import search_check
+
+SOURCES = ranked.SOURCES | {"ranked_panel_run.py", "ranked_panel_check.py"}
+ARMS = ("split", "joint")
+PLAN = (*ARMS, *reversed(ARMS), *reversed(ARMS), *ARMS)
+ORDERS = (ARMS, ARMS[::-1]) * 6
+REPEATS = 4
+LAYERS = tuple(range(3, 40, 4))
+
+
+def placement(graphs):
+    ev.check(
+        set(graphs) == set(ARMS)
+        and all(
+            len(x) == 2 and all(type(n) is int and n >= 0 for n in x)
+            for x in graphs.values()
+        ),
+        "Missing graph counts",
+    )
+    short, wide = graphs["joint"]
+    previous, other = graphs["split"]
+    # Each block is launched twice to warm up and once to capture, in
+    # each of ten sparse layers. The short block is shared by both arms.
+    rows = len(LAYERS) * 3 * sum(w // 16 for w in ranked.WIDE)
+    ev.check(
+        short >= 30 and wide == rows and previous == 2 * rows and other == 0,
+        "Unexpected sparse launch pattern",
+    )
+
+
+def probe(row):
+    layers = row["layers"]
+    ev.check([d["layer"] for d in layers] == list(LAYERS), "Missing attention layer")
+    for d in layers:
+        for field in ("projections", "prefix"):
+            ev.sha(d[field])
+        ev.check(
+            len(d["serial"]) == 2 and d["serial"] == d["joint"] == d["split"],
+            "Changed attention or prefix bits",
+        )
+        for digest in d["serial"]:
+            ev.sha(digest)
+    times = row["times_us"]
+    ev.check(
+        times.keys() == set(ARMS)
+        and all(
+            len(v) == len(ORDERS) and all(ev.finite(t) and t > 0 for t in v)
+            for v in times.values()
+        ),
+        "Missing CUDA pairs",
+    )
+
+
+def trials(runs, control, comparison):
+    ev.check([r["arm"] for r in runs] == list(PLAN), "Wrong order")
+    # Verify the same full ledger, not just its length and final acceptance.
+    ranked.check_runs(runs, control, False, ("mixer",) * len(PLAN))
+    for row in runs:
+        for task, sample in row["samples"].items():
+            ev.check(
+                all(
+                    sample[k] == comparison[task][k]
+                    for k in ("events", "series_blocks", "wide_projected")
+                ),
+                "Different proposal or acceptance sequence",
+            )
+
+
+def verify(data, base, ref, prior, cap, *, git):
+    retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
+    control = ref["proof"]["reference"]
+    ev.check(
+        len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
+        and data["reference"] == ref["verified"]
+        and data["prior"] == prior["verified"]
+        and data["mode"] == "mixer"
+        and data["capacity"] == cap
+        and data["prompts"] == text.metadata(cap)
+        and data["traces"] == ev.fingerprint(base["traces"])
+        and data["draft_bytes"] == prior["draft_bytes"]
+        and data["proof"] == {k: control for k in ARMS}
+        and type(data["peak"]) is int
+        and data["peak"] > 0,
+        "Changed environment, scores, responses or caches",
+    )
+    placement(data["graphs"])
+    ev.check(
+        data["layout"]
+        == {**prior["layout"], "ranked_eights": data["graphs"]["joint"][0]},
+        "Unexpected projection, mixer, or decoder layout",
+    )
+    comparison = next(r["samples"] for r in prior["runs"] if r["method"] == "mixer")
+    trials(data["runs"], control, comparison)
+    ids = data["table_ids"]
+    ev.tokens(ids, control["table"]["tokens"])
+    ev.check(
+        len(ids) >= 17 and ev.fingerprint(ids) == control["table"]["output"],
+        "Changed table continuation",
+    )
+    probe(data["probe"])
+
+
+def paired(values):
+    a, b = (values[k] for k in ARMS)
+    ratio = [x / y for x, y in zip(a, b, strict=True)]
+    return {
+        "split_us": median(a),
+        "joint_us": median(b),
+        "median_ratio": median(ratio),
+        "min_ratio": min(ratio),
+        "max_ratio": max(ratio),
+        "wins": sum(t > 1 for t in ratio),
+        "pairs": len(ratio),
+    }
+
+
+def summarize(data):
+    cap = data["capacity"]
+    times = data["probe"]["times_us"]
+    yield {"cap": cap, "task": "attention", **paired(times)}
+    for task in text.rows(cap):
+        samples = [run["samples"][task] for run in data["runs"]]
+        for name in ("decode", "total"):
+            by_arm = {k: [] for k in ARMS}
+            for arm, row in zip(PLAN, samples, strict=True):
+                # Store microseconds per token, pair adjacent runs in the crossover.
+                ns, n = (
+                    (row["last_ns"] - row["first_ns"], row["tokens"] - 1)
+                    if name == "decode"
+                    else (row["total_ns"], row["tokens"])
+                )
+                by_arm[arm].append(ns / (n * 1000))
+            yield {"cap": cap, "task": task + "-" + name, **paired(by_arm)}
+
+
+def report(folder, records, caps, *, git, write):
+    base = ev.read(records / "reference.json")
+    ev.validate(base, base)
+    results = []
+    for cap in caps:
+        ref, prior, data = (
+            ev.read(folder / f"{cap}-{name}.json")
+            for name in ("reference", "mixer", "panels")
+        )
+        ranked.verify(ref, base, None, cap, git=git)
+        ranked.verify(prior, base, ref, cap, git=git)
+        verify(data, base, ref, prior, cap, git=git)
+        results.extend(summarize(data))
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=results[0], lineterminator="\n")
+    w.writeheader()
+    w.writerows(results)
+    print(buf.getvalue(), end="")
+    if tuple(caps) == tuple(text.LENGTH):
+        path = folder / "panels.csv"
+        if write:
+            path.write_text(buf.getvalue())
+        ev.check(
+            path.read_bytes() == buf.getvalue().encode(), "Stale ranked panel times"
+        )
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", nargs="?", type=Path, default=ranked.OUT)
+    p.add_argument("--records", type=Path, default=ev.OUT)
+    p.add_argument("--capacity", type=int, choices=text.LENGTH)
+    p.add_argument("--git", action="store_true")
+    p.add_argument("--write", action="store_true")
+    a = p.parse_args()
+    report(
+        a.folder,
+        a.records,
+        [a.capacity] if a.capacity else text.LENGTH,
+        git=a.git,
+        write=a.write,
+    )

@@ -85,7 +85,7 @@ def measure(root, records, folder, cap, mode):
             traces = r.native_stamp(model, tok)
         else:
             att = packages[2]
-            with att.suffix.observe() as calls:
+            with att.suffix.observe(split=True) as calls:
                 runner = stack.enter_context(ctx)
             data["layout"] = layout(runner, calls)
             print("capture", data["layout"], flush=True)
