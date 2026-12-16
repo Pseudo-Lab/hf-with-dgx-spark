@@ -234,11 +234,14 @@ def test_independent_order_including_singletons_and_medium_runs(kernel):
         assert not scheduler._partition(ids, lengths)[2]
 
 
-def test_gpu_mixed_plan_and_empty_lanes(gb10):
+@pytest.mark.parametrize("cluster", [False, True])
+def test_gpu_mixed_plan_and_empty_lanes(gb10, cluster):
     scheduler = module(gb10)
     for lengths in ((13, 2035), LENGTHS, (128,) * 16):
         ids = grouped_routes(lengths).cuda()
-        idx, (offsets, jobs, info, _, _) = scheduler.schedule(ids, lengths)
+        idx, (offsets, jobs, info, _, _) = scheduler.schedule(
+            ids, lengths, cluster=cluster
+        )
         _, counts, _ = scheduler._partition(ids.cpu(), lengths)
         assert offsets.tolist() == counts.cumsum(0).tolist()
         want = [[] for _ in range(6)]
@@ -258,6 +261,9 @@ def test_gpu_mixed_plan_and_empty_lanes(gb10):
                 want[g + side].extend(
                     base + 256 * step for step in range((n + tile - 1) // tile)
                 )
+        if cluster:
+            for steps in want:
+                steps.sort(key=lambda e: e % 256)
         assert info == list(map(len, want)) + [ids.numel(), int(counts.max())]
         assert [job[:m].tolist() for job, m in zip(jobs, info[:6], strict=True)] == want
         assert len(idx) == ids.numel()
@@ -297,3 +303,56 @@ def test_pooled_and_private_experts_match_separate_grouped_mm(
     # A single sort of all requests changes the target's reduction order.
     merged, naive = gb10.kernels.schedule(ids)
     assert not torch.equal(packed.grouped(data[merged], naive), expected[merged])
+
+
+@pytest.mark.parametrize("width", [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+def test_unchanged_head_fallback(kernel, width):
+    p = module(kernel)
+    rows = [
+        torch.full((1, 1, 2048), j / 16, dtype=torch.bfloat16) for j in range(width)
+    ]
+
+    def op(x):
+        return x[:, :, :16]
+
+    runner = SimpleNamespace(model=SimpleNamespace(lm_head=op), front=None)
+    for share in (False, True):
+        out = p._heads(runner, rows, share=share)
+        assert all(torch.equal(y, op(x)) for x, y in zip(rows, out, strict=True))
+    for bad in (1, None):
+        with pytest.raises(ValueError):
+            p._heads(runner, rows, share=bad)
+        with pytest.raises(ValueError):
+            p.schedule(None, None, cluster=bad)
+
+
+def test_qualified_head_permutation_and_bits(gb10, same):
+    p = module(gb10)
+    device = torch.device("cuda", torch.cuda.current_device())
+    gen = torch.Generator(device=device).manual_seed(28821)
+    w = torch.randn(97, 2560, 2048, dtype=torch.bfloat16, generator=gen, device=device)
+    encoded = gb10.lossless.encode(w)
+    gb10.lanes.transform(encoded)
+    lm = gb10.PackedLinear(encoded).eval()
+    runner = SimpleNamespace(
+        model=SimpleNamespace(lm_head=lm), front=gb10.front.qualify(device)
+    )
+    xs = torch.randn((16, 1, 2048), dtype=torch.bfloat16, generator=gen, device=device)
+    xs[1].zero_()
+    xs[12].copy_(-xs[0])
+    inputs = xs.split(1)
+    expected = torch.cat(p._heads(runner, inputs, share=False))
+    for n in range(2, 17):
+        subset = inputs[:n][::-1]
+        with gb10.front.observe() as calls:
+            actual = p._heads(runner, subset)
+        assert calls.count("shared_prompt_head") == 1
+        assert len(actual) == n and all(x.shape == (1, 1, 248320) for x in actual)
+        same(torch.cat(actual), expected[:n].flip(0))
+    with pytest.raises(ValueError):
+        p._heads(runner, [xs[0], xs[1]])
+    with pytest.raises(ValueError):
+        p._heads(runner, inputs[:1])
+    lm.train()
+    with pytest.raises(ValueError):
+        p._heads(runner, inputs)
