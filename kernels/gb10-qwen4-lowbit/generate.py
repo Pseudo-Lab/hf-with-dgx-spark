@@ -112,6 +112,8 @@ def options(api, model, args):
         proposal["projection_bits"] = tuple(mtp_bits)
     if getattr(args, "wide_suffix", False):
         proposal["wide_suffix"] = True
+        if getattr(args, "rust_screen", False):
+            proposal["rust_screen"] = True
         if getattr(args, "double_suffix", False):
             proposal["double_suffix"] = True
             if getattr(args, "expert_tile", 8) == 32:
@@ -144,6 +146,16 @@ def options(api, model, args):
 
 
 def grouped_conditions(args):
+    if getattr(args, "rust_screen", False) and (
+        getattr(args, "screen_bits", None) != 4
+        or not (
+            16 <= args.batch_size <= 128
+            or (args.batch_size == 1 and getattr(args, "wide_suffix", False))
+        )
+    ):
+        raise ValueError(
+            "Use --rust-screen with --screen-bits 4 and 16..128 slots or --rust-mtp7 --wide-suffix"
+        )
     tile = getattr(args, "expert_tile", 8)
     if (
         type(tile) is not int
@@ -280,6 +292,8 @@ def _groups(runner, inputs, args):
                 options["skip_idle"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 options["expert_tile"] = 32
+        if width >= 16 and getattr(args, "rust_screen", False):
+            options["rust_screen"] = True
         worker = runner.batch(width, **options)
         if getattr(args, "prefill_group", 1) > 1:
             worker.set_prefill_group(args.prefill_group)
@@ -368,6 +382,8 @@ def concurrent(runner, tok, inputs, args):
             )
             if getattr(args, "expert_tile", 8) == 32:
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
+            if getattr(args, "rust_screen", False):
+                row["rust_screen"] = row["batch_size"] >= 16
             if getattr(args, "prefill_group", 1) > 1:
                 row["prefill_group"] = args.prefill_group
             if getattr(args, "rust_attn_proj", False):
@@ -584,6 +600,11 @@ def main():
         help="Use CUDA Rust grouped integer projections for the DFlash2 proposal layers.",
     )
     parser.add_argument(
+        "--rust-screen",
+        action="store_true",
+        help="Share the grouped W4 output index across 16 or 32 positions. Use with --screen-bits 4.",
+    )
+    parser.add_argument(
         "--screen-head",
         action="store_true",
         help="Greedy only. Screen the lossless head with conservative error bounds, then score all remaining rows in the original order.",
@@ -770,6 +791,8 @@ def main():
                 if args.reuse_suffix:
                     if args.wide_suffix:
                         row["wide_suffix"] = True
+                        if args.rust_screen:
+                            row["rust_screen"] = True
                         row["wide_blocks"] = runner.checked.count(15)
                         if args.series_suffix:
                             row["series_blocks"] = runner.series_blocks

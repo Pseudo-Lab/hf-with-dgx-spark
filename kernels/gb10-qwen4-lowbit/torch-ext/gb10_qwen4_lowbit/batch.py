@@ -341,6 +341,7 @@ class Batch:
     _mask_trace = None
     _tails = ()
     expert_tile = 8
+    rust_screen = False
 
     def __init__(
         self,
@@ -350,6 +351,7 @@ class Batch:
         combine_experts=True,
         skip_idle=False,
         expert_tile=8,
+        rust_screen=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
@@ -366,6 +368,19 @@ class Batch:
             or (expert_tile == 32 and (width <= 16 or not combine_experts))
         ):
             raise ValueError("32 slots require 17..128 requests and combined experts")
+        if type(rust_screen) is not bool or (
+            rust_screen
+            and (
+                width < 16
+                or runner.front is None
+                or runner.head is None
+                or runner.head.index.order is None
+            )
+        ):
+            raise ValueError(
+                "Use rust_screen with 16..128 positions and a 4-bit Rust screen"
+            )
+        self.rust_screen = rust_screen
         self.expert_tile = expert_tile
         self.combine_experts = combine_experts
         self.part_sizes = tuple(s.stop - s.start for s in groups)
@@ -422,7 +437,9 @@ class Batch:
                 self.output = _body(self)
         finally:
             _CAPTURING.reset(mark)
-        if runner.head is not None:
+        if self.rust_screen:
+            self.head_sizes = runner.head.panels(self.output, runner.front)
+        elif runner.head is not None:
             for span in groups:
                 if span.stop - span.start not in runner.head.graphs:
                     runner.head.prepare(self.output[span])
@@ -454,7 +471,9 @@ class Batch:
         runner = self.runner
         if runner.head is None:
             return self.output
-        split = self.output.split(self.part_sizes)
+        split = self.output.split(
+            self.head_sizes if self.rust_screen and not full else self.part_sizes
+        )
         if full:
             scores = [target._linear(runner.model.lm_head, x) for x in split]
         elif len(split) == 1:

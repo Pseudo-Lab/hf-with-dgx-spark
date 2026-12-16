@@ -66,6 +66,8 @@ EXPECTED = {
         "gather_tiles_live": 3,
         "tiled_up": 6,
         "tiled_down": 6,
+        "screen16": 8,
+        "screen32": 8,
         "exp_pack": 4,
         "exp_side": 4,
         "exp_restore": 4,
@@ -265,6 +267,39 @@ def verify_api(name, metadata, index):
     )
 
 
+def screen_sass(text, width):
+    """Separate rounding must survive assembly. Source modifiers alone are insufficient."""
+
+    def instructions(name):
+        return len(re.findall(rf"\b{name}\b", text))
+
+    check(
+        re.search(rf"Function\s*:\s*screen{width}\b", text) is not None
+        and instructions("FFMA") == 0
+        and instructions("IMMA") >= width // 2
+        and instructions("FMUL") >= 2 * width
+        and instructions("FADD") >= 2 * width,
+        f"Check separate W4 score and bound rounding in screen{width}",
+    )
+
+
+def screen_ptx(text):
+    for width in (16, 32):
+        name = f"screen{width}"
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        check(
+            "f32x2" not in body
+            and "fma." not in body
+            and body.count("add.rn.f32 ") >= 2 * width
+            and body.count("mul.rn.f32 ") >= 2 * width
+            and body.count("mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32")
+            >= width // 2,
+            f"Unexpected W4 arithmetic in {name}",
+        )
+
+
 def recompile(root, relative):
     with tempfile.TemporaryDirectory() as folder:
         dest = Path(folder) / root.name
@@ -282,6 +317,20 @@ def recompile(root, relative):
             (dest / relative).read_bytes() == (root / relative).read_bytes(),
             f"Rebuilt PTX differs in {root.name}",
         )
+        if root.name == LOWBIT:
+            for d in (16, 32):
+                text = subprocess.check_output(
+                    [
+                        "cuobjdump",
+                        "--dump-sass",
+                        "-fun",
+                        f"screen{d}",
+                        "target/check.cubin",
+                    ],
+                    cwd=dest,
+                    text=True,
+                )
+                screen_sass(text, d)
 
 
 def package(root, source):
@@ -305,6 +354,8 @@ def run(names, *, build=False, compile_again=False):
             signatures(ptx.read_text()) == EXPECTED[name],
             f"Unexpected CUDA ABI in {name}",
         )
+        if name == LOWBIT:
+            screen_ptx(ptx.read_text())
         if build:
             package(root, source)
         if compile_again:

@@ -20,6 +20,7 @@ class Proposal:
     double_suffix: bool = False
     quad_suffix: bool = False
     expert_tile: int = 8
+    rust_screen: bool = False
 
     @property
     def nbytes(self):
@@ -87,6 +88,7 @@ def load_mtp(
     double_suffix=False,
     quad_suffix=False,
     expert_tile=8,
+    rust_screen=False,
 ):
     """Load the 31 native MTP tensors and a separate proposal head.
 
@@ -100,6 +102,7 @@ def load_mtp(
     length. Optional wide_suffix additionally prepares a 16-position
     verification graph. double_suffix adds a 32-position graph for two
     consecutive 16-row tiles. quad_suffix enables four linked tiles.
+    With wide_suffix, rust_screen shares the grouped W4 output index.
     With double_suffix, expert_tile=32 shares lossless Rust expert
     reads across as many as 32 positions in the linked verifier.
     Neural proposals still stop at depth seven.
@@ -115,6 +118,8 @@ def load_mtp(
         raise ValueError("Use depth 1..3, or depth 5 or 7 with adaptive=True")
     if type(wide_suffix) is not bool or (wide_suffix and not (depth == 7 and adaptive)):
         raise ValueError("Wide suffix proposals require adaptive depth seven")
+    if type(rust_screen) is not bool or (rust_screen and not wide_suffix):
+        raise ValueError("Use rust_screen with wide_suffix")
     if type(double_suffix) is not bool or (double_suffix and not wide_suffix):
         raise ValueError("Double verification also needs wide suffix proposals")
     if type(quad_suffix) is not bool or (quad_suffix and not double_suffix):
@@ -174,6 +179,7 @@ def load_mtp(
         double_suffix=double_suffix,
         quad_suffix=quad_suffix,
         expert_tile=expert_tile,
+        rust_screen=rust_screen,
     )
 
 
