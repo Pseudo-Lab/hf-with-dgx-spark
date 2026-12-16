@@ -72,6 +72,7 @@ def prepare(group):
         child.width = width
         if width <= 16:
             child.expert_tile = 8
+            child.attn_tile = 16
         child.slots = group.slots[:width]
         child.positions = group.positions[:width]
         child.tokens = group.tokens[:width]

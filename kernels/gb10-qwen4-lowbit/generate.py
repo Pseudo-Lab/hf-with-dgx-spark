@@ -158,6 +158,22 @@ def grouped_conditions(args):
         raise ValueError(
             "Use --rust-screen with --screen-bits 4 and 16..128 slots or --rust-mtp7 --wide-suffix"
         )
+    attn = getattr(args, "attn_tile", 16)
+    if (
+        type(attn) is not int
+        or attn not in (16, 32)
+        or (
+            attn == 32
+            and (
+                not 17 <= args.batch_size <= 128
+                or not getattr(args, "rust_attn_proj", False)
+                or getattr(args, "rust_vector_attn", False)
+            )
+        )
+    ):
+        raise ValueError(
+            "Use --attn-tile 32 with --rust-attn-proj and 17..128 requests"
+        )
     tile = getattr(args, "expert_tile", 8)
     if (
         type(tile) is not int
@@ -294,6 +310,8 @@ def _groups(runner, inputs, args):
                 options["skip_idle"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 options["expert_tile"] = 32
+            if getattr(args, "attn_tile", 16) == 32:
+                options["attn_tile"] = 32
         if width >= 16 and getattr(args, "rust_screen", False):
             options["rust_screen"] = True
         worker = runner.batch(width, **options)
@@ -384,6 +402,8 @@ def concurrent(runner, tok, inputs, args):
             )
             if getattr(args, "expert_tile", 8) == 32:
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
+            if getattr(args, "attn_tile", 16) == 32:
+                row["attn_tile"] = 32 if row["batch_size"] > 16 else 16
             if getattr(args, "rust_screen", False):
                 row["rust_screen"] = row["batch_size"] >= 16
             if getattr(args, "prefill_group", 1) > 1:
@@ -426,6 +446,13 @@ def main():
         default=1,
         metavar="1..16",
         help="Share routed expert reads across adjacent prompt prefills. Requires --rust-experts and a 2048-position batch.",
+    )
+    parser.add_argument(
+        "--attn-tile",
+        type=int,
+        choices=(16, 32),
+        default=16,
+        help="Reuse ordinary --rust-attn-proj input weights across two stripes of independent requests",
     )
     parser.add_argument(
         "--expert-tile",

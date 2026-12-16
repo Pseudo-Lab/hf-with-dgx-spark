@@ -186,6 +186,13 @@ def exponent_cases(low, context, index):
                 for mode in (False, True):
                     projection.share_input = mode
                     projection.linear(x)
+            if not vectorized and shape[-1] == 2048:
+                for n in (17, 32):
+                    x = tensor(n, 2048)
+                    if kind == "in_proj_z":
+                        qkv.panel(x, weight, projection)
+                    else:
+                        qkv.panel(x, projection)
             for n in (1, 2, 3, 5, 7, 8, 9, 11, 13, 15, 16):
                 x = tensor(n, shape[-1])
                 projection.linear(x)
