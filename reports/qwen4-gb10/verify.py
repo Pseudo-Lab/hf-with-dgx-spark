@@ -181,6 +181,7 @@ CHECKS = (
     (LOWBIT, "h16_chart.py", None),
     (LOWBIT, "index_order_check.py", "--git"),
     (LOWBIT, "h16_shards_check.py", "--git"),
+    (LOWBIT, "h16_polish_check.py", "--git"),
 )
 
 
