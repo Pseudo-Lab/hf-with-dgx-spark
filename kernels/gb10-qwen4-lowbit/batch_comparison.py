@@ -26,6 +26,7 @@ CASES = (
     ),
     ("screen", "panel", 8, 32, "출력 후보 선별", "8개 → 최대 32개"),
     ("attention", "attn_tile", 16, 32, "어텐션 입력", "16개 → 최대 32개"),
+    ("mixer", "rust_mixer", False, True, "잔차 혼합", "16개 → 최대 128개"),
 )
 METRICS = (
     ("decode_tok_s", "합산 디코딩", "토큰/초", 1),

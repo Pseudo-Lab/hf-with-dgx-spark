@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="715" viewBox="0 0 1260 715" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="807" viewBox="0 0 1260 807" role="img" aria-labelledby="title desc">
 <title id="title">128개 요청을 동시에 제출한 GB10에서 처리량과 대기 시간의 변화</title>
 <desc id="desc">각 행은 독립된 비교다. 토큰 처리량이 늘거나 시간이 줄면 이득을 오른쪽에 표시한다. 열마다 막대의 범위가 다르다.</desc>
-<rect width="1260" height="715" fill="white"/>
+<rect width="1260" height="807" fill="white"/>
 <g font-family="Noto Sans CJK KR,Apple SD Gothic Neo,Malgun Gothic,sans-serif">
 <text x="32" y="44" text-anchor="start" fill="#112e44" font-size="28" font-weight="700">한 번에 들어온 요청 128개를 처리하는 비용</text>
 <text x="1225" y="43" text-anchor="end" fill="#435e74" font-size="17" font-weight="700">GB10   /   Qwen4-35B-A3B</text>
@@ -157,8 +157,35 @@
 <path d="M1056 604h154" stroke="#c4d3df" stroke-width="2"/>
 <path d="M1133 604h4.245" stroke="#00675c" stroke-width="7"/>
 <path d="M1133 597v14" stroke="#536e82" stroke-width="1.5"/>
-<path d="M26 626H1234" stroke="#b9cbd6" />
-<text x="33" y="657" text-anchor="start" fill="#435e74" font-size="15" font-weight="400">오른쪽은 처리량 증가 또는 시간 단축입니다. 왼쪽은 처리량 감소 또는 시간 증가입니다. 열마다 막대의 범위가 다릅니다.</text>
-<text x="33" y="686" text-anchor="start" fill="#435e74" font-size="15" font-weight="400">마지막 열은 그래프 준비 한 번과 첫 128건의 생성 시간을 더했습니다. 모델을 읽는 시간은 제외했습니다. 행별 개선율은 더하지 않습니다.</text>
+<text x="41" y="664" text-anchor="start" fill="#112e44" font-size="18" font-weight="700">잔차 혼합</text>
+<text x="41" y="690" text-anchor="start" fill="#435e74" font-size="15" font-weight="400">16개 → 최대 128개</text>
+<text x="365" y="654" text-anchor="middle" fill="#00675c" font-size="19" font-weight="700">+3.89%</text>
+<text x="365" y="680" text-anchor="middle" fill="#112e44" font-size="16" font-weight="400">313.02 → 325.21</text>
+<path d="M288 696h154" stroke="#c4d3df" stroke-width="2"/>
+<path d="M365 696h14.993" stroke="#00675c" stroke-width="7"/>
+<path d="M365 689v14" stroke="#536e82" stroke-width="1.5"/>
+<text x="557" y="654" text-anchor="middle" fill="#00675c" font-size="19" font-weight="700">+3.89%</text>
+<text x="557" y="680" text-anchor="middle" fill="#112e44" font-size="16" font-weight="400">2.45 → 2.54</text>
+<path d="M480 696h154" stroke="#c4d3df" stroke-width="2"/>
+<path d="M557 696h6.663" stroke="#00675c" stroke-width="7"/>
+<path d="M557 689v14" stroke="#536e82" stroke-width="1.5"/>
+<text x="749" y="654" text-anchor="middle" fill="#00675c" font-size="19" font-weight="700">+2.58%</text>
+<text x="749" y="680" text-anchor="middle" fill="#112e44" font-size="16" font-weight="400">205.05 → 210.34</text>
+<path d="M672 696h154" stroke="#c4d3df" stroke-width="2"/>
+<path d="M749 696h13.244" stroke="#00675c" stroke-width="7"/>
+<path d="M749 689v14" stroke="#536e82" stroke-width="1.5"/>
+<text x="941" y="654" text-anchor="middle" fill="#00675c" font-size="19" font-weight="700">+6.53%</text>
+<text x="941" y="680" text-anchor="middle" fill="#112e44" font-size="16" font-weight="400">13.16 → 12.31</text>
+<path d="M864 696h154" stroke="#c4d3df" stroke-width="2"/>
+<path d="M941 696h4.188" stroke="#00675c" stroke-width="7"/>
+<path d="M941 689v14" stroke="#536e82" stroke-width="1.5"/>
+<text x="1133" y="654" text-anchor="middle" fill="#00675c" font-size="19" font-weight="700">+3.51%</text>
+<text x="1133" y="680" text-anchor="middle" fill="#112e44" font-size="16" font-weight="400">53.12 → 51.25</text>
+<path d="M1056 696h154" stroke="#c4d3df" stroke-width="2"/>
+<path d="M1133 696h5.405" stroke="#00675c" stroke-width="7"/>
+<path d="M1133 689v14" stroke="#536e82" stroke-width="1.5"/>
+<path d="M26 718H1234" stroke="#b9cbd6" />
+<text x="33" y="749" text-anchor="start" fill="#435e74" font-size="15" font-weight="400">오른쪽은 처리량 증가 또는 시간 단축입니다. 왼쪽은 처리량 감소 또는 시간 증가입니다. 열마다 막대의 범위가 다릅니다.</text>
+<text x="33" y="778" text-anchor="start" fill="#435e74" font-size="15" font-weight="400">마지막 열은 그래프 준비 한 번과 첫 128건의 생성 시간을 더했습니다. 모델을 읽는 시간은 제외했습니다. 행별 개선율은 더하지 않습니다.</text>
 </g>
 </svg>
