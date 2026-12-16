@@ -45,7 +45,16 @@ def _functions(context, device):
         for w in widths
     ]
     names.extend(
-        ("score", "attend", "equations", "solve", "query_tiles", "value_tiles")
+        (
+            "score",
+            "index4",
+            "index8",
+            "attend",
+            "equations",
+            "solve",
+            "query_tiles",
+            "value_tiles",
+        )
     )
     return module, {
         k: _checked(cu.cuModuleGetFunction(module, k.encode("ascii"))) for k in names
