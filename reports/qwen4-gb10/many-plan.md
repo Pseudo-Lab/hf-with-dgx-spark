@@ -45,3 +45,26 @@ do
 done
 python -BES many_check.py "$RUN" --records "$RAW" --holdout "$HOLDOUT" --git --write --natural
 ```
+
+## 64개와 나머지 17개의 실제 실행 확인
+
+[측정한 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/d2a06183ef6c322ce4953f1ba9c70b2e116847f4/kernels/gb10-qwen4-lowbit) · [ID와 실행 설정 검사](../../kernels/gb10-qwen4-lowbit/many_example.py)
+
+먼저 GB10 한 대에서 질문 81개에 순서대로 번호를 붙여 Qwen4-35B-A3B에 넣었다. 16개씩 처리하면 16개 묶음 다섯 개와 1개, 64개씩 처리하면 64개와 17개다. 두 실행의 **81개 응답, 1,246개 생성 ID가 모두 일치**했다. 12개 응답은 종료 토큰을 포함했다. 검사기는 각 묶음의 슬롯과 토큰 수를 먼저 점검한 뒤 시간과 묶음 정보를 제외한 JSON 전체의 해시를 대조한다. 이 예제는 두 배치 크기의 출력을 비교한다. 원본 로짓과 캐시 검증은 위의 별도 실험에 포함한다.
+
+GB10에서 추론 패키지 테스트 1,083개, 어텐션 442개, 이진 초안 45개, RMSNorm 74개가 통과했다. `device_check.sh`의 메모리 접근·초기화·동기화·경쟁 상태 검사에서도 오류가 없었다. 검사한 세 패키지의 PTX 진입점은 총 145개다.
+
+```bash
+prompts=()
+for i in {1..81}
+do
+    prompts+=("$i 제곱을 구하고 식을 한 줄로 써 줘.")
+done
+for n in 16 64
+do
+    python -B generate.py "$CKPT" --batch-size "$n" --capacity 2048 --max-new-tokens 16 \
+      --rust-experts --rust-attn-proj --rust-gate-kv --screen-bits 4 --retain-prefill \
+      --jsonl "${prompts[@]}" >"$RUN/w$n.jsonl" || exit 1
+done
+python -BES many_example.py "$RUN/w16.jsonl" "$RUN/w64.jsonl"
+```
