@@ -41,6 +41,6 @@ python -BES kernel_time_chart.py
 GPU 재실행에는 [기록된 네 패키지](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/73f074246424eec8ecfdc4425d1fa8a95cfceb5d/kernels)를 별도 작업 트리에서 [빌드](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)한다. `PACKAGES`는 그 트리의 `kernels` 절대 경로다. `CKPT`는 토크나이저 호환 파일을 준비한 Qwen4-35B-A3B 스냅샷이다. Kineto와 CUPTI를 사용할 수 있어야 한다. 임시 추적은 출력 파일의 부모 폴더에서 처리하고 삭제한다. 공유 파일에는 커널 이름과 개수, 합계, 검증 정보만 남긴다.
 
 ```bash
-HF_HUB_OFFLINE=1 python -B kernel_time.py "$CKPT" /tmp/new-kernel-time.json --packages "$PACKAGES"
-python -BES kernel_time_check.py /tmp/new-kernel-time.json --git
+HF_HUB_OFFLINE=1 python -B kernel_time.py "$CKPT" "$RUN/new-kernel-time.json" --packages "$PACKAGES"
+python -BES kernel_time_check.py "$RUN/new-kernel-time.json" --git
 ```

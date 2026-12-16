@@ -1,5 +1,7 @@
 # GB10에서 CUDA Rust로 줄인 Qwen 4의 연산 시간
 
+[실제 CUDA 시간 비중](kernel-time.md) · 초안 사용 시 전문가 투영이 디코딩 커널 합계의 40.0~40.7%를 차지했다. 초안이 없으면 어텐션 입출력 투영이 36.0~36.1%였다.
+
 [무손실 생성 450회의 전체 어휘 검증과 정답당 시간](answer-time.md) · [전체 모델의 기준 속도](stream.md) · [실험 순서](rust-plan.md) · [빌드와 실행](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [기록 검사](review.md) · [검증 도중 틀린 토큰을 넣은 실험](rollback.md)
 
 ## QKV와 Z를 결합하고 어텐션 투영을 확장한 전체 모델

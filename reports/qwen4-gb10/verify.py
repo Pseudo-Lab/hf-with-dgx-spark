@@ -76,6 +76,8 @@ CHECKS = (
     (LOWBIT, "attention_tiles_check.py", "--git"),
     (LOWBIT, "attention_tiles_check.py", "--git", "--steady"),
     (LOWBIT, "expert_check.py", "--git", "--attn-proj"),
+    (LOWBIT, "kernel_time_check.py", "--git"),
+    (LOWBIT, "kernel_time_chart.py", None),
 )
 
 
