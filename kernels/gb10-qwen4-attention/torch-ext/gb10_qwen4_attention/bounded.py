@@ -57,9 +57,12 @@ def _attention(q, k, v, position):
 class Prefix:
     """Private fixed storage. Caller checks the monotone append position."""
 
-    def __init__(self, device, capacity=CAPACITY):
+    def __init__(self, device, capacity=CAPACITY, *, striped=False):
         if type(capacity) is not int or capacity not in CAPACITIES:
             raise ValueError("Unsupported GB10 cache capacity")
+        if type(striped) is not bool or (striped and capacity == CAPACITY):
+            raise ValueError("Striped keys require a ranked prefix")
+        self.striped = striped
         options = {"device": device, "dtype": torch.bfloat16}
         self.unsafe = torch.zeros(capacity, dtype=torch.bool, device=device)
         self.keys = torch.empty((1, 2, capacity, 256), **options)
@@ -67,16 +70,27 @@ class Prefix:
         self.groups = torch.zeros((1, capacity // 4, 128), **options)
         self.tail = torch.empty((1, 4, 256), **options)
 
+    def read_keys(self, n):
+        """Return live keys in logical order for verification outside replay."""
+        from . import watch
+
+        keys = self.keys[:, :, :n]
+        return watch._read(keys) if self.striped else keys
+
     def reset(self, layer):
+        from . import watch
+
         n = layer.keys.size(2)
         if not 1 <= n <= self.keys.size(2):
             raise ValueError("Prefix is empty or exceeds the allocated cache")
-        self.keys[:, :, :n].copy_(layer.keys)
+        if self.striped:
+            watch._write(self.keys[:, :, :n], layer.keys)
+        else:
+            self.keys[:, :, :n].copy_(layer.keys)
         self.values[:, :, :n].copy_(layer.values)
         self.groups[:, : (n + 3) // 4].copy_(layer.compressed_states["indexer"])
         if self.keys.size(-2) > CAPACITY:
-            from . import watch
-
+            # mark is permutation invariant within one position.
             watch.mark(self.keys, self.values, self.unsafe, None, n)
         self.tail.copy_(layer.compression_tails["indexer"])
 

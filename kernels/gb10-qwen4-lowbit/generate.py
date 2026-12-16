@@ -82,6 +82,10 @@ def options(api, model, args):
     accelerated = capable if args.engine == "auto" else args.engine == "stream"
     if accelerated and not capable:
         raise ValueError("The stream engine requires all 273 projections to be packed")
+    if getattr(args, "rust_striped_k", False) and (
+        not accelerated or args.capacity <= 2048 or getattr(args, "batch_size", 1) != 1
+    ):
+        raise ValueError("Striped K needs one stream with capacity above 2048")
     if getattr(args, "rust_ple", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -709,6 +713,11 @@ def main():
         help="Use lossless Rust QKV, Z, sparse Q and both output projections (implies --rust-qkv)",
     )
     parser.add_argument(
+        "--rust-striped-k",
+        action="store_true",
+        help="Write ranked K in CUDA Rust lane order for a single stream above capacity 2048",
+    )
+    parser.add_argument(
         "--rust-ple",
         action="store_true",
         help="Share PLE lookup and dilated convolution across consecutive verification positions",
@@ -869,6 +878,7 @@ def main():
     configuration["retain_prefill"] = args.retain_prefill
     configuration["rust_gate_kv"] = args.rust_gate_kv
     configuration["rust_ple"] = args.rust_ple
+    configuration["rust_striped_k"] = args.rust_striped_k
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
@@ -960,6 +970,8 @@ def main():
                         for n, c in zip(accepted, runner.copied, strict=True)
                         if c
                     )
+                if args.rust_striped_k:
+                    row["rust_striped_k"] = runner.rust_striped_k
                 if args.rust_ple:
                     row["rust_ple"] = runner.rust_ple
                 if args.rust_attn_proj:

@@ -112,6 +112,9 @@ def test_exceptions(kernel, gb10, same, case, width):
     actual = layer.attend(*args)
     assert actual is not None
     same(actual, kernel.causal.attend(q, k, v, pos, mask))
+    striped = torch.empty_like(k)
+    kernel.watch._write(striped, k)
+    same(layer.attend(q, striped, v, pos, mask, unsafe, striped=True), actual)
 
 
 @torch.inference_mode()
@@ -125,5 +128,9 @@ def test_guards(kernel, gb10):
         assert layer.attend(*args[:j], value, *args[j + 1 :]) is None
     with patch.object(layer, "qualified", return_value=False):
         assert layer.attend(*args) is None
+        with pytest.raises(RuntimeError, match="Striped K"):
+            kernel.causal.attend(q, k, v, p, m, unsafe=bad, striped=True)
+    misaligned = k.new_empty(k.numel() + 2)[2:].view_as(k)
+    assert layer.attend(q, misaligned, v, p, m, bad, striped=True) is None
     with patch.object(layer.membership, "_loaded", return_value=None):
         assert layer.attend(*args) is None

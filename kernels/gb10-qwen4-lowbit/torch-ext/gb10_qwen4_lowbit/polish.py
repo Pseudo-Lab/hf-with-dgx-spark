@@ -205,14 +205,7 @@ def _solve(x, p, v, c, s, code, search):
     return torch.where(ok, s, init).half(), torch.where(ok[:, None], new, first)
 
 
-@torch.no_grad()
-def polish_h16(weight, prior, coded, *, search=True):
-    """Return a new portable H16 matrix, without modifying the original one.
-
-    Accept only a strict reduction of the weighted FP64 sum of squared
-    errors and no increase of the unweighted sum on the same 128 weights.
-    Setting search=False only fits the scale and correction size.
-    """
+def _validate(weight, prior, coded, search):
     if (
         type(coded) is not parity.Coded
         or coded.scheme != "h16"
@@ -238,6 +231,20 @@ def polish_h16(weight, prior, coded, *, search=True):
         and bool(w.bias.isfinite().all())
     ):
         raise ValueError("Unexpected weight-only conversion inputs")
+    return n, m, k
+
+
+@torch.no_grad()
+def polish_h16(weight, prior, coded, *, search=True):
+    """Return a new portable H16 matrix, without modifying the original one.
+
+    Accept only a strict reduction of the weighted FP64 sum of squared
+    errors and no increase of the unweighted sum on the same 128 weights.
+    Setting search=False only fits the scale and correction size.
+    """
+    n, m, _ = _validate(weight, prior, coded, search)
+    w = coded.base
+    dev = w.low.device
     out = parity.Coded.empty(trellis.Expert(w.shape, 3, 128, dev, cyclic=True), "h16")
     for name in ("low", "high", "column", "bias"):
         getattr(out.base, name).copy_(getattr(w, name))

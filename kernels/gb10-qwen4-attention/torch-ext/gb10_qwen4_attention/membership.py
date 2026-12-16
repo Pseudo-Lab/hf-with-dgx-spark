@@ -53,6 +53,7 @@ def _functions(context, device):
             "equations",
             "solve",
             "query_tiles",
+            "query_striped",
             "value_tiles",
         )
     )

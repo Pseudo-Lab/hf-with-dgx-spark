@@ -9,6 +9,20 @@ import pytest
 import torch
 
 
+@pytest.mark.parametrize(
+    "engine,cap,batch", [("classic", 4096, 1), ("stream", 2048, 1), ("stream", 4096, 2)]
+)
+def test_striped_options(kernel, engine, cap, batch):
+    import generate
+
+    args = SimpleNamespace(
+        engine=engine, capacity=cap, rust_striped_k=True, batch_size=batch
+    )
+    model = SimpleNamespace(_gb10_dense="extended")
+    with pytest.raises(ValueError, match="Striped K"):
+        generate.options(kernel, model, args)
+
+
 def _config():
     from transformers import Qwen4MoeTextConfig
 

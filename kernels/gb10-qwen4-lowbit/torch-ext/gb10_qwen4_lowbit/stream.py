@@ -184,6 +184,7 @@ class Stream(Decoder):
         screen_bits=5,
         rust_gate_kv=False,
         rust_ple=False,
+        rust_striped_k=False,
     ):
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
@@ -218,7 +219,7 @@ class Stream(Decoder):
                 else None
             )
             self.head = Screen(model.lm_head.packed, gain=gain)
-        super().__init__(model, attention, capacity)
+        super().__init__(model, attention, capacity, striped=rust_striped_k)
         self.predictor = None
         self._reuse_suffix = False
         self._wide_suffix = False

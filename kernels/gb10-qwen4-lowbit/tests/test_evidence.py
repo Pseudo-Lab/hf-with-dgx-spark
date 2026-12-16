@@ -36,6 +36,26 @@ def test_historical_staging_helper(tmp_path, monkeypatch, baseline):
         summarize.sources(altered, False)
 
 
+def test_historical_cache_reader(tmp_path, monkeypatch, baseline):
+    path = ev.HERE / "record.py"
+    old = baseline["sources"][path.name]
+    assert old == summarize.FIRST_RECORD
+    assert summarize.digest(path.read_bytes()) == summarize.STRIPED_RECORD
+    assert summarize.harness_matches(path, old)
+    assert not summarize.harness_matches(path, "0" * 64)
+    copy = tmp_path / path.name
+    copy.write_bytes(path.read_bytes())
+    assert not summarize.harness_matches(copy, old)
+    altered = deepcopy(baseline)
+    altered["sources"][path.name] = summarize.STRIPED_RECORD
+    with pytest.raises(ValueError, match="Reference cache reader"):
+        summarize.sources(altered, False)
+    monkeypatch.setattr(ev, "HERE", tmp_path)
+    assert summarize.harness_matches(copy, old)
+    copy.write_bytes(copy.read_bytes() + b"# unrelated edit\n")
+    assert not summarize.harness_matches(copy, old)
+
+
 def test_integrity():
     data = summarize.collect(ev.OUT)
     assert set(ev.EXACT).issubset(data)

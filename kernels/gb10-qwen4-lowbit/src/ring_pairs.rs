@@ -2,7 +2,9 @@
 //!
 //! SAFETY: Launch 64 threads for each 128-element panel. The six pointers
 //! have the same contract and output layout as ring2 and ring3. Every
-//! thread executes every warp barrier, shuffle and vote. Each half warp
+//! thread executes every warp barrier, shuffle and vote. For ring_h16 the
+//! additional correction pointer holds one finite FP32 value per symbol.
+//! Each half warp
 //! owns one path, its two scratch pages, and one 32-byte output record.
 use super::ring::{add, back, mul, put, shuffle};
 use super::{ld, pack};
@@ -27,10 +29,25 @@ unsafe fn ballot(b: bool) -> u32 {
     votes
 }
 #[inline(always)]
-unsafe fn error(level: f32, x: f32, col: f32, weight: f32) -> f32 {
+unsafe fn error<const RESIDUAL: bool>(
+    level: f32,
+    x: f32,
+    col: f32,
+    weight: f32,
+    delta: f32,
+) -> f32 {
     let y = mul(level, col);
     let rounded = f32::from_bits(pack(y, y) & 0xffff0000);
-    let d = mul(add(x, -rounded), weight);
+    // The H16 decoder first rounds the W3 base, adds its fixed
+    // correction in FP32, then rounds the final weight again. Moving
+    // the correction to x would give a different trellis objective.
+    let actual = if RESIDUAL {
+        let value = add(rounded, delta);
+        f32::from_bits(pack(value, value) & 0xffff0000)
+    } else {
+        rounded
+    };
+    let d = mul(add(x, -actual), weight);
     mul(d, d)
 }
 
@@ -41,21 +58,27 @@ struct Data {
     prior: *const f32,
     scales: *const f32,
     levels: *const f32,
+    correction: *const f32,
 }
 impl Data {
     #[inline(always)]
-    unsafe fn values(self, idx: u32) -> (f32, f32, f32) {
+    unsafe fn values<const RESIDUAL: bool>(self, idx: u32) -> (f32, f32, f32, f32) {
         (
             f32::from_bits((ld(self.x, idx) as u32) << 16),
             ld(self.col, idx),
             ld(self.prior, idx),
+            if RESIDUAL {
+                ld(self.correction, idx)
+            } else {
+                0.0
+            },
         )
     }
 }
 #[inline(always)]
 // Here lanes are states of the winning path, in increasing predecessor
 // order. Strict comparison preserves the first predecessor on ties.
-unsafe fn advance<const B: u32, const D: usize>(
+unsafe fn advance<const B: u32, const D: usize, const RESIDUAL: bool>(
     inputs: Data,
     pos: u32,
     levels: [f32; D],
@@ -65,13 +88,13 @@ unsafe fn advance<const B: u32, const D: usize>(
 ) -> (f32, u32) {
     let mut history = 0u32;
     for i in 0..8 {
-        let (x, col, prior) = inputs.values(pos + i);
+        let (x, col, prior, delta) = inputs.values::<RESIDUAL>(pos + i);
         let mut best = f32::INFINITY;
         let mut digit = 0u32;
         for j in 0..D {
             let pred = (state >> B) | ((j as u32) << (4 - B));
             let prev = f32::from_bits(shuffle(cost.to_bits(), stripe | pred));
-            let e = error(levels[j], x, col, prior);
+            let e = error::<RESIDUAL>(levels[j], x, col, prior, delta);
             let trial = add(prev, e);
             if trial < best {
                 digit = j as u32;
@@ -118,7 +141,7 @@ unsafe fn four<const B: u32, const D: usize, const R: usize>(
 }
 
 #[inline(always)]
-unsafe fn search<const B: u32, const D: usize>(inputs: Data, out: *mut u64) {
+unsafe fn search<const B: u32, const D: usize, const RESIDUAL: bool>(inputs: Data, out: *mut u64) {
     let tid = _thread_idx_x();
     let state = tid & 15;
     let stripe = tid & 16;
@@ -147,10 +170,14 @@ unsafe fn search<const B: u32, const D: usize>(inputs: Data, out: *mut u64) {
         }
     }
     for i in 0..32 {
-        let (x, col, prior) = inputs.values(path * 32 + i);
+        let (x, col, prior, delta) = inputs.values::<RESIDUAL>(path * 32 + i);
         let buf = base + (i & 1) * stride;
         for j in 0..D {
-            put(buf, j as u32 * 16 + state, error(levels[j], x, col, prior));
+            put(
+                buf,
+                j as u32 * 16 + state,
+                error::<RESIDUAL>(levels[j], x, col, prior, delta),
+            );
         }
         asm!("bar.warp.sync 0xffffffff;", options(nostack));
         let mut next = [f32::INFINITY; 16];
@@ -178,10 +205,10 @@ unsafe fn search<const B: u32, const D: usize>(inputs: Data, out: *mut u64) {
     // value to BF16. Keep just one history word per eight symbols.
     let pos = path * 32;
     let start = if state == winner { 0.0 } else { f32::INFINITY };
-    let (v, h0) = advance::<B, D>(inputs, pos, levels, state, stripe, start);
-    let (v, h1) = advance::<B, D>(inputs, pos + 8, levels, state, stripe, v);
-    let (v, h2) = advance::<B, D>(inputs, pos + 16, levels, state, stripe, v);
-    let (_, h3) = advance::<B, D>(inputs, pos + 24, levels, state, stripe, v);
+    let (v, h0) = advance::<B, D, RESIDUAL>(inputs, pos, levels, state, stripe, start);
+    let (v, h1) = advance::<B, D, RESIDUAL>(inputs, pos + 8, levels, state, stripe, v);
+    let (v, h2) = advance::<B, D, RESIDUAL>(inputs, pos + 16, levels, state, stripe, v);
+    let (_, h3) = advance::<B, D, RESIDUAL>(inputs, pos + 24, levels, state, stripe, v);
     let last = back::<B, 15>(out, path * 4 + 3, h3, stripe, winner);
     let last = back::<B, 15>(out, path * 4 + 2, h2, stripe, last);
     let last = back::<B, 15>(out, path * 4 + 1, h1, stripe, last);
@@ -199,13 +226,14 @@ macro_rules! launch {
             levels: *const f32,
             out: *mut u64,
         ) {
-            search::<$b, $d>(
+            search::<$b, $d, false>(
                 Data {
                     x,
                     col,
                     prior,
                     scales,
                     levels,
+                    correction: core::ptr::null(),
                 },
                 out,
             );
@@ -214,3 +242,26 @@ macro_rules! launch {
 }
 launch!(ring_pair2, 2, 4);
 launch!(ring_pair3, 3, 8);
+
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn ring_h16(
+    x: *const u16,
+    col: *const f32,
+    prior: *const f32,
+    scales: *const f32,
+    levels: *const f32,
+    correction: *const f32,
+    out: *mut u64,
+) {
+    search::<3, 8, true>(
+        Data {
+            x,
+            col,
+            prior,
+            scales,
+            levels,
+            correction,
+        },
+        out,
+    );
+}

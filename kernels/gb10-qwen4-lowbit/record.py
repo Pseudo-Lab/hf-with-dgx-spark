@@ -11,7 +11,6 @@ from time import perf_counter_ns
 
 import torch
 import triton
-
 from accuracy import EOS, bits, checksum, digest, q
 
 b = q.b
@@ -125,7 +124,12 @@ def from_runner(runner, length):
     for i, layer in enumerate(runner.private.layers):
         if i in runner.prefixes:
             buf = runner.prefixes[i]
-            yield "keys", buf.keys[:, :, :length]
+            yield (
+                "keys",
+                buf.read_keys(length)
+                if getattr(buf, "striped", False)
+                else buf.keys[:, :, :length],
+            )
             yield "values", buf.values[:, :, :length]
             yield "groups", buf.groups[:, : (length + 3) // 4]
             yield "tail", buf.tail

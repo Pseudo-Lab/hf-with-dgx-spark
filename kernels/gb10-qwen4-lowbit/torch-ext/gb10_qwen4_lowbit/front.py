@@ -132,6 +132,7 @@ def _functions(context, index):
             "gather_tiles_live",
             "ring_pair2",
             "ring_pair3",
+            "ring_h16",
             "match_h16",
             "ph_up",
             "ph_down",

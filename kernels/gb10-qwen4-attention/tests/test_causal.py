@@ -109,8 +109,9 @@ def test_index_rollbacks(kernel, gb10, same, n):
 
 
 @pytest.mark.parametrize("cap", [4096, 8192, 16384, 32768])
+@pytest.mark.parametrize("striped", [False, True])
 @torch.inference_mode()
-def test_ranked_suffix_all_committed_lengths(kernel, gb10, same, cap):
+def test_ranked_suffix_all_committed_lengths(kernel, gb10, same, cap, striped):
     """Try all cuts, including 7/8/9, on both sides of the ranking switch."""
     op = SimpleNamespace(
         q_norm=normalization(256),
@@ -124,7 +125,8 @@ def test_ranked_suffix_all_committed_lengths(kernel, gb10, same, cap):
     angles = bf(16, 1, 64), bf(16, 1, 64)
     ix[::2, 512::4] = -0.0
     kv[1::2, 1::16] = 0.0
-    buf, ref = (kernel.bounded.Prefix(q.device, cap) for _ in range(2))
+    buf = kernel.bounded.Prefix(q.device, cap, striped=striped)
+    ref = kernel.bounded.Prefix(q.device, cap)
     for start in (2045, 2046, cap - 17, cap - 16):
         for name in ("keys", "values", "tail", "groups"):
             x = getattr(ref, name)
@@ -133,7 +135,10 @@ def test_ranked_suffix_all_committed_lengths(kernel, gb10, same, cap):
                 x[:, start % 4 :] = 0.0
             if name == "groups" and start == cap - 17:
                 x.copy_(x[:, :16].repeat(1, cap // 64, 1))
-            getattr(buf, name).copy_(x)
+            if name == "keys" and striped:
+                kernel.watch._write(buf.keys, x)
+            else:
+                getattr(buf, name).copy_(x)
         positions = start + torch.arange(16, device=q.device)
 
         def append(prefix, sel, positions=positions):
@@ -160,7 +165,10 @@ def test_ranked_suffix_all_committed_lengths(kernel, gb10, same, cap):
         for a, b in zip((actual, tails, keys), reference, strict=True):
             same(a, b)
         for name in ("keys", "values", "tail", "groups", "unsafe"):
-            same(getattr(buf, name), getattr(ref, name))
+            same(
+                buf.read_keys(cap) if name == "keys" else getattr(buf, name),
+                getattr(ref, name),
+            )
         for name, value in before.items():
             getattr(ref, name).copy_(value)
         for j in range(16):
@@ -174,7 +182,10 @@ def test_ranked_suffix_all_committed_lengths(kernel, gb10, same, cap):
             recovered[:, live:] = keys[j : j + 1]
             same(recovered, ref.groups[:, : live + 1])
         for name in ("keys", "values", "tail", "groups", "unsafe"):
-            same(getattr(buf, name), getattr(ref, name))
+            same(
+                buf.read_keys(cap) if name == "keys" else getattr(buf, name),
+                getattr(ref, name),
+            )
     # Reject widths which would otherwise be silently truncated to 16.
     with pytest.raises(ValueError):
         append(buf, slice(0, 15))

@@ -248,3 +248,42 @@ def test_replay_order_and_clock_audit():
     rows[0]["timing"]["times_us"].pop()
     with pytest.raises(ValueError):
         check.clocks(rows)
+
+
+def test_rounded_residual_path(gb10):
+    ring = importlib.import_module(gb10.__name__ + ".ring")
+    rng = np.random.default_rng(9137)
+    x = bf16(rng.standard_normal((80, 32), dtype=np.float32))
+    col = rng.uniform(0.05, 3, x.shape).astype(np.float16).astype(np.float32)
+    prior = rng.random(x.shape, dtype=np.float32)
+    scale = rng.uniform(-2, 2, 20).astype(np.float16).astype(np.float32)
+    scale[:3] = [0, -1, 0.125]
+    levels = gb10.trellis._book(3, "cpu").float().numpy()
+    delta = rng.uniform(-0.6, 0.6, x.shape).astype(np.float32)
+    delta[4:6] = 0.0
+    prior[8] = 0.0
+    base = (levels * np.repeat(scale, 4)[:, None, None]) * col[:, :, None]
+    value = bf16(bf16(base) + delta[:, :, None])
+    edges = ((x[:, :, None] - value) * prior[:, :, None]) ** 2
+    expected, best = closed(edges, 3)
+    buffers = [torch.from_numpy(t).cuda() for t in (x, col, prior, scale, levels)]
+    buffers[0] = buffers[0].bfloat16()
+    correction = torch.from_numpy(delta).cuda()
+    for _ in range(2):
+        ids = ring.encode(*buffers, 3, correction=correction).int().cpu().numpy()
+        np.testing.assert_array_equal(ids, expected)
+        np.testing.assert_array_equal(evaluate(edges, 3, ids), best)
+    # Exhaust a failure mode. A single rounding after adding the
+    # correction is a different optimization problem.
+    other, _ = closed(
+        ((x[:, :, None] - bf16(base + delta[:, :, None])) * prior[:, :, None]) ** 2, 3
+    )
+    assert (other != expected).any()
+    assert not ids[:4].any() and not ids[8].any()
+    for wrong in (correction[:2], correction.T, correction.half(), correction.cpu(), 7):
+        with pytest.raises(ValueError, match="correction"):
+            ring.encode(*buffers, 3, correction=wrong)
+    with pytest.raises(ValueError, match="correction"):
+        ring.encode(*buffers, 3, correction=correction, paired=False)
+    with pytest.raises(ValueError, match="correction"):
+        ring.encode(*buffers[:-1], buffers[-1][:64], 2, correction=correction)

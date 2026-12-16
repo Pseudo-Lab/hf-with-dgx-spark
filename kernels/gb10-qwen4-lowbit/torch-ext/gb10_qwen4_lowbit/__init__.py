@@ -9,6 +9,7 @@ from .model import bf16_prefill, interleave_h16_, quantize_
 from .packing import pack
 from .parallel import load_dflash
 from .polish import polish_h16
+from .recode import recode_h16
 from .replay import optimize
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "polish_h16",
     "prepare_",
     "quantize_",
+    "recode_h16",
     "save_cache",
     "trellis",
     "winner",

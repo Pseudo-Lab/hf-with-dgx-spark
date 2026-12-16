@@ -48,6 +48,7 @@ EXPECTED = {
         "solve": 3,
         "equations": 8,
         "query_tiles": 7,
+        "query_striped": 7,
         "value_tiles": 8,
         **{
             f"{mode}{cap}": nargs
@@ -72,6 +73,7 @@ EXPECTED = {
         "tiled_down": 6,
         "ring_pair2": 6,
         "ring_pair3": 6,
+        "ring_h16": 7,
         "match_h16": 2,
         "ph_up": 11,
         "ph_down": 11,

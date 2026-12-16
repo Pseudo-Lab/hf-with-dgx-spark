@@ -45,7 +45,15 @@ def controls(runner, att, initial):
     return {"joint": blocks, "split": other}, evidence
 
 
-def single(runner, api):
+def set_layout(runner, striped):
+    # Benchmark only. Both captures share one address per K cache, and
+    # every request starts with a fresh prompt reset in the active layout.
+    runner.rust_striped_k = runner._captured_striped_k = striped
+    for buf in runner.prefixes.values():
+        buf.striped = striped
+
+
+def single(runner, api, *, switch_layout=False):
     """Capture the last unpaired step into the same buffers and check its state."""
     ev.check(not runner.cpu and not runner._only_ids, "Need the resident target")
     state = importlib.import_module(api.__name__ + ".checks")._CAPTURING
@@ -61,6 +69,8 @@ def single(runner, api):
         )
 
     expected = proof()
+    if switch_layout:
+        set_layout(runner, True)
     runner._load(cache, 17)
     side = torch.cuda.Stream(device=runner.device)
     side.wait_stream(runner.stream)
@@ -80,13 +90,18 @@ def single(runner, api):
     return graph, logits
 
 
-def index_controls(runner, api, att, initial, dots):
+def index_controls(runner, api, att, initial, dots, stripes=None):
     """Compare all eleven verification widths and the final one-token graph."""
     blocks = dict(runner.blocks)
     blocks[1] = runner.graph, runner.logits
     other = {}
-    with att.suffix.observe() as calls, att.ranking.observe(prior=True) as off:
-        other[1] = single(runner, api)
+    switch = stripes is not None
+    inserts = []
+    with (
+        att.suffix.observe(stripes=inserts) as calls,
+        att.ranking.observe(prior=not switch) as off,
+    ):
+        other[1] = single(runner, api, switch_layout=switch)
         for n, current in runner.blocks.items():
             block = type(current)(
                 runner,
@@ -110,6 +125,17 @@ def index_controls(runner, api, att, initial, dots):
         ev.check(sum(out) == len(values), "Unexpected ranked width")
         return out
 
+    if switch:
+        evidence = {
+            "attention": {"plain": counts(cap, initial), "striped": counts(cap, calls)},
+            "index": {
+                "plain": counts(cap // 4, dots),
+                "striped": counts(cap // 4, off),
+            },
+            "striped": {"plain": counts(cap, stripes), "striped": counts(cap, inserts)},
+        }
+        check.index_placement(evidence, striped=True)
+        return {"plain": blocks, "striped": other}, evidence
     evidence = {
         "attention": {"torch": counts(cap, calls), "rust": counts(cap, initial)},
         "index": {"torch": counts(cap // 4, off), "rust": counts(cap // 4, dots)},
@@ -119,6 +145,8 @@ def index_controls(runner, api, att, initial, dots):
 
 
 def activate(runner, groups, arm):
+    if arm in check.STRIPED:
+        set_layout(runner, arm == "striped")
     for n, block in groups[arm].items():
         if n == 1:
             runner.graph, runner.logits = block
@@ -135,7 +163,7 @@ def parts_hash(parts):
 def state(buf, n):
     return parts_hash(
         (
-            buf.keys[:, :, :n],
+            buf.read_keys(n) if getattr(buf, "striped", False) else buf.keys[:, :, :n],
             buf.values[:, :, :n],
             buf.groups[:, : (n + 3) // 4],
             buf.tail,
@@ -187,6 +215,22 @@ def fetch(api, runner, inputs, ids):
     return calls, signatures
 
 
+def alternate(att, calls, cap, n):
+    # Only this isolated replay probe needs both live layouts at once.
+    # Allocate it after the whole-model timing and peak-memory reading.
+    out = []
+    for tail, (buf, *args) in calls:
+        ev.check(not buf.striped, "Expected serial calls in ordinary K order")
+        other = att.bounded.Prefix(buf.keys.device, cap, striped=True)
+        att.watch._write(other.keys[:, :, :n], buf.keys[:, :, :n])
+        other.values[:, :, :n].copy_(buf.values[:, :, :n])
+        other.unsafe[:n].copy_(buf.unsafe[:n])
+        other.groups.copy_(buf.groups)
+        other.tail.copy_(tail)
+        out.append((tail, (other, *args)))
+    return out
+
+
 def probe(att, calls, signatures, cap, arms=check.ARMS):
     """Test every position against individual calls, then time both graphs."""
     append = att.causal.append
@@ -226,25 +270,34 @@ def probe(att, calls, signatures, cap, arms=check.ARMS):
             record["serial"] = checksums(pair, serial(pair))
     graphs = {}
     outputs = {}
+    copies = {
+        name: alternate(att, calls, cap, n) if name == "striped" else calls
+        for name in arms
+    }
     side = torch.cuda.Stream()
     side.wait_stream(torch.cuda.current_stream())
     for name in arms:
+        rust = name in ("rust", *check.STRIPED)
+        stripes = []
         with (
-            att.suffix.observe(split=name == "split") as trace,
-            att.ranking.observe(prior=name != "rust") as dots,
+            att.suffix.observe(split=name == "split", stripes=stripes) as trace,
+            att.ranking.observe(prior=not rust) as dots,
         ):
             with torch.cuda.stream(side):
-                for pair in calls:
+                for pair in copies[name]:
                     one(pair)
             graph = torch.cuda.CUDAGraph()
             with torch.cuda.graph(graph, stream=side):
-                outputs[name] = [one(pair) for pair in calls]
+                outputs[name] = [one(pair) for pair in copies[name]]
             graphs[name] = graph
         expected = [(cap, 8)] * 40 if name == "split" else [(cap, 16)] * 20
         study.equal(trace, expected, "Unexpected sparse graph")
         study.equal(
+            stripes, expected if name == "striped" else [], "Unexpected K layout"
+        )
+        study.equal(
             dots,
-            [(cap // 4, 16)] * 20 if name == "rust" else [],
+            [(cap // 4, 16)] * 20 if rust else [],
             "Unexpected index calls",
         )
         torch.cuda.current_stream().wait_stream(side)
@@ -269,7 +322,9 @@ def probe(att, calls, signatures, cap, arms=check.ARMS):
         times[arm].append(1000 * begin.elapsed_time(end) / (len(calls) * check.REPEATS))
     for arm, graph in graphs.items():
         graph.replay()
-        for rec, pair, output in zip(signatures, calls, outputs[arm], strict=True):
+        for rec, pair, output in zip(
+            signatures, copies[arm], outputs[arm], strict=True
+        ):
             rec[arm] = checksums(pair, output)
             study.equal(rec[arm], rec["serial"], "Changed attention output or state")
     return {"layers": signatures, "times_us": times}
@@ -285,8 +340,9 @@ def prepare(root, data, cap, packages):
     return model, ctx
 
 
-def run(root, records, folder, cap, *, index=False):
-    arms = check.INDEX if index else check.ARMS
+def run(root, records, folder, cap, *, index=False, striped=False):
+    ev.check(not (index and striped), "Change one feature at a time")
+    arms = check.STRIPED if striped else check.INDEX if index else check.ARMS
     r.setup()
     base = ev.read(records / "reference.json")
     ev.validate(base, base)
@@ -294,7 +350,7 @@ def run(root, records, folder, cap, *, index=False):
     prior = ev.read(folder / f"{cap}-mixer.json")
     ranked.verify(control, base, None, cap, git=True)
     ranked.verify(prior, base, control, cap, git=True)
-    part = "index" if index else "panels"
+    part = "striped" if striped else "index" if index else "panels"
     path = folder / f"{cap}-{part}.json"
     ev.check(not path.exists(), "Expected a new record")
     meta = text.metadata(cap)
@@ -310,7 +366,7 @@ def run(root, records, folder, cap, *, index=False):
         prompts[task] = x
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     data.update(
-        mode="index" if index else "mixer",
+        mode="striped" if striped else "index" if index else "mixer",
         capacity=cap,
         prompts=meta,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
@@ -326,13 +382,16 @@ def run(root, records, folder, cap, *, index=False):
     with torch.inference_mode(), ExitStack() as stack:
         # Reproduce the original split/joint crossover with the corrected
         # PyTorch scorer. The index crossover keeps joint attention fixed.
+        stripes = [] if striped else None
         with (
-            att.suffix.observe() as initial,
-            att.ranking.observe(prior=not index) as dots,
+            att.suffix.observe(stripes=stripes) as initial,
+            att.ranking.observe(prior=not (index or striped)) as dots,
         ):
             runner = stack.enter_context(ctx)
-        if index:
-            groups, data["graphs"] = index_controls(runner, api, att, initial, dots)
+        if index or striped:
+            groups, data["graphs"] = index_controls(
+                runner, api, att, initial, dots, stripes
+            )
         else:
             with att.ranking.observe(prior=True):
                 groups, data["graphs"] = controls(runner, att, initial)
@@ -373,13 +432,17 @@ def run(root, records, folder, cap, *, index=False):
                 print(cap, arm, task, round(ranked.dash.rate(result), 2), flush=True)
             data["runs"].append({"arm": arm, "method": "mixer", "samples": samples})
         data["peak"] = torch.cuda.max_memory_allocated()
-        activate(runner, groups, arms[1])
-        with att.ranking.observe(prior=not index):
+        activate(runner, groups, arms[0] if striped else arms[1])
+        with att.ranking.observe(prior=not (index or striped)):
             calls, signatures = fetch(api, runner, prompts["table"], ids)
         data["table_ids"] = ids
         data["probe"] = probe(att, calls, signatures, cap, arms)
     data["verified"] = ev.fingerprint(data)
-    check.verify(data, base, control, prior, cap, git=True, index=index)
+    check.verify(
+        data, base, control, prior, cap, git=True, index=index, striped=striped
+    )
+    if striped:
+        check.matched_inputs(ev.read(folder / f"{cap}-index.json"), data)
     if index:
         check.matched_inputs(ev.read(folder / f"{cap}-panels.json"), data)
     r.save(path, data)
@@ -391,10 +454,16 @@ if __name__ == "__main__":
     for key in ("root", "records", "folder"):
         p.add_argument(key, type=Path)
     p.add_argument("capacity", type=int, choices=text.LENGTH)
-    p.add_argument(
+    feature = p.add_mutually_exclusive_group()
+    feature.add_argument(
+        "--striped",
+        action="store_true",
+        help="Replace only the physical K layout and its append routine.",
+    )
+    feature.add_argument(
         "--index",
         action="store_true",
         help="Replace only the index dots, including one-step fallback.",
     )
     a = p.parse_args()
-    run(a.root, a.records, a.folder, a.capacity, index=a.index)
+    run(a.root, a.records, a.folder, a.capacity, index=a.index, striped=a.striped)
