@@ -120,6 +120,8 @@ def options(api, model, args):
                 proposal["expert_tile"] = 32
         if getattr(args, "quad_suffix", False):
             proposal["quad_suffix"] = True
+        if getattr(args, "suffix_127", False):
+            proposal["octet_suffix"] = True
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -544,6 +546,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--suffix-127",
+        action="store_true",
+        help="After a full match of 31 or more proposals, try up to 127 decimal predictions. Implies --quad-suffix.",
+    )
+    parser.add_argument(
         "--quad-suffix",
         action="store_true",
         help="After a full 31-token match, allow 63 proposals in four linked tiles",
@@ -627,6 +634,8 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.suffix_127:
+        args.quad_suffix = True
     if args.quad_suffix:
         args.double_suffix = True
     if args.double_suffix:
@@ -739,6 +748,7 @@ def main():
                 series=args.series_suffix,
                 double=args.double_suffix,
                 quad=args.quad_suffix,
+                octet=args.suffix_127,
             )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
@@ -801,6 +811,8 @@ def main():
                             row["expert_tile"] = runner.blocks[32].expert_tile
                         if args.quad_suffix:
                             row["quad_blocks"] = runner.checked.count(63)
+                        if args.suffix_127:
+                            row["octet_blocks"] = runner.checked.count(127)
                     row["copied_proposals"] = sum(runner.copied)
                     row["mtp_steps"] = row["proposals"] - row["copied_proposals"]
                     row["copied_matches"] = sum(
