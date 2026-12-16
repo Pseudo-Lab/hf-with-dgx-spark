@@ -212,6 +212,29 @@ def panel_capture(names, *, octet=False):
     )
 
 
+def verify64(records, methods, expected):
+    """Require independent, untimed 64-position coverage in both linked arms."""
+    ev.check(
+        set(records) == set(methods) and len(records) == 2,
+        "Missing 64-position control",
+    )
+    schedule = {}
+    for key, row in records.items():
+        items = row["events"]
+        events(items, expected["tokens"], spec.LIMITS["code"], "quad")
+        ev.check(
+            row["proof"] == expected
+            and row["rust_mixer"] is (key == "mixer")
+            and type(row["attn_tile"]) is int
+            and row["attn_tile"] == (16 if key == "octet" else 32)
+            and type(row["expert_tile"]) is int
+            and row["expert_tile"] == 32
+            and any(n == 63 for _, n, _, _ in items)
+            and schedule.setdefault("code", items) == items,
+            "Changed 64-position replay, geometry or code output",
+        )
+
+
 def linked_panels(records, *, mixer=False):
     keys = {"attention", "mixer"} if mixer else {"octet", "attention"}
     ev.check(set(records) == keys, "Missing linked attention control")
@@ -389,6 +412,7 @@ def audit(data, base, old, *, git):
     if tiles:
         captures(data["projections"])
     if attention:
+        verify64(data["probe64"], expected, proofs["code"])
         linked_panels(data["projections"], mixer=mixer)
     elif panels or octet:
         panel_capture(data["projections"], octet=octet)
@@ -448,7 +472,9 @@ def audit(data, base, old, *, git):
         ev.check(128 in widths, "Missing eight-tile verification")
     if panels or octet:
         ev.check(16 in widths, "Missing 16-row panel replay")
-    if tiles or panels or octet:
+    if attention:
+        ev.check({32, 128} <= widths, "Missing timed two- or eight-tile replay")
+    elif tiles or panels or octet:
         ev.check({32, 64} <= widths, "Missing linked graph replay")
     return proofs
 

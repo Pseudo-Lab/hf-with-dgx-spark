@@ -267,3 +267,41 @@ def test_mixer_graphs():
     records["mixer"]["mixer"].pop()
     with pytest.raises(ValueError):
         check.linked_panels(records, mixer=True)
+
+
+def test_untimed_four_tile_guard():
+    from copy import deepcopy
+
+    # 1 initial + 24 normal + 16 + 32 + 64 + 32*8 + 7 = 400
+    events = (
+        [[7, 7, 7, 0]] * 3
+        + [[15, 15, 15, 14], [31, 31, 31, 30], [63, 63, 63, 62]]
+        + [[7, 7, 7, 0]] * 32
+        + [[6, 6, 6, 0]]
+    )
+    proof = {"tokens": 400, "logits": "expected"}
+    methods = ["octet", "attention"]
+    rows = {
+        key: {
+            "proof": proof,
+            "attn_tile": tile,
+            "expert_tile": 32,
+            "events": events,
+            "rust_mixer": False,
+        }
+        for key, tile in zip(methods, (16, 32), strict=True)
+    }
+    check.verify64(rows, methods, proof)
+    for field, bad in (
+        ("proof", {"tokens": 400}),
+        ("attn_tile", 32.0),
+        ("expert_tile", 8),
+        ("rust_mixer", True),
+        ("events", [[7, 7, 7, 0]] * 49 + [[6, 6, 6, 0]]),
+    ):
+        z = deepcopy(rows)
+        z["attention"][field] = bad
+        with pytest.raises(ValueError):
+            check.verify64(z, methods, proof)
+    with pytest.raises(ValueError):
+        check.verify64({"attention": rows["attention"]}, methods, proof)

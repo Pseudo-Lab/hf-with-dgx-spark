@@ -48,6 +48,30 @@ def proof(model, runner, inputs, limit, native):
     }
 
 
+def probe64(model, runner, inputs, expected):
+    """Replay the four-tile graph separately when both timed arms prefer eight."""
+    runner.enable_suffix(True, wide=True, series=True, double=True, quad=True)
+    ref = proof(model, runner, inputs, spec.LIMITS["code"], False)
+    study.equal(ref, expected, "64-position code control")
+    block = runner.blocks[64]
+    return {
+        "proof": ref,
+        "expert_tile": block.expert_tile,
+        "attn_tile": block.attn_tile,
+        "rust_mixer": getattr(block, "rust_mixer", False),
+        "events": [
+            list(v)
+            for v in zip(
+                runner.drafted,
+                runner.checked,
+                runner.accepted,
+                runner.copied,
+                strict=True,
+            )
+        ],
+    }
+
+
 def timed(runner, source, limit, method, expected):
     wide_before = runner.head.wide_projected if method in check.TILES else 0
     timer = r.b.TokenTimer()
@@ -312,6 +336,10 @@ def run(a):
                     )
                 print("proof", mode, task, result[task]["tokens"], flush=True)
             data["proof"][mode] = result
+            if a.mode in check.ATTENTION:
+                data.setdefault("probe64", {})[mode] = probe64(
+                    model, runner, cases["code"], result["code"]
+                )
         for index, mode in enumerate(modes):
             if not native:
                 select(runner, mode, groups)
