@@ -2,6 +2,10 @@
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
 
+> **Hugging Face 빌더** · [CUDA Rust와 TVM FFI로 만든 Qwen 4 게이트](oxide-gated.md)
+
+> **GPU 시간** · [실제 Qwen 4에서 프리필과 디코딩을 나눠 본 결과](kernel-time.md)
+
 > **결과 검토** · [세 사람이 나눠 검토하는 순서와 CPU에서 실행하는 검사](review.md)
 
 > **CUDA Rust** · [무손실 전문가와 저비트 초안의 40층 교차 측정](rust.md#무손실-전문가와-저비트-초안을-함께-쓴-전체-모델) · [그룹 선택, 전문가 처리, 초안 검색과 반올림 검증](rust.md) · [실행 가이드](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [후보 길이와 정밀도](wide-plan.md)

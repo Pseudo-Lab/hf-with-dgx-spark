@@ -1,6 +1,6 @@
 # Qwen 4에서 기준값 재계산을 없앤 GB10 전용 커널
 
-2026-12-14 · DGX Spark 한 대 · [실행 가이드](../../kernels/gb10-rmsnorm-gated/README.md) · [커널 소스](../../kernels/gb10-rmsnorm-gated/torch-ext/gb10_rmsnorm_gated/single.py) · [검증 요약](gb10-01/single/summary.json) · [측정 원본](gb10-01/single)
+2026-12-14 · DGX Spark 한 대 · [실행 가이드](../../kernels/gb10-rmsnorm-gated/README.md) · [커널 소스](../../kernels/gb10-rmsnorm-gated/torch-ext/gb10_rmsnorm_gated/single.py) · [검증 요약](gb10-01/single/summary.json) · [측정 원본](gb10-01/single) · [합산 순서와 생성 토큰의 관계](reduction-order.md)
 
 **Qwen4-35B-A3B 전체 모델로 32토큰을 생성할 때 PyTorch 대비 짧은 질문에서 1.55%, 코드 설명에서 1.51% 시간이 줄었다.** [매 호출마다 기준값을 계산하던 방식](exact.md)에 비해 각각 1.64%, 1.99% 단축됐다. 30개 레이어의 출력 117,719,040개와 다음 토큰 점수 15,892,480개에서 비트 차이는 0개였다.
 

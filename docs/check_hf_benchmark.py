@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/qwen4-gb10/gb10-01/hf-benchmark.json"
 PATCH = ROOT / "docs/benchmark-bitwise.diff"
 SOURCE = "4b197f6a199a26d4bb29253d64149bacf0e4c057"
+ATTENTION = "303da51c1885a7b925cd4c3b08a75cafd8e96e0a"
 PROJECTIONS = "ce78fa87153ca2577fe4eee8e6b8589afabf6a58"
 RELEASE = "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
 DEV = "0ff339e9ce37e9a02003ae7c2543e74c691fb80e"
@@ -40,6 +41,14 @@ EXPANDED = {
         + " LinearAttention.qkv3 LinearAttention.qkv16 SharedProjection.gate3"
         + " SharedProjection.kv8 SharedProjection.index8 FirstMaximum.screen4"
     ),
+}
+
+
+FUSED = {
+    **EXPANDED,
+    "gb10-qwen4-lowbit": EXPANDED["gb10-qwen4-lowbit"]
+    + " AttentionProjection.joint3 AttentionProjection.joint7 AttentionProjection.joint16"
+    + " AttentionProjection.query3 AttentionProjection.output1 AttentionProjection.output8",
 }
 
 
@@ -138,9 +147,12 @@ def extract(base, source=SOURCE, *, hub_format=False):
 
 def verify(data, history, source=SOURCE, *, hub_format=False):
     cases = HUB_CASES if hub_format else CASES
-    require(not hub_format or source == PROJECTIONS, "hub format source")
-    require(data["source"] == source and source in (SOURCE, PROJECTIONS), "source")
-    wanted = EXPANDED if source == PROJECTIONS else PACKAGES
+    require(not hub_format or source in (PROJECTIONS, ATTENTION), "hub format source")
+    require(
+        data["source"] == source and source in (SOURCE, PROJECTIONS, ATTENTION),
+        "source",
+    )
+    wanted = {SOURCE: PACKAGES, PROJECTIONS: EXPANDED, ATTENTION: FUSED}[source]
     require(
         data["patch_sha256"] == hashlib.sha256(PATCH.read_bytes()).hexdigest(), "patch"
     )
@@ -214,6 +226,11 @@ def main():
         action="store_true",
         help="Check the later run including linear attention, shared gates, KV and W4 selection.",
     )
+    cli.add_argument(
+        "--attention",
+        action="store_true",
+        help="Use the QKV+Z, query and output projection archive. May be used with --hub-format.",
+    )
     cli.add_argument("--output", type=Path)
     cli.add_argument(
         "--write",
@@ -223,8 +240,20 @@ def main():
     args = cli.parse_args()
     if args.write and not args.runs:
         cli.error("--write requires --runs")
-    source = PROJECTIONS if args.projections or args.hub_format else SOURCE
+    if args.attention and args.projections:
+        cli.error("Select one benchmark archive")
+    source = (
+        ATTENTION
+        if args.attention
+        else PROJECTIONS
+        if args.projections or args.hub_format
+        else SOURCE
+    )
     cases = HUB_CASES if args.hub_format else CASES
+    if args.attention and not args.output:
+        args.output = REPORT.with_name(
+            "hf-attention-hub.json" if args.hub_format else "hf-attention.json"
+        )
     if not args.output:
         args.output = (
             REPORT.with_name("hf-hub-format.json")

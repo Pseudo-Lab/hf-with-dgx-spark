@@ -61,6 +61,40 @@ to the conditions above. Other supported inputs use eager PyTorch. The
 checked guarantee is local to this layer for the same inputs in eager
 inference. Other model operations and sampling can still change outputs.
 
+### Using the GB10 layer in Transformers
+
+Start with an unmodified, evaluated Qwen4-35B-A3B model on GB10. The
+Transformers mapping key and the exported implementation have different
+names. Select the latter explicitly. Scope the mapping to the 30 gated
+norms so it leaves other kernel choices alone.
+
+```python
+import kernels
+
+repo_id = "{{ repo_id }}"
+repo = kernels.LayerRepository(
+    repo_id,
+    layer_name="RMSNormGatedGB10",
+    version={{ version }},
+    trust_remote_code=[repo_id],
+)
+norms = [
+    block.linear_attn.norm
+    for block in model.model.language_model.layers
+    if hasattr(block, "linear_attn")
+]
+assert len(norms) == 30
+with kernels.use_kernel_mapping({"RMSNormGated": {"cuda": repo}}):
+    for layer in norms:
+        kernels.kernelize(layer, mode=kernels.Mode.INFERENCE, use_fallback=False)
+```
+
+The forward replacements persist on these instances when the context
+exits. Use `torch.inference_mode()` when generating. For a reviewed Hub
+commit, pass `revision=...` in place of `version=...`. An unavailable
+mapping raises an error here. Unsupported individual tensors still use
+the layer's eager implementation.
+
 ### GB10 measurements
 
 On one GB10, the median warm time for a 32-by-128 BF16 input fell from

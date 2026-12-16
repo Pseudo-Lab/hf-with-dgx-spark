@@ -10,6 +10,8 @@ ARCHIVES = (
     (audit.SOURCE, audit.REPORT, 39, False),
     (audit.PROJECTIONS, audit.REPORT.with_name("hf-projections.json"), 57, False),
     (audit.PROJECTIONS, audit.REPORT.with_name("hf-hub-format.json"), 38, True),
+    (audit.ATTENTION, audit.REPORT.with_name("hf-attention.json"), 75, False),
+    (audit.ATTENTION, audit.REPORT.with_name("hf-attention-hub.json"), 50, True),
 )
 
 

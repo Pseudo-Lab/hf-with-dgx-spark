@@ -2,7 +2,7 @@
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
 
-[450개 입력의 정답 변화](answer-changes.md) · [전체 모델](stream.md) · [저비트](quantization.md) · [같은 장비에서 비교한 구현](matchup.md) · [원자료](gb10-01) · [전문가와 MTP의 교차 검증](experts-plan.md) · [검사 코드](verify.py) · [검증 도중 틀린 토큰을 넣은 실험](rollback.md)
+[프리필과 디코딩의 GPU 시간](kernel-time.md) · [450개 입력의 정답 변화](answer-changes.md) · [전체 모델](stream.md) · [저비트](quantization.md) · [같은 장비에서 비교한 구현](matchup.md) · [원자료](gb10-01) · [전문가와 MTP의 교차 검증](experts-plan.md) · [검사 코드](verify.py) · [검증 도중 틀린 토큰을 넣은 실험](rollback.md)
 
 ## 모델을 받기 전에 결과표 확인하기
 
@@ -38,6 +38,8 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 - 새 장비의 PR에는 커밋과 패키지 버전, 원자료 경로, 검증 명령과 결과, 가장 먼저 달라진 위치를 기록한다. 가중치와 모델 캐시, 계정 정보, 비공개 답안 파일은 로컬에 둔다.
 
 ## CUDA Rust 패키지 점검
+
+[고정한 원본 41개 파일](../../kernels/gb10-qwen4-lowbit/README.md#비교-전-입력-파일-확인)을 로컬에서 다시 읽어 같은 가중치와 호환 토크나이저인지 확인할 수 있다. 실물 검사는 GPU 벤치마크와 시간을 분리한다. 기본 기록 검사는 모델 없이 작은 가상 파일로 누락과 변조를 검사한다.
 
 1. **어텐션 담당**은 [긴 입력과 검증 위치](../../kernels/gb10-qwen4-attention/PREFILL.md)에서 타일 경계, 미래 K·V 접근과 마스크 밖의 비정상 값을 확인한다. [비트 비교 테스트](../../kernels/gb10-qwen4-attention/tests/test_suffix.py)는 같은 CUDA 그래프를 다른 길이로 재생한다.
 2. **디코더 담당**은 [실행 가이드](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)에 따라 빌드하고, 생성 ID만 확인한 기록과 전체 로짓·캐시가 있는 검증 기록을 구별한다. 토큰 검증과 프리필 중 각각 어느 경로를 바꿨는지 확인한다.

@@ -14,7 +14,8 @@ def check(ok, message):
         raise ValueError(message)
 
 
-def compare(folder, original):
+def compare(folder, original, *, attention=False):
+    from check_hf_benchmark import EXPANDED, FUSED
     from kernels._internals.cli.benchmark_compare import Status, compare_records
     from kernels._internals.cli.benchmark_results import (
         load_records,
@@ -73,10 +74,14 @@ def compare(folder, original):
                 "Changed median, context or workload key",
             )
             paths.extend([path, hub])
-        check(
-            count == 38 and len({key for variant, key in seen}) == 19,
-            "Different workload set",
-        )
+        cases = FUSED if attention else EXPANDED
+        expected = {
+            (variant, (name, *work.split(".")))
+            for variant in ("stock", "exact")
+            for name, listing in cases.items()
+            for work in listing.split()
+        }
+        check(count == len(expected) and seen == expected, "Different workload set")
         if original:
             check(rejected > 0, "No reproducible rejection")
         else:
@@ -96,5 +101,10 @@ if __name__ == "__main__":
         action="store_true",
         help="Expect the upstream reader to reject Hub rows",
     )
+    p.add_argument(
+        "--attention",
+        action="store_true",
+        help="Also expect fused attention and wide output projections",
+    )
     args = p.parse_args()
-    compare(args.folder, args.original)
+    compare(args.folder, args.original, attention=args.attention)
