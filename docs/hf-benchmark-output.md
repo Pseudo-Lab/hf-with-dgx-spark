@@ -4,6 +4,27 @@
 
 **커널이 1.25를 썼는데 기준 함수가 같은 자리에 1.0을 쓰면 두 값이 같다고 판정된다.** [Hugging Face Kernels 0.19.1](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/kernels/src/kernels/_internals/cli/benchmark.py)과 [개발판 34d890f](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/kernels/src/kernels/_internals/cli/benchmark.py#L512-L520)에서 재현했다. GB10용 Qwen 4 커널은 할당 비용을 줄이기 위해 출력 버퍼를 재사용한다. 이 예제는 그런 커널의 검사 방법을 시험하려고 의도적으로 틀린 값을 넣었다. 아래의 실제 패키지 시험에서는 이 오류가 발견되지 않았다.
 
+## 실제 CLI로 두 값만 검사하기
+
+[예제 폴더](verify-buffer) 하나에 커널과 로컬 메타데이터, 벤치마크를 담았다. `kernels[benchmark]==0.19.1`과 PyTorch를 설치한 뒤 저장소 루트에서 실행한다. 계정, 가중치, GB10이나 빌더가 필요 없다. GPU가 없는 환경에서는 CPU용 PyTorch를 쓴다.
+
+```bash
+HF_HUB_OFFLINE=1 DEMO_CASE=shared kernels benchmark ./docs/verify-buffer --iterations 2 --warmup 1 --json
+```
+
+[두 값만 쓰는 커널](verify-buffer/torch-universal/__init__.py)은 `[1, 2]`를 만든다. [기준 함수](verify-buffer/benchmarks/benchmark.py)는 같은 텐서를 `[1, 1]`로 채운다. 원본 CLI는 종료 코드 0과 `"verified": true`를 반환했다. 위 명령에서 `DEMO_CASE=independent`로 바꾸면 커널이 같은 두 값을 쓰더라도 기준 함수가 새 텐서를 써서 오류를 검출했다. `DEMO_CASE=correct`는 정답을 쓰는 대조군이다.
+
+| 실행 파일 | 틀림 · 같은 버퍼 | 틀림 · 독립 버퍼 | 맞음 · 같은 버퍼 |
+| --- | --- | --- | --- |
+| 0.19.1과 34d890f 원본 | 통과 ⚠ | 거부 | 통과 |
+| 각각에 출력 보존 수정 적용 | 거부 | 거부 | 통과 |
+
+CPU와 GB10에서 각각 12번씩 실제 `kernels` 명령을 호출했다. 두 환경의 PyTorch는 `2.14.1+cpu`와 `2.14.1+cu130`이다. 로더나 백엔드 탐지 함수를 교체하지 않았다. 거부할 때는 종료 코드 1, `Verification failed for rows`, 결과 JSON 없음까지 확인했다. [검사 스크립트](verify-buffer/check.py)는 세 호출을 연달아 실행하고 성공한 출력의 소스 해시도 대조한다. 수정된 CLI가 실행 경로에 있으면 `--fixed`를 붙인다.
+
+```bash
+python3 -BES docs/verify-buffer/check.py
+```
+
 ## 설치된 패키지로 CPU에서 바로 재현하기
 
 `kernels==0.19.1`과 PyTorch, Git이 설치돼 있으면 이 저장소 루트에서 한 줄로 확인할 수 있다. Python 3.12, PyTorch `2.14.1+cu130`에서 CPU로 실행했다. 모델 가중치, GPU, Hugging Face 소스 체크아웃이나 Rust 빌드가 필요 없다.
@@ -103,6 +124,8 @@ python3 -BES docs/check_hf_output_records.py --checkout "$HF_SRC"
 > **Can a reference overwrite the output before benchmark verification?**
 >
 > On 0.19.1 and 34d890f, a benchmark writing `[1, 2]` passes verification if the reference fills the same output tensor with ones and returns it. Replacing `self.out` in the reference or writing into an overlapping view also hides the wrong element. With independent buffers the mismatch raises an error as expected.
+>
+> A [two-element example](verify-buffer) runs with the unmodified `kernels benchmark` command on both CPU and GB10. It includes an independent reference and a correct kernel as controls. All three cases run offline without a model or a build step.
 >
 > Would you accept saving a detached copy of the eager output before any reference calls, including reference warmup? The proposed fix keeps the comparison policy and the timing loops unchanged. It costs one temporary output and an extra synchronization outside the timers. We reproduced the issue on CPU and NVIDIA GB10 and have regression tests for the three cases.
 >

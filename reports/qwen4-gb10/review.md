@@ -26,6 +26,8 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 
 ## 독립 재현을 위한 역할 예시
 
+먼저 [원소 두 개를 쓰는 예제](../../docs/verify-buffer)로 출력이 덮어써지는 경우를 확인할 수 있다. CPU에서도 실행된다. 세 사람이 같은 CLI를 쓴다면 각자 `shared`와 `independent` 사례의 판정을 기록해 비교한다.
+
 [Hugging Face 공통 도구의 기여 검토](../../docs/hf-patches.md)에서는 모델 수치, 설치 호환성, 빌더와 배포를 독립적으로 확인한다.
 
 | 맡을 영역 | 먼저 확인할 코드 | 같은 조건에서 확인할 결과 |
