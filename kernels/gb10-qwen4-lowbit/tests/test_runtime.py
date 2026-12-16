@@ -475,3 +475,44 @@ def test_paired_experts_reject_non_stream_or_lossy(monkeypatch, flags, flag):
     with pytest.raises(SystemExit) as error:
         generate.main()
     assert error.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "scheme,bits,expected", [("h16", 3, True), ("h16", 2, False), ("e4", 3, False)]
+)
+def test_h16_engine_by_cache(scheme, bits, expected):
+    model = torch.nn.ModuleList(torch.nn.Module() for _ in range(80))
+    model._gb10_dense = "hybrid"
+    for w in model:
+        w.scheme = scheme
+        w.bits = bits
+    api = kernel()
+    options = generate.options(api, model, config())
+    assert options["accelerated"] == expected
+    if expected:
+        api.prepare_.assert_called_once_with(model, rust_h16=True)
+        api = kernel()
+        generate.options(api, model, config("classic"))
+        api.interleave_.assert_called_once_with(model)
+        api.interleave_h16_.assert_not_called()
+        generate.options(api, model, config("classic", rust_h16=True))
+        api.interleave_h16_.assert_called_once_with(model)
+        model[0].bits = 2
+    else:
+        api.prepare_.assert_not_called()
+        api.interleave_.assert_called_once_with(model)
+    with pytest.raises(ValueError, match="W3 H16"):
+        generate.options(api, model, config(rust_h16=True))
+    with pytest.raises(ValueError, match="classic"):
+        generate.options(api, model, config("stream"))
+
+
+@pytest.mark.parametrize("profile", ["lossless-plus", "ring-mid", "w4"])
+def test_rust_h16_requires_valid_profile(monkeypatch, profile):
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["generate.py", "dummy", "--rust-h16", "--profile", profile, "text"],
+    )
+    with pytest.raises(SystemExit, match="2"):
+        generate.main()

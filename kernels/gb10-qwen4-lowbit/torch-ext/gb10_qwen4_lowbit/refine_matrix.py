@@ -102,6 +102,7 @@ def decode(
     R: tl.constexpr,
     N: tl.constexpr,
     FORMAT: tl.constexpr,
+    FRAG: tl.constexpr = False,
 ):
     base = tc_matrix.decode(
         Low,
@@ -119,7 +120,7 @@ def decode(
         128,
         R,
         N,
-        False,
+        FRAG,
         True,
     )
     col = tile * N + tl.arange(0, N)
@@ -212,6 +213,8 @@ def restore(w, *, rows=8, width=128, warps=4):
     if type(w) not in (parity.Coded, refine.Refined):
         raise TypeError("Expected residual weights")
     n, m, k = w._check()
+    if getattr(w, "fragment_words", False):
+        raise ValueError("Use Coded.restore for H16 fragment weights")
     b = w.base
     if (
         not b.low.is_cuda

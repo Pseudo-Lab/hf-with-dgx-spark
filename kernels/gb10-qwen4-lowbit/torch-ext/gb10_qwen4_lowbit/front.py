@@ -80,11 +80,14 @@ def active(binding, ids):
         _ACTIVE.reset(mark)
 
 
-def _launch(function, blocks, threads, *tensors, rows=1):
-    # The device kernels use pointer arguments on the caller's current stream.
+def _launch(function, blocks, threads, *tensors, rows=1, control=None):
+    # H16 expert projection appends a single by-value u64 after its pointers.
     from cuda.bindings import driver as cu
 
-    args = (ctypes.c_uint64 * len(tensors))(*(t.data_ptr() for t in tensors))
+    values = [t.data_ptr() for t in tensors]
+    if control is not None:
+        values.append(control)
+    args = (ctypes.c_uint64 * len(values))(*values)
     ptrs = (ctypes.c_void_p * len(args))(
         *(ctypes.addressof(args) + 8 * i for i in range(len(args)))
     )
@@ -130,6 +133,8 @@ def _functions(context, index):
             "ring_pair2",
             "ring_pair3",
             "match_h16",
+            "ph_up",
+            "ph_down",
             *(
                 f"recover{b}{flag}_{part}"
                 for b in (2, 3)

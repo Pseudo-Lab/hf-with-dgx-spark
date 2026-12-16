@@ -34,14 +34,14 @@ MASKS = (
 )
 
 
-def _check_base(base):
+def _check_base(base, *, fragments=False):
     if (
         type(base) is not trellis.Expert
         or not base.cyclic
         or type(base.bits) is not int
         or base.bits not in (2, 3)
         or base.group != 128
-        or getattr(base, "fragment_words", False)
+        or getattr(base, "fragment_words", False) is not fragments
         or len(base.shape) != 3
         or any(type(d) is not int or d <= 0 for d in base.shape)
     ):

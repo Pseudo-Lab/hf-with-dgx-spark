@@ -46,6 +46,7 @@ def _matrix(
             R,
             T,
             refine_matrix.H16 if FORMAT < 512 else refine_matrix.E4,
+            FORMAT % 128 >= 96,
         )
     elif FORMAT >= 64:
         return tc_matrix.decode(
@@ -325,6 +326,12 @@ def project(x, w, ids, route=None):
         raise ValueError("Expected a 16-byte aligned gate product")
     if w.bits == 11:
         return w.project(x, ids)
+    if getattr(w, "scheme", None) is not None and w.fragment_words:
+        from . import hproj
+
+        if x.data_ptr() % 4:
+            x = x.clone(memory_format=torch.contiguous_format)
+        return hproj.project(x, w, ids)
     if (
         getattr(w, "fragment_words", False)
         and route is None
@@ -482,7 +489,8 @@ def _format(w):
     # Independent layout flags: fragments 32, trellis 64, circular paths 128.
     # 256 and 512 add a parity residual to the ordinary cyclic layout.
     if getattr(w, "scheme", None) is not None:
-        return w.bits + 192 + (256 if w.scheme == "h16" else 512), w.group
+        fmt = w.bits + 192 + (256 if w.scheme == "h16" else 512)
+        return fmt + 32 * w.fragment_words, w.group
     return w.bits + (128 if getattr(w, "cyclic", False) else 0) + (
         32 if getattr(w, "fragment_words", False) else 0
     ) + (64 if getattr(w, "trellis", False) else 0), w.group
@@ -749,6 +757,7 @@ def grouped(x, w, plan):
         if (
             num == 1
             and sizes[1]
+            and bits < 256
             and bits % 128 >= 96
             and x.is_contiguous()
             and x.storage_offset() % 2 == 0

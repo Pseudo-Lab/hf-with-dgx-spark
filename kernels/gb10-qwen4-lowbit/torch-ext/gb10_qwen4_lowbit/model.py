@@ -148,7 +148,16 @@ class PackedExperts(torch.nn.Module):
             return _native(x, ids, gates, self.up, self.down, self.act_fn)
         if x.size(0) > 12:
             return _prefill(x, ids, gates, self.up, self.down, self.act_fn)
-        route = ids.flatten().sort() if x.size(0) >= 3 else None
+        route = (
+            ids.flatten().sort()
+            if x.size(0) >= 3
+            and not (
+                getattr(self.up, "scheme", None)
+                and self.up.fragment_words
+                and getattr(self.down, "fragment_words", False)
+            )
+            else None
+        )
         z = ops.project(x, self.up, ids, route)
         a, b = z.chunk(2, dim=-1)
         y = ops.project(self.act_fn(a) * b, self.down, ids, route)
@@ -281,10 +290,20 @@ def bf16_prefill(model):
         yield model
 
 
+def interleave_h16_(model):
+    """Pack only H16 experts for CUDA Rust. Save the portable cache first."""
+    return interleave_experts_(model, rust_h16=True)
+
+
 @torch.inference_mode(False)
 @torch.no_grad()
 def interleave_experts_(
-    model, *, rust_experts=False, rust_paired_experts=False, rust_vector_experts=False
+    model,
+    *,
+    rust_experts=False,
+    rust_paired_experts=False,
+    rust_vector_experts=False,
+    rust_h16=False,
 ):
     """Convert low-bit experts to warp order after saving the portable cache."""
     layers = [mod for mod in model.modules() if type(mod) is PackedExperts]
@@ -292,11 +311,25 @@ def interleave_experts_(
         raise ValueError("Use all 40 packed Qwen4 decoder blocks in eval mode")
     if not all(
         type(value) is bool
-        for value in (rust_experts, rust_paired_experts, rust_vector_experts)
+        for value in (rust_experts, rust_paired_experts, rust_vector_experts, rust_h16)
     ):
         raise ValueError("Use a boolean Rust expert selection")
     rust_paired_experts = rust_paired_experts or rust_vector_experts
     rust_experts = rust_experts or rust_paired_experts
+    if rust_h16:
+        from . import hproj, parity
+
+        if rust_experts or not all(
+            type(w) is parity.Coded
+            and w.bits == 3
+            and w.scheme == "h16"
+            and w._check() == shape
+            for layer in layers
+            for w, shape in zip((layer.up, layer.down), PROJECTIONS, strict=True)
+        ):
+            raise ValueError(
+                "Use 40 layers of W3 H16 experts without lossless Rust options"
+            )
     if rust_experts:
         from . import exponent
 
@@ -322,7 +355,7 @@ def interleave_experts_(
                 w.bits,
                 w.group,
                 w.bits != 12 and w.scale.dtype == torch.int16,
-                fragments=not hasattr(w, "scheme"),
+                fragments=rust_h16 or not hasattr(w, "scheme"),
                 scheme=getattr(w, "scheme", None),
                 trellis=getattr(w, "trellis", False),
                 cyclic=getattr(w, "cyclic", False),
@@ -342,6 +375,8 @@ def interleave_experts_(
                         vectorized=rust_vector_experts,
                     ),
                 )
+            elif rust_h16:
+                hproj.transform(w)
             elif not hasattr(w, "scheme"):
                 (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
         layer._storage = layer._signature()

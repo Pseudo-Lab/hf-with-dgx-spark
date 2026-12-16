@@ -67,12 +67,23 @@ def test_coded_preflight(gb10, modules, bits, scheme):
     _, _, _, checks = modules
     device = torch.device("cuda", torch.cuda.current_device())
     checks.qualify(device, bits, 128, True, trellis=True, cyclic=True, scheme=scheme)
-    for flags in (
-        {"trellis": True, "cyclic": False},
-        {"trellis": True, "cyclic": True, "fragments": True},
-    ):
+    flags = [{"trellis": True, "cyclic": False}]
+    if bits == 3 and scheme == "h16":
+        checks.qualify(
+            device,
+            bits,
+            128,
+            True,
+            trellis=True,
+            cyclic=True,
+            fragments=True,
+            scheme=scheme,
+        )
+    else:
+        flags.append({"trellis": True, "cyclic": True, "fragments": True})
+    for options in flags:
         with pytest.raises(ValueError):
-            checks.qualify(device, bits, 128, True, scheme=scheme, **flags)
+            checks.qualify(device, bits, 128, True, scheme=scheme, **options)
 
 
 @pytest.mark.parametrize("scheme", ["e4", "h16"])

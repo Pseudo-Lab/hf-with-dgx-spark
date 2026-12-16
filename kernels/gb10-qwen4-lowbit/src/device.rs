@@ -19,6 +19,7 @@ mod experts;
 mod exponent;
 mod gate_kv;
 mod hc;
+mod hproj;
 mod parity;
 mod qkv;
 mod refine;
