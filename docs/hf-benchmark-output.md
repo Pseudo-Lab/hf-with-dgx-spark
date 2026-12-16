@@ -80,6 +80,27 @@ patched   5/5   independent, same, overlap, transpose, rebind
 
 [252건의 실행 기록](../reports/qwen4-gb10/gb10-01/hf-h16-snapshot.json)에는 CLI 소스 해시와 각 작업의 검증 결과, 5회 예열 뒤 5회 측정한 시간이 있다. `--snapshot`은 저장된 기록을 검사할 때 패치 적용 여부를 구분하는 **이 저장소 검사기의 옵션**이다. 실제 `kernels benchmark` 명령은 그대로다. [재현 절차](hf-benchmark-replay.md#재현)에서 H16 커밋을 고르고 각 CLI에 이 패치를 추가한다. 기본과 재생 검사 환경에는 `benchmark-snapshot.diff`, 비트 검사를 포함한 두 환경에는 `benchmark-snapshot-exact.diff`를 **마지막 패치로** 적용한다. 기록 검사 명령에 `--h16 --replay --snapshot`을 함께 쓴다.
 
+### H16 부호 표를 포함한 67개 작업
+
+[별도 빌드의 H16Experts](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/04eeb17f4be359c1c4c5772c175f25c0a6132553/kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py#L668)는 같은 합성 W3 코드와 H16 잔차를 사용한다. 1개 또는 8개 위치에서 각각 게이트·업과 다운 투영을 실행한다. Triton, CUDA Rust 직접 계산, 64 KiB 표를 쓰는 CUDA Rust가 모두 원래 저장 순서에서 복원한 BF16 행렬의 곱과 일치해야 한다. [별도 재생 검사](../kernels/gb10-qwen4-lowbit/tests/test_hf_replay.py)는 그래프를 다시 캡처하지 않고 입력 부호를 바꾸고, 전문가 ID를 반복하거나 서로 다르게 지정한다.
+
+[전체 268건](../reports/qwen4-gb10/gb10-01/hf-h16-table.json)이 통과했다. 위 네 가지 CLI 각각에서 일반 30개와 CUDA 그래프 37개다. 표는 비트 비교와 마지막 재생 확인을 모두 켠 한 사본의 평균 시간이다. 각 작업을 다섯 번 예열하고 다섯 번 측정했다. 단위는 µs다.
+
+| 위치 수와 투영 | Triton | Rust 직접 | Rust 표 |
+| --- | ---: | ---: | ---: |
+| 1 · 게이트·업 | 175.60 | 47.95 | 47.96 |
+| 1 · 다운 | 94.64 | 24.84 | 22.93 |
+| 8 · 게이트·업 | 990.12 | 377.16 | 364.56 |
+| 8 · 다운 | 433.36 | 170.16 | 151.08 |
+
+8개 위치의 다운 투영에서는 표를 쓰면 시간이 11.21% 줄었다. [전체 모델로 순서를 번갈아 실행한 96회](../reports/qwen4-gb10/h16-table.md)에서는 이득이 이어지지 않았다. 합성 입력과 실제 전문가 배정이 다르고, 전체 모델은 표와 다른 가중치도 같은 캐시에서 읽는다. 두 시험만으로 각각의 영향을 분리할 수 없다.
+
+같은 리비전으로 KREW 네 패키지를 오프라인 모드의 로컬 Hub 캐시에서 시험했다. 파일 120개를 검사하고 Qwen 4의 생성 ID 32개와 FP32 로짓 7,946,240개를 비교해 일치를 확인했다. 체크아웃을 바꿔 실행하려면 [오프라인 캐시 검사](hf-snapshot.md)를 참고한다.
+
+```bash
+python -BES docs/check_hf_benchmark.py --h16 --table --replay --snapshot --git
+```
+
 ## 최소 재현과 회귀 검사
 
 아래 명령은 Torch와 Hugging Face Kernels 및 테스트 의존성이 설치된 환경에서 실행한다. `HF_EXT`는 해당 커밋으로 빌드한 `kernels/_rust.abi3.so`의 절대 경로다. `HF_SRC`는 34d890f의 **수정하지 않은** 소스 체크아웃이고 현재 위치는 이 저장소 루트다. 임시 디렉터리의 사본만 변경한다. 첫 검사의 예상 실패는 세 건이다. 같은 절차를 a7d7093에서도 확인했다.

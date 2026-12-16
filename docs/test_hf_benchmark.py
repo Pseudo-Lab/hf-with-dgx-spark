@@ -50,6 +50,27 @@ class BenchmarkRecord(unittest.TestCase):
                         audit.verify(data, False, audit.H16, replay=True)
                     row[field] = old
 
+    def test_table_archive(self):
+        data = json.loads(audit.REPORT.with_name("hf-h16-table.json").read_text())
+
+        def check(source=audit.TABLE, snapshot=True):
+            return audit.verify(data, False, source, replay=True, snapshot=snapshot)
+
+        self.assertEqual(check(), 268)
+        with self.assertRaises(ValueError):
+            check(audit.H16)
+        with self.assertRaises(ValueError):
+            check(snapshot=False)
+        for case in data["runs"].values():
+            rows = case["packages"]["gb10-qwen4-lowbit"]["workloads"]
+            self.assertEqual(sum(k.startswith("H16Experts.") for k in rows), 12)
+            for key in ("table_down1", "table_up8"):
+                row = rows["H16Experts." + key]
+                row["timing_mode"] = "eager"
+                with self.assertRaises(ValueError):
+                    check()
+                row["timing_mode"] = "cuda_graph"
+
     def test_snapshot(self):
         for enabled in (True, False):
             path = "hf-h16-snapshot.json" if enabled else "hf-h16-replay.json"
