@@ -55,6 +55,8 @@ GB10의 `test_cli_benchmark.py`와 `test_cli_benchmark_hub.py`에서 비트 검�
 
 [37개로 확장한 패키지](hf-benchmark-bits.md#벡터-읽기와-64개-슬롯의-전문가-배정)도 두 환경에서 재실행했다. [74개 행](../reports/qwen4-gb10/gb10-01/hf-vectors-hub.json)을 Hub 형식으로 변환하니 원본 판독기는 8개 파일을 모두 거부했다. 수정안 단독 및 비트 검사와의 조합에서 모두 74개 행이 원래 필드와 같았고, 두 표현을 합친 데이터세트 148개 행을 읽었다. 재현 시 빌드를 [a3f5341](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/a3f534148e7b4a35f3cd734cae123a001da64863/kernels)로 바꾸고 두 검사기에 `--vectors`를 사용한다.
 
+[49개로 늘린 패키지](hf-benchmark-bits.md#넓은-투영과-순환-부호화의-경계)에서 [98행](../reports/qwen4-gb10/gb10-01/hf-panels-hub.json)과 JSON 문자열로 저장된 객체 98개를 대조했다. CLI의 표준 출력과 `--output`의 로컬 기록이 같은지 먼저 확인했다. Hub 형태로 다시 직렬화한 파일은 원본 판독기가 8개 모두 거부했다. 판독기 수정안 단독과 비트 검사 병용 모두 8개를 읽었다. 모든 필드와 측정 중앙값이 유지됐으며 두 표현 합계 196행을 읽었다. 재현 시 빌드에 [42df56a](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/42df56a96c07d2b470c61d124ec16a71e65d8735/kernels)를, 두 검사기에 `--panels`를 사용한다. Hub로 전송하는 과정은 없다.
+
 [비트 검사 실험](hf-benchmark-bits.md#재현)과 같은 네 패키지를 [ce78fa8](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/ce78fa87153ca2577fe4eee8e6b8589afabf6a58)에서 빌드한다. 같은 개발판의 두 사본을 준비해 기본 CLI를 `stock`, [비트 검사 패치](benchmark-bitwise.diff)를 적용한 CLI를 `exact`로 두고 각각의 환경에서 다음을 실행한다. `BUILD_ROOT`는 빌드한 저장소, `RUN`은 두 실행에 공통으로 쓸 새 결과 폴더의 절대 경로다. `CASE`에는 각각 `stock`, `exact`를 넣는다.
 
 ```bash

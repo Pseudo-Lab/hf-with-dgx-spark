@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="694" viewBox="0 0 1080 694" role="img" aria-labelledby="title desc">
+<title id="title">GB10에서 같은 W3 H16 파일을 이용한 Qwen 4의 처리량</title>
+<desc id="desc">입력 길이 49와 847, 생성 길이 32와 128에서 4가지 방법을 비교한다. 원은 디코딩 중앙값, 선은 최솟값에서 최댓값, 네모는 첫 토큰 대기를 포함한 처리량이다.</desc>
+<rect width="1080" height="694" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+<text x="30" y="43" text-anchor="start" font-size="27" fill="#122d42" font-weight="700">같은 W3 H16 가중치로 실행한 네 가지 경로</text>
+<text x="1052" y="41" text-anchor="end" font-size="16" fill="#465f74" font-weight="600">Qwen4-35B-A3B   /   NVIDIA GB10</text>
+<path d="M32.00 77H56.00" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="44.00" cy="77" r="6" fill="#00665d"/>
+<text x="68" y="83" text-anchor="start" font-size="16" fill="#00665d" font-weight="600">디코딩 중앙값과 범위</text>
+<rect x="283.00" y="72" width="10" height="10" fill="#ae4911"/>
+<text x="304" y="83" text-anchor="start" font-size="16" fill="#ae4911" font-weight="600">첫 토큰 포함 처리량</text>
+<text x="1052" y="83" text-anchor="end" font-size="16" fill="#465f74" font-weight="500">단위  토큰/초</text>
+<rect x="28" y="108" width="1024" height="38" rx="4" fill="#eff4f8"/>
+<text x="42" y="134" text-anchor="start" font-size="18" fill="#122d42" font-weight="700">한국어 질문 49토큰</text>
+<text x="247" y="133" text-anchor="start" font-size="17" fill="#122d42" font-weight="700">32토큰 생성</text>
+<text x="247.0" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">0</text>
+<path d="M247.00 176v161" stroke="#d6e1e7"/>
+<text x="310.75" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">30</text>
+<path d="M310.75 176v161" stroke="#d6e1e7"/>
+<text x="374.5" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">60</text>
+<path d="M374.50 176v161" stroke="#d6e1e7"/>
+<text x="438.25" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">90</text>
+<path d="M438.25 176v161" stroke="#d6e1e7"/>
+<text x="502.0" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">120</text>
+<path d="M502.00 176v161" stroke="#d6e1e7"/>
+<text x="570" y="169" text-anchor="end" font-size="14" fill="#00665d" font-weight="600">디코딩</text>
+<text x="636" y="169" text-anchor="end" font-size="14" fill="#ae4911" font-weight="600">전체</text>
+<text x="41" y="201" text-anchor="start" font-size="16" fill="#465f74" font-weight="700">A</text>
+<text x="68" y="201" text-anchor="start" font-size="16" fill="#122d42" font-weight="600">Triton 기준</text>
+<path d="M317.03 188H317.80" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="317.66" cy="188" r="6" fill="#00665d"/>
+<rect x="302.68" y="196" width="10" height="10" fill="#ae4911"/>
+<text x="570" y="201" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">33.25</text>
+<text x="636" y="201" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">28.56</text>
+<text x="41" y="243" text-anchor="start" font-size="16" fill="#465f74" font-weight="700">B</text>
+<text x="68" y="243" text-anchor="start" font-size="16" fill="#122d42" font-weight="600">Rust 전문가</text>
+<path d="M340.83 230H342.62" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="341.92" cy="230" r="6" fill="#00665d"/>
+<rect x="321.64" y="238" width="10" height="10" fill="#ae4911"/>
+<text x="570" y="243" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">44.67</text>
+<text x="636" y="243" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">37.48</text>
+<text x="41" y="285" text-anchor="start" font-size="16" fill="#465f74" font-weight="700">C</text>
+<text x="68" y="285" text-anchor="start" font-size="16" fill="#122d42" font-weight="600">B + 전체 경로 최적화</text>
+<path d="M357.52 272H359.04" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="357.99" cy="272" r="6" fill="#00665d"/>
+<rect x="332.38" y="280" width="10" height="10" fill="#ae4911"/>
+<text x="570" y="285" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">52.23</text>
+<text x="636" y="285" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">42.53</text>
+<text x="41" y="327" text-anchor="start" font-size="16" fill="#465f74" font-weight="700">D</text>
+<text x="68" y="327" text-anchor="start" font-size="16" fill="#122d42" font-weight="600">C + 최대 7토큰 제안</text>
+<path d="M447.53 314H448.84" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="447.85" cy="314" r="6" fill="#00665d"/>
+<rect x="381.24" y="322" width="10" height="10" fill="#ae4911"/>
+<text x="570" y="327" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">94.52</text>
+<text x="636" y="327" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">65.52</text>
+<text x="655" y="133" text-anchor="start" font-size="17" fill="#122d42" font-weight="700">128토큰 생성</text>
+<text x="655.0" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">0</text>
+<path d="M655.00 176v161" stroke="#d6e1e7"/>
+<text x="718.75" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">30</text>
+<path d="M718.75 176v161" stroke="#d6e1e7"/>
+<text x="782.5" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">60</text>
+<path d="M782.50 176v161" stroke="#d6e1e7"/>
+<text x="846.25" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">90</text>
+<path d="M846.25 176v161" stroke="#d6e1e7"/>
+<text x="910.0" y="169" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">120</text>
+<path d="M910.00 176v161" stroke="#d6e1e7"/>
+<text x="978" y="169" text-anchor="end" font-size="14" fill="#00665d" font-weight="600">디코딩</text>
+<text x="1044" y="169" text-anchor="end" font-size="14" fill="#ae4911" font-weight="600">전체</text>
+<path d="M725.05 188H726.07" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="725.81" cy="188" r="6" fill="#00665d"/>
+<rect x="717.91" y="196" width="10" height="10" fill="#ae4911"/>
+<text x="978" y="201" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">33.32</text>
+<text x="1044" y="201" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">31.96</text>
+<path d="M750.07 230H750.89" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="750.30" cy="230" r="6" fill="#00665d"/>
+<rect x="741.04" y="238" width="10" height="10" fill="#ae4911"/>
+<text x="978" y="243" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">44.85</text>
+<text x="1044" y="243" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">42.84</text>
+<path d="M766.55 272H767.71" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="766.88" cy="272" r="6" fill="#00665d"/>
+<rect x="755.83" y="280" width="10" height="10" fill="#ae4911"/>
+<text x="978" y="285" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">52.65</text>
+<text x="1044" y="285" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">49.80</text>
+<path d="M870.71 314H872.21" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="871.98" cy="314" r="6" fill="#00665d"/>
+<rect x="843.48" y="322" width="10" height="10" fill="#ae4911"/>
+<text x="978" y="327" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">102.11</text>
+<text x="1044" y="327" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">91.05</text>
+<rect x="28" y="355" width="1024" height="38" rx="4" fill="#eff4f8"/>
+<text x="42" y="381" text-anchor="start" font-size="18" fill="#122d42" font-weight="700">코드 설명 847토큰</text>
+<text x="247" y="380" text-anchor="start" font-size="17" fill="#122d42" font-weight="700">32토큰 생성</text>
+<text x="247.0" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">0</text>
+<path d="M247.00 423v161" stroke="#d6e1e7"/>
+<text x="310.75" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">30</text>
+<path d="M310.75 423v161" stroke="#d6e1e7"/>
+<text x="374.5" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">60</text>
+<path d="M374.50 423v161" stroke="#d6e1e7"/>
+<text x="438.25" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">90</text>
+<path d="M438.25 423v161" stroke="#d6e1e7"/>
+<text x="502.0" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">120</text>
+<path d="M502.00 423v161" stroke="#d6e1e7"/>
+<text x="570" y="416" text-anchor="end" font-size="14" fill="#00665d" font-weight="600">디코딩</text>
+<text x="636" y="416" text-anchor="end" font-size="14" fill="#ae4911" font-weight="600">전체</text>
+<text x="41" y="448" text-anchor="start" font-size="16" fill="#465f74" font-weight="700">A</text>
+<text x="68" y="448" text-anchor="start" font-size="16" fill="#122d42" font-weight="600">Triton 기준</text>
+<path d="M316.16 435H317.65" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="317.40" cy="435" r="6" fill="#00665d"/>
+<rect x="283.27" y="443" width="10" height="10" fill="#ae4911"/>
+<text x="570" y="448" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">33.13</text>
+<text x="636" y="448" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">19.42</text>
+<text x="41" y="490" text-anchor="start" font-size="16" fill="#465f74" font-weight="700">B</text>
+<text x="68" y="490" text-anchor="start" font-size="16" fill="#122d42" font-weight="600">Rust 전문가</text>
+<path d="M340.95 477H342.02" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="341.54" cy="477" r="6" fill="#00665d"/>
+<rect x="294.43" y="485" width="10" height="10" fill="#ae4911"/>
+<text x="570" y="490" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">44.49</text>
+<text x="636" y="490" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">24.67</text>
+<text x="41" y="532" text-anchor="start" font-size="16" fill="#465f74" font-weight="700">C</text>
+<text x="68" y="532" text-anchor="start" font-size="16" fill="#122d42" font-weight="600">B + 전체 경로 최적화</text>
+<path d="M356.00 519H357.63" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="356.59" cy="519" r="6" fill="#00665d"/>
+<rect x="300.04" y="527" width="10" height="10" fill="#ae4911"/>
+<text x="570" y="532" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">51.57</text>
+<text x="636" y="532" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">27.31</text>
+<text x="41" y="574" text-anchor="start" font-size="16" fill="#465f74" font-weight="700">D</text>
+<text x="68" y="574" text-anchor="start" font-size="16" fill="#122d42" font-weight="600">C + 최대 7토큰 제안</text>
+<path d="M394.43 561H397.58" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="395.63" cy="561" r="6" fill="#00665d"/>
+<rect x="308.90" y="569" width="10" height="10" fill="#ae4911"/>
+<text x="570" y="574" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">69.94</text>
+<text x="636" y="574" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">31.48</text>
+<text x="655" y="380" text-anchor="start" font-size="17" fill="#122d42" font-weight="700">128토큰 생성</text>
+<text x="655.0" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">0</text>
+<path d="M655.00 423v161" stroke="#d6e1e7"/>
+<text x="718.75" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">30</text>
+<path d="M718.75 423v161" stroke="#d6e1e7"/>
+<text x="782.5" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">60</text>
+<path d="M782.50 423v161" stroke="#d6e1e7"/>
+<text x="846.25" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">90</text>
+<path d="M846.25 423v161" stroke="#d6e1e7"/>
+<text x="910.0" y="416" text-anchor="middle" font-size="13" fill="#465f74" font-weight="500">120</text>
+<path d="M910.00 423v161" stroke="#d6e1e7"/>
+<text x="978" y="416" text-anchor="end" font-size="14" fill="#00665d" font-weight="600">디코딩</text>
+<text x="1044" y="416" text-anchor="end" font-size="14" fill="#ae4911" font-weight="600">전체</text>
+<path d="M724.62 435H725.86" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="725.46" cy="435" r="6" fill="#00665d"/>
+<rect x="709.83" y="443" width="10" height="10" fill="#ae4911"/>
+<text x="978" y="448" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">33.16</text>
+<text x="1044" y="448" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">28.15</text>
+<path d="M749.34 477H750.25" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="750.00" cy="477" r="6" fill="#00665d"/>
+<rect x="729.04" y="485" width="10" height="10" fill="#ae4911"/>
+<text x="978" y="490" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">44.70</text>
+<text x="1044" y="490" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">37.20</text>
+<path d="M764.72 519H765.44" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="765.15" cy="519" r="6" fill="#00665d"/>
+<rect x="739.96" y="527" width="10" height="10" fill="#ae4911"/>
+<text x="978" y="532" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">51.83</text>
+<text x="1044" y="532" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">42.33</text>
+<path d="M824.61 561H825.56" stroke="#00665d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="825.15" cy="561" r="6" fill="#00665d"/>
+<rect x="775.78" y="569" width="10" height="10" fill="#ae4911"/>
+<text x="978" y="574" text-anchor="end" font-size="16" fill="#00665d" font-weight="700">80.07</text>
+<text x="1044" y="574" text-anchor="end" font-size="16" fill="#ae4911" font-weight="600">59.19</text>
+<path d="M28 606H1052" stroke="#d6e1e7"/>
+<text x="30" y="638" text-anchor="start" font-size="16" fill="#465f74" font-weight="400">각 조건 6회   ·   정순과 역순으로 3회씩 측정   ·   배치 1   ·   모델 준비와 그래프 캡처 시간 제외</text>
+<text x="30" y="668" text-anchor="start" font-size="16" fill="#465f74" font-weight="400">전체 처리량은 생성한 토큰 수를 여섯 요청의 총시간으로 나눈 값입니다. 두 입력의 토큰과 캐시를 따로 검증했습니다.</text>
+</g>
+</svg>

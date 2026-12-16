@@ -1,0 +1,56 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -528,2 +528,5 @@
+             benchmark_fn()  # Populate output
++            _synchronize()
++            # The reference may reuse the output buffer or replace instance.out.
++            actual = instance.out.detach().clone()
+             _synchronize()
+@@ -532,3 +535,4 @@
+
+-            verified = _matches_reference(instance.out, verify_result, bitwise=instance.bitwise_verification)
++            verified = _matches_reference(actual, verify_result, bitwise=instance.bitwise_verification)
++            del actual
+             if not verified:
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -89,2 +89,28 @@
+
++@pytest.mark.parametrize("alias", ["same", "overlap", "rebind"])
++def test_reference_cannot_hide_wrong_output(monkeypatch, alias):
++    import kernels
++
++    monkeypatch.setattr(kernels, "get_local_kernel", lambda path: SimpleNamespace(__name__="demo_abc1234"))
++    monkeypatch.setattr(benchmark, "_backend", lambda: CPU())
++
++    class Rows(benchmark.Benchmark):
++        def setup(self):
++            self.storage = torch.empty(3)
++            self.out = self.storage[:2]
++
++        def benchmark_rows(self):
++            self.out.fill_(1)
++            self.out[1] = 2
++
++        def verify_rows(self):
++            if alias == "rebind":
++                self.out = torch.ones_like(self.out)
++            ref = self.storage[1:] if alias == "overlap" else self.out
++            return ref.fill_(1)
++
++    with pytest.raises(RuntimeError, match="Verification failed for rows"):
++        benchmark.run_benchmark_class(Rows, 2, 0, ".", True, "test")
++
++
+ def test_machine_info_cpu(machine_info):
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -374,2 +374,8 @@
+
++## Reference output buffers
++
++The runner copies the benchmark output before calling the reference, so
++reusing a buffer cannot hide a mismatch. This copy is outside the timed
++loops. Use an independent computation to produce the reference.
++
+ ## Troubleshooting

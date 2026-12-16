@@ -7,6 +7,8 @@ import unittest
 import check_hf_benchmark as audit
 
 ARCHIVES = (
+    (audit.PANELS, audit.REPORT.with_name("hf-panels.json"), 147, False),
+    (audit.PANELS, audit.REPORT.with_name("hf-panels-hub.json"), 98, True),
     (audit.SOURCE, audit.REPORT, 39, False),
     (audit.PROJECTIONS, audit.REPORT.with_name("hf-projections.json"), 57, False),
     (audit.PROJECTIONS, audit.REPORT.with_name("hf-hub-format.json"), 38, True),
@@ -29,6 +31,88 @@ class BenchmarkRecord(unittest.TestCase):
                 audit.verify(data, False, other, hub_format=hub_format)
             with self.assertRaises(ValueError):
                 audit.verify(data, False, source, hub_format=not hub_format)
+
+    def test_h16_replay(self):
+        data = json.loads(audit.REPORT.with_name("hf-h16-replay.json").read_text())
+        self.assertEqual(audit.verify(data, False, audit.H16, replay=True), 252)
+        for source, replay in ((audit.MIXERS, True), (audit.H16, False)):
+            with self.assertRaises(ValueError):
+                audit.verify(data, False, source, replay=replay)
+        for case in data["runs"].values():
+            rows = case["packages"]["gb10-qwen4-lowbit"]["workloads"]
+            self.assertEqual(sum(k.startswith("H16Experts.") for k in rows), 8)
+            for key in ("H16Experts.triton_down1", "H16Experts.up8"):
+                for field, value in (("timing_mode", "eager"), ("verified", False)):
+                    row = rows[key]
+                    old = row[field]
+                    row[field] = value
+                    with self.assertRaises(ValueError):
+                        audit.verify(data, False, audit.H16, replay=True)
+                    row[field] = old
+
+    def test_snapshot(self):
+        for enabled in (True, False):
+            path = "hf-h16-snapshot.json" if enabled else "hf-h16-replay.json"
+            data = json.loads(audit.REPORT.with_name(path).read_text())
+            self.assertEqual(
+                audit.verify(data, False, audit.H16, replay=True, snapshot=enabled), 252
+            )
+            with self.assertRaises(ValueError):
+                audit.verify(data, False, audit.H16, replay=True, snapshot=not enabled)
+            data["runs"]["bits"]["cli_sha256"] = data["runs"]["both"]["cli_sha256"]
+            with self.assertRaises(ValueError):
+                audit.verify(data, False, audit.H16, replay=True, snapshot=enabled)
+
+    def test_mixer_replay(self):
+        data = json.loads(audit.REPORT.with_name("hf-mixers-replay.json").read_text())
+        self.assertEqual(audit.verify(data, False, audit.MIXERS, replay=True), 220)
+        for source, replay in ((audit.PANELS, True), (audit.MIXERS, False)):
+            with self.assertRaises(ValueError):
+                audit.verify(data, False, source, replay=replay)
+        rows = data["runs"]["both"]["packages"]["gb10-qwen4-lowbit"]["workloads"]
+        rows["ResidualMixer.rows65"]["timing_mode"] = "eager"
+        with self.assertRaises(ValueError):
+            audit.verify(data, False, audit.MIXERS, replay=True)
+
+    def test_replay_matrix(self):
+        data = json.loads(audit.REPORT.with_name("hf-panels-replay.json").read_text())
+
+        def verify(record):
+            return audit.verify(record, False, audit.PANELS, replay=True)
+
+        self.assertEqual(verify(data), 196)
+        for key in ("bits", "guard", "both", "stock"):
+            for field in ("verify_replay", "bitwise_patch", "cli_sha256", "cli_source"):
+                bad = copy.deepcopy(data)
+                run = bad["runs"][key]
+                run[field] = (
+                    int(run[field])
+                    if type(run[field]) is bool
+                    else "0" * len(run[field])
+                )
+                with self.assertRaises(ValueError):
+                    verify(bad)
+        for pkg, case, mode in (
+            ("gb10-qwen4-lowbit", "FirstMaximum.panel32", "eager"),
+            ("gb10-qwen4-attention", "Qwen4GroupSelection.prompt", "cuda_graph"),
+            ("gb10-binary-draft", "DraftSearch.mtp_q", "cuda_graph"),
+        ):
+            bad = copy.deepcopy(data)
+            bad["runs"]["both"]["packages"][pkg]["workloads"][case]["timing_mode"] = (
+                mode
+            )
+            with self.assertRaises(ValueError):
+                verify(bad)
+
+    def test_graph_fallback(self):
+        path = audit.REPORT.with_name("hf-panels.json")
+        data = json.loads(path.read_text())
+        workloads = data["runs"]["hf-next"]["packages"]["gb10-qwen4-lowbit"][
+            "workloads"
+        ]
+        workloads["AttentionProjection.panel_joint32"]["timing_mode"] = "eager"
+        with self.assertRaises(ValueError):
+            audit.verify(data, False, audit.PANELS)
 
     def test_invalid_fields(self):
         for source, path, _, hub_format in ARCHIVES:

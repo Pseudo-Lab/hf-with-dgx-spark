@@ -14,8 +14,8 @@ def check(ok, message):
         raise ValueError(message)
 
 
-def compare(folder, original, *, attention=False, vectors=False):
-    from check_hf_benchmark import EXPANDED, FUSED, VECTORIZED
+def compare(folder, original, *, attention=False, vectors=False, panels=False):
+    from check_hf_benchmark import EXPANDED, FUSED, VECTORIZED, WIDE
     from kernels._internals.cli.benchmark_compare import Status, compare_records
     from kernels._internals.cli.benchmark_results import (
         load_records,
@@ -74,7 +74,15 @@ def compare(folder, original, *, attention=False, vectors=False):
                 "Changed median, context or workload key",
             )
             paths.extend([path, hub])
-        cases = VECTORIZED if vectors else FUSED if attention else EXPANDED
+        cases = (
+            WIDE
+            if panels
+            else VECTORIZED
+            if vectors
+            else FUSED
+            if attention
+            else EXPANDED
+        )
         expected = {
             (variant, (name, *work.split(".")))
             for variant in ("stock", "exact")
@@ -112,5 +120,14 @@ if __name__ == "__main__":
         action="store_true",
         help="Also expect fused attention and wide output projections",
     )
+    versions.add_argument(
+        "--panels", action="store_true", help="Expect all 49 workloads"
+    )
     args = p.parse_args()
-    compare(args.folder, args.original, attention=args.attention, vectors=args.vectors)
+    compare(
+        args.folder,
+        args.original,
+        attention=args.attention,
+        vectors=args.vectors,
+        panels=args.panels,
+    )
