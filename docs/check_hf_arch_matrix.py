@@ -143,6 +143,27 @@ def build(source, dest):
     (dest / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")
 
 
+def inspect_images(file):
+    """Keep cuobjdump's literal image names, including family PTX suffixes."""
+    images = {}
+    for kind in ("elf", "ptx"):
+        output = subprocess.check_output(
+            ["cuobjdump", "--list-" + kind, file.name],
+            cwd=file.parent,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        images[kind] = re.findall(
+            r"\.sm_(\d+[af]?)\.(?:ptx|cubin)$", output, flags=re.M
+        )
+    return images
+
+
+def images(arch, with_ptx):
+    # cuobjdump 13.0 lists the family ELF using its base SM number.
+    return {"elf": [arch.removesuffix("f")], "ptx": [arch] if with_ptx else []}
+
+
 def cases():
     """64 routes, with frequent experts and groups that need padding."""
     return [
@@ -316,9 +337,13 @@ def device(folder):
             key = label(arch, with_ptx)
             file = folder / (key + ".fatbin")
             require(sha(file) == info["targets"][key], "Changed local fatbin")
+            inspected = inspect_images(file)
+            require(inspected == images(arch, with_ptx), "Unexpected image targets")
             runtime, preflight = compatible(key)
             evidence = probe(file)
-            info["results"][key] = dict(evidence, runtime=runtime, preflight=preflight)
+            info["results"][key] = dict(
+                evidence, images=inspected, runtime=runtime, preflight=preflight
+            )
             print(
                 key,
                 runtime,
@@ -369,7 +394,8 @@ def validate(record, git=False):
                 hashlib.sha256(raw).hexdigest() == record[key],
                 f"Changed source at {key}",
             )
-    keys = {label(a, b) for a in ARCHS for b in (False, True)}
+    binaries = {label(a, b): images(a, b) for a in ARCHS for b in (False, True)}
+    keys = binaries.keys()
     require(
         keys == record["targets"].keys() == record["results"].keys(),
         "Missing architecture",
@@ -385,6 +411,7 @@ def validate(record, git=False):
         require(
             type(result["status"]) is int
             and result["status"] in (0, 209)
+            and result["images"] == binaries[name]
             and result["outputs"] == (gold if allowed else [])
             and result["runtime"] is allowed
             and result["preflight"] is allowed,
