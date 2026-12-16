@@ -97,21 +97,23 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None):
     return _linear(op.out_proj, normalized.view(y.size(0), 1, 4096), runner.front)
 
 
-def _double(runner, ids, embedded, positions, undo, pending):
-    """One causal 32-position graph with two 16-position projection tiles.
+def _linked(runner, ids, embedded, positions, undo, pending):
+    """One causal graph with two or four consecutive 16-position tiles.
 
-    Only routed expert jobs span both tiles. The second sees exactly the
-    FP32 state at the seam. The private starting state remains untouched
+    Only routed expert jobs span tiles. Each tile sees the exact
+    FP32 state at its start. The private starting state remains untouched
     until the target accepts a prefix.
     """
+    n = ids.size(0)
+    tiles = range(0, n, 16)
     tokens = ids.split(16)
     angles, offsets, groups = positions
     parts = [
         (tuple(v[t : t + 16] for v in angles), offsets[t : t + 16], groups[t : t + 16])
-        for t in (0, 16)
+        for t in tiles
     ]
-    # The first tile has to be restorable at its last position, too.
-    slabs = (undo[:16], undo[16:])
+    # A tile preceding another needs a snapshot of its last position.
+    slabs = [undo[t : t + 16] for t in tiles]
     xs = list(embedded.repeat(1, 1, 4).split(16))
     att, tables = runner.attention, runner.tables
     for i, layer in enumerate(runner.text.layers):
@@ -134,14 +136,14 @@ def _double(runner, ids, embedded, positions, undo, pending):
                     updates,
                     initial=middle,
                 )
-                if p == 0:
+                if p + 1 < len(tiles):
                     history = runner.private.get_conv_state(i)
-                    undo[15].append((history, history.clone()))
-                    start, records = updates[0]
+                    slabs[p][15].append((history, history.clone()))
+                    start, records = updates[-1]
                     middle = start.clone()
                     att.window.commit(middle, records, 16)
                 else:
-                    pending.append((*updates[0], *updates[1]))
+                    pending.append(tuple(v for pair in updates for v in pair))
             x = small.join(x, z, f)
             y, f = _residual(att, layer.mlp_hyper_connection, x, tables)
             feed.append(y)
@@ -149,7 +151,7 @@ def _double(runner, ids, embedded, positions, undo, pending):
         pair = moe.many(
             layer.mlp,
             feed,
-            (slice(0, 1), slice(1, 2)),
+            tuple(slice(j, j + 1) for j in range(len(tiles))),
             tables,
             runner.front,
             runner.gate_kv,
@@ -161,17 +163,17 @@ def _double(runner, ids, embedded, positions, undo, pending):
         if runner.head is None:
             top = _linear(runner.model.lm_head, top, runner.front)
         scores.append(top)
-    runner.position.add_(32)
+    runner.position.add_(n)
     return torch.cat(scores), torch.cat(xs), undo, pending
 
 
 def _settle(window, update, take):
-    if take <= 16:
-        window.commit(update[0], update[1], take)
-    else:
-        state, _, middle, records = update
-        state.copy_(middle)
-        window.commit(state, records, take - 16)
+    # Each pair is the exact initial state and 16 transitions for that
+    # tile. Read a snapshot, never replay the accepted earlier tiles.
+    tile, offset = divmod(take - 1, 16)
+    if tile:
+        update[0].copy_(update[2 * tile])
+    window.commit(update[0], update[2 * tile + 1], offset + 1)
 
 
 def forward(runner, ids, taps=()):
@@ -193,10 +195,10 @@ def forward(runner, ids, taps=()):
         pieces[0] if n == 1 else tuple(torch.cat(v) for v in zip(*pieces, strict=True))
     )
     positions = angles, offsets, offsets >> 2
-    if n == 32:
+    if n in (32, 64):
         if taps:
-            raise ValueError("Double blocks are for MTP only")
-        return _double(runner, ids, x, positions, undo, pending)
+            raise ValueError("Linked blocks are for MTP only")
+        return _linked(runner, ids, x, positions, undo, pending)
     x = x.repeat(1, 1, 4)
     features = []
     att = runner.attention
@@ -254,13 +256,13 @@ class Block:
         if not (
             2 <= width <= 8
             or (
-                width in (16, 32)
+                width in (16, 32, 64)
                 and runner.capacity == 2048
                 and runner.front is not None
             )
         ):
             raise ValueError(
-                "Use 2..8 positions or the 16/32-position GB10 suffix path"
+                "Use 2..8 positions or the 16/32/64-position GB10 suffix path"
             )
         self.runner = runner
         self.width = width

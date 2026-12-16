@@ -18,6 +18,7 @@ class Proposal:
     adaptive: bool = False
     wide_suffix: bool = False
     double_suffix: bool = False
+    quad_suffix: bool = False
 
     @property
     def nbytes(self):
@@ -83,6 +84,7 @@ def load_mtp(
     projection_bits=None,
     wide_suffix=False,
     double_suffix=False,
+    quad_suffix=False,
 ):
     """Load the 31 native MTP tensors and a separate proposal head.
 
@@ -95,7 +97,8 @@ def load_mtp(
     Fixed depths are 1..3. Adaptive depth 5 or 7 limits the proposal
     length. Optional wide_suffix additionally prepares a 16-position
     verification graph. double_suffix adds a 32-position graph for two
-    consecutive 16-row tiles. Neural proposals still stop at depth seven.
+    consecutive 16-row tiles. quad_suffix enables four linked tiles.
+    Neural proposals still stop at depth seven.
     """
     from transformers import AutoConfig
     from transformers.models.qwen4_moe import modeling_qwen4_moe as m
@@ -110,6 +113,8 @@ def load_mtp(
         raise ValueError("Wide suffix proposals require adaptive depth seven")
     if type(double_suffix) is not bool or (double_suffix and not wide_suffix):
         raise ValueError("Double verification also needs wide suffix proposals")
+    if type(quad_suffix) is not bool or (quad_suffix and not double_suffix):
+        raise ValueError("Quad verification also needs double suffix proposals")
     if projection_bits is not None and not (
         isinstance(projection_bits, (tuple, list))
         and len(projection_bits) == 2
@@ -157,6 +162,7 @@ def load_mtp(
         adaptive=adaptive,
         wide_suffix=wide_suffix,
         double_suffix=double_suffix,
+        quad_suffix=quad_suffix,
     )
 
 
@@ -170,7 +176,13 @@ class Predictor:
         self.head = draft.head
         self.depth = draft.depth
         self.width = (
-            32 if draft.double_suffix else 16 if draft.wide_suffix else draft.depth + 1
+            64
+            if draft.quad_suffix
+            else 32
+            if draft.double_suffix
+            else 16
+            if draft.wide_suffix
+            else draft.depth + 1
         )
         self.mt = draft.network
         self.layer = self.mt.layers[0]
@@ -343,7 +355,7 @@ class Adaptive(Predictor):
                 and (
                     4 <= len(continuation) <= budget
                     or (
-                        len(continuation) in (15, 31)
+                        len(continuation) in (15, 31, 63)
                         and room > len(continuation)
                         and self.guesses.size(0) >= len(continuation)
                     )

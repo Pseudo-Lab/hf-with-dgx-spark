@@ -31,7 +31,10 @@ SOURCES = {
 }
 
 
-def order(native, *, wide=False, series=False, double=False):
+def order(native, *, wide=False, series=False, double=False, quad=False):
+    if quad:
+        ev.check(wide and series and double and not native, "Needs a double reference")
+        return ["double" if key == "A" else "quad" for key in "ABBABAAB"]
     if double:
         ev.check(wide and series and not native, "Needs a series reference")
         return ["series" if key == "A" else "double" for key in "ABBABAAB"]
@@ -56,7 +59,7 @@ def events(rows, n, limit, method):
     remaining = limit - 1
     confirmed = 1
     drafted = matched = copied = hits = blocks = 0
-    previous_match = False
+    previous_match = 0
     for event in rows:
         d, k, m, c = event
         ev.check(
@@ -65,19 +68,30 @@ def events(rows, n, limit, method):
             and (
                 d <= 7
                 or (
-                    method in ("wide", "series", "double")
+                    method in ("wide", "series", "double", "quad")
                     and confirmed >= 24
                     and d == k == 15
                     and c == 14
                 )
-                or (method == "double" and previous_match and d == k == 31 and c == 30)
+                or (
+                    method in ("double", "quad")
+                    and previous_match >= 15
+                    and d == k == 31
+                    and c == 30
+                )
+                or (
+                    method == "quad"
+                    and previous_match >= 31
+                    and d == k == 63
+                    and c == 62
+                )
             )
             and d - k <= 1
             and 0 <= m <= k
             and (
                 c == 0
                 or (
-                    method in ("reuse", "wide", "series", "double")
+                    method in ("reuse", "wide", "series", "double", "quad")
                     and k == d == c + 1
                     and c >= 3
                     and confirmed >= 16
@@ -85,7 +99,7 @@ def events(rows, n, limit, method):
             ),
             "Invalid proposal or history",
         )
-        previous_match = k == m and k >= 15
+        previous_match = k if k == m else 0
         confirmed += m + 1
         remaining -= m + 1
         drafted += d
@@ -97,7 +111,7 @@ def events(rows, n, limit, method):
     ev.check(
         (method == "reference" and not rows)
         or (
-            method in ("mtp", "reuse", "wide", "series", "double")
+            method in ("mtp", "reuse", "wide", "series", "double", "quad")
             and (
                 confirmed == n or (remaining == 1 and n == limit and n == confirmed + 1)
             )
@@ -117,10 +131,11 @@ def events(rows, n, limit, method):
 
 def audit(data, base, old, *, git):
     native = old is None
-    double = data["mode"] == "double"
+    quad = data["mode"] == "quad"
+    double = quad or data["mode"] == "double"
     series = double or data["mode"] == "series"
     wide = series or data["mode"] == "wide"
-    expected = order(native, wide=wide, series=series, double=double)
+    expected = order(native, wide=wide, series=series, double=double, quad=quad)
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
@@ -130,6 +145,8 @@ def audit(data, base, old, *, git):
         == (
             "reference"
             if native
+            else "quad"
+            if quad
             else "double"
             if double
             else "series"
@@ -213,11 +230,11 @@ def audit(data, base, old, *, git):
                 "Wrong token or clock",
             )
             events(row["events"], n, spec.LIMITS[task], mode)
-            if mode in ("series", "double"):
+            if mode in ("series", "double", "quad"):
                 blocks = row["series_blocks"]
                 ev.check(
                     type(blocks) is int
-                    and sum(e[0] == 31 for e in row["events"])
+                    and sum(e[0] >= 31 for e in row["events"])
                     <= blocks
                     <= sum(e[0] >= 15 for e in row["events"])
                     and seen.setdefault((task, mode, "series"), blocks) == blocks,
@@ -236,11 +253,18 @@ def table(*studies):
     buf = io.StringIO()
     out = None
     for study in studies:
-        double = study["mode"] == "double"
+        quad = study["mode"] == "quad"
+        double = quad or study["mode"] == "double"
         series = double or study["mode"] == "series"
         wide = series or study["mode"] == "wide"
         for method in dict.fromkeys(
-            order(study["mode"] == "reference", wide=wide, series=series, double=double)
+            order(
+                study["mode"] == "reference",
+                wide=wide,
+                series=series,
+                double=double,
+                quad=quad,
+            )
         ):
             for task, limit in spec.LIMITS.items():
                 rows = [
@@ -273,6 +297,10 @@ def table(*studies):
                     extra = [e for e in rows[0]["events"] if e[0] == 31]
                     result["double_blocks"] = len(extra)
                     result["double_matches"] = sum(e[2] for e in extra)
+                if quad:
+                    largest = [e for e in rows[0]["events"] if e[0] == 63]
+                    result["quad_blocks"] = len(largest)
+                    result["quad_matches"] = sum(e[2] for e in largest)
                 if out is None:
                     out = csv.DictWriter(buf, fieldnames=result, lineterminator="\n")
                     out.writeheader()
@@ -290,6 +318,7 @@ def main():
     extended.add_argument("--wide", action="store_true")
     extended.add_argument("--series", action="store_true")
     extended.add_argument("--double", action="store_true")
+    extended.add_argument("--quad", action="store_true")
     a = p.parse_args()
     base = ev.read(a.records / "reference.json")
     ev.validate(base, base)
@@ -299,23 +328,16 @@ def main():
     audit(ref, base, None, git=a.git)
     audit(experiment, base, ref, git=a.git)
     ev.check(experiment["mode"] == "suffix", "Expected a short-suffix trial")
-    if a.wide or a.series or a.double:
-        mode = "double" if a.double else "series" if a.series else "wide"
+    mode = "summary"
+    if a.wide or a.series or a.double or a.quad:
+        mode = next(k for k in ("wide", "series", "double", "quad") if getattr(a, k))
         other = ev.read(a.folder / (mode + ".json"))
         ev.check(other["mode"] == mode, "Expected " + mode + " trial")
         audit(other, base, ref, git=a.git)
         result = table(other)
     else:
         result = table(ref, experiment)
-    path = a.folder / (
-        "double.csv"
-        if a.double
-        else "series.csv"
-        if a.series
-        else "wide.csv"
-        if a.wide
-        else "summary.csv"
-    )
+    path = a.folder / (mode + ".csv")
     if a.write:
         path.write_text(result)
     ev.check(path.read_text() == result, "Changed timings")
