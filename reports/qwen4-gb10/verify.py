@@ -201,6 +201,8 @@ CHECKS = (
     (LOWBIT, "w3_compare.py", "--git"),
     (LOWBIT, "h16_table_check.py", "--git"),
     (LOWBIT, "gsq_inventory.py", None),
+    (LOWBIT, "ranked_suffix_check.py", "--git"),
+    (LOWBIT, "ranked_chart.py", None),
 )
 
 

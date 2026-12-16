@@ -119,6 +119,19 @@ python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --wide-suffix \
 
 준비 중에는 검증 블록마다 가능한 모든 확정 길이를 단독 실행과 대조합니다. 한 길이가 통과해야 다음 단독 스텝으로 넘어갑니다. [세 폭의 검사를 합친 시간](../../reports/qwen4-gb10/preflight.md#112가지-확정-길이와-두-입력의-결과)은 91.81초에서 21.77초로 줄었습니다. 요청당 측정에는 그래프 준비 시간이 들어가지 않습니다.
 
+### 2,048칸보다 긴 캐시에서 127개까지 제안하기
+
+`--capacity`는 이미 읽은 문맥과 출력을 함께 담는 크기입니다. 단일 요청에서 4,096·8,192·16,384·32,768칸도 선택할 수 있습니다. 입력 길이에 생성 상한을 더하고 1을 뺀 수가 용량 이하여야 합니다. 아래는 [같은 표를 요청한 실험](../../reports/qwen4-gb10/ranked-suffix.md)의 4,093토큰 입력입니다.
+
+```bash
+prompt="$(python -BES -c 'import ranked_inputs as r; print(r.prompt(8192, "table"))')"
+python -Bu generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --suffix-127 \
+    --capacity 8192 --expert-tile 32 --attn-tile 32 --rust-screen --rust-mixer \
+    --max-new-tokens 512 --jsonl "$prompt"
+```
+
+위 명령은 그래프를 준비하고 한 요청을 실행합니다. 일반 설명문에는 127개를 연달아 제안할 구간이 드뭅니다. 큰 그래프의 추가 준비 비용을 피하려면 `--rust-mtp7 --rust-attn-proj`와 용량만 유지하고 `--suffix-127`, 두 타일 옵션, `--rust-screen`, `--rust-mixer`를 뺄 수 있습니다. 어텐션 그룹을 정할 때 필요한 [32K 캐시의 내적 순서](../../reports/qwen4-gb10/index-order.md)를 고정했습니다.
+
 ### 선형 어텐션의 QKV를 더 작게 저장하려면
 
 `--rust-qkv`는 30개 선형 어텐션 층의 `in_proj_qkv`만 [CUDA Rust](src/qkv.rs)로 바꿉니다. 각 행을 계산할 때 한 스레드가 읽는 열은 16칸씩 전진합니다. 지수를 원래대로 복원하고 기존의 덧셈 순서와 BF16 반올림을 지킵니다. 같은 입력을 읽는 Z 투영과 크기가 다른 출력 투영은 기존 경로로 둡니다. 이 옵션은 `--rust-experts`와 별도로 켤 수 있습니다.

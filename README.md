@@ -22,7 +22,7 @@
 
 ## 첫 실험 · Qwen 4
 
-[GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md) · [Hugging Face 배포 전 검사와 기여 후보](docs/hf-snapshot.md)
+[GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md) · [Hugging Face 배포 전 검사](docs/hf-snapshot.md) · [Kernels 기여 후보와 3인 검증](docs/hf-patches.md) · [CPU로 재현하는 출력 덮어쓰기](docs/hf-benchmark-output.md)
 
 ### 원본 출력을 유지하며 생성하기
 
@@ -72,6 +72,8 @@
 `--quad-suffix --expert-tile 32`로 [동일 전문가의 가중치를 읽는 위치 수를 최대 8개에서 32개로 늘리면](reports/qwen4-gb10/suffix-tiles.md#전문가-가중치를-최대-32개-위치가-공유한-결과) 반복 코드의 디코딩은 **225.93 → 238.00토큰/초(+5.34%)**, 한국어 표는 **208.59 → 220.87토큰/초(+5.88%)**였습니다. 제안과 채택 수를 고정한 비교입니다. 네 문항 모두 원본과 ID·로짓·캐시 비트가 같았습니다. 산문과 한국어 설명에서는 긴 검증을 쓰지 않아 가중치 공유 폭이 변하지 않았습니다.
 
 [반복을 유도한 별도 코드 입력](reports/qwen4-gb10/wide-suffix.md#15개-제안이-실제로-쓰인-문항)에서는 `--wide-suffix`를 켜서 초당 176.53토큰을 얻었습니다. 7개까지 제안할 때의 139.41토큰보다 26.63% 빠릅니다. 일반 산문에서는 이 규칙을 쓸 구간이 없었습니다. [긴 프롬프트의 첫 토큰 시간](reports/qwen4-gb10/prefill-latency-plan.md)과 [64개 요청의 전체 처리량](reports/qwen4-gb10/many-plan.md)도 따로 측정했습니다.
+
+[입력 길이와 답변 유형을 나눈 결과](reports/qwen4-gb10/ranked-suffix.md)에서 2,045토큰을 읽은 뒤 표를 생성하면 MTP7의 127.56토큰/초가 `--suffix-127`로 **316.61토큰/초**까지 올랐습니다. 같은 길이의 설명은 52.38 → 52.36토큰/초였습니다. 32,257토큰을 읽은 표의 디코딩은 250.03토큰/초, 첫 토큰을 포함한 처리량은 37.29토큰/초입니다. [실행 예제](kernels/gb10-qwen4-lowbit/CUDA-RUST.md#2048칸보다-긴-캐시에서-127개까지-제안하기)에서 캐시 크기를 지정할 수 있습니다.
 
 ### 캘리브레이션 없는 저비트 실험
 

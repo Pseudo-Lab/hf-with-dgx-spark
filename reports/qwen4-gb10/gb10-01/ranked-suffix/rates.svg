@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="765" viewBox="0 0 1160 765" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4-35B-A3B on NVIDIA GB10, tokens per second</title>
+<desc id="desc">One request at a time. Longer bars indicate more tokens per second. Each row compares the original model, MTP7 and MTP with long proposals. The left panel excludes the wait for the first token. The right panel includes it.</desc>
+<rect width="1160" height="765" fill="#ffffff"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172941" style="font-variant-numeric:tabular-nums">
+<text x="30" y="42" font-size="27" font-weight="700" text-anchor="start" fill="#172941">Qwen4-35B-A3B   /   GB10</text>
+<text x="1130" y="41" font-size="18" font-weight="400" text-anchor="end" fill="#172941">1 request   ·   greedy   ·   tokens/s</text>
+<rect x="31" y="69" width="24" height="12" fill="#56667b"/>
+<text x="66" y="81" font-size="17" font-weight="600" text-anchor="start" fill="#172941">BF16 reference</text>
+<rect x="284" y="69" width="24" height="12" fill="#325dab"/>
+<text x="319" y="81" font-size="17" font-weight="600" text-anchor="start" fill="#172941">MTP7</text>
+<rect x="470" y="69" width="24" height="12" fill="#007467"/>
+<text x="505" y="81" font-size="17" font-weight="600" text-anchor="start" fill="#172941">MTP7 + long proposals</text>
+<text x="30" y="126" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Task</text>
+<text x="30" y="151" font-size="15" font-weight="400" text-anchor="start" fill="#455769">Input → output</text>
+<text x="220" y="126" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Decode</text>
+<text x="220" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">0</text>
+<path d="M220 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="307" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">100</text>
+<path d="M307 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="394" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">200</text>
+<path d="M394 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="481" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">300</text>
+<path d="M481 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="568" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">400</text>
+<path d="M568 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="706" y="126" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Including first token</text>
+<text x="706" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">0</text>
+<path d="M706 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="793" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">100</text>
+<path d="M793 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="880" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">200</text>
+<path d="M880 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="967" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">300</text>
+<path d="M967 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="1054" y="154" font-size="14" font-weight="400" text-anchor="middle" fill="#455769">400</text>
+<path d="M1054 163V671" stroke="#d1dae2" stroke-width="1"/>
+<text x="30" y="198" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Table</text>
+<text x="30" y="222" font-size="16" font-weight="400" text-anchor="start" fill="#172941">2,045 → 512</text>
+<rect x="220" y="177" width="11.118" height="13" fill="#56667b"/>
+<text x="240.12" y="189" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.78</text>
+<rect x="220" y="197" width="110.979" height="13" fill="#325dab"/>
+<text x="339.98" y="209" font-size="15" font-weight="400" text-anchor="start" fill="#172941">127.56</text>
+<rect x="220" y="217" width="275.452" height="13" fill="#007467"/>
+<text x="504.45" y="229" font-size="15" font-weight="700" text-anchor="start" fill="#172941">316.61</text>
+<rect x="706" y="177" width="10.679" height="13" fill="#56667b"/>
+<text x="725.68" y="189" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.27</text>
+<rect x="706" y="197" width="92.643" height="13" fill="#325dab"/>
+<text x="807.64" y="209" font-size="15" font-weight="400" text-anchor="start" fill="#172941">106.49</text>
+<rect x="706" y="217" width="183.447" height="13" fill="#007467"/>
+<text x="898.45" y="229" font-size="15" font-weight="700" text-anchor="start" fill="#172941">210.86</text>
+<path d="M30 245H1130" stroke="#e5eaf0"/>
+<text x="30" y="281" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Table</text>
+<text x="30" y="305" font-size="16" font-weight="400" text-anchor="start" fill="#172941">4,093 → 512</text>
+<rect x="220" y="260" width="10.900" height="13" fill="#56667b"/>
+<text x="239.9" y="272" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.53</text>
+<rect x="220" y="280" width="109.694" height="13" fill="#325dab"/>
+<text x="338.69" y="292" font-size="15" font-weight="400" text-anchor="start" fill="#172941">126.09</text>
+<rect x="220" y="300" width="273.447" height="13" fill="#007467"/>
+<text x="502.45" y="312" font-size="15" font-weight="700" text-anchor="start" fill="#172941">314.31</text>
+<rect x="706" y="260" width="10.107" height="13" fill="#56667b"/>
+<text x="725.11" y="272" font-size="15" font-weight="400" text-anchor="start" fill="#172941">11.62</text>
+<rect x="706" y="280" width="80.779" height="13" fill="#325dab"/>
+<text x="795.78" y="292" font-size="15" font-weight="400" text-anchor="start" fill="#172941">92.85</text>
+<rect x="706" y="300" width="144.414" height="13" fill="#007467"/>
+<text x="859.41" y="312" font-size="15" font-weight="700" text-anchor="start" fill="#172941">165.99</text>
+<path d="M30 328H1130" stroke="#e5eaf0"/>
+<text x="30" y="364" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Table</text>
+<text x="30" y="388" font-size="16" font-weight="400" text-anchor="start" fill="#172941">8,195 → 512</text>
+<rect x="220" y="343" width="10.439" height="13" fill="#56667b"/>
+<text x="239.44" y="355" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.00</text>
+<rect x="220" y="363" width="108.221" height="13" fill="#325dab"/>
+<text x="337.22" y="375" font-size="15" font-weight="400" text-anchor="start" fill="#172941">124.39</text>
+<rect x="220" y="383" width="268.066" height="13" fill="#007467"/>
+<text x="497.07" y="395" font-size="15" font-weight="700" text-anchor="start" fill="#172941">308.12</text>
+<rect x="706" y="343" width="9.021" height="13" fill="#56667b"/>
+<text x="724.02" y="355" font-size="15" font-weight="400" text-anchor="start" fill="#172941">10.37</text>
+<rect x="706" y="363" width="61.094" height="13" fill="#325dab"/>
+<text x="776.09" y="375" font-size="15" font-weight="400" text-anchor="start" fill="#172941">70.22</text>
+<rect x="706" y="383" width="92.309" height="13" fill="#007467"/>
+<text x="807.31" y="395" font-size="15" font-weight="700" text-anchor="start" fill="#172941">106.10</text>
+<path d="M30 411H1130" stroke="#e5eaf0"/>
+<text x="30" y="447" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Table</text>
+<text x="30" y="471" font-size="16" font-weight="400" text-anchor="start" fill="#172941">32,257 → 512</text>
+<rect x="220" y="426" width="8.374" height="13" fill="#56667b"/>
+<text x="237.37" y="438" font-size="15" font-weight="400" text-anchor="start" fill="#172941">9.63</text>
+<rect x="220" y="446" width="94.901" height="13" fill="#325dab"/>
+<text x="323.9" y="458" font-size="15" font-weight="400" text-anchor="start" fill="#172941">109.08</text>
+<rect x="220" y="466" width="217.525" height="13" fill="#007467"/>
+<text x="446.53" y="478" font-size="15" font-weight="700" text-anchor="start" fill="#172941">250.03</text>
+<rect x="706" y="426" width="5.108" height="13" fill="#56667b"/>
+<text x="720.11" y="438" font-size="15" font-weight="400" text-anchor="start" fill="#172941">5.87</text>
+<rect x="706" y="446" width="27.239" height="13" fill="#325dab"/>
+<text x="742.24" y="458" font-size="15" font-weight="400" text-anchor="start" fill="#172941">31.31</text>
+<rect x="706" y="466" width="32.441" height="13" fill="#007467"/>
+<text x="747.44" y="478" font-size="15" font-weight="700" text-anchor="start" fill="#172941">37.29</text>
+<path d="M30 494H1130" stroke="#8798ab"/>
+<text x="30" y="530" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Explanation</text>
+<text x="30" y="554" font-size="16" font-weight="400" text-anchor="start" fill="#172941">2,045 → 256</text>
+<rect x="220" y="509" width="11.126" height="13" fill="#56667b"/>
+<text x="240.13" y="521" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.79</text>
+<rect x="220" y="529" width="45.571" height="13" fill="#325dab"/>
+<text x="274.57" y="541" font-size="15" font-weight="400" text-anchor="start" fill="#172941">52.38</text>
+<rect x="220" y="549" width="45.557" height="13" fill="#007467"/>
+<text x="274.56" y="561" font-size="15" font-weight="700" text-anchor="start" fill="#172941">52.36</text>
+<rect x="706" y="509" width="10.283" height="13" fill="#56667b"/>
+<text x="725.28" y="521" font-size="15" font-weight="400" text-anchor="start" fill="#172941">11.82</text>
+<rect x="706" y="529" width="39.235" height="13" fill="#325dab"/>
+<text x="754.23" y="541" font-size="15" font-weight="400" text-anchor="start" fill="#172941">45.10</text>
+<rect x="706" y="549" width="39.237" height="13" fill="#007467"/>
+<text x="754.24" y="561" font-size="15" font-weight="700" text-anchor="start" fill="#172941">45.10</text>
+<path d="M30 577H1130" stroke="#e5eaf0"/>
+<text x="30" y="613" font-size="19" font-weight="700" text-anchor="start" fill="#172941">Explanation</text>
+<text x="30" y="637" font-size="16" font-weight="400" text-anchor="start" fill="#172941">8,195 → 256</text>
+<rect x="220" y="592" width="10.536" height="13" fill="#56667b"/>
+<text x="239.54" y="604" font-size="15" font-weight="400" text-anchor="start" fill="#172941">12.11</text>
+<rect x="220" y="612" width="49.933" height="13" fill="#325dab"/>
+<text x="278.93" y="624" font-size="15" font-weight="400" text-anchor="start" fill="#172941">57.39</text>
+<rect x="220" y="632" width="50.112" height="13" fill="#007467"/>
+<text x="279.11" y="644" font-size="15" font-weight="700" text-anchor="start" fill="#172941">57.60</text>
+<rect x="706" y="592" width="8.046" height="13" fill="#56667b"/>
+<text x="723.05" y="604" font-size="15" font-weight="400" text-anchor="start" fill="#172941">9.25</text>
+<rect x="706" y="612" width="29.230" height="13" fill="#325dab"/>
+<text x="744.23" y="624" font-size="15" font-weight="400" text-anchor="start" fill="#172941">33.60</text>
+<rect x="706" y="632" width="29.369" height="13" fill="#007467"/>
+<text x="744.37" y="644" font-size="15" font-weight="700" text-anchor="start" fill="#172941">33.76</text>
+<text x="30" y="698" font-size="17" font-weight="400" text-anchor="start" fill="#172941">The table repeats fixed fields and increments a row number. Explanations use the same topic.</text>
+<text x="30" y="728" font-size="16" font-weight="400" text-anchor="start" fill="#455769">Timed after setup. One reference run per task, two per accelerated method. Both match the original outputs.</text>
+</g>
+</svg>

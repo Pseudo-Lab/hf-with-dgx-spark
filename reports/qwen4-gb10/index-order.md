@@ -6,6 +6,8 @@
 
 [해당 변경 전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/68bada5dc6409841698fee5cec79147f7b7e9089/kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/ranking.py)의 32K 캐시 결과는 검사한 입력에만 적용된다. 2,048칸을 쓰는 짧은 문맥에서는 이 점수로 그룹을 제거하지 않는다.
 
+[보정 후 32,257토큰을 읽고 실제 답변을 대조한 결과](ranked-suffix.md)
+
 ## 숫자 세 개로 차이를 재현하기
 
 Qwen 4는 연속한 네 키를 한 그룹으로 묶는다. 그룹 점수는 헤드 네 개에서 길이 128인 내적을 각각 구한 뒤 음수를 0으로 잘라 합하고 √128로 나눈다. 다음 수치는 공통 배율을 적용하기 전이다.
