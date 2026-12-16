@@ -37,9 +37,7 @@ def setup(row):
     calls = row["calls"]
     expected = ["w3_up", "w3_down"] if rust else ["tc_up", "tc_down"]
     ev.check(
-        len(calls) >= 80
-        and len(calls) % 80 == 0
-        and calls == expected * (len(calls) // 2),
+        len(calls) == (640 if draft else 80) and calls == expected * (len(calls) // 2),
         "Unexpected W3 expert capture",
     )
     ev.check(
