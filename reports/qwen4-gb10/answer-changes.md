@@ -1,6 +1,6 @@
 # Qwen 4에서 출력이 달라지면 정답은 얼마나 바뀔까?
 
-[입력과 가설을 고정한 계획](evaluation-plan.md) · [KREW의 450회 원본 로짓 대조](holdout.md) · [외부 구현 다섯 가지의 재채점](gb10-01/external/summary.csv) · [전체 변화량](gb10-01/answer-changes.csv) · [별도 공개 질문으로 측정한 속도](public-panel.md)
+[같은 문항에서 측정한 정답당 시간](answer-time.md) · [입력과 가설을 고정한 계획](evaluation-plan.md) · [KREW의 450회 원본 로짓 대조](holdout.md) · [외부 구현 다섯 가지의 재채점](gb10-01/external/summary.csv) · [전체 변화량](gb10-01/answer-changes.csv) · [별도 공개 질문으로 측정한 속도](public-panel.md)
 
 **원본과 KREW 무손실, KREW channel-4가 모두 306개를 맞혔다.** 무손실은 450개 토큰열 전체와 생성 위치마다의 로짓이 원본과 같았다. channel-4는 토큰열이 294건 달라졌고, 정답이 오답으로 바뀐 23건을 새 정답 23건이 상쇄했다. 원본 점수를 그대로 써야 하는 작업에서는 무손실을 쓰는 이유다.
 
