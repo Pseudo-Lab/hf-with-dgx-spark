@@ -306,3 +306,29 @@ def test_all_escape_prefixes(gb10, same):
     for v, t in zip((lo, hi, side), shared.buffers(), strict=True):
         same(t.view(v.dtype).reshape_as(v), v)
     assert count == shared.overflow_pairs
+
+    # Force each paired prefill specialization through all of the escape
+    # masks above, including the two half-tiles and overflowing records.
+    for n in (2, 16, 17, 32, 33, 81, 129, 257):
+        _, plan = gb10.kernels.schedule(torch.zeros(n, device=device, dtype=torch.long))
+        features = torch.randn(n, k, device=device, dtype=raw.dtype)
+        expected = torch.nn.functional.grouped_mm(
+            features, raw.transpose(1, 2), offs=plan[0][:1]
+        )
+        same(shared.grouped(features, plan), expected)
+
+
+def test_nibble_prefix():
+    # The PTX PRMT selector 0x3120 uses byte order [0, 2, 1, 3].
+    # Check every possible inline rank and four-byte escape mask.
+    for rank in range(9):
+        for mask in range(16):
+            if rank + mask.bit_count() > 8:
+                continue
+            markers = [8 * ((mask >> j) & 1) for j in range(4)]
+            word = sum(markers[j] << (8 * i) for i, j in enumerate((0, 2, 1, 3)))
+            flags = ((word & 0x0808) << 1) | ((word & 0x08080000) >> 11)
+            pointer = ((flags | rank) * 0x11111) & 0xFFFFFFFF
+            for j in range(5):
+                entering = rank + (mask & ((1 << j) - 1)).bit_count()
+                assert (pointer >> (4 * j)) & 15 == entering

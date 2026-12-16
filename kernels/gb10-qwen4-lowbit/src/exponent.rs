@@ -34,9 +34,23 @@ fn expand_four(mut a: u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn expand(v: u32, extra: [u32; 2], start: &mut u32) -> u32 {
+unsafe fn expand<const NIBBLES: bool>(v: u32, extra: [u32; 2], start: &mut u32) -> u32 {
     let bad = (v + 0x01010101) & 0x08080808;
     let base = v + 0x75757575;
+    if NIBBLES {
+        // A marker in bit 3 of each byte becomes bit 0 of nibbles 1..4.
+        // Multiplying by five ones gives the entering escape index for
+        // each byte and the next count. At most eight escapes occur in
+        // an inline group, so no carry crosses the nibble boundaries.
+        // Literal records ignore all selectors and reconstructed bytes.
+        let s = shuffle(bad, 0, 0x3120);
+        let flags = ((s & 0x0808) << 1) | ((s & 0x08080000) >> 11);
+        let ptr = (flags | *start).wrapping_mul(0x11111);
+        *start = (ptr >> 16) & 15;
+        let mapped = shuffle(extra[0], extra[1], ptr);
+        let mask = (bad >> 3) * 255;
+        return (mapped & mask) | (base & !mask);
+    }
     // PRMT selects the next escaped exponent for each marked byte.
     // A selector for a non-escape may run past the end and is masked away.
     // Each marked byte contributes 8. Multiplication by 0x01010101
@@ -260,11 +274,11 @@ impl Data {
         prefetch: bool,
         body: impl FnMut(u32, [u32; 4]),
     ) {
-        self.read::<false>(g, lane, wide, prefetch, body)
+        self.read::<false, false>(g, lane, wide, prefetch, body)
     }
 
     #[inline(always)]
-    unsafe fn read<const ZIP: bool>(
+    unsafe fn read<const ZIP: bool, const NIBBLES: bool>(
         self,
         g: u32,
         lane: u32,
@@ -315,7 +329,7 @@ impl Data {
                         for half in 0..2 {
                             let i = j * 2 + half;
                             let q = codes4(codes, (s * 2 + half) as usize);
-                            let reconstructed = expand(q, extra, &mut start);
+                            let reconstructed = expand::<NIBBLES>(q, extra, &mut start);
                             let ex = if raw < LITERAL {
                                 reconstructed
                             } else if prefetch {
@@ -356,7 +370,7 @@ unsafe fn unpack<const ZIP: bool>(
 ) {
     let (g, lane, origin, k) = position();
     let data = Data { low, high, side };
-    data.read::<ZIP>(g, lane, false, false, |j, w| {
+    data.read::<ZIP, false>(g, lane, false, false, |j, w| {
         for half in 0..2 {
             let addr = raw.add((origin + j * 8 + half * (k * 4)) as usize);
             *addr = w[half as usize];
@@ -412,7 +426,7 @@ unsafe fn project<const ZIP: bool, const K: u32, const M: u32>(
     let mut acc = [0f32; 4];
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.read::<ZIP>(g, lane, true, true, |j, w| {
+        data.read::<ZIP, false>(g, lane, true, true, |j, w| {
             let f = input * (K / 2) + i * 64 + j * 8 + l;
             acc = mma(w, ld(x, f), ld(x, f + 4), acc);
         });
@@ -455,6 +469,20 @@ projection!(zip_up, true, 2048, 1024);
 projection!(exp_down, false, 512, 2048);
 projection!(zip_down, true, 512, 2048);
 
+// Prefill X is a read-only compact copy in sorted expert order.
+// The producer runs in a separate kernel on the same stream. No
+// block writes these addresses while its read-only cache is in use.
+#[inline(always)]
+unsafe fn activation<const PAIRED: bool>(x: *const u32, at: u32) -> u32 {
+    if !PAIRED {
+        return ld(x, at);
+    }
+    let word: u32;
+    asm!("ld.global.nc.u32 {v}, [{ptr}];",
+        v = out(reg32) word, ptr = in(reg64) x.add(at as usize), options(nostack, readonly));
+    word
+}
+
 // Prefill receives a sorted batch. The schedule uses 16, 32 or 64
 // positions and two distinct FP32 accumulation patterns.
 #[inline(always)]
@@ -488,16 +516,27 @@ unsafe fn group<const ZIP: bool, const K: u32, const M: u32, const W: usize, con
     }
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.read::<ZIP>(
+        // Paired prefill unrolls both halves only for the largest jobs.
+        // Prefetch literal words before the MMA loop except in short
+        // up projections. Keep the original non-paired path identical.
+        data.read::<ZIP, ZIP>(
             g,
             lane,
-            !MED && (K == 2048 || W == 8),
-            !MED && (K == 512 || W == 2),
+            if ZIP {
+                W == 8
+            } else {
+                !MED && (K == 2048 || W == 8)
+            },
+            if ZIP {
+                W != 2 || K == 512
+            } else {
+                !MED && (K == 512 || W == 2)
+            },
             |j, w| {
                 for n in 0..W {
                     let f = base[n] + i * 64 + j * 8 + l;
-                    let lo = ld(x, f);
-                    let hi = ld(x, f + 4);
+                    let lo = activation::<ZIP>(x, f);
+                    let hi = activation::<ZIP>(x, f + 4);
                     if MED && j % 4 == 1 {
                         b[n] = mma(w, lo, hi, b[n]);
                     } else if MED && j % 4 == 2 {
@@ -587,7 +626,7 @@ unsafe fn singleton<const ZIP: bool, const K: u32, const M: u32>(
     let mut down = [[0f32; 8]; 2];
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.read::<ZIP>(g, lane, false, false, |j, w| {
+        data.read::<ZIP, false>(g, lane, false, false, |j, w| {
             let f = start * (K / 2) + i * 64 + j * 8 + l;
             for h in 0..2 {
                 let mut dot = 0f32;

@@ -239,11 +239,15 @@ class Exponents(Tiles):
         out = self._output(x, x.size(0))
         _, functions, launch = self.binding
         shift = int(self.suffix == "down")
+        if self.paired:
+            short_warps, mid_warps, long_warps = (8, 8, 2) if shift else (4, 4, 2)
+        else:
+            short_warps, mid_warps, long_warps = (4 if shift else 2, 8, 1)
         for job, size, warps in (
             (0, "one", 8),
-            (1, "short", 4 if shift else 2),
-            (2 + shift, "mid", 8),
-            (4 + shift, "long", 1),
+            (1, "short", short_warps),
+            (2 + shift, "mid", mid_warps),
+            (4 + shift, "long", long_warps),
         ):
             if sizes[job]:
                 name = f"{self._family}_{size}_{self.suffix}"
