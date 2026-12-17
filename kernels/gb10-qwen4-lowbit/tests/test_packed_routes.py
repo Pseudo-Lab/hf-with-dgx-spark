@@ -21,7 +21,7 @@ import generate
 @pytest.mark.parametrize(
     "args",
     [
-        ["--batch-size", "50", "--skip-idle-experts"],
+        ["--batch-size", "50", "--skip-idle-experts", "--prefill-group", "16"],
         ["--mtp-wide", "--rust-draft", "--mtp-bits", "8", "4", "--prompt-lookup-127"],
     ],
 )
@@ -91,13 +91,25 @@ def test_layout_and_prompt_guards(kernel, monkeypatch):
     b._wide_ready(runner)
     with pytest.raises(ValueError, match="ordinary"):
         b._tiled_ready(runner)
-    with pytest.raises(ValueError, match="grouped prefill"):
-        b.prefill_group.qualify(SimpleNamespace(runner=runner))
+
+    class ReachedPackedRequest(Exception):
+        pass
+
+    def capture(r, seeds):
+        assert r is runner and len(seeds) == 4
+        raise ReachedPackedRequest
+
+    group = SimpleNamespace(runner=runner, width=50)
+    monkeypatch.setattr(b.prefill_group, "packed", capture)
+    with pytest.raises(ReachedPackedRequest):
+        b.prefill_group.qualify(group)
     runner.capacity = 4096
     b._wide_ready(runner, linked=True)
     with pytest.raises(ValueError):
         b._wide_ready(runner)
     blocks[-1].mlp.experts.up.fragment_words = False
+    with pytest.raises(ValueError, match="grouped experts"):
+        b.prefill_group.qualify(group)
     with pytest.raises(ValueError):
         b._wide_ready(runner, linked=True)
     blocks[-1].mlp.experts.up = object()

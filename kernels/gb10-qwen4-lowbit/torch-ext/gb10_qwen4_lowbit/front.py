@@ -396,14 +396,17 @@ def routed(x, ids, weights, up, down, act):
                 x, kernels.unpack(w).transpose(1, 2), offs=offsets
             )
     else:
-        from .exponent import Exponents
-
         pending = _PENDING.get()
         if prompts:
-            from . import prefill_group
+            from . import microscale, prefill_group
 
-            if type(up) is not Exponents or type(down) is not Exponents:
-                raise ValueError("Grouped prompts require the two Rust projections")
+            if not _padded_pair(up, down) and not (
+                type(up) is type(down) is microscale.Expert
+                and up.fragment_words
+                and down.fragment_words
+                and up.shape[0] == down.shape[0] == 256
+            ):
+                raise ValueError("Unsupported grouped prompt projections")
             idx, plan = prefill_group.schedule(ids, prompts)
             _hit("prompt_plan")
         elif pending is not None and _padded_pair(up, down):

@@ -326,12 +326,17 @@ def test_unchanged_head_fallback(kernel, width):
             p.schedule(None, None, cluster=bad)
 
 
-def test_qualified_head_permutation_and_bits(gb10, same):
+@pytest.mark.parametrize("bits", [12, 4])
+def test_qualified_head_permutation_and_bits(gb10, same, bits):
     p = module(gb10)
     device = torch.device("cuda", torch.cuda.current_device())
     gen = torch.Generator(device=device).manual_seed(28821)
     w = torch.randn(97, 2560, 2048, dtype=torch.bfloat16, generator=gen, device=device)
-    encoded = gb10.lossless.encode(w)
+    encoded = (
+        gb10.lossless.encode(w)
+        if bits == 12
+        else gb10.pack(w, 4, group=32, starts=1, steps=2)
+    )
     gb10.lanes.transform(encoded)
     lm = gb10.PackedLinear(encoded).eval()
     runner = SimpleNamespace(
@@ -356,3 +361,37 @@ def test_qualified_head_permutation_and_bits(gb10, same):
     lm.train()
     with pytest.raises(ValueError):
         p._heads(runner, inputs)
+
+
+@pytest.mark.parametrize("bits", [2, 3, 4])
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_private_packed_jobs_and_pooled_rows(gb10, same, m, k, bits):
+    """A private expert number uses the local count and original tile offsets."""
+    device = torch.device("cuda", torch.cuda.current_device())
+    if bits == 4:
+        packed = gb10.microscale.Expert((256, m, k), device)
+        packed.low.random_(-(1 << 31), 1 << 31)
+        packed.fragment_words = True
+    else:
+        w3 = importlib.import_module(gb10.__name__ + ".w3")
+        packed = gb10.trellis.Expert((256, m, k), bits, 128, device, cyclic=True)
+        packed.low.random_(-32768, 32768)
+        packed.high.random_(-32768, 32768)
+        packed.scale.uniform_(-0.05, 0.05)
+        packed.column.uniform_(0.25, 1.75)
+        w3.transform(packed, allow_w2=bits == 2)
+    for lengths in (LENGTHS, (13, 2035)):
+        ids = grouped_routes(lengths).to(device)
+        data = torch.randn(ids.numel(), k, device=device, dtype=torch.bfloat16)
+        expected = torch.empty(ids.numel(), m, device=device, dtype=data.dtype)
+        start = 0
+        for prompt in ids.split(lengths):
+            perm, local = gb10.kernels.schedule(prompt)
+            positions = perm + start
+            expected[positions] = gb10.kernels.grouped(data[positions], packed, local)
+            start += prompt.numel()
+        assert torch.isfinite(expected).all()
+        for cluster in (True, False):
+            perm, fused = module(gb10).schedule(ids, lengths, cluster=cluster)
+            actual = gb10.kernels.grouped(data[perm], packed, fused)
+            same(actual, expected[perm])
