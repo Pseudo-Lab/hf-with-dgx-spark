@@ -136,7 +136,7 @@ def wait(port, proc, start):
 
 
 @contextmanager
-def session(a):
+def session(a, *, last_id=None):
     cfg = check.settings(a.mode)
     with socket.socket() as sk:
         sk.bind((HOST, 0))
@@ -163,6 +163,9 @@ def session(a):
         BLOOMERY_RESIDENCY=cfg["residency"],
         BLOOMERY_DRAFT=cfg["draft_mode"],
     )
+    if last_id is not None:
+        ev.check(last_id in ("batch", "step"), "Unknown diagnostic condition")
+        env["KREW_Q4_LAST_ID"] = last_id
     if a.mode == "df":
         env["BLOOMERY_DSPARK_MODEL"] = str(a.draft.resolve())
     with (
@@ -195,6 +198,10 @@ def setup(a):
     ev.check(
         draft.hash_file(a.bin) == cfg["build"]["serve_sha256"], "Different executable"
     )
+    return weights(a, cfg)
+
+
+def weights(a, cfg):
     files = cfg["files"]
     ev.check(
         {k for k in files if k.endswith(".safetensors")}
