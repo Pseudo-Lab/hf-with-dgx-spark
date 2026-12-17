@@ -1,22 +1,17 @@
 """Verify qwengine inputs, per-request times, output hashes and paired grades on CPU."""
 
 import argparse
-import json
 import re
 from pathlib import Path
 from statistics import median
 
-import answer_time
 import engines
 import evidence as ev
-import external_eval
-import external_summary
-import holdout
+import peer_eval as peer
 import qwengine_build as build
 import retrieval_check
 import sparkles_check as other
 import summarize
-import trace_check
 
 OUT = ev.OUT.parent / "qwengine"
 MODES = ("base", "mtp", "df")
@@ -80,6 +75,7 @@ def checkpoint_files():
 
 FILES = checkpoint_files()
 SOURCES = other.GRADERS | {
+    "peer_eval.py",
     "qwengine_run.py",
     "qwengine_check.py",
     "qwengine_build.py",
@@ -115,8 +111,13 @@ def settings(meta, mode):
 def provenance(d, mode, git):
     rev = d["commit"]
     source = d["sources"]
+    expected = (
+        SOURCES - {"peer_eval.py"}
+        if rev == "48a191d6ca559ad58396d4d90330fee5aa4ff32d"
+        else SOURCES
+    )
     ev.check(
-        re.fullmatch("[a-f0-9]{40}", rev) and source.keys() == SOURCES,
+        re.fullmatch("[a-f0-9]{40}", rev) and source.keys() == expected,
         "Missing run provenance",
     )
     for k, v in source.items():
@@ -176,67 +177,13 @@ def meter(m, mode, row, limit):
 
 
 def audit(d, mode, panel, *, git):
-    other.seal(d)
-    reference, stock = other.controls(panel)
-    trace_check.environment(d, reference)
-    provenance(d, mode, git)
-    ev.check(type(d["load_ns"]) is int and d["load_ns"] > 0, "Invalid model load")
-    for key in ("start", "end"):
-        meter(d[key], mode, stock[0], 64)
-        ev.check(d[key]["prompt_tokens"] == stock[0]["prompt_tokens"], "Wrong warmup")
-    for m, r in zip(d["public"], stock, strict=True):
-        meter(m, mode, r, 512)
-        ev.check(
-            all(m[k] == r[k] for k in ("input_sha256", "tag", "kind", "prompt_tokens")),
-            "Different public prompt",
-        )
-        if m["output_sha256"] == r["output_sha256"]:
-            ev.check(m["output_tokens"] == r["output_tokens"], "Wrong public count")
-    labels = d["answers"]
-    other.seal(labels)
-    ev.check(
-        labels["drivers"] == {k: d["sources"][k] for k in other.GRADERS}
-        and labels["setup"] == d["setup"]
-        and labels["engine"] == "qwengine-" + mode
-        and labels["input_ids"] == holdout.INPUT_SHA,
-        "Changed evaluation",
+    return peer.audit(
+        d, mode, panel, git=git, engine="qwengine", meter=meter, provenance=provenance
     )
-    ev.sha(labels["workload"])
-    result = external_summary.compare(labels["results"], reference["results"])
-    for m, r in zip(d["clocks"], labels["results"], strict=True):
-        meter(m, mode, r, holdout.LIMITS[r["task"]])
-        other.compare_timing(m, r)
-    if mode != "base":
-        for cohort in (d["public"], d["clocks"]):
-            ev.check(sum(m["accepted"] for m in cohort) > 0, "Draft never used")
-    return result
 
 
 def regrade(d, mode, root, private, source):
-    ev.check(
-        external_summary.grade(root, private / (mode + ".json")) == d["answers"],
-        "Regrade differs",
-    )
-    for r, m in zip(external_eval.prepare(root), d["clocks"], strict=True):
-        ev.check(len(r["ids"]) == m["prompt_tokens"], "Changed request length")
-    public = engines.workload(root, source)["public"]["samples"]
-    anchor = dict(public[0], n=64)
-    for row, sample, stats in zip(
-        [anchor, *public, anchor],
-        ev.read(private / (mode + "-public.json")),
-        [d["start"], *d["public"], d["end"]],
-        strict=True,
-    ):
-        external_eval.check(row, sample)
-        ids = sample["output"]
-        ev.check(
-            stats["output_sha256"] == engines.digest(ids)
-            and stats["prompt_tokens"] == len(row["ids"])
-            and stats["output_tokens"] == len(ids)
-            and stats["total_ns"] / 1e6 == sample["total_ms"]
-            and stats["eos"] == (ids[-1] in engines.STOPS),
-            "Different public sequence",
-        )
+    return peer.regrade(d, mode, root, private, source)
 
 
 def stats(items):
@@ -257,105 +204,7 @@ def stats(items):
 
 
 def report(a):
-    base, stock = other.controls(a.panel)
-    controls = other.controls_with_time(base, a.panel, a.git)
-    detail = {}
-    summary = []
-    public = []
-    signatures = []
-    series = {}
-    for name in ("reference", "ring-mid"):
-        labels, timers = controls[name]
-        series[name] = (labels, [m["total_ns"] / 1e6 for m in timers])
-    peer = ev.read(a.panel / "sparkles" / "df.json")
-    other.audit(peer, "df", a.panel, git=a.git)
-    series["sparkles-df"] = (
-        peer["answers"]["results"],
-        [m["total_ns"] / 1e6 for m in peer["clocks"]],
-    )
-    for mode in MODES:
-        d = ev.read(a.folder / (mode + ".json"))
-        detail[mode] = audit(d, mode, a.panel, git=a.git)
-        if a.regrade:
-            regrade(d, mode, *a.regrade)
-        signatures.append(
-            (
-                d["setup"]["build"],
-                d["sources"],
-                d["commit"],
-                d["answers"]["workload"],
-                [m["prompt_tokens"] for m in d["clocks"]],
-            )
-        )
-        detail[mode]["anchor_same"] = (
-            d["start"]["output_sha256"] == d["end"]["output_sha256"]
-        )
-        for kind in ("all", *sorted({r["kind"] for r in stock})):
-            pairs = [
-                (x, y)
-                for x, y in zip(d["public"], stock, strict=True)
-                if kind == "all" or x["kind"] == kind
-            ]
-            public.append(
-                {
-                    "mode": mode,
-                    "kind": kind,
-                    **stats([x for x, _ in pairs]),
-                    "matching_bf16": sum(
-                        x["output_sha256"] == y["output_sha256"] for x, y in pairs
-                    ),
-                }
-            )
-        labels = d["answers"]["results"]
-        ms = [m["total_ns"] / 1e6 for m in d["clocks"]]
-        series["qwengine-" + mode] = (labels, ms)
-        for task in answer_time.TASKS:
-            rows = [
-                m
-                for m, r in zip(d["clocks"], labels, strict=True)
-                if task == "all" or r["task"] == task
-            ]
-            summary.append(
-                {
-                    "mode": mode,
-                    "task": task,
-                    **answer_time.measure(base["results"], labels, ms, task),
-                    **stats(rows),
-                }
-            )
-    ev.check(
-        all(sig == signatures[0] for sig in signatures),
-        "Cross-mode provenance mismatch",
-    )
-    core = series["qwengine-base"][0]
-    for mode in ("mtp", "df"):
-        values = series["qwengine-" + mode][0]
-        detail[mode]["versus_base"] = {
-            "same_ids": sum(
-                x["output_sha256"] == y["output_sha256"]
-                for x, y in zip(core, values, strict=True)
-            ),
-            **ev.transitions(core, values),
-        }
-    detail["versus_w3"] = answer_time.gains(
-        {
-            "reference": series["ring-mid"],
-            **{k: v for k, v in series.items() if k != "reference"},
-        }
-    )
-    for name, s in (
-        ("summary.csv", other.table(summary)),
-        ("public.csv", other.table(public)),
-        (
-            "comparisons.json",
-            json.dumps(detail, indent=2, allow_nan=False, sort_keys=True) + "\n",
-        ),
-    ):
-        dst = a.folder / name
-        if a.write:
-            dst.write_bytes(s.encode())
-        ev.check(dst.read_bytes() == s.encode(), "Stale " + name)
-    print("Verified qwengine", len(MODES), "modes x 24 + 450 outputs")
+    return peer.report(a, engine="qwengine", modes=MODES, audit=audit, stats=stats)
 
 
 if __name__ == "__main__":
