@@ -222,6 +222,8 @@ CHECKS = (
     (LOWBIT, "h16_check.py", "--git", "--joint"),
     (LOWBIT, "lookup_check.py", "--git"),
     (LOWBIT, "ranked_chart.py", None, "--lookup"),
+    (LOWBIT, "sparkles_check.py", "--git"),
+    (LOWBIT, "sparkles_chart.py", None),
 )
 
 

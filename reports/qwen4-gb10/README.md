@@ -1,6 +1,8 @@
 # Qwen 4의 출력 게이트와 RMSNorm을 합치면 얼마나 빨라질까?
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
+>
+> [Sparkles H2 세 설정과 W3의 실제 450문항 비교](sparkles.md) · DFlash2를 켰을 때 분당 정답 88.96개, BF16과 같은 출력 158/450건
 
 > **Hugging Face 빌더** · [CUDA Rust와 TVM FFI로 만든 Qwen 4 게이트](oxide-gated.md) · [한 스레드에서 FP32 반올림 차이 재현](../../docs/f32x2.md)
 

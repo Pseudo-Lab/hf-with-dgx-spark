@@ -1,6 +1,8 @@
 # Qwen 4를 GB10 한 대에서 실행할 때의 속도와 품질
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
+>
+> [Sparkles H2 세 설정과 W3의 실제 450문항 비교](sparkles.md) · DFlash2를 켰을 때 분당 정답 88.96개, BF16과 같은 출력 158/450건
 
 [별도 450회에서 생긴 정오 변화](answer-changes.md) · [전체 수치](gb10-01/matchup.csv) · [질문별 배율과 정오 변화](gb10-01/matchup.json) · [비교 코드](../../kernels/gb10-qwen4-lowbit/matchup.py) · [비트 검사](stream.md) · [외부 엔진의 측정 구간](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [기존 측정과 공개 자료](community.md)
 

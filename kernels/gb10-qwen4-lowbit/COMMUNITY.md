@@ -252,3 +252,32 @@ python peer_run.py "$CKPT" "$raw" "$private" "$s" "$o" compact-fast plain
 python peer_run.py "$CKPT" "$raw" "$private" "$s" "$o" compact-fast dfauto --dflash-root "$DRAFT"
 python peer_check.py "$o" --git --records "$raw" --regrade "$CKPT" "$s" "$private/scenarios"
 ```
+
+## Sparkles H2
+
+[측정 결과](../../reports/qwen4-gb10/sparkles.md)에는 원본과 같은 입력 ID를 사용한 세 조건을 넣었습니다. 이 실험에는 CUDA 13.5, 위의 `CKPT`와 공개 질문 파일 `suite`, 오프라인으로 읽을 수 있는 [450문항](README.md)과 전체 Git 이력이 필요합니다. `sparks`는 새 디렉터리로 잡습니다. 설치된 CUDA 13.5 툴킷 경로를 `cuda135`에 넣으세요. Python 쪽 PyTorch와 확장 모듈은 원본 실험과 같은 환경을 사용합니다.
+
+```bash
+# kernels/gb10-qwen4-lowbit에서 시작
+set -euo pipefail
+sparks="$(realpath -m ../../.local/sparkles-run)"
+panel="$(realpath ../../reports/qwen4-gb10/gb10-01)"
+mkdir -m 700 -p "$sparks"
+git clone https://github.com/devteapot/Sparkles "$sparks/src"
+git -C "$sparks/src" checkout --detach bf2a4200b581ca44c1eee9452d0b4f9660a45121
+python -B sparkles_build.py "$sparks/src" "$cuda135" "$sparks/build"
+HF_HUB_OFFLINE=0 hf download carlid/Sparkles qwen4_recipe_b_plus_h2.q4gb10 qwen4_ple_fp8.bin \
+  --revision 9d194c4f291b8f776d1e8aa811b168bdd5c3aa5e --local-dir "$sparks/pack"
+HF_HUB_OFFLINE=0 hf download RadixArk/Qwen4-35B-A3B-Dflash2 config.json model.safetensors \
+  --revision 162f0a55c9d0649a91eaf7d4514df15f6c5c95c8 --local-dir "$sparks/draft"
+export HF_HUB_OFFLINE=1
+for mode in base df mtp; do
+  python -Bu sparkles_run.py "$CKPT" "$suite" "$sparks/pack" "$sparks/draft" \
+    "$sparks/build" "$panel" "$sparks/private" "$sparks/results" "$mode"
+done
+python -B sparkles_check.py "$sparks/results" --panel "$panel" --git \
+  --regrade "$CKPT" "$sparks/private" "$suite" --write
+python -BES sparkles_chart.py "$sparks/results" --write
+```
+
+[sparkles_build.py](sparkles_build.py)는 소스 커밋을 검사하고 별도 경로에서 CLI와 [측정기](sparkles_driver.cpp)를 빌드합니다. 실행기는 본체와 PLE, 초안 설정과 가중치의 바이트 수와 SHA-256을 확인합니다. `private`에는 토큰 ID가 있으므로 로컬에 둡니다. 이미 공개한 결과의 검사에는 GPU, 체크포인트, 외부 소스가 필요하지 않습니다.
