@@ -125,6 +125,107 @@ def test_file_signature(kernel, tmp_path, monkeypatch):
         m._read(reader.root, names, paths, files)
 
 
+@pytest.mark.parametrize("value", [0, 1, None, "on"])
+def test_require_hint_bool(kernel, value):
+    with pytest.raises(TypeError, match="boolean"), kernel.prefetch_grams(value):
+        pass
+
+
+def test_observe_hints(kernel, tmp_path, monkeypatch):
+    m = importlib.import_module(kernel.__name__ + ".mapped_grams")
+    monkeypatch.setattr(m, "HEIGHT", 65)
+    monkeypatch.setattr(m, "_BYTES", 65 * 256)
+    reader, _ = sparse(tmp_path, m)
+    names = tuple(reader.files)
+    paths = tuple(reader.files.values())
+    signatures = (m._identity(reader.root / paths[0]),) * m.PARTS
+    parts = m._read(reader.root, names, paths, signatures)
+    page = m._advice(parts)
+    ids = torch.tensor([-1, 0, 1, 1, 64, 65, 65 * m.PARTS - 1, 65 * m.PARTS])
+    pages = []
+    for i in (0, 1, m.PARTS - 1):
+        pages.extend(
+            sorted(
+                {
+                    (parts[i].data_ptr() + (r % 65) * 256 + j) // page * page
+                    for r in ids.tolist()
+                    if r // 65 == i
+                    for j in (0, 255)
+                }
+            )
+        )
+    observed = []
+
+    def advise(fd, pointer, n, hint, flags):
+        assert hint == m.mmap.MADV_WILLNEED and flags == 0
+        assert fd >= 0 and 1 <= n <= 256
+        words = (m.ctypes.c_size_t * (n * 2)).from_address(pointer)
+        assert list(words[1::2]) == [page] * n
+        observed.extend(words[::2])
+        return page * n
+
+    # Intercept the C call. Closing the descriptor must survive exceptions.
+    monkeypatch.setattr(
+        m.ctypes, "CDLL", lambda *args: SimpleNamespace(process_madvise=advise)
+    )
+    with kernel.prefetch_grams() as first:
+        with kernel.prefetch_grams(False) as disabled:
+            m._prefault(ids, parts, page)
+        assert not first and not disabled and not observed
+        m._prefault(ids.flip(0), parts, page)
+        with kernel.prefetch_grams() as empty:
+            m._prefault(ids[:1], parts, page)
+        assert not empty
+    assert sorted(observed) == sorted(pages)
+    assert first == {"pages": len(pages), "advised": len(pages), "lookups": 1}
+    assert m._HINTS.get() is None
+    with pytest.raises(KeyError), kernel.prefetch_grams():
+        raise KeyError
+    assert m._HINTS.get() is None
+
+    def denied(pid):
+        assert pid == m.os.getpid()
+        raise PermissionError
+
+    monkeypatch.setattr(m.os, "pidfd_open", denied)
+    with kernel.prefetch_grams() as fallback:
+        m._prefault(ids, parts, page)
+    assert fallback == {"pages": len(pages), "advised": 0, "lookups": 1}
+
+
+@pytest.mark.parametrize(
+    "returned,expected", [(None, 513), (0, 256), (-1, 256), (3, 259)]
+)
+def test_partial_hint(kernel, returned, expected):
+    m = importlib.import_module(kernel.__name__ + ".mapped_grams")
+    calls = []
+    page = 4096
+    part = torch.empty(514 * page, dtype=torch.uint8)
+    offsets = torch.arange(513, dtype=torch.long) * page
+
+    def advise(fd, pointer, n, hint, flags):
+        calls.append(n)
+        if returned is not None and len(calls) == 2:
+            return returned if returned < 0 else returned * page
+        return page * n
+
+    assert m._advise((advise, 42), part, offsets, page) == expected
+    assert calls == ([256, 256, 1] if returned is None else [256, 256])
+
+
+def test_release_reader(kernel):
+    m = importlib.import_module(kernel.__name__ + ".mapped_grams")
+    with m._reader(True) as available:
+        if available is None:
+            return
+    with pytest.raises(LookupError), m._reader(True) as reader:
+        fd = reader[1]
+        m.os.fstat(fd)
+        raise LookupError
+    with pytest.raises(OSError):
+        m.os.fstat(fd)
+
+
 def test_graph_lifetime(gb10, tmp_path, monkeypatch, same):
     m = importlib.import_module(gb10.__name__ + ".mapped_grams")
     assert m._LIVE is None
@@ -178,8 +279,13 @@ def test_graph_lifetime(gb10, tmp_path, monkeypatch, same):
     expected = expected.repeat(2, 1)
     same(other(x).view(torch.int16), expected)
     graph = torch.cuda.CUDAGraph()
-    with torch.cuda.graph(graph):
-        y = other(x)
+    with gb10.prefetch_grams() as calls:
+        same(other(x).view(torch.int16), expected)
+        assert calls["lookups"] == 1
+        assert calls["pages"] >= 384 and calls["advised"] <= calls["pages"]
+        with torch.cuda.graph(graph):
+            y = other(x)
+        assert calls["lookups"] == 1
     del table, other
     gc.collect()
     for _ in range(3):
