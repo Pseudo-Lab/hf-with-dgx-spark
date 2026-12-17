@@ -777,6 +777,17 @@ def main():
         ),
     )
     proposals.add_argument(
+        "--rust-int8-mtp7",
+        action="store_const",
+        dest="mtp",
+        const="int8-7",
+        help=(
+            "Single-request MTP7 with Rust INT8 attention, DeltaNet and PLE. "
+            "Explicitly choose packed weights such as --profile channel4 or --cached FILE. "
+            "Lossy relative to BF16."
+        ),
+    )
+    proposals.add_argument(
         "--dflash",
         type=Path,
         metavar="DIR",
@@ -970,6 +981,26 @@ def main():
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
     args = parser.parse_intermixed_args()
+    if args.mtp == "int8-7":
+        if (
+            not _packed_request(args)
+            or args.profile == "lossless-plus"
+            or args.batch_size != 1
+            or args.engine == "classic"
+            or args.screen_head
+            or args.screen_bits is not None
+            or getattr(args, "rust_byte_attn", False)
+            or args.mtp_bits not in (None, [8, 4])
+        ):
+            parser.error(
+                "--rust-int8-mtp7 requires one packed stream, an explicit low-bit "
+                "profile such as channel4 or a matching private cache, --mtp-bits 8 4 "
+                "and no screen head"
+            )
+        args.mtp = "wide"
+        args.mtp_bits = [8, 4]
+        args.rust_draft = args.retain_prefill = True
+        args.rust_int8 = args.rust_delta = args.rust_ple = True
     if args.rust_vector_experts:
         args.rust_paired_experts = True
     if args.rust_vector_attn:
@@ -1036,7 +1067,7 @@ def main():
         args.mtp in ("auto", "wide") and args.rust_draft and not args.dflash
     ):
         parser.error(
-            "--draft-ko-prefix requires --rust-mtp7 or --rust-draft with --mtp-wide or --mtp-auto"
+            "--draft-ko-prefix requires Rust MTP7 or --rust-draft with --mtp-wide or --mtp-auto"
         )
     if args.mtp_bits and not (args.mtp and args.rust_draft and args.dflash is None):
         parser.error(
@@ -1193,7 +1224,6 @@ def main():
                     "gate_kv_bytes": getattr(runner, "gate_kv_bytes", 0),
                     "dflash_bits": args.dflash_bits,
                     "mtp_bits": args.mtp_bits,
-                    "draft_ko_prefix": args.draft_ko_prefix,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,
                     "proposal_depth": draft.depth if draft else 0,
@@ -1213,6 +1243,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.draft_ko_prefix is not None:
+                    row["draft_ko_prefix"] = args.draft_ko_prefix
                 if args.rust_cyclic:
                     row["rust_cyclic"] = True
                 if args.rust_w3:
