@@ -25,6 +25,10 @@ def _check(name, device, batch):
         from . import fused
 
         return fused.check(device, generator)
+    if name == "compact_delta":
+        from . import checkpoint
+
+        return checkpoint.check(device)
     if name == "delta_equal":
         from . import delta_prefix
 

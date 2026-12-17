@@ -650,6 +650,26 @@ def prefix_ops(f, launch, quick):
         if changed.item() != int(other is not x):
             raise RuntimeError("Invalid DeltaNet prefix comparison")
 
+    # Exercise the dense and sparse portions of lossless checkpoints.
+    raw = torch.full((8192,), 0x3900, dtype=torch.int16)
+    raw[::64] = -32768
+    expected = raw.cuda()
+    data = output(3072, dtype=torch.int32)
+    extra = output(256, dtype=torch.int32)
+    count = torch.zeros(1, dtype=torch.int32, device="cuda")
+    launch(f["save_bf12"], 4, 256, expected, data, extra, count, control=57)
+    if count.item() != 128:
+        raise RuntimeError("Unexpected checkpoint exceptions")
+    ctrl = (8192 << 32) | 128
+    restored = output(8192, dtype=torch.int16)
+    launch(f["read_bf12"], 4, 256, data, restored, control=57)
+    launch(f["fix_bf12"], 1, 256, restored, extra, control=ctrl)
+    check = torch.zeros(2, dtype=torch.int32, device="cuda")
+    launch(f["match_bf12"], 4, 256, restored, data, check, control=57)
+    launch(f["test_bf12"], 1, 256, restored, extra, check, control=ctrl)
+    if check.tolist() != [128, 0] or not torch.equal(expected, restored):
+        raise RuntimeError("Changed stored BF16 words")
+
     chunks = 2 if quick else 128
 
     def matrix(*shape):

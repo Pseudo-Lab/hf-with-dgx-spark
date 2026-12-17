@@ -146,3 +146,137 @@ def test_cumulative_and_guards(kernel, gb10, same):
         assert [rec.action for rec in log] == ["save", "short", "changed", "backend"]
     for v, w in zip(result, _run(kernel, data), strict=True):
         same(v, w)
+
+
+@pytest.mark.parametrize("compact", [True, False])
+@torch.inference_mode()
+def test_storage_floor(kernel, compact):
+    raw = kernel.delta_prefix._storage(30400, compact)
+    assert raw == 30400 * (320 + (18432 if compact else 24576)) + 2**21
+
+
+def test_invalid_compaction(kernel):
+    with pytest.raises(TypeError), kernel.reuse_delta(max_bytes=1, compact=1):
+        pass
+
+
+@pytest.mark.parametrize("base", [0, 1, 49, 55, 56, 57, 58, 120])
+def test_representable_alphabet(base):
+    # For a given sign, each of the low 11-bit words must identify
+    # exactly one magnitude in the selected 2048-code interval.
+    low = base * 256
+    codes = set()
+    for raw in range(65536):
+        key = raw & 0x87FF
+        if low <= (raw & 0x7FFF) < low + 2048:
+            assert key not in codes
+            codes.add(key)
+            assert raw == (key & 0x8000) | (low + ((key - low) & 2047))
+        else:
+            assert key | (((raw >> 11) & 15) << 11) == raw
+    assert len(codes) == 4096
+
+
+@pytest.mark.parametrize("base", [0, 1, 55, 56, 57, 58, 120])
+@torch.inference_mode()
+def test_every_bf16_pattern(kernel, gb10, base):
+    op = kernel.delta_prefix.checkpoint
+    raw = torch.full((65536 * 32,), base * 256, dtype=torch.int16, device="cuda")
+    raw[::32] = torch.arange(65536, dtype=torch.int32, device=raw.device).short()
+    x = raw.view(torch.bfloat16)
+    fns = kernel.membership._loaded(x.device)
+    blob = op.encode(fns, x, base)
+    assert blob is not None and len(blob.side) == 65536 - 4096
+    y = torch.empty_like(x)
+    op.restore(fns, blob, y)
+    assert torch.equal(y.view(torch.int16), raw)
+    expected = [len(blob.side), 0]
+    assert op.compare(fns, blob, x).tolist() == expected
+    for loc in (0, raw.numel() - 1):
+        for bit in range(16):
+            val = 1 << bit if bit < 15 else -32768
+            raw[loc].bitwise_xor_(val)
+            assert op.compare(fns, blob, x).tolist() != expected
+            raw[loc].bitwise_xor_(val)
+
+
+@torch.inference_mode()
+def test_crossed_escapes_and_capacity(kernel, gb10):
+    op = kernel.delta_prefix.checkpoint
+    raw = torch.full((2048,), 0x3900, device="cuda", dtype=torch.int16)
+    x = raw.view(torch.bfloat16)
+    fns = kernel.membership._loaded(x.device)
+    b = op.encode(fns, x, 57)
+    assert b.nbytes == 3072 and not len(b.side)
+    raw[-1] = 0x3100
+    assert op.compare(fns, b, x).tolist() == [1, 0]
+    sparse = op.encode(fns, x, 57)
+    raw[-1] = 0x3900
+    raw[0] = 0x3100
+    assert op.compare(fns, sparse, x).tolist() == [1, 1]
+    raw[:64] = 0x2900
+    assert len(op.encode(fns, x, 57).side) == 64
+    raw[64] = 0x2900
+    assert op.encode(fns, x, 57) is None
+    for invalid in (x[:-1], x.float(), x.cpu(), x.repeat(2)[1:2049]):
+        assert op.encode(fns, invalid, 57) is None
+    for base in (False, -1, 121):
+        assert op.encode(fns, x, base) is None
+    with pytest.raises(ValueError):
+        op.restore(fns, sparse, x[:-1])
+    with pytest.raises(ValueError):
+        op.compare(fns, sparse, x.view(4, -1))
+
+
+@pytest.mark.parametrize("n", [1025, 1088, 4096, 8192, 30720, 32768])
+@torch.inference_mode()
+def test_compact_checkpoint(kernel, gb10, same, n):
+    data = _sample(n)
+    p = (n - 320) // 64 * 64
+    floor = kernel.delta_prefix._storage(p, True)
+    limit = kernel.delta_prefix._storage(p)
+    changed = tuple(t[:, :-7].clone() for t in data)
+    changed[0][:, -1].neg_()
+    first = _run(kernel, data)
+    second = _run(kernel, changed)
+    with kernel.reuse_delta(max_bytes=limit, compact=True) as log:
+        observed = _run(kernel, data)
+        bank = kernel.delta_prefix._active.get()
+        entry = bank.entries[0]
+        assert floor <= log[0].storage == entry.nbytes < limit
+        assert bank.available + entry.nbytes == limit
+        for a, b in zip(observed, first, strict=True):
+            same(a, b)
+            a.zero_()
+        observed = _run(kernel, changed)
+        assert log[-1].action == "hit" and log[-1].rows == p
+        for a, b in zip(observed, second, strict=True):
+            same(a, b)
+            a.zero_()
+        for t in data:
+            flat = t.view(torch.int16).flatten()
+            flat[1].bitwise_xor_(1)
+            _run(kernel, data)
+            assert log[-1].action == "changed"
+            flat[1].bitwise_xor_(1)
+    assert bank.closed and not bank.entries
+
+
+@torch.inference_mode()
+def test_raw_budget_fallback(kernel, gb10, same):
+    data = _sample(1088)
+    data[0].zero_()
+    ref = _run(kernel, data)
+    p = 768
+    exact = kernel.delta_prefix._storage(p)
+    # Both tensors have too many exceptions. Preserve all zero words
+    # or decline to save this layer if fallback exceeds the limit.
+    for limit in (exact - 1, exact):
+        with kernel.reuse_delta(max_bytes=limit, compact=True) as log:
+            _run(kernel, data)
+            again = _run(kernel, data)
+            assert [a.action for a in log] == (
+                ["capacity", "budget"] if limit < exact else ["save", "hit"]
+            )
+            for a, b in zip(again, ref, strict=True):
+                same(a, b)

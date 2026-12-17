@@ -4,6 +4,7 @@
 #![feature(abi_ptx, asm_experimental_arch, stdarch_nvptx)]
 use core::arch::{asm, nvptx::*};
 mod attend;
+mod checkpoint;
 mod common;
 mod equations;
 mod fused;
