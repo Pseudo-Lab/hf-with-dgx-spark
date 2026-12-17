@@ -63,6 +63,8 @@ python3 -BES gpuwerk_loads.py --source "$src"
 
 ## GB10 한 대에서 동시 32개로 다시 실행하는 기준
 
+[전문가별 입력 수에 따라 참조표를 바꾸는 시험](w3-routes.md)은 이 대기열의 직렬 결과를 기준으로 삼는다.
+
 위 표의 FP8 MTP가 한 번에 최대 32개를 처리할 때 사용한 **요청 원문과 순서, 태그, 횟수**를 선택했다. 다음 조건은 로컬 처리량을 측정하기 전에 정했다.
 
 - [GPUwerk의 프로그램](https://gpuwerk.com/assets/benchmarks/gb10-2026-12-06/bench.py.txt)에 공개 로그의 실행 이름 `vllm-qwen4-fp8-mtp3`를 대입해 요청 문자열을 복원했다. 예를 들어 첫 줄은 `[request vllm-qwen4-fp8-mtp3-c32r1n0]`이다. 이름은 프롬프트의 일부다. 로컬 실행기는 KREW CUDA Rust다. 원본 Qwen4의 대화 템플릿에서 생각 모드 설정을 생략했다. 이 구성에서 128개 입력의 ID 해시는 모두 다르며 길이는 65~109토큰, 합계는 10,188토큰이다. 외부 서버 내부의 입력 ID까지 같다는 보장은 없다.
