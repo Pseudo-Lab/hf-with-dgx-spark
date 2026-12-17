@@ -234,6 +234,8 @@ CHECKS = (
     (LOWBIT, "fla_chart.py", None),
     (LOWBIT, "fla_witness.py", None, "--verify"),
     (LOWBIT, "delta_check.py", "--git"),
+    (LOWBIT, "lookup_check.py", "--git", "--expanded"),
+    (LOWBIT, "lookup_report.py", None),
 )
 
 

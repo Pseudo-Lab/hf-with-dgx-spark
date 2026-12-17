@@ -130,6 +130,8 @@ python -Bu generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --prompt-lookup \
     --max-new-tokens 384 --jsonl "$prompt"
 ```
 
+원문을 그대로 유지하는 구간이 긴 편집은 `--prompt-lookup` 자리에 `--prompt-lookup-127`을 쓸 수 있습니다. 네 토큰만 일치해도 최대 127개를 검증합니다. 수정 위치가 가깝거나 요약처럼 원문과 달라질 때 시간을 더 쓸 수 있습니다. [12개 요청의 속도와 거절된 제안](../../reports/qwen4-gb10/prompt-lookup-127.md)을 참고하세요.
+
 ### 2,048칸보다 긴 캐시에서 127개까지 제안하기
 
 `--capacity`는 이미 읽은 문맥과 출력을 함께 담는 크기입니다. 단일 요청에서 4,096·8,192·16,384·32,768칸도 선택할 수 있습니다. 입력 길이에 생성 상한을 더하고 1을 뺀 수가 용량 이하여야 합니다. 아래는 [같은 표를 요청한 실험](../../reports/qwen4-gb10/ranked-suffix.md)의 4,093토큰 입력입니다.
