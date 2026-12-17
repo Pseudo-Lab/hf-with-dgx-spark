@@ -73,3 +73,14 @@ def test_paired_completion():
     data["runs"].pop()
     with pytest.raises(ValueError):
         c.paired_times(data, ["test"], labels, tag="c4-")
+
+
+def test_average_across_both_sweeps():
+    source = {
+        "large-rust": (None, [50.0, 220.0, 230.0]),
+        "c4-rust": (None, [100.0, 100.0, 200.0]),
+    }
+    group = {"rust": {"pooled": {"all": {"wall_seconds": 1.0}}}}
+    c.check_averages(source, group, "large-")
+    with pytest.raises(ValueError, match="paired clock"):
+        c.check_averages(source, group, "c4-")

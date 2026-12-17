@@ -187,6 +187,8 @@ MTP = {
     "c4-base": "KREW Channel4 · A",
     "c4-rust": "KREW Channel4 · B Rust",
     "c4-subset": "KREW Channel4 · C 39,840",
+    "large-rust": "KREW Channel4 · B2 전체",
+    "large-subset": "KREW Channel4 · D 72,480",
 }
 
 
@@ -220,19 +222,29 @@ def controlled_mtp(panel, git, labels):
     )
     refs = mtp.references(args, "channel4")
     ev.check(refs[2]["results"] == labels, "Channel4 grading changed")
-    data = ev.read(panel / "compact-mtp/channel4.json")
-    measured = mtp.audit(data, refs, "channel4", git)
-    clocks = paired_times(data, mtp.arms("channel4"), labels, tag="c4-")
+    clocks = {}
+    for name, tag, prefix in (
+        ("compact-mtp", "c4-", mtp.PREFIX),
+        ("compact-large", "large-", mtp.LARGE),
+    ):
+        data = ev.read(panel / name / "channel4.json")
+        measured = mtp.audit(data, refs, "channel4", git, prefix=prefix)
+        clocks.update(
+            paired_times(data, mtp.arms("channel4", prefix=prefix), labels, tag=tag)
+        )
+        check_averages(clocks, measured, tag)
     ev.check(clocks.keys() == MTP.keys(), "Unexpected MTP comparison")
+    return clocks
+
+
+def check_averages(clocks, measured, tag):
     for arm, stats in measured.items():
         ev.check(
             math.isclose(
-                sum(clocks["c4-" + arm][1]) / 500,
-                stats["pooled"]["all"]["wall_seconds"],
+                sum(clocks[tag + arm][1]) / 500, stats["pooled"]["all"]["wall_seconds"]
             ),
             "Changed paired clock average",
         )
-    return clocks
 
 
 def aggregate(folder, panel, git):

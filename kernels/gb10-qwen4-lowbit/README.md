@@ -191,6 +191,8 @@ python -BES verify_channel4.py ../../.local/private/smaller.jsonl --cached --dra
 
 `--draft-ko-prefix 32768`는 C의 초안만 39,840행으로 줄입니다. 가중치가 손실 압축된 Channel4의 출력이 필요할 때만 사용하세요. 두 예제의 검사값은 [실제 실행한 버전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/222a67d99821c1482af7a61ecd82e678dd4ba0a5/kernels/gb10-qwen4-lowbit)의 제안 정책을 포함합니다. 이후에 제안 방식을 추가로 바꾸면 토큰이 같아도 통계가 바뀔 수 있습니다.
 
+같은 `opts`에 `--draft-ko-prefix 65536`을 추가하면 [D의 72,480행](../../reports/qwen4-gb10/draft-vocab.md#추가-비교에서-72480행을-쓴-결과)을 사용합니다. 한국어 토큰 등을 추가로 남겨 실제 행 수가 옵션 값보다 큽니다. 이 설정은 위 두 문장용 검사기와 별도로 `compact_mtp_check.py --large-prefix`로 450문항을 검산했습니다.
+
 ## 전체 실험 재현
 
 각자 다른 기록 디렉터리를 만듭니다. 아래는 두 번째 장비의 예입니다. 한 장비에 한 프로세스만 실행합니다. 원본 체크포인트 이외에 약 41GB의 임시 n-gram 파일과 참조 점수를 둘 공간이 필요합니다. `--cache`를 쓰면 프로필마다 변환 파일만큼 공간을 더 사용합니다.
