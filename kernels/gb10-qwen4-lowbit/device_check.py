@@ -1034,6 +1034,46 @@ def delta_cases(low, context, index):
         rows.project(tensor(n, 2048))
 
 
+def mapped_cases(low, context, index):
+    # Exercise identical pointer arithmetic under the sanitizers using a
+    # fully initialized device allocation. File-backed ATS is tested separately.
+    functions = low.front._functions(context, index)[1]
+    height = 1_250_028
+    x = torch.zeros((height, 128), dtype=torch.int16, device="cuda")
+    x[0].fill_(-32768)
+    x[height // 2].fill_(-1)
+    x[-1].fill_(32123)
+    ptr = torch.full((128,), x.data_ptr(), device="cuda", dtype=torch.int64)
+    ids = torch.tensor(
+        [
+            -(1 << 63),
+            -1,
+            0,
+            height // 2,
+            height - 1,
+            127 * height,
+            128 * height - 1,
+            128 * height,
+            1 << 32,
+            (1 << 63) - 1,
+            1,
+        ],
+        dtype=torch.int64,
+        device="cuda",
+    )
+    y = torch.empty((ids.numel(), 128), device="cuda", dtype=torch.int16)
+    low.front._launch(
+        functions["zero_copy_grams"], 3, 128, ids, ptr, y, control=ids.numel()
+    )
+    expected = torch.tensor(
+        [0, 0, -32768, -1, 32123, -32768, 32123, 0, 0, 0, 0],
+        dtype=torch.int16,
+        device="cuda",
+    )
+    if not torch.equal(expected[:, None].expand_as(y), y):
+        raise RuntimeError("Incorrect mapped n-gram addressing")
+
+
 def ple_cases(low, context, index):
     ple = importlib.import_module(low.__name__ + ".ple")
     b = (*low.front._functions(context, index), low.front._launch)
@@ -1159,6 +1199,7 @@ def main():
     projections(low, context, index)
     mixer_cases(low, context, index)
     ple_cases(low, context, index)
+    mapped_cases(low, context, index)
     delta_cases(low, context, index)
     binding = (*low.front._functions(context, index), low.front._launch)
     low.front.residual_norm._run(

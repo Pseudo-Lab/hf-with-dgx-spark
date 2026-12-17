@@ -134,13 +134,19 @@ def load_microscale(root, *, bits=4, lookup=True, rust_table=True):
     )
 
 
-def load_lossless(root, *, dense="all", rust_pack=False, direct_read=None):
+def load_lossless(
+    root, *, dense="all", rust_pack=False, direct_read=None, mapped_grams=False
+):
     """Preserve BF16 bits in experts, PLE and selected projections.
 
     rust_pack uses a CUDA Rust encoder for the same portable layout.
     direct_read="mmap" or "pread" asks safetensors to stage a CUDA tensor
     through its own pinned host buffer, skipping the extra CPU clone.
+    mapped_grams keeps the original BF16 n-gram files mapped for the life
+    of a GB10 worker. The checkpoint must remain immutable until exit.
     """
+    if type(mapped_grams) is not bool:
+        raise ValueError("Use a boolean mapped_grams")
     if type(rust_pack) is not bool or (
         direct_read is not None
         and (type(direct_read) is not str or direct_read not in ("mmap", "pread"))
@@ -157,6 +163,7 @@ def load_lossless(root, *, dense="all", rust_pack=False, direct_read=None):
         exact=True,
         rust_pack=rust_pack,
         direct_read=direct_read,
+        map_grams=mapped_grams,
     )
 
 
@@ -237,6 +244,7 @@ def _load(
     exact=False,
     rust_pack=False,
     direct_read=None,
+    map_grams=False,
     weighted=False,
     coupled=False,
     trellis=False,
@@ -341,6 +349,12 @@ def _load(
         qualify_embedding(device, ple_bits)
     model = _blank(root, device)
     reader = _Shards(root)
+    if map_grams:
+        from . import mapped_grams
+
+        if not exact or map_grams is not True:
+            raise ValueError("Mapped n-grams require the lossless profile")
+        mapped = mapped_grams.attach(reader, NGRAM, device)
 
     def read(name, shape, dtype):
         if direct_read is None:
@@ -444,7 +458,9 @@ def _load(
             name = f"{NGRAM}.shard_{i}.weight"
             yield fn(name, (block, 128), torch.bfloat16)
 
-    if exact:
+    if map_grams:
+        ple.ngram_embedding = mapped
+    elif exact:
         table = lossless.VerbatimEmbedding(ROWS, device)
         table.fill(shards(read), rust_pack=rust_pack)
         ple.ngram_embedding = table
