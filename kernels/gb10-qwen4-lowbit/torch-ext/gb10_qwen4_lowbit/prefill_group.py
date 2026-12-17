@@ -273,9 +273,16 @@ def packed(runner, prompts):
 
 def qualify(group):
     """Exercise varying lengths once. No user inputs or reference in production."""
+    from .exponent import Exponents
     from .stream import _check
 
     runner = group.runner
+    if any(
+        type(w) is not Exponents
+        for layer in runner.text.layers
+        for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+    ):
+        raise ValueError("Cross-prompt grouped prefill requires lossless Rust experts")
     seeds = [
         (torch.arange(n, device=runner.device) * 91 + j + 241).view(1, n)
         for j, n in enumerate((13, 67, 120, 139)[: group.width])

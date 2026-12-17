@@ -102,7 +102,7 @@ def span_check(source, verified, width, start, budget, *, wide=False):
     raise ValueError("No valid prompt continuation")
 
 
-def events(row, method, prompt, actual, limit):
+def events(row, method, prompt, actual, limit, *, screened=True):
     ledger = row["events"]
     spans = row["spans"]
     if method not in ("lookup", "wide"):
@@ -111,7 +111,10 @@ def events(row, method, prompt, actual, limit):
             ledger, len(actual), limit, "mixer" if method == "answer" else method
         )
     if method in ("lookup", "answer", "wide"):
-        dash.panel_events(row, "mixer")
+        if screened:
+            dash.panel_events(row, "mixer")
+        else:
+            ev.check("wide_projected" not in row, "Screened compressed output")
     else:
         ev.check(
             not {"series_blocks", "wide_projected"}.intersection(row),
@@ -220,6 +223,12 @@ def audit(data, base, ctrl, *, git, expanded=False):
             and data["reference"] == ctrl["verified"],
             "Different build, proposal or reference",
         )
+    proofs(control, cases, data["inputs"])
+    timings(data, plan, control, cases, native=native)
+
+
+def proofs(control, cases, prompts):
+    ev.check(control.keys() == cases.keys() == prompts.keys(), "Missing task evidence")
     for task, proof in control.items():
         ids = proof["ids"]
         n = proof["tokens"]
@@ -235,7 +244,10 @@ def audit(data, base, ctrl, *, git, expanded=False):
             and isinstance(proof["decoded"], str),
             "Incomplete text or output",
         )
-        ev.cache_size(proof["cache"], len(data["inputs"][task]) + n - 1)
+        ev.cache_size(proof["cache"], len(prompts[task]) + n - 1)
+
+
+def timings(data, plan, control, cases, *, native=False, screened=True):
     ev.check([run["method"] for run in data["runs"]] == list(plan), "Wrong crossover")
     seen = {}
     for index, run in enumerate(data["runs"]):
@@ -257,7 +269,12 @@ def audit(data, base, ctrl, *, git, expanded=False):
                 "Bad timing, response or cache",
             )
             events(
-                row, method, data["inputs"][task], native_row["ids"], cases[task].limit
+                row,
+                method,
+                data["inputs"][task],
+                native_row["ids"],
+                cases[task].limit,
+                screened=screened,
             )
             history = row["events"], row["spans"], row.get("series_blocks")
             ev.check(
