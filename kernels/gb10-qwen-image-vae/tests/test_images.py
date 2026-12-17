@@ -64,6 +64,29 @@ class ImageVAETest(unittest.TestCase):
                 setattr(self.vae, flag, False)
                 self.assertFalse(getattr(wrapped, flag))
 
+    @torch.inference_mode()
+    def test_custom_adapter(self):
+        class OtherAdapter(self.kernel.VAEAdapter):
+            def supports(self, operation, tensor):
+                return operation == "encode"
+
+        class OtherKernel:
+            @staticmethod
+            def encode_image(model, x, return_dict=True):
+                return model(x) + 1
+
+        model = torch.nn.Identity().eval()
+        with self.assertRaises(TypeError):
+            self.kernel.kernelize_vae(model, adapter=OtherAdapter)
+        with self.assertRaises(TypeError):
+            self.kernel.kernelize_vae(model, OtherKernel)
+        wrapped = self.kernel.kernelize_vae(model, OtherKernel, adapter=OtherAdapter)
+        x = torch.tensor([2.0])
+        torch.testing.assert_close(wrapped.encode(x), x + 1)
+        self.assertIs(self.kernel.kernelize_vae(wrapped), wrapped)
+        with self.assertRaises(ValueError):
+            self.kernel.kernelize_vae(wrapped, object())
+
     def test_adapter_copy(self):
         wrapped = self.kernel.kernelize_vae(self.vae)
         cloned = copy.deepcopy(wrapped)

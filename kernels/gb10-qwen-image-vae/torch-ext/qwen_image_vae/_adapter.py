@@ -6,7 +6,16 @@ from types import ModuleType
 import torch
 from torch import nn
 
-from . import _image
+_DEFAULTS = {}
+
+
+def inference_enabled(vae):
+    return not (
+        vae.training
+        or getattr(vae, "use_tiling", False)
+        or getattr(vae, "use_slicing", False)
+        or torch.is_autocast_enabled("cuda")
+    )
 
 
 class VAEAdapter(nn.Module):
@@ -48,7 +57,7 @@ class VAEAdapter(nn.Module):
         return (
             not torch.is_grad_enabled()
             and not hasattr(vae, "_hf_hook")
-            and _image.inference_enabled(vae)
+            and inference_enabled(vae)
             and self.supports(operation, tensor)
         )
 
@@ -69,29 +78,22 @@ class VAEAdapter(nn.Module):
         return self.original(*args, **kwargs)
 
 
-class QwenImageAdapter(VAEAdapter):
-    def supports(self, operation, tensor):
-        return _image.input_error(self.original, tensor, operation) is None
-
-    def forward(self, sample, sample_posterior=False, return_dict=True, generator=None):
-        if not self._can_run("encode", sample):
-            return self.original(sample, sample_posterior, return_dict, generator)
-        posterior = self.encode(sample).latent_dist
-        z = posterior.sample(generator=generator) if sample_posterior else posterior.mode()
-        return self.decode(z, return_dict=return_dict)
-
-
-def kernelize_vae(vae, kernel=_image, *, adapter=None):
-    """Wrap once. Additional architectures opt in with their own adapter class."""
+def kernelize_vae(vae, kernel=None, *, adapter=None):
+    """Use the model's registered defaults or supply a matching kernel and adapter."""
     if isinstance(vae, VAEAdapter):
-        if kernel is vae.kernel and (adapter is None or type(vae) is adapter):
+        if (kernel is None or kernel is vae.kernel) and (adapter is None or type(vae) is adapter):
             return vae
         raise ValueError("Pass the original VAE to change the kernel or adapter")
-    if adapter is None:
-        from diffusers import AutoencoderKLQwenImage
-        if type(vae) is not AutoencoderKLQwenImage:
-            raise TypeError("Provide an adapter for this VAE")
-        adapter = QwenImageAdapter
+
+    if kernel is None or adapter is None:
+        defaults = _DEFAULTS.get(type(vae))
+        if defaults is None:
+            raise TypeError("Provide both a kernel and an adapter for this VAE")
+        default_kernel, default_adapter = defaults
+        if kernel is None:
+            kernel = default_kernel
+        if adapter is None:
+            adapter = default_adapter
     return adapter(vae, kernel)
 
 

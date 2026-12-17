@@ -11,15 +11,7 @@ from diffusers.models.autoencoders.vae import DecoderOutput, DiagonalGaussianDis
 from diffusers.models.modeling_outputs import AutoencoderKLOutput
 
 from . import _kernels
-
-
-def inference_enabled(vae):
-    return not (
-        vae.training
-        or getattr(vae, "use_tiling", False)
-        or getattr(vae, "use_slicing", False)
-        or torch.is_autocast_enabled("cuda")
-    )
+from ._adapter import VAEAdapter, inference_enabled
 
 
 def input_error(vae, x, operation):
@@ -178,3 +170,15 @@ def decode_image(vae, latents, return_dict=True):
     x = _decode_spatial(vae, latents)
     out = x.clamp(-1, 1)
     return DecoderOutput(sample=out) if return_dict else (out,)
+
+
+class QwenImageAdapter(VAEAdapter):
+    def supports(self, operation, tensor):
+        return input_error(self.original, tensor, operation) is None
+
+    def forward(self, sample, sample_posterior=False, return_dict=True, generator=None):
+        if not self._can_run("encode", sample):
+            return self.original(sample, sample_posterior, return_dict, generator)
+        posterior = self.encode(sample).latent_dist
+        z = posterior.sample(generator=generator) if sample_posterior else posterior.mode()
+        return self.decode(z, return_dict=return_dict)
