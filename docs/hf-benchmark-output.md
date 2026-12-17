@@ -159,7 +159,7 @@ python3 -BES docs/check_hf_output_records.py --checkout "$HF_SRC"
 
 ### XPU 관련 변경이 추가된 개발판
 
-[9f1bae5](https://github.com/huggingface/kernels/tree/9f1bae569e546733c50e822c883962b1c8e71ba3)의 원본에서 [이슈 초안의 예제](hf-benchmark-issue.md)를 그대로 실행했다. CPU와 GB10에서 모두 출력 버퍼를 공유한 오답이 통과했다. [출력 보존 변경만 적용](benchmark-snapshot.diff)한 사본에서는 두 오답을 검출하고 정답을 통과시켰다. 그 사본의 CPU 벤치마크 테스트 36개도 통과했다. 여러 변경을 조합한 [별도 빌드](hf-patches.md)와 구별해 검사했다.
+[9f1bae5](https://github.com/huggingface/kernels/tree/9f1bae569e546733c50e822c883962b1c8e71ba3)와 [0727dcb](https://github.com/huggingface/kernels/tree/0727dcb904951f6f736bb5aea66dc2dbdd69af29)의 원본에서 [이슈 초안의 예제](hf-benchmark-issue.md)를 그대로 실행했다. CPU와 GB10에서 모두 출력 버퍼를 공유한 오답이 통과했다. [출력 보존 변경만 적용](benchmark-snapshot.diff)한 사본에서는 두 오답을 검출하고 정답을 통과시켰다. 두 버전에서 각각 그 사본의 CPU 벤치마크 테스트 36개도 통과했다. 여러 변경을 조합한 [별도 빌드](hf-patches.md)와 구별해 검사했다.
 
 ## 유지보수자에게 보낼 이슈 초안
 

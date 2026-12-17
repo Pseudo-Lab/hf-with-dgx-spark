@@ -29,10 +29,13 @@
 | [34d890f](https://github.com/huggingface/kernels/tree/34d890fc3738c1c09389ac7e5efda1028fea4cb8) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
 | [9bdc15b](https://github.com/huggingface/kernels/tree/9bdc15b8d2241274351e3ee71bf079146cea993c) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
 | [9f1bae5](https://github.com/huggingface/kernels/tree/9f1bae569e546733c50e822c883962b1c8e71ba3) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
+| [0727dcb](https://github.com/huggingface/kernels/tree/0727dcb904951f6f736bb5aea66dc2dbdd69af29) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
 
 표의 테스트 수는 각 환경에서 선택해 통과한 범위다. 앞의 두 개발판은 [CI 변경](https://github.com/huggingface/kernels/commit/34d890fc3738c1c09389ac7e5efda1028fea4cb8)을 사이에 두고 대상 27개 파일의 입력과 출력이 모두 같았다. [캐시 누락과 요청 제한을 처리하는 #1114](https://github.com/huggingface/kernels/pull/1114)가 반영된 9bdc15b에서도 대상 27개 파일은 동일했다. 이 버전에서는 수정안을 적용하지 않은 별도 빌드로 [Qwen 4 전체 모델의 복귀와 재시도](hf-offline-fallback.md)도 확인했다. 0.19.1에서는 개발판의 [Hub 벤치마크 읽기](hf-benchmark-reader.md)와 SDK 이름 변경을 빼고 기존 TVM 링크 템플릿에 맞춘 [별도 패치](kernel-builder-tvm-link-stable.diff)를 사용했다. 아키텍처 키는 두 철자를 모두 허용하는 [호환 별칭](torch-noarch-aliases.diff)을 선택했다. [문서만 수정하는 방법](torch-noarch-spelling.diff)은 이 조합에서 제외했다.
 
 [XPU 마이너 버전 처리](https://github.com/huggingface/kernels/pull/1111)와 [Windows용 XPU 빌드 변경](https://github.com/huggingface/kernels/pull/1106)이 포함된 9f1bae5는 패키지 선택 코드와 TVM 빌드 템플릿이 달라졌다. 같은 13개 수정안을 그대로 적용하고, 달라진 원본과 적용 결과를 각각 별도 해시로 검증했다. 표는 GB10과 AArch64 Linux에서 실행한 테스트다. 실제 XPU와 Windows 실행은 이 범위에 포함되지 않는다.
+
+[모듈별 로깅 변경](https://github.com/huggingface/kernels/pull/1117)이 들어간 0727dcb에서는 레이어, 잠금 및 변형 선택 코드와 레이어 테스트가 달라졌다. 수정안 13개가 다루는 27개 파일의 입력·결과 해시는 9f1bae5와 같았다. 양쪽 모두 원본과 출력 보존 패치만 적용한 별도 클라이언트로 [같은 버퍼를 다시 쓰는 경우](hf-benchmark-output.md#xpu-관련-변경이-추가된-개발판)를 비교했다.
 
 - [CPU와 GB10의 비트 검사](check_hf_bitwise.py)는 BF16의 가능한 65,536개 표현을 한 배열에 넣었다. 전치와 저장소 오프셋이 달라도 복사본이 같았고 31개 위치에서 16개 비트 중 하나만 뒤집은 496건은 모두 검출했다. 65,536개 전체에서 각 비트를 한꺼번에 뒤집은 16개 배열도 거부했다. 모양·자료형이 다른 입력과 부호가 다른 0을 검출했다.
 - [설치 검사기](check_hf_target.py)에서 [네 개의 고정 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/eaeb59450b7e1a0546691f51b7f6f78942d91179/kernels)를 로컬 전송 계층에 둔 결과가 단독 패치 때와 일치했다. 대상 GPU의 계산 능력 12.1을 지정하면 본문 9,085,850바이트를 허용했다. 계산 능력 12.0으로 잠금 파일을 지정한 CLI는 첫 메타데이터 1,103바이트만 읽고 중단했다. RTX나 다른 GPU에서 실행한 수치로 해석할 수 없다.
@@ -41,7 +44,7 @@
 
 ## 원본 체크아웃을 유지하면서 재현하기
 
-첫 두 명령에는 Python 표준 라이브러리만 필요하다. 마지막 명령에서 `HF_SRC`는 위 다섯 버전 중 하나를 가리키는 로컬 Git 체크아웃이다. `--checkout`을 여러 번 지정할 수 있다.
+첫 두 명령에는 Python 표준 라이브러리만 필요하다. 마지막 명령에서 `HF_SRC`는 위 여섯 버전 중 하나를 가리키는 로컬 Git 체크아웃이다. `--checkout`을 여러 번 지정할 수 있다.
 
 ```bash
 python3 -BES docs/check_hf_patches.py --show-order
