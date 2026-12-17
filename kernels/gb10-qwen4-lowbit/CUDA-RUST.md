@@ -152,6 +152,16 @@ python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --capacity 4096 \
     --rust-striped-k --jsonl '긴 문서를 읽고 요지를 정리하는 순서를 설명해 줘.'
 ```
 
+### 선형 어텐션의 두 계수를 함께 계산하려면
+
+스트림 엔진에서 `--rust-delta`를 켜면 Gated DeltaNet 30개 층의 A·B 투영을 한 커널에서 실행합니다. 가중치 사본 7.5 MiB를 준비한 뒤 각 위치의 FP32 연산 순서를 지킵니다. [측정한 네 입력](../../reports/qwen4-gb10/delta.md)에서 디코딩 변화는 +0.35~2.09%였습니다.
+
+```bash
+python generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --rust-ple --rust-delta \
+    --suffix-127 --expert-tile 32 --rust-screen --attn-tile 32 --rust-mixer \
+    --jsonl '소장 도서 목록을 번호와 제목 순으로 정리하는 방법을 알려 줘.'
+```
+
 ### 단일 요청에서 PLE 계산을 묶으려면
 
 `--rust-ple`는 검증 중인 최대 16개 위치에 대해 한 번에 어휘 조합을 찾고 시간 방향의 합성곱을 실행합니다. `--suffix-127`처럼 더 긴 제안은 16개 위치씩 차례로 진행합니다. 이전 토큰 두 개와 합성곱 상태 아홉 개는 매 위치까지의 복구 지점을 따로 보관합니다. [계산 순서와 속도](../../reports/qwen4-gb10/ple.md)를 확인할 수 있습니다.

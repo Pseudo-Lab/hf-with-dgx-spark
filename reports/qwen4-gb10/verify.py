@@ -233,6 +233,7 @@ CHECKS = (
     (LOWBIT, "fla_factors_check.py", "--git"),
     (LOWBIT, "fla_chart.py", None),
     (LOWBIT, "fla_witness.py", None, "--verify"),
+    (LOWBIT, "delta_check.py", "--git"),
 )
 
 

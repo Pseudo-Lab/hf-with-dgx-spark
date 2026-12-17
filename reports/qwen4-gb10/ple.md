@@ -65,3 +65,5 @@ python -BES ple_check.py "$PLE_RUN" --records "$R/lowbit" --git --write
 ```
 
 `--rust-ple`는 스트림 엔진의 단일 요청에서 선택한다. 모델을 바꾸거나 보정 문장을 추가로 요구하지 않는다.
+
+다음 [Gated DeltaNet의 두 투영](delta.md)에서는 이 PLE 경로를 고정하고 선형 어텐션의 계수 계산을 바꿨다.
