@@ -605,6 +605,28 @@ def prefix_ops(f, launch, quick):
             rows=1 if quick else 16,
         )
 
+    # Launch all rows for the paired-head permutation. The second tile
+    # is completely empty. Exercise all four individually missing panels
+    # and a single selected row among 32 as well.
+    for pattern in ("all", "mixed"):
+        if pattern == "mixed":
+            masks[0] = 0x00FF00FF
+            masks[0, 31::32] = 0x00000100
+            masks[1] = 0
+            masks[2] = -16711936
+        launch(
+            f["attend_sparse"],
+            n // 32,
+            128,
+            q,
+            k,
+            v,
+            masks,
+            output(n, 16, 256),
+            rows=16,
+        )
+    masks.fill_(-1)
+
     # Match 128-key boundaries from the exact packed word counts. Also
     # enter the atomic path and test a suffix with a live final tile.
     for other in (q, tensor(16, n, 256)):

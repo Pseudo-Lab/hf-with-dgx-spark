@@ -137,7 +137,7 @@ pub unsafe extern "ptx-kernel" fn attend(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<false>(query, key, value, mask, out, 0)
+    compute::<false, false>(query, key, value, mask, out, 0)
 }
 
 /// Same interface as attend. Stage a warp's four keys together and
@@ -151,7 +151,21 @@ pub unsafe extern "ptx-kernel" fn attend_prefetch(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<true>(query, key, value, mask, out, 0)
+    compute::<true, false>(query, key, value, mask, out, 0)
+}
+
+/// Full prefill with a shared 4-word map of selected value panels.
+/// As with attend_prefetch, each of the 16 grid rows must be launched.
+/// All inputs, particularly V, must pass the finite range check.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_sparse(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    compute::<true, true>(query, key, value, mask, out, 0)
 }
 
 /// Run only the suffix. All memory addresses and the final rounding
@@ -167,11 +181,11 @@ pub unsafe extern "ptx-kernel" fn attend_tail(
     out: *mut u32,
     start: u64,
 ) {
-    compute::<false>(query, key, value, mask, out, start as u32)
+    compute::<false, false>(query, key, value, mask, out, start as u32)
 }
 
 #[inline(always)]
-unsafe fn compute<const PIPE: bool>(
+unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
     query: *const u32,
     key: *const u32,
     value: *const u32,
@@ -180,7 +194,11 @@ unsafe fn compute<const PIPE: bool>(
     start: u32,
 ) {
     let base: u32;
-    asm!("{{.shared .align 16 .b8 scratch[25600];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
+    if SPARSE {
+        asm!("{{.shared .align 16 .b8 scratch[25616];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
+    } else {
+        asm!("{{.shared .align 16 .b8 scratch[25600];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
+    }
     let tid = _thread_idx_x();
     let w = tid / 32;
     let t = tid % 32;
@@ -188,9 +206,17 @@ unsafe fn compute<const PIPE: bool>(
     let u = t / 4;
     let m = H as u32 * 16;
     let bx = _block_idx_x();
+    let h = _block_idx_y();
+    // Adjacent blocks process two heads sharing the same mask and KV.
+    // Flatten each pair of rows and unfold it in the opposite order.
+    let (bx, h) = if SPARSE {
+        let id = bx + (h & 1) * _grid_dim_x();
+        (id / 2, (h & !1) | (id & 1))
+    } else {
+        (bx, h)
+    };
     let n = start + _grid_dim_x() * m;
     let row0 = start + bx * m;
-    let h = _block_idx_y();
     let g = h / 8;
     // Scratch holds 32x128 BF16 probabilities, four maxima and
     // four partial sums per row, and 32x256 resident BF16 queries.
@@ -220,18 +246,40 @@ unsafe fn compute<const PIPE: bool>(
         let mut z = [[[0.0f32; 4]; 4]; H];
         // One warp covers 32 keys across all 32 query rows. A zero
         // mask in every lane makes each of its attention logits -inf.
-        // Skip QK only. Keep all reductions and PV updates in place.
+        // Each warp sees the same 32 complete mask words. Only the
+        // byte used to select this warp's 32 keys is warp-specific.
+        let mut whole = 0u32;
         let mut chosen = 0u32;
         let mut groups = [[0u32; 2]; H];
         if PIPE {
             e2!(a, {
                 e2!(r, {
                     let row = row0 + (a as u32 * 2 + r as u32) * 8 + u;
-                    let word = *mask.add((i * n + row) as usize) >> (w * 8);
+                    let raw = *mask.add((i * n + row) as usize);
+                    whole |= raw;
+                    let word = raw >> (w * 8);
                     groups[a][r] = word;
                     chosen |= word;
                 });
             });
+        }
+        // Uniform across the CTA even for partial query tiles. Skipping
+        // both barriers is safe only for a completely empty tile. Keep
+        // the first and last epilogues, and the intermediate FMA's +0.
+        if SPARSE && i > 0 && i + 1 < n / 128 && !any_group(whole) {
+            e2!(a, {
+                e8!(j, {
+                    e4!(c, {
+                        prior[a][j][c] += 0.0;
+                    });
+                });
+            });
+            i += 1;
+            continue;
+        }
+        let selected = PIPE && any_group(chosen & 255);
+        if SPARSE && t == 0 {
+            st(base + 25600 + w * 4, selected as u32);
         }
         if !PIPE {
             for step in 0..8 {
@@ -252,7 +300,7 @@ unsafe fn compute<const PIPE: bool>(
                     });
                 });
             }
-        } else if any_group(chosen & 255) {
+        } else if selected {
             // Each product still advances in K=8 steps. Reading the
             // four key fragments first exposes independent memory loads.
             e8!(panel, {
@@ -310,6 +358,9 @@ unsafe fn compute<const PIPE: bool>(
         // Within each warp: eight probabilities per lane, then
         // neighboring lanes, then pairs of lanes. Reduce the four
         // warp contributions sequentially onto the previous mass.
+        // The first barrier published the four flags. Load before the
+        // second barrier so the next iteration can overwrite them.
+        let active = if SPARSE { lv(base + 25600) } else { [1; 4] };
         let mut ratios = [[0.0f32; 2]; H];
         e2!(a, {
             e2!(r, {
@@ -392,7 +443,18 @@ unsafe fn compute<const PIPE: bool>(
         }
         if PIPE {
             e4!(panel, {
-                accumulate!(panel as u32);
+                if active[panel] != 0 {
+                    accumulate!(panel as u32);
+                } else {
+                    // A zero product maps a -0 accumulator to +0 on GB10.
+                    // A single empty MMA retains that transition. Repeating
+                    // it for the other three K=8 slices is idempotent.
+                    e8!(j, {
+                        e2!(a, {
+                            term[a][j] = mma8(0, 0, 0, term[a][j]);
+                        });
+                    });
+                }
             });
         } else {
             for step in 0..4 {

@@ -53,16 +53,18 @@ _pipelined = ContextVar("gb10_pipelined_qsa", default=None)
 
 
 @contextmanager
-def pipelined_qsa(enabled=True):
+def pipelined_qsa(enabled=True, *, skip_empty=False):
     """Try pipelined Q/K/V reads on full GB10 prefill attention launches.
 
     The returned counter records only actual pipeline dispatches. Suffix
     launches following prefix reuse keep their original short path.
+    With skip_empty, omit fully masked value panels and interior tiles.
     """
-    if type(enabled) is not bool:
-        raise TypeError("Pass a boolean to pipelined_qsa")
+    if type(enabled) is not bool or type(skip_empty) is not bool:
+        raise TypeError("Pass boolean switches to pipelined_qsa")
     calls = Counter()
-    mark = _pipelined.set(calls if enabled else None)
+    name = "attend_sparse" if skip_empty else "attend_prefetch"
+    mark = _pipelined.set((calls, name) if enabled else None)
     try:
         yield calls
     finally:
@@ -72,12 +74,15 @@ def pipelined_qsa(enabled=True):
 def _full(fn, x):
     # Caller already checked dtype, layout, SDPA backend, causal membership
     # and the base Rust kernel. A separate bit check gates this specialization.
-    calls = _pipelined.get()
-    if calls is not None and qualified("attend_prefetch", x.device):
+    request = _pipelined.get()
+    if request is None:
+        return fn
+    calls, name = request
+    if qualified(name, x.device):
         fns = membership._loaded(x.device)
-        if fns is not None:
-            calls["attend_prefetch"] += 1
-            return fns["attend_prefetch"]
+        if fns is not None and name in fns:
+            calls[name] += 1
+            return fns[name]
     return fn
 
 
@@ -313,6 +318,11 @@ def check(name, device, generator):
             # rounded BF16 zeros still allowed in the last live tile.
             v[..., ::2] *= 2.0**-132
             v[..., 1::2] *= 2.0**-126
+        if name == "attend_sparse":
+            # Exercise empty interior tiles, a masked 32-key panel,
+            # and both possible signs of a zero in the epilogue.
+            bits[:, 1::3] = 0
+            bits[:, ::3] &= 0x00FF00FF
         mask = membership.Membership(bits)
         ref = passage.prefill(q, k, v, mask)
         if not same(ref, _attend(fn, q, k, v, bits)):

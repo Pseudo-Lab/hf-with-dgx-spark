@@ -41,7 +41,7 @@ def _check(name, device, batch):
         from . import anchor
 
         return anchor.check(device, generator)
-    if name in {"attend", "attend_prefetch", "equations", "solve"}:
+    if name in {"attend", "attend_prefetch", "attend_sparse", "equations", "solve"}:
         from . import prompt
 
         return prompt.check(name, device, generator)
