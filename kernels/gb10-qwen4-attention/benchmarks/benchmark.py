@@ -479,3 +479,98 @@ class Qwen4SparsePrefill(Benchmark):
     verify_blocks_prefetch = reference
     benchmark_blocks_sparse = invoke
     verify_blocks_sparse = reference
+
+
+class Qwen4DeltaRestore(Benchmark):
+    """Materialize BF16 DeltaNet outputs from compressed or verbatim storage.
+
+    Synthetic active prefixes have the real width and 64-row alignment.
+    The verification interface exposes int16 views to retain NaN payloads
+    and distinguish signed zeros even on older benchmark CLIs.
+    """
+
+    seed = 433
+    bitwise_verification = True
+    cuda_graph = True
+
+    @staticmethod
+    def inputs(device, rows, spacing):
+        # For each sign, exercise all 2048 values in 0x3500..0x3cff.
+        i = torch.arange(4096, dtype=torch.int32, device=device)
+        line = 0x3500 + (i & 2047) - ((i >> 11) << 15)
+        data = line.short().repeat(rows, 1)
+        if spacing is None:
+            data.view(-1)[:65536] = torch.arange(65536, device=device).short()
+        elif spacing:
+            data[:, ::spacing] = -32768  # out-of-range negative zero
+        return data
+
+    @staticmethod
+    def compare(out, ref):
+        if (
+            out.dtype != torch.int16
+            or ref.dtype != torch.int16
+            or out.shape != ref.shape
+            or not torch.equal(out, ref)
+        ):
+            raise RuntimeError("DeltaNet restore bit mismatch")
+
+    @torch.inference_mode()
+    def prepare(self, rows, spacing):
+        mod = importlib.import_module(self.kernel.__name__ + ".checkpoint")
+        self.raw = self.inputs(self.device, rows, spacing)
+        self.fns = mod.membership._loaded(self.raw.device)
+        if self.fns is None:
+            raise RuntimeError("GB10 checkpoint kernels unavailable")
+        self.packed = mod.encode(self.fns, self.raw.view(torch.bfloat16), 53)
+        count = (
+            65536 - 4096
+            if spacing is None
+            else self.raw.numel() // spacing
+            if spacing
+            else 0
+        )
+        if self.packed is None or self.packed.side.numel() != count:
+            raise RuntimeError("Unexpected DeltaNet exception count")
+        self.restore = mod.restore
+        self.out = torch.empty_like(self.raw)
+        self.ref = torch.empty_like(self.raw)
+        self.params = {
+            "rows": rows,
+            "width": 4096,
+            "exception_stride": -1 if spacing is None else spacing,
+            "exception_count": count,
+            "raw_bytes": self.raw.nbytes,
+            "packed_bytes": self.packed.nbytes,
+            "bits_sha256": Qwen4SparsePrefill.digest(self.raw),
+        }
+        self.invoke()
+        self.compare(self.out, self.reference())
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.restore(self.fns, self.packed, self.out.view(torch.bfloat16))
+
+    @torch.inference_mode()
+    def reference(self):
+        return self.ref.copy_(self.raw)
+
+    def setup_all_bits(self):
+        self.prepare(512, None)
+
+    def setup_limit(self):
+        self.prepare(512, 32)
+
+    def setup_medium(self):
+        self.prepare(7872, 256)
+
+    def setup_dense(self):
+        self.prepare(30400, 0)
+
+    def setup_exceptions(self):
+        self.prepare(30400, 256)
+
+    benchmark_all_bits = benchmark_limit = benchmark_medium = invoke
+    benchmark_dense = benchmark_exceptions = invoke
+    verify_all_bits = verify_limit = verify_medium = reference
+    verify_dense = verify_exceptions = reference
