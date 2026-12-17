@@ -278,6 +278,7 @@ CHECKS = (
     (LOWBIT, "packed_warp_check.py", "--git"),
     (LOWBIT, "bloomery_cross.py", "--git"),
     (LOWBIT, "paired_axes.py", "--git"),
+    (LOWBIT, "context_trials.py", None),
 )
 
 
