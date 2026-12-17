@@ -17,6 +17,7 @@ class Patches(unittest.TestCase):
             (h.MERGED, 13, 27),
             (h.XPU, 13, 27),
             (h.LOGGING, 13, 27),
+            (h.CARDS, 13, 27),
         ):
             plan = h.plan(revision)
             self.assertEqual(len(set(plan)), count)
@@ -54,9 +55,11 @@ class Patches(unittest.TestCase):
     def test_settings_and_template_hashes_are_pinned_together(self):
         self.assertEqual(h.plan(h.XPU), h.plan(h.MERGED))
         self.assertEqual(h.plan(h.LOGGING), h.plan(h.XPU))
+        self.assertEqual(h.plan(h.CARDS), h.plan(h.LOGGING))
         for rev, old, new in (
             (h.XPU, "dev", "xpu"),
             (h.LOGGING, "dev", "xpu"),
+            (h.CARDS, "dev", "xpu"),
             (h.MERGED, "xpu", "dev"),
         ):
             with (

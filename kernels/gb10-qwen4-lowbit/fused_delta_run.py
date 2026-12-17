@@ -105,10 +105,20 @@ def measure(runner, att, key, stream, expected, save):
             "Changed GDN layers",
         )
         p = att.integration.prefill
+        # The one-time qualification also calls _prepare on a 257-token
+        # synthetic sample. Complete it before counting model layers.
+        ev.check(
+            att.fused.qualified(att.fused._NAME, x.device),
+            "Fused preparation failed its device check",
+        )
         invoke = p._prepare
         seen = []
 
         def observe(*args, **kwargs):
+            ev.check(
+                len(seen) < len(layers) and args[0].size(1) == n,
+                "Unexpected DeltaNet preparation during layer observation",
+            )
             layer = layers[len(seen)]
             seen.append(layer)
             if layer in check.LAYERS:

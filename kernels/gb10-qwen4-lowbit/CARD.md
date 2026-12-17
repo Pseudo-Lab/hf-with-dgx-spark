@@ -143,9 +143,15 @@ index bounds the scores of possible winners. Surviving vocabulary rows
 are scored with the original weights. Use the full-logit path when you
 need scores for all tokens.
 
-The synthetic HF workloads also run without a model snapshot. From the
-source package directory, run
-`HF_HUB_OFFLINE=1 kernels benchmark ./build --warmup 5 --iterations 25`.
+Install the benchmark extra in the GB10 environment used for the build.
+From the local kernel source directory, run the following commands after
+building the package. These synthetic tests require no model weights.
+
+```bash
+python -m pip install "kernels[benchmark]==0.19.1"
+HF_HUB_OFFLINE=1 kernels benchmark ./build --warmup 5 --iterations 25
+```
+
 The setup checks both tied maxima and the two EOS choices. It compares
 the raw BF16 bits of retained scores before timing.
 

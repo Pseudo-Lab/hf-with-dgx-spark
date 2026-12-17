@@ -57,8 +57,27 @@ def rounding(device):
     print(f"{device} 15 FP32 comparisons / {changed} differences / OK")
 
 
+def singleton_tags(device):
+    # The three slices below are the literal tags of 2, 3 and 4 blocks.
+    # A length-one int32 slice can be contiguous while retaining stride 3.
+    checked = 0
+    for blocks in (2, 3, 4):
+        storage = torch.arange(blocks, device=device, dtype=torch.int32)
+        storage[1] = -1
+        tag = storage[1::3]
+        ref = torch.tensor([-1], device=device, dtype=torch.int32)
+        check(tag.is_contiguous() and tag.stride() == (3,), "Wrong literal tag view")
+        check(exact(tag, ref) and exact(ref, tag), "Strided singleton tag")
+        for bit in range(32):
+            changed = ref.bitwise_xor(1 << bit if bit != 31 else -(1 << 31))
+            check(not exact(tag, changed), ("Wrong literal tag", blocks, bit))
+            checked += 1
+    print(f"{device} 3 singleton tags / {checked} int32 single-bit changes / OK")
+
+
 def run(device):
     rounding(device)
+    singleton_tags(device)
     bits = torch.arange(-32768, 32768, dtype=torch.int32, device=device).to(torch.int16)
     flat = bits.view(torch.bfloat16)
     transposed = flat.view(256, 256).T

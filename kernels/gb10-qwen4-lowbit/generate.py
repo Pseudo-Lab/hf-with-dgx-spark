@@ -1155,7 +1155,7 @@ def main():
         default=[],
         type=int,
         metavar="N",
-        help="Prepare a reusable CUDA graph for exactly N input IDs, 13 through 2048. Repeat for other lengths. Single request, with Rust experts or Rust W3.",
+        help="Prepare a reusable CUDA graph for exactly N input IDs, 13 through 2048. Repeat for other lengths. Single stream with lossless, cyclic, P4 or compatible mixed device expert jobs.",
     )
     parser.add_argument(
         "--retain-prefill",
