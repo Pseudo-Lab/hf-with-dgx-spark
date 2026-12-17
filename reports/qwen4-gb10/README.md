@@ -36,6 +36,8 @@
 
 > **다중 토큰 검증** · [초안을 7개에서 15개까지 늘린 결과](draft-horizon.md) · [GB10 어텐션과 전문가 커널 비교](operators.md) · [재현 절차](../../kernels/gb10-qwen4-lowbit/STREAM.md)
 
+> [가중치 분산과 스펙트럼으로 보정 문장 없이 3·4비트 배분하기](spectral.md)
+>
 > **전체 모델 실험** · [보정 문장 없이 전체 평균 3.965916비트로 313/450](blend4.md) · [혼합 3종의 50슬롯 속도와 지연](blend-queue.md) · [P4의 입력 표를 손실 없이 압축한 3.998563비트 설계](compact-embeddings.md) · [P4 최초 변환 190.39 → 49.06초](packing.md) · [W3·P4의 첫 토큰 대기](packed-prefill.md) · [별도 배율 저장 없이 4비트 전문가를 만든 결과](microscale.md) · [450문항에서 W3와 H16을 외부 5개 구성과 대조](h16-answers.md) · [W3 전문가 구현의 속도와 비트 비교](w3-mma.md) · [보정 뒤 W3 코드를 바꾼 결과](h16-recode.md) · [3.75비트 배분과 전체 추론](h16-allocation.md) · [H16 전문가의 CUDA Rust 교차 측정](h16-mma.md) · [H16 부호 표의 전체 모델 비용](h16-table.md) · [보정 문장 없는 H16과 W3의 품질·속도](parity-model.md) · [재보정과 답변 변화](h16-refit.md#전체-모델에서-다시-고른-결과) · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [2·3비트에서 가능한 순환 경로 탐색](ring-trellis.md#실제-전문가에서-추가-탐색으로-줄어든-오차) · [CUDA Rust로 2·3비트 압축 단축](ring-pairs.md#실제-40개-층에서-확인한-속도와-비트-일치) · [순환 코드의 오차를 24개 부호로 보정](residual.md#실제-전문가-행렬-80개의-오차) · [32개 보정 부호를 22비트에 저장](parity.md#패리티-보정의-실측-결과) · [비트 예산과 40개 층의 검증 계획](ring-fit3.md) · [공개 구현과 비교](community.md) · [선형·희소 어텐션과 MoE](attention.md)
 
 > **후속 실험** · [기준값 재계산을 없앤 GB10 커널](single.md)과 [이전 비트 검사 방식](exact.md)을 비교했다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.
