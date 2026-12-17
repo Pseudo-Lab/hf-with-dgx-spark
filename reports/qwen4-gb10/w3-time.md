@@ -2,7 +2,7 @@
 
 **한 위치씩 생성할 때 INT8 어텐션 투영 네 종류가 CUDA 디코딩 시간의 34.9~35.3%를 차지했다.** MTP7을 사용하면 25.5~26.4%다. 이 중 30개 선형 어텐션 층의 QKV와 Z를 함께 읽는 커널 하나가 각각 약 21%, 15%를 쓴다. 같은 W3 가중치에서 이 경로를 더 개선할 여지가 있는지 먼저 확인할 만하다.
 
-[측정 코드](../../kernels/gb10-qwen4-lowbit/w3_time.py) · [검증 코드](../../kernels/gb10-qwen4-lowbit/w3_time_check.py) · [심볼별 계측](gb10-01/w3-time/time.json) · [계산 결과](gb10-01/w3-time/summary.csv) · [BF16 분석](kernel-time.md)
+[측정 코드](../../kernels/gb10-qwen4-lowbit/w3_time.py) · [검증 코드](../../kernels/gb10-qwen4-lowbit/w3_time_check.py) · [심볼별 계측](gb10-01/w3-time/time.json) · [계산 결과](gb10-01/w3-time/summary.csv) · [BF16 분석](kernel-time.md) · [INT8 투영만 바꿔 본 결과](signed.md)
 
 ## 생성한 128토큰 중 첫 토큰 이후
 

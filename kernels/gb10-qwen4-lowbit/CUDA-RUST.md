@@ -241,6 +241,16 @@ python -Bu generate.py "$CKPT" --cached "$PRIVATE/ring-mid.safetensors" \
     --capacity 2048 --max-new-tokens 128 --jsonl "무지개는 왜 생기나요?"
 ```
 
+### INT8 어텐션 투영
+
+[같은 W3 모델의 INT8 투영을 16바이트씩 읽는 실험](../../reports/qwen4-gb10/signed.md)에서 검증한 조합입니다. 부호가 있는 8비트 가중치를 가진 100개 어텐션 행렬의 별도 배열을 보관하므로 1,056.25MiB가 더 필요합니다.
+
+```bash
+python -Bu generate.py "$CKPT" --cached "$PRIVATE/ring-mid.safetensors" \
+    --rust-int8 --rust-w3 --mtp-wide --rust-draft --mtp-bits 8 4 \
+    --retain-prefill --capacity 2048 --max-new-tokens 128 --jsonl "무지개는 왜 생기나요?"
+```
+
 ## 어떤 계산이 바뀌나
 
 | 코드 | 적용 조건과 작업 |

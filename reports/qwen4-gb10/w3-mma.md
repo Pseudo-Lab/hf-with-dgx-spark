@@ -57,4 +57,4 @@ python -BES h16_answers_check.py ring-mid --rust-w3 --out "$out" --git --write
 
 저장된 결과만 검사할 때는 `python -BES w3_check.py --git`과 `python -BES h16_answers_check.py ring-mid --rust-w3 --git`을 쓴다.
 
-[같은 W3 전체 모델에서 CUDA 커널별 시간을 측정했다.](w3-time.md)
+[같은 W3 전체 모델에서 CUDA 커널별 시간을 측정했다.](w3-time.md) [INT8 어텐션 투영을 함께 바꾼 결과](signed.md)도 비교한다.
