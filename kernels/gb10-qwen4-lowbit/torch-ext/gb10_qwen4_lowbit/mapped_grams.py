@@ -10,7 +10,10 @@ import atexit
 import ctypes
 import mmap
 import os
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
 from importlib.metadata import version
 from pathlib import Path
 from threading import Lock
@@ -25,6 +28,71 @@ TOTAL = HEIGHT * PARTS
 _BYTES = HEIGHT * 128 * 2
 _LOCK = Lock()
 _LIVE = None
+_HINTS = ContextVar("gb10_gram_hints", default=None)
+
+
+@contextmanager
+def prefetch_grams(enabled=True):
+    """Request batched read-ahead on large, eager mapped BF16 n-gram lookups.
+
+    Counts page requests accepted by the OS, not disk reads. On systems
+    without process_madvise the ordinary page touches still run.
+    """
+    if type(enabled) is not bool:
+        raise TypeError("Pass a boolean to prefetch_grams")
+    stats = Counter()
+    token = _HINTS.set(stats if enabled else None)
+    try:
+        yield stats
+    finally:
+        _HINTS.reset(token)
+
+
+@contextmanager
+def _reader(enabled):
+    # Only this process, only the duration of one lookup. Linux 6.13+
+    # can advise a vector of our own mapped ranges without extra privileges.
+    if not enabled or ctypes.sizeof(ctypes.c_void_p) != 8:
+        yield None
+        return
+    try:
+        fn = ctypes.CDLL(None).process_madvise
+        fn.argtypes = [
+            ctypes.c_int,
+            ctypes.c_void_p,
+            ctypes.c_size_t,
+            ctypes.c_int,
+            ctypes.c_uint,
+        ]
+        fn.restype = ctypes.c_ssize_t
+        pidfd = os.pidfd_open(os.getpid())
+    except (AttributeError, OSError):
+        yield None
+        return
+    try:
+        yield fn, pidfd
+    finally:
+        os.close(pidfd)
+
+
+def _advise(reader, part, offsets, page):
+    if reader is None:
+        return 0
+    fn, pidfd = reader
+    # offsets is a sorted CPU int64 vector for this verified file view.
+    # The first selected byte may lie inside an already mapped page.
+    # On AArch64 each iovec is two 64-bit words (base, byte count).
+    addresses = (offsets + part.data_ptr()).bitwise_and_(-page)
+    iov = torch.stack((addresses, torch.full_like(addresses, page)), dim=1)
+    accepted = 0
+    for v in iov.split(256):
+        done = fn(pidfd, v.data_ptr(), len(v), mmap.MADV_WILLNEED, 0)
+        if done <= 0:
+            break
+        accepted += done // page
+        if done != len(v) * page:
+            break
+    return accepted
 
 
 def _device(device):
@@ -148,13 +216,25 @@ def _prefault(ids, parts, page):
         part = parts[i]
         local = rows[bound[i] : bound[i + 1]] - i * HEIGHT
         ix = _offsets(local, part.data_ptr() % page, page)
+        count = _advise(reader, part, ix, page)
+        # Advice is asynchronous and may fail or be partial. Always
+        # resolve every page on the host before starting the GPU lookup.
         part.view(torch.uint8).view(-1).index_select(0, ix)
+        return ix.numel(), count
 
     tasks = [i for i in range(PARTS) if bound[i] < bound[i + 1]]
     if tasks:
-        with ThreadPoolExecutor(max_workers=min(12, len(tasks))) as pool:
-            for _ in pool.map(touch, tasks):
-                pass
+        stats = _HINTS.get()
+        with (
+            _reader(stats is not None) as reader,
+            ThreadPoolExecutor(max_workers=min(12, len(tasks))) as pool,
+        ):
+            for n, advised in pool.map(touch, tasks):
+                if stats is not None:
+                    stats["pages"] += n
+                    stats["advised"] += advised
+        if stats is not None:
+            stats["lookups"] += 1
 
 
 def _release(device, owner):

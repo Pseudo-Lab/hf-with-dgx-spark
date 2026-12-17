@@ -2,6 +2,7 @@
 
 import argparse
 import importlib
+from contextlib import nullcontext
 from pathlib import Path
 
 import torch
@@ -40,7 +41,7 @@ def memory():
 
 
 @torch.inference_mode()
-def run(a, *, spec=check):
+def run(a, *, spec=check, private=None, hints=None):
     r.setup()
     path = a.folder / f"{a.slot}.json"
     pending = path.with_suffix(".pending")
@@ -57,6 +58,8 @@ def run(a, *, spec=check):
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         cases=[],
     )
+    if hints is not None:
+        d.update(private=private, hints=hints)
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
@@ -84,10 +87,17 @@ def run(a, *, spec=check):
     d["prepared"] = memory()
     with api.decoder(model, att, rms=rms, **d["settings"]) as runner:
         for key in check.KEYS * 2:
-            with att.rust_scan() as calls:
+            with (
+                att.rust_scan() as calls,
+                api.prefetch_grams(hints)
+                if hints is not None
+                else nullcontext() as pages,
+            ):
                 if not d["cases"]:
                     t["start_ns"] = r.clock() - start
                 row = core.generate(runner, inputs[key], None, key)
+            if hints is not None:
+                row["pages"] = dict(pages)
             row.update(
                 input=check.old.scan.INPUTS[key],
                 calls=dict(calls),

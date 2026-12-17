@@ -6,6 +6,7 @@ from .dense import PackedLinear, interleave_, prepare_
 from .draft import load_mtp
 from .embeddings import compact_embeddings_
 from .loader import load_lossless, load_microscale, load_quantized
+from .mapped_grams import prefetch_grams
 from .model import bf16_prefill, interleave_h16_, quantize_
 from .packing import pack
 from .parallel import load_dflash
@@ -36,6 +37,7 @@ __all__ = [
     "pack",
     "pack_h16",
     "polish_h16",
+    "prefetch_grams",
     "prepare_",
     "quantize_",
     "recode_h16",

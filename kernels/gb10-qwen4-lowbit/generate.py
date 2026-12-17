@@ -991,6 +991,11 @@ def main():
         help="Fetch BF16 n-gram rows from an immutable checkpoint via GB10 page tables. Use one checkpoint per worker.",
     )
     parser.add_argument(
+        "--prefetch-grams",
+        action="store_true",
+        help="Advise batched Linux page reads for eager BF16 lookups (requires --mapped-grams)",
+    )
+    parser.add_argument(
         "--direct-read",
         choices=("mmap", "pread"),
         help="Let safetensors use its pinned CUDA staging buffer for lossless-plus",
@@ -1241,6 +1246,8 @@ def main():
         parser.error(
             "--sparse-tail requires --reuse-prefix --pipelined-qsa --sparse-values"
         )
+    if args.prefetch_grams and not args.mapped_grams:
+        parser.error("--prefetch-grams requires --mapped-grams")
     args.rust_pack = args.rust_pack or args.mapped_pack
     if (args.rust_pack or args.direct_read or args.mapped_grams) and (
         args.cached or args.profile != "lossless-plus"
@@ -1475,6 +1482,7 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
+        api.prefetch_grams() if args.prefetch_grams else nullcontext() as grams,
         api.fused_residual() if args.fused_residual else nullcontext() as residuals,
         attn.rust_window() if args.rust_window else nullcontext() as windows,
         attn.rust_scan() if args.rust_scan else nullcontext() as scans,
@@ -1510,6 +1518,8 @@ def main():
                 prefix_session.session(runner, attn, prefix_budget)
             )
         hooks = {"scan": scans, "fusion": fusions, "qsa": sparse, "join": residuals}
+        if args.prefetch_grams:
+            hooks["grams"] = grams
         enabled = {key: ctr for key, ctr in hooks.items() if ctr is not None}
         for ids in inputs:
             if args.jsonl and enabled:

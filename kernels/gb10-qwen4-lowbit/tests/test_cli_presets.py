@@ -135,6 +135,14 @@ def test_sparse_tail_uses_explicit_reuse(monkeypatch):
         assert info.value.code == 2
 
 
+def test_mapped_gram_read_ahead(monkeypatch):
+    good = parse(monkeypatch, "--rust-32k", "--mapped-grams", "--prefetch-grams")
+    assert good["prefetch_grams"] and good["mapped_grams"]
+    assert not parse(monkeypatch, "--rust-32k", "--mapped-grams")["prefetch_grams"]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--rust-32k", "--prefetch-grams")
+
+
 def test_ordinary_tile_and_capacity_defaults(monkeypatch):
     args = parse(monkeypatch)
     assert (args["expert_tile"], args["attn_tile"], args["capacity"]) == (8, 16, 2048)
