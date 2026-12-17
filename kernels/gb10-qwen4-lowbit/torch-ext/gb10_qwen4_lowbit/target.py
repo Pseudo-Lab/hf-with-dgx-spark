@@ -7,7 +7,7 @@ prefix has a rollback graph that restores its exact live state.
 
 import torch
 
-from . import hyper, lexical, moe, pairs, signed, small
+from . import byteproj, hyper, lexical, moe, pairs, signed, small
 from .checks import _CAPTURING
 from .qkv import Projection, joint
 
@@ -59,6 +59,8 @@ def _linear(op, x, binding=None):
 
 
 def _attention(runner, op, x):
+    if runner.rust_byte_attn and byteproj.supports(x):
+        return byteproj.project(runner.front, x, op.packed)
     if runner.rust_int8 and signed.supports(x):
         return signed.project(runner.front, x, runner.signed[op.packed])
     return _linear(op, x, runner.front)
@@ -91,6 +93,10 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None)
         initial = cache.get_recurrent_state(i)
     if projected is not None:
         qkv, z = projected
+    elif runner.rust_byte_attn and byteproj.supports(y):
+        qkv, z = byteproj.project(
+            runner.front, y, op.in_proj_qkv.packed, op.in_proj_z.packed
+        )
     elif runner.rust_int8 and signed.supports(y):
         qkv, z = signed.project(
             runner.front,

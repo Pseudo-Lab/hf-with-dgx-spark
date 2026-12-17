@@ -85,6 +85,7 @@ EXPECTED = {
         "ph_down": 11,
         "pw_up": 11,
         "pw_down": 11,
+        **{f"byte_{k}_{n}": 6 for k in (2048, 4096) for n in range(1, 9)},
         **{f"sq_2048_{d}": 6 for d in (1, 2, 4, 6, 8, 14, 16)},
         **{f"sq_4096_{d}": 6 for d in (4, 6, 8, 10, 12, 14, 16)},
         **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
@@ -400,6 +401,22 @@ def screen_sass(text, width):
     )
 
 
+def byte_ptx(text):
+    for k in (2048, 4096):
+        for n in range(1, 9):
+            name = f"byte_{k}_{n}"
+            part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(part is not None, f"Missing {name}")
+            body = part.group(0)
+            check(
+                all(f"0x47000000,{0x7404 | j << 4};" in body for j in range(4))
+                and "fma.rn.f32x2" in body
+                and "cvt.rn.bf16x2.f32" in body
+                and "mma.sync" not in body,
+                f"Unexpected dequantization or accumulation in {name}",
+            )
+
+
 def screen_ptx(text):
     for width in (16, 32):
         name = f"screen{width}"
@@ -473,6 +490,7 @@ def run(names, *, build=False, compile_again=False):
         )
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
+            byte_ptx(ptx.read_text())
         if build:
             package(root, source)
         if compile_again:
