@@ -127,3 +127,7 @@ Enter `with kernel.rust_scan() as calls:` before a single-stream prefill or grap
 ### Reuse for edits within one trusted session
 
 Use `kernel.reuse_qsa()` and `kernel.reuse_delta(max_bytes=...)` inside one private, immutable stream decoder. Validation compares the packed attention inputs and mask, or the raw DeltaNet inputs and full-shape cumulative decays, before reusing earlier results. The byte limit applies to retained DeltaNet tensors only. Use one CUDA stream and close both contexts before switching callers.
+
+### Optional sparse prefill
+
+Enter `with kernel.pipelined_qsa() as calls:` alongside `kernel.optimize(model)` for a single unpadded input of 2,049 to 32,768 tokens. A warp skips QK work only if no query selects a key in its region. It preloads key fragments and shares rounded BF16 probabilities in aligned groups. Full sparse prefill bypasses this path during graph capture. `calls["attend_prefetch"]` counts host dispatches, normally ten per full prefill here. Suffix-only reuse keeps the original path. Signed zero matters for subnormal values. The [experiment and boundary tests](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/1) identify the measured builds.

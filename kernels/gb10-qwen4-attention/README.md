@@ -125,6 +125,18 @@ print(calls["delta_scan"])
 
 대상 40층 모델에서 한 번의 지원되는 프리필을 실행하면 30입니다. 카운터에는 그래프 캡처 중 호스트가 호출한 횟수도 들어갑니다. 이미 캡처한 그래프를 재생하면 캡처 당시의 구현이 그대로 실행되고 카운터는 올라가지 않습니다. [비트 검증과 전체 모델 결과](../../reports/qwen4-gb10/delta-scan.md)에서 설정과 범위를 확인할 수 있습니다.
 
+### 긴 입력에서 키를 먼저 읽기
+
+패딩 없는 단일 입력이 2,049~32,768토큰이면 다음 옵션을 쓸 수 있습니다. `model`은 평가 모드이며 `kernel`은 이 패키지입니다.
+
+```python
+with torch.inference_mode(), kernel.optimize(model), kernel.pipelined_qsa() as calls:
+    output = model(**inputs, use_cache=True)
+print(calls["attend_prefetch"])
+```
+
+새 커널로 40층 프리필을 모두 마치면 10이 표시됩니다. 장치, 자료형, 어텐션 백엔드 또는 수치 검사를 통과하지 못하면 기존 경로를 유지합니다. 이전 어텐션을 재사용하고 남은 구간만 계산할 때도 기존 경로를 씁니다. 프리필 그래프를 캡처하는 도중에는 이 경로를 사용하지 않습니다. [단일 스트림 생성기](../gb10-qwen4-lowbit/generate.py)에서는 `--pipelined-qsa`입니다. [길이별 측정](../../reports/qwen4-gb10/pipelined-qsa.md)과 [부호 있는 0의 주의점](../../reports/qwen4-gb10/qsa-zero.md)을 함께 확인하세요.
+
 ### 같은 문서의 수정본을 처리할 때
 
 단일 사용자의 연속된 요청에서만 사용하세요. `runner`는 [스트림 실행기](../gb10-qwen4-lowbit/README.md), `kernel`은 이 어텐션 패키지입니다. 다음 예시는 16토큰의 응답 세 개를 각각 생성합니다. 각 입력은 패딩 없는 단일 요청입니다.

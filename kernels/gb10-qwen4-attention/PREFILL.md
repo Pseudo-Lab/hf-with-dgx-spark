@@ -12,6 +12,8 @@
 - [기준 구현의 마지막 블록](https://github.com/pytorch/pytorch/blob/5c4886908584029761b579af026dcfb627c84070/aten/src/ATen/native/transformers/cuda/mem_eff_attention/epilogue/epilogue_rescale_output.h)은 FP32 곱셈과 FMA의 순서가 중간 블록과 다릅니다. 생략한 미래 블록이 있으면 마지막으로 읽은 블록은 중간 블록처럼 합치고 정규화만 따로 합니다.
 - [분할 SDPA가 검사하는 조건](torch-ext/gb10_qwen4_attention/passage.py)도 적용합니다. 원래 크기와 분할 크기에서 efficient attention 백엔드가 선택되어야 합니다. Q·K·V 원소의 범위는 ±2³²입니다. 입력 위치, 유효 그룹과 메모리 배치도 확인합니다. 이 범위 확인은 요청의 텐서를 읽습니다. 기준 어텐션을 매번 다시 계산할 필요는 없습니다.
 
+`attend_prefetch`는 [선택 사항](README.md#긴-입력에서-키를-먼저-읽기)입니다. 한 워프가 32개 행의 선택 비트를 읽고 해당하는 32개 키가 모두 제외될 때만 그 구간의 QK 내적을 건너뜁니다. 선택된 키가 있으면 키 조각 네 개를 미리 읽습니다. 네 쌍의 BF16 확률을 함께 저장하면서 곱의 누적 순서를 유지합니다. [첫 토큰과 16토큰 완료 시간](../../reports/qwen4-gb10/pipelined-qsa.md)은 연산 시간과 구분해 기록했습니다.
+
 ## 64토큰씩 만드는 FP32 연립방정식
 
 [프리필 준비](torch-ext/gb10_qwen4_attention/prefill.py)에서 256~32,768토큰을 처리할 때 호출합니다. 기존 정규화와 감쇠 계수 계산을 거친 내부 임시 배열을 사용합니다. FP32 정밀도 `highest`와 검증한 cuBLAS가 필요합니다.
