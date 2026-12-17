@@ -24,6 +24,7 @@ mod gate_kv;
 mod hc;
 mod hproj;
 mod int8_panel;
+mod mapped_grams;
 mod microscale;
 mod pack_lossless;
 mod parity;
