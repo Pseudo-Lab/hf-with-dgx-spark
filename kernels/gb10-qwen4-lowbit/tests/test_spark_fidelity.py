@@ -91,6 +91,26 @@ class Fidelity(unittest.TestCase):
                 ):
                     run.score(torch.nn.Identity(), hidden, None, y, f, False)
 
+    def test_dispatch(self):
+        calls = {
+            "scan": {"delta_scan": 30},
+            "delta": {"fused_delta_prepare": 30},
+            "join": {"residual_norm": 79, "consumed": 79},
+            "qsa": {},
+        }
+        check.dispatch(check.REF, 2048, {})
+        for p in (check.EXACT, *check.LOW):
+            check.dispatch(p, 2048, calls)
+            for item in (
+                {**calls, "join": {}},
+                {**calls, "join": {"residual_norm": 79}},
+            ):
+                with self.assertRaises(ValueError):
+                    check.dispatch(p, 2048, item)
+            with self.assertRaises(ValueError):
+                check.dispatch(p, 2049, calls)
+            check.dispatch(p, 2049, {**calls, "qsa": {"attend_sparse": 10}})
+
     def test_bootstrap(self):
         rows = [{"nll": float(i), "count": i} for i in range(1, 47)]
         other = [{"nll": float(i) * 2, "count": i} for i in range(1, 47)]

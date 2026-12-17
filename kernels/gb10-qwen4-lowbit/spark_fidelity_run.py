@@ -152,8 +152,12 @@ def document(profile, model, runner, modules, meta, tokens, file):
     torch.cuda.reset_peak_memory_stats()
     prev = prior = before = None
     if profile in check.LOW:
-        prev, prior, before, _ = prefill(model, runner, ids, None)
+        # The decoder installs the adapters on entry. Keep the unfused
+        # same-weight control separate from the measured dispatch.
+        with modules[0].fused_residual(False):
+            prev, prior, before, _ = prefill(model, runner, ids, None)
     hidden, proof, elapsed, calls = prefill(model, runner, ids, modules)
+    check.dispatch(profile, n, calls)
     if prev is not None:
         ev.check(
             proof == prior
@@ -232,7 +236,9 @@ def run(a):
     if native:
         a.scratch.mkdir(parents=True, exist_ok=False, mode=0o700)
     model, active, modules = prepare(a, refs, tok)
-    with active as runner:
+    # Adapters are installed once, counters are scoped per document.
+    install = modules[0].fused_residual() if modules is not None else nullcontext()
+    with install, active as runner:
         for i, (info, tokens) in enumerate(zip(meta, work, strict=True)):
             if len(tokens) > 2048:
                 torch.cuda.empty_cache()
