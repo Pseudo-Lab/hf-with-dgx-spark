@@ -37,7 +37,7 @@ def environment(env, control, git):
     base.environment(env, control, git, sources=SOURCES, kernel_rev=KERNEL_REV)
 
 
-def coverage(counts, expected):
+def coverage(counts, expected, width):
     steps = expected.total()
     for tag, repeat, minimum in (
         ("sq_2048_", 30, 1),
@@ -47,6 +47,20 @@ def coverage(counts, expected):
         seen = {k: v for k, v in counts.items() if k.startswith(tag)}
         wanted = {f"{tag}{d}": repeat * n for d, n in expected.items() if d >= minimum}
         ev.check(seen == wanted, "Unexpected " + tag + " coverage")
+    small = sum(n for d, n in expected.items() if d < 4)
+    # Q and the vocabulary head switch at six *real* positions.
+    # The INT8 joint path can already use width six on a five-row tail.
+    six = width.count(5)
+    narrow = steps - six - expected.get(8, 0)
+    ev.check(
+        counts["_product"] == 40 * small + 10 * narrow
+        and counts["_project"] == narrow
+        and counts["project8_k2048_d6"] == 10 * six
+        and counts["project8_k2048_d8"] == 10 * expected.get(8, 0)
+        and counts["project4_k2048_d6"] == six
+        and counts["project4_k2048_d8x2"] == expected.get(8, 0),
+        "Incorrect query, output or vocabulary projection counts",
+    )
     ev.check(
         counts["w3_up"] == counts["w3_down"] == 40 * steps
         and counts["delta_ab"] == counts["_single"] == 30 * steps
@@ -60,6 +74,10 @@ def family(name):
         return name
     if re.fullmatch("sq_(2048|4096)_[0-9]+", name):
         return name.rsplit("_", 1)[0]
+    if name in ("_product", "rank256_1"):
+        return name
+    if name.startswith("project8_k2048_d"):
+        return "query_w8"
     if name.startswith("gate_kv_d"):
         return "gate_kv"
     if name.startswith("project4_k2048_d"):
@@ -91,7 +109,7 @@ def check(d, control, git):
                 ids = control["traces"][name]["output"]
                 counts, groups = base.counters(case[phase], plan, ids, family)
                 if phase == "decode":
-                    coverage(counts, sizes)
+                    coverage(counts, sizes, plan[0])
                 else:
                     ev.check(
                         # Both gated RMS (30) and grouped singleton experts

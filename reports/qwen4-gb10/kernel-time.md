@@ -1,6 +1,6 @@
 # Qwen 4에서 어느 커널이 시간을 많이 쓰는가
 
-[측정 코드](../../kernels/gb10-qwen4-lowbit/kernel_time.py) · [CPU 검사](../../kernels/gb10-qwen4-lowbit/kernel_time_check.py) · [심볼별 소요 시간과 호출 수](gb10-01/kernel-time.json) · [사용자가 기다린 시간](answer-time.md) · [실제 토큰 속도](rust.md)
+[W3 측정](w3-time.md) · [측정 코드](../../kernels/gb10-qwen4-lowbit/kernel_time.py) · [CPU 검사](../../kernels/gb10-qwen4-lowbit/kernel_time_check.py) · [심볼별 소요 시간과 호출 수](gb10-01/kernel-time.json) · [사용자가 기다린 시간](answer-time.md) · [실제 토큰 속도](rust.md)
 
 **초안을 쓸 때는 전문가 투영부터, 한 토큰씩 생성할 때는 어텐션 입출력 투영부터 개선할 근거가 있다.** 같은 GB10 한 대에서 [40개 층 전체](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/73f074246424eec8ecfdc4425d1fa8a95cfceb5d/kernels)를 실행해 같은 토큰을 생성했다. 한국어 질문은 49토큰이고 코드 입력은 847토큰이다. 매번 128토큰까지 고정했다.
 
