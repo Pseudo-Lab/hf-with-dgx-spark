@@ -1,7 +1,7 @@
 """Inference adapter for Diffusers VAEs. No global model patches."""
 
-from copy import deepcopy
-from types import ModuleType
+from copy import copy, deepcopy
+from types import MethodType, ModuleType
 
 import torch
 from torch import nn
@@ -18,14 +18,43 @@ def inference_enabled(vae):
     )
 
 
+def _replace_forwards(module, replacements, memo):
+    if module is None:
+        return None
+    if id(module) in memo:
+        return memo[id(module)]
+    children = {
+        name: _replace_forwards(child, replacements, memo)
+        for name, child in module._modules.items()
+    }
+    replacement = replacements.get(type(module))
+    result = module
+    if replacement is not None or any(children[k] is not v for k, v in module._modules.items()):
+        result = copy(module)
+        result._modules = children
+        if replacement is not None:
+            result.forward = MethodType(replacement, result)
+    memo[id(module)] = result
+    return result
+
+
 class VAEAdapter(nn.Module):
     """Override supports() for the model and kernel's input contract."""
+
+    replacements = {}
 
     def __init__(self, vae, kernel):
         super().__init__()
         self.original = vae
         self.kernel = kernel
         self.training = vae.training
+        if self.replacements:
+            if vae.training:
+                raise ValueError("Call eval() before replacing module forwards")
+            view = _replace_forwards(vae, self.replacements, {})
+            if view is vae:
+                raise ValueError("No matching modules for the requested replacements")
+            object.__setattr__(self, "_view", view)
 
     def __deepcopy__(self, memo):
         clone = type(self).__new__(type(self))
@@ -64,8 +93,11 @@ class VAEAdapter(nn.Module):
     def _dispatch(self, operation, tensor, return_dict, args, kwargs):
         vae = self.original
         fast = getattr(self.kernel, operation + "_image", None)
-        if fast is not None and not args and not kwargs and self._can_run(operation, tensor):
-            return fast(vae, tensor, return_dict=return_dict)
+        if not args and not kwargs and (fast is not None or self.replacements) and self._can_run(operation, tensor):
+            target = self._view if self.replacements else vae
+            if fast is not None:
+                return fast(target, tensor, return_dict=return_dict)
+            return getattr(target, operation)(tensor, return_dict=return_dict)
         return getattr(vae, operation)(tensor, return_dict, *args, **kwargs)
 
     def encode(self, x, return_dict=True, *args, **kwargs):
@@ -75,7 +107,20 @@ class VAEAdapter(nn.Module):
         return self._dispatch("decode", z, return_dict, args, kwargs)
 
     def forward(self, *args, **kwargs):
+        if self.replacements and args and self._can_run("forward", args[0]):
+            return self._view(*args, **kwargs)
         return self.original(*args, **kwargs)
+
+
+class KLAdapter(VAEAdapter):
+    """Compose encode and decode for VAEs with a Diffusers-style latent distribution."""
+
+    def forward(self, sample, sample_posterior=False, return_dict=True, generator=None):
+        if not self._can_run("encode", sample):
+            return self.original(sample, sample_posterior, return_dict, generator)
+        posterior = self.encode(sample).latent_dist
+        z = posterior.sample(generator=generator) if sample_posterior else posterior.mode()
+        return self.decode(z, return_dict=return_dict)
 
 
 def kernelize_vae(vae, kernel=None, *, adapter=None):
@@ -85,6 +130,8 @@ def kernelize_vae(vae, kernel=None, *, adapter=None):
             return vae
         raise ValueError("Pass the original VAE to change the kernel or adapter")
 
+    if kernel is None and getattr(adapter, "replacements", None):
+        return adapter(vae, None)
     if kernel is None or adapter is None:
         defaults = _DEFAULTS.get(type(vae))
         if defaults is None:

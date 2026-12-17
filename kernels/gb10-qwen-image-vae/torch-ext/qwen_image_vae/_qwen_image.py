@@ -10,9 +10,9 @@ from diffusers.models.autoencoders.autoencoder_kl_qwenimage import (
 from diffusers.models.autoencoders.vae import DecoderOutput, DiagonalGaussianDistribution
 from diffusers.models.modeling_outputs import AutoencoderKLOutput
 
-from . import _kernels
-from ._adapter import VAEAdapter, inference_enabled
+from ._adapter import KLAdapter, inference_enabled
 from ._common import _conv, _frame_view, _full_conv, _norm, _pointwise, _spatial
+from ._forwards import _middle, _residual, upsample_2x_forward
 
 
 def input_error(vae, x, operation):
@@ -41,48 +41,6 @@ def _validate(vae, x, operation):
         raise ValueError(reason)
     if not inference_enabled(vae):
         raise ValueError("Use eval mode with tiling, slicing and autocast disabled")
-
-
-def _residual(layer, x, encoder):
-    frame_view = x.ndim == 5
-    if frame_view:
-        x = x.squeeze(2)
-    skip, skip_bias = x, None
-    shortcut = layer.conv_shortcut
-    if not isinstance(shortcut, torch.nn.Identity):
-        skip = _pointwise(shortcut, x.unsqueeze(2), None).squeeze(2)
-        skip_bias = shortcut.bias
-    a, b = layer.conv1, layer.conv2
-    y = _norm(layer.norm1, x, exact_bf16=encoder)
-    view = _frame_view(y) if frame_view else y.unsqueeze(2)
-    layout = _kernels._plane_layout(view)
-    if layout is None or (layout[0] == 1) != _kernels.suggests_channels_last(view):
-        y = _full_conv(a, view, None, spatial=not encoder)
-    else:
-        y = _conv(a, y, None)
-    y = _conv(b, _norm(layer.norm2, y, bias=a.bias, exact_bf16=encoder), None)
-    out = _kernels.add_bias_residual(y, b.bias, skip, skip_bias)
-    if out is not None:
-        return out
-    if skip_bias is not None:
-        skip = skip + skip_bias.view(1, -1, 1, 1)
-    return y + b.bias.view(1, -1, 1, 1) + skip
-
-
-def _attention(layer, x, encoder):
-    b, c, h, w = x.shape
-    qkv = _spatial(layer.to_qkv, _norm(layer.norm, x, silu=False, exact_bf16=encoder))
-    qkv = qkv.reshape(b, 1, 3 * c, h * w).transpose(2, 3).contiguous()
-    y = F.scaled_dot_product_attention(*qkv.chunk(3, dim=-1))
-    return _frame_view(_spatial(layer.proj, y.squeeze(1).transpose(1, 2).reshape(b, c, h, w)) + x)
-
-
-def _middle(block, x, encoder):
-    x = _residual(block.resnets[0], x, encoder)
-    for attn, resnet in zip(block.attentions, block.resnets[1:]):
-        x = _attention(attn, x, encoder)
-        x = _residual(resnet, x, encoder)
-    return x
 
 
 def _encode_spatial(vae, pixels):
@@ -121,8 +79,7 @@ def _decode_spatial(vae, latents):
             x = _residual(layer, x, False)
         if block.upsamplers is not None:
             resize, conv = block.upsamplers[0].resample
-            y = _kernels.upsample_nearest_2x(x)
-            x = _spatial(conv, resize(x) if y is None else y)
+            x = _spatial(conv, upsample_2x_forward(resize, x))
     x = _conv(dec.conv_out, _norm(dec.norm_out, x), dec.conv_out.bias)
     return x.unsqueeze(2)
 
@@ -136,13 +93,6 @@ def decode_image(vae, latents, return_dict=True):
     return DecoderOutput(sample=out) if return_dict else (out,)
 
 
-class QwenImageAdapter(VAEAdapter):
+class QwenImageAdapter(KLAdapter):
     def supports(self, operation, tensor):
         return input_error(self.original, tensor, operation) is None
-
-    def forward(self, sample, sample_posterior=False, return_dict=True, generator=None):
-        if not self._can_run("encode", sample):
-            return self.original(sample, sample_posterior, return_dict, generator)
-        posterior = self.encode(sample).latent_dist
-        z = posterior.sample(generator=generator) if sample_posterior else posterior.mode()
-        return self.decode(z, return_dict=return_dict)

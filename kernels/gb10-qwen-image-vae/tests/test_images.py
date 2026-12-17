@@ -87,6 +87,67 @@ class ImageVAETest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.kernel.kernelize_vae(wrapped, object())
 
+    def test_selective_replacement(self):
+        class Model(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.block = torch.nn.Sequential(torch.nn.Linear(4, 4), torch.nn.ReLU())
+
+            def encode(self, x, return_dict=True):
+                return self.block(x)
+
+            def decode(self, x, return_dict=True):
+                return self.block(x)
+
+            def forward(self, x):
+                return self.encode(x)
+
+        def shifted(layer, x):
+            return torch.nn.functional.linear(x, layer.weight, layer.bias) + 1
+
+        class Adapter(self.kernel.VAEAdapter):
+            replacements = {torch.nn.Linear: shifted}
+
+            def supports(self, operation, tensor):
+                return operation != "decode" and tensor.ndim == 2
+
+        model = Model().cuda().eval()
+        x = torch.randn(2, 4, device="cuda")
+        original = model(x)
+        expected = (model.block[0](x) + 1).relu()
+        wrapped = self.kernel.kernelize_vae(model, adapter=Adapter)
+        self.assertEqual(len(wrapped.state_dict()), len(model.state_dict()))
+        torch.testing.assert_close(wrapped(x), original)
+        with torch.inference_mode():
+            torch.testing.assert_close(wrapped.encode(x), expected)
+            torch.testing.assert_close(wrapped.decode(x), original)
+            torch.testing.assert_close(wrapped(x[None]), original[None])
+            torch.testing.assert_close(torch.compile(wrapped, fullgraph=True)(x), expected)
+            torch.testing.assert_close(model(x), original)
+            model.block[0].weight.zero_()
+            torch.testing.assert_close(wrapped.encode(x), (model.block[0](x) + 1).relu())
+            wrapped.use_tiling = True
+            torch.testing.assert_close(wrapped.encode(x), model.encode(x))
+        self.assertIs(self.kernel.unkernelize_vae(wrapped), model)
+
+    @torch.inference_mode()
+    def test_upsample_only(self):
+        from diffusers.models.autoencoders.autoencoder_kl_qwenimage import QwenImageUpsample
+
+        class Adapter(self.kernel.VAEAdapter):
+            replacements = {QwenImageUpsample: self.kernel.upsample_2x_forward}
+
+            def supports(self, operation, tensor):
+                return operation == "decode" and tensor.shape[2] == 1
+
+        vae = self.vae.bfloat16()
+        z = torch.randn(1, 16, 1, 4, 5, device="cuda", dtype=vae.dtype)
+        expected = vae.decode(z).sample
+        wrapped = self.kernel.kernelize_vae(vae, adapter=Adapter)
+        with patch.object(QwenImageUpsample, "forward", side_effect=AssertionError):
+            torch.testing.assert_close(wrapped.decode(z).sample, expected, rtol=0, atol=0)
+        torch.testing.assert_close(vae.decode(z).sample, expected, rtol=0, atol=0)
+
     def test_adapter_copy(self):
         wrapped = self.kernel.kernelize_vae(self.vae)
         cloned = copy.deepcopy(wrapped)

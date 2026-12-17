@@ -43,7 +43,30 @@ The wrapper shares the VAE parameters. It uses the image kernels for eligible si
 
 Wrap before compiling. Use `vae = kernel.unkernelize_vae(vae)` before saving or installing offload hooks. The wrapper changes the module type and adds an `original.` prefix to state dictionary keys. Wrapping twice with the same adapter and kernel returns the same wrapper.
 
-Only Qwen-Image has a built-in adapter. For another architecture, subclass `kernel.VAEAdapter`, define `supports(operation, tensor)` and pass `kernel.kernelize_vae(vae, other_kernel, adapter=OtherAdapter)`. Supply compatible `encode_image` or `decode_image` functions. The base adapter delegates `forward` to the original model until explicitly overridden.
+## Replacing individual modules
+
+The default Qwen-Image adapter runs the complete single-frame path. To reuse an existing VAE's decoder and replace only its 2× nearest-neighbor upsampling, pass a custom adapter to the original model.
+
+```python
+from diffusers.models.autoencoders.autoencoder_kl_qwenimage import QwenImageUpsample
+
+class UpsampleOnly(kernel.VAEAdapter):
+    replacements = {QwenImageUpsample: kernel.upsample_2x_forward}
+
+    def supports(self, operation, tensor):
+        return operation == "decode" and tensor.ndim == 5 and tensor.shape[2] == 1
+
+original = kernel.unkernelize_vae(vae)
+wrapped = kernel.kernelize_vae(original.eval(), adapter=UpsampleOnly)
+with torch.inference_mode():
+    image = wrapped.decode(posterior.mode()).sample
+```
+
+Keys match exact module types. Each replacement receives the module followed by its normal forward arguments. The adapter shallow-copies matching modules and their parents once, sharing parameters and buffers with the original. Finish model configuration before wrapping and rewrap after structural changes. Use this path for stateless inference layers. The original model retains its own methods. In this example the decoder keeps its temporal cache logic.
+
+Use `supports(operation, tensor)` to restrict replacements to compatible inputs. For positional `forward(x, ...)`, allow `"forward"` only when every replacement is safe throughout the entire call. Otherwise the base adapter uses the original forward. For Diffusers-style VAEs with a posterior in `encode(...).latent_dist`, `kernel.KLAdapter` composes encode, posterior sampling or mode selection, and decode.
+
+Only Qwen-Image has a built-in adapter. For a custom execution path, pass `kernel.kernelize_vae(vae, other_kernel, adapter=OtherAdapter)` and supply compatible `encode_image` or `decode_image` functions.
 
 ## Direct calls without the adapter
 
