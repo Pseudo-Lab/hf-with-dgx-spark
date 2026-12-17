@@ -273,6 +273,7 @@ CHECKS = (
     (LOWBIT, "int8_panel_check.py", "--git", "--packed-tiles"),
     (LOWBIT, "mixer_panel_check.py", "--git", "--int8"),
     (LOWBIT, "int8_panel_check.py", "--git", "--packed-mixer"),
+    (LOWBIT, "packed_warp_check.py", "--git"),
 )
 
 
