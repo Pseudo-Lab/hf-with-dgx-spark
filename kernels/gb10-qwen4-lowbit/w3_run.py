@@ -10,7 +10,6 @@ import torch
 from transformers import AutoTokenizer
 
 import accelerated
-import accuracy
 import evidence as ev
 import h16_run as mma
 import record as r
@@ -44,7 +43,7 @@ def trial(i, key, api, rust, att, rms, root, path, tok, control, natural):
             if use_rust
             else api.kernels.unpack
         )
-        row["weights"] = [accuracy.checksum(restore(w)) for w in experts]
+        row["weights"] = mma.matrix_digests(experts, restore)
         print("emitted 80 matrices", flush=True)
     accelerated.release()
     draft = None

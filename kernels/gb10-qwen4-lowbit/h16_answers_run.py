@@ -10,7 +10,6 @@ import torch
 from transformers import AutoTokenizer
 
 import accelerated
-import accuracy
 import evidence as ev
 import h16_answers_check as check
 import h16_run as mma
@@ -177,14 +176,10 @@ def run(a):
     accelerated.release()
     if a.shared:
         hproj = importlib.import_module(api.__name__ + ".hproj")
-        data["decoded"] = [
-            accuracy.checksum(hproj.audit_weights(w)) for w in mma.matrices(model)
-        ]
+        data["decoded"] = mma.matrix_digests(mma.matrices(model), hproj.audit_weights)
     elif vector:
         w3 = importlib.import_module(api.__name__ + ".w3")
-        data["decoded"] = [
-            accuracy.checksum(w3.audit_weights(w)) for w in mma.matrices(model)
-        ]
+        data["decoded"] = mma.matrix_digests(mma.matrices(model), w3.audit_weights)
     else:
         data["decoded"] = mma.decoded(api, model, independent=False)
     study.equal(data["decoded"], data["source_matrices"], "Post-run weights")

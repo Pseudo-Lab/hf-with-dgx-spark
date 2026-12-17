@@ -10,7 +10,6 @@ import torch
 from transformers import AutoTokenizer
 
 import accelerated
-import accuracy
 import evidence as ev
 import h16_run as mma
 import h16_table_check as check
@@ -41,7 +40,7 @@ def trial(
     )
     row["table_bytes"] = h._table(experts[0].low.device).nbytes if table else 0
     if i < 2:
-        row["weights"] = [accuracy.checksum(h.audit_weights(w)) for w in experts]
+        row["weights"] = mma.matrix_digests(experts, h.audit_weights)
         print("emitted 80 matrices", flush=True)
     accelerated.release()
     draft = None
