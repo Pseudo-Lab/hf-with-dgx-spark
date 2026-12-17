@@ -115,9 +115,15 @@ def audit(records, positions):
 def report(a):
     records = {"public": {}, "holdout": {}}
     signatures = {}
-    for mode in qw.MODES:
+    if a.bloomery:
+        import bloomery_check as arm
+    else:
+        arm = qw
+    if a.folder is None:
+        a.folder = arm.OUT
+    for mode in arm.MODES:
         d = ev.read(a.folder / (mode + ".json"))
-        qw.audit(d, mode, a.panel, git=a.git)
+        arm.audit(d, mode, a.panel, git=a.git)
         records["public"][mode] = d["public"]
         records["holdout"][mode] = d["clocks"]
         signatures[mode] = d["verified"]
@@ -146,13 +152,14 @@ def report(a):
     if a.write:
         dst.write_bytes(table)
     ev.check(dst.read_bytes() == table, "Stale split summary")
-    print("Verified three pairs on both panels")
+    print("Verified first differing tokens on both panels for", ", ".join(arm.MODES))
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, default=qw.OUT, nargs="?")
+    p.add_argument("folder", type=Path, nargs="?")
     p.add_argument("--panel", type=Path, default=ev.OUT.parent)
+    p.add_argument("--bloomery", action="store_true")
     p.add_argument("--private", type=Path)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
