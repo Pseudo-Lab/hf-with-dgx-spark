@@ -281,6 +281,8 @@ CHECKS = (
     (LOWBIT, "context_trials.py", None),
     (LOWBIT, "packed_queue_check.py", "--git", "--mixed"),
     (LOWBIT, "queue_access.py", None),
+    (LOWBIT, "packed_queue_check.py", "--git", "--shared"),
+    (LOWBIT, "queue_pairs.py", None),
 )
 
 
