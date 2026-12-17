@@ -393,3 +393,13 @@ python generate.py "$CKPT" --rust-32k --mapped-grams --reuse-prefix \
 ### 편집 직후 남은 쿼리 처리
 
 위 실행 예시의 `--reuse-prefix` 뒤에 `--sparse-tail`을 붙이면 희소 어텐션에서 입력 끝의 일부만 다시 계산할 때 16행 또는 32행짜리 CUDA Rust 커널을 선택합니다. `--rust-32k`가 `--pipelined-qsa`와 `--sparse-values`를 함께 켭니다. `sparse_tail_requested`는 사용 요청을 뜻합니다. 실제 사용은 [전체 모델의 호출 기록과 성능 비교](../../reports/qwen4-gb10/qsa-tail.md)에서 확인할 수 있습니다. 완전히 같은 입력이나 처음부터 다른 입력에는 부분 계산 커널을 쓰지 않습니다.
+
+## 전문가 압축을 파일에서 직접 시작하기
+
+`--mapped-pack`은 BF16 전문가 행렬 80개를 읽을 때 파일 뷰를 CUDA Rust에 넘깁니다. `--rust-pack`을 함께 활성화합니다. n-gram 표를 파일에 남기는 `--mapped-grams`는 별개 옵션입니다. 두 경로 모두 검증된 GB10, 같은 Linux와 safetensors 0.8.0 환경, 쓰는 동안 변경되지 않는 체크포인트가 필요합니다.
+
+```bash
+python generate.py "$CKPT" --rust-32k --mapped-grams --mapped-pack --max-new-tokens 16 --jsonl "프리필을 설명해 줘."
+```
+
+[전체 모델 시작 시간 비교](../../reports/qwen4-gb10/mapped-pack.md)에서는 첫 토큰이 늦어졌습니다. 일반 실행은 이 옵션을 생략하는 편이 좋습니다. 직접 읽는 동안 CPU 임시 사본은 줄지만 압축한 가중치는 계속 GPU에 둡니다.

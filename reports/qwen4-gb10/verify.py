@@ -340,6 +340,7 @@ CHECKS = (
     (LOWBIT, "qsa_tail_check.py", "--git"),
     (LOWBIT, "spark_receipts.py", None),
     (LOWBIT, "spark_panel.py", None),
+    (LOWBIT, "mapped_pack_check.py", "--git"),
 )
 
 
