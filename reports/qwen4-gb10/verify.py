@@ -259,6 +259,9 @@ CHECKS = (
     (LOWBIT, "qwengine_paths.py", "--git", "--bloomery"),
     (LOWBIT, "compare_paths.py", None),
     (LOWBIT, "int8_panel_check.py", "--git"),
+    (LOWBIT, "blend_check.py", "--git"),
+    (LOWBIT, "blend_allocation.py", None),
+    (LOWBIT, "blend_paired.py", "--git"),
 )
 
 

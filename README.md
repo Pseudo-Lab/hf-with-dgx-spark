@@ -83,6 +83,8 @@
 
 ### 캘리브레이션 없는 저비트 실험
 
+[W3와 P4를 섞어 전체 가중치를 평균 4비트 안에 담았습니다.](reports/qwen4-gb10/blend4.md) 40개 층 중 다섯 층의 전문가에 W3를 사용한 모델은 3.994582비트에서 450문항 중 305개를 맞혔습니다. 원본 BF16은 306개였습니다. 원본과 같은 답이 필요하다면 기본 무손실 경로를 사용하세요.
+
 [평균 3.9922비트인 W3 H16 모델](reports/qwen4-gb10/parity-model.md)의 [전문가 투영만 CUDA Rust로 바꿔](reports/qwen4-gb10/h16-mma.md) 128토큰을 생성할 때 한국어 입력에서 34.59%, 코드 입력에서 34.81% 빨라졌습니다. 한국어 개발 문항 250개의 출력과 로짓이 기존 H16 경로와 일치했습니다. [한 파일로 네 경로를 비교하는 방법](kernels/gb10-qwen4-lowbit/H16.md)을 제공합니다.
 
 [450문항에서 정답 하나를 얻기까지 걸린 시간](reports/qwen4-gb10/answer-time.md) · [11개 경로에 동일한 450개 입력을 준 결과](reports/qwen4-gb10/answer-changes.md) · [한 대에서 비교한 속도와 정답 수](reports/qwen4-gb10/matchup.md) · [3·4비트 예산과 답변 품질](reports/qwen4-gb10/quantization.md) · [가중치 압축](reports/qwen4-gb10/lowbit.md) · [부위별 민감도](reports/qwen4-gb10/sensitivity.md) · [외부 구현과 비교](reports/qwen4-gb10/community.md) · [별도 평가 계획](reports/qwen4-gb10/evaluation-plan.md)
