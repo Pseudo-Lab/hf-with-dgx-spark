@@ -4,7 +4,7 @@ import argparse
 import itertools
 import json
 import sys
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
@@ -12,6 +12,7 @@ import kernels
 import torch
 from transformers import AutoTokenizer
 
+import prefix_session
 from plans import MIXED, PARTIAL, UNIFORM, layout
 
 HERE = Path(__file__).resolve().parent
@@ -1161,6 +1162,22 @@ def main():
         action="store_true",
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
+    parser.add_argument(
+        "--reuse-prefix",
+        action="store_true",
+        help=(
+            "Keep expert and attention tensors for related serial prompts from "
+            "one trusted caller. Requires the stream decoder and extra GPU memory."
+        ),
+    )
+    parser.add_argument(
+        "--delta-prefix-mib",
+        type=int,
+        help=(
+            "Only the DeltaNet portion of --reuse-prefix, in MiB (default 6144). "
+            "Zero disables it. Expert and QSA storage is additional."
+        ),
+    )
     args = parser.parse_intermixed_args()
     if args.mtp == "rust32k":
         if (
@@ -1353,6 +1370,12 @@ def main():
         args.save_cache.exists() or args.save_cache.suffix != ".safetensors"
     ):
         parser.error("--save-cache needs an unused .safetensors path")
+    try:
+        prefix_budget = prefix_session.validate(args, _packed_request(args))
+    except ValueError as exc:
+        parser.error(str(exc))
+    if prefix_budget:
+        args.rust_scan = True
     if not 1 <= args.max_new_tokens <= args.capacity:
         parser.error(f"Use 1..{args.capacity} output tokens")
     prompts = args.prompts or [sys.stdin.read()]
@@ -1376,6 +1399,11 @@ def main():
             parser.error(
                 f"Prompt has {ids.size(1)} tokens. Need input + output - 1 <= {args.capacity}."
             )
+    if args.reuse_prefix:
+        try:
+            prefix_session.check_lengths([x.size(1) for x in inputs])
+        except ValueError as exc:
+            parser.error(str(exc))
     api = package("gb10-qwen4-lowbit")
     attn = package("gb10-qwen4-attention")
     rms = package("gb10-rmsnorm-gated")
@@ -1411,6 +1439,7 @@ def main():
             else nullcontext()
         ) as sparse,
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
+        ExitStack() as sessions,
     ):
         for size in dict.fromkeys(args.prefill_graph):
             runner.prepare_prefill(size)
@@ -1428,6 +1457,10 @@ def main():
             )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
+        if args.reuse_prefix:
+            prefix_report = sessions.enter_context(
+                prefix_session.session(runner, attn, prefix_budget)
+            )
         hooks = {"scan": scans, "fusion": fusions, "qsa": sparse, "join": residuals}
         enabled = {key: ctr for key, ctr in hooks.items() if ctr is not None}
         for ids in inputs:
@@ -1478,6 +1511,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.reuse_prefix:
+                    row["prefix_reuse"] = prefix_report()
                 if args.rust_pack:
                     row["rust_pack"] = True
                 if args.direct_read is not None:
