@@ -27,6 +27,14 @@ LOWBIT = "gb10-qwen4-lowbit"
 EXPECTED = {
     BINARY: {
         "act128": 3,
+        "cut_high": 4,
+        "cut_low": 4,
+        "pick_high": 2,
+        "pick_low": 2,
+        "cut_masks": 4,
+        "cut_emit": 4,
+        "input_tile": 4,
+        "rank_tile": 6,
         **{
             f"vec_{op}_{b}_{nw}": 6
             for op, nw in (("q", 4), ("o", 8), ("up", 4), ("down", 2))
@@ -232,6 +240,12 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected the active row count at {name} parameter {i}",
+                )
+                continue
+            if name in ("cut_high", "cut_low", "cut_masks", "cut_emit") and i == 3:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    "Expected the row count in the single-position shortlist",
                 )
                 continue
             if name == "compact_tiles" and i == 2:

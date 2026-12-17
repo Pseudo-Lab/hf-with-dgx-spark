@@ -13,6 +13,8 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
 }
 
 mod block;
+mod cut;
+mod tile;
 mod vector;
 
 const K: u32 = 2048;
@@ -39,7 +41,7 @@ unsafe fn xor<const DIST: u32>(value: u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn quantize<const G: u32, const BIAS: bool>(
+unsafe fn quantize<const G: u32, const BIAS: bool, const TRANSPOSE: bool>(
     x: *const u16,
     q: *mut u8,
     step: *mut f32,
@@ -72,7 +74,15 @@ unsafe fn quantize<const G: u32, const BIAS: bool>(
         let abs = f32::from_bits(((val & 0x7fff) as u32) << 16);
         let rounded = (abs / inv + 0.5).min(127.0) as i32;
         let v = if val & 0x8000 != 0 { -rounded } else { rounded };
-        *q.add((base + i * 32) as usize) = v as u8;
+        // Each K64 includes four K16 fragments. For single-row MTP,
+        // store the four words read by the same MMA lane together.
+        let j = i * 32 + lane;
+        let at = if TRANSPOSE {
+            (j / 64) * 64 + (j % 16) / 4 * 16 + (j % 64) / 16 * 4 + j % 4
+        } else {
+            j
+        };
+        *q.add((group * G + at) as usize) = v as u8;
         sum += v;
     }
     if BIAS {
@@ -101,7 +111,7 @@ macro_rules! inputs {
             step: *mut f32,
             sum: *mut i32,
         ) {
-            quantize::<$g, true>(x, q, step, sum);
+            quantize::<$g, true, false>(x, q, step, sum);
         }
     };
 }

@@ -39,6 +39,29 @@ def binary_cases(binary, context, index, launch):
                 f[f"rank{g}_{d}"], 1, 64, words, scales, q, scale, offset, output(d, 32)
             )
 
+    # Vector-load layout and partially filled mask tiles. The full
+    # vocabulary exercises the largest block-wide prefix.
+    words, scales = binary._pack(torch.randn(32, 2048, dtype=torch.bfloat16), 256)
+    q = output(1, 2048, dtype=torch.int8)
+    scale = output(8, dtype=torch.float32)
+    offset = output(8, dtype=torch.int32)
+    launch(f["input_tile"], 8, 32, x, q, scale, offset)
+    launch(
+        f["rank_tile"],
+        1,
+        64,
+        words.view(-1, 8, 4, 32).transpose(-1, -2).contiguous().cuda(),
+        scales.cuda(),
+        q,
+        scale,
+        offset,
+        output(1, 32),
+    )
+    for rows in (15296, 72480, 248320):
+        candidate = tensor(1, rows)
+        binary._select128(candidate, f)
+        binary._select128(torch.zeros(1, rows, dtype=torch.bfloat16).cuda(), f)
+
 
 def block_cases(block, context, index, launch):
     code = block._kernels(context, index)

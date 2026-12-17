@@ -689,3 +689,53 @@ def test_bad_ko_prefix(params):
             config(**({"draft_ko_prefix": 8192} | params)),
         )
     api.prepare_.assert_not_called()
+
+
+@pytest.mark.parametrize("choice", ["auto", "wide"])
+@pytest.mark.parametrize("prefix", [None, 32768])
+def test_shortlist(monkeypatch, choice, prefix):
+    api = kernel()
+    monkeypatch.setattr(generate, "package", lambda name: object())
+    generate.options(
+        api,
+        SimpleNamespace(_gb10_dense="extended"),
+        config(
+            mtp=choice, rust_draft=True, rust_shortlist=True, draft_ko_prefix=prefix
+        ),
+    )
+    assert api.load_mtp.call_args.kwargs["rust_shortlist"] is True
+    assert api.load_mtp.call_args.kwargs.get("ko_prefix") == prefix
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"mtp": 1, "rust_draft": True},
+        {"mtp": "wide"},
+        {"mtp": "auto", "rust_draft": True, "rust_shortlist": 1},
+        {"rust_draft": True, "dflash": Path("draft")},
+    ],
+)
+def test_invalid_shortlist(params):
+    api = kernel()
+    with pytest.raises(ValueError, match="shortlist"):
+        generate.options(
+            api,
+            SimpleNamespace(_gb10_dense="extended"),
+            config(**({"rust_shortlist": True} | params)),
+        )
+    api.prepare_.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"depth": 7, "adaptive": True},
+        {"depth": 5, "adaptive": True, "binary": SimpleNamespace(BinaryDraft=object)},
+        {"rust_shortlist": 0},
+    ],
+)
+def test_missing_shortlist(kernel, params):
+    with pytest.raises(ValueError, match="rust_shortlist"):
+        kernel.load_mtp("unused", **({"rust_shortlist": True} | params))

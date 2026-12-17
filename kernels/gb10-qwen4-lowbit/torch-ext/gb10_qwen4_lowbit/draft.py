@@ -24,6 +24,7 @@ class Proposal:
     rust_screen: bool = False
     attn_tile: int = 16
     rust_mixer: bool = False
+    rust_shortlist: bool = False
 
     @property
     def nbytes(self):
@@ -85,7 +86,7 @@ class _CompactDraft(torch.nn.Module):
 
     @torch.inference_mode(False)
     @torch.no_grad()
-    def __init__(self, w, rows, device, binary):
+    def __init__(self, w, rows, device, binary, *, single_row=False):
         super().__init__()
         if not (
             rows.ndim == 1
@@ -102,7 +103,9 @@ class _CompactDraft(torch.nn.Module):
             )
         self.register_buffer("ids", rows.to(device, copy=True))
         self._mapping = self.ids, self.ids.data_ptr(), self.ids._version
-        self.search = binary.BinaryDraft(w.index_select(0, rows).to(device), group=256)
+        self.search = _binary_head(
+            binary, w.index_select(0, rows).to(device), single_row
+        )
         self.eval()
 
     @property
@@ -135,16 +138,22 @@ class _CompactDraft(torch.nn.Module):
         )
 
 
-def _draft_head(reader, device, binary=None, ko_prefix=None):
+def _binary_head(binary, w, single_row):
+    if single_row:
+        return binary.BinaryDraft(w, group=256, single_row=True)
+    return binary.BinaryDraft(w, group=256)
+
+
+def _draft_head(reader, device, binary=None, ko_prefix=None, *, single_row=False):
     # A separate low-cost vocabulary projection for proposals only. It is
     # never installed on the target, including on the first or final step.
     w = reader.tensor("lm_head.weight", (248320, 2048), torch.bfloat16)
     if ko_prefix is not None:
         rows = _draft_rows(reader.root, ko_prefix)
-        return _CompactDraft(w, rows, device, binary)
+        return _CompactDraft(w, rows, device, binary, single_row=single_row)
     w = w.to(device)
     if binary is not None:
-        return binary.BinaryDraft(w, group=256)
+        return _binary_head(binary, w, single_row)
     return rough.Rough(w)
 
 
@@ -203,6 +212,7 @@ def load_mtp(
     attn_tile=16,
     rust_mixer=False,
     ko_prefix=None,
+    rust_shortlist=False,
 ):
     """Load the 31 native MTP tensors and a separate proposal head.
 
@@ -226,6 +236,10 @@ def load_mtp(
     linked positions without changing any per-position state update.
     Neural proposals still stop at depth seven.
 
+    Set rust_shortlist=True for vectorized single-position W1A8 and the
+    pinned unsorted BF16 top-128 selection in adaptive binary MTP.
+    The verifier and the distribution for choosing draft length are unchanged.
+
     Set ko_prefix to 8192, 16384, 32768 or 65536 for adaptive binary
     MTP. Search only that vocabulary prefix, Hangul pieces, added rows
     and alignment rows. Map the top 128 proposals back to original ids
@@ -240,6 +254,18 @@ def load_mtp(
         or (depth not in (5, 7) if adaptive else not 1 <= depth <= 3)
     ):
         raise ValueError("Use depth 1..3, or depth 5 or 7 with adaptive=True")
+    if type(rust_shortlist) is not bool or (
+        rust_shortlist
+        and not (
+            adaptive
+            and callable(
+                getattr(getattr(binary, "BinaryDraft", None), "select128", None)
+            )
+        )
+    ):
+        raise ValueError(
+            "Use rust_shortlist with adaptive MTP and the matching Rust draft package"
+        )
     if ko_prefix is not None and not (
         type(ko_prefix) is int
         and ko_prefix in _KO_PREFIXES
@@ -313,7 +339,7 @@ def load_mtp(
     mt.rope = m.Qwen4MoeTextRotaryEmbedding(cfg).to(device)
     return Proposal(
         mt.eval(),
-        _draft_head(reader, device, binary, ko_prefix),
+        _draft_head(reader, device, binary, ko_prefix, single_row=rust_shortlist),
         depth,
         adaptive=adaptive,
         wide_suffix=wide_suffix,
@@ -324,6 +350,7 @@ def load_mtp(
         rust_screen=rust_screen,
         attn_tile=attn_tile,
         rust_mixer=rust_mixer,
+        rust_shortlist=rust_shortlist,
     )
 
 
@@ -335,6 +362,7 @@ class Predictor:
     def __init__(self, runner, draft):
         self.runner = runner
         self.head = draft.head
+        self.rust_shortlist = draft.rust_shortlist
         self.search_eos = (
             self.head.local_eos(runner.eos)
             if isinstance(self.head, _CompactDraft)
@@ -490,7 +518,13 @@ class Adaptive(Predictor):
     """
 
     def select(self, z, scores):
-        ids = scores.topk(128, dim=-1, sorted=False).indices
+        if self.rust_shortlist:
+            search = (
+                self.head.search if isinstance(self.head, _CompactDraft) else self.head
+            )
+            ids = search.select128(scores)
+        else:
+            ids = scores.topk(128, dim=-1, sorted=False).indices
         if isinstance(self.head, _CompactDraft):
             ids = self.head.remap(ids)
         values = shortlist.rescore(

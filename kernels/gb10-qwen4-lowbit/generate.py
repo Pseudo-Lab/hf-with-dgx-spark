@@ -169,6 +169,12 @@ def options(api, model, args):
         not args.dflash or args.mtp or type(bits) is not int or bits not in (4, 8)
     ):
         raise ValueError("Packed proposal layers require DFlash2 and 4 or 8 bits")
+    rust_shortlist = getattr(args, "rust_shortlist", False)
+    if type(rust_shortlist) is not bool or (
+        rust_shortlist
+        and not (args.mtp in ("auto", "wide") and rust and not args.dflash)
+    ):
+        raise ValueError("Use the Rust shortlist only with adaptive binary MTP")
     ko_prefix = getattr(args, "draft_ko_prefix", None)
     if ko_prefix is not None and not (
         type(ko_prefix) is int
@@ -227,6 +233,8 @@ def options(api, model, args):
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
+    if rust_shortlist:
+        proposal["rust_shortlist"] = True
     if ko_prefix is not None:
         proposal["ko_prefix"] = ko_prefix
     if mtp_bits is not None:
@@ -812,6 +820,11 @@ def main():
         help="Fixed cache allocation. Above 2048, only supported by the stream decoder.",
     )
     parser.add_argument(
+        "--rust-shortlist",
+        action="store_true",
+        help="Use CUDA Rust single-row W1A8 and unsorted BF16 top-128 indices with adaptive binary MTP. Preserve vocabulary and target verification.",
+    )
+    parser.add_argument(
         "--draft-ko-prefix",
         type=int,
         choices=(8192, 16384, 32768, 65536),
@@ -1063,6 +1076,10 @@ def main():
         parser.error("--rust-draft requires --mtp, --mtp-auto, --mtp-wide or --dflash")
     if args.dflash_bits is not None and not args.dflash:
         parser.error("--dflash-bits requires --dflash DIR")
+    if args.rust_shortlist and not (
+        args.mtp in ("auto", "wide") and args.rust_draft and not args.dflash
+    ):
+        parser.error("--rust-shortlist requires adaptive Rust MTP")
     if args.draft_ko_prefix is not None and not (
         args.mtp in ("auto", "wide") and args.rust_draft and not args.dflash
     ):
@@ -1243,6 +1260,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_shortlist:
+                    row["rust_shortlist"] = True
                 if args.draft_ko_prefix is not None:
                     row["draft_ko_prefix"] = args.draft_ko_prefix
                 if args.rust_cyclic:
