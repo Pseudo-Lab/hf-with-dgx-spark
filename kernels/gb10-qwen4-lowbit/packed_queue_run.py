@@ -115,6 +115,8 @@ def run(a):
     dest = a.folder / (a.profile + ".json")
     dest.parent.mkdir(parents=True, exist_ok=True)
     ev.check(not dest.exists(), "Use a new output directory")
+    mixed = a.profile in check.MIXED
+    ev.check(not (mixed and a.shared), "Mixed profiles always use shared tiles")
     refs = check.references(a, a.profile)
     _, ctrl, answers, sha = refs
     path = a.private / (a.profile + ".safetensors")
@@ -122,7 +124,10 @@ def run(a):
     tok, work = many_run.inputs(a.root, answers, range(450))
     labels = answers["results"]
     d = r.environment(
-        [retrieval_check.source(n) for n in sorted(check.sources(a.profile))]
+        [
+            retrieval_check.source(n)
+            for n in sorted(check.sources(a.profile, shared=a.shared))
+        ]
     )
     d.update(
         profile=a.profile,
@@ -156,8 +161,7 @@ def run(a):
         stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, ctrl["traces"], "W3 or P4 control")
         start = r.clock()
-        mixed = a.profile in check.MIXED
-        if mixed:
+        if mixed or a.shared:
             with api.front.observe(graph_only=True) as launches:
                 worker = runner.batch(check.WIDTH, skip_idle=True, **check.PANELS)
             d["panels"] = check.PANELS
@@ -169,7 +173,7 @@ def run(a):
             ]
             study.equal(
                 d["calls"],
-                check.mixed_calls(check.WIDTH, answers["calls"]),
+                check.expected_calls(a.profile, answers),
                 "40-layer graph",
             )
         else:
@@ -222,7 +226,7 @@ def run(a):
         study.equal(d["restored"], answers["restored"], "Restored weights after queues")
     d["verified"] = ev.fingerprint(d)
     r.save(dest.with_suffix(".pending"), d)
-    print(check.audit(d, refs, a.profile, a.git), flush=True)
+    print(check.audit(d, refs, a.profile, a.git, shared=a.shared), flush=True)
     dest.with_suffix(".pending").rename(dest)
 
 
@@ -232,5 +236,10 @@ if __name__ == "__main__":
     for key in ("root", "private", "folder"):
         p.add_argument(key, type=Path)
     p.add_argument("profile", choices=(*check.PROFILES, *check.MIXED))
+    p.add_argument(
+        "--shared",
+        action="store_true",
+        help="Also use 32-row tiles and the shared mixer on uniform profiles",
+    )
     p.set_defaults(git=True)
     run(p.parse_args())

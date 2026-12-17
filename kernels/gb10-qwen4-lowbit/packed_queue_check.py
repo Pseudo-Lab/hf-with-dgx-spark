@@ -34,12 +34,12 @@ def args(p):
     p.add_argument("--micro", type=Path, default=micro.OUT)
 
 
-def sources(profile):
+def sources(profile, *, shared=False):
     if profile in MIXED:
         import blend_check
 
         return SOURCES | blend_check.SOURCES | {"int8_panel_check.py"}
-    return SOURCES
+    return SOURCES | {"int8_panel_check.py"} if shared else SOURCES
 
 
 def references(a, profile):
@@ -187,18 +187,37 @@ def mixed_calls(width, trace):
     return expected
 
 
-def audit(d, refs, profile, git):
-    ref, ctrl, answers, sha = refs
-    retrieval_check.provenance(
-        d, ref, sources(profile), git, builds=search_check.BUILDS
-    )
+def expected_calls(profile, answers):
     if profile in MIXED:
+        return mixed_calls(WIDTH, answers["calls"])
+    import int8_panel_check as panels
+
+    return panels.graph_calls(WIDTH, "shared", profile, mixer=True)
+
+
+def audit_panels(d, profile, answers, *, shared):
+    mixed = profile in MIXED
+    ev.check(
+        type(shared) is bool and not (mixed and shared), "Ambiguous tile selection"
+    )
+    if mixed or shared:
         ev.check(
             ev.fingerprint(d["panels"]) == ev.fingerprint(PANELS)
-            and d["calls"] == mixed_calls(WIDTH, answers["calls"])
-            and d["restored"] == answers["restored"],
-            "Unexpected mixed launch, precision, or restored matrix",
+            and d["calls"] == expected_calls(profile, answers),
+            "Unexpected packed launch sequence or precision",
         )
+    else:
+        ev.check(not ({"panels", "calls"} & d.keys()), "Unexpected shared launch")
+    if mixed:
+        ev.check(d["restored"] == answers["restored"], "Wrong restored matrix")
+
+
+def audit(d, refs, profile, git, *, shared=False):
+    ref, ctrl, answers, sha = refs
+    retrieval_check.provenance(
+        d, ref, sources(profile, shared=shared), git, builds=search_check.BUILDS
+    )
+    audit_panels(d, profile, answers, shared=shared)
     ev.check(
         len({v["kernel"]["commit"] for v in d["build"].values()}) == 1
         and d["profile"] == profile == answers["profile"]
@@ -257,13 +276,22 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     args(p)
     p.add_argument("folder", nargs="?", type=Path)
-    p.add_argument("--mixed", action="store_true")
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--mixed", action="store_true")
+    modes.add_argument("--shared", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
-    a.folder = a.folder or (OUT.parent / "blend-queue" if a.mixed else OUT)
+    target = "blend-queue" if a.mixed else "shared-queue" if a.shared else OUT.name
+    a.folder = a.folder or OUT.parent / target
     out = {
-        k: audit(ev.read(a.folder / (k + ".json")), references(a, k), k, a.git)
+        k: audit(
+            ev.read(a.folder / (k + ".json")),
+            references(a, k),
+            k,
+            a.git,
+            shared=a.shared,
+        )
         for k in (MIXED if a.mixed else PROFILES)
     }
     dst = a.folder / "summary.json"

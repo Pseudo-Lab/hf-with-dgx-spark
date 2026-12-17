@@ -66,3 +66,28 @@ def test_mixed_graph_proof():
     for bad in ("w2_up", "p4_down", "up"):
         with pytest.raises(ValueError, match="projection"):
             queue.mixed_calls(50, [bad, *one[1:]] * 8)
+
+
+@pytest.mark.parametrize(
+    "profile,tag", [(queue.micro.PEER, "w3"), (queue.micro.PROFILE, "p4")]
+)
+def test_uniform_graph_evidence(profile, tag):
+    proof = {"panels": dict(queue.PANELS), "calls": queue.expected_calls(profile, {})}
+    assert len(proof["calls"]) == 402
+    assert proof["calls"].count(tag + "_tiles_up") == 40
+    assert proof["calls"].count(tag + "_tiles_down") == 40
+    queue.audit_panels(proof, profile, {}, shared=True)
+    queue.audit_panels({}, profile, {}, shared=False)
+    with pytest.raises(ValueError, match="shared launch"):
+        queue.audit_panels(proof, profile, {}, shared=False)
+    with pytest.raises(ValueError, match="Ambiguous"):
+        queue.audit_panels(proof, queue.MIXED[0], {}, shared=True)
+    for key in queue.PANELS:
+        prior = proof["panels"][key]
+        proof["panels"][key] = int(prior) if prior is True else prior // 2
+        with pytest.raises(ValueError, match="launch sequence"):
+            queue.audit_panels(proof, profile, {}, shared=True)
+        proof["panels"][key] = prior
+    proof["calls"].pop()
+    with pytest.raises(ValueError, match="launch sequence"):
+        queue.audit_panels(proof, profile, {}, shared=True)
