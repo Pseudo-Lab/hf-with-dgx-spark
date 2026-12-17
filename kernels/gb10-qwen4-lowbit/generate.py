@@ -248,6 +248,17 @@ def _suffix_capacity(n):
     return type(n) is int and n in (2048, 4096, 8192, 16384, 32768)
 
 
+def _packed_request(args):
+    # An unlabelled cache may hold microscaled weights. The driver checks
+    # the concrete class and shape of all 80 projections after loading.
+    return bool(
+        getattr(args, "rust_w3", False)
+        or getattr(args, "rust_cyclic", False)
+        or getattr(args, "profile", None) == "microscale"
+        or getattr(args, "cached", None)
+    )
+
+
 def grouped_conditions(args):
     if getattr(args, "rust_screen", False) and (
         getattr(args, "screen_bits", None) != 4
@@ -349,9 +360,12 @@ def grouped_conditions(args):
     if args.batch_size > 1 and (args.mtp or args.dflash or args.engine == "classic"):
         raise ValueError("Concurrent prompts use the stream engine without a draft")
     if args.batch_size > 16 and (
-        not getattr(args, "rust_experts", False) or args.capacity != 2048
+        not (getattr(args, "rust_experts", False) or _packed_request(args))
+        or args.capacity != 2048
     ):
-        raise ValueError("17..128 prompts require --rust-experts and --capacity 2048")
+        raise ValueError(
+            "17..128 prompts require a Rust expert layout and --capacity 2048"
+        )
 
 
 def group_records(group, index, sources, outputs, arrivals, start, end):
@@ -660,7 +674,7 @@ def main():
         choices=range(1, 129),
         metavar="1..128",
         default=1,
-        help="Group prompts without a draft. Above 16, use --rust-experts with capacity 2048. Above 64, omit --skip-idle-experts and --compact-tail.",
+        help="Group prompts without a draft. Above 16, use lossless, cyclic W2/W3 or microscale Rust experts with capacity 2048. Above 64, omit --skip-idle-experts and --compact-tail.",
     )
     parser.add_argument(
         "--engine",
@@ -758,7 +772,7 @@ def main():
     parser.add_argument(
         "--prompt-lookup",
         action="store_true",
-        help="Try up to 127 tokens from this request's prompt for edits. Requires --rust-mtp7 and implies --suffix-127.",
+        help="Try up to 127 tokens from this request's prompt for edits. Use --rust-mtp7 or a Rust low-bit model with --mtp-wide --rust-draft. Implies --suffix-127.",
     )
     parser.add_argument(
         "--suffix-127",
@@ -783,7 +797,7 @@ def main():
     parser.add_argument(
         "--wide-suffix",
         action="store_true",
-        help="Verify up to 15 tokens from repeated output spans (--rust-mtp7, one request)",
+        help="Verify up to 15 tokens from repeated output spans (--rust-mtp7 or low-bit --mtp-wide --rust-draft, one request)",
     )
     parser.add_argument(
         "--reuse-suffix",
@@ -890,8 +904,17 @@ def main():
     if args.series_suffix:
         args.wide_suffix = True
     if args.wide_suffix:
-        if args.mtp != "rust7" or not _suffix_capacity(args.capacity):
-            parser.error("--wide-suffix requires --rust-mtp7")
+        packed = (
+            _packed_request(args)
+            and args.mtp == "wide"
+            and args.rust_draft
+            and args.engine != "classic"
+            and args.expert_tile == 8
+        )
+        if (args.mtp != "rust7" and not packed) or not _suffix_capacity(args.capacity):
+            parser.error(
+                "--wide-suffix requires --rust-mtp7 or a Rust low-bit model with --mtp-wide --rust-draft"
+            )
         args.reuse_suffix = True
     if args.mtp == "rust7":
         if args.mtp_bits is not None and tuple(args.mtp_bits) != (8, 4):

@@ -376,33 +376,65 @@ def _layout(width):
     return tuple(parts), tuple(stripes)
 
 
-def _wide_ready(runner, *, linked=False):
+def _expert_layout(runner):
+    """Only accept eight-slot native routes if every projection implements them."""
+    from . import checks, microscale, trellis, w3
     from .exponent import Exponents
 
+    layers = runner.text.layers
+    if len(layers) != 40:
+        return False
+    native = 0
+    packed = 0
+    micro = 0
+    for layer in layers:
+        ex = layer.mlp.experts
+        for w, shape in zip((ex.up, ex.down), checks.PROJECTIONS, strict=True):
+            if type(w) is Exponents:
+                native += 1
+            elif type(w) is trellis.Expert:
+                if (
+                    w3.validate(w, transformed=True, allow_w2=True) != shape
+                    or w.low.device != runner.device
+                ):
+                    return False
+                packed += 1
+            elif type(w) is microscale.Expert:
+                if (
+                    not w.fragment_words
+                    or w.check() != shape
+                    or w.low.device != runner.device
+                    or not checks.supported(runner.device)
+                ):
+                    return False
+                micro += 1
+            else:
+                return False
+    return 80 in (native, packed, micro)
+
+
+def _wide_ready(runner, *, linked=False):
     if (
         type(linked) is not bool
         or type(runner.capacity) is not int
         or runner.capacity
         not in ((2048, 4096, 8192, 16384, 32768) if linked else (2048,))
         or runner.front is None
-        or not all(
-            type(x) is Exponents
-            for layer in runner.text.layers
-            for x in (layer.mlp.experts.up, layer.mlp.experts.down)
-        )
+        or not _expert_layout(runner)
     ):
         raise ValueError(
-            "Linked verification requires lossless Rust experts"
+            "Linked verification requires lossless Rust, cyclic Rust W2/W3 or microscaled experts"
             if linked
-            else "17..128 requests require lossless Rust experts and capacity 2048"
+            else "17..128 requests require lossless Rust, cyclic Rust W2/W3 or microscaled experts and capacity 2048"
         )
 
 
 def _tiled_ready(runner, skip_idle=False):
     from . import front
+    from .exponent import Exponents
 
     if any(
-        x.paired or x.vectorized
+        type(x) is not Exponents or x.paired or x.vectorized
         for layer in runner.text.layers
         for x in (layer.mlp.experts.up, layer.mlp.experts.down)
     ):
