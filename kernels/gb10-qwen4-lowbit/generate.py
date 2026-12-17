@@ -131,6 +131,10 @@ def options(api, model, args):
         raise ValueError(
             "Prefill graphs require one accelerated request and sizes between 13 and 2048 within capacity"
         )
+    if getattr(args, "rust_short_mixer", False) and (
+        not accelerated or getattr(args, "batch_size", 1) != 1
+    ):
+        raise ValueError("Rust short mixer needs a single accelerated request")
     if getattr(args, "rust_int8", False) and (
         not accelerated
         or getattr(args, "batch_size", 1) != 1
@@ -872,6 +876,11 @@ def main():
         help="Write ranked K in CUDA Rust lane order for a single stream above capacity 2048",
     )
     parser.add_argument(
+        "--rust-short-mixer",
+        action="store_true",
+        help="Use CUDA Rust for the 81 residual mixer pairs on 1..16-row decode graphs",
+    )
+    parser.add_argument(
         "--rust-int8",
         action="store_true",
         help="Use private 16-byte INT8 reads for QKV + Z and output projections for one compressed request",
@@ -1101,6 +1110,7 @@ def main():
     configuration["rust_gate_kv"] = args.rust_gate_kv
     configuration["rust_delta"] = args.rust_delta
     configuration["rust_int8"] = args.rust_int8
+    configuration["rust_short_mixer"] = args.rust_short_mixer
     configuration["rust_ple"] = args.rust_ple
     configuration["rust_striped_k"] = args.rust_striped_k
     draft = configuration["draft"]
@@ -1222,6 +1232,8 @@ def main():
                     row["rust_striped_k"] = runner.rust_striped_k
                 if args.prefill_graph:
                     row["prefill_graph"] = ids.size(1) in args.prefill_graph
+                if args.rust_short_mixer:
+                    row["rust_short_mixer"] = runner.rust_short_mixer
                 if args.rust_int8:
                     row["rust_int8"] = runner.rust_int8
                     row["rust_int8_bytes"] = runner.signed_bytes

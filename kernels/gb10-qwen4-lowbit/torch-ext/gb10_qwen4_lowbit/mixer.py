@@ -11,7 +11,7 @@ from .checks import _CAPTURING, supported
 
 _DOWN = (1, 256, 8192)
 _UP = (1, 8192, 256)
-_WARPS = {32: (8, 2), 64: (4, 1), 128: (8, 4)}
+_WARPS = {8: (1, 1), 16: (1, 1), 32: (8, 2), 64: (4, 1), 128: (8, 4)}
 
 
 def _layout(w, shape, device):
@@ -124,7 +124,7 @@ def _project(binding, x, w):
         and x.dtype == torch.bfloat16
         and x.ndim == 3
         and x.size(1) == 1
-        and 17 <= n <= 128
+        and 1 <= n <= 128
         and x.size(2) in (256, 8192)
         and x.is_contiguous()
         and not x.is_neg()
@@ -132,14 +132,14 @@ def _project(binding, x, w):
         and _layout(w, _DOWN if x.size(2) == 8192 else _UP, x.device)
     ):
         raise ValueError(
-            "Expected 17..128 aligned BF16 rows and their lossless or INT8 mixer"
+            "Expected 1..128 aligned BF16 rows and their lossless or INT8 mixer"
         )
     down = x.size(2) == 8192
-    width = 1 << (n - 1).bit_length()
-    if width != n:
+    width = max(8, 1 << (n - 1).bit_length())
+    if 16 < n < width:
         x = torch.nn.functional.pad(x, (0, 0, 0, 0, 0, width - n))
     m, slots = (256, 43) if down else (8192, 1)
-    out = x.new_empty((width, slots, m))
+    out = x.new_empty((n if n <= 16 else width, slots, m))
     warps = _WARPS[width][0 if down else 1]
     name = f"mixer_down{width}" if down else f"mixer_up{min(width, 64)}"
     if type(w) is symmetric.Symmetric:
@@ -155,6 +155,7 @@ def _project(binding, x, w):
         *planes,
         out,
         rows=slots if down else (2 if width == 128 else 1),
+        control=n if n <= 16 else None,
     )
     if _CAPTURING.get():
         front._hit(name)

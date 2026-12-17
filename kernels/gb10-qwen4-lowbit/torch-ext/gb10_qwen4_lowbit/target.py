@@ -319,12 +319,16 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
             rust_mixer=rust_mixer,
         )
     x = x.repeat(1, 1, 4)
+    # Each row remains independent, including a partial last warp tile.
+    mix = runner.front if runner.rust_short_mixer else None
     features = []
     att = runner.attention
     for i, layer in enumerate(runner.text.layers):
         if i == 1:
             x = lexical.forward(runner, layer.ple, x, ids, undo)
-        y, f = _residual(att, layer.attn_hyper_connection, x, runner.tables)
+        y, f = _residual(
+            att, layer.attn_hyper_connection, x, runner.tables, mixer_binding=mix
+        )
         if i in taps:
             features.append(y)
         if i in runner.prefixes:
@@ -332,7 +336,9 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
         else:
             z = _recurrent(runner, layer.linear_attn, i, y, undo, pending)
         x = small.join(x, z, f)
-        y, f = _residual(att, layer.mlp_hyper_connection, x, runner.tables)
+        y, f = _residual(
+            att, layer.mlp_hyper_connection, x, runner.tables, mixer_binding=mix
+        )
         z = moe.block(
             layer.mlp,
             y,
@@ -341,7 +347,9 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
             binding=runner.front if n == 16 else None,
         )
         x = small.join(x, z, f)
-    top, _ = _residual(att, runner.text.hyper_connection_mixer, x, runner.tables)
+    top, _ = _residual(
+        att, runner.text.hyper_connection_mixer, x, runner.tables, mixer_binding=mix
+    )
     # The optional greedy head runs after replay. Logit requests must
     # instead get the complete, ordered output projection.
     logits = (

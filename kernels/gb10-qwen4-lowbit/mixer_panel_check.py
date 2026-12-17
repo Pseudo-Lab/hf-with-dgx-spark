@@ -35,14 +35,14 @@ def path(i):
     )
 
 
-def verify_layer(row, index):
+def verify_layer(row, index, *, rows=ROWS):
     ev.check(
         type(row["index"]) is int
         and row["index"] == index
         and row["path"] == path(index)
         and len(row["weights"]) == 2
         and type(row["rows"]) is int
-        and row["rows"] == ROWS,
+        and row["rows"] == rows,
         "Different mixer, shape or position count",
     )
     for digest in [row["inputs"], *row["weights"]]:
@@ -68,8 +68,8 @@ def verify_layer(row, index):
     return {
         "index": index,
         "path": row["path"],
-        "partials": ROWS * 43 * 256,
-        "outputs": ROWS * 8192,
+        "partials": rows * 43 * 256,
+        "outputs": rows * 8192,
         "stripes_us": median(old),
         "rust_us": median(new),
         "median_ratio": median(ratios),

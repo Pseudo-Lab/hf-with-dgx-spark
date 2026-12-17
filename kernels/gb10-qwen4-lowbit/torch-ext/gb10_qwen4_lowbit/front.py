@@ -186,6 +186,12 @@ def _functions(context, index):
             ),
             "screen16",
             "screen32",
+            *(
+                f"mixer_{kind}{op}{n}"
+                for kind in ("", "i8_")
+                for op in ("down", "up")
+                for n in (8, 16)
+            ),
             "mixer_down32",
             "mixer_down64",
             "mixer_down128",

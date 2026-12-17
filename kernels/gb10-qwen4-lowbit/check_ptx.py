@@ -121,6 +121,12 @@ EXPECTED = {
         },
         "screen16": 8,
         "screen32": 8,
+        **{
+            f"mixer_{kind}{part}{width}": argc
+            for kind, argc in (("", 7), ("i8_", 5))
+            for part in ("down", "up")
+            for width in (8, 16)
+        },
         "mixer_down32": 6,
         "mixer_down64": 6,
         "mixer_down128": 6,
@@ -216,6 +222,14 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected a microscale control word for {name}",
+                )
+                continue
+            if re.fullmatch(r"mixer_(?:i8_)?(?:down|up)(?:8|16)", name) and i == (
+                4 if name.startswith("mixer_i8_") else 6
+            ):
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    f"Expected the active row count at {name} parameter {i}",
                 )
                 continue
             if name in ("w2_up", "w2_down", "w3_up", "w3_down") and i == 8:
