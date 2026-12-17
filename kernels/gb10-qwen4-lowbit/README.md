@@ -414,3 +414,14 @@ python generate.py "$CKPT" --rust-32k --mapped-grams --reserve-gib 24 \
 ```
 
 이 옵션은 다른 프로세스, CPU 할당이나 파일 매핑을 제한하지 않습니다. 실행 중 실제 여유는 달라집니다. [측정 방식과 장문 다섯 요청의 결과](../../reports/qwen4-gb10/memory-budget.md)를 확인하세요.
+
+### 첫 접근에서 n-gram 페이지를 묶어 요청하기
+
+`--mapped-grams --prefetch-grams`는 즉시 실행 경로에서 현재 프로세스가 필요한 n-gram 페이지를 운영체제에 미리 요청합니다. 리눅스에서 `process_madvise`를 지원하지 않거나 요청을 일부만 수락해도 CPU가 모든 페이지를 확인합니다. 추가 권한을 요구하지 않습니다.
+
+```bash
+python generate.py "$CKPT" --rust-32k --mapped-grams --prefetch-grams \
+  --reserve-gib 24 --max-new-tokens 16 --jsonl "$PROMPT"
+```
+
+`PROMPT`에 입력 텍스트를 넣으세요. 단일 스트림의 `prefill_dispatch.grams`에서 `pages`와 `advised` 차이로 수락되지 않은 힌트를 확인할 수 있습니다. [측정한 세 문서](../../reports/qwen4-gb10/gram-pages.md) 중 30,720토큰에서는 대기가 줄었지만 8,192토큰에서는 늘었습니다. 기본값은 꺼짐입니다.

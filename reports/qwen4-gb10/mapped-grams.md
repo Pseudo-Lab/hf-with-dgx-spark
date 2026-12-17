@@ -80,3 +80,5 @@ python3 -BES kernels/gb10-qwen4-lowbit/mapped_grams_check.py --git
 ```
 
 [시작 시 메모리 한도를 정하는 방법](memory-budget.md) · [6GiB의 DeltaNet 상태를 함께 쓰는 편집 실험](compact-delta.md) · [전문가 가중치도 직접 읽는 실험](mapped-pack.md)
+
+[n-gram 표를 담은 전용 파일의 상주 페이지를 0개로 맞추고 미리 읽기 효과를 비교한 결과](gram-pages.md)
