@@ -123,3 +123,7 @@ full-model measurements above for the effect on generation.
 ### Optional CUDA Rust prefill
 
 Enter `with kernel.rust_scan() as calls:` before a single-stream prefill or graph capture. The ordered scan covers 256 to 32,768 tokens on qualified GB10 runs. It retains the original FP32 reduction order and returns BF16 activations and a final FP32 state. `calls["delta_scan"]` counts launches from Python, including captures and excluding replays. The original implementation handles other layouts and unsupported configurations. See the [numerical tests and measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/1).
+
+### Reuse for edits within one trusted session
+
+Use `kernel.reuse_qsa()` and `kernel.reuse_delta(max_bytes=...)` inside one private, immutable stream decoder. Validation compares the packed attention inputs and mask, or the raw DeltaNet inputs and full-shape cumulative decays, before reusing earlier results. The byte limit applies to retained DeltaNet tensors only. Use one CUDA stream and close both contexts before switching callers.

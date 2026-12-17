@@ -125,6 +125,26 @@ print(calls["delta_scan"])
 
 대상 40층 모델에서 한 번의 지원되는 프리필을 실행하면 30입니다. 카운터에는 그래프 캡처 중 호스트가 호출한 횟수도 들어갑니다. 이미 캡처한 그래프를 재생하면 캡처 당시의 구현이 그대로 실행되고 카운터는 올라가지 않습니다. [비트 검증과 전체 모델 결과](../../reports/qwen4-gb10/delta-scan.md)에서 설정과 범위를 확인할 수 있습니다.
 
+### 같은 문서의 수정본을 처리할 때
+
+단일 사용자의 연속된 요청에서만 사용하세요. `runner`는 [스트림 실행기](../gb10-qwen4-lowbit/README.md), `kernel`은 이 어텐션 패키지입니다. 다음 예시는 16토큰의 응답 세 개를 각각 생성합니다. 각 입력은 패딩 없는 단일 요청입니다.
+
+```python
+with (
+    torch.inference_mode(),
+    kernel.rust_scan(),
+    runner.reuse_expert_rows() as experts,
+    kernel.reuse_qsa() as qsa,
+    kernel.reuse_delta(max_bytes=6 << 30) as delta,
+):
+    for ids in (document, edit_one, edit_two):
+        reply = runner.generate(ids, 16, fixed=True)
+        print(reply)
+    print(sum(r.action == "hit" for r in delta))
+```
+
+첫 입력에서 저장한 값을 각 수정본과 대조합니다. 전문가 행, 희소 어텐션, DeltaNet은 각각 독립적으로 켤 수 있습니다. `max_bytes`는 DeltaNet에 저장하는 텐서의 한도입니다. 전문가와 희소 어텐션의 저장 공간, 임시 텐서는 별도로 필요합니다. 같은 모델과 가중치, CUDA 스트림을 유지하고 세션을 벗어나면 저장했던 입력과 상태의 참조를 해제합니다. [문서별 시간과 추가 메모리](../../reports/qwen4-gb10/attention-prefix.md)를 확인하세요.
+
 ## 전체 모델 재현
 
 첫 장비의 128GB 통합 메모리에서 가중치 샤드 33개를 읽고, 약 41GB인 PLE n-gram 표를 파일로 매핑해 CPU에 둡니다. 나머지는 GPU에 둡니다. 체크포인트 캐시 약 114GB 외에 임시 파일과 빌드 공간이 필요합니다. 동일한 장비에서 큰 모델이나 GPU 벤치마크를 함께 실행하면 결과에 영향을 줄 수 있습니다.

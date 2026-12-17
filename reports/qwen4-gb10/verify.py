@@ -308,6 +308,7 @@ CHECKS = (
     (LOWBIT, "draft_public_check.py", "--git"),
     (LOWBIT, "draft_public_gap.py", None),
     (LOWBIT, "delta_scan_check.py", "--git"),
+    (LOWBIT, "attention_prefix_check.py", "--git"),
 )
 
 
