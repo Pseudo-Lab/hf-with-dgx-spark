@@ -293,6 +293,8 @@ CHECKS = (
     (LOWBIT, "byte_scan.py", None),
     (LOWBIT, "byte_attention_check.py", "--git"),
     (LOWBIT, "draft_index_check.py", "--git"),
+    (LOWBIT, "threshold_check.py", "--git"),
+    (LOWBIT, "threshold_answers_check.py", "--git"),
 )
 
 

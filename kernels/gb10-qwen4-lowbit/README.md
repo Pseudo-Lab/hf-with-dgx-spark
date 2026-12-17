@@ -195,6 +195,8 @@ python -BES verify_channel4.py ../../.local/private/smaller.jsonl --cached --dra
 
 같은 `--rust-int8-mtp7` 또는 무손실 `--rust-mtp7`에 `--rust-shortlist`를 추가하면 [단일 행 투영과 상위 128개 선택](../../reports/qwen4-gb10/draft-index.md)을 CUDA Rust로 실행합니다. 초안 크기를 바꾸는 `--draft-ko-prefix`는 독립 옵션입니다. 선택 커널은 PyTorch 2.14.1+cu130의 고정 커밋에서만 동작합니다. 최종 토큰은 계속 목표 모델이 결정합니다.
 
+제안 길이는 `--mtp-thresholds 0.45 0.75`가 기본입니다. 두 수를 각각 낮추면 검증에 남기는 후보와 새로 만드는 후보 수가 늘어날 수 있습니다. [450문항의 실제 비용](../../reports/qwen4-gb10/draft-horizon.md#초안을-더-계산한-만큼-빨라졌나)을 측정해 기본값을 유지했습니다.
+
 ### INT8 어텐션 사본을 생략하기
 
 한 요청에 한해 `--rust-byte-attn`은 기존 INT8 가중치에서 직접 투영합니다. 위 `--rust-int8-mtp7`에 `--rust-int8`이 포함되므로 두 옵션은 함께 사용할 수 없습니다. 다음은 같은 캐시와 입력을 쓰는 [메모리 절약 경로 C](../../reports/qwen4-gb10/byte-attention.md)입니다. 1,107,558,400바이트 사본이 사라지고 Channel4 전체 디코딩은 B 대비 2.10% 느렸습니다.

@@ -84,3 +84,23 @@ def test_average_across_both_sweeps():
     c.check_averages(source, group, "large-")
     with pytest.raises(ValueError, match="paired clock"):
         c.check_averages(source, group, "c4-")
+
+
+def test_confidence_pairing(monkeypatch):
+    monkeypatch.setattr(c.answer_time.response, "match", lambda sample, labels: None)
+    proof = {
+        "runs": [
+            {
+                "arm": "rust",
+                "preflight": {"condition": k},
+                "timed": [{"total_ns": n * 1_000_000}],
+            }
+            for k, n in zip("ACCA", [10, 3, 5, 14], strict=True)
+        ]
+    }
+    assert c.threshold_times(proof, [0], "ACCA") == {
+        "cuts-A": ([0], [12.0]),
+        "cuts-C": ([0], [4.0]),
+    }
+    with pytest.raises(ValueError, match="confidence"):
+        c.threshold_times(proof, [0], "AACC")

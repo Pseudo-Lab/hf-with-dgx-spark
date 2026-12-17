@@ -1,0 +1,197 @@
+{
+  "cases": {
+    "A": {
+      "accepted": 516,
+      "blocks": 244,
+      "checked": 688,
+      "computed": 741,
+      "gain_pct": 0.0,
+      "order_pct": [
+        0.0,
+        0.0
+      ],
+      "pooled": {
+        "all_tok_s": 112.32843647889283,
+        "decode_tok_s": 126.17589555488682,
+        "first_ms": 132.81535266666666,
+        "generations": 12
+      },
+      "tails": 2,
+      "times": [
+        {
+          "all_tok_s": 112.20124227812934,
+          "decode_tok_s": 126.0177948755723,
+          "first_ms": 132.83274966666667,
+          "generations": 6
+        },
+        {
+          "all_tok_s": 112.45591938814833,
+          "decode_tok_s": 126.33439343562407,
+          "first_ms": 132.79795566666667,
+          "generations": 6
+        }
+      ]
+    },
+    "B": {
+      "accepted": 505,
+      "blocks": 254,
+      "checked": 660,
+      "computed": 726,
+      "gain_pct": -2.1967503797949317,
+      "order_pct": [
+        -2.190087397239826,
+        -2.203429190825734
+      ],
+      "pooled": {
+        "all_tok_s": 110.13096340599272,
+        "decode_tok_s": 123.4041260900752,
+        "first_ms": 133.00773866666665,
+        "generations": 12
+      },
+      "tails": 3,
+      "times": [
+        {
+          "all_tok_s": 110.06656799518919,
+          "decode_tok_s": 123.25789503172287,
+          "first_ms": 132.46845316666668,
+          "generations": 6
+        },
+        {
+          "all_tok_s": 110.19543421110593,
+          "decode_tok_s": 123.5507045326109,
+          "first_ms": 133.54702416666666,
+          "generations": 6
+        }
+      ]
+    },
+    "C": {
+      "accepted": 534,
+      "blocks": 226,
+      "checked": 783,
+      "computed": 826,
+      "gain_pct": 1.9856424152868035,
+      "order_pct": [
+        2.017653378239914,
+        1.9535711883026163
+      ],
+      "pooled": {
+        "all_tok_s": 114.37173915100296,
+        "decode_tok_s": 128.68129765489263,
+        "first_ms": 132.04874325,
+        "generations": 12
+      },
+      "tails": 2,
+      "times": [
+        {
+          "all_tok_s": 114.20008801139075,
+          "decode_tok_s": 128.56039717106273,
+          "first_ms": 132.7683395,
+          "generations": 6
+        },
+        {
+          "all_tok_s": 114.54390707598095,
+          "decode_tok_s": 128.8024257466993,
+          "first_ms": 131.329147,
+          "generations": 6
+        }
+      ]
+    },
+    "D": {
+      "accepted": 544,
+      "blocks": 217,
+      "checked": 914,
+      "computed": 936,
+      "gain_pct": 0.4258597453019153,
+      "order_pct": [
+        0.5324202161883562,
+        0.3192580703786918
+      ],
+      "pooled": {
+        "all_tok_s": 112.7580412854825,
+        "decode_tok_s": 126.71322790232928,
+        "first_ms": 132.65823266666666,
+        "generations": 12
+      },
+      "tails": 1,
+      "times": [
+        {
+          "all_tok_s": 112.77374305222224,
+          "decode_tok_s": 126.68873909148463,
+          "first_ms": 132.30948049999998,
+          "generations": 6
+        },
+        {
+          "all_tok_s": 112.74234389052559,
+          "decode_tok_s": 126.73772618233127,
+          "first_ms": 133.00698483333335,
+          "generations": 6
+        }
+      ]
+    },
+    "E": {
+      "accepted": 552,
+      "blocks": 209,
+      "checked": 1040,
+      "computed": 1054,
+      "gain_pct": -1.803113111504684,
+      "order_pct": [
+        -1.7063667832942886,
+        -1.8999115220103446
+      ],
+      "pooled": {
+        "all_tok_s": 110.52435143272254,
+        "decode_tok_s": 123.9008014385782,
+        "first_ms": 132.81464775,
+        "generations": 12
+      },
+      "tails": 1,
+      "times": [
+        {
+          "all_tok_s": 110.44308155994476,
+          "decode_tok_s": 123.86746908277561,
+          "first_ms": 133.37540016666665,
+          "generations": 6
+        },
+        {
+          "all_tok_s": 110.60574099893634,
+          "decode_tok_s": 123.93415173847876,
+          "first_ms": 132.25389533333333,
+          "generations": 6
+        }
+      ]
+    },
+    "F": {
+      "accepted": 552,
+      "blocks": 208,
+      "checked": 1144,
+      "computed": 1150,
+      "gain_pct": -4.736176841368389,
+      "order_pct": [
+        -4.717148266856919,
+        -4.755245594593394
+      ],
+      "pooled": {
+        "all_tok_s": 107.67760577229522,
+        "decode_tok_s": 120.1999820102271,
+        "first_ms": 131.8934165,
+        "generations": 12
+      },
+      "tails": 2,
+      "times": [
+        {
+          "all_tok_s": 107.57122998719433,
+          "decode_tok_s": 120.07334864866795,
+          "first_ms": 131.9700725,
+          "generations": 6
+        },
+        {
+          "all_tok_s": 107.7841921529018,
+          "decode_tok_s": 120.32688275732026,
+          "first_ms": 131.81676050000002,
+          "generations": 6
+        }
+      ]
+    }
+  },
+  "selected": "C"
+}

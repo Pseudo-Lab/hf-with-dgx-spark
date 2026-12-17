@@ -189,6 +189,8 @@ MTP = {
     "c4-subset": "KREW Channel4 · C 39,840",
     "large-rust": "KREW Channel4 · B2 전체",
     "large-subset": "KREW Channel4 · D 72,480",
+    "cuts-A": "KREW Channel4 · 기준 0.45/0.75",
+    "cuts-C": "KREW Channel4 · 변경 0.33/0.60",
 }
 
 
@@ -233,8 +235,27 @@ def controlled_mtp(panel, git, labels):
             paired_times(data, mtp.arms("channel4", prefix=prefix), labels, tag=tag)
         )
         check_averages(clocks, measured, tag)
+    import threshold_answers_check as limits
+
+    args.folder = panel / "draft-threshold"
+    prior = limits.pilot(args, refs)
+    data = ev.read(args.folder / "answers.json")
+    measured = limits.audit(data, refs, prior, git)["summary"]
+    clocks.update(threshold_times(data, labels, limits.ORDER))
+    check_averages(clocks, measured, "cuts-")
     ev.check(clocks.keys() == MTP.keys(), "Unexpected MTP comparison")
     return clocks
+
+
+def threshold_times(data, labels, order):
+    rows = []
+    for row, arm in zip(data["runs"], order, strict=True):
+        ev.check(
+            row["arm"] == "rust" and row["preflight"]["condition"] == arm,
+            "Changed confidence cutoff group",
+        )
+        rows.append({"arm": arm, "timed": row["timed"]})
+    return paired_times({"runs": rows}, dict.fromkeys(order), labels, tag="cuts-")
 
 
 def check_averages(clocks, measured, tag):
