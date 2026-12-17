@@ -833,3 +833,97 @@ class CyclicExperts(_TrellisCases, Benchmark):
     benchmark_triton_up4 = benchmark_triton_down4 = _TrellisCases.benchmark_up1
     verify_up4 = verify_down4 = _TrellisCases.verify_up1
     verify_triton_up4 = verify_triton_down4 = _TrellisCases.verify_up1
+
+
+class EmbeddingRows(Benchmark):
+    """Serve rows in place. Each PLE lookup uses 16 grams per text token."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 5019
+
+    @torch.inference_mode()
+    def _setup(self, n, *, grams, edges=False):
+        self.params = {
+            "tokens": n,
+            "rows": n * 16 if grams else n,
+            "table": "ngram" if grams else "token",
+            "edges": edges,
+        }
+        api = importlib.import_module(self.kernel.__name__ + ".embeddings")
+        if grams:
+            table = self.kernel.trellis.Table(65536, 3, self.device)
+            table.weight.random_(-32768, 32768)
+            table.high.random_(0, 256)
+            table.scale.view(torch.int16).random_(12726, 13734)
+            table.scale[1::2].neg_()
+            # Exactly 32 literals and a separate full-literal fallback.
+            table.scale[:32].fill_(-0.0)
+            table.scale[512:545].fill_(0.5)
+            self.ids = torch.randint(65536, (n, 16), device=self.device)
+            if edges:
+                self.ids[0, :6] = torch.tensor(
+                    [0, 31, 32, 512, 544, 65535], device=self.device
+                )
+            self.original = table
+            self.compact = api._Grams(table)
+        else:
+            raw = torch.randn(8192, 2048, device=self.device).mul_(0.008).bfloat16()
+            raw[0, ::4].fill_(-0.0)
+            raw[0, 1::4].fill_(2.0**-126)
+            raw[0, 2::4].fill_(0.03125)
+            raw[0, 3::4].fill_(0.00390625)
+            self.ids = torch.randint(8192, (n,), device=self.device)
+            if edges:
+                self.ids[0] = 0
+            self.original = torch.nn.Embedding.from_pretrained(raw)
+            self.compact = api._Tokens(raw)
+        self.benchmark_token1()
+        _check_projection(self.out, self.verify_token1())
+
+    def setup_token_edge(self):
+        self._setup(1, grams=False, edges=True)
+
+    def setup_gram_edge(self):
+        self._setup(1, grams=True, edges=True)
+
+    def setup_token1(self):
+        self._setup(1, grams=False)
+
+    def setup_token8(self):
+        self._setup(8, grams=False)
+
+    def setup_token128(self):
+        self._setup(128, grams=False)
+
+    def setup_token2048(self):
+        self._setup(2048, grams=False)
+
+    def setup_gram1(self):
+        self._setup(1, grams=True)
+
+    def setup_gram8(self):
+        self._setup(8, grams=True)
+
+    def setup_gram128(self):
+        self._setup(128, grams=True)
+
+    def setup_gram2048(self):
+        self._setup(2048, grams=True)
+
+    @torch.inference_mode()
+    def benchmark_token1(self):
+        self.out = self.compact(self.ids)
+
+    @torch.inference_mode()
+    def verify_token1(self):
+        return self.original(self.ids)
+
+    benchmark_token_edge = benchmark_gram_edge = benchmark_token1
+    verify_token_edge = verify_gram_edge = verify_token1
+    benchmark_token8 = benchmark_token128 = benchmark_token2048 = benchmark_token1
+    benchmark_gram1 = benchmark_gram8 = benchmark_gram128 = benchmark_gram2048 = (
+        benchmark_token1
+    )
+    verify_token8 = verify_token128 = verify_token2048 = verify_token1
+    verify_gram1 = verify_gram8 = verify_gram128 = verify_gram2048 = verify_token1
