@@ -49,7 +49,16 @@ def _window(group, prompts, start, width, step, recorded, save, channel):
     return ready
 
 
-def run(group, prompts, count, save, *, prefill_ahead=0, first_tokens=None):
+def run(
+    group,
+    prompts,
+    count,
+    save,
+    *,
+    prefill_ahead=0,
+    first_tokens=None,
+    inspect_final=None,
+):
     root = group
     transitions = []
     runner = group.runner
@@ -69,6 +78,8 @@ def run(group, prompts, count, save, *, prefill_ahead=0, first_tokens=None):
             events[index]["second_ns"] = when
         if token in _EOS or len(ids[index]) == count:
             events[index].update(last_ns=when, last_step=step)
+            if inspect_final is not None:
+                inspect_final(index, group.slots[slot])
             owners[slot] = None
 
     while True:

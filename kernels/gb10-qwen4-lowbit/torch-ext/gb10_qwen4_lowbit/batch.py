@@ -778,7 +778,14 @@ class Batch:
 
     @torch.inference_mode()
     def generate_queue(
-        self, prompts, count, *, output_logits=False, prefill_ahead=0, first_tokens=None
+        self,
+        prompts,
+        count,
+        *,
+        output_logits=False,
+        prefill_ahead=0,
+        first_tokens=None,
+        inspect_final=None,
     ):
         """Greedy, natural EOS with one shared per-request output limit.
 
@@ -799,6 +806,11 @@ class Batch:
         With first_tokens, put (input index, first ID) into a SimpleQueue
         in prompt order as they reach the CPU. This includes immediate EOS.
         Use a new queue per call. On failure it may contain partial results.
+
+        For validation with output_logits=True, inspect_final(index, slot)
+        observes the last valid state, before that slot can serve another
+        request. Indices refer to the input list. Treat the slot as read-only.
+        Hash or copy immediately, since storage is reused on return.
         """
         from queue import SimpleQueue
 
@@ -815,6 +827,10 @@ class Batch:
             raise ValueError(
                 "Use the 2048-slot cache, at least one prompt per slot and a Boolean logits flag"
             )
+        if inspect_final is not None and (
+            not output_logits or not callable(inspect_final)
+        ):
+            raise ValueError("inspect_final requires output_logits and a callable")
         if type(prefill_ahead) is not int or not 0 <= prefill_ahead <= 256:
             raise ValueError("Use a prefill window of 0..256 requests")
         if first_tokens is not None and type(first_tokens) is not SimpleQueue:
@@ -836,6 +852,7 @@ class Batch:
                 output_logits,
                 prefill_ahead=prefill_ahead,
                 first_tokens=first_tokens,
+                inspect_final=inspect_final,
             )
         finally:
             r.busy = False
