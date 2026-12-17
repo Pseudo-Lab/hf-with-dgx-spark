@@ -48,6 +48,23 @@ PLAN = ("mtp", "answer", "lookup", "lookup", "answer", "mtp")
 OUT = ev.OUT.parent / "lookup"
 
 
+GUARDED = {
+    "partial": [
+        363,
+        "53010c4cfdf0237143987ab1fbc934ef873c243487218cede98a738e857cd27c",
+    ],
+    "stock": [333, "29e9eb780dba36e46e3c46e6f9371591573ef14a56bfa55e9b5a57f1f9acb661"],
+    "window": [422, "e31bdcf99fcad020e018483ad4ec55313bdd546f44ebb3d2bb005aa0873981eb"],
+    "route": [320, "99cc4f02a37b54818cb3457b5fd6dffa4b40c0ae6fc33c758f36522e8ae76050"],
+    "odd": [318, "ae859e5e816b3ddb07bc43f644864bd86b751f536a14f87ca457164144a35844"],
+    "ends": [319, "1ddfa25fbd825a36880fdae34cfad0191196d0376fb69f95e70e6149cb505731"],
+    "stock_all": [
+        323,
+        "75b2cf5d69c64100d946da447c0defb25ad08d42674e1594d5e6350caf23c8c0",
+    ],
+    "area": [355, "beaeedbc7ece55d9c0fe93d8e746f1c1a5325927a2882fc842c0d0f9cab9528e"],
+}
+
 REPEATED = {
     "ledger": [309, "f58e71bca17d72a30aab0a5f29e8a77ccfc6a850eb2d51e1efc597a83ab42e6a"],
     "rename": [189, "81d5daf79b3f1bc61324f3585dcd33fe06e2c03261871957905b8a1b17e777fd"],
@@ -70,7 +87,7 @@ REPEATED = {
 }
 
 
-def substituted(offer, source, start, verified):
+def substituted(offer, source, start, verified, *, guard=False):
     """Reconstruct one local edit by independent alignment of two suffixes."""
     x = source[:start]
     y = verified
@@ -102,6 +119,10 @@ def substituted(offer, source, start, verified):
     if not options or len(options) > 1 and options[0][0] == options[1][0]:
         return offer
     _, old, new = options[0]
+    if guard:
+        suffix = list(y[-common:])
+        if any(suffix[t : t + len(old)] == old for t in range(len(suffix))):
+            return offer
     original = list(offer)
     out = []
     while original:
@@ -113,7 +134,7 @@ def substituted(offer, source, start, verified):
     )
 
 
-def repeat_counts(row, prompt, ids, limit):
+def repeat_counts(row, prompt, ids, limit, *, guard=False):
     """Compare the edited proposal with the unedited one at the same boundaries."""
     changes = better = worse = gain = loss = 0
     spans = dict(row["spans"])
@@ -129,7 +150,9 @@ def repeat_counts(row, prompt, ids, limit):
                 wide=True,
                 raw=True,
             )
-            altered = substituted(original, prompt, spans[step], ids[:prefix])
+            altered = substituted(
+                original, prompt, spans[step], ids[:prefix], guard=guard
+            )
             if altered != original:
                 changes += 1
                 same = 0
@@ -151,22 +174,34 @@ def repeat_counts(row, prompt, ids, limit):
     }
 
 
-def workload(*, expanded=False, repeats=False):
-    ev.check(not (expanded and repeats), "Choose a single lookup suite")
+def workload(*, expanded=False, repeats=False, guards=False):
+    ev.check(sum((expanded, repeats, guards)) <= 1, "Choose a single lookup suite")
+    if guards:
+        return tasks.exceptions()
     if repeats:
         return tasks.substitutions()
     return tasks.expanded() if expanded else tasks.cases()
 
 
-def schedule(*, expanded=False, repeats=False):
+def schedule(*, expanded=False, repeats=False, guards=False):
+    if guards:
+        return ("wide", "edit", "guard", "guard", "edit", "wide") * 2
     if repeats:
         return ("answer", "wide", "edit", "edit", "wide", "answer") * 2
     return EXPANDED_PLAN if expanded else PLAN
 
 
-def inputs(rows, *, expanded=False, repeats=False):
-    expected = REPEATED if repeats else EXPECTED | ADDITIONAL if expanded else EXPECTED
-    cases = workload(expanded=expanded, repeats=repeats)
+def inputs(rows, *, expanded=False, repeats=False, guards=False):
+    expected = (
+        GUARDED
+        if guards
+        else REPEATED
+        if repeats
+        else EXPECTED | ADDITIONAL
+        if expanded
+        else EXPECTED
+    )
+    cases = workload(expanded=expanded, repeats=repeats, guards=guards)
     ev.check(list(rows) == list(expected) == list(cases), "Different edit tasks")
     for k, seq in rows.items():
         n, digest = expected[k]
@@ -175,7 +210,16 @@ def inputs(rows, *, expanded=False, repeats=False):
 
 
 def span_check(
-    source, verified, width, start, budget, *, wide=False, edit=False, raw=False
+    source,
+    verified,
+    width,
+    start,
+    budget,
+    *,
+    wide=False,
+    edit=False,
+    guard=False,
+    raw=False,
 ):
     anchor = 4 if wide else 6
     # Independent replay. Scan the raw prompt at each boundary instead
@@ -217,7 +261,11 @@ def span_check(
         ):
             if raw:
                 return offer
-            result = substituted(offer, source, start, verified) if edit else offer
+            result = (
+                substituted(offer, source, start, verified, guard=guard)
+                if edit
+                else offer
+            )
             ev.check(len(result) == width, "Wrong copied width")
             return result
     raise ValueError("No valid prompt continuation")
@@ -226,12 +274,12 @@ def span_check(
 def events(row, method, prompt, actual, limit, *, screened=True):
     ledger = row["events"]
     spans = row["spans"]
-    if method not in ("lookup", "wide", "edit"):
+    if method not in ("lookup", "wide", "edit", "guard"):
         ev.check(not spans, "Prompt used by control")
         dash.events(
             ledger, len(actual), limit, "mixer" if method == "answer" else method
         )
-    if method in ("lookup", "answer", "wide", "edit"):
+    if method in ("lookup", "answer", "wide", "edit", "guard"):
         if screened:
             dash.panel_events(row, "mixer")
         else:
@@ -275,8 +323,9 @@ def events(row, method, prompt, actual, limit, *, screened=True):
                 k,
                 sources[i],
                 room,
-                wide=method in ("wide", "edit"),
-                edit=method == "edit",
+                wide=method in ("wide", "edit", "guard"),
+                edit=method in ("edit", "guard"),
+                guard=method == "guard",
             )
             ev.check(
                 offer[:m] == actual[confirmed : confirmed + m]
@@ -316,11 +365,15 @@ def events(row, method, prompt, actual, limit, *, screened=True):
     )
 
 
-def audit(data, base, ctrl, *, git, expanded=False, repeats=False):
+def audit(data, base, ctrl, *, git, expanded=False, repeats=False, guards=False):
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
-    inputs(data["inputs"], expanded=expanded, repeats=repeats)
+    inputs(data["inputs"], expanded=expanded, repeats=repeats, guards=guards)
     native = ctrl is None
-    plan = ("reference",) if native else schedule(expanded=expanded, repeats=repeats)
+    plan = (
+        ("reference",)
+        if native
+        else schedule(expanded=expanded, repeats=repeats, guards=guards)
+    )
     ev.check(
         data["capacity"] == CAP
         and len({m["kernel"]["commit"] for m in data["build"].values()}) == 1
@@ -331,7 +384,7 @@ def audit(data, base, ctrl, *, git, expanded=False, repeats=False):
         "Different execution",
     )
     control = (data if native else ctrl)["proof"]["reference"]
-    cases = workload(expanded=expanded, repeats=repeats)
+    cases = workload(expanded=expanded, repeats=repeats, guards=guards)
     ev.check(
         control.keys() == cases.keys() and data["proof"] == {k: control for k in plan},
         "Different logits, IDs or state",
@@ -410,13 +463,15 @@ def timings(data, plan, control, cases, *, native=False, screened=True):
             )
 
 
-def recheck(root, data, *, expanded=False, repeats=False):
+def recheck(root, data, *, expanded=False, repeats=False, guards=False):
     from transformers import AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(
         root / "tokenizer-compat", local_files_only=True
     )
-    for k, task in (workload(expanded=expanded, repeats=repeats)).items():
+    for k, task in (
+        workload(expanded=expanded, repeats=repeats, guards=guards)
+    ).items():
         row = data["proof"]["reference"][k]
         actual = tok.apply_chat_template(
             [{"role": "user", "content": task.prompt}],
@@ -432,12 +487,12 @@ def recheck(root, data, *, expanded=False, repeats=False):
         )
 
 
-def stats(method, k, group, proof, *, repeats=False):
+def stats(method, k, group, proof, *, repeats=False, guards=False):
     samples = [r["samples"][k] for r in group["runs"] if r["method"] == method]
     first = samples[0]
     ledger = first["events"]
     source = [ledger[i] for i, _ in first["spans"]]
-    case = workload(expanded=not repeats, repeats=repeats)[k]
+    case = workload(expanded=not (guards or repeats), repeats=repeats, guards=guards)[k]
     want = case.expected
     return {
         "method": method,
@@ -457,8 +512,14 @@ def stats(method, k, group, proof, *, repeats=False):
         "prompt_accepts": sum(m for _, _, m, _ in source),
         "rejected_blocks": sum(k != m for _, k, m, _ in source),
         **(
-            repeat_counts(first, group["inputs"][k], proof["ids"], case.limit)
-            if repeats and method == "edit"
+            repeat_counts(
+                first,
+                group["inputs"][k],
+                proof["ids"],
+                case.limit,
+                guard=method == "guard",
+            )
+            if (repeats or guards) and method in ("edit", "guard")
             else dict.fromkeys(
                 (
                     "edited_blocks",
@@ -469,7 +530,7 @@ def stats(method, k, group, proof, *, repeats=False):
                 ),
                 0,
             )
-            if repeats
+            if repeats or guards
             else {}
         ),
         "max_prompt_width": max([k for _, k, _, _ in source], default=0),
@@ -480,16 +541,26 @@ def stats(method, k, group, proof, *, repeats=False):
     }
 
 
-def report(folder, records, *, git, write, root=None, expanded=False, repeats=False):
+def report(
+    folder,
+    records,
+    *,
+    git,
+    write,
+    root=None,
+    expanded=False,
+    repeats=False,
+    guards=False,
+):
     base = ev.read(records / "reference.json")
     ev.validate(base, base)
     ref = ev.read(folder / "reference.json")
     data = ev.read(folder / "mixer.json")
-    audit(ref, base, None, git=git, expanded=expanded, repeats=repeats)
-    audit(data, base, ref, git=git, expanded=expanded, repeats=repeats)
+    audit(ref, base, None, git=git, expanded=expanded, repeats=repeats, guards=guards)
+    audit(data, base, ref, git=git, expanded=expanded, repeats=repeats, guards=guards)
     if root:
-        recheck(root, ref, expanded=expanded, repeats=repeats)
-    plan = schedule(expanded=expanded, repeats=repeats)
+        recheck(root, ref, expanded=expanded, repeats=repeats, guards=guards)
+    plan = schedule(expanded=expanded, repeats=repeats, guards=guards)
     stream = io.StringIO()
     writer = None
     for k, proof in ref["proof"]["reference"].items():
@@ -500,6 +571,7 @@ def report(folder, records, *, git, write, root=None, expanded=False, repeats=Fa
                 ref if method == "reference" else data,
                 proof,
                 repeats=repeats,
+                guards=guards,
             )
             if writer is None:
                 writer = csv.DictWriter(
@@ -526,10 +598,13 @@ if __name__ == "__main__":
     suite = p.add_mutually_exclusive_group()
     suite.add_argument("--expanded", action="store_true")
     suite.add_argument("--repeats", action="store_true")
+    suite.add_argument("--guards", action="store_true")
     a = p.parse_args()
     if a.folder is None:
         a.folder = (
-            OUT.with_name("repeat-edits")
+            OUT.with_name("guard-edits")
+            if a.guards
+            else OUT.with_name("repeat-edits")
             if a.repeats
             else OUT.with_name("lookup-127")
             if a.expanded
@@ -543,4 +618,5 @@ if __name__ == "__main__":
         root=a.root,
         expanded=a.expanded,
         repeats=a.repeats,
+        guards=a.guards,
     )

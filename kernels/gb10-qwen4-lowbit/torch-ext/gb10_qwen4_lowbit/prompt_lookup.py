@@ -88,6 +88,8 @@ class EditPromptLookup(WidePromptLookup):
     token. Any proposed change is subject to ordinary target verification.
     """
 
+    guard = False
+
     def _edit(self, start, verified):
         source = self.tokens
         i, j = start - self.anchor, len(verified) - self.anchor
@@ -123,6 +125,16 @@ class EditPromptLookup(WidePromptLookup):
                     return None
                 match = source[left:i], tuple(verified[right:j])
             if match is not None:
+                # The answer can explicitly retain an old value after a
+                # change. Only consider complete occurrences within this
+                # verified, exactly aligned run, never the next proposal.
+                if self.guard:
+                    old, _ = match
+                    if any(
+                        source[t : t + len(old)] == old
+                        for t in range(i, start - len(old) + 1)
+                    ):
+                        return None
                 return match
         return None
 
@@ -152,3 +164,9 @@ class EditPromptLookup(WidePromptLookup):
             if width <= min(len(words), len(span)):
                 return start, tuple(words[:width])
         return result
+
+
+class GuardedPromptLookup(EditPromptLookup):
+    """Stop applying a substitution after a confirmed exception."""
+
+    guard = True
