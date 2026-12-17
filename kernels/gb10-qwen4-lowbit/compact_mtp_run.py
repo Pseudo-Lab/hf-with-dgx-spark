@@ -44,9 +44,29 @@ def projection(policy, prefix):
     }
 
 
-def measure(a, arm, packages, model, tok, cases, ctrl, labels, full):
+def measure(
+    a,
+    arm,
+    packages,
+    model,
+    tok,
+    cases,
+    ctrl,
+    labels,
+    full,
+    *,
+    key=None,
+    proposal=None,
+    preflight=None,
+):
+    """Rebuild one configuration. Keep validation separate from the timed pass."""
+    label = arm if key is None else key
     print(
-        "variant", a.profile, arm, "proof" if arm not in full else "repeat", flush=True
+        "variant",
+        a.profile,
+        label,
+        "proof" if label not in full else "repeat",
+        flush=True,
     )
     api, rust, att, rms = packages
     config = check.settings(a.profile, arm)
@@ -60,6 +80,7 @@ def measure(a, arm, packages, model, tok, cases, ctrl, labels, full):
         binary=rust,
         projection_bits=tuple(check.expert_check.PACK),
         ko_prefix=prefix,
+        **(proposal or {}),
     )
     geometry = projection(draft, prefix)
     study.equal(geometry, check.layout(prefix), "Vocabulary order, dtype or size")
@@ -95,8 +116,10 @@ def measure(a, arm, packages, model, tok, cases, ctrl, labels, full):
         stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, ctrl["traces"], "Traces with the unmodified target")
         item["traces"] = ev.fingerprint(stamp)
-        if arm not in full:
-            full[arm] = evaluate.collect(runner, tok, cases, labels, 7)
+        if preflight is not None:
+            item["preflight"] = preflight(label, draft, runner)
+        if label not in full:
+            full[label] = evaluate.collect(runner, tok, cases, labels, 7)
         item["timed"] = evaluate.time_ids(runner, tok, cases, labels, 7)
         item["peak"] = torch.cuda.max_memory_allocated()
         check.account(item, a.profile, arm, ctrl, prefix=a.prefix)

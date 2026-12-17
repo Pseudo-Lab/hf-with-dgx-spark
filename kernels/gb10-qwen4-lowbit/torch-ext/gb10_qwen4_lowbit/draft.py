@@ -25,6 +25,7 @@ class Proposal:
     attn_tile: int = 16
     rust_mixer: bool = False
     rust_shortlist: bool = False
+    thresholds: tuple[float, float] | None = None
 
     @property
     def nbytes(self):
@@ -196,6 +197,23 @@ def _compress_mtp(layer, binary, bits):
 
 @torch.inference_mode(False)
 @torch.no_grad()
+def _thresholds(value, depth, adaptive):
+    if value is None:
+        return None
+    if not (
+        depth == 7
+        and adaptive
+        and type(value) in (tuple, list)
+        and len(value) == 2
+        and all(type(n) in (int, float) for n in value)
+        and 0 <= value[0] <= value[1] <= 1
+    ):
+        raise ValueError(
+            "Use thresholds with adaptive depth seven and 0 <= keep <= extend <= 1"
+        )
+    return tuple(map(float, value))
+
+
 def load_mtp(
     root,
     *,
@@ -213,6 +231,7 @@ def load_mtp(
     rust_mixer=False,
     ko_prefix=None,
     rust_shortlist=False,
+    thresholds=None,
 ):
     """Load the 31 native MTP tensors and a separate proposal head.
 
@@ -236,6 +255,11 @@ def load_mtp(
     linked positions without changing any per-position state update.
     Neural proposals still stop at depth seven.
 
+    At adaptive depth seven, thresholds=(keep, extend) overrides the
+    cumulative confidence cutoffs (0.45, 0.75). A low score drops only
+    the last proposal if possible. A high score permits another step.
+    Suffix matching and target verification use their original rules.
+
     Set rust_shortlist=True for vectorized single-position W1A8 and the
     pinned unsorted BF16 top-128 selection in adaptive binary MTP.
     The verifier and the distribution for choosing draft length are unchanged.
@@ -254,6 +278,7 @@ def load_mtp(
         or (depth not in (5, 7) if adaptive else not 1 <= depth <= 3)
     ):
         raise ValueError("Use depth 1..3, or depth 5 or 7 with adaptive=True")
+    thresholds = _thresholds(thresholds, depth, adaptive)
     if type(rust_shortlist) is not bool or (
         rust_shortlist
         and not (
@@ -351,6 +376,7 @@ def load_mtp(
         attn_tile=attn_tile,
         rust_mixer=rust_mixer,
         rust_shortlist=rust_shortlist,
+        thresholds=thresholds,
     )
 
 
@@ -363,6 +389,7 @@ class Predictor:
         self.runner = runner
         self.head = draft.head
         self.rust_shortlist = draft.rust_shortlist
+        self.thresholds = _thresholds(draft.thresholds, draft.depth, draft.adaptive)
         self.search_eos = (
             self.head.local_eos(runner.eos)
             if isinstance(self.head, _CompactDraft)
@@ -502,6 +529,10 @@ def branch(probability, length, budget, *, depth=5):
     # Use the policy of the chosen graph set even for a shorter final block.
     # The cumulative score only changes how many guesses reach verification.
     keep, extend = (0.35, 0.8) if depth == 5 else (0.45, 0.75)
+    return _decide(probability, length, budget, keep, extend)
+
+
+def _decide(probability, length, budget, keep, extend):
     if not keep <= probability <= 1.0:
         return max(1, length - 1)
     if probability >= extend and length < budget:
@@ -559,6 +590,7 @@ class Adaptive(Predictor):
         self.copied = 0
         budget = min(self.depth, room - 1)
         product = 1.0
+        thresholds = getattr(self, "thresholds", None)
         for i in range(budget):
             confidence = self.predict(take)
             self.guesses[i : i + 1].copy_(self.last)
@@ -583,7 +615,11 @@ class Adaptive(Predictor):
                 self.guesses[1:n, 0].copy_(self.guesses.new_tensor(continuation[1:]))
                 self.copied = n - 1
                 return self.guesses[:n], n
-            keep = branch(product, i + 1, budget, depth=self.depth)
+            keep = (
+                branch(product, i + 1, budget, depth=self.depth)
+                if thresholds is None
+                else _decide(product, i + 1, budget, *thresholds)
+            )
             if keep is not None:
                 return self.guesses[:keep], i + 1
             take = 0

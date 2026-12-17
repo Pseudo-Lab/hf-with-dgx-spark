@@ -739,3 +739,63 @@ def test_invalid_shortlist(params):
 def test_missing_shortlist(kernel, params):
     with pytest.raises(ValueError, match="rust_shortlist"):
         kernel.load_mtp("unused", **({"rust_shortlist": True} | params))
+
+
+@pytest.mark.parametrize("choice", ([0.33, 0.6], (0, 1), [0.6, 0.6]))
+@pytest.mark.parametrize("rust", [True, False])
+def test_thresholds(monkeypatch, choice, rust):
+    api = kernel()
+    monkeypatch.setattr(generate, "package", lambda name: object())
+    generate.options(
+        api,
+        SimpleNamespace(_gb10_dense="extended"),
+        config(mtp="wide", rust_draft=rust, rust_shortlist=rust, mtp_thresholds=choice),
+    )
+    assert api.load_mtp.call_args.kwargs["thresholds"] == tuple(choice)
+    assert api.load_mtp.call_args.kwargs.get("rust_shortlist", False) is rust
+
+
+@pytest.mark.parametrize(
+    "choice",
+    (
+        (False, 1.0),
+        (0.1, True),
+        0.5,
+        "45",
+        [],
+        [0.5],
+        [0.2, 0.5, 0.6],
+        [0.5, 1.01],
+        [-0.1, 0.7],
+        [0.7, 0.5],
+        [float("nan"), 1],
+        [0, float("nan")],
+        [0, float("inf")],
+    ),
+)
+def test_invalid_thresholds(kernel, choice):
+    with pytest.raises(ValueError, match="thresholds"):
+        kernel.load_mtp("unused", depth=7, adaptive=True, thresholds=choice)
+    api = Mock()
+    api.dense.INT8_MODES = ()
+    with pytest.raises(ValueError, match="thresholds"):
+        generate.options(
+            api,
+            SimpleNamespace(_gb10_dense="extended"),
+            config(mtp="wide", mtp_thresholds=choice),
+        )
+    api.prepare_.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "params", [{"mtp": "auto"}, {"mtp": 2}, {}, {"dflash": Path("unused")}]
+)
+def test_thresholds_need_mtp7(params):
+    api = kernel()
+    with pytest.raises(ValueError, match="thresholds"):
+        generate.options(
+            api,
+            SimpleNamespace(_gb10_dense="extended"),
+            config(**params, mtp_thresholds=(0.33, 0.6)),
+        )
+    api.prepare_.assert_not_called()
