@@ -321,6 +321,8 @@ CHECKS = (
     (LOWBIT, "host_pause_check.py", "--git"),
     (LOWBIT, "fused_residual_check.py", "--git"),
     (LOWBIT, "fused_delta_check.py", "--git"),
+    (LOWBIT, "spectral_check.py", "--git"),
+    (LOWBIT, "spectral_map.py", None),
 )
 
 
