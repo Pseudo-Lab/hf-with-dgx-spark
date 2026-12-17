@@ -25,9 +25,11 @@ def gb10(kernel):
 def same():
     def compare(a, b):
         assert a.shape == b.shape and a.dtype == b.dtype
+        # A one-element slice can be contiguous with a non-unit stride.
+        # Give the byte view its own unit-stride axis even in that case.
         assert torch.equal(
-            a.contiguous().reshape(-1).view(torch.uint8),
-            b.contiguous().reshape(-1).view(torch.uint8),
+            a.unsqueeze(-1).view(torch.uint8),
+            b.unsqueeze(-1).view(torch.uint8),
         )
 
     return compare

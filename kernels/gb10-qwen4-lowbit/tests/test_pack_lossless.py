@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+import accuracy
 import generate
 
 
@@ -57,6 +58,21 @@ def compare(gb10, same, parts):
     same(raw, result.reference())
     assert ref.nbytes == result.nbytes
     return result
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_strided_word_view(same, n):
+    x = torch.arange(8, dtype=torch.int32)[1 : 1 + 3 * n : 3]
+    assert x.stride() == (3,)
+    y = torch.tensor(x.tolist(), dtype=x.dtype)
+    same(x, y)
+    assert torch.equal(accuracy.bits(x), y.view(torch.uint8))
+    assert accuracy.checksum(x) == accuracy.checksum(y)
+    if n:
+        y[0] ^= 1
+        with pytest.raises(AssertionError):
+            same(x, y)
+        assert accuracy.checksum(x) != accuracy.checksum(y)
 
 
 def test_all_words(gb10, same):
