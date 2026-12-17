@@ -171,7 +171,8 @@ def test_wide_slot_jobs(gb10, same, m, k, bits):
         ("microscale", []),
     ],
 )
-def test_cached_packed_queue(monkeypatch, profile, flags):
+@pytest.mark.parametrize("extra", [[], ["--attn-tile", "32"]])
+def test_cached_packed_queue(monkeypatch, profile, flags, extra):
     """Exercise the published 50-slot command through option validation."""
 
     class Parsed(Exception):
@@ -205,6 +206,7 @@ def test_cached_packed_queue(monkeypatch, profile, flags):
             "--skip-idle-experts",
             "--compact-tail",
             "--jsonl",
+            *extra,
             *[f"Question {j}" for j in range(52)],
         ],
     )
