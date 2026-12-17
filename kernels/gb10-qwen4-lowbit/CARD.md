@@ -180,3 +180,13 @@ matched greedy Transformers (24 batch-one inputs per pass, 512 tokens).
 The [repeat measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/public-panel.md) show why the paired change
 within a process matters. Separate runs can differ by more than 1%. See the [run instructions](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/kernels/gb10-qwen4-lowbit/README.md)
 and [answer quality study](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/answer-changes.md).
+
+## Optional lossless packing of two tables
+
+For a fresh Qwen4 model with a W3 PLE table and untied input and output
+weights, call `api.compact_embeddings_(model)` once after `api.load_cache`
+and before `api.prepare_`. Save portable weights before replacing any tables.
+The new buffers preserve the BF16 input embeddings and FP16 scale bits of
+the existing W3 table. Keep them immutable through graph replay. The W3
+table itself was quantized earlier. This storage change does not recover
+original BF16 weights. Irregular reads can cost time, especially in prefill.

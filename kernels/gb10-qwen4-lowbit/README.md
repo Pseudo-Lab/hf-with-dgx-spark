@@ -206,6 +206,34 @@ python generate.py "$CKPT" --cached "$cache" --mtp-wide --rust-draft --mtp-bits 
   --retain-prefill --rust-byte-attn --rust-delta --rust-ple --max-new-tokens 64 --jsonl "${prompts[@]}"
 ```
 
+### 기존 P4 표의 비트를 유지하며 저장량 줄이기
+
+`--rust-embeddings`는 이미 변환한 W3 n-gram 표와 BF16 입력 표의 저장 형식만 바꿉니다. P4의 전문가 가중치는 바꾸지 않습니다. [크기와 판정 기준](../../reports/qwen4-gb10/compact-embeddings.md) · [합성 입력을 쓴 HF 실험](../../docs/hf-embeddings.md)
+
+아래 예제는 위의 `prompts`와 같은 두 문장을 사용합니다. 첫 명령과 둘째 명령은 각각 원래 표와 압축한 표를 읽습니다. `PRIV`는 변환한 P4 캐시를 보관한 폴더입니다.
+
+```bash
+p4=(--cached "$PRIV/microscale.safetensors" --rust-int8-mtp7 --draft-ko-prefix 65536 --rust-shortlist --max-new-tokens 64 --jsonl)
+python generate.py "$CKPT" "${p4[@]}" "${prompts[@]}" > ../../.local/private/p4-base.jsonl
+python generate.py "$CKPT" "${p4[@]}" --rust-embeddings "${prompts[@]}" > ../../.local/private/p4-compact.jsonl
+python -BES - <<'PY'
+import hashlib, json
+from pathlib import Path
+def read(name):
+    path = Path("../../.local/private") / f"p4-{name}.jsonl"
+    return [json.loads(s) for s in path.read_text().splitlines() if s]
+a, b = read("base"), read("compact")
+assert len(a) == len(b) == 2
+for x, y in zip(a, b, strict=True):
+    assert y.pop("rust_embeddings") is True
+    omit = {"ttft_seconds", "decode_tok_s", "total_seconds"}
+    assert {k: v for k, v in x.items() if k not in omit} == {k: v for k, v in y.items() if k not in omit}
+    print(hashlib.sha256(json.dumps(y["generated_ids"]).encode()).hexdigest())
+PY
+```
+
+Python API는 `api.load_cache`로 읽은 직후 `api.compact_embeddings_(model)`을 한 번 호출합니다. `api.prepare_`, 그래프 캡처와 첫 요청보다 앞서 실행합니다. 새 모델을 변환했다면 이식 가능한 캐시를 먼저 저장합니다. 테이블을 교체하기 전 입력 가중치와 배율 전부, W3 조회 일부를 검사합니다. 입력과 출력 가중치를 공유하는 모델이나 무손실 BF16 전용 프로필에는 사용할 수 없습니다.
+
 ## 전체 실험 재현
 
 각자 다른 기록 디렉터리를 만듭니다. 아래는 두 번째 장비의 예입니다. 한 장비에 한 프로세스만 실행합니다. 원본 체크포인트 이외에 약 41GB의 임시 n-gram 파일과 참조 점수를 둘 공간이 필요합니다. `--cache`를 쓰면 프로필마다 변환 파일만큼 공간을 더 사용합니다.

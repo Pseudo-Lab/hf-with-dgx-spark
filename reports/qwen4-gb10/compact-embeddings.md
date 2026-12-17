@@ -37,3 +37,14 @@ python kernels/gb10-qwen4-lowbit/embedding_oracle.py \
   "$PRIVATE/microscale.safetensors" \
   reports/qwen4-gb10/gb10-01/compact-embeddings/oracle.json
 ```
+
+## 모델과 독립된 HF 조회 시험 및 CLI 확인
+
+[임의 표를 쓴 CLI 세 종류의 240개 결과](../../docs/hf-embeddings.md)에서는 8토큰과 2,048토큰일 때 상대 속도의 방향이 달랐다. 이 시험은 실제 모델의 두 표를 모두 메모리에 올린 결과와 구별한다.
+
+[기록한 실행](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/e88c5c3c45016ebe6376865d48e3361e5dfbd02d/kernels/gb10-qwen4-lowbit)에서 P4와 같은 초안 설정으로 예제 두 건의 생성 ID와 시간 외 메타데이터를 대조했다. 압축 표시만 추가됐다. 두 입력 모두 64토큰을 생성했다. [재현 명령](../../kernels/gb10-qwen4-lowbit/README.md#기존-p4-표의-비트를-유지하며-저장량-줄이기)에서 출력하는 ID 배열의 SHA-256은 순서대로 다음과 같다.
+
+```text
+0ec75b88884172a89031d04e82ad0c1a6fec4b6fdb7126cba31be3c8aeb81665
+44fa20544ec802ea44f914ee398b9aab97e39fd47a096eb5ba69e6043e0eec75
+```
