@@ -264,6 +264,7 @@ def signatures(text):
             if (name, i) in (
                 ("token_rows", 6),
                 ("ple_rows", 8),
+                ("delta_scan", 9),
                 ("expert_equal", 6),
                 ("expert_filter", 6),
             ):
@@ -439,6 +440,30 @@ def screen_sass(text, width):
     )
 
 
+def scan_ptx(text):
+    entry = re.search(r"(?ms)^\.visible \.entry delta_scan\(.*?^}", text)
+    check(entry is not None, "Missing delta_scan")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    # Pinned LLVM emits one copy of each panel inside its runtime loop.
+    # These counts catch changes in the selected 16/32 unrolling and the
+    # separately rounded state epilogue. Order is checked on real data.
+    instructions = {
+        "fma.rn.f32": 16 * 32 + 32 * 48,
+        "mul.rn.f32": 32,
+        "add.rn.f32": 64,
+        "cvt.rn.bf16x2.f32": 8,
+        "bar.sync": 3,
+    }
+    check(
+        all(
+            len(re.findall(rf"(?m)^\s*{re.escape(op)}\s", body)) == count
+            for op, count in instructions.items()
+        )
+        and not any(s in body for s in ("mma.sync", ".ftz", ".local ")),
+        "Unexpected arithmetic, barriers or local storage in delta_scan",
+    )
+
+
 def byte_ptx(text):
     for k in (2048, 4096):
         for n in range(1, 9):
@@ -526,6 +551,8 @@ def run(names, *, build=False, compile_again=False):
             signatures(ptx.read_text()) == EXPECTED[name],
             f"Unexpected CUDA ABI in {name}",
         )
+        if name == ATTENTION:
+            scan_ptx(ptx.read_text())
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
