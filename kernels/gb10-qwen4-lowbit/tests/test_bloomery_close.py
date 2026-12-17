@@ -67,6 +67,18 @@ def test_every_request_uses_the_expected_branch():
             c.check_routes(invalid, "batch", prompts)
 
 
+def test_local_and_release_commands(tmp_path):
+    path = str(tmp_path.resolve())
+    assert c.driver.model_flags(tmp_path, None) == (["-m", path], {})
+    for mode in ("batch", "step"):
+        assert c.driver.model_flags(tmp_path, mode) == (
+            [],
+            {"BLOOMERY_REF_MODEL": path, "KREW_Q4_LAST_ID": mode},
+        )
+    with pytest.raises(ValueError):
+        c.driver.model_flags(tmp_path, "auto")
+
+
 def test_on_disk_sources():
     assert c.bloomery_draft.hash_file(c.ev.HERE / c.PATCH) == c.BUILD["diff"]
     assert c.COLUMNS == ("base", "df", "base-batch", "base-step", "df-step", "df-batch")
