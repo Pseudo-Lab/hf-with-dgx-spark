@@ -301,6 +301,7 @@ CHECKS = (
     (LOWBIT, "threshold_answers_check.py", "--git"),
     (LOWBIT, "queue_ahead_check.py", "--git"),
     (LOWBIT, "queue_ahead_view.py", None),
+    (LOWBIT, "prefill_graph_check.py", "--git", "--packed"),
 )
 
 
