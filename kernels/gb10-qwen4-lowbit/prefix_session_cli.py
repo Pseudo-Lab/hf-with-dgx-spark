@@ -71,10 +71,44 @@ def verify(controls, rows):
     return checked
 
 
+def check_budget(rows, gib):
+    snapshot = None
+    last_peak = 0
+    for row in rows:
+        info = dict(row["cuda_budget"])
+        reserved = info.pop("peak_reserved_bytes")
+        peak = info.pop("peak_allocated_bytes")
+        if snapshot is None:
+            snapshot = info
+        left = info["available_bytes"]
+        if info["cgroup_remaining_bytes"] is not None:
+            left = min(left, info["cgroup_remaining_bytes"])
+        ev.check(
+            info == snapshot
+            and info["reserve_bytes"] == gib << 30
+            and 0 < peak <= reserved <= info["limit_bytes"]
+            and last_peak <= reserved
+            and info["limit_bytes"]
+            <= info["previous_limit_bytes"]
+            <= info["device_bytes"]
+            and info["limit_bytes"] + (gib << 30) <= left,
+            "Unverified memory ceiling or peak",
+        )
+        last_peak = reserved
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("--git", action="store_true")
+    p.add_argument(
+        "--reserve-gib", type=int, help="Also check the native allocator limit"
+    )
+    p.add_argument(
+        "--mapped",
+        action="store_true",
+        help="Exercise mapped loading and sparse QSA updates",
+    )
     p.add_argument("--mapped-grams", action="store_true")
     a = p.parse_args()
     a.records, a.ranked = ev.OUT, audit.old.OUT
@@ -82,11 +116,13 @@ def main():
     command = [
         sys.executable,
         "-B",
-        str(Path(audit.__file__).with_name("generate.py")),
+        str(Path(__file__).with_name("generate.py")),
         str(a.root),
         "--rust-32k",
         "--reuse-prefix",
-        *(["--mapped-grams"] if a.mapped_grams else []),
+        *(["--reserve-gib", str(a.reserve_gib)] if a.reserve_gib is not None else []),
+        *(["--mapped-pack", "--mapped-grams", "--sparse-tail"] if a.mapped else []),
+        *(["--mapped-grams"] if a.mapped_grams and not a.mapped else []),
         "--max-new-tokens",
         "512",
         "--jsonl",
@@ -94,11 +130,29 @@ def main():
     ]
     raw = subprocess.check_output(command, encoding="utf-8")
     rows = [json.loads(line) for line in raw.splitlines()]
+    if a.reserve_gib is not None:
+        check_budget(rows, a.reserve_gib)
     for record, row in zip(verify(controls, rows), rows, strict=True):
-        if a.mapped_grams:
+        if a.mapped_grams and not a.mapped:
             ev.check(row["mapped_grams"] is True, "Missing mapped n-grams")
             record["mapped_grams"] = True
             record["dispatch"] = row["prefill_dispatch"]
+        if a.mapped:
+            ev.check(
+                all(
+                    row.get(k) is True
+                    for k in (
+                        "rust_pack",
+                        "mapped_pack",
+                        "mapped_grams",
+                        "sparse_tail_requested",
+                    )
+                ),
+                "Missing mapped or sparse path",
+            )
+            record["dispatch"] = row["prefill_dispatch"]
+        if a.reserve_gib is not None:
+            record["cuda_budget"] = row["cuda_budget"]
         print(json.dumps(record, sort_keys=True))
 
 

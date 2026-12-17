@@ -12,6 +12,7 @@ import kernels
 import torch
 from transformers import AutoTokenizer
 
+import gb10_memory
 import prefix_session
 from plans import MIXED, PARTIAL, UNIFORM, layout
 
@@ -1200,7 +1201,14 @@ def main():
             "Zero disables it. Expert and QSA storage is additional."
         ),
     )
+    parser.add_argument(
+        "--reserve-gib",
+        type=int,
+        help="At startup, leave this many GiB out of the native CUDA allocator budget on a Linux GB10",
+    )
     args = parser.parse_intermixed_args()
+    if args.reserve_gib is not None and args.reserve_gib <= 0:
+        parser.error("Pass a positive integer to --reserve-gib")
     if args.mtp == "rust32k":
         if (
             args.cached is not None
@@ -1419,6 +1427,15 @@ def main():
             "Lossy weights. Answers can differ from the original BF16 model.",
             file=sys.stderr,
         )
+    budget = None
+    if args.reserve_gib is not None:
+        try:
+            budget = gb10_memory.apply(torch.cuda, args.reserve_gib)
+        except (ValueError, RuntimeError, OSError) as exc:
+            parser.error(f"Cannot establish GB10 budget: {exc}")
+        print(
+            "GB10 CUDA allocator", json.dumps(budget, sort_keys=True), file=sys.stderr
+        )
     torch.set_num_threads(4)
     torch.manual_seed(741)
     tok = AutoTokenizer.from_pretrained(
@@ -1544,6 +1561,8 @@ def main():
                 }
                 if args.reuse_prefix:
                     row["prefix_reuse"] = prefix_report()
+                if budget is not None:
+                    row["cuda_budget"] = gb10_memory.report(torch.cuda, budget)
                 if args.rust_pack:
                     row["rust_pack"] = True
                 if args.direct_read is not None:
