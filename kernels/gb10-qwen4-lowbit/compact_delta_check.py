@@ -167,8 +167,21 @@ def family(data, expected, key, profile):
     }
 
 
-def audit(d, refs, ctrl, profile, git):
+def audit(d, refs, ctrl, profile, git, *, initial=False):
     retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    if initial:
+        ev.check(
+            profile == "channel4"
+            and d["verified"]
+            == "97f390325f747d67bd5fd193e9fbe027acb407e31228e4718874c5cf296c2dbd"
+            and "mapped_grams" not in d,
+            "Expected the first completed Channel4 control",
+        )
+    else:
+        ev.check(
+            d["mapped_grams"] is (profile == "lossless-plus"),
+            "Incorrect n-gram backing",
+        )
     ev.check(
         d["profile"] == profile
         and d["settings"] == prior.settings(profile)
@@ -203,6 +216,17 @@ def main():
         ev.check(d["build"] == builds, "Different packages")
         for k, row in rows[profile].items():
             print(profile, k, row["ratios"], row["paired"])
+    first = a.folder / "channel4-initial.json"
+    if first.exists():
+        rows["channel4-initial"] = audit(
+            ev.read(first), *references(a, "channel4"), "channel4", a.git, initial=True
+        )
+        for name, row in rows["channel4-initial"].items():
+            for field in ("common_bytes", "storage", "layers", "delta"):
+                ev.check(
+                    row[field] == rows["channel4"][name][field],
+                    "Different storage in repeat run",
+                )
     dst = a.folder / "summary.json"
     raw = json.dumps(rows, allow_nan=False, indent=2, sort_keys=True) + "\n"
     if a.write:

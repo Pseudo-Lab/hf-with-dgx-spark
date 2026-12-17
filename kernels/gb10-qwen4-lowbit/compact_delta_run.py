@@ -4,6 +4,9 @@ import argparse
 from contextlib import ExitStack
 from pathlib import Path
 
+import torch
+from transformers import AutoTokenizer
+
 import accuracy
 import compact_delta_check as check
 import dash_run as dash
@@ -13,8 +16,6 @@ import record as r
 import retrieval_check
 import search_check
 import study
-import torch
-from transformers import AutoTokenizer
 
 
 def inventory(att):
@@ -131,6 +132,7 @@ def run(a):
     d = r.environment([retrieval_check.source(name) for name in sorted(check.SOURCES)])
     d.update(
         profile=a.profile,
+        mapped_grams=a.profile == "lossless-plus",
         experts=ev.fingerprint(ctrl),
         budget=check.BUDGET[a.profile],
         model_cache=refs[3],
@@ -146,7 +148,17 @@ def run(a):
     stream = accuracy.corpus(tok)
     api, _, att, rms = dash.modules()
     if a.profile == "lossless-plus":
-        model = api.load_lossless(a.root, dense="extended")
+        # Leave room for all three prefix banks on the unified-memory GB10.
+        model = api.load_lossless(
+            a.root, dense="extended", rust_pack=True, mapped_grams=True
+        )
+        ev.check(
+            type(
+                model.model.language_model.layers[1].ple.ple_embedding.ngram_embedding
+            ).__module__
+            == api.__name__ + ".mapped_grams",
+            "Use mapped n-grams for both BF16 arms",
+        )
         api.prepare_(model, rust_experts=True, rust_qkv=True, rust_attn_proj=True)
     else:
         path = a.private / (a.profile + ".safetensors")
