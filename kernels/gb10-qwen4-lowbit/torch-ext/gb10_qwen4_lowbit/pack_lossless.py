@@ -17,7 +17,13 @@ def binding(device):
     from cuda.bindings import driver as cu
 
     status, ctx = cu.cuCtxGetCurrent()
-    if status != cu.CUresult.CUDA_SUCCESS or not int(ctx):
+    if status == cu.CUresult.CUDA_SUCCESS and (ctx is None or not int(ctx)):
+        # A cold file-backed load can reach us before any CUDA tensor.
+        # Let PyTorch establish its usual context on the checked device.
+        # Never retain a raw context, switch devices or bypass capture guards.
+        torch.empty(1, dtype=torch.uint8, device=device)
+        status, ctx = cu.cuCtxGetCurrent()
+    if status != cu.CUresult.CUDA_SUCCESS or ctx is None or not int(ctx):
         raise RuntimeError("No current CUDA context")
     return front._functions(int(ctx), device.index)[1]
 
