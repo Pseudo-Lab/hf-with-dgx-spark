@@ -55,6 +55,7 @@ EXPECTED = {
         "attend": 5,
         "attend_tail": 6,
         "common_qsa": 9,
+        "delta_equal": 9,
         "solve": 3,
         "delta_scan": 10,
         "equations": 8,

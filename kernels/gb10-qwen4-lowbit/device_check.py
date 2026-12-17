@@ -637,6 +637,17 @@ def prefix_ops(f, launch, quick):
         control=128,
     )
 
+    p = 128
+    x = tensor(p, 8192)
+    g = tensor(p, 32, dtype=torch.float32)
+    b = tensor(p, 32)
+    c = tensor(32, p, dtype=torch.float32)
+    for other in (x, tensor(p, 8192)):
+        changed = torch.tensor([0], dtype=torch.int32).cuda()
+        launch(f["delta_equal"], p, 256, x, g, b, c, other, g, b, c, changed)
+        if changed.item() != int(other is not x):
+            raise RuntimeError("Invalid DeltaNet prefix comparison")
+
     chunks = 2 if quick else 128
 
     def matrix(*shape):

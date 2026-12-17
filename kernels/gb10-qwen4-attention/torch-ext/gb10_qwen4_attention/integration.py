@@ -4,6 +4,7 @@ import math
 import os
 from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
+from functools import partial
 from importlib.util import find_spec
 from types import MethodType
 
@@ -473,7 +474,12 @@ def optimize(model, features=FEATURES, *, graphs=False, packed_linear=None):
                             and "forward" not in vars(target)
                             and type(target).__module__ == m.__name__
                         ):
-                            stack.enter_context(_replace(target, fn))
+                            impl = fn
+                            if feature == "prefill":
+                                impl = partial(
+                                    fn, _slot=getattr(layer, "layer_idx", None)
+                                )
+                            stack.enter_context(_replace(target, impl))
             if type(layer) is m.Qwen4MoeTextAttention and features.intersection(
                 ("qsa", "rope", "gates", "sdpa")
             ):

@@ -1,4 +1,4 @@
-//! Find whole causal QSA tiles whose inputs match a private anchor.
+//! Find causal QSA tiles and DeltaNet input rows whose inputs match a private anchor.
 //!
 //! Compare the same packed words consumed by attend, including signed
 //! zeroes, all mask words and the padded end. A 128-key tile can contain
@@ -57,5 +57,43 @@ pub unsafe extern "ptx-kernel" fn common_qsa(
     if vote(bad != 0) != 0 && i % 32 == 0 {
         asm!("red.global.min.u32 [{p}], {v};",
             p=in(reg64)cut,v=in(reg32)(row/128*128),options(nostack));
+    }
+}
+
+/// SAFETY: two contiguous prefix inputs each span gridDim.x tokens.
+/// The BF16 QKV matrix has stride 8192 in elements and 16-byte alignment.
+/// G and beta have 32 FP32 and BF16 elements per row, respectively.
+/// Compare all 32 * gridDim.x FP32 cumulative decay words as well.
+/// The separate, aligned four-byte mismatch flag is initially zero.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn delta_equal(
+    x: *const u32,
+    g: *const u32,
+    b: *const u32,
+    c: *const u32,
+    ax: *const u32,
+    ag: *const u32,
+    ab: *const u32,
+    ac: *const u32,
+    bad: *mut u32,
+) {
+    let row = _block_idx_x();
+    let t = _thread_idx_x();
+    let mut diff = 0;
+    // 256 threads x 4 reads x four 32-bit words cover Q, K and V.
+    for part in 0..4 {
+        diff |= compare(x, ax, row * 4096 + part * 1024 + t * 4);
+    }
+    if t < 32 {
+        let off = (row * 32 + t) as usize;
+        diff |= *g.add(off) ^ *ag.add(off);
+        diff |= *c.add(off) ^ *ac.add(off);
+    }
+    if t < 16 {
+        let off = (row * 16 + t) as usize;
+        diff |= *b.add(off) ^ *ab.add(off);
+    }
+    if vote(diff != 0) != 0 && t % 32 == 0 {
+        asm!("red.global.or.b32 [{p}], 1;",p=in(reg64)bad,options(nostack));
     }
 }

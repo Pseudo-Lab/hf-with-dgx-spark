@@ -51,6 +51,7 @@ def _functions(context, device):
             "index8",
             "attend",
             "common_qsa",
+            "delta_equal",
             "attend_tail",
             "equations",
             "solve",

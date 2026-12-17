@@ -21,6 +21,10 @@ def _check(name, device, batch):
             *shape, dtype=torch.bfloat16, device=device, generator=generator
         )
 
+    if name == "delta_equal":
+        from . import delta_prefix
+
+        return delta_prefix.check(device, generator)
     if name == "common_qsa":
         from . import anchor
 

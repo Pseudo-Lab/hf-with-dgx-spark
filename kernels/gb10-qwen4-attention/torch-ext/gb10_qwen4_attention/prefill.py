@@ -4,7 +4,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import chunk_scan, prompt
+from . import chunk_scan, delta_prefix, prompt
 from .runtime import BATCHES, supported, tensor
 
 
@@ -94,14 +94,21 @@ def _read(Inter, Intra, Result, tokens, index):
     tl.store(Result + ((row * tokens + t) * 32 + h) * 128 + col, a + b, mask=t < tokens)
 
 
-def _inputs(query, key, value, g, beta):
+def _cumulative(g):
+    batch, tokens = g.shape[:2]
+    chunks = triton.cdiv(tokens, 64)
+    decays = torch.nn.functional.pad(
+        g.transpose(1, 2).contiguous(), (0, chunks * 64 - tokens)
+    )
+    return decays.view(batch, 32, chunks, 64).cumsum(-1)
+
+
+def _inputs(query, key, value, g, beta, cum=None):
     batch, tokens = query.shape[:2]
     chunks = triton.cdiv(tokens, 64)
     padded = chunks * 64
-    decays = torch.nn.functional.pad(
-        g.transpose(1, 2).contiguous(), (0, padded - tokens)
-    )
-    cum = decays.view(batch, 32, chunks, 64).cumsum(-1)
+    if cum is None:
+        cum = _cumulative(g)
     device = query.device
     shape = (batch, 32, chunks, 64, 128)
     q, k, kb, vb = [
@@ -127,9 +134,9 @@ def _inputs(query, key, value, g, beta):
     return q, k, kb, vb, cum
 
 
-def _prepare(query, key, value, g, beta, initial_state):
+def _prepare(query, key, value, g, beta, initial_state, *, cum=None, strict=False):
     batch, tokens = query.shape[:2]
-    q, k, kb, vb, cum = _inputs(query, key, value, g, beta)
+    q, k, kb, vb, cum = _inputs(query, key, value, g, beta, cum)
     chunks = q.size(2)
     device = q.device
     mask = torch.ones((64, 64), device=device, dtype=torch.bool).triu(1)
@@ -140,6 +147,8 @@ def _prepare(query, key, value, g, beta, initial_state):
     mul_k = (cum[..., -1:] - cum).exp_()
     result = prompt.equations(q, k, kb, mul_q, mul_k, pair, tokens)
     if result is None:
+        if strict:
+            return None
         kt = k.transpose(-1, -2)
         system = (kb @ kt).mul_(pair)
         intra = (q @ kt).mul_(pair)
@@ -150,6 +159,8 @@ def _prepare(query, key, value, g, beta, initial_state):
         system, intra = result
     solved = None if result is None else prompt.solve(system, vb, kb)
     if solved is None:
+        if strict:
+            return None
         values = torch.linalg.solve_triangular(
             system, vb, upper=False, unitriangular=True
         )
@@ -217,6 +228,8 @@ def prefill(
     initial_state=None,
     output_final_state=False,
     use_qk_l2norm_in_kernel=False,
+    *,
+    _slot=None,
     **kwargs,
 ):
     device = query.device
@@ -248,6 +261,15 @@ def prefill(
             or tensor(initial_state, device, torch.float32, (batch, 32, 128, 128))
         )
     ):
+        if (
+            initial_state is None
+            and batch == 1
+            and delta_prefix._active.get() is not None
+        ):
+            resumed = delta_prefix.run(_slot, query, key, value, g, beta)
+            if resumed is not None:
+                y, state = resumed
+                return y, state if output_final_state else None
         y, state = _chunk(query, key, value, g, beta, initial_state)
         return y, state if output_final_state else None
     return original(
