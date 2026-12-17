@@ -389,3 +389,7 @@ python generate.py "$CKPT" --rust-32k --mapped-grams --reuse-prefix \
 - `--delta-prefix-mib`의 기본값은 6144입니다. 0을 주면 DeltaNet 보관만 끕니다. 전문가와 희소 어텐션이 보관하는 양은 이 상한에 포함되지 않습니다. `prefix_reuse.stored_bytes`의 세 값을 함께 확인하세요.
 - JSONL의 `expert_rows`, `qsa_rows`, `delta_rows`는 여러 층에서 사용한 행 수를 합친 값입니다. 원문 자체의 토큰 수와 다릅니다. 입력이 짧아지거나 패딩 조건이 달라져 재사용하지 못한 경우도 출력합니다.
 - `python -BES prefix_session_cli.py "$CKPT" --git --mapped-grams`로 [실제 표와 설명 다섯 건](../../reports/qwen4-gb10/long-answers.md#같은-세션에서-다시-입력한-표)을 검증합니다. 전체 이력이 없는 체크아웃에서는 `--git`을 뺍니다.
+
+### 편집 직후 남은 쿼리 처리
+
+위 실행 예시의 `--reuse-prefix` 뒤에 `--sparse-tail`을 붙이면 희소 어텐션에서 입력 끝의 일부만 다시 계산할 때 16행 또는 32행짜리 CUDA Rust 커널을 선택합니다. `--rust-32k`가 `--pipelined-qsa`와 `--sparse-values`를 함께 켭니다. `sparse_tail_requested`는 사용 요청을 뜻합니다. 실제 사용은 [전체 모델의 호출 기록과 성능 비교](../../reports/qwen4-gb10/qsa-tail.md)에서 확인할 수 있습니다. 완전히 같은 입력이나 처음부터 다른 입력에는 부분 계산 커널을 쓰지 않습니다.

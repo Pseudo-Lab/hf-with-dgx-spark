@@ -337,6 +337,7 @@ CHECKS = (
     (LOWBIT, "long_session_check.py", "--git"),
     (LOWBIT, "mapped_grams_check.py", "--git"),
     (LOWBIT, "compact_delta_check.py", "--git"),
+    (LOWBIT, "qsa_tail_check.py", "--git"),
 )
 
 
