@@ -82,6 +82,8 @@
 
 ## 캘리브레이션 없는 4비트 이하 실험
 
+[전체 4비트 안에서 전문가 형식을 배치하는 계획](channel-plan.md)은 출력 오차 추정과 방향이 크게 달라지는 채널을 보호하는 방법을 비교한다.
+
 사전학습 데이터, 예제 프롬프트, 활성값, 정답을 변환에 쓰지 않았다. [변환기](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/packing.py)는 [SINQ](https://arxiv.org/html/2509.22944v2)에서 착안해 행 그룹과 열의 표준편차를 교대로 사용한다. 시작 범위 4개, 각 범위에서 최소제곱 갱신 8회로 BF16 복원 후 제곱오차가 가장 작은 격자를 택한다. 축소 메타데이터 형식은 [QLoRA](https://arxiv.org/abs/2305.14314)의 중첩 양자화 아이디어를 사용해 스텝과 중심을 8비트씩, 행마다 두 기준값을 FP16으로 저장한다.
 
 - [n-gram 표](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/embedding.py)는 표준 정규분포에 고정한 Lloyd–Max 중심으로 각 128차원 행을 나타낸다. [HIGGS](https://arxiv.org/abs/2411.17525)의 가우시안 격자 아이디어를 참고했다. 여기서는 스칼라 중심과 행별 계수만 사용하며 회전은 하지 않는다.

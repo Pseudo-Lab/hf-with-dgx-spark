@@ -219,6 +219,16 @@ curl -fLsS 'https://raw.githubusercontent.com/Neroued/ninfer/c64a4600f9603ab41c2
 python input_grid.py "$CKPT" "$inputs"
 ```
 
+### 추가로 확인한 GB10 단일 요청 결과
+
+| 공개 자료 | 작성자가 보고한 디코딩(토큰/초) | 조건과 비교 범위 |
+|---|---:|---|
+| [Basalt NVFP4의 검증 기록](https://github.com/aktor-lab/Qwen4-Basalt-NVFP4/blob/2ceb09329200498bc1227e35885f31833518e9c1/receipts/gb10-basalt-sm121-rc-train-2564611b5f-20261212/README.md) | 산문 105.64, 코드 123.28, 대화 100.09 | 8,192 문맥, 최대 256 생성, 온도 0, DFlash2. SM 클록 2,184–2,190MHz 제한. 별도 토큰 일치 검사는 같은 양자화 모델끼리 128개를 생성했다. |
+| [MiaAI FP8](https://github.com/MiaAI-Lab/Qwen4-35B-FP8-DGX-Spark/blob/9d5ad0d9143afea23876a37e557eddc2b4670fc4/README.md#performance) | 산문 MTP 70.9, DFlash2 79.4 | SparkDash, 생각 모드, 온도 0.7, 상위 20개 샘플링, FP8 KV, 문맥 용량 512K. 그리디 생성과 비교할 때 샘플링 차이가 있다. |
+| [Bloomery 0.4.2의 GB10 기록](https://github.com/midagedev/bloomery/blob/8eea5f177f7e311efb632b0055669174aefb9f54/docs/numbers.md) | NVFP4 기본 61.0, DFlash2 최고 153.9 | 최고치는 입력 약 2,048에 출력 64개를 생성한 경우다. DFlash2에서 한국어 수학 117.3, 영어 수학 107.5, 한국어 코드 104.0도 보고했다. |
+
+이 수치들은 서로 다른 장비 설정과 문항에 대한 발표치다. 디코딩 방식이나 가중치가 다른 프로젝트가 ‘일치’로 표시한 경우에도 무엇을 기준으로 했는지 확인해야 한다. [같은 질문에서 BF16 원본과의 차이를 직접 확인한 결과](qwengine.md)와 구분했다.
+
 ## 재현 범위
 
 [고정한 llama.cpp](https://github.com/ggml-org/llama.cpp/tree/84bfd4ac407f18f337ba0ec67afac53b8b383d81)는 SM 12.1, Flash Attention 활성, 모든 레이어 GPU 오프로드 요청, 단일 슬롯, 문맥 한도 8,192와 배치·마이크로배치 2,048을 사용했다. [원본 비교](lowbit.md)는 전용 커널에서 검증한 2,048 캐시 위치 안으로 제한했다. 모든 고정 길이 요청은 이 두 한도 안에 있다. 각 엔진에서 모델 로드와 예열 시간을 제외했고, GPU 클록을 고정하지 않았다. 세 번의 짧은 반복은 같은 장비의 실행 변동을 기술하는 용도다.

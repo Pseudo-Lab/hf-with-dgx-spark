@@ -107,6 +107,8 @@ python generate.py "$CKPT" --engine stream --dflash "$DRAFT" --adaptive --jsonl 
 
 W3(`--profile ring-mid --rust-w3`)와 P4(`--profile microscale`)에서도 `--engine stream --mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill`에 `--prompt-lookup` 또는 `--prompt-lookup-127`을 더할 수 있다. [12개 요청 및 배치 17의 결과](../../reports/qwen4-gb10/packed-lookup.md)를 참고한다.
 
+일부 행만 바꾼다면 `--guard-edits`를 선택할 수 있다. 원래 값을 유지한 예를 확인한 뒤 같은 치환을 자동으로 제안하는 일을 멈춘다. [적용 조건과 실패 사례](../../reports/qwen4-gb10/guard-edits.md)를 참고한다.
+
 ### Python에서 호출하기
 
 ```python

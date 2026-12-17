@@ -249,6 +249,8 @@ CHECKS = (
     (LOWBIT, "repeat_report.py", None),
     (LOWBIT, "packed_lookup_check.py", "--git"),
     (LOWBIT, "packed_lookup_plot.py", None),
+    (LOWBIT, "lookup_check.py", "--git", "--guards"),
+    (LOWBIT, "repeat_report.py", None, "--guards"),
 )
 
 
