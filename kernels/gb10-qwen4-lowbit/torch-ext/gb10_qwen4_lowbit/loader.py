@@ -84,11 +84,12 @@ class _Shards:
 
 
 @torch.no_grad()
-def load_microscale(root, *, bits=4, lookup=True):
+def load_microscale(root, *, bits=4, lookup=True, rust_table=True):
     """Pack experts into P4 or a per-projection mixture of cyclic W3 and P4.
 
     Set lookup=False for the direct reference encoder. Both searches use
     identical tie order, parity, fit costs and payload layout.
+    Set rust_table=False to use the original signed PLE scale search.
     With bits=4 every block of 32 weights fits in 128 bits. A 40-pair
     plan can select cyclic W3 (with FP16 scales) on either projection.
 
@@ -114,6 +115,7 @@ def load_microscale(root, *, bits=4, lookup=True):
         closed_search=True,
         micro=True,
         micro_lookup=lookup,
+        rust_table=rust_table,
     )
 
 
@@ -143,11 +145,13 @@ def load_quantized(
     polish=False,
     fit_pairs=False,
     h16_mask=None,
+    rust_table=True,
 ):
     """Read a local pinned snapshot. Set ple_bits=None to keep the BF16 CPU table.
 
     trellis=True uses 16-state W2/W3 experts and PLE under the channel plan.
     signed_scales=True compares reflected paths before storing the same format.
+    rust_table accelerates conversion of signed W3 PLE rows on GB10.
     cyclic=True closes each W2/W3 expert path and uses a distinct cache format.
     closed_search=True evaluates all 16 possible initial states after fitting
     each signed cyclic expert with 128 values per scale.
@@ -177,6 +181,7 @@ def load_quantized(
         polish=polish,
         fit_pairs=fit_pairs,
         h16_mask=h16_mask,
+        rust_table=rust_table,
     )
 
 
@@ -206,9 +211,12 @@ def _load(
     h16_mask=None,
     micro=False,
     micro_lookup=True,
+    rust_table=True,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
+    if type(rust_table) is not bool:
+        raise ValueError("Use a boolean for the signed PLE encoder")
     if type(weighted) is not bool or (exact and weighted):
         raise ValueError("Channel weighting requires a lossy expert layout")
     if type(coupled) is not bool or (coupled and not (compact and weighted)):
@@ -395,7 +403,7 @@ def _load(
     elif trellis:
         table = tc.Table(ROWS, ple_bits, device)
         for i, w in enumerate(shards()):
-            table.fill(w, i * block, signed_scales=signed_scales)
+            table.fill(w, i * block, signed_scales=signed_scales, rust_table=rust_table)
         ple.ngram_embedding = table
     elif ple_bits is not None:
         table = PackedEmbedding(ROWS, ple_bits, device)

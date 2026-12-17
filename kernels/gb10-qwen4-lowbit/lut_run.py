@@ -71,11 +71,59 @@ def pack(api, root):
     return rows
 
 
-def convert(api, root, mode, slab):
+def embeddings(api, root):
+    import table_fit_check as audit
+
+    reader = api.loader._Shards(root)
+    study.equal(api.loader.ROWS, audit.ROWS, "Qwen4 table extent")
+    rows = []
+    for shard, index in audit.SLICES:
+        name = f"{api.loader.NGRAM}.shard_{shard}.weight"
+        start = index * audit.CHUNK
+        src = reader.tensor(name, (audit.BLOCK, 128), torch.bfloat16)
+        x = src[start : start + audit.CHUNK].clone().cuda()
+        legacy = api.trellis.Table(len(x), 3, x.device)
+        test = api.trellis.Table(len(x), 3, x.device)
+        legacy.fill(x, 0, signed_scales=True, rust_table=False)
+
+        def stamp(t):
+            return {
+                k: accuracy.checksum(getattr(t, k)) for k in ("weight", "high", "scale")
+            }
+
+        data = {
+            "shard": shard,
+            "offset": start,
+            "rows": len(x),
+            "input": accuracy.checksum(x),
+            "legacy": stamp(legacy),
+            "samples": [],
+        }
+        for mode in "B" + audit.PANEL:
+            _, secs = h16_run.clock(
+                lambda fast=mode == "B", t=test, v=x: t.fill(
+                    v, 0, signed_scales=True, rust_table=fast
+                )
+            )
+            for k in ("weight", "high", "scale"):
+                expected = accuracy.bits(getattr(legacy, k))
+                observed = accuracy.bits(getattr(test, k))
+                ev.check(torch.equal(expected, observed), "Changed PLE " + k)
+            data["samples"].append(secs)
+        del data["samples"][0]
+        data["rust"] = stamp(test)
+        print("panel", shard, len(x), data["samples"], flush=True)
+        rows.append(data)
+    return rows
+
+
+def convert(api, root, mode, slab, *, table=False):
     accelerated.release()
     torch.cuda.reset_peak_memory_stats()
     model, elapsed = h16_run.clock(
-        lambda: api.load_microscale(root, lookup=mode == "B")
+        lambda: api.load_microscale(
+            root, lookup=table or mode == "B", rust_table=table and mode == "B"
+        )
     )
     print("converted", mode, elapsed, flush=True)
     item = {
@@ -92,10 +140,14 @@ def convert(api, root, mode, slab):
 @torch.inference_mode()
 def run(a):
     r.setup()
+    if a.table:
+        import table_fit_check as audit
+    else:
+        audit = check
     ref, control = check.controls(a.inputs, True)
     dst = a.out / "conversion.json"
     ev.check(not dst.exists(), "Use a fresh directory")
-    data = r.environment([retrieval_check.source(p) for p in sorted(check.SOURCES)])
+    data = r.environment([retrieval_check.source(p) for p in sorted(audit.SOURCES)])
     data.update(
         build={ev.HERE.name: study.experiment.check_build(ev.HERE)},
         control=control["verified"],
@@ -104,16 +156,16 @@ def run(a):
     )
     api = kernels.get_local_kernel(ev.HERE / "build")
     slab = torch.empty(8 * 2**20, dtype=torch.uint8, device="cpu")
-    data["panel"] = pack(api, a.root)
+    data["panel"] = (embeddings if a.table else pack)(api, a.root)
     data["full"] = []
     for mode in check.ORDER:
-        row = convert(api, a.root, mode, slab)
+        row = convert(api, a.root, mode, slab, table=a.table)
         check.payload(row, mode, control)
         data["full"].append(row)
         print("verified", mode, row["model_bytes"], flush=True)
     data["verified"] = ev.fingerprint(data)
     r.save(dst.with_suffix(".pending"), data)
-    check.validate(data, ref, control, True)
+    audit.validate(data, ref, control, True)
     dst.with_suffix(".pending").replace(dst)
 
 
@@ -121,4 +173,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "inputs", "out"):
         p.add_argument(name, type=Path)
+    p.add_argument(
+        "--table",
+        action="store_true",
+        help="Compare signed PLE encoders at fixed P4 lookup",
+    )
     run(p.parse_args())
