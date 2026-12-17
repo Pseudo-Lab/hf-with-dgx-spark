@@ -105,7 +105,7 @@ python generate.py "$CKPT" --engine stream --dflash "$DRAFT" --adaptive --jsonl 
 
 입력의 같은 표현을 일괄 치환한다면 `--rust-mtp7 --rust-attn-proj --repeat-edits`를 지정할 수 있다. 확정된 답의 변경을 다음 후보에 반영한 후 원본 모델로 검증한다. [9건의 결과와 실행 방법](../../reports/qwen4-gb10/repeat-edits.md)에서 부분 치환 시 생기는 감속도 확인할 수 있다.
 
-W3(`--profile ring-mid --rust-w3`)와 P4(`--profile microscale`)에서도 `--engine stream --mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill`에 `--prompt-lookup` 또는 `--prompt-lookup-127`을 더할 수 있다. [12개 요청 및 배치 17의 결과](../../reports/qwen4-gb10/packed-lookup.md)를 참고한다.
+W3(`--profile ring-mid --rust-w3`)와 P4(`--profile microscale`)에서도 `--engine stream --mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill`에 `--prompt-lookup` 또는 `--prompt-lookup-127`을 더할 수 있다. [12개 요청 및 배치 17의 결과](../../reports/qwen4-gb10/packed-lookup.md)를 참고한다. 여러 요청에 초안 없이 `--prefill-group 8 --refill --compact-tail`을 적용하려면 [W3와 P4의 50슬롯 명령](REQUESTS.md#w3와-p4도-묶어서-처리하기)과 [450문항 결과](../../reports/qwen4-gb10/packed-queue.md)를 참고한다.
 
 일부 행만 바꾼다면 `--guard-edits`를 선택할 수 있다. 원래 값을 유지한 예를 확인한 뒤 같은 치환을 자동으로 제안하는 일을 멈춘다. [적용 조건과 실패 사례](../../reports/qwen4-gb10/guard-edits.md)를 참고한다.
 

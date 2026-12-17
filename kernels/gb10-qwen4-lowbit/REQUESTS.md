@@ -95,7 +95,7 @@ Python에서는 `runner.batch(128, expert_tile=32, rust_screen=True, attn_tile=3
 
 ### 첫 토큰을 더 일찍 받으려면
 
-여러 요청을 처음 받을 때 위 명령에 `--prefill-group 8`을 추가합니다. 최대 여덟 요청의 프리필에서 같은 전문가가 읽는 가중치를 공유합니다. `--rust-experts`, 캐시 2,048칸과 두 슬롯 이상이 필요합니다. 묶음 크기는 1~16이고 기본값은 1입니다. 요청마다 어텐션과 캐시를 따로 유지하고 전문가별 행 수에 따른 누산 순서를 보존합니다. 실제 요청에 앞서 합성 입력으로 한 번 점검합니다.
+여러 요청을 처음 받을 때 위 명령에 `--prefill-group 8`을 추가합니다. 최대 여덟 요청의 프리필에서 같은 전문가가 읽는 가중치를 공유합니다. 무손실 모델에는 `--rust-experts`를 쓰고, [W3와 P4](#w3와-p4도-묶어서-처리하기)는 아래 예시처럼 각 모델의 전문가를 사용합니다. 캐시 2,048칸과 두 슬롯 이상이 필요합니다. 묶음 크기는 1~16이고 기본값은 1입니다. 요청마다 어텐션과 캐시를 따로 유지하고 전문가별 행 수에 따른 누산 순서를 보존합니다. 실제 요청에 앞서 합성 입력으로 한 번 점검합니다.
 
 [고정된 64개 요청에서 측정](../../reports/qwen4-gb10/prefill-group.md#64개-모두의-첫-토큰을-받은-시간)했을 때 64개 모두의 첫 토큰 대기는 12.37초에서 8.53초로 줄었습니다. 64토큰씩 생성한 전체 처리량은 136.40에서 156.33토큰/초로 증가했습니다. 다음 토큰만 생성하는 구간의 속도는 비슷했습니다.
 
@@ -111,7 +111,7 @@ python generate.py "$CKPT" --batch-size 3 --refill --screen-head --jsonl \
     'Rewrite this in Korean. Welcome home!' 'What is 6 times 7?'
 ```
 
-2~128개의 슬롯, 2,048칸 캐시, 초안 없는 스트림 모드에서 쓸 수 있습니다. 슬롯 수 이상의 입력을 주세요. 17개 이상 슬롯에는 `--rust-experts`가 필요합니다. Python에서는 `group.generate_queue(prompts, count)`가 입력 순서의 ID 목록과 점수 목록을 반환합니다. 전체 로짓이 필요하면 `output_logits=True`를 지정하세요. 이때 요청별 **모든 출력 위치의 어휘 점수**를 장치에 보관하므로 긴 대기열에서는 메모리 소모가 커집니다.
+2~128개의 슬롯, 2,048칸 캐시, 초안 없는 스트림 모드에서 쓸 수 있습니다. 슬롯 수 이상의 입력을 주세요. 17개 이상 슬롯은 무손실 모델의 `--rust-experts` 또는 지원되는 CUDA Rust 저비트 전문가가 필요합니다. Python에서는 `group.generate_queue(prompts, count)`가 입력 순서의 ID 목록과 점수 목록을 반환합니다. 전체 로짓이 필요하면 `output_logits=True`를 지정하세요. 이때 요청별 **모든 출력 위치의 어휘 점수**를 장치에 보관하므로 긴 대기열에서는 메모리 소모가 커집니다.
 
 결과 순서는 질문 순서입니다. `request_index`는 질문마다 다르고 `slot`은 재사용됩니다. `admission_seconds`는 전체 입력을 제출한 시점부터 프롬프트 처리를 시작하기까지의 시간입니다. `ttft_seconds`와 `finished_seconds`는 같은 제출 시점을 기준으로 합니다. 응답이 끝난 시각은 지연 측정용이며 명령줄로 결과가 도착하는 시각과는 다릅니다. 전체 목록을 처리한 뒤 결과를 내보냅니다. `first_step`과 `last_step`은 각 요청이 사용한 첫 번째와 마지막 단계입니다. [비교 방법과 제약](../../reports/qwen4-gb10/refill-plan.md)도 확인하세요.
 
@@ -158,7 +158,7 @@ python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
 
 ### 대기열 끝에서 그래프 줄이기
 
-`--compact-tail`을 `--refill`과 함께 쓰면 대기 중인 입력이 모두 들어간 뒤 남은 요청 수에 맞춰 작은 그래프로 바꿉니다. 17~64슬롯, `--rust-experts`, 용량 2,048에서 사용할 수 있습니다. 새 요청의 길이나 정답을 예측하지 않습니다. `--skip-idle-experts`를 함께 쓰면 17칸 이상에서만 빈 행의 전문가 계산을 건너뜁니다.
+`--compact-tail`을 `--refill`과 함께 쓰면 대기 중인 입력이 모두 들어간 뒤 남은 요청 수에 맞춰 작은 그래프로 바꿉니다. 17~64슬롯, 용량 2,048에서 무손실 모델의 `--rust-experts` 또는 지원되는 CUDA Rust 저비트 전문가와 함께 사용할 수 있습니다. 새 요청의 길이나 정답을 예측하지 않습니다. `--skip-idle-experts`를 함께 쓰면 17칸 이상에서만 빈 행의 전문가 계산을 건너뜁니다.
 
 ```bash
 python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
@@ -169,6 +169,22 @@ python generate.py "$CKPT" --batch-size 32 --capacity 2048 --max-new-tokens 64 \
 Python에서는 `decoder.batch(32, skip_idle=True).set_prefill_group(8).enable_compact_tail()`로 준비한 뒤 `generate_queue`를 호출합니다. 그래프 추가 준비 비용이 들고 길이가 균일하면 이득이 작을 수 있습니다. 새 호출은 항상 원래 폭으로 시작합니다. 한 묶음만 실행하는 `generate`에는 적용되지 않습니다.
 
 - `slot`은 처음 배정한 자리입니다. `width_changes`에는 `[완료한 디코딩 단계 수, 이전 폭, 새 폭]`, `slot_moves`에는 해당 요청의 `[완료한 단계 수, 이전 슬롯, 새 슬롯]`이 기록됩니다. 첫 토큰 직후는 0단계입니다. [상태 복사와 검증](../../reports/qwen4-gb10/drain.md)을 참고하세요.
+
+### W3와 P4도 묶어서 처리하기
+
+무손실 경로에는 위 명령을 그대로 사용합니다. [W3와 P4의 48개 프롬프트 및 450문항 검증](../../reports/qwen4-gb10/packed-queue.md)에서는 다음처럼 준비했습니다. `PRIV`에 `ring-mid.safetensors`와 `microscale.safetensors`를 두고, 채팅 템플릿을 적용한 뒤 상한까지 2,048칸 안에 드는 질문을 50개 이상 `prompts` 배열에 넣으세요. 여기서는 각 요청에 최대 32토큰을 배정합니다.
+
+```bash
+opts=(--engine stream --batch-size 50 --capacity 2048 --max-new-tokens 32
+      --rust-delta --retain-prefill --prefill-group 8 --refill
+      --skip-idle-experts --compact-tail --jsonl)
+python generate.py "$CKPT" --cached "$PRIV/ring-mid.safetensors" \
+    --rust-w3 --rust-gate-kv "${opts[@]}" "${prompts[@]}"
+python generate.py "$CKPT" --cached "$PRIV/microscale.safetensors" \
+    "${opts[@]}" "${prompts[@]}"
+```
+
+이 구성에서 두 모델은 모든 어휘의 점수를 구합니다. W3는 순환 코드, P4는 네 레인이 공유하는 배율을 사용하는 전문가입니다. 각자 같은 파일로 한 번에 한 요청을 실행했을 때와 비교합니다. BF16의 결과가 그대로 필요하다면 무손실 경로를 선택하세요. 캐시 이름과 별개로 실행 전에 40개 층의 전문가 가중치가 모두 지원되는 형식인지 검사합니다.
 
 ### JSONL 측정값 읽기
 

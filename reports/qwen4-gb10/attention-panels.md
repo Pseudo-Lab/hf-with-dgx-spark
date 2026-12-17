@@ -2,6 +2,8 @@
 
 [CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/qkv.rs) · [투영 호출](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/qkv.py) · [배치](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/batch.py) · [이전 W4 출력층 실험](panels.md)
 
+[W3와 P4에 INT8 어텐션과 저비트 전문가를 적용하는 실험 설계](packed-panels.md)
+
 ## 처리 범위
 
 - 30개 선형 어텐션 층의 QKV와 Z, 10개 희소 어텐션 층의 질의 투영에 적용한다. 기존에는 16개 위치로 나눈 두 묶음이 각각 같은 가중치를 복원하고 곱했다. 새 CUDA Rust 커널 `attn_in_d32`는 두 묶음을 한 번에 처리하고 17~31개일 때 내부에만 0을 채운다. 입력마다 유효한 BF16 결과만 반환한다. QKV와 Z는 서로 다른 메모리에 쓴다.

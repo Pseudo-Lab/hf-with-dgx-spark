@@ -162,3 +162,54 @@ def test_wide_slot_jobs(gb10, same, m, k, bits):
             result = mod.project(x, w, ids, jobs)
             selected = torch.tensor(active, device=device).repeat_interleave(8)
             same(result[selected], control[selected])
+
+
+@pytest.mark.parametrize(
+    "profile,flags",
+    [
+        ("ring-mid", ["--rust-w3", "--rust-gate-kv"]),
+        ("microscale", []),
+    ],
+)
+def test_cached_packed_queue(monkeypatch, profile, flags):
+    """Exercise the published 50-slot command through option validation."""
+
+    class Parsed(Exception):
+        pass
+
+    def stop(*args, **kwargs):
+        raise Parsed
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "generate.py",
+            "unused",
+            "--cached",
+            profile + ".safetensors",
+            *flags,
+            "--engine",
+            "stream",
+            "--batch-size",
+            "50",
+            "--capacity",
+            "2048",
+            "--max-new-tokens",
+            "32",
+            "--rust-delta",
+            "--retain-prefill",
+            "--prefill-group",
+            "8",
+            "--refill",
+            "--skip-idle-experts",
+            "--compact-tail",
+            "--jsonl",
+            *[f"Question {j}" for j in range(52)],
+        ],
+    )
+    monkeypatch.setattr(generate.AutoTokenizer, "from_pretrained", stop)
+    monkeypatch.setattr(generate.torch, "set_num_threads", lambda n: None)
+    monkeypatch.setattr(generate.torch, "manual_seed", lambda n: None)
+    with pytest.raises(Parsed):
+        generate.main()

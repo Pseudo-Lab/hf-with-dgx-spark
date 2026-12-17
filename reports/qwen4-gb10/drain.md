@@ -2,6 +2,8 @@
 
 [실행 방법](../../kernels/gb10-qwen4-lowbit/REQUESTS.md#대기열-끝에서-그래프-줄이기) · [슬롯 이동](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/drain.py) · [실행 기록 검사](../../kernels/gb10-qwen4-lowbit/drain_check.py) · [대기열 실험](refill-plan.md) · [전문가 생략](idle-plan.md) · [프리필 묶기](prefill-group.md)
 
+[같은 대기열을 W3와 P4로 실행한 결과](packed-queue.md)
+
 ## 마지막 요청의 비용
 
 원본 응답 길이로 [450문항](gb10-01/holdout/reference.json)을 순서대로 배정해 봤다. 50개 슬롯이 다 찬 뒤에는 끝나는 자리에 다음 입력을 넣는다. 수학 200문항을 마칠 때까지 걸리는 771단계 중 171단계에는 답변이 한두 개만 남는다. 이때 끝난 요청의 전문가 배정을 생략해도 폭 50의 그래프에는 어텐션, 공유 투영과 출력 검색이 남는다.
