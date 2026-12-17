@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from statistics import median
 
 import evidence as ev
 import mapped_pack_check as prior
@@ -142,6 +143,23 @@ def summary(d, runs):
             values["reverse_s"] = sum(full(j, v) for j, v in measures if j >= 3) / 1e9
             table[method] = values
         out[tag] = table
+    # The same mapping is deliberately retained for all six observations.
+    # Separate the first method from later accesses to that mapping.
+    out["by_order"] = {}
+    for sequence in ORDERS:
+        values = []
+        for j in range(6):
+            times = [
+                (v["clone_ns"] + v["transfer_ns"] + v["encode_ns"])
+                * (2 if i % 2 else 1)
+                for i, position, v in runs
+                if position == j and order(i) == sequence
+            ]
+            values.append(median(times) / 1e6)
+        out["by_order"][sequence] = {
+            "cases": len(times),
+            "median_ms_per_gib": values,
+        }
     return out
 
 

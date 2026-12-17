@@ -64,6 +64,11 @@ def test_pairs():
         )
     assert data["total_pages"] == 240 and data["initial_pages"] == 80
     assert data["extra_populates"] == 0
+    for seq, n in zip(check.ORDERS, (28, 26, 26), strict=True):
+        assert data["by_order"][seq] == {
+            "cases": n,
+            "median_ms_per_gib": [{"A": 7.5, "B": 4.5, "C": 6.0}[k] / 1e6 for k in seq],
+        }
 
 
 def test_require_first_complete_mapping():
