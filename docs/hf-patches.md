@@ -82,3 +82,12 @@ python -B "$KREW_REPO/docs/check_hf_bitwise.py" --cuda
 HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python -B -m pytest -q kernels/tests/test_variants.py::test_get_variants
 HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python -B -m pytest -q -m cuda_only kernels/tests/test_{archs,cli_benchmark}.py
 ```
+
+## CUDA Rust 상태 갱신을 추가한 패키지로 재검증
+
+[DeltaNet 스캔 3개를 포함한 22개 워크로드](../reports/qwen4-gb10/delta-scan.md#hugging-face-cli에서-검증한-22개-워크로드)를 0.19.1, 원본 개발판 4bba8ae, 같은 개발판에 제안한 13개 패치를 적용한 환경에서 각각 실행했습니다. 이 패키지는 원본 CLI에서도 동작합니다. [검증 기록](../reports/qwen4-gb10/gb10-01/hf-delta-scan.json)은 해당 실험 커밋에 고정되어 있습니다.
+
+```bash
+python -BES docs/check_hf_scan.py --git
+python -BES docs/test_hf_scan.py
+```

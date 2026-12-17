@@ -119,3 +119,7 @@ HF_HUB_OFFLINE=1 kernels benchmark ./build --warmup 5 --iterations 25
 
 The workloads cover decode attention and group selection. See the
 full-model measurements above for the effect on generation.
+
+### Optional CUDA Rust prefill
+
+Enter `with kernel.rust_scan() as calls:` before a single-stream prefill or graph capture. The ordered scan covers 256 to 32,768 tokens on qualified GB10 runs. It retains the original FP32 reduction order and returns BF16 activations and a final FP32 state. `calls["delta_scan"]` counts launches from Python, including captures and excluding replays. The original implementation handles other layouts and unsupported configurations. See the [numerical tests and measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/1).

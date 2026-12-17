@@ -15,6 +15,8 @@ CHECKS = (
     (BASE.parent / "docs", "check_hf_patches.py", None),
     (BASE.parent / "docs", "check_hf_embeddings.py", "--git"),
     (BASE.parent / "docs", "test_hf_embeddings.py", None),
+    (BASE.parent / "docs", "check_hf_scan.py", "--git"),
+    (BASE.parent / "docs", "test_hf_scan.py", None),
     (BASE.parent / "docs", "check_hf_draft.py", "--git"),
     (BASE.parent / "docs", "test_hf_draft.py", None),
     (BASE.parent / "docs/verify-indices", "check.py", None),
@@ -305,6 +307,7 @@ CHECKS = (
     (LOWBIT, "expert_rows_check.py", "--git"),
     (LOWBIT, "draft_public_check.py", "--git"),
     (LOWBIT, "draft_public_gap.py", None),
+    (LOWBIT, "delta_scan_check.py", "--git"),
 )
 
 
