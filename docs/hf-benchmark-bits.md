@@ -8,6 +8,21 @@
 
 [그래프의 마지막 출력 검사](hf-benchmark-replay.md)는 일반 호출과 재생한 결과가 달라지는 경우에도 같은 기준을 적용한다.
 
+## 실제 희소 어텐션이 검증을 통과한 오류
+
+[두 원소 CPU 예제와 GB10 비교](verify-zero/README.md)에는 허용 오차를 0으로 만들어도 잡을 수 없는 사례가 있다. `0.0 == -0.0`은 참이므로 두 BF16 값의 비트 패턴까지 비교해야 한다. CPU 예제에서 필요한 위치에만 양의 0을 더하는 경우, 덧셈을 생략하는 경우, 모두 더하는 경우를 나눴다. 세 경우 모두 기준과의 절댓값 차이는 0이다.
+
+실제 CUDA Rust [어텐션의 마지막 타일](../reports/qwen4-gb10/qsa-zero.md)에서 문제가 나타난 입력도 검사했다. 2,176토큰에서 8,912,896개 중 90개가 달랐다. 수정 뒤에는 전부 일치했다. 마지막 128행에 있어야 하는 음의 0은 132,546개였다. 비교 기준은 이 입력의 전체 PyTorch SDPA다.
+
+| `kernels benchmark` | CPU 생략 · 모두 더함 | CPU 필요한 위치만 | 기존 GB10 | 수정 GB10 |
+| --- | --- | --- | --- | --- |
+| 0.19.1 | 둘 다 잘못 통과 | 통과 | 잘못 통과 | 통과 |
+| [개발판](https://github.com/huggingface/kernels/commit/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01) | 둘 다 잘못 통과 | 통과 | 잘못 통과 | 통과 |
+| 개발판과 비트 비교 패치 | 둘 다 거부 | 통과 | 거부 | 통과 |
+| 개발판과 로컬 패치 13개 | 둘 다 거부 | 통과 | 거부 | 통과 |
+
+[20건의 판정 기록](../reports/qwen4-gb10/gb10-01/hf-qsa-zero.json)과 [검사기](verify-zero/check.py)는 검증 단계까지 가기 전의 예외, 다른 커널, 바뀐 텐서와 실행 방식의 차이를 확인한다. GPU 진단은 이미 얻은 SDPA 출력을 검증에만 쓰므로 여기서 나온 시간으로 성능을 비교하지 않는다. 두 패치 조합은 이 프로젝트에서만 시험했다.
+
 ## 어떤 차이를 찾는가
 
 [0.19.1의 검증부](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/kernels/src/kernels/_internals/cli/benchmark.py#L531)와 [개발판 검증부](https://github.com/huggingface/kernels/blob/0ff339e9ce37e9a02003ae7c2543e74c691fb80e/kernels/src/kernels/_internals/cli/benchmark.py#L518)는 `torch.allclose`에 절대 허용오차 `0.01`을 준다. BF16의 1과 그 다음 표현 가능한 수 1.0078125는 이 검사를 통과한다. 무손실 커널에서 찾고 싶은 차이 중 하나다.
@@ -174,3 +189,9 @@ python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --projections --runs "$RUN"
 ## 모든 BF16 패턴과 한 비트 오류 검사
 
 [입력 생성과 오류 주입](check_hf_bitwise.py)으로 BF16의 65,536개 표현을 한 배열에 넣었다. 별도 저장소의 복사본은 통과하고, 전치된 배열에서 원소 하나의 비트 하나만 뒤집은 496건은 모두 거부했다. [세 버전에서 함께 사용한 수정안과 재현 명령](hf-patches.md)에 CPU와 GB10의 검사 범위를 정리했다.
+
+### 원소가 한 개여도 간격이 1이 아닌 경우
+
+[BF16 무손실 압축기](../reports/qwen4-gb10/lossless-import.md)의 예외 태그 2·3·4블록 검사 중에 발견했다. `tags[1::3]`의 원소가 하나만 남아 있으면 PyTorch는 간격 3인 텐서도 연속이라고 본다. 이때 `contiguous().reshape(-1).view(torch.uint8)`를 호출하면 마지막 축의 간격이 1이어야 한다는 예외가 발생한다. 배열의 값은 정확해도 검사 도중에 멈춘다.
+
+비교 수정안에서는 `unsqueeze(-1)`로 너비 1인 축을 추가한 다음 바이트로 읽는다. [추가 검사](check_hf_bitwise.py)는 위 세 경우에서 별도 메모리의 정답과 양방향으로 비교한다. CPU와 GB10 양쪽에서 32비트 부호 있는 각 태그의 비트를 하나씩 바꾼 96건을 모두 검출했다. 기존 BF16 전수 검사와 구분한다.

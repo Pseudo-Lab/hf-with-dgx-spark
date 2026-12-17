@@ -2,6 +2,10 @@
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
 >
+> [같은 공개 질문에서 Channel4 106.61 → 109.73토큰/초, Hibana fast W3 164.32토큰/초](draft-public.md)
+>
+> [동시 요청·여러 토큰 검증·전문가 압축 결과 한눈에 보기](experiments.md) · [긴 입력에서 희소 어텐션의 읽기 순서 비교](pipelined-qsa.md) · [극소 입력과 부호 있는 0](qsa-zero.md) · [비어 있는 키와 값 구간의 연산 줄이기](sparse-values.md)
+>
 > [Bloomery와 qwengine의 NVFP4 결과](bloomery.md) · [28개 설정에서 두 개를 골라 비교하기](compare.html) (저장 후 브라우저에서 열기)
 >
 > [qwengine 세 모드와 KREW를 포함한 16개 설정의 속도·정답·토큰 일치 비교](qwengine.md)
@@ -12,14 +16,18 @@
 
 > **Hugging Face 빌더** · [CUDA Rust와 TVM FFI로 만든 Qwen 4 게이트](oxide-gated.md) · [한 스레드에서 FP32 반올림 차이 재현](../../docs/f32x2.md)
 
-> **반복과 동시 요청** · [W3와 P4의 32행 INT8 어텐션, 전문가와 잔차 혼합 공유](packed-panels.md) · [Gated DeltaNet 30층의 A·B 투영](delta.md) · [입력 CUDA Graph의 길이별 준비 비용과 첫 토큰](prefill-graph.md) · [장문을 수정할 때 전문가 계산 다시 쓰기](expert-rows.md) · [첫 토큰 이후 대기 시간 보기](queue-ahead.html) · [한 답변에서 15개 제안하기](wide-suffix.md) · [두 구간에서 31개 검증하기](double-suffix.md) · [네 구간에서 63개 검증하기](quad-suffix.md#네-구간을-연결한-결과) · [응답 안의 전문가 가중치 공유](suffix-tiles.md#전문가-가중치를-최대-32개-위치가-공유한-결과) · [단일 요청의 출력층 선별](panels.md#cuda-rust로-출력층을-선별한-결과) · [여덟 구간에서 127개 검증하기](octet-suffix.md#여덟-구간을-연결한-결과) · [긴 검증의 어텐션 입력 공유](linked-attention.md#단일-요청에서-어텐션-입력을-공유한-결과) · [어휘 조합과 합성곱을 위치별로 공유](ple.md) · [한 응답의 잔차 혼합 공유](residual-mixer.md#단일-요청에서-잔차-혼합을-공유한-결과) · [그래프 준비 때 검사하는 112가지 길이](preflight.md#112가지-확정-길이와-두-입력의-결과) · [전문가 프리필과 첫 토큰 시간](prefill-latency-plan.md) · [64개 질문의 디코딩](many-plan.md) · [128개 요청의 대기 시간과 처리량](batch128.md#128개-요청이-동시에-도착한-경우) · [전문가 공유를 8개에서 32개로](tiled-experts.md#128개-동시-요청에서-가중치-공유를-늘린-효과) · [128개 슬롯 준비 시간을 줄인 실험](chains.md#첫-128건에-걸리는-시간) · [4비트 후보 색인을 최대 32개 위치에서 공유](panels.md#128개-요청에서-출력층만-바꾼-결과) · [어텐션 투영의 공유 효과](attention-panels.md#128개-요청에서-어텐션-입력만-바꾼-결과) · [128건의 첫 토큰을 앞당긴 두 변경](prefill-order.md#128건의-첫-토큰-대기-시간을-줄인-효과) · [잔차 혼합기 81개를 128행씩 실행](residual-mixer.md#128건의-디코딩에서-잔차-혼합만-바꾼-결과) · [128건의 처리량과 준비 시간 비교](batch128.md#128건을-처리할-때-무엇이-빨라졌나) · [450문항을 끝내는 시간과 슬롯 재배정](refill-plan.md#같은-450문항에서-다시-배정한-효과)
+> **반복과 동시 요청** · [W3와 P4의 32행 INT8 어텐션, 전문가와 잔차 혼합 공유](packed-panels.md) · [Gated DeltaNet 30층의 A·B 투영](delta.md) · [CUDA Rust로 긴 프롬프트의 상태 갱신 검증](delta-scan.md) · [입력 CUDA Graph의 길이별 준비 비용과 첫 토큰](prefill-graph.md) · [장문을 수정할 때 전문가 계산 다시 쓰기](expert-rows.md) · [첫 토큰 이후 대기 시간 보기](queue-ahead.html) · [한 답변에서 15개 제안하기](wide-suffix.md) · [두 구간에서 31개 검증하기](double-suffix.md) · [네 구간에서 63개 검증하기](quad-suffix.md#네-구간을-연결한-결과) · [응답 안의 전문가 가중치 공유](suffix-tiles.md#전문가-가중치를-최대-32개-위치가-공유한-결과) · [단일 요청의 출력층 선별](panels.md#cuda-rust로-출력층을-선별한-결과) · [여덟 구간에서 127개 검증하기](octet-suffix.md#여덟-구간을-연결한-결과) · [긴 검증의 어텐션 입력 공유](linked-attention.md#단일-요청에서-어텐션-입력을-공유한-결과) · [어휘 조합과 합성곱을 위치별로 공유](ple.md) · [한 응답의 잔차 혼합 공유](residual-mixer.md#단일-요청에서-잔차-혼합을-공유한-결과) · [그래프 준비 때 검사하는 112가지 길이](preflight.md#112가지-확정-길이와-두-입력의-결과) · [전문가 프리필과 첫 토큰 시간](prefill-latency-plan.md) · [64개 질문의 디코딩](many-plan.md) · [128개 요청의 대기 시간과 처리량](batch128.md#128개-요청이-동시에-도착한-경우) · [전문가 공유를 8개에서 32개로](tiled-experts.md#128개-동시-요청에서-가중치-공유를-늘린-효과) · [128개 슬롯 준비 시간을 줄인 실험](chains.md#첫-128건에-걸리는-시간) · [4비트 후보 색인을 최대 32개 위치에서 공유](panels.md#128개-요청에서-출력층만-바꾼-결과) · [어텐션 투영의 공유 효과](attention-panels.md#128개-요청에서-어텐션-입력만-바꾼-결과) · [128건의 첫 토큰을 앞당긴 두 변경](prefill-order.md#128건의-첫-토큰-대기-시간을-줄인-효과) · [잔차 혼합기 81개를 128행씩 실행](residual-mixer.md#128건의-디코딩에서-잔차-혼합만-바꾼-결과) · [128건의 처리량과 준비 시간 비교](batch128.md#128건을-처리할-때-무엇이-빨라졌나) · [450문항을 끝내는 시간과 슬롯 재배정](refill-plan.md#같은-450문항에서-다시-배정한-효과)
 
-> **긴 입력** · [같은 길이의 표와 설명, 최대 32,257토큰 입력](ranked-suffix.md) · [32K 캐시에서 마지막 네 키가 바뀐 이유](index-order.md) · [단독 질의의 비트를 지키는 CUDA Rust 내적](index-order.md#단독-질의의-덧셈-순서를-cuda-rust로-구현하기)
+> **긴 입력** · [32K에서 한국어 답변을 끝까지 생성하기](long-answers.md) · [같은 길이의 표와 설명, 최대 32,257토큰 입력](ranked-suffix.md) · [32K 캐시에서 마지막 네 키가 바뀐 이유](index-order.md) · [단독 질의의 비트를 지키는 CUDA Rust 내적](index-order.md#단독-질의의-덧셈-순서를-cuda-rust로-구현하기)
 
 > **GPU 시간** · [실제 Qwen 4에서 프리필과 디코딩을 나눠 본 결과](kernel-time.md) · [W3의 어텐션 투영 시간](w3-time.md) · [INT8 투영의 속도와 추가 메모리](signed.md) · [사본 없이 읽을 때의 비용](byte-attention.md)
 
 > **결과 검토** · [세 사람이 나눠 검토하는 순서와 CPU에서 실행하는 검사](review.md)
 
+> [잔차 합산과 정규화 결합으로 첫 토큰 속도 BF16 +1.90%, Channel4 +1.78%](fused-residual.md)
+>
+> [CUDA Rust로 33개 샤드의 BF16 로딩·압축 시간을 줄이는 실험](lossless-import.md)
+>
 > **CUDA Rust** · [무손실 전문가와 저비트 초안의 40층 교차 측정](rust.md#무손실-전문가와-저비트-초안을-함께-쓴-전체-모델) · [그룹 선택, 전문가 처리, 초안 검색과 반올림 검증](rust.md) · [실행 가이드](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [후보 길이와 정밀도](wide-plan.md)
 
 > **전체 모델 기준 실험** · [원본과 동일한 생성 로짓을 유지한 속도](stream.md) · [정답당 시간과 첫 토큰 지연](answer-time.md) · [450문항의 출력과 정답 변화](holdout.md) · [동시 요청과 자연 종료](many-plan.md#자연-종료-비교) · [CUDA Rust 실험](rust-plan.md)
@@ -28,6 +36,8 @@
 
 > **다중 토큰 검증** · [초안을 7개에서 15개까지 늘린 결과](draft-horizon.md) · [GB10 어텐션과 전문가 커널 비교](operators.md) · [재현 절차](../../kernels/gb10-qwen4-lowbit/STREAM.md)
 
+> [가중치 분산과 스펙트럼으로 보정 문장 없이 3·4비트 배분하기](spectral.md)
+>
 > **전체 모델 실험** · [보정 문장 없이 전체 평균 3.965916비트로 313/450](blend4.md) · [혼합 3종의 50슬롯 속도와 지연](blend-queue.md) · [P4의 입력 표를 손실 없이 압축한 3.998563비트 설계](compact-embeddings.md) · [P4 최초 변환 190.39 → 49.06초](packing.md) · [W3·P4의 첫 토큰 대기](packed-prefill.md) · [별도 배율 저장 없이 4비트 전문가를 만든 결과](microscale.md) · [450문항에서 W3와 H16을 외부 5개 구성과 대조](h16-answers.md) · [W3 전문가 구현의 속도와 비트 비교](w3-mma.md) · [보정 뒤 W3 코드를 바꾼 결과](h16-recode.md) · [3.75비트 배분과 전체 추론](h16-allocation.md) · [H16 전문가의 CUDA Rust 교차 측정](h16-mma.md) · [H16 부호 표의 전체 모델 비용](h16-table.md) · [보정 문장 없는 H16과 W3의 품질·속도](parity-model.md) · [재보정과 답변 변화](h16-refit.md#전체-모델에서-다시-고른-결과) · [BF16 출력을 보존한 무손실 압축과 저비트 품질 비교](lowbit.md) · [2·3비트에서 가능한 순환 경로 탐색](ring-trellis.md#실제-전문가에서-추가-탐색으로-줄어든-오차) · [CUDA Rust로 2·3비트 압축 단축](ring-pairs.md#실제-40개-층에서-확인한-속도와-비트-일치) · [순환 코드의 오차를 24개 부호로 보정](residual.md#실제-전문가-행렬-80개의-오차) · [32개 보정 부호를 22비트에 저장](parity.md#패리티-보정의-실측-결과) · [비트 예산과 40개 층의 검증 계획](ring-fit3.md) · [공개 구현과 비교](community.md) · [선형·희소 어텐션과 MoE](attention.md)
 
 > **후속 실험** · [기준값 재계산을 없앤 GB10 커널](single.md)과 [이전 비트 검사 방식](exact.md)을 비교했다. 아래 실험은 기존 `RMSNormGated` 구현을 대상으로 한다.

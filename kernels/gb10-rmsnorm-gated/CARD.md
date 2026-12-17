@@ -103,3 +103,16 @@ to generate 32 tokens by 1.55% and 1.51% on the two test prompts.
 The GB10 version matched all 117,719,040 inspected layer outputs bitwise.
 See the [full-model measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/single.md)
 and [reproduction guide](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/kernels/gb10-rmsnorm-gated/README.md).
+
+### Run the local benchmark
+
+Install the benchmark extra in the GB10 environment used for the build.
+From the local kernel source directory, run the following commands after
+building the package. These synthetic tests require no model weights.
+
+```bash
+python -m pip install "kernels[benchmark]==0.19.1"
+HF_HUB_OFFLINE=1 kernels benchmark ./build --warmup 5 --iterations 25
+```
+
+The benchmark times gated normalization separately from decoding.

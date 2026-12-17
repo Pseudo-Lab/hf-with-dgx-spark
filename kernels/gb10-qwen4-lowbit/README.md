@@ -79,7 +79,9 @@ python verify_example.py "$CKPT" --reference
 
 `--rust-mtp7`은 [개별 옵션 여덟 개](CUDA-RUST.md#공유-게이트와-희소-어텐션을-한-워프에서-계산하기)를 함께 켭니다. 목표 가중치를 무손실로 보존하고 체크포인트에 포함된 MTP 초안, 출력 후보 선별과 프리필 사본을 사용합니다. 그래프와 사본을 위한 추가 메모리가 필요합니다. 실제 채택 수와 속도는 질문에 따라 달라집니다.
 
-고정 길이 입력을 자주 처리하면 [입력 그래프의 준비 시간과 회수 횟수](../../reports/qwen4-gb10/prefill-graph.md)를 확인하세요. `--prefill-graph 49`는 템플릿 적용 후 정확히 49토큰인 입력에 사용합니다. 옵션을 반복해 길이별로 등록할 수 있습니다. 13~2,048토큰 안에서 한 번에 한 요청을 받습니다.
+긴 문서의 끝부분을 여러 번 수정한다면 `with runner.reuse_expert_rows() as counts:` 안에서 요청을 순서대로 실행할 수 있습니다. 첫 입력의 전문가 행을 유지합니다. 한 사용자의 세션에서만 사용하고 프리필 그래프와 함께 사용하지 마세요. [두 가중치의 검증 기록과 추가 메모리](../../reports/qwen4-gb10/expert-rows.md)를 참고하세요.
+
+고정 길이 입력을 자주 처리하면 [입력 그래프의 준비 시간과 회수 횟수](../../reports/qwen4-gb10/prefill-graph.md)를 확인하세요. `--prefill-graph 49`는 템플릿 적용 후 정확히 49토큰인 입력에 사용합니다. 옵션을 반복해 길이별로 등록할 수 있습니다. 13~2,048토큰 안에서 한 번에 한 요청을 받습니다. [P4와 W3·P4 혼합 모델의 결과](../../reports/qwen4-gb10/prefill-graph.md#p4와-w3p4-혼합-모델)에서 49토큰은 준비 비용 회수에 46~60회가 필요했고 1,536·2,048토큰 일부 설정은 이득이 없었습니다.
 
 ### 한 번에 여러 토큰 검증하기
 
@@ -311,3 +313,24 @@ python regrade.py "$CKPT" "$raw"/reference.json "$raw"/compact-fast.json
 - 첫 추출에서 행 번호만 비교하면 기존과 입력이 같은 문항이 9개, 세트 내부 중복이 2개 남았습니다. 정규화한 질문과 선택지에서 공백, 대소문자, 유니코드 폭 차이를 무시하고 중복을 제거합니다. 한국사에서 38개만 남아 컴퓨터과학, 정보기술, 수학을 54개씩, 교육학은 50개로 정했습니다. 과목 비중이 1차 평가와 다릅니다.
 - [한국어 GSM8K](https://huggingface.co/datasets/kuotient/gsm8k-ko/tree/0b63c02fedcdf506c2f98396659084da83471d1a)와 [영어 원본](https://huggingface.co/datasets/openai/gsm8k/tree/740312add88f781978c0658806c59bc2815b9866)은 대응하는 영어 질문과 정답을 대조합니다. 두 언어에 같은 100개 행을 적용합니다. 384토큰 안에 종료되고 마지막 줄이 `#### 정수` 형식이어야 정답으로 셉니다. 양쪽 언어에서 모두 맞힌 수와 마지막 수만 비교한 경우도 별도 기록합니다.
 - 전체 로짓을 대조하면서 재는 요청 시간에는 로짓을 모으는 비용이 들어갑니다. 처리량 비교는 별도의 스트리밍 실험을 사용합니다. [결과 검사](final_summary.py)는 공개 기록과 표준 라이브러리로 집계하고 측정한 장비에서는 저장해 둔 비공개 응답 ID로도 다시 채점합니다.
+
+## 긴 입력의 DeltaNet 스캔
+
+`generate.py --engine stream`의 단일 요청에 `--rust-scan`을 추가하면 256~32,768토큰의 프리필에서 CUDA Rust 스캔을 시도합니다. 한 번에 여러 토큰을 검증할 때 사용하는 `--rust-delta`와 독립적으로 선택합니다. `rust_scan_requested`는 요청 여부를 나타냅니다. 실제 적용 횟수는 [패키지 카운터](../gb10-qwen4-attention/README.md#긴-입력의-deltanet-스캔)로 확인할 수 있습니다. [16토큰까지 비교한 모델 실험](../../reports/qwen4-gb10/delta-scan.md)
+
+`--fused-delta-prepare`는 한 층의 청크 준비와 두 삼각행렬 풀이를 한 번에 처리합니다. `--rust-scan`과 따로 켤 수 있습니다. [Qwen4에서 첫 토큰과 최대 GPU 할당량 비교](../../reports/qwen4-gb10/fused-delta.md)
+
+## 잔차 합산과 RMSNorm을 함께 계산하기
+
+`--fused-residual`은 프리필에서 BF16 반올림 순서를 지키며 네 갈래 잔차와 다음 RMSNorm을 함께 처리합니다. 대상은 단일 스트림의 256~32,768토큰입니다. [실제 40층에서 교체 효과를 측정한 실험](../../reports/qwen4-gb10/fused-residual.md)처럼 다른 프리필 옵션과 조합할 수 있습니다. `--pipelined-qsa`는 2,048토큰을 넘는 입력부터 적용합니다.
+
+아래에서 `PROMPT`에는 대화 템플릿을 적용한 뒤 생성 분량까지 32,768토큰 이내인 긴 질문을 지정합니다. `CKPT`에는 위에서 준비한 원본 경로를 지정합니다.
+
+```bash
+python generate.py "$CKPT" --profile lossless-plus --engine stream \
+  --capacity 32768 --retain-prefill --rust-experts --rust-attn-proj \
+  --rust-gate-kv --rust-delta --rust-scan --pipelined-qsa \
+  --fused-delta-prepare --fused-residual --max-new-tokens 16 --jsonl "$PROMPT"
+```
+
+패키지를 직접 쓸 때는 `api.fused_residual()`에 먼저 들어간 상태에서 `api.decoder(...)`를 엽니다. 한 번의 대상 프리필에서 반환된 카운터에 `residual_norm=79`와 `consumed=79`가 기록됩니다. 그래프를 재생하면 캡처 시점의 선택이 유지됩니다. JSONL의 `fused_residual_requested`는 요청 여부만 표시합니다. 새 프로세스에서 무작위 텐서로 하는 최초 적합성 검사와 반복 추론을 구분하세요.

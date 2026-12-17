@@ -112,7 +112,20 @@ def verified(api, root, options):
         parts.clear()
         return result
 
+    def qualification(fn):
+        def synthetic(*args, **kwargs):
+            # Device checks encode fresh random tensors with the eager routine.
+            # Keep their original behavior outside the checkpoint counters.
+            with patch.object(cls, "fill", fill):
+                return fn(*args, **kwargs)
+
+        return synthetic
+
     with (
+        patch.object(loader, "qualify", qualification(loader.qualify)),
+        patch.object(
+            loader.linear, "qualify_dense", qualification(loader.linear.qualify_dense)
+        ),
         patch.object(loader._Shards, "tensor", triple),
         patch.object(pack, "write", compare),
         patch.object(cls, "fill", table),

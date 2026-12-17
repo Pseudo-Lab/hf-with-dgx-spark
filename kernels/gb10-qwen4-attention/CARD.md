@@ -105,3 +105,29 @@ the time to generate 32 tokens by 9.86% for a 49-token Korean prompt and
 11.56% for an 847-token code prompt. This comparison used batch size one
 without graph replay. The [measurements and bit checks](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/attention.md)
 also cover the optional decoder optimizations separately.
+
+### Run the local benchmark
+
+Install the benchmark extra in the GB10 environment used for the build.
+From the local kernel source directory, run the following commands after
+building the package. These synthetic tests require no model weights.
+
+```bash
+python -m pip install "kernels[benchmark]==0.19.1"
+HF_HUB_OFFLINE=1 kernels benchmark ./build --warmup 5 --iterations 25
+```
+
+The workloads cover decode attention and group selection. See the
+full-model measurements above for the effect on generation.
+
+### Optional CUDA Rust prefill
+
+Enter `with kernel.rust_scan() as calls:` before a single-stream prefill or graph capture. The ordered scan covers 256 to 32,768 tokens on qualified GB10 runs. It retains the original FP32 reduction order and returns BF16 activations and a final FP32 state. `calls["delta_scan"]` counts launches from Python, including captures and excluding replays. The original implementation handles other layouts and unsupported configurations. See the [numerical tests and measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/1).
+
+### Reuse for edits within one trusted session
+
+Use `kernel.reuse_qsa()` and `kernel.reuse_delta(max_bytes=...)` inside one private, immutable stream decoder. Validation compares the packed attention inputs and mask, or the raw DeltaNet inputs and full-shape cumulative decays, before reusing earlier results. The byte limit applies to retained DeltaNet tensors only. Use one CUDA stream and close both contexts before switching callers.
+
+### Optional sparse prefill
+
+Enter `with kernel.pipelined_qsa() as calls:` alongside `kernel.optimize(model)` for a single unpadded input of 2,049 to 32,768 tokens. A warp skips QK work only if no query selects a key in its region. It preloads key fragments and shares rounded BF16 probabilities in aligned groups. Full sparse prefill bypasses this path during graph capture. `calls["attend_prefetch"]` counts host dispatches, normally ten per full prefill here. Suffix-only reuse keeps the original path. Signed zero matters for subnormal values. The [experiment and boundary tests](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/1) identify the measured builds.
