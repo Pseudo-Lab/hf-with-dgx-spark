@@ -69,15 +69,30 @@ class _Shards:
         if len(set(self.files.values())) != 33:
             raise ValueError("Expected 33 original Qwen4 shards")
 
-    def tensor(self, name, shape, dtype):
+    def tensor(self, name, shape, dtype, *, device=None, backend=None):
         from safetensors import safe_open
 
         self.remaining.remove(name)
         filename = self.files[name]
         if Path(filename).name != filename or not filename.endswith(".safetensors"):
             raise ValueError("Expected a local safetensors basename")
-        with safe_open(self.root / filename, framework="pt", device="cpu") as f:
+        options = {} if backend is None else {"backend": backend}
+        with safe_open(
+            self.root / filename,
+            framework="pt",
+            device="cpu" if device is None else str(device),
+            **options,
+        ) as f:
+            if device is not None:
+                part = f.get_slice(name)
+                if tuple(part.get_shape()) != tuple(shape) or part.get_dtype() != {
+                    torch.bfloat16: "BF16",
+                    torch.int64: "I64",
+                }.get(dtype):
+                    raise ValueError(f"Unexpected tensor signature for {name}")
             w = f.get_tensor(name)
+            if device is not None and w.device != device:
+                raise ValueError("Checkpoint did not load onto the selected device")
             if w.shape != shape or w.dtype != dtype:
                 raise ValueError(f"Unexpected tensor signature for {name}")
             return w
@@ -119,9 +134,30 @@ def load_microscale(root, *, bits=4, lookup=True, rust_table=True):
     )
 
 
-def load_lossless(root, *, dense="all"):
-    """Preserve every BF16 bit. Compact experts, PLE and selected projections."""
-    return _load(root, bits=12, ple_bits=12, group=128, dense=dense, exact=True)
+def load_lossless(root, *, dense="all", rust_pack=False, direct_read=None):
+    """Preserve BF16 bits in experts, PLE and selected projections.
+
+    rust_pack uses a CUDA Rust encoder for the same portable layout.
+    direct_read="mmap" or "pread" asks safetensors to stage a CUDA tensor
+    through its own pinned host buffer, skipping the extra CPU clone.
+    """
+    if type(rust_pack) is not bool or (
+        direct_read is not None
+        and (type(direct_read) is not str or direct_read not in ("mmap", "pread"))
+    ):
+        raise ValueError(
+            "Use a boolean rust_pack and direct_read=None, 'mmap' or 'pread'"
+        )
+    return _load(
+        root,
+        bits=12,
+        ple_bits=12,
+        group=128,
+        dense=dense,
+        exact=True,
+        rust_pack=rust_pack,
+        direct_read=direct_read,
+    )
 
 
 def load_quantized(
@@ -199,6 +235,8 @@ def _load(
     compact=False,
     dense=None,
     exact=False,
+    rust_pack=False,
+    direct_read=None,
     weighted=False,
     coupled=False,
     trellis=False,
@@ -303,13 +341,19 @@ def _load(
         qualify_embedding(device, ple_bits)
     model = _blank(root, device)
     reader = _Shards(root)
+
+    def read(name, shape, dtype):
+        if direct_read is None:
+            return reader.tensor(name, shape, dtype).clone().to(device)
+        return reader.tensor(name, shape, dtype, device=device, backend=direct_read)
+
     layers = model.model.language_model.layers
     # Read every remaining parameter and persistent buffer. Load the original
     # gate/up and down matrices, keeping at most one layer for joint correction.
     for name, t in model.state_dict().items():
         if name.startswith(NGRAM + ".") or ".mlp.experts." in name:
             continue
-        value = reader.tensor(name, t.shape, t.dtype).clone().to(device)
+        value = read(name, t.shape, t.dtype)
         parent, key = name.rsplit(".", 1)
         module = model.get_submodule(parent)
         if key in module._parameters:
@@ -317,7 +361,11 @@ def _load(
         elif key not in module._buffers:
             raise RuntimeError(f"Unexpected persistent state {name}")
         setattr(module, key, value)
-    linear.install(model, dense, linear.prepare(model, dense, device, exact=exact))
+    linear.install(
+        model,
+        dense,
+        linear.prepare(model, dense, device, exact=exact, rust_pack=rust_pack),
+    )
     for i, pair in enumerate(plan):
         matrices = []
         if weighted and (not micro or 3 in pair):
@@ -325,7 +373,7 @@ def _load(
         prior = None
         for key, shape, b in zip(("gate_up_proj", "down_proj"), PROJECTIONS, pair):
             name = f"{PREFIX}{i}.mlp.experts.{key}"
-            w = reader.tensor(name, shape, torch.bfloat16).clone().to(device)
+            w = read(name, shape, torch.bfloat16)
             if micro and b == 4:
                 if key == "gate_up_proj" and pair[1] == 3:
                     # The cyclic down conversion uses the *original* up weights.
@@ -339,7 +387,7 @@ def _load(
             elif weighted:
                 prior = hidden
             matrices.append(
-                lossless.encode(w)
+                lossless.encode(w, rust_pack=rust_pack)
                 if exact
                 else tc.pack(
                     w,
@@ -391,14 +439,14 @@ def _load(
     ple = layers[1].ple.ple_embedding
     block = ROWS // 128
 
-    def shards():
+    def shards(fn=reader.tensor):
         for i in range(128):
             name = f"{NGRAM}.shard_{i}.weight"
-            yield reader.tensor(name, (block, 128), torch.bfloat16)
+            yield fn(name, (block, 128), torch.bfloat16)
 
     if exact:
         table = lossless.VerbatimEmbedding(ROWS, device)
-        table.fill(w.clone().to(device) for w in shards())
+        table.fill(shards(read), rust_pack=rust_pack)
         ple.ngram_embedding = table
     elif trellis:
         table = tc.Table(ROWS, ple_bits, device)

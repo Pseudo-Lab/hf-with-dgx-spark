@@ -12,7 +12,6 @@ from types import SimpleNamespace
 
 import torch
 from cuda.bindings import driver as cu
-
 from kernels import get_local_kernel
 
 
@@ -42,6 +41,22 @@ def embedding_cases(low):
     ids = torch.tensor([-1, 0, 1, 3, 7, 8, 513, 529, 1023, 1535, 1536], device=x.device)
     tokens(ids)
     grams(ids)
+
+
+@torch.inference_mode()
+def pack_cases(low):
+    # Incomplete final CTA, signed zeros and both early and late literals.
+    bits = torch.arange(7 * 128, dtype=torch.int32).remainder(128).short().view(7, 128)
+    bits[0, 1] = -1
+    bits[3, 4] = 32767
+    bits[-1, 3] = -32768
+    x = bits.view(torch.bfloat16).cuda()
+    table = low.lossless.VerbatimEmbedding(7, x.device)
+    table.fill((x[:2], x[2:]), rust_pack=True)
+    if not torch.equal(
+        table.reference().view(torch.int16).reshape_as(bits), x.view(torch.int16)
+    ):
+        raise RuntimeError("Lossless storage changed bits")
 
 
 def _reuse_ids():
@@ -1137,6 +1152,7 @@ def main():
     prompt_lists(low)
     print("routing complete", flush=True)
     embedding_cases(low)
+    pack_cases(low)
     reuse_cases(low, context, index)
     exponent_cases(low, context, index)
     print("exponents complete", flush=True)

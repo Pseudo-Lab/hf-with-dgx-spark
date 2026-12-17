@@ -173,6 +173,8 @@ EXPECTED = {
             f"mixer_i8_{name}": 4
             for name in ("down32", "down64", "down128", "up32", "up64")
         },
+        "bf12_pack": 6,
+        "bf12_literals": 5,
         "exp_pack": 4,
         "exp_side": 4,
         "exp_restore": 4,
@@ -276,6 +278,8 @@ def signatures(text):
                 )
                 continue
             if (name, i) in (
+                ("bf12_pack", 5),
+                ("bf12_literals", 4),
                 ("token_rows", 6),
                 ("ple_rows", 8),
                 ("delta_scan", 9),
