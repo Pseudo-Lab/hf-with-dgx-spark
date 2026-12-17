@@ -4,6 +4,8 @@
 
 대상은 NVIDIA GB10 한 대에서 실행하는 `Qwen/Qwen4-35B-A3B`의 텍스트 생성입니다. GPU가 실행하는 코드를 Rust로 작성하고 `rustc`의 [NVPTX 대상](https://doc.rust-lang.org/rustc/platform-support/nvptx64-nvidia-cuda.html)으로 컴파일합니다. [PTX 명령](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html)을 직접 지정한 곳은 누적과 반올림 순서, 워프 안에서의 교환, 행렬 곱셈의 단위를 보존하기 위해서입니다. Python 패키지는 Hugging Face `kernels`를 통해 로드합니다. 모델 파일과 토크나이저, 외부 초안 모델은 포함하지 않습니다.
 
+[MTP 후보를 최대 15개까지 신경망으로 계산한 실험](../../reports/qwen4-gb10/draft-horizon.md)에서는 검증 횟수가 줄어도 추가 예측 비용이 컸습니다. `--rust-mtp7`의 기본 상한은 7개로 유지했습니다.
+
 [초안의 모든 채택 길이와 강제 오류 검사](../../reports/qwen4-gb10/rollback.md)에서 W4 출력 선별과 전체 어휘 검증을 대조합니다.
 
 ## 로컬에서 실행하기

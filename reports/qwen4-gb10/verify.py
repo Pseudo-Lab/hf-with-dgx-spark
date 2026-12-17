@@ -269,6 +269,7 @@ CHECKS = (
     (LOWBIT, "blend_check.py", "--git", "--channels"),
     (LOWBIT, "blend_allocation.py", None, "--channels"),
     (LOWBIT, "blend_paired.py", "--git", "--channels"),
+    (LOWBIT, "draft_horizon.py", None),
 )
 
 
