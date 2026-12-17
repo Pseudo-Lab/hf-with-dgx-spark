@@ -44,6 +44,9 @@ def arms(profile, *, prefix=PREFIX):
 
 
 def settings(profile, arm):
+    # The uniform P4 row-storage comparison shares the channel4 verifier.
+    if profile == q.micro.PROFILE:
+        profile = "channel4"
     ev.check(arm in arms(profile), "Unexpected variant")
     lossless = profile == "lossless-plus"
     fast = arm != "base"
@@ -82,6 +85,8 @@ def references(a, profile):
 
 
 def account(item, profile, arm, ctrl, *, prefix=PREFIX):
+    if profile == q.micro.PROFILE:
+        profile = "channel4"
     cfg = settings(profile, arm)
     ev.check(arm in arms(profile, prefix=prefix), "Unexpected setting")
     prefix = prefix if arm == "subset" else None
