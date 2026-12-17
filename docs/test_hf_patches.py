@@ -14,6 +14,7 @@ class Patches(unittest.TestCase):
             (h.STABLE, 11, 22),
             (h.FIRST, 13, 27),
             (h.NEXT, 13, 27),
+            (h.MERGED, 13, 27),
         ):
             plan = h.plan(revision)
             self.assertEqual(len(set(plan)), count)

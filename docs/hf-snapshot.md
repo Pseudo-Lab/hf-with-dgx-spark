@@ -44,7 +44,7 @@ python -IB docs/check_hf_snapshot.py --model "$CKPT"
 
 ## Transformers의 RMSNormGated 매핑
 
-[상위 PR #1110의 오프라인 전환 시험](hf-offline-fallback.md)에서는 v1을 사용하다가 캐시에 없는 v2를 요청하고 다시 v1을 선택했다. 같은 Qwen 4 인스턴스에서 전용 커널이 960회 → 0회 → 960회 호출됐고 모두 원본의 생성 ID·로짓·게이트 출력·캐시와 일치했다.
+[상위 PR #1110과 병합판 #1114의 오프라인 전환 시험](hf-offline-fallback.md)에서는 v1을 사용하다가 캐시에 없는 v2를 요청하고 다시 v1을 선택했다. 같은 Qwen 4 인스턴스에서 전용 커널이 960회 → 0회 → 960회 호출됐고 모두 원본의 생성 ID·로짓·게이트 출력·캐시와 일치했다. 병합판에서 모의 HTTP 429 이후에도 원래 연산으로 복귀했고 v1을 선택하면 다시 전용 커널을 960회 호출했다.
 
 [검증 코드](check_hf_layer.py) · [원본과 두 매핑의 해시](../reports/qwen4-gb10/gb10-01/hf-mapping.json) · [패키지 카드의 적용법](../kernels/gb10-rmsnorm-gated/CARD.md#using-the-gb10-layer-in-transformers) · [Hugging Face의 레이어 매핑 안내](https://github.com/huggingface/kernels/blob/main/docs/source/layers.md)
 
@@ -73,7 +73,7 @@ python -IB docs/check_hf_layer.py --model "$CKPT" --out "$NEW_RECORD" --git
 
 ## 직접 만든 커널과 공통 도구 개선의 기여 경로
 
-[세 사람이 나눠 확인할 수정안과 버전별 결과](hf-patches.md)에서 0.19.1과 개발판 두 커밋에 적용할 순서와 확인 방법을 정리했다.
+[세 사람이 나눠 확인할 수정안과 버전별 결과](hf-patches.md)에서 0.19.1과 개발판 세 커밋에 적용할 순서와 확인 방법을 정리했다.
 
 [TVM FFI 휠과 Rust CUDA 빌드](hf-tvm-rust.md)에서 패키지 의존성, 로더 위치, 링크 순서와 로컬 설치 문제를 재현했다. 두 버전의 빌더를 수정한 사본에서 CPU 예제 네 개를 각각 새 환경에 설치하고 출력 비트를 확인했다.
 

@@ -25,8 +25,9 @@
 | [0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f) | 11 / 22 | 70 + 1 + 131 | 1,448 | 1 | 1 |
 | [668d09c](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
 | [34d890f](https://github.com/huggingface/kernels/tree/34d890fc3738c1c09389ac7e5efda1028fea4cb8) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
+| [9bdc15b](https://github.com/huggingface/kernels/tree/9bdc15b8d2241274351e3ee71bf079146cea993c) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
 
-표의 테스트 수는 각 환경에서 선택해 통과한 범위다. 개발판 두 개는 [CI 변경](https://github.com/huggingface/kernels/commit/34d890fc3738c1c09389ac7e5efda1028fea4cb8)을 사이에 두고 대상 27개 파일의 입력과 출력이 모두 같았다. 0.19.1에서는 개발판의 [Hub 벤치마크 읽기](hf-benchmark-reader.md)와 SDK 이름 변경을 빼고 기존 TVM 링크 템플릿에 맞춘 [별도 패치](kernel-builder-tvm-link-stable.diff)를 사용했다. 아키텍처 키는 두 철자를 모두 허용하는 [호환 별칭](torch-noarch-aliases.diff)을 선택했다. [문서만 수정하는 방법](torch-noarch-spelling.diff)은 이 조합에서 제외했다.
+표의 테스트 수는 각 환경에서 선택해 통과한 범위다. 앞의 두 개발판은 [CI 변경](https://github.com/huggingface/kernels/commit/34d890fc3738c1c09389ac7e5efda1028fea4cb8)을 사이에 두고 대상 27개 파일의 입력과 출력이 모두 같았다. [캐시 누락과 요청 제한을 처리하는 #1114](https://github.com/huggingface/kernels/pull/1114)가 반영된 9bdc15b에서도 대상 27개 파일은 동일했다. 이 버전에서는 수정안을 적용하지 않은 별도 빌드로 [Qwen 4 전체 모델의 복귀와 재시도](hf-offline-fallback.md)도 확인했다. 0.19.1에서는 개발판의 [Hub 벤치마크 읽기](hf-benchmark-reader.md)와 SDK 이름 변경을 빼고 기존 TVM 링크 템플릿에 맞춘 [별도 패치](kernel-builder-tvm-link-stable.diff)를 사용했다. 아키텍처 키는 두 철자를 모두 허용하는 [호환 별칭](torch-noarch-aliases.diff)을 선택했다. [문서만 수정하는 방법](torch-noarch-spelling.diff)은 이 조합에서 제외했다.
 
 - [CPU와 GB10의 비트 검사](check_hf_bitwise.py)는 BF16의 가능한 65,536개 표현을 한 배열에 넣었다. 전치와 저장소 오프셋이 달라도 복사본이 같았고 31개 위치에서 16개 비트 중 하나만 뒤집은 496건은 모두 검출했다. 65,536개 전체에서 각 비트를 한꺼번에 뒤집은 16개 배열도 거부했다. 모양·자료형이 다른 입력과 부호가 다른 0을 검출했다.
 - [설치 검사기](check_hf_target.py)에서 [네 개의 고정 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/eaeb59450b7e1a0546691f51b7f6f78942d91179/kernels)를 로컬 전송 계층에 둔 결과가 단독 패치 때와 일치했다. 대상 GPU의 계산 능력 12.1을 지정하면 본문 9,085,850바이트를 허용했다. 계산 능력 12.0으로 잠금 파일을 지정한 CLI는 첫 메타데이터 1,103바이트만 읽고 중단했다. RTX나 다른 GPU에서 실행한 수치로 해석할 수 없다.
@@ -35,7 +36,7 @@
 
 ## 원본 체크아웃을 유지하면서 재현하기
 
-첫 두 명령에는 Python 표준 라이브러리만 필요하다. 마지막 명령에서 `HF_SRC`는 위 세 버전 중 하나를 가리키는 로컬 Git 체크아웃이다. `--checkout`을 여러 번 지정할 수 있다.
+첫 두 명령에는 Python 표준 라이브러리만 필요하다. 마지막 명령에서 `HF_SRC`는 위 네 버전 중 하나를 가리키는 로컬 Git 체크아웃이다. `--checkout`을 여러 번 지정할 수 있다.
 
 ```bash
 python3 -BES docs/check_hf_patches.py --show-order

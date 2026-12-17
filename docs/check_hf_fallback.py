@@ -1,4 +1,4 @@
-"""Offline Qwen4 regression for the upstream change in huggingface/kernels#1110."""
+"""Offline Qwen4 regression for huggingface/kernels #1110 and the merged #1114."""
 
 import argparse
 import hashlib
@@ -20,7 +20,20 @@ REPO = f"{hub.ORG}/{layer.NAME}"
 TARGET = HERE.parent / "reports/qwen4-gb10/gb10-01/hf-fallback"
 STOCK = "668d09cb75f62ddd58ee01199b2d058562ac8bd1"
 UPSTREAM = "bccc5c204acb2857c29608d1b6d9219afe182446"
+MERGED = "9bdc15b8d2241274351e3ee71bf079146cea993c"
+REVISIONS = {
+    "stock": STOCK,
+    "upstream": UPSTREAM,
+    "full": UPSTREAM,
+    "merged": MERGED,
+    "merged-full": MERGED,
+}
 HASHES = {
+    MERGED: [
+        "dd11da6ed5ac680ecea0b8b2d7eeadfb1c6df60149a9c17f9fafa08785d8e5a1",
+        "127731611b36c831b193a0bbbdc5857d079d1453885a1d7c05ff552b8a852cc0",
+        "2ec5a82a110d06dfa2e375ed6f5c2c2b9974775391eff883ceaf341410153dc6",
+    ],
     STOCK: [
         "b3362989260fb3523c1d195eeb41982671501ec6067daefba7f756161026f902",
         "6b8c4ee2a85ea875f6d30e08c108f318d4ce9d61dab755a8324b52670c7239cf",
@@ -39,13 +52,54 @@ FAILURES = (
     ("broken_branch", {"revision": "main"}, "Invalid git object id"),
 )
 RUNS = ("original", "cached", "missing", "retry")
+RECOVERY = RUNS + ("limited", "recovered")
+MAPPED = ("cached", "retry", "recovered")
+STATUS = (429, 401, 403, 404, 500, 503)
+FULL = ("full", "merged-full")
+
+
+def allow(revision, policy):
+    return revision in (UPSTREAM, MERGED) and policy in ("ALL", "CANNOT_LOAD")
+
+
+def request_tests(kernels, norms, device, policy, status):
+    """Simulate a failed repository load. No HTTP request or token is needed."""
+    try:
+        import httpx2 as httpx
+    except ImportError:
+        import httpx
+    from huggingface_hub.errors import HfHubHTTPError
+
+    response = httpx.Response(
+        status, request=httpx.Request("GET", "https://example.invalid/")
+    )
+    failure = HfHubHTTPError("mocked repository load", response=response)
+    with patch.object(kernels.LayerRepository, "load", side_effect=failure) as blocked:
+        try:
+            replace(kernels, norms, policy, device, version=3)
+        except HfHubHTTPError as exc:
+            require(exc is failure, "Different error escaped")
+            outcome = "raised"
+        else:
+            outcome = "original"
+        require(blocked.call_count == 1, "Unexpected load count")
+    require(
+        outcome
+        == ("original" if status == 429 and allow(MERGED, policy) else "raised"),
+        "Unexpected HTTP fallback",
+    )
+    return [status, policy, outcome, blocked.call_count]
 
 
 def identity(kernels, revision):
     root = Path(kernels.__file__).resolve().parent / "_internals"
     digests = [
         hashlib.sha256((root / p).read_bytes()).hexdigest()
-        for p in ("_versions.py", "layer/layer.py")
+        for p in (
+            "_versions.py",
+            "layer/layer.py",
+            *(("hf_hub.py",) if revision == MERGED else ()),
+        )
     ]
     require(
         digests == HASHES[revision],
@@ -71,7 +125,7 @@ def replace(kernels, model, policy, device, **selector):
 def expect(rev, case, policy):
     if case.startswith("broken"):
         return "invalid"
-    if rev == UPSTREAM and policy in ("ALL", "CANNOT_LOAD"):
+    if allow(rev, policy):
         return "original"
     return "missing"
 
@@ -103,6 +157,8 @@ def cpu(cache, revision):
     with torch.inference_mode():
         expected = [n(x, gate) for n in norms]
         for key, selector, message in FAILURES:
+            if revision == MERGED and key == "missing":
+                message = "not available in the local cache (cached versions: 1)"
             if key == "missing":
                 (refs / "v1").write_text("a" * 40)
             if key == "broken_version":
@@ -112,7 +168,12 @@ def cpu(cache, revision):
             for policy in POLICIES:
                 try:
                     replace(kernels, norms, policy, "cpu", **selector)
-                except ValueError as exc:
+                except (ValueError, FileNotFoundError) as exc:
+                    missing_file = revision == MERGED and not key.startswith("broken")
+                    require(
+                        isinstance(exc, FileNotFoundError) == missing_file,
+                        "Unexpected offline exception type",
+                    )
                     require(
                         message in str(exc),
                         f"Wrong exception for {key}: {str(exc)[:200]}",
@@ -133,13 +194,29 @@ def cpu(cache, revision):
                     f"Unexpected {key} {policy}: {outcome}",
                 )
                 result.append([key, policy, outcome])
+        if revision == MERGED:
+            data["http"] = []
+            for status in STATUS:
+                for policy in POLICIES:
+                    row = request_tests(kernels, norms, "cpu", policy, status)
+                    data["http"].append(row)
+                    require(
+                        [n.forward for n in norms] == original, "Changed CPU dispatch"
+                    )
+                    for n, y in zip(norms, expected, strict=True):
+                        require(
+                            torch.equal(
+                                n(x, gate).view(torch.int16), y.view(torch.int16)
+                            ),
+                            "Changed CPU bytes after HTTP error",
+                        )
     return dict(data, cases=result, repo=REPO, layers=len(norms))
 
 
-def full(root, packages, cache, card):
+def full(root, packages, cache, card, revision=UPSTREAM):
     import kernels
 
-    data = identity(kernels, UPSTREAM)
+    data = identity(kernels, revision)
 
     import record
     import torch
@@ -182,15 +259,17 @@ def full(root, packages, cache, card):
         def reject(*_a, **_kw):
             raise RuntimeError("Unexpected internal PyTorch reference call")
 
-        for name in RUNS:
-            if name != "original":
+        for name in RECOVERY if revision == MERGED else RUNS:
+            if name == "limited":
+                data["http"] = request_tests(kernels, norms, "cuda", "CANNOT_LOAD", 429)
+            elif name != "original":
                 version = 2 if name == "missing" else 1
                 replace(kernels, norms, "CANNOT_LOAD", "cuda", version=version)
             mapped = sum(
                 n.forward.__func__ is getattr(package.layers, layer.LAYER).forward
                 for n in norms
             )
-            wanted = 30 if name in ("cached", "retry") else 0
+            wanted = 30 if name in MAPPED else 0
             require(
                 mapped == wanted and (wanted or old == [n.forward for n in norms]),
                 "Wrong dispatch",
@@ -214,7 +293,8 @@ def full(root, packages, cache, card):
 
 
 def check(data, kind, card, git=False):
-    rev = STOCK if kind == "stock" else UPSTREAM
+    require(kind in REVISIONS, "Unknown fallback scenario")
+    rev = REVISIONS[kind]
     require(
         data["verified"]
         == layer.stamp({k: v for k, v in data.items() if k != "verified"}),
@@ -226,7 +306,21 @@ def check(data, kind, card, git=False):
         and data["repo"] == REPO,
         "Wrong upstream sources",
     )
-    if kind != "full":
+    if kind == "merged":
+        require(
+            data["http"]
+            == [
+                [code, p, "original" if code == 429 and allow(rev, p) else "raised", 1]
+                for code in STATUS
+                for p in POLICIES
+            ],
+            "Wrong response or repeated load",
+        )
+    if kind == "merged-full":
+        require(
+            data["http"] == [429, "CANNOT_LOAD", "original", 1], "Wrong rate-limit case"
+        )
+    if kind not in FULL:
         require(
             data["layers"] == 30
             and data["cases"]
@@ -256,21 +350,22 @@ def check(data, kind, card, git=False):
             layer.sources(hub.PACKAGES, data["build"]) == data["sources"],
             "Changed sources",
         )
-    require(tuple(data["runs"]) == RUNS, "Wrong order")
+    steps = RECOVERY if rev == MERGED else RUNS
+    require(tuple(data["runs"]) == steps, "Wrong order")
     for label, row in data["runs"].items():
-        mapped = 30 if label in ("cached", "retry") else 0
+        mapped = 30 if label in MAPPED else 0
         require(
             row["trace"] == origin
             and row["mapped"] == mapped
             and row["launches"] == mapped * card.LIMIT,
             "Wrong dispatch, trace or launch count",
         )
-    print("full", len(RUNS), "traces", origin["logits_count"], "logits each")
+    print(kind, len(steps), "traces", origin["logits_count"], "logits each")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--run", choices=("stock", "upstream", "full"))
+    p.add_argument("--run", choices=tuple(REVISIONS))
     p.add_argument("--model", type=Path)
     p.add_argument("--packages", type=Path, default=hub.PACKAGES)
     p.add_argument("--folder", type=Path, default=TARGET)
@@ -281,7 +376,7 @@ def main():
 
     if a.run:
         require(
-            (a.run == "full") == bool(a.model),
+            (a.run in FULL) == bool(a.model),
             "Use a local model for the full measurement",
         )
         path = a.folder / (a.run + ".json")
@@ -289,10 +384,12 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             cache = Path(tmp).resolve() / "cache"
             hub.offline(tmp, cache)
-            if a.run == "full":
-                data = full(a.model, a.packages.resolve(), cache, card)
+            if a.run in FULL:
+                data = full(
+                    a.model, a.packages.resolve(), cache, card, REVISIONS[a.run]
+                )
             else:
-                data = cpu(cache, STOCK if a.run == "stock" else UPSTREAM)
+                data = cpu(cache, REVISIONS[a.run])
             data["verified"] = layer.stamp(data)
             check(data, a.run, card, a.git)
             path.parent.mkdir(exist_ok=True, parents=True)
@@ -301,7 +398,7 @@ def main():
                 f.write("\n")
     else:
         require(a.model is None, "Use --run full")
-        for name in ("stock", "upstream", "full"):
+        for name in REVISIONS:
             check(
                 json.loads((a.folder / (name + ".json")).read_text()), name, card, a.git
             )

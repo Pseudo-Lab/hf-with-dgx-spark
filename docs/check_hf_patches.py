@@ -12,7 +12,8 @@ DOCS = Path(__file__).resolve().parent
 STABLE = "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
 FIRST = "668d09cb75f62ddd58ee01199b2d058562ac8bd1"
 NEXT = "34d890fc3738c1c09389ac7e5efda1028fea4cb8"
-# Digests cover names, order and contents. The two dev revisions have identical
+MERGED = "9bdc15b8d2241274351e3ee71bf079146cea993c"
+# Digests cover names, order and contents. The three dev revisions have identical
 # inputs at all affected paths. The stable TVM linker template differs.
 DIGESTS = {
     "stable": (
@@ -29,7 +30,7 @@ DIGESTS = {
 
 
 def plan(revision):
-    if revision not in (FIRST, NEXT, STABLE):
+    if revision not in (FIRST, NEXT, MERGED, STABLE):
         raise ValueError(f"Unrecorded Hugging Face revision {revision}")
     stable = revision == STABLE
     return (
@@ -154,7 +155,7 @@ def main():
             for root in roots
         ]
     else:
-        jobs = [(rev, None) for rev in (STABLE, FIRST, NEXT)]
+        jobs = [(rev, None) for rev in (STABLE, FIRST, NEXT, MERGED)]
     for rev, checkout in jobs:
         check(rev, checkout)
         if args.show_order:

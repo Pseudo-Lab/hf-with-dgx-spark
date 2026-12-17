@@ -43,7 +43,7 @@ with patch("kernels.get_local_kernel", return_value=SimpleNamespace(__name__="de
             print(Rows.case, "rejected")
 ```
 
-In both 0.19.1 and the [development revision](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/kernels/src/kernels/_internals/cli/benchmark.py#L510-L520) we observed
+On 0.19.1 and the [latest revision tested](https://github.com/huggingface/kernels/blob/9bdc15b8d2241274351e3ee71bf079146cea993c/kernels/src/kernels/_internals/cli/benchmark.py#L510-L520) we observed
 
 ```text
 shared True
@@ -57,9 +57,9 @@ Reject the two incorrect outputs, `shared` and `independent`. Accept `correct`. 
 
 ## Environment
 
-- Hugging Face Kernels 0.19.1 and `34d890fc3738c1c09389ac7e5efda1028fea4cb8`
+- Hugging Face Kernels 0.19.1, `34d890fc3738c1c09389ac7e5efda1028fea4cb8` and `9bdc15b8d2241274351e3ee71bf079146cea993c`
 - CPython 3.12.14, Ubuntu 24.04.5 LTS, aarch64
-- PyTorch `2.14.1+cpu` for the snippet
+- PyTorch `2.14.1+cpu` and `2.14.1+cu130` for the snippet
 - Separately reproduced with the unmodified CLI on CPU and NVIDIA GB10, PyTorch `2.14.1+cu130` on the GPU, CUDA 13.0
 
 ## Additional context
