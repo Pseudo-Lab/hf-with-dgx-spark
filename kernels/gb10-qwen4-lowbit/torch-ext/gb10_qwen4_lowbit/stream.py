@@ -9,7 +9,7 @@ from .decoder import Decoder
 from .draft import Adaptive, Predictor, Proposal
 from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
-from .prompt_lookup import PromptLookup, WidePromptLookup
+from .prompt_lookup import EditPromptLookup, PromptLookup, WidePromptLookup
 from .replay import _hooks, _same
 from .suffix import Suffix
 from .wide_suffix import SeriesSuffix, WideSuffix
@@ -250,6 +250,7 @@ class Stream(Decoder):
         self._octet_suffix = False
         self._prompt_lookup = False
         self._prompt_lookup_127 = False
+        self._repeat_edits = False
         self.prompt_spans = []
         self.copied = []
         self.accepted = []
@@ -576,6 +577,7 @@ class Stream(Decoder):
         octet=False,
         prompt_lookup=False,
         prompt_lookup_127=False,
+        repeat_edits=False,
     ):
         """Propose repeats in this answer and optionally spans of its own prompt."""
         if type(enabled) is not bool or (
@@ -601,6 +603,9 @@ class Stream(Decoder):
             prompt_lookup_127 and not prompt_lookup
         ):
             raise ValueError("Wide prompt proposals need prompt lookup")
+        if type(repeat_edits) is not bool or (repeat_edits and not prompt_lookup_127):
+            raise ValueError("Repeated edits require wide prompt lookup")
+        self._repeat_edits = repeat_edits
         self._prompt_lookup_127 = prompt_lookup_127
         self._prompt_lookup = prompt_lookup
         self._octet_suffix = octet
@@ -633,6 +638,8 @@ class Stream(Decoder):
             else torch.tensor(replay, device=self.device, dtype=torch.long)
         )
         proposer = WidePromptLookup if self._prompt_lookup_127 else PromptLookup
+        if self._repeat_edits:
+            proposer = EditPromptLookup
         lookup = proposer(ids[0].tolist()) if self._prompt_lookup else None
         out, features = self._inputs(ids)
         token = self._pick(out.logits, fixed, None if forced is None else forced[:1])

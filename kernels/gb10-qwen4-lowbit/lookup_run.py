@@ -10,7 +10,6 @@ from transformers import AutoTokenizer
 import dash_run as dash
 import evidence as ev
 import lookup_check as check
-import lookup_tasks as tasks
 import ranked_suffix_run as wide
 import record as r
 import retrieval_check
@@ -29,12 +28,13 @@ def select(runner, method):
         double=active,
         quad=active,
         octet=active,
-        prompt_lookup=method in ("lookup", "wide"),
-        prompt_lookup_127=method == "wide",
+        prompt_lookup=method in ("lookup", "wide", "edit"),
+        prompt_lookup_127=method in ("wide", "edit"),
+        repeat_edits=method == "edit",
     )
 
 
-def measure(root, records, folder, mode, *, expanded=False):
+def measure(root, records, folder, mode, *, expanded=False, repeats=False):
     native = mode == "reference"
     dst = folder / (mode + ".json")
     ev.check(not dst.exists(), "Choose a new folder")
@@ -42,15 +42,15 @@ def measure(root, records, folder, mode, *, expanded=False):
     ev.validate(base, base)
     ctrl = None if native else ev.read(folder / "reference.json")
     if ctrl:
-        check.audit(ctrl, base, None, git=True, expanded=expanded)
+        check.audit(ctrl, base, None, git=True, expanded=expanded, repeats=repeats)
     r.setup()
     tok = AutoTokenizer.from_pretrained(
         root / "tokenizer-compat", local_files_only=True
     )
-    examples = tasks.expanded() if expanded else tasks.cases()
+    examples = check.workload(expanded=expanded, repeats=repeats)
     prompts = {k: r.q.encode(tok, v.prompt) for k, v in examples.items()}
     inputs = {k: p.input_ids[0].tolist() for k, p in prompts.items()}
-    check.inputs(inputs, expanded=expanded)
+    check.inputs(inputs, expanded=expanded, repeats=repeats)
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     data.update(
         mode=mode,
@@ -65,7 +65,9 @@ def measure(root, records, folder, mode, *, expanded=False):
     model, ctx, _ = dash.prepare(
         root, data, native, capacity=check.CAP, packages=packages
     )
-    plan = ("reference",) if native else check.EXPANDED_PLAN if expanded else check.PLAN
+    plan = (
+        ("reference",) if native else check.schedule(expanded=expanded, repeats=repeats)
+    )
     with torch.inference_mode(), ExitStack() as stack:
         if native:
             runner = stack.enter_context(ctx)
@@ -102,7 +104,11 @@ def measure(root, records, folder, mode, *, expanded=False):
             select(runner, method)
             cohort = {}
             for k in prompts if index < len(plan) / 2 else reversed(prompts):
-                strategy = "mixer" if method in ("answer", "lookup", "wide") else method
+                strategy = (
+                    "mixer"
+                    if method in ("answer", "lookup", "wide", "edit")
+                    else method
+                )
                 row = dash.timed(
                     runner,
                     prompts[k],
@@ -123,7 +129,7 @@ def measure(root, records, folder, mode, *, expanded=False):
         data["peak"] = torch.cuda.max_memory_allocated()
     data["verified"] = ev.fingerprint(data)
     r.save(folder / (mode + ".pending"), data)
-    check.audit(data, base, ctrl, git=True, expanded=expanded)
+    check.audit(data, base, ctrl, git=True, expanded=expanded, repeats=repeats)
     (folder / (mode + ".pending")).rename(dst)
     print("verified", data["verified"])
 
@@ -133,6 +139,8 @@ if __name__ == "__main__":
     for field in ("root", "records", "folder"):
         p.add_argument(field, type=Path)
     p.add_argument("mode", choices=("reference", "mixer"))
-    p.add_argument("--expanded", action="store_true")
+    suite = p.add_mutually_exclusive_group()
+    suite.add_argument("--expanded", action="store_true")
+    suite.add_argument("--repeats", action="store_true")
     a = p.parse_args()
-    measure(a.root, a.records, a.folder, a.mode, expanded=a.expanded)
+    measure(a.root, a.records, a.folder, a.mode, expanded=a.expanded, repeats=a.repeats)
