@@ -158,6 +158,33 @@ def test_operand_and_route(gb10, same, m, k, bits):
 
 @pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
 @pytest.mark.parametrize("bits", [2, 3])
+def test_sorted_long_tail(gb10, same, m, k, bits):
+    """Exercise two sparse jobs across the old limit and the very last slot."""
+    mod, w, gold = prepare(gb10, m, k, bits)
+    n = 32768 * 8
+    dev = w.low.device
+    sentinel = [0, n - 4]
+    rows = [65535, 65536, n - 3, n - 2, n - 1]
+    jobs = torch.tensor(
+        [[1, *rows[:2], *([-1] * 6)], [4, *rows[2:], *([-1] * 5)]],
+        device=dev,
+        dtype=torch.int32,
+    )
+    x = torch.empty(n, k, device=dev, dtype=torch.bfloat16)
+    x[rows] = torch.randn(len(rows), k, device=dev, dtype=x.dtype)
+    x[0] = 0  # padded columns may read the first row
+    y = x.new_empty(n, m)
+    y[sentinel] = 83
+    mod.project(x, w, jobs[:, 0], jobs, out=y)
+    expected = torch.cat([x[rows[:2]] @ gold[1].T, x[rows[2:]] @ gold[4].T])
+    same(y[rows], expected)
+    assert (y[sentinel] == 83).all()
+    with pytest.raises(ValueError, match="sorted cyclic output"):
+        mod.project(x, w, jobs[:, 0], jobs, out=y[:1].expand(n + 1, -1))
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+@pytest.mark.parametrize("bits", [2, 3])
 def test_replay_different_labels(gb10, same, m, k, bits):
     mod, w, gold = prepare(gb10, m, k, bits)
     dev = w.low.device

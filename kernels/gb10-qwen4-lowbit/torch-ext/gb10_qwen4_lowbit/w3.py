@@ -47,7 +47,10 @@ def project(x, w, labels, mapped=None, *, out=None):
     dev = w.low.device
     sorted_rows = out is not None
     if sorted_rows:
-        if mapped is None or out.ndim != 2 or not 1 <= out.size(0) <= 65536:
+        # Long sorted plans can place a two-row expert at the very end.
+        # The map is int32, the control is u64, and the largest u32
+        # element offset is (32768 * 8 * 2048 - 1), below 2**29.
+        if mapped is None or out.ndim != 2 or not 1 <= out.size(0) <= 32768 * 8:
             raise ValueError("Expected sorted cyclic output and its job table")
         slots = out.size(0)
         jobs = mapped.size(0)
