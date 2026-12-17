@@ -28,7 +28,7 @@
 >
 > [CUDA Rust로 33개 샤드의 BF16 로딩·압축 시간을 줄이는 실험](lossless-import.md)
 >
-> [필요한 n-gram 행만 읽을 때 첫 응답과 메모리는 어떻게 달라질까](mapped-grams.md)
+> [필요한 n-gram 행만 읽을 때 첫 응답과 메모리는 어떻게 달라질까](mapped-grams.md) · [첫 요청에서 파일 읽기를 묶는 실험](gram-pages.md)
 >
 > [검증 구간별 CUDA Rust 상태 갱신과 실제 MTP7의 선택 빈도](verify-window.md)
 >

@@ -333,6 +333,7 @@ CHECKS = (
     (LOWBIT, "tests/test_gpuwerk_loads.py", None),
     (LOWBIT, "gpuwerk_mtp.py", None),
     (LOWBIT, "long_answers_check.py", "--git"),
+    (LOWBIT, "long_cli_check.py", "--git"),
 )
 
 

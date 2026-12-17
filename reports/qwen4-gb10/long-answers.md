@@ -73,3 +73,17 @@
 ```bash
 python3 -BES kernels/gb10-qwen4-lowbit/long_answers_check.py --git
 ```
+
+## 한 옵션으로 같은 경로 실행하기
+
+[`--rust-32k` 사용 예와 전체 옵션](../../kernels/gb10-qwen4-lowbit/README.md#32k-입력과-한국어-표-생성) · [GPU에서 CLI 검사](../../kernels/gb10-qwen4-lowbit/long_answers_cli.py) · [실제 출력 해시와 호출 수](gb10-01/long-answers/cli.json)
+
+`generate.py`로 입력 길이가 2,045·4,093·8,195·32,257토큰인 네 요청을 연속으로 처리했다. 모두 512토큰씩 생성해 **2,048개 ID가 각 길이의 원본과 일치했다.** 각 요청의 종료 여부와 JSONL에 기록한 프로필, 초안 길이, 투영 설정 및 연산별 호출 수를 함께 검사했다. 2,045토큰에서 긴 입력용 희소 어텐션 호출은 0회였고 나머지 세 입력에서는 각각 10회였다.
+
+네 요청은 [같은 형식의 표와 순번 101~150](../../kernels/gb10-qwen4-lowbit/ranked_inputs.py)을 요구하고 앞에 놓인 예시의 길이를 바꾼다. 원본도 네 길이에서 같은 512개 ID를 생성했다. 서로 다른 정답 네 가지를 검증했다고 해석하면 안 된다. CLI에서는 ID를 대조했고, 위의 별도 실험에서는 전체 로짓과 캐시도 확인했다.
+
+저장된 CLI 결과만 검사하려면 아래 명령을 사용한다.
+
+```bash
+python3 -BES kernels/gb10-qwen4-lowbit/long_cli_check.py --git
+```

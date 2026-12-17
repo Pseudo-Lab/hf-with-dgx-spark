@@ -346,3 +346,18 @@ python generate.py "$CKPT" --profile lossless-plus --engine stream \
 `--profile lossless-plus --rust-pack`을 함께 주면 읽어 들인 BF16을 무손실로 저장하는 단계만 교체합니다. `load_lossless(path, dense="extended", rust_pack=True)`로도 같은 방식을 선택할 수 있습니다. 내려받은 파일을 변경하지 않습니다. 첫 요청 전의 준비 비용에 영향을 줍니다.
 
 [GB10에서 원본 33개 샤드의 실제 로딩을 비교](../../reports/qwen4-gb10/lossless-import.md)했습니다. 파일 읽기를 따로 실험할 때는 safetensors 0.8.0에서 `--direct-read mmap` 또는 `--direct-read pread`를 추가합니다. 이 두 옵션은 이 장비에서 로딩 시간이 더 길었습니다. 다른 설정과 함께 쓰기 전에 체크포인트, GPU, 저장 장치를 확인하세요.
+
+## 32K 입력과 한국어 표 생성
+
+`--rust-32k`는 [긴 입력에서 표와 설명을 비교한 경로 B](../../reports/qwen4-gb10/long-answers.md)의 실행 옵션입니다. 위에서 네 패키지를 빌드하고 로컬 체크포인트를 `CKPT`로 지정합니다. 40층 원본 BF16을 무손실 압축합니다. 긴 반복을 찾으면 최대 127개의 다음 토큰을 제안하며, 원본 대상 모델이 확인한 범위만 채택합니다.
+
+```bash
+prompt=$(python -BES -c 'import ranked_inputs as r; print(r.prompt(32768, "table"))')
+python generate.py "$CKPT" --rust-32k --max-new-tokens 512 --jsonl "$prompt"
+```
+
+이 입력은 채팅 템플릿 포함 32,257토큰입니다. 한 요청에서 입력 토큰 수와 최대 생성 수의 합에서 1을 뺀 값이 32,768 이하여야 합니다. 짧은 질문에도 32K 캐시와 큰 검증 그래프를 준비합니다. 짧은 대화에 쓰는 `--rust-mtp7`이나 기본 실행 옵션은 그대로 유지했습니다.
+
+- 같은 설정을 직접 지정하려면 `--profile lossless-plus --capacity 32768 --rust-pack --rust-mtp7 --rust-attn-proj --rust-screen --expert-tile 32 --attn-tile 32 --rust-mixer --suffix-127 --rust-scan --fused-delta-prepare --fused-residual --pipelined-qsa --sparse-values`를 씁니다. 기본 파일 읽기 방식은 유지합니다.
+- JSONL의 `prefill_dispatch`는 이번 요청에서 Python이 관찰한 호출 수입니다. 위 입력에서는 스캔과 청크 준비 각 30회, 희소 어텐션 10회, 잔차 합산 및 소비 각 79회입니다. 첫 사전 검사와 그래프 준비는 구분해서 보세요. 이미 캡처된 그래프를 재생하면 Python을 지나지 않습니다. 이 값은 장치에서 발생한 모든 명령의 수를 뜻하지 않습니다.
+- [CLI 검사](long_answers_cli.py)는 동일한 디코더로 표 네 개를 요청합니다. `python -BES long_answers_cli.py "$CKPT" --git`으로 설정과 요청별 호출 수, 생성 ID 해시, 종료 여부를 먼저 기록한 Transformers 원본과 비교합니다. 소스 이력이 없으면 `--git`을 뺍니다. 이 과정은 전체 GPU 추론을 수행합니다. 저장된 FP32 로짓과 캐시까지 검사하려면 [별도 실험](long_answers_check.py)을 사용하세요.
