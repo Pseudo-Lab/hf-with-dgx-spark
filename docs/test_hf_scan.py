@@ -3,22 +3,23 @@
 import unittest
 from copy import deepcopy
 
-import check_hf_scan as scan
+from check_hf_scan import suite as scan
+from hf_cli_suite import TIMERS, timers
 
 
-def record():
+def record(suite=scan):
     data = []
-    for name, mode in scan.workloads().items():
+    for name, mode in suite.modes.items():
         bench, tag = name.split(".")
         row = {
-            **scan.DEVICES,
+            **suite.environment,
             "benchmark": bench,
             "workload": tag,
-            "params": None,
-            "kernel_sha": scan.KERNEL[:7],
+            "params": suite.params.get(name),
+            "kernel_sha": suite.commit[:7],
             "timing_mode": mode,
         }
-        for timer in scan.TIMERS:
+        for timer in TIMERS:
             level = 2.0 if timer.startswith("ref_") else 1.0
             row[timer + "_samples_ms"] = [level] * 25
             row[timer + "_median_ms"] = level
@@ -27,15 +28,15 @@ def record():
     return data
 
 
-def eager():
+def eager(suite=scan):
     return {
         "machineInfo": {
             "gpu": "NVIDIA GB10",
             "backend": "CUDA 13.0",
             "pytorchVersion": "2.14.1+cu130",
         },
-        "benchmarkScriptSha": scan.BENCHMARK,
-        "kernelCommitSha": scan.KERNEL[:7],
+        "benchmarkScriptSha": suite.benchmark,
+        "kernelCommitSha": suite.commit[:7],
         "results": [
             {
                 "workload": name,
@@ -47,7 +48,7 @@ def eager():
                     "iterations": 25,
                 },
             }
-            for name in scan.workloads()
+            for name in suite.modes
         ],
     }
 
@@ -82,18 +83,18 @@ class CliChecks(unittest.TestCase):
                 scan.normalize(modified)
 
     def test_clocks(self):
-        times = {k: [1] * 25 for k in scan.TIMERS}
+        times = {k: [1] * 25 for k in TIMERS}
         for missing in ([], [1.0, 2.0], [float("inf")] * 25, [-1] * 25, [False] * 25):
             with self.assertRaises(ValueError):
-                scan.timers(times | {"wall": missing})
+                timers(times | {"wall": missing})
         with self.assertRaises(ValueError):
-            scan.timers({})
+            timers({})
 
     def test_eager(self):
-        self.assertEqual(scan.stable(eager()).keys(), scan.workloads().keys())
+        self.assertEqual(scan.stable(eager()).keys(), scan.modes.keys())
         for k, v in (
             ("benchmarkScriptSha", ""),
-            ("kernelCommitSha", scan.KERNEL[:6]),
+            ("kernelCommitSha", scan.commit[:6]),
             ("results", eager()["results"][:-1]),
         ):
             with self.subTest(k=k), self.assertRaises(ValueError):

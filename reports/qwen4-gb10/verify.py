@@ -17,6 +17,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_embeddings.py", None),
     (BASE.parent / "docs", "check_hf_scan.py", "--git"),
     (BASE.parent / "docs", "test_hf_scan.py", None),
+    (BASE.parent / "docs", "check_hf_residual.py", "--git"),
+    (BASE.parent / "docs", "test_hf_residual.py", None),
     (BASE.parent / "docs", "check_hf_draft.py", "--git"),
     (BASE.parent / "docs", "test_hf_draft.py", None),
     (BASE.parent / "docs/verify-indices", "check.py", None),
@@ -317,6 +319,7 @@ CHECKS = (
     (LOWBIT, "qsa_zero_check.py", "--git"),
     (LOWBIT, "qsa_reverse_check.py", "--git"),
     (LOWBIT, "host_pause_check.py", "--git"),
+    (LOWBIT, "fused_residual_check.py", "--git"),
 )
 
 

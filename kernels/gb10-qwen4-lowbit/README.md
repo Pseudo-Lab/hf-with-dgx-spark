@@ -317,3 +317,18 @@ python regrade.py "$CKPT" "$raw"/reference.json "$raw"/compact-fast.json
 ## 긴 입력의 DeltaNet 스캔
 
 `generate.py --engine stream`의 단일 요청에 `--rust-scan`을 추가하면 256~32,768토큰의 프리필에서 CUDA Rust 스캔을 시도합니다. 한 번에 여러 토큰을 검증할 때 사용하는 `--rust-delta`와 독립적으로 선택합니다. `rust_scan_requested`는 요청 여부를 나타냅니다. 실제 적용 횟수는 [패키지 카운터](../gb10-qwen4-attention/README.md#긴-입력의-deltanet-스캔)로 확인할 수 있습니다. [16토큰까지 비교한 모델 실험](../../reports/qwen4-gb10/delta-scan.md)
+
+## 잔차 합산과 RMSNorm을 함께 계산하기
+
+`--fused-residual`은 프리필에서 BF16 반올림 순서를 지키며 네 갈래 잔차와 다음 RMSNorm을 함께 처리합니다. 대상은 단일 스트림의 256~32,768토큰입니다. [실제 40층에서 교체 효과를 측정한 실험](../../reports/qwen4-gb10/fused-residual.md)처럼 다른 프리필 옵션과 조합할 수 있습니다. `--pipelined-qsa`는 2,048토큰을 넘는 입력부터 적용합니다.
+
+아래에서 `PROMPT`에는 대화 템플릿을 적용한 뒤 생성 분량까지 32,768토큰 이내인 긴 질문을 지정합니다. `CKPT`에는 위에서 준비한 원본 경로를 지정합니다.
+
+```bash
+python generate.py "$CKPT" --profile lossless-plus --engine stream \
+  --capacity 32768 --retain-prefill --rust-experts --rust-attn-proj \
+  --rust-gate-kv --rust-delta --rust-scan --pipelined-qsa \
+  --fused-delta-prepare --fused-residual --max-new-tokens 16 --jsonl "$PROMPT"
+```
+
+패키지를 직접 쓸 때는 `api.fused_residual()`에 먼저 들어간 상태에서 `api.decoder(...)`를 엽니다. 한 번의 대상 프리필에서 반환된 카운터에 `residual_norm=79`와 `consumed=79`가 기록됩니다. 그래프를 재생하면 캡처 시점의 선택이 유지됩니다. JSONL의 `fused_residual_requested`는 요청 여부만 표시합니다. 새 프로세스에서 무작위 텐서로 하는 최초 적합성 검사와 반복 추론을 구분하세요.

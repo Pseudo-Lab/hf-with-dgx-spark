@@ -93,3 +93,12 @@ HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python -B -m pytest -q -m cuda_only kernels/test
 python -BES docs/check_hf_scan.py --git
 python -BES docs/test_hf_scan.py
 ```
+
+## 두 출력을 내는 잔차 커널의 검증
+
+[잔차 합산과 정규화 실험](../reports/qwen4-gb10/fused-residual.md)에는 HF 패키지의 기존 80개 항목과 새 잔차 3개가 포함된다. CLI에 반환할 텐서가 하나라서 설정 단계에 잔차와 정규화 결과를 모두 원시 비트로 비교하는 검사를 넣었다. 검증용 PyTorch 실행과 측정 대상의 CUDA Rust 실행은 구분한다. [공통 검사기](hf_cli_suite.py)는 기존 어텐션 스캔과 이번 잔차 실험의 워크로드 목록, 파라미터, 소스, 검증 상태, 실행 방식, 시간 표본 및 중앙값을 확인한다.
+
+```bash
+python -BES docs/check_hf_residual.py --git
+python -BES docs/test_hf_residual.py
+```
