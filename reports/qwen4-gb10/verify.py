@@ -329,6 +329,9 @@ CHECKS = (
     (LOWBIT, "zero_mma_check.py", "--git"),
     (LOWBIT, "sparse_values_check.py", "--git"),
     (LOWBIT, "lossless_import_check.py", "--git"),
+    (LOWBIT, "gpuwerk_loads.py", None),
+    (LOWBIT, "tests/test_gpuwerk_loads.py", None),
+    (LOWBIT, "gpuwerk_mtp.py", None),
 )
 
 

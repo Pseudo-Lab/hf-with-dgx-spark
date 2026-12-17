@@ -1,6 +1,6 @@
 # 공개 GSQ-RCO와 KREW W3의 비용은 어디서 갈릴까?
 
-[텐서 912개의 모양과 형식](gb10-01/gsq/tensors.csv) · [바이트 단위 비교](gb10-01/gsq/sizes.csv) · [압축하지 않은 기준](gb10-01/community/footprint.json) · [KREW 450문항](h16-answers.md) · [다른 GB10 구현](community.md)
+[GPUwerk의 초안과 동시 요청 수별 처리량](gpuwerk.md) · [텐서 912개의 모양과 형식](gb10-01/gsq/tensors.csv) · [바이트 단위 비교](gb10-01/gsq/sizes.csv) · [압축하지 않은 기준](gb10-01/community/footprint.json) · [KREW 450문항](h16-answers.md) · [다른 GB10 구현](community.md)
 
 **Q3_K와 W3는 라우팅 전문가 10,240개를 거의 같은 크기로 저장한다.** Q3_K의 전문가가 320 KiB 작다. 텍스트 가중치 전체는 W3가 33.063 GB 작다. 이 차이의 **99.69%**는 각 층에서 조회하는 n-gram 표(PLE) 하나에서 생긴다. 따라서 두 방식의 저장 비용이나 메모리 대역폭을 비교할 때는 전문가와 표를 나눠 보는 편이 좋다.
 
