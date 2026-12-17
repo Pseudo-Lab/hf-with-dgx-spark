@@ -38,7 +38,15 @@ def prepare(api, a):
         return api.load_cache(a.root, a.cached)
     if a.profile == "lossless-plus":
         return api.load_lossless(a.root, dense="extended")
-    if a.profile == "microscale":
+    if a.profile in ("blend4", "spread4"):
+        import blend_plan
+
+        data = json.loads((a.records.parent / "blend4" / "weights.json").read_text())
+        mask = data["plans"][a.profile]["mask"]
+        if blend_plan.footprint(mask)["resident_bytes"] > blend_plan.LIMIT:
+            raise ValueError("Expected a plan within the four-bit weight budget")
+        model = api.load_microscale(a.root, bits=blend_plan.widths(mask))
+    elif a.profile == "microscale":
         model = api.load_microscale(a.root)
     else:
         options, _ = layout(a.profile, a.records)
@@ -593,7 +601,8 @@ def main():
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
-        "--profile", choices=["lossless-plus", "microscale", *MIXED, *UNIFORM]
+        "--profile",
+        choices=["lossless-plus", "microscale", "blend4", "spread4", *MIXED, *UNIFORM],
     )
     group.add_argument(
         "--cached", type=Path, help="Load a trusted private cache of a lossy model"

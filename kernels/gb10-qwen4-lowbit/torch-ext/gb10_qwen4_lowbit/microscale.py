@@ -212,23 +212,70 @@ def project(x, w, labels, mapped=None):
     return out
 
 
-def prepare(layers):
-    """Validate the whole model before enabling the native MMA path."""
+def inspect(layers, *, native):
+    """Reject incompatible or shared matrices before moving any operands."""
+    from . import w3
+    from .model import PackedExperts
+
+    if len(layers) != 40:
+        raise ValueError("Expected 40 decoder blocks")
+    seen = set()
+    devices = set()
     for layer in layers:
-        if layer.training or layer._storage != layer._signature():
+        if (
+            type(layer) is not PackedExperts
+            or layer.training
+            or layer._storage != layer._signature()
+        ):
             raise ValueError("Expected original four-bit expert buffers")
         for w, shape in zip((layer.up, layer.down), checks.PROJECTIONS, strict=True):
+            if type(w) is Expert:
+                size = w.check()
+            elif native:
+                size = w3.validate(w, transformed=False)
+            else:
+                size = refine._check_base(w)
+                if w.bits != 3:
+                    raise ValueError("Only cyclic W3 can be mixed with P4")
             if (
-                type(w) is not Expert
-                or w.check() != shape
-                or w.fragment_words
-                or not checks.supported(w.low.device)
+                size != shape
+                or id(w) in seen
+                or getattr(w, "fragment_words", False)
+                or (native and not checks.supported(w.low.device))
             ):
-                raise ValueError("Expected 80 unprepared microscaled projections")
-    qualify(layers[0].up.low.device)
+                raise ValueError(
+                    "Expected 80 distinct unprepared P4 or cyclic W3 projections"
+                )
+            seen.add(id(w))
+            devices.add(w.low.device)
+    if len(devices) != 1:
+        raise ValueError("Use one device")
+
+
+def prepare(layers):
+    """Validate the whole model before enabling the native MMA path."""
+    from . import w3
+
+    inspect(layers, native=True)
+    device = layers[0].up.low.device
+    qualify(device)
+    if any(w.bits == 3 for layer in layers for w in (layer.up, layer.down)):
+        checks.qualify(
+            device,
+            3,
+            128,
+            True,
+            trellis=True,
+            cyclic=True,
+            fragments=True,
+            rust_w3=True,
+        )
     for layer in layers:
         for w in (layer.up, layer.down):
-            w.fragment_words = True
+            if type(w) is Expert:
+                w.fragment_words = True
+            else:
+                w3.transform(w)
         layer._storage = layer._signature()
 
 
