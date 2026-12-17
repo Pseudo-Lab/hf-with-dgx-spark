@@ -117,6 +117,11 @@ EXPECTED = {
         "trellis_pos": 13,
         "trellis_neg": 13,
         "trellis_search": 5,
+        "expert_stamps": 5,
+        "expert_equal": 7,
+        "expert_filter": 7,
+        "expert_rank_rows": 5,
+        "expert_remap": 5,
         "token_sizes": 2,
         "token_pack": 5,
         "token_rows": 7,
@@ -255,10 +260,15 @@ def signatures(text):
                     "Expected the row count in the single-position shortlist",
                 )
                 continue
-            if (name, i) in (("token_rows", 6), ("ple_rows", 8)):
+            if (name, i) in (
+                ("token_rows", 6),
+                ("ple_rows", 8),
+                ("expert_equal", 6),
+                ("expert_filter", 6),
+            ):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
-                    f"Expected a row bound for {name}",
+                    f"Expected an integer control for {name}",
                 )
                 continue
             if name == "compact_tiles" and i == 2:

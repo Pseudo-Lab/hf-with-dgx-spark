@@ -286,13 +286,15 @@ class Exponents(Tiles):
         )
         return out
 
-    def grouped(self, x, plan):
+    def grouped(self, x, plan, *, clear=False):
         offsets, jobs, sizes, short, long = plan
         if short != 32 or long != 64 or sizes[6] != x.size(0):
             raise ValueError("Expected the private GB10 grouped prefill plan")
         if self.shape[0] < 256 and offsets[self.shape[0] - 1].item() != sizes[6]:
             raise ValueError("Grouped route outside the test table")
         out = self._output(x, x.size(0))
+        if clear:
+            out.zero_()
         _, functions, launch = self.binding
         shift = int(self.suffix == "down")
         if self.paired:

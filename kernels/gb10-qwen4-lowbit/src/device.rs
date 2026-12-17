@@ -30,6 +30,7 @@ mod ple;
 mod prefill;
 mod qkv;
 mod refine;
+mod reuse;
 mod ring;
 mod ring_pairs;
 mod routes;

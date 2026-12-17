@@ -11,7 +11,7 @@
 //! Never modify packed data or expose an untrusted route plan. Decode
 //! launches one warp per 16 outputs per job, using the private top-8
 //! route or coalesced slots. Prefill jobs and inclusive offsets come from
-//! kernels.schedule for 1..65536 sorted expert assignments only.
+//! kernels.schedule for 1..262144 sorted expert assignments only.
 use super::{
     experts::{bf, mma},
     ld,
