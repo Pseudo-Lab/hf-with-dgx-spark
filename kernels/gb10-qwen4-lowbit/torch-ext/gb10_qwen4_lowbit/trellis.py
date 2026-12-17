@@ -575,9 +575,10 @@ class Table(PackedEmbedding):
         arr = _decode(codes, self.centroids, self.bits)
         return (arr * self.scale[x, None].float()).bfloat16().view(*ids.shape, 128)
 
-    def fill(self, values, offset, *, signed_scales=False):
+    def fill(self, values, offset, *, signed_scales=False, rust_table=True):
         if not (
             type(signed_scales) is bool
+            and type(rust_table) is bool
             and values.ndim == 2
             and values.shape[1] == 128
             and values.dtype == torch.bfloat16
@@ -596,16 +597,21 @@ class Table(PackedEmbedding):
             if not bool(x.abs().amax() <= 64):
                 raise ValueError("Expected finite PLE values")
             scale = x.float().square().mean(1).sqrt().half()
-            low, high, scale = _choose(
-                x,
-                None,
-                None,
-                128,
-                scale,
-                self.centroids,
-                self.bits,
-                signed_scales=signed_scales,
-            )
+            if rust_table and signed_scales and self.bits == 3:
+                from . import table_fit
+
+                low, high, scale = table_fit.solve(x, scale, self.centroids)
+            else:
+                low, high, scale = _choose(
+                    x,
+                    None,
+                    None,
+                    128,
+                    scale,
+                    self.centroids,
+                    self.bits,
+                    signed_scales=signed_scales,
+                )
             sl = slice(offset, offset + len(x))
             self.weight[sl].copy_(low)
             if self.bits == 3:
@@ -621,6 +627,17 @@ def qualify_table(device, bits):
     x[0].zero_()
     candidate = Table(len(x), bits, device)
     candidate.fill(x, 0, signed_scales=True)
+    if bits == 3:
+        # One small qualification at conversion time. The packed model
+        # does not contain a reference solver or run it during inference.
+        old = Table(len(x), bits, device)
+        old.fill(x, 0, signed_scales=True, rust_table=False)
+        for key in ("weight", "high", "scale"):
+            if not torch.equal(
+                getattr(candidate, key).view(torch.uint8),
+                getattr(old, key).view(torch.uint8),
+            ):
+                raise RuntimeError("Signed W3 PLE conversion changed packed bytes")
     ids = torch.arange(len(x), device=device)
     if not torch.equal(
         candidate(ids).view(torch.int16), candidate.reference(ids).view(torch.int16)

@@ -103,6 +103,10 @@ EXPECTED = {
         "p4_encode": 4,
         "p4_lookup": 4,
         "p4_dictionary": 2,
+        "trellis_first": 8,
+        "trellis_pos": 13,
+        "trellis_neg": 13,
+        "trellis_search": 5,
         "p4_restore": 3,
         **{
             f"recover{b}{flag}_{part}": 8

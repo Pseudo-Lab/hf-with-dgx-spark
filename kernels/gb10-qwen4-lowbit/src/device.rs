@@ -34,6 +34,7 @@ mod routes;
 mod rows;
 mod screen;
 mod signed;
+mod table_fit;
 mod tiled;
 mod w3;
 #[inline(always)]

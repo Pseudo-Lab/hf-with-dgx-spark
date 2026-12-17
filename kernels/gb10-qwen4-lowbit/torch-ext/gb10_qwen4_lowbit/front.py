@@ -126,7 +126,7 @@ def _functions(context, index):
 
     if not context or index != torch.cuda.current_device():
         raise RuntimeError("Use the current CUDA context")
-    from . import exponent, gate_kv, int8_panel, pairs, qkv, signed
+    from . import exponent, gate_kv, int8_panel, pairs, qkv, signed, table_fit
 
     ptx = Path(__file__).with_name("device.ptx").read_bytes()
     module = unwrap(cu.cuModuleLoadData(ptx + b"\0"))
@@ -189,6 +189,7 @@ def _functions(context, index):
             *pairs.NAMES,
             *signed.NAMES,
             *int8_panel.NAMES,
+            *table_fit.NAMES,
             *_GROUP_WARPS,
             *exponent.NAMES,
             *qkv.NAMES,
