@@ -102,3 +102,19 @@ python -BES docs/test_hf_scan.py
 python -BES docs/check_hf_residual.py --git
 python -BES docs/test_hf_residual.py
 ```
+
+## 부호가 다른 0을 포함하는 희소 어텐션
+
+GB10에서 가중치와 네트워크 없이 [부호 오류를 고친 결과](../reports/qwen4-gb10/sparse-values.md#모델-가중치-없이-hugging-face-cli로-확인하기)를 확인한다. [벤치마크](../kernels/gb10-qwen4-attention/benchmarks/benchmark.py)의 준비 단계에서 원소별 비트를 직접 비교하므로 정식판에서도 이 오류를 검출할 수 있다. 세 커널에서 같은 입력과 기준을 사용했는지 저장한 해시를 비교한다.
+
+```bash
+# GPU 없이 저장된 결과를 검사한다.
+python3 -BES docs/check_hf_sparse.py --git
+python3 -BES docs/test_hf_sparse.py
+
+# GB10에서 로컬 패키지를 빌드한 뒤 실행한다.
+HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-attention/build \
+    --iterations 25 --warmup 5 --json
+```
+
+측정한 패키지 소스는 [98e0698](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/98e0698ac6a34c6ae87d826637a9ea2f69cfca6d/kernels/gb10-qwen4-attention)이다. 정식판은 일반 실행이고 두 개발판의 새 항목은 CUDA Graph를 사용한다. 실행 방식과 무관하게 준비 단계의 검사는 일반 호출 한 번을 비교한다. [재생 시에만 발생하는 오류](hf-benchmark-replay.md)의 별도 검사가 필요한 이유다.

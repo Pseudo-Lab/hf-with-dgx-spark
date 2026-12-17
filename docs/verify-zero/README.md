@@ -43,3 +43,16 @@ python3 -BES docs/verify-zero/test_checks.py
 ```
 
 Bitwise equality is appropriate when the benchmark explicitly promises it. Many attention implementations allow alternative evaluation orders. This prototype preserves tolerance-based checks by default. The [full-model report](../../reports/qwen4-gb10/qsa-zero.md) separates the synthetic failure from observed generation results.
+
+## Exercise the corrected kernel without a model
+
+The [sparse prefill benchmark](../../kernels/gb10-qwen4-attention/benchmarks/benchmark.py) generates the inputs on a GB10. The 2,176-token case scales alternating value channels by 2⁻¹³² and 2⁻¹²⁶. The reference contains 132,546 negative zeros in its last 128 query rows. Setup checks the BF16 bits against a split PyTorch SDPA reference before timing, including on releases that only offer tolerance-based verification. The other cases use random masks and a pattern with empty tiles.
+
+[Captured results](../../reports/qwen4-gb10/gb10-01/hf-sparse.json) cover three kernels per input on three CLI builds. To check the record on a CPU with Python and a full Git checkout, run the following from the repository root.
+
+```bash
+python3 -BES docs/check_hf_sparse.py --git
+python3 -BES docs/test_hf_sparse.py
+```
+
+The device check during setup covers an eager call. CUDA Graph replay has a [separate correctness test](../hf-benchmark-replay.md).

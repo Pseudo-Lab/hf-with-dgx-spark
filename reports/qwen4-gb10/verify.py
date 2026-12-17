@@ -19,6 +19,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_scan.py", None),
     (BASE.parent / "docs", "check_hf_residual.py", "--git"),
     (BASE.parent / "docs", "test_hf_residual.py", None),
+    (BASE.parent / "docs", "check_hf_sparse.py", "--git"),
+    (BASE.parent / "docs", "test_hf_sparse.py", None),
     (BASE.parent / "docs", "check_hf_draft.py", "--git"),
     (BASE.parent / "docs", "test_hf_draft.py", None),
     (BASE.parent / "docs/verify-indices", "check.py", None),
