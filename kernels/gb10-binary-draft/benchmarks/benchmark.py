@@ -116,3 +116,88 @@ def reference(case, warps):
     for part in pieces:
         total += part
     return total.bfloat16()
+
+
+class Shortlist(Benchmark):
+    """Compare pinned CUDA topk on a complete draft score row, including its order."""
+
+    seed = 32744
+    cuda_graph = True
+    bitwise_verification = True
+
+    @torch.inference_mode()
+    def _setup(self, rows, phase):
+        self.params = {"rows": rows, "phase": phase, "k": 128}
+        self.phase = phase
+        # Match the row counts of the full and four compact proposal tables.
+        # Synthetic inputs only. No tokenizer or checkpoint is required.
+        w = torch.randn(rows, 2048, device=self.device, dtype=torch.bfloat16)
+        self.x = torch.randn(1, 2048, device=self.device, dtype=torch.bfloat16)
+        self.candidate = self.kernel.BinaryDraft(w, single_row=True)
+        self.mask = torch.tensor([rows - 68, rows - 62], device=self.device)
+        if phase in ("projection", "path"):
+            self.control = self.kernel.BinaryDraft(w)
+        else:
+            self.scores = torch.randn(1, rows, device=self.device, dtype=torch.bfloat16)
+            if phase == "tie":
+                self.scores.fill_(-torch.inf)
+                self.scores[0, -257:] = 1
+            elif phase == "nan":
+                self.scores[0, :127] = torch.nan
+                self.scores[0, -3:] = torch.inf
+            elif phase == "zero":
+                self.scores.fill_(-0.0)
+                self.scores[0, -64:] = 0.0
+        self._candidate()
+        ref = self._control()
+        if not _same_storage_bits(self.out, ref):
+            raise RuntimeError("BF16 scores or ordered INT64 indices changed")
+
+    @torch.inference_mode()
+    def _candidate(self):
+        if self.phase == "projection":
+            self.out = self.candidate(self.x)
+        elif self.phase == "path":
+            scores = self.candidate(self.x).index_fill_(1, self.mask, -torch.inf)
+            self.out = self.candidate.select128(scores)
+        else:
+            self.out = self.candidate.select128(self.scores)
+
+    @torch.inference_mode()
+    def _control(self):
+        if self.phase == "projection":
+            return self.control(self.x)
+        if self.phase == "path":
+            scores = self.control(self.x).index_fill_(1, self.mask, -torch.inf)
+        else:
+            scores = self.scores
+        return scores.topk(128, dim=-1, sorted=False).indices
+
+
+def _same_storage_bits(result, reference):
+    return (
+        result.shape == reference.shape
+        and result.dtype == reference.dtype
+        and result.device == reference.device
+        and torch.equal(
+            result.contiguous().view(torch.uint8),
+            reference.contiguous().view(torch.uint8),
+        )
+    )
+
+
+def _workload(rows, phase):
+    def setup(self):
+        self._setup(rows, phase)
+
+    name = f"{phase}_{rows}"
+    setattr(Shortlist, "setup_" + name, setup)
+    setattr(Shortlist, "benchmark_" + name, Shortlist._candidate)
+    setattr(Shortlist, "verify_" + name, Shortlist._control)
+
+
+for size in (15296, 23488, 39840, 72480, 248320):
+    for part in ("projection", "select", "path"):
+        _workload(size, part)
+for corner in ("tie", "nan", "zero"):
+    _workload(248320, corner)
