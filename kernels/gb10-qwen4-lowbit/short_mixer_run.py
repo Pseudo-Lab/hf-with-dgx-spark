@@ -74,6 +74,29 @@ def schedule(runner):
     return list(zip(runner.drafted, runner.checked, runner.accepted, strict=True))
 
 
+def generation(runner, inputs, d, ctrl):
+    """Save one proof per prompt and validate every timed replay, including its proposals."""
+    proofs = {}
+    events = {}
+    for name, x in inputs.items():
+        t = r.trace_runner(runner, x)
+        if name in ctrl["traces"]:
+            study.equal(t, ctrl["traces"][name], "fixed traces")
+        proofs[name] = check.mask(t)
+        events[name] = schedule(runner)
+    study.equal(proofs, d.setdefault("proof", proofs), "Token, logit or cache mismatch")
+    ledger = ev.fingerprint(events)
+    study.equal(ledger, d.setdefault("schedule", ledger), "Different proposal trace")
+    timed = []
+    for name in [*inputs, *reversed(inputs)]:
+        ids, row = r.stream_runner(runner, inputs[name], 128)
+        row.update(case=name, output_sha256=ev.fingerprint(ids))
+        check.clock(row, proofs[name])
+        study.equal(schedule(runner), events[name], "Different timed proposal trace")
+        timed.append(row)
+    return {"proof": ev.fingerprint(proofs), "schedule": ledger, "timed": timed}
+
+
 def model_trial(a, arm, packages, model, inputs, d, ctrl):
     api, rust, att, rms = packages
     cfg = dict(check.source.settings(a.profile, "rust"), rust_short_mixer=arm == "B")
@@ -106,38 +129,13 @@ def model_trial(a, arm, packages, model, inputs, d, ctrl):
         study.equal(
             observed, check.names(a.profile, arm == "B"), "Captured mixer kernels"
         )
-        proofs = {}
-        events = {}
-        for name, x in inputs.items():
-            t = r.trace_runner(runner, x)
-            if name in ctrl["traces"]:
-                study.equal(t, ctrl["traces"][name], "fixed traces")
-            proofs[name] = check.mask(t)
-            events[name] = schedule(runner)
-        study.equal(
-            proofs, d.setdefault("proof", proofs), "Token, logit or cache mismatch"
-        )
-        ledger = ev.fingerprint(events)
-        study.equal(
-            ledger, d.setdefault("schedule", ledger), "Different proposal trace"
-        )
-        timed = []
-        for name in [*inputs, *reversed(inputs)]:
-            ids, row = r.stream_runner(runner, inputs[name], 128)
-            row.update(case=name, output_sha256=ev.fingerprint(ids))
-            check.clock(row, proofs[name])
-            study.equal(
-                schedule(runner), events[name], "Different timed proposal trace"
-            )
-            timed.append(row)
-        print("timed", arm, check.rates(timed), flush=True)
+        measured = generation(runner, inputs, d, ctrl)
+        print("timed", arm, check.rates(measured["timed"]), flush=True)
         return {
             "arm": arm,
-            "proof": ev.fingerprint(proofs),
-            "schedule": ledger,
+            **measured,
             "settings": cfg,
             "calls": observed,
-            "timed": timed,
             "peak": torch.cuda.max_memory_allocated(),
         }
 

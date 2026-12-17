@@ -25,9 +25,20 @@ def identical(outputs, control):
             )
 
 
-def cold(api, runner, widths, k):
+def cold(api, runner, widths, k, *, experiment=None):
+    arms, order, seed = check.ARMS, check.ORDER, 1554
+    if experiment is not None:
+        byte = importlib.import_module(api.__name__ + ".byteproj")
+        arms, order, seed = experiment.ARMS, experiment.COLD, experiment.SEED
+
     mod = importlib.import_module(api.__name__ + ".signed")
-    rng = torch.Generator(device=runner.device).manual_seed(1554 + k)
+    rng = torch.Generator(device=runner.device).manual_seed(seed + k)
+
+    def project_byte(x, row):
+        if byte.supports(x):
+            return byte.project(runner.front, x, *row)
+        return tuple(mod.pairs.project(runner.front, x, w) for w in row)
+
     expected = []
     weights = []
     for layer in runner.text.layers:
@@ -57,7 +68,11 @@ def cold(api, runner, widths, k):
         control = [tuple(z[:n] for z in row) for row in expected]
 
         def step(arm, n=n):
-            if arm == "lane":
+            if arm == "byte" and experiment is not None:
+                return [project_byte(x[:n], row) for x, row in weights]
+            if arm == "lane" or (
+                arm == "signed" and (k, 1 if n == 1 else n + n % 2) not in mod.PLANS
+            ):
                 return [
                     tuple(mod.pairs.project(runner.front, x[:n], w) for w in row)
                     for x, row in weights
@@ -68,7 +83,7 @@ def cold(api, runner, widths, k):
             ]
 
         graphs = {}
-        for arm in check.ARMS:
+        for arm in arms:
             stream.wait_stream(runner.stream)
             with torch.cuda.stream(stream):
                 direct = step(arm)
@@ -85,7 +100,7 @@ def cold(api, runner, widths, k):
             graphs[arm] = graph, outputs
         torch.cuda.synchronize()
         events = []
-        for arm in check.ORDER:
+        for arm in order:
             a, b = (torch.cuda.Event(enable_timing=True) for _ in range(2))
             a.record()
             graphs[arm][0].replay()
@@ -104,7 +119,12 @@ def cold(api, runner, widths, k):
                 "us": [[arm, a.elapsed_time(b) * 1000] for arm, a, b in events],
             }
         )
-        print("cold", k, n, check.gate(rows[-1], k, n)["speedup"], flush=True)
+        if experiment is not None:
+            for _, final in graphs.values():
+                identical(final, control)
+            print("cold", k, n, experiment.gate(rows[-1], k, n)["us"], flush=True)
+        else:
+            print("cold", k, n, check.gate(rows[-1], k, n)["speedup"], flush=True)
         del graphs, outputs, graph
     return rows
 

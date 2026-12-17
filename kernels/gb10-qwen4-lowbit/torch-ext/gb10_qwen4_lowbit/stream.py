@@ -194,6 +194,7 @@ class Stream(Decoder):
         rust_delta=False,
         rust_int8=False,
         rust_short_mixer=False,
+        rust_byte_attn=False,
     ):
         self._prefill_graphs = {}
         self.packed_modules = _layout(model)
@@ -227,6 +228,11 @@ class Stream(Decoder):
             self.delta = delta.Tables(model.model.language_model)
             self.delta_bytes = self.delta.nbytes
         self._captured_delta = self.delta
+        self.rust_byte_attn = self._captured_byte_attn = rust_byte_attn
+        if rust_byte_attn:
+            from . import byteproj
+
+            byteproj.qualify(model.model.language_model)
         self.rust_int8 = self._captured_int8 = rust_int8
         self.signed = None
         self.signed_bytes = 0
@@ -437,6 +443,7 @@ class Stream(Decoder):
         return (
             self.rust_short_mixer is self._captured_short_mixer
             and self.rust_ple is self._captured_ple
+            and self.rust_byte_attn is self._captured_byte_attn
             and self.rust_int8 is self._captured_int8
             and self.signed is self._captured_signed
             and (self.signed is None or self.signed.ready())

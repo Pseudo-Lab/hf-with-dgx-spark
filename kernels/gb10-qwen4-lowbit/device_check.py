@@ -732,9 +732,14 @@ def signed_cases(low, context, index):
         w.low.fill_(-33)
         w.scale.fill_(0.04)
         mod.symmetric.transform(w, fragments=False)
-        return mod.Matrix(w, shape, torch.device("cuda", index))
+        return w
 
-    q, z, out = map(matrix, (mod.Q, mod.Z, mod.OUT))
+    byte = importlib.import_module(low.__name__ + ".byteproj")
+    raw = list(map(matrix, (mod.Q, mod.Z, mod.OUT)))
+    for k, n in byte.PLANS:
+        x = tensor(n, k)
+        byte.project(b, x, *(raw[:2] if k == 2048 else raw[2:]))
+    q, z, out = [mod.Matrix(w, w.shape, torch.device("cuda", index)) for w in raw]
     for k, width in mod.PLANS:
         x = tensor(max(1, width - 1), k)
         if k == 2048:
