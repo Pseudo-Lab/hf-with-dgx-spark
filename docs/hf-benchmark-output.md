@@ -159,14 +159,11 @@ python3 -BES docs/check_hf_output_records.py --checkout "$HF_SRC"
 
 ## 유지보수자에게 보낼 이슈 초안
 
-[기여 절차](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/CONTRIBUTING.md#open-an-issue-first)에 맞춰 논의 범위를 기본 동작 한 가지로 한정했다. 이 초안과 패치는 Pseudo-Lab에서 검토 중이다.
+[공식 버그 양식의 다섯 항목을 채운 영문 초안](hf-benchmark-issue.md)에 재현 코드를 넣었다. PyTorch와 `kernels[benchmark]==0.19.1`을 설치한 CPU에서도 해당 Python 코드만 복사해 실행할 수 있다. 모의 객체는 로컬 커널 로더만 대체한다. [위의 CLI 예제](#실제-cli로-두-값만-검사하기)는 실제 로더로 같은 문제를 재현한다.
 
-> **Can a reference overwrite the output before benchmark verification?**
->
-> On 0.19.1 and 34d890f, a benchmark writing `[1, 2]` passes verification if the reference fills the same output tensor with ones and returns it. Replacing `self.out` in the reference or writing into an overlapping view also hides the wrong element. With independent buffers the mismatch raises an error as expected.
->
-> A [two-element example](verify-buffer) runs with the unmodified `kernels benchmark` command on both CPU and GB10. It includes an independent reference and a correct kernel as controls. All three cases run offline without a model or a build step.
->
-> Would you accept saving a detached copy of the eager output before any reference calls, including reference warmup? The proposed fix keeps the comparison policy and the timing loops unchanged. It costs one temporary output and an extra synchronization outside the timers. We reproduced the issue on CPU and NVIDIA GB10 and have regression tests for the three cases.
->
-> AI assistance was used for the investigation and local patch. A focused reproduction prompt is “In the Hugging Face Kernels benchmark CLI, reproduce a false pass when the reference overwrites or replaces the output. Add failing tests first, then preserve the actual output before the reference runs. Keep the existing tolerance and exclude copying from all timers.”
+| CPU에서 사용한 코드 | 같은 버퍼에 쓴 오답 | 독립 버퍼로 비교한 오답 | 같은 버퍼에 쓴 정답 |
+| --- | --- | --- | --- |
+| 0.19.1 및 34d890f | 통과 | 거부 | 통과 |
+| 각 버전에 [출력 보존](benchmark-snapshot.diff) 적용 | 거부 | 거부 | 통과 |
+
+[기여 절차](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/CONTRIBUTING.md#open-an-issue-first)에 따라 먼저 논의할 변경은 기본 검증에서 출력을 복사하는 시점 하나다. 별도 비트 비교와 그래프 재생 정책은 이 제안에서 제외했다. Pseudo-Lab 내부 검토용으로 준비했으며 Hugging Face에 이슈나 PR을 올리지 않았다.
