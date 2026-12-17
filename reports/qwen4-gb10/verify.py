@@ -328,6 +328,7 @@ CHECKS = (
     (LOWBIT, "verify_window_check.py", "--git"),
     (LOWBIT, "zero_mma_check.py", "--git"),
     (LOWBIT, "sparse_values_check.py", "--git"),
+    (LOWBIT, "lossless_import_check.py", "--git"),
 )
 
 
