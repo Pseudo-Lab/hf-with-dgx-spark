@@ -43,7 +43,7 @@ with patch("kernels.get_local_kernel", return_value=SimpleNamespace(__name__="de
             print(Rows.case, "rejected")
 ```
 
-On 0.19.1 and the [latest revision tested](https://github.com/huggingface/kernels/blob/0727dcb904951f6f736bb5aea66dc2dbdd69af29/kernels/src/kernels/_internals/cli/benchmark.py#L510-L520) we observed
+On 0.19.1 and the [latest revision tested](https://github.com/huggingface/kernels/blob/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01/kernels/src/kernels/_internals/cli/benchmark.py#L510-L520) we observed
 
 ```text
 shared True
@@ -57,7 +57,7 @@ Reject the two incorrect outputs, `shared` and `independent`. Accept `correct`. 
 
 ## Environment
 
-- Hugging Face Kernels 0.19.1, `34d890fc3738c1c09389ac7e5efda1028fea4cb8`, `9bdc15b8d2241274351e3ee71bf079146cea993c`, `9f1bae569e546733c50e822c883962b1c8e71ba3` and `0727dcb904951f6f736bb5aea66dc2dbdd69af29`
+- Hugging Face Kernels 0.19.1, `34d890fc3738c1c09389ac7e5efda1028fea4cb8`, `9bdc15b8d2241274351e3ee71bf079146cea993c`, `9f1bae569e546733c50e822c883962b1c8e71ba3`, `0727dcb904951f6f736bb5aea66dc2dbdd69af29` and `4bba8ae1dcd4aa65b15bd0e154690f50476e1b01`
 - CPython 3.12.14, Ubuntu 24.04.5 LTS, aarch64
 - PyTorch `2.14.1+cpu` and `2.14.1+cu130` for the snippet
 - Separately reproduced with the unmodified CLI on CPU and NVIDIA GB10, PyTorch `2.14.1+cu130` on the GPU, CUDA 13.0

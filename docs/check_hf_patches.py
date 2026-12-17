@@ -15,6 +15,7 @@ NEXT = "34d890fc3738c1c09389ac7e5efda1028fea4cb8"
 MERGED = "9bdc15b8d2241274351e3ee71bf079146cea993c"
 XPU = "9f1bae569e546733c50e822c883962b1c8e71ba3"
 LOGGING = "0727dcb904951f6f736bb5aea66dc2dbdd69af29"
+CARDS = "4bba8ae1dcd4aa65b15bd0e154690f50476e1b01"
 # Digests cover names, order and contents. The XPU template and variant
 # selection have changed independently of the thirteen local patches.
 DIGESTS = {
@@ -37,7 +38,7 @@ DIGESTS = {
 
 
 def plan(revision):
-    if revision not in (FIRST, NEXT, MERGED, XPU, LOGGING, STABLE):
+    if revision not in (FIRST, NEXT, MERGED, XPU, LOGGING, CARDS, STABLE):
         raise ValueError(f"Unrecorded Hugging Face revision {revision}")
     stable = revision == STABLE
     return (
@@ -127,7 +128,9 @@ def patched(checkout, revision, patches, files):
 
 
 def check(revision, checkout=None):
-    key = {STABLE: "stable", XPU: "xpu", LOGGING: "xpu"}.get(revision, "dev")
+    key = {STABLE: "stable", XPU: "xpu", LOGGING: "xpu", CARDS: "xpu"}.get(
+        revision, "dev"
+    )
     patches = {p: (DOCS / f"{p}.diff").read_bytes() for p in plan(revision)}
     files = paths(patches)
     patch_hash, before, after = DIGESTS[key]
@@ -162,7 +165,9 @@ def main():
             for root in roots
         ]
     else:
-        jobs = [(rev, None) for rev in (STABLE, FIRST, NEXT, MERGED, XPU, LOGGING)]
+        jobs = [
+            (rev, None) for rev in (STABLE, FIRST, NEXT, MERGED, XPU, LOGGING, CARDS)
+        ]
     for rev, checkout in jobs:
         check(rev, checkout)
         if args.show_order:

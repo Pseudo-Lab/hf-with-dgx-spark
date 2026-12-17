@@ -105,3 +105,17 @@ the time to generate 32 tokens by 9.86% for a 49-token Korean prompt and
 11.56% for an 847-token code prompt. This comparison used batch size one
 without graph replay. The [measurements and bit checks](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a77eec2aa3aa047f1bd025e7eae84127ea564252/reports/qwen4-gb10/attention.md)
 also cover the optional decoder optimizations separately.
+
+### Run the local benchmark
+
+Install the benchmark extra in the GB10 environment used for the build.
+From the local kernel source directory, run the following commands after
+building the package. These synthetic tests require no model weights.
+
+```bash
+python -m pip install "kernels[benchmark]==0.19.1"
+HF_HUB_OFFLINE=1 kernels benchmark ./build --warmup 5 --iterations 25
+```
+
+The workloads cover decode attention and group selection. See the
+full-model measurements above for the effect on generation.
