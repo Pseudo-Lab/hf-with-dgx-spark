@@ -655,3 +655,37 @@ def test_shared_h16_arguments(monkeypatch, bad):
     )
     with pytest.raises(SystemExit, match="2"):
         generate.main()
+
+
+@pytest.mark.parametrize("choice", ["auto", "wide"])
+@pytest.mark.parametrize("n", [8192, 16384, 32768, 65536])
+def test_draft_ko_prefix(monkeypatch, choice, n):
+    api = kernel()
+    monkeypatch.setattr(generate, "package", lambda name: object())
+    generate.options(
+        api,
+        SimpleNamespace(_gb10_dense="extended"),
+        config(mtp=choice, rust_draft=True, draft_ko_prefix=n),
+    )
+    assert api.load_mtp.call_args.kwargs["ko_prefix"] == n
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"mtp": 3, "rust_draft": True},
+        {"mtp": "wide"},
+        {"mtp": "auto", "rust_draft": True, "draft_ko_prefix": 8192.0},
+        {"mtp": "wide", "rust_draft": True, "draft_ko_prefix": 8191},
+        {"rust_draft": True, "dflash": Path("draft")},
+    ],
+)
+def test_bad_ko_prefix(params):
+    api = kernel()
+    with pytest.raises(ValueError, match="prefix"):
+        generate.options(
+            api,
+            SimpleNamespace(_gb10_dense="extended"),
+            config(**({"draft_ko_prefix": 8192} | params)),
+        )
+    api.prepare_.assert_not_called()
