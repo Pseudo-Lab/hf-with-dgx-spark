@@ -16,6 +16,7 @@ import holdout
 import plans
 import retrieval_check
 import rust_check as rust
+import signed_check
 import summarize
 
 OUT = ev.OUT.parent / "h16-answers"
@@ -103,8 +104,16 @@ def projections(data, *, rust_w3=False, control=None, shared=False):
     mma.conversion(data, False)
 
 
-def audit(data, control, labels, *, git, rust_w3=False, shared=False):
-    retrieval_check.provenance(data, control, SOURCES, git, builds=mma.BUILDS)
+def audit(data, control, labels, *, git, rust_w3=False, shared=False, signed=False):
+    ev.check(
+        ("signed" in data) == signed
+        and (
+            not signed or (rust_w3 and not shared and data["profile"] == mma.inv.BASE)
+        ),
+        "Unexpected INT8 variant",
+    )
+    sources = SOURCES | (signed_check.SOURCES if signed else set())
+    retrieval_check.provenance(data, control, sources, git, builds=mma.BUILDS)
     ev.check(
         len({b["kernel"]["commit"] for b in data["build"].values()}) == 1
         and data["profile"] == labels["profile"] == control["profile"]
@@ -135,7 +144,10 @@ def audit(data, control, labels, *, git, rust_w3=False, shared=False):
     )
     for sha in data["decoded"]:
         ev.sha(sha)
-    return rust.detail(data, labels["results"], wide=True, screened=False)
+    detail = rust.detail(data, labels["results"], wide=True, screened=False)
+    if signed:
+        detail["signed"] = signed_check.table(data["signed"], control)
+    return detail
 
 
 def reference_times(base, records, panel, git):
@@ -173,7 +185,7 @@ def compare(series):
     return rows, answer_time.gains(pairs)
 
 
-def compare_w3(before, after, labels):
+def compare_w3(before, after, labels, name="rust-w3"):
     ev.check(
         before["source_matrices"] == after["source_matrices"]
         and before["baseline"] == after["baseline"]
@@ -182,7 +194,7 @@ def compare_w3(before, after, labels):
     )
     pairs = {
         k: (labels, [s["total_ns"] / 1e6 for s in row["timed"]])
-        for k, row in (("reference", before), ("rust-w3", after))
+        for k, row in (("reference", before), (name, after))
     }
     return answer_time.gains(pairs)[1]
 
@@ -199,20 +211,25 @@ def report(
     rust_w3=False,
     regrade=None,
     shared=False,
+    signed=False,
 ):
     base = ev.read(panel / "holdout" / "reference.json")
     control, labels = paired_control(folder, profile, records, base, git)
     if regrade is not None:
         final_summary.regrade(*regrade, labels)
     data = ev.read(out / (profile + ".json"))
-    detail = audit(data, control, labels, git=git, rust_w3=rust_w3, shared=shared)
+    detail = audit(
+        data, control, labels, git=git, rust_w3=rust_w3, shared=shared, signed=signed
+    )
     if profile == mma.FIT3:
         detail["versus_bf16"] = final_summary.audit(labels, base, control, git)
     series = reference_times(base, records, panel, git)
     if rust_w3:
         before = ev.read(panel / "h16-answers" / (profile + ".json"))
         audit(before, control, labels, git=git)
-        detail["versus_triton_w3"] = compare_w3(before, data, labels["results"])
+        detail["versus_triton_w3"] = compare_w3(
+            before, data, labels["results"], "signed-w3" if signed else "rust-w3"
+        )
         series[profile] = labels["results"], before["timed"]
     if shared:
         earlier = ev.read(panel / "h16-answers" / (profile + ".json"))
@@ -224,6 +241,14 @@ def report(
         )
         series[profile] = labels["results"], earlier["timed"]
     tag = "h16-shared" if shared else "rust-w3" if rust_w3 else profile
+    if signed:
+        earlier = ev.read(panel / "w3-mma" / (profile + ".json"))
+        audit(earlier, control, labels, git=git, rust_w3=True)
+        detail["versus_rust_w3"] = compare_w3(
+            earlier, data, labels["results"], "signed-w3"
+        )
+        series["rust-w3"] = labels["results"], earlier["timed"]
+        tag = "signed-w3"
     series[tag] = labels["results"], data["timed"]
     rows, detail["gains"] = compare(series)
     stream = io.StringIO()
@@ -253,7 +278,14 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--shared", action="store_true")
+    p.add_argument("--signed", action="store_true")
     a = p.parse_args()
+    if a.signed:
+        ev.check(
+            a.rust_w3 and a.profile == mma.inv.BASE,
+            "Use --signed with --rust-w3 and ring-mid",
+        )
+        a.out = a.out or a.panel / "signed-w3"
     if a.shared:
         ev.check(
             not a.rust_w3 and a.profile == "parity-h16",
@@ -278,6 +310,7 @@ if __name__ == "__main__":
             write=a.write,
             rust_w3=a.rust_w3,
             shared=a.shared,
+            signed=a.signed,
             regrade=a.regrade,
         ),
         end="",

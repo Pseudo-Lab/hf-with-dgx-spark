@@ -114,7 +114,7 @@ macro_rules! each {
 pub(super) use {each, each2, each4};
 
 #[inline(always)]
-unsafe fn scale16(h: u16) -> f32 {
+pub(super) unsafe fn scale16(h: u16) -> f32 {
     let x: f32;
     asm!("cvt.f32.f16 {x},{h};",x=out(reg32)x,h=in(reg16)h,options(nomem,nostack,pure));
     x

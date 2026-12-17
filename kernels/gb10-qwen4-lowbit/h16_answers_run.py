@@ -18,6 +18,7 @@ import holdout
 import record as r
 import retrieval_check
 import rust_evaluation
+import signed_check
 import study
 
 
@@ -33,6 +34,10 @@ def run(a):
         not a.shared or a.profile == "parity-h16",
         "Use the parity-h16 control for shared dictionaries",
     )
+    ev.check(
+        not a.signed or a.rust_w3 and a.profile == check.mma.inv.BASE,
+        "Use --signed with --rust-w3 and ring-mid",
+    )
     vector = mixed or a.rust_w3
     ev.check(ring or not a.rust_w3, "Rust W3 requires the cyclic W3 cache")
     output = a.out / (a.profile + ".json")
@@ -40,7 +45,10 @@ def run(a):
     r.setup()
     base = ev.read(a.holdout / "reference.json")
     control, labels = check.paired_control(a.folder, a.profile, a.records, base, True)
-    sources = [retrieval_check.source(k) for k in sorted(check.SOURCES)]
+    sources = [
+        retrieval_check.source(k)
+        for k in sorted(check.SOURCES | (signed_check.SOURCES if a.signed else set()))
+    ]
     path = a.private / (a.profile + ".safetensors")
     sha = study.file_hash(path)
     ev.check(sha == control["cache"]["sha256"], "Changed compressed weights")
@@ -114,6 +122,7 @@ def run(a):
                     draft=draft,
                     screen_head=False,
                     retain_prefill=True,
+                    rust_int8=a.signed,
                     capacity=2048,
                 )
             )
@@ -150,6 +159,11 @@ def run(a):
             and data["draft_bytes"] == check.expert_check.draft_bytes(bits),
             "Incomplete setup",
         )
+        if a.signed:
+            import signed_probe
+
+            data["signed"] = signed_probe.compare(api, runner, tok, control, captures)
+            r.save(output.with_suffix(".partial"), data)
         traces = r.runner_stamp(runner, tok)
         study.equal(traces, control["traces"], "Compressed traces and caches")
         data["traces"] = ev.fingerprint(traces)
@@ -176,9 +190,17 @@ def run(a):
     study.equal(data["decoded"], data["source_matrices"], "Post-run weights")
     data["verified"] = ev.fingerprint(data)
     summary = check.audit(
-        data, control, labels, git=True, rust_w3=a.rust_w3, shared=a.shared
+        data,
+        control,
+        labels,
+        git=True,
+        rust_w3=a.rust_w3,
+        shared=a.shared,
+        signed=a.signed,
     )
     r.save(output, data)
+    if a.signed:
+        output.with_suffix(".partial").unlink()
     print(summary["logits"], summary["rates"]["all"], flush=True)
 
 
@@ -191,4 +213,5 @@ if __name__ == "__main__":
     p.add_argument("--rust-w3", action="store_true")
     p.add_argument("--rust-cyclic", action="store_true")
     p.add_argument("--shared", action="store_true")
+    p.add_argument("--signed", action="store_true")
     run(p.parse_args())

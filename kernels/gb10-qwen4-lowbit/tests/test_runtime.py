@@ -526,6 +526,50 @@ def test_rust_h16_requires_valid_profile(monkeypatch, profile):
         generate.main()
 
 
+def test_w3_gate_kv_preflight(monkeypatch):
+    class StopHere(Exception):
+        pass
+
+    model = SimpleNamespace(_gb10_dense="extended")
+    api = kernel()
+    api.decoder.side_effect = StopHere
+    monkeypatch.setattr(generate, "AutoTokenizer", Mock())
+    monkeypatch.setattr(
+        generate, "encode", lambda *a: torch.ones(1, 49, dtype=torch.long)
+    )
+    monkeypatch.setattr(generate, "package", lambda name: api)
+    monkeypatch.setattr(generate, "prepare", Mock(return_value=model))
+    monkeypatch.setattr(torch, "set_num_threads", lambda n: None)
+    flags = [
+        "generate.py",
+        "dummy",
+        "prompt",
+        "--profile",
+        "ring-mid",
+        "--rust-w3",
+        "--rust-gate-kv",
+        "--rust-ple",
+        "--retain-prefill",
+        "--prefill-graph",
+        "49",
+        "--mtp-wide",
+        "--rust-draft",
+        "--mtp-bits",
+        "8",
+        "4",
+    ]
+    monkeypatch.setattr(sys, "argv", flags)
+    with pytest.raises(StopHere):
+        generate.main()
+    assert api.decoder.call_args.kwargs["rust_gate_kv"]
+    assert api.decoder.call_args.kwargs["rust_ple"]
+    api.prepare_.assert_called_once_with(model, rust_w3=True)
+    for extra in (["--rust-qkv"], ["--rust-experts"], ["--engine", "classic"]):
+        monkeypatch.setattr(sys, "argv", flags + extra)
+        with pytest.raises(SystemExit, match="2"):
+            generate.main()
+
+
 def test_rust_w3_stream_only():
     model = torch.nn.Module()
     model._gb10_dense = "hybrid"
