@@ -33,84 +33,52 @@ CLOCK = [
     "drafted",
     "accepted",
 ]
-FILES = {
-    "draft": {
-        "config.json": [
-            2072,
-            "62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f",
-        ],
-        "model.safetensors": [
-            790326352,
-            "1dc446af1e92714af8649fbd5e8b256142aa32c189a2a040439a8a51637b5157",
-        ],
-    },
-    "target": {
-        "config.json": [
-            26083,
-            "a8ef46632c62dbc4a69372d806da844df0a7add1da899a8c9d4b973666f684e7",
-        ],
-        "model-00001-of-00011.safetensors": [
-            4320101152,
-            "97f0dd0f5bd57b27345075ab56c42be1213d11007624b1a67becfbf2f1ca6785",
-        ],
-        "model-00002-of-00011.safetensors": [
-            4320101160,
-            "1bbb28bf613fc50dd1eb4947322dbbb8f7cfd7782f8a60724f4bf27dc002c51f",
-        ],
-        "model-00003-of-00011.safetensors": [
-            4320101160,
-            "f0e4fa534deca96f9015a48a87cb7f1fe57a65e1a8d966656a9278a4fd21ee95",
-        ],
-        "model-00004-of-00011.safetensors": [
-            4320101168,
-            "8e2681565ad4130a3efe4caefc5035480646151cbb0207b3249bd36ef45842a5",
-        ],
-        "model-00005-of-00011.safetensors": [
-            3200074952,
-            "276579cc13816314a43dd19b2e930fcb5491f8960f2b33b8baf1e068739c64f7",
-        ],
-        "model-00006-of-00011.safetensors": [
-            5001858732,
-            "bcb45ebcd119c37f75f3282512caf57fede6b30ddedac0638364cedb96817138",
-        ],
-        "model-00007-of-00011.safetensors": [
-            5003655704,
-            "719425c21ff67eec4d1c1190cb02b274653e2dbf3f7de7c122cb017b4152c7a4",
-        ],
-        "model-00008-of-00011.safetensors": [
-            4985053736,
-            "6a12e0bb14fd36c2133638439243f2a267e4c7643e8f48c9a88c57beac795212",
-        ],
-        "model-00009-of-00011.safetensors": [
-            5003360472,
-            "61d195c8d1fbe4a82f63a414e9fce8292915af41fcaff975d91468a18c305981",
-        ],
-        "model-00010-of-00011.safetensors": [
-            4783456968,
-            "a95b32c91593c03da10a66958219d76e9f160228ec5cb15e14ecc87ff2a636d8",
-        ],
-        "model-00011-of-00011.safetensors": [
-            1620050576,
-            "cb2872399943d92b975438b7f86489683bcd9f1a90a744fe869ca0e6ff0452e4",
-        ],
-        "model.safetensors.index.json": [
-            13708825,
-            "d9a3a102b669ec1be69fb9fd532e4f8dab63a6505240c677ae3a276ab215294c",
-        ],
-        "tokenizer-compat/chat_template.jinja": [
-            11897,
-            "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0",
-        ],
-        "tokenizer-compat/tokenizer.json": [
-            13305274,
-            "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
-        ],
-        "tokenizer-compat/tokenizer_config.json": [
-            8645,
-            "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9",
-        ],
-    },
-}
+# The local cache basename can refer to an Xet object rather than a file
+# digest. Use the same pinned SHA-256 manifest as the NVFP4 payload audit.
+MANIFEST = ev.HERE / "fixtures" / "nv.json"
+MANIFEST_SHA = "52a4453c45ef8f4bab1d4b1ebda4d3ad293303a8e470c609468ef89fff23d970"
+
+
+def checkpoint_files():
+    ev.check(build.digest(MANIFEST) == MANIFEST_SHA, "Changed NVFP4 manifest")
+    manifest = ev.read(MANIFEST)
+    files = {
+        "draft": {
+            "config.json": [
+                2072,
+                "62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f",
+            ]
+        },
+        "target": {
+            "config.json": [
+                26083,
+                "a8ef46632c62dbc4a69372d806da844df0a7add1da899a8c9d4b973666f684e7",
+            ],
+            "model.safetensors.index.json": [
+                13708825,
+                "d9a3a102b669ec1be69fb9fd532e4f8dab63a6505240c677ae3a276ab215294c",
+            ],
+            "tokenizer-compat/chat_template.jinja": [
+                11897,
+                "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0",
+            ],
+            "tokenizer-compat/tokenizer.json": [
+                13305274,
+                "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+            ],
+            "tokenizer-compat/tokenizer_config.json": [
+                8645,
+                "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9",
+            ],
+        },
+    }
+    for key, revision in (("target", engines.VTARGET), ("draft", engines.VDRAFT)):
+        for path, meta in manifest[revision]["files"].items():
+            files[key][path] = [meta["bytes"], meta["sha256"]]
+    return files
+
+
+FILES = checkpoint_files()
 SOURCES = other.GRADERS | {
     "qwengine_run.py",
     "qwengine_check.py",
@@ -132,6 +100,7 @@ def settings(meta, mode):
         "mode": mode,
         "target": engines.VTARGET,
         "draft": engines.VDRAFT if mode == "df" else None,
+        "manifest_sha256": MANIFEST_SHA,
         "files": FILES if mode == "df" else {"target": FILES["target"]},
         "context": 4096,
         "prefill_chunk": 2048,

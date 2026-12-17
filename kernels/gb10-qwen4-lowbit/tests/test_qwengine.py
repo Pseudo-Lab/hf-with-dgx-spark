@@ -78,3 +78,16 @@ def test_checkpoints_match_the_vllm_controls():
     assert len([p for p in spec["files"]["target"] if p.endswith(".safetensors")]) == 11
     assert "draft" not in audit.settings(meta, "mtp")["files"]
     assert audit.settings(meta, "base")["draft"] is None
+
+
+def test_safetensors_are_content_hashes():
+    files = audit.checkpoint_files()
+    assert sum(k.endswith(".safetensors") for k in files["target"]) == 11
+    assert files["target"]["model-00001-of-00011.safetensors"] == [
+        4320101152,
+        "566336d97ebfd9aeb83093cf024d40a73240790201dc6c4010e3aa442f189f63",
+    ]
+    assert files["draft"]["model.safetensors"] == [
+        790326352,
+        "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d",
+    ]
