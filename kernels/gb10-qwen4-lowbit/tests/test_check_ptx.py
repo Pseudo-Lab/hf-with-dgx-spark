@@ -35,6 +35,28 @@ def test_bad_abi(text):
         audit.signatures(text)
 
 
+def test_scan_control():
+    args = [f".param .u64 .ptr .align 1 delta_scan_param_{i}" for i in range(9)]
+    args.append(".param .u64 delta_scan_param_9")
+    module = HEADER + ".visible .entry delta_scan(" + ", ".join(args) + ") { ret; }"
+    assert audit.signatures(module) == {"delta_scan": 10}
+    with pytest.raises(ValueError, match="integer control"):
+        audit.signatures(
+            module.replace(".u64 delta_scan", ".u64 .ptr .align 1 delta_scan")
+        )
+    with pytest.raises(ValueError, match="device pointer"):
+        audit.signatures(module.replace(".ptr .align 1 ", "", 1))
+
+
+@pytest.mark.parametrize("op", ["fma.rn.f32", "mul.rn.f32", "add.rn.f32", "bar.sync"])
+def test_scan_instructions(op):
+    path = audit.BASE / audit.ATTENTION / "torch-ext/gb10_qwen4_attention/device.ptx"
+    text = path.read_text()
+    audit.scan_ptx(text)
+    with pytest.raises(ValueError, match="delta_scan"):
+        audit.scan_ptx(text.replace(op, "nop"))
+
+
 def test_build_mismatch(tmp_path):
     root = tmp_path / audit.BINARY
     target = root / "build/torch-cuda"

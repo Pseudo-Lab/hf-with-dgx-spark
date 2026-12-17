@@ -4,6 +4,7 @@ import argparse
 import itertools
 import json
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
@@ -165,6 +166,10 @@ def options(api, model, args):
         raise ValueError(
             "Rust INT8 attention requires one stream with signed-byte dense projections"
         )
+    if getattr(args, "rust_scan", False) and (
+        not accelerated or getattr(args, "batch_size", 1) != 1
+    ):
+        raise ValueError("Rust scan needs a single accelerated request")
     if getattr(args, "rust_delta", False) and not accelerated:
         raise ValueError("Rust DeltaNet requires the stream engine")
     if getattr(args, "rust_ple", False) and (
@@ -1008,6 +1013,11 @@ def main():
         help="Use private 16-byte INT8 reads for QKV + Z and output projections for one compressed request",
     )
     parser.add_argument(
+        "--rust-scan",
+        action="store_true",
+        help="Try ordered CUDA Rust DeltaNet scans for single prompts of 256 to 32768 tokens",
+    )
+    parser.add_argument(
         "--rust-delta",
         action="store_true",
         help="Use vector loads for the DeltaNet A and B coefficients in the stream engine",
@@ -1270,6 +1280,7 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
+        attn.rust_scan() if args.rust_scan else nullcontext(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
         for size in dict.fromkeys(args.prefill_graph):
@@ -1404,6 +1415,8 @@ def main():
                 if args.rust_int8:
                     row["rust_int8"] = runner.rust_int8
                     row["rust_int8_bytes"] = runner.signed_bytes
+                if args.rust_scan:
+                    row["rust_scan_requested"] = True
                 if args.rust_delta:
                     row["rust_delta"] = True
                     row["delta_bytes"] = runner.delta_bytes

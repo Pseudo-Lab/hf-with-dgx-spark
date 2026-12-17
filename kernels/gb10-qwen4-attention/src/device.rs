@@ -4,8 +4,10 @@
 #![feature(abi_ptx, asm_experimental_arch, stdarch_nvptx)]
 use core::arch::{asm, nvptx::*};
 mod attend;
+mod common;
 mod equations;
 mod index;
+mod scan;
 mod score;
 mod solve;
 mod suffix;

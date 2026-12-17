@@ -36,6 +36,18 @@ def test_options(kernel):
         )
 
 
+@pytest.mark.parametrize("engine,batch", [("classic", 1), ("stream", 2)])
+def test_scan_options(kernel, engine, batch):
+    import generate
+
+    with pytest.raises(ValueError, match="Rust scan"):
+        generate.options(
+            kernel,
+            SimpleNamespace(_gb10_dense="extended"),
+            SimpleNamespace(engine=engine, batch_size=batch, rust_scan=True),
+        )
+
+
 def _op(a, b):
     op = torch.nn.Module()
     op.in_proj_a = SimpleNamespace(weight=a)

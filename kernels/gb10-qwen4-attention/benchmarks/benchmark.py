@@ -1,7 +1,79 @@
-"""Single-query GQA and Rust group selection for a causal prompt."""
+"""GB10 attention, causal group selection and DeltaNet recurrence."""
 
 import torch
 from kernels.benchmark import Benchmark
+
+
+class Qwen4DeltaScan(Benchmark):
+    """One prefill recurrence with a partial chunk and two full-chunk workloads."""
+
+    seed = 355
+    bitwise_verification = True
+    cuda_graph = True
+
+    @staticmethod
+    def same(actual, expected, dtype):
+        if (
+            actual.dtype != dtype
+            or expected.dtype != dtype
+            or actual.shape != expected.shape
+            or not torch.equal(
+                actual.view(torch.int16 if dtype == torch.bfloat16 else torch.int32),
+                expected.view(torch.int16 if dtype == torch.bfloat16 else torch.int32),
+            )
+        ):
+            raise RuntimeError(f"DeltaNet {dtype} bit mismatch")
+
+    @torch.inference_mode()
+    def inputs(self, tokens):
+        def rand(*shape):
+            return torch.randn(1, 32, *shape, device=self.device, dtype=torch.float32)
+
+        c = (tokens + 63) // 64
+        self.args = (
+            rand(c, 64, 128) * 0.016,
+            rand(c, 64, 128) * 0.016,
+            rand(c, 128, 64).transpose(-1, -2) * 0.016,
+            rand(c, 128, 64).transpose(-1, -2) * 0.25,
+            rand(c, 64, 64) * 0.016,
+            rand(c).sigmoid(),
+            rand(128, 128),
+            tokens,
+        )
+        if not self.kernel.chunk_scan.eligible(*self.args):
+            raise RuntimeError("Unsupported DeltaNet scan layout or precision")
+        self.benchmark_partial()
+        direct = self.kernel.integration.prefill._loop(*self.args)
+        self.same(self.out, direct[0], torch.bfloat16)
+        self.same(self.final, direct[1], torch.float32)
+        baseline, state = self.kernel.chunk_scan.scan(*self.args)
+        self.same(self.out, baseline, torch.bfloat16)
+        self.same(self.final, state, torch.float32)
+
+    def setup_partial(self):
+        self.inputs(1025)
+
+    def setup_short(self):
+        self.inputs(256)
+
+    def setup_long(self):
+        self.inputs(8192)
+
+    @torch.inference_mode()
+    def benchmark_partial(self):
+        with self.kernel.rust_scan() as calls:
+            self.out, self.final = self.kernel.chunk_scan.dispatch(*self.args)
+        if calls["delta_scan"] != 1:
+            raise RuntimeError("Expected one CUDA Rust DeltaNet scan")
+
+    @torch.inference_mode()
+    def verify_partial(self):
+        # Independent of the captured benchmark. The CLI may time this
+        # reference before the first replay writes the graph outputs.
+        return self.kernel.chunk_scan.scan(*self.args)[0]
+
+    benchmark_short = benchmark_long = benchmark_partial
+    verify_short = verify_long = verify_partial
 
 
 class Qwen4DecodeAttention(Benchmark):

@@ -603,6 +603,51 @@ def prefix_ops(f, launch, quick):
         rows=1 if quick else 16,
     )
 
+    # Match 128-key boundaries from the exact packed word counts. Also
+    # enter the atomic path and test a suffix with a live final tile.
+    for other in (q, tensor(16, n, 256)):
+        length = torch.tensor([n], dtype=torch.int32).cuda()
+        launch(
+            f["common_qsa"],
+            n // 32,
+            128,
+            q,
+            k,
+            v,
+            masks,
+            other,
+            k,
+            v,
+            masks,
+            length,
+            rows=16,
+        )
+        if length.item() != (n if other is q else 0):
+            raise RuntimeError("Invalid QSA match")
+    launch(
+        f["attend_tail"],
+        (n - 128) // 32,
+        128,
+        q,
+        k,
+        v,
+        masks,
+        output(n, 16, 256),
+        rows=1 if quick else 16,
+        control=128,
+    )
+
+    p = 128
+    x = tensor(p, 8192)
+    g = tensor(p, 32, dtype=torch.float32)
+    b = tensor(p, 32)
+    c = tensor(32, p, dtype=torch.float32)
+    for other in (x, tensor(p, 8192)):
+        changed = torch.tensor([0], dtype=torch.int32).cuda()
+        launch(f["delta_equal"], p, 256, x, g, b, c, other, g, b, c, changed)
+        if changed.item() != int(other is not x):
+            raise RuntimeError("Invalid DeltaNet prefix comparison")
+
     chunks = 2 if quick else 128
 
     def matrix(*shape):
@@ -620,6 +665,31 @@ def prefix_ops(f, launch, quick):
         system,
         kb,
         output(chunks, 128, 64, dtype=torch.float32),
+    )
+
+    # A partial last chunk, including a real update between two barriers.
+    # One CTA is sufficient for races. Check all 32 heads and the final
+    # state address for initialization and memory errors.
+    groups = 2 if quick else 5
+    n = 64 * (groups - 1) + 1
+
+    def fp32(*shape):
+        return tensor(32, *shape, dtype=torch.float32)
+
+    launch(
+        f["delta_scan"],
+        1 if quick else 128,
+        128,
+        fp32(groups, 64, 128),
+        fp32(groups, 64, 128),
+        fp32(groups, 128, 64),
+        fp32(groups, 128, 64),
+        fp32(groups, 64, 64),
+        fp32(groups),
+        fp32(128, 128),
+        output(32, 128, 128, dtype=torch.float32),
+        output(n, 32, 128),
+        control=n,
     )
 
 

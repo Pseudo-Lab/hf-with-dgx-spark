@@ -130,6 +130,34 @@ pub unsafe extern "ptx-kernel" fn attend(
     mask: *const u32,
     out: *mut u32,
 ) {
+    compute(query, key, value, mask, out, 0)
+}
+
+/// Run only the suffix. All memory addresses and the final rounding
+/// condition must refer to the original padded length, not the suffix.
+/// SAFETY: start is 128-aligned, strictly below N. The host allocates
+/// output for the full prompt and launches (N-start)/32 x 16 CTAs.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_tail(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+    start: u64,
+) {
+    compute(query, key, value, mask, out, start as u32)
+}
+
+#[inline(always)]
+unsafe fn compute(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+    start: u32,
+) {
     let base: u32;
     asm!("{{.shared .align 16 .b8 scratch[25600];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
     let tid = _thread_idx_x();
@@ -139,8 +167,8 @@ pub unsafe extern "ptx-kernel" fn attend(
     let u = t / 4;
     let m = H as u32 * 16;
     let bx = _block_idx_x();
-    let n = _grid_dim_x() * m;
-    let row0 = bx * m;
+    let n = start + _grid_dim_x() * m;
+    let row0 = start + bx * m;
     let h = _block_idx_y();
     let g = h / 8;
     // Scratch holds 32x128 BF16 probabilities, four maxima and

@@ -21,6 +21,14 @@ def _check(name, device, batch):
             *shape, dtype=torch.bfloat16, device=device, generator=generator
         )
 
+    if name == "delta_equal":
+        from . import delta_prefix
+
+        return delta_prefix.check(device, generator)
+    if name == "common_qsa":
+        from . import anchor
+
+        return anchor.check(device, generator)
     if name in {"attend", "equations", "solve"}:
         from . import prompt
 
@@ -37,10 +45,10 @@ def _check(name, device, batch):
         from . import triangle
 
         return triangle._check(device, samples)
-    if name == "chunk_scan":
+    if name in ("chunk_scan", "rust_scan"):
         from . import chunk_scan
 
-        return chunk_scan.check(device, generator)
+        return chunk_scan.check(device, generator, rust=name == "rust_scan")
     if name == "sdpa":
         from .sdpa import _decode
 

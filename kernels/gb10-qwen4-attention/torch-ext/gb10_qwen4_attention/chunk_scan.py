@@ -2,15 +2,21 @@
 
 Scope is the GB10, contiguous one-request scan, and the checked SGEMM
 order. The forward and inverse decays and both triangular solves are
-untouched. A CTA owns 16 value channels for one head. Every dot product
+untouched. A CTA owns 16 (Triton) or 32 (Rust) value channels for one head. Every dot product
 consumes the original K axis in order, with separate rounded epilogues.
 """
+
+from collections import Counter
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 import torch
 import triton
 import triton.language as tl
 
+from . import membership
 from .checks import qualified
+from .runtime import supported
 
 
 @triton.jit
@@ -67,6 +73,8 @@ def _sweep(Q, K, A, V, G, F, S, Next, Out, tokens, chunks, D: tl.constexpr):
             inter = tl.dot(q, x, inter, input_precision="ieee")
             # Limit live SGEMM fragments to this panel.
             tl.debug_barrier()
+        # Match the signed-zero result of the two K=64 cuBLAS products.
+        zero = tl.full((64, D), 0.0, tl.float32)
         corr = _plus(values, -predicted)
         local = tl.full((64, D), 0.0, tl.float32)
         delta = tl.full((128, D), 0.0, tl.float32)
@@ -82,10 +90,10 @@ def _sweep(Q, K, A, V, G, F, S, Next, Out, tokens, chunks, D: tl.constexpr):
         write = part * 64 + t[:, None]
         tl.store(
             Out + ((b * tokens + write) * 32 + h) * 128 + col[None, :],
-            _plus(inter, local),
+            _plus(inter, _plus(local, zero)),
             mask=write < tokens,
         )
-        state = _plus(state * rate, delta)
+        state = _plus(state * rate, _plus(delta, tl.full((128, D), 0.0, tl.float32)))
     tl.store(Next + idx, state)
 
 
@@ -136,7 +144,72 @@ def eligible(q, k, keys, values, intra, decay, state, tokens):
     )
 
 
-def check(device, gen):
+_active = ContextVar("gb10_rust_scan", default=None)
+
+
+@contextmanager
+def rust_scan(enabled=True):
+    """Opt into CUDA Rust prefill scans in this scope.
+
+    Enter before the first prefill or graph capture. Already captured graphs
+    keep their selected implementation. The returned counter measures host
+    launches (including captures, excluding replays). No activations are kept.
+    """
+    if type(enabled) is not bool:
+        raise TypeError("Pass a boolean to rust_scan")
+    calls = Counter()
+    mark = _active.set(calls if enabled else None)
+    try:
+        yield calls
+    finally:
+        _active.reset(mark)
+
+
+def _aligned(q, k, keys, values, intra, state):
+    return all(t.data_ptr() % 16 == 0 for t in (q, k, keys, values, intra, state))
+
+
+def _run(fn, q, k, keys, values, intra, decay, state, tokens):
+    out = torch.empty((1, tokens, 32, 128), device=q.device, dtype=torch.bfloat16)
+    final = torch.empty_like(state)
+    membership._launch(
+        fn,
+        128,
+        128,
+        q,
+        k,
+        keys,
+        values,
+        intra,
+        decay,
+        state,
+        final,
+        out,
+        control=tokens,
+    )
+    return out, final
+
+
+def dispatch(q, k, keys, values, intra, decay, state, tokens):
+    """Called only after eligible() checks private layouts, types and precision."""
+    calls = _active.get()
+    if calls is not None and (
+        type(tokens) is int
+        and supported(q)
+        and _aligned(q, k, keys, values, intra, state)
+        and qualified("rust_scan", q.device)
+    ):
+        fns = membership._loaded(q.device)
+        if fns is not None:
+            result = _run(
+                fns["delta_scan"], q, k, keys, values, intra, decay, state, tokens
+            )
+            calls["delta_scan"] += 1
+            return result
+    return scan(q, k, keys, values, intra, decay, state, tokens)
+
+
+def check(device, gen, *, rust=False):
     def random(*shape):
         return torch.randn(
             1, 32, *shape, dtype=torch.float32, device=device, generator=gen
@@ -149,8 +222,27 @@ def check(device, gen):
     intra = random(c, 64, 64)
     decay = random(c).sigmoid()
     state = random(128, 128)
+    # Reserve two heads for the SGEMM epilogue. The last product is
+    # -2^-152 (rounds to zero) or -2^-149 (the smallest subnormal).
+    # With signed zero in the previous state, old * 0 + update also
+    # checks the sign of the completed K=64 product.
+    for h, power in ((30, -82), (31, -79)):
+        for x in q, k, keys, values, intra, state, decay:
+            x[:, h].zero_()
+        for x in q, keys, intra:
+            x[:, h, :, :, -1] = 2.0**-70
+        k[:, h, :, -1, :] = 2.0**-70
+        values[:, h, :, -1, :] = -(2.0**power)
+        state[:, h, -1, :] = -(2.0**power)
     tokens = c * 64 - 13
-    actual, final = scan(q, k, keys, values, intra, decay, state, tokens)
+    args = q, k, keys, values, intra, decay, state, tokens
+    if rust:
+        fns = membership._loaded(device)
+        if fns is None:
+            return False
+        actual, final = _run(fns["delta_scan"], *args)
+    else:
+        actual, final = scan(*args)
     out = []
     for i in range(c):
         corr = values[:, :, i] - keys[:, :, i] @ state
