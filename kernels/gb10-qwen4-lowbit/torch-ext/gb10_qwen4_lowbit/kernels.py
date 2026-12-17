@@ -683,6 +683,7 @@ def _jobs(
     n=0,
     MAX_ROWS: tl.constexpr = 8192,
     STRIDE: tl.constexpr = 4096,
+    Original=None,
 ):
     # ceil(total/64) + 255 <= 4351 long tiles at 32768 tokens.
     # Medium tiles are bounded by 3 * 256, other planes by 256.
@@ -704,19 +705,24 @@ def _jobs(
     tl.store(Offsets + experts, tl.cumsum(count, 0))
     tl.store(Sizes + 6, total)
     tl.store(Sizes + 7, longest)
+    # An expert with more than 80 rows uses the sequential kernels
+    # even when compaction leaves only a single active assignment.
+    group = count
+    if Original is not None:
+        group = tl.where(count > 0, tl.load(Original + experts), 0)
     for part in tl.static_range(6):
         if part == 0:
-            active = count == 1
+            active = group == 1
         elif part == 1:
-            active = (count >= 2) & (count <= 16)
+            active = (group >= 2) & (group <= 16)
         elif part == 2:
-            active = (count >= 17) & (count <= 80)
+            active = (group >= 17) & (group <= 80)
         elif part == 3:
-            active = (count >= 17) & (count <= 32)
+            active = (group >= 17) & (group <= 32)
         elif part == 4:
-            active = (count > 80) & (count <= MAX_ROWS)
+            active = (group > 80) & (group <= MAX_ROWS)
         else:
-            active = (count > 32) & (count <= MAX_ROWS)
+            active = (group > 32) & (group <= MAX_ROWS)
         if part < 2:
             length = active.to(tl.int32)
         elif part < 4:

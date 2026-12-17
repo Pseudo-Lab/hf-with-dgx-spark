@@ -176,7 +176,8 @@ def test_tiles_and_words(gb10, same, maximum):
 
 
 @pytest.mark.parametrize("paired,vectorized", [(False, False), (True, True)])
-def test_projection(gb10, paired, vectorized, same):
+@pytest.mark.parametrize("compact", [False, True])
+def test_projection(gb10, paired, vectorized, same, compact):
     reuse = _module(gb10)
     exp = importlib.import_module(gb10.__name__ + ".exponent")
     api = gb10.front
@@ -205,7 +206,7 @@ def test_projection(gb10, paired, vectorized, same):
         if change == 6:
             ids[:, 2] = 14
         with api.active(b, ids[:height, 0][None, :]):
-            call = reuse._Call(signatures, bank, height)
+            call = reuse._Call(signatures, bank, height, compact=compact)
 
             def run(height=height):
                 return api.routed(
@@ -310,3 +311,102 @@ def test_extended_mma(gb10, same, n, k, m):
     active = ~hits[order // 8]
     chosen = gb10.kernels.grouped(x, packed, select, clear=True)
     same(chosen[active], ref[active])
+
+
+@pytest.mark.parametrize(
+    "n", [13, 17, 32, 33, 64, 80, 81, 82, 4096, 8192, 8193, 16385, 32768]
+)
+def test_compacted_routes(gb10, same, n):
+    reuse = _module(gb10)
+    b = _binding(gb10)
+    ids = torch.arange(8, device="cuda").repeat(n, 1)
+    route = gb10.kernels._extended_schedule if n > 8192 else gb10.kernels.schedule
+    order, plan = route(ids)
+    gates = torch.zeros_like(ids, dtype=torch.bfloat16)
+    x = torch.zeros(n, 2048, dtype=torch.bfloat16, device="cuda")
+    stamps = reuse._stamps(b, ids, gates, order, plan)
+    old = reuse._Record(x.clone(), stamps, x)
+    x[-1, 2047] = -0.0
+    hits, work = reuse._compare(b, x, stamps, old)
+    assert work[6:8].tolist() == [1, n - 1]
+    selected, reduced = reuse._compact(b, hits, order, stamps, plan, 1)
+    if n <= 80:
+        same(selected, order)
+        same(reduced[0], plan[0])
+        assert reduced[2] == plan[2]
+    else:
+        same(selected, torch.arange(8, device="cuda") + (n - 1) * 8)
+        same(reduced[0][:8], torch.arange(1, 9, dtype=torch.int32, device="cuda"))
+        assert reduced[2] == [0, 0, 0, 0, 8, 8, 8, 1]
+
+
+@pytest.mark.parametrize("count", [1, 16, 17, 20, 22, 33, 65, 80, 81, 113, 512])
+@pytest.mark.parametrize("delta", [-1, 0, 1])
+def test_compacted_mixed(gb10, same, count, delta):
+    reuse = _module(gb10)
+    b = _binding(gb10)
+    n = 1024
+    # Keep some very small runs live. The first group sees one cold
+    # assignment at an arbitrary sorted position with a changed gate.
+    ids = torch.arange(8, device="cuda").repeat(n, 1)
+    ids[count:, 0] = 8
+    ids[:33, 1] = 9
+    ids[4:69, 2] = 10
+    order, plan = gb10.kernels.schedule(ids, checked=True)
+    gates = torch.ones_like(ids, dtype=torch.bfloat16)
+    x = torch.zeros(n, 2048, dtype=torch.bfloat16, device="cuda")
+    stamps = reuse._stamps(b, ids, gates, order, plan)
+    old = reuse._Record(
+        torch.zeros((n + delta, 2048), device=x.device, dtype=x.dtype), stamps, x
+    )
+    x[0, 1] = 1
+    x[5::23, -3] = -0.0
+    hits, work = reuse._compare(b, x, stamps, old)
+    size = work[6].item()
+    same(work[7 : 7 + size].sort().values.long(), torch.where(~hits)[0])
+    selected, new = reuse._compact(b, hits, order, stamps, plan, size)
+    live = ~hits[order // 8]
+    start = 0
+    for end in plan[0][:11].tolist():
+        if end - start <= 80 and live[start:end].any():
+            live[start:end] = True
+        start = end
+    same(selected, order[live])
+    counts = torch.histc(ids.flatten()[selected].int(), bins=256, min=0, max=255)
+    same(new[0], counts.cumsum(0, dtype=torch.int32))
+    assert new[2][6] == len(selected)
+
+
+@pytest.mark.parametrize(
+    "n,m,changes,skip",
+    [
+        (8192, 8192, 0, False),
+        (8192, 8192, 1, False),
+        (8192, 8192, 32, False),
+        (8192, 8192, 33, True),
+        (8192, 8185, 0, False),
+        (8192, 8127, 0, True),
+        (512, 512, 1, True),
+        (512, 512, 0, False),
+    ],
+)
+def test_reject_only_prefix(kernel, n, m, changes, skip, monkeypatch):
+    reuse = _module(kernel)
+    api = kernel.front
+    session = object.__new__(reuse._Session)
+    session.compact = True
+    session.ids = torch.zeros(1, n, dtype=torch.int64)
+    session.bank = [None]
+    session.counts = []
+    session.experts = []
+    session.size = 128
+    ids = torch.zeros(1, m, dtype=torch.int64)
+    if changes:
+        ids[:, -changes:] = 1
+    monkeypatch.setattr(torch.cuda, "is_current_stream_capturing", lambda: False)
+    with api.active(object(), ids), session.prefill(ids, None, None):
+        call = api._ROW_CACHE.get()
+        assert (call is None) == skip
+        if call is not None:
+            call.layers = 40
+    assert session.counts[-1].bypassed is skip

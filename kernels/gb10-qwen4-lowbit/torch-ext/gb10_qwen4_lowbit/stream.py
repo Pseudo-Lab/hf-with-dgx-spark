@@ -339,16 +339,18 @@ class Stream(Decoder):
         pg._validate_owner(self)
         self._prefill_graphs.clear()
 
-    def reuse_expert_rows(self):
+    def reuse_expert_rows(self, *, compact=True):
         """Reuse exact per-layer expert rows across related serial prompts.
 
         One trusted caller, one immutable model. The first prefill is
         retained for this scope only. Each request (13..32768 input tokens)
-        still builds its own attention cache. Yields per-request counts.
+        still builds its own attention cache. Compact only missed rows
+        in large experts. Set compact=False for the original whole-tile
+        control. Yields per-request counts.
         """
         from . import reuse
 
-        return reuse.scope(self)
+        return reuse.scope(self, compact=compact)
 
     def _front(self, ids, *, cache=None, deferred=None):
         with front.active(self.front, ids, deferred=deferred):

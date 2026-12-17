@@ -120,6 +120,8 @@ EXPECTED = {
         "expert_stamps": 5,
         "expert_equal": 7,
         "expert_filter": 7,
+        "expert_rank_rows": 5,
+        "expert_remap": 5,
         "token_sizes": 2,
         "token_pack": 5,
         "token_rows": 7,

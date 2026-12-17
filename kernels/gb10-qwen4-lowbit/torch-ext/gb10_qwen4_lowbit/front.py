@@ -223,6 +223,8 @@ def _functions(context, index):
             "expert_stamps",
             "expert_equal",
             "expert_filter",
+            "expert_rank_rows",
+            "expert_remap",
             *_GROUP_WARPS,
             *exponent.NAMES,
             *qkv.NAMES,
@@ -658,8 +660,15 @@ def routed(x, ids, weights, up, down, act):
             idx, plan = kernels.schedule(ids)
 
         def apply(x, w):
-            if memo is not None and memo.bank:
-                return kernels.grouped(x, w, plan, clear=True)
+            if memo is not None:
+                if memo.compact and memo.n > 8192:
+                    # No sparse evaluation was requested for this layer.
+                    # Preserve the ordinary full long-prompt policy.
+                    return torch.nn.functional.grouped_mm(
+                        x, kernels.unpack(w).transpose(1, 2), offs=plan[0]
+                    )
+                if memo.bank and not memo.compact:
+                    return kernels.grouped(x, w, plan, clear=True)
             return kernels.grouped(x, w, plan)
 
     sorted_inputs, inverse = _fanout(binding, x, idx)

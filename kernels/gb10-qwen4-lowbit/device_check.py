@@ -65,6 +65,14 @@ def reuse_cases(low, context, index):
     for k, size in enumerate(selected[2][:6]):
         assert selected[1][k][:size].ge(0).all().item()
 
+    hits, work = api._compare(b, x, now, old)
+    misses = work[6].item()
+    patched, compact = api._compact(b, hits, order, now, plan, misses)
+    cold = ~hits[order // 8]
+    expected = order[cold]
+    assert torch.isin(expected, patched).all().item()
+    assert compact[2][6] == patched.numel()
+
     # One upper-half tile at the very end of the 32K route set.
     length = 32768
     offsets = torch.arange(1, 9, device="cuda", dtype=torch.int32) * length

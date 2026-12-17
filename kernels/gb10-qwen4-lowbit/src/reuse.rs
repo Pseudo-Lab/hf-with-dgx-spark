@@ -11,11 +11,11 @@ use super::{ld, vector};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn any(bit: bool) -> bool {
+unsafe fn ballot(bit: bool) -> u32 {
     let v: u32;
     asm!("{{.reg .pred p; setp.ne.u32 p,{x},0; vote.sync.ballot.b32 {v},p,0xffffffff;}}",
          x=in(reg32)bit as u32,v=out(reg32)v,options(nomem,nostack));
-    v != 0
+    v
 }
 #[inline(always)]
 unsafe fn increment(ptr: *mut u32) -> u32 {
@@ -97,12 +97,15 @@ pub unsafe extern "ptx-kernel" fn expert_equal(
                 diff |= a[j] ^ b[j];
             }
         }
-        hit = !any(diff != 0);
+        hit = ballot(diff != 0) == 0;
     }
     if lane == 0 {
         *hits.add(row as usize) = hit as u8;
-        if hit {
-            increment(counts.add(6));
+        if !hit {
+            // Counts[7..] has one private slot per input row. Neither
+            // projection nor reduction depends on this list's order.
+            let i = increment(counts.add(6));
+            *counts.add((7 + i) as usize) = row;
         }
     }
 }
@@ -145,8 +148,87 @@ pub unsafe extern "ptx-kernel" fn expert_filter(
             live |= ld(hits, row) == 0;
         }
     }
-    if any(live) && lane == 0 {
+    if ballot(live) != 0 && lane == 0 {
         let dest = increment(counts.add(kind as usize));
         *kept.add(dest as usize) = job;
     }
+}
+
+// The rank of each selected route must be stable for counts 1..80,
+// since the reduction can depend on its position. Keep all such rows
+// if any of them is a miss. Above 80 both projections use sequential
+// MMA, and their launch family stays fixed even for a single miss.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn expert_rank_rows(
+    offsets: *const u32,
+    order: *const u64,
+    hits: *const u8,
+    positions: *mut u32,
+    counts: *mut u32,
+) {
+    let e = _block_idx_x();
+    let lane = _thread_idx_x();
+    let first = if e == 0 { 0 } else { ld(offsets, e - 1) };
+    let n = ld(offsets, e) - first;
+    let mut selected = 0u32;
+    let mut start = 0u32;
+    while start < n {
+        let i = start + lane;
+        let mut live = false;
+        if i < n {
+            let row = ld(order, first + i) as u32 / 8;
+            live = ld(hits, row) == 0;
+        }
+        let v = ballot(live);
+        if n > 80 && i < n {
+            let rank = selected + (v & ((1u32 << lane) - 1)).count_ones();
+            *positions.add((first + i) as usize) = if live { rank } else { u32::MAX };
+        }
+        selected += v.count_ones();
+        start += 32;
+    }
+    if n <= 80 {
+        if selected != 0 {
+            selected = n;
+        }
+        for i in [lane, lane + 32, lane + 64] {
+            if i < n {
+                *positions.add((first + i) as usize) = if selected != 0 { i } else { u32::MAX };
+            }
+        }
+    }
+    if lane == 0 {
+        *counts.add(e as usize) = selected;
+        *counts.add(256 + e as usize) = n;
+    }
+}
+
+// Each retained sorted position has its own destination. The jobs
+// and inclusive ends here come from the private compacted plan.
+// Stamps hold a checked 8-bit expert ID in their lowest byte.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn expert_remap(
+    order: *const u64,
+    stamps: *const u64,
+    positions: *const u32,
+    offsets: *const u32,
+    packed: *mut u64,
+) {
+    let lane = _thread_idx_x();
+    if lane >= 8 {
+        return;
+    }
+    let sorted = _block_idx_x() * 8 + lane;
+    let position = ld(positions, sorted);
+    if position == u32::MAX {
+        return;
+    }
+    let slot = ld(order, sorted);
+    let label = ld(stamps, slot as u32) as u32 & 255;
+    let base = if label == 0 {
+        0
+    } else {
+        ld(offsets, label - 1)
+    };
+    *packed.add((base + position) as usize) = slot;
 }
