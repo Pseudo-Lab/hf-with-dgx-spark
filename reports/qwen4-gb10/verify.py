@@ -274,6 +274,8 @@ CHECKS = (
     (LOWBIT, "mixer_panel_check.py", "--git", "--int8"),
     (LOWBIT, "int8_panel_check.py", "--git", "--packed-mixer"),
     (LOWBIT, "packed_warp_check.py", "--git"),
+    (LOWBIT, "bloomery_cross.py", "--git"),
+    (LOWBIT, "paired_axes.py", "--git"),
 )
 
 
