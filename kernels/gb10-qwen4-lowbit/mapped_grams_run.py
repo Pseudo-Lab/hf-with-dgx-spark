@@ -40,16 +40,16 @@ def memory():
 
 
 @torch.inference_mode()
-def run(a):
+def run(a, *, spec=check):
     r.setup()
     path = a.folder / f"{a.slot}.json"
     pending = path.with_suffix(".pending")
     ev.check(not pending.exists() and not path.exists(), "Choose a fresh output")
-    refs = check.control(a)
-    d = r.environment([retrieval_check.source(k) for k in sorted(check.SOURCES)])
+    refs = spec.control(a)
+    d = r.environment([retrieval_check.source(k) for k in sorted(spec.SOURCES)])
     d.update(
         slot=a.slot,
-        options=check.options(a.slot),
+        options=spec.options(a.slot),
         native=ev.fingerprint(refs[1]),
         packed=ev.fingerprint(refs[2]),
         settings=check.old.scan.rows.settings(check.old.PROFILE),
@@ -122,7 +122,7 @@ def run(a):
         )
         d.update(mapped_bytes=0, address_bytes=0)
     d["verified"] = ev.fingerprint(d)
-    print(check.audit(d, a.slot, refs, True), flush=True)
+    print(spec.audit(d, a.slot, refs, True), flush=True)
     r.save(pending, d)
     pending.rename(path)
     print("verified", a.slot, flush=True)

@@ -135,7 +135,13 @@ def load_microscale(root, *, bits=4, lookup=True, rust_table=True):
 
 
 def load_lossless(
-    root, *, dense="all", rust_pack=False, direct_read=None, mapped_grams=False
+    root,
+    *,
+    dense="all",
+    rust_pack=False,
+    direct_read=None,
+    mapped_grams=False,
+    mapped_pack=False,
 ):
     """Preserve BF16 bits in experts, PLE and selected projections.
 
@@ -144,7 +150,12 @@ def load_lossless(
     through its own pinned host buffer, skipping the extra CPU clone.
     mapped_grams keeps the original BF16 n-gram files mapped for the life
     of a GB10 worker. The checkpoint must remain immutable until exit.
+    mapped_pack implies rust_pack and streams experts from immutable files
+    through GB10 page tables during import. direct_read then applies only
+    to the other tensors.
     """
+    if type(mapped_pack) is not bool:
+        raise ValueError("Use a boolean mapped_pack")
     if type(mapped_grams) is not bool:
         raise ValueError("Use a boolean mapped_grams")
     if type(rust_pack) is not bool or (
@@ -161,9 +172,10 @@ def load_lossless(
         group=128,
         dense=dense,
         exact=True,
-        rust_pack=rust_pack,
+        rust_pack=rust_pack or mapped_pack,
         direct_read=direct_read,
         map_grams=mapped_grams,
+        map_pack=mapped_pack,
     )
 
 
@@ -245,6 +257,7 @@ def _load(
     rust_pack=False,
     direct_read=None,
     map_grams=False,
+    map_pack=False,
     weighted=False,
     coupled=False,
     trellis=False,
@@ -380,7 +393,13 @@ def _load(
         dense,
         linear.prepare(model, dense, device, exact=exact, rust_pack=rust_pack),
     )
-    for i, pair in enumerate(plan):
+    if map_pack:
+        from . import mapped_pack
+
+        if map_pack is not True or not exact or not rust_pack:
+            raise ValueError("Mapped pack requires the lossless encoder")
+        mapped_pack.install(reader, PREFIX, layers, device)
+    for i, pair in enumerate(() if map_pack else plan):
         matrices = []
         if weighted and (not micro or 3 in pair):
             incoming = moments.incoming(layers[i].mlp_hyper_connection.hc_norm.weight)

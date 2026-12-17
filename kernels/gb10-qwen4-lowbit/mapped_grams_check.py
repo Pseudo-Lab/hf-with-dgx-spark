@@ -52,13 +52,17 @@ def memory(x):
 
 
 def audit(d, i, refs, git):
+    return validate(d, i, refs, git, options(i), SOURCES)
+
+
+def validate(d, i, refs, git, expected, sources):
     source, native, packed = refs
-    retrieval_check.provenance(d, source, SOURCES, git, builds=search_check.BUILDS)
-    mapped = ORDER[i] == "B"
+    retrieval_check.provenance(d, source, sources, git, builds=search_check.BUILDS)
+    mapped = expected["mapped_grams"]
     ev.check(
         type(d["slot"]) is int
         and d["slot"] == i
-        and d["options"] == options(i)
+        and d["options"] == expected
         and d["options"]["mapped_grams"] is mapped
         and d["options"]["rust_pack"] is True
         and d["settings"] == old.scan.rows.settings(old.PROFILE)

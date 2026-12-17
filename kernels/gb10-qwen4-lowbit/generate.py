@@ -39,7 +39,8 @@ def prepare(api, a):
     rust_pack = getattr(a, "rust_pack", False)
     direct_read = getattr(a, "direct_read", None)
     mapped = getattr(a, "mapped_grams", False)
-    if rust_pack or direct_read is not None or mapped:
+    from_file = getattr(a, "mapped_pack", False)
+    if rust_pack or direct_read is not None or mapped or from_file:
         if a.cached or a.profile != "lossless-plus":
             raise ValueError(
                 "Lossless import options require the lossless-plus profile"
@@ -47,8 +48,9 @@ def prepare(api, a):
         return api.load_lossless(
             a.root,
             dense="extended",
-            rust_pack=rust_pack,
+            rust_pack=rust_pack or from_file,
             direct_read=direct_read,
+            **({"mapped_pack": True} if from_file else {}),
             **({"mapped_grams": True} if mapped else {}),
         )
     if a.cached:
@@ -978,6 +980,11 @@ def main():
         help="Use the CUDA Rust BF16 encoder while loading lossless-plus",
     )
     parser.add_argument(
+        "--mapped-pack",
+        action="store_true",
+        help="Pack BF16 experts directly from immutable files on GB10 (implies --rust-pack)",
+    )
+    parser.add_argument(
         "--mapped-grams",
         action="store_true",
         help="Fetch BF16 n-gram rows from an immutable checkpoint via GB10 page tables. Use one checkpoint per worker.",
@@ -1226,11 +1233,12 @@ def main():
         parser.error(
             "--sparse-tail requires --reuse-prefix --pipelined-qsa --sparse-values"
         )
+    args.rust_pack = args.rust_pack or args.mapped_pack
     if (args.rust_pack or args.direct_read or args.mapped_grams) and (
         args.cached or args.profile != "lossless-plus"
     ):
         parser.error(
-            "--rust-pack, --direct-read and --mapped-grams require --profile lossless-plus"
+            "--rust-pack, --direct-read, --mapped-pack and --mapped-grams require --profile lossless-plus"
         )
     if args.mtp == "int8-7":
         if (
@@ -1542,6 +1550,8 @@ def main():
                     row["direct_read"] = args.direct_read
                 if args.mapped_grams:
                     row["mapped_grams"] = True
+                if args.mapped_pack:
+                    row["mapped_pack"] = True
                 if enabled:
                     row["prefill_dispatch"] = _prefill_dispatch(enabled, before)
                     row["capacity"] = runner.capacity

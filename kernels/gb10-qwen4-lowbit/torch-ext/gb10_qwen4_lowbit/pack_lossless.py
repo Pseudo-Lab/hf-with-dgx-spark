@@ -22,7 +22,7 @@ def binding(device):
     return front._functions(int(ctx), device.index)[1]
 
 
-def _validate(x, low, high, tags, prior):
+def _validate(x, low, high, tags, prior, *, mapped=False):
     n = x.numel()
     blocks = n // 128
     if not (
@@ -30,8 +30,9 @@ def _validate(x, low, high, tags, prior):
         and n % 128 == 0
         and type(prior) is int
         and 0 <= prior <= 2**31 - 1 - blocks
-        and x.device.type == "cuda"
-        and x.device.index == torch.cuda.current_device()
+        and low.device.type == "cuda"
+        and low.device.index == torch.cuda.current_device()
+        and (x.device.type == "cpu" if mapped else x.device == low.device)
         and not torch.cuda.is_current_stream_capturing()
     ):
         raise ValueError("Invalid lossless segment, side offset or device")
@@ -44,7 +45,7 @@ def _validate(x, low, high, tags, prior):
     ):
         if not (
             t.layout == torch.strided
-            and t.device == x.device
+            and t.device == (x.device if t is x else low.device)
             and t.dtype == dtype
             and t.numel() == length
             and t.is_contiguous()
@@ -61,6 +62,10 @@ def _validate(x, low, high, tags, prior):
 
 def write(x, low, high, tags, prior, functions):
     blocks = _validate(x, low, high, tags, prior)
+    return _emit(x, low, high, tags, prior, functions, blocks)
+
+
+def _emit(x, low, high, tags, prior, functions, blocks):
     grid = (blocks + 3) // 4
     flags = tags.new_empty(blocks)
     front._launch(
