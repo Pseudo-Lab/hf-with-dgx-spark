@@ -87,3 +87,27 @@ python3 -BES kernels/gb10-qwen4-lowbit/long_answers_check.py --git
 ```bash
 python3 -BES kernels/gb10-qwen4-lowbit/long_cli_check.py --git
 ```
+
+## 같은 세션에서 다시 입력한 표
+
+[다섯 요청의 출력 해시와 재사용 수](gb10-01/long-answers/session.json) · [실행 방법](../../kernels/gb10-qwen4-lowbit/README.md#한-사용자의-수정-요청에서-앞부분-다시-쓰기)
+
+한 프로세스에서 `--rust-32k --mapped-grams --reuse-prefix`를 함께 켜고 요청 다섯 개를 순서대로 보냈다. 긴 입력 처리와 중간 상태 보관에 드는 메모리를 고려해 [파일에서 행을 읽는 방식](mapped-grams.md)을 사용했다. 앞의 시간 측정과 조건이 다르며 여기서는 CLI 동작을 확인한다. 모든 요청에서 답변을 새로 생성한다.
+
+| 순서 | 입력 | 확인한 ID | 재사용한 전문가 행 | 어텐션 행 | DeltaNet 행 | DeltaNet 상태 |
+|---:|---|---:|---:|---:|---:|---|
+| 1 | 8,195 표 | 512 | 0 | 0 | 0 | 30개 층 저장 |
+| 2 | 8,195 설명 | 256 | 0 | 0 | 7,872 | 1개 층 일치 |
+| 3 | 8,195 표 반복 | 512 | 327,800 | 81,950 | 236,160 | 30개 층 일치 |
+| 4 | 4,093 표 | 512 | 0 | 0 | 0 | 짧아서 건너뜀 |
+| 5 | 2,045 표 | 512 | 0 | 0 | 0 | 짧아서 건너뜀 |
+
+**대조할 수 있는 2,304개 ID가 원본과 일치했다.** 모든 요청에 512토큰 상한을 적용했지만 설명문의 원본은 256토큰까지만 있어 해당 구간만 검사했다. 다섯 건의 CLI 출력은 전체 로짓 및 종료 캐시 대조에 포함하지 않았다. 그 대조는 [별도 편집 실험](compact-delta.md)에서 수행했다.
+
+행은 층별 합계다. 세 번째 요청에서 희소 어텐션이 다시 실행된 횟수는 0회였다. DeltaNet은 층당 7,872행을 다시 쓰고 나머지 부분을 계산했다. 첫 요청에서만 앞부분과 뒷부분을 나눠 스캔과 준비를 각각 60회 호출했고 이후에는 각각 30회였다.
+
+전체 보관량은 8.175GiB였다. DeltaNet 4.207GiB, 전문가 2.521GiB, 희소 어텐션 1.448GiB다. [6GiB 한도](compact-delta.md)는 첫 항목에만 적용했다. 이 값에는 모델 가중치와 기본 캐시, 임시 작업 공간이 들어 있지 않다. [사용한 디코더 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/bec2311f0a87a48a4368de8f78029f04a9e2cf63/kernels/gb10-qwen4-lowbit)와 호출 설정을 아래 명령으로 대조할 수 있다.
+
+```bash
+python3 -BES kernels/gb10-qwen4-lowbit/long_session_check.py --git
+```

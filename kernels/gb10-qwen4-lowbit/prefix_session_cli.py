@@ -75,16 +75,18 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("--git", action="store_true")
+    p.add_argument("--mapped-grams", action="store_true")
     a = p.parse_args()
     a.records, a.ranked = ev.OUT, audit.old.OUT
     _, controls = audit.control(a)
     command = [
         sys.executable,
         "-B",
-        str(Path(__file__).with_name("generate.py")),
+        str(Path(audit.__file__).with_name("generate.py")),
         str(a.root),
         "--rust-32k",
         "--reuse-prefix",
+        *(["--mapped-grams"] if a.mapped_grams else []),
         "--max-new-tokens",
         "512",
         "--jsonl",
@@ -92,7 +94,11 @@ def main():
     ]
     raw = subprocess.check_output(command, encoding="utf-8")
     rows = [json.loads(line) for line in raw.splitlines()]
-    for record in verify(controls, rows):
+    for record, row in zip(verify(controls, rows), rows, strict=True):
+        if a.mapped_grams:
+            ev.check(row["mapped_grams"] is True, "Missing mapped n-grams")
+            record["mapped_grams"] = True
+            record["dispatch"] = row["prefill_dispatch"]
         print(json.dumps(record, sort_keys=True))
 
 

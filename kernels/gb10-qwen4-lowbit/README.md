@@ -361,3 +361,31 @@ python generate.py "$CKPT" --rust-32k --max-new-tokens 512 --jsonl "$prompt"
 - 같은 설정을 직접 지정하려면 `--profile lossless-plus --capacity 32768 --rust-pack --rust-mtp7 --rust-attn-proj --rust-screen --expert-tile 32 --attn-tile 32 --rust-mixer --suffix-127 --rust-scan --fused-delta-prepare --fused-residual --pipelined-qsa --sparse-values`를 씁니다. 기본 파일 읽기 방식은 유지합니다.
 - JSONL의 `prefill_dispatch`는 이번 요청에서 Python이 관찰한 호출 수입니다. 위 입력에서는 스캔과 청크 준비 각 30회, 희소 어텐션 10회, 잔차 합산 및 소비 각 79회입니다. 첫 사전 검사와 그래프 준비는 구분해서 보세요. 이미 캡처된 그래프를 재생하면 Python을 지나지 않습니다. 이 값은 장치에서 발생한 모든 명령의 수를 뜻하지 않습니다.
 - [CLI 검사](long_answers_cli.py)는 동일한 디코더로 표 네 개를 요청합니다. `python -BES long_answers_cli.py "$CKPT" --git`으로 설정과 요청별 호출 수, 생성 ID 해시, 종료 여부를 먼저 기록한 Transformers 원본과 비교합니다. 소스 이력이 없으면 `--git`을 뺍니다. 이 과정은 전체 GPU 추론을 수행합니다. 저장된 FP32 로짓과 캐시까지 검사하려면 [별도 실험](long_answers_check.py)을 사용하세요.
+
+## 큰 n-gram 표를 파일에서 조회하기
+
+`--mapped-grams`는 `--profile lossless-plus`에서 원본 BF16 표를 파일에 둡니다. GB10에서 CPU와 CUDA 장치가 프로세스의 주소 공간을 공유할 때 쓸 수 있습니다. Linux의 `/proc/self/maps`, 0.8.0에서 확인한 safetensors 파일 매핑, CUDA의 호스트 페이지 테이블 접근을 확인하세요. 아래 명령은 로컬 체크포인트와 위에서 빌드한 패키지 네 개를 씁니다.
+
+```bash
+python generate.py "$CKPT" --rust-32k --mapped-grams --max-new-tokens 16 --jsonl "서울의 계절을 설명해 줘."
+```
+
+- 프로그램을 닫기 전에 파일을 지우거나 수정하거나 줄이지 마세요. 한 프로세스에서 한 체크포인트를 엽니다. 다른 체크포인트를 열 때는 새 프로세스를 사용하세요. CUDA 그래프가 참조할 수 있어 파일 매핑과 포인터 배열은 실행이 끝날 때까지 유지합니다.
+- 모델 로딩과 CUDA 할당량을 줄이지만, 필요한 행이 저장장치에만 있으면 첫 요청은 더 느릴 수 있습니다. 운영체제 파일 캐시에 남아 있는 바이트도 시스템 메모리를 차지합니다. 디스크 용량은 줄지 않습니다.
+- [24개 요청의 로짓과 메모리 비교](../../reports/qwen4-gb10/mapped-grams.md)와 [DeltaNet 상태를 무손실로 보관한 6GiB·22GiB 편집 실험](../../reports/qwen4-gb10/compact-delta.md)을 참고하세요. 파일 매핑은 상태 보관 옵션과 함께 쓸 수도 있습니다.
+
+## 한 사용자의 수정 요청에서 앞부분 다시 쓰기
+
+`--reuse-prefix`는 한 번 실행한 프로세스에서 같은 세션의 입력을 순서대로 처리할 때 씁니다. 첫 입력의 중간 상태를 보관하고 다음 입력에서 연산에 필요한 값이 같은 부분만 재사용합니다. 새 답변은 매번 생성합니다. 요청 간에 최종 답변이나 생성 KV 캐시를 공유하지 않습니다.
+
+```bash
+table=$(python -BES -c 'import ranked_inputs as r; print(r.prompt(16384,"table"))')
+explain=$(python -BES -c 'import ranked_inputs as r; print(r.prompt(16384,"explain"))')
+python generate.py "$CKPT" --rust-32k --mapped-grams --reuse-prefix \
+    --max-new-tokens 512 --jsonl "$table" "$explain" "$table"
+```
+
+- 자신이 신뢰하는 같은 세션의 입력을 두 개 이상 제공합니다. 배치 크기 1의 스트림 실행에서 쓰며 프리필 그래프를 함께 켜지 않습니다. 입력 길이는 각각 최소 13토큰이고 생성 토큰을 포함해 디코더 용량에 들어가야 합니다.
+- `--delta-prefix-mib`의 기본값은 6144입니다. 0을 주면 DeltaNet 보관만 끕니다. 전문가와 희소 어텐션이 보관하는 양은 이 상한에 포함되지 않습니다. `prefix_reuse.stored_bytes`의 세 값을 함께 확인하세요.
+- JSONL의 `expert_rows`, `qsa_rows`, `delta_rows`는 여러 층에서 사용한 행 수를 합친 값입니다. 원문 자체의 토큰 수와 다릅니다. 입력이 짧아지거나 패딩 조건이 달라져 재사용하지 못한 경우도 출력합니다.
+- `python -BES prefix_session_cli.py "$CKPT" --git --mapped-grams`로 [실제 표와 설명 다섯 건](../../reports/qwen4-gb10/long-answers.md#같은-세션에서-다시-입력한-표)을 검증합니다. 전체 이력이 없는 체크아웃에서는 `--git`을 뺍니다.

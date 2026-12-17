@@ -334,6 +334,9 @@ CHECKS = (
     (LOWBIT, "gpuwerk_mtp.py", None),
     (LOWBIT, "long_answers_check.py", "--git"),
     (LOWBIT, "long_cli_check.py", "--git"),
+    (LOWBIT, "long_session_check.py", "--git"),
+    (LOWBIT, "mapped_grams_check.py", "--git"),
+    (LOWBIT, "compact_delta_check.py", "--git"),
 )
 
 

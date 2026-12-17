@@ -1,0 +1,85 @@
+"""Verify the five CLI requests from archived digests without loading Qwen."""
+
+import argparse
+import re
+
+import long_answers_check as audit
+import prefix_session_cli as cli
+import summarize
+from long_answers_check import ev, text
+
+
+def validate(record, controls, git):
+    rev = record["revision"]
+    ev.check(
+        re.fullmatch("[0-9a-f]{40}", rev)
+        and record["model"] == ev.REVISION
+        and record["options"]
+        == [
+            "--rust-32k",
+            "--reuse-prefix",
+            "--mapped-grams",
+            "--max-new-tokens",
+            "512",
+            "--jsonl",
+        ],
+        "Wrong checkpoint or flags",
+    )
+    sources = record["sources"]
+    ev.check(set(sources) == {"generate.py", "prefix_session.py"}, "Missing source")
+    for name, digest in sources.items():
+        ev.sha(digest)
+        if git:
+            ev.check(
+                summarize.historical(rev, ev.HERE / name) == digest,
+                "Changed session source",
+            )
+    anchor = text.LENGTH[16384]
+    p = (anchor - 320) // 64 * 64
+    retained = {"experts": 2706382360, "qsa": 1555174400, "delta": 4516811800}
+    # First save, a different task, a full repeat and two shorter prompts.
+    actions = [
+        {"save": 30},
+        {"hit": 1, "changed": 29},
+        {"hit": 30},
+        {"short": 30},
+        {"short": 30},
+    ]
+    for i, (key, row) in enumerate(zip(cli.ORDER, record["requests"], strict=True)):
+        ref = audit.outputs(controls, key)
+        ev.check(
+            row["key"] == key
+            and row["verified_ids"] == ref["tokens"]
+            and row["output"] == ref["output"]
+            and row["mapped_grams"] is True,
+            "Wrong CLI output or n-gram mapping",
+        )
+        hit = row["reuse"]
+        ev.check(
+            hit["request"] == i + 1
+            and hit["stored_bytes"] == retained
+            and hit["delta_actions"] == actions[i]
+            and hit["delta_rows"] == actions[i].get("hit", 0) * p
+            and hit["expert_bypassed"] is (i not in (0, 2))
+            and hit["qsa_rows"] == (anchor * 10 if i == 2 else 0)
+            and hit["expert_rows"] == (anchor * 40 if i == 2 else 0),
+            "Wrong layers, bytes, repeat or bypass",
+        )
+        calls = audit.expected(key, "B")
+        if i == 0:
+            calls["scan"] = {"delta_scan": 60}
+            calls["fusion"] = {"fused_delta_prepare": 60}
+        if i == 2:
+            calls["qsa"] = {}
+        ev.check(row["dispatch"] == calls, "Changed prefill calls")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    audit.args(p)
+    p.add_argument("--git", action="store_true")
+    a = p.parse_args()
+    _, controls = audit.control(a)
+    record = ev.read(a.folder / "session.json")
+    validate(record, controls, a.git)
+    print("Compared IDs", sum(r["verified_ids"] for r in record["requests"]))
