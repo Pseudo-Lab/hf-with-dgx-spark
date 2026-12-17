@@ -117,6 +117,13 @@ EXPECTED = {
         "trellis_pos": 13,
         "trellis_neg": 13,
         "trellis_search": 5,
+        "token_sizes": 2,
+        "token_pack": 5,
+        "token_rows": 7,
+        "ple_sizes": 2,
+        "ple_pack": 4,
+        "ple_scales": 4,
+        "ple_rows": 9,
         "p4_restore": 3,
         **{
             f"{fmt}_tiles_{part}": 8
@@ -246,6 +253,12 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     "Expected the row count in the single-position shortlist",
+                )
+                continue
+            if (name, i) in (("token_rows", 6), ("ple_rows", 8)):
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    f"Expected a row bound for {name}",
                 )
                 continue
             if name == "compact_tiles" and i == 2:

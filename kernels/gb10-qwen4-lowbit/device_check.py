@@ -23,6 +23,26 @@ def output(*shape, dtype=torch.bfloat16):
     return torch.empty(shape, device="cuda", dtype=dtype)
 
 
+@torch.inference_mode()
+def embedding_cases(low):
+    api = importlib.import_module(low.__name__ + ".embeddings")
+    x = tensor(8, 2048)
+    x[1].zero_()
+    x[3].fill_(2**-7)
+    tokens = api._Tokens(x)
+    classic = low.trellis.Table(1536, 3, x.device)
+    classic.weight.fill_(47)
+    classic.high.fill_(113)
+    classic.scale.zero_()
+    classic.scale[10:530].fill_(0.2)
+    classic.scale[1024:].fill_(-0.2)
+    grams = api._Grams(classic)
+    grams._scales()
+    ids = torch.tensor([-1, 0, 1, 3, 7, 8, 513, 529, 1023, 1535, 1536], device=x.device)
+    tokens(ids)
+    grams(ids)
+
+
 def binary_cases(binary, context, index, launch):
     f = binary._functions(context, index)[1]
     x = tensor(8, 2048)
@@ -897,6 +917,7 @@ def main():
     routing(low.front, context, index, low.front._launch)
     prompt_lists(low)
     print("routing complete", flush=True)
+    embedding_cases(low)
     exponent_cases(low, context, index)
     print("exponents complete", flush=True)
     projections(low, context, index)
