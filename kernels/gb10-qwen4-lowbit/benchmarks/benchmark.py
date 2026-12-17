@@ -927,3 +927,61 @@ class EmbeddingRows(Benchmark):
     )
     verify_token8 = verify_token128 = verify_token2048 = verify_token1
     verify_gram1 = verify_gram8 = verify_gram128 = verify_gram2048 = verify_token1
+
+
+class InjectAndNormalize(Benchmark):
+    """Two BF16 outputs. Check both in setup, return the normalized tensor for timing."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 5392
+
+    @torch.inference_mode()
+    def _setup(self, n):
+        self.params = {"tokens": n, "groups": 4, "width": 2048}
+
+        def sample(*shape):
+            return torch.randn(shape, dtype=torch.bfloat16, device=self.device)
+
+        self.x, self.y, self.f = sample(1, n, 8192), sample(1, n, 2048), sample(1, n, 4)
+        self.weight = sample(8192)
+        self.x[:, 0].fill_(-0.0)
+        self.y[:, 0].fill_(-0.0)
+        self.x[:, 1].mul_(2.0**-127)
+        self.y[:, 1].mul_(2.0**-130)
+        self.weight[::23].fill_(-1)
+        self.binding = self.kernel.front.qualify(self.x.device)
+        if self.binding is None:
+            raise RuntimeError("Expected the qualified GB10 prefill package")
+        self.ops = self.kernel.front.residual_norm
+        self.benchmark_prompt()
+        ref = self.verify_prompt()
+        _check_projection(self.joined, self.reference_joined)
+        _check_projection(self.out, ref)
+
+    def setup_prompt(self):
+        self._setup(256)
+
+    def setup_partial(self):
+        self._setup(1025)
+
+    def setup_long(self):
+        self._setup(8192)
+
+    @torch.inference_mode()
+    def benchmark_prompt(self):
+        self.joined, self.out = self.ops._run(
+            self.binding, self.x, self.y, self.f, self.weight
+        )
+
+    @torch.inference_mode()
+    def verify_prompt(self):
+        self.reference_joined = self.x + (
+            self.y.unsqueeze(-2) * self.f.unsqueeze(-1)
+        ).flatten(-2)
+        x = self.reference_joined.float().unflatten(-1, (4, 2048))
+        y = x * torch.rsqrt(x.square().mean(-1, keepdim=True) + 1e-6)
+        return (y.flatten(-2) * (1.0 + self.weight.float())).bfloat16()
+
+    benchmark_partial = benchmark_long = benchmark_prompt
+    verify_partial = verify_long = verify_prompt

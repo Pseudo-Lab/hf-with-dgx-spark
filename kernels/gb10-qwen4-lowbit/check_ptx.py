@@ -106,6 +106,7 @@ EXPECTED = {
         "delta_ab": 4,
         "ple_grams": 5,
         "ple_residual": 6,
+        "residual_norm": 6,
         "ph_restore": 8,
         "pw_restore": 8,
         "w2_up": 9,

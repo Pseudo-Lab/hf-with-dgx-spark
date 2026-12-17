@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "InjectAndNormalize": "prompt partial long",
     "EmbeddingRows": "token1 token8 token128 token2048 gram1 gram8 gram128 gram2048 gram_edge token_edge",
     "AttentionProjection": (
         "joint3 joint7 joint16 query3 output1 output8 "
@@ -74,6 +75,19 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "InjectAndNormalize":
+        # Corrupt both outputs, then change inputs without moving the buffers.
+        with torch.inference_mode():
+            item.y.neg_()
+            item.weight.add_(0.25)
+            ref = getattr(item, "verify_" + workload)()
+            assert not torch.equal(ref.view(torch.int16), gold.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            item.joined.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.joined, item.reference_joined)
+            same(item.out, ref)
 
     if family == "EmbeddingRows":
         # Change addresses after capture, including the final group.
