@@ -53,6 +53,7 @@ EXPECTED = {
         "index4": 3,
         "index8": 3,
         "attend": 5,
+        "attend_prefetch": 5,
         "attend_tail": 6,
         "common_qsa": 9,
         "delta_equal": 9,
@@ -444,6 +445,26 @@ def screen_sass(text, width):
     )
 
 
+def prefetch_ptx(text):
+    entry = re.search(r"(?ms)^\.visible \.entry attend_prefetch\(.*?^}", text)
+    check(entry is not None, "Missing attend_prefetch")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    # Grouped input loads and one warp ballot are scheduled
+    # around K=8 fragments. K=16 changes the final BF16 result.
+    check(
+        body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32") == 512
+        and body.count("mma.sync") == 512
+        and body.count("vote.sync.ballot.b32") == 1
+        and body.count("ld.global.v4.u32") == 64
+        and body.count("ld.shared.v4.u32") == 48
+        and body.count("st.shared.v4.u32") == 4
+        and body.count("bar.sync") == 3
+        and body.count("fma.rn.f32") == 128
+        and ".local " not in body,
+        "Unexpected reduction panels or shared storage in attend_prefetch",
+    )
+
+
 def scan_ptx(text):
     entry = re.search(r"(?ms)^\.visible \.entry delta_scan\(.*?^}", text)
     check(entry is not None, "Missing delta_scan")
@@ -557,6 +578,7 @@ def run(names, *, build=False, compile_again=False):
         )
         if name == ATTENTION:
             scan_ptx(ptx.read_text())
+            prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())

@@ -57,6 +57,25 @@ def test_scan_instructions(op):
         audit.scan_ptx(text.replace(op, "nop"))
 
 
+@pytest.mark.parametrize(
+    "op",
+    [
+        "vote.sync.ballot",
+        "m16n8k8",
+        "ld.global.v4",
+        "st.shared.v4",
+        "ld.shared.v4",
+        "fma.rn.f32",
+    ],
+)
+def test_prefetch_instructions(op):
+    path = audit.BASE / audit.ATTENTION / "torch-ext/gb10_qwen4_attention/device.ptx"
+    text = path.read_text()
+    audit.prefetch_ptx(text)
+    with pytest.raises(ValueError, match="attend_prefetch"):
+        audit.prefetch_ptx(text.replace(op, "nop"))
+
+
 def test_build_mismatch(tmp_path):
     root = tmp_path / audit.BINARY
     target = root / "build/torch-cuda"

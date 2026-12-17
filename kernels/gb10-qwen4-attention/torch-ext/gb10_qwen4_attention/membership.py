@@ -53,6 +53,7 @@ def _functions(context, device):
             "common_qsa",
             "delta_equal",
             "attend_tail",
+            "attend_prefetch",
             "equations",
             "solve",
             "delta_scan",

@@ -40,6 +40,12 @@ def test_options(kernel):
 def test_scan_options(kernel, engine, batch):
     import generate
 
+    with pytest.raises(ValueError, match="Pipelined QSA"):
+        generate.options(
+            kernel,
+            SimpleNamespace(_gb10_dense="extended"),
+            SimpleNamespace(engine=engine, batch_size=batch, pipelined_qsa=True),
+        )
     with pytest.raises(ValueError, match="Rust scan"):
         generate.options(
             kernel,

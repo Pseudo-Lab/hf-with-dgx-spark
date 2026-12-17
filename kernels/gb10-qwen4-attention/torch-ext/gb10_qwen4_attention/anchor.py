@@ -37,7 +37,7 @@ def _common(fn, packed, prior):
     return start
 
 
-def _compute(fns, packed, out, old=None):
+def _compute(fns, packed, out, old=None, *, dispatch=False):
     n = packed[-1].size(1)
     start = 0 if old is None else _common(fns["common_qsa"], packed, old.packed)
     if start:
@@ -53,7 +53,14 @@ def _compute(fns, packed, out, old=None):
                 control=start,
             )
     else:
-        membership._launch(fns["attend"], n // 32, 128, *packed, out, rows=16)
+        from .prompt import _full
+
+        # Qualification can run under a non-reentrant lock. Only the
+        # production bank may activate a separately qualified variant.
+        fn = fns["attend"]
+        if dispatch:
+            fn = _full(fn, out)
+        membership._launch(fn, n // 32, 128, *packed, out, rows=16)
     return start
 
 
@@ -77,7 +84,7 @@ class _Bank:
         m = packed[-1].size(1)
         out = q.new_empty((1, m, 16, 256))
         old = self.entries.get(layer)
-        start = _compute(fns, packed, out, old)
+        start = _compute(fns, packed, out, old, dispatch=True)
         if old is None:
             # prep owns all four contiguous tensors. The returned result
             # may be overwritten by the caller, so keep a private copy.
