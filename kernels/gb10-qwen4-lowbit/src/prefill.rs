@@ -1,4 +1,4 @@
-//! Shared Qwen4 prefill accumulation for the exact exponent, W3 and
+//! Shared Qwen4 prefill accumulation and expert readers for the exact exponent, W3 and
 //! P4 readers. Stage a dictionary only after rejecting unused jobs.
 //!
 //! SAFETY: internal, complete warps, 16 outputs each. K and M are
@@ -251,21 +251,21 @@ pub(super) unsafe fn singleton<const K: u32, const M: u32>(
 }
 
 #[derive(Copy, Clone)]
-struct Packed<const FORMAT: u32> {
-    low: *const u32,
-    high: *const u32,
-    scale: *const u16,
-    column: *const u32,
-    book: *const u32,
+pub(super) struct Packed<const MICRO: bool, const TWO: bool> {
+    pub(super) low: *const u32,
+    pub(super) high: *const u32,
+    pub(super) scale: *const u16,
+    pub(super) column: *const u32,
+    pub(super) book: *const u32,
 }
 
-impl<const FORMAT: u32> Reader for Packed<FORMAT> {
+impl<const MICRO: bool, const TWO: bool> Reader for Packed<MICRO, TWO> {
     #[inline(always)]
     unsafe fn prepare(self) -> u32 {
-        if FORMAT == 4 {
+        if MICRO {
             microscale::load_book(self.book)
         } else {
-            w3::stage::<false>(self.book)
+            w3::stage::<TWO>(self.book)
         }
     }
     #[inline(always)]
@@ -277,7 +277,7 @@ impl<const FORMAT: u32> Reader for Packed<FORMAT> {
         mut issue: impl FnMut(u32, [u32; 4]),
     ) {
         let pos = lane % 4;
-        if FORMAT == 4 {
+        if MICRO {
             macro_rules! panel {
                 ($i:literal) => {{
                     let raw = vector(self.low, (g * 2 + $i) * 128 + lane * 4);
@@ -299,7 +299,7 @@ impl<const FORMAT: u32> Reader for Packed<FORMAT> {
             let tile = g % (K / 128);
             let expert = g / (M / 16 * (K / 128));
             let base = (g / (K / 128) * 16 + lane / 4) * (K / 128) + tile;
-            let [u, v] = w3::Panel::<false>::load(
+            let [u, v] = w3::Panel::<TWO>::load(
                 self.low,
                 self.high,
                 self.scale,
@@ -350,7 +350,7 @@ macro_rules! prefill {
             labels: *const u32,
             y: *mut u16,
         ) {
-            let data = Packed::<$format> {
+            let data = Packed::<{ $format == 4 }, false> {
                 low,
                 high,
                 scale,

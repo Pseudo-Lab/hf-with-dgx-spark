@@ -174,6 +174,11 @@ def _functions(context, index):
             "p4_lookup",
             "p4_restore",
             *(
+                f"{fmt}_tiles_{part}"
+                for fmt in ("w2", "w3", "p4")
+                for part in ("up", "down")
+            ),
+            *(
                 f"recover{b}{flag}_{part}"
                 for b in (2, 3)
                 for flag in ("", "t", "e4", "h16")
@@ -197,6 +202,47 @@ def _functions(context, index):
         )
     }
     return module, functions
+
+
+def _packed_tiles(x, w, jobs, book, out):
+    """One private gather_tiles row per route. Reuse a decoded panel 1..4 times."""
+    from . import checks, parity, refine
+
+    slots = jobs.size(0)
+    if (
+        tuple(w.shape) not in checks.PROJECTIONS
+        or slots % 8
+        or not 17 * 8 <= slots <= 128 * 8
+    ):
+        raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
+    _, m, k = w.shape
+    dev = w.low.device
+    refine._tensor(jobs, (slots, 33), torch.int32, dev, 4)
+    refine._tensor(x, (slots // 8 if k == 2048 else slots, k), torch.bfloat16, dev, 4)
+    refine._tensor(out, (slots, m), torch.bfloat16, dev, 2)
+    if getattr(w, "microscale", False):
+        # P4 uses the shared dictionary and no auxiliary weight pointers.
+        fmt = "p4"
+        aux = (w.low,) * 3
+    else:
+        fmt = f"w{w.bits}"
+        aux = (w.low if w.bits == 2 else w.high, w.scale, w.column)
+    name = fmt + ("_tiles_up" if k == 2048 else "_tiles_down")
+    warps = 4 if k == 2048 else 8
+    _hit(name)
+    _launch(
+        parity._functions(dev)[name],
+        m // (16 * warps),
+        32 * warps,
+        x,
+        w.low,
+        *aux,
+        book,
+        jobs,
+        out,
+        rows=slots,
+    )
+    return out
 
 
 def _gather(binding, labels, live=None, *, tile=8):
