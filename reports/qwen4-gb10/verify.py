@@ -320,6 +320,7 @@ CHECKS = (
     (LOWBIT, "qsa_reverse_check.py", "--git"),
     (LOWBIT, "host_pause_check.py", "--git"),
     (LOWBIT, "fused_residual_check.py", "--git"),
+    (LOWBIT, "fused_delta_check.py", "--git"),
 )
 
 

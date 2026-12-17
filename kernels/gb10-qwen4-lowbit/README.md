@@ -318,6 +318,8 @@ python regrade.py "$CKPT" "$raw"/reference.json "$raw"/compact-fast.json
 
 `generate.py --engine stream`의 단일 요청에 `--rust-scan`을 추가하면 256~32,768토큰의 프리필에서 CUDA Rust 스캔을 시도합니다. 한 번에 여러 토큰을 검증할 때 사용하는 `--rust-delta`와 독립적으로 선택합니다. `rust_scan_requested`는 요청 여부를 나타냅니다. 실제 적용 횟수는 [패키지 카운터](../gb10-qwen4-attention/README.md#긴-입력의-deltanet-스캔)로 확인할 수 있습니다. [16토큰까지 비교한 모델 실험](../../reports/qwen4-gb10/delta-scan.md)
 
+`--fused-delta-prepare`는 한 층의 청크 준비와 두 삼각행렬 풀이를 한 번에 처리합니다. `--rust-scan`과 따로 켤 수 있습니다. [Qwen4에서 첫 토큰과 최대 GPU 할당량 비교](../../reports/qwen4-gb10/fused-delta.md)
+
 ## 잔차 합산과 RMSNorm을 함께 계산하기
 
 `--fused-residual`은 프리필에서 BF16 반올림 순서를 지키며 네 갈래 잔차와 다음 RMSNorm을 함께 처리합니다. 대상은 단일 스트림의 256~32,768토큰입니다. [실제 40층에서 교체 효과를 측정한 실험](../../reports/qwen4-gb10/fused-residual.md)처럼 다른 프리필 옵션과 조합할 수 있습니다. `--pipelined-qsa`는 2,048토큰을 넘는 입력부터 적용합니다.

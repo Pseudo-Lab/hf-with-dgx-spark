@@ -194,4 +194,4 @@ python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --projections --runs "$RUN"
 
 [BF16 무손실 압축기](../reports/qwen4-gb10/lossless-import.md)의 예외 태그 2·3·4블록 검사 중에 발견했다. `tags[1::3]`의 원소가 하나만 남아 있으면 PyTorch는 간격 3인 텐서도 연속이라고 본다. 이때 `contiguous().reshape(-1).view(torch.uint8)`를 호출하면 마지막 축의 간격이 1이어야 한다는 예외가 발생한다. 배열의 값은 정확해도 검사 도중에 멈춘다.
 
-비교 수정안에서는 `unsqueeze(-1)`로 너비 1인 축을 추가한 다음 바이트로 읽는다. [추가 검사](check_hf_bitwise.py)는 위 세 경우에서 별도 메모리의 정답과 양방향으로 비교한다. CPU에서는 32비트 부호 있는 각 태그의 비트를 하나씩 바꾼 96건을 모두 검출했다. 기존 BF16 전수 검사와 구분한다.
+비교 수정안에서는 `unsqueeze(-1)`로 너비 1인 축을 추가한 다음 바이트로 읽는다. [추가 검사](check_hf_bitwise.py)는 위 세 경우에서 별도 메모리의 정답과 양방향으로 비교한다. CPU와 GB10 양쪽에서 32비트 부호 있는 각 태그의 비트를 하나씩 바꾼 96건을 모두 검출했다. 기존 BF16 전수 검사와 구분한다.

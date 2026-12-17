@@ -30,7 +30,7 @@ CUDA Rust 커널은 곱과 합 각각을 BF16으로 반올림한다. 이때 만�
 
 ### 길이별 첫 토큰 시간
 
-시간은 4회 중앙값이며 단위는 ms다. 변화율은 위 표와 같이 합계 기준이다.
+시간은 4회 중앙값이며 단위는 ms다. 이 표의 속도 변화는 두 중앙값을 나눠 계산했다. 위 표의 전체 속도 변화에는 각 측정 시간의 합을 썼다.
 
 | 입력 길이 | BF16 A → B | 변화 | 빠른 쌍 | Channel4 A → B | 변화 | 빠른 쌍 |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -80,3 +80,52 @@ GB10에서 패키지의 83개 워크로드를 정식판 0.19.1과 [개발판 원
 PyTorch는 이 합성과 정규화를 여러 텐서 연산으로 처리한다. 첫 표에서 비교한 A는 이미 두 전용 커널을 쓰고 있다. 여기에 나오는 연산 배속으로 전체 모델의 속도를 예측할 수 없다.
 
 [GPU 표본과 정식판 결과](gb10-01/hf-residual.json) · [오프라인 검사](../../docs/check_hf_residual.py) · [검사 방법](../../docs/hf-patches.md#두-출력을-내는-잔차-커널의-검증)
+
+### 최대 GPU 할당량
+
+실행별 PyTorch 할당량 최고점 중 최댓값이다. 각 값은 모델과 캐시를 포함하며 장치 전체의 물리 메모리 사용량과 차이가 있다.
+
+| 가중치 | T | A | B | A에서 B로 바꿀 때 절감 |
+|---|---:|---:|---:|---:|
+| BF16 | 87.271 GiB | 86.108 GiB | 86.108 GiB | 0.0 MiB |
+| Channel4 | 36.233 GiB | 35.071 GiB | 35.071 GiB | 0.0 MiB |
+
+### 한 쌍이 전체 수치에 미치는 영향
+
+위 합계에 모든 측정값을 포함했다. 추가로 결과를 본 뒤 같은 입력과 순번의 A와 B를 한 쌍씩 제외했다. 매번 나머지 23쌍의 시간 합으로 계산한 속도 변화의 최솟값과 최댓값을 표시했다. 마지막 열은 여섯 길이에서 각각 구한 A, B의 중앙값을 경로별로 합산해 구한 변화다. 두 통계 모두 극단값의 영향을 살펴보기 위한 것이며 신뢰구간으로 쓸 수 없다.
+
+| 가중치 | 범위 | 23쌍씩 비교한 범위 | 길이별 중앙값의 합으로 비교 |
+|---|---|---:|---:|
+| BF16 | 첫 토큰 | +1.78% ~ +2.05% | +1.98% |
+| BF16 | 16토큰 | +1.62% ~ +1.89% | +1.81% |
+| Channel4 | 첫 토큰 | +1.75% ~ +1.83% | +1.82% |
+| Channel4 | 16토큰 | +1.64% ~ +1.74% | +1.70% |
+
+<details>
+<summary>표준 라이브러리로 다시 계산하기</summary>
+
+이 문서의 [원시 자료](gb10-01/fused-residual) 디렉터리에서 실행한다.
+
+```python
+import json
+from pathlib import Path
+from statistics import median
+
+for profile in ("lossless-plus", "channel4"):
+    data = json.loads(Path(profile + ".json").read_text())
+    for field in ("first_ns", "total_ns"):
+        by_length = []
+        for record in data["cases"].values():
+            r = record["runs"]
+            assert "".join(x["arm"] for x in r) == "TABBATBATTAB"
+            groups = [r[i:i+3] for i in range(0, 12, 3)]
+            by_length.append([{x["arm"]: x[field] for x in g} for g in groups])
+        pairs = [g for block in by_length for g in block]
+        def gain(rows):
+            return 100 * (sum(g["A"] for g in rows) / sum(g["B"] for g in rows) - 1)
+        leave = [gain(pairs[:i] + pairs[i+1:]) for i in range(len(pairs))]
+        medians = [{k: median(g[k] for g in b) for k in "AB"} for b in by_length]
+        print(profile, field, min(leave), max(leave), gain(medians), gain(pairs))
+```
+
+</details>
