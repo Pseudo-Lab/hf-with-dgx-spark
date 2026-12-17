@@ -2,6 +2,7 @@ from . import bounded, causal, independent, window
 from .anchor import reuse_qsa
 from .chunk_scan import rust_scan
 from .delta_prefix import reuse_delta
+from .fused import fused_delta_prepare
 from .integration import FEATURES, optimize
 from .prompt import pipelined_qsa
 from .sdpa import decode_attention
@@ -11,6 +12,7 @@ __all__ = [
     "bounded",
     "causal",
     "decode_attention",
+    "fused_delta_prepare",
     "independent",
     "optimize",
     "pipelined_qsa",

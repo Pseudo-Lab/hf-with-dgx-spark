@@ -166,6 +166,12 @@ def options(api, model, args):
         raise ValueError(
             "Rust INT8 attention requires one stream with signed-byte dense projections"
         )
+    if getattr(args, "fused_delta_prepare", False) and (
+        not accelerated or getattr(args, "batch_size", 1) != 1
+    ):
+        raise ValueError(
+            "Fused DeltaNet preparation needs a single accelerated request"
+        )
     if getattr(args, "pipelined_qsa", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -1017,6 +1023,11 @@ def main():
         help="Use private 16-byte INT8 reads for QKV + Z and output projections for one compressed request",
     )
     parser.add_argument(
+        "--fused-delta-prepare",
+        action="store_true",
+        help="Fuse Gated DeltaNet normalization, projections and triangular solves for one prompt of 256 to 32768 tokens",
+    )
+    parser.add_argument(
         "--pipelined-qsa",
         action="store_true",
         help="Try pipelined Rust attention on a single prompt of 2049 to 32768 tokens",
@@ -1290,6 +1301,7 @@ def main():
     with (
         torch.inference_mode(),
         attn.rust_scan() if args.rust_scan else nullcontext(),
+        attn.fused_delta_prepare() if args.fused_delta_prepare else nullcontext(),
         attn.pipelined_qsa() if args.pipelined_qsa else nullcontext(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
@@ -1425,6 +1437,8 @@ def main():
                 if args.rust_int8:
                     row["rust_int8"] = runner.rust_int8
                     row["rust_int8_bytes"] = runner.signed_bytes
+                if args.fused_delta_prepare:
+                    row["fused_delta_prepare_requested"] = True
                 if args.pipelined_qsa:
                     row["pipelined_qsa_requested"] = True
                 if args.rust_scan:
