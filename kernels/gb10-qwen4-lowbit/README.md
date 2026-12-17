@@ -334,3 +334,9 @@ python generate.py "$CKPT" --profile lossless-plus --engine stream \
 ```
 
 패키지를 직접 쓸 때는 `api.fused_residual()`에 먼저 들어간 상태에서 `api.decoder(...)`를 엽니다. 한 번의 대상 프리필에서 반환된 카운터에 `residual_norm=79`와 `consumed=79`가 기록됩니다. 그래프를 재생하면 캡처 시점의 선택이 유지됩니다. JSONL의 `fused_residual_requested`는 요청 여부만 표시합니다. 새 프로세스에서 무작위 텐서로 하는 최초 적합성 검사와 반복 추론을 구분하세요.
+
+## 선택되지 않은 키와 값의 곱 줄이기
+
+위의 단일 요청에 `--sparse-values`를 더하면 `--pipelined-qsa`가 32개 키씩 나눈 구간의 마스크를 확인합니다. 모든 쿼리에서 빠진 구간은 확률과 V를 읽지 않습니다. 첫 타일, 마지막 타일과 중간 누산값의 0 부호까지 검사합니다. 커널은 패딩 전 2,049~32,768토큰 입력에서 기존 버전·정밀도·형상 및 유한값 조건을 모두 만족할 때만 시도합니다.
+
+`--jsonl`의 `sparse_values_requested`는 사용자 옵션입니다. `prefill_dispatch`에서 실제 `attend_sparse` 실행 횟수를 확인합니다. [입력 길이별 PyTorch 대조와 첫 토큰 시간](../../reports/qwen4-gb10/sparse-values.md) · [후속 문서 편집 실험](../../reports/qwen4-gb10/qsa-tail.md)

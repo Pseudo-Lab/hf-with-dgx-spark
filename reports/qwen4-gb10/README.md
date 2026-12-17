@@ -32,6 +32,8 @@
 >
 > [검증 구간별 CUDA Rust 상태 갱신과 실제 MTP7의 선택 빈도](verify-window.md)
 >
+> [문서 끝부분의 희소 어텐션을 16행과 32행으로 나눠 처리하기](qsa-tail.md) · [전문가 가중치를 파일에서 직접 압축하기](mapped-pack.md)
+>
 > **CUDA Rust** · [무손실 전문가와 저비트 초안의 40층 교차 측정](rust.md#무손실-전문가와-저비트-초안을-함께-쓴-전체-모델) · [그룹 선택, 전문가 처리, 초안 검색과 반올림 검증](rust.md) · [실행 가이드](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [후보 길이와 정밀도](wide-plan.md)
 
 > **전체 모델 기준 실험** · [원본과 동일한 생성 로짓을 유지한 속도](stream.md) · [정답당 시간과 첫 토큰 지연](answer-time.md) · [450문항의 출력과 정답 변화](holdout.md) · [동시 요청과 자연 종료](many-plan.md#자연-종료-비교) · [CUDA Rust 실험](rust-plan.md)

@@ -62,3 +62,7 @@ python -BES prompt_check.py "$RUN/prompt" --records "$raw" --git
 마지막 전역 키 타일이 이 쿼리의 미래에 있어 건너뛰면 `attend`, `attend_prefetch`와 `attend_tail` 모두 정규화한 FP32 값에 양의 0을 더한 다음 BF16으로 변환합니다. 실제 마지막 타일을 계산하는 경우 그 합에서 생긴 음의 0은 그대로 둡니다. `torch.equal`로 부동소수점 출력을 직접 비교하면 이 차이를 놓칩니다. 검사 시 두 BF16 텐서를 `view(torch.int16)`으로 해석해 비교합니다.
 
 [원인과 전체 모델 확인](../../reports/qwen4-gb10/qsa-zero.md) · [Hugging Face CLI로 같은 문제 재현](../../docs/verify-zero) · [선택된 키가 없는 구간의 추가 실험](../../reports/qwen4-gb10/sparse-values.md)
+
+## 선택된 값이 없는 구간 건너뛰기
+
+단일 프롬프트의 어텐션에서 `with attn.pipelined_qsa(skip_empty=True) as calls:` 안에 프리필을 실행합니다. 전체 경로를 선택하기 전에 `attend_sparse`가 분할 SDPA와 같은 BF16 비트를 돌려주는지 한 번 검사합니다. 실행한 횟수는 `calls["attend_sparse"]`에 남습니다. 활성값이 유한한 경우에만 확률이 0인 구간의 V를 생략할 수 있습니다. 비어 있는 중간 타일에서 덧셈, 각 32키 구간에서 0을 곱한 행렬 연산 하나를 남기는 이유는 [비트 검증 기록](../../reports/qwen4-gb10/sparse-values.md)에 정리했습니다.
