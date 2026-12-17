@@ -94,3 +94,5 @@ python3 -BES kernels/gb10-qwen4-lowbit/mapped_pack_check.py --git
 파일 매핑을 쓰는 경로는 첫 CUDA 텐서를 만들기 전에 Rust 모듈을 요청할 수 있다. 단독 GPU 테스트에서 CUDA 드라이버가 현재 컨텍스트가 없다고 응답해 중단됐다. 성공 코드와 빈 컨텍스트를 받은 경우에만, 검사한 현재 장치에 1바이트 PyTorch 텐서를 할당하고 드라이버를 다시 조회한다. 장치 선택과 그래프 캡처 중의 제한을 그대로 둔다.
 
 초기 할당 없이 `tests/test_mapped_grams.py::test_graph_lifetime`을 새 프로세스 두 개에서 각각 확인하고 [바인딩 검사](../../kernels/gb10-qwen4-lowbit/tests/test_pack_binding.py)를 포함한 67개 테스트가 통과했다. 이전 측정에서는 이미 CUDA가 초기화되어 있었다.
+
+첫 시험에서는 70개 행렬을 기록한 뒤 다음 구간을 준비하는 중에 일부 페이지가 메모리에 없어서 멈췄다. 이 기록은 집계에 쓰지 않는다. [재실행 코드](../../kernels/gb10-qwen4-lowbit/expert_import_run.py)는 압축을 시작하기 전 페이지 준비만 최대 4회까지 시도하고 모든 시도의 상주 페이지 수와 총비용을 남긴다. 첫 번째로 전체가 상주하면 즉시 준비를 끝낸다. 측정을 시작한 뒤의 파일 읽기와 주요 페이지 폴트는 여전히 실패로 처리한다.
