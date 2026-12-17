@@ -1,8 +1,11 @@
 """Verify all independent outputs, raw scores and slot caches in paired GPU graphs."""
 
 import argparse
+import hashlib
 import json
+import struct
 from pathlib import Path
+from statistics import median
 
 import evidence as ev
 import holdout
@@ -32,6 +35,80 @@ def calls(width, tile):
     return out
 
 
+LAYER = 12
+REPLAYS = 5
+MICRO_ORDER = (8, 32, 32, 8) * 3
+CASES = tuple((s, n) for s in ("up", "down") for n in (4, 8, 16, 32, 128))
+
+
+def labels(copies):
+    # A permutation of 256 IDs. Within each position the eight IDs are unique.
+    ev.check(copies in (4, 8, 16, 32, 128), "Invalid expert fanout")
+    return [(37 * (i % (1024 // copies)) + 13) % 256 for i in range(1024)]
+
+
+def kernel(profile, part, tile):
+    fmt = "w3" if profile == queue.micro.PEER else "p4"
+    return fmt + ("_tiles" if tile == 32 else "") + "_" + part
+
+
+def fanout(rows):
+    rates = {}
+    inputs = {}
+    for (part, n), row in zip(CASES, rows, strict=True):
+        golden = hashlib.sha256(struct.pack("<1024q", *labels(n))).hexdigest()
+        ev.sha(row["input"])
+        ev.sha(row["output"]["8"])
+        ev.check(
+            row["router"] == golden
+            and row["layer"] == LAYER
+            and row["part"] == part
+            and row["copies"] == n
+            and row["input"] == inputs.setdefault(part, row["input"])
+            and row["output"]["8"] == row["output"]["32"]
+            and row["replays"] == REPLAYS,
+            "Changed projection or input",
+        )
+        times = {8: [], 32: []}
+        for r, w in zip(row["runs"], MICRO_ORDER, strict=True):
+            ev.check(
+                r["tile"] == w
+                and type(r["ms"]) is float
+                and ev.finite(r["ms"])
+                and r["ms"] > 0,
+                "Wrong timing",
+            )
+            times[w].append(r["ms"] * 1000 / REPLAYS)
+        left, right = map(median, times.values())
+        rates[f"{part}-{n}"] = {
+            "base_us": left,
+            "tiled_us": right,
+            "speedup": left / right,
+            "wins": sum(x > y for x, y in zip(*times.values(), strict=True)),
+        }
+    return rates
+
+
+def order(experts):
+    return (8, 32, 32, 8) if experts else ORDER
+
+
+def graph_calls(width, tile, profile=None):
+    if profile is None:
+        return calls(width, tile)
+    ev.check(profile in queue.PROFILES and tile in (8, 32), "Wrong expert model")
+    prefix = "w3" if profile == queue.micro.PEER else "p4"
+    if tile == 32:
+        prefix += "_tiles"
+    names = calls(width, 32)
+    both = []
+    for i in range(40):
+        step = len(names) // 40
+        both.extend(names[i * step : (i + 1) * step])
+        both.extend((prefix + "_up", prefix + "_down"))
+    return both
+
+
 def serial(records, labels):
     elements = 0
     for row, i in zip(records, POSITIONS, strict=True):
@@ -55,9 +132,11 @@ def serial(records, labels):
     return elements
 
 
-def crossover(runs, slots, records):
-    rates = {16: [], 32: []}
-    for i, (row, tile) in enumerate(zip(runs, ORDER, strict=True)):
+def crossover(runs, slots, records, profile=None):
+    tiles = order(profile is not None)
+    base = tiles[0]
+    rates = {base: [], 32: []}
+    for i, (row, tile) in enumerate(zip(runs, tiles, strict=True)):
         idx = list(range(slots))
         if i >= 2:
             idx.reverse()
@@ -66,7 +145,7 @@ def crossover(runs, slots, records):
             row["tile"] == tile
             and row["width"] == slots
             and row["prefill"] == queue.GROUP
-            and row["calls"] == calls(slots, tile)
+            and row["calls"] == graph_calls(slots, tile, profile)
             and row["order"] == idx
             and row["proof"] == ev.fingerprint(gold)
             and row["outputs"] == [r["output_sha256"] for r in gold],
@@ -93,13 +172,18 @@ def crossover(runs, slots, records):
         }
     return {
         "times": summary,
-        "decode_gain": summary["32"]["decode_tok_s"] / summary["16"]["decode_tok_s"],
-        "all_gain": summary["32"]["all_tok_s"] / summary["16"]["all_tok_s"],
-        "by_order": [a[1] / b[1] for a, b in zip(rates[16], rates[32], strict=True)],
+        "decode_gain": summary["32"]["decode_tok_s"]
+        / summary[str(base)]["decode_tok_s"],
+        "all_gain": summary["32"]["all_tok_s"] / summary[str(base)]["all_tok_s"],
+        "by_order": [a[1] / b[1] for a, b in zip(rates[base], rates[32], strict=True)],
     }
 
 
-def audit(d, refs, profile, git):
+def audit(d, refs, profile, git, *, experts=False):
+    ev.check(
+        d.get("comparison") == ("packed-tiles" if experts else None),
+        "Different comparison",
+    )
     ref, ctrl, answers, sha = refs
     retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
@@ -123,24 +207,38 @@ def audit(d, refs, profile, git):
         "Changed attention controls",
     )
     return {
+        **({"fanout": fanout(d["fanout"])} if experts else {}),
         "unique_inputs": len(POSITIONS),
         "serial_state_elements": serial(d["serial"], answers["results"]),
         "serial_logits": len(POSITIONS) * COUNT * ev.V,
         "serial_tokens": len(POSITIONS) * COUNT,
         "compared_logits": sum(SLOTS) * len(ORDER) * COUNT * ev.V,
-        "widths": {str(w): crossover(d["runs"][str(w)], w, d["serial"]) for w in SLOTS},
+        "widths": {
+            str(w): crossover(
+                d["runs"][str(w)], w, d["serial"], profile if experts else None
+            )
+            for w in SLOTS
+        },
     }
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     queue.args(p)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument("--packed-tiles", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    a.folder = a.folder or (OUT.parent / "packed-tiles" if a.packed_tiles else OUT)
     report = {
-        k: audit(ev.read(a.folder / (k + ".json")), queue.references(a, k), k, a.git)
+        k: audit(
+            ev.read(a.folder / (k + ".json")),
+            queue.references(a, k),
+            k,
+            a.git,
+            experts=a.packed_tiles,
+        )
         for k in queue.PROFILES
     }
     dst = a.folder / "summary.json"

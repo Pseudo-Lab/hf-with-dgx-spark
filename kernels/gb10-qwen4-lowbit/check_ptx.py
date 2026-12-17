@@ -109,6 +109,11 @@ EXPECTED = {
         "trellis_search": 5,
         "p4_restore": 3,
         **{
+            f"{fmt}_tiles_{part}": 8
+            for fmt in ("w2", "w3", "p4")
+            for part in ("up", "down")
+        },
+        **{
             f"recover{b}{flag}_{part}": 8
             for b in (2, 3)
             for flag in ("", "t", "e4", "h16")

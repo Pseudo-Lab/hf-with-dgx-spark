@@ -763,6 +763,38 @@ def ple_cases(low, context, index):
 
 
 @torch.inference_mode()
+def packed_tiles(low, w, bits, book):
+    """Use only expert zero in the tiny sanitizer allocation. All three job sizes."""
+    _, m, k = w.shape
+    jobs = torch.full((40, 33), -1, dtype=torch.int32, device="cpu")
+    for j, (start, n) in enumerate(((0, 7), (7, 13), (20, 20))):
+        jobs[j + 1, 0] = 0
+        jobs[j + 1, 1 : n + 1] = torch.arange(start, start + n, dtype=torch.int32)
+    fmt = "p4" if bits == 4 else f"w{bits}"
+    name = fmt + ("_tiles_up" if k == 2048 else "_tiles_down")
+    aux = (
+        (w.low, w.low, w.low)
+        if bits == 4
+        else (w.low if bits == 2 else w.high, w.scale, w.column)
+    )
+    warps = 4 if k == 2048 else 8
+    low.front._launch(
+        importlib.import_module(low.__name__ + ".parity")._functions(w.low.device)[
+            name
+        ],
+        m // (16 * warps),
+        warps * 32,
+        tensor(5 if k == 2048 else 40, k),
+        w.low,
+        *aux,
+        book,
+        jobs.cuda(),
+        output(40, m),
+        rows=len(jobs),
+    )
+
+
+@torch.inference_mode()
 def microscale_cases(low):
     """Full-warp votes, shared LUT, inactive jobs and scale encoding."""
     mod = low.microscale
@@ -777,6 +809,7 @@ def microscale_cases(low):
         x = tensor(1 if k == 2048 else 8, k)
         mod.project(x, w, ids)
         mod.project(x, w, ids, rows)
+        packed_tiles(low, w, 4, mod.tables(w.low.device)[1])
 
 
 @torch.inference_mode()
@@ -799,6 +832,7 @@ def w3_cases(low, bits):
         rows = rows.cuda()
         w3.project(x, w, ids, rows)
         w3.project(tensor(8, k), w, ids, rows, out=output(8, m))
+        packed_tiles(low, w, bits, w.bias)
 
 
 def main():

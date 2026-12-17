@@ -6,13 +6,32 @@ use super::{
     experts::{bf, mma},
     exponent::Data,
     ld,
+    prefill::{Packed, Reader},
 };
 use core::arch::nvptx::*;
 
+// The exponent path keeps the wide load for one fragment on both axes.
+#[derive(Copy, Clone)]
+struct Exponent<const WIDE: bool>(Data);
+
+impl<const WIDE: bool> Reader for Exponent<WIDE> {
+    #[inline(always)]
+    unsafe fn visit<const K: u32, const M: u32, const F: usize, const MED: bool>(
+        self,
+        _shared: u32,
+        g: u32,
+        lane: u32,
+        issue: impl FnMut(u32, [u32; 4]),
+    ) {
+        self.0.tile(g, lane, WIDE || F == 1, true, issue);
+    }
+}
+
 #[inline(always)]
-unsafe fn tile<const K: u32, const M: u32, const F: usize, const WIDE: bool>(
+unsafe fn tile<const K: u32, const M: u32, const F: usize>(
     x: *const u32,
-    data: Data,
+    data: impl Reader,
+    shared: u32,
     e: u32,
     meta: *const i32,
     y: *mut u16,
@@ -30,7 +49,7 @@ unsafe fn tile<const K: u32, const M: u32, const F: usize, const WIDE: bool>(
     }
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.tile(g, lane, WIDE, true, |j, w| {
+        data.visit::<K, M, F, false>(shared, g, lane, |j, w| {
             for u in 0..F {
                 let index = at[u] + i * 64 + j * 8 + l;
                 acc[u] = mma(w, ld(x, index), ld(x, index + 4), acc[u]);
@@ -50,9 +69,9 @@ unsafe fn tile<const K: u32, const M: u32, const F: usize, const WIDE: bool>(
 }
 
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32, const WIDE: bool>(
+unsafe fn apply<const K: u32, const M: u32>(
     x: *const u32,
-    data: Data,
+    data: impl Reader,
     labels: *const i32,
     y: *mut u16,
 ) {
@@ -62,14 +81,15 @@ unsafe fn apply<const K: u32, const M: u32, const WIDE: bool>(
         return;
     }
     let e = id as u32;
+    let shared = data.prepare();
     // Each branch is uniform for this job. A 9..16 slot job only
     // needs two fragments. The 1..8 path reads both halves as usual.
     if ld(meta, 17) >= 0 {
-        tile::<K, M, 4, WIDE>(x, data, e, meta, y);
+        tile::<K, M, 4>(x, data, shared, e, meta, y);
     } else if ld(meta, 9) >= 0 {
-        tile::<K, M, 2, WIDE>(x, data, e, meta, y);
+        tile::<K, M, 2>(x, data, shared, e, meta, y);
     } else {
-        tile::<K, M, 1, true>(x, data, e, meta, y);
+        tile::<K, M, 1>(x, data, shared, e, meta, y);
     }
 }
 
@@ -89,10 +109,47 @@ macro_rules! projection {
             keys: *const i32,
             y: *mut u16,
         ) {
-            apply::<$k, $m, $wide>(x, Data { low, high, side }, keys, y);
+            apply::<$k, $m>(x, Exponent::<$wide>(Data { low, high, side }), keys, y);
         }
     };
 }
 
 projection!(tiled_up, 2048, 1024, false);
 projection!(tiled_down, 512, 2048, true);
+
+// SAFETY: each job is a private gather_tiles row with one expert ID
+// and 32 route indices, padded with -1. Grid Y is the number of routed
+// positions. X and Y are disjoint, exactly M/16 complete warps per job.
+// All formats have E=256 here. W2 never reads high. P4 reads low/book
+// only. Stage the shared table once in the uniform live-job branch.
+macro_rules! compressed {
+    ($name:ident, $format:literal, $k:literal, $m:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            scale: *const u16,
+            column: *const u32,
+            book: *const u32,
+            keys: *const i32,
+            y: *mut u16,
+        ) {
+            let data = Packed::<{ $format == 4 }, { $format == 2 }> {
+                low,
+                high,
+                scale,
+                column,
+                book,
+            };
+            apply::<$k, $m>(x, data, keys, y);
+        }
+    };
+}
+
+compressed!(w2_tiles_up, 2, 2048, 1024);
+compressed!(w2_tiles_down, 2, 512, 2048);
+compressed!(w3_tiles_up, 3, 2048, 1024);
+compressed!(w3_tiles_down, 3, 512, 2048);
+compressed!(p4_tiles_up, 4, 2048, 1024);
+compressed!(p4_tiles_down, 4, 512, 2048);

@@ -151,18 +151,25 @@ def test_panel_on_all_widths(gb10, same):
         ops[0].eval()
 
 
-def test_full_crossover():
+@pytest.mark.parametrize("profile", (None, "ring-mid", "microscale"))
+def test_full_crossover(profile):
     import int8_panel_check as audit
 
     records = [{"output_sha256": f"{i:064x}"} for i in range(128)]
     for slots in audit.SLOTS:
         runs = []
-        for j, tile in enumerate(audit.ORDER):
+        for j, tile in enumerate(audit.order(profile is not None)):
             ids = list(range(slots))
             if j >= 2:
                 ids.reverse()
-            calls = audit.calls(slots, tile)
-            assert len(calls) == (0 if tile == 16 else 160 if slots == 50 else 320)
+            calls = audit.graph_calls(slots, tile, profile)
+            if profile is None:
+                assert len(calls) == (0 if tile == 16 else 160 if slots == 50 else 320)
+            else:
+                fmt = "w3" if profile == "ring-mid" else "p4"
+                fmt += "_tiles" if tile == 32 else ""
+                assert calls[-2:] == [fmt + "_up", fmt + "_down"]
+                assert len(calls) == (240 if slots == 50 else 400)
             runs.append(
                 {
                     "tile": tile,
@@ -173,18 +180,18 @@ def test_full_crossover():
                     "outputs": [records[i]["output_sha256"] for i in ids],
                     "proof": audit.ev.fingerprint([records[i] for i in ids]),
                     "first_ns": 10,
-                    "decode_ns": 100 if tile == 16 else 50,
+                    "decode_ns": 100 if tile != 32 else 50,
                     "total_ns": 120,
                     "setup_ns": 100,
                     "peak": 34000000,
                 }
             )
-        rates = audit.crossover(runs, slots, records)
+        rates = audit.crossover(runs, slots, records, profile)
         assert rates["decode_gain"] == 2 and rates["all_gain"] == 1
         runs[1]["calls"].pop()
         with pytest.raises(ValueError, match="graph"):
-            audit.crossover(runs, slots, records)
-        runs[1]["calls"] = audit.calls(slots, 32)
+            audit.crossover(runs, slots, records, profile)
+        runs[1]["calls"] = audit.graph_calls(slots, 32, profile)
         runs[3]["proof"] = runs[0]["proof"]
         with pytest.raises(ValueError, match="graph"):
-            audit.crossover(runs, slots, records)
+            audit.crossover(runs, slots, records, profile)

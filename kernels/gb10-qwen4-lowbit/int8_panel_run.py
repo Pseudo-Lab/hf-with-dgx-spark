@@ -1,4 +1,4 @@
-"""Matched 16-versus-32 row INT8 projections on the full compressed model."""
+"""Measure 16 vs 32 attention rows or 8 vs 32 expert rows on a packed model."""
 
 import argparse
 from pathlib import Path
@@ -19,7 +19,7 @@ import search_check
 import study
 
 
-def trial(api, runner, work, serial, w, tile, step):
+def trial(api, runner, work, serial, w, tile, step, profile=None):
     indices = list(range(w))
     if step >= 2:
         indices.reverse()
@@ -28,9 +28,21 @@ def trial(api, runner, work, serial, w, tile, step):
     torch.cuda.reset_peak_memory_stats()
     before = r.clock()
     with api.front.observe(graph_only=True) as launches:
-        worker = runner.batch(w, attn_tile=tile)
-    calls = [x for x in launches if "panel_i8_" in x]
-    ev.check(calls == check.calls(w, tile), "Wrong INT8 capture")
+        worker = (
+            runner.batch(w, attn_tile=32, expert_tile=tile)
+            if profile is not None
+            else runner.batch(w, attn_tile=tile)
+        )
+    calls = [
+        x
+        for x in launches
+        if "panel_i8_" in x
+        or (profile is not None and x.startswith(("w3_", "p4_", "w2_")))
+    ]
+    ev.check(
+        calls == check.graph_calls(w, tile, profile),
+        "Wrong attention or expert capture",
+    )
     worker.set_prefill_group(check.queue.GROUP)
     setup = r.clock() - before
     print("proof", w, tile, step, len(calls), flush=True)
@@ -83,6 +95,79 @@ def trial(api, runner, work, serial, w, tile, step):
     return clocks
 
 
+def fanout(api, runner, profile, part, copies):
+    """Isolate one captured router table and its packed projection at 128 rows."""
+    w = getattr(runner.text.layers[check.LAYER].mlp.experts, part)
+    _, m, k = w.shape
+    dev = w.low.device
+    labels = torch.tensor(check.labels(copies), device=dev, dtype=torch.long).view(
+        128, 8
+    )
+    x = torch.randn(
+        128 if k == 2048 else 1024,
+        k,
+        device=dev,
+        dtype=torch.bfloat16,
+        generator=torch.Generator(device=dev).manual_seed(741 + k),
+    )
+    graphs = {}
+    keys = {}
+    outputs = {}
+    row = {
+        "part": part,
+        "layer": check.LAYER,
+        "copies": copies,
+        "input": accuracy.checksum(x),
+        "router": accuracy.checksum(labels),
+        "replays": check.REPLAYS,
+        "runs": [],
+    }
+
+    def launch(tile):
+        mapped = api.front._gather(runner.front, labels, tile=tile)
+        if profile == check.queue.micro.PEER:
+            return api.kernels.fragments.project(x, w, labels, mapped=mapped)
+        return api.microscale.project(x, w, labels, mapped=mapped)
+
+    for tile in (8, 32):
+        launch(tile)
+        graph = torch.cuda.CUDAGraph()
+        with api.front.observe(graph_only=True) as hits, torch.cuda.graph(graph):
+            token = api.checks._CAPTURING.set(True)
+            try:
+                out = launch(tile)
+            finally:
+                api.checks._CAPTURING.reset(token)
+        ev.check(hits == [check.kernel(profile, part, tile)], "Wrong packed projection")
+        graph.replay()
+        ev.check(
+            out.shape == (1024, m) and torch.isfinite(out).all().item(),
+            "Bad projected values",
+        )
+        keys[str(tile)] = accuracy.checksum(out)
+        graphs[tile] = graph
+        outputs[tile] = out
+    row["output"] = keys
+    ev.check(
+        torch.equal(outputs[8].view(torch.int16), outputs[32].view(torch.int16)),
+        "Expert tile drift",
+    )
+    for tile in check.MICRO_ORDER:
+        left, right = (
+            torch.cuda.Event(enable_timing=True),
+            torch.cuda.Event(enable_timing=True),
+        )
+        left.record()
+        for _ in range(check.REPLAYS):
+            graphs[tile].replay()
+        right.record()
+        right.synchronize()
+        row["runs"].append({"tile": tile, "ms": left.elapsed_time(right)})
+    for tile, out in outputs.items():
+        ev.check(accuracy.checksum(out) == keys[str(tile)], "Changed replay")
+    return row
+
+
 @torch.inference_mode()
 def run(a):
     r.setup()
@@ -106,6 +191,9 @@ def run(a):
         count=check.COUNT,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
     )
+    expert_profile = a.profile if a.packed_tiles else None
+    if a.packed_tiles:
+        d["comparison"] = "packed-tiles"
     api, _, att, rms = dash.modules()
     ring = a.profile == check.queue.micro.PEER
     model = api.load_cache(a.root, path)
@@ -145,16 +233,29 @@ def run(a):
                 print("serial", i + 1, flush=True)
         for width in check.SLOTS:
             results = []
-            for i, tile in enumerate(check.ORDER):
-                results.append(trial(api, runner, work, d["serial"], width, tile, i))
+            for i, tile in enumerate(check.order(a.packed_tiles)):
+                results.append(
+                    trial(
+                        api, runner, work, d["serial"], width, tile, i, expert_profile
+                    )
+                )
                 r.save(dest.with_suffix(".partial"), dict(d, current=results))
             d["runs"][str(width)] = results
             print(
-                "width", width, check.crossover(results, width, d["serial"]), flush=True
+                "width",
+                width,
+                check.crossover(results, width, d["serial"], expert_profile),
+                flush=True,
             )
+        if a.packed_tiles:
+            d["fanout"] = [
+                fanout(api, runner, a.profile, part, copies)
+                for part, copies in check.CASES
+            ]
+            print("projections", check.fanout(d["fanout"]), flush=True)
     d["verified"] = ev.fingerprint(d)
     r.save(dest.with_suffix(".partial"), d)
-    check.audit(d, refs, a.profile, a.git)
+    check.audit(d, refs, a.profile, a.git, experts=a.packed_tiles)
     dest.with_suffix(".partial").rename(dest)
     print("verified", a.profile, d["verified"], flush=True)
 
@@ -162,6 +263,11 @@ def run(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     check.queue.args(p)
+    p.add_argument(
+        "--packed-tiles",
+        action="store_true",
+        help="Hold attention at 32 and vary expert grouping",
+    )
     for name in ("root", "private", "folder"):
         p.add_argument(name, type=Path)
     p.add_argument("profile", choices=check.queue.PROFILES)

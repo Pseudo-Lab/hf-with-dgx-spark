@@ -339,7 +339,10 @@ def grouped_conditions(args):
                         args.batch_size == 1
                         and getattr(args, "double_suffix", False)
                         and args.mtp == "wide"
-                        and getattr(args, "rust_experts", False)
+                        and (
+                            getattr(args, "rust_experts", False)
+                            or _packed_request(args)
+                        )
                         and _suffix_capacity(args.capacity)
                     )
                 )
@@ -349,7 +352,7 @@ def grouped_conditions(args):
         )
     ):
         raise ValueError(
-            "Use --expert-tile 32 with 17..128 requests or --double-suffix, using ordinary --rust-experts"
+            "Use --expert-tile 32 with 17..128 requests or --double-suffix, using ordinary --rust-experts or cyclic or microscaled experts"
         )
     if getattr(args, "compact_tail", False) and (
         not getattr(args, "refill", False) or not 17 <= args.batch_size <= 64
@@ -672,7 +675,7 @@ def main():
         type=int,
         choices=(8, 32),
         default=8,
-        help="Share each lossless Rust expert across up to 32 positions with 17..128 concurrent requests or --double-suffix",
+        help="Share each ordinary lossless, cyclic or microscaled Rust expert across up to 32 positions with 17..128 concurrent requests or --double-suffix",
     )
     parser.add_argument(
         "--skip-idle-experts",
@@ -937,7 +940,7 @@ def main():
             and args.mtp == "wide"
             and args.rust_draft
             and args.engine != "classic"
-            and args.expert_tile == 8
+            and (args.expert_tile == 8 or args.double_suffix)
         )
         if (args.mtp != "rust7" and not packed) or not _suffix_capacity(args.capacity):
             parser.error(

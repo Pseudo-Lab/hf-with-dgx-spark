@@ -218,6 +218,10 @@ def project(x, w, labels, mapped=None):
         raise ValueError("Expected 1..128 top-eight routed positions")
     refine._tensor(labels, labels.shape, torch.int64, dev, 8)
     if mapped is not None:
+        if mapped.shape == (slots, 33):
+            return front._packed_tiles(
+                x, w, mapped, tables(dev)[1], x.new_empty((slots, m))
+            )
         refine._tensor(mapped, (slots, 9), torch.int32, dev, 4)
     refine._tensor(x, (slots // 8 if k == 2048 else slots, k), torch.bfloat16, dev, 4)
     name = "p4_up" if k == 2048 else "p4_down"

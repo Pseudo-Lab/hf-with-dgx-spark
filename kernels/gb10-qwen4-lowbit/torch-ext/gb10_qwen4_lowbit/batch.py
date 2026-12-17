@@ -461,12 +461,14 @@ def _tiled_ready(runner, skip_idle=False):
     from . import front
     from .exponent import Exponents
 
-    if any(
-        type(x) is not Exponents or x.paired or x.vectorized
+    if not _expert_layout(runner) or any(
+        type(x) is Exponents and (x.paired or x.vectorized)
         for layer in runner.text.layers
         for x in (layer.mlp.experts.up, layer.mlp.experts.down)
     ):
-        raise ValueError("32-slot jobs require the ordinary Rust exponent layout")
+        raise ValueError(
+            "32-slot jobs require ordinary Rust exponents, cyclic Rust or microscaled experts"
+        )
     if not front._check_tiles(runner.front, runner.device, skip_idle):
         raise RuntimeError("Invalid 32-slot expert job")
 

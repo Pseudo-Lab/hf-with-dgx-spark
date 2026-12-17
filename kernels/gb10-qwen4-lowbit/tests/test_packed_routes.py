@@ -23,6 +23,8 @@ import generate
     [
         ["--batch-size", "50", "--skip-idle-experts", "--prefill-group", "16"],
         ["--mtp-wide", "--rust-draft", "--mtp-bits", "8", "4", "--prompt-lookup-127"],
+        ["--mtp-wide", "--rust-draft", "--prompt-lookup-127", "--expert-tile", "32"],
+        ["--batch-size", "128", "--expert-tile", "32"],
     ],
 )
 def test_packed_request(monkeypatch, profile, flags, args):
@@ -48,7 +50,7 @@ def test_packed_request(monkeypatch, profile, flags, args):
     "flags",
     [
         ["--mtp-wide"],
-        ["--mtp-wide", "--rust-draft", "--expert-tile", "32"],
+        ["--mtp-wide", "--rust-draft", "--expert-tile", "64"],
         ["--mtp-wide", "--rust-draft", "--engine", "classic"],
     ],
 )
@@ -89,8 +91,8 @@ def test_layout_and_prompt_guards(kernel, monkeypatch):
         capacity=2048, device=dev, text=SimpleNamespace(layers=blocks), front=object()
     )
     b._wide_ready(runner)
-    with pytest.raises(ValueError, match="ordinary"):
-        b._tiled_ready(runner)
+    monkeypatch.setattr(kernel.front, "_check_tiles", lambda *_: True)
+    b._tiled_ready(runner)
 
     class ReachedPackedRequest(Exception):
         pass
@@ -108,6 +110,8 @@ def test_layout_and_prompt_guards(kernel, monkeypatch):
     with pytest.raises(ValueError):
         b._wide_ready(runner)
     blocks[-1].mlp.experts.up.fragment_words = False
+    with pytest.raises(ValueError, match="ordinary"):
+        b._tiled_ready(runner)
     with pytest.raises(ValueError, match="grouped experts"):
         b.prefill_group.qualify(group)
     with pytest.raises(ValueError):

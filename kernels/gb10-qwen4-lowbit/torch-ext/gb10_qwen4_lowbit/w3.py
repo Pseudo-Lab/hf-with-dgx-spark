@@ -61,6 +61,8 @@ def project(x, w, labels, mapped=None, *, out=None):
         refine._tensor(labels, labels.shape, torch.int64, dev, 8)
         out = x.new_empty((slots, m))
     if mapped is not None:
+        if not sorted_rows and mapped.shape == (slots, 33):
+            return front._packed_tiles(x, w, mapped, w.bias, out)
         refine._tensor(mapped, (jobs, 9), torch.int32, dev, 4)
     rows = slots // 8 if k == 2048 and not sorted_rows else slots
     refine._tensor(x, (rows, k), torch.bfloat16, dev, 4)
