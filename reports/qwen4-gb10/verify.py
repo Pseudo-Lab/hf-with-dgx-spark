@@ -315,6 +315,8 @@ CHECKS = (
     (LOWBIT, "route_origin_check.py", "--git"),
     (LOWBIT, "pipelined_qsa_check.py", "--git"),
     (LOWBIT, "qsa_zero_check.py", "--git"),
+    (LOWBIT, "qsa_reverse_check.py", "--git"),
+    (LOWBIT, "host_pause_check.py", "--git"),
 )
 
 

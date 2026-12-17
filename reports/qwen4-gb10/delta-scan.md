@@ -141,4 +141,4 @@ cd kernels/gb10-qwen4-lowbit
 python -BES delta_repeat_check.py --git
 ```
 
-[호스트의 가비지 컬렉션과 생성 시간을 겹쳐 보는 진단](host-pause.md)에서 두 요청 사이의 지연과 첫 토큰을 기다리는 동안의 지연을 구분한다.
+[호스트의 가비지 컬렉션과 첫 토큰 지연을 따로 계측](host-pause.md)하니 256토큰 요청에서 2.402초의 수집이 겹쳤다. 기존의 8,192토큰 지연은 이 진단에서 재현되지 않았다.
