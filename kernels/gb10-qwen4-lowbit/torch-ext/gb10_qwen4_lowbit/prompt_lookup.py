@@ -77,3 +77,78 @@ class WidePromptLookup(PromptLookup):
 
     def _width(self, best):
         return 127
+
+
+class EditPromptLookup(WidePromptLookup):
+    """Predict repeated short replacements within a single request.
+
+    Recover at most one substitution from the verified answer immediately
+    before the current matching run. Never train on proposed tokens, touch
+    a different request, infer insertions at a boundary, or cross a control
+    token. Any proposed change is subject to ordinary target verification.
+    """
+
+    def _edit(self, start, verified):
+        source = self.tokens
+        i, j = start - self.anchor, len(verified) - self.anchor
+        # Find the most recent change. Looking back one block is enough for
+        # densely repeated substitutions and bounds work on a long answer.
+        stop = max(0, start - 128)
+        while i > stop and j > 0 and source[i - 1] == verified[j - 1]:
+            if source[i - 1] >= self.special:
+                return None
+            i -= 1
+            j -= 1
+        if i <= stop or min(i, j) <= self.anchor:
+            return None
+        # Minimize total replaced tokens. Refuse ties rather than infer a
+        # rule from an ambiguous alignment. Require four raw tokens on both
+        # sides, including at the beginning of the generated answer.
+        for size in range(2, 9):
+            match = None
+            for take in range(max(1, size - 4), min(4, size - 1) + 1):
+                left, right = i - take, j - (size - take)
+                if min(left, right) < self.anchor:
+                    continue
+                if source[left] == verified[right] or source[
+                    left - self.anchor : left
+                ] != tuple(verified[right - self.anchor : right]):
+                    continue
+                if (
+                    max(source[left - self.anchor : i]) >= self.special
+                    or max(verified[right:j]) >= self.special
+                ):
+                    continue
+                if match is not None:
+                    return None
+                match = source[left:i], tuple(verified[right:j])
+            if match is not None:
+                return match
+        return None
+
+    def find(self, verified, budget):
+        result = super().find(verified, budget)
+        if result is None:
+            return None
+        start, span = result
+        rule = self._edit(start, verified)
+        if rule is None:
+            return result
+        old, new = rule
+        if old[0] not in span:
+            return result
+        # Substitute in the original continuation only. A replacement may
+        # itself contain the old token and must never be rewritten again.
+        words = []
+        offset = 0
+        while offset < len(span):
+            if span[offset : offset + len(old)] == old:
+                words.extend(new)
+                offset += len(old)
+            else:
+                words.append(span[offset])
+                offset += 1
+        for width in self.widths:
+            if width <= min(len(words), len(span)):
+                return start, tuple(words[:width])
+        return result

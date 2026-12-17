@@ -273,3 +273,122 @@ export { averageHours, summary };"""
             160,
         ),
     }
+
+
+def substitutions():
+    """Repeated edits, partial application and an unrelated summary.
+
+    The first two requests triggered development. The other substitution
+    requests are distinct examples, evaluated with the same frozen rule.
+    """
+    prior = expanded()
+    stations = (
+        "Oak",
+        "Bridge",
+        "Cove",
+        "Ferry",
+        "Plains",
+        "Marsh",
+        "Pine",
+        "Falls",
+        "Stone",
+        "Island",
+        "Pier",
+        "Bank",
+        "Harbor",
+        "Lake",
+        "Elm",
+        "Hill",
+    )
+    checks = "\n".join(
+        f"{i + 1}. {site} 열람실 | 개방 {9 + i % 4:02d}시 | 운영 중 | 좌석 {18 + i * 3}개"
+        for i, site in enumerate(
+            (
+                "해뜰",
+                "들꽃",
+                "마루",
+                "숲길",
+                "새싹",
+                "이음",
+                "물빛",
+                "바다",
+                "고래",
+                "노을",
+            )
+        )
+    )
+    configs = "\n".join(
+        f"  - station: {station.lower()}\n    server: sandbox.river.local\n    port: {8100 + 17 * i}"
+        for i, station in enumerate(stations[:11])
+    )
+    service = "\n".join(
+        f"{i + 1:02d} | {name} | {i + 9:02d}:30 | 绿色通道 | 车号 {252 + 3 * i}"
+        for i, name in enumerate(
+            (
+                "青松",
+                "海棠",
+                "明月",
+                "新桥",
+                "星光",
+                "河口",
+                "西山",
+                "白云",
+                "春风",
+                "北湖",
+            )
+        )
+    )
+    utility = "\n".join(
+        f"{2020 + i // 12:04d}-{1 + i % 12:02d},{name},North District,{111 + 7 * i},estimated"
+        for i, name in enumerate(stations)
+    )
+    partial = utility.replace("North District", "Riverside Area", 2)
+    archive = "\n".join(
+        f"2025-{i // 28 + 1:02d}-{1 + i % 28:02d}  {name:7}  open  {100 + i * 7}  meter-{1 + i % 7}"
+        for i, name in enumerate(stations * 3)
+    )
+
+    def all_hits(instruction, text, old, new, limit=384):
+        return Example(instruction + "\n\n" + text, text.replace(old, new), limit)
+
+    return {
+        "ledger": prior["ledger"],
+        "rename": prior["rename"],
+        "rooms": all_hits(
+            "목록에서 모든 '운영 중'을 '점검 중'으로 바꾸세요. 공백, 숫자, 줄바꿈은 그대로 두고 수정한 전체 목록만 출력하세요.",
+            checks,
+            "운영 중",
+            "점검 중",
+        ),
+        "servers": all_hits(
+            "Change sandbox.river.local to production.river.local in every entry. Preserve all other characters, including the leading spaces. Print only the complete updated YAML without fences.",
+            "sites:\n" + configs,
+            "sandbox",
+            "production",
+        ),
+        "passes": all_hits(
+            "请把每一行的“绿色通道”改为“蓝色通道”，其他字符和空格原样保留。只输出修改后的整个表格。",
+            service,
+            "绿色通道",
+            "蓝色通道",
+        ),
+        "area": all_hits(
+            "Replace North District with Riverside Area in every row of the CSV. Return just the complete CSV. Preserve all other characters.",
+            utility,
+            "North District",
+            "Riverside Area",
+        ),
+        "archive": all_hits(
+            "For all 48 entries, change the status open to closed. Keep all numbers, spacing and other text unchanged. Return only the complete updated table, with no code fences or commentary.",
+            archive,
+            "open",
+            "closed",
+            1536,
+        ),
+        "partial": Example(
+            "In the first TWO rows only, replace North District with Riverside Area. Keep North District everywhere else. Print the full CSV, preserving everything else. No commentary.\n\n"
+            + utility,
+            partial,
+        ),
+        "digest": prior["digest"],
+    }
