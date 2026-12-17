@@ -303,6 +303,8 @@ CHECKS = (
     (LOWBIT, "queue_ahead_view.py", None),
     (LOWBIT, "prefill_graph_check.py", "--git", "--packed"),
     (LOWBIT, "expert_rows_check.py", "--git"),
+    (LOWBIT, "draft_public_check.py", "--git"),
+    (LOWBIT, "draft_public_gap.py", None),
 )
 
 

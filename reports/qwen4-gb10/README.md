@@ -2,6 +2,10 @@
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
 >
+> [같은 공개 질문에서 Channel4 106.61 → 109.73토큰/초, Hibana fast W3 164.32토큰/초](draft-public.md)
+>
+> [동시 요청·여러 토큰 검증·전문가 압축 결과 한눈에 보기](experiments.md) · [긴 입력에서 희소 어텐션의 읽기 순서 비교](pipelined-qsa.md)
+>
 > [Bloomery와 qwengine의 NVFP4 결과](bloomery.md) · [28개 설정에서 두 개를 골라 비교하기](compare.html) (저장 후 브라우저에서 열기)
 >
 > [qwengine 세 모드와 KREW를 포함한 16개 설정의 속도·정답·토큰 일치 비교](qwengine.md)
