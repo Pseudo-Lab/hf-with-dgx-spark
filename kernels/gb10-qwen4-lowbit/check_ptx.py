@@ -86,6 +86,7 @@ EXPECTED = {
         "pw_down": 11,
         **{f"sq_2048_{d}": 6 for d in (1, 2, 4, 6, 8, 14, 16)},
         **{f"sq_4096_{d}": 6 for d in (4, 6, 8, 10, 12, 14, 16)},
+        **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
         "delta_ab": 4,
         "ple_grams": 5,
         "ple_residual": 6,

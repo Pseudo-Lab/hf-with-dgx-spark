@@ -10,7 +10,7 @@ from time import perf_counter_ns
 
 import torch
 
-from . import lexical, moe, pairs, prefill_group, small, target
+from . import int8_panel, lexical, moe, pairs, prefill_group, small, target
 from .chains import Chains
 from .checks import _CAPTURING
 from .decoder import Decoder
@@ -18,7 +18,7 @@ from .qkv import Projection, joint, panel_parts, panel_ready
 from .stream import _check
 
 
-def _linear_many(parts, i, layer, ys, projected=None):
+def _linear_many(parts, i, layer, ys, projected=None, *, panel=False):
 
     runner = parts[0].runner
     if projected is not None:
@@ -45,10 +45,12 @@ def _linear_many(parts, i, layer, ys, projected=None):
         length.add_(1)
         normalized = layer.norm(values.view(-1, 128), gate.view(-1, 128))
         rows.append(normalized.view(x.size(0), 1, 4096))
+    if panel:
+        return int8_panel.outputs(runner.front, layer.out_proj, rows)
     return pairs.forward(runner.front, layer.out_proj, rows)
 
 
-def _indexed_many(parts, i, op, ys, angles, projected=None):
+def _indexed_many(parts, i, op, ys, angles, projected=None, *, panel=False):
 
     rows = []
     runner = parts[0].runner
@@ -76,6 +78,8 @@ def _indexed_many(parts, i, op, ys, angles, projected=None):
                 outputs.append(out)
             z = torch.cat(outputs)
         rows.append(z)
+    if panel:
+        return int8_panel.outputs(runner.front, op.o_proj, rows)
     return pairs.forward(runner.front, op.o_proj, rows)
 
 
@@ -122,6 +126,10 @@ def _attn_outputs(parts, i, layer, values, ys, fs, angles, projected=None):
         zs = _indexed_many(parts, i, layer.self_attn, ys, angles, projected)
     else:
         zs = _linear_many(parts, i, layer.linear_attn, ys, projected)
+    return _post_attention(runner, layer, values, zs, fs)
+
+
+def _post_attention(runner, layer, values, zs, fs):
     xs = [small.join(x, z, f) for x, z, f in zip(values, zs, fs, strict=True)]
     ys, fs = _residual_many(runner, layer.mlp_hyper_connection, xs)
     return zip(xs, ys, fs, strict=True)
@@ -134,7 +142,7 @@ def _step(parts, i, layer, values, angles):
 
 def _steps(group, i, layer, values, angles):
     # Attention and mixing still use their original eight- and sixteen-row
-    # shapes. Two neighboring stripes only meet in the new input projection.
+    # shapes. Only independent projection rows meet across stripes.
     parts, stripes = group.parts, group.stripes
     if group.attn_tile == 16:
         for span in stripes:
@@ -149,7 +157,27 @@ def _steps(group, i, layer, values, angles):
             yield from _step(parts[span], i, layer, values[span], angles[span])
             continue
         ready = [_attn_inputs(parts[s], i, layer, values[s]) for s in pair]
-        projected = panel_parts(op, [y for _, ys, _ in ready for y in ys], indexed)
+        activations = [y for _, ys, _ in ready for y in ys]
+        if getattr(group, "int8_tile", False):
+            # Do not merge attention states or change the two residual mixers.
+            # Only the input and output matrix reads span the two stripes.
+            projected = int8_panel.inputs(group.runner.front, op, activations, indexed)
+            both = slice(pair[0].start, pair[1].stop)
+            if indexed:
+                outputs = _indexed_many(
+                    parts[both], i, op, activations, angles[both], projected, panel=True
+                )
+            else:
+                outputs = _linear_many(
+                    parts[both], i, op, activations, projected, panel=True
+                )
+            at = 0
+            for xs, ys, fs in ready:
+                end = at + len(ys)
+                yield from _post_attention(group.runner, layer, xs, outputs[at:end], fs)
+                at = end
+            continue
+        projected = panel_parts(op, activations, indexed)
         at = 0
         for s, inputs in zip(pair, ready, strict=True):
             end = at + len(inputs[1])
@@ -522,8 +550,19 @@ class Batch:
         self.runner = runner
         self.width = width
         device = runner.device
+        self.int8_tile = False
         if attn_tile == 32:
-            panel_ready(runner)
+            from .symmetric import Symmetric
+
+            if type(runner.text.layers[0].linear_attn.in_proj_qkv.packed) is Symmetric:
+                if rust_mixer:
+                    raise ValueError(
+                        "The INT8 attention panel needs the ordinary residual mixer"
+                    )
+                int8_panel.ready(runner)
+                self.int8_tile = True
+            else:
+                panel_ready(runner)
         if rust_mixer:
             from . import mixer
 

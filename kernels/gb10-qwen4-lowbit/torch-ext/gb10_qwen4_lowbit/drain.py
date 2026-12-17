@@ -73,6 +73,7 @@ def prepare(group):
         if width <= 16:
             child.expert_tile = 8
             child.attn_tile = 16
+            child.int8_tile = False
             child.rust_mixer = False
         child.slots = group.slots[:width]
         child.positions = group.positions[:width]
