@@ -10,12 +10,12 @@ import blend_plan
 import generate
 
 
-@pytest.mark.parametrize("profile", ["spread4", "blend4"])
+@pytest.mark.parametrize("profile", ["spread4", "blend4", "channel4"])
 def test_profile_selection(tmp_path, monkeypatch, profile):
     root = tmp_path / "checkpoint"
     records = tmp_path / "lowbit"
     cache = tmp_path / "new.safetensors"
-    folder = tmp_path / "blend4"
+    folder = tmp_path / ("channel4" if profile == "channel4" else "blend4")
     folder.mkdir()
     mask = [0, 1, 2] + [0] * 6 + [3] * 31
 

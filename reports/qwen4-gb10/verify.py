@@ -266,6 +266,9 @@ CHECKS = (
     (LOWBIT, "bloomery_close.py", "--git"),
     (LOWBIT, "packed_prefill_check.py", "--git"),
     (LOWBIT, "table_fit_check.py", "--git"),
+    (LOWBIT, "blend_check.py", "--git", "--channels"),
+    (LOWBIT, "blend_allocation.py", None, "--channels"),
+    (LOWBIT, "blend_paired.py", "--git", "--channels"),
 )
 
 

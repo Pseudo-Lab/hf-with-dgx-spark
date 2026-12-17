@@ -25,7 +25,11 @@ COLUMNS = (
     "ms_p95",
     "wrong_seconds",
 )
-LAYOUTS = {"spread4": "KREW Spread4", "blend4": "KREW Blend4"}
+LAYOUTS = {
+    "spread4": "KREW Spread4",
+    "blend4": "KREW Blend4",
+    "channel4": "KREW Channel4",
+}
 BINS = ("same", "first", "2-64", "65+", "all")
 START = '<script type="application/json" id="measured">'
 END = "</script>"
