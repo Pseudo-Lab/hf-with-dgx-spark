@@ -310,6 +310,7 @@ CHECKS = (
     (LOWBIT, "delta_scan_check.py", "--git"),
     (LOWBIT, "attention_prefix_check.py", "--git"),
     (LOWBIT, "delta_repeat_check.py", "--git"),
+    (LOWBIT, "route_origin_check.py", "--git"),
 )
 
 
