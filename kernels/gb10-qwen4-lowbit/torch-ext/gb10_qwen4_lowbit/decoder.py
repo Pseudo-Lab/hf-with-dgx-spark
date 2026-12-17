@@ -197,9 +197,11 @@ class Decoder:
         for i, layer in enumerate(cache.layers):
             if i in self.prefixes:
                 buf = self.prefixes[i]
+                # Independent batch slots also borrow this method. A slot has
+                # ordinary Prefix storage and no decoder-level layout flag.
                 keys = (
                     buf.read_keys(self.length)
-                    if self.rust_striped_k
+                    if getattr(buf, "striped", False)
                     else buf.keys[:, :, : self.length]
                 )
                 yield "keys", keys, layer.keys
