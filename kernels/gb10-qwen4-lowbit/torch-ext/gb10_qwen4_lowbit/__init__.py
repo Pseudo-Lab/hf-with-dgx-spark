@@ -1,10 +1,10 @@
-from . import trellis, winner
+from . import microscale, trellis, winner
 from .cache import load_cache, save_cache
 from .canonical import h16_priors, pack_h16
 from .decoder import decoder
 from .dense import PackedLinear, interleave_, prepare_
 from .draft import load_mtp
-from .loader import load_lossless, load_quantized
+from .loader import load_lossless, load_microscale, load_quantized
 from .model import bf16_prefill, interleave_h16_, quantize_
 from .packing import pack
 from .parallel import load_dflash
@@ -24,8 +24,10 @@ __all__ = [
     "load_cache",
     "load_dflash",
     "load_lossless",
+    "load_microscale",
     "load_mtp",
     "load_quantized",
+    "microscale",
     "optimize",
     "pack",
     "pack_h16",

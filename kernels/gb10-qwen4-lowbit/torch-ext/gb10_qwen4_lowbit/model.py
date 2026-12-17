@@ -333,6 +333,26 @@ def interleave_experts_(
         raise ValueError("The H16 table requires rust_h16=True")
     if type(h16_shared) is not bool or (h16_shared and (not rust_h16 or h16_table)):
         raise ValueError("Shared H16 requires Rust H16 without the Walsh table")
+    if any(
+        getattr(w, "microscale", False)
+        for layer in layers
+        for w in (layer.up, layer.down)
+    ):
+        from . import microscale
+
+        if any(
+            (
+                rust_experts,
+                rust_paired_experts,
+                rust_vector_experts,
+                rust_cyclic,
+                rust_h16,
+                rust_w3,
+            )
+        ):
+            raise ValueError("Microscaled experts already select CUDA Rust")
+        microscale.prepare(layers)
+        return model
     rust_paired_experts = rust_paired_experts or rust_vector_experts
     rust_experts = rust_experts or rust_paired_experts
     if rust_cyclic and (rust_h16 or rust_w3):

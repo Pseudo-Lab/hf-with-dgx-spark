@@ -97,6 +97,10 @@ EXPECTED = {
         "w3_up": 9,
         "w3_down": 9,
         "w3_restore": 6,
+        "p4_up": 6,
+        "p4_down": 6,
+        "p4_encode": 4,
+        "p4_restore": 3,
         **{
             f"recover{b}{flag}_{part}": 8
             for b in (2, 3)
@@ -180,6 +184,14 @@ def signatures(text):
         check(name not in entries, f"Duplicate entry {name}")
         params = args.split(",")
         for i, param in enumerate(params):
+            if (name in ("p4_up", "p4_down") and i == 5) or (
+                name == "p4_encode" and i == 3
+            ):
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    f"Expected a microscale control word for {name}",
+                )
+                continue
             if name in ("w2_up", "w2_down", "w3_up", "w3_down") and i == 8:
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],

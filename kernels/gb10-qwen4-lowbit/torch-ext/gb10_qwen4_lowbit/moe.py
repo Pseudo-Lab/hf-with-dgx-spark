@@ -263,6 +263,10 @@ def _finish(
             return w(value, labels)
         if w.bits == 11:
             return w.project(value, labels, mapped=mapped)
+        if getattr(w, "microscale", False):
+            from . import microscale
+
+            return microscale.project(value, w, labels, mapped=mapped)
         if getattr(w, "scheme", None) is not None:
             from . import hproj
 

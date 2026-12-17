@@ -1,0 +1,265 @@
+"""Calibration-free 32-weight blocks with four parity-encoded scale bits.
+
+The 16-byte payload for one block is interleaved with the other operands
+of an m16n8k16 MMA. Each word holds eight magnitudes in bits 0:2 of
+successive nibbles. Sign bits for even positions occupy the low half
+and those for odd positions the high half. The parity of all signs and
+magnitude LSBs in each lane gives one bit of the shared scale index.
+This is an experimental weight format, not native E2M1 or MXFP4.
+"""
+
+from functools import cache
+
+import torch
+import triton
+import triton.language as tl
+
+from . import checks, front, parity, refine
+
+MAGNITUDES = (4, 12, 20, 29, 40, 52, 68, 90)
+SCALES = (12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 64, 80, 112, 160)
+FORMAT = 2052
+
+
+@cache
+def tables(device):
+    # The canonical table rounds each product to BF16 just once. PRMT uses
+    # separate eight-byte low and high planes. Neither depends on the model.
+    levels = torch.tensor(
+        [[a * b / 65536 for a in MAGNITUDES] for b in SCALES],
+        dtype=torch.bfloat16,
+        device=device,
+    )
+    book = (
+        levels.view(torch.uint8)
+        .reshape(16, 8, 2)
+        .transpose(1, 2)
+        .contiguous()
+        .view(torch.int32)
+    )
+    return levels, book
+
+
+def validate_shape(shape):
+    if (
+        type(shape) not in (tuple, torch.Size)
+        or len(shape) != 3
+        or not all(type(x) is int for x in shape)
+        or not 1 <= shape[0] <= 256
+        or tuple(shape[1:]) not in ((1024, 2048), (2048, 512))
+    ):
+        raise ValueError("Expected Qwen4 expert projection with 1..256 experts")
+    n, m, k = shape
+    return (n, m // 16, k // 64, 32, 4)
+
+
+class Expert(torch.nn.Module):
+    bits = 4
+    group = 32
+    fragment_words = False
+    microscale = True
+
+    def __init__(self, shape, device):
+        super().__init__()
+        size = validate_shape(shape)
+        self.shape = tuple(shape)
+        self.register_buffer("low", torch.empty(size, dtype=torch.int32, device=device))
+        self.eval()
+
+    def check(self):
+        size = validate_shape(self.shape)
+        if (
+            self.training
+            or self.bits != 4
+            or self.group != 32
+            or self.microscale is not True
+            or type(self.fragment_words) is not bool
+        ):
+            raise ValueError("Unexpected four-bit expert metadata")
+        refine._tensor(self.low, size, torch.int32, self.low.device, 16)
+        return self.shape
+
+    @property
+    def nbytes(self):
+        return self.low.nbytes
+
+    def reference(self):
+        """Restore with integer indexing and no Triton or Rust operations."""
+        n, m, k = self.check()
+        dev = self.low.device
+        grid = tables(dev)[0]
+        out = torch.empty((n, m, k), dtype=torch.bfloat16, device=dev)
+        cols = torch.arange(4, device=dev)
+        shifts = 4 * torch.arange(8, dtype=torch.int32, device=dev)
+        for src, dst in zip(self.low.split(4), out.split(4), strict=True):
+            words = (
+                src.view(len(src), m // 16, k // 64, 8, 4, 2, 2)
+                .permute(0, 1, 6, 3, 2, 5, 4)
+                .reshape(-1, 4)
+            )
+            c = (words[:, :, None] >> shifts) & 15
+            sign = (c.view(-1, 4, 2, 4).transpose(-2, -1).reshape(-1, 4, 8) >> 3).bool()
+            bits = (c ^ (c >> 3)).sum(2) & 1
+            sid = (bits << cols).sum(1)
+            v = grid[sid[:, None, None], (c & 7).long()]
+            v = torch.where(sign, -v, v)
+            dst.copy_(v.view(-1, 4, 4, 2).transpose(1, 2).reshape_as(dst))
+        return out
+
+
+@triton.jit
+def decode(
+    Low,
+    Grid,
+    expert,
+    row,
+    tile,
+    valid,
+    M: tl.constexpr,
+    K: tl.constexpr,
+    R: tl.constexpr,
+    T: tl.constexpr,
+):
+    tl.static_assert(T % 64 == 0)
+    j = tl.arange(0, T // 8)
+    at = ((expert * (M // 16) + row // 16) * (K // 64) + tile * (T // 64)) * 128
+    col_at = (j // 8) * 128 + (j % 4) * 4 + (j % 8 // 4) * 2
+    off = (at + row % 8 * 16 + row % 16 // 8)[:, None] + col_at[None, :]
+    w = tl.load(Low + off, mask=valid, other=0).to(tl.uint32)
+    p = (w ^ (w >> 3)) & 0x11111111
+    p = p ^ (p >> 16)
+    p = p ^ (p >> 8)
+    p = (p ^ (p >> 4)) & 1
+    sid = tl.sum(
+        tl.reshape(p.to(tl.int32) << (j % 4)[None, :], (R, T // 32, 4)), axis=2
+    )
+    i = tl.arange(0, 8)
+    mag = (w[:, :, None] >> (4 * i)[None, None, :]) & 7
+    sign = (w[:, :, None] >> (3 + 4 * (i // 2) + 16 * (i % 2))[None, None, :]) & 1
+    index = 8 * sid[:, :, None] + tl.reshape(mag.to(tl.int32), (R, T // 32, 32))
+    bits = tl.load(Grid + index).to(tl.uint16, bitcast=True)
+    bits = (bits.to(tl.uint32) | (tl.reshape(sign, (R, T // 32, 32)) << 15)).to(
+        tl.uint16
+    )
+    bits = tl.permute(tl.reshape(bits, (R, T // 32, 4, 4, 2)), (0, 1, 3, 2, 4))
+    v = tl.reshape(bits, (R, T)).to(tl.bfloat16, bitcast=True)
+    return tl.where(valid, v, 0.0).to(tl.bfloat16)
+
+
+@torch.no_grad()
+def pack(x):
+    """Choose a scale and constrained symbols per block, using the weights alone."""
+    validate_shape(x.shape)
+    if not checks.supported(x.device):
+        raise ValueError("Use pinned GB10 for four-bit microscaling")
+    refine._tensor(x, x.shape, torch.bfloat16, x.device, 4)
+    lo, hi = torch.aminmax(x)
+    if not bool((lo >= -8.0) & (hi <= 8.0)):
+        raise ValueError("Expected finite Qwen4 BF16 expert weights in [-8,8]")
+    w = Expert(x.shape, x.device)
+    fn = parity._functions(x.device)["p4_encode"]
+    levels = tables(x.device)[0].float()
+    front._launch(fn, x.numel() // 256, 128, x, levels, w.low, control=x.size(-1))
+    return w
+
+
+@torch.no_grad()
+def audit_weights(w):
+    """Apply native table selection and permutation to every packed word once."""
+    n, m, k = w.check()
+    dev = w.low.device
+    out = torch.empty((n, m, k), device=dev, dtype=torch.bfloat16)
+    front._launch(
+        parity._functions(dev)["p4_restore"],
+        n * m // 64,
+        128,
+        w.low,
+        tables(dev)[1],
+        out,
+        rows=k // 64,
+    )
+    return out
+
+
+def project(x, w, labels, mapped=None):
+    n, m, k = w.check()
+    dev = w.low.device
+    if not w.fragment_words or not checks.supported(dev):
+        raise ValueError("Use prepare_ and the pinned GB10 backend")
+    slots = labels.numel()
+    if not 8 <= slots <= 1024 or slots % 8:
+        raise ValueError("Expected 1..128 top-eight routed positions")
+    refine._tensor(labels, labels.shape, torch.int64, dev, 8)
+    if mapped is not None:
+        refine._tensor(mapped, (slots, 9), torch.int32, dev, 4)
+    refine._tensor(x, (slots // 8 if k == 2048 else slots, k), torch.bfloat16, dev, 4)
+    name = "p4_up" if k == 2048 else "p4_down"
+    warps = 4 if k == 2048 else 8
+    out = x.new_empty((slots, m))
+    front._hit(name)
+    front._launch(
+        parity._functions(dev)[name],
+        m // (16 * warps),
+        32 * warps,
+        x,
+        w.low,
+        tables(dev)[1],
+        labels if mapped is None else mapped,
+        out,
+        rows=slots,
+        control=n * 2 + int(mapped is not None),
+    )
+    return out
+
+
+def prepare(layers):
+    """Validate the whole model before enabling the native MMA path."""
+    for layer in layers:
+        if layer.training or layer._storage != layer._signature():
+            raise ValueError("Expected original four-bit expert buffers")
+        for w, shape in zip((layer.up, layer.down), checks.PROJECTIONS, strict=True):
+            if (
+                type(w) is not Expert
+                or w.check() != shape
+                or w.fragment_words
+                or not checks.supported(w.low.device)
+            ):
+                raise ValueError("Expected 80 unprepared microscaled projections")
+    qualify(layers[0].up.low.device)
+    for layer in layers:
+        for w in (layer.up, layer.down):
+            w.fragment_words = True
+        layer._storage = layer._signature()
+
+
+@cache
+def qualify(device):
+    from . import kernels
+
+    if not checks.supported(device):
+        raise ValueError("Use a pinned GB10 device")
+    gen = torch.Generator(device=device).manual_seed(37971)
+    ids = torch.arange(8, device=device).view(1, -1)
+    for shape in checks.PROJECTIONS:
+        _, m, k = shape
+        w = Expert((8, m, k), device)
+        w.low.random_(-(1 << 31), 1 << 31, generator=gen)
+        ref = w.reference()
+        if not (
+            torch.equal(ref.view(torch.int16), kernels.unpack(w).view(torch.int16))
+            and torch.equal(ref.view(torch.int16), audit_weights(w).view(torch.int16))
+        ):
+            raise RuntimeError("Four-bit reconstruction changed BF16 operands")
+        w.fragment_words = True
+        x = torch.randn(
+            (1 if k == 2048 else 8, k),
+            device=device,
+            generator=gen,
+            dtype=torch.bfloat16,
+        )
+        expected = torch.bmm(ref, x.expand(8, k)[:, :, None]).squeeze(2)
+        if not torch.equal(
+            expected.view(torch.int16), project(x, w, ids).view(torch.int16)
+        ):
+            raise RuntimeError("Four-bit MMA did not reproduce BF16 BMM")
+    return True

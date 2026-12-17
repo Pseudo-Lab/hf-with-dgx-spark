@@ -1,0 +1,331 @@
+//! Qwen4, 32 weights per 128-bit payload. Each quartet of lanes votes on
+//! four check bits, selecting one of 16 fixed scales without side metadata.
+//! Unsigned levels are BF16 products rounded once during table generation.
+//! One packed word per lane supplies four m16n8k16 register pairs. Signs
+//! land at bits 3/19, 7/23, 11/27, and 15/31 for the four output registers.
+//!
+//! SAFETY: all entry points run with complete warps. Pack one scale per
+//! lane in each half warp, 128 threads and exactly E*M*K/256 blocks. Pass
+//! E*M*K finite BF16 weights, 16*8 FP32 levels and E*M*K/8 writable words.
+//! Restore consumes the packed words plus 256 bytes of level data, with
+//! 128 threads, E*M/64 blocks by K/64, and E*M*K BF16 output elements.
+//! Projection uses a packed control word with 2*E+mapped as the control word,
+//! at most 1024 slots of eight routes per token and M/16 warps per slot.
+//! Python guards the Qwen4 shapes and alignments. All maps are private
+//! outputs from the validated router. Inputs and outputs are disjoint.
+
+use super::experts::{bf, mma};
+use super::{ld, vector};
+use core::arch::{asm, nvptx::*};
+#[inline(always)]
+unsafe fn lut(a: u32, b: u32, c: u32) -> u32 {
+    let v: u32;
+    asm!("prmt.b32 {v},{a},{b},{c};",a=in(reg32)a,b=in(reg32)b,c=in(reg32)c,v=out(reg32)v,options(pure,nomem,nostack));
+    v
+}
+#[inline(always)]
+unsafe fn lane_read(x: u32, which: u32) -> u32 {
+    let v: u32;
+    asm!("shfl.sync.idx.b32 {v},{x},{lane},31,0xffffffff;",x=in(reg32)x,lane=in(reg32)which,v=out(reg32)v,options(nomem,nostack));
+    v
+}
+
+#[inline(always)]
+unsafe fn load_book(book: *const u32) -> u32 {
+    let shared: u32;
+    asm!("{{.shared .align 16 .b8 tablemem[256];mov.u32 {p},tablemem;}}",p=out(reg32)shared,options(nostack));
+    if _thread_idx_x() < 32 {
+        let i = _thread_idx_x();
+        asm!("st.shared.b64 [{p}],{w};",p=in(reg32)shared+i*8,w=in(reg64)ld(book.cast::<u64>(),i),options(nostack));
+    }
+    asm!("bar.sync 0;", options(nostack));
+    shared
+}
+
+#[inline(always)]
+unsafe fn values(w: u32, base: u32, smem: u32) -> [u32; 4] {
+    let votes: u32;
+    let b = (w & 0x99999999).count_ones() & 1;
+    asm!("{{.reg .pred test; setp.ne.u32 test,{bit},0; vote.sync.ballot.b32 {p},test,0xffffffff;}}",
+       bit=in(reg32)b,p=out(reg32)votes,options(nomem,nostack));
+    let i = (votes >> base) & 15;
+    let [p, q, r, s] = {
+        let a: u32;
+        let d: u32;
+        let c: u32;
+        let b: u32;
+        asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",
+               p=in(reg32)smem+i*16,a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,options(readonly,nostack));
+        [a, b, c, d]
+    };
+    let ctr = w & 0x77777777;
+    let a = lut(p, q, ctr);
+    let b = lut(r, s, ctr);
+    let c = lut(p, q, ctr >> 16);
+    let d = lut(r, s, ctr >> 16);
+    [
+        lut(a, b, 0x5140) | ((w << 12) & 0x80008000),
+        lut(a, b, 0x7362) | ((w << 8) & 0x80008000),
+        lut(c, d, 0x5140) | ((w << 4) & 0x80008000),
+        lut(c, d, 0x7362) | (w & 0x80008000),
+    ]
+}
+#[inline(always)]
+unsafe fn apply<const K: u32, const M: u32>(
+    x: *const u32,
+    low: *const u32,
+    book: *const u32,
+    labels: *const i32,
+    y: *mut u16,
+    control: u64,
+) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = t & 31;
+    let row = t / 32 * 16 + lane / 4;
+    let l = lane % 4;
+    let slot = _block_idx_y();
+    let mapped = control & 1 != 0;
+    let cap = control >> 1;
+    let meta = labels.add((slot * if mapped { 9 } else { 2 }) as usize);
+    let id = if mapped {
+        ld(meta, 0) as i64
+    } else {
+        ld(meta.cast::<i64>(), 0)
+    };
+    if (id as u64) >= cap {
+        if !mapped && l == 0 {
+            let out = (slot * M + row) as usize;
+            *y.add(out) = 0;
+            *y.add(out + 8) = 0;
+        }
+        return;
+    }
+    let shared = load_book(book);
+    let e = id as u32;
+    let ix = if mapped {
+        ld(meta, 1 + lane / 4) as u32
+    } else {
+        slot
+    };
+    let index = if ix < _grid_dim_y() { ix } else { 0 };
+    let input = if K == 2048 { index / 8 } else { index };
+    let mut acc = [0f32; 4];
+
+    let step = 4;
+    for chunk in 0..K / (64 * step) {
+        macro_rules! panel {
+            ($offset:literal) => {{
+                let p = chunk * step + $offset;
+                let ptr = ((e * M + row) / 16 * (K / 64) + p) * 128 + lane * 4;
+                let ix = input * (K / 2) + p * 32 + l;
+                let raw = vector(low, ptr);
+                let base = lane & 28;
+                macro_rules! advance {
+                    ($k:literal) => {{
+                        let a = values(raw[$k], base, shared);
+                        let b = values(raw[$k + 1], base, shared);
+                        let x0 = ix + 8 * $k;
+                        acc = mma([a[0], b[0], a[1], b[1]], ld(x, x0), ld(x, x0 + 4), acc);
+                        acc = mma([a[2], b[2], a[3], b[3]], ld(x, x0 + 8), ld(x, x0 + 12), acc);
+                    }};
+                }
+                advance!(0);
+                advance!(2);
+            }};
+        }
+        panel!(0);
+        panel!(1);
+        panel!(2);
+        panel!(3);
+    }
+
+    if mapped {
+        for i in 0..2 {
+            let z = ld(meta, 1 + l * 2 + i) as u32;
+            if z < _grid_dim_y() {
+                let off = (z * M + row) as usize;
+                *y.add(off) = bf(acc[i as usize]);
+                *y.add(off + 8) = bf(acc[2 + i as usize]);
+            }
+        }
+    } else if l == 0 {
+        let off = (slot * M + row) as usize;
+        *y.add(off) = bf(acc[0]);
+        *y.add(off + 8) = bf(acc[2]);
+    }
+}
+macro_rules! entry {
+    ($name:ident,$k:literal,$m:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            book: *const u32,
+            labels: *const i32,
+            y: *mut u16,
+            control: u64,
+        ) {
+            apply::<$k, $m>(x, low, book, labels, y, control)
+        }
+    };
+}
+
+entry!(p4_up, 2048, 1024);
+entry!(p4_down, 512, 2048);
+
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn p4_restore(weights: *const u32, book: *const u32, dst: *mut u32) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = t & 31;
+    let row = t / 32 * 16 + lane / 4;
+    let panels = _grid_dim_y();
+    let tile = _block_idx_y();
+    let shared = load_book(book);
+    let raw = vector(weights, (t / 32 * panels + tile) * 128 + lane * 4);
+    for word in 0..4 {
+        let z = values(raw[word as usize], lane & 28, shared);
+        let start = ((row + 8 * (word % 2)) * panels + tile) * 32 + word / 2 * 16 + lane % 4;
+        for i in 0..4 {
+            *dst.add((start + i * 4) as usize) = z[i as usize];
+        }
+    }
+}
+
+// For one scale, take the nearest signed level in each parity class.
+// If the cheaper choices violate a check bit, change only the symbol with
+// the least extra cost. Changing any further pair cannot reduce this sum.
+// Use the first tied symbol, accumulate in slot order and let the lowest
+// scale index win ties. Both the scores and the cost increments are FP32.
+#[inline(always)]
+fn packed_code(i: u32, c: u32) -> u32 {
+    ((c & 7) << (4 * i)) | ((c & 8) << (4 * (i / 2 + (i % 2) * 4)))
+}
+
+#[inline(always)]
+unsafe fn neighbor(x: f32, l: [f32; 8]) -> (u32, u32, f32, f32) {
+    // Compare against round-to-nearest even/odd magnitude subsets, taking the
+    // opposite sign at the lowest magnitude as an additional odd option.
+    let ax = x.abs();
+    let sign = if x < 0. { 8 } else { 0 };
+    let (even, a) = if ax * 2. <= l[2] + l[4] {
+        if ax * 2. <= l[0] + l[2] {
+            (0, l[0])
+        } else {
+            (2, l[2])
+        }
+    } else if ax * 2. <= l[4] + l[6] {
+        (4, l[4])
+    } else {
+        (6, l[6])
+    };
+    let (odd, b) = if ax * 2. < l[1] - l[0] {
+        (8, -l[0])
+    } else if ax * 2. <= l[3] + l[5] {
+        if ax * 2. <= l[1] + l[3] {
+            (1, l[1])
+        } else {
+            (3, l[3])
+        }
+    } else if ax * 2. <= l[5] + l[7] {
+        (5, l[5])
+    } else {
+        (7, l[7])
+    };
+    let start = ax - a;
+    let other = ax - b;
+    let de = start * start;
+    let do_ = other * other;
+    if de <= do_ {
+        (even ^ sign, odd ^ sign, de, do_ - de)
+    } else {
+        (odd ^ sign, even ^ sign, do_, de - do_)
+    }
+}
+
+#[inline(always)]
+unsafe fn encode_word(w: [u32; 4], l: [f32; 8], check: u32) -> (u32, f32) {
+    let mut sum = 0.;
+    let mut best = f32::INFINITY;
+    let mut fix = 0;
+    let mut bits = 0;
+    macro_rules! add {
+        ($i:literal) => {{
+            let raw = w[$i / 2];
+            let val = f32::from_bits(if $i % 2 == 0 {
+                raw << 16
+            } else {
+                raw & 0xffff0000
+            });
+            let (code, alt, err, diff) = neighbor(val, l);
+            sum += err;
+            bits |= packed_code($i, code);
+            if diff < best {
+                fix = packed_code($i, alt ^ code);
+                best = diff;
+            }
+        }};
+    }
+    add!(0);
+    add!(1);
+    add!(2);
+    add!(3);
+    add!(4);
+    add!(5);
+    add!(6);
+    add!(7);
+    if (bits & 0x99999999).count_ones() & 1 != check {
+        bits ^= fix;
+        sum += best;
+    }
+    (bits, sum)
+}
+
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn p4_encode(
+    weights: *const u32,
+    positive: *const f32,
+    packed: *mut u32,
+    k: u64,
+) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let n = t / 16;
+    let sid = t % 16;
+    let k = k as u32;
+    let row = n / (k / 32);
+    let col = n % (k / 32);
+    let mut l = [0.; 8];
+    for i in 0..8 {
+        l[i] = ld(positive, sid * 8 + i as u32);
+    }
+    let mut group = [0; 4];
+    let mut cost = 0.;
+    for j in 0..4 {
+        let input = [
+            ld(weights, n * 16 + j),
+            ld(weights, n * 16 + j + 4),
+            ld(weights, n * 16 + j + 8),
+            ld(weights, n * 16 + j + 12),
+        ];
+        let (word, err) = encode_word(input, l, (sid >> j) & 1);
+        group[j as usize] = word;
+        cost += err;
+    }
+    let mut best = sid;
+    for d in [8, 4, 2, 1] {
+        let i = (_thread_idx_x() & 31) ^ d;
+        let other = f32::from_bits(lane_read(cost.to_bits(), i));
+        let other_id = lane_read(best, i);
+        if other < cost || (other == cost && other_id < best) {
+            cost = other;
+            best = other_id;
+        }
+    }
+    if sid == best {
+        let at = ((row / 16 * (k / 64) + col / 2) * 32 + (row % 8) * 4) * 4
+            + (col % 2) * 2
+            + (row % 16) / 8;
+        for j in 0..4 {
+            *packed.add((at + j * 4) as usize) = group[j as usize];
+        }
+    }
+}

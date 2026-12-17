@@ -21,6 +21,7 @@ mod exponent;
 mod gate_kv;
 mod hc;
 mod hproj;
+mod microscale;
 mod parity;
 mod ple;
 mod qkv;
