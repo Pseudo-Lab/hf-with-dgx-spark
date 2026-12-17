@@ -81,8 +81,12 @@ pub unsafe extern "ptx-kernel" fn delta_equal(
     let t = _thread_idx_x();
     let mut diff = 0;
     // 256 threads x 4 reads x four 32-bit words cover Q, K and V.
-    for part in 0..4 {
-        diff |= compare(x, ax, row * 4096 + part * 1024 + t * 4);
+    // A compact checkpoint already compared all QKV bits. The caller
+    // passes X twice to check just the remaining three raw arrays.
+    if x != ax {
+        for part in 0..4 {
+            diff |= compare(x, ax, row * 4096 + part * 1024 + t * 4);
+        }
     }
     if t < 32 {
         let off = (row * 32 + t) as usize;

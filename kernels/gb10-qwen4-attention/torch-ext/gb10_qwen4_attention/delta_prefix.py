@@ -7,7 +7,7 @@ from typing import NamedTuple
 
 import torch
 
-from . import chunk_scan, membership
+from . import checkpoint, chunk_scan, membership
 from .checks import qualified
 
 _active = ContextVar("gb10_delta_prefix", default=None)
@@ -23,12 +23,18 @@ class Record(NamedTuple):
 
 class _Entry(NamedTuple):
     inputs: tuple
-    out: torch.Tensor
+    out: torch.Tensor | checkpoint.Packed
     state: torch.Tensor
 
+    @property
+    def nbytes(self):
+        return sum(t.nbytes for t in (*self.inputs, self.out, self.state))
 
-def _storage(p):
-    return (8192 * 2 + 2 * 32 * 4 + 32 * 2 + 4096 * 2) * p + 32 * 128 * 128 * 4
+
+def _storage(p, compact=False):
+    """Minimum bytes. Exception lists and raw fallback are charged on save."""
+    bf16 = (8192 + 4096) * (3 if compact else 4) // 2
+    return (bf16 + 2 * 32 * 4 + 32 * 2) * p + 32 * 128 * 128 * 4
 
 
 def _qkv(q, k, v):
@@ -47,6 +53,15 @@ def _qkv(q, k, v):
 
 
 def _matches(fn, current, saved):
+    if isinstance(saved[0], checkpoint.Packed):
+        raw = current[0]
+        fns = membership._loaded(raw.device)
+        if fns is None:
+            return False
+        result = checkpoint.compare(fns, saved[0], raw)
+        # Match g, beta and the original full-shaped cumsum independently.
+        membership._launch(fn, len(raw), 256, *current, raw, *saved[1:], result[1:])
+        return result.tolist() == [len(saved[0].side), 0]
     changed = current[0].new_zeros((1,), dtype=torch.int32)
     membership._launch(fn, current[0].size(0), 256, *current, *saved, changed)
     return not bool(changed.item())
@@ -67,17 +82,39 @@ def _part(data, state, cum, start, end):
 
 
 class _Bank:
-    def __init__(self, maximum):
+    def __init__(self, maximum, compact=False):
+        self.compact = compact
         self.owner = get_ident()
         self.available = maximum
+        self.exhausted = False
         self.entries = {}
         self.log = []
         self.closed = False
         self.stream = None
 
     def save(self, layer, inputs, pair):
-        self.entries[layer] = _Entry(tuple(t.clone() for t in inputs), *pair)
-        self.available -= _storage(inputs[0].size(0))
+        x, *rest = inputs
+        out, state = pair
+        if self.compact:
+            fns = membership._loaded(x.device)
+            if fns is None:
+                return 0
+            qkv = checkpoint.encode(fns, x, 56)
+            values = checkpoint.encode(fns, out, 53)
+        else:
+            qkv = values = None
+        # The original prefix output is already private. The packed QKV
+        # input may instead be a view of the full convolution result.
+        value = out if values is None else values
+        sample = x if qkv is None else qkv
+        cost = sample.nbytes + value.nbytes + state.nbytes + sum(t.nbytes for t in rest)
+        if cost > self.available:
+            return 0
+        stored = (x.clone() if qkv is None else qkv, *(t.clone() for t in rest))
+        entry = _Entry(stored, value, state)
+        self.entries[layer] = entry
+        self.available -= entry.nbytes
+        return entry.nbytes
 
     def clear(self):
         self.closed = True
@@ -97,15 +134,19 @@ class _Bank:
         n = x.size(0)
         old = self.entries.get(layer)
         # Leave at least 256 tokens for the tail, even after a small deletion.
-        p = (n - 320) // 64 * 64 if old is None else old.out.size(1)
-        size = 0 if old is None else _storage(p)
+        p = (n - 320) // 64 * 64 if old is None else old.out.shape[1]
+        size = 0 if old is None else old.nbytes
 
         def rejected(reason):
             self.log.append(Record(layer, n, 0, size, reason))
 
         if n < p + 256:
             return rejected("short")
-        if old is None and self.available < _storage(p):
+        if old is None and (
+            self.exhausted or self.available < _storage(p, self.compact)
+        ):
+            if self.compact:
+                self.exhausted = True
             return rejected("budget")
         g, beta = data[-2:]
         cum = prefill._cumulative(g)
@@ -123,28 +164,46 @@ class _Bank:
             return rejected("backend")
         # Concatenation always returns fresh storage. Neither the raw views,
         # the checkpoint nor the saved output are exposed to the caller.
-        result = torch.cat((prefix[0], tail[0]), dim=1), tail[1]
+        if isinstance(prefix[0], checkpoint.Packed):
+            fns = membership._loaded(x.device)
+            if fns is None:
+                return rejected("backend")
+            values = tail[0].new_empty((1, n, 32, 128))
+            checkpoint.restore(fns, prefix[0], values[:, :p])
+            values[:, p:].copy_(tail[0])
+        else:
+            values = torch.cat((prefix[0], tail[0]), dim=1)
+        result = values, tail[1]
         if old is None:
-            self.save(layer, inputs, prefix)
-            self.log.append(Record(layer, n, 0, _storage(p), "save"))
+            cost = self.save(layer, inputs, prefix)
+            if not cost:
+                # The exception side buffer did not fit. Do not keep testing
+                # the remaining layers against the same almost-full budget.
+                self.exhausted = True
+            self.log.append(Record(layer, n, 0, cost, "save" if cost else "capacity"))
         else:
             self.log.append(Record(layer, n, p, size, "hit"))
         return result
 
 
 @contextmanager
-def reuse_delta(*, max_bytes):
+def reuse_delta(*, max_bytes, compact=False):
     """Enable the ordered Rust scan and retain exact DeltaNet prefixes.
 
     Use on one thread and stream within a single trusted group of prompts.
     max_bytes limits retained tensor bytes. Scratch space for the current
-    prompt and other layers is separate. Always release entries on exit.
+    prompt and other layers is separate. Set compact=True to store the
+    complete BF16 inputs and outputs as twelve bits with explicit exceptions.
+    This does not alter the checkpoint precision. Unprofitable tensors are
+    kept raw if they fit. All entries are released on exit.
     """
     if type(max_bytes) is not int or max_bytes < 0:
         raise ValueError("Set max_bytes to a nonnegative integer")
     if _active.get() is not None:
         raise RuntimeError("Do not nest DeltaNet banks")
-    bank = _Bank(max_bytes)
+    if type(compact) is not bool:
+        raise TypeError("Pass a boolean to compact")
+    bank = _Bank(max_bytes, compact)
     mark = _active.set(bank)
     try:
         with (
@@ -179,6 +238,7 @@ def run(layer, q, k, v, g, beta):
         x is None
         or not qualified("rust_scan", q.device)
         or not qualified("delta_equal", q.device)
+        or (bank.compact and not qualified("compact_delta", q.device))
     ):
         return None
     fns = membership._loaded(q.device)
