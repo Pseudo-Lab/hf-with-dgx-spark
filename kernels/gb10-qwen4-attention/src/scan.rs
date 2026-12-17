@@ -1,0 +1,218 @@
+//! Persistent single-request FP32 DeltaNet scan on NVIDIA GB10.
+//!
+//! Each CTA owns 32 value columns of one head for every 64-token chunk.
+//! The state never leaves the CTA until the final step. All four matrix
+//! products follow the original sequence of scalar FP32 fused operations.
+//! Each epilogue rounds separately after its dot product concludes.
+use super::tiles::*;
+use core::arch::{asm, nvptx::*};
+
+#[inline(always)]
+unsafe fn add(a: f32, b: f32) -> f32 {
+    let out: f32;
+    asm!("add.rn.f32 {o},{a},{b};",a=in(reg32)a,b=in(reg32)b,o=out(reg32)out,options(nomem,nostack,pure));
+    out
+}
+#[inline(always)]
+unsafe fn mul(a: f32, b: f32) -> f32 {
+    let out: f32;
+    asm!("mul.rn.f32 {o},{a},{b};",a=in(reg32)a,b=in(reg32)b,o=out(reg32)out,options(nomem,nostack,pure));
+    out
+}
+#[inline(always)]
+unsafe fn pair(a: f32, b: f32) -> u32 {
+    let o: u32;
+    asm!("cvt.rn.bf16x2.f32 {o},{b},{a};",a=in(reg32)a,b=in(reg32)b,o=out(reg32)o,options(nomem,nostack,pure));
+    o
+}
+#[inline(always)]
+unsafe fn publish(out: *mut u32, n: u32, v: [f32; 4]) {
+    let a = pair(v[0], v[1]);
+    let b = pair(v[2], v[3]);
+    asm!("st.global.v2.u32 [{p}],{{{a},{b}}};",p=in(reg64)out.add(n as usize),a=in(reg32)a,b=in(reg32)b,options(nostack));
+}
+type Tile = [[f32; 4]; 4];
+
+#[inline(always)]
+unsafe fn step(acc: &mut Tile, a: [f32; 4], b: [f32; 4]) {
+    for i in 0..4 {
+        for j in 0..4 {
+            acc[i][j] = fma(a[i], b[j], acc[i][j]);
+        }
+    }
+}
+#[inline(always)]
+unsafe fn row4(a: *const u32, i: u32, stride: u32) -> Tile {
+    [
+        get4(a, i),
+        get4(a, i + stride),
+        get4(a, i + 2 * stride),
+        get4(a, i + 3 * stride),
+    ]
+}
+#[inline(always)]
+fn column(v: &Tile, k: usize) -> [f32; 4] {
+    [v[0][k], v[1][k], v[2][k], v[3][k]]
+}
+
+// Expand consecutive groups of four K coordinates. This gives ptxas
+// access to independent loads without splitting a dot product across lanes.
+macro_rules! panels {
+    ($idx:ident, $body:block, $($v:literal),+) => {
+        $({ let $idx:u32=$v; $body })+
+    };
+}
+
+/// SAFETY: the host supplies [128 blocks, 128 threads] on the current GB10,
+/// and 256..32768 tokens of a single sequence. The four input planes have
+/// 32 * ceil(tokens/64) dense 64 x 128 FP32 tiles. Only keys and values
+/// are column-major. Intra has a 64 x 64 tile and decay one scalar per
+/// head and chunk. State is [32,128,128] and output [tokens,32,128].
+/// All vectors are 16-byte aligned. Outputs use separate fresh storage.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn delta_scan(
+    q: *const u32,
+    k: *const u32,
+    keys: *const u32,
+    values: *const u32,
+    intra: *const u32,
+    decay: *const f32,
+    init: *const u32,
+    final_state: *mut u32,
+    out: *mut u32,
+    control: u64,
+) {
+    const D: u32 = 32;
+    let sm: u32;
+    asm!("{{.shared .align 16 .b8 scan_s[24576]; mov.u32 {p},scan_s;}}",p=out(reg32)sm,options(nostack));
+    let n = control as u32;
+    let chunks = (n + 63) / 64;
+    let t = _thread_idx_x();
+    let block = _block_idx_x();
+    let head = block / (128 / D);
+    let row = t / (D / 4) * 4;
+    let local = t % (D / 4) * 4;
+    let col = block % (128 / D) * D + local;
+    // A thread owns four token rows x four value columns, and the
+    // corresponding eight state rows x four value columns.
+    let r1 = row * 2;
+    // The CTA shares 128x32 state and 64x32 corrected values.
+    let delta_sm = sm + 128 * D * 4;
+    for j in 0..8 {
+        let s = global(init, (head * 128 + r1 + j) * 128 + col);
+        store4(sm + ((r1 + j) * D + local) * 4, s);
+    }
+    barrier();
+    for chunk in 0..chunks {
+        let p = head * chunks + chunk;
+        let a0 = p * 64 * 128;
+        // The projections start at +0 and advance from K=0 to K=127.
+        let mut pred = [[0.0f32; 4]; 4];
+        let mut inter = [[0.0f32; 4]; 4];
+        for base in 0..8 {
+            panels!(
+                off,
+                {
+                    let c = base * 16 + off;
+                    let qa = row4(q, a0 + row * 128 + c, 128);
+                    macro_rules! stage1 {
+                        ($j:literal) => {{
+                            let idx = c + $j;
+                            let a = get4(keys, a0 + idx * 64 + row);
+                            let z = recv(sm + (idx * D + local) * 4);
+                            step(&mut pred, a, z);
+                            let y = column(&qa, $j);
+                            step(&mut inter, y, z);
+                        }};
+                    }
+                    stage1!(0);
+                    stage1!(1);
+                    stage1!(2);
+                    stage1!(3);
+                },
+                0,
+                4,
+                8,
+                12
+            );
+        }
+        // Finish the prediction before subtracting it from the solved RHS.
+        let v = row4(values, a0 + col * 64 + row, 64);
+        for i in 0..4 {
+            let mut corr = [0u32; 4];
+            for j in 0..4 {
+                corr[j] = add(v[j][i], -pred[i][j]).to_bits();
+            }
+            store4(delta_sm + ((row + i as u32) * D + local) * 4, corr);
+        }
+        barrier();
+        // Attend within the chunk and form the update with a fresh +0.
+        let mut local_y = [[0.0f32; 4]; 4];
+        let mut lo = [[0.0f32; 4]; 4];
+        let mut hi = [[0.0f32; 4]; 4];
+        for base in 0..2 {
+            panels!(
+                off,
+                {
+                    let c = base * 32 + off;
+                    let g0 = p * 64 * 64;
+                    let g = row4(intra, g0 + row * 64 + c, 64);
+                    macro_rules! stage2 {
+                        ($j:literal) => {{
+                            let idx = c + $j;
+                            let u = get4(k, a0 + idx * 128 + r1);
+                            let w = get4(k, a0 + idx * 128 + r1 + 4);
+                            let z = recv(delta_sm + (idx * D + local) * 4);
+                            let x = column(&g, $j);
+                            step(&mut local_y, x, z);
+                            step(&mut lo, u, z);
+                            step(&mut hi, w, z);
+                        }};
+                    }
+                    stage2!(0);
+                    stage2!(1);
+                    stage2!(2);
+                    stage2!(3);
+                },
+                0,
+                4,
+                8,
+                12,
+                16,
+                20,
+                24,
+                28
+            );
+        }
+        let rate = *decay.add(p as usize);
+        for i in 0..4 {
+            let pos = chunk * 64 + row + i as u32;
+            if pos < n {
+                let mut y = [0.0f32; 4];
+                for j in 0..4 {
+                    y[j] = add(inter[i][j], local_y[i][j]);
+                }
+                publish(out, ((pos * 32 + head) * 128 + col) / 2, y);
+            }
+        }
+        // Scaling the previous state rounds before the update is added.
+        for i in 0..8 {
+            let at = sm + ((r1 + i as u32) * D + local) * 4;
+            let old = recv(at);
+            let diff = if i < 4 { lo[i] } else { hi[i - 4] };
+            let mut next = [0.0f32; 4];
+            for j in 0..4 {
+                next[j] = add(mul(old[j], rate), diff[j]);
+            }
+            store4(at, next.map(f32::to_bits));
+        }
+        barrier();
+    }
+    for j in 0..8 {
+        save(
+            final_state,
+            (head * 128 + r1 + j) * 128 + col,
+            recv(sm + ((r1 + j) * D + local) * 4),
+        );
+    }
+}

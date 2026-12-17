@@ -52,6 +52,7 @@ def _functions(context, device):
             "attend",
             "equations",
             "solve",
+            "delta_scan",
             "query_tiles",
             "query_striped",
             "query_gather2",
@@ -84,10 +85,13 @@ def _loaded(device):
     return functions
 
 
-def _launch(function, blocks, threads, *tensors, rows=1, planes=1):
+def _launch(function, blocks, threads, *tensors, rows=1, planes=1, control=None):
     from cuda.bindings import driver as cu
 
-    args = (ctypes.c_uint64 * len(tensors))(*(t.data_ptr() for t in tensors))
+    values = [t.data_ptr() for t in tensors]
+    if control is not None:
+        values.append(control)
+    args = (ctypes.c_uint64 * len(values))(*values)
     ptrs = (ctypes.c_void_p * len(args))(
         *(ctypes.addressof(args) + 8 * i for i in range(len(args)))
     )

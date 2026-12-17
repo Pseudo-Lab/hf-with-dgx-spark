@@ -168,7 +168,7 @@ def _prepare(query, key, value, g, beta, initial_state):
 def _chunk(query, key, value, g, beta, initial_state):
     args = _prepare(query, key, value, g, beta, initial_state)
     if chunk_scan.eligible(*args):
-        return chunk_scan.scan(*args)
+        return chunk_scan.dispatch(*args)
     return _loop(*args)
 
 

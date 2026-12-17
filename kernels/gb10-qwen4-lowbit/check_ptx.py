@@ -54,6 +54,7 @@ EXPECTED = {
         "index8": 3,
         "attend": 5,
         "solve": 3,
+        "delta_scan": 10,
         "equations": 8,
         "query_tiles": 7,
         "query_striped": 7,

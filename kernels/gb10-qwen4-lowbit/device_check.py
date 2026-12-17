@@ -556,6 +556,31 @@ def prefix_ops(f, launch, quick):
         output(chunks, 128, 64, dtype=torch.float32),
     )
 
+    # A partial last chunk, including a real update between two barriers.
+    # One CTA is sufficient for races. Check all 32 heads and the final
+    # state address for initialization and memory errors.
+    groups = 2 if quick else 5
+    n = 64 * (groups - 1) + 1
+
+    def fp32(*shape):
+        return tensor(32, *shape, dtype=torch.float32)
+
+    launch(
+        f["delta_scan"],
+        1 if quick else 128,
+        128,
+        fp32(groups, 64, 128),
+        fp32(groups, 64, 128),
+        fp32(groups, 128, 64),
+        fp32(groups, 128, 64),
+        fp32(groups, 64, 64),
+        fp32(groups),
+        fp32(128, 128),
+        output(32, 128, 128, dtype=torch.float32),
+        output(n, 32, 128),
+        control=n,
+    )
+
 
 def suffix_ops(f, launch, quick):
     cap, d = (384, 3) if quick else (32768, 8)

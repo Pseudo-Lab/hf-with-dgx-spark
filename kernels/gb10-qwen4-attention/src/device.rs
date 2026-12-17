@@ -6,6 +6,7 @@ use core::arch::{asm, nvptx::*};
 mod attend;
 mod equations;
 mod index;
+mod scan;
 mod score;
 mod solve;
 mod suffix;
