@@ -189,6 +189,7 @@ def _functions(context, index):
             *pairs.NAMES,
             *signed.NAMES,
             *int8_panel.NAMES,
+            *_GROUP_WARPS,
             *exponent.NAMES,
             *qkv.NAMES,
             *gate_kv.NAMES,
@@ -321,6 +322,89 @@ def _reduce(binding, y, gates, inverse):
     result = y.new_empty((y.size(0) // 8, 2048))
     launch(functions["mix"], result.size(0) * 2, 128, y, gates, inverse, result)
     return result
+
+
+# Warps per CTA for the GB10 prefill paths. Keep the measured faster
+# existing kernels for the remaining jobs, including W3 short groups.
+_GROUP_WARPS = {
+    "w3_one_up": 2,
+    "w3_mid_up": 2,
+    "w3_mid_down": 4,
+    "w3_long_up": 4,
+    "w3_long_down": 8,
+    "p4_one_up": 2,
+    "p4_short_up": 4,
+    "p4_short_down": 4,
+    "p4_mid_up": 4,
+    "p4_mid_down": 4,
+}
+_GROUP_NATIVE = ContextVar("gb10_packed_prefill", default=True)
+
+
+@contextmanager
+def packed_prefill(enabled):
+    """Switch only the prefill projections for a matched in-process run."""
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for native packed prefill")
+    token = _GROUP_NATIVE.set(enabled)
+    try:
+        yield
+    finally:
+        _GROUP_NATIVE.reset(token)
+
+
+def packed_dispatch(x, w, plan, y):
+    """Return a launcher for a private sorted prefill, after the storage guard."""
+    binding = _ACTIVE.get()
+    if binding is None or not _GROUP_NATIVE.get() or w.shape[0] != 256:
+        return None
+    from . import microscale
+
+    if getattr(w, "rust_w3", False) is True and w.bits == 3:
+        prefix = "w3"
+        operands = (w.low, w.high, w.scale, w.column, w.bias)
+    elif type(w) is microscale.Expert and w.fragment_words:
+        prefix = "p4"
+        operands = (w.low,) * 4 + (microscale.tables(x.device)[1],)
+    else:
+        return None
+    offsets, jobs, sizes, mid, long = plan
+    _, m, k = w.shape
+    if not (
+        (m, k) in ((1024, 2048), (2048, 512))
+        and x.shape == (sizes[6], k)
+        and x.dtype == torch.bfloat16
+        and x.is_contiguous()
+        and x.data_ptr() % 4 == 0
+        and w.low.device == x.device
+        and mid == 32
+        and long == 64
+    ):
+        raise ValueError("Use a private, aligned Qwen4 prefill")
+    suffix = "up" if k == 2048 else "down"
+    _, functions, launch = binding
+
+    def dispatch(number):
+        size = ("one", "short", "mid", "mid", "long", "long")[number]
+        key = f"{prefix}_{size}_{suffix}"
+        warps = _GROUP_WARPS.get(key)
+        if warps is None:
+            return False
+        launch(
+            functions[key],
+            m // (16 * warps),
+            32 * warps,
+            x,
+            *operands,
+            offsets,
+            jobs[number],
+            y,
+            rows=sizes[number],
+        )
+        _hit(key)
+        return True
+
+    return dispatch
 
 
 def group(number, x, w, plan, y):

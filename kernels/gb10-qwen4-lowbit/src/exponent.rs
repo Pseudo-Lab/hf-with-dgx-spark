@@ -13,7 +13,7 @@
 //! route or coalesced slots. Prefill jobs and inclusive offsets come from
 //! kernels.schedule for 1..65536 sorted expert assignments only.
 use super::{
-    experts::{bf, combine, mma},
+    experts::{bf, mma},
     ld,
 };
 use core::arch::{asm, nvptx::*};
@@ -509,237 +509,39 @@ projection!(exp_down, false, false, 512, 2048);
 projection!(zip_down, true, false, 512, 2048);
 projection!(vzip_down, true, true, 512, 2048);
 
-// Prefill X is a read-only compact copy in sorted expert order.
-// The producer runs in a separate kernel on the same stream. No
-// block writes these addresses while its read-only cache is in use.
-#[inline(always)]
-unsafe fn activation<const PAIRED: bool>(x: *const u32, at: u32) -> u32 {
-    if !PAIRED {
-        return ld(x, at);
-    }
-    let word: u32;
-    asm!("ld.global.nc.u32 {v}, [{ptr}];",
-        v = out(reg32) word, ptr = in(reg64) x.add(at as usize), options(nostack, readonly));
-    word
-}
+#[derive(Copy, Clone)]
+struct Source<const ZIP: bool, const VECTOR: bool>(Data);
 
-// Prefill receives a sorted batch. The schedule uses 16, 32 or 64
-// positions and two distinct FP32 accumulation patterns.
-#[inline(always)]
-unsafe fn group<
-    const ZIP: bool,
-    const VECTOR: bool,
-    const K: u32,
-    const M: u32,
-    const W: usize,
-    const MED: bool,
->(
-    x: *const u32,
-    data: Data,
-    offs: *const u32,
-    labels: *const u32,
-    y: *mut u16,
-) {
-    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
-    let lane = t % 32;
-    let r = t / 32;
-    let row = lane / 4;
-    let l = lane % 4;
-    let job = ld(labels, _block_idx_y());
-    // A device-planned grid may extend beyond the compact job list.
-    // The whole warp exits before using any data derived from the slot.
-    if job == u32::MAX {
-        return;
-    }
-    let e = job % 256;
-    // Prompt-local jobs identify a private run, but read the same expert.
-    // Ordinary jobs have a zero high field and at most 128 subtiles.
-    let slot = e + (job >> 16) * 256;
-    let count = ld(offs, slot);
-    let start = if slot == 0 { 0 } else { ld(offs, slot - 1) };
-    let offset = (job / 256 % 256) * (W as u32 * 8);
-    let begin = start + offset;
-    if begin >= count {
-        return;
-    }
-    let mut a = [[0f32; 4]; W];
-    let mut b = [[0f32; 4]; W];
-    let mut c = [[0f32; 4]; W];
-    let mut base = [0u32; W];
-    for n in 0..W {
-        base[n] = (begin + n as u32 * 8 + row).min(count - 1) * (K / 2);
-    }
-    for i in 0..K / 128 {
-        let g = (e * (M / 16) + r) * (K / 128) + i;
-        // Paired prefill unrolls both halves only for the largest jobs.
-        // Prefetch literal words before the MMA loop except in short
-        // up projections. Keep the original non-paired path identical.
-        data.read::<ZIP, VECTOR, ZIP>(
-            g,
-            lane,
-            if ZIP {
-                W == 8
-            } else {
-                !MED && (K == 2048 || W == 8)
-            },
-            if ZIP {
-                W != 2 || K == 512
-            } else {
-                !MED && (K == 512 || W == 2)
-            },
-            |j, w| {
-                for n in 0..W {
-                    let f = base[n] + i * 64 + j * 8 + l;
-                    let lo = activation::<ZIP>(x, f);
-                    let hi = activation::<ZIP>(x, f + 4);
-                    if MED && j % 4 == 1 {
-                        b[n] = mma(w, lo, hi, b[n]);
-                    } else if MED && j % 4 == 2 {
-                        c[n] = mma(w, lo, hi, c[n]);
-                    } else {
-                        a[n] = mma(w, lo, hi, a[n]);
-                    }
-                }
-            },
-        );
-    }
-    macro_rules! emit {
-        ($j:literal) => {
-            if W > $j {
-                let j: usize = $j;
-                for k in 0..2 {
-                    let z = begin + j as u32 * 8 + l * 2 + k;
-                    if z < count {
-                        let off = (z * M + r * 16 + row) as usize;
-                        for h in 0..2 {
-                            let t = k as usize + 2 * h;
-                            let v = if MED {
-                                combine::<K>(
-                                    a[j][t],
-                                    b[j][t],
-                                    c[j][t],
-                                    count - start,
-                                    offset / 8 + j as u32,
-                                    r,
-                                )
-                            } else {
-                                a[j][t]
-                            };
-                            *y.add(off + h * 8) = bf(v);
-                        }
-                    }
-                }
-            }
-        };
-    }
-    emit!(0);
-    emit!(1);
-    emit!(2);
-    emit!(3);
-    emit!(4);
-    emit!(5);
-    emit!(6);
-    emit!(7);
-}
-
-#[inline(always)]
-unsafe fn read_f32(a: u32, index: u32) -> f32 {
-    f32::from_bits(if index == 0 { a << 16 } else { a & 0xffff0000 })
-}
-
-#[inline(always)]
-unsafe fn select(x: f32, lane: u32) -> f32 {
-    let result: f32;
-    asm!("shfl.sync.idx.b32 {v},{x},{lane},31,0xffffffff;",v=out(reg32)result,x=in(reg32)x,lane=in(reg32)lane,options(nostack));
-    result
-}
-
-#[inline(always)]
-unsafe fn reduce4(x: f32, lane: u32) -> f32 {
-    let y = x + select(x, lane ^ 2);
-    y + select(y, lane ^ 1)
-}
-
-// A prefill expert with exactly one token uses a different GB10 GEMV.
-// Preserve its lane-wise FP32 products, serial order and halving tree.
-#[inline(always)]
-unsafe fn singleton<const ZIP: bool, const VECTOR: bool, const K: u32, const M: u32>(
-    x: *const u32,
-    data: Data,
-    offs: *const u32,
-    labels: *const u32,
-    y: *mut u16,
-) {
-    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
-    let lane = t % 32;
-    let r = t / 32;
-    let row = lane / 4;
-    let l = lane % 4;
-    let e = ld(labels, _block_idx_y());
-    // See group(): the unused slots have no expert or output row.
-    if e == u32::MAX {
-        return;
-    }
-    let start = if e == 0 { 0 } else { ld(offs, e - 1) };
-    let e = e % 256; // one independent run per (prompt, expert)
-    let mut up = [[0f32; 4]; 2];
-    let mut down = [[0f32; 8]; 2];
-    for i in 0..K / 128 {
-        let g = (e * (M / 16) + r) * (K / 128) + i;
-        data.read::<ZIP, VECTOR, false>(g, lane, false, false, |j, w| {
-            let f = start * (K / 2) + i * 64 + j * 8 + l;
-            for h in 0..2 {
-                let mut dot = 0f32;
-                for z in 0..2 {
-                    let a = w[h + 2 * z];
-                    let b = ld(x, f + z as u32 * 4);
-                    let v0 = read_f32(a, 0) * read_f32(b, 0);
-                    let v1 = read_f32(a, 1) * read_f32(b, 1);
-                    if K == 2048 {
-                        up[h][z * 2] += v0;
-                        up[h][z * 2 + 1] += v1;
-                    } else {
-                        for s in 0..4 {
-                            dot += select(v0, row * 4 + s);
-                            dot += select(v1, row * 4 + s);
-                        }
-                    }
-                }
-                if K == 512 && j % 4 == l {
-                    // Use explicit accumulator indexes so LLVM can keep
-                    // the eight serial partials in registers.
-                    macro_rules! assign {
-                        ($p:literal) => {
-                            if i * 2 + j / 4 == $p {
-                                down[h][$p] = dot;
-                            }
-                        };
-                    }
-                    assign!(0);
-                    assign!(1);
-                    assign!(2);
-                    assign!(3);
-                    assign!(4);
-                    assign!(5);
-                    assign!(6);
-                    assign!(7);
-                }
-            }
-        });
-    }
-    for h in 0..2 {
-        let v = if K == 2048 {
-            let a = reduce4(up[h][0] + up[h][2], lane);
-            let b = reduce4(up[h][1] + up[h][3], lane);
-            a + b
+impl<const ZIP: bool, const VECTOR: bool> super::prefill::Reader for Source<ZIP, VECTOR> {
+    #[inline(always)]
+    unsafe fn visit<const K: u32, const M: u32, const W: usize, const MED: bool>(
+        self,
+        _shared: u32,
+        g: u32,
+        lane: u32,
+        issue: impl FnMut(u32, [u32; 4]),
+    ) {
+        if W == 0 {
+            self.0
+                .read::<ZIP, VECTOR, false>(g, lane, false, false, issue);
         } else {
-            let p = down[h];
-            let a = (p[0] + p[4]) + (p[2] + p[6]);
-            let b = (p[1] + p[5]) + (p[3] + p[7]);
-            reduce4(a + b, lane)
-        };
-        if l == 0 {
-            *y.add((start * M + r * 16 + row) as usize + h * 8) = bf(v);
+            // Paired prefill unrolls the largest jobs. Prefetch literal
+            // words except for short up projections.
+            self.0.read::<ZIP, VECTOR, ZIP>(
+                g,
+                lane,
+                if ZIP {
+                    W == 8
+                } else {
+                    !MED && (K == 2048 || W == 8)
+                },
+                if ZIP {
+                    W != 2 || K == 512
+                } else {
+                    !MED && (K == 512 || W == 2)
+                },
+                issue,
+            );
         }
     }
 }
@@ -756,11 +558,11 @@ macro_rules! prefill {
             labels: *const u32,
             y: *mut u16,
         ) {
-            let data = Data { low, high, side };
+            let data = Source::<$zip, $vector>(Data { low, high, side });
             if $w == 0 {
-                singleton::<$zip, $vector, $k, $m>(x, data, offs, labels, y);
+                super::prefill::singleton::<$k, $m>(x, data, offs, labels, y);
             } else {
-                group::<$zip, $vector, $k, $m, $w, $med>(x, data, offs, labels, y);
+                super::prefill::group::<$zip, $k, $m, $w, $med>(x, data, offs, labels, y);
             }
         }
     };

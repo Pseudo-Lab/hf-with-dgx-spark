@@ -31,7 +31,7 @@ unsafe fn lane_read(x: u32, which: u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn load_book(book: *const u32) -> u32 {
+pub(super) unsafe fn load_book(book: *const u32) -> u32 {
     let shared: u32;
     asm!("{{.shared .align 16 .b8 tablemem[256];mov.u32 {p},tablemem;}}",p=out(reg32)shared,options(nostack));
     if _thread_idx_x() < 32 {
@@ -43,7 +43,7 @@ unsafe fn load_book(book: *const u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn values(w: u32, base: u32, smem: u32) -> [u32; 4] {
+pub(super) unsafe fn values(w: u32, base: u32, smem: u32) -> [u32; 4] {
     let votes: u32;
     let b = (w & 0x99999999).count_ones() & 1;
     asm!("{{.reg .pred test; setp.ne.u32 test,{bit},0; vote.sync.ballot.b32 {p},test,0xffffffff;}}",

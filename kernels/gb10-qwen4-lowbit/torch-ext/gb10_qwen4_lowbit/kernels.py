@@ -812,7 +812,11 @@ def grouped(x, w, plan):
     bits, g = _format(w)
     y = torch.empty((x.size(0), m), device=x.device, dtype=x.dtype)
 
+    dispatch = front.packed_dispatch(x, w, plan, y)
+
     def task(fn, num, rows, nw, ns, *extra):
+        if dispatch is not None and sizes[num] and dispatch(num):
+            return
         if bits == 44 and sizes[num] and front.group(num, x, w, plan, y):
             return
         if (

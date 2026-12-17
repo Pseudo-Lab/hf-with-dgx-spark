@@ -17,7 +17,7 @@ use super::{ld, vector};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn stage<const TWO: bool>(book: *const u32) -> u32 {
+pub(super) unsafe fn stage<const TWO: bool>(book: *const u32) -> u32 {
     let shared: u32;
     if TWO {
         asm!("{{.shared .align 16 .b8 pairs[1024];mov.u32 {p},pairs;}}",
@@ -37,14 +37,14 @@ unsafe fn stage<const TWO: bool>(book: *const u32) -> u32 {
 }
 
 #[derive(Copy, Clone)]
-struct Panel<const TWO: bool> {
+pub(super) struct Panel<const TWO: bool> {
     sym: [u32; 3],
     step: f32,
 }
 
 impl<const TWO: bool> Panel<TWO> {
     #[inline(always)]
-    unsafe fn load(
+    pub(super) unsafe fn load(
         low: *const u32,
         high: *const u32,
         scale: *const u16,
@@ -99,7 +99,7 @@ impl<const TWO: bool> Panel<TWO> {
         }
     }
     #[inline(always)]
-    unsafe fn values(&self, shared: u32, i: u32, cols: u32) -> u32 {
+    pub(super) unsafe fn values(&self, shared: u32, i: u32, cols: u32) -> u32 {
         let word: u32;
         asm!("ld.shared.b32 {w},[{p}];",w=out(reg32)word,
             p=in(reg32)shared+4*self.index(i),options(readonly,nostack));
