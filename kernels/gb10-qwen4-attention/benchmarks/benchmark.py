@@ -1,5 +1,8 @@
 """GB10 attention, causal group selection and DeltaNet recurrence."""
 
+import hashlib
+import importlib
+
 import torch
 from kernels.benchmark import Benchmark
 
@@ -338,3 +341,141 @@ class Qwen4RankedAttention(Benchmark):
     verify_rust4 = verify_rust8 = verify_rust16 = verify_rust32 = verify_joint4
     verify_joint8 = verify_joint16 = verify_joint32 = verify_joint4
     verify_split4 = verify_split8 = verify_split16 = verify_split32 = verify_joint4
+
+
+class Qwen4SparsePrefill(Benchmark):
+    """Time packing and one QSA launch after eager device and layout checks."""
+
+    seed = 391
+    bitwise_verification = True
+    cuda_graph = True
+
+    @staticmethod
+    def digest(*values):
+        h = hashlib.sha256()
+        for x in values:
+            h.update(x.contiguous().view(torch.uint8).cpu().numpy())
+        return h.hexdigest()
+
+    @staticmethod
+    def compare(out, ref):
+        if (
+            out.dtype != torch.bfloat16
+            or ref.dtype != out.dtype
+            or out.shape != ref.shape
+            or not torch.equal(out.view(torch.int16), ref.view(torch.int16))
+        ):
+            raise RuntimeError("Sparse prefill bit mismatch")
+
+    @torch.inference_mode()
+    def inputs(self, kind, n, symbol):
+        gen = torch.Generator(device=self.device).manual_seed(self.seed)
+        q, k, v = (
+            torch.randn(
+                1, n, h, 256, device=self.device, dtype=torch.bfloat16, generator=gen
+            ).transpose(1, 2)
+            for h in (16, 2, 2)
+        )
+        mask = torch.randint(
+            -(2**31),
+            2**31,
+            (n, (n + 127) // 128),
+            device=self.device,
+            dtype=torch.int32,
+            generator=gen,
+        )
+        if kind == "tiny":
+            # The last tile needs both signs of zero. Catch the error even on
+            # unmodified CLI versions, where equality has a tolerance.
+            v[..., ::2] *= 2.0**-132
+            v[..., 1::2] *= 2.0**-126
+        elif kind == "blocks":
+            # Empty interior tiles and empty 32-key panels. Keep a partial last tile.
+            mask[:, 2:-1:4] = 0
+            mask[:, 1:-1:2] &= 0x00FF00FF
+        elif kind != "random":
+            raise ValueError("Unknown sparse prefill workload")
+        mask[:, 0] |= 1
+        self.prompt = self.kernel.integration.prompt
+        self.passage = importlib.import_module(".passage", self.kernel.__name__)
+        self.args = (q, k, v, mask)
+        self.selection = self.prompt.membership.Membership(mask)
+        if not self.passage.eligible(q, k, v, self.selection):
+            raise RuntimeError("Unsupported QSA layout or SDPA backend")
+        base = self.prompt._get("attend", q)
+        if base is None:
+            raise RuntimeError("QSA CUDA Rust path unavailable")
+        with self.kernel.pipelined_qsa(
+            symbol != "attend", skip_empty=symbol == "attend_sparse"
+        ) as calls:
+            self.fn = self.prompt._full(base, q)
+        if calls != ({} if symbol == "attend" else {symbol: 1}):
+            raise RuntimeError("Requested sparse kernel unavailable")
+        self.invoke()
+        ref = self.reference()
+        self.compare(self.out, ref)
+        self.params = {
+            "tokens": n,
+            "symbol": symbol,
+            "inputs_sha256": self.digest(*self.args),
+            "reference_sha256": self.digest(ref),
+            "last_tile_negative_zeros": int(
+                (ref[:, ((n - 1) // 128) * 128 :].view(torch.int16) == -32768).sum()
+            ),
+        }
+        if kind == "tiny" and self.params["last_tile_negative_zeros"] == 0:
+            raise RuntimeError("Missing signed-zero control")
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self.prompt._attend(self.fn, *self.args)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self.passage.prefill(*self.args[:3], self.selection)
+
+    def setup_tiny_plain(self):
+        self.inputs("tiny", 2176, "attend")
+
+    def setup_tiny_prefetch(self):
+        self.inputs("tiny", 2176, "attend_prefetch")
+
+    def setup_tiny_sparse(self):
+        self.inputs("tiny", 2176, "attend_sparse")
+
+    def setup_random_plain(self):
+        self.inputs("random", 4096, "attend")
+
+    def setup_random_prefetch(self):
+        self.inputs("random", 4096, "attend_prefetch")
+
+    def setup_random_sparse(self):
+        self.inputs("random", 4096, "attend_sparse")
+
+    def setup_blocks_plain(self):
+        self.inputs("blocks", 8185, "attend")
+
+    def setup_blocks_prefetch(self):
+        self.inputs("blocks", 8185, "attend_prefetch")
+
+    def setup_blocks_sparse(self):
+        self.inputs("blocks", 8185, "attend_sparse")
+
+    benchmark_tiny_plain = invoke
+    verify_tiny_plain = reference
+    benchmark_tiny_prefetch = invoke
+    verify_tiny_prefetch = reference
+    benchmark_tiny_sparse = invoke
+    verify_tiny_sparse = reference
+    benchmark_random_plain = invoke
+    verify_random_plain = reference
+    benchmark_random_prefetch = invoke
+    verify_random_prefetch = reference
+    benchmark_random_sparse = invoke
+    verify_random_sparse = reference
+    benchmark_blocks_plain = invoke
+    verify_blocks_plain = reference
+    benchmark_blocks_prefetch = invoke
+    verify_blocks_prefetch = reference
+    benchmark_blocks_sparse = invoke
+    verify_blocks_sparse = reference
