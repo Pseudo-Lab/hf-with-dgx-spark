@@ -52,6 +52,8 @@ def _functions(context, device):
             "attend",
             "common_qsa",
             "delta_equal",
+            "verify8",
+            "verify16",
             "save_bf12",
             "match_bf12",
             "read_bf12",

@@ -8,11 +8,11 @@ from contextlib import nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
-import kernels
 import torch
+from plans import MIXED, PARTIAL, UNIFORM, layout
 from transformers import AutoTokenizer
 
-from plans import MIXED, PARTIAL, UNIFORM, layout
+import kernels
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -180,6 +180,12 @@ def options(api, model, args):
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
         raise ValueError("Fused residuals need a single accelerated request")
+    if getattr(args, "rust_window", False) and (
+        not accelerated
+        or getattr(args, "batch_size", 1) != 1
+        or not (args.mtp or args.dflash)
+    ):
+        raise ValueError("Rust window needs single-stream draft verification")
     if getattr(args, "rust_scan", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -1042,6 +1048,11 @@ def main():
         help="Join BF16 residual injection and the following RMSNorm on single-stream 256 to 32768 token prefills",
     )
     parser.add_argument(
+        "--rust-window",
+        action="store_true",
+        help="Try exact CUDA Rust DeltaNet records for deferred verification of 3-8 or 16 positions",
+    )
+    parser.add_argument(
         "--rust-scan",
         action="store_true",
         help="Try ordered CUDA Rust DeltaNet scans for single prompts of 256 to 32768 tokens",
@@ -1310,6 +1321,7 @@ def main():
     with (
         torch.inference_mode(),
         api.fused_residual() if args.fused_residual else nullcontext(),
+        attn.rust_window() if args.rust_window else nullcontext() as windows,
         attn.rust_scan() if args.rust_scan else nullcontext(),
         attn.fused_delta_prepare() if args.fused_delta_prepare else nullcontext(),
         attn.pipelined_qsa() if args.pipelined_qsa else nullcontext(),
@@ -1453,6 +1465,8 @@ def main():
                     row["pipelined_qsa_requested"] = True
                 if args.fused_residual:
                     row["fused_residual_requested"] = True
+                if args.rust_window:
+                    row["rust_window_launches_during_setup"] = dict(windows)
                 if args.rust_scan:
                     row["rust_scan_requested"] = True
                 if args.rust_delta:

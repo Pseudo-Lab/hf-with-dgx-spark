@@ -21,6 +21,10 @@ def _check(name, device, batch):
             *shape, dtype=torch.bfloat16, device=device, generator=generator
         )
 
+    if name == "rust_window":
+        from . import verify
+
+        return verify.check(device, generator)
     if name == "fused_delta_prepare":
         from . import fused
 

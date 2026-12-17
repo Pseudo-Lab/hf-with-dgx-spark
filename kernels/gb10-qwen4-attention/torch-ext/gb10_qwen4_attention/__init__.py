@@ -6,6 +6,7 @@ from .fused import fused_delta_prepare
 from .integration import FEATURES, optimize
 from .prompt import pipelined_qsa
 from .sdpa import decode_attention
+from .verify import rust_window
 
 __all__ = [
     "FEATURES",
@@ -19,5 +20,6 @@ __all__ = [
     "reuse_delta",
     "reuse_qsa",
     "rust_scan",
+    "rust_window",
     "window",
 ]

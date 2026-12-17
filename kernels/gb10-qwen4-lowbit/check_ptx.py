@@ -54,6 +54,8 @@ EXPECTED = {
         "index8": 3,
         "attend": 5,
         "attend_prefetch": 5,
+        "verify8": 9,
+        "verify16": 9,
         "fused_delta_prepare": 13,
         "attend_tail": 6,
         "common_qsa": 9,
@@ -276,6 +278,8 @@ def signatures(text):
                 ("token_rows", 6),
                 ("ple_rows", 8),
                 ("delta_scan", 9),
+                ("verify8", 8),
+                ("verify16", 8),
                 ("save_bf12", 4),
                 ("match_bf12", 3),
                 ("read_bf12", 2),
@@ -504,6 +508,29 @@ def prefetch_ptx(text):
     )
 
 
+def verify_ptx(text):
+    for n in (8, 16):
+        name = f"verify{n}"
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        # Four reduction bands. Keep the products and additions separate.
+        check(
+            body.count("ld.shared.v4.u32") == 16
+            and body.count("ld.global.cs.f32") == 32
+            and body.count("bar.sync") == 1
+            and body.count("shfl.sync") == 14
+            and body.count("rsqrt.approx.f32") == 2
+            and body.count("add.rn.f32") == 127
+            and body.count("mul.rn.f32") == 149
+            and body.count("cvt.rn.bf16.f32") == 1
+            and "fma." not in body
+            and "mad.rn." not in body
+            and ".local " not in body,
+            f"Unexpected FP32 reduction, shared loads or local storage in {name}",
+        )
+
+
 def scan_ptx(text):
     entry = re.search(r"(?ms)^\.visible \.entry delta_scan\(.*?^}", text)
     check(entry is not None, "Missing delta_scan")
@@ -617,6 +644,7 @@ def run(names, *, build=False, compile_again=False):
         )
         if name == ATTENTION:
             scan_ptx(ptx.read_text())
+            verify_ptx(ptx.read_text())
             fused_prepare_ptx(ptx.read_text())
             prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
