@@ -1,6 +1,7 @@
 """Audit exact MTP draft vocabulary experiments on 450 questions without a GPU."""
 
 import argparse
+import itertools
 import json
 from pathlib import Path
 
@@ -17,6 +18,8 @@ OUT = ev.OUT.parent / "compact-mtp"
 PROFILES = ("channel4", "lossless-plus", "ring-mid")
 # The prefix size is fixed before evaluating the 450 questions.
 PREFIX = 32768
+# Selected on six prompts only. Evaluate separately with paired Rust controls.
+LARGE = 65536
 ROWS = {
     8192: (15296, "3095c682187eda06ab43ed516b2c4ee2b3a3c1bf5c9b39d7fe87dd4b3f0d3606"),
     16384: (23488, "53f3df977c4828fac3e8db5a958b060b2e9d87d638ee25349bed86f59e86d837"),
@@ -31,8 +34,12 @@ SOURCES = q.sources("channel4") | {
 }
 
 
-def arms(profile):
+def arms(profile, *, prefix=PREFIX):
     ev.check(profile in PROFILES, "Unknown profile")
+    ev.check(type(prefix) is int and prefix in (PREFIX, LARGE), "Unknown comparison")
+    if prefix == LARGE:
+        ev.check(profile == "channel4", "Large comparison requires channel4")
+        return ("rust", "subset")
     return ("base", "rust", "subset") if profile == "channel4" else ("rust", "subset")
 
 
@@ -74,9 +81,10 @@ def references(a, profile):
     return q.references(a, profile)
 
 
-def account(item, profile, arm, ctrl):
+def account(item, profile, arm, ctrl, *, prefix=PREFIX):
     cfg = settings(profile, arm)
-    prefix = PREFIX if arm == "subset" else None
+    ev.check(arm in arms(profile, prefix=prefix), "Unexpected setting")
+    prefix = prefix if arm == "subset" else None
     ev.check(
         item["arm"] == arm
         and item["layout"] == layout(prefix)
@@ -105,7 +113,8 @@ def account(item, profile, arm, ctrl):
         ev.check(item["delta_bytes"] == 7864320, "Delta table size")
 
 
-def gates(d, profile, refs):
+def gates(d, profile, refs, *, prefix=PREFIX):
+    order = arms(profile, prefix=prefix)
     _, ctrl, answers, sha = refs
     ev.check(
         len({v["kernel"]["commit"] for v in d["build"].values()}) == 1
@@ -117,9 +126,10 @@ def gates(d, profile, refs):
         and d["depth"] == 7
         and d["bits"] == expert_check.PACK
         and d["capacity"] == 2048
-        and d["prefix"] == PREFIX
-        and d["full"].keys() == set(arms(profile))
-        and [r["arm"] for r in d["runs"]] == list(arms(profile) + arms(profile)[::-1]),
+        and type(d["prefix"]) is int
+        and d["prefix"] == prefix
+        and d["full"].keys() == set(order)
+        and [r["arm"] for r in d["runs"]] == list(order + order[::-1]),
         "Changed checkpoint, control, inputs, arms or order",
     )
 
@@ -128,18 +138,19 @@ def compare(ref, candidate):
     return {s: (ref[s] / candidate[s] - 1) * 100 for s in ("wall_seconds", "decode_s")}
 
 
-def audit(d, refs, profile, git):
+def audit(d, refs, profile, git, *, prefix=PREFIX):
     ref, ctrl, answers, _ = refs
     retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
-    gates(d, profile, refs)
+    gates(d, profile, refs, prefix=prefix)
+    order = arms(profile, prefix=prefix)
     labels = answers["results"]
     summary = {}
-    for arm in arms(profile):
+    for arm in order:
         proof = d["full"][arm]
         pair = [r for r in d["runs"] if r["arm"] == arm]
         result = []
         for m in pair:
-            account(m, profile, arm, ctrl)
+            account(m, profile, arm, ctrl, prefix=prefix)
             detail = rust.detail(
                 {"full": proof, "timed": m["timed"]},
                 labels,
@@ -157,7 +168,7 @@ def audit(d, refs, profile, git):
             "layout": pair[0]["layout"],
             "peak": max(x["peak"] for x in pair),
         }
-    for a, b in zip(arms(profile), arms(profile)[1:]):
+    for a, b in itertools.pairwise(order):
         summary[b]["versus"] = a
         summary[b]["speed_percent"] = [
             compare(x, y)
@@ -172,13 +183,23 @@ def audit(d, refs, profile, git):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     q.args(p)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument(
+        "--large-prefix",
+        action="store_const",
+        dest="prefix",
+        const=LARGE,
+        default=PREFIX,
+    )
     p.add_argument("--profile", choices=PROFILES, default=PROFILES[0])
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    a.folder = a.folder or (
+        OUT.with_name("compact-large") if a.prefix == LARGE else OUT
+    )
     d = ev.read(a.folder / (a.profile + ".json"))
-    summary = audit(d, references(a, a.profile), a.profile, a.git)
+    summary = audit(d, references(a, a.profile), a.profile, a.git, prefix=a.prefix)
     dst = a.folder / (a.profile + "-summary.json")
     if a.write:
         dst.write_text(

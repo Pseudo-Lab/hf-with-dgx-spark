@@ -66,13 +66,36 @@ def test_wrong_path(field, wrong):
         "gate_kv_bytes": 0,
     }
     check.account(item, "channel4", "subset", ctrl)
+    big = {**item, "layout": check.layout(check.LARGE)}
+    check.account(big, "channel4", "subset", ctrl, prefix=check.LARGE)
+    with pytest.raises(ValueError):
+        check.account(big, "channel4", "subset", ctrl)
+    with pytest.raises(ValueError):
+        check.account(item, "channel4", "subset", ctrl, prefix=check.LARGE)
     with pytest.raises(ValueError):
         check.account({**item, field: wrong}, "channel4", "subset", ctrl)
 
 
-@pytest.mark.parametrize("profile", check.PROFILES)
-def test_paired_order(profile):
-    seq = check.arms(profile)
+@pytest.mark.parametrize("prefix", (8192, 16384, None, 65536.0, False))
+def test_wrong_prefix(prefix):
+    with pytest.raises(ValueError):
+        check.arms("channel4", prefix=prefix)
+
+
+@pytest.mark.parametrize("profile", ("lossless-plus", "ring-mid"))
+def test_large_profile(profile):
+    with pytest.raises(ValueError):
+        check.arms(profile, prefix=check.LARGE)
+
+
+@pytest.mark.parametrize(
+    ("profile", "prefix"),
+    [*((p, check.PREFIX) for p in check.PROFILES), ("channel4", check.LARGE)],
+)
+def test_paired_order(profile, prefix):
+    seq = check.arms(profile, prefix=prefix)
+    if prefix == check.LARGE:
+        assert seq == ("rust", "subset")
     d = {
         "profile": profile,
         "build": {"one": {"kernel": {"commit": "1"}}},
@@ -83,12 +106,19 @@ def test_paired_order(profile):
         "depth": 7,
         "bits": [8, 4],
         "capacity": 2048,
-        "prefix": check.PREFIX,
+        "prefix": prefix,
         "full": dict.fromkeys(seq),
         "runs": [{"arm": s} for s in (*seq, *reversed(seq))],
     }
     refs = (None, {}, {"verified": "d"}, "c")
-    check.gates(d, profile, refs)
+    check.gates(d, profile, refs, prefix=prefix)
+    with pytest.raises(ValueError):
+        check.gates(
+            {**d, "prefix": check.LARGE if prefix == check.PREFIX else check.PREFIX},
+            profile,
+            refs,
+            prefix=prefix,
+        )
     d["runs"][-1] = d["runs"][-2]
     with pytest.raises(ValueError):
-        check.gates(d, profile, refs)
+        check.gates(d, profile, refs, prefix=prefix)
