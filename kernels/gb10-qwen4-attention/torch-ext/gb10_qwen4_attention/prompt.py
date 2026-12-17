@@ -308,6 +308,11 @@ def check(name, device, generator):
             generator=generator,
         )
         bits[:, 0] |= 1
+        if n == 2176:
+            # Exercise FP32 underflow on early rows, with negative
+            # rounded BF16 zeros still allowed in the last live tile.
+            v[..., ::2] *= 2.0**-132
+            v[..., 1::2] *= 2.0**-126
         mask = membership.Membership(bits)
         ref = passage.prefill(q, k, v, mask)
         if not same(ref, _attend(fn, q, k, v, bits)):

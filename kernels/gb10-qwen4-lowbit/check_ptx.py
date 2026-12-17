@@ -489,6 +489,14 @@ def fused_prepare_ptx(text):
 
 
 def prefetch_ptx(text):
+    # The final +0 is only applied when the last masked tile was skipped.
+    # Removing it changes the sign on rows where FP32 underflowed to -0.
+    for name in ("attend", "attend_tail", "attend_prefetch"):
+        section = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(
+            section is not None and section.group(0).count("add.rn.f32") == 120,
+            "Missing signed-zero epilogue or changed reduction in " + name,
+        )
     entry = re.search(r"(?ms)^\.visible \.entry attend_prefetch\(.*?^}", text)
     check(entry is not None, "Missing attend_prefetch")
     body = re.sub(r"//[^\n]*", "", entry.group(0))

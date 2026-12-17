@@ -162,6 +162,62 @@ def test_prefix_outputs(kernel, gb10, n, case):
     assert p.attend(q, k, v, p.membership.Membership(bits[:-1])) is None
 
 
+@pytest.mark.parametrize(
+    "n,case",
+    [
+        (2176, "mixed_zero"),
+        (2433, "mixed_zero"),
+        (4096, "minstep"),
+        (6271, "mixed_zero"),
+    ],
+)
+@torch.inference_mode()
+def test_omitted_tile_zero_sign(kernel, gb10, n, case):
+    # A masked trailing tile still performs an FP32 addition of +0
+    # before the BF16 conversion. Both signs are valid in the last tile.
+    p = _mod(kernel, "prompt")
+    passage = _mod(kernel, "passage")
+    q, k, v, bits = _inputs(n, case)
+    if case == "mixed_zero":
+        v[..., ::2] *= 2.0**-132
+        v[..., 1::2] *= 2.0**-126
+    else:
+        v.copy_(
+            (
+                torch.randint(
+                    -1, 2, v.shape, device=v.device, dtype=torch.int32
+                ).float()
+                * 2.0**-133
+            ).bfloat16()
+        )
+    bits[:, 0] |= 1
+    selection = p.membership.Membership(bits)
+    assert passage.eligible(q, k, v, selection)
+    ref = passage.prefill(q, k, v, selection)
+    if n <= 4096:
+        direct = torch.nn.functional.scaled_dot_product_attention(
+            q,
+            k.repeat_interleave(8, 1),
+            v.repeat_interleave(8, 1),
+            selection.expand(0, n, n),
+            scale=0.0625,
+        ).transpose(1, 2)
+        _same(direct, ref)
+    # Sanity check that our reference actually distinguishes signed zero.
+    if n % 128 == 0:
+        assert (ref[:, -128:].view(torch.int16) == -32768).any()
+    _same(p.attend(q, k, v, selection), ref)
+    with kernel.pipelined_qsa() as calls:
+        _same(p.attend(q, k, v, selection), ref)
+        assert calls == {"attend_prefetch": 1}
+    with kernel.reuse_qsa() as log:
+        _same(p.attend(q, k, v, selection, layer=3), ref)
+        q[:, :, 261, 7] = q[:, :, 261, 7] + 4
+        replay = p.attend(q, k, v, selection, layer=3)
+        assert [info.rows for info in log] == [0, 256]
+    _same(replay, passage.prefill(q, k, v, selection))
+
+
 @pytest.mark.parametrize("n", [255, 256, 257, 847, 2049, 4096])
 @pytest.mark.parametrize("scale", [1.0, 24.0])
 @torch.inference_mode()
