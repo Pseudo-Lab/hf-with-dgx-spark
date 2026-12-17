@@ -47,7 +47,7 @@ def reference():
     return json.loads(raw)
 
 
-def environment(env, ref, git):
+def environment(env, ref, git, *, sources=SOURCES, kernel_rev=KERNEL_REV):
     for key in (
         "model",
         "revision",
@@ -73,7 +73,7 @@ def environment(env, ref, git):
     for name, meta in env["packages"].items():
         require(
             meta["kernel"]["dirty"] is False
-            and meta["kernel"]["commit"] == KERNEL_REV
+            and meta["kernel"]["commit"] == kernel_rev
             and meta["kernel-builder"]["dirty"] is False
             and meta["kernel-builder"]["commit"]
             == "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
@@ -81,11 +81,11 @@ def environment(env, ref, git):
         )
         if git:
             subprocess.run(
-                ["git", "cat-file", "-e", f"{KERNEL_REV}:kernels/{name}/build.toml"],
+                ["git", "cat-file", "-e", f"{kernel_rev}:kernels/{name}/build.toml"],
                 cwd=REPO,
                 check=True,
             )
-    require(env["sources"].keys() == set(SOURCES), "Missing measurement inputs")
+    require(env["sources"].keys() == set(sources), "Missing measurement inputs")
     for path, h in env["sources"].items():
         require(re.fullmatch("[0-9a-f]{64}", h), "Missing source digest")
         if git:
@@ -128,7 +128,7 @@ def group(name):
     return "other"
 
 
-def window(rec, plan, phase, expected, ids, name_key):
+def counters(rec, plan, ids, classify=group):
     require(
         rec["ids"] == token(ids) and rec["plan"] == token(plan),
         "Profile changed trajectory",
@@ -145,7 +145,7 @@ def window(rec, plan, phase, expected, ids, name_key):
             "Invalid kernel record",
         )
         counts[name] = count
-        groups[group(name)] += ns
+        groups[classify(name)] += ns
     require(
         type(rec["calls"]) is int
         and type(rec["kernel_ns"]) is int
@@ -153,6 +153,11 @@ def window(rec, plan, phase, expected, ids, name_key):
         and groups.total() == rec["kernel_ns"] > 0,
         "Wrong totals",
     )
+    return counts, groups
+
+
+def window(rec, plan, phase, expected, ids, name_key):
+    counts, groups = counters(rec, plan, ids)
     if phase == "decode":
         steps = expected.total()
         for prefix, n in (("attn_in", 40), ("attn_out", 40), ("gate_kv", 50)):
