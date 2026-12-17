@@ -3,16 +3,7 @@
 import torch
 import torch.nn.functional as F
 
-from . import _kernels
-from ._common import _conv, _frame_view, _full_conv, _norm, _pointwise, _spatial
-
-
-def upsample_2x_forward(layer, x):
-    """Use for nearest-neighbor layers configured for a 2x spatial scale."""
-    if layer.mode not in ("nearest", "nearest-exact") or layer.scale_factor not in (2, (2, 2)):
-        return type(layer).forward(layer, x)
-    y = _kernels.upsample_nearest_2x(x)
-    return type(layer).forward(layer, x) if y is None else y
+from ._common import _add_bias_residual, _conv, _frame_view, _norm, _pointwise, _residual_conv, _spatial
 
 
 def _residual(layer, x, encoder):
@@ -26,19 +17,9 @@ def _residual(layer, x, encoder):
         skip_bias = shortcut.bias
     a, b = layer.conv1, layer.conv2
     y = _norm(layer.norm1, x, exact_bf16=encoder)
-    view = _frame_view(y) if frame_view else y.unsqueeze(2)
-    layout = _kernels._plane_layout(view)
-    if layout is None or (layout[0] == 1) != _kernels.suggests_channels_last(view):
-        y = _full_conv(a, view, None, spatial=not encoder)
-    else:
-        y = _conv(a, y, None)
+    y = _residual_conv(a, y, frame_view=frame_view, encoder=encoder)
     y = _conv(b, _norm(layer.norm2, y, bias=a.bias, exact_bf16=encoder), None)
-    out = _kernels.add_bias_residual(y, b.bias, skip, skip_bias)
-    if out is not None:
-        return out
-    if skip_bias is not None:
-        skip = skip + skip_bias.view(1, -1, 1, 1)
-    return y + b.bias.view(1, -1, 1, 1) + skip
+    return _add_bias_residual(y, b.bias, skip, skip_bias)
 
 
 def _attention(layer, x, encoder):

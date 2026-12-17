@@ -11,8 +11,8 @@ from diffusers.models.autoencoders.vae import DecoderOutput, DiagonalGaussianDis
 from diffusers.models.modeling_outputs import AutoencoderKLOutput
 
 from ._adapter import KLAdapter, inference_enabled
-from ._common import _conv, _frame_view, _full_conv, _norm, _pointwise, _spatial
-from ._forwards import _middle, _residual, upsample_2x_forward
+from ._common import _conv, _frame_view, _full_conv, _norm, _pointwise, _spatial, upsample_2x_forward
+from ._forwards import _middle, _residual
 
 
 def input_error(vae, x, operation):
