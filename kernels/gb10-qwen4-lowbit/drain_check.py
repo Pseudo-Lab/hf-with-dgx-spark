@@ -59,13 +59,21 @@ def schedule(events, steps, enabled):
     }
 
 
-def audit_segment(segment, labels, name, reversed_order, enabled):
+def audit_segment(segment, labels, name, reversed_order, enabled, *, ahead=0):
     indices = fifo.inputs(name, 4 if reversed_order else 0)
     limit = fifo.SPLITS[name][2]
     events, steps = fifo.plan(WIDTH, True, [labels[i]["length"] for i in indices])
     expected = schedule(events, steps, enabled)
     fifo.audit_segment(
-        segment, labels, indices, limit, WIDTH, True, skip=True, replays=expected
+        segment,
+        labels,
+        indices,
+        limit,
+        WIDTH,
+        True,
+        skip=True,
+        replays=expected,
+        ahead=ahead,
     )
     ev.check(
         ev.fingerprint(segment["transitions"])

@@ -252,3 +252,155 @@ def test_router_live_bits_follow_completion_and_reuse(kernel, monkeypatch, queue
         got, _ = method(prompts, 8)
         assert got == [seqs[key] for key in keys]
     assert any(v < 0 for v in live) and any(v >= 0 for v in live)
+
+
+@pytest.mark.parametrize("window", [0, 1, 2, 3, 7, 8, 17, 256])
+@pytest.mark.parametrize("cap", [1, 2, 7])
+@pytest.mark.parametrize("save", [False, True])
+def test_prefill_window_fifo_and_early_delivery(kernel, monkeypatch, window, cap, save):
+    from queue import SimpleQueue
+
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    sequences = {
+        1: [1],
+        2: [EOS],
+        3: [3, 13, EOS],
+        4: [4, EOS],
+        5: [5, 6, 7, 8, 9, 10, EOS],
+        6: [248046],
+        7: [7, 8, 9, EOS],
+        8: [8, 18, EOS],
+        9: [9, 10, EOS],
+        10: [EOS],
+    }
+    inputs = [torch.full((1, 13 + i), i, dtype=torch.int64) for i in range(2, 11)]
+    stream = SimpleQueue()
+    worker = device(batch, 3, sequences)
+    worker.prefill_group = 3
+    calls = []
+
+    def joint(runner, prompts):
+        calls.append(len(prompts))
+        return [runner._prefill(x) for x in prompts]
+
+    monkeypatch.setattr(batch.prefill_group, "packed", joint)
+    replay = worker.graph.replay
+
+    def check_first():
+        if window >= len(inputs):
+            assert stream.qsize() == len(inputs)
+        replay()
+
+    worker.graph.replay = check_first
+    start = perf_counter_ns()
+    out, raw = worker.generate_queue(
+        inputs, cap, output_logits=save, prefill_ahead=window, first_tokens=stream
+    )
+    end = perf_counter_ns()
+    events = worker.events.copy()
+    assert not worker.runner.busy
+    assert out == [sequences[i][:cap] for i in range(2, 11)]
+    assert [stream.get_nowait() for _ in out] == [(i, t[0]) for i, t in enumerate(out)]
+    assert stream.empty()
+    if save:
+        assert [torch.cat(t).flatten().tolist() for t in raw] == out
+    if window >= 9:
+        assert calls == [3, 3, 3]
+    records = list(
+        generate.queue_records(3, inputs, out, events, worker.queue_steps, start, end)
+    )
+    worker.graph.replay = replay
+    expected = worker.generate_queue(inputs, cap)[0]
+    assert expected == out
+    for prior, current, ids, record in zip(
+        worker.events, events, out, records, strict=True
+    ):
+        for key in ("slot", "first_step", "last_step"):
+            assert prior[key] == current[key]
+        assert current["start_ns"] <= current["first_ns"] <= current["last_ns"]
+        if window:
+            assert 0 <= current["prepared_step"] <= current["first_step"]
+            assert current["first_ns"] <= current["admit_ns"] <= end
+            assert record["decode_admission_seconds"] >= record["ttft_seconds"]
+        if len(ids) > 1:
+            assert current["first_ns"] <= current["second_ns"] <= current["last_ns"]
+            if window:
+                assert current["admit_ns"] <= current["second_ns"]
+        else:
+            assert (
+                current["first_ns"] == current["last_ns"] and "second_ns" not in current
+            )
+    if cap > 1 and window >= 9:
+        assert any(e["prepared_step"] < e["first_step"] for e in events)
+        assert max(e["first_ns"] for e in events) < min(e["admit_ns"] for e in events)
+
+
+def test_prefill_window_rejects_unsafe_replay_and_cleans_up(kernel, monkeypatch):
+    from queue import SimpleQueue
+
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    worker = device(batch, 2, {1: [1], 2: [25, EOS]})
+    ok = torch.tensor([[2]])
+    xs = [ok, ok]
+    for bad in (True, None, 1.2, 257, -1):
+        with pytest.raises(ValueError, match="window"):
+            worker.generate_queue(xs, 2, prefill_ahead=bad)
+    with pytest.raises(ValueError, match="SimpleQueue"):
+        worker.generate_queue(xs, 2, first_tokens=[])
+    worker.runner._prefill_graphs = {1: object()}
+    with pytest.raises(ValueError, match="graphs"):
+        worker.generate_queue(xs, 2, prefill_ahead=2)
+    worker.runner._prefill_graphs.clear()
+    delivered = SimpleQueue()
+    with pytest.raises(KeyError):
+        worker.generate_queue(
+            [ok, torch.tensor([[7]])], 2, prefill_ahead=2, first_tokens=delivered
+        )
+    assert not worker.runner.busy and not worker.events
+    assert delivered.get_nowait() == (0, 25)
+    assert worker.generate_queue(xs, 2, prefill_ahead=256)[0] == [[25, EOS]] * 2
+    with pytest.raises(ValueError, match="--refill"):
+        generate.grouped_conditions(
+            SimpleNamespace(refill=False, batch_size=2, capacity=2048, prefill_ahead=8)
+        )
+
+
+@pytest.mark.parametrize("window", [0, 8, 256])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_timed_slot_and_window_audit(kernel, monkeypatch, window, reverse):
+    import packed_queue_run as runner
+    import queue_ahead_check as audit
+
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    monkeypatch.setattr(runner.r, "clock", perf_counter_ns)
+    keys = range(2, 252)
+    seqs = {k: [k, k, EOS] for k in keys}
+    xs = [SimpleNamespace(input_ids=torch.tensor([[k, k]])) for k in keys]
+    labels = [
+        {"length": 3, "output_sha256": runner.accuracy.digest(seqs[k])} for k in keys
+    ]
+    worker = device(batch, 50, seqs)
+    worker._live = torch.empty(1, dtype=torch.int64)
+    worker.set_prefill_group(1)
+    order = audit.base.fifo.inputs("kmmlu", 4 if reverse else 0)
+    s = runner.timed(worker, xs, order, 32, ahead=window)
+    result = audit.segment("kmmlu", s, labels, window, reverse)
+    assert audit.timing([result])["with_second"] == 250
+    for key in (
+        "second_ns",
+        "start_ns",
+        "first_ns",
+        "last_ns",
+        *(("admit_ns", "prepared_step") if window else ()),
+    ):
+        keep = s["items"][126][key]
+        s["items"][126][key] = -1
+        with pytest.raises(ValueError):
+            audit.segment("kmmlu", s, labels, window, reverse)
+        s["items"][126][key] = keep
+    s["delivered"] -= 1
+    with pytest.raises(ValueError, match="delivery"):
+        audit.segment("kmmlu", s, labels, window, reverse)

@@ -97,7 +97,7 @@ def rows(steps, moves):
     return total + (steps - last) * size
 
 
-def segment(row, labels, tag, reverse):
+def segment(row, labels, tag, reverse, *, ahead=0):
     ev.check(
         "screened" not in row
         and type(row["full_head_rows"]) is int
@@ -107,7 +107,7 @@ def segment(row, labels, tag, reverse):
     # The historical checker calls all graph rows 'screened'. The packed
     # target materializes every vocabulary score on every graph row.
     adapted = dict(row, screened=row["full_head_rows"])
-    drain.audit_segment(adapted, labels, tag, reverse, True)
+    drain.audit_segment(adapted, labels, tag, reverse, True, ahead=ahead)
     return adapted
 
 
@@ -212,10 +212,10 @@ def audit_panels(d, profile, answers, *, shared):
         ev.check(d["restored"] == answers["restored"], "Wrong restored matrix")
 
 
-def audit(d, refs, profile, git, *, shared=False):
+def header(d, refs, profile, git, *, shared=False, extra=frozenset()):
     ref, ctrl, answers, sha = refs
     retrieval_check.provenance(
-        d, ref, sources(profile, shared=shared), git, builds=search_check.BUILDS
+        d, ref, sources(profile, shared=shared) | extra, git, builds=search_check.BUILDS
     )
     audit_panels(d, profile, answers, shared=shared)
     ev.check(
@@ -247,6 +247,11 @@ def audit(d, refs, profile, git, *, shared=False):
         and d["full"] == ev.fingerprint(many.natural_case(range(450), labels)),
         "Changed 450 full responses",
     )
+    return labels
+
+
+def audit(d, refs, profile, git, *, shared=False):
+    labels = header(d, refs, profile, git, shared=shared)
     out = {
         "prefill": prefill(d["waves"], labels),
         "raw_logits": ev.V * sum(y["length"] for y in labels),

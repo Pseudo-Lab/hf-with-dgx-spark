@@ -777,7 +777,9 @@ class Batch:
         return out, recorded
 
     @torch.inference_mode()
-    def generate_queue(self, prompts, count, *, output_logits=False):
+    def generate_queue(
+        self, prompts, count, *, output_logits=False, prefill_ahead=0, first_tokens=None
+    ):
         """Greedy, natural EOS with one shared per-request output limit.
 
         Supply at least one prompt per slot. Each newly vacant slot takes
@@ -788,7 +790,18 @@ class Batch:
         times of admission, first token and last token for each request.
         With enable_compact_tail(), transitions records every change as
         [step, old width, new width, [[request index, source, destination], ...]].
+
+        prefill_ahead > 0 prepares windows of that many prompts before
+        their slots are needed, retaining up to one window of extra states.
+        Each prompt owns its private cache. A first ID can arrive before
+        slot admission (admit_ns), even on an earlier step (prepared_step).
+        first_step still counts the decode step at slot assignment.
+        With first_tokens, put (input index, first ID) into a SimpleQueue
+        in prompt order as they reach the CPU. This includes immediate EOS.
+        Use a new queue per call. On failure it may contain partial results.
         """
+        from queue import SimpleQueue
+
         from . import refill
 
         r = self.runner
@@ -802,6 +815,13 @@ class Batch:
             raise ValueError(
                 "Use the 2048-slot cache, at least one prompt per slot and a Boolean logits flag"
             )
+        if type(prefill_ahead) is not int or not 0 <= prefill_ahead <= 256:
+            raise ValueError("Use a prefill window of 0..256 requests")
+        if first_tokens is not None and type(first_tokens) is not SimpleQueue:
+            raise ValueError("Use queue.SimpleQueue for first-token notifications")
+        if prefill_ahead and getattr(r, "_prefill_graphs", None):
+            # A captured prefill can return views into the next replay's storage.
+            raise ValueError("Clear prefill graphs before staging independent prompts")
         _check_prompts(prompts, len(prompts), count, r.device, r.capacity)
         self.events = []
         self.queue_steps = 0
@@ -809,6 +829,13 @@ class Batch:
         self.transitions = []
         r.busy = True
         try:
-            return refill.run(self, prompts, count, output_logits)
+            return refill.run(
+                self,
+                prompts,
+                count,
+                output_logits,
+                prefill_ahead=prefill_ahead,
+                first_tokens=first_tokens,
+            )
         finally:
             r.busy = False
