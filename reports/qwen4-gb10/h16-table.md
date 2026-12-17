@@ -1,6 +1,6 @@
 # H16 부호를 표로 읽으면 전체 생성도 빨라질까
 
-[동일한 H16 가중치의 CUDA Rust 투영](h16-mma.md) · [실행별 기록](gb10-01/h16-table/crossover.json) · [측정표](gb10-01/h16-table/summary.csv) · [재현 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/0d2303154c54b050d0a38b42c08b0bcb2e2ac409/kernels/gb10-qwen4-lowbit)
+[동일한 H16 가중치의 CUDA Rust 투영](h16-mma.md) · [공유 메모리 실험](h16-shared.md) · [실행별 기록](gb10-01/h16-table/crossover.json) · [측정표](gb10-01/h16-table/summary.csv) · [재현 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/0d2303154c54b050d0a38b42c08b0bcb2e2ac409/kernels/gb10-qwen4-lowbit)
 
 **이 GB10에서는 직접 계산을 유지한다.** Qwen4-35B-A3B의 40개 층에서 64 KiB 표를 쓰면 128토큰 디코딩 속도가 한국어 질문과 코드 설명에서 각각 −1.28% / −1.08% 변했다. 최대 7토큰을 제안하는 MTP를 켰을 때는 −0.74% / −0.31%였다. 32토큰과 128토큰 모두 순서를 뒤집은 반복에서도 표를 쓴 쪽의 디코딩 중앙값이 낮았다.
 

@@ -225,6 +225,8 @@ CHECKS = (
     (LOWBIT, "sparkles_check.py", "--git"),
     (LOWBIT, "sparkles_chart.py", None),
     (LOWBIT, "prefill_graph_check.py", "--git"),
+    (LOWBIT, "h16_table_check.py", "--git", "--shared"),
+    (LOWBIT, "h16_answers_check.py", "--git", "--shared", "parity-h16"),
 )
 
 

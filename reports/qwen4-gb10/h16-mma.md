@@ -1,6 +1,6 @@
 # 같은 H16 가중치로 Qwen 4 전문가 투영 가속하기
 
-[450문항에서의 검증](h16-answers.md) · [64 KiB 표와 직접 계산](h16-table.md) · [H16의 품질과 저장량](parity-model.md) · [직접 실행](../../kernels/gb10-qwen4-lowbit/H16.md) · [교차 측정표](gb10-01/h16-mma/summary.csv) · [원자료](gb10-01/h16-mma/crossover.json) · [측정 시점의 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/291b6ee28433b7dd80b470b57b1b1f69823f688d/kernels/gb10-qwen4-lowbit)
+[450문항에서의 검증](h16-answers.md) · [64 KiB 표와 직접 계산](h16-table.md) · [공유 메모리](h16-shared.md) · [H16의 품질과 저장량](parity-model.md) · [직접 실행](../../kernels/gb10-qwen4-lowbit/H16.md) · [교차 측정표](gb10-01/h16-mma/summary.csv) · [원자료](gb10-01/h16-mma/crossover.json) · [측정 시점의 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/291b6ee28433b7dd80b470b57b1b1f69823f688d/kernels/gb10-qwen4-lowbit)
 
 **GB10 한 대에서 Qwen4-35B-A3B의 전문가 투영만 CUDA Rust로 교체했을 때** 128토큰을 생성하는 속도는 한국어 입력에서 33.32 → 44.85토큰/초(+34.59%), 코드 입력에서 33.16 → 44.70토큰/초(+34.81%)였다. 최적화한 나머지 디코더와 최대 7토큰 제안을 함께 쓰면 102.11 / 80.07토큰/초였다. 본문에서 두 입력의 값은 한국어와 코드 순서로 표기한다.
 

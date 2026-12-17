@@ -1,6 +1,6 @@
 # 보정 문장 없이 압축한 Qwen 4로 450문항 풀기
 
-[전체 검증 결과](gb10-01/h16-answers/comparisons.json) · [정답과 출력의 변화](gb10-01/parity-model/answers450/grade.csv) · [첫 토큰을 포함한 측정법](answer-time.md) · [가중치와 PPL](parity-model.md) · [외부 구현별 설정](matchup.md)
+[전체 검증 결과](gb10-01/h16-answers/comparisons.json) · [H16 공유 메모리에서 450개 재검사](h16-shared.md) · [정답과 출력의 변화](gb10-01/parity-model/answers450/grade.csv) · [첫 토큰을 포함한 측정법](answer-time.md) · [가중치와 PPL](parity-model.md) · [외부 구현별 설정](matchup.md)
 
 같은 GB10 한 대에서 Qwen4-35B-A3B의 40개 텍스트 층으로 450개 요청을 순서대로 처리했다. **원본과 비트 일치가 필요하면 무손실 경로**를 쓴다. 원본과 같은 306개 정답을 유지하면서 첫 토큰 대기를 포함한 총시간이 2,295.32초에서 400.34초로 줄었다. **압축을 허용하면 KREW의 두 후보 중 W3가 분당 70.43개 정답**으로 빨랐다. 압축 전과 똑같이 생성한 응답은 144개다.
 
