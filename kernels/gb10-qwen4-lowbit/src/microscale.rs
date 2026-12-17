@@ -5,7 +5,7 @@
 //! land at bits 3/19, 7/23, 11/27, and 15/31 for the four output registers.
 //!
 //! SAFETY: all entry points run with complete warps. Pack one scale per
-//! lane in each half warp, 128 threads and exactly E*M*K/256 blocks. Pass
+//! lane in each half warp (direct encoder), 128 threads and exactly E*M*K/256 blocks. Pass
 //! E*M*K finite BF16 weights, 16*8 FP32 levels and E*M*K/8 writable words.
 //! Restore consumes the packed words plus 256 bytes of level data, with
 //! 128 threads, E*M/64 blocks by K/64, and E*M*K BF16 output elements.
@@ -327,5 +327,113 @@ pub unsafe extern "ptx-kernel" fn p4_encode(
         for j in 0..4 {
             *packed.add((at + j * 4) as usize) = group[j as usize];
         }
+    }
+}
+
+// SAFETY: launch ceil(16641*16/128) blocks of 128 threads with 16*8
+// FP32 levels and 16641*16*2 writable u32s. Buffers must be disjoint.
+// 16641 absolute BF16 bit patterns in [0, 8]. Use the same FP32
+// neighbor comparisons and exact code tie order as the scalar encoder.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn p4_dictionary(levels: *const f32, book: *mut u32) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    if t >= 16641 * 16 {
+        return;
+    }
+    let x = f32::from_bits((t / 16) << 16);
+    let mut l = [0.; 8];
+    for i in 0..8 {
+        l[i] = ld(levels, (t % 16) * 8 + i as u32);
+    }
+    let (c, b, _, _) = neighbor(x, l);
+    let ptr = book.add((2 * t) as usize);
+    *ptr = l[(c & 7) as usize].to_bits() | (c >> 3) << 31 | c;
+    *ptr.add(1) = l[(b & 7) as usize].to_bits() | (b >> 3) << 31 | (b ^ c);
+}
+#[inline(always)]
+unsafe fn table_word(p: *const u32, book: *const u32, n: u32, sid: u32, j: u32) -> (u32, f32) {
+    let mut sum = 0.;
+    let mut best = f32::INFINITY;
+    let mut fix = 0;
+    let mut bits = 0;
+    macro_rules! add {
+        ($i:literal) => {{
+            let raw = ld(p, n * 16 + j + 4 * ($i / 2));
+            let h = if $i % 2 == 0 { raw & 65535 } else { raw >> 16 };
+            let off = (h & 32767).min(0x4100) * 16 + sid;
+            let sign = if f32::from_bits(h << 16) < 0. { 8 } else { 0 };
+            let (code, delta, err, diff) = {
+                let pair = ld(book.cast::<u64>(), off);
+                let a = pair as u32;
+                let b = (pair >> 32) as u32;
+                let x = f32::from_bits((h & 32767) << 16);
+                let x1 = x - f32::from_bits(a & 0xffff0000);
+                let x2 = x - f32::from_bits(b & 0xffff0000);
+                let e = x1 * x1;
+                (a & 15, b & 15, e, x2 * x2 - e)
+            };
+            bits |= packed_code($i, code ^ sign);
+            sum += err;
+            if diff < best {
+                fix = packed_code($i, delta);
+                best = diff;
+            }
+        }};
+    }
+    add!(0);
+    add!(1);
+    add!(2);
+    add!(3);
+    add!(4);
+    add!(5);
+    add!(6);
+    add!(7);
+    if ((bits & 0x99999999).count_ones() ^ (sid >> j)) & 1 != 0 {
+        bits ^= fix;
+        sum += best;
+    }
+    (bits, sum)
+}
+
+// SAFETY: 64 threads, E*M*K/64 blocks, target shape checked in Python.
+// The lookup only lives during conversion. Inputs and outputs are disjoint.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn p4_lookup(
+    p: *const u32,
+    book: *const u32,
+    out: *mut u32,
+    k: u64,
+) {
+    let k = k as u32;
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let n = t / 32;
+    let sid = t % 16;
+    let row = n / (k / 32);
+    let col = n % (k / 32);
+    // One warp per block of 32. Each half computes two of four
+    // words. Exchange costs, preserving word order for the FP32 sum.
+    let j = (t >> 4) & 1;
+    let (a, x) = table_word(p, book, n, sid, j);
+    let (c, z) = table_word(p, book, n, sid, j + 2);
+    let mut cost = f32::from_bits(lane_read(x.to_bits(), sid))
+        + f32::from_bits(lane_read(x.to_bits(), sid + 16))
+        + f32::from_bits(lane_read(z.to_bits(), sid))
+        + f32::from_bits(lane_read(z.to_bits(), sid + 16));
+    let mut best = sid;
+    for d in [8, 4, 2, 1] {
+        let i = (_thread_idx_x() & 31) ^ d;
+        let other = f32::from_bits(lane_read(cost.to_bits(), i));
+        let v = lane_read(best, i);
+        if other < cost || (other == cost && v < best) {
+            best = v;
+            cost = other;
+        }
+    }
+    if sid == best {
+        let at = ((row / 16 * (k / 64) + col / 2) * 32 + (row % 8) * 4) * 4
+            + (col % 2) * 2
+            + (row % 16) / 8;
+        *out.add((at + j * 4) as usize) = a;
+        *out.add((at + 8 + j * 4) as usize) = c;
     }
 }

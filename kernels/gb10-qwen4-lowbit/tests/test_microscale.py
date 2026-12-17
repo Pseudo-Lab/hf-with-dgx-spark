@@ -9,7 +9,9 @@ import check_ptx
 import micro_reference as independent
 
 
-@pytest.mark.parametrize("name,count", [("p4_up", 5), ("p4_down", 5), ("p4_encode", 3)])
+@pytest.mark.parametrize(
+    "name,count", [("p4_up", 5), ("p4_down", 5), ("p4_encode", 3), ("p4_lookup", 3)]
+)
 def test_control(name, count):
     args = [f".param .u64 .ptr .align 1 {name}_param_{i}" for i in range(count)]
     args.append(f".param .u64 {name}_param_{count}")
@@ -149,6 +151,7 @@ def test_solver(gb10, same, m, k):
     expected = independent.cpu_encoder(src[:, :64].cpu())
     w = mod.pack(src)
     same(expected, w.low[:, :4].cpu())
+    same(mod.pack(src, lookup=False).low, w.low)
     same(mod.pack(src).low, w.low)
     same(gb10.kernels.unpack(w), w.reference())
     src[0, 0, 0] = torch.inf
@@ -216,3 +219,22 @@ def test_routing(gb10, same, m, k):
             x, raw.transpose(1, 2), offs=plan[0][: len(raw)]
         ),
     )
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_dictionary(gb10, same, m, k):
+    # All finite signed BF16 encodings in [-8,8], including subnormals
+    # and negative zero. Permute into different parity groups as well.
+    dev = torch.device("cuda", torch.cuda.current_device())
+    gen = torch.Generator(device=dev).manual_seed(1678141)
+    mag = torch.arange(0x4101, device=dev, dtype=torch.int32)
+    words = torch.cat((mag, mag | 0x8000)).to(torch.int16)
+    flat = words.repeat((m * k + words.numel() - 1) // words.numel())[: m * k]
+    for values in (flat, flat[torch.randperm(m * k, generator=gen, device=dev)]):
+        x = values.view(torch.bfloat16).view(1, m, k)
+        same(gb10.microscale.pack(x, lookup=False).low, gb10.microscale.pack(x).low)
+    with pytest.raises(ValueError, match="boolean"):
+        gb10.microscale.pack(x, lookup=1)
+    x[0, 0, 0] = 8.0625
+    with pytest.raises(ValueError, match="finite"):
+        gb10.microscale.pack(x)

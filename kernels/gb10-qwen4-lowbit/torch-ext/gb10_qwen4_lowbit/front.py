@@ -170,6 +170,8 @@ def _functions(context, index):
             "p4_up",
             "p4_down",
             "p4_encode",
+            "p4_dictionary",
+            "p4_lookup",
             "p4_restore",
             *(
                 f"recover{b}{flag}_{part}"

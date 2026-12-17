@@ -101,6 +101,8 @@ EXPECTED = {
         "p4_up": 6,
         "p4_down": 6,
         "p4_encode": 4,
+        "p4_lookup": 4,
+        "p4_dictionary": 2,
         "p4_restore": 3,
         **{
             f"recover{b}{flag}_{part}": 8
@@ -186,7 +188,7 @@ def signatures(text):
         params = args.split(",")
         for i, param in enumerate(params):
             if (name in ("p4_up", "p4_down") and i == 5) or (
-                name == "p4_encode" and i == 3
+                name in ("p4_encode", "p4_lookup") and i == 3
             ):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
