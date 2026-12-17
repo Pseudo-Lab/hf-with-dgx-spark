@@ -74,6 +74,9 @@ def micro(api, model):
         front=api.front.qualify(device),
         signed=signed.Tables(text),
         device=device,
+        # signed_probe.cold prepares inputs on this stream, then hands them
+        # to an independent stream for direct execution and CUDA capture.
+        stream=torch.cuda.current_stream(device),
     )
     rows = []
     for k in (2048, 4096):
