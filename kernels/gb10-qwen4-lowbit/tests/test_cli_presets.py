@@ -74,3 +74,79 @@ def test_no_implicit_quantization_or_conflicting_flags(monkeypatch, flags):
     with pytest.raises(SystemExit) as info:
         parse(monkeypatch, *flags, "--rust-int8-mtp7")
     assert info.value.code == 2
+
+
+def test_long_answers(monkeypatch):
+    from argparse import Namespace
+
+    check = generate.grouped_conditions
+    actual = parse(monkeypatch, "--rust-32k")
+    check(Namespace(**actual))
+    assert actual == parse(
+        monkeypatch,
+        "--profile",
+        "lossless-plus",
+        "--capacity",
+        "32768",
+        "--expert-tile",
+        "32",
+        "--attn-tile",
+        "32",
+        "--rust-mtp7",
+        "--rust-pack",
+        "--rust-attn-proj",
+        "--rust-screen",
+        "--rust-mixer",
+        "--suffix-127",
+        "--rust-scan",
+        "--fused-delta-prepare",
+        "--fused-residual",
+        "--pipelined-qsa",
+        "--sparse-values",
+    )
+    assert actual["mtp_bits"] == [8, 4] and actual["screen_bits"] == 4
+    assert (
+        actual["reuse_suffix"] and actual["quad_suffix"] and not actual["prompt_lookup"]
+    )
+
+
+def test_ordinary_tile_and_capacity_defaults(monkeypatch):
+    args = parse(monkeypatch)
+    assert (args["expert_tile"], args["attn_tile"], args["capacity"]) == (8, 16, 2048)
+    assert not args["sparse_values"] and not args["rust_pack"]
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--cached", "compressed.safetensors"),
+        ("--profile", "channel4"),
+        ("--capacity", "2048"),
+        ("--attn-tile", "16"),
+        ("--expert-tile", "8"),
+        ("--batch-size", "4"),
+        ("--engine", "classic"),
+        ("--screen-bits", "5"),
+        ("--rust-mtp7",),
+        ("--mtp", "1"),
+        ("--mtp-bits", "4", "4"),
+    ],
+)
+def test_reject_conflicting_long_setup(monkeypatch, flags):
+    with pytest.raises(SystemExit) as err:
+        parse(monkeypatch, "--rust-32k", *flags)
+    assert err.value.code == 2
+
+
+def test_dispatch_excludes_prior_prompts_and_setup():
+    before = {"scan": {"delta_scan": 30}, "qsa": {"attend_sparse": 10}, "join": {}}
+    now = {
+        "scan": {"delta_scan": 60},
+        "qsa": {"attend_sparse": 10},
+        "join": {"residual_norm": 79, "consumed": 79},
+    }
+    assert generate._prefill_dispatch(now, before) == {
+        "scan": {"delta_scan": 30},
+        "qsa": {},
+        "join": {"residual_norm": 79, "consumed": 79},
+    }
