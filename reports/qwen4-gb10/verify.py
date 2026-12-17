@@ -265,6 +265,7 @@ CHECKS = (
     (LOWBIT, "lut_check.py", "--git"),
     (LOWBIT, "bloomery_close.py", "--git"),
     (LOWBIT, "packed_prefill_check.py", "--git"),
+    (LOWBIT, "table_fit_check.py", "--git"),
 )
 
 
