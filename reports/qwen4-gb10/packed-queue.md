@@ -8,6 +8,8 @@ GB10 한 대에서 Qwen4-35B-A3B 텍스트 모델 40개 층을 사용했다. **�
 
 디코딩 단계에서 [INT8 어텐션 투영의 공유 폭을 바꾼 결과](packed-panels.md)도 확인할 수 있다. 여기서 보고한 450문항은 기존 16행 투영으로 실행했다.
 
+[W3와 P4를 섞은 세 모델](blend-queue.md)에서는 32행 INT8 어텐션·전문가 투영과 잔차 혼합을 함께 적용했다.
+
 ## 첫 토큰을 모두 얻는 시간
 
 [측정 16회](gb10-01/packed-queue/prefill.csv) · [그림 생성](../../kernels/gb10-qwen4-lowbit/packed_queue_plot.py)

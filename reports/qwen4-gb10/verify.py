@@ -279,6 +279,8 @@ CHECKS = (
     (LOWBIT, "bloomery_cross.py", "--git"),
     (LOWBIT, "paired_axes.py", "--git"),
     (LOWBIT, "context_trials.py", None),
+    (LOWBIT, "packed_queue_check.py", "--git", "--mixed"),
+    (LOWBIT, "queue_access.py", None),
 )
 
 
