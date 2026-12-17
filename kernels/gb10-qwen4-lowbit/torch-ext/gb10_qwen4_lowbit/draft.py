@@ -112,6 +112,14 @@ class _CompactDraft(torch.nn.Module):
     def project(self, z):
         return self.search.project(z)
 
+    def local_eos(self, eos):
+        # Run once on attachment, before capture. A target ID cannot index
+        # this smaller score buffer, even if we always keep that token.
+        ids = torch.searchsorted(self.ids, eos)
+        if not torch.equal(self.remap(ids.clamp(max=self.ids.numel() - 1)), eos):
+            raise ValueError("Draft vocabulary must include every EOS token")
+        return ids
+
     def remap(self, shortlist_ids):
         # This runs during capture. Stream._attach guards this buffer
         # (including the version) throughout replay, with no device sync.
@@ -327,6 +335,11 @@ class Predictor:
     def __init__(self, runner, draft):
         self.runner = runner
         self.head = draft.head
+        self.search_eos = (
+            self.head.local_eos(runner.eos)
+            if isinstance(self.head, _CompactDraft)
+            else runner.eos
+        )
         self.depth = draft.depth
         self.width = (
             128
@@ -409,7 +422,7 @@ class Predictor:
         end = res + (y.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
         z = self.mt.hyper_connection_mixer(end)
         scores = self.head.project(z)
-        scores.index_fill_(1, self.runner.eos, -torch.inf)
+        scores.index_fill_(1, self.search_eos, -torch.inf)
         return self.select(z, scores), end
 
     def select(self, z, scores):

@@ -113,6 +113,17 @@ def test_remap_before_ranking(kernel, monkeypatch):
         assert result.tolist() == [[120], [288]]
         assert fake.probability.shape == (2, 1)
         assert torch.all((fake.probability > 0) & (fake.probability <= 1))
+        # The two original IDs exceed the compact score array's width.
+        special = torch.tensor([471, 477])
+        local = head.local_eos(special)
+        assert local.tolist() == [157, 159]
+        assert torch.equal(head.remap(local), special)
+        masked = head.project(z).clone().float()
+        masked.index_fill_(1, local, -torch.inf)
+        assert torch.isneginf(masked).sum() == 4
+        for absent in ([-1], [475], [478], [480]):
+            with pytest.raises(ValueError, match="EOS"):
+                head.local_eos(torch.tensor(absent))
         rows.fill_(0)
         assert head.remap(torch.tensor([4])).item() == 12
         head.ids.fill_(9999)
