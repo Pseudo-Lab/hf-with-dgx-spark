@@ -722,6 +722,18 @@ def concurrent(runner, tok, inputs, args):
             print(text, flush=True)
 
 
+def _prefill_dispatch(counters, before):
+    """Python dispatches for just this request. CUDA graph replays bypass hooks."""
+    return {
+        key: {
+            op: n - before[key].get(op, 0)
+            for op, n in ctr.items()
+            if n > before[key].get(op, 0)
+        }
+        for key, ctr in counters.items()
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="Local Qwen4-35B-A3B snapshot")
@@ -789,7 +801,6 @@ def main():
         "--attn-tile",
         type=int,
         choices=(16, 32),
-        default=16,
         help="Share INT8 inputs and outputs between adjacent request stripes, or use --rust-attn-proj for lossless inputs",
     )
     parser.add_argument(
@@ -806,7 +817,6 @@ def main():
         "--expert-tile",
         type=int,
         choices=(8, 32),
-        default=8,
         help="Share each ordinary lossless, cyclic or microscaled Rust expert across up to 32 positions with 17..128 concurrent requests or --double-suffix",
     )
     parser.add_argument(
@@ -881,6 +891,17 @@ def main():
         ),
     )
     proposals.add_argument(
+        "--rust-32k",
+        action="store_const",
+        dest="mtp",
+        const="rust32k",
+        help=(
+            "Single-stream BF16 with 32768 positions, lossless Rust import, "
+            "fused prefill and MTP7 with up to 127 suffix proposals. "
+            "Requires all four local kernels. Large tables benefit most."
+        ),
+    )
+    proposals.add_argument(
         "--rust-int8-mtp7",
         action="store_const",
         dest="mtp",
@@ -912,7 +933,6 @@ def main():
         "--capacity",
         type=int,
         choices=(2048, 4096, 8192, 16384, 32768),
-        default=2048,
         help="Fixed cache allocation. Above 2048, only supported by the stream decoder.",
     )
     parser.add_argument(
@@ -1142,6 +1162,32 @@ def main():
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
     args = parser.parse_intermixed_args()
+    if args.mtp == "rust32k":
+        if (
+            args.cached is not None
+            or args.profile not in (None, "lossless-plus")
+            or args.engine == "classic"
+            or args.batch_size != 1
+            or args.capacity not in (None, 32768)
+            or args.expert_tile not in (None, 32)
+            or args.attn_tile not in (None, 32)
+        ):
+            parser.error(
+                "--rust-32k uses one lossless-plus stream, --capacity 32768, "
+                "--expert-tile 32 and --attn-tile 32"
+            )
+        args.profile = "lossless-plus"
+        args.capacity = 32768
+        args.expert_tile = args.attn_tile = 32
+        args.mtp = "rust7"
+        args.rust_pack = args.rust_attn_proj = args.rust_screen = True
+        args.rust_mixer = args.suffix_127 = True
+        args.rust_scan = args.fused_delta_prepare = args.fused_residual = True
+        args.pipelined_qsa = args.sparse_values = True
+    else:
+        args.capacity = args.capacity or 2048
+        args.expert_tile = args.expert_tile or 8
+        args.attn_tile = args.attn_tile or 16
     if (args.rust_pack or args.direct_read) and (
         args.cached or args.profile != "lossless-plus"
     ):
@@ -1353,13 +1399,17 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
-        api.fused_residual() if args.fused_residual else nullcontext(),
+        api.fused_residual() if args.fused_residual else nullcontext() as residuals,
         attn.rust_window() if args.rust_window else nullcontext() as windows,
-        attn.rust_scan() if args.rust_scan else nullcontext(),
-        attn.fused_delta_prepare() if args.fused_delta_prepare else nullcontext(),
-        attn.pipelined_qsa(skip_empty=args.sparse_values)
-        if args.pipelined_qsa
-        else nullcontext(),
+        attn.rust_scan() if args.rust_scan else nullcontext() as scans,
+        (
+            attn.fused_delta_prepare() if args.fused_delta_prepare else nullcontext()
+        ) as fusions,
+        (
+            attn.pipelined_qsa(skip_empty=args.sparse_values)
+            if args.pipelined_qsa
+            else nullcontext()
+        ) as sparse,
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
         for size in dict.fromkeys(args.prefill_graph):
@@ -1378,7 +1428,11 @@ def main():
             )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
+        hooks = {"scan": scans, "fusion": fusions, "qsa": sparse, "join": residuals}
+        enabled = {key: ctr for key, ctr in hooks.items() if ctr is not None}
         for ids in inputs:
+            if args.jsonl and enabled:
+                before = {key: dict(ctr) for key, ctr in enabled.items()}
             timer = Timer() if args.jsonl else None
             torch.cuda.synchronize()
             start = perf_counter()
@@ -1424,6 +1478,13 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_pack:
+                    row["rust_pack"] = True
+                if args.direct_read is not None:
+                    row["direct_read"] = args.direct_read
+                if enabled:
+                    row["prefill_dispatch"] = _prefill_dispatch(enabled, before)
+                    row["capacity"] = runner.capacity
                 if args.rust_embeddings:
                     row["rust_embeddings"] = True
                 if args.mtp_thresholds is not None:
