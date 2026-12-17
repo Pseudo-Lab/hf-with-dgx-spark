@@ -1093,6 +1093,11 @@ def main():
         help="Fuse Gated DeltaNet normalization, projections and triangular solves for one prompt of 256 to 32768 tokens",
     )
     parser.add_argument(
+        "--sparse-tail",
+        action="store_true",
+        help="Use the 16/32-row sparse suffix kernels after prefix reuse (requires --sparse-values and --reuse-prefix)",
+    )
+    parser.add_argument(
         "--sparse-values",
         action="store_true",
         help="With --pipelined-qsa skip empty value panels and fully masked interior tiles",
@@ -1215,6 +1220,12 @@ def main():
         args.capacity = args.capacity or 2048
         args.expert_tile = args.expert_tile or 8
         args.attn_tile = args.attn_tile or 16
+    if args.sparse_tail and not (
+        args.reuse_prefix and args.sparse_values and args.pipelined_qsa
+    ):
+        parser.error(
+            "--sparse-tail requires --reuse-prefix --pipelined-qsa --sparse-values"
+        )
     if (args.rust_pack or args.direct_read or args.mapped_grams) and (
         args.cached or args.profile != "lossless-plus"
     ):
@@ -1446,7 +1457,7 @@ def main():
             attn.fused_delta_prepare() if args.fused_delta_prepare else nullcontext()
         ) as fusions,
         (
-            attn.pipelined_qsa(skip_empty=args.sparse_values)
+            attn.pipelined_qsa(skip_empty=args.sparse_values, tail=args.sparse_tail)
             if args.pipelined_qsa
             else nullcontext()
         ) as sparse,
@@ -1610,6 +1621,8 @@ def main():
                     row["pipelined_qsa_requested"] = True
                 if args.sparse_values:
                     row["sparse_values_requested"] = True
+                if args.sparse_tail:
+                    row["sparse_tail_requested"] = True
                 if args.fused_residual:
                     row["fused_residual_requested"] = True
                 if args.rust_window:

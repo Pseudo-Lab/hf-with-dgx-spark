@@ -640,6 +640,19 @@ def prefix_ops(f, launch, quick):
             output(n, 16, 256),
             rows=16,
         )
+        for symbol, width in (("attend_short_tail", 16), ("attend_sparse_tail", 32)):
+            launch(
+                f[symbol],
+                (n - 128) // width,
+                128,
+                q,
+                k,
+                v,
+                masks,
+                output(n, 16, 256),
+                rows=1 if quick else 16,
+                control=128,
+            )
     masks.fill_(-1)
 
     # Match 128-key boundaries from the exact packed word counts. Also

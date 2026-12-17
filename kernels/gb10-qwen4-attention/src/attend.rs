@@ -1,4 +1,4 @@
-//! Qwen 4 prefix attention on SM 12.1. The grid has 32 queries per
+//! Qwen 4 prefix attention on SM 12.1. The grid has 16 or 32 queries per
 //! block, 16 query heads, eight sharing one KV head. A group bit covers
 //! four adjacent keys, with a separate causal comparison per key.
 //!
@@ -128,7 +128,6 @@ unsafe fn any_group(x: u32) -> bool {
     bits != 0
 }
 
-const H: usize = 2;
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn attend(
     query: *const u32,
@@ -137,7 +136,7 @@ pub unsafe extern "ptx-kernel" fn attend(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<false, false>(query, key, value, mask, out, 0)
+    compute::<false, false, 2, false>(query, key, value, mask, out, 0)
 }
 
 /// Same interface as attend. Stage a warp's four keys together and
@@ -151,7 +150,7 @@ pub unsafe extern "ptx-kernel" fn attend_prefetch(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<true, false>(query, key, value, mask, out, 0)
+    compute::<true, false, 2, false>(query, key, value, mask, out, 0)
 }
 
 /// Full prefill with a shared 4-word map of selected value panels.
@@ -165,7 +164,7 @@ pub unsafe extern "ptx-kernel" fn attend_sparse(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<true, true>(query, key, value, mask, out, 0)
+    compute::<true, true, 2, true>(query, key, value, mask, out, 0)
 }
 
 /// Run only the suffix. All memory addresses and the final rounding
@@ -181,11 +180,39 @@ pub unsafe extern "ptx-kernel" fn attend_tail(
     out: *mut u32,
     start: u64,
 ) {
-    compute::<false, false>(query, key, value, mask, out, start as u32)
+    compute::<false, false, 2, false>(query, key, value, mask, out, start as u32)
+}
+
+/// Sparse suffix only. The same safety contract as attend_tail plus
+/// checked, finite values. Warps retain their original query order.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_sparse_tail(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+    start: u64,
+) {
+    compute::<true, true, 2, false>(query, key, value, mask, out, start as u32)
+}
+
+/// Use two independent 16-query CTAs in place of each 32-query CTA.
+/// SAFETY: launch (N-start)/16 x 16 blocks. Same checks as attend_sparse_tail.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_short_tail(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+    start: u64,
+) {
+    compute::<true, true, 1, false>(query, key, value, mask, out, start as u32)
 }
 
 #[inline(always)]
-unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
+unsafe fn compute<const PIPE: bool, const SPARSE: bool, const H: usize, const PAIR: bool>(
     query: *const u32,
     key: *const u32,
     value: *const u32,
@@ -193,8 +220,20 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
     out: *mut u32,
     start: u32,
 ) {
+    // Keep both tile heights fully unrolled. H is 1 or 2. Each
+    // 16-query panel owns one BF16 MMA result per value fragment.
+    macro_rules! panels {
+        ($idx:ident,$body:block) => {{
+            lanes!($idx, $body, 0);
+            if H == 2 {
+                lanes!($idx, $body, H - 1);
+            }
+        }};
+    }
     let base: u32;
-    if SPARSE {
+    if H == 1 {
+        asm!("{{.shared .align 16 .b8 scratch[12816];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
+    } else if SPARSE {
         asm!("{{.shared .align 16 .b8 scratch[25616];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
     } else {
         asm!("{{.shared .align 16 .b8 scratch[25600];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
@@ -209,7 +248,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
     let h = _block_idx_y();
     // Adjacent blocks process two heads sharing the same mask and KV.
     // Flatten each pair of rows and unfold it in the opposite order.
-    let (bx, h) = if SPARSE {
+    let (bx, h) = if PAIR {
         let id = bx + (h & 1) * _grid_dim_x();
         (id / 2, (h & !1) | (id & 1))
     } else {
@@ -218,8 +257,8 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
     let n = start + _grid_dim_x() * m;
     let row0 = start + bx * m;
     let g = h / 8;
-    // Scratch holds 32x128 BF16 probabilities, four maxima and
-    // four partial sums per row, and 32x256 resident BF16 queries.
+    // Scratch holds m x 128 BF16 probabilities, four maxima and
+    // four partial sums per row, and m x 256 resident BF16 queries.
     let sb = base;
     let mx = sb + m * 256;
     let sm = mx + m * 16;
@@ -244,7 +283,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
     // later 128-key tile, even in the final partial query block.
     while i <= row0 / 128 {
         let mut z = [[[0.0f32; 4]; 4]; H];
-        // One warp covers 32 keys across all 32 query rows. A zero
+        // One warp covers 32 keys across all query rows. A zero
         // mask in every lane makes each of its attention logits -inf.
         // Each warp sees the same 32 complete mask words. Only the
         // byte used to select this warp's 32 keys is warp-specific.
@@ -252,7 +291,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
         let mut chosen = 0u32;
         let mut groups = [[0u32; 2]; H];
         if PIPE {
-            e2!(a, {
+            panels!(a, {
                 e2!(r, {
                     let row = row0 + (a as u32 * 2 + r as u32) * 8 + u;
                     let raw = *mask.add((i * n + row) as usize);
@@ -267,7 +306,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
         // both barriers is safe only for a completely empty tile. Keep
         // the first and last epilogues, and the intermediate FMA's +0.
         if SPARSE && i > 0 && i + 1 < n / 128 && !any_group(whole) {
-            e2!(a, {
+            panels!(a, {
                 e8!(j, {
                     e4!(c, {
                         prior[a][j][c] += 0.0;
@@ -279,12 +318,12 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
         }
         let selected = PIPE && any_group(chosen & 255);
         if SPARSE && t == 0 {
-            st(base + 25600 + w * 4, selected as u32);
+            st(base + H as u32 * 12800 + w * 4, selected as u32);
         }
         if !PIPE {
             for step in 0..8 {
                 let mut qv = [[[0u32; 4]; 2]; H];
-                e2!(a, {
+                panels!(a, {
                     e2!(r, {
                         let slot = (a as u32 * 16 + r as u32 * 8) * 16 + t * 4;
                         qv[a][r] = lv(qb + 4 * (step * m * 16 + slot));
@@ -295,7 +334,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
                         key,
                         ((g * 8 + step) * n + i * 128 + w * 32 + j as u32 * 8) * 16 + t * 4,
                     );
-                    e2!(a, {
+                    panels!(a, {
                         z[a][j] = dot(qv[a][0], qv[a][1], kv, z[a][j]);
                     });
                 });
@@ -312,7 +351,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
                         ((g * 8 + step) * n + i * 128 + w * 32 + j as u32 * 8) * 16 + t * 4,
                     );
                 });
-                e2!(a, {
+                panels!(a, {
                     let mut qv = [[0u32; 4]; 2];
                     e2!(r, {
                         let slot = (a as u32 * 16 + r as u32 * 8) * 16 + t * 4;
@@ -324,7 +363,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
                 });
             });
         }
-        e2!(a, {
+        panels!(a, {
             e2!(r, {
                 let record = a as u32 * 2 + r as u32;
                 let row = row0 + record * 8 + u;
@@ -360,9 +399,13 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
         // warp contributions sequentially onto the previous mass.
         // The first barrier published the four flags. Load before the
         // second barrier so the next iteration can overwrite them.
-        let active = if SPARSE { lv(base + 25600) } else { [1; 4] };
+        let active = if SPARSE {
+            lv(base + H as u32 * 12800)
+        } else {
+            [1; 4]
+        };
         let mut ratios = [[0.0f32; 2]; H];
-        e2!(a, {
+        panels!(a, {
             e2!(r, {
                 let record = a as u32 * 2 + r as u32;
                 let old = peak_row[a][r];
@@ -399,7 +442,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
         barrier();
         let last = i + 1 == n / 128;
         let mut alpha = [[0.0f32; 2]; H];
-        e2!(a, {
+        panels!(a, {
             e2!(r, {
                 let record = a as u32 * 2 + r as u32;
                 norm[a][r] = sum4(sm + record * 128 + u * 4, norm[a][r] * ratios[a][r]);
@@ -413,7 +456,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
             ($step:expr) => {{
                 let step: u32 = $step;
                 let mut p = [[[0u32; 4]; 2]; H];
-                e2!(a, {
+                panels!(a, {
                     e2!(r, {
                         if PIPE {
                             let row = a as u32 * 2 + r as u32;
@@ -435,7 +478,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
                         (((g * (n / 32) + 4 * i + step) * 256 + w * 64 + j as u32 * 8) * 16)
                             + t * 4,
                     );
-                    e2!(a, {
+                    panels!(a, {
                         term[a][j] = dot(p[a][0], p[a][1], v, term[a][j]);
                     });
                 });
@@ -450,7 +493,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
                     // A single empty MMA retains that transition. Repeating
                     // it for the other three K=8 slices is idempotent.
                     e8!(j, {
-                        e2!(a, {
+                        panels!(a, {
                             term[a][j] = mma8(0, 0, 0, term[a][j]);
                         });
                     });
@@ -461,7 +504,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
                 accumulate!(step);
             }
         }
-        e2!(a, {
+        panels!(a, {
             e8!(j, {
                 e4!(c, {
                     prior[a][j][c] = update(
@@ -477,7 +520,7 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool>(
         });
         i += 1;
     }
-    e2!(a, {
+    panels!(a, {
         e2!(r, {
             let pos = row0 + (a as u32 * 2 + r as u32) * 8 + u;
             // An omitted masked final tile would have normalized

@@ -43,9 +43,16 @@ def _compute(fns, packed, out, old=None, *, dispatch=False):
     if start:
         out[:, :start].copy_(old.result[:, :start])
         if start < n:
+            # Qualification of common_qsa itself must not enter a second
+            # qualification while holding the same non-reentrant lock.
+            from .prompt import _tail
+
+            fn, width = (
+                _tail(fns, out, n - start) if dispatch else (fns["attend_tail"], 32)
+            )
             membership._launch(
-                fns["attend_tail"],
-                (n - start) // 32,
+                fn,
+                (n - start) // width,
                 128,
                 *packed,
                 out,
