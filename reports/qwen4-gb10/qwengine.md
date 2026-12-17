@@ -1,5 +1,7 @@
 # 같은 GB10에서 비교한 qwengine과 KREW의 Qwen 4 추론
 
+[같은 NVFP4 가중치를 쓰는 Bloomery까지 포함한 18개 설정 비교](bloomery.md) · [두 구현에 걸쳐 처음 달라진 토큰 위치](gb10-01/bloomery/nvfp4-splits.csv)
+
 [16개 설정의 450문항 결과](gb10-01/qwengine/paths.csv) · [문항별 승패 집계](gb10-01/qwengine/contrasts.csv) · [공개 질문 24개](gb10-01/qwengine/public.csv) · [첫 토큰 차이](gb10-01/qwengine/splits.csv) · [재현 절차](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md#qwengine에서-같은-24개-공개-질문과-450개-평가-문항-실행하기)
 
 **450문항에서 qwengine DFlash2는 분당 83.56개, KREW W3는 70.43개를 맞혔다.** 두 방법의 차이 37.93초 중 30.17초가 영어 수학에서 나왔다. 반면 매번 512토큰을 생성한 24건에서는 qwengine 안에서도 MTP가 DFlash2보다 빨랐다. 이 두 표는 각각 정답을 얻는 비용과 고정 길이 생성 속도에 답한다.

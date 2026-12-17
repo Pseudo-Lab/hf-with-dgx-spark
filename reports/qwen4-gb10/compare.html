@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Qwen 4 실측 비교 · HF KREW</title>
+<style>
+* {box-sizing:border-box}
+:root {font-family:"Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#172f3e;background:#f4f7f8;
+  font-variant-numeric:tabular-nums;--rule:#dce6eb;--muted:#4d6476;--teal:#007064}
+body,h1,h2,p,figure {margin:0}
+body {line-height:1.55;word-break:keep-all}
+header {color:#f4faff;background:#102f3e}
+.wrap {width:min(1140px,94vw);margin:0 auto}
+header .wrap {padding:26px 0 30px}
+.brand {display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;letter-spacing:.05em;color:#acddd9}
+.brand svg {width:31px;height:22px}
+.brand span {margin-left:auto;font-weight:500;color:#d6e7ed}
+h1 {font-size:clamp(26px,3.1vw,39px);margin:18px 0 5px;letter-spacing:-.045em;line-height:1.3}
+header p {color:#d1e3ec;font-size:16px}
+main {padding:24px 0 30px}
+section {background:#fff;box-shadow:0 2px 4px #20496c06;border:1px solid var(--rule);border-radius:15px;padding:24px 26px;margin-bottom:22px}
+h2 {font-size:22px;letter-spacing:-.04em;line-height:1.45}
+h2 span {color:var(--teal);font-size:14px;letter-spacing:0;vertical-align:3px;margin-right:12px}
+.small, figcaption,footer {font-size:14px;color:var(--muted)}
+.small {margin-top:5px}
+.controls {display:flex;align-items:end;flex-wrap:wrap;gap:12px 15px;margin:19px 0}
+.controls label,.label {color:var(--muted);font-size:13px;display:block;font-weight:600}
+.controls .group {margin-right:auto}
+.controls .line {display:flex;flex-wrap:wrap;gap:4px}
+select,button {font:inherit;cursor:pointer;border:1px solid #c4d3db;border-radius:8px;background:white;color:#1d4155;padding:7px 13px;font-size:14px;min-height:40px}
+select {display:block;max-width:100%;margin-top:5px}
+button:hover,select:hover {border-color:var(--teal)}
+button:focus-visible,select:focus-visible,.scroll:focus-visible {outline:3px solid #2570ce;outline-offset:3px}
+button[aria-pressed=true] {background:#113849;color:white;border-color:#113849}
+.line {margin-top:5px}
+.scroll {overflow-x:auto;margin:0 -4px}
+table {width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:14px}
+td,th {text-align:right;vertical-align:middle;padding:9px 8px;border-bottom:1px solid #e5edf0}
+th {font-weight:600}
+thead th {font-size:13px;color:#405c6c;border-top:1px solid var(--rule);background:#f3f7f9}
+th:first-child,td:first-child {text-align:left;padding-left:12px}
+tbody th {background:#fff}
+tbody tr:hover>* {background:#f4f9fb}
+.chosen>* {background:#e9f6f3!important;color:#005448}
+#table tr>*:first-child {position:sticky;left:0;z-index:1}
+#table th[scope=row] {min-width:178px}
+.num {font-size:12px;color:#647d8e;display:inline-block;width:25px;font-weight:500}
+.hint {display:none;color:#435d6c;font-size:12px}
+.track {position:relative;height:15px;background:#e7eff3;border-radius:3px;min-width:98px;width:100%}
+.track i {height:100%;display:block;background:#477393;border-radius:3px}
+.track i.krew {background:var(--teal)}
+.track i.original {background:#83529b}
+.track b {position:absolute;inset-block:-3px;width:2px;background:#203d4a}
+.metric {display:grid;grid-template-columns:1fr 67px;align-items:center;gap:9px}
+#metric {text-align:left;min-width:214px}
+#table .rel {width:112px;font-size:13px}
+#table caption, #diff caption {text-align:left;white-space:normal;padding:5px 0 10px 4px;font-size:14px;color:#38586a}
+figcaption {margin-top:14px}
+.k {color:var(--teal);font-weight:700}
+#flip {font-size:20px;height:40px;line-height:1}
+#pair .controls {justify-content:flex-start}
+#pair select {min-width:220px}
+#story {font-size:17px;line-height:1.8;margin:0 0 12px}
+.stack {height:24px;display:flex;gap:0;border-radius:6px;overflow:hidden;background:#e0e7ec}
+.stack i {display:block;height:100%}
+#diff {margin-top:12px}
+.dot {display:inline-block;width:11px;height:11px;border-radius:2px;margin:0 8px 0 0}
+#diff tfoot th,#diff tfoot td {background:#f3f7f9}
+#diff tfoot {font-weight:700}
+.refs {margin-top:9px}
+footer {line-height:1.8;padding:0 2px}
+details {margin-top:14px;color:#3c5970;font-size:14px}
+summary {cursor:pointer;color:#005f59;font-weight:700}
+details p {margin-top:6px}
+@media(max-width:725px){
+  .wrap{width:94vw}
+  header .wrap{padding:21px 4px}
+  header p{font-size:14px}
+  section{padding:16px 13px}
+  main{padding-top:14px}
+  h2{font-size:19px}
+  .brand{font-size:12px}
+  .controls{gap:10px}
+  select,button{padding:7px 9px}
+  #scope button{font-size:13px}
+  .controls .group{width:100%}
+  #scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hint{display:block;margin:-7px 0 8px}
+  #table th,#table td{padding-inline:4px}
+  #table .rel{width:65px;font-size:12px}
+  .track{min-width:66px}
+  #table tr>*:first-child {max-width:109px;min-width:107px;white-space:normal;font-size:13px;padding-left:4px}
+  .num{display:none}
+  #metric{min-width:152px}
+  .metric{grid-template-columns:1fr 60px;gap:4px}
+  #pair select{min-width:0;width:100%}
+  #pair label{width:100%}
+  .controls label{max-width:100%}
+  #diff td,#diff th{padding:8px 4px;font-size:12px;white-space:normal}
+  #diff th:first-child{width:89px}
+  #diff thead th{vertical-align:bottom}
+  #diff thead th:not(:first-child){text-align:center}
+  #diff td,#diff tfoot td{text-align:center}
+  #story{font-size:15px}
+}
+@media print{header{background:#fff;color:#14384b}header p,.brand,.brand span{color:#2a5367}section{padding:8px 0;box-shadow:none;border:0}#pair{break-before:page}table,td,th{font-size:11px}.scroll{overflow:visible}.wrap{width:100%}*{print-color-adjust:exact}}
+.comp {padding:14px 20px 15px;border:1px solid #ccdce2;border-radius:12px;background:#f6fafc;margin:18px 0 22px}
+.comp .controls {align-items:center;margin:0 0 14px}
+#selected {color:#103f52;font-weight:650;font-size:16px}
+.comp dl {display:grid;grid-template-columns:repeat(4,1fr) 1.15fr;gap:12px;margin:0}
+.comp dt {font-size:13px;color:#455f6b}
+.comp dd {margin:1px 0 0;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums}
+#detail {margin:8px 0 0;font-size:14px;color:#38576a}
+@media(max-width:725px){
+  .comp{padding:13px}
+  .comp dl {grid-template-columns:repeat(2,1fr)}
+  .comp dl div:last-child {grid-column:1/-1}
+  .comp dd {font-size:19px}
+  .comp .controls {gap:8px}
+  #selected {font-size:14px;white-space:normal}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 32 22" fill="none" stroke="#85dfcd" stroke-linecap="round" stroke-width="3.3">
+<path d="M2 13v-3m7 8V4m7 16V2m7 14V6m7 7v-3"/></svg> HF KREW <span>DGX Spark · GB10 한 대</span></div>
+<h1>Qwen 4의 속도와 답변 비교</h1>
+<p>Qwen4-35B-A3B의 40개 층을 실행했다. 같은 450문항을 한 번에 하나씩 보냈다.</p>
+</div></header>
+<main class="wrap">
+<noscript>이 화면에는 JavaScript가 필요합니다. 같은 폴더의 bloomery.md에서도 결과를 확인할 수 있습니다.</noscript>
+<section aria-labelledby="first">
+<h2 id="first"><span>01</span>어떤 설정이 가장 효율적인가?</h2>
+<p class="small">첫 토큰 대기와 오답을 생성한 시간까지 포함한다. BF16 일치 열은 생성된 토큰 ID가 처음부터 끝까지 원본과 같은 응답 수다.</p>
+<div class="controls">
+  <div class="group"><span class="label" id="qset">문항 범위</span><div class="line" id="scope" role="group" aria-labelledby="qset"></div></div>
+  <label>정렬 지표<select id="sort"></select></label>
+  <label>비교 기준<select id="base"></select></label>
+</div>
+<div class="comp">
+<div class="controls">
+  <label>대조할 설정<select id="other"></select></label>
+  <div id="selected"></div>
+</div>
+<div id="together" aria-live="polite" aria-atomic="true">
+  <dl><div><dt>기준만 정답</dt><dd id="one"></dd></div>
+  <div><dt>상대만 정답</dt><dd id="two"></dd></div>
+  <div><dt>둘 다 정답</dt><dd id="both"></dd></div>
+  <div><dt>둘 다 오답</dt><dd id="neither"></dd></div>
+  <div><dt>서로 같은 토큰열</dt><dd id="same"></dd></div></dl>
+  <p id="detail"></p>
+</div>
+</div>
+<figure>
+<p class="hint">표를 좌우로 밀면 응답 수와 시간도 볼 수 있다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="실행 조건별 측정표">
+<table id="table">
+  <caption aria-live="polite" id="description"></caption>
+  <thead><tr><th scope="col">실행 조건</th><th id="metric" scope="col" aria-sort="descending"></th>
+    <th scope="col" class="rel">기준 대비</th><th scope="col">정답</th><th scope="col">BF16 일치</th><th scope="col">토큰/초</th>
+    <th scope="col">생성 토큰</th><th scope="col">총시간(초)</th></tr></thead>
+  <tbody id="results"></tbody>
+</table>
+</div>
+<figcaption>세로선은 비교 기준이다. <span class="k">초록색 막대는 KREW</span>, 보라색은 Transformers BF16, 파란색은 외부 구현이다. 한 문항의 정답을 만드는 데 필요한 토큰 수는 설정마다 다를 수 있다.</figcaption>
+</figure>
+<details><summary>측정 범위와 비트 일치의 의미</summary>
+<p>처리량은 출력 토큰 수 또는 정답 수의 합을 총시간으로 나눠 계산했다. Bloomery와 llama.cpp는 로컬 HTTP를 포함한다. 모델과 실행 경로가 달라 이 표만으로 개별 커널의 효과를 분리할 수 없다. 50·128개 동시 요청 실험은 제외했다.</p>
+<p>BF16 일치는 모든 생성 토큰의 ID가 원본과 같은 문항 수다. 로짓과 캐시의 비트 검증은 해당 실험의 보고서에서 별도로 확인해야 한다. 첫 토큰만 같아도 전체 답변이 달라질 수 있다.</p></details>
+</section>
+<section id="pair" aria-labelledby="second">
+<h2 id="second"><span>02</span>같은 NVFP4 모델에서 어디부터 달라졌나?</h2>
+<p class="small">RadixArk의 같은 대상 가중치를 사용한 설정 두 개를 고른다. 위에서 선택한 범위와 무관하게 450문항 전부를 대조한다.</p>
+<div class="controls">
+  <label>기준 설정<select id="left"></select></label>
+  <button id="flip" aria-label="비교 방향 바꾸기" title="비교 방향 바꾸기">⇄</button>
+  <label>비교할 설정<select id="right"></select></label>
+</div>
+<p id="story" aria-live="polite"></p>
+<div class="stack" aria-hidden="true" id="stack"></div>
+<div class="scroll" tabindex="0" role="region" aria-label="토큰 분기와 정오 변화">
+<table id="diff"><caption>첫 번째 생성 토큰을 1로 센다. 정답 변화의 방향은 기준 설정에서 비교할 설정으로 향한다.</caption>
+<thead><tr><th scope="col">처음 다른 토큰 위치</th><th scope="col">문항 수</th><th scope="col">오답 → 정답</th><th scope="col">정답 → 오답</th><th scope="col">정오 유지</th></tr></thead>
+<tbody id="buckets"></tbody><tfoot id="total"></tfoot></table>
+</div>
+<p class="small refs">생성 길이, 수치 연산과 캐시 경로가 함께 바뀔 수 있다. 최초 분기 위치는 차이가 드러난 지점이며 원인을 단독으로 특정하지 않는다.</p>
+</section>
+<footer><strong>재현 자료</strong> · 보고서의 <code>gb10-01/bloomery</code> 아래 <code>paths.csv</code>와 <code>nvfp4-changes.csv</code>, 18개 설정의 문항별 출력 지문과 정오를 사용한다. 문항과 답변 원문은 포함하지 않았다.</footer>
+</main>
+<script type="application/json" id="measured">
+{"names":{"reference":"Transformers BF16","attn-proj":"KREW 무손실","ring-mid":"KREW W3","parity-h16":"KREW W3 H16","microscale":"KREW P4","gguf-q4":"llama.cpp Q4","gguf-head":"llama.cpp Q4 + MTP","hibana-7":"Hibana NVFP4","vllm-7":"vLLM NVFP4","hibana-fast-12":"Hibana fast W3","sparkles-base":"Sparkles 기본","sparkles-mtp":"Sparkles MTP","sparkles-df":"Sparkles DFlash2","qwengine-base":"qwengine 기본","qwengine-mtp":"qwengine MTP","qwengine-df":"qwengine DFlash2","bloomery-base":"Bloomery 기본","bloomery-df":"Bloomery DFlash2"},"modes":["qwengine-base","qwengine-mtp","qwengine-df","bloomery-base","bloomery-df"],"tasks":{"all":450,"kmmlu":250,"ko":100,"en":100},"results":{"all":{"reference":{"correct":306,"matching_sequences":450,"tokens":27589,"wall_seconds":2295.317511165,"correct_per_minute":7.998893360370562,"wall_tok_s":12.019687849633085},"attn-proj":{"correct":306,"matching_sequences":450,"tokens":27589,"wall_seconds":400.33748377499995,"correct_per_minute":45.8613063829886,"wall_tok_s":68.91435630720439},"ring-mid":{"correct":310,"matching_sequences":144,"tokens":29752,"wall_seconds":264.10602916,"correct_per_minute":70.42626046500362,"wall_tok_s":112.65172587928966},"parity-h16":{"correct":304,"matching_sequences":168,"tokens":28767,"wall_seconds":336.76206313800003,"correct_per_minute":54.16287045529093,"wall_tok_s":85.4223297361488},"microscale":{"correct":301,"matching_sequences":147,"tokens":28960,"wall_seconds":272.929067675,"correct_per_minute":66.17103906831055,"wall_tok_s":106.10815567100076},"gguf-q4":{"correct":321,"matching_sequences":154,"tokens":27826,"wall_seconds":597.407408942,"correct_per_minute":32.23930555884666,"wall_tok_s":46.57792920459331},"gguf-head":{"correct":323,"matching_sequences":156,"tokens":27065,"wall_seconds":355.043096961,"correct_per_minute":54.584922692156475,"wall_tok_s":76.23018228396361},"hibana-7":{"correct":310,"matching_sequences":140,"tokens":27561,"wall_seconds":332.092983083,"correct_per_minute":56.00841013660112,"wall_tok_s":82.99181676208943},"vllm-7":{"correct":310,"matching_sequences":164,"tokens":27684,"wall_seconds":349.11837185400003,"correct_per_minute":53.27705872717134,"wall_tok_s":79.29688676360276},"hibana-fast-12":{"correct":299,"matching_sequences":120,"tokens":27481,"wall_seconds":177.199366104,"correct_per_minute":101.24189716046074,"wall_tok_s":155.08520489780497},"sparkles-base":{"correct":317,"matching_sequences":159,"tokens":27157,"wall_seconds":400.059237247,"correct_per_minute":47.542959214954685,"wall_tok_s":67.88244707678886},"sparkles-mtp":{"correct":318,"matching_sequences":157,"tokens":27149,"wall_seconds":311.687578621,"correct_per_minute":61.21514397338413,"wall_tok_s":87.10324652690805},"sparkles-df":{"correct":317,"matching_sequences":158,"tokens":27449,"wall_seconds":213.805814951,"correct_per_minute":88.95922687771144,"wall_tok_s":128.3828506081126},"qwengine-base":{"correct":315,"matching_sequences":162,"tokens":28218,"wall_seconds":470.363415084,"correct_per_minute":40.18169652209183,"wall_tok_s":59.99191071218981},"qwengine-mtp":{"correct":316,"matching_sequences":162,"tokens":28266,"wall_seconds":279.215949029,"correct_per_minute":67.90443048090627,"wall_tok_s":101.23347215049033},"qwengine-df":{"correct":315,"matching_sequences":162,"tokens":28298,"wall_seconds":226.178147139,"correct_per_minute":83.56244950748854,"wall_tok_s":125.11376699274659},"bloomery-base":{"correct":318,"matching_sequences":155,"tokens":27025,"wall_seconds":559.691067577,"correct_per_minute":34.090234962299185,"wall_tok_s":48.285566030195774},"bloomery-df":{"correct":310,"matching_sequences":160,"tokens":28947,"wall_seconds":423.025830213,"correct_per_minute":43.968946271282334,"wall_tok_s":68.42844557606504}},"kmmlu":{"reference":{"correct":134,"matching_sequences":250,"tokens":2424,"wall_seconds":280.209927417,"correct_per_minute":28.692773571990948,"wall_tok_s":8.650657106779361},"attn-proj":{"correct":134,"matching_sequences":250,"tokens":2424,"wall_seconds":83.04719889,"correct_per_minute":96.81241640250101,"wall_tok_s":29.188221064634632},"ring-mid":{"correct":132,"matching_sequences":132,"tokens":2459,"wall_seconds":52.682113281,"correct_per_minute":150.3356548693421,"wall_tok_s":46.67618375299397},"parity-h16":{"correct":129,"matching_sequences":149,"tokens":2232,"wall_seconds":76.282474542,"correct_per_minute":101.46498322807383,"wall_tok_s":29.2596695820492},"microscale":{"correct":128,"matching_sequences":132,"tokens":2857,"wall_seconds":59.059528314000005,"correct_per_minute":130.03828881206056,"wall_tok_s":48.374920720840755},"gguf-q4":{"correct":146,"matching_sequences":140,"tokens":2689,"wall_seconds":86.719063133,"correct_per_minute":101.01585145776876,"wall_tok_s":31.00817632076943},"gguf-head":{"correct":146,"matching_sequences":143,"tokens":2718,"wall_seconds":76.52027597200001,"correct_per_minute":114.47946166850501,"wall_tok_s":35.51999735331012},"hibana-7":{"correct":133,"matching_sequences":124,"tokens":2582,"wall_seconds":73.342234781,"correct_per_minute":108.8049747028883,"wall_tok_s":35.20481762943078},"vllm-7":{"correct":133,"matching_sequences":148,"tokens":2520,"wall_seconds":72.69221869500001,"correct_per_minute":109.77791217904989,"wall_tok_s":34.66670910917365},"hibana-fast-12":{"correct":131,"matching_sequences":116,"tokens":2536,"wall_seconds":44.769497734,"correct_per_minute":175.56596338651255,"wall_tok_s":56.64571032419794},"sparkles-base":{"correct":140,"matching_sequences":145,"tokens":2382,"wall_seconds":52.886775018,"correct_per_minute":158.82987754766785,"wall_tok_s":45.039615276017244},"sparkles-mtp":{"correct":140,"matching_sequences":144,"tokens":2353,"wall_seconds":54.386004899,"correct_per_minute":154.45149934435526,"wall_tok_s":43.26480689967475},"sparkles-df":{"correct":140,"matching_sequences":146,"tokens":2383,"wall_seconds":45.64014682,"correct_per_minute":184.0484876862629,"wall_tok_s":52.212803113852914},"qwengine-base":{"correct":138,"matching_sequences":146,"tokens":2341,"wall_seconds":58.620756115000006,"correct_per_minute":141.24689868818146,"wall_tok_s":39.934660607371114},"qwengine-mtp":{"correct":138,"matching_sequences":146,"tokens":2341,"wall_seconds":45.960285169,"correct_per_minute":180.1555401484937,"wall_tok_s":50.935280131355526},"qwengine-df":{"correct":138,"matching_sequences":146,"tokens":2341,"wall_seconds":45.657203915,"correct_per_minute":181.3514470885005,"wall_tok_s":51.273398264997546},"bloomery-base":{"correct":141,"matching_sequences":135,"tokens":2326,"wall_seconds":81.728679133,"correct_per_minute":103.51323537521927,"wall_tok_s":28.460021924676123},"bloomery-df":{"correct":139,"matching_sequences":141,"tokens":2569,"wall_seconds":85.100239386,"correct_per_minute":98.00207449677315,"wall_tok_s":30.18792918251921}},"ko":{"reference":{"correct":75,"matching_sequences":100,"tokens":12888,"wall_seconds":1032.126283513,"correct_per_minute":4.359931601279991,"wall_tok_s":12.486844106065893},"attn-proj":{"correct":75,"matching_sequences":100,"tokens":12888,"wall_seconds":172.19444115599998,"correct_per_minute":26.13324779702507,"wall_tok_s":74.8456216906798},"ring-mid":{"correct":81,"matching_sequences":2,"tokens":13051,"wall_seconds":109.25230287100001,"correct_per_minute":44.48418817989091,"wall_tok_s":119.45743620077289},"parity-h16":{"correct":76,"matching_sequences":4,"tokens":12808,"wall_seconds":134.519656877,"correct_per_minute":33.89839155008775,"wall_tok_s":95.21285065208858},"microscale":{"correct":78,"matching_sequences":2,"tokens":13145,"wall_seconds":115.834197071,"correct_per_minute":40.40257642681649,"wall_tok_s":113.48116819027835},"gguf-q4":{"correct":78,"matching_sequences":4,"tokens":13322,"wall_seconds":269.404374647,"correct_per_minute":17.37165554988554,"wall_tok_s":49.44982804178956},"gguf-head":{"correct":80,"matching_sequences":4,"tokens":12587,"wall_seconds":152.446624894,"correct_per_minute":31.486430108489195,"wall_tok_s":82.56660328657365},"hibana-7":{"correct":81,"matching_sequences":5,"tokens":12497,"wall_seconds":144.58050769200003,"correct_per_minute":33.614489792450186,"wall_tok_s":86.43627138605966},"vllm-7":{"correct":83,"matching_sequences":4,"tokens":12994,"wall_seconds":159.238849764,"correct_per_minute":31.273775258868113,"wall_tok_s":81.60068990235588},"hibana-fast-12":{"correct":78,"matching_sequences":0,"tokens":12916,"wall_seconds":84.393360166,"correct_per_minute":55.45459963668394,"wall_tok_s":153.04521557850634},"sparkles-base":{"correct":82,"matching_sequences":3,"tokens":12979,"wall_seconds":182.815188666,"correct_per_minute":26.912424705524604,"wall_tok_s":70.99519517337475},"sparkles-mtp":{"correct":82,"matching_sequences":3,"tokens":12971,"wall_seconds":153.26556026900002,"correct_per_minute":32.10114517158839,"wall_tok_s":84.63088496355144},"sparkles-df":{"correct":82,"matching_sequences":3,"tokens":13435,"wall_seconds":100.076581165,"correct_per_minute":49.162350898940204,"wall_tok_s":134.2471919364353},"qwengine-base":{"correct":78,"matching_sequences":4,"tokens":14015,"wall_seconds":222.620980374,"correct_per_minute":21.022277379866303,"wall_tok_s":62.95453364932184},"qwengine-mtp":{"correct":79,"matching_sequences":4,"tokens":14063,"wall_seconds":144.580894302,"correct_per_minute":32.784414724251924,"wall_tok_s":97.26734689180482},"qwengine-df":{"correct":78,"matching_sequences":4,"tokens":14109,"wall_seconds":108.521369085,"correct_per_minute":43.125147051308964,"wall_tok_s":130.0112606296834},"bloomery-base":{"correct":81,"matching_sequences":5,"tokens":12514,"wall_seconds":241.651549527,"correct_per_minute":20.11160288238494,"wall_tok_s":51.78530832719447},"bloomery-df":{"correct":77,"matching_sequences":6,"tokens":13334,"wall_seconds":189.796834069,"correct_per_minute":24.341818042762583,"wall_tok_s":70.25406964982604}},"en":{"reference":{"correct":97,"matching_sequences":100,"tokens":12277,"wall_seconds":982.9813002349999,"correct_per_minute":5.920763699786172,"wall_tok_s":12.48955600382729},"attn-proj":{"correct":97,"matching_sequences":100,"tokens":12277,"wall_seconds":145.095843729,"correct_per_minute":40.111417738954636,"wall_tok_s":84.61303704143403},"ring-mid":{"correct":97,"matching_sequences":10,"tokens":14242,"wall_seconds":102.171613008,"correct_per_minute":56.962984420577726,"wall_tok_s":139.39292510616286},"parity-h16":{"correct":99,"matching_sequences":15,"tokens":13727,"wall_seconds":125.959931719,"correct_per_minute":47.15785344542229,"wall_tok_s":108.97910004129827},"microscale":{"correct":95,"matching_sequences":13,"tokens":12958,"wall_seconds":98.03534229,"correct_per_minute":58.1422971232021,"wall_tok_s":132.1768221267461},"gguf-q4":{"correct":97,"matching_sequences":10,"tokens":11815,"wall_seconds":241.283971162,"correct_per_minute":24.120955784884714,"wall_tok_s":48.96719804096441},"gguf-head":{"correct":97,"matching_sequences":9,"tokens":11760,"wall_seconds":126.076196095,"correct_per_minute":46.16256026327569,"wall_tok_s":93.27692589280447},"hibana-7":{"correct":96,"matching_sequences":11,"tokens":12482,"wall_seconds":114.17024061,"correct_per_minute":50.4509753962583,"wall_tok_s":109.32796439168335},"vllm-7":{"correct":94,"matching_sequences":12,"tokens":12170,"wall_seconds":117.187303395,"correct_per_minute":48.12808074428855,"wall_tok_s":103.85084089680703},"hibana-fast-12":{"correct":90,"matching_sequences":4,"tokens":12029,"wall_seconds":48.036508204,"correct_per_minute":112.41449892792878,"wall_tok_s":250.4137051118621},"sparkles-base":{"correct":95,"matching_sequences":11,"tokens":11796,"wall_seconds":164.357273563,"correct_per_minute":34.68054608374314,"wall_tok_s":71.77047747435685},"sparkles-mtp":{"correct":96,"matching_sequences":10,"tokens":11825,"wall_seconds":104.03601345300001,"correct_per_minute":55.365443261646845,"wall_tok_s":113.66256364044686},"sparkles-df":{"correct":95,"matching_sequences":9,"tokens":11631,"wall_seconds":68.089086966,"correct_per_minute":83.71385568507141,"wall_tok_s":170.82032552159043},"qwengine-base":{"correct":99,"matching_sequences":12,"tokens":11862,"wall_seconds":189.121678595,"correct_per_minute":31.40835066677037,"wall_tok_s":62.72152451333841},"qwengine-mtp":{"correct":99,"matching_sequences":12,"tokens":11862,"wall_seconds":88.674769558,"correct_per_minute":66.98635958805387,"wall_tok_s":133.76973020765908},"qwengine-df":{"correct":99,"matching_sequences":12,"tokens":11848,"wall_seconds":71.999574139,"correct_per_minute":82.50048796861537,"wall_tok_s":164.55652886399915},"bloomery-base":{"correct":96,"matching_sequences":15,"tokens":12185,"wall_seconds":236.31083891699998,"correct_per_minute":24.37467543341547,"wall_tok_s":51.56344099933464},"bloomery-df":{"correct":94,"matching_sequences":13,"tokens":13044,"wall_seconds":148.128756758,"correct_per_minute":38.07498370633155,"wall_tok_s":88.05852614634553}}},"pairs":[{"a":"qwengine-base","b":"qwengine-mtp","counts":[[443,0,0],[0,0,0],[0,0,0],[7,1,0]]},{"a":"qwengine-base","b":"qwengine-df","counts":[[401,0,0],[0,0,0],[13,0,0],[36,0,0]]},{"a":"qwengine-base","b":"bloomery-base","counts":[[169,0,0],[165,20,18],[110,2,1],[6,0,0]]},{"a":"qwengine-base","b":"bloomery-df","counts":[[169,0,0],[155,19,19],[120,2,7],[6,0,0]]},{"a":"qwengine-mtp","b":"qwengine-df","counts":[[402,0,0],[0,0,0],[13,0,0],[35,0,1]]},{"a":"qwengine-mtp","b":"bloomery-base","counts":[[169,0,0],[165,20,18],[110,1,1],[6,0,0]]},{"a":"qwengine-mtp","b":"bloomery-df","counts":[[169,0,0],[155,19,19],[120,2,8],[6,0,0]]},{"a":"qwengine-df","b":"bloomery-base","counts":[[168,0,0],[165,20,18],[111,2,1],[6,0,0]]},{"a":"qwengine-df","b":"bloomery-df","counts":[[169,0,0],[155,19,19],[121,2,7],[5,0,0]]},{"a":"bloomery-base","b":"bloomery-df","counts":[[217,0,0],[97,5,8],[121,0,5],[15,0,0]]}],"matched":{"all":{"reference/attn-proj":[450,0,0],"reference/ring-mid":[144,24,28],"reference/parity-h16":[168,19,17],"reference/microscale":[147,28,23],"reference/gguf-q4":[154,16,31],"reference/gguf-head":[156,14,31],"reference/hibana-7":[140,24,28],"reference/vllm-7":[164,20,24],"reference/hibana-fast-12":[120,32,25],"reference/sparkles-base":[159,16,27],"reference/sparkles-mtp":[157,14,26],"reference/sparkles-df":[158,15,26],"reference/qwengine-base":[162,17,26],"reference/qwengine-mtp":[162,17,27],"reference/qwengine-df":[162,17,26],"reference/bloomery-base":[155,21,33],"reference/bloomery-df":[160,25,29],"attn-proj/ring-mid":[144,24,28],"attn-proj/parity-h16":[168,19,17],"attn-proj/microscale":[147,28,23],"attn-proj/gguf-q4":[154,16,31],"attn-proj/gguf-head":[156,14,31],"attn-proj/hibana-7":[140,24,28],"attn-proj/vllm-7":[164,20,24],"attn-proj/hibana-fast-12":[120,32,25],"attn-proj/sparkles-base":[159,16,27],"attn-proj/sparkles-mtp":[157,14,26],"attn-proj/sparkles-df":[158,15,26],"attn-proj/qwengine-base":[162,17,26],"attn-proj/qwengine-mtp":[162,17,27],"attn-proj/qwengine-df":[162,17,26],"attn-proj/bloomery-base":[155,21,33],"attn-proj/bloomery-df":[160,25,29],"ring-mid/parity-h16":[160,22,16],"ring-mid/microscale":[131,35,26],"ring-mid/gguf-q4":[135,25,36],"ring-mid/gguf-head":[138,23,36],"ring-mid/hibana-7":[129,25,25],"ring-mid/vllm-7":[141,25,25],"ring-mid/hibana-fast-12":[123,39,28],"ring-mid/sparkles-base":[137,23,30],"ring-mid/sparkles-mtp":[136,23,31],"ring-mid/sparkles-df":[139,24,31],"ring-mid/qwengine-base":[144,25,30],"ring-mid/qwengine-mtp":[144,24,30],"ring-mid/qwengine-df":[144,25,30],"ring-mid/bloomery-base":[133,24,32],"ring-mid/bloomery-df":[130,30,30],"parity-h16/microscale":[146,24,21],"parity-h16/gguf-q4":[150,17,34],"parity-h16/gguf-head":[152,15,34],"parity-h16/hibana-7":[141,18,24],"parity-h16/vllm-7":[155,20,26],"parity-h16/hibana-fast-12":[124,28,23],"parity-h16/sparkles-base":[157,15,28],"parity-h16/sparkles-mtp":[157,14,28],"parity-h16/sparkles-df":[157,15,28],"parity-h16/qwengine-base":[154,12,23],"parity-h16/qwengine-mtp":[154,12,24],"parity-h16/qwengine-df":[154,12,23],"parity-h16/bloomery-base":[145,18,32],"parity-h16/bloomery-df":[157,23,29],"microscale/gguf-q4":[131,19,39],"microscale/gguf-head":[132,18,40],"microscale/hibana-7":[122,21,30],"microscale/vllm-7":[139,20,29],"microscale/hibana-fast-12":[116,29,27],"microscale/sparkles-base":[137,18,34],"microscale/sparkles-mtp":[137,17,34],"microscale/sparkles-df":[138,18,34],"microscale/qwengine-base":[139,17,31],"microscale/qwengine-mtp":[139,17,32],"microscale/qwengine-df":[139,17,31],"microscale/bloomery-base":[136,16,33],"microscale/bloomery-df":[136,23,32],"gguf-q4/gguf-head":[280,3,5],"gguf-q4/hibana-7":[129,33,22],"gguf-q4/vllm-7":[145,31,20],"gguf-q4/hibana-fast-12":[103,49,27],"gguf-q4/sparkles-base":[133,31,27],"gguf-q4/sparkles-mtp":[132,30,27],"gguf-q4/sparkles-df":[135,31,27],"gguf-q4/qwengine-base":[146,28,22],"gguf-q4/qwengine-mtp":[146,27,22],"gguf-q4/qwengine-df":[146,28,22],"gguf-q4/bloomery-base":[130,31,28],"gguf-q4/bloomery-df":[138,35,24],"gguf-head/hibana-7":[135,34,21],"gguf-head/vllm-7":[146,30,17],"gguf-head/hibana-fast-12":[104,48,24],"gguf-head/sparkles-base":[134,32,26],"gguf-head/sparkles-mtp":[132,31,26],"gguf-head/sparkles-df":[135,32,26],"gguf-head/qwengine-base":[148,29,21],"gguf-head/qwengine-mtp":[148,28,21],"gguf-head/qwengine-df":[148,29,21],"gguf-head/bloomery-base":[132,32,27],"gguf-head/bloomery-df":[138,36,23],"hibana-7/vllm-7":[156,19,19],"hibana-7/hibana-fast-12":[117,33,22],"hibana-7/sparkles-base":[139,23,30],"hibana-7/sparkles-mtp":[137,22,30],"hibana-7/sparkles-df":[139,23,30],"hibana-7/qwengine-base":[155,17,22],"hibana-7/qwengine-mtp":[155,17,23],"hibana-7/qwengine-df":[156,17,22],"hibana-7/bloomery-base":[146,16,24],"hibana-7/bloomery-df":[145,22,22],"vllm-7/hibana-fast-12":[123,37,26],"vllm-7/sparkles-base":[157,18,25],"vllm-7/sparkles-mtp":[156,17,25],"vllm-7/sparkles-df":[156,18,25],"vllm-7/qwengine-base":[194,17,22],"vllm-7/qwengine-mtp":[194,16,22],"vllm-7/qwengine-df":[193,17,22],"vllm-7/bloomery-base":[180,19,27],"vllm-7/bloomery-df":[175,25,25],"hibana-fast-12/sparkles-base":[124,25,43],"hibana-fast-12/sparkles-mtp":[123,23,42],"hibana-fast-12/sparkles-df":[123,24,42],"hibana-fast-12/qwengine-base":[130,19,35],"hibana-fast-12/qwengine-mtp":[130,19,36],"hibana-fast-12/qwengine-df":[130,19,35],"hibana-fast-12/bloomery-base":[128,19,38],"hibana-fast-12/bloomery-df":[125,24,35],"sparkles-base/sparkles-mtp":[337,1,2],"sparkles-base/sparkles-df":[334,1,1],"sparkles-base/qwengine-base":[158,24,22],"sparkles-base/qwengine-mtp":[158,23,22],"sparkles-base/qwengine-df":[158,24,22],"sparkles-base/bloomery-base":[152,27,28],"sparkles-base/bloomery-df":[156,32,25],"sparkles-mtp/sparkles-df":[337,1,0],"sparkles-mtp/qwengine-base":[157,24,21],"sparkles-mtp/qwengine-mtp":[157,23,21],"sparkles-mtp/qwengine-df":[157,24,21],"sparkles-mtp/bloomery-base":[150,26,26],"sparkles-mtp/bloomery-df":[155,31,23],"sparkles-df/qwengine-base":[158,24,22],"sparkles-df/qwengine-mtp":[158,23,22],"sparkles-df/qwengine-df":[158,24,22],"sparkles-df/bloomery-base":[151,26,27],"sparkles-df/bloomery-df":[156,31,24],"qwengine-base/qwengine-mtp":[443,0,1],"qwengine-base/qwengine-df":[401,0,0],"qwengine-base/bloomery-base":[169,19,22],"qwengine-base/bloomery-df":[169,26,21],"qwengine-mtp/qwengine-df":[402,1,0],"qwengine-mtp/bloomery-base":[169,19,21],"qwengine-mtp/bloomery-df":[169,27,21],"qwengine-df/bloomery-base":[168,19,22],"qwengine-df/bloomery-df":[169,26,21],"bloomery-base/bloomery-df":[217,13,5]},"kmmlu":{"reference/attn-proj":[250,0,0],"reference/ring-mid":[132,19,17],"reference/parity-h16":[149,15,10],"reference/microscale":[132,22,16],"reference/gguf-q4":[140,10,22],"reference/gguf-head":[143,10,22],"reference/hibana-7":[124,19,18],"reference/vllm-7":[148,15,14],"reference/hibana-fast-12":[116,23,20],"reference/sparkles-base":[145,11,17],"reference/sparkles-mtp":[144,11,17],"reference/sparkles-df":[146,11,17],"reference/qwengine-base":[146,14,18],"reference/qwengine-mtp":[146,14,18],"reference/qwengine-df":[146,14,18],"reference/bloomery-base":[135,18,25],"reference/bloomery-df":[141,18,23],"attn-proj/ring-mid":[132,19,17],"attn-proj/parity-h16":[149,15,10],"attn-proj/microscale":[132,22,16],"attn-proj/gguf-q4":[140,10,22],"attn-proj/gguf-head":[143,10,22],"attn-proj/hibana-7":[124,19,18],"attn-proj/vllm-7":[148,15,14],"attn-proj/hibana-fast-12":[116,23,20],"attn-proj/sparkles-base":[145,11,17],"attn-proj/sparkles-mtp":[144,11,17],"attn-proj/sparkles-df":[146,11,17],"attn-proj/qwengine-base":[146,14,18],"attn-proj/qwengine-mtp":[146,14,18],"attn-proj/qwengine-df":[146,14,18],"attn-proj/bloomery-base":[135,18,25],"attn-proj/bloomery-df":[141,18,23],"ring-mid/parity-h16":[146,16,13],"ring-mid/microscale":[120,24,20],"ring-mid/gguf-q4":[126,17,31],"ring-mid/gguf-head":[128,17,31],"ring-mid/hibana-7":[121,20,21],"ring-mid/vllm-7":[133,18,19],"ring-mid/hibana-fast-12":[119,24,23],"ring-mid/sparkles-base":[130,17,25],"ring-mid/sparkles-mtp":[129,17,25],"ring-mid/sparkles-df":[132,17,25],"ring-mid/qwengine-base":[136,19,25],"ring-mid/qwengine-mtp":[136,19,25],"ring-mid/qwengine-df":[136,19,25],"ring-mid/bloomery-base":[126,18,27],"ring-mid/bloomery-df":[122,18,25],"parity-h16/microscale":[134,18,17],"parity-h16/gguf-q4":[139,10,27],"parity-h16/gguf-head":[141,10,27],"parity-h16/hibana-7":[131,15,19],"parity-h16/vllm-7":[143,14,18],"parity-h16/hibana-fast-12":[123,18,20],"parity-h16/sparkles-base":[146,10,21],"parity-h16/sparkles-mtp":[146,10,21],"parity-h16/sparkles-df":[147,10,21],"parity-h16/qwengine-base":[147,11,20],"parity-h16/qwengine-mtp":[147,11,20],"parity-h16/qwengine-df":[147,11,20],"parity-h16/bloomery-base":[135,15,27],"parity-h16/bloomery-df":[140,14,24],"microscale/gguf-q4":[122,15,33],"microscale/gguf-head":[123,15,33],"microscale/hibana-7":[112,17,22],"microscale/vllm-7":[128,15,20],"microscale/hibana-fast-12":[112,21,24],"microscale/sparkles-base":[130,13,25],"microscale/sparkles-mtp":[130,13,25],"microscale/sparkles-df":[131,13,25],"microscale/qwengine-base":[130,16,26],"microscale/qwengine-mtp":[130,16,26],"microscale/qwengine-df":[130,16,26],"microscale/bloomery-base":[125,14,27],"microscale/bloomery-df":[125,15,26],"gguf-q4/gguf-head":[209,0,0],"gguf-q4/hibana-7":[120,29,16],"gguf-q4/vllm-7":[130,26,13],"gguf-q4/hibana-fast-12":[102,37,22],"gguf-q4/sparkles-base":[123,26,20],"gguf-q4/sparkles-mtp":[123,26,20],"gguf-q4/sparkles-df":[125,26,20],"gguf-q4/qwengine-base":[137,24,16],"gguf-q4/qwengine-mtp":[137,24,16],"gguf-q4/qwengine-df":[137,24,16],"gguf-q4/bloomery-base":[124,27,22],"gguf-q4/bloomery-df":[124,27,20],"gguf-head/hibana-7":[124,29,16],"gguf-head/vllm-7":[132,26,13],"gguf-head/hibana-fast-12":[104,37,22],"gguf-head/sparkles-base":[124,26,20],"gguf-head/sparkles-mtp":[123,26,20],"gguf-head/sparkles-df":[125,26,20],"gguf-head/qwengine-base":[139,24,16],"gguf-head/qwengine-mtp":[139,24,16],"gguf-head/qwengine-df":[139,24,16],"gguf-head/bloomery-base":[125,27,22],"gguf-head/bloomery-df":[125,27,20],"hibana-7/vllm-7":[137,13,13],"hibana-7/hibana-fast-12":[111,21,19],"hibana-7/sparkles-base":[121,17,24],"hibana-7/sparkles-mtp":[120,17,24],"hibana-7/sparkles-df":[122,17,24],"hibana-7/qwengine-base":[137,14,19],"hibana-7/qwengine-mtp":[137,14,19],"hibana-7/qwengine-df":[138,14,19],"hibana-7/bloomery-base":[131,12,20],"hibana-7/bloomery-df":[128,14,20],"vllm-7/hibana-fast-12":[117,25,23],"vllm-7/sparkles-base":[134,13,20],"vllm-7/sparkles-mtp":[134,13,20],"vllm-7/sparkles-df":[137,13,20],"vllm-7/qwengine-base":[162,10,15],"vllm-7/qwengine-mtp":[162,10,15],"vllm-7/qwengine-df":[162,10,15],"vllm-7/bloomery-base":[150,13,21],"vllm-7/bloomery-df":[145,14,20],"hibana-fast-12/sparkles-base":[120,20,29],"hibana-fast-12/sparkles-mtp":[119,20,29],"hibana-fast-12/sparkles-df":[120,20,29],"hibana-fast-12/qwengine-base":[123,18,25],"hibana-fast-12/qwengine-mtp":[123,18,25],"hibana-fast-12/qwengine-df":[123,18,25],"hibana-fast-12/bloomery-base":[121,18,28],"hibana-fast-12/bloomery-df":[118,18,26],"sparkles-base/sparkles-mtp":[226,0,0],"sparkles-base/sparkles-df":[221,0,0],"sparkles-base/qwengine-base":[144,19,17],"sparkles-base/qwengine-mtp":[144,19,17],"sparkles-base/qwengine-df":[144,19,17],"sparkles-base/bloomery-base":[134,21,22],"sparkles-base/bloomery-df":[139,20,19],"sparkles-mtp/sparkles-df":[230,0,0],"sparkles-mtp/qwengine-base":[143,19,17],"sparkles-mtp/qwengine-mtp":[143,19,17],"sparkles-mtp/qwengine-df":[143,19,17],"sparkles-mtp/bloomery-base":[134,21,22],"sparkles-mtp/bloomery-df":[138,20,19],"sparkles-df/qwengine-base":[144,19,17],"sparkles-df/qwengine-mtp":[144,19,17],"sparkles-df/qwengine-df":[144,19,17],"sparkles-df/bloomery-base":[135,21,22],"sparkles-df/bloomery-df":[140,20,19],"qwengine-base/qwengine-mtp":[250,0,0],"qwengine-base/qwengine-df":[247,0,0],"qwengine-base/bloomery-base":[147,16,19],"qwengine-base/bloomery-df":[147,17,18],"qwengine-mtp/qwengine-df":[247,0,0],"qwengine-mtp/bloomery-base":[147,16,19],"qwengine-mtp/bloomery-df":[147,17,18],"qwengine-df/bloomery-base":[147,16,19],"qwengine-df/bloomery-df":[147,17,18],"bloomery-base/bloomery-df":[176,6,4]},"ko":{"reference/attn-proj":[100,0,0],"reference/ring-mid":[2,2,8],"reference/parity-h16":[4,3,4],"reference/microscale":[2,2,5],"reference/gguf-q4":[4,4,7],"reference/gguf-head":[4,2,7],"reference/hibana-7":[5,1,7],"reference/vllm-7":[4,0,8],"reference/hibana-fast-12":[0,1,4],"reference/sparkles-base":[3,1,8],"reference/sparkles-mtp":[3,1,8],"reference/sparkles-df":[3,1,8],"reference/qwengine-base":[4,2,5],"reference/qwengine-mtp":[4,2,6],"reference/qwengine-df":[4,2,5],"reference/bloomery-base":[5,0,6],"reference/bloomery-df":[6,2,4],"attn-proj/ring-mid":[2,2,8],"attn-proj/parity-h16":[4,3,4],"attn-proj/microscale":[2,2,5],"attn-proj/gguf-q4":[4,4,7],"attn-proj/gguf-head":[4,2,7],"attn-proj/hibana-7":[5,1,7],"attn-proj/vllm-7":[4,0,8],"attn-proj/hibana-fast-12":[0,1,4],"attn-proj/sparkles-base":[3,1,8],"attn-proj/sparkles-mtp":[3,1,8],"attn-proj/sparkles-df":[3,1,8],"attn-proj/qwengine-base":[4,2,5],"attn-proj/qwengine-mtp":[4,2,6],"attn-proj/qwengine-df":[4,2,5],"attn-proj/bloomery-base":[5,0,6],"attn-proj/bloomery-df":[6,2,4],"ring-mid/parity-h16":[4,6,1],"ring-mid/microscale":[5,6,3],"ring-mid/gguf-q4":[3,5,2],"ring-mid/gguf-head":[4,3,2],"ring-mid/hibana-7":[1,2,2],"ring-mid/vllm-7":[1,1,3],"ring-mid/hibana-fast-12":[1,5,2],"ring-mid/sparkles-base":[2,2,3],"ring-mid/sparkles-mtp":[2,2,3],"ring-mid/sparkles-df":[2,2,3],"ring-mid/qwengine-base":[1,5,2],"ring-mid/qwengine-mtp":[1,4,2],"ring-mid/qwengine-df":[1,5,2],"ring-mid/bloomery-base":[1,3,3],"ring-mid/bloomery-df":[1,7,3],"parity-h16/microscale":[5,1,3],"parity-h16/gguf-q4":[2,4,6],"parity-h16/gguf-head":[3,2,6],"parity-h16/hibana-7":[3,0,5],"parity-h16/vllm-7":[4,0,7],"parity-h16/hibana-fast-12":[0,0,2],"parity-h16/sparkles-base":[2,0,6],"parity-h16/sparkles-mtp":[2,0,6],"parity-h16/sparkles-df":[2,0,6],"parity-h16/qwengine-base":[2,0,2],"parity-h16/qwengine-mtp":[2,0,3],"parity-h16/qwengine-df":[2,0,2],"parity-h16/bloomery-base":[5,0,5],"parity-h16/bloomery-df":[6,4,5],"microscale/gguf-q4":[3,4,4],"microscale/gguf-head":[3,2,4],"microscale/hibana-7":[1,1,4],"microscale/vllm-7":[2,1,6],"microscale/hibana-fast-12":[0,1,1],"microscale/sparkles-base":[1,1,5],"microscale/sparkles-mtp":[1,1,5],"microscale/sparkles-df":[1,1,5],"microscale/qwengine-base":[2,1,1],"microscale/qwengine-mtp":[2,1,2],"microscale/qwengine-df":[2,1,1],"microscale/bloomery-base":[1,0,3],"microscale/bloomery-df":[2,4,3],"gguf-q4/gguf-head":[34,2,4],"gguf-q4/hibana-7":[1,1,4],"gguf-q4/vllm-7":[4,1,6],"gguf-q4/hibana-fast-12":[0,5,5],"gguf-q4/sparkles-base":[3,1,5],"gguf-q4/sparkles-mtp":[2,1,5],"gguf-q4/sparkles-df":[3,1,5],"gguf-q4/qwengine-base":[2,4,4],"gguf-q4/qwengine-mtp":[2,3,4],"gguf-q4/qwengine-df":[2,4,4],"gguf-q4/bloomery-base":[2,2,5],"gguf-q4/bloomery-df":[2,4,3],"gguf-head/hibana-7":[2,2,3],"gguf-head/vllm-7":[4,1,4],"gguf-head/hibana-fast-12":[0,4,2],"gguf-head/sparkles-base":[3,2,4],"gguf-head/sparkles-mtp":[2,2,4],"gguf-head/sparkles-df":[3,2,4],"gguf-head/qwengine-base":[2,4,2],"gguf-head/qwengine-mtp":[2,3,2],"gguf-head/qwengine-df":[2,4,2],"gguf-head/bloomery-base":[3,2,3],"gguf-head/bloomery-df":[3,5,2],"hibana-7/vllm-7":[5,1,3],"hibana-7/hibana-fast-12":[1,4,1],"hibana-7/sparkles-base":[5,1,2],"hibana-7/sparkles-mtp":[5,1,2],"hibana-7/sparkles-df":[5,1,2],"hibana-7/qwengine-base":[3,3,0],"hibana-7/qwengine-mtp":[3,3,1],"hibana-7/qwengine-df":[3,3,0],"hibana-7/bloomery-base":[3,2,2],"hibana-7/bloomery-df":[7,5,1],"vllm-7/hibana-fast-12":[1,5,0],"vllm-7/sparkles-base":[6,2,1],"vllm-7/sparkles-mtp":[6,2,1],"vllm-7/sparkles-df":[4,2,1],"vllm-7/qwengine-base":[8,6,1],"vllm-7/qwengine-mtp":[8,5,1],"vllm-7/qwengine-df":[8,6,1],"vllm-7/bloomery-base":[4,3,1],"vllm-7/bloomery-df":[8,7,1],"hibana-fast-12/sparkles-base":[0,1,5],"hibana-fast-12/sparkles-mtp":[0,1,5],"hibana-fast-12/sparkles-df":[0,1,5],"hibana-fast-12/qwengine-base":[2,1,1],"hibana-fast-12/qwengine-mtp":[2,1,2],"hibana-fast-12/qwengine-df":[2,1,1],"hibana-fast-12/bloomery-base":[0,0,3],"hibana-fast-12/bloomery-df":[2,4,3],"sparkles-base/sparkles-mtp":[48,0,0],"sparkles-base/sparkles-df":[47,0,0],"sparkles-base/qwengine-base":[4,4,0],"sparkles-base/qwengine-mtp":[4,3,0],"sparkles-base/qwengine-df":[4,4,0],"sparkles-base/bloomery-base":[3,2,1],"sparkles-base/bloomery-df":[4,6,1],"sparkles-mtp/sparkles-df":[47,0,0],"sparkles-mtp/qwengine-base":[4,4,0],"sparkles-mtp/qwengine-mtp":[4,3,0],"sparkles-mtp/qwengine-df":[4,4,0],"sparkles-mtp/bloomery-base":[3,2,1],"sparkles-mtp/bloomery-df":[4,6,1],"sparkles-df/qwengine-base":[3,4,0],"sparkles-df/qwengine-mtp":[3,3,0],"sparkles-df/qwengine-df":[3,4,0],"sparkles-df/bloomery-base":[3,2,1],"sparkles-df/bloomery-df":[4,6,1],"qwengine-base/qwengine-mtp":[94,0,1],"qwengine-base/qwengine-df":[74,0,0],"qwengine-base/bloomery-base":[4,0,3],"qwengine-base/bloomery-df":[6,4,3],"qwengine-mtp/qwengine-df":[74,1,0],"qwengine-mtp/bloomery-base":[4,0,2],"qwengine-mtp/bloomery-df":[6,5,3],"qwengine-df/bloomery-base":[3,0,3],"qwengine-df/bloomery-df":[6,4,3],"bloomery-base/bloomery-df":[18,5,1]},"en":{"reference/attn-proj":[100,0,0],"reference/ring-mid":[10,3,3],"reference/parity-h16":[15,1,3],"reference/microscale":[13,4,2],"reference/gguf-q4":[10,2,2],"reference/gguf-head":[9,2,2],"reference/hibana-7":[11,4,3],"reference/vllm-7":[12,5,2],"reference/hibana-fast-12":[4,8,1],"reference/sparkles-base":[11,4,2],"reference/sparkles-mtp":[10,2,1],"reference/sparkles-df":[9,3,1],"reference/qwengine-base":[12,1,3],"reference/qwengine-mtp":[12,1,3],"reference/qwengine-df":[12,1,3],"reference/bloomery-base":[15,3,2],"reference/bloomery-df":[13,5,2],"attn-proj/ring-mid":[10,3,3],"attn-proj/parity-h16":[15,1,3],"attn-proj/microscale":[13,4,2],"attn-proj/gguf-q4":[10,2,2],"attn-proj/gguf-head":[9,2,2],"attn-proj/hibana-7":[11,4,3],"attn-proj/vllm-7":[12,5,2],"attn-proj/hibana-fast-12":[4,8,1],"attn-proj/sparkles-base":[11,4,2],"attn-proj/sparkles-mtp":[10,2,1],"attn-proj/sparkles-df":[9,3,1],"attn-proj/qwengine-base":[12,1,3],"attn-proj/qwengine-mtp":[12,1,3],"attn-proj/qwengine-df":[12,1,3],"attn-proj/bloomery-base":[15,3,2],"attn-proj/bloomery-df":[13,5,2],"ring-mid/parity-h16":[10,0,2],"ring-mid/microscale":[6,5,3],"ring-mid/gguf-q4":[6,3,3],"ring-mid/gguf-head":[6,3,3],"ring-mid/hibana-7":[7,3,2],"ring-mid/vllm-7":[7,6,3],"ring-mid/hibana-fast-12":[3,10,3],"ring-mid/sparkles-base":[5,4,2],"ring-mid/sparkles-mtp":[5,4,3],"ring-mid/sparkles-df":[5,5,3],"ring-mid/qwengine-base":[7,1,3],"ring-mid/qwengine-mtp":[7,1,3],"ring-mid/qwengine-df":[7,1,3],"ring-mid/bloomery-base":[6,3,2],"ring-mid/bloomery-df":[7,5,2],"parity-h16/microscale":[7,5,1],"parity-h16/gguf-q4":[9,3,1],"parity-h16/gguf-head":[8,3,1],"parity-h16/hibana-7":[7,3,0],"parity-h16/vllm-7":[8,6,1],"parity-h16/hibana-fast-12":[1,10,1],"parity-h16/sparkles-base":[9,5,1],"parity-h16/sparkles-mtp":[9,4,1],"parity-h16/sparkles-df":[8,5,1],"parity-h16/qwengine-base":[5,1,1],"parity-h16/qwengine-mtp":[5,1,1],"parity-h16/qwengine-df":[5,1,1],"parity-h16/bloomery-base":[5,3,0],"parity-h16/bloomery-df":[11,5,0],"microscale/gguf-q4":[6,0,2],"microscale/gguf-head":[6,1,3],"microscale/hibana-7":[9,3,4],"microscale/vllm-7":[9,4,3],"microscale/hibana-fast-12":[4,7,2],"microscale/sparkles-base":[6,4,4],"microscale/sparkles-mtp":[6,3,4],"microscale/sparkles-df":[6,4,4],"microscale/qwengine-base":[7,0,4],"microscale/qwengine-mtp":[7,0,4],"microscale/qwengine-df":[7,0,4],"microscale/bloomery-base":[10,2,3],"microscale/bloomery-df":[9,4,3],"gguf-q4/gguf-head":[37,1,1],"gguf-q4/hibana-7":[8,3,2],"gguf-q4/vllm-7":[11,4,1],"gguf-q4/hibana-fast-12":[1,7,0],"gguf-q4/sparkles-base":[7,4,2],"gguf-q4/sparkles-mtp":[7,3,2],"gguf-q4/sparkles-df":[7,4,2],"gguf-q4/qwengine-base":[7,0,2],"gguf-q4/qwengine-mtp":[7,0,2],"gguf-q4/qwengine-df":[7,0,2],"gguf-q4/bloomery-base":[4,2,1],"gguf-q4/bloomery-df":[12,4,1],"gguf-head/hibana-7":[9,3,2],"gguf-head/vllm-7":[10,3,0],"gguf-head/hibana-fast-12":[0,7,0],"gguf-head/sparkles-base":[7,4,2],"gguf-head/sparkles-mtp":[7,3,2],"gguf-head/sparkles-df":[7,4,2],"gguf-head/qwengine-base":[7,1,3],"gguf-head/qwengine-mtp":[7,1,3],"gguf-head/qwengine-df":[7,1,3],"gguf-head/bloomery-base":[4,3,2],"gguf-head/bloomery-df":[10,4,1],"hibana-7/vllm-7":[14,5,3],"hibana-7/hibana-fast-12":[5,8,2],"hibana-7/sparkles-base":[13,5,4],"hibana-7/sparkles-mtp":[12,4,4],"hibana-7/sparkles-df":[12,5,4],"hibana-7/qwengine-base":[15,0,3],"hibana-7/qwengine-mtp":[15,0,3],"hibana-7/qwengine-df":[15,0,3],"hibana-7/bloomery-base":[12,2,2],"hibana-7/bloomery-df":[10,3,1],"vllm-7/hibana-fast-12":[5,7,3],"vllm-7/sparkles-base":[17,3,4],"vllm-7/sparkles-mtp":[16,2,4],"vllm-7/sparkles-df":[15,3,4],"vllm-7/qwengine-base":[24,1,6],"vllm-7/qwengine-mtp":[24,1,6],"vllm-7/qwengine-df":[23,1,6],"vllm-7/bloomery-base":[26,3,5],"vllm-7/bloomery-df":[22,4,4],"hibana-fast-12/sparkles-base":[4,4,9],"hibana-fast-12/sparkles-mtp":[4,2,8],"hibana-fast-12/sparkles-df":[3,3,8],"hibana-fast-12/qwengine-base":[5,0,9],"hibana-fast-12/qwengine-mtp":[5,0,9],"hibana-fast-12/qwengine-df":[5,0,9],"hibana-fast-12/bloomery-base":[7,1,7],"hibana-fast-12/bloomery-df":[5,2,6],"sparkles-base/sparkles-mtp":[63,1,2],"sparkles-base/sparkles-df":[66,1,1],"sparkles-base/qwengine-base":[10,1,5],"sparkles-base/qwengine-mtp":[10,1,5],"sparkles-base/qwengine-df":[10,1,5],"sparkles-base/bloomery-base":[15,4,5],"sparkles-base/bloomery-df":[13,6,5],"sparkles-mtp/sparkles-df":[60,1,0],"sparkles-mtp/qwengine-base":[10,1,4],"sparkles-mtp/qwengine-mtp":[10,1,4],"sparkles-mtp/qwengine-df":[10,1,4],"sparkles-mtp/bloomery-base":[13,3,3],"sparkles-mtp/bloomery-df":[13,5,3],"sparkles-df/qwengine-base":[11,1,5],"sparkles-df/qwengine-mtp":[11,1,5],"sparkles-df/qwengine-df":[11,1,5],"sparkles-df/bloomery-base":[13,3,4],"sparkles-df/bloomery-df":[12,5,4],"qwengine-base/qwengine-mtp":[99,0,0],"qwengine-base/qwengine-df":[80,0,0],"qwengine-base/bloomery-base":[18,3,0],"qwengine-base/bloomery-df":[16,5,0],"qwengine-mtp/qwengine-df":[81,0,0],"qwengine-mtp/bloomery-base":[18,3,0],"qwengine-mtp/bloomery-df":[16,5,0],"qwengine-df/bloomery-base":[18,3,0],"qwengine-df/bloomery-df":[16,5,0],"bloomery-base/bloomery-df":[23,2,0]}}}
+</script>
+<script>
+"use strict"
+const $ = id => document.getElementById(id)
+const {names,modes,tasks,results,pairs,matched} = JSON.parse($("measured").textContent)
+const labels={all:"전체",kmmlu:"KMMLU",ko:"한국어 수학",en:"영어 수학"}
+const metrics={correct_per_minute:"분당 정답",wall_tok_s:"토큰/초",correct:"정답률",matching_sequences:"BF16 일치율"}
+const pct=k=>k==="correct"||k==="matching_sequences"
+const fmt=(v,d=2)=>v.toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d})
+const controls=["sort","base","left","right","other"]
+let task="all"
+
+function sideBySide(){
+  const a=$("base").value, b=$("other").value
+  const x=results[task][a], y=results[task][b], n=tasks[task]
+  const rec=matched[task][a+"/"+b]
+  const reverse=matched[task][b+"/"+a]
+  const [same,onlyA,onlyB]=a===b?[n,0,0]:rec||[reverse[0],reverse[2],reverse[1]]
+  const both=x.correct-onlyA
+  $("same").textContent=same+" / "+n
+  $("both").textContent=both
+  $("one").textContent=onlyA
+  $("two").textContent=onlyB
+  $("neither").textContent=n-both-onlyA-onlyB
+  $("selected").textContent=names[a]+"  →  "+names[b]+"  ·  "+labels[task]+" "+n+"문항"
+  $("detail").textContent=a===b?"두 설정이 같다. 비교 기준 또는 대조할 설정을 변경하면 문항별 차이를 볼 수 있다.":("정답 "+x.correct+"개 → "+y.correct+"개, 정오가 바뀐 문항 "+(onlyA+onlyB)+"개. 전체 소요 시간은 "+fmt(x.wall_seconds)+"초 → "+fmt(y.wall_seconds)+"초.")
+}
+
+function table(){
+  sideBySide()
+  const field=$("sort").value
+  const ref=$("base").value
+  const n=tasks[task]
+  const scale=pct(field)?100/n:1
+  const score=key=>results[task][key][field]*scale
+  const value=x=>fmt(x,pct(field)?1:2)+(pct(field)?"%":"")
+  const order=Object.keys(names).sort((a,b)=>score(b)-score(a))
+  const high=pct(field)?100:score(order[0])
+  const base=score(ref)
+  $("metric").textContent=metrics[field]+" ↓"
+  $("description").textContent=labels[task]+" "+n+"문항 · "+order.length+"개 설정 · "+names[ref]+" 기준 "+metrics[field]+" "+value(base)
+  $("results").replaceChildren()
+  order.forEach((key,i)=>{
+    const r=results[task][key]
+    const line=$("results").insertRow()
+    if(key===ref) line.className="chosen"
+    const title=document.createElement("th")
+    title.scope="row"
+    const index=document.createElement("span")
+    index.className="num"
+    index.setAttribute("aria-hidden","true")
+    index.textContent=String(i+1).padStart(2,"0")
+    title.append(index,names[key])
+    line.append(title)
+    const metric=line.insertCell()
+    const wrap=document.createElement("div")
+    wrap.className="metric"
+    const track=document.createElement("div")
+    track.className="track"
+    track.setAttribute("aria-hidden","true")
+    const bar=document.createElement("i")
+    bar.className=key==="reference"?"original":names[key].startsWith("KREW")?"krew":""
+    bar.style.width=(100*score(key)/high)+"%"
+    const mark=document.createElement("b")
+    mark.style.left=(100*base/high)+"%"
+    track.append(bar,mark)
+    const v=document.createElement("strong")
+    v.textContent=value(score(key))
+    wrap.append(track,v)
+    metric.append(wrap)
+    const delta=line.insertCell()
+    delta.className="rel"
+    const val=score(key)
+    const point=val-base
+    delta.textContent=key===ref?"기준":pct(field)?(point>0?"+":"")+fmt(point||0,1)+"%p":base?fmt(val/base)+"배":"—"
+    for(const text of [r.correct,r.matching_sequences,fmt(r.wall_tok_s),fmt(r.tokens,0),fmt(r.wall_seconds)]){
+      line.insertCell().textContent=text
+    }
+  })
+  for(const b of $("scope").children) b.setAttribute("aria-pressed",String(task===b.value))
+}
+
+function pair(){
+  const a=$("left").value,b=$("right").value
+  const rec=pairs.find(r=>(r.a===a&&r.b===b)||(r.a===b&&r.b===a))
+  for(const op of $("left").options) op.disabled=op.value===b
+  for(const op of $("right").options) op.disabled=op.value===a
+  const bins=["전체 토큰열 일치","첫 토큰","2~64번째","65번째 이후"]
+  const colors=["#23786d","#a34625","#cc8021","#486a9a"]
+  const totals=[0,0,0]
+  for(const id of ["buckets","total","stack"]) $(id).replaceChildren()
+  function row(label,values,tint){
+    const [n,win,lost]=values
+    const tr=$(tint?"buckets":"total").insertRow()
+    const th=document.createElement("th")
+    th.scope="row"
+    if(tint){
+      const dot=document.createElement("span")
+      dot.className="dot"
+      dot.style.background=tint
+      th.append(dot)
+    }
+    th.append(label)
+    tr.append(th)
+    for(const v of [n,win,lost,n-win-lost]) tr.insertCell().textContent=v
+  }
+  rec.counts.forEach(([n,u,v],i)=>{
+    const values=rec.a===a?[n,u,v]:[n,v,u]
+    values.forEach((z,j)=>totals[j]+=z)
+    row(bins[i],values,colors[i])
+    const part=document.createElement("i")
+    part.style.background=colors[i]
+    part.style.width=n*100/tasks.all+"%"
+    $("stack").append(part)
+  })
+  row("합계",totals)
+  const changed=tasks.all-rec.counts[0][0]
+  const flipped=totals[1]+totals[2]
+  const result=flipped?"그중 "+flipped+"개에서 정오가 바뀌었다.":"모든 문항의 정오는 같았다."
+  const late=rec.counts[3][0]
+  $("story").textContent=changed+"개 답변의 토큰열이 달라졌다. "+result+(late?" 64토큰까지만 비교하면 "+late+"개의 분기를 놓친다.":"")
+}
+
+for(const [key,count] of Object.entries(tasks)){
+  const button=document.createElement("button")
+  button.value=key
+  button.textContent=labels[key]+" "+count
+  button.onclick=()=>{task=key;table()}
+  $("scope").append(button)
+}
+for(const id of controls){
+  const keys=id==="sort"?Object.keys(metrics):(id==="base"||id==="other")?Object.keys(names):modes
+  for(const key of keys) $(id).add(new Option(id==="sort"?metrics[key]:names[key],key))
+  $(id).onchange=id==="base"||id==="sort"?table:id==="other"?sideBySide:pair
+}
+$("base").value="ring-mid"
+$("other").value=names["bloomery-df"]?"bloomery-df":"qwengine-df"
+$("left").value=modes.includes("bloomery-base")?"bloomery-base":modes[0]
+$("right").value=modes.at(-1)
+$("flip").onclick=()=>{
+  const a=$("left").value
+  $("left").value=$("right").value
+  $("right").value=a
+  pair()
+}
+table()
+pair()
+</script>
+</body>
+</html>

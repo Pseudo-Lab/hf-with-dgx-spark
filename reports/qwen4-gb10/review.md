@@ -4,6 +4,8 @@
 
 [프리필과 디코딩의 GPU 시간](kernel-time.md) · [450개 입력의 정답 변화](answer-changes.md) · [전체 모델](stream.md) · [저비트](quantization.md) · [같은 장비에서 비교한 구현](matchup.md) · [원자료](gb10-01) · [전문가와 MTP의 교차 검증](experts-plan.md) · [검사 코드](verify.py) · [검증 도중 틀린 토큰을 넣은 실험](rollback.md)
 
+[같은 450문항에 답한 18개 설정 비교](bloomery.md)에서 전체 속도와 정답 수를 먼저 확인한다. 저장소를 내려받았다면 [compare.html](compare.html)을 브라우저로 열고 두 설정을 선택한다. 예를 들어 KREW W3와 Bloomery DFlash2는 정답 수가 같아도 서로 다른 60문항에서 한쪽만 정답이다. 화면의 데이터는 [요약표 검사](../../kernels/gb10-qwen4-lowbit/compare_paths.py)에서 원자료와 대조한다.
+
 ## 모델을 받기 전에 결과표 확인하기
 
 저장소 루트에서 Python 3.12로 실행한다. 이 명령은 표준 라이브러리만 쓰고 GPU와 네트워크를 사용하지 않는다. 원자료를 고치거나 요약 파일을 덮어쓰지 않는다.

@@ -253,6 +253,11 @@ CHECKS = (
     (LOWBIT, "repeat_report.py", None, "--guards"),
     (LOWBIT, "packed_queue_check.py", "--git"),
     (LOWBIT, "packed_queue_plot.py", None),
+    (LOWBIT, "bloomery_check.py", "--git"),
+    (LOWBIT, "qwengine_splits.py", "--git", "--bloomery"),
+    (LOWBIT, "qwengine_splits.py", "--git", "--combined"),
+    (LOWBIT, "qwengine_paths.py", "--git", "--bloomery"),
+    (LOWBIT, "compare_paths.py", None),
 )
 
 

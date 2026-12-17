@@ -1,0 +1,191 @@
+"""Update the self-contained review page from the audited task and split tables."""
+
+import argparse
+import csv
+import json
+import math
+from itertools import combinations
+
+import evidence as ev
+import qwengine_paths
+
+ROOT = ev.OUT.parent
+TASKS = {"all": 450, "kmmlu": 250, "ko": 100, "en": 100}
+COLUMNS = (
+    "correct",
+    "matching_sequences",
+    "tokens",
+    "wall_seconds",
+    "correct_per_minute",
+    "wall_tok_s",
+)
+BINS = ("same", "first", "2-64", "65+", "all")
+START = '<script type="application/json" id="measured">'
+END = "</script>"
+MODES = ("qwengine-base", "qwengine-mtp", "qwengine-df", "bloomery-base", "bloomery-df")
+
+
+def read(path):
+    with path.open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def records(rows, names):
+    by_task = {k: {} for k in TASKS}
+    for v in rows:
+        path, task = v["path"], v["task"]
+        data = by_task[task]
+        ev.check(
+            int(v["questions"]) == TASKS[task] and path not in data,
+            "Unexpected questions",
+        )
+        data[path] = r = {
+            k: (int(v[k]) if i < 3 else float(v[k])) for i, k in enumerate(COLUMNS)
+        }
+        seconds = r["wall_seconds"]
+        ev.check(
+            0 < seconds
+            and math.isfinite(seconds)
+            and all(0 <= r[k] <= TASKS[task] for k in COLUMNS[:2])
+            and r["tokens"] >= TASKS[task]
+            and math.isclose(r["wall_tok_s"], r["tokens"] / seconds)
+            and math.isclose(r["correct_per_minute"], r["correct"] * 60 / seconds),
+            "Incorrect rate",
+        )
+    ev.check(
+        all(set(data) == set(names) for data in by_task.values()), "Missing execution"
+    )
+    for path in names:
+        for key in COLUMNS[:4]:
+            ev.check(
+                math.isclose(
+                    by_task["all"][path][key],
+                    sum(by_task[t][path][key] for t in ("kmmlu", "ko", "en")),
+                ),
+                "Totals disagree",
+            )
+    return by_task
+
+
+def differences(rows, modes, totals):
+    result = []
+    for a, b in combinations(modes, 2):
+        counts = {}
+        for r in rows:
+            if (r["left"], r["right"]) != (a, b):
+                continue
+            ev.check(r["split"] not in counts, "Duplicate change bucket")
+            counts[r["split"]] = [
+                int(r[k]) for k in ("questions", "wrong_to_correct", "correct_to_wrong")
+            ]
+        ev.check(
+            set(counts) == set(BINS)
+            and all(
+                0 <= gain + loss <= n and min(gain, loss) >= 0
+                for n, gain, loss in counts.values()
+            ),
+            "Missing or invalid decisions",
+        )
+        values = [counts[k] for k in BINS[:-1]]
+        n, gain, loss = counts["all"]
+        ev.check(
+            [sum(v) for v in zip(*values, strict=True)] == [n, gain, loss]
+            and n == 450
+            and values[0][1:] == [0, 0]
+            and totals[b]["correct"] - totals[a]["correct"] == gain - loss,
+            "Unpaired grades",
+        )
+        result.append({"a": a, "b": b, "counts": values})
+    ev.check(len(rows) == len(result) * len(BINS), "Unexpected comparisons")
+    return result
+
+
+def matched(series, data):
+    """Count paired outcomes once, in the same direction as each pair of path keys."""
+    result = {}
+    for task, n in TASKS.items():
+        rows = result[task] = {}
+        for a, b in combinations(data[task], 2):
+            ref, alt = series[a][0], series[b][0]
+            same = new = lost = both = both_wrong = 0
+            for x, y in zip(ref, alt, strict=True):
+                ev.check(
+                    x["task"] == y["task"] and x["ids_sha256"] == y["ids_sha256"],
+                    "Mismatched panels",
+                )
+                if task != "all" and task != x["task"]:
+                    continue
+                equal = x["output_sha256"] == y["output_sha256"]
+                left, right = x["correct"], y["correct"]
+                ev.check(
+                    not equal or left == right, "Identical tokens graded differently"
+                )
+                same += equal
+                new += right and not left
+                lost += left and not right
+                both += left and right
+                both_wrong += not (left or right)
+            ev.check(
+                both + both_wrong + new + lost == n
+                and both + lost == data[task][a]["correct"]
+                and both + new == data[task][b]["correct"]
+                and (a != "reference" or same == data[task][b]["matching_sequences"])
+                and (b != "reference" or same == data[task][a]["matching_sequences"]),
+                "Invalid paired table",
+            )
+            rows[a + "/" + b] = [same, lost, new]
+    return result
+
+
+def update(path, names, modes, data, changes, series, *, write):
+    ev.check(set(modes) <= names.keys(), "Unknown NVFP4 path")
+    payload = {
+        "names": names,
+        "modes": modes,
+        "tasks": TASKS,
+        "results": data,
+        "pairs": differences(changes, modes, data["all"]),
+        "matched": matched(series, data),
+    }
+    for pair in payload["pairs"]:
+        a, b = pair["a"], pair["b"]
+        same, loss, gain = payload["matched"]["all"][a + "/" + b]
+        ev.check(
+            pair["counts"][0][0] == same
+            and sum(r[1] for r in pair["counts"]) == gain
+            and sum(r[2] for r in pair["counts"]) == loss,
+            "Token and grade tables disagree",
+        )
+    encoded = json.dumps(
+        payload, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    ).replace("<", "\\u003c")
+    original = path.read_text(encoding="utf-8")
+    ev.check(original.count(START) == 1, "Missing data container")
+    head, remaining = original.split(START)
+    _, tail = remaining.split(END, 1)
+    body = head + START + "\n" + encoded + "\n" + END + tail
+    if write:
+        path.write_text(body, encoding="utf-8")
+    ev.check(path.read_text(encoding="utf-8") == body, "Stale reviewer page")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--write", action="store_true")
+    a = p.parse_args()
+    source = ROOT / "bloomery"
+    names = qwengine_paths.NAMES | qwengine_paths.EXTRA
+    update(
+        ROOT.parent / "compare.html",
+        names,
+        MODES,
+        records(read(source / "paths.csv"), names),
+        read(source / "nvfp4-changes.csv"),
+        qwengine_paths.collect(source, ROOT, False, add_bloomery=True),
+        write=a.write,
+    )
+    print(f"Checked {len(names)} paths across {len(TASKS)} panels and all NVFP4 pairs")
+
+
+if __name__ == "__main__":
+    main()

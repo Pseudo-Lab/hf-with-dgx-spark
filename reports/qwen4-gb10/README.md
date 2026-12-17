@@ -2,6 +2,8 @@
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
 >
+> [Bloomery와 qwengine의 NVFP4 결과](bloomery.md) · [18개 설정에서 두 개를 골라 비교하기](compare.html) (저장 후 브라우저에서 열기)
+>
 > [qwengine 세 모드와 KREW를 포함한 16개 설정의 속도·정답·토큰 일치 비교](qwengine.md)
 >
 > [Sparkles H2 세 설정과 W3의 실제 450문항 비교](sparkles.md) · DFlash2를 켰을 때 분당 정답 88.96개, BF16과 같은 출력 158/450건
