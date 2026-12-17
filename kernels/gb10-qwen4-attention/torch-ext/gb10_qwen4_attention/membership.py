@@ -50,6 +50,8 @@ def _functions(context, device):
             "index4",
             "index8",
             "attend",
+            "common_qsa",
+            "attend_tail",
             "equations",
             "solve",
             "delta_scan",

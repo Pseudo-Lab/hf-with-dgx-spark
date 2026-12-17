@@ -126,7 +126,7 @@ def _attend(function, q, k, v, bits):
     return y[:, : q.size(-2)]
 
 
-def attend(q, k, v, selection):
+def attend(q, k, v, selection, *, layer=None):
     """Called only after passage.eligible, including finite bounds and backend."""
     n = q.size(-2)
     if not (
@@ -151,6 +151,12 @@ def attend(q, k, v, selection):
     fn = _get("attend", q)
     if fn is None:
         return None
+    if layer is not None:
+        from . import anchor
+
+        result = anchor.run(layer, q, k, v, selection.bits)
+        if result is not None:
+            return result
     return _attend(fn, q, k, v, selection.bits)
 
 

@@ -53,6 +53,8 @@ EXPECTED = {
         "index4": 3,
         "index8": 3,
         "attend": 5,
+        "attend_tail": 6,
+        "common_qsa": 9,
         "solve": 3,
         "delta_scan": 10,
         "equations": 8,
@@ -265,6 +267,7 @@ def signatures(text):
                 ("token_rows", 6),
                 ("ple_rows", 8),
                 ("delta_scan", 9),
+                ("attend_tail", 5),
                 ("expert_equal", 6),
                 ("expert_filter", 6),
             ):

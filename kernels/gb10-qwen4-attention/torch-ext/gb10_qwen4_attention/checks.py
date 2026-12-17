@@ -21,6 +21,10 @@ def _check(name, device, batch):
             *shape, dtype=torch.bfloat16, device=device, generator=generator
         )
 
+    if name == "common_qsa":
+        from . import anchor
+
+        return anchor.check(device, generator)
     if name in {"attend", "equations", "solve"}:
         from . import prompt
 

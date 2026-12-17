@@ -10,6 +10,7 @@ from types import MethodType
 import torch
 
 from . import (
+    anchor,
     conv,
     delta,
     experts,
@@ -361,7 +362,11 @@ def _attention(
         else:
             mask = m.build_attention_mask_from_topk(layer.config, indices, q, n)
     if prefix:
-        result, weights = prompt.attend(q, k, v, indices), None
+        if anchor._active.get() is None:
+            result = prompt.attend(q, k, v, indices)
+        else:
+            result = prompt.attend(q, k, v, indices, layer=layer.layer_idx)
+        weights = None
         if result is None:
             result = passage.prefill(q, k, v, indices)
     elif specialize and tokens == 1 and sdpa.eligible(q, k, v, mask):

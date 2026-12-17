@@ -603,6 +603,40 @@ def prefix_ops(f, launch, quick):
         rows=1 if quick else 16,
     )
 
+    # Match 128-key boundaries from the exact packed word counts. Also
+    # enter the atomic path and test a suffix with a live final tile.
+    for other in (q, tensor(16, n, 256)):
+        length = torch.tensor([n], dtype=torch.int32).cuda()
+        launch(
+            f["common_qsa"],
+            n // 32,
+            128,
+            q,
+            k,
+            v,
+            masks,
+            other,
+            k,
+            v,
+            masks,
+            length,
+            rows=16,
+        )
+        if length.item() != (n if other is q else 0):
+            raise RuntimeError("Invalid QSA match")
+    launch(
+        f["attend_tail"],
+        (n - 128) // 32,
+        128,
+        q,
+        k,
+        v,
+        masks,
+        output(n, 16, 256),
+        rows=1 if quick else 16,
+        control=128,
+    )
+
     chunks = 2 if quick else 128
 
     def matrix(*shape):
