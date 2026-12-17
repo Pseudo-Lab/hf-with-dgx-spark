@@ -175,6 +175,32 @@ Python에서는 `decoder.batch(32, skip_idle=True).set_prefill_group(8).enable_c
 
 - `slot`은 처음 배정한 자리입니다. `width_changes`에는 `[완료한 디코딩 단계 수, 이전 폭, 새 폭]`, `slot_moves`에는 해당 요청의 `[완료한 단계 수, 이전 슬롯, 새 슬롯]`이 기록됩니다. 첫 토큰 직후는 0단계입니다. [상태 복사와 검증](../../reports/qwen4-gb10/drain.md)을 참고하세요.
 
+### 첫 토큰을 먼저 전달하기
+
+`--refill`의 `--prefill-ahead N`은 1~256건씩 미리 처리하고 개인별 캐시를 준비합니다. 기본은 0입니다. `--prefill-group`은 한 번에 전문가 계산을 같이 할 입력 수입니다. 두 값을 따로 설정할 수 있습니다. [50슬롯 실험](../../reports/qwen4-gb10/blend-queue.md#8건을-준비했을-때-450문항-완료-시간이-403-줄었다)에서는 미리 8건을 처리하면 전체 완료 시간이 줄었지만 둘째 토큰을 오래 기다리는 요청이 생겼습니다.
+
+```bash
+prompts=()
+for i in $(seq 1 52); do prompts+=("정수 $i 를 두 번 더한 값을 소수 없이 숫자로만 답해 줘."); done
+python generate.py "$CKPT" --cached "$PRIV/channel4.safetensors" --engine stream \
+    --batch-size 50 --capacity 2048 --max-new-tokens 16 --rust-delta --retain-prefill \
+    --prefill-group 8 --refill --skip-idle-experts --compact-tail --jsonl \
+    --attn-tile 32 --expert-tile 32 --rust-mixer --prefill-ahead 256 "${prompts[@]}"
+```
+
+52건 모두 첫 ID를 준비한 후 슬롯 배정을 시작하는 예입니다. CLI는 요청별 결과에 `prepared_step`, `decode_admission_seconds`, `second_token_seconds`를 추가합니다. 첫 토큰으로 종료하면 둘째 토큰 시각은 `null`입니다. CLI의 JSONL은 요청별 통계입니다. 실행 중 첫 ID를 받으려면 Python의 `first_tokens` 옵션을 씁니다.
+
+```python
+from queue import SimpleQueue
+
+# worker는 준비한 배치 디코더, prompts는 각 [1, 길이] 형태의 CUDA int64 텐서 목록이다.
+channel = SimpleQueue()
+ids, _ = worker.generate_queue(prompts, 16, prefill_ahead=8, first_tokens=channel)
+assert [channel.get_nowait() for _ in prompts] == [(i, seq[0]) for i, seq in enumerate(ids)]
+```
+
+호출마다 새 큐를 넘기면 별도 소비자 스레드가 요청 순서대로 `(입력 인덱스, 첫 토큰 ID)`를 받을 수 있습니다. 바로 종료한 요청도 포함합니다. 예외가 발생하면 큐에 일부 결과가 남을 수 있습니다. 디코더 호출은 소유 스레드에서 유지하세요. 상태를 미리 보관할 때는 입력 CUDA 그래프를 함께 캡처할 수 없습니다.
+
 ### W3와 P4도 묶어서 처리하기
 
 무손실 경로에는 위 명령을 그대로 사용합니다. [W3와 P4의 48개 프롬프트 및 450문항 검증](../../reports/qwen4-gb10/packed-queue.md)에서는 다음처럼 준비했습니다. `PRIV`에 `ring-mid.safetensors`와 `microscale.safetensors`를 두고, 채팅 템플릿을 적용한 뒤 상한까지 2,048칸 안에 드는 질문을 50개 이상 `prompts` 배열에 넣으세요. 여기서는 각 요청에 최대 32토큰을 배정합니다.

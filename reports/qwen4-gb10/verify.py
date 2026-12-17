@@ -299,6 +299,8 @@ CHECKS = (
     (LOWBIT, "draft_index_check.py", "--git"),
     (LOWBIT, "threshold_check.py", "--git"),
     (LOWBIT, "threshold_answers_check.py", "--git"),
+    (LOWBIT, "queue_ahead_check.py", "--git"),
+    (LOWBIT, "queue_ahead_view.py", None),
 )
 
 
