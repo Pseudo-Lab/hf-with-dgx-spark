@@ -56,3 +56,9 @@ python3 -BES docs/test_hf_sparse.py
 ```
 
 The device check during setup covers an eager call. CUDA Graph replay has a [separate correctness test](../hf-benchmark-replay.md).
+
+## Test the full BF16 encoding range
+
+[Qwen4DeltaRestore](../../kernels/gb10-qwen4-attention/benchmarks/benchmark.py) includes all 65,536 BF16 words in one synthetic input. The kernel restores compressed activations into a separate buffer. Its setup compares int16 views with an independent copy, preserving both zero signs and NaN payloads. Four more inputs cover the supported exception limit, negative zero every 256 elements and a long prefix with no exceptions.
+
+The [recorded runs](../../reports/qwen4-gb10/gb10-01/hf-delta-restore.json) include the stock release, the pinned development commit and a local opt-in bitwise comparison. To reconstruct the input digests and verify the reported sizes, run `python3 -BES docs/check_hf_restore.py --git` from a full checkout. The reconstruction uses the Python standard library.

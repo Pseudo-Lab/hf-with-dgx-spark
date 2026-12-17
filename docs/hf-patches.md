@@ -118,3 +118,7 @@ HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-attention/build \
 ```
 
 측정한 패키지 소스는 [98e0698](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/98e0698ac6a34c6ae87d826637a9ea2f69cfca6d/kernels/gb10-qwen4-attention)이다. 정식판은 일반 실행이고 두 개발판의 새 항목은 CUDA Graph를 사용한다. 실행 방식과 무관하게 준비 단계의 검사는 일반 호출 한 번을 비교한다. [재생 시에만 발생하는 오류](hf-benchmark-replay.md)의 별도 검사가 필요한 이유다.
+
+## BF16의 모든 표현을 사용하는 복원 벤치마크
+
+[DeltaNet의 BF16 복원 실험](../reports/qwen4-gb10/compact-delta.md#가중치-없이-bf16-복원을-검사하는-hf-벤치마크)은 로컬 [어텐션 패키지](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/dc585f06aeb370531094799ddd27a51317e12454/kernels/gb10-qwen4-attention)에서 합성한 입력을 쓴다. `Qwen4DeltaRestore`는 별도의 정수 뷰로 NaN과 음의 0까지 비교한다. 다른 프로젝트에서 준비한 모델 파일이나 인증이 필요 없다. 위 벤치마크 명령과 같은 방식으로 실행한다. [CPU 검사](check_hf_restore.py)는 원래 65,536개 비트 패턴과 반복 블록을 다시 만들어 결과 파일을 검사한다.
