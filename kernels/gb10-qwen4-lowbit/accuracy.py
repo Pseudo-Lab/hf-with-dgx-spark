@@ -25,8 +25,7 @@ def digest(ids):
 
 
 def bits(t):
-    # A singleton can keep its old stride through contiguous() and flatten().
-    return t.detach().contiguous().unsqueeze(-1).view(torch.uint8).flatten()
+    return t.detach().contiguous().reshape(-1).view(torch.uint8)
 
 
 def checksum(t):

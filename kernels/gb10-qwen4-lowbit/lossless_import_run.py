@@ -15,6 +15,7 @@ import dash_run as dash
 import delta_scan_run as scan
 import evidence as ev
 import expert_rows_run as core
+import lossless_import_bits as representation
 import lossless_import_check as check
 import record as r
 import retrieval_check
@@ -40,7 +41,9 @@ def counters():
 
 def same(a, b, name):
     ev.check(
-        a.shape == b.shape and a.dtype == b.dtype and torch.equal(r.bits(a), r.bits(b)),
+        a.shape == b.shape
+        and a.dtype == b.dtype
+        and torch.equal(representation.bits(a), representation.bits(b)),
         name,
     )
 
@@ -152,14 +155,17 @@ def micro(api, root):
         }[n]
         data = reader.tensor(name, shape, torch.bfloat16).clone().cuda().view(1, 1, -1)
         d = {
-            "source": r.checksum(data),
+            "source": representation.checksum(data),
             "n": data.numel(),
             "order": check.scan.ORDER,
             "ns": [],
         }
         for k in "AB":
             w = api.lossless.encode(data, rust_pack=k == "B")
-            d[k] = {field: r.checksum(getattr(w, field)) for field in check.FIELDS}
+            d[k] = {
+                field: representation.checksum(getattr(w, field))
+                for field in check.FIELDS
+            }
             same(data, w.reference(), name)
             del w
         for k in d["order"]:

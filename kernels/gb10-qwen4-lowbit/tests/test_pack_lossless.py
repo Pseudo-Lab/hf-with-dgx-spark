@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-import accuracy
 import generate
+import lossless_import_bits as representation
 
 
 @pytest.mark.parametrize("direct", [None, "mmap", "pread"])
@@ -66,13 +66,13 @@ def test_strided_word_view(same, n):
     assert x.stride() == (3,)
     y = torch.tensor(x.tolist(), dtype=x.dtype)
     same(x, y)
-    assert torch.equal(accuracy.bits(x), y.view(torch.uint8))
-    assert accuracy.checksum(x) == accuracy.checksum(y)
+    assert torch.equal(representation.bits(x), y.view(torch.uint8))
+    assert representation.checksum(x) == representation.checksum(y)
     if n:
         y[0] ^= 1
         with pytest.raises(AssertionError):
             same(x, y)
-        assert accuracy.checksum(x) != accuracy.checksum(y)
+        assert representation.checksum(x) != representation.checksum(y)
 
 
 def test_all_words(gb10, same):
