@@ -323,6 +323,7 @@ CHECKS = (
     (LOWBIT, "fused_delta_check.py", "--git"),
     (LOWBIT, "spectral_check.py", "--git"),
     (LOWBIT, "spectral_map.py", None),
+    (LOWBIT, "verify_window_check.py", "--git"),
 )
 
 
