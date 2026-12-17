@@ -103,6 +103,8 @@ python generate.py "$CKPT" --engine stream --dflash "$DRAFT" --adaptive --jsonl 
 - `--mtp-auto`는 확신도에 따라 1~5개를, [`--mtp-wide`](CUDA-RUST.md#mtp-후보를-일곱-개까지-검증하려면)는 1~7개를 제안합니다. [별도 패키지](CUDA-RUST.md)를 빌드한 뒤 `--rust-draft`를 함께 사용하면 MTP 후보를 W1A8로 찾습니다. 기본값은 2비트 초안 검색입니다. `--screen-head`는 무손실 그리디 출력층에서 안전하게 제외할 수 있는 행을 줄입니다. 반환하는 모든 토큰은 목표 모델의 전체 어휘에서 고릅니다. 일치하는 접두부와 첫 보정 토큰 또는 추가 토큰만 반환합니다. 그래서 `matches`는 반환 토큰 수와 다릅니다. `proposals`는 예측한 수, `verified_proposals`는 실제 검증에 넘긴 수입니다.
 - `--thinking`은 채팅 템플릿의 추론 옵션을 켭니다. 기본은 끔입니다. `--jsonl`의 `ttft_seconds`는 첫 요청 직전부터 첫 생성 토큰까지의 시간으로 가중치 로딩과 그래프 준비를 제외합니다. `decode_tok_s`는 나머지 토큰 수를 첫 생성 토큰과 마지막 생성 토큰의 시각 차로 나눕니다. 한 토큰으로 끝나면 `null`입니다.
 
+입력의 같은 표현을 일괄 치환한다면 `--rust-mtp7 --rust-attn-proj --repeat-edits`를 지정할 수 있다. 확정된 답의 변경을 다음 후보에 반영한 후 원본 모델로 검증한다. [9건의 결과와 실행 방법](../../reports/qwen4-gb10/repeat-edits.md)에서 부분 치환 시 생기는 감속도 확인할 수 있다.
+
 ### Python에서 호출하기
 
 ```python

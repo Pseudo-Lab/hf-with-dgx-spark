@@ -1,0 +1,1587 @@
+{
+  "sections": {
+    "additional": {
+      "answer": {
+        "blocks": 288,
+        "decode": 130.59299589865424,
+        "mtp_steps": 1829,
+        "output": 2227,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 130.51582248675848,
+            "wall": 120.06447830172158
+          },
+          {
+            "decode": 130.73476274636135,
+            "wall": 120.15616421820377
+          },
+          {
+            "decode": 130.45775288874054,
+            "wall": 119.97930693673199
+          },
+          {
+            "decode": 130.6640236487398,
+            "wall": 120.20408337363665
+          }
+        ],
+        "wall": 120.10094614061724
+      },
+      "edit": {
+        "blocks": 63,
+        "decode": 310.3150774922038,
+        "edited_blocks": 21,
+        "extra_accepted": 1688,
+        "improved_blocks": 21,
+        "missed_accepts": 0,
+        "mtp_steps": 267,
+        "output": 2227,
+        "prompt_accepts": 1912,
+        "prompt_blocks": 25,
+        "prompt_checks": 2215,
+        "rejected_blocks": 3,
+        "replicates": [
+          {
+            "decode": 310.60285129106506,
+            "wall": 256.49774445875073
+          },
+          {
+            "decode": 310.36792374158983,
+            "wall": 256.3786092541129
+          },
+          {
+            "decode": 310.0900463521834,
+            "wall": 256.1317533163764
+          },
+          {
+            "decode": 310.1999702223385,
+            "wall": 256.37895649901407
+          }
+        ],
+        "wall": 256.3466965421149,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 12.973090816948602,
+        "mtp_steps": 0,
+        "output": 2227,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 12.973090816948602,
+            "wall": 12.77632094531674
+          }
+        ],
+        "wall": 12.77632094531674
+      },
+      "wide": {
+        "blocks": 222,
+        "decode": 76.93931797781262,
+        "mtp_steps": 847,
+        "output": 2227,
+        "prompt_accepts": 1120,
+        "prompt_blocks": 90,
+        "prompt_checks": 9334,
+        "rejected_blocks": 89,
+        "replicates": [
+          {
+            "decode": 76.65791702355631,
+            "wall": 72.97294241704226
+          },
+          {
+            "decode": 77.02712609885116,
+            "wall": 73.32348241138052
+          },
+          {
+            "decode": 77.0675294792012,
+            "wall": 73.36718658419088
+          },
+          {
+            "decode": 77.0061036105133,
+            "wall": 73.29382948501636
+          }
+        ],
+        "wall": 73.23902713380832
+      }
+    },
+    "all": {
+      "answer": {
+        "blocks": 421,
+        "decode": 125.53664025570427,
+        "mtp_steps": 2611,
+        "output": 3064,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 125.28836509547507,
+            "wall": 113.92014518992225
+          },
+          {
+            "decode": 125.58525310563766,
+            "wall": 114.11469361645145
+          },
+          {
+            "decode": 125.50985623424587,
+            "wall": 114.0726790941624
+          },
+          {
+            "decode": 125.76401418892958,
+            "wall": 114.33546148721506
+          }
+        ],
+        "wall": 114.1105514991124
+      },
+      "edit": {
+        "blocks": 130,
+        "decode": 234.38210292883073,
+        "edited_blocks": 33,
+        "extra_accepted": 1919,
+        "improved_blocks": 27,
+        "missed_accepts": 653,
+        "mtp_steps": 501,
+        "output": 3064,
+        "prompt_accepts": 2539,
+        "prompt_blocks": 42,
+        "prompt_checks": 3806,
+        "rejected_blocks": 13,
+        "replicates": [
+          {
+            "decode": 234.67464793459447,
+            "wall": 197.19853346681523
+          },
+          {
+            "decode": 234.31048284463284,
+            "wall": 197.0044596449908
+          },
+          {
+            "decode": 234.05930551456856,
+            "wall": 196.7991008539913
+          },
+          {
+            "decode": 234.48485220160143,
+            "wall": 197.1672830752997
+          }
+        ],
+        "wall": 197.04221655738993,
+        "worsened_blocks": 6
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 12.998353974407754,
+        "mtp_steps": 0,
+        "output": 3064,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 12.998353974407754,
+            "wall": 12.774450731806255
+          }
+        ],
+        "wall": 12.774450731806255
+      },
+      "wide": {
+        "blocks": 311,
+        "decode": 82.713192568093,
+        "mtp_steps": 1194,
+        "output": 3064,
+        "prompt_accepts": 1618,
+        "prompt_blocks": 114,
+        "prompt_checks": 11414,
+        "rejected_blocks": 110,
+        "replicates": [
+          {
+            "decode": 82.4691837393023,
+            "wall": 77.42715180245791
+          },
+          {
+            "decode": 82.7511151501543,
+            "wall": 77.71323779304386
+          },
+          {
+            "decode": 82.81463981919289,
+            "wall": 77.762724444144
+          },
+          {
+            "decode": 82.81882992797259,
+            "wall": 77.74749790726142
+          }
+        ],
+        "wall": 77.66241033910521
+      }
+    },
+    "controls": {
+      "answer": {
+        "blocks": 80,
+        "decode": 105.54744546412968,
+        "mtp_steps": 417,
+        "output": 434,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 105.06469508900989,
+            "wall": 94.12396953604075
+          },
+          {
+            "decode": 105.54570472355685,
+            "wall": 94.46990025636327
+          },
+          {
+            "decode": 105.60836337975611,
+            "wall": 94.51629357238156
+          },
+          {
+            "decode": 105.97499690685478,
+            "wall": 94.89510934935858
+          }
+        ],
+        "wall": 94.50052824252033
+      },
+      "edit": {
+        "blocks": 52,
+        "decode": 98.07714140170873,
+        "edited_blocks": 7,
+        "extra_accepted": 20,
+        "improved_blocks": 1,
+        "missed_accepts": 653,
+        "mtp_steps": 171,
+        "output": 434,
+        "prompt_accepts": 291,
+        "prompt_blocks": 11,
+        "prompt_checks": 1221,
+        "rejected_blocks": 9,
+        "replicates": [
+          {
+            "decode": 98.13884962550524,
+            "wall": 88.565240807246
+          },
+          {
+            "decode": 97.91122051887173,
+            "wall": 88.33852545527085
+          },
+          {
+            "decode": 97.88217625851705,
+            "wall": 88.37707006163562
+          },
+          {
+            "decode": 98.37794727469168,
+            "wall": 88.72803690650464
+          }
+        ],
+        "wall": 88.50194328001761,
+        "worsened_blocks": 6
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 13.0608626954092,
+        "mtp_steps": 0,
+        "output": 434,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 13.0608626954092,
+            "wall": 12.774463869988722
+          }
+        ],
+        "wall": 12.774463869988722
+      },
+      "wide": {
+        "blocks": 47,
+        "decode": 140.64425473412993,
+        "mtp_steps": 172,
+        "output": 434,
+        "prompt_accepts": 289,
+        "prompt_blocks": 6,
+        "prompt_checks": 586,
+        "rejected_blocks": 3,
+        "replicates": [
+          {
+            "decode": 140.92696653244704,
+            "wall": 121.44601636929775
+          },
+          {
+            "decode": 140.06204032513753,
+            "wall": 121.1835104977387
+          },
+          {
+            "decode": 141.2205878998952,
+            "wall": 122.00395941585967
+          },
+          {
+            "decode": 140.37328661613307,
+            "wall": 121.2320020415335
+          }
+        ],
+        "wall": 121.46550070609666
+      }
+    },
+    "earlier": {
+      "answer": {
+        "blocks": 53,
+        "decode": 124.2300090245558,
+        "mtp_steps": 365,
+        "output": 403,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 123.4894642091941,
+            "wall": 107.84842296367465
+          },
+          {
+            "decode": 123.8860121515044,
+            "wall": 108.27773699410389
+          },
+          {
+            "decode": 124.61934779368552,
+            "wall": 108.72105485600434
+          },
+          {
+            "decode": 124.93581173423651,
+            "wall": 108.97666270717224
+          }
+        ],
+        "wall": 108.45425687787218
+      },
+      "edit": {
+        "blocks": 15,
+        "decode": 272.9541164096281,
+        "edited_blocks": 5,
+        "extra_accepted": 211,
+        "improved_blocks": 5,
+        "missed_accepts": 0,
+        "mtp_steps": 63,
+        "output": 403,
+        "prompt_accepts": 336,
+        "prompt_blocks": 6,
+        "prompt_checks": 370,
+        "rejected_blocks": 1,
+        "replicates": [
+          {
+            "decode": 274.23178620538164,
+            "wall": 206.1422196114694
+          },
+          {
+            "decode": 273.3748314509522,
+            "wall": 206.27986230517195
+          },
+          {
+            "decode": 272.21181420086634,
+            "wall": 205.2293390962112
+          },
+          {
+            "decode": 272.00993559906334,
+            "wall": 205.36162869109577
+          }
+        ],
+        "wall": 205.75222178234063,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 13.07200969737827,
+        "mtp_steps": 0,
+        "output": 403,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 13.07200969737827,
+            "wall": 12.764111568800036
+          }
+        ],
+        "wall": 12.764111568800036
+      },
+      "wide": {
+        "blocks": 42,
+        "decode": 80.46754136629602,
+        "mtp_steps": 175,
+        "output": 403,
+        "prompt_accepts": 209,
+        "prompt_blocks": 18,
+        "prompt_checks": 1494,
+        "rejected_blocks": 18,
+        "replicates": [
+          {
+            "decode": 80.31556071129113,
+            "wall": 73.52785427496535
+          },
+          {
+            "decode": 80.41545586032235,
+            "wall": 73.62888826442051
+          },
+          {
+            "decode": 80.22067062064016,
+            "wall": 73.39976480981444
+          },
+          {
+            "decode": 80.9221128274252,
+            "wall": 74.01060071648028
+          }
+        ],
+        "wall": 73.64107334410772
+      }
+    },
+    "replace": {
+      "answer": {
+        "blocks": 341,
+        "decode": 129.57835339866287,
+        "mtp_steps": 2194,
+        "output": 2630,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 129.39031538913548,
+            "wall": 118.01611120976183
+          },
+          {
+            "decode": 129.63911433044103,
+            "wall": 118.16972494419201
+          },
+          {
+            "decode": 129.53001509470008,
+            "wall": 118.10527960344395
+          },
+          {
+            "decode": 129.7545277670192,
+            "wall": 118.33593047262197
+          }
+        ],
+        "wall": 118.15664586688187
+      },
+      "edit": {
+        "blocks": 78,
+        "decode": 303.95469362350417,
+        "edited_blocks": 26,
+        "extra_accepted": 1899,
+        "improved_blocks": 26,
+        "missed_accepts": 0,
+        "mtp_steps": 330,
+        "output": 2630,
+        "prompt_accepts": 2248,
+        "prompt_blocks": 31,
+        "prompt_checks": 2585,
+        "rejected_blocks": 4,
+        "replicates": [
+          {
+            "decode": 304.43019584310997,
+            "wall": 247.2432249278229
+          },
+          {
+            "decode": 304.0773215649961,
+            "wall": 247.1797858796665
+          },
+          {
+            "decode": 303.6309050179791,
+            "wall": 246.75371647966998
+          },
+          {
+            "decode": 303.68173485647276,
+            "wall": 246.9772924119968
+          }
+        ],
+        "wall": 247.03835639495404,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 12.988116322128146,
+        "mtp_steps": 0,
+        "output": 2630,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 12.988116322128146,
+            "wall": 12.77444856375897
+          }
+        ],
+        "wall": 12.77444856375897
+      },
+      "wide": {
+        "blocks": 264,
+        "decode": 77.4585371440356,
+        "mtp_steps": 1022,
+        "output": 2630,
+        "prompt_accepts": 1329,
+        "prompt_blocks": 108,
+        "prompt_checks": 10828,
+        "rejected_blocks": 107,
+        "replicates": [
+          {
+            "decode": 77.19536820942929,
+            "wall": 73.05742862017487
+          },
+          {
+            "decode": 77.52651916656153,
+            "wall": 73.37011586881367
+          },
+          {
+            "decode": 77.53342892739663,
+            "wall": 73.37217673257246
+          },
+          {
+            "decode": 77.58005173199398,
+            "wall": 73.4027596904439
+          }
+        ],
+        "wall": 73.30034841210306
+      }
+    }
+  },
+  "tasks": {
+    "archive": {
+      "answer": {
+        "blocks": 146,
+        "decode_tok_s": 130.20888656726464,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 1213,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 995,
+        "output": 1152,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "archive",
+        "total_ms": 9372.440501,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 527.7033695,
+        "wall_tok_s": 122.91355702680497,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 24,
+        "decode_tok_s": 362.604340278912,
+        "edited_blocks": 9,
+        "eos": true,
+        "extra_accepted": 924,
+        "improved_blocks": 9,
+        "input": 1213,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 108,
+        "output": 1152,
+        "pooled": {
+          "decode": 362.56821285335036,
+          "wall": 310.96862272676566
+        },
+        "prompt_accepts": 1033,
+        "prompt_blocks": 10,
+        "prompt_checks": 1094,
+        "rejected_blocks": 1,
+        "strict_edit": true,
+        "task": "archive",
+        "total_ms": 3704.124932,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 529.293203,
+        "wall_tok_s": 311.0046289335038,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 12.90802027835649,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 1213,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 1152,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "archive",
+        "total_ms": 90311.989864,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 1140.466835,
+        "wall_tok_s": 12.755781394417134,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 98,
+        "decode_tok_s": 74.86599110012709,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 1213,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 399,
+        "output": 1152,
+        "pooled": {
+          "decode": 74.87858734892417,
+          "wall": 72.44915241339677
+        },
+        "prompt_accepts": 705,
+        "prompt_blocks": 47,
+        "prompt_checks": 5569,
+        "rejected_blocks": 46,
+        "strict_edit": true,
+        "task": "archive",
+        "total_ms": 15904.4844965,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 529.2807515,
+        "wall_tok_s": 72.43240107867145,
+        "worsened_blocks": 0
+      }
+    },
+    "area": {
+      "answer": {
+        "blocks": 43,
+        "decode_tok_s": 129.27071662103646,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 355,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 253,
+        "output": 324,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "area",
+        "total_ms": 2759.21969,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 259.7236945,
+        "wall_tok_s": 117.42450272236206,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 8,
+        "decode_tok_s": 359.50573075543,
+        "edited_blocks": 4,
+        "eos": true,
+        "extra_accepted": 263,
+        "improved_blocks": 4,
+        "input": 355,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 26,
+        "output": 324,
+        "pooled": {
+          "decode": 359.5103174522016,
+          "wall": 279.713549135643
+        },
+        "prompt_accepts": 292,
+        "prompt_blocks": 4,
+        "prompt_checks": 292,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "area",
+        "total_ms": 1157.4429135,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 258.534477,
+        "wall_tok_s": 279.92741259286305,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.036320505637438,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 355,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 324,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "area",
+        "total_ms": 25272.674654,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 495.420093,
+        "wall_tok_s": 12.820170576948385,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 34,
+        "decode_tok_s": 73.44654246488079,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 355,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 142,
+        "output": 324,
+        "pooled": {
+          "decode": 73.42285905098281,
+          "wall": 69.53330221022726
+        },
+        "prompt_accepts": 165,
+        "prompt_blocks": 15,
+        "prompt_checks": 1409,
+        "rejected_blocks": 15,
+        "strict_edit": true,
+        "task": "area",
+        "total_ms": 4658.078879,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 259.8803545,
+        "wall_tok_s": 69.55657222995687,
+        "worsened_blocks": 0
+      }
+    },
+    "digest": {
+      "answer": {
+        "blocks": 39,
+        "decode_tok_s": 74.44766223588294,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 224,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 155,
+        "output": 124,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": null,
+        "task": "digest",
+        "total_ms": 1884.0347205,
+        "trials": 4,
+        "trimmed_edit": null,
+        "ttft_ms": 230.99343,
+        "wall_tok_s": 65.8161968305403,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 40,
+        "decode_tok_s": 60.860678942960064,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 224,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 147,
+        "output": 124,
+        "pooled": {
+          "decode": 60.85158843747842,
+          "wall": 55.00053680967479
+        },
+        "prompt_accepts": 8,
+        "prompt_blocks": 2,
+        "prompt_checks": 190,
+        "rejected_blocks": 2,
+        "strict_edit": null,
+        "task": "digest",
+        "total_ms": 2255.1718015,
+        "trials": 4,
+        "trimmed_edit": null,
+        "ttft_ms": 232.464659,
+        "wall_tok_s": 54.984724408811296,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.086177233214597,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 224,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 124,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": null,
+        "task": "digest",
+        "total_ms": 9797.646548,
+        "trials": 1,
+        "trimmed_edit": null,
+        "ttft_ms": 398.111883,
+        "wall_tok_s": 12.656100563794292,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 40,
+        "decode_tok_s": 60.8530740450999,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 224,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 147,
+        "output": 124,
+        "pooled": {
+          "decode": 60.842340237994165,
+          "wall": 54.94326668390299
+        },
+        "prompt_accepts": 8,
+        "prompt_blocks": 2,
+        "prompt_checks": 190,
+        "rejected_blocks": 2,
+        "strict_edit": null,
+        "task": "digest",
+        "total_ms": 2259.7329005,
+        "trials": 4,
+        "trimmed_edit": null,
+        "ttft_ms": 232.737891,
+        "wall_tok_s": 54.87374192435006,
+        "worsened_blocks": 0
+      }
+    },
+    "ledger": {
+      "answer": {
+        "blocks": 34,
+        "decode_tok_s": 125.95903137671621,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 309,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 238,
+        "output": 259,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "ledger",
+        "total_ms": 2297.6971125,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 248.614147,
+        "wall_tok_s": 112.72155872546494,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 8,
+        "decode_tok_s": 319.36403327593507,
+        "edited_blocks": 4,
+        "eos": true,
+        "extra_accepted": 197,
+        "improved_blocks": 4,
+        "input": 309,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 32,
+        "output": 259,
+        "pooled": {
+          "decode": 319.5917273655358,
+          "wall": 244.83697928421603
+        },
+        "prompt_accepts": 228,
+        "prompt_blocks": 4,
+        "prompt_checks": 228,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "ledger",
+        "total_ms": 1058.4487215,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 249.7078805,
+        "wall_tok_s": 244.69773049841604,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.0385179030706,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 309,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 259,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "ledger",
+        "total_ms": 20261.351961,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 473.470577,
+        "wall_tok_s": 12.782957450151171,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 33,
+        "decode_tok_s": 61.403634115036326,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 309,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 136,
+        "output": 259,
+        "pooled": {
+          "decode": 61.48008826964831,
+          "wall": 58.23907695835477
+        },
+        "prompt_accepts": 109,
+        "prompt_blocks": 15,
+        "prompt_checks": 1345,
+        "rejected_blocks": 15,
+        "strict_edit": true,
+        "task": "ledger",
+        "total_ms": 4450.665715,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 249.905004,
+        "wall_tok_s": 58.19354150258845,
+        "worsened_blocks": 0
+      }
+    },
+    "partial": {
+      "answer": {
+        "blocks": 41,
+        "decode_tok_s": 126.6556987362585,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 363,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 262,
+        "output": 310,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "partial",
+        "total_ms": 2707.416551,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 266.5385805,
+        "wall_tok_s": 114.50029729835984,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 12,
+        "decode_tok_s": 129.50070043983794,
+        "edited_blocks": 7,
+        "eos": true,
+        "extra_accepted": 20,
+        "improved_blocks": 1,
+        "input": 363,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 653,
+        "mtp_steps": 24,
+        "output": 310,
+        "pooled": {
+          "decode": 129.64754824788614,
+          "wall": 117.01099532365133
+        },
+        "prompt_accepts": 283,
+        "prompt_blocks": 9,
+        "prompt_checks": 1031,
+        "rejected_blocks": 7,
+        "strict_edit": true,
+        "task": "partial",
+        "total_ms": 2651.6841055,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 265.382402,
+        "wall_tok_s": 116.9068364353855,
+        "worsened_blocks": 6
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.050813265806383,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 363,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 310,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "partial",
+        "total_ms": 24176.381984,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 499.3548,
+        "wall_tok_s": 12.822431421093484,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 7,
+        "decode_tok_s": 294.23266942992507,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 363,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 25,
+        "output": 310,
+        "pooled": {
+          "decode": 294.2966617011058,
+          "wall": 235.5341118900992
+        },
+        "prompt_accepts": 281,
+        "prompt_blocks": 4,
+        "prompt_checks": 396,
+        "rejected_blocks": 1,
+        "strict_edit": true,
+        "task": "partial",
+        "total_ms": 1316.9539345,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 264.960578,
+        "wall_tok_s": 235.39168066474235,
+        "worsened_blocks": 0
+      }
+    },
+    "passes": {
+      "answer": {
+        "blocks": 34,
+        "decode_tok_s": 130.90566876522402,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 291,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 189,
+        "output": 252,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "passes",
+        "total_ms": 2159.489093,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 241.074108,
+        "wall_tok_s": 116.69426848084572,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 9,
+        "decode_tok_s": 240.81625942310185,
+        "edited_blocks": 3,
+        "eos": true,
+        "extra_accepted": 181,
+        "improved_blocks": 3,
+        "input": 291,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 38,
+        "output": 252,
+        "pooled": {
+          "decode": 240.66995112113148,
+          "wall": 196.2888439410804
+        },
+        "prompt_accepts": 214,
+        "prompt_blocks": 4,
+        "prompt_checks": 332,
+        "rejected_blocks": 1,
+        "strict_edit": true,
+        "task": "passes",
+        "total_ms": 1283.290927,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 240.4997495,
+        "wall_tok_s": 196.3701251976513,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.031819158641763,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 291,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 252,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "passes",
+        "total_ms": 19717.052995,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 456.177003,
+        "wall_tok_s": 12.780814661496526,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 31,
+        "decode_tok_s": 77.70126085514903,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 291,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 108,
+        "output": 252,
+        "pooled": {
+          "decode": 77.56753246182788,
+          "wall": 72.49535127461611
+        },
+        "prompt_accepts": 83,
+        "prompt_blocks": 10,
+        "prompt_checks": 870,
+        "rejected_blocks": 10,
+        "strict_edit": true,
+        "task": "passes",
+        "total_ms": 3469.8053985,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 239.080076,
+        "wall_tok_s": 72.62655136479407,
+        "worsened_blocks": 0
+      }
+    },
+    "rename": {
+      "answer": {
+        "blocks": 19,
+        "decode_tok_s": 121.28877544727044,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 189,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 127,
+        "output": 144,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "rename",
+        "total_ms": 1416.6247835,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 238.002231,
+        "wall_tok_s": 101.6500640658176,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 7,
+        "decode_tok_s": 216.16426306122736,
+        "edited_blocks": 1,
+        "eos": true,
+        "extra_accepted": 14,
+        "improved_blocks": 1,
+        "input": 189,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 31,
+        "output": 144,
+        "pooled": {
+          "decode": 216.06710818643026,
+          "wall": 159.85438353557797
+        },
+        "prompt_accepts": 108,
+        "prompt_blocks": 2,
+        "prompt_checks": 142,
+        "rejected_blocks": 1,
+        "strict_edit": true,
+        "task": "rename",
+        "total_ms": 901.431703,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 238.031407,
+        "wall_tok_s": 159.74587927267518,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.132872730498368,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 189,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 144,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "rename",
+        "total_ms": 11311.546617,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 422.222757,
+        "wall_tok_s": 12.730354643421084,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 9,
+        "decode_tok_s": 181.59554333118325,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 189,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 39,
+        "output": 144,
+        "pooled": {
+          "decode": 181.72687163232587,
+          "wall": 140.44620217808097
+        },
+        "prompt_accepts": 100,
+        "prompt_blocks": 3,
+        "prompt_checks": 149,
+        "rejected_blocks": 3,
+        "strict_edit": true,
+        "task": "rename",
+        "total_ms": 1026.4899085,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 237.5822335,
+        "wall_tok_s": 140.2838925230408,
+        "worsened_blocks": 0
+      }
+    },
+    "rooms": {
+      "answer": {
+        "blocks": 31,
+        "decode_tok_s": 134.08161417154048,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 301,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 208,
+        "output": 242,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "rooms",
+        "total_ms": 2040.381193,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 242.363423,
+        "wall_tok_s": 118.60528847758302,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 8,
+        "decode_tok_s": 321.5597254889633,
+        "edited_blocks": 3,
+        "eos": true,
+        "extra_accepted": 174,
+        "improved_blocks": 3,
+        "input": 301,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 27,
+        "output": 242,
+        "pooled": {
+          "decode": 321.7491809580051,
+          "wall": 243.91524463619183
+        },
+        "prompt_accepts": 212,
+        "prompt_blocks": 4,
+        "prompt_checks": 212,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "rooms",
+        "total_ms": 992.51034,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 242.545452,
+        "wall_tok_s": 243.8261751509813,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.093352565153825,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 301,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 242,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "rooms",
+        "total_ms": 18855.663231,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 449.02182,
+        "wall_tok_s": 12.834340380142951,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 26,
+        "decode_tok_s": 90.80439745636912,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 301,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 75,
+        "output": 242,
+        "pooled": {
+          "decode": 90.88794736750548,
+          "wall": 83.59151869926345
+        },
+        "prompt_accepts": 117,
+        "prompt_blocks": 9,
+        "prompt_checks": 743,
+        "rejected_blocks": 9,
+        "strict_edit": true,
+        "task": "rooms",
+        "total_ms": 2897.2917885,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 242.7875535,
+        "wall_tok_s": 83.52627821628191,
+        "worsened_blocks": 0
+      }
+    },
+    "servers": {
+      "answer": {
+        "blocks": 34,
+        "decode_tok_s": 130.83217025665522,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 313,
+        "max_prompt_width": 0,
+        "method": "answer",
+        "missed_accepts": 0,
+        "mtp_steps": 184,
+        "output": 257,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "servers",
+        "total_ms": 2210.5443175,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 252.4579265,
+        "wall_tok_s": 116.26095797556884,
+        "worsened_blocks": 0
+      },
+      "edit": {
+        "blocks": 14,
+        "decode_tok_s": 197.57418759944,
+        "edited_blocks": 2,
+        "eos": true,
+        "extra_accepted": 146,
+        "improved_blocks": 2,
+        "input": 313,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 68,
+        "output": 257,
+        "pooled": {
+          "decode": 197.60830294233742,
+          "wall": 165.9561817769796
+        },
+        "prompt_accepts": 161,
+        "prompt_blocks": 3,
+        "prompt_checks": 285,
+        "rejected_blocks": 1,
+        "strict_edit": true,
+        "task": "servers",
+        "total_ms": 1549.7504295,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 251.929114,
+        "wall_tok_s": 165.83315294380435,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.018398343655875,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 313,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 257,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "servers",
+        "total_ms": 20149.449018,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 484.485681,
+        "wall_tok_s": 12.754691196291052,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 33,
+        "decode_tok_s": 79.07473421502715,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 313,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 123,
+        "output": 257,
+        "pooled": {
+          "decode": 79.46188886871035,
+          "wall": 73.94140793429479
+        },
+        "prompt_accepts": 50,
+        "prompt_blocks": 9,
+        "prompt_checks": 743,
+        "rejected_blocks": 9,
+        "strict_edit": true,
+        "task": "servers",
+        "total_ms": 3491.67444,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 253.0196865,
+        "wall_tok_s": 73.60365475539581,
+        "worsened_blocks": 0
+      }
+    }
+  }
+}
