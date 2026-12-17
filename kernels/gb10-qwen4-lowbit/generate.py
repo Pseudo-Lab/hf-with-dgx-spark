@@ -161,6 +161,15 @@ def options(api, model, args):
         not args.dflash or args.mtp or type(bits) is not int or bits not in (4, 8)
     ):
         raise ValueError("Packed proposal layers require DFlash2 and 4 or 8 bits")
+    ko_prefix = getattr(args, "draft_ko_prefix", None)
+    if ko_prefix is not None and not (
+        type(ko_prefix) is int
+        and ko_prefix in (8192, 16384, 32768, 65536)
+        and rust
+        and args.mtp in ("auto", "wide")
+        and not args.dflash
+    ):
+        raise ValueError("Use the vocabulary prefix with an adaptive binary MTP draft")
     mtp_bits = getattr(args, "mtp_bits", None)
     if mtp_bits is not None and not (
         rust
@@ -210,6 +219,8 @@ def options(api, model, args):
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
+    if ko_prefix is not None:
+        proposal["ko_prefix"] = ko_prefix
     if mtp_bits is not None:
         proposal["projection_bits"] = tuple(mtp_bits)
     if getattr(args, "wide_suffix", False):
@@ -767,6 +778,12 @@ def main():
         help="Fixed cache allocation. Above 2048, only supported by the stream decoder.",
     )
     parser.add_argument(
+        "--draft-ko-prefix",
+        type=int,
+        choices=(8192, 16384, 32768, 65536),
+        help="Search the prefix, Hangul pieces and extra rows in adaptive binary MTP only",
+    )
+    parser.add_argument(
         "--mtp-bits",
         nargs=2,
         type=int,
@@ -982,6 +999,12 @@ def main():
         parser.error("--rust-draft requires --mtp, --mtp-auto, --mtp-wide or --dflash")
     if args.dflash_bits is not None and not args.dflash:
         parser.error("--dflash-bits requires --dflash DIR")
+    if args.draft_ko_prefix is not None and not (
+        args.mtp in ("auto", "wide") and args.rust_draft and not args.dflash
+    ):
+        parser.error(
+            "--draft-ko-prefix requires --rust-mtp7 or --rust-draft with --mtp-wide or --mtp-auto"
+        )
     if args.mtp_bits and not (args.mtp and args.rust_draft and args.dflash is None):
         parser.error(
             "Use --mtp-bits with --rust-draft and one of --mtp, --mtp-auto or --mtp-wide"
@@ -1135,6 +1158,7 @@ def main():
                     "gate_kv_bytes": getattr(runner, "gate_kv_bytes", 0),
                     "dflash_bits": args.dflash_bits,
                     "mtp_bits": args.mtp_bits,
+                    "draft_ko_prefix": args.draft_ko_prefix,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,
                     "proposal_depth": draft.depth if draft else 0,

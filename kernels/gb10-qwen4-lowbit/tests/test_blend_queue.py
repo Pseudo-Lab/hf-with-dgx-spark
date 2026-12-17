@@ -41,12 +41,14 @@ def test_prompt_and_capture_choices(kernel, monkeypatch, first, second):
     )
     allow = {first, second} != {2, 4}
     assert batch._expert_layout(runner) is allow
-    assert kernel.front._prompt_pair(up, down) is allow
-    assert kernel.front._padded_pair(up, down) is (4 not in (first, second))
-    if first != second and allow and 4 in (first, second):
+    assert kernel.front._padded_pair(up, down) is allow
+    if allow:
         up.fragment_words = False
-        assert not kernel.front._prompt_pair(up, down)
+        assert not kernel.front._padded_pair(up, down)
         up.fragment_words = True
+        down.fragment_words = False
+        assert not kernel.front._padded_pair(up, down)
+        down.fragment_words = True
     runner.text.layers[-1].mlp.experts = SimpleNamespace(
         up=object.__new__(exp.Exponents), down=down
     )
