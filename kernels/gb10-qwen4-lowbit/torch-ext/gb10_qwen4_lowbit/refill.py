@@ -13,7 +13,43 @@ from . import drain, prefill_group
 from .stream import _EOS
 
 
-def run(group, prompts, count, save):
+def _announce(channel, index, tokens):
+    # Bounded values, no callback into the busy decoder. Report when every
+    # (request index, first token ID) in this group is available on the CPU.
+    if channel is not None:
+        for j, t in enumerate(tokens, index):
+            channel.put((j, t))
+    return perf_counter_ns()
+
+
+def _window(group, prompts, start, width, step, recorded, save, channel):
+    """Prepare consecutive private states before assigning any decode slots."""
+    from collections import deque
+
+    runner = group.runner
+    items = prompts[start : start + width]
+    lengths = [p.size(1) for p in items]
+    ready = deque()
+    for a, b in prefill_group.spans(lengths, group.prefill_group):
+        begin = perf_counter_ns()
+        if b == a + 1:
+            rows = [runner._prefill(items[a])]
+        else:
+            rows = prefill_group.packed(runner, items[a:b])
+        picks = [runner._pick(row.logits, False, None) for row in rows]
+        tokens = torch.cat(picks).flatten().tolist()
+        now = _announce(channel, start + a, tokens)
+        for i, (row, first, token) in enumerate(
+            zip(rows, picks, tokens, strict=True), start + a
+        ):
+            if save:
+                recorded[i].append(row.logits.clone())
+            ready.append((i, row.cache, first, token, begin, now, step))
+        del rows, row
+    return ready
+
+
+def run(group, prompts, count, save, *, prefill_ahead=0, first_tokens=None):
     root = group
     transitions = []
     runner = group.runner
@@ -24,10 +60,13 @@ def run(group, prompts, count, save):
     next_id = 0
     step = 0
     idle_cache = None
+    ready = None
 
     def commit(slot, token, when):
         index = owners[slot]
         ids[index].append(token)
+        if (first_tokens is not None or prefill_ahead) and len(ids[index]) == 2:
+            events[index]["second_ns"] = when
         if token in _EOS or len(ids[index]) == count:
             events[index].update(last_ns=when, last_step=step)
             owners[slot] = None
@@ -38,6 +77,42 @@ def run(group, prompts, count, save):
         free = [j for j, key in enumerate(owners) if key is None]
         while next_id < len(prompts) and free:
             batch = free[: len(prompts) - next_id]
+            if prefill_ahead:
+                for j in batch:
+                    if not ready:
+                        ready = _window(
+                            group,
+                            prompts,
+                            next_id,
+                            prefill_ahead,
+                            step,
+                            recorded,
+                            save,
+                            first_tokens,
+                        )
+                    i, cache, first, t, begin_ns, first_ns, prepared_step = (
+                        ready.popleft()
+                    )
+                    if i != next_id:
+                        raise RuntimeError("Unexpected prompt order")
+                    events.append(
+                        {
+                            "slot": j,
+                            "start_ns": begin_ns,
+                            "first_ns": first_ns,
+                            "prepared_step": prepared_step,
+                            "admit_ns": perf_counter_ns(),
+                            "first_step": step,
+                        }
+                    )
+                    group.slots[j]._load(cache, prompts[i].size(1))
+                    group.tokens[j : j + 1].copy_(first)
+                    del cache, first
+                    owners[j] = i
+                    next_id += 1
+                    commit(j, t, first_ns)
+                free = [j for j, key in enumerate(owners) if key is None]
+                continue
             picks = []
 
             def begin(slot, step=step):
@@ -58,7 +133,7 @@ def run(group, prompts, count, save):
                 next_id += 1
                 del logits
             tokens = torch.cat(picks).flatten().tolist()
-            when = perf_counter_ns()
+            when = _announce(first_tokens, next_id - len(tokens), tokens)
             for j, t in zip(batch, tokens, strict=True):
                 events[owners[j]]["first_ns"] = when
                 commit(j, t, when)

@@ -2,7 +2,9 @@
 
 import argparse
 import importlib
+from contextlib import contextmanager
 from pathlib import Path
+from queue import SimpleQueue
 
 import torch
 
@@ -81,24 +83,37 @@ def prefill(api, worker, work):
     return rows
 
 
-def timed(worker, work, indices, limit):
+def timed(worker, work, indices, limit, *, ahead=None):
     prompts = [work[i].input_ids for i in indices]
     trace = []
+    options = {}
+    if ahead is not None:
+        channel = SimpleQueue()
+        options = {"prefill_ahead": ahead, "first_tokens": channel}
     worker._mask_trace = trace
     try:
         start = r.clock()
-        outputs, _ = worker.generate_queue(prompts, limit)
+        outputs, _ = worker.generate_queue(prompts, limit, **options)
         end = r.clock()
     finally:
         worker._mask_trace = None
     items = []
+    if ahead is not None:
+        ev.check(
+            channel.qsize() == len(indices)
+            and [channel.get_nowait() for _ in indices]
+            == [(j, ids[0]) for j, ids in enumerate(outputs)],
+            "Wrong first-token delivery",
+        )
     for i, ids, event in zip(indices, outputs, worker.events, strict=True):
         item = dict(event)
-        for field in ("start_ns", "first_ns", "last_ns"):
-            item[field] -= start
+        for field in ("start_ns", "first_ns", "last_ns", "second_ns", "admit_ns"):
+            if field in item:
+                item[field] -= start
         item.update(position=i, tokens=len(ids), output_sha256=accuracy.digest(ids))
         items.append(item)
     return {
+        **({"delivered": len(items)} if ahead is not None else {}),
         "limit": limit,
         "items": items,
         "total_ns": end - start,
@@ -109,8 +124,8 @@ def timed(worker, work, indices, limit):
     }
 
 
-@torch.inference_mode()
-def run(a):
+@contextmanager
+def prepared(a, *, extra=frozenset()):
     r.setup()
     dest = a.folder / (a.profile + ".json")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -122,11 +137,10 @@ def run(a):
     path = a.private / (a.profile + ".safetensors")
     ev.check(study.file_hash(path) == sha, "Changed packed weights")
     tok, work = many_run.inputs(a.root, answers, range(450))
-    labels = answers["results"]
     d = r.environment(
         [
             retrieval_check.source(n)
-            for n in sorted(check.sources(a.profile, shared=a.shared))
+            for n in sorted(check.sources(a.profile, shared=a.shared) | extra)
         ]
     )
     d.update(
@@ -191,6 +205,22 @@ def run(a):
             setup_ns=r.clock() - start,
         )
         print("ready", a.profile, d["tiers"], flush=True)
+        yield dest, d, refs, worker, work, api
+    if mixed:
+        import h16_run
+
+        w3 = importlib.import_module(api.__name__ + ".w3")
+        d["restored"] = h16_run.matrix_digests(
+            h16_run.matrices(model),
+            lambda w: (api.microscale if w.bits == 4 else w3).audit_weights(w),
+        )
+        study.equal(d["restored"], answers["restored"], "Restored weights after queues")
+
+
+@torch.inference_mode()
+def run(a):
+    with prepared(a) as (dest, d, refs, worker, work, api):
+        labels = refs[2]["results"]
         d["waves"] = prefill(api, worker, work)
         worker.set_prefill_group(check.GROUP)
         d["checked_moves"] = {}
@@ -215,15 +245,6 @@ def run(a):
                 )
             d["runs"].append(segments)
         d["peak"] = torch.cuda.max_memory_allocated()
-    if mixed:
-        import h16_run
-
-        w3 = importlib.import_module(api.__name__ + ".w3")
-        d["restored"] = h16_run.matrix_digests(
-            h16_run.matrices(model),
-            lambda w: (api.microscale if w.bits == 4 else w3).audit_weights(w),
-        )
-        study.equal(d["restored"], answers["restored"], "Restored weights after queues")
     d["verified"] = ev.fingerprint(d)
     r.save(dest.with_suffix(".pending"), d)
     print(check.audit(d, refs, a.profile, a.git, shared=a.shared), flush=True)

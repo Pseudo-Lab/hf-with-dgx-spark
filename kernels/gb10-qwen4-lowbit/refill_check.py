@@ -75,7 +75,7 @@ def masks(schedule, steps):
 
 
 def audit_segment(
-    segment, labels, indices, limit, width, refill, *, skip=False, replays=None
+    segment, labels, indices, limit, width, refill, *, skip=False, replays=None, ahead=0
 ):
     reference = [labels[i] for i in indices]
     schedule, steps = plan(width, refill, [x["length"] for x in reference])
@@ -100,6 +100,7 @@ def audit_segment(
         "Wrong live expert mask",
     )
     last_by_slot = [0] * width
+    prev_admission = 0
     previous = previous_first = 0
     groups = {}
     for j, (row, i, gold, event) in enumerate(
@@ -107,6 +108,19 @@ def audit_segment(
     ):
         slot, first, last = event
         begin, one, end = (row[k] for k in ("start_ns", "first_ns", "last_ns"))
+        admitted = begin
+        if ahead:
+            admitted = row["admit_ns"]
+            ev.check(
+                type(admitted) is int
+                and type(row["prepared_step"]) is int
+                and row["prepared_step"] == schedule[j - j % ahead][1]
+                and one <= admitted <= segment["total_ns"]
+                and prev_admission <= admitted
+                and (first == last or admitted <= end),
+                "Wrong preparation or decode admission order",
+            )
+            prev_admission = admitted
         ev.check(
             all(
                 type(row[k]) is int
@@ -125,7 +139,8 @@ def audit_segment(
             and row["position"] == i
             and row["tokens"] == gold["length"] <= limit
             and row["output_sha256"] == gold["output_sha256"]
-            and last_by_slot[slot] <= begin <= one <= end <= segment["total_ns"]
+            and last_by_slot[slot] <= admitted
+            and begin <= one <= end <= segment["total_ns"]
             and previous <= begin
             and previous_first <= one
             and (first == last) == (one == end),
@@ -136,7 +151,7 @@ def audit_segment(
                 groups.setdefault(j // width, (begin, one)) == (begin, one),
                 "Different static group arrival",
             )
-        last_by_slot[slot] = end
+        last_by_slot[slot] = max(admitted, end)
         previous = begin
         previous_first = one
 

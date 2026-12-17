@@ -413,6 +413,13 @@ def grouped_conditions(args):
         not getattr(args, "refill", False) or not 17 <= args.batch_size <= 64
     ):
         raise ValueError("Use --compact-tail with --refill and 17..64 slots")
+    ahead = getattr(args, "prefill_ahead", 0)
+    if (
+        type(ahead) is not int
+        or not 0 <= ahead <= 256
+        or (ahead and not getattr(args, "refill", False))
+    ):
+        raise ValueError("Use --prefill-ahead 1..256 with --refill")
     if getattr(args, "prefill_group", 1) > 1 and (
         args.batch_size < 2
         or not (getattr(args, "rust_experts", False) or _packed_request(args))
@@ -493,7 +500,25 @@ def queue_records(width, sources, outputs, events, steps, start, end):
             and (len(ids) == 1) == (first == last)
         ):
             raise RuntimeError("Inconsistent slot or clock")
+        details = {}
+        if "admit_ns" in event:
+            assigned = event["admit_ns"]
+            if not (
+                first <= assigned <= end
+                and 0 <= event["prepared_step"] <= event["first_step"]
+                and (len(ids) == 1 or assigned <= event["second_ns"] <= last)
+            ):
+                raise RuntimeError("Unexpected prefill window timing")
+            details.update(
+                prefill_start_seconds=(admission - start) / 1e9,
+                decode_admission_seconds=(assigned - start) / 1e9,
+                prepared_step=event["prepared_step"],
+                second_token_seconds=(event["second_ns"] - start) / 1e9
+                if len(ids) > 1
+                else None,
+            )
         yield {
+            **details,
             "refill": True,
             "batch_index": 0,
             "request_index": i,
@@ -542,7 +567,9 @@ def _groups(runner, inputs, args):
         worker = prepare(args.batch_size)
         torch.cuda.synchronize()
         start = perf_counter_ns()
-        outputs, _ = worker.generate_queue(inputs, args.max_new_tokens)
+        ahead = getattr(args, "prefill_ahead", 0)
+        options = {"prefill_ahead": ahead} if ahead else {}
+        outputs, _ = worker.generate_queue(inputs, args.max_new_tokens, **options)
         torch.cuda.synchronize()
         end = perf_counter_ns()
         for row in queue_records(
@@ -554,6 +581,8 @@ def _groups(runner, inputs, args):
             start,
             end,
         ):
+            if ahead:
+                row["prefill_ahead"] = ahead
             if getattr(args, "compact_tail", False):
                 row["compact_tail"] = True
                 row["width_changes"] = [change[:3] for change in worker.transitions]
@@ -750,6 +779,13 @@ def main():
         "--compact-tail",
         action="store_true",
         help="Use smaller CUDA graphs after the final admission in a 17..64-slot refill queue.",
+    )
+    parser.add_argument(
+        "--prefill-ahead",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Prepare N prompts at a time before slot assignment (1..256, requires --refill). Keeps up to N independent extra prompt caches. Disabled by default.",
     )
     parser.add_argument(
         "--refill",

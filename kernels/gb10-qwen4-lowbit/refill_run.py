@@ -18,7 +18,7 @@ import summarize
 import wiki_trace
 
 
-def proof(worker, work, labels, step, refill, *, checked_moves=None):
+def proof(worker, work, labels, step, refill, *, checked_moves=None, ahead=0):
     """Forward order only. Discard every score before the ID-only calls."""
     rows = []
     buffer = torch.empty(64 * 2**20, dtype=torch.uint8, device="cpu")
@@ -29,7 +29,8 @@ def proof(worker, work, labels, step, refill, *, checked_moves=None):
         for j in range(0, len(indices), size):
             part = indices[j : j + size]
             xs = [work[i].input_ids for i in part]
-            ids, mats = run(xs, limit, output_logits=True)
+            options = {"prefill_ahead": ahead} if ahead else {}
+            ids, mats = run(xs, limit, output_logits=True, **options)
             if checked_moves is not None:
                 checked_moves[name] = worker.transitions
             expected = base.natural_case(part, labels)
