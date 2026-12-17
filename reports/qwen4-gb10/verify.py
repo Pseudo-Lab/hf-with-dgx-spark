@@ -290,6 +290,8 @@ CHECKS = (
     (LOWBIT, "int8_panel_check.py", "--git", "--compact-jobs"),
     (LOWBIT, "compact_mtp_check.py", "--git", "--large-prefix"),
     (LOWBIT, "compact_timing.py", None, "--large-prefix"),
+    (LOWBIT, "byte_scan.py", None),
+    (LOWBIT, "byte_attention_check.py", "--git"),
 )
 
 

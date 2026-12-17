@@ -1,0 +1,306 @@
+{
+  "2048-1": {
+    "lane_us": 119.38079992930095,
+    "signed_us": 118.6181346575419,
+    "projections": 10,
+    "raw": {
+      "name": "byte_raw1_2048_1_8",
+      "width": 1,
+      "pack": 1,
+      "warps": 8,
+      "us": 110.61546405156453
+    },
+    "vector": {
+      "name": "byte_vec1_2048_1_8",
+      "width": 1,
+      "pack": 1,
+      "warps": 8,
+      "us": 110.71413358052573
+    }
+  },
+  "2048-2": {
+    "lane_us": 111.38453483581543,
+    "signed_us": 116.01333220799765,
+    "projections": 18,
+    "raw": {
+      "name": "byte_raw1_2048_2_4",
+      "width": 2,
+      "pack": 1,
+      "warps": 4,
+      "us": 111.67200009028116
+    },
+    "vector": {
+      "name": "byte_vec2_2048_2_4",
+      "width": 2,
+      "pack": 2,
+      "warps": 4,
+      "us": 110.73706944783528
+    }
+  },
+  "2048-3": {
+    "lane_us": 112.39786942799887,
+    "signed_us": 120.74560324350992,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw1_2048_3_2",
+      "width": 3,
+      "pack": 1,
+      "warps": 2,
+      "us": 113.44586610794067
+    },
+    "vector": {
+      "name": "byte_vec2_2048_4_1",
+      "width": 4,
+      "pack": 2,
+      "warps": 1,
+      "us": 112.31946547826132
+    }
+  },
+  "2048-4": {
+    "lane_us": 112.89973258972168,
+    "signed_us": 113.92532984415689,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw2_2048_4_4",
+      "width": 4,
+      "pack": 2,
+      "warps": 4,
+      "us": 114.3882671991984
+    },
+    "vector": {
+      "name": "byte_vec2_2048_4_1",
+      "width": 4,
+      "pack": 2,
+      "warps": 1,
+      "us": 111.27839883168538
+    }
+  },
+  "2048-5": {
+    "lane_us": 122.57386843363443,
+    "signed_us": 121.2661306063334,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw2_2048_6_4",
+      "width": 6,
+      "pack": 2,
+      "warps": 4,
+      "us": 116.97973410288493
+    },
+    "vector": {
+      "name": "byte_vec8_2048_6_8",
+      "width": 6,
+      "pack": 8,
+      "warps": 8,
+      "us": 112.88053194681802
+    }
+  },
+  "2048-6": {
+    "lane_us": 116.21546347935995,
+    "signed_us": 124.4047999382019,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw2_2048_6_2",
+      "width": 6,
+      "pack": 2,
+      "warps": 2,
+      "us": 117.30720202128092
+    },
+    "vector": {
+      "name": "byte_vec8_2048_6_8",
+      "width": 6,
+      "pack": 8,
+      "warps": 8,
+      "us": 112.93280124664307
+    }
+  },
+  "2048-7": {
+    "lane_us": 121.11573616663614,
+    "signed_us": 114.14506832758585,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw8_2048_8_2",
+      "width": 8,
+      "pack": 8,
+      "warps": 2,
+      "us": 120.98986705144247
+    },
+    "vector": {
+      "name": "byte_vec8_2048_8_1",
+      "width": 8,
+      "pack": 8,
+      "warps": 1,
+      "us": 115.83040157953897
+    }
+  },
+  "2048-8": {
+    "lane_us": 123.65386883417764,
+    "signed_us": 113.75679969787598,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw2_2048_8_4",
+      "width": 8,
+      "pack": 2,
+      "warps": 4,
+      "us": 119.96480226516724
+    },
+    "vector": {
+      "name": "byte_vec8_2048_8_1",
+      "width": 8,
+      "pack": 8,
+      "warps": 1,
+      "us": 113.18506797154744
+    }
+  },
+  "4096-1": {
+    "lane_us": 38.42960000038147,
+    "signed_us": 37.7935990691185,
+    "projections": 10,
+    "raw": {
+      "name": "byte_raw1_4096_1_4",
+      "width": 1,
+      "pack": 1,
+      "warps": 4,
+      "us": 42.40039885044098
+    },
+    "vector": {
+      "name": "byte_vec1_4096_1_8",
+      "width": 1,
+      "pack": 1,
+      "warps": 8,
+      "us": 45.356398820877075
+    }
+  },
+  "4096-2": {
+    "lane_us": 38.892000913619995,
+    "signed_us": 38.91719877719879,
+    "projections": 18,
+    "raw": {
+      "name": "byte_raw2_4096_2_1",
+      "width": 2,
+      "pack": 2,
+      "warps": 1,
+      "us": 40.00079929828644
+    },
+    "vector": {
+      "name": "byte_vec2_4096_2_2",
+      "width": 2,
+      "pack": 2,
+      "warps": 2,
+      "us": 40.34840017557144
+    }
+  },
+  "4096-3": {
+    "lane_us": 47.85360097885132,
+    "signed_us": 41.88200086355209,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw8_4096_4_4",
+      "width": 4,
+      "pack": 8,
+      "warps": 4,
+      "us": 42.9203987121582
+    },
+    "vector": {
+      "name": "byte_vec2_4096_4_4",
+      "width": 4,
+      "pack": 2,
+      "warps": 4,
+      "us": 41.79559946060181
+    }
+  },
+  "4096-4": {
+    "lane_us": 42.17959940433502,
+    "signed_us": 41.41560047864914,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw8_4096_4_4",
+      "width": 4,
+      "pack": 8,
+      "warps": 4,
+      "us": 42.81719923019409
+    },
+    "vector": {
+      "name": "byte_vec2_4096_4_2",
+      "width": 4,
+      "pack": 2,
+      "warps": 2,
+      "us": 41.24599993228912
+    }
+  },
+  "4096-5": {
+    "lane_us": 43.48919987678528,
+    "signed_us": 42.91599988937378,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw8_4096_6_1",
+      "width": 6,
+      "pack": 8,
+      "warps": 1,
+      "us": 46.42319977283478
+    },
+    "vector": {
+      "name": "byte_vec8_4096_6_8",
+      "width": 6,
+      "pack": 8,
+      "warps": 8,
+      "us": 42.687200009822845
+    }
+  },
+  "4096-6": {
+    "lane_us": 43.93240064382553,
+    "signed_us": 42.911599576473236,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw2_4096_6_4",
+      "width": 6,
+      "pack": 2,
+      "warps": 4,
+      "us": 46.167999505996704
+    },
+    "vector": {
+      "name": "byte_vec2_4096_6_4",
+      "width": 6,
+      "pack": 2,
+      "warps": 4,
+      "us": 42.38760024309158
+    }
+  },
+  "4096-7": {
+    "lane_us": 48.503200709819794,
+    "signed_us": 43.66279989480972,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw8_4096_8_8",
+      "width": 8,
+      "pack": 8,
+      "warps": 8,
+      "us": 47.40400016307831
+    },
+    "vector": {
+      "name": "byte_vec8_4096_8_2",
+      "width": 8,
+      "pack": 8,
+      "warps": 2,
+      "us": 43.55520009994507
+    }
+  },
+  "4096-8": {
+    "lane_us": 47.86120057106018,
+    "signed_us": 42.95959919691086,
+    "projections": 26,
+    "raw": {
+      "name": "byte_raw8_4096_8_8",
+      "width": 8,
+      "pack": 8,
+      "warps": 8,
+      "us": 46.48360013961792
+    },
+    "vector": {
+      "name": "byte_vec8_4096_8_1",
+      "width": 8,
+      "pack": 8,
+      "warps": 1,
+      "us": 42.88240075111389
+    }
+  }
+}

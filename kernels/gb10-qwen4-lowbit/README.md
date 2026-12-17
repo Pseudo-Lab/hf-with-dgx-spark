@@ -193,6 +193,15 @@ python -BES verify_channel4.py ../../.local/private/smaller.jsonl --cached --dra
 
 같은 `opts`에 `--draft-ko-prefix 65536`을 추가하면 [D의 72,480행](../../reports/qwen4-gb10/draft-vocab.md#추가-비교에서-72480행을-쓴-결과)을 사용합니다. 한국어 토큰 등을 추가로 남겨 실제 행 수가 옵션 값보다 큽니다. 이 설정은 위 두 문장용 검사기와 별도로 `compact_mtp_check.py --large-prefix`로 450문항을 검산했습니다.
 
+### INT8 어텐션 사본을 생략하기
+
+한 요청에 한해 `--rust-byte-attn`은 기존 INT8 가중치에서 직접 투영합니다. 위 `--rust-int8-mtp7`에 `--rust-int8`이 포함되므로 두 옵션은 함께 사용할 수 없습니다. 다음은 같은 캐시와 입력을 쓰는 [메모리 절약 경로 C](../../reports/qwen4-gb10/byte-attention.md)입니다. 1,107,558,400바이트 사본이 사라지고 Channel4 전체 디코딩은 B 대비 2.10% 느렸습니다.
+
+```bash
+python generate.py "$CKPT" --cached "$cache" --mtp-wide --rust-draft --mtp-bits 8 4 \
+  --retain-prefill --rust-byte-attn --rust-delta --rust-ple --max-new-tokens 64 --jsonl "${prompts[@]}"
+```
+
 ## 전체 실험 재현
 
 각자 다른 기록 디렉터리를 만듭니다. 아래는 두 번째 장비의 예입니다. 한 장비에 한 프로세스만 실행합니다. 원본 체크포인트 이외에 약 41GB의 임시 n-gram 파일과 참조 점수를 둘 공간이 필요합니다. `--cache`를 쓰면 프로필마다 변환 파일만큼 공간을 더 사용합니다.
