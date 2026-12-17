@@ -734,6 +734,7 @@ def signed_cases(low, context, index):
             mod.project(b, x, out)
 
 
+@torch.inference_mode()
 def delta_cases(low, context, index):
     mod = importlib.import_module(low.__name__ + ".delta")
     binding = (*low.front._functions(context, index), low.front._launch)
