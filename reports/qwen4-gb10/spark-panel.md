@@ -8,6 +8,8 @@
 
 ![동시 요청 한 개와 여덟 개의 코드 작성 속도, 실제 범위와 품질을 나란히 놓은 16개 제출 기록](gb10-01/spark-panel/speed.svg)
 
+[Flux의 제출 설명](https://github.com/Enntity/sparkmodelbench/blob/839c139320598b365c2b540d5b9be23ae1c181df/leaderboard/runs/qwen4-35b-a3b-theapathy-flux-v133/entry.json)에 따르면 [NVFP4 체크포인트](https://huggingface.co/JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid)를 읽은 뒤 프리필과 문서 확률 평가에는 NVFP4 전문가를, 디코딩과 초안 검증에는 별도 3.25비트 QTIP 전문가를 쓴다. 이 경로의 NLL은 실제 생성 단계에서 사용한 QTIP 모델의 점수로 해석할 수 없다. [같은 문서에서 각 가중치를 고정한 실험](spark-fidelity.md)은 이 문제를 구분한다.
+
 ## 같은 조건으로 읽을 수 있는 범위
 
 [Enntity의 SparkModelBench](https://github.com/Enntity/sparkmodelbench/tree/839c139320598b365c2b540d5b9be23ae1c181df)에서 2026년 12월 4~17일의 Qwen4-35B-A3B 기록을 전부 가져왔다. Alex Ellis와 OpenFaaS가 공개한 [RigMark](https://github.com/alexellis/rigmark/tree/946394fa53db83a6865f6e3ae56594e1c299fb2a)와 [RigMark Quality](https://github.com/Enntity/rigmark-quality/tree/452be9d2a9bb19c1085b8048991f6263df9f1b5f)를 사용한다. SparkModelBench의 커밋은 여러 개다. 같은 조건을 골라내기 위해 [프로토콜](https://github.com/Enntity/sparkmodelbench/blob/839c139320598b365c2b540d5b9be23ae1c181df/protocol.json)과 RigMark 커밋을 대조했다. 이 표는 공개한 수치의 재검산이다. 제삼자의 서버에서 나온 응답을 우리 장비에서 다시 생성하거나 코드 과제를 다시 채점하지 않았다.
