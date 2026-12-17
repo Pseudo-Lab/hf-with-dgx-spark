@@ -61,6 +61,7 @@ def _functions(context, device):
             "test_bf12",
             "attend_tail",
             "attend_prefetch",
+            "attend_sparse",
             "fused_delta_prepare",
             "equations",
             "solve",

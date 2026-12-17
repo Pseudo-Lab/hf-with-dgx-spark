@@ -172,6 +172,10 @@ def options(api, model, args):
         raise ValueError(
             "Fused DeltaNet preparation needs a single accelerated request"
         )
+    if getattr(args, "sparse_values", False) and not getattr(
+        args, "pipelined_qsa", False
+    ):
+        raise ValueError("--sparse-values requires --pipelined-qsa")
     if getattr(args, "pipelined_qsa", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -1038,6 +1042,11 @@ def main():
         help="Fuse Gated DeltaNet normalization, projections and triangular solves for one prompt of 256 to 32768 tokens",
     )
     parser.add_argument(
+        "--sparse-values",
+        action="store_true",
+        help="With --pipelined-qsa skip empty value panels and fully masked interior tiles",
+    )
+    parser.add_argument(
         "--pipelined-qsa",
         action="store_true",
         help="Try pipelined Rust attention on a single prompt of 2049 to 32768 tokens",
@@ -1324,7 +1333,9 @@ def main():
         attn.rust_window() if args.rust_window else nullcontext() as windows,
         attn.rust_scan() if args.rust_scan else nullcontext(),
         attn.fused_delta_prepare() if args.fused_delta_prepare else nullcontext(),
-        attn.pipelined_qsa() if args.pipelined_qsa else nullcontext(),
+        attn.pipelined_qsa(skip_empty=args.sparse_values)
+        if args.pipelined_qsa
+        else nullcontext(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
         for size in dict.fromkeys(args.prefill_graph):
@@ -1463,6 +1474,8 @@ def main():
                     row["fused_delta_prepare_requested"] = True
                 if args.pipelined_qsa:
                     row["pipelined_qsa_requested"] = True
+                if args.sparse_values:
+                    row["sparse_values_requested"] = True
                 if args.fused_residual:
                     row["fused_residual_requested"] = True
                 if args.rust_window:

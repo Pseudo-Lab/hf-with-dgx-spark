@@ -154,6 +154,9 @@ def test_prefix_outputs(kernel, gb10, n, case):
     with kernel.pipelined_qsa() as hits:
         _same(p.attend(q, k, v, selection), ref)
     assert hits == {"attend_prefetch": 1}
+    with kernel.pipelined_qsa(skip_empty=True) as hits:
+        _same(p.attend(q, k, v, selection), ref)
+    assert hits == {"attend_sparse": 1}
     _same(got, base.prefill(q, k, v, selection))
     with p.observe(attention=False) as calls:
         assert p.attend(q, k, v, selection) is None
@@ -298,3 +301,53 @@ def test_owned_prompt_capture_keeps_other_guards(kernel, monkeypatch):
         assert p._get("solve", x) is None
         assert p._get("attend", x) is None
     assert p._get("equations", x) is None
+
+
+def test_sparse_scope(kernel, monkeypatch):
+    p = _mod(kernel, "prompt")
+    x = torch.zeros((), device="cpu")
+    with pytest.raises(TypeError), kernel.pipelined_qsa(skip_empty=1):
+        pass
+    monkeypatch.setattr(p, "qualified", lambda name, device: True)
+    fns = {"attend_prefetch": 2}
+    monkeypatch.setattr(p.membership, "_loaded", lambda _: fns)
+    with kernel.pipelined_qsa() as old:
+        with kernel.pipelined_qsa(skip_empty=True) as new:
+            assert p._full(1, x) == 1
+            fns["attend_sparse"] = 3
+            assert p._full(1, x) == 3
+        assert p._full(1, x) == 2
+    assert new == {"attend_sparse": 1} and old == {"attend_prefetch": 1}
+    assert p._full(1, x) == 1
+
+
+@pytest.mark.parametrize("n", [2049, 2176, 2271, 3072, 4096, 8191])
+@pytest.mark.parametrize("variant", ["one", "tiny", "only_last", "runs"])
+@torch.inference_mode()
+def test_sparse_panels(kernel, gb10, n, variant):
+    p = _mod(kernel, "prompt")
+    passage = _mod(kernel, "passage")
+    q, k, v, bits = _inputs(n, "normal")
+    if variant == "one":
+        # One selected row among 32 must retain the corresponding value panel.
+        bits.zero_()
+        bits[:, 0] = 1
+        for i in range(4):
+            bits[31 - i :: 32, 1 + i :: 4] = 1 << (i * 8)
+    elif variant == "only_last":
+        bits.zero_()
+        bits[:, -1] = 1
+    else:
+        bits[:, 1::4] = 0
+        bits[:, 2::4] = 0
+        bits[:, 3::4] &= 0x00FF00FF
+        bits[::31].zero_()
+        if variant == "tiny":
+            v[..., ::2] *= 2.0**-132
+            v[..., 1::2] *= 2.0**-126
+    mask = p.membership.Membership(bits)
+    assert passage.eligible(q, k, v, mask)
+    ref = passage.prefill(q, k, v, mask)
+    with kernel.pipelined_qsa(skip_empty=True) as calls:
+        _same(p.attend(q, k, v, mask), ref)
+    assert calls == {"attend_sparse": 1}

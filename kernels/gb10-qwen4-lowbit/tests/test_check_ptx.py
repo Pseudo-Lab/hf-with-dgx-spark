@@ -4,9 +4,8 @@ import base64
 import hashlib
 import json
 
-import pytest
-
 import check_ptx as audit
+import pytest
 
 HEADER = ".version 9.0\n.target sm_121\n.address_size 64\n"
 ENTRY = ".visible .entry test(\n .param .u64 .ptr .align 1 test_param_0\n) { ret; }\n"
@@ -74,6 +73,19 @@ def test_prefetch_instructions(op):
     audit.prefetch_ptx(text)
     with pytest.raises(ValueError, match="attend_prefetch"):
         audit.prefetch_ptx(text.replace(op, "nop"))
+
+
+@pytest.mark.parametrize(
+    "op", ["mma.sync", "bar.sync", "add.rn.f32", "vote.sync.ballot.b32", "ld.shared.v4"]
+)
+def test_empty_value_panels(op):
+    path = audit.BASE / audit.ATTENTION / "torch-ext/gb10_qwen4_attention/device.ptx"
+    text = path.read_text()
+    begin = text.index(".visible .entry attend_sparse(")
+    end = text.index("\n}", begin)
+    revised = text[:begin] + text[begin:end].replace(op, "nop", 1) + text[end:]
+    with pytest.raises(ValueError, match="attend_sparse"):
+        audit.prefetch_ptx(revised)
 
 
 @pytest.mark.parametrize(
