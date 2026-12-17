@@ -7,7 +7,7 @@ prefix has a rollback graph that restores its exact live state.
 
 import torch
 
-from . import hyper, lexical, moe, pairs, small
+from . import hyper, lexical, moe, pairs, signed, small
 from .checks import _CAPTURING
 from .qkv import Projection, joint
 
@@ -58,6 +58,12 @@ def _linear(op, x, binding=None):
     return pairs.project(binding, x, op.packed)
 
 
+def _attention(runner, op, x):
+    if runner.rust_int8 and signed.supports(x):
+        return signed.project(runner.front, x, runner.signed[op.packed])
+    return _linear(op, x, runner.front)
+
+
 def _indexed(runner, op, i, y, positions, undo, *, projected=None):
     prefix = runner.prefixes[i]
     angles, offsets, groups = positions
@@ -75,7 +81,7 @@ def _indexed(runner, op, i, y, positions, undo, *, projected=None):
                 (prefix.tail, tails[j : j + 1]),
             ]
         )
-    return _linear(op.o_proj, z, runner.front)
+    return _attention(runner, op.o_proj, z)
 
 
 def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None):
@@ -85,6 +91,13 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None)
         initial = cache.get_recurrent_state(i)
     if projected is not None:
         qkv, z = projected
+    elif runner.rust_int8 and signed.supports(y):
+        qkv, z = signed.project(
+            runner.front,
+            y,
+            runner.signed[op.in_proj_qkv.packed],
+            runner.signed[op.in_proj_z.packed],
+        )
     elif type(op.in_proj_z.packed) is Projection:
         qkv, z = joint(y, op.in_proj_qkv.packed, op.in_proj_z.packed)
     else:
@@ -117,7 +130,7 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None)
             changes.extend([(history, old_history), (initial, state)])
     cache.layers[i].cumulative_length_linear.add_(y.size(0))
     normalized = op.norm(values.view(-1, 128), z.view(-1, 128))
-    return _linear(op.out_proj, normalized.view(y.size(0), 1, 4096), runner.front)
+    return _attention(runner, op.out_proj, normalized.view(y.size(0), 1, 4096))
 
 
 def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer=False):

@@ -9,13 +9,13 @@ import torch
 from transformers import AutoTokenizer
 
 import accelerated
-import accuracy
 import answer_trace
 import evidence as ev
 import h16_check as check
 import record as r
 import retrieval_check
 import study
+import wiki_trace
 
 
 def matrices(model):
@@ -26,15 +26,19 @@ def matrices(model):
     ]
 
 
+def matrix_digests(matrices, restore):
+    """Use the same ordered host staging as the full-logit audit.
+
+    Keep one decoded BF16 matrix at a time. This helper is called only
+    outside the generation timers and never changes the decoding model.
+    """
+    scratch = torch.empty(8 * 2**20, dtype=torch.uint8, device="cpu")
+    return [wiki_trace.digest(restore(w), scratch) for w in matrices]
+
+
 def decoded(api, model, *, independent):
-    # Only once on each side of the permutation. At most one
-    # n x M x K BF16 matrix is materialized per iteration.
-    result = []
-    for w in matrices(model):
-        values = w.reference() if independent else api.kernels.unpack(w)
-        result.append(accuracy.checksum(values))
-        del values
-    return result
+    restore = (lambda w: w.reference()) if independent else api.kernels.unpack
+    return matrix_digests(matrices(model), restore)
 
 
 def inspect(model, *, ring=False, control=None):

@@ -30,6 +30,7 @@ mod ring_pairs;
 mod routes;
 mod rows;
 mod screen;
+mod signed;
 mod tiled;
 mod w3;
 #[inline(always)]

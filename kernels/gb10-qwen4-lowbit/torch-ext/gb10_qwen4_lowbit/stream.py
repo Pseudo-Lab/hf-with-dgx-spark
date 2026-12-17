@@ -187,6 +187,7 @@ class Stream(Decoder):
         rust_ple=False,
         rust_striped_k=False,
         rust_delta=False,
+        rust_int8=False,
     ):
         self._prefill_graphs = {}
         self.packed_modules = _layout(model)
@@ -219,6 +220,15 @@ class Stream(Decoder):
             self.delta = delta.Tables(model.model.language_model)
             self.delta_bytes = self.delta.nbytes
         self._captured_delta = self.delta
+        self.rust_int8 = self._captured_int8 = rust_int8
+        self.signed = None
+        self.signed_bytes = 0
+        if rust_int8:
+            from . import signed
+
+            self.signed = signed.Tables(model.model.language_model)
+            self.signed_bytes = self.signed.nbytes
+        self._captured_signed = self.signed
         self.head = None
         self._only_ids = False
         if screen_head:
@@ -413,6 +423,9 @@ class Stream(Decoder):
     def _ready(self):
         return (
             self.rust_ple is self._captured_ple
+            and self.rust_int8 is self._captured_int8
+            and self.signed is self._captured_signed
+            and (self.signed is None or self.signed.ready())
             and self.delta is self._captured_delta
             and (self.delta is None or self.delta.ready())
             and self.gate_kv is self._captured_tables

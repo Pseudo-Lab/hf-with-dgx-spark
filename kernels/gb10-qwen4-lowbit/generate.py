@@ -119,6 +119,14 @@ def options(api, model, args):
         raise ValueError(
             "Prefill graphs require one accelerated request and sizes between 13 and 2048 within capacity"
         )
+    if getattr(args, "rust_int8", False) and (
+        not accelerated
+        or getattr(args, "batch_size", 1) != 1
+        or getattr(args, "profile", None) == "lossless-plus"
+    ):
+        raise ValueError(
+            "Rust INT8 attention requires one stream with signed-byte dense projections"
+        )
     if getattr(args, "rust_delta", False) and not accelerated:
         raise ValueError("Rust DeltaNet requires the stream engine")
     if getattr(args, "rust_ple", False) and (
@@ -798,6 +806,11 @@ def main():
         help="Write ranked K in CUDA Rust lane order for a single stream above capacity 2048",
     )
     parser.add_argument(
+        "--rust-int8",
+        action="store_true",
+        help="Use private 16-byte INT8 reads for QKV + Z and output projections for one compressed request",
+    )
+    parser.add_argument(
         "--rust-delta",
         action="store_true",
         help="Use vector loads for the DeltaNet A and B coefficients in the stream engine",
@@ -954,7 +967,8 @@ def main():
     ):
         parser.error("Use Rust QKV and experts with the lossless-plus stream decoder")
     if args.rust_gate_kv and (
-        args.engine == "classic" or not (args.profile == "lossless-plus" or args.rust_w3)
+        args.engine == "classic"
+        or not (args.profile == "lossless-plus" or args.rust_w3)
     ):
         parser.error("Use --rust-gate-kv with a lossless-plus or --rust-w3 stream")
     if args.screen_head and (
@@ -1003,6 +1017,7 @@ def main():
     configuration["retain_prefill"] = args.retain_prefill
     configuration["rust_gate_kv"] = args.rust_gate_kv
     configuration["rust_delta"] = args.rust_delta
+    configuration["rust_int8"] = args.rust_int8
     configuration["rust_ple"] = args.rust_ple
     configuration["rust_striped_k"] = args.rust_striped_k
     draft = configuration["draft"]
@@ -1120,6 +1135,9 @@ def main():
                     row["rust_striped_k"] = runner.rust_striped_k
                 if args.prefill_graph:
                     row["prefill_graph"] = ids.size(1) in args.prefill_graph
+                if args.rust_int8:
+                    row["rust_int8"] = runner.rust_int8
+                    row["rust_int8_bytes"] = runner.signed_bytes
                 if args.rust_delta:
                     row["rust_delta"] = True
                     row["delta_bytes"] = runner.delta_bytes

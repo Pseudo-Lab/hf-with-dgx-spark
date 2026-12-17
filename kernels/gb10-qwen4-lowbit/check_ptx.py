@@ -84,6 +84,8 @@ EXPECTED = {
         "ph_down": 11,
         "pw_up": 11,
         "pw_down": 11,
+        **{f"sq_2048_{d}": 6 for d in (1, 2, 4, 6, 8, 14, 16)},
+        **{f"sq_4096_{d}": 6 for d in (4, 6, 8, 10, 12, 14, 16)},
         "delta_ab": 4,
         "ple_grams": 5,
         "ple_residual": 6,

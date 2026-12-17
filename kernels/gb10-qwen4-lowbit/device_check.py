@@ -714,6 +714,27 @@ def prompt_lists(low):
 
 
 @torch.inference_mode()
+def signed_cases(low, context, index):
+    mod = importlib.import_module(low.__name__ + ".signed")
+    b = (*low.front._functions(context, index), low.front._launch)
+
+    def matrix(shape):
+        w = mod.symmetric.Symmetric(shape, torch.device("cuda", index))
+        w.low.fill_(-33)
+        w.scale.fill_(0.04)
+        mod.symmetric.transform(w, fragments=False)
+        return mod.Matrix(w, shape, torch.device("cuda", index))
+
+    q, z, out = map(matrix, (mod.Q, mod.Z, mod.OUT))
+    for k, width in mod.PLANS:
+        x = tensor(max(1, width - 1), k)
+        if k == 2048:
+            mod.project(b, x, q, z)
+        else:
+            mod.project(b, x, out)
+
+
+@torch.inference_mode()
 def delta_cases(low, context, index):
     mod = importlib.import_module(low.__name__ + ".delta")
     binding = (*low.front._functions(context, index), low.front._launch)
@@ -794,6 +815,7 @@ def main():
     mixer_cases(low, context, index)
     ple_cases(low, context, index)
     delta_cases(low, context, index)
+    signed_cases(low, context, index)
     print("projections complete", flush=True)
     ring_cases(low)
     residual_cases(low)
