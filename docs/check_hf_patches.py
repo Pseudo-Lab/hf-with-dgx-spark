@@ -13,13 +13,19 @@ STABLE = "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
 FIRST = "668d09cb75f62ddd58ee01199b2d058562ac8bd1"
 NEXT = "34d890fc3738c1c09389ac7e5efda1028fea4cb8"
 MERGED = "9bdc15b8d2241274351e3ee71bf079146cea993c"
-# Digests cover names, order and contents. The three dev revisions have identical
-# inputs at all affected paths. The stable TVM linker template differs.
+XPU = "9f1bae569e546733c50e822c883962b1c8e71ba3"
+# Digests cover names, order and contents. The XPU template and variant
+# selection have changed independently of the thirteen local patches.
 DIGESTS = {
     "stable": (
         "78bef9218076bc14c79b418aa752e40ece3f955fa9e5a5051c32ac39b6c8cf20",
         "4ebb71232de1cf4a7b4f553b30bbf2bf629ce9ef88f15795230b4382f160b8ad",
         "2cd0447343d5321eab4d4fd9627e38a850543d7002e62776e7a994445e63755e",
+    ),
+    "xpu": (
+        "1bcf62efa2ae5235cafe7a1e8ebd574bef7777f3741e6e62db08ac4850bae41d",
+        "91fc05456f1760a6187ce2f4d9a95efd48605a2d9d4ea416c9fcbd408035be85",
+        "6a7b8ba217d49a83be105a733b9e4220579897894aca973359abf652ceacbd26",
     ),
     "dev": (
         "1bcf62efa2ae5235cafe7a1e8ebd574bef7777f3741e6e62db08ac4850bae41d",
@@ -30,7 +36,7 @@ DIGESTS = {
 
 
 def plan(revision):
-    if revision not in (FIRST, NEXT, MERGED, STABLE):
+    if revision not in (FIRST, NEXT, MERGED, XPU, STABLE):
         raise ValueError(f"Unrecorded Hugging Face revision {revision}")
     stable = revision == STABLE
     return (
@@ -120,7 +126,7 @@ def patched(checkout, revision, patches, files):
 
 
 def check(revision, checkout=None):
-    key = "stable" if revision == STABLE else "dev"
+    key = {STABLE: "stable", XPU: "xpu"}.get(revision, "dev")
     patches = {p: (DOCS / f"{p}.diff").read_bytes() for p in plan(revision)}
     files = paths(patches)
     patch_hash, before, after = DIGESTS[key]
@@ -155,7 +161,7 @@ def main():
             for root in roots
         ]
     else:
-        jobs = [(rev, None) for rev in (STABLE, FIRST, NEXT, MERGED)]
+        jobs = [(rev, None) for rev in (STABLE, FIRST, NEXT, MERGED, XPU)]
     for rev, checkout in jobs:
         check(rev, checkout)
         if args.show_order:

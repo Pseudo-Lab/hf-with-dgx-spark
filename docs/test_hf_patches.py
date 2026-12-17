@@ -9,12 +9,13 @@ import check_hf_patches as h
 
 
 class Patches(unittest.TestCase):
-    def test_two_combinations(self):
+    def test_patch_combinations(self):
         for revision, count, paths in (
             (h.STABLE, 11, 22),
             (h.FIRST, 13, 27),
             (h.NEXT, 13, 27),
             (h.MERGED, 13, 27),
+            (h.XPU, 13, 27),
         ):
             plan = h.plan(revision)
             self.assertEqual(len(set(plan)), count)
@@ -48,6 +49,22 @@ class Patches(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "Changed stable patch set"),
             ):
                 h.check(h.STABLE, h.DOCS)
+
+    def test_settings_and_template_hashes_are_pinned_together(self):
+        self.assertEqual(h.plan(h.XPU), h.plan(h.MERGED))
+        for rev, old, new in ((h.XPU, "dev", "xpu"), (h.MERGED, "xpu", "dev")):
+            with (
+                self.subTest(revision=rev),
+                patch.object(h, "patched", return_value=h.DIGESTS[old][1:]),
+                self.assertRaisesRegex(ValueError, "Changed inputs or result"),
+            ):
+                h.check(rev, h.DOCS)
+            with (
+                self.subTest(revision=rev),
+                patch.object(h, "patched", return_value=h.DIGESTS[new][1:]),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                h.check(rev, h.DOCS)
 
     def test_output_is_checked(self):
         with (

@@ -157,6 +157,10 @@ python3 -BES docs/check_hf_benchmark.py --git --h16 --replay --snapshot
 python3 -BES docs/check_hf_output_records.py --checkout "$HF_SRC"
 ```
 
+### XPU 관련 변경이 추가된 개발판
+
+[9f1bae5](https://github.com/huggingface/kernels/tree/9f1bae569e546733c50e822c883962b1c8e71ba3)의 원본에서 [이슈 초안의 예제](hf-benchmark-issue.md)를 그대로 실행했다. CPU와 GB10에서 모두 출력 버퍼를 공유한 오답이 통과했다. [출력 보존 변경만 적용](benchmark-snapshot.diff)한 사본에서는 두 오답을 검출하고 정답을 통과시켰다. 그 사본의 CPU 벤치마크 테스트 36개도 통과했다. 여러 변경을 조합한 [별도 빌드](hf-patches.md)와 구별해 검사했다.
+
 ## 유지보수자에게 보낼 이슈 초안
 
 [공식 버그 양식의 다섯 항목을 채운 영문 초안](hf-benchmark-issue.md)에 재현 코드를 넣었다. PyTorch와 `kernels[benchmark]==0.19.1`을 설치한 CPU에서도 해당 Python 코드만 복사해 실행할 수 있다. 모의 객체는 로컬 커널 로더만 대체한다. [위의 CLI 예제](#실제-cli로-두-값만-검사하기)는 실제 로더로 같은 문제를 재현한다.
