@@ -15,6 +15,7 @@ import torch
 
 _ACTIVE = ContextVar("gb10_front", default=None)
 _PROMPTS = ContextVar("gb10_prompt_lengths", default=None)
+_ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
@@ -219,6 +220,9 @@ def _functions(context, index):
             *int8_panel.NAMES,
             *table_fit.NAMES,
             *embeddings.NAMES,
+            "expert_stamps",
+            "expert_equal",
+            "expert_filter",
             *_GROUP_WARPS,
             *exponent.NAMES,
             *qkv.NAMES,
@@ -615,6 +619,7 @@ def routed(x, ids, weights, up, down, act):
         raise ValueError("Cannot preserve the grouped prompt reduction")
     if binding is None or x.data_ptr() % 16:
         return None
+    memo = _ROW_CACHE.get()
     if x.size(0) > 8192:
         # Keep the native grouping algorithm for very long sequences.
         labels, idx = ids.flatten().sort()
@@ -637,10 +642,20 @@ def routed(x, ids, weights, up, down, act):
         elif pending is not None and _padded_pair(up, down):
             idx, plan = kernels._device_schedule(ids, pending)
             _hit("device_jobs")
+        elif memo is not None:
+            idx, plan = kernels.schedule(ids, checked=True)
+            plan, complete, finish = memo.select(
+                binding, x, ids, weights, up, down, act, idx, plan
+            )
+            if complete:
+                _hit("reused_layer")
+                return finish(None)
         else:
             idx, plan = kernels.schedule(ids)
 
         def apply(x, w):
+            if memo is not None and memo.bank:
+                return kernels.grouped(x, w, plan, clear=True)
             return kernels.grouped(x, w, plan)
 
     sorted_inputs, inverse = _fanout(binding, x, idx)
@@ -651,7 +666,8 @@ def routed(x, ids, weights, up, down, act):
     del a, b, z
     outputs = apply(activated, down)
     _hit("routed")
-    return _reduce(binding, outputs, weights, inverse)
+    y = _reduce(binding, outputs, weights, inverse)
+    return finish(y) if memo is not None else y
 
 
 def _inject(x, y, f):

@@ -759,7 +759,7 @@ def _device_schedule(ids, pending):
     return indices, (offsets, jobs.unbind(), limits, 32, 64)
 
 
-def schedule(ids):
+def schedule(ids, *, checked=False):
     if not 0 < ids.numel() <= 65536:
         raise ValueError("Expected at most 8192 × 8 routes")
     u, lu = 32, 64
@@ -768,7 +768,13 @@ def schedule(ids):
     offsets = torch.empty_like(counts, dtype=torch.int32)
     sizes = torch.empty(8, dtype=torch.int32, device=ids.device)
     jobs = torch.empty((6, 4096), dtype=torch.int32, device=ids.device)
-    _jobs[(1,)](counts, offsets, jobs, sizes, u, lu, num_warps=4)
+    if checked:
+        # Validate int64 endpoints before any descriptor dereferences a label.
+        _jobs[(1,)](
+            counts, offsets, jobs, sizes, u, lu, labels, ids.numel(), num_warps=4
+        )
+    else:
+        _jobs[(1,)](counts, offsets, jobs, sizes, u, lu, num_warps=4)
     summary = sizes.tolist()
     front._hit("job_transfer")
     if summary[6] != ids.numel() or summary[7] > 8192:
@@ -803,15 +809,18 @@ def _short_mma(x, w, ids, offsets, out):
     tc_project.project(x, w, rows[:, 0], mapped=rows, out=out)
 
 
-def grouped(x, w, plan):
+def grouped(x, w, plan, *, clear=False):
     _check_projection(w)
     if getattr(w, "bits", None) == 11:
-        return w.grouped(x, plan)
+        return w.grouped(x, plan, clear=True) if clear else w.grouped(x, plan)
     offsets, jobs, sizes, u, lu = plan
     _, m, k = w.shape
     bits, g = _format(w)
     y = torch.empty((x.size(0), m), device=x.device, dtype=x.dtype)
 
+    if clear:
+        # Skipped tiles may still be read by the elementwise activation or mix.
+        y.zero_()
     dispatch = front.packed_dispatch(x, w, plan, y)
 
     def task(fn, num, rows, nw, ns, *extra):

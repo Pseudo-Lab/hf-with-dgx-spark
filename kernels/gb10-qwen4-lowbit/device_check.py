@@ -43,6 +43,29 @@ def embedding_cases(low):
     grams(ids)
 
 
+@torch.inference_mode()
+def reuse_cases(low, context, index):
+    api = importlib.import_module(low.__name__ + ".reuse")
+    b = (*low.front._functions(context, index), low.front._launch)
+    # Exercise all six job kinds, including mixed hits inside the same tile.
+    counts = [1, 16, 17, 22, 32, 33, 64, 65, 80, 81, 109]
+    labels = torch.repeat_interleave(torch.arange(len(counts)), torch.tensor(counts))
+    ids = labels.view(-1, 8).cuda()
+    x = tensor(len(ids), 2048)
+    gates = tensor(len(ids), 8)
+    order, plan = low.kernels.schedule(ids, checked=True)
+    s = api._stamps(b, ids, gates, order, plan)
+    old = api._Record(x.clone(), s, x.clone())
+    x[::5, 47] = 2.0
+    gates[-1, -1] = -0.0
+    now = api._stamps(b, ids, gates, order, plan)
+    selected, hits, count = api._filter(b, x, now, old, order, plan)
+    assert 0 < count < len(ids)
+    assert hits.sum().item() == count
+    for k, size in enumerate(selected[2][:6]):
+        assert selected[1][k][:size].ge(0).all().item()
+
+
 def binary_cases(binary, context, index, launch):
     f = binary._functions(context, index)[1]
     x = tensor(8, 2048)
@@ -918,6 +941,7 @@ def main():
     prompt_lists(low)
     print("routing complete", flush=True)
     embedding_cases(low)
+    reuse_cases(low, context, index)
     exponent_cases(low, context, index)
     print("exponents complete", flush=True)
     projections(low, context, index)
