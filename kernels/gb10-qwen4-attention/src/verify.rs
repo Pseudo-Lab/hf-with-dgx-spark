@@ -1,0 +1,240 @@
+//! One warp updates 8 adjacent columns in the exact 4x4x8 ATen order.
+use super::tiles::{barrier, ld, lv, st};
+use core::arch::{asm, nvptx::*};
+#[inline(always)]
+unsafe fn plus(a: f32, b: f32) -> f32 {
+    let y: f32;
+    asm!("add.rn.f32 {y},{a},{b};",y=out(reg32)y,a=in(reg32)a,b=in(reg32)b,options(nostack,nomem,pure));
+    y
+}
+#[inline(always)]
+unsafe fn times(a: f32, b: f32) -> f32 {
+    let y: f32;
+    asm!("mul.rn.f32 {y},{a},{b};",y=out(reg32)y,a=in(reg32)a,b=in(reg32)b,options(nostack,nomem,pure));
+    y
+}
+#[inline(always)]
+unsafe fn mul4(a: [f32; 4], b: f32) -> [f32; 4] {
+    a.map(|x| times(x, b))
+}
+
+#[inline(always)]
+unsafe fn read4(src: *const u16, i: u32) -> [f32; 4] {
+    let a: u32;
+    let b: u32;
+    asm!("ld.global.v2.u32 {{{a},{b}}},[{p}];",p=in(reg64)src.add(i as usize),a=out(reg32)a,b=out(reg32)b,options(nostack,readonly,pure));
+    [a << 16, a & 0xffff0000, b << 16, b & 0xffff0000].map(f32::from_bits)
+}
+#[inline(always)]
+unsafe fn shuffle<const D: u32>(x: f32) -> f32 {
+    let y: f32;
+    asm!("shfl.sync.bfly.b32 {y},{x},{d},31,0xffffffff;",y=out(reg32)y,x=in(reg32)x,d=const D,options(nostack));
+    y
+}
+
+#[inline(always)]
+unsafe fn b16(p: *const u16, i: u32) -> f32 {
+    f32::from_bits((*p.add(i as usize) as u32) << 16)
+}
+#[inline(always)]
+unsafe fn unit(p: *const u16, i: u32) -> [f32; 4] {
+    let x = read4(p, i);
+    let a = x.map(|v| times(v, v));
+    let v = plus(plus(plus(a[0], a[1]), a[2]), a[3]);
+    let v = plus(v, shuffle::<16>(v));
+    let v = plus(v, shuffle::<8>(v));
+    let v = plus(v, shuffle::<4>(v));
+    let v = plus(v, shuffle::<2>(v));
+    let v = plus(v, shuffle::<1>(v));
+    let inv: f32;
+    asm!("rsqrt.approx.f32 {y},{x};",y=out(reg32)inv,x=in(reg32)plus(v,1.0e-6),options(nostack,nomem,pure));
+    mul4(x, inv)
+}
+#[inline(always)]
+unsafe fn round(x: f32) -> u16 {
+    let y: u16;
+    asm!("cvt.rn.bf16.f32 {y},{v};",y=out(reg16)y,v=in(reg32)x,options(nostack,nomem,pure));
+    y
+}
+#[inline(always)]
+unsafe fn reduce(x: [f32; 4]) -> f32 {
+    let v = plus(plus(plus(x[0], x[1]), x[2]), x[3]);
+    let v = plus(v, shuffle::<16>(v));
+    let v = plus(v, shuffle::<8>(v));
+    plus(v, 0.0)
+}
+macro_rules! expand {
+    ($idx:ident,$body:block,$($j:literal),+)=>{$({let $idx:usize=$j;$body})+};
+}
+macro_rules! each {
+    ($idx:ident,$body:block) => {
+        expand!(
+            $idx, $body, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+        )
+    };
+}
+
+// One warp per step stages normalized vectors in shared memory.
+#[inline(always)]
+unsafe fn stage(
+    x: *const u16,
+    ab: *const u16,
+    table: *const f32,
+    keys: *const u32,
+    sigmoid: *const u16,
+    h: u32,
+    step: u32,
+    lane: u32,
+    sm: u32,
+) {
+    let src = step * 8192 + (h / 2) * 128 + lane * 4;
+    let normq = mul4(unit(x, src), 0.08838834764831845);
+    let normk = unit(x, src + 2048);
+    let a = *ab.add((step * 64 + h) as usize);
+    let b = *ab.add((step * 64 + 32 + h) as usize);
+    let beta = b16(sigmoid, b as u32);
+    let idx = *keys.add(a as usize);
+    let decay = *table.add((idx * 32 + h) as usize);
+    // Four padded planes hold Q and K in the original reduction order.
+    {
+        let z = sm + step * 1168;
+        for i in 0..4 {
+            st(z + lane * 4 + i * 144, normq[i as usize].to_bits());
+            st(z + 576 + lane * 4 + i * 144, normk[i as usize].to_bits());
+        }
+        if lane == 0 {
+            st(z + 1152, beta.to_bits());
+            st(z + 1156, decay.to_bits());
+        }
+    }
+}
+
+#[inline(always)]
+unsafe fn initial(p: *const f32) -> f32 {
+    let y: f32;
+    asm!("ld.global.cs.f32 {y},[{p}];",y=out(reg32)y,p=in(reg64)p,options(nostack,readonly,pure));
+    y
+}
+#[inline(always)]
+unsafe fn row32(base: u32) -> [f32; 32] {
+    let mut x = [0f32; 32];
+    expand!(
+        i,
+        {
+            let v = lv(base + i as u32 * 16).map(f32::from_bits);
+            expand!(
+                j,
+                {
+                    x[4 * i + j] = v[j];
+                },
+                0,
+                1,
+                2,
+                3
+            );
+        },
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+    );
+    x
+}
+
+#[inline(always)]
+unsafe fn update<const WARPS: u32>(
+    x: *const u16,
+    ab: *const u16,
+    state: *const f32,
+    output: *mut u16,
+    past: *mut f32,
+    table: *const f32,
+    keys: *const u32,
+    sigmoid: *const u16,
+    sm: u32,
+    control: u64,
+) {
+    let tid = _thread_idx_x();
+    let local = tid / 32;
+    let lane = tid % 32;
+    let warp = _block_idx_x() * WARPS + local;
+    let h = warp / 16;
+    let col = (warp % 16) * 8 + lane % 8;
+    let band = lane / 8;
+    let n = control as u32;
+    let start = (h * 128 + band) * 128 + col;
+    let mut tile = [0f32; 32];
+    each!(j, {
+        tile[j] = initial(state.add((start + j as u32 * 512) as usize));
+    });
+    {
+        let mut step = local;
+        while step < n {
+            stage(x, ab, table, keys, sigmoid, h, step, lane, sm);
+            step += WARPS;
+        }
+        barrier();
+    }
+    let mut step = 0;
+    while step < n {
+        let base = (step * 32 + h) * 260;
+        let record = past.add(base as usize);
+        let y = sm + step * 1168;
+        let beta = f32::from_bits(ld(y + 1152));
+        let decay = f32::from_bits(ld(y + 1156));
+        let value = b16(x, step * 8192 + 4096 + h * 128 + col);
+        let mut partial = [0.0f32; 4];
+        let k = row32(y + 576 + band * 144);
+        // Reduce rows band + 4*j. Four accumulators each cover eight
+        // elements, then reduce across the four bands in the same order.
+        each!(j, {
+            tile[j] = times(tile[j], decay);
+            partial[j % 4] = plus(partial[j % 4], times(tile[j], k[j]));
+        });
+        let delta = times(plus(value, -reduce(partial)), beta);
+        let mut inner = [0.0f32; 4];
+        let q = row32(y + band * 144);
+        each!(j, {
+            tile[j] = plus(tile[j], times(k[j], delta));
+            inner[j % 4] = plus(inner[j % 4], times(tile[j], q[j]));
+        });
+        let result = reduce(inner);
+        if band == 0 {
+            *output.add(((step * 32 + h) * 128 + col) as usize) = round(result);
+        }
+        // Every column and every head has exactly one writer. The verifier
+        // may replay any accepted prefix without retaining a full state per token.
+        if band == 0 {
+            *record.add(col as usize) = f32::from_bits(ld(y + 576 + col % 4 * 144 + col / 4 * 4));
+            *record.add((128 + col) as usize) = delta;
+            if col == 0 {
+                *record.add(256) = decay;
+            }
+        }
+        step += 1;
+    }
+}
+macro_rules! window {
+    ($name:ident,$warps:literal,$capacity:literal) => {
+        // One CTA covers consecutive 8-column groups within one head.
+        // Caller guarantees 1 <= control <= capacity, a full CTA, FP32
+        // transition tables and 8-byte alignment for adjacent BF16 loads.
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x:*const u16,ab:*const u16,state:*const f32,output:*mut u16,past:*mut f32,
+            table:*const f32,keys:*const u32,sigmoid:*const u16,control:u64
+        ) {
+            let sm:u32;
+            asm!("{{.shared .align 16 .b8 slab[{bytes}];mov.u32 {p},slab;}}",
+                bytes=const 1168*$capacity,p=out(reg32)sm,options(nostack));
+            update::<$warps>(x,ab,state,output,past,table,keys,sigmoid,sm,control);
+        }
+    };
+}
+window!(verify8, 8, 8);
+window!(verify16, 16, 16);

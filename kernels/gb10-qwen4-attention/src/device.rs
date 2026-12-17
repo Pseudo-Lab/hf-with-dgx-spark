@@ -14,6 +14,7 @@ mod score;
 mod solve;
 mod suffix;
 mod tiles;
+mod verify;
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     unsafe { trap() }

@@ -10,6 +10,7 @@ import torch
 import triton
 import triton.language as tl
 
+from . import verify
 from .conv import _silu
 from .reductions import _columns, _contiguous_squares
 
@@ -163,20 +164,23 @@ def advance(qkv, ab, weight, history, state, coefficients, tables, *, defer=Fals
         num_warps=4,
         enable_fp_fusion=False,
     )
-    _advance[(256,)](
-        filtered,
-        ab,
-        state,
-        outputs,
-        saved,
-        *coefficients,
-        tables[1],
-        16,
-        n,
-        defer,
-        num_warps=1,
-        enable_fp_fusion=False,
-    )
+    if not defer or not verify.advance(
+        filtered, ab, state, outputs, saved, coefficients, tables[1]
+    ):
+        _advance[(256,)](
+            filtered,
+            ab,
+            state,
+            outputs,
+            saved,
+            *coefficients,
+            tables[1],
+            16,
+            n,
+            defer,
+            num_warps=1,
+            enable_fp_fusion=False,
+        )
     if defer:
         return outputs, prior, saved
     return outputs, [

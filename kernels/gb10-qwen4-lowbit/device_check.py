@@ -650,6 +650,23 @@ def prefix_ops(f, launch, quick):
         if changed.item() != int(other is not x):
             raise RuntimeError("Invalid DeltaNet prefix comparison")
 
+    # Endpoints and a partial block of deferred DeltaNet records.
+    for n, capacity in ((3, 8), (8, 8), (16, 16)):
+        launch(
+            f[f"verify{capacity}"],
+            1 if quick else 512 // capacity,
+            32 * capacity,
+            tensor(n, 8192),
+            tensor(n, 2, 32),
+            tensor(32, 128, 128, dtype=torch.float32),
+            output(n, 32, 128),
+            output(n, 32, 260, dtype=torch.float32),
+            tensor(1, 32, dtype=torch.float32),
+            torch.zeros(65536, device="cuda", dtype=torch.int32),
+            tensor(65536),
+            control=n,
+        )
+
     # Exercise the dense and sparse portions of lossless checkpoints.
     raw = torch.full((8192,), 0x3900, dtype=torch.int16)
     raw[::64] = -32768
