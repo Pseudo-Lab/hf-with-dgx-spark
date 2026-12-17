@@ -22,7 +22,7 @@ unsafe fn wide(x: *const u32, offset: u32) -> [u32; 8] {
 }
 
 #[inline(always)]
-unsafe fn decode(word: u32, shift: u32, s: f32) -> u32 {
+pub(super) unsafe fn decode(word: u32, shift: u32, s: f32) -> u32 {
     let a = (word >> shift) as i8 as f32;
     let b = (word >> (shift + 8)) as i8 as f32;
     let (u, v) = mac2(a, b, s, 0., 0.);

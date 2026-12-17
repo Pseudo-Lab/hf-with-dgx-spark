@@ -1,12 +1,12 @@
 """Exact hyper-connection projections across independent residual rows.
 
-Only use private, checked Verbatim matrices owned by the decoder. No
+Only use checked Verbatim or symmetric INT8 matrices owned by the decoder. No
 per-token reference path or change to the existing activation table.
 """
 
 import torch
 
-from . import front, hyper, lossless
+from . import front, hyper, lossless, symmetric
 from .checks import _CAPTURING, supported
 
 _DOWN = (1, 256, 8192)
@@ -15,6 +15,27 @@ _WARPS = {32: (8, 2), 64: (4, 1), 128: (8, 4)}
 
 
 def _layout(w, shape, device):
+    if type(w) is symmetric.Symmetric:
+        return (
+            not w.training
+            and w.shape == shape
+            and shape in (_DOWN, _UP)
+            and w.group == 128
+            and w.bits == 8
+            and getattr(w, "fragment_words", None) is True
+            and getattr(w, "lane_words", None) is False
+            and w.low.dtype == torch.int8
+            and w.scale.dtype == torch.float16
+            and w.low.shape == shape
+            and w.scale.shape == (*shape[:-1], shape[-1] // 128)
+            and all(
+                t.device == device
+                and t.is_contiguous()
+                and not t.is_neg()
+                and t.data_ptr() % 4 == 0
+                for t in (w.low, w.scale)
+            )
+        )
     if not (
         type(w) is lossless.Verbatim
         and not w.training
@@ -50,6 +71,8 @@ def _layout(w, shape, device):
 
 
 def _tags(w):
+    if type(w) is symmetric.Symmetric:
+        return (torch.isfinite(w.scale) & (w.scale > 0)).all()
     # One negative tag per literal row. Check the range before capture.
     return ((w.tags >= -(w.literals.numel() // 128)) & (w.tags < 128)).all()
 
@@ -62,7 +85,7 @@ def ready(runner):
         or not supported(runner.device)
         or len(runner.text.layers) != 40
     ):
-        raise ValueError("Use the lossless Qwen4 decoder on a qualified GB10")
+        raise ValueError("Use a compatible Qwen4 decoder on a qualified GB10")
     paths = [
         p
         for layer in runner.text.layers
@@ -70,6 +93,7 @@ def ready(runner):
     ]
     paths.append(runner.text.hyper_connection_mixer)
     valid = []
+    kind = None
     for path in paths:
         for op, shape in (
             (path.input_mix_weight_down, _DOWN),
@@ -79,14 +103,16 @@ def ready(runner):
                 type(op) is PackedLinear
                 and not op.training
                 and _layout(op.packed, shape, runner.device)
+                and kind in (None, type(op.packed))
                 and op._signature() == op._storage
             ):
                 raise ValueError(
-                    "Expected 81 pairs of original lossless mixer projections"
+                    "Expected 81 mixer pairs in the same lossless or INT8 format"
                 )
+            kind = type(op.packed)
             valid.append(_tags(op.packed))
     if not torch.stack(valid).all().item():
-        raise ValueError("Invalid lossless mixer literal tag")
+        raise ValueError("Invalid mixer literal tag or signed-byte scale")
 
 
 def _project(binding, x, w):
@@ -105,7 +131,9 @@ def _project(binding, x, w):
         and x.data_ptr() % 4 == 0
         and _layout(w, _DOWN if x.size(2) == 8192 else _UP, x.device)
     ):
-        raise ValueError("Expected 17..128 aligned BF16 rows and their lossless mixer")
+        raise ValueError(
+            "Expected 17..128 aligned BF16 rows and their lossless or INT8 mixer"
+        )
     down = x.size(2) == 8192
     width = 1 << (n - 1).bit_length()
     if width != n:
@@ -114,15 +142,17 @@ def _project(binding, x, w):
     out = x.new_empty((width, slots, m))
     warps = _WARPS[width][0 if down else 1]
     name = f"mixer_down{width}" if down else f"mixer_up{min(width, 64)}"
+    if type(w) is symmetric.Symmetric:
+        name = name.replace("mixer_", "mixer_i8_")
+        planes = (w.low, w.scale)
+    else:
+        planes = (w.low, w.high, w.tags, w.literals)
     front._launch(
         binding[1][name],
         m // (16 * warps),
         warps * 32,
         x,
-        w.low,
-        w.high,
-        w.tags,
-        w.literals,
+        *planes,
         out,
         rows=slots if down else (2 if width == 128 else 1),
     )

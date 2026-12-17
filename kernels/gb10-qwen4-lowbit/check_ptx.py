@@ -126,6 +126,10 @@ EXPECTED = {
         "mixer_down128": 6,
         "mixer_up32": 6,
         "mixer_up64": 6,
+        **{
+            f"mixer_i8_{name}": 4
+            for name in ("down32", "down64", "down128", "up32", "up64")
+        },
         "exp_pack": 4,
         "exp_side": 4,
         "exp_restore": 4,

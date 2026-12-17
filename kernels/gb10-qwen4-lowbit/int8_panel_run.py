@@ -1,4 +1,4 @@
-"""Measure 16 vs 32 attention rows or 8 vs 32 expert rows on a packed model."""
+"""Measure attention, expert or residual mixer grouping on a packed model."""
 
 import argparse
 from pathlib import Path
@@ -19,7 +19,7 @@ import search_check
 import study
 
 
-def trial(api, runner, work, serial, w, tile, step, profile=None):
+def trial(api, runner, work, serial, w, tile, step, profile=None, *, mixer=False):
     indices = list(range(w))
     if step >= 2:
         indices.reverse()
@@ -28,20 +28,24 @@ def trial(api, runner, work, serial, w, tile, step, profile=None):
     torch.cuda.reset_peak_memory_stats()
     before = r.clock()
     with api.front.observe(graph_only=True) as launches:
-        worker = (
-            runner.batch(w, attn_tile=32, expert_tile=tile)
-            if profile is not None
-            else runner.batch(w, attn_tile=tile)
-        )
+        if mixer:
+            worker = runner.batch(
+                w, attn_tile=32, expert_tile=32, rust_mixer=tile == "shared"
+            )
+        elif profile is not None:
+            worker = runner.batch(w, attn_tile=32, expert_tile=tile)
+        else:
+            worker = runner.batch(w, attn_tile=tile)
     calls = [
         x
         for x in launches
         if "panel_i8_" in x
+        or x.startswith("mixer_")
         or (profile is not None and x.startswith(("w3_", "p4_", "w2_")))
     ]
     ev.check(
-        calls == check.graph_calls(w, tile, profile),
-        "Wrong attention or expert capture",
+        calls == check.graph_calls(w, tile, profile, mixer=mixer),
+        "Wrong attention, mixer or expert capture",
     )
     worker.set_prefill_group(check.queue.GROUP)
     setup = r.clock() - before
@@ -191,7 +195,11 @@ def run(a):
         count=check.COUNT,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
     )
-    expert_profile = a.profile if a.packed_tiles else None
+    expert_profile = a.profile if a.packed_tiles or a.packed_mixer else None
+    mixers = None
+    if a.packed_mixer:
+        d["comparison"] = "packed-mixer"
+        mixers = check.signed_weights(a.folder, refs[0], a.git)
     if a.packed_tiles:
         d["comparison"] = "packed-tiles"
     api, _, att, rms = dash.modules()
@@ -224,6 +232,21 @@ def run(a):
             serial=[],
             runs={},
         )
+        if a.packed_mixer:
+            paths = [
+                op
+                for layer in runner.text.layers
+                for op in (layer.attn_hyper_connection, layer.mlp_hyper_connection)
+            ]
+            paths.append(runner.text.hyper_connection_mixer)
+            d["mixers"] = [
+                [
+                    accuracy.checksum(m.packed.reference())
+                    for m in (op.input_mix_weight_down, op.input_mix_weight_up)
+                ]
+                for op in paths
+            ]
+            study.equal(d["mixers"], mixers, "Same 81 INT8 mixer pairs")
         print("control", a.profile, flush=True)
         for i, x in enumerate(work):
             row = boundary.candidate(runner, x, check.COUNT)
@@ -233,10 +256,18 @@ def run(a):
                 print("serial", i + 1, flush=True)
         for width in check.SLOTS:
             results = []
-            for i, tile in enumerate(check.order(a.packed_tiles)):
+            for i, tile in enumerate(check.order(a.packed_tiles, mixer=a.packed_mixer)):
                 results.append(
                     trial(
-                        api, runner, work, d["serial"], width, tile, i, expert_profile
+                        api,
+                        runner,
+                        work,
+                        d["serial"],
+                        width,
+                        tile,
+                        i,
+                        expert_profile,
+                        mixer=a.packed_mixer,
                     )
                 )
                 r.save(dest.with_suffix(".partial"), dict(d, current=results))
@@ -244,7 +275,9 @@ def run(a):
             print(
                 "width",
                 width,
-                check.crossover(results, width, d["serial"], expert_profile),
+                check.crossover(
+                    results, width, d["serial"], expert_profile, mixer=a.packed_mixer
+                ),
                 flush=True,
             )
         if a.packed_tiles:
@@ -255,7 +288,7 @@ def run(a):
             print("projections", check.fanout(d["fanout"]), flush=True)
     d["verified"] = ev.fingerprint(d)
     r.save(dest.with_suffix(".partial"), d)
-    check.audit(d, refs, a.profile, a.git, experts=a.packed_tiles)
+    check.audit(d, refs, a.profile, a.git, experts=a.packed_tiles, mixers=mixers)
     dest.with_suffix(".partial").rename(dest)
     print("verified", a.profile, d["verified"], flush=True)
 
@@ -263,7 +296,13 @@ def run(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     check.queue.args(p)
-    p.add_argument(
+    choice = p.add_mutually_exclusive_group()
+    choice.add_argument(
+        "--packed-mixer",
+        action="store_true",
+        help="Hold attention and experts at 32 and vary residual mixing",
+    )
+    choice.add_argument(
         "--packed-tiles",
         action="store_true",
         help="Hold attention at 32 and vary expert grouping",

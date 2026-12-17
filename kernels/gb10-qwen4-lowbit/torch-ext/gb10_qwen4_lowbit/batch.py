@@ -140,6 +140,17 @@ def _step(parts, i, layer, values, angles):
     return _attn_outputs(parts, i, layer, *ready, angles)
 
 
+def _int8_attention(group, i, op, indexed, activations, angles, pair):
+    """Two adjacent stripes share 110 INT8 projections, never state."""
+    both = slice(pair[0].start, pair[1].stop)
+    projected = int8_panel.inputs(group.runner.front, op, activations, indexed)
+    if indexed:
+        return _indexed_many(
+            group.parts[both], i, op, activations, angles[both], projected, panel=True
+        )
+    return _linear_many(group.parts[both], i, op, activations, projected, panel=True)
+
+
 def _steps(group, i, layer, values, angles):
     # Attention and mixing still use their original eight- and sixteen-row
     # shapes. Only independent projection rows meet across stripes.
@@ -161,16 +172,7 @@ def _steps(group, i, layer, values, angles):
         if getattr(group, "int8_tile", False):
             # Do not merge attention states or change the two residual mixers.
             # Only the input and output matrix reads span the two stripes.
-            projected = int8_panel.inputs(group.runner.front, op, activations, indexed)
-            both = slice(pair[0].start, pair[1].stop)
-            if indexed:
-                outputs = _indexed_many(
-                    parts[both], i, op, activations, angles[both], projected, panel=True
-                )
-            else:
-                outputs = _linear_many(
-                    parts[both], i, op, activations, projected, panel=True
-                )
+            outputs = _int8_attention(group, i, op, indexed, activations, angles, pair)
             at = 0
             for xs, ys, fs in ready:
                 end = at + len(ys)
@@ -202,6 +204,12 @@ def _mixed_steps(group, i, layer, values, angles):
     outputs = []
     for start in range(0, len(stripes), span):
         pair = stripes[start : start + span]
+        if len(pair) == 2 and getattr(group, "int8_tile", False):
+            activations = [v for s in pair for v in ys[s]]
+            outputs.extend(
+                _int8_attention(group, i, op, indexed, activations, angles, pair)
+            )
+            continue
         projected = (
             panel_parts(op, [v for s in pair for v in ys[s]], indexed)
             if len(pair) == 2
@@ -557,10 +565,6 @@ class Batch:
             from .symmetric import Symmetric
 
             if type(runner.text.layers[0].linear_attn.in_proj_qkv.packed) is Symmetric:
-                if rust_mixer:
-                    raise ValueError(
-                        "The INT8 attention panel needs the ordinary residual mixer"
-                    )
                 int8_panel.ready(runner)
                 self.int8_tile = True
             else:

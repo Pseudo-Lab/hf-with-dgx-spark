@@ -24,14 +24,14 @@ def partials(hyper, x, w):
     hyper._hcproj[(m // 16, 43 if k == 8192 else 1)](
         x.view(torch.int32),
         w.low.view(torch.int32),
-        w.high,
-        w.tags,
-        w.literals.view(torch.int32),
+        None if w.bits == 8 else w.high,
+        w.scale if w.bits == 8 else w.tags,
+        None if w.bits == 8 else w.literals.view(torch.int32),
         None,
         y,
         m,
         k,
-        12,
+        w.bits,
         1,
         n,
         num_warps=1,
@@ -40,16 +40,26 @@ def partials(hyper, x, w):
     return y
 
 
-def inspect(mod, binding, reader, i, rng, frag, table):
+def inspect(mod, binding, reader, i, rng, frag, table, *, int8=False):
     name = check.path(i)
-    raw, weights = [], []
+    raw, weights, original = [], [], []
     for suffix, shape in zip(("down", "up"), (mod._DOWN, mod._UP), strict=True):
         t = reader.tensor(
             name + ".input_mix_weight_" + suffix + ".weight", shape[1:], torch.bfloat16
         ).cuda()
-        raw.append(t)
-        w = mod.lossless.encode(t.view(shape))
-        frag.transform(w)
+        if int8:
+            original.append(accuracy.checksum(t))
+            w = mod.symmetric.pack(t.view(shape))
+            raw.append(w.reference()[0])
+            mod.symmetric.transform(w, fragments=True)
+            ev.check(
+                accuracy.checksum(raw[-1]) == accuracy.checksum(w.reference()),
+                "Reordered mixer differs",
+            )
+        else:
+            raw.append(t)
+            w = mod.lossless.encode(t.view(shape))
+            frag.transform(w)
         ev.check(
             mod._layout(w, shape, t.device) and mod._tags(w).item(), "Bad mixer layout"
         )
@@ -121,6 +131,8 @@ def inspect(mod, binding, reader, i, rng, frag, table):
         "results": results,
         "us": bench.run_events({"stripes": stripe, "rust": combined}, [x]),
     }
+    if int8:
+        row["original"] = original
     print(i, name, check.verify_layer(row, i)["median_ratio"], flush=True)
     return row
 
@@ -136,6 +148,8 @@ def run(a):
     data.update(
         input_seed=check.SEED, build=study.experiment.check_build(ev.HERE), layers=[]
     )
+    if a.int8:
+        data["format"] = "int8"
     api = kernels.get_local_kernel(ev.HERE / "build")
     mod = importlib.import_module(api.__name__ + ".mixer")
     device = torch.device("cuda:0")
@@ -146,9 +160,16 @@ def run(a):
     frag = importlib.import_module(api.__name__ + ".loss_frag")
     reader = api.loader._Shards(a.root)
     for i in range(81):
-        data["layers"].append(inspect(mod, binding, reader, i, rng, frag, table))
+        data["layers"].append(
+            inspect(mod, binding, reader, i, rng, frag, table, int8=a.int8)
+        )
     data["verified"] = ev.fingerprint(data)
-    check.validate(data, ev.read(a.records / "reference.json"), git=True)
+    check.validate(
+        data,
+        ev.read(a.records / "reference.json"),
+        git=True,
+        original=check.original(a.int8),
+    )
     r.save(dest, data)
     print("verified", data["verified"])
 
@@ -158,4 +179,5 @@ if __name__ == "__main__":
     cli.add_argument("root", type=Path)
     cli.add_argument("records", type=Path)
     cli.add_argument("out", type=Path)
+    cli.add_argument("--int8", action="store_true")
     run(cli.parse_args())

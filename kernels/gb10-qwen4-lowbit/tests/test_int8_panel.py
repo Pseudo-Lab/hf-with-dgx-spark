@@ -151,19 +151,39 @@ def test_panel_on_all_widths(gb10, same):
         ops[0].eval()
 
 
-@pytest.mark.parametrize("profile", (None, "ring-mid", "microscale"))
-def test_full_crossover(profile):
+@pytest.mark.parametrize(
+    "profile,mixer",
+    (
+        (None, False),
+        ("ring-mid", False),
+        ("microscale", False),
+        ("ring-mid", True),
+        ("microscale", True),
+    ),
+)
+def test_full_crossover(profile, mixer):
     import int8_panel_check as audit
 
     records = [{"output_sha256": f"{i:064x}"} for i in range(128)]
     for slots in audit.SLOTS:
         runs = []
-        for j, tile in enumerate(audit.order(profile is not None)):
+        for j, tile in enumerate(
+            audit.order(profile is not None and not mixer, mixer=mixer)
+        ):
             ids = list(range(slots))
             if j >= 2:
                 ids.reverse()
-            calls = audit.graph_calls(slots, tile, profile)
-            if profile is None:
+            calls = audit.graph_calls(slots, tile, profile, mixer=mixer)
+            if mixer:
+                active = tile == "shared"
+                pair = [f"mixer_i8_down{64 if slots == 50 else 128}", "mixer_i8_up64"]
+                assert [k for k in calls if k.startswith("mixer_")] == pair * (
+                    81 if active else 0
+                )
+                assert [
+                    k for k in calls if not k.startswith("mixer_")
+                ] == audit.graph_calls(slots, 32, profile)
+            elif profile is None:
                 assert len(calls) == (0 if tile == 16 else 160 if slots == 50 else 320)
             else:
                 fmt = "w3" if profile == "ring-mid" else "p4"
@@ -180,17 +200,17 @@ def test_full_crossover(profile):
                     "outputs": [records[i]["output_sha256"] for i in ids],
                     "proof": audit.ev.fingerprint([records[i] for i in ids]),
                     "first_ns": 10,
-                    "decode_ns": 100 if tile != 32 else 50,
+                    "decode_ns": 50 if tile in (32, "shared") else 100,
                     "total_ns": 120,
                     "setup_ns": 100,
                     "peak": 34000000,
                 }
             )
-        rates = audit.crossover(runs, slots, records, profile)
+        rates = audit.crossover(runs, slots, records, profile, mixer=mixer)
         assert rates["decode_gain"] == 2 and rates["all_gain"] == 1
         runs[1]["calls"].pop()
         with pytest.raises(ValueError, match="graph"):
-            audit.crossover(runs, slots, records, profile)
+            audit.crossover(runs, slots, records, profile, mixer=mixer)
         runs[1]["calls"] = audit.graph_calls(slots, 32, profile)
         runs[3]["proof"] = runs[0]["proof"]
         with pytest.raises(ValueError, match="graph"):

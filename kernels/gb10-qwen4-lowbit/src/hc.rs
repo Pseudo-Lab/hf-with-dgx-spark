@@ -1,17 +1,20 @@
 //! Low-rank residual mixer. Never combine adjacent K192 partials.
 use super::{
     experts::{bf, mma, pair},
+    int8_panel::decode,
     ld,
+    rows::scale16,
 };
 use core::arch::nvptx::*;
 
 #[inline(always)]
-unsafe fn tiles<const K: u32, const M: u32, const D: usize, const WIDE: bool>(
+unsafe fn tiles<const K: u32, const M: u32, const D: usize, const WIDE: bool, const I8: bool>(
     x: *const u32,
     low: *const u32,
     high: *const u32,
     tags: *const i32,
     side: *const u32,
+    scale: *const u16,
     out: *mut u16,
 ) {
     let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
@@ -34,16 +37,46 @@ unsafe fn tiles<const K: u32, const M: u32, const D: usize, const WIDE: bool>(
             let chunk = p * count + $j;
             if chunk < K / 32 {
                 let g = r * (K / 128) + chunk / 4;
-                let tag = ld(tags, g * 16 + row);
-                let tag1 = ld(tags, g * 16 + row + 8);
-                let h = g * 256 + (chunk % 4) * 64 + lane;
-                let h0 = ld(high, h);
-                let h1 = ld(high, h + 32);
+                let index = g * 16 + row;
+                // Both formats already share the 16 x 128 fragment order.
+                // Null pointers to absent planes are never read.
+                let (a0, a1, tag, tag1, h0, h1) = if I8 {
+                    (
+                        scale16(ld(scale, index)),
+                        scale16(ld(scale, index + 8)),
+                        0,
+                        0,
+                        0,
+                        0,
+                    )
+                } else {
+                    let h = g * 256 + (chunk % 4) * 64 + lane;
+                    (
+                        0.,
+                        0.,
+                        ld(tags, index),
+                        ld(tags, index + 8),
+                        ld(high, h),
+                        ld(high, h + 32),
+                    )
+                };
                 for k in 0..2 {
                     let s = (chunk % 4) * 2 + k;
                     let pos = g * 512 + s * 64 + lane;
-                    let a = pair(ld(low, pos), h0 >> (k * 16), tag, side, s * 4 + l);
-                    let b = pair(ld(low, pos + 32), h1 >> (k * 16), tag1, side, s * 4 + l);
+                    let wa = ld(low, pos);
+                    let wb = ld(low, pos + 32);
+                    let (a, b) = if I8 {
+                        // Signed bytes times a positive FP16 scale, rounded to BF16 before MMA.
+                        (
+                            [decode(wa, 0, a0), decode(wa, 16, a0)],
+                            [decode(wb, 0, a1), decode(wb, 16, a1)],
+                        )
+                    } else {
+                        (
+                            pair(wa, h0 >> (k * 16), tag, side, s * 4 + l),
+                            pair(wb, h1 >> (k * 16), tag1, side, s * 4 + l),
+                        )
+                    };
                     for d in 0..D {
                         let f = (tile + 8 * d as u32 + row) * (K / 2) + chunk * 16 + k * 8 + l;
                         acc[d] = mma([a[0], b[0], a[1], b[1]], ld(x, f), ld(x, f + 4), acc[d]);
@@ -96,7 +129,7 @@ macro_rules! entry {
             side: *const u32,
             out: *mut u16,
         ) {
-            tiles::<$k, $m, $d, $wide>(x, low, high, tags, side, out);
+            tiles::<$k, $m, $d, $wide, false>(x, low, high, tags, side, core::ptr::null(), out);
         }
     };
 }
@@ -106,3 +139,26 @@ entry!(mixer_down64, 8192, 256, 8, true);
 entry!(mixer_down128, 8192, 256, 16, false);
 entry!(mixer_up32, 256, 8192, 4, true);
 entry!(mixer_up64, 256, 8192, 8, true);
+
+// SAFETY: the host checks both contiguous planes, warp geometry and 17..128
+// input rows padded to a power of two. Each warp writes 16 channels, times
+// 8*D slots. Up128 uses two disjoint grid rows, one per group of 64 slots.
+macro_rules! signed_entry {
+    ($name:ident,$k:literal,$m:literal,$d:literal,$wide:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            scale: *const u16,
+            out: *mut u16,
+        ) {
+            use core::ptr::null;
+            tiles::<$k, $m, $d, $wide, true>(x, low, null(), null(), null(), scale, out);
+        }
+    };
+}
+signed_entry!(mixer_i8_down32, 8192, 256, 4, true);
+signed_entry!(mixer_i8_down64, 8192, 256, 8, true);
+signed_entry!(mixer_i8_down128, 8192, 256, 16, false);
+signed_entry!(mixer_i8_up32, 256, 8192, 4, true);
+signed_entry!(mixer_i8_up64, 256, 8192, 8, true);

@@ -89,11 +89,32 @@ def fanout(rows):
     return rates
 
 
-def order(experts):
+def order(experts, *, mixer=False):
+    if mixer:
+        ev.check(not experts, "Do not vary two kernels together")
+        return ("stripes", "shared", "shared", "stripes")
     return (8, 32, 32, 8) if experts else ORDER
 
 
-def graph_calls(width, tile, profile=None):
+def graph_calls(width, tile, profile=None, *, mixer=False):
+    if mixer:
+        ev.check(
+            profile in queue.PROFILES and tile in ("stripes", "shared"),
+            "Wrong mixer setting",
+        )
+        normal = graph_calls(width, 32, profile)
+        # Two mixer pairs per layer and one for the final 4-stream residual.
+        pair = (
+            [f"mixer_i8_down{64 if width == 50 else 128}", "mixer_i8_up64"]
+            if tile == "shared"
+            else []
+        )
+        per = len(normal) // 40
+        history = []
+        for i in range(40):
+            one = normal[i * per : (i + 1) * per]
+            history.extend(pair + one[:-2] + pair + one[-2:])
+        return history + pair
     if profile is None:
         return calls(width, tile)
     ev.check(profile in queue.PROFILES and tile in (8, 32), "Wrong expert model")
@@ -132,10 +153,10 @@ def serial(records, labels):
     return elements
 
 
-def crossover(runs, slots, records, profile=None):
-    tiles = order(profile is not None)
-    base = tiles[0]
-    rates = {base: [], 32: []}
+def crossover(runs, slots, records, profile=None, *, mixer=False):
+    tiles = order(profile is not None and not mixer, mixer=mixer)
+    base, alt = tiles[:2]
+    rates = {base: [], alt: []}
     for i, (row, tile) in enumerate(zip(runs, tiles, strict=True)):
         idx = list(range(slots))
         if i >= 2:
@@ -145,7 +166,7 @@ def crossover(runs, slots, records, profile=None):
             row["tile"] == tile
             and row["width"] == slots
             and row["prefill"] == queue.GROUP
-            and row["calls"] == graph_calls(slots, tile, profile)
+            and row["calls"] == graph_calls(slots, tile, profile, mixer=mixer)
             and row["order"] == idx
             and row["proof"] == ev.fingerprint(gold)
             and row["outputs"] == [r["output_sha256"] for r in gold],
@@ -172,16 +193,31 @@ def crossover(runs, slots, records, profile=None):
         }
     return {
         "times": summary,
-        "decode_gain": summary["32"]["decode_tok_s"]
+        "decode_gain": summary[str(alt)]["decode_tok_s"]
         / summary[str(base)]["decode_tok_s"],
-        "all_gain": summary["32"]["all_tok_s"] / summary[str(base)]["all_tok_s"],
-        "by_order": [a[1] / b[1] for a, b in zip(rates[base], rates[32], strict=True)],
+        "all_gain": summary[str(alt)]["all_tok_s"] / summary[str(base)]["all_tok_s"],
+        "by_order": [a[1] / b[1] for a, b in zip(rates[base], rates[alt], strict=True)],
     }
 
 
-def audit(d, refs, profile, git, *, experts=False):
+def signed_weights(folder, ref, git):
+    import mixer_panel_check as hc
+
+    panel = ev.read(folder / "mixers.json")
+    hc.validate(panel, ref, git=git, original=hc.original(True))
+    return [x["weights"] for x in panel["layers"]]
+
+
+def audit(d, refs, profile, git, *, experts=False, mixers=None):
+    mixer = mixers is not None
+    if mixer:
+        ev.check(
+            not experts and len(mixers) == 81 and d["mixers"] == mixers,
+            "Different INT8 mixer weights",
+        )
     ev.check(
-        d.get("comparison") == ("packed-tiles" if experts else None),
+        d.get("comparison")
+        == ("packed-mixer" if mixer else "packed-tiles" if experts else None),
         "Different comparison",
     )
     ref, ctrl, answers, sha = refs
@@ -215,7 +251,11 @@ def audit(d, refs, profile, git, *, experts=False):
         "compared_logits": sum(SLOTS) * len(ORDER) * COUNT * ev.V,
         "widths": {
             str(w): crossover(
-                d["runs"][str(w)], w, d["serial"], profile if experts else None
+                d["runs"][str(w)],
+                w,
+                d["serial"],
+                profile if experts or mixer else None,
+                mixer=mixer,
             )
             for w in SLOTS
         },
@@ -226,11 +266,24 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     queue.args(p)
     p.add_argument("folder", nargs="?", type=Path)
-    p.add_argument("--packed-tiles", action="store_true")
+    choice = p.add_mutually_exclusive_group()
+    choice.add_argument("--packed-tiles", action="store_true")
+    choice.add_argument("--packed-mixer", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    a.folder = a.folder or (OUT.parent / "packed-tiles" if a.packed_tiles else OUT)
+    a.folder = a.folder or (
+        OUT.parent / "packed-mixer"
+        if a.packed_mixer
+        else OUT.parent / "packed-tiles"
+        if a.packed_tiles
+        else OUT
+    )
+    mixers = (
+        signed_weights(a.folder, ev.read(a.records / "reference.json"), a.git)
+        if a.packed_mixer
+        else None
+    )
     report = {
         k: audit(
             ev.read(a.folder / (k + ".json")),
@@ -238,6 +291,7 @@ if __name__ == "__main__":
             k,
             a.git,
             experts=a.packed_tiles,
+            mixers=mixers,
         )
         for k in queue.PROFILES
     }
