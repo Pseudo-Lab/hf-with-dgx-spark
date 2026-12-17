@@ -345,11 +345,11 @@ def grouped_conditions(args):
         raise ValueError("Use --compact-tail with --refill and 17..64 slots")
     if getattr(args, "prefill_group", 1) > 1 and (
         args.batch_size < 2
-        or not getattr(args, "rust_experts", False)
+        or not (getattr(args, "rust_experts", False) or _packed_request(args))
         or args.capacity != 2048
     ):
         raise ValueError(
-            "Use --prefill-group with at least two slots, --rust-experts and --capacity 2048"
+            "Use --prefill-group with at least two slots, lossless Rust, cyclic Rust or microscaled experts and --capacity 2048"
         )
     if getattr(args, "skip_idle_experts", False) and not 17 <= args.batch_size <= 64:
         raise ValueError("Use --skip-idle-experts with 17..64 slots")
@@ -632,7 +632,7 @@ def main():
         choices=range(1, 17),
         default=1,
         metavar="1..16",
-        help="Share routed expert reads across adjacent prompt prefills. Requires --rust-experts and a 2048-position batch.",
+        help="Share routed expert reads across adjacent prompt prefills. Use lossless Rust, cyclic Rust or microscaled experts in a 2048-position batch.",
     )
     parser.add_argument(
         "--attn-tile",

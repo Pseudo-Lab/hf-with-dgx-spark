@@ -214,7 +214,7 @@ def _experts(op, inputs):
 
 
 def _heads(runner, rows, *, share=True):
-    """Multiply only the final position of each prompt by the lossless head."""
+    """Share the final projection across independent prompts, one row each."""
     from . import pairs
     from .dense import PackedLinear
 
@@ -224,7 +224,7 @@ def _heads(runner, rows, *, share=True):
     if not (
         share
         and type(op) is PackedLinear
-        and op.packed.bits == 12
+        and (op.packed.bits == 12 or (op.packed.bits == 4 and op.packed.group == 32))
         and getattr(op.packed, "lane_words", False)
         and op.packed.shape == (97, 2560, 2048)
     ):
@@ -273,16 +273,12 @@ def packed(runner, prompts):
 
 def qualify(group):
     """Exercise varying lengths once. No user inputs or reference in production."""
-    from .exponent import Exponents
+    from .batch import _expert_layout
     from .stream import _check
 
     runner = group.runner
-    if any(
-        type(w) is not Exponents
-        for layer in runner.text.layers
-        for w in (layer.mlp.experts.up, layer.mlp.experts.down)
-    ):
-        raise ValueError("Cross-prompt grouped prefill requires lossless Rust experts")
+    if not _expert_layout(runner):
+        raise ValueError("Use lossless, cyclic or microscaled grouped experts")
     seeds = [
         (torch.arange(n, device=runner.device) * 91 + j + 241).view(1, n)
         for j, n in enumerate((13, 67, 120, 139)[: group.width])

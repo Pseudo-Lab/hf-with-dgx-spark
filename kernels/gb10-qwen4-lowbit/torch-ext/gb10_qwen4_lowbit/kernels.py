@@ -439,6 +439,10 @@ def _single(
         if expert < 0:
             return
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
+    if B >= 1024:
+        # In a packed prefill this is a private slot, not a global
+        # expert number. Its start belongs to the full slot above.
+        expert = expert & 255
     if K == 2048:
         lanes = tl.full((R, 16), 0.0, tl.float32)
         for t in range(16):
@@ -582,8 +586,15 @@ def _medium(
             return
     expert = job % 256
     block = (job // 256) * U
-    start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
-    count = tl.load(Offsets + expert) - start
+    slot_id = expert
+    if B >= 1024:
+        # bits 0..7 are the expert, 8..15 the local tile, 16..20
+        # the private prompt plus one (zero denotes a pooled run).
+        # Single-prompt schedules have at most 128 tiles per run.
+        block = ((job >> 8) & 255) * U
+        slot_id = expert + ((job >> 16) << 8)
+    start = tl.load(Offsets + slot_id - 1, mask=slot_id > 0, other=0)
+    count = tl.load(Offsets + slot_id) - start
     row = tl.program_id(0) * R + tl.arange(0, R)
     pos = block + tl.arange(0, U)
     slot = start + pos
@@ -633,8 +644,15 @@ def _long(
             return
     expert = job % 256
     block = (job // 256) * U
-    start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
-    count = tl.load(Offsets + expert) - start
+    slot_id = expert
+    if B >= 1024:
+        # bits 0..7 are the expert, 8..15 the local tile, 16..20
+        # the private prompt plus one (zero denotes a pooled run).
+        # Single-prompt schedules have at most 128 tiles per run.
+        block = ((job >> 8) & 255) * U
+        slot_id = expert + ((job >> 16) << 8)
+    start = tl.load(Offsets + slot_id - 1, mask=slot_id > 0, other=0)
+    count = tl.load(Offsets + slot_id) - start
     row = tl.program_id(0) * R + tl.arange(0, R)
     pos = block + tl.arange(0, U)
     slot = start + pos
