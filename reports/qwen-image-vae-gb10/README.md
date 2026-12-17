@@ -14,7 +14,7 @@ Eager mode covers BF16 and FP16, batch sizes 1, 2, 4 and 8, and four resolutions
 
 Each of 136 conditions uses independent processes with seeds 8513, 8629 and 8741. The reported implementations receive the same two inputs. The compile run also interleaved the previous mixed PyTorch/Triton implementation as a control. Its calls are excluded from these tables. Each process records five synchronized wall-clock calls per implementation after warmup, alternating input and execution order. Each time is for the full batch. Model loading and compilation are excluded.
 
-[measurements.csv](measurements.csv) contains the 6,120 timed individual calls. peak_extra_mib is the maximum increase in PyTorch allocated memory from the amount live immediately before a call. It excludes model weights already resident and allocator reservations. The allocation caps were 86 GiB on GB10 and 136 GiB on B200 for eager and 120 GiB on B200 for compile.
+The benchmark timed 6,120 individual calls. Peak extra memory is the maximum increase in PyTorch allocated memory from the amount live immediately before a call. It excludes model weights already resident and allocator reservations. The allocation caps were 86 GiB on GB10 and 136 GiB on B200 for eager and 120 GiB on B200 for compile.
 
 BF16 and FP16 passed all 128 eager conditions. BF16 passed all eight compiled conditions.
 
@@ -22,7 +22,7 @@ For each seed, output shape, finiteness and repeatability were checked. Encoder 
 
 ## Final package checks
 
-[outputs.csv](../../kernels/gb10-qwen-image-vae/validation/outputs.csv) records separate correctness runs with the real Qwen-Image checkpoint, loaded via `get_local_kernel` with Kernels 0.19.0 on GB10 and 0.19.1 on B200. These checks do not measure throughput. Each row compares the full posterior parameters or clamped pixels with the same-dtype Diffusers eager result. The normalized RMSE is the RMSE divided by the root mean square of the reference, floored at 1e-8. The last column compares two package calls with identical inputs.
+Separate correctness checks used the real Qwen-Image checkpoint, loaded via `get_local_kernel` with Kernels 0.19.0 on GB10 and 0.19.1 on B200. These checks do not measure throughput. Each check compares the full posterior parameters or clamped pixels with the same-dtype Diffusers eager result. The normalized RMSE is the RMSE divided by the root mean square of the reference, floored at 1e-8. Each check also compared two package calls with identical inputs.
 
 | Precision | Eager comparisons on GB10 + B200 | Max normalized RMSE | B200 fullgraph comparisons | Max normalized RMSE |
 |---|---:|---:|---:|---:|
