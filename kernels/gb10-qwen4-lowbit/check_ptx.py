@@ -454,7 +454,7 @@ def scan_ptx(text):
     instructions = {
         "fma.rn.f32": 16 * 32 + 32 * 48,
         "mul.rn.f32": 32,
-        "add.rn.f32": 64,
+        "add.rn.f32": 64 + 16 + 32,  # K=64 dots add positive zero.
         "cvt.rn.bf16x2.f32": 8,
         "bar.sync": 3,
     }

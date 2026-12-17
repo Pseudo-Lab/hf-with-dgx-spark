@@ -73,6 +73,8 @@ def _sweep(Q, K, A, V, G, F, S, Next, Out, tokens, chunks, D: tl.constexpr):
             inter = tl.dot(q, x, inter, input_precision="ieee")
             # Limit live SGEMM fragments to this panel.
             tl.debug_barrier()
+        # Match the signed-zero result of the two K=64 cuBLAS products.
+        zero = tl.full((64, D), 0.0, tl.float32)
         corr = _plus(values, -predicted)
         local = tl.full((64, D), 0.0, tl.float32)
         delta = tl.full((128, D), 0.0, tl.float32)
@@ -88,10 +90,10 @@ def _sweep(Q, K, A, V, G, F, S, Next, Out, tokens, chunks, D: tl.constexpr):
         write = part * 64 + t[:, None]
         tl.store(
             Out + ((b * tokens + write) * 32 + h) * 128 + col[None, :],
-            _plus(inter, local),
+            _plus(inter, _plus(local, zero)),
             mask=write < tokens,
         )
-        state = _plus(state * rate, delta)
+        state = _plus(state * rate, _plus(delta, tl.full((128, D), 0.0, tl.float32)))
     tl.store(Next + idx, state)
 
 

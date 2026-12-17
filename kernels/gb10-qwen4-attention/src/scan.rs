@@ -13,6 +13,14 @@ unsafe fn add(a: f32, b: f32) -> f32 {
     asm!("add.rn.f32 {o},{a},{b};",a=in(reg32)a,b=in(reg32)b,o=out(reg32)out,options(nomem,nostack,pure));
     out
 }
+// The two K=64 SGEMMs return +0 for a negative zero dot. A last
+// product can round to -0 even after starting from +0. Restore the
+// epilogue after (never inside) these dots. The two K=128 SGEMMs
+// preserve -0 on this backend and must skip this adjustment.
+#[inline(always)]
+unsafe fn finish_dot(x: f32) -> f32 {
+    add(x, 0.0)
+}
 #[inline(always)]
 unsafe fn mul(a: f32, b: f32) -> f32 {
     let out: f32;
@@ -190,7 +198,7 @@ pub unsafe extern "ptx-kernel" fn delta_scan(
             if pos < n {
                 let mut y = [0.0f32; 4];
                 for j in 0..4 {
-                    y[j] = add(inter[i][j], local_y[i][j]);
+                    y[j] = add(inter[i][j], finish_dot(local_y[i][j]));
                 }
                 publish(out, ((pos * 32 + head) * 128 + col) / 2, y);
             }
@@ -202,7 +210,7 @@ pub unsafe extern "ptx-kernel" fn delta_scan(
             let diff = if i < 4 { lo[i] } else { hi[i - 4] };
             let mut next = [0.0f32; 4];
             for j in 0..4 {
-                next[j] = add(mul(old[j], rate), diff[j]);
+                next[j] = add(mul(old[j], rate), finish_dot(diff[j]));
             }
             store4(at, next.map(f32::to_bits));
         }

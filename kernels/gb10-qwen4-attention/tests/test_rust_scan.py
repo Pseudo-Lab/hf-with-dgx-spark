@@ -79,6 +79,40 @@ def test_exact_scan(n, kernel, gb10, same):
         same(last, state)
 
 
+@pytest.mark.parametrize("power", [-82, -79])
+@torch.inference_mode()
+def test_scan_sgemm_zero_signs(power, kernel, gb10, same):
+    # Single last product. -2^-152 rounds to negative zero, -2^-149
+    # is exactly representable. The two K=64 and K=128 epilogues differ.
+    args = _inputs(256, False)
+    q, k, a, v, g, d, state, _n = args
+    for plane in args[:-1]:
+        plane.zero_()
+    q[..., -1] = a[..., -1] = g[..., -1] = 2.0**-70
+    k[..., -1, :] = 2.0**-70
+    v[..., -1, :] = -(2.0**power)
+    state[..., -1, :] = -(2.0**power)
+    d.zero_()
+    v0 = v[:, :, 0]
+    for left, right, neg in (
+        (a[:, :, 0], state, True),
+        (q[:, :, 0], state, True),
+        (g[:, :, 0], v0, False),
+        (k[:, :, 0].transpose(-1, -2), v0, False),
+    ):
+        y = left @ right
+        ref = -(2.0**-149) if power == -79 else (-0.0 if neg else 0.0)
+        same(y, torch.full_like(y, ref))
+    # The value residual is a strided subtraction. Preserve its layout.
+    want = gb10.prefill._loop(*args)
+    for enabled in (True, False):
+        with kernel.rust_scan(enabled) as calls:
+            got = kernel.chunk_scan.dispatch(*args)
+        assert calls == ({"delta_scan": 1} if enabled else {})
+        for x, y in zip(got, want, strict=True):
+            same(x, y)
+
+
 @torch.inference_mode()
 def test_graph_replay(kernel, gb10, same):
     scan = kernel.chunk_scan
