@@ -498,42 +498,31 @@ def group(number, x, w, plan, y):
 
 
 def _padded_pair(up, down):
+    """Only projections supporting unused (-1) device jobs and grouped rows."""
+    from . import microscale, trellis
     from .exponent import Exponents
 
-    def packed(w):
-        return (
-            getattr(w, "rust_w3", False) is True
-            and w.bits == 3
-            or getattr(w, "rust_w2", False) is True
-            and w.bits == 2
-        )
+    if up.shape[0] != 256 or down.shape[0] != 256:
+        return False
+    if type(up) is type(down) is Exponents:
+        return True
 
-    return up.shape[0] == down.shape[0] == 256 and (
-        (type(up) is Exponents and type(down) is Exponents)
-        or (packed(up) and packed(down))
-    )
+    def width(w):
+        if getattr(w, "fragment_words", False) is not True:
+            return None
+        # Format 2052 enables the sentinel guard in the Triton fallback.
+        # The CUDA Rust readers also return before reading a -1 expert.
+        if type(w) is microscale.Expert:
+            return 4
+        if type(w) is trellis.Expert:
+            if w.bits == 3 and getattr(w, "rust_w3", False) is True:
+                return 3
+            if w.bits == 2 and getattr(w, "rust_w2", False) is True:
+                return 2
+        return None
 
-
-def _prompt_pair(up, down):
-    # The grouped prefill plan describes rows only. Projection implementations
-    # consume it independently; the padded device scheduler has its own guard.
-    from . import microscale, trellis
-
-    def compatible(w):
-        return (
-            w.shape[0] == 256
-            and getattr(w, "fragment_words", False) is True
-            and (
-                type(w) is microscale.Expert
-                or (
-                    type(w) is trellis.Expert
-                    and w.bits == 3
-                    and getattr(w, "rust_w3", False) is True
-                )
-            )
-        )
-
-    return _padded_pair(up, down) or (compatible(up) and compatible(down))
+    bits = {width(up), width(down)}
+    return bits <= {2, 3} or bits <= {3, 4}
 
 
 def routed(x, ids, weights, up, down, act):
@@ -561,7 +550,7 @@ def routed(x, ids, weights, up, down, act):
         if prompts:
             from . import prefill_group
 
-            if not _prompt_pair(up, down):
+            if not _padded_pair(up, down):
                 raise ValueError("Unsupported grouped prompt projections")
             idx, plan = prefill_group.schedule(ids, prompts)
             _hit("prompt_plan")
