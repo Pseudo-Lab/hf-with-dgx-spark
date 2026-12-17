@@ -116,11 +116,21 @@ def run(a):
     for i, matrix in enumerate(refs[1]["experts"]):
         x = inputs.popleft()
         head, n, before = resident(x)
-        start = perf_counter_ns()
-        mod._populate(x)
-        populate = perf_counter_ns() - start
-        live = resident(x)[2]
-        ev.check(live == n, "Could not prefault the entire projection")
+        # Under cache pressure a range can be partially evicted by the
+        # time mincore runs. Retry only the untimed preparation. Keep
+        # the cost and page counts of every call, even the first failure.
+        attempts = []
+        populate = 0
+        for _ in range(check.TRIES):
+            start = perf_counter_ns()
+            mod._populate(x)
+            populate += perf_counter_ns() - start
+            live = resident(x)[2]
+            attempts.append(live)
+            if live == n:
+                break
+            print("pages", i, live, "of", n, flush=True)
+        ev.check(live == n, f"Incomplete mapping at {i}: {attempts} of {n}")
         if i < 2:
             for key in check.PATHS:
                 warm, _ = trial(x, key, device, mod, functions)
@@ -131,6 +141,7 @@ def run(a):
             "pages": n,
             "before": before,
             "resident": live,
+            "attempts": attempts,
             "populate_ns": populate,
             "steps": [],
             "equal": [],

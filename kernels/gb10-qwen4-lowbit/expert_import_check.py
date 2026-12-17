@@ -58,6 +58,20 @@ def validate_timing(d, method):
     )
 
 
+TRIES = 4
+
+
+def readiness(observed, pages):
+    ev.check(
+        type(observed) is list
+        and 1 <= len(observed) <= TRIES
+        and all(type(v) is int and 0 <= v <= pages for v in observed)
+        and all(v < pages for v in observed[:-1])
+        and observed[-1] == pages,
+        "Missing, retried a complete range or failed to cover the matrix",
+    )
+
+
 def verify(d, refs, git):
     source, proof = refs
     retrieval_check.provenance(d, source, SOURCES, git, builds=search_check.BUILDS)
@@ -90,6 +104,7 @@ def verify(d, refs, git):
             and all(v is True for v in c["equal"]),
             "Changed packed field, measurement or source residency",
         )
+        readiness(c["attempts"], c["pages"])
         total += n
         for j, (v, key) in enumerate(zip(c["steps"], order(i), strict=True)):
             validate_timing(v, key)
@@ -100,6 +115,7 @@ def verify(d, refs, git):
 
 def summary(d, runs):
     out = {
+        "extra_populates": sum(len(c["attempts"]) - 1 for c in d["cases"]),
         "views_s": d["views_ns"] / 1e9,
         "initial_pages": sum(c["before"] for c in d["cases"]),
         "total_pages": sum(c["pages"] for c in d["cases"]),

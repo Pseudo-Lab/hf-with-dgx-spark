@@ -44,7 +44,10 @@ def test_reject_io_and_wrong_path(method):
 
 def test_pairs():
     runs = [(i, j, row(k)) for i in range(80) for j, k in enumerate(check.order(i))]
-    d = {"views_ns": 8, "cases": [{"pages": 3, "before": 1, "populate_ns": 10}] * 80}
+    d = {
+        "views_ns": 8,
+        "cases": [{"pages": 3, "before": 1, "populate_ns": 10, "attempts": [3]}] * 80,
+    }
     data = check.summary(d, runs)
     for k, cost in zip(check.PATHS, (5, 3, 4), strict=True):
         stats = data["all"][k]
@@ -60,3 +63,12 @@ def test_pairs():
             == 40 * cost / 1e9
         )
     assert data["total_pages"] == 240 and data["initial_pages"] == 80
+    assert data["extra_populates"] == 0
+
+
+def test_require_first_complete_mapping():
+    check.readiness([7], 7)
+    check.readiness([2, 3, 2, 7], 7)
+    for bad in ([], [0, 1], [1, 2, 3, 4, 7], [7, 7], [8, 7], [6, 7.0], [False, 7]):
+        with pytest.raises(ValueError):
+            check.readiness(bad, 7)
