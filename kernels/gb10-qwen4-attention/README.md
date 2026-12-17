@@ -135,7 +135,7 @@ with torch.inference_mode(), kernel.optimize(model), kernel.pipelined_qsa() as c
 print(calls["attend_prefetch"])
 ```
 
-새 커널로 40층 프리필을 모두 마치면 10이 표시됩니다. 장치, 자료형, 어텐션 백엔드 또는 수치 검사를 통과하지 못하면 기존 경로를 유지합니다. 이전 어텐션을 재사용하고 남은 구간만 계산할 때도 기존 경로를 씁니다. 프리필 그래프를 캡처하는 도중에는 이 경로를 사용하지 않습니다. [단일 스트림 생성기](../gb10-qwen4-lowbit/generate.py)에서는 `--pipelined-qsa`입니다. [길이별 측정](../../reports/qwen4-gb10/pipelined-qsa.md)과 [부호 있는 0의 주의점](../../reports/qwen4-gb10/qsa-zero.md)을 함께 확인하세요.
+새 커널로 40층 프리필을 모두 마치면 10이 표시됩니다. 장치, 자료형, 어텐션 백엔드 또는 수치 검사를 통과하지 못하면 기존 경로를 유지합니다. 이전 어텐션을 재사용하고 남은 구간만 계산할 때도 기존 경로를 씁니다. 프리필 그래프를 캡처하는 도중에는 이 경로를 사용하지 않습니다. [단일 스트림 생성기](../gb10-qwen4-lowbit/generate.py)에서는 `--pipelined-qsa`입니다. [길이별 측정](../../reports/qwen4-gb10/pipelined-qsa.md)과 [마지막 타일의 부호 처리 수정 결과](../../reports/qwen4-gb10/qsa-zero.md)을 함께 확인하세요.
 
 ### 같은 문서의 수정본을 처리할 때
 

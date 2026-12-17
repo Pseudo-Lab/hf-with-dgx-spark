@@ -56,3 +56,9 @@ python -BES prompt_check.py "$RUN/prompt" --records "$raw" --git
 ## 수정한 입력에서 이전 어텐션을 이어서 계산하기
 
 희소 어텐션에서는 128개 키 묶음의 경계에서부터 다시 계산합니다. DeltaNet에서는 마지막에 320~383토큰을 남기는 64토큰 경계의 상태를 저장합니다. 계산 결과나 누적 감쇠가 달라지면 해당 층의 상태를 다시 계산합니다. [길이별 실제 재사용과 메모리](../../reports/qwen4-gb10/attention-prefix.md) · [호출 예시](README.md#같은-문서의-수정본을-처리할-때)
+
+## 마스킹된 마지막 타일에서의 음의 0
+
+마지막 전역 키 타일이 이 쿼리의 미래에 있어 건너뛰면 `attend`, `attend_prefetch`와 `attend_tail` 모두 정규화한 FP32 값에 양의 0을 더한 다음 BF16으로 변환합니다. 실제 마지막 타일을 계산하는 경우 그 합에서 생긴 음의 0은 그대로 둡니다. `torch.equal`로 부동소수점 출력을 직접 비교하면 이 차이를 놓칩니다. 검사 시 두 BF16 텐서를 `view(torch.int16)`으로 해석해 비교합니다.
+
+[원인과 전체 모델 확인](../../reports/qwen4-gb10/qsa-zero.md) · [Hugging Face CLI로 같은 문제 재현](../../docs/verify-zero) · [선택된 키가 없는 구간의 추가 실험](../../reports/qwen4-gb10/sparse-values.md)

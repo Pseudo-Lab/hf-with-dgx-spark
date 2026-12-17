@@ -21,6 +21,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_draft.py", None),
     (BASE.parent / "docs/verify-indices", "check.py", None),
     (BASE.parent / "docs/verify-indices", "test_checks.py", None),
+    (BASE.parent / "docs/verify-zero", "check.py", "--git"),
+    (BASE.parent / "docs/verify-zero", "test_checks.py", None),
     (BASE.parent / "docs", "check_f32x2.py", None),
     (BASE.parent / "docs", "check_hf_graph_records.py", None),
     (BASE.parent / "docs", "test_hf_graph_records.py", None),
@@ -312,6 +314,7 @@ CHECKS = (
     (LOWBIT, "delta_repeat_check.py", "--git"),
     (LOWBIT, "route_origin_check.py", "--git"),
     (LOWBIT, "pipelined_qsa_check.py", "--git"),
+    (LOWBIT, "qsa_zero_check.py", "--git"),
 )
 
 

@@ -233,6 +233,18 @@ python input_grid.py "$CKPT" "$inputs"
 
 이 수치들은 서로 다른 장비 설정과 문항에 대한 발표치다. 디코딩 방식이나 가중치가 다른 프로젝트가 ‘일치’로 표시한 경우에도 무엇을 기준으로 했는지 확인해야 한다. [같은 질문에서 BF16 원본과의 차이를 직접 확인한 결과](qwengine.md)와 구분했다.
 
+### 디코딩 속도와 에이전트 과제 점수
+
+[Schampuswerner가 NVIDIA 포럼에 공개한 비교](https://forums.developer.nvidia.com/t/qwen4-35b-a3b-on-one-dgx-spark-agentic-quality-vs-speed-for-vllm-nvfp4-velogb10-0-8-3-and-infernix/391526)는 문맥 길이에 따른 첫 토큰 시간과 처리량을 함께 기록했다. 아래 속도는 한 대의 Spark에서 llama-benchy로 단일 요청을 실행한 발표치다. 품질은 Werkbank 0.4.0의 과제 57개를 세 번씩 실행한 점수다.
+
+| 엔진과 가중치 | 8K 디코딩(토큰/초) | 8K 첫 토큰(초) | 32K 디코딩(토큰/초) | 32K 첫 토큰(초) | Werkbank |
+|---|---:|---:|---:|---:|---:|
+| vLLM NVFP4 | 41.0 | 1.65 | 43.0 | 7.78 | 70.9 |
+| veloGB10 0.8.3 Asym-TFQ5 | 65.7 | 4.69 | 61.9 | 18.09 | 58.0 |
+| Infernix NVFP4-FastQ | 121.1 | 1.65 | 124.0 | 6.11 | 56.2 |
+
+vLLM의 품질 평가는 RTX PRO 6000에서 했다. Infernix는 추론 길이 제한이 있다. 엔진 외에도 가중치, 생성 조건과 장치가 달라 점수 차이를 양자화만으로 설명할 수 없다. 이 저장소의 450문항 정답 수나 문서 반복 속도와 직접 대조할 수도 없다.
+
 ## 재현 범위
 
 [고정한 llama.cpp](https://github.com/ggml-org/llama.cpp/tree/84bfd4ac407f18f337ba0ec67afac53b8b383d81)는 SM 12.1, Flash Attention 활성, 모든 레이어 GPU 오프로드 요청, 단일 슬롯, 문맥 한도 8,192와 배치·마이크로배치 2,048을 사용했다. [원본 비교](lowbit.md)는 전용 커널에서 검증한 2,048 캐시 위치 안으로 제한했다. 모든 고정 길이 요청은 이 두 한도 안에 있다. 각 엔진에서 모델 로드와 예열 시간을 제외했고, GPU 클록을 고정하지 않았다. 세 번의 짧은 반복은 같은 장비의 실행 변동을 기술하는 용도다.

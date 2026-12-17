@@ -5,9 +5,6 @@ import importlib
 from pathlib import Path
 from unittest.mock import patch
 
-import torch
-from transformers import AutoTokenizer
-
 import accuracy
 import dash_run as dash
 import evidence as ev
@@ -17,6 +14,8 @@ import record as r
 import retrieval_check
 import search_check
 import study
+import torch
+from transformers import AutoTokenizer
 
 
 def operator(api, att, binding, x, y, f, layer):
