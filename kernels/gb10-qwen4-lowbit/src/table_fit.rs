@@ -16,7 +16,7 @@ use super::{
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn hfloat(x: u16) -> f32 {
+pub(super) unsafe fn hfloat(x: u16) -> f32 {
     let r: f32;
     asm!("cvt.f32.f16 {r},{x};", r=out(reg32)r,x=in(reg16)x,options(pure,nomem,nostack));
     r

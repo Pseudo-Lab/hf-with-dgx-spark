@@ -4,6 +4,7 @@ from .canonical import h16_priors, pack_h16
 from .decoder import decoder
 from .dense import PackedLinear, interleave_, prepare_
 from .draft import load_mtp
+from .embeddings import compact_embeddings_
 from .loader import load_lossless, load_microscale, load_quantized
 from .model import bf16_prefill, interleave_h16_, quantize_
 from .packing import pack
@@ -17,6 +18,7 @@ from .replay import optimize
 __all__ = [
     "PackedLinear",
     "bf16_prefill",
+    "compact_embeddings_",
     "decoder",
     "h16_priors",
     "interleave_",

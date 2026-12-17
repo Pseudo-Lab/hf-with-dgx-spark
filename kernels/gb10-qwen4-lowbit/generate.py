@@ -848,6 +848,11 @@ def main():
         help="Adaptive MTP7 cumulative score thresholds, 0 <= KEEP <= EXTEND <= 1. Defaults to 0.45 and 0.75.",
     )
     parser.add_argument(
+        "--rust-embeddings",
+        action="store_true",
+        help="Losslessly repack token rows and signed W3 PLE scales after loading. Use --profile microscale or another W3 PLE model.",
+    )
+    parser.add_argument(
         "--rust-shortlist",
         action="store_true",
         help="Use CUDA Rust single-row W1A8 and unsorted BF16 top-128 indices with adaptive binary MTP. Preserve vocabulary and target verification.",
@@ -1175,6 +1180,8 @@ def main():
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
         parser.error("Use --screen-head with the lossless-plus stream decoder")
+    if args.rust_embeddings and args.profile == "lossless-plus":
+        parser.error("--rust-embeddings requires a W3 PLE table")
     if args.save_cache and (args.profile == "lossless-plus" or args.cached):
         parser.error("--save-cache requires a fresh low-bit conversion")
     if args.save_cache and (
@@ -1208,6 +1215,8 @@ def main():
     attn = package("gb10-qwen4-attention")
     rms = package("gb10-rmsnorm-gated")
     model = prepare(api, args)
+    if args.rust_embeddings:
+        api.compact_embeddings_(model)
     configuration = options(api, model, args)
     args.rust_h16 = args.rust_h16 or (
         residual_plan(model) == "h16" and configuration["accelerated"]
@@ -1289,6 +1298,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_embeddings:
+                    row["rust_embeddings"] = True
                 if args.mtp_thresholds is not None:
                     row["mtp_thresholds"] = args.mtp_thresholds
                 if args.rust_shortlist:

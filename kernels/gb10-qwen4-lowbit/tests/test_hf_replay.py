@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "EmbeddingRows": "token1 token8 token128 token2048 gram1 gram8 gram128 gram2048 gram_edge token_edge",
     "AttentionProjection": (
         "joint3 joint7 joint16 query3 output1 output8 "
         "vector_joint2 vector_joint7 vector_joint16 vector_query3 vector_output1 vector_output8 "
@@ -73,6 +74,18 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "EmbeddingRows":
+        # Change addresses after capture, including the final group.
+        with torch.inference_mode():
+            limit = item.original.num_embeddings
+            item.ids.add_(1).remainder_(limit)
+            item.ids.reshape(-1)[0] = limit - 1
+            gold2 = getattr(item, "verify_" + workload)()
+            assert not torch.equal(gold2.view(torch.int16), gold.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, gold2)
 
     if family in ("H16Experts", "CyclicExperts"):
         if family == "H16Experts":
