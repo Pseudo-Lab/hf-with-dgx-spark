@@ -13,6 +13,8 @@ LOWBIT = BASE / "gb10-qwen4-lowbit"
 # A fixed list is intentional. Losing an expected report must fail this command.
 CHECKS = (
     (BASE.parent / "docs", "check_hf_patches.py", None),
+    (BASE.parent / "docs/verify-indices", "check.py", None),
+    (BASE.parent / "docs/verify-indices", "test_checks.py", None),
     (BASE.parent / "docs", "check_f32x2.py", None),
     (BASE.parent / "docs", "check_hf_graph_records.py", None),
     (BASE.parent / "docs", "test_hf_graph_records.py", None),

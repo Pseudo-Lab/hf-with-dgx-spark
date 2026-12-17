@@ -1,6 +1,6 @@
 # MTP가 검색하는 Qwen 4 어휘 수와 실제 답변 시간
 
-[한 번에 만들 초안 길이 비교](draft-horizon.md) · [한국어와 영어 450문항](holdout.md) · [channel4 가중치](blend4.md)
+[공개 24건의 검증 계획](draft-public.md) · [한 번에 만들 초안 길이 비교](draft-horizon.md) · [한국어와 영어 450문항](holdout.md) · [channel4 가중치](blend4.md)
 
 ## 초안에서만 어휘 줄이기
 
