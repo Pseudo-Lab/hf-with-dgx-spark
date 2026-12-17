@@ -54,6 +54,12 @@ def _identity(path):
 
 
 def _check_mappings(tensors, files):
+    if len(tensors) != PARTS or len(files) != PARTS:
+        raise ValueError("Expected 128 n-gram views")
+    _check_views(tensors, files, [(HEIGHT, 128)] * PARTS)
+
+
+def _check_views(tensors, files, shapes):
     # Confirm that safetensors supplied file views, not anonymous copies.
     spans = []
     for line in Path("/proc/self/maps").read_text().splitlines():
@@ -63,25 +69,23 @@ def _check_mappings(tensors, files):
         a, b = (int(x, 16) for x in region.split("-"))
         major, minor = (int(x, 16) for x in device.split(":"))
         spans.append((a, b, int(offset, 16), (major, minor, int(ino))))
-    if len(tensors) != PARTS or len(files) != PARTS:
-        raise ValueError("Expected 128 n-gram views")
-    for x, file in zip(tensors, files):
+    for x, file, shape in zip(tensors, files, shapes, strict=True):
         if not (
             x.device.type == "cpu"
             and x.dtype is torch.bfloat16
-            and x.shape == (HEIGHT, 128)
+            and x.shape == shape
             and x.layout == torch.strided
             and x.is_contiguous()
             and not x.is_neg()
             and x.data_ptr() % 8 == 0
         ):
-            raise ValueError("Invalid mapped BF16 n-gram shard")
+            raise ValueError("Invalid mapped BF16 view")
         ptr = x.data_ptr()
         if not any(
             key == file[:3]
             and a <= ptr
-            and ptr + _BYTES <= b
-            and offset + ptr - a + _BYTES <= file[3]
+            and ptr + x.nbytes <= b
+            and offset + ptr - a + x.nbytes <= file[3]
             for a, b, offset, key in spans
         ):
             raise RuntimeError("Expected a private mapping of the checkpoint")
