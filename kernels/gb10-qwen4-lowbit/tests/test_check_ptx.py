@@ -76,6 +76,25 @@ def test_prefetch_instructions(op):
         audit.prefetch_ptx(text.replace(op, "nop"))
 
 
+@pytest.mark.parametrize(
+    "op",
+    [
+        "fma.rn.f32",
+        "sub.rn.f32",
+        "bar.sync",
+        "rsqrt.approx",
+        "shfl.sync",
+        "ld.global.v2",
+    ],
+)
+def test_fused_prepare_instructions(op):
+    path = audit.BASE / audit.ATTENTION / "torch-ext/gb10_qwen4_attention/device.ptx"
+    text = path.read_text()
+    audit.fused_prepare_ptx(text)
+    with pytest.raises(ValueError, match="fused_delta_prepare"):
+        audit.fused_prepare_ptx(text.replace(op, "nop"))
+
+
 def test_build_mismatch(tmp_path):
     root = tmp_path / audit.BINARY
     target = root / "build/torch-cuda"

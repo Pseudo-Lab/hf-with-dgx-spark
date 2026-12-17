@@ -4,7 +4,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import chunk_scan, delta_prefix, prompt
+from . import chunk_scan, delta_prefix, fused, prompt
 from .runtime import BATCHES, supported, tensor
 
 
@@ -134,17 +134,22 @@ def _inputs(query, key, value, g, beta, cum=None):
     return q, k, kb, vb, cum
 
 
-def _prepare(query, key, value, g, beta, initial_state, *, cum=None, strict=False):
-    batch, tokens = query.shape[:2]
-    q, k, kb, vb, cum = _inputs(query, key, value, g, beta, cum)
-    chunks = q.size(2)
-    device = q.device
+def _multipliers(cum):
+    device = cum.device
     mask = torch.ones((64, 64), device=device, dtype=torch.bool).triu(1)
     pair = (
         (cum.unsqueeze(4) - cum.unsqueeze(3)).masked_fill_(mask, -float("inf")).exp_()
     )
     mul_q = cum.exp()
     mul_k = (cum[..., -1:] - cum).exp_()
+    return pair, mul_q, mul_k
+
+
+def _separate(query, key, value, g, beta, cum, strict):
+    batch, tokens = query.shape[:2]
+    q, k, kb, vb, cum = _inputs(query, key, value, g, beta, cum)
+    chunks = q.size(2)
+    pair, mul_q, mul_k = _multipliers(cum)
     result = prompt.equations(q, k, kb, mul_q, mul_k, pair, tokens)
     if result is None:
         if strict:
@@ -169,6 +174,18 @@ def _prepare(query, key, value, g, beta, initial_state, *, cum=None, strict=Fals
         )
     else:
         values, keys = solved
+    return q, k, keys, values, intra, cum
+
+
+def _prepare(query, key, value, g, beta, initial_state, *, cum=None, strict=False):
+    batch, tokens = query.shape[:2]
+    device = query.device
+    data = fused.prepare(query, key, value, g, beta, cum)
+    if data is None:
+        data = _separate(query, key, value, g, beta, cum, strict)
+    if data is None:
+        return None
+    q, k, keys, values, intra, cum = data
     decay = cum[..., -1].exp()
     state = initial_state
     if state is None:

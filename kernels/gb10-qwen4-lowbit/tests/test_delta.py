@@ -40,6 +40,12 @@ def test_options(kernel):
 def test_scan_options(kernel, engine, batch):
     import generate
 
+    with pytest.raises(ValueError, match="Fused DeltaNet"):
+        generate.options(
+            kernel,
+            SimpleNamespace(_gb10_dense="extended"),
+            SimpleNamespace(engine=engine, batch_size=batch, fused_delta_prepare=True),
+        )
     with pytest.raises(ValueError, match="Pipelined QSA"):
         generate.options(
             kernel,

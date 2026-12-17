@@ -54,6 +54,7 @@ def _functions(context, device):
             "delta_equal",
             "attend_tail",
             "attend_prefetch",
+            "fused_delta_prepare",
             "equations",
             "solve",
             "delta_scan",

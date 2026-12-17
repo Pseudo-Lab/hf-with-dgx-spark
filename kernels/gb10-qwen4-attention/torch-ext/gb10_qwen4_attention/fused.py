@@ -1,0 +1,149 @@
+"""Optional CUDA Rust preparation for one contiguous, long Gated DeltaNet stream."""
+
+import os
+from collections import Counter
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+import torch
+
+from . import membership, prompt, triangle
+from .checks import qualified
+from .runtime import supported, tensor
+
+_NAME = "fused_delta_prepare"
+_plan = ContextVar("gb10_fused_delta_prepare", default=None)
+
+
+@contextmanager
+def fused_delta_prepare(enabled=True):
+    """Fuse input normalization, the two inner products and triangular solves.
+
+    Count actual dispatches in this context. The independent rust_scan
+    option controls the following state recurrence. Unsupported inputs
+    continue to use the ordinary prefill path.
+    """
+    if type(enabled) is not bool:
+        raise TypeError("enabled must be bool")
+    calls = Counter()
+    token = _plan.set(calls if enabled else None)
+    try:
+        yield calls
+    finally:
+        _plan.reset(token)
+
+
+def _raw(q, k, v, g, beta):
+    # Outer prefill also accepts [batch,channel,tokens] convolution storage.
+    # The 8-byte vector reads here require channel-last with stride 8192.
+    if q.ndim != 4:
+        return False
+    n, device = q.size(1), q.device
+    return (
+        256 <= n <= 32768
+        and all(
+            t.shape == (1, n, h, 128)
+            and t.stride()[1:] == (8192, 128, 1)
+            and t.dtype == torch.bfloat16
+            and t.device == device
+            and t.data_ptr() % 8 == 0
+            and not t.is_neg()
+            for t, h in ((q, 16), (k, 16), (v, 32))
+        )
+        and tensor(beta, device, torch.bfloat16, (1, n, 32))
+        and tensor(g, device, torch.float32, (1, n, 32))
+    )
+
+
+def _launch(fn, q, k, v, beta, mq, mk, pair):
+    n = q.size(1)
+    dims = mq.shape[:3]
+    qout, kout = (mq.new_empty((*dims, 64, 128)) for _ in range(2))
+    keys, values = (mq.new_empty((*dims, 128, 64)) for _ in range(2))
+    intra = torch.empty_like(pair)
+    membership._launch(
+        fn,
+        32 * dims[2],
+        256,
+        q,
+        k,
+        v,
+        beta,
+        qout,
+        kout,
+        keys,
+        values,
+        mq,
+        mk,
+        pair,
+        intra,
+        control=n,
+    )
+    return qout, kout, keys.transpose(-1, -2), values.transpose(-1, -2), intra
+
+
+def _compute(fn, q, k, v, beta, cum):
+    from . import prefill
+
+    pair, mq, mk = prefill._multipliers(cum)
+    return _launch(fn, q, k, v, beta, mq, mk, pair)
+
+
+def prepare(q, k, v, g, beta, cum):
+    calls = _plan.get()
+    if calls is None or prompt._observation.get() is not None:
+        return None
+    if not (
+        supported(q)
+        and _raw(q, k, v, g, beta)
+        and not torch.cuda.is_current_stream_capturing()
+        and not torch.are_deterministic_algorithms_enabled()
+        and torch.get_float32_matmul_precision() == "highest"
+        and os.environ.get("TORCH_ALLOW_TF32_CUBLAS_OVERRIDE") != "1"
+        and triangle._version()
+        and qualified(_NAME, q.device)
+    ):
+        return None
+    functions = membership._loaded(q.device)
+    if functions is None:
+        return None
+    from . import prefill
+
+    if cum is None:
+        cum = prefill._cumulative(g)
+    elif not tensor(cum, q.device, torch.float32, (1, 32, (q.size(1) + 63) // 64, 64)):
+        return None
+    result = _compute(functions[_NAME], q, k, v, beta, cum)
+    calls[_NAME] += 1
+    return (*result, cum)
+
+
+def check(device, generator):
+    """Compare each output against the existing fallback on this device."""
+    from . import prefill
+
+    fns = membership._loaded(device)
+    if fns is None:
+        return False
+    n = 257
+    packed = torch.randn(
+        1, n, 8192, device=device, dtype=torch.bfloat16, generator=generator
+    )
+    packed[:, ::5, :2048].fill_(-0.0)
+    packed[:, 1::5, 2048:4096].mul_(2.0**-61)
+    q, k, v = (t.view(1, n, -1, 128) for t in packed.split((2048, 2048, 4096), -1))
+    beta = torch.rand(1, n, 32, device=device, dtype=packed.dtype, generator=generator)
+    g = (
+        -torch.rand(1, n, 32, device=device, generator=generator, dtype=torch.float32)
+        * 0.05
+    )
+    # Never recurse into the qualification lock. This switch also bypasses
+    # the two separate Rust kernels, leaving native BMM and both solves.
+    with prompt.observe(equations=False), fused_delta_prepare(False):
+        ref = prefill._prepare(q, k, v, g, beta, None)
+    got = _compute(fns[_NAME], q, k, v, beta, prefill._cumulative(g))
+    return all(
+        x.stride() == y.stride()
+        and torch.equal(x.view(torch.int32), y.view(torch.int32))
+        for x, y in zip(got, ref[:5], strict=True)
+    )

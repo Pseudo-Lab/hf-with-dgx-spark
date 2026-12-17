@@ -694,6 +694,28 @@ def prefix_ops(f, launch, quick):
         control=n,
     )
 
+    # Fused GDN shares 48 KiB across input staging and two solves.
+    # Exercise the partial tile and the final address in both RHS arrays.
+    width = 257
+    count = 5
+    raw = tensor(width, 8192)
+    qa, ka, va = raw.split((2048, 2048, 4096), dim=1)
+    launch(
+        f["fused_delta_prepare"],
+        1 if quick else 32 * count,
+        256,
+        qa,
+        ka,
+        va,
+        tensor(width, 32),
+        *(output(32, count, 64, 128, dtype=torch.float32) for _ in range(4)),
+        fp32(count, 64),
+        fp32(count, 64),
+        fp32(count, 64, 64),
+        output(32, count, 64, 64, dtype=torch.float32),
+        control=width,
+    )
+
 
 def suffix_ops(f, launch, quick):
     cap, d = (384, 3) if quick else (32768, 8)

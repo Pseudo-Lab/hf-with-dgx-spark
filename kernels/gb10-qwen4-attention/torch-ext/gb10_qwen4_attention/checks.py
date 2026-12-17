@@ -21,6 +21,10 @@ def _check(name, device, batch):
             *shape, dtype=torch.bfloat16, device=device, generator=generator
         )
 
+    if name == "fused_delta_prepare":
+        from . import fused
+
+        return fused.check(device, generator)
     if name == "delta_equal":
         from . import delta_prefix
 

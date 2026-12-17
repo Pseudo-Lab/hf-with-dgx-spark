@@ -31,6 +31,9 @@ macro_rules! e8 {
     };
 }
 
+pub(super) use e8;
+pub(super) use lanes;
+
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn solve(a: *const u32, b: *const f32, out: *mut u32) {
     let sm: u32;
@@ -51,6 +54,22 @@ pub unsafe extern "ptx-kernel" fn solve(a: *const u32, b: *const f32, out: *mut 
         });
     });
     barrier();
+
+    columns(sm, sm, block, tid, y, out);
+}
+
+// The fused launch runs the same two independent solves in one CTA.
+// Use a shared coefficient matrix but separate transpose scratch (4096
+// bytes per RHS). All lanes must take the same sequence of barriers.
+#[inline(always)]
+pub(super) unsafe fn columns(
+    sm: u32,
+    scratch: u32,
+    block: u32,
+    tid: u32,
+    mut y: [f32; 64],
+    out: *mut u32,
+) {
     e8!(g, {
         e8!(r, {
             let i = g * 8 + r;
@@ -80,7 +99,8 @@ pub unsafe extern "ptx-kernel" fn solve(a: *const u32, b: *const f32, out: *mut 
             y[i] = acc;
         });
     });
-    // Reuse the shared system for a swizzled 8x128 transpose.
+    // Swizzled 8x128 transpose.
+    let sm = scratch;
     // Each thread stores two four-element vectors per panel.
     barrier();
     e8!(g, {

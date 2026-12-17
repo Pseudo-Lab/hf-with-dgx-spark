@@ -54,6 +54,7 @@ EXPECTED = {
         "index8": 3,
         "attend": 5,
         "attend_prefetch": 5,
+        "fused_delta_prepare": 13,
         "attend_tail": 6,
         "common_qsa": 9,
         "delta_equal": 9,
@@ -269,6 +270,7 @@ def signatures(text):
                 ("token_rows", 6),
                 ("ple_rows", 8),
                 ("delta_scan", 9),
+                ("fused_delta_prepare", 12),
                 ("attend_tail", 5),
                 ("expert_equal", 6),
                 ("expert_filter", 6),
@@ -445,6 +447,32 @@ def screen_sass(text, width):
     )
 
 
+def fused_prepare_ptx(text):
+    entry = re.search(r"(?ms)^\.visible \.entry fused_delta_prepare\(.*?^}", text)
+    check(entry is not None, "Missing fused_delta_prepare")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    # Static instruction counts from the pinned Rust compiler. The two
+    # dot products and the triangular solve have different FMA chains.
+    expected = {
+        "fma.rn.f32": 3040,
+        "sub.rn.f32": 224,
+        "mul.rn.f32": 384,
+        "add.rn.f32": 76,
+        "rsqrt.approx.f32": 4,
+        "shfl.sync.bfly": 12,
+        "bar.sync": 28,
+        "ld.global.v2.u32": 16,
+        "st.global.v4": 36,
+        "st.shared.v4.u32": 12,
+    }
+    check(
+        all(body.count(k) == v for k, v in expected.items())
+        and ".local " not in body
+        and "mma.sync" not in body,
+        "Unexpected fused_delta_prepare schedule",
+    )
+
+
 def prefetch_ptx(text):
     entry = re.search(r"(?ms)^\.visible \.entry attend_prefetch\(.*?^}", text)
     check(entry is not None, "Missing attend_prefetch")
@@ -578,6 +606,7 @@ def run(names, *, build=False, compile_again=False):
         )
         if name == ATTENTION:
             scan_ptx(ptx.read_text())
+            fused_prepare_ptx(ptx.read_text())
             prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
