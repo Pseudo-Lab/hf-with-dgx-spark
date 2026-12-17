@@ -425,6 +425,12 @@ unsafe fn compute<const PIPE: bool>(
             e8!(j, {
                 let x = prior[a][j][r * 2] * alpha;
                 let y = prior[a][j][r * 2 + 1] * alpha;
+                // The omitted final tile contributes +0. In the reference
+                // epilogue this addition follows FP32 normalization and
+                // changes an underflowed -0 to +0. A computed final tile
+                // can legitimately produce -0. Leave that sign intact.
+                let x = if i < n / 128 { x + 0.0 } else { x };
+                let y = if i < n / 128 { y + 0.0 } else { y };
                 let off = ((pos * 16 + h) * 128 + w * 32 + j as u32 * 4 + l) as usize;
                 *out.add(off) = pair(x, y);
             });
