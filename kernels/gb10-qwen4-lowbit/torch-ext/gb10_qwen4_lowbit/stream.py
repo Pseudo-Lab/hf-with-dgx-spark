@@ -756,8 +756,8 @@ class Stream(Decoder):
         per weight tile. Use the ordinary lossless Rust expert layout.
         With 17..128 rows, attn_tile=32 shares QKV+Z or sparse query
         weights across two stripes. Requires ordinary Rust projections.
-        With 17..128 rows, rust_mixer shares both lossless residual
-        projections. Each position keeps its 43 rounded partials.
+        With 17..128 rows, rust_mixer shares both lossless or INT8
+        residual projections. Each position keeps its 43 rounded partials.
         With 16..128 rows, rust_screen shares the W4 output index across
         panels of 16 or 32 rows. Full logits still use the lossless head.
         """

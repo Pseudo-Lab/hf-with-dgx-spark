@@ -78,7 +78,22 @@ def verify_layer(row, index):
     }
 
 
-def validate(data, native, *, git):
+def original(int8):
+    return ev.read(ev.OUT.parent / "batch128" / "mixers.json") if int8 else None
+
+
+def validate(data, native, *, git, original=None):
+    ev.check(
+        data.get("format") == ("int8" if original is not None else None),
+        "Different mixer format",
+    )
+    if original is not None:
+        validate(original, native, git=git)
+        for a, b in zip(original["layers"], data["layers"], strict=True):
+            ev.check(
+                a["weights"] == b["original"] and a["inputs"] == b["inputs"],
+                "Different original projection or inputs",
+            )
     trace_check.environment(data, native)
     ev.check(
         data["verified"]
@@ -112,7 +127,10 @@ def validate(data, native, *, git):
 
 def main(a):
     rows = validate(
-        ev.read(a.out / "mixers.json"), ev.read(a.records / "reference.json"), git=a.git
+        ev.read(a.out / "mixers.json"),
+        ev.read(a.records / "reference.json"),
+        git=a.git,
+        original=original(a.int8),
     )
     f = io.StringIO()
     writer = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
@@ -142,4 +160,8 @@ if __name__ == "__main__":
     cli.add_argument("--records", type=Path, default=ev.OUT)
     cli.add_argument("--git", action="store_true")
     cli.add_argument("--write", action="store_true")
-    main(cli.parse_args())
+    cli.add_argument("--int8", action="store_true")
+    args = cli.parse_args()
+    if args.int8 and args.out == ev.OUT.parent / "batch128":
+        args.out = ev.OUT.parent / "packed-mixer"
+    main(args)

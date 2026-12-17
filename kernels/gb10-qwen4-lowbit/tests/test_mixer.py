@@ -16,14 +16,14 @@ def partials(hyper, x, w):
     hyper._hcproj[(m // 16, 43 if k == 8192 else 1)](
         x.view(torch.int32),
         w.low.view(torch.int32),
-        w.high,
-        w.tags,
-        w.literals.view(torch.int32),
+        None if w.bits == 8 else w.high,
+        w.scale if w.bits == 8 else w.tags,
+        None if w.bits == 8 else w.literals.view(torch.int32),
         None,
         y,
         m,
         k,
-        12,
+        w.bits,
         1,
         n,
         num_warps=1,
@@ -33,7 +33,8 @@ def partials(hyper, x, w):
 
 
 @pytest.mark.parametrize("down", [True, False])
-def test_projection(gb10, same, down):
+@pytest.mark.parametrize("signed", [False, True])
+def test_projection(gb10, same, down, signed):
     c = importlib.import_module(gb10.__name__ + ".mixer")
     frag = importlib.import_module(gb10.__name__ + ".loss_frag")
     shape = c._DOWN if down else c._UP
@@ -43,8 +44,20 @@ def test_projection(gb10, same, down):
     raw[:, 0].fill_(-0.0)
     raw[:, 2, 31::128] *= 2**18
     raw[:, -1] = 0.0625
-    w = c.lossless.encode(raw)
-    frag.transform(w)
+    if signed:
+        w = c.symmetric.Symmetric(shape, device)
+        w.low.random_(-128, 128)
+        # Include every signed code and the entire positive finite FP16 scale range.
+        w.low.view(-1)[:256].copy_(
+            torch.arange(-128, 128, dtype=torch.int8, device=device)
+        )
+        w.scale.view(torch.int16).random_(1, 0x7C00)
+        w.scale[:, 0].fill_(2.0**-24)
+        w.scale[:, -1].fill_(65504.0)
+        c.symmetric.transform(w, fragments=True)
+    else:
+        w = c.lossless.encode(raw)
+        frag.transform(w)
     assert c._layout(w, shape, device) and c._tags(w).item()
     x = torch.randn(128, 1, shape[-1], device=device, dtype=raw.dtype)
     x[0].zero_()
@@ -96,6 +109,36 @@ def test_fragments(kernel):
     assert c._layout(w, c._UP, cpu) and c._tags(w)
 
 
+@pytest.mark.parametrize("side", ["_DOWN", "_UP"])
+def test_signed_layout(kernel, side):
+    mix = importlib.import_module(kernel.__name__ + ".mixer")
+    shape = getattr(mix, side)
+    cpu = torch.device("cpu")
+    w = mix.symmetric.Symmetric(shape, cpu)
+    w.low.zero_()
+    w.scale.fill_(1)
+    assert not mix._layout(w, shape, cpu)
+    mix.symmetric.transform(w, fragments=True)
+    assert mix._layout(w, shape, cpu) and mix._tags(w)
+    for v in (0, -0.0, float("inf"), float("nan"), -1.0):
+        w.scale.view(-1)[-1] = v
+        assert not mix._tags(w)
+    w.scale.fill_(1)
+    for name in ("scale", "low"):
+        buf = getattr(w, name)
+        for bad in (
+            buf._neg_view(),
+            buf.to(torch.float32),
+            buf.view(-1),
+            buf.new_empty(buf.numel() + 1)[1:].view_as(buf),
+        ):
+            setattr(w, name, bad)
+            assert not mix._layout(w, shape, cpu)
+        setattr(w, name, buf)
+    w.train()
+    assert not mix._layout(w, shape, cpu)
+
+
 def test_arguments(kernel):
     m = importlib.import_module(kernel.__name__ + ".batch")
     cfg = {
@@ -108,6 +151,23 @@ def test_arguments(kernel):
         "rust_mixer": True,
     }
     generate.grouped_conditions(NS(**cfg))
+    for flags in (
+        {"rust_w3": True},
+        {"profile": "microscale"},
+        {"cached": "w.safetensors"},
+    ):
+        for n in (17, 50, 128):
+            generate.grouped_conditions(
+                NS(
+                    **{
+                        **cfg,
+                        **flags,
+                        "batch_size": n,
+                        "rust_experts": False,
+                        "attn_tile": 32,
+                    }
+                )
+            )
     for opts in (
         {"batch_size": 16},
         {"rust_mixer": 1},
@@ -123,7 +183,8 @@ def test_arguments(kernel):
 
 @pytest.mark.parametrize("indexed", [True, False])
 @pytest.mark.parametrize("tile", [16, 32])
-def test_mixer_splits(kernel, monkeypatch, indexed, tile):
+@pytest.mark.parametrize("packed", [False, True])
+def test_mixer_splits(kernel, monkeypatch, indexed, tile, packed):
     b = importlib.import_module(kernel.__name__ + ".batch")
     layer = NS(
         self_attn=object(),
@@ -157,7 +218,8 @@ def test_mixer_splits(kernel, monkeypatch, indexed, tile):
         calls.append(len(parts))
         return [(x + 7,) for x in parts]
 
-    def apply(parts, i, op, ys, angles, projected):
+    def apply(parts, i, op, ys, angles, projected, *, panel=False):
+        assert panel == (packed and projected is not None)
         for j, (p, y) in enumerate(zip(parts, ys, strict=True)):
             assert torch.equal(y, p.tokens + 3)
             if indexed:
@@ -166,8 +228,14 @@ def test_mixer_splits(kernel, monkeypatch, indexed, tile):
                 assert torch.equal(projected[j][0], y + 7)
         return [t + 1 for t in ys]
 
-    def linear(parts, i, op, ys, projected):
-        return apply(parts, i, op, ys, None, projected)
+    def linear(parts, i, op, ys, projected, *, panel=False):
+        return apply(parts, i, op, ys, None, projected, panel=panel)
+
+    def signed(binding, op, ys, index):
+        assert packed and binding is runner.front
+        return project(op, ys, index)
+
+    monkeypatch.setattr(b.int8_panel, "inputs", signed)
 
     monkeypatch.setattr(b.lexical, "independent", lambda s, ple, v, t: v + 1)
     monkeypatch.setattr(b.target, "_residual", residual)
@@ -181,7 +249,13 @@ def test_mixer_splits(kernel, monkeypatch, indexed, tile):
         spans, stripes = b._layout(width)
         values = [batch[s] for s in spans]
         parts = [NS(slots=(), tokens=x) for x in values]
-        group = NS(runner=runner, parts=parts, stripes=stripes, attn_tile=tile)
+        group = NS(
+            runner=runner,
+            parts=parts,
+            stripes=stripes,
+            attn_tile=tile,
+            int8_tile=packed and tile == 32,
+        )
         xs, ys, fs = zip(*b._mixed_steps(group, 1, layer, values, values), strict=True)
         assert torch.equal(torch.cat(xs), batch + 5)
         assert torch.equal(torch.cat(ys), batch + 7)

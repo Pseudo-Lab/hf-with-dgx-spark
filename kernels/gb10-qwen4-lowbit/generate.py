@@ -311,7 +311,7 @@ def grouped_conditions(args):
     if type(mixer) is not bool or (
         mixer
         and not (
-            getattr(args, "rust_experts", False)
+            (getattr(args, "rust_experts", False) or _packed_request(args))
             and (
                 17 <= args.batch_size <= 128
                 or (
@@ -324,7 +324,7 @@ def grouped_conditions(args):
         )
     ):
         raise ValueError(
-            "Use --rust-mixer with --rust-experts and 17..128 requests or --double-suffix"
+            "Use --rust-mixer with lossless or packed weights and 17..128 requests or --double-suffix"
         )
     tile = getattr(args, "expert_tile", 8)
     if (
@@ -668,7 +668,7 @@ def main():
     parser.add_argument(
         "--rust-mixer",
         action="store_true",
-        help="Share both lossless residual projections across concurrent requests or linked verification",
+        help="Share both lossless or INT8 residual projections across concurrent requests or linked verification",
     )
     parser.add_argument(
         "--expert-tile",

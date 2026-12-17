@@ -617,8 +617,15 @@ def mixer_cases(low, context, index):
         w = mix.lossless.encode(raw)
         frag.transform(w)
         w.cuda()
+        signed = mix.symmetric.Symmetric(shape, torch.device("cpu"))
+        signed.low.random_(-128, 128)
+        signed.scale.fill_(1 / 128)
+        mix.symmetric.transform(signed, fragments=True)
+        signed.cuda()
         for n in (17, 32, 64, 65, 128):
-            mix._project(binding, tensor(n, 1, shape[-1]), w)
+            x = tensor(n, 1, shape[-1])
+            mix._project(binding, x, w)
+            mix._project(binding, x, signed)
 
 
 def grouped_head(low, context, index):

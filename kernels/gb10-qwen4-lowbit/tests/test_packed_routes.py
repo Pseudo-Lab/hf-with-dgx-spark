@@ -25,6 +25,16 @@ import generate
         ["--mtp-wide", "--rust-draft", "--mtp-bits", "8", "4", "--prompt-lookup-127"],
         ["--mtp-wide", "--rust-draft", "--prompt-lookup-127", "--expert-tile", "32"],
         ["--batch-size", "128", "--expert-tile", "32"],
+        [
+            "--batch-size",
+            "128",
+            "--attn-tile",
+            "32",
+            "--expert-tile",
+            "32",
+            "--rust-mixer",
+        ],
+        ["--mtp-wide", "--rust-draft", "--prompt-lookup-127", "--rust-mixer"],
     ],
 )
 def test_packed_request(monkeypatch, profile, flags, args):
