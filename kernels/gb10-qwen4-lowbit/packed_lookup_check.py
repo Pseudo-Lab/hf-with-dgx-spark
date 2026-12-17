@@ -19,6 +19,9 @@ PROFILES = (micro.PEER, micro.PROFILE)
 PLAN = ("mtp", "lookup", "wide", "wide", "lookup", "mtp")
 CAP = 2048
 WIDTH = 17
+# The nine-row projection stripe issues 5 + 4 attention rows. The
+# other eight-row stripe fits into one attention launch.
+PARTS = (5, 4, 8)
 PREFIX = 16
 
 
@@ -124,19 +127,24 @@ def orders():
     return (base, [(keys + keys)[i + 3] for i in reversed(range(WIDTH))])
 
 
-def batch(d, refs, control, git, profile):
-    shared(d, refs, control, git, profile, "batch")
+def check_slots(d, control):
     ev.check(
-        d["parts"] == [9, 8]
-        and d["width"] == WIDTH
-        and d["positions"] == PREFIX
-        and d["proof"]
+        d["width"] == WIDTH and d["positions"] == PREFIX and d["parts"] == list(PARTS),
+        "Expected three attention parts across two projection stripes",
+    )
+    ev.check(
+        d["proof"]
         == [
             [ev.fingerprint(control["prefix"][key]) for key in order]
             for order in orders()
         ],
-        "Invalid slot, state or prefix",
+        "Mismatched slot state or prefix",
     )
+
+
+def batch(d, refs, control, git, profile):
+    shared(d, refs, control, git, profile, "batch")
+    check_slots(d, control)
 
 
 def totals(runs, keys):

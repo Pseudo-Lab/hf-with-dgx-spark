@@ -198,3 +198,30 @@ def test_wide_requires_rust_and_short_cache(kernel):
                 capacity=2048, front=object(), text=SimpleNamespace(layers=[block])
             )
         )
+
+
+def test_packed_lookup_uses_attention_parts(kernel):
+    import packed_lookup_check as lookup
+
+    parts, stripes = module(kernel)._layout(lookup.WIDTH)
+    sizes = [v.stop - v.start for v in parts]
+    assert tuple(sizes) == lookup.PARTS
+    assert [sum(sizes[s]) for s in stripes] == [9, 8]
+    runs = lookup.orders()
+    control = {"prefix": {k: {"case": k} for k in runs[0]}}
+    proof = [
+        [lookup.ev.fingerprint(control["prefix"][key]) for key in order]
+        for order in runs
+    ]
+    data = {
+        "width": lookup.WIDTH,
+        "positions": lookup.PREFIX,
+        "parts": sizes,
+        "proof": proof,
+    }
+    lookup.check_slots(data, control)
+    with pytest.raises(ValueError, match="attention parts"):
+        lookup.check_slots({**data, "parts": [9, 8]}, control)
+    proof[1][0] = proof[0][0]
+    with pytest.raises(ValueError, match="slot state"):
+        lookup.check_slots(data, control)
