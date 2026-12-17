@@ -395,3 +395,52 @@ def test_private_packed_jobs_and_pooled_rows(gb10, same, m, k, bits):
             perm, fused = module(gb10).schedule(ids, lengths, cluster=cluster)
             actual = gb10.kernels.grouped(data[perm], packed, fused)
             same(actual, expected[perm])
+            binding = gb10.front.qualify(device)
+            with gb10.front.active(binding, ids.view(1, -1)):
+                with gb10.front.observe() as calls:
+                    changed = gb10.kernels.grouped(data[perm], packed, fused)
+                same(changed, expected[perm])
+                selected = set(calls).intersection(gb10.front._GROUP_WARPS)
+                if bits == 2:
+                    assert not selected
+                elif lengths == LENGTHS:
+                    suffix = "up" if k == 2048 else "down"
+                    family = "w3" if bits == 3 else "p4"
+                    assert selected == {
+                        key
+                        for key in gb10.front._GROUP_WARPS
+                        if key.startswith(family + "_") and key.endswith("_" + suffix)
+                    }
+        if bits == 2 or lengths != LENGTHS:
+            continue
+        # The device-planned version launches unused, -1 padded jobs. Reject
+        # writes beyond the live range and check every sorted output bit.
+        perm, regular = gb10.kernels.schedule(ids)
+        ordered = data[perm]
+        reference = gb10.kernels.grouped(ordered, packed, regular)
+        pending = []
+        perm2, padded = gb10.kernels._device_schedule(ids, pending)
+        same(perm2, perm)
+        gb10.front._check_pending(pending)
+        with gb10.front.active(binding, ids.view(1, -1)):
+            with gb10.front.packed_prefill(False), gb10.front.observe() as disabled:
+                same(gb10.kernels.grouped(ordered, packed, padded), reference)
+            assert not set(disabled).intersection(gb10.front._GROUP_WARPS)
+            with gb10.front.observe() as active:
+                same(gb10.kernels.grouped(ordered, packed, padded), reference)
+            assert set(active).intersection(gb10.front._GROUP_WARPS)
+            with pytest.raises(ValueError, match="aligned"):
+                gb10.kernels.grouped(ordered[:, ::2], packed, padded)
+
+
+def test_packed_switch_is_scoped(kernel):
+    front = kernel.front
+    assert front._GROUP_NATIVE.get()
+    with front.packed_prefill(False):
+        assert not front._GROUP_NATIVE.get()
+        with front.packed_prefill(True):
+            assert front._GROUP_NATIVE.get()
+        assert not front._GROUP_NATIVE.get()
+    assert front._GROUP_NATIVE.get()
+    with pytest.raises(ValueError), front.packed_prefill(1):
+        pass
