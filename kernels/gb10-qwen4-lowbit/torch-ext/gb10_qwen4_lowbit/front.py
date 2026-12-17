@@ -13,6 +13,8 @@ from pathlib import Path
 
 import torch
 
+from . import residual_norm
+
 _ACTIVE = ContextVar("gb10_front", default=None)
 _PROMPTS = ContextVar("gb10_prompt_lengths", default=None)
 _ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
@@ -85,6 +87,7 @@ def active(binding, ids, *, deferred=None):
     mark = _ACTIVE.set(binding if allowed else None)
     checks = [] if allowed and _DEVICE_PLAN.get() else None
     token = _PENDING.set(checks)
+    prepared = residual_norm._READY.set(None)
     try:
         yield
         if deferred is None:
@@ -92,6 +95,7 @@ def active(binding, ids, *, deferred=None):
         else:
             deferred.extend(checks)
     finally:
+        residual_norm._READY.reset(prepared)
         _PENDING.reset(token)
         _ACTIVE.reset(mark)
 
@@ -171,6 +175,7 @@ def _functions(context, index):
             "delta_ab",
             "ple_grams",
             "ple_residual",
+            "residual_norm",
             "ph_restore",
             "pw_restore",
             "w2_up",
@@ -683,7 +688,7 @@ def routed(x, ids, weights, up, down, act):
     return finish(y) if memo is not None else y
 
 
-def _inject(x, y, f):
+def _inject(x, y, f, following=None):
     from . import small
 
     if (
@@ -696,12 +701,17 @@ def _inject(x, y, f):
         and f.shape == (*x.shape[:-1], 4)
     ):
         _hit("residual")
+        if following is not None:
+            result = residual_norm.prepare(_ACTIVE.get(), following, x, y, f)
+            if result is not None:
+                return result
         return small.join(x, y, f)
     return x + (y.unsqueeze(-2) * f.unsqueeze(-1)).flatten(-2)
 
 
 def _layer(
     original,
+    norms,
     hidden_states,
     position_embeddings,
     attention_mask=None,
@@ -739,10 +749,10 @@ def _layer(
             cache=cache,
             **kwargs,
         )
-    x = _inject(skip, update, weight)
+    x = _inject(skip, update, weight, norms[0])
     del hidden_states, skip, hidden, update
     hidden, skip, weight = layer.mlp_hyper_connection(x)
-    return _inject(skip, layer.mlp(hidden), weight)
+    return _inject(skip, layer.mlp(hidden), weight, norms[1])
 
 
 @cache
@@ -827,6 +837,9 @@ def qualify(device):
 def install(model, attention, stack):
     binding = qualify(model.model.language_model.embed_tokens.weight.device)
     if binding is not None:
-        for layer in model.model.language_model.layers:
-            stack.enter_context(attention.integration._replace(layer, _layer))
+        text = model.model.language_model
+        plans = residual_norm.install(text, attention, stack)
+        for layer in text.layers:
+            norms = plans.get(layer, (None, None))
+            stack.enter_context(attention.integration._replace(layer, _layer, norms))
     return binding

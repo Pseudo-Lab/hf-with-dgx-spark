@@ -14,12 +14,14 @@ from .polish import polish_h16
 from .recode import recode_h16
 from .refit import refit_w3
 from .replay import optimize
+from .residual_norm import fused_residual
 
 __all__ = [
     "PackedLinear",
     "bf16_prefill",
     "compact_embeddings_",
     "decoder",
+    "fused_residual",
     "h16_priors",
     "interleave_",
     "interleave_h16_",

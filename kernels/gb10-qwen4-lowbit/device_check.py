@@ -1085,6 +1085,14 @@ def main():
     mixer_cases(low, context, index)
     ple_cases(low, context, index)
     delta_cases(low, context, index)
+    binding = (*low.front._functions(context, index), low.front._launch)
+    low.front.residual_norm._run(
+        binding,
+        tensor(1, 257, 8192),
+        tensor(1, 257, 2048),
+        tensor(1, 257, 4),
+        tensor(8192),
+    )
     signed_cases(low, context, index)
     print("projections complete", flush=True)
     ring_cases(low)
