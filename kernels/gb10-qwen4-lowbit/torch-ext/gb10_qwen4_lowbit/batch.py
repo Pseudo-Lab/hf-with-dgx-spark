@@ -422,6 +422,7 @@ def _expert_layout(runner):
         return False
     native = 0
     packed = 0
+    has_w2 = False
     micro = 0
     for layer in layers:
         ex = layer.mlp.experts
@@ -435,6 +436,7 @@ def _expert_layout(runner):
                 ):
                     return False
                 packed += 1
+                has_w2 |= w.bits == 2
             elif type(w) is microscale.Expert:
                 if (
                     not w.fragment_words
@@ -446,7 +448,9 @@ def _expert_layout(runner):
                 micro += 1
             else:
                 return False
-    return 80 in (native, packed, micro)
+    # W3 and P4 use the same 8-way expert selection and row indices
+    # for both tile widths. Reject mixed exponents and W2 + P4 before capture.
+    return 80 in (native, packed) or (micro + packed == 80 and not has_w2)
 
 
 def _wide_ready(runner, *, linked=False):

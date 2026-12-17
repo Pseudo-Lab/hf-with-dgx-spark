@@ -16,6 +16,8 @@ import search_check
 
 OUT = ev.OUT.parent / "packed-queue"
 PROFILES = (micro.PEER, micro.PROFILE)
+MIXED = ("spread4", "blend4", "channel4")
+PANELS = {"attn_tile": 32, "expert_tile": 32, "rust_mixer": True}
 WIDTH = drain.WIDTH
 GROUP = 8
 ORDER = (1, GROUP, GROUP, 1)
@@ -32,7 +34,35 @@ def args(p):
     p.add_argument("--micro", type=Path, default=micro.OUT)
 
 
+def sources(profile):
+    if profile in MIXED:
+        import blend_check
+
+        return SOURCES | blend_check.SOURCES | {"int8_panel_check.py"}
+    return SOURCES
+
+
 def references(a, profile):
+    if profile in MIXED:
+        import blend_check as bc
+
+        panel = a.panel.parent
+        ev.check(
+            a.records.parent == a.parity.parent == a.micro.parent == panel,
+            "Use one set of mixed-layout references",
+        )
+        folder = panel / ("channel4" if profile == "channel4" else "blend4")
+        refs = bc.references(panel, a.git)
+        w = ev.read(folder / "weights.json")
+        ev.check(profile in bc.weights(w, refs, git=a.git), "Expected mixed profile")
+        t, c, d = [
+            ev.read(folder / profile / (mode + ".json"))
+            for mode in ("target", "classic", "answers")
+        ]
+        bc.target(t, refs, w, profile, git=a.git)
+        bc.classic(c, refs, w, t, profile, git=a.git)
+        bc.answers(d, refs, w, t, c, profile, git=a.git)
+        return refs["ref"], c, d, t["cache"]
     ev.check(profile in PROFILES, "Unexpected packed profile")
     ref, base, prior = micro.controls(a.records, a.panel, a.parity, a.git)
     if profile == micro.PEER:
@@ -136,9 +166,39 @@ def prefill(waves, labels):
     }
 
 
+def mixed_calls(width, trace):
+    """Require the exact 40-layer attention, mixer and mixed expert launch sequence."""
+    import int8_panel_check as panels
+
+    ev.check(
+        len(trace) == 640 and trace == trace[:80] * 8, "Missing single-request launches"
+    )
+    expected = panels.graph_calls(width, "shared", micro.PROFILE, mixer=True)
+    projection = iter(trace[:80])
+    for j, op in enumerate(expected):
+        if op in ("p4_tiles_up", "p4_tiles_down"):
+            side = op.rsplit("_", 1)[1]
+            ref = next(projection)
+            ev.check(
+                ref in ("p4_" + side, "w3_" + side), "Unexpected packed projection"
+            )
+            expected[j] = ref.replace("_", "_tiles_")
+    ev.check(next(projection, None) is None, "Unaccounted mixed projection")
+    return expected
+
+
 def audit(d, refs, profile, git):
     ref, ctrl, answers, sha = refs
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(
+        d, ref, sources(profile), git, builds=search_check.BUILDS
+    )
+    if profile in MIXED:
+        ev.check(
+            ev.fingerprint(d["panels"]) == ev.fingerprint(PANELS)
+            and d["calls"] == mixed_calls(WIDTH, answers["calls"])
+            and d["restored"] == answers["restored"],
+            "Unexpected mixed launch, precision, or restored matrix",
+        )
     ev.check(
         len({v["kernel"]["commit"] for v in d["build"].values()}) == 1
         and d["profile"] == profile == answers["profile"]
@@ -196,13 +256,15 @@ def audit(d, refs, profile, git):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     args(p)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument("--mixed", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
+    a.folder = a.folder or (OUT.parent / "blend-queue" if a.mixed else OUT)
     out = {
         k: audit(ev.read(a.folder / (k + ".json")), references(a, k), k, a.git)
-        for k in PROFILES
+        for k in (MIXED if a.mixed else PROFILES)
     }
     dst = a.folder / "summary.json"
     if a.write:

@@ -514,6 +514,28 @@ def _padded_pair(up, down):
     )
 
 
+def _prompt_pair(up, down):
+    # The grouped prefill plan describes rows only. Projection implementations
+    # consume it independently; the padded device scheduler has its own guard.
+    from . import microscale, trellis
+
+    def compatible(w):
+        return (
+            w.shape[0] == 256
+            and getattr(w, "fragment_words", False) is True
+            and (
+                type(w) is microscale.Expert
+                or (
+                    type(w) is trellis.Expert
+                    and w.bits == 3
+                    and getattr(w, "rust_w3", False) is True
+                )
+            )
+        )
+
+    return _padded_pair(up, down) or (compatible(up) and compatible(down))
+
+
 def routed(x, ids, weights, up, down, act):
     """All tensors have already passed PackedExperts' shape and storage guards."""
     from . import kernels
@@ -537,14 +559,9 @@ def routed(x, ids, weights, up, down, act):
     else:
         pending = _PENDING.get()
         if prompts:
-            from . import microscale, prefill_group
+            from . import prefill_group
 
-            if not _padded_pair(up, down) and not (
-                type(up) is type(down) is microscale.Expert
-                and up.fragment_words
-                and down.fragment_words
-                and up.shape[0] == down.shape[0] == 256
-            ):
+            if not _prompt_pair(up, down):
                 raise ValueError("Unsupported grouped prompt projections")
             idx, plan = prefill_group.schedule(ids, prompts)
             _hit("prompt_plan")

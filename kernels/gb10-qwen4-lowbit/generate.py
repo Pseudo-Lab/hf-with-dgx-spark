@@ -263,7 +263,8 @@ def _packed_request(args):
     return bool(
         getattr(args, "rust_w3", False)
         or getattr(args, "rust_cyclic", False)
-        or getattr(args, "profile", None) == "microscale"
+        or getattr(args, "profile", None)
+        in ("microscale", "blend4", "spread4", "channel4")
         or getattr(args, "cached", None)
     )
 

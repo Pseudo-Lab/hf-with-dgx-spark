@@ -16,6 +16,9 @@ import generate
         ("ring-mid", ["--rust-w3"]),
         ("ring-fit3", ["--rust-cyclic"]),
         ("microscale", []),
+        ("blend4", []),
+        ("spread4", []),
+        ("channel4", []),
     ],
 )
 @pytest.mark.parametrize(
