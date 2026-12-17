@@ -2,7 +2,7 @@
 
 **동일한 CUDA Rust W3 전문가 모델에서 어텐션 투영만 바꾸면** 128토큰 생성의 디코딩 속도가 한국어에서 1.72%, 코드에서 1.14% 올랐다. 두 입력 각각 8쌍 전부에서 빨랐다. 추가 저장 공간은 **1,056.25MiB**였다. 추가 복사본을 만들지 않는 기존 경로를 기본으로 두고 `--rust-int8`로 선택할 수 있게 했다.
 
-[장치 코드](../../kernels/gb10-qwen4-lowbit/src/signed.rs) · [저장 형식과 호출](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/signed.py) · [측정](../../kernels/gb10-qwen4-lowbit/signed_probe.py) · [원자료](gb10-01/signed-w3/ring-mid.json) · [검산표](gb10-01/signed-w3/ring-mid-proof.json) · [450문항 집계](gb10-01/signed-w3/ring-mid.csv)
+[가중치 사본 없이 직접 읽는 실험](byte-attention.md) · [장치 코드](../../kernels/gb10-qwen4-lowbit/src/signed.rs) · [저장 형식과 호출](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/signed.py) · [측정](../../kernels/gb10-qwen4-lowbit/signed_probe.py) · [원자료](gb10-01/signed-w3/ring-mid.json) · [검산표](gb10-01/signed-w3/ring-mid-proof.json) · [450문항 집계](gb10-01/signed-w3/ring-mid.csv)
 
 ![실제 가중치에서 8개 위치의 입력 투영은 1.36배, 출력은 1.20배다. 입력 두 위치는 기존 경로가 우세하다.](gb10-01/signed-w3/projections.svg)
 

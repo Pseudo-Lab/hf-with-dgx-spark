@@ -1,6 +1,6 @@
 # 7개보다 긴 MTP 초안이 유리한가
 
-[실험 코드](../../kernels/gb10-qwen4-lowbit/draft_horizon_run.py) · [제안 수·로짓·캐시 기록](gb10-01/draft-horizon/horizon.json) · [입력별 집계](gb10-01/draft-horizon/summary.json) · [오프라인 검산](../../kernels/gb10-qwen4-lowbit/draft_horizon.py)
+[초안 어휘 크기 비교](draft-vocab.md) · [실험 코드](../../kernels/gb10-qwen4-lowbit/draft_horizon_run.py) · [제안 수·로짓·캐시 기록](gb10-01/draft-horizon/horizon.json) · [입력별 집계](gb10-01/draft-horizon/summary.json) · [오프라인 검산](../../kernels/gb10-qwen4-lowbit/draft_horizon.py)
 
 **이번 조건에서는 최대 7개를 유지했다.** 여섯 입력의 W3 생성에서 초안을 15개까지 늘렸더니 목표 모델의 검증이 6회 줄었다. 대신 초안에 208번의 추론이 더 들었다. 속도는 127.32 → 120.88토큰/초로 떨어졌다. 무손실 모델에서도 76.27 → 74.04토큰/초로 느려졌다.
 
