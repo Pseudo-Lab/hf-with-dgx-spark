@@ -224,6 +224,7 @@ CHECKS = (
     (LOWBIT, "ranked_chart.py", None, "--lookup"),
     (LOWBIT, "sparkles_check.py", "--git"),
     (LOWBIT, "sparkles_chart.py", None),
+    (LOWBIT, "prefill_graph_check.py", "--git"),
 )
 
 

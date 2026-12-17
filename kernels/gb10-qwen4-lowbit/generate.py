@@ -949,12 +949,14 @@ def main():
         parser.error("--rust-h16 requires a W3 H16 profile or cache")
     if args.rust_attn_proj:
         args.rust_qkv = True
-    if (args.rust_experts or args.rust_qkv or args.rust_gate_kv) and (
+    if (args.rust_experts or args.rust_qkv) and (
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
-        parser.error(
-            "Use Rust attention, expert and gate projections with the lossless-plus stream decoder"
-        )
+        parser.error("Use Rust QKV and experts with the lossless-plus stream decoder")
+    if args.rust_gate_kv and (
+        args.engine == "classic" or not (args.profile == "lossless-plus" or args.rust_w3)
+    ):
+        parser.error("Use --rust-gate-kv with a lossless-plus or --rust-w3 stream")
     if args.screen_head and (
         args.engine == "classic" or args.profile != "lossless-plus"
     ):
