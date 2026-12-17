@@ -135,16 +135,26 @@ def wait(port, proc, start):
     raise RuntimeError("Server startup failed. Inspect the private log.")
 
 
+def model_flags(target, last_id):
+    path = str(target.resolve())
+    if last_id is None:
+        return ["-m", path], {}
+    # The standalone qwen38 seat reads a local checkpoint by environment.
+    # Only the unmodified, multi-architecture release accepts -m.
+    ev.check(last_id in ("batch", "step"), "Unknown diagnostic condition")
+    return [], {"KREW_Q4_LAST_ID": last_id, "BLOOMERY_REF_MODEL": path}
+
+
 @contextmanager
-def session(a):
+def session(a, *, last_id=None):
     cfg = check.settings(a.mode)
     with socket.socket() as sk:
         sk.bind((HOST, 0))
         port = sk.getsockname()[1]
+    model, extra = model_flags(a.target, last_id)
     cmd = [
         str(a.bin.resolve()),
-        "-m",
-        str(a.target.resolve()),
+        *model,
         "--host",
         HOST,
         "--port",
@@ -163,6 +173,7 @@ def session(a):
         BLOOMERY_RESIDENCY=cfg["residency"],
         BLOOMERY_DRAFT=cfg["draft_mode"],
     )
+    env.update(extra)
     if a.mode == "df":
         env["BLOOMERY_DSPARK_MODEL"] = str(a.draft.resolve())
     with (
@@ -195,6 +206,10 @@ def setup(a):
     ev.check(
         draft.hash_file(a.bin) == cfg["build"]["serve_sha256"], "Different executable"
     )
+    return weights(a, cfg)
+
+
+def weights(a, cfg):
     files = cfg["files"]
     ev.check(
         {k for k in files if k.endswith(".safetensors")}
