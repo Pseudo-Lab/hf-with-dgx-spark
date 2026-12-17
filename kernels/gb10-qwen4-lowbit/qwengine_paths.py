@@ -1,4 +1,4 @@
-"""Audit 16 serial Qwen4 paths and plot useful throughput against BF16 agreement."""
+"""Audit serial Qwen4 paths and plot useful throughput against BF16 agreement."""
 
 import argparse
 from pathlib import Path
@@ -31,7 +31,10 @@ NAMES = {
 }
 
 
-def collect(folder, panel, git):
+EXTRA = {"bloomery-base": "Bloomery 기본", "bloomery-df": "Bloomery DFlash2"}
+
+
+def collect(folder, panel, git, *, add_bloomery=False):
     """Retain a single timed run per path, including failed answers and EOS."""
     base, _ = sparkles.controls(panel)
     proven = sparkles.controls_with_time(base, panel, git)
@@ -47,10 +50,15 @@ def collect(folder, panel, git):
     micro.answers(d, w, c, original, ref, git)
     proven["microscale"] = (d["results"], d["timed"])
     external = paired.load(panel, git=git)
-    for tag, module, files in (
+    peers = [
         ("sparkles", sparkles, panel / "sparkles"),
-        ("qwengine", qw, folder),
-    ):
+        ("qwengine", qw, panel / "qwengine" if add_bloomery else folder),
+    ]
+    if add_bloomery:
+        import bloomery_check as bloom
+
+        peers.append(("bloomery", bloom, folder))
+    for tag, module, files in peers:
         for method in module.MODES:
             record = ev.read(files / (method + ".json"))
             module.audit(record, method, panel, git=git)
@@ -65,14 +73,18 @@ def collect(folder, panel, git):
     for k in paired.PEERS:
         rows = external[k]["results"]
         series[k] = rows, [r["total_ms"] for r in rows]
-    ev.check(series.keys() == NAMES.keys() and base == original, "Unexpected controls")
+    expected = NAMES | EXTRA if add_bloomery else NAMES
+    ev.check(
+        series.keys() == expected.keys() and base == original, "Unexpected controls"
+    )
     return series
 
 
-def compare(series):
+def compare(series, *, add_bloomery=False):
+    names = NAMES | EXTRA if add_bloomery else NAMES
     base, _ = series["reference"]
     rows = []
-    for name in NAMES:
+    for name in names:
         labels, clocks = series[name]
         for task in answer_time.TASKS:
             rows.append(
@@ -83,7 +95,12 @@ def compare(series):
                 }
             )
     contrasts = []
-    for tag in ("qwengine-base", "qwengine-mtp", "qwengine-df"):
+    candidates = (
+        tuple(EXTRA)
+        if add_bloomery
+        else ("qwengine-base", "qwengine-mtp", "qwengine-df")
+    )
+    for tag in candidates:
         labels, times = series[tag]
         for peer in (
             "qwengine-base",
@@ -93,6 +110,17 @@ def compare(series):
             "sparkles-df",
             "hibana-fast-12",
             "attn-proj",
+            *(
+                (
+                    "microscale",
+                    "qwengine-mtp",
+                    "qwengine-df",
+                    "bloomery-base",
+                    "gguf-head",
+                )
+                if add_bloomery
+                else ()
+            ),
         ):
             if peer == tag:
                 continue
@@ -122,17 +150,21 @@ def compare(series):
     return rows, contrasts
 
 
-def render(rows):
+def render(rows, *, add_bloomery=False):
+    names = NAMES | EXTRA if add_bloomery else NAMES
+    extra = (len(names) - 16) * 40
+    height = 884 + extra
+    focus = "bloomery-" if add_bloomery else "qwengine-"
     data = [r for r in rows if r["task"] == "all"]
     ev.check(
-        len(data) == len(NAMES) and all(v["questions"] == 450 for v in data),
+        len(data) == len(names) and all(v["questions"] == 450 for v in data),
         "Incorrect panel",
     )
     out = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 884" role="img" aria-labelledby="title desc">',
-        '<title id="title">GB10 한 대에서 Qwen 4 모델 16개 실행 조건 비교</title>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 {height}" role="img" aria-labelledby="title desc">',
+        f'<title id="title">GB10 한 대에서 Qwen 4 모델 {len(names)}개 실행 조건 비교</title>',
         '<desc id="desc">오답과 첫 토큰 대기까지 포함한 분당 정답 수 순서다. 같은 입력에 대해 정답 수와 BF16 기준의 전체 생성 ID 일치 수를 함께 표시한다.</desc>',
-        '<rect width="1140" height="884" fill="#f6fafb"/>',
+        f'<rect width="1140" height="{height}" fill="#f6fafb"/>',
         '<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif">',
     ]
 
@@ -176,18 +208,18 @@ def render(rows):
         name = row["path"]
         rate = row["correct_per_minute"]
         y = 169 + i * 40
-        if name.startswith("qwengine-"):
+        if name.startswith(focus):
             rect(18, y - 23, 1104, 38, "#e2f3ee", 4)
         elif i % 2 == 0:
             rect(18, y - 23, 1104, 38, "#ffffff", 4)
         color = (
             "#006652"
-            if name.startswith("qwengine-")
+            if name.startswith(focus)
             else "#214e88"
-            if NAMES[name].startswith("KREW")
+            if names[name].startswith("KREW")
             else "#546d7c"
         )
-        label(30, y + 5, NAMES[name], size=17, bold=True, color=color)
+        label(30, y + 5, names[name], size=17, bold=True, color=color)
         rect(254, y - 13, 406, 16, "#e1e9ec", 3)
         rect(254, y - 13, rate * 406 / scale, 16, color, 3)
         label(724, y + 5, f"{rate:.2f}", anchor="end", bold=True, size=17, color=color)
@@ -201,43 +233,52 @@ def render(rows):
             bold=row["matching_sequences"] == 450,
             size=17,
         )
-    rect(20, 801, 1100, 1, "#b9cbd4")
+    rect(20, 801 + extra, 1100, 1, "#b9cbd4")
     label(
         30,
-        833,
+        833 + extra,
         "ID 일치는 전체 토큰열이 BF16과 같은 응답 수다. 로짓 또는 캐시 비트까지 확인한 응답 수와 구분한다.",
         size=16,
     )
     label(
         30,
-        862,
-        "모델 파일과 실행 경로에 따라 생성 길이가 달라진다. llama.cpp는 로컬 HTTP 시간을 포함한다.",
+        862 + extra,
+        "모델과 구현에 따라 생성 길이가 다르다. Bloomery와 llama.cpp는 로컬 HTTP 시간을 포함한다."
+        if add_bloomery
+        else "모델 파일과 실행 경로에 따라 생성 길이가 달라진다. llama.cpp는 로컬 HTTP 시간을 포함한다.",
         size=15,
         color="#425968",
     )
     return "\n".join([*out, "</g></svg>", ""])
 
 
-def report(folder, panel, git, write):
-    series = collect(folder, panel, git)
-    rows, contrasts = compare(series)
+def report(folder, panel, git, write, *, add_bloomery=False):
+    series = collect(folder, panel, git, add_bloomery=add_bloomery)
+    rows, contrasts = compare(series, add_bloomery=add_bloomery)
     for name, text in (
         ("paths.csv", sparkles.table(rows)),
         ("contrasts.csv", sparkles.table(contrasts)),
-        ("paths.svg", render(rows)),
+        ("paths.svg", render(rows, add_bloomery=add_bloomery)),
     ):
         path = folder / name
         if write:
             path.write_bytes(text.encode())
         ev.check(path.read_bytes() == text.encode(), "Stale " + name)
-    print(len(NAMES), "serial paths with", len(contrasts), "paired comparisons")
+    print(len(series), "serial paths with", len(contrasts), "paired comparisons")
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, default=qw.OUT, nargs="?")
+    p.add_argument("folder", type=Path, nargs="?")
+    p.add_argument("--bloomery", action="store_true")
     p.add_argument("--panel", type=Path, default=qw.OUT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    report(a.folder, a.panel, a.git, a.write)
+    report(
+        a.folder or a.panel / ("bloomery" if a.bloomery else "qwengine"),
+        a.panel,
+        a.git,
+        a.write,
+        add_bloomery=a.bloomery,
+    )
