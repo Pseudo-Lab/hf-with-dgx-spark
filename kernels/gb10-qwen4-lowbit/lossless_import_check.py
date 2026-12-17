@@ -12,7 +12,11 @@ import retrieval_check
 import search_check
 
 OUT = ev.OUT.parent / "lossless-import"
-SOURCES = scan.SOURCES | {"lossless_import_check.py", "lossless_import_run.py"}
+SOURCES = scan.SOURCES | {
+    "lossless_import_bits.py",
+    "lossless_import_check.py",
+    "lossless_import_run.py",
+}
 PROFILE = "lossless-plus"
 ORDER = "ABCDDCBA"
 MODES = {
