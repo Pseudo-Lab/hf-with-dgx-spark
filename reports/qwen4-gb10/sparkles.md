@@ -1,5 +1,7 @@
 # Sparkles H2와 KREW가 같은 450문항에 답한 결과
 
+> [qwengine 세 모드와 KREW를 포함한 16개 설정의 속도·정답·토큰 일치 비교](qwengine.md)
+
 [문항별 비교](gb10-01/sparkles/comparisons.json) · [답변 시간](gb10-01/sparkles/summary.csv) · [공개 24건](gb10-01/sparkles/public.csv) · [다른 구현 5개](h16-answers.md) · [재현 코드](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md#sparkles-h2)
 
 **Sparkles H2에 DFlash2와 반복 검색을 켜면 450문항을 213.81초에 풀고 317개를 맞혔다.** 보정 문장 없이 압축한 KREW W3는 264.11초에 310개를 맞혔다. 원본과 같은 답이 필요하면 KREW 무손실 경로를 쓴다. 비교한 Sparkles 세 설정 모두 원본과 다른 토큰을 생성했고, 같은 H2 가중치에서도 초안 설정에 따라 정오가 바뀌었다.

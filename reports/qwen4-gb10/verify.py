@@ -242,6 +242,9 @@ CHECKS = (
     (LOWBIT, "h16_answers_check.py", "--git", "ring-mid", "--rust-w3", "--signed"),
     (LOWBIT, "signed_chart.py", None),
     (LOWBIT, "micro_check.py", "--git"),
+    (LOWBIT, "qwengine_check.py", "--git"),
+    (LOWBIT, "qwengine_paths.py", "--git"),
+    (LOWBIT, "qwengine_splits.py", "--git"),
 )
 
 

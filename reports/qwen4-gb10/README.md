@@ -2,6 +2,8 @@
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
 >
+> [qwengine 세 모드와 KREW를 포함한 16개 설정의 속도·정답·토큰 일치 비교](qwengine.md)
+>
 > [Sparkles H2 세 설정과 W3의 실제 450문항 비교](sparkles.md) · DFlash2를 켰을 때 분당 정답 88.96개, BF16과 같은 출력 158/450건
 
 > **게이트 교체** · [HF FLA v3와 KREW의 실제 생성, 같은 이력에서의 선택과 450문항 채점](hf-fla.md) · [작은 입력 2개로 반올림 차이 재현](../../docs/hf-fla.md)

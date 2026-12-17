@@ -281,3 +281,46 @@ python -BES sparkles_chart.py "$sparks/results" --write
 ```
 
 [sparkles_build.py](sparkles_build.py)는 소스 커밋을 검사하고 별도 경로에서 CLI와 [측정기](sparkles_driver.cpp)를 빌드합니다. 실행기는 본체와 PLE, 초안 설정과 가중치의 바이트 수와 SHA-256을 확인합니다. `private`에는 토큰 ID가 있으므로 로컬에 둡니다. 이미 공개한 결과의 검사에는 GPU, 체크포인트, 외부 소스가 필요하지 않습니다.
+
+## qwengine에서 같은 24개 공개 질문과 450개 평가 문항 실행하기
+
+[결과와 해석](../../reports/qwen4-gb10/qwengine.md) · [입력 검증](qwengine_check.py) · [외부 엔진을 호출하는 코드](qwengine_driver.cpp)
+
+작업 위치와 `CKPT`, `suite`, `cuda135`, 450문항 및 Git 이력은 위의 Sparkles 실험과 같습니다. CMake 3.28 이상과 NVTX3 헤더를 포함한 CUDA 13.5 개발 도구를 사용합니다. 툴킷에서 NVTX3를 분리했다면 `nvtx3/`의 상위 디렉터리를 `CPATH`에 추가하세요. `qwe`는 새 경로로 잡습니다.
+
+```bash
+set -euo pipefail
+umask 077
+qwe="$(realpath -m ../../.local/qwengine-run)"
+panel="$(realpath ../../reports/qwen4-gb10/gb10-01)"
+mkdir -m 700 -p "$qwe"
+git clone https://github.com/satellitedown/qwengine "$qwe/src"
+git -C "$qwe/src" checkout --detach 40c0f48d412d5ba582bab9be8947e54bb14d8a61
+export CUDA_HOME="$cuda135" CUDACXX="$cuda135/bin/nvcc"
+export PATH="$cuda135/bin:$PATH"
+export LD_LIBRARY_PATH="$cuda135/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+python -BES qwengine_build.py "$qwe/src" "$qwe/build"
+
+HF_HUB_OFFLINE=0 hf download RadixArk/Qwen4-35B-A3B-NVFP4 \
+  --revision b5e5f103d0413640b83981af5b9cb932fd0e6d53 --local-dir "$qwe/target"
+HF_HUB_OFFLINE=0 hf download RadixArk/Qwen4-35B-A3B-Dflash2 config.json model.safetensors \
+  --revision 162f0a55c9d0649a91eaf7d4514df15f6c5c95c8 --local-dir "$qwe/draft"
+export HF_HUB_OFFLINE=1
+for mode in df base mtp; do
+  python -Bu qwengine_run.py "$CKPT" "$suite" "$qwe/target" "$qwe/draft" \
+    "$qwe/build" "$panel" "$qwe/private" "$qwe/results" "$mode"
+done
+python -B qwengine_check.py "$qwe/results" --panel "$panel" --git --write \
+  --regrade "$CKPT" "$qwe/private" "$suite"
+python -BES qwengine_splits.py "$qwe/results" --panel "$panel" --git --write \
+  --private "$qwe/private"
+python -BES qwengine_paths.py "$qwe/results" --panel "$panel" --git --write
+```
+
+프롬프트와 답변의 토큰열을 담은 `private`은 로컬에 둡니다. 이미 공개한 결과는 아래 세 명령으로 확인합니다. 최초 불일치 위치를 직접 재계산할 때만 위의 `--private` 입력도 필요합니다.
+
+```bash
+python -BES qwengine_check.py --git
+python -BES qwengine_splits.py --git
+python -BES qwengine_paths.py --git
+```
