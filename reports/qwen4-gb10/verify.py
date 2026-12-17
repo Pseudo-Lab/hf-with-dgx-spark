@@ -247,6 +247,8 @@ CHECKS = (
     (LOWBIT, "qwengine_splits.py", "--git"),
     (LOWBIT, "lookup_check.py", "--git", "--repeats"),
     (LOWBIT, "repeat_report.py", None),
+    (LOWBIT, "packed_lookup_check.py", "--git"),
+    (LOWBIT, "packed_lookup_plot.py", None),
 )
 
 
