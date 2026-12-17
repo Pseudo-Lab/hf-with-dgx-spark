@@ -21,6 +21,23 @@ _ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+_W3_ROUTES = ContextVar("gb10_w3_routes", default=False)
+
+
+@contextmanager
+def w3_routes(enabled=True):
+    """Select W3 launch shapes before constructing a fresh decoder or graph.
+
+    Only touches Qwen4 cyclic W3 expert projections. Captured graphs retain
+    their original dispatch when replayed outside this context.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean to select W3 launch shapes")
+    token = _W3_ROUTES.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_ROUTES.reset(token)
 
 
 @contextmanager
@@ -192,7 +209,7 @@ def _functions(context, index):
             "p4_restore",
             *(
                 f"{fmt}_tiles_{part}"
-                for fmt in ("w2", "w3", "p4")
+                for fmt in ("w2", "w3", "w3_planar", "p4")
                 for part in ("up", "down")
             ),
             *(
@@ -303,7 +320,7 @@ def _packed_tiles(x, w, jobs, book, out):
         fmt = "p4"
         aux = (w.low,) * 3
     else:
-        fmt = f"w{w.bits}"
+        fmt = "w3_planar" if w.bits == 3 and _W3_ROUTES.get() else f"w{w.bits}"
         aux = (w.low if w.bits == 2 else w.high, w.scale, w.column)
     name = fmt + ("_tiles_up" if k == 2048 else "_tiles_down")
     warps = 4 if k == 2048 else 8

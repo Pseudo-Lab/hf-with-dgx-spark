@@ -149,7 +149,7 @@ EXPECTED = {
         "p4_restore": 3,
         **{
             f"{fmt}_tiles_{part}": 8
-            for fmt in ("w2", "w3", "p4")
+            for fmt in ("w2", "w3", "w3_planar", "p4")
             for part in ("up", "down")
         },
         **{

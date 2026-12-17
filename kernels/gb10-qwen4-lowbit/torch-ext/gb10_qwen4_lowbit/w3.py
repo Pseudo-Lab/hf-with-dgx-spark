@@ -71,7 +71,13 @@ def project(x, w, labels, mapped=None, *, out=None):
     refine._tensor(x, (rows, k), torch.bfloat16, dev, 4)
     name = f"w{w.bits}_" + ("up" if k == 2048 else "down")
     warps = 2 if k == 2048 else 8
-    front._hit(name)
+    # Keep the existing compact pair book at small widths. Only change
+    # blocks per projection, with the same number of independent warps.
+    if name == "w3_up" and not sorted_rows and slots == 64 and front._W3_ROUTES.get():
+        warps = 4
+        front._hit("w3_up4")
+    else:
+        front._hit(name)
     front._launch(
         parity._functions(dev)[name],
         m // (16 * warps),

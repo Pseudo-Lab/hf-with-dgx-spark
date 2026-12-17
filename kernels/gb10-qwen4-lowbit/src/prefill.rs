@@ -258,7 +258,7 @@ pub(super) unsafe fn singleton<const K: u32, const M: u32>(
 }
 
 #[derive(Copy, Clone)]
-pub(super) struct Packed<const MICRO: bool, const TWO: bool> {
+pub(super) struct Packed<const MICRO: bool, const TWO: bool, const PLANAR: bool = false> {
     pub(super) low: *const u32,
     pub(super) high: *const u32,
     pub(super) scale: *const u16,
@@ -266,13 +266,13 @@ pub(super) struct Packed<const MICRO: bool, const TWO: bool> {
     pub(super) book: *const u32,
 }
 
-impl<const MICRO: bool, const TWO: bool> Reader for Packed<MICRO, TWO> {
+impl<const MICRO: bool, const TWO: bool, const PLANAR: bool> Reader for Packed<MICRO, TWO, PLANAR> {
     #[inline(always)]
     unsafe fn prepare(self) -> u32 {
         if MICRO {
             microscale::load_book(self.book)
         } else {
-            w3::stage::<TWO>(self.book)
+            w3::stage::<TWO, PLANAR>(self.book)
         }
     }
     #[inline(always)]
@@ -306,7 +306,7 @@ impl<const MICRO: bool, const TWO: bool> Reader for Packed<MICRO, TWO> {
             let tile = g % (K / 128);
             let expert = g / (M / 16 * (K / 128));
             let base = (g / (K / 128) * 16 + lane / 4) * (K / 128) + tile;
-            let [u, v] = w3::Panel::<TWO>::load(
+            let [u, v] = w3::Panel::<TWO, PLANAR>::load(
                 self.low,
                 self.high,
                 self.scale,

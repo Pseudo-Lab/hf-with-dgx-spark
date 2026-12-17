@@ -80,7 +80,49 @@ unsafe fn apply<const K: u32, const M: u32>(
     if !(0..256).contains(&id) {
         return;
     }
+    fragments::<K, M>(x, data, id as u32, meta, y);
+}
+
+// A sparse W3 job amortizes one pair conversion over all the loops
+// in this block. Larger jobs retain the compact book and the 1/2/4
+// fragment path. Each predicate depends only on this block's job.
+// The same private contiguous prefix, padding and grid as compressed!.
+#[inline(always)]
+unsafe fn selective<const K: u32, const M: u32>(
+    x: *const u32,
+    data: Packed<false, false, true>,
+    labels: *const i32,
+    y: *mut u16,
+) {
+    let meta = labels.add((_block_idx_y() * 33) as usize);
+    let id = ld(meta, 0);
+    if !(0..256).contains(&id) {
+        return;
+    }
     let e = id as u32;
+    if ld(meta, if K == 2048 { 5 } else { 4 }) < 0 {
+        let shared = data.prepare();
+        tile::<K, M, 1>(x, data, shared, e, meta, y);
+    } else {
+        let small = Packed::<false, false> {
+            low: data.low,
+            high: data.high,
+            scale: data.scale,
+            column: data.column,
+            book: data.book,
+        };
+        fragments::<K, M>(x, small, e, meta, y);
+    }
+}
+
+#[inline(always)]
+unsafe fn fragments<const K: u32, const M: u32>(
+    x: *const u32,
+    data: impl Reader,
+    e: u32,
+    meta: *const i32,
+    y: *mut u16,
+) {
     let shared = data.prepare();
     // Each branch is uniform for this job. A 9..16 slot job only
     // needs two fragments. The 1..8 path reads both halves as usual.
@@ -123,7 +165,7 @@ projection!(tiled_down, 512, 2048, true);
 // All formats have E=256 here. W2 never reads high. P4 reads low/book
 // only. Stage the shared table once in the uniform live-job branch.
 macro_rules! compressed {
-    ($name:ident, $format:literal, $k:literal, $m:literal) => {
+    ($name:ident, $format:literal, $k:literal, $m:literal, $func:ident, $planar:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -135,21 +177,23 @@ macro_rules! compressed {
             keys: *const i32,
             y: *mut u16,
         ) {
-            let data = Packed::<{ $format == 4 }, { $format == 2 }> {
+            let data = Packed::<{ $format == 4 }, { $format == 2 }, $planar> {
                 low,
                 high,
                 scale,
                 column,
                 book,
             };
-            apply::<$k, $m>(x, data, keys, y);
+            $func::<$k, $m>(x, data, keys, y);
         }
     };
 }
 
-compressed!(w2_tiles_up, 2, 2048, 1024);
-compressed!(w2_tiles_down, 2, 512, 2048);
-compressed!(w3_tiles_up, 3, 2048, 1024);
-compressed!(w3_tiles_down, 3, 512, 2048);
-compressed!(p4_tiles_up, 4, 2048, 1024);
-compressed!(p4_tiles_down, 4, 512, 2048);
+compressed!(w2_tiles_up, 2, 2048, 1024, apply, false);
+compressed!(w2_tiles_down, 2, 512, 2048, apply, false);
+compressed!(w3_tiles_up, 3, 2048, 1024, apply, false);
+compressed!(w3_planar_tiles_up, 3, 2048, 1024, selective, true);
+compressed!(w3_tiles_down, 3, 512, 2048, apply, false);
+compressed!(w3_planar_tiles_down, 3, 512, 2048, selective, true);
+compressed!(p4_tiles_up, 4, 2048, 1024, apply, false);
+compressed!(p4_tiles_down, 4, 512, 2048, apply, false);

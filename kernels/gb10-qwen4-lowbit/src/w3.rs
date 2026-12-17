@@ -17,10 +17,16 @@ use super::{ld, vector};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-pub(super) unsafe fn stage<const TWO: bool>(book: *const u32) -> u32 {
+pub(super) unsafe fn stage<const TWO: bool, const PLANAR: bool>(book: *const u32) -> u32 {
     let shared: u32;
+    // Only the W3 tiled reader selects PLANAR.
     if TWO {
         asm!("{{.shared .align 16 .b8 pairs[1024];mov.u32 {p},pairs;}}",
+            p=out(reg32)shared,options(nostack));
+    } else if PLANAR {
+        // Each half converts once. Keep the two 1024-word planes
+        // contiguous for two corresponding scalar loads.
+        asm!("{{.shared .align 16 .b8 planes[8192];mov.u32 {p},planes;}}",
             p=out(reg32)shared,options(nostack));
     } else {
         asm!("{{.shared .align 16 .b8 pairs[4096];mov.u32 {p},pairs;}}",
@@ -28,8 +34,16 @@ pub(super) unsafe fn stage<const TWO: bool>(book: *const u32) -> u32 {
     }
     let mut i = _thread_idx_x();
     while i < (if TWO { 256 } else { 1024 }) {
-        asm!("st.shared.b32 [{p}],{w};", p=in(reg32)shared+i*4,
-             w=in(reg32)ld(book,i), options(nostack));
+        let word = ld(book, i);
+        if PLANAR {
+            let a = half(word as u16);
+            let b = half((word >> 16) as u16);
+            asm!("st.shared.f32 [{p}],{a}; st.shared.f32 [{p}+4096],{b};",
+                p=in(reg32)shared+4*i,a=in(reg32)a,b=in(reg32)b,options(nostack));
+        } else {
+            asm!("st.shared.b32 [{p}],{w};", p=in(reg32)shared+i*4,
+                 w=in(reg32)word, options(nostack));
+        }
         i += _block_dim_x();
     }
     asm!("bar.sync 0;", options(nostack));
@@ -37,12 +51,12 @@ pub(super) unsafe fn stage<const TWO: bool>(book: *const u32) -> u32 {
 }
 
 #[derive(Copy, Clone)]
-pub(super) struct Panel<const TWO: bool> {
+pub(super) struct Panel<const TWO: bool, const PLANAR: bool = false> {
     sym: [u32; 3],
     step: f32,
 }
 
-impl<const TWO: bool> Panel<TWO> {
+impl<const TWO: bool, const PLANAR: bool> Panel<TWO, PLANAR> {
     #[inline(always)]
     pub(super) unsafe fn load(
         low: *const u32,
@@ -100,11 +114,19 @@ impl<const TWO: bool> Panel<TWO> {
     }
     #[inline(always)]
     pub(super) unsafe fn values(&self, shared: u32, i: u32, cols: u32) -> u32 {
-        let word: u32;
-        asm!("ld.shared.b32 {w},[{p}];",w=out(reg32)word,
-            p=in(reg32)shared+4*self.index(i),options(readonly,nostack));
-        let x0 = half(word as u16);
-        let x1 = half((word >> 16) as u16);
+        let p = shared + 4 * self.index(i);
+        let x0: f32;
+        let x1: f32;
+        if PLANAR {
+            asm!("ld.shared.f32 {a},[{p}]; ld.shared.f32 {b},[{p}+4096];",
+                p=in(reg32)p,a=out(reg32)x0,b=out(reg32)x1,options(readonly,nostack));
+        } else {
+            let word: u32;
+            asm!("ld.shared.b32 {w},[{p}];",w=out(reg32)word,
+                p=in(reg32)p,options(readonly,nostack));
+            x0 = half(word as u16);
+            x1 = half((word >> 16) as u16);
+        }
         let c0 = half(cols as u16);
         let c1 = half((cols >> 16) as u16);
         let out: u32;
@@ -158,7 +180,7 @@ unsafe fn apply<const K: u32, const M: u32, const TWO: bool>(
         }
         return;
     }
-    let shared = stage::<TWO>(book);
+    let shared = stage::<TWO, false>(book);
     let e = id as u32;
     let ix = if mapped {
         ld(meta, 1 + lane / 4) as u32
@@ -265,7 +287,7 @@ unsafe fn restore<const TWO: bool>(
     let w = two[row as usize];
     let m = if panels == 16 { 1024 } else { 2048 };
     let col = (r / m * panels + panel) * 64 + l;
-    let shared = stage::<TWO>(book);
+    let shared = stage::<TWO, false>(book);
     for i in 0..16 {
         let pair = w.values(shared, i, ld(column, col + 4 * i));
         let p = (group + row * 8 * panels) * 64 + 4 * i + l;
