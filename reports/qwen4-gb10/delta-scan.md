@@ -140,3 +140,5 @@ python -BES delta_scan_check.py "$RUN" "${args[@]}" --git --write
 cd kernels/gb10-qwen4-lowbit
 python -BES delta_repeat_check.py --git
 ```
+
+[호스트의 가비지 컬렉션과 생성 시간을 겹쳐 보는 진단](host-pause.md)에서 두 요청 사이의 지연과 첫 토큰을 기다리는 동안의 지연을 구분한다.
