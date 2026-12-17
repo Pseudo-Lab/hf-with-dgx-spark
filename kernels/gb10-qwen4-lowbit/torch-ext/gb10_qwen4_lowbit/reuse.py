@@ -47,7 +47,7 @@ def _filter(binding, x, stamps, old, order, plan):
         totals,
         control=len(old.x),
     )
-    kept = offsets.new_empty((6, 4096)).unbind()
+    kept = offsets.new_empty((6, jobs[0].numel())).unbind()
     for k, size in enumerate(sizes[:6]):
         if size:
             launch(
@@ -155,7 +155,7 @@ class _Session:
     @contextmanager
     def prefill(self, ids, cache, deferred):
         if (
-            not 13 <= ids.size(1) <= 8192
+            not 13 <= ids.size(1) <= 32768
             or cache is not None
             or deferred is not None
             or front._PROMPTS.get() is not None
@@ -166,7 +166,7 @@ class _Session:
             or torch.cuda.is_current_stream_capturing()
         ):
             raise ValueError(
-                "Use one fresh prompt of 13..8192 tokens with native expert dispatch"
+                "Use one fresh prompt of 13..32768 tokens with native expert dispatch"
             )
         call = _Call(self.experts, self.bank, ids.size(1))
         token = front._ROW_CACHE.set(call)

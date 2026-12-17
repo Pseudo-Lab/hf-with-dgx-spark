@@ -620,8 +620,8 @@ def routed(x, ids, weights, up, down, act):
     if binding is None or x.data_ptr() % 16:
         return None
     memo = _ROW_CACHE.get()
-    if x.size(0) > 8192:
-        # Keep the native grouping algorithm for very long sequences.
+    if x.size(0) > 8192 and memo is None:
+        # The default route for very long prompts stays on grouped_mm.
         labels, idx = ids.flatten().sort()
         counts = torch.histc(labels.int(), bins=256, min=0, max=255)
         offsets = counts.cumsum(0, dtype=torch.int32)
@@ -643,7 +643,11 @@ def routed(x, ids, weights, up, down, act):
             idx, plan = kernels._device_schedule(ids, pending)
             _hit("device_jobs")
         elif memo is not None:
-            idx, plan = kernels.schedule(ids, checked=True)
+            idx, plan = (
+                kernels._extended_schedule(ids)
+                if x.size(0) > 8192
+                else kernels.schedule(ids, checked=True)
+            )
             plan, complete, finish = memo.select(
                 binding, x, ids, weights, up, down, act, idx, plan
             )

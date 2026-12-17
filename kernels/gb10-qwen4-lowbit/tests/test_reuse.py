@@ -49,7 +49,7 @@ def test_add_trees():
         return ("ab", "ac", "bc", "ab")[i % 4]
 
     seen = {}
-    for count in [*range(1, 130), 8192]:
+    for count in [*range(1, 130), 8192, 16385, 32768]:
         for p in range(count):
             pair = tuple(tree(count, p, j, k) for j in (0, 1) for k in (512, 2048))
             assert seen.setdefault(_mode(count, p), pair) == pair
@@ -84,7 +84,7 @@ def test_scope_isolation(kernel, monkeypatch):
         with api.active(object(), ids):
             for n, cache, checks in (
                 (12, None, None),
-                (8193, None, None),
+                (32769, None, None),
                 (13, object(), None),
                 (13, None, []),
             ):
@@ -228,3 +228,85 @@ def test_projection(gb10, paired, vectorized, same):
             assert call.hits == 0 and call.kept == call.jobs
         else:
             assert 0 < call.hits < height and 0 < call.kept < call.jobs
+
+
+@pytest.mark.parametrize(
+    "shape", [(8192, 8), (8193, 7), (32769, 8), (9000,), (1, 8193, 8)]
+)
+def test_extended_shape(kernel, shape):
+    with pytest.raises(ValueError, match="8193"):
+        kernel.kernels._extended_schedule(torch.empty(shape, dtype=torch.int64))
+
+
+@pytest.mark.parametrize("bad", [-1, 256, 2**32, -(2**32), None])
+def test_extended_labels(gb10, bad):
+    ids = torch.arange(8, device="cuda").repeat(32768, 1)
+    ids[-1, -1] = 0 if bad is None else bad
+    with pytest.raises(ValueError):
+        gb10.kernels._extended_schedule(ids)
+
+
+def _unpack_job(job):
+    assert (job >> 16) & 31 == 0 and job >> 22 == 0
+    return job & 255, ((job >> 8) & 255) | ((job >> 13) & 256)
+
+
+@pytest.mark.parametrize("n", [8193, 16384, 16385, 32767, 32768, 0])
+def test_extended_schedule(gb10, n):
+    if n:
+        # Hit 512 tiles per expert and the last full work item.
+        counts = [n] * 8
+    else:
+        # A ragged high-water mark, above the old 4096-entry plane.
+        n = 32768
+        counts = [1025] * 252 + [961] * 4
+        assert sum(counts) == 8 * n
+    labels = torch.repeat_interleave(torch.arange(len(counts)), torch.tensor(counts))
+    ids = labels[torch.randperm(len(labels))].reshape(n, 8).cuda()
+    order, (ends, jobs, sizes, _, _) = gb10.kernels._extended_schedule(ids)
+    assert ends[: len(counts)].tolist() == torch.tensor(counts).cumsum(0).tolist()
+    expected = [
+        (e, t) for e, count in enumerate(counts) for t in range((count + 63) // 64)
+    ]
+    assert sizes == [0] * 4 + [len(expected)] * 2 + [n * 8, max(counts)]
+    if len(counts) == 256:
+        assert len(expected) > 4096
+    for k in (4, 5):
+        assert [_unpack_job(j) for j in jobs[k][: sizes[k]].tolist()] == expected
+    assert torch.equal(ids.flatten()[order], labels.cuda())
+
+
+@pytest.mark.parametrize("n", [8193, 16385, 32768])
+@pytest.mark.parametrize("k,m", [(2048, 1024), (512, 2048)])
+def test_extended_mma(gb10, same, n, k, m):
+    b = _binding(gb10)
+    exp = importlib.import_module(gb10.__name__ + ".exponent")
+    rows = n * 8
+
+    def random(*sizes):
+        return torch.randn(*sizes, device="cuda", dtype=torch.bfloat16)
+
+    raw = random(8, m, k) * 0.03125
+    packed = exp.Exponents(raw, b, paired=True, vectorized=True)
+    ids = torch.arange(8, device="cuda").repeat(n, 1)
+    x = random(rows, k)
+    order, plan = gb10.kernels._extended_schedule(ids)
+    ref = F.grouped_mm(x, raw.transpose(1, 2), offs=plan[0][:8])
+    out = gb10.kernels.grouped(x, packed, plan)
+    same(out, ref)
+    if k != 512 or n != 32768:
+        return
+    # The mixed tile must keep its actual index above row 16384.
+    reuse = _module(gb10)
+    q = random(n, 2048)
+    stamps = reuse._stamps(b, ids, random(n, 8), order, plan)
+    old = reuse._Record(q.clone(), stamps, q)
+    dirty = order[-1] // 8
+    q[dirty, 0] = 1.0
+    old.x[dirty, 0] = 0.0
+    select, hits, count = reuse._filter(b, q, stamps, old, order, plan)
+    assert count == n - 1 and select[2][4:6] == [8, 8]
+    assert (7, 511) in {_unpack_job(v) for v in select[1][5][:8].tolist()}
+    active = ~hits[order // 8]
+    chosen = gb10.kernels.grouped(x, packed, select, clear=True)
+    same(chosen[active], ref[active])

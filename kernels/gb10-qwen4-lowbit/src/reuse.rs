@@ -1,7 +1,7 @@
 //! Request-local reuse of individual routed expert rows.
 //!
-//! SAFETY: private calls after kernels.schedule() verified the full Qwen4
-//! route plan. Up to 8192 rows, 8 experts per row. order is a permutation
+//! SAFETY: private calls after the scheduler verified the full Qwen4
+//! route plan. Up to 32768 rows, 8 experts per row. order is a permutation
 //! of the slot numbers, offsets the 256 inclusive ends, jobs contain an
 //! expert and the original tile number. Each launch uses one warp per
 //! token or job. No external job ordinals or cache buffers are accepted.
@@ -136,7 +136,8 @@ pub unsafe extern "ptx-kernel" fn expert_filter(
         ld(offsets, expert - 1)
     };
     let end = ld(offsets, expert);
-    let base = start + width * (job >> 8);
+    let tile = ((job >> 8) & 255) | ((job >> 13) & 256);
+    let base = start + width * tile;
     let mut live = false;
     for p in [lane, lane + 32] {
         if p < width && base + p < end {

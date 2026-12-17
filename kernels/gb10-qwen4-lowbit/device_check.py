@@ -65,6 +65,31 @@ def reuse_cases(low, context, index):
     for k, size in enumerate(selected[2][:6]):
         assert selected[1][k][:size].ge(0).all().item()
 
+    # One upper-half tile at the very end of the 32K route set.
+    length = 32768
+    offsets = torch.arange(1, 9, device="cuda", dtype=torch.int32) * length
+    order = torch.arange(8 * length, device="cuda", dtype=torch.long)
+    misses = torch.ones(length, device="cuda", dtype=torch.bool)
+    misses[-1] = False
+    jobs = torch.tensor(
+        [(1 << 21) | (255 << 8) | 7, 7], device="cuda", dtype=torch.int32
+    )
+    kept = torch.empty_like(jobs)
+    totals = torch.zeros(7, dtype=torch.int32, device="cuda")
+    b[2](
+        b[1]["expert_filter"],
+        2,
+        32,
+        offsets,
+        order,
+        misses,
+        jobs,
+        kept,
+        totals,
+        control=5,
+    )
+    assert totals[5].item() == 1 and kept[0].item() == jobs[0].item()
+
 
 def binary_cases(binary, context, index, launch):
     f = binary._functions(context, index)[1]

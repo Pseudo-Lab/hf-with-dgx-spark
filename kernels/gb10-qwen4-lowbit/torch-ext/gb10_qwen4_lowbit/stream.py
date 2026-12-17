@@ -343,7 +343,7 @@ class Stream(Decoder):
         """Reuse exact per-layer expert rows across related serial prompts.
 
         One trusted caller, one immutable model. The first prefill is
-        retained for this scope only. Each request (13..8192 input tokens)
+        retained for this scope only. Each request (13..32768 input tokens)
         still builds its own attention cache. Yields per-request counts.
         """
         from . import reuse
