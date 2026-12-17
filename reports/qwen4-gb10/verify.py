@@ -271,6 +271,8 @@ CHECKS = (
     (LOWBIT, "blend_paired.py", "--git", "--channels"),
     (LOWBIT, "draft_horizon.py", None),
     (LOWBIT, "int8_panel_check.py", "--git", "--packed-tiles"),
+    (LOWBIT, "mixer_panel_check.py", "--git", "--int8"),
+    (LOWBIT, "int8_panel_check.py", "--git", "--packed-mixer"),
 )
 
 
