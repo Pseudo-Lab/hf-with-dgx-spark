@@ -60,6 +60,8 @@ def _functions(context, device):
             "fix_bf12",
             "test_bf12",
             "attend_tail",
+            "attend_short_tail",
+            "attend_sparse_tail",
             "attend_prefetch",
             "attend_sparse",
             "fused_delta_prepare",

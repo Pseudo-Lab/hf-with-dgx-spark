@@ -53,18 +53,21 @@ _pipelined = ContextVar("gb10_pipelined_qsa", default=None)
 
 
 @contextmanager
-def pipelined_qsa(enabled=True, *, skip_empty=False):
-    """Try pipelined Q/K/V reads on full GB10 prefill attention launches.
+def pipelined_qsa(enabled=True, *, skip_empty=False, tail=False):
+    """Try pipelined Q/K/V reads on GB10 prefill attention launches.
 
-    The returned counter records only actual pipeline dispatches. Suffix
-    launches following prefix reuse keep their original short path.
-    With skip_empty, omit fully masked value panels and interior tiles.
+    Count only actual pipeline launches. With skip_empty, omit fully masked
+    value panels and interior tiles. Add tail to also try the two sparse
+    suffix kernels after an exact prefix match. The defaults keep the
+    original suffix kernel.
     """
-    if type(enabled) is not bool or type(skip_empty) is not bool:
+    if not all(type(x) is bool for x in (enabled, skip_empty, tail)):
         raise TypeError("Pass boolean switches to pipelined_qsa")
+    if tail and not skip_empty:
+        raise ValueError("Sparse tails require skip_empty=True")
     calls = Counter()
     name = "attend_sparse" if skip_empty else "attend_prefetch"
-    mark = _pipelined.set((calls, name) if enabled else None)
+    mark = _pipelined.set((calls, name, tail) if enabled else None)
     try:
         yield calls
     finally:
@@ -77,13 +80,25 @@ def _full(fn, x):
     request = _pipelined.get()
     if request is None:
         return fn
-    calls, name = request
+    calls, name, _ = request
     if qualified(name, x.device):
         fns = membership._loaded(x.device)
         if fns is not None and name in fns:
             calls[name] += 1
             return fns[name]
     return fn
+
+
+def _tail(fns, x, span):
+    request = _pipelined.get()
+    if request is not None and request[2]:
+        name, width = (
+            ("attend_short_tail", 16) if span <= 256 else ("attend_sparse_tail", 32)
+        )
+        if name in fns and qualified(name, x.device):
+            request[0][name] += 1
+            return fns[name], width
+    return fns["attend_tail"], 32
 
 
 def _get(name, x):
@@ -318,13 +333,33 @@ def check(name, device, generator):
             # rounded BF16 zeros still allowed in the last live tile.
             v[..., ::2] *= 2.0**-132
             v[..., 1::2] *= 2.0**-126
-        if name == "attend_sparse":
+        if name in {"attend_sparse", "attend_short_tail", "attend_sparse_tail"}:
             # Exercise empty interior tiles, a masked 32-key panel,
             # and both possible signs of a zero in the epilogue.
             bits[:, 1::3] = 0
             bits[:, ::3] &= 0x00FF00FF
         mask = membership.Membership(bits)
         ref = passage.prefill(q, k, v, mask)
-        if not same(ref, _attend(fn, q, k, v, bits)):
+        if name in ("attend_short_tail", "attend_sparse_tail"):
+            packed = prep(q, k, v, bits)
+            m = packed[-1].size(1)
+            short = name == "attend_short_tail"
+            width = 16 if short else 32
+            for start in (m - 128, m - 256) if short else (128, m - 512):
+                result = q.new_full((1, m, 16, 256), -1)
+                membership._launch(
+                    fn,
+                    (m - start) // width,
+                    128,
+                    *packed,
+                    result,
+                    rows=16,
+                    control=start,
+                )
+                if (result[:, :start] != -1).any().item() or not same(
+                    ref[:, start:], result[:, start:n]
+                ):
+                    return False
+        elif not same(ref, _attend(fn, q, k, v, bits)):
             return False
     return True

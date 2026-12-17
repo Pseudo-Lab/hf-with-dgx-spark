@@ -27,6 +27,32 @@ def test_length_change(kernel):
     )
 
 
+def test_tail_dispatch(kernel, monkeypatch):
+    p = kernel.prompt
+    fns = {"attend_tail": 1, "attend_sparse_tail": 2}
+    x = torch.empty(1)
+    for bad in ("", 0, None):
+        with pytest.raises(TypeError), p.pipelined_qsa(skip_empty=True, tail=bad):
+            pass
+    with pytest.raises(ValueError, match="skip_empty"), p.pipelined_qsa(tail=True):
+        pass
+    monkeypatch.setattr(p, "qualified", lambda name, device: False)
+    with p.pipelined_qsa(skip_empty=True, tail=True) as hits:
+        assert p._tail(fns, x, 512) == (1, 32)
+        monkeypatch.setattr(p, "qualified", lambda name, device: True)
+        assert p._tail(fns, x, 128) == (1, 32)
+        fns["attend_short_tail"] = 3
+        with p.pipelined_qsa(skip_empty=True) as none:
+            assert p._tail(fns, x, 128) == (1, 32)
+            assert not none
+        assert not hits
+        assert p._tail(fns, x, 128) == (3, 16)
+        assert p._tail(fns, x, 256) == (3, 16)
+        assert p._tail(fns, x, 384) == (2, 32)
+    assert hits == {"attend_sparse_tail": 1, "attend_short_tail": 2}
+    assert p._tail(fns, x, 128) == (1, 32)
+
+
 def _inputs(n):
     q, k, v = (
         torch.randn(1, n, h, 256, dtype=torch.bfloat16, device="cuda").transpose(1, 2)
@@ -62,11 +88,17 @@ def test_probe_boundary(kernel, gb10, n):
 
 
 @pytest.mark.parametrize("n", [2049, 2176, 2305, 4096])
-@pytest.mark.parametrize("mode", ["signed", "mask", "last", "early"])
+@pytest.mark.parametrize("mode", ["signed", "mask", "last", "early", "tiny"])
+@pytest.mark.parametrize("tail", [False, True])
 @torch.inference_mode()
-def test_real_tail(kernel, gb10, same, n, mode):
+def test_real_tail(kernel, gb10, same, n, mode, tail):
     p = kernel.prompt
     q, k, v, bits = _inputs(n)
+    if mode == "tiny":
+        v[..., ::2] *= 2.0**-132
+        v[..., 1::2] *= 2.0**-126
+        bits[:, 1::3] = 0
+        bits[:, ::3] &= 0x00FF00FF
     if mode == "signed":
         k[:, 0, 1535, 7] = 0.0
 
@@ -74,7 +106,10 @@ def test_real_tail(kernel, gb10, same, n, mode):
         selection = p.membership.Membership(bits)
         return p.attend(q, k, v, selection, layer=slot)
 
-    with kernel.reuse_qsa() as log:
+    with (
+        kernel.reuse_qsa() as log,
+        p.pipelined_qsa(tail, skip_empty=tail, tail=tail) as hits,
+    ):
         first = run(3)
         same(first, run())
         first.zero_()
@@ -88,7 +123,7 @@ def test_real_tail(kernel, gb10, same, n, mode):
         elif mode == "mask":
             bits[1930, 2] ^= 128
             start = 1920
-        elif mode == "last":
+        elif mode in {"last", "tiny"}:
             v[:, 1, -1, 1] *= -1
             v[:, 1, -1, 1].view(torch.int16).bitwise_xor_(1)
             start = (n - 1) // 128 * 128
@@ -109,6 +144,11 @@ def test_real_tail(kernel, gb10, same, n, mode):
         assert [x.layer for x in log] == [3, 3, 7, 3]
         m = (n + 127) // 128 * 128
         assert {x.storage for x in log} == {m * 18432 + m * m // 32}
+        if tail and start:
+            name = "attend_short_tail" if m - start <= 256 else "attend_sparse_tail"
+            assert hits[name] == 1
+        else:
+            assert not hits["attend_short_tail"] and not hits["attend_sparse_tail"]
 
 
 @torch.inference_mode()

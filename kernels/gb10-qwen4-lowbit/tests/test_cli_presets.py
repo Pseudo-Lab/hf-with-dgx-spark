@@ -110,6 +110,31 @@ def test_long_answers(monkeypatch):
     )
 
 
+def test_sparse_tail_uses_explicit_reuse(monkeypatch):
+    assert not parse(monkeypatch, "--rust-32k", "--reuse-prefix")["sparse_tail"]
+    actual = parse(
+        monkeypatch, "--rust-32k", "--mapped-grams", "--reuse-prefix", "--sparse-tail"
+    )
+    assert all(
+        actual[key]
+        for key in (
+            "mapped_grams",
+            "reuse_prefix",
+            "sparse_tail",
+            "pipelined_qsa",
+            "sparse_values",
+        )
+    )
+    for flags in (
+        ("--rust-32k",),
+        ("--reuse-prefix",),
+        ("--reuse-prefix", "--pipelined-qsa"),
+    ):
+        with pytest.raises(SystemExit) as info:
+            parse(monkeypatch, *flags, "--sparse-tail")
+        assert info.value.code == 2
+
+
 def test_ordinary_tile_and_capacity_defaults(monkeypatch):
     args = parse(monkeypatch)
     assert (args["expert_tile"], args["attn_tile"], args["capacity"]) == (8, 16, 2048)

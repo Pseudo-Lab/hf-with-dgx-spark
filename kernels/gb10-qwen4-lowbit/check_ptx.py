@@ -59,6 +59,8 @@ EXPECTED = {
         "verify16": 9,
         "fused_delta_prepare": 13,
         "attend_tail": 6,
+        "attend_short_tail": 6,
+        "attend_sparse_tail": 6,
         "common_qsa": 9,
         "delta_equal": 9,
         "save_bf12": 5,
@@ -294,6 +296,8 @@ def signatures(text):
                 ("test_bf12", 3),
                 ("fused_delta_prepare", 12),
                 ("attend_tail", 5),
+                ("attend_short_tail", 5),
+                ("attend_sparse_tail", 5),
                 ("expert_equal", 6),
                 ("expert_filter", 6),
             ):
@@ -521,25 +525,31 @@ def prefetch_ptx(text):
         and ".local " not in body,
         "Unexpected reduction panels or shared storage in attend_prefetch",
     )
-    entry = re.search(r"(?ms)^\.visible \.entry attend_sparse\(.*?^}", text)
-    check(entry is not None, "Missing attend_sparse")
-    body = re.sub(r"//[^\n]*", "", entry.group(0))
-    # There are 64 additional +0 terms for a skipped interior tile.
-    # The empty first panel has one distinct zero MMA shared by every
-    # accumulator. The other three need 16 distinct inputs each.
-    check(
-        body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32") == 561
-        and body.count("mma.sync") == 561
-        and body.count("add.rn.f32") == 184
-        and body.count("vote.sync.ballot.b32") == 2
-        and body.count("ld.global.v4.u32") == 64
-        and body.count("ld.shared.v4.u32") == 49
-        and body.count("st.shared.v4.u32") == 4
-        and body.count("bar.sync") == 3
-        and body.count("fma.rn.f32") == 128
-        and ".local " not in body,
-        "Changed masked-tile handling in attend_sparse",
-    )
+    # One distinct zero MMA in the empty initial panel. Each additional
+    # panel uses eight distinct accumulators per 16-query group. Keep the
+    # signed-zero additions and the original K=8 products on both tails.
+    for name, h in (
+        ("attend_sparse", 2),
+        ("attend_sparse_tail", 2),
+        ("attend_short_tail", 1),
+    ):
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, "Missing " + name)
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        check(
+            body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+            == 280 * h + 1
+            and body.count("mma.sync") == 280 * h + 1
+            and body.count("add.rn.f32") == 92 * h
+            and body.count("vote.sync.ballot.b32") == 2
+            and body.count("ld.global.v4.u32") == 64
+            and body.count("ld.shared.v4.u32") == 24 * h + 1
+            and body.count("st.shared.v4.u32") == 2 * h
+            and body.count("bar.sync") == 3
+            and body.count("fma.rn.f32") == 64 * h
+            and ".local " not in body,
+            "Changed masked-tile handling in " + name,
+        )
 
 
 def verify_ptx(text):
