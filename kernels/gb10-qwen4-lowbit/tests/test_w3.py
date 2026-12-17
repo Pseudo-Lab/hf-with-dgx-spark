@@ -112,10 +112,15 @@ def test_operand_and_route(gb10, same, m, k, bits):
             ]
         )
         same(mod.project(x, w, labels), expected)
+        jobs = mod.front._gather(binding, labels) if d > 1 else None
+        old = mod.project(x, w, labels, jobs)
+        with mod.front.w3_routes(), mod.front.observe() as ops:
+            tuned = mod.project(x, w, labels, jobs)
+        assert torch.equal(tuned.view(torch.int16), old.view(torch.int16))
+        assert ops.count("w3_up4") == int(k == 2048 and bits == 3 and d == 8)
         same(gb10.kernels.project(x, w, labels.flatten()), expected)
         if d > 1:
-            jobs = mod.front._gather(binding, labels)
-            same(mod.project(x, w, labels, jobs), expected)
+            same(old, expected)
         else:
             bad = labels.clone()
             bad[0, 1:6] = torch.tensor(

@@ -8,7 +8,7 @@ import torch
 import check_ptx
 
 
-@pytest.mark.parametrize("fmt", ("w2", "w3", "p4"))
+@pytest.mark.parametrize("fmt", ("w2", "w3", "w3_planar", "p4"))
 @pytest.mark.parametrize("part", ("up", "down"))
 def test_packed_pointer_abi(fmt, part):
     name = f"{fmt}_tiles_{part}"
@@ -50,10 +50,12 @@ def test_packed_tiles(gb10, same, m, k, bits):
         mod.transform(w, allow_w2=bits == 2)
     prefix = "p4" if bits == 4 else f"w{bits}"
     name = prefix + ("_tiles_up" if k == 2048 else "_tiles_down")
-    for n in (17, 33, 64, 128):
+    for n in (17, 32, 33, 64, 128):
         ids = torch.arange(8, device=dev).repeat(n, 1)
         ids[:, 7] = 255
-        for j, span in enumerate((8, 9, 16, 17, 32, 33)):
+        for j, span in enumerate(
+            (3, 4, 5, 8, 9, 16, 17) if n == 32 else (8, 9, 16, 17, 32, 33)
+        ):
             ids[span:, j] = (
                 torch.arange(span, max(n, span), device=dev) * 7 + j
             ) % 240 + 8
@@ -80,6 +82,15 @@ def test_packed_tiles(gb10, same, m, k, bits):
             dense = gb10.front._compact(binding, jobs)
             actual = mod.project(x, w, ids, dense).view(n, 8, m)
             same(expected[active], actual[active])
+            with gb10.front.w3_routes(), gb10.front.observe() as events:
+                for plan in (jobs, dense):
+                    tuned = mod.project(x, w, ids, plan).view(n, 8, m)
+                    assert torch.equal(
+                        expected[active].view(torch.int16),
+                        tuned[active].view(torch.int16),
+                    )
+            hit = name.replace("w3_", "w3_planar_")
+            assert events.count(hit) == 2
         with pytest.raises(ValueError):
             mod.project(x, w, ids, jobs[:, :32].contiguous())
         with pytest.raises(ValueError):
@@ -93,6 +104,20 @@ def test_packed_tiles(gb10, same, m, k, bits):
                     jobs,
                     out=torch.empty(n * 8, m, device=dev, dtype=torch.bfloat16),
                 )
+
+
+def test_route_context(kernel):
+    front = kernel.front
+    with pytest.raises(ValueError), front.w3_routes(1):
+        pass
+    assert not front._W3_ROUTES.get()
+    with pytest.raises(RuntimeError), front.w3_routes():
+        assert front._W3_ROUTES.get()
+        with front.w3_routes(False):
+            assert not front._W3_ROUTES.get()
+        assert front._W3_ROUTES.get()
+        raise RuntimeError
+    assert not front._W3_ROUTES.get()
 
 
 def test_route_frequency_and_timing():
