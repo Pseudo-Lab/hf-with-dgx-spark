@@ -53,7 +53,12 @@ def test_do_not_transfer_or_cross_a_special_token(propose):
 
 
 @pytest.mark.parametrize("n", [4, 5, 15, 31, 63, 125, 127, 128, 129, 240])
-def test_random_replay(propose, n):
+@pytest.mark.parametrize("guard", [True, False])
+def test_random_replay(kernel, propose, n, guard):
+    if guard:
+        propose = importlib.import_module(
+            kernel.__name__ + ".prompt_lookup"
+        ).GuardedPromptLookup
     rnd = random.Random(741 + n)
     for _ in range(45):
 
@@ -73,7 +78,14 @@ def test_random_replay(propose, n):
             start, hint = result
             assert len(hint) <= room
             replay = audit.span_check(
-                prompt, answer, len(hint), start, room, wide=True, edit=True
+                prompt,
+                answer,
+                len(hint),
+                start,
+                room,
+                wide=True,
+                edit=True,
+                guard=guard,
             )
             assert list(hint) == list(replay)
 
@@ -117,5 +129,48 @@ def test_repeat_is_an_explicit_opt_in_and_resets(kernel):
         runner, repeat_edits=True, prompt_lookup_127=True, **supplied
     )
     assert runner._repeat_edits is True
+    assert runner._guard_edits is False
+    with pytest.raises(ValueError, match="Guarded"):
+        stream.Stream.enable_suffix(
+            runner, guard_edits=True, prompt_lookup_127=True, **supplied
+        )
+    with pytest.raises(ValueError, match="Guarded"):
+        stream.Stream.enable_suffix(
+            runner, guard_edits=1, repeat_edits=True, prompt_lookup_127=True, **supplied
+        )
+    stream.Stream.enable_suffix(
+        runner, guard_edits=True, repeat_edits=True, prompt_lookup_127=True, **supplied
+    )
+    assert runner._guard_edits is True
     stream.Stream.enable_suffix(runner, False)
     assert runner._repeat_edits is False
+    assert runner._guard_edits is False
+
+
+@pytest.mark.parametrize("old", [[101], [101, 102], [101, 102, 103, 104]])
+@pytest.mark.parametrize("retain", [True, False])
+def test_retained_value_stops_a_later_proposal(kernel, propose, old, retain):
+    guarded = importlib.import_module(
+        kernel.__name__ + ".prompt_lookup"
+    ).GuardedPromptLookup
+    prefix = list(range(10, 18))
+    # Only a complete retained sequence counts. The other branch keeps a proper prefix.
+    middle = [*range(20, 26), *(old if retain else old[:-1]), *range(30, 35)]
+    prompt = prefix + old + middle + old + list(range(41, 64))
+    answer = prefix + [122] + middle
+    assert propose(prompt).find(answer, 15)[1][0] == 122
+    start, hint = guarded(prompt).find(answer, 15)
+    assert hint[0] == (101 if retain else 122)
+    assert list(hint) == audit.span_check(
+        prompt, answer, len(hint), start, 15, wide=True, edit=True, guard=True
+    )
+
+
+def test_guarded_workload_and_order():
+    assert list(audit.workload(guards=True)) == list(audit.GUARDED)
+    with pytest.raises(ValueError, match="single lookup suite"):
+        audit.workload(guards=True, repeats=True)
+    assert (
+        audit.schedule(guards=True)
+        == ("wide", "edit", "guard", "guard", "edit", "wide") * 2
+    )

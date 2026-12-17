@@ -392,3 +392,76 @@ def substitutions():
         ),
         "digest": prior["digest"],
     }
+
+
+def exceptions():
+    """A known failure, five held-out scopes, and two complete edits."""
+    original = substitutions()
+
+    def rows(instruction, lines, old, new, indices):
+        return Example(
+            instruction + "\n\n" + "\n".join(lines),
+            "\n".join(
+                line.replace(old, new) if i in indices else line
+                for i, line in enumerate(lines, 1)
+            ),
+        )
+
+    inventory = [
+        f"{i:02d} | bin {120 + i} | status pending | {70 + 3 * i} pieces"
+        for i in range(1, 17)
+    ]
+    dates = [f"{i:02d},2026-10-{i:02d},다온센터,오전,접수 중" for i in range(1, 15)]
+    lane = [
+        f"{i:02d}号线路 | 入口 {71 + i} | 通行状态 开放 | {i + 10}人"
+        for i in range(1, 13)
+    ]
+    files = [
+        f"asset_{i:02d}: profiles/preview/rack_{90 + i}/main.yaml" for i in range(1, 17)
+    ]
+    return {
+        "partial": original["partial"],
+        "stock": rows(
+            "Set pending to shipped in the FIRST FOUR rows only. Do not change any later row. Print the entire table without commentary or fences and preserve the spacing.",
+            inventory,
+            "pending",
+            "shipped",
+            range(1, 5),
+        ),
+        "window": rows(
+            "아래 CSV의 04번부터 07번까지만 '접수 중'을 '마감'으로 바꾸세요. 나머지는 그대로 두고 전체 CSV만 출력하세요. 설명이나 코드 블록은 쓰지 마세요.",
+            dates,
+            "접수 중",
+            "마감",
+            range(4, 8),
+        ),
+        "route": rows(
+            "仅将前两行的“开放”改成“关闭”，从第三行起不要更改任何字符。请输出完整的十二行，保留所有空格，不要解释。",
+            lane,
+            "开放",
+            "关闭",
+            (1, 2),
+        ),
+        "odd": rows(
+            "Only in entries with ODD asset numbers, change preview to stable. Keep preview in all even entries. Print the entire YAML exactly without code fences or explanations.",
+            files,
+            "preview",
+            "stable",
+            range(1, 17, 2),
+        ),
+        "ends": rows(
+            "Replace preview by stable in the first three AND last three entries only. Print all sixteen lines in their original order, keeping all else identical. No comments or Markdown.",
+            files,
+            "preview",
+            "stable",
+            (1, 2, 3, 14, 15, 16),
+        ),
+        "stock_all": rows(
+            "Set pending to shipped in ALL rows. Print the entire table without commentary or fences and preserve the spacing.",
+            inventory,
+            "pending",
+            "shipped",
+            range(1, 17),
+        ),
+        "area": original["area"],
+    }

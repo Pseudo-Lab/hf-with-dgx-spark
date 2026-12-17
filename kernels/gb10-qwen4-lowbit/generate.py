@@ -765,6 +765,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--guard-edits",
+        action="store_true",
+        help="Stop a substitution once the target retains a matching value (implies --repeat-edits).",
+    )
+    parser.add_argument(
         "--repeat-edits",
         action="store_true",
         help="Suggest short substitutions observed in the confirmed answer (implies --prompt-lookup-127).",
@@ -896,6 +901,8 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.guard_edits:
+        args.repeat_edits = True
     if args.repeat_edits:
         args.prompt_lookup_127 = True
     if args.prompt_lookup_127:
@@ -1072,6 +1079,7 @@ def main():
                 prompt_lookup=args.prompt_lookup,
                 prompt_lookup_127=args.prompt_lookup_127,
                 repeat_edits=args.repeat_edits,
+                guard_edits=args.guard_edits,
             )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
@@ -1155,6 +1163,8 @@ def main():
                             row["prompt_lookup_127"] = True
                         if args.repeat_edits:
                             row["repeat_edits"] = True
+                        if args.guard_edits:
+                            row["guard_edits"] = True
                         row["prompt_blocks"] = len(runner.prompt_spans)
                         row["prompt_proposals"] = sum(
                             runner.checked[i] for i, _ in runner.prompt_spans

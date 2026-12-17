@@ -28,13 +28,16 @@ def select(runner, method):
         double=active,
         quad=active,
         octet=active,
-        prompt_lookup=method in ("lookup", "wide", "edit"),
-        prompt_lookup_127=method in ("wide", "edit"),
-        repeat_edits=method == "edit",
+        prompt_lookup=method in ("lookup", "wide", "edit", "guard"),
+        prompt_lookup_127=method in ("wide", "edit", "guard"),
+        repeat_edits=method in ("edit", "guard"),
+        guard_edits=method == "guard",
     )
 
 
-def measure(root, records, folder, mode, *, expanded=False, repeats=False):
+def measure(
+    root, records, folder, mode, *, expanded=False, repeats=False, guards=False
+):
     native = mode == "reference"
     dst = folder / (mode + ".json")
     ev.check(not dst.exists(), "Choose a new folder")
@@ -42,15 +45,23 @@ def measure(root, records, folder, mode, *, expanded=False, repeats=False):
     ev.validate(base, base)
     ctrl = None if native else ev.read(folder / "reference.json")
     if ctrl:
-        check.audit(ctrl, base, None, git=True, expanded=expanded, repeats=repeats)
+        check.audit(
+            ctrl,
+            base,
+            None,
+            git=True,
+            expanded=expanded,
+            repeats=repeats,
+            guards=guards,
+        )
     r.setup()
     tok = AutoTokenizer.from_pretrained(
         root / "tokenizer-compat", local_files_only=True
     )
-    examples = check.workload(expanded=expanded, repeats=repeats)
+    examples = check.workload(expanded=expanded, repeats=repeats, guards=guards)
     prompts = {k: r.q.encode(tok, v.prompt) for k, v in examples.items()}
     inputs = {k: p.input_ids[0].tolist() for k, p in prompts.items()}
-    check.inputs(inputs, expanded=expanded, repeats=repeats)
+    check.inputs(inputs, expanded=expanded, repeats=repeats, guards=guards)
     data = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     data.update(
         mode=mode,
@@ -66,7 +77,9 @@ def measure(root, records, folder, mode, *, expanded=False, repeats=False):
         root, data, native, capacity=check.CAP, packages=packages
     )
     plan = (
-        ("reference",) if native else check.schedule(expanded=expanded, repeats=repeats)
+        ("reference",)
+        if native
+        else check.schedule(expanded=expanded, repeats=repeats, guards=guards)
     )
     with torch.inference_mode(), ExitStack() as stack:
         if native:
@@ -106,7 +119,7 @@ def measure(root, records, folder, mode, *, expanded=False, repeats=False):
             for k in prompts if index < len(plan) / 2 else reversed(prompts):
                 strategy = (
                     "mixer"
-                    if method in ("answer", "lookup", "wide", "edit")
+                    if method in ("answer", "lookup", "wide", "edit", "guard")
                     else method
                 )
                 row = dash.timed(
@@ -129,7 +142,9 @@ def measure(root, records, folder, mode, *, expanded=False, repeats=False):
         data["peak"] = torch.cuda.max_memory_allocated()
     data["verified"] = ev.fingerprint(data)
     r.save(folder / (mode + ".pending"), data)
-    check.audit(data, base, ctrl, git=True, expanded=expanded, repeats=repeats)
+    check.audit(
+        data, base, ctrl, git=True, expanded=expanded, repeats=repeats, guards=guards
+    )
     (folder / (mode + ".pending")).rename(dst)
     print("verified", data["verified"])
 
@@ -142,5 +157,14 @@ if __name__ == "__main__":
     suite = p.add_mutually_exclusive_group()
     suite.add_argument("--expanded", action="store_true")
     suite.add_argument("--repeats", action="store_true")
+    suite.add_argument("--guards", action="store_true")
     a = p.parse_args()
-    measure(a.root, a.records, a.folder, a.mode, expanded=a.expanded, repeats=a.repeats)
+    measure(
+        a.root,
+        a.records,
+        a.folder,
+        a.mode,
+        expanded=a.expanded,
+        repeats=a.repeats,
+        guards=a.guards,
+    )
