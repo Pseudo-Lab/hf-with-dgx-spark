@@ -66,11 +66,11 @@ def test_projection(gb10, same, down, signed):
     x[3, :, ::2] = -x[3, :, 1::2]
     x[4, :, :-128] = 0
     ref = torch.cat([partials(c.hyper, part, w) for part in x.split(16)])
-    for n in (17, 18, 31, 32, 33, 47, 63, 64, 65, 95, 96, 111, 127, 128):
+    for n in (*range(1, 17), 17, 18, 31, 32, 33, 47, 63, 64, 65, 95, 96, 111, 127, 128):
         same(c._project(binding, x[:n], w), ref[:n])
     unaligned = x.new_empty(x.numel() + 1)[1:].view_as(x)
     for bad in (
-        x[:16],
+        x[:0],
         x.float(),
         x[:, :, :128],
         unaligned,
@@ -282,3 +282,33 @@ def test_captures():
                 check.check_mixer({**row, **bad}, i, attn=True)
         with pytest.raises(ValueError, match="Mixer"):
             check.check_mixer(row, i, attn=False)
+
+
+@pytest.mark.parametrize("n", [8, 16])
+@pytest.mark.parametrize("which", ["up", "down"])
+@pytest.mark.parametrize("tag,pointers", [("", 6), ("i8_", 4)])
+def test_short_mixer_control(n, which, tag, pointers):
+    import check_ptx
+
+    name = f"mixer_{tag}{which}{n}"
+    args = [f".param .u64 .ptr .align 1 {name}_param_{i}" for i in range(pointers)]
+    args.append(f".param .u64 {name}_param_{pointers}")
+    header = ".version 9.0\n.target sm_121\n.address_size 64\n"
+    text = header + f".visible .entry {name}({', '.join(args)}) {{ret;}}\n"
+    assert check_ptx.signatures(text) == {name: pointers + 1}
+    with pytest.raises(ValueError, match="active row"):
+        check_ptx.signatures(
+            text.replace(args[-1], f".param .u64 .ptr .align 1 {name}_param_{pointers}")
+        )
+
+
+@pytest.mark.parametrize(
+    "engine,count", [("classic", 1), ("stream", 2), ("stream", 128)]
+)
+def test_short_mixer_requires_single_stream(kernel, engine, count):
+    with pytest.raises(ValueError, match="short mixer"):
+        generate.options(
+            kernel,
+            NS(_gb10_dense="extended"),
+            NS(engine=engine, batch_size=count, rust_short_mixer=True),
+        )

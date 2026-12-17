@@ -16,6 +16,7 @@ import summarize
 SOURCES = dash_check.SOURCES | {"prefill_graph_check.py", "prefill_graph_run.py"}
 OUT = ev.OUT.parent / "prefill-graph"
 PROFILES = ("reference", "ring-mid")
+PACKED = ("microscale", "spread4", "blend4")
 WIDTHS = (49, 847, 13, 32, 96, 192, 255, 256, 384, 512, 1024, 1536, 2048)
 ARMS = ("eager", "graph")
 ORDER = ARMS + ARMS[::-1] + ARMS[::-1] + ARMS
@@ -26,14 +27,35 @@ SCHEDULE = tuple(
 )
 
 
+def sources(profile):
+    if profile in PACKED:
+        import packed_queue_check as queue
+
+        return SOURCES | queue.sources(profile)
+    return SOURCES
+
+
 def prior(records, pair, profile, git):
+    if profile in PACKED:
+        import packed_queue_check as queue
+
+        args = argparse.Namespace(
+            records=records,
+            parity=pair,
+            panel=pair.parent / "holdout",
+            micro=pair.parent / "microscale",
+            git=git,
+        )
+        ref, ctrl, _, cache = queue.references(args, profile)
+        ev.check(ctrl["profile"] == profile, "Wrong classic control")
+        return ref, ctrl, cache
     ev.check(profile in PROFILES, "Unknown prefill profile")
     ref = ev.read(records / "reference.json")
     control = ref if profile == "reference" else ev.read(pair / "ring-mid.json")
     ev.validate(control, ref)
     if control is not ref:
         summarize.sources(control, git)
-    return ref, control
+    return ref, control, None if control is ref else control["cache"]["sha256"]
 
 
 def validate_width(n, row):
@@ -129,13 +151,14 @@ def generation(g, control):
     return rows
 
 
-def verify(data, ref, control, *, git):
-    retrieval_check.provenance(data, ref, SOURCES, git, builds=search_check.BUILDS)
-    lossless = control["profile"] == "reference"
+def verify(data, ref, control, cache, *, git):
+    retrieval_check.provenance(
+        data, ref, sources(control["profile"]), git, builds=search_check.BUILDS
+    )
     ev.check(
         data["profile"] == control["profile"]
         and data["control"] == ev.fingerprint(control)
-        and data["cache"] == (None if lossless else control["cache"]["sha256"])
+        and data["cache"] == cache
         and data["draft_bytes"] == 581592576
         and len({p["kernel"]["commit"] for p in data["build"].values()}) == 1,
         "Different weights or build",
@@ -154,9 +177,9 @@ def verify(data, ref, control, *, git):
     )
 
 
-def report(folder, records, pair, *, git, write):
+def report(folder, records, pair, *, git, write, packed=False):
     groups = ([], [])
-    for profile in PROFILES:
+    for profile in PACKED if packed else PROFILES:
         data = ev.read(folder / (profile + ".json"))
         rows = verify(data, *prior(records, pair, profile, git), git=git)
         for bucket, items in zip(groups, rows, strict=True):
@@ -175,10 +198,18 @@ def report(folder, records, pair, *, git, write):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument("--packed", action="store_true")
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--pair", type=Path, default=OUT.parent / "parity-model")
     p.add_argument("--write", action="store_true")
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
-    report(a.folder, a.records, a.pair, git=a.git, write=a.write)
+    report(
+        a.folder or (OUT.parent / "packed-graph" if a.packed else OUT),
+        a.records,
+        a.pair,
+        git=a.git,
+        write=a.write,
+        packed=a.packed,
+    )

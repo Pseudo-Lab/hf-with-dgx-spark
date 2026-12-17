@@ -366,6 +366,8 @@ def decoder(
     rust_striped_k=False,
     rust_delta=False,
     rust_int8=False,
+    rust_short_mixer=False,
+    rust_byte_attn=False,
 ):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
 
@@ -376,6 +378,10 @@ def decoder(
     resident during the context. It never caches prompts or hidden states.
     rust_striped_k stores each private ranked key in the CUDA Rust lane
     order. It requires a matching attention package and capacity above 2048.
+    rust_short_mixer uses the Rust 1..16-row residual projections for
+    ordinary single steps and short verification graphs. Longer linked
+    blocks and independent request batches have a separate rust_mixer switch.
+    rust_byte_attn uses the existing INT8 lane weights at 1..8 positions.
     rust_int8 packs private 16-byte reads for QKV + Z and both attention outputs.
     rust_delta packs 30 pairs of DeltaNet projections for 16-byte loads.
     rust_ple evaluates a causal lexical window with a CUDA Rust hash and
@@ -413,6 +419,12 @@ def decoder(
         and (capacity <= 2048 or not hasattr(attention.bounded.Prefix, "read_keys"))
     ):
         raise ValueError("Striped K requires ranked GB10 attention with read_keys")
+    if type(rust_short_mixer) is not bool or (rust_short_mixer and not accelerated):
+        raise ValueError("Rust short mixer requires accelerated=True")
+    if type(rust_byte_attn) is not bool or (
+        rust_byte_attn and (not accelerated or rust_int8)
+    ):
+        raise ValueError("Byte attention requires accelerated=True and rust_int8=False")
     if type(rust_int8) is not bool or (rust_int8 and not accelerated):
         raise ValueError("Rust INT8 attention requires accelerated=True")
     if type(rust_delta) is not bool or (rust_delta and not accelerated):
@@ -491,6 +503,8 @@ def decoder(
                 rust_striped_k,
                 rust_delta,
                 rust_int8,
+                rust_short_mixer,
+                rust_byte_attn,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")

@@ -193,10 +193,13 @@ class Stream(Decoder):
         rust_striped_k=False,
         rust_delta=False,
         rust_int8=False,
+        rust_short_mixer=False,
+        rust_byte_attn=False,
     ):
         self._prefill_graphs = {}
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
+        self.rust_short_mixer = self._captured_short_mixer = rust_short_mixer
         self.rust_ple = self._captured_ple = rust_ple
         if rust_ple:
             from . import ple
@@ -225,6 +228,11 @@ class Stream(Decoder):
             self.delta = delta.Tables(model.model.language_model)
             self.delta_bytes = self.delta.nbytes
         self._captured_delta = self.delta
+        self.rust_byte_attn = self._captured_byte_attn = rust_byte_attn
+        if rust_byte_attn:
+            from . import byteproj
+
+            byteproj.qualify(model.model.language_model)
         self.rust_int8 = self._captured_int8 = rust_int8
         self.signed = None
         self.signed_bytes = 0
@@ -344,6 +352,10 @@ class Stream(Decoder):
             raise ValueError(
                 "Use fully resident packed weights and verified activation tables"
             )
+        if self.rust_short_mixer:
+            from . import mixer
+
+            mixer.ready(self)
         super()._capture()
         if self.head is not None:
             self.head.prepare(self.logits)
@@ -429,7 +441,9 @@ class Stream(Decoder):
 
     def _ready(self):
         return (
-            self.rust_ple is self._captured_ple
+            self.rust_short_mixer is self._captured_short_mixer
+            and self.rust_ple is self._captured_ple
+            and self.rust_byte_attn is self._captured_byte_attn
             and self.rust_int8 is self._captured_int8
             and self.signed is self._captured_signed
             and (self.signed is None or self.signed.ready())
@@ -754,6 +768,7 @@ class Stream(Decoder):
         *,
         skip_idle=False,
         expert_tile=8,
+        compact_jobs=False,
         attn_tile=16,
         rust_screen=False,
         rust_mixer=False,
@@ -763,7 +778,9 @@ class Stream(Decoder):
         With 17..64 rows, skip_idle can suppress expert jobs of completed
         requests. Other operations retain the captured batch dimensions.
         With 17..128 rows, expert_tile=32 shares up to four MMA fragments
-        per weight tile. Use the ordinary lossless Rust expert layout.
+        per weight tile. Use ordinary Rust exponents or supported packed experts.
+        For 33..128 requests with expert_tile=32, compact_jobs removes idle
+        projection blocks without reading any routing decisions on the host.
         With 17..128 rows, attn_tile=32 shares QKV+Z or sparse query
         weights across two stripes. Requires ordinary Rust projections.
         With 17..128 rows, rust_mixer shares both lossless or INT8
@@ -778,6 +795,7 @@ class Stream(Decoder):
             width,
             skip_idle=skip_idle,
             expert_tile=expert_tile,
+            compact_jobs=compact_jobs,
             attn_tile=attn_tile,
             rust_screen=rust_screen,
             rust_mixer=rust_mixer,

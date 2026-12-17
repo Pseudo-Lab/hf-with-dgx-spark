@@ -7,7 +7,7 @@ prefix has a rollback graph that restores its exact live state.
 
 import torch
 
-from . import hyper, lexical, moe, pairs, signed, small
+from . import byteproj, hyper, lexical, moe, pairs, signed, small
 from .checks import _CAPTURING
 from .qkv import Projection, joint
 
@@ -59,6 +59,8 @@ def _linear(op, x, binding=None):
 
 
 def _attention(runner, op, x):
+    if runner.rust_byte_attn and byteproj.supports(x):
+        return byteproj.project(runner.front, x, op.packed)
     if runner.rust_int8 and signed.supports(x):
         return signed.project(runner.front, x, runner.signed[op.packed])
     return _linear(op, x, runner.front)
@@ -91,6 +93,10 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None)
         initial = cache.get_recurrent_state(i)
     if projected is not None:
         qkv, z = projected
+    elif runner.rust_byte_attn and byteproj.supports(y):
+        qkv, z = byteproj.project(
+            runner.front, y, op.in_proj_qkv.packed, op.in_proj_z.packed
+        )
     elif runner.rust_int8 and signed.supports(y):
         qkv, z = signed.project(
             runner.front,
@@ -319,12 +325,16 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
             rust_mixer=rust_mixer,
         )
     x = x.repeat(1, 1, 4)
+    # Each row remains independent, including a partial last warp tile.
+    mix = runner.front if runner.rust_short_mixer else None
     features = []
     att = runner.attention
     for i, layer in enumerate(runner.text.layers):
         if i == 1:
             x = lexical.forward(runner, layer.ple, x, ids, undo)
-        y, f = _residual(att, layer.attn_hyper_connection, x, runner.tables)
+        y, f = _residual(
+            att, layer.attn_hyper_connection, x, runner.tables, mixer_binding=mix
+        )
         if i in taps:
             features.append(y)
         if i in runner.prefixes:
@@ -332,7 +342,9 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
         else:
             z = _recurrent(runner, layer.linear_attn, i, y, undo, pending)
         x = small.join(x, z, f)
-        y, f = _residual(att, layer.mlp_hyper_connection, x, runner.tables)
+        y, f = _residual(
+            att, layer.mlp_hyper_connection, x, runner.tables, mixer_binding=mix
+        )
         z = moe.block(
             layer.mlp,
             y,
@@ -341,7 +353,9 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
             binding=runner.front if n == 16 else None,
         )
         x = small.join(x, z, f)
-    top, _ = _residual(att, runner.text.hyper_connection_mixer, x, runner.tables)
+    top, _ = _residual(
+        att, runner.text.hyper_connection_mixer, x, runner.tables, mixer_binding=mix
+    )
     # The optional greedy head runs after replay. Logit requests must
     # instead get the complete, ordered output projection.
     logits = (

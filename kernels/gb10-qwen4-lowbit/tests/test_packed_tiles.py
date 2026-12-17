@@ -77,6 +77,9 @@ def test_packed_tiles(gb10, same, m, k, bits):
             assert ops.count(name) == 1
             active = [j for j in range(n) if mask is None or mask & (1 << j)]
             same(expected[active], got[active])
+            dense = gb10.front._compact(binding, jobs)
+            actual = mod.project(x, w, ids, dense).view(n, 8, m)
+            same(expected[active], actual[active])
         with pytest.raises(ValueError):
             mod.project(x, w, ids, jobs[:, :32].contiguous())
         with pytest.raises(ValueError):

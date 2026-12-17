@@ -89,7 +89,10 @@ def fanout(rows):
     return rates
 
 
-def order(experts, *, mixer=False):
+def order(experts, *, mixer=False, compact=False):
+    if compact:
+        ev.check(mixer and not experts, "Compaction requires fixed shared panels")
+        return ("shared", "compact", "compact", "shared")
     if mixer:
         ev.check(not experts, "Do not vary two kernels together")
         return ("stripes", "shared", "shared", "stripes")
@@ -99,21 +102,22 @@ def order(experts, *, mixer=False):
 def graph_calls(width, tile, profile=None, *, mixer=False):
     if mixer:
         ev.check(
-            profile in queue.PROFILES and tile in ("stripes", "shared"),
+            profile in queue.PROFILES and tile in ("stripes", "shared", "compact"),
             "Wrong mixer setting",
         )
         normal = graph_calls(width, 32, profile)
         # Two mixer pairs per layer and one for the final 4-stream residual.
         pair = (
             [f"mixer_i8_down{64 if width == 50 else 128}", "mixer_i8_up64"]
-            if tile == "shared"
+            if tile in ("shared", "compact")
             else []
         )
         per = len(normal) // 40
         history = []
         for i in range(40):
             one = normal[i * per : (i + 1) * per]
-            history.extend(pair + one[:-2] + pair + one[-2:])
+            routing = ["compact_tiles"] if tile == "compact" else []
+            history.extend(pair + one[:-2] + pair + routing + one[-2:])
         return history + pair
     if profile is None:
         return calls(width, tile)
@@ -153,8 +157,8 @@ def serial(records, labels):
     return elements
 
 
-def crossover(runs, slots, records, profile=None, *, mixer=False):
-    tiles = order(profile is not None and not mixer, mixer=mixer)
+def crossover(runs, slots, records, profile=None, *, mixer=False, compact=False):
+    tiles = order(profile is not None and not mixer, mixer=mixer, compact=compact)
     base, alt = tiles[:2]
     rates = {base: [], alt: []}
     for i, (row, tile) in enumerate(zip(runs, tiles, strict=True)):
@@ -208,8 +212,9 @@ def signed_weights(folder, ref, git):
     return [x["weights"] for x in panel["layers"]]
 
 
-def audit(d, refs, profile, git, *, experts=False, mixers=None):
+def audit(d, refs, profile, git, *, experts=False, mixers=None, compact=False):
     mixer = mixers is not None
+    ev.check(not compact or mixer, "Expected shared mixer controls")
     if mixer:
         ev.check(
             not experts and len(mixers) == 81 and d["mixers"] == mixers,
@@ -217,7 +222,15 @@ def audit(d, refs, profile, git, *, experts=False, mixers=None):
         )
     ev.check(
         d.get("comparison")
-        == ("packed-mixer" if mixer else "packed-tiles" if experts else None),
+        == (
+            "compact-jobs"
+            if compact
+            else "packed-mixer"
+            if mixer
+            else "packed-tiles"
+            if experts
+            else None
+        ),
         "Different comparison",
     )
     ref, ctrl, answers, sha = refs
@@ -256,6 +269,7 @@ def audit(d, refs, profile, git, *, experts=False, mixers=None):
                 d["serial"],
                 profile if experts or mixer else None,
                 mixer=mixer,
+                compact=compact,
             )
             for w in SLOTS
         },
@@ -269,19 +283,26 @@ if __name__ == "__main__":
     choice = p.add_mutually_exclusive_group()
     choice.add_argument("--packed-tiles", action="store_true")
     choice.add_argument("--packed-mixer", action="store_true")
+    choice.add_argument("--compact-jobs", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     a.folder = a.folder or (
-        OUT.parent / "packed-mixer"
+        OUT.parent / "compact-jobs"
+        if a.compact_jobs
+        else OUT.parent / "packed-mixer"
         if a.packed_mixer
         else OUT.parent / "packed-tiles"
         if a.packed_tiles
         else OUT
     )
     mixers = (
-        signed_weights(a.folder, ev.read(a.records / "reference.json"), a.git)
-        if a.packed_mixer
+        signed_weights(
+            a.panel.parent / "packed-mixer" if a.compact_jobs else a.folder,
+            ev.read(a.records / "reference.json"),
+            a.git,
+        )
+        if a.packed_mixer or a.compact_jobs
         else None
     )
     report = {
@@ -292,6 +313,7 @@ if __name__ == "__main__":
             a.git,
             experts=a.packed_tiles,
             mixers=mixers,
+            compact=a.compact_jobs,
         )
         for k in queue.PROFILES
     }

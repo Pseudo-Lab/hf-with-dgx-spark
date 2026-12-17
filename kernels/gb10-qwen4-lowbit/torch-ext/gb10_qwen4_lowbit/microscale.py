@@ -218,7 +218,7 @@ def project(x, w, labels, mapped=None):
         raise ValueError("Expected 1..128 top-eight routed positions")
     refine._tensor(labels, labels.shape, torch.int64, dev, 8)
     if mapped is not None:
-        if mapped.shape == (slots, 33):
+        if front._tile_shape(mapped, slots):
             return front._packed_tiles(
                 x, w, mapped, tables(dev)[1], x.new_empty((slots, m))
             )

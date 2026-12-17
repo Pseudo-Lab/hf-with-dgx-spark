@@ -1,4 +1,4 @@
-"""Fresh prompt IDs at each width, with independent Qwen4 BF16 and W3 controls."""
+"""Fresh prompt IDs at each width, with independent Qwen4 BF16 and packed controls."""
 
 import argparse
 from collections import Counter
@@ -141,7 +141,7 @@ def generation(runner, api, tok, prompts, control):
 @torch.inference_mode()
 def measure(a):
     r.setup()
-    baseline, control = check.prior(a.records, a.pair, a.profile, True)
+    baseline, control, cache = check.prior(a.records, a.pair, a.profile, True)
     outfile = a.out / (a.profile + ".json")
     ev.check(not outfile.exists(), "Expected a new record")
     tok = AutoTokenizer.from_pretrained(
@@ -149,7 +149,9 @@ def measure(a):
     )
     prompts = r.inputs(tok)
     api, binary, att, rms = dash.modules()
-    data = r.environment([retrieval_check.source(k) for k in sorted(check.SOURCES)])
+    data = r.environment(
+        [retrieval_check.source(k) for k in sorted(check.sources(a.profile))]
+    )
     data.update(
         profile=a.profile,
         control=ev.fingerprint(control),
@@ -157,16 +159,17 @@ def measure(a):
         widths={},
         cache=None,
     )
+    packed = a.profile in check.PACKED
     lossless = a.profile == "reference"
     if lossless:
         model = api.load_lossless(a.root, dense="extended")
         api.prepare_(model, rust_experts=True, rust_qkv=True, rust_attn_proj=True)
     else:
-        path = a.private / "ring-mid.safetensors"
+        path = a.private / (a.profile + ".safetensors")
         data["cache"] = study.file_hash(path)
-        ev.check(data["cache"] == control["cache"]["sha256"], "Changed W3 weights")
+        ev.check(data["cache"] == cache, "Changed packed weights")
         model = api.load_cache(a.root, path)
-        api.prepare_(model, rust_w3=True)
+        api.prepare_(model, rust_w3=not packed)
     draft = api.load_mtp(
         a.root, depth=7, adaptive=True, binary=binary, projection_bits=(8, 4)
     )
@@ -182,8 +185,8 @@ def measure(a):
         capacity=2048,
         screen_head=lossless,
         screen_bits=4 if lossless else 5,
-        rust_gate_kv=True,
-        rust_ple=True,
+        rust_gate_kv=not packed,
+        rust_ple=not packed,
         retain_prefill=True,
     ) as runner:
         for n in check.WIDTHS:
@@ -191,7 +194,7 @@ def measure(a):
         data["generation"] = generation(runner, api, tok, prompts, control)
     data["verified"] = ev.fingerprint(data)
     r.save(outfile.with_suffix(".pending"), data)
-    check.verify(data, baseline, control, git=True)
+    check.verify(data, baseline, control, cache, git=True)
     outfile.with_suffix(".pending").rename(outfile)
     print("verified", a.profile, data["verified"], flush=True)
 
@@ -200,5 +203,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "records", "pair", "private", "out"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("profile", choices=check.PROFILES)
+    parser.add_argument("profile", choices=(*check.PROFILES, *check.PACKED))
     measure(parser.parse_args())

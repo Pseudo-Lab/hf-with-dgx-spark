@@ -32,10 +32,117 @@ class Proposal:
         )
 
 
-def _draft_head(reader, device, binary=None):
+# Prefix rows are common subwords in this BPE vocabulary. Include every
+# whole or partial subword containing a decoded Hangul code point and all
+# added/padded rows. No prompt, answer or calibration corpus is consulted.
+_KO_PREFIXES = (8192, 16384, 32768, 65536)
+_VOCAB_SHA256 = "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+
+
+def _draft_indices(words, prefix, decode, *, size=248320):
+    if type(prefix) is not int or prefix not in _KO_PREFIXES:
+        raise ValueError("Expected a supported MTP vocabulary prefix")
+    if not (prefix < len(words) < size and size % 32 == 0):
+        raise ValueError("Unexpected MTP vocabulary size")
+    if any(type(i) is not int for i in words.values()) or set(words.values()) != set(
+        range(len(words))
+    ):
+        raise ValueError("Expected dense vocabulary ids")
+    keep = set(range(prefix)) | set(range(len(words), size))
+    for word, row in words.items():
+        if row >= prefix and any(
+            0xAC00 <= ord(c) <= 0xD7AF
+            or 0x1100 <= ord(c) <= 0x11FF
+            or 0x3130 <= ord(c) <= 0x318F
+            for c in decode([word])
+        ):
+            keep.add(row)
+    # BinaryDraft maps one block to 32 consecutive selected rows. Include
+    # additional low IDs to fill the last block without duplicate logits.
+    row = prefix
+    while len(keep) % 32:
+        keep.add(row)
+        row += 1
+    return torch.tensor(sorted(keep), dtype=torch.long, device="cpu")
+
+
+def _draft_rows(root, prefix):
+    import hashlib
+    import json
+
+    from tokenizers.decoders import ByteLevel
+
+    blob = (root / "tokenizer-compat" / "vocab.json").read_bytes()
+    if hashlib.sha256(blob).hexdigest() != _VOCAB_SHA256:
+        raise ValueError(
+            "Use the matching Qwen4 tokenizer-compat vocabulary for the draft"
+        )
+    return _draft_indices(json.loads(blob), prefix, ByteLevel().decode)
+
+
+class _CompactDraft(torch.nn.Module):
+    """Lookup only. No scatter into the full vocabulary or target projection."""
+
+    @torch.inference_mode(False)
+    @torch.no_grad()
+    def __init__(self, w, rows, device, binary):
+        super().__init__()
+        if not (
+            rows.ndim == 1
+            and rows.dtype == torch.long
+            and rows.device.type == "cpu"
+            and 128 <= rows.numel() <= w.size(0)
+            and rows.numel() % 32 == 0
+            and 0 <= rows[0].item()
+            and rows[-1].item() < w.size(0)
+            and bool((rows[1:] > rows[:-1]).all())
+        ):
+            raise ValueError(
+                "Expected distinct increasing draft rows within the original vocabulary"
+            )
+        self.register_buffer("ids", rows.to(device, copy=True))
+        self._mapping = self.ids, self.ids.data_ptr(), self.ids._version
+        self.search = binary.BinaryDraft(w.index_select(0, rows).to(device), group=256)
+        self.eval()
+
+    @property
+    def nbytes(self):
+        return self.search.nbytes + self.ids.nbytes
+
+    def project(self, z):
+        return self.search.project(z)
+
+    def local_eos(self, eos):
+        # Run once on attachment, before capture. A target ID cannot index
+        # this smaller score buffer, even if we always keep that token.
+        ids = torch.searchsorted(self.ids, eos)
+        if not torch.equal(self.remap(ids.clamp(max=self.ids.numel() - 1)), eos):
+            raise ValueError("Draft vocabulary must include every EOS token")
+        return ids
+
+    def remap(self, shortlist_ids):
+        # This runs during capture. Stream._attach guards this buffer
+        # (including the version) throughout replay, with no device sync.
+        owner, ptr, version = self._mapping
+        if (
+            self.ids is not owner
+            or self.ids.data_ptr() != ptr
+            or self.ids._version != version
+        ):
+            raise ValueError("Changed draft vocabulary mapping")
+        return self.ids.index_select(0, shortlist_ids.reshape(-1)).view_as(
+            shortlist_ids
+        )
+
+
+def _draft_head(reader, device, binary=None, ko_prefix=None):
     # A separate low-cost vocabulary projection for proposals only. It is
     # never installed on the target, including on the first or final step.
-    w = reader.tensor("lm_head.weight", (248320, 2048), torch.bfloat16).to(device)
+    w = reader.tensor("lm_head.weight", (248320, 2048), torch.bfloat16)
+    if ko_prefix is not None:
+        rows = _draft_rows(reader.root, ko_prefix)
+        return _CompactDraft(w, rows, device, binary)
+    w = w.to(device)
     if binary is not None:
         return binary.BinaryDraft(w, group=256)
     return rough.Rough(w)
@@ -95,6 +202,7 @@ def load_mtp(
     rust_screen=False,
     attn_tile=16,
     rust_mixer=False,
+    ko_prefix=None,
 ):
     """Load the 31 native MTP tensors and a separate proposal head.
 
@@ -117,6 +225,11 @@ def load_mtp(
     rust_mixer shares the residual projections across 32, 64 or 128
     linked positions without changing any per-position state update.
     Neural proposals still stop at depth seven.
+
+    Set ko_prefix to 8192, 16384, 32768 or 65536 for adaptive binary
+    MTP. Search only that vocabulary prefix, Hangul pieces, added rows
+    and alignment rows. Map the top 128 proposals back to original ids
+    before BF16 rescoring. Target verification keeps the full vocabulary.
     """
     from transformers import AutoConfig
     from transformers.models.qwen4_moe import modeling_qwen4_moe as m
@@ -127,6 +240,13 @@ def load_mtp(
         or (depth not in (5, 7) if adaptive else not 1 <= depth <= 3)
     ):
         raise ValueError("Use depth 1..3, or depth 5 or 7 with adaptive=True")
+    if ko_prefix is not None and not (
+        type(ko_prefix) is int
+        and ko_prefix in _KO_PREFIXES
+        and adaptive
+        and callable(getattr(binary, "BinaryDraft", None))
+    ):
+        raise ValueError("ko_prefix requires a supported size and adaptive binary MTP")
     if type(wide_suffix) is not bool or (wide_suffix and not (depth == 7 and adaptive)):
         raise ValueError("Wide suffix proposals require adaptive depth seven")
     if type(rust_screen) is not bool or (rust_screen and not wide_suffix):
@@ -193,7 +313,7 @@ def load_mtp(
     mt.rope = m.Qwen4MoeTextRotaryEmbedding(cfg).to(device)
     return Proposal(
         mt.eval(),
-        _draft_head(reader, device, binary),
+        _draft_head(reader, device, binary, ko_prefix),
         depth,
         adaptive=adaptive,
         wide_suffix=wide_suffix,
@@ -215,6 +335,11 @@ class Predictor:
     def __init__(self, runner, draft):
         self.runner = runner
         self.head = draft.head
+        self.search_eos = (
+            self.head.local_eos(runner.eos)
+            if isinstance(self.head, _CompactDraft)
+            else runner.eos
+        )
         self.depth = draft.depth
         self.width = (
             128
@@ -297,7 +422,7 @@ class Predictor:
         end = res + (y.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
         z = self.mt.hyper_connection_mixer(end)
         scores = self.head.project(z)
-        scores.index_fill_(1, self.runner.eos, -torch.inf)
+        scores.index_fill_(1, self.search_eos, -torch.inf)
         return self.select(z, scores), end
 
     def select(self, z, scores):
@@ -366,6 +491,8 @@ class Adaptive(Predictor):
 
     def select(self, z, scores):
         ids = scores.topk(128, dim=-1, sorted=False).indices
+        if isinstance(self.head, _CompactDraft):
+            ids = self.head.remap(ids)
         values = shortlist.rescore(
             z.contiguous(), self.runner.model.lm_head.packed, ids
         )

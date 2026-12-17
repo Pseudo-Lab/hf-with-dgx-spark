@@ -234,7 +234,18 @@ def independent(op, rows, tables, binding, packed=None):
     return out.chunk(len(rows))
 
 
-def many(op, rows, stripes, tables, binding, packed=None, live=None, *, expert_tile=8):
+def many(
+    op,
+    rows,
+    stripes,
+    tables,
+    binding,
+    packed=None,
+    live=None,
+    *,
+    expert_tile=8,
+    compact_jobs=False,
+):
     """Share experts across 17..128 independent requests.
 
     Keep each router and shared expert launch at its original width.
@@ -247,6 +258,8 @@ def many(op, rows, stripes, tables, binding, packed=None, live=None, *, expert_t
     routed = [_prepare(op, group, tables, packed) for group in pieces]
     parts = [torch.cat(col) for col in zip(*routed, strict=True)]
     mapped = rust._gather(binding, parts[-1], live, tile=expert_tile)
+    if compact_jobs:
+        mapped = rust._compact(binding, mapped)
     out = _finish(op, torch.cat(pieces), tables, *parts, mapped, live=live)
     return out.split([x.size(0) for x in rows])
 

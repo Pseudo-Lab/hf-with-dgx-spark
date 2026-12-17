@@ -131,7 +131,15 @@ def options(api, model, args):
         raise ValueError(
             "Prefill graphs require one accelerated request and sizes between 13 and 2048 within capacity"
         )
-    if getattr(args, "rust_int8", False) and (
+    if getattr(args, "rust_short_mixer", False) and (
+        not accelerated or getattr(args, "batch_size", 1) != 1
+    ):
+        raise ValueError("Rust short mixer needs a single accelerated request")
+    if getattr(args, "rust_byte_attn", False) and getattr(args, "rust_int8", False):
+        raise ValueError("Select only one Rust INT8 attention layout")
+    if (
+        getattr(args, "rust_int8", False) or getattr(args, "rust_byte_attn", False)
+    ) and (
         not accelerated
         or getattr(args, "batch_size", 1) != 1
         or getattr(args, "profile", None) == "lossless-plus"
@@ -161,6 +169,15 @@ def options(api, model, args):
         not args.dflash or args.mtp or type(bits) is not int or bits not in (4, 8)
     ):
         raise ValueError("Packed proposal layers require DFlash2 and 4 or 8 bits")
+    ko_prefix = getattr(args, "draft_ko_prefix", None)
+    if ko_prefix is not None and not (
+        type(ko_prefix) is int
+        and ko_prefix in (8192, 16384, 32768, 65536)
+        and rust
+        and args.mtp in ("auto", "wide")
+        and not args.dflash
+    ):
+        raise ValueError("Use the vocabulary prefix with an adaptive binary MTP draft")
     mtp_bits = getattr(args, "mtp_bits", None)
     if mtp_bits is not None and not (
         rust
@@ -210,6 +227,8 @@ def options(api, model, args):
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
+    if ko_prefix is not None:
+        proposal["ko_prefix"] = ko_prefix
     if mtp_bits is not None:
         proposal["projection_bits"] = tuple(mtp_bits)
     if getattr(args, "wide_suffix", False):
@@ -263,7 +282,8 @@ def _packed_request(args):
     return bool(
         getattr(args, "rust_w3", False)
         or getattr(args, "rust_cyclic", False)
-        or getattr(args, "profile", None) == "microscale"
+        or getattr(args, "profile", None)
+        in ("microscale", "blend4", "spread4", "channel4")
         or getattr(args, "cached", None)
     )
 
@@ -353,6 +373,12 @@ def grouped_conditions(args):
     ):
         raise ValueError(
             "Use --expert-tile 32 with 17..128 requests or --double-suffix, using ordinary --rust-experts or cyclic or microscaled experts"
+        )
+    if getattr(args, "compact_jobs", False) and not (
+        tile == 32 and 33 <= args.batch_size <= 128
+    ):
+        raise ValueError(
+            "Use --compact-jobs with --expert-tile 32 and 33..128 requests"
         )
     if getattr(args, "compact_tail", False) and (
         not getattr(args, "refill", False) or not 17 <= args.batch_size <= 64
@@ -468,6 +494,8 @@ def _groups(runner, inputs, args):
                 options["skip_idle"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 options["expert_tile"] = 32
+                if width > 32 and getattr(args, "compact_jobs", False):
+                    options["compact_jobs"] = True
             if getattr(args, "attn_tile", 16) == 32:
                 options["attn_tile"] = 32
             if getattr(args, "rust_mixer", False):
@@ -575,6 +603,8 @@ def concurrent(runner, tok, inputs, args):
                     row["h16_table"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
+                if getattr(args, "compact_jobs", False):
+                    row["compact_jobs"] = row["batch_size"] > 32
             if getattr(args, "attn_tile", 16) == 32:
                 row["attn_tile"] = 32 if row["batch_size"] > 16 else 16
             if getattr(args, "rust_mixer", False):
@@ -669,6 +699,11 @@ def main():
         "--rust-mixer",
         action="store_true",
         help="Share both lossless or INT8 residual projections across concurrent requests or linked verification",
+    )
+    parser.add_argument(
+        "--compact-jobs",
+        action="store_true",
+        help="Pack nonempty expert jobs on GPU with --expert-tile 32 for 33..128 requests",
     )
     parser.add_argument(
         "--expert-tile",
@@ -766,6 +801,12 @@ def main():
         help="Fixed cache allocation. Above 2048, only supported by the stream decoder.",
     )
     parser.add_argument(
+        "--draft-ko-prefix",
+        type=int,
+        choices=(8192, 16384, 32768, 65536),
+        help="Search the prefix, Hangul pieces and extra rows in adaptive binary MTP only",
+    )
+    parser.add_argument(
         "--mtp-bits",
         nargs=2,
         type=int,
@@ -857,6 +898,16 @@ def main():
         "--rust-striped-k",
         action="store_true",
         help="Write ranked K in CUDA Rust lane order for a single stream above capacity 2048",
+    )
+    parser.add_argument(
+        "--rust-short-mixer",
+        action="store_true",
+        help="Use CUDA Rust for the 81 residual mixer pairs on 1..16-row decode graphs",
+    )
+    parser.add_argument(
+        "--rust-byte-attn",
+        action="store_true",
+        help="Project QKV + Z and outputs in lane order, without a second INT8 weight copy (one compressed stream, 1..8 positions)",
     )
     parser.add_argument(
         "--rust-int8",
@@ -981,6 +1032,12 @@ def main():
         parser.error("--rust-draft requires --mtp, --mtp-auto, --mtp-wide or --dflash")
     if args.dflash_bits is not None and not args.dflash:
         parser.error("--dflash-bits requires --dflash DIR")
+    if args.draft_ko_prefix is not None and not (
+        args.mtp in ("auto", "wide") and args.rust_draft and not args.dflash
+    ):
+        parser.error(
+            "--draft-ko-prefix requires --rust-mtp7 or --rust-draft with --mtp-wide or --mtp-auto"
+        )
     if args.mtp_bits and not (args.mtp and args.rust_draft and args.dflash is None):
         parser.error(
             "Use --mtp-bits with --rust-draft and one of --mtp, --mtp-auto or --mtp-wide"
@@ -1084,6 +1141,8 @@ def main():
     configuration["rust_gate_kv"] = args.rust_gate_kv
     configuration["rust_delta"] = args.rust_delta
     configuration["rust_int8"] = args.rust_int8
+    configuration["rust_byte_attn"] = args.rust_byte_attn
+    configuration["rust_short_mixer"] = args.rust_short_mixer
     configuration["rust_ple"] = args.rust_ple
     configuration["rust_striped_k"] = args.rust_striped_k
     draft = configuration["draft"]
@@ -1134,6 +1193,7 @@ def main():
                     "gate_kv_bytes": getattr(runner, "gate_kv_bytes", 0),
                     "dflash_bits": args.dflash_bits,
                     "mtp_bits": args.mtp_bits,
+                    "draft_ko_prefix": args.draft_ko_prefix,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,
                     "proposal_depth": draft.depth if draft else 0,
@@ -1207,6 +1267,11 @@ def main():
                     row["rust_striped_k"] = runner.rust_striped_k
                 if args.prefill_graph:
                     row["prefill_graph"] = ids.size(1) in args.prefill_graph
+                if args.rust_short_mixer:
+                    row["rust_short_mixer"] = runner.rust_short_mixer
+                if args.rust_byte_attn:
+                    row["rust_byte_attn"] = runner.rust_byte_attn
+                    row["rust_int8_bytes"] = runner.signed_bytes
                 if args.rust_int8:
                     row["rust_int8"] = runner.rust_int8
                     row["rust_int8_bytes"] = runner.signed_bytes

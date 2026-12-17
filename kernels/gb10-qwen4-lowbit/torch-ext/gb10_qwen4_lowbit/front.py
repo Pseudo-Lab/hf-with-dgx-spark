@@ -126,7 +126,7 @@ def _functions(context, index):
 
     if not context or index != torch.cuda.current_device():
         raise RuntimeError("Use the current CUDA context")
-    from . import exponent, gate_kv, int8_panel, pairs, qkv, signed, table_fit
+    from . import byteproj, exponent, gate_kv, int8_panel, pairs, qkv, signed, table_fit
 
     ptx = Path(__file__).with_name("device.ptx").read_bytes()
     module = unwrap(cu.cuModuleLoadData(ptx + b"\0"))
@@ -145,6 +145,7 @@ def _functions(context, index):
             "ring3",
             "gather_tiles",
             "gather_tiles_live",
+            "compact_tiles",
             "ring_pair2",
             "ring_pair3",
             "ring_h16",
@@ -186,6 +187,12 @@ def _functions(context, index):
             ),
             "screen16",
             "screen32",
+            *(
+                f"mixer_{kind}{op}{n}"
+                for kind in ("", "i8_")
+                for op in ("down", "up")
+                for n in (8, 16)
+            ),
             "mixer_down32",
             "mixer_down64",
             "mixer_down128",
@@ -198,6 +205,7 @@ def _functions(context, index):
             "mixer_i8_up64",
             *pairs.NAMES,
             *signed.NAMES,
+            *byteproj.NAMES,
             *int8_panel.NAMES,
             *table_fit.NAMES,
             *_GROUP_WARPS,
@@ -209,20 +217,60 @@ def _functions(context, index):
     return module, functions
 
 
+def _job_bound(slots):
+    """Maximum occupied 32-route groups at fixed graph width.
+
+    For E distinct experts and V live routes, the first E groups consume
+    one route each. A new group for an expert needs 32 more routes. The
+    bound increases with E and V, so use E=min(slots,256), V=slots.
+    """
+    if type(slots) is not int or not 136 <= slots <= 1024 or slots % 8:
+        raise ValueError("Expected a 17..128 row top-eight route table")
+    used = min(slots, 256)
+    return used + (slots - used) // 32
+
+
+def _compact(binding, jobs):
+    """Remove holes after gather_tiles, keeping the projection input order."""
+    from . import refine
+
+    n = jobs.size(0)
+    bound = _job_bound(n)
+    refine._tensor(jobs, (n, 33), torch.int32, jobs.device, 4)
+    if n == bound:
+        return jobs
+    if not jobs.is_cuda or jobs.device.index != torch.cuda.current_device():
+        raise ValueError("Expected a route table on the current CUDA device")
+    _, functions, launch = binding
+    packed = jobs.new_empty((bound, 33))
+    _hit("compact_tiles")
+    launch(functions["compact_tiles"], 1, 1024, jobs, packed, control=n)
+    return packed
+
+
+def _tile_shape(jobs, slots):
+    return jobs.shape == (slots, 33) or (
+        slots > 256 and jobs.shape == (_job_bound(slots), 33)
+    )
+
+
 def _packed_tiles(x, w, jobs, book, out):
     """One private gather_tiles row per route. Reuse a decoded panel 1..4 times."""
     from . import checks, parity, refine
 
-    slots = jobs.size(0)
+    if not isinstance(out, torch.Tensor) or out.ndim != 2:
+        raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
+    slots = out.size(0)
     if (
         tuple(w.shape) not in checks.PROJECTIONS
+        or not _tile_shape(jobs, slots)
         or slots % 8
         or not 17 * 8 <= slots <= 128 * 8
     ):
         raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
     _, m, k = w.shape
     dev = w.low.device
-    refine._tensor(jobs, (slots, 33), torch.int32, dev, 4)
+    refine._tensor(jobs, (jobs.size(0), 33), torch.int32, dev, 4)
     refine._tensor(x, (slots // 8 if k == 2048 else slots, k), torch.bfloat16, dev, 4)
     refine._tensor(out, (slots, m), torch.bfloat16, dev, 2)
     if getattr(w, "microscale", False):
@@ -245,7 +293,7 @@ def _packed_tiles(x, w, jobs, book, out):
         book,
         jobs,
         out,
-        rows=slots,
+        rows=jobs.size(0),
     )
     return out
 
@@ -319,6 +367,20 @@ def _check_live(binding, device):
     return _matches_slots(binding, device, rows, -0x5555555555555556)
 
 
+def _check_dense_jobs(binding, device, masked):
+    # All 256 experts occur once. Repeating the first eight 96 more
+    # times adds exactly 24 extra jobs and reaches the 280-job bound.
+    rows = [list(range(8 * j, 8 * j + 8)) for j in range(32)] + [
+        list(range(8)) for _ in range(96)
+    ]
+    return _matches_slots(binding, device, rows, tile=32, compact=True) and (
+        not masked
+        or _matches_slots(
+            binding, device, rows[:64], -0x1111111111111112, tile=32, compact=True
+        )
+    )
+
+
 def _check_tiles(binding, device, masked):
     # Include 17th, 32nd, 33rd and 128th occurrences and short mixed groups.
     rows = [
@@ -337,7 +399,7 @@ def _check_tiles(binding, device, masked):
     )
 
 
-def _matches_slots(binding, device, rows, mask=None, *, tile=8):
+def _matches_slots(binding, device, rows, mask=None, *, tile=8, compact=False):
     entries = {}
     flat = [e for row in rows for e in row]
     expected = [[-1] * (tile + 1) for _ in flat]
@@ -357,6 +419,13 @@ def _matches_slots(binding, device, rows, mask=None, *, tile=8):
     result = _gather(
         binding, torch.tensor(rows, dtype=torch.long, device=device), live, tile=tile
     )
+    if compact:
+        result = _compact(binding, result)
+        if len(flat) > 256:
+            expected = [x for x in expected if x[0] >= 0]
+            expected += [
+                [-1] * 33 for _ in range(_job_bound(len(flat)) - len(expected))
+            ]
     return result.tolist() == expected
 
 
@@ -498,20 +567,31 @@ def group(number, x, w, plan, y):
 
 
 def _padded_pair(up, down):
+    """Only projections supporting unused (-1) device jobs and grouped rows."""
+    from . import microscale, trellis
     from .exponent import Exponents
 
-    def packed(w):
-        return (
-            getattr(w, "rust_w3", False) is True
-            and w.bits == 3
-            or getattr(w, "rust_w2", False) is True
-            and w.bits == 2
-        )
+    if up.shape[0] != 256 or down.shape[0] != 256:
+        return False
+    if type(up) is type(down) is Exponents:
+        return True
 
-    return up.shape[0] == down.shape[0] == 256 and (
-        (type(up) is Exponents and type(down) is Exponents)
-        or (packed(up) and packed(down))
-    )
+    def width(w):
+        if getattr(w, "fragment_words", False) is not True:
+            return None
+        # Format 2052 enables the sentinel guard in the Triton fallback.
+        # The CUDA Rust readers also return before reading a -1 expert.
+        if type(w) is microscale.Expert:
+            return 4
+        if type(w) is trellis.Expert:
+            if w.bits == 3 and getattr(w, "rust_w3", False) is True:
+                return 3
+            if w.bits == 2 and getattr(w, "rust_w2", False) is True:
+                return 2
+        return None
+
+    bits = {width(up), width(down)}
+    return bits <= {2, 3} or bits <= {3, 4}
 
 
 def routed(x, ids, weights, up, down, act):
@@ -537,14 +617,9 @@ def routed(x, ids, weights, up, down, act):
     else:
         pending = _PENDING.get()
         if prompts:
-            from . import microscale, prefill_group
+            from . import prefill_group
 
-            if not _padded_pair(up, down) and not (
-                type(up) is type(down) is microscale.Expert
-                and up.fragment_words
-                and down.fragment_words
-                and up.shape[0] == down.shape[0] == 256
-            ):
+            if not _padded_pair(up, down):
                 raise ValueError("Unsupported grouped prompt projections")
             idx, plan = prefill_group.schedule(ids, prompts)
             _hit("prompt_plan")

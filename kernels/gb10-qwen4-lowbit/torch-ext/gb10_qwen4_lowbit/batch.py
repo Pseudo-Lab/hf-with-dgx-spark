@@ -264,6 +264,7 @@ def _body(group):
                 runner.gate_kv,
                 group._live,
                 expert_tile=group.expert_tile,
+                **({"compact_jobs": True} if group.compact_jobs else {}),
             )
         values = [
             small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
@@ -422,6 +423,7 @@ def _expert_layout(runner):
         return False
     native = 0
     packed = 0
+    has_w2 = False
     micro = 0
     for layer in layers:
         ex = layer.mlp.experts
@@ -435,6 +437,7 @@ def _expert_layout(runner):
                 ):
                     return False
                 packed += 1
+                has_w2 |= w.bits == 2
             elif type(w) is microscale.Expert:
                 if (
                     not w.fragment_words
@@ -446,7 +449,9 @@ def _expert_layout(runner):
                 micro += 1
             else:
                 return False
-    return 80 in (native, packed, micro)
+    # W3 and P4 use the same 8-way expert selection and row indices
+    # for both tile widths. Reject mixed exponents and W2 + P4 before capture.
+    return 80 in (native, packed) or (micro + packed == 80 and not has_w2)
 
 
 def _wide_ready(runner, *, linked=False):
@@ -497,6 +502,7 @@ class Batch:
     _mask_trace = None
     _tails = ()
     expert_tile = 8
+    compact_jobs = False
     attn_tile = 16
     rust_screen = False
     rust_mixer = False
@@ -509,6 +515,7 @@ class Batch:
         combine_experts=True,
         skip_idle=False,
         expert_tile=8,
+        compact_jobs=False,
         attn_tile=16,
         rust_screen=False,
         rust_mixer=False,
@@ -528,6 +535,13 @@ class Batch:
             or (expert_tile == 32 and (width <= 16 or not combine_experts))
         ):
             raise ValueError("32 slots require 17..128 requests and combined experts")
+        if type(compact_jobs) is not bool or (
+            compact_jobs and (width <= 32 or expert_tile != 32)
+        ):
+            raise ValueError(
+                "Use compact_jobs with expert_tile=32 and 33..128 requests"
+            )
+        self.compact_jobs = compact_jobs
         if type(rust_screen) is not bool or (
             rust_screen
             and (
@@ -575,6 +589,11 @@ class Batch:
             mixer.ready(runner)
         if expert_tile == 32:
             _tiled_ready(runner, skip_idle)
+            if compact_jobs:
+                from . import front
+
+                if not front._check_dense_jobs(runner.front, runner.device, skip_idle):
+                    raise RuntimeError("Compacted expert routing mismatch")
         if skip_idle:
             from . import front
 

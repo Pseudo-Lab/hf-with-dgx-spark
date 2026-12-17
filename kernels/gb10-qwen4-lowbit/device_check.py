@@ -89,12 +89,14 @@ def routing(front, context, index, launch):
         labels = torch.arange(8, device="cpu").repeat(n, 1).cuda()
         front._gather(binding, labels)
         if n > 16:
-            front._gather(binding, labels, tile=32)
+            front._compact(binding, front._gather(binding, labels, tile=32))
         if 16 < n <= 64:
             for mask in (0, -1, -(1 << 63), 0x5555555555555555):
                 live = torch.tensor([mask], dtype=torch.int64, device="cpu").cuda()
                 front._gather(binding, labels, live)
-                front._gather(binding, labels, live, tile=32)
+                front._compact(binding, front._gather(binding, labels, live, tile=32))
+    if not front._check_dense_jobs(binding, labels.device, True):
+        raise RuntimeError("Invalid full or sparse routing table")
     n = 17
     p = torch.randperm(8 * n, device="cpu").cuda()
     values, inverse = front._fanout(binding, tensor(n, 2048), p)
@@ -622,7 +624,7 @@ def mixer_cases(low, context, index):
         signed.scale.fill_(1 / 128)
         mix.symmetric.transform(signed, fragments=True)
         signed.cuda()
-        for n in (17, 32, 64, 65, 128):
+        for n in (1, 7, 8, 9, 15, 16, 17, 32, 64, 65, 128):
             x = tensor(n, 1, shape[-1])
             mix._project(binding, x, w)
             mix._project(binding, x, signed)
@@ -730,9 +732,14 @@ def signed_cases(low, context, index):
         w.low.fill_(-33)
         w.scale.fill_(0.04)
         mod.symmetric.transform(w, fragments=False)
-        return mod.Matrix(w, shape, torch.device("cuda", index))
+        return w
 
-    q, z, out = map(matrix, (mod.Q, mod.Z, mod.OUT))
+    byte = importlib.import_module(low.__name__ + ".byteproj")
+    raw = list(map(matrix, (mod.Q, mod.Z, mod.OUT)))
+    for k, n in byte.PLANS:
+        x = tensor(n, k)
+        byte.project(b, x, *(raw[:2] if k == 2048 else raw[2:]))
+    q, z, out = [mod.Matrix(w, w.shape, torch.device("cuda", index)) for w in raw]
     for k, width in mod.PLANS:
         x = tensor(max(1, width - 1), k)
         if k == 2048:
