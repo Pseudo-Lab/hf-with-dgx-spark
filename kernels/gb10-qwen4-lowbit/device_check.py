@@ -43,6 +43,72 @@ def embedding_cases(low):
     grams(ids)
 
 
+def _reuse_ids():
+    # Preserve the histogram thresholds, with distinct experts for all
+    # eight assignments in a row. Each run is no longer than the number
+    # of tokens, so its members occupy different rows in the transpose.
+    counts = [1, 16, 17, 22, 32, 33, 64, 65, 80, 81, 109] + [100] * 4
+    labels = torch.repeat_interleave(torch.arange(len(counts)), torch.tensor(counts))
+    ids = labels.view(8, -1).T.contiguous()
+    assert ids.size(0) >= max(counts)
+    assert (ids[:, 1:] > ids[:, :-1]).all().item()
+    return ids
+
+
+@torch.inference_mode()
+def reuse_cases(low, context, index):
+    api = importlib.import_module(low.__name__ + ".reuse")
+    b = (*low.front._functions(context, index), low.front._launch)
+    # Exercise all six job kinds, including mixed hits inside the same tile.
+    ids = _reuse_ids().cuda()
+    x = tensor(len(ids), 2048)
+    gates = tensor(len(ids), 8)
+    order, plan = low.kernels.schedule(ids, checked=True)
+    s = api._stamps(b, ids, gates, order, plan)
+    old = api._Record(x.clone(), s, x.clone())
+    x[::5, 47] = 2.0
+    gates[-1, -1] = -0.0
+    now = api._stamps(b, ids, gates, order, plan)
+    selected, hits, count = api._filter(b, x, now, old, order, plan)
+    assert 0 < count < len(ids)
+    assert hits.sum().item() == count
+    for k, size in enumerate(selected[2][:6]):
+        assert selected[1][k][:size].ge(0).all().item()
+
+    hits, work = api._compare(b, x, now, old)
+    misses = work[6].item()
+    patched, compact = api._compact(b, hits, order, now, plan, misses)
+    cold = ~hits[order // 8]
+    expected = order[cold]
+    assert torch.isin(expected, patched).all().item()
+    assert compact[2][6] == patched.numel()
+
+    # One upper-half tile at the very end of the 32K route set.
+    length = 32768
+    offsets = torch.arange(1, 9, device="cuda", dtype=torch.int32) * length
+    order = torch.arange(8 * length, device="cuda", dtype=torch.long)
+    misses = torch.ones(length, device="cuda", dtype=torch.bool)
+    misses[-1] = False
+    jobs = torch.tensor(
+        [(1 << 21) | (255 << 8) | 7, 7], device="cuda", dtype=torch.int32
+    )
+    kept = torch.empty_like(jobs)
+    totals = torch.zeros(7, dtype=torch.int32, device="cuda")
+    b[2](
+        b[1]["expert_filter"],
+        2,
+        32,
+        offsets,
+        order,
+        misses,
+        jobs,
+        kept,
+        totals,
+        control=5,
+    )
+    assert totals[5].item() == 1 and kept[0].item() == jobs[0].item()
+
+
 def binary_cases(binary, context, index, launch):
     f = binary._functions(context, index)[1]
     x = tensor(8, 2048)
@@ -943,6 +1009,7 @@ def main():
     prompt_lists(low)
     print("routing complete", flush=True)
     embedding_cases(low)
+    reuse_cases(low, context, index)
     exponent_cases(low, context, index)
     print("exponents complete", flush=True)
     projections(low, context, index)

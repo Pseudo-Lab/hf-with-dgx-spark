@@ -648,9 +648,10 @@ def _long(
     if B >= 1024:
         # bits 0..7 are the expert, 8..15 the local tile, 16..20
         # the private prompt plus one (zero denotes a pooled run).
-        # Single-prompt schedules have at most 128 tiles per run.
-        block = ((job >> 8) & 255) * U
-        slot_id = expert + ((job >> 16) << 8)
+        # Single-prompt schedules have at most 512 tiles per run.
+        # Position bit 8 is stored above the five prompt bits.
+        block = (((job >> 8) & 255) | ((job >> 13) & 256)) * U
+        slot_id = expert + (((job >> 16) & 31) << 8)
     start = tl.load(Offsets + slot_id - 1, mask=slot_id > 0, other=0)
     count = tl.load(Offsets + slot_id) - start
     row = tl.program_id(0) * R + tl.arange(0, R)
@@ -672,8 +673,20 @@ def _long(
 
 @triton.jit
 def _jobs(
-    Counts, Offsets, Jobs, Sizes, U: tl.constexpr, LU: tl.constexpr, Labels=None, n=0
+    Counts,
+    Offsets,
+    Jobs,
+    Sizes,
+    U: tl.constexpr,
+    LU: tl.constexpr,
+    Labels=None,
+    n=0,
+    MAX_ROWS: tl.constexpr = 8192,
+    STRIDE: tl.constexpr = 4096,
+    Original=None,
 ):
+    # ceil(total/64) + 255 <= 4351 long tiles at 32768 tokens.
+    # Medium tiles are bounded by 3 * 256, other planes by 256.
     # The 256 expert counts fit in a single program. Schedule only live
     # groups. Parallelize long runs by token without splitting reductions.
     experts = tl.arange(0, 256)
@@ -685,26 +698,31 @@ def _jobs(
         # the histogram of the INT32 conversion. If anything fails,
         # safely cover every row while the host awaits the error flag.
         bad = (tl.load(Labels) < 0) | (tl.load(Labels + n - 1) >= 256)
-        bad = bad | (total != n) | (longest > 8192)
+        bad = bad | (total != n) | (longest > MAX_ROWS)
         fallback = n // 256 + (experts < (n % 256)).to(tl.int32)
         count = tl.where(bad, fallback, count)
         total = tl.where(bad, -1, total)
     tl.store(Offsets + experts, tl.cumsum(count, 0))
     tl.store(Sizes + 6, total)
     tl.store(Sizes + 7, longest)
+    # An expert with more than 80 rows uses the sequential kernels
+    # even when compaction leaves only a single active assignment.
+    group = count
+    if Original is not None:
+        group = tl.where(count > 0, tl.load(Original + experts), 0)
     for part in tl.static_range(6):
         if part == 0:
-            active = count == 1
+            active = group == 1
         elif part == 1:
-            active = (count >= 2) & (count <= 16)
+            active = (group >= 2) & (group <= 16)
         elif part == 2:
-            active = (count >= 17) & (count <= 80)
+            active = (group >= 17) & (group <= 80)
         elif part == 3:
-            active = (count >= 17) & (count <= 32)
+            active = (group >= 17) & (group <= 32)
         elif part == 4:
-            active = (count > 80) & (count <= 8192)
+            active = (group > 80) & (group <= MAX_ROWS)
         else:
-            active = (count > 32) & (count <= 8192)
+            active = (group > 32) & (group <= MAX_ROWS)
         if part < 2:
             length = active.to(tl.int32)
         elif part < 4:
@@ -714,13 +732,17 @@ def _jobs(
         index = tl.cumsum(length, 0) - length
         tl.store(Sizes + part, tl.sum(length, 0))
         if part < 2:
-            tl.store(Jobs + part * 4096 + index, experts, mask=active)
+            tl.store(Jobs + part * STRIDE + index, experts, mask=active)
         else:
             for step in range(0, tl.max(length, 0), 8):
                 pos = step + tl.arange(0, 8)
+                code = pos * 256
+                if MAX_ROWS > 8192:
+                    # Keep the prompt ID in bits 16..20 untouched.
+                    code = ((pos & 255) << 8) | ((pos & 256) << 13)
                 tl.store(
-                    Jobs + part * 4096 + index[:, None] + pos[None, :],
-                    experts[:, None] + pos[None, :] * 256,
+                    Jobs + part * STRIDE + index[:, None] + pos[None, :],
+                    experts[:, None] + code[None, :],
                     mask=pos[None, :] < length[:, None],
                 )
 
@@ -759,7 +781,44 @@ def _device_schedule(ids, pending):
     return indices, (offsets, jobs.unbind(), limits, 32, 64)
 
 
-def schedule(ids):
+def _extended_schedule(ids):
+    """Checked single-prompt plan for the opt-in packed row cache only."""
+    if not (
+        ids.ndim == 2
+        and ids.size(1) == 8
+        and 8192 < len(ids) <= 32768
+        and ids.is_cuda
+        and ids.dtype == torch.int64
+        and ids.is_contiguous()
+        and not ids.is_neg()
+    ):
+        raise ValueError("Expected 8193..32768 sets of eight CUDA routes")
+    labels, indices = ids.flatten().sort()
+    counts = torch.histc(labels.int(), bins=256, min=0, max=255)
+    offsets = torch.empty_like(counts, dtype=torch.int32)
+    sizes = torch.empty(8, dtype=torch.int32, device=ids.device)
+    jobs = torch.empty((6, 4352), dtype=torch.int32, device=ids.device)
+    _jobs[(1,)](
+        counts,
+        offsets,
+        jobs,
+        sizes,
+        32,
+        64,
+        labels,
+        ids.numel(),
+        MAX_ROWS=32768,
+        STRIDE=4352,
+        num_warps=4,
+    )
+    summary = sizes.tolist()
+    front._hit("job_transfer")
+    if summary[6] != ids.numel() or summary[7] > len(ids) or max(summary[:6]) > 4351:
+        raise ValueError("Out-of-range expert index or multiplicity")
+    return indices, (offsets, jobs.unbind(), summary, 32, 64)
+
+
+def schedule(ids, *, checked=False):
     if not 0 < ids.numel() <= 65536:
         raise ValueError("Expected at most 8192 × 8 routes")
     u, lu = 32, 64
@@ -768,7 +827,13 @@ def schedule(ids):
     offsets = torch.empty_like(counts, dtype=torch.int32)
     sizes = torch.empty(8, dtype=torch.int32, device=ids.device)
     jobs = torch.empty((6, 4096), dtype=torch.int32, device=ids.device)
-    _jobs[(1,)](counts, offsets, jobs, sizes, u, lu, num_warps=4)
+    if checked:
+        # Validate int64 endpoints before any descriptor dereferences a label.
+        _jobs[(1,)](
+            counts, offsets, jobs, sizes, u, lu, labels, ids.numel(), num_warps=4
+        )
+    else:
+        _jobs[(1,)](counts, offsets, jobs, sizes, u, lu, num_warps=4)
     summary = sizes.tolist()
     front._hit("job_transfer")
     if summary[6] != ids.numel() or summary[7] > 8192:
@@ -803,15 +868,18 @@ def _short_mma(x, w, ids, offsets, out):
     tc_project.project(x, w, rows[:, 0], mapped=rows, out=out)
 
 
-def grouped(x, w, plan):
+def grouped(x, w, plan, *, clear=False):
     _check_projection(w)
     if getattr(w, "bits", None) == 11:
-        return w.grouped(x, plan)
+        return w.grouped(x, plan, clear=True) if clear else w.grouped(x, plan)
     offsets, jobs, sizes, u, lu = plan
     _, m, k = w.shape
     bits, g = _format(w)
     y = torch.empty((x.size(0), m), device=x.device, dtype=x.dtype)
 
+    if clear:
+        # Skipped tiles may still be read by the elementwise activation or mix.
+        y.zero_()
     dispatch = front.packed_dispatch(x, w, plan, y)
 
     def task(fn, num, rows, nw, ns, *extra):

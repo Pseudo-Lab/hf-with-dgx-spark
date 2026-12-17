@@ -197,6 +197,7 @@ class Stream(Decoder):
         rust_byte_attn=False,
     ):
         self._prefill_graphs = {}
+        self._expert_rows = None
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
         self.rust_short_mixer = self._captured_short_mixer = rust_short_mixer
@@ -321,6 +322,8 @@ class Stream(Decoder):
 
         pg._validate_size(n, self.capacity)
         pg._validate_owner(self)
+        if self._expert_rows is not None:
+            raise RuntimeError("Expert row reuse cannot capture a prefill graph")
         if n not in self._prefill_graphs:
             self.busy = True
             try:
@@ -336,8 +339,24 @@ class Stream(Decoder):
         pg._validate_owner(self)
         self._prefill_graphs.clear()
 
+    def reuse_expert_rows(self, *, compact=True):
+        """Reuse exact per-layer expert rows across related serial prompts.
+
+        One trusted caller, one immutable model. The first prefill is
+        retained for this scope only. Each request (13..32768 input tokens)
+        still builds its own attention cache. Compact only missed rows
+        in large experts. Set compact=False for the original whole-tile
+        control. Yields per-request counts.
+        """
+        from . import reuse
+
+        return reuse.scope(self, compact=compact)
+
     def _front(self, ids, *, cache=None, deferred=None):
         with front.active(self.front, ids, deferred=deferred):
+            if self._expert_rows is not None:
+                with self._expert_rows.prefill(ids, cache, deferred):
+                    return super()._prefill(ids, cache=cache)
             return super()._prefill(ids, cache=cache)
 
     def _prefill(self, ids):
@@ -798,6 +817,8 @@ class Stream(Decoder):
         """
         from .batch import Batch
 
+        if self._expert_rows is not None:
+            raise RuntimeError("Use serial generation during expert row reuse")
         return Batch(
             self,
             width,

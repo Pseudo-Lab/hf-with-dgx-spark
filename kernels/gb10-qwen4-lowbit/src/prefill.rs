@@ -74,11 +74,18 @@ pub(super) unsafe fn group<
     }
     let e = job % 256;
     // Prompt-local jobs identify a private run, but read the same expert.
-    // Ordinary jobs have a zero high field and at most 128 subtiles.
-    let slot = e + (job >> 16) * 256;
+    // Prompt 1..16 occupies bits 16..20. Single 32K prompts can
+    // have up to 512 tiles of 64 rows, using bit 21 for tile bit 8.
+    let slot = e + ((job >> 16) & 31) * 256;
     let count = ld(offs, slot);
     let start = if slot == 0 { 0 } else { ld(offs, slot - 1) };
-    let offset = (job / 256 % 256) * (W as u32 * 8);
+    let tile = (job >> 8) & 255;
+    let tile = if W == 8 {
+        tile | ((job >> 13) & 256)
+    } else {
+        tile
+    };
+    let offset = tile * (W as u32 * 8);
     let begin = start + offset;
     if begin >= count {
         return;
