@@ -121,7 +121,9 @@ def run(a):
     ev.check(study.file_hash(path) == sha, "Changed packed weights")
     tok, work = many_run.inputs(a.root, answers, range(450))
     labels = answers["results"]
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment(
+        [retrieval_check.source(n) for n in sorted(check.sources(a.profile))]
+    )
     d.update(
         profile=a.profile,
         control=ctrl["verified"],
@@ -154,7 +156,24 @@ def run(a):
         stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, ctrl["traces"], "W3 or P4 control")
         start = r.clock()
-        worker = runner.batch(check.WIDTH, skip_idle=True)
+        mixed = a.profile in check.MIXED
+        if mixed:
+            with api.front.observe(graph_only=True) as launches:
+                worker = runner.batch(check.WIDTH, skip_idle=True, **check.PANELS)
+            d["panels"] = check.PANELS
+            d["calls"] = [
+                name
+                for name in launches
+                if "panel_i8_" in name
+                or name.startswith(("mixer_", "w3_", "p4_", "w2_"))
+            ]
+            study.equal(
+                d["calls"],
+                check.mixed_calls(check.WIDTH, answers["calls"]),
+                "40-layer graph",
+            )
+        else:
+            worker = runner.batch(check.WIDTH, skip_idle=True)
         worker.set_prefill_group(check.GROUP)
         worker.enable_compact_tail()
         d.update(
@@ -192,6 +211,15 @@ def run(a):
                 )
             d["runs"].append(segments)
         d["peak"] = torch.cuda.max_memory_allocated()
+    if mixed:
+        import h16_run
+
+        w3 = importlib.import_module(api.__name__ + ".w3")
+        d["restored"] = h16_run.matrix_digests(
+            h16_run.matrices(model),
+            lambda w: (api.microscale if w.bits == 4 else w3).audit_weights(w),
+        )
+        study.equal(d["restored"], answers["restored"], "Restored weights after queues")
     d["verified"] = ev.fingerprint(d)
     r.save(dest.with_suffix(".pending"), d)
     print(check.audit(d, refs, a.profile, a.git), flush=True)
@@ -203,6 +231,6 @@ if __name__ == "__main__":
     check.args(p)
     for key in ("root", "private", "folder"):
         p.add_argument(key, type=Path)
-    p.add_argument("profile", choices=check.PROFILES)
+    p.add_argument("profile", choices=(*check.PROFILES, *check.MIXED))
     p.set_defaults(git=True)
     run(p.parse_args())
