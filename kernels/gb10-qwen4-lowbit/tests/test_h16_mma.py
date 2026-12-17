@@ -10,7 +10,7 @@ import check_ptx
 
 def test_control_is_not_a_pointer():
     header = ".version 9.0\n.target sm_121\n.address_size 64\n"
-    for name in ("ph_up", "ph_down", "pw_up", "pw_down"):
+    for name in ("ph_up", "ph_down", "pw_up", "pw_down", "ps_up", "ps_down"):
         args = ", ".join(
             f".param .u64 .ptr .align 1 {name}_param_{i}" for i in range(10)
         )
@@ -31,9 +31,9 @@ def test_control_is_not_a_pointer():
 
 
 @pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
-@pytest.mark.parametrize("table", [False, True])
+@pytest.mark.parametrize("table,shared", [(False, False), (True, False), (False, True)])
 @torch.inference_mode()
-def test_inline_projection(gb10, same, m, k, table):
+def test_inline_projection(gb10, same, m, k, table, shared):
     h, op, p = [
         importlib.import_module(gb10.__name__ + "." + key)
         for key in ("hproj", "kernels", "parity")
@@ -53,8 +53,12 @@ def test_inline_projection(gb10, same, m, k, table):
         h.project(w[0, :1], coded, torch.arange(8, device=device))
     with pytest.raises(ValueError):
         h.transform(coded, table=1)
-    assert h.transform(coded, table=table) is h.transform(coded, table=table)
-    assert coded.h16_table is table
+    assert h.transform(coded, table=table, shared=shared) is h.transform(
+        coded, table=table, shared=shared
+    )
+    assert coded.h16_table is table and coded.h16_shared is shared
+    with pytest.raises(ValueError, match="Shared H16"):
+        h.transform(coded, table=True, shared=True)
     assert coded.nbytes == size
     same(wanted, coded.reference())
     same(wanted, coded.restore())

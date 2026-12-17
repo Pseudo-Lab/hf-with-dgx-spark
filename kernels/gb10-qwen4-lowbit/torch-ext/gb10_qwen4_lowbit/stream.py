@@ -9,7 +9,7 @@ from .decoder import Decoder
 from .draft import Adaptive, Predictor, Proposal
 from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
-from .prompt_lookup import PromptLookup
+from .prompt_lookup import PromptLookup, WidePromptLookup
 from .replay import _hooks, _same
 from .suffix import Suffix
 from .wide_suffix import SeriesSuffix, WideSuffix
@@ -186,7 +186,9 @@ class Stream(Decoder):
         rust_gate_kv=False,
         rust_ple=False,
         rust_striped_k=False,
+        rust_delta=False,
     ):
+        self._prefill_graphs = {}
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
         self.rust_ple = self._captured_ple = rust_ple
@@ -209,6 +211,14 @@ class Stream(Decoder):
             self.gate_kv = Tables(model.model.language_model, capacity)
             self.gate_kv_bytes = self.gate_kv.nbytes
         self._captured_tables = self.gate_kv
+        self.delta = None
+        self.delta_bytes = 0
+        if rust_delta:
+            from . import delta
+
+            self.delta = delta.Tables(model.model.language_model)
+            self.delta_bytes = self.delta.nbytes
+        self._captured_delta = self.delta
         self.head = None
         self._only_ids = False
         if screen_head:
@@ -229,6 +239,7 @@ class Stream(Decoder):
         self._quad_suffix = False
         self._octet_suffix = False
         self._prompt_lookup = False
+        self._prompt_lookup_127 = False
         self.prompt_spans = []
         self.copied = []
         self.accepted = []
@@ -270,9 +281,37 @@ class Stream(Decoder):
             self._rust_screen = draft.rust_screen
             self._attach(draft, stack)
 
+    @torch.inference_mode()
+    def prepare_prefill(self, n):
+        """Prepare a reusable graph for this many prompt IDs on the owning stream."""
+        from . import prefill_graph as pg
+
+        pg._validate_size(n, self.capacity)
+        pg._validate_owner(self)
+        if n not in self._prefill_graphs:
+            self.busy = True
+            try:
+                self._prefill_graphs[n] = pg.Plan(self, n)
+            finally:
+                self.busy = False
+
+    @torch.inference_mode()
+    def clear_prefill_graphs(self):
+        """Release the captured prefill pools without changing the decode graphs."""
+        from . import prefill_graph as pg
+
+        pg._validate_owner(self)
+        self._prefill_graphs.clear()
+
+    def _front(self, ids, *, cache=None, deferred=None):
+        with front.active(self.front, ids, deferred=deferred):
+            return super()._prefill(ids, cache=cache)
+
     def _prefill(self, ids):
-        with front.active(self.front, ids):
-            return super()._prefill(ids)
+        plan = self._prefill_graphs.get(ids.size(1))
+        if plan is not None and self.busy:
+            return plan.replay(ids)[0]
+        return self._front(ids)
 
     def _capture(self):
         att = self.attention
@@ -374,6 +413,8 @@ class Stream(Decoder):
     def _ready(self):
         return (
             self.rust_ple is self._captured_ple
+            and self.delta is self._captured_delta
+            and (self.delta is None or self.delta.ready())
             and self.gate_kv is self._captured_tables
             and (self.gate_kv is None or self.gate_kv.ready())
             and (self.head is None or self.head.ready())
@@ -427,6 +468,14 @@ class Stream(Decoder):
                 _check(x, y, name)
 
     def _inputs(self, ids):
+        plan = self._prefill_graphs.get(ids.size(1))
+        if plan is not None:
+            return plan.replay(ids)
+        return self._raw_inputs(ids)
+
+    def _raw_inputs(self, ids, *, cache=None, deferred=None):
+        if self.predictor is None:
+            return self._front(ids, cache=cache, deferred=deferred), None
         captured = {}
 
         def save_input(fn, x):
@@ -453,7 +502,7 @@ class Stream(Decoder):
                 stack.enter_context(
                     replace(self.text.hyper_connection_mixer, save_input)
                 )
-            out = self._prefill(ids)
+            out = self._front(ids, cache=cache, deferred=deferred)
         if taps:
             # One additional hidden vector is needed for the first decode call.
             tail = self.predictor.capacity + 1
@@ -513,6 +562,7 @@ class Stream(Decoder):
         quad=False,
         octet=False,
         prompt_lookup=False,
+        prompt_lookup_127=False,
     ):
         """Propose repeats in this answer and optionally spans of its own prompt."""
         if type(enabled) is not bool or (
@@ -534,6 +584,11 @@ class Stream(Decoder):
             raise ValueError("Prepare and enable 128-position series verification")
         if type(prompt_lookup) is not bool or (prompt_lookup and not octet):
             raise ValueError("Prompt lookup needs the 128-position verification path")
+        if type(prompt_lookup_127) is not bool or (
+            prompt_lookup_127 and not prompt_lookup
+        ):
+            raise ValueError("Wide prompt proposals need prompt lookup")
+        self._prompt_lookup_127 = prompt_lookup_127
         self._prompt_lookup = prompt_lookup
         self._octet_suffix = octet
         self._quad_suffix = quad
@@ -564,7 +619,8 @@ class Stream(Decoder):
             if replay is None
             else torch.tensor(replay, device=self.device, dtype=torch.long)
         )
-        lookup = PromptLookup(ids[0].tolist()) if self._prompt_lookup else None
+        proposer = WidePromptLookup if self._prompt_lookup_127 else PromptLookup
+        lookup = proposer(ids[0].tolist()) if self._prompt_lookup else None
         out, features = self._inputs(ids)
         token = self._pick(out.logits, fixed, None if forced is None else forced[:1])
         first = token.cpu().view(1)

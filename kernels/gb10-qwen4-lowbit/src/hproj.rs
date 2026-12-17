@@ -9,14 +9,45 @@
 //! the route mode. The private scheduler assigns each live position
 //! to exactly one job, with eight int32 positions after each expert.
 //! Ordinary routing uses int64 expert IDs and one job per slot.
-//! ph_* requires a dictionary of 2048 halfwords, pw_* an aligned
-//! 16384-word read-only table of packed H16 row distances.
+//! ph_* and ps_* require a dictionary of 2048 halfwords, pw_* an aligned
+//! 16384-word read-only table of packed H16 row distances. Every
+//! thread in a block observes the same expert and validity flag, so
+//! even an invalid route exits uniformly before the ps_* barrier.
 
 use super::experts::{bf, mma};
 use super::refine::{basis, diagonal, half};
 use super::ring::{add, mul};
 use super::{ld, pack, parity};
 use core::arch::{asm, nvptx::*};
+
+// Both directions stage the 1024 FP16 pairs. With K=2048 each warp
+// reuses the 2048 sign patterns enough to also stage that dictionary.
+#[inline(always)]
+unsafe fn stage(book: *const u32, dict: *const u16, signs: bool) -> u32 {
+    let base: u32;
+    if signs {
+        asm!("{{.shared .align 16 .b8 pairs[8192];mov.u32 {p},pairs;}}",p=out(reg32)base,options(nostack));
+    } else {
+        asm!("{{.shared .align 16 .b8 pairs[4096];mov.u32 {p},pairs;}}",p=out(reg32)base,options(nostack));
+    }
+    let mut i = _thread_idx_x();
+    while i < 1024 {
+        asm!("st.shared.b32 [{p}],{w};",p=in(reg32)base+i*4,w=in(reg32)ld(book,i),options(nostack));
+        if signs {
+            asm!("st.shared.b32 [{p}],{w};",p=in(reg32)base+i*4+4096,w=in(reg32)ld(dict.cast::<u32>(),i),options(nostack));
+        }
+        i += _block_dim_x();
+    }
+    asm!("bar.sync 0;", options(nostack));
+    base
+}
+
+#[inline(always)]
+unsafe fn pattern(base: u32, i: u32) -> u32 {
+    let word: u16;
+    asm!("ld.shared.u16 {v},[{p}];",v=out(reg16)word,p=in(reg32)base+4096+2*i,options(readonly,nostack));
+    word as u32
+}
 
 #[derive(Copy, Clone)]
 struct Panel {
@@ -95,8 +126,10 @@ impl Panel {
         slot: u32,
         l: u32,
         table: *const u16,
+        shared: u32,
+        signs: bool,
     ) -> [u32; 2] {
-        if !TABLE {
+        if !TABLE && !signs {
             return [parity::h16(self.a, self.b, self.c, slot, table), 0];
         }
         let code = match slot {
@@ -105,6 +138,11 @@ impl Panel {
             2 => self.c,
             _ => (self.a >> 22) | ((self.b >> 22) << 10) | (((self.c >> 22) & 3) << 20),
         };
+        if signs {
+            let a = pattern(shared, code & 2047);
+            let b = pattern(shared, (code >> 11) & 2047);
+            return [a | (b << 16), 0];
+        }
         let direct = self.mode == 0;
         let base = (if direct { 8192 } else { 0 }) + l;
         let a = ld(table.cast::<u32>(), base + (code & 2047) * 4);
@@ -116,31 +154,45 @@ impl Panel {
         }
     }
     #[inline(always)]
-    unsafe fn values<const TABLE: bool>(
+    unsafe fn values<const TABLE: bool, const SHARED: bool>(
         &self,
         book: *const u32,
+        shared: u32,
         code: [u32; 2],
         cols: u32,
         i: u32,
         l: u32,
     ) -> u32 {
         let pos = (self.digit(i) << 4) | (self.digit((i + 15) & 15) >> 2);
-        let x = ld(book, pos);
+        let x;
+        if SHARED {
+            asm!("ld.shared.b32 {x},[{p}];",x=out(reg32)x,p=in(reg32)shared+4*pos,options(readonly,nostack));
+        } else {
+            x = ld(book, pos);
+        }
         let c0 = half(cols as u16);
         let c1 = half((cols >> 16) as u16);
-        if TABLE {
+        if TABLE || SHARED {
             // Keep the two BF16 roundings. In SM121 driver JITs the
             // consecutive packed mul/add in the correction can contract.
             // Split one of them into explicit scalar RN instructions.
             let j = (i % 4) * 8 + l * 2;
-            let pair = code[(i / 2 % 2) as usize] >> (16 * (i % 2));
-            let flip = self.diag >> j;
-            let first = pair & 255;
-            let second = (pair >> 8) & 255;
-            let a = if flip & 1 != 0 { 32 - first } else { first };
-            let b = if flip & 2 != 0 { 32 - second } else { second };
-            let f0 = 8388640.0 - f32::from_bits(0x4b000000 + 2 * a);
-            let f1 = 8388640.0 - f32::from_bits(0x4b000000 + 2 * b);
+            let (f0, f1) = if TABLE {
+                let pair = code[(i / 2 % 2) as usize] >> (16 * (i % 2));
+                let flip = self.diag >> j;
+                let first = pair & 255;
+                let second = (pair >> 8) & 255;
+                let a = if flip & 1 != 0 { 32 - first } else { first };
+                let b = if flip & 2 != 0 { 32 - second } else { second };
+                let f0 = 8388640.0 - f32::from_bits(0x4b000000 + 2 * a);
+                let f1 = 8388640.0 - f32::from_bits(0x4b000000 + 2 * b);
+                (f0, f1)
+            } else {
+                (
+                    basis::<32>(code[0], self.diag, self.mode, j),
+                    basis::<32>(code[0], self.diag, self.mode, j + 1),
+                )
+            };
             let out: u32;
             asm!("{{ .reg .b64 a,c,s,p,r,b,step;",
              ".reg .b32 x0,x1,y0,y1,base,z0,z1,sum;",
@@ -196,7 +248,7 @@ impl Panel {
 }
 
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32, const TABLE: bool>(
+unsafe fn apply<const K: u32, const M: u32, const TABLE: bool, const SHARED: bool>(
     x: *const u32,
     low: *const u32,
     high: *const u32,
@@ -230,6 +282,8 @@ unsafe fn apply<const K: u32, const M: u32, const TABLE: bool>(
         }
         return;
     }
+    let signs = SHARED && K == 2048;
+    let shared = if SHARED { stage(book, dict, signs) } else { 0 };
     let e = id as u32;
     let ix = if mapped {
         ld(meta, 1 + lane / 4) as u32
@@ -248,17 +302,17 @@ unsafe fn apply<const K: u32, const M: u32, const TABLE: bool>(
         let ix = input * K / 2 + panel * 64 + l;
         macro_rules! issue {
             ($pos:literal) => {{
-                let h = u.distances::<TABLE>($pos, l, dict);
-                let z = v.distances::<TABLE>($pos, l, dict);
+                let h = u.distances::<TABLE>($pos, l, dict, shared, signs);
+                let z = v.distances::<TABLE>($pos, l, dict, shared, signs);
                 macro_rules! step {
                     ($delta:literal) => {{
                         let t = $pos * 4 + $delta;
                         let c0 = ld(column, col + 4 * t);
                         let c1 = ld(column, col + 4 * t + 4);
-                        let a = u.values::<TABLE>(book, h, c0, t, l);
-                        let b = v.values::<TABLE>(book, z, c0, t, l);
-                        let c = u.values::<TABLE>(book, h, c1, t + 1, l);
-                        let d = v.values::<TABLE>(book, z, c1, t + 1, l);
+                        let a = u.values::<TABLE, SHARED>(book, shared, h, c0, t, l);
+                        let b = v.values::<TABLE, SHARED>(book, shared, z, c0, t, l);
+                        let c = u.values::<TABLE, SHARED>(book, shared, h, c1, t + 1, l);
+                        let d = v.values::<TABLE, SHARED>(book, shared, z, c1, t + 1, l);
                         acc = mma([a, b, c, d], ld(x, ix + 4 * t), ld(x, ix + 4 * t + 4), acc);
                     }};
                 }
@@ -288,7 +342,7 @@ unsafe fn apply<const K: u32, const M: u32, const TABLE: bool>(
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal,$table:literal) => {
+    ($name:ident,$k:literal,$m:literal,$table:literal,$shared:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -303,22 +357,25 @@ macro_rules! entry {
             y: *mut u16,
             control: u64,
         ) {
-            apply::<$k, $m, $table>(
+            apply::<$k, $m, $table, $shared>(
                 x, low, high, scale, column, book, code, dict, labels, y, control,
             )
         }
     };
 }
-entry!(ph_up, 2048, 1024, false);
-entry!(ph_down, 512, 2048, false);
-entry!(pw_up, 2048, 1024, true);
-entry!(pw_down, 512, 2048, true);
+entry!(ph_up, 2048, 1024, false, false);
+entry!(ph_down, 512, 2048, false, false);
+entry!(pw_up, 2048, 1024, true, false);
+entry!(pw_down, 512, 2048, true, false);
+
+entry!(ps_up, 2048, 1024, false, true);
+entry!(ps_down, 512, 2048, false, true);
 
 // Offline audit only. Emit the BF16 pairs before MMA so a cancellation in
 // the projection cannot hide a single changed weight. The grid covers
 // E*M*4 threads in x and K/128 panels in y. The output holds E*M*K/2 words.
 #[inline(always)]
-unsafe fn decode<const TABLE: bool>(
+unsafe fn decode<const TABLE: bool, const SHARED: bool>(
     low: *const u32,
     high: *const u32,
     scale: *const u16,
@@ -334,23 +391,25 @@ unsafe fn decode<const TABLE: bool>(
     let l = thread % 4;
     let panels = _grid_dim_y();
     let panel = _block_idx_y();
+    let signs = SHARED && panels == 16;
+    let shared = if SHARED { stage(book, dict, signs) } else { 0 };
     let at = (thread / 64 * panels + panel) * 128 + lane;
     let group = row * panels + panel;
     let w = Panel::load::<TABLE>(low, high, scale, code, group, at);
     let m = if panels == 16 { 1024 } else { 2048 };
     let col = (row / m * panels + panel) * 64 + l;
     for slot in 0..4 {
-        let word = w.distances::<TABLE>(slot, l, dict);
+        let word = w.distances::<TABLE>(slot, l, dict, shared, signs);
         for delta in 0..4 {
             let i = 4 * slot + delta;
-            let pair = w.values::<TABLE>(book, word, ld(column, col + 4 * i), i, l);
+            let pair = w.values::<TABLE, SHARED>(book, shared, word, ld(column, col + 4 * i), i, l);
             *y.add((group * 64 + 4 * i + l) as usize) = pair;
         }
     }
 }
 
 macro_rules! audit {
-    ($name:ident,$table:literal) => {
+    ($name:ident,$table:literal,$shared:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             low: *const u32,
@@ -362,9 +421,10 @@ macro_rules! audit {
             dict: *const u16,
             y: *mut u32,
         ) {
-            decode::<$table>(low, high, scale, column, book, code, dict, y)
+            decode::<$table, $shared>(low, high, scale, column, book, code, dict, y)
         }
     };
 }
-audit!(ph_restore, false);
-audit!(pw_restore, true);
+audit!(ph_restore, false, false);
+audit!(pw_restore, true, false);
+audit!(ps_restore, false, true);

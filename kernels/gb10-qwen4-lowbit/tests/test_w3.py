@@ -1,4 +1,4 @@
-"""Check every W3 operand, sorted prefill and replay with changing routes."""
+"""Check every W2/W3 operand, sorted prefill and replay with changing routes."""
 
 from importlib import import_module
 
@@ -9,8 +9,9 @@ import check_ptx
 
 
 @pytest.mark.parametrize("part", ["up", "down"])
-def test_w3_control(part):
-    name = "w3_" + part
+@pytest.mark.parametrize("bits", [2, 3])
+def test_w3_control(part, bits):
+    name = f"w{bits}_" + part
     args = [f".param .u64 .ptr .align 1 {name}_param_{i}" for i in range(8)]
     args.append(f".param .u64 {name}_param_8")
     header = ".version 9.0\n.target sm_121\n.address_size 64\n"
@@ -62,10 +63,10 @@ def test_reject_before_repacking(kernel, monkeypatch):
             )
 
 
-def prepare(gb10, m, k, n=11):
+def prepare(gb10, m, k, bits, n=11):
     mod = import_module(gb10.__name__ + ".w3")
     dev = torch.device("cuda", torch.cuda.current_device())
-    w = gb10.trellis.Expert((n, m, k), 3, 128, dev, cyclic=True)
+    w = gb10.trellis.Expert((n, m, k), bits, 128, dev, cyclic=True)
     w.low.random_(-32768, 32768)
     w.high.random_(-32768, 32768)
     w.scale.uniform_(-0.5, 0.5)
@@ -78,14 +79,15 @@ def prepare(gb10, m, k, n=11):
     )
     gold = w.reference()
     size = w.nbytes
-    mod.transform(w)
+    mod.transform(w, allow_w2=bits == 2)
     assert size == w.nbytes
     return mod, w, gold
 
 
 @pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
-def test_operand_and_route(gb10, same, m, k):
-    mod, w, gold = prepare(gb10, m, k)
+@pytest.mark.parametrize("bits", [2, 3])
+def test_operand_and_route(gb10, same, m, k, bits):
+    mod, w, gold = prepare(gb10, m, k, bits)
     dev = w.low.device
     with pytest.raises(ValueError):
         mod.transform(w)
@@ -145,7 +147,7 @@ def test_operand_and_route(gb10, same, m, k):
     x = torch.randn(len(sequence), k, device=dev, dtype=torch.bfloat16)
     with mod.front.observe() as calls:
         result = gb10.kernels.grouped(x, w, plan)
-    assert ("w3_up" if k == 2048 else "w3_down") in calls
+    assert (f"w{bits}_up" if k == 2048 else f"w{bits}_down") in calls
     same(
         result,
         torch.nn.functional.grouped_mm(
@@ -155,8 +157,9 @@ def test_operand_and_route(gb10, same, m, k):
 
 
 @pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
-def test_replay_different_labels(gb10, same, m, k):
-    mod, w, gold = prepare(gb10, m, k)
+@pytest.mark.parametrize("bits", [2, 3])
+def test_replay_different_labels(gb10, same, m, k, bits):
+    mod, w, gold = prepare(gb10, m, k, bits)
     dev = w.low.device
     binding = mod.front.qualify(dev)
     ids = torch.arange(8, device=dev).repeat(4, 1)
@@ -196,3 +199,94 @@ def test_replay_different_labels(gb10, same, m, k):
         v = x.repeat_interleave(8, 0) if k == 2048 else x
         want = torch.bmm(gold[ids.flatten()], v[:, :, None]).squeeze(-1)
         same(result, want)
+
+
+def test_w2_disallows_ambiguous_layouts(kernel, monkeypatch):
+    mod = import_module(kernel.__name__ + ".w3")
+    monkeypatch.setattr(mod.checks, "supported", lambda d: True)
+    w = kernel.trellis.Expert((1, 1024, 2048), 2, 128, "meta", cyclic=True)
+    w.rust_w3 = True
+    with pytest.raises(ValueError):
+        mod.transform(w, allow_w2=True)
+    assert not getattr(w, "fragment_words", False)
+    w.rust_w3 = False
+    w.high = torch.empty((1,), dtype=torch.int16, device="meta")
+    with pytest.raises(ValueError):
+        mod.transform(w, allow_w2=True)
+    assert not getattr(w, "fragment_words", False)
+    for b, g, ring, active in (
+        (3, 128, True, True),
+        (2, 64, True, True),
+        (2, 128, False, True),
+        (2, 128, True, 1),
+    ):
+        with pytest.raises(ValueError, match="Rust W2"):
+            mod.checks.qualify(
+                torch.device("meta"),
+                b,
+                g,
+                fragments=True,
+                trellis=True,
+                cyclic=ring,
+                rust_w2=active,
+            )
+
+
+def test_w2_every_transition(gb10, same):
+    """All 256 addresses at both word boundaries in every lane."""
+    mod = import_module(gb10.__name__ + ".w3")
+    dev = torch.device("cuda", torch.cuda.current_device())
+    w = gb10.trellis.Expert((1, 1024, 2048), 2, 128, dev, cyclic=True)
+    # Steps are consecutive groups of four paths. Along each 16-step
+    # path, even positions contain the current nibble, odd the prior one.
+    addr = torch.arange(1024, dtype=torch.int16, device=dev) % 256
+    p, q = addr >> 4, addr & 15
+    pairs = w.low.view(1024, -1, 8, 2)
+    pairs[..., 0] = (p * 0x1111)[:, None, None]
+    pairs[..., 1] = (q * 0x1111)[:, None, None]
+    w.scale.fill_(1)
+    w.column.fill_(1)
+    w.bias[:, 0] = torch.arange(256, device=dev)
+    w.bias[:, 1] = -w.bias[:, 0]
+    gold = w.reference()
+    mod.transform(w, allow_w2=True)
+    actual = mod.audit_weights(w)
+    same(actual, gold)
+    for j in (0, 8):
+        same(
+            actual[0].view(1024, -1, 16, 4, 2)[:, :, j, :, 0],
+            addr.bfloat16()[:, None, None].expand(1024, 16, 4),
+        )
+    with pytest.raises(ValueError):
+        mod.project(
+            torch.randn(1, 4096, dtype=torch.bfloat16, device=dev)[:, ::2],
+            w,
+            torch.zeros(8, dtype=torch.int64, device=dev),
+        )
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+@pytest.mark.parametrize("bits", [2, 3])
+def test_device_job_padding(gb10, same, m, k, bits):
+    # Every run length that changes a reduction, plus full and partial MMA tiles.
+    mod, w, gold = prepare(gb10, m, k, bits, n=17)
+    device = w.low.device
+    counts = torch.tensor(
+        [1, 2, 7, 8, 9, 15, 16, 17, 32, 33, 64, 65, 80, 81, 127, 129, 1], device=device
+    )
+    labels = torch.repeat_interleave(torch.arange(len(counts), device=device), counts)
+    checks = []
+    _, plan = gb10.kernels._device_schedule(labels, checks)
+    offsets, lists, sizes, *_ = plan
+    for i in range(6):
+        assert (lists[i][: sizes[i]] < 0).any()
+    x = torch.randn((len(labels), k), device=device, dtype=gold.dtype)
+    expected = torch.nn.functional.grouped_mm(
+        x, gold.transpose(1, 2), offs=offsets[: len(counts)]
+    )
+    same(gb10.kernels.grouped(x, w, plan), expected)
+    mod.front._check_pending(checks)
+    jobs = torch.full((2 * sizes[1], 9), 42, device=device, dtype=torch.int32)
+    gb10.kernels._blocks8[(jobs.size(0),)](offsets, lists[1], jobs, num_warps=1)
+    empty = (lists[1][: sizes[1]] < 0).repeat_interleave(2)
+    assert torch.all(jobs[empty] == -1)

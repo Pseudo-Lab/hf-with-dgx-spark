@@ -82,7 +82,30 @@ if __name__ == "__main__":
 def cases():
     rows = ["gate,group,room,lead,count"]
     for i, team in enumerate(
-        ["fern", "rain", "apple", "sunset", "ivory", "stone", "maple", "lemon", "sky", "sand", "coral", "field", "berry", "ash", "indigo", "cherry", "palm", "mint", "oak", "pearl", "lilac", "star"]
+        [
+            "fern",
+            "rain",
+            "apple",
+            "sunset",
+            "ivory",
+            "stone",
+            "maple",
+            "lemon",
+            "sky",
+            "sand",
+            "coral",
+            "field",
+            "berry",
+            "ash",
+            "indigo",
+            "cherry",
+            "palm",
+            "mint",
+            "oak",
+            "pearl",
+            "lilac",
+            "star",
+        ]
     ):
         rows.append(
             f"{(i * 7 + 5) % 31:02d},{team},{'ACDB'[i % 4]}{(i * 3 + 7) % 8},{['Lee', 'Kim', 'Han', 'Yu', 'Seo'][i % 5]},{(i * 13 + 6) % 23 + 1}"
@@ -123,5 +146,130 @@ def cases():
             "Explain how a rainbow can appear in mist from a garden hose. Use an everyday comparison for a child and finish with a short observation they can make.",
             None,
             192,
+        ),
+    }
+
+
+def expanded():
+    """Additional fixed cases for four-token, full-width prompt proposals."""
+    mandarin = """风停以后，渡船准时靠上了北岸。早来的客人可以把行李寄存在木屋右边的小柜子里，钥匙请随身携带。沿着河边的小路走到尽头，穿过一座石桥，就能看见旧车站改建的展览厅。
+
+上午的活动在二楼举行。请在九点半以前到服务台领取地图和一张蓝色的卡片。如果需要借用放大镜，可以用卡片换取，离开之前记得归还。
+
+下午三点，志愿者会带大家去河对岸参观修船厂。参观结束后，还有半小时可以留在码头写生。最后一班渡船在傍晚六点离开。"""
+    mail = """안녕하세요, 한빛 도서관 자료실입니다.
+
+이번에 기증해 주신 잡지와 사진을 정리했습니다. 보내 주신 목록 중에서 두 번째 상자의 마지막 사진 한 장만 촬영 연도를 확인하기 어려웠습니다. 다음에 들르실 때 사진 뒷면의 연필 자국을 함께 살펴보면 좋겠습니다.
+
+동네 기록 전시는 금요일 오후 두 시에 시작합니다. 손님께 드릴 판화 엽서를 서른 장 준비했습니다. 남는 엽서는 전시가 끝난 뒤 우편으로 보내 드리겠습니다.
+
+마지막으로 기증 확인서에 들어갈 이름을 이 메일로 회신해 주시면 감사하겠습니다. 비가 오면 정문 앞에 물이 고이니 옆문을 이용해 주세요.
+
+자료실 이은지 드림"""
+    config = """version: 3
+defaults:
+  locale: ko-KR
+  retry: 4
+  cache: true
+routes:
+  - name: mountain
+    start: ridge
+    destination: west
+    colors:
+      dawn: coral
+      dusk: brown
+  - name: plateau
+    start: museum
+    destination: east
+    colors:
+      dawn: peach
+      dusk: violet
+  - name: river
+    start: town
+    destination: south
+    colors:
+      dawn: apricot
+      dusk: silver
+archive:
+  keep_days: 28
+  store: snapshots
+  prefix: ridge-maps
+  format: svg
+  locale: ko-KR"""
+    ledger = "\n".join(
+        f"{j + 1:02d}  {city:9}  pending  {(j * 31 + 7) % 97 + 100}  bay-{(j * 5) % 11}"
+        for j, city in enumerate(
+            (
+                "Ada",
+                "Benton",
+                "Cedar",
+                "Dale",
+                "Eden",
+                "Fox",
+                "Grant",
+                "Hill",
+                "Iona",
+                "James",
+                "Kent",
+                "Lane",
+                "Mesa",
+                "Nile",
+                "Oaks",
+                "Paris",
+            )
+        )
+    )
+    body = """function averageHours(visits) {
+  if (!visits.length) return 0;
+  const total = visits.reduce((s, v) => s + v.minutes, 0);
+  return total / visits.length / 60;
+}
+
+function summary(visits) {
+  const morning = visits.filter(v => v.startHour < 12);
+  const rest = visits.filter(v => v.startHour >= 12);
+  return {
+    early: averageHours(morning),
+    later: averageHours(rest),
+    overall: averageHours(visits)
+  };
+}
+
+export { averageHours, summary };"""
+    return {
+        **cases(),
+        "ferry": edit(
+            "把下文的“九点半”改成“九点”。按原来的格式输出修改后的全文，不要改动其他文字，也不要加说明。",
+            mandarin,
+            "九点半",
+            "九点",
+        ),
+        "library": edit(
+            "다음 메일에서 엽서 수량을 '서른 장'에서 '마흔 장'으로 수정해 주세요. 나머지 내용과 빈 줄은 그대로 두고 메일 전체만 출력해 주세요.",
+            mail,
+            "서른 장",
+            "마흔 장",
+        ),
+        "yaml": edit(
+            "Replace the value violet with indigo. Output the whole YAML exactly, including spacing. No code fences, labels or explanation.",
+            config,
+            "violet",
+            "indigo",
+        ),
+        "ledger": Example(
+            "Change every pending status to shipped. Preserve every other character and all spacing. Return the full result as plain text without comments or Markdown.\n\n"
+            + ledger,
+            ledger.replace("pending", "shipped"),
+        ),
+        "rename": Example(
+            "Rename averageHours to meanVisitHours everywhere. Print the entire JavaScript source, keeping the original spacing and line breaks. No code fences.\n\n"
+            + body,
+            body.replace("averageHours", "meanVisitHours"),
+        ),
+        "digest": Example(
+            "다음 메일의 첫 문장을 그대로 쓴 다음, 나머지를 한 문단으로 짧게 요약해 주세요. 방문할 때 챙길 일과 회신할 내용을 앞에 두세요.\n\n"
+            + mail,
+            None,
+            160,
         ),
     }

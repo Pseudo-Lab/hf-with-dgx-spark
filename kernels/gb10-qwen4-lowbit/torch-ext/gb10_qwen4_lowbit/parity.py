@@ -145,6 +145,7 @@ class Coded(torch.nn.Module):
 
     fragment_words = False
     h16_table = False
+    h16_shared = False
     trellis = True
     cyclic = True
     group = 128
@@ -192,6 +193,12 @@ class Coded(torch.nn.Module):
             self.h16_table and not self.fragment_words
         ):
             raise ValueError("The H16 table requires the Rust fragment layout")
+        if type(self.h16_shared) is not bool or (
+            self.h16_shared and (not self.fragment_words or self.h16_table)
+        ):
+            raise ValueError(
+                "Shared H16 requires fragments and the compact sign dictionary"
+            )
         if type(self.fragment_words) is not bool or (
             self.fragment_words
             and (

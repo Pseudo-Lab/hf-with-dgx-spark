@@ -563,3 +563,51 @@ def test_rust_w3_profile(monkeypatch, flags):
     )
     with pytest.raises(SystemExit, match="2"):
         generate.main()
+
+
+def test_rust_cyclic_stream_only():
+    model = torch.nn.Module()
+    model._gb10_dense = "hybrid"
+    api = kernel()
+    generate.options(api, model, config(rust_cyclic=True))
+    api.prepare_.assert_called_once_with(model, rust_cyclic=True)
+    with pytest.raises(ValueError, match="bare cyclic"):
+        generate.options(kernel(), model, config("classic", rust_cyclic=True))
+    with pytest.raises(ValueError, match="bare cyclic"):
+        generate.options(kernel(), model, config(rust_cyclic=True, rust_w3=True))
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ["--profile", "lossless-plus"],
+        ["--profile", "parity-h16"],
+        ["--profile", "signed-fit3"],
+        ["--profile", "ring-fit3", "--engine", "classic"],
+        ["--cached", "private", "--rust-w3"],
+        ["--cached", "private", "--h16-table"],
+    ],
+)
+def test_rust_cyclic_profile(monkeypatch, flags):
+    monkeypatch.setattr(
+        sys, "argv", ["generate.py", "dummy", "--rust-cyclic", *flags, "text"]
+    )
+    with pytest.raises(SystemExit, match="2"):
+        generate.main()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        ["--h16-table", "--profile", "parity-h16"],
+        ["--profile", "ring-mid"],
+        ["--profile", "lossless-plus"],
+        ["--cached", "private", "--rust-cyclic"],
+    ],
+)
+def test_shared_h16_arguments(monkeypatch, bad):
+    monkeypatch.setattr(
+        sys, "argv", ["generate.py", "dummy", "--h16-shared", *bad, "text"]
+    )
+    with pytest.raises(SystemExit, match="2"):
+        generate.main()

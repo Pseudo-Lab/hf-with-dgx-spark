@@ -416,6 +416,9 @@ def _single(
     # grouped prefill. Its FP32 reduction differs from decode's batched_mm.
     row = tl.program_id(0) * R + tl.arange(0, R)
     expert = tl.load(Jobs + tl.program_id(1))
+    if B >= 1024:  # noqa: SIM102 - compile away the sentinel branch for old layouts
+        if expert < 0:
+            return
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
     if K == 2048:
         lanes = tl.full((R, 16), 0.0, tl.float32)
@@ -466,6 +469,9 @@ def _short_groups(
 ):
     row = tl.program_id(0) * 16 + tl.arange(0, 16)
     expert = tl.load(Jobs + tl.program_id(1))
+    if B >= 1024:  # noqa: SIM102 - compile away the sentinel branch for old layouts
+        if expert < 0:
+            return
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
     end = tl.load(Offsets + expert)
     slot = start + tl.arange(0, 16)
@@ -489,15 +495,15 @@ def _format(w):
         return 16, 64
     # Independent layout flags: fragments 32, trellis 64, circular paths 128.
     # 256 and 512 add a parity residual to the ordinary cyclic layout.
-    # 1024 interleaves low and high words for the W3 vector loads.
+    # 1024 interleaves low and optional high words for W2/W3 vector loads.
     if getattr(w, "scheme", None) is not None:
         fmt = w.bits + 192 + (256 if w.scheme == "h16" else 512)
         return fmt + 32 * w.fragment_words, w.group
-    return 1024 * getattr(w, "rust_w3", False) + w.bits + (
-        128 if getattr(w, "cyclic", False) else 0
-    ) + (32 if getattr(w, "fragment_words", False) else 0) + (
-        64 if getattr(w, "trellis", False) else 0
-    ), w.group
+    return 1024 * (
+        getattr(w, "rust_w3", False) or getattr(w, "rust_w2", False)
+    ) + w.bits + (128 if getattr(w, "cyclic", False) else 0) + (
+        32 if getattr(w, "fragment_words", False) else 0
+    ) + (64 if getattr(w, "trellis", False) else 0), w.group
 
 
 @triton.jit
@@ -550,6 +556,9 @@ def _medium(
     U: tl.constexpr,
 ):
     job = tl.load(Jobs + tl.program_id(1))
+    if B >= 1024:  # noqa: SIM102 - compile away the sentinel branch for old layouts
+        if job < 0:
+            return
     expert = job % 256
     block = (job // 256) * U
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
@@ -598,6 +607,9 @@ def _long(
     U: tl.constexpr,
 ):
     job = tl.load(Jobs + tl.program_id(1))
+    if B >= 1024:  # noqa: SIM102 - compile away the sentinel branch for old layouts
+        if job < 0:
+            return
     expert = job % 256
     block = (job // 256) * U
     start = tl.load(Offsets + expert - 1, mask=expert > 0, other=0)
@@ -731,6 +743,12 @@ def _blocks8(Offsets, Jobs, Map):
     # The input and output here both follow the flattened sorted order.
     tile = tl.program_id(0)
     expert = tl.load(Jobs + tile // 2)
+    # A device-resident queue may have unused groups at its end. Do not
+    # access offset[-1] and do not leave a stale expert in the output.
+    if expert < 0:
+        tl.store(Map + tile * 9, -1)
+        tl.store(Map + tile * 9 + 1 + tl.arange(0, 8), -1)
+        return
     begin = tl.load(Offsets + expert - 1, mask=expert > 0, other=0) + 8 * (tile % 2)
     end = tl.load(Offsets + expert)
     row = begin + tl.arange(0, 8)

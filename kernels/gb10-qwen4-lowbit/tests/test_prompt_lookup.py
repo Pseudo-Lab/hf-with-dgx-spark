@@ -68,7 +68,12 @@ def test_bucket_cap(lookup):
     assert index.find([3] * 50, 127) == (1493, (3,) * 7)
 
 
-def test_random_prefix_replay(lookup):
+@pytest.mark.parametrize("wide", [False, True])
+def test_random_prefix_replay(lookup, wide, kernel):
+    if wide:
+        lookup = importlib.import_module(
+            kernel.__name__ + ".prompt_lookup"
+        ).WidePromptLookup
     rng = random.Random(232)
     checked = 0
     for _ in range(50):
@@ -84,7 +89,7 @@ def test_random_prefix_replay(lookup):
                 start, offer = span
                 checked += 1
                 assert list(offer) == audit.span_check(
-                    prompt, prefix, len(offer), start, limit
+                    prompt, prefix, len(offer), start, limit, wide=wide
                 )
     assert checked > 1800
 
@@ -132,7 +137,51 @@ def test_requires_wide_and_resets(kernel):
         quad=True,
         octet=True,
         prompt_lookup=True,
+        prompt_lookup_127=True,
     )
+    assert model._prompt_lookup_127 is True
     assert model._prompt_lookup is True
     stream.Stream.enable_suffix(model, False)
     assert model._prompt_lookup is False
+    assert model._prompt_lookup_127 is False
+    for flag in (True, 1, None):
+        with pytest.raises(ValueError, match="Wide prompt"):
+            stream.Stream.enable_suffix(model, False, prompt_lookup_127=flag)
+
+
+@pytest.mark.parametrize(
+    "budget,expected",
+    [(6, 0), (7, 7), (14, 7), (30, 15), (62, 31), (126, 63), (127, 127), (160, 127)],
+)
+def test_four_token_start(kernel, budget, expected):
+    cls = importlib.import_module(kernel.__name__ + ".prompt_lookup").WidePromptLookup
+    ids = list(range(200))
+    assert cls(ids).find(ids[:3], budget) is None
+    hit = cls(ids).find(ids[:4], budget)
+    if not expected:
+        assert hit is None
+        return
+    assert hit == (4, tuple(ids[4 : 4 + expected]))
+    start, guess = hit
+    assert list(guess) == audit.span_check(
+        ids, ids[:4], expected, start, budget, wide=True
+    )
+    with pytest.raises(ValueError):
+        audit.span_check(ids, ids[:4], expected, start, budget)
+
+
+def test_wide_disagreement_and_special(kernel):
+    cls = importlib.import_module(kernel.__name__ + ".prompt_lookup").WidePromptLookup
+    seq = list(range(24))
+    ids = seq + [248044] + seq[:12] + list(range(40, 170))
+    assert cls(ids).find(seq[:4], 127) == (29, tuple(seq[4:11]))
+    assert cls(ids).find(seq[:8], 127) is None
+    assert cls(seq + [248044] + list(range(175))).find(seq[:4], 127) == (
+        29,
+        tuple(seq[4:19]),
+    )
+    assert cls(seq + [248044] + list(range(100, 275))).find(seq[:4], 127) == (
+        4,
+        tuple(seq[4:19]),
+    )
+    assert cls(ids).find(ids[22:26], 30) is None

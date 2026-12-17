@@ -26,6 +26,18 @@ EXPECTED = {
     ],
     "free": [54, "57499440c89c1c00b00dc9e7ef3f745c48a645497f4c2084cf09cf1992d70eaf"],
 }
+ADDITIONAL = {
+    "ferry": [171, "34e56b13376227697f2ac070b2ba731c0faeeabd9f84e5c28326b27176edf956"],
+    "library": [
+        228,
+        "b0ff7635c2211e601513cc169217d0c7e9d8bea8f9c5da3b2ae6016b60aaa509",
+    ],
+    "yaml": [203, "095d97f4b2cf57c2608411a7949f3318a50d7855b999ac57baeb6eeaf7c1b501"],
+    "ledger": [309, "f58e71bca17d72a30aab0a5f29e8a77ccfc6a850eb2d51e1efc597a83ab42e6a"],
+    "rename": [189, "81d5daf79b3f1bc61324f3585dcd33fe06e2c03261871957905b8a1b17e777fd"],
+    "digest": [224, "0ebcb3fd9de4d69b93df320756dee68c90f5913de3ebfddf7210488f0dd39144"],
+}
+EXPANDED_PLAN = ("answer", "lookup", "wide", "wide", "lookup", "answer") * 2
 SOURCES = ranked.SOURCES | {
     "engines.py",
     "lookup_tasks.py",
@@ -36,33 +48,34 @@ PLAN = ("mtp", "answer", "lookup", "lookup", "answer", "mtp")
 OUT = ev.OUT.parent / "lookup"
 
 
-def inputs(rows):
-    ev.check(
-        list(rows) == list(EXPECTED) == list(tasks.cases()), "Different edit tasks"
-    )
+def inputs(rows, *, expanded=False):
+    expected = EXPECTED | ADDITIONAL if expanded else EXPECTED
+    cases = tasks.expanded() if expanded else tasks.cases()
+    ev.check(list(rows) == list(expected) == list(cases), "Different edit tasks")
     for k, seq in rows.items():
-        n, digest = EXPECTED[k]
+        n, digest = expected[k]
         ev.tokens(seq, n)
         ev.check(engines.digest(seq) == digest, "Different input IDs")
 
 
-def span_check(source, verified, width, start, budget):
+def span_check(source, verified, width, start, budget, *, wide=False):
+    anchor = 4 if wide else 6
     # Independent replay. Scan the raw prompt at each boundary instead
     # of maintaining or trusting the generation-time hash table.
     ev.check(
         type(start) is int
-        and start >= 6
+        and start >= anchor
         and start + width <= len(source)
-        and len(verified) >= 6
-        and max(verified[-6:]) < 248044,
+        and len(verified) >= anchor
+        and max(verified[-anchor:]) < 248044,
         "Invalid copied span",
     )
     scores = {}
-    for j in range(len(source) - 7, 5, -1):
-        if source[j - 6 : j] != verified[-6:]:
+    for j in range(len(source) - 7, anchor - 1, -1):
+        if source[j - anchor : j] != verified[-anchor:]:
             continue
-        score = 6
-        for t in range(7, min(48, j, len(verified)) + 1):
+        score = anchor
+        for t in range(anchor + 1, min(48, j, len(verified)) + 1):
             if source[j - t] >= 248044 or source[j - t] != verified[-t]:
                 break
             score = t
@@ -75,7 +88,7 @@ def span_check(source, verified, width, start, budget):
     best = scores[start]
     tied = [j for j, x in scores.items() if x == best]
     ev.check(start == max(tied), "Ambiguous start")
-    limit = min(127 if best >= 32 else 31 if best >= 12 else 15, budget)
+    limit = min(127 if wide or best >= 32 else 31 if best >= 12 else 15, budget)
     for n in (127, 63, 31, 15, 7):
         offer = source[start : start + n]
         if (
@@ -92,12 +105,12 @@ def span_check(source, verified, width, start, budget):
 def events(row, method, prompt, actual, limit):
     ledger = row["events"]
     spans = row["spans"]
-    if method != "lookup":
+    if method not in ("lookup", "wide"):
         ev.check(not spans, "Prompt used by control")
         dash.events(
             ledger, len(actual), limit, "mixer" if method == "answer" else method
         )
-    if method in ("lookup", "answer"):
+    if method in ("lookup", "answer", "wide"):
         dash.panel_events(row, "mixer")
     else:
         ev.check(
@@ -132,7 +145,9 @@ def events(row, method, prompt, actual, limit):
         )
         if i in sources:
             ev.check(k == d == c + 1, "Malformed prompt verification")
-            offer = span_check(prompt, actual[:confirmed], k, sources[i], room)
+            offer = span_check(
+                prompt, actual[:confirmed], k, sources[i], room, wide=method == "wide"
+            )
             ev.check(
                 offer[:m] == actual[confirmed : confirmed + m]
                 and (m == k or offer[m] != actual[confirmed + m]),
@@ -171,11 +186,11 @@ def events(row, method, prompt, actual, limit):
     )
 
 
-def audit(data, base, ctrl, *, git):
+def audit(data, base, ctrl, *, git, expanded=False):
     retrieval_check.provenance(data, base, SOURCES, git, builds=search_check.BUILDS)
-    inputs(data["inputs"])
+    inputs(data["inputs"], expanded=expanded)
     native = ctrl is None
-    plan = ("reference",) if native else PLAN
+    plan = ("reference",) if native else EXPANDED_PLAN if expanded else PLAN
     ev.check(
         data["capacity"] == CAP
         and len({m["kernel"]["commit"] for m in data["build"].values()}) == 1
@@ -186,7 +201,7 @@ def audit(data, base, ctrl, *, git):
         "Different execution",
     )
     control = (data if native else ctrl)["proof"]["reference"]
-    cases = tasks.cases()
+    cases = tasks.expanded() if expanded else tasks.cases()
     ev.check(
         control.keys() == cases.keys() and data["proof"] == {k: control for k in plan},
         "Different logits, IDs or state",
@@ -251,13 +266,13 @@ def audit(data, base, ctrl, *, git):
             )
 
 
-def recheck(root, data):
+def recheck(root, data, *, expanded=False):
     from transformers import AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(
         root / "tokenizer-compat", local_files_only=True
     )
-    for k, task in tasks.cases().items():
+    for k, task in (tasks.expanded() if expanded else tasks.cases()).items():
         row = data["proof"]["reference"][k]
         actual = tok.apply_chat_template(
             [{"role": "user", "content": task.prompt}],
@@ -278,7 +293,7 @@ def stats(method, k, group, proof):
     first = samples[0]
     ledger = first["events"]
     source = [ledger[i] for i, _ in first["spans"]]
-    want = tasks.cases()[k].expected
+    want = tasks.expanded()[k].expected
     return {
         "method": method,
         "task": k,
@@ -304,19 +319,20 @@ def stats(method, k, group, proof):
     }
 
 
-def report(folder, records, *, git, write, root=None):
+def report(folder, records, *, git, write, root=None, expanded=False):
     base = ev.read(records / "reference.json")
     ev.validate(base, base)
     ref = ev.read(folder / "reference.json")
     data = ev.read(folder / "mixer.json")
-    audit(ref, base, None, git=git)
-    audit(data, base, ref, git=git)
+    audit(ref, base, None, git=git, expanded=expanded)
+    audit(data, base, ref, git=git, expanded=expanded)
     if root:
-        recheck(root, ref)
+        recheck(root, ref, expanded=expanded)
+    plan = EXPANDED_PLAN if expanded else PLAN
     stream = io.StringIO()
     writer = None
     for k, proof in ref["proof"]["reference"].items():
-        for method in dict.fromkeys(("reference", *PLAN)):
+        for method in dict.fromkeys(("reference", *plan)):
             row = stats(method, k, ref if method == "reference" else data, proof)
             if writer is None:
                 writer = csv.DictWriter(
@@ -330,15 +346,20 @@ def report(folder, records, *, git, write, root=None):
     ev.check(
         dst.read_text(encoding="utf-8") == stream.getvalue(), "Stale lookup summary"
     )
-    print("Verified six edit and control cases", data["verified"])
+    print("Verified", len(ref["inputs"]), "edit and control cases", data["verified"])
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path, default=None)
     p.add_argument("--records", type=Path, default=ev.OUT)
     p.add_argument("--root", type=Path)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
+    p.add_argument("--expanded", action="store_true")
     a = p.parse_args()
-    report(a.folder, a.records, git=a.git, write=a.write, root=a.root)
+    if a.folder is None:
+        a.folder = OUT.with_name("lookup-127") if a.expanded else OUT
+    report(
+        a.folder, a.records, git=a.git, write=a.write, root=a.root, expanded=a.expanded
+    )

@@ -72,9 +72,14 @@ def _point(
             ptr = block[:, :, None] * 128 + 4 * lane + off // 32
             a = tl.load(W + ptr, mask=valid, other=0)
             b = tl.load(W + ptr + 2, mask=valid, other=0)
-            c = tl.load(
-                H + block[:, :, None] * 64 + 2 * lane + off // 32, mask=valid, other=0
-            )
+            if B == 3:
+                c = tl.load(
+                    H + block[:, :, None] * 64 + 2 * lane + off // 32,
+                    mask=valid,
+                    other=0,
+                )
+            else:
+                c = b
         else:
             ptr = block[:, :, None] * 128 + off
             a = tl.load(W + ptr, mask=valid, other=0)

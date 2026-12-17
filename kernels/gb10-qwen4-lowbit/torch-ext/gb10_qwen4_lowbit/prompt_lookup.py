@@ -28,6 +28,9 @@ class PromptLookup:
                 group = self.buckets[key] = deque(maxlen=8)
             group.append(end)
 
+    def _width(self, best):
+        return 127 if best >= 32 else 31 if best >= 12 else 15
+
     def find(self, verified, budget):
         if budget < 7 or len(verified) < self.anchor:
             return None
@@ -51,8 +54,7 @@ class PromptLookup:
                 best = n
             if n == best:
                 matches.append(end)
-        # Do not spend a 128-row verification on a short, accidental hit.
-        limit = min(budget, 127 if best >= 32 else 31 if best >= 12 else 15)
+        limit = min(budget, self._width(best))
         start = matches[0]
         for i in range(min(limit, len(self.tokens) - max(matches))):
             value = self.tokens[start + i]
@@ -66,3 +68,12 @@ class PromptLookup:
             if width <= limit:
                 return start, self.tokens[start : start + width]
         return None
+
+
+class WidePromptLookup(PromptLookup):
+    """Opt in for near-copy edits. A short match can waste a full block."""
+
+    anchor = 4
+
+    def _width(self, best):
+        return 127

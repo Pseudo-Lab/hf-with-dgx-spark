@@ -85,7 +85,8 @@ def _check(
     cyclic=False,
     scheme=None,
     h16_table=False,
-    rust_w3=False,
+    rust_words=False,
+    h16_shared=False,
 ):
     _dispatch(device)
     gen = torch.Generator(device=device).manual_seed(919)
@@ -159,11 +160,13 @@ def _check(
                 if scheme is not None:
                     from . import hproj
 
-                    hproj.transform(w, table=h16_table)
-                elif rust_w3:
+                    hproj.transform(w, table=h16_table, shared=h16_shared)
+                    if h16_shared:
+                        _same(hproj.audit_weights(w), ref)
+                elif rust_words:
                     from . import w3
 
-                    w3.transform(w)
+                    w3.transform(w, allow_w2=bits == 2)
                     _same(w3.audit_weights(w), ref)
                 else:
                     (ops.loss_frag if w.bits == 12 else ops.fragments).transform(w)
@@ -178,11 +181,11 @@ def _check(
                     ops.project(x, w, labels, labels.sort() if rows >= 3 else None),
                     expected,
                 )
-                if fragments and (scheme is not None or rust_w3) and rows > 1:
+                if fragments and (scheme is not None or rust_words) and rows > 1:
                     from . import front
 
                     mapped = front._gather(front.qualify(device), labels.view(rows, 8))
-                    projector = w3 if rust_w3 else hproj
+                    projector = w3 if rust_words else hproj
                     _same(projector.project(x, w, labels, mapped=mapped), expected)
                 del expected
         else:
@@ -209,6 +212,8 @@ def qualify(
     scheme=None,
     h16_table=False,
     rust_w3=False,
+    rust_w2=False,
+    h16_shared=False,
 ):
     if not supported(device):
         raise RuntimeError("Expected the pinned GB10 BF16 inference environment")
@@ -235,6 +240,12 @@ def qualify(
         h16_table and not (fragments and scheme == "h16")
     ):
         raise ValueError("The H16 table requires W3 H16 fragments")
+    if type(h16_shared) is not bool or (
+        h16_shared and not (fragments and scheme == "h16" and not h16_table)
+    ):
+        raise ValueError("Shared H16 requires W3 H16 fragments without a Walsh table")
+    if h16_shared:
+        key = (*key, False, False, True)
     if h16_table:
         key = (*key, True)
     if type(rust_w3) is not bool or (
@@ -242,7 +253,12 @@ def qualify(
         and not (fragments and cyclic and bits == 3 and group == 128 and scheme is None)
     ):
         raise ValueError("Rust W3 requires uncorrected cyclic 128-column W3 fragments")
-    if rust_w3:
+    if type(rust_w2) is not bool or (
+        rust_w2
+        and not (fragments and cyclic and bits == 2 and group == 128 and scheme is None)
+    ):
+        raise ValueError("Rust W2 requires uncorrected cyclic 128-column W2 fragments")
+    if rust_w3 or rust_w2:
         key = (*key, None, False, True)
     with _LOCK:
         if key not in QUALIFIED:

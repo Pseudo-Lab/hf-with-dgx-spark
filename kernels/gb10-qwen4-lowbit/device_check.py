@@ -254,10 +254,11 @@ def residual_cases(low):
         y = h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes)
         y.cpu()
         h.audit_weights(z)
-        h.transform(z, table=True)
-        h.audit_weights(z)
-        ops.project(x, z, labels)
-        h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes).cpu()
+        for shared in (False, True):
+            h.transform(z, table=not shared, shared=shared)
+            h.audit_weights(z)
+            ops.project(x, z, labels)
+            h.project(tensor(16 if k == 512 else 2, k), z, slots, mapped=routes).cpu()
 
 
 def cyclic_cases(low):
@@ -712,6 +713,15 @@ def prompt_lists(low):
                 raise RuntimeError("Incorrect prefill order")
 
 
+@torch.inference_mode()
+def delta_cases(low, context, index):
+    mod = importlib.import_module(low.__name__ + ".delta")
+    binding = (*low.front._functions(context, index), low.front._launch)
+    rows = mod.Rows(tensor(32, 2048), tensor(32, 2048), binding)
+    for n in range(1, 17):
+        rows.project(tensor(n, 2048))
+
+
 def ple_cases(low, context, index):
     ple = importlib.import_module(low.__name__ + ".ple")
     b = (*low.front._functions(context, index), low.front._launch)
@@ -732,16 +742,16 @@ def ple_cases(low, context, index):
 
 
 @torch.inference_mode()
-def w3_cases(low):
+def w3_cases(low, bits):
     """Exercise cooperative table fills, inactive jobs and pre-MMA restore."""
     w3 = importlib.import_module(low.__name__ + ".w3")
     for m, k in ((1024, 2048), (2048, 512)):
-        w = low.trellis.Expert((2, m, k), 3, 128, "cpu", cyclic=True)
+        w = low.trellis.Expert((2, m, k), bits, 128, "cpu", cyclic=True)
         w.low.random_(-32768, 32768)
         w.high.random_(-32768, 32768)
         w.scale.uniform_(-1, 1)
         w.column.uniform_(0.25, 1.75)
-        w3.transform(w.cuda())
+        w3.transform(w.cuda(), allow_w2=bits == 2)
         w3.audit_weights(w)
         x = tensor(1 if k == 2048 else 8, k)
         ids = torch.tensor([1, 0, -1, 2, 1, 1, 0, 1 << 32], device="cpu").cuda()
@@ -783,10 +793,13 @@ def main():
     projections(low, context, index)
     mixer_cases(low, context, index)
     ple_cases(low, context, index)
+    delta_cases(low, context, index)
     print("projections complete", flush=True)
     ring_cases(low)
     residual_cases(low)
-    w3_cases(low)
+    w3_cases(low, 2)
+    print("W2 complete", flush=True)
+    w3_cases(low, 3)
     print("W3 complete", flush=True)
     print("ring complete", flush=True)
     if not args.quick:

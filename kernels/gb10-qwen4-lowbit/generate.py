@@ -83,7 +83,10 @@ def options(api, model, args):
     capable = getattr(model, "_gb10_dense", None) in ("extended", *api.dense.INT8_MODES)
     scheme = residual_plan(model)
     use_table = getattr(args, "h16_table", False)
-    use_h16 = getattr(args, "rust_h16", False) or use_table
+    use_shared = getattr(args, "h16_shared", False)
+    if use_shared and use_table:
+        raise ValueError("Use only one H16 dictionary method")
+    use_h16 = getattr(args, "rust_h16", False) or use_table or use_shared
     if use_h16 and scheme != "h16":
         raise ValueError(
             "--rust-h16 requires a W3 H16 model or a validated partial cache"
@@ -100,8 +103,24 @@ def options(api, model, args):
     ):
         raise ValueError("Striped K needs one stream with capacity above 2048")
     use_w3 = getattr(args, "rust_w3", False)
+    use_cyclic = getattr(args, "rust_cyclic", False)
+    if use_cyclic and (use_w3 or scheme == "h16" or not accelerated):
+        raise ValueError("Rust W2/W3 requires bare cyclic experts and stream decoding")
     if use_w3 and not accelerated:
         raise ValueError("Rust W3 requires the stream engine")
+    if getattr(args, "prefill_graph", []) and (
+        not accelerated
+        or getattr(args, "batch_size", 1) != 1
+        or any(
+            type(n) is not int or not 13 <= n <= min(2048, args.capacity)
+            for n in args.prefill_graph
+        )
+    ):
+        raise ValueError(
+            "Prefill graphs require one accelerated request and sizes between 13 and 2048 within capacity"
+        )
+    if getattr(args, "rust_delta", False) and not accelerated:
+        raise ValueError("Rust DeltaNet requires the stream engine")
     if getattr(args, "rust_ple", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -148,19 +167,26 @@ def options(api, model, args):
         raise ValueError("Rust projections require the lossless-plus stream decoder")
     if accelerated:
         extra = {"rust_w3": True} if use_w3 else {}
+        if use_cyclic:
+            extra["rust_cyclic"] = True
         if scheme == "h16":
             api.prepare_(
                 model,
                 rust_h16=True,
                 **extra,
                 **({"h16_table": True} if use_table else {}),
+                **({"h16_shared": True} if use_shared else {}),
             )
         else:
             api.prepare_(model, **lossless, **extra)
     else:
         api.interleave_(model)
         if use_h16:
-            api.interleave_h16_(model, **({"table": True} if use_table else {}))
+            api.interleave_h16_(
+                model,
+                **({"table": True} if use_table else {}),
+                **({"shared": True} if use_shared else {}),
+            )
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
@@ -494,10 +520,17 @@ def concurrent(runner, tok, inputs, args):
                 prefill_bytes=getattr(runner, "prefill_bytes", 0),
                 text=text,
             )
+            if getattr(args, "rust_delta", False):
+                row["rust_delta"] = True
+                row["delta_bytes"] = runner.delta_bytes
+            if getattr(args, "rust_cyclic", False):
+                row["rust_cyclic"] = True
             if getattr(args, "rust_w3", False):
                 row["rust_w3"] = True
             if getattr(args, "rust_h16", False):
                 row["rust_h16"] = True
+                if getattr(args, "h16_shared", False):
+                    row["h16_shared"] = True
                 if getattr(args, "h16_table", False):
                     row["h16_table"] = True
             if getattr(args, "expert_tile", 8) == 32:
@@ -539,6 +572,11 @@ def main():
         "--save-cache", type=Path, help="Save a new, private cache before interleaving"
     )
     parser.add_argument(
+        "--rust-cyclic",
+        action="store_true",
+        help="Use CUDA Rust for both W2 and W3 bare cyclic projections in ring-fit3 and cyclic-fit3",
+    )
+    parser.add_argument(
         "--rust-w3",
         action="store_true",
         help="Use a CTA-shared CUDA Rust pair dictionary for bare cyclic W3 and the bare part of partial H16 profiles",
@@ -547,6 +585,11 @@ def main():
         "--rust-h16",
         action="store_true",
         help="Enable the Rust expert kernel on classic W3 H16. Stream selects it automatically.",
+    )
+    parser.add_argument(
+        "--h16-shared",
+        action="store_true",
+        help="Stage cyclic pairs in shared memory for Rust H16. Implies --rust-h16.",
     )
     parser.add_argument(
         "--h16-table",
@@ -695,6 +738,11 @@ def main():
         help="Read paired expert weights with 128/64-bit loads (implies --rust-paired-experts)",
     )
     parser.add_argument(
+        "--prompt-lookup-127",
+        action="store_true",
+        help="For near-copy edits, try up to 127 prompt tokens after only a four-token match. Implies --prompt-lookup.",
+    )
+    parser.add_argument(
         "--prompt-lookup",
         action="store_true",
         help="Try up to 127 tokens from this request's prompt for edits. Requires --rust-mtp7 and implies --suffix-127.",
@@ -750,6 +798,11 @@ def main():
         help="Write ranked K in CUDA Rust lane order for a single stream above capacity 2048",
     )
     parser.add_argument(
+        "--rust-delta",
+        action="store_true",
+        help="Use vector loads for the DeltaNet A and B coefficients in the stream engine",
+    )
+    parser.add_argument(
         "--rust-ple",
         action="store_true",
         help="Share PLE lookup and dilated convolution across consecutive verification positions",
@@ -787,6 +840,14 @@ def main():
         help="Enable greedy screening with a 4-bit grouped or 5-bit standard index. The BF16 target is unchanged.",
     )
     parser.add_argument(
+        "--prefill-graph",
+        action="append",
+        default=[],
+        type=int,
+        metavar="N",
+        help="Prepare a reusable CUDA graph for exactly N input IDs, 13 through 2048. Repeat for other lengths. Single request, with Rust experts or Rust W3.",
+    )
+    parser.add_argument(
         "--retain-prefill",
         action="store_true",
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
@@ -798,6 +859,8 @@ def main():
         args.rust_attn_proj = True
     if args.rust_paired_experts:
         args.rust_experts = True
+    if args.prompt_lookup_127:
+        args.prompt_lookup = True
     if args.prompt_lookup:
         args.suffix_127 = True
     if args.suffix_127:
@@ -853,6 +916,17 @@ def main():
         parser.error("Use --engine stream or auto for proposals")
     if args.profile is None and args.cached is None:
         args.profile = "lossless-plus"
+    if args.rust_cyclic and (
+        args.engine == "classic"
+        or args.rust_w3
+        or args.rust_h16
+        or args.h16_table
+        or args.h16_shared
+        or not (args.cached or args.profile in ("ring-fit3", "cyclic-fit3"))
+    ):
+        parser.error(
+            "--rust-cyclic requires stream decoding with ring-fit3, cyclic-fit3 or an uncorrected cyclic W2/W3 cache"
+        )
     if args.rust_w3 and (
         args.engine == "classic"
         or not (
@@ -864,7 +938,9 @@ def main():
         parser.error(
             "--rust-w3 requires stream decoding with ring-mid, refit-w3, a partial H16 model or a matching cache"
         )
-    args.rust_h16 = args.rust_h16 or args.h16_table
+    if args.h16_shared and args.h16_table:
+        parser.error("Choose --h16-shared or --h16-table")
+    args.rust_h16 = args.rust_h16 or args.h16_table or args.h16_shared
     if args.rust_h16 and not (
         args.profile in ("parity-h16", "polish-h16")
         or args.profile in PARTIAL
@@ -924,6 +1000,7 @@ def main():
     configuration["screen_bits"] = args.screen_bits or 5
     configuration["retain_prefill"] = args.retain_prefill
     configuration["rust_gate_kv"] = args.rust_gate_kv
+    configuration["rust_delta"] = args.rust_delta
     configuration["rust_ple"] = args.rust_ple
     configuration["rust_striped_k"] = args.rust_striped_k
     draft = configuration["draft"]
@@ -931,6 +1008,8 @@ def main():
         torch.inference_mode(),
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
     ):
+        for size in dict.fromkeys(args.prefill_graph):
+            runner.prepare_prefill(size)
         if args.reuse_suffix:
             runner.enable_suffix(
                 wide=args.wide_suffix,
@@ -939,6 +1018,7 @@ def main():
                 quad=args.quad_suffix,
                 octet=args.suffix_127,
                 prompt_lookup=args.prompt_lookup,
+                prompt_lookup_127=args.prompt_lookup_127,
             )
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args)
@@ -988,10 +1068,14 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.rust_cyclic:
+                    row["rust_cyclic"] = True
                 if args.rust_w3:
                     row["rust_w3"] = True
                 if args.rust_h16:
                     row["rust_h16"] = True
+                    if getattr(args, "h16_shared", False):
+                        row["h16_shared"] = True
                     if getattr(args, "h16_table", False):
                         row["h16_table"] = True
                 if args.reuse_suffix:
@@ -1014,6 +1098,8 @@ def main():
                         if args.suffix_127:
                             row["octet_blocks"] = runner.checked.count(127)
                     if args.prompt_lookup:
+                        if args.prompt_lookup_127:
+                            row["prompt_lookup_127"] = True
                         row["prompt_blocks"] = len(runner.prompt_spans)
                         row["prompt_proposals"] = sum(
                             runner.checked[i] for i, _ in runner.prompt_spans
@@ -1030,6 +1116,11 @@ def main():
                     )
                 if args.rust_striped_k:
                     row["rust_striped_k"] = runner.rust_striped_k
+                if args.prefill_graph:
+                    row["prefill_graph"] = ids.size(1) in args.prefill_graph
+                if args.rust_delta:
+                    row["rust_delta"] = True
+                    row["delta_bytes"] = runner.delta_bytes
                 if args.rust_ple:
                     row["rust_ple"] = runner.rust_ple
                 if args.rust_attn_proj:

@@ -34,7 +34,11 @@ def _linear_many(parts, i, layer, ys, projected=None):
     rows = []
     for p, q, gate, x in zip(parts, qkv, z, ys, strict=True):
         history, state, length = p.states[i]
-        ab = small.coefficients(layer, x)
+        ab = (
+            runner.delta[layer].project(x)
+            if runner.delta is not None
+            else small.coefficients(layer, x)
+        )
         values = runner.attention.window.independent(
             q, ab, layer.conv1d.weight, history, state, runner.coeff[i], runner.tables
         )
