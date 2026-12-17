@@ -133,6 +133,15 @@ def classic(d, payload, ref, git):
 def answers(d, payload, control, base, ref, git):
     _verify(d, ref, git)
     ev.check(
+        d["calls"] == ["p4_up", "p4_down"] * 320
+        and d["after"] == [v["packed"] for v in payload["matrices"]],
+        "Unexpected capture or post-run payload",
+    )
+    return panel_results(d, payload, control, base)
+
+
+def panel_results(d, payload, control, base):
+    ev.check(
         d["control"] == base["verified"]
         and d["weights"] == payload["verified"]
         and d["classic"] == control["verified"]
@@ -143,10 +152,8 @@ def answers(d, payload, control, base, ref, git):
         and d["draft_bytes"] == expert_check.draft_bytes(expert_check.PACK)
         and d["packed_layers"] == 4
         and d["prefill_bytes"] == greedy_check.RESIDENT
-        and d["peak"] >= d["prefill_bytes"] + d["draft_bytes"]
-        and d["calls"] == ["p4_up", "p4_down"] * 320
-        and d["after"] == [v["packed"] for v in payload["matrices"]],
-        "Unexpected draft, capture, traces or post-run payload",
+        and d["peak"] >= d["prefill_bytes"] + d["draft_bytes"],
+        "Unexpected draft or traces",
     )
     holdout.validate(d, base)
     for x, y in zip(d["results"], base["results"], strict=True):

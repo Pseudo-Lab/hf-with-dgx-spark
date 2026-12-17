@@ -148,7 +148,9 @@ def classic(a, api, att, rms, model, tok):
     return {"traces": traces, "wiki": wiki}
 
 
-def evaluate(a, api, att, rms, rust, model, tok, control, base):
+def evaluate(
+    a, api, att, rms, rust, model, tok, control, base, *, profile=check.PROFILE
+):
     cases = list(holdout.questions(r.q))
     bits = check.expert_check.PACK
     data = {
@@ -185,7 +187,7 @@ def evaluate(a, api, att, rms, rust, model, tok, control, base):
                     capacity=2048,
                 )
             )
-        data["calls"] = [name for name in calls if name.startswith("p4_")]
+        data["calls"] = [name for name in calls if name.startswith(("p4_", "w3_"))]
         data["prefill_bytes"] = runner.prefill_bytes
         ev.check(runner.head is None, "Do not screen full vocabulary rows")
         observed = r.runner_stamp(runner, tok)
@@ -213,11 +215,13 @@ def evaluate(a, api, att, rms, rust, model, tok, control, base):
                 print("answers", i + 1, sum(r["correct"] for r in rows), flush=True)
         data["results"] = rows
         data["full"] = coverage
-        r.save(a.private / "holdout" / (check.PROFILE + ".json"), histories)
+        r.save(a.private / "holdout" / (profile + ".json"), histories)
         torch.cuda.reset_peak_memory_stats()
         data["timed"] = rust_evaluation.time_ids(runner, tok, cases, rows, 7)
         data["peak"] = torch.cuda.max_memory_allocated()
     # Catch unintended writes from any expert or graph.
+    if profile != check.PROFILE:
+        return data
     slab = torch.empty(8 * 2**20, dtype=torch.uint8, device="cpu")
     data["after"] = [wiki_trace.digest(w.low, slab) for w in h16_run.matrices(model)]
     return data

@@ -84,15 +84,21 @@ class _Shards:
 
 
 @torch.no_grad()
-def load_microscale(root):
-    """Quantize all 80 expert matrices with a 128-bit payload per 32 weights.
+def load_microscale(root, *, bits=4):
+    """Pack experts into P4 or a per-projection mixture of cyclic W3 and P4.
+
+    With bits=4 every block of 32 weights fits in 128 bits. A 40-pair
+    plan can select cyclic W3 (with FP16 scales) on either projection.
 
     Use W3 signed trellis PLE and hybrid dense projections, as for ring-mid.
     The original BF16 model and this quantized target have distinct outputs.
     """
+    plan = layout(bits)
+    if {b for pair in plan for b in pair} not in ({4}, {3, 4}):
+        raise ValueError("Use P4 or a mixture of cyclic W3 and P4")
     return _load(
         root,
-        bits=4,
+        bits=plan,
         ple_bits=3,
         dense="hybrid",
         compact=True,
@@ -265,7 +271,9 @@ def _load(
         from . import microscale
 
         microscale.qualify(device)
-    for b in sorted({width for pair in plan for width in pair} if not micro else set()):
+    for b in sorted(
+        {width for pair in plan for width in pair if not micro or width != 4}
+    ):
         qualify(
             device,
             b,
@@ -298,13 +306,16 @@ def _load(
     linear.install(model, dense, linear.prepare(model, dense, device, exact=exact))
     for i, pair in enumerate(plan):
         matrices = []
-        if weighted and not micro:
+        if weighted and (not micro or 3 in pair):
             incoming = moments.incoming(layers[i].mlp_hyper_connection.hc_norm.weight)
         prior = None
         for key, shape, b in zip(("gate_up_proj", "down_proj"), PROJECTIONS, pair):
             name = f"{PREFIX}{i}.mlp.experts.{key}"
             w = reader.tensor(name, shape, torch.bfloat16).clone().to(device)
-            if micro:
+            if micro and b == 4:
+                if key == "gate_up_proj" and pair[1] == 3:
+                    # The cyclic down conversion uses the *original* up weights.
+                    hidden = moments.hidden(w, incoming)
                 matrices.append(microscale.pack(w))
                 del w
                 continue
