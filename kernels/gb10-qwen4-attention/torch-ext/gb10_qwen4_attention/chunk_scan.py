@@ -222,6 +222,18 @@ def check(device, gen, *, rust=False):
     intra = random(c, 64, 64)
     decay = random(c).sigmoid()
     state = random(128, 128)
+    # Reserve two heads for the SGEMM epilogue. The last product is
+    # -2^-152 (rounds to zero) or -2^-149 (the smallest subnormal).
+    # With signed zero in the previous state, old * 0 + update also
+    # checks the sign of the completed K=64 product.
+    for h, power in ((30, -82), (31, -79)):
+        for x in q, k, keys, values, intra, state, decay:
+            x[:, h].zero_()
+        for x in q, keys, intra:
+            x[:, h, :, :, -1] = 2.0**-70
+        k[:, h, :, -1, :] = 2.0**-70
+        values[:, h, :, -1, :] = -(2.0**power)
+        state[:, h, -1, :] = -(2.0**power)
     tokens = c * 64 - 13
     args = q, k, keys, values, intra, decay, state, tokens
     if rust:

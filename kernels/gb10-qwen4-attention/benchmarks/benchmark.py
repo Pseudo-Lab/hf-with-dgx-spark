@@ -46,7 +46,9 @@ class Qwen4DeltaScan(Benchmark):
         direct = self.kernel.integration.prefill._loop(*self.args)
         self.same(self.out, direct[0], torch.bfloat16)
         self.same(self.final, direct[1], torch.float32)
-        self.same(self.out, self.verify_partial(), torch.bfloat16)
+        baseline, state = self.kernel.chunk_scan.scan(*self.args)
+        self.same(self.out, baseline, torch.bfloat16)
+        self.same(self.final, state, torch.float32)
 
     def setup_partial(self):
         self.inputs(1025)
@@ -66,11 +68,9 @@ class Qwen4DeltaScan(Benchmark):
 
     @torch.inference_mode()
     def verify_partial(self):
-        # The CLI consumes a single output. Check the state explicitly, too.
-        before = self.final.clone()
-        out, final = self.kernel.chunk_scan.scan(*self.args)
-        self.same(before, final, torch.float32)
-        return out
+        # Independent of the captured benchmark. The CLI may time this
+        # reference before the first replay writes the graph outputs.
+        return self.kernel.chunk_scan.scan(*self.args)[0]
 
     benchmark_short = benchmark_long = benchmark_partial
     verify_short = verify_long = verify_partial

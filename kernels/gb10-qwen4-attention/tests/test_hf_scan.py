@@ -60,6 +60,20 @@ def test_delta_replay(kernel, gb10, label):
             cls.same(job.out, ref, torch.bfloat16)
             cls.same(job.final, state, torch.float32)
         job.final.view(torch.int32).flatten()[0].bitwise_xor_(1)
+        # A reference run must not inspect the other graph's output.
+        cls.same(job.out, verify(), torch.bfloat16)
         with pytest.raises(RuntimeError, match="bit mismatch"):
-            verify()
+            cls.same(job.final, state, torch.float32)
+        # Exercise the exact capture order used by the development CLI.
+        graph_b = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph_b, stream=stream):
+            launch()
+        verify()
+        graph_ref = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph_ref, stream=stream):
+            check = verify()
+        graph_ref.replay()
+        graph_b.replay()
+        cls.same(job.out, check, torch.bfloat16)
+        cls.same(job.final, state, torch.float32)
     torch.cuda.current_stream().wait_stream(stream)
