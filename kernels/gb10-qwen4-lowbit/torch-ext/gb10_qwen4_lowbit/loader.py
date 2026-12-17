@@ -84,15 +84,19 @@ class _Shards:
 
 
 @torch.no_grad()
-def load_microscale(root, *, bits=4):
+def load_microscale(root, *, bits=4, lookup=True):
     """Pack experts into P4 or a per-projection mixture of cyclic W3 and P4.
 
+    Set lookup=False for the direct reference encoder. Both searches use
+    identical tie order, parity, fit costs and payload layout.
     With bits=4 every block of 32 weights fits in 128 bits. A 40-pair
     plan can select cyclic W3 (with FP16 scales) on either projection.
 
     Use W3 signed trellis PLE and hybrid dense projections, as for ring-mid.
     The original BF16 model and this quantized target have distinct outputs.
     """
+    if type(lookup) is not bool:
+        raise ValueError("Use a boolean for P4 table lookup")
     plan = layout(bits)
     if {b for pair in plan for b in pair} not in ({4}, {3, 4}):
         raise ValueError("Use P4 or a mixture of cyclic W3 and P4")
@@ -109,6 +113,7 @@ def load_microscale(root, *, bits=4):
         cyclic=True,
         closed_search=True,
         micro=True,
+        micro_lookup=lookup,
     )
 
 
@@ -200,6 +205,7 @@ def _load(
     fit_pairs=False,
     h16_mask=None,
     micro=False,
+    micro_lookup=True,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -316,7 +322,7 @@ def _load(
                 if key == "gate_up_proj" and pair[1] == 3:
                     # The cyclic down conversion uses the *original* up weights.
                     hidden = moments.hidden(w, incoming)
-                matrices.append(microscale.pack(w))
+                matrices.append(microscale.pack(w, lookup=micro_lookup))
                 del w
                 continue
             if weighted and key == "gate_up_proj":

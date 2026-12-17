@@ -147,8 +147,10 @@ def decode(
 
 
 @torch.no_grad()
-def pack(x):
+def pack(x, *, lookup=True):
     """Choose a scale and constrained symbols per block, using the weights alone."""
+    if type(lookup) is not bool:
+        raise ValueError("Use a boolean for P4 table lookup")
     validate_shape(x.shape)
     if not checks.supported(x.device):
         raise ValueError("Use pinned GB10 for four-bit microscaling")
@@ -157,9 +159,34 @@ def pack(x):
     if not bool((lo >= -8.0) & (hi <= 8.0)):
         raise ValueError("Expected finite Qwen4 BF16 expert weights in [-8,8]")
     w = Expert(x.shape, x.device)
-    fn = parity._functions(x.device)["p4_encode"]
+    functions = parity._functions(x.device)
     levels = tables(x.device)[0].float()
-    front._launch(fn, x.numel() // 256, 128, x, levels, w.low, control=x.size(-1))
+    if lookup:
+        # Build the dictionary in the same stream as the conversion. It
+        # never becomes model state or a resident table during inference.
+        book = torch.empty((0x4101, 16, 2), device=x.device, dtype=torch.int32)
+        front._launch(
+            functions["p4_dictionary"], (0x4101 * 16 + 127) // 128, 128, levels, book
+        )
+        front._launch(
+            functions["p4_lookup"],
+            x.numel() // 64,
+            64,
+            x,
+            book,
+            w.low,
+            control=x.size(-1),
+        )
+    else:
+        front._launch(
+            functions["p4_encode"],
+            x.numel() // 256,
+            128,
+            x,
+            levels,
+            w.low,
+            control=x.size(-1),
+        )
     return w
 
 
