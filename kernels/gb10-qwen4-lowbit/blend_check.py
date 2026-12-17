@@ -101,6 +101,8 @@ def weights(d, refs, *, git):
         )
         costs.append([sum(v) for v in zip(*scores, strict=True)])
     expected = plan.plans(costs)
+    if "channel4" in d["plans"]:
+        expected.update(plan.channel_plans(d["rows"]))
     ev.check(
         ev.fingerprint(expected) == ev.fingerprint(d["plans"])
         and expected["blend4"]["distortion"] <= expected["spread4"]["distortion"],
@@ -164,12 +166,45 @@ def answers(d, refs, w, t, c, p, *, git):
     return micro.panel_results(d, w, c, refs["original"])
 
 
+def direction_comparison(w):
+    rows = w["rows"]
+    masks = {p: v["mask"] for p, v in w["plans"].items()} | {
+        "ring-mid": [0] * 40,
+        "microscale": [3] * 40,
+    }
+    info = {}
+    for name, mask in masks.items():
+        stats = plan.channel_summary(rows, mask)
+        proxy = sum(
+            x[k] for row, k in zip(rows, mask, strict=True) for x in row["scores"]
+        ) / (10240 * plan.SCALE)
+        info[name] = {**stats, "proxy": proxy, "bpw": plan.footprint(mask)["model_bpw"]}
+    ev.check(
+        info["channel4"]["loss"] == w["plans"]["channel4"]["distortion"]
+        and all(info["channel4"]["loss"] <= info[k]["loss"] for k in PROFILES),
+        "Channel objective did not improve",
+    )
+    return info
+
+
 def report(a):
     refs = references(a.inputs, a.git)
     w = ev.read(a.folder / "weights.json")
     plans = weights(w, refs, git=a.git)
+    channel = "channel4" in plans
+    ev.check(channel == a.channels, "Use --channels for channel-weighted selection")
+    if channel:
+        before = ev.read(a.inputs / "blend4" / "weights.json")
+        weights(before, refs, git=a.git)
+        ev.check(
+            all(
+                ({k: v for k, v in new.items() if k != "channels"} == old)
+                for new, old in zip(w["rows"], before["rows"], strict=True)
+            ),
+            "Different inputs or proxy estimates",
+        )
     summary = {}
-    for p in a.profiles:
+    for p in ("channel4",) if channel else a.profiles:
         t, c, d = [
             ev.read(a.folder / p / (n + ".json"))
             for n in ("target", "classic", "answers")
@@ -189,6 +224,11 @@ def report(a):
                 for key in ("original", "w3_labels", "p4_labels")
             },
         }
+        if channel:
+            entry = summary[p]
+            metrics = direction_comparison(w)
+            entry["proxy"] = metrics[p]["proxy"]
+            entry["by_channel"] = metrics
         print(p, speed["positions"], "positions with 80 expert matrices")
     raw = (
         json.dumps(summary, indent=2, sort_keys=True, allow_nan=False) + "\n"
@@ -207,4 +247,10 @@ if __name__ == "__main__":
     parser.add_argument("--git", action="store_true")
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--regrade", nargs=2, type=Path)
-    report(parser.parse_args())
+    parser.add_argument("--channels", action="store_true")
+    a = parser.parse_args()
+    if a.channels:
+        ev.check(a.profiles == PROFILES, "Do not combine --channels and --profiles")
+        if a.folder == OUT:
+            a.folder = OUT.with_name("channel4")
+    report(a)
