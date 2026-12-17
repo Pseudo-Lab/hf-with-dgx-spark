@@ -177,3 +177,69 @@ unsafe fn schedule<const MASK: bool, const WIDTH: u32>(
         *dest.add((1 + lane) as usize) = -1;
     }
 }
+
+/// Retain only the 32-slot jobs whose labels survived grouping, without
+/// synchronizing the host. Keep the original order and every slot intact.
+///
+/// # Safety
+/// One block of 1,024 threads. `src` is the output of gather_tiles[_live]
+/// for n in 264..=1024, `dst` has room for (256 + (n-256)/32) * 33
+/// int32s and does not overlap the source. All threads enter both barriers.
+/// For e distinct experts and v live routes the first job of each expert
+/// costs one route, and each additional job needs another 32. Hence
+/// jobs <= e + floor((v-e)/32) <= 256 + floor((n-256)/32) <= 280.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn compact_tiles(src: *const i32, dst: *mut i32, n: u64) {
+    if !(264..=1024).contains(&n) || _block_dim_x() != 1024 || _block_idx_x() != 0 {
+        return;
+    }
+    let n = n as u32;
+    let tid = _thread_idx_x();
+    let lane = tid & 31;
+    let warp = tid >> 5;
+    let limit = 256 + (n - 256) / 32;
+    let base: u32;
+    // 32 warp populations followed by at most 280 source row indexes.
+    asm!("{{.shared .align 16 .b8 job_rank[1248];mov.u32 {p},job_rank;}}",p=out(reg32)base,options(nostack));
+    let map = base + 128;
+    let live = tid < n && ld(src, tid * 33) >= 0;
+    let bits = ballot(live);
+    if lane == 0 {
+        asm!("st.shared.b32 [{p}],{x};",p=in(reg32)base+4*warp,x=in(reg32)bits.count_ones(),options(nostack));
+    }
+    if tid < limit {
+        asm!("st.shared.b32 [{p}],{x};",p=in(reg32)map+4*tid,x=in(reg32)u32::MAX,options(nostack));
+    }
+    asm!("bar.sync 0;", options(nostack));
+    // All warps scan the same 32 counts. Broadcast the prefix of the
+    // preceding warp, then count the live lanes earlier in this warp.
+    let mut count: u32;
+    asm!("ld.shared.b32 {x},[{p}];",x=out(reg32)count,p=in(reg32)base+4*lane,options(nostack));
+    for offset in [1u32, 2, 4, 8, 16] {
+        let earlier: u32;
+        asm!("shfl.sync.up.b32 {v},{x},{o},0,0xffffffff;",v=out(reg32)earlier,x=in(reg32)count,o=in(reg32)offset,options(nostack));
+        if lane >= offset {
+            count += earlier;
+        }
+    }
+    let previous: u32;
+    asm!("shfl.sync.idx.b32 {v},{x},{w},31,0xffffffff;",v=out(reg32)previous,x=in(reg32)count,w=in(reg32)warp.saturating_sub(1),options(nostack));
+    let index = if warp == 0 { 0 } else { previous } + (bits & ((1u32 << lane) - 1)).count_ones();
+    if live && index < limit {
+        asm!("st.shared.b32 [{p}],{v};",p=in(reg32)map+4*index,v=in(reg32)tid,options(nostack));
+    }
+    asm!("bar.sync 0;", options(nostack));
+    // Adjacent lanes copy adjacent words, including the -1 padding.
+    let mut word = tid;
+    while word < limit * 33 {
+        let row: u32;
+        asm!("ld.shared.b32 {x},[{p}];",x=out(reg32)row,p=in(reg32)map+4*(word/33),options(nostack));
+        let value = if row < n {
+            ld(src, row * 33 + word % 33)
+        } else {
+            -1
+        };
+        *dst.add(word as usize) = value;
+        word += 1024;
+    }
+}

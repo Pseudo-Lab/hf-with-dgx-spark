@@ -30,7 +30,11 @@ def trial(api, runner, work, serial, w, tile, step, profile=None, *, mixer=False
     with api.front.observe(graph_only=True) as launches:
         if mixer:
             worker = runner.batch(
-                w, attn_tile=32, expert_tile=32, rust_mixer=tile == "shared"
+                w,
+                attn_tile=32,
+                expert_tile=32,
+                rust_mixer=tile in ("shared", "compact"),
+                compact_jobs=tile == "compact",
             )
         elif profile is not None:
             worker = runner.batch(w, attn_tile=32, expert_tile=tile)
@@ -39,7 +43,8 @@ def trial(api, runner, work, serial, w, tile, step, profile=None, *, mixer=False
     calls = [
         x
         for x in launches
-        if "panel_i8_" in x
+        if x == "compact_tiles"
+        or "panel_i8_" in x
         or x.startswith("mixer_")
         or (profile is not None and x.startswith(("w3_", "p4_", "w2_")))
     ]
@@ -195,11 +200,16 @@ def run(a):
         count=check.COUNT,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
     )
+    a.packed_mixer = a.packed_mixer or a.compact_jobs
     expert_profile = a.profile if a.packed_tiles or a.packed_mixer else None
     mixers = None
     if a.packed_mixer:
-        d["comparison"] = "packed-mixer"
-        mixers = check.signed_weights(a.folder, refs[0], a.git)
+        d["comparison"] = "compact-jobs" if a.compact_jobs else "packed-mixer"
+        mixers = check.signed_weights(
+            a.panel.parent / "packed-mixer" if a.compact_jobs else a.folder,
+            refs[0],
+            a.git,
+        )
     if a.packed_tiles:
         d["comparison"] = "packed-tiles"
     api, _, att, rms = dash.modules()
@@ -256,7 +266,11 @@ def run(a):
                 print("serial", i + 1, flush=True)
         for width in check.SLOTS:
             results = []
-            for i, tile in enumerate(check.order(a.packed_tiles, mixer=a.packed_mixer)):
+            for i, tile in enumerate(
+                check.order(
+                    a.packed_tiles, mixer=a.packed_mixer, compact=a.compact_jobs
+                )
+            ):
                 results.append(
                     trial(
                         api,
@@ -276,7 +290,12 @@ def run(a):
                 "width",
                 width,
                 check.crossover(
-                    results, width, d["serial"], expert_profile, mixer=a.packed_mixer
+                    results,
+                    width,
+                    d["serial"],
+                    expert_profile,
+                    mixer=a.packed_mixer,
+                    compact=a.compact_jobs,
                 ),
                 flush=True,
             )
@@ -288,7 +307,15 @@ def run(a):
             print("projections", check.fanout(d["fanout"]), flush=True)
     d["verified"] = ev.fingerprint(d)
     r.save(dest.with_suffix(".partial"), d)
-    check.audit(d, refs, a.profile, a.git, experts=a.packed_tiles, mixers=mixers)
+    check.audit(
+        d,
+        refs,
+        a.profile,
+        a.git,
+        experts=a.packed_tiles,
+        mixers=mixers,
+        compact=a.compact_jobs,
+    )
     dest.with_suffix(".partial").rename(dest)
     print("verified", a.profile, d["verified"], flush=True)
 
@@ -297,6 +324,11 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     check.queue.args(p)
     choice = p.add_mutually_exclusive_group()
+    choice.add_argument(
+        "--compact-jobs",
+        action="store_true",
+        help="Hold all shared weights fixed and compact occupied expert jobs on the GPU",
+    )
     choice.add_argument(
         "--packed-mixer",
         action="store_true",

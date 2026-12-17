@@ -370,6 +370,12 @@ def grouped_conditions(args):
         raise ValueError(
             "Use --expert-tile 32 with 17..128 requests or --double-suffix, using ordinary --rust-experts or cyclic or microscaled experts"
         )
+    if getattr(args, "compact_jobs", False) and not (
+        tile == 32 and 33 <= args.batch_size <= 128
+    ):
+        raise ValueError(
+            "Use --compact-jobs with --expert-tile 32 and 33..128 requests"
+        )
     if getattr(args, "compact_tail", False) and (
         not getattr(args, "refill", False) or not 17 <= args.batch_size <= 64
     ):
@@ -484,6 +490,8 @@ def _groups(runner, inputs, args):
                 options["skip_idle"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 options["expert_tile"] = 32
+                if width > 32 and getattr(args, "compact_jobs", False):
+                    options["compact_jobs"] = True
             if getattr(args, "attn_tile", 16) == 32:
                 options["attn_tile"] = 32
             if getattr(args, "rust_mixer", False):
@@ -591,6 +599,8 @@ def concurrent(runner, tok, inputs, args):
                     row["h16_table"] = True
             if getattr(args, "expert_tile", 8) == 32:
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
+                if getattr(args, "compact_jobs", False):
+                    row["compact_jobs"] = row["batch_size"] > 32
             if getattr(args, "attn_tile", 16) == 32:
                 row["attn_tile"] = 32 if row["batch_size"] > 16 else 16
             if getattr(args, "rust_mixer", False):
@@ -685,6 +695,11 @@ def main():
         "--rust-mixer",
         action="store_true",
         help="Share both lossless or INT8 residual projections across concurrent requests or linked verification",
+    )
+    parser.add_argument(
+        "--compact-jobs",
+        action="store_true",
+        help="Pack nonempty expert jobs on GPU with --expert-tile 32 for 33..128 requests",
     )
     parser.add_argument(
         "--expert-tile",

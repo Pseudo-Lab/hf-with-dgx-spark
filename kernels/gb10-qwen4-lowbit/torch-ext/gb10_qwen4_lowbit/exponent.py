@@ -247,7 +247,9 @@ class Exponents(Tiles):
             if not (
                 (
                     keys.shape == (n, 9)
-                    or (keys.shape == (n, 33) and n > 128 and self._family == "exp")
+                    or (
+                        n > 128 and self._family == "exp" and front._tile_shape(keys, n)
+                    )
                 )
                 and keys.is_contiguous()
                 and not keys.is_neg()
@@ -280,7 +282,7 @@ class Exponents(Tiles):
             self.literals,
             keys,
             out,
-            rows=n,
+            rows=keys.size(0) if tiled else n,
         )
         return out
 
