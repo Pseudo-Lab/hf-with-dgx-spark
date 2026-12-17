@@ -1,6 +1,6 @@
 # 저비트 Qwen 4에서 최대 32개 위치가 같은 가중치를 읽는 효과
 
-[프리필을 묶은 450문항](packed-queue.md) · [무손실 모델의 어텐션 투영](attention-panels.md) · [무손실 전문가의 32개 위치 처리](tiled-experts.md)
+[입력 하나를 처리하는 CUDA Rust 커널](packed-prefill.md) · [프리필을 묶은 450문항](packed-queue.md) · [무손실 모델의 어텐션 투영](attention-panels.md) · [무손실 전문가의 32개 위치 처리](tiled-experts.md)
 
 **50개 요청에서 INT8 어텐션의 가중치 공유 폭을 넓히자 합산 디코딩이 W3 11.00%, P4 10.55% 빨라졌다.** [128개 요청을 포함한 전체 결과](#int8-어텐션을-16행과-32행-단위로-처리한-결과) · [실행 방법](../../kernels/gb10-qwen4-lowbit/REQUESTS.md#w3와-p4도-묶어서-처리하기) · [측정 전에 정한 비교 항목](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/93edb3d2777dd14ef62106722ff41bc47a660104/reports/qwen4-gb10/packed-panels.md)
 

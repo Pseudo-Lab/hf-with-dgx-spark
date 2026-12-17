@@ -1,6 +1,6 @@
 # W3와 P4에서 첫 토큰을 함께 계산하고 빈 슬롯 다시 쓰기
 
-[50슬롯 실행 방법](../../kernels/gb10-qwen4-lowbit/REQUESTS.md#w3와-p4도-묶어서-처리하기) · [W3 기록](gb10-01/packed-queue/ring-mid.json) · [P4 기록](gb10-01/packed-queue/microscale.json) · [요약](gb10-01/packed-queue/summary.json) · [실행한 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/9f1dfac3ed0f60fd2610535e108ce2dc365c8766/kernels/gb10-qwen4-lowbit)
+[입력 한 건에서의 CUDA Rust 프리필](packed-prefill.md) · [50슬롯 실행 방법](../../kernels/gb10-qwen4-lowbit/REQUESTS.md#w3와-p4도-묶어서-처리하기) · [W3 기록](gb10-01/packed-queue/ring-mid.json) · [P4 기록](gb10-01/packed-queue/microscale.json) · [요약](gb10-01/packed-queue/summary.json) · [실행한 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/9f1dfac3ed0f60fd2610535e108ce2dc365c8766/kernels/gb10-qwen4-lowbit)
 
 GB10 한 대에서 Qwen4-35B-A3B 텍스트 모델 40개 층을 사용했다. **가중치를 고정하고 프롬프트를 최대 8개씩 묶자 48개 요청 모두의 첫 토큰을 얻기까지 걸린 시간이 W3에서 18.4%, P4에서 24.1% 줄었다.** 자연 종료까지 450문항을 처리한 속도는 W3 215.98토큰/초, P4 209.16토큰/초였다. 각 모델의 단일 요청 결과와 생성 ID 및 FP32 로짓이 일치했다. 두 양자화 모델 모두 원본 BF16과 답변이 달라진 문항이 있다.
 
@@ -23,7 +23,7 @@ GB10 한 대에서 Qwen4-35B-A3B 텍스트 모델 40개 층을 사용했다. **�
 
 - [프롬프트 배정](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/prefill_group.py)에서 길이 13 미만은 단독으로 처리한다. 나머지는 순서를 유지하면서 한 묶음의 길이 합이 2,048을 넘기 전에 나눈다. 각 요청에는 별도 어텐션, 위치, 라우터와 캐시가 있다. 8개 전문가의 선택과 결합 순서도 요청별로 그대로 둔다.
 - 한 요청에서 같은 전문가로 가는 행이 2~16개 또는 80개 초과이면 동일한 누산 순서를 사용하는 작업을 합친다. 다른 경우는 [작업 번호](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/kernels.py)에 전문가와 타일뿐 아니라 소속 요청도 남긴다. 시작 위치는 요청별 오프셋에서 찾고 가중치 인덱스는 하위 8비트로 제한한다. 마지막 위치의 출력 투영도 묶는다.
-- 묶음 처리를 켤 때 합성 입력으로 한 번 검증한다. 실제 요청은 매번 기준 모델을 다시 실행하지 않는다. 묶음 프리필의 전문가 투영은 Triton을 쓰고 디코딩에서 CUDA Rust로 압축 전문가를 계산한다. 두 경로 모두 `--rust-delta`, W3에는 `--rust-w3 --rust-gate-kv`도 적용했다.
+- 묶음 처리를 켤 때 합성 입력으로 한 번 검증한다. 실제 요청은 매번 기준 모델을 다시 실행하지 않는다. 이 실험 당시에는 묶음 프리필의 전문가 투영에 Triton을 쓰고 디코딩에서 CUDA Rust로 압축 전문가를 계산한다. 두 경로 모두 `--rust-delta`, W3에는 `--rust-w3 --rust-gate-kv`도 적용했다.
 
 ## 자연 종료까지 450문항
 
