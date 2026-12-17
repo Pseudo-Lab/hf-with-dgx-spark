@@ -29,6 +29,7 @@
 | 먼저 줄이고 싶은 비용 | DGX Spark 한 대에서 확인한 변화 | 선택할 때 주의할 점 |
 | --- | --- | --- |
 | [BF16 모델 시작 시간](reports/qwen4-gb10/lossless-import.md) | CUDA Rust 압축으로 가중치 읽기와 준비가 57.13 → 52.26초 | 첫 토큰을 생성하기 전까지의 준비 시간 |
+| [한국어 표·설명 6종의 답변 완료 시간](reports/qwen4-gb10/long-answers.md) | 32K 디코더에서 73.13 → 78.35토큰/초. 24쌍 모두 개선 | 주된 이득은 첫 토큰까지의 시간. 출력 해시를 원본과 대조 |
 | [3만 토큰 입력의 첫 응답 지연](reports/qwen4-gb10/sparse-values.md) | 빈 구간의 계산을 건너뛰어 BF16 +1.18%, Channel4 +1.36% | [HF CLI로 재현한 합성 입력](reports/qwen4-gb10/sparse-values.md#모델-가중치-없이-hugging-face-cli로-확인하기)과 실제 문서에서는 효과가 다름 |
 | [450개 요청의 전체 완료 시간](reports/qwen4-gb10/blend-queue.md#디코딩-슬롯을-기다리는-동안-입력을-먼저-계산하면-어떻게-될까) | Channel4에서 8건을 미리 준비하면 229.26 → 238.89토큰/초 | BF16과 출력이 달라질 수 있음. 첫 토큰과 다음 토큰 사이의 대기도 확인 |
 
