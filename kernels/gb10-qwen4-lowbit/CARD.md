@@ -21,6 +21,12 @@ distinct references.
   plus scales and offsets. Packing uses weights alone. This changes the
   model. Its numerical reference is ordinary PyTorch on the same weights
   independently unpacked to BF16. Outputs can differ from the original.
+* `load_microscale` is a separate lossy target. Each block of 32 expert
+  weights embeds four shared scale bits in the parity of four words.
+  This experimental format uses 4.0 bits per expert weight and about
+  4.057 per parameter over the whole target. It requires a CUDA Rust build.
+  Compare generated IDs and logits only within the same target. The
+  default lossless path does not select this format.
 
 Use a reviewed local build of this package and the companion
 `gb10-qwen4-attention` package with an offline, trusted model directory.

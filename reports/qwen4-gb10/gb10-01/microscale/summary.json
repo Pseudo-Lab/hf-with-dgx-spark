@@ -1,0 +1,341 @@
+{
+  "classic": {
+    "accuracy": 0.5623083215787401,
+    "agreement": 0.8751578033105872,
+    "kl_positions": 1280,
+    "mean_kl": 0.10877986615450808,
+    "nll": 2.0382181680247067,
+    "ppl": 7.676918026805411,
+    "targets": 297047
+  },
+  "error": {
+    "all": {
+      "better_than_midmax": 80,
+      "bytes": 16106127360,
+      "cpu_words": 204800,
+      "midmax": 0.013025225376428824,
+      "ordinary": 0.01390698254098724,
+      "parity": 0.007618545943487287,
+      "sample": 251658240,
+      "values": 32212254720
+    },
+    "down_proj": {
+      "better_than_midmax": 40,
+      "bytes": 5368709120,
+      "cpu_words": 40960,
+      "midmax": 0.01292252527767705,
+      "ordinary": 0.013801380883817133,
+      "parity": 0.007537300337386256,
+      "sample": 83886080,
+      "values": 10737418240
+    },
+    "gate_up_proj": {
+      "better_than_midmax": 40,
+      "bytes": 10737418240,
+      "cpu_words": 163840,
+      "midmax": 0.013075522275766742,
+      "ordinary": 0.013958700465168014,
+      "parity": 0.007658335604075528,
+      "sample": 167772160,
+      "values": 21474836480
+    }
+  },
+  "original": {
+    "all": {
+      "baseline": 306,
+      "correct": 301,
+      "correct_to_wrong": 28,
+      "mcnemar_p": 0.5758493477318467,
+      "requests": 450,
+      "same_ids": 147,
+      "same_logits": 0,
+      "wrong_to_correct": 23
+    },
+    "en": {
+      "baseline": 97,
+      "correct": 95,
+      "correct_to_wrong": 4,
+      "mcnemar_p": 0.6875,
+      "requests": 100,
+      "same_ids": 13,
+      "same_logits": 0,
+      "wrong_to_correct": 2
+    },
+    "kmmlu": {
+      "baseline": 134,
+      "correct": 128,
+      "correct_to_wrong": 22,
+      "mcnemar_p": 0.417692190836533,
+      "requests": 250,
+      "same_ids": 132,
+      "same_logits": 0,
+      "wrong_to_correct": 16
+    },
+    "ko": {
+      "baseline": 75,
+      "correct": 78,
+      "correct_to_wrong": 2,
+      "mcnemar_p": 0.453125,
+      "requests": 100,
+      "same_ids": 2,
+      "same_logits": 0,
+      "wrong_to_correct": 5
+    }
+  },
+  "parity-h16": {
+    "all": {
+      "baseline": 304,
+      "correct": 301,
+      "correct_to_wrong": 24,
+      "mcnemar_p": 0.765991824244793,
+      "requests": 450,
+      "same_ids": 146,
+      "same_logits": 0,
+      "wrong_to_correct": 21
+    },
+    "en": {
+      "baseline": 99,
+      "correct": 95,
+      "correct_to_wrong": 5,
+      "mcnemar_p": 0.21875,
+      "requests": 100,
+      "same_ids": 7,
+      "same_logits": 0,
+      "wrong_to_correct": 1
+    },
+    "kmmlu": {
+      "baseline": 129,
+      "correct": 128,
+      "correct_to_wrong": 18,
+      "mcnemar_p": 1.0,
+      "requests": 250,
+      "same_ids": 134,
+      "same_logits": 0,
+      "wrong_to_correct": 17
+    },
+    "ko": {
+      "baseline": 76,
+      "correct": 78,
+      "correct_to_wrong": 1,
+      "mcnemar_p": 0.625,
+      "requests": 100,
+      "same_ids": 5,
+      "same_logits": 0,
+      "wrong_to_correct": 3
+    }
+  },
+  "polish-h16": {
+    "all": {
+      "baseline": 309,
+      "correct": 301,
+      "correct_to_wrong": 31,
+      "mcnemar_p": 0.34089094122009733,
+      "requests": 450,
+      "same_ids": 142,
+      "same_logits": 0,
+      "wrong_to_correct": 23
+    },
+    "en": {
+      "baseline": 98,
+      "correct": 95,
+      "correct_to_wrong": 4,
+      "mcnemar_p": 0.375,
+      "requests": 100,
+      "same_ids": 4,
+      "same_logits": 0,
+      "wrong_to_correct": 1
+    },
+    "kmmlu": {
+      "baseline": 135,
+      "correct": 128,
+      "correct_to_wrong": 24,
+      "mcnemar_p": 0.34888887944907765,
+      "requests": 250,
+      "same_ids": 134,
+      "same_logits": 0,
+      "wrong_to_correct": 17
+    },
+    "ko": {
+      "baseline": 76,
+      "correct": 78,
+      "correct_to_wrong": 3,
+      "mcnemar_p": 0.7265625,
+      "requests": 100,
+      "same_ids": 4,
+      "same_logits": 0,
+      "wrong_to_correct": 5
+    }
+  },
+  "ring-mid": {
+    "all": {
+      "baseline": 310,
+      "correct": 301,
+      "correct_to_wrong": 35,
+      "mcnemar_p": 0.30567741986311836,
+      "requests": 450,
+      "same_ids": 131,
+      "same_logits": 0,
+      "wrong_to_correct": 26
+    },
+    "en": {
+      "baseline": 97,
+      "correct": 95,
+      "correct_to_wrong": 5,
+      "mcnemar_p": 0.7265625,
+      "requests": 100,
+      "same_ids": 6,
+      "same_logits": 0,
+      "wrong_to_correct": 3
+    },
+    "kmmlu": {
+      "baseline": 132,
+      "correct": 128,
+      "correct_to_wrong": 24,
+      "mcnemar_p": 0.651587827208914,
+      "requests": 250,
+      "same_ids": 120,
+      "same_logits": 0,
+      "wrong_to_correct": 20
+    },
+    "ko": {
+      "baseline": 81,
+      "correct": 78,
+      "correct_to_wrong": 6,
+      "mcnemar_p": 0.5078125,
+      "requests": 100,
+      "same_ids": 5,
+      "same_logits": 0,
+      "wrong_to_correct": 3
+    }
+  },
+  "speed": {
+    "logits": 7191347200,
+    "positions": 28960,
+    "proposals": {
+      "accepted": 20909,
+      "blocks": 7577,
+      "by_depth": [
+        1865,
+        1141,
+        821,
+        655,
+        525,
+        435,
+        2135
+      ],
+      "histogram": [
+        1551,
+        1675,
+        1021,
+        739,
+        603,
+        485,
+        383,
+        1120
+      ],
+      "mean_committed": 3.759535436188465,
+      "proposals": 30473,
+      "single_steps": 24,
+      "verified_proposals": 29410
+    },
+    "rates": {
+      "all": {
+        "correct": 301,
+        "correct_per_minute": 66.17103906831055,
+        "decode_s": 216.519107973,
+        "decode_tok_s": 131.67429086007138,
+        "first_ms": 120.041997,
+        "ms_p50": 425.8626665,
+        "ms_p95": 1757.844722,
+        "questions": 450,
+        "seconds_per_correct": 0.9067410886212625,
+        "tokens": 28960,
+        "tokens_per_correct": 96.2126245847176,
+        "wall_seconds": 272.929067675,
+        "wall_tok_s": 106.10815567100076
+      },
+      "en": {
+        "correct": 95,
+        "correct_per_minute": 58.1422971232021,
+        "decode_s": 85.780303052,
+        "decode_tok_s": 149.8945508761549,
+        "first_ms": 118.356314,
+        "ms_p50": 815.690286,
+        "ms_p95": 2087.672638,
+        "questions": 100,
+        "seconds_per_correct": 1.0319509714736843,
+        "tokens": 12958,
+        "tokens_per_correct": 136.4,
+        "wall_seconds": 98.03534229,
+        "wall_tok_s": 132.1768221267461
+      },
+      "kmmlu": {
+        "correct": 128,
+        "correct_per_minute": 130.03828881206056,
+        "decode_s": 27.471026139,
+        "decode_tok_s": 94.89998614572684,
+        "first_ms": 123.318497,
+        "ms_p50": 159.831464,
+        "ms_p95": 495.967499,
+        "questions": 250,
+        "seconds_per_correct": 0.46140256495312504,
+        "tokens": 2857,
+        "tokens_per_correct": 22.3203125,
+        "wall_seconds": 59.059528314000005,
+        "wall_tok_s": 48.374920720840755
+      },
+      "ko": {
+        "correct": 78,
+        "correct_per_minute": 40.40257642681649,
+        "decode_s": 103.267778782,
+        "decode_tok_s": 126.32207406666713,
+        "first_ms": 125.943974,
+        "ms_p50": 995.5184325,
+        "ms_p95": 2432.778213,
+        "questions": 100,
+        "seconds_per_correct": 1.4850538086025642,
+        "tokens": 13145,
+        "tokens_per_correct": 168.52564102564102,
+        "wall_seconds": 115.834197071,
+        "wall_tok_s": 113.48116819027835
+      }
+    },
+    "requests": 450
+  },
+  "wiki_original": {
+    "accuracy": 0.5654896363201782,
+    "agreement": 1.0,
+    "kl_positions": 1280,
+    "mean_kl": 0.0,
+    "nll": 2.0206335702609897,
+    "ppl": 7.543102505461459,
+    "targets": 297047
+  },
+  "wiki_parity-h16": {
+    "accuracy": 0.5612175850959612,
+    "agreement": 0.87446431036166,
+    "kl_positions": 1280,
+    "mean_kl": 0.1270465628144987,
+    "nll": 2.0412479616562527,
+    "ppl": 7.700212775473709,
+    "targets": 297047
+  },
+  "wiki_polish-h16": {
+    "accuracy": 0.5616518598066973,
+    "agreement": 0.8752688968412407,
+    "kl_positions": 1280,
+    "mean_kl": 0.12587678733817848,
+    "nll": 2.040023757881416,
+    "ppl": 7.690791913630811,
+    "targets": 297047
+  },
+  "wiki_ring-mid": {
+    "accuracy": 0.5597969344918481,
+    "agreement": 0.851673304224584,
+    "kl_positions": 1280,
+    "mean_kl": 0.18198005251104,
+    "nll": 2.052464721578723,
+    "ppl": 7.787070433607962,
+    "targets": 297047
+  }
+}
