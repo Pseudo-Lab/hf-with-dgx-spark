@@ -42,6 +42,28 @@ Do not feed these scores into sampling or a target API. The standalone
 benchmark compares with the same quantized computation expanded in PyTorch.
 It does not measure text generation or the original BF16 projection.
 
+## Optional single-row draft
+
+For group 256 and vocabulary sizes 15,296, 23,488, 39,840, 72,480 or
+248,320, pass `single_row=True` to `prepare_binary_draft`. This layout
+accepts one contiguous BF16 row of width 2,048. Use a supported weight
+matrix in place of the 32,768-row example above.
+
+```python
+with torch.inference_mode():
+    head = torch.randn(72480, 2048, device=hidden.device, dtype=hidden.dtype)
+    one = kernel.prepare_binary_draft(head, group=256, single_row=True)
+    scores = one.project(hidden)
+    ids = one.select128(scores)
+    assert torch.equal(ids, scores.topk(128, -1, sorted=False).indices)
+```
+
+`select128` returns 128 INT64 column indices for that row in the order
+of unsorted CUDA `topk`. The implementation checks the exact PyTorch build,
+`2.14.1+cu130` at `5c4886908584029761b579af026dcfb627c84070`, because tie
+order can change. Keep the assertion outside the generation loop. Map
+subset columns to the original vocabulary IDs before target verification.
+
 ## Packed DFlash2 projections
 
 `prepare_block_linear` packs a contiguous BF16 CUDA weight matrix once.

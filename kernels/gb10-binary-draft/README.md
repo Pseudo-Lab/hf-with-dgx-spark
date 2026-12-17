@@ -31,7 +31,7 @@ kernels benchmark ./build --iterations 25 --warmup 5
 
 ## 패키지에서 함수를 찾는 방법
 
-[`kernels describe-api`](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/docs/source/cli-describe-api.md)는 빌드 때 만든 `symbols.json`에서 공개 함수와 `layers` 모듈에 등록한 클래스를 조회한다. 출력층의 가중치를 미리 준비해야 하므로 기존 레이어에 `forward`를 덮어씌우는 방식으로 사용하지 않는다. 준비 함수 `prepare_binary_draft(weight, *, group=256)`를 한 번 호출하고 반환한 검색기를 재사용한다. 기존 `BinaryDraft` 생성자도 유지한다. [API 검사](tests/test_api.py)는 빌드 결과에 실제 사용법과 인자가 있는지 확인한다.
+[`kernels describe-api`](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/docs/source/cli-describe-api.md)는 빌드 때 만든 `symbols.json`에서 공개 함수와 `layers` 모듈에 등록한 클래스를 조회한다. 출력층의 가중치를 미리 준비해야 하므로 기존 레이어에 `forward`를 덮어씌우는 방식으로 사용하지 않는다. 준비 함수 `prepare_binary_draft(weight, *, group=256, single_row=False)`를 한 번 호출하고 반환한 검색기를 재사용한다. 기존 `BinaryDraft` 생성자도 유지한다. [API 검사](tests/test_api.py)는 빌드 결과에 실제 사용법과 인자가 있는지 확인한다.
 
 ## 개별 사용
 
@@ -50,6 +50,22 @@ with torch.inference_mode():
 ```
 
 입력은 마지막 차원이 2,048인 연속 BF16 텐서로 1~8행까지 지원한다. 출력은 `[입력 행 수, 어휘 수]`다. 유한한 가중치와 활성값을 사용하고 가중치 절댓값은 65,536 이하, 입력 절댓값은 2³² 이하로 한정한다. 가중치는 준비할 때 검사한다. 입력 범위는 호출자가 지킨다. 투영마다 동기화를 유발하는 검사나 PyTorch 기준값 계산은 하지 않는다. 준비한 부호와 스케일, 디바이스와 CUDA 컨텍스트를 변경하면 안 된다. 그래프 캡처 전에 검색기를 만들고 사용 중인 그래프와 입력·출력을 함께 유지한다.
+
+### Qwen 4 단일 행에서 상위 128개를 고르기
+
+그룹 256에서 어휘가 15,296·23,488·39,840·72,480·248,320행 중 하나라면 `single_row=True`로 단일 입력 전용 배치를 선택할 수 있다. 출력은 같은 W1A8 점수다. 이 배치로 여러 행을 한 번에 투영할 수 없다. `select128`은 정렬하지 않은 128개 인덱스를 정해진 순서로 돌려준다. 일반적인 점수순 상위 128개가 필요하면 기본 `topk`를 쓴다.
+
+```python
+# 위 예제의 api, w, x 사용
+with torch.inference_mode():
+    one = api.prepare_binary_draft(w, group=256, single_row=True)
+    scores = one.project(x)
+    ids = one.select128(scores)
+    # 설치 시 한 번 검사한다. 생성 루프에서는 기준값을 계산하지 않는다.
+    assert torch.equal(ids, scores.topk(128, -1, sorted=False).indices)
+```
+
+선택은 [PyTorch 2.14.1+cu130의 특정 커밋](https://github.com/pytorch/pytorch/tree/5c4886908584029761b579af026dcfb627c84070)과 같은 모양의 연속 BF16 점수 1행에서만 지원한다. 동점 순서를 포함한 [전체 모델 결과와 지원 조건](../../reports/qwen4-gb10/draft-index.md)을 확인한다.
 
 HF의 개별 벤치마크는 32,768행에서 같은 W1A8 수식을 풀어 계산한 검사기와 비교한다. 그 배율로 원본 모델의 추론 속도를 추정할 수 없다.
 

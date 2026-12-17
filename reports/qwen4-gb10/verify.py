@@ -292,6 +292,7 @@ CHECKS = (
     (LOWBIT, "compact_timing.py", None, "--large-prefix"),
     (LOWBIT, "byte_scan.py", None),
     (LOWBIT, "byte_attention_check.py", "--git"),
+    (LOWBIT, "draft_index_check.py", "--git"),
 )
 
 
