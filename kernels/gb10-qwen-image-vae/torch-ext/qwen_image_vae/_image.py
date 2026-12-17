@@ -10,10 +10,7 @@ from diffusers.models.autoencoders.autoencoder_kl_qwenimage import (
 from diffusers.models.autoencoders.vae import DecoderOutput, DiagonalGaussianDistribution
 from diffusers.models.modeling_outputs import AutoencoderKLOutput
 
-from . import _movement as dm
-from . import _norm as cl
-from . import _upsample as up
-from ._utils import suggests_channels_last
+from . import _kernels
 
 
 def inference_enabled(vae):
@@ -75,7 +72,7 @@ def _pointwise(layer, x, bias):
 def _full_conv(layer, x, bias, *, spatial):
     weight = layer.weight.contiguous(memory_format=torch.channels_last_3d)
     if spatial:
-        padded = dm.pad_single_frame(x, layer._padding)
+        padded = _kernels.pad_single_frame(x, layer._padding)
         if padded is None:
             padded = F.pad(x, layer._padding)
         padding = 0
@@ -85,30 +82,8 @@ def _full_conv(layer, x, bias, *, spatial):
     return F.conv3d(padded, weight, bias, padding=padding).squeeze(2)
 
 
-def _rms(x, gamma, scale, silu, bias, encoder):
-    y = cl.rms_norm_channels_last(x, gamma, scale, silu=silu, bias=bias, exact_bf16=encoder)
-    if y is not None:
-        return y
-    if bias is not None:
-        x = x + bias.view(1, -1, 1, 1)
-    y = F.normalize(x.float(), dim=1).to(x.dtype) * scale * gamma.reshape(1, -1, 1, 1)
-    return F.silu(y) if silu else y
-
-
-# Keep the vendored runtime pointer check and BF16 Triton helper inside one operator.
-@torch.library.custom_op(f"{__package__.replace('.', '_')}::rms", mutates_args=())
-def _compiled_rms(x: torch.Tensor, gamma: torch.Tensor, scale: float, silu: bool,
-                  bias: torch.Tensor | None, encoder: bool) -> torch.Tensor:
-    return _rms(x, gamma, scale, silu, bias, encoder)
-
-
-@_compiled_rms.register_fake
-def _fake_rms(x, gamma, scale, silu, bias, encoder):
-    return torch.empty_like(x)
-
-
 def _norm(layer, x, *, silu=True, bias=None, encoder=False):
-    fn = _compiled_rms if torch.compiler.is_compiling() else _rms
+    fn = _kernels._compiled_rms if torch.compiler.is_compiling() else _kernels._rms
     return fn(x, layer.gamma, layer.scale, silu, bias, encoder)
 
 
@@ -124,13 +99,13 @@ def _residual(layer, x, encoder):
     a, b = layer.conv1, layer.conv2
     y = _norm(layer.norm1, x, encoder=encoder)
     view = _frame_view(y) if frame_view else y.unsqueeze(2)
-    layout = dm._plane_layout(view)
-    if layout is None or (layout[0] == 1) != suggests_channels_last(view):
+    layout = _kernels._plane_layout(view)
+    if layout is None or (layout[0] == 1) != _kernels.suggests_channels_last(view):
         y = _full_conv(a, view, None, spatial=not encoder)
     else:
         y = _conv(a, y, None)
     y = _conv(b, _norm(layer.norm2, y, bias=a.bias, encoder=encoder), None)
-    out = dm.add_bias_residual(y, b.bias, skip, skip_bias)
+    out = _kernels.add_bias_residual(y, b.bias, skip, skip_bias)
     if out is not None:
         return out
     if skip_bias is not None:
@@ -190,7 +165,7 @@ def _decode_spatial(vae, latents):
             x = _residual(layer, x, False)
         if block.upsamplers is not None:
             resize, conv = block.upsamplers[0].resample
-            y = up.upsample_nearest_2x(x)
+            y = _kernels.upsample_nearest_2x(x)
             x = _spatial(conv, resize(x) if y is None else y)
     x = _conv(dec.conv_out, _norm(dec.norm_out, x), dec.conv_out.bias)
     return x.unsqueeze(2)
