@@ -1,0 +1,190 @@
+"""One INT8 panel per two stripes, validated against independent FP32 reductions."""
+
+import importlib
+from types import SimpleNamespace as NS
+
+import pytest
+import torch
+import torch.nn.functional as F
+
+import generate
+
+
+def test_widths_and_shape_guards(kernel):
+    panel = importlib.import_module(kernel.__name__ + ".int8_panel")
+    assert len(set(panel.NAMES)) == 2 * len(panel.WIDTHS)
+    for n in range(17, 33):
+        assert n <= panel.width(n) <= n + 3
+    for n in (True, 17.0, 0, 16, 33):
+        with pytest.raises(ValueError):
+            panel.width(n)
+    with pytest.raises(ValueError, match="BF16"):
+        panel.project(None, torch.zeros(32, 1, 2048, dtype=torch.bfloat16), None)
+    with pytest.raises(ValueError, match="40"):
+        panel.ready(NS(text=NS(layers=[]), front=None))
+    for profile, flags in (("ring-mid", {"rust_w3": True}), ("microscale", {})):
+        args = dict(
+            batch_size=17,
+            attn_tile=32,
+            engine="stream",
+            capacity=2048,
+            profile=profile,
+            mtp=None,
+            dflash=None,
+            **flags,
+        )
+        generate.grouped_conditions(NS(**args))
+        for bad in (
+            {"batch_size": 16},
+            {"batch_size": 1},
+            {"rust_vector_attn": True},
+            {"batch_size": 129},
+        ):
+            with pytest.raises(ValueError, match="attn-tile"):
+                generate.grouped_conditions(NS(**(args | bad)))
+
+
+@pytest.mark.parametrize("indexed", [True, False])
+def test_paired_stripes_keep_every_local_state(kernel, monkeypatch, indexed):
+    b = importlib.import_module(kernel.__name__ + ".batch")
+    runner = NS(prefixes={3} if indexed else set(), front=object())
+    owner = NS()
+    layer = NS(linear_attn=owner, self_attn=owner)
+    calls = []
+
+    def before(parts, i, layer, values):
+        return values, values, values
+
+    def inputs(binding, op, ys, flag):
+        assert op is owner and indexed == flag and binding is runner.front
+        calls.append(sum(map(len, ys)))
+        return [(x + 1,) if indexed else (x + 1, x + 2) for x in ys]
+
+    def linear(parts, i, op, ys, projected, *, panel):
+        assert panel and not indexed
+        assert all(
+            torch.equal(x, q - 1) and torch.equal(x + 2, z) and torch.equal(part, x)
+            for part, x, (q, z) in zip(parts, ys, projected, strict=True)
+        )
+        return [x + 3 for x in ys]
+
+    def apply(parts, i, op, ys, angles, projected, *, panel):
+        assert panel and indexed
+        assert all(
+            torch.equal(x, q - 1) and torch.equal(x, a) and torch.equal(x, p)
+            for x, (q,), a, p in zip(ys, projected, angles, parts, strict=True)
+        )
+        return [x + 3 for x in ys]
+
+    def final(r, op, values, zs, fs):
+        assert r is runner and op is layer
+        assert all(
+            torch.equal(x + 3, z) and torch.equal(f, x)
+            for x, z, f in zip(values, zs, fs, strict=True)
+        )
+        return values
+
+    monkeypatch.setattr(b, "_attn_inputs", before)
+    monkeypatch.setattr(b.int8_panel, "inputs", inputs)
+    monkeypatch.setattr(b, "_indexed_many", apply)
+    monkeypatch.setattr(b, "_linear_many", linear)
+    monkeypatch.setattr(b, "_post_attention", final)
+    monkeypatch.setattr(b, "_step", lambda parts, i, op, v, angles: v)
+    for n in range(17, 129):
+        calls.clear()
+        groups, stripes = b._layout(n)
+        values = torch.arange(n)
+        parts = tuple(values[s] for s in groups)
+        group = NS(
+            runner=runner, stripes=stripes, parts=parts, int8_tile=True, attn_tile=32
+        )
+        assert torch.equal(
+            torch.cat(list(b._steps(group, 3, layer, parts, parts))), values
+        )
+        assert len(calls) == len(stripes) // 2 and all(
+            17 <= size <= 32 for size in calls
+        )
+
+
+def test_panel_on_all_widths(gb10, same):
+    panel = importlib.import_module(gb10.__name__ + ".int8_panel")
+    mod = panel.signed
+    device = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(device)
+
+    def matrix(shape):
+        w = mod.symmetric.Symmetric(shape, device)
+        w.low.random_(-128, 128)
+        w.scale.uniform_(0.0001, 0.25)
+        w.scale.view(torch.int16).flatten()[:6] = torch.tensor(
+            [1, 2, 1023, 1024, 1025, 0x7BFF], device=device, dtype=torch.int16
+        )
+        mod.symmetric.transform(w, fragments=False)
+        return gb10.PackedLinear(w).eval()
+
+    q, z, o = map(matrix, (mod.Q, mod.Z, mod.OUT))
+    for k, ops in ((2048, (q, z)), (4096, (o,))):
+        x = torch.randn(32, 1, k, device=device, dtype=torch.bfloat16)
+        x[1] = -x[0]
+        x[2].fill_(-0.0)
+        x[3, :, ::16] *= 2**17
+        x[4, :, 1::16] *= 2**-50
+        expected = []
+        for op in ops:
+            weight = op.packed.reference().view(-1, k)
+            expected.append(torch.cat([F.linear(t, weight) for t in x.split(1)]))
+        for n in range(17, 33):
+            ys = panel.project(binding, x[:n], *ops)
+            for got, ref in zip(ys, expected, strict=True):
+                same(got, ref[:n])
+            if k == 2048:
+                same(panel.project(binding, x[:n], q)[0], expected[0][:n])
+        with pytest.raises(ValueError):
+            panel.project(binding, x[:16], *ops)
+        with pytest.raises(ValueError):
+            panel.project(binding, x[:, 0].T.contiguous().T.unsqueeze(1), *ops)
+        with pytest.raises(ValueError):
+            panel.project(binding, x, ops[0], q)
+        ops[0].train()
+        with pytest.raises(ValueError, match="captured"):
+            panel.project(binding, x, *ops)
+        ops[0].eval()
+
+
+def test_full_crossover():
+    import int8_panel_check as audit
+
+    records = [{"output_sha256": f"{i:064x}"} for i in range(128)]
+    for slots in audit.SLOTS:
+        runs = []
+        for j, tile in enumerate(audit.ORDER):
+            ids = list(range(slots))
+            if j >= 2:
+                ids.reverse()
+            calls = audit.calls(slots, tile)
+            assert len(calls) == (0 if tile == 16 else 160 if slots == 50 else 320)
+            runs.append(
+                {
+                    "tile": tile,
+                    "width": slots,
+                    "prefill": audit.queue.GROUP,
+                    "calls": calls,
+                    "order": ids,
+                    "outputs": [records[i]["output_sha256"] for i in ids],
+                    "proof": audit.ev.fingerprint([records[i] for i in ids]),
+                    "first_ns": 10,
+                    "decode_ns": 100 if tile == 16 else 50,
+                    "total_ns": 120,
+                    "setup_ns": 100,
+                    "peak": 34000000,
+                }
+            )
+        rates = audit.crossover(runs, slots, records)
+        assert rates["decode_gain"] == 2 and rates["all_gain"] == 1
+        runs[1]["calls"].pop()
+        with pytest.raises(ValueError, match="graph"):
+            audit.crossover(runs, slots, records)
+        runs[1]["calls"] = audit.calls(slots, 32)
+        runs[3]["proof"] = runs[0]["proof"]
+        with pytest.raises(ValueError, match="graph"):
+            audit.crossover(runs, slots, records)

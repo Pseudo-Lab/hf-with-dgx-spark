@@ -1,0 +1,109 @@
+"""INT8 attention over two neighboring, independently cached stripes of requests."""
+
+import torch
+
+from . import front, pairs, signed
+from .dense import PackedLinear
+
+WIDTHS = (20, 24, 26, 28, 32)
+NAMES = tuple(f"panel_i8_{k}_{d}" for k in (2048, 4096) for d in WIDTHS)
+
+
+def width(n):
+    if type(n) is not int or not 17 <= n <= 32:
+        raise ValueError("Use 17..32 independent attention rows")
+    return next(d for d in WIDTHS if d >= n)
+
+
+def _payload(op, shape, device):
+    if type(op) is not PackedLinear or op.training or op._storage != op._signature():
+        raise ValueError("Use the captured packed linear projection")
+    signed._validate(op.packed, shape, device)
+    return op.packed
+
+
+def ready(runner):
+    """Check the 110 original INT8 matrices once, before graph capture."""
+    if len(runner.text.layers) != 40 or runner.front is None:
+        raise ValueError("Expected all 40 Qwen4 layers and loaded CUDA Rust kernels")
+    checks = []
+    for i, layer in enumerate(runner.text.layers):
+        if i in runner.prefixes:
+            op = layer.self_attn
+            matrices = ((op.q_proj, signed.Q), (op.o_proj, signed.OUT))
+        else:
+            op = layer.linear_attn
+            matrices = (
+                (op.in_proj_qkv, signed.Q),
+                (op.in_proj_z, signed.Z),
+                (op.out_proj, signed.OUT),
+            )
+        for linear, shape in matrices:
+            w = _payload(linear, shape, runner.device)
+            checks.append((torch.isfinite(w.scale) & (w.scale > 0)).all())
+    if len(checks) != 110 or not torch.stack(checks).all():
+        raise ValueError("Expected 110 positive finite INT8 scale tables")
+
+
+def project(binding, x, first, second=None):
+    if not (
+        binding is not None
+        and x.is_cuda
+        and x.dtype == torch.bfloat16
+        and x.ndim == 3
+        and x.size(1) == 1
+        and x.size(2) in (2048, 4096)
+        and x.is_contiguous()
+        and not x.is_neg()
+    ):
+        raise ValueError("Expected contiguous private BF16 attention rows")
+    n, _, k = x.shape
+    d = width(n)
+    if k == 4096 and second is not None:
+        raise ValueError("Attention output has only one matrix")
+    w = _payload(first, signed.Q if k == 2048 else signed.OUT, x.device)
+    z = _payload(second, signed.Z, x.device) if second is not None else w
+    row = 8192 if k == 2048 else 2048
+    m = row + (4096 if second is not None else 0)
+    vector = 8 if k == 2048 else 16
+    packed = pairs._pack_words(x, n, k, d, vector)
+    if not packed.is_contiguous() or packed.data_ptr() % (vector * 2):
+        raise ValueError("Misaligned packed attention vector")
+    # No padding reaches an attention operation or a cache. The original
+    # lane-ordered weights are shared with projections of 1..16 positions.
+    out = x.new_empty(m * d)
+    key = f"panel_i8_{k}_{d}"
+    _, functions, launch = binding
+    warps = 4 if k == 2048 else 2
+    front._hit(("z_" if second is not None else "") + key)
+    launch(
+        functions[key],
+        m // (warps * 2),
+        32 * warps,
+        packed,
+        w.low,
+        w.scale,
+        z.low,
+        z.scale,
+        out,
+    )
+    a = out[: row * d].view(d, 1, row)[:n]
+    if second is None:
+        return (a,)
+    return a, out[row * d :].view(d, 1, 4096)[:n]
+
+
+def inputs(binding, op, ys, indexed):
+    sizes = [x.size(0) for x in ys]
+    x = torch.cat(ys)
+    result = (
+        project(binding, x, op.q_proj)
+        if indexed
+        else project(binding, x, op.in_proj_qkv, op.in_proj_z)
+    )
+    return tuple(zip(*(y.split(sizes) for y in result), strict=True))
+
+
+def outputs(binding, op, rows):
+    (y,) = project(binding, torch.cat(rows), op)
+    return y.split([x.size(0) for x in rows])

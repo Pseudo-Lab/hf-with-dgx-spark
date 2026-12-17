@@ -32,6 +32,7 @@ mod routes;
 mod rows;
 mod screen;
 mod signed;
+mod int8_panel;
 mod tiled;
 mod w3;
 #[inline(always)]

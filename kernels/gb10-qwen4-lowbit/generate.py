@@ -287,13 +287,16 @@ def grouped_conditions(args):
                         and getattr(args, "rust_experts", False)
                     )
                 )
-                or not getattr(args, "rust_attn_proj", False)
+                or not (
+                    getattr(args, "rust_attn_proj", False)
+                    or (17 <= args.batch_size <= 128 and _packed_request(args))
+                )
                 or getattr(args, "rust_vector_attn", False)
             )
         )
     ):
         raise ValueError(
-            "Use --attn-tile 32 with --rust-attn-proj and 17..128 requests or --double-suffix"
+            "Use --attn-tile 32 with 17..128 compatible packed requests or ordinary --rust-attn-proj"
         )
     mixer = getattr(args, "rust_mixer", False)
     if type(mixer) is not bool or (
@@ -639,7 +642,7 @@ def main():
         type=int,
         choices=(16, 32),
         default=16,
-        help="Reuse ordinary --rust-attn-proj input weights across two stripes of requests or linked verification",
+        help="Share INT8 inputs and outputs between adjacent request stripes, or use --rust-attn-proj for lossless inputs",
     )
     parser.add_argument(
         "--rust-mixer",
