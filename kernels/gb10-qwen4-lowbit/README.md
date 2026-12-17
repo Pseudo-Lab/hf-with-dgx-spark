@@ -403,3 +403,14 @@ python generate.py "$CKPT" --rust-32k --mapped-grams --mapped-pack --max-new-tok
 ```
 
 [전체 모델 시작 시간 비교](../../reports/qwen4-gb10/mapped-pack.md)에서는 첫 토큰이 늦어졌습니다. 일반 실행은 이 옵션을 생략하는 편이 좋습니다. 직접 읽는 동안 CPU 임시 사본은 줄지만 압축한 가중치는 계속 GPU에 둡니다.
+
+### GB10에서 프로세스 메모리 상한 적용하기
+
+`--reserve-gib 24`는 시작 시 Linux 가용량과 확인 가능한 cgroup v2의 남은 한도 중 작은 값에서 24GiB를 뺍니다. 기존 PyTorch CUDA 상한이 더 작으면 유지합니다. 단일 스트림에서 `--jsonl`의 `cuda_budget`로 상한과 누적 피크를 확인합니다.
+
+```bash
+python generate.py "$CKPT" --rust-32k --mapped-grams --reserve-gib 24 \
+  --max-new-tokens 16 --jsonl "프리필을 설명해 줘."
+```
+
+이 옵션은 다른 프로세스, CPU 할당이나 파일 매핑을 제한하지 않습니다. 실행 중 실제 여유는 달라집니다. [측정 방식과 장문 다섯 요청의 결과](../../reports/qwen4-gb10/memory-budget.md)를 확인하세요.

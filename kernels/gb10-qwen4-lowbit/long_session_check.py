@@ -9,7 +9,7 @@ import summarize
 from long_answers_check import ev, text
 
 
-def validate(record, controls, git):
+def validate(record, controls, git, *, reserved=False):
     rev = record["revision"]
     ev.check(
         re.fullmatch("[0-9a-f]{40}", rev)
@@ -18,7 +18,17 @@ def validate(record, controls, git):
         == [
             "--rust-32k",
             "--reuse-prefix",
-            "--mapped-grams",
+            *(
+                [
+                    "--reserve-gib",
+                    "24",
+                    "--mapped-pack",
+                    "--mapped-grams",
+                    "--sparse-tail",
+                ]
+                if reserved
+                else ["--mapped-grams"]
+            ),
             "--max-new-tokens",
             "512",
             "--jsonl",
@@ -26,7 +36,17 @@ def validate(record, controls, git):
         "Wrong checkpoint or flags",
     )
     sources = record["sources"]
-    ev.check(set(sources) == {"generate.py", "prefix_session.py"}, "Missing source")
+    files = {"generate.py", "prefix_session.py"}
+    if reserved:
+        files.update(("prefix_session_cli.py", "gb10_memory.py"))
+        cli.check_budget(record["requests"], 24)
+        first = record["requests"][0]["cuda_budget"]
+        available = first["available_bytes"]
+        if first["cgroup_remaining_bytes"] is not None:
+            available = min(available, first["cgroup_remaining_bytes"])
+        limit = min(first["previous_limit_bytes"], (available - (24 << 30)) >> 20 << 20)
+        ev.check(limit - 1 <= first["limit_bytes"] <= limit, "Wrong budget rounding")
+    ev.check(set(sources) == files, "Missing source")
     for name, digest in sources.items():
         ev.sha(digest)
         if git:
@@ -51,7 +71,7 @@ def validate(record, controls, git):
             row["key"] == key
             and row["verified_ids"] == ref["tokens"]
             and row["output"] == ref["output"]
-            and row["mapped_grams"] is True,
+            and (reserved or row["mapped_grams"] is True),
             "Wrong CLI output or n-gram mapping",
         )
         hit = row["reuse"]
@@ -80,6 +100,7 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
     _, controls = audit.control(a)
-    record = ev.read(a.folder / "session.json")
-    validate(record, controls, a.git)
-    print("Compared IDs", sum(r["verified_ids"] for r in record["requests"]))
+    for name in ("session", "reserved"):
+        record = ev.read(a.folder / f"{name}.json")
+        validate(record, controls, a.git, reserved=name == "reserved")
+        print(name, "compared IDs", sum(r["verified_ids"] for r in record["requests"]))
