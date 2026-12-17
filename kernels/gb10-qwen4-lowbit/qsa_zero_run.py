@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import importlib
 import subprocess
 from pathlib import Path
 from unittest.mock import patch
@@ -117,6 +118,7 @@ def compare(ref, y):
 
 def synthetic(att):
     p = att.integration.prompt
+    passage = importlib.import_module(".passage", att.__name__)
     member = p.membership
     device = torch.device("cuda:0")
     torch.zeros(1, device=device)
@@ -130,10 +132,10 @@ def synthetic(att):
                 q, k, v, bits = sample(n, mode)
                 mask = member.Membership(bits)
                 ev.check(
-                    att.passage.eligible(q, k, v, mask),
+                    passage.eligible(q, k, v, mask),
                     "Ineligible reference attention",
                 )
-                ref = att.passage.prefill(q, k, v, mask)
+                ref = passage.prefill(q, k, v, mask)
                 if n <= 4096:
                     full = torch.nn.functional.scaled_dot_product_attention(
                         q,
@@ -191,6 +193,7 @@ def measure(runner, att, key, stream, expected):
     ev.check(ev.fingerprint(ids) == digest, "Changed held-out input")
     x = torch.tensor([ids], device="cuda", dtype=torch.int64)
     p = att.integration.prompt
+    passage = importlib.import_module(".passage", att.__name__)
     inv = p.attend
     bits = []
 
@@ -199,7 +202,7 @@ def measure(runner, att, key, stream, expected):
         ev.check(out is not None and q.size(-2) == n, "Unexpected layer")
         index = check.LAYERS[len(bits)]
         ev.check(layer is None or layer == index, "Wrong layer")
-        ref = att.passage.prefill(q, k, v, selection)
+        ref = passage.prefill(q, k, v, selection)
         with att.pipelined_qsa() as calls:
             tested = inv(q, k, v, selection, layer=layer)
         ev.check(calls == {"attend_prefetch": 1}, "Pipeline inactive")
