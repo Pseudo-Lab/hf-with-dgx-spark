@@ -45,7 +45,7 @@ def launches():
         p = "" if layer % 4 == 3 else "z_"
         result.extend(
             pair
-            + [f"{p}panel_i8_2048_32", f"{p}panel_i8_4096_32"]
+            + [f"{p}panel_i8_2048_32", "panel_i8_4096_32"]
             + pair
             + ["w3_tiles_up", "w3_tiles_down"]
         )

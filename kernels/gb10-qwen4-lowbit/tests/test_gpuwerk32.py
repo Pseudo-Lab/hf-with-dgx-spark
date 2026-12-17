@@ -67,7 +67,8 @@ def test_order():
         "panel_i8_2048_32",
         "panel_i8_4096_32",
     ]
-    assert c.launches()[2:4] == ["z_panel_i8_2048_32", "z_panel_i8_4096_32"]
+    assert c.launches()[2:4] == ["z_panel_i8_2048_32", "panel_i8_4096_32"]
+    assert sum(x.startswith("z_") for x in c.launches()) == 30
 
 
 def test_eos_and_missing_proof():
