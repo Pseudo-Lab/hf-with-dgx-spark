@@ -8,11 +8,11 @@ from contextlib import nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
+import kernels
 import torch
-from plans import MIXED, PARTIAL, UNIFORM, layout
 from transformers import AutoTokenizer
 
-import kernels
+from plans import MIXED, PARTIAL, UNIFORM, layout
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -39,7 +39,14 @@ def prepare(api, a):
         return api.load_cache(a.root, a.cached)
     if a.profile == "lossless-plus":
         return api.load_lossless(a.root, dense="extended")
-    if a.profile in ("blend4", "spread4", "channel4"):
+    if a.profile in ("spectral4", "variance4"):
+        import spectral_profiles
+
+        record = json.loads((a.records.parent / "spectral/weights.json").read_text())
+        model = api.load_microscale(
+            a.root, bits=spectral_profiles.layout(record, a.profile)
+        )
+    elif a.profile in ("blend4", "spread4", "channel4"):
         import blend_plan
 
         panel = "channel4" if a.profile == "channel4" else "blend4"
@@ -337,7 +344,7 @@ def _packed_request(args):
         getattr(args, "rust_w3", False)
         or getattr(args, "rust_cyclic", False)
         or getattr(args, "profile", None)
-        in ("microscale", "blend4", "spread4", "channel4")
+        in ("microscale", "blend4", "spread4", "channel4", "spectral4", "variance4")
         or getattr(args, "cached", None)
     )
 
@@ -725,6 +732,8 @@ def main():
             "blend4",
             "spread4",
             "channel4",
+            "spectral4",
+            "variance4",
             *MIXED,
             *UNIFORM,
         ],
