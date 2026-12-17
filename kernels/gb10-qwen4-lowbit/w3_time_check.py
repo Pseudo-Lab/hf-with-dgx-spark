@@ -94,9 +94,13 @@ def check(d, control, git):
                     coverage(counts, sizes)
                 else:
                     ev.check(
-                        counts["_single"] == 30
-                        and not counts["w3_up"]
-                        and not counts["w3_down"],
+                        # Both gated RMS (30) and grouped singleton experts
+                        # (40 up, 40 down) launch a kernel named _single.
+                        # Groups of 2..8 also use the W3 MMA path.
+                        counts["_single"] == 30 + 2 * 40
+                        and counts["_blocks8"] == 2 * 40
+                        and counts["_jobs"] == 40
+                        and counts["w3_up"] == counts["w3_down"] == 40,
                         "Incorrect prefill",
                     )
                 total = groups.total()
