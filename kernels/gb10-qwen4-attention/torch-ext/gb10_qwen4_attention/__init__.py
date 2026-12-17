@@ -3,6 +3,7 @@ from .anchor import reuse_qsa
 from .chunk_scan import rust_scan
 from .delta_prefix import reuse_delta
 from .integration import FEATURES, optimize
+from .prompt import pipelined_qsa
 from .sdpa import decode_attention
 
 __all__ = [
@@ -12,6 +13,7 @@ __all__ = [
     "decode_attention",
     "independent",
     "optimize",
+    "pipelined_qsa",
     "reuse_delta",
     "reuse_qsa",
     "rust_scan",

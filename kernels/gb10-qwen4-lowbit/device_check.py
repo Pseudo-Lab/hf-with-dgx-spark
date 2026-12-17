@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import torch
 from cuda.bindings import driver as cu
+
 from kernels import get_local_kernel
 
 
@@ -591,17 +592,18 @@ def prefix_ops(f, launch, quick):
     k = tensor(2, n, 256)
     v = tensor(2, n, 256)
     masks = torch.full((3, n), -1, dtype=torch.int32).cuda()
-    launch(
-        f["attend"],
-        n // 32,
-        128,
-        q,
-        k,
-        v,
-        masks,
-        output(n, 16, 256),
-        rows=1 if quick else 16,
-    )
+    for name in ("attend", "attend_prefetch"):
+        launch(
+            f[name],
+            n // 32,
+            128,
+            q,
+            k,
+            v,
+            masks,
+            output(n, 16, 256),
+            rows=1 if quick else 16,
+        )
 
     # Match 128-key boundaries from the exact packed word counts. Also
     # enter the atomic path and test a suffix with a live final tile.

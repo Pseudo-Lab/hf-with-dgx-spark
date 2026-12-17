@@ -34,6 +34,46 @@ def test_nested_ablation(kernel):
     assert p._observation.get() is None
 
 
+def test_prefetch_scope(kernel, monkeypatch):
+    from contextvars import Context
+
+    p = _mod(kernel, "prompt")
+    x = torch.zeros((), device="cpu")
+    assert p._pipelined.get() is None
+    monkeypatch.setattr(p.membership, "_loaded", lambda _: {"attend_prefetch": 17})
+    with kernel.pipelined_qsa() as calls:
+        assert not calls and Context().run(p._pipelined.get) is None
+        monkeypatch.setattr(p, "qualified", lambda name, device: False)
+        assert p._full(11, x) == 11 and not calls
+        monkeypatch.setattr(p, "qualified", lambda name, device: True)
+        with pytest.raises(RuntimeError), kernel.pipelined_qsa(False):
+            assert p._full(11, x) == 11
+            raise RuntimeError()
+        assert p._full(11, x) == 17
+        assert calls == {"attend_prefetch": 1}
+    assert p._full(11, x) == 11 and p._pipelined.get() is None
+    for value in (1, "yes", None):
+        with pytest.raises(TypeError), kernel.pipelined_qsa(value):
+            pass
+
+
+@torch.inference_mode()
+def test_prefetch_with_reuse(kernel, gb10):
+    p = _mod(kernel, "prompt")
+    q, k, v, bits = _inputs(2177, "normal")
+    selection = p.membership.Membership(bits)
+    with kernel.pipelined_qsa() as calls, kernel.reuse_qsa() as history:
+        for idx in (None, 2176, 0):
+            if idx is not None:
+                v[:, :, idx].neg_()
+            got = p.attend(q, k, v, selection, layer=3)
+            with kernel.pipelined_qsa(False):
+                want = p.attend(q, k, v, selection)
+            _same(got, want)
+        assert [hit.rows for hit in history] == [0, 2176, 0]
+        assert calls == {"attend_prefetch": 2}
+
+
 def _inputs(n, case):
     def get(h):
         x = torch.randn((1, n, h, 256), device="cuda", dtype=torch.bfloat16)
@@ -51,6 +91,15 @@ def _inputs(n, case):
         k.zero_()
         k[..., 0] = torch.linspace(-1710, 40, n, device="cuda")
         v.sign_()
+    elif case == "sparse":
+        # One live query for a warp's final group. Check all four
+        # high bits, tile transitions, and an otherwise empty prefix.
+        bits.zero_()
+        bits[t, t // 128] |= (1 << ((t // 4) % 32)).int()
+        for warp in range(4):
+            bits[128 + 31 + warp * 32 :: 128, 0] |= (
+                -(2**31) if warp == 3 else 1 << (warp * 8 + 7)
+            )
     elif case == "empty":
         bits.zero_()
     elif case == "zero":
@@ -78,6 +127,7 @@ def _inputs(n, case):
         (2175, "tiny"),
         (2176, "cancel"),
         (2177, "zero"),
+        (2179, "sparse"),
         (2305, "huge"),
         (2817, "strided"),
         (4096, "normal"),
@@ -101,6 +151,9 @@ def test_prefix_outputs(kernel, gb10, n, case):
         got = p.attend(q, k, v, selection)
     assert calls == ["attend"]
     _same(got, ref)
+    with kernel.pipelined_qsa() as hits:
+        _same(p.attend(q, k, v, selection), ref)
+    assert hits == {"attend_prefetch": 1}
     _same(got, base.prefill(q, k, v, selection))
     with p.observe(attention=False) as calls:
         assert p.attend(q, k, v, selection) is None

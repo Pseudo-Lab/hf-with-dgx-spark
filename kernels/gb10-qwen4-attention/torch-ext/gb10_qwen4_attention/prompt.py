@@ -1,6 +1,7 @@
 """CUDA Rust prefill paths after the outer Qwen 4 backend and layout gates."""
 
 import os
+from collections import Counter
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -46,6 +47,38 @@ def _capture_equations():
         yield
     finally:
         _capturing_equations.reset(mark)
+
+
+_pipelined = ContextVar("gb10_pipelined_qsa", default=None)
+
+
+@contextmanager
+def pipelined_qsa(enabled=True):
+    """Try pipelined Q/K/V reads on full GB10 prefill attention launches.
+
+    The returned counter records only actual pipeline dispatches. Suffix
+    launches following prefix reuse keep their original short path.
+    """
+    if type(enabled) is not bool:
+        raise TypeError("Pass a boolean to pipelined_qsa")
+    calls = Counter()
+    mark = _pipelined.set(calls if enabled else None)
+    try:
+        yield calls
+    finally:
+        _pipelined.reset(mark)
+
+
+def _full(fn, x):
+    # Caller already checked dtype, layout, SDPA backend, causal membership
+    # and the base Rust kernel. A separate bit check gates this specialization.
+    calls = _pipelined.get()
+    if calls is not None and qualified("attend_prefetch", x.device):
+        fns = membership._loaded(x.device)
+        if fns is not None:
+            calls["attend_prefetch"] += 1
+            return fns["attend_prefetch"]
+    return fn
 
 
 def _get(name, x):
@@ -157,7 +190,7 @@ def attend(q, k, v, selection, *, layer=None):
         result = anchor.run(layer, q, k, v, selection.bits)
         if result is not None:
             return result
-    return _attend(fn, q, k, v, selection.bits)
+    return _attend(_full(fn, q), q, k, v, selection.bits)
 
 
 def _equations(fn, q, k, kb, mq, mk, pair):

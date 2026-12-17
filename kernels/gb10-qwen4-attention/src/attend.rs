@@ -7,7 +7,7 @@
 //! The Python caller supplies padded, immutable inputs in MMA order.
 use core::arch::{asm, nvptx::*};
 
-use super::tiles::{barrier, fma, global, ld, lv, st};
+use super::tiles::{barrier, fma, global, ld, lv, st, store4};
 
 #[inline(always)]
 unsafe fn g2s(base: u32, p: *const u32, off: u32) {
@@ -121,6 +121,13 @@ unsafe fn dot(a: [u32; 4], b: [u32; 4], c: [u32; 4], mut s: [f32; 4]) -> [f32; 4
     s
 }
 
+#[inline(always)]
+unsafe fn any_group(x: u32) -> bool {
+    let bits: u32;
+    asm!("{{.reg .pred p; setp.ne.u32 p,{x},0; vote.sync.ballot.b32 {v},p,0xffffffff;}}",x=in(reg32)x,v=out(reg32)bits,options(nostack));
+    bits != 0
+}
+
 const H: usize = 2;
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn attend(
@@ -130,7 +137,21 @@ pub unsafe extern "ptx-kernel" fn attend(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute(query, key, value, mask, out, 0)
+    compute::<false>(query, key, value, mask, out, 0)
+}
+
+/// Same interface as attend. Stage a warp's four keys together and
+/// traverse the reduction panels in the original order. Interleave the
+/// four BF16 probability pairs used by each value load in shared memory.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_prefetch(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    compute::<true>(query, key, value, mask, out, 0)
 }
 
 /// Run only the suffix. All memory addresses and the final rounding
@@ -146,11 +167,11 @@ pub unsafe extern "ptx-kernel" fn attend_tail(
     out: *mut u32,
     start: u64,
 ) {
-    compute(query, key, value, mask, out, start as u32)
+    compute::<false>(query, key, value, mask, out, start as u32)
 }
 
 #[inline(always)]
-unsafe fn compute(
+unsafe fn compute<const PIPE: bool>(
     query: *const u32,
     key: *const u32,
     value: *const u32,
@@ -197,21 +218,61 @@ unsafe fn compute(
     // later 128-key tile, even in the final partial query block.
     while i <= row0 / 128 {
         let mut z = [[[0.0f32; 4]; 4]; H];
-        for step in 0..8 {
-            let mut qv = [[[0u32; 4]; 2]; H];
+        // One warp covers 32 keys across all 32 query rows. A zero
+        // mask in every lane makes each of its attention logits -inf.
+        // Skip QK only. Keep all reductions and PV updates in place.
+        let mut chosen = 0u32;
+        let mut groups = [[0u32; 2]; H];
+        if PIPE {
             e2!(a, {
                 e2!(r, {
-                    let slot = (a as u32 * 16 + r as u32 * 8) * 16 + t * 4;
-                    qv[a][r] = lv(qb + 4 * (step * m * 16 + slot));
+                    let row = row0 + (a as u32 * 2 + r as u32) * 8 + u;
+                    let word = *mask.add((i * n + row) as usize) >> (w * 8);
+                    groups[a][r] = word;
+                    chosen |= word;
                 });
             });
-            e4!(j, {
-                let kv = global(
-                    key,
-                    ((g * 8 + step) * n + i * 128 + w * 32 + j as u32 * 8) * 16 + t * 4,
-                );
+        }
+        if !PIPE {
+            for step in 0..8 {
+                let mut qv = [[[0u32; 4]; 2]; H];
                 e2!(a, {
-                    z[a][j] = dot(qv[a][0], qv[a][1], kv, z[a][j]);
+                    e2!(r, {
+                        let slot = (a as u32 * 16 + r as u32 * 8) * 16 + t * 4;
+                        qv[a][r] = lv(qb + 4 * (step * m * 16 + slot));
+                    });
+                });
+                e4!(j, {
+                    let kv = global(
+                        key,
+                        ((g * 8 + step) * n + i * 128 + w * 32 + j as u32 * 8) * 16 + t * 4,
+                    );
+                    e2!(a, {
+                        z[a][j] = dot(qv[a][0], qv[a][1], kv, z[a][j]);
+                    });
+                });
+            }
+        } else if any_group(chosen & 255) {
+            // Each product still advances in K=8 steps. Reading the
+            // four key fragments first exposes independent memory loads.
+            e8!(panel, {
+                let step = panel as u32;
+                let mut keys = [[0u32; 4]; 4];
+                e4!(j, {
+                    keys[j] = global(
+                        key,
+                        ((g * 8 + step) * n + i * 128 + w * 32 + j as u32 * 8) * 16 + t * 4,
+                    );
+                });
+                e2!(a, {
+                    let mut qv = [[0u32; 4]; 2];
+                    e2!(r, {
+                        let slot = (a as u32 * 16 + r as u32 * 8) * 16 + t * 4;
+                        qv[r] = lv(qb + 4 * (step * m * 16 + slot));
+                    });
+                    e4!(j, {
+                        z[a][j] = dot(qv[0], qv[1], keys[j], z[a][j]);
+                    });
                 });
             });
         }
@@ -219,13 +280,17 @@ unsafe fn compute(
             e2!(r, {
                 let record = a as u32 * 2 + r as u32;
                 let row = row0 + record * 8 + u;
-                let bits = *mask.add((i * n + row) as usize) >> (w * 8 + l / 2);
+                let bits = if PIPE {
+                    groups[a][r] >> (l / 2)
+                } else {
+                    *mask.add((i * n + row) as usize) >> (w * 8 + l / 2)
+                };
                 let mut best = f32::NEG_INFINITY;
                 e4!(j, {
                     let ok = bits & (1 << (2 * j)) != 0;
                     let offset = i * 128 + w * 32 + j as u32 * 8 + l * 2;
                     e2!(c, {
-                        let val = if ok && offset + c as u32 <= row {
+                        let val = if ok && ((PIPE && i < row0 / 128) || offset + c as u32 <= row) {
                             z[a][j][2 * r + c] * 0.0625 * core::f32::consts::LOG2_E
                         } else {
                             f32::NEG_INFINITY
@@ -254,15 +319,23 @@ unsafe fn compute(
                 let ratio = if best > old { ex2(old - best) } else { 1.0 };
                 let subtract = if best == f32::NEG_INFINITY { 0.0 } else { best };
                 let mut sum = 0.0f32;
+                let mut probs = [0u32; 4];
                 e4!(j, {
                     let x = ex2(z[a][j][r * 2] - subtract);
                     let y = ex2(z[a][j][r * 2 + 1] - subtract);
                     sum = (sum + x) + y;
-                    st(
-                        sb + ((w * 4 + j as u32) * m * 4 + record * 32 + t) * 4,
-                        pair(x, y),
-                    );
+                    if PIPE {
+                        probs[j] = pair(x, y);
+                    } else {
+                        st(
+                            sb + ((w * 4 + j as u32) * m * 4 + record * 32 + t) * 4,
+                            pair(x, y),
+                        );
+                    }
                 });
+                if PIPE {
+                    store4(sb + (w * m * 4 + record * 32 + t) * 16, probs);
+                }
                 sum += flip::<1>(sum);
                 sum += flip::<2>(sum);
                 if l == 0 {
@@ -285,26 +358,46 @@ unsafe fn compute(
         // Warps now own 64 output channels apiece. Probabilities
         // are rounded to BF16 before multiplying by V.
         let mut term = [[[0.0f32; 4]; 8]; H];
-        for step in 0..4 {
-            let mut p = [[[0u32; 4]; 2]; H];
-            e2!(a, {
-                e2!(r, {
-                    e4!(s, {
-                        p[a][r][s] = ld(sb
-                            + ((step * 4 + s as u32) * m * 4 + (a as u32 * 2 + r as u32) * 32 + t)
-                                * 4);
+        macro_rules! accumulate {
+            ($step:expr) => {{
+                let step: u32 = $step;
+                let mut p = [[[0u32; 4]; 2]; H];
+                e2!(a, {
+                    e2!(r, {
+                        if PIPE {
+                            let row = a as u32 * 2 + r as u32;
+                            p[a][r] = lv(sb + (step * m * 4 + row * 32 + t) * 16);
+                        } else {
+                            e4!(s, {
+                                p[a][r][s] = ld(sb
+                                    + ((step * 4 + s as u32) * m * 4
+                                        + (a as u32 * 2 + r as u32) * 32
+                                        + t)
+                                        * 4);
+                            });
+                        }
                     });
                 });
-            });
-            e8!(j, {
-                let v = global(
-                    value,
-                    (((g * (n / 32) + 4 * i + step) * 256 + w * 64 + j as u32 * 8) * 16) + t * 4,
-                );
-                e2!(a, {
-                    term[a][j] = dot(p[a][0], p[a][1], v, term[a][j]);
+                e8!(j, {
+                    let v = global(
+                        value,
+                        (((g * (n / 32) + 4 * i + step) * 256 + w * 64 + j as u32 * 8) * 16)
+                            + t * 4,
+                    );
+                    e2!(a, {
+                        term[a][j] = dot(p[a][0], p[a][1], v, term[a][j]);
+                    });
                 });
+            }};
+        }
+        if PIPE {
+            e4!(panel, {
+                accumulate!(panel as u32);
             });
+        } else {
+            for step in 0..4 {
+                accumulate!(step);
+            }
         }
         e2!(a, {
             e8!(j, {
