@@ -1,6 +1,6 @@
 # 상위 128개 토큰을 CUDA Rust로 고르면 답변도 빨라질까
 
-[가중치와 점수 측정](gb10-01/draft-index/components.json) · [BF16](gb10-01/draft-index/lossless-plus.json) · [4비트 이내](gb10-01/draft-index/channel4.json) · [집계](gb10-01/draft-index/summary.json) · [실행한 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/de740c11bc48317cdec7edfbb3cec2fe7f1dd458/kernels) · [어휘 크기만 바꾼 450문항](draft-vocab.md)
+[모델 없이 HF CLI로 확인하기](../../docs/hf-shortlist.md) · [가중치와 점수 측정](gb10-01/draft-index/components.json) · [BF16](gb10-01/draft-index/lossless-plus.json) · [4비트 이내](gb10-01/draft-index/channel4.json) · [집계](gb10-01/draft-index/summary.json) · [실행한 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/de740c11bc48317cdec7edfbb3cec2fe7f1dd458/kernels) · [어휘 크기만 바꾼 450문항](draft-vocab.md)
 
 **전체 248,320개 중 128개를 고르는 시간은 절반으로 줄었다.** 그런데 초안의 점수 계산과 마스킹까지 포함하면 411.38 → 379.76μs, 모델 전체에서는 무손실 +0.16%, channel4 +0.41%다. 두 경우 모두 실행 순서를 바꾸자 전체 변화의 부호도 바뀌었다. 기본 실행 방법은 유지하고 선택 사항으로 제공한다.
 
