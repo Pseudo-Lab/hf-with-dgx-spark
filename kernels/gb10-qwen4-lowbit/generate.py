@@ -91,6 +91,24 @@ def residual_plan(model):
     return "classic"
 
 
+def _mtp_thresholds(args):
+    choice = getattr(args, "mtp_thresholds", None)
+    if choice is None:
+        return None
+    if not (
+        args.mtp == "wide"
+        and not args.dflash
+        and type(choice) in (tuple, list)
+        and len(choice) == 2
+        and all(type(n) in (int, float) for n in choice)
+        and 0 <= choice[0] <= choice[1] <= 1
+    ):
+        raise ValueError(
+            "--mtp-thresholds requires adaptive MTP7 and 0 <= keep <= extend <= 1"
+        )
+    return tuple(map(float, choice))
+
+
 def options(api, model, args):
     capable = getattr(model, "_gb10_dense", None) in ("extended", *api.dense.INT8_MODES)
     scheme = residual_plan(model)
@@ -169,6 +187,7 @@ def options(api, model, args):
         not args.dflash or args.mtp or type(bits) is not int or bits not in (4, 8)
     ):
         raise ValueError("Packed proposal layers require DFlash2 and 4 or 8 bits")
+    thresholds = _mtp_thresholds(args)
     rust_shortlist = getattr(args, "rust_shortlist", False)
     if type(rust_shortlist) is not bool or (
         rust_shortlist
@@ -233,6 +252,8 @@ def options(api, model, args):
     draft = None
     module = package("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
+    if thresholds is not None:
+        proposal["thresholds"] = thresholds
     if rust_shortlist:
         proposal["rust_shortlist"] = True
     if ko_prefix is not None:
@@ -820,6 +841,13 @@ def main():
         help="Fixed cache allocation. Above 2048, only supported by the stream decoder.",
     )
     parser.add_argument(
+        "--mtp-thresholds",
+        type=float,
+        nargs=2,
+        metavar=("KEEP", "EXTEND"),
+        help="Adaptive MTP7 cumulative score thresholds, 0 <= KEEP <= EXTEND <= 1. Defaults to 0.45 and 0.75.",
+    )
+    parser.add_argument(
         "--rust-shortlist",
         action="store_true",
         help="Use CUDA Rust single-row W1A8 and unsorted BF16 top-128 indices with adaptive binary MTP. Preserve vocabulary and target verification.",
@@ -1068,6 +1096,7 @@ def main():
         args.screen_bits = 5
     try:
         grouped_conditions(args)
+        _mtp_thresholds(args)
     except ValueError as e:
         parser.error(str(e))
     if args.reuse_suffix and args.mtp != "wide":
@@ -1260,6 +1289,8 @@ def main():
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.mtp_thresholds is not None:
+                    row["mtp_thresholds"] = args.mtp_thresholds
                 if args.rust_shortlist:
                     row["rust_shortlist"] = True
                 if args.draft_ko_prefix is not None:

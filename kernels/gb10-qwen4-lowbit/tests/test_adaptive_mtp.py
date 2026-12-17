@@ -195,3 +195,52 @@ def test_seven_is_not_always_parallel():
         greedy_check.coverage([row], 5, True, mtp_wide=True)
     with pytest.raises(ValueError):
         greedy_check.coverage([row | {"drafted": [[6, 6, 2]]}], 7, True, mtp_wide=True)
+
+
+@pytest.mark.parametrize("depth,adaptive", [(5, True), (2, False)])
+def test_thresholds_depth(kernel, depth, adaptive):
+    with pytest.raises(ValueError, match="thresholds"):
+        kernel.load_mtp(
+            "unused", depth=depth, adaptive=adaptive, thresholds=(0.33, 0.6)
+        )
+
+
+def test_override_limits(kernel):
+    cuts = [0.33, 0.6]
+    result = kernel.draft._thresholds(cuts, 7, True)
+    cuts[0] = 0.0
+    assert result == (0.33, 0.6)
+    limit = kernel.draft._decide
+    for n in range(1, 8):
+        assert limit(0.33, n, 7, *result) == n
+        assert limit(0.329999, n, 7, *result) == max(1, n - 1)
+        assert limit(0.599999, n, 7, *result) == n
+        assert limit(0.6, n, 7, *result) == (None if n < 7 else 7)
+        assert limit(1.0, n, n, *result) == n
+        for v in (float("nan"), -1.0, float("inf"), 1.00001):
+            assert limit(v, n, 7, *result) == max(1, n - 1)
+
+
+@pytest.mark.parametrize(
+    "choice,room,expected",
+    [
+        (None, 22, (1, 1)),
+        ((0.33, 0.6), 22, (2, 2)),
+        ((0.33, 0.6), 2, (1, 1)),
+        ((0.0, 0.0), 22, (7, 7)),
+        ((0.8, 0.9), 18, (1, 1)),
+    ],
+)
+def test_cutoff_preserves_tail(kernel, choice, room, expected):
+    scores = iter([0.7] * 7)
+    stub = SimpleNamespace(
+        depth=7,
+        thresholds=choice,
+        predict=lambda _: torch.tensor(next(scores)),
+        last=torch.tensor([[991]]),
+        guesses=torch.empty((15, 1), dtype=torch.long),
+    )
+    ids, steps = kernel.draft.Adaptive.propose(stub, 4, room)
+    assert (ids.size(0), steps) == expected
+    assert ids.tolist() == [[991]] * expected[0]
+    assert stub.copied == 0

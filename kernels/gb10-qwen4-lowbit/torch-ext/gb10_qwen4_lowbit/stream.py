@@ -275,6 +275,14 @@ class Stream(Decoder):
                 type(draft) is not Proposal
                 or type(draft.depth) is not int
                 or type(draft.adaptive) is not bool
+                or type(draft.rust_shortlist) is not bool
+                or (
+                    draft.rust_shortlist and (draft.kind != "mtp" or not draft.adaptive)
+                )
+                or (
+                    draft.thresholds is not None
+                    and (draft.kind != "mtp" or not draft.adaptive or draft.depth != 7)
+                )
                 or type(draft.wide_suffix) is not bool
                 or type(draft.octet_suffix) is not bool
                 or (draft.octet_suffix and not draft.quad_suffix)
