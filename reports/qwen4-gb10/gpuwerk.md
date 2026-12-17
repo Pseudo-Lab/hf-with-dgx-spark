@@ -1,6 +1,6 @@
 # GB10에서 요청을 같이 처리할 때 초안의 효과
 
-[같은 장비에서 직접 측정한 단일 요청](matchup.md) · [GSQ-RCO 파일의 실제 크기](gsq.md) · [TensorFold 공개 기록](context.md) · [저장한 수치](gb10-01/gpuwerk/observations.json) · [계산 결과](gb10-01/gpuwerk/summary.json)
+[같은 장비에서 직접 측정한 단일 요청](matchup.md) · [GSQ-RCO 파일의 실제 크기](gsq.md) · [SparkModelBench가 공개한 1·2·4·8개 요청의 처리량](spark-panel.md) · [TensorFold 공개 기록](context.md) · [저장한 수치](gb10-01/gpuwerk/observations.json) · [계산 결과](gb10-01/gpuwerk/summary.json)
 
 **한 요청에서 빨라진 설정도 16개를 동시에 처리할 때는 느려질 수 있다.** 예를 들어 12월 6일의 Q4_K_M은 MTP를 켜면 첫 토큰부터 응답이 끝날 때까지의 처리량이 한 요청에서 53.82 → 62.60토큰/초로 늘었고, 동시 16개에서 218.18 → 199.46토큰/초로 줄었다. 같은 날의 FP8은 동시 32개에서 207.23 → 261.82토큰/초로 늘었다. 가중치와 서버를 고정하고 요청 수를 바꿔 봐야 한다.
 

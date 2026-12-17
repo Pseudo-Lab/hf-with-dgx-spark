@@ -1,6 +1,6 @@
 # Qwen 4의 출력 게이트와 RMSNorm을 합치면 얼마나 빨라질까?
 
-> [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
+> [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md) · [DGX Spark에서 공개한 Qwen 4 서버의 처리량과 품질 75건](spark-panel.md)
 >
 > [같은 공개 질문에서 Channel4 106.61 → 109.73토큰/초, Hibana fast W3 164.32토큰/초](draft-public.md)
 >
