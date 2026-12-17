@@ -26,6 +26,14 @@
 
 [Hugging Face FLA v3와 게이트 비교](reports/qwen4-gb10/hf-fla.md) · [체크포인트 없이 반올림 차이 재현](docs/hf-fla.md)
 
+| 먼저 줄이고 싶은 비용 | DGX Spark 한 대에서 확인한 변화 | 선택할 때 주의할 점 |
+| --- | --- | --- |
+| [BF16 모델 시작 시간](reports/qwen4-gb10/lossless-import.md) | CUDA Rust 압축으로 가중치 읽기와 준비가 57.13 → 52.26초 | 첫 토큰을 생성하기 전까지의 준비 시간 |
+| [3만 토큰 입력의 첫 응답 지연](reports/qwen4-gb10/sparse-values.md) | 빈 구간의 계산을 건너뛰어 BF16 +1.18%, Channel4 +1.36% | [HF CLI로 재현한 합성 입력](reports/qwen4-gb10/sparse-values.md#모델-가중치-없이-hugging-face-cli로-확인하기)과 실제 문서에서는 효과가 다름 |
+| [450개 요청의 전체 완료 시간](reports/qwen4-gb10/blend-queue.md#디코딩-슬롯을-기다리는-동안-입력을-먼저-계산하면-어떻게-될까) | Channel4에서 8건을 미리 준비하면 229.26 → 238.89토큰/초 | BF16과 출력이 달라질 수 있음. 첫 토큰과 다음 토큰 사이의 대기도 확인 |
+
+[공개 GB10 결과와 비교하기](reports/qwen4-gb10/gpuwerk.md)에서 첫 토큰 포함 여부와 동시 요청 수, 실제 생성 토큰 수를 확인할 수 있습니다.
+
 ### 원본 출력을 유지하며 생성하기
 
 [전체 모델 결과](reports/qwen4-gb10/stream.md) · [커널 실행](kernels/gb10-qwen4-lowbit/README.md) · [검증 재현](kernels/gb10-qwen4-lowbit/STREAM.md) · [연산 56조건](reports/qwen4-gb10/operators.md) · [측정표](reports/qwen4-gb10/gb10-01/accelerated/summary.csv)
