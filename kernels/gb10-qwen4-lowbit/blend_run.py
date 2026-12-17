@@ -22,7 +22,7 @@ import study
 import wiki_trace
 
 
-def scores(api, reader, i, a, b, slab):
+def scores(api, reader, i, a, b, slab, *, channels=False):
     gain = a.mlp_hyper_connection.hc_norm.weight
     prior = api.canonical.moments.incoming(gain)
     w3, p4 = a.mlp.experts, b.mlp.experts
@@ -46,6 +46,10 @@ def scores(api, reader, i, a, b, slab):
 
     up = matrices("gate_up_proj", w3.up, p4.up)
     down = matrices("down_proj", w3.down, p4.down)
+    if channels:
+        row["channels"] = [
+            [plan.row_score(group[0], x) for x in group[1:]] for group in (up, down)
+        ]
     losses = []
     for offset in range(0, 256, 8):
         sl = slice(offset, offset + 8)
@@ -56,7 +60,7 @@ def scores(api, reader, i, a, b, slab):
     return row
 
 
-def select(api, root, private, hashes):
+def select(api, root, private, hashes, *, channels=False):
     """No examples, labels or activation traces enter the selection."""
     paths = [private / (k + ".safetensors") for k in ("ring-mid", "microscale")]
     for path, expected in zip(paths, hashes, strict=True):
@@ -68,11 +72,13 @@ def select(api, root, private, hashes):
     for i, (a, b) in enumerate(
         zip(*(m.model.language_model.layers for m in models), strict=True)
     ):
-        rows.append(scores(api, reader, i, a, b, slab))
+        rows.append(scores(api, reader, i, a, b, slab, channels=channels))
         if (i + 1) % 5 == 0:
             print(i + 1, "layers", flush=True)
     costs = [[sum(v) for v in zip(*item["scores"], strict=True)] for item in rows]
     policies = plan.plans(costs)
+    if channels:
+        policies.update(plan.channel_plans(rows))
     for p, stats in policies.items():
         print(p, stats["model_bpw"], stats["mask"], flush=True)
     return {"rows": rows, "plans": policies, "scale": plan.SCALE, "limit": plan.LIMIT}
@@ -137,6 +143,10 @@ def run(a):
     ev.check(
         (a.mode == "weights") == (a.profile is None), "Use a profile only after fitting"
     )
+    ev.check(
+        not a.channels or a.mode == "weights",
+        "Use --channels only when scoring weights",
+    )
     a.folder = a.out if a.profile is None else a.out / a.profile
     dst = a.folder / (a.mode + ".json")
     ev.check(not dst.exists(), "Use a fresh result path")
@@ -152,7 +162,13 @@ def run(a):
     if a.mode == "weights":
         left, right = refs["w3"], refs["p4"]
         chosen, data["seconds"] = audit.clock(
-            lambda: select(api, a.root, a.private, (left["cache"], right["cache"]))
+            lambda: select(
+                api,
+                a.root,
+                a.private,
+                (left["cache"], right["cache"]),
+                channels=a.channels,
+            )
         )
         data.update(
             chosen,
@@ -192,6 +208,7 @@ if __name__ == "__main__":
     for n in ("root", "private", "out"):
         parser.add_argument(n, type=Path)
     parser.add_argument("mode", choices=("weights", "target", "classic", "answers"))
-    parser.add_argument("profile", choices=check.PROFILES, nargs="?")
+    parser.add_argument("profile", choices=(*check.PROFILES, "channel4"), nargs="?")
     parser.add_argument("--inputs", type=Path, default=check.OUT.parent)
+    parser.add_argument("--channels", action="store_true")
     run(parser.parse_args())

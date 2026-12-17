@@ -104,3 +104,153 @@ def plans(scores):
         }
         for name, mask in (("blend4", joint), ("spread4", fixed))
     }
+
+
+# Aggregate losses at 1e-8 resolution. Keep the largest 1/128 per expert
+# and projection for the objective, weighted by values per row.
+COSINE_SCALE = 10**8
+TAIL = 128
+CUTS = (2_000_000, 1_000_000, 500_000)
+SUM_FIELDS = (
+    "rows",
+    "zero_source",
+    "zero_target",
+    "total",
+    "tail",
+    "loss",
+    "below98",
+    "below99",
+    "below995",
+)
+
+
+def direction_loss(original, decoded):
+    """Quantized angular discrepancy, with a specified zero-vector convention."""
+    import torch
+
+    if (
+        original.shape != decoded.shape
+        or original.ndim != 3
+        or original.device != decoded.device
+    ):
+        raise ValueError("Expected paired expert output rows")
+    ref = original.double()
+    got = decoded.double()
+    norm_x = (ref * ref).sum(-1)
+    norm_y = (got * got).sum(-1)
+    dot = (ref * got).sum(-1)
+    denom = (norm_x * norm_y).sqrt()
+    cos = torch.where(denom == 0, (norm_x == norm_y).double(), dot / denom)
+    values = ((1 - cos).clamp(0, 2) * COSINE_SCALE).round().long()
+    return values, norm_x == 0, norm_y == 0
+
+
+def row_score(original, decoded):
+    """One GPU reduction per slab, each row an independent output channel."""
+    import torch
+
+    if (
+        original.ndim != 3
+        or original.size(1) % TAIL
+        or not original.size(1)
+        or not len(original)
+    ):
+        raise ValueError("Need equal 1/128 tails")
+    parts = []
+    for i in range(0, len(original), 8):
+        d, x, y = direction_loss(original[i : i + 8], decoded[i : i + 8])
+        tail = d.topk(d.shape[1] // TAIL, dim=1, sorted=False).values
+        parts.append(
+            torch.stack(
+                (
+                    x.sum(),
+                    y.sum(),
+                    d.sum(),
+                    tail.sum(),
+                    *((d > t).sum() for t in CUTS),
+                    d.max(),
+                )
+            )
+        )
+    totals = torch.stack(parts)
+    a, b, t, z, h, j, k, m = torch.cat(
+        [totals[:, :-1].sum(0), totals[:, -1].amax().view(1)]
+    ).tolist()
+    return {
+        "rows": original.shape[0] * original.shape[1],
+        "zero_source": a,
+        "zero_target": b,
+        "total": t,
+        "tail": z,
+        "loss": z * original.size(2),
+        "below98": h,
+        "below99": j,
+        "below995": k,
+        "worst": m,
+    }
+
+
+def validate_rows(r, side):
+    n = 256 * (1024, 2048)[side]
+    width = (2048, 512)[side]
+    if (
+        set(r) != {*SUM_FIELDS, "worst"}
+        or not all(type(x) is int and x >= 0 for x in r.values())
+        or r["rows"] != n
+        or max(r["zero_source"], r["zero_target"]) > n
+        or not 0 <= r["below98"] <= r["below99"] <= r["below995"] <= n
+        or not r["worst"] <= 2 * COSINE_SCALE
+        or not r["worst"] <= r["tail"] <= r["total"] <= r["tail"] * TAIL
+        or r["tail"] > n // TAIL * r["worst"]
+        or r["tail"] * width != r["loss"]
+    ):
+        raise ValueError("Inconsistent output-channel losses")
+    for k, t in zip(("below98", "below99", "below995"), CUTS, strict=True):
+        if (
+            bool(r[k]) != (r["worst"] > t)
+            or r[k] * (t + 1) > r["total"]
+            or r["total"] > r[k] * r["worst"] + (n - r[k]) * t
+        ):
+            raise ValueError("Inconsistent channel counts")
+
+
+def channel_summary(rows, mask):
+    seq = [
+        entry["channels"][s][b - 3]
+        for entry, pair in zip(rows, widths(mask), strict=True)
+        for s, b in enumerate(pair)
+    ]
+    totals = {name: sum(x[name] for x in seq) for name in SUM_FIELDS}
+    worst = max(x["worst"] for x in seq)
+    n = totals["rows"]
+    return dict(
+        **totals,
+        worst=worst,
+        mean_cosine=1 - totals["total"] / (n * COSINE_SCALE),
+        minimum_cosine=1 - worst / COSINE_SCALE,
+        tail_cosine=1 - totals["loss"] * TAIL / (budgets.EXPERTS * COSINE_SCALE),
+    )
+
+
+def channel_plans(rows):
+    scores = []
+    for row in rows:
+        pairs = row["channels"]
+        if len(pairs) != 2 or any(len(p) != 2 for p in pairs):
+            raise ValueError("Missing W3/P4 channel pair")
+        for side, pair in enumerate(pairs):
+            for r in pair:
+                validate_rows(r, side)
+            if pair[0]["zero_source"] != pair[1]["zero_source"]:
+                raise ValueError("Different zero norm source count")
+        scores.append(
+            [pairs[0][i // 2]["loss"] + pairs[1][i % 2]["loss"] for i in range(4)]
+        )
+    mask = select(scores)
+    return {
+        "channel4": {
+            "mask": mask,
+            "distortion": sum(x[i] for x, i in zip(scores, mask, strict=True)),
+            **footprint(mask),
+        }
+    }
