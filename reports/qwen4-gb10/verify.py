@@ -236,6 +236,8 @@ CHECKS = (
     (LOWBIT, "delta_check.py", "--git"),
     (LOWBIT, "lookup_check.py", "--git", "--expanded"),
     (LOWBIT, "lookup_report.py", None),
+    (LOWBIT, "w3_check.py", "--git"),
+    (LOWBIT, "h16_answers_check.py", "--git", "ring-mid", "--rust-w3"),
 )
 
 

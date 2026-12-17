@@ -231,6 +231,16 @@ python -BES block_check.py "$RUN/draft-blocks" --records "$raw" \
 
 32,768칸을 예약하고 여러 토큰을 검증한다면 [그룹 선택기의 반올림 수정](../../reports/qwen4-gb10/index-order.md)을 포함한 어텐션 패키지를 함께 빌드하세요. 유효 길이가 2,052인 입력에서도 마지막 그룹이 바뀔 수 있습니다.
 
+### 같은 W3 가중치로 전문가 커널 바꾸기
+
+[프리필과 디코딩을 포함한 450문항 비교](../../reports/qwen4-gb10/w3-mma.md)에서 기존 Triton 경로가 더 빨랐습니다. 아래의 `--rust-w3`을 빼면 같은 W3 파일로 기존 경로를 실행합니다. 두 경로는 [양자화한 가중치](../../reports/qwen4-gb10/parity-model.md)를 기준으로 대조했습니다.
+
+```bash
+python -Bu generate.py "$CKPT" --cached "$PRIVATE/ring-mid.safetensors" \
+    --rust-w3 --mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill \
+    --capacity 2048 --max-new-tokens 128 --jsonl "무지개는 왜 생기나요?"
+```
+
 ## 어떤 계산이 바뀌나
 
 | 코드 | 적용 조건과 작업 |
