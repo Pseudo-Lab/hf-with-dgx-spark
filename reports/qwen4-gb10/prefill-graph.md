@@ -1,6 +1,6 @@
 # 첫 토큰을 앞당기려면 같은 길이의 입력이 몇 개 필요할까
 
-[길이별 측정](gb10-01/prefill-graph/widths.csv) · [실제 32토큰 답변](gb10-01/prefill-graph/generate.csv) · [구현](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/prefill_graph.py) · [검사기](../../kernels/gb10-qwen4-lowbit/prefill_graph_check.py)
+[수정한 장문에서 전문가 행 재사용](expert-rows.md) · [길이별 측정](gb10-01/prefill-graph/widths.csv) · [실제 32토큰 답변](gb10-01/prefill-graph/generate.csv) · [구현](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/prefill_graph.py) · [검사기](../../kernels/gb10-qwen4-lowbit/prefill_graph_check.py)
 
 **이미 실행 중인 Qwen4-35B-A3B에서 49토큰 질문의 첫 토큰 대기가 무손실 경로에서 145.58 → 129.65ms, W3에서 89.47 → 78.68ms로 줄었다.** 첫 실행 전에 입력 길이별로 CUDA Graph를 준비해야 한다. 49토큰은 이 비용을 입력 처리 시간으로 회수하려면 각각 약 60회와 63회가 필요했다. 긴 입력이나 길이가 제각각인 요청에는 기본 설정을 권한다.
 
