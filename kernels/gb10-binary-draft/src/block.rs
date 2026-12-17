@@ -9,7 +9,7 @@ use core::arch::{asm, nvptx::*};
 // This specialization never accesses the null offset pointer.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn act128(x: *const u16, q: *mut u8, step: *mut f32) {
-    quantize::<128, false>(x, q, step, core::ptr::null_mut())
+    quantize::<128, false, false>(x, q, step, core::ptr::null_mut())
 }
 
 #[inline(always)]

@@ -73,13 +73,20 @@ def test_adaptive_binary_only(kernel, tmp_path, kwargs):
         kernel.load_mtp(tmp_path, **kwargs)
 
 
-def test_remap_before_ranking(kernel, monkeypatch):
+@pytest.mark.parametrize("single", [False, True])
+def test_remap_before_ranking(kernel, monkeypatch, single):
+    calls = []
+
     class Search(torch.nn.Module):
-        def __init__(self, weight, *, group):
+        def __init__(self, weight, *, group, single_row=False):
             super().__init__()
-            assert group == 256
+            assert group == 256 and single_row is single
             self.register_buffer("packed", weight)
             self.nbytes = weight.nbytes
+
+        def select128(self, scores):
+            calls.append(scores.shape)
+            return scores.topk(128, dim=-1, sorted=False).indices
 
         def project(self, z):
             return self.packed[:, 0].view(1, -1).expand(z.shape[0], -1)
@@ -88,7 +95,7 @@ def test_remap_before_ranking(kernel, monkeypatch):
     matrix = torch.arange(480).view(-1, 1)
     with torch.inference_mode():
         head = kernel.draft._CompactDraft(
-            matrix, rows, "cpu", SimpleNamespace(BinaryDraft=Search)
+            matrix, rows, "cpu", SimpleNamespace(BinaryDraft=Search), single_row=single
         )
         assert not head.training and not head.search.training
         assert head.nbytes == rows.nbytes * 2
@@ -96,6 +103,7 @@ def test_remap_before_ranking(kernel, monkeypatch):
         target = object()
         fake = SimpleNamespace(
             head=head,
+            rust_shortlist=single,
             runner=SimpleNamespace(
                 model=SimpleNamespace(lm_head=SimpleNamespace(packed=target))
             ),
@@ -111,6 +119,7 @@ def test_remap_before_ranking(kernel, monkeypatch):
         z = torch.zeros((2, 1))
         result = kernel.draft.Adaptive.select(fake, z, head.project(z))
         assert result.tolist() == [[120], [288]]
+        assert calls == ([(2, 160)] if single else [])
         assert fake.probability.shape == (2, 1)
         assert torch.all((fake.probability > 0) & (fake.probability <= 1))
         # The two original IDs exceed the compact score array's width.

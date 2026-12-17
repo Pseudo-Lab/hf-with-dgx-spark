@@ -14,7 +14,8 @@ def test_describe_api():
     entry = exports["prepare_binary_draft"]
     assert "proposals only" in entry["doc"]
     args = entry["signature"]["parameters"]
-    assert [arg["name"] for arg in args] == ["weight", "group"]
+    assert [arg["name"] for arg in args] == ["weight", "group", "single_row"]
+    assert args[2]["kind"] == "KEYWORD_ONLY" and args[2]["default"] == "False"
     assert args[1]["kind"] == "KEYWORD_ONLY" and args[1]["default"] == "256"
 
 
