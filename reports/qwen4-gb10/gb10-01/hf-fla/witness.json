@@ -1,0 +1,88 @@
+{
+  "gpu": "NVIDIA GB10",
+  "kernels": "0.19.1",
+  "pin": {
+    "einops": {
+      "files": 19,
+      "id": "kernels-community/einops",
+      "major": 1,
+      "metadata": "1dff41415c51d153b103d5f8889be152dff0817eaf2b8463e851b55799a7ea95",
+      "revision": "bd3d771e5db40a9f478b21f4b2ac32a738796869"
+    },
+    "fla": {
+      "files": 333,
+      "id": "kernels-community/fla",
+      "major": 3,
+      "metadata": "5fefd60b2374a2fd66fee4b9d13bd32e1ba705b3961ec2442169bd48226aced1",
+      "revision": "8ece54e6ffeceb91ce2d1ceaaa007033c10562ae"
+    }
+  },
+  "results": [
+    {
+      "both": [
+        15952,
+        16080
+      ],
+      "fla": [
+        15951,
+        16079
+      ],
+      "krew": [
+        15952,
+        16080
+      ],
+      "late": [
+        15951,
+        16079
+      ],
+      "norm_only": [
+        15952,
+        16080
+      ],
+      "transformers": [
+        15952,
+        16080
+      ],
+      "weight_only": [
+        15951,
+        16079
+      ]
+    },
+    {
+      "both": [
+        16000,
+        16128
+      ],
+      "fla": [
+        15999,
+        16127
+      ],
+      "krew": [
+        16000,
+        16128
+      ],
+      "late": [
+        15999,
+        16127
+      ],
+      "norm_only": [
+        15999,
+        16127
+      ],
+      "transformers": [
+        16000,
+        16128
+      ],
+      "weight_only": [
+        16000,
+        16128
+      ]
+    }
+  ],
+  "sources": {
+    "fla_package.py": "4b0b6bce294afa2e5c02723787c4583df0b3240bb1dcf3eeccc274fbdca9f7a5",
+    "fla_witness.py": "109756a94c3fab52a0cff6c85b7a8c0bad066ab6c8f37487f2b02e6ceda1e91f"
+  },
+  "torch": "2.14.1+cu130",
+  "transformers": "5.27.1"
+}

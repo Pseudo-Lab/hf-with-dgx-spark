@@ -1,6 +1,6 @@
 # Qwen 4 게이트의 작은 수치 차이가 정답까지 바꿀까
 
-[비교 계획](gate-quality-plan.md) · [첫 차이와 원인](reduction-order.md) · [전용 게이트](../../docs/hf-community-rs.md) · [실험 코드](../../experiments/krew-oxide-gated/community_quality.py) · [기록 검사기](../../experiments/krew-oxide-gated/quality_audit.py) · [집계 JSON](gb10-01/community-rs/quality.json)
+[FLA v3와 같은 450문항 재비교](hf-fla.md) · [비교 계획](gate-quality-plan.md) · [첫 차이와 원인](reduction-order.md) · [전용 게이트](../../docs/hf-community-rs.md) · [실험 코드](../../experiments/krew-oxide-gated/community_quality.py) · [기록 검사기](../../experiments/krew-oxide-gated/quality_audit.py) · [집계 JSON](gb10-01/community-rs/quality.json)
 
 **일반 RMSNorm에 시그모이드를 곱한 경로는 232문항에서 생성 토큰열이 달라졌고, 그중 33문항에서 정오가 바뀌었다.** 합산과 반올림 순서를 맞춘 전용 CUDA Rust 게이트를 쓰면 450문항의 생성 토큰열과 로짓이 모두 원본과 일치했다.
 

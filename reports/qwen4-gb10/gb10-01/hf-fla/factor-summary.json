@@ -1,0 +1,304 @@
+{
+  "code": {
+    "cases": [
+      {
+        "mask": 0,
+        "reference": [],
+        "vs_fla": 0,
+        "vs_torch": 41036112
+      },
+      {
+        "mask": 1,
+        "reference": [
+          "norm_cast"
+        ],
+        "vs_fla": 31211258,
+        "vs_torch": 29546155
+      },
+      {
+        "mask": 2,
+        "reference": [
+          "weight_cast"
+        ],
+        "vs_fla": 31120513,
+        "vs_torch": 26295048
+      },
+      {
+        "mask": 3,
+        "reference": [
+          "norm_cast",
+          "weight_cast"
+        ],
+        "vs_fla": 41036108,
+        "vs_torch": 685
+      },
+      {
+        "mask": 4,
+        "reference": [
+          "reference_rstd"
+        ],
+        "vs_fla": 767,
+        "vs_torch": 41036095
+      },
+      {
+        "mask": 5,
+        "reference": [
+          "norm_cast",
+          "reference_rstd"
+        ],
+        "vs_fla": 31211279,
+        "vs_torch": 29545703
+      },
+      {
+        "mask": 6,
+        "reference": [
+          "weight_cast",
+          "reference_rstd"
+        ],
+        "vs_fla": 31120497,
+        "vs_torch": 26294949
+      },
+      {
+        "mask": 7,
+        "reference": [
+          "norm_cast",
+          "weight_cast",
+          "reference_rstd"
+        ],
+        "vs_fla": 41036120,
+        "vs_torch": 18
+      },
+      {
+        "mask": 8,
+        "reference": [
+          "reference_sigmoid"
+        ],
+        "vs_fla": 856,
+        "vs_torch": 41036100
+      },
+      {
+        "mask": 9,
+        "reference": [
+          "norm_cast",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 31211194,
+        "vs_torch": 29546253
+      },
+      {
+        "mask": 10,
+        "reference": [
+          "weight_cast",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 31120509,
+        "vs_torch": 26295038
+      },
+      {
+        "mask": 11,
+        "reference": [
+          "norm_cast",
+          "weight_cast",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 41036100,
+        "vs_torch": 667
+      },
+      {
+        "mask": 12,
+        "reference": [
+          "reference_rstd",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 1438,
+        "vs_torch": 41036068
+      },
+      {
+        "mask": 13,
+        "reference": [
+          "norm_cast",
+          "reference_rstd",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 31211215,
+        "vs_torch": 29545801
+      },
+      {
+        "mask": 14,
+        "reference": [
+          "weight_cast",
+          "reference_rstd",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 31120493,
+        "vs_torch": 26294939
+      },
+      {
+        "mask": 15,
+        "reference": [
+          "norm_cast",
+          "weight_cast",
+          "reference_rstd",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 41036112,
+        "vs_torch": 0
+      }
+    ],
+    "elements": 119685120,
+    "fla_vs_torch": 41036112,
+    "rstd_rows": 424044,
+    "sigmoid_values": 43614458
+  },
+  "short": {
+    "cases": [
+      {
+        "mask": 0,
+        "reference": [],
+        "vs_fla": 0,
+        "vs_torch": 7419255
+      },
+      {
+        "mask": 1,
+        "reference": [
+          "norm_cast"
+        ],
+        "vs_fla": 5646582,
+        "vs_torch": 5337446
+      },
+      {
+        "mask": 2,
+        "reference": [
+          "weight_cast"
+        ],
+        "vs_fla": 5622303,
+        "vs_torch": 4753797
+      },
+      {
+        "mask": 3,
+        "reference": [
+          "norm_cast",
+          "weight_cast"
+        ],
+        "vs_fla": 7419274,
+        "vs_torch": 124
+      },
+      {
+        "mask": 4,
+        "reference": [
+          "reference_rstd"
+        ],
+        "vs_fla": 127,
+        "vs_torch": 7419250
+      },
+      {
+        "mask": 5,
+        "reference": [
+          "norm_cast",
+          "reference_rstd"
+        ],
+        "vs_fla": 5646565,
+        "vs_torch": 5337352
+      },
+      {
+        "mask": 6,
+        "reference": [
+          "weight_cast",
+          "reference_rstd"
+        ],
+        "vs_fla": 5622307,
+        "vs_torch": 4753792
+      },
+      {
+        "mask": 7,
+        "reference": [
+          "norm_cast",
+          "weight_cast",
+          "reference_rstd"
+        ],
+        "vs_fla": 7419251,
+        "vs_torch": 4
+      },
+      {
+        "mask": 8,
+        "reference": [
+          "reference_sigmoid"
+        ],
+        "vs_fla": 141,
+        "vs_torch": 7419272
+      },
+      {
+        "mask": 9,
+        "reference": [
+          "norm_cast",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 5646576,
+        "vs_torch": 5337462
+      },
+      {
+        "mask": 10,
+        "reference": [
+          "weight_cast",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 5622306,
+        "vs_torch": 4753794
+      },
+      {
+        "mask": 11,
+        "reference": [
+          "norm_cast",
+          "weight_cast",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 7419278,
+        "vs_torch": 120
+      },
+      {
+        "mask": 12,
+        "reference": [
+          "reference_rstd",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 246,
+        "vs_torch": 7419264
+      },
+      {
+        "mask": 13,
+        "reference": [
+          "norm_cast",
+          "reference_rstd",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 5646559,
+        "vs_torch": 5337368
+      },
+      {
+        "mask": 14,
+        "reference": [
+          "weight_cast",
+          "reference_rstd",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 5622310,
+        "vs_torch": 4753789
+      },
+      {
+        "mask": 15,
+        "reference": [
+          "norm_cast",
+          "weight_cast",
+          "reference_rstd",
+          "reference_sigmoid"
+        ],
+        "vs_fla": 7419255,
+        "vs_torch": 0
+      }
+    ],
+    "elements": 21626880,
+    "fla_vs_torch": 7419255,
+    "rstd_rows": 77147,
+    "sigmoid_values": 8015531
+  }
+}
