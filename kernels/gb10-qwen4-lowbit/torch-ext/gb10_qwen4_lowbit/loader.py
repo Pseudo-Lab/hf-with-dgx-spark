@@ -83,6 +83,29 @@ class _Shards:
             return w
 
 
+@torch.no_grad()
+def load_microscale(root):
+    """Quantize all 80 expert matrices with a 128-bit payload per 32 weights.
+
+    Use W3 signed trellis PLE and hybrid dense projections, as for ring-mid.
+    The original BF16 model and this quantized target have distinct outputs.
+    """
+    return _load(
+        root,
+        bits=4,
+        ple_bits=3,
+        dense="hybrid",
+        compact=True,
+        group=128,
+        weighted=True,
+        trellis=True,
+        signed_scales=True,
+        cyclic=True,
+        closed_search=True,
+        micro=True,
+    )
+
+
 def load_lossless(root, *, dense="all"):
     """Preserve every BF16 bit. Compact experts, PLE and selected projections."""
     return _load(root, bits=12, ple_bits=12, group=128, dense=dense, exact=True)
@@ -170,6 +193,7 @@ def _load(
     polish=False,
     fit_pairs=False,
     h16_mask=None,
+    micro=False,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -237,7 +261,11 @@ def _load(
         from . import trellis as tc
 
         tc.qualify_table(device, ple_bits)
-    for b in sorted({width for pair in plan for width in pair}):
+    if micro:
+        from . import microscale
+
+        microscale.qualify(device)
+    for b in sorted({width for pair in plan for width in pair} if not micro else set()):
         qualify(
             device,
             b,
@@ -270,12 +298,16 @@ def _load(
     linear.install(model, dense, linear.prepare(model, dense, device, exact=exact))
     for i, pair in enumerate(plan):
         matrices = []
-        if weighted:
+        if weighted and not micro:
             incoming = moments.incoming(layers[i].mlp_hyper_connection.hc_norm.weight)
         prior = None
         for key, shape, b in zip(("gate_up_proj", "down_proj"), PROJECTIONS, pair):
             name = f"{PREFIX}{i}.mlp.experts.{key}"
             w = reader.tensor(name, shape, torch.bfloat16).clone().to(device)
+            if micro:
+                matrices.append(microscale.pack(w))
+                del w
+                continue
             if weighted and key == "gate_up_proj":
                 prior = incoming
                 hidden = moments.hidden(w, incoming)

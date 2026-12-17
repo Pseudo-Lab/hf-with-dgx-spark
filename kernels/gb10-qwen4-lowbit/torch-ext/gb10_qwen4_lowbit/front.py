@@ -167,6 +167,10 @@ def _functions(context, index):
             "w3_up",
             "w3_down",
             "w3_restore",
+            "p4_up",
+            "p4_down",
+            "p4_encode",
+            "p4_restore",
             *(
                 f"recover{b}{flag}_{part}"
                 for b in (2, 3)

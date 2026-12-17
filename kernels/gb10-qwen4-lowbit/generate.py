@@ -38,8 +38,11 @@ def prepare(api, a):
         return api.load_cache(a.root, a.cached)
     if a.profile == "lossless-plus":
         return api.load_lossless(a.root, dense="extended")
-    options, _ = layout(a.profile, a.records)
-    model = api.load_quantized(a.root, **options)
+    if a.profile == "microscale":
+        model = api.load_microscale(a.root)
+    else:
+        options, _ = layout(a.profile, a.records)
+        model = api.load_quantized(a.root, **options)
     if a.save_cache:
         api.save_cache(model, a.save_cache)
     return model
@@ -572,7 +575,9 @@ def main():
         help="Zero or more prompts. Default reads one prompt from stdin.",
     )
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--profile", choices=["lossless-plus", *MIXED, *UNIFORM])
+    group.add_argument(
+        "--profile", choices=["lossless-plus", "microscale", *MIXED, *UNIFORM]
+    )
     group.add_argument(
         "--cached", type=Path, help="Load a trusted private cache of a lossy model"
     )

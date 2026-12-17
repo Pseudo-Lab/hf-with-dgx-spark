@@ -763,6 +763,23 @@ def ple_cases(low, context, index):
 
 
 @torch.inference_mode()
+def microscale_cases(low):
+    """Full-warp votes, shared LUT, inactive jobs and scale encoding."""
+    mod = low.microscale
+    ids = torch.tensor([0, 0, 1, -1, 0, 1 << 32, 0, 0], dtype=torch.int64).cuda()
+    rows = torch.full((8, 9), -1, dtype=torch.int32, device="cpu")
+    rows[3] = torch.tensor([0, *range(8)], dtype=torch.int32)
+    rows = rows.cuda()
+    for m, k in ((1024, 2048), (2048, 512)):
+        w = mod.pack(tensor(1, m, k))
+        mod.audit_weights(w)
+        w.fragment_words = True
+        x = tensor(1 if k == 2048 else 8, k)
+        mod.project(x, w, ids)
+        mod.project(x, w, ids, rows)
+
+
+@torch.inference_mode()
 def w3_cases(low, bits):
     """Exercise cooperative table fills, inactive jobs and pre-MMA restore."""
     w3 = importlib.import_module(low.__name__ + ".w3")
@@ -823,6 +840,8 @@ def main():
     print("W2 complete", flush=True)
     w3_cases(low, 3)
     print("W3 complete", flush=True)
+    microscale_cases(low)
+    print("microscale complete", flush=True)
     print("ring complete", flush=True)
     if not args.quick:
         cyclic_cases(low)

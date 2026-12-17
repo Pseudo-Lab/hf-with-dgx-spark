@@ -20,6 +20,21 @@ TRELLIS = "gb10-qwen4-lowbit-trellis-v1"
 CYCLIC = "gb10-qwen4-lowbit-tailbit-v1"
 PARITY = "gb10-qwen4-lowbit-parity-v1"
 PARTIAL = "gb10-qwen4-lowbit-partial-v1"
+MICRO = "gb10-qwen4-lowbit-microscale-v1"
+
+
+def _check_micro(spec, plan):
+    if not (
+        all(tuple(pair) == (4, 4) for pair in plan)
+        and type(spec.get("group")) is int
+        and spec["group"] == 32
+        and spec.get("compact") is True
+        and spec.get("ple_bits") == 3
+        and type(spec.get("ple_bits")) is int
+        and spec.get("dense") == "hybrid"
+        and set(spec) == {"plan", "group", "compact", "ple_bits", "dense"}
+    ):
+        raise ValueError("Invalid microscale cache layout")
 
 
 def _mask(fmt, spec, plan):
@@ -90,8 +105,18 @@ def save_cache(model, path):
         for pair in pairs:
             for w in pair:
                 w._check()
+    micro = any(getattr(w, "microscale", False) for pair in pairs for w in pair)
+    if micro:
+        from . import microscale
+
+        if not trellis or any(
+            type(w) is not microscale.Expert or w.check() != shape
+            for pair in pairs
+            for w, shape in zip(pair, PROJECTIONS, strict=True)
+        ):
+            raise ValueError("Expected 80 microscaled expert projections")
     modes = {
-        (w.group, getattr(w, "trellis", False) or w.scale.dtype == torch.int16)
+        (w.group, micro or getattr(w, "trellis", False) or w.scale.dtype == torch.int16)
         for pair in pairs
         for w in pair
     }
@@ -99,7 +124,9 @@ def save_cache(model, path):
         raise ValueError("Expected one group size and metadata format")
     group, compact = modes.pop()
     meta = {
-        "format": PARTIAL
+        "format": MICRO
+        if micro
+        else PARTIAL
         if mask is not None
         else PARITY
         if sign_code is not None
@@ -120,6 +147,9 @@ def save_cache(model, path):
             }
         ),
     }
+    if micro:
+        spec = json.loads(meta["layout"])
+        _check_micro(spec, layout(spec["plan"]))
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=path.parent) as folder:
         staged = Path(folder) / "weights.safetensors"
@@ -145,7 +175,8 @@ def load_cache(root, path):
         meta = file.metadata() or {}
         coded = meta.get("format") in (PARITY, PARTIAL)
         cyclic = coded or meta.get("format") == CYCLIC
-        trellis = cyclic or meta.get("format") == TRELLIS
+        micro = meta.get("format") == MICRO
+        trellis = micro or cyclic or meta.get("format") == TRELLIS
         if not trellis and meta.get("format") != FORMAT:
             raise ValueError("Expected a gb10-qwen4-lowbit cache")
         spec = json.loads(meta["layout"])
@@ -168,7 +199,14 @@ def load_cache(root, path):
                 raise ValueError("Invalid parity cache layout")
         elif "sign_code" in spec:
             raise ValueError("Unexpected residual code")
-        for bits in sorted({width for pair in plan for width in pair}):
+        if micro:
+            from . import microscale
+
+            _check_micro(spec, plan)
+            microscale.qualify(device)
+        for bits in sorted(
+            {width for pair in plan for width in pair} if not micro else set()
+        ):
             qualify(
                 device,
                 bits,
@@ -183,7 +221,11 @@ def load_cache(root, path):
         if trellis:
             from . import trellis as tc
 
-            if not compact or group not in (64, 128) or spec["ple_bits"] not in (2, 3):
+            if (
+                not compact
+                or (not micro and group not in (64, 128))
+                or spec["ple_bits"] not in (2, 3)
+            ):
                 raise ValueError("Unsupported trellis cache metadata")
             tc.qualify_table(device, spec["ple_bits"])
         else:
@@ -192,7 +234,9 @@ def load_cache(root, path):
         layers = model.model.language_model.layers
         for i, (layer, pair) in enumerate(zip(layers, plan, strict=True)):
             up, down = [
-                tc.Expert(shape, b, group, "meta", cyclic=cyclic)
+                microscale.Expert(shape, "meta")
+                if micro
+                else tc.Expert(shape, b, group, "meta", cyclic=cyclic)
                 if trellis and b <= 3
                 else Packed(shape, b, group, "meta", compact=compact)
                 for shape, b in zip(PROJECTIONS, pair)

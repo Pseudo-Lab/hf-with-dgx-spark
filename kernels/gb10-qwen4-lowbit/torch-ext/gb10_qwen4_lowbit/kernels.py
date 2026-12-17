@@ -4,7 +4,15 @@ import torch
 import triton
 import triton.language as tl
 
-from . import fragments, front, loss_frag, lossless, refine_matrix, tc_matrix
+from . import (
+    fragments,
+    front,
+    loss_frag,
+    lossless,
+    microscale,
+    refine_matrix,
+    tc_matrix,
+)
 
 
 @triton.jit
@@ -26,7 +34,9 @@ def _matrix(
     T: tl.constexpr,
 ):
     B: tl.constexpr = FORMAT % 32
-    if FORMAT >= 256 and FORMAT < 1024:
+    if FORMAT == 2052:
+        return microscale.decode(Low, Scale, expert, row, tile, valid, M, K, R, T)
+    elif FORMAT >= 256 and FORMAT < 1024:
         return refine_matrix.decode(
             Low,
             High,
@@ -218,6 +228,9 @@ def _mm(
 def _args(w):
     if isinstance(w, torch.Tensor):
         return w, None, None, None, None
+    if type(w) is microscale.Expert:
+        w.check()
+        return w.low, None, microscale.tables(w.low.device)[0], None, None
     if getattr(w, "scheme", None) is not None:
         return w.projection_args()
     if getattr(w, "trellis", False):
@@ -327,6 +340,10 @@ def project(x, w, ids, route=None):
         raise ValueError("Expected a 16-byte aligned gate product")
     if w.bits == 11:
         return w.project(x, ids)
+    if type(w) is microscale.Expert and w.fragment_words:
+        if x.data_ptr() % 4:
+            x = x.clone(memory_format=torch.contiguous_format)
+        return microscale.project(x, w, ids)
     if getattr(w, "scheme", None) is not None and w.fragment_words:
         from . import hproj
 
@@ -348,6 +365,8 @@ def project(x, w, ids, route=None):
     if getattr(w, "scheme", None) is not None:
         # Extra pipeline stages spill on SM121. Keep this reduction at
         # two warps: some wider K groupings change the last BF16 bit.
+        t, stages, warps = 128, 1, 2
+    elif type(w) is microscale.Expert:
         t, stages, warps = 128, 1, 2
     elif w.bits == 12:
         t, stages, warps = 128, 2, 1
@@ -493,6 +512,8 @@ def _short_groups(
 def _format(w):
     if isinstance(w, torch.Tensor):
         return 16, 64
+    if type(w) is microscale.Expert:
+        return microscale.FORMAT, w.group
     # Independent layout flags: fragments 32, trellis 64, circular paths 128.
     # 256 and 512 add a parity residual to the ordinary cyclic layout.
     # 1024 interleaves low and optional high words for W2/W3 vector loads.
