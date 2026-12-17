@@ -734,6 +734,7 @@ def signed_cases(low, context, index):
             mod.project(b, x, out)
 
 
+@torch.inference_mode()
 def delta_cases(low, context, index):
     mod = importlib.import_module(low.__name__ + ".delta")
     binding = (*low.front._functions(context, index), low.front._launch)
@@ -762,7 +763,6 @@ def ple_cases(low, context, index):
 
 
 @torch.inference_mode()
-@torch.inference_mode()
 def microscale_cases(low):
     """Full-warp votes, shared LUT, inactive jobs and scale encoding."""
     mod = low.microscale
@@ -779,6 +779,7 @@ def microscale_cases(low):
         mod.project(x, w, ids, rows)
 
 
+@torch.inference_mode()
 def w3_cases(low, bits):
     """Exercise cooperative table fills, inactive jobs and pre-MMA restore."""
     w3 = importlib.import_module(low.__name__ + ".w3")
