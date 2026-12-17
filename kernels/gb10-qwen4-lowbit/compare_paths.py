@@ -8,6 +8,7 @@ from itertools import combinations
 
 import answer_time
 import blend_paired
+import compare_intervals
 import evidence as ev
 import qwengine_paths
 
@@ -154,6 +155,7 @@ def update(path, names, modes, data, changes, series, *, write):
         "results": data,
         "pairs": differences(changes, modes, data["all"]),
         "matched": matched(series, data),
+        "bands": compare_intervals.compare({k: series[k] for k in names}, TASKS),
     }
     for pair in payload["pairs"]:
         a, b = pair["a"], pair["b"]
