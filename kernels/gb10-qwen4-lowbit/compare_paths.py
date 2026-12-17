@@ -6,6 +6,8 @@ import json
 import math
 from itertools import combinations
 
+import answer_time
+import blend_paired
 import evidence as ev
 import qwengine_paths
 
@@ -18,7 +20,11 @@ COLUMNS = (
     "wall_seconds",
     "correct_per_minute",
     "wall_tok_s",
+    "ms_p50",
+    "ms_p95",
+    "wrong_seconds",
 )
+LAYOUTS = {"spread4": "KREW Spread4", "blend4": "KREW Blend4"}
 BINS = ("same", "first", "2-64", "65+", "all")
 START = '<script type="application/json" id="measured">'
 END = "</script>"
@@ -46,6 +52,8 @@ def records(rows, names):
         ev.check(
             0 < seconds
             and math.isfinite(seconds)
+            and 0 < r["ms_p50"] <= r["ms_p95"] <= seconds * 1000
+            and 0 <= r["wrong_seconds"] <= seconds
             and all(0 <= r[k] <= TASKS[task] for k in COLUMNS[:2])
             and r["tokens"] >= TASKS[task]
             and math.isclose(r["wall_tok_s"], r["tokens"] / seconds)
@@ -169,19 +177,46 @@ def update(path, names, modes, data, changes, series, *, write):
     ev.check(path.read_text(encoding="utf-8") == body, "Stale reviewer page")
 
 
+def aggregate(folder, panel, git):
+    """Compute distribution statistics for the same serial response clocks."""
+    original = qwengine_paths.NAMES | qwengine_paths.EXTRA
+    names = original | LAYOUTS
+    series = qwengine_paths.collect(folder, panel, git, add_bloomery=True)
+    extra, _ = blend_paired.collect(panel, panel, tuple(LAYOUTS), git)
+    for k in ("reference", *blend_paired.BASES):
+        ev.check(extra[k] == series[k], "Different controls for mixed models")
+    series.update({k: extra[k] for k in LAYOUTS})
+    rows = [
+        {
+            "path": k,
+            "task": task,
+            **answer_time.measure(series["reference"][0], *series[k], task),
+        }
+        for k in names
+        for task in TASKS
+    ]
+    data = records(rows, names)
+    historical = records(read(folder / "paths.csv"), original)
+    for task, profiles in historical.items():
+        for k, values in profiles.items():
+            ev.check(data[task][k] == values, "Historical answer times changed")
+    return names, data, series
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--write", action="store_true")
+    p.add_argument("--git", action="store_true")
     a = p.parse_args()
     source = ROOT / "bloomery"
-    names = qwengine_paths.NAMES | qwengine_paths.EXTRA
+    names, data, series = aggregate(source, ROOT, a.git)
     update(
         ROOT.parent / "compare.html",
         names,
         MODES,
-        records(read(source / "paths.csv"), names),
+        data,
         read(source / "nvfp4-changes.csv"),
-        qwengine_paths.collect(source, ROOT, False, add_bloomery=True),
+        series,
         write=a.write,
     )
     print(f"Checked {len(names)} paths across {len(TASKS)} panels and all NVFP4 pairs")

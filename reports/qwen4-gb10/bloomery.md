@@ -1,6 +1,6 @@
 # Bloomery를 포함한 Qwen 4의 GB10 단일 요청 비교
 
-[18개 설정을 직접 비교하기](compare.html) · [전체 실측표](gb10-01/bloomery/paths.csv) · [같은 문항끼리 대조](gb10-01/bloomery/contrasts.csv) · [기본 실행](gb10-01/bloomery/base.json) · [DFlash2 실행](gb10-01/bloomery/df.json)
+[혼합 모델을 포함한 20개 설정 비교](compare.html) · [기존 18개 실측표](gb10-01/bloomery/paths.csv) · [같은 문항끼리 대조](gb10-01/bloomery/contrasts.csv) · [기본 실행](gb10-01/bloomery/base.json) · [DFlash2 실행](gb10-01/bloomery/df.json)
 
 **Bloomery의 DFlash2를 켜자 450문항의 분당 정답은 34.09개에서 43.97개로 29.0% 늘었다.** **정답 수는 318개에서 310개로 줄었다.** 233개 답변의 생성 토큰열이 달라졌고 5개가 정답으로, 13개가 오답으로 바뀌었다. 이 수치에는 첫 응답을 기다린 시간과 틀린 답변을 생성한 시간까지 들어간다.
 
@@ -56,13 +56,31 @@ DFlash2는 서버 집계 기준으로 후보 35,788개 중 17,291개를 채택�
 | 65번째 이후 | 15 | 0 | 0 | 15 |
 | 전체 | 450 | 5 | 13 | 432 |
 
-**97문항은 첫 토큰부터 달랐다.** 한국어 객관식 44건, 한국어 수학 23건, 영어 수학 30건이다. [서버의 제안 횟수 설정](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/crates/serve/src/genloop.rs#L3953-L3963)과 [첫 ID 선택](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/crates/serve/src/genloop.rs#L4133-L4175)을 보면 첫 토큰은 프롬프트 마지막 행에서 뽑고, 그 이후에 초안 제안을 받는다. 따라서 이 97건을 초안이 처음 제안한 토큰의 채택 여부로 설명할 수 없다. 두 모드에서 프리필 경로와 첫 선택까지를 먼저 대조해야 한다. 각 모드에서 시작과 끝의 64토큰 검사 하나가 반복된 사실은 다른 입력의 재현성을 보장하지 않는다.
+**97문항은 첫 토큰부터 달랐다.** 한국어 객관식 44건, 한국어 수학 23건, 영어 수학 30건이다. [서버의 제안 횟수 설정](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/crates/serve/src/genloop.rs#L3953-L3963)과 [첫 ID 선택](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/crates/serve/src/genloop.rs#L4133-L4175)을 보면 첫 토큰은 프롬프트 마지막 행에서 뽑고, 그 이후에 초안 제안을 받는다. 따라서 이 97건을 초안이 처음 제안한 토큰의 채택 여부로 설명할 수 없다. 아래에서 프리필 경로만 바꿔 이 차이를 재현했다. 각 모드에서 시작과 끝의 64토큰 검사 하나가 반복된 사실은 다른 입력의 재현성을 보장하지 않는다.
 
 정오가 바뀐 18건 중 13건에서 토큰이 처음부터 달랐다. 양측 McNemar 정확검정의 p값은 0.0963이다. 정답 수 차이는 이 문항들에서 관측한 값이며 다른 문항에 대한 우열을 확정하기 어렵다. 같은 수학 문제를 한·영으로 제시해 정오 사건이 독립이라는 보장도 없다.
 
-### 마지막 입력 토큰에 대한 후속 실험
+### 마지막 입력 토큰의 계산 경로를 맞춘 실험
 
-첫 생성 토큰부터 달랐던 원인을 알아보기 위해 동일한 소스 빌드에서 두 조건을 교차한다. 초안을 불러오는지와 무관하게 프롬프트의 끝을 한 번에 처리하거나 마지막 ID를 떼어 한 스텝으로 계산한다. 공개 24개와 평가 450개 입력당 한 토큰만 요청한다. 제안과 채택이 모두 0회인지 확인하고, 실제로 실행한 분기와 마지막 호출의 입력 길이를 대조한다. 한 토큰에서 시작한 차이가 최종 답까지 이어지는지 같은 네 설정으로 450문항을 정상 종료 또는 평가 상한까지 별도로 실행한다. 배포판과 로컬 진단 빌드의 차이도 검사한다.
+[실행 전 계획](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/648c2d9a7c8d4e06fde61f344e51dd5452fb372f/reports/qwen4-gb10/bloomery.md#마지막-입력-토큰에-대한-후속-실험) · [소스 변경점](../../kernels/gb10-qwen4-lowbit/bloomery-last-id.diff) · [검사기](../../kernels/gb10-qwen4-lowbit/bloomery_close.py) · [문항별 일치 관계](gb10-01/bloomery/last-id.json) · [집계 CSV](gb10-01/bloomery/last-id.csv)
+
+공식 배포판에서 첫 생성 ID가 달랐던 평가 **97건 중 97건**과 공개 입력 **3건 중 3건**이 마지막 프롬프트 토큰을 계산하는 방식에 따라 바뀌었다. 기본 모드와 DFlash2에서 이 경로를 맞추면 **474건 모두 첫 ID가 같았다.** 첫 토큰까지 관측한 결과다.
+
+[서버 분기](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/crates/gpu-gates/src/bin/shared/serve_seats/qwen38.rs#L4105-L4117)를 보면 DFlash2는 마지막 입력을 한 단계로 따로 처리한다. 기본 모드는 [모델이 허용하면](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/crates/gpu/src/arch/qwen3moe/body38.rs#L5166-L5178) 그 입력도 프롬프트 묶음에 넣는다. [두 계산 방법](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/crates/gpu-gates/src/bind.rs#L3380-L3415)은 동일한 입력에 대해 서로 다른 연산을 호출하며, [구현 설명](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/crates/gpu/src/arch/qwen3moe/body38.rs#L4954-L4965)에 두 경로의 반올림 차이가 명시돼 있다. 이 실험은 계산 경로를 바꿔 첫 선택의 원인을 좁혔다. 특정 연산의 첫 불일치 비트까지 추적하지는 않았다.
+
+같은 커밋을 GB10용 CUDA Rust로 빌드한 뒤, 초안 사용 여부와 마지막 입력 처리 방식을 따로 바꿨다. 기본과 DFlash2 각각에서 묶음 처리와 단일 단계 처리를 실행했다. 한 번에 한 토큰만 요청했다. 네 설정 모두 마지막 호출의 입력 길이(41~341)와 분기를 확인했고, **총 1,896회에서 초안 제안·채택은 모두 0회**였다. 로컬 기본의 묶음 처리와 로컬 DFlash2의 단일 단계 처리는 각 공식 배포판에서 길게 생성한 첫 ID를 각각 474/474건 재현했다.
+
+| 입력 | 건수 | 배포판 차이 | 기본에서 처리 변경 | DFlash2에서 처리 변경 | 둘 다 묶음일 때 차이 | 둘 다 단일일 때 차이 | 서로 바뀐 쌍 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 공개 입력 | 24 | 3 | 3 | 3 | 0 | 0 | 3 |
+| 한국어 객관식 | 250 | 44 | 44 | 44 | 0 | 0 | 44 |
+| 한국어 수학 | 100 | 23 | 23 | 23 | 0 | 0 | 23 |
+| 영어 수학 | 100 | 30 | 30 | 30 | 0 | 0 | 30 |
+| 평가 전체 | 450 | 97 | 97 | 97 | 0 | 0 | 97 |
+
+‘서로 바뀐 쌍’은 두 배포판의 첫 ID가 다르고, 각각의 마지막 입력 처리 방식만 반대로 바꾸면 상대 배포판의 첫 ID가 나온 경우다. 공개 기록의 여섯 자리 표시는 배포판 기본·DFlash2, 진단 빌드 기본 묶음·단일, DFlash2 단일·묶음 순서다. 문항 안에서 같은 ID에 같은 번호를 붙였다. `010110`은 서로 바뀐 경우, `000000`은 여섯 개가 모두 같은 경우다. 번호는 문항 사이에서 비교할 수 없다.
+
+다음 검사는 동일한 네 설정으로 평가 450문항을 정상 종료 또는 평가 상한까지 실행한다. 첫 토큰 이후의 변화와 최종 정답에 미치는 영향을 분리한다.
 
 ### 같은 NVFP4 대상 가중치로 구현을 바꾸면
 
@@ -99,14 +117,15 @@ DFlash2는 서버 집계 기준으로 후보 35,788개 중 17,291개를 채택�
 
 ## 재현
 
-`kernels/gb10-qwen4-lowbit`에서 아래 명령으로 이 저장소의 측정 기록과 요약을 확인한다. [오프라인 비교 화면](compare.html)은 저장소를 받은 뒤 브라우저로 연다. 별도 서버가 필요 없다.
+`kernels/gb10-qwen4-lowbit`에서 아래 명령으로 이 저장소의 측정 기록과 요약을 확인한다. [오프라인 비교 화면](compare.html)은 저장소를 받은 뒤 브라우저로 연다. 별도 서버가 필요 없다. 기존 18개 설정과 [혼합 모델 두 개](blend4.md)를 함께 볼 수 있다. 각 요청의 완료 시간 중앙값과 P95, 오답에 사용한 총시간도 문항별 시계에서 재계산한다. P95는 시간을 짧은 순서로 정렬하고 문항 수의 95%를 올림한 순번에서 읽는다.
 
 ```bash
 python -BES bloomery_check.py --git
 python -BES qwengine_splits.py --bloomery --git
 python -BES qwengine_splits.py --combined --git
 python -BES qwengine_paths.py --bloomery --git
-python -BES compare_paths.py
+python -BES compare_paths.py --git
+python -BES bloomery_close.py --git
 ```
 
 직접 측정하려면 [실험 환경](../../kernels/gb10-qwen4-lowbit/README.md)과 원본 문항 자료를 준비한다. `CKPT`는 [원본 Qwen 4](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8), `TARGET`과 `DRAFT`는 위의 두 RadixArk 스냅샷 경로다. `SUITE`는 [GPUWerk 공개 입력을 정의한 파일](https://gpuwerk.com/assets/benchmarks/gb10-2026-12-06/bench.py.txt), `PANEL`은 이 저장소의 `reports/qwen4-gb10/gb10-01`이다. `PRIV`와 `RUN`에는 각각 비공개 파일과 새 측정 결과를 둔다. `SERVE`는 릴리스 압축 파일에서 꺼낸 실행 파일이다. `--audit`은 위의 `gguf-py`가 필요하다.
@@ -129,3 +148,45 @@ python -BES qwengine_paths.py "$RUN" --panel "$PANEL" --bloomery --git --write
 ```
 
 처음 달라진 위치는 공개한 출력 해시만으로 역산할 수 없다. [검사기](../../kernels/gb10-qwen4-lowbit/qwengine_splits.py)는 비공개 토큰열을 주면 해시와 위치를 모두 다시 계산한다. 두 구현의 결과를 합치려면 `$PRIV/qwengine`에도 `$PANEL/qwengine`과 일치하는 토큰 기록을 준비하고 `python -BES qwengine_splits.py "$RUN" --panel "$PANEL" --combined --private "$PRIV" --git --write`로 확인한다. 비공개 기록이 없을 때는 입력·출력 지문, 길이, 모드별 위치 표와 세 설정씩 고른 모든 조합의 공통 접두어 관계를 검사한다.
+
+### 같은 진단 빌드를 쓰는 방법
+
+공식 실행 조건의 모델과 초안을 준비한다. 별도의 깨끗한 [Bloomery 소스](https://github.com/midagedev/bloomery/tree/b435038d372a8cc40728c66ae940be84e6b859f6)에서 실행한다. [MIT 라이선스](https://github.com/midagedev/bloomery/blob/b435038d372a8cc40728c66ae940be84e6b859f6/LICENSE)를 따른다. `LAB`은 KREW 저장소의 `kernels/gb10-qwen4-lowbit` 절대 경로, `REPO`는 Bloomery의 로컬 소스 경로다. Rust 1.99.1, cargo-oxide 0.4.0, LLVM·Clang 21.1.8, CUDA 13.3을 썼다. `CUDA_OXIDE_LLC`는 LLVM 21의 `llc`, `CUDA_HOME`은 CUDA 도구 경로다.
+
+```bash
+set -e
+cd "$REPO"
+rev=b435038d372a8cc40728c66ae940be84e6b859f6
+test "$(git rev-parse HEAD)" = "$rev"
+git apply --check "$LAB/bloomery-last-id.diff"
+git apply "$LAB/bloomery-last-id.diff"
+rustup component add rust-src rustc-dev rust-analyzer llvm-tools rustfmt clippy
+cargo install --git https://github.com/NVIDIA/cuda-rust.git \
+  --rev ab2b6738a729d97db1cde2efa569f8c4cc7f9256 --locked cargo-oxide
+bash tools/oxide-backend.sh
+bash tools/oxide-host.sh
+cargo oxide doctor
+export CARGO_TARGET_DIR="$REPO/target"
+export CUDA_OXIDE_PTX_DIR="$CARGO_TARGET_DIR/oxide-out"
+mkdir -p "$CUDA_OXIDE_PTX_DIR"
+BLOOMERY_GIT_COMMIT="$rev" RUSTFLAGS="-C target-cpu=gb10" \
+  cargo oxide build --arch sm_121a -- -p bloomery-gpu-gates \
+  --features deepseek41,gemma-embedding2,checkpoint --release --locked \
+  --bin bloomery-serve-qwen38 --bin oxart_ptxas
+EXE="$CARGO_TARGET_DIR/release/bloomery-serve-qwen38"
+bash tools/oxart-pack.sh "$EXE" "$CARGO_TARGET_DIR/release/oxart_ptxas"
+"$EXE" --help
+```
+
+실험한 로컬 실행 파일의 SHA-256은 `9319cccea374675ee97cf95034f14662d1d8e4d37560c191c44e39d0d826a772`이다. 빌드 경로와 호스트 설정이 달라지면 실행 파일의 해시도 달라질 수 있다. 진단용 변경은 첫 토큰의 차이를 분석하려는 목적으로만 사용했다.
+
+`PRIV`에는 앞서 실행한 배포판의 비공개 출력이 `bloomery` 아래에 있어야 한다. `DATA`는 `reports/qwen4-gb10/gb10-01`, `RUN`은 비어 있는 새 결과 경로다. `SUITE`는 기존 공개 입력 24건, `CKPT`는 Qwen 원본, `TARGET`은 NVFP4 리비전 경로, `DF`는 검증한 Q8_0 초안 파일이다.
+
+```bash
+cd "$LAB"
+python bloomery_close.py "$RUN" --panel "$DATA" --private "$PRIV" --git --write \
+  --run "$CKPT" "$SUITE" "$TARGET" "$DF" "$EXE" "$REPO"
+python -BES bloomery_close.py "$RUN" --panel "$DATA" --private "$PRIV" --git
+# 공개된 비교 기록만 확인할 때
+python -BES bloomery_close.py --git
+```

@@ -263,6 +263,7 @@ CHECKS = (
     (LOWBIT, "blend_allocation.py", None),
     (LOWBIT, "blend_paired.py", "--git"),
     (LOWBIT, "lut_check.py", "--git"),
+    (LOWBIT, "bloomery_close.py", "--git"),
 )
 
 
