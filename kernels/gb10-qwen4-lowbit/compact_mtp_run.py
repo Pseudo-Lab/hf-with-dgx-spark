@@ -50,7 +50,7 @@ def measure(a, arm, packages, model, tok, cases, ctrl, labels, full):
     )
     api, rust, att, rms = packages
     config = check.settings(a.profile, arm)
-    prefix = check.PREFIX if arm == "subset" else None
+    prefix = a.prefix if arm == "subset" else None
     torch.cuda.reset_peak_memory_stats()
     t = r.clock()
     draft = api.load_mtp(
@@ -99,12 +99,13 @@ def measure(a, arm, packages, model, tok, cases, ctrl, labels, full):
             full[arm] = evaluate.collect(runner, tok, cases, labels, 7)
         item["timed"] = evaluate.time_ids(runner, tok, cases, labels, 7)
         item["peak"] = torch.cuda.max_memory_allocated()
-        check.account(item, a.profile, arm, ctrl)
+        check.account(item, a.profile, arm, ctrl, prefix=a.prefix)
     return item
 
 
 @torch.inference_mode()
 def run(a):
+    order = check.arms(a.profile, prefix=a.prefix)
     r.setup()
     dest = a.folder / (a.profile + ".json")
     pending = dest.with_suffix(".pending")
@@ -121,7 +122,7 @@ def run(a):
         capacity=2048,
         bits=check.expert_check.PACK,
         depth=7,
-        prefix=check.PREFIX,
+        prefix=a.prefix,
         full={},
         runs=[],
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
@@ -140,7 +141,6 @@ def run(a):
         ev.check(study.file_hash(path) == sha, "Different packed cache")
         model = api.load_cache(a.root, path)
         api.prepare_(model, rust_w3=a.profile == "ring-mid")
-    order = check.arms(a.profile)
     labels = answers["results"]
     for arm in order + order[::-1]:
         sample = measure(a, arm, packages, model, tok, cases, ctrl, labels, d["full"])
@@ -158,7 +158,7 @@ def run(a):
         accelerated.release()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    check.audit(d, refs, a.profile, a.git)
+    check.audit(d, refs, a.profile, a.git, prefix=a.prefix)
     pending.rename(dest)
     print("verified", a.profile, d["verified"], flush=True)
 
@@ -169,5 +169,12 @@ if __name__ == "__main__":
     for key in ("root", "private", "folder"):
         p.add_argument(key, type=Path)
     p.add_argument("profile", choices=check.PROFILES)
+    p.add_argument(
+        "--large-prefix",
+        action="store_const",
+        dest="prefix",
+        const=check.LARGE,
+        default=check.PREFIX,
+    )
     p.set_defaults(git=True)
     run(p.parse_args())
