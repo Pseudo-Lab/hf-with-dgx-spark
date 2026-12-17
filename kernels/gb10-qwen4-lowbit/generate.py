@@ -8,11 +8,11 @@ from contextlib import nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
+import kernels
 import torch
-from plans import MIXED, PARTIAL, UNIFORM, layout
 from transformers import AutoTokenizer
 
-import kernels
+from plans import MIXED, PARTIAL, UNIFORM, layout
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -35,6 +35,16 @@ def encode(tok, text, thinking=False):
 
 
 def prepare(api, a):
+    rust_pack = getattr(a, "rust_pack", False)
+    direct_read = getattr(a, "direct_read", None)
+    if rust_pack or direct_read is not None:
+        if a.cached or a.profile != "lossless-plus":
+            raise ValueError(
+                "Lossless import options require the lossless-plus profile"
+            )
+        return api.load_lossless(
+            a.root, dense="extended", rust_pack=rust_pack, direct_read=direct_read
+        )
     if a.cached:
         return api.load_cache(a.root, a.cached)
     if a.profile == "lossless-plus":
@@ -937,6 +947,16 @@ def main():
         help="Pack MTP proposal Q/O and routed experts at 4 or 8 bits each (requires --rust-draft)",
     )
     parser.add_argument(
+        "--rust-pack",
+        action="store_true",
+        help="Use the CUDA Rust BF16 encoder while loading lossless-plus",
+    )
+    parser.add_argument(
+        "--direct-read",
+        choices=("mmap", "pread"),
+        help="Let safetensors use its pinned CUDA staging buffer for lossless-plus",
+    )
+    parser.add_argument(
         "--rust-experts",
         action="store_true",
         help="Use lossless 11.5-bit expert tiles plus a literal table (GB10 stream)",
@@ -1122,6 +1142,10 @@ def main():
         help="Keep 272 expanded BF16 projections for prompts. Uses 3,196,059,648 extra bytes.",
     )
     args = parser.parse_intermixed_args()
+    if (args.rust_pack or args.direct_read) and (
+        args.cached or args.profile != "lossless-plus"
+    ):
+        parser.error("--rust-pack and --direct-read require --profile lossless-plus")
     if args.mtp == "int8-7":
         if (
             not _packed_request(args)

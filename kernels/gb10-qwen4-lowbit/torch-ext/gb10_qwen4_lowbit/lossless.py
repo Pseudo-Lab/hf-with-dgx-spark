@@ -119,7 +119,13 @@ class Verbatim(torch.nn.Module):
         self.tags[offset // 128 : end // 128].copy_(tags)
         return raw
 
-    def fill(self, blocks):
+    def fill(self, blocks, *, rust_pack=False):
+        if type(rust_pack) is not bool:
+            raise ValueError("Pass a boolean to rust_pack")
+        if rust_pack:
+            from . import pack_lossless
+
+            functions = pack_lossless.binding(self.low.device)
         parts = []
         prior = offset = 0
         for data in blocks:
@@ -131,14 +137,29 @@ class Verbatim(torch.nn.Module):
                 or data.numel() % 128
             ):
                 raise ValueError("Expected contiguous BF16 blocks")
-            for x in data.flatten().split(2**24):
-                part = self._write(x, offset, prior)
+            for x in data.flatten().split(pack_lossless.PIECE if rust_pack else 2**24):
+                if not x.numel():
+                    continue
+                if rust_pack:
+                    end = offset + x.numel()
+                    part = pack_lossless.write(
+                        x,
+                        self.low[offset:end],
+                        self.high[offset // 8 : end // 8],
+                        self.tags[offset // 128 : end // 128],
+                        prior,
+                        functions,
+                    )
+                else:
+                    part = self._write(x, offset, prior)
                 prior += len(part)
                 offset += x.numel()
                 parts.append(part)
         if offset != self.low.numel():
             raise ValueError("Incomplete lossless input stream")
-        self.literals = torch.cat(parts, dim=0).flatten()
+        self.literals = (
+            parts[0] if rust_pack and len(parts) == 1 else torch.cat(parts, dim=0)
+        ).flatten()
         return self
 
     def reference(self, start=0, end=None):
@@ -224,7 +245,7 @@ class VerbatimEmbedding(Verbatim):
         return out
 
 
-def encode(w):
+def encode(w, *, rust_pack=False):
     if w.ndim != 3 or w.numel() >= 2**31:
         raise ValueError("Use three-dimensional matrices smaller than 2^31 elements")
-    return Verbatim(w.shape, w.device).fill([w])
+    return Verbatim(w.shape, w.device).fill([w], rust_pack=rust_pack)

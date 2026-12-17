@@ -204,7 +204,7 @@ def targets(model, mode):
             yield path, "input_mix_weight_up"
 
 
-def prepare(model, mode, device, *, empty=False, exact=False):
+def prepare(model, mode, device, *, empty=False, exact=False, rust_pack=False):
     modules = []
     for parent, name in targets(model, mode):
         layer = getattr(parent, name)
@@ -231,7 +231,7 @@ def prepare(model, mode, device, *, empty=False, exact=False):
                 else symmetric.pack(layer.weight.view(shape))
             )
         elif exact:
-            w = lossless.encode(layer.weight.view(shape))
+            w = lossless.encode(layer.weight.view(shape), rust_pack=rust_pack)
         elif empty:
             w = Packed(shape, 4, GROUP, "meta")
         else:

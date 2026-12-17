@@ -25,6 +25,7 @@ mod hc;
 mod hproj;
 mod int8_panel;
 mod microscale;
+mod pack_lossless;
 mod parity;
 mod ple;
 mod prefill;

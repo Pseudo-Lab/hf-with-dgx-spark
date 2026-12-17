@@ -231,6 +231,8 @@ def _functions(context, index):
             "expert_rank_rows",
             "expert_remap",
             *_GROUP_WARPS,
+            "bf12_pack",
+            "bf12_literals",
             *exponent.NAMES,
             *qkv.NAMES,
             *gate_kv.NAMES,
