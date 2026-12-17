@@ -71,6 +71,7 @@ EXPECTED = {
         "ring3": 6,
         "gather_tiles": 2,
         "gather_tiles_live": 3,
+        "compact_tiles": 3,
         "tiled_up": 6,
         "tiled_down": 6,
         "ring_pair2": 6,
@@ -230,6 +231,12 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected the active row count at {name} parameter {i}",
+                )
+                continue
+            if name == "compact_tiles" and i == 2:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    "Expected the input slot count for compact_tiles",
                 )
                 continue
             if name in ("w2_up", "w2_down", "w3_up", "w3_down") and i == 8:

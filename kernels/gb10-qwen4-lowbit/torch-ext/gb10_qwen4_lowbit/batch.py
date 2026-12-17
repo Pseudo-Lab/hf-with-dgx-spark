@@ -264,6 +264,7 @@ def _body(group):
                 runner.gate_kv,
                 group._live,
                 expert_tile=group.expert_tile,
+                **({"compact_jobs": True} if group.compact_jobs else {}),
             )
         values = [
             small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
@@ -501,6 +502,7 @@ class Batch:
     _mask_trace = None
     _tails = ()
     expert_tile = 8
+    compact_jobs = False
     attn_tile = 16
     rust_screen = False
     rust_mixer = False
@@ -513,6 +515,7 @@ class Batch:
         combine_experts=True,
         skip_idle=False,
         expert_tile=8,
+        compact_jobs=False,
         attn_tile=16,
         rust_screen=False,
         rust_mixer=False,
@@ -532,6 +535,13 @@ class Batch:
             or (expert_tile == 32 and (width <= 16 or not combine_experts))
         ):
             raise ValueError("32 slots require 17..128 requests and combined experts")
+        if type(compact_jobs) is not bool or (
+            compact_jobs and (width <= 32 or expert_tile != 32)
+        ):
+            raise ValueError(
+                "Use compact_jobs with expert_tile=32 and 33..128 requests"
+            )
+        self.compact_jobs = compact_jobs
         if type(rust_screen) is not bool or (
             rust_screen
             and (
@@ -579,6 +589,11 @@ class Batch:
             mixer.ready(runner)
         if expert_tile == 32:
             _tiled_ready(runner, skip_idle)
+            if compact_jobs:
+                from . import front
+
+                if not front._check_dense_jobs(runner.front, runner.device, skip_idle):
+                    raise RuntimeError("Compacted expert routing mismatch")
         if skip_idle:
             from . import front
 

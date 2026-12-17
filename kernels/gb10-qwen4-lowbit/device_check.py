@@ -89,12 +89,14 @@ def routing(front, context, index, launch):
         labels = torch.arange(8, device="cpu").repeat(n, 1).cuda()
         front._gather(binding, labels)
         if n > 16:
-            front._gather(binding, labels, tile=32)
+            front._compact(binding, front._gather(binding, labels, tile=32))
         if 16 < n <= 64:
             for mask in (0, -1, -(1 << 63), 0x5555555555555555):
                 live = torch.tensor([mask], dtype=torch.int64, device="cpu").cuda()
                 front._gather(binding, labels, live)
-                front._gather(binding, labels, live, tile=32)
+                front._compact(binding, front._gather(binding, labels, live, tile=32))
+    if not front._check_dense_jobs(binding, labels.device, True):
+        raise RuntimeError("Invalid full or sparse routing table")
     n = 17
     p = torch.randperm(8 * n, device="cpu").cuda()
     values, inverse = front._fanout(binding, tensor(n, 2048), p)
@@ -622,7 +624,7 @@ def mixer_cases(low, context, index):
         signed.scale.fill_(1 / 128)
         mix.symmetric.transform(signed, fragments=True)
         signed.cuda()
-        for n in (17, 32, 64, 65, 128):
+        for n in (1, 7, 8, 9, 15, 16, 17, 32, 64, 65, 128):
             x = tensor(n, 1, shape[-1])
             mix._project(binding, x, w)
             mix._project(binding, x, signed)

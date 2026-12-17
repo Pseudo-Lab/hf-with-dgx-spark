@@ -28,9 +28,13 @@ def test_plan_matches_independent_scan(gb10, n):
         for j in range(n)
     ]
     assert gb10.front._matches_slots(binding, dev, rows, tile=32)
+    assert gb10.front._matches_slots(binding, dev, rows, tile=32, compact=True)
     if n <= 64:
         for mask in (0, -1, -0x5555555555555556, -(1 << 63), 0x10500403):
             assert gb10.front._matches_slots(binding, dev, rows, mask, tile=32)
+            assert gb10.front._matches_slots(
+                binding, dev, rows, mask, tile=32, compact=True
+            )
 
 
 @pytest.mark.parametrize("k", (2048, 512))
@@ -54,6 +58,9 @@ def test_live_outputs_remain_bit_exact_across_holes(gb10, same, k):
         active = [j for j in range(64) if mask & (1 << j)]
         result = packed.project(x, ids, mapped=mapped).view(64, 8, m)
         same(reference[active], result[active])
+        tight = gb10.front._compact(binding, mapped)
+        reduced = packed.project(x, ids, mapped=tight).view(64, 8, m)
+        same(reference[active], reduced[active])
     for width in (0, 16, 31, True):
         with pytest.raises(ValueError):
             gb10.front._gather(binding, ids, tile=width)

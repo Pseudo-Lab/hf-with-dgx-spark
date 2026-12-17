@@ -761,6 +761,7 @@ class Stream(Decoder):
         *,
         skip_idle=False,
         expert_tile=8,
+        compact_jobs=False,
         attn_tile=16,
         rust_screen=False,
         rust_mixer=False,
@@ -770,7 +771,9 @@ class Stream(Decoder):
         With 17..64 rows, skip_idle can suppress expert jobs of completed
         requests. Other operations retain the captured batch dimensions.
         With 17..128 rows, expert_tile=32 shares up to four MMA fragments
-        per weight tile. Use the ordinary lossless Rust expert layout.
+        per weight tile. Use ordinary Rust exponents or supported packed experts.
+        For 33..128 requests with expert_tile=32, compact_jobs removes idle
+        projection blocks without reading any routing decisions on the host.
         With 17..128 rows, attn_tile=32 shares QKV+Z or sparse query
         weights across two stripes. Requires ordinary Rust projections.
         With 17..128 rows, rust_mixer shares both lossless or INT8
@@ -785,6 +788,7 @@ class Stream(Decoder):
             width,
             skip_idle=skip_idle,
             expert_tile=expert_tile,
+            compact_jobs=compact_jobs,
             attn_tile=attn_tile,
             rust_screen=rust_screen,
             rust_mixer=rust_mixer,
