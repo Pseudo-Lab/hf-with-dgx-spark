@@ -43,14 +43,24 @@ def embedding_cases(low):
     grams(ids)
 
 
+def _reuse_ids():
+    # Preserve the histogram thresholds, with distinct experts for all
+    # eight assignments in a row. Each run is no longer than the number
+    # of tokens, so its members occupy different rows in the transpose.
+    counts = [1, 16, 17, 22, 32, 33, 64, 65, 80, 81, 109] + [100] * 4
+    labels = torch.repeat_interleave(torch.arange(len(counts)), torch.tensor(counts))
+    ids = labels.view(8, -1).T.contiguous()
+    assert ids.size(0) >= max(counts)
+    assert (ids[:, 1:] > ids[:, :-1]).all().item()
+    return ids
+
+
 @torch.inference_mode()
 def reuse_cases(low, context, index):
     api = importlib.import_module(low.__name__ + ".reuse")
     b = (*low.front._functions(context, index), low.front._launch)
     # Exercise all six job kinds, including mixed hits inside the same tile.
-    counts = [1, 16, 17, 22, 32, 33, 64, 65, 80, 81, 109]
-    labels = torch.repeat_interleave(torch.arange(len(counts)), torch.tensor(counts))
-    ids = labels.view(-1, 8).cuda()
+    ids = _reuse_ids().cuda()
     x = tensor(len(ids), 2048)
     gates = tensor(len(ids), 8)
     order, plan = low.kernels.schedule(ids, checked=True)

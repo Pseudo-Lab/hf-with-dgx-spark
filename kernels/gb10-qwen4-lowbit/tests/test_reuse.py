@@ -410,3 +410,29 @@ def test_reject_only_prefix(kernel, n, m, changes, skip, monkeypatch):
         if call is not None:
             call.layers = 40
     assert session.counts[-1].bypassed is skip
+
+
+def test_device_check_dispatch_histogram():
+    from device_check import _reuse_ids
+
+    ids = _reuse_ids()
+    assert ids.shape == (115, 8)
+    assert ids.is_contiguous() and ids.dtype == torch.long
+    assert all(len(set(row)) == 8 for row in ids.tolist())
+    assert ids.flatten().bincount().tolist() == [
+        1,
+        16,
+        17,
+        22,
+        32,
+        33,
+        64,
+        65,
+        80,
+        81,
+        109,
+        100,
+        100,
+        100,
+        100,
+    ]
