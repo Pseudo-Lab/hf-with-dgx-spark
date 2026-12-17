@@ -169,6 +169,28 @@ python generate.py "$CKPT" --cached "$cache" '한글로 자기소개를 해 줘.
 
 변환 결과는 모델 가중치입니다. 본인이 만든 로컬 파일만 사용하고 Git에 추가하지 마세요. 저장 API는 기존 파일 덮어쓰기를 거부합니다. Python에서는 `low.save_cache(model, path)`를 `low.prepare_(model)` 또는 `low.interleave_(model)` 호출 전에 사용합니다. `low.load_cache(root, path)`로 불러온 뒤 한 번만 재배열하면 됩니다. 무손실 프로필은 원본에서 바로 읽습니다.
 
+### Channel4 한 요청에 CUDA Rust MTP7 적용하기
+
+[450문항의 A와 B](../../reports/qwen4-gb10/draft-vocab.md#channel4의-450문항-결과)에서 **추론에 쓴 가중치와 초안은 같습니다.** B를 고르는 `--rust-int8-mtp7`은 `--mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill --rust-int8 --rust-delta --rust-ple`를 함께 켭니다. 한 번에 한 요청씩 처리합니다. `--rust-mtp7`은 원본 BF16 값을 복원하는 모델용입니다.
+
+네 패키지를 빌드하고 `CKPT`를 고정 체크포인트로 지정합니다. 아래 명령은 문항의 정답이나 보정 데이터를 읽지 않습니다. 모델 캐시 이름은 아직 없는 경로를 지정하세요. `verify_channel4.py`는 실행 시간의 유효성을 점검한 뒤 시간값을 제외한 답변, ID와 초안 통계를 확인합니다.
+
+```bash
+umask 077
+mkdir -p ../../.local/private
+cache=../../.local/private/channel4.safetensors
+prompts=("행렬의 전치 연산을 두 문장으로 설명해 줘." "Show a Python function that sums all even numbers from 1 to n.")
+opts=(--rust-int8-mtp7 --max-new-tokens 64 --jsonl)
+python generate.py "$CKPT" --profile channel4 --save-cache "$cache" "${opts[@]}" "${prompts[@]}" > ../../.local/private/fresh.jsonl
+python -BES verify_channel4.py ../../.local/private/fresh.jsonl
+python generate.py "$CKPT" --cached "$cache" "${opts[@]}" "${prompts[@]}" > ../../.local/private/loaded.jsonl
+python -BES verify_channel4.py ../../.local/private/loaded.jsonl --cached
+python generate.py "$CKPT" --cached "$cache" "${opts[@]}" --draft-ko-prefix 32768 "${prompts[@]}" > ../../.local/private/smaller.jsonl
+python -BES verify_channel4.py ../../.local/private/smaller.jsonl --cached --draft-ko-prefix 32768
+```
+
+`--draft-ko-prefix 32768`는 C의 초안만 39,840행으로 줄입니다. 가중치가 손실 압축된 Channel4의 출력이 필요할 때만 사용하세요. 두 예제의 검사값은 [실제 실행한 버전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/222a67d99821c1482af7a61ecd82e678dd4ba0a5/kernels/gb10-qwen4-lowbit)의 제안 정책을 포함합니다. 이후에 제안 방식을 추가로 바꾸면 토큰이 같아도 통계가 바뀔 수 있습니다.
+
 ## 전체 실험 재현
 
 각자 다른 기록 디렉터리를 만듭니다. 아래는 두 번째 장비의 예입니다. 한 장비에 한 프로세스만 실행합니다. 원본 체크포인트 이외에 약 41GB의 임시 n-gram 파일과 참조 점수를 둘 공간이 필요합니다. `--cache`를 쓰면 프로필마다 변환 파일만큼 공간을 더 사용합니다.

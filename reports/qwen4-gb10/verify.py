@@ -283,6 +283,9 @@ CHECKS = (
     (LOWBIT, "queue_access.py", None),
     (LOWBIT, "packed_queue_check.py", "--git", "--shared"),
     (LOWBIT, "queue_pairs.py", None),
+    (LOWBIT, "compact_probe_check.py", None),
+    (LOWBIT, "compact_timing.py", None),
+    (LOWBIT, "compact_mtp_check.py", "--git"),
 )
 
 

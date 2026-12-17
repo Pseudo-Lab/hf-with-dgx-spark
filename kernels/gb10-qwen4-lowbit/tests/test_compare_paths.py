@@ -47,3 +47,29 @@ def test_invalid_completion_time(bad):
     d[0].update(bad)
     with pytest.raises(ValueError, match="rate"):
         c.records(d, ["reference"])
+
+
+def test_paired_completion():
+    labels = [
+        {"ids_sha256": "a", "output_sha256": "x", "eos": True, "length": 2},
+        {"ids_sha256": "b", "output_sha256": "y", "eos": False, "length": 2},
+    ]
+
+    def sample(a, b):
+        return {
+            "arm": "test",
+            "timed": [
+                {**r, "output_tokens": 2, "first_ns": 5, "last_ns": 8, "total_ns": ns}
+                for r, ns in zip(labels, (a, b), strict=True)
+            ],
+        }
+
+    data = {"runs": [sample(1_000_000, 9_000_000), sample(3_000_000, 5_000_000)]}
+    result = c.paired_times(data, ["test"], labels, tag="c4-")
+    assert result == {"c4-test": (labels, [2.0, 7.0])}
+    data["runs"][1]["timed"].reverse()
+    with pytest.raises(ValueError):
+        c.paired_times(data, ["test"], labels, tag="c4-")
+    data["runs"].pop()
+    with pytest.raises(ValueError):
+        c.paired_times(data, ["test"], labels, tag="c4-")

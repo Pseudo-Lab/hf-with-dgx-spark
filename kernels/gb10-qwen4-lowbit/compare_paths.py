@@ -183,15 +183,68 @@ def update(path, names, modes, data, changes, series, *, write):
     ev.check(path.read_text(encoding="utf-8") == body, "Stale reviewer page")
 
 
+MTP = {
+    "c4-base": "KREW Channel4 · A",
+    "c4-rust": "KREW Channel4 · B Rust",
+    "c4-subset": "KREW Channel4 · C 39,840",
+}
+
+
+def paired_times(data, names, labels, *, tag):
+    """Count every question once. Average its two completion times before ranking."""
+    series = {}
+    for arm in names:
+        timers = [run["timed"] for run in data["runs"] if run["arm"] == arm]
+        ev.check(len(timers) == 2, "Expected forward and reverse times")
+        for sample in timers:
+            answer_time.response.match(sample, labels)
+        series[tag + arm] = (
+            labels,
+            [
+                (left["total_ns"] + right["total_ns"]) / 2e6
+                for left, right in zip(*timers, strict=True)
+            ],
+        )
+    return series
+
+
+def controlled_mtp(panel, git, labels):
+    import compact_mtp_check as mtp
+
+    args = argparse.Namespace(
+        records=panel / "lowbit",
+        panel=panel / "holdout",
+        parity=panel / "parity-model",
+        micro=panel / "microscale",
+        git=git,
+    )
+    refs = mtp.references(args, "channel4")
+    ev.check(refs[2]["results"] == labels, "Channel4 grading changed")
+    data = ev.read(panel / "compact-mtp/channel4.json")
+    measured = mtp.audit(data, refs, "channel4", git)
+    clocks = paired_times(data, mtp.arms("channel4"), labels, tag="c4-")
+    ev.check(clocks.keys() == MTP.keys(), "Unexpected MTP comparison")
+    for arm, stats in measured.items():
+        ev.check(
+            math.isclose(
+                sum(clocks["c4-" + arm][1]) / 500,
+                stats["pooled"]["all"]["wall_seconds"],
+            ),
+            "Changed paired clock average",
+        )
+    return clocks
+
+
 def aggregate(folder, panel, git):
     """Compute distribution statistics for the same serial response clocks."""
     original = qwengine_paths.NAMES | qwengine_paths.EXTRA
-    names = original | LAYOUTS
+    names = original | LAYOUTS | MTP
     series = qwengine_paths.collect(folder, panel, git, add_bloomery=True)
     extra, _ = blend_paired.collect(panel, panel, tuple(LAYOUTS), git)
     for k in ("reference", *blend_paired.BASES):
         ev.check(extra[k] == series[k], "Different controls for mixed models")
     series.update({k: extra[k] for k in LAYOUTS})
+    series.update(controlled_mtp(panel, git, series["channel4"][0]))
     rows = [
         {
             "path": k,
