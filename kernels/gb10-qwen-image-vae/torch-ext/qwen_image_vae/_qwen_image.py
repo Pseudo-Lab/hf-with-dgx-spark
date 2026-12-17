@@ -12,6 +12,7 @@ from diffusers.models.modeling_outputs import AutoencoderKLOutput
 
 from . import _kernels
 from ._adapter import VAEAdapter, inference_enabled
+from ._common import _conv, _frame_view, _full_conv, _norm, _pointwise, _spatial
 
 
 def input_error(vae, x, operation):
@@ -42,43 +43,6 @@ def _validate(vae, x, operation):
         raise ValueError("Use eval mode with tiling, slicing and autocast disabled")
 
 
-def _spatial(layer, x):
-    weight = layer.weight.to(memory_format=torch.channels_last)
-    return F.conv2d(x, weight, layer.bias, layer.stride, layer.padding)
-
-
-def _frame_view(x):
-    return x.view(x.shape[0], 1, *x.shape[1:]).transpose(1, 2)
-
-
-def _conv(layer, x, bias):
-    weight = layer.weight[:, :, -1].contiguous(memory_format=torch.channels_last)
-    return F.conv2d(x, weight, bias, padding=layer._padding[0])
-
-
-def _pointwise(layer, x, bias):
-    weight = layer.weight.to(memory_format=torch.channels_last_3d)
-    return F.conv3d(x, weight, bias)
-
-
-def _full_conv(layer, x, bias, *, spatial):
-    weight = layer.weight.contiguous(memory_format=torch.channels_last_3d)
-    if spatial:
-        padded = _kernels.pad_single_frame(x, layer._padding)
-        if padded is None:
-            padded = F.pad(x, layer._padding)
-        padding = 0
-    else:
-        padded = F.pad(x, (0, 0, 0, 0, 2, 0)).contiguous(memory_format=torch.channels_last_3d)
-        padding = (0, 1, 1)
-    return F.conv3d(padded, weight, bias, padding=padding).squeeze(2)
-
-
-def _norm(layer, x, *, silu=True, bias=None, encoder=False):
-    fn = _kernels._compiled_rms if torch.compiler.is_compiling() else _kernels._rms
-    return fn(x, layer.gamma, layer.scale, silu, bias, encoder)
-
-
 def _residual(layer, x, encoder):
     frame_view = x.ndim == 5
     if frame_view:
@@ -89,14 +53,14 @@ def _residual(layer, x, encoder):
         skip = _pointwise(shortcut, x.unsqueeze(2), None).squeeze(2)
         skip_bias = shortcut.bias
     a, b = layer.conv1, layer.conv2
-    y = _norm(layer.norm1, x, encoder=encoder)
+    y = _norm(layer.norm1, x, exact_bf16=encoder)
     view = _frame_view(y) if frame_view else y.unsqueeze(2)
     layout = _kernels._plane_layout(view)
     if layout is None or (layout[0] == 1) != _kernels.suggests_channels_last(view):
         y = _full_conv(a, view, None, spatial=not encoder)
     else:
         y = _conv(a, y, None)
-    y = _conv(b, _norm(layer.norm2, y, bias=a.bias, encoder=encoder), None)
+    y = _conv(b, _norm(layer.norm2, y, bias=a.bias, exact_bf16=encoder), None)
     out = _kernels.add_bias_residual(y, b.bias, skip, skip_bias)
     if out is not None:
         return out
@@ -107,7 +71,7 @@ def _residual(layer, x, encoder):
 
 def _attention(layer, x, encoder):
     b, c, h, w = x.shape
-    qkv = _spatial(layer.to_qkv, _norm(layer.norm, x, silu=False, encoder=encoder))
+    qkv = _spatial(layer.to_qkv, _norm(layer.norm, x, silu=False, exact_bf16=encoder))
     qkv = qkv.reshape(b, 1, 3 * c, h * w).transpose(2, 3).contiguous()
     y = F.scaled_dot_product_attention(*qkv.chunk(3, dim=-1))
     return _frame_view(_spatial(layer.proj, y.squeeze(1).transpose(1, 2).reshape(b, c, h, w)) + x)
@@ -133,7 +97,7 @@ def _encode_spatial(vae, pixels):
         else:
             raise ValueError("Unsupported encoder block in Qwen-Image VAE")
     x = _middle(enc.mid_block, x, True)
-    x = F.silu(_norm(enc.norm_out, x, silu=False, encoder=True)).unsqueeze(2)
+    x = F.silu(_norm(enc.norm_out, x, silu=False, exact_bf16=True)).unsqueeze(2)
     x = _full_conv(enc.conv_out, x, enc.conv_out.bias, spatial=True)
     return _pointwise(vae.quant_conv, x.unsqueeze(2), vae.quant_conv.bias)
 

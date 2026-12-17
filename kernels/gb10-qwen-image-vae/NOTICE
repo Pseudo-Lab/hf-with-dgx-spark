@@ -1,6 +1,6 @@
 Qwen-Image single-frame VAE kernels
 
-The Triton helpers in _kernels.py are
+The Triton helpers in _kernels.py and _common.py are
 adapted from vLLM-Omni contributors under Apache-2.0. They are modified
 for single-device CUDA image encoding and decoding.
 https://github.com/vllm-project/vllm-omni/tree/608aa16ffea57ecafd71a9081cc95a5643bcd4b2/vllm_omni/diffusion/distributed/autoencoders/wan_vae_fastpath
