@@ -16,6 +16,7 @@ unsafe fn tiles<const K: u32, const M: u32, const D: usize, const WIDE: bool, co
     side: *const u32,
     scale: *const u16,
     out: *mut u16,
+    active: u32,
 ) {
     let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let lane = tid % 32;
@@ -78,7 +79,11 @@ unsafe fn tiles<const K: u32, const M: u32, const D: usize, const WIDE: bool, co
                         )
                     };
                     for d in 0..D {
-                        let f = (tile + 8 * d as u32 + row) * (K / 2) + chunk * 16 + k * 8 + l;
+                        // Keep all 32 lanes participating. Inactive rows reuse
+                        // a valid input row and never reach a store.
+                        let slot = tile + 8 * d as u32 + row;
+                        let source = if D <= 2 { slot.min(active - 1) } else { slot };
+                        let f = source * (K / 2) + chunk * 16 + k * 8 + l;
                         acc[d] = mma([a[0], b[0], a[1], b[1]], ld(x, f), ld(x, f + 4), acc[d]);
                     }
                 }
@@ -110,6 +115,9 @@ unsafe fn tiles<const K: u32, const M: u32, const D: usize, const WIDE: bool, co
     }
     for d in 0..D {
         for half in 0..2 {
+            if D <= 2 && 8 * d as u32 + 2 * l + half >= active {
+                continue;
+            }
             let address =
                 (((tile + 8 * d as u32 + 2 * l + half) * slots + p) * M + r * 16 + row) as usize;
             *out.add(address) = bf(acc[d][half as usize]);
@@ -129,7 +137,16 @@ macro_rules! entry {
             side: *const u32,
             out: *mut u16,
         ) {
-            tiles::<$k, $m, $d, $wide, false>(x, low, high, tags, side, core::ptr::null(), out);
+            tiles::<$k, $m, $d, $wide, false>(
+                x,
+                low,
+                high,
+                tags,
+                side,
+                core::ptr::null(),
+                out,
+                8 * $d,
+            );
         }
     };
 }
@@ -153,7 +170,7 @@ macro_rules! signed_entry {
             out: *mut u16,
         ) {
             use core::ptr::null;
-            tiles::<$k, $m, $d, $wide, true>(x, low, null(), null(), null(), scale, out);
+            tiles::<$k, $m, $d, $wide, true>(x, low, null(), null(), null(), scale, out, 8 * $d);
         }
     };
 }
@@ -162,3 +179,63 @@ signed_entry!(mixer_i8_down64, 8192, 256, 8, true);
 signed_entry!(mixer_i8_down128, 8192, 256, 16, false);
 signed_entry!(mixer_i8_up32, 256, 8192, 4, true);
 signed_entry!(mixer_i8_up64, 256, 8192, 8, true);
+
+// SAFETY: Supplied rows are in 1..=8 or 9..=16 and the input and
+// output contain exactly that many rows. The earlier 32/64/128
+// entries still use complete, power-of-two tiles. Every warp issues
+// the same ordered MMA instructions even across a short tail.
+macro_rules! short_entry {
+    ($name:ident,$signed:ident,$k:literal,$m:literal,$d:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            tags: *const i32,
+            side: *const u32,
+            out: *mut u16,
+            rows: u64,
+        ) {
+            if rows == 0 || rows > 8 * $d {
+                return;
+            }
+            tiles::<$k, $m, $d, true, false>(
+                x,
+                low,
+                high,
+                tags,
+                side,
+                core::ptr::null(),
+                out,
+                rows as u32,
+            );
+        }
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $signed(
+            x: *const u32,
+            low: *const u32,
+            scale: *const u16,
+            out: *mut u16,
+            rows: u64,
+        ) {
+            if rows == 0 || rows > 8 * $d {
+                return;
+            }
+            use core::ptr::null;
+            tiles::<$k, $m, $d, true, true>(
+                x,
+                low,
+                null(),
+                null(),
+                null(),
+                scale,
+                out,
+                rows as u32,
+            );
+        }
+    };
+}
+short_entry!(mixer_down8, mixer_i8_down8, 8192, 256, 1);
+short_entry!(mixer_up8, mixer_i8_up8, 256, 8192, 1);
+short_entry!(mixer_down16, mixer_i8_down16, 8192, 256, 2);
+short_entry!(mixer_up16, mixer_i8_up16, 256, 8192, 2);

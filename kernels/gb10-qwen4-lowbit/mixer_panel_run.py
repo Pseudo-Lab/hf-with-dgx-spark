@@ -40,7 +40,7 @@ def partials(hyper, x, w):
     return y
 
 
-def inspect(mod, binding, reader, i, rng, frag, table, *, int8=False):
+def inspect(mod, binding, reader, i, rng, frag, table, *, int8=False, rows=check.ROWS):
     name = check.path(i)
     raw, weights, original = [], [], []
     for suffix, shape in zip(("down", "up"), (mod._DOWN, mod._UP), strict=True):
@@ -69,9 +69,7 @@ def inspect(mod, binding, reader, i, rng, frag, table, *, int8=False):
         input_mix_weight_down=SimpleNamespace(packed=down),
         input_mix_weight_up=SimpleNamespace(packed=up),
     )
-    x = torch.randn(
-        check.ROWS, 1, 8192, generator=rng, device="cuda", dtype=torch.bfloat16
-    )
+    x = torch.randn(rows, 1, 8192, generator=rng, device="cuda", dtype=torch.bfloat16)
 
     def individual(batch, matrix):
         return torch.cat(
@@ -101,14 +99,14 @@ def inspect(mod, binding, reader, i, rng, frag, table, *, int8=False):
     old = torch.cat([partials(mod.hyper, t, down) for t in x.split(16)])
     fused = mod._project(binding, x, down)
     chunks = compare({"stripes": old, "rust": fused})
-    reduced = x.new_empty((check.ROWS, 1, 256))
-    for j in range(check.ROWS):
+    reduced = x.new_empty((rows, 1, 256))
+    for j in range(rows):
         mod.hyper._finish[(8,)](fused[j], reduced[j], num_warps=1)
     pre = individual(x, raw[0])
     reduced_hash = compare({"single": pre, "rust": reduced})
     inner = torch.nn.functional.silu(pre * 0.25)
     activations = torch.empty_like(inner)
-    mod.hyper._activation[(8 * check.ROWS,)](
+    mod.hyper._activation[(8 * rows,)](
         fused, activations, table, num_warps=1, enable_fp_fusion=False
     )
     activated = compare({"single": inner, "rust": activations})
@@ -133,7 +131,7 @@ def inspect(mod, binding, reader, i, rng, frag, table, *, int8=False):
     }
     if int8:
         row["original"] = original
-    print(i, name, check.verify_layer(row, i)["median_ratio"], flush=True)
+    print(i, name, check.verify_layer(row, i, rows=rows)["median_ratio"], flush=True)
     return row
 
 

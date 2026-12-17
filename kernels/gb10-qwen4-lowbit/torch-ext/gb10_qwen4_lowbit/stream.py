@@ -193,10 +193,12 @@ class Stream(Decoder):
         rust_striped_k=False,
         rust_delta=False,
         rust_int8=False,
+        rust_short_mixer=False,
     ):
         self._prefill_graphs = {}
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
+        self.rust_short_mixer = self._captured_short_mixer = rust_short_mixer
         self.rust_ple = self._captured_ple = rust_ple
         if rust_ple:
             from . import ple
@@ -344,6 +346,10 @@ class Stream(Decoder):
             raise ValueError(
                 "Use fully resident packed weights and verified activation tables"
             )
+        if self.rust_short_mixer:
+            from . import mixer
+
+            mixer.ready(self)
         super()._capture()
         if self.head is not None:
             self.head.prepare(self.logits)
@@ -429,7 +435,8 @@ class Stream(Decoder):
 
     def _ready(self):
         return (
-            self.rust_ple is self._captured_ple
+            self.rust_short_mixer is self._captured_short_mixer
+            and self.rust_ple is self._captured_ple
             and self.rust_int8 is self._captured_int8
             and self.signed is self._captured_signed
             and (self.signed is None or self.signed.ready())
