@@ -168,18 +168,21 @@ def audit(d, profile, refs, native, git):
                 "Different BF16 proof",
             )
         metrics(row, m, base["true"], exact=exact)
-        if profile != REF:
-            calls = row["calls"]
-            ev.check(
-                calls["scan"] == {"delta_scan": 30}
-                and calls["delta"] == {"fused_delta_prepare": 30}
-                and calls["join"] == {"residual_norm": 79, "consumed": 79}
-                and calls["qsa"] == ({"attend_sparse": 10} if n > 2048 else {}),
-                "Unexpected prefill dispatch",
-            )
-        else:
-            ev.check(row["calls"] == {}, "Changed native model")
+        dispatch(profile, n, row["calls"])
     return cache
+
+
+def dispatch(profile, n, calls):
+    if profile != REF:
+        ev.check(
+            calls["scan"] == {"delta_scan": 30}
+            and calls["delta"] == {"fused_delta_prepare": 30}
+            and calls["join"] == {"residual_norm": 79, "consumed": 79}
+            and calls["qsa"] == ({"attend_sparse": 10} if n > 2048 else {}),
+            "Unexpected prefill dispatch",
+        )
+    else:
+        ev.check(calls == {}, "Changed native model")
 
 
 def bootstrap(rows, baseline, reps=4000):
