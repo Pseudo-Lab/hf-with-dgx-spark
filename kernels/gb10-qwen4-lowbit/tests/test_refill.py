@@ -404,3 +404,38 @@ def test_timed_slot_and_window_audit(kernel, monkeypatch, window, reverse):
     s["delivered"] -= 1
     with pytest.raises(ValueError, match="delivery"):
         audit.segment("kmmlu", s, labels, window, reverse)
+
+
+def test_slot_before_release(kernel, monkeypatch):
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    seqs = {
+        1: [1],
+        2: [EOS],
+        3: [31, 32, EOS],
+        4: [42, 43, 44, 45],
+        5: [EOS],
+        6: [60, EOS],
+    }
+    worker = device(batch, 2, seqs)
+    prompts = [torch.tensor([[k] * k]) for k in range(2, 7)]
+    seen = {}
+
+    def save(i, slot):
+        assert i not in seen
+        seen[i] = (slot.key, slot.length)
+
+    with pytest.raises(ValueError, match="inspect_final"):
+        worker.generate_queue(prompts, 3, inspect_final=save)
+    with pytest.raises(ValueError, match="inspect_final"):
+        worker.generate_queue(prompts, 3, output_logits=True, inspect_final=True)
+
+    def stop(i, slot):
+        raise RuntimeError("validation stopped")
+
+    with pytest.raises(RuntimeError, match="validation stopped"):
+        worker.generate_queue(prompts, 3, output_logits=True, inspect_final=stop)
+    assert not worker.runner.busy
+    ids, _ = worker.generate_queue(prompts, 3, output_logits=True, inspect_final=save)
+    assert seen == {j: (j + 2, j + 2 + len(row) - 1) for j, row in enumerate(ids)}
+    assert ids == [seqs[k][:3] for k in range(2, 7)]
