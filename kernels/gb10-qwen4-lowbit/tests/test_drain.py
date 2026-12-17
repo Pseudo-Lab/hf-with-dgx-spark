@@ -245,3 +245,44 @@ def test_primary_work_estimate_uses_only_lengths():
             useful += sum(lengths) - len(lengths)
             assert result["positions"] < n * audit.WIDTH
         assert useful == 27139 and count == expected
+
+
+@pytest.mark.parametrize("striped_source", [False, True])
+def test_private_slot_views_are_driven_by_prefix_layout(kernel, striped_source):
+    # The independent row borrows Decoder._views but is not itself a
+    # Decoder. The source can be a ranked prefix with packed key lanes.
+    batch, drain = modules(kernel)
+
+    def slot(value, striped):
+        row = batch._Slot.__new__(batch._Slot)
+        row.length = 5
+        row.position = torch.tensor([row.length])
+        buf = SimpleNamespace(
+            keys=torch.full((1, 2, 8, 4), value),
+            values=torch.full((1, 2, 8, 4), value + 1),
+            groups=torch.full((1, 2, 3), value + 2),
+            tail=torch.full((1, 3, 4), value + 3),
+        )
+        if striped:
+            buf.striped = True
+            buf.read_keys = lambda n: buf.keys[:, :, :n] + 100
+        row.prefixes = {0: buf}
+        layer = SimpleNamespace(
+            keys=None,
+            values=None,
+            compressed_states={"indexer": None},
+            compression_tails={"indexer": None},
+        )
+        row.private = SimpleNamespace(layers=[layer])
+        return row
+
+    src, dst = slot(7, striped_source), slot(0, False)
+    dst.length = 1
+    dst.position.fill_(1)
+    drain._copy_cache(src, dst, verify=True)
+    assert dst.length == int(dst.position.item()) == 5
+    b = dst.prefixes[0]
+    assert (b.keys[:, :, :5] == (107 if striped_source else 7)).all()
+    assert (b.keys[:, :, 5:] == 0).all()
+    assert (b.values[:, :, :5] == 8).all() and (b.values[:, :, 5:] == 1).all()
+    assert (b.groups == 9).all() and (b.tail == 10).all()
