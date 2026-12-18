@@ -8,7 +8,7 @@
 
 [정수 ID 비교](hf-benchmark-indices.md)에서는 128위 후보를 129위로 잘못 바꿔도 현재 허용 오차로 검증을 통과했다. 이 비교만 독립적으로 바꾼 안은 [4가지 입력으로 직접 재현](verify-indices/README.md)할 수 있다. 아래의 13개 조합에는 넣지 않았다.
 
-[출력 크기 검사](verify-shape/README.md)도 따로 시험했다. 배치에서 반복된 한 행을 빼거나, 배치 차원을 없애거나, 빈 텐서를 반환해도 `torch.allclose`의 브로드캐스팅으로 검증이 통과하는 경우가 있었다. [수정안](benchmark-shape.diff)은 원소 비교 전에 크기가 같은지 확인한다. CPU와 GB10에서 두 버전을 수정 전후로 [48회 실행](../reports/qwen4-gb10/gb10-01/hf-shape.json)했다. 잘못 통과한 12건은 수정 후 전부 거부했고 올바른 비연속 텐서와 허용 오차 안의 결과는 통과시켰다. [이슈 초안](verify-shape/issue.md)은 외부 커널을 받지 않고 CPU에서 실행할 수 있다.
+[출력 크기 검사](verify-shape/README.md)도 따로 시험했다. 배치에서 반복된 한 행을 빼거나, 배치 차원을 없애거나, 빈 텐서를 반환해도 `torch.allclose`의 브로드캐스팅으로 검증이 통과하는 경우가 있었다. [수정안](benchmark-shape.diff)은 원소 비교 전에 크기가 같은지 확인한다. CPU와 GB10에서 두 버전을 수정 전후로 [48회 실행](../reports/qwen4-gb10/gb10-01/hf-shape.json)했다. 잘못 통과한 12건은 수정 후 전부 거부했고 올바른 비연속 텐서와 허용 오차 안의 결과는 통과시켰다. 수정한 CLI로 [네 패키지의 167개 작업](verify-shape/README.md#local-kernels-on-gb10)도 검증했다. [이슈 초안](verify-shape/issue.md)은 외부 커널을 받지 않고 CPU에서 실행할 수 있다.
 
 [그래프 재생 결과까지 검사하는 별도 수정안](hf-benchmark-replay.md)에서는 일반 호출 때 정상인 BF16 값이 캡처된 연산에서만 달라지는 결함을 주입했다. 그래프 확인과 비트 비교를 모두 켜면 저장소를 공유하는 경우와 분리한 경우의 여섯 오류를 모두 거부했다. 아래의 11개·13개 묶음과 별도로 적용해 검사했다.
 
@@ -128,3 +128,5 @@ HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-attention/build \
 ## 가중치 없이 전문가 공유와 임계값 비교
 
 [W3Routes 12개 항목](../reports/qwen4-gb10/w3-routes.md#hugging-face-cli에서-재현한-w3-투영)을 저비트 패키지에 추가했다. 입력 8·32개, 상향·하향 투영, 같은 전문가를 선택한 요청 수를 기록한다. 독립적으로 복원한 BF16 행렬곱의 비트를 대조한 뒤 기존 커널과 후보를 각각 실행한다. 개발 버전과 비트 검사 패치는 CUDA 그래프의 GPU 시간과 벽시계 시간을, 0.19.1은 즉시 실행 시간을 제공한다. [95개 항목의 결과](../reports/qwen4-gb10/gb10-01/hf-w3-routes.json)에서 세 CLI의 검증 상태와 소스 버전을 [다시 확인](check_hf_w3_routes.py)할 수 있다. 이 벤치마크를 실행하는 데 업스트림 변경이나 모델 가중치는 필요하지 않다.
+
+[MixedExperts 12개 작업](../reports/qwen4-gb10/expert-widths.md#hugging-face-cli로-혼합-전문가-시험하기)은 W3와 P4를 128개씩 섞은 실제 모양의 전문가를 사용한다. 두 형식의 압축 결과를 따로 복원하고 BF16 비트를 대조한다. [세 CLI 환경에서 저비트 패키지 107개씩](../reports/qwen4-gb10/gb10-01/hf-mixed.json) 확인했다. 전체 모델과 가중치를 배포하지 않아도 실행할 수 있다.

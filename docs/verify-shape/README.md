@@ -53,6 +53,22 @@ We added the three regression cases to both versions before testing the implemen
 
 For the local CLI runs, the executable in the environment imported a separate source tree through `PYTHONPATH`. The patch is based on the development revision. There is no switch to enable in the patched tree. The two live commands above describe the expected behavior for the corresponding tree.
 
+## Local kernels on GB10
+
+On the development revision plus the shape patch alone, we built and tested four [local packages](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/c4034433b5065ceea64e4cb54702f40a6e501933/kernels) from one commit. All 167 workloads returned `verified: true` with the shape check enabled. This is a compatibility test of the new check. The measurements do not establish bitwise equality or an inference speedup.
+
+| Local package | Eager | CUDA graph | Total |
+|---|---:|---:|---:|
+| gb10-rmsnorm-gated | 2 | 0 | 2 |
+| gb10-qwen4-attention | 3 | 33 | 36 |
+| gb10-binary-draft | 4 | 18 | 22 |
+| gb10-qwen4-lowbit | 21 | 86 | 107 |
+| **All** | **30** | **137** | **167** |
+
+We ran `kernels benchmark ./build --iterations 25 --warmup 5 --json --output records.jsonl` in a fresh directory for each package. The [reader](../check_hf_shapes.py) checks the saved [records](../../reports/qwen4-gb10/gb10-01/hf-shape-packages.json) against the benchmark digests, workload names, parameters, expected modes, environment, CLI revision, sample counts, medians and speed ratios. The capture compared JSON Lines from the CLI with the separate file before selecting these fields. CPU work ran alongside part of this check, so the timings are provided only to inspect CLI behavior.
+
+Run `python3 -BES docs/check_hf_shapes.py --git` from the repository root to verify the source hashes and records without the GPU. Omit `--git` for a snapshot without Git history.
+
 ## AI assistance
 
 An AI coding assistant investigated this behavior and prepared the local reproducer. A focused reproduction prompt is “Run the benchmark CLI on a kernel that omits a repeated row, squeezes its batch dimension or returns zero rows. Use an independent reference. Test a shape check while preserving tolerance for noncontiguous outputs of the correct shape.”

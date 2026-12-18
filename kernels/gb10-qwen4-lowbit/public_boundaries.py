@@ -34,7 +34,7 @@ INPUTS = {
         "47f49dd16f84cae58bf54d7d54bc51c5aea6eb0a",
     ],
 }
-OUT = ev.OUT.parent / "community/verification.json"
+OUT = ev.OUT.parent / "public-boundaries.json"
 # 1-based line -> zero-based cell and the number of leading measurements.
 TABLES = {
     "strict": {26: [(2, 2)], 27: [(2, 2)], 28: [(2, 1)], 29: [(2, 1)]},
