@@ -406,11 +406,12 @@ def test_vector_projection(gb10, same, m, k):
         v = vector_order(x)
         result = mod.project(v, w, ids, jobs, vectors=True)
         same(result, old)
-        # Independent serial reference, one complete channel row per route.
+        # Match the original one-token expert call (eight routes). A
+        # separate F.linear per route changes the ATen reduction on GB10.
         reference = torch.cat(
             [
-                torch.nn.functional.linear(a[i : i + 1], gold[j])
-                for i, j in enumerate(ids.flatten().tolist())
+                torch.bmm(gold[ind], values[:, :, None]).squeeze(-1)
+                for ind, values in zip(ids, a.split(8), strict=True)
             ]
         )
         same(result, reference)
@@ -484,14 +485,14 @@ def test_vector_tiles(gb10, same, m, k):
         v = vector_order(x)
         reference = mod.project(x, w, ids, gather(binding, ids)).view(n, 8, m)
         a = x.repeat_interleave(8, 0) if k == 2048 else x
-        flat = ids.flatten().tolist()
         if n in (17, 32, 128):
+            # Expert 255 is an exact copy of the last independently
+            # reconstructed matrix. Keep all eight routes of one token.
+            original = torch.where(ids == 255, len(gold) - 1, ids)
             serial = torch.cat(
                 [
-                    torch.nn.functional.linear(
-                        a[i : i + 1], gold[j if j != 255 else 10]
-                    )
-                    for i, j in enumerate(flat)
+                    torch.bmm(gold[ind], values[:, :, None]).squeeze(-1)
+                    for ind, values in zip(original, a.split(8), strict=True)
                 ]
             )
             same(reference, serial.view_as(reference))
@@ -599,3 +600,53 @@ def test_replay_vector_tiles(gb10, same, m, k):
         expected = mod.project(v, w, labels, other)
         active = [i for i in range(n) if mask & (1 << i)]
         same(out.view(n, 8, m)[active], expected.view(n, 8, m)[active])
+
+
+@pytest.mark.parametrize(
+    "m,k,n,changed",
+    [
+        (1024, 2048, 2, 16),
+        (2048, 512, 2, 11),
+        (1024, 2048, 17, 187),
+        (2048, 512, 17, 82),
+    ],
+)
+def test_expert_reference_shape(gb10, same, m, k, n, changed):
+    """Eight experts are one model call. Eight individual GEMVs are not equivalent."""
+    torch.manual_seed(741)
+    mod, w, gold = prepare(gb10, m, k, 3, extend=n == 17)
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    ids = torch.arange(8, device=dev).repeat(n, 1)
+    if n == 17:
+        ids[:, -1] = 255
+        for j, cutoff in enumerate((1, 7, 8, 9, 15, 16, 17)):
+            ids[cutoff:, j] = (ids[cutoff:, j] + 3) % 10
+    x = torch.randn(n if k == 2048 else n * 8, k, device=dev, dtype=torch.bfloat16)
+    if n == 17:
+        x[0, ::7] = -0.0
+        x[-1, ::4] *= 2**14
+    else:
+        x[0, ::11] = -0.0
+    a = x.repeat_interleave(8, 0) if k == 2048 else x
+    mapped = torch.where(ids == 255, len(gold) - 1, ids)
+    expected = torch.cat(
+        [
+            torch.bmm(gold[idx], rows[:, :, None]).squeeze(-1)
+            for idx, rows in zip(mapped, a.split(8), strict=True)
+        ]
+    )
+    single = torch.cat(
+        [
+            torch.nn.functional.linear(value[None, :], gold[idx])
+            for value, idx in zip(a, mapped.flatten().tolist(), strict=True)
+        ]
+    )
+    assert (
+        single.view(torch.int16) != expected.view(torch.int16)
+    ).sum().item() == changed
+    jobs = mod.front._gather(binding, ids)
+    same(mod.project(x, w, ids, jobs), expected)
+    if n == 17:
+        jobs = mod.front._gather(binding, ids, tile=32)
+    same(mod.project(vector_order(x), w, ids, jobs, vectors=True), expected)
