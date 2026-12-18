@@ -28,7 +28,7 @@ impl<const WIDE: bool> Reader for Exponent<WIDE> {
 }
 
 #[inline(always)]
-unsafe fn tile<const K: u32, const M: u32, const F: usize>(
+pub(super) unsafe fn tile<const K: u32, const M: u32, const F: usize>(
     x: *const u32,
     data: impl Reader,
     shared: u32,
@@ -116,7 +116,7 @@ unsafe fn selective<const K: u32, const M: u32>(
 }
 
 #[inline(always)]
-unsafe fn fragments<const K: u32, const M: u32>(
+pub(super) unsafe fn fragments<const K: u32, const M: u32>(
     x: *const u32,
     data: impl Reader,
     e: u32,

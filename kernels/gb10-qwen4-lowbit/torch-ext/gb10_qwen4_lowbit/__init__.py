@@ -5,6 +5,7 @@ from .decoder import decoder
 from .dense import PackedLinear, interleave_, prepare_
 from .draft import load_mtp
 from .embeddings import compact_embeddings_
+from .expert_mix import load_expert_mix
 from .loader import load_lossless, load_microscale, load_quantized
 from .mapped_grams import prefetch_grams
 from .model import bf16_prefill, interleave_h16_, quantize_
@@ -28,6 +29,7 @@ __all__ = [
     "interleave_h16_",
     "load_cache",
     "load_dflash",
+    "load_expert_mix",
     "load_lossless",
     "load_microscale",
     "load_mtp",

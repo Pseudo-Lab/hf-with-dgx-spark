@@ -1,7 +1,7 @@
-"""GB10 only. Read original n-gram rows through shared CPU/GPU page tables.
+"""GB10 only. Stage original n-gram rows on the CPU for CUDA graphs.
 
 A mapping outlives Python model objects and CUDA graphs that captured its
-pointers. Keep one immutable local checkpoint per worker process, with no
+host callbacks. Keep one immutable local checkpoint per worker process, with no
 in-process eviction. Never register or pin the 41 GB table. Do not modify
 or truncate checkpoint files while a worker is running.
 """
@@ -20,7 +20,8 @@ from threading import Lock
 
 import torch
 
-from . import front, pack_lossless
+from . import pack_lossless
+from .gram_transfer import _Transfer
 
 PARTS = 128
 HEIGHT = 1_250_028
@@ -98,22 +99,11 @@ def _advise(reader, part, offsets, page):
 def _device(device):
     from cuda.bindings import driver as cu
 
-    function = pack_lossless.binding(device)["zero_copy_grams"]
-    status, dev = cu.cuDeviceGet(device.index)
-    if status != cu.CUresult.CUDA_SUCCESS:
-        raise RuntimeError("Cannot query mapped n-gram device")
-    for name in (
-        "UNIFIED_ADDRESSING",
-        "CONCURRENT_MANAGED_ACCESS",
-        "PAGEABLE_MEMORY_ACCESS",
-        "PAGEABLE_MEMORY_ACCESS_USES_HOST_PAGE_TABLES",
-        "INTEGRATED",
-    ):
-        attr = getattr(cu.CUdevice_attribute, "CU_DEVICE_ATTRIBUTE_" + name)
-        status, enabled = cu.cuDeviceGetAttribute(attr, dev)
-        if status != cu.CUresult.CUDA_SUCCESS or enabled != 1:
-            raise RuntimeError(f"Mapped n-grams require {name}")
-    return function
+    pack_lossless.binding(device)
+    status, ctx = cu.cuCtxGetCurrent()
+    if status != cu.CUresult.CUDA_SUCCESS or not ctx or not int(ctx):
+        raise RuntimeError("Could not get the GB10 worker context")
+    return int(ctx)
 
 
 def _identity(path):
@@ -206,8 +196,7 @@ def _offsets(rows, head, page):
 
 
 def _prefault(ids, parts, page):
-    # Cold ATS faults on the GPU can serialize I/O. Let the host resolve
-    # pages in parallel before a large eager lookup. Only IDs travel back.
+    # Resolve pages in parallel before the host gathers individual rows.
     rows = ids.reshape(-1).cpu().sort().values
     cuts = torch.arange(PARTS + 1, dtype=torch.long, device="cpu") * HEIGHT
     bound = torch.searchsorted(rows, cuts).tolist()
@@ -218,7 +207,7 @@ def _prefault(ids, parts, page):
         ix = _offsets(local, part.data_ptr() % page, page)
         count = _advise(reader, part, ix, page)
         # Advice is asynchronous and may fail or be partial. Always
-        # resolve every page on the host before starting the GPU lookup.
+        # resolve every page on the host before gathering rows.
         part.view(torch.uint8).view(-1).index_select(0, ix)
         return ix.numel(), count
 
@@ -259,20 +248,18 @@ def attach(reader, prefix, device):
 
     if version("safetensors") != "0.8.0":
         raise RuntimeError("Use the tested safetensors 0.8.0 mmap backend")
-    fn = _device(device)
+    context = _device(device)
     names = tuple(f"{prefix}.shard_{i}.weight" for i in range(PARTS))
     paths = tuple(reader.files[k] for k in names)
     if any(Path(p).name != p or not p.endswith(".safetensors") for p in paths):
         raise ValueError("Expected local n-gram shard basenames")
     files = tuple(_identity(reader.root / p) for p in paths)
-    key = (os.getpid(), device, fn, files)
+    key = (os.getpid(), device, context, files)
     with _LOCK:
         if _LIVE is None:
             parts = _read(reader.root, names, paths, files)
             page = _advice(parts)
-            pointers = torch.tensor(
-                [x.data_ptr() for x in parts], device=device, dtype=torch.int64
-            )
+            transfer = _Transfer(parts)
 
             def lookup(ids):
                 if not (
@@ -295,20 +282,14 @@ def attach(reader, prefix, device):
                 )
                 n = ids.numel()
                 if n:
-                    if (
-                        512 <= n <= 16 * 32768
-                        and not torch.cuda.is_current_stream_capturing()
-                    ):
-                        _prefault(ids, parts, page)
-                    front._launch(
-                        fn,
-                        (n + 3) // 4,
-                        128,
-                        ids.contiguous(),
-                        pointers,
-                        out,
-                        control=n,
-                    )
+                    flat = ids.contiguous().view(-1)
+                    if torch.cuda.is_current_stream_capturing():
+                        transfer.capture(flat, out)
+                    else:
+                        host = flat.cpu()
+                        if 512 <= n <= 16 * 32768:
+                            _prefault(host, parts, page)
+                        transfer.eager(host, out)
                 return out
 
             try:
@@ -316,7 +297,7 @@ def attach(reader, prefix, device):
             finally:
                 torch.cuda.current_stream(device).synchronize()
             _LIVE = (key, lookup)
-            atexit.register(_release, device, (parts, pointers))
+            atexit.register(_release, device, transfer)
         elif _LIVE[0] != key:
             raise RuntimeError("Use a fresh worker for another checkpoint or context")
         fetch = _LIVE[1]

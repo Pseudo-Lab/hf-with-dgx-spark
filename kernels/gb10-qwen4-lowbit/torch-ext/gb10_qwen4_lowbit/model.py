@@ -116,7 +116,9 @@ class PackedExperts(torch.nn.Module):
                 getattr(w, "fragment_words", False),
                 getattr(w, "rust_w3", False),
                 getattr(w, "rust_w2", False),
-                tuple(id(b) for b in w._buffers.values()),
+                w.signature()
+                if type(w) is ops.mixed.Expert
+                else tuple(id(b) for b in w._buffers.values()),
                 (
                     w.scheme,
                     w.h16_table,
@@ -155,6 +157,7 @@ class PackedExperts(torch.nn.Module):
         route = (
             ids.flatten().sort()
             if x.size(0) >= 3
+            and not (type(self.up) is type(self.down) is ops.mixed.Expert)
             and not (
                 (getattr(self.up, "scheme", None) or getattr(self.down, "scheme", None))
                 and getattr(self.up, "fragment_words", False)

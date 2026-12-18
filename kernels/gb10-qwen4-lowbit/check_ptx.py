@@ -97,6 +97,11 @@ EXPECTED = {
         "gather_tiles_live": 3,
         "compact_tiles": 3,
         "tiled_up": 6,
+        **{
+            f"mixed_{mode}{side}": 13
+            for mode in ("", "tiles_", "one_", "short_", "mid_", "long_")
+            for side in ("up", "down")
+        },
         "tiled_down": 6,
         "ring_pair2": 6,
         "ring_pair3": 6,
@@ -177,6 +182,7 @@ EXPECTED = {
         },
         "bf12_pack": 6,
         "bf12_literals": 5,
+        "bf12_compare": 7,
         "zero_copy_grams": 4,
         "exp_pack": 4,
         "exp_side": 4,
@@ -283,6 +289,7 @@ def signatures(text):
             if (name, i) in (
                 ("bf12_pack", 5),
                 ("bf12_literals", 4),
+                ("bf12_compare", 6),
                 ("zero_copy_grams", 3),
                 ("token_rows", 6),
                 ("ple_rows", 8),
@@ -304,6 +311,12 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected an integer control for {name}",
+                )
+                continue
+            if name.startswith("mixed_") and i == 12:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    f"Expected the W3/P4 selection for {name}",
                 )
                 continue
             if name == "compact_tiles" and i == 2:

@@ -26,6 +26,7 @@ mod hproj;
 mod int8_panel;
 mod mapped_grams;
 mod microscale;
+mod mixed;
 mod pack_lossless;
 mod parity;
 mod ple;

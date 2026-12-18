@@ -226,6 +226,96 @@ def test_release_reader(kernel):
         m.os.fstat(fd)
 
 
+def test_host_function(kernel, monkeypatch):
+    native = importlib.import_module(kernel.__name__ + ".gram_transfer")
+    c = native.ctypes
+    data = torch.arange(128 * 2 * 128, dtype=torch.int16).view(128, 2, 128)
+    bases = (c.c_void_p * 128)(*(part.data_ptr() for part in data))
+    bound = 1_250_028
+    ids = torch.tensor(
+        [i * bound + (i % 2) for i in range(128)]
+        + [1, 1, -(1 << 63), -1, 128 * bound, 1 << 32, (1 << 63) - 1],
+        dtype=torch.int64,
+    )
+    dst = torch.full((len(ids) + 2, 128), -13, dtype=torch.int16)
+    req = native._Request(
+        ids.data_ptr(), c.addressof(bases), dst[1].data_ptr(), len(ids)
+    )
+    lib = native._native()
+    lib.read_rows(c.byref(req))
+    assert torch.equal(dst[1:129], data[torch.arange(128), torch.arange(128) % 2])
+    assert torch.equal(dst[129:131], data[0, 1].expand(2, -1))
+    assert not dst[131:-1].any()
+    assert (dst[[0, -1]] == -13).all()
+    with pytest.raises(ValueError, match="checked CPU views"):
+        native._Transfer(tuple(data))
+    monkeypatch.setenv("PATH", "")
+    with pytest.raises(RuntimeError, match="C11"):
+        native._native()
+
+
+def test_bad_transfer(gb10):
+    native = importlib.import_module(gb10.__name__ + ".gram_transfer")
+    output = torch.empty(128, device="cuda", dtype=torch.bfloat16)
+    for ids in (
+        torch.zeros(1, dtype=torch.long, device="cuda"),
+        torch.zeros(1, dtype=torch.int32),
+        torch.zeros(0, dtype=torch.long),
+        torch.zeros(2, dtype=torch.long),
+        torch._neg_view(torch.zeros(1, dtype=torch.long)),
+    ):
+        with pytest.raises(ValueError, match="transfer"):
+            native._Transfer._validate(ids, output, False)
+    with pytest.raises(RuntimeError, match="status 1"):
+        native._check(1)
+    with pytest.raises(RuntimeError, match="storage exhausted"):
+        native._Transfer._reserve(
+            SimpleNamespace(lock=native.Lock(), used=0, storage=torch.zeros(512)),
+            2,
+        )
+
+
+def test_independent_captures(gb10, tmp_path, monkeypatch, same):
+    m = importlib.import_module(gb10.__name__ + ".mapped_grams")
+    monkeypatch.setattr(m, "_LIVE", None)
+    device = torch.device("cuda", torch.cuda.current_device())
+    reader, marker = sparse(tmp_path, m)
+    table = m.attach(reader, "table", device).eval()
+
+    # Trigger a second 64 MiB chunk. No lookahead over unrequested rows.
+    ids = torch.tensor([0, m.TOTAL - 1, -1], dtype=torch.long, device=device)
+    expect = torch.stack(
+        (marker(0, 0), marker(127, 2), torch.zeros(128, dtype=torch.int16))
+    ).to(device)
+    same(table(ids.repeat(87382)).view(torch.int16), expect.repeat(87382, 1))
+
+    # The generated graphs each contain two independent host nodes. Their
+    # CUDA inputs remain live even after the module falls out of scope.
+    graphs = []
+    for _ in range(2):
+        stream, graph = torch.cuda.Stream(), torch.cuda.CUDAGraph()
+        x = ids.clone()
+        with torch.cuda.graph(graph, stream=stream):
+            a = table(x)
+            b = table(x.flip(0))
+        graphs.append((stream, graph, x, a, b))
+    del table
+    gc.collect()
+    for j in range(11):
+        for k, (stream, graph, x, a, b) in enumerate(graphs):
+            stream.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(stream):
+                x.copy_(ids.roll((j + k) % 3))
+                graph.replay()
+        for k, (stream, graph, x, a, b) in enumerate(graphs):
+            torch.cuda.current_stream().wait_stream(stream)
+            order = expect.roll((j + k) % 3, 0)
+            same(a.view(torch.int16), order)
+            same(b.view(torch.int16), order.flip(0))
+    for _, graph, *_ in graphs:
+        graph.reset()
+
+
 def test_graph_lifetime(gb10, tmp_path, monkeypatch, same):
     m = importlib.import_module(gb10.__name__ + ".mapped_grams")
     assert m._LIVE is None

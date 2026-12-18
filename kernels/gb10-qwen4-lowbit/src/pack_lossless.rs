@@ -95,3 +95,62 @@ pub unsafe extern "ptx-kernel" fn bf12_literals(
         *tags.add(b as usize) = -((prior + index) as i32);
     }
 }
+
+/// Check each complete 128-element group against the actual device input.
+/// Unlike bf12_pack, reconstruct the four original high bytes explicitly.
+/// A single-bit change, including a flipped sign on zero, is an error.
+///
+/// SAFETY: one warp per group, 128 threads per CTA. All buffers belong to
+/// the current CUDA device. Bits 0..19 hold group count, 20..39 the number
+/// of literal groups in this segment, and 40..63 the preceding literal count.
+/// No tag can address an earlier segment or exceed the current allocation.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn bf12_compare(
+    x: *const u32,
+    low: *const u32,
+    high: *const u16,
+    tags: *const i32,
+    literals: *const u32,
+    errors: *mut u32,
+    control: u64,
+) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let b = t / 32;
+    if b >= (control as u32 & 0xfffff) {
+        return;
+    }
+    let count = (control >> 20) as u32 & 0xfffff;
+    let prior = (control >> 40) as u32;
+    let lane = t % 32;
+    let tag = ld(tags, b);
+    let lo = ld(low, t);
+    let mut hi = 0u32;
+    let mut invalid = false;
+    if tag >= 0 {
+        let word = ld(high, t) as u32;
+        for i in 0..4 {
+            let nibble = (word >> (4 * i)) & 15;
+            let exponent = (tag as u32).wrapping_add(nibble & 7);
+            invalid |= exponent > 127;
+            hi |= (exponent | ((nibble & 8) << 4)) << (8 * i);
+        }
+    } else {
+        let index = (!tag as u32).wrapping_sub(prior);
+        if index < count {
+            hi = ld(literals, index * 32 + lane);
+        } else {
+            invalid = true;
+        }
+    }
+    let mismatch = invalid
+        || permute(lo, hi, 0x5140) != ld(x, 2 * t)
+        || permute(lo, hi, 0x7362) != ld(x, 2 * t + 1);
+    let ballot: u32;
+    asm!(
+        "{{ .reg .pred p; setp.ne.u32 p,{v},0; vote.sync.ballot.b32 {mask},p,0xffffffff; }}",
+        v=in(reg32)mismatch as u32, mask=out(reg32)ballot, options(nomem,nostack)
+    );
+    if lane == 0 {
+        *errors.add(b as usize) = ballot;
+    }
+}

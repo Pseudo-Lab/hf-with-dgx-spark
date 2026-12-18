@@ -1,0 +1,82 @@
+{
+  "completed_slots": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6,
+    7
+  ],
+  "diagnostics": {
+    "case-2": {
+      "affected_pages": 913,
+      "changed_elements": 1281973,
+      "changed_matrices": [
+        70,
+        74,
+        76,
+        77,
+        78,
+        79
+      ],
+      "first_changed_tensor": {
+        "conv": 30,
+        "groups": 9,
+        "keys": 9,
+        "recurrent": 27,
+        "tail": 9,
+        "values": 9
+      },
+      "reruns": 2,
+      "slot": 2
+    },
+    "case-3": {
+      "changed_matrices": [],
+      "first_changed_tensor": {},
+      "reruns": 0,
+      "slot": 3
+    },
+    "case-5": {
+      "affected_pages": 292,
+      "changed_elements": 419408,
+      "changed_matrices": [
+        65,
+        66,
+        75
+      ],
+      "first_changed_tensor": {
+        "conv": 27,
+        "groups": 8,
+        "keys": 8,
+        "recurrent": 25,
+        "tail": 8,
+        "values": 8
+      },
+      "reruns": 2,
+      "slot": 5
+    },
+    "retry": {
+      "changed_matrices": [
+        59,
+        61,
+        65,
+        76,
+        77,
+        78
+      ],
+      "first_changed_tensor": {
+        "conv": 25,
+        "groups": 7,
+        "keys": 7,
+        "recurrent": 23,
+        "tail": 7,
+        "values": 7
+      },
+      "reruns": 0,
+      "slot": 5
+    }
+  },
+  "failed_slot": 5,
+  "resident_trials": 640
+}

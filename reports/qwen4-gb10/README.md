@@ -1,5 +1,8 @@
 # Qwen 4의 출력 게이트와 RMSNorm을 합치면 얼마나 빨라질까?
 
+> [!WARNING]
+> 이전 빌드의 `--mapped-pack`과 `--mapped-grams`를 쓰지 마세요. [전문가 가중치에서 확인된 오류](mapped-pack.md) 때문에 파일 매핑 주소를 CUDA에 바로 넘기는 두 경로를 제외합니다. n-gram 표 자체에서 같은 오류가 발생했는지는 확인되지 않았습니다. 기존 빌드에서는 두 옵션을 빼고 원본 체크포인트에서 다시 시작하세요.
+
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md) · [DGX Spark에서 공개한 Qwen 4 서버의 처리량과 품질 75건](spark-panel.md)
 >
 > [같은 공개 질문에서 Channel4 106.61 → 109.73토큰/초, Hibana fast W3 164.32토큰/초](draft-public.md)
@@ -32,7 +35,7 @@
 >
 > [검증 구간별 CUDA Rust 상태 갱신과 실제 MTP7의 선택 빈도](verify-window.md)
 >
-> [문서 끝부분의 희소 어텐션을 16행과 32행으로 나눠 처리하기](qsa-tail.md) · [전문가 가중치를 파일에서 직접 압축하기](mapped-pack.md) · [전문가 10,240개에 3·4비트를 따로 배정하기](expert-widths.md)
+> [문서 끝부분의 희소 어텐션을 16행과 32행으로 나눠 처리하기](qsa-tail.md) · [전문가 가중치 로딩 중 발견한 비트 차이와 수정](mapped-pack.md) · [전문가 10,240개에 3·4비트를 따로 배정하기](expert-widths.md)
 >
 > **CUDA Rust** · [무손실 전문가와 저비트 초안의 40층 교차 측정](rust.md#무손실-전문가와-저비트-초안을-함께-쓴-전체-모델) · [그룹 선택, 전문가 처리, 초안 검색과 반올림 검증](rust.md) · [실행 가이드](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) · [후보 길이와 정밀도](wide-plan.md)
 

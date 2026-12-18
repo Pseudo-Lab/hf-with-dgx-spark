@@ -8,6 +8,8 @@
 
 [초안의 모든 채택 길이와 강제 오류 검사](../../reports/qwen4-gb10/rollback.md)에서 W4 출력 선별과 전체 어휘 검증을 대조합니다.
 
+> **이전 버전의 `--mapped-pack`을 사용하지 마세요.** [전문가 행렬을 검사한 결과](../../reports/qwen4-gb10/mapped-pack.md) 일부 실행에서 생성 ID가 같아도 로짓과 캐시가 달랐습니다. 해당 경로로 만든 가중치를 재사용하지 말고 원본을 다시 로드하세요. 일반 실행은 이 옵션을 생략하면 됩니다.
+
 ## 로컬에서 실행하기
 
 [기본 실습](README.md#첫-실행)에 따라 환경을 준비하고 `CKPT`를 지정합니다. 아래 명령은 `kernels/gb10-qwen4-lowbit` 폴더를 기준으로 합니다. 기본 경로는 저장소에 포함된 PTX로 동작합니다. 같은 커밋의 어텐션 및 게이트 정규화 패키지를 함께 빌드합니다.
@@ -41,6 +43,8 @@ python -BES verify_example.py "$out" --chat --rust-attn-proj
 ```
 
 ### 부호 1비트로 MTP 후보를 검색하려면
+
+`--mapped-grams`를 선택한 경우에는 [CPU 복사 경로](../../reports/qwen4-gb10/mapped-grams.md)가 동작합니다. 이 경로에 C11 `cc`가 필요합니다. CUDA Rust의 `zero_copy_grams`는 GPU 메모리 주소 계산 테스트에만 남아 있습니다. 파일 매핑 주소를 전달하지 마세요.
 
 초안 검색을 실험하려면 `gb10-binary-draft`도 빌드합니다. 이 패키지의 빌드 스크립트는 GPU 코드를 직접 컴파일합니다. Rust 도구 설치와 CUDA 13의 `ptxas`가 필요합니다. 동일한 도구로 세 패키지를 모두 새로 컴파일해 비교할 수 있습니다.
 
