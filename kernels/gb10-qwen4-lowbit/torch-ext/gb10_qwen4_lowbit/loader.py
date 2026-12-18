@@ -142,6 +142,7 @@ def load_lossless(
     direct_read=None,
     mapped_grams=False,
     mapped_pack=False,
+    touch_experts=False,
 ):
     """Preserve BF16 bits in experts, PLE and selected projections.
 
@@ -152,10 +153,13 @@ def load_lossless(
     of a GB10 worker. The checkpoint must remain immutable until exit.
     mapped_pack implies rust_pack and streams experts from immutable files
     through GB10 page tables during import. direct_read then applies only
-    to the other tensors.
+    to the other tensors. touch_experts additionally makes the CPU read
+    a byte per expert page before handing the same mapping to CUDA.
     """
     if type(mapped_pack) is not bool:
         raise ValueError("Use a boolean mapped_pack")
+    if type(touch_experts) is not bool or (touch_experts and not mapped_pack):
+        raise ValueError("Use a boolean touch_experts with mapped_pack=True")
     if type(mapped_grams) is not bool:
         raise ValueError("Use a boolean mapped_grams")
     if type(rust_pack) is not bool or (
@@ -176,6 +180,7 @@ def load_lossless(
         direct_read=direct_read,
         map_grams=mapped_grams,
         map_pack=mapped_pack,
+        touch_experts=touch_experts,
     )
 
 
@@ -258,6 +263,7 @@ def _load(
     direct_read=None,
     map_grams=False,
     map_pack=False,
+    touch_experts=False,
     weighted=False,
     coupled=False,
     trellis=False,
@@ -398,7 +404,7 @@ def _load(
 
         if map_pack is not True or not exact or not rust_pack:
             raise ValueError("Mapped pack requires the lossless encoder")
-        mapped_pack.install(reader, PREFIX, layers, device)
+        mapped_pack.install(reader, PREFIX, layers, device, touch=touch_experts)
     for i, pair in enumerate(() if map_pack else plan):
         matrices = []
         if weighted and (not micro or 3 in pair):

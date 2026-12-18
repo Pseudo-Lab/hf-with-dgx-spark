@@ -52,6 +52,31 @@ def _populate(x):
     return x
 
 
+def _touch(x):
+    """Read one byte from every mapped CPU page, including unaligned tails.
+
+    MADV_POPULATE_READ can report resident pages without paying the
+    first access costs of the CUDA reader. Consume a small strided slice
+    on the worker, without writing to the checkpoint or touching CUDA.
+    The sampled data is discarded. It is not input to the encoder.
+    """
+    if (
+        x.device.type != "cpu"
+        or x.dtype != torch.bfloat16
+        or not x.is_contiguous()
+        or not x.numel()
+    ):
+        raise ValueError("Expected a nonempty contiguous BF16 CPU mapping")
+    raw = x.view(-1).view(torch.uint8)
+    raw[:: mmap.PAGESIZE].clone()
+    raw[-1:].clone()
+    return x
+
+
+def _prepare_pages(x):
+    return _touch(_populate(x))
+
+
 def _encode(w, device, functions):
     if tuple(w.shape) not in PROJECTIONS:
         raise ValueError("Expected a complete Qwen4 expert projection")
@@ -81,7 +106,10 @@ def _encode(w, device, functions):
     return table
 
 
-def install(reader, prefix, layers, device):
+def install(reader, prefix, layers, device, *, touch=False):
+    if type(touch) is not bool:
+        raise ValueError("Expected a boolean page touch selection")
+    stage = _prepare_pages if touch else _populate
     if len(layers) != 40:
         raise ValueError("Expected 40 Qwen4 layers")
     mapped_grams._device(device)
@@ -90,13 +118,13 @@ def install(reader, prefix, layers, device):
     waiting = deque()
     with ThreadPoolExecutor(max_workers=DEPTH) as workers:
         for _ in range(DEPTH):
-            waiting.append(workers.submit(_populate, inputs.popleft()))
+            waiting.append(workers.submit(stage, inputs.popleft()))
         for layer in layers:
             matrices = []
             for _ in NAMES:
                 x = waiting.popleft().result()
                 if inputs:
-                    waiting.append(workers.submit(_populate, inputs.popleft()))
+                    waiting.append(workers.submit(stage, inputs.popleft()))
                 matrices.append(_encode(x, device, functions))
                 del x
             layer.mlp.experts = PackedExperts(layer.mlp.experts, *matrices)

@@ -1,0 +1,205 @@
+"""Fresh mappings for every trial, then independent whole-model starts on GB10."""
+
+import argparse
+import importlib
+import mmap
+import resource
+from contextlib import contextmanager
+from pathlib import Path
+from threading import Lock
+from time import perf_counter_ns as ns
+from unittest.mock import patch
+
+import torch
+
+import dash_run as dash
+import evidence as ev
+import expert_import_run as base
+import expert_pages_check as check
+import lossless_import_run as old
+import mapped_grams_run as model
+import record as r
+import retrieval_check
+import search_check
+import study
+
+
+@contextmanager
+def watch(api, d):
+    """Consume worker events in the same order as the Rust encoder, not completion order."""
+    mod = importlib.import_module(api.__name__ + ".mapped_pack")
+    populate, touch, encode = mod._populate, mod._touch, mod._encode
+    lock = Lock()
+    seen = {}
+    d.update(population=[], page_size=mmap.PAGESIZE)
+
+    def start(x):
+        result = populate(x)
+        with lock:
+            ev.check(result is x and id(x) not in seen, "Reused population")
+            seen[id(x)] = {
+                "nbytes": x.nbytes,
+                "populated": True,
+                "touch": False,
+                "samples": 0,
+            }
+        return result
+
+    def sample(x):
+        result = touch(x)
+        with lock:
+            rec = seen[id(x)]
+            ev.check(result is x and not rec["touch"], "Repeated or copied input")
+            rec.update(touch=True, samples=x.nbytes // mmap.PAGESIZE + 1)
+        return result
+
+    def consume(x, dev, functions):
+        with lock:
+            d["population"].append(seen.pop(id(x)))
+        return encode(x, dev, functions)
+
+    with (
+        patch.object(mod, "_populate", start),
+        patch.object(mod, "_touch", sample),
+        patch.object(mod, "_encode", consume),
+    ):
+        yield
+    ev.check(not seen, "Did not encode all the prepared files")
+
+
+def fresh(root, key, shape, loader, mod):
+    reader = loader._Shards(root)
+    x = reader.tensor(key, shape, torch.bfloat16, backend="mmap")
+    identity = mod.mapped_grams._identity(root / reader.files[key])
+    mod.mapped_grams._check_views([x], [identity], [shape])
+    return x
+
+
+def trial(x, path, dev, mod, functions):
+    head, n, live = base.resident(x)
+    ev.check(n == live, "Expected an independent, fully resident mapping")
+    torch.cuda.synchronize()
+    major, reads = base.io()
+    minor = resource.getrusage(resource.RUSAGE_SELF).ru_minflt
+    begin = ns()
+    if path != "A":
+        mod._populate(x)
+        p = ns()
+    else:
+        p = begin
+    if path == "C":
+        mod._touch(x)
+        t = ns()
+    else:
+        t = p
+    if path == "A":
+        tmp = x.clone().to(dev)
+        torch.cuda.synchronize()
+        c = ns()
+        table = mod.lossless.encode(tmp, rust_pack=True)
+    else:
+        c = t
+        table = mod._encode(x, dev, functions)
+    torch.cuda.synchronize()
+    end = ns()
+    m = resource.getrusage(resource.RUSAGE_SELF).ru_minflt
+    faults, read = base.io()
+    step = {
+        "path": path,
+        "head": head,
+        "pages": n,
+        "live": live,
+        "populate_ns": p - begin,
+        "touch_ns": t - p,
+        "stage_ns": c - t,
+        "encode_ns": end - c,
+        "total_ns": end - begin,
+        "samples": x.nbytes // mmap.PAGESIZE + 1 if path == "C" else 0,
+        "minor": m - minor,
+        "major": faults - major,
+        "read_bytes": read - reads,
+    }
+    check.verify_step(step, path, x.nbytes)
+    return table, step
+
+
+@torch.inference_mode()
+def imports(a):
+    r.setup()
+    a.folder.mkdir(parents=True, exist_ok=True)
+    dest = a.folder / "imports.json"
+    tmp = dest.with_suffix(".pending")
+    ev.check(not dest.exists() and not tmp.exists(), "Choose a new timing directory")
+    refs = check.base.reference(a)
+    api, *_ = dash.modules()
+    loader = importlib.import_module(api.__name__ + ".loader")
+    mod = importlib.import_module(api.__name__ + ".mapped_pack")
+    d = r.environment([retrieval_check.source(k) for k in sorted(check.SOURCES)])
+    d.update(
+        build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
+        mapped=ev.fingerprint(refs[1]),
+        page_size=mmap.PAGESIZE,
+        cases=[],
+    )
+    device = torch.device("cuda", torch.cuda.current_device())
+    torch.empty(1, device=device)
+    mod.mapped_grams._device(device)
+    functions = mod.pack_lossless.binding(device)
+    for i, matrix in enumerate(refs[1]["experts"]):
+        identity = matrix["identity"]
+
+        def view(identity=identity, i=i):
+            return fresh(a.root, identity["key"], mod.PROJECTIONS[i % 2], loader, mod)
+
+        # Retain this mapping for just the current projection. The six
+        # timed mappings below have no prior CUDA or CPU readers.
+        warm = view()
+        mod._populate(warm)
+        if i < 2:
+            for k in check.PATHS:
+                first, _ = trial(view(), k, device, mod, functions)
+                del first
+        row = {"identity": identity, "steps": [], "equal": [], "fields": {}}
+        for j, key in enumerate(check.order(i)):
+            x = view()
+            pages = base.resident(x)
+            attempts = []
+            while pages[2] < pages[1] and len(attempts) < check.base.TRIES - 1:
+                attempts.append(pages[2])
+                mod._populate(warm)
+                pages = base.resident(x)
+            table, step = trial(x, key, device, mod, functions)
+            row["steps"].append({**step, "unready": attempts})
+            if j == 0:
+                ref = table
+                row["fields"] = {
+                    k: r.checksum(getattr(table, k)) for k in check.model.old.FIELDS
+                }
+                ev.check(row["fields"] == matrix["rust"], "Different payload")
+            for k in check.model.old.FIELDS:
+                old.same(getattr(table, k), getattr(ref, k), k)
+            row["equal"].append(True)
+            del x, table
+        del ref, warm
+        d["cases"].append(row)
+        if (i + 1) % 10 == 0:
+            print("matrices", i + 1, flush=True)
+            r.save(tmp, d)
+    d["verified"] = ev.fingerprint(d)
+    print(check.matrix_summary(check.imports(d, a)), flush=True)
+    r.save(tmp, d)
+    tmp.rename(dest)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root", type=Path)
+    p.add_argument("slot", choices=["imports", *map(str, range(len(check.ORDER)))])
+    check.args(p)
+    p.set_defaults(git=True)
+    a = p.parse_args()
+    if a.slot == "imports":
+        imports(a)
+    else:
+        a.slot = int(a.slot)
+        model.run(a, spec=check, observe_import=watch)
