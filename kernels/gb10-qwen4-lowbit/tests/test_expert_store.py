@@ -140,5 +140,5 @@ def test_padding_keeps_codes_and_removes_unused_storage(gb10, same, m, k):
         for name in ("low", "high", "scale", "column"):
             got = getattr(w, name)
             same(got, getattr(ref, name)[indices])
-            assert got.nbytes == got.untyped_storage().nbytes
+            assert got.nbytes == got.untyped_storage().nbytes()
         same(w.bias, ref.bias)
