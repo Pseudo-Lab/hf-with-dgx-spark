@@ -429,6 +429,7 @@ CHECKS = (
     (LOWBIT, "test_dflux_gap.py", None),
     (LOWBIT, "dflux_decision.py", "--git"),
     (LOWBIT, "test_dflux_decision.py", None),
+    (LOWBIT, "spectral_eval_check.py", "--git"),
 )
 
 
@@ -514,6 +515,9 @@ FOCUS = {
         "width_interaction.py",
         "file_budgets.py",
         "trellis_effects.py",
+        "spectral_check.py",
+        "spectral_map.py",
+        "spectral_eval_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
