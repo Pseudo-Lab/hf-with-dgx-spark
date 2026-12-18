@@ -17,7 +17,7 @@ import vocab32_check as wide
 import vocab32_run as prep
 
 
-def capture(api, runner, enabled):
+def capture(api, runner, enabled, *, pack_exponents=False):
     context, handles, run = runner.front
     ids = {
         id(h): k
@@ -44,6 +44,7 @@ def capture(api, runner, enabled):
             mixed=True,
             group_ple=True,
             row_norm=enabled,
+            pack_exponents=pack_exponents,
         )
     row.update(grids)
     check.layout(row, enabled)

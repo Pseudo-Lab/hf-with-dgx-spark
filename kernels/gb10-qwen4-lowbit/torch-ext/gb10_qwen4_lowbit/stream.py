@@ -867,6 +867,7 @@ class Stream(Decoder):
         state=None,
         rust_vocab32=False,
         vector_state=False,
+        pack_state_exponents=False,
         vector_tiles=False,
         mixed_panel=False,
         column_fma=False,
@@ -887,6 +888,10 @@ class Stream(Decoder):
             raise ValueError("Column-first FMA requires W3 vector tiles")
         if type(vector_tiles) is not bool:
             raise ValueError("Use a boolean for tiled W3 vectors")
+        if type(pack_state_exponents) is not bool or (
+            pack_state_exponents and vector_state is not True
+        ):
+            raise ValueError("Exponent packing requires vector state")
         if type(vector_state) is not bool:
             raise ValueError("Use a boolean for vector state")
         if type(planar) is not bool or type(paired) is not bool:
@@ -927,6 +932,7 @@ class Stream(Decoder):
                         period=state[0],
                         warps=state[1],
                         **({"vector": True} if vector_state else {}),
+                        **({"pack_exponents": True} if pack_state_exponents else {}),
                     )
                 )
             worker = self.batch(
@@ -944,6 +950,7 @@ class Stream(Decoder):
         if (
             state != (None if plan is None else (plan.period, plan.warps))
             or getattr(plan, "vector", False) is not vector_state
+            or getattr(plan, "pack_exponents", False) is not pack_state_exponents
         ):
             raise RuntimeError("Unexpected surrounding DeltaNet state policy")
         return worker.set_prefill_group(8)

@@ -109,6 +109,7 @@ def capture(
     column=False,
     group_ple=False,
     row_norm=False,
+    pack_exponents=False,
 ):
     start = r.clock()
     policy, paired = check.preset.kernels(profile)
@@ -138,6 +139,7 @@ def capture(
             profile["state"],
             rust_vocab32=profile["rust_vocab32"],
             vector_state=vector,
+            **({"pack_state_exponents": True} if pack_exponents else {}),
             vector_tiles=tiles,
             column_fma=column,
             mixed_panel=mixed,
@@ -166,7 +168,15 @@ def capture(
     ev.check(plan.vector is vector, "Wrong state layout")
     if record_routes:
         row["gather_grid"] = gather
-    check.arm(row, profile, vector=vector, tiles=tiles, mixed=mixed, column=column)
+    check.arm(
+        row,
+        profile,
+        vector=vector,
+        tiles=tiles,
+        mixed=mixed,
+        column=column,
+        pack_exponents=pack_exponents,
+    )
     return worker, row
 
 

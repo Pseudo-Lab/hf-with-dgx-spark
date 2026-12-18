@@ -55,16 +55,26 @@ def settings(tag):
     }
 
 
-def arm(v, profile, *, vector=False, tiles=False, mixed=False, column=False):
+def arm(
+    v,
+    profile,
+    *,
+    vector=False,
+    tiles=False,
+    mixed=False,
+    column=False,
+    pack_exponents=False,
+):
     policy, paired = preset.kernels(profile)
     if tiles:
         policy = dict.fromkeys(("up", "down"), "col4" if column else "v4")
     ev.check(not column or tiles, "Missing vector tiles for FP16 operands")
     period = int(profile["state"][1])
     delta = "batch_delta16" + ("_l8" if period == 8 else "")
+    ev.check(not pack_exponents or vector, "Expected vector state")
     if vector:
         ev.check(period == 8, "Wrong vector period")
-        delta = "batch_delta16_v8"
+        delta = "batch_delta16_e8" if pack_exponents else "batch_delta16_v8"
     grid = (
         [[HEADS[1], 320, 97, 32]]
         if profile["rust_vocab32"]

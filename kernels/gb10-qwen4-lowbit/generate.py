@@ -663,6 +663,14 @@ def wave_preset(args):
 
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
+    if getattr(args, "pack_state_exponents", False) and (
+        getattr(args, "w3_queue32", None) is None
+        or not getattr(args, "vector_state", False)
+        or getattr(args, "batch_state", None) != "p8w16"
+    ):
+        raise ValueError(
+            "Use --pack-state-exponents with --w3-queue32, --vector-state and --batch-state p8w16"
+        )
     if getattr(args, "bf16_join", None) is not None and not getattr(
         args, "bf16_batch128", False
     ):
@@ -736,6 +744,7 @@ def prepare_queue32(
     *,
     rust_vocab32=False,
     vector_state=False,
+    pack_state_exponents=False,
     vector_tiles=False,
     column_fma=False,
     mixed_panel=False,
@@ -754,6 +763,10 @@ def prepare_queue32(
         raise ValueError("Column-first FMA requires vector W3 tiles")
     if type(vector_tiles) is not bool:
         raise ValueError("Expected a boolean vector tile switch")
+    if type(pack_state_exponents) is not bool or (
+        pack_state_exponents and vector_state is not True
+    ):
+        raise ValueError("Exponent packing requires vector state")
     if type(vector_state) is not bool or (vector_state and state != "p8w16"):
         raise ValueError("Use a boolean vector setting with p8w16")
     if type(rust_vocab32) is not bool:
@@ -766,6 +779,7 @@ def prepare_queue32(
         state=STATE_POLICIES.get(state),
         **({"rust_vocab32": True} if rust_vocab32 else {}),
         **({"vector_state": True} if vector_state else {}),
+        **({"pack_state_exponents": True} if pack_state_exponents else {}),
         **({"vector_tiles": True} if vector_tiles else {}),
         **({"column_fma": True} if column_fma else {}),
         **({"mixed_panel": True} if mixed_panel else {}),
@@ -1010,6 +1024,7 @@ def _groups(runner, inputs, args):
                 args.batch_state,
                 rust_vocab32=getattr(args, "rust_vocab32", False),
                 vector_state=getattr(args, "vector_state", False),
+                pack_state_exponents=getattr(args, "pack_state_exponents", False),
                 vector_tiles=getattr(args, "vector_tiles", False),
                 column_fma=getattr(args, "column_fma", False),
                 mixed_panel=getattr(args, "mixed_panel", False),
@@ -1184,6 +1199,7 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                     row["rust_vocab32"] = True
                 for mode in (
                     "vector_state",
+                    "pack_state_exponents",
                     "vector_tiles",
                     "column_fma",
                     "mixed_panel",
@@ -1781,6 +1797,11 @@ def main():
         "--vector-tiles",
         action="store_true",
         help="Use four-warp W3 expert tiles with packed activations in --w3-queue32. Overrides its planar expert selection.",
+    )
+    parser.add_argument(
+        "--pack-state-exponents",
+        action="store_true",
+        help="Compress eligible FP32 groups losslessly inside --vector-state.",
     )
     parser.add_argument(
         "--vector-state",

@@ -444,3 +444,53 @@ def test_bf16_join(monkeypatch, width):
     )
     generate.bf16_worker(runner, join=args.bf16_join)
     worker.set_prefill_group.assert_called_once_with(width, projections="bf16-cut")
+
+
+def test_pack_state_exponents(monkeypatch):
+    runner = Mock()
+    option = "--pack-state-exponents"
+    for settings in (
+        (),
+        ("--vector-state",),
+        ("--batch-state", "p8w16"),
+        ("--vector-state", "--batch-state", "p4w16"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(
+                monkeypatch,
+                "--profile",
+                "ring-mid",
+                "--w3-queue32",
+                "both",
+                option,
+                *settings,
+            )
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--bf16-batch128", option)
+    args = parse(
+        monkeypatch,
+        "--profile",
+        "ring-mid",
+        "--w3-queue32",
+        "both",
+        "--vector-state",
+        "--batch-state",
+        "p8w16",
+        option,
+    )
+    assert args.pack_state_exponents
+    generate.prepare_queue32(
+        runner, "both", "p8w16", vector_state=True, pack_state_exponents=True
+    )
+    runner.w3_queue32.assert_called_once_with(
+        planar=True,
+        paired=True,
+        state=(8, 16),
+        vector_state=True,
+        pack_state_exponents=True,
+    )
+    for v, f in ((False, True), (True, 1), (True, None)):
+        with pytest.raises(ValueError, match="Exponent packing"):
+            generate.prepare_queue32(
+                runner, "both", "p8w16", vector_state=v, pack_state_exponents=f
+            )

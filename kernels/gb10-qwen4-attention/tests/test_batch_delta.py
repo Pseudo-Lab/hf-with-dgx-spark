@@ -94,19 +94,22 @@ def test_graph_update(gb10, kernel, same, warps, n):
 
 
 @pytest.mark.parametrize(
-    "period,n,vector",
+    "period,n,vector,pack_exponents",
     [
-        (5, 2, False),
-        (8, 8, False),
-        (9, 2, False),
-        (16, 8, False),
-        (8, 2, True),
-        (8, 5, True),
-        (8, 8, True),
+        (5, 2, False, False),
+        (8, 8, False, False),
+        (9, 2, False, False),
+        (16, 8, False, False),
+        (8, 2, True, False),
+        (8, 5, True, False),
+        (8, 8, True, False),
+        pytest.param(8, 2, True, True, id="exponents2"),
+        pytest.param(8, 5, True, True, id="exponents5"),
+        pytest.param(8, 8, True, True, id="exponents8"),
     ],
 )
 @torch.inference_mode()
-def test_extended_replay(gb10, kernel, same, period, n, vector):
+def test_extended_replay(gb10, kernel, same, period, n, vector, pack_exponents):
     dev = torch.device("cuda", torch.cuda.current_device())
 
     def bf(*shape):
@@ -121,7 +124,9 @@ def test_extended_replay(gb10, kernel, same, period, n, vector):
     sigmoid = kernel.tables.lookup(dev)[1]
     stream = torch.cuda.Stream()
     limit = 8 if period <= 8 else 16
-    with kernel.rust_batch_state(period=period, warps=16, vector=vector) as ledger:
+    with kernel.rust_batch_state(
+        period=period, warps=16, vector=vector, pack_exponents=pack_exponents
+    ) as ledger:
         plan = kernel.batch_delta.plan(dev)
         stripe = plan.bind(s)
         assert plan.limit == limit and plan.nbytes == 4 + (limit - 1) * n * 32 * 260 * 4
@@ -133,6 +138,8 @@ def test_extended_replay(gb10, kernel, same, period, n, vector):
                 stripe.launch(x, ab, s, y, coeff, sigmoid)
         torch.cuda.current_stream().wait_stream(stream)
         name = "batch_delta16_v8" if vector else f"batch_delta16_l{limit}"
+        if pack_exponents:
+            name = "batch_delta16_e8"
         assert ledger == {name: 1}
         if vector:
             bad = s.new_empty(s.numel() + 1)[1:].view_as(s)
@@ -168,7 +175,11 @@ def test_extended_replay(gb10, kernel, same, period, n, vector):
             plan.replay(graph)
             same(y, expected)
             assert plan.packed == (vector and i + 1 >= period)
-            if vector and (i + 1) % period == 0:
+            if pack_exponents and (i + 1) % period == 0:
+                tmp = s.clone()
+                plan._restore(tmp, stripe.records)
+                same(tmp, ref)
+            elif vector and (i + 1) % period == 0:
                 want = ref.view(n, 32, 8, 4, 4, 16, 8).permute(0, 1, 2, 5, 4, 6, 3)
                 same(s, want.contiguous().view_as(s))
             else:
@@ -219,3 +230,104 @@ def test_vector_permutation(same):
     row = 16 * (addr // 2048) + 4 * (addr % 4) + band
     same(y, row * 128 + col)
     assert torch.unique(y).numel() == x.numel()
+
+
+def test_exponent_policy(kernel):
+    delta = kernel.batch_delta
+    for vector, flag in ((False, True), (True, 1), (True, None)):
+        with (
+            pytest.raises(ValueError),
+            kernel.rust_batch_state(
+                period=8, warps=16, vector=vector, pack_exponents=flag
+            ),
+        ):
+            pytest.fail("Invalid exponent setting")
+    with kernel.rust_batch_state(
+        period=8, warps=16, vector=True, pack_exponents=True
+    ) as calls:
+        assert delta._config.get() == (8, 16, calls, True, True)
+    assert delta.plan(None) is None
+
+
+def _patterns(n, device):
+    # In vector order, each warp contains four groups, each covering
+    # 8 vectors x 8 lanes x 4 words. Each group gets one header byte.
+    dims = (n, 32, 16, 4)
+    i = torch.arange(n * 32 * 16 * 4, device=device).view(dims)
+    base = i % 241
+    raw = i % 7 == 0
+    words = torch.randint(0, 2**32, (*dims, 8, 8, 4), device=device, dtype=torch.int64)
+    words = (words & 0x87FFFFFF) + (base[..., None, None, None] << 23)
+    # Force both ends of all windows, including signed zeros, minimum
+    # subnormals, infinities and NaN payloads at the ends of the range.
+    words[..., 0, 0, 0] = base << 23
+    words[..., 0, 0, 1] = (base << 23) | 0x80000000
+    words[..., 7, 0, 0] = (base << 23) | 1
+    words[..., 7, 0, 1] = ((base + 15) << 23) | 0x807FFFFF
+    words[..., 7, 0, 2] = (base + 15) << 23
+    words[..., 7, 0, 3] = ((base + 15) << 23) | 0x80000000
+    words[..., 0, 0, 0].masked_fill_(raw, 0)
+    words[..., 7, 0, 2].masked_fill_(raw, 0xFF800000)
+    assert set(base[~raw].tolist()) == set(range(241))
+    normal = (
+        words.to(torch.int32)
+        .permute(0, 1, 4, 6, 3, 2, 5)
+        .contiguous()
+        .view(n, 32, 128, 128)
+    )
+    return normal, words, base, raw
+
+
+def _expected(words, base, raw):
+    shifted = words - (base[..., None, None, None] << 23)
+    last = shifted[..., 7, :, :]
+    tail = ((last & 0x07FFFFFF) << 1) | (last >> 31)
+    result = words.clone()
+    for j in range(7):
+        fixed = shifted[..., j, :, :] | (((tail >> (4 * j)) & 15) << 27)
+        result[..., j, :, :] = torch.where(
+            raw[..., None, None], words[..., j, :, :], fixed
+        )
+    return result.to(torch.int32)
+
+
+def test_exponent_fixture():
+    _, words, base, raw = _patterns(2, "cpu")
+    packed = _expected(words, base, raw).long() & 0xFFFFFFFF
+    decoded = packed.clone()
+    tail = 0
+    for j in range(7):
+        q = packed[..., j, :, :]
+        tail = tail | (((q >> 27) & 15) << (4 * j))
+        decoded[..., j, :, :] = (q & 0x87FFFFFF) + (base[..., None, None] << 23)
+    decoded[..., 7, :, :] = ((tail >> 1) | ((tail & 1) << 31)) + (
+        base[..., None, None] << 23
+    )
+    assert torch.equal(decoded[~raw], words[~raw])
+    assert torch.equal(packed[raw], words[raw])
+
+
+@torch.inference_mode()
+def test_exponent_words(gb10, kernel, same):
+    dev = torch.device("cuda", torch.cuda.current_device())
+    n = 2
+    normal, words, base, raw = _patterns(n, dev)
+    s = normal.clone().view(torch.float32)
+    records = s.new_empty(7, n, 32, 260)
+    ref = records.view(torch.int32).random_().clone()
+    funcs = kernel.membership._loaded(dev)
+    kernel.membership._launch(funcs["batch_delta_pack_e8"], 32, 512, s, records, rows=n)
+    # Every byte and every untouched record element is checked independently.
+    tags = base.masked_fill(raw, 255).to(torch.uint8).contiguous().view(torch.int32)
+    for w in range(16):
+        ref[w // 3, :, :, 257 + w % 3] = tags[:, :, w, 0]
+    same(records.view(torch.int32), ref)
+    got = s.view(torch.int32).view(n, 32, 8, 16, 4, 8, 4).permute(0, 1, 3, 4, 2, 5, 6)
+    want = _expected(words, base, raw)
+    same(got[..., :7, :, :], want[..., :7, :, :])
+    same(got[raw], want[raw])
+    kernel.membership._launch(
+        funcs["batch_delta_restore_e8"], 32, 512, s, records, rows=n
+    )
+    same(s.view(torch.int32), normal)
+    same(records.view(torch.int32), ref)
