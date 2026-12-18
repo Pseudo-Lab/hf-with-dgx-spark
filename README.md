@@ -31,7 +31,8 @@
 
 | 먼저 줄이고 싶은 비용 | DGX Spark 한 대에서 확인한 변화 | 선택할 때 주의할 점 |
 | --- | --- | --- |
-| [큰 n-gram 표의 메모리](reports/qwen4-gb10/mapped-grams.md) | 최고 CUDA 할당량 87.269 → 57.826GiB. 준비부터 첫 토큰까지 46.665 → 29.664초 | 이전 직접 읽기 실험. 새 CPU 복사 경로의 수치는 별도 측정 |
+| [원본과 똑같은 450개 답변](reports/qwen4-gb10/answer-time.md) | 한 요청씩 전체 2,295.32 → 400.34초. 27,589개 토큰이 일치하고 306개 정답 | 텍스트 40층을 실행한 결과. 모델 로딩 시간은 제외 |
+| [n-gram을 CPU에서 전달한 BF16 모델](reports/qwen4-gb10/mapped-grams.md#새-프로세스-여덟-개의-시작-시간) | 첫 토큰까지 평균 40.790 → 20.719초. 8회 중 최대 GPU 텐서 할당량 57.826GiB | n-gram 경로를 고정하고 전문가 준비 A와 C를 각각 두 번 측정. 파일 캐시의 영향이 포함됨 |
 | [BF16 모델 시작 시간](reports/qwen4-gb10/lossless-import.md) | CUDA Rust 압축으로 가중치 읽기와 준비가 57.13 → 52.26초 | 첫 토큰을 생성하기 전까지의 준비 시간 |
 | [한국어 표·설명 6종의 답변 완료 시간](reports/qwen4-gb10/long-answers.md) | 32K 디코더에서 73.13 → 78.35토큰/초. 24쌍 모두 개선 | 주된 이득은 첫 토큰까지의 시간. 출력 해시를 원본과 대조 |
 | [3만 토큰 입력의 첫 응답 지연](reports/qwen4-gb10/sparse-values.md) | 빈 구간의 계산을 건너뛰어 BF16 +1.18%, Channel4 +1.36% | [HF CLI로 재현한 합성 입력](reports/qwen4-gb10/sparse-values.md#모델-가중치-없이-hugging-face-cli로-확인하기)과 실제 문서에서는 효과가 다름 |

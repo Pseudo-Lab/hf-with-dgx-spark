@@ -193,6 +193,8 @@ python generate.py "$CKPT" --cached "$cache" "${opts[@]}" "$prompt"
 
 처음 명령은 새 경로를 요구합니다. 다음 실행부터 두 번째 명령만 사용하면 됩니다. 부호 있는 색인은 로딩 후 GPU에서 만듭니다. `--cached`는 로컬에서 만든 파일 하나를 가리킵니다. 두 가지 전체 양자화 모델을 따로 보관할 필요가 없습니다. 검증 시에만 독립적인 W3와 P4를 읽어 모든 바이트를 대조합니다.
 
+`api.rust_viterbi()`는 2·3비트 모델을 처음 만들 때만 쓰는 선택 옵션입니다. [적용 방법과 44개 표본 비교](../../reports/qwen4-gb10/packing.md#전체-모델-변환과-짝지은-표본의-결과)에서 `expert35`의 모든 가중치와 짧은 생성 두 건을 검증했습니다.
+
 ### Channel4 한 요청에 CUDA Rust MTP7 적용하기
 
 [450문항의 A와 B](../../reports/qwen4-gb10/draft-vocab.md#channel4의-450문항-결과)에서 **추론에 쓴 가중치와 초안은 같습니다.** B를 고르는 `--rust-int8-mtp7`은 `--mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill --rust-int8 --rust-delta --rust-ple`를 함께 켭니다. 한 번에 한 요청씩 처리합니다. `--rust-mtp7`은 원본 BF16 값을 복원하는 모델용입니다.

@@ -109,10 +109,51 @@ python lut_run.py "$CKPT" "$RUN" "$RUN/table-fit" --table
 python -BES table_fit_check.py --inputs "$RUN" --git --write
 ```
 
-## 다음 실험에서 분리할 비용
+## W2와 W3에서 16개 상태를 탐색하는 비용
 
 [전문가별 3·4비트 혼합](expert-widths.md#한-파일로-저장하고-다시-불러오기)의 첫 변환에서 W3 비중이 큰 쪽이 오래 걸렸다. 선행 [트렐리스 방식](https://arxiv.org/abs/2406.11235)과 [행마다 독립적으로 복원하는 n-gram 압축](https://arxiv.org/abs/2610.21810)을 참고해, 기존 16상태 비터비 탐색이 같은 부호를 더 빨리 찾는지 확인한다. 원 논문의 모델이나 코드북을 그대로 사용하지 않는다. [NVIDIA의 워프 분할 규칙](https://docs.nvidia.com/cuda/parallel-thread-execution/#data-movement-and-conversion-instructions-shfl-sync)에 따라 한 워프를 16레인씩 나눠 독립 경로 두 개를 처리한다.
 
 - 개발 단계에서 임의 데이터의 2·3비트, 전문가의 일반·순환 경로와 임베딩 경로를 각각 시험한다. 모든 코드가 같은 후보 중 실행 시간이 짧은 블록 크기와 비교 순서를 고정한다. 최종 기계어에서 스택과 로컬 메모리도 확인한다.
 - 실제 가중치는 0·13·26·39층의 처음 8개 전문가로 게이트·상향과 하향을 따로 시험한다. n-gram은 기존 [여섯 샤드 구간](../../kernels/gb10-qwen4-lowbit/table_fit_check.py)을 쓴다. A는 기존 변환기, B는 검색만 바꾼 변환기다. 한 번씩 준비한 뒤 A B B A B A A B 순서로 압축하고 매 입력의 중앙값을 더한다. FP16 배율 결정과 최종 BF16 기준 선택, 순환 코드의 모든 초기 상태 검사는 유지한다.
 - 주 비교는 각 표본의 **압축 전체** 시간과 결과 텐서의 해시다. 실제 `expert35` 한 번의 최초 변환은 차례로 실행한 실험이므로 부하에 민감하다. 파일 저장 시간을 빼고 같은 사양의 기존 변환 시간과 비교한다. 40층의 압축 텐서 전체, 복원한 전문가, 생성 ID와 로짓 및 종료 상태를 검사한다. 이미 변환된 파일을 쓸 때에는 이 검색을 생략한다.
+
+### 전체 모델 변환과 짝지은 표본의 결과
+
+[고정한 CUDA Rust 구현](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/57d530335b43570cb3d92b1745b00b9f6449c80a/kernels/gb10-qwen4-lowbit/src/survivor.rs) · [실행 기록](gb10-01/survivor/result.json) · [표본별 비율](gb10-01/survivor/summary.json) · [검증 코드](../../kernels/gb10-qwen4-lowbit/survivor_check.py)
+
+**기호를 찾는 단계만 바꿨을 때 3비트 n-gram의 변환 처리율은 9.34% 높아졌다. 전문가 표본에서는 0.61~1.02% 높아졌다.** 아래 시간은 입력별로 네 번씩 잰 중앙값을 합했다. 같은 가중치에 여러 방식과 비트 수를 적용했으므로 행을 합쳐 모델 하나의 속도로 환산하면 안 된다. 마지막 열은 B가 짧았던 입력 수다.
+
+| 가중치와 탐색 | 표본 가중치 수 | 기존 A(ms) | Rust B(ms) | A/B | B 우세 |
+|---|---:|---:|---:|---:|---:|
+| 전문가 W2 | 100,663,296 | 1660.270 | 1645.138 | 1.0092 | 8/8 |
+| 전문가 W3 | 100,663,296 | 1931.162 | 1911.575 | 1.0102 | 8/8 |
+| 순환 전문가 W2 | 100,663,296 | 1907.939 | 1896.340 | 1.0061 | 8/8 |
+| 순환 전문가 W3 | 100,663,296 | 2249.588 | 2229.774 | 1.0089 | 7/8 |
+| n-gram W2 | 185,789,440 | 1178.051 | 1172.832 | 1.0044 | 5/6 |
+| n-gram W3 | 185,789,440 | 110.347 | 100.921 | 1.0934 | 5/6 |
+
+- 모든 표본에서 부호, 배율, 압축 워드 등 결과 텐서의 해시가 실행마다 같았다. 44개 표본을 처음 두 번씩 예열한 뒤 352회 측정했다. W3 n-gram에서 A는 앞 실험으로 채택한 Rust 변환기다. B는 그 안의 탐색기만 교체했다. GPU 테스트 124개가 통과했다. 그중 6개에 대해 CUDA API 오류 보고를 끄고 새 커널의 장치 메모리 오류를 검사해 0건을 확인했다.
+- 40층 `expert35`의 변환과 로딩은 [기존](gb10-01/expert-cache/expert35/direct.json) 460.388초, B 454.275초였다. 같은 체크포인트로 각 한 번씩 다른 시점에 측정했다. 차이 6.113초에는 파일 캐시와 장치 상태의 영향도 들어간다. **토큰 생성 단축으로 해석할 수 없다.** B에서 순환 W3 탐색 10,896회와 n-gram W3 탐색 2,568회가 기록됐다. 호출 수에는 초기 검증도 포함된다.
+- B의 모든 텐서를 16MiB씩 CPU로 보내 기존 변환 파일과 대조했다. 형상, 자료형과 **26,364,871,928바이트**가 일치했다. 복원한 80개 전문가 행렬의 BF16 해시를 생성 전후로 비교했다. 49·847토큰 입력에 각 128토큰을 생성했다. 같은 양자화 모델 기준으로 256개 ID와 FP32 로짓 및 EOS 적용 점수 각 63,569,920개, 캐시 유효 원소 45,736,000개가 일치했다. [원본 BF16과 양자화 모델의 답 차이](expert-widths.md#450문항을-한-요청씩-처리한-결과)는 남는다.
+
+새 경로는 [Python 문맥 관리자](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/survivor.py)로 명시적으로 선택한다. `mask`는 [해당 변환의 전문가별 비트 선택](../../kernels/gb10-qwen4-lowbit/survivor_run.py)이며, `root`는 로컬 체크포인트 경로다. 이 선택은 저장 형식이나 디코더의 연산을 바꾸지 않는다.
+
+```python
+import gb10_qwen4_lowbit as api
+
+with api.rust_viterbi() as calls:
+    model = api.load_expert_widths(root, mask)
+print(dict(calls))
+```
+
+```bash
+# 모델과 GPU 없이 공개 기록을 재검산한다.
+python -BES survivor_check.py --git
+python -BES test_survivor_check.py
+
+# GPU 재측정 시 같은 입력과 빌드로 만든 자기 기준 파일이 필요하다.
+# PRIVATE/expert-cache/expert35.safetensors와 INPUTS/expert-cache/expert35/direct.json의
+# 파일 크기와 SHA-256이 일치해야 한다. 새 결과는 FRESH에만 쓴다.
+python -Bu survivor_run.py "$CKPT" "$PRIVATE" "$INPUTS" "$FRESH"
+python -BES survivor_check.py "$FRESH" --inputs "$INPUTS" --git --write
+```
