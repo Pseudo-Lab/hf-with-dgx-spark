@@ -145,8 +145,26 @@ impl<const TWO: bool, const PLANAR: bool> Panel<TWO, PLANAR> {
         out
     }
 }
+// One table per block. Issue aligned sixteen-byte transfers before the
+// first weights are fetched, then publish the table to the whole CTA.
+// The caller ensures all threads in any active block take this path.
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32, const TWO: bool>(
+unsafe fn prefetch(book: *const u32) -> u32 {
+    let shared: u32;
+    asm!("{{.shared .align 16 .b8 pairs[4096];mov.u32 {p},pairs;}}",
+        p=out(reg32)shared,options(nostack));
+    let mut i = _thread_idx_x() * 4;
+    while i < 1024 {
+        asm!("cp.async.ca.shared.global [{dst}],[{src}],16;",
+            dst=in(reg32)shared+4*i,src=in(reg64)book.add(i as usize),options(nostack));
+        i += _block_dim_x() * 4;
+    }
+    asm!("cp.async.commit_group;", options(nostack));
+    shared
+}
+
+#[inline(always)]
+unsafe fn apply<const K: u32, const M: u32, const TWO: bool, const VECTORS: bool>(
     x: *const u32,
     low: *const u32,
     high: *const u32,
@@ -180,7 +198,11 @@ unsafe fn apply<const K: u32, const M: u32, const TWO: bool>(
         }
         return;
     }
-    let shared = stage::<TWO, false>(book);
+    let shared = if VECTORS {
+        prefetch(book)
+    } else {
+        stage::<TWO, false>(book)
+    };
     let e = id as u32;
     let ix = if mapped {
         ld(meta, 1 + lane / 4) as u32
@@ -200,8 +222,18 @@ unsafe fn apply<const K: u32, const M: u32, const TWO: bool>(
         let [u, v] = Panel::<TWO>::load(low, high, scale, tile, lane, g, 8 * (K / 128));
         let col = e * K / 2 + panel * 64 + l;
         let ix = input * K / 2 + panel * 64 + l;
+        if VECTORS && panel == 0 {
+            asm!("cp.async.wait_group 0; bar.sync 0;", options(nostack));
+        }
         macro_rules! issue {
             ($pos:literal) => {{
+                // Each activation tile of 16 paired BF16 words has already
+                // been transposed by the router or the SiLU epilogue.
+                let xv = if VECTORS {
+                    vector(x, ix - l + 4 * l + 16 * $pos)
+                } else {
+                    [0; 4]
+                };
                 macro_rules! step {
                     ($delta:literal) => {{
                         let t = $pos * 4 + $delta;
@@ -211,7 +243,12 @@ unsafe fn apply<const K: u32, const M: u32, const TWO: bool>(
                         let b = v.values(shared, t, c0);
                         let c = u.values(shared, t + 1, c1);
                         let d = v.values(shared, t + 1, c1);
-                        acc = mma([a, b, c, d], ld(x, ix + 4 * t), ld(x, ix + 4 * t + 4), acc);
+                        let (x0, x1) = if VECTORS {
+                            (xv[$delta as usize], xv[$delta as usize + 1])
+                        } else {
+                            (ld(x, ix + 4 * t), ld(x, ix + 4 * t + 4))
+                        };
+                        acc = mma([a, b, c, d], x0, x1, acc);
                     }};
                 }
                 step!(0);
@@ -240,7 +277,8 @@ unsafe fn apply<const K: u32, const M: u32, const TWO: bool>(
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal,$two:literal) => {
+    ($name:ident,$k:literal,$m:literal,$two:literal,$vec:literal) => {
+        const _: () = assert!(!$two || !$vec);
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -253,14 +291,19 @@ macro_rules! entry {
             y: *mut u16,
             control: u64,
         ) {
-            apply::<$k, $m, $two>(x, low, high, scale, column, book, labels, y, control)
+            apply::<$k, $m, $two, $vec>(x, low, high, scale, column, book, labels, y, control)
         }
     };
 }
-entry!(w3_up, 2048, 1024, false);
-entry!(w3_down, 512, 2048, false);
-entry!(w2_up, 2048, 1024, true);
-entry!(w2_down, 512, 2048, true);
+entry!(w3_up, 2048, 1024, false, false);
+entry!(w3_down, 512, 2048, false, false);
+entry!(w2_up, 2048, 1024, true, false);
+entry!(w2_down, 512, 2048, true, false);
+
+// SAFETY: x and book must be 16-byte aligned. The x rows contain one
+// transposed 4x4 word tile per 32 BF16 inputs. Only eight-slot jobs use it.
+entry!(w3_vectors_up, 2048, 1024, false, true);
+entry!(w3_vectors_down, 512, 2048, false, true);
 
 // Offline bit check. Reuse the actual vector loads, index extraction
 // and two multiply steps. Emit every BF16 pair immediately before MMA.

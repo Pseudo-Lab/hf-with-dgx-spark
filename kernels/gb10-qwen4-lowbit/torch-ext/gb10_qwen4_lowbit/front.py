@@ -21,6 +21,7 @@ _ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+_W3_VECTORS = ContextVar("gb10_w3_vectors", default=False)
 _W3_ROUTES = ContextVar("gb10_w3_routes", default=False)
 _W3_TILE = ContextVar("gb10_w3_tile", default=None)
 _TILE_KINDS = ("w3", "w3_planar", "w3_roll", "w3_roll_fp32")
@@ -69,6 +70,22 @@ def w3_tile_shapes(up, down):
         yield
     finally:
         _W3_TILE.reset(token)
+
+
+@contextmanager
+def w3_vectors(enabled=True):
+    """Pack private W3 activations in the router and activation epilogues.
+
+    Only for paired cyclic W3 experts at 2..16 decode positions. Enter
+    before capture. This does not change the checkpoints or sorted plans.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for vector W3 activations")
+    token = _W3_VECTORS.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_VECTORS.reset(token)
 
 
 @contextmanager
@@ -222,6 +239,7 @@ def _functions(context, index):
             "mid_down",
             "wide_up",
             "gather_jobs",
+            "gather_vectors",
             "gather_many",
             "gather_live",
             "ring2",
@@ -252,6 +270,8 @@ def _functions(context, index):
             "w3_up",
             "w3_down",
             "w3_restore",
+            "w3_vectors_up",
+            "w3_vectors_down",
             "p4_up",
             "prefix_dictionary",
             "prefix_encode",
@@ -418,7 +438,7 @@ def _packed_tiles(x, w, jobs, book, out):
     return out
 
 
-def _gather(binding, labels, live=None, *, tile=8):
+def _gather(binding, labels, live=None, *, tile=8, activation=None):
     """Group duplicate routes in jobs with one, two or four MMA fragments.
 
     labels are produced by the private router. Widths above eight may have
@@ -442,6 +462,31 @@ def _gather(binding, labels, live=None, *, tile=8):
     ):
         raise ValueError("Use eight slots, or 32 with 17..128 requests")
     mapped = labels.new_empty((labels.numel(), tile + 1), dtype=torch.int32)
+    if activation is not None:
+        from . import refine
+
+        if (
+            labels.size(0) > 16
+            or live is not None
+            or tile != 8
+            or labels.device.index != torch.cuda.current_device()
+        ):
+            raise ValueError("Use vector activations with 2..16 unmasked rows")
+        refine._tensor(
+            activation, (labels.size(0), 2048), torch.bfloat16, labels.device, 16
+        )
+        packed = torch.empty_like(activation)
+        _hit("gather_vectors")
+        launch(
+            functions["gather_vectors"],
+            labels.numel(),
+            32,
+            labels,
+            mapped,
+            activation,
+            packed,
+        )
+        return mapped, packed
     if live is not None:
         if not (
             16 < labels.size(0) <= 64
