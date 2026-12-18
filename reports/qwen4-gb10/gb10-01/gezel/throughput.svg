@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="612" viewBox="0 0 1220 612" role="img" aria-labelledby="title desc">
+<title id="title">GB10에서 Qwen 4의 토큰 생성 속도와 시간당 성공 건수 비교</title>
+<desc id="desc">Gezel의 43개 작업에서 Q2와 Q3은 모두 Q4_K_M보다 토큰을 빨리 생성했다. 시간당 성공 건수의 95% 구간은 두 모델 모두 기준을 포함한다.</desc>
+<rect width="1220" height="612" rx="16" fill="#f5f8fb"/>
+<g font-family="Noto Sans CJK KR,Apple SD Gothic Neo,sans-serif" fill="#142e44">
+<text x="36" y="48" font-size="20" font-weight="700" text-anchor="start" fill="#06716e">Qwen 4 35B-A3B   /   GB10 한 대 · 동시 요청 1개 · MTP</text>
+<text x="36" y="94" font-size="33" font-weight="700" text-anchor="start" fill="#142e44">토큰을 더 빨리 만들면 같은 시간에 성공하는 작업도 늘어날까?</text>
+<text x="36" y="132" font-size="19" font-weight="400" text-anchor="start" fill="#496179">Gezel 공개 기록 645건을 다시 계산했다. 모든 점은 ggml-org Q4_K_M의 결과를 0%로 두고 비교한다.</text>
+<text x="36" y="190" font-size="20" font-weight="700" text-anchor="start" fill="#142e44">가중치</text>
+<text x="265" y="190" font-size="20" font-weight="700" text-anchor="start" fill="#06716e">토큰 생성 속도</text>
+<text x="737" y="190" font-size="20" font-weight="700" text-anchor="start" fill="#2758a3">시간당 성공 건수</text>
+<line x1="299.0" y1="211" x2="299.0" y2="478" stroke="#dce4ec" stroke-width="1"/>
+<text x="299.0" y="507" font-size="16" font-weight="500" text-anchor="middle" fill="#496179">-40%</text>
+<line x1="402.0" y1="211" x2="402.0" y2="478" stroke="#dce4ec" stroke-width="1"/>
+<text x="402.0" y="507" font-size="16" font-weight="500" text-anchor="middle" fill="#496179">-20%</text>
+<line x1="505.0" y1="211" x2="505.0" y2="478" stroke="#8ea3b5" stroke-width="2"/>
+<text x="505.0" y="507" font-size="16" font-weight="500" text-anchor="middle" fill="#496179">0%</text>
+<line x1="608.0" y1="211" x2="608.0" y2="478" stroke="#dce4ec" stroke-width="1"/>
+<text x="608.0" y="507" font-size="16" font-weight="500" text-anchor="middle" fill="#496179">+20%</text>
+<line x1="774.0" y1="211" x2="774.0" y2="478" stroke="#dce4ec" stroke-width="1"/>
+<text x="774.0" y="507" font-size="16" font-weight="500" text-anchor="middle" fill="#496179">-40%</text>
+<line x1="877.0" y1="211" x2="877.0" y2="478" stroke="#dce4ec" stroke-width="1"/>
+<text x="877.0" y="507" font-size="16" font-weight="500" text-anchor="middle" fill="#496179">-20%</text>
+<line x1="980.0" y1="211" x2="980.0" y2="478" stroke="#8ea3b5" stroke-width="2"/>
+<text x="980.0" y="507" font-size="16" font-weight="500" text-anchor="middle" fill="#496179">0%</text>
+<line x1="1083.0" y1="211" x2="1083.0" y2="478" stroke="#dce4ec" stroke-width="1"/>
+<text x="1083.0" y="507" font-size="16" font-weight="500" text-anchor="middle" fill="#496179">+20%</text>
+<text x="36" y="250" font-size="20" font-weight="600" text-anchor="start" fill="#142e44">UD-Q2_K_XL</text>
+<line x1="505" y1="243" x2="603.16" y2="243" stroke="#87cbbe" stroke-width="7"/>
+<circle cx="603.16" cy="243" r="9" fill="#06716e" stroke="#fff" stroke-width="2"/>
+<text x="702" y="250" font-size="19" font-weight="700" text-anchor="end" fill="#06716e">+19.1%</text>
+<line x1="850.83" y1="243" x2="1075.2" y2="243" stroke="#92aed7" stroke-width="5"/>
+<line x1="850.83" y1="235" x2="850.83" y2="251" stroke="#2758a3" stroke-width="2"/>
+<line x1="1075.2" y1="235" x2="1075.2" y2="251" stroke="#2758a3" stroke-width="2"/>
+<circle cx="955.48" cy="243" r="9" fill="#2758a3" stroke="#fff" stroke-width="2"/>
+<text x="1177" y="250" font-size="19" font-weight="700" text-anchor="end" fill="#2758a3">-4.8%</text>
+<text x="36" y="316" font-size="20" font-weight="600" text-anchor="start" fill="#142e44">UD-Q3_K_XL</text>
+<line x1="505" y1="309" x2="560.29" y2="309" stroke="#87cbbe" stroke-width="7"/>
+<circle cx="560.29" cy="309" r="9" fill="#06716e" stroke="#fff" stroke-width="2"/>
+<text x="702" y="316" font-size="19" font-weight="700" text-anchor="end" fill="#06716e">+10.7%</text>
+<line x1="909.7" y1="309" x2="1075.68" y2="309" stroke="#92aed7" stroke-width="5"/>
+<line x1="909.7" y1="301" x2="909.7" y2="317" stroke="#2758a3" stroke-width="2"/>
+<line x1="1075.68" y1="301" x2="1075.68" y2="317" stroke="#2758a3" stroke-width="2"/>
+<circle cx="991.99" cy="309" r="9" fill="#2758a3" stroke="#fff" stroke-width="2"/>
+<text x="1177" y="316" font-size="19" font-weight="700" text-anchor="end" fill="#2758a3">+2.3%</text>
+<text x="36" y="382" font-size="20" font-weight="600" text-anchor="start" fill="#142e44">UD-Q4_K_XL</text>
+<line x1="505" y1="375" x2="534.35" y2="375" stroke="#87cbbe" stroke-width="7"/>
+<circle cx="534.35" cy="375" r="9" fill="#06716e" stroke="#fff" stroke-width="2"/>
+<text x="702" y="382" font-size="19" font-weight="700" text-anchor="end" fill="#06716e">+5.7%</text>
+<line x1="759.5" y1="375" x2="1051.38" y2="375" stroke="#92aed7" stroke-width="5"/>
+<line x1="759.5" y1="367" x2="759.5" y2="383" stroke="#2758a3" stroke-width="2"/>
+<line x1="1051.38" y1="367" x2="1051.38" y2="383" stroke="#2758a3" stroke-width="2"/>
+<circle cx="889.81" cy="375" r="9" fill="#2758a3" stroke="#fff" stroke-width="2"/>
+<text x="1177" y="382" font-size="19" font-weight="700" text-anchor="end" fill="#2758a3">-17.5%</text>
+<text x="36" y="448" font-size="20" font-weight="600" text-anchor="start" fill="#142e44">Q8_0</text>
+<line x1="505" y1="441" x2="427.84" y2="441" stroke="#87cbbe" stroke-width="7"/>
+<circle cx="427.84" cy="441" r="9" fill="#06716e" stroke="#fff" stroke-width="2"/>
+<text x="702" y="448" font-size="19" font-weight="700" text-anchor="end" fill="#06716e">-15.0%</text>
+<line x1="845.1" y1="441" x2="921.31" y2="441" stroke="#92aed7" stroke-width="5"/>
+<line x1="845.1" y1="433" x2="845.1" y2="449" stroke="#2758a3" stroke-width="2"/>
+<line x1="921.31" y1="433" x2="921.31" y2="449" stroke="#2758a3" stroke-width="2"/>
+<circle cx="879.73" cy="441" r="9" fill="#2758a3" stroke="#fff" stroke-width="2"/>
+<text x="1177" y="448" font-size="19" font-weight="700" text-anchor="end" fill="#2758a3">-19.5%</text>
+<line x1="36" y1="530" x2="1184" y2="530" stroke="#cad7e2" stroke-width="1"/>
+<text x="36" y="560" font-size="17" font-weight="400" text-anchor="start" fill="#496179">왼쪽은 43개 과제별 속도비의 기하평균이다. 오른쪽은 성공 횟수를 실패와 도구 사용까지 포함한 총시간으로 나눴다.</text>
+<text x="36" y="588" font-size="17" font-weight="400" text-anchor="start" fill="#496179">파란 가로선은 과제 단위로 10,000번 다시 뽑은 95% 구간이다. 초안 가중치와 생성한 토큰 수는 모델마다 달랐다.</text>
+</g></svg>

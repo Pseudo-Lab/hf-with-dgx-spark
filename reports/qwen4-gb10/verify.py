@@ -474,6 +474,8 @@ CHECKS = (
     (LOWBIT, "group_prefill_check.py", "--git"),
     (LOWBIT, "test_group_prefill_check.py", None),
     (LOWBIT, "group_prefill_view.py", None),
+    (LOWBIT, "gezel_trials.py", None),
+    (LOWBIT, "test_gezel_trials.py", None),
 )
 
 
@@ -576,6 +578,8 @@ FOCUS = {
         "progressive_check.py",
         "prefix_load_check.py",
         "code4k.py",
+        "gezel_trials.py",
+        "test_gezel_trials.py",
         "nested_check.py",
         "tile_profile_check.py",
         "tile_roll_check.py",

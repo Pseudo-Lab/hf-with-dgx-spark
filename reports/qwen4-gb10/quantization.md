@@ -12,6 +12,8 @@
 
 원본을 유지해야 하면 [무손실 경로](stream.md)를 사용한다. 4비트 이하의 가중치에는 양자화 오차가 있다. 여기서 새 커널이 일치해야 하는 기준은 **같은 코드를 독립적으로 BF16으로 풀어 Transformers에서 실행한 결과**다. [고정 입력](gb10-01/lowbit/summary.csv)에서 어휘 전체의 점수와 토큰, 최종 캐시를 검사한다. 복원과 비교는 검증 단계에서만 수행한다.
 
+[다른 GB10에서 같은 43개 과제를 세 번씩 비교한 기록](gezel.md)도 검산했다. Q2의 생성 속도는 같은 실험의 Q4_K_M보다 19.06% 빨랐지만, 실패와 도구 사용을 포함하면 시간당 성공은 24.26건에서 23.11건으로 줄었다.
+
 ## 4비트 한도를 어느 가중치에 적용할까
 
 [Chiron과 Pilcothink의 전문가와 n-gram 용량](hub-weights.md) · [세 가지 분모로 계산한 바이트와 정답 변화](gb10-01/budget-paths.csv) · [원자료를 다시 읽는 코드](../../kernels/gb10-qwen4-lowbit/budget_paths.py) · [원본 가중치 수 확인](../../kernels/gb10-qwen4-lowbit/footprint.py) · [450문항 채점 방식](holdout.md)
