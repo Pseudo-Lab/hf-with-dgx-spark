@@ -156,3 +156,27 @@ python kernels/gb10-qwen4-lowbit/dflux_public_run.py "$CKPT" "$PRIVATE" "$result
 python -BES kernels/gb10-qwen4-lowbit/dflux_public_check.py "$exp" --inputs "$results" --git --write
 python -BES kernels/gb10-qwen4-lowbit/dflux_gap.py --folder "$exp" --inputs "$results" --git --write
 ```
+
+## Hugging Face 벤치마크에서 DFlux 출력 투영 검사하기
+
+[4·8비트 계산과 기준 수식](../../kernels/gb10-binary-draft/benchmarks/benchmark.py) · [모든 측정 표본](gb10-01/hf-dflux.json) · [결과 검증](../../docs/check_hf_dflux.py) · [그래프 재생 시험](../../kernels/gb10-binary-draft/tests/test_cli_workloads.py)
+
+DFlux의 출력 투영과 같은 모양을 패키지에 추가했다. 합성 BF16 입력 8 × 4,096을 2,048열로 투영한다. 매 호출 입력을 128열 단위로 INT8로 바꾸는 시간도 포함한다. 두 방식 모두 가중치는 미리 변환한다. 기준은 그룹별 정수 코드를 풀어 둔 PyTorch 계산이고 비교 대상은 4·8비트 가중치를 읽는 CUDA Rust다. 스케일과 8워프 합산 순서를 맞췄다.
+
+| HF 실행기 | 가중치 | PyTorch, μs | Rust, μs | 시간비 |
+| --- | --- | ---: | ---: | ---: |
+| [개발판](https://github.com/huggingface/kernels/tree/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01) | W4 | 237.418 | 6.995 | 33.94배 |
+| 개발판 | W8 | 247.142 | 8.246 | 29.97배 |
+| [비트 검사 수정본](../../docs/hf-benchmark-bits.md) | W4 | 238.035 | 7.008 | 33.97배 |
+| 비트 검사 수정본 | W8 | 238.477 | 8.346 | 28.58배 |
+
+개발판 두 환경의 시간은 각각 예열 5회 후 CUDA 그래프 장치 시간 25개의 중앙값이다. 0.19.1은 일반 호출이라 위 배율에 합치지 않았다. 세 환경 모두 패키지의 24개 항목을 통과했다. 최초 호출은 패키지 자체에서 출력 16,384개의 비트를 독립 수식과 대조한다. 별도 시험에서는 비트 폭마다 최초 입력 한 번과 교체한 입력 11번을 사용했다. 매번 출력을 NaN으로 덮은 뒤 재생했다. 전체 393,216개 원소가 기준과 같았다. 장치 메모리 검사도 해당 두 시험에서 오류 0건이었다. 앞과 같은 API 반환값 제외 설정이다. 이 값들은 40개 층 전체의 속도비나 BF16 원본과 양자화의 동등성을 의미하지 않는다.
+
+```bash
+python3 -BES docs/check_hf_dflux.py --git
+python3 -BES docs/test_hf_dflux.py
+# 빌드한 패키지로 GB10에서 다시 측정
+cd kernels/gb10-binary-draft
+python -m pytest -q tests/test_cli_workloads.py
+kernels benchmark ./build --iterations 25 --warmup 5 --json
+```
