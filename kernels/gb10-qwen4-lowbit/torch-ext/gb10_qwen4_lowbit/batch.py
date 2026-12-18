@@ -200,7 +200,9 @@ def _steps(group, i, layer, values, angles):
 def _mixed_steps(group, i, layer, values, angles):
     """Share the mixer matrices only. Keep attention states in their stripes."""
     runner, parts, stripes = group.runner, group.parts, group.stripes
-    if i == 1:
+    if i == 1 and getattr(group, "_group_ple", None) is not None:
+        values = group._group_ple.forward(group, layer.ple, values)
+    elif i == 1:
         values = [
             lexical.independent(p.slots, layer.ple, x, p.tokens)
             for p, x in zip(parts, values, strict=True)
@@ -241,7 +243,11 @@ def _mixed_steps(group, i, layer, values, angles):
 def _body(group):
     runner = group.runner
     parts = group.parts
-    values, angles = zip(*(_start(p) for p in parts), strict=True)
+    values, angles = (
+        zip(*(_start(p) for p in parts), strict=True)
+        if getattr(group, "_group_ple", None) is None
+        else group._group_ple.start(group)
+    )
     for i, layer in enumerate(runner.text.layers):
         if group.rust_mixer:
             stages = _mixed_steps(group, i, layer, values, angles)
@@ -525,8 +531,13 @@ class Batch:
     rust_mixer = False
     rust_vocab32 = False
     _column_plan = _captured_columns = None
+    _group_ple = _captured_ple = None
 
     def _check_columns(self):
+        if self._group_ple is not self._captured_ple:
+            raise RuntimeError("The captured PLE plan changed")
+        if self._group_ple is not None:
+            self._group_ple.check(self.slots)
         if self._captured_columns is not self._column_plan or (
             self._column_plan is not None and not self._column_plan.ready()
         ):
@@ -545,9 +556,22 @@ class Batch:
         rust_screen=False,
         rust_mixer=False,
         rust_vocab32=False,
+        group_ple=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
+        if type(group_ple) is not bool or (
+            group_ple
+            and (
+                width != 32
+                or rust_mixer is not True
+                or attn_tile != 32
+                or runner.capacity != 2048
+            )
+        ):
+            raise ValueError(
+                "Grouped PLE requires 32 slots, 32-row attention, 2048 positions and Rust mixers"
+            )
         # The internal control keeps four ordinary routers in a 64-slot graph.
         if type(combine_experts) is not bool:
             raise ValueError("Expected a Boolean expert grouping switch")
@@ -625,6 +649,17 @@ class Batch:
                 self.int8_tile = True
             else:
                 panel_ready(runner)
+        if group_ple:
+            from .trellis import Table
+
+            if (
+                not self.int8_tile
+                or type(runner.text.layers[1].ple.ple_embedding.ngram_embedding)
+                is not Table
+            ):
+                raise ValueError(
+                    "Grouped PLE requires INT8 attention and a resident trellis table"
+                )
         if rust_mixer:
             from . import mixer
 
@@ -665,6 +700,12 @@ class Batch:
         delta = getattr(runner.attention, "batch_delta", None)
         self._state_plan = None if delta is None else delta.plan(device)
         self.parts = tuple(_Part(self, span) for span in groups)
+        if group_ple:
+            from .group_ple import Rows
+
+            if not all(part.indexed for part in self.parts):
+                raise ValueError("Grouped PLE requires indexed attention groups")
+            self._group_ple = self._captured_ple = Rows(runner, self.slots)
         self._capture(groups, chains if chains is not None else seeds)
 
     def _capture(self, groups, seeds):

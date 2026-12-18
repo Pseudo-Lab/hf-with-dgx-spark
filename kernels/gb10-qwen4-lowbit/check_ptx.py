@@ -139,6 +139,8 @@ EXPECTED = {
         **{f"shared_down_d{d}": 3 for d in (1, 2, 4, 8, 16)},
         "ple_grams": 5,
         "ple_residual": 6,
+        "ple_independent_ids": 6,
+        "ple_independent_filter": 7,
         "residual_norm": 6,
         "ph_restore": 8,
         "pw_restore": 8,

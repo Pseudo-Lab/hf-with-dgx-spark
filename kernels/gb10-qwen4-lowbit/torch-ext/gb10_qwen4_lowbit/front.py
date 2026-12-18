@@ -298,6 +298,8 @@ def _functions(context, index):
             "delta_ab",
             "ple_grams",
             "ple_residual",
+            "ple_independent_ids",
+            "ple_independent_filter",
             "residual_norm",
             "ph_restore",
             "pw_restore",

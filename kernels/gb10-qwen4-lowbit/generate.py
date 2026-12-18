@@ -570,6 +570,7 @@ def bf16_preset(args):
                 args.vector_tiles,
                 args.column_fma,
                 args.mixed_panel,
+                getattr(args, "group_ple", False),
                 args.rust_vocab32,
                 args.rust_w3,
                 args.rust_paired_experts,
@@ -610,6 +611,8 @@ def queue_preset(args):
         bf16_preset(args)
         return
     name = args.w3_queue32
+    if getattr(args, "group_ple", False) and name is None:
+        raise ValueError("Use --group-ple with --w3-queue32")
     if getattr(args, "mixed_panel", False) and name not in ("paired", "both"):
         raise ValueError("Use --mixed-panel with --w3-queue32 paired or both")
     if getattr(args, "vector_state", False) and (
@@ -671,7 +674,10 @@ def prepare_queue32(
     vector_tiles=False,
     column_fma=False,
     mixed_panel=False,
+    group_ple=False,
 ):
+    if type(group_ple) is not bool:
+        raise ValueError("Expected a boolean grouped PLE switch")
     if type(mixed_panel) is not bool or (
         mixed_panel and name not in ("paired", "both")
     ):
@@ -695,6 +701,7 @@ def prepare_queue32(
         **({"vector_tiles": True} if vector_tiles else {}),
         **({"column_fma": True} if column_fma else {}),
         **({"mixed_panel": True} if mixed_panel else {}),
+        **({"group_ple": True} if group_ple else {}),
     )
 
 
@@ -935,6 +942,7 @@ def _groups(runner, inputs, args):
                 vector_tiles=getattr(args, "vector_tiles", False),
                 column_fma=getattr(args, "column_fma", False),
                 mixed_panel=getattr(args, "mixed_panel", False),
+                group_ple=getattr(args, "group_ple", False),
             )
         options = {}
         if width > 16:
@@ -1093,6 +1101,7 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                     "vector_tiles",
                     "column_fma",
                     "mixed_panel",
+                    "group_ple",
                 ):
                     if getattr(args, mode, False):
                         row[mode] = True
@@ -1660,6 +1669,11 @@ def main():
         choices=W3_QUEUE32,
         help="Explicit ring-mid FIFO with 32 slots, eight prompts per prefill, "
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
+    )
+    parser.add_argument(
+        "--group-ple",
+        action="store_true",
+        help="Share rotary and lexical projections across 32 W3 slots, retaining independent histories.",
     )
     parser.add_argument(
         "--mixed-panel",

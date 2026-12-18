@@ -274,3 +274,102 @@ def test_bad_layout(gb10):
     layer.conv1d.dilation = (1,)
     with pytest.raises(ValueError, match="frozen"):
         ple.qualify(layer, binding)
+
+
+def test_group_history(gb10, same, attention):
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextPLELayer
+
+    _, binding, _ = _ops(gb10)
+    group = importlib.import_module(gb10.__name__ + ".group_ple")
+    lex = importlib.import_module(gb10.__name__ + ".lexical")
+    cfg = _config()
+    with torch.device("cuda"):
+        layer = Qwen4MoeTextPLELayer(cfg, 1, 0).bfloat16().eval()
+    patterns = (
+        torch.arange(65536, device="cuda", dtype=torch.int32)
+        .short()
+        .view(torch.bfloat16)
+    )
+    runner = SimpleNamespace(
+        tables=(torch.nn.functional.silu(patterns),),
+        front=binding,
+        device=patterns.device,
+        attention=attention,
+        text=SimpleNamespace(layers=(None, SimpleNamespace(ple=layer))),
+    )
+    ids = torch.randint(248320, (32, 1), device="cuda")
+    prev = torch.randint(248320, (32, 2), device=ids.device)
+    prev[:4, 0] = 248044
+    prev[2:6, 1] = 248044
+    prev[12:17, 1] = 248046
+    h = torch.randn(32, 8192, 9, device=ids.device, dtype=patterns.dtype)
+
+    def make():
+        return [
+            SimpleNamespace(private=_state(cfg, (b.clone(), a.clone())))
+            for a, b in zip(prev.split(1), h.split(1), strict=True)
+        ]
+
+    old, new = make(), make()
+    with pytest.raises(ValueError, match="distinct"):
+        group.Rows(runner, [new[0]] * 32)
+    plan = group.Rows(runner, new)
+    owner = SimpleNamespace(
+        runner=runner, slots=new, tokens=ids, part_sizes=(8, 8, 8, 8)
+    )
+    x = torch.randn(32, 1, 8192, device=ids.device, dtype=h.dtype)
+
+    def reference():
+        return torch.cat(
+            [
+                lex.independent(old[i : i + 8], layer, x[i : i + 8], ids[i : i + 8])
+                for i in range(0, 32, 8)
+            ]
+        )
+
+    def candidate():
+        return torch.cat(plan.forward(owner, layer, x.split(8)))
+
+    def histories(slots, i):
+        return torch.cat([s.private.get_conv_state(1, i) for s in slots])
+
+    same(reference(), candidate())
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph, stream=stream):
+        y = candidate()
+    for j in range(12):
+        ids.random_(0, 248320)
+        ids[j] = 248044
+        ids[31 - j] = 248046
+        x.normal_()
+        x[j].fill_(-0.0)
+        if j == 5:
+            # Refill one slot using the existing views without disturbing any other.
+            for slots in (old, new):
+                slots[3].private.get_conv_state(1, 1).zero_()
+                slots[3].private.get_conv_state(1, 2).fill_(248044)
+        want = reference()
+        graph.replay()
+        same(y, want)
+        for i in (1, 2):
+            same(histories(old, i), histories(new, i))
+    with pytest.raises(RuntimeError, match="slot"):
+        plan.check(list(reversed(new)))
+    new[0].private.layers[1].conv_states[2] = new[1].private.get_conv_state(1, 2)
+    with pytest.raises(RuntimeError, match="slot"):
+        plan.check(new)
+
+
+def test_group_boundaries(gb10):
+    mod = importlib.import_module(gb10.__name__ + ".batch")
+    runner = SimpleNamespace(capacity=2048)
+    for n, mixer, tile, option in (
+        (32, True, 32, 1),
+        (31, True, 32, True),
+        (32, False, 32, True),
+        (32, True, 16, True),
+    ):
+        with pytest.raises(ValueError, match="Grouped PLE"):
+            mod.Batch(runner, n, rust_mixer=mixer, attn_tile=tile, group_ple=option)
