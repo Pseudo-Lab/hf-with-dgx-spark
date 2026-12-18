@@ -39,8 +39,16 @@ def _linear_many(parts, i, layer, ys, projected=None, *, panel=False):
             if runner.delta is not None
             else small.coefficients(layer, x)
         )
+        stripe = getattr(p, "_pending_state", None)
         values = runner.attention.window.independent(
-            q, ab, layer.conv1d.weight, history, state, runner.coeff[i], runner.tables
+            q,
+            ab,
+            layer.conv1d.weight,
+            history,
+            state,
+            runner.coeff[i],
+            runner.tables,
+            **({} if stripe is None else {"pending": stripe[i]}),
         )
         length.add_(1)
         normalized = layer.norm(values.view(-1, 128), gate.view(-1, 128))
@@ -298,6 +306,12 @@ class _Part:
         self.positions = group.positions[span]
         self.tokens = group.tokens[span]
         self.states = {i: _states(self.slots, i) for i in runner.coeff}
+        updates = getattr(group, "_state_plan", None)
+        self._pending_state = (
+            None
+            if updates is None
+            else {i: updates.bind(state) for i, (_, state, _) in self.states.items()}
+        )
         self.indexed = {}
         if runner.capacity == runner.attention.bounded.CAPACITY:
             self.indexed = {
@@ -621,6 +635,8 @@ class Batch:
             )
             for j, seed in enumerate(seeds)
         ]
+        delta = getattr(runner.attention, "batch_delta", None)
+        self._state_plan = None if delta is None else delta.plan(device)
         self.parts = tuple(_Part(self, span) for span in groups)
         self._capture(groups, chains if chains is not None else seeds)
 
@@ -651,6 +667,18 @@ class Batch:
         self.events = []
         self.queue_steps = 0
         self.transitions = []
+
+    @property
+    def pending_state_bytes(self):
+        """Reserved FP32 factors and the step command, in bytes."""
+        return 0 if self._state_plan is None else self._state_plan.nbytes
+
+    def _release(self):
+        try:
+            if (plan := getattr(self, "_state_plan", None)) is not None:
+                plan.finish()
+        finally:
+            self.runner.busy = False
 
     def enable_compact_tail(self):
         """Capture smaller graphs for generate_queue(), sharing live state."""
@@ -767,7 +795,7 @@ class Batch:
         try:
             return self._run(prompts, count, fixed, output_logits)
         finally:
-            r.busy = False
+            self._release()
 
     def _run(self, prompts, count, fixed, save):
         r = self.runner
@@ -782,7 +810,10 @@ class Batch:
         for i in range(count):
             if i:
                 self._sync_live(active)
-                self.graph.replay()
+                if (plan := getattr(self, "_state_plan", None)) is None:
+                    self.graph.replay()
+                else:
+                    plan.replay(self.graph)
                 scores = self._score(save)
                 for s in self.slots:
                     s.length += 1
@@ -892,4 +923,4 @@ class Batch:
                 inspect_final=inspect_final,
             )
         finally:
-            r.busy = False
+            self._release()

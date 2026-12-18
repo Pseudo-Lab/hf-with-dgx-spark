@@ -83,6 +83,13 @@ def prepare(group):
         child.parts = (
             (_part(group.parts[0], 2),) if width == 2 else group.parts[: len(spans)]
         )
+        if getattr(group, "_state_plan", None) is not None:
+            # A narrower tail needs only a prefix of the parent buffers.
+            # Keep its normal one-step writer and its own part metadata.
+            child._state_plan = None
+            child.parts = tuple(copy(p) for p in child.parts)
+            for p in child.parts:
+                p._pending_state = None
         if tuple(len(p.slots) for p in child.parts) != child.part_sizes:
             raise RuntimeError("Inconsistent compact batch layout")
         child._live = (
@@ -113,6 +120,8 @@ def compact(group, owners, tiers, transitions, step, *, verify=False):
     target = next((t for t in tiers if t.width >= active), group)
     if target.width >= group.width:
         return group, owners
+    if (plan := getattr(group, "_state_plan", None)) is not None:
+        plan.finish()
     width = target.width
     kept = owners[:width]
     moves = []

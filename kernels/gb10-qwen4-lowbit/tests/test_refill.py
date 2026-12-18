@@ -486,3 +486,54 @@ def test_first_group_is_visible_before_next_prefill(kernel, monkeypatch, emit):
         with pytest.raises(ValueError):
             worker.generate_queue(data, 4, **options)
     assert not worker.runner.busy
+
+
+def test_state_flush_before_reuse_and_callback(kernel, monkeypatch):
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda runner: None)
+    seqs = {
+        2: [20, 21, EOS],
+        3: [30, EOS],
+        4: [40, 41, 42, 43, EOS],
+        5: [EOS],
+        6: [60, 61, 62, EOS],
+    }
+    worker = device(batch, 2, seqs)
+    seen = []
+
+    class Updates:
+        depth = 0
+
+        def replay(self, g):
+            self.depth += 1
+            g.replay()
+
+        def finish(self):
+            self.depth = 0
+
+    worker._state_plan = plan = Updates()
+    original = Slot._load
+
+    def check(slot, cache, n):
+        assert not plan.depth
+        original(slot, cache, n)
+
+    monkeypatch.setattr(Slot, "_load", check)
+
+    def inspect(i, s):
+        assert not plan.depth
+        seen.append((i, s.key))
+
+    x = [torch.tensor([[key]]) for key in seqs]
+    result, _ = worker.generate_queue(x, 7, output_logits=True, inspect_final=inspect)
+    assert result == list(seqs.values())
+    assert sorted(seen) == list(enumerate(seqs))
+    assert not plan.depth and not worker.runner.busy
+
+    def fail(*args):
+        raise ArithmeticError
+
+    worker._score = fail
+    with pytest.raises(ArithmeticError):
+        worker.generate_queue(x, 7)
+    assert not plan.depth and not worker.runner.busy

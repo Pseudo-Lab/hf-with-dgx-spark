@@ -1,5 +1,6 @@
 from . import bounded, causal, independent, window
 from .anchor import reuse_qsa
+from .batch_delta import rust_batch_state
 from .chunk_scan import rust_scan
 from .delta_prefix import reuse_delta
 from .fused import fused_delta_prepare
@@ -19,6 +20,7 @@ __all__ = [
     "pipelined_qsa",
     "reuse_delta",
     "reuse_qsa",
+    "rust_batch_state",
     "rust_scan",
     "rust_window",
     "window",
