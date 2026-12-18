@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "NestedExperts": "up2 down2 up3 down3 up4 down4",
     "ExpertScale": "fit_w2_open fit_w2_cyclic fit_w3_open fit_w3_cyclic rank_w2_open rank_w2_cyclic rank_w3_open rank_w3_cyclic",
     "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
     "MixedExperts": "up_direct up_eight up_unique up_shared up_wide up_grouped down_direct down_eight down_unique down_shared down_wide down_grouped",
@@ -81,6 +82,21 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "NestedExperts":
+        with torch.inference_mode():
+            item.x.neg_()
+            item.labels.copy_(torch.arange(8, device="cuda").expand_as(item.labels))
+            item.labels[1, :4] = torch.tensor(
+                [-1, 32, 1 << 32, -(1 << 63)], device="cuda"
+            )
+            ref = getattr(item, "verify_" + workload)()
+            assert not torch.equal(ref.view(torch.int16), gold.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, ref)
+            assert not item.out[8:12].view(torch.int16).any()
+        assert not item.kernel.checks._CAPTURING.get()
 
     if family == "AffineMaximum":
         with torch.inference_mode():

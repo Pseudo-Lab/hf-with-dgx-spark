@@ -1651,3 +1651,73 @@ class AffineMaximum(Benchmark):
     benchmark_grouped2 = benchmark_grouped4 = benchmark_grouped8 = benchmark_native2
     verify_native4 = verify_native8 = verify_native2
     verify_grouped2 = verify_grouped4 = verify_grouped8 = verify_native2
+
+
+class NestedExperts(Benchmark):
+    """Same 32 routed experts, independently decoded at three prefix widths."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 8128
+
+    @torch.inference_mode()
+    def _setup(self, bits, up):
+        mod = importlib.import_module(self.kernel.__name__ + ".progressive")
+        m, k = (1024, 2048) if up else (2048, 512)
+        d = self.device
+        raw = torch.randint(0, 256, (32, m, k // 32, 16), device=d, dtype=torch.uint8)
+        self.params = {"positions": 4, "experts": 32, "up": up, "bits": bits}
+        self.labels = torch.randperm(32, device=d).view(4, 8)
+        # Integer multiples of 1/1024, with every partial sum exactly
+        # representable in FP32 even at 2048 * 128 * 15.
+        self.x = torch.randint(-15, 16, (4 if up else 32, k), device=d).bfloat16()
+        count = 16 << (bits - 1)
+        levels = (
+            (torch.arange(1, count + 1, device=d).float() / 1024)
+            .bfloat16()
+            .view(16, -1)
+        )
+        self.ref = mod.reference(raw[..., : 4 * bits].contiguous(), levels, bits)
+        self.w = mod.load_prefix(raw, levels, bits)
+        self.benchmark_up2()
+        _check_projection(self.out, self.verify_up2())
+
+    def setup_up2(self):
+        self._setup(2, True)
+
+    def setup_down2(self):
+        self._setup(2, False)
+
+    def setup_up3(self):
+        self._setup(3, True)
+
+    def setup_down3(self):
+        self._setup(3, False)
+
+    def setup_up4(self):
+        self._setup(4, True)
+
+    def setup_down4(self):
+        self._setup(4, False)
+
+    @torch.inference_mode()
+    def benchmark_up2(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            self.out = self.w.project(self.x, self.labels)
+        finally:
+            context.reset(token)
+
+    @torch.inference_mode()
+    def verify_up2(self):
+        labels = self.labels.flatten()
+        valid = (labels >= 0) & (labels < 32)
+        x = self.x.repeat_interleave(8, 0) if self.params["up"] else self.x
+        ref = torch.bmm(self.ref[labels.clamp(0, 31)], x.unsqueeze(-1)).squeeze(-1)
+        return ref.masked_fill_(~valid[:, None], 0)
+
+    benchmark_up3 = benchmark_up4 = benchmark_up2
+    benchmark_down2 = benchmark_down3 = benchmark_down4 = benchmark_up2
+    verify_up3 = verify_up4 = verify_up2
+    verify_down2 = verify_down3 = verify_down4 = verify_up2
