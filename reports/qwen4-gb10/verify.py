@@ -35,6 +35,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_panel_fit.py", None),
     (BASE.parent / "docs", "check_hf_dflux.py", "--git"),
     (BASE.parent / "docs", "test_hf_dflux.py", None),
+    (BASE.parent / "docs", "check_hf_affine.py", "--git"),
+    (BASE.parent / "docs", "test_hf_affine.py", None),
     (BASE.parent / "docs", "check_hf_sparse.py", "--git"),
     (BASE.parent / "docs", "test_hf_sparse.py", None),
     (BASE.parent / "docs", "check_hf_restore.py", "--git"),
@@ -446,6 +448,7 @@ CHECKS = (
     (LOWBIT, "p4_fit.py", None),
     (LOWBIT, "head_envelope_check.py", "--git"),
     (LOWBIT, "test_head_envelope_check.py", None),
+    (LOWBIT, "dflux_kv_check.py", "--git"),
 )
 
 
@@ -522,6 +525,7 @@ FOCUS = {
         "dflux_phase_check.py",
         "affine_head_check.py",
         "head_envelope_check.py",
+        "dflux_kv_check.py",
     ),
     "quality": (
         "answer_changes.py",

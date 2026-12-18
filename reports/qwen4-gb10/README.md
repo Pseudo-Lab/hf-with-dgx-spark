@@ -3,7 +3,7 @@
 > [!WARNING]
 > 이전 빌드의 `--mapped-pack`과 `--mapped-grams`를 쓰지 마세요. [전문가 가중치에서 확인된 오류](mapped-pack.md) 때문에 파일 매핑 주소를 CUDA에 바로 넘기는 두 경로를 제외합니다. n-gram 표 자체에서 같은 오류가 발생했는지는 확인되지 않았습니다. 기존 빌드에서는 두 옵션을 빼고 원본 체크포인트에서 다시 시작하세요.
 
-> [한 코드에서 2·3·4비트로 복원할 때의 오차](progressive.md) · [4비트 출력층의 선별과 실제 생성](affine-head.md) · [검증 한 번의 GPU 시간과 연산별 비중](dflux-phases.md) · [DFlux 검증 횟수가 줄어도 속도가 오르지 않은 이유](dflux-decision.md#한-번에-더-많이-확정해도-느려진-이유) · [공개 질문에서 MTP7과 같은 조건으로 측정하기](dflux.md#공개-질문-12개에-태그-두-개씩-붙여-다시-측정하면)
+> [DFlux 초안의 KV 읽기 줄이기](dflux-kv.md) · [한 코드에서 2·3·4비트로 복원할 때의 오차](progressive.md) · [4비트 출력층의 선별과 실제 생성](affine-head.md) · [검증 한 번의 GPU 시간과 연산별 비중](dflux-phases.md) · [DFlux 검증 횟수가 줄어도 속도가 오르지 않은 이유](dflux-decision.md#한-번에-더-많이-확정해도-느려진-이유) · [공개 질문에서 MTP7과 같은 조건으로 측정하기](dflux.md#공개-질문-12개에-태그-두-개씩-붙여-다시-측정하면)
 >
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md) · [DGX Spark에서 공개한 Qwen 4 서버의 처리량과 품질 75건](spark-panel.md)
 >

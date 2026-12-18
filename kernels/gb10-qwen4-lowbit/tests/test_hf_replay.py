@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "NestedExperts": "up2 down2 up3 down3 up4 down4",
     "ExpertScale": "fit_w2_open fit_w2_cyclic fit_w3_open fit_w3_cyclic rank_w2_open rank_w2_cyclic rank_w3_open rank_w3_cyclic",
     "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
     "MixedExperts": "up_direct up_eight up_unique up_shared up_wide up_grouped down_direct down_eight down_unique down_shared down_wide down_grouped",
@@ -28,6 +29,7 @@ CASES = {
         "panel_joint17 panel_joint32 panel_query17 panel_query32"
     ),
     "FirstMaximum": "screen4 panel16 panel32",
+    "AffineMaximum": "native2 native4 native8 grouped2 grouped4 grouped8",
     "CyclicExperts": "up1 down1 up4 down4 up8 down8 triton_up1 triton_down1 triton_up4 triton_down4 triton_up8 triton_down8",
     "H16Experts": "up1 down1 up8 down8 triton_up1 triton_down1 triton_up8 triton_down8 table_up1 table_down1 table_up8 table_down8",
     "ResidualMixer": "rows17 rows32 rows33 rows64 rows65 rows128",
@@ -55,7 +57,8 @@ def test_graph_workload_list():
     "family,workload", [(k, s) for k, v in CASES.items() for s in v.split()]
 )
 def test_last_output_of_captured_calls(gb10, same, family, workload):
-    item = getattr(script(), family)()
+    mod = script()
+    item = getattr(mod, family)()
     item.device = "cuda"
     item.kernel = gb10
     torch.manual_seed(item.seed)
@@ -79,6 +82,44 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "NestedExperts":
+        with torch.inference_mode():
+            item.x.neg_()
+            item.labels.copy_(torch.arange(8, device="cuda").expand_as(item.labels))
+            item.labels[1, :4] = torch.tensor(
+                [-1, 32, 1 << 32, -(1 << 63)], device="cuda"
+            )
+            ref = getattr(item, "verify_" + workload)()
+            assert not torch.equal(ref.view(torch.int16), gold.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, ref)
+            assert not item.out[8:12].view(torch.int16).any()
+        assert not item.kernel.checks._CAPTURING.get()
+
+    if family == "AffineMaximum":
+        with torch.inference_mode():
+            for i in range(2):
+                if i == 0:
+                    item.x.neg_()
+                else:
+                    item.x.zero_()
+                expected = mod._linear(item.x, item.reference)
+                ids = mod.FirstMaximum._choose(expected)
+                assert not torch.equal(ids, gold)
+                item.out.view(torch.uint8).fill_(255)
+                item.scores.fill_(float("nan"))
+                item.kept.fill_(-1)
+                graph.replay()
+                same(item.out, ids)
+                alive = item.scores.isfinite()
+                assert int(item.kept) == int(alive.sum())
+                same(item.scores[alive], expected[alive])
+                if i == 1:
+                    assert int(item.kept) == item.scores.numel()
+                    assert torch.count_nonzero(item.out).item() == 0
+        assert not item.kernel.checks._CAPTURING.get()
 
     if family in ("MixedExperts", "UnrolledMixed"):
         with torch.inference_mode():

@@ -1,6 +1,6 @@
 # Channel4의 마지막 투영에서 승자를 바꾸지 않고 계산량 줄이기
 
-[비교 요약](gb10-01/affine-head/summary.json) · [원자료](gb10-01/affine-head/result.json) · [측정](../../kernels/gb10-qwen4-lowbit/affine_head_run.py) · [검산](../../kernels/gb10-qwen4-lowbit/affine_head_check.py) · [선별 규칙과 오차 상한](../../kernels/gb10-qwen4-lowbit/SCREENING.md)
+[Hugging Face Kernels의 BF16 동점 재현](../../docs/hf-benchmark-bits.md#4비트-출력층에서-반올림-시점까지-확인하기) · [비교 요약](gb10-01/affine-head/summary.json) · [원자료](gb10-01/affine-head/result.json) · [측정](../../kernels/gb10-qwen4-lowbit/affine_head_run.py) · [검산](../../kernels/gb10-qwen4-lowbit/affine_head_check.py) · [선별 규칙과 오차 상한](../../kernels/gb10-qwen4-lowbit/SCREENING.md)
 
 **실제 Qwen 4가 출력층에 보낸 입력에서 투영 시간은 줄었지만 전체 생성은 빨라지지 않았다.** Channel4의 248,320행을 모두 읽어 계산하는 기존 출력층을 기준으로 삼았다. 4비트 검색 색인을 추가하면 두 요청을 합쳐 MTP7은 0.32%, DFlux는 0.91% 느렸다. [기존 코드를 직접 읽는 방식](#기존-4비트-코드를-cuda-rust로-직접-읽으면)도 4비트 예산은 지켰지만 속도 이득은 없었다. 기본값은 전체 투영으로 유지한다.
 

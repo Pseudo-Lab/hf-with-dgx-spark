@@ -1543,3 +1543,181 @@ class ExpertScale(Benchmark):
     verify_rank_w2_cyclic = verify_fit_w2_open
     verify_rank_w3_open = verify_fit_w2_open
     verify_rank_w3_cyclic = verify_fit_w2_open
+
+
+class AffineMaximum(Benchmark):
+    """Full W4g32 target against two ways of eliminating vocabulary rows."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 14159
+
+    @torch.inference_mode(False)
+    @torch.no_grad()
+    def _setup(self, positions, native):
+        packing = importlib.import_module(self.kernel.__name__ + ".packing")
+        target = packing.Packed((97, 2560, 2048), 4, 32, self.device)
+        target.low.random_(-(1 << 31), 1 << 31)
+        target.scale.fill_(1.0 / 128)
+        target.bias.fill_(-8.0 / 128)
+        target.column.fill_(1)
+        # Products of small integers / 128. Every exact partial sum
+        # before conversion to BF16 fits in FP32, independent of order.
+        s = target.scale.view(-1, 64)
+        b = target.bias.view(-1, 64)
+        anchors = [128, 129, 10, 11, 248044, 248046]
+        s[anchors] = 0
+        b[anchors] = 0
+        b[128:130, 0] = 1
+        b[129, 1] = 0.25
+        b[10:12, 2] = 16
+        b[248044, 2] = b[248046, 2] = 32
+        x = torch.randint(-127, 128, (positions, 2048), device=self.device).bfloat16()
+        x[:2].zero_()
+        x[0, 0] = 128
+        x[0, 32] = 1
+        x[1, 64] = 1
+        x[2:, :96] = 0
+        self.x = x
+        # Unpacked reference is created independently of the lane permutation.
+        raw = target.reference().view(248320, 2048)
+        self.reference = raw
+        self.kernel.lanes.transform(target)
+        self.w = target
+        self.params = {
+            "positions": positions,
+            "native": native,
+            "vocab": 248320,
+            "group": 32,
+        }
+        if native:
+            module = importlib.import_module(self.kernel.__name__ + ".native_head")
+            self.index = module.NativeIndex(target)
+        else:
+            gain = torch.zeros(8192, device=x.device, dtype=x.dtype)
+            self.index = self.kernel.winner.Index(target, gain=gain)
+        self.benchmark_native2()
+        gold = _linear(x, raw)
+        _check_projection(self.kernel.lanes.gemv(x, target), gold)
+        live = self.scores.isfinite()
+        if int(self.kept) != int(live.sum()):
+            raise RuntimeError("Unexpected number of exact W4 scores")
+        _check_projection(self.scores[live], gold[live])
+        ids = FirstMaximum._choose(gold)
+        if ids[:, :2].tolist() != [[128, 248044], [128, 10]] or not torch.equal(
+            self.out, ids
+        ):
+            raise RuntimeError("Wrong first BF16 maximum or EOS policy")
+        if native:
+            # 128 and 128.25 both round to BF16 128. A premature FP32
+            # decision would pick 129, even with exact activation coding.
+            estimate, _ = self.index.filter(x)
+            if int(estimate[0].argmax()) != 129:
+                raise RuntimeError("The planted rounding disagreement disappeared")
+
+    def setup_native2(self):
+        self._setup(2, True)
+
+    def setup_native4(self):
+        self._setup(4, True)
+
+    def setup_native8(self):
+        self._setup(8, True)
+
+    def setup_grouped2(self):
+        self._setup(2, False)
+
+    def setup_grouped4(self):
+        self._setup(4, False)
+
+    def setup_grouped8(self):
+        self._setup(8, False)
+
+    @torch.inference_mode()
+    def benchmark_native2(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            self.scores, self.kept = self.index.masked(self.x)
+            self.out = FirstMaximum._choose(self.scores)
+        finally:
+            context.reset(token)
+
+    @torch.inference_mode()
+    def verify_native2(self):
+        return FirstMaximum._choose(self.kernel.lanes.gemv(self.x, self.w))
+
+    benchmark_native4 = benchmark_native8 = benchmark_native2
+    benchmark_grouped2 = benchmark_grouped4 = benchmark_grouped8 = benchmark_native2
+    verify_native4 = verify_native8 = verify_native2
+    verify_grouped2 = verify_grouped4 = verify_grouped8 = verify_native2
+
+
+class NestedExperts(Benchmark):
+    """Same 32 routed experts, independently decoded at three prefix widths."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 8128
+
+    @torch.inference_mode()
+    def _setup(self, bits, up):
+        mod = importlib.import_module(self.kernel.__name__ + ".progressive")
+        m, k = (1024, 2048) if up else (2048, 512)
+        d = self.device
+        raw = torch.randint(0, 256, (32, m, k // 32, 16), device=d, dtype=torch.uint8)
+        self.params = {"positions": 4, "experts": 32, "up": up, "bits": bits}
+        self.labels = torch.randperm(32, device=d).view(4, 8)
+        # Integer multiples of 1/1024, with every partial sum exactly
+        # representable in FP32 even at 2048 * 128 * 15.
+        self.x = torch.randint(-15, 16, (4 if up else 32, k), device=d).bfloat16()
+        count = 16 << (bits - 1)
+        levels = (
+            (torch.arange(1, count + 1, device=d).float() / 1024)
+            .bfloat16()
+            .view(16, -1)
+        )
+        self.ref = mod.reference(raw[..., : 4 * bits].contiguous(), levels, bits)
+        self.w = mod.load_prefix(raw, levels, bits)
+        self.benchmark_up2()
+        _check_projection(self.out, self.verify_up2())
+
+    def setup_up2(self):
+        self._setup(2, True)
+
+    def setup_down2(self):
+        self._setup(2, False)
+
+    def setup_up3(self):
+        self._setup(3, True)
+
+    def setup_down3(self):
+        self._setup(3, False)
+
+    def setup_up4(self):
+        self._setup(4, True)
+
+    def setup_down4(self):
+        self._setup(4, False)
+
+    @torch.inference_mode()
+    def benchmark_up2(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            self.out = self.w.project(self.x, self.labels)
+        finally:
+            context.reset(token)
+
+    @torch.inference_mode()
+    def verify_up2(self):
+        labels = self.labels.flatten()
+        valid = (labels >= 0) & (labels < 32)
+        x = self.x.repeat_interleave(8, 0) if self.params["up"] else self.x
+        ref = torch.bmm(self.ref[labels.clamp(0, 31)], x.unsqueeze(-1)).squeeze(-1)
+        return ref.masked_fill_(~valid[:, None], 0)
+
+    benchmark_up3 = benchmark_up4 = benchmark_up2
+    benchmark_down2 = benchmark_down3 = benchmark_down4 = benchmark_up2
+    verify_up3 = verify_up4 = verify_up2
+    verify_down2 = verify_down3 = verify_down4 = verify_up2

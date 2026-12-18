@@ -168,6 +168,7 @@ def load_dflux(
     cost=8,
     ko_prefix=None,
     shared_graph=False,
+    compact_kv=False,
 ):
     """Load a SHA-pinned, data-only DFlux file for seven parallel guesses.
 
@@ -177,6 +178,7 @@ def load_dflux(
     cost is the percentage penalty for each extra verifier position.
     It affects the schedule only. The default remains 8%.
     shared_graph computes draft context in eight rows for every replay.
+    compact_kv implies shared_graph and selects a graph by prefix length.
     Only the timing and proposals may change, never the target precision.
     ko_prefix limits only the proposal search, with the same mapping as MTP.
     """
@@ -186,6 +188,7 @@ def load_dflux(
         not callable(getattr(rust, "BinaryDraft", None))
         or type(fused) is not bool
         or type(shared_graph) is not bool
+        or type(compact_kv) is not bool
         or type(cost) is not int
         or cost not in (4, 8, 20, 24)
         or (
@@ -219,7 +222,8 @@ def load_dflux(
         raise ValueError("Unexpected DFlux tensor set")
     del raw
     network = torch.nn.Module()
-    network.shared_graph = shared_graph
+    network.shared_graph = shared_graph or compact_kv
+    network.compact_kv = compact_kv
     network.fused = fused
     network.cost = cost
     if block_bits is not None:
@@ -236,7 +240,18 @@ def load_dflux(
     )
 
 
+_LIMITS = (128, 256, 512, 1024, 2048)
+
+
+def _kv_limit(end):
+    """The last eight rows of this private view are proposal scratch."""
+    if type(end) is not int or not 1 <= end <= 2048:
+        raise ValueError("DFlux position outside the private KV buffer")
+    return 128 if end <= 128 else 1 << (end - 1).bit_length()
+
+
 class DFlux(Parallel):
+    compact_kv = False
     # These are attention inputs after the learned mHC mixing and
     # normalization at the named layers, not hidden outputs at their ends.
     taps = (4, 12, 20, 28, 36)
@@ -248,6 +263,7 @@ class DFlux(Parallel):
         if runner.capacity != 2048 or not draft.adaptive or draft.depth != 7:
             raise ValueError("Use adaptive DFlux with 2,048 target positions")
         self.shared_graph = draft.network.shared_graph
+        self.compact_kv = getattr(draft.network, "compact_kv", False)
         self.fused = draft.network.fused
         self.cost = draft.network.cost
         self.search_eos = (
@@ -265,7 +281,7 @@ class DFlux(Parallel):
         try:
             if self.shared_graph:
                 self.cursor = torch.zeros_like(self.position)
-                self._capture((1,))
+                self._capture(_LIMITS if self.compact_kv else (1,))
             else:
                 super().capture()
         finally:
@@ -275,12 +291,18 @@ class DFlux(Parallel):
         super().prime(hidden, ids)
         if self.shared_graph:
             # One final prompt row will be added by the first replay.
-            self.cursor.fill_(ids.size(1) - 1)
+            self._prefix = ids.size(1) - 1
+            self.cursor.fill_(self._prefix)
 
     def predict(self, n):
         if type(n) is not int or not 1 <= n <= self.width:
             raise ValueError("Invalid number of committed DFlux rows")
         # The target device position advances by the same n in block.commit.
+        if self.compact_kv:
+            end = self._prefix + n
+            result = super().predict(_kv_limit(end))
+            self._prefix = end
+            return result
         return super().predict(1 if self.shared_graph else n)
 
     def _block_inputs(self, n):
@@ -288,8 +310,14 @@ class DFlux(Parallel):
             return super()._block_inputs(n)
         noise, history, query, keep = _window(self.position, self.cursor, self.tokens)
         # Pad only the shape. Each extra row goes to a distinct temporary
-        # slot, overwritten by Parallel.body before any attention read.
+        # slot outside the live prefix. These slots are either excluded
+        # from the view or overwritten before attention reads them.
         self.context(self.h, history)
+        if self.compact_kv and n < self.capacity:
+            # n is the graph's upper bound on the live prefix, not the
+            # number of newly committed positions. No live row is moved.
+            keep = keep[..., : n + self.width]
+            keep[..., n:].fill_(True)
         return (
             noise[:, :1],
             self.runner.text.embed_tokens(noise),
