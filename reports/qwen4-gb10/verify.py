@@ -415,6 +415,10 @@ CHECKS = (
     (LOWBIT, "test_expert_fit_check.py", None),
     (LOWBIT, "ple_fit_check.py", "--git"),
     (LOWBIT, "test_ple_fit_check.py", None),
+    (LOWBIT, "trellis_fit_check.py", "--git"),
+    (LOWBIT, "test_trellis_fit_check.py", None),
+    (LOWBIT, "trellis_effects.py", "--git"),
+    (LOWBIT, "test_trellis_effects.py", None),
 )
 
 
@@ -492,6 +496,9 @@ FOCUS = {
         "budget_paths.py",
         "hub_weights.py",
         "compare_paths.py",
+        "width_interaction.py",
+        "file_budgets.py",
+        "trellis_effects.py",
     ),
     "loading": (
         "expert_incident_check.py",
@@ -501,6 +508,11 @@ FOCUS = {
         "host_grams_check.py",
         "synthetic_pages_check.py",
         "expert_cache_check.py",
+        "survivor_check.py",
+        "panel_fit_check.py",
+        "expert_fit_check.py",
+        "ple_fit_check.py",
+        "trellis_fit_check.py",
     ),
     "hf": (),  # All checks rooted in docs, including the standalone reproductions.
 }

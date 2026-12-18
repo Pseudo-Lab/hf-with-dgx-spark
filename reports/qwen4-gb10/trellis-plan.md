@@ -1,5 +1,7 @@
 # 캘리브레이션 없이 4비트 이하로 줄이는 후속 실험
 
+[먼저 측정한 2.998비트의 최초 변환과 282개 과제](trellis-fit.md)에서 같은 가중치로 만든 두 변환기를 대조했다. 아래 다섯 후보 중 하나에 대한 별도 시험이다.
+
 [공개 3비트 파일의 크기와 KREW의 가중치 예산](file-budgets.md) · [비트 배치와 해시](../../kernels/gb10-qwen4-lowbit/fixtures/trellis.json) · [기존 평가](quantization.md) · [가중치에서 계산한 층별 비용](gb10-01/lowbit/moment-costs.json)
 
 **이 문서의 숫자는 가중치 저장 예산이다.** 전체 모델 측정 전에 후보 다섯 개와 평가 방법을 고정한다. 속도·답변 품질·GPU 최대 메모리는 별도 측정한다. 모델은 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)이며 텍스트 디코더의 40개 층을 모두 사용한다.

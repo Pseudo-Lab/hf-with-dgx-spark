@@ -207,6 +207,18 @@ python generate.py "$CKPT" --cached "$cache" --rust-mixed-decode "${opts[@]}" "$
 
 Python에서는 `with api.mixed_decode():` 안에서 새 디코더를 생성합니다. `expert4`와 `expert35`에 사용합니다. 기존 그래프는 이 문맥에 들어와도 바뀌지 않습니다. 길게 묶은 프리필, 16행 검증과 한 가지 비트 폭만 쓰는 행렬의 투영은 기존 구현을 유지합니다.
 
+### 3비트 트렐리스 모델을 처음 변환하기
+
+`--rust-trellis-fit`으로 전문가와 n-gram의 기호 탐색·배율 계산을 CUDA Rust에서 실행할 수 있습니다. 공개한 [전체 변환 및 답변 검사](../../reports/qwen4-gb10/trellis-fit.md)는 `trellis-fit3` 기준입니다. 같은 모델의 기존 압축 결과와 대조합니다. BF16 원본과 답변이 달라질 수 있습니다.
+
+```bash
+# kernels/gb10-qwen4-lowbit에서 실행합니다. CKPT는 고정한 Qwen4-35B-A3B 스냅샷입니다.
+python generate.py "$CKPT" --profile trellis-fit3 --rust-trellis-fit \
+  --max-new-tokens 64 --jsonl "대각 행렬의 예를 하나 들어 줘."
+```
+
+`--save-cache`로 쓸 때는 새 경로를 지정합니다. 저장한 파일의 다음 실행부터는 `--cached`만 지정합니다. `--profile` 및 `--rust-trellis-fit`은 빼야 합니다. 같은 128개 단위 설정인 `trellis-mid`, `trellis-small`, `signed-fit3`, `signed-small`, `cyclic-fit3`, `ring-fit3`도 선택할 수 있습니다. 위 측정값을 다른 설정에 그대로 적용할 수 없습니다.
+
 ### Channel4 한 요청에 CUDA Rust MTP7 적용하기
 
 [450문항의 A와 B](../../reports/qwen4-gb10/draft-vocab.md#channel4의-450문항-결과)에서 **추론에 쓴 가중치와 초안은 같습니다.** B를 고르는 `--rust-int8-mtp7`은 `--mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill --rust-int8 --rust-delta --rust-ple`를 함께 켭니다. 한 번에 한 요청씩 처리합니다. `--rust-mtp7`은 원본 BF16 값을 복원하는 모델용입니다.

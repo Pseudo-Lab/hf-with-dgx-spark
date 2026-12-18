@@ -334,3 +334,5 @@ mkdir -p "$FRESH"
 python -Bu ple_fit_run.py "$CKPT" "$INPUTS" "$FRESH"
 python -BES ple_fit_check.py "$FRESH" --inputs "$INPUTS" --git --write
 ```
+
+전체 모델을 불러올 때는 [`trellis-fit3`의 40개 층과 n-gram을 함께 변환한 결과](trellis-fit.md)에서 기존 208.76초, CUDA Rust 82.81초가 걸렸다. 이미 변환한 가중치로 생성하는 시간은 포함하지 않는다.
