@@ -71,6 +71,7 @@ def prepare(group):
         child = copy(group)
         # Smaller graphs still see the individual history views.
         child._group_ple = child._captured_ple = None
+        child.row_norm = False
         child.width = width
         if width <= 16:
             child.expert_tile = 8

@@ -10,7 +10,7 @@ from time import perf_counter_ns
 
 import torch
 
-from . import int8_panel, lexical, moe, pairs, prefill_group, small, target
+from . import int8_panel, lexical, moe, pairs, prefill_group, row_norm, small, target
 from .chains import Chains
 from .checks import _CAPTURING
 from .decoder import Decoder
@@ -197,7 +197,7 @@ def _steps(group, i, layer, values, angles):
             at = end
 
 
-def _mixed_steps(group, i, layer, values, angles):
+def _mixed_steps(group, i, layer, values, angles, normalized=None):
     """Share the mixer matrices only. Keep attention states in their stripes."""
     runner, parts, stripes = group.runner, group.parts, group.stripes
     if i == 1 and getattr(group, "_group_ple", None) is not None:
@@ -207,7 +207,14 @@ def _mixed_steps(group, i, layer, values, angles):
             lexical.independent(p.slots, layer.ple, x, p.tokens)
             for p, x in zip(parts, values, strict=True)
         ]
-    ys, fs = target._mixed_residual(runner, layer.attn_hyper_connection, values)
+    if normalized is None:
+        ys, fs = target._mixed_residual(runner, layer.attn_hyper_connection, values)
+    else:
+        if i < 2:
+            raise RuntimeError("Do not reuse a norm across the lexical update")
+        ys, fs = target._mixed_normalized(
+            runner, layer.attn_hyper_connection, normalized
+        )
     indexed = i in runner.prefixes
     op = layer.self_attn if indexed else layer.linear_attn
     span = group.attn_tile // 16
@@ -235,8 +242,14 @@ def _mixed_steps(group, i, layer, values, angles):
                 z = _linear_many(parts[s], i, op, ys[s], row)
             outputs.extend(z)
             at = end
-    xs = [small.join(x, y, f) for x, y, f in zip(values, outputs, fs, strict=True)]
-    ys, fs = target._mixed_residual(runner, layer.mlp_hyper_connection, xs)
+    if getattr(group, "row_norm", False):
+        xs, norm = row_norm.project(
+            runner.front, layer.mlp_hyper_connection, values, outputs, fs
+        )
+        ys, fs = target._mixed_normalized(runner, layer.mlp_hyper_connection, norm)
+    else:
+        xs = [small.join(x, y, f) for x, y, f in zip(values, outputs, fs, strict=True)]
+        ys, fs = target._mixed_residual(runner, layer.mlp_hyper_connection, xs)
     return zip(xs, ys, fs, strict=True)
 
 
@@ -248,9 +261,10 @@ def _body(group):
         if getattr(group, "_group_ple", None) is None
         else group._group_ple.start(group)
     )
+    normalized = None
     for i, layer in enumerate(runner.text.layers):
         if group.rust_mixer:
-            stages = _mixed_steps(group, i, layer, values, angles)
+            stages = _mixed_steps(group, i, layer, values, angles, normalized)
         elif len(group.stripes) == 1:
             stages = _step(parts, i, layer, values, angles)
         else:
@@ -280,12 +294,28 @@ def _body(group):
                 expert_tile=group.expert_tile,
                 **({"compact_jobs": True} if group.compact_jobs else {}),
             )
-        values = [
-            small.join(x, y, f) for x, y, f in zip(xs, outputs, weights, strict=True)
-        ]
+        # Layer zero feeds PLE before its next norm. Never carry a
+        # precomputed norm across that change to the hidden state.
+        if getattr(group, "row_norm", False) and i > 0:
+            op = (
+                runner.text.layers[i + 1].attn_hyper_connection
+                if i + 1 < len(runner.text.layers)
+                else runner.text.hyper_connection_mixer
+            )
+            values, normalized = row_norm.project(
+                runner.front, op, xs, outputs, weights
+            )
+        else:
+            values = [
+                small.join(x, y, f)
+                for x, y, f in zip(xs, outputs, weights, strict=True)
+            ]
+            normalized = None
 
     op = runner.text.hyper_connection_mixer
-    if group.rust_mixer:
+    if normalized is not None:
+        features, _ = target._mixed_normalized(runner, op, normalized)
+    elif group.rust_mixer:
         features, _ = target._mixed_residual(runner, op, values)
     else:
         features = [
@@ -532,6 +562,7 @@ class Batch:
     rust_vocab32 = False
     _column_plan = _captured_columns = None
     _group_ple = _captured_ple = None
+    row_norm = False
 
     def _check_columns(self):
         if self._group_ple is not self._captured_ple:
@@ -557,9 +588,17 @@ class Batch:
         rust_mixer=False,
         rust_vocab32=False,
         group_ple=False,
+        row_norm=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
+        if type(row_norm) is not bool or (
+            row_norm and (width % 32 or rust_mixer is not True)
+        ):
+            raise ValueError(
+                "Row normalization requires 32, 64, 96 or 128 slots and Rust mixers"
+            )
+        self.row_norm = row_norm
         if type(group_ple) is not bool or (
             group_ple
             and (

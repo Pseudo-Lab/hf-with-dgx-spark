@@ -301,6 +301,7 @@ def _functions(context, index):
             "ple_independent_ids",
             "ple_independent_filter",
             "residual_norm",
+            "residual_decode",
             "ph_restore",
             "pw_restore",
             "w2_up",
