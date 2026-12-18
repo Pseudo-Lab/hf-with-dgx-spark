@@ -381,6 +381,7 @@ CHECKS = (
     (LOWBIT, "public_boundaries.py", None),
     (LOWBIT, "expert_cost_check.py", "--git"),
     (LOWBIT, "expert_steps.py", None),
+    (LOWBIT, "pinned_import_check.py", "--git"),
 )
 
 

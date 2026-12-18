@@ -1,0 +1,93 @@
+{
+  "comparisons": {
+    "C": {
+      "median_saved_fraction": 0.179502680523155,
+      "pairs": 160,
+      "same_time": 0,
+      "saved_fraction": 0.16069283958787794,
+      "speedup": 1.191458916553236,
+      "wins": 158
+    },
+    "D": {
+      "median_saved_fraction": 0.20193666644593677,
+      "pairs": 160,
+      "same_time": 0,
+      "saved_fraction": 0.18483803596593118,
+      "speedup": 1.2267500743670692,
+      "wins": 160
+    }
+  },
+  "matrices": {
+    "C": {
+      "median_ms_per_gib": 71.085121,
+      "minor": 825345,
+      "passes_s": [
+        4.283380833,
+        4.250264795
+      ],
+      "s_per_pass": {
+        "encode": 3.478896466,
+        "populate": 0.706245599,
+        "stage": 0.0,
+        "total": 4.266822814,
+        "touch": 0.081680749
+      },
+      "samples_per_pass": 15728720
+    },
+    "D": {
+      "median_ms_per_gib": 62.28742,
+      "minor": 825354,
+      "passes_s": [
+        3.777074221,
+        3.783724706
+      ],
+      "s_per_pass": {
+        "encode": 3.4825771855,
+        "populate": 0.0,
+        "stage": 0.0,
+        "total": 3.7803994635,
+        "touch": 0.297822278
+      },
+      "samples_per_pass": 15728720
+    },
+    "c": {
+      "median_ms_per_gib": 58.7295725,
+      "minor": 825354,
+      "passes_s": [
+        3.624364303,
+        3.537985577
+      ],
+      "s_per_pass": {
+        "encode": 2.7903939235,
+        "populate": 0.707829817,
+        "stage": 0.0,
+        "total": 3.58117494,
+        "touch": 0.0829511995
+      },
+      "samples_per_pass": 15728720
+    },
+    "d": {
+      "median_ms_per_gib": 49.7431245,
+      "minor": 825354,
+      "passes_s": [
+        3.078293528,
+        3.084982175
+      ],
+      "s_per_pass": {
+        "encode": 2.7853786685,
+        "populate": 0.0,
+        "stage": 0.0,
+        "total": 3.0816378515,
+        "touch": 0.296259183
+      },
+      "samples_per_pass": 15728720
+    }
+  },
+  "pinned_reads_full": 960,
+  "pinned_reads_imports": 3840,
+  "verified": [
+    "925199a6f4c782f1fa56fd3fe0227a3cc71afb91ee4b43182e9a5c68f27c8b3f",
+    "9603e070b04759daf2dcaf81c3c27f51ad3538a16598195f60ad895af3f766b4",
+    "07f573e81139a552e5268ffba0e5b328943c8e64459bba7d1706e23f3789a419"
+  ]
+}

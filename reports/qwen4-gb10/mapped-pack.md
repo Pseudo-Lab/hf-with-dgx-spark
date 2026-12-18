@@ -3,7 +3,7 @@
 [33개 파일을 직접 읽은 결과](lossless-import.md) · [파일 매핑으로 n-gram 행 읽기](mapped-grams.md) · [원본 체크포인트](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)
 
 > [!WARNING]
-> **파일 매핑 주소를 CUDA Rust에 직접 넘기던 이전 빌드의 `--mapped-pack`을 사용하지 마세요.** 추가 실험에서 16개 생성 ID가 같아도 원본과 로짓, 캐시, 복원한 전문가 가중치가 달랐다. 그 경로로 만든 파일을 재사용하지 말고 원본 샤드에서 새로 시작한다. 옵션을 생략하면 기본 로더를 쓴다. 현재 전문가 로더에서는 GPU가 파일 뷰를 직접 읽는 코드를 제거했다.
+> **파일 매핑 주소를 CUDA Rust에 직접 넘기던 이전 빌드의 `--mapped-pack`과 `--mapped-grams`를 사용하지 마세요.** 추가 실험에서 16개 생성 ID가 같아도 원본과 로짓, 캐시, 복원한 전문가 가중치가 달랐다. 그 경로로 만든 파일을 재사용하지 말고 원본 샤드에서 새로 시작한다. 옵션을 생략하면 기본 로더를 쓴다. 현재 두 경로는 CPU가 모든 파일을 읽는다. [n-gram 표](mapped-grams.md) 자체에서 오류가 확인된 적은 없다.
 
 ## 첫 16개 토큰만 비교하면 놓치는 오류
 
@@ -149,6 +149,35 @@ Linux 7.0.0-1027-nvidia, ext4와 4KiB 페이지, GB10, CUDA 13.0, PyTorch 2.14.1
 
 ```bash
 python3 -BES kernels/gb10-qwen4-lowbit/synthetic_pages_check.py
+```
+
+### 페이지 고정 버퍼로 전문가를 압축한 결과
+
+[실측 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/3c1ee21d0dc065e1d2af6416faac14ed8e0587d6/kernels) · [640회 압축](gb10-01/pinned-import/imports.json) · [40층 전체 모델](gb10-01/pinned-import/5.json) · [짝을 이룬 시간 비교](gb10-01/pinned-import/summary.json) · [검산기](../../kernels/gb10-qwen4-lowbit/pinned_import_check.py)
+
+**페이지마다 한 번 읽는 조건에서 60GiB 전체의 평균 압축·검증 시간이 3.780초에서 3.082초로 18.48% 줄었다.** 이미 OS 페이지 캐시에 있는 전문가 가중치에 한정한다. 모델 시작이나 답변 생성에 걸린 전체 시간은 별도 측정이 필요하다.
+
+CPU가 원본 파일을 전부 읽어 별도로 할당한 64MiB 버퍼에 복사하는 과정은 동일하다. 대문자는 장치 쪽 임시 사본을 한 번 더 만들고, 소문자는 같은 CUDA Rust 커널이 페이지 고정 CPU 버퍼에서 직접 읽는다. C와 c는 `MADV_POPULATE_READ` 후 페이지별로 한 번씩 읽었다. D와 d는 페이지별 읽기만 수행했다.
+
+| 조건 | 장치 사본 사용(초) | 고정 버퍼 사용(초) | 처리율 비 | 고정 버퍼가 더 빠른 쌍 |
+|---|---:|---:|---:|---:|
+| C → c | 4.283, 4.250 | 3.624, 3.538 | 1.191배 | 158/160 |
+| D → d | 3.777, 3.784 | 3.078, 3.085 | 1.227배 | 160/160 |
+
+- 80개 행렬마다 네 조건을 순환한 뒤 역순으로 반복했다. 행렬과 전반·후반이 같은 두 번씩을 짝지었다. 매회 원본 파일을 새로 매핑했다. 타이머 구간에서 디스크 읽기와 주 페이지 폴트가 모두 0인지 확인했다. 페이지 준비를 제외한 복사·압축·검사 시간도 D에서 3.483초, d에서 2.785초였다.
+- [전용 입력 객체](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/pack_lossless.py)가 CPU 버퍼를 직접 할당한다. 사용자 포인터나 파일 매핑을 받지 않는다. CUDA가 호스트 메모리로 인식하는지, [장치용 주소](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__MEM.html)가 같은지 검사한다. 이 GB10에서만 쓰며 비동기 압축, 원소별 검사와 예외 처리까지 고려해 현재 스트림을 동기화한 뒤에 버퍼를 덮어쓰거나 반환한다.
+- **이전에 실패한 C 5번 조건**을 c로 다시 실행했다. 64MiB씩 960구간을 비교했다. ID 16개, FP32 로짓 3,973,120개와 점수, 최종 캐시 7종의 유효 원소 19,657,760개가 같았다. 생성 후 새로 연 원본과 대조한 BF16 전문가 32,212,254,720개와 n-gram 20,480,458,752개도 같았다. 이 검사는 모델을 한 번 새로 불러와 수행했다. 위 표의 d는 행렬별 비교 결과다.
+- GPU 시험 125개를 통과했다. 이 중 10개를 대상으로 CUDA API 보고를 끄고 디바이스 메모리 오류를 검사해 0건을 확인했다. 이 옵션은 `lossless-plus`를 원본에서 읽을 때만 쓴다. `--mapped-pack --pinned-experts --expert-pages populate-read`가 c, 마지막 값을 `read`로 바꾸면 d다. 옵션을 지정하지 않으면 기존 기본 로더를 유지한다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES pinned_import_check.py --git
+
+# 실측 커밋에서 원본과 이전 기준 기록으로 다시 실행할 때
+args=(--records "$RAW" --panel "$OUT/holdout" --parity "$OUT/parity-model" --micro "$OUT/microscale" --scan "$OUT/delta-scan" --packed "$OUT/lossless-import" --mapped "$OUT/mapped-pack")
+python -Bu expert_pages_run.py "$CKPT" imports "$FRESH" --paired "${args[@]}"
+python -Bu expert_restore_run.py "$CKPT" 5 "$FRESH" --pinned "${args[@]}"
+python3 -BES pinned_import_check.py "$FRESH" "${args[@]}" --git --write
 ```
 
 ## 이전 구현 기록

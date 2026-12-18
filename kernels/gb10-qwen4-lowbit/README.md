@@ -424,6 +424,8 @@ python generate.py "$CKPT" --rust-32k --mapped-grams --reuse-prefix \
 python generate.py "$CKPT" --rust-32k --mapped-grams --mapped-pack --max-new-tokens 16 --jsonl "프리필을 설명해 줘."
 ```
 
+`--mapped-pack --pinned-experts`를 함께 쓰면 CPU가 파일에서 복사한 전용 64MiB 버퍼를 CUDA Rust가 읽습니다. 별도의 GPU 입력 사본을 만들지 않습니다. 고정된 CPU 메모리인지, 장치 주소가 같은지 확인한 뒤 사용합니다. 재사용 전 스트림을 동기화하며 파일 주소는 전달하지 않습니다. [메모리에 있는 60GiB 압축·검사](../../reports/qwen4-gb10/mapped-pack.md#페이지-고정-버퍼로-전문가를-압축한-결과)는 `--expert-pages read`에서 3.780초에서 3.082초로 단축됐습니다. 원본 샤드로 `lossless-plus`를 읽을 때만 적용합니다.
+
 `--expert-pages read`는 복사 전에 CPU가 페이지마다 한 바이트를 읽습니다. `--expert-pages populate-read`는 읽기 전에 `MADV_POPULATE_READ`를 추가합니다. 이를 생략하면 페이지 준비 힌트만 씁니다. 세 방식 모두 실제 복사와 대조를 수행합니다. GPU에 올리기 전 파일이 변경되지 않았는지는 별도로 확인하세요. [측정과 점검 방법](../../reports/qwen4-gb10/mapped-pack.md)을 참고하세요.
 
 ### GB10에서 프로세스 메모리 상한 적용하기
