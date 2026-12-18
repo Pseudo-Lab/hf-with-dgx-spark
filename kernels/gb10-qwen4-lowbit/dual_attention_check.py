@@ -170,7 +170,7 @@ def audit(d, profile, refs, git, prior):
     ev.check(
         d["profile"] == profile
         and d["control"] == ev.fingerprint(ctrl)
-        and d["seed"] == SEED
+        and d["seed_cold"] == SEED
         and d["cache"] == sha
         and len({x["kernel"]["commit"] for x in d["build"].values()}) == 1
         and prior["profile"] == profile

@@ -19,6 +19,7 @@ import search_check
 import short_mixer_run as bench
 import signed_probe
 import study
+import trace_check
 
 
 def matrices(text, kind):
@@ -204,10 +205,11 @@ def run(a):
         profile=a.profile,
         control=ev.fingerprint(ctrl),
         cache=sha,
-        seed=check.SEED,
+        seed_cold=check.SEED,
         settings=cfg,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
     )
+    trace_check.environment(d, refs[0])
     api, rust, att, rms = dash.modules()
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
