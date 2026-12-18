@@ -55,6 +55,8 @@ def _functions(context, device):
             "batch_delta4",
             "batch_delta8",
             "batch_delta16",
+            "batch_delta16_l8",
+            "batch_delta16_l16",
             "verify8",
             "verify16",
             "save_bf12",

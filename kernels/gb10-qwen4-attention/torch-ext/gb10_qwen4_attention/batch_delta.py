@@ -1,7 +1,8 @@
 """Deferred FP32 DeltaNet updates for independent, private GB10 cache slots.
 
-A CUDA graph reads one device word on every step. Its low two bits are the
-number of prior updates since the last write. Bit two requests a full write.
+A CUDA graph reads one device word on every step. Its low bits encode the
+number of pending updates. The next bit requests a full write. Capacity is
+4, 8 or 16 and never exceeds the warp count in these kernels.
 The control word and every state in the plan have the same owner and stream.
 """
 
@@ -28,8 +29,8 @@ def rust_batch_state(*, period, warps):
     batch must finish pending updates before inspecting or replacing slots.
     The counter covers graph capture only, not warmup or replays.
     """
-    if type(period) is not int or period not in (1, 2, 3, 4):
-        raise ValueError("Expected state write period 1..4")
+    if type(period) is not int or not 1 <= period <= 16 or (period > 4 and warps != 16):
+        raise ValueError("Expected state write period 1..4 or 5..16 with 16 warps")
     if type(warps) is not int or warps not in (4, 8, 16):
         raise ValueError("Expected 4, 8 or 16 warps per block")
     calls = Counter()
@@ -45,7 +46,7 @@ def plan(device):
     if options is None:
         return None
     period, warps, calls = options
-    if not qualified("batch_delta", device, warps):
+    if not qualified("batch_delta", device, (warps, _limit(period))):
         raise RuntimeError("Batch state kernel did not reproduce FP32 updates on GB10")
     return _Plan(device, period, warps, calls)
 
@@ -75,6 +76,10 @@ def _flush(state, records, depth):
     _finish[(512, n)](state, records, n, depth, num_warps=4, enable_fp_fusion=False)
 
 
+def _limit(period):
+    return 4 if period <= 4 else 8 if period <= 8 else 16
+
+
 class _Plan:
     """Exactly one plan for every layer and stripe in a single graph."""
 
@@ -85,12 +90,17 @@ class _Plan:
         functions = membership._loaded(device)
         if functions is None:
             raise RuntimeError("Missing attention kernels")
-        self.name = f"batch_delta{warps}"
+        self.limit = _limit(period)
+        if self.limit > warps or not (1 <= period <= self.limit):
+            raise ValueError("Invalid staging depth")
+        self.name = f"batch_delta{warps}" + (
+            f"_l{self.limit}" if self.limit > 4 else ""
+        )
         self.fn = functions[self.name]
-        self.command = torch.full((1,), 4, dtype=torch.int32, device=device)
+        self.command = torch.full((1,), self.limit, dtype=torch.int32, device=device)
         self.depth = 0
         self.buffers = []
-        self.mode = 4
+        self.mode = self.limit
 
     def bind(self, state):
         n = len(state)
@@ -100,7 +110,7 @@ class _Plan:
             and tensor(state, self.command.device, torch.float32, (n, 32, 128, 128))
         ):
             raise ValueError("Expected 2..8 contiguous FP32 states")
-        records = state.new_empty(3, n, 32, 260)
+        records = state.new_empty(self.limit - 1, n, 32, 260)
         self.buffers.append((state, records))
         return _Stripe(self, state, records)
 
@@ -110,7 +120,7 @@ class _Plan:
 
     def replay(self, graph):
         end = self.depth + 1 == self.period
-        mode = self.depth + 4 * end
+        mode = self.depth + self.limit * end
         if self.mode != mode:
             self.command.fill_(mode)
             self.mode = mode
@@ -123,9 +133,9 @@ class _Plan:
             for state, records in self.buffers:
                 _flush(state, records, self.depth)
             self.depth = 0
-        if self.mode != 4:
-            self.command.fill_(4)
-            self.mode = 4
+        if self.mode != self.limit:
+            self.command.fill_(self.limit)
+            self.mode = self.limit
 
 
 class _Stripe:
@@ -151,7 +161,9 @@ class _Stripe:
             and tensor(keys, device, torch.int32, (65536,))
             and keys is decay._codes(device)[2]
             and tensor(sigmoid, device, torch.bfloat16, (65536,))
-            and tensor(self.records, device, torch.float32, (3, n, 32, 260))
+            and tensor(
+                self.records, device, torch.float32, (plan.limit - 1, n, 32, 260)
+            )
             and tensor(plan.command, device, torch.int32, (1,))
         ):
             raise ValueError("Malformed private DeltaNet arguments")
@@ -174,7 +186,7 @@ class _Stripe:
         )
 
 
-def check(device, generator, warps):
+def check(device, generator, setting):
     """One-time independent update and materialization probes on private data."""
     from . import tables, window
 
@@ -192,10 +204,11 @@ def check(device, generator, warps):
     state = torch.randn((2, 32, 128, 128), device=device, generator=generator)
     if not supported(state):
         return False
-    plan = _Plan(device, 4, warps, Counter())
+    warps, limit = setting
+    plan = _Plan(device, limit, warps, Counter())
     op = plan.bind(state)
     full = state.clone()
-    for depth in range(4):
+    for depth in range(limit):
         x, ab = bf(2, 1, 8192), bf(2, 2, 32)
         x[0, :, :128] = -0.0
         y = bf(2, 32, 128)
@@ -203,12 +216,12 @@ def check(device, generator, warps):
         window._batch_advance[(256, 2)](
             x, ab, full, expected, *coeff, sigmoid, num_warps=1, enable_fp_fusion=False
         )
-        plan.command.fill_(depth if depth < 3 else 7)
+        plan.command.fill_(depth if depth < limit - 1 else 2 * limit - 1)
         op.launch(x, ab, state, y, coeff, sigmoid)
         if not torch.equal(y.view(torch.int16), expected.view(torch.int16)):
             return False
         temp = state.clone()
-        if depth < 3:
+        if depth < limit - 1:
             _flush(temp, op.records, depth + 1)
         if not torch.equal(temp.view(torch.int32), full.view(torch.int32)):
             return False

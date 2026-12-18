@@ -42,6 +42,42 @@ class TestSweep(unittest.TestCase):
         data["ns"] = [70 if k == "p4w16" else 100 for k in order]
         self.assertEqual(probe.select({"8": probe.sweep(data, 8)}), "p4w16")
 
+    def test_extended(self):
+        n = 8
+        d = self.row(n)
+        steps, params = probe.series(True)
+        self.assertEqual(steps, 48)
+        self.assertEqual(
+            list(params.values()), [(i, 16) for i in (1, 2, 3, 4, 6, 8, 12, 16)]
+        )
+        keys = [probe.BASE, *params]
+        order = probe.order(keys)
+        d.update(
+            order=order,
+            ns=[100 if x == probe.BASE else 90 for x in order],
+            counts=probe.counts(n, 48),
+            checks={},
+        )
+        for k in keys:
+            period, warps = params.get(k, (1, None))
+            cap = 4 if period <= 4 else 8 if period <= 8 else 16
+            suffix = "" if cap == 4 else f"_l{cap}"
+            d["checks"][k] = {
+                "observed": dict(d["reference"]),
+                "commits": 48 // period,
+                "matches": 18,
+                "calls": {} if not warps else {"batch_delta16" + suffix: 288},
+                "extra_bytes": 0 if not warps else 4 + (cap - 1) * 6 * n * 32 * 260 * 4,
+            }
+        out = probe.sweep(d, n, extended=True)
+        self.assertEqual(out["p16w16"]["faster"], 18)
+        self.assertEqual(out["p6w16"]["state_writes"], 8)
+        with self.assertRaises(ValueError):
+            probe.sweep(d, n)
+        d["checks"]["p12w16"]["extra_bytes"] = 4 + 7 * 6 * n * 32 * 260 * 4
+        with self.assertRaises(ValueError):
+            probe.sweep(d, n, extended=True)
+
     def test_reject_stale_state(self):
         d = self.row(2)
         for field, val in (
