@@ -94,6 +94,10 @@ done
 python3 -BES docs/check_hf_experts.py "$FRESH" --mixed-decode --inputs "$INPUTS" --git
 ```
 
+### 공개 가중치 없이 검증하는 전문가 배율 계산
+
+[118f835](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/118f835186cee657db43b6118bd3e158972cfa05/kernels/gb10-qwen4-lowbit)에서 `ExpertScale` 8개를 더했다. 2비트와 3비트 전문가 한 개 분량의 입력을 합성해 8,192개 그룹의 FP16 배율과 FP32 오차·에너지, 후보 비용을 바이트 단위로 대조한다. 0.19.1과 개발판, 비트 비교 패치에서 각각 127개를 검증했다. [GPU 중앙값과 실험 범위](../reports/qwen4-gb10/packing.md#hugging-face에서-23비트-배율과-후보-순위-검증하기)와 [CPU에서 실행하는 검산](check_hf_panel_fit.py)을 함께 제공한다.
+
 ## Transformers의 RMSNormGated 매핑
 
 [상위 PR #1110과 병합판 #1114의 오프라인 전환 시험](hf-offline-fallback.md)에서는 v1을 사용하다가 캐시에 없는 v2를 요청하고 다시 v1을 선택했다. 같은 Qwen 4 인스턴스에서 전용 커널이 960회 → 0회 → 960회 호출됐고 모두 원본의 생성 ID·로짓·게이트 출력·캐시와 일치했다. 병합판에서 모의 HTTP 429 이후에도 원래 연산으로 복귀했고 v1을 선택하면 다시 전용 커널을 960회 호출했다.
