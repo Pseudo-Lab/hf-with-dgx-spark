@@ -88,3 +88,5 @@ python -BES draft_public_check.py "$OUT" --profile channel4 --git --write
 python -BES draft_public_check.py --git
 python -BES draft_public_gap.py
 ```
+
+[같은 B 조건을 전문가별 3·4비트 모델에 적용한 후속 실험](expert-widths.md#같은-gb10의-공개-구현과-남은-차이)에서 저장 전후 두 회의 처리량과 회당 시간을 비교했다.

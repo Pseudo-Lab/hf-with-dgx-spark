@@ -12,6 +12,7 @@ ATTENTION = BASE / "gb10-qwen4-attention"
 LOWBIT = BASE / "gb10-qwen4-lowbit"
 # A fixed list is intentional. Losing an expected report must fail this command.
 CHECKS = (
+    (DATA.parent, "test_verify.py", None),
     (BASE.parent / "docs", "check_hf_patches.py", None),
     (BASE.parent / "docs", "check_hf_embeddings.py", "--git"),
     (BASE.parent / "docs", "test_hf_embeddings.py", None),
@@ -367,10 +368,14 @@ CHECKS = (
     (LOWBIT, "expert_restore_check.py", "--git", str(DATA / "host-grams"), "--host"),
     (LOWBIT, "host_grams_check.py", "--git"),
     (LOWBIT, "synthetic_pages_check.py", None),
+    (LOWBIT, "expert_cache_check.py", "--git"),
+    (LOWBIT, "expert_gap.py", None),
+    (LOWBIT, "test_expert_gap.py", None),
 )
 
 
-def run(git):
+def run(git, focus=None, *, list_only=False):
+    tasks = select(focus)
     env = {
         **os.environ,
         "CUDA_VISIBLE_DEVICES": "",
@@ -379,9 +384,12 @@ def run(git):
         "GIT_TERMINAL_PROMPT": "0",
     }
     errors = []
-    for root, name, history, *required in CHECKS:
+    for root, name, history, *required in tasks:
         flags = [*required, *([history] if history and git else [])]
-        label = " ".join([root.name + "/" + name, *flags])
+        label = label_for(root, name, flags)
+        if list_only:
+            print(label)
+            continue
         job = subprocess.run(
             [sys.executable, "-B", "-E", "-S", name, *flags],
             cwd=root,
@@ -396,8 +404,88 @@ def run(git):
             errors.append(label)
         else:
             print("PASS", label, flush=True)
-    print(f"{len(CHECKS) - len(errors)}/{len(CHECKS)} checks passed")
+    if list_only:
+        return 0
+    scope = "" if focus is None else f"{focus} subset "
+    print(f"{scope}{len(tasks) - len(errors)}/{len(tasks)} checks passed")
     return int(bool(errors))
+
+
+# Small reading lists for the three contributors and two independent audits.
+# A script may have several variants. Run all of them and keep registry order.
+FOCUS = {
+    "attention": (
+        "qsa_check.py",
+        "index_order_check.py",
+        "qsa_reverse_check.py",
+        "qsa_zero_check.py",
+        "sparse_values_check.py",
+        "qsa_tail_check.py",
+        "delta_scan_check.py",
+        "qkv_check.py",
+        "byte_attention_check.py",
+    ),
+    "decode": (
+        "rollback_check.py",
+        "rust_check.py",
+        "trace_check.py",
+        "public_panel.py",
+        "draft_public_check.py",
+        "draft_public_gap.py",
+        "expert_gap.py",
+        "answer_time.py",
+    ),
+    "quality": (
+        "answer_changes.py",
+        "answer_effects.py",
+        "blend_check.py",
+        "blend_paired.py",
+        "expert_widths.py",
+        "expert_model_check.py",
+        "expert_effects.py",
+        "compare_paths.py",
+    ),
+    "loading": (
+        "expert_incident_check.py",
+        "expert_origin_check.py",
+        "expert_restore_check.py",
+        "expert_pages_check.py",
+        "host_grams_check.py",
+        "synthetic_pages_check.py",
+        "expert_cache_check.py",
+    ),
+    "hf": (),  # All checks rooted in docs, including the standalone reproductions.
+}
+
+
+def select(focus):
+    if focus is None:
+        return CHECKS
+    if focus == "hf":
+        chosen = tuple(
+            row for row in CHECKS if row[0].is_relative_to(BASE.parent / "docs")
+        )
+        if not chosen:
+            raise ValueError("No Hugging Face checks registered")
+        return chosen
+    required = set(FOCUS[focus])
+    chosen = tuple(row for row in CHECKS if row[0] == LOWBIT and row[1] in required)
+    missing = required.difference(row[1] for row in chosen)
+    if not chosen or missing:
+        raise ValueError(f"Missing checks for {focus} {sorted(missing)}")
+    return chosen
+
+
+def label_for(root, name, flags):
+    def short(arg):
+        path = Path(arg)
+        return (
+            str(path.relative_to(BASE.parent))
+            if path.is_relative_to(BASE.parent)
+            else arg
+        )
+
+    return " ".join([str((root / name).relative_to(BASE.parent)), *map(short, flags)])
 
 
 if __name__ == "__main__":
@@ -407,4 +495,15 @@ if __name__ == "__main__":
         action="store_true",
         help="Also verify source digests at the measured revisions using local Git history.",
     )
-    sys.exit(run(cli.parse_args().git))
+    cli.add_argument(
+        "--focus",
+        choices=tuple(FOCUS),
+        help="Run a review subset. Omit this flag for all checks.",
+    )
+    cli.add_argument(
+        "--list",
+        action="store_true",
+        help="List selected scripts and arguments without running any checks.",
+    )
+    args = cli.parse_args()
+    sys.exit(run(args.git, args.focus, list_only=args.list))

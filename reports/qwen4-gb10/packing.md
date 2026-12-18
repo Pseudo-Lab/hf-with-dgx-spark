@@ -108,3 +108,11 @@ mkdir -p "$RUN/table-fit"
 python lut_run.py "$CKPT" "$RUN" "$RUN/table-fit" --table
 python -BES table_fit_check.py --inputs "$RUN" --git --write
 ```
+
+## 다음 실험에서 분리할 비용
+
+[전문가별 3·4비트 혼합](expert-widths.md#한-파일로-저장하고-다시-불러오기)의 첫 변환에서 W3 비중이 큰 쪽이 오래 걸렸다. 선행 [트렐리스 방식](https://arxiv.org/abs/2406.11235)과 [행마다 독립적으로 복원하는 n-gram 압축](https://arxiv.org/abs/2610.21810)을 참고해, 기존 16상태 비터비 탐색이 같은 부호를 더 빨리 찾는지 확인한다. 원 논문의 모델이나 코드북을 그대로 사용하지 않는다. [NVIDIA의 워프 분할 규칙](https://docs.nvidia.com/cuda/parallel-thread-execution/#data-movement-and-conversion-instructions-shfl-sync)에 따라 한 워프를 16레인씩 나눠 독립 경로 두 개를 처리한다.
+
+- 개발 단계에서 임의 데이터의 2·3비트, 전문가의 일반·순환 경로와 임베딩 경로를 각각 시험한다. 모든 코드가 같은 후보 중 실행 시간이 짧은 블록 크기와 비교 순서를 고정한다. 최종 기계어에서 스택과 로컬 메모리도 확인한다.
+- 실제 가중치는 0·13·26·39층의 처음 8개 전문가로 게이트·상향과 하향을 따로 시험한다. n-gram은 기존 [여섯 샤드 구간](../../kernels/gb10-qwen4-lowbit/table_fit_check.py)을 쓴다. A는 기존 변환기, B는 검색만 바꾼 변환기다. 한 번씩 준비한 뒤 A B B A B A A B 순서로 압축하고 매 입력의 중앙값을 더한다. FP16 배율 결정과 최종 BF16 기준 선택, 순환 코드의 모든 초기 상태 검사는 유지한다.
+- 주 비교는 각 표본의 **압축 전체** 시간과 결과 텐서의 해시다. 실제 `expert35` 한 번의 최초 변환은 차례로 실행한 실험이므로 부하에 민감하다. 파일 저장 시간을 빼고 같은 사양의 기존 변환 시간과 비교한다. 40층의 압축 텐서 전체, 복원한 전문가, 생성 ID와 로짓 및 종료 상태를 검사한다. 이미 변환된 파일을 쓸 때에는 이 검색을 생략한다.

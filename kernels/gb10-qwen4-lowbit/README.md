@@ -173,6 +173,26 @@ python generate.py "$CKPT" --cached "$cache" '한글로 자기소개를 해 줘.
 
 변환 결과는 모델 가중치입니다. 본인이 만든 로컬 파일만 사용하고 Git에 추가하지 마세요. 저장 API는 기존 파일 덮어쓰기를 거부합니다. Python에서는 `low.save_cache(model, path)`를 `low.prepare_(model)` 또는 `low.interleave_(model)` 호출 전에 사용합니다. `low.load_cache(root, path)`로 불러온 뒤 한 번만 재배열하면 됩니다. 무손실 프로필은 원본에서 바로 읽습니다.
 
+### 전문가마다 W3와 P4를 고르고 다시 쓰기
+
+[`expert4`와 `expert35`](../../reports/qwen4-gb10/expert-widths.md#한-파일로-저장하고-다시-불러오기)는 같은 전문가 안에서도 게이트·상향과 하향에 다른 폭을 쓸 수 있습니다. `expert35`는 전문가 계수당 평균 3.499997비트, 모델 전체는 평균 3.768801비트입니다. 두 프로필 모두 원본 BF16과 답변이 달라질 수 있습니다. 전체 450문항 중 두 프로필은 각각 300개, Channel4는 313개, 원본은 306개를 맞혔습니다.
+
+원본을 처음 변환할 때는 저장소에 포함된 [가중치 통계](../../reports/qwen4-gb10/gb10-01/channel4/weights.json)를 읽습니다. 질문이나 정답을 이용한 캘리브레이션은 필요 없습니다. `gb10-qwen4-lowbit` 디렉터리에서 실행합니다. 파일당 약 26~28GB의 빈 공간을 확보하세요. 원본 모델과 토크나이저, 초안 가중치가 있는 `CKPT`는 재로딩할 때도 지정합니다.
+
+```bash
+umask 077
+mkdir -p ../../.local/private
+profile=expert35  # 또는 expert4
+cache="../../.local/private/$profile.safetensors"
+opts=(--rust-int8-mtp7 --draft-ko-prefix 65536 --rust-shortlist
+      --mtp-thresholds 0.33 0.60 --capacity 2048 --max-new-tokens 128 --jsonl)
+prompt="행렬의 전치 연산을 두 문장으로 설명해 줘."
+python generate.py "$CKPT" --profile "$profile" --save-cache "$cache" "${opts[@]}" "$prompt"
+python generate.py "$CKPT" --cached "$cache" "${opts[@]}" "$prompt"
+```
+
+처음 명령은 새 경로를 요구합니다. 다음 실행부터 두 번째 명령만 사용하면 됩니다. 부호 있는 색인은 로딩 후 GPU에서 만듭니다. `--cached`는 로컬에서 만든 파일 하나를 가리킵니다. 두 가지 전체 양자화 모델을 따로 보관할 필요가 없습니다. 검증 시에만 독립적인 W3와 P4를 읽어 모든 바이트를 대조합니다.
+
 ### Channel4 한 요청에 CUDA Rust MTP7 적용하기
 
 [450문항의 A와 B](../../reports/qwen4-gb10/draft-vocab.md#channel4의-450문항-결과)에서 **추론에 쓴 가중치와 초안은 같습니다.** B를 고르는 `--rust-int8-mtp7`은 `--mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill --rust-int8 --rust-delta --rust-ple`를 함께 켭니다. 한 번에 한 요청씩 처리합니다. `--rust-mtp7`은 원본 BF16 값을 복원하는 모델용입니다.

@@ -39,6 +39,8 @@
 
 [공개 GB10 결과와 비교하기](reports/qwen4-gb10/gpuwerk.md)에서 첫 토큰 포함 여부와 동시 요청 수, 실제 생성 토큰 수를 확인할 수 있습니다.
 
+세 사람이 [어텐션·디코더·양자화로 나누어 결과를 검산](reports/qwen4-gb10/review.md#세-사람이-먼저-볼-검사-고르기)할 수 있습니다. Hugging Face 기여 후보부터 보려면 `python3 -BES reports/qwen4-gb10/verify.py --focus hf`를 실행합니다.
+
 ### 원본 출력을 유지하며 생성하기
 
 [전체 모델 결과](reports/qwen4-gb10/stream.md) · [커널 실행](kernels/gb10-qwen4-lowbit/README.md) · [검증 재현](kernels/gb10-qwen4-lowbit/STREAM.md) · [연산 56조건](reports/qwen4-gb10/operators.md) · [측정표](reports/qwen4-gb10/gb10-01/accelerated/summary.csv)

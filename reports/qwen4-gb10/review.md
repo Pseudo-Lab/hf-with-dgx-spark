@@ -45,6 +45,26 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 
 기존 측정에서 어텐션, 가중치·캐시, 생성 추적, 부위별 민감도, 저비트 검정, 연산자, 외부 모델의 파일 목록, 전체 생성과 공개 질문의 요약치가 서로 맞는지 검사한다. 원본 로그가 실제 장비에서 생성됐다는 증명이나 모든 서술의 검증은 별도의 일이다. 모델 출력과 성능을 직접 확인하려면 다음 재현 실험을 진행한다.
 
+### 세 사람이 먼저 볼 검사 고르기
+
+`--focus`는 지정한 주제의 검사만 실행한다. 출력의 `subset`은 그 주제에서 실행한 건수다. 전체 검사는 이 옵션을 빼면 된다. 파일 이름을 직접 입력하거나 추가 패키지를 설치할 필요가 없다. 아래 명령은 저장소 루트에서 실행한다.
+
+| 담당 | 첫 명령 | 먼저 대조할 결과 |
+|---|---|---|
+| 어텐션과 수치 | `python3 -BES reports/qwen4-gb10/verify.py --focus attention` | QKV와 DeltaNet, 긴 입력의 순서, 희소 어텐션의 부호 있는 0과 남은 행 |
+| 디코더와 속도 | `python3 -BES reports/qwen4-gb10/verify.py --focus decode` | 거절한 초안의 상태 복원, 전체 생성 로짓, 공개 입력의 첫 토큰과 처리량 |
+| 양자화와 답변 | `python3 -BES reports/qwen4-gb10/verify.py --focus quality` | 원본과 저비트의 답변 전환, 같은 가중치의 구현별 일치, 450문항 비교 |
+
+두 가지 공통 점검은 따로 실행할 수 있다. `loading`은 가중치가 달라져도 생성 ID가 같은 실패 사례부터 수정 뒤의 전수 검사까지 다룬다. `hf`는 `docs`에 등록된 Hugging Face 패치·벤치마크 기록과 재현 도구 자체의 검사를 모은다. 실제 모델이나 CLI를 다시 실행하지 않는다.
+
+```bash
+python3 -BES reports/qwen4-gb10/verify.py --focus loading
+python3 -BES reports/qwen4-gb10/verify.py --focus hf
+python3 -BES reports/qwen4-gb10/verify.py --list --focus hf --git
+```
+
+`--list`는 파일과 인수만 보여 준다. 같은 파일도 데이터나 옵션이 다르면 별도 검사다. 일부 주제가 겹치고 긴 실험의 상세 검사는 전체 목록에만 있으므로 부분 검사의 건수를 합쳐 전체 통과로 보고하지 않는다. 전체 이력이 있는 저장소에서는 각 명령에도 `--git`을 붙일 수 있다.
+
 ## 독립 재현을 위한 역할 예시
 
 먼저 [원소 두 개를 쓰는 예제](../../docs/verify-buffer)로 출력이 덮어써지는 경우를 확인할 수 있다. CPU에서도 실행된다. 세 사람이 같은 CLI를 쓴다면 각자 `shared`와 `independent` 사례의 판정을 기록해 비교한다.
