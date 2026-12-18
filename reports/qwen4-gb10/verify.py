@@ -413,6 +413,8 @@ CHECKS = (
     (LOWBIT, "test_file_budgets.py", None),
     (LOWBIT, "expert_fit_check.py", "--git"),
     (LOWBIT, "test_expert_fit_check.py", None),
+    (LOWBIT, "ple_fit_check.py", "--git"),
+    (LOWBIT, "test_ple_fit_check.py", None),
 )
 
 

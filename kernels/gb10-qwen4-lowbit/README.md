@@ -197,6 +197,8 @@ python generate.py "$CKPT" --cached "$cache" "${opts[@]}" "$prompt"
 
 `api.rust_viterbi()`는 2·3비트 모델을 처음 만들 때만 쓰는 선택 옵션입니다. [적용 방법과 44개 표본 비교](../../reports/qwen4-gb10/packing.md#전체-모델-변환과-짝지은-표본의-결과)에서 `expert35`의 모든 가중치와 짧은 생성 두 건을 검증했습니다.
 
+`api.rust_ple_fit()`은 처음 변환할 때 2비트와 부호를 반전하지 않는 3비트 n-gram 표의 배율을 CUDA Rust로 구합니다. `api.rust_viterbi()`와 독립적으로 켤 수 있습니다. [128개 조각과 여섯 구간의 비교](../../reports/qwen4-gb10/packing.md#2비트-n-gram의-배율-계산도-같은-방식으로-줄일-수-있을까)에서 압축 버퍼와 표본 조회를 확인했습니다. 변환이 끝난 뒤 추론할 때는 필요하지 않습니다.
+
 위 예시의 두 번째 명령에 `--rust-mixed-decode`를 추가하면 1~8행에서 새 CUDA Rust 혼합 투영을 사용합니다. 다음 명령은 같은 `cache`, `opts`, `prompt`를 재사용합니다. [전체 모델의 48쌍 비교](../../reports/qwen4-gb10/mixed-decode.md#전체-모델에서-실측한-속도), [12개 합성 입력의 측정](../../reports/qwen4-gb10/mixed-decode.md#hugging-face에서-같은-혼합-가중치로-비교하기)과 [오프라인 패키지로 생성한 결과](../../docs/hf-snapshot.md#짧은-혼합-투영을-추가한-빌드)를 확인할 수 있습니다.
 
 ```bash
