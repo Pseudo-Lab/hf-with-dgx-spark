@@ -70,6 +70,36 @@ class LargeQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.arm(v, p | {"vector_tiles": not use})
 
+    def test_wide_fusion(self):
+        for name, profile in q.wave_profiles().items():
+            active = name == q.ab.TUNED
+            item = ["residual_decode", 512, 1, 128, 6]
+            grid = [
+                item,
+                ["ple_independent_ids", 128, 1, 16, 6],
+                ["ple_independent_filter", 4096, 1, 256, 7],
+            ] + [item] * 78
+            v = {
+                "state": "p8w16",
+                "setup_ns": 1,
+                "calls": q.calls(profile),
+                "expert_grid": q.expert_grid(profile),
+                "extra_bytes": 4 + 128 * 30 * 7 * 32 * 260 * 4,
+                "delta_grid": {"batch_delta16_l8": 480},
+                "gather_grid": [["gather_tile_vectors", 1024, 1, 32, 4]] * 40,
+                "vocab_grid": [["vocab4_d32", 320, 97, 32, 6]] * 4,
+                "group_grid": grid if active else [],
+            }
+            self.assertEqual(
+                v["calls"].count("z_panel_i8_mixed_2048_32"), 120 if active else 0
+            )
+            q.arm(v, profile)
+            for wrong in (grid[1:] + grid[:1], grid[:-1], grid + [item]):
+                with self.assertRaises(ValueError):
+                    q.arm(v | {"group_grid": wrong}, profile)
+            with self.assertRaises(ValueError):
+                q.arm(v, profile | {"wave": "unknown"})
+
     def test_coverage(self):
         rows = [{"tokens": 512, "output": str(i)} for i in range(128)]
         proof = {

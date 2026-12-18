@@ -1,4 +1,4 @@
-"""Share the PLE launches across 32 requests while retaining 32 private histories."""
+"""Share the PLE launches across 32..128 requests with private histories."""
 
 import torch
 
@@ -6,7 +6,7 @@ from . import lexical, ple
 
 IDS = "ple_independent_ids"
 FILTER = "ple_independent_filter"
-N = 32
+WIDTHS = (32, 64, 96, 128)
 CH = 8192
 
 
@@ -26,10 +26,11 @@ def _valid_pair(a, b, device):
 
 def _indices(binding, embedding, tokens, ids):
     _, functions, launch = binding
-    out = tokens.new_empty((N, 1, 16))
+    width = tokens.size(0)
+    out = tokens.new_empty((width, 1, 16))
     launch(
         functions[IDS],
-        N,
+        width,
         16,
         tokens,
         ids,
@@ -44,7 +45,18 @@ def _indices(binding, embedding, tokens, ids):
 def _filter(binding, state, normalized, weight, table, z, x):
     _, functions, launch = binding
     out = torch.empty_like(x)
-    launch(functions[FILTER], N * 32, 256, state, normalized, weight, table, z, x, out)
+    launch(
+        functions[FILTER],
+        x.size(0) * 32,
+        256,
+        state,
+        normalized,
+        weight,
+        table,
+        z,
+        x,
+        out,
+    )
     return out
 
 
@@ -64,8 +76,12 @@ class Rows:
             )
         ):
             raise ValueError("Expected the two BF16 PLE projections")
-        if len(slots) != N or len({id(s.private.layers[1]) for s in slots}) != N:
-            raise ValueError("Expected 32 distinct PLE histories")
+        self.width = len(slots)
+        if (
+            self.width not in WIDTHS
+            or len({id(s.private.layers[1]) for s in slots}) != self.width
+        ):
+            raise ValueError("Expected 32, 64, 96 or 128 distinct PLE histories")
         fields = list(_histories(slots))
         if not all(_valid_pair(a, b, self.device) for a, b in fields):
             raise ValueError("Unexpected GB10 PLE cache shape")
@@ -79,11 +95,13 @@ class Rows:
 
     def check(self, slots):
         if not (
-            len(slots) == N
+            len(slots) == self.width
             and self.ids is self._owned[0]
             and self.state is self._owned[1]
-            and ple._tensor(self.ids, self.device, (N, 2), torch.int64)
-            and ple._tensor(self.state, self.device, (N, CH, 9), torch.bfloat16)
+            and ple._tensor(self.ids, self.device, (self.width, 2), torch.int64)
+            and ple._tensor(
+                self.state, self.device, (self.width, CH, 9), torch.bfloat16
+            )
             and self._ptrs == (self.ids.data_ptr(), self.state.data_ptr())
         ):
             raise RuntimeError("Grouped PLE storage changed")
@@ -100,10 +118,16 @@ class Rows:
                 raise RuntimeError("A PLE slot was detached from its own history")
 
     def start(self, group):
+        if not (
+            group.part_sizes == (8,) * (self.width // 8)
+            and ple._tensor(group.tokens, self.device, (self.width, 1), torch.int64)
+            and ple._tensor(group.positions, self.device, (self.width,), torch.int64)
+        ):
+            raise ValueError("Unexpected grouped token or position layout")
         # One broadcast across the batch. Recompose the three RoPE grids
         # with the model's own implementation and split at attention boundaries.
         x = group.runner.text.embed_tokens(group.tokens)
-        angles = group.runner.text.rotary_emb(x, group.positions.view(1, N, 1))
+        angles = group.runner.text.rotary_emb(x, group.positions.view(1, self.width, 1))
         spans = group.part_sizes
         return x.repeat(1, 1, 4).split(spans), tuple(
             zip(*(a.split(spans) for a in angles), strict=True)
@@ -114,20 +138,20 @@ class Rows:
         device = self.device
         if not (
             layer is self.layer
-            and group.part_sizes == (8, 8, 8, 8)
+            and group.part_sizes == (8,) * (self.width // 8)
             and torch.cuda.current_device() == device.index
-            and ple._tensor(group.tokens, device, (N, 1), torch.int64)
-            and len(values) == 4
+            and ple._tensor(group.tokens, device, (self.width, 1), torch.int64)
+            and len(values) == self.width // 8
             and all(ple._tensor(t, device, (8, 1, CH), torch.bfloat16) for t in values)
             and ple._tensor(runner.tables[0], device, (65536,), torch.bfloat16)
         ):
-            raise ValueError("Expected the 32 private GB10 PLE decode rows")
+            raise ValueError("Expected independent private GB10 PLE decode rows")
         self.check(group.slots)
         binding = runner.front
         emb = layer.ple_embedding
         keys = _indices(binding, emb, group.tokens, self.ids)
-        rows = emb.ngram_embedding(keys).view(N, 1, 2048)
-        # Two 16-row panels share weights, never histories or reductions.
+        rows = emb.ngram_embedding(keys).view(self.width, 1, 2048)
+        # Within each 16-row panel we only share weights.
         y = torch.cat(
             [
                 lexical.projections(r, layer.key_proj.weight, layer.value_proj.weight)

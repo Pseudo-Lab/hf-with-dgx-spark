@@ -333,3 +333,78 @@ def test_row_norm(monkeypatch):
     )
     with pytest.raises(ValueError, match="boolean"):
         generate.prepare_queue32(runner, "base", None, row_norm=1)
+
+
+@pytest.mark.parametrize("mode", ["base", "fused"])
+def test_w3_wave(monkeypatch, mode):
+    args = parse(monkeypatch, "--profile", "ring-mid", "--w3-batch128", mode)
+    assert (
+        args.rust_w3
+        and args.rust_mixer
+        and args.rust_gate_kv
+        and args.rust_delta
+        and args.retain_prefill
+    )
+    assert (
+        args.batch_size,
+        args.capacity,
+        args.prefill_group,
+        args.compact_jobs,
+        args.attn_tile,
+        args.expert_tile,
+    ) == (128, 2048, 8, True, 32, 32)
+    assert not args.refill
+
+    def worker(xs, count):
+        return [[248046] for x in xs], None
+
+    def make():
+        m = Mock()
+
+        def run(xs, count):
+            m.arrivals = [generate.perf_counter_ns()]
+            return worker(xs, count)
+
+        m.generate.side_effect = run
+        return m
+
+    runner = Mock()
+    runner.w3_batch128.return_value = make()
+    runner.batch.return_value = make()
+    monkeypatch.setattr(generate.torch.cuda, "synchronize", lambda: None)
+    inputs = [SimpleNamespace(size=lambda d: 41) for i in range(258)]
+    rows = list(generate._groups(runner, inputs, args))
+    assert [row["request_index"] for row in rows] == list(range(258))
+    runner.w3_batch128.assert_called_once_with(fused=(mode == "fused"))
+    runner.batch.assert_called_once_with(2)
+    assert rows[-1]["batch_size"] == 2
+
+
+def test_w3_wave_guards(monkeypatch, capsys):
+    for wrong in ((), ("--profile", "lossless-plus"), ("--profile", "channel4")):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, "--w3-batch128", "base", *wrong)
+        assert "--w3-batch128" in capsys.readouterr().err
+    for wrong in (
+        ("--refill",),
+        ("--skip-idle-experts",),
+        ("--bf16-batch128",),
+        ("--w3-queue32", "paired"),
+        ("--capacity", "4096"),
+        ("--expert-tile", "8"),
+        ("--batch-size", "64"),
+        ("--row-norm",),
+        ("--vector-state",),
+        ("--mixed-panel",),
+        ("--vector-tiles",),
+        ("--rust-vocab32",),
+        ("--column-fma",),
+        ("--batch-state", "p8w16"),
+        ("--screen-bits", "4"),
+        ("--prefill-group", "4"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(
+                monkeypatch, "--profile", "ring-mid", "--w3-batch128", "fused", *wrong
+            )
+        assert "Use --w3-batch128" in capsys.readouterr().err

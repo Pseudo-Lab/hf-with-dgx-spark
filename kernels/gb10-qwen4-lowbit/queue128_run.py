@@ -34,6 +34,19 @@ def capture(api, runner, profile):
     head = []
     context, handles, run = runner.front
     grouped = profile.get("rust_vocab32", False)
+    grouped_grids = []
+    grouped_handles = (
+        {
+            id(handles[k]): k
+            for k in (
+                "residual_decode",
+                "ple_independent_ids",
+                "ple_independent_filter",
+            )
+        }
+        if profile.get("wave")
+        else {}
+    )
     extra = (
         {
             id(handles[k]): k
@@ -44,6 +57,10 @@ def capture(api, runner, profile):
     )
 
     def routes(fn, blocks, threads, *tensors, rows=1, control=None):
+        if id(fn) in grouped_handles and torch.cuda.is_current_stream_capturing():
+            grouped_grids.append(
+                [grouped_handles[id(fn)], blocks, rows, threads, len(tensors)]
+            )
         if id(fn) in extra and torch.cuda.is_current_stream_capturing():
             name = extra[id(fn)]
             record = head if name == "vocab4_d32" else gather
@@ -63,18 +80,26 @@ def capture(api, runner, profile):
             stack.enter_context(
                 patch.object(runner, "front", (context, handles, routes))
             )
-            stack.enter_context(api.front.w3_tile_vectors(profile["vector_tiles"]))
-        stack.enter_context(
-            api.front.w3_tile_shapes(config(policy["up"]), config(policy["down"]))
-        )
-        stack.enter_context(api.front.paired_panel(paired))
-        if profile["state"] is not None:
-            p, w = (
-                (8, 16) if grouped else check.prior.state.sweep.PARAMS[profile["state"]]
-            )
-            stack.enter_context(runner.attention.rust_batch_state(period=p, warps=w))
         names = stack.enter_context(api.front.observe(graph_only=True))
-        worker = runner.batch(check.N, **check.PANELS, rust_vocab32=grouped)
+        if profile.get("wave") is not None:
+            worker = runner.w3_batch128(fused=profile["wave"] == "fused")
+        else:
+            if grouped:
+                stack.enter_context(api.front.w3_tile_vectors(profile["vector_tiles"]))
+            stack.enter_context(
+                api.front.w3_tile_shapes(config(policy["up"]), config(policy["down"]))
+            )
+            stack.enter_context(api.front.paired_panel(paired))
+            if profile["state"] is not None:
+                p, w = (
+                    (8, 16)
+                    if grouped
+                    else check.prior.state.sweep.PARAMS[profile["state"]]
+                )
+                stack.enter_context(
+                    runner.attention.rust_batch_state(period=p, warps=w)
+                )
+            worker = runner.batch(check.N, **check.PANELS, rust_vocab32=grouped)
     worker.set_prefill_group(queue.GROUP)
     plan = worker._state_plan
     row = {
@@ -93,6 +118,8 @@ def capture(api, runner, profile):
     }
     if grouped:
         row.update(gather_grid=gather, vocab_grid=head)
+    if profile.get("wave"):
+        row["group_grid"] = grouped_grids
     check.arm(row, profile)
     return worker, row
 
@@ -180,6 +207,6 @@ if __name__ == "__main__":
     check.options(p)
     for k in ("root", "private", "suite", "folder"):
         p.add_argument(k, type=Path)
-    p.add_argument("--vector-tiles", action="store_true")
+    check.variants(p)
     p.set_defaults(git=True)
     run(p.parse_args())

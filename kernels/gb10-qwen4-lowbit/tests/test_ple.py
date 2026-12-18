@@ -276,7 +276,8 @@ def test_bad_layout(gb10):
         ple.qualify(layer, binding)
 
 
-def test_group_history(gb10, same, attention):
+@pytest.mark.parametrize("width", [32, 64, 96, 128])
+def test_group_history(gb10, same, attention, width):
     from transformers.models.qwen4_moe.modeling_qwen4_moe import Qwen4MoeTextPLELayer
 
     _, binding, _ = _ops(gb10)
@@ -297,12 +298,12 @@ def test_group_history(gb10, same, attention):
         attention=attention,
         text=SimpleNamespace(layers=(None, SimpleNamespace(ple=layer))),
     )
-    ids = torch.randint(248320, (32, 1), device="cuda")
-    prev = torch.randint(248320, (32, 2), device=ids.device)
+    ids = torch.randint(248320, (width, 1), device="cuda")
+    prev = torch.randint(248320, (width, 2), device=ids.device)
     prev[:4, 0] = 248044
     prev[2:6, 1] = 248044
     prev[12:17, 1] = 248046
-    h = torch.randn(32, 8192, 9, device=ids.device, dtype=patterns.dtype)
+    h = torch.randn(width, 8192, 9, device=ids.device, dtype=patterns.dtype)
 
     def make():
         return [
@@ -312,18 +313,18 @@ def test_group_history(gb10, same, attention):
 
     old, new = make(), make()
     with pytest.raises(ValueError, match="distinct"):
-        group.Rows(runner, [new[0]] * 32)
+        group.Rows(runner, [new[0]] * width)
     plan = group.Rows(runner, new)
     owner = SimpleNamespace(
-        runner=runner, slots=new, tokens=ids, part_sizes=(8, 8, 8, 8)
+        runner=runner, slots=new, tokens=ids, part_sizes=(8,) * (width // 8)
     )
-    x = torch.randn(32, 1, 8192, device=ids.device, dtype=h.dtype)
+    x = torch.randn(width, 1, 8192, device=ids.device, dtype=h.dtype)
 
     def reference():
         return torch.cat(
             [
                 lex.independent(old[i : i + 8], layer, x[i : i + 8], ids[i : i + 8])
-                for i in range(0, 32, 8)
+                for i in range(0, width, 8)
             ]
         )
 
@@ -342,7 +343,7 @@ def test_group_history(gb10, same, attention):
     for j in range(12):
         ids.random_(0, 248320)
         ids[j] = 248044
-        ids[31 - j] = 248046
+        ids[width - 1 - j] = 248046
         x.normal_()
         x[j].fill_(-0.0)
         if j == 5:

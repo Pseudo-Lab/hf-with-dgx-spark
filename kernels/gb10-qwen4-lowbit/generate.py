@@ -606,8 +606,64 @@ def bf16_worker(runner):
     return group.set_prefill_group(8)
 
 
+def wave_preset(args):
+    """Require an explicit cyclic W3 model and a synchronous, full-score batch."""
+    if (
+        args.w3_batch128 not in ("base", "fused")
+        or not (args.profile == "ring-mid" or args.cached)
+        or args.engine == "classic"
+        or args.batch_size not in (None, 128)
+        or args.prefill_group not in (None, 8)
+        or args.capacity not in (None, 2048)
+        or args.expert_tile not in (None, 32)
+        or args.attn_tile not in (None, 32)
+        or args.screen_bits is not None
+        or args.w3_queue32 is not None
+        or args.batch_state is not None
+        or any(
+            (
+                args.bf16_batch128,
+                args.mtp,
+                args.dflash,
+                args.dflux,
+                args.refill,
+                args.prefill_ahead,
+                args.skip_idle_experts,
+                args.compact_tail,
+                args.native_head,
+                args.screen_head,
+                args.rust_screen,
+                args.vector_state,
+                args.vector_tiles,
+                args.column_fma,
+                args.mixed_panel,
+                args.group_ple,
+                args.row_norm,
+                args.rust_vocab32,
+                args.rust_paired_experts,
+                args.rust_vector_experts,
+                args.rust_vector_attn,
+                args.rust_attn_proj,
+                args.rust_experts,
+            )
+        )
+    ):
+        raise ValueError(
+            "Use --w3-batch128 with --profile ring-mid or its cache, 128 synchronous slots, 2048 positions, and no draft, screen, or separate graph policy"
+        )
+    args.batch_size = 128
+    args.prefill_group = 8
+    args.capacity = 2048
+    args.expert_tile = args.attn_tile = 32
+    args.rust_mixer = args.compact_jobs = True
+    args.rust_w3 = args.rust_gate_kv = args.rust_delta = args.retain_prefill = True
+
+
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
+    if getattr(args, "w3_batch128", None) is not None:
+        wave_preset(args)
+        return
     if getattr(args, "bf16_batch128", False):
         bf16_preset(args)
         return
@@ -937,6 +993,8 @@ def queue_records(width, sources, outputs, events, steps, start, end):
 
 def _groups(runner, inputs, args):
     def prepare(width):
+        if width == 128 and getattr(args, "w3_batch128", None) is not None:
+            return runner.w3_batch128(fused=args.w3_batch128 == "fused")
         if width == 128 and getattr(args, "bf16_batch128", False):
             return bf16_worker(runner)
         if getattr(args, "w3_queue32", None) is not None:
@@ -1090,6 +1148,18 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["rust_paired_experts"] = True
             if budget is not None:
                 row["cuda_budget"] = gb10_memory.report(torch.cuda, budget)
+            if getattr(args, "w3_batch128", None) is not None:
+                full = row["batch_size"] == 128
+                row["w3_batch128"] = args.w3_batch128 if full else None
+                row["vector_tiles"] = row["rust_vocab32"] = full
+                row["batch_state"] = (
+                    "p8w16"
+                    if full
+                    else ("triton" if row["batch_size"] > 1 else "single")
+                )
+                row["row_norm"] = row["group_ple"] = row["mixed_panel"] = (
+                    full and args.w3_batch128 == "fused"
+                )
             if getattr(args, "bf16_batch128", False):
                 full = row["batch_size"] == 128
                 row["bf16_batch128"] = full
@@ -1718,6 +1788,11 @@ def main():
         "--batch-state",
         choices=tuple(STATE_POLICIES),
         help="Optional DeltaNet state writes for --w3-queue32. p2w8 means period two and eight warps.",
+    )
+    parser.add_argument(
+        "--w3-batch128",
+        choices=("base", "fused"),
+        help="Capture 128 synchronous cyclic W3 requests. Both variants use the full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. A partial final group uses ordinary decoding.",
     )
     parser.add_argument(
         "--bf16-batch128",
