@@ -49,6 +49,7 @@ mod signed;
 mod survivor;
 mod table_fit;
 mod tiled;
+mod tile_vectors;
 mod w3;
 #[inline(always)]
 unsafe fn vector(p: *const u32, off: u32) -> [u32; 4] {

@@ -27,6 +27,12 @@ pub unsafe extern "ptx-kernel" fn gather_vectors(
     x: *const u32,
     packed: *mut u32,
 ) {
+    transpose(x, packed);
+    gather(labels, out)
+}
+
+#[inline(always)]
+unsafe fn transpose(x: *const u32, packed: *mut u32) {
     let start = _block_idx_x() * 128;
     let t = _thread_idx_x();
     let permuted = (t & 16) | ((t & 3) << 2) | ((t >> 2) & 3);
@@ -34,7 +40,6 @@ pub unsafe extern "ptx-kernel" fn gather_vectors(
         let off = start + stripe * 32;
         *packed.add((off + permuted) as usize) = ld(x, off + t);
     }
-    gather(labels, out)
 }
 
 #[inline(always)]
@@ -130,6 +135,35 @@ pub unsafe extern "ptx-kernel" fn gather_tiles_live(
     out: *mut i32,
     active: *const u64,
 ) {
+    schedule::<true, 32>(labels, out, ld(active, 0));
+}
+
+/// # Safety
+/// As for gather_tiles plus two disjoint 1024-word buffers per request,
+/// as for gather_vectors. Each of the 8*n warps transposes one stripe.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn gather_tile_vectors(
+    labels: *const u64,
+    out: *mut i32,
+    x: *const u32,
+    packed: *mut u32,
+) {
+    transpose(x, packed);
+    schedule::<false, 32>(labels, out, u64::MAX);
+}
+
+/// # Safety
+/// As for gather_tile_vectors with at most 64 requests and a valid
+/// 64-bit mask. Always transpose row zero for reads by unused lanes.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn gather_tile_vectors_live(
+    labels: *const u64,
+    out: *mut i32,
+    x: *const u32,
+    packed: *mut u32,
+    active: *const u64,
+) {
+    transpose(x, packed);
     schedule::<true, 32>(labels, out, ld(active, 0));
 }
 

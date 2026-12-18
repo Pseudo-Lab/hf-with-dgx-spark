@@ -101,6 +101,8 @@ EXPECTED = {
         "ring3": 6,
         "gather_tiles": 2,
         "gather_tiles_live": 3,
+        "gather_tile_vectors": 4,
+        "gather_tile_vectors_live": 5,
         "compact_tiles": 3,
         "tiled_up": 6,
         **{
@@ -139,6 +141,8 @@ EXPECTED = {
         "w3_up": 9,
         "w3_vectors_up": 9,
         "w3_vectors_down": 9,
+        "w3_vector_tiles_up": 8,
+        "w3_vector_tiles_down": 8,
         "w3_down": 9,
         "w3_restore": 6,
         "p4_up": 6,

@@ -213,19 +213,18 @@ def _prepare(op, x, tables, packed=None):
     return values, weights, gates, labels
 
 
-def _vector_pair(op, n):
+def _vector_pair(op, n, *, tile=8):
     from . import front as rust
     from . import trellis
 
     return (
-        2 <= n <= 16
-        and rust._W3_VECTORS.get()
-        and all(
-            type(w) is trellis.Expert
-            and w.bits == 3
-            and getattr(w, "rust_w3", False) is True
-            for w in (op.experts.up, op.experts.down)
-        )
+        (tile == 8 and 2 <= n <= 16 and rust._W3_VECTORS.get())
+        or (tile == 32 and 17 <= n <= 128 and rust._W3_TILE_VECTORS.get())
+    ) and all(
+        type(w) is trellis.Expert
+        and w.bits == 3
+        and getattr(w, "rust_w3", False) is True
+        for w in (op.experts.up, op.experts.down)
     )
 
 
@@ -283,10 +282,21 @@ def many(
     pieces = [torch.cat(rows[span]) for span in stripes]
     routed = [_prepare(op, group, tables, packed) for group in pieces]
     parts = [torch.cat(col) for col in zip(*routed, strict=True)]
-    mapped = rust._gather(binding, parts[-1], live, tile=expert_tile)
+    inputs = torch.cat(pieces)
+    if _vector_pair(op, len(inputs), tile=expert_tile):
+        mapped, vectors = rust._gather(
+            binding,
+            parts[-1],
+            live,
+            tile=expert_tile,
+            activation=inputs.view(len(inputs), 2048),
+        )
+    else:
+        mapped = rust._gather(binding, parts[-1], live, tile=expert_tile)
+        vectors = None
     if compact_jobs:
         mapped = rust._compact(binding, mapped)
-    out = _finish(op, torch.cat(pieces), tables, *parts, mapped, live=live)
+    out = _finish(op, inputs, tables, *parts, mapped, live=live, vectors=vectors)
     return out.split([x.size(0) for x in rows])
 
 

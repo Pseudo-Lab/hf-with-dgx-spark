@@ -21,6 +21,7 @@ _ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+_W3_TILE_VECTORS = ContextVar("gb10_w3_tile_vectors", default=False)
 _W3_VECTORS = ContextVar("gb10_w3_vectors", default=False)
 _W3_ROUTES = ContextVar("gb10_w3_routes", default=False)
 _W3_TILE = ContextVar("gb10_w3_tile", default=None)
@@ -86,6 +87,23 @@ def w3_vectors(enabled=True):
         yield
     finally:
         _W3_VECTORS.reset(token)
+
+
+@contextmanager
+def w3_tile_vectors(enabled=True):
+    """Transpose private W3 activations for 17..128 requests with tile=32.
+
+    Choose before graph capture. At these widths this setting takes
+    precedence over w3_tile_shapes. Checkpoint and prefill layouts stay
+    unchanged. Live masks are supported through request 64.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for tiled W3 activations")
+    token = _W3_TILE_VECTORS.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_TILE_VECTORS.reset(token)
 
 
 @contextmanager
@@ -246,6 +264,8 @@ def _functions(context, index):
             "ring3",
             "gather_tiles",
             "gather_tiles_live",
+            "gather_tile_vectors",
+            "gather_tile_vectors_live",
             "compact_tiles",
             "ring_pair2",
             "ring_pair3",
@@ -272,6 +292,8 @@ def _functions(context, index):
             "w3_restore",
             "w3_vectors_up",
             "w3_vectors_down",
+            "w3_vector_tiles_up",
+            "w3_vector_tiles_down",
             "p4_up",
             "prefix_dictionary",
             "prefix_encode",
@@ -391,7 +413,7 @@ def _tile_shape(jobs, slots):
     )
 
 
-def _packed_tiles(x, w, jobs, book, out):
+def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
     """One private gather_tiles row per route. Reuse a decoded panel 1..4 times."""
     from . import checks, parity, refine
 
@@ -408,7 +430,23 @@ def _packed_tiles(x, w, jobs, book, out):
     _, m, k = w.shape
     dev = w.low.device
     refine._tensor(jobs, (jobs.size(0), 33), torch.int32, dev, 4)
-    refine._tensor(x, (slots // 8 if k == 2048 else slots, k), torch.bfloat16, dev, 4)
+    if type(vectors) is not bool or (
+        vectors
+        and (
+            w.bits != 3
+            or getattr(w, "rust_w3", False) is not True
+            or book is not w.bias
+            or book.data_ptr() % 16
+        )
+    ):
+        raise ValueError("Expected vector W3 tiles with an aligned book")
+    refine._tensor(
+        x,
+        (slots // 8 if k == 2048 else slots, k),
+        torch.bfloat16,
+        dev,
+        16 if vectors else 4,
+    )
     refine._tensor(out, (slots, m), torch.bfloat16, dev, 2)
     if getattr(w, "microscale", False):
         # P4 uses the shared dictionary and no auxiliary weight pointers.
@@ -419,7 +457,9 @@ def _packed_tiles(x, w, jobs, book, out):
         aux = (w.low if w.bits == 2 else w.high, w.scale, w.column)
     warps = 4 if k == 2048 else 8
     selected = _W3_TILE.get()
-    if selected is not None and fmt in ("w3", "w3_planar"):
+    if vectors:
+        fmt, warps = "w3_vector", 4
+    elif selected is not None and fmt in ("w3", "w3_planar"):
         fmt, warps = selected[int(k != 2048)]
     name = fmt + ("_tiles_up" if k == 2048 else "_tiles_down")
     _hit(name)
@@ -461,41 +501,35 @@ def _gather(binding, labels, live=None, *, tile=8, activation=None):
         or (tile == 32 and labels.size(0) <= 16)
     ):
         raise ValueError("Use eight slots, or 32 with 17..128 requests")
+    if live is not None and not (
+        16 < labels.size(0) <= 64
+        and live.shape == (1,)
+        and live.dtype == torch.int64
+        and live.device == labels.device
+        and not live.is_neg()
+    ):
+        raise ValueError("Expected one 64-bit live mask for 17..64 requests")
     mapped = labels.new_empty((labels.numel(), tile + 1), dtype=torch.int32)
     if activation is not None:
         from . import refine
 
         if (
-            labels.size(0) > 16
-            or live is not None
-            or tile != 8
-            or labels.device.index != torch.cuda.current_device()
-        ):
-            raise ValueError("Use vector activations with 2..16 unmasked rows")
+            tile == 8 and labels.size(0) > 16
+        ) or labels.device.index != torch.cuda.current_device():
+            raise ValueError("Use 8 slots at 2..16 rows or 32 slots at 17..128 rows")
         refine._tensor(
             activation, (labels.size(0), 2048), torch.bfloat16, labels.device, 16
         )
         packed = torch.empty_like(activation)
-        _hit("gather_vectors")
-        launch(
-            functions["gather_vectors"],
-            labels.numel(),
-            32,
-            labels,
-            mapped,
-            activation,
-            packed,
-        )
+        name = "gather_vectors" if tile == 8 else "gather_tile_vectors"
+        args = (labels, mapped, activation, packed)
+        if live is not None:
+            name += "_live"
+            args = (*args, live)
+        _hit(name)
+        launch(functions[name], labels.numel(), 32, *args)
         return mapped, packed
     if live is not None:
-        if not (
-            16 < labels.size(0) <= 64
-            and live.shape == (1,)
-            and live.dtype == torch.int64
-            and live.device == labels.device
-            and not live.is_neg()
-        ):
-            raise ValueError("Expected one 64-bit live mask for 17..64 requests")
         name = "gather_tiles_live" if tile == 32 else "gather_live"
         launch(functions[name], labels.numel(), 32, labels, mapped, live)
     else:

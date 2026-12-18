@@ -63,7 +63,7 @@ def test_reject_before_repacking(kernel, monkeypatch):
             )
 
 
-def prepare(gb10, m, k, bits, n=11):
+def prepare(gb10, m, k, bits, n=11, *, extend=False):
     mod = import_module(gb10.__name__ + ".w3")
     dev = torch.device("cuda", torch.cuda.current_device())
     w = gb10.trellis.Expert((n, m, k), bits, 128, dev, cyclic=True)
@@ -78,6 +78,14 @@ def prepare(gb10, m, k, bits, n=11):
         dtype=torch.int16,
     )
     gold = w.reference()
+    if extend:
+        full = gb10.trellis.Expert((256, m, k), bits, 128, dev, cyclic=True)
+        for key in ("low", "high", "scale", "column"):
+            tensor = getattr(full, key)
+            tensor.zero_()
+            tensor[:n].copy_(getattr(w, key))
+            tensor[-1].copy_(getattr(w, key)[-1])
+        w = full
     size = w.nbytes
     mod.transform(w, allow_w2=bits == 2)
     assert size == w.nbytes
@@ -442,3 +450,152 @@ def test_vector_bounds(gb10):
     jobs = gather(binding, ids[:8])
     with pytest.raises(ValueError):
         mod.project(x[:8], w, ids[:8], jobs, vectors=True)
+
+
+def test_vector_tile_switch(kernel):
+    front = kernel.front
+    assert not front._W3_TILE_VECTORS.get()
+    with front.w3_tile_vectors():
+        with front.w3_tile_vectors(False):
+            assert not front._W3_TILE_VECTORS.get()
+        assert front._W3_TILE_VECTORS.get()
+        assert not front._W3_VECTORS.get()
+    assert not front._W3_TILE_VECTORS.get()
+    with pytest.raises(ValueError), front.w3_tile_vectors(1):
+        pass
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_vector_tiles(gb10, same, m, k):
+    # Keep the independent BF16 reconstruction small. Exercise every slot
+    # boundary with a real 256-expert allocation and a high expert ID.
+    mod, w, gold = prepare(gb10, m, k, 3, extend=True)
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    gather = mod.front._gather
+    for n in (17, 31, 32, 33, 64, 65, 127, 128):
+        ids = torch.arange(8, device=dev).repeat(n, 1)
+        ids[:, -1] = 255
+        for j, cut in enumerate((1, 7, 8, 9, 15, 16, 17)):
+            ids[cut:, j] = (ids[cut:, j] + 3) % 10
+        x = torch.randn(n if k == 2048 else n * 8, k, dtype=torch.bfloat16, device=dev)
+        x[0, ::7] = -0.0
+        x[-1, ::4] *= 2**14
+        v = vector_order(x)
+        reference = mod.project(x, w, ids, gather(binding, ids)).view(n, 8, m)
+        a = x.repeat_interleave(8, 0) if k == 2048 else x
+        flat = ids.flatten().tolist()
+        if n in (17, 32, 128):
+            serial = torch.cat(
+                [
+                    torch.nn.functional.linear(
+                        a[i : i + 1], gold[j if j != 255 else 10]
+                    )
+                    for i, j in enumerate(flat)
+                ]
+            )
+            same(reference, serial.view_as(reference))
+        for mask in (
+            (None, -(1 << 63), -2, 0x5555555555555555, 0x1FF0, 0x1FFFF, 0)
+            if n == 64
+            else (None,)
+        ):
+            live = (
+                None
+                if mask is None
+                else torch.tensor([mask], device=dev, dtype=torch.int64)
+            )
+            jobs = gather(binding, ids, live, tile=32)
+            if k == 2048:
+                planned, packed = gather(binding, ids, live, tile=32, activation=x)
+                same(planned, jobs)
+                same(packed, v)
+            else:
+                packed = v
+            active = [i for i in range(n) if mask is None or mask & (1 << i)]
+            with mod.front.observe() as hits:
+                for plan in (jobs, mod.front._compact(binding, jobs)):
+                    actual = mod.project(packed, w, ids, plan, vectors=True).view_as(
+                        reference
+                    )
+                    same(reference[active], actual[active])
+            assert hits.count("w3_vector_tiles_" + ("up" if k == 2048 else "down")) == 2
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, gather(binding, ids), vectors=True)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, jobs[:, :32].contiguous(), vectors=True)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, jobs, vectors=1)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, jobs, out=reference.view(-1, m), vectors=True)
+    bad = x.new_empty(x.numel() + 2)[2:].view_as(x)
+    with pytest.raises(ValueError):
+        mod.project(bad, w, ids, jobs, vectors=True)
+    if k == 2048:
+        with pytest.raises(ValueError):
+            gather(binding, ids, tile=32, activation=bad)
+        with pytest.raises(ValueError):
+            gather(
+                binding,
+                ids,
+                torch.zeros(1, device=dev, dtype=torch.int64),
+                tile=32,
+                activation=x,
+            )
+    w.bias = w.bias.new_empty(w.bias.numel() + 2)[2:].view_as(w.bias)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, jobs, vectors=True)
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_replay_vector_tiles(gb10, same, m, k):
+    mod, w, _ = prepare(gb10, m, k, 3, extend=True)
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    n = 33
+    labels = torch.arange(8, device=dev).repeat(n, 1)
+    live = torch.full((1,), -1, dtype=torch.int64, device=dev)
+    x = torch.randn(n, 2048, device=dev, dtype=torch.bfloat16)
+    z = torch.randn(n * 8, 1024, device=dev, dtype=x.dtype)
+    lut = torch.randn(65536, device=dev, dtype=x.dtype)
+    moe = import_module(gb10.__name__ + ".moe")
+
+    def run():
+        jobs, packed = mod.front._gather(binding, labels, live, tile=32, activation=x)
+        if k == 512:
+            packed = x.new_empty((n * 8, 512))
+            moe._activate[(n * 32,)](z, lut, packed, live, VECTORS=True, num_warps=1)
+        return mod.project(packed, w, labels, jobs, vectors=True), packed
+
+    stream = torch.cuda.Stream(device=dev)
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        run()
+    torch.cuda.current_stream().wait_stream(stream)
+    graph = torch.cuda.CUDAGraph()
+    capture = mod.checks._CAPTURING
+    assert not capture.get()
+    with torch.cuda.graph(graph, stream=stream):
+        mark = capture.set(True)
+        try:
+            out, packed = run()
+        finally:
+            capture.reset(mark)
+    for turn, mask in enumerate((-1, 0x1FFFF, 0x155555555, 1 << 32, -2, 0)):
+        x.normal_()
+        z.normal_()
+        if turn:
+            labels.copy_(
+                torch.stack([torch.randperm(11, device=dev)[:8] for _ in range(n)])
+            )
+        live.fill_(mask)
+        graph.replay()
+        v = x
+        if k == 512:
+            v = torch.empty_like(packed)
+            moe._activate[(n * 32,)](z, lut, v, live, num_warps=1)
+        same(packed, vector_order(v))
+        other = mod.front._gather(binding, labels, live, tile=32)
+        expected = mod.project(v, w, labels, other)
+        active = [i for i in range(n) if mask & (1 << i)]
+        same(out.view(n, 8, m)[active], expected.view(n, 8, m)[active])
