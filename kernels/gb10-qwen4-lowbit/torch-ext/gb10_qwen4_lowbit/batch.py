@@ -599,9 +599,14 @@ class Batch:
         group_ple=False,
         row_norm=False,
         group_qsa=False,
+        rust_group_qsa=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
+        if type(rust_group_qsa) is not bool or (
+            rust_group_qsa and group_qsa is not True
+        ):
+            raise ValueError("Rust attention requires grouped QSA")
         if type(group_qsa) is not bool or (
             group_qsa
             and (
@@ -765,7 +770,9 @@ class Batch:
 
             if not self.int8_tile:
                 raise ValueError("Grouped QSA requires INT8 queries and outputs")
-            self._qsa = self._captured_qsa = Heads(runner, self.slots)
+            self._qsa = self._captured_qsa = Heads(
+                runner, self.slots, rust=rust_group_qsa
+            )
         self.parts = tuple(_Part(self, span) for span in groups)
         if group_ple:
             from .group_ple import Rows

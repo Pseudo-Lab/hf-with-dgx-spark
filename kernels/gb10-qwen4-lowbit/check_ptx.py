@@ -86,6 +86,7 @@ EXPECTED = {
         "query_gather2": 7,
         "query_gather4": 7,
         "value_tiles": 8,
+        "group_value": 6,
         **{
             f"{mode}{cap}": nargs
             for mode, nargs in (("prefill", 2), ("merged", 2), ("decode", 3))

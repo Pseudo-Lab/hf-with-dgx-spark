@@ -8,13 +8,13 @@ from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
-import kernels
-import torch
-from transformers import AutoTokenizer
-
 import gb10_memory
 import prefix_session
+import torch
 from plans import MIXED, PARTIAL, UNIFORM, WIDE, layout
+from transformers import AutoTokenizer
+
+import kernels
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -665,6 +665,8 @@ def wave_preset(args):
 
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
+    if getattr(args, "rust_group_qsa", False) and not getattr(args, "group_qsa", False):
+        raise ValueError("Use --rust-group-qsa with --group-qsa")
     if getattr(args, "pack_state_exponents", False) and (
         getattr(args, "w3_queue32", None) is None
         or not getattr(args, "vector_state", False)
@@ -755,7 +757,10 @@ def prepare_queue32(
     group_ple=False,
     row_norm=False,
     group_qsa=False,
+    rust_group_qsa=False,
 ):
+    if type(rust_group_qsa) is not bool or (rust_group_qsa and group_qsa is not True):
+        raise ValueError("Rust attention requires grouped QSA")
     if type(group_qsa) is not bool:
         raise ValueError("Expected a boolean grouped QSA switch")
     if type(row_norm) is not bool:
@@ -793,6 +798,7 @@ def prepare_queue32(
         **({"group_ple": True} if group_ple else {}),
         **({"row_norm": True} if row_norm else {}),
         **({"group_qsa": True} if group_qsa else {}),
+        **({"rust_group_qsa": True} if rust_group_qsa else {}),
     )
 
 
@@ -1039,6 +1045,7 @@ def _groups(runner, inputs, args):
                 group_ple=getattr(args, "group_ple", False),
                 row_norm=getattr(args, "row_norm", False),
                 group_qsa=getattr(args, "group_qsa", False),
+                rust_group_qsa=getattr(args, "rust_group_qsa", False),
             )
         options = {}
         if width > 16:
@@ -1215,6 +1222,7 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                     "group_ple",
                     "row_norm",
                     "group_qsa",
+                    "rust_group_qsa",
                 ):
                     if getattr(args, mode, False):
                         row[mode] = True
@@ -1782,6 +1790,11 @@ def main():
         choices=W3_QUEUE32,
         help="Explicit ring-mid FIFO with 32 slots, eight prompts per prefill, "
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
+    )
+    parser.add_argument(
+        "--rust-group-qsa",
+        action="store_true",
+        help="Use CUDA Rust in --group-qsa after a one-time bitwise test.",
     )
     parser.add_argument(
         "--group-qsa",

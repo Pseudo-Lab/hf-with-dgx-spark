@@ -5,8 +5,6 @@ from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
-import torch
-
 import accuracy
 import evidence as ev
 import gpuwerk32_run as replay
@@ -14,11 +12,12 @@ import group_qsa_check as check
 import predicated_run as experiment
 import row_norm_run as norm
 import state_vector_run as state
+import torch
 import vocab32_check as wide
 import vocab32_run as prep
 
 
-def capture(api, runner, group):
+def capture(api, runner, group, *, rust=False):
     cls = runner.attention.independent.Group
     moe = import_module(api.__name__ + ".moe")
     step = cls.append
@@ -40,7 +39,9 @@ def capture(api, runner, group):
         patch.object(cls, "append", observe),
         patch.object(moe, "projections", project),
     ):
-        worker, row = norm.capture(api, runner, True, group_qsa=group)
+        worker, row = norm.capture(
+            api, runner, True, group_qsa=group, rust_group_qsa=rust
+        )
     check.layout(calls, group)
     row["qsa"] = calls
     return worker, row
@@ -90,7 +91,7 @@ def proof(workers, outputs):
     return results
 
 
-def isolated(api, runner, workers, length):
+def isolated(api, runner, workers, length, *, order=check.ORDER):
     batch = import_module(api.__name__ + ".batch")
     gen = torch.Generator(device=runner.device).manual_seed(662 + length)
     pos = check.positions(length)
@@ -135,7 +136,7 @@ def isolated(api, runner, workers, length):
         a, b = [torch.cuda.Event(enable_timing=True) for _ in range(2)]
         for i in range(16):
             pair = []
-            for name in check.ORDER[:: 1 if i % 2 == 0 else -1]:
+            for name in order[:: 1 if i % 2 == 0 else -1]:
                 a.record()
                 graphs[name].replay()
                 b.record()

@@ -11,7 +11,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import bounded, gates, norm
+from . import bounded, gates, grouped, norm
 
 
 @triton.jit
@@ -98,7 +98,11 @@ def _attend(q, k, v, positions):
 class Group:
     """Views of disjoint storage, rebound once before graph capture."""
 
-    def __init__(self, prefixes, *, panel=False):
+    rust = False
+
+    def __init__(self, prefixes, *, panel=False, rust=False):
+        if type(rust) is not bool or (rust and panel is not True):
+            raise ValueError("Rust requires a full QSA panel")
         self.width = len(prefixes)
         if (
             type(panel) is not bool
@@ -118,6 +122,9 @@ class Group:
         ):
             raise ValueError("Short, unpadded QSA only")
         self.device = parent.keys.device
+        if rust:
+            grouped.qualify(parent.keys)
+        self.rust = rust
 
         def rebind(field):
             whole = torch.cat([getattr(p, field) for p in prefixes], dim=0)
@@ -170,7 +177,7 @@ class Group:
 
     def leading(self, n):
         """A smaller graph may reuse the first n complete cache rows."""
-        if type(n) is not int or not 2 <= n <= self.width:
+        if self.rust or type(n) is not int or not 2 <= n <= self.width:
             raise ValueError("Invalid prefix of the QSA batch")
         group = copy(self)
         group.width = n
@@ -180,6 +187,8 @@ class Group:
 
     def append(self, op, query, kv, index, angles, positions):
         n = self.width
+        if self.rust and n != 32:
+            raise ValueError("Do not replay a section of a Rust QSA panel")
         if not (
             query.shape == (n, 1, 8192)
             and kv.shape == (n, 1024)
@@ -217,6 +226,7 @@ class Group:
             serial=True,
         )
         _keep[(n,)](key, self.groups, positions, c, num_warps=1)
+        attend = grouped.attend if self.rust else _attend
         return gates.attention_output(
-            _attend(q, self.keys, self.values, positions), gate
+            attend(q, self.keys, self.values, positions), gate
         )

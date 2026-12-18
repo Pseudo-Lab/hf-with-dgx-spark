@@ -13,7 +13,7 @@ def _prefixes(slots, index):
 class Heads:
     """Bind disjoint views once. No cache staging during graph replay."""
 
-    def __init__(self, runner, slots):
+    def __init__(self, runner, slots, *, rust=False):
         if (
             runner.capacity != 2048
             or runner.gate_kv is None
@@ -25,8 +25,9 @@ class Heads:
         self.panels = {}
         for i in runner.prefixes:
             self.panels[i] = runner.attention.independent.Group(
-                _prefixes(slots, i), panel=True
+                _prefixes(slots, i), panel=True, rust=rust
             )
+        self._rust = rust
         self._owned = tuple(self.panels.items())
         self._buffers = tuple(
             (v, v.data_ptr())
@@ -40,7 +41,8 @@ class Heads:
 
     def check(self, slots):
         if len(self.panels) != len(self._owned) or any(
-            self.panels.get(i) is not panel for i, panel in self._owned
+            self.panels.get(i) is not panel or panel.rust is not self._rust
+            for i, panel in self._owned
         ):
             raise RuntimeError("The captured QSA panel changed")
         tensors = (

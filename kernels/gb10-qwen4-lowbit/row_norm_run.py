@@ -5,19 +5,20 @@ from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
-import torch
-
 import accuracy
 import evidence as ev
 import gpuwerk32_run as replay
 import predicated_run as experiment
 import row_norm_check as check
 import state_vector_run as state
+import torch
 import vocab32_check as wide
 import vocab32_run as prep
 
 
-def capture(api, runner, enabled, *, pack_exponents=False, group_qsa=False):
+def capture(
+    api, runner, enabled, *, pack_exponents=False, group_qsa=False, rust_group_qsa=False
+):
     context, handles, run = runner.front
     ids = {
         id(h): k
@@ -46,6 +47,7 @@ def capture(api, runner, enabled, *, pack_exponents=False, group_qsa=False):
             row_norm=enabled,
             pack_exponents=pack_exponents,
             group_qsa=group_qsa,
+            rust_group_qsa=rust_group_qsa,
         )
     row.update(grids)
     check.layout(row, enabled)

@@ -83,6 +83,7 @@ def _functions(context, device):
             "query_gather2",
             "query_gather4",
             "value_tiles",
+            "group_value",
         )
     )
     return module, {

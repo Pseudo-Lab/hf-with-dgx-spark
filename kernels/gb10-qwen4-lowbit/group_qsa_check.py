@@ -39,7 +39,7 @@ def positions(length):
     return [length - 64 + (j * 71) % 128 for j in range(32)]
 
 
-def micro(item, length):
+def micro(item, length, *, order=ORDER):
     ev.check(
         item["positions"] == positions(length)
         and len(item["proof"]) == len(LAYERS)
@@ -53,10 +53,10 @@ def micro(item, length):
             ev.check(a == b, "Attention output or cache changed")
     for key in ("inputs", "cos", "sin"):
         ev.sha(item[key])
-    times = {tag: [] for tag in ORDER}
+    times = {tag: [] for tag in order}
     for i, pair in enumerate(item["trials"]):
         for want, (tag, ns) in zip(
-            ORDER[:: 1 if i % 2 == 0 else -1], pair, strict=True
+            order[:: 1 if i % 2 == 0 else -1], pair, strict=True
         ):
             ev.check(
                 tag == want and type(ns) is int and ns > 0, "Changed timing or order"

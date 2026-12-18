@@ -4,9 +4,8 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import pytest
-
 import generate
+import pytest
 
 
 class Parsed(Exception):
@@ -515,3 +514,34 @@ def test_group_qsa(monkeypatch):
     )
     with pytest.raises(ValueError, match="boolean"):
         generate.prepare_queue32(runner, "base", None, group_qsa=1)
+
+
+def test_rust_group_qsa(monkeypatch):
+    for args in (
+        (),
+        ("--profile", "ring-mid", "--w3-queue32", "both"),
+        ("--bf16-batch128",),
+        ("--profile", "ring-mid", "--w3-batch128", "base"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *args, "--rust-group-qsa")
+    args = parse(
+        monkeypatch,
+        "--profile",
+        "ring-mid",
+        "--w3-queue32",
+        "both",
+        "--group-qsa",
+        "--rust-group-qsa",
+    )
+    assert args.group_qsa and args.rust_group_qsa
+    runner = Mock()
+    generate.prepare_queue32(runner, "both", None, group_qsa=True, rust_group_qsa=True)
+    runner.w3_queue32.assert_called_once_with(
+        planar=True, paired=True, state=None, group_qsa=True, rust_group_qsa=True
+    )
+    for g, r in ((False, True), (True, 1), (True, None)):
+        with pytest.raises(ValueError, match="requires grouped QSA"):
+            generate.prepare_queue32(
+                runner, "both", None, group_qsa=g, rust_group_qsa=r
+            )

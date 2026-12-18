@@ -62,8 +62,9 @@ def test_panel_slots(kernel):
             )
     with pytest.raises(ValueError):
         cls(prefixes)
-    with pytest.raises(ValueError):
-        cls(prefixes, panel=1)
+    for flags in ({"panel": True, "rust": 1}, {"rust": True}, {"panel": 1}):
+        with pytest.raises(ValueError):
+            cls(prefixes, **flags)
     group = cls(prefixes, panel=True)
     group.check(prefixes)
     for start in range(0, 32, 8):
@@ -107,12 +108,17 @@ def _inputs(device):
 
 
 @torch.inference_mode()
-def test_panel_replay(gb10, kernel, same):
+@pytest.mark.parametrize("rust", [False, True])
+def test_panel_replay(gb10, kernel, same, rust):
     dev = torch.device("cuda", torch.cuda.current_device())
     cls = kernel.independent.Group
     cache = [[kernel.bounded.Prefix(dev) for _ in EDGES] for _ in range(2)]
     separate = [cls(cache[0][i : i + 8]) for i in range(0, 32, 8)]
-    full = cls(cache[1], panel=True)
+    full = cls(cache[1], panel=True, rust=rust)
+    assert full.rust is rust
+    if rust:
+        with pytest.raises(ValueError):
+            full.leading(8)
     pos = torch.tensor(EDGES, device=dev, dtype=torch.long)
     op, q, kv, idx, angles = _inputs(dev)
 
@@ -175,3 +181,34 @@ def test_panel_replay(gb10, kernel, same):
                 )
             full.check(cache[1])
     torch.cuda.current_stream().wait_stream(side)
+
+
+@torch.inference_mode()
+def test_group_pointers(gb10, kernel):
+    api = kernel.independent.grouped
+    device = torch.device("cuda", torch.cuda.current_device())
+    x = torch.zeros(32, 1, 16, 256, device=device, dtype=torch.bfloat16)
+    k = x.new_empty((32, 2, 2048, 256))
+    pos = torch.zeros(32, device=device, dtype=torch.long)
+    assert api.checks.qualified("group_qsa", device)
+    shifted = x.new_empty(k.numel() + 1)[1:].view_as(k)
+    for q, key, p in (
+        (x[:8], k, pos),
+        (x, k, pos.int()),
+        (x, k, pos[1:]),
+        (x, shifted, pos),
+        (x, k.transpose(2, 3), pos),
+    ):
+        with pytest.raises(ValueError):
+            api.attend(q, key, k, p)
+
+
+@torch.inference_mode()
+def test_panel_rejects_unqualified(kernel, monkeypatch):
+    api = kernel.independent
+    with pytest.raises(RuntimeError):
+        api.grouped.qualify(torch.empty(1))
+    monkeypatch.setattr(api.grouped, "supported", lambda x: True)
+    monkeypatch.setattr(api.grouped.checks, "qualified", lambda *args: False)
+    with pytest.raises(RuntimeError):
+        api.grouped.qualify(torch.empty(1))
