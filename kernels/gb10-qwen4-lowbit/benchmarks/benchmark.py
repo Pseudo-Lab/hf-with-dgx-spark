@@ -1732,7 +1732,7 @@ class SignedAttention(Benchmark):
     seed = 4317
 
     @torch.inference_mode()
-    def _setup(self, rows, kind, paired, *, mixed=False):
+    def _setup(self, rows, kind, paired, *, mixed=False, interleaved=False):
         import hashlib
 
         self.ops = importlib.import_module(self.kernel.__name__ + ".int8_panel")
@@ -1753,6 +1753,7 @@ class SignedAttention(Benchmark):
         self.binding = self.kernel.front.qualify(self.x.device)
         self.paired = paired
         self.mixed = mixed
+        self.interleaved = interleaved
         self.matrices = []
         self.weights = []
         h = hashlib.sha256()
@@ -1783,23 +1784,36 @@ class SignedAttention(Benchmark):
             "mixed": mixed,
             "input_sha256": h.hexdigest(),
         }
+        if rows == 128:
+            self.params["interleaved"] = interleaved
         key = (
             ("z_" if kind == "joint" else "")
             + "panel_i8_"
             + ("mixed_" if mixed else "paired_" if paired else "")
             + str(k)
-            + "_32"
+            + ("_128" if interleaved else "_32")
         )
         with self.kernel.front.observe() as calls:
             self._run()
-        if calls != [key]:
+        if calls != [key] * (4 if rows == 128 and not interleaved else 1):
             raise RuntimeError(f"Expected only {key}, got {calls}")
         _check_projection(self.out, self._reference())
 
     @torch.inference_mode()
     def _run(self):
         with self.kernel.front.paired_panel(self.paired, mixed=self.mixed):
-            outputs = self.ops.project(self.binding, self.x, *self.matrices)
+            if len(self.x) == 128 and not self.interleaved:
+                # Both benchmarks return one contiguous result per matrix.
+                # Assemble the four 32-row views inside the timed region.
+                panels = [
+                    self.ops.project(self.binding, x, *self.matrices)
+                    for x in self.x.split(32)
+                ]
+                outputs = tuple(torch.cat(rows) for rows in zip(*panels, strict=True))
+            else:
+                outputs = self.ops.project(
+                    self.binding, self.x, *self.matrices, interleaved=self.interleaved
+                )
         self.out = torch.cat(outputs, dim=-1) if len(outputs) == 2 else outputs[0]
 
     @torch.inference_mode()
@@ -1897,6 +1911,42 @@ class SignedAttention(Benchmark):
     verify_output32_paired = _reference
     benchmark_output32_mixed = _run
     verify_output32_mixed = _reference
+
+    def setup_joint128_panels(self):
+        self._setup(128, "joint", True, mixed=True, interleaved=False)
+
+    benchmark_joint128_panels = _run
+    verify_joint128_panels = _reference
+
+    def setup_joint128_interleaved(self):
+        self._setup(128, "joint", True, mixed=True, interleaved=True)
+
+    benchmark_joint128_interleaved = _run
+    verify_joint128_interleaved = _reference
+
+    def setup_query128_panels(self):
+        self._setup(128, "query", True, mixed=True, interleaved=False)
+
+    benchmark_query128_panels = _run
+    verify_query128_panels = _reference
+
+    def setup_query128_interleaved(self):
+        self._setup(128, "query", True, mixed=True, interleaved=True)
+
+    benchmark_query128_interleaved = _run
+    verify_query128_interleaved = _reference
+
+    def setup_output128_panels(self):
+        self._setup(128, "output", True, mixed=True, interleaved=False)
+
+    benchmark_output128_panels = _run
+    verify_output128_panels = _reference
+
+    def setup_output128_interleaved(self):
+        self._setup(128, "output", True, mixed=True, interleaved=True)
+
+    benchmark_output128_interleaved = _run
+    verify_output128_interleaved = _reference
 
 
 class W3TileLoads(Benchmark):
