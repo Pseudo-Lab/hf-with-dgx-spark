@@ -441,6 +441,9 @@ CHECKS = (
     (LOWBIT, "affine_head_check.py", "--git"),
     (LOWBIT, "test_affine_head_check.py", None),
     (LOWBIT, "affine_head_check.py", "--git", "--native"),
+    (LOWBIT, "progressive_fit.py", None),
+    (LOWBIT, "test_progressive_fit.py", None),
+    (LOWBIT, "p4_fit.py", None),
 )
 
 
@@ -534,6 +537,9 @@ FOCUS = {
         "spectral_check.py",
         "spectral_map.py",
         "spectral_eval_check.py",
+        "progressive_fit.py",
+        "test_progressive_fit.py",
+        "p4_fit.py",
     ),
     "loading": (
         "expert_incident_check.py",
