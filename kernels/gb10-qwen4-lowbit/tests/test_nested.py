@@ -90,3 +90,28 @@ def test_nonzero_tail(gb10, bits):
     assert torch.equal(a.view(torch.int16), b.view(torch.int16))
     with pytest.raises(ValueError):
         nested.routed(x, ids, weights, compact[0], object(), act)
+
+    # The graph calls moe.block rather than PackedExperts.forward. A
+    # standard affine format would wrongly assume that Expert has a scale.
+    from unittest.mock import patch
+
+    moe = import_module(gb10.__name__ + ".moe")
+    patterns = (
+        torch.arange(65536, device=x.device, dtype=torch.int32).short().view(x.dtype)
+    )
+    tables = (act(patterns), patterns.sigmoid(), None)
+    for n in (1, 16):
+        shared = torch.randn_like(x[:n])
+        prob = x[:n, 0].contiguous()
+        terms = shared, prob, weights[:n], ids[:n]
+        want = a[:n] + prob.sigmoid()[:, None] * shared
+        for pair in (compact, wide):
+            op = SimpleNamespace(experts=SimpleNamespace(up=pair[0], down=pair[1]))
+            with patch.object(moe, "_prepare", return_value=terms):
+                got = moe.block(op, x[:n, None], tables, binding=object())
+            assert torch.equal(got[:, 0].view(torch.int16), want.view(torch.int16))
+            with pytest.raises(ValueError, match="direct serial routes"):
+                moe._finish(op, x[:n, None], tables, *terms, object())
+            op.experts.up = object()
+            with pytest.raises(ValueError, match="direct serial routes"):
+                moe._finish(op, x[:n, None], tables, *terms, None)
