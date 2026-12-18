@@ -116,6 +116,20 @@ A의 전체 복사만 평균 8.338초였다. B·C·D는 각각 64MiB씩 복사�
 python3 -BES kernels/gb10-qwen4-lowbit/expert_pages_check.py --git
 ```
 
+#### 생성한 뒤의 가중치도 네 경로에서 같았을까
+
+[별도의 검사용 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/dfbd3f7c888f19b8e2235efcee6bf5fea2c2ce24/kernels)에서 [C](gb10-01/expert-restore/5.json) → [D](gb10-01/expert-restore/3.json) → [B](gb10-01/expert-restore/1.json) → [A](gb10-01/expert-restore/0.json) 순서로 한 번씩 새 프로세스를 띄웠다. 같은 256토큰을 입력하고 16개를 생성한 뒤 다음을 확인했다.
+
+1. 각 경로의 ID, FP32 로짓과 점수, 캐시 7종이 독립 BF16 실행과 일치했다. 네 실행 사이에서도 캐시의 개별 텐서 해시가 일치했다.
+2. 각 실행에서 추론용으로 재배열한 전문가 80개 행렬을 되돌려 32,212,254,720개 값을 정수 비트로 대조했다. 매번 CPU로 새로 연 원본과 같았고 저장해 둔 행렬별 SHA-256과도 같았다.
+3. n-gram 조각마다 먼저 64행을 무작위 조회하고, 그다음 CPU에서 페이지를 읽은 뒤 해당 조각 전체를 조회했다. 각 실행에서 8,192행 표본과 160,003,584행 전체가 CPU 원본과 일치했다. 이때는 이전 n-gram 매핑 경로를 사용했다. 전수 검사 전에 페이지를 읽었고, 4회 모두 실패가 없었다는 것만으로 다른 페이지 상태에서도 안전하다고 볼 수는 없다. 이후 통합 빌드는 두 종류의 파일 모두 CPU에서 복사한다.
+
+이 네 번은 진단용으로만 사용한다. 위 시간표에 포함하지 않았다. [검증 코드](../../kernels/gb10-qwen4-lowbit/expert_restore_check.py)는 저장된 빌드, 원본의 해시, 로딩 단계 검사량과 네 실행의 복원 기록을 대조한다.
+
+```bash
+python3 -BES kernels/gb10-qwen4-lowbit/expert_restore_check.py --git
+```
+
 ## 이전 구현 기록
 
 ### 40층 전문가 가중치의 경로
