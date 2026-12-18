@@ -574,3 +574,133 @@ class Qwen4DeltaRestore(Benchmark):
     benchmark_dense = benchmark_exceptions = invoke
     verify_all_bits = verify_limit = verify_medium = reference
     verify_dense = verify_exceptions = reference
+
+
+class Qwen4BatchDelta(Benchmark):
+    """Compare all four consecutive BF16 outputs and the final FP32 state.
+
+    Reset once per run, on the device and inside both timed regions. Byte
+    views keep the mixed-dtype result exact even under legacy allclose.
+    """
+
+    seed = 381
+    bitwise_verification = True
+    cuda_graph = True
+    steps = 4
+
+    @classmethod
+    def storage(cls, slots, device):
+        # One untyped result for the CLI, with disjoint typed subviews for
+        # the state and four outputs. No concatenation or unfilled padding.
+        elements = slots * 32 * 128
+        size = elements * 128 * 4
+        raw = torch.empty(
+            size + elements * cls.steps * 2, dtype=torch.uint8, device=device
+        )
+        state = raw[:size].view(torch.float32).view(slots, 32, 128, 128)
+        outputs = raw[size:].view(torch.bfloat16).view(cls.steps, slots, 32, 128)
+        return raw, state, outputs
+
+    @staticmethod
+    def compare(out, ref):
+        if (
+            out.dtype != torch.uint8
+            or ref.dtype != torch.uint8
+            or out.shape != ref.shape
+            or out.data_ptr() == ref.data_ptr()
+            or not torch.equal(out, ref)
+        ):
+            raise RuntimeError("Batched DeltaNet bit mismatch")
+
+    @torch.inference_mode()
+    def prepare(self, slots, period):
+        def bf(*shape):
+            return torch.randn(shape, dtype=torch.bfloat16, device=self.device)
+
+        self.out, self.state, self.outputs = self.storage(slots, self.device)
+        self.ref, self.full, self.expected = self.storage(slots, self.device)
+        self.start = torch.randn_like(self.state)
+        self.start[0, 0].fill_(-0.0)
+        self.start[-1, 1].mul_(2.0**-118)
+        self.x = bf(self.steps, slots, 1, 8192)
+        self.ab = bf(self.steps, slots, 2, 32)
+        self.x[0, 0, :, :128] = -0.0
+        self.slots = slots
+        self.period = period
+        module = self.kernel
+        self.coeff = module.decay._make(bf(32), bf(32))
+        if self.coeff is None:
+            raise RuntimeError("Missing DeltaNet decay lookup")
+        tables = importlib.import_module(module.__name__ + ".tables")
+        self.sigmoid = tables.lookup(self.state.device)[1]
+        self.direct = module.window._batch_advance
+        with module.rust_batch_state(period=period, warps=8):
+            self.plan = module.batch_delta.plan(self.state.device)
+        self.stripe = self.plan.bind(self.state)
+        self.params = {
+            "slots": slots,
+            "steps": self.steps,
+            "period": period,
+            "warps": 8,
+            "state_words": self.state.numel(),
+            "output_words": self.outputs.numel(),
+            "input_sha256": Qwen4SparsePrefill.digest(
+                self.start, self.x, self.ab, self.coeff[0]
+            ),
+        }
+        self.invoke()
+        self.compare(self.out, self.reference())
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.state.copy_(self.start)
+        for i in range(self.steps):
+            # The graph invokes the same four known commands at each
+            # replay. No history from the previous run can be read first.
+            if self.period > 1:
+                depth = i % self.period
+                self.plan.command.fill_(depth + 4 * (depth + 1 == self.period))
+            self.stripe.launch(
+                self.x[i],
+                self.ab[i],
+                self.state,
+                self.outputs[i],
+                self.coeff,
+                self.sigmoid,
+            )
+
+    @torch.inference_mode()
+    def reference(self):
+        self.full.copy_(self.start)
+        for i in range(self.steps):
+            self.direct[(256, self.slots)](
+                self.x[i],
+                self.ab[i],
+                self.full,
+                self.expected[i],
+                *self.coeff,
+                self.sigmoid,
+                num_warps=1,
+                enable_fp_fusion=False,
+            )
+        return self.ref
+
+    def setup_pair_full(self):
+        self.prepare(2, 1)
+
+    def setup_pair_four(self):
+        self.prepare(2, 4)
+
+    def setup_eight_full(self):
+        self.prepare(8, 1)
+
+    def setup_eight_two(self):
+        self.prepare(8, 2)
+
+    def setup_eight_four(self):
+        self.prepare(8, 4)
+
+    benchmark_pair_full = benchmark_pair_four = invoke
+    benchmark_eight_full = benchmark_eight_two = benchmark_eight_four = invoke
+    verify_pair_full = verify_pair_four = reference
+    verify_eight_full = verify_eight_two = verify_eight_four = reference
