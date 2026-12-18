@@ -98,6 +98,13 @@ weight file and loads no remote Python. Omit `block_bits` to keep the
 five proposal blocks in BF16. Use 4 or 8 for their Q, output and MLP
 projections. The two-bit proposal default above applies to MTP and DFlash2.
 
+DFlux also accepts `cost=4`, `8` (default), `20` or `24`. These percentages
+set the extra cost per position when choosing the verification width.
+Use `ko_prefix=65536` to limit proposal search to 72,480 rows including
+Hangul tokens. EOS is masked in local coordinates. The top 128 are mapped
+back to global IDs before rescoring and correction. The target still
+uses all 248,320 rows.
+
 Two options can be used independently on a fresh extended model.
 `low.prepare_(model, rust_experts=True)` converts the lossless target
 experts once. Each 64 weights use 11.5 bits per value plus a literal

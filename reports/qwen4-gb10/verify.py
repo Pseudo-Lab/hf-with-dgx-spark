@@ -430,6 +430,10 @@ CHECKS = (
     (LOWBIT, "dflux_decision.py", "--git"),
     (LOWBIT, "test_dflux_decision.py", None),
     (LOWBIT, "spectral_eval_check.py", "--git"),
+    (LOWBIT, "dflux_cost_check.py", "--git"),
+    (LOWBIT, "test_dflux_cost_check.py", None),
+    (LOWBIT, "dflux_cost_gap.py", "--git"),
+    (LOWBIT, "test_dflux_cost_gap.py", None),
 )
 
 
@@ -500,6 +504,8 @@ FOCUS = {
         "dflux_public_check.py",
         "dflux_gap.py",
         "dflux_decision.py",
+        "dflux_cost_check.py",
+        "dflux_cost_gap.py",
     ),
     "quality": (
         "answer_changes.py",

@@ -4,6 +4,8 @@
 
 **[공개 입력 24건](#공개-질문-12개에-태그-두-개씩-붙여-다시-측정하면)에서는 DFlux가 MTP보다 1.44% 빨랐다.** 코드와 추론은 빨라지고 서술과 JSON은 느려졌다. 같은 질문의 별도 Hibana fast W3는 전체 처리량이 더 높았고 512토큰이 모두 같은 답변은 없었다.
 
+[검증 비용률과 72,480행 어휘 비교](dflux-decision.md#공개-요청-24건으로-비용률과-어휘-수를-분리해-보기)에서 초안 저장량을 약 50MB 줄였다. 처리량은 세 설정 모두 초당 118토큰 안팎이었다.
+
 ## 공개 가중치와 직접 구현한 부분
 
 [SJTU-DAI-Sys의 Qwen4 DFlux 가중치와 모델 카드](https://huggingface.co/SJTU-DAI-Sys/Qwen4-35B-A3B-DFlux/tree/0472de7712b894087f2fa9b59d8a9f6ae3cac2c4) · [LEGOSpec 연구](https://arxiv.org/abs/2611.33004) · [개발팀의 공개 구현](https://github.com/SJTU-DAI-Sys/LEGOSpec/tree/3c7dacee13ddada0e8909e6bbf4876a85bc8393a) · [GB10 초안 코드](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/dflux.py) · [CUDA Rust 보정](../../kernels/gb10-qwen4-lowbit/src/dflux.rs)
