@@ -4,7 +4,8 @@ import torch
 import triton
 import triton.language as tl
 
-from .kernels import _halves, _serial
+from .kernels import _halves
+from .rounding import strided8
 
 
 @triton.jit
@@ -44,12 +45,7 @@ def _ab(X, A, B, P, R: tl.constexpr, U: tl.constexpr, D: tl.constexpr):
             tmp = ()
             for t in tl.static_range(D):
                 x = tl.load(X + k + t * 2048).to(tl.float32)
-                tmp += (
-                    _serial(
-                        tl.permute(tl.reshape(mat * x[None, :], (R, 8, 32)), (0, 2, 1)),
-                        acc[t],
-                    ),
-                )
+                tmp += (strided8(mat, x, acc[t], R, 32),)
             acc = tmp
     for t in tl.static_range(D):
         s = _halves(_halves(acc[t], R, 16), R, 8)

@@ -6,7 +6,8 @@ import torch
 import triton
 import triton.language as tl
 
-from .kernels import _halves, _serial
+from .kernels import _halves
+from .rounding import strided8
 
 
 @triton.jit
@@ -27,8 +28,7 @@ def _lexical(X, Keys, Values, Out, D: tl.constexpr, R: tl.constexpr):
         parts = ()
         for i in tl.static_range(D):
             x = tl.load(X + i * 2048 + k).to(tl.float32)
-            v = tl.permute(tl.reshape(mat * x[None, :], (R, 8, L)), (0, 2, 1))
-            parts += (_serial(v, partial[i]),)
+            parts += (strided8(mat, x, partial[i], R, L),)
         partial = parts
     for i in tl.static_range(D):
         v = partial[i]

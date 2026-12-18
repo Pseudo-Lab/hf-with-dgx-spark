@@ -218,6 +218,22 @@ def test_projection_exchange():
             audit.gate_kv_ptx(bad)
 
 
+def test_shared_down_ptx():
+    path = Path(audit.__file__).parent / "torch-ext/gb10_qwen4_lowbit/device.ptx"
+    text = path.read_text()
+    audit.shared_down_ptx(text)
+    for d in (1, 2, 4, 8, 16):
+        entry = f".visible .entry shared_down_d{d}("
+        a, b = text.split(entry, 1)
+        for old, changed in (
+            ("fma.rn.f32 ", "fma.rn.ftz.f32 "),
+            ("ld.global.v4.u32", "ld.global.v2.u32"),
+            ("shfl.sync.bfly.b32", "shfl.sync.down.b32"),
+        ):
+            with pytest.raises(ValueError, match=f"shared_down_d{d}"):
+                audit.shared_down_ptx(a + entry + b.replace(old, changed, 1))
+
+
 def test_projection_fma():
     path = Path(audit.__file__).parent / "torch-ext/gb10_qwen4_lowbit/device.ptx"
     text = path.read_text()

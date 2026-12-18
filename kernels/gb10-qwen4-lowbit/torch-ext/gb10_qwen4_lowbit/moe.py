@@ -9,8 +9,8 @@ import torch
 import triton
 import triton.language as tl
 
-from . import kernels, route, small
-from .kernels import _halves, _serial
+from . import kernels, rounding, route, shared_down, small
+from .kernels import _halves
 
 
 @triton.jit
@@ -38,8 +38,7 @@ def _front(X, Gate, Up, Router, Act, Y, P, D: tl.constexpr, INDEX: tl.constexpr)
             result = ()
             for j in tl.static_range(D):
                 x = tl.load(X + k + j * 2048).to(tl.float32)
-                vec = tl.permute(tl.reshape(a * x[None, :], (2, 8, 32)), (0, 2, 1))
-                result += (_serial(vec, parts[j]),)
+                result += (rounding.strided8(a, x, parts[j], 2, 32),)
             parts = result
     for j in tl.static_range(D):
         a0 = _halves(_halves(parts[j], 2, 16), 2, 8)
@@ -66,11 +65,7 @@ def _down(X, W, Y, D: tl.constexpr, R: tl.constexpr):
     weights = tl.load(W + r[:, None] * 512 + col[None, :]).to(tl.float32)
     for i in tl.static_range(D):
         x = tl.load(X + i * 512 + col).to(tl.float32)
-        v = weights * x[None, :]
-        split = tl.permute(tl.reshape(v, (R, 32, 2, 8)), (0, 1, 3, 2))
-        first, second = tl.split(split)
-        left = _serial(first, tl.full((R, 32), 0.0, tl.float32))
-        values = _serial(second, left)
+        values = rounding.adjacent16(weights, x, R)
         a = _halves(_halves(values, R, 16), R, 8)
         b = _halves(_halves(a, R, 4), R, 2)
         y = tl.reshape(_halves(b, R, 1), (R,))
@@ -205,7 +200,12 @@ def _prepare(op, x, tables, packed=None):
         shared, logits = front(flat, op.shared_expert, op.gate, silu)
     else:
         shared, logits = packed[op].project(flat, silu)
-    values = down(shared, op.shared_expert.down_proj.weight)
+    w = op.shared_expert.down_proj.weight
+    values = (
+        down(shared, w)
+        if packed is None
+        else shared_down.project(packed[op].binding, shared, w)
+    )
     weights = small.shared(flat, op.shared_expert_gate.weight)
     gates, labels = route.select(
         torch.nn.functional.softmax(logits, dim=-1, dtype=torch.float32)
