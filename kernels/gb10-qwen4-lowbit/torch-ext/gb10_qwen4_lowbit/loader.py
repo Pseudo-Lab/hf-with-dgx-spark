@@ -271,6 +271,7 @@ def _load(
     micro=False,
     micro_lookup=True,
     rust_table=True,
+    expert_mask=None,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -340,6 +341,21 @@ def _load(
         from . import trellis as tc
 
         tc.qualify_table(device, ple_bits)
+    if expert_mask is not None:
+        from . import expert_store
+
+        if not (
+            micro
+            and closed_search
+            and trellis
+            and dense == "hybrid"
+            and ple_bits == 3
+            and sign_code is None
+            and not fit_pairs
+            and plan == expert_store.plan(expert_mask)
+        ):
+            raise ValueError("Use load_expert_widths for per-expert conversion")
+        choices = expert_store.widths(expert_mask)
     if micro:
         from . import microscale
 
@@ -401,12 +417,27 @@ def _load(
         mapped_pack.install(reader, PREFIX, layers, device)
     for i, pair in enumerate(() if map_pack else plan):
         matrices = []
-        if weighted and (not micro or 3 in pair):
+        if weighted and (not micro or 3 in pair or expert_mask is not None):
             incoming = moments.incoming(layers[i].mlp_hyper_connection.hc_norm.weight)
         prior = None
         for key, shape, b in zip(("gate_up_proj", "down_proj"), PROJECTIONS, pair):
             name = f"{PREFIX}{i}.mlp.experts.{key}"
             w = read(name, shape, torch.bfloat16)
+            if expert_mask is not None:
+                side = len(matrices)
+                if side == 0:
+                    prior = incoming
+                    # Compute the down prior from the entire original gate/up pair.
+                    hidden = moments.hidden(w, incoming)
+                else:
+                    prior = hidden
+                matrices.append(
+                    expert_store.pack(
+                        w, prior, choices[2 * i + side], lookup=micro_lookup
+                    )
+                )
+                del w
+                continue
             if micro and b == 4:
                 if key == "gate_up_proj" and pair[1] == 3:
                     # The cyclic down conversion uses the *original* up weights.
@@ -464,6 +495,8 @@ def _load(
             del w
         mlp = layers[i].mlp
         mlp.experts = PackedExperts(mlp.experts, *matrices)
+    if expert_mask is not None:
+        model._gb10_expert_mask = expert_mask
     if h16_mask is not None:
         partial.validate(
             [layer.mlp.experts for layer in layers], h16_mask, portable=True
@@ -502,4 +535,6 @@ def _load(
         t.is_meta for t in (*model.parameters(), *model.buffers())
     ):
         raise RuntimeError("Incomplete Qwen4 import")
+    if expert_mask is not None:
+        expert_store.validate(model.eval(), expert_mask)
     return model.eval()

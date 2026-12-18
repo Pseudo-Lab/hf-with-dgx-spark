@@ -117,7 +117,7 @@ class PackedExperts(torch.nn.Module):
                 getattr(w, "rust_w3", False),
                 getattr(w, "rust_w2", False),
                 w.signature()
-                if type(w) is ops.mixed.Expert
+                if type(w) is ops.mixed.Expert or getattr(w, "portable_split", False)
                 else tuple(id(b) for b in w._buffers.values()),
                 (
                     w.scheme,
@@ -137,6 +137,10 @@ class PackedExperts(torch.nn.Module):
 
     def forward(self, hidden_states, top_k_index, top_k_weights):
         x, ids, gates = hidden_states, top_k_index, top_k_weights
+        if getattr(self.up, "portable_split", False) or getattr(
+            self.down, "portable_split", False
+        ):
+            raise RuntimeError("Call prepare_ before using a per-expert cache")
         if (
             self.training
             or self._storage != self._signature()
@@ -336,6 +340,22 @@ def interleave_experts_(
         raise ValueError("The H16 table requires rust_h16=True")
     if type(h16_shared) is not bool or (h16_shared and (not rust_h16 or h16_table)):
         raise ValueError("Shared H16 requires Rust H16 without the Walsh table")
+    mask = getattr(model, "_gb10_expert_mask", None)
+    if mask is not None:
+        from . import expert_store
+
+        if any(
+            (
+                rust_experts,
+                rust_paired_experts,
+                rust_vector_experts,
+                rust_cyclic,
+                rust_h16,
+                rust_w3,
+            )
+        ):
+            raise ValueError("Per-expert W3/P4 already selects CUDA Rust")
+        return expert_store.prepare(model, mask)
     if any(
         getattr(w, "microscale", False)
         for layer in layers

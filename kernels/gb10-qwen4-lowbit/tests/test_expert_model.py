@@ -93,7 +93,10 @@ def test_equal_answers_are_insufficient(field):
         "results": [label],
         "moves": {},
         "cache": [
-            {"state": copy.deepcopy(source["traces"][key]["cache"]), "n": ev.CASES[key][0] + 127}
+            {
+                "state": copy.deepcopy(source["traces"][key]["cache"]),
+                "n": ev.CASES[key][0] + 127,
+            }
         ],
     }
     clone = copy.deepcopy(d)
