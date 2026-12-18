@@ -107,6 +107,7 @@ def validate(data, a, profile, cases, reference):
     native = profile == base.REFERENCE
     ev.check(
         data["profile"] == profile
+        and data["storage"] == base.storage(profile)
         and data["revision"] == peer.weights.CURRENT
         and data["upstream"] == peer.PUBLIC
         and data["weights"] == peer.WEIGHTS

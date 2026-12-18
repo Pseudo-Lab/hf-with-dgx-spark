@@ -13,6 +13,7 @@ import biltiq_check as check
 import biltiq_peer as peer
 import compact_mtp_run
 import context_check as base
+import context_run
 import dash_run as bench
 import evidence as ev
 import public_original
@@ -122,7 +123,7 @@ def single(a, data, model, runner, prompts, tok, control, cases, pending):
 def accelerated_trial(a, d, packages, prompts, tok, ref, cases, pending):
     api, rust, att, rms = packages
     if a.profile == base.DENSE:
-        model = api.load_lossless(a.root, dense="extended")
+        model = context_run.staged_model(api, a.root)
         api.prepare_(model, rust_experts=True, rust_qkv=True, rust_attn_proj=True)
         control = ref["proof"]
     else:
@@ -206,6 +207,7 @@ def measure(a):
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     d.update(
         profile=a.profile,
+        storage=base.storage(a.profile),
         cache=sha,
         capacity=peer.CAPACITY,
         prompts=meta,
