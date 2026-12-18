@@ -1,9 +1,10 @@
-"""Exchange whole expert projections for eager prefill only, with no graph replay."""
+"""Exchange entire expert projections with no graph replay and evaluate the first token."""
 
 import argparse
 import gc
 import hashlib
 import json
+from contextlib import contextmanager
 from pathlib import Path
 
 import torch
@@ -68,7 +69,27 @@ def heads(runner, ids):
     }
 
 
-def experiment(runner, donors, questions, order):
+@contextmanager
+def load(a, paths):
+    host, other = check.MODELS
+    api, _, att, rms = dash.modules()
+    peer = api.load_cache(a.root, paths[other])
+    api.prepare_(peer, rust_w3=False)
+    donors = [layer.mlp.experts for layer in peer.model.language_model.layers]
+    del peer
+    gc.collect()
+    torch.cuda.empty_cache()
+    model = api.load_cache(a.root, paths[host])
+    api.prepare_(model, rust_w3=True)
+    settings = check.arithmetic.code.settings(host)
+    with api.decoder(model, att, rms=rms, **settings) as runner:
+        ev.check(
+            runner.head is None and runner.predictor is None, "Direct comparison only"
+        )
+        yield runner, donors
+
+
+def experiment(runner, donors, questions, order, measure=heads):
     layers = runner.text.layers
     originals = [x.mlp.experts for x in layers]
     ev.check(len(originals) == len(donors) == 40, "Wrong target")
@@ -93,7 +114,7 @@ def experiment(runner, donors, questions, order):
             for i, layer in enumerate(layers):
                 layer.mlp.experts = candidates[i][(m >> (2 * i)) & 3]
             for q, x in questions.items():
-                samples[str(q)][mask] = heads(runner, x)
+                samples[str(q)][mask] = measure(runner, x)
             if j % 32 == 0 or j == len(order) - 1:
                 print(
                     "checked",
@@ -106,7 +127,7 @@ def experiment(runner, donors, questions, order):
     finally:
         for layer, op in zip(layers, originals, strict=True):
             layer.mlp.experts = op
-    restored = {str(q): heads(runner, x) for q, x in questions.items()}
+    restored = {str(q): measure(runner, x) for q, x in questions.items()}
     return samples, restored
 
 
@@ -131,24 +152,12 @@ def run(a):
     same = sum(1 << j for j, k in enumerate(check.NAMES) if k not in changed)
     order = check.masks(same)
     print("different projections", len(changed), "masks", len(order), flush=True)
-    host, other = check.MODELS
-    api, _, att, rms = dash.modules()
-    peer = api.load_cache(a.root, paths[other])
-    api.prepare_(peer, rust_w3=False)
-    donors = [layer.mlp.experts for layer in peer.model.language_model.layers]
-    del peer
-    gc.collect()
-    torch.cuda.empty_cache()
-    model = api.load_cache(a.root, paths[host])
-    api.prepare_(model, rust_w3=True)
-    settings = check.arithmetic.code.settings(host)
-    with api.decoder(model, att, rms=rms, **settings) as runner:
-        ev.check(
-            runner.head is None and runner.predictor is None, "Direct comparison only"
-        )
+    with load(a, paths) as (runner, donors):
         questions = {
             q: torch.tensor(
-                [refs[host]["inputs"][q - 10]], dtype=torch.int64, device=runner.device
+                [refs[check.MODELS[0]]["inputs"][q - 10]],
+                dtype=torch.int64,
+                device=runner.device,
             )
             for q in check.QUESTIONS
         }
