@@ -12,7 +12,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import survivor
+from . import panel_fit, survivor
 from .embedding import PackedEmbedding
 from .packing import Packed, _columns
 from .tc_books import BOOKS
@@ -260,29 +260,35 @@ def _fit(x, col, importance, group, scale, book, bits, steps=2, *, cyclic=False)
     best = None
     for _ in range(steps):
         lo, hi = encode(z, scale, book, bits, encoded_weight, group, cyclic=cyclic)
-        symbols = _unpack(lo, hi, bits)
-        decoded = _decode(symbols, book, bits, cyclic=cyclic)
-        if not table:
-            decoded = _rows(decoded).reshape_as(x)
-        multiplier = decoded if table else (decoded * col) * importance
-        a = (target * multiplier).view(-1, group).sum(-1)
-        b = multiplier.square().view(-1, group).sum(-1)
-        fit = torch.where(b > 0, a / b, scale.float()).clamp(0, 65504).half()
+        fit_step = panel_fit._run(
+            x, col, importance, group, book, bits, (lo, hi, scale), cyclic, rank=False
+        )
+        if fit_step is not None:
+            scale, error, power = fit_step
+        else:
+            symbols = _unpack(lo, hi, bits)
+            decoded = _decode(symbols, book, bits, cyclic=cyclic)
+            if not table:
+                decoded = _rows(decoded).reshape_as(x)
+            multiplier = decoded if table else (decoded * col) * importance
+            a = (target * multiplier).view(-1, group).sum(-1)
+            b = multiplier.square().view(-1, group).sum(-1)
+            fit = torch.where(b > 0, a / b, scale.float()).clamp(0, 65504).half()
 
-        def test(s, decoded=decoded):
-            y = (decoded.view(-1, group) * s.float()[:, None]).reshape_as(x)
-            stored = y.bfloat16().float() if table else (y * col).bfloat16().float()
-            d = stored if table else stored * importance
-            return (target - d).view(-1, group).square().sum(-1), d.view(
-                -1, group
-            ).square().sum(-1)
+            def test(s, decoded=decoded):
+                y = (decoded.view(-1, group) * s.float()[:, None]).reshape_as(x)
+                stored = y.bfloat16().float() if table else (y * col).bfloat16().float()
+                d = stored if table else stored * importance
+                return (target - d).view(-1, group).square().sum(-1), d.view(
+                    -1, group
+                ).square().sum(-1)
 
-        old, energy = test(scale)
-        new, updated = test(fit)
-        keep = new < old
-        scale = torch.where(keep, fit, scale)
-        error = torch.minimum(old, new).reshape(-1, 128 // group).sum(-1)
-        power = torch.where(keep, updated, energy).reshape(-1, 128 // group).sum(-1)
+            old, energy = test(scale)
+            new, updated = test(fit)
+            keep = new < old
+            scale = torch.where(keep, fit, scale)
+            error = torch.minimum(old, new).reshape(-1, 128 // group).sum(-1)
+            power = torch.where(keep, updated, energy).reshape(-1, 128 // group).sum(-1)
         if best is None:
             best = error
             best_scale = scale
@@ -318,6 +324,9 @@ def _balanced(scale, ratio):
 
 def _panel_error(x, col, prior, group, book, bits, codes, *, cyclic=False):
     """Score exactly the stored scale, decoded BF16 and every linked path."""
+    rank = panel_fit._run(x, col, prior, group, book, bits, codes, cyclic, rank=True)
+    if rank is not None:
+        return rank
     lo, hi, scale = codes
     y = _decode(_unpack(lo, hi, bits), book, bits, cyclic=cyclic)
     if col is not None:

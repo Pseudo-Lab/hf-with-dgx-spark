@@ -12,6 +12,7 @@ from .mapped_grams import prefetch_grams
 from .mixed import mixed_decode
 from .model import bf16_prefill, interleave_h16_, quantize_
 from .packing import pack
+from .panel_fit import rust_panel_fit
 from .parallel import load_dflash
 from .partial import select_h16_
 from .polish import polish_h16
@@ -49,6 +50,7 @@ __all__ = [
     "quantize_",
     "recode_h16",
     "refit_w3",
+    "rust_panel_fit",
     "rust_viterbi",
     "save_cache",
     "select_h16_",

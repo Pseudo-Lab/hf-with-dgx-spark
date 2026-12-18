@@ -22,13 +22,13 @@ pub(super) unsafe fn hfloat(x: u16) -> f32 {
     r
 }
 #[inline(always)]
-unsafe fn half(x: f32) -> u16 {
+pub(super) unsafe fn half(x: f32) -> u16 {
     let r: u16;
     asm!("cvt.rn.f16.f32 {r},{x};", r=out(reg16)r,x=in(reg32)x,options(pure,nomem,nostack));
     r
 }
 #[inline(always)]
-unsafe fn bfloat(x: f32) -> f32 {
+pub(super) unsafe fn bfloat(x: f32) -> f32 {
     let r: u16;
     asm!("cvt.rn.bf16.f32 {r},{x};", r=out(reg16)r,x=in(reg32)x,options(pure,nomem,nostack));
     f32::from_bits((r as u32) << 16)
@@ -40,13 +40,13 @@ unsafe fn sqrt(x: f32) -> f32 {
     r
 }
 #[inline(always)]
-unsafe fn div(x: f32, y: f32) -> f32 {
+pub(super) unsafe fn div(x: f32, y: f32) -> f32 {
     let r: f32;
     asm!("div.rn.f32 {r},{x},{y};",r=out(reg32)r,x=in(reg32)x,y=in(reg32)y,options(pure,nomem,nostack));
     r
 }
 #[inline(always)]
-unsafe fn dot(x: [f32; 4], y: [f32; 4], lane: u32) -> f32 {
+pub(super) unsafe fn dot(x: [f32; 4], y: [f32; 4], lane: u32) -> f32 {
     let mut z = mul(x[0], y[0]);
     for i in 1..4 {
         z = add(z, mul(x[i], y[i]));

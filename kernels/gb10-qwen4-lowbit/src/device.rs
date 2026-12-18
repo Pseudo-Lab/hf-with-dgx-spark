@@ -29,6 +29,7 @@ mod mapped_grams;
 mod microscale;
 mod mixed;
 mod pack_lossless;
+mod panel_fit;
 mod parity;
 mod ple;
 mod prefill;

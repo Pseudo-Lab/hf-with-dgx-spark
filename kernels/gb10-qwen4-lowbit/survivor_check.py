@@ -90,18 +90,18 @@ def paired(samples):
     return totals
 
 
-def compare(d, root, git):
+def verify_model(d, root, git, *, sources=SOURCES, order=ORDER):
     ref = ev.read(root / "expert-cache" / PROFILE / "direct.json")
     refs = cache.model.references(root, git)
     target = cache.target(refs, root / "expert-widths", PROFILE, git)
     cache.verify(ref, refs, PROFILE, "direct", target, cache.stock(root), git)
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(d, ref, sources, git, builds=search_check.BUILDS)
     ev.check(
         len({meta["kernel"]["commit"] for meta in d["build"].values()}) == 1
         and d["profile"] == PROFILE
         and d["control"] == ref["verified"]
         and d["threads"] == THREADS
-        and d["order"] == ORDER
+        and d["order"] == order
         and d["mask"] == ref["mask"]
         and d["cache"] == ref["cache"]
         and d["compared_bytes"] == ref["portable_bytes"]
@@ -139,17 +139,18 @@ def compare(d, root, git):
         )
         count += ev.cache_size(trace["cache"], n + 127)
     return {
-        "total": {
-            "baseline_ns": ref["load_ns"],
-            "candidate_ns": d["load_ns"],
-            "speedup": ref["load_ns"] / d["load_ns"],
-            "logits": 256 * ev.V,
-            "cache_elements": count,
-            "tensor_bytes": d["compared_bytes"],
-            "calls": d["calls"],
-        },
-        "paired": paired(d["samples"]),
+        "baseline_ns": ref["load_ns"],
+        "candidate_ns": d["load_ns"],
+        "speedup": ref["load_ns"] / d["load_ns"],
+        "logits": 256 * ev.V,
+        "cache_elements": count,
+        "tensor_bytes": d["compared_bytes"],
+        "calls": d["calls"],
     }
+
+
+def compare(d, root, git):
+    return {"total": verify_model(d, root, git), "paired": paired(d["samples"])}
 
 
 if __name__ == "__main__":
