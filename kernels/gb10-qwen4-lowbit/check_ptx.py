@@ -146,6 +146,8 @@ EXPECTED = {
         "trellis_search": 5,
         "residual_path7": 5,
         "dflux_window8": 7,
+        "vocab4_seed": 7,
+        "vocab4_score": 9,
         "panel_fit2": 11,
         "panel_fit3": 11,
         "panel_rank2": 9,
@@ -287,6 +289,12 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected a panel geometry word for {name}",
+                )
+                continue
+            if name == "vocab4_score" and i == 8:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    "Expected W4 position count",
                 )
                 continue
             if name.startswith("survivor_") and i == 6:
@@ -765,6 +773,20 @@ def survivor_ptx(text):
 
 
 def screen_ptx(text):
+    for name in ("vocab4_seed", "vocab4_score"):
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        check(
+            body.count("shfl.sync.bfly.b32") == 4
+            and "cvt.rn.bf16x2.f32" in body
+            and "fma.rn.f32x2" in body
+            and "fma.rn.f32 " in body
+            and all(
+                op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")
+            ),
+            f"Unexpected affine head arithmetic in {name}",
+        )
     for width in (16, 32):
         name = f"screen{width}"
         entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)

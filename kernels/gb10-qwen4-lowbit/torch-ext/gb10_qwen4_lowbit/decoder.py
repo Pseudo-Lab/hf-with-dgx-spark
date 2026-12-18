@@ -446,9 +446,7 @@ def decoder(
     ):
         raise ValueError("Use a 4- or 5-bit index with screen_head=True")
     if type(screen_head) is not bool or (screen_head and not accelerated):
-        raise ValueError(
-            "Screening is only available for the accelerated lossless head"
-        )
+        raise ValueError("Screening requires the accelerated decoder")
     layers = model.model.language_model.layers
     packed = type(layers[0].mlp.experts) is PackedExperts
     with (

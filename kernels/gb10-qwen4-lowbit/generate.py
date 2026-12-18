@@ -1373,13 +1373,13 @@ def main():
     parser.add_argument(
         "--screen-head",
         action="store_true",
-        help="Greedy only. Screen the lossless head with conservative error bounds, then score all remaining rows in the original order.",
+        help="Greedy only. Screen the output head with conservative error bounds, then score all remaining rows in the original order.",
     )
     parser.add_argument(
         "--screen-bits",
         type=int,
         choices=(4, 5),
-        help="Enable greedy screening with a 4-bit grouped or 5-bit standard index. The BF16 target is unchanged.",
+        help="Enable greedy screening. Use 4 for a grouped index for BF16 or packed affine W4 targets, or 5 for a BF16 target.",
     )
     parser.add_argument(
         "--prefill-graph",
@@ -1673,9 +1673,15 @@ def main():
     ):
         parser.error("Use --rust-gate-kv with a lossless-plus or --rust-w3 stream")
     if args.screen_head and (
-        args.engine == "classic" or args.profile != "lossless-plus"
+        args.engine == "classic"
+        or not (
+            args.profile == "lossless-plus"
+            or (args.screen_bits == 4 and _packed_request(args))
+        )
     ):
-        parser.error("Use --screen-head with the lossless-plus stream decoder")
+        parser.error(
+            "Use the stream decoder with lossless-plus, or --screen-bits 4 with an affine W4 head"
+        )
     if args.rust_embeddings and args.profile == "lossless-plus":
         parser.error("--rust-embeddings requires a W3 PLE table")
     if args.save_cache and (args.profile == "lossless-plus" or args.cached):
