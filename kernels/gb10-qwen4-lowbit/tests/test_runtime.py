@@ -281,6 +281,8 @@ def test_incompatible_mtp_mode(params):
         (["--screen-head"], (True, 5)),
         (["--screen-bits", "4"], (True, 4)),
         (["--screen-bits", "5"], (True, 5)),
+        (["--screen-bits", "4", "--profile", "channel4"], (True, 4)),
+        (["--screen-bits", "4", "--cached", "private.w4"], (True, 4)),
         (["--screen-head", "--screen-bits", "4"], (True, 4)),
     ],
 )
@@ -313,6 +315,8 @@ def test_screen_cli(monkeypatch, flags, expected):
         ["--screen-bits", "6"],
         ["--screen-bits", "4", "--engine", "classic"],
         ["--screen-bits", "4", "--profile", "compact-fast"],
+        ["--screen-bits", "5", "--profile", "channel4"],
+        ["--screen-head", "--cached", "private.w4"],
     ],
 )
 def test_invalid_screen(monkeypatch, flags):

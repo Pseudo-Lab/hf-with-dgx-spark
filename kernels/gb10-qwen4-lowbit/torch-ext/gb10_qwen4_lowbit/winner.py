@@ -15,7 +15,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import lanes
+from . import affine_head, checks, lanes
 from .lanes import _final
 
 _VOCAB = 248320
@@ -301,12 +301,20 @@ def _check_filter(index, x, values):
 
 
 class Index:
-    """Private screening index tied to one immutable lossless projection."""
+    """Private screening index tied to one immutable target projection."""
 
     @torch.inference_mode(False)
     @torch.no_grad()
     def __init__(self, w, *, gain=None):
-        if (
+        self.affine = w.bits == 4
+        self._source = None
+        if self.affine:
+            self._source = affine_head.stamp(w)
+            if gain is None or not checks.supported(w.low.device):
+                raise ValueError(
+                    "Use the grouped 4-bit index on GB10 with an affine W4 head"
+                )
+        elif (
             w.bits != 12
             or tuple(w.shape) != (97, 2560, 2048)
             or not getattr(w, "lane_words", False)
@@ -341,11 +349,23 @@ class Index:
         self.scales = torch.cat(scales)
         self.norms = torch.cat(norms)
         self.ptrs = (
-            w.low.view(torch.int32),
-            w.high,
-            w.tags,
-            w.literals.view(torch.int32),
+            None
+            if self.affine
+            else (
+                w.low.view(torch.int32),
+                w.high,
+                w.tags,
+                w.literals.view(torch.int32),
+            )
         )
+
+    def fresh(self):
+        if not self.affine:
+            return True
+        try:
+            return self._source == affine_head.stamp(self.w)
+        except (ValueError, AttributeError, TypeError, RuntimeError):
+            return False
 
     def tensors(self):
         items = self.words, self.scales, self.norms
@@ -419,8 +439,11 @@ class Index:
         approx[:, 248044] = -torch.inf
         approx[:, 248046] = -torch.inf
         ids = approx.argmax(-1)
-        threshold = x.new_empty(d)
-        _rerank[(d,)](x, ids, None, *self.ptrs, threshold, m, True, num_warps=1)
+        if self.affine:
+            threshold = affine_head._project(self, x, ids)
+        else:
+            threshold = x.new_empty(d)
+            _rerank[(d,)](x, ids, None, *self.ptrs, threshold, m, True, num_warps=1)
         # One slot per possible score. The all-zero and out-of-domain
         # cases may keep everything. No cap or overflow truncation.
         idx = est.new_empty(est.numel(), dtype=torch.int32)
@@ -436,8 +459,11 @@ class Index:
             num_warps=4,
             enable_fp_fusion=False,
         )
-        result = x.new_full((d, m), -torch.inf)
-        _rerank[(2048,)](x, idx, count, *self.ptrs, result, m, False, num_warps=1)
+        if self.affine:
+            result = affine_head._project(self, x, idx, count)
+        else:
+            result = x.new_full((d, m), -torch.inf)
+            _rerank[(2048,)](x, idx, count, *self.ptrs, result, m, False, num_warps=1)
         return result.view(*x.shape[:-1], m), count
 
 
@@ -458,7 +484,7 @@ class Screen:
         )
 
     def ready(self):
-        return self.signature() == self._stamp
+        return self.index.fresh() and self.signature() == self._stamp
 
     def panels(self, sample, binding):
         if binding is None or self.index.order is None or not self.ready():
@@ -471,6 +497,8 @@ class Screen:
         return sizes
 
     def prepare(self, sample, *, wide=None):
+        if torch.cuda.is_current_stream_capturing() or not self.ready():
+            raise RuntimeError("Expected a fresh index outside graph capture")
         width = sample.size(0)
         if width in self.graphs:
             raise RuntimeError("Duplicate head graph")
@@ -483,8 +511,12 @@ class Screen:
                 self.index.masked(src, wide=wide)
         outer.wait_stream(stream)
         graph = torch.cuda.CUDAGraph()
-        with torch.cuda.graph(graph, stream=stream):
-            out, n = self.index.masked(src, wide=wide)
+        mark = checks._CAPTURING.set(True)
+        try:
+            with torch.cuda.graph(graph, stream=stream):
+                out, n = self.index.masked(src, wide=wide)
+        finally:
+            checks._CAPTURING.reset(mark)
         for x in (sample, sample.flip(-1), torch.zeros_like(sample)):
             src.copy_(x)
             graph.replay()
@@ -513,6 +545,8 @@ class Screen:
         self.graphs[width] = (graph, src, out, n)
 
     def select(self, x):
+        if self.index.affine and not self.ready():
+            raise RuntimeError("Affine output projection has changed")
         graph, src, out, _ = self.graphs[x.size(0)]
         if (
             tuple(x.shape) != tuple(src.shape)

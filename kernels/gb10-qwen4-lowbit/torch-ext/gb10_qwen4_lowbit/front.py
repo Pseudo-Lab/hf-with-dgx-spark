@@ -249,6 +249,8 @@ def _functions(context, index):
             *panel_fit.NAMES,
             "residual_path7",
             "dflux_window8",
+            "vocab4_seed",
+            "vocab4_score",
             *survivor.NAMES,
             *table_fit.NAMES,
             *embeddings.NAMES,

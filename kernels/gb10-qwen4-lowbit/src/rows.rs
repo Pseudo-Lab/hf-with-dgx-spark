@@ -399,3 +399,99 @@ projection4!(project4_k2048_d10x2, 2048, 10, false, true, 2);
 projection4!(project4_k2048_d12x4, 2048, 12, true, true, 4);
 projection4!(project4_k2048_d16x4, 2048, 16, true, true, 4);
 projection4!(project4_k4096_d8x2, 4096, 8, true, true, 2);
+
+// The private shortlist is not ordered. Each half warp reconstructs the
+// selected 2048-element row in the same 16 lanes as the full affine head.
+// A pair of BF16 numbers multiplies exactly in normal FP32 range.
+#[inline(always)]
+unsafe fn head_row(
+    x: *const u16,
+    low: *const u32,
+    scale: *const u16,
+    bias: *const u16,
+    column: *const u16,
+    pos: u32,
+    row: u32,
+) -> u16 {
+    let lane = _thread_idx_x() & 15;
+    let mut total = 0.0f32;
+    let tile = row / 2560;
+    for t in 0..16 {
+        let group = row / 16 * 16 + t;
+        let word = ld(low, group * 256 + row % 16 * 16 + lane);
+        each4!(4, j, {
+            let entry = group * 64 + j as u32 * 16 + row % 16;
+            let c = t * 128 + j as u32 * 32 + lane;
+            let pair = word >> (j * 8);
+            let m = tile * 2048 + c;
+            let w = weight2(
+                (pair & 15) as f32,
+                ((pair >> 4) & 15) as f32,
+                scale16(ld(scale, entry)),
+                scale16(ld(bias, entry)),
+                scale16(ld(column, m)),
+                scale16(ld(column, m + 16)),
+            );
+            each2!(2, k, {
+                let v = f32::from_bits((ld(x, pos * 2048 + c + k as u32 * 16) as u32) << 16);
+                asm!("fma.rn.f32 {d}, {a}, {b}, {d};",
+                    d=inout(reg32)total,a=in(reg32)v,b=in(reg32)w[k],options(pure,nomem,nostack));
+            });
+        });
+    }
+    finish(total)
+}
+
+// SAFETY: one 32-thread block per BF16 input (1..32), 2048 features.
+// Read one i64 argmax per row and write one BF16 seed score. All weights
+// are a lane-interleaved [97,2560,2048] affine W4 head with FP16 metadata.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn vocab4_seed(
+    x: *const u16,
+    ids: *const i64,
+    low: *const u32,
+    scales: *const u16,
+    bias: *const u16,
+    column: *const u16,
+    out: *mut u16,
+) {
+    let pos = _block_idx_x();
+    let row = ld(ids, pos).clamp(0, 248319) as u32;
+    let score = head_row(x, low, scales, bias, column, pos, row);
+    if _thread_idx_x() == 0 {
+        *out.add(pos as usize) = score;
+    }
+}
+
+// SAFETY: complete warps, 1..32 positions, same weights as vocab4_seed.
+// The private i32 compact list has capacity positions*248320. Its first
+// count entries are unique linear indices. The full output has that same
+// capacity, prefilled with -inf. Invalid counts are clamped for addressing.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn vocab4_score(
+    x: *const u16,
+    ids: *const u32,
+    count: *const i32,
+    low: *const u32,
+    scales: *const u16,
+    bias: *const u16,
+    column: *const u16,
+    out: *mut u16,
+    positions: u64,
+) {
+    let cap = positions.clamp(1, 32) as u32 * 248320;
+    let n = ld(count, 0).clamp(0, cap as i32) as u32;
+    let lane = _thread_idx_x();
+    let mut pair = (_block_idx_x() * _block_dim_x() + lane) / 32 * 2;
+    while pair < n {
+        // Keep the whole warp live through every shuffle for an odd tail.
+        let i = pair + (lane >> 4 & 1);
+        let idx = ld(ids, i.min(n - 1));
+        let safe = idx.min(cap - 1);
+        let score = head_row(x, low, scales, bias, column, safe / 248320, safe % 248320);
+        if i < n && idx < cap && lane % 16 == 0 {
+            *out.add(idx as usize) = score;
+        }
+        pair += _grid_dim_x() * _block_dim_x() / 16;
+    }
+}
