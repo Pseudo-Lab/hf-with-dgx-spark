@@ -18,7 +18,7 @@ import spark_local_run as serial
 import study
 
 
-def answer(i, tok, model, runner, x):
+def answer(i, tok, model, runner, x, *, expected=None):
     if runner is None:
         source = BatchEncoding({"input_ids": x, "attention_mask": torch.ones_like(x)})
         ids, z, scores, cache = r.native(
@@ -52,7 +52,9 @@ def answer(i, tok, model, runner, x):
             "cache": r.cache_stamp(state, x.size(1) + len(ids) - 1),
         },
     }
-    if not check.answer(i, row):
+    if expected is not None:
+        check.check_sum(expected, row)
+    elif not check.answer(i, row):
         print("miss", i + 10, row["text"], row["digits"], flush=True)
     return row
 

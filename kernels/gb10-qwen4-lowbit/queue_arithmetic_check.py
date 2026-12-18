@@ -51,6 +51,10 @@ def validate_prompts(prompts):
 
 
 def answer(i, entry):
+    return check_sum(i + 10 + 19, entry)
+
+
+def check_sum(expected_value, entry):
     proof = entry["proof"]
     ids = entry["ids"]
     ev.check(
@@ -64,7 +68,7 @@ def answer(i, entry):
     )
     ev.sha(proof["logits"])
     ev.cache_size(proof["cache"], LENGTH + len(ids) - 1)
-    target = str(i + 10 + 19)
+    target = str(expected_value)
     expected = digits(target)
     ev.check(
         len(entry["digits"]) == 10 and all(ev.finite(x) for x in entry["digits"]),
