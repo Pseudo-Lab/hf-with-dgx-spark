@@ -366,6 +366,7 @@ CHECKS = (
     (LOWBIT, "expert_restore_check.py", "--git"),
     (LOWBIT, "expert_restore_check.py", "--git", str(DATA / "host-grams"), "--host"),
     (LOWBIT, "host_grams_check.py", "--git"),
+    (LOWBIT, "synthetic_pages_check.py", None),
 )
 
 

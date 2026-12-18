@@ -130,6 +130,27 @@ python3 -BES kernels/gb10-qwen4-lowbit/expert_pages_check.py --git
 python3 -BES kernels/gb10-qwen4-lowbit/expert_restore_check.py --git
 ```
 
+### 가중치가 없는 파일로도 같은 오류가 날까
+
+이번 합성 실험에서는 재현되지 않았다. 위치마다 다른 32비트 값을 넣은 임시 파일로 네 가지 읽기를 비교했다. 2GiB 파일에서 순서를 바꿔 16회씩 새 비공개 매핑을 만들었다. 한 매핑을 GPU로 두 번 읽고 CPU에서 파일 전체의 SHA-256을 대조했다. 각 경로에서 처음 32GiB와 다시 읽은 32GiB 모두 일치했다.
+
+| 준비 | 첫 읽기에서 다른 32비트 값 | 다시 읽을 때 다른 값 |
+|---|---:|---:|
+| S · CPU가 64MiB씩 복사하고 별도 장치 버퍼로 전송 | 0 | 0 |
+| P · 페이지 테이블을 미리 채운 후 직접 읽기 | 0 | 0 |
+| T · P에 CPU 표본 읽기를 더한 후 직접 읽기 | 0 | 0 |
+| F · 새로 매핑해 곧바로 직접 읽기 | 0 | 0 |
+
+검사가 실제 차이를 잡는지 보려고 첫 번째 32비트 값의 한 비트를 바꾸고 13,568바이트 지점부터 256바이트를 첫 4KiB 페이지의 같은 위치에서 복사해 덮어썼다. 임시 복사본만 바꿨다. 64MiB 예비 실행과 2GiB 본실험에서 각각 의도한 65개와 첫 페이지의 값을 가진 64개가 정확히 검출됐다. 다시 복사하면 두 실험 모두 차이가 사라졌다.
+
+Linux 7.0.0-1027-nvidia, ext4와 4KiB 페이지, GB10, CUDA 13.0, PyTorch 2.14.1에서 측정했다. 이 실험은 CPU로 먼저 검증한 작은 파일을 반복해 사용했고 실제 모델의 메모리 사용량과 동시 접근을 재현하지 않았다. 시스템 파일 캐시를 비우지 않았다. 앞서 전체 모델에서 발견한 실패 때문에 **실제 로더에서는 계속 직접 읽기를 제외한다.** 직접 읽기 비교는 진단 프로그램이 스스로 만든 이름 없는 임시 파일만 허용한다.
+
+[실행 절차와 CUDA Rust 소스](../../kernels/gb10-qwen4-lowbit/studies/pages) · [예비 실행](gb10-01/synthetic-pages/small.jsonl) · [2GiB 기록](gb10-01/synthetic-pages/pages.jsonl) · [합계](gb10-01/synthetic-pages/summary.json) · [검산 코드](../../kernels/gb10-qwen4-lowbit/synthetic_pages_check.py)
+
+```bash
+python3 -BES kernels/gb10-qwen4-lowbit/synthetic_pages_check.py
+```
+
 ## 이전 구현 기록
 
 ### 40층 전문가 가중치의 경로
