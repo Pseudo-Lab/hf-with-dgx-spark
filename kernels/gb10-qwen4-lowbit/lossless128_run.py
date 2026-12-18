@@ -1,6 +1,7 @@
 """Retain every native BF16 answer, raw logit, score and cache across 128 requests."""
 
 import argparse
+import hashlib
 from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import patch
@@ -19,11 +20,125 @@ import search_check
 import study
 
 
-def capture(api, att, runner, head, period):
+def before(api, d):
+    from cuda.bindings import driver as cu
+
+    import predicated_check as source
+
+    def ok(value):
+        status, item = value
+        ev.check(status == cu.CUresult.CUDA_SUCCESS, "Cannot load previous head")
+        return item
+
+    current = Path(api.front.__file__).with_name("device.ptx")
+    digest = hashlib.sha256(current.read_bytes()).hexdigest()
+    ev.check(digest == check.AFTER, "Different current lossless kernel")
+    d["ptx"] = [check.BEFORE, digest]
+    d["previous"] = check.PREVIOUS
+    raw = source.ptx(check.PREVIOUS, check.BEFORE)
+    mod = ok(cu.cuModuleLoadData(raw + b"\0"))
+    return mod, ok(cu.cuModuleGetFunction(mod, b"vocab12_d32"))
+
+
+def effective(tag, fn, blocks, threads, old):
+    # All three kernels cover four output rows per warp. Only the first
+    # baseline uses the old launch of 8 warps per block.
+    ev.check((blocks, threads) == (320, 64), "Expected full-vocabulary projection")
+    if tag.startswith("old"):
+        ev.check(old is not None and int(fn) != int(old), "Missing previous handle")
+        if tag == "old8":
+            blocks, threads = 80, 256
+        return old, blocks, threads, check.BEFORE
+    return fn, blocks, threads, check.AFTER
+
+
+def measure(api, runner, old):
+    from importlib import import_module
+
+    pairs = import_module(api.__name__ + ".pairs")
+    weight = runner.model.lm_head.packed
+    device = weight.low.device
+    generator = torch.Generator(device=device).manual_seed(7319)
+    x = torch.randn(64, 2048, device=device, dtype=torch.bfloat16, generator=generator)
+    x[0].zero_()
+    x[16].fill_(-0.0)
+    x[31, ::4] *= 2**15
+    raw = weight.reference().view(248320, 2048)
+    ref = torch.cat([torch.nn.functional.linear(t, raw) for t in x.split(1)])
+    fixture = {
+        "raw": accuracy.checksum(raw),
+        "input": accuracy.checksum(x),
+        "reference": accuracy.checksum(ref),
+    }
+    ev.check(fixture == check.FIXTURE, "Changed full vocabulary rows")
+    del raw
+    context, handles, launch = runner.front
+    name = "vocab12_d32"
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    graphs = {}
+    outputs = {}
+    times = []
+    grids = {tag: [] for tag in check.WIDE}
+
+    def observe(fn, blocks, threads, *args, rows=1, control=None):
+        ev.check(
+            fn is handles[name] and rows == 97 and control is None,
+            "Unexpected projection launch",
+        )
+        f, b, t, _ = effective(label, fn, blocks, threads, old)
+        if torch.cuda.is_current_stream_capturing():
+            grids[label].append([name, b, rows, t])
+        launch(f, b, t, *args, rows=rows)
+
+    binding = (context, handles, observe)
+    with torch.cuda.stream(stream):
+        for label in check.WIDE:
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, stream=stream):
+                y = torch.cat(
+                    [pairs._vocab12(binding, part, weight) for part in x.split(32)]
+                )
+            graphs[label] = (graph, y)
+            y.fill_(float("nan"))
+            graph.replay()
+            ev.check(
+                torch.equal(y.view(torch.int16), ref.view(torch.int16)),
+                "Changed full vocabulary projection",
+            )
+            outputs[label] = accuracy.checksum(y)
+            for _ in range(3):
+                graph.replay()
+        for tag in (check.WIDE + check.WIDE[::-1]) * 6:
+            graph, y = graphs[tag]
+            start, stop = [torch.cuda.Event(enable_timing=True) for _ in range(2)]
+            y.fill_(float("nan"))
+            start.record()
+            graph.replay()
+            stop.record()
+            stop.synchronize()
+            times.append([tag, round(start.elapsed_time(stop) * 1e6)])
+            ev.check(
+                torch.equal(y.view(torch.int16), ref.view(torch.int16)), "Stale output"
+            )
+    torch.cuda.current_stream().wait_stream(stream)
+    data = {
+        "fixture": fixture,
+        "elements": ref.numel(),
+        "events": times,
+        "outputs": outputs,
+        "grids": grids,
+    }
+    print("projection", check.micro(data), flush=True)
+    return data
+
+
+def capture(api, att, runner, head, period, *, old=None):
     context, functions, run = runner.front
     names = {id(functions[k]): k for k in ("vocab12_d32", "project12_k2048_d16")}
     payload = runner.model.lm_head.packed.low
     grid = []
+    modules = []
 
     def hook(fn, blocks, threads, *args, rows=1, control=None):
         if (
@@ -31,7 +146,12 @@ def capture(api, att, runner, head, period):
             and args[1] is payload
             and torch.cuda.is_current_stream_capturing()
         ):
-            grid.append([names[id(fn)], blocks, rows, threads])
+            name = names[id(fn)]
+            digest = check.AFTER
+            if name == "vocab12_d32":
+                fn, blocks, threads, digest = effective(head, fn, blocks, threads, old)
+            modules.append(digest)
+            grid.append([name, blocks, rows, threads])
         return run(fn, blocks, threads, *args, rows=rows, control=control)
 
     start = r.clock()
@@ -47,7 +167,7 @@ def capture(api, att, runner, head, period):
             attn_tile=32,
             rust_mixer=True,
             rust_screen=head == "shortlist",
-            rust_vocab32=head == "d32",
+            rust_vocab32=head == "d32" or head in check.WIDE,
         )
     worker.set_prefill_group(8)
     plan = worker._state_plan
@@ -56,6 +176,7 @@ def capture(api, att, runner, head, period):
         "period": plan.period if plan else 0,
         "setup_ns": r.clock() - start,
         "vocab_grid": grid,
+        "vocab_ptx": modules,
         "delta_grid": dict(plan.calls) if plan else {},
         "pending": worker.pending_state_bytes,
         "experts": [k for k in hits if k.startswith("capture_")],
@@ -86,9 +207,9 @@ def clean(worker):
         )
 
 
-def run_one(api, att, runner, work, fixed, i, head, period):
+def run_one(api, att, runner, work, fixed, i, head, period, *, old=None):
     torch.cuda.reset_peak_memory_stats()
-    worker, row = capture(api, att, runner, head, period)
+    worker, row = capture(api, att, runner, head, period, old=old)
     ids = check.requests(i)
     with api.front.observe() as hits:
         proof = trial.proof(worker, ids, work, fixed)
@@ -135,7 +256,12 @@ def run(a):
     target, answers, proofs, fixed = refs
     tok, work = trial.inputs(a.root, answers, check.original.selected())
     api, _, att, rms = dash.modules()
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment(
+        [
+            retrieval_check.source(n)
+            for n in sorted(check.CHANGES if a.mode == "exchange" else check.SOURCES)
+        ]
+    )
     d.update(
         profile="lossless-plus",
         references=proofs,
@@ -153,16 +279,23 @@ def run(a):
     accelerated.release()
     with api.decoder(model, att, rms=rms, **d["settings"]) as runner:
         ev.check(
-            (runner.head is None) == (a.mode == "full") and runner.predictor is None,
+            (runner.head is None) == (a.mode != "screen") and runner.predictor is None,
             "Unexpected draft or head",
         )
         d["screen_bytes"] = runner.head.index.nbytes if runner.head else 0
         stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, target["traces"], "Serial lossless control")
         d["traces"] = ev.fingerprint(stamp)
+        module = old = None
+        if a.mode == "exchange":
+            module, old = before(api, d)
+            d["projection"] = measure(api, runner, old)
         for i, (head, period) in enumerate(check.order(a.mode)):
             accelerated.release()
-            d["runs"].append(run_one(api, att, runner, work, fixed, i, head, period))
+            d["runs"].append(
+                run_one(api, att, runner, work, fixed, i, head, period, old=old)
+            )
+        del module
     d["verified"] = ev.fingerprint(d)
     print(check.audit(d, a.mode, refs, True), flush=True)
     r.save(dest, d)

@@ -246,7 +246,9 @@ def _vocab12(binding, x, w):
         raise ValueError("Expected aligned 32-byte input vectors")
     out = x.new_empty((*x.shape[:-1], n * m))
     _, handles, launch = binding
-    warps = 8 if m % 32 == 0 else 4
+    # The distributed BF16 path fits two warps per block, including
+    # the smallest 16-row tile used at qualification.
+    warps = 2
     front._hit("vocab12_d32")
     launch(
         handles["vocab12_d32"],
