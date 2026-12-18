@@ -1724,14 +1724,14 @@ class NestedExperts(Benchmark):
 
 
 class SignedAttention(Benchmark):
-    """Compare one- and two-channel half warps on identical signed INT8 inputs."""
+    """Compare layout and FMA operand type with identical signed INT8 inputs."""
 
     cuda_graph = True
     bitwise_verification = True
     seed = 4317
 
     @torch.inference_mode()
-    def _setup(self, rows, kind, paired):
+    def _setup(self, rows, kind, paired, *, mixed=False):
         import hashlib
 
         self.ops = importlib.import_module(self.kernel.__name__ + ".int8_panel")
@@ -1751,6 +1751,7 @@ class SignedAttention(Benchmark):
         self.x[-1] = -self.x[-2]
         self.binding = self.kernel.front.qualify(self.x.device)
         self.paired = paired
+        self.mixed = mixed
         self.matrices = []
         self.weights = []
         h = hashlib.sha256()
@@ -1778,12 +1779,13 @@ class SignedAttention(Benchmark):
             "columns": k,
             "outputs": sum(w.size(0) for w in self.weights),
             "paired": paired,
+            "mixed": mixed,
             "input_sha256": h.hexdigest(),
         }
         key = (
             ("z_" if kind == "joint" else "")
             + "panel_i8_"
-            + ("paired_" if paired else "")
+            + ("mixed_" if mixed else "paired_" if paired else "")
             + str(k)
             + "_32"
         )
@@ -1795,7 +1797,7 @@ class SignedAttention(Benchmark):
 
     @torch.inference_mode()
     def _run(self):
-        with self.kernel.front.paired_panel(self.paired):
+        with self.kernel.front.paired_panel(self.paired, mixed=self.mixed):
             outputs = self.ops.project(self.binding, self.x, *self.matrices)
         self.out = torch.cat(outputs, dim=-1) if len(outputs) == 2 else outputs[0]
 
@@ -1810,11 +1812,17 @@ class SignedAttention(Benchmark):
     def setup_joint29_paired(self):
         self._setup(29, "joint", True)
 
+    def setup_joint29_mixed(self):
+        self._setup(29, "joint", True, mixed=True)
+
     def setup_joint32(self):
         self._setup(32, "joint", False)
 
     def setup_joint32_paired(self):
         self._setup(32, "joint", True)
+
+    def setup_joint32_mixed(self):
+        self._setup(32, "joint", True, mixed=True)
 
     def setup_query29(self):
         self._setup(29, "query", False)
@@ -1822,11 +1830,17 @@ class SignedAttention(Benchmark):
     def setup_query29_paired(self):
         self._setup(29, "query", True)
 
+    def setup_query29_mixed(self):
+        self._setup(29, "query", True, mixed=True)
+
     def setup_query32(self):
         self._setup(32, "query", False)
 
     def setup_query32_paired(self):
         self._setup(32, "query", True)
+
+    def setup_query32_mixed(self):
+        self._setup(32, "query", True, mixed=True)
 
     def setup_output29(self):
         self._setup(29, "output", False)
@@ -1834,33 +1848,51 @@ class SignedAttention(Benchmark):
     def setup_output29_paired(self):
         self._setup(29, "output", True)
 
+    def setup_output29_mixed(self):
+        self._setup(29, "output", True, mixed=True)
+
     def setup_output32(self):
         self._setup(32, "output", False)
 
     def setup_output32_paired(self):
         self._setup(32, "output", True)
 
+    def setup_output32_mixed(self):
+        self._setup(32, "output", True, mixed=True)
+
     benchmark_joint29 = _run
     verify_joint29 = _reference
     benchmark_joint29_paired = _run
     verify_joint29_paired = _reference
+    benchmark_joint29_mixed = _run
+    verify_joint29_mixed = _reference
     benchmark_joint32 = _run
     verify_joint32 = _reference
     benchmark_joint32_paired = _run
     verify_joint32_paired = _reference
+    benchmark_joint32_mixed = _run
+    verify_joint32_mixed = _reference
     benchmark_query29 = _run
     verify_query29 = _reference
     benchmark_query29_paired = _run
     verify_query29_paired = _reference
+    benchmark_query29_mixed = _run
+    verify_query29_mixed = _reference
     benchmark_query32 = _run
     verify_query32 = _reference
     benchmark_query32_paired = _run
     verify_query32_paired = _reference
+    benchmark_query32_mixed = _run
+    verify_query32_mixed = _reference
     benchmark_output29 = _run
     verify_output29 = _reference
     benchmark_output29_paired = _run
     verify_output29_paired = _reference
+    benchmark_output29_mixed = _run
+    verify_output29_mixed = _reference
     benchmark_output32 = _run
     verify_output32 = _reference
     benchmark_output32_paired = _run
     verify_output32_paired = _reference
+    benchmark_output32_mixed = _run
+    verify_output32_mixed = _reference

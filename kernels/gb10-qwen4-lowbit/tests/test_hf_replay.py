@@ -16,7 +16,7 @@ def script():
 
 
 CASES = {
-    "SignedAttention": "joint29 joint29_paired joint32 joint32_paired query29 query29_paired query32 query32_paired output29 output29_paired output32 output32_paired",
+    "SignedAttention": "joint29 joint29_paired joint29_mixed joint32 joint32_paired joint32_mixed query29 query29_paired query29_mixed query32 query32_paired query32_mixed output29 output29_paired output29_mixed output32 output32_paired output32_mixed",
     "NestedExperts": "up2 down2 up3 down3 up4 down4",
     "ExpertScale": "fit_w2_open fit_w2_cyclic fit_w3_open fit_w3_cyclic rank_w2_open rank_w2_cyclic rank_w3_open rank_w3_cyclic",
     "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
@@ -93,6 +93,9 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             graph.replay()
             same(item.out, expected)
             assert not item.kernel.front._PAIRED_PANEL.get()
+            assert not item.kernel.front._MIXED_PANEL.get()
+            assert item.mixed is workload.endswith("_mixed")
+            assert item.paired is workload.endswith(("_mixed", "_paired"))
 
     if family == "NestedExperts":
         with torch.inference_mode():
