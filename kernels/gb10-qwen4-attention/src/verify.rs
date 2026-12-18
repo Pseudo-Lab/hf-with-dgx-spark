@@ -239,12 +239,12 @@ macro_rules! window {
 window!(verify8, 8, 8);
 window!(verify16, 16, 16);
 
-// A slot owns its entire [32,128,128] state. Replay at most three pending
+// A slot owns its entire [32,128,128] state. Replay at most LIMIT-1 pending
 // updates, preserving the explicit FP32 product and sum at each step.
 // The caller either commits this step or saves its rank-one factors. No
 // program reads another program's in-flight update, including on a commit.
 #[inline(always)]
-unsafe fn independent<const WARPS: u32>(
+unsafe fn independent<const WARPS: u32, const LIMIT: u32>(
     x: *const u16,
     ab: *const u16,
     state: *mut f32,
@@ -271,8 +271,9 @@ unsafe fn independent<const WARPS: u32>(
     let x = x.add((slot * 8192) as usize);
     let ab = ab.add((slot * 64) as usize);
     let mode = *command;
-    let debt = mode & 3;
-    let commit = mode >= 4 || debt == 3;
+    let debt = mode & (LIMIT - 1);
+    // Never save past the allocated plane count, even on a bad command.
+    let commit = mode >= LIMIT || debt == LIMIT - 1;
     // Plane-major records permit the existing ordered commit to finalize
     // incomplete groups. The grid y dimension is the exact number of slots.
     let records = records.add(((slot * 32 + h) * 260) as usize);
@@ -337,8 +338,10 @@ unsafe fn independent<const WARPS: u32>(
 }
 
 macro_rules! batch {
-    ($name:ident,$warps:literal) => {
-        // WARPS is a divisor of 16 and >=4. A CTA never crosses heads.
+    ($name:ident,$warps:literal,$limit:literal) => {
+        // One staging warp for the current step, one for each prior key.
+        // LIMIT is a power of two <= WARPS. The CTA never crosses heads.
+        const _: () = assert!($limit <= $warps && ($limit & ($limit - 1)) == 0 && 16 % $warps == 0);
         // Arguments are aligned contiguous tensors validated before capture.
         // Grid = [512/WARPS, slots, 1], block = [32*WARPS, 1, 1].
         #[no_mangle]
@@ -347,12 +350,14 @@ macro_rules! batch {
             table:*const f32,keys:*const u32,sigmoid:*const u16,command:*const u32
         ) {
             let sm:u32;
-            asm!("{{.shared .align 16 .b8 batch_slab[2896];mov.u32 {p},batch_slab;}}",
-                p=out(reg32)sm,options(nostack));
-            independent::<$warps>(x,ab,state,out,records,table,keys,sigmoid,command,sm);
+            asm!("{{.shared .align 16 .b8 batch_slab[{bytes}];mov.u32 {p},batch_slab;}}",
+                bytes=const 1168+($limit-1)*576,p=out(reg32)sm,options(nostack));
+            independent::<$warps,$limit>(x,ab,state,out,records,table,keys,sigmoid,command,sm);
         }
     };
 }
-batch!(batch_delta4, 4);
-batch!(batch_delta8, 8);
-batch!(batch_delta16, 16);
+batch!(batch_delta4, 4, 4);
+batch!(batch_delta8, 8, 4);
+batch!(batch_delta16, 16, 4);
+batch!(batch_delta16_l8, 16, 8);
+batch!(batch_delta16_l16, 16, 16);

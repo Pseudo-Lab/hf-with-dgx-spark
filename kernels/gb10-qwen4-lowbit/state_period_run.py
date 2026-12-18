@@ -20,7 +20,9 @@ import study
 
 
 class Sequence:
-    def __init__(self, api, n):
+    def __init__(self, api, n, *, extended=False):
+        self.steps, self.params = check.series(extended)
+        self.keys = [check.BASE, *self.params]
         self.api, self.n = api, n
         self.device = dev = torch.device("cuda", torch.cuda.current_device())
         generator = torch.Generator(device=dev).manual_seed(94730 + n)
@@ -30,7 +32,7 @@ class Sequence:
                 args, device=dev, dtype=torch.bfloat16, generator=generator
             )
 
-        l, t = check.LAYERS, check.STEPS
+        l, t = check.LAYERS, self.steps
         self.qkv = bf(t, l, n, 1, 8192)
         self.ab = bf(t, l, n, 2, 32)
         self.coeff = [api.decay._make(bf(32), bf(32)) for _ in range(l)]
@@ -60,11 +62,11 @@ class Sequence:
 
     def launch(self, plan, ops):
         commits = 0
-        for step in range(check.STEPS):
+        for step in range(self.steps):
             if plan is not None and plan.period > 1:
                 depth = step % plan.period
                 end = depth + 1 == plan.period
-                plan.command.fill_(depth + 4 * end)
+                plan.command.fill_(depth + plan.limit * end)
             else:
                 end = True
             commits += int(end)
@@ -112,7 +114,7 @@ class Sequence:
     def prepare(self, tag):
         plan, ops = None, None
         if tag != check.BASE:
-            period, warps = check.PARAMS[tag]
+            period, warps = self.params[tag]
             with self.api.rust_batch_state(period=period, warps=warps):
                 plan = self.api.batch_delta.plan(self.device)
             ops = [plan.bind(s) for s in self.states]
@@ -139,13 +141,13 @@ class Sequence:
         runs = {}
         panel = {
             "positions": self.n,
-            "counts": check.counts(self.n),
+            "counts": check.counts(self.n, self.steps),
             "inputs": self.inputs(),
             "checks": {},
-            "order": check.order(),
+            "order": check.order(self.keys),
             "ns": [],
         }
-        for k in check.KEYS:
+        for k in self.keys:
             graph, plan, info = self.prepare(k)
             runs[k] = (graph, plan)
             panel["checks"][k] = info
@@ -177,21 +179,24 @@ def run(a):
         groups=[],
         test="synthetic",
         layers=check.LAYERS,
-        steps=check.STEPS,
+        steps=check.series(a.extended)[0],
     )
     torch.cuda.reset_peak_memory_stats()
     for n in check.SLOTS:
-        row = Sequence(api, n).trial()
+        row = Sequence(api, n, extended=a.extended).trial()
         d["groups"].append(row)
         print(
             n,
-            {k: round(v["layer_us"], 3) for k, v in check.sweep(row, n).items()},
+            {
+                k: round(v["layer_us"], 3)
+                for k, v in check.sweep(row, n, extended=a.extended).items()
+            },
             flush=True,
         )
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(temp, d)
-    result = check.audit(d, a.inputs, True)
+    result = check.audit(d, a.inputs, True, extended=a.extended)
     print(result["selected"], flush=True)
     temp.rename(dst)
 
@@ -200,4 +205,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for arg in ("folder", "inputs"):
         p.add_argument(arg, type=Path)
+    p.add_argument("--extended", action="store_true")
     run(p.parse_args())
