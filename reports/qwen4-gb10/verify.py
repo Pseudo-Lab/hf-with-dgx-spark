@@ -419,6 +419,8 @@ CHECKS = (
     (LOWBIT, "test_trellis_fit_check.py", None),
     (LOWBIT, "trellis_effects.py", "--git"),
     (LOWBIT, "test_trellis_effects.py", None),
+    (LOWBIT, "dflux_check.py", "--git"),
+    (LOWBIT, "test_dflux_check.py", None),
 )
 
 
@@ -484,6 +486,8 @@ FOCUS = {
         "mixed_decode_check.py",
         "mixed_decode_gap.py",
         "answer_time.py",
+        "draft_tiers_check.py",
+        "dflux_check.py",
     ),
     "quality": (
         "answer_changes.py",

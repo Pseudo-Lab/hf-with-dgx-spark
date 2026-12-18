@@ -64,7 +64,7 @@ of unsorted CUDA `topk`. The implementation checks the exact PyTorch build,
 order can change. Keep the assertion outside the generation loop. Map
 subset columns to the original vocabulary IDs before target verification.
 
-## Packed DFlash2 projections
+## Packed DFlash2 and DFlux projections
 
 `prepare_block_linear` packs a contiguous BF16 CUDA weight matrix once.
 Use 4 or 8 signed bits for weights and dynamic signed INT8 inputs in groups
@@ -85,8 +85,9 @@ with torch.inference_mode():
     assert layer(x).shape == (8, 2048)
 ```
 
-The projection consumes eight contiguous rows. It accepts 2048 or 6144
+The projection consumes eight contiguous rows. It accepts 2048, 4096 or 6144
 columns and 16 through 65536 output channels in multiples of 16.
+The DFlux attention output uses a `[2048, 4096]` weight matrix.
 Keep weights within ±65536 and inputs within ±2³². Prepare outside graph
 capture and use inference mode. Match the same grouped integer calculation
 when testing bits. The approximation can change a proposal. Only a separate

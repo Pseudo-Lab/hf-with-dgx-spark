@@ -88,6 +88,16 @@ load the local `gb10-binary-draft` kernel and pass it to
 The target chooses every emitted ID from its full vocabulary. Only the accepted prefix advances its live
 cache. Greedy decoding of a lossy target can still change the answer.
 
+For seven parallel proposals from the pinned
+[DFlux weights](https://huggingface.co/SJTU-DAI-Sys/Qwen4-35B-A3B-DFlux/tree/0472de7712b894087f2fa9b59d8a9f6ae3cac2c4),
+use `low.load_dflux(root, draft_dir, rust=binary, block_bits=4)` with one
+stream and a capacity of 2048. This variant uses W1A8 proposal search,
+rescoring 128 candidates per position and correcting the top 16.
+Only the target can commit a token. The code checks the SHA-256 of the
+weight file and loads no remote Python. Omit `block_bits` to keep the
+five proposal blocks in BF16. Use 4 or 8 for their Q, output and MLP
+projections. The two-bit proposal default above applies to MTP and DFlash2.
+
 Two options can be used independently on a fresh extended model.
 `low.prepare_(model, rust_experts=True)` converts the lossless target
 experts once. Each 64 weights use 11.5 bits per value plus a literal

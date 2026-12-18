@@ -1,4 +1,4 @@
-# GB10용 CUDA Rust 초안 검색과 MTP·DFlash2 투영
+# GB10용 CUDA Rust 초안 검색과 MTP·DFlash2·DFlux 투영
 
 [실행 계약](CARD.md) · [Rust 소스](src/device.rs) · [Python 호출부](torch-ext/gb10_binary_draft/dispatch.py) · [독립 검사](tests/oracle.py) · [빌더 설정 재현](../../docs/hf-kernel-builder-archs.md)
 
@@ -73,7 +73,7 @@ HF의 개별 벤치마크는 32,768행에서 같은 W1A8 수식을 풀어 계산
 
 [장치 연산](src/block.rs) · [저장 배치와 호출](torch-ext/gb10_binary_draft/block.py) · [독립 검사](tests/test_block.py) · [전체 모델 비교 계획](../../reports/qwen4-gb10/proposal-plan.md)
 
-`prepare_block_linear`는 동일한 8개 위치를 읽는 초안용 행렬 곱이다. 가중치와 입력은 연속된 CUDA BF16 텐서여야 한다. 가중치 모양은 `[M, K]`이며, `M`은 16~65,536 사이의 16의 배수, `K`는 2,048 또는 6,144다. 입력은 끝 차원 `K`를 제외한 원소 수가 8이어야 한다. 출력은 입력의 마지막 차원만 `M`으로 바꾼 모양이다. 입력과 가중치의 유한 범위와 실행 제약은 위의 검색기와 같다.
+`prepare_block_linear`는 동일한 8개 위치를 읽는 초안용 행렬 곱이다. 가중치와 입력은 연속된 CUDA BF16 텐서여야 한다. 가중치 모양은 `[M, K]`이며, `M`은 16~65,536 사이의 16의 배수, `K`는 2,048·4,096·6,144 중 하나다. [Qwen 4 DFlux](../../reports/qwen4-gb10/dflux.md)의 출력 투영은 `[2048, 4096]` 행렬을 여덟 위치에 적용한다. 입력은 끝 차원 `K`를 제외한 원소 수가 8이어야 한다. 출력은 입력의 마지막 차원만 `M`으로 바꾼 모양이다. 입력과 가중치의 유한 범위와 실행 제약은 위의 검색기와 같다.
 
 ```python
 from pathlib import Path
