@@ -121,7 +121,14 @@ def project(binding, x, w):
 
 
 def _vocab32(binding, x, w):
-    """Run a full W4 output projection, with smaller tiles for qualification."""
+    """The single-group ABI also accepts small tiles for qualification."""
+    if x.shape not in ((32, 2048), (32, 1, 2048)):
+        raise ValueError("Expected 32 independent BF16 rows")
+    return _vocab4_groups(binding, x, w)
+
+
+def _vocab4_groups(binding, x, w):
+    """Write 1..4 groups directly into disjoint slices of a private BF16 result."""
     from . import front
     from .packing import Packed
 
@@ -136,13 +143,17 @@ def _vocab32(binding, x, w):
         and w.bits == 4
         and w.group == 32
         and getattr(w, "lane_words", False)
-        and x.shape in ((32, 2048), (32, 1, 2048))
+        and x.ndim in (2, 3)
+        and x.size(0) in (32, 64, 96, 128)
+        and x.shape[1:] in ((2048,), (1, 2048))
         and x.dtype == torch.bfloat16
         and x.is_contiguous()
         and x.is_cuda
         and not x.is_neg()
     ):
-        raise ValueError("Expected 32 independent BF16 rows and W4g32 lane weights")
+        raise ValueError(
+            "Expected 32, 64, 96 or 128 independent BF16 rows and W4g32 lane weights"
+        )
     for buf, shape, dtype in (
         (w.low, (n, m, 256), torch.int32),
         (w.scale, (n, m, 64), torch.float16),
@@ -158,24 +169,25 @@ def _vocab32(binding, x, w):
             and buf.data_ptr() % buf.element_size() == 0
         ):
             raise ValueError("Invalid W4 storage for the 32-row head")
-    packed = _pack_words(x, 32, k, 32, 16)
-    if packed.data_ptr() % 32:
-        raise ValueError("Expected aligned 32-byte input vectors")
     _, functions, launch = binding
     scores = x.new_empty((*x.shape[:-1], n * m))
-    front._hit("vocab4_d32")
-    launch(
-        functions["vocab4_d32"],
-        m // 8,
-        32,
-        packed,
-        w.low,
-        w.scale,
-        w.bias,
-        w.column,
-        scores,
-        rows=n,
-    )
+    for source, block in zip(x.split(32), scores.split(32), strict=True):
+        packed = _pack_words(source, 32, k, 32, 16)
+        if packed.data_ptr() % 32:
+            raise ValueError("Expected aligned 32-byte input vectors")
+        front._hit("vocab4_d32")
+        launch(
+            functions["vocab4_d32"],
+            m // 8,
+            32,
+            packed,
+            w.low,
+            w.scale,
+            w.bias,
+            w.column,
+            block,
+            rows=n,
+        )
     return scores
 
 
@@ -267,7 +279,7 @@ def vocabulary(binding, op, parts):
             raise ValueError("Use groups of 32 independent lossless rows")
         results = [_vocab12(binding, block, op.packed) for block in rows.split(32)]
         return results[0] if len(results) == 1 else torch.cat(results)
-    return _vocab32(binding, torch.cat(parts), op.packed)
+    return _vocab4_groups(binding, torch.cat(parts), op.packed)
 
 
 def forward(binding, op, parts):

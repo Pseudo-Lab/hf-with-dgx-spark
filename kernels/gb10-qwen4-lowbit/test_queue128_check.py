@@ -38,6 +38,38 @@ class LargeQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.arm(v | {k: bad}, p)
 
+    def test_vector_tile_capture(self):
+        for tag, p in q.vector_profiles().items():
+            use = tag == q.ab.TUNED
+            gather = (
+                ["gather_tile_vectors", 1024, 1, 32, 4]
+                if use
+                else ["gather_tiles", 1024, 1, 32, 2]
+            )
+            v = {
+                "state": "p8w16",
+                "setup_ns": 1,
+                "calls": q.calls(p),
+                "expert_grid": q.expert_grid(p),
+                "extra_bytes": 4 + 128 * 30 * 7 * 32 * 260 * 4,
+                "delta_grid": {"batch_delta16_l8": 480},
+                "gather_grid": [gather] * 40,
+                "vocab_grid": [["vocab4_d32", 320, 97, 32, 6]] * 4,
+            }
+            self.assertEqual(v["calls"].count("w3_vector_tiles_down"), 40 if use else 0)
+            self.assertEqual(
+                v["expert_grid"][0],
+                ["w3_vector_tiles_up", 16, 280, 128]
+                if use
+                else ["w3_planar_tiles_up", 8, 280, 256],
+            )
+            q.arm(v, p)
+            for k in ("vocab_grid", "gather_grid", "expert_grid", "calls"):
+                with self.assertRaises(ValueError):
+                    q.arm(v | {k: v[k][1:]}, p)
+            with self.assertRaises(ValueError):
+                q.arm(v, p | {"vector_tiles": not use})
+
     def test_coverage(self):
         rows = [{"tokens": 512, "output": str(i)} for i in range(128)]
         proof = {
