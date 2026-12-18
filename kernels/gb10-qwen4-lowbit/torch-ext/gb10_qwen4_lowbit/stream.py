@@ -826,6 +826,7 @@ class Stream(Decoder):
         vector_state=False,
         vector_tiles=False,
         mixed_panel=False,
+        column_fma=False,
     ):
         """Capture a 32-slot W3 FIFO with eight-request grouped prefill.
 
@@ -836,6 +837,8 @@ class Stream(Decoder):
         from . import trellis
         from .symmetric import Symmetric
 
+        if type(column_fma) is not bool or (column_fma and vector_tiles is not True):
+            raise ValueError("Column-first FMA requires W3 vector tiles")
         if type(vector_tiles) is not bool:
             raise ValueError("Use a boolean for tiled W3 vectors")
         if type(vector_state) is not bool:
@@ -874,6 +877,16 @@ class Stream(Decoder):
         with ExitStack() as stack:
             stack.enter_context(front.w3_tile_shapes(up, down))
             stack.enter_context(front.w3_tile_vectors(vector_tiles))
+            columns = None
+            if column_fma:
+                from .w3 import ColumnPlan
+
+                columns = ColumnPlan(
+                    w
+                    for layer in self.text.layers
+                    for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+                )
+            stack.enter_context(front._column_tiles(columns))
             stack.enter_context(front.paired_panel(paired, mixed=mixed_panel))
             if state is not None:
                 stack.enter_context(
@@ -891,6 +904,7 @@ class Stream(Decoder):
                 rust_mixer=True,
                 rust_vocab32=rust_vocab32,
             )
+        worker._column_plan = worker._captured_columns = columns
         plan = worker._state_plan
         if (
             state != (None if plan is None else (plan.period, plan.warps))

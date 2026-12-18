@@ -467,13 +467,15 @@ def test_vector_tile_switch(kernel):
 
 
 @pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
-def test_vector_tiles(gb10, same, m, k):
+@pytest.mark.parametrize("column", [False, True])
+def test_vector_tiles(gb10, same, m, k, column):
     # Keep the independent BF16 reconstruction small. Exercise every slot
     # boundary with a real 256-expert allocation and a high expert ID.
     mod, w, gold = prepare(gb10, m, k, 3, extend=True)
     dev = w.low.device
     binding = mod.front.qualify(dev)
     gather = mod.front._gather
+    cols = mod.ColumnPlan([w]) if column else None
     for n in (17, 31, 32, 33, 64, 65, 127, 128):
         ids = torch.arange(8, device=dev).repeat(n, 1)
         ids[:, -1] = 255
@@ -514,13 +516,15 @@ def test_vector_tiles(gb10, same, m, k):
             else:
                 packed = v
             active = [i for i in range(n) if mask is None or mask & (1 << i)]
-            with mod.front.observe() as hits:
+            with mod.front._column_tiles(cols), mod.front.observe() as hits:
                 for plan in (jobs, mod.front._compact(binding, jobs)):
                     actual = mod.project(packed, w, ids, plan, vectors=True).view_as(
                         reference
                     )
                     same(reference[active], actual[active])
-            assert hits.count("w3_vector_tiles_" + ("up" if k == 2048 else "down")) == 2
+            prefix = "w3_column" if column else "w3_vector"
+            assert hits.count(prefix + "_tiles_" + ("up" if k == 2048 else "down")) == 2
+    assert mod.front._W3_COLUMNS.get() is None
     with pytest.raises(ValueError):
         mod.project(v, w, ids, gather(binding, ids), vectors=True)
     with pytest.raises(ValueError):
@@ -549,10 +553,12 @@ def test_vector_tiles(gb10, same, m, k):
 
 
 @pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
-def test_replay_vector_tiles(gb10, same, m, k):
+@pytest.mark.parametrize("column", [False, True])
+def test_replay_vector_tiles(gb10, same, m, k, column):
     mod, w, _ = prepare(gb10, m, k, 3, extend=True)
     dev = w.low.device
     binding = mod.front.qualify(dev)
+    cols = mod.ColumnPlan([w]) if column else None
     n = 33
     labels = torch.arange(8, device=dev).repeat(n, 1)
     live = torch.full((1,), -1, dtype=torch.int64, device=dev)
@@ -566,7 +572,8 @@ def test_replay_vector_tiles(gb10, same, m, k):
         if k == 512:
             packed = x.new_empty((n * 8, 512))
             moe._activate[(n * 32,)](z, lut, packed, live, VECTORS=True, num_warps=1)
-        return mod.project(packed, w, labels, jobs, vectors=True), packed
+        with mod.front._column_tiles(cols):
+            return mod.project(packed, w, labels, jobs, vectors=True), packed
 
     stream = torch.cuda.Stream(device=dev)
     stream.wait_stream(torch.cuda.current_stream())
@@ -650,3 +657,53 @@ def test_expert_reference_shape(gb10, same, m, k, n, changed):
     if n == 17:
         jobs = mod.front._gather(binding, ids, tile=32)
     same(mod.project(vector_order(x), w, ids, jobs, vectors=True), expected)
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_column_factors(gb10, same, m, k):
+    mod, w, _ = prepare(gb10, m, k, 3, extend=True)
+    dev = w.low.device
+    values = torch.tensor(
+        [
+            0,
+            -32768,
+            1,
+            -32767,
+            1023,
+            -31745,
+            1024,
+            -31744,
+            31743,
+            -1025,
+            15361,
+            -17407,
+            24576,
+            -8192,
+            1234,
+            3277,
+        ],
+        device=dev,
+        dtype=torch.int16,
+    )
+    for t in (w.bias, w.scale, w.column):
+        t.view(torch.int16).view(-1, 16).copy_(values.expand(t.numel() // 16, -1))
+    cols = mod.ColumnPlan([w])
+    assert cols.nbytes == 256 * k * 2 and cols.ready()
+    same(cols._transpose(cols.columns[w]), w.column)
+    x = torch.randn(32 if k == 2048 else 256, k, device=dev, dtype=torch.bfloat16)
+    ids = torch.arange(8, device=dev).repeat(32, 1)
+    jobs = mod.front._gather(mod.front.qualify(dev), ids, tile=32)
+    ref = mod.project(x, w, ids, jobs)
+    assert torch.isfinite(ref).all()
+    packed = vector_order(x)
+    with mod.front._column_tiles(cols):
+        same(mod.project(packed, w, ids, jobs, vectors=True), ref)
+    cols.columns[w].zero_()
+    assert not cols.ready()
+    with pytest.raises(ValueError):
+        mod.ColumnPlan([w, w])
+    for t in (w.bias, w.scale, w.column):
+        t.flatten()[0] = float("inf")
+        with pytest.raises(ValueError, match="finite FP16"):
+            mod.ColumnPlan([w])
+        t.flatten()[0] = 0.0

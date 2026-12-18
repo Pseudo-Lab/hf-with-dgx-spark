@@ -41,6 +41,61 @@ def transform(w, *, allow_w2=False):
     return w
 
 
+class ColumnPlan:
+    """Private FP16 scale tiles kept alive with the captured graph.
+
+    Only column factors are copied. Ordinary prefill and single-row kernels
+    continue to see the checkpoint layout. Validate finite factors once,
+    before capture, to justify the exact change in multiplication order.
+    """
+
+    @torch.inference_mode(False)
+    @torch.no_grad()
+    def __init__(self, weights):
+        self.columns = {}
+        self.owners = []
+        if torch.cuda.is_current_stream_capturing():
+            raise RuntimeError("Prepare column factors before CUDA graph capture")
+        for w in weights:
+            n, _, k = validate(w, transformed=True)
+            if w in self.columns or n != 256 or w.bias.data_ptr() % 16:
+                raise ValueError("Expected distinct, aligned cyclic W3 experts")
+            if not all(
+                torch.isfinite(v).all().item() for v in (w.bias, w.column, w.scale)
+            ):
+                raise ValueError("W3 column products require finite FP16 factors")
+            data = self._transpose(w.column)
+            if not torch.equal(
+                self._transpose(data).view(torch.int16), w.column.view(torch.int16)
+            ):
+                raise RuntimeError("Changed column factor bits")
+            refine._tensor(data, (n, k), torch.float16, w.low.device, 16)
+            self.owners.append((w, w.column, data, data.data_ptr(), data._version))
+            self.columns[w] = data
+        self.nbytes = sum(t.numel() * t.element_size() for t in self.columns.values())
+
+    @staticmethod
+    def _transpose(x):
+        # A pair of FP16 factors occupies each int32 cell.
+        return (
+            x.view(torch.int32)
+            .reshape(-1, 4, 4)
+            .transpose(1, 2)
+            .contiguous()
+            .view(torch.float16)
+            .view_as(x)
+        )
+
+    def ready(self):
+        return len(self.owners) == len(self.columns) and all(
+            w.column is src
+            and self.columns.get(w) is data
+            and data.data_ptr() == ptr
+            and data._version == version
+            for w, src, data, ptr, version in self.owners
+        )
+
+
 def project(x, w, labels, mapped=None, *, out=None, vectors=False):
     """Consume the private router jobs, including the small sorted prefill runs."""
     n, m, k = validate(w, transformed=True, allow_w2=True)
