@@ -122,3 +122,7 @@ HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-attention/build \
 ## BF16의 모든 표현을 사용하는 복원 벤치마크
 
 [DeltaNet의 BF16 복원 실험](../reports/qwen4-gb10/compact-delta.md#가중치-없이-bf16-복원을-검사하는-hf-벤치마크)은 로컬 [어텐션 패키지](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/dc585f06aeb370531094799ddd27a51317e12454/kernels/gb10-qwen4-attention)에서 합성한 입력을 쓴다. `Qwen4DeltaRestore`는 별도의 정수 뷰로 NaN과 음의 0까지 비교한다. 다른 프로젝트에서 준비한 모델 파일이나 인증이 필요 없다. 위 벤치마크 명령과 같은 방식으로 실행한다. [CPU 검사](check_hf_restore.py)는 원래 65,536개 비트 패턴과 반복 블록을 다시 만들어 결과 파일을 검사한다.
+
+## 가중치 없이 전문가 공유와 임계값 비교
+
+[W3Routes 12개 항목](../reports/qwen4-gb10/w3-routes.md#hugging-face-cli에서-재현한-w3-투영)을 저비트 패키지에 추가했다. 입력 8·32개, 상향·하향 투영, 같은 전문가를 선택한 요청 수를 기록한다. 독립적으로 복원한 BF16 행렬곱의 비트를 대조한 뒤 기존 커널과 후보를 각각 실행한다. 개발 버전과 비트 검사 패치는 CUDA 그래프의 GPU 시간과 벽시계 시간을, 0.19.1은 즉시 실행 시간을 제공한다. [95개 항목의 결과](../reports/qwen4-gb10/gb10-01/hf-w3-routes.json)에서 세 CLI의 검증 상태와 소스 버전을 [다시 확인](check_hf_w3_routes.py)할 수 있다. 이 벤치마크를 실행하는 데 업스트림 변경이나 모델 가중치는 필요하지 않다.
