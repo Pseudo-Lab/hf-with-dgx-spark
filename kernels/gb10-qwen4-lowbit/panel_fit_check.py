@@ -95,6 +95,55 @@ def same_samples(rows, reference):
             )
 
 
+def model_launches(d, *, stages):
+    # One cold, unsigned qualification packs 26 synthetic experts in
+    # batches of eight in each direction. It performs two updates and
+    # no ranking. prepare_ qualifies the fragment layout separately.
+    # Only the first qualification is inside the timed loader.
+    qualification = 2 * ((26 + 7) // 8) * 2
+    n = d["calls"]["survivor_cyc3"]
+    real = n - qualification
+    expected = {"panel_fit3": n, "panel_rank3": real // 2}
+    all_calls = {**expected, "panel_fit3": n + qualification}
+    ev.check(
+        type(n) is int
+        and real > 0
+        and real % 8 == 0
+        and all(type(v) is int for v in d["panel_calls"].values())
+        and d["panel_calls"] == all_calls,
+        "Wrong signed fits or unsigned qualifications",
+    )
+    if stages:
+        ev.check(
+            d["panel_load"] == expected
+            and d["panel_prepare"] == all_calls
+            and all(
+                type(v) is int
+                for key in ("panel_load", "panel_prepare")
+                for v in d[key].values()
+            ),
+            "Wrong launch phase",
+        )
+    else:
+        ev.check(
+            "panel_load" not in d and "panel_prepare" not in d and "samples" not in d,
+            "Unexpected first-run fields",
+        )
+
+
+def first_model(d, root, git, reference):
+    total = base.verify_model(d, root, git, sources=SOURCES, order=ORDER)
+    model_launches(d, stages=False)
+    ev.check(
+        d["previous"] == reference["verified"]
+        and d["calls"] == reference["calls"]
+        and d["cache"] == reference["cache"]
+        and d["traces"] == reference["traces"],
+        "Unexpected first conversion",
+    )
+    return total
+
+
 def compare(d, root, git):
     prior = ev.read(root / "survivor" / "result.json")
     first = base.compare(prior, root, git)
@@ -106,13 +155,7 @@ def compare(d, root, git):
         and d["traces"] == prior["traces"],
         "Different baseline, applied search, or restored model",
     )
-    n = total["calls"]["survivor_cyc3"]
-    ev.check(
-        n % 8 == 0
-        and d["panel_calls"] == {"panel_fit3": n, "panel_rank3": n // 2}
-        and all(type(x) is int for x in d["panel_calls"].values()),
-        "Unexpected number of scale operations",
-    )
+    model_launches(d, stages=True)
     total.update(
         panel_calls=d["panel_calls"],
         search_ns=first["total"]["candidate_ns"],
@@ -132,6 +175,12 @@ if __name__ == "__main__":
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     summary = compare(ev.read(a.folder / "result.json"), a.inputs, a.git)
+    summary["first"] = first_model(
+        ev.read(a.folder / "initial.json"),
+        a.inputs,
+        a.git,
+        ev.read(a.inputs / "survivor" / "result.json"),
+    )
     output = json.dumps(summary, sort_keys=True, allow_nan=False, indent=2) + "\n"
     dst = a.folder / "summary.json"
     if a.write:

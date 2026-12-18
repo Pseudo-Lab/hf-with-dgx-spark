@@ -27,6 +27,26 @@ def panel():
 
 
 class Panel(unittest.TestCase):
+    def test_unsigned_checks(self):
+        data = {
+            "calls": {"survivor_cyc3": 24},
+            "panel_load": {"panel_fit3": 24, "panel_rank3": 4},
+            "panel_prepare": {"panel_fit3": 40, "panel_rank3": 4},
+            "panel_calls": {"panel_fit3": 40, "panel_rank3": 4},
+        }
+        check.model_launches(data, stages=True)
+        for k, value in data.items():
+            for key in value:
+                bad = deepcopy(data)
+                bad[k][key] += 1
+                with self.assertRaises(ValueError):
+                    check.model_launches(bad, stages=True)
+        with self.assertRaises(ValueError):
+            check.model_launches(data, stages=False)
+        check.model_launches(
+            {k: data[k] for k in ("calls", "panel_calls")}, stages=False
+        )
+
     def test_order(self):
         groups = [check.ORDER[i : i + 4] for i in range(0, 16, 4)]
         for seq in groups + list(zip(*groups, strict=True)):
