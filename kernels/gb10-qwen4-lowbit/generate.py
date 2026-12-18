@@ -14,7 +14,7 @@ from transformers import AutoTokenizer
 
 import gb10_memory
 import prefix_session
-from plans import MIXED, PARTIAL, UNIFORM, layout
+from plans import MIXED, PARTIAL, UNIFORM, WIDE, layout
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -36,7 +36,71 @@ def encode(tok, text, thinking=False):
     return ids.contiguous().cuda()
 
 
+TRELLIS_FIT = frozenset(
+    (*WIDE, "signed-fit3", "signed-small", "cyclic-fit3", "ring-fit3")
+)
+
+
+def _trellis_build(api, args, options):
+    """Accelerate only the original W2/W3 loading pass, never decoding."""
+    widths = [b for pair in options["bits"] for b in pair]
+    ple = options["ple_bits"]
+    if not (
+        options.get("trellis") is True
+        and options["group"] == 128
+        and len(widths) == 80
+        and set(widths) <= {2, 3}
+        and ple in (2, 3)
+    ):
+        raise ValueError("Expected 80 trellis projections and group-128 PLE")
+    with (
+        api.rust_viterbi() as paths,
+        api.rust_panel_fit() as panels,
+        api.rust_ple_fit() as tables,
+    ):
+        model = api.load_quantized(args.root, **options)
+    # A device may already be qualified. Each fresh qualification adds
+    # two projections, each with four batches and two unsigned scale fits.
+    signed = options.get("signed_scales", False)
+    mode = "cyc" if options.get("cyclic") else "exp"
+    for bits in set(widths):
+        batches = widths.count(bits) * 32
+        n = paths.get(f"survivor_{mode}{bits}", 0)
+        expected = batches * (8 if signed else 2)
+        if (
+            n not in (expected, expected + 16)
+            or panels.get(f"panel_fit{bits}") != n
+            or panels.get(f"panel_rank{bits}", 0) != batches * (4 if signed else 0)
+        ):
+            raise RuntimeError("Incomplete CUDA Rust expert search or fit")
+    prefix = "trellis2" if ple == 2 else "trellis"
+    # 128 equal shards, five chunks each. Each sign tries two symbol paths.
+    count = 128 * 5
+    positive = tables.get(prefix + "_pos", 0)
+    negative = tables.get(prefix + "_neg", 0)
+    # A new table checks both signs once. W3 also compares against
+    # the old signed fitter, which uses four extra searches.
+    qualification = positive - count
+    if (
+        qualification not in (0, 1)
+        or negative != count * int(signed) + qualification
+        or tables.get(prefix + "_first") != positive + negative
+        or paths.get(f"survivor_ple{ple}", 0)
+        != 2 * (positive + negative) + 4 * qualification * int(ple == 3)
+    ):
+        raise RuntimeError("Incomplete CUDA Rust PLE search or fit")
+    args.trellis_fit_calls = {**paths, **panels, **tables}
+    return model
+
+
 def prepare(api, a):
+    trellis_fit = getattr(a, "rust_trellis_fit", False)
+    if type(trellis_fit) is not bool or (
+        trellis_fit and (a.cached or a.profile not in TRELLIS_FIT)
+    ):
+        raise ValueError(
+            "Use --rust-trellis-fit only when converting a group-128 W2/W3 trellis profile"
+        )
     expert_fit = getattr(a, "rust_expert_fit", False)
     if type(expert_fit) is not bool or (
         expert_fit and (a.cached or a.profile not in ("expert4", "expert35"))
@@ -109,7 +173,11 @@ def prepare(api, a):
         model = api.load_microscale(a.root)
     else:
         options, _ = layout(a.profile, a.records)
-        model = api.load_quantized(a.root, **options)
+        model = (
+            _trellis_build(api, a, options)
+            if trellis_fit
+            else api.load_quantized(a.root, **options)
+        )
     if a.save_cache:
         api.save_cache(model, a.save_cache)
     return model
@@ -1040,6 +1108,12 @@ def main():
         help="Pack MTP proposal Q/O and routed experts at 4 or 8 bits each (requires --rust-draft)",
     )
     parser.add_argument(
+        "--rust-trellis-fit",
+        action="store_true",
+        help="Convert W2/W3 experts and n-grams with CUDA Rust. Profiles: "
+        + ", ".join(sorted(TRELLIS_FIT)),
+    )
+    parser.add_argument(
         "--rust-expert-fit",
         action="store_true",
         help="Build expert4 or expert35 using CUDA Rust for Viterbi search and signed W3 scale fitting",
@@ -1301,6 +1375,10 @@ def main():
         help="Use tuned W3/P4 gates and down projections for single-stream per-expert models",
     )
     args = parser.parse_intermixed_args()
+    if args.rust_trellis_fit and (args.cached or args.profile not in TRELLIS_FIT):
+        parser.error(
+            "Use --rust-trellis-fit to convert one of " + ", ".join(sorted(TRELLIS_FIT))
+        )
     if args.rust_expert_fit and (
         args.cached or args.profile not in ("expert4", "expert35")
     ):
@@ -1719,6 +1797,8 @@ def main():
                     row["rust_embeddings"] = True
                 if args.mtp_thresholds is not None:
                     row["mtp_thresholds"] = args.mtp_thresholds
+                if args.rust_trellis_fit:
+                    row["rust_trellis_fit"] = args.trellis_fit_calls
                 if args.rust_expert_fit:
                     row["rust_expert_fit"] = args.expert_fit_calls
                 if args.rust_mixed_decode:
