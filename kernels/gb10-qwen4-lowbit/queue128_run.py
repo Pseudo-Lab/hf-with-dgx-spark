@@ -1,0 +1,156 @@
+"""Run the same requests as C32 in a single 128-slot wave with streaming checks."""
+
+import argparse
+from contextlib import ExitStack
+from importlib import import_module
+from pathlib import Path
+from unittest.mock import patch
+
+import torch
+from transformers import AutoTokenizer
+
+import dash_run as dash
+import evidence as ev
+import gpuwerk32_run as replay
+import logit_stream
+import packed_queue_check as queue
+import queue128_check as check
+import record as r
+import retrieval_check
+import search_check
+import state_roll_run as state
+import study
+
+
+def capture(api, runner, profile):
+    start = r.clock()
+    launch = api.front._launch
+    functions = import_module(api.__name__ + ".parity")._functions(runner.device)
+    keys = {
+        id(v): k for k, v in functions.items() if k.startswith("w3_") and "_tiles_" in k
+    }
+    grid = []
+
+    def observe(fn, blocks, threads, *tensors, rows=1, control=None):
+        if id(fn) in keys and torch.cuda.is_current_stream_capturing():
+            grid.append([keys[id(fn)], blocks, rows, threads])
+        return launch(fn, blocks, threads, *tensors, rows=rows, control=control)
+
+    policy, paired = check.prior.kernels(profile)
+    config = check.prior.tile.config
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(api.front, "_launch", observe))
+        stack.enter_context(
+            api.front.w3_tile_shapes(config(policy["up"]), config(policy["down"]))
+        )
+        stack.enter_context(api.front.paired_panel(paired))
+        if profile["state"] is not None:
+            p, w = check.prior.state.sweep.PARAMS[profile["state"]]
+            stack.enter_context(runner.attention.rust_batch_state(period=p, warps=w))
+        names = stack.enter_context(api.front.observe(graph_only=True))
+        worker = runner.batch(check.N, **check.PANELS)
+    worker.set_prefill_group(queue.GROUP)
+    plan = worker._state_plan
+    row = {
+        "setup_ns": r.clock() - start,
+        "calls": [
+            k
+            for k in names
+            if k == "compact_tiles"
+            or "panel_i8_" in k
+            or k.startswith(("mixer_", "w3_", "w2_", "p4_"))
+        ],
+        "state": None if plan is None else f"p{plan.period}w{plan.warps}",
+        "delta_grid": {} if plan is None else dict(plan.calls),
+        "extra_bytes": worker.pending_state_bytes,
+        "expert_grid": grid,
+    }
+    check.arm(row, profile)
+    return worker, row
+
+
+def exercise(api, runner, d, ids, gold):
+    workers = {}
+    for tag, profile in d["profiles"].items():
+        workers[tag], d["arms"][tag] = capture(api, runner, profile)
+        print("captured", tag, profile, torch.cuda.max_memory_allocated(), flush=True)
+    for tag, worker in workers.items():
+        with api.front.observe() as events:
+            results, steps = logit_stream.proof(worker, ids, d["limit"])
+        state.clean(worker)
+        row = {
+            "results": results,
+            "schedule": steps,
+            "heads": events.count("shared_prompt_head"),
+            "plans": events.count("prompt_plan"),
+            "stored_logits": 0,
+        }
+        check.proof(row, gold)
+        d["arms"][tag]["proof"] = row
+        print(
+            "streamed", tag, len(results), torch.cuda.max_memory_allocated(), flush=True
+        )
+    for tag in check.ab.ORDER:
+        run = state.timed(workers[tag], ids)
+        check.ab.local.times(run, gold)
+        d["runs"].append({"layout": tag, "waves": [run]})
+        print("timed", tag, run["ns"], flush=True)
+
+
+@torch.inference_mode()
+def run(a):
+    r.setup()
+    a.folder.mkdir(exist_ok=True, parents=True)
+    dest = a.folder / "result.json"
+    pending = dest.with_suffix(".pending")
+    ev.check(not pending.exists() and not dest.exists(), "Choose a new directory")
+    source = check.inputs(a)
+    refs, long, control, profiles, gold = source
+    path = a.private / (check.wide.PROFILE + ".safetensors")
+    ev.check(study.file_hash(path) == refs[3], "Wrong W3 cache")
+    tok = AutoTokenizer.from_pretrained(
+        a.root / "tokenizer-compat", local_files_only=True
+    )
+    work, meta = replay.render(tok, a.suite, cuda=True)
+    study.equal(meta, long["inputs"], "Different inputs")
+    prompts = [x.input_ids for x in work]
+    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    settings = check.ab.local.settings(check.wide.PROFILE)
+    d.update(
+        profiles=profiles,
+        settings=settings,
+        width=check.N,
+        group=queue.GROUP,
+        panels=check.PANELS,
+        limit=512,
+        status=[long["verified"], control["verified"]],
+        cache=refs[3],
+        arms={},
+        runs=[],
+        build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
+    )
+    api, _, att, rms = dash.modules()
+    model = api.load_cache(a.root, path)
+    api.prepare_(model, rust_w3=True)
+    with api.decoder(model, att, rms=rms, **settings) as runner:
+        ev.check(
+            runner.predictor is None and runner.head is None, "Unexpected sampling path"
+        )
+        stamp = r.runner_stamp(runner, tok)
+        study.equal(stamp, refs[1]["traces"], "Serial replay changed")
+        d["traces"] = ev.fingerprint(stamp)
+        exercise(api, runner, d, prompts, gold)
+        d["peak"] = torch.cuda.max_memory_allocated()
+    d["verified"] = ev.fingerprint(d)
+    r.save(pending, d)
+    print(check.audit(d, source, True), flush=True)
+    pending.rename(dest)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    check.options(p)
+    for k in ("root", "private", "suite", "folder"):
+        p.add_argument(k, type=Path)
+    p.set_defaults(git=True)
+    run(p.parse_args())
