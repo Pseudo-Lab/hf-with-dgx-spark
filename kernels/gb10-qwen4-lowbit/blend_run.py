@@ -84,12 +84,15 @@ def select(api, root, private, hashes, *, channels=False):
     return {"rows": rows, "plans": policies, "scale": plan.SCALE, "limit": plan.LIMIT}
 
 
-def convert(api, root, path, layout):
+def convert(api, root, path, layout, *, assemble=None):
     if path.exists() or not path.parent.is_dir():
         raise ValueError("Choose an empty private cache path")
     torch.cuda.reset_peak_memory_stats()
     bits = plan.widths(layout["mask"])
-    model, elapsed = audit.clock(lambda: api.load_microscale(root, bits=bits))
+    if assemble is None:
+        model, elapsed = audit.clock(lambda: api.load_microscale(root, bits=bits))
+    else:
+        model, elapsed = audit.clock(lambda: assemble(api, root, bits))
     data = {
         "convert_s": elapsed,
         "peak": torch.cuda.max_memory_allocated(),

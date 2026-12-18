@@ -55,13 +55,13 @@ def selection(a):
     return [name for name, target in aliases.items() if name == target]
 
 
-def source(a, refs, payload, name):
+def source(a, refs, payload, name, *, sources=SOURCES):
     fresh = name != "channel4"
     folder = a.folder / name if fresh else a.inputs / "channel4/channel4"
     t, c, d = (
         ev.read(folder / (step + ".json")) for step in ("target", "classic", "answers")
     )
-    opts = {"sources": SOURCES if fresh else blend.SOURCES, "git": a.git}
+    opts = {"sources": sources if fresh else blend.SOURCES, "git": a.git}
     blend.target(t, refs, payload, name, **opts)
     wiki = blend.classic(c, refs, payload, t, name, **opts)
     speed = blend.answers(d, refs, payload, t, c, name, **opts)
@@ -82,6 +82,10 @@ def comparisons(series, wiki, *, repeats=paired.REPEATS):
         ("attn-proj", "variance4"),
     )
     expected = {"reference", "attn-proj", "channel4", *PROFILES}
+    return assess(series, wiki, expected, pairs, repeats)
+
+
+def assess(series, wiki, expected, pairs, repeats=paired.REPEATS):
     ev.check(
         set(series) == expected and set(wiki) == expected - {"reference"},
         "Missing response series",
