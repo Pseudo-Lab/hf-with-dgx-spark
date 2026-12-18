@@ -28,6 +28,35 @@ class StateVector(unittest.TestCase):
             with self.assertRaises(ValueError):
                 c.modes(c.ORDER[int(not vector)], good)
 
+    def test_combined(self):
+        order = ("scalar", "tiles", "both", "vector")
+        self.assertEqual(c.COMBINED, order)
+        runs = [
+            {"layout": k, "ns": n, "events": [{"first_ns": 1}]}
+            for k, n in zip(
+                order + order[::-1], (10, 5, 3, 9, 18, 6, 10, 20), strict=True
+            )
+        ]
+        r = c.summary(runs, combined=True)
+        self.assertEqual(r["scalar/tiles"]["pairs"], [2, 2])
+        self.assertAlmostEqual(r["vector/both"]["speedup"], 3)
+        self.assertEqual(r["scalar/vector"]["pairs"], [10 / 9, 10 / 9])
+        self.assertEqual(c.switches("both"), (True, True))
+        with self.assertRaises(ValueError):
+            c.summary(runs[1:], combined=True)
+        with self.assertRaises(ValueError):
+            c.summary(runs)
+        with self.assertRaises(ValueError):
+            c.switches("unknown")
+        good = [["gather_tile_vectors_live", 256, 1, 32, 5]] * 40
+        c.validate_gather(good, True)
+        with self.assertRaises(ValueError):
+            c.validate_gather(good, False)
+        with self.assertRaises(ValueError):
+            c.validate_gather(good[1:], True)
+        with self.assertRaises(ValueError):
+            c.validate_gather([["gather_tile_vectors_live", 256, 1, 32, 3]] * 40, True)
+
     def test_schedule(self):
         runs = [
             {"layout": k, "ns": v, "events": [{"first_ns": 1000000}]}

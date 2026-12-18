@@ -9,7 +9,7 @@ import check_ptx
 
 
 @pytest.mark.parametrize(
-    "fmt", ("w2", "w3", "w3_planar", "w3_roll", "w3_roll_fp32", "p4")
+    "fmt", ("w2", "w3", "w3_planar", "w3_vector", "w3_roll", "w3_roll_fp32", "p4")
 )
 @pytest.mark.parametrize("part", ("up", "down"))
 def test_packed_pointer_abi(fmt, part):

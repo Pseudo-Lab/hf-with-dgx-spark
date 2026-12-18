@@ -133,3 +133,49 @@ def test_vector_policy():
     for state, flag in ((None, True), ("p4w16", True), ("p8w16", 1)):
         with pytest.raises(ValueError):
             generate.prepare_queue32(runner, "both", state, vector_state=flag)
+
+
+def test_vector_presets(monkeypatch):
+    args = parse(
+        monkeypatch,
+        "--profile",
+        "ring-mid",
+        "--w3-queue32",
+        "both",
+        "--batch-state",
+        "p8w16",
+        "--vector-state",
+        "--vector-tiles",
+        "--rust-vocab32",
+    )
+    assert args.vector_state and args.vector_tiles and args.rust_vocab32
+    runner = Mock()
+    generate.prepare_queue32(
+        runner, "both", "p8w16", rust_vocab32=True, vector_tiles=True, vector_state=True
+    )
+    runner.w3_queue32.assert_called_once_with(
+        planar=True,
+        paired=True,
+        state=(8, 16),
+        rust_vocab32=True,
+        vector_state=True,
+        vector_tiles=True,
+    )
+    with pytest.raises(ValueError):
+        generate.prepare_queue32(runner, "both", "p8w16", vector_tiles=1)
+    for flags in [
+        ("--vector-tiles",),
+        ("--vector-state",),
+        ("--profile", "ring-mid", "--w3-queue32", "both", "--vector-state"),
+        (
+            "--profile",
+            "ring-mid",
+            "--w3-queue32",
+            "both",
+            "--batch-state",
+            "p4w16",
+            "--vector-state",
+        ),
+    ]:
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags)

@@ -50,7 +50,7 @@ def verify(api, runner, d, prompts, gold, tag, worker):
         api.front.observe() as calls,
     ):
         traces, schedule = replay.proof(worker, prompts, d["limit"])
-    check.modes(tag, steps)
+    check.modes("vector" if check.switches(tag)[0] else "scalar", steps)
     d["arms"][tag]["steps"] = steps
     model_run.clean(worker)
     proof = {
@@ -64,17 +64,26 @@ def verify(api, runner, d, prompts, gold, tag, worker):
     print("proof", tag, sum(x["tokens"] for x in gold), flush=True)
 
 
-def exercise(api, runner, d, prompts, gold):
+def exercise(api, runner, d, prompts, gold, *, combined=False):
+    order = check.COMBINED if combined else check.ORDER
     workers = {}
-    for tag in check.ORDER:
+    for tag in order:
+        vector, tiles = check.switches(tag)
         workers[tag], row = model_run.capture(
-            api, runner, wide32.settings("p8-wide"), vector=tag == "vector"
+            api,
+            runner,
+            wide32.settings("p8-wide"),
+            vector=vector,
+            tiles=tiles,
+            record_routes=combined,
         )
+        if combined:
+            check.validate_gather(row["gather_grid"], tiles)
         d["arms"][tag] = row
         print("captured", tag, row["delta_grid"], flush=True)
     for tag, worker in workers.items():
         verify(api, runner, d, prompts, gold, tag, worker)
-    for tag in check.TRIALS:
+    for tag in order + order[::-1]:
         worker = workers[tag]
         run = replay.timed(worker, prompts, d["limit"], sync=True)
         model_run.clean(worker)
@@ -126,11 +135,18 @@ def run(a):
         stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, refs[1]["traces"], "Serial replay changed")
         d["traces"] = ev.fingerprint(stamp)
-        exercise(api, runner, d, prompts, long["runs"][0]["serial"][: wide32.N])
+        exercise(
+            api,
+            runner,
+            d,
+            prompts,
+            long["runs"][0]["serial"][: wide32.N],
+            combined=a.combined,
+        )
         d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    print(check.audit(d, source, True), flush=True)
+    print(check.audit(d, source, True, combined=a.combined), flush=True)
     pending.rename(dest)
 
 
@@ -139,5 +155,6 @@ if __name__ == "__main__":
     check.options(p)
     for k in ("root", "private", "suite", "folder"):
         p.add_argument(k, type=Path)
+    p.add_argument("--combined", action="store_true")
     p.set_defaults(git=True)
     run(p.parse_args())
