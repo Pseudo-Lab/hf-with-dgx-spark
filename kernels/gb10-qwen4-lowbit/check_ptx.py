@@ -61,10 +61,14 @@ EXPECTED = {
         "batch_delta16_l8": 9,
         "batch_delta16_v8": 9,
         "batch_delta_restore": 1,
+        "batch_delta16_e8": 9,
+        "batch_delta_restore_e8": 2,
+        "batch_delta_pack_e8": 2,
         "batch_delta16_l16": 9,
         "verify8": 9,
         "verify16": 9,
         "fused_delta_prepare": 13,
+        "prefill_rates": 6,
         "attend_tail": 6,
         "attend_short_tail": 6,
         "attend_sparse_tail": 6,
@@ -83,6 +87,7 @@ EXPECTED = {
         "query_gather2": 7,
         "query_gather4": 7,
         "value_tiles": 8,
+        "group_value": 6,
         **{
             f"{mode}{cap}": nargs
             for mode, nargs in (("prefill", 2), ("merged", 2), ("decode", 3))
@@ -134,6 +139,7 @@ EXPECTED = {
             for kind in ("paired", "mixed")
             for k in (2048, 4096)
         },
+        **{f"panel_i8_mixed_{k}_128": 6 for k in (2048, 4096)},
         **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
         "delta_ab": 4,
         **{f"shared_down_d{d}": 3 for d in (1, 2, 4, 8, 16)},
@@ -264,6 +270,7 @@ EXPECTED = {
         **{f"attn_in_d{d}": 8 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
         **{f"gate_kv_d{d}": 7 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
         "w3_one_up": 9,
+        "w3_one_down": 9,
         "w3_mid_up": 9,
         "w3_mid_down": 9,
         "w3_long_up": 9,
@@ -382,6 +389,7 @@ def signatures(text):
                 ("fix_bf12", 2),
                 ("test_bf12", 3),
                 ("fused_delta_prepare", 12),
+                ("prefill_rates", 5),
                 ("attend_tail", 5),
                 ("attend_short_tail", 5),
                 ("attend_sparse_tail", 5),
@@ -577,6 +585,20 @@ def screen_sass(text, width):
     )
 
 
+def rates_ptx(text):
+    entry = re.search(r"(?ms)^\.visible \.entry prefill_rates\(.*?^}", text)
+    check(entry is not None, "Missing prefill_rates")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    check(
+        body.count("shfl.sync.idx.b32") == 16
+        and body.count("add.rn.f32") == 18
+        and "%ctaid.y" in body
+        and "%nctaid.x" in body
+        and all(k not in body for k in (".local ", ".ftz", "bar.sync", "fma.")),
+        "Unexpected decay scan or arithmetic",
+    )
+
+
 def fused_prepare_ptx(text):
     entry = re.search(r"(?ms)^\.visible \.entry fused_delta_prepare\(.*?^}", text)
     check(entry is not None, "Missing fused_delta_prepare")
@@ -723,6 +745,25 @@ def dual_ptx(text):
             )
 
 
+def vector_tile_loads(text):
+    for family in ("vector", "column"):
+        for side, count in (("up", 3), ("down", 4)):
+            name = f"w3_{family}_tiles_{side}"
+            part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(part is not None, f"Missing {name}")
+            body = re.sub(r"//[^\n]*", "", part.group(0))
+            check(
+                body.count("ld.global.L1::no_allocate.v4.u32")
+                == body.count("ld.global.L1::no_allocate.u64")
+                == count
+                and body.count("mma.sync.aligned")
+                == (80 if family == "column" and side == "down" else 56)
+                and body.count("cp.async.ca.shared") == 1
+                and ".ftz" not in body,
+                f"Unexpected code vector loads or accumulation path in {name}",
+            )
+
+
 def column_tiles_ptx(text):
     # 1/2/4 fragments on up. On down, split 3- and 4-fragment jobs.
     for side, arms, fragments in (("up", 3, 7), ("down", 4, 10)):
@@ -822,8 +863,8 @@ def mixed_panel_ptx(text):
     # pairs in both paths. The 256 pairs of dot products turn into 512
     # single mixed FMAs. Lane order and predicates remain unchanged.
     for k in (2048, 4096):
-        for kind in ("paired", "mixed"):
-            name = f"panel_i8_{kind}_{k}_32"
+        for kind, width in (("paired", 32), ("mixed", 32), ("mixed", 128)):
+            name = f"panel_i8_{kind}_{k}_{width}"
             part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
             check(part is not None, f"Missing {name}")
             body = part.group(0)
@@ -1097,6 +1138,7 @@ def run(names, *, build=False, compile_again=False):
             scan_ptx(ptx.read_text())
             verify_ptx(ptx.read_text())
             fused_prepare_ptx(ptx.read_text())
+            rates_ptx(ptx.read_text())
             prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
@@ -1105,6 +1147,7 @@ def run(names, *, build=False, compile_again=False):
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
+            vector_tile_loads(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())
             table_fit_ptx(ptx.read_text())

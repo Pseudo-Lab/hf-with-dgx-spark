@@ -80,14 +80,19 @@ def project(x, w, width):
     return y
 
 
-def packed(x, module, lengths):
+def packed(x, module, lengths, *, wide=False):
     """Reorder only complete contiguous rows and restore caller order."""
     w = getattr(module, "_gb10_prompt_weight", None)
     if w is None or x.shape != (1, sum(lengths), 4096):
         raise ValueError("A retained projection and a packed prompt are required")
+    if type(wide) is not bool or not 1 <= sum(lengths) <= 2048:
+        raise ValueError("A prefill tile can hold at most 2048 rows")
     groups = {}
     for i, n in enumerate(lengths):
-        groups.setdefault(span(n), []).append(i)
+        # Single-request BF16 GEMMs with 129..512 rows use the same
+        # unsplit reduction as 97..128 in the pinned shape sweep.
+        partition = 4096 if wide and type(n) is int and 129 <= n <= 512 else span(n)
+        groups.setdefault(partition, []).append(i)
     parts = x.split(lengths, dim=1)
     outputs = [None] * len(lengths)
     for width, indices in groups.items():

@@ -77,6 +77,7 @@ def _launch(fn, q, k, v, beta, mq, mk, pair):
         mk,
         pair,
         intra,
+        rows=dims[0],
         control=n,
     )
     return qout, kout, keys.transpose(-1, -2), values.transpose(-1, -2), intra

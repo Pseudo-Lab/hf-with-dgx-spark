@@ -335,7 +335,7 @@ def test_row_norm(monkeypatch):
         generate.prepare_queue32(runner, "base", None, row_norm=1)
 
 
-@pytest.mark.parametrize("mode", ["base", "fused"])
+@pytest.mark.parametrize("mode", ["base", "fused", "grouped", "interleaved"])
 def test_w3_wave(monkeypatch, mode):
     args = parse(monkeypatch, "--profile", "ring-mid", "--w3-batch128", mode)
     assert (
@@ -375,7 +375,11 @@ def test_w3_wave(monkeypatch, mode):
     inputs = [SimpleNamespace(size=lambda d: 41) for i in range(258)]
     rows = list(generate._groups(runner, inputs, args))
     assert [row["request_index"] for row in rows] == list(range(258))
-    runner.w3_batch128.assert_called_once_with(fused=(mode == "fused"))
+    runner.w3_batch128.assert_called_once_with(
+        fused=(mode != "base"),
+        **({"grouped": True} if mode in ("grouped", "interleaved") else {}),
+        **({"interleaved": True} if mode == "interleaved" else {}),
+    )
     runner.batch.assert_called_once_with(2)
     assert rows[-1]["batch_size"] == 2
 
@@ -408,3 +412,194 @@ def test_w3_wave_guards(monkeypatch, capsys):
                 monkeypatch, "--profile", "ring-mid", "--w3-batch128", "fused", *wrong
             )
         assert "Use --w3-batch128" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("width", [8, 16])
+def test_bf16_join(monkeypatch, width):
+    args = parse(monkeypatch, "--bf16-batch128", "--bf16-join", str(width))
+    assert args.prefill_group == args.bf16_join == width
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--bf16-join", str(width))
+    with pytest.raises(SystemExit):
+        parse(
+            monkeypatch,
+            "--bf16-batch128",
+            "--bf16-join",
+            str(width),
+            "--prefill-group",
+            "16" if width == 8 else "8",
+        )
+    with pytest.raises(SystemExit):
+        parse(
+            monkeypatch,
+            "--profile",
+            "ring-mid",
+            "--w3-batch128",
+            "base",
+            "--bf16-join",
+            str(width),
+        )
+    from contextlib import nullcontext
+
+    worker = Mock()
+    runner = SimpleNamespace(
+        batch=lambda *a, **k: worker,
+        attention=SimpleNamespace(rust_batch_state=lambda **k: nullcontext()),
+    )
+    generate.bf16_worker(runner, join=args.bf16_join)
+    worker.set_prefill_group.assert_called_once_with(width, projections="bf16-cut")
+
+
+def test_pack_state_exponents(monkeypatch):
+    runner = Mock()
+    option = "--pack-state-exponents"
+    for settings in (
+        (),
+        ("--vector-state",),
+        ("--batch-state", "p8w16"),
+        ("--vector-state", "--batch-state", "p4w16"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(
+                monkeypatch,
+                "--profile",
+                "ring-mid",
+                "--w3-queue32",
+                "both",
+                option,
+                *settings,
+            )
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--bf16-batch128", option)
+    args = parse(
+        monkeypatch,
+        "--profile",
+        "ring-mid",
+        "--w3-queue32",
+        "both",
+        "--vector-state",
+        "--batch-state",
+        "p8w16",
+        option,
+    )
+    assert args.pack_state_exponents
+    generate.prepare_queue32(
+        runner, "both", "p8w16", vector_state=True, pack_state_exponents=True
+    )
+    runner.w3_queue32.assert_called_once_with(
+        planar=True,
+        paired=True,
+        state=(8, 16),
+        vector_state=True,
+        pack_state_exponents=True,
+    )
+    for v, f in ((False, True), (True, 1), (True, None)):
+        with pytest.raises(ValueError, match="Exponent packing"):
+            generate.prepare_queue32(
+                runner, "both", "p8w16", vector_state=v, pack_state_exponents=f
+            )
+
+
+def test_group_qsa(monkeypatch):
+    for bad in (
+        (),
+        ("--bf16-batch128",),
+        ("--profile", "ring-mid", "--w3-batch128", "base"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *bad, "--group-qsa")
+    args = parse(
+        monkeypatch, "--profile", "ring-mid", "--w3-queue32", "base", "--group-qsa"
+    )
+    assert args.group_qsa
+    runner = Mock()
+    generate.prepare_queue32(runner, "base", None, group_qsa=True)
+    runner.w3_queue32.assert_called_once_with(
+        planar=False, paired=False, state=None, group_qsa=True
+    )
+    with pytest.raises(ValueError, match="boolean"):
+        generate.prepare_queue32(runner, "base", None, group_qsa=1)
+
+
+def test_rust_group_qsa(monkeypatch):
+    for args in (
+        (),
+        ("--profile", "ring-mid", "--w3-queue32", "both"),
+        ("--bf16-batch128",),
+        ("--profile", "ring-mid", "--w3-batch128", "base"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *args, "--rust-group-qsa")
+    args = parse(
+        monkeypatch,
+        "--profile",
+        "ring-mid",
+        "--w3-queue32",
+        "both",
+        "--group-qsa",
+        "--rust-group-qsa",
+    )
+    assert args.group_qsa and args.rust_group_qsa
+    runner = Mock()
+    generate.prepare_queue32(runner, "both", None, group_qsa=True, rust_group_qsa=True)
+    runner.w3_queue32.assert_called_once_with(
+        planar=True, paired=True, state=None, group_qsa=True, rust_group_qsa=True
+    )
+    for g, r in ((False, True), (True, 1), (True, None)):
+        with pytest.raises(ValueError, match="requires grouped QSA"):
+            generate.prepare_queue32(
+                runner, "both", None, group_qsa=g, rust_group_qsa=r
+            )
+
+
+@pytest.mark.parametrize("join", [8, 16])
+def test_w3_join(monkeypatch, join):
+    opt = ("--w3-join", str(join))
+    for bad in ((), ("--bf16-batch128",), ("--profile", "ring-mid")):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *bad, *opt)
+    for name, mode, n in (
+        ("--w3-queue32", "both", 32),
+        ("--w3-batch128", "interleaved", 128),
+    ):
+        base = ("--profile", "ring-mid", name, mode, *opt)
+        args = parse(monkeypatch, *base)
+        assert args.batch_size == n and args.prefill_group == args.w3_join == join
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *base, "--prefill-group", str(24 - join))
+    worker = Mock()
+    assert generate.w3_prefill(worker, None) is worker
+    worker.set_prefill_group.assert_not_called()
+    generate.w3_prefill(worker, join)
+    worker.set_prefill_group.assert_called_once_with(join, projections="cut")
+    for bad in (8.0, False, 1, 32):
+        with pytest.raises(ValueError):
+            generate.w3_prefill(worker, bad)
+
+
+@pytest.mark.parametrize("width", [8, 16])
+def test_w3_chunk(monkeypatch, width):
+    worker = Mock()
+    for path, arg in [("--w3-queue32", "both"), ("--w3-batch128", "interleaved")]:
+        flags = ("--profile", "ring-mid", path, arg, "--w3-chunk")
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags)
+        a = parse(monkeypatch, *flags, "--w3-join", str(width))
+        assert a.w3_chunk is True and a.prefill_group == a.w3_join == width
+    for join, flag in [(None, True), (8, 1), (4, True), (False, True)]:
+        with pytest.raises(ValueError):
+            generate.w3_prefill(worker, join, chunks=flag)
+    worker.set_prefill_group.assert_not_called()
+    generate.w3_prefill(worker, width, chunks=True)
+    worker.set_prefill_group.assert_called_once_with(width, projections="chunk")
+
+
+def test_w3_single_down(monkeypatch):
+    for preset, mode in [("--w3-queue32", "both"), ("--w3-batch128", "interleaved")]:
+        flags = ("--profile", "ring-mid", preset, mode)
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--w3-single-down")
+        opts = (*flags, "--w3-join", "8")
+        assert not parse(monkeypatch, *opts).w3_single_down
+        a = parse(monkeypatch, *opts, "--w3-single-down", "--w3-chunk")
+        assert a.w3_join == 8 and a.w3_single_down and a.w3_chunk

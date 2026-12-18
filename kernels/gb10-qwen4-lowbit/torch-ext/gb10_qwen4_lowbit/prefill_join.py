@@ -1,6 +1,6 @@
 """Keep independent histories while sharing selected BF16 prompt projections.
 
-Private path for the pinned, unpadded W3 text decoder. Only eligible prompt
+Private path for the pinned, unpadded W3 and lossless text decoders. Only eligible prompt
 groups use it. No cached prefix or padded CUDA graph reaches this code.
 """
 
@@ -9,12 +9,16 @@ from importlib import import_module
 import torch
 import torch.nn.functional as F
 
-from . import checks, dense, front, prefill_cut
+from . import checks, dense, front, prefill_chunk, prefill_cut
 
 
-def eligible(lengths):
-    return 2 <= len(lengths) <= 16 and all(
-        type(v) is int and 33 <= v <= 128 for v in lengths
+def eligible(lengths, *, exact=False):
+    limit = 512 if exact else 128
+    return (
+        type(exact) is bool
+        and 2 <= len(lengths) <= 16
+        and all(type(v) is int and 33 <= v <= limit for v in lengths)
+        and sum(lengths) <= 2048
     )
 
 
@@ -32,19 +36,24 @@ def _linear(m, shape, device):
 
 
 class Projections:
-    def __init__(self, runner, *, cuts):
+    def __init__(self, runner, *, cuts, exact=False, chunks=False):
         from transformers.models.qwen4_moe.modeling_qwen4_moe import (
             Qwen4MoeTextGatedDeltaNet,
             apply_mask_to_padding_states,
             causal_conv1d_forward,
         )
 
-        from . import trellis
+        from . import lossless, trellis
+        from .exponent import Exponents
         from .symmetric import Symmetric
 
         layers = runner.text.layers
         if (
             type(cuts) is not bool
+            or type(exact) is not bool
+            or type(chunks) is not bool
+            or (exact and not cuts)
+            or (chunks and (exact or not cuts))
             or runner.head is not None
             or runner.predictor is not None
             or runner.prefill_bytes <= 0
@@ -52,15 +61,19 @@ class Projections:
             or not checks.supported(runner.device)
             or len(layers) != 40
             or any(
-                type(w) is not trellis.Expert
-                or w.bits != 3
-                or not getattr(w, "rust_w3", False)
+                (type(w) is not Exponents)
+                if exact
+                else (
+                    type(w) is not trellis.Expert
+                    or w.bits != 3
+                    or not getattr(w, "rust_w3", False)
+                )
                 for layer in layers
                 for w in (layer.mlp.experts.up, layer.mlp.experts.down)
             )
         ):
             raise ValueError(
-                "Use the pinned W3 text decoder, retained prompt matrices and 2048 positions"
+                "Use matching lossless or W3 experts, retained prompt matrices and 2048 positions"
             )
         active = 0
         for layer in layers:
@@ -70,12 +83,24 @@ class Projections:
                 if not (
                     type(op) is Qwen4MoeTextGatedDeltaNet
                     and not op.training
+                    and (
+                        not chunks
+                        or (
+                            op.activation == "silu"
+                            and op.conv1d.bias is None
+                            and op.conv1d.weight.shape == (8192, 1, 4)
+                            and op.conv1d.kernel_size == (4,)
+                            and op.conv1d.dilation == (1,)
+                            and op.conv1d.groups == 8192
+                        )
+                    )
                     and (op.key_dim, op.value_dim, op.head_k_dim, op.head_v_dim)
                     == (2048, 4096, 128, 128)
                     and all(
                         _linear(m, shape, runner.device)
-                        and type(m.packed) is Symmetric
-                        and m.packed.bits == 8
+                        and type(m.packed)
+                        is (lossless.Verbatim if exact else Symmetric)
+                        and m.packed.bits == (12 if exact else 8)
                         for m, shape in (
                             (op.in_proj_qkv, (8192, 2048)),
                             (op.in_proj_z, (4096, 2048)),
@@ -83,9 +108,7 @@ class Projections:
                         )
                     )
                 ):
-                    raise ValueError(
-                        "Use the three retained signed INT8 DeltaNet projections"
-                    )
+                    raise ValueError("Use three matching retained DeltaNet projections")
             for op in (layer.attn_hyper_connection, layer.mlp_hyper_connection):
                 if (
                     op.training
@@ -100,6 +123,13 @@ class Projections:
         self.conv = causal_conv1d_forward
         self.tables = runner.tables
         self.cuts = cuts
+        self.chunks = chunks
+        self.short = (
+            import_module(runner.attention.__name__ + ".short_prefill")
+            if chunks
+            else None
+        )
+        self.exact = exact
         self.prefill = import_module(runner.attention.__name__ + ".prefill")
         self.gates = import_module(runner.attention.__name__ + ".gates")
 
@@ -115,49 +145,61 @@ class Projections:
         out, weight = self.gates._combine(norm, gate, factors, self.tables)
         return out.split(sizes, dim=1), x, weight
 
-    def linear(self, op, inputs, reqs, sizes):
+    def linear(self, op, inputs, reqs, sizes, layout):
         values = [self.mask(x, r.conv) for x, r in zip(inputs, reqs, strict=True)]
         packed = torch.cat(values, dim=1)
         front._hit("prompt_qkv_z")
-        qkv = op.in_proj_qkv(packed).split(sizes, dim=1)
+        qkv = op.in_proj_qkv(packed)
         z = op.in_proj_z(packed)
         # The two 32-channel projections also depend on row count.
         a = torch.cat([op.in_proj_a(x) for x in values], dim=1)
         b = torch.cat([op.in_proj_b(x) for x in values], dim=1)
         g = -op.A_log.float().exp() * F.softplus(a.float() + op.dt_bias)
         beta = b.sigmoid()
-        outputs = []
-        for r, x, decay, scale in zip(
-            reqs, qkv, g.split(sizes, dim=1), beta.split(sizes, dim=1), strict=True
-        ):
-            if (
-                r.cache.get_recurrent_states_to_keep(op.layer_idx)
-                or r.cache.get_recurrent_state(op.layer_idx, state_idx=0) is not None
+        if layout is not None:
+            front._hit("prompt_chunk")
+            y = prefill_chunk.run(
+                self.short, op, qkv, reqs, sizes, self.tables[0], g, beta, layout
+            )
+        else:
+            outputs = []
+            for r, x, decay, scale in zip(
+                reqs,
+                qkv.split(sizes, dim=1),
+                g.split(sizes, dim=1),
+                beta.split(sizes, dim=1),
+                strict=True,
             ):
-                raise ValueError("Only fresh, independent text prompts")
-            # Convolution and every 64-token state update stay within
-            # one request, even when neighboring requests differ in length.
-            t = self.conv(
-                op.conv1d,
-                x.transpose(1, 2),
-                r.cache,
-                op.layer_idx,
-                activation=op.activation,
-            ).transpose(1, 2)
-            q, k, v = [
-                u.unflatten(-1, (-1, 128)) for u in t.split((2048, 2048, 4096), dim=-1)
-            ]
-            result, state = self.prefill._chunk(q, k, v, decay, scale, None)
-            r.cache.update_recurrent_state(state, op.layer_idx)
-            outputs.append(result)
-        y = torch.cat(outputs, dim=1)
+                if (
+                    r.cache.get_recurrent_states_to_keep(op.layer_idx)
+                    or r.cache.get_recurrent_state(op.layer_idx, state_idx=0)
+                    is not None
+                ):
+                    raise ValueError("Only fresh, independent text prompts")
+                # Convolution and every 64-token state update stay within
+                # one request, even when neighboring requests differ in length.
+                t = self.conv(
+                    op.conv1d,
+                    x.transpose(1, 2),
+                    r.cache,
+                    op.layer_idx,
+                    activation=op.activation,
+                ).transpose(1, 2)
+                q, k, v = [
+                    u.unflatten(-1, (-1, 128))
+                    for u in t.split((2048, 2048, 4096), dim=-1)
+                ]
+                result, state = self.prefill._chunk(q, k, v, decay, scale, None)
+                r.cache.update_recurrent_state(state, op.layer_idx)
+                outputs.append(result)
+            y = torch.cat(outputs, dim=1)
         y = op.norm(y.reshape(-1, 128), z.reshape(-1, 128)).reshape(1, -1, 4096)
         if self.cuts:
             front._hit("prompt_cut")
-            return prefill_cut.packed(y, op.out_proj, sizes)
+            return prefill_cut.packed(y, op.out_proj, sizes, wide=self.exact)
         return [op.out_proj(row) for row in y.split(sizes, dim=1)]
 
-    def attend(self, layer, reqs, sizes):
+    def attend(self, layer, reqs, sizes, layout=None):
         front._hit("prompt_projection")
         if layer.ple is not None:
             for r in reqs:
@@ -166,7 +208,7 @@ class Projections:
             layer.attn_hyper_connection, [r.x for r in reqs], sizes
         )
         if layer.layer_type == "linear_attention":
-            updates = self.linear(layer.linear_attn, xs, reqs, sizes)
+            updates = self.linear(layer.linear_attn, xs, reqs, sizes, layout)
         else:
             updates = [
                 layer.self_attn(

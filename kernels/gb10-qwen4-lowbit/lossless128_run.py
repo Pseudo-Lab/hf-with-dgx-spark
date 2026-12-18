@@ -40,7 +40,7 @@ def before(api, d):
     return mod, ok(cu.cuModuleGetFunction(mod, b"vocab12_d32"))
 
 
-def effective(tag, fn, blocks, threads, old):
+def effective(tag, fn, blocks, threads, old, *, current=check.AFTER):
     # All three kernels cover four output rows per warp. Only the first
     # baseline uses the old launch of 8 warps per block.
     ev.check((blocks, threads) == (320, 64), "Expected full-vocabulary projection")
@@ -49,7 +49,7 @@ def effective(tag, fn, blocks, threads, old):
         if tag == "old8":
             blocks, threads = 80, 256
         return old, blocks, threads, check.BEFORE
-    return fn, blocks, threads, check.AFTER
+    return fn, blocks, threads, current
 
 
 def measure(api, runner, old):
@@ -137,6 +137,9 @@ def capture(api, att, runner, head, period, *, old=None):
     context, functions, run = runner.front
     names = {id(functions[k]): k for k in ("vocab12_d32", "project12_k2048_d16")}
     payload = runner.model.lm_head.packed.low
+    current = hashlib.sha256(
+        Path(api.front.__file__).with_name("device.ptx").read_bytes()
+    ).hexdigest()
     grid = []
     modules = []
 
@@ -147,9 +150,11 @@ def capture(api, att, runner, head, period, *, old=None):
             and torch.cuda.is_current_stream_capturing()
         ):
             name = names[id(fn)]
-            digest = check.AFTER
+            digest = current
             if name == "vocab12_d32":
-                fn, blocks, threads, digest = effective(head, fn, blocks, threads, old)
+                fn, blocks, threads, digest = effective(
+                    head, fn, blocks, threads, old, current=current
+                )
             modules.append(digest)
             grid.append([name, blocks, rows, threads])
         return run(fn, blocks, threads, *args, rows=rows, control=control)
@@ -167,9 +172,12 @@ def capture(api, att, runner, head, period, *, old=None):
             attn_tile=32,
             rust_mixer=True,
             rust_screen=head == "shortlist",
-            rust_vocab32=head == "d32" or head in check.WIDE,
+            rust_vocab32=head == "d32" or head in check.WIDE or head in check.PROMPTS,
         )
-    worker.set_prefill_group(8)
+    if head in check.PROMPTS and head != "plain8":
+        worker.set_prefill_group(check.PROMPTS[head], projections="bf16-cut")
+    else:
+        worker.set_prefill_group(8)
     plan = worker._state_plan
     row = {
         "head": head,
@@ -215,6 +223,18 @@ def run_one(api, att, runner, work, fixed, i, head, period, *, old=None):
         proof = trial.proof(worker, ids, work, fixed)
     clean(worker)
     row.update(step=i, proof=ev.fingerprint(proof), plans=hits.count("prompt_plan"))
+    if head in check.PROMPTS:
+        from importlib import import_module
+
+        group = import_module(api.__name__ + ".prefill_group")
+        row["groups"] = [
+            b - a
+            for a, b in group.spans(
+                [fixed[k]["prompt"] for k in ids], worker.prefill_group
+            )
+        ]
+        row["joined"] = {k: hits.count(k) for k in check.EVENTS}
+        check.admissions(row, [fixed[k] for k in ids])
     print("proved", i, len(proof), row["plans"], flush=True)
     prompts = [work[j].input_ids for j in ids]
     before = runner.head.projected if runner.head else 0
@@ -257,11 +277,12 @@ def run(a):
     tok, work = trial.inputs(a.root, answers, check.original.selected())
     api, _, att, rms = dash.modules()
     d = r.environment(
-        [
-            retrieval_check.source(n)
-            for n in sorted(check.CHANGES if a.mode == "exchange" else check.SOURCES)
-        ]
+        [retrieval_check.source(n) for n in sorted(check.sources(a.mode))]
     )
+    if a.mode == "admit":
+        d["sources"] = {
+            name: d["sources"][Path(name).name] for name in check.sources(a.mode)
+        }
     d.update(
         profile="lossless-plus",
         references=proofs,

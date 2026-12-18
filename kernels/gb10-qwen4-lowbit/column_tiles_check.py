@@ -58,21 +58,21 @@ def distribution(trace):
     return {str(i): span(i, n) for i, n in ((0, 511), (8, 8), (248, 8), (496, 8))}
 
 
-def projection(measures):
+def projection(measures, *, order=ORDER):
     ev.check(set(measures) == set(SIDES), "Expected up and down")
     result = {}
     for side in SIDES:
         z = measures[side]
         ev.check(
-            set(z["outputs"]) == set(ORDER)
+            set(z["outputs"]) == set(order)
             and re.fullmatch("[a-f0-9]{64}", z["expected"])
             and all(v == z["expected"] for v in z["outputs"].values()),
             "Projection changed",
         )
-        times = {k: [] for k in ORDER}
+        times = {k: [] for k in order}
         for idx, trial in enumerate(z["trials"]):
             ev.check(
-                [p[0] for p in trial] == list(ORDER[:: 1 if idx % 2 == 0 else -1]),
+                [p[0] for p in trial] == list(order[:: 1 if idx % 2 == 0 else -1]),
                 "Wrong measurement order",
             )
             for k, ns in trial:

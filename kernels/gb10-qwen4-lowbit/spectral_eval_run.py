@@ -10,12 +10,12 @@ import evidence as ev
 import record as r
 import retrieval_check
 import search_check
-import spectral_eval_check as check
+import spectral_eval_check as spectral
 import study
 
 
 @torch.inference_mode()
-def run(a):
+def run(a, check=spectral, *, assembler=None):
     r.setup()
     refs, weights, _, aliases = check.control(a)
     key = a.profile
@@ -36,7 +36,12 @@ def run(a):
     ]
     opts = {"git": True, "sources": check.SOURCES}
     if a.mode == "target":
-        d.update(blend_run.convert(api, a.root, a.path, weights["plans"][key]))
+        assemble = assembler(a, refs) if assembler else None
+        d.update(
+            blend_run.convert(
+                api, a.root, a.path, weights["plans"][key], assemble=assemble
+            )
+        )
     else:
         t = ev.read(a.folder / "target.json")
         check.blend.target(t, refs, weights, key, **opts)
@@ -59,12 +64,16 @@ def run(a):
     print("verified", key, a.mode, d["verified"], flush=True)
 
 
-if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
+def parse(check=spectral, description=__doc__):
+    p = argparse.ArgumentParser(description=description)
     p.add_argument("root", type=Path)
     p.add_argument("private", type=Path)
     p.add_argument("profile", choices=check.PROFILES)
     p.add_argument("mode", choices=("target", "classic", "answers"))
     check.args(p)
     p.set_defaults(git=True)
-    run(p.parse_args())
+    return p.parse_args()
+
+
+if __name__ == "__main__":
+    run(parse())

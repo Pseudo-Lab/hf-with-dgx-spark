@@ -11,7 +11,7 @@ import torch
 import triton
 import triton.language as tl
 
-from . import bounded, gates, norm
+from . import bounded, gates, grouped, norm
 
 
 @triton.jit
@@ -98,19 +98,33 @@ def _attend(q, k, v, positions):
 class Group:
     """Views of disjoint storage, rebound once before graph capture."""
 
-    def __init__(self, prefixes):
+    rust = False
+
+    def __init__(self, prefixes, *, panel=False, rust=False):
+        if type(rust) is not bool or (rust and panel is not True):
+            raise ValueError("Rust requires a full QSA panel")
         self.width = len(prefixes)
-        if not 2 <= self.width <= 8 or len({id(p) for p in prefixes}) != len(prefixes):
-            raise ValueError("Use two to eight distinct prefixes")
+        if (
+            type(panel) is not bool
+            or not (self.width == 32 if panel else 2 <= self.width <= 8)
+            or len({id(p) for p in prefixes}) != self.width
+        ):
+            raise ValueError(
+                "Use two to eight distinct prefixes or a full 32-row panel"
+            )
         parent = prefixes[0]
         if not all(
             type(p) is bounded.Prefix
+            and not p.striped
             and p.keys.size(2) == bounded.CAPACITY
             and p.keys.device == parent.keys.device
             for p in prefixes
         ):
             raise ValueError("Short, unpadded QSA only")
         self.device = parent.keys.device
+        if rust:
+            grouped.qualify(parent.keys)
+        self.rust = rust
 
         def rebind(field):
             whole = torch.cat([getattr(p, field) for p in prefixes], dim=0)
@@ -123,9 +137,47 @@ class Group:
         self.groups = rebind("groups")
         self.tail = rebind("tail")
 
+    def section(self, span):
+        """A legacy stripe can only see its assigned eight cache rows."""
+        if not (
+            self.width == 32
+            and type(span) is slice
+            and (span.step is None or type(span.step) is int and span.step == 1)
+            and type(span.start) is type(span.stop) is int
+            and span.start in (0, 8, 16, 24)
+            and span.stop == span.start + 8
+        ):
+            raise ValueError("Need one of four disjoint eight-row sections")
+        group = copy(self)
+        group.width = 8
+        for key in ("keys", "values", "groups", "tail"):
+            setattr(group, key, getattr(self, key)[span])
+        return group
+
+    def check(self, prefixes):
+        """Each request must retain the same view used to capture this panel."""
+        if len(prefixes) != self.width:
+            raise RuntimeError("QSA slot count changed")
+        for field in ("keys", "values", "groups", "tail"):
+            base = getattr(self, field)
+            stride = base.stride(0) * base.element_size()
+            start = base.data_ptr()
+            for i, prefix in enumerate(prefixes):
+                item = getattr(prefix, field)
+                if not (
+                    item.shape == (1, *base.shape[1:])
+                    and item.dtype == base.dtype
+                    and item.device == self.device
+                    and item.is_contiguous()
+                    and not item.is_neg()
+                    and item.data_ptr() == start + i * stride
+                    and not prefix.striped
+                ):
+                    raise RuntimeError("QSA slot cache was replaced")
+
     def leading(self, n):
         """A smaller graph may reuse the first n complete cache rows."""
-        if type(n) is not int or not 2 <= n <= self.width:
+        if self.rust or type(n) is not int or not 2 <= n <= self.width:
             raise ValueError("Invalid prefix of the QSA batch")
         group = copy(self)
         group.width = n
@@ -135,6 +187,8 @@ class Group:
 
     def append(self, op, query, kv, index, angles, positions):
         n = self.width
+        if self.rust and n != 32:
+            raise ValueError("Do not replay a section of a Rust QSA panel")
         if not (
             query.shape == (n, 1, 8192)
             and kv.shape == (n, 1024)
@@ -172,6 +226,7 @@ class Group:
             serial=True,
         )
         _keep[(n,)](key, self.groups, positions, c, num_warps=1)
+        attend = grouped.attend if self.rust else _attend
         return gates.attention_output(
-            _attend(q, self.keys, self.values, positions), gate
+            attend(q, self.keys, self.values, positions), gate
         )

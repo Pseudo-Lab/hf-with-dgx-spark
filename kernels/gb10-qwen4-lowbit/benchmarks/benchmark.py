@@ -1,6 +1,7 @@
 """GB10 projections and greedy selection on synthetic Qwen4-shaped inputs."""
 
 import importlib
+from typing import ClassVar
 
 import torch
 import torch.nn.functional as F
@@ -1731,7 +1732,7 @@ class SignedAttention(Benchmark):
     seed = 4317
 
     @torch.inference_mode()
-    def _setup(self, rows, kind, paired, *, mixed=False):
+    def _setup(self, rows, kind, paired, *, mixed=False, interleaved=False):
         import hashlib
 
         self.ops = importlib.import_module(self.kernel.__name__ + ".int8_panel")
@@ -1752,6 +1753,7 @@ class SignedAttention(Benchmark):
         self.binding = self.kernel.front.qualify(self.x.device)
         self.paired = paired
         self.mixed = mixed
+        self.interleaved = interleaved
         self.matrices = []
         self.weights = []
         h = hashlib.sha256()
@@ -1782,23 +1784,36 @@ class SignedAttention(Benchmark):
             "mixed": mixed,
             "input_sha256": h.hexdigest(),
         }
+        if rows == 128:
+            self.params["interleaved"] = interleaved
         key = (
             ("z_" if kind == "joint" else "")
             + "panel_i8_"
             + ("mixed_" if mixed else "paired_" if paired else "")
             + str(k)
-            + "_32"
+            + ("_128" if interleaved else "_32")
         )
         with self.kernel.front.observe() as calls:
             self._run()
-        if calls != [key]:
+        if calls != [key] * (4 if rows == 128 and not interleaved else 1):
             raise RuntimeError(f"Expected only {key}, got {calls}")
         _check_projection(self.out, self._reference())
 
     @torch.inference_mode()
     def _run(self):
         with self.kernel.front.paired_panel(self.paired, mixed=self.mixed):
-            outputs = self.ops.project(self.binding, self.x, *self.matrices)
+            if len(self.x) == 128 and not self.interleaved:
+                # Both benchmarks return one contiguous result per matrix.
+                # Assemble the four 32-row views inside the timed region.
+                panels = [
+                    self.ops.project(self.binding, x, *self.matrices)
+                    for x in self.x.split(32)
+                ]
+                outputs = tuple(torch.cat(rows) for rows in zip(*panels, strict=True))
+            else:
+                outputs = self.ops.project(
+                    self.binding, self.x, *self.matrices, interleaved=self.interleaved
+                )
         self.out = torch.cat(outputs, dim=-1) if len(outputs) == 2 else outputs[0]
 
     @torch.inference_mode()
@@ -1896,3 +1911,293 @@ class SignedAttention(Benchmark):
     verify_output32_paired = _reference
     benchmark_output32_mixed = _run
     verify_output32_mixed = _reference
+
+    def setup_joint128_panels(self):
+        self._setup(128, "joint", True, mixed=True, interleaved=False)
+
+    benchmark_joint128_panels = _run
+    verify_joint128_panels = _reference
+
+    def setup_joint128_interleaved(self):
+        self._setup(128, "joint", True, mixed=True, interleaved=True)
+
+    benchmark_joint128_interleaved = _run
+    verify_joint128_interleaved = _reference
+
+    def setup_query128_panels(self):
+        self._setup(128, "query", True, mixed=True, interleaved=False)
+
+    benchmark_query128_panels = _run
+    verify_query128_panels = _reference
+
+    def setup_query128_interleaved(self):
+        self._setup(128, "query", True, mixed=True, interleaved=True)
+
+    benchmark_query128_interleaved = _run
+    verify_query128_interleaved = _reference
+
+    def setup_output128_panels(self):
+        self._setup(128, "output", True, mixed=True, interleaved=False)
+
+    benchmark_output128_panels = _run
+    verify_output128_panels = _reference
+
+    def setup_output128_interleaved(self):
+        self._setup(128, "output", True, mixed=True, interleaved=True)
+
+    benchmark_output128_interleaved = _run
+    verify_output128_interleaved = _reference
+
+
+class W3TileLoads(Benchmark):
+    """Replay real top-eight IDs with deterministic synthetic weights.
+
+    The bytes are the 32 x 8 unsigned route IDs from layer 17 of the public
+    GPUwerk replay at three zero-based decode steps. No weights or
+    prompts are downloaded. Route sorting and activation layout changes
+    take place before timing. Verification uses the ordinary W3 path and
+    setup checks both against eight independent decoded weights per token.
+    """
+
+    seed = 4657
+    cuda_graph = True
+    bitwise_verification = True
+    _choices: ClassVar[dict[int, str]] = {
+        0: (
+            "23c84d568c27e7c6c8234d56c624e74123c84d568cfbc62723c84d56c68ce727"
+            "23c88c4d4c56cd2723c84d568cc627fb23c84d568c454c2723c8564d8cc6271d"
+            "23c8564d8cf4279123c856f08c4dc691238c56ddfb91c84d238c56ddfb274dda"
+            "23c84d568c27c6e7c8234d56c624e74123c84d568cc6fb2723c84d56c68ce71d"
+            "23c84d568c27e7c6c8234d56c624e74123c84d568cfbc62723c84d56c68ce71d"
+            "23c84d8c4c56cde723c84d568c27c6fb23c84d568c454ccd23c8564d8cc627cd"
+            "23c8564d8c27f4c623c8564d8ce7cd1d238c56ddfb274d91238c56ddfb274d65"
+            "23c84d568c27e7c6c8234d56c624410523c84d568cc6fb2723c84d56c68ce71d"
+        ),
+        248: (
+            "5825bfa43b0e02a6bf7095a42952d6e7a5589f5da4707fb058bf7033367fa442"
+            "e6f128b2e1ef4c16a1fd40420e545810b8a5675a1103c28170a18140d058a893"
+            "8fbf0ddcfc83d5e7ab33529ce7a6bf75bdcf9cfb1d23c82716fbcfd438b464e4"
+            "c3d64842f7b4fbbf7742e4b4d65d172f8bb402fb17d4cf38c3a602bffb520e3b"
+            "02b4abfb8da4e4bf58a6b45d02320e0338fe5da4a10dd4582fd50dddbf139b7f"
+            "e6efb246f128571658b40ed07040818b11b8a558f233819e9881d01790c2ac1c"
+            "45c7177028e6c2f3abd2d5527a337d455f632dfee84aed2e535f4aed2f54e874"
+            "5e7f29e1bf783a77c86b23d2ab33c64d38dd0d545d8f29a033bfd5a59f7f7a70"
+        ),
+        510: (
+            "3360e7f448698327a36826ef5a62e133cfced46ba45dfb362f0d5e6369d5784a"
+            "e645d38446c7f3106a13abb4bfa92f02d3224c115af145185a5881b0982eba40"
+            "82dc1853273c45f1585ebf8f810478955f354bdcbc98da766bcff4d469a4c8ed"
+            "d6e7e1a47f7083d5585d36777fa5bf0dab7978268225d42a9f772ea4d458bfb0"
+            "5e7f7b3a780d2f6f09248daefb024fe4d4cfa4fb6b36feed7f335a6036a45de7"
+            "28e6b2f11646f34c5f2eb0ed4a2d63cc2e135f54f06a4302a14917843f905500"
+            "70af45c4f328c2f1a57fbf5836335e675fed35962780dc052f36d44a7755d79e"
+            "75f066fb9cbdbe60a3786825e160eb7f7fd75d4a586d96549c5202e46d8dc4a4"
+        ),
+    }
+
+    def _schedule(self):
+        return self.kernel.front._gather(self.binding, self.labels, tile=32)
+
+    @staticmethod
+    def _layout(x):
+        return (
+            x.view(torch.int32)
+            .reshape(-1, 4, 4)
+            .transpose(1, 2)
+            .contiguous()
+            .view(torch.bfloat16)
+            .view_as(x)
+        )
+
+    @torch.inference_mode()
+    def _setup(self, part, step, layout):
+        import hashlib
+
+        ops = self.ops = importlib.import_module(self.kernel.__name__ + ".w3")
+        m, k = (1024, 2048) if part == "up" else (2048, 512)
+        rng = torch.Generator(device=self.device).manual_seed(self.seed)
+        self.layout = layout
+        self.w = self.kernel.trellis.Expert(
+            (256, m, k), 3, 128, self.device, cyclic=True
+        )
+        for value in (self.w.low, self.w.high):
+            value.random_(-32768, 32768, generator=rng)
+        self.w.column.uniform_(0.25, 1.75, generator=rng)
+        self.w.scale.uniform_(-0.25, 0.25, generator=rng)
+        self.x = torch.randn(
+            32 if k == 2048 else 256,
+            k,
+            device=self.device,
+            dtype=torch.bfloat16,
+            generator=rng,
+        )
+        self.x[:, 3::47] = -0.0
+        self.packed = self._layout(self.x)
+        codes = bytes.fromhex(self._choices[step])
+        if len(codes) != 256 or any(
+            len(set(codes[i : i + 8])) != 8 for i in range(0, 256, 8)
+        ):
+            raise ValueError("Expected eight distinct experts in each of 32 rows")
+        self.labels = torch.tensor(
+            list(codes), device=self.device, dtype=torch.int64
+        ).view(32, 8)
+        self.binding = self.kernel.front.qualify(self.x.device)
+        if self.binding is None:
+            raise RuntimeError("Missing GB10 binding")
+        self.jobs = self._schedule()
+        # Do not use unpacked data or the measured path as a source of labels.
+        sha = hashlib.sha256(codes)
+        for t in (
+            self.x,
+            self.w.low,
+            self.w.high,
+            self.w.scale,
+            self.w.column,
+            self.w.bias,
+        ):
+            sha.update(t.contiguous().view(torch.uint8).cpu().numpy())
+        self.params = {
+            "projection": part,
+            "step": step,
+            "layer": 17,
+            "layout": layout,
+            "experts": len(set(codes)),
+            "inputs": sha.hexdigest(),
+        }
+        portable = self.w.reference()
+        a = self.x.repeat_interleave(8, 0) if part == "up" else self.x
+        expected = torch.cat(
+            [
+                torch.bmm(portable.index_select(0, ids), xs.unsqueeze(-1)).squeeze(-1)
+                for ids, xs in zip(self.labels, a.split(8), strict=True)
+            ]
+        )
+        del portable
+        ops.transform(self.w)
+        self.cols = ops.ColumnPlan([self.w]) if layout == "column" else None
+        with self.kernel.front.observe() as calls:
+            self._run()
+        if calls != [f"w3_{layout}_tiles_{part}"]:
+            raise RuntimeError("Unexpected W3 load path")
+        _check_projection(self.out, expected)
+        _check_projection(self._reference(), expected)
+
+    @torch.inference_mode()
+    def _apply(self, layout):
+        context = self.ops.checks._CAPTURING
+        mark = context.set(True)
+        try:
+            vectors = layout in ("column", "vector")
+            with (
+                self.kernel.front.w3_routes(layout == "planar"),
+                self.kernel.front._column_tiles(
+                    self.cols if layout == "column" else None
+                ),
+            ):
+                return self.ops.project(
+                    self.packed if vectors else self.x,
+                    self.w,
+                    self.labels,
+                    self.jobs,
+                    vectors=vectors,
+                )
+        finally:
+            context.reset(mark)
+
+    def _run(self):
+        self.out = self._apply(self.layout)
+
+    def _reference(self):
+        return self._apply("ordinary")
+
+    def setup_up0_planar(self):
+        self._setup("up", 0, "planar")
+
+    def setup_up0_vector(self):
+        self._setup("up", 0, "vector")
+
+    def setup_up0_column(self):
+        self._setup("up", 0, "column")
+
+    def setup_up248_planar(self):
+        self._setup("up", 248, "planar")
+
+    def setup_up248_vector(self):
+        self._setup("up", 248, "vector")
+
+    def setup_up248_column(self):
+        self._setup("up", 248, "column")
+
+    def setup_up510_planar(self):
+        self._setup("up", 510, "planar")
+
+    def setup_up510_vector(self):
+        self._setup("up", 510, "vector")
+
+    def setup_up510_column(self):
+        self._setup("up", 510, "column")
+
+    def setup_down0_planar(self):
+        self._setup("down", 0, "planar")
+
+    def setup_down0_vector(self):
+        self._setup("down", 0, "vector")
+
+    def setup_down0_column(self):
+        self._setup("down", 0, "column")
+
+    def setup_down248_planar(self):
+        self._setup("down", 248, "planar")
+
+    def setup_down248_vector(self):
+        self._setup("down", 248, "vector")
+
+    def setup_down248_column(self):
+        self._setup("down", 248, "column")
+
+    def setup_down510_planar(self):
+        self._setup("down", 510, "planar")
+
+    def setup_down510_vector(self):
+        self._setup("down", 510, "vector")
+
+    def setup_down510_column(self):
+        self._setup("down", 510, "column")
+
+    benchmark_up0_planar = _run
+    benchmark_up0_vector = _run
+    benchmark_up0_column = _run
+    benchmark_up248_planar = _run
+    benchmark_up248_vector = _run
+    benchmark_up248_column = _run
+    benchmark_up510_planar = _run
+    benchmark_up510_vector = _run
+    benchmark_up510_column = _run
+    benchmark_down0_planar = _run
+    benchmark_down0_vector = _run
+    benchmark_down0_column = _run
+    benchmark_down248_planar = _run
+    benchmark_down248_vector = _run
+    benchmark_down248_column = _run
+    benchmark_down510_planar = _run
+    benchmark_down510_vector = _run
+    benchmark_down510_column = _run
+
+    verify_up0_planar = _reference
+    verify_up0_vector = _reference
+    verify_up0_column = _reference
+    verify_up248_planar = _reference
+    verify_up248_vector = _reference
+    verify_up248_column = _reference
+    verify_up510_planar = _reference
+    verify_up510_vector = _reference
+    verify_up510_column = _reference
+    verify_down0_planar = _reference
+    verify_down0_vector = _reference
+    verify_down0_column = _reference
+    verify_down248_planar = _reference
+    verify_down248_vector = _reference
+    verify_down248_column = _reference
+    verify_down510_planar = _reference
+    verify_down510_vector = _reference
+    verify_down510_column = _reference

@@ -1,0 +1,70 @@
+"""Private exact two-stage DeltaNet path for a fresh, qualified GB10 group.
+
+The owner submits a fixed number of distinct requests. It validates each
+length before allocating the immutable span table and owns its stream.
+This path never takes a previous state or a partially filled group.
+"""
+
+import torch
+
+from . import chunk_scan, fused, membership
+from .runtime import supported, tensor
+
+
+def rates(g, beta, span, width):
+    rows = span.numel() // 2
+    n = g.size(1)
+    if (
+        type(width) is not int
+        or width not in (64, 128)
+        or rows not in (8, 16)
+        or not rows * (33 if width == 64 else 65) <= n <= rows * width
+        or not supported(g)
+        or not tensor(g, g.device, torch.float32, (1, n, 32))
+        or not tensor(beta, g.device, torch.bfloat16, (1, n, 32))
+        or not tensor(span, g.device, torch.int32, (2 * rows,))
+    ):
+        raise ValueError("Use contiguous independent prompt coefficients on GB10")
+    fns = membership._loaded(g.device)
+    if fns is None:
+        raise ValueError("Missing GB10 CUDA Rust module")
+    cum = g.new_empty((rows, 32, width // 64, 64))
+    scale = beta.new_empty((rows, width, 32))
+    membership._launch(
+        fns["prefill_rates"],
+        width // 16,
+        256,
+        g,
+        beta,
+        span,
+        cum,
+        scale,
+        rows=rows,
+        control=n,
+    )
+    return cum, scale
+
+
+def dispatch(t, cum, beta):
+    rows, width = t.shape[:2]
+    if (
+        rows not in (8, 16)
+        or width not in (64, 128)
+        or not supported(t)
+        or not tensor(t, t.device, torch.bfloat16, (rows, width, 8192))
+        or not tensor(cum, t.device, torch.float32, (rows, 32, width // 64, 64))
+        or not tensor(beta, t.device, torch.bfloat16, (rows, width, 32))
+        or t.data_ptr() % 8
+    ):
+        raise ValueError(
+            "Use 8 or 16 independent short DeltaNet prompts with aligned QKV"
+        )
+    fns = membership._loaded(t.device)
+    if fns is None:
+        raise ValueError("Missing GB10 CUDA Rust module")
+    q, k, v = (
+        raw.unflatten(-1, (-1, 128)) for raw in t.split((2048, 2048, 4096), dim=-1)
+    )
+    planes = fused._compute(fns["fused_delta_prepare"], q, k, v, beta, cum)
+    state = cum.new_zeros((rows, 32, 128, 128))
+    return chunk_scan._run(fns["delta_scan"], *planes, cum[..., -1].exp(), state, width)

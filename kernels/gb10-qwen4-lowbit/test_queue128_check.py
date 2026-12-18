@@ -70,6 +70,77 @@ class LargeQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.arm(v, p | {"vector_tiles": not use})
 
+    def test_grouped_slots(self):
+        for name, profile in q.grouped_profiles().items():
+            grouped = name == q.ab.TUNED
+            n = 32 if grouped else 8
+            row = {
+                "qsa_slots": [
+                    [i, j, n] for i in range(3, 40, 4) for j in range(0, 128, n)
+                ],
+                "value_grid": [["group_value", 4, 32, 2, 64, 6]] * 40
+                if grouped
+                else [],
+            }
+            q.attention(row, grouped)
+            self.assertEqual(
+                q.matrix(profile)[0],
+                {"batch_delta16_e8" if grouped else "batch_delta16_l8": 480},
+            )
+            with self.assertRaises(ValueError):
+                q.attention(row, not grouped)
+            with self.assertRaises(ValueError):
+                q.attention(
+                    dict(row, value_grid=row["value_grid"] + [row["qsa_slots"][0]]),
+                    grouped,
+                )
+            row["qsa_slots"][-1][1] = 0
+            with self.assertRaises(ValueError):
+                q.attention(row, grouped)
+
+    def test_four_panels(self):
+        for key, profile in q.interleaved_profiles().items():
+            shared = key == q.ab.TUNED
+            count = 1 if shared else 4
+            width = 128 if shared else 32
+            calls = [s for s in q.calls(profile) if "panel_i8" in s]
+            self.assertEqual(
+                calls,
+                [
+                    name
+                    for i in range(40)
+                    for _ in range(count)
+                    for name in (
+                        ("" if i % 4 == 3 else "z_") + f"panel_i8_mixed_2048_{width}",
+                        f"panel_i8_mixed_4096_{width}",
+                    )
+                ],
+            )
+            grids = q.panel_launches(shared)
+            self.assertEqual(len(calls), len(grids))
+            for name, (kernel, blocks, rows, threads, n) in zip(
+                calls, grids, strict=True
+            ):
+                self.assertEqual(name.removeprefix("z_"), kernel)
+                m = (
+                    12288
+                    if name.startswith("z_")
+                    else (2048 if "4096_" in name else 8192)
+                )
+                self.assertEqual(
+                    (blocks * threads // 32 * 4, rows, n), (m * (width // 32), 1, 6)
+                )
+            for bad in (
+                grids[:1],
+                grids[::-1],
+                grids[2:] + grids[:2],
+                q.panel_launches(not shared),
+            ):
+                with self.assertRaises(ValueError):
+                    q.arm({"panels": bad}, profile)
+            with self.assertRaises(ValueError):
+                q.arm({"panels": grids}, profile | {"interleaved": int(shared)})
+
     def test_wide_fusion(self):
         for name, profile in q.wave_profiles().items():
             active = name == q.ab.TUNED
@@ -99,6 +170,37 @@ class LargeQueue(unittest.TestCase):
                     q.arm(v | {"group_grid": wrong}, profile)
             with self.assertRaises(ValueError):
                 q.arm(v, profile | {"wave": "unknown"})
+
+    def test_joined(self):
+        import prefill_join_check
+
+        rows = [{"tokens": 512, "output": str(i)} for i in range(128)]
+        profiles = q.joined_profiles()
+        self.assertEqual(q.prompt_group(profiles), {q.ab.BASE: 8, q.ab.TUNED: 16})
+        for name, profile in profiles.items():
+            active = name == q.ab.TUNED
+            n = 8 if active else 16
+            proof = {
+                "results": rows,
+                "schedule": [[j, 0, 511] for j in range(128)],
+                "heads": n,
+                "plans": 40 * n,
+                "stored_logits": 0,
+                "prompts": prefill_join_check.expected("cut16" if active else "base8"),
+            }
+            q.proof(proof, rows, profile)
+            for key, value in proof["prompts"].items():
+                with self.assertRaises(ValueError):
+                    q.proof(
+                        dict(proof, prompts=proof["prompts"] | {key: value + 1}),
+                        rows,
+                        profile,
+                    )
+            with self.assertRaises(ValueError):
+                q.proof(dict(proof, heads=n * 2, plans=n * 80), rows, profile)
+            with self.assertRaises(ValueError):
+                q.arm({}, profile | {"join": 8})
+        self.assertIn("prefill_join_check.py", q.sources(profiles))
 
     def test_coverage(self):
         rows = [{"tokens": 512, "output": str(i)} for i in range(128)]

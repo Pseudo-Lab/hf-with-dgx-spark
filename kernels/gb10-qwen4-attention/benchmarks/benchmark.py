@@ -3,6 +3,7 @@
 import hashlib
 import importlib
 import weakref
+from typing import ClassVar
 
 import torch
 from kernels.benchmark import Benchmark
@@ -624,7 +625,7 @@ class Qwen4BatchDelta(Benchmark):
             raise RuntimeError("Batched DeltaNet bit mismatch")
 
     @torch.inference_mode()
-    def prepare(self, slots, period, *, count=4, vector=False):
+    def prepare(self, slots, period, *, count=4, vector=False, pack_exponents=False):
         self.steps = count
 
         def bf(*shape):
@@ -652,7 +653,9 @@ class Qwen4BatchDelta(Benchmark):
         self.sigmoid = tables.lookup(self.state.device)[1]
         self.direct = module.window._batch_advance
         warps = 16 if period == 8 else 8
-        with module.rust_batch_state(period=period, warps=warps, vector=vector):
+        with module.rust_batch_state(
+            period=period, warps=warps, vector=vector, pack_exponents=pack_exponents
+        ):
             self.plan = module.batch_delta.plan(self.state.device)
         self.stripe = self.plan.bind(self.state)
         self.params = {
@@ -668,6 +671,8 @@ class Qwen4BatchDelta(Benchmark):
         }
         if period == 8:
             self.params["vector"] = vector
+            if pack_exponents:
+                self.params["pack_exponents"] = True
             self.updates = [_Update(self, i) for i in range(count)]
         self.invoke()
         self.compare(self.out, self.reference())
@@ -766,3 +771,418 @@ class Qwen4BatchDelta(Benchmark):
     verify_eight_long = reference
     benchmark_eight_long_vec = invoke
     verify_eight_long_vec = reference
+
+    def setup_pair_tail_bits(self):
+        self.prepare(2, 8, count=19, vector=True, pack_exponents=True)
+
+    benchmark_pair_tail_bits = invoke
+    verify_pair_tail_bits = reference
+
+    def setup_eight_tail_bits(self):
+        self.prepare(8, 8, count=19, vector=True, pack_exponents=True)
+
+    benchmark_eight_tail_bits = invoke
+    verify_eight_tail_bits = reference
+
+    def setup_eight_long_bits(self):
+        self.prepare(8, 8, count=48, vector=True, pack_exponents=True)
+
+    benchmark_eight_long_bits = invoke
+    verify_eight_long_bits = reference
+
+    def setup_five_final_vec(self):
+        self.prepare(5, 8, count=15, vector=True)
+
+    benchmark_five_final_vec = invoke
+    verify_five_final_vec = reference
+
+    def setup_five_final_bits(self):
+        self.prepare(5, 8, count=15, vector=True, pack_exponents=True)
+
+    benchmark_five_final_bits = invoke
+    verify_five_final_bits = reference
+
+    def setup_eight_final_vec(self):
+        self.prepare(8, 8, count=63, vector=True)
+
+    benchmark_eight_final_vec = invoke
+    verify_eight_final_vec = reference
+
+    def setup_eight_final_bits(self):
+        self.prepare(8, 8, count=63, vector=True, pack_exponents=True)
+
+    benchmark_eight_final_bits = invoke
+    verify_eight_final_bits = reference
+
+
+class Qwen4GroupedQSA(Benchmark):
+    """One decode query for each of 32 independent unpadded short sequences.
+
+    Compare the same causal positions on every path. The PyTorch reference
+    explicitly slices and materializes the live KV per row. Its time includes
+    those copies and is not used to estimate the gain over the old kernel.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 664
+
+    @staticmethod
+    def lengths(center):
+        if not center:
+            return (
+                1,
+                2,
+                3,
+                4,
+                5,
+                8,
+                9,
+                16,
+                17,
+                32,
+                33,
+                64,
+                65,
+                127,
+                128,
+                129,
+                130,
+                254,
+                255,
+                256,
+                257,
+                511,
+                512,
+                513,
+                767,
+                1023,
+                1024,
+                1025,
+                1536,
+                1537,
+                2047,
+                2048,
+            )
+        return tuple(center - 63 + (j * 71) % 128 for j in range(32))
+
+    @staticmethod
+    def compare(out, ref):
+        if not (
+            out.dtype == ref.dtype == torch.bfloat16
+            and out.shape == ref.shape == (32, 1, 16, 256)
+            and out.device == ref.device
+            and out.data_ptr() != ref.data_ptr()
+            and torch.equal(out.view(torch.int16), ref.view(torch.int16))
+        ):
+            raise RuntimeError("Grouped QSA bit mismatch")
+
+    @torch.inference_mode()
+    def prepare(self, center, path):
+        generator = torch.Generator(device=self.device).manual_seed(self.seed)
+
+        def data(*shape):
+            return torch.randn(
+                shape, generator=generator, device=self.device, dtype=torch.bfloat16
+            )
+
+        self.n = self.lengths(center)
+        self.positions = torch.tensor(self.n, dtype=torch.long, device=self.device) - 1
+        self.q = data(32, 1, 16, 256)
+        self.k, self.v = data(32, 2, 2048, 256), data(32, 2, 2048, 256)
+        if not center:
+            self.q[0].fill_(-0.0)
+            self.v[1].fill_(-0.0)
+            self.v[6].mul_(2**-125)
+            self.k[8].mul_(13.0)
+            self.q[8].mul_(11.0)
+        future = (
+            torch.arange(2048, device=self.device)[None, None, :, None]
+            > self.positions[:, None, None, None]
+        )
+        self.k.masked_fill_(future, float("nan"))
+        self.v.masked_fill_(future, float("nan"))
+        self.masks = [
+            torch.ones((1, 1, 1, n), device=self.device, dtype=torch.bool)
+            for n in self.n
+        ]
+        self.mode = path
+        self.ops = self.kernel.independent
+        self.ops.grouped.qualify(self.q)
+        self.params = {
+            "slots": 32,
+            "capacity": 2048,
+            "tokens": sum(self.n),
+            "minimum": min(self.n),
+            "maximum": max(self.n),
+            "rows": 8 if path == "parts" else 32,
+            "rust": path == "rust",
+            "output_words": 131072,
+            "input_sha256": Qwen4SparsePrefill.digest(
+                self.q, self.k, self.v, self.positions
+            ),
+        }
+        self.invoke()
+        self.compare(self.out, self.reference())
+        if not torch.isfinite(self.out).all():
+            raise RuntimeError("Future QSA values escaped the mask")
+
+    @torch.inference_mode()
+    def invoke(self):
+        inputs = self.q, self.k, self.v, self.positions
+        if self.mode == "rust":
+            self.out = self.ops.grouped.attend(*inputs)
+        elif self.mode == "group":
+            self.out = self.ops._attend(*inputs)
+        else:
+            self.out = torch.cat(
+                [
+                    self.ops._attend(*(v[i : i + 8] for v in inputs))
+                    for i in range(0, 32, 8)
+                ]
+            )
+
+    @torch.inference_mode()
+    def reference(self):
+        output = []
+        for i, n in enumerate(self.n):
+            y = torch.nn.functional.scaled_dot_product_attention(
+                self.q[i].view(1, 2, 8, 256),
+                self.k[i : i + 1, :, :n].contiguous(),
+                self.v[i : i + 1, :, :n].contiguous(),
+                self.masks[i],
+                scale=0.0625,
+            )
+            output.append(y.reshape(1, 1, 16, 256))
+        return torch.cat(output)
+
+    def setup_early_parts(self):
+        self.prepare(128, "parts")
+
+    benchmark_early_parts = invoke
+    verify_early_parts = reference
+
+    def setup_early_group(self):
+        self.prepare(128, "group")
+
+    benchmark_early_group = invoke
+    verify_early_group = reference
+
+    def setup_early_rust(self):
+        self.prepare(128, "rust")
+
+    benchmark_early_rust = invoke
+    verify_early_rust = reference
+
+    def setup_middle_parts(self):
+        self.prepare(384, "parts")
+
+    benchmark_middle_parts = invoke
+    verify_middle_parts = reference
+
+    def setup_middle_group(self):
+        self.prepare(384, "group")
+
+    benchmark_middle_group = invoke
+    verify_middle_group = reference
+
+    def setup_middle_rust(self):
+        self.prepare(384, "rust")
+
+    benchmark_middle_rust = invoke
+    verify_middle_rust = reference
+
+    def setup_late_parts(self):
+        self.prepare(640, "parts")
+
+    benchmark_late_parts = invoke
+    verify_late_parts = reference
+
+    def setup_late_group(self):
+        self.prepare(640, "group")
+
+    benchmark_late_group = invoke
+    verify_late_group = reference
+
+    def setup_late_rust(self):
+        self.prepare(640, "rust")
+
+    benchmark_late_rust = invoke
+    verify_late_rust = reference
+
+    def setup_deep_parts(self):
+        self.prepare(1600, "parts")
+
+    benchmark_deep_parts = invoke
+    verify_deep_parts = reference
+
+    def setup_deep_group(self):
+        self.prepare(1600, "group")
+
+    benchmark_deep_group = invoke
+    verify_deep_group = reference
+
+    def setup_deep_rust(self):
+        self.prepare(1600, "rust")
+
+    benchmark_deep_rust = invoke
+    verify_deep_rust = reference
+
+    def setup_edges_parts(self):
+        self.prepare(0, "parts")
+
+    benchmark_edges_parts = invoke
+    verify_edges_parts = reference
+
+    def setup_edges_group(self):
+        self.prepare(0, "group")
+
+    benchmark_edges_group = invoke
+    verify_edges_group = reference
+
+    def setup_edges_rust(self):
+        self.prepare(0, "rust")
+
+    benchmark_edges_rust = invoke
+    verify_edges_rust = reference
+
+
+class Qwen4ShortDelta(Benchmark):
+    """One or two 64-token chunks per request, including the final state.
+
+    Start with an already convolved BF16 QKV tensor padded to whole chunks.
+    The raw FP32 decay and BF16 beta arrays have no padding. Both paths
+    append every FP32 state after all valid output rows for CLI verification.
+    """
+
+    seed = 678
+    bitwise_verification = True
+    cuda_graph = True
+    lengths: ClassVar = {
+        "one8": [33, 34, 39, 40, 45, 57, 63, 64],
+        "two8": [65, 66, 95, 96, 97, 108, 120, 128],
+        "one16": [33, 34, 39, 40, 45, 57, 63, 64, 64, 63, 62, 61, 60, 59, 58, 57],
+        "two16": [65, 66, 95, 96, 97, 108, 120, 128, 72, 65, 108, 72, 70, 73, 67, 72],
+    }
+
+    @staticmethod
+    def compare(a, b):
+        if (
+            a.shape != b.shape
+            or a.ndim != 1
+            or a.dtype != torch.float32
+            or b.dtype != a.dtype
+            or a.device != b.device
+            or a.data_ptr() == b.data_ptr()
+            or not torch.equal(a.view(torch.int32), b.view(torch.int32))
+        ):
+            raise RuntimeError("Short DeltaNet output or state bit mismatch")
+
+    @torch.inference_mode()
+    def prepare(self, name):
+        self.prefill = importlib.import_module(self.kernel.__name__ + ".prefill")
+        self.short = importlib.import_module(self.kernel.__name__ + ".short_prefill")
+        self.sizes = tuple(self.lengths[name])
+        rows, n = len(self.sizes), sum(self.sizes)
+        self.width = ((max(self.sizes) + 63) // 64) * 64
+        gen = torch.Generator(device=self.device).manual_seed(self.seed)
+
+        def bf(*shape):
+            return torch.randn(
+                *shape, dtype=torch.bfloat16, device=self.device, generator=gen
+            )
+
+        self.t = bf(rows, self.width, 8192)
+        self.g = (
+            -torch.rand(
+                1, n, 32, device=self.device, generator=gen, dtype=torch.float32
+            )
+            * 0.15
+        )
+        self.beta = bf(1, n, 32).sigmoid()
+        span = []
+        base = 0
+        for i, size in enumerate(self.sizes):
+            span.extend([base, size])
+            self.t[i, size:].zero_()
+            self.t[i, :size:17, :2048].fill_(-0.0)
+            self.t[i, 2:size:13, 2048:4096] *= 2.0**-64
+            # Two half-ULPs expose the wrong cumsum tree in a short row.
+            self.g[0, base : base + size, 0] = 0
+            self.g[0, base, 0] = -1
+            self.g[0, base + 32 : base + min(size, 34), 0] = -(2.0**-24)
+            base += size
+        self.span = torch.tensor(span, device=self.device, dtype=torch.int32)
+        digest = hashlib.sha256()
+        for item in (self.t, self.span, self.g, self.beta):
+            digest.update(item.view(torch.uint8).cpu().numpy())
+        self.params = {
+            "rows": rows,
+            "width": self.width,
+            "tokens": n,
+            "output_words": 4096 * n + rows * 32 * 128 * 128,
+            "input_sha256": digest.hexdigest(),
+        }
+        self.invoke()
+        gold = self.reference()
+        if (
+            gold.numel() != self.params["output_words"]
+            or not torch.isfinite(gold).all()
+        ):
+            raise RuntimeError("Invalid short DeltaNet reference")
+        self.compare(self.out, gold)
+
+    @torch.inference_mode()
+    def invoke(self):
+        cumulative, scale = self.short.rates(self.g, self.beta, self.span, self.width)
+        out, final = self.short.dispatch(self.t, cumulative, scale)
+        parts = [out[i, :n].reshape(-1).float() for i, n in enumerate(self.sizes)]
+        self.out = torch.cat([*parts, final.reshape(-1)])
+
+    @torch.inference_mode()
+    def reference(self):
+        outputs, states = [], []
+        start = 0
+        for i, n in enumerate(self.sizes):
+            t = self.t[i : i + 1, :n]
+            q, k, v = [
+                u.unflatten(-1, (-1, 128)) for u in t.split((2048, 2048, 4096), -1)
+            ]
+            # Each stream alone selects the pinned PyTorch cumsum tree.
+            # Both triangular solves and all state products run separately.
+            y, s = self.prefill._chunk(
+                q,
+                k,
+                v,
+                self.g[:, start : start + n],
+                self.beta[:, start : start + n],
+                None,
+            )
+            outputs.append(y.reshape(-1).float())
+            states.append(s.reshape(-1))
+            start += n
+        return torch.cat([*outputs, *states])
+
+    def setup_one8(self):
+        self.prepare("one8")
+
+    benchmark_one8 = invoke
+    verify_one8 = reference
+
+    def setup_two8(self):
+        self.prepare("two8")
+
+    benchmark_two8 = invoke
+    verify_two8 = reference
+
+    def setup_one16(self):
+        self.prepare("one16")
+
+    benchmark_one16 = invoke
+    verify_one16 = reference
+
+    def setup_two16(self):
+        self.prepare("two16")
+
+    benchmark_two16 = invoke
+    verify_two16 = reference

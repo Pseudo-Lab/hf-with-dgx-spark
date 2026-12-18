@@ -432,3 +432,6 @@ pub unsafe extern "ptx-kernel" fn value_tiles(
         save(dst, a as u32 * 4 + 256, [b[1], b[3], c[1], c[3]]);
     });
 }
+
+#[path = "grouped.rs"]
+mod grouped;

@@ -75,6 +75,9 @@ macro_rules! each {
     };
 }
 
+#[path = "state_bits.rs"]
+mod state_bits;
+
 // One warp per step stages normalized vectors in shared memory.
 #[inline(always)]
 unsafe fn stage(
@@ -313,7 +316,12 @@ pub unsafe extern "ptx-kernel" fn batch_delta_restore(state: *mut f32) {
 // The caller either commits this step or saves its rank-one factors. No
 // program reads another program's in-flight update, including on a commit.
 #[inline(always)]
-unsafe fn independent<const WARPS: u32, const LIMIT: u32, const VECTOR: bool>(
+unsafe fn independent<
+    const WARPS: u32,
+    const LIMIT: u32,
+    const VECTOR: bool,
+    const EXPONENTS: bool,
+>(
     x: *const u16,
     ab: *const u16,
     state: *mut f32,
@@ -334,9 +342,18 @@ unsafe fn independent<const WARPS: u32, const LIMIT: u32, const VECTOR: bool>(
     let band = lane / 8;
     let base = (slot * 32 + h) * 16384;
     let addr = base + band * 128 + col;
+    let header = if EXPONENTS {
+        state_bits::meta_ptr(records, slot * 32 + h, tid)
+    } else {
+        core::ptr::null_mut()
+    };
     let mode = *command;
     let mut tile = if VECTOR && mode & (2 * LIMIT) != 0 {
-        load_groups(state, base, tid)
+        if EXPONENTS {
+            state_bits::decode(state, base, tid, header)
+        } else {
+            load_groups(state, base, tid)
+        }
     } else {
         let mut raw = [0f32; 32];
         each!(j, {
@@ -411,7 +428,11 @@ unsafe fn independent<const WARPS: u32, const LIMIT: u32, const VECTOR: bool>(
             if mode & (2 * LIMIT) == 0 {
                 barrier();
             }
-            save_groups(state, base, tid, tile);
+            if EXPONENTS {
+                state_bits::encode(state, base, tid, header, tile);
+            } else {
+                save_groups(state, base, tid, tile);
+            }
         } else {
             each!(j, {
                 *state.add((addr + j as u32 * 512) as usize) = tile[j];
@@ -429,6 +450,10 @@ unsafe fn independent<const WARPS: u32, const LIMIT: u32, const VECTOR: bool>(
 
 macro_rules! batch {
     ($name:ident,$warps:literal,$limit:literal,$vector:literal) => {
+        batch!($name,$warps,$limit,$vector,false);
+    };
+    ($name:ident,$warps:literal,$limit:literal,$vector:literal,$exponents:literal) => {
+        const _: () = assert!(!$exponents || $vector);
         const _: () = assert!(!$vector || ($warps==16 && $limit==8));
         // One staging warp for the current step, one for each prior key.
         // LIMIT is a power of two <= WARPS. The CTA never crosses heads.
@@ -443,7 +468,7 @@ macro_rules! batch {
             let sm:u32;
             asm!("{{.shared .align 16 .b8 batch_slab[{bytes}];mov.u32 {p},batch_slab;}}",
                 bytes=const 1168+($limit-1)*576,p=out(reg32)sm,options(nostack));
-            independent::<$warps,$limit,$vector>(x,ab,state,out,records,table,keys,sigmoid,command,sm);
+            independent::<$warps,$limit,$vector,$exponents>(x,ab,state,out,records,table,keys,sigmoid,command,sm);
         }
     };
 }
@@ -454,3 +479,4 @@ batch!(batch_delta16_l8, 16, 8, false);
 batch!(batch_delta16_l16, 16, 16, false);
 
 batch!(batch_delta16_v8, 16, 8, true);
+batch!(batch_delta16_e8, 16, 8, true, true);

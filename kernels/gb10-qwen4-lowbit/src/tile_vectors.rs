@@ -17,6 +17,29 @@ use super::{
 };
 use core::arch::{asm, nvptx::*};
 
+// These aligned words are immutable for every in-flight decode. Reuse
+// the existing scale and column loads. Each warp consumes the code bits
+// once while many warps share the same activation and route buffers.
+#[inline(always)]
+unsafe fn codes(
+    low: *const u32,
+    high: *const u32,
+    scale: *const u16,
+    tile: u32,
+    lane: u32,
+    group: u32,
+    stride: u32,
+) -> [Panel<false, false>; 2] {
+    let (x, y, z, w, c): (u32, u32, u32, u32, u64);
+    asm!("ld.global.L1::no_allocate.v4.u32 {{{x},{y},{z},{w}}}, [{p}];",
+        x=out(reg32)x,y=out(reg32)y,z=out(reg32)z,w=out(reg32)w,
+        p=in(reg64)low.add((tile*128 + lane*4) as usize),options(nostack,readonly));
+    asm!("ld.global.L1::no_allocate.u64 {c}, [{p}];",
+        c=out(reg64)c, p=in(reg64)high.cast::<u64>().add((tile*32+lane) as usize),
+        options(nostack,readonly));
+    Panel::unpack([x, y, z, w], c, scale, group, stride)
+}
+
 // The column-first path reads one aligned 16-byte patch in the same
 // order as the activation vectors. Each CTA can retire two down-projection
 // blocks, reusing the 4 KiB table. All lanes agree on the loop count.
@@ -46,7 +69,7 @@ unsafe fn visit<const K: u32, const M: u32, const F: usize, const COLUMN: bool>(
     for i in 0..K / 128 {
         let g = (e * M + row) * (K / 128) + i;
         let tile = (e * M + row) / 16 * (K / 128) + i;
-        let [u, v] = Panel::<false, false>::load(low, high, scale, tile, lane, g, 8 * (K / 128));
+        let [u, v] = codes(low, high, scale, tile, lane, g, 8 * (K / 128));
         let col = e * K / 2 + i * 64 + l;
         if i == 0 && block == _block_idx_x() {
             asm!("cp.async.wait_group 0; bar.sync 0;", options(nostack));

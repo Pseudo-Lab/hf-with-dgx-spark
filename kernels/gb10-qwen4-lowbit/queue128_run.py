@@ -22,6 +22,39 @@ import state_roll_run as state
 import study
 
 
+def capture_qsa(stack, runner, grouped, interleaved=False):
+    """Observe the actual launch and device position view during capture."""
+    cls = runner.attention.independent.Group
+    membership = runner.attention.membership
+    handle = membership._loaded(runner.device)["group_value"]
+    launch = membership._launch
+    step = cls.append
+    lookup = {id(runner.text.layers[i].self_attn): i for i in range(3, 40, 4)}
+    slots = []
+    grid = []
+
+    def observe(panel, op, query, kv, index, angles, positions):
+        if torch.cuda.is_current_stream_capturing():
+            slots.append((lookup[id(op)], positions.data_ptr(), panel.width))
+        return step(panel, op, query, kv, index, angles, positions)
+
+    def record(fn, blocks, threads, *ts, rows=1, planes=1, control=None):
+        if int(fn) == int(handle) and torch.cuda.is_current_stream_capturing():
+            grid.append(["group_value", blocks, rows, planes, threads, len(ts)])
+        return launch(
+            fn, blocks, threads, *ts, rows=rows, planes=planes, control=control
+        )
+
+    stack.enter_context(patch.object(membership, "_launch", record))
+    stack.enter_context(patch.object(cls, "append", observe))
+    worker = runner.w3_batch128(fused=True, grouped=grouped, interleaved=interleaved)
+    addresses = {worker.positions[j:].data_ptr(): j for j in range(128)}
+    return worker, {
+        "value_grid": grid,
+        "qsa_slots": [[i, addresses[p], n] for i, p, n in slots],
+    }
+
+
 def capture(api, runner, profile):
     start = r.clock()
     launch = api.front._launch
@@ -35,6 +68,12 @@ def capture(api, runner, profile):
     context, handles, run = runner.front
     grouped = profile.get("rust_vocab32", False)
     grouped_grids = []
+    panels = []
+    panel_handles = (
+        {id(v): k for k, v in handles.items() if k.startswith("panel_i8_")}
+        if "interleaved" in profile
+        else {}
+    )
     grouped_handles = (
         {
             id(handles[k]): k
@@ -57,6 +96,8 @@ def capture(api, runner, profile):
     )
 
     def routes(fn, blocks, threads, *tensors, rows=1, control=None):
+        if id(fn) in panel_handles and torch.cuda.is_current_stream_capturing():
+            panels.append([panel_handles[id(fn)], blocks, rows, threads, len(tensors)])
         if id(fn) in grouped_handles and torch.cuda.is_current_stream_capturing():
             grouped_grids.append(
                 [grouped_handles[id(fn)], blocks, rows, threads, len(tensors)]
@@ -81,7 +122,14 @@ def capture(api, runner, profile):
                 patch.object(runner, "front", (context, handles, routes))
             )
         names = stack.enter_context(api.front.observe(graph_only=True))
-        if profile.get("wave") is not None:
+        observations = {}
+        if "grouped" in profile:
+            worker, observations = capture_qsa(
+                stack, runner, profile["grouped"], profile.get("interleaved", False)
+            )
+            if "interleaved" in profile:
+                observations["panels"] = panels
+        elif profile.get("wave") is not None:
             worker = runner.w3_batch128(fused=profile["wave"] == "fused")
         else:
             if grouped:
@@ -100,7 +148,18 @@ def capture(api, runner, profile):
                     runner.attention.rust_batch_state(period=p, warps=w)
                 )
             worker = runner.batch(check.N, **check.PANELS, rust_vocab32=grouped)
-    worker.set_prefill_group(queue.GROUP)
+    if profile.get("join"):
+        import generate
+
+        worker = generate.w3_prefill(worker, profile["join"])
+        ev.check(
+            worker._prompt_projections.cuts
+            and not worker._prompt_projections.exact
+            and worker.prefill_group == 16,
+            "Expected the shared W3 prefill",
+        )
+    else:
+        worker.set_prefill_group(queue.GROUP)
     plan = worker._state_plan
     row = {
         "setup_ns": r.clock() - start,
@@ -120,6 +179,7 @@ def capture(api, runner, profile):
         row.update(gather_grid=gather, vocab_grid=head)
     if profile.get("wave"):
         row["group_grid"] = grouped_grids
+    row.update(observations)
     check.arm(row, profile)
     return worker, row
 
@@ -140,7 +200,12 @@ def exercise(api, runner, d, ids, gold):
             "plans": events.count("prompt_plan"),
             "stored_logits": 0,
         }
-        check.proof(row, gold)
+        profile = d["profiles"][tag]
+        if "join" in profile:
+            import prefill_join_check
+
+            row["prompts"] = {k: events.count(k) for k in prefill_join_check.CALLS}
+        check.proof(row, gold, profile)
         d["arms"][tag]["proof"] = row
         print(
             "streamed", tag, len(results), torch.cuda.max_memory_allocated(), flush=True
@@ -169,13 +234,15 @@ def run(a):
     work, meta = replay.render(tok, a.suite, cuda=True)
     study.equal(meta, long["inputs"], "Different inputs")
     prompts = [x.input_ids for x in work]
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment(
+        [retrieval_check.source(n) for n in sorted(check.sources(profiles))]
+    )
     settings = check.ab.local.settings(check.wide.PROFILE)
     d.update(
         profiles=profiles,
         settings=settings,
         width=check.N,
-        group=queue.GROUP,
+        group=check.prompt_group(profiles),
         panels=check.PANELS,
         limit=512,
         status=[long["verified"], control["verified"]],

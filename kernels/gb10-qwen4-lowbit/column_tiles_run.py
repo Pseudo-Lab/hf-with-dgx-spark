@@ -91,7 +91,10 @@ def proof(api, runner, d, prompts, gold, tag, worker, nodes):
     ev.check(d["routes"] == data, "Different expert choices")
 
 
-def projection(api, panels, plans):
+def projection(api, panels, plans, *, selector=None, order=check.ORDER):
+    ev.check(tuple(plans) == order, "Wrong pair of expert kernels")
+    if selector is None:
+        selector = api.front._column_tiles
     expected = torch.stack([p[-1] for p in panels])
     ev.check(
         len(panels) == 40
@@ -113,7 +116,7 @@ def projection(api, panels, plans):
             api.checks.supported(target.device) and not api.checks._CAPTURING.get(),
             "Cannot start an isolated projection graph",
         )
-        with api.front._column_tiles(plan), torch.cuda.graph(graph, stream=stream):
+        with selector(plan), torch.cuda.graph(graph, stream=stream):
             token = api.checks._CAPTURING.set(True)
             try:
                 for (x, w, jobs, book, _), y in zip(
@@ -135,7 +138,7 @@ def projection(api, panels, plans):
     trials = []
     for i in range(16):
         times = []
-        for tag in check.ORDER[:: 1 if i % 2 == 0 else -1]:
+        for tag in order[:: 1 if i % 2 == 0 else -1]:
             target.fill_(float("nan"))
             a.record()
             graphs[tag].replay()

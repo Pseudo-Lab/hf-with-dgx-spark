@@ -835,8 +835,12 @@ class Stream(Decoder):
                 "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
             )
 
-    def w3_batch128(self, *, fused):
-        """Capture a fixed W3 wave. Both profiles use the complete vocabulary."""
+    def w3_batch128(self, *, fused, grouped=False, interleaved=False):
+        """Capture a full-vocabulary W3 wave with optional 32-slot QSA groups."""
+        if type(interleaved) is not bool or (interleaved and grouped is not True):
+            raise ValueError("Interleaved attention requires the grouped wave")
+        if type(grouped) is not bool or (grouped and fused is not True):
+            raise ValueError("The grouped wave requires the fused path")
         if type(fused) is not bool or self.capacity != 2048:
             raise ValueError("Use a boolean fusion switch and 2048 positions")
         self._check_w3()
@@ -845,7 +849,11 @@ class Stream(Decoder):
             front.w3_tile_vectors(True),
             front._column_tiles(None),
             front.paired_panel(True, mixed=fused),
-            self.attention.rust_batch_state(period=8, warps=16),
+            self.attention.rust_batch_state(
+                period=8,
+                warps=16,
+                **({"vector": True, "pack_exponents": True} if grouped else {}),
+            ),
         ):
             worker = self.batch(
                 128,
@@ -856,6 +864,8 @@ class Stream(Decoder):
                 rust_vocab32=True,
                 group_ple=fused,
                 row_norm=fused,
+                **({"group_qsa": True, "rust_group_qsa": True} if grouped else {}),
+                **({"interleaved": True} if interleaved else {}),
             )
         return worker.set_prefill_group(8)
 
@@ -867,11 +877,14 @@ class Stream(Decoder):
         state=None,
         rust_vocab32=False,
         vector_state=False,
+        pack_state_exponents=False,
         vector_tiles=False,
         mixed_panel=False,
         column_fma=False,
         group_ple=False,
         row_norm=False,
+        group_qsa=False,
+        rust_group_qsa=False,
     ):
         """Capture a 32-slot W3 FIFO with eight-request grouped prefill.
 
@@ -879,6 +892,12 @@ class Stream(Decoder):
         write period needs a live command word during graph replay. As in
         batch(), ownership stays with the current decoder and CUDA stream.
         """
+        if type(rust_group_qsa) is not bool or (
+            rust_group_qsa and group_qsa is not True
+        ):
+            raise ValueError("Rust attention requires grouped QSA")
+        if type(group_qsa) is not bool:
+            raise ValueError("Use a boolean grouped QSA switch")
         if type(row_norm) is not bool:
             raise ValueError("Expected a boolean row normalization switch")
         if type(group_ple) is not bool:
@@ -887,6 +906,10 @@ class Stream(Decoder):
             raise ValueError("Column-first FMA requires W3 vector tiles")
         if type(vector_tiles) is not bool:
             raise ValueError("Use a boolean for tiled W3 vectors")
+        if type(pack_state_exponents) is not bool or (
+            pack_state_exponents and vector_state is not True
+        ):
+            raise ValueError("Exponent packing requires vector state")
         if type(vector_state) is not bool:
             raise ValueError("Use a boolean for vector state")
         if type(planar) is not bool or type(paired) is not bool:
@@ -927,6 +950,7 @@ class Stream(Decoder):
                         period=state[0],
                         warps=state[1],
                         **({"vector": True} if vector_state else {}),
+                        **({"pack_exponents": True} if pack_state_exponents else {}),
                     )
                 )
             worker = self.batch(
@@ -938,12 +962,15 @@ class Stream(Decoder):
                 rust_vocab32=rust_vocab32,
                 **({"group_ple": True} if group_ple else {}),
                 **({"row_norm": True} if row_norm else {}),
+                **({"group_qsa": True} if group_qsa else {}),
+                **({"rust_group_qsa": True} if rust_group_qsa else {}),
             )
         worker._column_plan = worker._captured_columns = columns
         plan = worker._state_plan
         if (
             state != (None if plan is None else (plan.period, plan.warps))
             or getattr(plan, "vector", False) is not vector_state
+            or getattr(plan, "pack_exponents", False) is not pack_state_exponents
         ):
             raise RuntimeError("Unexpected surrounding DeltaNet state policy")
         return worker.set_prefill_group(8)
@@ -961,6 +988,9 @@ class Stream(Decoder):
         rust_vocab32=False,
         group_ple=False,
         row_norm=False,
+        group_qsa=False,
+        rust_group_qsa=False,
+        interleaved=False,
     ):
         """Prepare independent single-token requests.
 
@@ -997,4 +1027,11 @@ class Stream(Decoder):
             rust_vocab32=rust_vocab32,
             group_ple=group_ple,
             row_norm=row_norm,
+            **({"interleaved": interleaved} if interleaved is not False else {}),
+            **({"group_qsa": group_qsa} if group_qsa is not False else {}),
+            **(
+                {"rust_group_qsa": rust_group_qsa}
+                if rust_group_qsa is not False
+                else {}
+            ),
         )

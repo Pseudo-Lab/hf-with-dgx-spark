@@ -170,7 +170,9 @@ def _aligned(q, k, keys, values, intra, state):
 
 
 def _run(fn, q, k, keys, values, intra, decay, state, tokens):
-    out = torch.empty((1, tokens, 32, 128), device=q.device, dtype=torch.bfloat16)
+    out = torch.empty(
+        (q.shape[0], tokens, 32, 128), device=q.device, dtype=torch.bfloat16
+    )
     final = torch.empty_like(state)
     membership._launch(
         fn,
@@ -185,6 +187,7 @@ def _run(fn, q, k, keys, values, intra, decay, state, tokens):
         state,
         final,
         out,
+        rows=q.shape[0],
         control=tokens,
     )
     return out, final

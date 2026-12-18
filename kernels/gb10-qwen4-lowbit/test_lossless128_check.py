@@ -90,6 +90,39 @@ class Audit(unittest.TestCase):
             8,
         )
 
+    def test_admissions(self):
+        self.assertEqual(
+            v.order("admit"),
+            (
+                ("plain8", 8),
+                ("join8", 8),
+                ("join16", 8),
+                ("join16", 8),
+                ("join8", 8),
+                ("plain8", 8),
+            ),
+        )
+        fixed = [dict(r, prompt=128) for r in self.fixed]
+        row = dict(
+            self.row,
+            head="join16",
+            plans=320,
+            groups=[16] * 8,
+            proof=v.ev.fingerprint(fixed),
+            joined=dict(zip(v.EVENTS, (320, 240, 240), strict=True)),
+            vocab_ptx=[v.ADMIT] * 4,
+            vocab_grid=v.grid("join16"),
+        )
+        v.trial(row, "join16", 8, 0, fixed)
+        for k, bad in (
+            ("plans", 640),
+            ("groups", [8] * 16),
+            ("vocab_ptx", [v.AFTER] * 4),
+            ("joined", row["joined"] | {"prompt_cut": 230}),
+        ):
+            with self.assertRaises(ValueError):
+                v.trial(dict(row, **{k: bad}), "join16", 8, 0, fixed)
+
     def test_projection(self):
         d = {
             "fixture": v.FIXTURE,

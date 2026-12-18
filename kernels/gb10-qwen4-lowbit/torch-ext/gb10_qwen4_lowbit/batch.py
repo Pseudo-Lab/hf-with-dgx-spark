@@ -18,7 +18,7 @@ from .qkv import Projection, joint, panel_parts, panel_ready
 from .stream import _check
 
 
-def _linear_many(parts, i, layer, ys, projected=None, *, panel=False):
+def _linear_many(parts, i, layer, ys, projected=None, *, panel=False, raw=False):
 
     runner = parts[0].runner
     if projected is not None:
@@ -53,6 +53,8 @@ def _linear_many(parts, i, layer, ys, projected=None, *, panel=False):
         length.add_(1)
         normalized = layer.norm(values.view(-1, 128), gate.view(-1, 128))
         rows.append(normalized.view(x.size(0), 1, 4096))
+    if raw:
+        return rows
     if panel:
         return int8_panel.outputs(runner.front, layer.out_proj, rows)
     return pairs.forward(runner.front, layer.out_proj, rows)
@@ -152,6 +154,12 @@ def _int8_attention(group, i, op, indexed, activations, angles, pair):
     """Two adjacent stripes share 110 INT8 projections, never state."""
     both = slice(pair[0].start, pair[1].stop)
     projected = int8_panel.inputs(group.runner.front, op, activations, indexed)
+    if indexed and getattr(group, "_qsa", None) is not None:
+        owner = group._qsa.select(both)
+        positions = group.positions[8 * both.start : 8 * both.stop]
+        return owner.attend(
+            group, i, op, activations, angles[both], projected, positions
+        )
     if indexed:
         return _indexed_many(
             group.parts[both], i, op, activations, angles[both], projected, panel=True
@@ -197,6 +205,41 @@ def _steps(group, i, layer, values, angles):
             at = end
 
 
+def _interleaved(group, i, op, indexed, ys, angles):
+    # Only stateless matrix products span all four panels. QSA, gate/KV,
+    # convolution and DeltaNet still update exactly 32, 16 or eight rows.
+    binding = group.runner.front
+    device = group.runner.device
+    x = row_norm.coalesce(ys, 2048, device)
+    ops = (op.q_proj,) if indexed else (op.in_proj_qkv, op.in_proj_z)
+    columns = int8_panel.project(binding, x, *ops, interleaved=True)
+    projected = tuple(zip(*(t.split(8) for t in columns), strict=True))
+    if indexed:
+        rows = []
+        for start in range(0, 16, 4):
+            span = slice(start, start + 4)
+            owner = group._qsa.select(span)
+            positions = group.positions[8 * start : 8 * start + 32]
+            rows.append(
+                owner.attend(
+                    group,
+                    i,
+                    op,
+                    ys[span],
+                    angles[span],
+                    projected[span],
+                    positions,
+                    raw=True,
+                )
+            )
+        hidden, out = torch.cat(rows), op.o_proj
+    else:
+        rows = _linear_many(group.parts, i, op, ys, projected, raw=True)
+        hidden, out = row_norm.coalesce(rows, 4096, device), op.out_proj
+    (output,) = int8_panel.project(binding, hidden, out, interleaved=True)
+    return output.split(8)
+
+
 def _mixed_steps(group, i, layer, values, angles, normalized=None):
     """Share the mixer matrices only. Keep attention states in their stripes."""
     runner, parts, stripes = group.runner, group.parts, group.stripes
@@ -219,6 +262,9 @@ def _mixed_steps(group, i, layer, values, angles, normalized=None):
     op = layer.self_attn if indexed else layer.linear_attn
     span = group.attn_tile // 16
     outputs = []
+    if getattr(group, "interleaved", False):
+        outputs = _interleaved(group, i, op, indexed, ys, angles)
+        stripes = ()
     for start in range(0, len(stripes), span):
         pair = stripes[start : start + span]
         if len(pair) == 2 and getattr(group, "int8_tile", False):
@@ -351,7 +397,9 @@ class _Part:
             else {i: updates.bind(state) for i, (_, state, _) in self.states.items()}
         )
         self.indexed = {}
-        if runner.capacity == runner.attention.bounded.CAPACITY:
+        if getattr(group, "_qsa", None) is not None:
+            self.indexed = group._qsa.part(span)
+        elif runner.capacity == runner.attention.bounded.CAPACITY:
             self.indexed = {
                 i: runner.attention.independent.Group(
                     [slot.prefixes[i] for slot in self.slots]
@@ -562,9 +610,14 @@ class Batch:
     rust_vocab32 = False
     _column_plan = _captured_columns = None
     _group_ple = _captured_ple = None
+    _qsa = _captured_qsa = None
     row_norm = False
 
     def _check_columns(self):
+        if self._qsa is not self._captured_qsa:
+            raise RuntimeError("The captured QSA plan changed")
+        if self._qsa is not None:
+            self._qsa.check(self.slots)
         if self._group_ple is not self._captured_ple:
             raise RuntimeError("The captured PLE plan changed")
         if self._group_ple is not None:
@@ -589,9 +642,33 @@ class Batch:
         rust_vocab32=False,
         group_ple=False,
         row_norm=False,
+        group_qsa=False,
+        rust_group_qsa=False,
+        interleaved=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
+        if type(interleaved) is not bool or (
+            interleaved and (width != 128 or rust_group_qsa is not True)
+        ):
+            raise ValueError("Interleaved attention needs 128 slots with Rust QSA")
+        self.interleaved = interleaved
+        if type(rust_group_qsa) is not bool or (
+            rust_group_qsa and group_qsa is not True
+        ):
+            raise ValueError("Rust attention requires grouped QSA")
+        if type(group_qsa) is not bool or (
+            group_qsa
+            and (
+                width not in (32, 128)
+                or rust_mixer is not True
+                or attn_tile != 32
+                or runner.capacity != 2048
+            )
+        ):
+            raise ValueError(
+                "Grouped QSA needs 32 or 128 slots, INT8 attention and Rust mixers"
+            )
         if type(row_norm) is not bool or (
             row_norm and (width % 32 or rust_mixer is not True)
         ):
@@ -685,6 +762,8 @@ class Batch:
 
             if type(runner.text.layers[0].linear_attn.in_proj_qkv.packed) is Symmetric:
                 int8_panel.ready(runner)
+                if self.interleaved:
+                    int8_panel.check_wave(runner)
                 self.int8_tile = True
             else:
                 panel_ready(runner)
@@ -738,6 +817,15 @@ class Batch:
         ]
         delta = getattr(runner.attention, "batch_delta", None)
         self._state_plan = None if delta is None else delta.plan(device)
+        if group_qsa:
+            from .group_qsa import Heads, Wave
+
+            if not self.int8_tile:
+                raise ValueError("Grouped QSA requires INT8 queries and outputs")
+            owner = Heads if width == 32 else Wave
+            self._qsa = self._captured_qsa = owner(
+                runner, self.slots, rust=rust_group_qsa
+            )
         self.parts = tuple(_Part(self, span) for span in groups)
         if group_ple:
             from .group_ple import Rows
@@ -792,6 +880,8 @@ class Batch:
         from . import drain
 
         _available(self.runner)
+        if self._qsa is not None:
+            raise ValueError("Grouped QSA uses fixed 32-row panels")
         if not self._tails:
             self._tails = drain.prepare(self)
         return self
@@ -880,20 +970,31 @@ class Batch:
     def set_prefill_group(self, width=1, *, projections=None):
         """Share routing jobs at admission time.
 
-        For 32-slot W3 batches only, 'join' shares large prefill matrices.
-        'cut' also partitions the output projection by the original K span.
-        Groups containing a prompt outside 33..128 retain the old execution.
-        Changing the option qualifies six dummy prompts, never user input.
+        For 32-slot W3 batches, 'join' shares large prefill matrices.
+        'cut' also partitions the output projection by the original K span
+        and supports 32 or 128 W3 slots.
+        'chunk' adds a grouped convolution and DeltaNet recurrence to
+        'cut' for eight or sixteen W3 prompts of 33..64 or 65..128
+        tokens. Other groups keep the 'cut' behavior.
+        'bf16-cut' applies the latter to lossless batches of 128. Outside
+        33..128 (W3) or 33..512 (lossless), keep ordinary prefill.
+        Changing the option qualifies dummy prompts, never user input.
         """
         if projections is not None and (
             type(projections) is not str
-            or projections not in ("join", "cut")
+            or projections not in ("join", "cut", "bf16-cut", "chunk")
             or width not in (8, 16)
-            or self.width != 32
+            or self.width
+            not in {
+                "join": (32,),
+                "cut": (32, 128),
+                "chunk": (32, 128),
+                "bf16-cut": (128,),
+            }[projections]
             or self._prefill_groups
         ):
             raise ValueError(
-                "Use join or cut with 32 slots, groups of 8 or 16 and no padded graphs"
+                "Use join or cut or chunk with 32 slots, cut or chunk or bf16-cut with 128 slots, groups of 8 or 16 and no padded graphs"
             )
         if type(width) is not int or not 1 <= width <= 16:
             raise ValueError("Use a prefill group of 1..16 requests")
@@ -906,11 +1007,22 @@ class Batch:
         current = self._prompt_projections
         if projections is None:
             current = None
-        elif current is None or current.cuts != (projections == "cut"):
+        elif (
+            current is None
+            or current.cuts != (projections != "join")
+            or current.exact != (projections == "bf16-cut")
+            or getattr(current, "chunks", False) != (projections == "chunk")
+        ):
             from .prefill_join import Projections
 
             with torch.inference_mode():
-                current = Projections(self.runner, cuts=projections == "cut")
+                current = (
+                    Projections(self.runner, cuts=True, exact=True)
+                    if projections == "bf16-cut"
+                    else Projections(self.runner, cuts=True, chunks=True)
+                    if projections == "chunk"
+                    else Projections(self.runner, cuts=projections == "cut")
+                )
                 prefill_group.qualify(self, projections=current)
         self._prompt_projections = current
         self.prefill_group = width

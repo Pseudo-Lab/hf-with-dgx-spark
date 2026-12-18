@@ -546,7 +546,7 @@ def bf16_preset(args):
         or args.cached is not None
         or args.engine == "classic"
         or args.batch_size not in (None, 128)
-        or args.prefill_group not in (None, 8)
+        or args.prefill_group not in (None, getattr(args, "bf16_join", None) or 8)
         or args.capacity not in (None, 2048)
         or args.expert_tile not in (None, 32)
         or args.attn_tile not in (None, 32)
@@ -572,6 +572,7 @@ def bf16_preset(args):
                 args.mixed_panel,
                 getattr(args, "group_ple", False),
                 getattr(args, "row_norm", False),
+                getattr(args, "group_qsa", False),
                 args.rust_vocab32,
                 args.rust_w3,
                 args.rust_paired_experts,
@@ -591,29 +592,31 @@ def bf16_preset(args):
     args.profile = "lossless-plus"
     args.batch_size = 128
     args.capacity = 2048
-    args.prefill_group = 8
+    args.prefill_group = getattr(args, "bf16_join", None) or 8
     args.expert_tile = args.attn_tile = 32
     args.rust_pack = args.rust_qkv = args.rust_attn_proj = args.rust_experts = True
     args.rust_gate_kv = args.retain_prefill = args.rust_mixer = args.rust_delta = True
 
 
-def bf16_worker(runner):
+def bf16_worker(runner, *, join=None):
     """Capture only the measured width. A final partial batch uses the ordinary path."""
     with runner.attention.rust_batch_state(period=8, warps=16):
         group = runner.batch(
             128, expert_tile=32, attn_tile=32, rust_mixer=True, rust_vocab32=True
         )
+    if join is not None:
+        return group.set_prefill_group(join, projections="bf16-cut")
     return group.set_prefill_group(8)
 
 
 def wave_preset(args):
     """Require an explicit cyclic W3 model and a synchronous, full-score batch."""
     if (
-        args.w3_batch128 not in ("base", "fused")
+        args.w3_batch128 not in ("base", "fused", "grouped", "interleaved")
         or not (args.profile == "ring-mid" or args.cached)
         or args.engine == "classic"
         or args.batch_size not in (None, 128)
-        or args.prefill_group not in (None, 8)
+        or args.prefill_group not in (None, getattr(args, "w3_join", None) or 8)
         or args.capacity not in (None, 2048)
         or args.expert_tile not in (None, 32)
         or args.attn_tile not in (None, 32)
@@ -639,6 +642,7 @@ def wave_preset(args):
                 args.mixed_panel,
                 args.group_ple,
                 args.row_norm,
+                getattr(args, "group_qsa", False),
                 args.rust_vocab32,
                 args.rust_paired_experts,
                 args.rust_vector_experts,
@@ -652,7 +656,7 @@ def wave_preset(args):
             "Use --w3-batch128 with --profile ring-mid or its cache, 128 synchronous slots, 2048 positions, and no draft, screen, or separate graph policy"
         )
     args.batch_size = 128
-    args.prefill_group = 8
+    args.prefill_group = getattr(args, "w3_join", None) or 8
     args.capacity = 2048
     args.expert_tile = args.attn_tile = 32
     args.rust_mixer = args.compact_jobs = True
@@ -661,6 +665,36 @@ def wave_preset(args):
 
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
+    join = getattr(args, "w3_join", None)
+    if getattr(args, "w3_single_down", False) and join is None:
+        raise ValueError("Use --w3-single-down with --w3-join")
+    if getattr(args, "w3_chunk", False) and join is None:
+        raise ValueError("Use --w3-chunk only with --w3-join 8 or 16")
+    if join is not None and (
+        type(join) is not int
+        or join not in (8, 16)
+        or (
+            getattr(args, "w3_batch128", None) is None
+            and getattr(args, "w3_queue32", None) is None
+        )
+    ):
+        raise ValueError(
+            "Use --w3-join 8 or 16 only with --w3-queue32 or --w3-batch128"
+        )
+    if getattr(args, "rust_group_qsa", False) and not getattr(args, "group_qsa", False):
+        raise ValueError("Use --rust-group-qsa with --group-qsa")
+    if getattr(args, "pack_state_exponents", False) and (
+        getattr(args, "w3_queue32", None) is None
+        or not getattr(args, "vector_state", False)
+        or getattr(args, "batch_state", None) != "p8w16"
+    ):
+        raise ValueError(
+            "Use --pack-state-exponents with --w3-queue32, --vector-state and --batch-state p8w16"
+        )
+    if getattr(args, "bf16_join", None) is not None and not getattr(
+        args, "bf16_batch128", False
+    ):
+        raise ValueError("Use --bf16-join only with --bf16-batch128")
     if getattr(args, "w3_batch128", None) is not None:
         wave_preset(args)
         return
@@ -668,6 +702,8 @@ def queue_preset(args):
         bf16_preset(args)
         return
     name = args.w3_queue32
+    if getattr(args, "group_qsa", False) and name is None:
+        raise ValueError("Use --group-qsa with --w3-queue32")
     if getattr(args, "row_norm", False) and name is None:
         raise ValueError("Use --row-norm with --w3-queue32")
     if getattr(args, "group_ple", False) and name is None:
@@ -697,7 +733,7 @@ def queue_preset(args):
         or args.engine == "classic"
         or args.batch_size not in (None, 32)
         or args.capacity not in (None, 2048)
-        or args.prefill_group not in (None, 8)
+        or args.prefill_group not in (None, join or 8)
         or args.expert_tile not in (None, 32)
         or args.attn_tile not in (None, 32)
         or args.mtp
@@ -714,11 +750,11 @@ def queue_preset(args):
     ):
         raise ValueError(
             "Use --w3-queue32 with --profile ring-mid or its cache, "
-            "32 slots, prefill group 8, capacity 2048, no draft, screen, tail, lookahead or conflicting tiles"
+            "32 slots, prefill group 8 or --w3-join, capacity 2048, no draft, screen, tail, lookahead or conflicting tiles"
         )
     args.batch_size = args.expert_tile = args.attn_tile = 32
     args.capacity = 2048
-    args.prefill_group = 8
+    args.prefill_group = join or 8
     args.refill = args.skip_idle_experts = args.rust_mixer = True
     args.rust_w3 = args.rust_gate_kv = args.rust_delta = args.retain_prefill = True
 
@@ -730,12 +766,19 @@ def prepare_queue32(
     *,
     rust_vocab32=False,
     vector_state=False,
+    pack_state_exponents=False,
     vector_tiles=False,
     column_fma=False,
     mixed_panel=False,
     group_ple=False,
     row_norm=False,
+    group_qsa=False,
+    rust_group_qsa=False,
 ):
+    if type(rust_group_qsa) is not bool or (rust_group_qsa and group_qsa is not True):
+        raise ValueError("Rust attention requires grouped QSA")
+    if type(group_qsa) is not bool:
+        raise ValueError("Expected a boolean grouped QSA switch")
     if type(row_norm) is not bool:
         raise ValueError("Expected a boolean row normalization switch")
     if type(group_ple) is not bool:
@@ -748,6 +791,10 @@ def prepare_queue32(
         raise ValueError("Column-first FMA requires vector W3 tiles")
     if type(vector_tiles) is not bool:
         raise ValueError("Expected a boolean vector tile switch")
+    if type(pack_state_exponents) is not bool or (
+        pack_state_exponents and vector_state is not True
+    ):
+        raise ValueError("Exponent packing requires vector state")
     if type(vector_state) is not bool or (vector_state and state != "p8w16"):
         raise ValueError("Use a boolean vector setting with p8w16")
     if type(rust_vocab32) is not bool:
@@ -760,11 +807,14 @@ def prepare_queue32(
         state=STATE_POLICIES.get(state),
         **({"rust_vocab32": True} if rust_vocab32 else {}),
         **({"vector_state": True} if vector_state else {}),
+        **({"pack_state_exponents": True} if pack_state_exponents else {}),
         **({"vector_tiles": True} if vector_tiles else {}),
         **({"column_fma": True} if column_fma else {}),
         **({"mixed_panel": True} if mixed_panel else {}),
         **({"group_ple": True} if group_ple else {}),
         **({"row_norm": True} if row_norm else {}),
+        **({"group_qsa": True} if group_qsa else {}),
+        **({"rust_group_qsa": True} if rust_group_qsa else {}),
     )
 
 
@@ -991,24 +1041,55 @@ def queue_records(width, sources, outputs, events, steps, start, end):
         }
 
 
+def w3_prefill(worker, join, *, chunks=False):
+    if type(chunks) is not bool or (chunks and join is None):
+        raise ValueError("Select --w3-join for the short DeltaNet prefill")
+    if join is None:
+        return worker
+    if type(join) is not int or join not in (8, 16):
+        raise ValueError("Expected --w3-join 8 or 16")
+    return worker.set_prefill_group(join, projections="chunk" if chunks else "cut")
+
+
 def _groups(runner, inputs, args):
     def prepare(width):
         if width == 128 and getattr(args, "w3_batch128", None) is not None:
-            return runner.w3_batch128(fused=args.w3_batch128 == "fused")
+            worker = runner.w3_batch128(
+                fused=args.w3_batch128 != "base",
+                **(
+                    {"grouped": True}
+                    if args.w3_batch128 in ("grouped", "interleaved")
+                    else {}
+                ),
+                **({"interleaved": True} if args.w3_batch128 == "interleaved" else {}),
+            )
+            return w3_prefill(
+                worker,
+                getattr(args, "w3_join", None),
+                chunks=getattr(args, "w3_chunk", False),
+            )
         if width == 128 and getattr(args, "bf16_batch128", False):
-            return bf16_worker(runner)
+            return bf16_worker(runner, join=getattr(args, "bf16_join", None))
         if getattr(args, "w3_queue32", None) is not None:
-            return prepare_queue32(
+            worker = prepare_queue32(
                 runner,
                 args.w3_queue32,
                 args.batch_state,
                 rust_vocab32=getattr(args, "rust_vocab32", False),
                 vector_state=getattr(args, "vector_state", False),
+                pack_state_exponents=getattr(args, "pack_state_exponents", False),
                 vector_tiles=getattr(args, "vector_tiles", False),
                 column_fma=getattr(args, "column_fma", False),
                 mixed_panel=getattr(args, "mixed_panel", False),
                 group_ple=getattr(args, "group_ple", False),
                 row_norm=getattr(args, "row_norm", False),
+                group_qsa=getattr(args, "group_qsa", False),
+                rust_group_qsa=getattr(args, "rust_group_qsa", False),
+            )
+            return w3_prefill(
+                worker,
+                getattr(args, "w3_join", None),
+                chunks=getattr(args, "w3_chunk", False),
             )
         options = {}
         if width > 16:
@@ -1142,6 +1223,16 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["rust_screen"] = row["batch_size"] >= 16
             if getattr(args, "prefill_group", 1) > 1:
                 row["prefill_group"] = args.prefill_group
+            if getattr(args, "w3_join", None) is not None:
+                if getattr(args, "w3_single_down", False):
+                    row["w3_single_down_requested"] = (
+                        row["batch_size"] == args.batch_size
+                    )
+                if getattr(args, "w3_chunk", False):
+                    row["w3_chunk_requested"] = row["batch_size"] == args.batch_size
+                row["w3_join"] = (
+                    args.w3_join if row["batch_size"] == args.batch_size else None
+                )
             if getattr(args, "rust_attn_proj", False):
                 row["rust_attn_proj"] = True
             if getattr(args, "rust_paired_experts", False):
@@ -1158,11 +1249,18 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                     else ("triton" if row["batch_size"] > 1 else "single")
                 )
                 row["row_norm"] = row["group_ple"] = row["mixed_panel"] = (
-                    full and args.w3_batch128 == "fused"
+                    full and args.w3_batch128 != "base"
                 )
+                if args.w3_batch128 == "interleaved":
+                    row["interleaved"] = full
+                if args.w3_batch128 in ("grouped", "interleaved"):
+                    row["group_qsa"] = row["rust_group_qsa"] = full
+                    row["vector_state"] = row["pack_state_exponents"] = full
             if getattr(args, "bf16_batch128", False):
                 full = row["batch_size"] == 128
                 row["bf16_batch128"] = full
+                if getattr(args, "bf16_join", None) is not None:
+                    row["bf16_join"] = args.bf16_join if full else None
                 row["rust_vocab32"] = full
                 row["batch_state"] = (
                     "p8w16"
@@ -1176,11 +1274,14 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                     row["rust_vocab32"] = True
                 for mode in (
                     "vector_state",
+                    "pack_state_exponents",
                     "vector_tiles",
                     "column_fma",
                     "mixed_panel",
                     "group_ple",
                     "row_norm",
+                    "group_qsa",
+                    "rust_group_qsa",
                 ):
                     if getattr(args, mode, False):
                         row[mode] = True
@@ -1750,6 +1851,16 @@ def main():
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
     )
     parser.add_argument(
+        "--rust-group-qsa",
+        action="store_true",
+        help="Use CUDA Rust in --group-qsa after a one-time bitwise test.",
+    )
+    parser.add_argument(
+        "--group-qsa",
+        action="store_true",
+        help="Group 32 single-token QSA queries with private 2048-position caches.",
+    )
+    parser.add_argument(
         "--row-norm",
         action="store_true",
         help="Fuse the residual update and following RMSNorm across 32 W3 slots.",
@@ -1775,6 +1886,11 @@ def main():
         help="Use four-warp W3 expert tiles with packed activations in --w3-queue32. Overrides its planar expert selection.",
     )
     parser.add_argument(
+        "--pack-state-exponents",
+        action="store_true",
+        help="Compress eligible FP32 groups losslessly inside --vector-state.",
+    )
+    parser.add_argument(
         "--vector-state",
         action="store_true",
         help="Use the vector state layout in --w3-queue32 with --batch-state p8w16.",
@@ -1791,8 +1907,30 @@ def main():
     )
     parser.add_argument(
         "--w3-batch128",
-        choices=("base", "fused"),
-        help="Capture 128 synchronous cyclic W3 requests. Both variants use the full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. A partial final group uses ordinary decoding.",
+        choices=("base", "fused", "grouped", "interleaved"),
+        help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. Interleaved combines projections across four 32-slot panels. A partial final group uses ordinary decoding.",
+    )
+    parser.add_argument(
+        "--w3-single-down",
+        action="store_true",
+        help="Use CUDA Rust for the W3 down projection of a singleton expert during grouped prefill with --w3-join.",
+    )
+    parser.add_argument(
+        "--w3-chunk",
+        action="store_true",
+        help="With --w3-join, batch independent DeltaNet states for 8 or 16 fresh prompts, all of length 33..64 or all 65..128. Other lengths retain the --w3-join behavior.",
+    )
+    parser.add_argument(
+        "--w3-join",
+        type=int,
+        choices=(8, 16),
+        help="For W3 queue32 or batch128, share fresh prefill projections with a split output reduction. Use 2..16 prompts of 33..128 tokens, otherwise keep ordinary grouped prefill.",
+    )
+    parser.add_argument(
+        "--bf16-join",
+        type=int,
+        choices=(8, 16),
+        help="For --bf16-batch128, share large prefill matrices for groups of up to 8 or 16 fresh 33..512-token prompts. At most 2048 total rows. Partial final batches keep ordinary prefill projections.",
     )
     parser.add_argument(
         "--bf16-batch128",
@@ -2155,6 +2293,7 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
+        api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
         api.prefetch_grams() if args.prefetch_grams else nullcontext() as grams,
         api.fused_residual() if args.fused_residual else nullcontext() as residuals,
