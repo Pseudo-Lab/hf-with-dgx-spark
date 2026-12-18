@@ -358,6 +358,7 @@ CHECKS = (
     (LOWBIT, "expert_effects.py", "--git"),
     (LOWBIT, "expert_map.py", None),
     (LOWBIT, "expert_restore_check.py", "--git", "--integrated"),
+    (LOWBIT, "expert_pages_check.py", "--git"),
 )
 
 
