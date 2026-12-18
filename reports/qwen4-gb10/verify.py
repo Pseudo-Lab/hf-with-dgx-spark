@@ -29,6 +29,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_draft.py", None),
     (BASE.parent / "docs/verify-indices", "check.py", None),
     (BASE.parent / "docs/verify-indices", "test_checks.py", None),
+    (BASE.parent / "docs/verify-shape", "check.py", None),
+    (BASE.parent / "docs/verify-shape", "test_checks.py", None),
     (BASE.parent / "docs/verify-zero", "check.py", "--git"),
     (BASE.parent / "docs/verify-zero", "test_checks.py", None),
     (BASE.parent / "docs", "check_f32x2.py", None),

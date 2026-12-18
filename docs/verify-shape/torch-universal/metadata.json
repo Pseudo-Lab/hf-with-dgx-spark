@@ -1,0 +1,16 @@
+{
+  "name": "verify-shape",
+  "id": "_verify_shape_agnostic_1c0a011",
+  "version": 1,
+  "license": "Apache-2.0",
+  "backend": {
+    "type": "agnostic"
+  },
+  "python-depends": [],
+  "digest": {
+    "algorithm": "sha256",
+    "files": {
+      "__init__.py": "HAoBHA/q5ypTiFRiir/u3kGgTWr0moyz2Xbb5FGsLrc="
+    }
+  }
+}
