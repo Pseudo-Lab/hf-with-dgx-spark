@@ -12,7 +12,16 @@ def test_vocabulary_groups(gb10, same, n, singleton):
     pairs = importlib.import_module(gb10.__name__ + ".pairs")
     data = torch.randn(2, 2560, 2048, device="cuda", dtype=torch.bfloat16)
     data[..., ::31] = -0.0
-    data[:, 3, :] *= 2**9
+    # Keep the extreme channels at the endpoints of the packer's domain.
+    # Exercise rejected inputs separately, before any projection is run.
+    data[:, 3, :].mul_(32).clamp_(-64, 64)
+    data[:, 3, 1] = -64
+    data[:, 3, 2] = 64
+    if n == 32 and not singleton:
+        data[0, 3, 2] = 65
+        with pytest.raises(ValueError, match="at most 64"):
+            gb10.pack(data, 4, group=32, starts=1, steps=2)
+        data[0, 3, 2] = 64
     w = gb10.pack(data, 4, group=32, starts=1, steps=2)
     ref = w.reference().view(-1, 2048)
     x = torch.randn(n, 2048, device=data.device, dtype=data.dtype)
