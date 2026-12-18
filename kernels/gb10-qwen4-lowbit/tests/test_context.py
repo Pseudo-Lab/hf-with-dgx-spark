@@ -220,3 +220,37 @@ def test_schedule():
     assert check.capacity("long") == 32768
     with pytest.raises(ValueError):
         check.capacity("wider")
+
+
+def test_load_policy():
+    assert len({check.storage(p) for p in check.PROFILES}) == 3
+    assert check.storage(check.DENSE) == "rust-lossless-host-grams"
+    with pytest.raises(ValueError):
+        check.storage("unprepared")
+
+
+def test_lossless_table(monkeypatch):
+    import sys
+    from types import SimpleNamespace as NS
+    from unittest.mock import Mock
+
+    import context_run as run
+
+    class Rows:
+        training = False
+
+    monkeypatch.setitem(sys.modules, "_fake_package.mapped_grams", NS(_Rows=Rows))
+    embedding = NS(ngram_embedding=Rows())
+    block = NS(ple=NS(ple_embedding=embedding))
+    network = NS(model=NS(language_model=NS(layers=[None, block])))
+    api = NS(__name__="_fake_package", load_lossless=Mock(return_value=network))
+    assert run.staged_model(api, "unused") is network
+    api.load_lossless.assert_called_once_with(
+        "unused", dense="extended", rust_pack=True, mapped_grams=True
+    )
+    embedding.ngram_embedding.training = True
+    with pytest.raises(ValueError, match="host-staged"):
+        run.staged_model(api, "unused")
+    embedding.ngram_embedding = NS(training=False)
+    with pytest.raises(ValueError, match="host-staged"):
+        run.staged_model(api, "unused")

@@ -31,6 +31,15 @@ PROFILES = (REFERENCE, DENSE, PACKED)
 BANDS = {"short": range(4), "long": range(4, 12)}
 
 
+def storage(profile):
+    ev.check(profile in PROFILES, "Unknown weight policy")
+    return {
+        REFERENCE: "transformers-bf16",
+        DENSE: "rust-lossless-host-grams",
+        PACKED: "channel4-cache",
+    }[profile]
+
+
 def capacity(band):
     ev.check(band in BANDS, "Unknown context range")
     return 2048 if band == "short" else 32768
@@ -188,6 +197,7 @@ def validate(data, a, profile, band, stock, reference):
     batch = not native and band == "short"
     ev.check(
         data["profile"] == profile
+        and data["storage"] == storage(profile)
         and data["band"] == band
         and data["capacity"] == capacity(band)
         and data["cache"] == sha

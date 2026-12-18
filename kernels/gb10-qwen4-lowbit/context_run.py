@@ -20,6 +20,20 @@ import search_check
 import study
 
 
+def staged_model(api, root):
+    """Fetch the BF16 n-gram rows through host copies on the pinned build."""
+    from importlib import import_module
+
+    module = import_module(api.__name__ + ".mapped_grams")
+    model = api.load_lossless(root, dense="extended", rust_pack=True, mapped_grams=True)
+    table = model.model.language_model.layers[1].ple.ple_embedding.ngram_embedding
+    ev.check(
+        type(table) is module._Rows and not table.training,
+        "Expected host-staged BF16 rows",
+    )
+    return model
+
+
 def render(a, tok):
     meta = []
     prompts = {}
@@ -254,6 +268,7 @@ def measure(a):
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     d.update(
         profile=a.profile,
+        storage=check.storage(a.profile),
         band=a.band,
         capacity=check.capacity(a.band),
         cache=sha,
@@ -281,7 +296,7 @@ def measure(a):
         packages = bench.modules()
         api = packages[0]
         if a.profile == check.DENSE:
-            model = api.load_lossless(a.root, dense="extended")
+            model = staged_model(api, a.root)
             api.prepare_(model, rust_experts=True, rust_qkv=True, rust_attn_proj=True)
             control = ref["proof"]
         else:
