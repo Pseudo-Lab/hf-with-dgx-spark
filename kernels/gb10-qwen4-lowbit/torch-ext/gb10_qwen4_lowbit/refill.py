@@ -57,6 +57,7 @@ def run(
     *,
     prefill_ahead=0,
     first_tokens=None,
+    emit_groups=False,
     inspect_final=None,
 ):
     root = group
@@ -131,10 +132,18 @@ def run(
                     {"slot": slot, "start_ns": perf_counter_ns(), "first_step": step}
                 )
 
-            initial = prefill_group.load(
-                group, batch, prompts[next_id : next_id + len(batch)], begin
-            )
-            for j, logits in zip(batch, initial, strict=True):
+            admitted = prompts[next_id : next_id + len(batch)]
+            cuts = {len(batch)}
+            if emit_groups:
+                cuts = {
+                    b
+                    for _, b in prefill_group.spans(
+                        [x.size(1) for x in admitted], group.prefill_group
+                    )
+                }
+            initial = prefill_group.load(group, batch, admitted, begin)
+            start = 0
+            for stop, (j, logits) in enumerate(zip(batch, initial, strict=True), 1):
                 if save:
                     recorded[next_id].append(logits.clone())
                 first = runner._pick(logits, False, None)
@@ -143,11 +152,14 @@ def run(
                 owners[j] = next_id
                 next_id += 1
                 del logits
-            tokens = torch.cat(picks).flatten().tolist()
-            when = _announce(first_tokens, next_id - len(tokens), tokens)
-            for j, t in zip(batch, tokens, strict=True):
-                events[owners[j]]["first_ns"] = when
-                commit(j, t, when)
+                if stop in cuts:
+                    tokens = torch.cat(picks).flatten().tolist()
+                    when = _announce(first_tokens, next_id - len(tokens), tokens)
+                    for slot, t in zip(batch[start:stop], tokens, strict=True):
+                        events[owners[slot]]["first_ns"] = when
+                        commit(slot, t, when)
+                    start = stop
+                    picks.clear()
             free = [j for j, key in enumerate(owners) if key is None]
 
         if all(key is None for key in owners):

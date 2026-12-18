@@ -5,6 +5,7 @@ projections. The per-token top eight never mix across prompts. Split the
 routed result back before adding the shared expert and applying the gate.
 """
 
+from contextvars import ContextVar
 from types import SimpleNamespace
 
 import torch
@@ -12,6 +13,8 @@ import triton
 import triton.language as tl
 
 from . import front
+
+_PADDED = ContextVar("gb10_group_schedule", default=False)
 
 
 def spans(lengths, width):
@@ -37,7 +40,7 @@ def spans(lengths, width):
         yield start, len(lengths)
 
 
-def _request(text, ids):
+def _request(text, ids, cache=None):
     from transformers.cache_utils import DynamicCache
     from transformers.models.qwen4_moe.modeling_qwen4_moe import (
         create_compression_mask,
@@ -48,15 +51,17 @@ def _request(text, ids):
     # DynamicCache belongs to a request, never to the packed matrix.
     x = text.embed_tokens(ids)
     config = text.config
-    cache = DynamicCache(config=config)
+    fixed = cache is not None
+    if not fixed:
+        cache = DynamicCache(config=config)
     masks = {
         "config": config,
         "inputs_embeds": x,
-        "attention_mask": torch.ones_like(ids),
+        "attention_mask": None if fixed else torch.ones_like(ids),
         "cache": cache,
     }
     indexed = create_compression_mask(**masks)
-    conv = create_recurrent_attention_mask(**masks)
+    conv = None if fixed else create_recurrent_attention_mask(**masks)
     ple = ids
     if conv is not None:
         eos = config.eos_token_id
@@ -165,6 +170,35 @@ def _lists(
             tl.store(base + i, word | (i << 8), mask=i < length)
 
 
+def _job_bounds(lengths):
+    """Six static limits for padded per-prompt queues. One job per row at worst."""
+    if not (
+        type(lengths) is tuple
+        and 2 <= len(lengths) <= 16
+        and all(type(n) is int and n >= 13 for n in lengths)
+        and sum(lengths) <= 2048
+    ):
+        raise ValueError(
+            "Use 2..16 unpadded prompts with 13..2048 tokens each, at most 2048 total"
+        )
+    n = 8 * sum(lengths)
+    # Each prompt can keep a distinct singleton per expert. Only the
+    # pooled table can have counts in 2..16. Private medium up groups
+    # start at 17, 33 and 65 for one, two and three tiles respectively.
+    # Private medium down uses exactly one tile for 17..32. Both long
+    # paths include pooled groups of 17..80, hence the 17 denominator.
+    return (
+        sum(min(256, 8 * k) for k in lengths),
+        min(256, n // 2),
+        n // 16,
+        n // 17,
+        n // 17,
+        n // 17,
+        n,
+        n,
+    )
+
+
 def schedule(ids, lengths, *, cluster=True):
     if type(cluster) is not bool:
         raise ValueError("Expected a boolean prefill order")
@@ -174,12 +208,25 @@ def schedule(ids, lengths, *, cluster=True):
     offsets = counts.cumsum(0, dtype=torch.int32)
     # At most 16 * 256 private singletons, 256 pooled short jobs, and
     # at most 16,384/16 jobs in any other list. Each run <= 2,048.
-    jobs = counts.new_empty((6, 4096))
+    padded = _PADDED.get()
+    pending = front._PENDING.get()
+    if padded and (pending is None or not cluster):
+        raise RuntimeError("Use a private ordered prefill for the padded schedule")
+    jobs = counts.new_full((6, 4096), -1) if padded else counts.new_empty((6, 4096))
     sizes = counts.new_empty(6)
     n = counts.numel()
     _lists[(6,)](
         counts, jobs, sizes, n, triton.next_power_of_2(n), cluster, num_warps=8
     )
+    if padded:
+        limits = _job_bounds(lengths)
+        # Queue consumers ignore all -1 sentinels. Any invalid ID or
+        # incorrect extent poisons the deferred record for this layer.
+        bound = limits[6]
+        extent = torch.where(valid & (offsets[-1] == bound), offsets[-1], -1)
+        pending.append(torch.cat((sizes, extent.view(1), counts.amax().view(1))))
+        front._hit("packed_device_jobs")
+        return indices, (offsets, jobs.unbind(), limits, 32, 64)
     info = torch.cat(
         (sizes, offsets[-1:], counts.amax().view(1), valid.int().view(1))
     ).tolist()
@@ -249,7 +296,7 @@ def _heads(runner, rows, *, share=True):
     return scores.split(1)
 
 
-def packed(runner, prompts):
+def packed(runner, prompts, *, caches=None, deferred=None):
     """Private, already validated GB10 text path, at most 2,048 rows in all."""
     if not (
         2 <= len(prompts) <= 16
@@ -257,8 +304,15 @@ def packed(runner, prompts):
         and sum(x.size(1) for x in prompts) <= 2048
     ):
         raise ValueError("Expected a bounded group of ordinary unpadded prompts")
-    with front.active(runner.front, prompts[0]):
-        requests = [_request(runner.text, x) for x in prompts]
+    if caches is not None and not _PADDED.get():
+        raise ValueError("Only a private captured group owns preallocated caches")
+    if caches is None:
+        caches = [None] * len(prompts)
+    with front.active(runner.front, prompts[0], deferred=deferred):
+        requests = [
+            _request(runner.text, x, cache)
+            for x, cache in zip(prompts, caches, strict=True)
+        ]
         for layer in runner.text.layers:
             inputs = [_attend(layer, req) for req in requests]
             for req, output in zip(requests, _experts(layer.mlp, inputs), strict=True):
@@ -306,7 +360,12 @@ def load(group, slots, prompts, begin=None):
         if b == a + 1:
             rows = [runner._prefill(prompts[a])]
         else:
-            rows = packed(runner, prompts[a:b])
+            plan = getattr(group, "_prefill_groups", {}).get(tuple(lengths[a:b]))
+            rows = (
+                packed(runner, prompts[a:b])
+                if plan is None
+                else plan.replay(prompts[a:b])
+            )
         for i, item in enumerate(rows, start=a):
             group.slots[slots[i]]._load(item.cache, lengths[i])
             yield item.logits

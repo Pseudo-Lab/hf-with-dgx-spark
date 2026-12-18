@@ -439,3 +439,50 @@ def test_slot_before_release(kernel, monkeypatch):
     ids, _ = worker.generate_queue(prompts, 3, output_logits=True, inspect_final=save)
     assert seen == {j: (j + 2, j + 2 + len(row) - 1) for j, row in enumerate(ids)}
     assert ids == [seqs[k][:3] for k in range(2, 7)]
+
+
+@pytest.mark.parametrize("emit", [False, True])
+def test_first_group_is_visible_before_next_prefill(kernel, monkeypatch, emit):
+    from queue import SimpleQueue
+
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    sequences = {
+        1: [1],
+        2: [EOS],
+        3: [3, EOS],
+        4: [4, 5, EOS],
+        5: [5, 6, EOS],
+        6: [EOS],
+        7: [7, EOS],
+    }
+    data = [torch.full((1, 13), i, dtype=torch.int64) for i in range(2, 8)]
+    worker = device(batch, 4, sequences)
+    worker.prefill_group = 2
+    q = SimpleQueue()
+    counts = []
+
+    def joint(runner, prompts):
+        counts.append(q.qsize())
+        return [runner._prefill(x) for x in prompts]
+
+    monkeypatch.setattr(batch.prefill_group, "packed", joint)
+    result, scores = worker.generate_queue(
+        data, 4, output_logits=True, first_tokens=q, emit_groups=emit
+    )
+    assert [sequences[i] for i in range(2, 8)] == result
+    assert counts[:2] == [0, 2 if emit else 0]
+    assert [q.get_nowait() for _ in data] == [(i, v[0]) for i, v in enumerate(result)]
+    assert all(
+        torch.cat(v).flatten().tolist() == out
+        for v, out in zip(scores, result, strict=True)
+    )
+    assert q.empty()
+    for options in (
+        {"emit_groups": True},
+        {"emit_groups": True, "first_tokens": q, "prefill_ahead": 2},
+        {"emit_groups": 1, "first_tokens": q},
+    ):
+        with pytest.raises(ValueError):
+            worker.generate_queue(data, 4, **options)
+    assert not worker.runner.busy

@@ -444,3 +444,67 @@ def test_packed_switch_is_scoped(kernel):
     assert front._GROUP_NATIVE.get()
     with pytest.raises(ValueError), front.packed_prefill(1):
         pass
+
+
+def test_group_bounds_and_poisoned_extent(kernel):
+    graph = importlib.import_module(kernel.__name__ + ".group_graph")
+    groups = module(kernel)
+    for invalid in ((14,), (13,) * 17, (13, 12), (True, 100), (13, 2036), [13, 13]):
+        with pytest.raises(ValueError):
+            groups._job_bounds(invalid)
+    for lengths in ((13,) * 16, (13, 2035), (8 * 16,) * 16, (13, 14)):
+        limits = groups._job_bounds(lengths)
+        assert all(0 < n <= 4096 for n in limits[:6])
+        assert limits[6:] == (8 * sum(lengths),) * 2
+        graph.verify([limits] * 40, limits)
+        for k in range(8):
+            for value in (-1, limits[k] + 1):
+                record = list(limits)
+                record[k] = value
+                with pytest.raises(RuntimeError):
+                    graph.verify([limits] * 39 + [record], limits)
+        with pytest.raises(RuntimeError):
+            graph.verify([limits] * 39, limits)
+
+
+def test_graph_reuse_is_ordered_and_private(kernel, monkeypatch):
+    p = module(kernel)
+    logs = []
+
+    def stamp(v):
+        logs.append(v)
+        return [SimpleNamespace(cache=0, logits=3)] * 2
+
+    group = SimpleNamespace(
+        runner=None,
+        slots=[SimpleNamespace(_load=lambda *args: None)] * 4,
+        prefill_group=2,
+        _prefill_groups={(13, 14): SimpleNamespace(replay=lambda x: stamp("graph"))},
+    )
+    monkeypatch.setattr(p, "packed", lambda *a: stamp("ordinary"))
+    xs = [torch.ones((1, n)) for n in (13, 14, 14, 13)]
+    assert list(p.load(group, range(4), xs)) == [3] * 4
+    assert logs == ["graph", "ordinary"]
+
+
+def test_padded_group_jobs(gb10):
+    graph = importlib.import_module(gb10.__name__ + ".group_graph")
+    p = module(gb10)
+    for lengths in (LENGTHS, (13, 2035), (128,) * 16):
+        ids = grouped_routes(lengths).cuda()
+        idx, (offsets, jobs, sizes, _, _) = p.schedule(ids, lengths)
+        records = []
+        mark = gb10.front._PENDING.set(records)
+        try:
+            with graph.pending():
+                idx2, (offs2, padded, bounds, _, _) = p.schedule(ids, lengths)
+                ids[-1, 7] = 1 << 32
+                p.schedule(ids, lengths)
+            assert records[0].tolist() == sizes and int(records[1][6]) < 0
+            assert torch.equal(idx, idx2) and torch.equal(offsets, offs2)
+            for j, (part, other) in enumerate(zip(jobs, padded, strict=True)):
+                n = sizes[j]
+                assert n <= bounds[j] and torch.equal(part[:n], other[:n])
+                assert bool((other[n:] == -1).all())
+        finally:
+            gb10.front._PENDING.reset(mark)

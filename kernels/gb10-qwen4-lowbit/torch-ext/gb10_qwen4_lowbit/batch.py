@@ -572,6 +572,7 @@ class Batch:
         if width > 16:
             _wide_ready(runner)
         self.runner = runner
+        self._prefill_groups = {}
         self.width = width
         device = runner.device
         self.int8_tile = False
@@ -711,6 +712,32 @@ class Batch:
                     raise RuntimeError("Cache layout changed")
                 _check(got, want, name)
 
+    @torch.inference_mode()
+    def prepare_prefill_group(self, lengths):
+        """Opt in to one exact ordered length tuple for ordinary FIFO admission.
+
+        Only stores a private graph and its buffers. No prompt or answer is
+        supplied to preparation. Other lengths keep using ordinary prefill.
+        """
+        from . import group_graph
+
+        _available(self.runner)
+        _wide_ready(self.runner)
+        group_graph.validate(self, lengths)
+        if lengths not in self._prefill_groups:
+            self.runner.busy = True
+            try:
+                self._prefill_groups[lengths] = group_graph.Plan(self.runner, lengths)
+            finally:
+                self.runner.busy = False
+        return self
+
+    @torch.inference_mode()
+    def clear_prefill_groups(self):
+        """Release this worker's prefill graph storage on the owner stream."""
+        _available(self.runner)
+        self._prefill_groups.clear()
+
     def set_prefill_group(self, width=1):
         """Pack routing jobs across up to width prompts at admission time."""
         if type(width) is not int or not 1 <= width <= 16:
@@ -785,6 +812,7 @@ class Batch:
         output_logits=False,
         prefill_ahead=0,
         first_tokens=None,
+        emit_groups=False,
         inspect_final=None,
     ):
         """Greedy, natural EOS with one shared per-request output limit.
@@ -805,6 +833,8 @@ class Batch:
         first_step still counts the decode step at slot assignment.
         With first_tokens, put (input index, first ID) into a SimpleQueue
         in prompt order as they reach the CPU. This includes immediate EOS.
+        With emit_groups=True, deliver each prefill group immediately
+        without waiting for all the other slots to be ready.
         Use a new queue per call. On failure it may contain partial results.
 
         For validation with output_logits=True, inspect_final(index, slot)
@@ -835,6 +865,12 @@ class Batch:
             raise ValueError("Use a prefill window of 0..256 requests")
         if first_tokens is not None and type(first_tokens) is not SimpleQueue:
             raise ValueError("Use queue.SimpleQueue for first-token notifications")
+        if type(emit_groups) is not bool or (
+            emit_groups and (prefill_ahead or first_tokens is None)
+        ):
+            raise ValueError(
+                "Group streaming requires first_tokens and no prefill window"
+            )
         if prefill_ahead and getattr(r, "_prefill_graphs", None):
             # A captured prefill can return views into the next replay's storage.
             raise ValueError("Clear prefill graphs before staging independent prompts")
@@ -852,6 +888,7 @@ class Batch:
                 output_logits,
                 prefill_ahead=prefill_ahead,
                 first_tokens=first_tokens,
+                emit_groups=emit_groups,
                 inspect_final=inspect_final,
             )
         finally:
