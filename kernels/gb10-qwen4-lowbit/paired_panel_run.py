@@ -50,7 +50,7 @@ def capture(panel, rows):
     return graph, dst
 
 
-def measure(api, panel, rows):
+def measure(api, panel, rows, *, previous=None):
     expected = flatten([z for _, out in rows for z in out])
     ev.check(
         torch.isfinite(expected).all() and expected.abs().max() > 0, "Invalid baseline"
@@ -66,8 +66,11 @@ def measure(api, panel, rows):
     }
     graphs = {}
     for tag in "AB":
-        with api.front.paired_panel(tag == "B"):
-            graph, dst = capture(panel, rows)
+        source = rows
+        if tag == "A" and previous is not None:
+            source = [((previous, *args[1:]), out) for args, out in rows]
+        with api.front.paired_panel(previous is not None or tag == "B"):
+            graph, dst = capture(panel, source)
         for z in dst:
             z.view(torch.int16).fill_(-1)
         graph.replay()
@@ -90,7 +93,7 @@ def measure(api, panel, rows):
     return row
 
 
-def benchmark(api, runner, prompts, baseline):
+def benchmark(api, runner, prompts, baseline, *, previous=None):
     panel = import_module(api.__name__ + ".int8_panel")
     targets = {k: [] for k in check.COUNTS}
     old = panel.project
@@ -124,7 +127,7 @@ def benchmark(api, runner, prompts, baseline):
     )
     result = {"proof": proof, "schedule": schedule, "timing": {}}
     for key, rows in targets.items():
-        row = measure(api, panel, rows)
+        row = measure(api, panel, rows, previous=previous)
         result["timing"][key] = row
         print(key, check.compare(row, key), flush=True)
     check.check(result, baseline)
