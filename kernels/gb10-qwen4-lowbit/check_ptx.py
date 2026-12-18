@@ -391,6 +391,7 @@ def signatures(text):
                 ("test_bf12", 3),
                 ("fused_delta_prepare", 12),
                 ("prefill_rates", 5),
+                ("group_long_first", 6),
                 ("attend_tail", 5),
                 ("attend_short_tail", 5),
                 ("attend_sparse_tail", 5),
