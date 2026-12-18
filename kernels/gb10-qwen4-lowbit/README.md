@@ -282,6 +282,15 @@ python generate.py "$CKPT" --cached "$cache" --mtp-wide --rust-draft --mtp-bits 
   --retain-prefill --rust-byte-attn --rust-delta --rust-ple --max-new-tokens 64 --jsonl "${prompts[@]}"
 ```
 
+### 공유 코드로 전문가마다 필요한 비트 읽기
+
+[2·3·4비트 공유 실험](../../reports/qwen4-gb10/progressive.md)에서는 32개 가중치마다 8·12·16바이트를 읽습니다. `progressive.load_prefix(payload, levels, bits)`로 그래프 캡처 전에 준비하고 `project(x, ids)`로 투영합니다. `share_two`는 3비트 버퍼의 앞부분을 공유합니다. 2비트 메모리만 쓰려면 `bits=2`로 직접 준비하세요. 여기에 쓰는 코드는 독립적으로 학습한 기존 P4 파일과 호환되지 않습니다.
+
+```bash
+python -BES progressive_check.py
+python -BES prefix_load_check.py
+```
+
 ### 기존 P4 표의 비트를 유지하며 저장량 줄이기
 
 `--rust-embeddings`는 이미 변환한 W3 n-gram 표와 BF16 입력 표의 저장 형식만 바꿉니다. P4의 전문가 가중치는 바꾸지 않습니다. [크기와 판정 기준](../../reports/qwen4-gb10/compact-embeddings.md) · [합성 입력을 쓴 HF 실험](../../docs/hf-embeddings.md)

@@ -452,6 +452,10 @@ CHECKS = (
     (LOWBIT, "gpuwerk32_check.py", "--git"),
     (LOWBIT, "dflux_kv_public_check.py", "--git"),
     (LOWBIT, "test_dflux_kv_public_check.py", None),
+    (LOWBIT, "progressive_check.py", "--git"),
+    (LOWBIT, "test_progressive_check.py", None),
+    (LOWBIT, "prefix_load_check.py", "--git"),
+    (LOWBIT, "test_prefix_load_check.py", None),
 )
 
 
@@ -551,6 +555,8 @@ FOCUS = {
         "progressive_fit.py",
         "test_progressive_fit.py",
         "p4_fit.py",
+        "progressive_check.py",
+        "prefix_load_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
