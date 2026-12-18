@@ -524,6 +524,13 @@ class Batch:
     rust_screen = False
     rust_mixer = False
     rust_vocab32 = False
+    _column_plan = _captured_columns = None
+
+    def _check_columns(self):
+        if self._captured_columns is not self._column_plan or (
+            self._column_plan is not None and not self._column_plan.ready()
+        ):
+            raise RuntimeError("W3 column factors changed after graph capture")
 
     def __init__(
         self,
@@ -838,6 +845,7 @@ class Batch:
         """
         r = self.runner
         _available(r)
+        self._check_columns()
         if type(fixed) is not bool or type(output_logits) is not bool:
             raise ValueError("Expected boolean output controls")
         _check_prompts(prompts, self.width, count, r.device, r.capacity)
@@ -944,6 +952,7 @@ class Batch:
 
         r = self.runner
         _available(r)
+        self._check_columns()
         if (
             type(output_logits) is not bool
             or r.capacity != 2048

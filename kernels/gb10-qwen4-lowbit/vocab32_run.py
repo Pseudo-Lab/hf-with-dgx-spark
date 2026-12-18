@@ -87,12 +87,20 @@ def projection(api, runner):
 
 
 def capture(
-    api, runner, profile, *, vector=False, tiles=False, record_routes=False, mixed=False
+    api,
+    runner,
+    profile,
+    *,
+    vector=False,
+    tiles=False,
+    record_routes=False,
+    mixed=False,
+    column=False,
 ):
     start = r.clock()
     policy, paired = check.preset.kernels(profile)
     if tiles:
-        policy = {"up": "v4", "down": "v4"}
+        policy = dict.fromkeys(("up", "down"), "col4" if column else "v4")
     gather = []
     context, handles, run = runner.front
     keys = {id(handles[k]): k for k in check.HEADS}
@@ -118,6 +126,7 @@ def capture(
             rust_vocab32=profile["rust_vocab32"],
             vector_state=vector,
             vector_tiles=tiles,
+            column_fma=column,
             mixed_panel=mixed,
         )
 
@@ -142,7 +151,7 @@ def capture(
     ev.check(plan.vector is vector, "Wrong state layout")
     if record_routes:
         row["gather_grid"] = gather
-    check.arm(row, profile, vector=vector, tiles=tiles, mixed=mixed)
+    check.arm(row, profile, vector=vector, tiles=tiles, mixed=mixed, column=column)
     return worker, row
 
 

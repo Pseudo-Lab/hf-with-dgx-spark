@@ -91,6 +91,8 @@ def inputs(a):
 
 
 def config(tag):
+    if tag == "col4":
+        return "w3_column", 4
     if tag == "v4":
         return "w3_vector", 4
     ev.check(tag in profile.VARIANTS, "Unknown W3 tile")
@@ -107,7 +109,8 @@ def launches(policy):
     rows = []
     for side, m in zip(SIDES, (1024, 2048), strict=True):
         kind, w = config(policy[side])
-        rows.append([kind + "_tiles_" + side, m // (16 * w), 256, 32 * w])
+        passes = 2 if kind == "w3_column" and side == "down" else 1
+        rows.append([kind + "_tiles_" + side, m // (16 * w * passes), 256, 32 * w])
     return rows * 40
 
 

@@ -145,6 +145,32 @@ impl<const TWO: bool, const PLANAR: bool> Panel<TWO, PLANAR> {
         out
     }
 }
+impl Panel<false, false> {
+    // FP16 inputs are finite. A product of two has at most 22 significant
+    // bits and fits the FP32 exponent range. Both orders therefore round
+    // the same three-factor real product once, before the final BF16 cast.
+    // Adding -0 preserves negative zero when the product is exactly zero.
+    #[inline(always)]
+    pub(super) unsafe fn column_first(&self, shared: u32, i: u32, cols: u32) -> u32 {
+        let p = shared + 4 * self.index(i);
+        let word: u32;
+        asm!("ld.shared.b32 {w},[{p}];",w=out(reg32)word,p=in(reg32)p,options(readonly,nostack));
+        let out: u32;
+        asm!(
+            "{{ .reg .b64 r,s; .reg .b32 x,y;",
+            "fma.rn.f32.f16 x,{x0},{c0},0f80000000;",
+            "fma.rn.f32.f16 y,{x1},{c1},0f80000000;",
+            "mov.b64 r, {{x,y}}; mov.b64 s, {{{step},{step}}};",
+            "mul.rn.f32x2 r,r,s;mov.b64 {{x,y}},r;",
+            "cvt.rn.bf16x2.f32 {out},y,x; }}",
+            x0=in(reg16)word as u16,x1=in(reg16)(word>>16) as u16,
+            c0=in(reg16)cols as u16,c1=in(reg16)(cols>>16)as u16,
+            step=in(reg32)self.step, out=out(reg32)out, options(nomem,nostack,pure)
+        );
+        out
+    }
+}
+
 // One table per block. Issue aligned sixteen-byte transfers before the
 // first weights are fetched, then publish the table to the whole CTA.
 // The caller ensures all threads in any active block take this path.

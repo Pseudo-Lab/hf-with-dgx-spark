@@ -21,6 +21,7 @@ _ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+_W3_COLUMNS = ContextVar("gb10_w3_columns", default=None)
 _W3_TILE_VECTORS = ContextVar("gb10_w3_tile_vectors", default=False)
 _W3_VECTORS = ContextVar("gb10_w3_vectors", default=False)
 _W3_ROUTES = ContextVar("gb10_w3_routes", default=False)
@@ -93,6 +94,15 @@ def w3_vectors(enabled=True):
         yield
     finally:
         _W3_VECTORS.reset(token)
+
+
+@contextmanager
+def _column_tiles(plan):
+    token = _W3_COLUMNS.set(plan)
+    try:
+        yield
+    finally:
+        _W3_COLUMNS.reset(token)
 
 
 @contextmanager
@@ -300,6 +310,8 @@ def _functions(context, index):
             "w3_vectors_down",
             "w3_vector_tiles_up",
             "w3_vector_tiles_down",
+            "w3_column_tiles_up",
+            "w3_column_tiles_down",
             "p4_up",
             "prefix_dictionary",
             "prefix_encode",
@@ -464,7 +476,15 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         aux = (w.low if w.bits == 2 else w.high, w.scale, w.column)
     warps = 4 if k == 2048 else 8
     selected = _W3_TILE.get()
-    if vectors:
+    columns = _W3_COLUMNS.get()
+    passes = 1
+    if vectors and columns is not None:
+        if w not in columns.columns:
+            raise ValueError("Missing private W3 column factors")
+        aux = (w.high, w.scale, columns.columns[w])
+        fmt, warps = "w3_column", 4
+        passes = 1 if k == 2048 else 2
+    elif vectors:
         fmt, warps = "w3_vector", 4
     elif selected is not None and fmt in ("w3", "w3_planar"):
         fmt, warps = selected[int(k != 2048)]
@@ -472,7 +492,7 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
     _hit(name)
     _launch(
         parity._functions(dev)[name],
-        m // (16 * warps),
+        m // (16 * warps * passes),
         32 * warps,
         x,
         w.low,

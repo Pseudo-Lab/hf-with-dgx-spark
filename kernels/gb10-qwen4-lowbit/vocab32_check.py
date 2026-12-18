@@ -55,10 +55,11 @@ def settings(tag):
     }
 
 
-def arm(v, profile, *, vector=False, tiles=False, mixed=False):
+def arm(v, profile, *, vector=False, tiles=False, mixed=False, column=False):
     policy, paired = preset.kernels(profile)
     if tiles:
-        policy = {"up": "v4", "down": "v4"}
+        policy = dict.fromkeys(("up", "down"), "col4" if column else "v4")
+    ev.check(not column or tiles, "Missing vector tiles for FP16 operands")
     period = int(profile["state"][1])
     delta = "batch_delta16" + ("_l8" if period == 8 else "")
     if vector:

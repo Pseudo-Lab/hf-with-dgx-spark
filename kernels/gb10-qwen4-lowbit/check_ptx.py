@@ -149,6 +149,8 @@ EXPECTED = {
         "w3_vectors_down": 9,
         "w3_vector_tiles_up": 8,
         "w3_vector_tiles_down": 8,
+        "w3_column_tiles_up": 8,
+        "w3_column_tiles_down": 8,
         "w3_down": 9,
         "w3_restore": 6,
         "p4_up": 6,
@@ -717,6 +719,27 @@ def dual_ptx(text):
             )
 
 
+def column_tiles_ptx(text):
+    # 1/2/4 fragments on up. On down, split 3- and 4-fragment jobs.
+    for side, arms, fragments in (("up", 3, 7), ("down", 4, 10)):
+        name = "w3_column_tiles_" + side
+        part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(part is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", part.group(0))
+        check(
+            body.count("fma.rn.f32.f16 ") == body.count("0f80000000") == 64 * arms
+            and body.count("ld.shared.b32")
+            == body.count("mul.rn.f32x2")
+            == body.count("cvt.rn.bf16x2.f32")
+            == 32 * arms
+            and body.count("cp.async.ca.shared") == 1
+            and body.count("cp.async.wait_group") == body.count("bar.sync") == arms
+            and body.count("mma.sync") == 8 * fragments
+            and "ftz." not in body,
+            f"Unexpected half-product, sign of zero or fragment schedule in {name}",
+        )
+
+
 def gate_kv_ptx(text):
     # Only width two loads both weight bands in a single iteration.
     for d in (1, 2, 4, 6, 8, 10, 12, 14, 16):
@@ -1009,6 +1032,7 @@ def run(names, *, build=False, compile_again=False):
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
+            column_tiles_ptx(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())
             table_fit_ptx(ptx.read_text())

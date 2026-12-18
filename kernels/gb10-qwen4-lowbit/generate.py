@@ -568,6 +568,7 @@ def bf16_preset(args):
                 args.rust_screen,
                 args.vector_state,
                 args.vector_tiles,
+                args.column_fma,
                 args.mixed_panel,
                 args.rust_vocab32,
                 args.rust_w3,
@@ -615,6 +616,8 @@ def queue_preset(args):
         name is None or args.batch_state != "p8w16"
     ):
         raise ValueError("Use --vector-state with --w3-queue32 and --batch-state p8w16")
+    if getattr(args, "column_fma", False) and not getattr(args, "vector_tiles", False):
+        raise ValueError("Use --column-fma with --vector-tiles")
     if getattr(args, "vector_tiles", False) and name is None:
         raise ValueError("Use --vector-tiles with --w3-queue32")
     if name is None:
@@ -666,12 +669,15 @@ def prepare_queue32(
     rust_vocab32=False,
     vector_state=False,
     vector_tiles=False,
+    column_fma=False,
     mixed_panel=False,
 ):
     if type(mixed_panel) is not bool or (
         mixed_panel and name not in ("paired", "both")
     ):
         raise ValueError("Use mixed BF16 operands with a paired INT8 panel")
+    if type(column_fma) is not bool or (column_fma and vector_tiles is not True):
+        raise ValueError("Column-first FMA requires vector W3 tiles")
     if type(vector_tiles) is not bool:
         raise ValueError("Expected a boolean vector tile switch")
     if type(vector_state) is not bool or (vector_state and state != "p8w16"):
@@ -687,6 +693,7 @@ def prepare_queue32(
         **({"rust_vocab32": True} if rust_vocab32 else {}),
         **({"vector_state": True} if vector_state else {}),
         **({"vector_tiles": True} if vector_tiles else {}),
+        **({"column_fma": True} if column_fma else {}),
         **({"mixed_panel": True} if mixed_panel else {}),
     )
 
@@ -926,6 +933,7 @@ def _groups(runner, inputs, args):
                 rust_vocab32=getattr(args, "rust_vocab32", False),
                 vector_state=getattr(args, "vector_state", False),
                 vector_tiles=getattr(args, "vector_tiles", False),
+                column_fma=getattr(args, "column_fma", False),
                 mixed_panel=getattr(args, "mixed_panel", False),
             )
         options = {}
@@ -1080,7 +1088,12 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["batch_state"] = args.batch_state or "triton"
                 if getattr(args, "rust_vocab32", False):
                     row["rust_vocab32"] = True
-                for mode in ("vector_state", "vector_tiles", "mixed_panel"):
+                for mode in (
+                    "vector_state",
+                    "vector_tiles",
+                    "column_fma",
+                    "mixed_panel",
+                ):
                     if getattr(args, mode, False):
                         row[mode] = True
             for flag in ("rust_vector_experts", "rust_vector_attn"):
@@ -1652,6 +1665,11 @@ def main():
         "--mixed-panel",
         action="store_true",
         help="Feed BF16 operands directly into FP32 FMA for --w3-queue32 paired or both",
+    )
+    parser.add_argument(
+        "--column-fma",
+        action="store_true",
+        help="Use column-first FP16 products on W3 vector tiles. Costs 50 MiB per 32-slot graph.",
     )
     parser.add_argument(
         "--vector-tiles",

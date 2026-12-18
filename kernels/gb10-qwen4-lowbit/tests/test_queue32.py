@@ -146,6 +146,7 @@ def test_vector_presets(monkeypatch):
         "p8w16",
         "--vector-state",
         "--vector-tiles",
+        "--column-fma",
         "--mixed-panel",
         "--rust-vocab32",
     )
@@ -153,6 +154,7 @@ def test_vector_presets(monkeypatch):
         args.mixed_panel
         and args.vector_state
         and args.vector_tiles
+        and args.column_fma
         and args.rust_vocab32
     )
     runner = Mock()
@@ -162,6 +164,7 @@ def test_vector_presets(monkeypatch):
         "p8w16",
         rust_vocab32=True,
         vector_tiles=True,
+        column_fma=True,
         vector_state=True,
         mixed_panel=True,
     )
@@ -172,6 +175,7 @@ def test_vector_presets(monkeypatch):
         rust_vocab32=True,
         vector_state=True,
         vector_tiles=True,
+        column_fma=True,
         mixed_panel=True,
     )
     for name, value in (("planar", True), ("base", True), ("both", 1)):
@@ -179,7 +183,12 @@ def test_vector_presets(monkeypatch):
             generate.prepare_queue32(runner, name, None, mixed_panel=value)
     with pytest.raises(ValueError):
         generate.prepare_queue32(runner, "both", "p8w16", vector_tiles=1)
+    for opt in (1, True):
+        with pytest.raises(ValueError):
+            generate.prepare_queue32(runner, "both", "p8w16", column_fma=opt)
     for flags in [
+        ("--column-fma",),
+        ("--profile", "ring-mid", "--w3-queue32", "both", "--column-fma"),
         ("--vector-tiles",),
         ("--mixed-panel",),
         ("--profile", "ring-mid", "--w3-queue32", "planar", "--mixed-panel"),

@@ -7,7 +7,8 @@
 //! 0..8*n and have exactly one writer. Dead lanes may read the initialized
 //! row zero. Inputs, the FP16 book and low words are 16-byte aligned,
 //! high words 8-byte aligned. The grid assigns M/16 complete warps along
-//! X, one job along Y, and every thread in a block takes the same branch.
+//! X (one or two passes), one job along Y. Each block branches uniformly.
+//! Column-first uses finite FP16 factors and 16-byte aligned column tiles.
 
 use super::{
     experts::{bf, mma},
@@ -16,9 +17,11 @@ use super::{
 };
 use core::arch::{asm, nvptx::*};
 
-// One CTA per sorted tile. Screen slots uniformly before prefetching.
+// The column-first path reads one aligned 16-byte patch in the same
+// order as the activation vectors. Each CTA can retire two down-projection
+// blocks, reusing the 4 KiB table. All lanes agree on the loop count.
 #[inline(always)]
-unsafe fn visit<const K: u32, const M: u32, const F: usize>(
+unsafe fn visit<const K: u32, const M: u32, const F: usize, const COLUMN: bool>(
     x: *const u32,
     low: *const u32,
     high: *const u32,
@@ -28,8 +31,9 @@ unsafe fn visit<const K: u32, const M: u32, const F: usize>(
     meta: *const i32,
     e: u32,
     y: *mut u16,
+    block: u32,
 ) {
-    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let t = block * _block_dim_x() + _thread_idx_x();
     let lane = t & 31;
     let row = t / 32 * 16 + lane / 4;
     let l = lane & 3;
@@ -44,7 +48,7 @@ unsafe fn visit<const K: u32, const M: u32, const F: usize>(
         let tile = (e * M + row) / 16 * (K / 128) + i;
         let [u, v] = Panel::<false, false>::load(low, high, scale, tile, lane, g, 8 * (K / 128));
         let col = e * K / 2 + i * 64 + l;
-        if i == 0 {
+        if i == 0 && block == _block_idx_x() {
             asm!("cp.async.wait_group 0; bar.sync 0;", options(nostack));
         }
         macro_rules! issue {
@@ -53,15 +57,33 @@ unsafe fn visit<const K: u32, const M: u32, const F: usize>(
                 for z in 0..F {
                     xv[z] = vector(x, at[z] + i * 64 + 4 * l + 16 * $pos);
                 }
+                let cs = if COLUMN {
+                    vector(column, col + 3 * l + 16 * $pos)
+                } else {
+                    [0; 4]
+                };
                 macro_rules! step {
                     ($delta:literal) => {{
                         let t = $pos * 4 + $delta;
-                        let c0 = ld(column, col + 4 * t);
-                        let c1 = ld(column, col + 4 * t + 4);
-                        let a = u.values(shared, t, c0);
-                        let b = v.values(shared, t, c0);
-                        let c = u.values(shared, t + 1, c1);
-                        let d = v.values(shared, t + 1, c1);
+                        let [a, b, c, d] = if COLUMN {
+                            let c0 = cs[$delta as usize];
+                            let c1 = cs[$delta as usize + 1];
+                            [
+                                u.column_first(shared, t, c0),
+                                v.column_first(shared, t, c0),
+                                u.column_first(shared, t + 1, c1),
+                                v.column_first(shared, t + 1, c1),
+                            ]
+                        } else {
+                            let c0 = ld(column, col + 4 * t);
+                            let c1 = ld(column, col + 4 * t + 4);
+                            [
+                                u.values(shared, t, c0),
+                                v.values(shared, t, c0),
+                                u.values(shared, t + 1, c1),
+                                v.values(shared, t + 1, c1),
+                            ]
+                        };
                         for z in 0..F {
                             acc[z] = mma(
                                 [a, b, c, d],
@@ -93,7 +115,7 @@ unsafe fn visit<const K: u32, const M: u32, const F: usize>(
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal) => {
+    ($name:ident,$k:literal,$m:literal,$column:literal) => {
         /// # Safety
         /// See module safety contract for packed inputs and output slots.
         #[no_mangle]
@@ -113,27 +135,43 @@ macro_rules! entry {
                 return;
             }
             let shared = prefetch(book);
-            macro_rules! part {
-                ($f:literal,$p:expr) => {
-                    visit::<$k, $m, $f>(x, low, high, scale, column, shared, $p, id as u32, y)
-                };
-            }
-            if ld(meta, 17) >= 0 {
-                // Share a weight load across four fragments on the up
-                // projection. Limit live accumulators on the shorter K.
-                if $k == 2048 {
-                    part!(4, meta);
-                } else {
-                    part!(2, meta);
-                    part!(2, meta.add(16));
+            let mut block = _block_idx_x();
+            while block < $m * 2 / _block_dim_x() {
+                macro_rules! part {
+                    ($f:literal, $p:expr) => {
+                        visit::<$k, $m, $f, $column>(
+                            x, low, high, scale, column, shared, $p, id as u32, y, block,
+                        )
+                    };
                 }
-            } else if ld(meta, 9) >= 0 {
-                part!(2, meta);
-            } else {
-                part!(1, meta);
+                if ld(meta, 17) >= 0 {
+                    if $column && $k == 512 {
+                        // Use only live fragments and read the weight once.
+                        if ld(meta, 25) >= 0 {
+                            part!(4, meta);
+                        } else {
+                            part!(3, meta);
+                        }
+                    } else if $k == 2048 {
+                        part!(4, meta);
+                    } else {
+                        part!(2, meta);
+                        part!(2, meta.add(16));
+                    }
+                } else if ld(meta, 9) >= 0 {
+                    part!(2, meta);
+                } else {
+                    part!(1, meta);
+                }
+                if !$column || $k == 2048 {
+                    break;
+                }
+                block += _grid_dim_x();
             }
         }
     };
 }
-entry!(w3_vector_tiles_up, 2048, 1024);
-entry!(w3_vector_tiles_down, 512, 2048);
+entry!(w3_vector_tiles_up, 2048, 1024, false);
+entry!(w3_vector_tiles_down, 512, 2048, false);
+entry!(w3_column_tiles_up, 2048, 1024, true);
+entry!(w3_column_tiles_down, 512, 2048, true);
