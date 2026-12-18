@@ -54,7 +54,7 @@ def answer(i, entry):
     return check_sum(i + 10 + 19, entry)
 
 
-def check_sum(expected_value, entry):
+def check_sum(expected_value, entry, *, length=LENGTH):
     proof = entry["proof"]
     ids = entry["ids"]
     ev.check(
@@ -67,7 +67,7 @@ def check_sum(expected_value, entry):
         "Invalid greedy sequence",
     )
     ev.sha(proof["logits"])
-    ev.cache_size(proof["cache"], LENGTH + len(ids) - 1)
+    ev.cache_size(proof["cache"], length + len(ids) - 1)
     target = str(expected_value)
     expected = digits(target)
     ev.check(
