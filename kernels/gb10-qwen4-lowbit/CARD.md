@@ -105,6 +105,13 @@ Hangul tokens. EOS is masked in local coordinates. The top 128 are mapped
 back to global IDs before rescoring and correction. The target still
 uses all 248,320 rows.
 
+For DFlux, set `shared_graph=True` in `load_dflux` to process one to
+eight newly committed inputs with a single eight-row context graph.
+Padding writes go to scratch slots replaced before the attention read.
+This option kept candidate IDs and FP32 confidence values stable against
+one-token replay for the tested code and diary prompts. The verifier
+still chooses its own width. The default uses one graph per input width.
+
 Two options can be used independently on a fresh extended model.
 `low.prepare_(model, rust_experts=True)` converts the lossless target
 experts once. Each 64 weights use 11.5 bits per value plus a literal

@@ -6,6 +6,8 @@
 
 [검증 비용률과 72,480행 어휘 비교](dflux-decision.md#공개-요청-24건으로-비용률과-어휘-수를-분리해-보기)에서 초안 저장량을 약 50MB 줄였다. 처리량은 세 설정 모두 초당 118토큰 안팎이었다.
 
+[초안의 첫 투영과 KV 캐시가 달라지는 조건](dflux-decision.md#초안의-컨텍스트를-8행으로-고정하기)을 좁혔다. `--dflux-shared-graph`에서 제안한 토큰과 신뢰도까지 한 토큰 처리 기록과 일치했다.
+
 ## 공개 가중치와 직접 구현한 부분
 
 [SJTU-DAI-Sys의 Qwen4 DFlux 가중치와 모델 카드](https://huggingface.co/SJTU-DAI-Sys/Qwen4-35B-A3B-DFlux/tree/0472de7712b894087f2fa9b59d8a9f6ae3cac2c4) · [LEGOSpec 연구](https://arxiv.org/abs/2611.33004) · [개발팀의 공개 구현](https://github.com/SJTU-DAI-Sys/LEGOSpec/tree/3c7dacee13ddada0e8909e6bbf4876a85bc8393a) · [GB10 초안 코드](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/dflux.py) · [CUDA Rust 보정](../../kernels/gb10-qwen4-lowbit/src/dflux.rs)

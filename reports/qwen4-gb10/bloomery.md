@@ -1,6 +1,6 @@
 # Bloomery를 포함한 Qwen 4의 GB10 단일 요청 비교
 
-[혼합 모델을 포함한 31개 설정 비교](compare.html) · [기존 18개 실측표](gb10-01/bloomery/paths.csv) · [같은 문항끼리 대조](gb10-01/bloomery/contrasts.csv) · [기본 실행](gb10-01/bloomery/base.json) · [DFlash2 실행](gb10-01/bloomery/df.json)
+[혼합 모델을 포함한 33개 설정 비교](compare.html) · [기존 18개 실측표](gb10-01/bloomery/paths.csv) · [같은 문항끼리 대조](gb10-01/bloomery/contrasts.csv) · [기본 실행](gb10-01/bloomery/base.json) · [DFlash2 실행](gb10-01/bloomery/df.json)
 
 **Bloomery의 DFlash2를 켜자 450문항의 분당 정답은 34.09개에서 43.97개로 29.0% 늘었다.** **정답 수는 318개에서 310개로 줄었다.** 233개 답변의 생성 토큰열이 달라졌고 5개가 정답으로, 13개가 오답으로 바뀌었다. 이 수치에는 첫 응답을 기다린 시간과 틀린 답변을 생성한 시간까지 들어간다.
 

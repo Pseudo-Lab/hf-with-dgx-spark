@@ -128,3 +128,33 @@ def test_expert_board_keeps_a_new_control():
     fields["expert35"]["pooled"]["all"]["wall_seconds"] += 0.01
     with pytest.raises(ValueError, match="paired clock"):
         c.serial_experts(fields, values, labels)
+
+
+def test_weight_only_allocations_keep_the_original_control(monkeypatch, tmp_path):
+    import spectral_eval_check as source
+
+    labels = ["Channel4"]
+    artifacts = {}
+    aliases = {k: k for k in c.SPECTRAL}
+    monkeypatch.setattr(source, "control", lambda a: (None, None, None, aliases))
+    monkeypatch.setattr(c.answer_time.response, "match", lambda t, r: None)
+
+    def read(a, refs, weights, k):
+        log = {
+            "results": [k] if k != "channel4" else labels,
+            "timed": [{"total_ns": 7_300_000}],
+        }
+        artifacts[k] = log
+        return None, None, log, None, None
+
+    monkeypatch.setattr(source, "source", read)
+    ref = labels, [7.3]
+    result = c.spectral_series(tmp_path, False, ref)
+    assert set(result) == {"spectral4", "variance4"}
+    assert result["variance4"] == (["variance4"], [7.3])
+    assert set(artifacts) == set(result) | {"channel4"}
+    with pytest.raises(ValueError, match="Channel4"):
+        c.spectral_series(tmp_path, False, (labels, [7.4]))
+    aliases["spectral4"] = "variance4"
+    with pytest.raises(ValueError, match="distinct"):
+        c.spectral_series(tmp_path, False, ref)

@@ -287,15 +287,50 @@ def serial_experts(summary, rows, labels):
     return result
 
 
+SPECTRAL = {
+    "variance4": "KREW Variance4 · 분산",
+    "spectral4": "KREW Spectral4 · 특잇값",
+}
+
+
+def spectral_series(panel, git, baseline):
+    """Compare the two locked weight-only allocations against their original anchor."""
+    from types import SimpleNamespace
+
+    import spectral_eval_check as source
+
+    a = SimpleNamespace(inputs=panel, folder=panel / "spectral", git=git, regrade=None)
+    refs, weights, channel, aliases = source.control(a)
+    ev.check(
+        set(SPECTRAL) == set(source.PROFILES)
+        and all(aliases.get(k, k) == k for k in SPECTRAL),
+        "Expected distinct variance and spectral allocations",
+    )
+    result = {}
+    for k in ("channel4", *SPECTRAL):
+        _, _, d, _, _ = source.source(
+            a, refs, channel if k == "channel4" else weights, k
+        )
+        rows, clocks = d["results"], d["timed"]
+        answer_time.response.match(clocks, rows)
+        series = rows, [x["total_ns"] / 1e6 for x in clocks]
+        if k == "channel4":
+            ev.check(series == baseline, "Channel4 measurements do not match")
+        else:
+            result[k] = series
+    return result
+
+
 def aggregate(folder, panel, git):
     """Compute distribution statistics for the same serial response clocks."""
     original = qwengine_paths.NAMES | qwengine_paths.EXTRA
-    names = original | LAYOUTS | MTP | EXPERTS
+    names = original | LAYOUTS | MTP | EXPERTS | SPECTRAL
     series = qwengine_paths.collect(folder, panel, git, add_bloomery=True)
     extra, _ = blend_paired.collect(panel, panel, tuple(LAYOUTS), git)
     for k in ("reference", *blend_paired.BASES):
         ev.check(extra[k] == series[k], "Different controls for mixed models")
     series.update({k: extra[k] for k in LAYOUTS})
+    series.update(spectral_series(panel, git, series["channel4"]))
     series.update(controlled_mtp(panel, git, series["channel4"][0]))
     import expert_serial_check
 
