@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "ExpertScale": "fit_w2_open fit_w2_cyclic fit_w3_open fit_w3_cyclic rank_w2_open rank_w2_cyclic rank_w3_open rank_w3_cyclic",
     "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
     "MixedExperts": "up_direct up_eight up_unique up_shared up_wide up_grouped down_direct down_eight down_unique down_shared down_wide down_grouped",
     "W3Routes": "eight_unique eight_shared up_1 up_3 up_4 up_5 up_32 down_1 down_3 down_4 down_5 down_32",
@@ -164,3 +165,13 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
                 item.out.view(torch.uint8).fill_(255)
                 graph.replay()
                 same(item.out, replay_ref)
+
+    if family == "ExpertScale":
+        with torch.inference_mode():
+            item.x.neg_()
+            item.scale[::8].fill_(0.5)
+            ref = getattr(item, "verify_" + workload)()
+            assert not torch.equal(ref, gold)
+            item.out.fill_(255)
+            graph.replay()
+            same(item.out, ref)
