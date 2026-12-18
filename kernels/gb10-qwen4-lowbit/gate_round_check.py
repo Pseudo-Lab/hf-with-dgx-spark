@@ -20,6 +20,7 @@ inputs = base.inputs
 PREVIOUS = "680a82b5a74a7e582b3455b1c8acc187807ec22e"
 BEFORE = "3ab90fe6010f1dd950e6d0dd0d3fe9f79060f9d8b082f940f81d509b2034f784"
 AFTER = "d7c2dff3c2c3b40eb5d60d6880c0014b251685e1ac9e08d8b3166f9ff3d62ea7"
+TUNED = "a4f0b8ef136f719c4ab8406023b4eb7c4e8d14e5b24904dc8e68baae5918a136"
 WIDTHS = (1, 2, 4, 6, 8, 10, 12, 14, 16)
 SIZES = (1152, 1664)
 ASSEMBLERS = {
@@ -85,10 +86,11 @@ def edge_audit(traces):
     }
 
 
-def launches(tag, grid):
+def launches(tag, grid, *, tuned=False):
     warps = 4 if tag == "previous" else 8
+    large = 4 if tuned else warps
     expected = Counter(
-        {(16, 1280 // warps, 32 * warps): 80, (8, 1152 // warps, 32 * warps): 40}
+        {(16, 1280 // large, 32 * large): 80, (8, 1152 // warps, 32 * warps): 40}
     )
     ev.check(
         Counter(map(tuple, grid)) == expected,
@@ -145,7 +147,8 @@ def summary(runs):
     return result
 
 
-def audit(d, source, git):
+def audit(d, source, git, *, tuned=True):
+    selected = TUNED if tuned else AFTER
     rows = base.target(d, source, git, SOURCES, ORDER)
     for tag in ORDER:
         v = d["arms"][tag]
@@ -159,18 +162,18 @@ def audit(d, source, git):
         state.validate_gather(v["gather_grid"], True)
         state.modes("vector", v["steps"])
         wide32.proof(rows, v["proof"])
-        launches(tag, v["gate_grid"])
+        launches(tag, v["gate_grid"], tuned=tuned)
     for run in d["runs"]:
         wide32.timing(rows, run)
     result = summary(d["runs"])
     ev.check(
-        d["ptx"] == dict(zip(ORDER, (BEFORE, AFTER), strict=True))
+        d["ptx"] == dict(zip(ORDER, (BEFORE, selected), strict=True))
         and d["predecessor"] == PREVIOUS,
         "Unexpected builds",
     )
     if git:
         base.ptx(PREVIOUS, BEFORE)
-        base.ptx(d["build"][ev.HERE.name]["kernel"]["commit"], AFTER)
+        base.ptx(d["build"][ev.HERE.name]["kernel"]["commit"], selected)
     ev.check(d["assemblers"] == ASSEMBLERS, "Wrong SBSA assemblers")
     result["edge_mismatches"] = edge_audit(d["edge"])
     result["projection"] = micro(d["micro"])
@@ -180,11 +183,18 @@ def audit(d, source, git):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     options(p)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
+    p.add_argument("folder", type=Path, nargs="?")
+    p.add_argument(
+        "--tuned",
+        action="store_true",
+        help="Recheck the retuned grid and exponent decoder",
+    )
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
+    if a.folder is None:
+        a.folder = (OUT.parent / "gate-tuned") if a.tuned else OUT
+    result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git, tuned=a.tuned)
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")

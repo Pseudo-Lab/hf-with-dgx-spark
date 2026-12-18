@@ -63,7 +63,7 @@ def bindings(ops, runner, d, folder):
     path = Path(ops.__file__).with_name("device.ptx")
     d["predecessor"] = check.PREVIOUS
     d["ptx"] = {"previous": check.BEFORE, "fma": digest(path)}
-    ev.check(d["ptx"]["fma"] == check.AFTER, "Wrong fused PTX")
+    ev.check(d["ptx"]["fma"] == check.TUNED, "Wrong fused PTX")
     previous = check.base.ptx(check.PREVIOUS, check.BEFORE)
     tables = [w for _, w in runner.gate_kv._owners]
     current = tables[0].binding
@@ -223,7 +223,7 @@ def exercise(api, runner, d, samples, prompts, gold, *, folder):
             )
         row["gate_grid"] = grid
         print("graph", tag, len(grid), grid[:3], flush=True)
-        check.launches(tag, grid)
+        check.launches(tag, grid, tuned=True)
         d["arms"][tag] = row
     for tag, worker in workers.items():
         state.verify(api, runner, d, prompts, gold, tag, worker, vector=True)

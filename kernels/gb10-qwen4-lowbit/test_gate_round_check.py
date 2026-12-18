@@ -42,6 +42,12 @@ class GateRound(unittest.TestCase):
     def test_projection_mix(self):
         grid = [[16, 160, 256]] * 80 + [[8, 144, 256]] * 40
         c.launches("fma", grid)
+        alt = [[16, 320, 128]] * 80 + grid[-40:]
+        c.launches("fma", alt, tuned=True)
+        with self.assertRaises(ValueError):
+            c.launches("fma", grid, tuned=True)
+        with self.assertRaises(ValueError):
+            c.launches("fma", alt)
         with self.assertRaises(ValueError):
             c.launches("previous", grid)
         with self.assertRaises(ValueError):
