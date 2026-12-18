@@ -239,12 +239,81 @@ macro_rules! window {
 window!(verify8, 8, 8);
 window!(verify16, 16, 16);
 
+// One CTA owns one whole head. In the private vector layout, the
+// four running partial sums for a lane are adjacent. For i in 0..8,
+// [i, tid, j] directly addresses recurrence rows (4*i+j)*4+band.
+// Only the physical addresses change. Reduction order is unchanged.
+#[inline(always)]
+unsafe fn load_groups(state: *const f32, base: u32, tid: u32) -> [f32; 32] {
+    let mut values = [0f32; 32];
+    expand!(
+        i,
+        {
+            let p = state.add((base + tid * 4 + 2048 * i as u32) as usize);
+            let (a, b, c, d): (f32, f32, f32, f32);
+            asm!("ld.global.cs.v4.f32 {{{a},{b},{c},{d}}},[{p}];",
+            a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,
+            p=in(reg64)p,options(nostack));
+            values[4 * i] = a;
+            values[4 * i + 1] = b;
+            values[4 * i + 2] = c;
+            values[4 * i + 3] = d;
+        },
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+    );
+    values
+}
+
+#[inline(always)]
+unsafe fn save_groups(state: *mut f32, base: u32, tid: u32, values: [f32; 32]) {
+    expand!(
+        i,
+        {
+            let p = state.add((base + tid * 4 + 2048 * i as u32) as usize);
+            asm!("st.global.v4.f32 [{p}],{{{a},{b},{c},{d}}};",
+            p=in(reg64)p,a=in(reg32)values[4*i],b=in(reg32)values[4*i+1],
+            c=in(reg32)values[4*i+2],d=in(reg32)values[4*i+3],options(nostack));
+        },
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+    );
+}
+
+// SAFETY: Exactly one 512-thread CTA per (head, slot) with an aligned
+// contiguous [slots,32,128,128] allocation in private vector order.
+// All lanes must finish reading the head before any lane changes layout.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn batch_delta_restore(state: *mut f32) {
+    let tid = _thread_idx_x();
+    let base = (_block_idx_y() * 32 + _block_idx_x()) * 16384;
+    let col = (tid / 32) * 8 + tid % 8;
+    let band = (tid / 8) % 4;
+    let values = load_groups(state, base, tid);
+    barrier();
+    each!(j, {
+        *state.add((base + band * 128 + col + j as u32 * 512) as usize) = values[j];
+    });
+}
+
 // A slot owns its entire [32,128,128] state. Replay at most LIMIT-1 pending
 // updates, preserving the explicit FP32 product and sum at each step.
 // The caller either commits this step or saves its rank-one factors. No
 // program reads another program's in-flight update, including on a commit.
 #[inline(always)]
-unsafe fn independent<const WARPS: u32, const LIMIT: u32>(
+unsafe fn independent<const WARPS: u32, const LIMIT: u32, const VECTOR: bool>(
     x: *const u16,
     ab: *const u16,
     state: *mut f32,
@@ -263,17 +332,28 @@ unsafe fn independent<const WARPS: u32, const LIMIT: u32>(
     let slot = _block_idx_y();
     let col = (warp % 16) * 8 + lane % 8;
     let band = lane / 8;
-    let addr = (slot * 32 + h) * 16384 + band * 128 + col;
-    let mut tile = [0f32; 32];
-    each!(j, {
-        tile[j] = initial(state.add((addr + j as u32 * 512) as usize));
-    });
+    let base = (slot * 32 + h) * 16384;
+    let addr = base + band * 128 + col;
+    let mode = *command;
+    let mut tile = if VECTOR && mode & (2 * LIMIT) != 0 {
+        load_groups(state, base, tid)
+    } else {
+        let mut raw = [0f32; 32];
+        each!(j, {
+            raw[j] = initial(state.add((addr + j as u32 * 512) as usize));
+        });
+        raw
+    };
     let x = x.add((slot * 8192) as usize);
     let ab = ab.add((slot * 64) as usize);
-    let mode = *command;
+
     let debt = mode & (LIMIT - 1);
     // Never save past the allocated plane count, even on a bad command.
-    let commit = mode >= LIMIT || debt == LIMIT - 1;
+    let commit = (if VECTOR {
+        mode & LIMIT != 0
+    } else {
+        mode >= LIMIT
+    }) || debt == LIMIT - 1;
     // Plane-major records permit the existing ordered commit to finalize
     // incomplete groups. The grid y dimension is the exact number of slots.
     let records = records.add(((slot * 32 + h) * 260) as usize);
@@ -324,9 +404,19 @@ unsafe fn independent<const WARPS: u32, const LIMIT: u32>(
         *out.add(((slot * 32 + h) * 128 + col) as usize) = round(result);
     }
     if commit {
-        each!(j, {
-            *state.add((addr + j as u32 * 512) as usize) = tile[j];
-        });
+        // The initial command (LIMIT) performs an ordinary one-step
+        // update for eager warmup and graph preflight. The first full
+        // period converts in place. Later periods use the same addresses.
+        if VECTOR && mode != LIMIT {
+            if mode & (2 * LIMIT) == 0 {
+                barrier();
+            }
+            save_groups(state, base, tid, tile);
+        } else {
+            each!(j, {
+                *state.add((addr + j as u32 * 512) as usize) = tile[j];
+            });
+        }
     } else if band == 0 {
         let dst = records.add((stride * debt) as usize);
         *dst.add(col as usize) = f32::from_bits(ld(sm + 576 + col % 4 * 144 + col / 4 * 4));
@@ -338,7 +428,8 @@ unsafe fn independent<const WARPS: u32, const LIMIT: u32>(
 }
 
 macro_rules! batch {
-    ($name:ident,$warps:literal,$limit:literal) => {
+    ($name:ident,$warps:literal,$limit:literal,$vector:literal) => {
+        const _: () = assert!(!$vector || ($warps==16 && $limit==8));
         // One staging warp for the current step, one for each prior key.
         // LIMIT is a power of two <= WARPS. The CTA never crosses heads.
         const _: () = assert!($limit <= $warps && ($limit & ($limit - 1)) == 0 && 16 % $warps == 0);
@@ -352,12 +443,14 @@ macro_rules! batch {
             let sm:u32;
             asm!("{{.shared .align 16 .b8 batch_slab[{bytes}];mov.u32 {p},batch_slab;}}",
                 bytes=const 1168+($limit-1)*576,p=out(reg32)sm,options(nostack));
-            independent::<$warps,$limit>(x,ab,state,out,records,table,keys,sigmoid,command,sm);
+            independent::<$warps,$limit,$vector>(x,ab,state,out,records,table,keys,sigmoid,command,sm);
         }
     };
 }
-batch!(batch_delta4, 4, 4);
-batch!(batch_delta8, 8, 4);
-batch!(batch_delta16, 16, 4);
-batch!(batch_delta16_l8, 16, 8);
-batch!(batch_delta16_l16, 16, 16);
+batch!(batch_delta4, 4, 4, false);
+batch!(batch_delta8, 8, 4, false);
+batch!(batch_delta16, 16, 4, false);
+batch!(batch_delta16_l8, 16, 8, false);
+batch!(batch_delta16_l16, 16, 16, false);
+
+batch!(batch_delta16_v8, 16, 8, true);

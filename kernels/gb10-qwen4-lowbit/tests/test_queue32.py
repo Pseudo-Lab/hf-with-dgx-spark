@@ -122,3 +122,14 @@ def test_vocab32(monkeypatch):
     )
     with pytest.raises(ValueError):
         generate.prepare_queue32(runner, "both", "p4w16", rust_vocab32=1)
+
+
+def test_vector_policy():
+    runner = Mock()
+    generate.prepare_queue32(runner, "both", "p8w16", vector_state=True)
+    runner.w3_queue32.assert_called_once_with(
+        planar=True, paired=True, state=(8, 16), vector_state=True
+    )
+    for state, flag in ((None, True), ("p4w16", True), ("p8w16", 1)):
+        with pytest.raises(ValueError):
+            generate.prepare_queue32(runner, "both", state, vector_state=flag)
