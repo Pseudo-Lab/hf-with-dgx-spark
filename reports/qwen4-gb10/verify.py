@@ -449,6 +449,7 @@ CHECKS = (
     (LOWBIT, "head_envelope_check.py", "--git"),
     (LOWBIT, "test_head_envelope_check.py", None),
     (LOWBIT, "dflux_kv_check.py", "--git"),
+    (LOWBIT, "gpuwerk32_check.py", "--git"),
 )
 
 
