@@ -383,6 +383,7 @@ CHECKS = (
     (LOWBIT, "expert_steps.py", None),
     (LOWBIT, "pinned_import_check.py", "--git"),
     (LOWBIT, "mixed_layout_check.py", None),
+    (LOWBIT, "budget_paths.py", None),
 )
 
 
@@ -455,6 +456,7 @@ FOCUS = {
         "expert_widths.py",
         "expert_model_check.py",
         "expert_effects.py",
+        "budget_paths.py",
         "compare_paths.py",
     ),
     "loading": (
