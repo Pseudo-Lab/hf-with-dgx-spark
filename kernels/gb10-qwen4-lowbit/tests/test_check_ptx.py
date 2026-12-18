@@ -203,6 +203,21 @@ def test_card_and_benchmark(tmp_path):
         audit.verify_extras(root)
 
 
+def test_projection_exchange():
+    path = Path(audit.__file__).parent / "torch-ext/gb10_qwen4_lowbit/device.ptx"
+    raw = path.read_text()
+    entry = ".visible .entry gate_kv_d16("
+    head, tail = raw.split(entry, 1)
+    for old, new in (
+        ("recv,send,16,31", "recv,send,8,31"),
+        ("bits,0;", "bits,1;"),
+        ("selp.b32 send", "selp.b32 stay"),
+    ):
+        bad = head + entry + tail.replace(old, new, 1)
+        with pytest.raises(ValueError, match="Unexpected exchange"):
+            audit.gate_kv_ptx(bad)
+
+
 def test_projection_fma():
     path = Path(audit.__file__).parent / "torch-ext/gb10_qwen4_lowbit/device.ptx"
     text = path.read_text()

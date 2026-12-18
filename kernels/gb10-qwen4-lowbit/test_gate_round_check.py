@@ -39,6 +39,15 @@ class GateRound(unittest.TestCase):
             with self.assertRaises(ValueError):
                 c.edge_audit(changed)
 
+    def test_identical_two_fma_kernels(self):
+        grid = {v: {tag: [[0] * 9, [0] * 9] for tag in c.ORDER} for v in c.VERSIONS}
+        c.edge_audit(grid, exchange=True)
+        with self.assertRaises(ValueError):
+            c.edge_audit(grid)
+        grid["driver"]["previous"][0][0] = 384
+        with self.assertRaises(ValueError):
+            c.edge_audit(grid, exchange=True)
+
     def test_projection_mix(self):
         grid = [[16, 160, 256]] * 80 + [[8, 144, 256]] * 40
         c.launches("fma", grid)
@@ -59,6 +68,9 @@ class GateRound(unittest.TestCase):
             [["fma", 1000], ["previous", 2000]],
         ] * 8
         data = {n: times for n in ("1", "8", "16")}
+        with self.assertRaises(ValueError):
+            c.micro(data, exchange=True)
+        c.micro({**data, "4": times}, exchange=True)
         summary = c.micro(data)
         self.assertEqual(summary["16"]["wins"], 8)
         self.assertEqual(summary["1"]["us"], [2.0, 1.0])
