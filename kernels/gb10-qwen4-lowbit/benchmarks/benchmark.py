@@ -1396,3 +1396,150 @@ class UnrolledMixed(Benchmark):
     verify_down_seven = verify_up_one
     verify_down_eight = verify_up_one
     verify_down_shared = verify_up_one
+
+
+class ExpertScale(Benchmark):
+    """One 2,048 by 512 expert projection. Serialize every returned bit on both paths."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 2098
+
+    @torch.inference_mode()
+    def _setup(self, bits, cyclic, rank):
+        self.bits, self.cyclic, self.rank = bits, cyclic, rank
+        self.t = self.kernel.trellis
+        self.x = (torch.randn((1, 2048, 512), device=self.device) * 0.022).bfloat16()
+        dev = self.x.device
+        if not self.kernel.checks.supported(dev):
+            raise ValueError("Use the pinned GB10 in inference mode")
+        self.col = torch.rand((1, 1, 512), device=dev).clamp_min(2**-14)
+        self.prior = torch.randn_like(self.col)
+        count = self.x.numel() // 128
+        self.lo = torch.randint(
+            -32768, 32768, (count * 4, 4), dtype=torch.int16, device=dev
+        )
+        self.hi = torch.randint(
+            0, 256, self.lo.shape if bits == 3 else (0,), dtype=torch.uint8, device=dev
+        )
+        self.scale = torch.rand(count, device=dev).half()
+        self.x.view(-1, 128)[0].fill_(-0.0)
+        self.prior[0, 0, :128] = 0.0
+        self.scale[:3] = self.scale.new_tensor([-0.0, 2**-24, 1.0])
+        if rank:
+            self.scale[3::2].neg_()
+        self.book = self.t._book(bits, dev)
+        self.params = {
+            "bits": bits,
+            "cyclic": cyclic,
+            "operation": "rank" if rank else "fit",
+            "panels": count,
+        }
+        self.benchmark_fit_w2_open()
+        expected = self.verify_fit_w2_open()
+        if self.out.numel() != count * (4 if rank else 10) or not torch.equal(
+            self.out, expected
+        ):
+            raise RuntimeError("Scale, error or energy mismatch")
+
+    @staticmethod
+    def _bytes(values):
+        # No numerical cast or tolerance. The CLI sees the scale, squared
+        # error and energy together, or just the FP32 cost when ranking.
+        blocks = [v.view(torch.uint8) for v in values]
+        return blocks[0] if len(blocks) == 1 else torch.cat(blocks)
+
+    @torch.inference_mode()
+    def benchmark_fit_w2_open(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            with self.kernel.rust_panel_fit() as calls:
+                result = self.t.panel_fit._run(
+                    self.x,
+                    self.col,
+                    self.prior,
+                    128,
+                    self.book,
+                    self.bits,
+                    (self.lo, self.hi, self.scale),
+                    self.cyclic,
+                    rank=self.rank,
+                )
+                if calls != {"panel_" + self.params["operation"] + str(self.bits): 1}:
+                    raise RuntimeError("Expected one CUDA Rust scale launch")
+                self.out = self._bytes((result,) if self.rank else result)
+        finally:
+            context.reset(token)
+
+    @torch.inference_mode()
+    def verify_fit_w2_open(self):
+        q = self.t._unpack(self.lo, self.hi, self.bits)
+        y = self.t._rows(self.t._decode(q, self.book, self.bits, cyclic=self.cyclic))
+        x = self.x.float()
+
+        def stored(s):
+            return ((y * s.float()[:, None]).view_as(x) * self.col).bfloat16().float()
+
+        if self.rank:
+            delta = (x - stored(self.scale)) * self.prior
+            return self._bytes((delta.view(-1, 128).square().sum(-1),))
+        target = (x * self.prior).view(-1, 128)
+        m = ((y.view_as(x) * self.col) * self.prior).view(-1, 128)
+        a, b = (target * m).sum(-1), m.square().sum(-1)
+        fit = torch.where(b > 0, a / b, self.scale.float()).clamp(0, 65504).half()
+
+        def cost(s):
+            z = (stored(s) * self.prior).view_as(target)
+            return (target - z).square().sum(-1), z.square().sum(-1)
+
+        old, power = cost(self.scale)
+        error, alt = cost(fit)
+        change = error < old
+        return self._bytes(
+            (
+                torch.where(change, fit, self.scale),
+                torch.minimum(error, old),
+                torch.where(change, alt, power),
+            )
+        )
+
+    def setup_fit_w2_open(self):
+        self._setup(2, False, False)
+
+    def setup_fit_w2_cyclic(self):
+        self._setup(2, True, False)
+
+    def setup_fit_w3_open(self):
+        self._setup(3, False, False)
+
+    def setup_fit_w3_cyclic(self):
+        self._setup(3, True, False)
+
+    def setup_rank_w2_open(self):
+        self._setup(2, False, True)
+
+    def setup_rank_w2_cyclic(self):
+        self._setup(2, True, True)
+
+    def setup_rank_w3_open(self):
+        self._setup(3, False, True)
+
+    def setup_rank_w3_cyclic(self):
+        self._setup(3, True, True)
+
+    benchmark_fit_w2_cyclic = benchmark_fit_w2_open
+    benchmark_fit_w3_open = benchmark_fit_w2_open
+    benchmark_fit_w3_cyclic = benchmark_fit_w2_open
+    benchmark_rank_w2_open = benchmark_fit_w2_open
+    benchmark_rank_w2_cyclic = benchmark_fit_w2_open
+    benchmark_rank_w3_open = benchmark_fit_w2_open
+    benchmark_rank_w3_cyclic = benchmark_fit_w2_open
+
+    verify_fit_w2_cyclic = verify_fit_w2_open
+    verify_fit_w3_open = verify_fit_w2_open
+    verify_fit_w3_cyclic = verify_fit_w2_open
+    verify_rank_w2_open = verify_fit_w2_open
+    verify_rank_w2_cyclic = verify_fit_w2_open
+    verify_rank_w3_open = verify_fit_w2_open
+    verify_rank_w3_cyclic = verify_fit_w2_open
