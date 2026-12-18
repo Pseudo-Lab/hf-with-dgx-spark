@@ -65,8 +65,6 @@ def _mask(fmt, spec, plan):
 
 def save_cache(model, path):
     """Write a new safetensors file. Keep this private, like the source weights."""
-    from safetensors.torch import save_file
-
     path = Path(path)
     if path.suffix != ".safetensors" or path.exists():
         raise ValueError("Expected a new .safetensors file")
@@ -81,6 +79,12 @@ def save_cache(model, path):
         not isinstance(layer.mlp.experts, PackedExperts) for layer in layers
     ):
         raise ValueError("Convert both the experts and the n-gram table before saving")
+    assignment = getattr(model, "_gb10_expert_mask", None)
+    if assignment is not None:
+        from . import expert_store
+
+        expert_store.validate(model, assignment)
+        return _write(model, path, expert_store.metadata(assignment))
     pairs = [(layer.mlp.experts.up, layer.mlp.experts.down) for layer in layers]
     trellis = getattr(table, "trellis", False)
     if any(
@@ -164,6 +168,12 @@ def save_cache(model, path):
     if micro:
         spec = json.loads(meta["layout"])
         _check_micro(spec, layout(spec["plan"]), blend=blend)
+    _write(model, path, meta)
+
+
+def _write(model, path, meta):
+    from safetensors.torch import save_file
+
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=path.parent) as folder:
         staged = Path(folder) / "weights.safetensors"
@@ -184,17 +194,31 @@ def load_cache(root, path):
     """Use the original snapshot's configuration and a local converted tensor file."""
     from safetensors import safe_open
 
+    from . import expert_store
+
     device = torch.device("cuda", torch.cuda.current_device())
     with safe_open(path, framework="pt", device="cpu") as file:
         meta = file.metadata() or {}
+        per_expert = meta.get("format") == expert_store.FORMAT
         coded = meta.get("format") in (PARITY, PARTIAL)
-        blend = meta.get("format") == BLEND
+        blend = per_expert or meta.get("format") == BLEND
         cyclic = coded or blend or meta.get("format") == CYCLIC
         micro = blend or meta.get("format") == MICRO
         trellis = micro or cyclic or meta.get("format") == TRELLIS
         if not trellis and meta.get("format") != FORMAT:
             raise ValueError("Expected a gb10-qwen4-lowbit cache")
-        spec = json.loads(meta["layout"])
+        if per_expert:
+            assignment = expert_store.layout(meta)
+            choices = expert_store.widths(assignment)
+            spec = {
+                "plan": expert_store.plan(assignment),
+                "group": 128,
+                "compact": True,
+                "dense": "hybrid",
+                "ple_bits": 3,
+            }
+        else:
+            spec = json.loads(meta["layout"])
         plan = layout(spec["plan"])
         mask = _mask(meta["format"], spec, plan)
         group, compact = spec["group"], spec["compact"]
@@ -217,7 +241,8 @@ def load_cache(root, path):
         if micro:
             from . import microscale
 
-            _check_micro(spec, plan, blend=blend)
+            if not per_expert:
+                _check_micro(spec, plan, blend=blend)
             microscale.qualify(device)
             if blend:
                 qualify(device, 3, 128, True, trellis=True, cyclic=True)
@@ -250,6 +275,13 @@ def load_cache(root, path):
         model = _blank(Path(root), device)
         layers = model.model.language_model.layers
         for i, (layer, pair) in enumerate(zip(layers, plan, strict=True)):
+            if per_expert:
+                up, down = [
+                    expert_store.empty(shape, choices[2 * i + side])
+                    for side, shape in enumerate(PROJECTIONS)
+                ]
+                layer.mlp.experts = PackedExperts(layer.mlp.experts, up, down)
+                continue
             up, down = [
                 microscale.Expert(shape, "meta")
                 if micro and b == 4
@@ -302,4 +334,7 @@ def load_cache(root, path):
             model._gb10_h16_mask = mask
     if any(t.is_meta for t in (*model.parameters(), *model.buffers())):
         raise RuntimeError("Incomplete cache")
+    if per_expert:
+        model._gb10_expert_mask = assignment
+        expert_store.validate(model.eval(), assignment)
     return model.eval()

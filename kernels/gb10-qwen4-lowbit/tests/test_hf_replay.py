@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "MixedExperts": "up_direct up_eight up_unique up_shared up_wide up_grouped down_direct down_eight down_unique down_shared down_wide down_grouped",
     "W3Routes": "eight_unique eight_shared up_1 up_3 up_4 up_5 up_32 down_1 down_3 down_4 down_5 down_32",
     "InjectAndNormalize": "prompt partial long",
     "EmbeddingRows": "token1 token8 token128 token2048 gram1 gram8 gram128 gram2048 gram_edge token_edge",
@@ -76,6 +77,21 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "MixedExperts":
+        with torch.inference_mode():
+            item.x.neg_()
+            if item.plan is None:
+                # Swap every W3 route with a P4 route and vice versa.
+                item.labels.bitwise_xor_(1)
+                if item.jobs is not None:
+                    item.jobs.copy_(item._schedule())
+            ref = getattr(item, "verify_" + workload)()
+            assert not torch.equal(ref.view(torch.int16), gold.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            assert torch.equal(item.out.view(torch.int16), ref.view(torch.int16))
+        assert not item.ops.checks._CAPTURING.get()
 
     if family == "W3Routes":
         # Flip between a single 32-row job per expert and 256 singletons

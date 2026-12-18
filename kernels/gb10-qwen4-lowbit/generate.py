@@ -62,7 +62,15 @@ def prepare(api, a):
         return api.load_cache(a.root, a.cached)
     if a.profile == "lossless-plus":
         return api.load_lossless(a.root, dense="extended")
-    if a.profile in ("blend4", "spread4", "channel4"):
+    if a.profile in ("expert4", "expert35"):
+        if getattr(a, "engine", None) == "classic":
+            raise ValueError("Per-expert W3/P4 requires stream decoding")
+        import expert_widths
+
+        weights = json.loads((a.records.parent / "channel4/weights.json").read_text())
+        plan = expert_widths.plans(weights)["plans"][a.profile]
+        model = api.load_expert_widths(a.root, plan["mask"])
+    elif a.profile in ("blend4", "spread4", "channel4"):
         import blend_plan
 
         panel = "channel4" if a.profile == "channel4" else "blend4"
@@ -150,6 +158,8 @@ def options(api, model, args):
             raise ValueError("Use --engine classic for E4 or W2 parity weights")
         capable = False
     accelerated = capable if args.engine == "auto" else args.engine == "stream"
+    if not accelerated and hasattr(model, "_gb10_expert_mask"):
+        raise ValueError("Per-expert W3/P4 requires stream decoding")
     if accelerated and not capable:
         raise ValueError("The stream engine requires all 273 projections to be packed")
     if getattr(args, "rust_striped_k", False) and (
@@ -364,7 +374,7 @@ def _packed_request(args):
         getattr(args, "rust_w3", False)
         or getattr(args, "rust_cyclic", False)
         or getattr(args, "profile", None)
-        in ("microscale", "blend4", "spread4", "channel4")
+        in ("microscale", "blend4", "spread4", "channel4", "expert4", "expert35")
         or getattr(args, "cached", None)
     )
 
@@ -764,6 +774,8 @@ def main():
             "blend4",
             "spread4",
             "channel4",
+            "expert4",
+            "expert35",
             *MIXED,
             *UNIFORM,
         ],
