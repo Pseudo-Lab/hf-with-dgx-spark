@@ -213,19 +213,27 @@ def _prepare(op, x, tables, packed=None):
     return values, weights, gates, labels
 
 
-def _jobs(binding, op, x, labels):
+def _vector_pair(op, n):
     from . import front as rust
+    from . import trellis
 
-    if rust._W3_VECTORS.get() and 2 <= x.size(0) <= 16:
-        from . import trellis
-
-        if all(
+    return (
+        2 <= n <= 16
+        and rust._W3_VECTORS.get()
+        and all(
             type(w) is trellis.Expert
             and w.bits == 3
             and getattr(w, "rust_w3", False) is True
             for w in (op.experts.up, op.experts.down)
-        ):
-            return rust._gather(binding, labels, activation=x.view(x.size(0), 2048))
+        )
+    )
+
+
+def _jobs(binding, op, x, labels):
+    from . import front as rust
+
+    if _vector_pair(op, x.size(0)):
+        return rust._gather(binding, labels, activation=x.view(x.size(0), 2048))
     return rust._gather(binding, labels), None
 
 
@@ -241,6 +249,10 @@ def block(op, x, tables, packed=None, *, binding=None):
 
 
 def independent(op, rows, tables, binding, packed=None):
+    # Up to eight requests already fit in one part. Retain the Rust
+    # binding in that case only for the opted-in vector gather.
+    if len(rows) == 1 and binding is not None and _vector_pair(op, rows[0].size(0)):
+        return [block(op, rows[0], tables, packed, binding=binding)]
     if len(rows) == 1 or binding is None:
         return [block(op, x, tables, packed) for x in rows]
 

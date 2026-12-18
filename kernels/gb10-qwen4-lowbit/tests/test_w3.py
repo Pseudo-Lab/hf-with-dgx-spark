@@ -443,3 +443,33 @@ def test_vector_bounds(gb10):
     jobs = gather(binding, ids[:8])
     with pytest.raises(ValueError):
         mod.project(x[:8], w, ids[:8], jobs, vectors=True)
+
+
+def test_single_part_dispatch(kernel, monkeypatch):
+    from types import SimpleNamespace
+
+    moe = import_module(kernel.__name__ + ".moe")
+    w = kernel.trellis.Expert((3, 32, 512), 3, 128, "cpu", cyclic=True)
+    w.rust_w3 = True
+    op = SimpleNamespace(experts=SimpleNamespace(up=w, down=w))
+    handle = object()
+
+    def selected(op, x, tables, packed, *, binding=None):
+        return binding
+
+    monkeypatch.setattr(moe, "block", selected)
+
+    def call(n, h=handle):
+        return moe.independent(op, [torch.empty(n, 1, 2048)], None, h)
+
+    assert call(8) == [None]
+    with kernel.front.w3_vectors():
+        for n in (2, 3, 7, 8):
+            assert call(n) == [handle]
+        assert call(1) == [None]
+        assert call(8, None) == [None]
+        with kernel.front.w3_vectors(False):
+            assert call(8) == [None]
+        op.experts.down = object()
+        assert call(8) == [None]
+    assert call(8) == [None]
