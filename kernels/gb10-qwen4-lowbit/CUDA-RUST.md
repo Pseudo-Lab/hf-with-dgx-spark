@@ -44,6 +44,8 @@ python -BES verify_example.py "$out" --chat --rust-attn-proj
 
 ### 부호 1비트로 MTP 후보를 검색하려면
 
+`--mapped-grams`를 선택한 경우에는 [CPU 복사 경로](../../reports/qwen4-gb10/mapped-grams.md)가 동작합니다. 이 경로에 C11 `cc`가 필요합니다. CUDA Rust의 `zero_copy_grams`는 GPU 메모리 주소 계산 테스트에만 남아 있습니다. 파일 매핑 주소를 전달하지 마세요.
+
 초안 검색을 실험하려면 `gb10-binary-draft`도 빌드합니다. 이 패키지의 빌드 스크립트는 GPU 코드를 직접 컴파일합니다. Rust 도구 설치와 CUDA 13의 `ptxas`가 필요합니다. 동일한 도구로 세 패키지를 모두 새로 컴파일해 비교할 수 있습니다.
 
 ```bash

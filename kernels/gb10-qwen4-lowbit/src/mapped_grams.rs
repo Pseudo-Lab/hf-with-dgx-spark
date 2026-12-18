@@ -1,8 +1,8 @@
-//! Fetch only requested BF16 n-gram rows directly from a file-backed mapping.
+//! Device-buffer addressing check only. Do not supply file-backed mappings.
 //!
-//! SAFETY: mapped_grams.py creates and retains all 128 aligned CPU mappings
-//! and their read-only address table on a GB10 with hardware page-table
-//! access. Each mapping covers exactly 1,250,028 rows of 32 u64 words.
+//! SAFETY: the device test supplies 128 aligned, live CUDA allocations
+//! (read-only aliases are allowed) and a table on the same device.
+//! Each allocation covers exactly 1,250,028 rows of 32 u64 words.
 //! An invalid i64 never participates in address calculation. The caller
 //! allocates fresh output for fewer than 2^24 rows. No floating-point ops.
 use super::ld;
