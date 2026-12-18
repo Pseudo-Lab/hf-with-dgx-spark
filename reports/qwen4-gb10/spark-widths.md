@@ -37,3 +37,7 @@ KREW [Channel4](blend4.md)는 보정 문장 없이 전문가의 배율과 복원
 python -BES spark_widths.py
 python -B spark_widths.py --repo "$SPARK_REPO"
 ```
+
+## 같은 GB10에서 적용할 배분
+
+[각 전문가의 게이트·상향과 하향에 3·4비트를 따로 배정한 결과](expert-widths.md)에서는 원래 행렬의 수치만 사용했다. 전문가 전체의 배율, 색인과 코드북까지 합친 3.5비트 한도와 Channel4의 실제 가중치 크기 한도를 각각 적용한다.
