@@ -57,6 +57,7 @@ def run(
     *,
     prefill_ahead=0,
     first_tokens=None,
+    token_stream=None,
     emit_groups=False,
     inspect_final=None,
     inspect_logits=None,
@@ -86,7 +87,10 @@ def run(
         ids[index].append(token)
         if (first_tokens is not None or prefill_ahead) and len(ids[index]) == 2:
             events[index]["second_ns"] = when
-        if token in _EOS or len(ids[index]) == count:
+        done = token in _EOS or len(ids[index]) == count
+        if token_stream is not None:
+            token_stream.put((index, token, done))
+        if done:
             events[index].update(last_ns=when, last_step=step)
             if (plan := getattr(group, "_state_plan", None)) is not None:
                 plan.finish()

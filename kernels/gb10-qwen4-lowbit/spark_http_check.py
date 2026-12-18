@@ -1,0 +1,221 @@
+"""Check the served GB10 workload, exact token stream, HTTP usage and client times."""
+
+import argparse
+import itertools
+import json
+from math import ceil
+from pathlib import Path
+from statistics import mean, median
+
+import evidence as ev
+import gpuwerk32_check as peer
+import retrieval_check
+import search_check
+import state_vector_check as study
+
+OUT = study.OUT.parent / "spark-http"
+SOURCES = study.SOURCES | {
+    "spark_loopback.py",
+    "spark_http_run.py",
+    "spark_http_check.py",
+    "logit_stream.py",
+}
+WIDTH = 32
+LIMIT = 512
+N = 128
+ORDER = (("direct", 1), ("http", 1), ("http", 2), ("direct", 2))
+
+
+def options(p):
+    study.options(p)
+    p.add_argument("--sweep", type=Path, default=study.TILED)
+
+
+def select(summary):
+    # Keep the control if no candidate won both C32 pairs. Break
+    # throughput ties by the order fixed before the sweep.
+    eligible = ["scalar"]
+    for name in study.COMBINED[1:]:
+        if min(summary["scalar/" + name]["pairs"]) > 1:
+            eligible.append(name)
+    return max(eligible, key=lambda k: summary[k]["tps"])
+
+
+def inputs(a):
+    refs, wide = study.inputs(a)
+    sweep = ev.read(a.sweep / "result.json")
+    scores = study.audit(sweep, (refs, wide), a.git, combined=True)
+    ev.check(scores == ev.read(a.sweep / "summary.json"), "Wrong kernel ranking")
+    return refs, wide, sweep, select(scores)
+
+
+def positive(x):
+    return type(x) is int and x > 0
+
+
+def emitted(index, sequence, proof):
+    ev.check(
+        len(sequence) == LIMIT
+        and proof["tokens"] == LIMIT
+        and proof["eos"] is False
+        and all(type(t) is int and 0 <= t < ev.V and t not in ev.EOS for t in sequence)
+        and ev.fingerprint(sequence) == proof["output"],
+        f"Changed stream {index}",
+    )
+
+
+def client(row, meta, proof, wall):
+    times = row["chunks"]
+    ev.sha(row["text"])
+    ev.check(
+        positive(row["start"])
+        and positive(row["elapsed"])
+        and row["start"] + row["elapsed"] <= wall
+        and row["finish"] == "length"
+        and row["usage"]
+        == {
+            "prompt_tokens": meta["length"],
+            "completion_tokens": LIMIT,
+            "total_tokens": meta["length"] + LIMIT,
+        }
+        and row["output"] == proof["output"]
+        and row["decoded"] == row["text"]
+        and row["input"] == meta["ids"]
+        and 2 <= len(times) <= LIMIT + 1
+        and all(positive(t) for t in times)
+        and all(a < b for a, b in itertools.pairwise(times))
+        and times[-1] <= row["elapsed"],
+        "Wrong HTTP client response",
+    )
+
+
+def rank(items, probability):
+    return sorted(items)[ceil(len(items) * probability) - 1]
+
+
+def transport(run, meta, gold):
+    wall = run["wall"]
+    clients = run["clients"]
+    ev.check(
+        positive(wall) and len(clients) == 2 * WIDTH, "Missing HTTP time or requests"
+    )
+    for row, item, proof in zip(clients, meta, gold, strict=True):
+        client(row, item, proof, wall)
+    ends = [v["start"] + v["elapsed"] for v in clients]
+    events = [(t, -1) for t in ends] + [(v["start"], 1) for v in clients]
+    active = 0
+    for _, change in sorted(events):
+        active += change
+        ev.check(0 <= active <= WIDTH, "Exceeded concurrency")
+    ev.check(
+        min(x["start"] for x in clients[WIDTH:]) >= min(ends[:WIDTH]),
+        "Overlapping cohorts",
+    )
+    first = [r["chunks"][0] / 1e6 for r in clients]
+    later = [(v["chunks"][-1] - v["chunks"][0]) / 1e9 for v in clients]
+    gaps = [
+        (b - a) / 1e6 for v in clients for a, b in zip(v["chunks"], v["chunks"][1:])
+    ]
+    return {
+        "wall_s": wall / 1e9,
+        "tps": len(gold) * LIMIT * 1e9 / wall,
+        "median_first_ms": median(first),
+        "p95_first_ms": rank(first, 0.95),
+        "first_group_ms": [median(first[i : i + 8]) for i in range(0, 2 * WIDTH, 8)],
+        "median_request_s": median(v["elapsed"] for v in clients) / 1e9,
+        "mean_decode": mean((LIMIT - 1) / s for s in later),
+        "chunks": sum(len(v["chunks"]) for v in clients),
+        "p95_gap_ms": rank(gaps, 0.95),
+        "max_gap_ms": max(gaps),
+    }
+
+
+def audit(d, source, git):
+    refs, prior, sweep, chosen = source
+    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    ev.check(
+        d["references"] == [prior["verified"], sweep["verified"]]
+        and d["winner"] == chosen
+        and d["settings"] == sweep["settings"]
+        and d["cache"] == refs[3]
+        and d["traces"] == ev.fingerprint(refs[1]["traces"])
+        and 0 < d["peak"] < 90 * 2**30
+        and len({b["kernel"]["commit"] for b in d["build"].values()}) == 1
+        and d["transport"]
+        == {
+            "host": "loopback",
+            "clients": WIDTH,
+            "requests": 2 * WIDTH,
+            "limit": LIMIT,
+            "group": 8,
+            "emit": True,
+        },
+        "Wrong weights, selection or server settings",
+    )
+    vector, tiles = study.switches(chosen)
+    study.wide32.arm(
+        d["graph"], study.wide32.settings("p8-wide"), vector=vector, tiles=tiles
+    )
+    study.validate_gather(d["graph"]["gather_grid"], tiles)
+    all_gold = [v for g in prior["runs"] for v in g["serial"]]
+    ev.check(len(all_gold) == N and len(d["proofs"]) == 4, "Incomplete verification")
+    for i, proof in enumerate(d["proofs"]):
+        rows = all_gold[i * WIDTH : (i + 1) * WIDTH]
+        study.wide32.proof(rows, proof)
+        ev.check(
+            proof["stream"] == [z["output"] for z in rows]
+            and proof["last"] == [LIMIT] * WIDTH,
+            "Wrong streamed IDs or completion",
+        )
+    local = []
+    http = []
+    for row, (kind, num) in zip(d["runs"], ORDER, strict=True):
+        ev.check((row["kind"], row["run"]) == (kind, num), "Changed timing order")
+        base = (num - 1) * WIDTH * 2
+        gold = all_gold[base : base + 2 * WIDTH]
+        if kind == "direct":
+            for i, trial in zip((0, WIDTH), row["groups"], strict=True):
+                study.wide32.timing(gold[i : i + WIDTH], trial)
+            local.append(sum(v["ns"] for v in row["groups"]) / 1e9)
+        else:
+            http.append(transport(row, prior["inputs"][base : base + 2 * WIDTH], gold))
+    reference = peer.peer.inspect(peer.peer.OUT)[peer.LABEL]["32"]
+    ev.check(
+        (reference["requests"], reference["tokens"]) == (N, N * LIMIT),
+        "Published load changed",
+    )
+    tok = N * LIMIT
+    total = sum(v["wall_s"] for v in http)
+    return {
+        "winner": chosen,
+        "tokens": tok,
+        "logits": tok * ev.V,
+        "direct_s": local,
+        "direct_tps": tok / sum(local),
+        "http": http,
+        "http_s": total,
+        "http_tps": tok / total,
+        "mean_first_ms": mean(v["median_first_ms"] for v in http),
+        "mean_decode": mean(v["mean_decode"] for v in http),
+        "ratio": tok / total / reference["pooled_rate"],
+        "published": reference,
+    }
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    options(p)
+    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("--git", action="store_true")
+    p.add_argument("--write", action="store_true")
+    a = p.parse_args()
+    result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
+    path = a.folder / "summary.json"
+    if a.write:
+        path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    ev.check(ev.read(path) == result, "Changed HTTP summary")
+    print(result)
+
+
+if __name__ == "__main__":
+    main()

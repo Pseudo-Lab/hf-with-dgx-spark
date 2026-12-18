@@ -862,6 +862,7 @@ class Batch:
         output_logits=False,
         prefill_ahead=0,
         first_tokens=None,
+        token_stream=None,
         emit_groups=False,
         inspect_final=None,
         inspect_logits=None,
@@ -886,7 +887,13 @@ class Batch:
         in prompt order as they reach the CPU. This includes immediate EOS.
         With emit_groups=True, deliver each prefill group immediately
         without waiting for all the other slots to be ready.
-        Use a new queue per call. On failure it may contain partial results.
+        With token_stream, send (input index, token ID, last) for every
+        committed token to a separate SimpleQueue. last is true on EOS or
+        the request limit, including an immediate stop. For prefill_ahead
+        the first stream event waits for actual slot admission. The
+        first_tokens channel can report the ID earlier. Use fresh queues
+        for each call, drain concurrently, and discard partial responses
+        on failure. No CUDA storage or callbacks cross this boundary.
 
         For validation without retaining the full vocabulary history, use
         inspect_logits(index, row) instead of output_logits=True. It receives
@@ -926,11 +933,16 @@ class Batch:
             raise ValueError("Use a prefill window of 0..256 requests")
         if first_tokens is not None and type(first_tokens) is not SimpleQueue:
             raise ValueError("Use queue.SimpleQueue for first-token notifications")
+        if token_stream is not None and (
+            type(token_stream) is not SimpleQueue or token_stream is first_tokens
+        ):
+            raise ValueError("Use a separate queue.SimpleQueue for the token stream")
         if type(emit_groups) is not bool or (
-            emit_groups and (prefill_ahead or first_tokens is None)
+            emit_groups
+            and (prefill_ahead or (first_tokens is None and token_stream is None))
         ):
             raise ValueError(
-                "Group streaming requires first_tokens and no prefill window"
+                "Group streaming requires a notification queue and no prefill window"
             )
         if prefill_ahead and getattr(r, "_prefill_graphs", None):
             # A captured prefill can return views into the next replay's storage.
@@ -950,6 +962,7 @@ class Batch:
                 inspect_logits=inspect_logits,
                 prefill_ahead=prefill_ahead,
                 first_tokens=first_tokens,
+                token_stream=token_stream,
                 emit_groups=emit_groups,
                 inspect_final=inspect_final,
             )
