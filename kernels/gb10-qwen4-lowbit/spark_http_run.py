@@ -54,7 +54,7 @@ class Decode:
         return chunks, (self.lengths[i], len(self.tokens[i]), finish)
 
 
-def proof(worker, api, prompts, expected, *, joined=False):
+def proof(worker, api, prompts, expected, *, joined=False, chunks=False):
     sink = SimpleQueue()
     with api.front.observe() as calls:
         rows, schedule = logit_stream.proof(
@@ -80,8 +80,8 @@ def proof(worker, api, prompts, expected, *, joined=False):
         "last": last,
     }
     if joined:
-        item["shared"] = {name: calls.count(name) for name in check.prompts()}
-        check.verify_prompts(item["shared"])
+        item["shared"] = {name: calls.count(name) for name in check.prompts(chunks)}
+        check.verify_prompts(item["shared"], chunks)
     check.study.wide32.proof(expected, item)
     return item
 
@@ -143,16 +143,18 @@ def http(worker, tok, texts, meta, gold):
 
 
 def exercise(api, runner, tok, all_text, work, meta, wide, d):
-    if d["winner"] in check.JOINED:
+    if d["winner"] in check.SHARED:
         import generate
         import rust_qsa_run
 
-        rust = d["winner"] == check.JOINED[1]
+        short = d["winner"] in check.CHUNKED
+        rust = d["winner"] in (check.JOINED[1], check.CHUNKED[1])
         worker, graph = rust_qsa_run.capture(api, runner, rust, pack_exponents=True)
         graph["join"] = 8
-        worker = generate.w3_prefill(worker, graph["join"])
+        worker = generate.w3_prefill(worker, graph["join"], chunks=short)
         ev.check(
             worker._prompt_projections.cuts
+            and worker._prompt_projections.chunks is short
             and not worker._prompt_projections.exact
             and worker.prefill_group == 8,
             "Missing W3 prompt sharing",
@@ -186,7 +188,8 @@ def exercise(api, runner, tok, all_text, work, meta, wide, d):
                 api,
                 prompts[span],
                 gold[span],
-                joined=d["winner"] in check.JOINED,
+                joined=d["winner"] in check.SHARED,
+                chunks=d["winner"] in check.CHUNKED,
             )
         )
         print("proof", i + check.WIDTH, flush=True)

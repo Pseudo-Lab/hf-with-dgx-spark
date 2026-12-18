@@ -575,3 +575,20 @@ def test_w3_join(monkeypatch, join):
     for bad in (8.0, False, 1, 32):
         with pytest.raises(ValueError):
             generate.w3_prefill(worker, bad)
+
+
+@pytest.mark.parametrize("width", [8, 16])
+def test_w3_chunk(monkeypatch, width):
+    worker = Mock()
+    for path, arg in [("--w3-queue32", "both"), ("--w3-batch128", "interleaved")]:
+        flags = ("--profile", "ring-mid", path, arg, "--w3-chunk")
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags)
+        a = parse(monkeypatch, *flags, "--w3-join", str(width))
+        assert a.w3_chunk is True and a.prefill_group == a.w3_join == width
+    for join, flag in [(None, True), (8, 1), (4, True), (False, True)]:
+        with pytest.raises(ValueError):
+            generate.w3_prefill(worker, join, chunks=flag)
+    worker.set_prefill_group.assert_not_called()
+    generate.w3_prefill(worker, width, chunks=True)
+    worker.set_prefill_group.assert_called_once_with(width, projections="chunk")

@@ -24,6 +24,36 @@ class Joined(unittest.TestCase):
         with self.assertRaises(ValueError):
             study.verify_prompts({})
 
+    def test_chunks(self):
+        joined = study.prompts()
+        rows = joined | {"prompt_chunk": 120}
+        study.verify_prompts(rows, True)
+        for wrong in (
+            joined,
+            rows | {"prompt_chunk": True},
+            rows | {"prompt_chunk": 120.0},
+            rows | {"prompt_chunk": 119},
+        ):
+            with self.assertRaises(ValueError):
+                study.verify_prompts(wrong, True)
+        with self.assertRaises(ValueError):
+            study.verify_prompts(rows)
+
+    def test_arrivals(self):
+        from spark_join_check import arrivals
+
+        clients = [
+            {"chunks": [(i + 1) * 10**6, (i + 1) * 10**6 + 10**9 + (i > 31)]}
+            for i in range(64)
+        ]
+        result = arrivals({"runs": [{"kind": "http", "clients": clients}] * 2})
+        self.assertEqual(result["first"], {"median_ms": 32.5, "p95_ms": 61.0})
+        self.assertEqual(
+            [r["median_ms"] for r in result["groups"]], [20.5, 28.5, 36.5, 44.5]
+        )
+        self.assertEqual(result["over_second"], 64)
+        self.assertEqual(result["gap"]["median_ms"], 1000.0000005)
+
     def test_policy(self):
         for p, q, idx in [
             (1.02, 1.01, 1),

@@ -20,6 +20,9 @@ FUSED = "fused"
 FUSION = OUT.parent / "spark-fused"
 JOINED = ("joined-triton", "joined-rust")
 JOIN = OUT.parent / "spark-join"
+CHUNKED = ("chunk-triton", "chunk-rust")
+CHUNK = OUT.parent / "spark-chunk"
+SHARED = JOINED + CHUNKED
 LOWBIT = "0c5bc999a2e17434ddd9e0ae7e4fb0b7dd7de36a25944d2772fdf9179835057e"
 SOURCES = study.SOURCES | {
     "spark_loopback.py",
@@ -37,6 +40,11 @@ def options(p):
     study.options(p)
     p.add_argument("--sweep", type=Path, default=study.TILED)
     group = p.add_mutually_exclusive_group()
+    group.add_argument(
+        "--chunks",
+        action="store_true",
+        help="Use the joined profile with grouped short DeltaNet prefill.",
+    )
     group.add_argument(
         "--joined",
         action="store_true",
@@ -72,15 +80,19 @@ def fused_graph(row):
     study.validate_gather(row["gather_grid"], True)
 
 
-def prompts():
+def prompts(chunks=False):
+    if chunks:
+        import prefill_chunk_check as c
+
+        return {n: v // 4 for n, v in c.expected("chunk8").items()}
     import prefill_join_check as joins
 
     return {name: total // 4 for name, total in joins.expected("cut8").items()}
 
 
-def verify_prompts(row):
+def verify_prompts(row, chunks=False):
     ev.check(
-        row == prompts() and all(type(n) is int for n in row.values()),
+        row == prompts(chunks) and all(type(n) is int for n in row.values()),
         "Missing or different shared prefill calls",
     )
 
@@ -115,7 +127,7 @@ def joined_graph(row, rust):
 
 
 def sources(mode):
-    if mode in JOINED:
+    if mode in SHARED:
         import prefill_join_check
         import rust_qsa_check
 
@@ -124,6 +136,14 @@ def sources(mode):
             | rust_qsa_check.SOURCES
             | prefill_join_check.SOURCES
             | {"prefill_join_check.py", "generate.py"}
+            | (
+                {
+                    "prefill_chunk_check.py",
+                    "torch-ext/gb10_qwen4_lowbit/prefill_chunk.py",
+                }
+                if mode in CHUNKED
+                else set()
+            )
         )
     if mode == FUSED:
         import row_norm_check
@@ -134,7 +154,8 @@ def sources(mode):
 
 
 def inputs(a):
-    if getattr(a, "joined", False):
+    chunks = getattr(a, "chunks", False)
+    if getattr(a, "joined", False) or chunks:
         import rust_qsa_check as qsa
 
         src = qsa.inputs(a)
@@ -143,7 +164,8 @@ def inputs(a):
         ev.check(
             result == ev.read(a.qsa / "summary.json"), "QSA selection source changed"
         )
-        return src[0], src[1], raw, choose_qsa(result)
+        policy = choose_qsa(result)
+        return src[0], src[1], raw, CHUNKED[JOINED.index(policy)] if chunks else policy
     if getattr(a, "fused", False):
         import row_norm_check as norm
 
@@ -266,10 +288,11 @@ def audit(d, source, git):
         },
         "Wrong weights, selection or server settings",
     )
-    if chosen in JOINED:
+    if chosen in SHARED:
+        import prefill_chunk_check as short
         import rust_qsa_check as qsa
 
-        joined_graph(d["graph"], chosen == JOINED[1])
+        joined_graph(d["graph"], chosen in (JOINED[1], CHUNKED[1]))
         if git:
             rev = d["build"][ev.HERE.name]["kernel"]["commit"]
             qsa.base.ptx(rev, LOWBIT)
@@ -277,7 +300,9 @@ def audit(d, source, git):
                 ["git", "show", rev + ":" + qsa.bits.PATH], cwd=ev.HERE
             )
             ev.check(
-                hashlib.sha256(attn).hexdigest() == qsa.ATTN, "Changed Rust QSA module"
+                hashlib.sha256(attn).hexdigest()
+                == (short.ATTN if chosen in CHUNKED else qsa.ATTN),
+                "Changed Rust QSA module",
             )
     elif chosen == FUSED:
         import row_norm_check
@@ -298,8 +323,8 @@ def audit(d, source, git):
     for i, proof in enumerate(d["proofs"]):
         rows = all_gold[i * WIDTH : (i + 1) * WIDTH]
         study.wide32.proof(rows, proof)
-        if chosen in JOINED:
-            verify_prompts(proof["shared"])
+        if chosen in SHARED:
+            verify_prompts(proof["shared"], chosen in CHUNKED)
         ev.check(
             proof["stream"] == [z["output"] for z in rows]
             and proof["last"] == [LIMIT] * WIDTH,
@@ -348,7 +373,9 @@ def main():
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     if a.folder is None:
-        a.folder = JOIN if a.joined else FUSION if a.fused else OUT
+        a.folder = (
+            CHUNK if a.chunks else JOIN if a.joined else FUSION if a.fused else OUT
+        )
     result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
     path = a.folder / "summary.json"
     if a.write:

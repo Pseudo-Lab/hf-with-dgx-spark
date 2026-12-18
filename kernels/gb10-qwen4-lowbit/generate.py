@@ -666,6 +666,8 @@ def wave_preset(args):
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
     join = getattr(args, "w3_join", None)
+    if getattr(args, "w3_chunk", False) and join is None:
+        raise ValueError("Use --w3-chunk only with --w3-join 8 or 16")
     if join is not None and (
         type(join) is not int
         or join not in (8, 16)
@@ -1037,12 +1039,14 @@ def queue_records(width, sources, outputs, events, steps, start, end):
         }
 
 
-def w3_prefill(worker, join):
+def w3_prefill(worker, join, *, chunks=False):
+    if type(chunks) is not bool or (chunks and join is None):
+        raise ValueError("Select --w3-join for the short DeltaNet prefill")
     if join is None:
         return worker
     if type(join) is not int or join not in (8, 16):
         raise ValueError("Expected --w3-join 8 or 16")
-    return worker.set_prefill_group(join, projections="cut")
+    return worker.set_prefill_group(join, projections="chunk" if chunks else "cut")
 
 
 def _groups(runner, inputs, args):
@@ -1057,7 +1061,11 @@ def _groups(runner, inputs, args):
                 ),
                 **({"interleaved": True} if args.w3_batch128 == "interleaved" else {}),
             )
-            return w3_prefill(worker, getattr(args, "w3_join", None))
+            return w3_prefill(
+                worker,
+                getattr(args, "w3_join", None),
+                chunks=getattr(args, "w3_chunk", False),
+            )
         if width == 128 and getattr(args, "bf16_batch128", False):
             return bf16_worker(runner, join=getattr(args, "bf16_join", None))
         if getattr(args, "w3_queue32", None) is not None:
@@ -1076,7 +1084,11 @@ def _groups(runner, inputs, args):
                 group_qsa=getattr(args, "group_qsa", False),
                 rust_group_qsa=getattr(args, "rust_group_qsa", False),
             )
-            return w3_prefill(worker, getattr(args, "w3_join", None))
+            return w3_prefill(
+                worker,
+                getattr(args, "w3_join", None),
+                chunks=getattr(args, "w3_chunk", False),
+            )
         options = {}
         if width > 16:
             if getattr(args, "skip_idle_experts", False):
@@ -1210,6 +1222,8 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
             if getattr(args, "prefill_group", 1) > 1:
                 row["prefill_group"] = args.prefill_group
             if getattr(args, "w3_join", None) is not None:
+                if getattr(args, "w3_chunk", False):
+                    row["w3_chunk_requested"] = row["batch_size"] == args.batch_size
                 row["w3_join"] = (
                     args.w3_join if row["batch_size"] == args.batch_size else None
                 )
@@ -1889,6 +1903,11 @@ def main():
         "--w3-batch128",
         choices=("base", "fused", "grouped", "interleaved"),
         help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. Interleaved combines projections across four 32-slot panels. A partial final group uses ordinary decoding.",
+    )
+    parser.add_argument(
+        "--w3-chunk",
+        action="store_true",
+        help="With --w3-join, batch independent DeltaNet states for 8 or 16 fresh prompts, all of length 33..64 or all 65..128. Other lengths retain the --w3-join behavior.",
     )
     parser.add_argument(
         "--w3-join",
