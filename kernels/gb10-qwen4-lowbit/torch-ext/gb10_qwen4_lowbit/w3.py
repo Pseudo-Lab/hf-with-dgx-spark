@@ -41,11 +41,27 @@ def transform(w, *, allow_w2=False):
     return w
 
 
-def project(x, w, labels, mapped=None, *, out=None):
+def project(x, w, labels, mapped=None, *, out=None, vectors=False):
     """Consume the private router jobs, including the small sorted prefill runs."""
     n, m, k = validate(w, transformed=True, allow_w2=True)
     dev = w.low.device
     sorted_rows = out is not None
+    if type(vectors) is not bool or (
+        vectors
+        and (
+            w.bits != 3
+            or sorted_rows
+            or mapped is None
+            or labels.ndim != 2
+            or labels.size(1) != 8
+            or not 2 <= labels.size(0) <= 16
+            or mapped.shape != (labels.numel(), 9)
+            or w.bias.data_ptr() % 16
+        )
+    ):
+        raise ValueError(
+            "Expected 2..16 vector W3 rows with aligned book and eight-slot jobs"
+        )
     if sorted_rows:
         # Long sorted plans can place a two-row expert at the very end.
         # The map is int32, the control is u64, and the largest u32
@@ -68,9 +84,10 @@ def project(x, w, labels, mapped=None, *, out=None):
             return front._packed_tiles(x, w, mapped, w.bias, out)
         refine._tensor(mapped, (jobs, 9), torch.int32, dev, 4)
     rows = slots // 8 if k == 2048 and not sorted_rows else slots
-    refine._tensor(x, (rows, k), torch.bfloat16, dev, 4)
-    name = f"w{w.bits}_" + ("up" if k == 2048 else "down")
-    warps = 2 if k == 2048 else 8
+    refine._tensor(x, (rows, k), torch.bfloat16, dev, 16 if vectors else 4)
+    prefix = "w3_vectors_" if vectors else f"w{w.bits}_"
+    name = prefix + ("up" if k == 2048 else "down")
+    warps = 4 if vectors else (2 if k == 2048 else 8)
     # Keep the existing compact pair book at small widths. Only change
     # blocks per projection, with the same number of independent warps.
     if name == "w3_up" and not sorted_rows and slots == 64 and front._W3_ROUTES.get():

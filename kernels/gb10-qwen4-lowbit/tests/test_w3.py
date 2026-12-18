@@ -189,8 +189,8 @@ def test_sorted_long_tail(gb10, same, m, k, bits):
 
 
 @pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
-@pytest.mark.parametrize("bits", [2, 3])
-def test_replay_different_labels(gb10, same, m, k, bits):
+@pytest.mark.parametrize("bits,vectors", [(2, False), (3, False), (3, True)])
+def test_replay_different_labels(gb10, same, m, k, bits, vectors):
     mod, w, gold = prepare(gb10, m, k, bits)
     dev = w.low.device
     binding = mod.front.qualify(dev)
@@ -200,6 +200,12 @@ def test_replay_different_labels(gb10, same, m, k, bits):
     stream.wait_stream(torch.cuda.current_stream())
 
     def compute():
+        if vectors:
+            if k == 2048:
+                jobs, packed = mod.front._gather(binding, ids, activation=x)
+            else:
+                jobs, packed = mod.front._gather(binding, ids), vector_order(x)
+            return mod.project(packed, w, ids, jobs, vectors=True)
         return mod.project(x, w, ids, mod.front._gather(binding, ids))
 
     with torch.cuda.stream(stream):
@@ -322,3 +328,148 @@ def test_device_job_padding(gb10, same, m, k, bits):
     gb10.kernels._blocks8[(jobs.size(0),)](offsets, lists[1], jobs, num_warps=1)
     empty = (lists[1][: sizes[1]] < 0).repeat_interleave(2)
     assert torch.all(jobs[empty] == -1)
+
+
+def vector_order(x):
+    return (
+        x.view(torch.int32)
+        .view(-1, 4, 4)
+        .transpose(1, 2)
+        .contiguous()
+        .view(torch.bfloat16)
+        .view_as(x)
+    )
+
+
+def test_vector_switch(kernel):
+    front = kernel.front
+    assert not front._W3_VECTORS.get()
+    with front.w3_vectors():
+        with front.w3_vectors(False):
+            assert not front._W3_VECTORS.get()
+        assert front._W3_VECTORS.get()
+    assert not front._W3_VECTORS.get()
+    with pytest.raises(ValueError), front.w3_vectors(1):
+        pytest.fail("Unexpected integer switch")
+
+
+@pytest.mark.parametrize("d", [2, 7, 8, 9, 16])
+def test_vector_gather_and_silu(gb10, same, d):
+    dev = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(dev)
+    moe = import_module(gb10.__name__ + ".moe")
+    labels = torch.arange(8, device=dev).repeat(d, 1)
+    labels[1::2, 3:] += 70
+    x = torch.randn((d, 2048), device=dev, dtype=torch.bfloat16)
+    x[0, ::5] = -0.0
+    expected = gb10.front._gather(binding, labels)
+    got, vec = gb10.front._gather(binding, labels, activation=x)
+    same(got, expected)
+    same(vec, vector_order(x))
+    same(vector_order(vec), x)
+    z = torch.randn(d * 8, 1024, device=dev, dtype=x.dtype)
+    z[0].fill_(-0.0)
+    lut = torch.randn(65536, device=dev, dtype=x.dtype)
+    y = torch.empty(d * 8, 512, device=dev, dtype=x.dtype)
+    v = torch.empty_like(y)
+    moe._activate[(d * 32,)](z, lut, y, num_warps=1)
+    moe._activate[(d * 32,)](z, lut, v, VECTORS=True, num_warps=1)
+    same(v, vector_order(y))
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_vector_projection(gb10, same, m, k):
+    mod, w, gold = prepare(gb10, m, k, 3)
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    for n in range(2, 17):
+        ids = torch.arange(8, device=dev).repeat(n, 1)
+        if n not in (2, 9, 16):
+            ids.copy_(
+                torch.stack(
+                    [torch.randperm(len(gold), device=dev)[:8] for _ in range(n)]
+                )
+            )
+        x = torch.randn(n if k == 2048 else 8 * n, k, device=dev, dtype=torch.bfloat16)
+        x[0, ::11] = -0.0
+        a = x.repeat_interleave(8, 0) if k == 2048 else x
+        jobs = mod.front._gather(binding, ids)
+        old = mod.project(x, w, ids, jobs)
+        v = vector_order(x)
+        result = mod.project(v, w, ids, jobs, vectors=True)
+        same(result, old)
+        # Match the original one-token expert call (eight routes). A
+        # separate F.linear per route changes the ATen reduction on GB10.
+        reference = torch.cat(
+            [
+                torch.bmm(gold[ind], values[:, :, None]).squeeze(-1)
+                for ind, values in zip(ids, a.split(8), strict=True)
+            ]
+        )
+        same(result, reference)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, vectors=True)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, jobs, vectors=1)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, jobs, out=result, vectors=True)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, jobs[:, :8], vectors=True)
+    unaligned = torch.empty(v.numel() + 2, device=dev, dtype=v.dtype)[2:].view_as(v)
+    with pytest.raises(ValueError):
+        mod.project(unaligned, w, ids, jobs, vectors=True)
+    w.bias = torch.empty(w.bias.numel() + 2, device=dev, dtype=w.bias.dtype)[
+        2:
+    ].view_as(w.bias)
+    with pytest.raises(ValueError):
+        mod.project(v, w, ids, jobs, vectors=True)
+
+
+def test_vector_bounds(gb10):
+    mod, w, _ = prepare(gb10, 1024, 2048, 2)
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    ids = torch.arange(8, device=dev).repeat(17, 1)
+    x = torch.empty(17, 2048, device=dev, dtype=torch.bfloat16)
+    gather = mod.front._gather
+    for labels, activation in (
+        (ids, x),
+        (ids[:8], x),
+        (ids[:8], x[:8].float()),
+        (ids[:8], x[:8].cpu()),
+    ):
+        with pytest.raises(ValueError):
+            gather(binding, labels, activation=activation)
+    jobs = gather(binding, ids[:8])
+    with pytest.raises(ValueError):
+        mod.project(x[:8], w, ids[:8], jobs, vectors=True)
+
+
+def test_single_part_dispatch(kernel, monkeypatch):
+    from types import SimpleNamespace
+
+    moe = import_module(kernel.__name__ + ".moe")
+    w = kernel.trellis.Expert((3, 32, 512), 3, 128, "cpu", cyclic=True)
+    w.rust_w3 = True
+    op = SimpleNamespace(experts=SimpleNamespace(up=w, down=w))
+    handle = object()
+
+    def selected(op, x, tables, packed, *, binding=None):
+        return binding
+
+    monkeypatch.setattr(moe, "block", selected)
+
+    def call(n, h=handle):
+        return moe.independent(op, [torch.empty(n, 1, 2048)], None, h)
+
+    assert call(8) == [None]
+    with kernel.front.w3_vectors():
+        for n in (2, 3, 7, 8):
+            assert call(n) == [handle]
+        assert call(1) == [None]
+        assert call(8, None) == [None]
+        with kernel.front.w3_vectors(False):
+            assert call(8) == [None]
+        op.experts.down = object()
+        assert call(8) == [None]
+    assert call(8) == [None]

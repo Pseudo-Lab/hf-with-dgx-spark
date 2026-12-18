@@ -94,7 +94,7 @@ def _idle(Live, request):
 
 
 @triton.jit
-def _activate(Z, Silu, Y, Live=None):
+def _activate(Z, Silu, Y, Live=None, VECTORS: tl.constexpr = False):
     i = tl.program_id(0) * 128 + tl.arange(0, 128)
     if Live is not None:  # noqa: SIM102 - specialize away the pointer before loading
         if _idle(Live, tl.program_id(0) // 32):
@@ -106,6 +106,10 @@ def _activate(Z, Silu, Y, Live=None):
     code = tl.load(Z + gate_pos).to(tl.uint16, bitcast=True).to(tl.int32)
     silu = tl.load(Silu + code).to(tl.float32)
     up = tl.load(Z + gate_pos + 512).to(tl.float32)
+    # Exchange the two axes of each 4x4 tile of BF16 pairs. This is
+    # the same involution as gather_vectors on the input side.
+    if VECTORS:
+        i = (i // 32) * 32 + ((i % 8) // 2) * 8 + ((i % 32) // 8) * 2 + i % 2
     tl.store(Y + i, silu * up)
 
 
@@ -209,6 +213,30 @@ def _prepare(op, x, tables, packed=None):
     return values, weights, gates, labels
 
 
+def _vector_pair(op, n):
+    from . import front as rust
+    from . import trellis
+
+    return (
+        2 <= n <= 16
+        and rust._W3_VECTORS.get()
+        and all(
+            type(w) is trellis.Expert
+            and w.bits == 3
+            and getattr(w, "rust_w3", False) is True
+            for w in (op.experts.up, op.experts.down)
+        )
+    )
+
+
+def _jobs(binding, op, x, labels):
+    from . import front as rust
+
+    if _vector_pair(op, x.size(0)):
+        return rust._gather(binding, labels, activation=x.view(x.size(0), 2048))
+    return rust._gather(binding, labels), None
+
+
 def block(op, x, tables, packed=None, *, binding=None):
     parts = _prepare(op, x, tables, packed)
     if getattr(op.experts.up, "progressive_prefix", False):
@@ -216,24 +244,26 @@ def block(op, x, tables, packed=None, *, binding=None):
         return _finish(op, x, tables, *parts, None)
     if binding is not None:
         # One expert can occur at all 16 positions. Keep eight per job.
-        from . import front as rust
-
-        mapped = rust._gather(binding, parts[-1])
+        mapped, vectors = _jobs(binding, op, x, parts[-1])
     else:
         mapped = kernels.fragments.coalesce(parts[-1]) if x.size(0) > 1 else None
-    return _finish(op, x, tables, *parts, mapped)
+        vectors = None
+    return _finish(op, x, tables, *parts, mapped, vectors=vectors)
 
 
 def independent(op, rows, tables, binding, packed=None):
+    # Up to eight requests already fit in one part. Retain the Rust
+    # binding in that case only for the opted-in vector gather.
+    if len(rows) == 1 and binding is not None and _vector_pair(op, rows[0].size(0)):
+        return [block(op, rows[0], tables, packed, binding=binding)]
     if len(rows) == 1 or binding is None:
         return [block(op, x, tables, packed) for x in rows]
-    from . import front as rust
 
     # No cross-request reduction. Only the shared weight read is combined.
     inputs = torch.cat(rows)
     parts = _prepare(op, inputs, tables, packed)
-    mapped = rust._gather(binding, parts[-1])
-    out = _finish(op, inputs, tables, *parts, mapped)
+    mapped, vectors = _jobs(binding, op, inputs, parts[-1])
+    out = _finish(op, inputs, tables, *parts, mapped, vectors=vectors)
     return out.chunk(len(rows))
 
 
@@ -268,7 +298,18 @@ def many(
 
 
 def _finish(
-    op, x, tables, values, weights, gates, labels, mapped, *, proposal=False, live=None
+    op,
+    x,
+    tables,
+    values,
+    weights,
+    gates,
+    labels,
+    mapped,
+    *,
+    proposal=False,
+    live=None,
+    vectors=None,
 ):
     n = x.size(0)
     silu, sigmoid, _ = tables
@@ -284,6 +325,7 @@ def _finish(
             proposal
             or live is not None
             or mapped is not None
+            or vectors is not None
             or type(op.experts.up) is not nested.Expert
             or type(op.experts.down) is not nested.Expert
         ):
@@ -292,6 +334,10 @@ def _finish(
     def project(value, w):
         if prefix:
             return w.view().project(value, labels)
+        if vectors is not None:
+            from . import w3
+
+            return w3.project(value, w, labels, mapped, vectors=True)
         if proposal:
             return w(value, labels)
         if w.bits == 11 or type(w) is kernels.mixed.Expert:
@@ -307,9 +353,9 @@ def _finish(
         fmt = kernels.loss_frag if w.bits == 12 else kernels.fragments
         return fmt.project(value, w, labels, mapped=mapped)
 
-    z = project(flat, op.experts.up)
+    z = project(flat if vectors is None else vectors, op.experts.up)
     mid = x.new_empty((n * 8, 512))
-    _activate[(n * 32,)](z, silu, mid, live, num_warps=1)
+    _activate[(n * 32,)](z, silu, mid, live, VECTORS=vectors is not None, num_warps=1)
     experts = project(mid, op.experts.down)
     output = torch.empty_like(x)
     _combine[(16, n)](

@@ -75,9 +75,9 @@ def proof(record, gold):
     )
 
 
-def timings(runs, gold):
+def timings(runs, gold, *, order=ORDER):
     ev.check(
-        [r["policy"] for r in runs] == list(ORDER) and len(gold) == 3, "Expected ABBA"
+        [r["policy"] for r in runs] == list(order) and len(gold) == 3, "Expected ABBA"
     )
     durations = []
     for run in runs:
@@ -91,7 +91,7 @@ def timings(runs, gold):
         "passes_ns": durations,
         "policies": {},
     }
-    for key in ORDER[:2]:
+    for key in order[:2]:
         waves = [w for run in runs if run["policy"] == key for w in run["waves"]]
         result["policies"][key] = {
             "tps": 2e9 * tokens / sum(w["ns"] for w in waves),
@@ -102,9 +102,9 @@ def timings(runs, gold):
     return result
 
 
-def audit(d, profile, inputs, git):
+def audit(d, profile, inputs, git, *, order=ORDER, files=SOURCES, inspect=setup):
     refs, prior, selected = inputs
-    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(d, refs[0], files, git, builds=search_check.BUILDS)
     ev.check(
         d["profile"] == profile == prior["profile"]
         and d["prior"] == prior["verified"]
@@ -118,16 +118,16 @@ def audit(d, profile, inputs, git):
         and d["greedy"] is True
         and d["draft"] is False
         and state.valid(d["peak"])
-        and set(d["arms"]) == set(ORDER)
+        and set(d["arms"]) == set(order)
         and len({b["kernel"]["commit"] for b in d["build"].values()}) == 1,
         "Different model, policy or evaluation",
     )
     groups = [prior["serial"][s] for s in WAVES]
     for key, arm in d["arms"].items():
-        setup(arm, key)
+        inspect(arm, key)
         for rec, rows in zip(arm["proofs"], groups, strict=True):
             proof(rec, rows)
-    return timings(d["runs"], groups)
+    return timings(d["runs"], groups, order=order)
 
 
 if __name__ == "__main__":

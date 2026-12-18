@@ -33,10 +33,10 @@ def clean(worker, key):
     )
 
 
-def compare(runner, d, prompts, gold):
+def compare(runner, d, prompts, gold, *, protocol=check, capture=None):
     att = runner.attention
     workers = {}
-    for key in check.ORDER[:2]:
+    for key in protocol.ORDER[:2]:
         ctx = (
             nullcontext({})
             if key == check.state.BASE
@@ -44,15 +44,20 @@ def compare(runner, d, prompts, gold):
         )
         start = r.clock()
         with ctx as launches:
-            worker = runner.batch(check.SIZE).set_prefill_group(check.SIZE)
+            if capture is None:
+                worker = runner.batch(check.SIZE).set_prefill_group(check.SIZE)
+                extra = {}
+            else:
+                worker, extra = capture(runner, key)
         arm = {
             "policy": key,
             "setup_ns": r.clock() - start,
             "delta_grid": dict(launches),
             "extra_bytes": worker.pending_state_bytes,
             "proofs": [],
+            **extra,
         }
-        check.setup(arm, key)
+        protocol.setup(arm, key)
         clean(worker, key)
         print("captured", key, arm["delta_grid"], arm["extra_bytes"])
         workers[key] = worker
@@ -65,7 +70,7 @@ def compare(runner, d, prompts, gold):
             check.proof(test, expected)
             d["arms"][key]["proofs"].append(test)
             print("matched", key, sum(row["tokens"] for row in rows))
-    for key in check.ORDER:
+    for key in protocol.ORDER:
         worker = workers[key]
         times = []
         for xs, expected in zip(prompts, gold, strict=True):
@@ -78,14 +83,14 @@ def compare(runner, d, prompts, gold):
 
 
 @torch.inference_mode()
-def run(a):
+def run(a, *, protocol=check, capture=None):
     r.setup()
     name = a.profile
     a.folder.mkdir(parents=True, exist_ok=True)
     dst = a.folder / (name + ".json")
     tmp = dst.with_suffix(".pending")
     ev.check(not dst.exists() and not tmp.exists(), "Would overwrite an earlier result")
-    inputs = check.sources(a, name)
+    inputs = protocol.sources(a, name)
     refs, prior, selected = inputs
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
@@ -94,7 +99,7 @@ def run(a):
     study.equal(meta, prior["inputs"], "Different code workload")
     groups = [[x.to("cuda").input_ids for x in work[s]] for s in check.WAVES]
     gold = [prior["serial"][s] for s in check.WAVES]
-    d = r.environment([retrieval_check.source(k) for k in sorted(check.SOURCES)])
+    d = r.environment([retrieval_check.source(k) for k in sorted(protocol.SOURCES)])
     d.update(
         profile=name,
         prior=prior["verified"],
@@ -120,11 +125,11 @@ def run(a):
         stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, refs[1]["traces"], "Changed verification traces")
         d["traces"] = ev.fingerprint(stamp)
-        compare(runner, d, groups, gold)
+        compare(runner, d, groups, gold, protocol=protocol, capture=capture)
         d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(tmp, d)
-    print("checked", name, check.audit(d, name, inputs, True))
+    print("checked", name, protocol.audit(d, name, inputs, True))
     tmp.replace(dst)
 
 

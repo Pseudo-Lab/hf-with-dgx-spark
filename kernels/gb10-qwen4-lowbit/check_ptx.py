@@ -96,6 +96,7 @@ EXPECTED = {
         "mid_down": 8,
         "wide_up": 8,
         "gather_jobs": 2,
+        "gather_vectors": 4,
         "gather_many": 2,
         "gather_live": 3,
         "ring2": 6,
@@ -138,6 +139,8 @@ EXPECTED = {
         "w2_down": 9,
         "w2_restore": 6,
         "w3_up": 9,
+        "w3_vectors_up": 9,
+        "w3_vectors_down": 9,
         "w3_down": 9,
         "w3_restore": 6,
         "p4_up": 6,
@@ -388,7 +391,18 @@ def signatures(text):
                     "Expected the input slot count for compact_tiles",
                 )
                 continue
-            if name in ("w2_up", "w2_down", "w3_up", "w3_down") and i == 8:
+            if (
+                name
+                in (
+                    "w2_up",
+                    "w2_down",
+                    "w3_up",
+                    "w3_down",
+                    "w3_vectors_up",
+                    "w3_vectors_down",
+                )
+                and i == 8
+            ):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected the W3 control word at {name} parameter {i}",

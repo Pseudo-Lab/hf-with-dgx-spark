@@ -14,6 +14,31 @@ unsafe fn ballot(b: bool) -> u32 {
 
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn gather_jobs(labels: *const u64, out: *mut i32) {
+    gather(labels, out)
+}
+
+// SAFETY: Exactly 8*n blocks with 32 threads. In addition to the same
+// route table as gather_jobs, each request has 1024 BF16 pairs in separate
+// contiguous input and output buffers. A warp transposes eight 4x4 tiles.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn gather_vectors(
+    labels: *const u64,
+    out: *mut i32,
+    x: *const u32,
+    packed: *mut u32,
+) {
+    let start = _block_idx_x() * 128;
+    let t = _thread_idx_x();
+    let permuted = (t & 16) | ((t & 3) << 2) | ((t >> 2) & 3);
+    for stripe in 0..4 {
+        let off = start + stripe * 32;
+        *packed.add((off + permuted) as usize) = ld(x, off + t);
+    }
+    gather(labels, out)
+}
+
+#[inline(always)]
+unsafe fn gather(labels: *const u64, out: *mut i32) {
     let slot = _block_idx_x();
     let n = _grid_dim_x();
     let lane = _thread_idx_x();
