@@ -799,3 +799,29 @@ def test_thresholds_need_mtp7(params):
             config(**params, mtp_thresholds=(0.33, 0.6)),
         )
     api.prepare_.assert_not_called()
+
+
+def test_draft_tiers(monkeypatch):
+    api = kernel()
+    monkeypatch.setattr(generate, "package", lambda name: object())
+    opts = {
+        "mtp": "wide",
+        "rust_draft": True,
+        "rust_shortlist": True,
+        "draft_ko_prefix": 65536,
+        "draft_tiers": True,
+    }
+    generate.options(api, SimpleNamespace(_gb10_dense="extended"), config(**opts))
+    assert api.load_mtp.call_args.kwargs["tiered"] is True
+    for override in (
+        {"mtp": "auto"},
+        {"draft_ko_prefix": 32768},
+        {"draft_tiers": 1},
+        {"rust_shortlist": False},
+    ):
+        with pytest.raises(ValueError, match="tiers"):
+            generate.options(
+                api,
+                SimpleNamespace(_gb10_dense="extended"),
+                config(**(opts | override)),
+            )

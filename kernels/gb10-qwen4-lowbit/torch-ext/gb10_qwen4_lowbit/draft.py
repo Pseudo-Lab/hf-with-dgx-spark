@@ -139,18 +139,64 @@ class _CompactDraft(torch.nn.Module):
         )
 
 
+class _TieredDraft(_CompactDraft):
+    """Two prepacked suggestion vocabularies with independent EOS maps."""
+
+    def __init__(self, w, rows, small, device, binary):
+        super().__init__(w, rows, device, binary, single_row=True)
+        self.narrow = _CompactDraft(w, small, device, binary, single_row=True)
+        all_ids, first = frozenset(rows.tolist()), frozenset(small.tolist())
+        if not first < all_ids:
+            raise ValueError("Expected strictly nested draft vocabularies")
+        self.extra = all_ids - first
+        self.eval()
+
+    @property
+    def nbytes(self):
+        return super().nbytes + self.narrow.nbytes
+
+
+class _Tiers:
+    """Consult prompt and committed IDs only. The target head never changes."""
+
+    def __init__(self, extra, short, long):
+        self.extra = extra
+        self.short = short
+        self.long = long
+        self.expanded_at = None
+
+    def begin(self, predictor, ids):
+        # Recompute on every request, including a reused prompt prefix.
+        self.expanded_at = None if self.extra.isdisjoint(ids) else 0
+        predictor.graphs, predictor.predictions = (
+            self.short if self.expanded_at is None else self.long
+        )
+
+    def commit(self, predictor, ids, length):
+        # length is the number of output tokens already committed, INCLUDING
+        # this block. Rejected candidates and speculative tails are invisible.
+        if self.expanded_at is None and not self.extra.isdisjoint(ids):
+            self.expanded_at = length
+            predictor.graphs, predictor.predictions = self.long
+
+
 def _binary_head(binary, w, single_row):
     if single_row:
         return binary.BinaryDraft(w, group=256, single_row=True)
     return binary.BinaryDraft(w, group=256)
 
 
-def _draft_head(reader, device, binary=None, ko_prefix=None, *, single_row=False):
+def _draft_head(
+    reader, device, binary=None, ko_prefix=None, *, single_row=False, tiered=False
+):
     # A separate low-cost vocabulary projection for proposals only. It is
     # never installed on the target, including on the first or final step.
     w = reader.tensor("lm_head.weight", (248320, 2048), torch.bfloat16)
     if ko_prefix is not None:
         rows = _draft_rows(reader.root, ko_prefix)
+        if tiered:
+            small = _draft_rows(reader.root, 32768)
+            return _TieredDraft(w, rows, small, device, binary)
         return _CompactDraft(w, rows, device, binary, single_row=single_row)
     w = w.to(device)
     if binary is not None:
@@ -230,6 +276,7 @@ def load_mtp(
     attn_tile=16,
     rust_mixer=False,
     ko_prefix=None,
+    tiered=False,
     rust_shortlist=False,
     thresholds=None,
 ):
@@ -268,6 +315,9 @@ def load_mtp(
     MTP. Search only that vocabulary prefix, Hangul pieces, added rows
     and alignment rows. Map the top 128 proposals back to original ids
     before BF16 rescoring. Target verification keeps the full vocabulary.
+    With tiered=True and ko_prefix=65536, the Rust MTP7 shortlist begins
+    with the 32768 prefix until a prompt or verified ID needs the larger
+    mapping. Both heads and both graph sets stay resident.
     """
     from transformers import AutoConfig
     from transformers.models.qwen4_moe import modeling_qwen4_moe as m
@@ -298,6 +348,12 @@ def load_mtp(
         and callable(getattr(binary, "BinaryDraft", None))
     ):
         raise ValueError("ko_prefix requires a supported size and adaptive binary MTP")
+    if type(tiered) is not bool or (
+        tiered and not (depth == 7 and rust_shortlist and ko_prefix == 65536)
+    ):
+        raise ValueError(
+            "tiered needs adaptive Rust MTP7 with rust_shortlist and ko_prefix=65536"
+        )
     if type(wide_suffix) is not bool or (wide_suffix and not (depth == 7 and adaptive)):
         raise ValueError("Wide suffix proposals require adaptive depth seven")
     if type(rust_screen) is not bool or (rust_screen and not wide_suffix):
@@ -364,7 +420,9 @@ def load_mtp(
     mt.rope = m.Qwen4MoeTextRotaryEmbedding(cfg).to(device)
     return Proposal(
         mt.eval(),
-        _draft_head(reader, device, binary, ko_prefix, single_row=rust_shortlist),
+        _draft_head(
+            reader, device, binary, ko_prefix, single_row=rust_shortlist, tiered=tiered
+        ),
         depth,
         adaptive=adaptive,
         wide_suffix=wide_suffix,
@@ -584,7 +642,26 @@ class Adaptive(Predictor):
         self.previous = torch.zeros_like(self.h[:, :1])
         self.edge = torch.zeros_like(self.position)
         self.guesses = self.tokens.new_zeros((self.width - 1, 1))
+        self.tiers = None
         self._capture(range(self.width + 1))
+        if isinstance(self.head, _TieredDraft):
+            # Capture only the draft a second time. Both graph sets use
+            # the same shifted KV, verified prefix, hidden and token buffers.
+            large = self.head
+            large_eos = self.search_eos
+            wide = self.graphs, self.predictions
+            self.head = large.narrow
+            # search_eos is read by index_fill_ on replay. The graph does
+            # not own this preallocated tensor. Retain it alongside large_eos.
+            self._narrow_eos = self.head.local_eos(self.runner.eos)
+            self.search_eos = self._narrow_eos
+            try:
+                self._capture(range(self.width + 1))
+                short = self.graphs, self.predictions
+            finally:
+                self.head, self.search_eos = large, large_eos
+                self.graphs, self.predictions = wide
+            self.tiers = _Tiers(large.extra, short, wide)
 
     def propose(self, take, room, continuation=()):
         self.copied = 0

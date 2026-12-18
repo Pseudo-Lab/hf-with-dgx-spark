@@ -277,6 +277,13 @@ def options(api, model, args):
         and not args.dflash
     ):
         raise ValueError("Use the vocabulary prefix with an adaptive binary MTP draft")
+    tiers = getattr(args, "draft_tiers", False)
+    if type(tiers) is not bool or (
+        tiers and not (args.mtp == "wide" and rust_shortlist and ko_prefix == 65536)
+    ):
+        raise ValueError(
+            "Draft tiers need MTP7, --rust-shortlist and --draft-ko-prefix 65536"
+        )
     mtp_bits = getattr(args, "mtp_bits", None)
     if mtp_bits is not None and not (
         rust
@@ -332,6 +339,8 @@ def options(api, model, args):
         proposal["rust_shortlist"] = True
     if ko_prefix is not None:
         proposal["ko_prefix"] = ko_prefix
+    if tiers:
+        proposal["tiered"] = True
     if mtp_bits is not None:
         proposal["projection_bits"] = tuple(mtp_bits)
     if getattr(args, "wide_suffix", False):
@@ -996,6 +1005,11 @@ def main():
         help="Search the prefix, Hangul pieces and extra rows in adaptive binary MTP only",
     )
     parser.add_argument(
+        "--draft-tiers",
+        action="store_true",
+        help="Use the smaller 32768 prefix until the prompt or a verified token needs a row unique to the 65536 prefix",
+    )
+    parser.add_argument(
         "--mtp-bits",
         nargs=2,
         type=int,
@@ -1419,6 +1433,12 @@ def main():
         parser.error(
             "--draft-ko-prefix requires Rust MTP7 or --rust-draft with --mtp-wide or --mtp-auto"
         )
+    if args.draft_tiers and not (
+        args.mtp == "wide" and args.rust_shortlist and args.draft_ko_prefix == 65536
+    ):
+        parser.error(
+            "--draft-tiers requires Rust MTP7, --rust-shortlist and --draft-ko-prefix 65536"
+        )
     if args.mtp_bits and not (args.mtp and args.rust_draft and args.dflash is None):
         parser.error(
             "Use --mtp-bits with --rust-draft and one of --mtp, --mtp-auto or --mtp-wide"
@@ -1672,6 +1692,8 @@ def main():
                     row["rust_shortlist"] = True
                 if args.draft_ko_prefix is not None:
                     row["draft_ko_prefix"] = args.draft_ko_prefix
+                if args.draft_tiers:
+                    row["draft_tiers"] = True
                 if args.rust_cyclic:
                     row["rust_cyclic"] = True
                 if args.rust_w3:
