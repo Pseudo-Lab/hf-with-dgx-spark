@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
     "MixedExperts": "up_direct up_eight up_unique up_shared up_wide up_grouped down_direct down_eight down_unique down_shared down_wide down_grouped",
     "W3Routes": "eight_unique eight_shared up_1 up_3 up_4 up_5 up_32 down_1 down_3 down_4 down_5 down_32",
     "InjectAndNormalize": "prompt partial long",
@@ -78,7 +79,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         graph.replay()
         same(item.out, gold)
 
-    if family == "MixedExperts":
+    if family in ("MixedExperts", "UnrolledMixed"):
         with torch.inference_mode():
             item.x.neg_()
             if item.plan is None:

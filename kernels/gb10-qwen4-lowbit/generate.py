@@ -162,6 +162,12 @@ def options(api, model, args):
             raise ValueError("Use --engine classic for E4 or W2 parity weights")
         capable = False
     accelerated = capable if args.engine == "auto" else args.engine == "stream"
+    if getattr(args, "rust_mixed_decode", False) and (
+        not accelerated
+        or not hasattr(model, "_gb10_expert_mask")
+        or getattr(args, "batch_size", 1) != 1
+    ):
+        raise ValueError("--rust-mixed-decode requires a per-expert W3/P4 stream")
     if not accelerated and hasattr(model, "_gb10_expert_mask"):
         raise ValueError("Per-expert W3/P4 requires stream decoding")
     if accelerated and not capable:
@@ -1241,7 +1247,20 @@ def main():
         type=int,
         help="At startup, leave this many GiB out of the native CUDA allocator budget on a Linux GB10",
     )
+    parser.add_argument(
+        "--rust-mixed-decode",
+        action="store_true",
+        help="Use tuned W3/P4 gates and down projections for single-stream per-expert models",
+    )
     args = parser.parse_intermixed_args()
+    if args.rust_mixed_decode and (
+        args.engine == "classic"
+        or args.batch_size != 1
+        or not (args.cached or args.profile in ("expert4", "expert35"))
+    ):
+        parser.error(
+            "Use --rust-mixed-decode with one expert4, expert35 or mixed cache stream"
+        )
     if args.reserve_gib is not None and args.reserve_gib <= 0:
         parser.error("Pass a positive integer to --reserve-gib")
     if args.mtp == "rust32k":
@@ -1516,6 +1535,7 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
+        api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
         api.prefetch_grams() if args.prefetch_grams else nullcontext() as grams,
         api.fused_residual() if args.fused_residual else nullcontext() as residuals,
         attn.rust_window() if args.rust_window else nullcontext() as windows,
@@ -1626,6 +1646,8 @@ def main():
                     row["rust_embeddings"] = True
                 if args.mtp_thresholds is not None:
                     row["mtp_thresholds"] = args.mtp_thresholds
+                if args.rust_mixed_decode:
+                    row["rust_mixed_decode"] = True
                 if args.rust_shortlist:
                     row["rust_shortlist"] = True
                 if args.draft_ko_prefix is not None:

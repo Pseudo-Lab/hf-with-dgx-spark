@@ -7,15 +7,37 @@ precision. Long native grouped_mm inputs use a transient decoded matrix,
 as with the original 3-bit and 4-bit models.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 import torch
 
 from . import checks, front, microscale, parity, refine, trellis, w3
 
 NAMES = tuple(
     f"mixed_{kind}{part}"
-    for kind in ("", "tiles_", "one_", "short_", "mid_", "long_")
+    for kind in ("", "unrolled_", "tiles_", "one_", "short_", "mid_", "long_")
     for part in ("up", "down")
 )
+
+
+_UNROLLED = ContextVar("gb10_mixed_decode", default=False)
+
+
+@contextmanager
+def mixed_decode(enabled=True):
+    """Use the short W3/P4 kernels when capturing graphs of 1..8 rows.
+
+    Only applies to per-expert splits. No extra buffers or changed codes.
+    Captured graphs keep their dispatch even after this context closes.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for mixed decode")
+    mark = _UNROLLED.set(enabled)
+    try:
+        yield
+    finally:
+        _UNROLLED.reset(mark)
 
 
 def selection(bits):
@@ -163,6 +185,9 @@ class Expert(torch.nn.Module):
         t = self.three
         dev = t.low.device
         warps = (2 if k == 2048 else 8) if not kind else 4
+        if not kind and blocks <= 64 and _UNROLLED.get():
+            name = "mixed_unrolled_" + side
+            warps = 8 if k == 2048 else 4
         planes = 2 if kind == "long_" else 1
         front._hit(name)
         front._launch(
