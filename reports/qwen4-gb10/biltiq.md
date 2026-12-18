@@ -2,6 +2,8 @@
 
 [BiltIQ의 Qwen 4 공개 평가](https://huggingface.co/biltiqai/Qwen4-35B-A3B-NVFP4/tree/9bc1dab22bda620d0846b2d9d96c153fee1f6b42/evaluation)는 GB10에서 실행한 vLLM BF16과 NVFP4의 문항별 답변과 시간을 제공한다. 같은 질문과 채점기로 정답이 바뀌는 사례를 비교하기 위해 아래 절차를 KREW 실행 전에 정했다.
 
+[세 개 리비전의 가중치 비교](spark-widths.md)는 이 원본과 Tessera 제출판이 출발한 BF16 가중치의 동일성도 확인한다.
+
 ## 모델과 입력
 
 - [압축에 쓴 원본](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/849378c8db0d4537b7c6731738147378729d8920)과 [KREW 체크포인트](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)는 33개 가중치 파일 중 30개의 SHA-256이 같다. 나머지 세 파일을 두 버전에서 내려받아 1,238개 텐서의 이름, 자료형, 모양과 실제 바이트를 비교했다. **달라진 31개는 모두 MTP**이며 합계 1,717,249,536바이트다. 원본의 `model.*` 1,434개와 `lm_head.weight`는 같다. 압축 후 가중치나 런타임까지 같다는 뜻은 아니다.

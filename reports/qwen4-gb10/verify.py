@@ -345,6 +345,7 @@ CHECKS = (
     (LOWBIT, "mapped_pack_check.py", "--git"),
     (LOWBIT, "gram_pages_check.py", "--git"),
     (LOWBIT, "expert_import_check.py", "--git"),
+    (LOWBIT, "spark_widths.py", None),
 )
 
 
