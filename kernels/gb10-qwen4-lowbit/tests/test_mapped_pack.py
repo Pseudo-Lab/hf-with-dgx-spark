@@ -108,7 +108,8 @@ def test_mappings(kernel, monkeypatch, tmp_path):
         m._encode(torch.empty(1), None, None)
 
 
-def test_exact_mapped_pack(gb10, monkeypatch, tmp_path, same):
+@pytest.mark.parametrize("pinned", [False, True])
+def test_exact_mapped_pack(gb10, monkeypatch, tmp_path, same, pinned):
     m = module(gb10)
     device = torch.device("cuda", torch.cuda.current_device())
     torch.empty(1, device=device)
@@ -117,7 +118,7 @@ def test_exact_mapped_pack(gb10, monkeypatch, tmp_path, same):
     monkeypatch.setattr(m.pack_lossless, "PIECE", 8192)
     with torch.cuda.stream(torch.cuda.Stream()):
         for src, expected in matrices(gb10, monkeypatch, tmp_path):
-            packed = m._encode(m._populate(src), device, fns)
+            packed = m._encode(m._populate(src), device, fns, pinned=pinned)
             raw = expected.to(device)
             ref = m.lossless.encode(raw)
             for k in ("low", "high", "tags", "literals"):

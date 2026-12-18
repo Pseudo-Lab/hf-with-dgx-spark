@@ -2,7 +2,7 @@
 
 The CPU reads the mapping into bounded staging memory. No file pointer
 reaches a CUDA kernel. Each packed segment is checked once at load time
-against the independent device input. Inference performs no reference pass.
+against a bounded copy of the original. Inference performs no reference pass.
 """
 
 import ctypes
@@ -112,7 +112,9 @@ def _compare(inputs, low, high, tags, raw, failure, prior, functions):
     )
 
 
-def _encode(w, device, functions):
+def _encode(w, device, functions, *, pinned=False):
+    if type(pinned) is not bool:
+        raise ValueError("Expected a boolean pinned staging mode")
     if not (
         tuple(w.shape) in PROJECTIONS
         and w.device.type == "cpu"
@@ -125,8 +127,14 @@ def _encode(w, device, functions):
     sections = []
     prior = offset = 0
     step = min(STAGE_ELEMENTS, pack_lossless.PIECE, w.numel())
-    host = torch.empty(step, device="cpu", dtype=w.dtype, pin_memory=True)
-    staged = torch.empty(step, device=device, dtype=w.dtype)
+    if pinned:
+        if w.numel() % step:
+            raise ValueError("Pinned input needs full segments")
+        source = pack_lossless._PinnedInput(step, device)
+        host = source.host
+    else:
+        host = torch.empty(step, device="cpu", dtype=w.dtype, pin_memory=True)
+        staged = torch.empty(step, device=device, dtype=w.dtype)
     status = torch.full((w.numel() // 128,), -1, device=device, dtype=torch.int32)
     try:
         for src in w.view(-1).split(step):
@@ -135,8 +143,11 @@ def _encode(w, device, functions):
             n = src.numel()
             cpu = host[:n]
             cpu.view(torch.int16).copy_(src.view(torch.int16))
-            x = staged[:n]
-            x.copy_(cpu, non_blocking=True)
+            if pinned:
+                x = source
+            else:
+                x = staged[:n]
+                x.copy_(cpu, non_blocking=True)
             end = offset + n
             views = (
                 x,
@@ -149,6 +160,10 @@ def _encode(w, device, functions):
             # so the next host write cannot race the asynchronous transfer.
             raw = pack_lossless._emit(*views, prior, functions, blocks)
             _compare(*views, raw, status[offset // 128 : end // 128], prior, functions)
+            if pinned:
+                # The scan alone does not fence the subsequent literal scatter
+                # or the comparison. Do not recycle the CPU bytes until both finish.
+                torch.cuda.current_stream(device).synchronize()
             sections.append(raw)
             prior += len(raw)
             offset = end
@@ -162,7 +177,9 @@ def _encode(w, device, functions):
     return table
 
 
-def install(reader, prefix, layers, device, *, pages=None):
+def install(reader, prefix, layers, device, *, pages=None, pinned=False):
+    if type(pinned) is not bool:
+        raise ValueError("Use a boolean pinned flag")
     if pages is not None and not (
         type(pages) is str and pages in ("read", "populate-read")
     ):
@@ -183,7 +200,11 @@ def install(reader, prefix, layers, device, *, pages=None):
                 x = waiting.popleft().result()
                 if inputs:
                     waiting.append(workers.submit(stage, inputs.popleft()))
-                matrices.append(_encode(x, device, functions))
+                matrices.append(
+                    _encode(x, device, functions, pinned=True)
+                    if pinned
+                    else _encode(x, device, functions)
+                )
                 del x
             layer.mlp.experts = PackedExperts(layer.mlp.experts, *matrices)
     if inputs or waiting:

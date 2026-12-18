@@ -94,7 +94,8 @@ def test_reject_file_pointer(gb10):
 
 
 @pytest.mark.parametrize("damage", ["low", "high", "tags", "raw"])
-def test_fail_before_decoder(gb10, monkeypatch, damage):
+@pytest.mark.parametrize("pinned", [False, True])
+def test_fail_before_decoder(gb10, monkeypatch, damage, pinned):
     m, dev, fn = operations(gb10)
     shape = (1, 64, 256)
     monkeypatch.setattr(m, "PROJECTIONS", (shape,))
@@ -106,7 +107,13 @@ def test_fail_before_decoder(gb10, monkeypatch, damage):
     seen = []
 
     def corrupt(inputs, lo, hi, tag, prior, *args):
-        assert inputs.is_cuda and inputs.data_ptr() != x.data_ptr()
+        assert inputs.data_ptr() != x.data_ptr()
+        if pinned:
+            assert (
+                type(inputs) is m.pack_lossless._PinnedInput and inputs.host.is_pinned()
+            )
+        else:
+            assert inputs.is_cuda
         raw = emit(inputs, lo, hi, tag, prior, *args)
         seen.append((inputs.numel(), prior))
         if prior:
@@ -122,5 +129,5 @@ def test_fail_before_decoder(gb10, monkeypatch, damage):
 
     monkeypatch.setattr(m.pack_lossless, "_emit", corrupt)
     with pytest.raises(RuntimeError, match="packed bytes"):
-        m._encode(x, dev, fn)
+        m._encode(x, dev, fn, pinned=pinned)
     assert seen == [(8192, 0), (8192, 1)]

@@ -143,6 +143,7 @@ def load_lossless(
     mapped_grams=False,
     mapped_pack=False,
     expert_pages=None,
+    pinned_experts=False,
 ):
     """Preserve BF16 bits in experts, PLE and selected projections.
 
@@ -157,9 +158,14 @@ def load_lossless(
     to the other tensors. expert_pages="read" reads one byte from each
     page before CUDA instead of issuing a read hint. "populate-read"
     applies both. None keeps mapped_pack's original read hints.
+    pinned_experts=True makes the Rust encoder read its own pinned CPU
+    copy directly. Only supported with mapped_pack. No file pointer is
+    registered or passed to CUDA.
     """
     if type(mapped_pack) is not bool:
         raise ValueError("Use a boolean mapped_pack")
+    if type(pinned_experts) is not bool or (pinned_experts and not mapped_pack):
+        raise ValueError("pinned_experts requires a boolean and mapped_pack=True")
     if expert_pages is not None and not (
         mapped_pack
         and type(expert_pages) is str
@@ -189,6 +195,7 @@ def load_lossless(
         map_grams=mapped_grams,
         map_pack=mapped_pack,
         expert_pages=expert_pages,
+        pinned_experts=pinned_experts,
     )
 
 
@@ -272,6 +279,7 @@ def _load(
     map_grams=False,
     map_pack=False,
     expert_pages=None,
+    pinned_experts=False,
     weighted=False,
     coupled=False,
     trellis=False,
@@ -412,7 +420,9 @@ def _load(
 
         if map_pack is not True or not exact or not rust_pack:
             raise ValueError("Mapped pack requires the lossless encoder")
-        mapped_pack.install(reader, PREFIX, layers, device, pages=expert_pages)
+        mapped_pack.install(
+            reader, PREFIX, layers, device, pages=expert_pages, pinned=pinned_experts
+        )
     for i, pair in enumerate(() if map_pack else plan):
         matrices = []
         if weighted and (not micro or 3 in pair):

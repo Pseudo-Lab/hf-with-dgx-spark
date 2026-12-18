@@ -36,13 +36,22 @@ def details(cache, proof):
             ev.sha(v)
 
 
-def validate(d, i, refs, reference, git, *, host=False):
+def validate(d, i, refs, reference, git, *, host=False, pinned=False):
+    options = pages.options(i)
+    if pinned:
+        ev.check(
+            host and i == 5 and d["pinned_reads"] == [16, 8] * 40,
+            "Unexpected pinned read counts",
+        )
+        options["pinned_experts"] = True
+    else:
+        ev.check("pinned_reads" not in d, "Unexpected pinned stage")
     retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
     ev.check(
         i in SLOTS
         and type(d["slot"]) is int
         and d["slot"] == i
-        and d["options"] == pages.options(i)
+        and d["options"] == options
         and d["options"]["mapped_pack"] is (i != 0)
         and d["settings"] == settings()
         and d["corpus"] == pages.model.old.scan.rows.CORPUS
