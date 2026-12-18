@@ -403,6 +403,8 @@ CHECKS = (
     (LOWBIT, "test_mixed_decode_gap.py", None),
     (LOWBIT, "draft_tiers_check.py", "--git"),
     (LOWBIT, "test_draft_tiers_check.py", None),
+    (LOWBIT, "panel_fit_check.py", "--git"),
+    (LOWBIT, "test_panel_fit_check.py", None),
 )
 
 
