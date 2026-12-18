@@ -142,6 +142,7 @@ EXPECTED = {
         "ple_independent_ids": 6,
         "ple_independent_filter": 7,
         "residual_norm": 6,
+        "residual_decode": 6,
         "ph_restore": 8,
         "pw_restore": 8,
         "w2_up": 9,

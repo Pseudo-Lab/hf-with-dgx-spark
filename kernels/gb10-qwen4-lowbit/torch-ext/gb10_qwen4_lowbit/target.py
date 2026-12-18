@@ -39,6 +39,15 @@ def _residual(att, op, x, tables, *, mixer_binding=None):
         num_warps=4,
         enable_fp_fusion=False,
     )
+    return _after_norm(att, op, normalized, tables, mixer_binding)
+
+
+def _mixed_normalized(runner, op, normalized):
+    y, f = _after_norm(runner.attention, op, normalized, runner.tables, runner.front)
+    return y.split(8), None if f is None else f.split(8)
+
+
+def _after_norm(att, op, normalized, tables, mixer_binding):
     if mixer_binding is None:
         inner = hyper.block(normalized, op.input_mix_weight_down.packed, act=tables[0])
         gate = hyper.block(inner, op.input_mix_weight_up.packed)

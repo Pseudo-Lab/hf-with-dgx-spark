@@ -317,3 +317,19 @@ def test_group_ple(monkeypatch):
     )
     with pytest.raises(ValueError, match="boolean"):
         generate.prepare_queue32(runner, "base", None, group_ple=1)
+
+
+def test_row_norm(monkeypatch):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--profile", "ring-mid", "--row-norm")
+    args = parse(
+        monkeypatch, "--profile", "ring-mid", "--w3-queue32", "base", "--row-norm"
+    )
+    assert args.row_norm
+    runner = Mock()
+    generate.prepare_queue32(runner, "base", None, row_norm=True)
+    runner.w3_queue32.assert_called_once_with(
+        planar=False, paired=False, state=None, row_norm=True
+    )
+    with pytest.raises(ValueError, match="boolean"):
+        generate.prepare_queue32(runner, "base", None, row_norm=1)

@@ -571,6 +571,7 @@ def bf16_preset(args):
                 args.column_fma,
                 args.mixed_panel,
                 getattr(args, "group_ple", False),
+                getattr(args, "row_norm", False),
                 args.rust_vocab32,
                 args.rust_w3,
                 args.rust_paired_experts,
@@ -611,6 +612,8 @@ def queue_preset(args):
         bf16_preset(args)
         return
     name = args.w3_queue32
+    if getattr(args, "row_norm", False) and name is None:
+        raise ValueError("Use --row-norm with --w3-queue32")
     if getattr(args, "group_ple", False) and name is None:
         raise ValueError("Use --group-ple with --w3-queue32")
     if getattr(args, "mixed_panel", False) and name not in ("paired", "both"):
@@ -675,7 +678,10 @@ def prepare_queue32(
     column_fma=False,
     mixed_panel=False,
     group_ple=False,
+    row_norm=False,
 ):
+    if type(row_norm) is not bool:
+        raise ValueError("Expected a boolean row normalization switch")
     if type(group_ple) is not bool:
         raise ValueError("Expected a boolean grouped PLE switch")
     if type(mixed_panel) is not bool or (
@@ -702,6 +708,7 @@ def prepare_queue32(
         **({"column_fma": True} if column_fma else {}),
         **({"mixed_panel": True} if mixed_panel else {}),
         **({"group_ple": True} if group_ple else {}),
+        **({"row_norm": True} if row_norm else {}),
     )
 
 
@@ -943,6 +950,7 @@ def _groups(runner, inputs, args):
                 column_fma=getattr(args, "column_fma", False),
                 mixed_panel=getattr(args, "mixed_panel", False),
                 group_ple=getattr(args, "group_ple", False),
+                row_norm=getattr(args, "row_norm", False),
             )
         options = {}
         if width > 16:
@@ -1102,6 +1110,7 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                     "column_fma",
                     "mixed_panel",
                     "group_ple",
+                    "row_norm",
                 ):
                     if getattr(args, mode, False):
                         row[mode] = True
@@ -1669,6 +1678,11 @@ def main():
         choices=W3_QUEUE32,
         help="Explicit ring-mid FIFO with 32 slots, eight prompts per prefill, "
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
+    )
+    parser.add_argument(
+        "--row-norm",
+        action="store_true",
+        help="Fuse the residual update and following RMSNorm across 32 W3 slots.",
     )
     parser.add_argument(
         "--group-ple",
