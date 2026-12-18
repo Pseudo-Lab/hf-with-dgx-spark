@@ -8,7 +8,9 @@ import torch
 import check_ptx
 
 
-@pytest.mark.parametrize("fmt", ("w2", "w3", "w3_planar", "p4"))
+@pytest.mark.parametrize(
+    "fmt", ("w2", "w3", "w3_planar", "w3_roll", "w3_roll_fp32", "p4")
+)
 @pytest.mark.parametrize("part", ("up", "down"))
 def test_packed_pointer_abi(fmt, part):
     name = f"{fmt}_tiles_{part}"
@@ -91,6 +93,18 @@ def test_packed_tiles(gb10, same, m, k, bits):
                     )
             hit = name.replace("w3_", "w3_planar_")
             assert events.count(hit) == 2
+            if bits == 3:
+                for kind in ("w3_roll", "w3_roll_fp32"):
+                    for warp in (2, 4, 8, 16):
+                        cfg = (kind, warp)
+                        with (
+                            gb10.front.w3_tile_shapes(cfg, cfg),
+                            gb10.front.observe() as trace,
+                        ):
+                            probe = mod.project(x, w, ids, dense).view(n, 8, m)
+                        assert trace == [name.replace("w3_", kind + "_")]
+                        same(expected[active], probe[active])
+
         with pytest.raises(ValueError):
             mod.project(x, w, ids, jobs[:, :32].contiguous())
         with pytest.raises(ValueError):
@@ -157,3 +171,25 @@ def test_route_frequency_and_timing():
     records[0]["output"]["32"] = "3" * 64
     with pytest.raises(ValueError, match="projection"):
         check.fanout(records)
+
+
+def test_tile_context(kernel):
+    front = kernel.front
+    good = ("w3_roll", 4)
+    for arg in (
+        (),
+        False,
+        good + (0,),
+        [*good],
+        ("p4", 4),
+        ("w3", 1),
+        ("w3", 2.0),
+        ("w3", True),
+    ):
+        with pytest.raises(ValueError), front.w3_tile_shapes(good, arg):
+            pass
+    with front.w3_tile_shapes(good, good):
+        with pytest.raises(RuntimeError), front.w3_tile_shapes(("w3", 8), good):
+            raise RuntimeError("test restore")
+        assert front._W3_TILE.get() == (good, good)
+    assert front._W3_TILE.get() is None
