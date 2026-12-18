@@ -6,6 +6,7 @@ import torch
 
 from . import dense, front, target
 from .decoder import Decoder
+from .dflux import DFlux
 from .draft import Adaptive, Predictor, Proposal
 from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
@@ -308,14 +309,20 @@ class Stream(Decoder):
                 or type(draft.expert_tile) is not int
                 or draft.expert_tile not in (8, 32)
                 or (draft.expert_tile == 32 and not draft.double_suffix)
-                or draft.kind not in ("mtp", "dflash")
+                or draft.kind not in ("mtp", "dflash", "dflux")
+                or (
+                    draft.kind == "dflux"
+                    and (not draft.adaptive or self.capacity != 2048)
+                )
                 or (
                     draft.depth not in ((5, 7) if draft.kind == "mtp" else (7,))
                     if draft.adaptive
                     else not 1 <= draft.depth <= (3 if draft.kind == "mtp" else 7)
                 )
             ):
-                raise ValueError("Expected a local draft from load_mtp or load_dflash")
+                raise ValueError(
+                    "Expected a local draft from load_mtp, load_dflash or load_dflux"
+                )
             self._rust_screen = draft.rust_screen
             self._attach(draft, stack)
 
@@ -417,7 +424,7 @@ class Stream(Decoder):
                 else (draft.depth + 1,)
             )
         else:
-            cls = Parallel
+            cls = DFlux if draft.kind == "dflux" else Parallel
             widths = WIDTHS if draft.adaptive else (draft.depth + 1,)
         if draft.wide_suffix:
             if not (

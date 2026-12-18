@@ -14,7 +14,7 @@ def _kernels(context, index):
     module, _ = _functions(context, index)
     names = ["act128"] + [
         f"block{k}_{bits}_{warps}"
-        for k, warps in ((2048, 4), (2048, 8), (6144, 8))
+        for k, warps in ((2048, 4), (2048, 8), (4096, 8), (6144, 8))
         for bits in (4, 8)
     ]
     return {
@@ -65,7 +65,7 @@ class BlockLinear(torch.nn.Module):
             and weight.ndim == 2
             and 16 <= weight.size(0) <= 65536
             and weight.size(0) % 16 == 0
-            and weight.size(1) in (2048, 6144)
+            and weight.size(1) in (2048, 4096, 6144)
             and weight.is_cuda
             and weight.device.index == torch.cuda.current_device()
             and weight.dtype == torch.bfloat16
@@ -74,7 +74,7 @@ class BlockLinear(torch.nn.Module):
         ):
             raise ValueError(
                 "Use a contiguous GB10 BF16 matrix [M,K], M=16..65536 divisible by 16,"
-                " K=2048 or 6144, and bits=4 or 8"
+                " K=2048, 4096 or 6144, and bits=4 or 8"
             )
         if (
             torch.cuda.get_device_capability(weight.device) != (12, 1)

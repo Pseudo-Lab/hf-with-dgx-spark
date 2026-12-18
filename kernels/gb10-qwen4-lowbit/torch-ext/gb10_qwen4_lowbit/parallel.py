@@ -132,7 +132,8 @@ def _mlp(w, z):
 
 def _project(w, z, kind, angles=None):
     key = f"self_attn.{kind}"
-    x = _linear(w, z, kind).unflatten(-1, (16 if kind == "q" else 2, 128))
+    dim = w["self_attn.q_norm.weight"].numel()
+    x = _linear(w, z, kind).unflatten(-1, (-1, dim))
     if angles is not None:
         a, b = _rms(x, w[key + "_norm.weight"]).chunk(2, -1)
         c, s = angles
@@ -191,6 +192,9 @@ class Parallel(Predictor):
     # The following block's attention input exposes a 2048-wide result for
     # each of the checkpoint taps at zero-based layers 19, 23, 27, 31, 35.
     taps = (20, 24, 28, 32, 36)
+    mask_id = 248077
+    kv_heads = 2
+    head_dim = 128
 
     def __init__(self, runner, draft):
         self.runner = runner
@@ -219,18 +223,23 @@ class Parallel(Predictor):
             1, self.width, 10240, dtype=torch.bfloat16, device=self.device
         )
         self.tokens = torch.ones(1, self.width, device=self.device, dtype=torch.long)
-        self.noise = torch.full((1, 8), 248077, device=self.device, dtype=torch.long)
+        self.noise = torch.full(
+            (1, 8), self.mask_id, device=self.device, dtype=torch.long
+        )
         # DFlash2 attends to a private window of previously verified positions.
         # Its eight proposal slots never overwrite any committed key or value.
         self.capacity = min(2048, runner.capacity)
-        self.keys = self.h.new_zeros((5, 1, 2, self.capacity + 8, 128))
+        self.keys = self.h.new_zeros(
+            (5, 1, self.kv_heads, self.capacity + 8, self.head_dim)
+        )
         self.values = torch.zeros_like(self.keys)
         self.absolute = torch.arange(runner.capacity + 8, device=self.device)
         self.locations = self.absolute[: self.capacity + 8]
         self.slots = self.locations[:8]
         self.masked = self.locations >= self.capacity
         frequency = (1e7) ** (
-            -torch.arange(0, 128, 2, device=self.device).float() / 128
+            -torch.arange(0, self.head_dim, 2, device=self.device).float()
+            / self.head_dim
         )
         angles = self.absolute[:, None, None] * frequency
         self.cos = angles.cos().bfloat16()

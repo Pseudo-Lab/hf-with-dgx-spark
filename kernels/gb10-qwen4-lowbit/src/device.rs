@@ -17,6 +17,7 @@ unsafe fn ld<T: Copy>(p: *const T, i: u32) -> T {
 
 mod byteproj;
 mod delta;
+mod dflux;
 mod dual;
 mod embeddings;
 mod experts;

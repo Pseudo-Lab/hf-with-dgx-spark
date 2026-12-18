@@ -454,6 +454,18 @@ def options(api, model, args):
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
     elif args.mtp:
         draft = api.load_mtp(args.root, depth=args.mtp, **proposal)
+    elif getattr(args, "dflux", None):
+        if not (
+            rust
+            and args.dflash == args.dflux
+            and args.capacity == 2048
+            and args.adaptive
+            and args.dflash_depth in (None, 7)
+        ):
+            raise ValueError(
+                "Use the single-stream adaptive DFlux preset with 2048 positions"
+            )
+        draft = api.load_dflux(args.root, args.dflux, rust=module, block_bits=bits)
     elif args.dflash:
         extra = (
             {"rust": module, "block_bits": bits, "binary": rust}
@@ -1049,6 +1061,18 @@ def main():
         ),
     )
     proposals.add_argument(
+        "--dflux",
+        type=Path,
+        metavar="DIR",
+        help="Local Qwen4 DFlux proposals with CUDA Rust lookup and adaptive target verification. Capacity 2048.",
+    )
+    parser.add_argument(
+        "--dflux-bits",
+        type=int,
+        choices=(4, 8),
+        help="Pack Q/O and MLP inside the DFlux draft only.",
+    )
+    proposals.add_argument(
         "--dflash",
         type=Path,
         metavar="DIR",
@@ -1375,6 +1399,23 @@ def main():
         help="Use tuned W3/P4 gates and down projections for single-stream per-expert models",
     )
     args = parser.parse_intermixed_args()
+    if args.dflux is not None:
+        if (
+            args.dflash_bits is not None
+            or args.dflash_depth is not None
+            or args.capacity not in (None, 2048)
+            or args.batch_size != 1
+            or args.engine == "classic"
+        ):
+            parser.error(
+                "--dflux requires a single stream, 2048 positions and no DFlash2 options"
+            )
+        # Reuse the parallel draft guards, including prompt budget and MTP conflicts.
+        args.dflash = args.dflux
+        args.dflash_bits = args.dflux_bits
+        args.rust_draft = args.adaptive = True
+    elif args.dflux_bits is not None:
+        parser.error("--dflux-bits requires --dflux DIR")
     if args.rust_trellis_fit and (args.cached or args.profile not in TRELLIS_FIT):
         parser.error(
             "Use --rust-trellis-fit to convert one of " + ", ".join(sorted(TRELLIS_FIT))
@@ -1753,7 +1794,12 @@ def main():
                     "rust_qkv": args.rust_qkv,
                     "rust_gate_kv": args.rust_gate_kv,
                     "gate_kv_bytes": getattr(runner, "gate_kv_bytes", 0),
-                    "dflash_bits": args.dflash_bits,
+                    "dflash_bits": None if args.dflux is not None else args.dflash_bits,
+                    **(
+                        {"dflux_bits": args.dflux_bits}
+                        if args.dflux is not None
+                        else {}
+                    ),
                     "mtp_bits": args.mtp_bits,
                     "prefill_bytes": getattr(runner, "prefill_bytes", 0),
                     "draft": draft.kind if draft else None,

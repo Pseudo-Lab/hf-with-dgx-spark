@@ -42,7 +42,7 @@ EXPECTED = {
         },
         **{
             f"block{k}_{b}_{warps}": 5
-            for k, warps in ((2048, 4), (2048, 8), (6144, 8))
+            for k, warps in ((2048, 4), (2048, 8), (4096, 8), (6144, 8))
             for b in (4, 8)
         },
         **{f"input{g}": 4 for g in (128, 256)},
@@ -144,6 +144,7 @@ EXPECTED = {
         "trellis_pos": 13,
         "trellis_neg": 13,
         "trellis_search": 5,
+        "residual_path7": 5,
         "panel_fit2": 11,
         "panel_fit3": 11,
         "panel_rank2": 9,
@@ -706,6 +707,22 @@ def table_fit_ptx(text):
             )
 
 
+def dflux_ptx(text):
+    entry = re.search(r"(?ms)^\.visible \.entry residual_path7\(.*?^}", text)
+    check(entry is not None, "Missing DFlux correction")
+    body = entry.group(0)
+    check(
+        all(
+            x in body
+            for x in ("add.rn.f32", "redux.sync.min.u32", "redux.sync.max.u32")
+        )
+        and all(
+            x not in body for x in ("ftz.", "fma.", "bar.sync", "ld.local", "st.local")
+        ),
+        "Unexpected DFlux correction path",
+    )
+
+
 def panel_fit_ptx(text):
     for name in ("panel_fit2", "panel_fit3", "panel_rank2", "panel_rank3"):
         entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
@@ -836,6 +853,7 @@ def run(names, *, build=False, compile_again=False):
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
+            dflux_ptx(ptx.read_text())
             table_fit_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
             dual_ptx(ptx.read_text())

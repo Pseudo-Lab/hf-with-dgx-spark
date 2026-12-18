@@ -27,7 +27,7 @@ def prepare_binary_draft(
 
 
 def prepare_block_linear(weight, *, bits: int = 4) -> BlockLinear:
-    """Pack a BF16 [M,2048] or [M,6144] weight for eight proposal rows.
+    """Pack a BF16 [M,K] weight (K=2048, 4096 or 6144) for eight proposal rows.
 
     Use bits=4 or 8 for signed grouped weights with signed INT8 inputs.
     For DFlash2, concatenate gate and up weights before packing. Prepare

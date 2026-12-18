@@ -3,6 +3,7 @@ from .cache import load_cache, save_cache
 from .canonical import h16_priors, pack_h16
 from .decoder import decoder
 from .dense import PackedLinear, interleave_, prepare_
+from .dflux import load_dflux
 from .draft import load_mtp
 from .embeddings import compact_embeddings_
 from .expert_mix import load_expert_mix
@@ -34,6 +35,7 @@ __all__ = [
     "interleave_h16_",
     "load_cache",
     "load_dflash",
+    "load_dflux",
     "load_expert_mix",
     "load_expert_widths",
     "load_lossless",
