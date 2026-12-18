@@ -812,3 +812,235 @@ class Qwen4BatchDelta(Benchmark):
 
     benchmark_eight_final_bits = invoke
     verify_eight_final_bits = reference
+
+
+class Qwen4GroupedQSA(Benchmark):
+    """One decode query for each of 32 independent unpadded short sequences.
+
+    Compare the same causal positions on every path. The PyTorch reference
+    explicitly slices and materializes the live KV per row. Its time includes
+    those copies and is not used to estimate the gain over the old kernel.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 664
+
+    @staticmethod
+    def lengths(center):
+        if not center:
+            return (
+                1,
+                2,
+                3,
+                4,
+                5,
+                8,
+                9,
+                16,
+                17,
+                32,
+                33,
+                64,
+                65,
+                127,
+                128,
+                129,
+                130,
+                254,
+                255,
+                256,
+                257,
+                511,
+                512,
+                513,
+                767,
+                1023,
+                1024,
+                1025,
+                1536,
+                1537,
+                2047,
+                2048,
+            )
+        return tuple(center - 63 + (j * 71) % 128 for j in range(32))
+
+    @staticmethod
+    def compare(out, ref):
+        if not (
+            out.dtype == ref.dtype == torch.bfloat16
+            and out.shape == ref.shape == (32, 1, 16, 256)
+            and out.device == ref.device
+            and out.data_ptr() != ref.data_ptr()
+            and torch.equal(out.view(torch.int16), ref.view(torch.int16))
+        ):
+            raise RuntimeError("Grouped QSA bit mismatch")
+
+    @torch.inference_mode()
+    def prepare(self, center, path):
+        generator = torch.Generator(device=self.device).manual_seed(self.seed)
+
+        def data(*shape):
+            return torch.randn(
+                shape, generator=generator, device=self.device, dtype=torch.bfloat16
+            )
+
+        self.n = self.lengths(center)
+        self.positions = torch.tensor(self.n, dtype=torch.long, device=self.device) - 1
+        self.q = data(32, 1, 16, 256)
+        self.k, self.v = data(32, 2, 2048, 256), data(32, 2, 2048, 256)
+        if not center:
+            self.q[0].fill_(-0.0)
+            self.v[1].fill_(-0.0)
+            self.v[6].mul_(2**-125)
+            self.k[8].mul_(13.0)
+            self.q[8].mul_(11.0)
+        future = (
+            torch.arange(2048, device=self.device)[None, None, :, None]
+            > self.positions[:, None, None, None]
+        )
+        self.k.masked_fill_(future, float("nan"))
+        self.v.masked_fill_(future, float("nan"))
+        self.masks = [
+            torch.ones((1, 1, 1, n), device=self.device, dtype=torch.bool)
+            for n in self.n
+        ]
+        self.mode = path
+        self.ops = self.kernel.independent
+        self.ops.grouped.qualify(self.q)
+        self.params = {
+            "slots": 32,
+            "capacity": 2048,
+            "tokens": sum(self.n),
+            "minimum": min(self.n),
+            "maximum": max(self.n),
+            "rows": 8 if path == "parts" else 32,
+            "rust": path == "rust",
+            "output_words": 131072,
+            "input_sha256": Qwen4SparsePrefill.digest(
+                self.q, self.k, self.v, self.positions
+            ),
+        }
+        self.invoke()
+        self.compare(self.out, self.reference())
+        if not torch.isfinite(self.out).all():
+            raise RuntimeError("Future QSA values escaped the mask")
+
+    @torch.inference_mode()
+    def invoke(self):
+        inputs = self.q, self.k, self.v, self.positions
+        if self.mode == "rust":
+            self.out = self.ops.grouped.attend(*inputs)
+        elif self.mode == "group":
+            self.out = self.ops._attend(*inputs)
+        else:
+            self.out = torch.cat(
+                [
+                    self.ops._attend(*(v[i : i + 8] for v in inputs))
+                    for i in range(0, 32, 8)
+                ]
+            )
+
+    @torch.inference_mode()
+    def reference(self):
+        output = []
+        for i, n in enumerate(self.n):
+            y = torch.nn.functional.scaled_dot_product_attention(
+                self.q[i].view(1, 2, 8, 256),
+                self.k[i : i + 1, :, :n].contiguous(),
+                self.v[i : i + 1, :, :n].contiguous(),
+                self.masks[i],
+                scale=0.0625,
+            )
+            output.append(y.reshape(1, 1, 16, 256))
+        return torch.cat(output)
+
+    def setup_early_parts(self):
+        self.prepare(128, "parts")
+
+    benchmark_early_parts = invoke
+    verify_early_parts = reference
+
+    def setup_early_group(self):
+        self.prepare(128, "group")
+
+    benchmark_early_group = invoke
+    verify_early_group = reference
+
+    def setup_early_rust(self):
+        self.prepare(128, "rust")
+
+    benchmark_early_rust = invoke
+    verify_early_rust = reference
+
+    def setup_middle_parts(self):
+        self.prepare(384, "parts")
+
+    benchmark_middle_parts = invoke
+    verify_middle_parts = reference
+
+    def setup_middle_group(self):
+        self.prepare(384, "group")
+
+    benchmark_middle_group = invoke
+    verify_middle_group = reference
+
+    def setup_middle_rust(self):
+        self.prepare(384, "rust")
+
+    benchmark_middle_rust = invoke
+    verify_middle_rust = reference
+
+    def setup_late_parts(self):
+        self.prepare(640, "parts")
+
+    benchmark_late_parts = invoke
+    verify_late_parts = reference
+
+    def setup_late_group(self):
+        self.prepare(640, "group")
+
+    benchmark_late_group = invoke
+    verify_late_group = reference
+
+    def setup_late_rust(self):
+        self.prepare(640, "rust")
+
+    benchmark_late_rust = invoke
+    verify_late_rust = reference
+
+    def setup_deep_parts(self):
+        self.prepare(1600, "parts")
+
+    benchmark_deep_parts = invoke
+    verify_deep_parts = reference
+
+    def setup_deep_group(self):
+        self.prepare(1600, "group")
+
+    benchmark_deep_group = invoke
+    verify_deep_group = reference
+
+    def setup_deep_rust(self):
+        self.prepare(1600, "rust")
+
+    benchmark_deep_rust = invoke
+    verify_deep_rust = reference
+
+    def setup_edges_parts(self):
+        self.prepare(0, "parts")
+
+    benchmark_edges_parts = invoke
+    verify_edges_parts = reference
+
+    def setup_edges_group(self):
+        self.prepare(0, "group")
+
+    benchmark_edges_group = invoke
+    verify_edges_group = reference
+
+    def setup_edges_rust(self):
+        self.prepare(0, "rust")
+
+    benchmark_edges_rust = invoke
+    verify_edges_rust = reference
