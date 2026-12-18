@@ -126,3 +126,56 @@ def test_full_vocabulary(gb10, same, tiles, rows):
         with pytest.raises(ValueError):
             pairs._vocab32(binding, x, w)
         setattr(w, name, value)
+
+
+@pytest.mark.parametrize(
+    "tiles, rows, mode", [(1, 16, "uniform"), (2, 48, "outliers"), (3, 2560, "mixed")]
+)
+def test_verbatim_vocabulary(gb10, same, tiles, rows, mode):
+    pairs = pair_module(gb10)
+    data = torch.randn(tiles, rows, 2048, dtype=torch.bfloat16, device="cuda")
+    if mode == "uniform":
+        data.copy_(data.sign().add_(0.25))
+    elif mode == "outliers":
+        data[..., ::128] = 2**21
+        data[..., 1::128] = -(2**-19)
+    else:
+        data[0, 0].fill_(-0.0)
+        data[0, 1, ::16] = 2**-23
+        data[0, -1, -1] = 2**26
+    x = torch.randn(32, 2048, dtype=data.dtype, device=data.device)
+    x[0].zero_()
+    x[16].fill_(-0.0)
+    x[31, ::3] *= 2**16
+    w = gb10.lossless.encode(data)
+    if mode == "uniform":
+        assert w.literals.numel() == 0
+    elif mode == "outliers":
+        assert w.literals.numel() == w.low.numel()
+    binding = gb10.front.qualify(x.device)
+    assert binding is not None
+    with pytest.raises(ValueError):
+        pairs._vocab12(binding, x, w)
+    gb10.lanes.transform(w)
+    same(data, w.reference())
+    ref = torch.cat(
+        [torch.nn.functional.linear(p, data.view(-1, 2048)) for p in x.split(1)]
+    )
+    baseline = torch.cat([pairs.project(binding, p, w) for p in x.split(16)])
+    same(ref, baseline)
+    same(ref, pairs._vocab12(binding, x, w))
+    same(ref[:, None], pairs._vocab12(binding, x[:, None], w))
+    for bad in (x[:31], x.float(), x.cpu(), x.T.contiguous().T, torch._neg_view(x)):
+        with pytest.raises(ValueError):
+            pairs._vocab12(binding, bad, w)
+    for name in ("low", "high", "literals", "tags"):
+        buf = getattr(w, name)
+        if buf.numel():
+            setattr(w, name, buf[1:])
+            with pytest.raises(ValueError):
+                pairs._vocab12(binding, x, w)
+            setattr(w, name, buf)
+    for tag in (-1 - w.literals.numel() // 128, 128):
+        w.tags[-1] = tag
+        with pytest.raises(ValueError, match="offset"):
+            pairs._vocab12(binding, x, w)

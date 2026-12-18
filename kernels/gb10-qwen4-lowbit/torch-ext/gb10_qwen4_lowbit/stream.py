@@ -901,8 +901,9 @@ class Stream(Decoder):
         residual projections. Each position keeps its 43 rounded partials.
         With 16..128 rows, rust_screen shares the W4 output index across
         panels of 16 or 32 rows. Full logits still use the lossless head.
-        With exactly 32 requests, rust_vocab32 projects all 248,320 scores
-        from W4g32 weights in one launch. It requires screening to be off.
+        rust_vocab32 projects all 248,320 scores in groups of 32 requests.
+        It requires screening to be off. W4g32 accepts exactly 32 requests,
+        and the lossless head accepts 32, 64, 96 or 128 requests.
         """
         from .batch import Batch
 

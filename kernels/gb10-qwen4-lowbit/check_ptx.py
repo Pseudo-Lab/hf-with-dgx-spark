@@ -162,6 +162,7 @@ EXPECTED = {
         "residual_path7": 5,
         "dflux_window8": 7,
         "vocab4_d32": 6,
+        "vocab12_d32": 6,
         "vocab4_seed": 7,
         "vocab4_score": 9,
         "native_head2": 9,
@@ -794,6 +795,19 @@ def survivor_ptx(text):
 
 
 def screen_ptx(text):
+    lossless = re.search(r"(?ms)^\.visible \.entry vocab12_d32\(.*?^}", text)
+    check(lossless is not None, "Missing lossless 32-row vocabulary projection")
+    body = lossless.group(0)
+    check(
+        body.count("prmt.b32") == 8
+        and body.count("ld.global.v8.b32") == 16
+        and body.count("fma.rn.f32x2") == 256
+        and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 256
+        and body.count("cvt.rn.bf16.f32") == body.count("@write st.global.b16") == 64
+        and "bra" not in body.split("shfl.sync", 1)[-1]
+        and all(op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")),
+        "Incorrect BF16 restoration or reduction in vocab12_d32",
+    )
     entry = re.search(r"(?ms)^\.visible \.entry vocab4_d32\(.*?^}", text)
     check(entry is not None, "Missing the 32-row vocabulary projection")
     body = entry.group(0)
