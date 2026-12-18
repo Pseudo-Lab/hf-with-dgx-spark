@@ -9,7 +9,9 @@ import check_ptx
 
 
 @pytest.mark.parametrize("side", ("up", "down"))
-@pytest.mark.parametrize("part", ("", "tiles_", "one_", "short_", "mid_", "long_"))
+@pytest.mark.parametrize(
+    "part", ("", "unrolled_", "tiles_", "one_", "short_", "mid_", "long_")
+)
 def test_abi(part, side):
     name = f"mixed_{part}{side}"
     fields = [f".param .u64 .ptr .align 1 {name}_param_{i}" for i in range(12)]
@@ -269,3 +271,134 @@ def test_mixed_guard(gb10, same, m, k):
         out = bank.grouped(x, plan)
     assert len(seen) == 4
     same(out, torch.nn.functional.grouped_mm(x, gold.transpose(1, 2), offs=plan[0]))
+
+
+def test_decode_switch(kernel):
+    mix = kernel.kernels.mixed
+    assert not mix._UNROLLED.get()
+    for bad in (None, 1, "yes"):
+        with pytest.raises(ValueError), kernel.mixed_decode(bad):
+            pytest.fail("Expected a boolean")
+    with kernel.mixed_decode():
+        assert mix._UNROLLED.get()
+        with (
+            pytest.raises(RuntimeError, match="failed capture"),
+            kernel.mixed_decode(False),
+        ):
+            assert not mix._UNROLLED.get()
+            raise RuntimeError("failed capture")
+        assert mix._UNROLLED.get()
+    assert not mix._UNROLLED.get()
+
+
+@pytest.mark.parametrize("m,k", ((1024, 2048), (2048, 512)))
+def test_mixed_unrolled(gb10, same, m, k):
+    dev = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(dev)
+    bank, gold = sample(gb10, m, k, same)
+    part = "up" if k == 2048 else "down"
+    fast = "mixed_unrolled_" + part
+    stock = "mixed_" + part
+    stream = torch.cuda.Stream()
+    with gb10.mixed_decode():
+        for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 32):
+            ids = torch.tensor([0, 1, 2, 3, 4, 252, 253, 255], device=dev).repeat(n, 1)
+            x = torch.randn(
+                n if k == 2048 else n * 8, k, dtype=torch.bfloat16, device=dev
+            )
+            x[:, 5::47] = -0.0
+            target = reference(x, ids, gold)
+            with gb10.front.observe() as calls:
+                direct = bank.project(x, ids)
+                same(direct, target)
+                if n > 1:
+                    mapped = gb10.front._gather(binding, ids)
+                    same(bank.project(x, ids, mapped=mapped), target)
+            assert [c for c in calls if c.startswith("mixed_")] == [
+                fast if n <= 8 else stock
+            ] * (2 if n > 1 else 1)
+            if n == 1:
+                illegal = ids.clone()
+                illegal[0, :4] = torch.tensor(
+                    [-1, 256, 1 << 32, -(1 << 63)], device=dev
+                )
+                ans = bank.project(x, illegal)
+                assert not ans[:4].view(torch.int16).any()
+                same(ans[4:], target[4:])
+            if n == 32:
+                wide = gb10.front._gather(binding, ids, tile=32)
+                with gb10.front.observe() as wide_seen:
+                    same(bank.project(x, ids, mapped=wide), target)
+                assert wide_seen == ["mixed_tiles_" + part]
+    # Change the routing and input after capture. Each captured group owns
+    # its original dispatch even if the surrounding context has ended.
+    for width in (1, 3, 8):
+        ids = torch.arange(8, device=dev).repeat(width, 1)
+        x = torch.zeros(
+            (width if k == 2048 else width * 8, k), dtype=torch.bfloat16, device=dev
+        )
+
+        def project(ids=ids, x=x, width=width):
+            jobs = gb10.front._gather(binding, ids) if width > 1 else None
+            return bank.project(x, ids, mapped=jobs)
+
+        stream.wait_stream(torch.cuda.current_stream())
+        with gb10.mixed_decode():
+            with torch.cuda.stream(stream):
+                project()
+            torch.cuda.current_stream().wait_stream(stream)
+            capture = gb10.kernels.mixed.checks._CAPTURING
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, stream=stream), gb10.front.observe() as seen:
+                token = capture.set(True)
+                try:
+                    out = project()
+                finally:
+                    capture.reset(token)
+            assert [c for c in seen if c.startswith("mixed_")] == [fast]
+        for _ in range(3):
+            x.normal_()
+            x[:, 7::29] = -0.0
+            ids.copy_(
+                torch.stack([torch.randperm(256, device=dev)[:8] for _ in range(width)])
+            )
+            out.fill_(float("nan"))
+            graph.replay()
+            expected = reference(x, ids, gold)
+            same(out, expected)
+            with gb10.front.observe() as calls:
+                same(project(), expected)
+            assert [c for c in calls if c.startswith("mixed_")] == [stock]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--profile", "channel4"],
+        ["--profile", "expert35", "--batch-size", "2"],
+        ["--cached", "file.safetensors", "--engine", "classic"],
+    ],
+)
+def test_reject_incompatible_driver(monkeypatch, capsys, args):
+    import sys
+
+    import generate
+
+    monkeypatch.setattr(
+        sys, "argv", ["generate.py", "root", "--rust-mixed-decode", *args, "x"]
+    )
+    with pytest.raises(SystemExit) as fail:
+        generate.main()
+    assert fail.value.code == 2
+    assert "Use --rust-mixed-decode" in capsys.readouterr().err
+
+
+def test_reject_unrelated_cache():
+    from types import SimpleNamespace
+
+    import generate
+
+    opts = SimpleNamespace(engine="stream", rust_mixed_decode=True)
+    stub = SimpleNamespace(dense=SimpleNamespace(INT8_MODES=()))
+    with pytest.raises(ValueError, match="requires a per-expert"):
+        generate.options(stub, SimpleNamespace(), opts)

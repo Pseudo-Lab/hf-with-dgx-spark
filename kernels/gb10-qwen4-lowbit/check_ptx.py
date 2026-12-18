@@ -99,7 +99,7 @@ EXPECTED = {
         "tiled_up": 6,
         **{
             f"mixed_{mode}{side}": 13
-            for mode in ("", "tiles_", "one_", "short_", "mid_", "long_")
+            for mode in ("", "unrolled_", "tiles_", "one_", "short_", "mid_", "long_")
             for side in ("up", "down")
         },
         "tiled_down": 6,

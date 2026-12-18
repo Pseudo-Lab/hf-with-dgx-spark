@@ -1215,11 +1215,11 @@ class MixedExperts(Benchmark):
         else:
             expected = F.grouped_mm(self.x, raw.transpose(1, 2), offs=self.plan[0])
         with self.kernel.front.observe() as calls:
-            self.benchmark_up_direct()
+            self.out = self._project(self.bank)
         if calls != hits:
             raise RuntimeError("Unexpected mixed projection launch")
         _check_projection(self.out, expected)
-        _check_projection(self.verify_up_direct(), expected)
+        _check_projection(self._project(self.lossless), expected)
 
     def _schedule(self):
         width = self.labels.size(0)
@@ -1305,3 +1305,94 @@ class MixedExperts(Benchmark):
     verify_down_shared = verify_up_direct
     verify_down_wide = verify_up_direct
     verify_down_grouped = verify_up_direct
+
+
+class UnrolledMixed(Benchmark):
+    """Compare two launch shapes on identical mixed expert banks and jobs."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 1449
+    _schedule = MixedExperts._schedule
+    _project = MixedExperts._project
+
+    @torch.inference_mode()
+    def _setup(self, part, width, sharing):
+        # Includes the independent BF16 projection, not timed by this study.
+        with self.kernel.mixed_decode(False):
+            MixedExperts._setup(self, part, width, sharing)
+        gold = self.out
+        with self.kernel.front.observe() as calls:
+            self.benchmark_up_one()
+        if calls != ["mixed_unrolled_" + part]:
+            raise RuntimeError("Expected one unrolled mixed projection")
+        _check_projection(self.out, gold)
+        _check_projection(self.verify_up_one(), gold)
+
+    def benchmark_up_one(self):
+        with self.kernel.mixed_decode():
+            self.out = self._project(self.bank)
+
+    def verify_up_one(self):
+        with self.kernel.mixed_decode(False):
+            return self._project(self.bank)
+
+    def setup_up_one(self):
+        self._setup("up", 1, 1)
+
+    def setup_up_three(self):
+        self._setup("up", 3, 1)
+
+    def setup_up_four(self):
+        self._setup("up", 4, 2)
+
+    def setup_up_seven(self):
+        self._setup("up", 7, 1)
+
+    def setup_up_eight(self):
+        self._setup("up", 8, 1)
+
+    def setup_up_shared(self):
+        self._setup("up", 8, 8)
+
+    def setup_down_one(self):
+        self._setup("down", 1, 1)
+
+    def setup_down_three(self):
+        self._setup("down", 3, 1)
+
+    def setup_down_four(self):
+        self._setup("down", 4, 2)
+
+    def setup_down_seven(self):
+        self._setup("down", 7, 1)
+
+    def setup_down_eight(self):
+        self._setup("down", 8, 1)
+
+    def setup_down_shared(self):
+        self._setup("down", 8, 8)
+
+    benchmark_up_three = benchmark_up_one
+    benchmark_up_four = benchmark_up_one
+    benchmark_up_seven = benchmark_up_one
+    benchmark_up_eight = benchmark_up_one
+    benchmark_up_shared = benchmark_up_one
+    benchmark_down_one = benchmark_up_one
+    benchmark_down_three = benchmark_up_one
+    benchmark_down_four = benchmark_up_one
+    benchmark_down_seven = benchmark_up_one
+    benchmark_down_eight = benchmark_up_one
+    benchmark_down_shared = benchmark_up_one
+
+    verify_up_three = verify_up_one
+    verify_up_four = verify_up_one
+    verify_up_seven = verify_up_one
+    verify_up_eight = verify_up_one
+    verify_up_shared = verify_up_one
+    verify_down_one = verify_up_one
+    verify_down_three = verify_up_one
+    verify_down_four = verify_up_one
+    verify_down_seven = verify_up_one
+    verify_down_eight = verify_up_one
+    verify_down_shared = verify_up_one
