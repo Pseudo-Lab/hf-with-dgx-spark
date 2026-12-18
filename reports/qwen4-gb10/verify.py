@@ -450,6 +450,8 @@ CHECKS = (
     (LOWBIT, "test_head_envelope_check.py", None),
     (LOWBIT, "dflux_kv_check.py", "--git"),
     (LOWBIT, "gpuwerk32_check.py", "--git"),
+    (LOWBIT, "dflux_kv_public_check.py", "--git"),
+    (LOWBIT, "test_dflux_kv_public_check.py", None),
 )
 
 
@@ -527,6 +529,7 @@ FOCUS = {
         "affine_head_check.py",
         "head_envelope_check.py",
         "dflux_kv_check.py",
+        "dflux_kv_public_check.py",
     ),
     "quality": (
         "answer_changes.py",
