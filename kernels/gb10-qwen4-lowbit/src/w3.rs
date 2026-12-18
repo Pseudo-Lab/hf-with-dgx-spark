@@ -73,6 +73,16 @@ impl<const TWO: bool, const PLANAR: bool> Panel<TWO, PLANAR> {
         } else {
             ld(high.cast::<u64>(), tile * 32 + lane)
         };
+        Self::unpack(ab, c, scale, group, stride)
+    }
+    #[inline(always)]
+    pub(super) unsafe fn unpack(
+        ab: [u32; 4],
+        c: u64,
+        scale: *const u16,
+        group: u32,
+        stride: u32,
+    ) -> [Self; 2] {
         [
             Self {
                 sym: [ab[0], ab[2], c as u32],

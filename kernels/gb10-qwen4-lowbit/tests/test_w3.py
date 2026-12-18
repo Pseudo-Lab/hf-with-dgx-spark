@@ -596,6 +596,13 @@ def test_replay_vector_tiles(gb10, same, m, k, column):
             labels.copy_(
                 torch.stack([torch.randperm(11, device=dev)[:8] for _ in range(n)])
             )
+        # Mutate each code plane separately between replays, never while
+        # weights are in flight. An over-cached word must not survive.
+        if turn in (1, 2, 3):
+            for plane in (
+                (w.low,) if turn == 1 else (w.high,) if turn == 2 else (w.low, w.high)
+            ):
+                plane.view(torch.int16).flatten()[:65536].bitwise_xor_(0x4924)
         live.fill_(mask)
         graph.replay()
         v = x

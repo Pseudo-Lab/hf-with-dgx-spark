@@ -723,6 +723,25 @@ def dual_ptx(text):
             )
 
 
+def vector_tile_loads(text):
+    for family in ("vector", "column"):
+        for side, count in (("up", 3), ("down", 4)):
+            name = f"w3_{family}_tiles_{side}"
+            part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(part is not None, f"Missing {name}")
+            body = re.sub(r"//[^\n]*", "", part.group(0))
+            check(
+                body.count("ld.global.L1::no_allocate.v4.u32")
+                == body.count("ld.global.L1::no_allocate.u64")
+                == count
+                and body.count("mma.sync.aligned")
+                == (80 if family == "column" and side == "down" else 56)
+                and body.count("cp.async.ca.shared") == 1
+                and ".ftz" not in body,
+                f"Unexpected code vector loads or accumulation path in {name}",
+            )
+
+
 def column_tiles_ptx(text):
     # 1/2/4 fragments on up. On down, split 3- and 4-fragment jobs.
     for side, arms, fragments in (("up", 3, 7), ("down", 4, 10)):
@@ -1105,6 +1124,7 @@ def run(names, *, build=False, compile_again=False):
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
+            vector_tile_loads(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())
             table_fit_ptx(ptx.read_text())
