@@ -2,7 +2,7 @@
 
 ## Steps to reproduce
 
-Run the [offline example](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/feat/qwen4-gb10-rmsnorm-gated/docs/verify-names) with a CPU PyTorch environment and `kernels[benchmark]`.
+Run the [offline example](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/5a2c9e4e7a950bb614e18b72a9ec55b81cd45ec7/docs/verify-names) with a CPU PyTorch environment and `kernels[benchmark]`.
 
 ```bash
 HF_HUB_OFFLINE=1 kernels benchmark ./docs/verify-names --iterations 2 --warmup 1 --json
