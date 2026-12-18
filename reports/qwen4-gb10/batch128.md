@@ -2,6 +2,8 @@
 
 [CUDA Rust 배정](../../kernels/gb10-qwen4-lowbit/src/routes.rs) · [실행 옵션](../../kernels/gb10-qwen4-lowbit/REQUESTS.md) · [측정 프로그램](../../kernels/gb10-qwen4-lowbit/batch128_run.py) · [기록 검사](../../kernels/gb10-qwen4-lowbit/batch128_check.py)
 
+[128개 요청에서 원본 BF16 결과를 유지한 실험](lossless128.md)은 어휘 투영과 DeltaNet 상태 갱신을 함께 바꿔 실행한 결과다.
+
 ## 얼마나 함께 읽을 수 있나
 
 [64개 동시 요청에서 전문가 배정을 통합한 결과](many-plan.md)를 한 번 더 확장한다. 모델은 무손실 Qwen4-35B-A3B 40개 층이고 캐시는 요청마다 2,048칸이다. 프리필은 인접한 최대 8개 프롬프트에서만 전문가 읽기를 공유한다. 디코딩 시 각 층에서 최대 1,024개의 전문가 ID를 CUDA Rust 워프가 32개씩 읽는다. 한 전문가의 여덟 번째 입력 다음에는 새 작업을 열고 모든 결과를 원래 순서로 돌려준다. 라우터와 공유 투영은 여전히 최대 16행, 독립 어텐션과 출력 선별은 8행씩 처리한다.

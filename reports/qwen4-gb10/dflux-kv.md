@@ -53,3 +53,29 @@ python kernels/gb10-qwen4-lowbit/generate.py "$CKPT" --engine stream \
   --dflux-compact-kv --max-new-tokens 128 --jsonl '이 코드의 경계 조건을 설명해 줘.'
 python3 -BES kernels/gb10-qwen4-lowbit/dflux_kv_check.py
 ```
+
+## 공개 요청에서 읽기 범위만 바꾼 결과
+
+[측정 기록](gb10-01/dflux-kv-public/result.json) · [요약](gb10-01/dflux-kv-public/summary.json) · [실행기](../../kernels/gb10-qwen4-lowbit/dflux_cost_run.py) · [검산](../../kernels/gb10-qwen4-lowbit/dflux_kv_public_check.py)
+
+**공개 질문 12개를 각각 두 번 넣은 24건에서도 읽는 범위를 줄인 C가 빨랐다.** 전체 Qwen4-35B-A3B의 목표 모델은 Channel4, 초안은 4비트 DFlux, 최대 길이는 2,048이다. 매번 512토큰을 생성했다. A → B → C → C → B → A 순서로 각 설정을 두 번 측정했다. 각 행에서 첫 토큰을 포함한 처리량은 총 24,576토큰을 두 번의 경과 시간 합계로 나눈 값이다. 초안 준비, 그래프 캡처, 동등성 검증 시간은 제외했다.
+
+| 초안 설정 | 그래프 수 | 1회차 | 2회차 | 첫 토큰 포함 | 디코딩만 | 첫 토큰 중앙값 |
+|---|---:|---:|---:|---:|---:|---:|
+| A 가변 행, 전체 KV | 8 | 117.57 | 117.16 | 117.36 | 119.91 | 97.99 ms |
+| B 8행, 전체 KV | 1 | 116.77 | 117.59 | 117.18 | 119.76 | 100.06 ms |
+| C 8행, 길이별 KV | 5 | 119.73 | 120.01 | **119.87** | **122.56** | 98.87 ms |
+
+- C는 A보다 전체 처리량이 2.14% 올랐다. 두 회차에서 각각 1.84%, 2.43% 올랐다. 첫 토큰의 중앙값은 A가 가장 짧았다.
+- 행 수를 같게 둔 B와 C 사이의 처리량 차이는 **2.30%**였다. 질문별로 합치면 12개 모두 C가 빨랐다. 질문을 하나씩 빼고 다시 계산한 개선 폭은 2.27~2.32%다. 이 범위는 특정 질문의 영향력을 보여 준다. 통계적 신뢰구간은 구하지 않았다.
+- [같은 장비에서 같은 질문으로 측정한 Hibana fast W3](gb10-01/community/hibana-fast-12.json)는 첫 토큰 포함 164.32토큰/초였다. C가 27.05% 느리다. 양자화와 생성 내용이 다른 실행기 간 비교다.
+
+첫 A, B, C마다 12,288개 위치의 생성 ID와 FP32 로짓 3,051,356,160개, EOS 처리 점수, 최종 캐시 7종을 같은 Channel4의 직렬 기록과 대조했다. B와 C는 초안 후보, 신뢰도 지문, 검증 순서가 같았고 검증 블록도 각각 4,300개였다. A는 4,308개였다. 따라서 A에서 B로 바꾼 결과에는 초안 선택의 변화까지 포함된다. 토큰을 생성할 때마다 기준 모델을 한 번 더 계산하는 과정은 없다. BF16과 양자화 모델 사이의 출력 일치는 이 실험에서 요구하지 않았다.
+
+기존 [공개 요청의 준비 절차](dflux-decision.md)로 만든 입력 묶음을 지정한다. `$fluxdir`는 DFlux 가중치가 들어 있는 디렉터리다.
+
+```bash
+python -Bu kernels/gb10-qwen4-lowbit/dflux_cost_run.py --kv \
+    "$CKPT" "$PRIVATE" "$inputs" "$inputs/gpuwerk-bench.txt" "$fluxdir" "$new_dir"
+python3 -BES kernels/gb10-qwen4-lowbit/dflux_kv_public_check.py
+```

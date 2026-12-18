@@ -227,6 +227,12 @@ W3와 P4가 저장한 INT8 어텐션 투영의 공유 폭은 기본 16행입니�
 
 [세 옵션을 모두 켠 450문항](../../reports/qwen4-gb10/packed-queue.md#32행-투영과-잔차-혼합을-함께-켠-결과)에선 W3 242.12토큰/초, P4 230.07토큰/초였습니다. 같은 양자화 가중치에서 단일 요청과 출력 ID 및 로짓을 확인했습니다.
 
+### 32슬롯으로 W3를 실행하려면
+
+[세 가지 계산을 함께 검증한 예시](../../reports/qwen4-gb10/queue32.md)에서는 `--cached "$PRIV/ring-mid.safetensors" --w3-queue32 both --batch-state p4w16`을 사용합니다. 이때 32슬롯과 2,048토큰 캐시, 8개씩 프리필, 자동 재배정이 설정됩니다. `both`는 전문가와 어텐션 투영을 모두 바꿉니다. `planar`와 `paired`로 각각만 선택하거나 `base`로 기존 투영을 실행할 수 있습니다. `--batch-state`를 생략하면 기존 DeltaNet을 사용합니다. 이 모드에는 초안 생성과 끝부분 배치 축소를 함께 쓸 수 없습니다.
+
+[36개 질문의 CLI 실행과 정답 판정](../../reports/qwen4-gb10/queue-arithmetic.md)에는 입력과 응답을 비교하는 방법도 있습니다.
+
 ### 세 가지 혼합 배치로 실행하기
 
 [혼합 가중치의 50슬롯 실험](../../reports/qwen4-gb10/blend-queue.md)에서는 `spread4`, `blend4`, `channel4`마다 [단일 요청과 같은 파일](../../reports/qwen4-gb10/blend4.md#gb10에서-사용하기)을 불러왔습니다. 위 예시의 `opts`와 `prompts`를 쓰면 다음처럼 실행할 수 있습니다.

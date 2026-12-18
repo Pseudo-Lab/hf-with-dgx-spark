@@ -238,6 +238,9 @@ def _jobs(binding, op, x, labels):
 
 def block(op, x, tables, packed=None, *, binding=None):
     parts = _prepare(op, x, tables, packed)
+    if getattr(op.experts.up, "progressive_prefix", False):
+        # The prefix kernels consume the eight labels per position directly.
+        return _finish(op, x, tables, *parts, None)
     if binding is not None:
         # One expert can occur at all 16 positions. Keep eight per job.
         mapped, vectors = _jobs(binding, op, x, parts[-1])
@@ -322,7 +325,25 @@ def _finish(
     silu, sigmoid, _ = tables
     flat = x.view(n, 2048)
 
+    prefix = getattr(op.experts.up, "progressive_prefix", False) or getattr(
+        op.experts.down, "progressive_prefix", False
+    )
+    if prefix:
+        from . import nested
+
+        if (
+            proposal
+            or live is not None
+            or mapped is not None
+            or vectors is not None
+            or type(op.experts.up) is not nested.Expert
+            or type(op.experts.down) is not nested.Expert
+        ):
+            raise ValueError("Use paired nested experts with direct serial routes")
+
     def project(value, w):
+        if prefix:
+            return w.view().project(value, labels)
         if vectors is not None:
             from . import w3
 

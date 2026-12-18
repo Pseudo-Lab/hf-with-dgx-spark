@@ -37,7 +37,7 @@ def references(root, git):
     return d, prior, stock, refs, oracle
 
 
-def receipts(d, base):
+def receipts(d, base, *, kv=None):
     ev.check(
         "".join(x["arm"] for x in d["runs"]) == ORDER and len(d["runs"]) == 6,
         "Changed comparison order",
@@ -47,10 +47,10 @@ def receipts(d, base):
     for i, (run, k) in enumerate(zip(d["runs"], ORDER, strict=True)):
         ev.check(
             run["arm"] == k
-            and run["policy"] == policy(k)
+            and run["policy"] == (policy(k) if kv is None else kv.policy(k))
             and run["recheck"] is (i < 3)
             and len(run["timed"]) == 24
-            and run["captures"] == 8
+            and run["captures"] == (8 if kv is None else len(kv.GRAPHS[k]))
             and type(run["captures"]) is int
             and run["blocks"] == [4] * 20
             and run["prefill_bytes"] == old["prefill_bytes"]
@@ -65,7 +65,7 @@ def receipts(d, base):
         )
         size = (
             old["draft_bytes"]
-            if k != "C"
+            if kv is not None or k != "C"
             else old["draft_bytes"] - (248320 - 72480) * 288 + 72480 * 8
         )
         ev.check(run["draft_bytes"] == size, "Wrong proposal footprint")
@@ -91,10 +91,14 @@ def receipts(d, base):
     return history
 
 
-def audit(d, root, git):
-    small, base, stock, refs, oracle = references(root, git)
+def audit(d, root, git, *, kv=None):
+    small, base, stock, refs, oracle = (references if kv is None else kv.references)(
+        root, git
+    )
     ref, _, _, sha = refs
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(
+        d, ref, SOURCES if kv is None else kv.SOURCES, git, builds=search_check.BUILDS
+    )
     ev.check(
         d["profile"] == "channel4"
         and d["order"] == ORDER
@@ -106,7 +110,13 @@ def audit(d, root, git):
         and len({p["kernel"]["commit"] for p in d["build"].values()}) == 1,
         "Different input or build",
     )
-    history = receipts(d, base)
+    history = receipts(d, base, kv=kv)
+    if kv is not None:
+        kv.match(d["runs"])
+    return analyze(d, stock, oracle, history)
+
+
+def analyze(d, stock, oracle, history):
     groups = {k: [] for k in KEYS}
     for run in d["runs"]:
         groups[run["arm"]].append(

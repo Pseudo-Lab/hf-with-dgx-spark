@@ -1,0 +1,104 @@
+{
+  "down_proj": {
+    "encode_ms": 11.678718,
+    "results": {
+      "2": {
+        "1": {
+          "carrier_us": 23.122125,
+          "faster": 8,
+          "prefix_us": 12.208375,
+          "speedup": 1.893955993324255,
+          "tested": 8
+        },
+        "4": {
+          "carrier_us": 78.082,
+          "faster": 8,
+          "prefix_us": 37.178,
+          "speedup": 2.1002205605465596,
+          "tested": 8
+        },
+        "8": {
+          "carrier_us": 149.357,
+          "faster": 8,
+          "prefix_us": 71.22,
+          "speedup": 2.097121595057568,
+          "tested": 8
+        }
+      },
+      "3": {
+        "1": {
+          "carrier_us": 22.430374999999998,
+          "faster": 8,
+          "prefix_us": 17.546625,
+          "speedup": 1.2783298782529404,
+          "tested": 8
+        },
+        "4": {
+          "carrier_us": 78.6265,
+          "faster": 8,
+          "prefix_us": 62.6515,
+          "speedup": 1.2549819238166684,
+          "tested": 8
+        },
+        "8": {
+          "carrier_us": 149.846,
+          "faster": 8,
+          "prefix_us": 115.65199999999999,
+          "speedup": 1.295662850620828,
+          "tested": 8
+        }
+      }
+    }
+  },
+  "gate_up_proj": {
+    "encode_ms": 24.621438,
+    "results": {
+      "2": {
+        "1": {
+          "carrier_us": 51.0085,
+          "faster": 8,
+          "prefix_us": 34.95,
+          "speedup": 1.459470672389127,
+          "tested": 8
+        },
+        "4": {
+          "carrier_us": 156.594,
+          "faster": 8,
+          "prefix_us": 87.923,
+          "speedup": 1.7810356789463506,
+          "tested": 8
+        },
+        "8": {
+          "carrier_us": 304.90200000000004,
+          "faster": 8,
+          "prefix_us": 165.334,
+          "speedup": 1.8441578864601356,
+          "tested": 8
+        }
+      },
+      "3": {
+        "1": {
+          "carrier_us": 50.81725,
+          "faster": 8,
+          "prefix_us": 43.587125,
+          "speedup": 1.1658775383785924,
+          "tested": 8
+        },
+        "4": {
+          "carrier_us": 155.79149999999998,
+          "faster": 8,
+          "prefix_us": 122.358,
+          "speedup": 1.2732432697494236,
+          "tested": 8
+        },
+        "8": {
+          "carrier_us": 302.499,
+          "faster": 8,
+          "prefix_us": 235.945,
+          "speedup": 1.282074212210473,
+          "tested": 8
+        }
+      }
+    }
+  }
+}

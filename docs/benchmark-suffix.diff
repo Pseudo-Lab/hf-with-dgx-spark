@@ -1,0 +1,48 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -481,5 +481,5 @@
+
+     for method_name in benchmark_methods:
+-        workload_name = method_name.replace("benchmark_", "")
++        workload_name = method_name.removeprefix("benchmark_")
+
+         # Create fresh instance for each workload
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -46,5 +46,36 @@
+     assert info.gpu == "Fake XPU GPU"
+     assert info.backend == "XPU"
++
++
++def test_preserve_inner_benchmark_prefix(monkeypatch):
++    import kernels
++    from kernels.benchmark import Benchmark
++
++    monkeypatch.setattr(kernels, "get_local_kernel", lambda path: SimpleNamespace(__name__="probe_abc1234"))
++    monkeypatch.setattr(benchmark, "_backend", lambda: CPU())
++    calls = []
++
++    class Probe(Benchmark):
++        def setup_decode(self):
++            calls.append(1)
++            self.x = torch.ones(1)
++
++        def setup_benchmark_decode(self):
++            calls.append(8)
++            self.x = torch.ones(8)
++
++        def benchmark_decode(self):
++            self.out = self.x.square()
++
++        benchmark_benchmark_decode = benchmark_decode
++
++        def verify_benchmark_decode(self):
++            return self.x * self.x
++
++    results, _ = benchmark.run_benchmark_class(Probe, 2, 1, ".", True, "test")
++    assert sorted(calls) == [1, 8]
++    assert results["decode"].verified is None
++    assert results["benchmark_decode"].verified is True
+
+
+ def test_machine_info_cpu(machine_info):

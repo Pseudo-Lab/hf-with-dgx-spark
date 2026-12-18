@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 590" width="1000" height="590" role="img" aria-labelledby="title description">
+<title id="title">Qwen4-35B-A3B W3 on one GB10</title>
+<desc id="description">Two 64-request waves with 32 slots versus one wave of 128. Throughput includes prefill. Per-request generation rates exclude the first token. Latency is measured from assignment or from wave start.</desc>
+<rect width="1000" height="590" fill="#f5f8fb"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="24" y="36" text-anchor="start" font-weight="700" font-size="24" fill="#122942">Qwen4-35B-A3B   /   W3 on one GB10</text>
+<text x="24" y="63" text-anchor="start" font-weight="400" font-size="15" fill="#4a617a">32 slots in two waves of 64    •    128 slots in one wave    •    512 tokens per request    •    two trials per layout</text>
+<rect x="18" y="82" width="476" height="223" fill="#fff" rx="10"/>
+<text x="34" y="112" text-anchor="start" font-weight="700" font-size="18" fill="#122942">Aggregate throughput</text>
+<text x="34" y="134" text-anchor="start" font-weight="400" font-size="14" fill="#4a617a">tokens/s, including prefill</text>
+<text x="34" y="169" text-anchor="start" font-weight="400" font-size="15" fill="#536f90">32  /  base</text>
+<rect x="153" y="155" width="167.69" height="18" rx="3" fill="#536f90"/>
+<text x="476" y="169" text-anchor="end" font-weight="700" font-size="15" fill="#122942">364.75</text>
+<text x="34" y="205" text-anchor="start" font-weight="400" font-size="15" fill="#007263">32  /  tuned</text>
+<rect x="153" y="191" width="187.59" height="18" rx="3" fill="#007263"/>
+<text x="476" y="205" text-anchor="end" font-weight="700" font-size="15" fill="#122942">408.03</text>
+<text x="34" y="241" text-anchor="start" font-weight="400" font-size="15" fill="#536f90">128  /  base</text>
+<rect x="153" y="227" width="216.00" height="18" rx="3" fill="#536f90"/>
+<text x="476" y="241" text-anchor="end" font-weight="700" font-size="15" fill="#122942">469.83</text>
+<text x="34" y="277" text-anchor="start" font-weight="400" font-size="15" fill="#007263">128  /  tuned</text>
+<rect x="153" y="263" width="246.00" height="18" rx="3" fill="#007263"/>
+<text x="476" y="277" text-anchor="end" font-weight="700" font-size="15" fill="#122942">535.08</text>
+<rect x="506" y="82" width="476" height="223" fill="#fff" rx="10"/>
+<text x="522" y="112" text-anchor="start" font-weight="700" font-size="18" fill="#122942">Per-request generation</text>
+<text x="522" y="134" text-anchor="start" font-weight="400" font-size="14" fill="#4a617a">median tokens/s, excluding first token</text>
+<text x="522" y="169" text-anchor="start" font-weight="400" font-size="15" fill="#536f90">32  /  base</text>
+<rect x="641" y="155" width="218.52" height="18" rx="3" fill="#536f90"/>
+<text x="964" y="169" text-anchor="end" font-weight="700" font-size="15" fill="#122942">12.00</text>
+<text x="522" y="205" text-anchor="start" font-weight="400" font-size="15" fill="#007263">32  /  tuned</text>
+<rect x="641" y="191" width="246.00" height="18" rx="3" fill="#007263"/>
+<text x="964" y="205" text-anchor="end" font-weight="700" font-size="15" fill="#122942">13.50</text>
+<text x="522" y="241" text-anchor="start" font-weight="400" font-size="15" fill="#536f90">128  /  base</text>
+<rect x="641" y="227" width="71.49" height="18" rx="3" fill="#536f90"/>
+<text x="964" y="241" text-anchor="end" font-weight="700" font-size="15" fill="#122942">3.92</text>
+<text x="522" y="277" text-anchor="start" font-weight="400" font-size="15" fill="#007263">128  /  tuned</text>
+<rect x="641" y="263" width="82.28" height="18" rx="3" fill="#007263"/>
+<text x="964" y="277" text-anchor="end" font-weight="700" font-size="15" fill="#122942">4.52</text>
+<rect x="18" y="317" width="476" height="223" fill="#fff" rx="10"/>
+<text x="34" y="347" text-anchor="start" font-weight="700" font-size="18" fill="#122942">First token after slot assignment</text>
+<text x="34" y="369" text-anchor="start" font-weight="400" font-size="14" fill="#4a617a">median seconds, excluding queue wait</text>
+<text x="34" y="404" text-anchor="start" font-weight="400" font-size="15" fill="#536f90">32  /  base</text>
+<rect x="153" y="390" width="60.62" height="18" rx="3" fill="#536f90"/>
+<text x="476" y="404" text-anchor="end" font-weight="700" font-size="15" fill="#122942">2.29</text>
+<text x="34" y="440" text-anchor="start" font-weight="400" font-size="15" fill="#007263">32  /  tuned</text>
+<rect x="153" y="426" width="60.72" height="18" rx="3" fill="#007263"/>
+<text x="476" y="440" text-anchor="end" font-weight="700" font-size="15" fill="#122942">2.29</text>
+<text x="34" y="476" text-anchor="start" font-weight="400" font-size="15" fill="#536f90">128  /  base</text>
+<rect x="153" y="462" width="246.00" height="18" rx="3" fill="#536f90"/>
+<text x="476" y="476" text-anchor="end" font-weight="700" font-size="15" fill="#122942">9.28</text>
+<text x="34" y="512" text-anchor="start" font-weight="400" font-size="15" fill="#007263">128  /  tuned</text>
+<rect x="153" y="498" width="245.58" height="18" rx="3" fill="#007263"/>
+<text x="476" y="512" text-anchor="end" font-weight="700" font-size="15" fill="#122942">9.27</text>
+<rect x="506" y="317" width="476" height="223" fill="#fff" rx="10"/>
+<text x="522" y="347" text-anchor="start" font-weight="700" font-size="18" fill="#122942">First token from wave start</text>
+<text x="522" y="369" text-anchor="start" font-weight="400" font-size="14" fill="#4a617a">median seconds, including queue wait</text>
+<text x="522" y="404" text-anchor="start" font-weight="400" font-size="15" fill="#536f90">32  /  base</text>
+<rect x="641" y="390" width="246.00" height="18" rx="3" fill="#536f90"/>
+<text x="964" y="404" text-anchor="end" font-weight="700" font-size="15" fill="#122942">24.66</text>
+<text x="522" y="440" text-anchor="start" font-weight="400" font-size="15" fill="#007263">32  /  tuned</text>
+<rect x="641" y="426" width="222.72" height="18" rx="3" fill="#007263"/>
+<text x="964" y="440" text-anchor="end" font-weight="700" font-size="15" fill="#122942">22.33</text>
+<text x="522" y="476" text-anchor="start" font-weight="400" font-size="15" fill="#536f90">128  /  base</text>
+<rect x="641" y="462" width="92.58" height="18" rx="3" fill="#536f90"/>
+<text x="964" y="476" text-anchor="end" font-weight="700" font-size="15" fill="#122942">9.28</text>
+<text x="522" y="512" text-anchor="start" font-weight="400" font-size="15" fill="#007263">128  /  tuned</text>
+<rect x="641" y="498" width="92.42" height="18" rx="3" fill="#007263"/>
+<text x="964" y="512" text-anchor="end" font-weight="700" font-size="15" fill="#122942">9.27</text>
+<text x="24" y="574" text-anchor="start" font-weight="400" font-size="15" fill="#4a617a">Same weights, different scheduling. Each panel starts at zero. Shorter bars are better for the two latency panels.</text>
+</g></svg>

@@ -18,6 +18,7 @@ class Patches(unittest.TestCase):
             (h.XPU, 13, 27),
             (h.LOGGING, 13, 27),
             (h.CARDS, 13, 27),
+            (h.TORCH216, 13, 27),
         ):
             plan = h.plan(revision)
             self.assertEqual(len(set(plan)), count)

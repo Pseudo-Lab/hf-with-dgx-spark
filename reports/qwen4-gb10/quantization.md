@@ -12,6 +12,8 @@
 
 원본을 유지해야 하면 [무손실 경로](stream.md)를 사용한다. 4비트 이하의 가중치에는 양자화 오차가 있다. 여기서 새 커널이 일치해야 하는 기준은 **같은 코드를 독립적으로 BF16으로 풀어 Transformers에서 실행한 결과**다. [고정 입력](gb10-01/lowbit/summary.csv)에서 어휘 전체의 점수와 토큰, 최종 캐시를 검사한다. 복원과 비교는 검증 단계에서만 수행한다.
 
+[다른 GB10에서 같은 43개 과제를 세 번씩 비교한 기록](gezel.md)도 검산했다. Q2의 생성 속도는 같은 실험의 Q4_K_M보다 19.06% 빨랐지만, 실패와 도구 사용을 포함하면 시간당 성공은 24.26건에서 23.11건으로 줄었다.
+
 ## 4비트 한도를 어느 가중치에 적용할까
 
 [Chiron과 Pilcothink의 전문가와 n-gram 용량](hub-weights.md) · [세 가지 분모로 계산한 바이트와 정답 변화](gb10-01/budget-paths.csv) · [원자료를 다시 읽는 코드](../../kernels/gb10-qwen4-lowbit/budget_paths.py) · [원본 가중치 수 확인](../../kernels/gb10-qwen4-lowbit/footprint.py) · [450문항 채점 방식](holdout.md)
@@ -132,3 +134,11 @@ python3 -BES kernels/gb10-qwen4-lowbit/budget_paths.py --scope expert --limit 3.
 다른 층 수는 전문가 비트 쌍이 달라진 층만 센다. [검사기](../../kernels/gb10-qwen4-lowbit/quant_compare.py)는 같은 146개 블록을 두 후보에서 짝지어 8개씩 연속 재표집한다. 끝에 도달하면 처음으로 돌아간다. 각 반복에서 원래 블록 수만큼 남기고 토큰 수로 가중한 PPL 비율을 구한다. 난수 시드 74119로 4,096회 반복한 2.5~97.5 백분위다. 이 범위는 해당 말뭉치의 구간별 민감도를 보여 준다. 첫 줄 정답의 양측 정확 McNemar p값은 다중 비교를 교정하지 않은 탐색 지표다. 동등성의 증거는 비트 검사 결과에 한정한다.
 
 [`study.py`](../../kernels/gb10-qwen4-lowbit/study.py)로 각 모델의 복원 검사를 마친 뒤 [`open_answers.py`](../../kernels/gb10-qwen4-lowbit/open_answers.py)로 직접 작성 답을 채점한다. [실행 안내](../../kernels/gb10-qwen4-lowbit/README.md)의 환경에서 `python summarize.py --git`과 `python quant_compare.py --git`으로 원시 기록과 이 비교를 다시 확인할 수 있다.
+
+### 3비트 파일을 더 작게 만드는 별도 경로
+
+[WolleAI의 TableFree](https://huggingface.co/wolledotai/Qwen4-35B-A3B-TableFree)는 원본의 두 번째 층에 있는 약 205억 파라미터의 PLE 표를 제거한다. 제작진은 표만 삭제하면 자체 평가의 퍼플렉서티가 4.6에서 30.8로 악화됐고, 두 단계 증류로 4.76까지 회복했다고 보고한다. 그 다음 교사 모델을 사용해 양자화한 [Q3 파일](https://huggingface.co/wolledotai/Qwen4-35B-A3B-TableFree-GGUF)의 공개 크기는 15.52GB다. 41GB에 달하는 BF16 표를 아예 없애는 방식의 잠재력을 보여 준다.
+
+원본 가중치만 읽어 압축하는 KREW의 [3비트 예산 비교](file-budgets.md)는 PLE 표를 포함한다. TableFree는 증류로 모델과 파라미터 수를 바꾸므로 이 비교에서 분리했다. 제작진의 퍼플렉서티를 KREW 측정과 직접 대조하거나 GB10의 속도 또는 원본 비트 일치 근거로 쓰지 않았다.
+
+[같은 전문가 코드의 앞 2·3비트를 읽은 전체 모델 실험](progressive.md#qwen-4-전체에서-같은-값을-더-적은-비트로-읽기)에서는 같은 양자화 값을 저장한 4비트 대조군과 생성 ID, 전체 로짓, 캐시가 일치했다. BF16과 비교했을 때 38문항의 정답 수는 2비트에서 두 개 줄고 3비트에서는 한 개 늘었다.

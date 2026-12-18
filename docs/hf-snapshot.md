@@ -4,6 +4,8 @@
 
 **여기서 만든 저장소 이름은 후보이며 공개 배포한 주소가 아니다.** [kernels-community의 기여 안내](https://github.com/huggingface/kernels-community/blob/main/CONTRIBUTING.md)는 직접 관리하는 커널을 자체 GitHub 조직에서 개발하고 Hub의 자체 네임스페이스에 게시하도록 권한다. KREW가 먼저 확인할 부분은 네 빌드를 같은 환경에서 함께 불러와 원본과 같은 결과를 내는지다.
 
+자체 커널을 배포하려면 [Hub의 커널 저장소 안내](https://huggingface.co/docs/kernels/migration)에 따라 게시할 계정이나 조직의 커널 생성 권한과 저장소 유형을 확인한다. 이 로컬 검사는 Hub의 쓰기 권한을 확인하지 않는다. `huggingface/kernels` 공통 코드의 [기여 절차](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에서는 [작은 CPU 재현 예제와 이슈 초안](hf-benchmark-issue.md)으로 범위를 먼저 논의한다. 메인테이너가 범위에 동의한 후 추천 여부와 생성형 AI 사용 공개 항목을 확인한다. 자체 커널 배포와 공통 라이브러리 수정은 별도 절차다.
+
 ## 네 패키지를 다시 빌드한 뒤
 
 아래 명령은 검토한 로컬 소스와 [고정된 빌드 환경](../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)을 사용한다. 저장소 루트에서 실행한다. `CKPT`는 원본 체크포인트와 [로컬 토크나이저](../kernels/gb10-qwen4-lowbit/README.md)를 준비한 경로다.
