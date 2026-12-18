@@ -221,3 +221,17 @@ python3 -BES "$KREW_REPO/docs/check_hf_benchmark.py" --projections --runs "$RUN"
 python3 -BES docs/check_hf_affine.py
 python3 -BES docs/test_hf_affine.py
 ```
+
+## 0에 가장 가까운 BF16 결과가 실제로 달랐을 때
+
+[전체 모델과 반올림 분석](../reports/qwen4-gb10/gate-round.md) · [재현 절차](underflow/README.md) · [원자료](../reports/qwen4-gb10/gb10-01/hf-underflow.json) · [독립 검산](check_hf_underflow.py)
+
+실제 GB10 게이트 투영의 이전 커널과 반올림을 고친 커널에 같은 극소수 입력을 넣었다. 출력에 사후 오류를 주입하지 않았다. 1행과 16행을 각각 투영한 뒤 이어 붙여 실행당 47,872개 BF16을 검사했다. 기존 단일 행에서만 폭 1,152의 384개, 폭 1,664의 555개가 달랐다. 16행 대조군과 수정본은 모두 일치했다. 비교 대상은 매 행을 세 부분으로 나눈 PyTorch 기준값이다. 오프라인 검산에서 정수 산술로 입력과 양쪽 결과를 재구성해 바이트 해시가 같은지도 확인했다.
+
+| CLI | 기존 커널, 옵션 끔 | 기존 커널, 켬 | 수정 커널, 끔 | 수정 커널, 켬 |
+|---|---|---|---|---|
+| 0.19.1 | 통과 | 통과 | 통과 | 통과 |
+| [개발판 8d5cd42](https://github.com/huggingface/kernels/commit/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b) | 통과 | 통과 | 통과 | 통과 |
+| 같은 개발판에 [수정안 하나](benchmark-bitwise.diff) 적용 | 통과 | **실패** | 통과 | 통과 |
+
+`bitwise_verification`은 여기서 시험한 두 배포 코드에서는 읽지 않는 클래스 속성이다. 로컬 수정안이 이를 읽을 때만 오류가 재현된 기존 커널을 거부했다. 첫 줄과 두 번째 줄의 통과는 당시의 수치 허용 오차와 일치한다. 이 비교는 정밀도 계약의 차이를 보여 준다. 반복 2회의 CLI 실행 시간으로 속도를 평가하지 않았다.

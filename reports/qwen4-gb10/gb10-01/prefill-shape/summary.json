@@ -1,0 +1,148 @@
+{
+  "standard": {
+    "qkv": {
+      "changes": 0,
+      "different_sizes": 0,
+      "intervals": [],
+      "different_65_128": 0
+    },
+    "z": {
+      "changes": 840993,
+      "different_sizes": 16,
+      "intervals": [
+        [
+          17,
+          32
+        ]
+      ],
+      "different_65_128": 0
+    },
+    "out": {
+      "changes": 4051086,
+      "different_sizes": 80,
+      "intervals": [
+        [
+          17,
+          96
+        ]
+      ],
+      "different_65_128": 32
+    },
+    "mix": {
+      "changes": 193017,
+      "different_sizes": 624,
+      "intervals": [
+        [
+          13,
+          636
+        ]
+      ],
+      "different_65_128": 64
+    },
+    "gate": {
+      "changes": 841,
+      "different_sizes": 600,
+      "intervals": [
+        [
+          13,
+          443
+        ],
+        [
+          952,
+          1120
+        ]
+      ],
+      "different_65_128": 64
+    },
+    "inject": {
+      "changes": 1805307,
+      "different_sizes": 1172,
+      "intervals": [
+        [
+          13,
+          1184
+        ]
+      ],
+      "different_65_128": 64
+    }
+  },
+  "stress": {
+    "qkv": {
+      "changes": 0,
+      "different_sizes": 0,
+      "intervals": [],
+      "different_65_128": 0
+    },
+    "z": {
+      "changes": 867437,
+      "different_sizes": 16,
+      "intervals": [
+        [
+          17,
+          32
+        ]
+      ],
+      "different_65_128": 0
+    },
+    "out": {
+      "changes": 4125409,
+      "different_sizes": 80,
+      "intervals": [
+        [
+          17,
+          96
+        ]
+      ],
+      "different_65_128": 32
+    },
+    "mix": {
+      "changes": 246134,
+      "different_sizes": 624,
+      "intervals": [
+        [
+          13,
+          636
+        ]
+      ],
+      "different_65_128": 64
+    },
+    "gate": {
+      "changes": 3064,
+      "different_sizes": 431,
+      "intervals": [
+        [
+          13,
+          443
+        ]
+      ],
+      "different_65_128": 64
+    },
+    "inject": {
+      "changes": 1857581,
+      "different_sizes": 1172,
+      "intervals": [
+        [
+          13,
+          1184
+        ]
+      ],
+      "different_65_128": 64
+    }
+  },
+  "times": [
+    {
+      "one": 446.267,
+      "packed": 232.5535,
+      "ratio": 1.9189863837783563,
+      "wins": 8,
+      "pairs": 8
+    },
+    {
+      "one": 903.2680625,
+      "packed": 464.5180625,
+      "ratio": 1.944527318569017,
+      "wins": 8,
+      "pairs": 8
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "sha256": "0f5d85b5b2d9cff69fa712366382785e9f2628cc566df072a351614e7d887c03",
+  "bytes_per_job": 1228800,
+  "start_jobs": 1129,
+  "end_jobs": 4998,
+  "windows": {
+    "8": {
+      "steps": 8,
+      "jobs": 24714,
+      "projection_ns": 147264419,
+      "bytes": 30368563200,
+      "model_ms_per_step": 13.90501978021978,
+      "effective_gb_s": 206.2179269521988
+    },
+    "248": {
+      "steps": 8,
+      "jobs": 36521,
+      "projection_ns": 212174532,
+      "bytes": 44877004800,
+      "model_ms_per_step": 20.54807912087912,
+      "effective_gb_s": 211.5098564232959
+    },
+    "496": {
+      "steps": 8,
+      "jobs": 39759,
+      "projection_ns": 228547834,
+      "bytes": 48855859200,
+      "model_ms_per_step": 22.3698989010989,
+      "effective_gb_s": 213.7664503090412
+    }
+  },
+  "ideal": {
+    "1": {
+      "groups": 511,
+      "jobs": 2316093,
+      "overflow": 0,
+      "last": 4998,
+      "payload_bytes": 2846015078400
+    },
+    "2": {
+      "groups": 256,
+      "jobs": 1455398,
+      "overflow": 1217,
+      "last": 4998,
+      "payload_bytes": 1788393062400
+    },
+    "4": {
+      "groups": 128,
+      "jobs": 872965,
+      "overflow": 7865,
+      "last": 6855,
+      "payload_bytes": 1072699392000
+    },
+    "8": {
+      "groups": 64,
+      "jobs": 523958,
+      "overflow": 30428,
+      "last": 8261,
+      "payload_bytes": 643839590400
+    }
+  },
+  "suffix": {
+    "2/1": {
+      "rounds": 486,
+      "proposed": 7145,
+      "accepted": 1651,
+      "positions": 21846,
+      "matched_jobs": 2187419,
+      "max_jobs": 3945499
+    },
+    "2/3": {
+      "rounds": 509,
+      "proposed": 1092,
+      "accepted": 533,
+      "positions": 16911,
+      "matched_jobs": 2284292,
+      "max_jobs": 2463172
+    },
+    "4/3": {
+      "rounds": 508,
+      "proposed": 2665,
+      "accepted": 735,
+      "positions": 18282,
+      "matched_jobs": 2273396,
+      "max_jobs": 2890996
+    },
+    "8/3": {
+      "rounds": 508,
+      "proposed": 5715,
+      "accepted": 788,
+      "positions": 21279,
+      "matched_jobs": 2267614,
+      "max_jobs": 3844254
+    }
+  }
+}

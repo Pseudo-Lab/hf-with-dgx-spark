@@ -43,6 +43,10 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_prefix.py", None),
     (BASE.parent / "docs", "check_hf_signed_panel.py", "--git"),
     (BASE.parent / "docs", "test_hf_signed_panel.py", None),
+    (BASE.parent / "docs", "check_hf_mixed_panel.py", "--git"),
+    (BASE.parent / "docs", "test_hf_mixed_panel.py", None),
+    (BASE.parent / "docs", "check_hf_underflow.py", "--git"),
+    (BASE.parent / "docs", "test_hf_underflow.py", None),
     (BASE.parent / "docs", "check_hf_sparse.py", "--git"),
     (BASE.parent / "docs", "test_hf_sparse.py", None),
     (BASE.parent / "docs", "check_hf_restore.py", "--git"),
@@ -538,6 +542,18 @@ CHECKS = (
     (LOWBIT, "test_mixed_panel_check.py", None),
     (LOWBIT, "operator_check.py", "--git"),
     (LOWBIT, "test_operator_check.py", None),
+    (LOWBIT, "prefill_shape_check.py", "--git"),
+    (LOWBIT, "test_prefill_shape_check.py", None),
+    (LOWBIT, "prefill_join_check.py", "--git"),
+    (LOWBIT, "test_prefill_join_check.py", None),
+    (LOWBIT, "gate_round_check.py", "--git"),
+    (LOWBIT, "test_gate_round_check.py", None),
+    (LOWBIT, "column_tiles_check.py", "--git"),
+    (LOWBIT, "test_column_tiles_check.py", None),
+    (LOWBIT, "route_pressure_check.py", "--git"),
+    (LOWBIT, "test_route_pressure_check.py", None),
+    (LOWBIT, "gate_round_check.py", "--git", "--tuned"),
+    (LOWBIT, "gate_round_check.py", "--git", "--exchange"),
 )
 
 
@@ -627,6 +643,9 @@ FOCUS = {
         "tile_vector_check.py",
         "spark_http_check.py",
         "mixed_panel_check.py",
+        "gate_round_check.py",
+        "column_tiles_check.py",
+        "route_pressure_check.py",
     ),
     "quality": (
         "answer_changes.py",
@@ -670,6 +689,8 @@ FOCUS = {
         "decode_windows_check.py",
         "bf16_batch_example.py",
         "operator_check.py",
+        "prefill_shape_check.py",
+        "prefill_join_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

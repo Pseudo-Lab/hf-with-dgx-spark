@@ -7,6 +7,8 @@
 >
 > [DFlux 초안의 KV 읽기 줄이기](dflux-kv.md) · [한 코드에서 2·3·4비트로 복원할 때의 오차](progressive.md) · [4비트 출력층의 선별과 실제 생성](affine-head.md) · [검증 한 번의 GPU 시간과 연산별 비중](dflux-phases.md) · [DFlux 검증 횟수가 줄어도 속도가 오르지 않은 이유](dflux-decision.md#한-번에-더-많이-확정해도-느려진-이유) · [공개 질문에서 MTP7과 같은 조건으로 측정하기](dflux.md#공개-질문-12개에-태그-두-개씩-붙여-다시-측정하면)
 >
+> [극소수에서 게이트의 비트 차이를 재현하고 수정](gate-round.md) · [짧은 프롬프트를 묶고 반올림 순서 지키기](prefill-shape.md)
+>
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md) · [DGX Spark에서 공개한 Qwen 4 서버의 처리량과 품질 75건](spark-panel.md)
 >
 > [혼합 전문가 투영을 교체한 전체 모델과 Hibana의 디코딩 시간 차이](mixed-decode.md#같은-gb10에서-남은-시간-차이)

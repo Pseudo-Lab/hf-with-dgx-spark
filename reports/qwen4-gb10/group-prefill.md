@@ -36,3 +36,5 @@ cd kernels/gb10-qwen4-lowbit
 python3 -BES group_prefill_check.py --git
 python3 -BES group_prefill_view.py
 ```
+
+[요청별로 달라지는 BF16 반올림 경계](prefill-shape.md)를 유지하고 DeltaNet의 큰 입력·출력 행렬도 함께 읽었다. 같은 128건을 8개씩 프리필하면 첫 출력까지의 중앙값은 1.445초에서 1.197초로 줄었다.

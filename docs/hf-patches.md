@@ -145,3 +145,7 @@ HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-attention/build \
 [NestedExperts 6개 작업](../reports/qwen4-gb10/progressive.md#hugging-face-cli에서-앞쪽-비트만-읽는-투영-검증)은 같은 계층형 코드에서 앞쪽 2·3·4비트만 사용해 게이트와 상향, 하향 투영을 비교한다. [저비트 패키지 139개 작업](../reports/qwen4-gb10/gb10-01/hf-prefix.json)이 세 환경에서 각각 통과했고 [CPU 검산](check_hf_prefix.py)은 표본, 실행 방식, 버전과 소스 지문을 확인한다.
 
 [부호 있는 INT8 어텐션 12개](../reports/qwen4-gb10/paired-panel.md#hugging-face-cli에서-두-채널이-같은-입력을-읽을-때)에서 합성 행렬과 29·32행 입력의 SHA-256을 고정했다. 같은 반 워프가 출력 하나 또는 두 개를 계산하는 구현을 별도로 실행했다. 패키지별 검사는 총 151개로 늘었다.
+
+[BF16 피연산자를 직접 쓰는 여섯 가지 투영](../reports/qwen4-gb10/paired-panel.md#hugging-face-cli에서-입력-비트와-투영-방식-비교)을 추가했다. 각 CLI에서 157개가 모두 통과했고, 세 가지 구현이 같은 입력을 썼는지 여섯 개 SHA-256으로 대조했다.
+
+[실제 투영의 극소수 반례](underflow/README.md)도 따로 확인했다. 출력 비트를 인위적으로 바꾸지 않고 939개 원소가 달라진 기존 커널을 찾아냈다. CLI 실행 12건 중 선택적 비트 검사를 켠 로컬 수정안에서만 해당 커널의 검증에 실패했고, 고친 커널은 모두 통과했다.
