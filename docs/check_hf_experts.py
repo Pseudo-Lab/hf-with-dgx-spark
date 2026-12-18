@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent
@@ -62,6 +63,70 @@ SETTINGS = {
 }
 
 
+MIXED = DATA / "mixed-snapshot"
+MIXED_BUILD = "eb778c666bc58f2788cd959addbc1e8b7906ae14"
+MIXED_CLI = "e444800c5983f7aee3c450e493f81867a30c156a9d8de55c03995338529dfdea"
+MIXED_CONTENTS = {
+    "gb10-rmsnorm-gated": [
+        10,
+        "a9b059908afd6ed2e8ef44f5b1438033874ef0208ddccf5dbd3769fae73186a5",
+    ],
+    "gb10-qwen4-attention": [
+        42,
+        "f610959a9514dd96d682be20ff2fc8456c59e930e7cf174e5c692852e6619cb1",
+    ],
+    "gb10-binary-draft": [
+        10,
+        "91e76af268b390de8e7f8d14d79d434cd12aee7b7f497802c7f25a16bfcc8033",
+    ],
+    "gb10-qwen4-lowbit": [
+        86,
+        "444ee3d019270cc4db56ee19cd8a5eb199eb3e692f4e6412b471c73e512541e2",
+    ],
+}
+
+
+def mixed_calls(root, key):
+    # Decoder capture visits projections in layer order, up before down.
+    plan = ev.read(root / "expert-widths/plan.json")
+    counts = plan["plans"][key]["stats"]["p4_counts"]
+    calls = [
+        "mixed_unrolled_" + ("down" if i % 2 else "up")
+        for i, v in enumerate(counts)
+        if 0 < v < 256
+    ] * 8
+    ev.check(
+        len(counts) == 80 and len(calls) == {"expert4": 616, "expert35": 568}[key],
+        "Different launch geometry",
+    )
+    return calls
+
+
+def audit_unrolled(d, root, key, git):
+    prior = ev.read(root / "expert-snapshot" / (key + ".json"))
+    audit(prior, root, key, git)
+    ev.check(
+        d["graphs"] == mixed_calls(root, key)
+        and d["build"] == MIXED_BUILD
+        and d["command"] == MIXED_CLI,
+        "Unexpected mixed graph or build",
+    )
+    for label, old in prior["cli"].items():
+        ev.check(
+            ev.fingerprint(d["cli"][label])
+            == ev.fingerprint({**old, "rust_mixed_decode": True}),
+            "Changed mixed CLI outputs or MTP accounting",
+        )
+    if git:
+        ev.check(
+            summarize.historical(
+                MIXED_BUILD, ROOT / "kernels/gb10-qwen4-lowbit/generate.py"
+            )
+            == MIXED_CLI,
+            "Changed mixed CLI source",
+        )
+
+
 def expected(root, key):
     ev.check(key in PROFILES, "Unknown allocation")
     ref = ev.read(root / "expert-widths" / key / "native.json")
@@ -81,9 +146,14 @@ def expected(root, key):
     return ref, cache
 
 
-def validate_cli(row, expected, n):
+def validate_cli(row, expected, n, *, mixed=False):
     ev.check(
         row["profile"] == "user-cache"
+        and (
+            row.get("rust_mixed_decode") is True
+            if mixed
+            else "rust_mixed_decode" not in row
+        )
         and row["prompt_tokens"] == n
         and row["engine"] == "stream"
         and row["draft"] == "mtp"
@@ -117,16 +187,16 @@ def validate_cli(row, expected, n):
     )
 
 
-def audit(d, root, key, git):
+def audit(d, root, key, git, *, mixed=False):
     ref, cache = expected(root, key)
     expect = ev.fingerprint({k: v for k, v in d.items() if k != "verified"})
     ev.check(
         d["verified"] == expect
         and d["profile"] == key
-        and d["packages"] == CONTENTS
+        and d["packages"] == (MIXED_CONTENTS if mixed else CONTENTS)
         and d["weights"] == cache["cache"]
         and d["file_bytes"] == cache["file_bytes"]
-        and d["command"] == cache["sources"]["generate.py"]
+        and d["command"] == (MIXED_CLI if mixed else cache["sources"]["generate.py"])
         and d["settings"] == SETTINGS
         and d["draft"] == POLICY
         and d["native"] == ref["verified"]
@@ -139,9 +209,14 @@ def audit(d, root, key, git):
         and re.fullmatch(r"[0-9a-f]{40}", d["build"])
         and set(d["sources"]) == {p.name for p in SCRIPTS}
         and set(cache["build"]) == set(CONTENTS)
-        and all(s["kernel"]["commit"] == d["build"] for s in cache["build"].values()),
+        and (
+            mixed
+            or all(s["kernel"]["commit"] == d["build"] for s in cache["build"].values())
+        ),
         "Different package, model, CLI or output",
     )
+    if mixed:
+        audit_unrolled(d, root, key, git)
     trace_check.environment(d, cache)
     for h in [*d["sources"].values(), d["weights"], d["command"]]:
         ev.sha(h)
@@ -160,7 +235,7 @@ def audit(d, root, key, git):
             and trace["dtype"] == "torch.float32",
             "Invalid trace extent",
         )
-        validate_cli(d["cli"][name], trace["output"], n)
+        validate_cli(d["cli"][name], trace["output"], n, mixed=mixed)
         ev.sha(trace["raw_sha256"])
         ev.sha(trace["scores_sha256"])
         total += ev.cache_size(trace["cache"], n + 127)
@@ -172,7 +247,7 @@ def filehash(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def manifest(staged):
+def manifest(staged, *, mixed=False):
     files = {}
     for name, (_, path, count) in staged.items():
         payload = {
@@ -182,7 +257,10 @@ def manifest(staged):
         }
         ev.check(len(payload) == count, "Unexpected snapshot writes")
         files[name] = [count, ev.fingerprint(payload)]
-    ev.check(files == CONTENTS, "Wrong release package digests")
+    ev.check(
+        files == (MIXED_CONTENTS if mixed else CONTENTS),
+        "Wrong release package digests",
+    )
     return files
 
 
@@ -197,6 +275,7 @@ def cli(args, prompts):
             "--cached",
             str(args.weights),
             "--rust-int8-mtp7",
+            *(["--rust-mixed-decode"] if args.mixed_decode else []),
             "--rust-shortlist",
             "--draft-ko-prefix",
             "65536",
@@ -238,13 +317,14 @@ def experiment(args, staged):
     )
     script = args.packages / "gb10-qwen4-lowbit/generate.py"
     ev.check(
-        filehash(script) == cache["sources"]["generate.py"],
+        filehash(script)
+        == (MIXED_CLI if args.mixed_decode else cache["sources"]["generate.py"]),
         "Changed generation command",
     )
     # A fresh Python process exercises the unmodified generate.py and its local builds.
     control = cli(args, r.b.PROMPTS)
     for k, (n, _) in ev.CASES.items():
-        validate_cli(control[k], ref["traces"][k]["output"], n)
+        validate_cli(control[k], ref["traces"][k]["output"], n, mixed=args.mixed_decode)
     print("CLI generated the reference token IDs", flush=True)
     # Exercise get_kernel, with both version and revision resolution, in this process.
     packages = snap.execute(staged, None)
@@ -254,7 +334,7 @@ def experiment(args, staged):
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
     ).strip()
     env = r.environment(SCRIPTS)
-    files = manifest(staged)
+    files = manifest(staged, mixed=args.mixed_decode)
     env.update(
         profile=args.record,
         build=staged["gb10-qwen4-lowbit"][1].name,
@@ -283,17 +363,31 @@ def experiment(args, staged):
             projection_bits=(8, 4),
             **POLICY,
         )
-        with api.decoder(
-            model,
-            packages["gb10-qwen4-attention"],
-            rms=packages["gb10-rmsnorm-gated"],
-            router=True,
-            capacity=2048,
-            accelerated=True,
-            draft=draft,
-            retain_prefill=True,
-            **SETTINGS,
-        ) as runner:
+        with (
+            api.mixed_decode() if args.mixed_decode else nullcontext(),
+            (
+                api.front.observe(graph_only=True)
+                if args.mixed_decode
+                else nullcontext([])
+            ) as names,
+            api.decoder(
+                model,
+                packages["gb10-qwen4-attention"],
+                rms=packages["gb10-rmsnorm-gated"],
+                router=True,
+                capacity=2048,
+                accelerated=True,
+                draft=draft,
+                retain_prefill=True,
+                **SETTINGS,
+            ) as runner,
+        ):
+            if args.mixed_decode:
+                env["graphs"] = [k for k in names if k.startswith("mixed_")]
+                ev.check(
+                    env["graphs"] == mixed_calls(args.inputs, args.record),
+                    "Changed mixed graph before replay",
+                )
             inputs = r.inputs(tok)
             env["inputs"] = {
                 k: [x.input_ids.size(1), r.digest(x.input_ids[0].tolist())]
@@ -301,7 +395,7 @@ def experiment(args, staged):
             }
             env["traces"] = {k: r.trace_runner(runner, x) for k, x in inputs.items()}
     env["verified"] = ev.fingerprint(env)
-    count = audit(env, args.inputs, args.record, True)
+    count = audit(env, args.inputs, args.record, True, mixed=args.mixed_decode)
     dest = args.folder / (args.record + ".json")
     dest.parent.mkdir(parents=True, exist_ok=True)
     with dest.open("x", encoding="utf-8") as f:
@@ -312,7 +406,12 @@ def experiment(args, staged):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument(
+        "--mixed-decode",
+        action="store_true",
+        help="Test the unrolled version against the initial CLI and graph outputs",
+    )
     p.add_argument("--inputs", type=Path, default=DATA)
     p.add_argument("--git", action="store_true")
     p.add_argument("--record", choices=PROFILES)
@@ -320,9 +419,17 @@ def main():
     p.add_argument("--model", type=Path)
     p.add_argument("--weights", type=Path)
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = MIXED if a.mixed_decode else OUT
     if not a.record:
         for key in PROFILES:
-            count = audit(ev.read(a.folder / (key + ".json")), a.inputs, key, a.git)
+            count = audit(
+                ev.read(a.folder / (key + ".json")),
+                a.inputs,
+                key,
+                a.git,
+                mixed=a.mixed_decode,
+            )
             print(
                 key,
                 "CLI, offline Hub, 256 tokens,",
@@ -339,7 +446,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         store = Path(tmp).resolve() / "hub"
         stages = snap.stage(a.packages, store)
-        manifest(stages)
+        manifest(stages, mixed=a.mixed_decode)
         snap.offline(tmp, store)
         experiment(a, stages)
 
