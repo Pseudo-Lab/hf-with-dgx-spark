@@ -5,6 +5,8 @@
 //! The first pass emits flags in block order. The second uses their
 //! inclusive sum to scatter the literal bytes in that same order.
 //! Segments contain at most 2^28 values. Table offsets are in blocks.
+//! The read-only x pointer is device memory or a private, driver-verified
+//! pinned allocation fenced on this stream. It is never a file mapping.
 use super::ld;
 use core::arch::{asm, nvptx::*};
 
@@ -101,7 +103,7 @@ pub unsafe extern "ptx-kernel" fn bf12_literals(
 /// A single-bit change, including a flipped sign on zero, is an error.
 ///
 /// SAFETY: one warp per group, 128 threads per CTA. All buffers belong to
-/// the current CUDA device. Bits 0..19 hold group count, 20..39 the number
+/// the current CUDA context. Bits 0..19 hold group count, 20..39 the number
 /// of literal groups in this segment, and 40..63 the preceding literal count.
 /// No tag can address an earlier segment or exceed the current allocation.
 #[no_mangle]

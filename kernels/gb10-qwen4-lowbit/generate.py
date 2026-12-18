@@ -42,6 +42,9 @@ def prepare(api, a):
     mapped = getattr(a, "mapped_grams", False)
     from_file = getattr(a, "mapped_pack", False)
     touch = getattr(a, "expert_pages", None)
+    pinned = getattr(a, "pinned_experts", False)
+    if type(pinned) is not bool or (pinned and not from_file):
+        raise ValueError("--pinned-experts requires --mapped-pack")
     if touch is not None and not from_file:
         raise ValueError("--expert-pages requires --mapped-pack")
     if rust_pack or direct_read is not None or mapped or from_file:
@@ -55,6 +58,7 @@ def prepare(api, a):
             rust_pack=rust_pack or from_file,
             direct_read=direct_read,
             **({"mapped_pack": True} if from_file else {}),
+            **({"pinned_experts": True} if pinned else {}),
             **({"expert_pages": touch} if touch is not None else {}),
             **({"mapped_grams": True} if mapped else {}),
         )
@@ -1002,6 +1006,11 @@ def main():
         help="Stage and verify BF16 expert packing on GB10 (implies --rust-pack)",
     )
     parser.add_argument(
+        "--pinned-experts",
+        action="store_true",
+        help="Read the CPU copy directly from pinned scratch during --mapped-pack",
+    )
+    parser.add_argument(
         "--expert-pages",
         choices=("populate-read", "read"),
         help="Read mapped expert pages on CPU before CUDA Rust packing (requires --mapped-pack)",
@@ -1269,6 +1278,8 @@ def main():
         )
     if args.prefetch_grams and not args.mapped_grams:
         parser.error("--prefetch-grams requires --mapped-grams")
+    if args.pinned_experts and not args.mapped_pack:
+        parser.error("--pinned-experts requires --mapped-pack")
     if args.expert_pages and not args.mapped_pack:
         parser.error("--expert-pages requires --mapped-pack")
     args.rust_pack = args.rust_pack or args.mapped_pack
@@ -1604,6 +1615,8 @@ def main():
                     row["mapped_grams"] = True
                 if args.mapped_pack:
                     row["mapped_pack"] = True
+                if args.pinned_experts:
+                    row["pinned_experts"] = True
                 if args.expert_pages:
                     row["expert_pages"] = args.expert_pages
                 if enabled:

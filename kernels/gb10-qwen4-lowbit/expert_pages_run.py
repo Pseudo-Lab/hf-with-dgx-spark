@@ -25,7 +25,7 @@ import study
 
 
 @contextmanager
-def watch(api, d):
+def watch(api, d, *, use_pinned=False):
     """Consume worker events in the same order as the Rust encoder, not completion order."""
     mod = importlib.import_module(api.__name__ + ".mapped_pack")
     populate, touch, encode = mod._populate, mod._touch, mod._encode
@@ -56,18 +56,29 @@ def watch(api, d):
             rec.update(touch=True, samples=x.nbytes // mmap.PAGESIZE + 1)
         return result
 
+    if use_pinned:
+        d["pinned_reads"] = []
     compare = mod._compare
 
     def record(x, *args):
-        if not x.is_cuda or x.numel() != 1 << 25:
+        if use_pinned:
+            if type(x) is not mod.pack_lossless._PinnedInput or x.numel() != 1 << 25:
+                raise ValueError("Expected a private pinned input")
+            d["pinned_reads"][-1] += 1
+        elif not x.is_cuda or x.numel() != 1 << 25:
             raise ValueError("Invalid CUDA stage")
         compare(x, *args)
         d["compared"][-1] += x.numel()
 
-    def consume(x, dev, functions):
+    def consume(x, dev, functions, *, pinned=False):
+        ev.check(pinned is use_pinned, "Mismatched encoder")
+        if pinned:
+            d["pinned_reads"].append(0)
         with lock:
             d["population"].append(seen.pop(id(x)))
             d["compared"].append(0)
+        if pinned:
+            return encode(x, dev, functions, pinned=True)
         return encode(x, dev, functions)
 
     with (
@@ -88,8 +99,23 @@ def fresh(root, key, shape, loader, mod):
     return x
 
 
-def trial(x, path, dev, mod, functions):
+def trial(x, path, dev, mod, functions, *, paired=False):
+    pinned = path.islower()
+    ev.check(not pinned or (paired and path in check.PAIRED), "Invalid pinned path")
+    path = path.upper()
     head, n, live = base.resident(x)
+    observed = 0
+    original = mod._compare
+
+    def count(src, *args):
+        nonlocal observed
+        if type(src) is mod.pack_lossless._PinnedInput:
+            ev.check(src.numel() == 1 << 25 and pinned, "Invalid pinned read")
+            observed += 1
+        else:
+            ev.check(not pinned and src.is_cuda, "Default mode expected")
+        original(src, *args)
+
     ev.check(n == live, "Expected an independent, fully resident mapping")
     torch.cuda.synchronize()
     major, reads = base.io()
@@ -112,7 +138,11 @@ def trial(x, path, dev, mod, functions):
         table = mod.lossless.encode(tmp, rust_pack=True)
     else:
         c = t
-        table = mod._encode(x, dev, functions)
+        if paired:
+            with patch.object(mod, "_compare", count):
+                table = mod._encode(x, dev, functions, pinned=pinned)
+        else:
+            table = mod._encode(x, dev, functions)
     torch.cuda.synchronize()
     end = ns()
     m = resource.getrusage(resource.RUSAGE_SELF).ru_minflt
@@ -132,12 +162,15 @@ def trial(x, path, dev, mod, functions):
         "major": faults - major,
         "read_bytes": read - reads,
     }
+    if paired:
+        step.update(pinned=pinned, pinned_reads=observed)
     check.verify_step(step, path, x.nbytes)
     return table, step
 
 
 @torch.inference_mode()
 def imports(a):
+    paths = check.PAIRED if a.paired else check.PATHS
     r.setup()
     a.folder.mkdir(parents=True, exist_ok=True)
     dest = a.folder / "imports.json"
@@ -154,6 +187,8 @@ def imports(a):
         page_size=mmap.PAGESIZE,
         cases=[],
     )
+    if a.paired:
+        d["paired"] = True
     device = torch.device("cuda", torch.cuda.current_device())
     torch.empty(1, device=device)
     mod.mapped_grams._device(device)
@@ -169,11 +204,11 @@ def imports(a):
         warm = view()
         mod._populate(warm)
         if i < 2:
-            for k in check.PATHS:
-                first, _ = trial(view(), k, device, mod, functions)
+            for k in paths:
+                first, _ = trial(view(), k, device, mod, functions, paired=a.paired)
                 del first
         row = {"identity": identity, "steps": [], "equal": [], "fields": {}}
-        for j, key in enumerate(check.order(i)):
+        for j, key in enumerate(check.order(i, paths)):
             x = view()
             pages = base.resident(x)
             attempts = []
@@ -181,7 +216,7 @@ def imports(a):
                 attempts.append(pages[2])
                 mod._populate(warm)
                 pages = base.resident(x)
-            table, step = trial(x, key, device, mod, functions)
+            table, step = trial(x, key, device, mod, functions, paired=a.paired)
             row["steps"].append({**step, "unready": attempts})
             if j == 0:
                 ref = table
@@ -199,7 +234,7 @@ def imports(a):
             print("matrices", i + 1, flush=True)
             r.save(tmp, d)
     d["verified"] = ev.fingerprint(d)
-    print(check.matrix_summary(check.imports(d, a)), flush=True)
+    print(check.matrix_summary(check.imports(d, a, paired=a.paired), paths), flush=True)
     r.save(tmp, d)
     tmp.rename(dest)
 
@@ -208,9 +243,16 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("slot", choices=["imports", *map(str, range(len(check.ORDER)))])
+    p.add_argument(
+        "--paired",
+        action="store_true",
+        help="Compare pinned and CUDA scratch with identical page preparation",
+    )
     check.args(p)
     p.set_defaults(git=True)
     a = p.parse_args()
+    if a.paired and a.slot != "imports":
+        p.error("--paired is for resident imports only")
     if a.slot == "imports":
         imports(a)
     else:

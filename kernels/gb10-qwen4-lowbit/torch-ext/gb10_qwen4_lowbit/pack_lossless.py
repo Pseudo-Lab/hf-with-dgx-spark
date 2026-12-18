@@ -28,6 +28,59 @@ def binding(device):
     return front._functions(int(ctx), device.index)[1]
 
 
+class _PinnedInput:
+    """Private argument for the GB10 import kernels. Never wrap a caller pointer.
+
+    Own one anonymous PyTorch allocation. It stays a CPU tensor. Only the
+    custom driver launches below can consume it as a read-only device input.
+    The loader synchronizes before every overwrite and before release.
+    """
+
+    __slots__ = ("_elements", "_ptr", "device", "host")
+
+    def __init__(self, elements, device):
+        from cuda.bindings import driver as cu
+
+        if (
+            type(elements) is not int
+            or not 0 < elements <= (1 << 25)
+            or elements % 128
+            or not checks.supported(device)
+            or torch.cuda.is_current_stream_capturing()
+        ):
+            raise ValueError("Expected an eager GB10 import of up to 64 MiB")
+        host = torch.empty(
+            elements, device="cpu", dtype=torch.bfloat16, pin_memory=True
+        )
+        ptr = host.data_ptr()
+        if not host.is_pinned() or not ptr or ptr % 256:
+            raise RuntimeError("Expected aligned, pinned host storage")
+        status, kind = cu.cuPointerGetAttribute(
+            cu.CUpointer_attribute.CU_POINTER_ATTRIBUTE_MEMORY_TYPE, ptr
+        )
+        if status != cu.CUresult.CUDA_SUCCESS or int(kind) != int(
+            cu.CUmemorytype.CU_MEMORYTYPE_HOST
+        ):
+            raise RuntimeError("Could not verify the CUDA host allocation")
+        status, alias = cu.cuMemHostGetDevicePointer(ptr, 0)
+        if status != cu.CUresult.CUDA_SUCCESS or int(alias) != ptr:
+            raise RuntimeError(
+                "GB10 pinned staging requires identical device and host addresses"
+            )
+        self.device = device
+        self.host = host
+        self._elements = elements
+        self._ptr = ptr
+
+    def numel(self):
+        return self._elements
+
+    def data_ptr(self):
+        if self.host.data_ptr() != self._ptr or self.host.numel() != self._elements:
+            raise RuntimeError("Changed pinned staging allocation")
+        return self._ptr
+
+
 def _validate(x, low, high, tags, prior):
     n = x.numel()
     blocks = n // 128
@@ -49,9 +102,13 @@ def _validate(x, low, high, tags, prior):
         (high, torch.int32, n // 8),
         (tags, torch.int32, blocks),
     ):
+        source = type(t) is _PinnedInput and t is x
+        if source:
+            t.data_ptr()  # Verify ownership and length before checking the CPU layout.
+            t = t.host
         if not (
             t.layout == torch.strided
-            and t.device == low.device
+            and (t.device.type == "cpu" if source else t.device == low.device)
             and t.dtype == dtype
             and t.numel() == length
             and t.is_contiguous()
@@ -67,6 +124,8 @@ def _validate(x, low, high, tags, prior):
 
 
 def write(x, low, high, tags, prior, functions):
+    if type(x) is _PinnedInput:
+        raise ValueError("Private staging input requires a fenced import")
     blocks = _validate(x, low, high, tags, prior)
     return _emit(x, low, high, tags, prior, functions, blocks)
 

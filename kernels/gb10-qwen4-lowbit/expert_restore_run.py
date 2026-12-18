@@ -159,7 +159,9 @@ def main(a):
     x = scan.source(accuracy.corpus(tok), check.KEY)
     api, _, att, rms = dash.modules()
     loader = importlib.import_module(api.__name__ + ".loader")
-    with pages.watch(api, d):
+    if a.pinned:
+        d["options"]["pinned_experts"] = True
+    with pages.watch(api, d, use_pinned=a.pinned):
         model = api.load_lossless(a.root, **d["options"])
     pages.old.prepare(api, model)
     with api.decoder(model, att, rms=rms, **d["settings"]) as runner:
@@ -191,7 +193,7 @@ def main(a):
             proc.pool.shutdown(wait=True)
     d["verified"] = ev.fingerprint(d)
     r.save(tmp, d)
-    check.validate(d, a.slot, refs, reference, True, host=True)
+    check.validate(d, a.slot, refs, reference, True, host=True, pinned=a.pinned)
     tmp.rename(path)
     print("verified", a.slot, flush=True)
 
@@ -200,6 +202,14 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("slot", type=int, choices=check.SLOTS)
+    p.add_argument(
+        "--pinned",
+        action="store_true",
+        help="Test pinned staging with the original failure case at slot 5",
+    )
     check.args(p)
     p.set_defaults(git=True)
-    main(p.parse_args())
+    args = p.parse_args()
+    if args.pinned and args.slot != 5:
+        p.error("Use slot 5 with --pinned")
+    main(args)

@@ -14,6 +14,9 @@ OUT = ev.OUT.parent / "staged-experts"
 SOURCES = base.SOURCES | {"expert_pages_check.py", "expert_pages_run.py"}
 ORDER = "ABCDDCBA"
 PATHS = "ABCD"
+PAIRED = (
+    "CcDd"  # Uppercase for separate device scratch, lowercase for pinned CPU scratch.
+)
 PAGE = 4096
 COUNT = 80
 TOTAL = 60 << 30
@@ -72,8 +75,8 @@ def audit(d, i, refs, git):
     return model.validate(d, i, refs, git, settings, SOURCES)
 
 
-def order(i):
-    first = PATHS[(i // 2) % len(PATHS) :] + PATHS[: (i // 2) % len(PATHS)]
+def order(i, paths=PATHS):
+    first = paths[(i // 2) % len(paths) :] + paths[: (i // 2) % len(paths)]
     return first + first[::-1]
 
 
@@ -81,7 +84,11 @@ def verify_step(row, method, bytes_):
     ev.check(
         row["path"] == method
         and method in PATHS
-        and all(type(v) is int and v >= 0 for k, v in row.items() if k != "path")
+        and all(
+            type(v) is int and v >= 0
+            for k, v in row.items()
+            if k not in ("path", "pinned")
+        )
         and (row["populate_ns"] > 0) == (method in ("B", "C"))
         and row["encode_ns"] > 0
         and (row["touch_ns"] > 0) == (method in ("C", "D"))
@@ -94,7 +101,9 @@ def verify_step(row, method, bytes_):
     )
 
 
-def imports(d, a):
+def imports(d, a, *, paired=False):
+    paths = PAIRED if paired else PATHS
+    ev.check(d.get("paired", False) is paired, "Unexpected comparison mode")
     refs = base.reference(a)
     retrieval_check.provenance(d, refs[0], SOURCES, a.git, builds=search_check.BUILDS)
     ev.check(
@@ -116,8 +125,23 @@ def imports(d, a):
             and all(v is True for v in row["equal"]),
             "Different packed matrix",
         )
-        for j, (step, path) in enumerate(zip(row["steps"], order(i), strict=True)):
-            verify_step({k: v for k, v in step.items() if k != "unready"}, path, n)
+        for j, (step, path) in enumerate(
+            zip(row["steps"], order(i, paths), strict=True)
+        ):
+            verify_step(
+                {k: v for k, v in step.items() if k != "unready"}, path.upper(), n
+            )
+            if paired:
+                ev.check(step["pinned"] is path.islower(), "Changed pinned mode")
+                ev.check(
+                    step["pinned_reads"] == (n // (64 << 20) if path.islower() else 0),
+                    "Wrong pinned launch count",
+                )
+            else:
+                ev.check(
+                    "pinned" not in step and "pinned_reads" not in step,
+                    "Unexpected pinned import",
+                )
             base.readiness([*step["unready"], step["live"]], step["pages"])
             ev.check(
                 0 <= step["head"] < PAGE
@@ -125,16 +149,16 @@ def imports(d, a):
                 and step["live"] == step["pages"],
                 "Expected a resident mapping",
             )
-            runs.append((i, j, step))
+            runs.append((i, j, {**step, "path": path}))
     ev.check(len(runs) == len(ORDER) * COUNT, "Expected all imports")
     return runs
 
 
-def matrix_summary(runs):
+def matrix_summary(runs, paths=PATHS):
     out = {}
-    for mode in PATHS:
+    for mode in paths:
         first, second = [
-            [r for i, j, r in runs if r["path"] == mode and j // len(PATHS) == half]
+            [r for i, j, r in runs if r["path"] == mode and j // len(paths) == half]
             for half in (0, 1)
         ]
         ev.check(len(first) == len(second) == COUNT, "Missing path")
