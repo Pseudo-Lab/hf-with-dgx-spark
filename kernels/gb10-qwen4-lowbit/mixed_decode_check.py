@@ -28,12 +28,16 @@ def sequence(i):
 
 def calls(counts, arm):
     ev.check(len(counts) == 80 and arm in ARMS, "Wrong graph plan")
-    prefix = "mixed_" if arm == "base" else "mixed_unrolled_"
-    return [
-        prefix + ("up" if i % 2 == 0 else "down")
-        for i, n in enumerate(counts)
-        if 0 < n < 256
-    ] * 8
+    # The frozen policy prepares a ninth graph for a 16-token suffix.
+    # It stays disabled on this workload, but must capture the old kernels.
+    sides = [
+        ("up" if i % 2 == 0 else "down") for i, n in enumerate(counts) if 0 < n < 256
+    ]
+    normal = ["mixed_" + side for side in sides]
+    short = (
+        ["mixed_unrolled_" + side for side in sides] if arm == "unrolled" else normal
+    )
+    return short * 8 + normal
 
 
 def reference(folder, profile, git):

@@ -51,11 +51,15 @@ class TestDecoding(unittest.TestCase):
 
     def test_capture(self):
         for arm in check.ARMS:
-            self.assertEqual(len(check.calls([128, 40] * 40, arm)), 640)
-            self.assertEqual(len(check.calls([0, 8] * 40, arm)), 320)
+            self.assertEqual(len(check.calls([128, 40] * 40, arm)), 720)
+            self.assertEqual(len(check.calls([0, 8] * 40, arm)), 360)
             self.assertEqual(check.calls([256, 0] * 40, arm), [])
             for i in range(12):
                 self.assertNotEqual(check.sequence(i)[0], check.sequence(i + 12)[0])
+        baseline, changed = (check.calls([0, 8] * 40, arm) for arm in check.ARMS)
+        self.assertEqual(baseline[-40:], changed[-40:])
+        self.assertEqual(changed[:-40], ["mixed_unrolled_down"] * 320)
+        self.assertEqual(changed[-40:], ["mixed_down"] * 40)
         with self.assertRaises(ValueError):
             check.calls([], check.ARMS[0])
 

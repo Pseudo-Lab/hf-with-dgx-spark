@@ -28,7 +28,11 @@ def selected(log):
 def capture(api, d, runner, rows):
     active = {1: (runner.graph, runner.logits), **runner.blocks}
     ev.check(
-        list(active) == list(range(1, 9)) and runner.head is None,
+        list(active) == [*range(1, 9), 16]
+        and runner.block is runner.blocks[16]
+        and not runner._wide_suffix
+        and not runner._reuse_suffix
+        and runner.head is None,
         "Expected MTP7 graphs",
     )
     alternate = {}
@@ -39,15 +43,22 @@ def capture(api, d, runner, rows):
             runner._preflight(alternate[n])
     d["graphs"]["unrolled"] = selected(names)
     for key in check.ARMS:
-        study.equal(
-            d["graphs"][key], check.calls(rows, key), "Different capture " + key
-        )
+        got = d["graphs"][key]
+        expected = check.calls(rows, key)
+        if got != expected:
+            idx = next(
+                (i for i, pair in enumerate(zip(got, expected)) if pair[0] != pair[1]),
+                min(len(got), len(expected)),
+            )
+            raise ValueError(
+                f"Different capture {key} at {idx}, {len(got)} vs {len(expected)}: {got[idx : idx + 3]} vs {expected[idx : idx + 3]}"
+            )
 
     def choose(arm):
         group = {"base": active, "unrolled": alternate}[arm]
         runner.graph, runner.logits = group[1]
         runner.blocks = {n: v for n, v in group.items() if n != 1}
-        runner.block = group[8]
+        runner.block = group[16]
 
     return choose
 
