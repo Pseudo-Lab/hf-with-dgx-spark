@@ -331,6 +331,8 @@ CHECKS = (
     (LOWBIT, "fused_delta_check.py", "--git"),
     (LOWBIT, "spectral_check.py", "--git"),
     (LOWBIT, "spectral_map.py", None),
+    (LOWBIT, "ngram_entropy.py", None),
+    (LOWBIT, "tests/test_ngram_entropy.py", None),
     (LOWBIT, "verify_window_check.py", "--git"),
     (LOWBIT, "zero_mma_check.py", "--git"),
     (LOWBIT, "sparse_values_check.py", "--git"),
