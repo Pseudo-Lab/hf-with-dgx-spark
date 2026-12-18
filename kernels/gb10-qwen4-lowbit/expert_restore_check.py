@@ -91,13 +91,22 @@ def main():
         action="store_true",
         help="Verify staged host callbacks including the replay probes",
     )
+    p.add_argument(
+        "--integrated",
+        action="store_true",
+        help="Only the additional C start at slot 5 after combining the Rust kernels",
+    )
     a = p.parse_args()
+    if a.integrated:
+        a.host = True
+        if a.folder == OUT:
+            a.folder = OUT.parent / "joint-host"
     refs, reference = references(a)
     comparisons = [
         validate(
             ev.read(a.folder / f"{i}.json"), i, refs, reference, a.git, host=a.host
         )
-        for i in SLOTS
+        for i in ((5,) if a.integrated else SLOTS)
     ]
     ev.check(
         all(d == comparisons[0] for d in comparisons),
