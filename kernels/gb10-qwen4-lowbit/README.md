@@ -195,6 +195,14 @@ python generate.py "$CKPT" --cached "$cache" "${opts[@]}" "$prompt"
 
 `api.rust_viterbi()`는 2·3비트 모델을 처음 만들 때만 쓰는 선택 옵션입니다. [적용 방법과 44개 표본 비교](../../reports/qwen4-gb10/packing.md#전체-모델-변환과-짝지은-표본의-결과)에서 `expert35`의 모든 가중치와 짧은 생성 두 건을 검증했습니다.
 
+위 예시의 두 번째 명령에 `--rust-mixed-decode`를 추가하면 1~8행에서 새 CUDA Rust 혼합 투영을 사용합니다. 다음 명령은 같은 `cache`, `opts`, `prompt`를 재사용합니다. [12개 합성 입력의 측정](../../reports/qwen4-gb10/mixed-decode.md#hugging-face에서-같은-혼합-가중치로-비교하기)과 [오프라인 패키지로 생성한 결과](../../docs/hf-snapshot.md#짧은-혼합-투영을-추가한-빌드)를 확인할 수 있습니다.
+
+```bash
+python generate.py "$CKPT" --cached "$cache" --rust-mixed-decode "${opts[@]}" "$prompt"
+```
+
+Python에서는 `with api.mixed_decode():` 안에서 새 디코더를 생성합니다. `expert4`와 `expert35`에 사용합니다. 기존 그래프는 이 문맥에 들어와도 바뀌지 않습니다. 길게 묶은 프리필, 16행 검증과 한 가지 비트 폭만 쓰는 행렬의 투영은 기존 구현을 유지합니다.
+
 ### Channel4 한 요청에 CUDA Rust MTP7 적용하기
 
 [450문항의 A와 B](../../reports/qwen4-gb10/draft-vocab.md#channel4의-450문항-결과)에서 **추론에 쓴 가중치와 초안은 같습니다.** B를 고르는 `--rust-int8-mtp7`은 `--mtp-wide --rust-draft --mtp-bits 8 4 --retain-prefill --rust-int8 --rust-delta --rust-ple`를 함께 켭니다. 한 번에 한 요청씩 처리합니다. `--rust-mtp7`은 원본 BF16 값을 복원하는 모델용입니다.

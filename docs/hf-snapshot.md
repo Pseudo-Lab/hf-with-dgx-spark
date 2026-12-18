@@ -71,6 +71,29 @@ python3 -BES docs/check_hf_experts.py "$FRESH" --inputs "$INPUTS" --git
 
 `INPUTS`에는 [실행 기록](../reports/qwen4-gb10/gb10-01)의 `expert-widths`와 `expert-cache`가 들어간다. 캐시 파일 전체의 해시가 일치해야 한다. 다른 파일을 직접 만들었으면 먼저 [변환과 재로딩](../kernels/gb10-qwen4-lowbit/expert_cache_run.py)을 다시 실행해 그 파일에 맞는 기록을 사용한다. 개인 가중치 파일은 공개하지 않는다.
 
+### 짧은 혼합 투영을 추가한 빌드
+
+[eb778c6](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/eb778c666bc58f2788cd959addbc1e8b7906ae14/kernels)은 저비트 86개를 포함해 **148개 파일**이다. 같은 두 개인 파일을 읽고 CLI에 `--rust-mixed-decode`를 추가했다. `get_kernel`로 구성한 디코더는 캡처 전에 `api.mixed_decode()`를 켰다. [기존 오프라인 설정](#한-파일로-저장한-34비트-모델까지-확인하기)과 같이 16행 그래프는 만들지 않는다. 실제 성능을 비교할 때 준비한 [추가 16행 그래프](../reports/qwen4-gb10/mixed-decode.md#첫-실행에서-확인한-그래프-구성)와 구별된다.
+
+| 모델 | 캡처한 1~8행 혼합 투영 | CLI의 생성 ID | 오프라인 패키지의 FP32 로짓과 점수 각 | 캐시 원소 |
+|---|---:|---:|---:|---:|
+| [expert4](../reports/qwen4-gb10/gb10-01/mixed-snapshot/expert4.json) | 616 | 256 | 63,569,920 | 45,736,000 |
+| [expert35](../reports/qwen4-gb10/gb10-01/mixed-snapshot/expert35.json) | 568 | 256 | 63,569,920 | 45,736,000 |
+
+각 층에서 혼합 가중치가 있는 투영만 새 커널을 호출했고 순서까지 대조했다. 두 생성의 토큰, 초안 통계, 로짓과 최종 상태가 앞선 각 양자화 모델의 기록과 일치했다. 이 경로의 모델에는 실제 가중치가 필요하다. 가중치 없이 확인하려면 [12개 합성 작업](../reports/qwen4-gb10/mixed-decode.md#hugging-face에서-같은-혼합-가중치로-비교하기)을 사용한다.
+
+```bash
+python3 -BES docs/check_hf_experts.py --git --mixed-decode
+
+# 다시 측정할 때는 BUILD를 eb778c6에서 빌드한 kernels 경로로 지정한다.
+for profile in expert4 expert35; do
+  python -IB docs/check_hf_experts.py "$FRESH" --mixed-decode --inputs "$INPUTS" \
+    --record "$profile" --packages "$BUILD" --model "$CKPT" \
+    --weights "$PRIVATE/expert-cache/$profile.safetensors" || exit 1
+done
+python3 -BES docs/check_hf_experts.py "$FRESH" --mixed-decode --inputs "$INPUTS" --git
+```
+
 ## Transformers의 RMSNormGated 매핑
 
 [상위 PR #1110과 병합판 #1114의 오프라인 전환 시험](hf-offline-fallback.md)에서는 v1을 사용하다가 캐시에 없는 v2를 요청하고 다시 v1을 선택했다. 같은 Qwen 4 인스턴스에서 전용 커널이 960회 → 0회 → 960회 호출됐고 모두 원본의 생성 ID·로짓·게이트 출력·캐시와 일치했다. 병합판에서 모의 HTTP 429 이후에도 원래 연산으로 복귀했고 v1을 선택하면 다시 전용 커널을 960회 호출했다.
