@@ -611,10 +611,19 @@ class Table(PackedEmbedding):
             if not bool(x.abs().amax() <= 64):
                 raise ValueError("Expected finite PLE values")
             scale = x.float().square().mean(1).sqrt().half()
-            if rust_table and signed_scales and self.bits == 3:
-                from . import table_fit
+            from . import table_fit
 
-                low, high, scale = table_fit.solve(x, scale, self.centroids)
+            default = signed_scales and self.bits == 3
+            if rust_table and (default or table_fit.active()):
+                if not default:
+                    table_fit.qualify(x.device, self.bits, signed_scales)
+                low, high, scale = table_fit.solve(
+                    x,
+                    scale,
+                    self.centroids,
+                    bits=self.bits,
+                    signed_scales=signed_scales,
+                )
             else:
                 low, high, scale = _choose(
                     x,

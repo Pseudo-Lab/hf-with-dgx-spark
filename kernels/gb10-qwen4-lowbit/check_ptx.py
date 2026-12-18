@@ -137,6 +137,9 @@ EXPECTED = {
         "p4_encode": 4,
         "p4_lookup": 4,
         "p4_dictionary": 2,
+        "trellis2_first": 7,
+        "trellis2_pos": 10,
+        "trellis2_neg": 10,
         "trellis_first": 8,
         "trellis_pos": 13,
         "trellis_neg": 13,
@@ -674,6 +677,35 @@ def byte_ptx(text):
             )
 
 
+def table_fit_ptx(text):
+    for prefix in ("trellis", "trellis2"):
+        for suffix in ("first", "pos", "neg"):
+            name = prefix + "_" + suffix
+            entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(entry is not None, f"Missing {name}")
+            body = entry.group(0)
+            first = suffix == "first"
+            check(
+                all(
+                    op in body
+                    for op in (
+                        "mul.rn.f32",
+                        "add.rn.f32",
+                        "div.rn.f32",
+                        "cvt.rn.f16.f32",
+                        "cvt.rn.bf16.f32",
+                    )
+                )
+                and body.count("shfl.sync.idx.b32") >= (31 if first else 47)
+                and body.count("sqrt.rn.f32") == (0 if first else 1)
+                and all(
+                    op not in body
+                    for op in ("fma.", "ftz.", "rcp.approx", "sqrt.approx")
+                ),
+                f"Changed PLE scale reduction or rounding in {name}",
+            )
+
+
 def panel_fit_ptx(text):
     for name in ("panel_fit2", "panel_fit3", "panel_rank2", "panel_rank3"):
         entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
@@ -748,7 +780,9 @@ def recompile(root, relative):
                 text=True,
             )
             for name in EXPECTED[LOWBIT]:
-                if name.startswith(("survivor_", "panel_fit", "panel_rank")):
+                if name.startswith(
+                    ("survivor_", "panel_fit", "panel_rank", "trellis2_")
+                ):
                     item = re.search(
                         rf"(?m)^ *Function {name}:\n *REG:\d+ STACK:0 SHARED:0 LOCAL:0 ",
                         usage,
@@ -802,6 +836,7 @@ def run(names, *, build=False, compile_again=False):
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
+            table_fit_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
             dual_ptx(ptx.read_text())
         if build:

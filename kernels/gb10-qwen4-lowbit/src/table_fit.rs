@@ -1,12 +1,13 @@
-//! W3 positive and negative scale search for 128-value PLE rows.
+//! W2/W3 positive and negative scale search for 128-value PLE rows.
 //! One warp per row, four adjacent values per lane. Keep the FP32
 //! reduction tree and both the FP16 scale and BF16 decode boundaries.
 //!
 //! SAFETY: launches use complete warps on disjoint, contiguous arrays.
 //! For N rows, x has N*128 finite BF16s in [-64, 64]. The table holds
-//! 128 FP16 centroids. Scales, errors, and energy are N-element FP16,
+//! 16 << B FP16 centroids. Scales, errors, and energy are N-element FP16,
 //! FP32 and FP32 arrays respectively. Low and high each have 16*N
-//! entries (u16 and u8). The positive search initializes the outputs
+//! entries (u16 and u8). W2 omits all high planes. Null high pointers
+//! are never offset or dereferenced for B=2. Positive initializes outputs
 //! consumed by the negative search on the same stream. Each fit uses
 //! 32*N threads. The search uses 16*N threads, at most 256 per CTA.
 use super::{
@@ -66,18 +67,18 @@ unsafe fn value(x: *const u16, t: u32) -> [f32; 4] {
     result
 }
 #[inline(always)]
-unsafe fn decode(book: *const u16, lo: u32, hi: u32, lane: u32) -> [f32; 4] {
+unsafe fn decode<const B: u32>(book: *const u16, lo: u32, hi: u32, lane: u32) -> [f32; 4] {
     let a = (lo >> (8 * (lane % 2))) & 255;
     let b = (hi >> (4 * (lane % 2))) & 15;
-    // The previous code and the low bit of the penultimate code
-    // supply the four history bits for the first symbol of this lane.
-    let tail = ((a >> 6) & 3) | ((b >> 1) & 4) | ((a & 16) >> 1);
+    // Each lane advances four symbols. Pack order is chronological, but
+    // the four-bit state keeps the newest symbol in its low bits.
+    let symbol = |i: u32| ((a >> (i * 2)) & 3) | (((b >> i) & 1) << 2);
+    let tail = ((symbol(2) << B) | symbol(3)) & 15;
     let start = shuffle(tail, lane.wrapping_sub(1) & 31);
     let mut prev = if lane == 0 { 0 } else { start };
     let mut z = [0.; 4];
     for i in 0..4 {
-        let symbol = ((a >> (i * 2)) & 3) | (((b >> i) & 1) << 2);
-        let at = (prev & 15) * 8 + symbol;
+        let at = ((prev & 15) << B) | symbol(i as u32);
         z[i] = hfloat(ld(book, at));
         prev = at;
     }
@@ -112,8 +113,8 @@ unsafe fn fit(x: [f32; 4], y: [f32; 4], s: f32, lane: u32) -> (f32, f32, f32) {
     }
 }
 
-#[no_mangle]
-pub unsafe extern "ptx-kernel" fn trellis_first(
+#[inline(always)]
+unsafe fn first<const B: u32>(
     x: *const u16,
     book: *const u16,
     scale: *const u16,
@@ -126,7 +127,8 @@ pub unsafe extern "ptx-kernel" fn trellis_first(
     let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let lane = t % 32;
     let r = t / 32;
-    let w = decode(book, ld(lo, t / 2) as u32, ld(hi, t / 2) as u32, lane);
+    let top = if B == 3 { ld(hi, t / 2) as u32 } else { 0 };
+    let w = decode::<B>(book, ld(lo, t / 2) as u32, top, lane);
     let (s, e, p) = fit(value(x, t), w, hfloat(ld(scale, r)), lane);
     if lane == 0 {
         *sc.add(r as usize) = half(s);
@@ -135,8 +137,35 @@ pub unsafe extern "ptx-kernel" fn trellis_first(
     }
 }
 
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn trellis_first(
+    x: *const u16,
+    book: *const u16,
+    scale: *const u16,
+    lo: *const u16,
+    hi: *const u8,
+    sc: *mut u16,
+    err: *mut f32,
+    power: *mut f32,
+) {
+    first::<3>(x, book, scale, lo, hi, sc, err, power);
+}
+
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn trellis2_first(
+    x: *const u16,
+    book: *const u16,
+    scale: *const u16,
+    lo: *const u16,
+    sc: *mut u16,
+    err: *mut f32,
+    power: *mut f32,
+) {
+    first::<2>(x, book, scale, lo, core::ptr::null(), sc, err, power);
+}
+
 #[inline(always)]
-unsafe fn second<const NEG: bool>(
+unsafe fn second<const B: u32, const NEG: bool>(
     x: *const u16,
     book: *const u16,
     scale: *const u16,
@@ -158,8 +187,8 @@ unsafe fn second<const NEG: bool>(
     let x = value(x, t);
     let current = hfloat(ld(scale, r));
     let a = ld(lo, idx);
-    let b = ld(hi, idx);
-    let w = decode(book, a as u32, b as u32, lane);
+    let b = if B == 3 { ld(hi, idx) } else { 0 };
+    let w = decode::<B>(book, a as u32, b as u32, lane);
     let (s, e, p) = fit(x, w, current, lane);
     // Prefer the original symbol path on ties. Apply half the
     // FP16-rounded RMS correction only after choosing the path.
@@ -167,7 +196,12 @@ unsafe fn second<const NEG: bool>(
     let (u, v, s, energy) = if update {
         (a, b, s, p)
     } else {
-        (ld(prev_lo, idx), ld(prev_hi, idx), current, ld(power, r))
+        (
+            ld(prev_lo, idx),
+            if B == 3 { ld(prev_hi, idx) } else { 0 },
+            current,
+            ld(power, r),
+        )
     };
     let target = dot(x, x, lane);
     let ratio = if energy > 0. {
@@ -177,12 +211,14 @@ unsafe fn second<const NEG: bool>(
     };
     let factor = add(1., mul(0.5, add(hfloat(half(ratio)), -1.)));
     let scale_bits = half(mul(s, factor).min(65504.));
-    let w = decode(book, u as u32, v as u32, lane);
+    let w = decode::<B>(book, u as u32, v as u32, lane);
     let (loss, _) = score(x, w, hfloat(scale_bits), lane);
     let take = !NEG || loss < ld(dst_err, r);
     if take && lane % 2 == 0 {
         *dst_lo.add(idx as usize) = u;
-        *dst_hi.add(idx as usize) = v;
+        if B == 3 {
+            *dst_hi.add(idx as usize) = v;
+        }
         if lane == 0 {
             *dst_s.add(r as usize) = scale_bits ^ (if NEG { 32768 } else { 0 });
             if !NEG {
@@ -210,7 +246,7 @@ macro_rules! step {
             dst_s: *mut u16,
             dst_err: *mut f32,
         ) {
-            second::<$neg>(
+            second::<3, $neg>(
                 x, book, scale, lo, hi, prev_lo, prev_hi, err, power, dst_lo, dst_hi, dst_s,
                 dst_err,
             )
@@ -219,6 +255,42 @@ macro_rules! step {
 }
 step!(trellis_pos, false);
 step!(trellis_neg, true);
+
+macro_rules! step2 {
+    ($name:ident, $neg:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u16,
+            book: *const u16,
+            scale: *const u16,
+            lo: *const u16,
+            prev_lo: *const u16,
+            err: *const f32,
+            power: *const f32,
+            dst_lo: *mut u16,
+            dst_s: *mut u16,
+            dst_err: *mut f32,
+        ) {
+            second::<2, $neg>(
+                x,
+                book,
+                scale,
+                lo,
+                core::ptr::null(),
+                prev_lo,
+                core::ptr::null(),
+                err,
+                power,
+                dst_lo,
+                core::ptr::null_mut(),
+                dst_s,
+                dst_err,
+            );
+        }
+    };
+}
+step2!(trellis2_pos, false);
+step2!(trellis2_neg, true);
 
 // Two independent rows per warp. Archive all surviving eight-code paths
 // and the four-bit origin state. This lets the back pass skip eight steps.

@@ -21,6 +21,7 @@ from .refit import refit_w3
 from .replay import optimize
 from .residual_norm import fused_residual
 from .survivor import rust_viterbi
+from .table_fit import rust_ple_fit
 
 __all__ = [
     "PackedLinear",
@@ -51,6 +52,7 @@ __all__ = [
     "recode_h16",
     "refit_w3",
     "rust_panel_fit",
+    "rust_ple_fit",
     "rust_viterbi",
     "save_cache",
     "select_h16_",
