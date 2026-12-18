@@ -140,16 +140,22 @@ def http(worker, tok, texts, meta, gold):
 
 
 def exercise(api, runner, tok, all_text, work, meta, wide, d):
-    vector, tiles = check.study.switches(d["winner"])
-    worker, d["graph"] = run32.capture(
-        api,
-        runner,
-        check.study.wide32.settings("p8-wide"),
-        vector=vector,
-        tiles=tiles,
-        record_routes=True,
-    )
-    check.study.validate_gather(d["graph"]["gather_grid"], tiles)
+    if d["winner"] == check.FUSED:
+        import row_norm_run
+
+        worker, d["graph"] = row_norm_run.capture(api, runner, True)
+        check.fused_graph(d["graph"])
+    else:
+        vector, tiles = check.study.switches(d["winner"])
+        worker, d["graph"] = run32.capture(
+            api,
+            runner,
+            check.study.wide32.settings("p8-wide"),
+            vector=vector,
+            tiles=tiles,
+            record_routes=True,
+        )
+        check.study.validate_gather(d["graph"]["gather_grid"], tiles)
     print("selected", d["winner"], flush=True)
     prompts = [x.input_ids for x in work]
     gold = [v for g in wide["runs"] for v in g["serial"]]
@@ -195,7 +201,9 @@ def run(a):
     study.equal(meta, wide["inputs"], "Different public requests")
     texts = [p[3] for p in workload.requests(a.suite)]
     settings = check.study.wide32.preset.ab.local.settings(workload.PROFILE)
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment(
+        [retrieval_check.source(n) for n in sorted(check.sources(chosen))]
+    )
     d.update(
         references=[wide["verified"], sweep["verified"]],
         cache=refs[3],

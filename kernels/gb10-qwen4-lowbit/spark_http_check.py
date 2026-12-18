@@ -14,6 +14,8 @@ import search_check
 import state_vector_check as study
 
 OUT = study.OUT.parent / "spark-http"
+FUSED = "fused"
+FUSION = OUT.parent / "spark-fused"
 SOURCES = study.SOURCES | {
     "spark_loopback.py",
     "spark_http_run.py",
@@ -29,6 +31,13 @@ ORDER = (("direct", 1), ("http", 1), ("http", 2), ("direct", 2))
 def options(p):
     study.options(p)
     p.add_argument("--sweep", type=Path, default=study.TILED)
+    p.add_argument(
+        "--fused",
+        action="store_true",
+        help="Use the fixed W3 fusion profile regardless of sweep ranks.",
+    )
+    p.add_argument("--profile", type=Path, default=OUT.parent / "tile-profile")
+    p.add_argument("--norm", type=Path, default=OUT.parent / "row-norm")
 
 
 def select(summary):
@@ -41,7 +50,36 @@ def select(summary):
     return max(eligible, key=lambda k: summary[k]["tps"])
 
 
+def fused_graph(row):
+    import row_norm_check as norm
+
+    norm.layout(row, True)
+    study.wide32.arm(
+        row, study.wide32.settings("p8-wide"), vector=True, tiles=True, mixed=True
+    )
+    study.validate_gather(row["gather_grid"], True)
+
+
+def sources(mode):
+    if mode == FUSED:
+        import row_norm_check
+
+        return SOURCES | row_norm_check.SOURCES
+    ev.check(mode in study.COMBINED, "Unknown HTTP launch policy")
+    return SOURCES
+
+
 def inputs(a):
+    if getattr(a, "fused", False):
+        import row_norm_check as norm
+
+        src = norm.inputs(a)
+        raw = ev.read(a.norm / "result.json")
+        result = norm.audit(raw, src, a.git)
+        ev.check(
+            result == ev.read(a.norm / "summary.json"), "Invalid fused decoder control"
+        )
+        return src[0], src[1], raw, FUSED
     refs, wide = study.inputs(a)
     sweep = ev.read(a.sweep / "result.json")
     scores = study.audit(sweep, (refs, wide), a.git, combined=True)
@@ -132,7 +170,9 @@ def transport(run, meta, gold):
 
 def audit(d, source, git):
     refs, prior, sweep, chosen = source
-    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(
+        d, refs[0], sources(chosen), git, builds=search_check.BUILDS
+    )
     ev.check(
         d["references"] == [prior["verified"], sweep["verified"]]
         and d["winner"] == chosen
@@ -152,11 +192,20 @@ def audit(d, source, git):
         },
         "Wrong weights, selection or server settings",
     )
-    vector, tiles = study.switches(chosen)
-    study.wide32.arm(
-        d["graph"], study.wide32.settings("p8-wide"), vector=vector, tiles=tiles
-    )
-    study.validate_gather(d["graph"]["gather_grid"], tiles)
+    if chosen == FUSED:
+        import row_norm_check
+
+        fused_graph(d["graph"])
+        if git:
+            row_norm_check.base.ptx(
+                d["build"][ev.HERE.name]["kernel"]["commit"], row_norm_check.AFTER
+            )
+    else:
+        vector, tiles = study.switches(chosen)
+        study.wide32.arm(
+            d["graph"], study.wide32.settings("p8-wide"), vector=vector, tiles=tiles
+        )
+        study.validate_gather(d["graph"]["gather_grid"], tiles)
     all_gold = [v for g in prior["runs"] for v in g["serial"]]
     ev.check(len(all_gold) == N and len(d["proofs"]) == 4, "Incomplete verification")
     for i, proof in enumerate(d["proofs"]):
@@ -205,10 +254,12 @@ def audit(d, source, git):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     options(p)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = FUSION if a.fused else OUT
     result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
     path = a.folder / "summary.json"
     if a.write:
