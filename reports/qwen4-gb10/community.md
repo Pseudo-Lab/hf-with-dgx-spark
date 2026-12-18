@@ -273,6 +273,10 @@ vLLM의 품질 평가는 RTX PRO 6000에서 했다. Infernix는 추론 길이 �
 
 [Magnitude](https://magnitude.dev/benchmarks)가 DGX Spark 한 대에서 공개한 Qwen 4 NVFP4와 DFlash 2 결과는 단일 요청 디코딩 162토큰/초다. [BigCodeBench 대화 네 개](code4k.md)를 공개 코드의 규칙에 맞춰 복원했다. 마지막 모범 답안을 제외하고 실제 입력은 3,804~3,893토큰이다. 외부 측정의 원본 입력 해시와 생성 길이가 공개되지 않아 수치를 해석할 때 이 차이가 남는다.
 
+### 같은 메모리에서 어느 층을 보호할까
+
+[단일 GB10의 TinyGrad 구현](https://github.com/frankekn/qwen4-35b-a3b-dgx-spark-tinygrad/blob/65eb368a4b225541bbf5532f86f116f4b68f36fe/docs/BENCHMARKS.md#L387-L423)은 앞 14개 층의 라우팅 전문가에 MXFP8을 유지하고 나머지를 NVFP4로 바꿨다. 이 팀이 공개한 코드 생성은 131.79 → 169.18토큰/초였고 초안 채택 길이도 늘었다. 가중치 정밀도와 출력이 함께 바뀐 결과다. [3.734비트에서 두 위치를 비교하는 계획](depth14.md)은 층 수와 어텐션 종류까지 맞춘다.
+
 ## 재현 범위
 
 [고정한 llama.cpp](https://github.com/ggml-org/llama.cpp/tree/84bfd4ac407f18f337ba0ec67afac53b8b383d81)는 SM 12.1, Flash Attention 활성, 모든 레이어 GPU 오프로드 요청, 단일 슬롯, 문맥 한도 8,192와 배치·마이크로배치 2,048을 사용했다. [원본 비교](lowbit.md)는 전용 커널에서 검증한 2,048 캐시 위치 안으로 제한했다. 모든 고정 길이 요청은 이 두 한도 안에 있다. 각 엔진에서 모델 로드와 예열 시간을 제외했고, GPU 클록을 고정하지 않았다. 세 번의 짧은 반복은 같은 장비의 실행 변동을 기술하는 용도다.
