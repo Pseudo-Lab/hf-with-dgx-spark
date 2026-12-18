@@ -11,7 +11,7 @@ import torch
 from . import exponent, pairs
 
 K = 2048
-WARPS = {1: 4, 2: 4, 4: 4, 6: 4, 8: 8, 10: 4, 12: 4, 14: 8, 16: 8}
+WARPS = {1: 4, 2: 4, 4: 8, 6: 4, 8: 8, 10: 4, 12: 4, 14: 8, 16: 4}
 NAMES = tuple(f"gate_kv_d{d}" for d in WARPS)
 # 16 output rows, 8 steps of 8 columns per lane and 32 lanes. The last
 # dimension of each weight pair maps to consecutive 32-column bands.

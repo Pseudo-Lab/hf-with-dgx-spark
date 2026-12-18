@@ -22,12 +22,12 @@ use core::arch::{asm, nvptx::*};
 #[inline(always)]
 unsafe fn mac<const D: usize>(x: u16, w: u16, s: f32) -> f32 {
     let value: f32;
-    if D <= 12 {
+    if D != 1 && D != 14 {
         asm!("fma.rn.f32.bf16 {z},{x},{w},{s};",
             x=in(reg16)x,w=in(reg16)w,s=in(reg32)s,z=out(reg32)value,
             options(pure,nomem,nostack));
     } else {
-        // At the largest widths, share the expansion of w across all D inputs.
+        // Explicit FP32 operands are useful at selected register counts.
         let a = f32::from_bits((x as u32) << 16);
         let b = f32::from_bits((w as u32) << 16);
         asm!("fma.rn.f32 {z},{x},{w},{s};",
@@ -54,7 +54,7 @@ unsafe fn project<const D: usize, const WIDE: bool, const VECTOR: bool>(
     let lane = thread % 32;
     let tail = _grid_dim_x() * _block_dim_x() / 32 - 1024;
     let mut acc = [0.0f32; D];
-    data.tile(row, lane, WIDE, true, |j, w| {
+    let visit = |j: u32, w: [u32; 4]| {
         each4!(4, t, {
             let a = w[t] as u16;
             let b = (w[t] >> 16) as u16;
@@ -86,7 +86,16 @@ unsafe fn project<const D: usize, const WIDE: bool, const VECTOR: bool>(
                 });
             }
         });
-    });
+    };
+    if D == 1 || D == 16 {
+        // Compute nibble offsets without a serial prefix scan. Read
+        // literal exponents only when the escape is consumed.
+        data.read::<false, false, true>(row, lane, false, false, visit);
+    } else if D == 4 {
+        data.read::<false, false, true>(row, lane, false, true, visit);
+    } else {
+        data.tile(row, lane, WIDE, true, visit);
+    }
     each!(D.min(8), i, {
         each2!(D.div_ceil(8), stripe, {
             let pos = stripe * 8 + i;

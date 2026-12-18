@@ -208,8 +208,8 @@ def test_projection_fma():
     text = path.read_text()
     audit.gate_kv_ptx(text)
     for name, operation in (
-        ("gate_kv_d1", "fma.rn.f32.bf16 "),
-        ("gate_kv_d16", "fma.rn.f32 "),
+        ("gate_kv_d1", "fma.rn.f32 "),
+        ("gate_kv_d16", "fma.rn.f32.bf16 "),
     ):
         head, tail = text.split(".visible .entry " + name + "(", 1)
         bad = (

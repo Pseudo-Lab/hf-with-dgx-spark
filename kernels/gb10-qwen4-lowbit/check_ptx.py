@@ -749,8 +749,8 @@ def gate_kv_ptx(text):
         body = re.sub(r"//[^\n]*", "", part.group(0))
         fmas = d * (64 if d == 2 else 32)
         check(
-            body.count("fma.rn.f32.bf16 ") == fmas * int(d <= 12)
-            and body.count("fma.rn.f32 ") == fmas * int(d > 12)
+            body.count("fma.rn.f32.bf16 ") == fmas * int(d not in (1, 14))
+            and body.count("fma.rn.f32 ") == fmas * int(d in (1, 14))
             and body.count("shfl.sync") == body.count("add.rn.f32") == 5 * d
             and body.count("cvt.rn.bf16.f32") == d
             and not any(x in body for x in ("mul.rn.f32", "f32x2", ".ftz", "mma.sync")),
