@@ -106,9 +106,22 @@ def projection(api, panels, plans):
     outputs = {}
     for tag, plan in plans.items():
         graph = torch.cuda.CUDAGraph()
+        # This probe owns its stream and graph, just like the full runner.
+        # Verify the device outside capture. Only authorize the known set
+        # of retained projections, then restore the caller's context.
+        ev.check(
+            api.checks.supported(target.device) and not api.checks._CAPTURING.get(),
+            "Cannot start an isolated projection graph",
+        )
         with api.front._column_tiles(plan), torch.cuda.graph(graph, stream=stream):
-            for (x, w, jobs, book, _), y in zip(panels, target.unbind(), strict=True):
-                api.front._packed_tiles(x, w, jobs, book, y, vectors=True)
+            token = api.checks._CAPTURING.set(True)
+            try:
+                for (x, w, jobs, book, _), y in zip(
+                    panels, target.unbind(), strict=True
+                ):
+                    api.front._packed_tiles(x, w, jobs, book, y, vectors=True)
+            finally:
+                api.checks._CAPTURING.reset(token)
         graphs[tag] = graph
         target.fill_(float("nan"))
         graph.replay()
