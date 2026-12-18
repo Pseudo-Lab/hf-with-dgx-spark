@@ -37,6 +37,11 @@ def encode(tok, text, thinking=False):
 
 
 def prepare(api, a):
+    expert_fit = getattr(a, "rust_expert_fit", False)
+    if type(expert_fit) is not bool or (
+        expert_fit and (a.cached or a.profile not in ("expert4", "expert35"))
+    ):
+        raise ValueError("Use --rust-expert-fit only when building expert4 or expert35")
     rust_pack = getattr(a, "rust_pack", False)
     direct_read = getattr(a, "direct_read", None)
     mapped = getattr(a, "mapped_grams", False)
@@ -73,7 +78,24 @@ def prepare(api, a):
 
         weights = json.loads((a.records.parent / "channel4/weights.json").read_text())
         plan = expert_widths.plans(weights)["plans"][a.profile]
-        model = api.load_expert_widths(a.root, plan["mask"])
+        if expert_fit:
+            with api.rust_viterbi() as search, api.rust_panel_fit() as scales:
+                model = api.load_expert_widths(a.root, plan["mask"])
+            # The two profiles both have W3 experts and signed scale selection.
+            # Never label a missing launcher or silent fallback a Rust conversion.
+            n = search.get("survivor_cyc3", 0)
+            # Unsigned preflight panels also use the fitter but never rank.
+            batches = sum(
+                (256 - count + 7) // 8 for count in plan["stats"]["p4_counts"]
+            )
+            if n < batches * 8 or scales != {
+                "panel_fit3": n,
+                "panel_rank3": batches * 4,
+            }:
+                raise RuntimeError("Incomplete CUDA Rust expert fit")
+            a.expert_fit_calls = {**search, **scales}
+        else:
+            model = api.load_expert_widths(a.root, plan["mask"])
     elif a.profile in ("blend4", "spread4", "channel4"):
         import blend_plan
 
@@ -1018,6 +1040,11 @@ def main():
         help="Pack MTP proposal Q/O and routed experts at 4 or 8 bits each (requires --rust-draft)",
     )
     parser.add_argument(
+        "--rust-expert-fit",
+        action="store_true",
+        help="Build expert4 or expert35 using CUDA Rust for Viterbi search and signed W3 scale fitting",
+    )
+    parser.add_argument(
         "--rust-pack",
         action="store_true",
         help="Use the CUDA Rust BF16 encoder while loading lossless-plus",
@@ -1274,6 +1301,12 @@ def main():
         help="Use tuned W3/P4 gates and down projections for single-stream per-expert models",
     )
     args = parser.parse_intermixed_args()
+    if args.rust_expert_fit and (
+        args.cached or args.profile not in ("expert4", "expert35")
+    ):
+        parser.error(
+            "Use --rust-expert-fit to build expert4 or expert35 from the original checkpoint"
+        )
     if args.rust_mixed_decode and (
         args.engine == "classic"
         or args.batch_size != 1
@@ -1686,6 +1719,8 @@ def main():
                     row["rust_embeddings"] = True
                 if args.mtp_thresholds is not None:
                     row["mtp_thresholds"] = args.mtp_thresholds
+                if args.rust_expert_fit:
+                    row["rust_expert_fit"] = args.expert_fit_calls
                 if args.rust_mixed_decode:
                     row["rust_mixed_decode"] = True
                 if args.rust_shortlist:
