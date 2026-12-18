@@ -59,6 +59,8 @@ EXPECTED = {
         "batch_delta8": 9,
         "batch_delta16": 9,
         "batch_delta16_l8": 9,
+        "batch_delta16_v8": 9,
+        "batch_delta_restore": 1,
         "batch_delta16_l16": 9,
         "verify8": 9,
         "verify16": 9,

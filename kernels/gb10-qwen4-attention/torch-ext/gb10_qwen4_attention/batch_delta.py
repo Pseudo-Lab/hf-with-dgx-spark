@@ -22,19 +22,25 @@ _config = ContextVar("gb10_batch_delta", default=None)
 
 
 @contextmanager
-def rust_batch_state(*, period, warps):
+def rust_batch_state(*, period, warps, vector=False):
     """Select a write period and size before building an independent batch.
 
     A period of one always writes the full state. With longer periods the
     batch must finish pending updates before inspecting or replacing slots.
+    With vector=True the first eight updates change the physical order of
+    the private state until finish(). This uses exactly one CTA per head.
     The counter covers graph capture only, not warmup or replays.
     """
     if type(period) is not int or not 1 <= period <= 16 or (period > 4 and warps != 16):
         raise ValueError("Expected state write period 1..4 or 5..16 with 16 warps")
     if type(warps) is not int or warps not in (4, 8, 16):
         raise ValueError("Expected 4, 8 or 16 warps per block")
+    if type(vector) is not bool or (vector and (period, warps) != (8, 16)):
+        raise ValueError("Vector state needs an eight-step period and 16 warps")
     calls = Counter()
-    token = _config.set((period, warps, calls))
+    token = _config.set(
+        (period, warps, calls, True) if vector else (period, warps, calls)
+    )
     try:
         yield calls
     finally:
@@ -45,10 +51,10 @@ def plan(device):
     options = _config.get()
     if options is None:
         return None
-    period, warps, calls = options
-    if not qualified("batch_delta", device, (warps, _limit(period))):
+    period, warps, calls, *flags = options
+    if not qualified("batch_delta", device, (warps, _limit(period), *flags)):
         raise RuntimeError("Batch state kernel did not reproduce FP32 updates on GB10")
-    return _Plan(device, period, warps, calls)
+    return _Plan(device, period, warps, calls, vector=bool(flags))
 
 
 @triton.jit
@@ -83,7 +89,11 @@ def _limit(period):
 class _Plan:
     """Exactly one plan for every layer and stripe in a single graph."""
 
-    def __init__(self, device, period, warps, calls):
+    def __init__(self, device, period, warps, calls, *, vector=False):
+        if type(vector) is not bool or (vector and (period, warps) != (8, 16)):
+            raise ValueError("Invalid vector state plan")
+        self.vector = vector
+        self.packed = False
         self.period = period
         self.warps = warps
         self.calls = calls
@@ -96,6 +106,9 @@ class _Plan:
         self.name = f"batch_delta{warps}" + (
             f"_l{self.limit}" if self.limit > 4 else ""
         )
+        if vector:
+            self.name = "batch_delta16_v8"
+            self.restore = functions["batch_delta_restore"]
         self.fn = functions[self.name]
         self.command = torch.full((1,), self.limit, dtype=torch.int32, device=device)
         self.depth = 0
@@ -107,6 +120,7 @@ class _Plan:
         if not (
             2 <= n <= 8
             and supported(state)
+            and (not self.vector or state.data_ptr() % 16 == 0)
             and tensor(state, self.command.device, torch.float32, (n, 32, 128, 128))
         ):
             raise ValueError("Expected 2..8 contiguous FP32 states")
@@ -120,14 +134,22 @@ class _Plan:
 
     def replay(self, graph):
         end = self.depth + 1 == self.period
-        mode = self.depth + self.limit * end
+        mode = self.depth + self.limit * end + self.packed * 2 * self.limit
         if self.mode != mode:
             self.command.fill_(mode)
             self.mode = mode
         graph.replay()
+        if self.vector and end:
+            self.packed = True
         self.depth = 0 if end else self.depth + 1
 
     def finish(self):
+        # No release, inspection, compaction or refill can expose the private
+        # layout. Restore even a complete period with no pending records.
+        if self.packed:
+            for state, _ in self.buffers:
+                membership._launch(self.restore, 32, 512, state, rows=len(state))
+            self.packed = False
         # Commit *all* stripes together, even when only one slot is released.
         if self.depth:
             for state, records in self.buffers:
@@ -151,6 +173,7 @@ class _Stripe:
         plan = self.owner
         if not (
             state is self.state
+            and (not plan.vector or state.data_ptr() % 16 == 0)
             and supported(x)
             and x.data_ptr() % 8 == 0
             and tensor(state, device, torch.float32, (n, 32, 128, 128))
@@ -204,11 +227,13 @@ def check(device, generator, setting):
     state = torch.randn((2, 32, 128, 128), device=device, generator=generator)
     if not supported(state):
         return False
-    warps, limit = setting
-    plan = _Plan(device, limit, warps, Counter())
+    warps, limit, *flags = setting
+    vector = bool(flags)
+    plan = _Plan(device, limit, warps, Counter(), vector=vector)
     op = plan.bind(state)
     full = state.clone()
-    for depth in range(limit):
+    for step in range(limit * (2 if vector else 1)):
+        depth = step % limit
         x, ab = bf(2, 1, 8192), bf(2, 2, 32)
         x[0, :, :128] = -0.0
         y = bf(2, 32, 128)
@@ -216,11 +241,14 @@ def check(device, generator, setting):
         window._batch_advance[(256, 2)](
             x, ab, full, expected, *coeff, sigmoid, num_warps=1, enable_fp_fusion=False
         )
-        plan.command.fill_(depth if depth < limit - 1 else 2 * limit - 1)
+        mode = depth if depth < limit - 1 else 2 * limit - 1
+        plan.command.fill_(mode + (2 * limit if step >= limit else 0))
         op.launch(x, ab, state, y, coeff, sigmoid)
         if not torch.equal(y.view(torch.int16), expected.view(torch.int16)):
             return False
         temp = state.clone()
+        if vector and step >= limit - 1:
+            membership._launch(plan.restore, 32, 512, temp, rows=len(temp))
         if depth < limit - 1:
             _flush(temp, op.records, depth + 1)
         if not torch.equal(temp.view(torch.int32), full.view(torch.int32)):

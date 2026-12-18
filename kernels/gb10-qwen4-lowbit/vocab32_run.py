@@ -86,7 +86,7 @@ def projection(api, runner):
     return result
 
 
-def capture(api, runner, profile):
+def capture(api, runner, profile, *, vector=False):
     start = r.clock()
     policy, paired = check.preset.kernels(profile)
     context, handles, run = runner.front
@@ -104,6 +104,7 @@ def capture(api, runner, profile):
             profile["panels"],
             profile["state"],
             rust_vocab32=profile["rust_vocab32"],
+            vector_state=vector,
         )
 
     with patch.object(runner, "front", (context, handles, observe)):
@@ -124,7 +125,8 @@ def capture(api, runner, profile):
         "vocab_grid": grid,
         "profile": actual,
     }
-    check.arm(row, profile)
+    ev.check(plan.vector is vector, "Wrong state layout")
+    check.arm(row, profile, vector=vector)
     return worker, row
 
 

@@ -816,7 +816,15 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
-    def w3_queue32(self, *, planar=False, paired=False, state=None, rust_vocab32=False):
+    def w3_queue32(
+        self,
+        *,
+        planar=False,
+        paired=False,
+        state=None,
+        rust_vocab32=False,
+        vector_state=False,
+    ):
         """Capture a 32-slot W3 FIFO with eight-request grouped prefill.
 
         All shape decisions happen before capture. Only the optional state
@@ -826,6 +834,8 @@ class Stream(Decoder):
         from . import trellis
         from .symmetric import Symmetric
 
+        if type(vector_state) is not bool:
+            raise ValueError("Use a boolean for vector state")
         if type(planar) is not bool or type(paired) is not bool:
             raise ValueError("Expected two boolean kernel settings")
         if state is not None and (
@@ -838,6 +848,8 @@ class Stream(Decoder):
             or state[1] not in (4, 8, 16)
         ):
             raise ValueError("Expected a (period, warps) pair or None")
+        if vector_state and state != (8, 16):
+            raise ValueError("Vector state requires (8, 16)")
         if (
             self.head is not None
             or self.predictor is not None
@@ -860,7 +872,11 @@ class Stream(Decoder):
             stack.enter_context(front.paired_panel(paired))
             if state is not None:
                 stack.enter_context(
-                    self.attention.rust_batch_state(period=state[0], warps=state[1])
+                    self.attention.rust_batch_state(
+                        period=state[0],
+                        warps=state[1],
+                        **({"vector": True} if vector_state else {}),
+                    )
                 )
             worker = self.batch(
                 32,
@@ -871,7 +887,10 @@ class Stream(Decoder):
                 rust_vocab32=rust_vocab32,
             )
         plan = worker._state_plan
-        if state != (None if plan is None else (plan.period, plan.warps)):
+        if (
+            state != (None if plan is None else (plan.period, plan.warps))
+            or getattr(plan, "vector", False) is not vector_state
+        ):
             raise RuntimeError("Unexpected surrounding DeltaNet state policy")
         return worker.set_prefill_group(8)
 

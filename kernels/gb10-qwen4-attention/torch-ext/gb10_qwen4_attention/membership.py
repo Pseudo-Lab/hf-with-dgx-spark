@@ -56,6 +56,8 @@ def _functions(context, device):
             "batch_delta8",
             "batch_delta16",
             "batch_delta16_l8",
+            "batch_delta16_v8",
+            "batch_delta_restore",
             "batch_delta16_l16",
             "verify8",
             "verify16",

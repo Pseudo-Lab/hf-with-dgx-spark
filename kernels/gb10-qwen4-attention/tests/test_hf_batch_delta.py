@@ -37,17 +37,23 @@ def test_exact_storage():
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graphs")
 @pytest.mark.parametrize(
-    "case,n,period",
+    "case,n,period,steps,vector",
     [
-        ("pair_full", 2, 1),
-        ("pair_four", 2, 4),
-        ("eight_full", 8, 1),
-        ("eight_two", 8, 2),
-        ("eight_four", 8, 4),
+        ("pair_full", 2, 1, 4, False),
+        ("pair_four", 2, 4, 4, False),
+        ("eight_full", 8, 1, 4, False),
+        ("eight_two", 8, 2, 4, False),
+        ("eight_four", 8, 4, 4, False),
+        ("pair_tail", 2, 8, 19, False),
+        ("pair_tail_vec", 2, 8, 19, True),
+        ("eight_tail", 8, 8, 19, False),
+        ("eight_tail_vec", 8, 8, 19, True),
+        ("eight_long", 8, 8, 48, False),
+        ("eight_long_vec", 8, 8, 48, True),
     ],
 )
 @torch.inference_mode()
-def test_replay_new_inputs(gb10, kernel, case, n, period):
+def test_replay_new_inputs(gb10, kernel, case, n, period, steps, vector):
     job = workload()()
     job.kernel = kernel
     job.device = torch.device("cuda", torch.cuda.current_device())
@@ -61,7 +67,14 @@ def test_replay_new_inputs(gb10, kernel, case, n, period):
             getattr(job, "benchmark_" + case)()
         with torch.cuda.graph(ref, stream=stream):
             wanted = getattr(job, "verify_" + case)()
-        assert job.plan.calls == {"batch_delta8": 4}
+        expected = (
+            "batch_delta8"
+            if period != 8
+            else ("batch_delta16_v8" if vector else "batch_delta16_l8")
+        )
+        assert job.plan.calls == {expected: steps}
+        assert job.steps == steps and job.plan.vector is vector
+        assert not job.plan.packed and not job.plan.depth
         previous = None
         for i in range(3):
             if i:
@@ -72,6 +85,8 @@ def test_replay_new_inputs(gb10, kernel, case, n, period):
             job.ref.fill_(211)
             job.stripe.records.fill_(float("nan"))
             graph.replay()
+            if period == 8:
+                assert job.plan.command.item() == 8
             snapshot = job.out.clone()
             ref.replay()
             assert torch.equal(snapshot, job.out)
@@ -87,3 +102,22 @@ def test_replay_new_inputs(gb10, kernel, case, n, period):
             graph.replay()
             job.compare(job.out, wanted)
     torch.cuda.current_stream().wait_stream(stream)
+
+
+@pytest.mark.parametrize("count", [4, 19, 48])
+def test_result_allocation(count):
+    cls = workload()
+    buf, s, y = cls.storage(2, "cpu", count=count)
+    assert y.shape == (count, 2, 32, 128)
+    assert buf.nbytes == s.nbytes + y.nbytes
+    assert y.data_ptr() == buf.data_ptr() + s.nbytes
+
+
+def test_replay_step():
+    cls = workload()
+    assert cls.steps == 4
+    names = sorted(x[10:] for x in vars(cls) if x.startswith("benchmark_"))
+    assert len(names) == 11
+    assert all(
+        hasattr(cls, "setup_" + x) and hasattr(cls, "verify_" + x) for x in names
+    )
