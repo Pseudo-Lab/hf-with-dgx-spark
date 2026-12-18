@@ -48,3 +48,5 @@ cd kernels/gb10-qwen4-lowbit
 python3 -BES queue32_check.py
 python3 -BES test_queue32_check.py
 ```
+
+[덧셈 36건을 실제 생성한 결과와 채점](queue-arithmetic.md)에서 위 실행 예시를 W3, 원본 BF16, 무손실, Channel4로 비교했다. [어휘 투영을 32행으로 바꾼 실험](vocab32.md)은 같은 공개 입력의 앞 32건에서 전체 로짓을 검증했다.

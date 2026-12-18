@@ -492,6 +492,11 @@ CHECKS = (
     (LOWBIT, "state_period_check.py", "--git", "--extended"),
     (LOWBIT, "state_code_check.py", "--git"),
     (LOWBIT, "test_state_code_check.py", None),
+    (LOWBIT, "vocab32_check.py", "--git"),
+    (LOWBIT, "test_vocab32_check.py", None),
+    (LOWBIT, "test_queue32_example.py", None),
+    (LOWBIT, "queue_arithmetic_check.py", "--git"),
+    (LOWBIT, "test_queue_arithmetic_check.py", None),
 )
 
 
@@ -570,6 +575,7 @@ FOCUS = {
         "head_envelope_check.py",
         "dflux_kv_check.py",
         "dflux_kv_public_check.py",
+        "vocab32_check.py",
     ),
     "quality": (
         "answer_changes.py",
@@ -605,6 +611,7 @@ FOCUS = {
         "queue32_check.py",
         "queue128_check.py",
         "state_code_check.py",
+        "queue_arithmetic_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
