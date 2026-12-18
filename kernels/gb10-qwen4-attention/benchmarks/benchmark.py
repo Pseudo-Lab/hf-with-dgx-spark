@@ -624,7 +624,7 @@ class Qwen4BatchDelta(Benchmark):
             raise RuntimeError("Batched DeltaNet bit mismatch")
 
     @torch.inference_mode()
-    def prepare(self, slots, period, *, count=4, vector=False):
+    def prepare(self, slots, period, *, count=4, vector=False, pack_exponents=False):
         self.steps = count
 
         def bf(*shape):
@@ -652,7 +652,9 @@ class Qwen4BatchDelta(Benchmark):
         self.sigmoid = tables.lookup(self.state.device)[1]
         self.direct = module.window._batch_advance
         warps = 16 if period == 8 else 8
-        with module.rust_batch_state(period=period, warps=warps, vector=vector):
+        with module.rust_batch_state(
+            period=period, warps=warps, vector=vector, pack_exponents=pack_exponents
+        ):
             self.plan = module.batch_delta.plan(self.state.device)
         self.stripe = self.plan.bind(self.state)
         self.params = {
@@ -668,6 +670,8 @@ class Qwen4BatchDelta(Benchmark):
         }
         if period == 8:
             self.params["vector"] = vector
+            if pack_exponents:
+                self.params["pack_exponents"] = True
             self.updates = [_Update(self, i) for i in range(count)]
         self.invoke()
         self.compare(self.out, self.reference())
@@ -766,3 +770,45 @@ class Qwen4BatchDelta(Benchmark):
     verify_eight_long = reference
     benchmark_eight_long_vec = invoke
     verify_eight_long_vec = reference
+
+    def setup_pair_tail_bits(self):
+        self.prepare(2, 8, count=19, vector=True, pack_exponents=True)
+
+    benchmark_pair_tail_bits = invoke
+    verify_pair_tail_bits = reference
+
+    def setup_eight_tail_bits(self):
+        self.prepare(8, 8, count=19, vector=True, pack_exponents=True)
+
+    benchmark_eight_tail_bits = invoke
+    verify_eight_tail_bits = reference
+
+    def setup_eight_long_bits(self):
+        self.prepare(8, 8, count=48, vector=True, pack_exponents=True)
+
+    benchmark_eight_long_bits = invoke
+    verify_eight_long_bits = reference
+
+    def setup_five_final_vec(self):
+        self.prepare(5, 8, count=15, vector=True)
+
+    benchmark_five_final_vec = invoke
+    verify_five_final_vec = reference
+
+    def setup_five_final_bits(self):
+        self.prepare(5, 8, count=15, vector=True, pack_exponents=True)
+
+    benchmark_five_final_bits = invoke
+    verify_five_final_bits = reference
+
+    def setup_eight_final_vec(self):
+        self.prepare(8, 8, count=63, vector=True)
+
+    benchmark_eight_final_vec = invoke
+    verify_eight_final_vec = reference
+
+    def setup_eight_final_bits(self):
+        self.prepare(8, 8, count=63, vector=True, pack_exponents=True)
+
+    benchmark_eight_final_bits = invoke
+    verify_eight_final_bits = reference
