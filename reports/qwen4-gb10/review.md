@@ -45,6 +45,24 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 
 기존 측정에서 어텐션, 가중치·캐시, 생성 추적, 부위별 민감도, 저비트 검정, 연산자, 외부 모델의 파일 목록, 전체 생성과 공개 질문의 요약치가 서로 맞는지 검사한다. 원본 로그가 실제 장비에서 생성됐다는 증명이나 모든 서술의 검증은 별도의 일이다. 모델 출력과 성능을 직접 확인하려면 다음 재현 실험을 진행한다.
 
+### 웹에서 생략된 변경 파일 찾기
+
+[GitHub의 변경 내역 한도](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#diff-limits)를 넘은 PR은 웹에서 파일 일부가 보이지 않을 수 있다. [로컬 검토 도구](review_diff.py)는 PR 1번을 시작한 `9499968`부터 현재 `HEAD`까지 Git이 보고한 경로를 하나씩 배정한다. Git 이력이 있는 복제본의 루트에서 실행한다. 작업 중인 수정과 스테이징한 변경은 포함하지 않는다.
+
+```bash
+python3 -BES reports/qwen4-gb10/review_diff.py
+python3 -BES reports/qwen4-gb10/review_diff.py --contains prefill
+python3 -BES reports/qwen4-gb10/review_diff.py --area attention --contains delta
+python3 -BES reports/qwen4-gb10/review_diff.py --area decode --contains w3 --page 1 --diff
+python3 -BES reports/qwen4-gb10/review_diff.py --area hf --contains benchmark-snapshot --page 1 --diff
+```
+
+- 어텐션 담당은 `attention`에서 두 패키지의 구현을 보고 `tests`에서 대응하는 사례를 찾는다.
+- 디코더 담당은 `decode`의 저비트·초안 실행 코드와 `studies`의 실험·검산 코드를 본다. 양자화 담당도 이 두 영역에서 `--contains trellis`처럼 경로를 좁힐 수 있다.
+- Hugging Face 측에 제안할 수정과 CLI 워크로드는 `hf`, 보고서와 패키지 문서는 `reports`, 측정 원본은 `records`, 빌드한 PTX는 `ptx`, 공통 설정은 `project`에 모인다.
+
+`--area`만 주면 파일 전체를 12개씩 표시하고 `--page`로 한 쪽을 고를 수 있다. `--contains`는 대소문자를 구분하는 부분 문자열이다. `--since`에 지난번 검토한 커밋 ID를 지정하면 그 이후의 차이만 본다. 파일 이동은 삭제와 추가로 나눠 양쪽 경로를 모두 보인다. 분류는 탐색을 돕는 용도다. `verify.py`의 검증 범위는 달라지지 않는다.
+
 ### 세 사람이 먼저 볼 검사 고르기
 
 `--focus`는 지정한 주제의 검사만 실행한다. 출력의 `subset`은 그 주제에서 실행한 건수다. 전체 검사는 이 옵션을 빼면 된다. 파일 이름을 직접 입력하거나 추가 패키지를 설치할 필요가 없다. 아래 명령은 저장소 루트에서 실행한다.

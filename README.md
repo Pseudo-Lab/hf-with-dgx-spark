@@ -49,7 +49,7 @@
 
 [공개 GB10 결과와 비교하기](reports/qwen4-gb10/gpuwerk.md)에서 첫 토큰 포함 여부와 동시 요청 수, 실제 생성 토큰 수를 확인할 수 있습니다.
 
-세 사람이 [어텐션·디코더·양자화로 나누어 결과를 검산](reports/qwen4-gb10/review.md#세-사람이-먼저-볼-검사-고르기)할 수 있습니다. Hugging Face 기여 후보부터 보려면 `python3 -BES reports/qwen4-gb10/verify.py --focus hf`를 실행합니다.
+세 사람이 [어텐션·디코더·양자화로 나누어 결과를 검산](reports/qwen4-gb10/review.md#세-사람이-먼저-볼-검사-고르기)할 수 있습니다. PR에서 생략된 파일은 [담당별 변경 목록](reports/qwen4-gb10/review.md#웹에서-생략된-변경-파일-찾기)으로 찾습니다. Hugging Face 기여 후보부터 보려면 `python3 -BES reports/qwen4-gb10/verify.py --focus hf`를 실행합니다.
 
 ### 원본 출력을 유지하며 생성하기
 
