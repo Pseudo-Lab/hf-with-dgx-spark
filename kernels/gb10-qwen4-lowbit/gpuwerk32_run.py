@@ -93,9 +93,13 @@ def proof(worker, prompts, limit):
     ]
 
 
-def timed(worker, prompts, limit):
+def timed(worker, prompts, limit, *, sync=False):
+    if sync:
+        torch.cuda.synchronize()
     start = r.clock()
     ids, _ = worker.generate_queue(prompts, limit)
+    if sync:
+        torch.cuda.synchronize()
     elapsed = r.clock() - start
     data = []
     for event, tokens in zip(worker.events, ids, strict=True):
