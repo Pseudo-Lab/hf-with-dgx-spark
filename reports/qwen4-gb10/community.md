@@ -2,7 +2,7 @@
 
 [같은 450문항으로 비교한 KREW, Bloomery, qwengine 등 18개 설정](bloomery.md) · [설정 두 개의 속도와 정답을 대조하는 오프라인 화면](compare.html)
 
-[GPUwerk의 동시 요청 2,160건](gpuwerk.md) · [Haki0x TensorFold FP8의 공개 240개 묶음 검산](context.md) · [같은 GB10에서의 통합 비교](matchup.md) · [GSQ-RCO 세 버전과 W3](gsq.md) · [새 검증 경로](stream.md) · [측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
+[공개 3비트 파일의 크기와 KREW의 가중치 예산](file-budgets.md) · [GPUwerk의 동시 요청 2,160건](gpuwerk.md) · [Haki0x TensorFold FP8의 공개 240개 묶음 검산](context.md) · [같은 GB10에서의 통합 비교](matchup.md) · [GSQ-RCO 세 버전과 W3](gsq.md) · [새 검증 경로](stream.md) · [측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
 
 **같은 GB10에서 일반 생성 속도와 원본 출력의 일치 여부를 따로 측정했다.** 원본 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)의 비트 보존을 확인한 경로는 KREW의 `lossless-plus`다. 압축률을 더 올린 후보들은 속도가 높아도 품질 손실이 있다. 공개 모델과 겨룰 때는 가장 빠른 작업 종류, 동시 요청 처리량, 한 요청의 디코딩 속도를 구분했다.
 
