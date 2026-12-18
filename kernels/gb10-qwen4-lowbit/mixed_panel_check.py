@@ -41,9 +41,9 @@ def controls(matched, projections):
     return result
 
 
-def summary(runs):
-    result = base.summary(runs, order=ORDER)
-    for name in ORDER:
+def summary(runs, *, order=ORDER):
+    result = base.summary(runs, order=order)
+    for name in order:
         spans = []
         for v in runs:
             if v["layout"] != name:
@@ -59,7 +59,7 @@ def summary(runs):
         result[name]["decode_ns"] = spans
         result[name]["decode_tps"] = wide32.N * (wide32.LIMIT - 1) * 2e9 / sum(spans)
     result["decode_speedup"] = (
-        result["direct"]["decode_tps"] / result["widen"]["decode_tps"]
+        result[order[1]]["decode_tps"] / result[order[0]]["decode_tps"]
     )
     return result
 

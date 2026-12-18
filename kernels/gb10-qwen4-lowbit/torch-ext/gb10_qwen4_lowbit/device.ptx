@@ -253303,22 +253303,22 @@ $L__BB151_49:
 )                                       // @panel_i8_mixed_2048_32
 {
 	.reg .pred 	%p<3>;
-	.reg .b16 	%rs<355>;
-	.reg .b32 	%r<1265>;
-	.reg .b64 	%rd<176>;
+	.reg .b16 	%rs<299>;
+	.reg .b32 	%r<802>;
+	.reg .b64 	%rd<64>;
 
 // %bb.0:
 	ld.param::entry.b64 	%rd4, [panel_i8_mixed_2048_32_param_0];
 	ld.param::entry.b64 	%rd5, [panel_i8_mixed_2048_32_param_5];
-	cvta.to.global.u64 	%rd169, %rd5;
+	cvta.to.global.u64 	%rd57, %rd5;
 	ld.param::entry.b64 	%rd6, [panel_i8_mixed_2048_32_param_1];
 	ld.param::entry.b64 	%rd7, [panel_i8_mixed_2048_32_param_4];
 	cvta.to.global.u64 	%rd1, %rd7;
 	ld.param::entry.b64 	%rd8, [panel_i8_mixed_2048_32_param_2];
-	cvta.to.global.u64 	%rd170, %rd8;
+	cvta.to.global.u64 	%rd58, %rd8;
 	ld.param::entry.b64 	%rd9, [panel_i8_mixed_2048_32_param_3];
 	cvta.to.global.u64 	%rd2, %rd9;
-	cvta.to.global.u64 	%rd171, %rd6;
+	cvta.to.global.u64 	%rd59, %rd6;
 	cvta.to.global.u64 	%rd3, %rd4;
 	mov.u32 	%r3, %ctaid.x;
 	mov.u32 	%r4, %ntid.x;
@@ -253327,112 +253327,112 @@ $L__BB151_49:
 	shr.u32 	%r6, %r5, 3;
 	and.b32 	%r7, %r6, 536870908;
 	bfe.u32 	%r8, %r5, 4, 1;
-	or.b32 	%r1197, %r7, %r8;
+	or.b32 	%r734, %r7, %r8;
 	setp.lt.u32 	%p1, %r5, 65536;
-	mov.b32 	%r1196, 8192;
+	mov.b32 	%r733, 8192;
 	@%p1 bra 	$L__BB152_2;
 // %bb.1:
-	add.s64 	%rd169, %rd169, 524288;
-	add.s32 	%r1197, %r1197, -8192;
-	mov.b32 	%r1196, 4096;
-	mov.b64 	%rd170, %rd1;
-	mov.b64 	%rd171, %rd2;
+	add.s64 	%rd57, %rd57, 524288;
+	add.s32 	%r734, %r734, -8192;
+	mov.b32 	%r733, 4096;
+	mov.b64 	%rd58, %rd1;
+	mov.b64 	%rd59, %rd2;
 $L__BB152_2:
-	and.b32 	%r660, %r1, 15;
-	and.b32 	%r9, %r1197, 15;
+	and.b32 	%r652, %r1, 15;
+	and.b32 	%r9, %r734, 15;
 	shl.b32 	%r10, %r9, 4;
 	cvt.u64.u32 	%rd10, %r1;
 	and.b64 	%rd11, %rd10, 15;
-	mul.wide.u32 	%rd12, %r660, 32;
-	add.s64 	%rd175, %rd3, %rd12;
+	mul.wide.u32 	%rd12, %r652, 32;
+	add.s64 	%rd63, %rd3, %rd12;
 	mul.wide.u32 	%rd13, %r9, 16;
-	shr.u32 	%r11, %r1197, 4;
+	shr.u32 	%r11, %r734, 4;
 	shl.b32 	%r12, %r11, 13;
 	cvt.u64.u32 	%rd14, %r12;
 	or.b64 	%rd15, %rd13, %rd14;
 	or.b64 	%rd16, %rd15, %rd11;
 	shl.b64 	%rd17, %rd16, 2;
-	add.s64 	%rd18, %rd17, %rd171;
-	add.s64 	%rd174, %rd18, 1024;
+	add.s64 	%rd18, %rd17, %rd59;
+	add.s64 	%rd62, %rd18, 1024;
 	or.b32 	%r13, %r12, %r10;
-	or.b32 	%r14, %r13, %r660;
-	add.s32 	%r1199, %r14, 288;
+	or.b32 	%r14, %r13, %r652;
+	add.s32 	%r736, %r14, 288;
 	mul.wide.u32 	%rd19, %r14, 4;
-	add.s64 	%rd173, %rd171, %rd19;
+	add.s64 	%rd61, %rd59, %rd19;
 	shl.b32 	%r15, %r11, 8;
 	or.b32 	%r16, %r15, %r9;
-	add.s32 	%r1198, %r16, 2;
+	add.s32 	%r735, %r16, 2;
 	mul.wide.u32 	%rd20, %r16, 2;
-	add.s64 	%rd172, %rd170, %rd20;
-	mov.b32 	%r1201, 0f00000000;
-	mov.b32 	%r1200, 1;
-	mov.b32 	%r1202, %r1201;
-	mov.b32 	%r1203, %r1201;
-	mov.b32 	%r1204, %r1201;
-	mov.b32 	%r1205, %r1201;
-	mov.b32 	%r1206, %r1201;
-	mov.b32 	%r1207, %r1201;
-	mov.b32 	%r1208, %r1201;
-	mov.b32 	%r1209, %r1201;
-	mov.b32 	%r1210, %r1201;
-	mov.b32 	%r1211, %r1201;
-	mov.b32 	%r1212, %r1201;
-	mov.b32 	%r1213, %r1201;
-	mov.b32 	%r1214, %r1201;
-	mov.b32 	%r1215, %r1201;
-	mov.b32 	%r1216, %r1201;
-	mov.b32 	%r1217, %r1201;
-	mov.b32 	%r1218, %r1201;
-	mov.b32 	%r1219, %r1201;
-	mov.b32 	%r1220, %r1201;
-	mov.b32 	%r1221, %r1201;
-	mov.b32 	%r1222, %r1201;
-	mov.b32 	%r1223, %r1201;
-	mov.b32 	%r1224, %r1201;
-	mov.b32 	%r1225, %r1201;
-	mov.b32 	%r1226, %r1201;
-	mov.b32 	%r1227, %r1201;
-	mov.b32 	%r1228, %r1201;
-	mov.b32 	%r1229, %r1201;
-	mov.b32 	%r1230, %r1201;
-	mov.b32 	%r1231, %r1201;
-	mov.b32 	%r1232, %r1201;
-	mov.b32 	%r1233, %r1201;
-	mov.b32 	%r1234, %r1201;
-	mov.b32 	%r1235, %r1201;
-	mov.b32 	%r1236, %r1201;
-	mov.b32 	%r1237, %r1201;
-	mov.b32 	%r1238, %r1201;
-	mov.b32 	%r1239, %r1201;
-	mov.b32 	%r1240, %r1201;
-	mov.b32 	%r1241, %r1201;
-	mov.b32 	%r1242, %r1201;
-	mov.b32 	%r1243, %r1201;
-	mov.b32 	%r1244, %r1201;
-	mov.b32 	%r1245, %r1201;
-	mov.b32 	%r1246, %r1201;
-	mov.b32 	%r1247, %r1201;
-	mov.b32 	%r1248, %r1201;
-	mov.b32 	%r1249, %r1201;
-	mov.b32 	%r1250, %r1201;
-	mov.b32 	%r1251, %r1201;
-	mov.b32 	%r1252, %r1201;
-	mov.b32 	%r1253, %r1201;
-	mov.b32 	%r1254, %r1201;
-	mov.b32 	%r1255, %r1201;
-	mov.b32 	%r1256, %r1201;
-	mov.b32 	%r1257, %r1201;
-	mov.b32 	%r1258, %r1201;
-	mov.b32 	%r1259, %r1201;
-	mov.b32 	%r1260, %r1201;
-	mov.b32 	%r1261, %r1201;
-	mov.b32 	%r1262, %r1201;
-	mov.b32 	%r1263, %r1201;
-	mov.b32 	%r1264, %r1201;
+	add.s64 	%rd60, %rd58, %rd20;
+	mov.b32 	%r738, 0f00000000;
+	mov.b32 	%r737, 1;
+	mov.b32 	%r739, %r738;
+	mov.b32 	%r740, %r738;
+	mov.b32 	%r741, %r738;
+	mov.b32 	%r742, %r738;
+	mov.b32 	%r743, %r738;
+	mov.b32 	%r744, %r738;
+	mov.b32 	%r745, %r738;
+	mov.b32 	%r746, %r738;
+	mov.b32 	%r747, %r738;
+	mov.b32 	%r748, %r738;
+	mov.b32 	%r749, %r738;
+	mov.b32 	%r750, %r738;
+	mov.b32 	%r751, %r738;
+	mov.b32 	%r752, %r738;
+	mov.b32 	%r753, %r738;
+	mov.b32 	%r754, %r738;
+	mov.b32 	%r755, %r738;
+	mov.b32 	%r756, %r738;
+	mov.b32 	%r757, %r738;
+	mov.b32 	%r758, %r738;
+	mov.b32 	%r759, %r738;
+	mov.b32 	%r760, %r738;
+	mov.b32 	%r761, %r738;
+	mov.b32 	%r762, %r738;
+	mov.b32 	%r763, %r738;
+	mov.b32 	%r764, %r738;
+	mov.b32 	%r765, %r738;
+	mov.b32 	%r766, %r738;
+	mov.b32 	%r767, %r738;
+	mov.b32 	%r768, %r738;
+	mov.b32 	%r769, %r738;
+	mov.b32 	%r770, %r738;
+	mov.b32 	%r771, %r738;
+	mov.b32 	%r772, %r738;
+	mov.b32 	%r773, %r738;
+	mov.b32 	%r774, %r738;
+	mov.b32 	%r775, %r738;
+	mov.b32 	%r776, %r738;
+	mov.b32 	%r777, %r738;
+	mov.b32 	%r778, %r738;
+	mov.b32 	%r779, %r738;
+	mov.b32 	%r780, %r738;
+	mov.b32 	%r781, %r738;
+	mov.b32 	%r782, %r738;
+	mov.b32 	%r783, %r738;
+	mov.b32 	%r784, %r738;
+	mov.b32 	%r785, %r738;
+	mov.b32 	%r786, %r738;
+	mov.b32 	%r787, %r738;
+	mov.b32 	%r788, %r738;
+	mov.b32 	%r789, %r738;
+	mov.b32 	%r790, %r738;
+	mov.b32 	%r791, %r738;
+	mov.b32 	%r792, %r738;
+	mov.b32 	%r793, %r738;
+	mov.b32 	%r794, %r738;
+	mov.b32 	%r795, %r738;
+	mov.b32 	%r796, %r738;
+	mov.b32 	%r797, %r738;
+	mov.b32 	%r798, %r738;
+	mov.b32 	%r799, %r738;
+	mov.b32 	%r800, %r738;
+	mov.b32 	%r801, %r738;
 $L__BB152_3:                            // =>This Inner Loop Header: Depth=1
-	ld.global.b16 	%rs1, [%rd172];
-	mul.wide.u32 	%rd37, %r1198, 2;
-	add.s64 	%rd38, %rd170, %rd37;
+	ld.global.b16 	%rs1, [%rd60];
+	mul.wide.u32 	%rd37, %r735, 2;
+	add.s64 	%rd38, %rd58, %rd37;
 	ld.global.b16 	%rs2, [%rd38];
 	// begin inline asm
 	cvt.f32.f16 %r21,%rs1;
@@ -253440,7 +253440,7 @@ $L__BB152_3:                            // =>This Inner Loop Header: Depth=1
 	// begin inline asm
 	cvt.f32.f16 %r33,%rs2;
 	// end inline asm
-	ld.global.b32 	%r636, [%rd173];
+	ld.global.b32 	%r636, [%rd61];
 	cvt.s8.s32 	%rs275, %r636;
 	cvt.rn.f32.s16 	%r19, %rs275;
 	bfe.s32 	%r637, %r636, 8, 8;
@@ -253475,7 +253475,7 @@ mov.b64 {%r24,%r25}, rs; }
 	// begin inline asm
 	cvt.rn.bf16x2.f32 %r28, %r25, %r24;
 	// end inline asm
-	ld.global.b32 	%r640, [%rd174+-896];
+	ld.global.b32 	%r640, [%rd62+-896];
 	cvt.s8.s32 	%rs279, %r640;
 	cvt.rn.f32.s16 	%r31, %rs279;
 	bfe.s32 	%r641, %r640, 8, 8;
@@ -253509,7 +253509,7 @@ mov.b64 {%r35,%r36}, rs; }
 	// begin inline asm
 	cvt.rn.bf16x2.f32 %r39, %r36, %r35;
 	// end inline asm
-	cvta.global.u64 	%rd21, %rd175;
+	cvta.global.u64 	%rd21, %rd63;
 	// begin inline asm
 	ld.global.v8.b32 {%r40,%r41,%r42,%r43,%r44,%r45,%r46,%r47}, [%rd21];
 	// end inline asm
@@ -253517,83 +253517,83 @@ mov.b64 {%r35,%r36}, rs; }
 	cvt.u16.u32 	%rs3, %r40;
 	mov.b32 	{_, %rs4}, %r40;
 	// begin inline asm
-	fma.rn.f32.bf16 %r48,%rs3,%rs5,%r1264;
-fma.rn.f32.bf16 %r49,%rs4,%rs5,%r1263;
+	fma.rn.f32.bf16 %r48,%rs3,%rs5,%r801;
+fma.rn.f32.bf16 %r49,%rs4,%rs5,%r800;
 	// end inline asm
 	cvt.u16.u32 	%rs6, %r34;
 	// begin inline asm
-	fma.rn.f32.bf16 %r50,%rs3,%rs6,%r1232;
-fma.rn.f32.bf16 %r51,%rs4,%rs6,%r1231;
+	fma.rn.f32.bf16 %r50,%rs3,%rs6,%r769;
+fma.rn.f32.bf16 %r51,%rs4,%rs6,%r768;
 	// end inline asm
 	cvt.u16.u32 	%rs7, %r41;
 	mov.b32 	{_, %rs8}, %r41;
 	// begin inline asm
-	fma.rn.f32.bf16 %r52,%rs7,%rs5,%r1262;
-fma.rn.f32.bf16 %r53,%rs8,%rs5,%r1261;
+	fma.rn.f32.bf16 %r52,%rs7,%rs5,%r799;
+fma.rn.f32.bf16 %r53,%rs8,%rs5,%r798;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r54,%rs7,%rs6,%r1230;
-fma.rn.f32.bf16 %r55,%rs8,%rs6,%r1229;
+	fma.rn.f32.bf16 %r54,%rs7,%rs6,%r767;
+fma.rn.f32.bf16 %r55,%rs8,%rs6,%r766;
 	// end inline asm
 	cvt.u16.u32 	%rs9, %r42;
 	mov.b32 	{_, %rs10}, %r42;
 	// begin inline asm
-	fma.rn.f32.bf16 %r56,%rs9,%rs5,%r1260;
-fma.rn.f32.bf16 %r57,%rs10,%rs5,%r1259;
+	fma.rn.f32.bf16 %r56,%rs9,%rs5,%r797;
+fma.rn.f32.bf16 %r57,%rs10,%rs5,%r796;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r58,%rs9,%rs6,%r1228;
-fma.rn.f32.bf16 %r59,%rs10,%rs6,%r1227;
+	fma.rn.f32.bf16 %r58,%rs9,%rs6,%r765;
+fma.rn.f32.bf16 %r59,%rs10,%rs6,%r764;
 	// end inline asm
 	cvt.u16.u32 	%rs11, %r43;
 	mov.b32 	{_, %rs12}, %r43;
 	// begin inline asm
-	fma.rn.f32.bf16 %r60,%rs11,%rs5,%r1258;
-fma.rn.f32.bf16 %r61,%rs12,%rs5,%r1257;
+	fma.rn.f32.bf16 %r60,%rs11,%rs5,%r795;
+fma.rn.f32.bf16 %r61,%rs12,%rs5,%r794;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r62,%rs11,%rs6,%r1226;
-fma.rn.f32.bf16 %r63,%rs12,%rs6,%r1225;
+	fma.rn.f32.bf16 %r62,%rs11,%rs6,%r763;
+fma.rn.f32.bf16 %r63,%rs12,%rs6,%r762;
 	// end inline asm
 	cvt.u16.u32 	%rs13, %r44;
 	mov.b32 	{_, %rs14}, %r44;
 	// begin inline asm
-	fma.rn.f32.bf16 %r64,%rs13,%rs5,%r1256;
-fma.rn.f32.bf16 %r65,%rs14,%rs5,%r1255;
+	fma.rn.f32.bf16 %r64,%rs13,%rs5,%r793;
+fma.rn.f32.bf16 %r65,%rs14,%rs5,%r792;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r66,%rs13,%rs6,%r1224;
-fma.rn.f32.bf16 %r67,%rs14,%rs6,%r1223;
+	fma.rn.f32.bf16 %r66,%rs13,%rs6,%r761;
+fma.rn.f32.bf16 %r67,%rs14,%rs6,%r760;
 	// end inline asm
 	cvt.u16.u32 	%rs15, %r45;
 	mov.b32 	{_, %rs16}, %r45;
 	// begin inline asm
-	fma.rn.f32.bf16 %r68,%rs15,%rs5,%r1254;
-fma.rn.f32.bf16 %r69,%rs16,%rs5,%r1253;
+	fma.rn.f32.bf16 %r68,%rs15,%rs5,%r791;
+fma.rn.f32.bf16 %r69,%rs16,%rs5,%r790;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r70,%rs15,%rs6,%r1222;
-fma.rn.f32.bf16 %r71,%rs16,%rs6,%r1221;
+	fma.rn.f32.bf16 %r70,%rs15,%rs6,%r759;
+fma.rn.f32.bf16 %r71,%rs16,%rs6,%r758;
 	// end inline asm
 	cvt.u16.u32 	%rs17, %r46;
 	mov.b32 	{_, %rs18}, %r46;
 	// begin inline asm
-	fma.rn.f32.bf16 %r72,%rs17,%rs5,%r1252;
-fma.rn.f32.bf16 %r73,%rs18,%rs5,%r1251;
+	fma.rn.f32.bf16 %r72,%rs17,%rs5,%r789;
+fma.rn.f32.bf16 %r73,%rs18,%rs5,%r788;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r74,%rs17,%rs6,%r1220;
-fma.rn.f32.bf16 %r75,%rs18,%rs6,%r1219;
+	fma.rn.f32.bf16 %r74,%rs17,%rs6,%r757;
+fma.rn.f32.bf16 %r75,%rs18,%rs6,%r756;
 	// end inline asm
 	cvt.u16.u32 	%rs19, %r47;
 	mov.b32 	{_, %rs20}, %r47;
 	// begin inline asm
-	fma.rn.f32.bf16 %r76,%rs19,%rs5,%r1250;
-fma.rn.f32.bf16 %r77,%rs20,%rs5,%r1249;
+	fma.rn.f32.bf16 %r76,%rs19,%rs5,%r787;
+fma.rn.f32.bf16 %r77,%rs20,%rs5,%r786;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r78,%rs19,%rs6,%r1218;
-fma.rn.f32.bf16 %r79,%rs20,%rs6,%r1217;
+	fma.rn.f32.bf16 %r78,%rs19,%rs6,%r755;
+fma.rn.f32.bf16 %r79,%rs20,%rs6,%r754;
 	// end inline asm
 	add.s64 	%rd22, %rd21, 65536;
 	// begin inline asm
@@ -253602,82 +253602,82 @@ fma.rn.f32.bf16 %r79,%rs20,%rs6,%r1217;
 	cvt.u16.u32 	%rs21, %r80;
 	mov.b32 	{_, %rs22}, %r80;
 	// begin inline asm
-	fma.rn.f32.bf16 %r88,%rs21,%rs5,%r1248;
-fma.rn.f32.bf16 %r89,%rs22,%rs5,%r1247;
+	fma.rn.f32.bf16 %r88,%rs21,%rs5,%r785;
+fma.rn.f32.bf16 %r89,%rs22,%rs5,%r784;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r90,%rs21,%rs6,%r1216;
-fma.rn.f32.bf16 %r91,%rs22,%rs6,%r1215;
+	fma.rn.f32.bf16 %r90,%rs21,%rs6,%r753;
+fma.rn.f32.bf16 %r91,%rs22,%rs6,%r752;
 	// end inline asm
 	cvt.u16.u32 	%rs23, %r81;
 	mov.b32 	{_, %rs24}, %r81;
 	// begin inline asm
-	fma.rn.f32.bf16 %r92,%rs23,%rs5,%r1246;
-fma.rn.f32.bf16 %r93,%rs24,%rs5,%r1245;
+	fma.rn.f32.bf16 %r92,%rs23,%rs5,%r783;
+fma.rn.f32.bf16 %r93,%rs24,%rs5,%r782;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r94,%rs23,%rs6,%r1214;
-fma.rn.f32.bf16 %r95,%rs24,%rs6,%r1213;
+	fma.rn.f32.bf16 %r94,%rs23,%rs6,%r751;
+fma.rn.f32.bf16 %r95,%rs24,%rs6,%r750;
 	// end inline asm
 	cvt.u16.u32 	%rs25, %r82;
 	mov.b32 	{_, %rs26}, %r82;
 	// begin inline asm
-	fma.rn.f32.bf16 %r96,%rs25,%rs5,%r1244;
-fma.rn.f32.bf16 %r97,%rs26,%rs5,%r1243;
+	fma.rn.f32.bf16 %r96,%rs25,%rs5,%r781;
+fma.rn.f32.bf16 %r97,%rs26,%rs5,%r780;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r98,%rs25,%rs6,%r1212;
-fma.rn.f32.bf16 %r99,%rs26,%rs6,%r1211;
+	fma.rn.f32.bf16 %r98,%rs25,%rs6,%r749;
+fma.rn.f32.bf16 %r99,%rs26,%rs6,%r748;
 	// end inline asm
 	cvt.u16.u32 	%rs27, %r83;
 	mov.b32 	{_, %rs28}, %r83;
 	// begin inline asm
-	fma.rn.f32.bf16 %r100,%rs27,%rs5,%r1242;
-fma.rn.f32.bf16 %r101,%rs28,%rs5,%r1241;
+	fma.rn.f32.bf16 %r100,%rs27,%rs5,%r779;
+fma.rn.f32.bf16 %r101,%rs28,%rs5,%r778;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r102,%rs27,%rs6,%r1210;
-fma.rn.f32.bf16 %r103,%rs28,%rs6,%r1209;
+	fma.rn.f32.bf16 %r102,%rs27,%rs6,%r747;
+fma.rn.f32.bf16 %r103,%rs28,%rs6,%r746;
 	// end inline asm
 	cvt.u16.u32 	%rs29, %r84;
 	mov.b32 	{_, %rs30}, %r84;
 	// begin inline asm
-	fma.rn.f32.bf16 %r104,%rs29,%rs5,%r1240;
-fma.rn.f32.bf16 %r105,%rs30,%rs5,%r1239;
+	fma.rn.f32.bf16 %r104,%rs29,%rs5,%r777;
+fma.rn.f32.bf16 %r105,%rs30,%rs5,%r776;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r106,%rs29,%rs6,%r1208;
-fma.rn.f32.bf16 %r107,%rs30,%rs6,%r1207;
+	fma.rn.f32.bf16 %r106,%rs29,%rs6,%r745;
+fma.rn.f32.bf16 %r107,%rs30,%rs6,%r744;
 	// end inline asm
 	cvt.u16.u32 	%rs31, %r85;
 	mov.b32 	{_, %rs32}, %r85;
 	// begin inline asm
-	fma.rn.f32.bf16 %r108,%rs31,%rs5,%r1238;
-fma.rn.f32.bf16 %r109,%rs32,%rs5,%r1237;
+	fma.rn.f32.bf16 %r108,%rs31,%rs5,%r775;
+fma.rn.f32.bf16 %r109,%rs32,%rs5,%r774;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r110,%rs31,%rs6,%r1206;
-fma.rn.f32.bf16 %r111,%rs32,%rs6,%r1205;
+	fma.rn.f32.bf16 %r110,%rs31,%rs6,%r743;
+fma.rn.f32.bf16 %r111,%rs32,%rs6,%r742;
 	// end inline asm
 	cvt.u16.u32 	%rs33, %r86;
 	mov.b32 	{_, %rs34}, %r86;
 	// begin inline asm
-	fma.rn.f32.bf16 %r112,%rs33,%rs5,%r1236;
-fma.rn.f32.bf16 %r113,%rs34,%rs5,%r1235;
+	fma.rn.f32.bf16 %r112,%rs33,%rs5,%r773;
+fma.rn.f32.bf16 %r113,%rs34,%rs5,%r772;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r114,%rs33,%rs6,%r1204;
-fma.rn.f32.bf16 %r115,%rs34,%rs6,%r1203;
+	fma.rn.f32.bf16 %r114,%rs33,%rs6,%r741;
+fma.rn.f32.bf16 %r115,%rs34,%rs6,%r740;
 	// end inline asm
 	cvt.u16.u32 	%rs35, %r87;
 	mov.b32 	{_, %rs36}, %r87;
 	// begin inline asm
-	fma.rn.f32.bf16 %r116,%rs35,%rs5,%r1234;
-fma.rn.f32.bf16 %r117,%rs36,%rs5,%r1233;
+	fma.rn.f32.bf16 %r116,%rs35,%rs5,%r771;
+fma.rn.f32.bf16 %r117,%rs36,%rs5,%r770;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r118,%rs35,%rs6,%r1202;
-fma.rn.f32.bf16 %r119,%rs36,%rs6,%r1201;
+	fma.rn.f32.bf16 %r118,%rs35,%rs6,%r739;
+fma.rn.f32.bf16 %r119,%rs36,%rs6,%r738;
 	// end inline asm
 	add.s64 	%rd23, %rd21, 512;
 	// begin inline asm
@@ -254189,7 +254189,7 @@ fma.rn.f32.bf16 %r357,%rs138,%rs107,%r277;
 	fma.rn.f32.bf16 %r358,%rs137,%rs108,%r278;
 fma.rn.f32.bf16 %r359,%rs138,%rs108,%r279;
 	// end inline asm
-	ld.global.b32 	%r644, [%rd174];
+	ld.global.b32 	%r644, [%rd62];
 	cvt.s8.s32 	%rs283, %r644;
 	cvt.rn.f32.s16 	%r362, %rs283;
 	bfe.s32 	%r645, %r644, 8, 8;
@@ -254223,8 +254223,8 @@ mov.b64 {%r365,%r366}, rs; }
 	// begin inline asm
 	cvt.rn.bf16x2.f32 %r369, %r366, %r365;
 	// end inline asm
-	mul.wide.u32 	%rd39, %r1199, 4;
-	add.s64 	%rd40, %rd171, %rd39;
+	mul.wide.u32 	%rd39, %r736, 4;
+	add.s64 	%rd40, %rd59, %rd39;
 	ld.global.b32 	%r648, [%rd40];
 	cvt.s8.s32 	%rs287, %r648;
 	cvt.rn.f32.s16 	%r372, %rs287;
@@ -254777,83 +254777,83 @@ fma.rn.f32.bf16 %r619,%rs240,%rs210,%r539;
 	cvt.u16.u32 	%rs241, %r620;
 	mov.b32 	{_, %rs242}, %r620;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1264,%rs241,%rs243,%r548;
-fma.rn.f32.bf16 %r1263,%rs242,%rs243,%r549;
+	fma.rn.f32.bf16 %r801,%rs241,%rs243,%r548;
+fma.rn.f32.bf16 %r800,%rs242,%rs243,%r549;
 	// end inline asm
 	mov.b32 	{_, %rs244}, %r379;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1232,%rs241,%rs244,%r550;
-fma.rn.f32.bf16 %r1231,%rs242,%rs244,%r551;
+	fma.rn.f32.bf16 %r769,%rs241,%rs244,%r550;
+fma.rn.f32.bf16 %r768,%rs242,%rs244,%r551;
 	// end inline asm
 	cvt.u16.u32 	%rs245, %r621;
 	mov.b32 	{_, %rs246}, %r621;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1262,%rs245,%rs243,%r552;
-fma.rn.f32.bf16 %r1261,%rs246,%rs243,%r553;
+	fma.rn.f32.bf16 %r799,%rs245,%rs243,%r552;
+fma.rn.f32.bf16 %r798,%rs246,%rs243,%r553;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1230,%rs245,%rs244,%r554;
-fma.rn.f32.bf16 %r1229,%rs246,%rs244,%r555;
+	fma.rn.f32.bf16 %r767,%rs245,%rs244,%r554;
+fma.rn.f32.bf16 %r766,%rs246,%rs244,%r555;
 	// end inline asm
 	cvt.u16.u32 	%rs247, %r622;
 	mov.b32 	{_, %rs248}, %r622;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1260,%rs247,%rs243,%r556;
-fma.rn.f32.bf16 %r1259,%rs248,%rs243,%r557;
+	fma.rn.f32.bf16 %r797,%rs247,%rs243,%r556;
+fma.rn.f32.bf16 %r796,%rs248,%rs243,%r557;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1228,%rs247,%rs244,%r558;
-fma.rn.f32.bf16 %r1227,%rs248,%rs244,%r559;
+	fma.rn.f32.bf16 %r765,%rs247,%rs244,%r558;
+fma.rn.f32.bf16 %r764,%rs248,%rs244,%r559;
 	// end inline asm
 	cvt.u16.u32 	%rs249, %r623;
 	mov.b32 	{_, %rs250}, %r623;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1258,%rs249,%rs243,%r560;
-fma.rn.f32.bf16 %r1257,%rs250,%rs243,%r561;
+	fma.rn.f32.bf16 %r795,%rs249,%rs243,%r560;
+fma.rn.f32.bf16 %r794,%rs250,%rs243,%r561;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1226,%rs249,%rs244,%r562;
-fma.rn.f32.bf16 %r1225,%rs250,%rs244,%r563;
+	fma.rn.f32.bf16 %r763,%rs249,%rs244,%r562;
+fma.rn.f32.bf16 %r762,%rs250,%rs244,%r563;
 	// end inline asm
 	cvt.u16.u32 	%rs251, %r624;
 	mov.b32 	{_, %rs252}, %r624;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1256,%rs251,%rs243,%r564;
-fma.rn.f32.bf16 %r1255,%rs252,%rs243,%r565;
+	fma.rn.f32.bf16 %r793,%rs251,%rs243,%r564;
+fma.rn.f32.bf16 %r792,%rs252,%rs243,%r565;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1224,%rs251,%rs244,%r566;
-fma.rn.f32.bf16 %r1223,%rs252,%rs244,%r567;
+	fma.rn.f32.bf16 %r761,%rs251,%rs244,%r566;
+fma.rn.f32.bf16 %r760,%rs252,%rs244,%r567;
 	// end inline asm
 	cvt.u16.u32 	%rs253, %r625;
 	mov.b32 	{_, %rs254}, %r625;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1254,%rs253,%rs243,%r568;
-fma.rn.f32.bf16 %r1253,%rs254,%rs243,%r569;
+	fma.rn.f32.bf16 %r791,%rs253,%rs243,%r568;
+fma.rn.f32.bf16 %r790,%rs254,%rs243,%r569;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1222,%rs253,%rs244,%r570;
-fma.rn.f32.bf16 %r1221,%rs254,%rs244,%r571;
+	fma.rn.f32.bf16 %r759,%rs253,%rs244,%r570;
+fma.rn.f32.bf16 %r758,%rs254,%rs244,%r571;
 	// end inline asm
 	cvt.u16.u32 	%rs255, %r626;
 	mov.b32 	{_, %rs256}, %r626;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1252,%rs255,%rs243,%r572;
-fma.rn.f32.bf16 %r1251,%rs256,%rs243,%r573;
+	fma.rn.f32.bf16 %r789,%rs255,%rs243,%r572;
+fma.rn.f32.bf16 %r788,%rs256,%rs243,%r573;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1220,%rs255,%rs244,%r574;
-fma.rn.f32.bf16 %r1219,%rs256,%rs244,%r575;
+	fma.rn.f32.bf16 %r757,%rs255,%rs244,%r574;
+fma.rn.f32.bf16 %r756,%rs256,%rs244,%r575;
 	// end inline asm
 	cvt.u16.u32 	%rs257, %r627;
 	mov.b32 	{_, %rs258}, %r627;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1250,%rs257,%rs243,%r576;
-fma.rn.f32.bf16 %r1249,%rs258,%rs243,%r577;
+	fma.rn.f32.bf16 %r787,%rs257,%rs243,%r576;
+fma.rn.f32.bf16 %r786,%rs258,%rs243,%r577;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1218,%rs257,%rs244,%r578;
-fma.rn.f32.bf16 %r1217,%rs258,%rs244,%r579;
+	fma.rn.f32.bf16 %r755,%rs257,%rs244,%r578;
+fma.rn.f32.bf16 %r754,%rs258,%rs244,%r579;
 	// end inline asm
 	add.s64 	%rd36, %rd21, 69120;
 	// begin inline asm
@@ -254862,1724 +254862,597 @@ fma.rn.f32.bf16 %r1217,%rs258,%rs244,%r579;
 	cvt.u16.u32 	%rs259, %r628;
 	mov.b32 	{_, %rs260}, %r628;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1248,%rs259,%rs243,%r588;
-fma.rn.f32.bf16 %r1247,%rs260,%rs243,%r589;
+	fma.rn.f32.bf16 %r785,%rs259,%rs243,%r588;
+fma.rn.f32.bf16 %r784,%rs260,%rs243,%r589;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1216,%rs259,%rs244,%r590;
-fma.rn.f32.bf16 %r1215,%rs260,%rs244,%r591;
+	fma.rn.f32.bf16 %r753,%rs259,%rs244,%r590;
+fma.rn.f32.bf16 %r752,%rs260,%rs244,%r591;
 	// end inline asm
 	cvt.u16.u32 	%rs261, %r629;
 	mov.b32 	{_, %rs262}, %r629;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1246,%rs261,%rs243,%r592;
-fma.rn.f32.bf16 %r1245,%rs262,%rs243,%r593;
+	fma.rn.f32.bf16 %r783,%rs261,%rs243,%r592;
+fma.rn.f32.bf16 %r782,%rs262,%rs243,%r593;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1214,%rs261,%rs244,%r594;
-fma.rn.f32.bf16 %r1213,%rs262,%rs244,%r595;
+	fma.rn.f32.bf16 %r751,%rs261,%rs244,%r594;
+fma.rn.f32.bf16 %r750,%rs262,%rs244,%r595;
 	// end inline asm
 	cvt.u16.u32 	%rs263, %r630;
 	mov.b32 	{_, %rs264}, %r630;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1244,%rs263,%rs243,%r596;
-fma.rn.f32.bf16 %r1243,%rs264,%rs243,%r597;
+	fma.rn.f32.bf16 %r781,%rs263,%rs243,%r596;
+fma.rn.f32.bf16 %r780,%rs264,%rs243,%r597;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1212,%rs263,%rs244,%r598;
-fma.rn.f32.bf16 %r1211,%rs264,%rs244,%r599;
+	fma.rn.f32.bf16 %r749,%rs263,%rs244,%r598;
+fma.rn.f32.bf16 %r748,%rs264,%rs244,%r599;
 	// end inline asm
 	cvt.u16.u32 	%rs265, %r631;
 	mov.b32 	{_, %rs266}, %r631;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1242,%rs265,%rs243,%r600;
-fma.rn.f32.bf16 %r1241,%rs266,%rs243,%r601;
+	fma.rn.f32.bf16 %r779,%rs265,%rs243,%r600;
+fma.rn.f32.bf16 %r778,%rs266,%rs243,%r601;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1210,%rs265,%rs244,%r602;
-fma.rn.f32.bf16 %r1209,%rs266,%rs244,%r603;
+	fma.rn.f32.bf16 %r747,%rs265,%rs244,%r602;
+fma.rn.f32.bf16 %r746,%rs266,%rs244,%r603;
 	// end inline asm
 	cvt.u16.u32 	%rs267, %r632;
 	mov.b32 	{_, %rs268}, %r632;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1240,%rs267,%rs243,%r604;
-fma.rn.f32.bf16 %r1239,%rs268,%rs243,%r605;
+	fma.rn.f32.bf16 %r777,%rs267,%rs243,%r604;
+fma.rn.f32.bf16 %r776,%rs268,%rs243,%r605;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1208,%rs267,%rs244,%r606;
-fma.rn.f32.bf16 %r1207,%rs268,%rs244,%r607;
+	fma.rn.f32.bf16 %r745,%rs267,%rs244,%r606;
+fma.rn.f32.bf16 %r744,%rs268,%rs244,%r607;
 	// end inline asm
 	cvt.u16.u32 	%rs269, %r633;
 	mov.b32 	{_, %rs270}, %r633;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1238,%rs269,%rs243,%r608;
-fma.rn.f32.bf16 %r1237,%rs270,%rs243,%r609;
+	fma.rn.f32.bf16 %r775,%rs269,%rs243,%r608;
+fma.rn.f32.bf16 %r774,%rs270,%rs243,%r609;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1206,%rs269,%rs244,%r610;
-fma.rn.f32.bf16 %r1205,%rs270,%rs244,%r611;
+	fma.rn.f32.bf16 %r743,%rs269,%rs244,%r610;
+fma.rn.f32.bf16 %r742,%rs270,%rs244,%r611;
 	// end inline asm
 	cvt.u16.u32 	%rs271, %r634;
 	mov.b32 	{_, %rs272}, %r634;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1236,%rs271,%rs243,%r612;
-fma.rn.f32.bf16 %r1235,%rs272,%rs243,%r613;
+	fma.rn.f32.bf16 %r773,%rs271,%rs243,%r612;
+fma.rn.f32.bf16 %r772,%rs272,%rs243,%r613;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1204,%rs271,%rs244,%r614;
-fma.rn.f32.bf16 %r1203,%rs272,%rs244,%r615;
+	fma.rn.f32.bf16 %r741,%rs271,%rs244,%r614;
+fma.rn.f32.bf16 %r740,%rs272,%rs244,%r615;
 	// end inline asm
 	cvt.u16.u32 	%rs273, %r635;
 	mov.b32 	{_, %rs274}, %r635;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1234,%rs273,%rs243,%r616;
-fma.rn.f32.bf16 %r1233,%rs274,%rs243,%r617;
+	fma.rn.f32.bf16 %r771,%rs273,%rs243,%r616;
+fma.rn.f32.bf16 %r770,%rs274,%rs243,%r617;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1202,%rs273,%rs244,%r618;
-fma.rn.f32.bf16 %r1201,%rs274,%rs244,%r619;
+	fma.rn.f32.bf16 %r739,%rs273,%rs244,%r618;
+fma.rn.f32.bf16 %r738,%rs274,%rs244,%r619;
 	// end inline asm
-	add.s32 	%r2, %r1200, 1;
-	add.s64 	%rd175, %rd175, 4096;
-	add.s64 	%rd174, %rd174, 2048;
-	add.s32 	%r1199, %r1199, 512;
-	add.s64 	%rd173, %rd173, 2048;
-	add.s32 	%r1198, %r1198, 16;
-	add.s64 	%rd172, %rd172, 32;
-	setp.lt.u32 	%p2, %r1200, 16;
-	mov.b32 	%r1200, %r2;
+	add.s32 	%r2, %r737, 1;
+	add.s64 	%rd63, %rd63, 4096;
+	add.s64 	%rd62, %rd62, 2048;
+	add.s32 	%r736, %r736, 512;
+	add.s64 	%rd61, %rd61, 2048;
+	add.s32 	%r735, %r735, 16;
+	add.s64 	%rd60, %rd60, 32;
+	setp.lt.u32 	%p2, %r737, 16;
+	mov.b32 	%r737, %r2;
 	@%p2 bra 	$L__BB152_3;
 // %bb.4:
 	// begin inline asm
-	shfl.sync.bfly.b32 %r652, %r1264, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r797,%r801,hi; selp.b32 send,%r801,%r797,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r653,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r654, %r1264, %r652;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r653, %r654, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r796,%r800,hi; selp.b32 send,%r800,%r796,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r655,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r656, %r654, %r653;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r655, %r656, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r795,%r799,hi; selp.b32 send,%r799,%r795,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r654,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r658, %r656, %r655;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r657, %r658, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r794,%r798,hi; selp.b32 send,%r798,%r794,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r656,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r659, %r658, %r657;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs291, %r659;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r654,%r653,hi; selp.b32 send,%r653,%r654,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r657,stay,recv; }
 	// end inline asm
-	mul.wide.u32 	%rd105, %r1197, 2;
-	add.s64 	%rd106, %rd169, %rd105;
-	cvta.global.u64 	%rd41, %rd106;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r656,%r655,hi; selp.b32 send,%r655,%r656,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r658,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r658,%r657,hi; selp.b32 send,%r657,%r658,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r660,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r659, %r660, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r661, %r660, %r659;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs291, %r661;
+	// end inline asm
+	shr.u32 	%r726, %r652, 1;
+	mad.lo.s32 	%r727, %r733, %r726, %r734;
+	and.b32 	%r662, %r1, 1;
+	mul.wide.u32 	%rd49, %r727, 2;
+	add.s64 	%rd50, %rd57, %rd49;
+	cvta.global.u64 	%rd41, %rd50;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r662,0;
 @write st.global.b16 [%rd41],%rs291; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r661, %r1263, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r789,%r793,hi; selp.b32 send,%r793,%r789,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r663,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r663, %r1263, %r661;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r662, %r663, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r788,%r792,hi; selp.b32 send,%r792,%r788,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r665,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r665, %r663, %r662;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r664, %r665, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r787,%r791,hi; selp.b32 send,%r791,%r787,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r664,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r667, %r665, %r664;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r666, %r667, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r786,%r790,hi; selp.b32 send,%r790,%r786,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r666,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r668, %r667, %r666;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs292, %r668;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r664,%r663,hi; selp.b32 send,%r663,%r664,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r667,stay,recv; }
 	// end inline asm
-	add.s32 	%r1165, %r1197, %r1196;
-	mul.wide.u32 	%rd107, %r1165, 2;
-	add.s64 	%rd108, %rd169, %rd107;
-	cvta.global.u64 	%rd42, %rd108;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r666,%r665,hi; selp.b32 send,%r665,%r666,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r668,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r668,%r667,hi; selp.b32 send,%r667,%r668,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r670,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r669, %r670, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r671, %r670, %r669;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs292, %r671;
+	// end inline asm
+	shl.b32 	%r728, %r733, 3;
+	add.s32 	%r729, %r727, %r728;
+	mul.wide.u32 	%rd51, %r729, 2;
+	add.s64 	%rd52, %rd57, %rd51;
+	cvta.global.u64 	%rd42, %rd52;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r662,0;
 @write st.global.b16 [%rd42],%rs292; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r669, %r1262, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r781,%r785,hi; selp.b32 send,%r785,%r781,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r672,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r671, %r1262, %r669;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r670, %r671, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r780,%r784,hi; selp.b32 send,%r784,%r780,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r674,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r673, %r671, %r670;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r672, %r673, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r779,%r783,hi; selp.b32 send,%r783,%r779,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r673,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r675, %r673, %r672;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r674, %r675, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r778,%r782,hi; selp.b32 send,%r782,%r778,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r675,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r676, %r675, %r674;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs293, %r676;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r673,%r672,hi; selp.b32 send,%r672,%r673,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r676,stay,recv; }
 	// end inline asm
-	add.s32 	%r1166, %r1165, %r1196;
-	mul.wide.u32 	%rd109, %r1166, 2;
-	add.s64 	%rd110, %rd169, %rd109;
-	cvta.global.u64 	%rd43, %rd110;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r675,%r674,hi; selp.b32 send,%r674,%r675,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r677,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r677,%r676,hi; selp.b32 send,%r676,%r677,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r679,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r678, %r679, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r680, %r679, %r678;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs293, %r680;
+	// end inline asm
+	shl.b32 	%r730, %r733, 4;
+	add.s32 	%r731, %r727, %r730;
+	mul.wide.u32 	%rd53, %r731, 2;
+	add.s64 	%rd54, %rd57, %rd53;
+	cvta.global.u64 	%rd43, %rd54;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r662,0;
 @write st.global.b16 [%rd43],%rs293; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r677, %r1261, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r773,%r777,hi; selp.b32 send,%r777,%r773,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r681,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r679, %r1261, %r677;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r678, %r679, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r772,%r776,hi; selp.b32 send,%r776,%r772,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r683,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r681, %r679, %r678;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r680, %r681, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r771,%r775,hi; selp.b32 send,%r775,%r771,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r682,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r683, %r681, %r680;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r682, %r683, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r770,%r774,hi; selp.b32 send,%r774,%r770,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r684,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r684, %r683, %r682;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs294, %r684;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r682,%r681,hi; selp.b32 send,%r681,%r682,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r685,stay,recv; }
 	// end inline asm
-	add.s32 	%r1167, %r1166, %r1196;
-	mul.wide.u32 	%rd111, %r1167, 2;
-	add.s64 	%rd112, %rd169, %rd111;
-	cvta.global.u64 	%rd44, %rd112;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r684,%r683,hi; selp.b32 send,%r683,%r684,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r686,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r686,%r685,hi; selp.b32 send,%r685,%r686,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r688,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r687, %r688, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r689, %r688, %r687;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs294, %r689;
+	// end inline asm
+	mad.lo.s32 	%r732, %r733, 24, %r727;
+	mul.wide.u32 	%rd55, %r732, 2;
+	add.s64 	%rd56, %rd57, %rd55;
+	cvta.global.u64 	%rd44, %rd56;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r662,0;
 @write st.global.b16 [%rd44],%rs294; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r685, %r1260, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r765,%r769,hi; selp.b32 send,%r769,%r765,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r690,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r687, %r1260, %r685;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r686, %r687, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r764,%r768,hi; selp.b32 send,%r768,%r764,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r692,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r689, %r687, %r686;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r688, %r689, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r763,%r767,hi; selp.b32 send,%r767,%r763,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r691,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r691, %r689, %r688;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r690, %r691, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r762,%r766,hi; selp.b32 send,%r766,%r762,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r693,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r692, %r691, %r690;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs295, %r692;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r691,%r690,hi; selp.b32 send,%r690,%r691,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r694,stay,recv; }
 	// end inline asm
-	add.s32 	%r1168, %r1167, %r1196;
-	mul.wide.u32 	%rd113, %r1168, 2;
-	add.s64 	%rd114, %rd169, %rd113;
-	cvta.global.u64 	%rd45, %rd114;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r693,%r692,hi; selp.b32 send,%r692,%r693,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r695,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r695,%r694,hi; selp.b32 send,%r694,%r695,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r697,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r696, %r697, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r698, %r697, %r696;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs295, %r698;
+	// end inline asm
+	add.s64 	%rd45, %rd41, 4;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r662,0;
 @write st.global.b16 [%rd45],%rs295; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r693, %r1259, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r757,%r761,hi; selp.b32 send,%r761,%r757,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r699,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r695, %r1259, %r693;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r694, %r695, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r756,%r760,hi; selp.b32 send,%r760,%r756,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r701,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r697, %r695, %r694;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r696, %r697, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r755,%r759,hi; selp.b32 send,%r759,%r755,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r700,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r699, %r697, %r696;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r698, %r699, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r754,%r758,hi; selp.b32 send,%r758,%r754,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r702,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r700, %r699, %r698;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs296, %r700;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r700,%r699,hi; selp.b32 send,%r699,%r700,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r703,stay,recv; }
 	// end inline asm
-	add.s32 	%r1169, %r1168, %r1196;
-	mul.wide.u32 	%rd115, %r1169, 2;
-	add.s64 	%rd116, %rd169, %rd115;
-	cvta.global.u64 	%rd46, %rd116;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r702,%r701,hi; selp.b32 send,%r701,%r702,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r704,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r704,%r703,hi; selp.b32 send,%r703,%r704,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r706,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r705, %r706, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r707, %r706, %r705;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs296, %r707;
+	// end inline asm
+	add.s64 	%rd46, %rd42, 4;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r662,0;
 @write st.global.b16 [%rd46],%rs296; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r701, %r1258, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r703, %r1258, %r701;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r702, %r703, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r705, %r703, %r702;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r704, %r705, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r707, %r705, %r704;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r706, %r707, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r708, %r707, %r706;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs297, %r708;
-	// end inline asm
-	add.s32 	%r1170, %r1169, %r1196;
-	mul.wide.u32 	%rd117, %r1170, 2;
-	add.s64 	%rd118, %rd169, %rd117;
-	cvta.global.u64 	%rd47, %rd118;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd47],%rs297; }
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r749,%r753,hi; selp.b32 send,%r753,%r749,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r708,stay,recv; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r709, %r1257, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r748,%r752,hi; selp.b32 send,%r752,%r748,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r710,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r711, %r1257, %r709;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r710, %r711, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r747,%r751,hi; selp.b32 send,%r751,%r747,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r709,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r713, %r711, %r710;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r712, %r713, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r746,%r750,hi; selp.b32 send,%r750,%r746,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r711,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r715, %r713, %r712;
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r709,%r708,hi; selp.b32 send,%r708,%r709,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r712,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r711,%r710,hi; selp.b32 send,%r710,%r711,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r713,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r713,%r712,hi; selp.b32 send,%r712,%r713,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r715,stay,recv; }
+	// end inline asm
 	// begin inline asm
 	shfl.sync.bfly.b32 %r714, %r715, 1, 31, 0xffffffff;
 	// end inline asm
 	add.rn.f32 	%r716, %r715, %r714;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs298, %r716;
+	cvt.rn.bf16.f32 %rs297, %r716;
 	// end inline asm
-	add.s32 	%r1171, %r1170, %r1196;
-	mul.wide.u32 	%rd119, %r1171, 2;
-	add.s64 	%rd120, %rd169, %rd119;
-	cvta.global.u64 	%rd48, %rd120;
+	add.s64 	%rd47, %rd43, 4;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
+	{ .reg .pred write; setp.eq.u32 write,%r662,0;
+@write st.global.b16 [%rd47],%rs297; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r741,%r745,hi; selp.b32 send,%r745,%r741,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r717,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r740,%r744,hi; selp.b32 send,%r744,%r740,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r719,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r739,%r743,hi; selp.b32 send,%r743,%r739,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r718,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r738,%r742,hi; selp.b32 send,%r742,%r738,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r720,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r718,%r717,hi; selp.b32 send,%r717,%r718,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r721,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r720,%r719,hi; selp.b32 send,%r719,%r720,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r722,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r652,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r722,%r721,hi; selp.b32 send,%r721,%r722,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r724,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r723, %r724, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r725, %r724, %r723;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs298, %r725;
+	// end inline asm
+	add.s64 	%rd48, %rd44, 4;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r662,0;
 @write st.global.b16 [%rd48],%rs298; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r717, %r1256, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r719, %r1256, %r717;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r718, %r719, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r721, %r719, %r718;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r720, %r721, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r723, %r721, %r720;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r722, %r723, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r724, %r723, %r722;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs299, %r724;
-	// end inline asm
-	add.s32 	%r1172, %r1171, %r1196;
-	mul.wide.u32 	%rd121, %r1172, 2;
-	add.s64 	%rd122, %rd169, %rd121;
-	cvta.global.u64 	%rd49, %rd122;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd49],%rs299; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r725, %r1255, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r727, %r1255, %r725;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r726, %r727, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r729, %r727, %r726;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r728, %r729, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r731, %r729, %r728;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r730, %r731, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r732, %r731, %r730;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs300, %r732;
-	// end inline asm
-	add.s32 	%r1173, %r1172, %r1196;
-	mul.wide.u32 	%rd123, %r1173, 2;
-	add.s64 	%rd124, %rd169, %rd123;
-	cvta.global.u64 	%rd50, %rd124;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd50],%rs300; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r733, %r1254, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r735, %r1254, %r733;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r734, %r735, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r737, %r735, %r734;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r736, %r737, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r739, %r737, %r736;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r738, %r739, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r740, %r739, %r738;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs301, %r740;
-	// end inline asm
-	add.s32 	%r1174, %r1173, %r1196;
-	mul.wide.u32 	%rd125, %r1174, 2;
-	add.s64 	%rd126, %rd169, %rd125;
-	cvta.global.u64 	%rd51, %rd126;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd51],%rs301; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r741, %r1253, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r743, %r1253, %r741;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r742, %r743, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r745, %r743, %r742;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r744, %r745, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r747, %r745, %r744;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r746, %r747, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r748, %r747, %r746;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs302, %r748;
-	// end inline asm
-	add.s32 	%r1175, %r1174, %r1196;
-	mul.wide.u32 	%rd127, %r1175, 2;
-	add.s64 	%rd128, %rd169, %rd127;
-	cvta.global.u64 	%rd52, %rd128;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd52],%rs302; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r749, %r1252, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r751, %r1252, %r749;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r750, %r751, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r753, %r751, %r750;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r752, %r753, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r755, %r753, %r752;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r754, %r755, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r756, %r755, %r754;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs303, %r756;
-	// end inline asm
-	add.s32 	%r1176, %r1175, %r1196;
-	mul.wide.u32 	%rd129, %r1176, 2;
-	add.s64 	%rd130, %rd169, %rd129;
-	cvta.global.u64 	%rd53, %rd130;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd53],%rs303; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r757, %r1251, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r759, %r1251, %r757;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r758, %r759, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r761, %r759, %r758;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r760, %r761, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r763, %r761, %r760;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r762, %r763, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r764, %r763, %r762;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs304, %r764;
-	// end inline asm
-	add.s32 	%r1177, %r1176, %r1196;
-	mul.wide.u32 	%rd131, %r1177, 2;
-	add.s64 	%rd132, %rd169, %rd131;
-	cvta.global.u64 	%rd54, %rd132;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd54],%rs304; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r765, %r1250, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r767, %r1250, %r765;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r766, %r767, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r769, %r767, %r766;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r768, %r769, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r771, %r769, %r768;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r770, %r771, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r772, %r771, %r770;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs305, %r772;
-	// end inline asm
-	add.s32 	%r1178, %r1177, %r1196;
-	mul.wide.u32 	%rd133, %r1178, 2;
-	add.s64 	%rd134, %rd169, %rd133;
-	cvta.global.u64 	%rd55, %rd134;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd55],%rs305; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r773, %r1249, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r775, %r1249, %r773;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r774, %r775, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r777, %r775, %r774;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r776, %r777, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r779, %r777, %r776;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r778, %r779, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r780, %r779, %r778;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs306, %r780;
-	// end inline asm
-	add.s32 	%r1179, %r1178, %r1196;
-	mul.wide.u32 	%rd135, %r1179, 2;
-	add.s64 	%rd136, %rd169, %rd135;
-	cvta.global.u64 	%rd56, %rd136;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd56],%rs306; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r781, %r1248, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r783, %r1248, %r781;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r782, %r783, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r785, %r783, %r782;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r784, %r785, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r787, %r785, %r784;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r786, %r787, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r788, %r787, %r786;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs307, %r788;
-	// end inline asm
-	add.s32 	%r1180, %r1179, %r1196;
-	mul.wide.u32 	%rd137, %r1180, 2;
-	add.s64 	%rd138, %rd169, %rd137;
-	cvta.global.u64 	%rd57, %rd138;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd57],%rs307; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r789, %r1247, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r791, %r1247, %r789;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r790, %r791, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r793, %r791, %r790;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r792, %r793, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r795, %r793, %r792;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r794, %r795, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r796, %r795, %r794;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs308, %r796;
-	// end inline asm
-	add.s32 	%r1181, %r1180, %r1196;
-	mul.wide.u32 	%rd139, %r1181, 2;
-	add.s64 	%rd140, %rd169, %rd139;
-	cvta.global.u64 	%rd58, %rd140;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd58],%rs308; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r797, %r1246, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r799, %r1246, %r797;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r798, %r799, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r801, %r799, %r798;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r800, %r801, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r803, %r801, %r800;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r802, %r803, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r804, %r803, %r802;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs309, %r804;
-	// end inline asm
-	add.s32 	%r1182, %r1181, %r1196;
-	mul.wide.u32 	%rd141, %r1182, 2;
-	add.s64 	%rd142, %rd169, %rd141;
-	cvta.global.u64 	%rd59, %rd142;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd59],%rs309; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r805, %r1245, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r807, %r1245, %r805;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r806, %r807, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r809, %r807, %r806;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r808, %r809, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r811, %r809, %r808;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r810, %r811, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r812, %r811, %r810;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs310, %r812;
-	// end inline asm
-	add.s32 	%r1183, %r1182, %r1196;
-	mul.wide.u32 	%rd143, %r1183, 2;
-	add.s64 	%rd144, %rd169, %rd143;
-	cvta.global.u64 	%rd60, %rd144;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd60],%rs310; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r813, %r1244, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r815, %r1244, %r813;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r814, %r815, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r817, %r815, %r814;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r816, %r817, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r819, %r817, %r816;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r818, %r819, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r820, %r819, %r818;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs311, %r820;
-	// end inline asm
-	add.s32 	%r1184, %r1183, %r1196;
-	mul.wide.u32 	%rd145, %r1184, 2;
-	add.s64 	%rd146, %rd169, %rd145;
-	cvta.global.u64 	%rd61, %rd146;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd61],%rs311; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r821, %r1243, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r823, %r1243, %r821;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r822, %r823, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r825, %r823, %r822;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r824, %r825, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r827, %r825, %r824;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r826, %r827, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r828, %r827, %r826;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs312, %r828;
-	// end inline asm
-	add.s32 	%r1185, %r1184, %r1196;
-	mul.wide.u32 	%rd147, %r1185, 2;
-	add.s64 	%rd148, %rd169, %rd147;
-	cvta.global.u64 	%rd62, %rd148;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd62],%rs312; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r829, %r1242, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r831, %r1242, %r829;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r830, %r831, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r833, %r831, %r830;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r832, %r833, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r835, %r833, %r832;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r834, %r835, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r836, %r835, %r834;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs313, %r836;
-	// end inline asm
-	add.s32 	%r1186, %r1185, %r1196;
-	mul.wide.u32 	%rd149, %r1186, 2;
-	add.s64 	%rd150, %rd169, %rd149;
-	cvta.global.u64 	%rd63, %rd150;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd63],%rs313; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r837, %r1241, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r839, %r1241, %r837;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r838, %r839, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r841, %r839, %r838;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r840, %r841, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r843, %r841, %r840;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r842, %r843, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r844, %r843, %r842;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs314, %r844;
-	// end inline asm
-	add.s32 	%r1187, %r1186, %r1196;
-	mul.wide.u32 	%rd151, %r1187, 2;
-	add.s64 	%rd152, %rd169, %rd151;
-	cvta.global.u64 	%rd64, %rd152;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd64],%rs314; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r845, %r1240, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r847, %r1240, %r845;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r846, %r847, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r849, %r847, %r846;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r848, %r849, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r851, %r849, %r848;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r850, %r851, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r852, %r851, %r850;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs315, %r852;
-	// end inline asm
-	add.s32 	%r1188, %r1187, %r1196;
-	mul.wide.u32 	%rd153, %r1188, 2;
-	add.s64 	%rd154, %rd169, %rd153;
-	cvta.global.u64 	%rd65, %rd154;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd65],%rs315; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r853, %r1239, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r855, %r1239, %r853;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r854, %r855, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r857, %r855, %r854;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r856, %r857, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r859, %r857, %r856;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r858, %r859, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r860, %r859, %r858;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs316, %r860;
-	// end inline asm
-	add.s32 	%r1189, %r1188, %r1196;
-	mul.wide.u32 	%rd155, %r1189, 2;
-	add.s64 	%rd156, %rd169, %rd155;
-	cvta.global.u64 	%rd66, %rd156;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd66],%rs316; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r861, %r1238, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r863, %r1238, %r861;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r862, %r863, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r865, %r863, %r862;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r864, %r865, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r867, %r865, %r864;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r866, %r867, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r868, %r867, %r866;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs317, %r868;
-	// end inline asm
-	add.s32 	%r1190, %r1189, %r1196;
-	mul.wide.u32 	%rd157, %r1190, 2;
-	add.s64 	%rd158, %rd169, %rd157;
-	cvta.global.u64 	%rd67, %rd158;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd67],%rs317; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r869, %r1237, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r871, %r1237, %r869;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r870, %r871, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r873, %r871, %r870;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r872, %r873, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r875, %r873, %r872;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r874, %r875, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r876, %r875, %r874;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs318, %r876;
-	// end inline asm
-	add.s32 	%r1191, %r1190, %r1196;
-	mul.wide.u32 	%rd159, %r1191, 2;
-	add.s64 	%rd160, %rd169, %rd159;
-	cvta.global.u64 	%rd68, %rd160;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd68],%rs318; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r877, %r1236, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r879, %r1236, %r877;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r878, %r879, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r881, %r879, %r878;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r880, %r881, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r883, %r881, %r880;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r882, %r883, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r884, %r883, %r882;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs319, %r884;
-	// end inline asm
-	add.s32 	%r1192, %r1191, %r1196;
-	mul.wide.u32 	%rd161, %r1192, 2;
-	add.s64 	%rd162, %rd169, %rd161;
-	cvta.global.u64 	%rd69, %rd162;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd69],%rs319; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r885, %r1235, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r887, %r1235, %r885;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r886, %r887, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r889, %r887, %r886;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r888, %r889, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r891, %r889, %r888;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r890, %r891, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r892, %r891, %r890;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs320, %r892;
-	// end inline asm
-	add.s32 	%r1193, %r1192, %r1196;
-	mul.wide.u32 	%rd163, %r1193, 2;
-	add.s64 	%rd164, %rd169, %rd163;
-	cvta.global.u64 	%rd70, %rd164;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd70],%rs320; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r893, %r1234, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r895, %r1234, %r893;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r894, %r895, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r897, %r895, %r894;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r896, %r897, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r899, %r897, %r896;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r898, %r899, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r900, %r899, %r898;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs321, %r900;
-	// end inline asm
-	add.s32 	%r1194, %r1193, %r1196;
-	mul.wide.u32 	%rd165, %r1194, 2;
-	add.s64 	%rd166, %rd169, %rd165;
-	cvta.global.u64 	%rd71, %rd166;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd71],%rs321; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r901, %r1233, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r903, %r1233, %r901;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r902, %r903, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r905, %r903, %r902;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r904, %r905, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r907, %r905, %r904;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r906, %r907, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r908, %r907, %r906;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs322, %r908;
-	// end inline asm
-	add.s32 	%r1195, %r1194, %r1196;
-	mul.wide.u32 	%rd167, %r1195, 2;
-	add.s64 	%rd168, %rd169, %rd167;
-	cvta.global.u64 	%rd72, %rd168;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd72],%rs322; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r909, %r1232, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r911, %r1232, %r909;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r910, %r911, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r913, %r911, %r910;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r912, %r913, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r915, %r913, %r912;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r914, %r915, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r916, %r915, %r914;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs323, %r916;
-	// end inline asm
-	add.s64 	%rd73, %rd41, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd73],%rs323; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r917, %r1231, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r919, %r1231, %r917;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r918, %r919, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r921, %r919, %r918;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r920, %r921, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r923, %r921, %r920;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r922, %r923, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r924, %r923, %r922;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs324, %r924;
-	// end inline asm
-	add.s64 	%rd74, %rd42, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd74],%rs324; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r925, %r1230, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r927, %r1230, %r925;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r926, %r927, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r929, %r927, %r926;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r928, %r929, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r931, %r929, %r928;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r930, %r931, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r932, %r931, %r930;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs325, %r932;
-	// end inline asm
-	add.s64 	%rd75, %rd43, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd75],%rs325; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r933, %r1229, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r935, %r1229, %r933;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r934, %r935, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r937, %r935, %r934;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r936, %r937, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r939, %r937, %r936;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r938, %r939, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r940, %r939, %r938;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs326, %r940;
-	// end inline asm
-	add.s64 	%rd76, %rd44, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd76],%rs326; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r941, %r1228, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r943, %r1228, %r941;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r942, %r943, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r945, %r943, %r942;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r944, %r945, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r947, %r945, %r944;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r946, %r947, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r948, %r947, %r946;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs327, %r948;
-	// end inline asm
-	add.s64 	%rd77, %rd45, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd77],%rs327; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r949, %r1227, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r951, %r1227, %r949;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r950, %r951, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r953, %r951, %r950;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r952, %r953, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r955, %r953, %r952;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r954, %r955, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r956, %r955, %r954;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs328, %r956;
-	// end inline asm
-	add.s64 	%rd78, %rd46, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd78],%rs328; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r957, %r1226, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r959, %r1226, %r957;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r958, %r959, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r961, %r959, %r958;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r960, %r961, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r963, %r961, %r960;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r962, %r963, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r964, %r963, %r962;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs329, %r964;
-	// end inline asm
-	add.s64 	%rd79, %rd47, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd79],%rs329; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r965, %r1225, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r967, %r1225, %r965;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r966, %r967, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r969, %r967, %r966;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r968, %r969, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r971, %r969, %r968;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r970, %r971, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r972, %r971, %r970;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs330, %r972;
-	// end inline asm
-	add.s64 	%rd80, %rd48, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd80],%rs330; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r973, %r1224, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r975, %r1224, %r973;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r974, %r975, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r977, %r975, %r974;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r976, %r977, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r979, %r977, %r976;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r978, %r979, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r980, %r979, %r978;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs331, %r980;
-	// end inline asm
-	add.s64 	%rd81, %rd49, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd81],%rs331; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r981, %r1223, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r983, %r1223, %r981;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r982, %r983, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r985, %r983, %r982;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r984, %r985, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r987, %r985, %r984;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r986, %r987, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r988, %r987, %r986;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs332, %r988;
-	// end inline asm
-	add.s64 	%rd82, %rd50, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd82],%rs332; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r989, %r1222, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r991, %r1222, %r989;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r990, %r991, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r993, %r991, %r990;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r992, %r993, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r995, %r993, %r992;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r994, %r995, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r996, %r995, %r994;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs333, %r996;
-	// end inline asm
-	add.s64 	%rd83, %rd51, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd83],%rs333; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r997, %r1221, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r999, %r1221, %r997;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r998, %r999, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1001, %r999, %r998;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1000, %r1001, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1003, %r1001, %r1000;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1002, %r1003, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1004, %r1003, %r1002;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs334, %r1004;
-	// end inline asm
-	add.s64 	%rd84, %rd52, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd84],%rs334; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1005, %r1220, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1007, %r1220, %r1005;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1006, %r1007, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1009, %r1007, %r1006;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1008, %r1009, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1011, %r1009, %r1008;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1010, %r1011, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1012, %r1011, %r1010;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs335, %r1012;
-	// end inline asm
-	add.s64 	%rd85, %rd53, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd85],%rs335; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1013, %r1219, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1015, %r1219, %r1013;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1014, %r1015, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1017, %r1015, %r1014;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1016, %r1017, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1019, %r1017, %r1016;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1018, %r1019, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1020, %r1019, %r1018;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs336, %r1020;
-	// end inline asm
-	add.s64 	%rd86, %rd54, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd86],%rs336; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1021, %r1218, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1023, %r1218, %r1021;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1022, %r1023, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1025, %r1023, %r1022;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1024, %r1025, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1027, %r1025, %r1024;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1026, %r1027, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1028, %r1027, %r1026;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs337, %r1028;
-	// end inline asm
-	add.s64 	%rd87, %rd55, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd87],%rs337; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1029, %r1217, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1031, %r1217, %r1029;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1030, %r1031, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1033, %r1031, %r1030;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1032, %r1033, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1035, %r1033, %r1032;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1034, %r1035, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1036, %r1035, %r1034;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs338, %r1036;
-	// end inline asm
-	add.s64 	%rd88, %rd56, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd88],%rs338; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1037, %r1216, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1039, %r1216, %r1037;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1038, %r1039, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1041, %r1039, %r1038;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1040, %r1041, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1043, %r1041, %r1040;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1042, %r1043, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1044, %r1043, %r1042;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs339, %r1044;
-	// end inline asm
-	add.s64 	%rd89, %rd57, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd89],%rs339; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1045, %r1215, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1047, %r1215, %r1045;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1046, %r1047, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1049, %r1047, %r1046;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1048, %r1049, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1051, %r1049, %r1048;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1050, %r1051, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1052, %r1051, %r1050;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs340, %r1052;
-	// end inline asm
-	add.s64 	%rd90, %rd58, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd90],%rs340; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1053, %r1214, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1055, %r1214, %r1053;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1054, %r1055, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1057, %r1055, %r1054;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1056, %r1057, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1059, %r1057, %r1056;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1058, %r1059, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1060, %r1059, %r1058;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs341, %r1060;
-	// end inline asm
-	add.s64 	%rd91, %rd59, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd91],%rs341; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1061, %r1213, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1063, %r1213, %r1061;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1062, %r1063, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1065, %r1063, %r1062;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1064, %r1065, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1067, %r1065, %r1064;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1066, %r1067, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1068, %r1067, %r1066;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs342, %r1068;
-	// end inline asm
-	add.s64 	%rd92, %rd60, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd92],%rs342; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1069, %r1212, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1071, %r1212, %r1069;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1070, %r1071, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1073, %r1071, %r1070;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1072, %r1073, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1075, %r1073, %r1072;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1074, %r1075, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1076, %r1075, %r1074;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs343, %r1076;
-	// end inline asm
-	add.s64 	%rd93, %rd61, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd93],%rs343; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1077, %r1211, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1079, %r1211, %r1077;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1078, %r1079, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1081, %r1079, %r1078;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1080, %r1081, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1083, %r1081, %r1080;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1082, %r1083, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1084, %r1083, %r1082;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs344, %r1084;
-	// end inline asm
-	add.s64 	%rd94, %rd62, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd94],%rs344; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1085, %r1210, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1087, %r1210, %r1085;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1086, %r1087, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1089, %r1087, %r1086;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1088, %r1089, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1091, %r1089, %r1088;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1090, %r1091, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1092, %r1091, %r1090;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs345, %r1092;
-	// end inline asm
-	add.s64 	%rd95, %rd63, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd95],%rs345; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1093, %r1209, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1095, %r1209, %r1093;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1094, %r1095, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1097, %r1095, %r1094;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1096, %r1097, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1099, %r1097, %r1096;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1098, %r1099, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1100, %r1099, %r1098;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs346, %r1100;
-	// end inline asm
-	add.s64 	%rd96, %rd64, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd96],%rs346; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1101, %r1208, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1103, %r1208, %r1101;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1102, %r1103, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1105, %r1103, %r1102;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1104, %r1105, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1107, %r1105, %r1104;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1106, %r1107, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1108, %r1107, %r1106;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs347, %r1108;
-	// end inline asm
-	add.s64 	%rd97, %rd65, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd97],%rs347; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1109, %r1207, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1111, %r1207, %r1109;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1110, %r1111, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1113, %r1111, %r1110;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1112, %r1113, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1115, %r1113, %r1112;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1114, %r1115, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1116, %r1115, %r1114;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs348, %r1116;
-	// end inline asm
-	add.s64 	%rd98, %rd66, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd98],%rs348; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1117, %r1206, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1119, %r1206, %r1117;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1118, %r1119, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1121, %r1119, %r1118;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1120, %r1121, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1123, %r1121, %r1120;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1122, %r1123, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1124, %r1123, %r1122;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs349, %r1124;
-	// end inline asm
-	add.s64 	%rd99, %rd67, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd99],%rs349; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1125, %r1205, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1127, %r1205, %r1125;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1126, %r1127, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1129, %r1127, %r1126;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1128, %r1129, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1131, %r1129, %r1128;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1130, %r1131, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1132, %r1131, %r1130;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs350, %r1132;
-	// end inline asm
-	add.s64 	%rd100, %rd68, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd100],%rs350; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1133, %r1204, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1135, %r1204, %r1133;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1134, %r1135, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1137, %r1135, %r1134;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1136, %r1137, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1139, %r1137, %r1136;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1138, %r1139, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1140, %r1139, %r1138;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs351, %r1140;
-	// end inline asm
-	add.s64 	%rd101, %rd69, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd101],%rs351; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1141, %r1203, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1143, %r1203, %r1141;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1142, %r1143, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1145, %r1143, %r1142;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1144, %r1145, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1147, %r1145, %r1144;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1146, %r1147, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1148, %r1147, %r1146;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs352, %r1148;
-	// end inline asm
-	add.s64 	%rd102, %rd70, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd102],%rs352; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1149, %r1202, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1151, %r1202, %r1149;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1150, %r1151, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1153, %r1151, %r1150;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1152, %r1153, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1155, %r1153, %r1152;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1154, %r1155, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1156, %r1155, %r1154;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs353, %r1156;
-	// end inline asm
-	add.s64 	%rd103, %rd71, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd103],%rs353; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1157, %r1201, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1159, %r1201, %r1157;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1158, %r1159, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1161, %r1159, %r1158;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1160, %r1161, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1163, %r1161, %r1160;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1162, %r1163, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1164, %r1163, %r1162;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs354, %r1164;
-	// end inline asm
-	add.s64 	%rd104, %rd72, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r660,0;
-@write st.global.b16 [%rd104],%rs354; }
 	// end inline asm
 	ret;
                                         // -- End function
@@ -256595,9 +255468,9 @@ fma.rn.f32.bf16 %r1201,%rs274,%rs244,%r619;
 )                                       // @panel_i8_mixed_4096_32
 {
 	.reg .pred 	%p<2>;
-	.reg .b16 	%rs<361>;
-	.reg .b32 	%r<1234>;
-	.reg .b64 	%rd<110>;
+	.reg .b16 	%rs<305>;
+	.reg .b32 	%r<798>;
+	.reg .b64 	%rd<62>;
 
 // %bb.0:
 	ld.param::entry.b64 	%rd2, [panel_i8_mixed_4096_32_param_0];
@@ -256608,31 +255481,31 @@ fma.rn.f32.bf16 %r1201,%rs274,%rs244,%r619;
 	cvta.to.global.u64 	%rd7, %rd2;
 	ld.param::entry.b64 	%rd8, [panel_i8_mixed_4096_32_param_5];
 	cvta.to.global.u64 	%rd1, %rd8;
-	mov.u32 	%r3, %ctaid.x;
-	mov.u32 	%r4, %ntid.x;
-	mov.u32 	%r5, %tid.x;
-	mad.lo.s32 	%r6, %r3, %r4, %r5;
+	mov.u32 	%r4, %ctaid.x;
+	mov.u32 	%r5, %ntid.x;
+	mov.u32 	%r1, %tid.x;
+	mad.lo.s32 	%r6, %r4, %r5, %r1;
 	shr.u32 	%r7, %r6, 3;
 	and.b32 	%r8, %r7, 536870908;
 	shr.u32 	%r9, %r6, 4;
 	bfe.u32 	%r10, %r6, 4, 1;
-	or.b32 	%r1, %r8, %r10;
-	and.b32 	%r664, %r5, 15;
-	and.b32 	%r11, %r1, 13;
+	or.b32 	%r2, %r8, %r10;
+	and.b32 	%r656, %r1, 15;
+	and.b32 	%r11, %r2, 13;
 	shl.b32 	%r12, %r11, 4;
-	cvt.u64.u32 	%rd9, %r5;
+	cvt.u64.u32 	%rd9, %r1;
 	and.b64 	%rd10, %rd9, 15;
-	mul.wide.u32 	%rd11, %r664, 32;
-	add.s64 	%rd109, %rd7, %rd11;
+	mul.wide.u32 	%rd11, %r656, 32;
+	add.s64 	%rd61, %rd7, %rd11;
 	shr.u32 	%r13, %r6, 7;
 	shl.b32 	%r14, %r13, 14;
 	cvt.u64.u32 	%rd12, %r14;
-	or.b32 	%r15, %r12, %r664;
+	or.b32 	%r15, %r12, %r656;
 	or.b32 	%r16, %r15, %r14;
 	or.b32 	%r17, %r16, 32;
 	mul.wide.u32 	%rd13, %r17, 4;
 	add.s64 	%rd14, %rd13, %rd6;
-	add.s64 	%rd108, %rd14, 1024;
+	add.s64 	%rd60, %rd14, 1024;
 	cvt.u16.u32 	%rs1, %r6;
 	shr.u16 	%rs2, %rs1, 3;
 	and.b16 	%rs3, %rs2, 12;
@@ -256645,89 +255518,89 @@ fma.rn.f32.bf16 %r1201,%rs274,%rs244,%r619;
 	or.b64 	%rd17, %rd16, %rd10;
 	shl.b64 	%rd18, %rd17, 2;
 	add.s64 	%rd19, %rd18, %rd6;
-	add.s64 	%rd107, %rd19, 1024;
+	add.s64 	%rd59, %rd19, 1024;
 	mul.wide.u32 	%rd20, %r16, 4;
-	add.s64 	%rd106, %rd6, %rd20;
+	add.s64 	%rd58, %rd6, %rd20;
 	shl.b32 	%r19, %r13, 9;
 	or.b32 	%r20, %r19, %r18;
 	mul.wide.u32 	%rd21, %r20, 2;
 	add.s64 	%rd22, %rd21, %rd4;
-	add.s64 	%rd105, %rd22, 4;
-	mov.b32 	%r1170, 0f00000000;
-	mov.b32 	%r1169, 1;
-	mov.b32 	%r1171, %r1170;
-	mov.b32 	%r1172, %r1170;
-	mov.b32 	%r1173, %r1170;
-	mov.b32 	%r1174, %r1170;
-	mov.b32 	%r1175, %r1170;
-	mov.b32 	%r1176, %r1170;
-	mov.b32 	%r1177, %r1170;
-	mov.b32 	%r1178, %r1170;
-	mov.b32 	%r1179, %r1170;
-	mov.b32 	%r1180, %r1170;
-	mov.b32 	%r1181, %r1170;
-	mov.b32 	%r1182, %r1170;
-	mov.b32 	%r1183, %r1170;
-	mov.b32 	%r1184, %r1170;
-	mov.b32 	%r1185, %r1170;
-	mov.b32 	%r1186, %r1170;
-	mov.b32 	%r1187, %r1170;
-	mov.b32 	%r1188, %r1170;
-	mov.b32 	%r1189, %r1170;
-	mov.b32 	%r1190, %r1170;
-	mov.b32 	%r1191, %r1170;
-	mov.b32 	%r1192, %r1170;
-	mov.b32 	%r1193, %r1170;
-	mov.b32 	%r1194, %r1170;
-	mov.b32 	%r1195, %r1170;
-	mov.b32 	%r1196, %r1170;
-	mov.b32 	%r1197, %r1170;
-	mov.b32 	%r1198, %r1170;
-	mov.b32 	%r1199, %r1170;
-	mov.b32 	%r1200, %r1170;
-	mov.b32 	%r1201, %r1170;
-	mov.b32 	%r1202, %r1170;
-	mov.b32 	%r1203, %r1170;
-	mov.b32 	%r1204, %r1170;
-	mov.b32 	%r1205, %r1170;
-	mov.b32 	%r1206, %r1170;
-	mov.b32 	%r1207, %r1170;
-	mov.b32 	%r1208, %r1170;
-	mov.b32 	%r1209, %r1170;
-	mov.b32 	%r1210, %r1170;
-	mov.b32 	%r1211, %r1170;
-	mov.b32 	%r1212, %r1170;
-	mov.b32 	%r1213, %r1170;
-	mov.b32 	%r1214, %r1170;
-	mov.b32 	%r1215, %r1170;
-	mov.b32 	%r1216, %r1170;
-	mov.b32 	%r1217, %r1170;
-	mov.b32 	%r1218, %r1170;
-	mov.b32 	%r1219, %r1170;
-	mov.b32 	%r1220, %r1170;
-	mov.b32 	%r1221, %r1170;
-	mov.b32 	%r1222, %r1170;
-	mov.b32 	%r1223, %r1170;
-	mov.b32 	%r1224, %r1170;
-	mov.b32 	%r1225, %r1170;
-	mov.b32 	%r1226, %r1170;
-	mov.b32 	%r1227, %r1170;
-	mov.b32 	%r1228, %r1170;
-	mov.b32 	%r1229, %r1170;
-	mov.b32 	%r1230, %r1170;
-	mov.b32 	%r1231, %r1170;
-	mov.b32 	%r1232, %r1170;
-	mov.b32 	%r1233, %r1170;
+	add.s64 	%rd57, %rd22, 4;
+	mov.b32 	%r734, 0f00000000;
+	mov.b32 	%r733, 1;
+	mov.b32 	%r735, %r734;
+	mov.b32 	%r736, %r734;
+	mov.b32 	%r737, %r734;
+	mov.b32 	%r738, %r734;
+	mov.b32 	%r739, %r734;
+	mov.b32 	%r740, %r734;
+	mov.b32 	%r741, %r734;
+	mov.b32 	%r742, %r734;
+	mov.b32 	%r743, %r734;
+	mov.b32 	%r744, %r734;
+	mov.b32 	%r745, %r734;
+	mov.b32 	%r746, %r734;
+	mov.b32 	%r747, %r734;
+	mov.b32 	%r748, %r734;
+	mov.b32 	%r749, %r734;
+	mov.b32 	%r750, %r734;
+	mov.b32 	%r751, %r734;
+	mov.b32 	%r752, %r734;
+	mov.b32 	%r753, %r734;
+	mov.b32 	%r754, %r734;
+	mov.b32 	%r755, %r734;
+	mov.b32 	%r756, %r734;
+	mov.b32 	%r757, %r734;
+	mov.b32 	%r758, %r734;
+	mov.b32 	%r759, %r734;
+	mov.b32 	%r760, %r734;
+	mov.b32 	%r761, %r734;
+	mov.b32 	%r762, %r734;
+	mov.b32 	%r763, %r734;
+	mov.b32 	%r764, %r734;
+	mov.b32 	%r765, %r734;
+	mov.b32 	%r766, %r734;
+	mov.b32 	%r767, %r734;
+	mov.b32 	%r768, %r734;
+	mov.b32 	%r769, %r734;
+	mov.b32 	%r770, %r734;
+	mov.b32 	%r771, %r734;
+	mov.b32 	%r772, %r734;
+	mov.b32 	%r773, %r734;
+	mov.b32 	%r774, %r734;
+	mov.b32 	%r775, %r734;
+	mov.b32 	%r776, %r734;
+	mov.b32 	%r777, %r734;
+	mov.b32 	%r778, %r734;
+	mov.b32 	%r779, %r734;
+	mov.b32 	%r780, %r734;
+	mov.b32 	%r781, %r734;
+	mov.b32 	%r782, %r734;
+	mov.b32 	%r783, %r734;
+	mov.b32 	%r784, %r734;
+	mov.b32 	%r785, %r734;
+	mov.b32 	%r786, %r734;
+	mov.b32 	%r787, %r734;
+	mov.b32 	%r788, %r734;
+	mov.b32 	%r789, %r734;
+	mov.b32 	%r790, %r734;
+	mov.b32 	%r791, %r734;
+	mov.b32 	%r792, %r734;
+	mov.b32 	%r793, %r734;
+	mov.b32 	%r794, %r734;
+	mov.b32 	%r795, %r734;
+	mov.b32 	%r796, %r734;
+	mov.b32 	%r797, %r734;
 $L__BB153_1:                            // =>This Inner Loop Header: Depth=1
-	ld.global.b16 	%rs7, [%rd105+-4];
-	ld.global.b16 	%rs8, [%rd105];
+	ld.global.b16 	%rs7, [%rd57+-4];
+	ld.global.b16 	%rs8, [%rd57];
 	// begin inline asm
 	cvt.f32.f16 %r25,%rs7;
 	// end inline asm
 	// begin inline asm
 	cvt.f32.f16 %r37,%rs8;
 	// end inline asm
-	ld.global.b32 	%r640, [%rd106];
+	ld.global.b32 	%r640, [%rd58];
 	cvt.s8.s32 	%rs281, %r640;
 	cvt.rn.f32.s16 	%r23, %rs281;
 	bfe.s32 	%r641, %r640, 8, 8;
@@ -256762,7 +255635,7 @@ mov.b64 {%r28,%r29}, rs; }
 	// begin inline asm
 	cvt.rn.bf16x2.f32 %r32, %r29, %r28;
 	// end inline asm
-	ld.global.b32 	%r644, [%rd107+-896];
+	ld.global.b32 	%r644, [%rd59+-896];
 	cvt.s8.s32 	%rs285, %r644;
 	cvt.rn.f32.s16 	%r35, %rs285;
 	bfe.s32 	%r645, %r644, 8, 8;
@@ -256796,7 +255669,7 @@ mov.b64 {%r39,%r40}, rs; }
 	// begin inline asm
 	cvt.rn.bf16x2.f32 %r43, %r40, %r39;
 	// end inline asm
-	cvta.global.u64 	%rd23, %rd109;
+	cvta.global.u64 	%rd23, %rd61;
 	// begin inline asm
 	ld.global.v8.b32 {%r44,%r45,%r46,%r47,%r48,%r49,%r50,%r51}, [%rd23];
 	// end inline asm
@@ -256804,83 +255677,83 @@ mov.b64 {%r39,%r40}, rs; }
 	cvt.u16.u32 	%rs9, %r44;
 	mov.b32 	{_, %rs10}, %r44;
 	// begin inline asm
-	fma.rn.f32.bf16 %r52,%rs9,%rs11,%r1233;
-fma.rn.f32.bf16 %r53,%rs10,%rs11,%r1232;
+	fma.rn.f32.bf16 %r52,%rs9,%rs11,%r797;
+fma.rn.f32.bf16 %r53,%rs10,%rs11,%r796;
 	// end inline asm
 	cvt.u16.u32 	%rs12, %r38;
 	// begin inline asm
-	fma.rn.f32.bf16 %r54,%rs9,%rs12,%r1201;
-fma.rn.f32.bf16 %r55,%rs10,%rs12,%r1200;
+	fma.rn.f32.bf16 %r54,%rs9,%rs12,%r765;
+fma.rn.f32.bf16 %r55,%rs10,%rs12,%r764;
 	// end inline asm
 	cvt.u16.u32 	%rs13, %r45;
 	mov.b32 	{_, %rs14}, %r45;
 	// begin inline asm
-	fma.rn.f32.bf16 %r56,%rs13,%rs11,%r1231;
-fma.rn.f32.bf16 %r57,%rs14,%rs11,%r1230;
+	fma.rn.f32.bf16 %r56,%rs13,%rs11,%r795;
+fma.rn.f32.bf16 %r57,%rs14,%rs11,%r794;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r58,%rs13,%rs12,%r1199;
-fma.rn.f32.bf16 %r59,%rs14,%rs12,%r1198;
+	fma.rn.f32.bf16 %r58,%rs13,%rs12,%r763;
+fma.rn.f32.bf16 %r59,%rs14,%rs12,%r762;
 	// end inline asm
 	cvt.u16.u32 	%rs15, %r46;
 	mov.b32 	{_, %rs16}, %r46;
 	// begin inline asm
-	fma.rn.f32.bf16 %r60,%rs15,%rs11,%r1229;
-fma.rn.f32.bf16 %r61,%rs16,%rs11,%r1228;
+	fma.rn.f32.bf16 %r60,%rs15,%rs11,%r793;
+fma.rn.f32.bf16 %r61,%rs16,%rs11,%r792;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r62,%rs15,%rs12,%r1197;
-fma.rn.f32.bf16 %r63,%rs16,%rs12,%r1196;
+	fma.rn.f32.bf16 %r62,%rs15,%rs12,%r761;
+fma.rn.f32.bf16 %r63,%rs16,%rs12,%r760;
 	// end inline asm
 	cvt.u16.u32 	%rs17, %r47;
 	mov.b32 	{_, %rs18}, %r47;
 	// begin inline asm
-	fma.rn.f32.bf16 %r64,%rs17,%rs11,%r1227;
-fma.rn.f32.bf16 %r65,%rs18,%rs11,%r1226;
+	fma.rn.f32.bf16 %r64,%rs17,%rs11,%r791;
+fma.rn.f32.bf16 %r65,%rs18,%rs11,%r790;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r66,%rs17,%rs12,%r1195;
-fma.rn.f32.bf16 %r67,%rs18,%rs12,%r1194;
+	fma.rn.f32.bf16 %r66,%rs17,%rs12,%r759;
+fma.rn.f32.bf16 %r67,%rs18,%rs12,%r758;
 	// end inline asm
 	cvt.u16.u32 	%rs19, %r48;
 	mov.b32 	{_, %rs20}, %r48;
 	// begin inline asm
-	fma.rn.f32.bf16 %r68,%rs19,%rs11,%r1225;
-fma.rn.f32.bf16 %r69,%rs20,%rs11,%r1224;
+	fma.rn.f32.bf16 %r68,%rs19,%rs11,%r789;
+fma.rn.f32.bf16 %r69,%rs20,%rs11,%r788;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r70,%rs19,%rs12,%r1193;
-fma.rn.f32.bf16 %r71,%rs20,%rs12,%r1192;
+	fma.rn.f32.bf16 %r70,%rs19,%rs12,%r757;
+fma.rn.f32.bf16 %r71,%rs20,%rs12,%r756;
 	// end inline asm
 	cvt.u16.u32 	%rs21, %r49;
 	mov.b32 	{_, %rs22}, %r49;
 	// begin inline asm
-	fma.rn.f32.bf16 %r72,%rs21,%rs11,%r1223;
-fma.rn.f32.bf16 %r73,%rs22,%rs11,%r1222;
+	fma.rn.f32.bf16 %r72,%rs21,%rs11,%r787;
+fma.rn.f32.bf16 %r73,%rs22,%rs11,%r786;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r74,%rs21,%rs12,%r1191;
-fma.rn.f32.bf16 %r75,%rs22,%rs12,%r1190;
+	fma.rn.f32.bf16 %r74,%rs21,%rs12,%r755;
+fma.rn.f32.bf16 %r75,%rs22,%rs12,%r754;
 	// end inline asm
 	cvt.u16.u32 	%rs23, %r50;
 	mov.b32 	{_, %rs24}, %r50;
 	// begin inline asm
-	fma.rn.f32.bf16 %r76,%rs23,%rs11,%r1221;
-fma.rn.f32.bf16 %r77,%rs24,%rs11,%r1220;
+	fma.rn.f32.bf16 %r76,%rs23,%rs11,%r785;
+fma.rn.f32.bf16 %r77,%rs24,%rs11,%r784;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r78,%rs23,%rs12,%r1189;
-fma.rn.f32.bf16 %r79,%rs24,%rs12,%r1188;
+	fma.rn.f32.bf16 %r78,%rs23,%rs12,%r753;
+fma.rn.f32.bf16 %r79,%rs24,%rs12,%r752;
 	// end inline asm
 	cvt.u16.u32 	%rs25, %r51;
 	mov.b32 	{_, %rs26}, %r51;
 	// begin inline asm
-	fma.rn.f32.bf16 %r80,%rs25,%rs11,%r1219;
-fma.rn.f32.bf16 %r81,%rs26,%rs11,%r1218;
+	fma.rn.f32.bf16 %r80,%rs25,%rs11,%r783;
+fma.rn.f32.bf16 %r81,%rs26,%rs11,%r782;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r82,%rs25,%rs12,%r1187;
-fma.rn.f32.bf16 %r83,%rs26,%rs12,%r1186;
+	fma.rn.f32.bf16 %r82,%rs25,%rs12,%r751;
+fma.rn.f32.bf16 %r83,%rs26,%rs12,%r750;
 	// end inline asm
 	add.s64 	%rd24, %rd23, 131072;
 	// begin inline asm
@@ -256889,82 +255762,82 @@ fma.rn.f32.bf16 %r83,%rs26,%rs12,%r1186;
 	cvt.u16.u32 	%rs27, %r84;
 	mov.b32 	{_, %rs28}, %r84;
 	// begin inline asm
-	fma.rn.f32.bf16 %r92,%rs27,%rs11,%r1217;
-fma.rn.f32.bf16 %r93,%rs28,%rs11,%r1216;
+	fma.rn.f32.bf16 %r92,%rs27,%rs11,%r781;
+fma.rn.f32.bf16 %r93,%rs28,%rs11,%r780;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r94,%rs27,%rs12,%r1185;
-fma.rn.f32.bf16 %r95,%rs28,%rs12,%r1184;
+	fma.rn.f32.bf16 %r94,%rs27,%rs12,%r749;
+fma.rn.f32.bf16 %r95,%rs28,%rs12,%r748;
 	// end inline asm
 	cvt.u16.u32 	%rs29, %r85;
 	mov.b32 	{_, %rs30}, %r85;
 	// begin inline asm
-	fma.rn.f32.bf16 %r96,%rs29,%rs11,%r1215;
-fma.rn.f32.bf16 %r97,%rs30,%rs11,%r1214;
+	fma.rn.f32.bf16 %r96,%rs29,%rs11,%r779;
+fma.rn.f32.bf16 %r97,%rs30,%rs11,%r778;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r98,%rs29,%rs12,%r1183;
-fma.rn.f32.bf16 %r99,%rs30,%rs12,%r1182;
+	fma.rn.f32.bf16 %r98,%rs29,%rs12,%r747;
+fma.rn.f32.bf16 %r99,%rs30,%rs12,%r746;
 	// end inline asm
 	cvt.u16.u32 	%rs31, %r86;
 	mov.b32 	{_, %rs32}, %r86;
 	// begin inline asm
-	fma.rn.f32.bf16 %r100,%rs31,%rs11,%r1213;
-fma.rn.f32.bf16 %r101,%rs32,%rs11,%r1212;
+	fma.rn.f32.bf16 %r100,%rs31,%rs11,%r777;
+fma.rn.f32.bf16 %r101,%rs32,%rs11,%r776;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r102,%rs31,%rs12,%r1181;
-fma.rn.f32.bf16 %r103,%rs32,%rs12,%r1180;
+	fma.rn.f32.bf16 %r102,%rs31,%rs12,%r745;
+fma.rn.f32.bf16 %r103,%rs32,%rs12,%r744;
 	// end inline asm
 	cvt.u16.u32 	%rs33, %r87;
 	mov.b32 	{_, %rs34}, %r87;
 	// begin inline asm
-	fma.rn.f32.bf16 %r104,%rs33,%rs11,%r1211;
-fma.rn.f32.bf16 %r105,%rs34,%rs11,%r1210;
+	fma.rn.f32.bf16 %r104,%rs33,%rs11,%r775;
+fma.rn.f32.bf16 %r105,%rs34,%rs11,%r774;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r106,%rs33,%rs12,%r1179;
-fma.rn.f32.bf16 %r107,%rs34,%rs12,%r1178;
+	fma.rn.f32.bf16 %r106,%rs33,%rs12,%r743;
+fma.rn.f32.bf16 %r107,%rs34,%rs12,%r742;
 	// end inline asm
 	cvt.u16.u32 	%rs35, %r88;
 	mov.b32 	{_, %rs36}, %r88;
 	// begin inline asm
-	fma.rn.f32.bf16 %r108,%rs35,%rs11,%r1209;
-fma.rn.f32.bf16 %r109,%rs36,%rs11,%r1208;
+	fma.rn.f32.bf16 %r108,%rs35,%rs11,%r773;
+fma.rn.f32.bf16 %r109,%rs36,%rs11,%r772;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r110,%rs35,%rs12,%r1177;
-fma.rn.f32.bf16 %r111,%rs36,%rs12,%r1176;
+	fma.rn.f32.bf16 %r110,%rs35,%rs12,%r741;
+fma.rn.f32.bf16 %r111,%rs36,%rs12,%r740;
 	// end inline asm
 	cvt.u16.u32 	%rs37, %r89;
 	mov.b32 	{_, %rs38}, %r89;
 	// begin inline asm
-	fma.rn.f32.bf16 %r112,%rs37,%rs11,%r1207;
-fma.rn.f32.bf16 %r113,%rs38,%rs11,%r1206;
+	fma.rn.f32.bf16 %r112,%rs37,%rs11,%r771;
+fma.rn.f32.bf16 %r113,%rs38,%rs11,%r770;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r114,%rs37,%rs12,%r1175;
-fma.rn.f32.bf16 %r115,%rs38,%rs12,%r1174;
+	fma.rn.f32.bf16 %r114,%rs37,%rs12,%r739;
+fma.rn.f32.bf16 %r115,%rs38,%rs12,%r738;
 	// end inline asm
 	cvt.u16.u32 	%rs39, %r90;
 	mov.b32 	{_, %rs40}, %r90;
 	// begin inline asm
-	fma.rn.f32.bf16 %r116,%rs39,%rs11,%r1205;
-fma.rn.f32.bf16 %r117,%rs40,%rs11,%r1204;
+	fma.rn.f32.bf16 %r116,%rs39,%rs11,%r769;
+fma.rn.f32.bf16 %r117,%rs40,%rs11,%r768;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r118,%rs39,%rs12,%r1173;
-fma.rn.f32.bf16 %r119,%rs40,%rs12,%r1172;
+	fma.rn.f32.bf16 %r118,%rs39,%rs12,%r737;
+fma.rn.f32.bf16 %r119,%rs40,%rs12,%r736;
 	// end inline asm
 	cvt.u16.u32 	%rs41, %r91;
 	mov.b32 	{_, %rs42}, %r91;
 	// begin inline asm
-	fma.rn.f32.bf16 %r120,%rs41,%rs11,%r1203;
-fma.rn.f32.bf16 %r121,%rs42,%rs11,%r1202;
+	fma.rn.f32.bf16 %r120,%rs41,%rs11,%r767;
+fma.rn.f32.bf16 %r121,%rs42,%rs11,%r766;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r122,%rs41,%rs12,%r1171;
-fma.rn.f32.bf16 %r123,%rs42,%rs12,%r1170;
+	fma.rn.f32.bf16 %r122,%rs41,%rs12,%r735;
+fma.rn.f32.bf16 %r123,%rs42,%rs12,%r734;
 	// end inline asm
 	add.s64 	%rd25, %rd23, 512;
 	// begin inline asm
@@ -257476,7 +256349,7 @@ fma.rn.f32.bf16 %r361,%rs144,%rs113,%r281;
 	fma.rn.f32.bf16 %r362,%rs143,%rs114,%r282;
 fma.rn.f32.bf16 %r363,%rs144,%rs114,%r283;
 	// end inline asm
-	ld.global.b32 	%r648, [%rd107];
+	ld.global.b32 	%r648, [%rd59];
 	cvt.s8.s32 	%rs289, %r648;
 	cvt.rn.f32.s16 	%r366, %rs289;
 	bfe.s32 	%r649, %r648, 8, 8;
@@ -257510,7 +256383,7 @@ mov.b64 {%r369,%r370}, rs; }
 	// begin inline asm
 	cvt.rn.bf16x2.f32 %r373, %r370, %r369;
 	// end inline asm
-	ld.global.b32 	%r652, [%rd108];
+	ld.global.b32 	%r652, [%rd60];
 	cvt.s8.s32 	%rs293, %r652;
 	cvt.rn.f32.s16 	%r376, %rs293;
 	bfe.s32 	%r653, %r652, 8, 8;
@@ -258062,83 +256935,83 @@ fma.rn.f32.bf16 %r623,%rs246,%rs216,%r543;
 	cvt.u16.u32 	%rs247, %r624;
 	mov.b32 	{_, %rs248}, %r624;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1233,%rs247,%rs249,%r552;
-fma.rn.f32.bf16 %r1232,%rs248,%rs249,%r553;
+	fma.rn.f32.bf16 %r797,%rs247,%rs249,%r552;
+fma.rn.f32.bf16 %r796,%rs248,%rs249,%r553;
 	// end inline asm
 	mov.b32 	{_, %rs250}, %r383;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1201,%rs247,%rs250,%r554;
-fma.rn.f32.bf16 %r1200,%rs248,%rs250,%r555;
+	fma.rn.f32.bf16 %r765,%rs247,%rs250,%r554;
+fma.rn.f32.bf16 %r764,%rs248,%rs250,%r555;
 	// end inline asm
 	cvt.u16.u32 	%rs251, %r625;
 	mov.b32 	{_, %rs252}, %r625;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1231,%rs251,%rs249,%r556;
-fma.rn.f32.bf16 %r1230,%rs252,%rs249,%r557;
+	fma.rn.f32.bf16 %r795,%rs251,%rs249,%r556;
+fma.rn.f32.bf16 %r794,%rs252,%rs249,%r557;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1199,%rs251,%rs250,%r558;
-fma.rn.f32.bf16 %r1198,%rs252,%rs250,%r559;
+	fma.rn.f32.bf16 %r763,%rs251,%rs250,%r558;
+fma.rn.f32.bf16 %r762,%rs252,%rs250,%r559;
 	// end inline asm
 	cvt.u16.u32 	%rs253, %r626;
 	mov.b32 	{_, %rs254}, %r626;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1229,%rs253,%rs249,%r560;
-fma.rn.f32.bf16 %r1228,%rs254,%rs249,%r561;
+	fma.rn.f32.bf16 %r793,%rs253,%rs249,%r560;
+fma.rn.f32.bf16 %r792,%rs254,%rs249,%r561;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1197,%rs253,%rs250,%r562;
-fma.rn.f32.bf16 %r1196,%rs254,%rs250,%r563;
+	fma.rn.f32.bf16 %r761,%rs253,%rs250,%r562;
+fma.rn.f32.bf16 %r760,%rs254,%rs250,%r563;
 	// end inline asm
 	cvt.u16.u32 	%rs255, %r627;
 	mov.b32 	{_, %rs256}, %r627;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1227,%rs255,%rs249,%r564;
-fma.rn.f32.bf16 %r1226,%rs256,%rs249,%r565;
+	fma.rn.f32.bf16 %r791,%rs255,%rs249,%r564;
+fma.rn.f32.bf16 %r790,%rs256,%rs249,%r565;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1195,%rs255,%rs250,%r566;
-fma.rn.f32.bf16 %r1194,%rs256,%rs250,%r567;
+	fma.rn.f32.bf16 %r759,%rs255,%rs250,%r566;
+fma.rn.f32.bf16 %r758,%rs256,%rs250,%r567;
 	// end inline asm
 	cvt.u16.u32 	%rs257, %r628;
 	mov.b32 	{_, %rs258}, %r628;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1225,%rs257,%rs249,%r568;
-fma.rn.f32.bf16 %r1224,%rs258,%rs249,%r569;
+	fma.rn.f32.bf16 %r789,%rs257,%rs249,%r568;
+fma.rn.f32.bf16 %r788,%rs258,%rs249,%r569;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1193,%rs257,%rs250,%r570;
-fma.rn.f32.bf16 %r1192,%rs258,%rs250,%r571;
+	fma.rn.f32.bf16 %r757,%rs257,%rs250,%r570;
+fma.rn.f32.bf16 %r756,%rs258,%rs250,%r571;
 	// end inline asm
 	cvt.u16.u32 	%rs259, %r629;
 	mov.b32 	{_, %rs260}, %r629;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1223,%rs259,%rs249,%r572;
-fma.rn.f32.bf16 %r1222,%rs260,%rs249,%r573;
+	fma.rn.f32.bf16 %r787,%rs259,%rs249,%r572;
+fma.rn.f32.bf16 %r786,%rs260,%rs249,%r573;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1191,%rs259,%rs250,%r574;
-fma.rn.f32.bf16 %r1190,%rs260,%rs250,%r575;
+	fma.rn.f32.bf16 %r755,%rs259,%rs250,%r574;
+fma.rn.f32.bf16 %r754,%rs260,%rs250,%r575;
 	// end inline asm
 	cvt.u16.u32 	%rs261, %r630;
 	mov.b32 	{_, %rs262}, %r630;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1221,%rs261,%rs249,%r576;
-fma.rn.f32.bf16 %r1220,%rs262,%rs249,%r577;
+	fma.rn.f32.bf16 %r785,%rs261,%rs249,%r576;
+fma.rn.f32.bf16 %r784,%rs262,%rs249,%r577;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1189,%rs261,%rs250,%r578;
-fma.rn.f32.bf16 %r1188,%rs262,%rs250,%r579;
+	fma.rn.f32.bf16 %r753,%rs261,%rs250,%r578;
+fma.rn.f32.bf16 %r752,%rs262,%rs250,%r579;
 	// end inline asm
 	cvt.u16.u32 	%rs263, %r631;
 	mov.b32 	{_, %rs264}, %r631;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1219,%rs263,%rs249,%r580;
-fma.rn.f32.bf16 %r1218,%rs264,%rs249,%r581;
+	fma.rn.f32.bf16 %r783,%rs263,%rs249,%r580;
+fma.rn.f32.bf16 %r782,%rs264,%rs249,%r581;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1187,%rs263,%rs250,%r582;
-fma.rn.f32.bf16 %r1186,%rs264,%rs250,%r583;
+	fma.rn.f32.bf16 %r751,%rs263,%rs250,%r582;
+fma.rn.f32.bf16 %r750,%rs264,%rs250,%r583;
 	// end inline asm
 	add.s64 	%rd38, %rd23, 134656;
 	// begin inline asm
@@ -258147,1630 +257020,594 @@ fma.rn.f32.bf16 %r1186,%rs264,%rs250,%r583;
 	cvt.u16.u32 	%rs265, %r632;
 	mov.b32 	{_, %rs266}, %r632;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1217,%rs265,%rs249,%r592;
-fma.rn.f32.bf16 %r1216,%rs266,%rs249,%r593;
+	fma.rn.f32.bf16 %r781,%rs265,%rs249,%r592;
+fma.rn.f32.bf16 %r780,%rs266,%rs249,%r593;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1185,%rs265,%rs250,%r594;
-fma.rn.f32.bf16 %r1184,%rs266,%rs250,%r595;
+	fma.rn.f32.bf16 %r749,%rs265,%rs250,%r594;
+fma.rn.f32.bf16 %r748,%rs266,%rs250,%r595;
 	// end inline asm
 	cvt.u16.u32 	%rs267, %r633;
 	mov.b32 	{_, %rs268}, %r633;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1215,%rs267,%rs249,%r596;
-fma.rn.f32.bf16 %r1214,%rs268,%rs249,%r597;
+	fma.rn.f32.bf16 %r779,%rs267,%rs249,%r596;
+fma.rn.f32.bf16 %r778,%rs268,%rs249,%r597;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1183,%rs267,%rs250,%r598;
-fma.rn.f32.bf16 %r1182,%rs268,%rs250,%r599;
+	fma.rn.f32.bf16 %r747,%rs267,%rs250,%r598;
+fma.rn.f32.bf16 %r746,%rs268,%rs250,%r599;
 	// end inline asm
 	cvt.u16.u32 	%rs269, %r634;
 	mov.b32 	{_, %rs270}, %r634;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1213,%rs269,%rs249,%r600;
-fma.rn.f32.bf16 %r1212,%rs270,%rs249,%r601;
+	fma.rn.f32.bf16 %r777,%rs269,%rs249,%r600;
+fma.rn.f32.bf16 %r776,%rs270,%rs249,%r601;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1181,%rs269,%rs250,%r602;
-fma.rn.f32.bf16 %r1180,%rs270,%rs250,%r603;
+	fma.rn.f32.bf16 %r745,%rs269,%rs250,%r602;
+fma.rn.f32.bf16 %r744,%rs270,%rs250,%r603;
 	// end inline asm
 	cvt.u16.u32 	%rs271, %r635;
 	mov.b32 	{_, %rs272}, %r635;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1211,%rs271,%rs249,%r604;
-fma.rn.f32.bf16 %r1210,%rs272,%rs249,%r605;
+	fma.rn.f32.bf16 %r775,%rs271,%rs249,%r604;
+fma.rn.f32.bf16 %r774,%rs272,%rs249,%r605;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1179,%rs271,%rs250,%r606;
-fma.rn.f32.bf16 %r1178,%rs272,%rs250,%r607;
+	fma.rn.f32.bf16 %r743,%rs271,%rs250,%r606;
+fma.rn.f32.bf16 %r742,%rs272,%rs250,%r607;
 	// end inline asm
 	cvt.u16.u32 	%rs273, %r636;
 	mov.b32 	{_, %rs274}, %r636;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1209,%rs273,%rs249,%r608;
-fma.rn.f32.bf16 %r1208,%rs274,%rs249,%r609;
+	fma.rn.f32.bf16 %r773,%rs273,%rs249,%r608;
+fma.rn.f32.bf16 %r772,%rs274,%rs249,%r609;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1177,%rs273,%rs250,%r610;
-fma.rn.f32.bf16 %r1176,%rs274,%rs250,%r611;
+	fma.rn.f32.bf16 %r741,%rs273,%rs250,%r610;
+fma.rn.f32.bf16 %r740,%rs274,%rs250,%r611;
 	// end inline asm
 	cvt.u16.u32 	%rs275, %r637;
 	mov.b32 	{_, %rs276}, %r637;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1207,%rs275,%rs249,%r612;
-fma.rn.f32.bf16 %r1206,%rs276,%rs249,%r613;
+	fma.rn.f32.bf16 %r771,%rs275,%rs249,%r612;
+fma.rn.f32.bf16 %r770,%rs276,%rs249,%r613;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1175,%rs275,%rs250,%r614;
-fma.rn.f32.bf16 %r1174,%rs276,%rs250,%r615;
+	fma.rn.f32.bf16 %r739,%rs275,%rs250,%r614;
+fma.rn.f32.bf16 %r738,%rs276,%rs250,%r615;
 	// end inline asm
 	cvt.u16.u32 	%rs277, %r638;
 	mov.b32 	{_, %rs278}, %r638;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1205,%rs277,%rs249,%r616;
-fma.rn.f32.bf16 %r1204,%rs278,%rs249,%r617;
+	fma.rn.f32.bf16 %r769,%rs277,%rs249,%r616;
+fma.rn.f32.bf16 %r768,%rs278,%rs249,%r617;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1173,%rs277,%rs250,%r618;
-fma.rn.f32.bf16 %r1172,%rs278,%rs250,%r619;
+	fma.rn.f32.bf16 %r737,%rs277,%rs250,%r618;
+fma.rn.f32.bf16 %r736,%rs278,%rs250,%r619;
 	// end inline asm
 	cvt.u16.u32 	%rs279, %r639;
 	mov.b32 	{_, %rs280}, %r639;
 	// begin inline asm
-	fma.rn.f32.bf16 %r1203,%rs279,%rs249,%r620;
-fma.rn.f32.bf16 %r1202,%rs280,%rs249,%r621;
+	fma.rn.f32.bf16 %r767,%rs279,%rs249,%r620;
+fma.rn.f32.bf16 %r766,%rs280,%rs249,%r621;
 	// end inline asm
 	// begin inline asm
-	fma.rn.f32.bf16 %r1171,%rs279,%rs250,%r622;
-fma.rn.f32.bf16 %r1170,%rs280,%rs250,%r623;
+	fma.rn.f32.bf16 %r735,%rs279,%rs250,%r622;
+fma.rn.f32.bf16 %r734,%rs280,%rs250,%r623;
 	// end inline asm
-	add.s32 	%r2, %r1169, 1;
-	add.s64 	%rd109, %rd109, 4096;
-	add.s64 	%rd108, %rd108, 2048;
-	add.s64 	%rd107, %rd107, 2048;
-	add.s64 	%rd106, %rd106, 2048;
-	add.s64 	%rd105, %rd105, 32;
-	setp.lt.u32 	%p1, %r1169, 32;
-	mov.b32 	%r1169, %r2;
+	add.s32 	%r3, %r733, 1;
+	add.s64 	%rd61, %rd61, 4096;
+	add.s64 	%rd60, %rd60, 2048;
+	add.s64 	%rd59, %rd59, 2048;
+	add.s64 	%rd58, %rd58, 2048;
+	add.s64 	%rd57, %rd57, 32;
+	setp.lt.u32 	%p1, %r733, 32;
+	mov.b32 	%r733, %r3;
 	@%p1 bra 	$L__BB153_1;
 // %bb.2:
 	// begin inline asm
-	shfl.sync.bfly.b32 %r656, %r1233, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r793,%r797,hi; selp.b32 send,%r797,%r793,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r657,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r658, %r1233, %r656;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r657, %r658, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r792,%r796,hi; selp.b32 send,%r796,%r792,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r659,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r660, %r658, %r657;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r659, %r660, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r791,%r795,hi; selp.b32 send,%r795,%r791,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r658,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r662, %r660, %r659;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r661, %r662, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r790,%r794,hi; selp.b32 send,%r794,%r790,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r660,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r663, %r662, %r661;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs297, %r663;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r658,%r657,hi; selp.b32 send,%r657,%r658,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r661,stay,recv; }
 	// end inline asm
-	mul.wide.u32 	%rd103, %r1, 2;
-	add.s64 	%rd104, %rd1, %rd103;
-	cvta.global.u64 	%rd39, %rd104;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r660,%r659,hi; selp.b32 send,%r659,%r660,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r662,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r662,%r661,hi; selp.b32 send,%r661,%r662,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r664,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r663, %r664, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r665, %r664, %r663;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs297, %r665;
+	// end inline asm
+	shl.b32 	%r730, %r1, 10;
+	and.b32 	%r731, %r730, 14336;
+	add.s32 	%r732, %r2, %r731;
+	and.b32 	%r666, %r1, 1;
+	mul.wide.u32 	%rd47, %r732, 2;
+	add.s64 	%rd48, %rd1, %rd47;
+	cvta.global.u64 	%rd39, %rd48;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r666,0;
 @write st.global.b16 [%rd39],%rs297; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r665, %r1232, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r785,%r789,hi; selp.b32 send,%r789,%r785,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r667,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r667, %r1232, %r665;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r666, %r667, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r784,%r788,hi; selp.b32 send,%r788,%r784,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r669,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r669, %r667, %r666;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r668, %r669, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r783,%r787,hi; selp.b32 send,%r787,%r783,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r668,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r671, %r669, %r668;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r670, %r671, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r782,%r786,hi; selp.b32 send,%r786,%r782,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r670,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r672, %r671, %r670;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs298, %r672;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r668,%r667,hi; selp.b32 send,%r667,%r668,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r671,stay,recv; }
 	// end inline asm
-	add.s64 	%rd40, %rd39, 4096;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r670,%r669,hi; selp.b32 send,%r669,%r670,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r672,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r672,%r671,hi; selp.b32 send,%r671,%r672,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r674,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r673, %r674, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r675, %r674, %r673;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs298, %r675;
+	// end inline asm
+	cvt.u64.u32 	%rd49, %r2;
+	cvt.u64.u32 	%rd50, %r731;
+	add.s64 	%rd51, %rd50, %rd49;
+	shl.b64 	%rd52, %rd51, 1;
+	add.s64 	%rd53, %rd1, %rd52;
+	add.s64 	%rd54, %rd53, 32768;
+	cvta.global.u64 	%rd40, %rd54;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r666,0;
 @write st.global.b16 [%rd40],%rs298; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r673, %r1231, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r777,%r781,hi; selp.b32 send,%r781,%r777,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r676,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r675, %r1231, %r673;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r674, %r675, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r776,%r780,hi; selp.b32 send,%r780,%r776,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r678,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r677, %r675, %r674;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r676, %r677, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r775,%r779,hi; selp.b32 send,%r779,%r775,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r677,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r679, %r677, %r676;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r678, %r679, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r774,%r778,hi; selp.b32 send,%r778,%r774,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r679,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r680, %r679, %r678;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs299, %r680;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r677,%r676,hi; selp.b32 send,%r676,%r677,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r680,stay,recv; }
 	// end inline asm
-	add.s64 	%rd41, %rd39, 8192;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r679,%r678,hi; selp.b32 send,%r678,%r679,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r681,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r681,%r680,hi; selp.b32 send,%r680,%r681,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r683,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r682, %r683, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r684, %r683, %r682;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs299, %r684;
+	// end inline asm
+	add.s64 	%rd55, %rd53, 65536;
+	cvta.global.u64 	%rd41, %rd55;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r666,0;
 @write st.global.b16 [%rd41],%rs299; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r681, %r1230, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r769,%r773,hi; selp.b32 send,%r773,%r769,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r685,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r683, %r1230, %r681;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r682, %r683, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r768,%r772,hi; selp.b32 send,%r772,%r768,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r687,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r685, %r683, %r682;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r684, %r685, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r767,%r771,hi; selp.b32 send,%r771,%r767,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r686,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r687, %r685, %r684;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r686, %r687, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r766,%r770,hi; selp.b32 send,%r770,%r766,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r688,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r688, %r687, %r686;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs300, %r688;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r686,%r685,hi; selp.b32 send,%r685,%r686,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r689,stay,recv; }
 	// end inline asm
-	add.s64 	%rd42, %rd39, 12288;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r688,%r687,hi; selp.b32 send,%r687,%r688,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r690,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r690,%r689,hi; selp.b32 send,%r689,%r690,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r692,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r691, %r692, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r693, %r692, %r691;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs300, %r693;
+	// end inline asm
+	add.s64 	%rd56, %rd53, 98304;
+	cvta.global.u64 	%rd42, %rd56;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r666,0;
 @write st.global.b16 [%rd42],%rs300; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r689, %r1229, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r761,%r765,hi; selp.b32 send,%r765,%r761,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r694,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r691, %r1229, %r689;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r690, %r691, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r760,%r764,hi; selp.b32 send,%r764,%r760,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r696,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r693, %r691, %r690;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r692, %r693, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r759,%r763,hi; selp.b32 send,%r763,%r759,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r695,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r695, %r693, %r692;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r694, %r695, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r758,%r762,hi; selp.b32 send,%r762,%r758,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r697,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r696, %r695, %r694;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs301, %r696;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r695,%r694,hi; selp.b32 send,%r694,%r695,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r698,stay,recv; }
 	// end inline asm
-	add.s64 	%rd43, %rd39, 16384;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r697,%r696,hi; selp.b32 send,%r696,%r697,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r699,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r699,%r698,hi; selp.b32 send,%r698,%r699,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r701,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r700, %r701, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r702, %r701, %r700;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs301, %r702;
+	// end inline asm
+	add.s64 	%rd43, %rd39, 4;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r666,0;
 @write st.global.b16 [%rd43],%rs301; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r697, %r1228, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r753,%r757,hi; selp.b32 send,%r757,%r753,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r703,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r699, %r1228, %r697;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r698, %r699, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r752,%r756,hi; selp.b32 send,%r756,%r752,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r705,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r701, %r699, %r698;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r700, %r701, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r751,%r755,hi; selp.b32 send,%r755,%r751,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r704,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r703, %r701, %r700;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r702, %r703, 1, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r750,%r754,hi; selp.b32 send,%r754,%r750,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r706,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r704, %r703, %r702;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs302, %r704;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r704,%r703,hi; selp.b32 send,%r703,%r704,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r707,stay,recv; }
 	// end inline asm
-	add.s64 	%rd44, %rd39, 20480;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r706,%r705,hi; selp.b32 send,%r705,%r706,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r708,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r708,%r707,hi; selp.b32 send,%r707,%r708,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r710,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r709, %r710, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r711, %r710, %r709;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs302, %r711;
+	// end inline asm
+	add.s64 	%rd44, %rd40, 4;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r666,0;
 @write st.global.b16 [%rd44],%rs302; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r705, %r1227, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r707, %r1227, %r705;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r706, %r707, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r709, %r707, %r706;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r708, %r709, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r711, %r709, %r708;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r710, %r711, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r712, %r711, %r710;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs303, %r712;
-	// end inline asm
-	add.s64 	%rd45, %rd39, 24576;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd45],%rs303; }
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r745,%r749,hi; selp.b32 send,%r749,%r745,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r712,stay,recv; }
 	// end inline asm
 	// begin inline asm
-	shfl.sync.bfly.b32 %r713, %r1226, 8, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r744,%r748,hi; selp.b32 send,%r748,%r744,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r714,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r715, %r1226, %r713;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r714, %r715, 4, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r743,%r747,hi; selp.b32 send,%r747,%r743,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r713,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r717, %r715, %r714;
 	// begin inline asm
-	shfl.sync.bfly.b32 %r716, %r717, 2, 31, 0xffffffff;
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r742,%r746,hi; selp.b32 send,%r746,%r742,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r715,stay,recv; }
 	// end inline asm
-	add.rn.f32 	%r719, %r717, %r716;
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r713,%r712,hi; selp.b32 send,%r712,%r713,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r716,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r715,%r714,hi; selp.b32 send,%r714,%r715,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r717,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r717,%r716,hi; selp.b32 send,%r716,%r717,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r719,stay,recv; }
+	// end inline asm
 	// begin inline asm
 	shfl.sync.bfly.b32 %r718, %r719, 1, 31, 0xffffffff;
 	// end inline asm
 	add.rn.f32 	%r720, %r719, %r718;
 	// begin inline asm
-	cvt.rn.bf16.f32 %rs304, %r720;
+	cvt.rn.bf16.f32 %rs303, %r720;
 	// end inline asm
-	add.s64 	%rd46, %rd39, 28672;
+	add.s64 	%rd45, %rd41, 4;
 	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
+	{ .reg .pred write; setp.eq.u32 write,%r666,0;
+@write st.global.b16 [%rd45],%rs303; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r737,%r741,hi; selp.b32 send,%r741,%r737,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r721,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r736,%r740,hi; selp.b32 send,%r740,%r736,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r723,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r735,%r739,hi; selp.b32 send,%r739,%r735,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r722,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,8; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r734,%r738,hi; selp.b32 send,%r738,%r734,hi;
+shfl.sync.bfly.b32 recv,send,8,31,0xffffffff;
+add.rn.f32 %r724,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r722,%r721,hi; selp.b32 send,%r721,%r722,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r725,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,4; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r724,%r723,hi; selp.b32 send,%r723,%r724,hi;
+shfl.sync.bfly.b32 recv,send,4,31,0xffffffff;
+add.rn.f32 %r726,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	{ .reg .pred hi; .reg .b32 bits,stay,send,recv;
+and.b32 bits,%r656,2; setp.ne.u32 hi,bits,0;
+selp.b32 stay,%r726,%r725,hi; selp.b32 send,%r725,%r726,hi;
+shfl.sync.bfly.b32 recv,send,2,31,0xffffffff;
+add.rn.f32 %r728,stay,recv; }
+	// end inline asm
+	// begin inline asm
+	shfl.sync.bfly.b32 %r727, %r728, 1, 31, 0xffffffff;
+	// end inline asm
+	add.rn.f32 	%r729, %r728, %r727;
+	// begin inline asm
+	cvt.rn.bf16.f32 %rs304, %r729;
+	// end inline asm
+	add.s64 	%rd46, %rd42, 4;
+	// begin inline asm
+	{ .reg .pred write; setp.eq.u32 write,%r666,0;
 @write st.global.b16 [%rd46],%rs304; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r721, %r1225, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r723, %r1225, %r721;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r722, %r723, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r725, %r723, %r722;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r724, %r725, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r727, %r725, %r724;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r726, %r727, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r728, %r727, %r726;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs305, %r728;
-	// end inline asm
-	add.s64 	%rd47, %rd39, 32768;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd47],%rs305; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r729, %r1224, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r731, %r1224, %r729;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r730, %r731, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r733, %r731, %r730;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r732, %r733, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r735, %r733, %r732;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r734, %r735, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r736, %r735, %r734;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs306, %r736;
-	// end inline asm
-	add.s64 	%rd48, %rd39, 36864;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd48],%rs306; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r737, %r1223, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r739, %r1223, %r737;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r738, %r739, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r741, %r739, %r738;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r740, %r741, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r743, %r741, %r740;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r742, %r743, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r744, %r743, %r742;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs307, %r744;
-	// end inline asm
-	add.s64 	%rd49, %rd39, 40960;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd49],%rs307; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r745, %r1222, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r747, %r1222, %r745;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r746, %r747, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r749, %r747, %r746;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r748, %r749, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r751, %r749, %r748;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r750, %r751, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r752, %r751, %r750;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs308, %r752;
-	// end inline asm
-	add.s64 	%rd50, %rd39, 45056;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd50],%rs308; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r753, %r1221, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r755, %r1221, %r753;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r754, %r755, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r757, %r755, %r754;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r756, %r757, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r759, %r757, %r756;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r758, %r759, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r760, %r759, %r758;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs309, %r760;
-	// end inline asm
-	add.s64 	%rd51, %rd39, 49152;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd51],%rs309; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r761, %r1220, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r763, %r1220, %r761;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r762, %r763, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r765, %r763, %r762;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r764, %r765, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r767, %r765, %r764;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r766, %r767, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r768, %r767, %r766;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs310, %r768;
-	// end inline asm
-	add.s64 	%rd52, %rd39, 53248;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd52],%rs310; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r769, %r1219, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r771, %r1219, %r769;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r770, %r771, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r773, %r771, %r770;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r772, %r773, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r775, %r773, %r772;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r774, %r775, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r776, %r775, %r774;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs311, %r776;
-	// end inline asm
-	add.s64 	%rd53, %rd39, 57344;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd53],%rs311; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r777, %r1218, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r779, %r1218, %r777;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r778, %r779, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r781, %r779, %r778;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r780, %r781, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r783, %r781, %r780;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r782, %r783, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r784, %r783, %r782;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs312, %r784;
-	// end inline asm
-	add.s64 	%rd54, %rd39, 61440;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd54],%rs312; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r785, %r1217, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r787, %r1217, %r785;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r786, %r787, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r789, %r787, %r786;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r788, %r789, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r791, %r789, %r788;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r790, %r791, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r792, %r791, %r790;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs313, %r792;
-	// end inline asm
-	add.s64 	%rd55, %rd39, 65536;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd55],%rs313; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r793, %r1216, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r795, %r1216, %r793;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r794, %r795, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r797, %r795, %r794;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r796, %r797, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r799, %r797, %r796;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r798, %r799, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r800, %r799, %r798;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs314, %r800;
-	// end inline asm
-	add.s64 	%rd56, %rd39, 69632;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd56],%rs314; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r801, %r1215, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r803, %r1215, %r801;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r802, %r803, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r805, %r803, %r802;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r804, %r805, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r807, %r805, %r804;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r806, %r807, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r808, %r807, %r806;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs315, %r808;
-	// end inline asm
-	add.s64 	%rd57, %rd39, 73728;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd57],%rs315; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r809, %r1214, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r811, %r1214, %r809;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r810, %r811, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r813, %r811, %r810;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r812, %r813, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r815, %r813, %r812;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r814, %r815, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r816, %r815, %r814;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs316, %r816;
-	// end inline asm
-	add.s64 	%rd58, %rd39, 77824;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd58],%rs316; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r817, %r1213, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r819, %r1213, %r817;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r818, %r819, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r821, %r819, %r818;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r820, %r821, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r823, %r821, %r820;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r822, %r823, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r824, %r823, %r822;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs317, %r824;
-	// end inline asm
-	add.s64 	%rd59, %rd39, 81920;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd59],%rs317; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r825, %r1212, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r827, %r1212, %r825;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r826, %r827, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r829, %r827, %r826;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r828, %r829, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r831, %r829, %r828;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r830, %r831, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r832, %r831, %r830;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs318, %r832;
-	// end inline asm
-	add.s64 	%rd60, %rd39, 86016;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd60],%rs318; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r833, %r1211, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r835, %r1211, %r833;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r834, %r835, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r837, %r835, %r834;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r836, %r837, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r839, %r837, %r836;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r838, %r839, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r840, %r839, %r838;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs319, %r840;
-	// end inline asm
-	add.s64 	%rd61, %rd39, 90112;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd61],%rs319; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r841, %r1210, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r843, %r1210, %r841;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r842, %r843, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r845, %r843, %r842;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r844, %r845, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r847, %r845, %r844;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r846, %r847, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r848, %r847, %r846;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs320, %r848;
-	// end inline asm
-	add.s64 	%rd62, %rd39, 94208;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd62],%rs320; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r849, %r1209, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r851, %r1209, %r849;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r850, %r851, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r853, %r851, %r850;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r852, %r853, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r855, %r853, %r852;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r854, %r855, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r856, %r855, %r854;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs321, %r856;
-	// end inline asm
-	add.s64 	%rd63, %rd39, 98304;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd63],%rs321; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r857, %r1208, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r859, %r1208, %r857;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r858, %r859, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r861, %r859, %r858;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r860, %r861, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r863, %r861, %r860;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r862, %r863, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r864, %r863, %r862;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs322, %r864;
-	// end inline asm
-	add.s64 	%rd64, %rd39, 102400;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd64],%rs322; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r865, %r1207, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r867, %r1207, %r865;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r866, %r867, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r869, %r867, %r866;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r868, %r869, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r871, %r869, %r868;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r870, %r871, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r872, %r871, %r870;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs323, %r872;
-	// end inline asm
-	add.s64 	%rd65, %rd39, 106496;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd65],%rs323; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r873, %r1206, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r875, %r1206, %r873;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r874, %r875, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r877, %r875, %r874;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r876, %r877, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r879, %r877, %r876;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r878, %r879, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r880, %r879, %r878;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs324, %r880;
-	// end inline asm
-	add.s64 	%rd66, %rd39, 110592;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd66],%rs324; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r881, %r1205, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r883, %r1205, %r881;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r882, %r883, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r885, %r883, %r882;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r884, %r885, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r887, %r885, %r884;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r886, %r887, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r888, %r887, %r886;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs325, %r888;
-	// end inline asm
-	add.s64 	%rd67, %rd39, 114688;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd67],%rs325; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r889, %r1204, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r891, %r1204, %r889;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r890, %r891, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r893, %r891, %r890;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r892, %r893, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r895, %r893, %r892;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r894, %r895, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r896, %r895, %r894;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs326, %r896;
-	// end inline asm
-	add.s64 	%rd68, %rd39, 118784;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd68],%rs326; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r897, %r1203, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r899, %r1203, %r897;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r898, %r899, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r901, %r899, %r898;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r900, %r901, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r903, %r901, %r900;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r902, %r903, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r904, %r903, %r902;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs327, %r904;
-	// end inline asm
-	add.s64 	%rd69, %rd39, 122880;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd69],%rs327; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r905, %r1202, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r907, %r1202, %r905;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r906, %r907, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r909, %r907, %r906;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r908, %r909, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r911, %r909, %r908;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r910, %r911, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r912, %r911, %r910;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs328, %r912;
-	// end inline asm
-	add.s64 	%rd70, %rd39, 126976;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd70],%rs328; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r913, %r1201, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r915, %r1201, %r913;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r914, %r915, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r917, %r915, %r914;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r916, %r917, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r919, %r917, %r916;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r918, %r919, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r920, %r919, %r918;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs329, %r920;
-	// end inline asm
-	add.s64 	%rd71, %rd39, 4;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd71],%rs329; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r921, %r1200, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r923, %r1200, %r921;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r922, %r923, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r925, %r923, %r922;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r924, %r925, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r927, %r925, %r924;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r926, %r927, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r928, %r927, %r926;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs330, %r928;
-	// end inline asm
-	add.s64 	%rd72, %rd39, 4100;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd72],%rs330; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r929, %r1199, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r931, %r1199, %r929;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r930, %r931, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r933, %r931, %r930;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r932, %r933, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r935, %r933, %r932;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r934, %r935, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r936, %r935, %r934;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs331, %r936;
-	// end inline asm
-	add.s64 	%rd73, %rd39, 8196;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd73],%rs331; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r937, %r1198, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r939, %r1198, %r937;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r938, %r939, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r941, %r939, %r938;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r940, %r941, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r943, %r941, %r940;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r942, %r943, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r944, %r943, %r942;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs332, %r944;
-	// end inline asm
-	add.s64 	%rd74, %rd39, 12292;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd74],%rs332; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r945, %r1197, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r947, %r1197, %r945;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r946, %r947, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r949, %r947, %r946;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r948, %r949, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r951, %r949, %r948;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r950, %r951, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r952, %r951, %r950;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs333, %r952;
-	// end inline asm
-	add.s64 	%rd75, %rd39, 16388;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd75],%rs333; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r953, %r1196, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r955, %r1196, %r953;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r954, %r955, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r957, %r955, %r954;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r956, %r957, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r959, %r957, %r956;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r958, %r959, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r960, %r959, %r958;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs334, %r960;
-	// end inline asm
-	add.s64 	%rd76, %rd39, 20484;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd76],%rs334; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r961, %r1195, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r963, %r1195, %r961;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r962, %r963, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r965, %r963, %r962;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r964, %r965, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r967, %r965, %r964;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r966, %r967, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r968, %r967, %r966;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs335, %r968;
-	// end inline asm
-	add.s64 	%rd77, %rd39, 24580;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd77],%rs335; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r969, %r1194, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r971, %r1194, %r969;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r970, %r971, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r973, %r971, %r970;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r972, %r973, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r975, %r973, %r972;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r974, %r975, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r976, %r975, %r974;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs336, %r976;
-	// end inline asm
-	add.s64 	%rd78, %rd39, 28676;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd78],%rs336; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r977, %r1193, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r979, %r1193, %r977;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r978, %r979, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r981, %r979, %r978;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r980, %r981, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r983, %r981, %r980;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r982, %r983, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r984, %r983, %r982;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs337, %r984;
-	// end inline asm
-	add.s64 	%rd79, %rd39, 32772;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd79],%rs337; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r985, %r1192, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r987, %r1192, %r985;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r986, %r987, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r989, %r987, %r986;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r988, %r989, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r991, %r989, %r988;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r990, %r991, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r992, %r991, %r990;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs338, %r992;
-	// end inline asm
-	add.s64 	%rd80, %rd39, 36868;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd80],%rs338; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r993, %r1191, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r995, %r1191, %r993;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r994, %r995, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r997, %r995, %r994;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r996, %r997, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r999, %r997, %r996;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r998, %r999, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1000, %r999, %r998;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs339, %r1000;
-	// end inline asm
-	add.s64 	%rd81, %rd39, 40964;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd81],%rs339; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1001, %r1190, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1003, %r1190, %r1001;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1002, %r1003, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1005, %r1003, %r1002;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1004, %r1005, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1007, %r1005, %r1004;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1006, %r1007, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1008, %r1007, %r1006;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs340, %r1008;
-	// end inline asm
-	add.s64 	%rd82, %rd39, 45060;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd82],%rs340; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1009, %r1189, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1011, %r1189, %r1009;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1010, %r1011, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1013, %r1011, %r1010;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1012, %r1013, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1015, %r1013, %r1012;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1014, %r1015, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1016, %r1015, %r1014;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs341, %r1016;
-	// end inline asm
-	add.s64 	%rd83, %rd39, 49156;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd83],%rs341; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1017, %r1188, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1019, %r1188, %r1017;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1018, %r1019, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1021, %r1019, %r1018;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1020, %r1021, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1023, %r1021, %r1020;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1022, %r1023, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1024, %r1023, %r1022;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs342, %r1024;
-	// end inline asm
-	add.s64 	%rd84, %rd39, 53252;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd84],%rs342; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1025, %r1187, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1027, %r1187, %r1025;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1026, %r1027, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1029, %r1027, %r1026;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1028, %r1029, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1031, %r1029, %r1028;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1030, %r1031, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1032, %r1031, %r1030;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs343, %r1032;
-	// end inline asm
-	add.s64 	%rd85, %rd39, 57348;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd85],%rs343; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1033, %r1186, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1035, %r1186, %r1033;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1034, %r1035, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1037, %r1035, %r1034;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1036, %r1037, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1039, %r1037, %r1036;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1038, %r1039, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1040, %r1039, %r1038;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs344, %r1040;
-	// end inline asm
-	add.s64 	%rd86, %rd39, 61444;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd86],%rs344; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1041, %r1185, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1043, %r1185, %r1041;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1042, %r1043, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1045, %r1043, %r1042;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1044, %r1045, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1047, %r1045, %r1044;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1046, %r1047, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1048, %r1047, %r1046;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs345, %r1048;
-	// end inline asm
-	add.s64 	%rd87, %rd39, 65540;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd87],%rs345; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1049, %r1184, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1051, %r1184, %r1049;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1050, %r1051, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1053, %r1051, %r1050;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1052, %r1053, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1055, %r1053, %r1052;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1054, %r1055, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1056, %r1055, %r1054;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs346, %r1056;
-	// end inline asm
-	add.s64 	%rd88, %rd39, 69636;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd88],%rs346; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1057, %r1183, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1059, %r1183, %r1057;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1058, %r1059, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1061, %r1059, %r1058;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1060, %r1061, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1063, %r1061, %r1060;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1062, %r1063, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1064, %r1063, %r1062;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs347, %r1064;
-	// end inline asm
-	add.s64 	%rd89, %rd39, 73732;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd89],%rs347; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1065, %r1182, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1067, %r1182, %r1065;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1066, %r1067, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1069, %r1067, %r1066;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1068, %r1069, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1071, %r1069, %r1068;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1070, %r1071, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1072, %r1071, %r1070;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs348, %r1072;
-	// end inline asm
-	add.s64 	%rd90, %rd39, 77828;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd90],%rs348; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1073, %r1181, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1075, %r1181, %r1073;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1074, %r1075, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1077, %r1075, %r1074;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1076, %r1077, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1079, %r1077, %r1076;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1078, %r1079, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1080, %r1079, %r1078;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs349, %r1080;
-	// end inline asm
-	add.s64 	%rd91, %rd39, 81924;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd91],%rs349; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1081, %r1180, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1083, %r1180, %r1081;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1082, %r1083, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1085, %r1083, %r1082;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1084, %r1085, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1087, %r1085, %r1084;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1086, %r1087, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1088, %r1087, %r1086;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs350, %r1088;
-	// end inline asm
-	add.s64 	%rd92, %rd39, 86020;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd92],%rs350; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1089, %r1179, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1091, %r1179, %r1089;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1090, %r1091, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1093, %r1091, %r1090;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1092, %r1093, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1095, %r1093, %r1092;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1094, %r1095, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1096, %r1095, %r1094;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs351, %r1096;
-	// end inline asm
-	add.s64 	%rd93, %rd39, 90116;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd93],%rs351; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1097, %r1178, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1099, %r1178, %r1097;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1098, %r1099, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1101, %r1099, %r1098;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1100, %r1101, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1103, %r1101, %r1100;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1102, %r1103, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1104, %r1103, %r1102;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs352, %r1104;
-	// end inline asm
-	add.s64 	%rd94, %rd39, 94212;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd94],%rs352; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1105, %r1177, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1107, %r1177, %r1105;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1106, %r1107, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1109, %r1107, %r1106;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1108, %r1109, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1111, %r1109, %r1108;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1110, %r1111, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1112, %r1111, %r1110;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs353, %r1112;
-	// end inline asm
-	add.s64 	%rd95, %rd39, 98308;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd95],%rs353; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1113, %r1176, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1115, %r1176, %r1113;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1114, %r1115, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1117, %r1115, %r1114;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1116, %r1117, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1119, %r1117, %r1116;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1118, %r1119, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1120, %r1119, %r1118;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs354, %r1120;
-	// end inline asm
-	add.s64 	%rd96, %rd39, 102404;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd96],%rs354; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1121, %r1175, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1123, %r1175, %r1121;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1122, %r1123, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1125, %r1123, %r1122;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1124, %r1125, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1127, %r1125, %r1124;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1126, %r1127, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1128, %r1127, %r1126;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs355, %r1128;
-	// end inline asm
-	add.s64 	%rd97, %rd39, 106500;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd97],%rs355; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1129, %r1174, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1131, %r1174, %r1129;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1130, %r1131, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1133, %r1131, %r1130;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1132, %r1133, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1135, %r1133, %r1132;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1134, %r1135, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1136, %r1135, %r1134;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs356, %r1136;
-	// end inline asm
-	add.s64 	%rd98, %rd39, 110596;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd98],%rs356; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1137, %r1173, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1139, %r1173, %r1137;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1138, %r1139, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1141, %r1139, %r1138;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1140, %r1141, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1143, %r1141, %r1140;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1142, %r1143, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1144, %r1143, %r1142;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs357, %r1144;
-	// end inline asm
-	add.s64 	%rd99, %rd39, 114692;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd99],%rs357; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1145, %r1172, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1147, %r1172, %r1145;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1146, %r1147, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1149, %r1147, %r1146;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1148, %r1149, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1151, %r1149, %r1148;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1150, %r1151, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1152, %r1151, %r1150;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs358, %r1152;
-	// end inline asm
-	add.s64 	%rd100, %rd39, 118788;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd100],%rs358; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1153, %r1171, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1155, %r1171, %r1153;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1154, %r1155, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1157, %r1155, %r1154;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1156, %r1157, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1159, %r1157, %r1156;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1158, %r1159, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1160, %r1159, %r1158;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs359, %r1160;
-	// end inline asm
-	add.s64 	%rd101, %rd39, 122884;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd101],%rs359; }
-	// end inline asm
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1161, %r1170, 8, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1163, %r1170, %r1161;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1162, %r1163, 4, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1165, %r1163, %r1162;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1164, %r1165, 2, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1167, %r1165, %r1164;
-	// begin inline asm
-	shfl.sync.bfly.b32 %r1166, %r1167, 1, 31, 0xffffffff;
-	// end inline asm
-	add.rn.f32 	%r1168, %r1167, %r1166;
-	// begin inline asm
-	cvt.rn.bf16.f32 %rs360, %r1168;
-	// end inline asm
-	add.s64 	%rd102, %rd39, 126980;
-	// begin inline asm
-	{ .reg .pred write; setp.eq.u32 write,%r664,0;
-@write st.global.b16 [%rd102],%rs360; }
 	// end inline asm
 	ret;
                                         // -- End function

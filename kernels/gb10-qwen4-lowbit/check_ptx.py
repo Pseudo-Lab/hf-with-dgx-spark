@@ -799,11 +799,19 @@ def mixed_panel_ptx(text):
             check(part is not None, f"Missing {name}")
             body = part.group(0)
             direct = kind == "mixed"
+            if direct:
+                exchange_ptx(body, [8, 8, 8, 8, 4, 4, 2] * 8, name)
+                check(
+                    body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 64
+                    and body.count("@write st.global.b16") == 8
+                    and "bra" not in body.split("shfl.sync", 1)[1],
+                    "Changed mixed panel store or branch",
+                )
             check(
                 body.count("fma.rn.f32.bf16") == 512 * int(direct)
                 and body.count("fma.rn.f32x2") == 8 + 256 * int(not direct)
-                and body.count("shfl.sync") == 256
-                and body.count("st.global.b16") == 64
+                and body.count("shfl.sync") == (64 if direct else 256)
+                and body.count("st.global.b16") == (8 if direct else 64)
                 and "ftz." not in body
                 and "mma.sync" not in body,
                 f"Unexpected BF16 operand or accumulator path in {name}",

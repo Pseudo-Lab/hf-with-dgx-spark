@@ -21,6 +21,20 @@ pub(super) unsafe fn exchange<const MASK: u32>(a: f32, b: f32, lane: u32) -> f32
         a=in(reg32)a,b=in(reg32)b,lane=in(reg32)lane,mask=const MASK,z=out(reg32)out,options(nostack));
     out
 }
+// Finish eight independent 16-lane dot products. The two lanes in
+// pair i retain position i. Both lanes participate in the last XOR,
+// after which the even lane has the value to store. Callers must keep
+// the whole warp active. The add tree is 8, 4, 2, 1 for each position.
+#[inline(always)]
+pub(super) unsafe fn finish8(x: [f32; 8], lane: u32) -> u16 {
+    let a = exchange::<8>(x[0], x[4], lane);
+    let b = exchange::<8>(x[1], x[5], lane);
+    let c = exchange::<8>(x[2], x[6], lane);
+    let d = exchange::<8>(x[3], x[7], lane);
+    let ab = exchange::<4>(a, c, lane);
+    let cd = exchange::<4>(b, d, lane);
+    bf(combine::<1>(exchange::<2>(ab, cd, lane)))
+}
 #[inline(always)]
 pub(super) unsafe fn combine<const N: u32>(s: f32) -> f32 {
     let v: f32;

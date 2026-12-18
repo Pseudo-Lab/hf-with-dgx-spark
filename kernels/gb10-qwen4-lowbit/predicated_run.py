@@ -23,7 +23,7 @@ import vocab32_check as wide32
 import vocab32_run as model_run
 
 
-def previous(binding):
+def previous(binding, *, comparison=check, family="paired"):
     def unwrap(pair):
         status, value = pair
         ev.check(status == cu.CUresult.CUDA_SUCCESS, "Failed to load baseline PTX")
@@ -32,10 +32,11 @@ def previous(binding):
     # Only these two handles are changed. Both graphs use the same device
     # context, all other modules and pointers of the same initialized runner.
     context, functions, launch = binding
-    src = check.ptx(check.PREVIOUS, check.BEFORE)
+    src = check.ptx(comparison.PREVIOUS, comparison.BEFORE)
     mod = unwrap(cu.cuModuleLoadData(src + b"\0"))
     patched = dict(functions)
-    keys = {"panel_i8_paired_2048_32", "panel_i8_paired_4096_32"}
+    ev.check(family in ("paired", "mixed"), "Unrecognized projection")
+    keys = {f"panel_i8_{family}_{k}_32" for k in (2048, 4096)}
     for key in keys:
         patched[key] = unwrap(cu.cuModuleGetFunction(mod, key.encode("ascii")))
     ev.check(
