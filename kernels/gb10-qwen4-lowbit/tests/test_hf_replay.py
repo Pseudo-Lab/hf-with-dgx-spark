@@ -28,6 +28,7 @@ CASES = {
         "panel_joint17 panel_joint32 panel_query17 panel_query32"
     ),
     "FirstMaximum": "screen4 panel16 panel32",
+    "AffineMaximum": "native2 native4 native8 grouped2 grouped4 grouped8",
     "CyclicExperts": "up1 down1 up4 down4 up8 down8 triton_up1 triton_down1 triton_up4 triton_down4 triton_up8 triton_down8",
     "H16Experts": "up1 down1 up8 down8 triton_up1 triton_down1 triton_up8 triton_down8 table_up1 table_down1 table_up8 table_down8",
     "ResidualMixer": "rows17 rows32 rows33 rows64 rows65 rows128",
@@ -55,7 +56,8 @@ def test_graph_workload_list():
     "family,workload", [(k, s) for k, v in CASES.items() for s in v.split()]
 )
 def test_last_output_of_captured_calls(gb10, same, family, workload):
-    item = getattr(script(), family)()
+    mod = script()
+    item = getattr(mod, family)()
     item.device = "cuda"
     item.kernel = gb10
     torch.manual_seed(item.seed)
@@ -79,6 +81,29 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "AffineMaximum":
+        with torch.inference_mode():
+            for i in range(2):
+                if i == 0:
+                    item.x.neg_()
+                else:
+                    item.x.zero_()
+                expected = mod._linear(item.x, item.reference)
+                ids = mod.FirstMaximum._choose(expected)
+                assert not torch.equal(ids, gold)
+                item.out.view(torch.uint8).fill_(255)
+                item.scores.fill_(float("nan"))
+                item.kept.fill_(-1)
+                graph.replay()
+                same(item.out, ids)
+                alive = item.scores.isfinite()
+                assert int(item.kept) == int(alive.sum())
+                same(item.scores[alive], expected[alive])
+                if i == 1:
+                    assert int(item.kept) == item.scores.numel()
+                    assert torch.count_nonzero(item.out).item() == 0
+        assert not item.kernel.checks._CAPTURING.get()
 
     if family in ("MixedExperts", "UnrolledMixed"):
         with torch.inference_mode():

@@ -1543,3 +1543,111 @@ class ExpertScale(Benchmark):
     verify_rank_w2_cyclic = verify_fit_w2_open
     verify_rank_w3_open = verify_fit_w2_open
     verify_rank_w3_cyclic = verify_fit_w2_open
+
+
+class AffineMaximum(Benchmark):
+    """Full W4g32 target against two ways of eliminating vocabulary rows."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 14159
+
+    @torch.inference_mode(False)
+    @torch.no_grad()
+    def _setup(self, positions, native):
+        packing = importlib.import_module(self.kernel.__name__ + ".packing")
+        target = packing.Packed((97, 2560, 2048), 4, 32, self.device)
+        target.low.random_(-(1 << 31), 1 << 31)
+        target.scale.fill_(1.0 / 128)
+        target.bias.fill_(-8.0 / 128)
+        target.column.fill_(1)
+        # Products of small integers / 128. Every exact partial sum
+        # before conversion to BF16 fits in FP32, independent of order.
+        s = target.scale.view(-1, 64)
+        b = target.bias.view(-1, 64)
+        anchors = [128, 129, 10, 11, 248044, 248046]
+        s[anchors] = 0
+        b[anchors] = 0
+        b[128:130, 0] = 1
+        b[129, 1] = 0.25
+        b[10:12, 2] = 16
+        b[248044, 2] = b[248046, 2] = 32
+        x = torch.randint(-127, 128, (positions, 2048), device=self.device).bfloat16()
+        x[:2].zero_()
+        x[0, 0] = 128
+        x[0, 32] = 1
+        x[1, 64] = 1
+        x[2:, :96] = 0
+        self.x = x
+        # Unpacked reference is created independently of the lane permutation.
+        raw = target.reference().view(248320, 2048)
+        self.reference = raw
+        self.kernel.lanes.transform(target)
+        self.w = target
+        self.params = {
+            "positions": positions,
+            "native": native,
+            "vocab": 248320,
+            "group": 32,
+        }
+        if native:
+            module = importlib.import_module(self.kernel.__name__ + ".native_head")
+            self.index = module.NativeIndex(target)
+        else:
+            gain = torch.zeros(8192, device=x.device, dtype=x.dtype)
+            self.index = self.kernel.winner.Index(target, gain=gain)
+        self.benchmark_native2()
+        gold = _linear(x, raw)
+        _check_projection(self.kernel.lanes.gemv(x, target), gold)
+        live = self.scores.isfinite()
+        if int(self.kept) != int(live.sum()):
+            raise RuntimeError("Unexpected number of exact W4 scores")
+        _check_projection(self.scores[live], gold[live])
+        ids = FirstMaximum._choose(gold)
+        if ids[:, :2].tolist() != [[128, 248044], [128, 10]] or not torch.equal(
+            self.out, ids
+        ):
+            raise RuntimeError("Wrong first BF16 maximum or EOS policy")
+        if native:
+            # 128 and 128.25 both round to BF16 128. A premature FP32
+            # decision would pick 129, even with exact activation coding.
+            estimate, _ = self.index.filter(x)
+            if int(estimate[0].argmax()) != 129:
+                raise RuntimeError("The planted rounding disagreement disappeared")
+
+    def setup_native2(self):
+        self._setup(2, True)
+
+    def setup_native4(self):
+        self._setup(4, True)
+
+    def setup_native8(self):
+        self._setup(8, True)
+
+    def setup_grouped2(self):
+        self._setup(2, False)
+
+    def setup_grouped4(self):
+        self._setup(4, False)
+
+    def setup_grouped8(self):
+        self._setup(8, False)
+
+    @torch.inference_mode()
+    def benchmark_native2(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            self.scores, self.kept = self.index.masked(self.x)
+            self.out = FirstMaximum._choose(self.scores)
+        finally:
+            context.reset(token)
+
+    @torch.inference_mode()
+    def verify_native2(self):
+        return FirstMaximum._choose(self.kernel.lanes.gemv(self.x, self.w))
+
+    benchmark_native4 = benchmark_native8 = benchmark_native2
+    benchmark_grouped2 = benchmark_grouped4 = benchmark_grouped8 = benchmark_native2
+    verify_native4 = verify_native8 = verify_native2
+    verify_grouped2 = verify_grouped4 = verify_grouped8 = verify_native2
