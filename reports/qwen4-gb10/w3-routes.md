@@ -143,3 +143,26 @@ python3 -BES tile_profile_check.py --git
 cd kernels/gb10-qwen4-lowbit
 python3 -BES tile_roll_check.py --git
 ```
+
+## 동시 요청 8개의 입력을 벡터로 읽기
+
+[경로 수집](../../kernels/gb10-qwen4-lowbit/src/routes.rs) · [CUDA Rust 전문가 계산](../../kernels/gb10-qwen4-lowbit/src/w3.rs) · [전체 측정](gb10-01/vector-w3/ring-mid.json) · [검산 결과](gb10-01/vector-w3/summary.json)
+
+[코드 입력 24건](spark-local.md)을 여덟 건씩 세 번 나눠 같은 W3 모델로 생성했다. 초안은 사용하지 않았고 두 조건에서 [DeltaNet의 상태 갱신](state-period.md)은 4단계, 블록당 16워프로 고정했다.
+
+| 경로 | 정순 시간(초) | 역순 시간(초) | 첫 토큰 중앙값(ms) | 전체 토큰/초 |
+|---|---:|---:|---:|---:|
+| 기존 입력 순서 | 23.973 | 23.962 | 711.28 | 256.35 |
+| 16바이트씩 읽기 | 23.802 | 23.791 | 713.91 | **258.19** |
+
+라우팅을 준비할 때 상향 투영에 쓸 BF16 입력을 2개씩 묶어 4×4로 전치한다. 하향 투영에서는 SiLU 결과를 같은 배치로 쓴다. 한 레인이 네 쌍을 한 번에 읽으면서 원래 행렬곱 순서를 유지한다. A→B→B→A에서 두 쌍 모두 **+0.72%**였다. 첫 토큰은 2.63ms 늦었다. 두 번씩의 작은 차이이며 일부 구간에서 CPU가 다른 빌드와 검사를 수행했다.
+
+두 그래프 모두 동일한 W3 직렬 실행의 토큰 ID 6,144개, 전 어휘 FP32 로짓 1,525,678,080개와 최종 캐시 일곱 종류를 재현했다. 단위 시험에서는 입력 한 건의 경로 여덟 개를 한 묶음으로 `torch.bmm`에 넣은 기준과 비교했다. 각각 별도 `F.linear`로 읽으면 GB10에서 원래와 다른 합산 경로를 고를 수 있다.
+
+첫 시도에는 요청 여덟 개가 한 묶음에 들어갈 때 Rust 호출 정보가 누락됐다. 두 후보의 실제 호출이 같아 검사기가 시간을 재기 전에 중단했다. [단일 묶음 회귀 시험](../../kernels/gb10-qwen4-lowbit/tests/test_w3.py)을 추가하고 [호출을 고친 리비전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/fe830506464dee22f035fe92d87f1661738e9bfb)에서 다시 실행했다. 기존 방식은 상·하향 80개, 벡터 방식은 수집까지 포함한 120개 함수가 **40층에서 순서대로** 캡처됐는지 확인했다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES vector_w3_check.py --git
+python3 -BES test_vector_w3_check.py
+```
