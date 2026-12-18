@@ -213,19 +213,27 @@ def _prepare(op, x, tables, packed=None):
     return values, weights, gates, labels
 
 
-def _jobs(binding, op, x, labels):
+def _vector_pair(op, n):
     from . import front as rust
+    from . import trellis
 
-    if rust._W3_VECTORS.get() and 2 <= x.size(0) <= 16:
-        from . import trellis
-
-        if all(
+    return (
+        2 <= n <= 16
+        and rust._W3_VECTORS.get()
+        and all(
             type(w) is trellis.Expert
             and w.bits == 3
             and getattr(w, "rust_w3", False) is True
             for w in (op.experts.up, op.experts.down)
-        ):
-            return rust._gather(binding, labels, activation=x.view(x.size(0), 2048))
+        )
+    )
+
+
+def _jobs(binding, op, x, labels):
+    from . import front as rust
+
+    if _vector_pair(op, x.size(0)):
+        return rust._gather(binding, labels, activation=x.view(x.size(0), 2048))
     return rust._gather(binding, labels), None
 
 
