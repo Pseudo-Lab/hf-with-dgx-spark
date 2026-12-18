@@ -629,3 +629,68 @@ pub unsafe extern "ptx-kernel" fn prefix_encode(x: *const u16, lut: *const u32, 
         *dst.add(3) = s;
     }
 }
+
+// Convert 32-weight prefix blocks into the interleaving for the MMA.
+// SAFETY: 128 threads per CTA, exactly E*M*K/(32*128) CTAs. The
+// source has stored words for each group of 32. The destination
+// has BITS words per group. 2 <= BITS <= stored <= 4. Only bit 0
+// of control selects K (0 means 512, 1 means 2048), the rest hold
+// stored. Both pointers are u32 aligned and disjoint.
+#[inline(always)]
+unsafe fn rearrange<const BITS: u32>(src: *const u32, dst: *mut u32, control: u64) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = t & 31;
+    let tile = t >> 5;
+    let stored = (control >> 1) as u32;
+    let columns = if control & 1 != 0 { 64u32 } else { 16u32 };
+    let pairs = columns >> 1;
+    let start = (tile / pairs * 16 + lane / 4) * columns + (tile % pairs) * 2;
+    let mut words = [0u32; 4];
+    let mut extra = 0;
+    each4!(4, j, {
+        let at = (start + ((j % 2) as u32) * 8 * columns + (j / 2) as u32) * stored;
+        let a = ld(src, at);
+        let b = ld(src, at + 1);
+        let c = if BITS >= 3 { ld(src, at + 2) } else { 0 };
+        let d = if BITS == 4 { ld(src, at + 3) } else { 0 };
+        let mut word = 0;
+        for i in 0..8u32 {
+            let col = 2 * (lane % 4) + 8 * (i / 2) + i % 2;
+            let coarse = ((if i < 4 { a } else { b }) >> (2 * (col % 16))) & 3;
+            let middle = (c >> col) & 1;
+            if BITS == 4 {
+                let high = (d >> col) & 1;
+                let rank = (coarse & 1) | (middle << 1) | (high << 2);
+                word |= rank << (4 * i);
+                word |= (coarse >> 1) << (3 + 4 * (i / 2 + 4 * (i % 2)));
+            } else {
+                let shift = 4 * ((i & 4) | ((i & 1) << 1) | ((i & 2) >> 1));
+                word |= coarse << shift;
+                extra |= middle << (shift + j as u32);
+            }
+        }
+        words[j] = word;
+    });
+    if BITS == 4 {
+        for j in 0..4 {
+            *dst.add((4 * t + j) as usize) = words[j as usize];
+        }
+    } else {
+        *dst.add((2 * t) as usize) = words[0] | (words[1] << 2);
+        *dst.add((2 * t + 1) as usize) = words[2] | (words[3] << 2);
+        if BITS == 3 {
+            *dst.add((2 * _grid_dim_x() * _block_dim_x() + t) as usize) = extra;
+        }
+    }
+}
+macro_rules! tile {
+    ($entry:ident,$bits:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $entry(src: *const u32, dst: *mut u32, control: u64) {
+            rearrange::<$bits>(src, dst, control);
+        }
+    };
+}
+tile!(prefix_tile2, 2);
+tile!(prefix_tile3, 3);
+tile!(prefix_tile4, 4);

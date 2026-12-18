@@ -135,6 +135,9 @@ EXPECTED = {
         "p4_up": 6,
         "prefix_dictionary": 2,
         "prefix_encode": 3,
+        "prefix_tile2": 3,
+        "prefix_tile3": 3,
+        "prefix_tile4": 3,
         "prefix2_up": 6,
         "prefix2_down": 6,
         "prefix3_up": 6,
@@ -312,8 +315,10 @@ def signatures(text):
                     f"Unexpected path count for {name}",
                 )
                 continue
-            if (re.fullmatch(r"(?:p4|prefix[23])_(?:up|down)", name) and i == 5) or (
-                name in ("p4_encode", "p4_lookup") and i == 3
+            if (
+                (re.fullmatch(r"(?:p4|prefix[23])_(?:up|down)", name) and i == 5)
+                or (name in ("p4_encode", "p4_lookup") and i == 3)
+                or (re.fullmatch("prefix_tile[234]", name) and i == 2)
             ):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
