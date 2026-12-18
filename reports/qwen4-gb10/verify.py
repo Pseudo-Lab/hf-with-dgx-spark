@@ -382,6 +382,7 @@ CHECKS = (
     (LOWBIT, "expert_cost_check.py", "--git"),
     (LOWBIT, "expert_steps.py", None),
     (LOWBIT, "pinned_import_check.py", "--git"),
+    (LOWBIT, "mixed_layout_check.py", None),
 )
 
 

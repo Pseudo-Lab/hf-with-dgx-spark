@@ -223,6 +223,8 @@ python3 -BES docs/check_hf_mixed.py --git
 
 ## 검증 한 번에서 시간이 많이 드는 연산
 
+[W3와 P4의 호출 방식 비교와 전체 모델 검증 계획](mixed-decode.md)에서 게이트·상향 투영을 먼저 최적화했다.
+
 [실측 코드](../../kernels/gb10-qwen4-lowbit/expert_cost.py) · [호출 횟수와 이력 검증](../../kernels/gb10-qwen4-lowbit/expert_cost_check.py) · [82개 집계](gb10-01/expert-cost/summary.csv) · [그림 재생성](../../kernels/gb10-qwen4-lowbit/expert_steps.py) · [정수 나노초 합계](gb10-01/expert-cost/steps.json)
 
 **혼합 전문가의 게이트·상향 투영과 어텐션 입출력에 개선 여지가 크다.** 검증 한 번에 걸린 CUDA 커널 시간의 합은 세 모델에서 22.30~23.06ms였다. 게이트·상향 투영이 16.63~19.10%, 어텐션 입출력이 24.69~24.86%다. 하향 투영까지 포함하면 둘이 전체의 49.42~51.67%를 차지한다.
