@@ -515,6 +515,16 @@ CHECKS = (
     (LOWBIT, "vector_draft_check.py", "--git"),
     (LOWBIT, "test_vector_draft_check.py", None),
     (LOWBIT, "tile_vector_check.py", "--git"),
+    (LOWBIT, "tile128_check.py", "--git"),
+    (LOWBIT, "arithmetic_swap_chart.py", None),
+    (LOWBIT, "arithmetic_swap_check.py", "--git"),
+    (LOWBIT, "test_arithmetic_swap_check.py", None),
+    (LOWBIT, "addition_check.py", "--git"),
+    (LOWBIT, "test_addition_check.py", None),
+    (LOWBIT, "arithmetic_answer_check.py", "--git"),
+    (LOWBIT, "test_arithmetic_answer_check.py", None),
+    (LOWBIT, "tandem_check.py", None),
+    (LOWBIT, "test_tandem_check.py", None),
 )
 
 
@@ -638,6 +648,10 @@ FOCUS = {
         "queue128_check.py",
         "state_code_check.py",
         "queue_arithmetic_check.py",
+        "tile128_check.py",
+        "arithmetic_swap_check.py",
+        "addition_check.py",
+        "arithmetic_answer_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

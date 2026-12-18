@@ -277,6 +277,39 @@ vLLM의 품질 평가는 RTX PRO 6000에서 했다. Infernix는 추론 길이 �
 
 [단일 GB10의 TinyGrad 구현](https://github.com/frankekn/qwen4-35b-a3b-dgx-spark-tinygrad/blob/65eb368a4b225541bbf5532f86f116f4b68f36fe/docs/BENCHMARKS.md#L387-L423)은 앞 14개 층의 라우팅 전문가에 MXFP8을 유지하고 나머지를 NVFP4로 바꿨다. 이 팀이 공개한 코드 생성은 131.79 → 169.18토큰/초였고 초안 채택 길이도 늘었다. 가중치 정밀도와 출력이 함께 바뀐 결과다. [3.734비트에서 두 위치를 비교하는 계획](depth14.md)은 층 수와 어텐션 종류까지 맞춘다.
 
+## TandemEngine의 HTTP 요청 120건을 다시 계산하면
+
+[일반 생성 원자료](https://github.com/TandemLLM/TandemEngine/blob/abc0ebb862557a2e037c1966fe63bc5dfaf2f819/models/qwen4-35b-a3b/measurements/parallel-2026-12-04-nvfp4-greedy.json) · [샘플링 원자료](https://github.com/TandemLLM/TandemEngine/blob/abc0ebb862557a2e037c1966fe63bc5dfaf2f819/models/qwen4-35b-a3b/measurements/parallel-2026-12-04-nvfp4-sampled.json) · [측정 코드](https://github.com/TandemLLM/TandemEngine/blob/abc0ebb862557a2e037c1966fe63bc5dfaf2f819/tools/parallel_card.py) · [재계산 결과](gb10-01/tandem.json) · [검사기](../../kernels/gb10-qwen4-lowbit/tandem_check.py)
+
+DGX Spark 한 대에서 [NVFP4 가중치](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/7d83fac3c8f038eebf69d6373e332853fb5001a7)와 FP8 밀집 투영을 사용한 공개 HTTP 측정이다. **8개 동시 요청에서 greedy 합산 처리량은 166.85토큰/초이고 사용자별 처리량 중앙값은 21.30토큰/초**다. 1개에서 8개로 동시 요청을 늘리면 합산은 3.17배로 오르고 사용자별 처리량은 59.5% 줄었다.
+
+| 동시 요청 | 첫 출력 중앙값(초) | 첫 출력 이후 합산 | 요청 전체 합산 | 사용자별 중앙값 | 온도 0.7에서 전체 합산 |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.110 | 53.59 | 52.59 | 52.59 | 49.84 |
+| 2 | 0.223 | 77.92 | 75.51 | 37.83 | 74.25 |
+| 4 | 0.423 | 121.28 | 115.89 | 29.70 | 112.56 |
+| 8 | 0.852 | 178.51 | 166.85 | 21.30 | 162.14 |
+
+- 속도 단위는 토큰/초다. 마지막 열 외에는 온도가 0이다. 동시 요청에서 각 클라이언트는 산문 256토큰을 받았다. 전체 합산은 동시에 요청을 풀어 준 시점부터 마지막 응답이 닫힐 때까지, 디코딩은 가장 이른 첫 토큰부터 가장 늦은 마지막 토큰까지의 시간으로 나눈다. 디코딩 분자에서 첫 토큰은 요청당 하나씩 뺀다.
+- 세 회차의 속도 중앙값을 표에 실었다. 8개 요청의 전체 시간을 세 회 합쳐 계산하면 166.56이다. 사용자별 처리량은 각 요청이 실제로 걸린 시간으로 256을 나눈 뒤 전체 24개 값에서 중앙값을 구했다. 첫 출력 역시 요청 단위 중앙값이다. 시각은 0.1ms, 합산 속도는 소수 둘째 자리까지 기록돼 있어 각 반올림 구간의 일치 여부를 확인했다.
+- 두 설정에서 각각 단일 요청 6건, 첫 토큰만 받는 긴 입력 9건, 동시 요청 45건을 계산했다. 준비 실행과 토크나이저 점검은 제외했다. 모두 캐시 적중 수 0이었으며, 동시 요청은 해당 수만큼 실제로 겹친 회차만 사용했다. 별도 단일 요청의 greedy 디코딩 중앙값은 코드 99.42, 산문 59.95였다. 32,763토큰 부근의 첫 출력 중앙값은 6.3645초, 프리필은 5,148.2토큰/초였다.
+- 요청마다 시각에 따라 바뀌는 문자열을 붙여 공개 기록만으로는 정확한 입력 ID를 복원할 수 없다. [TandemEngine의 이력 설명](https://github.com/TandemLLM/TandemEngine/blob/abc0ebb862557a2e037c1966fe63bc5dfaf2f819/models/qwen4-35b-a3b/measurements/2026-12-04-long-context.json)에 따르면 두 원자료의 헤더에는 부모 커밋 `d5011b53`이 기록됐고 실행 중인 작업 트리는 `07f46fb5`에 해당한다. 이후 수정본의 측정과 구분했다. [제작자 보고서](https://tandemengine.0xbakeer.com/latest/qwen4-35b-a3b/)에 있는 초안의 128개 위치 일치는 같은 양자화 모델 내부의 검사다. 원본 Qwen BF16과의 일치나 KREW 대비 속도비를 뜻하지 않는다.
+
+아래 첫 명령은 보관한 수치로 오프라인 검산한다. 공개 파일의 SHA-256과 추출 과정까지 확인하려면 이어지는 명령을 실행한다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES tandem_check.py
+python3 -BES test_tandem_check.py
+dir=$(mktemp -d)
+src='https://raw.githubusercontent.com/TandemLLM/TandemEngine/abc0ebb862557a2e037c1966fe63bc5dfaf2f819/models/qwen4-35b-a3b/measurements'
+for mode in greedy sampled; do
+  name="parallel-2026-12-04-nvfp4-$mode.json"
+  curl -fLsS "$src/$name" -o "$dir/$name"
+done
+python3 -BES tandem_check.py --folder "$dir"
+```
+
 ## 재현 범위
 
 [고정한 llama.cpp](https://github.com/ggml-org/llama.cpp/tree/84bfd4ac407f18f337ba0ec67afac53b8b383d81)는 SM 12.1, Flash Attention 활성, 모든 레이어 GPU 오프로드 요청, 단일 슬롯, 문맥 한도 8,192와 배치·마이크로배치 2,048을 사용했다. [원본 비교](lowbit.md)는 전용 커널에서 검증한 2,048 캐시 위치 안으로 제한했다. 모든 고정 길이 요청은 이 두 한도 안에 있다. 각 엔진에서 모델 로드와 예열 시간을 제외했고, GPU 클록을 고정하지 않았다. 세 번의 짧은 반복은 같은 장비의 실행 변동을 기술하는 용도다.
