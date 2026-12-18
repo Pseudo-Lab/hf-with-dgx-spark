@@ -42,6 +42,35 @@ python -IB docs/check_hf_snapshot.py --model "$CKPT"
 
 이 검사는 파일 선택과 클라이언트 호환성, 해당 환경의 로컬 실행을 다룬다. Hub 쓰기 권한, 서명, 게시자 신뢰, 실제 네트워크 전송이나 다른 GPU 지원은 확인하지 않는다. [Hub 요구 사항](https://huggingface.co/docs/kernels/kernel-requirements)을 검토한 뒤 실제 게시할 때에는 배포 커밋과 권한, 로그인 없는 새 환경에서의 다운로드를 따로 확인해야 한다.
 
+## 한 파일로 저장한 3·4비트 모델까지 확인하기
+
+[1d4fa05의 네 패키지](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/1d4fa050feec64e099ca6204fa8409aa39176b1e/kernels)를 다시 빌드한 뒤 [전문가별 3·4비트 선택](../reports/qwen4-gb10/expert-widths.md#한-파일로-저장하고-다시-불러오기)을 검증했다. 이 빌드에는 RMSNorm 10개, 어텐션 42개, 초안 10개, 저비트 85개로 총 **147개 파일**이 있다. 각 패키지의 상대 경로와 파일별 SHA-256을 묶어 고정했다. 위 105개 파일 표는 이전 커밋에 해당한다.
+
+[검증 코드](check_hf_experts.py) · [오류를 주입한 검사](test_hf_experts.py) · [expert4](../reports/qwen4-gb10/gb10-01/expert-snapshot/expert4.json) · [expert35](../reports/qwen4-gb10/gb10-01/expert-snapshot/expert35.json)
+
+- 먼저 각 모델에서 별도 프로세스의 `generate.py --cached`로 한국어 49토큰과 코드 847토큰을 입력했다. 일반 생성 명령은 자연 종료를 허용했으며 두 요청 모두 128토큰에 도달했다. CUDA Rust MTP7의 초안 깊이, 어휘와 검증 횟수를 확인하고 출력 ID를 같은 양자화 모델의 독립 복원 결과와 대조했다.
+- 이어서 빈 오프라인 Hub 캐시로 `get_kernel`을 실행했다. 각 패키지에서 `version=1`과 `revision`이 같은 경로로 연결되는지 확인하고 후자로 모델을 실행했다. 두 모델 **각각** 생성 ID 256개, FP32 로짓 63,569,920개와 EOS를 가린 점수, 최종 캐시 7종의 유효 원소 45,736,000개가 기준과 일치했다. CLI에서는 ID만 검증한다. 전체 로짓과 상태의 일치는 두 번째 실행을 통해 확인한다.
+- 이 검사는 공개 Hub 업로드, 실제 태그나 권한을 요구하지 않는다. `v1`은 로컬 별칭이다. `--cached`에는 본인이 만든 로컬 가중치 파일을 지정한다. 같은 양자화 결과의 전달 과정을 확인하는 검사이며, 양자화로 인한 원본 BF16 대비 차이는 [문항별 비교](../reports/qwen4-gb10/expert-widths.md#같은-300점-안에서-바뀐-답)에 있다.
+
+```bash
+# 저장소 루트에서 모델 없이 재검산
+python3 -BES docs/test_hf_experts.py
+python3 -BES docs/check_hf_experts.py --git
+
+# 새로 기록할 때만 GB10, 네 빌드, 원본 모델, 해당 파일과 일치하는 기록이 필요하다.
+# pyarrow 22.0.0이 보이는 평가 환경에서 실행한다. 아래는 가상환경에 설치한 경우다.
+# 이 측정에서는 -IB에서 평가용 pyarrow만 별도로 sys.path에 추가했다.
+# BUILD는 위 1d4fa05의 kernels 디렉터리다. FRESH는 비어 있는 출력 폴더다.
+for profile in expert4 expert35; do
+  python -IB docs/check_hf_experts.py "$FRESH" --inputs "$INPUTS" \
+    --record "$profile" --packages "$BUILD" --model "$CKPT" \
+    --weights "$PRIVATE/expert-cache/$profile.safetensors" || exit 1
+done
+python3 -BES docs/check_hf_experts.py "$FRESH" --inputs "$INPUTS" --git
+```
+
+`INPUTS`에는 [실행 기록](../reports/qwen4-gb10/gb10-01)의 `expert-widths`와 `expert-cache`가 들어간다. 캐시 파일 전체의 해시가 일치해야 한다. 다른 파일을 직접 만들었으면 먼저 [변환과 재로딩](../kernels/gb10-qwen4-lowbit/expert_cache_run.py)을 다시 실행해 그 파일에 맞는 기록을 사용한다. 개인 가중치 파일은 공개하지 않는다.
+
 ## Transformers의 RMSNormGated 매핑
 
 [상위 PR #1110과 병합판 #1114의 오프라인 전환 시험](hf-offline-fallback.md)에서는 v1을 사용하다가 캐시에 없는 v2를 요청하고 다시 v1을 선택했다. 같은 Qwen 4 인스턴스에서 전용 커널이 960회 → 0회 → 960회 호출됐고 모두 원본의 생성 ID·로짓·게이트 출력·캐시와 일치했다. 병합판에서 모의 HTTP 429 이후에도 원래 연산으로 복귀했고 v1을 선택하면 다시 전용 커널을 960회 호출했다.

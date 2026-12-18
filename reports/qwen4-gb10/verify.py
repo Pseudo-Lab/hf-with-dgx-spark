@@ -14,6 +14,8 @@ LOWBIT = BASE / "gb10-qwen4-lowbit"
 CHECKS = (
     (DATA.parent, "test_verify.py", None),
     (BASE.parent / "docs", "check_hf_patches.py", None),
+    (BASE.parent / "docs", "check_hf_experts.py", "--git"),
+    (BASE.parent / "docs", "test_hf_experts.py", None),
     (BASE.parent / "docs", "check_hf_embeddings.py", "--git"),
     (BASE.parent / "docs", "test_hf_embeddings.py", None),
     (BASE.parent / "docs", "check_hf_scan.py", "--git"),
