@@ -116,7 +116,7 @@ def convert(api, root, path, layout):
     return data
 
 
-def evaluate(a, api, rust, att, rms, w, t, refs):
+def evaluate(a, api, rust, att, rms, w, t, refs, *, sources=check.SOURCES):
     study.equal(study.file_hash(a.path), t["cache"], "Portable cache")
     model = api.load_cache(a.root, a.path)
     tok = AutoTokenizer.from_pretrained(
@@ -125,7 +125,7 @@ def evaluate(a, api, rust, att, rms, w, t, refs):
     if a.mode == "classic":
         return micro_run.classic(a, api, att, rms, model, tok)
     c = ev.read(a.folder / "classic.json")
-    check.classic(c, refs, w, t, a.profile, git=True)
+    check.classic(c, refs, w, t, a.profile, git=True, sources=sources)
     result = micro_run.evaluate(
         a, api, att, rms, rust, model, tok, c, refs["original"], profile=a.profile
     )

@@ -160,6 +160,13 @@ def prepare(api, a):
             a.expert_fit_calls = {**search, **scales}
         else:
             model = api.load_expert_widths(a.root, plan["mask"])
+    elif a.profile in ("spectral4", "variance4"):
+        import spectral_profiles
+
+        record = json.loads((a.records.parent / "spectral/weights.json").read_text())
+        model = api.load_microscale(
+            a.root, bits=spectral_profiles.layout(record, a.profile)
+        )
     elif a.profile in ("blend4", "spread4", "channel4"):
         import blend_plan
 
@@ -497,7 +504,16 @@ def _packed_request(args):
         getattr(args, "rust_w3", False)
         or getattr(args, "rust_cyclic", False)
         or getattr(args, "profile", None)
-        in ("microscale", "blend4", "spread4", "channel4", "expert4", "expert35")
+        in (
+            "microscale",
+            "blend4",
+            "spread4",
+            "channel4",
+            "expert4",
+            "expert35",
+            "spectral4",
+            "variance4",
+        )
         or getattr(args, "cached", None)
     )
 
@@ -899,6 +915,8 @@ def main():
             "channel4",
             "expert4",
             "expert35",
+            "spectral4",
+            "variance4",
             *MIXED,
             *UNIFORM,
         ],

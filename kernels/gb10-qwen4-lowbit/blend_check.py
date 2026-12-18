@@ -50,8 +50,8 @@ def references(folder, git):
     }
 
 
-def metadata(d, refs, profile, git):
-    retrieval_check.provenance(d, refs["ref"], SOURCES, git, builds=search_check.BUILDS)
+def metadata(d, refs, profile, git, *, sources=SOURCES):
+    retrieval_check.provenance(d, refs["ref"], sources, git, builds=search_check.BUILDS)
     ev.check(
         d["profile"] == profile
         and len({v["kernel"]["commit"] for v in d["build"].values()}) == 1,
@@ -111,8 +111,8 @@ def weights(d, refs, *, git):
     return expected
 
 
-def target(d, refs, w, p, *, git):
-    metadata(d, refs, p, git)
+def target(d, refs, w, p, *, git, sources=SOURCES):
+    metadata(d, refs, p, git, sources=sources)
     layout = w["plans"][p]
     bits = [b for pair in plan.widths(layout["mask"]) for b in pair]
     left, right = operands(refs)
@@ -138,8 +138,8 @@ def target(d, refs, w, p, *, git):
     return expected
 
 
-def classic(d, refs, w, t, p, *, git):
-    metadata(d, refs, p, git)
+def classic(d, refs, w, t, p, *, git, sources=SOURCES):
+    metadata(d, refs, p, git, sources=sources)
     ev.check(
         d["weights"] == w["verified"]
         and d["target"] == t["verified"]
@@ -151,8 +151,8 @@ def classic(d, refs, w, t, p, *, git):
     return ev.distribution(d["wiki"], exact=False)
 
 
-def answers(d, refs, w, t, c, p, *, git):
-    metadata(d, refs, p, git)
+def answers(d, refs, w, t, c, p, *, git, sources=SOURCES):
+    metadata(d, refs, p, git, sources=sources)
     calls = [
         ("w3_" if b == 3 else "p4_") + ("down" if j % 2 else "up")
         for j, b in enumerate(t["bits"])
