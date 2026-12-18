@@ -351,6 +351,7 @@ CHECKS = (
     (LOWBIT, "spark_fidelity_check.py", "--git"),
     (LOWBIT, "spark_gap.py", None),
     (LOWBIT, "expert_widths.py", "--git"),
+    (LOWBIT, "stbl_check.py", "--git"),
 )
 
 
