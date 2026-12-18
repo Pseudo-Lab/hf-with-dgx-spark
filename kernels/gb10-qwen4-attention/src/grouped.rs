@@ -49,8 +49,78 @@ pub unsafe extern "ptx-kernel" fn group_value(
     y: *mut u32,
     pos: *const i64,
 ) {
-    let j = _block_idx_y();
-    let g = _block_idx_z();
+    value(
+        prob,
+        v,
+        alpha,
+        scale,
+        y,
+        pos,
+        _block_idx_y(),
+        _block_idx_z(),
+    );
+}
+
+#[inline(always)]
+unsafe fn ballot(value: bool) -> u32 {
+    let bits: u32;
+    core::arch::asm!(
+        "{{.reg .pred p; setp.ne.u32 p,{v},0; vote.sync.ballot.b32 {mask},p,0xffffffff;}}",
+        v=in(reg32) value as u32, mask=out(reg32) bits, options(nostack)
+    );
+    bits
+}
+
+// Prepend long sequences while retaining the slot order inside each
+// partition. Both heads are assigned adjacent rows in the linearized
+// grid. Only block indices move. Positions, caches and outputs never do.
+//
+// Safety: launch exactly (4,32,2) blocks with two full warps per block.
+// Each warp reads the entire 32-position table on this stream. No writer
+// is live until the launch has completed. A position is the index of the
+// current token, so cutoff=512 selects contexts of 513 tokens or more.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn group_long_first(
+    prob: *const u32,
+    v: *const u32,
+    alpha: *const f32,
+    scale: *const f32,
+    y: *mut u32,
+    pos: *const i64,
+    cutoff: u64,
+) {
+    let lane = _thread_idx_x() % 32;
+    let item = (*pos.add(lane as usize)) as u32;
+    let long = item >= cutoff as u32;
+    let mask = ballot(long);
+    let below = (mask & ((1u32 << lane) - 1)).count_ones();
+    // Each long slot gets a distinct rank from 0 to popc(mask)-1.
+    // Each remaining slot follows these, at its old rank minus the
+    // number of long slots below it. This is a permutation, even with
+    // equal lengths, zero long slots or a full mask.
+    let rank = if long {
+        below
+    } else {
+        mask.count_ones() + lane - below
+    };
+    let index = _block_idx_z() * 32 + _block_idx_y();
+    let j = ballot(rank == index / 2).trailing_zeros();
+    if j < 32 {
+        value(prob, v, alpha, scale, y, pos, j, index % 2);
+    }
+}
+
+#[inline(always)]
+unsafe fn value(
+    prob: *const u32,
+    v: *const u32,
+    alpha: *const f32,
+    scale: *const f32,
+    y: *mut u32,
+    pos: *const i64,
+    j: u32,
+    g: u32,
+) {
     let x = *pos.add(j as usize);
     if x < 0 || x >= CAP as i64 {
         return;

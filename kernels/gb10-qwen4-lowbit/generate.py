@@ -665,6 +665,13 @@ def wave_preset(args):
 
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
+    if getattr(args, "qsa_long_first", False) and not (
+        getattr(args, "rust_group_qsa", False)
+        or getattr(args, "w3_batch128", None) in ("grouped", "interleaved")
+    ):
+        raise ValueError(
+            "Use --qsa-long-first with --rust-group-qsa or a grouped W3 batch"
+        )
     join = getattr(args, "w3_join", None)
     if getattr(args, "w3_single_down", False) and join is None:
         raise ValueError("Use --w3-single-down with --w3-join")
@@ -1233,6 +1240,8 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["w3_join"] = (
                     args.w3_join if row["batch_size"] == args.batch_size else None
                 )
+            if getattr(args, "qsa_long_first", False):
+                row["qsa_long_first_requested"] = row["batch_size"] == args.batch_size
             if getattr(args, "rust_attn_proj", False):
                 row["rust_attn_proj"] = True
             if getattr(args, "rust_paired_experts", False):
@@ -1851,6 +1860,11 @@ def main():
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
     )
     parser.add_argument(
+        "--qsa-long-first",
+        action="store_true",
+        help="Group paired KV heads and prioritize QSA lengths over 512 during 32-slot Rust replay.",
+    )
+    parser.add_argument(
         "--rust-group-qsa",
         action="store_true",
         help="Use CUDA Rust in --group-qsa after a one-time bitwise test.",
@@ -2294,6 +2308,7 @@ def main():
     with (
         torch.inference_mode(),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
+        attn.long_first() if args.qsa_long_first else nullcontext(),
         api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
         api.prefetch_grams() if args.prefetch_grams else nullcontext() as grams,
         api.fused_residual() if args.fused_residual else nullcontext() as residuals,

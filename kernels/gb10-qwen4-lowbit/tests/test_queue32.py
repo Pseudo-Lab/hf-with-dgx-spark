@@ -603,3 +603,24 @@ def test_w3_single_down(monkeypatch):
         assert not parse(monkeypatch, *opts).w3_single_down
         a = parse(monkeypatch, *opts, "--w3-single-down", "--w3-chunk")
         assert a.w3_join == 8 and a.w3_single_down and a.w3_chunk
+
+
+def test_qsa_long_first(monkeypatch):
+    for args in (
+        (),
+        ("--bf16-batch128",),
+        ("--w3-queue32", "both"),
+        ("--w3-queue32", "paired", "--group-qsa"),
+        ("--w3-batch128", "fused"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, "--profile", "ring-mid", *args, "--qsa-long-first")
+    for args in (
+        ("--w3-queue32", "both", "--group-qsa", "--rust-group-qsa"),
+        ("--w3-batch128", "interleaved"),
+        ("--w3-batch128", "grouped"),
+    ):
+        assert not parse(monkeypatch, "--profile", "ring-mid", *args).qsa_long_first
+        assert parse(
+            monkeypatch, "--profile", "ring-mid", *args, "--qsa-long-first"
+        ).qsa_long_first

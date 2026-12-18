@@ -1,14 +1,34 @@
 """One-time qualification for a 32-slot GB10 short-attention graph."""
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 import torch
 
 from . import checks, membership
 from .runtime import supported, tensor
 
 PV = (4, 64)
+_CUTOFF = ContextVar("gb10_qsa_cutoff", default=None)
 
 
-def _run(q, k, v, positions, *, rust, inspect=False):
+@contextmanager
+def long_first(enabled=True):
+    """Group long contexts first at capture, using the live lengths at replay."""
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for QSA dispatch")
+    token = _CUTOFF.set(512 if enabled else None)
+    try:
+        yield
+    finally:
+        _CUTOFF.reset(token)
+
+
+def _run(q, k, v, positions, *, rust, inspect=False, cutoff=None):
+    if cutoff is not None and (
+        not rust or type(cutoff) is not int or cutoff not in (512, 2048)
+    ):
+        raise ValueError("Expected a supported Rust QSA threshold")
     from . import independent as group
 
     n, c = 32, 2048
@@ -37,7 +57,21 @@ def _run(q, k, v, positions, *, rust, inspect=False):
     opt = {"num_warps": 1, "enable_fp_fusion": False}
     group._query[(128, 2, n)](q, k, logits, positions, c, **opt)
     group._normalize[(16, n)](logits, prob, alpha, scale, positions, c, **opt)
-    if rust:
+    if cutoff is not None:
+        membership._launch(
+            f["group_long_first"],
+            *PV,
+            prob,
+            v,
+            alpha,
+            scale,
+            y,
+            positions,
+            rows=n,
+            planes=2,
+            control=cutoff,
+        )
+    elif rust:
         membership._launch(
             f["group_value"], *PV, prob, v, alpha, scale, y, positions, rows=n, planes=2
         )
@@ -106,11 +140,16 @@ def check(device, generator):
     k.masked_fill_(dead, float("nan"))
     v.masked_fill_(dead, float("nan"))
     gold = _run(q, k, v, positions, rust=False, inspect=True)
-    trial = _run(q, k, v, positions, rust=True, inspect=True)
-    return bool(torch.isfinite(gold[-1]).all().item()) and all(
-        torch.equal(x.view(torch.int16), y.view(torch.int16))
-        for x, y in zip(gold, trial, strict=True)
-    )
+    if not bool(torch.isfinite(gold[-1]).all().item()):
+        return False
+    for cutoff in (None, 512, 2048):
+        trial = _run(q, k, v, positions, rust=True, inspect=True, cutoff=cutoff)
+        if not all(
+            torch.equal(x.view(torch.int16), y.view(torch.int16))
+            for x, y in zip(gold, trial, strict=True)
+        ):
+            return False
+    return True
 
 
 def qualify(keys):
@@ -121,4 +160,4 @@ def qualify(keys):
 def attend(q, k, v, positions):
     # The owner has already reserved the device positions and run the
     # one-time probe during construction, before graph capture.
-    return _run(q, k, v, positions, rust=True)
+    return _run(q, k, v, positions, rust=True, cutoff=_CUTOFF.get())
