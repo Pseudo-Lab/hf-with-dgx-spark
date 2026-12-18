@@ -228,3 +228,63 @@ def encode(x, lut):
         parity._functions(dev)["prefix_encode"], x.numel() // 64, 64, x, lut, out
     )
     return out
+
+
+@torch.no_grad()
+def load_prefix(payload, levels, bits):
+    """Convert a stored 2/3/4-bit stream in one CUDA launch, ignoring later planes."""
+    if (
+        not isinstance(payload, torch.Tensor)
+        or payload.ndim != 4
+        or type(bits) is not int
+        or bits not in (2, 3, 4)
+    ):
+        raise ValueError("Expected a Qwen4 expert stream and a 2, 3 or 4-bit prefix")
+    n, m, g, width = payload.shape
+    shape = (n, m, g * 32)
+    microscale.validate_shape(shape)
+    dev = payload.device
+    if (
+        width not in (8, 12, 16)
+        or width < 4 * bits
+        or not checks.supported(dev)
+        or torch.cuda.is_current_stream_capturing()
+    ):
+        raise ValueError("Load a complete prefix on GB10 before graph capture")
+    refine._tensor(payload, (n, m, g, width), torch.uint8, dev, 4)
+    refine._tensor(levels, (16, 1 << (bits - 1)), torch.bfloat16, dev, 2)
+    if not bool(((levels > 0) & (levels <= 8)).all()):
+        raise ValueError("Invalid BF16 magnitudes")
+    name = f"prefix_tile{bits}"
+    out = payload.new_empty((n * m * g * bits,), dtype=torch.int32)
+    front._hit(name)
+    front._launch(
+        parity._functions(dev)[name],
+        n * m * g // 128,
+        128,
+        payload,
+        out,
+        control=(width // 4) * 2 + int(g == 64),
+    )
+    result = Projection(shape, bits, out, _table(levels, bits))
+    result.validate()
+    return result
+
+
+@torch.no_grad()
+def share_two(projection, levels):
+    """View a loaded three-bit projection's coarse plane and keep its storage alive."""
+    if type(projection) is not Projection or projection.bits != 3:
+        raise ValueError("The two-bit view requires a prepared three-bit source")
+    n, m, k = projection.validate()
+    dev = projection.low.device
+    if not checks.supported(dev) or torch.cuda.is_current_stream_capturing():
+        raise ValueError("Create a two-bit view on GB10 before graph capture")
+    refine._tensor(levels, (16, 2), torch.bfloat16, dev, 2)
+    if not bool(((levels > 0) & (levels <= 8)).all()):
+        raise ValueError("Invalid BF16 levels")
+    view = Projection(
+        (n, m, k), 2, projection.low[: n * m * k // 16], _table(levels, 2)
+    )
+    view.validate()
+    return view
