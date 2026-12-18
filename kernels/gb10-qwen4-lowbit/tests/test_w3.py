@@ -406,11 +406,12 @@ def test_vector_projection(gb10, same, m, k):
         v = vector_order(x)
         result = mod.project(v, w, ids, jobs, vectors=True)
         same(result, old)
-        # Independent serial reference, one complete channel row per route.
+        # Match the original one-token expert call (eight routes). A
+        # separate F.linear per route changes the ATen reduction on GB10.
         reference = torch.cat(
             [
-                torch.nn.functional.linear(a[i : i + 1], gold[j])
-                for i, j in enumerate(ids.flatten().tolist())
+                torch.bmm(gold[ind], values[:, :, None]).squeeze(-1)
+                for ind, values in zip(ids, a.split(8), strict=True)
             ]
         )
         same(result, reference)
@@ -484,14 +485,14 @@ def test_vector_tiles(gb10, same, m, k):
         v = vector_order(x)
         reference = mod.project(x, w, ids, gather(binding, ids)).view(n, 8, m)
         a = x.repeat_interleave(8, 0) if k == 2048 else x
-        flat = ids.flatten().tolist()
         if n in (17, 32, 128):
+            # Expert 255 is an exact copy of the last independently
+            # reconstructed matrix. Keep all eight routes of one token.
+            original = torch.where(ids == 255, len(gold) - 1, ids)
             serial = torch.cat(
                 [
-                    torch.nn.functional.linear(
-                        a[i : i + 1], gold[j if j != 255 else 10]
-                    )
-                    for i, j in enumerate(flat)
+                    torch.bmm(gold[ind], values[:, :, None]).squeeze(-1)
+                    for ind, values in zip(original, a.split(8), strict=True)
                 ]
             )
             same(reference, serial.view_as(reference))
