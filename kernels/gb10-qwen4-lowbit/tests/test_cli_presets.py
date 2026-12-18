@@ -183,3 +183,26 @@ def test_dispatch_excludes_prior_prompts_and_setup():
         "qsa": {},
         "join": {"residual_norm": 79, "consumed": 79},
     }
+
+
+def test_paired_int8(monkeypatch):
+    flags = ("--profile", "channel4", "--rust-int8-mtp7")
+    assert not parse(monkeypatch, *flags)["rust_dual_attn"]
+    actual = parse(monkeypatch, *flags, "--rust-dual-attn")
+    assert actual["rust_int8"] and actual["rust_dual_attn"] and actual["mtp"] == "wide"
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--profile", "channel4"),
+        ("--profile", "channel4", "--rust-int8", "--rust-byte-attn"),
+        ("--profile", "lossless-plus", "--rust-int8"),
+        ("--profile", "ring-mid", "--rust-int8", "--batch-size", "2"),
+        ("--profile", "spread4", "--rust-int8", "--engine", "classic"),
+    ],
+)
+def test_dual_errors(monkeypatch, flags):
+    with pytest.raises(SystemExit) as err:
+        parse(monkeypatch, *flags, "--rust-dual-attn")
+    assert err.value.code == 2

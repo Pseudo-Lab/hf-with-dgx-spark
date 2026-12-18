@@ -191,6 +191,8 @@ def options(api, model, args):
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
         raise ValueError("Rust short mixer needs a single accelerated request")
+    if getattr(args, "rust_dual_attn", False) and not getattr(args, "rust_int8", False):
+        raise ValueError("--rust-dual-attn requires --rust-int8 or --rust-int8-mtp7")
     if getattr(args, "rust_byte_attn", False) and getattr(args, "rust_int8", False):
         raise ValueError("Select only one Rust INT8 attention layout")
     if (
@@ -1121,6 +1123,11 @@ def main():
         help="Use CUDA Rust for the 81 residual mixer pairs on 1..16-row decode graphs",
     )
     parser.add_argument(
+        "--rust-dual-attn",
+        action="store_true",
+        help="Pair output channels on selected verifier widths with --rust-int8 or --rust-int8-mtp7.",
+    )
+    parser.add_argument(
         "--rust-byte-attn",
         action="store_true",
         help="Project QKV + Z and outputs in lane order, without a second INT8 weight copy (one compressed stream, 1..8 positions)",
@@ -1309,6 +1316,17 @@ def main():
         args.mtp_bits = [8, 4]
         args.rust_draft = args.retain_prefill = True
         args.rust_int8 = args.rust_delta = args.rust_ple = True
+    if args.rust_dual_attn and (
+        not args.rust_int8
+        or args.rust_byte_attn
+        or args.batch_size != 1
+        or args.profile == "lossless-plus"
+        or args.engine == "classic"
+        or not _packed_request(args)
+    ):
+        parser.error(
+            "--rust-dual-attn requires one packed INT8 stream with --rust-int8 or --rust-int8-mtp7"
+        )
     if args.rust_vector_experts:
         args.rust_paired_experts = True
     if args.rust_vector_attn:
@@ -1509,6 +1527,8 @@ def main():
     configuration["rust_gate_kv"] = args.rust_gate_kv
     configuration["rust_delta"] = args.rust_delta
     configuration["rust_int8"] = args.rust_int8
+    if args.rust_dual_attn:
+        configuration["rust_dual_attn"] = True
     configuration["rust_byte_attn"] = args.rust_byte_attn
     configuration["rust_short_mixer"] = args.rust_short_mixer
     configuration["rust_ple"] = args.rust_ple
@@ -1689,6 +1709,8 @@ def main():
                 if args.rust_byte_attn:
                     row["rust_byte_attn"] = runner.rust_byte_attn
                     row["rust_int8_bytes"] = runner.signed_bytes
+                if args.rust_dual_attn:
+                    row["rust_dual_attn"] = runner.rust_dual_attn
                 if args.rust_int8:
                     row["rust_int8"] = runner.rust_int8
                     row["rust_int8_bytes"] = runner.signed_bytes

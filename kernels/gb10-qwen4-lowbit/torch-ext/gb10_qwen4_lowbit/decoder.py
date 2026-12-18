@@ -368,6 +368,7 @@ def decoder(
     rust_int8=False,
     rust_short_mixer=False,
     rust_byte_attn=False,
+    rust_dual_attn=False,
 ):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
 
@@ -383,6 +384,7 @@ def decoder(
     blocks and independent request batches have a separate rust_mixer switch.
     rust_byte_attn uses the existing INT8 lane weights at 1..8 positions.
     rust_int8 packs private 16-byte reads for QKV + Z and both attention outputs.
+    rust_dual_attn pairs neighboring INT8 output channels at selected widths.
     rust_delta packs 30 pairs of DeltaNet projections for 16-byte loads.
     rust_ple evaluates a causal lexical window with a CUDA Rust hash and
     dilated residual. The prompt and independent batch path stay unchanged.
@@ -425,6 +427,8 @@ def decoder(
         rust_byte_attn and (not accelerated or rust_int8)
     ):
         raise ValueError("Byte attention requires accelerated=True and rust_int8=False")
+    if type(rust_dual_attn) is not bool or (rust_dual_attn and not rust_int8):
+        raise ValueError("Paired attention requires rust_int8=True")
     if type(rust_int8) is not bool or (rust_int8 and not accelerated):
         raise ValueError("Rust INT8 attention requires accelerated=True")
     if type(rust_delta) is not bool or (rust_delta and not accelerated):
@@ -505,6 +509,7 @@ def decoder(
                 rust_int8,
                 rust_short_mixer,
                 rust_byte_attn,
+                rust_dual_attn,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")

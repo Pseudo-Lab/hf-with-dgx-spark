@@ -195,6 +195,7 @@ class Stream(Decoder):
         rust_int8=False,
         rust_short_mixer=False,
         rust_byte_attn=False,
+        rust_dual_attn=False,
     ):
         self._prefill_graphs = {}
         self._expert_rows = None
@@ -234,13 +235,16 @@ class Stream(Decoder):
             from . import byteproj
 
             byteproj.qualify(model.model.language_model)
+        self.rust_dual_attn = self._captured_dual = rust_dual_attn
         self.rust_int8 = self._captured_int8 = rust_int8
         self.signed = None
         self.signed_bytes = 0
         if rust_int8:
-            from . import signed
+            from . import dual, signed
 
-            self.signed = signed.Tables(model.model.language_model)
+            self.signed = (dual if rust_dual_attn else signed).Tables(
+                model.model.language_model
+            )
             self.signed_bytes = self.signed.nbytes
         self._captured_signed = self.signed
         self.head = None
@@ -472,6 +476,7 @@ class Stream(Decoder):
             and self.rust_ple is self._captured_ple
             and self.rust_byte_attn is self._captured_byte_attn
             and self.rust_int8 is self._captured_int8
+            and self.rust_dual_attn is self._captured_dual
             and self.signed is self._captured_signed
             and (self.signed is None or self.signed.ready())
             and self.delta is self._captured_delta

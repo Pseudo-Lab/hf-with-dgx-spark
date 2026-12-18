@@ -150,6 +150,7 @@ def _functions(context, index):
         raise RuntimeError("Use the current CUDA context")
     from . import (
         byteproj,
+        dual,
         embeddings,
         exponent,
         gate_kv,
@@ -239,6 +240,7 @@ def _functions(context, index):
             "mixer_i8_up64",
             *pairs.NAMES,
             *signed.NAMES,
+            *dual.NAMES,
             *byteproj.NAMES,
             *int8_panel.NAMES,
             *mixed.NAMES,

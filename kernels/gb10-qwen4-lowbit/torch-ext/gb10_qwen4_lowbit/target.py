@@ -7,7 +7,7 @@ prefix has a rollback graph that restores its exact live state.
 
 import torch
 
-from . import byteproj, hyper, lexical, moe, pairs, signed, small
+from . import byteproj, dual, hyper, lexical, moe, pairs, signed, small
 from .checks import _CAPTURING
 from .qkv import Projection, joint
 
@@ -59,6 +59,8 @@ def _linear(op, x, binding=None):
 
 
 def _attention(runner, op, x):
+    if getattr(runner, "rust_dual_attn", False) and dual.supports(x):
+        return dual.project(runner.front, x, runner.signed.pair(op.packed))
     if runner.rust_byte_attn and byteproj.supports(x):
         return byteproj.project(runner.front, x, op.packed)
     if runner.rust_int8 and signed.supports(x):
@@ -69,7 +71,12 @@ def _attention(runner, op, x):
 def _indexed(runner, op, i, y, positions, undo, *, projected=None):
     prefix = runner.prefixes[i]
     angles, offsets, groups = positions
-    query = _linear(op.q_proj, y, runner.front) if projected is None else projected[0]
+    if projected is not None:
+        query = projected[0]
+    elif getattr(runner, "rust_dual_attn", False) and dual.supports(y):
+        query = dual.project(runner.front, y, runner.signed.pair(op.q_proj.packed))
+    else:
+        query = _linear(op.q_proj, y, runner.front)
     kv, index = moe.projections(op, y, runner.capacity > 2048, runner.gate_kv)
     z, tails, key = runner.attention.causal.append(
         prefix, op, query, kv, index, angles, offsets
@@ -93,6 +100,13 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None)
         initial = cache.get_recurrent_state(i)
     if projected is not None:
         qkv, z = projected
+    elif getattr(runner, "rust_dual_attn", False) and dual.supports(y):
+        qkv, z = dual.project(
+            runner.front,
+            y,
+            runner.signed.pair(op.in_proj_qkv.packed),
+            runner.signed.pair(op.in_proj_z.packed),
+        )
     elif runner.rust_byte_attn and byteproj.supports(y):
         qkv, z = byteproj.project(
             runner.front, y, op.in_proj_qkv.packed, op.in_proj_z.packed
