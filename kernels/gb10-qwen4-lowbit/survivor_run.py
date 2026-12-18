@@ -144,7 +144,7 @@ def compare(model, path, api, mask):
     return total
 
 
-def complete(a, packages, refs, target, ref, d):
+def complete(a, packages, refs, target, ref, d, *, panel_calls=None):
     api, rust, att, rms = packages
     mask = refs["plans"]["plans"][check.PROFILE]["mask"]
     path = a.private / "expert-cache" / (check.PROFILE + ".safetensors")
@@ -158,6 +158,8 @@ def complete(a, packages, refs, target, ref, d):
         m = api.load_expert_widths(a.root, mask)
         d["load_ns"] = r.clock() - start
     d["calls"] = dict(counts)
+    if panel_calls is not None:
+        d["panel_load"] = dict(panel_calls)
     d["layers"] = len(m.model.language_model.layers)
     d["peak"] = torch.cuda.max_memory_allocated()
     print("loaded", d["load_ns"] / 1e9, d["calls"], flush=True)
@@ -169,6 +171,8 @@ def complete(a, packages, refs, target, ref, d):
     )
     print("checked", d["compared_bytes"], flush=True)
     api.prepare_(m)
+    if panel_calls is not None:
+        d["panel_prepare"] = dict(panel_calls)
     d["restored"] = model.decoded(api, m)
     study.equal(d["restored"], ref["restored"], "Restored model")
     d["config"] = cache.public.config("B")

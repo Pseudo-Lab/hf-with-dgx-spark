@@ -66,17 +66,20 @@ def run(a):
         d = loaded
     else:
         with api.rust_panel_fit() as calls:
-            prior.complete(a, packages, refs, target, ref, d)
+            prior.complete(a, packages, refs, target, ref, d, panel_calls=calls)
         d["panel_calls"] = dict(calls)
         print("panel launches", d["panel_calls"], flush=True)
         r.save(full, {**d, "verified": ev.fingerprint(d)})
+    audit.model_launches(d, stages=True)
     gc.collect()
     torch.cuda.empty_cache()
     trial = partial(prior.experiment, context=arm, warm=audit.ARMS, order=audit.ORDER)
     d["samples"] = prior.samples(api, a.root, protocol=audit, trial=trial)
     d["verified"] = ev.fingerprint(d)
+    pending = dst.with_suffix(".pending")
+    r.save(pending, d)
     audit.compare(d, a.inputs, True)
-    r.save(dst, d)
+    pending.rename(dst)
     print("verified", d["verified"], flush=True)
 
 
