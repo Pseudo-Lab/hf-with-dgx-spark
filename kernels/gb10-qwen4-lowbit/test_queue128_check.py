@@ -171,6 +171,37 @@ class LargeQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.arm(v, profile | {"wave": "unknown"})
 
+    def test_joined(self):
+        import prefill_join_check
+
+        rows = [{"tokens": 512, "output": str(i)} for i in range(128)]
+        profiles = q.joined_profiles()
+        self.assertEqual(q.prompt_group(profiles), {q.ab.BASE: 8, q.ab.TUNED: 16})
+        for name, profile in profiles.items():
+            active = name == q.ab.TUNED
+            n = 8 if active else 16
+            proof = {
+                "results": rows,
+                "schedule": [[j, 0, 511] for j in range(128)],
+                "heads": n,
+                "plans": 40 * n,
+                "stored_logits": 0,
+                "prompts": prefill_join_check.expected("cut16" if active else "base8"),
+            }
+            q.proof(proof, rows, profile)
+            for key, value in proof["prompts"].items():
+                with self.assertRaises(ValueError):
+                    q.proof(
+                        dict(proof, prompts=proof["prompts"] | {key: value + 1}),
+                        rows,
+                        profile,
+                    )
+            with self.assertRaises(ValueError):
+                q.proof(dict(proof, heads=n * 2, plans=n * 80), rows, profile)
+            with self.assertRaises(ValueError):
+                q.arm({}, profile | {"join": 8})
+        self.assertIn("prefill_join_check.py", q.sources(profiles))
+
     def test_coverage(self):
         rows = [{"tokens": 512, "output": str(i)} for i in range(128)]
         proof = {

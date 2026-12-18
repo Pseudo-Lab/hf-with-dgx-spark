@@ -148,7 +148,18 @@ def capture(api, runner, profile):
                     runner.attention.rust_batch_state(period=p, warps=w)
                 )
             worker = runner.batch(check.N, **check.PANELS, rust_vocab32=grouped)
-    worker.set_prefill_group(queue.GROUP)
+    if profile.get("join"):
+        import generate
+
+        worker = generate.w3_prefill(worker, profile["join"])
+        ev.check(
+            worker._prompt_projections.cuts
+            and not worker._prompt_projections.exact
+            and worker.prefill_group == 16,
+            "Expected the shared W3 prefill",
+        )
+    else:
+        worker.set_prefill_group(queue.GROUP)
     plan = worker._state_plan
     row = {
         "setup_ns": r.clock() - start,
@@ -189,7 +200,12 @@ def exercise(api, runner, d, ids, gold):
             "plans": events.count("prompt_plan"),
             "stored_logits": 0,
         }
-        check.proof(row, gold)
+        profile = d["profiles"][tag]
+        if "join" in profile:
+            import prefill_join_check
+
+            row["prompts"] = {k: events.count(k) for k in prefill_join_check.CALLS}
+        check.proof(row, gold, profile)
         d["arms"][tag]["proof"] = row
         print(
             "streamed", tag, len(results), torch.cuda.max_memory_allocated(), flush=True
@@ -218,13 +234,15 @@ def run(a):
     work, meta = replay.render(tok, a.suite, cuda=True)
     study.equal(meta, long["inputs"], "Different inputs")
     prompts = [x.input_ids for x in work]
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment(
+        [retrieval_check.source(n) for n in sorted(check.sources(profiles))]
+    )
     settings = check.ab.local.settings(check.wide.PROFILE)
     d.update(
         profiles=profiles,
         settings=settings,
         width=check.N,
-        group=queue.GROUP,
+        group=check.prompt_group(profiles),
         panels=check.PANELS,
         limit=512,
         status=[long["verified"], control["verified"]],
