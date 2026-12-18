@@ -29,7 +29,11 @@ def stamp(module):
     )
 
 
-def experiment(api, sample, x, prior):
+def search(api, tag):
+    return api.rust_viterbi(tag == "B")
+
+
+def experiment(api, sample, x, prior, *, context=search, warm="AB", order=check.ORDER):
     mode, bits, _, _, n = sample
     ev.check(x.numel() == n, "Wrong number of weights")
     table = mode == "ple"
@@ -52,8 +56,8 @@ def experiment(api, sample, x, prior):
 
     measured = []
     reference = None
-    for tag in "AB" + check.ORDER:
-        with api.rust_viterbi(tag == "B") as counts:
+    for tag in warm + order:
+        with context(api, tag) as counts:
             start = r.clock()
             out = convert()
             ns = r.clock() - start
@@ -68,15 +72,15 @@ def experiment(api, sample, x, prior):
         "sample": list(sample),
         "source": source,
         "result": reference,
-        "times": measured[2:],
+        "times": measured[len(warm) :],
     }
 
 
-def samples(api, root):
+def samples(api, root, *, protocol=check, trial=experiment):
     rows = []
     reader = api.loader._Shards(root)
-    cases = list(check.experiments())
-    for i in check.LAYERS:
+    cases = list(protocol.experiments())
+    for i in protocol.LAYERS:
         prefix = f"{api.loader.PREFIX}{i}."
         gain = (
             reader.tensor(
@@ -97,16 +101,16 @@ def samples(api, root):
                 priors = api.h16_priors(x, gain)
             for sample in cases:
                 if sample[2:4] == (i, part):
-                    rows.append(experiment(api, sample, x, priors[j]))
-    for shard, index in check.SHARDS:
+                    rows.append(trial(api, sample, x, priors[j]))
+    for shard, index in protocol.SHARDS:
         name = f"{api.loader.NGRAM}.shard_{shard}.weight"
         start = index * tables.CHUNK
         src = reader.tensor(name, (tables.BLOCK, 128), torch.bfloat16)
         x = src[start : start + tables.CHUNK].clone().cuda()
         for sample in cases:
             if sample[2:4] == (shard, index):
-                rows.append(experiment(api, sample, x, None))
-    check.paired(rows)
+                rows.append(trial(api, sample, x, None))
+    protocol.paired(rows)
     return rows
 
 

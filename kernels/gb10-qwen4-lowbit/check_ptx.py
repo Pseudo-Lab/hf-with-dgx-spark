@@ -141,6 +141,10 @@ EXPECTED = {
         "trellis_pos": 13,
         "trellis_neg": 13,
         "trellis_search": 5,
+        "panel_fit2": 11,
+        "panel_fit3": 11,
+        "panel_rank2": 9,
+        "panel_rank3": 9,
         "survivor_cyc2": 7,
         "survivor_cyc3": 7,
         "survivor_exp2": 7,
@@ -272,6 +276,14 @@ def signatures(text):
         check(name not in entries, f"Duplicate entry {name}")
         params = args.split(",")
         for i, param in enumerate(params):
+            if (name in ("panel_fit2", "panel_fit3") and i == 10) or (
+                name in ("panel_rank2", "panel_rank3") and i == 8
+            ):
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    f"Expected a panel geometry word for {name}",
+                )
+                continue
             if name.startswith("survivor_") and i == 6:
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
@@ -662,6 +674,23 @@ def byte_ptx(text):
             )
 
 
+def panel_fit_ptx(text):
+    for name in ("panel_fit2", "panel_fit3", "panel_rank2", "panel_rank3"):
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        fit = name.startswith("panel_fit")
+        required = ("cvt.rn.bf16.f32", "mul.rn.f32", "add.rn.f32")
+        if fit:
+            required += ("div.rn.f32", "cvt.rn.f16.f32")
+        check(
+            all(k in body for k in required)
+            and body.count("shfl.sync.idx.b32") >= (31 if fit else 6)
+            and all(k not in body for k in ("fma.", "ftz.", "rcp.approx")),
+            f"Unexpected expert fit rounding or reduction in {name}",
+        )
+
+
 def survivor_ptx(text):
     for name in EXPECTED[LOWBIT]:
         if not name.startswith("survivor_"):
@@ -719,7 +748,7 @@ def recompile(root, relative):
                 text=True,
             )
             for name in EXPECTED[LOWBIT]:
-                if name.startswith("survivor_"):
+                if name.startswith(("survivor_", "panel_fit", "panel_rank")):
                     item = re.search(
                         rf"(?m)^ *Function {name}:\n *REG:\d+ STACK:0 SHARED:0 LOCAL:0 ",
                         usage,
@@ -772,6 +801,7 @@ def run(names, *, build=False, compile_again=False):
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
+            panel_fit_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
             dual_ptx(ptx.read_text())
         if build:
