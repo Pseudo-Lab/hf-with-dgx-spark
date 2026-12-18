@@ -593,3 +593,80 @@ def test_logit_observer_and_abort(kernel, monkeypatch, ahead, cap):
     outputs, values = run(inspect_logits=inspect, inspect_final=close)
     assert outputs == ids == recorded == [final[i] for i in range(len(prompts))]
     assert values == [[] for _ in ids] and not worker.runner.busy
+
+
+@pytest.mark.parametrize("limit", [1, 2, 5])
+@pytest.mark.parametrize("window", [0, 1, 4])
+def test_committed_notifications(kernel, monkeypatch, limit, window):
+    from queue import SimpleQueue
+
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    seqs = {
+        1: [1],
+        2: [EOS],
+        3: [30, 31, EOS],
+        4: [40, 248046],
+        5: [EOS],
+        6: [60, 61, 62, 63, 64],
+        7: [70, EOS],
+        8: [80, 81, EOS],
+    }
+    data = [torch.full((1, 13), i, dtype=torch.long) for i in range(2, 9)]
+    worker = device(batch, 3, seqs)
+    stream = SimpleQueue()
+    early = SimpleQueue()
+    result, _ = worker.generate_queue(
+        data, limit, token_stream=stream, first_tokens=early, prefill_ahead=window
+    )
+    expected = [seqs[i][:limit] for i in range(2, 9)]
+    assert result == expected
+    seen = [[] for _ in expected]
+    finished = set()
+    while not stream.empty():
+        i, token, last = stream.get_nowait()
+        assert type(i) is int and type(token) is int and type(last) is bool
+        assert i not in finished
+        seen[i].append(token)
+        if last:
+            finished.add(i)
+    assert seen == expected and finished == set(range(len(data)))
+    assert [early.get_nowait() for _ in data] == [
+        (i, t[0]) for i, t in enumerate(expected)
+    ]
+    assert early.empty()
+    for params in (
+        {"token_stream": True},
+        {"token_stream": stream, "first_tokens": stream},
+        {"token_stream": stream, "emit_groups": True, "prefill_ahead": 2},
+    ):
+        with pytest.raises(ValueError):
+            worker.generate_queue(data, limit, **params)
+    assert not worker.runner.busy
+
+
+def test_stream_each_group(kernel, monkeypatch):
+    from queue import SimpleQueue
+
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    seqs = {1: [1], 2: [EOS], 3: [30, 31, EOS], 4: [40, 248046], 5: [EOS]}
+    data = [torch.full((1, 13), i, dtype=torch.long) for i in range(2, 6)]
+    worker = device(batch, 4, seqs)
+    worker.prefill_group = 2
+    stream = SimpleQueue()
+    depths = []
+
+    def joint(runner, prompts):
+        depths.append(stream.qsize())
+        return [runner._prefill(x) for x in prompts]
+
+    monkeypatch.setattr(batch.prefill_group, "packed", joint)
+    worker.generate_queue(data, 3, token_stream=stream, emit_groups=True)
+    assert depths == [0, 2]
+    assert [stream.get_nowait() for _ in range(4)] == [
+        (0, EOS, True),
+        (1, 30, False),
+        (2, 40, False),
+        (3, EOS, True),
+    ]
