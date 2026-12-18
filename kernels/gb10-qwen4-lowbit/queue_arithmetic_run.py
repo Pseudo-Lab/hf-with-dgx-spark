@@ -137,4 +137,5 @@ if __name__ == "__main__":
     for k in ("root", "private", "folder"):
         p.add_argument(k, type=Path)
     p.add_argument("profile", choices=check.PROFILES)
+    p.set_defaults(git=True)
     run(p.parse_args())
