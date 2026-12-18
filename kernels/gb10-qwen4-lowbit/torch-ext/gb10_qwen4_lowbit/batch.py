@@ -973,20 +973,28 @@ class Batch:
         For 32-slot W3 batches, 'join' shares large prefill matrices.
         'cut' also partitions the output projection by the original K span
         and supports 32 or 128 W3 slots.
+        'chunk' adds a grouped convolution and DeltaNet recurrence to
+        'cut' for eight or sixteen W3 prompts of 33..64 or 65..128
+        tokens. Other groups keep the 'cut' behavior.
         'bf16-cut' applies the latter to lossless batches of 128. Outside
         33..128 (W3) or 33..512 (lossless), keep ordinary prefill.
         Changing the option qualifies dummy prompts, never user input.
         """
         if projections is not None and (
             type(projections) is not str
-            or projections not in ("join", "cut", "bf16-cut")
+            or projections not in ("join", "cut", "bf16-cut", "chunk")
             or width not in (8, 16)
             or self.width
-            not in {"join": (32,), "cut": (32, 128), "bf16-cut": (128,)}[projections]
+            not in {
+                "join": (32,),
+                "cut": (32, 128),
+                "chunk": (32, 128),
+                "bf16-cut": (128,),
+            }[projections]
             or self._prefill_groups
         ):
             raise ValueError(
-                "Use join or cut with 32 slots, cut or bf16-cut with 128 slots, groups of 8 or 16 and no padded graphs"
+                "Use join or cut or chunk with 32 slots, cut or chunk or bf16-cut with 128 slots, groups of 8 or 16 and no padded graphs"
             )
         if type(width) is not int or not 1 <= width <= 16:
             raise ValueError("Use a prefill group of 1..16 requests")
@@ -1003,6 +1011,7 @@ class Batch:
             current is None
             or current.cuts != (projections != "join")
             or current.exact != (projections == "bf16-cut")
+            or getattr(current, "chunks", False) != (projections == "chunk")
         ):
             from .prefill_join import Projections
 
@@ -1010,6 +1019,8 @@ class Batch:
                 current = (
                     Projections(self.runner, cuts=True, exact=True)
                     if projections == "bf16-cut"
+                    else Projections(self.runner, cuts=True, chunks=True)
+                    if projections == "chunk"
                     else Projections(self.runner, cuts=projections == "cut")
                 )
                 prefill_group.qualify(self, projections=current)

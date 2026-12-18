@@ -5,7 +5,8 @@
 //! Safety: launch 32 * ceil(tokens/64) blocks of 256 threads. Set
 //! control=tokens in 256..=32768. The raw BF16 inputs have 8192
 //! elements per token, with contiguous heads (16 Q/K, 32 V) of 128
-//! elements. Q and K start on 8-byte boundaries. Beta is [tokens,32].
+//! elements. A batched launch uses grid.y rows, each with exactly 64 or 128 tokens.
+//! Every listed shape then applies to one such row. Q and K start on 8-byte boundaries. Beta is [tokens,32].
 //! All FP32 buffers below are per block, aligned to 16 bytes, and
 //! independent of the four inputs. Each multiplier has 64 entries,
 //! pair and intra have 64*64. The output Q/K each have 64*128,
@@ -93,6 +94,22 @@ pub unsafe extern "ptx-kernel" fn fused_delta_prepare(
     intra: *mut u32,
     control: u64,
 ) {
+    // Existing single-sequence calls use grid.y=1, with no offset.
+    // The short path uses a fully padded 64 or 128 tokens per row.
+    let s = _block_idx_y() as usize;
+    let offset = s * control as usize;
+    let raw_q = raw_q.add(offset * 8192);
+    let raw_k = raw_k.add(offset * 8192);
+    let raw_v = raw_v.add(offset * 8192);
+    let beta = beta.add(offset * 32);
+    let q = q.add(offset * 4096);
+    let k = k.add(offset * 4096);
+    let keys = keys.add(offset * 4096);
+    let values = values.add(offset * 4096);
+    let mul_q = mul_q.add(offset * 32);
+    let mul_k = mul_k.add(offset * 32);
+    let pair = pair.add(offset * 2048);
+    let intra = intra.add(offset * 2048);
     let sm: u32;
     asm!("{{.shared .align 16 .b8 tiles[49152];mov.u32 {p},tiles;}}",p=out(reg32)sm,options(nostack));
     let linear = _block_idx_x();

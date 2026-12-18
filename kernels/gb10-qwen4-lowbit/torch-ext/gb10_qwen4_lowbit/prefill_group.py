@@ -304,6 +304,7 @@ def packed(runner, prompts, *, caches=None, deferred=None, projections=None):
         and sum(x.size(1) for x in prompts) <= 2048
     ):
         raise ValueError("Expected a bounded group of ordinary unpadded prompts")
+    layout = None
     if projections is not None:
         from .prefill_join import eligible
 
@@ -312,6 +313,10 @@ def packed(runner, prompts, *, caches=None, deferred=None, projections=None):
         sizes = tuple(x.size(1) for x in prompts)
         if not eligible(sizes, exact=projections.exact):
             projections = None
+        elif projections.chunks:
+            from . import prefill_chunk
+
+            layout = prefill_chunk.plan(sizes, runner.device)
     if caches is not None and not _PADDED.get():
         raise ValueError("Only a private captured group owns preallocated caches")
     if caches is None:
@@ -325,7 +330,7 @@ def packed(runner, prompts, *, caches=None, deferred=None, projections=None):
             inputs = (
                 [_attend(layer, req) for req in requests]
                 if projections is None
-                else projections.attend(layer, requests, sizes)
+                else projections.attend(layer, requests, sizes, layout)
             )
             for req, output in zip(requests, _experts(layer.mlp, inputs), strict=True):
                 req.x = front._inject(req.x, output, req.factors)
@@ -345,17 +350,32 @@ def qualify(group, *, projections=None):
     runner = group.runner
     if not _expert_layout(runner):
         raise ValueError("Use lossless, cyclic or microscaled grouped experts")
+    if projections is not None and projections.chunks:
+        # Use dummy prompts at both boundaries. No per-request recomputation.
+        for ns in (
+            (33, 34, 39, 40, 45, 57, 63, 64),
+            (65, 66, 95, 96, 97, 108, 120, 128),
+        ):
+            _qualify_lengths(group, projections, ns, _check)
+            _qualify_lengths(group, projections, ns * 2, _check)
+        return
+    _qualify_lengths(
+        group,
+        projections,
+        (13, 67, 120, 139)
+        if projections is None
+        else (33, 64, 65, 96, 97, 129, 327, 512)
+        if projections.exact
+        else (33, 64, 65, 96, 97, 128),
+        _check,
+    )
+
+
+def _qualify_lengths(group, projections, lengths, check):
+    runner = group.runner
     seeds = [
         (torch.arange(n, device=runner.device) * 91 + j + 241).view(1, n)
-        for j, n in enumerate(
-            (
-                (13, 67, 120, 139)
-                if projections is None
-                else (33, 64, 65, 96, 97, 129, 327, 512)
-                if projections.exact
-                else (33, 64, 65, 96, 97, 128)
-            )[: group.width]
-        )
+        for j, n in enumerate(lengths[: group.width])
     ]
     actual = (
         packed(runner, seeds)
@@ -366,9 +386,9 @@ def qualify(group, *, projections=None):
         slot = group.slots[j]
         slot._load(out.cache, ids.size(1))
         ref = runner._prefill(ids)
-        _check(out.logits, ref.logits, "prefill head")
+        check(out.logits, ref.logits, "prefill head")
         for name, x, y in slot._views(ref.cache):
-            _check(x, y, "prefill " + name)
+            check(x, y, "prefill " + name)
 
 
 def load(group, slots, prompts, begin=None):

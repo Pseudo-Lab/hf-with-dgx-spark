@@ -68,6 +68,7 @@ EXPECTED = {
         "verify8": 9,
         "verify16": 9,
         "fused_delta_prepare": 13,
+        "prefill_rates": 6,
         "attend_tail": 6,
         "attend_short_tail": 6,
         "attend_sparse_tail": 6,
@@ -387,6 +388,7 @@ def signatures(text):
                 ("fix_bf12", 2),
                 ("test_bf12", 3),
                 ("fused_delta_prepare", 12),
+                ("prefill_rates", 5),
                 ("attend_tail", 5),
                 ("attend_short_tail", 5),
                 ("attend_sparse_tail", 5),
@@ -579,6 +581,20 @@ def screen_sass(text, width):
         and instructions("FMUL") >= 2 * width
         and instructions("FADD") >= 2 * width,
         f"Check separate W4 score and bound rounding in screen{width}",
+    )
+
+
+def rates_ptx(text):
+    entry = re.search(r"(?ms)^\.visible \.entry prefill_rates\(.*?^}", text)
+    check(entry is not None, "Missing prefill_rates")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    check(
+        body.count("shfl.sync.idx.b32") == 16
+        and body.count("add.rn.f32") == 18
+        and "%ctaid.y" in body
+        and "%nctaid.x" in body
+        and all(k not in body for k in (".local ", ".ftz", "bar.sync", "fma.")),
+        "Unexpected decay scan or arithmetic",
     )
 
 
@@ -1121,6 +1137,7 @@ def run(names, *, build=False, compile_again=False):
             scan_ptx(ptx.read_text())
             verify_ptx(ptx.read_text())
             fused_prepare_ptx(ptx.read_text())
+            rates_ptx(ptx.read_text())
             prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
