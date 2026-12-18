@@ -581,9 +581,19 @@ class Batch:
         if type(rust_mixer) is not bool or (rust_mixer and width <= 16):
             raise ValueError("Use rust_mixer with 17..128 concurrent requests")
         if type(rust_vocab32) is not bool or (
-            rust_vocab32 and (width != 32 or rust_screen or runner.head is not None)
+            rust_vocab32
+            and (
+                width % 32 != 0
+                or rust_screen
+                or runner.head is not None
+                or runner.front is None
+            )
         ):
-            raise ValueError("Use the full 32-slot W4 head without screening")
+            raise ValueError("Use 32-row vocabulary groups without screening")
+        if rust_vocab32:
+            bits = runner.model.lm_head.packed.bits
+            if bits not in (4, 12) or (bits == 4 and width != 32):
+                raise ValueError("Use 32 W4 slots or 32, 64, 96 or 128 lossless slots")
         self.rust_vocab32 = rust_vocab32
         self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile

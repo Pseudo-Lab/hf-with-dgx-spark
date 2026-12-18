@@ -179,6 +179,78 @@ def _vocab32(binding, x, w):
     return scores
 
 
+def _vocab12(binding, x, w):
+    """Restore a private Verbatim head, including raw high-byte exceptions."""
+    from . import front
+    from .lossless import Verbatim
+
+    if type(w) is not Verbatim or binding is None:
+        raise ValueError("Expected an interleaved lossless projection")
+    n, m, k = w.shape
+    if not (
+        k == 2048
+        and 1 <= n <= 97
+        and 16 <= m <= 2560
+        and m % 16 == 0
+        and w.bits == 12
+        and w.group == 128
+        and getattr(w, "lane_words", False)
+        and not getattr(w, "fragment_words", False)
+        and x.shape in ((32, k), (32, 1, k))
+        and x.dtype == torch.bfloat16
+        and x.is_contiguous()
+        and x.is_cuda
+        and not x.is_neg()
+        and type(w.literals) is torch.Tensor
+    ):
+        raise ValueError("Expected 32 contiguous BF16 rows and lossless lane weights")
+    count = n * m * k
+    size = w.literals.numel()
+    if size % 128 or size > count:
+        raise ValueError("Invalid exception storage")
+    for buf, numel, dtype in (
+        (w.low, count, torch.uint8),
+        (w.high, count // 8, torch.int32),
+        (w.tags, count // 128, torch.int32),
+        (w.literals, size, torch.uint8),
+    ):
+        if not (
+            buf.shape == (numel,)
+            and buf.dtype == dtype
+            and buf.device == x.device
+            and buf.is_contiguous()
+            and not buf.is_neg()
+            and buf.data_ptr() % 4 == 0
+        ):
+            raise ValueError("Invalid lossless vocabulary storage")
+    # The two warmup calls and the graph use the same immutable tensors.
+    # Do not perform a device-to-host read during CUDA graph capture.
+    if not torch.cuda.is_current_stream_capturing() and not bool(
+        ((w.tags >= -(size // 128)) & (w.tags <= 127)).all()
+    ):
+        raise ValueError("Invalid lossless exception offset")
+    packed = _pack_words(x, 32, k, 32, 16)
+    if packed.data_ptr() % 32:
+        raise ValueError("Expected aligned 32-byte input vectors")
+    out = x.new_empty((*x.shape[:-1], n * m))
+    _, handles, launch = binding
+    warps = 8 if m % 32 == 0 else 4
+    front._hit("vocab12_d32")
+    launch(
+        handles["vocab12_d32"],
+        m // (4 * warps),
+        32 * warps,
+        packed,
+        w.low,
+        w.high,
+        w.tags,
+        w.literals,
+        out,
+        rows=n,
+    )
+    return out
+
+
 def vocabulary(binding, op, parts):
     from .dense import PackedLinear
 
@@ -189,6 +261,12 @@ def vocabulary(binding, op, parts):
         and op.packed.shape == (97, 2560, 2048)
     ):
         raise ValueError("Expected the full Qwen4 output matrix")
+    if op.packed.bits == 12:
+        rows = torch.cat(parts)
+        if rows.size(0) not in (32, 64, 96, 128):
+            raise ValueError("Use groups of 32 independent lossless rows")
+        results = [_vocab12(binding, block, op.packed) for block in rows.split(32)]
+        return results[0] if len(results) == 1 else torch.cat(results)
     return _vocab32(binding, torch.cat(parts), op.packed)
 
 
@@ -213,8 +291,9 @@ def check(binding, values):
         ):
             lanes.transform(w)
             expected = torch.cat([lanes.gemv(v, w) for v in x.split(8)])
-            if w.bits == 4 and k == 2048:
-                wide = _vocab32(binding, torch.cat((x, x.flip(0))), w)
+            if w.bits in (4, 12) and k == 2048:
+                project_head = _vocab12 if w.bits == 12 else _vocab32
+                wide = project_head(binding, torch.cat((x, x.flip(0))), w)
                 gold = torch.cat((expected, expected.flip(0)))
                 if not torch.equal(wide.view(torch.int16), gold.view(torch.int16)):
                     return False

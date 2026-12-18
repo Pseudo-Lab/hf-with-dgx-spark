@@ -307,6 +307,7 @@ def _functions(context, index):
             "residual_path7",
             "dflux_window8",
             "vocab4_d32",
+            "vocab12_d32",
             "vocab4_seed",
             "vocab4_score",
             "native_head2",
