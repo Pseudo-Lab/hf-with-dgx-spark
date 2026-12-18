@@ -5,6 +5,8 @@
 
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md) · [DGX Spark에서 공개한 Qwen 4 서버의 처리량과 품질 75건](spark-panel.md)
 >
+> [혼합 전문가 투영을 교체한 전체 모델과 Hibana의 디코딩 시간 차이](mixed-decode.md#같은-gb10에서-남은-시간-차이)
+>
 > [같은 공개 질문에서 Channel4 106.61 → 109.73토큰/초, Hibana fast W3 164.32토큰/초](draft-public.md)
 >
 > [동시 요청·여러 토큰 검증·전문가 압축 결과 한눈에 보기](experiments.md) · [긴 입력에서 희소 어텐션의 읽기 순서 비교](pipelined-qsa.md) · [극소 입력과 부호 있는 0](qsa-zero.md) · [비어 있는 키와 값 구간의 연산 줄이기](sparse-values.md)

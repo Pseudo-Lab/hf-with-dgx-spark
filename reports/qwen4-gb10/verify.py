@@ -395,6 +395,10 @@ CHECKS = (
     (LOWBIT, "test_survivor_check.py", None),
     (LOWBIT, "strata_check.py", None),
     (LOWBIT, "test_strata_check.py", None),
+    (LOWBIT, "mixed_decode_check.py", "--git"),
+    (LOWBIT, "test_mixed_decode_check.py", None),
+    (LOWBIT, "mixed_decode_gap.py", None),
+    (LOWBIT, "test_mixed_decode_gap.py", None),
 )
 
 
@@ -457,6 +461,8 @@ FOCUS = {
         "draft_public_check.py",
         "draft_public_gap.py",
         "expert_gap.py",
+        "mixed_decode_check.py",
+        "mixed_decode_gap.py",
         "answer_time.py",
     ),
     "quality": (

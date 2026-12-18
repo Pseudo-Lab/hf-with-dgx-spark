@@ -52,7 +52,7 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 | 담당 | 첫 명령 | 먼저 대조할 결과 |
 |---|---|---|
 | 어텐션과 수치 | `python3 -BES reports/qwen4-gb10/verify.py --focus attention` | QKV와 DeltaNet, 긴 입력의 순서, 희소 어텐션의 부호 있는 0과 남은 행 |
-| 디코더와 속도 | `python3 -BES reports/qwen4-gb10/verify.py --focus decode` | 거절한 초안의 상태 복원, 전체 생성 로짓, 공개 입력의 첫 토큰과 처리량 |
+| 디코더와 속도 | `python3 -BES reports/qwen4-gb10/verify.py --focus decode` | 거절한 초안의 상태 복원, 전체 생성 로짓, 공개 입력의 첫 토큰과 처리량, [혼합 전문가의 검증 시간](mixed-decode.md) |
 | 양자화와 답변 | `python3 -BES reports/qwen4-gb10/verify.py --focus quality` | [비트 예산과 답변 전환](quantization.md#4비트-한도를-어느-가중치에-적용할까), 같은 가중치의 구현별 일치, 450문항 비교 |
 
 두 가지 공통 점검은 따로 실행할 수 있다. `loading`은 가중치가 달라져도 생성 ID가 같은 실패 사례부터 수정 뒤의 전수 검사까지 다룬다. `hf`는 `docs`에 등록된 Hugging Face 패치·벤치마크 기록과 재현 도구 자체의 검사를 모은다. 실제 모델이나 CLI를 다시 실행하지 않는다.
