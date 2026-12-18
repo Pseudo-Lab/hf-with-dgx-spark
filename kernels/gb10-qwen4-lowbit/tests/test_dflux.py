@@ -77,7 +77,8 @@ def test_cpu_reference(monkeypatch):
     "cost,ko",
     [(None, None), (4, None), (4, 65536), (20, None), (24, 32768), (None, 32768)],
 )
-def test_cli(monkeypatch, tmp_path, cost, ko):
+@pytest.mark.parametrize("shared", [False, True])
+def test_cli(monkeypatch, tmp_path, cost, ko, shared):
     def parsed(args):
         raise LookupError(args)
 
@@ -92,6 +93,7 @@ def test_cli(monkeypatch, tmp_path, cost, ko):
             str(tmp_path),
             "--dflux-bits",
             "4",
+            *(["--dflux-shared-graph"] if shared else []),
             *(["--dflux-cost", str(cost)] if cost else []),
             *(["--draft-ko-prefix", str(ko)] if ko else []),
             "hello",
@@ -112,6 +114,7 @@ def test_cli(monkeypatch, tmp_path, cost, ko):
         tmp_path,
         rust=module,
         block_bits=4,
+        **({"shared_graph": True} if shared else {}),
         **({"cost": cost} if cost else {}),
         **({"ko_prefix": ko} if ko else {}),
     )
@@ -123,6 +126,8 @@ def test_cli(monkeypatch, tmp_path, cost, ko):
 @pytest.mark.parametrize(
     "flags",
     [
+        ["--dflux-shared-graph"],
+        ["--dflash", "dir", "--dflux-shared-graph"],
         ["--dflux-bits", "8"],
         ["--dflux-cost", "4"],
         ["--dflux", "dir", "--dflux-cost", "0"],
@@ -154,6 +159,7 @@ def test_guard_file(tmp_path, monkeypatch):
     for kwargs in (
         {"block_bits": 5},
         {"fused": 1},
+        {"shared_graph": 1},
         {"block_bits": True},
         {"cost": 0},
         {"cost": 4.0},

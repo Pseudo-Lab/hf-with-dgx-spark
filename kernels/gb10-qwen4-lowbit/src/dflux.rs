@@ -91,3 +91,49 @@ pub unsafe extern "ptx-kernel" fn residual_path7(
         prior = selected & 127;
     }
 }
+
+// SAFETY: launch 9 blocks of 256 threads. The position and cursor are
+// separate i64 scalars. Tokens, noise, context and query have 8 elements
+// each; the byte mask covers 2048 committed and 8 temporary slots. An
+// unused row may write only to a temporary slot that the attention block
+// overwrites before reading. The target never consumes this draft state.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn dflux_window8(
+    position: *const i64,
+    cursor: *mut i64,
+    tokens: *const i64,
+    noise: *mut i64,
+    history: *mut i64,
+    query: *mut i64,
+    mask: *mut u8,
+) {
+    let i = _block_idx_x() * 256 + _thread_idx_x();
+    let end = (*position).clamp(1, 2048) as u32;
+    if i < 2056 {
+        *mask.add(i as usize) = ((i < end) | (i >= 2048)) as u8;
+    }
+    if i < 32 {
+        // Only lane 0 of block 0 reads and writes the cursor. All lanes
+        // of that warp participate in the broadcast, even inactive rows.
+        let mut live = 0u32;
+        if i == 0 {
+            let last = (*cursor).clamp(0, 2048) as u32;
+            live = end.saturating_sub(last).clamp(1, 8);
+            *cursor = end as i64;
+        }
+        let n: u32;
+        asm!("shfl.sync.idx.b32 {n}, {v}, 0, 31, 0xffffffff;",
+             n=out(reg32)n, v=in(reg32)live,options(nomem,nostack));
+        if i < 8 {
+            let index = i as usize;
+            let slot = if i < n {
+                end.wrapping_sub(n) + i
+            } else {
+                2048 + i
+            };
+            *history.add(index) = slot as i64;
+            *query.add(index) = (end + i) as i64;
+            *noise.add(index) = if i == 0 { ld(tokens, n - 1) } else { 248319 };
+        }
+    }
+}

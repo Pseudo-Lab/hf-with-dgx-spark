@@ -468,6 +468,8 @@ def options(api, model, args):
                 "Use the single-stream adaptive DFlux preset with 2048 positions"
             )
         flux = {}
+        if getattr(args, "dflux_shared_graph", False):
+            flux["shared_graph"] = True
         if getattr(args, "dflux_cost", None) is not None:
             flux["cost"] = args.dflux_cost
         if ko_prefix is not None:
@@ -1076,6 +1078,11 @@ def main():
         help="Local Qwen4 DFlux proposals with CUDA Rust lookup and adaptive target verification. Capacity 2048.",
     )
     parser.add_argument(
+        "--dflux-shared-graph",
+        action="store_true",
+        help="Use one fixed-width DFlux CUDA graph for all committed lengths.",
+    )
+    parser.add_argument(
         "--dflux-cost",
         type=int,
         choices=(4, 8, 20, 24),
@@ -1431,6 +1438,8 @@ def main():
         args.rust_draft = args.adaptive = True
     elif args.dflux_bits is not None:
         parser.error("--dflux-bits requires --dflux DIR")
+    elif args.dflux_shared_graph:
+        parser.error("--dflux-shared-graph requires --dflux DIR")
     elif args.dflux_cost is not None:
         parser.error("--dflux-cost requires --dflux DIR")
     if args.rust_trellis_fit and (args.cached or args.profile not in TRELLIS_FIT):
@@ -1867,6 +1876,8 @@ def main():
                     row["rust_mixed_decode"] = True
                 if args.rust_shortlist:
                     row["rust_shortlist"] = True
+                if args.dflux_shared_graph:
+                    row["dflux_shared_graph"] = True
                 if args.dflux_cost is not None:
                     row["dflux_cost"] = args.dflux_cost
                 if args.draft_ko_prefix is not None:
