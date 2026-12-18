@@ -27,6 +27,42 @@ def options(p):
     wide.options(p)
     p.add_argument("--wide", type=Path, default=wide.OUT)
     p.add_argument("--profile", type=Path, default=profile.OUT)
+    p.add_argument(
+        "--paired",
+        action="store_true",
+        help="Hold W3 fixed and compare signed attention projections",
+    )
+
+
+def sources(paired):
+    if paired:
+        import paired_panel_check as extra
+
+        return SOURCES | extra.EXTRA
+    return SOURCES
+
+
+def policies(selected, paired):
+    return {ab.BASE: selected if paired else profile.DEFAULT, ab.TUNED: selected}
+
+
+def arms(arm, policy, tag, paired):
+    calls = layout(policy)
+    if paired:
+        import paired_panel_check as extra
+
+        enabled = tag == ab.TUNED
+        calls = extra.names(calls, enabled)
+        ev.check(
+            arm["attention_grid"] == extra.launches(enabled),
+            "Wrong attention kernel grid",
+        )
+    ev.check(
+        arm["calls"] == calls
+        and arm["expert_grid"] == launches(policy)
+        and profile.integer(arm["setup_ns"]),
+        "Wrong graph or thread configuration",
+    )
 
 
 def select(samples):
@@ -89,9 +125,11 @@ def ready(trials):
     return {"median_ready_ms": median(first), "median_interval_ms": median(gap)}
 
 
-def audit(d, source, git):
+def audit(d, source, git, *, paired=False):
     refs, wide32, samples, selected = source
-    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(
+        d, refs[0], sources(paired), git, builds=search_check.BUILDS
+    )
     ev.check(
         d["status"] == [wide32["verified"], samples["verified"]]
         and d["cache"] == refs[3]
@@ -105,18 +143,13 @@ def audit(d, source, git):
         and d["panels"] == queue.PANELS
         and d["limit"] == wide.LIMIT
         and set(d["arms"]) == {ab.BASE, ab.TUNED}
-        and d["profiles"] == {ab.BASE: profile.DEFAULT, ab.TUNED: selected},
+        and d["profiles"] == policies(selected, paired),
         "Missing controls, changed policy or different model",
     )
     gold = ab.expected(None, wide32, 32)
     for name, arm in d["arms"].items():
         policy = d["profiles"][name]
-        ev.check(
-            arm["calls"] == layout(policy)
-            and arm["expert_grid"] == launches(policy)
-            and profile.integer(arm["setup_ns"]),
-            "Wrong graph or thread configuration",
-        )
+        arms(arm, policy, name, paired)
         for row, got in zip(gold, arm["proofs"], strict=True):
             ab.proof(row, got, 32)
     for trial, tag in zip(d["runs"], ab.ORDER, strict=True):
@@ -131,18 +164,24 @@ def audit(d, source, git):
     for tag in (ab.BASE, ab.TUNED):
         result[tag].update(ready([r for r in d["runs"] if r["layout"] == tag]))
     result["profiles"] = d["profiles"]
+    if paired:
+        import paired_panel_check as extra
+
+        result["projections"] = extra.check(d["projections"], samples)
     return result
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     options(p)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
+    p.add_argument("folder", type=Path, nargs="?", default=None)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = OUT.parent / "paired-panel" if a.paired else OUT
     d = ev.read(a.folder / "result.json")
-    report = audit(d, inputs(a), a.git)
+    report = audit(d, inputs(a), a.git, paired=a.paired)
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(report, allow_nan=False, indent=2) + "\n")
