@@ -1,0 +1,123 @@
+"""Select one nested width for a private Qwen4 model before creating the decoder.
+
+Use one decoder per context. The graph borrows the addresses of each
+projection. It must never outlive this context. This path handles individual
+prompts and serial generation, without the grouped prefill or queue kernels.
+"""
+
+from contextlib import contextmanager
+
+import torch
+
+from . import checks, progressive
+from .model import PackedExperts, _mix
+
+
+class Expert(torch.nn.Module):
+    group = 32
+    fragment_words = True
+    progressive_prefix = True
+
+    def __init__(self, projection):
+        super().__init__()
+        if type(projection) is not progressive.Projection:
+            raise ValueError("Expected a prepared prefix")
+        self.shape = projection.validate()
+        self.bits = projection.bits
+        self.register_buffer("low", projection.low)
+        self.register_buffer("table", projection.table)
+        self.eval()
+
+    def view(self):
+        if self.training or not self.fragment_words or self.group != 32:
+            raise ValueError("Expected an unmodified prepared projection")
+        return progressive.Projection(self.shape, self.bits, self.low, self.table)
+
+
+def carrier(full, levels):
+    """Read only low magnitude bits through a four-bit physical carrier.
+
+    Keep the refinement planes intact. Their table entries repeat exactly,
+    so this computes the lower-precision function through a second kernel.
+    """
+    if type(full) is not progressive.Projection or full.bits != 4:
+        raise ValueError("Expected a four-bit projection")
+    shape = full.validate()
+    if (
+        not isinstance(levels, torch.Tensor)
+        or levels.shape not in ((16, 2), (16, 4))
+        or levels.dtype != torch.bfloat16
+        or levels.device != full.low.device
+        or not levels.is_contiguous()
+        or levels.is_neg()
+        or not bool(((levels > 0) & (levels <= 8)).all())
+    ):
+        raise ValueError("Expected a two- or three-bit magnitude table")
+    table = progressive._table(levels.repeat(1, 8 // levels.size(1)), 4)
+    return progressive.Projection(shape, 4, full.low, table)
+
+
+def routed(x, ids, gates, up, down, act):
+    if type(up) is not Expert or type(down) is not Expert:
+        raise ValueError("Expected a pair of nested expert projections")
+    a, b = up.view(), down.view()
+
+    def apply(rows, routes, scores):
+        gate, val = a.project(rows, routes).chunk(2, -1)
+        return _mix(b.project(act(gate) * val, routes), scores)
+
+    if x.size(0) <= 128:
+        return apply(x, ids, gates)
+    return torch.cat(
+        [
+            apply(*part)
+            for part in zip(x.split(128), ids.split(128), gates.split(128), strict=True)
+        ],
+        0,
+    )
+
+
+@contextmanager
+def activate(model, pairs):
+    """Replace all 80 expert projections together on a private prepared model."""
+    layers = model.model.language_model.layers
+    if model.training or len(layers) != 40 or len(pairs) != 40:
+        raise ValueError("Expected all 40 decoder blocks in eval mode")
+    device = model.model.language_model.embed_tokens.weight.device
+    if not checks.supported(device) or torch.cuda.is_current_stream_capturing():
+        raise ValueError("Select GB10 experts before creating the decoder")
+    old = []
+    new = []
+    pointers = set()
+    for layer, (up, down) in zip(layers, pairs, strict=True):
+        src = layer.mlp.experts
+        if (
+            type(src) is not PackedExperts
+            or src.training
+            or src._storage != src._signature()
+            or src._forward_hooks
+            or src._forward_pre_hooks
+            or "forward" in vars(src)
+            or not all(
+                getattr(w, "fragment_words", False)
+                and w.low.device == device
+                and type(w) is not Expert
+                for w in (src.up, src.down)
+            )
+        ):
+            raise ValueError("Expected a private prepared model")
+        pair = Expert(up), Expert(down)
+        for w, shape in zip(pair, checks.PROJECTIONS, strict=True):
+            ptr = w.low.untyped_storage().data_ptr()
+            if w.shape != shape or w.low.device != device or ptr in pointers:
+                raise ValueError("Expected 80 distinct GB10 expert projections")
+            pointers.add(ptr)
+        old.append(src)
+        new.append(PackedExperts(src, *pair))
+    try:
+        for layer, replacement in zip(layers, new, strict=True):
+            layer.mlp.experts = replacement
+        yield model
+    finally:
+        for layer, original in zip(layers, old, strict=True):
+            layer.mlp.experts = original

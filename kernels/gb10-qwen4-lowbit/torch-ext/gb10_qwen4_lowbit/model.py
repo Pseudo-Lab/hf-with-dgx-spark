@@ -150,6 +150,12 @@ class PackedExperts(torch.nn.Module):
             raise RuntimeError(
                 "Unsupported input or inference setting for packed Qwen4 experts"
             )
+        if getattr(self.up, "progressive_prefix", False) or getattr(
+            self.down, "progressive_prefix", False
+        ):
+            from . import nested
+
+            return nested.routed(x, ids, gates, self.up, self.down, self.act_fn)
         if x.size(0) > 12:
             result = front.routed(x, ids, gates, self.up, self.down, self.act_fn)
             if result is not None:
