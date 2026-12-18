@@ -26,7 +26,7 @@
 > 이전 빌드의 `--mapped-pack`과 `--mapped-grams`를 쓰지 마세요. [전문가 가중치에서 확인된 오류](reports/qwen4-gb10/mapped-pack.md) 때문에 파일 매핑 주소를 CUDA에 바로 넘기는 두 경로를 제외합니다. n-gram 표 자체에서 같은 오류가 발생했는지는 확인되지 않았습니다. 기존 빌드에서는 두 옵션을 빼고 원본 체크포인트에서 다시 시작하세요.
 
 > [!IMPORTANT]
-> 비트 동등성을 확인할 때는 [게이트와 K/V](reports/qwen4-gb10/gate-round.md), [공유 전문가와 Triton 경로](reports/qwen4-gb10/shared-down.md)의 수정이 포함된 빌드를 사용하세요. 이전 빌드에서는 BF16의 가장 작은 값 근처에서 반올림 결과가 달라지는 경우가 있었습니다.
+> 비트 동등성을 확인할 때는 [게이트와 K/V](reports/qwen4-gb10/gate-round.md), [공유 전문가와 Triton 경로](reports/qwen4-gb10/shared-down.md)의 수정이 포함된 빌드를 사용하세요. 이전 빌드에서는 BF16의 가장 작은 값 근처에서 반올림 결과가 달라지는 경우가 있었습니다. 단일 토큰이 배정된 전문가에서 BF16 극소수 반올림 차이를 확인했습니다. 이번에 측정한 문장에서는 차이가 없었지만 모든 유한 입력에 대한 보장은 유보합니다. 수정 단계를 별도로 검증하고 있습니다.
 
 [GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md) · [Hugging Face 배포 전 검사](docs/hf-snapshot.md) · [Kernels 기여 후보와 3인 검증](docs/hf-patches.md) · [CPU로 재현하는 출력 덮어쓰기](docs/hf-benchmark-output.md)
 
@@ -43,7 +43,7 @@
 | [3만 토큰 입력의 첫 응답 지연](reports/qwen4-gb10/sparse-values.md) | 빈 구간의 계산을 건너뛰어 BF16 +1.18%, Channel4 +1.36% | [HF CLI로 재현한 합성 입력](reports/qwen4-gb10/sparse-values.md#모델-가중치-없이-hugging-face-cli로-확인하기)과 실제 문서에서는 효과가 다름 |
 | [같은 공개 질문에 CUDA Rust 커널 3종 적용](reports/qwen4-gb10/queue32.md) | 32슬롯에서 입력 포함 **364.75 → 408.03토큰/초** | 같은 W3 단독 실행과 ID·로짓·캐시 일치. 원본 BF16과의 답변 비교는 [450문항](reports/qwen4-gb10/h16-answers.md) 참조 |
 | [원본과 같은 BF16 결과, 동시 128개](reports/qwen4-gb10/lossless128.md) | 64토큰씩 생성할 때 입력 포함 합계 **184.64 → 197.77토큰/초** | 모두 첫 토큰을 받기까지 18.80초. 전체 어휘 로짓과 캐시를 대조한 설정 |
-| [W3로 한꺼번에 128개 처리](reports/qwen4-gb10/queue128.md) | [벡터 읽기 검증](reports/qwen4-gb10/queue128.md#128개-요청에서-전문가-입력의-벡터-읽기만-바꾸면)에서 512토큰씩 생성한 합계 **578.27 → 579.16토큰/초** | 첫 토큰 9.36초, 요청당 디코딩 4.92토큰/초. 같은 W3 기준으로 검증 |
+| [W3로 한꺼번에 128개 처리](reports/qwen4-gb10/queue128.md#w3-128개-요청의-어텐션과-잔차-정규화를-함께-바꾸기) | 512토큰씩 생성, 입력 포함 **598.46 → 644.16토큰/초(+7.64%)** | 첫 출력 9.32초, 요청당 디코딩 5.53토큰/초. 같은 W3와 ID·로짓·캐시 일치 |
 | [로컬 HTTP 32개 연결, 128건](reports/qwen4-gb10/spark-http.md) | W3 **434.51토큰/초**, 공개 FP8 MTP3 261.82. 첫 응답 1.505초와 0.866초. 서버와 가중치가 다름 | 같은 W3의 개별 실행과 ID·전체 로짓·캐시 일치. [다른 450문항에서 310개 정답](reports/qwen4-gb10/h16-answers.md) |
 | [450개 요청의 전체 완료 시간](reports/qwen4-gb10/blend-queue.md#디코딩-슬롯을-기다리는-동안-입력을-먼저-계산하면-어떻게-될까) | Channel4에서 8건을 미리 준비하면 229.26 → 238.89토큰/초 | BF16과 출력이 달라질 수 있음. 첫 토큰과 다음 토큰 사이의 대기도 확인 |
 
