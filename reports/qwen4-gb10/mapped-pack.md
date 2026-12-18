@@ -30,6 +30,30 @@
 python3 -BES kernels/gb10-qwen4-lowbit/expert_incident_check.py --git
 ```
 
+### 잘못된 바이트가 원본의 다른 위치와 일치할까
+
+두 C 진단에서 깨진 행렬마다 처음 관측한 연속 16개 BF16 원소를 조사했다. 행렬당 32바이트, 총 288바이트다. 전체 33개 샤드(113,646,722,552바이트)를 CPU의 `O_DIRECT`로 읽으면서 4KiB 페이지 안의 위치가 같은 **모든 32바이트 구간**을 비교했다. 하위 바이트 16개와 상위 바이트 16개를 따로 대조하고, 32바이트 전체 일치도 셌다. 시작 위치가 다른 부분 문자열까지 검색한 것은 아니다.
+
+| 행렬 번호 | 원래 위치에서 앞으로 이동한 페이지 수 | 4KiB 안의 바이트 위치 | 일치한 값 |
+|---|---:|---:|---|
+| 65, 66, 70, 74, 76 | 1 | 0 | 32바이트 전체 |
+| 75 | 2 | 720 | 32바이트 전체 |
+| 77, 79 | 3 | 0 | 32바이트 전체 |
+| 78 | 3 | 2 | 하위 16바이트만 이동. 상위 16바이트는 원래 위치 |
+
+- 하위와 상위 각각에 대해 후보가 한 곳씩이었다. 아홉 하위 바이트열은 모두 같은 파일에서 **같은 64KiB 구간의 첫 4KiB 페이지**와 일치했다. 행렬 65의 후보는 다른 텐서인 32층 `linear_attn.in_proj_qkv.weight` 안에 있다. 행렬 78의 32바이트 전체와 일치하는 후보는 없었다.
+- [오프셋과 SHA-256](gb10-01/expert-pages/origins.json)에는 관측값과 기대값의 해시만 남기고 가중치 바이트는 넣지 않았다. [검사기](../../kernels/gb10-qwen4-lowbit/expert_origin_check.py)는 원본의 후보 위치에서 조합한 32바이트와 당시 관측 해시를 대조한다. 첫 불일치가 속한 페이지와 기존 진단의 연결, 인덱스, 헤더, 텐서 범위도 검사한다. 원래 오류를 다시 일으키지 않는다.
+- 이는 **특정 시료의 주소 패턴**이다. 페이지 전체나 모든 오류 원소가 같은 방식으로 바뀌었다는 증거는 없다. 압축 후 복원 결과를 관측했으므로 어느 명령에서 오류가 생겼는지 구분할 수 없다. [NVIDIA 개발자 포럼의 독립 보고](https://forums.developer.nvidia.com/t/gb10-dgx-spark-gpu-reads-of-an-ext4-file-mapping-through-ats-sometimes-return-another-pages-bytes-when-the-access-has-to-fault/391122)도 GB10, ext4, 4KiB 기본 페이지, 580.196.07 드라이버에서 64KiB 구간 첫 페이지와 일치하는 GPU 읽기를 기록했다. 그 보고는 Linux 7.0.0-1025-nvidia의 공유 매핑을 사용했다. 여기는 7.0.0-1027-nvidia와 safetensors의 비공개 매핑(`rw-p`)이다. 같은 원인인지는 확인되지 않았다.
+
+```bash
+# 기본 검사는 모델과 GPU가 필요 없다.
+python3 -BES kernels/gb10-qwen4-lowbit/expert_origin_check.py
+# 원본 체크포인트가 있으면 기대 위치와 후보 위치를 읽는다.
+python3 -BES kernels/gb10-qwen4-lowbit/expert_origin_check.py --checkpoint "$CKPT"
+# 전체 파일에서 같은 페이지 내 위치를 재탐색한다. Linux 4KiB, O_DIRECT, NumPy 필요.
+python3 -B kernels/gb10-qwen4-lowbit/expert_origin_check.py --checkpoint "$CKPT" --scan
+```
+
 ### 로딩할 때 확인하는 범위
 
 CPU가 파일을 64MiB씩 페이지 고정 버퍼로 복사한다. GPU에는 별도 64MiB 입력 버퍼를 둔다. [CUDA Rust의 `bf12_compare`](../../kernels/gb10-qwen4-lowbit/src/pack_lossless.rs)는 128개씩 묶은 각 블록을 저위 바이트, 상위 4비트와 태그 또는 예외 바이트로 복원한다. 부호 있는 0도 구분한다. 잘못된 태그나 범위 밖 예외 번호, 비트 차이가 있으면 모델을 반환하지 않는다. 비교 대상은 **그때 전송한 GPU 입력**이다. 파일의 진위나 전송 이전의 변조는 이 방법으로 검사할 수 없다. 최종 배치와 전체 출력을 별도로 검증하는 이유다.
