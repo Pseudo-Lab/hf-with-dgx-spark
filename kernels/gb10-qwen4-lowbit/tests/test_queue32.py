@@ -146,12 +146,24 @@ def test_vector_presets(monkeypatch):
         "p8w16",
         "--vector-state",
         "--vector-tiles",
+        "--mixed-panel",
         "--rust-vocab32",
     )
-    assert args.vector_state and args.vector_tiles and args.rust_vocab32
+    assert (
+        args.mixed_panel
+        and args.vector_state
+        and args.vector_tiles
+        and args.rust_vocab32
+    )
     runner = Mock()
     generate.prepare_queue32(
-        runner, "both", "p8w16", rust_vocab32=True, vector_tiles=True, vector_state=True
+        runner,
+        "both",
+        "p8w16",
+        rust_vocab32=True,
+        vector_tiles=True,
+        vector_state=True,
+        mixed_panel=True,
     )
     runner.w3_queue32.assert_called_once_with(
         planar=True,
@@ -160,11 +172,17 @@ def test_vector_presets(monkeypatch):
         rust_vocab32=True,
         vector_state=True,
         vector_tiles=True,
+        mixed_panel=True,
     )
+    for name, value in (("planar", True), ("base", True), ("both", 1)):
+        with pytest.raises(ValueError):
+            generate.prepare_queue32(runner, name, None, mixed_panel=value)
     with pytest.raises(ValueError):
         generate.prepare_queue32(runner, "both", "p8w16", vector_tiles=1)
     for flags in [
         ("--vector-tiles",),
+        ("--mixed-panel",),
+        ("--profile", "ring-mid", "--w3-queue32", "planar", "--mixed-panel"),
         ("--vector-state",),
         ("--profile", "ring-mid", "--w3-queue32", "both", "--vector-state"),
         (
@@ -259,6 +277,7 @@ def test_bf16_conflicts(monkeypatch, capsys):
         ("--batch-state", "p4w16"),
         ("--vector-state",),
         ("--vector-tiles",),
+        ("--mixed-panel",),
         ("--rust-w3",),
         ("--refill",),
         ("--skip-idle-experts",),

@@ -12,18 +12,25 @@ COUNTS = {"qkvz": 30, "query": 10, "output": 40}
 ROWS = {"qkvz": 12288, "query": 8192, "output": 2048}
 
 
-def names(layout, paired):
+def names(layout, paired, *, mixed=False):
+    ev.check(not mixed or paired, "Missing paired projection")
+    if mixed:
+        return [n.replace("panel_i8_", "panel_i8_mixed_") for n in layout]
     if not paired:
         return layout
     return [n.replace("panel_i8_", "panel_i8_paired_") for n in layout]
 
 
-def launches(paired):
+def launches(paired, *, mixed=False):
+    ev.check(not mixed or paired, "Missing paired projection")
     result = []
     for n in range(40):
         for channels, k in ((8192 if n % 4 == 3 else 12288, 2048), (2048, 4096)):
             warps = (8 if paired else 4) if k == 2048 else 2
             tag = "panel_i8_paired_" if paired else "panel_i8_"
+            if mixed:
+                warps = 2 if k == 2048 else 1
+                tag = "panel_i8_mixed_"
             span = warps * (4 if paired else 2)
             result.append([tag + str(k) + "_32", channels // span, 1, 32 * warps])
     return result

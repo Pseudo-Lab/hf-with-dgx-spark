@@ -50,7 +50,7 @@ def capture(panel, rows):
     return graph, dst
 
 
-def measure(api, panel, rows, *, previous=None):
+def measure(api, panel, rows, *, previous=None, mixed=False):
     expected = flatten([z for _, out in rows for z in out])
     ev.check(
         torch.isfinite(expected).all() and expected.abs().max() > 0, "Invalid baseline"
@@ -69,7 +69,9 @@ def measure(api, panel, rows, *, previous=None):
         source = rows
         if tag == "A" and previous is not None:
             source = [((previous, *args[1:]), out) for args, out in rows]
-        with api.front.paired_panel(previous is not None or tag == "B"):
+        with api.front.paired_panel(
+            previous is not None or mixed or tag == "B", mixed=mixed and tag == "B"
+        ):
             graph, dst = capture(panel, source)
         for z in dst:
             z.view(torch.int16).fill_(-1)
@@ -93,7 +95,10 @@ def measure(api, panel, rows, *, previous=None):
     return row
 
 
-def benchmark(api, runner, prompts, baseline, *, previous=None):
+def benchmark(
+    api, runner, prompts, baseline, *, previous=None, mixed=False, probe=None
+):
+    ev.check(not mixed or previous is None, "Specify only one comparison")
     panel = import_module(api.__name__ + ".int8_panel")
     targets = {k: [] for k in check.COUNTS}
     old = panel.project
@@ -127,8 +132,10 @@ def benchmark(api, runner, prompts, baseline, *, previous=None):
     )
     result = {"proof": proof, "schedule": schedule, "timing": {}}
     for key, rows in targets.items():
-        row = measure(api, panel, rows, previous=previous)
+        row = measure(api, panel, rows, previous=previous, mixed=mixed)
         result["timing"][key] = row
+        if probe is not None:
+            probe(api, panel, key, rows)
         print(key, check.compare(row, key), flush=True)
     check.check(result, baseline)
     return result

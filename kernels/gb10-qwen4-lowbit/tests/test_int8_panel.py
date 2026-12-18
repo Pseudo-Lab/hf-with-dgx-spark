@@ -109,7 +109,18 @@ def test_paired_stripes_keep_every_local_state(kernel, monkeypatch, indexed):
 def test_paired_panel_scope(kernel):
     front = importlib.import_module(kernel.__name__ + ".front")
     panel = importlib.import_module(kernel.__name__ + ".int8_panel")
-    assert len(set(panel.PAIRED)) == 2
+    assert len(set(panel.PAIRED + panel.MIXED)) == 4
+    for value in (1, None, "mixed"):
+        with pytest.raises(ValueError), front.paired_panel(mixed=value):
+            pytest.fail("Non-boolean operand switch")
+    with pytest.raises(ValueError), front.paired_panel(False, mixed=True):
+        pytest.fail("Non-paired narrowing")
+    with front.paired_panel(mixed=True):
+        assert front._MIXED_PANEL.get()
+        with front.paired_panel():
+            assert not front._MIXED_PANEL.get()
+        assert front._MIXED_PANEL.get()
+    assert not front._MIXED_PANEL.get()
     assert not front._PAIRED_PANEL.get()
     with pytest.raises(RuntimeError), front.paired_panel():
         assert front._PAIRED_PANEL.get()
@@ -122,7 +133,8 @@ def test_paired_panel_scope(kernel):
         pytest.fail("Accepted an integer")
 
 
-def test_paired_panel_replay(gb10, same):
+@pytest.mark.parametrize("mixed", [False, True])
+def test_paired_panel_replay(gb10, same, mixed):
     panel = importlib.import_module(gb10.__name__ + ".int8_panel")
     mod = panel.signed
     device = torch.device("cuda", torch.cuda.current_device())
@@ -148,6 +160,8 @@ def test_paired_panel_replay(gb10, same):
         x[4, :, 1::16] *= 2**-50
         x[5].zero_()
         x[5, :, -1] = 1
+        x[6] *= 2.0**-132
+        x[7] *= 2.0**-123
         y = x.roll(9, 0).neg()
         targets = []
         for op in ops:
@@ -158,7 +172,7 @@ def test_paired_panel_replay(gb10, same):
         for n in range(28, 33):
             raw = x[:n].clone()
             stream.wait_stream(torch.cuda.current_stream())
-            with gb10.front.paired_panel():
+            with gb10.front.paired_panel(mixed=mixed):
                 with torch.cuda.stream(stream):
                     panel.project(binding, raw, *ops)
                 graph = torch.cuda.CUDAGraph()
@@ -168,7 +182,8 @@ def test_paired_panel_replay(gb10, same):
                 ):
                     dst = panel.project(binding, raw, *ops)
                 prefix = "z_" if len(ops) > 1 else ""
-                name = f"panel_i8_paired_{k}_32" if n > 28 else f"panel_i8_{k}_28"
+                family = "mixed" if mixed else "paired"
+                name = f"panel_i8_{family}_{k}_32" if n > 28 else f"panel_i8_{k}_28"
                 assert names == [prefix + name]
             torch.cuda.current_stream().wait_stream(stream)
             for j, data in enumerate((x, y)):

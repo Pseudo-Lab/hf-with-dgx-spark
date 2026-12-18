@@ -568,6 +568,7 @@ def bf16_preset(args):
                 args.rust_screen,
                 args.vector_state,
                 args.vector_tiles,
+                args.mixed_panel,
                 args.rust_vocab32,
                 args.rust_w3,
                 args.rust_paired_experts,
@@ -608,6 +609,8 @@ def queue_preset(args):
         bf16_preset(args)
         return
     name = args.w3_queue32
+    if getattr(args, "mixed_panel", False) and name not in ("paired", "both"):
+        raise ValueError("Use --mixed-panel with --w3-queue32 paired or both")
     if getattr(args, "vector_state", False) and (
         name is None or args.batch_state != "p8w16"
     ):
@@ -656,8 +659,19 @@ def queue_preset(args):
 
 
 def prepare_queue32(
-    runner, name, state, *, rust_vocab32=False, vector_state=False, vector_tiles=False
+    runner,
+    name,
+    state,
+    *,
+    rust_vocab32=False,
+    vector_state=False,
+    vector_tiles=False,
+    mixed_panel=False,
 ):
+    if type(mixed_panel) is not bool or (
+        mixed_panel and name not in ("paired", "both")
+    ):
+        raise ValueError("Use mixed BF16 operands with a paired INT8 panel")
     if type(vector_tiles) is not bool:
         raise ValueError("Expected a boolean vector tile switch")
     if type(vector_state) is not bool or (vector_state and state != "p8w16"):
@@ -673,6 +687,7 @@ def prepare_queue32(
         **({"rust_vocab32": True} if rust_vocab32 else {}),
         **({"vector_state": True} if vector_state else {}),
         **({"vector_tiles": True} if vector_tiles else {}),
+        **({"mixed_panel": True} if mixed_panel else {}),
     )
 
 
@@ -911,6 +926,7 @@ def _groups(runner, inputs, args):
                 rust_vocab32=getattr(args, "rust_vocab32", False),
                 vector_state=getattr(args, "vector_state", False),
                 vector_tiles=getattr(args, "vector_tiles", False),
+                mixed_panel=getattr(args, "mixed_panel", False),
             )
         options = {}
         if width > 16:
@@ -1064,7 +1080,7 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["batch_state"] = args.batch_state or "triton"
                 if getattr(args, "rust_vocab32", False):
                     row["rust_vocab32"] = True
-                for mode in ("vector_state", "vector_tiles"):
+                for mode in ("vector_state", "vector_tiles", "mixed_panel"):
                     if getattr(args, mode, False):
                         row[mode] = True
             for flag in ("rust_vector_experts", "rust_vector_attn"):
@@ -1631,6 +1647,11 @@ def main():
         choices=W3_QUEUE32,
         help="Explicit ring-mid FIFO with 32 slots, eight prompts per prefill, "
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
+    )
+    parser.add_argument(
+        "--mixed-panel",
+        action="store_true",
+        help="Feed BF16 operands directly into FP32 FMA for --w3-queue32 paired or both",
     )
     parser.add_argument(
         "--vector-tiles",

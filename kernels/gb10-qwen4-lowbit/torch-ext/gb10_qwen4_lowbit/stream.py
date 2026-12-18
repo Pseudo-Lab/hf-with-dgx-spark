@@ -825,6 +825,7 @@ class Stream(Decoder):
         rust_vocab32=False,
         vector_state=False,
         vector_tiles=False,
+        mixed_panel=False,
     ):
         """Capture a 32-slot W3 FIFO with eight-request grouped prefill.
 
@@ -873,7 +874,7 @@ class Stream(Decoder):
         with ExitStack() as stack:
             stack.enter_context(front.w3_tile_shapes(up, down))
             stack.enter_context(front.w3_tile_vectors(vector_tiles))
-            stack.enter_context(front.paired_panel(paired))
+            stack.enter_context(front.paired_panel(paired, mixed=mixed_panel))
             if state is not None:
                 stack.enter_context(
                     self.attention.rust_batch_state(

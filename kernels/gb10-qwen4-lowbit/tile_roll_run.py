@@ -20,7 +20,7 @@ import tile_roll_check as check
 import w3_routes_run as original
 
 
-def make(api, runner, policy, paired=None, *, factory=None):
+def make(api, runner, policy, paired=None, *, factory=None, mixed=False):
     launch = api.front._launch
     dev = torch.device("cuda", torch.cuda.current_device())
     functions = import_module(api.__name__ + ".parity")._functions(dev)
@@ -49,7 +49,10 @@ def make(api, runner, policy, paired=None, *, factory=None):
         api.front.observe(graph_only=True) as names,
     ):
         if factory is None:
-            with api.front.paired_panel(bool(paired)), api.front.w3_tile_shapes(*cfg):
+            with (
+                api.front.paired_panel(bool(paired), mixed=mixed),
+                api.front.w3_tile_shapes(*cfg),
+            ):
                 worker = runner.batch(
                     32, skip_idle=True, **queue.PANELS
                 ).set_prefill_group(queue.GROUP)
@@ -61,8 +64,8 @@ def make(api, runner, policy, paired=None, *, factory=None):
     if paired is not None:
         import paired_panel_check as extra
 
-        planned = extra.names(planned, paired)
-        study.equal(grid, extra.launches(paired), "Wrong attention launch")
+        planned = extra.names(planned, paired, mixed=mixed)
+        study.equal(grid, extra.launches(paired, mixed=mixed), "Wrong attention launch")
     study.equal(calls, planned, "Different graph")
     study.equal(actual, check.launches(policy), "Unexpected grid")
     return worker, calls, actual, grid

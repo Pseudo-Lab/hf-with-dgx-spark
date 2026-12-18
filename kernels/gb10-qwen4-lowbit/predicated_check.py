@@ -53,9 +53,9 @@ def identities(d, git):
         ptx(d["build"][ev.HERE.name]["kernel"]["commit"], AFTER)
 
 
-def summary(runs):
-    by = {k: [] for k in ORDER}
-    for run, tag in zip(runs, TRIALS, strict=True):
+def summary(runs, *, order=ORDER):
+    by = {k: [] for k in order}
+    for run, tag in zip(runs, order + order[::-1], strict=True):
         ev.check(
             run["layout"] == tag and wide32.positive(run["ns"]), "Changed schedule"
         )
@@ -70,15 +70,15 @@ def summary(runs):
             "first_ms": median(first) / 1e6,
             "ns": times,
         }
-    old, new = [result[k] for k in ORDER]
+    old, new = [result[k] for k in order]
     result["speedup"] = new["tps"] / old["tps"]
     result["pairs"] = [x / y for x, y in zip(old["ns"], new["ns"], strict=True)]
     return result
 
 
-def audit(d, source, git):
+def target(d, source, git, sources, order):
     refs, prior, samples = source
-    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(d, refs[0], sources, git, builds=search_check.BUILDS)
     ev.check(
         d["status"] == [prior["verified"], samples["verified"]]
         and d["cache"] == refs[3]
@@ -91,11 +91,16 @@ def audit(d, source, git):
         and d["limit"] == wide32.LIMIT
         and d["group"] == wide32.queue.GROUP
         and d["panels"] == wide32.queue.PANELS
-        and set(d["arms"]) == set(ORDER),
+        and set(d["arms"]) == set(order),
         "Invalid target or settings",
     )
+    return prior["runs"][0]["serial"][: wide32.N]
+
+
+def audit(d, source, git):
+    rows = target(d, source, git, SOURCES, ORDER)
+    samples = source[2]
     identities(d, git)
-    rows = prior["runs"][0]["serial"][: wide32.N]
     for tag in ORDER:
         v = d["arms"][tag]
         wide32.arm(v, wide32.settings("p8-wide"))

@@ -86,7 +86,9 @@ def projection(api, runner):
     return result
 
 
-def capture(api, runner, profile, *, vector=False, tiles=False, record_routes=False):
+def capture(
+    api, runner, profile, *, vector=False, tiles=False, record_routes=False, mixed=False
+):
     start = r.clock()
     policy, paired = check.preset.kernels(profile)
     if tiles:
@@ -116,11 +118,12 @@ def capture(api, runner, profile, *, vector=False, tiles=False, record_routes=Fa
             rust_vocab32=profile["rust_vocab32"],
             vector_state=vector,
             vector_tiles=tiles,
+            mixed_panel=mixed,
         )
 
     with patch.object(runner, "front", (context, handles, observe)):
         worker, names, experts, attention = tile.make(
-            api, runner, policy, paired, factory=factory
+            api, runner, policy, paired, factory=factory, mixed=mixed
         )
     plan = worker._state_plan
     actual = dict(
@@ -139,7 +142,7 @@ def capture(api, runner, profile, *, vector=False, tiles=False, record_routes=Fa
     ev.check(plan.vector is vector, "Wrong state layout")
     if record_routes:
         row["gather_grid"] = gather
-    check.arm(row, profile, vector=vector, tiles=tiles)
+    check.arm(row, profile, vector=vector, tiles=tiles, mixed=mixed)
     return worker, row
 
 
