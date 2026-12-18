@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "W3Routes": "eight_unique eight_shared up_1 up_3 up_4 up_5 up_32 down_1 down_3 down_4 down_5 down_32",
     "InjectAndNormalize": "prompt partial long",
     "EmbeddingRows": "token1 token8 token128 token2048 gram1 gram8 gram128 gram2048 gram_edge token_edge",
     "AttentionProjection": (
@@ -75,6 +76,24 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "W3Routes":
+        # Flip between a single 32-row job per expert and 256 singletons
+        # without changing a captured address. Verify all BF16 bit patterns.
+        with torch.inference_mode():
+            for ids in (
+                torch.arange(8, device="cuda").expand_as(item.labels),
+                torch.arange(item.labels.numel(), device="cuda").view_as(item.labels),
+            ):
+                item.x.neg_()
+                item.labels.copy_(ids)
+                item.jobs.copy_(item._schedule())
+                ref = getattr(item, "verify_" + workload)()
+                item.out.view(torch.uint8).fill_(255)
+                graph.replay()
+                assert torch.equal(item.out.view(torch.int16), ref.view(torch.int16))
+        assert not item.ops.checks._CAPTURING.get()
+        assert not item.kernel.front._W3_ROUTES.get()
 
     if family == "InjectAndNormalize":
         # Corrupt both outputs, then change inputs without moving the buffers.

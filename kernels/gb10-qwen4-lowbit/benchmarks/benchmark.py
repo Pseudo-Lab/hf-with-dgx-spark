@@ -985,3 +985,152 @@ class InjectAndNormalize(Benchmark):
 
     benchmark_partial = benchmark_long = benchmark_prompt
     verify_partial = verify_long = verify_prompt
+
+
+class W3Routes(Benchmark):
+    """Time the tuned and original CUDA kernels on identical, precomputed jobs.
+
+    No model required. Check both against independently decoded BF16 weights
+    and batched PyTorch products before either CUDA graph is captured.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 1447
+
+    @torch.inference_mode()
+    def _setup(self, up, width, sharing):
+        self.params = {
+            "part": "up" if up else "down",
+            "requests": width,
+            "sharing": sharing,
+            "experts": 256,
+        }
+        self.ops = importlib.import_module(self.kernel.__name__ + ".w3")
+        m, k = (1024, 2048) if up else (2048, 512)
+        self.w = self.kernel.trellis.Expert(
+            (256, m, k), 3, 128, self.device, cyclic=True
+        )
+        for codes in (self.w.low, self.w.high):
+            codes.random_(-32768, 32768)
+        self.w.column.uniform_(0.25, 1.75)
+        self.w.scale.uniform_(-0.25, 0.25)
+        self.w.scale.view(torch.int16).flatten()[:8] = torch.tensor(
+            [0, -32768, 1, -32767, 1023, -31745, 1024, -31744],
+            device=self.device,
+            dtype=torch.int16,
+        )
+        self.x = torch.randn(
+            (width if up else width * 8, k), device=self.device, dtype=torch.bfloat16
+        )
+        self.x[:, 3::47] = -0.0
+        self.labels = torch.tensor(
+            [[(row // sharing) * 8 + i for i in range(8)] for row in range(width)],
+            device=self.device,
+            dtype=torch.long,
+        )
+        self.binding = self.kernel.front.qualify(self.x.device)
+        if self.binding is None:
+            raise RuntimeError("Missing GB10 binding")
+        self.jobs = self._schedule()
+        portable = self.w.reference(0, 8 * ((width + sharing - 1) // sharing))
+        inputs = self.x.repeat_interleave(8, 0) if up else self.x
+        expected = torch.cat(
+            [
+                torch.bmm(portable.index_select(0, ids), xs.unsqueeze(-1)).squeeze(-1)
+                for ids, xs in zip(self.labels, inputs.split(8), strict=True)
+            ]
+        )
+        self.ops.transform(self.w)
+        with self.kernel.front.observe() as calls:
+            self.benchmark_eight_unique()
+        key = (
+            "w3_up4"
+            if width == 8
+            else ("w3_planar_tiles_up" if up else "w3_planar_tiles_down")
+        )
+        if calls != [key]:
+            raise RuntimeError("Wrong W3 launch")
+        _check_projection(self.out, expected)
+        _check_projection(self.verify_eight_unique(), expected)
+
+    def _schedule(self):
+        return self.kernel.front._gather(
+            self.binding, self.labels, tile=self.labels.size(0)
+        )
+
+    @torch.inference_mode()
+    def _project(self, selected):
+        context = self.ops.checks._CAPTURING
+        token = context.set(True)
+        try:
+            with self.kernel.front.w3_routes(selected):
+                return self.ops.project(self.x, self.w, self.labels, self.jobs)
+        finally:
+            context.reset(token)
+
+    def benchmark_eight_unique(self):
+        self.out = self._project(True)
+
+    def verify_eight_unique(self):
+        return self._project(False)
+
+    def setup_eight_unique(self):
+        self._setup(True, 8, 1)
+
+    def setup_eight_shared(self):
+        self._setup(True, 8, 8)
+
+    def setup_up_1(self):
+        self._setup(True, 32, 1)
+
+    def setup_up_3(self):
+        self._setup(True, 32, 3)
+
+    def setup_up_4(self):
+        self._setup(True, 32, 4)
+
+    def setup_up_5(self):
+        self._setup(True, 32, 5)
+
+    def setup_up_32(self):
+        self._setup(True, 32, 32)
+
+    def setup_down_1(self):
+        self._setup(False, 32, 1)
+
+    def setup_down_3(self):
+        self._setup(False, 32, 3)
+
+    def setup_down_4(self):
+        self._setup(False, 32, 4)
+
+    def setup_down_5(self):
+        self._setup(False, 32, 5)
+
+    def setup_down_32(self):
+        self._setup(False, 32, 32)
+
+    benchmark_eight_shared = benchmark_eight_unique
+    benchmark_up_1 = benchmark_eight_unique
+    benchmark_up_3 = benchmark_eight_unique
+    benchmark_up_4 = benchmark_eight_unique
+    benchmark_up_5 = benchmark_eight_unique
+    benchmark_up_32 = benchmark_eight_unique
+    benchmark_down_1 = benchmark_eight_unique
+    benchmark_down_3 = benchmark_eight_unique
+    benchmark_down_4 = benchmark_eight_unique
+    benchmark_down_5 = benchmark_eight_unique
+    benchmark_down_32 = benchmark_eight_unique
+
+    verify_eight_shared = verify_eight_unique
+    verify_up_1 = verify_eight_unique
+    verify_up_3 = verify_eight_unique
+    verify_up_4 = verify_eight_unique
+    verify_up_5 = verify_eight_unique
+    verify_up_32 = verify_eight_unique
+    verify_down_1 = verify_eight_unique
+    verify_down_3 = verify_eight_unique
+    verify_down_4 = verify_eight_unique
+    verify_down_5 = verify_eight_unique
+    verify_down_32 = verify_eight_unique
