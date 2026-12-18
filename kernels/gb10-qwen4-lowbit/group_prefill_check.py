@@ -44,7 +44,7 @@ def positive(n):
     return type(n) is int and n > 0
 
 
-def timing(wave, mode):
+def timing(wave, mode, *, emit_width=8):
     ev.sha(wave["tokens"])
     times = wave["events"]
     ev.check(
@@ -57,7 +57,7 @@ def timing(wave, mode):
         "Wrong first two events",
     )
     first = [a for a, _ in times]
-    size = 8 if mode == "emit" else 32
+    size = emit_width if mode == "emit" else 32
     ev.check(
         sorted(first) == first
         and len(set(first)) == 32 // size

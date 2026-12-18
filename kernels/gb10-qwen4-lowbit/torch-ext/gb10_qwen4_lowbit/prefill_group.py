@@ -296,7 +296,7 @@ def _heads(runner, rows, *, share=True):
     return scores.split(1)
 
 
-def packed(runner, prompts, *, caches=None, deferred=None):
+def packed(runner, prompts, *, caches=None, deferred=None, projections=None):
     """Private, already validated GB10 text path, at most 2,048 rows in all."""
     if not (
         2 <= len(prompts) <= 16
@@ -304,6 +304,14 @@ def packed(runner, prompts, *, caches=None, deferred=None):
         and sum(x.size(1) for x in prompts) <= 2048
     ):
         raise ValueError("Expected a bounded group of ordinary unpadded prompts")
+    if projections is not None:
+        from .prefill_join import eligible
+
+        if caches is not None or deferred is not None or _PADDED.get():
+            raise ValueError("Use independent fresh prompts for shared projections")
+        sizes = tuple(x.size(1) for x in prompts)
+        if not eligible(sizes):
+            projections = None
     if caches is not None and not _PADDED.get():
         raise ValueError("Only a private captured group owns preallocated caches")
     if caches is None:
@@ -314,7 +322,11 @@ def packed(runner, prompts, *, caches=None, deferred=None):
             for x, cache in zip(prompts, caches, strict=True)
         ]
         for layer in runner.text.layers:
-            inputs = [_attend(layer, req) for req in requests]
+            inputs = (
+                [_attend(layer, req) for req in requests]
+                if projections is None
+                else projections.attend(layer, requests, sizes)
+            )
             for req, output in zip(requests, _experts(layer.mlp, inputs), strict=True):
                 req.x = front._inject(req.x, output, req.factors)
         rows = [runner.text.hyper_connection_mixer(req.x)[:, -1:] for req in requests]
@@ -325,7 +337,7 @@ def packed(runner, prompts, *, caches=None, deferred=None):
         ]
 
 
-def qualify(group):
+def qualify(group, *, projections=None):
     """Exercise varying lengths once. No user inputs or reference in production."""
     from .batch import _expert_layout
     from .stream import _check
@@ -335,9 +347,17 @@ def qualify(group):
         raise ValueError("Use lossless, cyclic or microscaled grouped experts")
     seeds = [
         (torch.arange(n, device=runner.device) * 91 + j + 241).view(1, n)
-        for j, n in enumerate((13, 67, 120, 139)[: group.width])
+        for j, n in enumerate(
+            ((13, 67, 120, 139) if projections is None else (33, 64, 65, 96, 97, 128))[
+                : group.width
+            ]
+        )
     ]
-    actual = packed(runner, seeds)
+    actual = (
+        packed(runner, seeds)
+        if projections is None
+        else packed(runner, seeds, projections=projections)
+    )
     for j, (ids, out) in enumerate(zip(seeds, actual, strict=True)):
         slot = group.slots[j]
         slot._load(out.cache, ids.size(1))
@@ -361,11 +381,13 @@ def load(group, slots, prompts, begin=None):
             rows = [runner._prefill(prompts[a])]
         else:
             plan = getattr(group, "_prefill_groups", {}).get(tuple(lengths[a:b]))
-            rows = (
-                packed(runner, prompts[a:b])
-                if plan is None
-                else plan.replay(prompts[a:b])
-            )
+            projections = getattr(group, "_prompt_projections", None)
+            if projections is not None:
+                rows = packed(runner, prompts[a:b], projections=projections)
+            elif plan is None:
+                rows = packed(runner, prompts[a:b])
+            else:
+                rows = plan.replay(prompts[a:b])
         for i, item in enumerate(rows, start=a):
             group.slots[slots[i]]._load(item.cache, lengths[i])
             yield item.logits

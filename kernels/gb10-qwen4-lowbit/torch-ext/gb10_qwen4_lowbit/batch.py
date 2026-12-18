@@ -513,6 +513,7 @@ class Batch:
 
     _live = None
     prefill_group = 1
+    _prompt_projections = None
     _prefill_qualified = False
     _mask_value = None
     _mask_trace = None
@@ -770,6 +771,10 @@ class Batch:
 
         _available(self.runner)
         _wide_ready(self.runner)
+        if self._prompt_projections is not None:
+            raise ValueError(
+                "Disable shared projections before capturing a padded group"
+            )
         group_graph.validate(self, lengths)
         if lengths not in self._prefill_groups:
             self.runner.busy = True
@@ -785,8 +790,24 @@ class Batch:
         _available(self.runner)
         self._prefill_groups.clear()
 
-    def set_prefill_group(self, width=1):
-        """Pack routing jobs across up to width prompts at admission time."""
+    def set_prefill_group(self, width=1, *, projections=None):
+        """Share routing jobs at admission time.
+
+        For 32-slot W3 batches only, 'join' shares large prefill matrices.
+        'cut' also partitions the output projection by the original K span.
+        Groups containing a prompt outside 33..128 retain the old execution.
+        Changing the option qualifies six dummy prompts, never user input.
+        """
+        if projections is not None and (
+            type(projections) is not str
+            or projections not in ("join", "cut")
+            or width not in (8, 16)
+            or self.width != 32
+            or self._prefill_groups
+        ):
+            raise ValueError(
+                "Use join or cut with 32 slots, groups of 8 or 16 and no padded graphs"
+            )
         if type(width) is not int or not 1 <= width <= 16:
             raise ValueError("Use a prefill group of 1..16 requests")
         _available(self.runner)
@@ -795,6 +816,16 @@ class Batch:
             if not self._prefill_qualified:
                 prefill_group.qualify(self)
                 self._prefill_qualified = True
+        current = self._prompt_projections
+        if projections is None:
+            current = None
+        elif current is None or current.cuts != (projections == "cut"):
+            from .prefill_join import Projections
+
+            with torch.inference_mode():
+                current = Projections(self.runner, cuts=projections == "cut")
+                prefill_group.qualify(self, projections=current)
+        self._prompt_projections = current
         self.prefill_group = width
         return self
 
@@ -944,6 +975,8 @@ class Batch:
             raise ValueError(
                 "Group streaming requires a notification queue and no prefill window"
             )
+        if prefill_ahead and self._prompt_projections is not None:
+            raise ValueError("Use shared projections at ordinary FIFO admission time")
         if prefill_ahead and getattr(r, "_prefill_graphs", None):
             # A captured prefill can return views into the next replay's storage.
             raise ValueError("Clear prefill graphs before staging independent prompts")
