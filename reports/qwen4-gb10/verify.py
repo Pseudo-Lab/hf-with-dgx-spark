@@ -554,6 +554,17 @@ CHECKS = (
     (LOWBIT, "test_route_pressure_check.py", None),
     (LOWBIT, "gate_round_check.py", "--git", "--tuned"),
     (LOWBIT, "gate_round_check.py", "--git", "--exchange"),
+    (LOWBIT, "panel_exchange_check.py", "--git"),
+    (LOWBIT, "test_panel_exchange_check.py", None),
+    (LOWBIT, "row_exchange_check.py", "--git"),
+    (LOWBIT, "test_row_exchange_check.py", None),
+    (LOWBIT, "lossless128_check.py", "--git", "--exchange"),
+    (LOWBIT, "shared_down_check.py", "--git"),
+    (LOWBIT, "test_shared_down_check.py", None),
+    (LOWBIT, "group_ple_check.py", "--git"),
+    (LOWBIT, "test_group_ple_check.py", None),
+    (LOWBIT, "row_norm_check.py", "--git"),
+    (LOWBIT, "test_row_norm_check.py", None),
 )
 
 
@@ -646,6 +657,11 @@ FOCUS = {
         "gate_round_check.py",
         "column_tiles_check.py",
         "route_pressure_check.py",
+        "panel_exchange_check.py",
+        "row_exchange_check.py",
+        "shared_down_check.py",
+        "group_ple_check.py",
+        "row_norm_check.py",
     ),
     "quality": (
         "answer_changes.py",

@@ -90,3 +90,5 @@ python3 -BES gate_round_check.py --exchange --git
 ```
 
 [Hugging Face Kernels에서 같은 반례 검증하기](../../docs/underflow/README.md)에서는 실제 CLI 12회로 기존 커널과 수정 커널을 구분했다. 기존 커널의 939개 차이를 찾으려면 로컬에서 구현한 비트 비교를 켜야 했다. [실행 기록](gb10-01/hf-underflow.json)은 시간 측정과 분리했다.
+
+같은 입력을 [공유 전문가, PLE와 DeltaNet의 Triton 경로](shared-down.md)에도 적용했다. 이 네 곳에서 나온 차이는 게이트 커널만 다시 컴파일해도 남는다. 최신 코드를 다시 빌드한 뒤 새 프로세스로 실행한다.

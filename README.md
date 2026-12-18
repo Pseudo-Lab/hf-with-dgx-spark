@@ -25,6 +25,9 @@
 > [!WARNING]
 > 이전 빌드의 `--mapped-pack`과 `--mapped-grams`를 쓰지 마세요. [전문가 가중치에서 확인된 오류](reports/qwen4-gb10/mapped-pack.md) 때문에 파일 매핑 주소를 CUDA에 바로 넘기는 두 경로를 제외합니다. n-gram 표 자체에서 같은 오류가 발생했는지는 확인되지 않았습니다. 기존 빌드에서는 두 옵션을 빼고 원본 체크포인트에서 다시 시작하세요.
 
+> [!IMPORTANT]
+> 비트 동등성을 확인할 때는 [게이트와 K/V](reports/qwen4-gb10/gate-round.md), [공유 전문가와 Triton 경로](reports/qwen4-gb10/shared-down.md)의 수정이 포함된 빌드를 사용하세요. 이전 빌드에서는 BF16의 가장 작은 값 근처에서 반올림 결과가 달라지는 경우가 있었습니다.
+
 [GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md) · [Hugging Face 배포 전 검사](docs/hf-snapshot.md) · [Kernels 기여 후보와 3인 검증](docs/hf-patches.md) · [CPU로 재현하는 출력 덮어쓰기](docs/hf-benchmark-output.md)
 
 [Hugging Face FLA v3와 게이트 비교](reports/qwen4-gb10/hf-fla.md) · [체크포인트 없이 반올림 차이 재현](docs/hf-fla.md)

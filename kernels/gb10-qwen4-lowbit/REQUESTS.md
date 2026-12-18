@@ -252,6 +252,8 @@ python generate.py "$CKPT" --cached "$PRIV/channel4.safetensors" \
 
 [W3 32슬롯에서 BF16 피연산자를 직접 쓰는 어텐션 투영](../../reports/qwen4-gb10/paired-panel.md#같은-워프-수에서-bf16-피연산자를-직접-주면)은 `--w3-queue32 both --batch-state p8w16 --vector-state --vector-tiles --rust-vocab32 --mixed-panel`을 사용했습니다. `--mixed-panel`은 `paired` 또는 `both`에만 추가할 수 있습니다.
 
+위 W3 32슬롯 구성에 `--group-ple`를 추가하면 [임베딩, 위치 계산, PLE](../../reports/qwen4-gb10/group-ple.md)를 함께 처리합니다. `--row-norm`을 더하면 잔차와 다음 층의 RMSNorm도 합칩니다. 이 설정에서 첫 출력이 빨라지지는 않았습니다. 극소수에서의 동등성을 확인하려면 [공유 전문가와 Triton 경로의 수정](../../reports/qwen4-gb10/shared-down.md)을 포함해 다시 빌드하세요.
+
 ### JSONL 측정값 읽기
 
 `--batch-size`가 2 이상인 경우 한 줄은 한 요청입니다. `batch_index`와 `slot`으로 묶여 있습니다. 측정은 이미 준비한 모델과 그래프를 사용합니다. 토큰화, 최초 그래프 생성, 문자열 복원과 화면 출력은 제외합니다.

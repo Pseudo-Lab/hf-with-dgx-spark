@@ -156,3 +156,25 @@ python -B -m pytest -q tests/test_w3.py -k test_expert_reference_shape
 python -BES docs/check_hf_mixed_panel.py --git
 python -BES docs/test_hf_mixed_panel.py
 ```
+
+## INT8 투영에서 여덟 위치의 결과 분담
+
+[커널](../../kernels/gb10-qwen4-lowbit/src/paired_panel.rs) · [측정 코드](../../kernels/gb10-qwen4-lowbit/panel_exchange_run.py) · [원자료](gb10-01/panel-exchange/result.json) · [요약](gb10-01/panel-exchange/summary.json)
+
+워프 안에서 두 레인씩 짝을 지어 여덟 위치의 누적값을 나눠 들게 했다. 16개 레인이 합을 구할 때 각 위치는 계속 8·4·2·1 순으로 더한다. 입력과 출력 가중치의 배치, BF16 피연산자를 쓰는 FP32 FMA와 블록당 워프 수는 그대로 뒀다. 컴파일한 커널에서 셔플 명령은 256개에서 64개, 저장 명령은 64개에서 8개로 줄었다. [게이트에서 쓴 방식](gate-round.md)을 16레인에 맞췄다.
+
+| C32 측정 대상 | 직전 ms | 분담 ms | 속도비 | 빨라진 쌍 |
+|---|---:|---:|---:|---:|
+| QKV와 Z | 4.743 | 4.560 | 1.040배 | 13/16 |
+| 희소 어텐션 쿼리 | 1.091 | 1.049 | 1.040배 | 14/16 |
+| 출력 투영 | 2.173 | 2.191 | 0.992배 | 8/16 |
+
+같은 입력으로 17,039,360개 원소를 대조했다. 두 입력 투영의 시간은 줄었고, 출력 투영에서는 개선이 관측되지 않았다. 뒤의 전체 측정은 표의 세 연산을 모두 교체한 구성이다.
+
+Qwen 4 W3 32건을 각 512토큰씩 생성할 때 합산 처리량은 **445.39 → 446.89토큰/초**였다. 두 쌍의 변화는 +0.21%, +0.46%이고 합산 +0.34%다. 첫 토큰 이후에는 474.71 → 476.52토큰/초, 첫 토큰까지는 2.300 → 2.308초였다. 양쪽 모두 개별 실행과 16,384개 토큰, 4,068,474,880개 FP32 로짓, 최종 캐시가 일치했다. 평균 처리량 차이가 작아 다른 입력이나 길이에서도 더 빠를 것이라고 일반화하기 어렵다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES panel_exchange_check.py --git
+python3 -BES test_panel_exchange_check.py
+```
