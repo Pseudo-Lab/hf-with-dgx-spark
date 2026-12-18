@@ -44,7 +44,7 @@ def clean(worker):
     p = worker._state_plan
     if p is not None:
         ev.check(
-            p.depth == 0 and p.mode == 4 and p.command.item() == 4, "Uncommitted state"
+            p.depth == 0 and p.mode == p.limit == p.command.item(), "Uncommitted state"
         )
 
 
