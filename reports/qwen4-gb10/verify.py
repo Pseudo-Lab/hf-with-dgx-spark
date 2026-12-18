@@ -460,6 +460,7 @@ CHECKS = (
     (LOWBIT, "test_prefix_load_check.py", None),
     (LOWBIT, "spark_local_check.py", "--git"),
     (LOWBIT, "spark_local_view.py", None),
+    (LOWBIT, "w3_routes_check.py", "--git"),
 )
 
 
