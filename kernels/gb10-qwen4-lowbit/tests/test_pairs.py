@@ -128,6 +128,27 @@ def test_full_vocabulary(gb10, same, tiles, rows):
         setattr(w, name, value)
 
 
+def full_head_reference(x, data):
+    """Compare at the actual 248,320-row GEMV size, even for small tile tests.
+
+    The pinned backend can change its reduction when passed a small weight
+    matrix. Place the real test rows in three widely separated regions.
+    """
+    raw = data.view(-1, 2048)
+    n = len(raw)
+    weights = torch.zeros(248320, 2048, device=x.device, dtype=x.dtype)
+    anchors = (0, 40 * 2560 + 16, 248320 - n)
+    for start in anchors:
+        weights[start : start + n].copy_(raw)
+    y = torch.cat([torch.nn.functional.linear(p, weights) for p in x.split(1)])
+    ref = y[:, :n].contiguous()
+    for start in anchors[1:]:
+        assert torch.equal(
+            ref.view(torch.int16), y[:, start : start + n].view(torch.int16)
+        )
+    return ref
+
+
 @pytest.mark.parametrize(
     "tiles, rows, mode", [(1, 16, "uniform"), (2, 48, "outliers"), (3, 2560, "mixed")]
 )
@@ -158,10 +179,9 @@ def test_verbatim_vocabulary(gb10, same, tiles, rows, mode):
         pairs._vocab12(binding, x, w)
     gb10.lanes.transform(w)
     same(data, w.reference())
-    ref = torch.cat(
-        [torch.nn.functional.linear(p, data.view(-1, 2048)) for p in x.split(1)]
-    )
+    ref = full_head_reference(x, data)
     baseline = torch.cat([pairs.project(binding, p, w) for p in x.split(16)])
+    same(ref, torch.cat([pairs.project(None, p, w) for p in x.split(16)]))
     same(ref, baseline)
     same(ref, pairs._vocab12(binding, x, w))
     same(ref[:, None], pairs._vocab12(binding, x[:, None], w))
