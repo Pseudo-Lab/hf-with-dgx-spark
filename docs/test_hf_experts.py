@@ -147,6 +147,50 @@ class OfflineExperts(unittest.TestCase):
         del self.d["inputs"]["short"]
         self.rejected()
 
+    def test_unrolled_rechecks_prior_cli_and_all_graphs(self):
+        folder = self.root / "expert-snapshot"
+        folder.mkdir()
+        (folder / "expert4.json").write_text(x.json.dumps(self.d))
+        plan = x.DATA / "expert-widths/plan.json"
+        (self.root / "expert-widths/plan.json").write_bytes(plan.read_bytes())
+        record = copy.deepcopy(self.d)
+        record.update(
+            graphs=x.mixed_calls(self.root, "expert4"),
+            build=x.MIXED_BUILD,
+            command=x.MIXED_CLI,
+            packages=copy.deepcopy(x.MIXED_CONTENTS),
+        )
+        for cmd in record["cli"].values():
+            cmd["rust_mixed_decode"] = True
+        self.assertEqual(len(record["graphs"]), 616)
+        self.assertEqual(len(x.mixed_calls(self.root, "expert35")), 568)
+
+        def check(d):
+            return x.audit(seal(d), self.root, "expert4", False, mixed=True)
+
+        self.assertGreater(check(record), 0)
+        for field, value in (
+            ("graphs", record["graphs"][:-1]),
+            ("graphs", ["mixed_up", *record["graphs"][1:]]),
+            ("packages", self.d["packages"]),
+            ("command", self.d["command"]),
+            ("build", self.d["build"]),
+        ):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check({**record, field: value})
+        for field, value in (
+            ("rust_mixed_decode", 1),
+            ("rust_mixed_decode", False),
+            ("matches", 86),
+            ("proposals", 149),
+        ):
+            d = copy.deepcopy(record)
+            d["cli"]["short"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check(d)
+        with self.assertRaises(ValueError):
+            x.audit(seal(record), self.root, "expert4", False)
+
     def test_generated_before_model(self):
         with (
             patch.object(x.sys, "argv", ["test", "--record", "expert35"]),
