@@ -141,6 +141,12 @@ EXPECTED = {
         "trellis_pos": 13,
         "trellis_neg": 13,
         "trellis_search": 5,
+        "survivor_cyc2": 7,
+        "survivor_cyc3": 7,
+        "survivor_exp2": 7,
+        "survivor_exp3": 7,
+        "survivor_ple2": 7,
+        "survivor_ple3": 7,
         "expert_stamps": 5,
         "expert_equal": 7,
         "expert_filter": 7,
@@ -266,6 +272,12 @@ def signatures(text):
         check(name not in entries, f"Duplicate entry {name}")
         params = args.split(",")
         for i, param in enumerate(params):
+            if name.startswith("survivor_") and i == 6:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    f"Unexpected path count for {name}",
+                )
+                continue
             if (name in ("p4_up", "p4_down") and i == 5) or (
                 name in ("p4_encode", "p4_lookup") and i == 3
             ):
@@ -650,6 +662,22 @@ def byte_ptx(text):
             )
 
 
+def survivor_ptx(text):
+    for name in EXPECTED[LOWBIT]:
+        if not name.startswith("survivor_"):
+            continue
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        check(
+            "mul.rn.f32" in body
+            and "vote.sync.ballot.b32" in body
+            and body.count("shfl.sync.idx.b32") == body.count("0x100f,0xffffffff") > 0
+            and all(k not in body for k in ("fma.", "ftz.")),
+            f"Unexpected rounding, lane exchange in {name}",
+        )
+
+
 def screen_ptx(text):
     for width in (16, 32):
         name = f"screen{width}"
@@ -685,6 +713,21 @@ def recompile(root, relative):
             f"Rebuilt PTX differs in {root.name}",
         )
         if root.name == LOWBIT:
+            usage = subprocess.check_output(
+                ["cuobjdump", "--dump-resource-usage", "target/check.cubin"],
+                cwd=dest,
+                text=True,
+            )
+            for name in EXPECTED[LOWBIT]:
+                if name.startswith("survivor_"):
+                    item = re.search(
+                        rf"(?m)^ *Function {name}:\n *REG:\d+ STACK:0 SHARED:0 LOCAL:0 ",
+                        usage,
+                    )
+                    check(
+                        item is not None,
+                        f"Nonzero stack, shared or local storage for {name}",
+                    )
             for d in (16, 32):
                 text = subprocess.check_output(
                     [
@@ -728,6 +771,7 @@ def run(names, *, build=False, compile_again=False):
             prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
+            survivor_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
             dual_ptx(ptx.read_text())
         if build:

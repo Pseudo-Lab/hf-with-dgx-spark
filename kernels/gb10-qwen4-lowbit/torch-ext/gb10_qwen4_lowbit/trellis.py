@@ -12,6 +12,7 @@ import torch
 import triton
 import triton.language as tl
 
+from . import survivor
 from .embedding import PackedEmbedding
 from .packing import Packed, _columns
 from .tc_books import BOOKS
@@ -186,6 +187,10 @@ def encode(x, scale, book, bits, weights=None, group=128, *, cyclic=False):
         )
     ):
         raise ValueError("Unexpected trellis encoder layout")
+    if n:
+        result = survivor._try_encode(x, scale, book, bits, weights, group, cyclic)
+        if result is not None:
+            return result
     low = x.new_empty((n, m // 8), dtype=torch.int16)
     high = x.new_empty((n, m // 8) if bits == 3 else (0,), dtype=torch.uint8)
     if n:

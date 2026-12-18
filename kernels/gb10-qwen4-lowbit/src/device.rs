@@ -42,6 +42,7 @@ mod routes;
 mod rows;
 mod screen;
 mod signed;
+mod survivor;
 mod table_fit;
 mod tiled;
 mod w3;

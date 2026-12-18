@@ -2,7 +2,7 @@
 
 import torch
 
-from . import checks, front, parity, trellis
+from . import checks, front, parity, survivor, trellis
 
 NAMES = (
     "trellis_first",
@@ -37,6 +37,9 @@ def solve(x, initial, book):
     blocks = n * 32 // fit_threads
 
     def search(values, scale):
+        result = survivor._try_encode(values, scale, book, 3, None, 128, False)
+        if result is not None:
+            return result
         low = torch.empty((n, 16), device=x.device, dtype=torch.int16)
         high = torch.empty_like(low, dtype=torch.uint8)
         threads = min(256, (n & -n) * 16)

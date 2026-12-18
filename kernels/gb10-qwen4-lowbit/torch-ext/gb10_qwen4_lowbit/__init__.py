@@ -18,6 +18,7 @@ from .recode import recode_h16
 from .refit import refit_w3
 from .replay import optimize
 from .residual_norm import fused_residual
+from .survivor import rust_viterbi
 
 __all__ = [
     "PackedLinear",
@@ -46,6 +47,7 @@ __all__ = [
     "quantize_",
     "recode_h16",
     "refit_w3",
+    "rust_viterbi",
     "save_cache",
     "select_h16_",
     "trellis",

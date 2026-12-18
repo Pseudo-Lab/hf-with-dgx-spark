@@ -159,6 +159,7 @@ def _functions(context, index):
         pairs,
         qkv,
         signed,
+        survivor,
         table_fit,
     )
 
@@ -244,6 +245,7 @@ def _functions(context, index):
             *byteproj.NAMES,
             *int8_panel.NAMES,
             *mixed.NAMES,
+            *survivor.NAMES,
             *table_fit.NAMES,
             *embeddings.NAMES,
             "expert_stamps",
