@@ -197,3 +197,98 @@ def test_vector_presets(monkeypatch):
     ]:
         with pytest.raises(SystemExit):
             parse(monkeypatch, *flags)
+
+
+@pytest.mark.parametrize("profile", [(), ("--profile", "lossless-plus")])
+def test_bf16_profile(monkeypatch, profile):
+    args = parse(monkeypatch, *profile, "--bf16-batch128")
+    assert args.profile == "lossless-plus"
+    assert (args.batch_size, args.expert_tile, args.attn_tile) == (128, 32, 32)
+    assert args.prefill_group == 8 and args.capacity == 2048
+    assert not args.rust_w3 and not args.refill and not args.screen_head
+    assert args.rust_experts and args.rust_qkv and args.rust_attn_proj
+    assert (
+        args.rust_gate_kv and args.rust_pack and args.rust_delta and args.retain_prefill
+    )
+    assert not args.mapped_pack and not args.mapped_grams
+    assert args.reserve_gib == 20
+    staged = parse(
+        monkeypatch, "--bf16-batch128", "--mapped-grams", "--reserve-gib", "26"
+    )
+    assert staged.mapped_grams and staged.reserve_gib == 26
+
+
+def test_bf16_capture(monkeypatch):
+    from contextlib import contextmanager
+
+    args = parse(monkeypatch, "--bf16-batch128")
+    active = []
+    calls = []
+
+    @contextmanager
+    def policy(*, period, warps):
+        active.append((period, warps))
+        try:
+            yield
+        finally:
+            active.clear()
+
+    def batch(width, **kwargs):
+        calls.append((width, list(active), kwargs))
+        item = Mock()
+        item.set_prefill_group.return_value = item
+
+        def generate(xs, count):
+            assert not active and len(xs) == width
+            item.arrivals = [generate_module_time()]
+            return [[248046] for _ in xs], None
+
+        item.generate.side_effect = generate
+        return item
+
+    generate_module_time = generate.perf_counter_ns
+    monkeypatch.setattr(generate.torch.cuda, "synchronize", lambda: None)
+    r = SimpleNamespace(attention=SimpleNamespace(rust_batch_state=policy), batch=batch)
+    xs = [SimpleNamespace(size=lambda dim: 42) for _ in range(261)]
+    rows = list(generate._groups(r, xs, args))
+    assert [q["request_index"] for q in rows] == list(range(261))
+    assert (rows[255]["batch_size"], rows[256]["batch_size"]) == (128, 5)
+    assert calls == [
+        (
+            128,
+            [(8, 16)],
+            {
+                "expert_tile": 32,
+                "attn_tile": 32,
+                "rust_mixer": True,
+                "rust_vocab32": True,
+            },
+        ),
+        (5, [], {}),
+    ]
+    assert not active
+
+
+def test_bf16_conflicts(monkeypatch, capsys):
+    for opt in (
+        ("--profile", "channel4"),
+        ("--w3-queue32", "both"),
+        ("--rust-vocab32",),
+        ("--batch-state", "p4w16"),
+        ("--vector-state",),
+        ("--vector-tiles",),
+        ("--mixed-panel",),
+        ("--rust-w3",),
+        ("--refill",),
+        ("--skip-idle-experts",),
+        ("--compact-jobs",),
+        ("--batch-size", "32"),
+        ("--expert-tile", "8"),
+        ("--attn-tile", "16"),
+        ("--screen-bits", "4"),
+        ("--capacity", "4096"),
+        ("--prefill-group", "4"),
+    ):
+        with pytest.raises(SystemExit) as info:
+            parse(monkeypatch, "--bf16-batch128", *opt)
+        assert info.value.code == 2 and "Use --bf16-batch128" in capsys.readouterr().err

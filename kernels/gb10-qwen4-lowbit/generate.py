@@ -539,8 +539,75 @@ STATE_POLICIES = {
 } | {f"p{period}w16": (period, 16) for period in (6, 8, 12, 16)}
 
 
+def bf16_preset(args):
+    """The full-score, synchronous 128-way path. Never turn on a draft or screening."""
+    if (
+        args.profile not in (None, "lossless-plus")
+        or args.cached is not None
+        or args.engine == "classic"
+        or args.batch_size not in (None, 128)
+        or args.prefill_group not in (None, 8)
+        or args.capacity not in (None, 2048)
+        or args.expert_tile not in (None, 32)
+        or args.attn_tile not in (None, 32)
+        or args.screen_bits is not None
+        or args.w3_queue32 is not None
+        or args.batch_state is not None
+        or any(
+            (
+                args.mtp,
+                args.dflash,
+                args.dflux,
+                args.refill,
+                args.prefill_ahead,
+                args.skip_idle_experts,
+                args.compact_jobs,
+                args.compact_tail,
+                args.native_head,
+                args.screen_head,
+                args.rust_screen,
+                args.vector_state,
+                args.vector_tiles,
+                args.mixed_panel,
+                args.rust_vocab32,
+                args.rust_w3,
+                args.rust_paired_experts,
+                args.rust_vector_experts,
+                args.rust_vector_attn,
+            )
+        )
+    ):
+        raise ValueError(
+            "Use --bf16-batch128 with the original checkpoint, synchronous groups, 2048 positions per sequence, and no draft, screen, or conflicting tile or queue policy"
+        )
+    # GB10 shares physical memory with the desktop. Leave headroom even
+    # when no file-backed n-gram rows were requested. The startup budget
+    # never raises a tighter process or visible cgroup limit.
+    if args.reserve_gib is None:
+        args.reserve_gib = 20
+    args.profile = "lossless-plus"
+    args.batch_size = 128
+    args.capacity = 2048
+    args.prefill_group = 8
+    args.expert_tile = args.attn_tile = 32
+    args.rust_pack = args.rust_qkv = args.rust_attn_proj = args.rust_experts = True
+    args.rust_gate_kv = args.retain_prefill = args.rust_mixer = args.rust_delta = True
+
+
+def bf16_worker(runner):
+    """Capture only the measured width. A final partial batch uses the ordinary path."""
+    with runner.attention.rust_batch_state(period=8, warps=16):
+        group = runner.batch(
+            128, expert_tile=32, attn_tile=32, rust_mixer=True, rust_vocab32=True
+        )
+    return group.set_prefill_group(8)
+
+
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
+    if getattr(args, "bf16_batch128", False):
+        bf16_preset(args)
+        return
     name = args.w3_queue32
     if getattr(args, "mixed_panel", False) and name not in ("paired", "both"):
         raise ValueError("Use --mixed-panel with --w3-queue32 paired or both")
@@ -849,6 +916,8 @@ def queue_records(width, sources, outputs, events, steps, start, end):
 
 def _groups(runner, inputs, args):
     def prepare(width):
+        if width == 128 and getattr(args, "bf16_batch128", False):
+            return bf16_worker(runner)
         if getattr(args, "w3_queue32", None) is not None:
             return prepare_queue32(
                 runner,
@@ -937,7 +1006,7 @@ def _groups(runner, inputs, args):
         yield from group_records(group, i, xs, outputs, arrivals, start, end)
 
 
-def concurrent(runner, tok, inputs, args):
+def concurrent(runner, tok, inputs, args, *, budget=None):
     for row in _groups(runner, inputs, args):
         text = tok.decode(row["generated_ids"], skip_special_tokens=True)
         if args.jsonl:
@@ -995,6 +1064,17 @@ def concurrent(runner, tok, inputs, args):
                 row["rust_attn_proj"] = True
             if getattr(args, "rust_paired_experts", False):
                 row["rust_paired_experts"] = True
+            if budget is not None:
+                row["cuda_budget"] = gb10_memory.report(torch.cuda, budget)
+            if getattr(args, "bf16_batch128", False):
+                full = row["batch_size"] == 128
+                row["bf16_batch128"] = full
+                row["rust_vocab32"] = full
+                row["batch_state"] = (
+                    "p8w16"
+                    if full
+                    else ("triton" if row["batch_size"] > 1 else "single")
+                )
             if getattr(args, "w3_queue32", None) is not None:
                 row["w3_queue32"] = args.w3_queue32
                 row["batch_state"] = args.batch_state or "triton"
@@ -1593,6 +1673,11 @@ def main():
         choices=tuple(STATE_POLICIES),
         help="Optional DeltaNet state writes for --w3-queue32. p2w8 means period two and eight warps.",
     )
+    parser.add_argument(
+        "--bf16-batch128",
+        action="store_true",
+        help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding. This preset defaults to --reserve-gib 20. Use --mapped-grams to reduce resident memory on a shared GB10.",
+    )
     args = parser.parse_intermixed_args()
     try:
         queue_preset(args)
@@ -1980,7 +2065,7 @@ def main():
                 guard_edits=args.guard_edits,
             )
         if args.batch_size > 1:
-            return concurrent(runner, tok, inputs, args)
+            return concurrent(runner, tok, inputs, args, budget=budget)
         if args.reuse_prefix:
             prefix_report = sessions.enter_context(
                 prefix_session.session(runner, attn, prefix_budget)
