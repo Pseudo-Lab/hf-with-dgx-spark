@@ -142,6 +142,8 @@ python -BES kernels/gb10-qwen4-lowbit/dflux_cost_gap.py "$exp" --inputs "$result
 
 ## 초안의 컨텍스트를 8행으로 고정하기
 
+[이 조건을 유지하면서 어텐션이 읽는 범위를 줄인 결과](dflux-kv.md)
+
 [측정 요약](gb10-01/dflux-window/summary.json) · [Channel4 기록](gb10-01/dflux-window/channel4.json) · [무손실 BF16 기록](gb10-01/dflux-window/lossless-plus.json) · [CUDA Rust 커널](../../kernels/gb10-qwen4-lowbit/src/dflux.rs) · [비교 코드](../../kernels/gb10-qwen4-lowbit/dflux_window_run.py)
 
 **같은 토큰을 확정해도, 이전 호출에서 몇 개씩 확정했는지에 따라 다음 초안이 달라졌다.** 원인을 좁히기 위해 코드와 일기에서 각각 256토큰을 생성했다. 목표 모델은 8비트 내부 연산을 사용하는 Channel4와 원본을 무손실 저장한 BF16 두 종류다. 초안은 W4A8 DFlux로 고정했다.

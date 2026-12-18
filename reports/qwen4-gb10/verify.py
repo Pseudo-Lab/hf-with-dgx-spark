@@ -448,6 +448,7 @@ CHECKS = (
     (LOWBIT, "p4_fit.py", None),
     (LOWBIT, "head_envelope_check.py", "--git"),
     (LOWBIT, "test_head_envelope_check.py", None),
+    (LOWBIT, "dflux_kv_check.py", "--git"),
 )
 
 
@@ -524,6 +525,7 @@ FOCUS = {
         "dflux_phase_check.py",
         "affine_head_check.py",
         "head_envelope_check.py",
+        "dflux_kv_check.py",
     ),
     "quality": (
         "answer_changes.py",
