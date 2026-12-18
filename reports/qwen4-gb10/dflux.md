@@ -2,6 +2,8 @@
 
 **두 질문에서는 기존 MTP가 가장 빨랐다.** DFlux의 다섯 블록을 4비트로 압축하면 BF16 초안보다 전체 처리량이 Channel4에서 8.22%, 무손실 BF16 목표 모델에서 1.86% 올랐다. 그래도 MTP와 비교하면 각각 2.85%, 1.14% 낮았다. 초안 방식을 바꾼 뒤에도 각 목표 모델의 직렬 추론과 토큰, 마스킹 전후 점수, 최종 캐시가 같았다. 옵션으로만 제공한다.
 
+**[공개 입력 24건](#공개-질문-12개에-태그-두-개씩-붙여-다시-측정하면)에서는 DFlux가 MTP보다 1.44% 빨랐다.** 코드와 추론은 빨라지고 서술과 JSON은 느려졌다. 같은 질문의 별도 Hibana fast W3는 전체 처리량이 더 높았고 512토큰이 모두 같은 답변은 없었다.
+
 ## 공개 가중치와 직접 구현한 부분
 
 [SJTU-DAI-Sys의 Qwen4 DFlux 가중치와 모델 카드](https://huggingface.co/SJTU-DAI-Sys/Qwen4-35B-A3B-DFlux/tree/0472de7712b894087f2fa9b59d8a9f6ae3cac2c4) · [LEGOSpec 연구](https://arxiv.org/abs/2611.33004) · [개발팀의 공개 구현](https://github.com/SJTU-DAI-Sys/LEGOSpec/tree/3c7dacee13ddada0e8909e6bbf4876a85bc8393a) · [GB10 초안 코드](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/dflux.py) · [CUDA Rust 보정](../../kernels/gb10-qwen4-lowbit/src/dflux.rs)
@@ -100,3 +102,57 @@ python -BES kernels/gb10-qwen4-lowbit/dflux_check.py "$exp" --inputs "$results" 
 ```
 
 검사 프로그램은 두 결과에 같은 네 패키지를 썼는지, 해당 빌드의 커밋과 파일이 일치하는지 확인한다. 출력 디렉터리는 비어 있어야 한다. 여기의 실험은 서로 독립된 두 질문을 다루므로 다른 언어, 긴 문맥, 샘플링 조건에서의 순위를 판단하기 어렵다.
+
+## 공개 질문 12개에 태그 두 개씩 붙여 다시 측정하면
+
+[기록과 대조 결과](gb10-01/dflux-public/result.json) · [처리량과 검증량](gb10-01/dflux-public/summary.json) · [검증당 비용](gb10-01/dflux-public/gap.json) · [앞선 MTP 실험](draft-public.md) · [실행 코드](../../kernels/gb10-qwen4-lowbit/dflux_public_run.py)
+
+위의 두 입력에서 검증 횟수와 실제 시간이 같은 방향으로 움직이지 않아 **별도 공개 질문 세트**를 사용했다. [GPUwerk의 벤치마크 파일](https://gpuwerk.com/assets/benchmarks/gb10-2026-12-06/bench.py.txt)에서 코드 4개, 서술 4개, JSON 2개, 추론 2개를 그대로 사용했다. 각 질문에 요청 태그 두 가지를 붙인 24건이 한 회차다. 각 건은 512토큰으로 끝났다. 기본 채팅 템플릿을 적용한 입력 토큰까지 이전 기록과 대조했다.
+
+- 목표는 `channel4` 하나다. 기존 MTP7은 반복 구간을 복사하지 않는 72,480행 검색이고 DFlux는 앞의 C다. 배치 1, 용량 2,048개, 목표 출력 전체 어휘, 같은 CUDA Rust INT8·DeltaNet·PLE 경로를 썼다.
+- MTP7 → DFlux → DFlux → MTP7 순서로 새 디코더를 준비했다. 첫 두 번은 24건의 출력과 상태를 별도로 확인했다. 매번 짧은 대조 두 건을 실행하고, 측정 직전 숫자 세기 두 번으로 예열했다. 한 방식마다 합계 48건, 24,576개 토큰의 실제 생성 시간을 합쳤다. 모델 로딩과 그래프 준비는 제외했다.
+- 각 방식의 첫 회차에서 **12,288개 토큰, FP32 로짓 3,051,356,160개와 최종 캐시 549,784,320개**의 해시가 이전 Channel4와 일치했다. 시간 측정에서는 두 회차 모두 ID, 캐시와 검증 순서를 다시 확인했다. 이 결과는 BF16 원본과 답변이 같다는 뜻이 아니다.
+- 1·2회차와 합산은 모두 첫 토큰 포함 처리량이다. GPU 외에 CPU 시간과 최초 프리필을 포함하므로 아래의 디코딩 전용 시간과 구분한다. 실행 초기 `causal_conv1d_fn`의 PyTorch 대체 경로 경고가 있었다.
+
+| 방식 | 1회차 | 2회차 | 합산, 토큰/초 | 합산 디코딩, 토큰/초 | 첫 토큰 중앙값, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MTP7 | 116.48 | 116.19 | 116.34 | 118.79 | 96.23 |
+| DFlux W4 | 118.22 | 117.81 | 118.01 | 120.55 | 96.72 |
+
+첫 토큰 포함 처리량은 DFlux가 MTP7 대비 **+1.44%**였다. 정순 +1.49%, 역순 +1.39%다. 같은 질문의 두 태그와 두 회차를 함께 묶으면 7/12개 질문에서 빨랐고 질문별 처리량 변화의 중앙값은 +0.66%였다. 질문을 하나씩 빼면 전체 변화는 +0.41% ~ +2.11%다. 디코딩만 비교한 변화는 +1.48%다.
+
+질문별 총 시간 차이의 부호를 독립적으로 바꾼 4,096가지 중 원래 차이의 절댓값 이상인 경우는 1,480가지다. 측정 순서와 기기를 공유하므로 독립 표본에 대한 신뢰구간이나 유의성 판정으로 쓰지 않는다.
+
+![질문별 처리량 및 검증 횟수 비교](gb10-01/dflux-public/work.svg)
+
+| 유형 | MTP7 | DFlux | 전체 처리량 변화 | 검증 길이 밖의 일치 수, 1회차 |
+| --- | ---: | ---: | ---: | ---: |
+| 코드 | 114.59 | 118.06 | +3.03% | 296 |
+| 서술 | 105.22 | 103.61 | −1.53% | 248 |
+| JSON | 114.19 | 111.78 | −2.11% | 97 |
+| 추론 | 157.32 | 176.90 | +12.45% | 96 |
+
+### 검증 횟수와 한 번에 걸린 시간
+
+한 회차에서 MTP7은 검증기로 보낸 12,957개 중 7,608개를 채택했다. DFlux는 13,125개 중 7,942개였다. 검증 횟수가 4,643회에서 4,308회로 줄었지만 회당 시간은 22.24 → 23.61ms로 늘었다. 두 회차 디코딩 시간 차이는 총 −3.015초다. 검증 횟수 변화가 −15.360초, 회당 시간 변화가 +12.345초에 해당한다. 횟수와 단가를 바꾸는 두 순서를 평균한 산술 분해다. 개별 GPU 연산 시간을 재서 귀속한 값은 아니다.
+
+일곱 후보를 모두 저장한 별도 확인에서 **424회**는 검증에 보낸 길이 뒤에도 실제 토큰이 하나 이상 연속해서 맞았다. 연속 일치 737개는 결과를 알고 난 뒤의 합이다. 길이를 늘리면 이후 검증 시작점도 바뀌므로 이 수를 실제 수락 수에 더할 수 없다. 마지막 목표 토큰을 위한 한 자리는 항상 남겼다.
+
+[같은 GB10에서의 Hibana fast W3](draft-public.md#같은-gb10에서-관측한-외부-구현과의-차이)는 같은 태그 한 회차의 전체 164.32토큰/초, 디코딩 169.13토큰/초다. DFlux의 검증당 전달량은 2.847개로 Hibana의 2.750개보다 많다. 하지만 Hibana의 회당 시간은 16.26ms였다. 지금과 같은 전달량으로 같은 디코딩 속도를 내려면 16.83ms까지 6.78ms를 더 줄여야 한다. 구현과 가중치가 다르고 512개 토큰 전체가 같은 응답은 0/24개다. 외부 구현은 마지막 검증에서 실제 전달하지 않은 토큰도 셀 수 있어 분자는 실제 첫 토큰 이후 전달량 511개로 통일했다.
+
+### 공개 입력 비교 재현
+
+`SOURCE`는 [벤치마크 원문](https://gpuwerk.com/assets/benchmarks/gb10-2026-12-06/bench.py.txt)의 로컬 경로다. [읽기 코드](../../kernels/gb10-qwen4-lowbit/public_suite.py)는 SHA-256을 확인하고 질문을 추출한다. 저장소 루트에서 아래의 첫 세 명령은 GPU 없이 실행할 수 있다.
+
+```bash
+python3 -BES kernels/gb10-qwen4-lowbit/dflux_public_check.py --git
+python3 -BES kernels/gb10-qwen4-lowbit/dflux_gap.py --git
+python3 -BES kernels/gb10-qwen4-lowbit/test_dflux_gap.py
+
+# 위에서 설정한 CKPT, PRIVATE, flux, results와 비어 있는 결과 경로를 사용한다.
+exp=.local/strata/dflux-public
+python kernels/gb10-qwen4-lowbit/dflux_public_run.py "$CKPT" "$PRIVATE" "$results" \
+  "$SOURCE" "$flux" "$exp"
+python -BES kernels/gb10-qwen4-lowbit/dflux_public_check.py "$exp" --inputs "$results" --git --write
+python -BES kernels/gb10-qwen4-lowbit/dflux_gap.py --folder "$exp" --inputs "$results" --git --write
+```
