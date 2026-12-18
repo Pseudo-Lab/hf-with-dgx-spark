@@ -58,6 +58,7 @@ CHECKS = (
     (BASE.parent / "docs/verify-zero", "check.py", "--git"),
     (BASE.parent / "docs/verify-zero", "test_checks.py", None),
     (BASE.parent / "docs", "check_f32x2.py", None),
+    (BASE.parent / "docs", "check_f32x2_series.py", None),
     (BASE.parent / "docs", "check_hf_graph_records.py", None),
     (BASE.parent / "docs", "test_hf_graph_records.py", None),
     (BASE.parent / "docs", "check_hf_output_records.py", None),
