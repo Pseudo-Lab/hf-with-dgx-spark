@@ -129,7 +129,11 @@ EXPECTED = {
         **{f"dual_4096_{d}": 6 for d in (3, 5, 6)},
         **{f"sq_2048_{d}": 6 for d in (1, 2, 4, 6, 8, 14, 16)},
         **{f"sq_4096_{d}": 6 for d in (4, 6, 8, 10, 12, 14, 16)},
-        **{f"panel_i8_paired_{k}_32": 6 for k in (2048, 4096)},
+        **{
+            f"panel_i8_{kind}_{k}_32": 6
+            for kind in ("paired", "mixed")
+            for k in (2048, 4096)
+        },
         **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
         "delta_ab": 4,
         "ple_grams": 5,
@@ -713,6 +717,28 @@ def dual_ptx(text):
             )
 
 
+def mixed_panel_ptx(text):
+    # One unrolled 128-column group. Weight expansion takes eight FMA
+    # pairs in both paths. The 256 pairs of dot products turn into 512
+    # single mixed FMAs. Lane order and predicates remain unchanged.
+    for k in (2048, 4096):
+        for kind in ("paired", "mixed"):
+            name = f"panel_i8_{kind}_{k}_32"
+            part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(part is not None, f"Missing {name}")
+            body = part.group(0)
+            direct = kind == "mixed"
+            check(
+                body.count("fma.rn.f32.bf16") == 512 * int(direct)
+                and body.count("fma.rn.f32x2") == 8 + 256 * int(not direct)
+                and body.count("shfl.sync") == 256
+                and body.count("st.global.b16") == 64
+                and "ftz." not in body
+                and "mma.sync" not in body,
+                f"Unexpected BF16 operand or accumulator path in {name}",
+            )
+
+
 def byte_ptx(text):
     for k in (2048, 4096):
         for n in range(1, 9):
@@ -963,6 +989,7 @@ def run(names, *, build=False, compile_again=False):
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
+            mixed_panel_ptx(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())
             table_fit_ptx(ptx.read_text())

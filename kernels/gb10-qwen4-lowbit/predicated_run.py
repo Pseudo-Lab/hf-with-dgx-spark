@@ -89,13 +89,13 @@ def exercise(api, runner, d, samples, prompts, gold):
 
 
 @torch.inference_mode()
-def run(a):
+def run(a, *, experiment=check, compare=exercise):
     r.setup()
     a.folder.mkdir(exist_ok=True, parents=True)
     dest = a.folder / "result.json"
     pending = dest.with_suffix(".pending")
     ev.check(not pending.exists() and not dest.exists(), "Choose a new directory")
-    source = check.inputs(a)
+    source = experiment.inputs(a)
     refs, long, samples = source
     path = a.private / (wide32.wide.PROFILE + ".safetensors")
     ev.check(study.file_hash(path) == refs[3], "Wrong W3 cache")
@@ -105,7 +105,7 @@ def run(a):
     work, meta = replay.render(tok, a.suite, cuda=True)
     study.equal(meta, long["inputs"], "Different inputs")
     prompts = [x.input_ids for x in work[: wide32.N]]
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment([retrieval_check.source(n) for n in sorted(experiment.SOURCES)])
     settings = wide32.preset.ab.local.settings(wide32.wide.PROFILE)
     d.update(
         settings=settings,
@@ -129,13 +129,11 @@ def run(a):
         stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, refs[1]["traces"], "Serial replay changed")
         d["traces"] = ev.fingerprint(stamp)
-        exercise(
-            api, runner, d, samples, prompts, long["runs"][0]["serial"][: wide32.N]
-        )
+        compare(api, runner, d, samples, prompts, long["runs"][0]["serial"][: wide32.N])
         d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    print(check.audit(d, source, True), flush=True)
+    print(experiment.audit(d, source, True), flush=True)
     pending.rename(dest)
 
 

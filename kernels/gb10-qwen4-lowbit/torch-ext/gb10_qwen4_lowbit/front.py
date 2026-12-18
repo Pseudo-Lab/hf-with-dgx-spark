@@ -29,22 +29,28 @@ _TILE_KINDS = ("w3", "w3_planar", "w3_roll", "w3_roll_fp32")
 
 
 _PAIRED_PANEL = ContextVar("gb10_paired_panel", default=False)
+_MIXED_PANEL = ContextVar("gb10_mixed_panel", default=False)
 
 
 @contextmanager
-def paired_panel(enabled=True):
+def paired_panel(enabled=True, *, mixed=False):
     """Read each input vector for two attention outputs in a 32-row panel.
 
     Set before graph capture. Only affects packed signed-byte attention
     on 29..32 rows, including a final panel padded to 32. Replaying the
     resulting graph doesn't access the context variable or the reference.
+    mixed=True consumes BF16 operands directly with FP32 FMA accumulation.
     """
     if type(enabled) is not bool:
         raise ValueError("Expected a boolean attention panel setting")
+    if type(mixed) is not bool or (mixed and not enabled):
+        raise ValueError("Mixed BF16 operands require a paired INT8 panel")
     token = _PAIRED_PANEL.set(enabled)
+    saved = _MIXED_PANEL.set(mixed)
     try:
         yield
     finally:
+        _MIXED_PANEL.reset(saved)
         _PAIRED_PANEL.reset(token)
 
 
@@ -344,6 +350,7 @@ def _functions(context, index):
             *byteproj.NAMES,
             *int8_panel.NAMES,
             *int8_panel.PAIRED,
+            *int8_panel.MIXED,
             *mixed.NAMES,
             *panel_fit.NAMES,
             "residual_path7",

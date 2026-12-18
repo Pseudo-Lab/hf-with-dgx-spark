@@ -7,12 +7,31 @@ use super::ld;
 use super::rows::{each, each2, each4, finish, mac2, scale16};
 use core::arch::{asm, nvptx::*};
 
+// Use the BF16 operands directly. Both products have an independent
+// FP32 accumulator. No .ftz, BF16 accumulation or conversion of the sum.
+// a and b share one packed word, w is the low or high half of a weight
+// word. The two PTX instructions may share inputs so both outputs use
+// early clobber constraints.
+#[inline(always)]
+pub(super) unsafe fn mixed2(ab: u32, w: u16, s: f32, t: f32) -> (f32, f32) {
+    let c: f32;
+    let d: f32;
+    asm!(
+        "fma.rn.f32.bf16 {c},{a},{w},{s};",
+        "fma.rn.f32.bf16 {d},{b},{w},{t};",
+        a=in(reg16)ab as u16, b=in(reg16)(ab >> 16) as u16, w=in(reg16)w,
+        s=in(reg32)s, t=in(reg32)t, c=out(reg32)c, d=out(reg32)d,
+        options(nomem,nostack,pure)
+    );
+    (c, d)
+}
+
 // SAFETY: launch m / (4 * warps) CTAs with warps * 32 threads for the
 // complete matrix. A warp uses four adjacent rows belonging to one 16-row
 // weight tile. Both input stripes contain 16 BF16s per vector and are
 // 32-byte aligned. There are no shared writes or cross-position reductions.
 #[inline(always)]
-unsafe fn paired<const K: u32>(
+unsafe fn paired<const K: u32, const MIXED: bool>(
     x: *const u32,
     weights: *const u32,
     scales: *const u16,
@@ -50,7 +69,16 @@ unsafe fn paired<const K: u32>(
                         let a = f32::from_bits(z[j] << 16);
                         let b = f32::from_bits(z[j] & 0xffff0000);
                         each2!(2, c, {
-                            let (u, v) = mac2(a, b, w[c], sums[c][t][0], sums[c][t][1]);
+                            let (u, v) = if MIXED {
+                                mixed2(
+                                    z[j],
+                                    (w[c].to_bits() >> 16) as u16,
+                                    sums[c][t][0],
+                                    sums[c][t][1],
+                                )
+                            } else {
+                                mac2(a, b, w[c], sums[c][t][0], sums[c][t][1])
+                            };
                             sums[c][t] = [u, v];
                         });
                     });
@@ -81,7 +109,7 @@ unsafe fn paired<const K: u32>(
 }
 
 macro_rules! entry {
-    ($name:ident,$k:literal) => {
+    ($name:ident,$k:literal,$mixed:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -100,9 +128,11 @@ macro_rules! entry {
             } else {
                 (w, s, dst, r, if $k == 2048 { 8192 } else { 2048 })
             };
-            paired::<$k>(x, weights, scales, output, i, m)
+            paired::<$k, $mixed>(x, weights, scales, output, i, m)
         }
     };
 }
-entry!(panel_i8_paired_2048_32, 2048);
-entry!(panel_i8_paired_4096_32, 4096);
+entry!(panel_i8_paired_2048_32, 2048, false);
+entry!(panel_i8_paired_4096_32, 4096, false);
+entry!(panel_i8_mixed_2048_32, 2048, true);
+entry!(panel_i8_mixed_4096_32, 4096, true);

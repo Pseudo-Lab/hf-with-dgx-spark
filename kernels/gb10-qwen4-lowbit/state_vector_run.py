@@ -20,7 +20,7 @@ import vocab32_check as wide32
 import vocab32_run as model_run
 
 
-def verify(api, runner, d, prompts, gold, tag, worker):
+def verify(api, runner, d, prompts, gold, tag, worker, *, vector=None):
     steps = {"commands": [], "release": [], "restores": 0}
     plan = worker._state_plan
     replay_once = plan.replay
@@ -50,7 +50,9 @@ def verify(api, runner, d, prompts, gold, tag, worker):
         api.front.observe() as calls,
     ):
         traces, schedule = replay.proof(worker, prompts, d["limit"])
-    check.modes("vector" if check.switches(tag)[0] else "scalar", steps)
+    if vector is None:
+        vector = check.switches(tag)[0]
+    check.modes("vector" if vector else "scalar", steps)
     d["arms"][tag]["steps"] = steps
     model_run.clean(worker)
     proof = {

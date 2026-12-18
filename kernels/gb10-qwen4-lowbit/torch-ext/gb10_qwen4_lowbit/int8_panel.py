@@ -8,6 +8,7 @@ from .dense import PackedLinear
 WIDTHS = (20, 24, 26, 28, 32)
 NAMES = tuple(f"panel_i8_{k}_{d}" for k in (2048, 4096) for d in WIDTHS)
 PAIRED = ("panel_i8_paired_2048_32", "panel_i8_paired_4096_32")
+MIXED = ("panel_i8_mixed_2048_32", "panel_i8_mixed_4096_32")
 
 
 def width(n):
@@ -74,7 +75,11 @@ def project(binding, x, first, second=None):
     # No padding reaches an attention operation or a cache. The original
     # lane-ordered weights are shared with projections of 1..16 positions.
     out = x.new_empty(m * d)
-    if paired:
+    if paired and front._MIXED_PANEL.get():
+        key = f"panel_i8_mixed_{k}_{d}"
+        warps = 2 if k == 2048 else 1
+        channels = 4
+    elif paired:
         key = f"panel_i8_paired_{k}_{d}"
         warps = 8 if k == 2048 else 2
         channels = 4

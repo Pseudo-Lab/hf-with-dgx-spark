@@ -55,7 +55,7 @@ def settings(tag):
     }
 
 
-def arm(v, profile, *, vector=False, tiles=False):
+def arm(v, profile, *, vector=False, tiles=False, mixed=False):
     policy, paired = preset.kernels(profile)
     if tiles:
         policy = {"up": "v4", "down": "v4"}
@@ -70,8 +70,9 @@ def arm(v, profile, *, vector=False, tiles=False):
         else [[HEADS[0], 80, 97, 128]] * 2
     )
     ev.check(
-        v["calls"] == preset.state.panels.names(preset.tile.layout(policy), paired)
-        and v["attention_grid"] == preset.state.panels.launches(paired)
+        v["calls"]
+        == preset.state.panels.names(preset.tile.layout(policy), paired, mixed=mixed)
+        and v["attention_grid"] == preset.state.panels.launches(paired, mixed=mixed)
         and v["expert_grid"] == preset.tile.launches(policy)
         and v["delta_grid"] == {delta: 120}
         and v["extra_bytes"] == 4 + (period - 1) * N * 30 * 32 * 260 * 4
