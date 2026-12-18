@@ -506,6 +506,8 @@ CHECKS = (
     (LOWBIT, "test_code4k_check.py", None),
     (LOWBIT, "predicated_check.py", "--git"),
     (LOWBIT, "test_predicated_check.py", None),
+    (LOWBIT, "state_vector_check.py", "--git"),
+    (LOWBIT, "test_state_vector_check.py", None),
 )
 
 
@@ -589,6 +591,7 @@ FOCUS = {
         "vocab_extent.py",
         "code4k_check.py",
         "predicated_check.py",
+        "state_vector_check.py",
     ),
     "quality": (
         "answer_changes.py",
