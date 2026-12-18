@@ -497,6 +497,14 @@ CHECKS = (
     (LOWBIT, "test_queue32_example.py", None),
     (LOWBIT, "queue_arithmetic_check.py", "--git"),
     (LOWBIT, "test_queue_arithmetic_check.py", None),
+    (LOWBIT, "vocab_extent.py", "--git"),
+    (LOWBIT, "test_vocab_extent.py", None),
+    (LOWBIT, "lossless128_check.py", "--git"),
+    (LOWBIT, "test_lossless128_check.py", None),
+    (LOWBIT, "code4k_check.py", "--git"),
+    (LOWBIT, "test_code4k_check.py", None),
+    (LOWBIT, "predicated_check.py", "--git"),
+    (LOWBIT, "test_predicated_check.py", None),
 )
 
 
@@ -576,6 +584,10 @@ FOCUS = {
         "dflux_kv_check.py",
         "dflux_kv_public_check.py",
         "vocab32_check.py",
+        "lossless128_check.py",
+        "vocab_extent.py",
+        "code4k_check.py",
+        "predicated_check.py",
     ),
     "quality": (
         "answer_changes.py",
