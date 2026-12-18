@@ -164,3 +164,22 @@ def test_cuda_encoder(gb10):
         mod.dictionary(books[::-1])
     with pytest.raises(ValueError):
         mod.encode(source, lut[:100])
+
+
+@pytest.mark.parametrize("k", [2048, 512])
+def test_last_refinement_bit(gb10, k):
+    # The coarse plane has two u32s per 32 weights. A one-word stride
+    # instead of two would silently read other valid, all-zero, coarse data.
+    mod = import_module(gb10.__name__ + ".progressive")
+    m = 1024 if k == 2048 else 2048
+    payload = torch.zeros((9, m, k // 32, 12), dtype=torch.uint8, device="cuda")
+    payload[-1, -1, -1, -1] = 128
+    book = levels(3, "cuda")
+    projection = mod.prepare(payload, book, 3)
+    x = torch.zeros((1 if k == 2048 else 8, k), dtype=torch.bfloat16, device="cuda")
+    x[:, -1] = 1
+    labels = torch.arange(1, 9, device="cuda").view(1, 8)
+    y = projection.project(x, labels)
+    gold = book[0, 0].expand(8, m).clone()
+    gold[-1, -1] = book[0, 2]
+    assert torch.equal(y.view(torch.int16), gold.view(torch.int16))

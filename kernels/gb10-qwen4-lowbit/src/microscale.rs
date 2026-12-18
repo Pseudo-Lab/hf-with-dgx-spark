@@ -192,7 +192,10 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
                 let p = chunk * step + $offset;
                 let ptr = ((e * M + row) / 16 * (K / 64) + p) * 32 + lane;
                 let ix = input * (K / 2) + p * 32 + l;
-                let raw = words::<BITS>(low, ptr, cap as u32 * (M * (K / 32)));
+                // One u64 per lane in the coarse plane. The refinement
+                // reader indexes u32s, so skip both halves of every pair.
+                let pair_count = cap as u32 * (M * (K / 32));
+                let raw = words::<BITS>(low, ptr, 2 * pair_count);
                 let base = lane & 28;
                 macro_rules! advance {
                     ($k:literal) => {{
