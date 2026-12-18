@@ -248,6 +248,10 @@ def block(op, x, tables, packed=None, *, binding=None):
 
 
 def independent(op, rows, tables, binding, packed=None):
+    # Up to eight requests already fit in one part. Retain the Rust
+    # binding in that case only for the opted-in vector gather.
+    if len(rows) == 1 and binding is not None and _vector_pair(op, rows[0].size(0)):
+        return [block(op, rows[0], tables, packed, binding=binding)]
     if len(rows) == 1 or binding is None:
         return [block(op, x, tables, packed) for x in rows]
 
