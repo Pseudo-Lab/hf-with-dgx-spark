@@ -486,6 +486,12 @@ CHECKS = (
     (LOWBIT, "test_state_roll_check.py", None),
     (LOWBIT, "queue32_check.py", "--git"),
     (LOWBIT, "test_queue32_check.py", None),
+    (LOWBIT, "queue128_chart.py", None),
+    (LOWBIT, "queue128_check.py", "--git"),
+    (LOWBIT, "test_queue128_check.py", None),
+    (LOWBIT, "state_period_check.py", "--git", "--extended"),
+    (LOWBIT, "state_code_check.py", "--git"),
+    (LOWBIT, "test_state_code_check.py", None),
 )
 
 
@@ -597,6 +603,8 @@ FOCUS = {
         "state_period_check.py",
         "state_roll_check.py",
         "queue32_check.py",
+        "queue128_check.py",
+        "state_code_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
