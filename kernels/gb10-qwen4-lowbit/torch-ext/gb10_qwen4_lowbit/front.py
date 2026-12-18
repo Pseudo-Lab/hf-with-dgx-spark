@@ -247,6 +247,7 @@ def _functions(context, index):
             *int8_panel.NAMES,
             *mixed.NAMES,
             *panel_fit.NAMES,
+            "residual_path7",
             *survivor.NAMES,
             *table_fit.NAMES,
             *embeddings.NAMES,

@@ -37,7 +37,7 @@ def same(y, gold):
 @pytest.mark.kernels_ci
 @pytest.mark.parametrize("bits", (4, 8))
 @pytest.mark.parametrize(
-    "shape", ((16, 2048), (2048, 2048), (12288, 2048), (2048, 6144))
+    "shape", ((16, 2048), (2048, 2048), (12288, 2048), (2048, 4096), (2048, 6144))
 )
 def test_projection(gpu, bits, shape):
     w = torch.randn(*shape, device="cuda", dtype=torch.bfloat16)

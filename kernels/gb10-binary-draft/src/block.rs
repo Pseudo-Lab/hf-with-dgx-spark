@@ -5,7 +5,7 @@ use super::{bf16, load, mma, quantize};
 use core::arch::{asm, nvptx::*};
 
 // SAFETY: launch 4 warps per block for eight contiguous BF16 rows of
-// 2048 or 6144 values. q has the same element count and step has 1/128.
+// 2048, 4096 or 6144 values. q has the same element count and step has 1/128.
 // This specialization never accesses the null offset pointer.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn act128(x: *const u16, q: *mut u8, step: *mut f32) {
@@ -124,7 +124,9 @@ macro_rules! kernel {
 }
 kernel!(block2048_4_4, 2048, 4, 4);
 kernel!(block2048_4_8, 2048, 4, 8);
+kernel!(block4096_4_8, 4096, 4, 8);
 kernel!(block6144_4_8, 6144, 4, 8);
 kernel!(block2048_8_4, 2048, 8, 4);
 kernel!(block2048_8_8, 2048, 8, 8);
+kernel!(block4096_8_8, 4096, 8, 8);
 kernel!(block6144_8_8, 6144, 8, 8);
