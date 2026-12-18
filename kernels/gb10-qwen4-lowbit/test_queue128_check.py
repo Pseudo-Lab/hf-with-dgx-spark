@@ -98,6 +98,49 @@ class LargeQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.attention(row, grouped)
 
+    def test_four_panels(self):
+        for key, profile in q.interleaved_profiles().items():
+            shared = key == q.ab.TUNED
+            count = 1 if shared else 4
+            width = 128 if shared else 32
+            calls = [s for s in q.calls(profile) if "panel_i8" in s]
+            self.assertEqual(
+                calls,
+                [
+                    name
+                    for i in range(40)
+                    for _ in range(count)
+                    for name in (
+                        ("" if i % 4 == 3 else "z_") + f"panel_i8_mixed_2048_{width}",
+                        f"panel_i8_mixed_4096_{width}",
+                    )
+                ],
+            )
+            grids = q.panel_launches(shared)
+            self.assertEqual(len(calls), len(grids))
+            for name, (kernel, blocks, rows, threads, n) in zip(
+                calls, grids, strict=True
+            ):
+                self.assertEqual(name.removeprefix("z_"), kernel)
+                m = (
+                    12288
+                    if name.startswith("z_")
+                    else (2048 if "4096_" in name else 8192)
+                )
+                self.assertEqual(
+                    (blocks * threads // 32 * 4, rows, n), (m * (width // 32), 1, 6)
+                )
+            for bad in (
+                grids[:1],
+                grids[::-1],
+                grids[2:] + grids[:2],
+                q.panel_launches(not shared),
+            ):
+                with self.assertRaises(ValueError):
+                    q.arm({"panels": bad}, profile)
+            with self.assertRaises(ValueError):
+                q.arm({"panels": grids}, profile | {"interleaved": int(shared)})
+
     def test_wide_fusion(self):
         for name, profile in q.wave_profiles().items():
             active = name == q.ab.TUNED

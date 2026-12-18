@@ -132,7 +132,7 @@ unsafe fn paired<const K: u32, const MIXED: bool>(
 }
 
 macro_rules! entry {
-    ($name:ident,$k:literal,$mixed:literal) => {
+    ($name:ident,$k:literal,$mixed:literal,$n:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -145,17 +145,38 @@ macro_rules! entry {
             // The two half warps start on adjacent rows. The second
             // channel of each half warp is two rows farther along.
             let id = _block_idx_x() * _block_dim_x() + _thread_idx_x();
-            let r = id / 32 * 4 + (id >> 4 & 1);
+            let warp = id / 32;
+            // With 128 positions, enumerate 128 warps of each 32-position
+            // panel before moving to the next 512 output channels. Bits 7:8
+            // select the panel. Removing them recovers the original warp.
+            // Each matrix has a multiple of 512 channels, including Z.
+            let (u, panel) = if $n == 128 {
+                ((warp & 127) | ((warp >> 9) << 7), (warp >> 7) & 3)
+            } else {
+                (warp, 0u32)
+            };
+            let x = x.add((panel * 32 * $k / 2) as usize);
+            let r = u * 4 + (id >> 4 & 1);
             let (weights, scales, output, i, m) = if $k == 2048 && r >= 8192 {
-                (z, zs, dst.add(8192 * 32), r - 8192, 4096)
+                (z, zs, dst.add(8192 * $n), r - 8192, 4096)
             } else {
                 (w, s, dst, r, if $k == 2048 { 8192 } else { 2048 })
             };
-            paired::<$k, $mixed>(x, weights, scales, output, i, m)
+            paired::<$k, $mixed>(
+                x,
+                weights,
+                scales,
+                output.add((panel * 32 * m) as usize),
+                i,
+                m,
+            )
         }
     };
 }
-entry!(panel_i8_paired_2048_32, 2048, false);
-entry!(panel_i8_paired_4096_32, 4096, false);
-entry!(panel_i8_mixed_2048_32, 2048, true);
-entry!(panel_i8_mixed_4096_32, 4096, true);
+entry!(panel_i8_paired_2048_32, 2048, false, 32);
+entry!(panel_i8_paired_4096_32, 4096, false, 32);
+entry!(panel_i8_mixed_2048_32, 2048, true, 32);
+entry!(panel_i8_mixed_4096_32, 4096, true, 32);
+
+entry!(panel_i8_mixed_2048_128, 2048, true, 128);
+entry!(panel_i8_mixed_4096_128, 4096, true, 128);

@@ -612,7 +612,7 @@ def bf16_worker(runner, *, join=None):
 def wave_preset(args):
     """Require an explicit cyclic W3 model and a synchronous, full-score batch."""
     if (
-        args.w3_batch128 not in ("base", "fused", "grouped")
+        args.w3_batch128 not in ("base", "fused", "grouped", "interleaved")
         or not (args.profile == "ring-mid" or args.cached)
         or args.engine == "classic"
         or args.batch_size not in (None, 128)
@@ -1030,7 +1030,12 @@ def _groups(runner, inputs, args):
         if width == 128 and getattr(args, "w3_batch128", None) is not None:
             return runner.w3_batch128(
                 fused=args.w3_batch128 != "base",
-                **({"grouped": True} if args.w3_batch128 == "grouped" else {}),
+                **(
+                    {"grouped": True}
+                    if args.w3_batch128 in ("grouped", "interleaved")
+                    else {}
+                ),
+                **({"interleaved": True} if args.w3_batch128 == "interleaved" else {}),
             )
         if width == 128 and getattr(args, "bf16_batch128", False):
             return bf16_worker(runner, join=getattr(args, "bf16_join", None))
@@ -1200,7 +1205,9 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["row_norm"] = row["group_ple"] = row["mixed_panel"] = (
                     full and args.w3_batch128 != "base"
                 )
-                if args.w3_batch128 == "grouped":
+                if args.w3_batch128 == "interleaved":
+                    row["interleaved"] = full
+                if args.w3_batch128 in ("grouped", "interleaved"):
                     row["group_qsa"] = row["rust_group_qsa"] = full
                     row["vector_state"] = row["pack_state_exponents"] = full
             if getattr(args, "bf16_batch128", False):
@@ -1854,8 +1861,8 @@ def main():
     )
     parser.add_argument(
         "--w3-batch128",
-        choices=("base", "fused", "grouped"),
-        help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. A partial final group uses ordinary decoding.",
+        choices=("base", "fused", "grouped", "interleaved"),
+        help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. Interleaved combines projections across four 32-slot panels. A partial final group uses ordinary decoding.",
     )
     parser.add_argument(
         "--bf16-join",

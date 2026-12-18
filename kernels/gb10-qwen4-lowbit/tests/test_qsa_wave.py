@@ -70,3 +70,47 @@ def test_grouped_requires_fusion(kernel):
     for fused, grouped in ((False, True), (True, 1), (True, None)):
         with pytest.raises(ValueError, match="grouped wave"):
             cls.w3_batch128(SimpleNamespace(), fused=fused, grouped=grouped)
+
+
+def test_interleaved_requires_grouped_wave(kernel):
+    from itertools import product
+    from types import SimpleNamespace
+
+    stream = import_module(kernel.__name__ + ".stream")
+    batch = import_module(kernel.__name__ + ".batch")
+    for grouped, interleaved in ((False, True), (True, 1), (True, None)):
+        with pytest.raises(ValueError, match="grouped wave"):
+            stream.Stream.w3_batch128(
+                SimpleNamespace(), fused=True, grouped=grouped, interleaved=interleaved
+            )
+    for width, rust in product((32, 64, 96, 128), (False, True)):
+        if width != 128 or not rust:
+            with pytest.raises(ValueError, match="128 slots"):
+                batch.Batch(
+                    None, width, group_qsa=True, rust_group_qsa=rust, interleaved=True
+                )
+
+
+def test_interleaved_warp_mapping():
+    # One warp per four output channels for every panel, including both
+    # sides of the QKV/Z boundary. Prove coverage and uniqueness.
+    for m, warps in ((12288, 4), (8192, 2), (2048, 4)):
+        used = set()
+        for block in range(m // warps):
+            for j in range(warps):
+                w = block * warps + j
+                panel = (w >> 7) & 3
+                first = ((w & 127) | ((w >> 9) << 7)) * 4
+                assert first % 4 == 0 and 0 <= first < m
+                cols = 2048 if m == 2048 else (8192 if first < 8192 else 4096)
+                offset = 0 if first < 8192 else 128 * 8192
+                i = first % 8192
+                for lane in range(4):
+                    used.add(offset + panel * 32 * cols + i + lane)
+        expected = {
+            a * 128 + j * 32 * (b - a) + c
+            for a, b in ([(0, m)] if m <= 8192 else [(0, 8192), (8192, m)])
+            for j in range(4)
+            for c in range(b - a)
+        }
+        assert len(used) == 4 * m and used == expected

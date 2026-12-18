@@ -26,6 +26,7 @@ TOTAL = 65536
 TILED = OUT.parent / "tile128"
 FUSION = OUT.parent / "wave128"
 GROUPED = OUT.parent / "grouped128"
+INTERLEAVED = OUT.parent / "interleaved128"
 PANELS = {**queue.PANELS, "compact_jobs": True}
 
 
@@ -59,11 +60,47 @@ def grouped_profiles():
     }
 
 
+def interleaved_profiles():
+    profile = grouped_profiles()[ab.TUNED]
+    return {
+        key: dict(profile, interleaved=key == ab.TUNED) for key in (ab.BASE, ab.TUNED)
+    }
+
+
+def panel_launches(shared):
+    grids = []
+    for i in range(40):
+        indexed = i % 4 == 3
+        if shared:
+            grids.extend(
+                [
+                    [
+                        "panel_i8_mixed_2048_128",
+                        4096 if indexed else 3072,
+                        1,
+                        64 if indexed else 128,
+                        6,
+                    ],
+                    ["panel_i8_mixed_4096_128", 512, 1, 128, 6],
+                ]
+            )
+        else:
+            grids.extend(
+                [
+                    ["panel_i8_mixed_2048_32", 1024 if indexed else 1536, 1, 64, 6],
+                    ["panel_i8_mixed_4096_32", 512, 1, 32, 6],
+                ]
+                * 4
+            )
+    return grids
+
+
 def variants(p):
     group = p.add_mutually_exclusive_group()
     group.add_argument("--vector-tiles", action="store_true")
     group.add_argument("--wide-fusion", action="store_true")
     group.add_argument("--grouped-wave", action="store_true")
+    group.add_argument("--interleaved-wave", action="store_true")
 
 
 def inputs(a):
@@ -78,7 +115,9 @@ def inputs(a):
         len(rows) == N and all(r["tokens"] == wide.LIMIT for r in rows),
         "Expected two complete 64-request waves",
     )
-    if getattr(a, "grouped_wave", False):
+    if getattr(a, "interleaved_wave", False):
+        profiles = interleaved_profiles()
+    elif getattr(a, "grouped_wave", False):
         profiles = grouped_profiles()
     elif getattr(a, "wide_fusion", False):
         profiles = wave_profiles()
@@ -94,6 +133,19 @@ def calls(profile):
         jobs = [n.replace("w3_tiles_", "w3_vector_tiles_") for n in jobs]
     elif experts["up"] == "p8":
         jobs = [n.replace("w3_tiles_", "w3_planar_tiles_") for n in jobs]
+    if profile.get("interleaved"):
+        merged = []
+        at = 0
+        while at < len(jobs):
+            if "panel_i8_" in jobs[at]:
+                pair = jobs[at : at + 2]
+                ev.check(jobs[at : at + 8] == pair * 4, "Expected four complete panels")
+                merged.extend([name.removesuffix("_32") + "_128" for name in pair])
+                at += 8
+            else:
+                merged.append(jobs[at])
+                at += 1
+        jobs = merged
     return prior.state.panels.names(jobs, paired, mixed=profile.get("wave") == "fused")
 
 
@@ -133,7 +185,16 @@ def attention(v, grouped):
 
 def arm(v, profile):
     if profile.get("wave") is not None:
-        if "grouped" in profile:
+        if "interleaved" in profile:
+            ev.check(
+                type(profile["interleaved"]) is bool
+                and profile.get("grouped") is True
+                and profile in interleaved_profiles().values()
+                and v["panels"] == panel_launches(profile["interleaved"]),
+                "Invalid interleaved projection, grid or policy",
+            )
+            attention(v, True)
+        elif "grouped" in profile:
             ev.check(
                 type(profile["grouped"]) is bool
                 and profile in grouped_profiles().values(),
@@ -244,7 +305,9 @@ def main():
     a = p.parse_args()
     if a.folder is None:
         a.folder = (
-            GROUPED
+            INTERLEAVED
+            if a.interleaved_wave
+            else GROUPED
             if a.grouped_wave
             else FUSION
             if a.wide_fusion

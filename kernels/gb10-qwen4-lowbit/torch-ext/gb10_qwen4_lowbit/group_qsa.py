@@ -74,7 +74,9 @@ class Heads:
             raise ValueError("A short QSA panel covers four consecutive parts")
         return self
 
-    def attend(self, group, i, op, activations, angles, projected, positions):
+    def attend(
+        self, group, i, op, activations, angles, projected, positions, *, raw=False
+    ):
         q = coalesce(tuple(x for (x,) in projected), 8192, self.device)
         theta = tuple(
             coalesce(chunk, 64, self.device) for chunk in zip(*angles, strict=True)
@@ -86,6 +88,8 @@ class Heads:
         ]
         kv, index = (torch.cat(rows) for rows in zip(*parts, strict=True))
         rows = self.panels[i].append(op, q, kv, index, theta, positions)
+        if raw:
+            return rows
         (output,) = int8_panel.project(group.runner.front, rows, op.o_proj)
         return output.split(8)
 

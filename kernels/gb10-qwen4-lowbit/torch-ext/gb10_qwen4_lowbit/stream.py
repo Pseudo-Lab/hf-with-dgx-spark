@@ -835,8 +835,10 @@ class Stream(Decoder):
                 "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
             )
 
-    def w3_batch128(self, *, fused, grouped=False):
+    def w3_batch128(self, *, fused, grouped=False, interleaved=False):
         """Capture a full-vocabulary W3 wave with optional 32-slot QSA groups."""
+        if type(interleaved) is not bool or (interleaved and grouped is not True):
+            raise ValueError("Interleaved attention requires the grouped wave")
         if type(grouped) is not bool or (grouped and fused is not True):
             raise ValueError("The grouped wave requires the fused path")
         if type(fused) is not bool or self.capacity != 2048:
@@ -863,6 +865,7 @@ class Stream(Decoder):
                 group_ple=fused,
                 row_norm=fused,
                 **({"group_qsa": True, "rust_group_qsa": True} if grouped else {}),
+                **({"interleaved": True} if interleaved else {}),
             )
         return worker.set_prefill_group(8)
 
@@ -987,6 +990,7 @@ class Stream(Decoder):
         row_norm=False,
         group_qsa=False,
         rust_group_qsa=False,
+        interleaved=False,
     ):
         """Prepare independent single-token requests.
 
@@ -1023,6 +1027,7 @@ class Stream(Decoder):
             rust_vocab32=rust_vocab32,
             group_ple=group_ple,
             row_norm=row_norm,
+            **({"interleaved": interleaved} if interleaved is not False else {}),
             **({"group_qsa": group_qsa} if group_qsa is not False else {}),
             **(
                 {"rust_group_qsa": rust_group_qsa}

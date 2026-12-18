@@ -18,7 +18,7 @@ from .qkv import Projection, joint, panel_parts, panel_ready
 from .stream import _check
 
 
-def _linear_many(parts, i, layer, ys, projected=None, *, panel=False):
+def _linear_many(parts, i, layer, ys, projected=None, *, panel=False, raw=False):
 
     runner = parts[0].runner
     if projected is not None:
@@ -53,6 +53,8 @@ def _linear_many(parts, i, layer, ys, projected=None, *, panel=False):
         length.add_(1)
         normalized = layer.norm(values.view(-1, 128), gate.view(-1, 128))
         rows.append(normalized.view(x.size(0), 1, 4096))
+    if raw:
+        return rows
     if panel:
         return int8_panel.outputs(runner.front, layer.out_proj, rows)
     return pairs.forward(runner.front, layer.out_proj, rows)
@@ -203,6 +205,41 @@ def _steps(group, i, layer, values, angles):
             at = end
 
 
+def _interleaved(group, i, op, indexed, ys, angles):
+    # Only stateless matrix products span all four panels. QSA, gate/KV,
+    # convolution and DeltaNet still update exactly 32, 16 or eight rows.
+    binding = group.runner.front
+    device = group.runner.device
+    x = row_norm.coalesce(ys, 2048, device)
+    ops = (op.q_proj,) if indexed else (op.in_proj_qkv, op.in_proj_z)
+    columns = int8_panel.project(binding, x, *ops, interleaved=True)
+    projected = tuple(zip(*(t.split(8) for t in columns), strict=True))
+    if indexed:
+        rows = []
+        for start in range(0, 16, 4):
+            span = slice(start, start + 4)
+            owner = group._qsa.select(span)
+            positions = group.positions[8 * start : 8 * start + 32]
+            rows.append(
+                owner.attend(
+                    group,
+                    i,
+                    op,
+                    ys[span],
+                    angles[span],
+                    projected[span],
+                    positions,
+                    raw=True,
+                )
+            )
+        hidden, out = torch.cat(rows), op.o_proj
+    else:
+        rows = _linear_many(group.parts, i, op, ys, projected, raw=True)
+        hidden, out = row_norm.coalesce(rows, 4096, device), op.out_proj
+    (output,) = int8_panel.project(binding, hidden, out, interleaved=True)
+    return output.split(8)
+
+
 def _mixed_steps(group, i, layer, values, angles, normalized=None):
     """Share the mixer matrices only. Keep attention states in their stripes."""
     runner, parts, stripes = group.runner, group.parts, group.stripes
@@ -225,6 +262,9 @@ def _mixed_steps(group, i, layer, values, angles, normalized=None):
     op = layer.self_attn if indexed else layer.linear_attn
     span = group.attn_tile // 16
     outputs = []
+    if getattr(group, "interleaved", False):
+        outputs = _interleaved(group, i, op, indexed, ys, angles)
+        stripes = ()
     for start in range(0, len(stripes), span):
         pair = stripes[start : start + span]
         if len(pair) == 2 and getattr(group, "int8_tile", False):
@@ -604,9 +644,15 @@ class Batch:
         row_norm=False,
         group_qsa=False,
         rust_group_qsa=False,
+        interleaved=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
+        if type(interleaved) is not bool or (
+            interleaved and (width != 128 or rust_group_qsa is not True)
+        ):
+            raise ValueError("Interleaved attention needs 128 slots with Rust QSA")
+        self.interleaved = interleaved
         if type(rust_group_qsa) is not bool or (
             rust_group_qsa and group_qsa is not True
         ):
@@ -716,6 +762,8 @@ class Batch:
 
             if type(runner.text.layers[0].linear_attn.in_proj_qkv.packed) is Symmetric:
                 int8_panel.ready(runner)
+                if self.interleaved:
+                    int8_panel.check_wave(runner)
                 self.int8_tile = True
             else:
                 panel_ready(runner)

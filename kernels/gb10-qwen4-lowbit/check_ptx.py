@@ -138,6 +138,7 @@ EXPECTED = {
             for kind in ("paired", "mixed")
             for k in (2048, 4096)
         },
+        **{f"panel_i8_mixed_{k}_128": 6 for k in (2048, 4096)},
         **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
         "delta_ab": 4,
         **{f"shared_down_d{d}": 3 for d in (1, 2, 4, 8, 16)},
@@ -845,8 +846,8 @@ def mixed_panel_ptx(text):
     # pairs in both paths. The 256 pairs of dot products turn into 512
     # single mixed FMAs. Lane order and predicates remain unchanged.
     for k in (2048, 4096):
-        for kind in ("paired", "mixed"):
-            name = f"panel_i8_{kind}_{k}_32"
+        for kind, width in (("paired", 32), ("mixed", 32), ("mixed", 128)):
+            name = f"panel_i8_{kind}_{k}_{width}"
             part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
             check(part is not None, f"Missing {name}")
             body = part.group(0)

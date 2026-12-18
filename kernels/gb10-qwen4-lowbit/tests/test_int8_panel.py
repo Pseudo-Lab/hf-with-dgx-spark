@@ -133,8 +133,15 @@ def test_paired_panel_scope(kernel):
         pytest.fail("Accepted an integer")
 
 
-@pytest.mark.parametrize("mixed", [False, True])
-def test_paired_panel_replay(gb10, same, mixed):
+@pytest.mark.parametrize(
+    ("mixed", "interleaved"),
+    [
+        (False, False),
+        (True, False),
+        pytest.param(True, True, id="interleaved"),
+    ],
+)
+def test_paired_panel_replay(gb10, same, mixed, interleaved):
     panel = importlib.import_module(gb10.__name__ + ".int8_panel")
     mod = panel.signed
     device = torch.device("cuda", torch.cuda.current_device())
@@ -153,7 +160,8 @@ def test_paired_panel_replay(gb10, same, mixed):
     q, z, o = map(matrix, (mod.Q, mod.Z, mod.OUT))
     stream = torch.cuda.Stream()
     for k, ops in ((2048, (q, z)), (2048, (q,)), (4096, (o,))):
-        x = torch.randn(32, 1, k, device=device, dtype=torch.bfloat16)
+        width = 128 if interleaved else 32
+        x = torch.randn(width, 1, k, device=device, dtype=torch.bfloat16)
         x[1] = -x[0]
         x[2].fill_(-0.0)
         x[3, :, ::16] *= 2**17
@@ -169,21 +177,27 @@ def test_paired_panel_replay(gb10, same, mixed):
             targets.append(
                 [torch.cat([F.linear(t, weight) for t in a.split(1)]) for a in (x, y)]
             )
-        for n in range(28, 33):
+        if interleaved:
+            for size in (8, 32, 96, 127):
+                with pytest.raises(ValueError, match="exactly 128"):
+                    panel.project(binding, x[:size], *ops, interleaved=True)
+        for n in (128,) if interleaved else range(28, 33):
             raw = x[:n].clone()
             stream.wait_stream(torch.cuda.current_stream())
             with gb10.front.paired_panel(mixed=mixed):
                 with torch.cuda.stream(stream):
-                    panel.project(binding, raw, *ops)
+                    panel.project(binding, raw, *ops, interleaved=interleaved)
                 graph = torch.cuda.CUDAGraph()
                 with (
                     gb10.front.observe(graph_only=True) as names,
                     torch.cuda.graph(graph, stream=stream),
                 ):
-                    dst = panel.project(binding, raw, *ops)
+                    dst = panel.project(binding, raw, *ops, interleaved=interleaved)
                 prefix = "z_" if len(ops) > 1 else ""
                 family = "mixed" if mixed else "paired"
-                name = f"panel_i8_{family}_{k}_32" if n > 28 else f"panel_i8_{k}_28"
+                name = (
+                    f"panel_i8_{family}_{k}_{width}" if n > 28 else f"panel_i8_{k}_28"
+                )
                 assert names == [prefix + name]
             torch.cuda.current_stream().wait_stream(stream)
             for j, data in enumerate((x, y)):

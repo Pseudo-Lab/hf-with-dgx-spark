@@ -22,7 +22,7 @@ import state_roll_run as state
 import study
 
 
-def capture_qsa(stack, runner, grouped):
+def capture_qsa(stack, runner, grouped, interleaved=False):
     """Observe the actual launch and device position view during capture."""
     cls = runner.attention.independent.Group
     membership = runner.attention.membership
@@ -47,7 +47,7 @@ def capture_qsa(stack, runner, grouped):
 
     stack.enter_context(patch.object(membership, "_launch", record))
     stack.enter_context(patch.object(cls, "append", observe))
-    worker = runner.w3_batch128(fused=True, grouped=grouped)
+    worker = runner.w3_batch128(fused=True, grouped=grouped, interleaved=interleaved)
     addresses = {worker.positions[j:].data_ptr(): j for j in range(128)}
     return worker, {
         "value_grid": grid,
@@ -68,6 +68,12 @@ def capture(api, runner, profile):
     context, handles, run = runner.front
     grouped = profile.get("rust_vocab32", False)
     grouped_grids = []
+    panels = []
+    panel_handles = (
+        {id(v): k for k, v in handles.items() if k.startswith("panel_i8_")}
+        if "interleaved" in profile
+        else {}
+    )
     grouped_handles = (
         {
             id(handles[k]): k
@@ -90,6 +96,8 @@ def capture(api, runner, profile):
     )
 
     def routes(fn, blocks, threads, *tensors, rows=1, control=None):
+        if id(fn) in panel_handles and torch.cuda.is_current_stream_capturing():
+            panels.append([panel_handles[id(fn)], blocks, rows, threads, len(tensors)])
         if id(fn) in grouped_handles and torch.cuda.is_current_stream_capturing():
             grouped_grids.append(
                 [grouped_handles[id(fn)], blocks, rows, threads, len(tensors)]
@@ -116,7 +124,11 @@ def capture(api, runner, profile):
         names = stack.enter_context(api.front.observe(graph_only=True))
         observations = {}
         if "grouped" in profile:
-            worker, observations = capture_qsa(stack, runner, profile["grouped"])
+            worker, observations = capture_qsa(
+                stack, runner, profile["grouped"], profile.get("interleaved", False)
+            )
+            if "interleaved" in profile:
+                observations["panels"] = panels
         elif profile.get("wave") is not None:
             worker = runner.w3_batch128(fused=profile["wave"] == "fused")
         else:
