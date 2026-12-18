@@ -317,10 +317,15 @@ class Parallel(Predictor):
         for i, w in enumerate(self.layers):
             z, params = _start(w, h, "attention")
             q = _project(w, z, "q", theta)
-            self.keys[i, :, :, self.capacity :].copy_(_project(w, z, "k", theta))
-            self.values[i, :, :, self.capacity :].copy_(_project(w, z, "v"))
+            # A shorter mask selects a prefix of the same allocation.
+            # The eight scratch rows are outside the live range. If the
+            # range grows, context() writes the new rows before use.
+            keys = self.keys[i, ..., : keep.size(-1), :]
+            values = self.values[i, ..., : keep.size(-1), :]
+            keys[..., -self.width :, :].copy_(_project(w, z, "k", theta))
+            values[..., -self.width :, :].copy_(_project(w, z, "v"))
             y = F.scaled_dot_product_attention(
-                q, self.keys[i], self.values[i], attn_mask=keep, enable_gqa=True
+                q, keys, values, attn_mask=keep, enable_gqa=True
             )
             h = _end(
                 _linear(w, y.transpose(1, 2).flatten(-2), "o"),
