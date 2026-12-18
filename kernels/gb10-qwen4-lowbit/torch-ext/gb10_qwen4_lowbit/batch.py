@@ -602,14 +602,14 @@ class Batch:
         if type(group_ple) is not bool or (
             group_ple
             and (
-                width != 32
+                width % 32
                 or rust_mixer is not True
                 or attn_tile != 32
                 or runner.capacity != 2048
             )
         ):
             raise ValueError(
-                "Grouped PLE requires 32 slots, 32-row attention, 2048 positions and Rust mixers"
+                "Grouped PLE requires 32, 64, 96 or 128 slots, 32-row attention, 2048 positions and Rust mixers"
             )
         # The internal control keeps four ordinary routers in a 64-slot graph.
         if type(combine_experts) is not bool:

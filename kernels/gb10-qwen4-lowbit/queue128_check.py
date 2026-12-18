@@ -24,6 +24,7 @@ SOURCES = prior.SOURCES | {
 N = 128
 TOTAL = 65536
 TILED = OUT.parent / "tile128"
+FUSION = OUT.parent / "wave128"
 PANELS = {**queue.PANELS, "compact_jobs": True}
 
 
@@ -44,6 +45,17 @@ def vector_profiles():
     }
 
 
+def wave_profiles():
+    profile = vector_profiles()[ab.TUNED]
+    return {ab.BASE: dict(profile, wave="base"), ab.TUNED: dict(profile, wave="fused")}
+
+
+def variants(p):
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--vector-tiles", action="store_true")
+    group.add_argument("--wide-fusion", action="store_true")
+
+
 def inputs(a):
     source = prior.inputs(a)
     control = ev.read(a.queue32 / "result.json")
@@ -56,7 +68,9 @@ def inputs(a):
         len(rows) == N and all(r["tokens"] == wide.LIMIT for r in rows),
         "Expected two complete 64-request waves",
     )
-    if getattr(a, "vector_tiles", False):
+    if getattr(a, "wide_fusion", False):
+        profiles = wave_profiles()
+    elif getattr(a, "vector_tiles", False):
         profiles = vector_profiles()
     return refs, original, control, profiles, rows
 
@@ -68,7 +82,7 @@ def calls(profile):
         jobs = [n.replace("w3_tiles_", "w3_vector_tiles_") for n in jobs]
     elif experts["up"] == "p8":
         jobs = [n.replace("w3_tiles_", "w3_planar_tiles_") for n in jobs]
-    return prior.state.panels.names(jobs, paired)
+    return prior.state.panels.names(jobs, paired, mixed=profile.get("wave") == "fused")
 
 
 def expert_grid(profile):
@@ -93,6 +107,20 @@ def matrix(profile):
 
 
 def arm(v, profile):
+    if profile.get("wave") is not None:
+        ev.check(profile in wave_profiles().values(), "Changed wide profile")
+        emit = ["residual_decode", 512, 1, 128, 6]
+        # After the first attention is exactly one residual, then a lexical
+        # update before the other 39 layers each emit two fused updates.
+        grid = [
+            emit,
+            ["ple_independent_ids", 128, 1, 16, 6],
+            ["ple_independent_filter", 4096, 1, 256, 7],
+        ] + [emit] * 78
+        ev.check(
+            v["group_grid"] == (grid if profile["wave"] == "fused" else []),
+            "Incorrect PLE and RMSNorm order",
+        )
     counts, total = matrix(profile)
     if profile.get("rust_vocab32"):
         gather = (
@@ -177,12 +205,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     options(p)
     p.add_argument("folder", nargs="?", type=Path)
-    p.add_argument("--vector-tiles", action="store_true")
+    variants(p)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     if a.folder is None:
-        a.folder = TILED if a.vector_tiles else OUT
+        a.folder = FUSION if a.wide_fusion else TILED if a.vector_tiles else OUT
     result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
     path = a.folder / "summary.json"
     if a.write:

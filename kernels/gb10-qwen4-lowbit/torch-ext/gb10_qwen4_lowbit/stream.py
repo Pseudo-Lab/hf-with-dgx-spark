@@ -816,6 +816,49 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
+    def _check_w3(self):
+        from . import trellis
+        from .symmetric import Symmetric
+
+        if (
+            self.head is not None
+            or self.predictor is not None
+            or len(self.text.layers) != 40
+            or any(
+                type(w) is not trellis.Expert or not getattr(w, "rust_w3", False)
+                for layer in self.text.layers
+                for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+            )
+            or type(self.text.layers[0].linear_attn.in_proj_qkv.packed) is not Symmetric
+        ):
+            raise ValueError(
+                "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
+            )
+
+    def w3_batch128(self, *, fused):
+        """Capture a fixed W3 wave. Both profiles use the complete vocabulary."""
+        if type(fused) is not bool or self.capacity != 2048:
+            raise ValueError("Use a boolean fusion switch and 2048 positions")
+        self._check_w3()
+        with (
+            front.w3_tile_shapes(("w3_planar", 8), ("w3_planar", 8)),
+            front.w3_tile_vectors(True),
+            front._column_tiles(None),
+            front.paired_panel(True, mixed=fused),
+            self.attention.rust_batch_state(period=8, warps=16),
+        ):
+            worker = self.batch(
+                128,
+                expert_tile=32,
+                attn_tile=32,
+                compact_jobs=True,
+                rust_mixer=True,
+                rust_vocab32=True,
+                group_ple=fused,
+                row_norm=fused,
+            )
+        return worker.set_prefill_group(8)
+
     def w3_queue32(
         self,
         *,
@@ -836,9 +879,6 @@ class Stream(Decoder):
         write period needs a live command word during graph replay. As in
         batch(), ownership stays with the current decoder and CUDA stream.
         """
-        from . import trellis
-        from .symmetric import Symmetric
-
         if type(row_norm) is not bool:
             raise ValueError("Expected a boolean row normalization switch")
         if type(group_ple) is not bool:
@@ -863,20 +903,7 @@ class Stream(Decoder):
             raise ValueError("Expected a (period, warps) pair or None")
         if vector_state and state != (8, 16):
             raise ValueError("Vector state requires (8, 16)")
-        if (
-            self.head is not None
-            or self.predictor is not None
-            or len(self.text.layers) != 40
-            or any(
-                type(w) is not trellis.Expert or not getattr(w, "rust_w3", False)
-                for layer in self.text.layers
-                for w in (layer.mlp.experts.up, layer.mlp.experts.down)
-            )
-            or type(self.text.layers[0].linear_attn.in_proj_qkv.packed) is not Symmetric
-        ):
-            raise ValueError(
-                "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
-            )
+        self._check_w3()
         if type(rust_vocab32) is not bool:
             raise ValueError("Expected a boolean W4 vocabulary switch")
         up, down = (("w3_planar", 8),) * 2 if planar else (("w3", 4), ("w3", 8))
@@ -950,8 +977,9 @@ class Stream(Decoder):
         With 16..128 rows, rust_screen shares the W4 output index across
         panels of 16 or 32 rows. Full logits still use the lossless head.
         rust_vocab32 projects all 248,320 scores in groups of 32 requests.
-        It requires screening to be off. W4g32 accepts exactly 32 requests,
-        and the lossless head accepts 32, 64, 96 or 128 requests.
+        Both W4g32 and lossless accept 32, 64, 96 or 128 slots without screening.
+        For W3 batch128 the grouped lexical update and fused residual norm
+        are opt-in. They keep the single-request reduction order.
         """
         from .batch import Batch
 
