@@ -65,3 +65,5 @@ python -BES batch128_check.py "$BATCH128" --many "$MANY" --records "$RAW" --hold
 ```
 
 일반 요청에서는 17~128개 배치에 `--rust-attn-proj --attn-tile 32`를 추가한다. 다른 가중치 배치인 `--rust-vector-attn`과 동시에 쓸 수 없다. 요청이 적게 남으면 기존 크기를 쓴다. 기본값은 16이다.
+
+[출력 두 개가 입력을 함께 읽는 후속 실험](paired-panel.md)에서 32개 요청의 전체 모델 처리량과 실제 110개 투영의 BF16 비트를 확인했다.

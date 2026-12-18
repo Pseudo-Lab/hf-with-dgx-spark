@@ -476,6 +476,10 @@ CHECKS = (
     (LOWBIT, "group_prefill_view.py", None),
     (LOWBIT, "gezel_trials.py", None),
     (LOWBIT, "test_gezel_trials.py", None),
+    (LOWBIT, "tile_roll_check.py", "--git", "--paired"),
+    (LOWBIT, "test_paired_panel_check.py", None),
+    (LOWBIT, "state_period_check.py", "--git"),
+    (LOWBIT, "test_state_period_check.py", None),
 )
 
 
@@ -584,6 +588,7 @@ FOCUS = {
         "tile_profile_check.py",
         "tile_roll_check.py",
         "group_prefill_check.py",
+        "state_period_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
