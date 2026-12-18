@@ -61,10 +61,10 @@ def bindings(ops, runner, d, folder):
         )
 
     path = Path(ops.__file__).with_name("device.ptx")
-    d["predecessor"] = check.PREVIOUS
-    d["ptx"] = {"previous": check.BEFORE, "fma": digest(path)}
-    ev.check(d["ptx"]["fma"] == check.TUNED, "Wrong fused PTX")
-    previous = check.base.ptx(check.PREVIOUS, check.BEFORE)
+    d["predecessor"] = check.RETUNED
+    d["ptx"] = {"previous": check.TUNED, "fma": digest(path)}
+    ev.check(d["ptx"]["fma"] == check.EXCHANGE, "Wrong exchange PTX")
+    previous = check.base.ptx(check.RETUNED, check.TUNED)
     tables = [w for _, w in runner.gate_kv._owners]
     current = tables[0].binding
     ctx, _, launch = current
@@ -115,7 +115,7 @@ def edge(ops, collection, device):
                     z = torch.cat(weights.project(x[:size], None), dim=1)
                     counts.append(int((z.view(torch.int16) != oracle[:size]).sum()))
                 traces[v][tag].append(counts)
-    check.edge_audit(traces)
+    check.edge_audit(traces, exchange=True)
     return traces
 
 
@@ -129,10 +129,8 @@ def select(ops, weights, driver, tag, grid=None):
             grid.append([names[id(fn)], blocks, threads])
         return launch(fn, blocks, threads, *args)
 
-    table = {d: 4 for d in check.WIDTHS} if tag == "previous" else ops.WARPS
     binding = (context, functions, launch if grid is None else record)
     with contextlib.ExitStack() as stack:
-        stack.enter_context(patch.object(ops, "WARPS", table))
         for w in weights:
             stack.enter_context(patch.object(w, "binding", binding))
         yield
@@ -198,15 +196,15 @@ def exercise(api, runner, d, samples, prompts, gold, *, folder):
     weights, handles, modules = bindings(ops, runner, d, folder)
     device = weights[0].low.device
     d["edge"] = edge(ops, handles, device)
-    print("subnormal", check.edge_audit(d["edge"]), flush=True)
+    print("subnormal", check.edge_audit(d["edge"], exchange=True), flush=True)
     driver = handles["driver"]
     d["micro"] = {
         str(n): measure(ops, weights, driver, device, runner.tables[0], n)
-        for n in (1, 8, 16)
+        for n in (1, 4, 8, 16)
     }
     print(
         "projection",
-        [(k, v["speedup"]) for k, v in check.micro(d["micro"]).items()],
+        [(k, v["speedup"]) for k, v in check.micro(d["micro"], exchange=True).items()],
         flush=True,
     )
     workers = {}
@@ -223,7 +221,7 @@ def exercise(api, runner, d, samples, prompts, gold, *, folder):
             )
         row["gate_grid"] = grid
         print("graph", tag, len(grid), grid[:3], flush=True)
-        check.launches(tag, grid, tuned=True)
+        check.launches("fma", grid, tuned=True)
         d["arms"][tag] = row
     for tag, worker in workers.items():
         state.verify(api, runner, d, prompts, gold, tag, worker, vector=True)

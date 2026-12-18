@@ -740,6 +740,23 @@ def column_tiles_ptx(text):
         )
 
 
+def exchange_ptx(body, masks, name):
+    # Each pair of selectors must pick opposite positions. The lane bit
+    # used by the predicate is also the XOR distance used to send the value.
+    chosen = re.findall(
+        r"and\.b32 bits,%r\d+,(\d+); setp\.ne\.u32 hi,bits,0;\s*"
+        r"selp\.b32 stay,(%r\d+),(%r\d+),hi; selp\.b32 send,\3,\2,hi;\s*"
+        r"shfl\.sync\.bfly\.b32 recv,send,\1,31,0xffffffff;\s*"
+        r"add\.rn\.f32 %r\d+,stay,recv;",
+        body,
+    )
+    check(
+        len(chosen) == body.count("shfl.sync.bfly.b32 recv")
+        and sorted(int(mask) for mask, a, b in chosen if a != b) == sorted(masks),
+        f"Unexpected exchange in {name}",
+    )
+
+
 def gate_kv_ptx(text):
     # Only width two loads both weight bands in a single iteration.
     for d in (1, 2, 4, 6, 8, 10, 12, 14, 16):
@@ -748,11 +765,24 @@ def gate_kv_ptx(text):
         check(part is not None, f"Missing {name}")
         body = re.sub(r"//[^\n]*", "", part.group(0))
         fmas = d * (64 if d == 2 else 32)
+        shared = d in (4, 8, 16)
+        if shared:
+            masks = [
+                16 >> i for i in range(d.bit_length() - 1) for _ in range(d >> (i + 1))
+            ]
+            exchange_ptx(body, masks, name)
+            masks.extend([16 >> i for i in range(d.bit_length() - 1, 5)])
+            actual = re.findall(r"shfl\.sync\.bfly\.b32 [^,]+,\s*[^,]+,\s*(\d+)", body)
+            check(
+                list(map(int, actual)) == masks, f"Unexpected reduction masks in {name}"
+            )
         check(
             body.count("fma.rn.f32.bf16 ") == fmas * int(d not in (1, 14))
             and body.count("fma.rn.f32 ") == fmas * int(d in (1, 14))
-            and body.count("shfl.sync") == body.count("add.rn.f32") == 5 * d
-            and body.count("cvt.rn.bf16.f32") == d
+            and body.count("shfl.sync")
+            == body.count("add.rn.f32")
+            == (len(masks) if shared else 5 * d)
+            and body.count("cvt.rn.bf16.f32") == (1 if shared else d)
             and not any(x in body for x in ("mul.rn.f32", "f32x2", ".ftz", "mma.sync")),
             f"Unexpected FMA or reduction order in {name}",
         )

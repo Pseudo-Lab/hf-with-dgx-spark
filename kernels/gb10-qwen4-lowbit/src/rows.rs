@@ -3,10 +3,23 @@
 use super::{ld, vector};
 use core::arch::{asm, nvptx::*};
 #[inline(always)]
-unsafe fn bf(value: f32) -> u16 {
+pub(super) unsafe fn bf(value: f32) -> u16 {
     let v: u16;
     asm!("cvt.rn.bf16.f32 {o}, {x};",o=out(reg16)v,x=in(reg32)value,options(nomem,nostack,pure));
     v
+}
+// One lane owns the retained output. The matching lane needs the
+// other accumulator. The XOR distance and FP32 tree stay unchanged.
+#[inline(always)]
+pub(super) unsafe fn exchange<const MASK: u32>(a: f32, b: f32, lane: u32) -> f32 {
+    let out: f32;
+    asm!("{{ .reg .pred hi; .reg .b32 bits,stay,send,recv;",
+        "and.b32 bits,{lane},{mask}; setp.ne.u32 hi,bits,0;",
+        "selp.b32 stay,{b},{a},hi; selp.b32 send,{a},{b},hi;",
+        "shfl.sync.bfly.b32 recv,send,{mask},31,0xffffffff;",
+        "add.rn.f32 {z},stay,recv; }}",
+        a=in(reg32)a,b=in(reg32)b,lane=in(reg32)lane,mask=const MASK,z=out(reg32)out,options(nostack));
+    out
 }
 #[inline(always)]
 pub(super) unsafe fn combine<const N: u32>(s: f32) -> f32 {

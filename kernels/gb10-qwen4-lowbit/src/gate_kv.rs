@@ -10,7 +10,7 @@
 use super::{
     exponent::Data,
     ld,
-    rows::{combine, each, each2, each4, finish},
+    rows::{bf, combine, each, each2, each4, exchange, finish},
     vector,
 };
 use core::arch::{asm, nvptx::*};
@@ -39,6 +39,75 @@ unsafe fn mac<const D: usize>(x: u16, w: u16, s: f32) -> f32 {
 #[inline(always)]
 unsafe fn pair<const D: usize>(x: u32, w: u16, s: f32, t: f32) -> (f32, f32) {
     (mac::<D>(x as u16, w, s), mac::<D>((x >> 16) as u16, w, t))
+}
+// Share one reduction between two positions. At each XOR distance the
+// lanes choose opposite positions to keep and exchange the other one.
+// Both operands belong to the same position and the same two subtrees
+// as in combine(). Every lane participates until the final conversion.
+// SAFETY: D is 4, 8 or 16. Lane is the warp lane, in 0..32.
+#[inline(always)]
+unsafe fn distribute<const D: usize>(mut a: [f32; D], lane: u32) -> u16 {
+    if D == 16 {
+        each!(8, i, {
+            a[i] = exchange::<16>(a[i], a[i + 8], lane);
+        });
+    }
+    if D >= 8 {
+        each4!(4, i, {
+            a[i] = if D == 8 {
+                exchange::<16>(a[i], a[i + 4], lane)
+            } else {
+                exchange::<8>(a[i], a[i + 4], lane)
+            };
+        });
+    }
+    each2!(2, i, {
+        a[i] = if D == 4 {
+            exchange::<16>(a[i], a[i + 2], lane)
+        } else if D == 8 {
+            exchange::<8>(a[i], a[i + 2], lane)
+        } else {
+            exchange::<4>(a[i], a[i + 2], lane)
+        };
+    });
+    let mut s = if D == 4 {
+        exchange::<8>(a[0], a[1], lane)
+    } else if D == 8 {
+        exchange::<4>(a[0], a[1], lane)
+    } else {
+        exchange::<2>(a[0], a[1], lane)
+    };
+    if D == 4 {
+        s = combine::<4>(s);
+    }
+    if D <= 8 {
+        s = combine::<2>(s);
+    }
+    bf(combine::<1>(s))
+}
+
+// The first 1024 rows hold two 512-row matrices. Only the first
+// half of the shared MLP output receives a SiLU lookup.
+#[inline(always)]
+unsafe fn write(
+    row: u32,
+    pos: usize,
+    tail: u32,
+    val: u16,
+    activation: *const u16,
+    first: *mut u16,
+    second: *mut u16,
+) {
+    if row < 1024 {
+        let out = if tail == 256 && row < 512 {
+            ld(activation, val as u32)
+        } else {
+            val
+        };
+        *first.add(pos * 1024 + row as usize) = out;
+    } else {
+        *second.add(pos * tail as usize + (row - 1024) as usize) = val;
+    }
 }
 #[inline(always)]
 unsafe fn project<const D: usize, const WIDE: bool, const VECTOR: bool>(
@@ -87,14 +156,28 @@ unsafe fn project<const D: usize, const WIDE: bool, const VECTOR: bool>(
             }
         });
     };
-    if D == 1 || D == 16 {
-        // Compute nibble offsets without a serial prefix scan. Read
-        // literal exponents only when the escape is consumed.
+    if D == 1 {
         data.read::<false, false, true>(row, lane, false, false, visit);
-    } else if D == 4 {
+    } else if D == 4 || D == 16 {
         data.read::<false, false, true>(row, lane, false, true, visit);
     } else {
         data.tile(row, lane, WIDE, true, visit);
+    }
+    if D == 4 || D == 8 || D == 16 {
+        let v = distribute(acc, lane);
+        let span = 32 / D as u32;
+        if lane % span == 0 {
+            write(
+                row,
+                (lane / span) as usize,
+                tail,
+                v,
+                activation,
+                first,
+                second,
+            );
+        }
+        return;
     }
     each!(D.min(8), i, {
         each2!(D.div_ceil(8), stripe, {

@@ -21,6 +21,8 @@ PREVIOUS = "680a82b5a74a7e582b3455b1c8acc187807ec22e"
 BEFORE = "3ab90fe6010f1dd950e6d0dd0d3fe9f79060f9d8b082f940f81d509b2034f784"
 AFTER = "d7c2dff3c2c3b40eb5d60d6880c0014b251685e1ac9e08d8b3166f9ff3d62ea7"
 TUNED = "a4f0b8ef136f719c4ab8406023b4eb7c4e8d14e5b24904dc8e68baae5918a136"
+EXCHANGE = "071bd02e60ff4f6f2e1fba01419686f3b986515d302f792c190ebd361b05878a"
+RETUNED = "3842848e23d644a044fa76faa3f29163ac6d7d42"
 WIDTHS = (1, 2, 4, 6, 8, 10, 12, 14, 16)
 SIZES = (1152, 1664)
 ASSEMBLERS = {
@@ -66,14 +68,14 @@ def edge_errors(rows):
     return [sum(errors[i % 4] for i in range(n)) for n in WIDTHS]
 
 
-def edge_audit(traces):
+def edge_audit(traces, *, exchange=False):
     outcomes = {}
     for ver in VERSIONS:
         outcomes[ver] = {}
         for key in ORDER:
             counts = []
             for n in SIZES:
-                if key == "fma":
+                if key == "fma" or exchange:
                     counts.append([0] * len(WIDTHS))
                 elif ver in ("driver", "13.0.88"):
                     counts.append([edge_errors(n)[0]] + [0] * (len(WIDTHS) - 1))
@@ -98,10 +100,13 @@ def launches(tag, grid, *, tuned=False):
     )
 
 
-def micro(measures):
+def micro(measures, *, exchange=False):
+    widths = {"1", "8", "16"}
+    if exchange:
+        widths.add("4")
     result = {}
     for mode, runs in measures.items():
-        ev.check(mode in ("1", "8", "16"), "Different width")
+        ev.check(mode in widths, "Different width")
         a, b = [], []
         for i, steps in enumerate(runs):
             expected = ORDER if i % 2 == 0 else ORDER[::-1]
@@ -120,7 +125,7 @@ def micro(measures):
             "wins": sum(z > 1 for z in pairs),
             "pairs": pairs,
         }
-    ev.check(set(result) == {"1", "8", "16"}, "Missing projection width")
+    ev.check(set(result) == widths, "Missing projection width")
     return result
 
 
@@ -147,8 +152,12 @@ def summary(runs):
     return result
 
 
-def audit(d, source, git, *, tuned=True):
-    selected = TUNED if tuned else AFTER
+def audit(d, source, git, *, tuned=False, exchange=True):
+    predecessor, before, selected = (
+        (RETUNED, TUNED, EXCHANGE)
+        if exchange
+        else (PREVIOUS, BEFORE, TUNED if tuned else AFTER)
+    )
     rows = base.target(d, source, git, SOURCES, ORDER)
     for tag in ORDER:
         v = d["arms"][tag]
@@ -162,21 +171,21 @@ def audit(d, source, git, *, tuned=True):
         state.validate_gather(v["gather_grid"], True)
         state.modes("vector", v["steps"])
         wide32.proof(rows, v["proof"])
-        launches(tag, v["gate_grid"], tuned=tuned)
+        launches("fma" if exchange else tag, v["gate_grid"], tuned=tuned or exchange)
     for run in d["runs"]:
         wide32.timing(rows, run)
     result = summary(d["runs"])
     ev.check(
-        d["ptx"] == dict(zip(ORDER, (BEFORE, selected), strict=True))
-        and d["predecessor"] == PREVIOUS,
+        d["ptx"] == dict(zip(ORDER, (before, selected), strict=True))
+        and d["predecessor"] == predecessor,
         "Unexpected builds",
     )
     if git:
-        base.ptx(PREVIOUS, BEFORE)
+        base.ptx(predecessor, before)
         base.ptx(d["build"][ev.HERE.name]["kernel"]["commit"], selected)
     ev.check(d["assemblers"] == ASSEMBLERS, "Wrong SBSA assemblers")
-    result["edge_mismatches"] = edge_audit(d["edge"])
-    result["projection"] = micro(d["micro"])
+    result["edge_mismatches"] = edge_audit(d["edge"], exchange=exchange)
+    result["projection"] = micro(d["micro"], exchange=exchange)
     return result
 
 
@@ -184,7 +193,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     options(p)
     p.add_argument("folder", type=Path, nargs="?")
-    p.add_argument(
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--exchange",
+        action="store_true",
+        help="Compare two exact projection kernels with the same block sizes",
+    )
+    mode.add_argument(
         "--tuned",
         action="store_true",
         help="Recheck the retuned grid and exponent decoder",
@@ -193,8 +208,20 @@ def main():
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     if a.folder is None:
-        a.folder = (OUT.parent / "gate-tuned") if a.tuned else OUT
-    result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git, tuned=a.tuned)
+        a.folder = (
+            OUT.parent / "gate-exchange"
+            if a.exchange
+            else (OUT.parent / "gate-tuned")
+            if a.tuned
+            else OUT
+        )
+    result = audit(
+        ev.read(a.folder / "result.json"),
+        inputs(a),
+        a.git,
+        tuned=a.tuned,
+        exchange=a.exchange,
+    )
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
