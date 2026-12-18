@@ -47,6 +47,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_restore.py", None),
     (BASE.parent / "docs", "check_hf_batch_delta.py", "--git"),
     (BASE.parent / "docs", "test_hf_batch_delta.py", None),
+    (BASE.parent / "docs", "check_hf_state_vector.py", "--git"),
+    (BASE.parent / "docs", "test_hf_state_vector.py", None),
     (BASE.parent / "docs", "check_hf_draft.py", "--git"),
     (BASE.parent / "docs", "test_hf_draft.py", None),
     (BASE.parent / "docs/verify-indices", "check.py", None),
