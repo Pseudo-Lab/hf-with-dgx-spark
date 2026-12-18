@@ -45,6 +45,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_sparse.py", None),
     (BASE.parent / "docs", "check_hf_restore.py", "--git"),
     (BASE.parent / "docs", "test_hf_restore.py", None),
+    (BASE.parent / "docs", "check_hf_batch_delta.py", "--git"),
+    (BASE.parent / "docs", "test_hf_batch_delta.py", None),
     (BASE.parent / "docs", "check_hf_draft.py", "--git"),
     (BASE.parent / "docs", "test_hf_draft.py", None),
     (BASE.parent / "docs/verify-indices", "check.py", None),
@@ -480,6 +482,8 @@ CHECKS = (
     (LOWBIT, "test_paired_panel_check.py", None),
     (LOWBIT, "state_period_check.py", "--git"),
     (LOWBIT, "test_state_period_check.py", None),
+    (LOWBIT, "state_roll_check.py", "--git"),
+    (LOWBIT, "test_state_roll_check.py", None),
 )
 
 
@@ -589,6 +593,7 @@ FOCUS = {
         "tile_roll_check.py",
         "group_prefill_check.py",
         "state_period_check.py",
+        "state_roll_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

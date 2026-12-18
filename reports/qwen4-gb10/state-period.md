@@ -42,3 +42,60 @@ cd kernels/gb10-qwen4-lowbit
 python3 -BES state_period_check.py --git
 python3 -BES test_state_period_check.py
 ```
+
+## 전체 W3 모델을 32개 슬롯으로 실행한 결과
+
+[실행기](../../kernels/gb10-qwen4-lowbit/state_roll_run.py) · [검증기](../../kernels/gb10-qwen4-lowbit/state_roll_check.py) · [측정 원본](gb10-01/state-roll/result.json) · [집계](gb10-01/state-roll/summary.json)
+
+**처리량이 379.64 → 406.17토큰/초로 6.99% 증가했다.** 반면 슬롯이 비고 첫 토큰이 준비되기까지의 중앙값은 31.42ms 길어졌다. 요청 한 건의 평균 토큰 간격은 중앙값 기준 79.86 → 74.20ms로 줄었다.
+
+| 상태 갱신 | 첫 측정 초 | 둘째 측정 초 | 합산 토큰/초 | 슬롯 배정 기준 첫 토큰 ms | 평균 토큰 간격 ms |
+|---|---:|---:|---:|---:|---:|
+| 기존 Triton | 86.255 | 86.372 | 379.64 | 2,360.71 | 79.86 |
+| CUDA Rust, 4단계·16워프 | 80.721 | 80.629 | 406.17 | 2,392.13 | 74.20 |
+
+- Qwen4-35B-A3B 전체를 `ring-mid` 가중치로 불러왔다. 양쪽 다 [투영 입력 공유](paired-panel.md), 전문가 상향·하향 각각 여덟 워프, 입력 처리 그룹 8개를 썼다. 32슬롯의 네 묶음과 30개 선형 어텐션 층에서 Rust 갱신 120개가 그래프에 기록됐다. 전용 버퍼는 95,846,404바이트다.
+- GPUwerk의 첫 64개 입력에서 각각 512토큰까지 생성했다. 순서는 기존 → 변경 → 변경 → 기존이다. 앞 쌍 **+6.86%**, 뒤 쌍 **+7.12%**였다. 시간은 이미 준비한 모델과 토큰 ID에서 시작해 입력 처리, 디코딩, 마지막 상태 반영과 GPU 동기화까지 포함한다. HTTP, 토큰화, 최초 빌드·캡처는 제외했다.
+- 최초 32건의 시작은 측정 시작 시각, 후속 32건은 앞선 요청의 종료 순으로 슬롯이 빈 시각을 썼다. 표의 지연 두 열은 방식별 128건의 중앙값이다. 각 요청에서 첫 토큰부터 마지막 토큰까지의 시간을 511로 나누어 평균 간격을 구했다.
+
+### 상태를 전부 기록하기 전에 요청이 끝나면
+
+검산은 속도 측정과 분리했다. 긴 요청 64건에서 한 방식당 **32,768개 생성 토큰과 8,136,949,760개 FP32 로짓, 최종 캐시**가 같은 가중치의 직렬 실행과 일치했다. 생성 중에 별도의 PyTorch 정답을 다시 계산하지 않는다.
+
+KMMLU 첫 64문항으로 길이가 다른 답변도 시험했다. 316토큰 중 종료 토큰은 58개였다. 6건은 32토큰 상한에 도달했다. 빈 슬롯을 다시 채우고 남은 요청을 32 → 16 → 8 → 2개 슬롯으로 옮겼다. 이때 갱신하지 않은 단계가 남으면 먼저 반영한다. 슬롯 수를 고정한 실행과 줄인 실행이 모두 직렬과 같았고 두 방식 사이의 요청 배정과 이동 순서도 같았다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES state_roll_check.py --git
+python3 -BES test_state_roll_check.py
+```
+
+## Hugging Face CLI로 네 단계와 초기화 비용 확인하기
+
+[Qwen4BatchDelta](../../kernels/gb10-qwen4-attention/benchmarks/benchmark.py)는 모델 파일 없이 실행한다. 네 번 연속 갱신한 BF16 출력 전부와 마지막 FP32 상태를 빈틈없는 바이트 배열 하나로 보여 준다. 상태와 출력의 형식이 달라도 CLI가 두 결과를 함께 비교할 수 있다. 부호만 다른 0도 구분한다. 두 그래프가 서로 다른 버퍼를 쓰며, 별도 [재생 시험](../../kernels/gb10-qwen4-attention/tests/test_hf_batch_delta.py)에서는 이전 기록을 NaN으로 채우고 데이터를 바꾼 뒤 다시 대조했다.
+
+**8개 요청에서 2단계 또는 4단계마다 상태를 쓰면 두 개발판 모두 빨라졌다.** 요청 2개에서는 두 설정 모두 느렸다. 표의 단위는 상태 초기화 한 번과 연속 갱신 네 번을 합친 μs다. 0.19.1은 일반 호출의 평균 경과 시간, 나머지 두 열은 CUDA 그래프의 장치 시간 중앙값이다. 속도비는 같은 실행기에서 측정한 Triton 시간을 Rust 시간으로 나눈 값이다.
+
+| 요청 | 쓰기 주기 | 0.19.1 Rust | 개발판 Triton → Rust | 비율 | 비트 비교 수정판 Triton → Rust | 비율 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 1 | 73.0 | 34.48 → 42.44 | 0.812× | 34.22 → 42.76 | 0.800× |
+| 2 | 4 | 95.0 | 33.82 → 39.39 | 0.859× | 34.76 → 39.69 | 0.876× |
+| 8 | 1 | 539.1 | 512.67 → 488.14 | 1.050× | 509.71 → 523.38 | 0.974× |
+| 8 | 2 | 451.5 | 506.01 → 425.20 | 1.190× | 498.35 → 429.31 | 1.161× |
+| 8 | 4 | 432.1 | 493.31 → 436.06 | 1.131× | 496.68 → 417.63 | 1.189× |
+
+- 여기서는 Rust를 8워프로 고정했다. 12단계 시험과 달리 **초기 상태를 복사하는 비용을 양쪽에 모두 포함**했다. 두 개발판 사이에도 실행 편차가 있어, 이 자료로 검증용 패치의 속도 효과를 추정하지 않는다.
+- CLI [0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f), [개발판](https://github.com/huggingface/kernels/tree/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01), [선택적 비트 비교 수정판](../../docs/hf-benchmark-bits.md)에서 각각 41개 작업이 통과했다. 패키지는 기본 실행기에서도 준비 단계에 두 바이트 배열의 일치를 별도로 확인한다.
+- [공개 측정치와 해시](gb10-01/hf-batch-delta.json) · [형식과 검증 상태 확인](../../docs/check_hf_batch_delta.py) · [빠진 결과를 거부하는 시험](../../docs/test_hf_batch_delta.py)
+
+```bash
+# 저장소 루트에서 보관한 세 측정 결과를 검산
+python3 -BES docs/check_hf_batch_delta.py --git
+python3 -BES docs/test_hf_batch_delta.py
+
+# GB10에서 새로 측정
+cd kernels/gb10-qwen4-attention
+bash build.sh
+python -m pytest -q tests/test_hf_batch_delta.py tests/test_batch_delta.py
+kernels benchmark ./build --warmup 5 --iterations 25 --json
+```
