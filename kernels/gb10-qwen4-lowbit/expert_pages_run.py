@@ -31,7 +31,7 @@ def watch(api, d):
     populate, touch, encode = mod._populate, mod._touch, mod._encode
     lock = Lock()
     seen = {}
-    d.update(population=[], page_size=mmap.PAGESIZE)
+    d.update(population=[], page_size=mmap.PAGESIZE, compared=[])
 
     def start(x):
         result = populate(x)
@@ -56,15 +56,25 @@ def watch(api, d):
             rec.update(touch=True, samples=x.nbytes // mmap.PAGESIZE + 1)
         return result
 
+    compare = mod._compare
+
+    def record(x, *args):
+        if not x.is_cuda or x.numel() != 1 << 25:
+            raise ValueError("Invalid CUDA stage")
+        compare(x, *args)
+        d["compared"][-1] += x.numel()
+
     def consume(x, dev, functions):
         with lock:
             d["population"].append(seen.pop(id(x)))
+            d["compared"].append(0)
         return encode(x, dev, functions)
 
     with (
         patch.object(mod, "_populate", start),
         patch.object(mod, "_touch", sample),
         patch.object(mod, "_encode", consume),
+        patch.object(mod, "_compare", record),
     ):
         yield
     ev.check(not seen, "Did not encode all the prepared files")

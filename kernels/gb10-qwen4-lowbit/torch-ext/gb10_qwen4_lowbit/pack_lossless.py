@@ -28,7 +28,7 @@ def binding(device):
     return front._functions(int(ctx), device.index)[1]
 
 
-def _validate(x, low, high, tags, prior, *, mapped=False):
+def _validate(x, low, high, tags, prior):
     n = x.numel()
     blocks = n // 128
     if not (
@@ -38,7 +38,7 @@ def _validate(x, low, high, tags, prior, *, mapped=False):
         and 0 <= prior <= 2**31 - 1 - blocks
         and low.device.type == "cuda"
         and low.device.index == torch.cuda.current_device()
-        and (x.device.type == "cpu" if mapped else x.device == low.device)
+        and x.device == low.device
         and not torch.cuda.is_current_stream_capturing()
     ):
         raise ValueError("Invalid lossless segment, side offset or device")
@@ -51,7 +51,7 @@ def _validate(x, low, high, tags, prior, *, mapped=False):
     ):
         if not (
             t.layout == torch.strided
-            and t.device == (x.device if t is x else low.device)
+            and t.device == low.device
             and t.dtype == dtype
             and t.numel() == length
             and t.is_contiguous()

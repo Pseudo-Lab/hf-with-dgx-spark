@@ -10,7 +10,7 @@ import mapped_grams_check as model
 import retrieval_check
 import search_check
 
-OUT = ev.OUT.parent / "expert-pages"
+OUT = ev.OUT.parent / "staged-experts"
 SOURCES = base.SOURCES | {"expert_pages_check.py", "expert_pages_run.py"}
 ORDER = "ABCDDCBA"
 PATHS = "ABCD"
@@ -65,6 +65,10 @@ def audit(d, i, refs, git):
         "Changed page selection",
     )
     proof(d["population"], ORDER[i])
+    expected = (
+        [1 << (28 if j % 2 else 29) for j in range(COUNT)] if ORDER[i] != "A" else []
+    )
+    ev.check(d["compared"] == expected, "Missing BF16 word comparisons")
     return model.validate(d, i, refs, git, settings, SOURCES)
 
 

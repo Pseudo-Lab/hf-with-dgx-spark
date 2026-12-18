@@ -152,7 +152,7 @@ def load_lossless(
     mapped_grams keeps the original BF16 n-gram files mapped for the life
     of a GB10 worker. The checkpoint must remain immutable until exit.
     mapped_pack implies rust_pack and streams experts from immutable files
-    through GB10 page tables during import. direct_read then applies only
+    through a bounded CPU copy checked at import. direct_read then applies only
     to the other tensors. expert_pages="read" reads one byte from each
     page before CUDA instead of issuing a read hint. "populate-read"
     applies both. None keeps mapped_pack's original read hints.

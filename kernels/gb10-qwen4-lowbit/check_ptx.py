@@ -177,6 +177,7 @@ EXPECTED = {
         },
         "bf12_pack": 6,
         "bf12_literals": 5,
+        "bf12_compare": 7,
         "zero_copy_grams": 4,
         "exp_pack": 4,
         "exp_side": 4,
@@ -283,6 +284,7 @@ def signatures(text):
             if (name, i) in (
                 ("bf12_pack", 5),
                 ("bf12_literals", 4),
+                ("bf12_compare", 6),
                 ("zero_copy_grams", 3),
                 ("token_rows", 6),
                 ("ple_rows", 8),

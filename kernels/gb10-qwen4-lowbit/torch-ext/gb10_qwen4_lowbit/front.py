@@ -250,6 +250,7 @@ def _functions(context, index):
             *_GROUP_WARPS,
             "bf12_pack",
             "bf12_literals",
+            "bf12_compare",
             "zero_copy_grams",
             *exponent.NAMES,
             *qkv.NAMES,

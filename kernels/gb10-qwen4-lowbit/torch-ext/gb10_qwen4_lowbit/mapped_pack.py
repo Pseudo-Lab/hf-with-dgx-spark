@@ -1,8 +1,8 @@
 """Pack exact Qwen4 experts from private file mappings on GB10.
 
-A bounded queue prefaults the next matrices while the Rust encoder works
-on one matrix. No mapped pointer is visible to the decoder. A mapping can
-be dropped after both passes have completed on the current CUDA stream.
+The CPU reads the mapping into bounded staging memory. No file pointer
+reaches a CUDA kernel. Each packed segment is checked once at load time
+against the independent device input. Inference performs no reference pass.
 """
 
 import ctypes
@@ -77,31 +77,87 @@ def _prepare_pages(x):
     return _touch(_populate(x))
 
 
+# Reuse at most 64 MiB of pinned host storage and 64 MiB of device input
+# per matrix. A new CUDA load may never dereference the file-backed view.
+STAGE_ELEMENTS = 1 << 25
+
+
+def _compare(inputs, low, high, tags, raw, failure, prior, functions):
+    """Compare all BF16 words, including signed zero, before returning a table."""
+    blocks = pack_lossless._validate(inputs, low, high, tags, prior)
+    if not (
+        raw.device == failure.device == inputs.device
+        and raw.dtype == torch.uint8
+        and raw.shape == (len(raw), 128)
+        and raw.is_contiguous()
+        and raw.data_ptr() % 4 == 0
+        and failure.dtype == torch.int32
+        and failure.shape == (blocks,)
+        and failure.is_contiguous()
+        and 0 <= len(raw) <= blocks < 1 << 20
+        and 0 <= prior < 1 << 24
+    ):
+        raise ValueError("Incorrect BF16 check buffers")
+    pack_lossless.front._launch(
+        functions["bf12_compare"],
+        (blocks + 3) // 4,
+        128,
+        inputs,
+        low,
+        high,
+        tags,
+        raw if len(raw) else low,
+        failure,
+        control=blocks | (len(raw) << 20) | (prior << 40),
+    )
+
+
 def _encode(w, device, functions):
-    if tuple(w.shape) not in PROJECTIONS:
-        raise ValueError("Expected a complete Qwen4 expert projection")
+    if not (
+        tuple(w.shape) in PROJECTIONS
+        and w.device.type == "cpu"
+        and w.dtype == torch.bfloat16
+        and w.is_contiguous()
+        and not w.is_neg()
+    ):
+        raise ValueError("Expected a complete Qwen4 expert projection on CPU")
     table = lossless.Verbatim(w.shape, device)
     sections = []
     prior = offset = 0
+    step = min(STAGE_ELEMENTS, pack_lossless.PIECE, w.numel())
+    host = torch.empty(step, device="cpu", dtype=w.dtype, pin_memory=True)
+    staged = torch.empty(step, device=device, dtype=w.dtype)
+    status = torch.full((w.numel() // 128,), -1, device=device, dtype=torch.int32)
     try:
-        for x in w.view(-1).split(pack_lossless.PIECE):
-            end = offset + x.numel()
+        for src in w.view(-1).split(step):
+            # The CPU reads each input byte. CUDA sees an independent
+            # allocation even when page cache entries are being reclaimed.
+            n = src.numel()
+            cpu = host[:n]
+            cpu.view(torch.int16).copy_(src.view(torch.int16))
+            x = staged[:n]
+            x.copy_(cpu, non_blocking=True)
+            end = offset + n
             views = (
                 x,
                 table.low[offset:end],
                 table.high[offset // 8 : end // 8],
                 table.tags[offset // 128 : end // 128],
             )
-            blocks = pack_lossless._validate(*views, prior, mapped=True)
+            blocks = pack_lossless._validate(*views, prior)
+            # _emit reads its scan count on this stream before returning,
+            # so the next host write cannot race the asynchronous transfer.
             raw = pack_lossless._emit(*views, prior, functions, blocks)
+            _compare(*views, raw, status[offset // 128 : end // 128], prior, functions)
             sections.append(raw)
             prior += len(raw)
             offset = end
+        if status.any().item():
+            raise RuntimeError("Expert packed bytes differ from the staged BF16 input")
         table.literals = (
             sections[0] if len(sections) == 1 else torch.cat(sections, dim=0)
         ).flatten()
     finally:
-        # This includes any asynchronous literal-copy pass, even on error.
         torch.cuda.current_stream(device).synchronize()
     return table
 
