@@ -371,6 +371,7 @@ CHECKS = (
     (LOWBIT, "expert_cache_check.py", "--git"),
     (LOWBIT, "expert_gap.py", None),
     (LOWBIT, "test_expert_gap.py", None),
+    (LOWBIT, "public_boundaries.py", None),
 )
 
 

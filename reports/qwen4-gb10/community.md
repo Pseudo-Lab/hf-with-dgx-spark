@@ -183,6 +183,26 @@ TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이�
 
 [1-bit VQ의 실제 구성](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L7-L16)에서 라우팅된 전문가는 4차원 코드북을 써서 가중치당 평균 2.406비트를 쓰고, 어텐션과 출력층은 Q4_K로 저장한다. 활성값으로 스케일을 정하고 보정 모듈을 학습하므로 캘리브레이션 없는 경로와 구분한다. 같은 프로젝트가 발표한 104.9~110.7토큰/초는 **다른 빌드**인 v6 K=164의 서버 결과다. [이 버전의 WikiText-2 512토큰 평가](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L89-L99)에서 원본 BF16과 다음 토큰 1위가 일치한 비율은 82.23%다. 이 지표만으로 정답률이나 유창성을 판단할 수는 없다.
 
+### 단일 GB10 네 구현이 검증한 출력 범위
+
+다음 수치는 **외부 작성자가 자신의 장비에서 발표**했다. 네 문서의 커밋과 원본을 고정하고 [11개 표 행의 값](gb10-01/community/verification.json)을 다시 읽어 문서 안에서 같은 조건끼리 계산했다. [같은 시스템에서 측정한 24건](expert-widths.md#같은-gb10의-공개-구현과-남은-차이)과 섞어 순위를 매기지 않는다.
+
+| 구현 | 발표한 처리량(토큰/초) | 확인한 대상과 범위 |
+|---|---|---|
+| [Hibana 구성, Top-8 NVFP4](https://github.com/CharAzinabulu0079/hibana-qwen4-lossless/blob/5e9787478bb7202baf30a51697836e9d42420c5f/README.md#L15-L29) | 산문 90.8~92.3, 코드 118.9~123.6, 38K 편집 228.3 | [RadixArk NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)의 전문가 8개를 유지하고 완화된 후보 수락을 끈다. 1GiB PLE 캐시는 최대 절대차 0을 보고했다. 이 수치로 부호가 다른 0을 구별할 수 없고 원본 BF16 모델 전체도 검증할 수 없다. |
+| [Thin Qwen, FP8과 MTP](https://github.com/piotrkosecki/thin-qwen4-gb10/blob/de0473512fc82fa77d503b2773a96ef2611d3599/README.md#L11-L23) | 산문 46.6 → 56.3, 코드 50.6 → 61.5 | [공식 FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8)의 기존 MTP 대비 각각 +20.82%, +21.54%다. 첫 출력 이후, 사고 토큰 포함, 3회 중앙값이다. `Exact` 5/8은 산술·형식 정답 수다. [별도 출력 검사](https://github.com/piotrkosecki/thin-qwen4-gb10/blob/de0473512fc82fa77d503b2773a96ef2611d3599/README.md#L77)는 512토큰 응답 6개에서 텍스트 해시가 같았고 클라이언트 2개에서는 23/24개 문자열이 같았다. |
+| [kern, NVFP4와 DFlash2](https://github.com/pegainfer-project/kern-qwen4-35b/blob/d0749548f2a2a2e88d5d43baf35df4e0c4857671/README.md#L16-L30) | 코드 194.0, 산문 107.2, 구조화 289.9, 동시 8개 합산 396.5 | BF16 인덱서로 상위 512개 블록 선택을 유지해도 본 어텐션 K·V는 FP8로 저장한다. [17개 입력의 로짓 검사](https://github.com/pegainfer-project/kern-qwen4-35b/blob/d0749548f2a2a2e88d5d43baf35df4e0c4857671/README.md#L106-L111)는 고정 기준에 대한 평균 KL 0.112를 보고했다. 블록 선택과 최종 로짓의 비트 일치는 각각 검사해야 한다. |
+| [native vLLM, NVFP4 KV](https://github.com/sunshinejnjn/qwen4-sm121a-native/blob/990830e8ffcb6d1fc754515a7fdccafec9fdbd1a/README.md#L230-L248) | [MTP 2 → 짧은 어휘 DFlash2](https://github.com/sunshinejnjn/qwen4-sm121a-native/blob/990830e8ffcb6d1fc754515a7fdccafec9fdbd1a/README.md#L272-L283)에서 동시 1개 71.53 → 101.50, 8개 합산 234.05 → 268.60 | GPU 2,000MHz, 무작위 512토큰 입력과 256토큰 출력이다. 8개 합산은 +14.76%이나 평균 첫 토큰은 356.19 → 411.16ms(+15.43%)였다. DFlash2는 최상 실행이고 확률적 검증을 썼다. |
+
+실험 설계에 반영한 점은 다음과 같다. [KREW의 어휘 축소](draft-vocab.md)는 초안만 바꾸고 목표 모델의 원래 어휘를 유지한다. [희소 어텐션](qsa-zero.md)은 선택한 블록뿐 아니라 출력의 음의 0까지 검사했다. [메모리에서 가중치를 읽을 때](mapped-pack.md)는 ID가 같아도 가중치와 캐시가 다른 사례가 있어 별도 해시를 확인했다. [저비트 응답 정오](expert-widths.md#같은-300점-안에서-바뀐-답) 역시 생성 비트와 구분한다.
+
+[검산기](../../kernels/gb10-qwen4-lowbit/public_boundaries.py)는 기본적으로 로컬 값만 읽는다. 원문 대조는 선택 사항으로, 고정한 리비전의 README 네 개만 새 폴더에 내려받고 Git 파일 식별자와 수치 열을 대조한다. 외부 모델이나 프로그램은 실행하지 않는다.
+
+```bash
+python3 -BES kernels/gb10-qwen4-lowbit/public_boundaries.py
+python3 -BES kernels/gb10-qwen4-lowbit/public_boundaries.py --download --readmes "$(mktemp -d)"
+```
+
 ### 코드와 산문에서 초안의 효과를 구분하기
 
 [같은 두 프롬프트의 KREW 측정](suffix-plan.md#코드와-산문에서-달랐던-속도)에서는 원본 BF16의 생성 결과를 유지한 채 각각 139.17, 77.04토큰/초를 얻었다. 코드에서만 재사용할 토큰이 나왔다. 아래의 서버 측정과 달리 한 프로세스 내에서 토큰 도착을 재고 매번 프리필을 실행했다.
