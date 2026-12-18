@@ -187,9 +187,11 @@ cache="../../.local/private/$profile.safetensors"
 opts=(--rust-int8-mtp7 --draft-ko-prefix 65536 --rust-shortlist
       --mtp-thresholds 0.33 0.60 --capacity 2048 --max-new-tokens 128 --jsonl)
 prompt="행렬의 전치 연산을 두 문장으로 설명해 줘."
-python generate.py "$CKPT" --profile "$profile" --save-cache "$cache" "${opts[@]}" "$prompt"
+python generate.py "$CKPT" --profile "$profile" --rust-expert-fit --save-cache "$cache" "${opts[@]}" "$prompt"
 python generate.py "$CKPT" --cached "$cache" "${opts[@]}" "$prompt"
 ```
+
+`--rust-expert-fit`은 `expert4`와 `expert35`를 처음 변환할 때만 적용합니다. [새 프로세스 여덟 개의 실제 변환 결과](../../reports/qwen4-gb10/packing.md#실제-qwen-4의-혼합-전문가-변환-시간)는 `expert4` 190.82 → 80.14초, `expert35` 457.50 → 158.70초입니다. 기호 탐색, 배율 계산과 부호 비교의 호출 수를 JSON의 `rust_expert_fit`에 기록합니다. `--cached`로 읽을 때는 빼세요. 추론에는 아래의 `--rust-mixed-decode`를 별도로 고를 수 있습니다.
 
 처음 명령은 새 경로를 요구합니다. 다음 실행부터 두 번째 명령만 사용하면 됩니다. 부호 있는 색인은 로딩 후 GPU에서 만듭니다. `--cached`는 로컬에서 만든 파일 하나를 가리킵니다. 두 가지 전체 양자화 모델을 따로 보관할 필요가 없습니다. 검증 시에만 독립적인 W3와 P4를 읽어 모든 바이트를 대조합니다.
 

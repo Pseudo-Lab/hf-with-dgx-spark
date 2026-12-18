@@ -409,6 +409,8 @@ CHECKS = (
     (LOWBIT, "test_width_interaction.py", None),
     (LOWBIT, "file_budgets.py", None),
     (LOWBIT, "test_file_budgets.py", None),
+    (LOWBIT, "expert_fit_check.py", "--git"),
+    (LOWBIT, "test_expert_fit_check.py", None),
 )
 
 
