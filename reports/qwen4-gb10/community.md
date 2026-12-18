@@ -269,6 +269,10 @@ python input_grid.py "$CKPT" "$inputs"
 
 vLLM의 품질 평가는 RTX PRO 6000에서 했다. Infernix는 추론 길이 제한이 있다. 엔진 외에도 가중치, 생성 조건과 장치가 달라 점수 차이를 양자화만으로 설명할 수 없다. 이 저장소의 450문항 정답 수나 문서 반복 속도와 직접 대조할 수도 없다.
 
+### 같은 4k 코드 대화를 만드는 조건
+
+[Magnitude](https://magnitude.dev/benchmarks)가 DGX Spark 한 대에서 공개한 Qwen 4 NVFP4와 DFlash 2 결과는 단일 요청 디코딩 162토큰/초다. [BigCodeBench 대화 네 개](code4k.md)를 공개 코드의 규칙에 맞춰 복원했다. 마지막 모범 답안을 제외하고 실제 입력은 3,804~3,893토큰이다. 외부 측정의 원본 입력 해시와 생성 길이가 공개되지 않아 수치를 해석할 때 이 차이가 남는다.
+
 ## 재현 범위
 
 [고정한 llama.cpp](https://github.com/ggml-org/llama.cpp/tree/84bfd4ac407f18f337ba0ec67afac53b8b383d81)는 SM 12.1, Flash Attention 활성, 모든 레이어 GPU 오프로드 요청, 단일 슬롯, 문맥 한도 8,192와 배치·마이크로배치 2,048을 사용했다. [원본 비교](lowbit.md)는 전용 커널에서 검증한 2,048 캐시 위치 안으로 제한했다. 모든 고정 길이 요청은 이 두 한도 안에 있다. 각 엔진에서 모델 로드와 예열 시간을 제외했고, GPU 클록을 고정하지 않았다. 세 번의 짧은 반복은 같은 장비의 실행 변동을 기술하는 용도다.

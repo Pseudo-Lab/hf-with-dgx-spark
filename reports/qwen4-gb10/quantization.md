@@ -132,3 +132,9 @@ python3 -BES kernels/gb10-qwen4-lowbit/budget_paths.py --scope expert --limit 3.
 다른 층 수는 전문가 비트 쌍이 달라진 층만 센다. [검사기](../../kernels/gb10-qwen4-lowbit/quant_compare.py)는 같은 146개 블록을 두 후보에서 짝지어 8개씩 연속 재표집한다. 끝에 도달하면 처음으로 돌아간다. 각 반복에서 원래 블록 수만큼 남기고 토큰 수로 가중한 PPL 비율을 구한다. 난수 시드 74119로 4,096회 반복한 2.5~97.5 백분위다. 이 범위는 해당 말뭉치의 구간별 민감도를 보여 준다. 첫 줄 정답의 양측 정확 McNemar p값은 다중 비교를 교정하지 않은 탐색 지표다. 동등성의 증거는 비트 검사 결과에 한정한다.
 
 [`study.py`](../../kernels/gb10-qwen4-lowbit/study.py)로 각 모델의 복원 검사를 마친 뒤 [`open_answers.py`](../../kernels/gb10-qwen4-lowbit/open_answers.py)로 직접 작성 답을 채점한다. [실행 안내](../../kernels/gb10-qwen4-lowbit/README.md)의 환경에서 `python summarize.py --git`과 `python quant_compare.py --git`으로 원시 기록과 이 비교를 다시 확인할 수 있다.
+
+### 3비트 파일을 더 작게 만드는 별도 경로
+
+[WolleAI의 TableFree](https://huggingface.co/wolledotai/Qwen4-35B-A3B-TableFree)는 원본의 두 번째 층에 있는 약 205억 파라미터의 PLE 표를 제거한다. 제작진은 표만 삭제하면 자체 평가의 퍼플렉서티가 4.6에서 30.8로 악화됐고, 두 단계 증류로 4.76까지 회복했다고 보고한다. 그 다음 교사 모델을 사용해 양자화한 [Q3 파일](https://huggingface.co/wolledotai/Qwen4-35B-A3B-TableFree-GGUF)의 공개 크기는 15.52GB다. 41GB에 달하는 BF16 표를 아예 없애는 방식의 잠재력을 보여 준다.
+
+원본 가중치만 읽어 압축하는 KREW의 [3비트 예산 비교](file-budgets.md)는 PLE 표를 포함한다. TableFree는 증류로 모델과 파라미터 수를 바꾸므로 이 비교에서 분리했다. 제작진의 퍼플렉서티를 KREW 측정과 직접 대조하거나 GB10의 속도 또는 원본 비트 일치 근거로 쓰지 않았다.

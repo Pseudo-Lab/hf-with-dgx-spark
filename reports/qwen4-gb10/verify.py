@@ -463,6 +463,8 @@ CHECKS = (
     (LOWBIT, "spark_local_check.py", "--git"),
     (LOWBIT, "spark_local_view.py", None),
     (LOWBIT, "w3_routes_check.py", "--git"),
+    (LOWBIT, "code4k.py", None),
+    (LOWBIT, "test_code4k.py", None),
 )
 
 
@@ -564,6 +566,7 @@ FOCUS = {
         "p4_fit.py",
         "progressive_check.py",
         "prefix_load_check.py",
+        "code4k.py",
     ),
     "loading": (
         "expert_incident_check.py",
