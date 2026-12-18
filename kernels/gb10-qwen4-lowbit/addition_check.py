@@ -63,6 +63,18 @@ ANCHOR = [
 TRIALS = ("wide", "vectors")
 
 
+def questions():
+    return task.questions()
+
+
+def prompt(values):
+    return task.prompt(*values)
+
+
+def expected(values):
+    return sum(values)
+
+
 def validate_inputs(pairs, prompts):
     ev.check(len(pairs) == N and ev.fingerprint(pairs) == PLAN, "Changed panel")
     ev.check(
@@ -82,7 +94,7 @@ def config(name):
     }
 
 
-def queue(key, d, serial):
+def queue(key, d, serial, *, mixed=False):
     tag = key.split("-")[0]
     rows = serial[::-1] if key.endswith("-reverse") else serial
     c = d["capture"]
@@ -92,7 +104,7 @@ def queue(key, d, serial):
     ev.check(
         d["schedule"] == prior.schedule(rows)
         and d["results"] == rows
-        and d["variant"] == config(tag),
+        and d["variant"] == (config(tag) | ({"mixed_panel": True} if mixed else {})),
         "Scores, cache or release changed",
     )
     ev.check(
@@ -106,9 +118,9 @@ def queue(key, d, serial):
     )
 
 
-def score(a, b, item):
+def score(a, b, item, *, length=prior.LENGTH):
     expected = a + b
-    strict = prior.check_sum(expected, item)
+    strict = prior.check_sum(expected, item, length=length)
     if strict:
         ev.check(
             item["text"] == str(expected), "Answer text disagrees with exact digits"
@@ -129,15 +141,13 @@ def tally(outcomes):
     }
 
 
-def audit_one(d, name, refs, git):
-    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+def protocol(d, name, refs, git, *, plan, revision, sources, document):
+    retrieval_check.provenance(d, refs[0], sources, git, builds=search_check.BUILDS)
     native = name == prior.REF
-    pairs = task.questions()
-    validate_inputs(pairs, d["inputs"])
     ev.check(
         d["profile"] == name
-        and d["panel"] == PLAN
-        and d["preregistered"] == REVISION
+        and d["panel"] == plan
+        and d["preregistered"] == revision
         and d["settings"] == prior.code.settings(name)
         and d["checkpoint"] == (None if native else refs[3])
         and d["control"] == ev.fingerprint(refs[0 if native else 1]["traces"])
@@ -152,10 +162,25 @@ def audit_one(d, name, refs, git):
         # The sources are built in a separate worktree. Check the committed
         # plan itself; the public PR gives independent chronology.
         contents = subprocess.check_output(
-            ["git", "show", REVISION + ":reports/qwen4-gb10/addition-plan.md"],
+            ["git", "show", revision + ":reports/qwen4-gb10/" + document],
             cwd=ev.ROOT,
         )
-        ev.check(PLAN.encode() in contents, "Missing panel digest")
+        ev.check(plan.encode() in contents, "Missing panel digest")
+
+
+def audit_one(d, name, refs, git):
+    protocol(
+        d,
+        name,
+        refs,
+        git,
+        plan=PLAN,
+        revision=REVISION,
+        sources=SOURCES,
+        document="addition-plan.md",
+    )
+    pairs = task.questions()
+    validate_inputs(pairs, d["inputs"])
     outcomes = [
         score(a, b, item) for (a, b), item in zip(pairs, d["serial"], strict=True)
     ]

@@ -6,7 +6,6 @@ from pathlib import Path
 import torch
 from transformers import AutoTokenizer
 
-import addition
 import addition_check as check
 import dash_run
 import evidence as ev
@@ -20,11 +19,11 @@ import spark_local_run as serial
 import study
 
 
-def queues(api, runner, prompts, serial_rows):
+def queues(api, runner, prompts, serial_rows, *, suite=check):
     result = {}
     gold = [x["proof"] for x in serial_rows]
-    for tag in check.TRIALS:
-        spec = check.config(tag)
+    for tag in suite.TRIALS:
+        spec = suite.config(tag)
         with api.front.observe(graph_only=True) as hits:
             worker = generate.prepare_queue32(
                 runner,
@@ -33,6 +32,7 @@ def queues(api, runner, prompts, serial_rows):
                 rust_vocab32=spec["rust_vocab32"],
                 vector_state=spec["vector_state"],
                 vector_tiles=spec["vector_tiles"],
+                mixed_panel=spec.get("mixed_panel", False),
             )
         name = "gather_tile_vectors_live"
         plan = worker._state_plan
@@ -42,6 +42,7 @@ def queues(api, runner, prompts, serial_rows):
             "name": name,
             "vocab": hits.count("vocab4_d32"),
             "state": dict(plan.calls),
+            "panels": [k for k in hits if "panel_i8_" in k],
         }
         print(
             "capture",
@@ -54,7 +55,7 @@ def queues(api, runner, prompts, serial_rows):
         )
         for suffix, work in (("", prompts), ("-reverse", prompts[::-1])):
             key = tag + suffix
-            outputs, schedule = replay.proof(worker, work, check.prior.example.LIMIT)
+            outputs, schedule = replay.proof(worker, work, suite.prior.example.LIMIT)
             clean = (
                 plan.depth == 0
                 and not plan.packed
@@ -66,40 +67,40 @@ def queues(api, runner, prompts, serial_rows):
                 "schedule": schedule,
                 "results": outputs,
             }
-            check.queue(key, result[key], gold)
+            suite.queue(key, result[key], gold)
             print("proved", key, len(outputs), flush=True)
         del worker
     return result
 
 
 @torch.inference_mode()
-def run(a):
+def run(a, *, suite=check):
     r.setup()
     name = a.profile
     path = a.folder / (name + ".json")
     a.folder.mkdir(parents=True, exist_ok=True)
     ev.check(not path.exists(), "Use a fresh path")
-    refs = check.prior.code.fidelity.reference(a, name)
-    native = name == check.prior.REF
+    refs = suite.prior.code.fidelity.reference(a, name)
+    native = name == suite.prior.REF
     ctrl = refs[0 if native else 1]["traces"]
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
-    pairs = addition.questions()
-    prompts = [generate.encode(tok, addition.prompt(x, y), False) for x, y in pairs]
+    pairs = suite.questions()
+    prompts = [generate.encode(tok, suite.prompt(values), False) for values in pairs]
     ids = [x[0].tolist() for x in prompts]
-    check.validate_inputs(pairs, ids)
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    suite.validate_inputs(pairs, ids)
+    d = r.environment([retrieval_check.source(n) for n in sorted(suite.SOURCES)])
     d.update(
         inputs=ids,
         profile=name,
-        panel=check.PLAN,
-        preregistered=check.REVISION,
-        settings=check.prior.code.settings(name),
+        panel=suite.PLAN,
+        preregistered=suite.REVISION,
+        settings=suite.prior.code.settings(name),
         checkpoint=None if native else refs[3],
         control=ev.fingerprint(ctrl),
         queue={},
-        limit=check.prior.example.LIMIT,
+        limit=suite.prior.example.LIMIT,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
     )
     model, decoder = serial.prepare(a, refs)
@@ -114,18 +115,20 @@ def run(a):
             stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, ctrl, "Wrong serial replay")
         d["serial"] = []
-        for i, ((x, y), prompt) in enumerate(zip(pairs, prompts, strict=True)):
+        for i, (values, prompt) in enumerate(zip(pairs, prompts, strict=True)):
             d["serial"].append(
-                first.answer(i, tok, model, runner, prompt, expected=x + y)
+                first.answer(
+                    i, tok, model, runner, prompt, expected=suite.expected(values)
+                )
             )
             if not (i + 1) % 32:
                 print("checked", name, i + 1, flush=True)
-        if name == check.prior.W3:
+        if name == suite.prior.W3:
             api, _, _, _ = dash_run.modules()
-            d["queue"] = queues(api, runner, prompts, d["serial"])
+            d["queue"] = queues(api, runner, prompts, d["serial"], suite=suite)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
-    print(check.audit_one(d, name, refs, True)[0], flush=True)
+    print(suite.audit_one(d, name, refs, True)[0], flush=True)
     r.save(path, d)
 
 

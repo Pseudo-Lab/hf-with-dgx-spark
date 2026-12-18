@@ -53,7 +53,7 @@ def answer(i, tok, model, runner, x, *, expected=None):
         },
     }
     if expected is not None:
-        check.check_sum(expected, row)
+        check.check_sum(expected, row, length=x.size(1))
     elif not check.answer(i, row):
         print("miss", i + 10, row["text"], row["digits"], flush=True)
     return row
