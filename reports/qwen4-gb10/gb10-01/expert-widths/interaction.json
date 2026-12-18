@@ -1,0 +1,162 @@
+{
+  "abs_sum": 2638887292984,
+  "executed": {
+    "blend4": {
+      "bytes": 27974029048,
+      "correct": 300,
+      "ppl": 7.703611881148229,
+      "same_ids": 123,
+      "sums": {
+        "1": 4092606405557,
+        "256": 253117328314652,
+        "8": 15061949982724
+      }
+    },
+    "channel4": {
+      "bytes": 27743878904,
+      "correct": 313,
+      "ppl": 7.700010770825749,
+      "same_ids": 161,
+      "sums": {
+        "1": 4058221558353,
+        "256": 278302935965985,
+        "8": 14712707010194
+      }
+    },
+    "expert35": {
+      "bytes": 26364945144,
+      "correct": 300,
+      "ppl": 7.746725732329143,
+      "same_ids": 137,
+      "sums": {
+        "1": 2524955238205,
+        "256": 391570582509188,
+        "8": 18129852507338
+      }
+    },
+    "expert4": {
+      "bytes": 27743863544,
+      "correct": 300,
+      "ppl": 7.708428637805911,
+      "same_ids": 130,
+      "sums": {
+        "1": 2437579578736,
+        "256": 264463110135505,
+        "8": 15692994591123
+      }
+    },
+    "spread4": {
+      "bytes": 27944414968,
+      "correct": 305,
+      "ppl": 7.683396429241455,
+      "same_ids": 147,
+      "sums": {
+        "1": 5014411152344,
+        "256": 278720859675859,
+        "8": 19174706513276
+      }
+    }
+  },
+  "negative": 10119,
+  "plans": {
+    "expert35": {
+      "limit": 26364955896,
+      "objective": 391570582509188,
+      "variants": {
+        "average": {
+          "changed": {
+            "both": 0,
+            "down": 371,
+            "experts": 627,
+            "up": 256
+          },
+          "loss_increase": 33687752309,
+          "mask_sha256": "65e3d8a39a9238d36f61dd6bd3f361b84ea9a25a6b3d604e6f6cb5b994689684",
+          "proxy_gain": 71286627032,
+          "resident_bytes": 26364946168,
+          "twice_bound": 2567600665952,
+          "used_kib": 1422959
+        },
+        "p4": {
+          "changed": {
+            "both": 1,
+            "down": 407,
+            "experts": 689,
+            "up": 283
+          },
+          "loss_increase": 47908728576,
+          "mask_sha256": "ac85ca1b0e2fdbb85c36a92c707e880c9d02857ec1907402f620c91f6cfc54b9",
+          "proxy_gain": 92130498328,
+          "resident_bytes": 26364945144,
+          "twice_bound": 5185644087640,
+          "used_kib": 1422959
+        },
+        "w3": {
+          "changed": {
+            "both": 0,
+            "down": 350,
+            "experts": 610,
+            "up": 260
+          },
+          "loss_increase": 36948343899,
+          "mask_sha256": "e06a72ae932376ab2b8b8d3aadf428b324b75e32411c194ffda24426756eef3a",
+          "proxy_gain": 67269760956,
+          "resident_bytes": 26364945144,
+          "twice_bound": 5210504825012,
+          "used_kib": 1422958
+        }
+      }
+    },
+    "expert4": {
+      "limit": 27743878904,
+      "objective": 264463110135505,
+      "variants": {
+        "average": {
+          "changed": {
+            "both": 0,
+            "down": 50,
+            "experts": 62,
+            "up": 12
+          },
+          "loss_increase": 3339907013,
+          "mask_sha256": "ace26c54a6f1fa1f4402a380f1ec884f51aa1d81a4b5a84bdaddde696e2c0393",
+          "proxy_gain": 7760923359,
+          "resident_bytes": 27743863544,
+          "twice_bound": 2631126369625,
+          "used_kib": 2769564
+        },
+        "p4": {
+          "changed": {
+            "both": 1,
+            "down": 109,
+            "experts": 167,
+            "up": 59
+          },
+          "loss_increase": 13153279539,
+          "mask_sha256": "bce5ccb7f273df41b1cd7958c9908bc77ff10826ce9c111efbbe3a44b027f75a",
+          "proxy_gain": 14325637268,
+          "resident_bytes": 27743857400,
+          "twice_bound": 5263448948700,
+          "used_kib": 2769563
+        },
+        "w3": {
+          "changed": {
+            "both": 0,
+            "down": 54,
+            "experts": 74,
+            "up": 20
+          },
+          "loss_increase": 3718956218,
+          "mask_sha256": "596d982af5a9bedd5ead3525888fce1d0a02006f9ec02bfefdc9993d59c3325e",
+          "proxy_gain": 6323195522,
+          "resident_bytes": 27743858424,
+          "twice_bound": 5271451390446,
+          "used_kib": 2769564
+        }
+      }
+    }
+  },
+  "positive": 121,
+  "scale": 1000000000000,
+  "source": "4b9982157f04aa1a436a0e2f3d64170d092b3e5aba0f27dc0ef06d192f4970f2"
+}

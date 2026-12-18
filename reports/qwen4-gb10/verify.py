@@ -405,6 +405,8 @@ CHECKS = (
     (LOWBIT, "test_draft_tiers_check.py", None),
     (LOWBIT, "panel_fit_check.py", "--git"),
     (LOWBIT, "test_panel_fit_check.py", None),
+    (LOWBIT, "width_interaction.py", "--git"),
+    (LOWBIT, "test_width_interaction.py", None),
 )
 
 

@@ -53,6 +53,8 @@ python3 -BES kernels/gb10-qwen4-lowbit/budget_paths.py --scope text --limit 4
 python3 -BES kernels/gb10-qwen4-lowbit/budget_paths.py --scope expert --limit 3.5
 ```
 
+[상향과 하향의 비트 수를 함께 정하는 이유](expert-widths.md#두-투영의-비트-수를-따로-정하면-얼마나-달라질까)에서 가중치 기반 오차와 다섯 모델의 정답 순위를 비교했다. 각 방법에서 보정 데이터가 필요한 단계도 구분했다.
+
 ## 비트 예산을 어디에 썼나
 
 1. [가중치 정규화](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/packing.py)는 [SINQ](https://arxiv.org/abs/2509.22944)의 행·열 정규화 아이디어를 참고했다. 각 전문가의 입력 열과 행 내부 그룹을 번갈아 정규화하고, 실제 BF16으로 복원한 값의 오차가 작아지는 간격과 중심을 찾는다. 64개 단위의 간격과 중심에 각각 8비트, 행별 단위 두 개에 각각 FP16을 쓴다. 채널별 곱셈 계수도 저장량에 포함한다.
