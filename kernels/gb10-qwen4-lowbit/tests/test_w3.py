@@ -398,11 +398,12 @@ def test_vector_projection(gb10, same, m, k):
         v = vector_order(x)
         result = mod.project(v, w, ids, jobs, vectors=True)
         same(result, old)
-        # Independent serial reference, one complete channel row per route.
+        # Match the original one-token expert call (eight routes). A
+        # separate F.linear per route changes the ATen reduction on GB10.
         reference = torch.cat(
             [
-                torch.nn.functional.linear(a[i : i + 1], gold[j])
-                for i, j in enumerate(ids.flatten().tolist())
+                torch.bmm(gold[ind], values[:, :, None]).squeeze(-1)
+                for ind, values in zip(ids, a.split(8), strict=True)
             ]
         )
         same(result, reference)
