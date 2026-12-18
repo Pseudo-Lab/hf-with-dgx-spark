@@ -686,8 +686,12 @@ class Stream(Decoder):
         self.drafted = [] if isinstance(self.predictor, Adaptive) else None
         if self.predictor is None or count <= self.minimum:
             return super()._generate(ids, count, fixed, streamer, output_logits, replay)
+        tiers = getattr(self.predictor, "tiers", None)
+        prompt = ids.cpu() if streamer or tiers is not None else None
+        if tiers is not None:
+            tiers.begin(self.predictor, prompt[0].tolist())
         if streamer:
-            streamer.put(ids.cpu())
+            streamer.put(prompt)
         forced = (
             None
             if replay is None
@@ -701,6 +705,8 @@ class Stream(Decoder):
         token = self._pick(out.logits, fixed, None if forced is None else forced[:1])
         first = token.cpu().view(1)
         outputs = [first.item()]
+        if tiers is not None:
+            tiers.commit(self.predictor, outputs, 1)
         saved = [out.logits.clone()] if output_logits else []
         if streamer:
             streamer.put(first)
@@ -782,7 +788,10 @@ class Stream(Decoder):
             block.commit(self, take)
             self.checked.append(width - 1)
             self.accepted.append(take - 1)
-            outputs.extend(actual[:take])
+            committed = actual[:take]
+            outputs.extend(committed)
+            if tiers is not None:
+                tiers.commit(self.predictor, committed, len(outputs))
             if streamer:
                 for piece in selected[:take].split(1):
                     streamer.put(piece)
