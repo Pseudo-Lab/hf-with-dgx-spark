@@ -41,7 +41,7 @@ def memory():
 
 
 @torch.inference_mode()
-def run(a, *, spec=check, private=None, hints=None):
+def run(a, *, spec=check, private=None, hints=None, observe_import=None):
     r.setup()
     path = a.folder / f"{a.slot}.json"
     pending = path.with_suffix(".pending")
@@ -72,9 +72,10 @@ def run(a, *, spec=check, private=None, hints=None):
     torch.cuda.reset_peak_memory_stats()
     d["before"] = memory()
     t = d["timing"] = {"before": old.counters()}
-    start = r.clock()
-    model = api.load_lossless(a.root, **d["options"])
-    t["load_ns"] = r.clock() - start
+    with observe_import(api, d) if observe_import is not None else nullcontext():
+        start = r.clock()
+        model = api.load_lossless(a.root, **d["options"])
+        t["load_ns"] = r.clock() - start
     t["peak_load"] = torch.cuda.max_memory_allocated()
     t["loaded"] = old.counters()
     # Inspect the portable layout before prepare_ converts expert and QKV tiles.
