@@ -83,6 +83,35 @@ unsafe fn apply<const K: u32, const M: u32>(
     fragments::<K, M>(x, data, id as u32, meta, y);
 }
 
+// Keep only one MMA fragment live, even for a long job. The shared
+// dictionary stays resident. A 9..32 route job reads the weight panel
+// again, so the trade-off depends on the actual routing distribution.
+// Each group of eight writes disjoint slots using the original K order.
+#[inline(always)]
+unsafe fn rolling<const K: u32, const M: u32>(
+    x: *const u32,
+    data: impl Reader,
+    labels: *const i32,
+    y: *mut u16,
+) {
+    let meta = labels.add((_block_idx_y() * 33) as usize);
+    let id = ld(meta, 0);
+    if !(0..256).contains(&id) {
+        return;
+    }
+    let shared = data.prepare();
+    let mut offset = 0u32;
+    loop {
+        // tile reads only the eight slot indices at offsets 1..=8,
+        // never the word preceding this fragment.
+        tile::<K, M, 1>(x, data, shared, id as u32, meta.add(offset as usize), y);
+        offset += 8;
+        if offset == 32 || ld(meta, offset + 1) < 0 {
+            break;
+        }
+    }
+}
+
 // A sparse W3 job amortizes one pair conversion over all the loops
 // in this block. Larger jobs retain the compact book and the 1/2/4
 // fragment path. Each predicate depends only on this block's job.
@@ -189,6 +218,10 @@ macro_rules! compressed {
     };
 }
 
+compressed!(w3_roll_tiles_up, 3, 2048, 1024, rolling, false);
+compressed!(w3_roll_tiles_down, 3, 512, 2048, rolling, false);
+compressed!(w3_roll_fp32_tiles_up, 3, 2048, 1024, rolling, true);
+compressed!(w3_roll_fp32_tiles_down, 3, 512, 2048, rolling, true);
 compressed!(w2_tiles_up, 2, 2048, 1024, apply, false);
 compressed!(w2_tiles_down, 2, 512, 2048, apply, false);
 compressed!(w3_tiles_up, 3, 2048, 1024, apply, false);

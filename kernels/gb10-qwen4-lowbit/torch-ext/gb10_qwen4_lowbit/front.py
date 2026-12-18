@@ -22,6 +22,33 @@ _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
 _W3_ROUTES = ContextVar("gb10_w3_routes", default=False)
+_W3_TILE = ContextVar("gb10_w3_tile", default=None)
+_TILE_KINDS = ("w3", "w3_planar", "w3_roll", "w3_roll_fp32")
+
+
+@contextmanager
+def w3_tile_shapes(up, down):
+    """Explicit GB10 experiment for cyclic W3 jobs of up to 32 routes.
+
+    Select one (kernel family, warps per block) tuple per direction before
+    capture. Other layouts keep their usual launch. A graph retains its
+    original configuration across later replays.
+    """
+    for pair in (up, down):
+        if not (
+            type(pair) is tuple
+            and len(pair) == 2
+            and type(pair[0]) is str
+            and pair[0] in _TILE_KINDS
+            and type(pair[1]) is int
+            and pair[1] in (2, 4, 8, 16)
+        ):
+            raise ValueError("Select a W3 tile family and 2, 4, 8 or 16 warps")
+    token = _W3_TILE.set((up, down))
+    try:
+        yield
+    finally:
+        _W3_TILE.reset(token)
 
 
 @contextmanager
@@ -222,7 +249,7 @@ def _functions(context, index):
             "p4_restore",
             *(
                 f"{fmt}_tiles_{part}"
-                for fmt in ("w2", "w3", "w3_planar", "p4")
+                for fmt in ("w2", "w3", "w3_planar", "w3_roll", "w3_roll_fp32", "p4")
                 for part in ("up", "down")
             ),
             *(
@@ -347,8 +374,11 @@ def _packed_tiles(x, w, jobs, book, out):
     else:
         fmt = "w3_planar" if w.bits == 3 and _W3_ROUTES.get() else f"w{w.bits}"
         aux = (w.low if w.bits == 2 else w.high, w.scale, w.column)
-    name = fmt + ("_tiles_up" if k == 2048 else "_tiles_down")
     warps = 4 if k == 2048 else 8
+    selected = _W3_TILE.get()
+    if selected is not None and fmt in ("w3", "w3_planar"):
+        fmt, warps = selected[int(k != 2048)]
+    name = fmt + ("_tiles_up" if k == 2048 else "_tiles_down")
     _hit(name)
     _launch(
         parity._functions(dev)[name],
