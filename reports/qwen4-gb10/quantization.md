@@ -138,3 +138,5 @@ python3 -BES kernels/gb10-qwen4-lowbit/budget_paths.py --scope expert --limit 3.
 [WolleAI의 TableFree](https://huggingface.co/wolledotai/Qwen4-35B-A3B-TableFree)는 원본의 두 번째 층에 있는 약 205억 파라미터의 PLE 표를 제거한다. 제작진은 표만 삭제하면 자체 평가의 퍼플렉서티가 4.6에서 30.8로 악화됐고, 두 단계 증류로 4.76까지 회복했다고 보고한다. 그 다음 교사 모델을 사용해 양자화한 [Q3 파일](https://huggingface.co/wolledotai/Qwen4-35B-A3B-TableFree-GGUF)의 공개 크기는 15.52GB다. 41GB에 달하는 BF16 표를 아예 없애는 방식의 잠재력을 보여 준다.
 
 원본 가중치만 읽어 압축하는 KREW의 [3비트 예산 비교](file-budgets.md)는 PLE 표를 포함한다. TableFree는 증류로 모델과 파라미터 수를 바꾸므로 이 비교에서 분리했다. 제작진의 퍼플렉서티를 KREW 측정과 직접 대조하거나 GB10의 속도 또는 원본 비트 일치 근거로 쓰지 않았다.
+
+[같은 전문가 코드의 앞 2·3비트를 읽은 전체 모델 실험](progressive.md#qwen-4-전체에서-같은-값을-더-적은-비트로-읽기)에서는 같은 양자화 값을 저장한 4비트 대조군과 생성 ID, 전체 로짓, 캐시가 일치했다. BF16과 비교했을 때 38문항의 정답 수는 2비트에서 두 개 줄고 3비트에서는 한 개 늘었다.

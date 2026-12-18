@@ -465,6 +465,15 @@ CHECKS = (
     (LOWBIT, "w3_routes_check.py", "--git"),
     (LOWBIT, "code4k.py", None),
     (LOWBIT, "test_code4k.py", None),
+    (LOWBIT, "nested_check.py", "--git"),
+    (LOWBIT, "test_nested_check.py", None),
+    (LOWBIT, "tile_profile_check.py", "--git"),
+    (LOWBIT, "test_tile_profile_check.py", None),
+    (LOWBIT, "tile_roll_check.py", "--git"),
+    (LOWBIT, "test_tile_roll_check.py", None),
+    (LOWBIT, "group_prefill_check.py", "--git"),
+    (LOWBIT, "test_group_prefill_check.py", None),
+    (LOWBIT, "group_prefill_view.py", None),
 )
 
 
@@ -567,6 +576,10 @@ FOCUS = {
         "progressive_check.py",
         "prefix_load_check.py",
         "code4k.py",
+        "nested_check.py",
+        "tile_profile_check.py",
+        "tile_roll_check.py",
+        "group_prefill_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
