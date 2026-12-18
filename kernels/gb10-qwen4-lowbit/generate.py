@@ -579,6 +579,11 @@ def bf16_preset(args):
         raise ValueError(
             "Use --bf16-batch128 with the original checkpoint, synchronous groups, 2048 positions per sequence, and no draft, screen, or conflicting tile or queue policy"
         )
+    # GB10 shares physical memory with the desktop. Leave headroom even
+    # when no file-backed n-gram rows were requested. The startup budget
+    # never raises a tighter process or visible cgroup limit.
+    if args.reserve_gib is None:
+        args.reserve_gib = 20
     args.profile = "lossless-plus"
     args.batch_size = 128
     args.capacity = 2048
@@ -1650,7 +1655,7 @@ def main():
     parser.add_argument(
         "--bf16-batch128",
         action="store_true",
-        help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding.",
+        help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding. This preset defaults to --reserve-gib 20. Use --mapped-grams to reduce resident memory on a shared GB10.",
     )
     args = parser.parse_intermixed_args()
     try:

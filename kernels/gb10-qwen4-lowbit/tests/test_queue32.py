@@ -193,7 +193,11 @@ def test_bf16_profile(monkeypatch, profile):
         args.rust_gate_kv and args.rust_pack and args.rust_delta and args.retain_prefill
     )
     assert not args.mapped_pack and not args.mapped_grams
-    assert parse(monkeypatch, "--bf16-batch128", "--mapped-grams").mapped_grams
+    assert args.reserve_gib == 20
+    staged = parse(
+        monkeypatch, "--bf16-batch128", "--mapped-grams", "--reserve-gib", "26"
+    )
+    assert staged.mapped_grams and staged.reserve_gib == 26
 
 
 def test_bf16_capture(monkeypatch):
