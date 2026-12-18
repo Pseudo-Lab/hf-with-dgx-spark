@@ -51,3 +51,26 @@ python3 -BES test_state_vector_check.py
 python3 -BES docs/check_hf_state_vector.py --git
 python3 -BES docs/test_hf_state_vector.py
 ```
+
+## 32개 요청에서 W3 전문가 입력과 상태를 함께 바꾸기
+
+[전체 회차](gb10-01/tile-vector/result.json) · [시간 요약](gb10-01/tile-vector/summary.json) · [측정 순서](../../kernels/gb10-qwen4-lowbit/state_vector_run.py) · [CUDA Rust 투영](../../kernels/gb10-qwen4-lowbit/src/tile_vectors.rs)
+
+[전문가 입력을 네 쌍씩 읽는 방식](w3-routes.md#동시-요청-8개의-입력을-벡터로-읽기)을 32개 요청과 함께 썼다. 상향 투영은 라우팅 중에 입력을 재배치한다. 하향 투영은 활성화 결과를 쓸 때 순서를 맞춘다. 요청 수가 여덟 개를 넘는 전문가도 같은 순서로 계산한다. 네 설정의 그래프에서 40개 층의 수집 함수와 인자 수, 상·하향 투영 및 상태 커널 호출을 검사했다.
+
+| 16바이트 읽기 | 정순 시간(초) | 역순 시간(초) | 첫 출력 중앙값(초) | 전체 토큰/초 | 기존 대비 |
+|---|---:|---:|---:|---:|---:|
+| 기존 | 37.805 | 37.778 | 2.289 | 433.54 | 기준 |
+| 전문가 입력만 | 37.564 | 37.570 | 2.297 | 436.13 | +0.60% |
+| 두 가지 모두 | 37.293 | 37.322 | 2.296 | 439.16 | +1.30% |
+| 상태만 | 37.669 | 37.699 | 2.298 | 434.77 | +0.28% |
+
+각 설정에서 [같은 공개 입력](gpuwerk.md) 32건에 512토큰씩 생성했다. 표의 순서로 한 차례 돌린 뒤 거꾸로 한 번 더 측정했다. 입력 처리를 포함해 두 회차의 총 토큰 수를 총 시간으로 나눴다. 두 가지를 모두 바꾼 효과는 각각 +1.37%, +1.22%였다. 전문가 입력만 바꾼 조건에 상태 벡터화를 추가했을 때는 +0.73%, +0.66%였다. 두 회차뿐이고 일부 구간에 별도 CPU 작업이 있어 작은 차이는 추가 측정이 필요하다.
+
+시간을 재기 전 별도 실행에서 네 설정 모두 W3 직렬 기준과 ID 16,384개, 전 어휘의 FP32 로짓 4,068,474,880개, 마지막 캐시 일곱 종류가 비트 단위로 같았다. 원본 BF16과의 차이는 [양자화 평가](quantization.md)를 참조한다. 이 시험의 조합은 `--w3-queue32 both --batch-state p8w16 --rust-vocab32`에서 `--vector-tiles`와 `--vector-state`를 각각 켜고 끈 것이다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES tile_vector_check.py --git
+python3 -BES test_state_vector_check.py
+```

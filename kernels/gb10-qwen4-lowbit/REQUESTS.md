@@ -231,6 +231,8 @@ W3와 P4가 저장한 INT8 어텐션 투영의 공유 폭은 기본 16행입니�
 
 [세 가지 계산을 함께 검증한 예시](../../reports/qwen4-gb10/queue32.md)에서는 `--cached "$PRIV/ring-mid.safetensors" --w3-queue32 both --batch-state p4w16`을 사용합니다. 이때 32슬롯과 2,048토큰 캐시, 8개씩 프리필, 자동 재배정이 설정됩니다. `both`는 전문가와 어텐션 투영을 모두 바꿉니다. `planar`와 `paired`로 각각만 선택하거나 `base`로 기존 투영을 실행할 수 있습니다. `--batch-state`를 생략하면 기존 DeltaNet을 사용합니다. 이 모드에는 초안 생성과 끝부분 배치 축소를 함께 쓸 수 없습니다.
 
+[32개 요청을 처리한 네 조합](../../reports/qwen4-gb10/state-vector.md#32개-요청에서-w3-전문가-입력과-상태를-함께-바꾸기)은 `--w3-queue32 both --batch-state p8w16 --rust-vocab32`에 `--vector-tiles`(W3 입력)와 `--vector-state`(DeltaNet 상태)를 독립적으로 추가합니다. 상태 벡터화에는 `p8w16`이 필요합니다.
+
 [36개 질문의 CLI 실행과 정답 판정](../../reports/qwen4-gb10/queue-arithmetic.md)에는 입력과 응답을 비교하는 방법도 있습니다.
 
 ### 세 가지 혼합 배치로 실행하기
