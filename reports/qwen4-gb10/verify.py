@@ -438,6 +438,8 @@ CHECKS = (
     (LOWBIT, "test_dflux_window_check.py", None),
     (LOWBIT, "dflux_phase_check.py", "--git"),
     (LOWBIT, "test_dflux_phase_check.py", None),
+    (LOWBIT, "affine_head_check.py", "--git"),
+    (LOWBIT, "test_affine_head_check.py", None),
 )
 
 
@@ -512,6 +514,7 @@ FOCUS = {
         "dflux_cost_gap.py",
         "dflux_window_check.py",
         "dflux_phase_check.py",
+        "affine_head_check.py",
     ),
     "quality": (
         "answer_changes.py",

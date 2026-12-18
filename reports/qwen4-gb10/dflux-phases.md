@@ -1,6 +1,6 @@
 # Qwen 4가 토큰 묶음을 확정하기까지 걸리는 시간
 
-[GPU 구간과 연산별 요약](gb10-01/dflux-phases/summary.json) · [Channel4](gb10-01/dflux-phases/channel4.json) · [무손실 BF16](gb10-01/dflux-phases/lossless-plus.json) · [측정 코드](../../kernels/gb10-qwen4-lowbit/dflux_phase_run.py) · [검산 코드](../../kernels/gb10-qwen4-lowbit/dflux_phase_check.py)
+[이후 실제 출력층을 바꿔 본 결과](affine-head.md) · [GPU 구간과 연산별 요약](gb10-01/dflux-phases/summary.json) · [Channel4](gb10-01/dflux-phases/channel4.json) · [무손실 BF16](gb10-01/dflux-phases/lossless-plus.json) · [측정 코드](../../kernels/gb10-qwen4-lowbit/dflux_phase_run.py) · [검산 코드](../../kernels/gb10-qwen4-lowbit/dflux_phase_check.py)
 
 **4비트 DFlux가 초안 일곱 개를 제안하면 Channel4는 한 묶음에 평균 23.59ms를 쓴다.** 목표 모델 40개 층이 18.20ms, 그 결과로 모든 어휘의 점수를 구하는 마지막 투영이 1.53ms다. 마지막 투영 시간을 0으로 만들더라도 이 두 입력에서 줄일 수 있는 시간은 6.47%다. [공개 요청 24건에서 측정된 다른 구현과의 격차](dflux-decision.md#공개-요청-24건으로-비용률과-어휘-수를-분리해-보기)를 어휘 투영 하나로 설명하기 어렵다. 두 실험의 입력과 출력 길이는 다르다.
 
