@@ -61,9 +61,30 @@ pub(super) unsafe fn group<
     labels: *const u32,
     y: *mut u16,
 ) {
+    group_impl::<ZIP, K, M, W, MED, false>(x, data, offs, labels, y)
+}
+
+// A long mixed-format job uses two sets of 32 rows to avoid spilling
+// eight live fragments. Existing jobs keep their original grid.
+#[inline(always)]
+pub(super) unsafe fn group_impl<
+    const ZIP: bool,
+    const K: u32,
+    const M: u32,
+    const W: usize,
+    const MED: bool,
+    const SPLIT: bool,
+>(
+    x: *const u32,
+    data: impl Reader,
+    offs: *const u32,
+    labels: *const u32,
+    y: *mut u16,
+) {
     let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let lane = t % 32;
-    let r = t / 32;
+    let stripe = if SPLIT { t / 32 / (M / 16) } else { 0 };
+    let r = if SPLIT { t / 32 % (M / 16) } else { t / 32 };
     let row = lane / 4;
     let l = lane % 4;
     let job = ld(labels, _block_idx_y());
@@ -80,12 +101,16 @@ pub(super) unsafe fn group<
     let count = ld(offs, slot);
     let start = if slot == 0 { 0 } else { ld(offs, slot - 1) };
     let tile = (job >> 8) & 255;
-    let tile = if W == 8 {
+    let tile = if W == 8 || SPLIT {
         tile | ((job >> 13) & 256)
     } else {
         tile
     };
-    let offset = tile * (W as u32 * 8);
+    let offset = if SPLIT {
+        tile * 64 + stripe * 32
+    } else {
+        tile * (W as u32 * 8)
+    };
     let begin = start + offset;
     if begin >= count {
         return;

@@ -415,7 +415,7 @@ def _layout(width):
 
 def _expert_layout(runner):
     """Only accept eight-slot native routes if every projection implements them."""
-    from . import checks, microscale, trellis, w3
+    from . import checks, microscale, mixed, trellis, w3
     from .exponent import Exponents
 
     layers = runner.text.layers
@@ -438,7 +438,7 @@ def _expert_layout(runner):
                     return False
                 packed += 1
                 has_w2 |= w.bits == 2
-            elif type(w) is microscale.Expert:
+            elif type(w) in (microscale.Expert, mixed.Expert):
                 if (
                     not w.fragment_words
                     or w.check() != shape

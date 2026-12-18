@@ -274,7 +274,7 @@ def _finish(
     def project(value, w):
         if proposal:
             return w(value, labels)
-        if w.bits == 11:
+        if w.bits == 11 or type(w) is kernels.mixed.Expert:
             return w.project(value, labels, mapped=mapped)
         if getattr(w, "microscale", False):
             from . import microscale

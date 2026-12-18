@@ -10,6 +10,7 @@ from . import (
     loss_frag,
     lossless,
     microscale,
+    mixed,
     refine_matrix,
     tc_matrix,
 )
@@ -270,7 +271,7 @@ def _args(w):
 
 
 def unpack(w, selected=None):
-    if w.bits == 11:
+    if w.bits == 11 or type(w) is mixed.Expert:
         if selected is not None:
             if not (
                 selected.dtype == torch.int64
@@ -338,7 +339,7 @@ def project(x, w, ids, route=None):
     # cuBLAS can change its BF16 reduction on misaligned K=512 inputs.
     if w.shape[-1] == 512 and x.data_ptr() % 16:
         raise ValueError("Expected a 16-byte aligned gate product")
-    if w.bits == 11:
+    if w.bits == 11 or type(w) is mixed.Expert:
         return w.project(x, ids)
     if type(w) is microscale.Expert and w.fragment_words:
         if x.data_ptr() % 4:
@@ -870,7 +871,7 @@ def _short_mma(x, w, ids, offsets, out):
 
 def grouped(x, w, plan, *, clear=False):
     _check_projection(w)
-    if getattr(w, "bits", None) == 11:
+    if getattr(w, "bits", None) == 11 or type(w) is mixed.Expert:
         return w.grouped(x, plan, clear=True) if clear else w.grouped(x, plan)
     offsets, jobs, sizes, u, lu = plan
     _, m, k = w.shape

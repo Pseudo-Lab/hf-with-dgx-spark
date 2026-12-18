@@ -154,6 +154,7 @@ def _functions(context, index):
         exponent,
         gate_kv,
         int8_panel,
+        mixed,
         pairs,
         qkv,
         signed,
@@ -240,6 +241,7 @@ def _functions(context, index):
             *signed.NAMES,
             *byteproj.NAMES,
             *int8_panel.NAMES,
+            *mixed.NAMES,
             *table_fit.NAMES,
             *embeddings.NAMES,
             "expert_stamps",
@@ -610,7 +612,7 @@ def group(number, x, w, plan, y):
 
 def _padded_pair(up, down):
     """Only projections supporting unused (-1) device jobs and grouped rows."""
-    from . import microscale, trellis
+    from . import microscale, mixed, trellis
     from .exponent import Exponents
 
     if up.shape[0] != 256 or down.shape[0] != 256:
@@ -623,7 +625,7 @@ def _padded_pair(up, down):
             return None
         # Format 2052 enables the sentinel guard in the Triton fallback.
         # The CUDA Rust readers also return before reading a -1 expert.
-        if type(w) is microscale.Expert:
+        if type(w) in (microscale.Expert, mixed.Expert):
             return 4
         if type(w) is trellis.Expert:
             if w.bits == 3 and getattr(w, "rust_w3", False) is True:
