@@ -118,6 +118,47 @@ def reference(case, warps):
     return total.bfloat16()
 
 
+class DFluxOutput(Benchmark):
+    """Eight parallel positions through the 4,096-column attention output."""
+
+    seed = 22731
+    cuda_graph = True
+    bitwise_verification = True
+
+    @torch.inference_mode()
+    def _setup(self, bits):
+        self.params = {"positions": 8, "k": 4096, "n": 2048, "bits": bits}
+        w = torch.randn(2048, 4096, dtype=torch.bfloat16, device=self.device)
+        self.x = w.new_empty(8, 4096).normal_()
+        self.x[0].zero_()
+        # Exercise the pinned half-step rounding and the zero-scale floor.
+        self.x[1].fill_(9)
+        self.x[1, ::2] = -4.5
+        w[0].zero_()
+        self.op = self.kernel.prepare_block_linear(w, bits=bits)
+        self.codes, self.steps = codes(w, 2 ** (bits - 1) - 1)
+        if not _same_storage_bits(self._run(), self._unpacked()):
+            raise RuntimeError("DFlux output differs from the grouped integer product")
+
+    def setup_w4(self):
+        self._setup(4)
+
+    def setup_w8(self):
+        self._setup(8)
+
+    @torch.inference_mode()
+    def _run(self):
+        self.out = self.op(self.x)
+        return self.out
+
+    @torch.inference_mode()
+    def _unpacked(self):
+        return reference(self, 8)
+
+    benchmark_w4 = benchmark_w8 = _run
+    verify_w4 = verify_w8 = _unpacked
+
+
 class Shortlist(Benchmark):
     """Compare pinned CUDA topk on a complete draft score row, including its order."""
 

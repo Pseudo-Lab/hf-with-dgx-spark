@@ -51,3 +51,42 @@ def test_complete_workload_set(bench):
         getattr(sample, f"setup_{phase}_{rows}")()
     assert out == sorted(expected)
     assert sample.bitwise_verification and sample.cuda_graph
+
+
+def test_dflux_output_workloads(bench):
+    cls = bench.DFluxOutput
+    assert cls.bitwise_verification and cls.cuda_graph
+    case = cls()
+    bits = []
+    case._setup = bits.append
+    for name in ("w4", "w8"):
+        getattr(case, "setup_" + name)()
+        assert getattr(cls, "benchmark_" + name) is cls._run
+        assert getattr(cls, "verify_" + name) is cls._unpacked
+    assert bits == [4, 8]
+
+
+@pytest.mark.kernels_ci
+@pytest.mark.parametrize("bits", (4, 8))
+def test_dflux_changed_inputs(bench, gpu, bits):
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream), torch.inference_mode():
+        item = bench.DFluxOutput()
+        item.kernel = gpu
+        item.device = "cuda"
+        getattr(item, f"setup_w{bits}")()
+        assert item.params == {"positions": 8, "k": 4096, "n": 2048, "bits": bits}
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph, stream=stream):
+            output = getattr(item, f"benchmark_w{bits}")()
+        for i in range(12):
+            if i:
+                item.x.normal_()
+                item.x[i % 8].fill_(-0.0)
+            output.fill_(torch.nan)
+            graph.replay()
+            ref = getattr(item, f"verify_w{bits}")()
+            assert ref.shape == output.shape == (8, 2048)
+            assert bench._same_storage_bits(ref, output)
+    torch.cuda.current_stream().wait_stream(stream)
