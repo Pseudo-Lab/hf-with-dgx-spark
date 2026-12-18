@@ -300,7 +300,7 @@ class Parallel(Predictor):
             return guesses, confidence
         return guesses
 
-    def body(self, n):
+    def _block_inputs(self, n):
         start = self.position
         self.context(self.h[:, :n], start - n + self.slots[:n])
         token = self.tokens[:, n - 1 : n]
@@ -310,6 +310,10 @@ class Parallel(Predictor):
         # No future target information is present. All eight draft slots
         # contain either the anchor or the fixed mask token at the input.
         keep = (self.masked | (self.locations < start)).view(1, 1, 1, -1)
+        return token, h, theta, keep
+
+    def body(self, n):
+        token, h, theta, keep = self._block_inputs(n)
         for i, w in enumerate(self.layers):
             z, params = _start(w, h, "attention")
             q = _project(w, z, "q", theta)

@@ -145,6 +145,7 @@ EXPECTED = {
         "trellis_neg": 13,
         "trellis_search": 5,
         "residual_path7": 5,
+        "dflux_window8": 7,
         "panel_fit2": 11,
         "panel_fit3": 11,
         "panel_rank2": 9,
@@ -708,6 +709,13 @@ def table_fit_ptx(text):
 
 
 def dflux_ptx(text):
+    window = re.search(r"(?ms)^\.visible \.entry dflux_window8\(.*?^}", text)
+    check(
+        window is not None
+        and "shfl.sync.idx.b32" in window.group(0)
+        and all(x not in window.group(0) for x in ("bar.sync", "ld.local", "st.local")),
+        "Unexpected DFlux window path",
+    )
     entry = re.search(r"(?ms)^\.visible \.entry residual_path7\(.*?^}", text)
     check(entry is not None, "Missing DFlux correction")
     body = entry.group(0)

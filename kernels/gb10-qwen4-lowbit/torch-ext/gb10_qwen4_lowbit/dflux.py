@@ -84,6 +84,48 @@ def _path(base, ids, delta):
     return tokens, scores
 
 
+def _window(position, cursor, tokens):
+    """Update only the private draft cursor, emitting one fixed-width context."""
+    if not (
+        isinstance(position, torch.Tensor)
+        and position.is_cuda
+        and checks.supported(position.device)
+        and all(
+            isinstance(t, torch.Tensor)
+            and t.layout == torch.strided
+            and t.shape == shape
+            and t.dtype == torch.int64
+            and t.device == position.device
+            and not t.is_neg()
+            and t.is_contiguous()
+            and t.data_ptr() != 0
+            and t.data_ptr() % 8 == 0
+            for t, shape in ((position, (1,)), (cursor, (1,)), (tokens, (1, 8)))
+        )
+        and cursor.data_ptr() != position.data_ptr()
+        and not (tokens.data_ptr() <= cursor.data_ptr() < tokens.data_ptr() + 64)
+    ):
+        raise ValueError("Use disjoint GB10 i64 draft cursor and contiguous inputs")
+    noise = torch.empty_like(tokens)
+    history = tokens.new_empty((8,))
+    query = tokens.new_empty((8,))
+    keep = tokens.new_empty((1, 1, 1, 2056), dtype=torch.bool)
+    front._hit("dflux_window8")
+    front._launch(
+        parity._functions(position.device)["dflux_window8"],
+        9,
+        256,
+        position,
+        cursor,
+        tokens,
+        noise,
+        history,
+        query,
+        keep,
+    )
+    return noise, history, query, keep
+
+
 @cache
 def _qualify(device):
     if torch.cuda.is_current_stream_capturing():
@@ -117,7 +159,15 @@ def _rename(name):
 @torch.inference_mode(False)
 @torch.no_grad()
 def load_dflux(
-    root, draft_root, *, rust, block_bits=None, fused=True, cost=8, ko_prefix=None
+    root,
+    draft_root,
+    *,
+    rust,
+    block_bits=None,
+    fused=True,
+    cost=8,
+    ko_prefix=None,
+    shared_graph=False,
 ):
     """Load a SHA-pinned, data-only DFlux file for seven parallel guesses.
 
@@ -126,6 +176,8 @@ def load_dflux(
     Set fused=False to compare the greedy path with tensor operations.
     cost is the percentage penalty for each extra verifier position.
     It affects the schedule only. The default remains 8%.
+    shared_graph computes draft context in eight rows for every replay.
+    Only the timing and proposals may change, never the target precision.
     ko_prefix limits only the proposal search, with the same mapping as MTP.
     """
     from safetensors.torch import load_file
@@ -133,6 +185,7 @@ def load_dflux(
     if (
         not callable(getattr(rust, "BinaryDraft", None))
         or type(fused) is not bool
+        or type(shared_graph) is not bool
         or type(cost) is not int
         or cost not in (4, 8, 20, 24)
         or (
@@ -166,6 +219,7 @@ def load_dflux(
         raise ValueError("Unexpected DFlux tensor set")
     del raw
     network = torch.nn.Module()
+    network.shared_graph = shared_graph
     network.fused = fused
     network.cost = cost
     if block_bits is not None:
@@ -193,6 +247,7 @@ class DFlux(Parallel):
     def __init__(self, runner, draft):
         if runner.capacity != 2048 or not draft.adaptive or draft.depth != 7:
             raise ValueError("Use adaptive DFlux with 2,048 target positions")
+        self.shared_graph = draft.network.shared_graph
         self.fused = draft.network.fused
         self.cost = draft.network.cost
         self.search_eos = (
@@ -208,9 +263,39 @@ class DFlux(Parallel):
             raise RuntimeError("Nested DFlux graph capture")
         mark = checks._CAPTURING.set(True)
         try:
-            super().capture()
+            if self.shared_graph:
+                self.cursor = torch.zeros_like(self.position)
+                self._capture((1,))
+            else:
+                super().capture()
         finally:
             checks._CAPTURING.reset(mark)
+
+    def prime(self, hidden, ids):
+        super().prime(hidden, ids)
+        if self.shared_graph:
+            # One final prompt row will be added by the first replay.
+            self.cursor.fill_(ids.size(1) - 1)
+
+    def predict(self, n):
+        if type(n) is not int or not 1 <= n <= self.width:
+            raise ValueError("Invalid number of committed DFlux rows")
+        # The target device position advances by the same n in block.commit.
+        return super().predict(1 if self.shared_graph else n)
+
+    def _block_inputs(self, n):
+        if not self.shared_graph:
+            return super()._block_inputs(n)
+        noise, history, query, keep = _window(self.position, self.cursor, self.tokens)
+        # Pad only the shape. Each extra row goes to a distinct temporary
+        # slot, overwritten by Parallel.body before any attention read.
+        self.context(self.h, history)
+        return (
+            noise[:, :1],
+            self.runner.text.embed_tokens(noise),
+            self.angles(query),
+            keep,
+        )
 
     def select(self, z, token):
         approx = self.head.project(z)

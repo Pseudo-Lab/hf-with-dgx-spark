@@ -248,6 +248,7 @@ def _functions(context, index):
             *mixed.NAMES,
             *panel_fit.NAMES,
             "residual_path7",
+            "dflux_window8",
             *survivor.NAMES,
             *table_fit.NAMES,
             *embeddings.NAMES,
