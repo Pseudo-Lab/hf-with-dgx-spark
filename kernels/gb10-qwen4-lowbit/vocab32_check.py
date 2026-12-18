@@ -84,7 +84,7 @@ def arm(v, profile, *, vector=False, tiles=False, mixed=False, column=False):
     )
 
 
-def projection(d):
+def projection(d, *, labels=("d16_ms", "d32_ms")):
     ev.check(
         d["replays"] == REPLAY and d["elements"] == N * ev.V and d["old"] == d["new"],
         "Projection output changed",
@@ -98,7 +98,7 @@ def projection(d):
         )
         times[label].append(ns / REPLAY / 1e6)
     a, b = map(median, times)
-    return {"d16_ms": a, "d32_ms": b, "speedup": a / b}
+    return {labels[0]: a, labels[1]: b, "speedup": a / b}
 
 
 def proof(rows, got):

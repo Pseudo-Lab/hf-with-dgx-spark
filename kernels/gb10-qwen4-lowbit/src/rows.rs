@@ -406,6 +406,28 @@ unsafe fn span4<const D: usize, const K: u32, const R: usize, const VM: bool, co
         });
         step += 1;
     }
+    if D == 32 {
+        // A half warp owns four vocabulary rows. Divide the 32 positions
+        // into four independent sets of eight. Only one lane per pair
+        // writes after the same four FP32 reduction stages as finish().
+        each4!(R, s, {
+            each4!(4, g, {
+                let mut acc = [0.0f32; 8];
+                each!(8, j, {
+                    acc[j] = sum[s][g * 8 + j];
+                });
+                let value = finish8(acc, lane);
+                let pos = (8 * g as u32 + lane / 2) * stride + r + s as u32 * 2;
+                asm!(
+                    "{{ .reg .pred write; setp.eq.u32 write,{odd},0;",
+                    "@write st.global.b16 [{p}],{value}; }}",
+                    odd=in(reg32)(lane&1),p=in(reg64)dst.add(pos as usize),
+                    value=in(reg16)value,options(nostack)
+                );
+            });
+        });
+        return;
+    }
     each4!(R, s, {
         each2!(D.div_ceil(16), stripe, {
             each!(8, j, {

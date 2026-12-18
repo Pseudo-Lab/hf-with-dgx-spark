@@ -936,12 +936,14 @@ def screen_ptx(text):
     entry = re.search(r"(?ms)^\.visible \.entry vocab4_d32\(.*?^}", text)
     check(entry is not None, "Missing the 32-row vocabulary projection")
     body = entry.group(0)
+    exchange_ptx(body, [8, 8, 8, 8, 4, 4, 2] * 16, "vocab4_d32")
     check(
         body.count("ld.global.v8.b32") == 16
         and body.count("fma.rn.f32x2") == 528
         and body.count("mul.rn.f32x2") == body.count("cvt.rn.bf16x2.f32") == 16
-        and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 512
-        and body.count("cvt.rn.bf16.f32") == 128
+        and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 128
+        and body.count("cvt.rn.bf16.f32") == body.count("@write st.global.b16") == 16
+        and "bra" not in body.split("shfl.sync", 1)[-1]
         and all(op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")),
         "Wrong arithmetic, load width or reduction in vocab4_d32",
     )

@@ -22,7 +22,7 @@ import tile_roll_run as tile
 import vocab32_check as check
 
 
-def projection(api, runner):
+def projection(api, runner, *, previous=None):
     pairs = import_module(api.__name__ + ".pairs")
     head = runner.model.lm_head
     generator = torch.Generator(device="cuda").manual_seed(741)
@@ -34,8 +34,8 @@ def projection(api, runner):
     parts = x.split(8)
 
     def apply(wide):
-        if wide:
-            return pairs.vocabulary(runner.front, head, parts)
+        if wide or previous is not None:
+            return pairs.vocabulary(runner.front if wide else previous, head, parts)
         return torch.cat(
             [
                 v
@@ -82,7 +82,18 @@ def projection(api, runner):
             "events": times,
         }
     torch.cuda.current_stream().wait_stream(stream)
-    print("projection", check.projection(result), flush=True)
+    if previous is not None:
+        # Independent unpack and one full-size GEMV per row. Using a
+        # truncated output matrix can select a different accumulation tree.
+        mat = head.packed.reference().reshape(ev.V, 2048)
+        ref = torch.cat([torch.nn.functional.linear(row, mat) for row in x.split(1)])
+        ev.check(
+            torch.equal(ref.view(torch.int16), a.view(torch.int16)),
+            "Full vocabulary reference mismatch",
+        )
+        result["linear"] = accuracy.checksum(ref)
+    labels = ("d16_ms", "d32_ms") if previous is None else ("leader_ms", "exchange_ms")
+    print("projection", check.projection(result, labels=labels), flush=True)
     return result
 
 
