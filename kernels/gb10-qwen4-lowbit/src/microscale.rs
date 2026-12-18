@@ -15,7 +15,7 @@
 //! outputs from the validated router. Inputs and outputs are disjoint.
 
 use super::experts::{bf, mma};
-use super::{ld, vector};
+use super::{ld, rows::each4, vector};
 use core::arch::{asm, nvptx::*};
 #[inline(always)]
 unsafe fn lut(a: u32, b: u32, c: u32) -> u32 {
@@ -44,8 +44,14 @@ pub(super) unsafe fn load_book(book: *const u32) -> u32 {
 
 #[inline(always)]
 pub(super) unsafe fn values(w: u32, base: u32, smem: u32) -> [u32; 4] {
+    decode::<false>(w, base, smem)
+}
+
+#[inline(always)]
+unsafe fn decode<const SIGNED: bool>(w: u32, base: u32, smem: u32) -> [u32; 4] {
     let votes: u32;
-    let b = (w & 0x99999999).count_ones() & 1;
+    let parity = if SIGNED { 0x33333333 } else { 0x99999999 };
+    let b = (w & parity).count_ones() & 1;
     asm!("{{.reg .pred test; setp.ne.u32 test,{bit},0; vote.sync.ballot.b32 {p},test,0xffffffff;}}",
        bit=in(reg32)b,p=out(reg32)votes,options(nomem,nostack));
     let i = (votes >> base) & 15;
@@ -63,6 +69,16 @@ pub(super) unsafe fn values(w: u32, base: u32, smem: u32) -> [u32; 4] {
     let b = lut(r, s, ctr);
     let c = lut(p, q, ctr >> 16);
     let d = lut(r, s, ctr >> 16);
+    if SIGNED {
+        // The third bit refines the magnitude. The sign is already
+        // included in this eight-entry table and uses index bit one.
+        return [
+            lut(a, b, 0x6240),
+            lut(a, b, 0x7351),
+            lut(c, d, 0x6240),
+            lut(c, d, 0x7351),
+        ];
+    }
     [
         lut(a, b, 0x5140) | ((w << 12) & 0x80008000),
         lut(a, b, 0x7362) | ((w << 8) & 0x80008000),
@@ -70,8 +86,62 @@ pub(super) unsafe fn values(w: u32, base: u32, smem: u32) -> [u32; 4] {
         lut(c, d, 0x7362) | (w & 0x80008000),
     ]
 }
+// The nested two-bit word is [sign, coarse magnitude] per pair of
+// bits. Adjacent columns become alternate nibbles, ordered 0,2,1,3,
+// 4,6,5,7. This lets PRMT select a pair of signed BF16 values at once.
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32>(
+unsafe fn decode2(w: u32, base: u32, pair: u32) -> [u32; 4] {
+    let votes: u32;
+    let b = w.count_ones() & 1;
+    asm!("{{.reg .pred test; setp.ne.u32 test,{bit},0; vote.sync.ballot.b32 {p},test,0xffffffff;}}",
+       bit=in(reg32)b,p=out(reg32)votes,options(nomem,nostack));
+    let a = lane_read(pair, (votes >> base) & 15);
+    let b = a ^ 0x80008000;
+    // 0,1,2,3 become selectors 10,32,54,76 (hex). No byte can carry.
+    let lo = (w & 0x03030303) * 0x22 + 0x10101010;
+    let hi = ((w >> 4) & 0x03030303) * 0x22 + 0x10101010;
+    [
+        lut(a, b, lo),
+        lut(a, b, hi),
+        lut(a, b, lo >> 16),
+        lut(a, b, hi >> 16),
+    ]
+}
+
+#[inline(always)]
+unsafe fn nested<const BITS: u32>(w: u32, base: u32, table: u32) -> [u32; 4] {
+    if BITS == 4 {
+        values(w, base, table)
+    } else if BITS == 2 {
+        decode2(w, base, table)
+    } else {
+        decode::<true>(w, base, table)
+    }
+}
+
+#[inline(always)]
+unsafe fn words<const BITS: u32>(low: *const u32, ptr: u32, offset: u32) -> [u32; 4] {
+    if BITS == 4 {
+        return vector(low, ptr * 4);
+    }
+    let pair = ld(low.cast::<u64>(), ptr);
+    let base = [pair as u32, (pair >> 32) as u32];
+    let extra = if BITS == 3 { ld(low, offset + ptr) } else { 0 };
+    let mut result = [0u32; 4];
+    each4!(4, j, {
+        let front = (base[j / 2] >> (2 * (j % 2))) & 0x33333333;
+        let back = ((extra >> j) & 0x11111111) << 2;
+        result[j] = front | back;
+    });
+    result
+}
+
+// SAFETY: for BITS=2 or 3 the plane buffer is u64 aligned, with
+// E*M*K/32 u64s and (only at 3 bits) E*M*K/32 additional u32s.
+// Two-bit books have 16 BF16 pairs, three-bit books have 16 signed
+// eight-level records. Control stores twice the number of experts.
+#[inline(always)]
+unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
     x: *const u32,
     low: *const u32,
     book: *const u32,
@@ -100,7 +170,11 @@ unsafe fn apply<const K: u32, const M: u32>(
         }
         return;
     }
-    let shared = load_book(book);
+    let shared = if BITS == 2 {
+        ld(book, lane & 15)
+    } else {
+        load_book(book)
+    };
     let e = id as u32;
     let ix = if mapped {
         ld(meta, 1 + lane / 4) as u32
@@ -116,14 +190,14 @@ unsafe fn apply<const K: u32, const M: u32>(
         macro_rules! panel {
             ($offset:literal) => {{
                 let p = chunk * step + $offset;
-                let ptr = ((e * M + row) / 16 * (K / 64) + p) * 128 + lane * 4;
+                let ptr = ((e * M + row) / 16 * (K / 64) + p) * 32 + lane;
                 let ix = input * (K / 2) + p * 32 + l;
-                let raw = vector(low, ptr);
+                let raw = words::<BITS>(low, ptr, cap as u32 * (M * (K / 32)));
                 let base = lane & 28;
                 macro_rules! advance {
                     ($k:literal) => {{
-                        let a = values(raw[$k], base, shared);
-                        let b = values(raw[$k + 1], base, shared);
+                        let a = nested::<BITS>(raw[$k], base, shared);
+                        let b = nested::<BITS>(raw[$k + 1], base, shared);
                         let x0 = ix + 8 * $k;
                         acc = mma([a[0], b[0], a[1], b[1]], ld(x, x0), ld(x, x0 + 4), acc);
                         acc = mma([a[2], b[2], a[3], b[3]], ld(x, x0 + 8), ld(x, x0 + 12), acc);
@@ -155,7 +229,7 @@ unsafe fn apply<const K: u32, const M: u32>(
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal) => {
+    ($name:ident,$k:literal,$m:literal,$bits:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -165,13 +239,17 @@ macro_rules! entry {
             y: *mut u16,
             control: u64,
         ) {
-            apply::<$k, $m>(x, low, book, labels, y, control)
+            apply::<$k, $m, $bits>(x, low, book, labels, y, control)
         }
     };
 }
 
-entry!(p4_up, 2048, 1024);
-entry!(p4_down, 512, 2048);
+entry!(p4_up, 2048, 1024, 4);
+entry!(p4_down, 512, 2048, 4);
+entry!(prefix2_up, 2048, 1024, 2);
+entry!(prefix2_down, 512, 2048, 2);
+entry!(prefix3_up, 2048, 1024, 3);
+entry!(prefix3_down, 512, 2048, 3);
 
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn p4_restore(weights: *const u32, book: *const u32, dst: *mut u32) {
@@ -435,5 +513,119 @@ pub unsafe extern "ptx-kernel" fn p4_lookup(
             + (row % 16) / 8;
         *out.add((at + j * 4) as usize) = a;
         *out.add((at + 8 + j * 4) as usize) = c;
+    }
+}
+
+// Fixed relative weights of the three squared errors (mode joint in
+// progressive.rs). The signed candidate is positive at code 0..7.
+// SAFETY: launch ceil(16641*16/128) 128-thread blocks. Positive FP32
+// levels have 32+64+128 elements. lut has 16641*16 records of 3 u32.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn prefix_dictionary(levels: *const f32, lut: *mut u32) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    if t >= 16641 * 16 {
+        return;
+    }
+    let x = f32::from_bits((t / 16) << 16);
+    let sid = t % 16;
+    let mut losses = [f32::INFINITY; 2];
+    let mut codes = [0u32; 2];
+    for q in 0..16u32 {
+        let side = ((q ^ (q >> 3)) & 1) as usize;
+        let sign_x = if q & 8 == 0 { x } else { -x };
+        let a = sign_x - ld(levels, 2 * sid + (q & 1));
+        let b = sign_x - ld(levels, 32 + 4 * sid + (q & 3));
+        let c = sign_x - ld(levels, 96 + 8 * sid + (q & 7));
+        let cost = a * a + (b * b) * 4. + (c * c) * 16.;
+        if cost < losses[side] {
+            losses[side] = cost;
+            codes[side] = q;
+        }
+    }
+    let chosen = usize::from(losses[1] < losses[0]);
+    let data = codes[chosen] | ((codes[0] ^ codes[1]) << 4);
+    let p = lut.add((3 * t) as usize);
+    *p = data;
+    *p.add(1) = losses[chosen].to_bits();
+    *p.add(2) = (losses[chosen ^ 1] - losses[chosen]).to_bits();
+}
+
+#[inline(always)]
+unsafe fn prefix_word(x: *const u16, lut: *const u32, group: u32, sid: u32, j: u32) -> (u32, f32) {
+    let mut sum = 0.;
+    let mut delta = f32::INFINITY;
+    let mut fix = 0;
+    let mut bits = 0;
+    for i in 0..8u32 {
+        let v = ld(x, group * 32 + 2 * j + (i / 2) * 8 + i % 2) as u32;
+        let p = 3 * ((v & 32767).min(0x4100) * 16 + sid);
+        let word = ld(lut, p);
+        let sign = if v > 32768 { 8 } else { 0 };
+        bits |= ((word & 15) ^ sign) << (4 * i);
+        sum += f32::from_bits(ld(lut, p + 1));
+        let other = f32::from_bits(ld(lut, p + 2));
+        if other < delta {
+            delta = other;
+            fix = (word >> 4) << (4 * i);
+        }
+    }
+    if ((bits & 0x99999999).count_ones() ^ (sid >> j)) & 1 != 0 {
+        bits ^= fix;
+        sum += delta;
+    }
+    (bits, sum)
+}
+
+#[inline(always)]
+unsafe fn ballot(v: u32) -> u32 {
+    let result: u32;
+    asm!("{{.reg .pred ok; setp.ne.u32 ok,{x},0; vote.sync.ballot.b32 {p},ok,0xffffffff;}}",
+        p=out(reg32)result,x=in(reg32)v,options(nomem,nostack));
+    result
+}
+
+// SAFETY: one complete warp for every 32 finite BF16s in [-8,8].
+// The LUT is private, aligned and disjoint from the 16-byte output
+// blocks. Source dimensions and group count are checked in Python.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn prefix_encode(x: *const u16, lut: *const u32, out: *mut u32) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let g = t / 32;
+    let lane = t & 31;
+    let sid = lane & 15;
+    let j = lane >> 4;
+    let (a, u) = prefix_word(x, lut, g, sid, j);
+    let (b, v) = prefix_word(x, lut, g, sid, j + 2);
+    let mut sum = f32::from_bits(lane_read(u.to_bits(), sid))
+        + f32::from_bits(lane_read(u.to_bits(), sid + 16))
+        + f32::from_bits(lane_read(v.to_bits(), sid))
+        + f32::from_bits(lane_read(v.to_bits(), sid + 16));
+    let mut best = sid;
+    for d in [8, 4, 2, 1] {
+        let other = f32::from_bits(lane_read(sum.to_bits(), lane ^ d));
+        let s = lane_read(best, lane ^ d);
+        if other < sum || (other == sum && s < best) {
+            sum = other;
+            best = s;
+        }
+    }
+    // Reassign one code per lane before packing. Two ballots interleave
+    // base magnitude and sign. Each extra plane is one more ballot.
+    let owner = best + ((lane >> 1) & 1) * 16;
+    let first = lane_read(a, owner);
+    let second = lane_read(b, owner);
+    let word = if lane & 4 == 0 { first } else { second };
+    let code = (word >> (4 * (2 * (lane / 8) + (lane & 1)))) & 15;
+    let mask = if lane & 1 == 0 { 1 } else { 8 };
+    let p = ballot(lane_read(code, lane / 2) & mask);
+    let q = ballot(lane_read(code, lane / 2 + 16) & mask);
+    let r = ballot(code & 2);
+    let s = ballot(code & 4);
+    if lane == 0 {
+        let dst = out.add((4 * g) as usize);
+        *dst = p;
+        *dst.add(1) = q;
+        *dst.add(2) = r;
+        *dst.add(3) = s;
     }
 }
