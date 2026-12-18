@@ -98,13 +98,20 @@ def _attend(q, k, v, positions):
 class Group:
     """Views of disjoint storage, rebound once before graph capture."""
 
-    def __init__(self, prefixes):
+    def __init__(self, prefixes, *, panel=False):
         self.width = len(prefixes)
-        if not 2 <= self.width <= 8 or len({id(p) for p in prefixes}) != len(prefixes):
-            raise ValueError("Use two to eight distinct prefixes")
+        if (
+            type(panel) is not bool
+            or not (self.width == 32 if panel else 2 <= self.width <= 8)
+            or len({id(p) for p in prefixes}) != self.width
+        ):
+            raise ValueError(
+                "Use two to eight distinct prefixes or a full 32-row panel"
+            )
         parent = prefixes[0]
         if not all(
             type(p) is bounded.Prefix
+            and not p.striped
             and p.keys.size(2) == bounded.CAPACITY
             and p.keys.device == parent.keys.device
             for p in prefixes
@@ -122,6 +129,44 @@ class Group:
         self.values = rebind("values")
         self.groups = rebind("groups")
         self.tail = rebind("tail")
+
+    def section(self, span):
+        """A legacy stripe can only see its assigned eight cache rows."""
+        if not (
+            self.width == 32
+            and type(span) is slice
+            and (span.step is None or type(span.step) is int and span.step == 1)
+            and type(span.start) is type(span.stop) is int
+            and span.start in (0, 8, 16, 24)
+            and span.stop == span.start + 8
+        ):
+            raise ValueError("Need one of four disjoint eight-row sections")
+        group = copy(self)
+        group.width = 8
+        for key in ("keys", "values", "groups", "tail"):
+            setattr(group, key, getattr(self, key)[span])
+        return group
+
+    def check(self, prefixes):
+        """Each request must retain the same view used to capture this panel."""
+        if len(prefixes) != self.width:
+            raise RuntimeError("QSA slot count changed")
+        for field in ("keys", "values", "groups", "tail"):
+            base = getattr(self, field)
+            stride = base.stride(0) * base.element_size()
+            start = base.data_ptr()
+            for i, prefix in enumerate(prefixes):
+                item = getattr(prefix, field)
+                if not (
+                    item.shape == (1, *base.shape[1:])
+                    and item.dtype == base.dtype
+                    and item.device == self.device
+                    and item.is_contiguous()
+                    and not item.is_neg()
+                    and item.data_ptr() == start + i * stride
+                    and not prefix.striped
+                ):
+                    raise RuntimeError("QSA slot cache was replaced")
 
     def leading(self, n):
         """A smaller graph may reuse the first n complete cache rows."""

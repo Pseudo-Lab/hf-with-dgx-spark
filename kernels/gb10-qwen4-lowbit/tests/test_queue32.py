@@ -494,3 +494,24 @@ def test_pack_state_exponents(monkeypatch):
             generate.prepare_queue32(
                 runner, "both", "p8w16", vector_state=v, pack_state_exponents=f
             )
+
+
+def test_group_qsa(monkeypatch):
+    for bad in (
+        (),
+        ("--bf16-batch128",),
+        ("--profile", "ring-mid", "--w3-batch128", "base"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *bad, "--group-qsa")
+    args = parse(
+        monkeypatch, "--profile", "ring-mid", "--w3-queue32", "base", "--group-qsa"
+    )
+    assert args.group_qsa
+    runner = Mock()
+    generate.prepare_queue32(runner, "base", None, group_qsa=True)
+    runner.w3_queue32.assert_called_once_with(
+        planar=False, paired=False, state=None, group_qsa=True
+    )
+    with pytest.raises(ValueError, match="boolean"):
+        generate.prepare_queue32(runner, "base", None, group_qsa=1)

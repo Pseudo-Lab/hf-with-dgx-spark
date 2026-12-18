@@ -873,6 +873,7 @@ class Stream(Decoder):
         column_fma=False,
         group_ple=False,
         row_norm=False,
+        group_qsa=False,
     ):
         """Capture a 32-slot W3 FIFO with eight-request grouped prefill.
 
@@ -880,6 +881,8 @@ class Stream(Decoder):
         write period needs a live command word during graph replay. As in
         batch(), ownership stays with the current decoder and CUDA stream.
         """
+        if type(group_qsa) is not bool:
+            raise ValueError("Use a boolean grouped QSA switch")
         if type(row_norm) is not bool:
             raise ValueError("Expected a boolean row normalization switch")
         if type(group_ple) is not bool:
@@ -944,6 +947,7 @@ class Stream(Decoder):
                 rust_vocab32=rust_vocab32,
                 **({"group_ple": True} if group_ple else {}),
                 **({"row_norm": True} if row_norm else {}),
+                **({"group_qsa": True} if group_qsa else {}),
             )
         worker._column_plan = worker._captured_columns = columns
         plan = worker._state_plan
@@ -968,6 +972,7 @@ class Stream(Decoder):
         rust_vocab32=False,
         group_ple=False,
         row_norm=False,
+        group_qsa=False,
     ):
         """Prepare independent single-token requests.
 
@@ -1004,4 +1009,5 @@ class Stream(Decoder):
             rust_vocab32=rust_vocab32,
             group_ple=group_ple,
             row_norm=row_norm,
+            **({"group_qsa": group_qsa} if group_qsa is not False else {}),
         )

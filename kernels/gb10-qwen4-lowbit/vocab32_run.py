@@ -110,6 +110,7 @@ def capture(
     group_ple=False,
     row_norm=False,
     pack_exponents=False,
+    group_qsa=False,
 ):
     start = r.clock()
     policy, paired = check.preset.kernels(profile)
@@ -145,6 +146,7 @@ def capture(
             mixed_panel=mixed,
             **({"group_ple": True} if group_ple else {}),
             **({"row_norm": True} if row_norm else {}),
+            **({"group_qsa": True} if group_qsa else {}),
         )
 
     with patch.object(runner, "front", (context, handles, observe)):

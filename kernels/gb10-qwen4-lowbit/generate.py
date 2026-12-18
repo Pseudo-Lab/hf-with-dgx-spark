@@ -572,6 +572,7 @@ def bf16_preset(args):
                 args.mixed_panel,
                 getattr(args, "group_ple", False),
                 getattr(args, "row_norm", False),
+                getattr(args, "group_qsa", False),
                 args.rust_vocab32,
                 args.rust_w3,
                 args.rust_paired_experts,
@@ -641,6 +642,7 @@ def wave_preset(args):
                 args.mixed_panel,
                 args.group_ple,
                 args.row_norm,
+                getattr(args, "group_qsa", False),
                 args.rust_vocab32,
                 args.rust_paired_experts,
                 args.rust_vector_experts,
@@ -682,6 +684,8 @@ def queue_preset(args):
         bf16_preset(args)
         return
     name = args.w3_queue32
+    if getattr(args, "group_qsa", False) and name is None:
+        raise ValueError("Use --group-qsa with --w3-queue32")
     if getattr(args, "row_norm", False) and name is None:
         raise ValueError("Use --row-norm with --w3-queue32")
     if getattr(args, "group_ple", False) and name is None:
@@ -750,7 +754,10 @@ def prepare_queue32(
     mixed_panel=False,
     group_ple=False,
     row_norm=False,
+    group_qsa=False,
 ):
+    if type(group_qsa) is not bool:
+        raise ValueError("Expected a boolean grouped QSA switch")
     if type(row_norm) is not bool:
         raise ValueError("Expected a boolean row normalization switch")
     if type(group_ple) is not bool:
@@ -785,6 +792,7 @@ def prepare_queue32(
         **({"mixed_panel": True} if mixed_panel else {}),
         **({"group_ple": True} if group_ple else {}),
         **({"row_norm": True} if row_norm else {}),
+        **({"group_qsa": True} if group_qsa else {}),
     )
 
 
@@ -1030,6 +1038,7 @@ def _groups(runner, inputs, args):
                 mixed_panel=getattr(args, "mixed_panel", False),
                 group_ple=getattr(args, "group_ple", False),
                 row_norm=getattr(args, "row_norm", False),
+                group_qsa=getattr(args, "group_qsa", False),
             )
         options = {}
         if width > 16:
@@ -1205,6 +1214,7 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                     "mixed_panel",
                     "group_ple",
                     "row_norm",
+                    "group_qsa",
                 ):
                     if getattr(args, mode, False):
                         row[mode] = True
@@ -1772,6 +1782,11 @@ def main():
         choices=W3_QUEUE32,
         help="Explicit ring-mid FIFO with 32 slots, eight prompts per prefill, "
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
+    )
+    parser.add_argument(
+        "--group-qsa",
+        action="store_true",
+        help="Group 32 single-token QSA queries with private 2048-position caches.",
     )
     parser.add_argument(
         "--row-norm",

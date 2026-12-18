@@ -152,6 +152,8 @@ def _int8_attention(group, i, op, indexed, activations, angles, pair):
     """Two adjacent stripes share 110 INT8 projections, never state."""
     both = slice(pair[0].start, pair[1].stop)
     projected = int8_panel.inputs(group.runner.front, op, activations, indexed)
+    if indexed and getattr(group, "_qsa", None) is not None:
+        return group._qsa.attend(group, i, op, activations, angles[both], projected)
     if indexed:
         return _indexed_many(
             group.parts[both], i, op, activations, angles[both], projected, panel=True
@@ -351,7 +353,9 @@ class _Part:
             else {i: updates.bind(state) for i, (_, state, _) in self.states.items()}
         )
         self.indexed = {}
-        if runner.capacity == runner.attention.bounded.CAPACITY:
+        if getattr(group, "_qsa", None) is not None:
+            self.indexed = group._qsa.part(span)
+        elif runner.capacity == runner.attention.bounded.CAPACITY:
             self.indexed = {
                 i: runner.attention.independent.Group(
                     [slot.prefixes[i] for slot in self.slots]
@@ -562,9 +566,14 @@ class Batch:
     rust_vocab32 = False
     _column_plan = _captured_columns = None
     _group_ple = _captured_ple = None
+    _qsa = _captured_qsa = None
     row_norm = False
 
     def _check_columns(self):
+        if self._qsa is not self._captured_qsa:
+            raise RuntimeError("The captured QSA plan changed")
+        if self._qsa is not None:
+            self._qsa.check(self.slots)
         if self._group_ple is not self._captured_ple:
             raise RuntimeError("The captured PLE plan changed")
         if self._group_ple is not None:
@@ -589,9 +598,22 @@ class Batch:
         rust_vocab32=False,
         group_ple=False,
         row_norm=False,
+        group_qsa=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
+        if type(group_qsa) is not bool or (
+            group_qsa
+            and (
+                width != 32
+                or rust_mixer is not True
+                or attn_tile != 32
+                or runner.capacity != 2048
+            )
+        ):
+            raise ValueError(
+                "Grouped QSA needs 32 slots, INT8 attention and Rust mixers"
+            )
         if type(row_norm) is not bool or (
             row_norm and (width % 32 or rust_mixer is not True)
         ):
@@ -738,6 +760,12 @@ class Batch:
         ]
         delta = getattr(runner.attention, "batch_delta", None)
         self._state_plan = None if delta is None else delta.plan(device)
+        if group_qsa:
+            from .group_qsa import Heads
+
+            if not self.int8_tile:
+                raise ValueError("Grouped QSA requires INT8 queries and outputs")
+            self._qsa = self._captured_qsa = Heads(runner, self.slots)
         self.parts = tuple(_Part(self, span) for span in groups)
         if group_ple:
             from .group_ple import Rows
@@ -792,6 +820,8 @@ class Batch:
         from . import drain
 
         _available(self.runner)
+        if self._qsa is not None:
+            raise ValueError("Grouped QSA uses a fixed 32-row capture")
         if not self._tails:
             self._tails = drain.prepare(self)
         return self
