@@ -353,6 +353,7 @@ CHECKS = (
     (LOWBIT, "expert_widths.py", "--git"),
     (LOWBIT, "stbl_check.py", "--git"),
     (LOWBIT, "expert_incident_check.py", "--git"),
+    (LOWBIT, "p4_layout_check.py", None),
 )
 
 
