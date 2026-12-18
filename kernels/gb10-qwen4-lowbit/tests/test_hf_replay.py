@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "SignedAttention": "joint29 joint29_paired joint32 joint32_paired query29 query29_paired query32 query32_paired output29 output29_paired output32 output32_paired",
     "NestedExperts": "up2 down2 up3 down3 up4 down4",
     "ExpertScale": "fit_w2_open fit_w2_cyclic fit_w3_open fit_w3_cyclic rank_w2_open rank_w2_cyclic rank_w3_open rank_w3_cyclic",
     "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
@@ -82,6 +83,16 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family == "SignedAttention":
+        with torch.inference_mode():
+            item.x.copy_(item.x.roll(5, 0))
+            expected = getattr(item, "verify_" + workload)()
+            assert not torch.equal(expected.view(torch.int16), gold.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, expected)
+            assert not item.kernel.front._PAIRED_PANEL.get()
 
     if family == "NestedExperts":
         with torch.inference_mode():

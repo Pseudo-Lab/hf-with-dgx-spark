@@ -1721,3 +1721,146 @@ class NestedExperts(Benchmark):
     benchmark_down2 = benchmark_down3 = benchmark_down4 = benchmark_up2
     verify_up3 = verify_up4 = verify_up2
     verify_down2 = verify_down3 = verify_down4 = verify_up2
+
+
+class SignedAttention(Benchmark):
+    """Compare one- and two-channel half warps on identical signed INT8 inputs."""
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 4317
+
+    @torch.inference_mode()
+    def _setup(self, rows, kind, paired):
+        import hashlib
+
+        self.ops = importlib.import_module(self.kernel.__name__ + ".int8_panel")
+        signed = self.ops.signed
+        shapes = {
+            "joint": (signed.Q, signed.Z),
+            "query": (signed.Q,),
+            "output": (signed.OUT,),
+        }[kind]
+        k = shapes[0][-1]
+        rng = torch.Generator(device=self.device).manual_seed(self.seed)
+        self.x = torch.randn(
+            rows, 1, k, device=self.device, dtype=torch.bfloat16, generator=rng
+        )
+        self.x[0].fill_(-0.0)
+        self.x[1, :, 7::16] *= 2.0**-45
+        self.x[-1] = -self.x[-2]
+        self.binding = self.kernel.front.qualify(self.x.device)
+        self.paired = paired
+        self.matrices = []
+        self.weights = []
+        h = hashlib.sha256()
+
+        def add(t):
+            h.update(t.contiguous().view(torch.uint8).cpu().numpy())
+
+        add(self.x)
+        for shape in shapes:
+            w = signed.symmetric.Symmetric(shape, self.x.device)
+            w.low.random_(-128, 128, generator=rng)
+            w.scale.uniform_(0.0001, 0.03125, generator=rng)
+            w.scale.view(torch.int16).flatten()[:5] = torch.tensor(
+                [1, 1023, 1024, 1025, 0x7BFF], device=self.device, dtype=torch.int16
+            )
+            add(w.low)
+            add(w.scale)
+            # Decode dense weights before the row/column shuffle for CUDA.
+            reference = w.reference().view(-1, k)
+            self.weights.append(reference)
+            signed.symmetric.transform(w, fragments=False)
+            self.matrices.append(self.kernel.PackedLinear(w).eval())
+        self.params = {
+            "rows": rows,
+            "columns": k,
+            "outputs": sum(w.size(0) for w in self.weights),
+            "paired": paired,
+            "input_sha256": h.hexdigest(),
+        }
+        key = (
+            ("z_" if kind == "joint" else "")
+            + "panel_i8_"
+            + ("paired_" if paired else "")
+            + str(k)
+            + "_32"
+        )
+        with self.kernel.front.observe() as calls:
+            self._run()
+        if calls != [key]:
+            raise RuntimeError(f"Expected only {key}, got {calls}")
+        _check_projection(self.out, self._reference())
+
+    @torch.inference_mode()
+    def _run(self):
+        with self.kernel.front.paired_panel(self.paired):
+            outputs = self.ops.project(self.binding, self.x, *self.matrices)
+        self.out = torch.cat(outputs, dim=-1) if len(outputs) == 2 else outputs[0]
+
+    @torch.inference_mode()
+    def _reference(self):
+        outputs = [_linear(self.x, w) for w in self.weights]
+        return torch.cat(outputs, dim=-1) if len(outputs) == 2 else outputs[0]
+
+    def setup_joint29(self):
+        self._setup(29, "joint", False)
+
+    def setup_joint29_paired(self):
+        self._setup(29, "joint", True)
+
+    def setup_joint32(self):
+        self._setup(32, "joint", False)
+
+    def setup_joint32_paired(self):
+        self._setup(32, "joint", True)
+
+    def setup_query29(self):
+        self._setup(29, "query", False)
+
+    def setup_query29_paired(self):
+        self._setup(29, "query", True)
+
+    def setup_query32(self):
+        self._setup(32, "query", False)
+
+    def setup_query32_paired(self):
+        self._setup(32, "query", True)
+
+    def setup_output29(self):
+        self._setup(29, "output", False)
+
+    def setup_output29_paired(self):
+        self._setup(29, "output", True)
+
+    def setup_output32(self):
+        self._setup(32, "output", False)
+
+    def setup_output32_paired(self):
+        self._setup(32, "output", True)
+
+    benchmark_joint29 = _run
+    verify_joint29 = _reference
+    benchmark_joint29_paired = _run
+    verify_joint29_paired = _reference
+    benchmark_joint32 = _run
+    verify_joint32 = _reference
+    benchmark_joint32_paired = _run
+    verify_joint32_paired = _reference
+    benchmark_query29 = _run
+    verify_query29 = _reference
+    benchmark_query29_paired = _run
+    verify_query29_paired = _reference
+    benchmark_query32 = _run
+    verify_query32 = _reference
+    benchmark_query32_paired = _run
+    verify_query32_paired = _reference
+    benchmark_output29 = _run
+    verify_output29 = _reference
+    benchmark_output29_paired = _run
+    verify_output29_paired = _reference
+    benchmark_output32 = _run
+    verify_output32 = _reference
+    benchmark_output32_paired = _run
+    verify_output32_paired = _reference
