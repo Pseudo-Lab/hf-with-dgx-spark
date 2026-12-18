@@ -401,6 +401,8 @@ CHECKS = (
     (LOWBIT, "test_mixed_decode_check.py", None),
     (LOWBIT, "mixed_decode_gap.py", None),
     (LOWBIT, "test_mixed_decode_gap.py", None),
+    (LOWBIT, "draft_tiers_check.py", "--git"),
+    (LOWBIT, "test_draft_tiers_check.py", None),
 )
 
 
