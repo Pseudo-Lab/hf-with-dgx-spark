@@ -46,7 +46,7 @@ unsafe fn pair<const D: usize>(x: u32, w: u16, s: f32, t: f32) -> (f32, f32) {
 // as in combine(). Every lane participates until the final conversion.
 // SAFETY: D is 4, 8 or 16. Lane is the warp lane, in 0..32.
 #[inline(always)]
-unsafe fn distribute<const D: usize>(mut a: [f32; D], lane: u32) -> u16 {
+pub(super) unsafe fn distribute<const D: usize>(mut a: [f32; D], lane: u32) -> u16 {
     if D == 16 {
         each!(8, i, {
             a[i] = exchange::<16>(a[i], a[i + 8], lane);

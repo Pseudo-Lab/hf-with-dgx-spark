@@ -136,6 +136,7 @@ EXPECTED = {
         },
         **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
         "delta_ab": 4,
+        **{f"shared_down_d{d}": 3 for d in (1, 2, 4, 8, 16)},
         "ple_grams": 5,
         "ple_residual": 6,
         "residual_norm": 6,
@@ -757,6 +758,31 @@ def exchange_ptx(body, masks, name):
     )
 
 
+def shared_down_ptx(text):
+    for d in (1, 2, 4, 8, 16):
+        name = f"shared_down_d{d}"
+        part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(part is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", part.group(0))
+        exchanged = [
+            16 >> i for i in range(d.bit_length() - 1) for _ in range(d >> (i + 1))
+        ]
+        exchange_ptx(body, exchanged * 2, name)
+        masks = (exchanged + [16 >> i for i in range(d.bit_length() - 1, 5)]) * 2
+        actual = re.findall(r"shfl\.sync\.bfly\.b32 [^,]+,\s*[^,]+,\s*(\d+)", body)
+        check(
+            body.count("ld.global.v4.u32") == 4 + 2 * d
+            and body.count("fma.rn.f32 ") == 32 * d
+            and body.count("add.rn.f32") == body.count("shfl.sync") == len(masks)
+            and list(map(int, actual)) == masks
+            and body.count("cvt.rn.bf16.f32") == body.count("st.global") == 2
+            and not any(
+                op in body for op in ("mul.rn.f32", "mma.sync", ".ftz", "f32x2")
+            ),
+            f"Unexpected weight loads, fused products or row reduction in {name}",
+        )
+
+
 def gate_kv_ptx(text):
     # Only width two loads both weight bands in a single iteration.
     for d in (1, 2, 4, 6, 8, 10, 12, 14, 16):
@@ -1074,6 +1100,7 @@ def run(names, *, build=False, compile_again=False):
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
+            shared_down_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())

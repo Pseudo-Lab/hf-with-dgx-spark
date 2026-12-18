@@ -125,7 +125,7 @@ def matrix(op, *, ranked=None):
 @cache
 @torch.inference_mode()
 def _check(context, index):
-    from . import front
+    from . import front, shared_down
 
     binding = (*front._functions(context, index), front._launch)
     dev = torch.device("cuda", index)
@@ -134,6 +134,7 @@ def _check(context, index):
     def sample(*shape):
         return torch.randn(shape, dtype=torch.bfloat16, device=dev, generator=gen)
 
+    shared_down.check(binding, dev, gen)
     table = torch.nn.functional.silu(
         torch.arange(65536, dtype=torch.int32, device=dev).short().view(torch.bfloat16)
     )

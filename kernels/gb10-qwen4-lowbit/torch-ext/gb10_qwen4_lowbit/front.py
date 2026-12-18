@@ -257,6 +257,7 @@ def _functions(context, index):
         pairs,
         panel_fit,
         qkv,
+        shared_down,
         signed,
         survivor,
         table_fit,
@@ -390,6 +391,7 @@ def _functions(context, index):
             *exponent.NAMES,
             *qkv.NAMES,
             *gate_kv.NAMES,
+            *shared_down.NAMES,
         )
     }
     return module, functions
