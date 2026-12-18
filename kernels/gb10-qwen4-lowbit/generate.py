@@ -546,7 +546,7 @@ def bf16_preset(args):
         or args.cached is not None
         or args.engine == "classic"
         or args.batch_size not in (None, 128)
-        or args.prefill_group not in (None, 8)
+        or args.prefill_group not in (None, getattr(args, "bf16_join", None) or 8)
         or args.capacity not in (None, 2048)
         or args.expert_tile not in (None, 32)
         or args.attn_tile not in (None, 32)
@@ -591,18 +591,20 @@ def bf16_preset(args):
     args.profile = "lossless-plus"
     args.batch_size = 128
     args.capacity = 2048
-    args.prefill_group = 8
+    args.prefill_group = getattr(args, "bf16_join", None) or 8
     args.expert_tile = args.attn_tile = 32
     args.rust_pack = args.rust_qkv = args.rust_attn_proj = args.rust_experts = True
     args.rust_gate_kv = args.retain_prefill = args.rust_mixer = args.rust_delta = True
 
 
-def bf16_worker(runner):
+def bf16_worker(runner, *, join=None):
     """Capture only the measured width. A final partial batch uses the ordinary path."""
     with runner.attention.rust_batch_state(period=8, warps=16):
         group = runner.batch(
             128, expert_tile=32, attn_tile=32, rust_mixer=True, rust_vocab32=True
         )
+    if join is not None:
+        return group.set_prefill_group(join, projections="bf16-cut")
     return group.set_prefill_group(8)
 
 
@@ -661,6 +663,10 @@ def wave_preset(args):
 
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
+    if getattr(args, "bf16_join", None) is not None and not getattr(
+        args, "bf16_batch128", False
+    ):
+        raise ValueError("Use --bf16-join only with --bf16-batch128")
     if getattr(args, "w3_batch128", None) is not None:
         wave_preset(args)
         return
@@ -996,7 +1002,7 @@ def _groups(runner, inputs, args):
         if width == 128 and getattr(args, "w3_batch128", None) is not None:
             return runner.w3_batch128(fused=args.w3_batch128 == "fused")
         if width == 128 and getattr(args, "bf16_batch128", False):
-            return bf16_worker(runner)
+            return bf16_worker(runner, join=getattr(args, "bf16_join", None))
         if getattr(args, "w3_queue32", None) is not None:
             return prepare_queue32(
                 runner,
@@ -1163,6 +1169,8 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
             if getattr(args, "bf16_batch128", False):
                 full = row["batch_size"] == 128
                 row["bf16_batch128"] = full
+                if getattr(args, "bf16_join", None) is not None:
+                    row["bf16_join"] = args.bf16_join if full else None
                 row["rust_vocab32"] = full
                 row["batch_state"] = (
                     "p8w16"
@@ -1793,6 +1801,12 @@ def main():
         "--w3-batch128",
         choices=("base", "fused"),
         help="Capture 128 synchronous cyclic W3 requests. Both variants use the full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. A partial final group uses ordinary decoding.",
+    )
+    parser.add_argument(
+        "--bf16-join",
+        type=int,
+        choices=(8, 16),
+        help="For --bf16-batch128, share large prefill matrices for groups of up to 8 or 16 fresh 33..512-token prompts. At most 2048 total rows. Partial final batches keep ordinary prefill projections.",
     )
     parser.add_argument(
         "--bf16-batch128",

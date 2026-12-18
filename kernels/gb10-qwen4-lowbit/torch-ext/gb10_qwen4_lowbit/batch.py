@@ -880,20 +880,21 @@ class Batch:
     def set_prefill_group(self, width=1, *, projections=None):
         """Share routing jobs at admission time.
 
-        For 32-slot W3 batches only, 'join' shares large prefill matrices.
+        For 32-slot W3 batches, 'join' shares large prefill matrices.
         'cut' also partitions the output projection by the original K span.
-        Groups containing a prompt outside 33..128 retain the old execution.
-        Changing the option qualifies six dummy prompts, never user input.
+        'bf16-cut' applies the latter to lossless batches of 128. Outside
+        33..128 (W3) or 33..512 (lossless), keep ordinary prefill.
+        Changing the option qualifies dummy prompts, never user input.
         """
         if projections is not None and (
             type(projections) is not str
-            or projections not in ("join", "cut")
+            or projections not in ("join", "cut", "bf16-cut")
             or width not in (8, 16)
-            or self.width != 32
+            or self.width != (128 if projections == "bf16-cut" else 32)
             or self._prefill_groups
         ):
             raise ValueError(
-                "Use join or cut with 32 slots, groups of 8 or 16 and no padded graphs"
+                "Use join or cut with 32 slots or bf16-cut with 128 slots, groups of 8 or 16 and no padded graphs"
             )
         if type(width) is not int or not 1 <= width <= 16:
             raise ValueError("Use a prefill group of 1..16 requests")
@@ -906,11 +907,15 @@ class Batch:
         current = self._prompt_projections
         if projections is None:
             current = None
-        elif current is None or current.cuts != (projections == "cut"):
+        elif current is None or current.cuts != (projections != "join"):
             from .prefill_join import Projections
 
             with torch.inference_mode():
-                current = Projections(self.runner, cuts=projections == "cut")
+                current = (
+                    Projections(self.runner, cuts=True, exact=True)
+                    if projections == "bf16-cut"
+                    else Projections(self.runner, cuts=projections == "cut")
+                )
                 prefill_group.qualify(self, projections=current)
         self._prompt_projections = current
         self.prefill_group = width

@@ -310,7 +310,7 @@ def packed(runner, prompts, *, caches=None, deferred=None, projections=None):
         if caches is not None or deferred is not None or _PADDED.get():
             raise ValueError("Use independent fresh prompts for shared projections")
         sizes = tuple(x.size(1) for x in prompts)
-        if not eligible(sizes):
+        if not eligible(sizes, exact=projections.exact):
             projections = None
     if caches is not None and not _PADDED.get():
         raise ValueError("Only a private captured group owns preallocated caches")
@@ -348,9 +348,13 @@ def qualify(group, *, projections=None):
     seeds = [
         (torch.arange(n, device=runner.device) * 91 + j + 241).view(1, n)
         for j, n in enumerate(
-            ((13, 67, 120, 139) if projections is None else (33, 64, 65, 96, 97, 128))[
-                : group.width
-            ]
+            (
+                (13, 67, 120, 139)
+                if projections is None
+                else (33, 64, 65, 96, 97, 129, 327, 512)
+                if projections.exact
+                else (33, 64, 65, 96, 97, 128)
+            )[: group.width]
         )
     ]
     actual = (

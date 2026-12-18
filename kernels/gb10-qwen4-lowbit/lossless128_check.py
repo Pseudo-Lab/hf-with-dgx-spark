@@ -27,6 +27,39 @@ ARMS = {
 WIDE = ("old8", "old2", "exchange2")
 ARMS["exchange"] = tuple((name, 8) for name in WIDE)
 CHANGES = SOURCES | {"predicated_check.py"}
+PROMPTS = {"plain8": 8, "join8": 8, "join16": 16}
+ARMS["admit"] = tuple((name, 8) for name in PROMPTS)
+RETAIN = CHANGES | {
+    "torch-ext/gb10_qwen4_lowbit/" + p + ".py"
+    for p in ("prefill_join", "prefill_group", "prefill_cut", "batch")
+}
+ADMIT = "b512e1071184219e9a83826b12c87bef8dbd5ba71e29373d7881bebd9b3976fb"
+EVENTS = ("prompt_projection", "prompt_qkv_z", "prompt_cut")
+
+
+def sources(mode):
+    return RETAIN if mode == "admit" else CHANGES if mode == "exchange" else SOURCES
+
+
+def admissions(row, gold):
+    width = PROMPTS[row["head"]]
+    lengths = [item["prompt"] for item in gold]
+    groups = original.prefill.calls(lengths, width)
+    ev.check(
+        min(groups) >= 2
+        and min(lengths) >= 33
+        and max(lengths) <= 512
+        and row["groups"] == groups,
+        "Unexpected prefill groups",
+    )
+    n = len(groups) if row["head"] != "plain8" else 0
+    ev.check(
+        row["joined"] == dict(zip(EVENTS, (n * 40, n * 30, n * 30), strict=True)),
+        "Incorrect BF16 projection coverage",
+    )
+    return len(groups)
+
+
 PREVIOUS = "86644da098ceed35127c8e1b4ec11e65704f6f3a"
 BEFORE = "9529b78fc019e54af1c8a5c296a3af10ea1113aefe6e358fe4af288c32013ced"
 AFTER = "2fde6bda56c39a877068b8635822dd6194fc929f2393edffbf722dc492a7da56"
@@ -109,7 +142,7 @@ def settings(mode):
 
 
 def grid(head, *, current=False):
-    if head in ("old2", "exchange2") or (head == "d32" and current):
+    if head in PROMPTS or head in ("old2", "exchange2") or (head == "d32" and current):
         return [["vocab12_d32", 320, 97, 64]] * 4
     if head == "shortlist":
         return []
@@ -123,9 +156,14 @@ def audit_graph(row, head, period):
     if head in WIDE:
         expected = BEFORE if head.startswith("old") else AFTER
         ev.check(row.get("vocab_ptx") == [expected] * 4, "Incorrect projection module")
+    elif head in PROMPTS:
+        ev.check(
+            row.get("vocab_ptx") == [ADMIT] * 4, "Unexpected BF16 batch code object"
+        )
     elif modern:
         ev.check(
-            row["vocab_ptx"] == [AFTER] * len(grid(head, current=True)),
+            row["vocab_ptx"]
+            in ([sha] * len(grid(head, current=True)) for sha in (AFTER, ADMIT)),
             "Unexpected current module",
         )
     delta = (
@@ -156,6 +194,11 @@ def trial(row, head, period, i, fixed):
     ids = requests(i)
     gold = [fixed[k] for k in ids]
     original.batch.validate_groups([row["timed"]], fixed, [ids])
+    plans = (
+        admissions(row, gold)
+        if head in PROMPTS
+        else sum(n > 1 for n in original.prefill.calls([x["prompt"] for x in gold], 8))
+    )
     ev.check(
         row["step"] == i
         and row["proof"] == ev.fingerprint(gold)
@@ -164,9 +207,7 @@ def trial(row, head, period, i, fixed):
         and type(row["setup_ns"]) is int
         and row["setup_ns"] > 0
         and 0 < row["allocated"] <= row["reserved"]
-        and row["plans"]
-        == 40
-        * sum(n > 1 for n in original.prefill.calls([x["prompt"] for x in gold], 8)),
+        and row["plans"] == 40 * plans,
         "Changed prompt groups, native proof or timed screen",
     )
 
@@ -212,7 +253,7 @@ def audit(data, mode, inputs, git):
     retrieval_check.provenance(
         data,
         target,
-        CHANGES if mode == "exchange" else SOURCES,
+        sources(mode),
         git,
         builds=search_check.BUILDS,
     )
@@ -233,6 +274,10 @@ def audit(data, mode, inputs, git):
         zip(data["runs"], order(mode), strict=True)
     ):
         trial(row, head, period, i, fixed)
+    if mode == "admit" and git:
+        import predicated_check
+
+        predicated_check.ptx(data["build"][ev.HERE.name]["kernel"]["commit"], ADMIT)
     scores = summarize(mode, data["runs"])
     if mode == "exchange":
         scores["projection_ms"] = validate_exchange(data, git)
@@ -243,17 +288,27 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     options(p)
     p.add_argument("folder", nargs="?", type=Path)
-    p.add_argument("--exchange", action="store_true")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--exchange", action="store_true")
+    group.add_argument("--admit", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     if a.folder is None:
-        a.folder = (OUT.parent / "lossless-exchange") if a.exchange else OUT
-    labels = ("exchange",) if a.exchange else ("full", "screen")
+        a.folder = (
+            OUT.parent / "lossless-admit"
+            if a.admit
+            else (OUT.parent / "lossless-exchange")
+            if a.exchange
+            else OUT
+        )
+    labels = (
+        ("admit",) if a.admit else ("exchange",) if a.exchange else ("full", "screen")
+    )
     data = {k: ev.read(a.folder / (k + ".json")) for k in labels}
     refs = inputs(a)
     scores = {k: audit(d, k, refs, a.git) for k, d in data.items()}
-    if not a.exchange:
+    if not a.exchange and not a.admit:
         ev.check(data["screen"]["build"] == data["full"]["build"], "Mixed builds")
     path = a.folder / "summary.json"
     if a.write:

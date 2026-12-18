@@ -78,3 +78,49 @@ def test_failed_qualification_keeps_previous_mode(kernel, monkeypatch):
     assert group._prompt_projections is previous and group.prefill_group == 8
     batch.Batch.set_prefill_group(group, 16)
     assert group._prompt_projections is None and group.prefill_group == 16
+
+
+def test_bf16_prompts(kernel):
+    join = import_module(kernel.__name__ + ".prefill_join")
+    group = import_module(kernel.__name__ + ".prefill_group")
+    for ns in ([129, 33], [33, 64, 65, 96, 97, 129, 327, 512], [512] * 4):
+        assert join.eligible(ns, exact=True)
+        assert not join.eligible(ns)
+    for ns in ([32, 129], [129, 513], [512] * 5, [129.0, 33], [129]):
+        assert not join.eligible(ns, exact=True)
+    assert list(group.spans([512] * 5, 16)) == [(0, 4), (4, 5)]
+    assert not join.eligible([50, 50], exact=1)
+
+
+def test_bf16_worker(kernel, monkeypatch):
+    batch = import_module(kernel.__name__ + ".batch")
+    join = import_module(kernel.__name__ + ".prefill_join")
+    worker = SimpleNamespace(
+        width=128,
+        runner=object(),
+        _prefill_groups={},
+        _prefill_qualified=True,
+        _prompt_projections=None,
+    )
+    for width, mode in ((16, "cut"), (4, "bf16-cut"), (8, "join")):
+        with pytest.raises(ValueError):
+            batch.Batch.set_prefill_group(worker, width, projections=mode)
+    monkeypatch.setattr(batch, "_available", lambda r: None)
+    monkeypatch.setattr(batch, "_wide_ready", lambda r: None)
+    monkeypatch.setattr(
+        join,
+        "Projections",
+        lambda r, cuts, exact: SimpleNamespace(cuts=cuts, exact=exact),
+    )
+    called = []
+    monkeypatch.setattr(
+        batch.prefill_group,
+        "qualify",
+        lambda g, projections: called.append(projections),
+    )
+    for n in [8, 16]:
+        batch.Batch.set_prefill_group(worker, n, projections="bf16-cut")
+        assert worker.prefill_group == n and worker._prompt_projections.exact
+    assert len(called) == 1 and called[0].cuts
+    batch.Batch.set_prefill_group(worker, 8)
+    assert worker._prompt_projections is None

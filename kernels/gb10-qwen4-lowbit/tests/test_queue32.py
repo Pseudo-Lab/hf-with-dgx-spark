@@ -408,3 +408,39 @@ def test_w3_wave_guards(monkeypatch, capsys):
                 monkeypatch, "--profile", "ring-mid", "--w3-batch128", "fused", *wrong
             )
         assert "Use --w3-batch128" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("width", [8, 16])
+def test_bf16_join(monkeypatch, width):
+    args = parse(monkeypatch, "--bf16-batch128", "--bf16-join", str(width))
+    assert args.prefill_group == args.bf16_join == width
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--bf16-join", str(width))
+    with pytest.raises(SystemExit):
+        parse(
+            monkeypatch,
+            "--bf16-batch128",
+            "--bf16-join",
+            str(width),
+            "--prefill-group",
+            "16" if width == 8 else "8",
+        )
+    with pytest.raises(SystemExit):
+        parse(
+            monkeypatch,
+            "--profile",
+            "ring-mid",
+            "--w3-batch128",
+            "base",
+            "--bf16-join",
+            str(width),
+        )
+    from contextlib import nullcontext
+
+    worker = Mock()
+    runner = SimpleNamespace(
+        batch=lambda *a, **k: worker,
+        attention=SimpleNamespace(rust_batch_state=lambda **k: nullcontext()),
+    )
+    generate.bf16_worker(runner, join=args.bf16_join)
+    worker.set_prefill_group.assert_called_once_with(width, projections="bf16-cut")

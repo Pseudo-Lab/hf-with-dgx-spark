@@ -27,6 +27,10 @@ class Linear:
         [33, 96],
         [96] * 16,
         [128] * 16,
+        [33, 64, 65, 96, 97, 129, 327, 512],
+        [75, 77, 130, 196, 212, 301, 327],
+        [512] * 4,
+        [129, 192, 255, 256, 257, 384, 511],
     ],
 )
 def test_packed(gb10, same, lengths):
@@ -38,7 +42,11 @@ def test_packed(gb10, same, lengths):
     x[:, 1::19, 4::13] *= 2.0**15
     x[:, 2::17, 7::53] *= 2.0**-116
     pieces = x.split(lengths, dim=1)
-    result = api.packed(x, mod, lengths)
+    wide = max(lengths) > 128
+    if wide:
+        with pytest.raises(ValueError):
+            api.packed(x, mod, lengths)
+    result = api.packed(x, mod, lengths, wide=wide)
     for s, r in zip(pieces, result, strict=True):
         same(mod(s), r)
 
