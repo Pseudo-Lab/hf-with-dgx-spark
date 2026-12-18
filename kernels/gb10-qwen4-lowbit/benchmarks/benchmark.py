@@ -1134,3 +1134,174 @@ class W3Routes(Benchmark):
     verify_down_4 = verify_eight_unique
     verify_down_5 = verify_eight_unique
     verify_down_32 = verify_eight_unique
+
+
+class MixedExperts(Benchmark):
+    """Compare one mixed Rust launch per job class with lossless re-encoding.
+
+    Both paths read the same 256 experts after quantization. PyTorch is
+    only needed as a third, independent check during setup. Precompute
+    schedules outside timing, including grouped jobs of all four sizes.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 1449
+
+    @torch.inference_mode()
+    def _setup(self, part, width, sharing):
+        self.ops = self.kernel.kernels.mixed
+        self.plan = None
+        self.jobs = None
+        up = part == "up"
+        m, k = (1024, 2048) if up else (2048, 512)
+        dev = torch.empty(0, device=self.device).device
+        self.binding = self.kernel.front.qualify(dev)
+        if self.binding is None:
+            raise RuntimeError("Missing GB10 binding")
+        w = self.kernel.trellis.Expert((256, m, k), 3, 128, dev, cyclic=True)
+        for codes in (w.low, w.high):
+            codes.random_(-32768, 32768)
+        w.column.uniform_(0.25, 1.75)
+        w.scale.uniform_(-0.25, 0.25)
+        w.scale.view(torch.int16)[:, 0, :4] = torch.tensor(
+            [0, -32768, 1, -32767], device=dev, dtype=torch.int16
+        )
+        p = self.kernel.microscale.Expert((256, m, k), dev)
+        p.low.random_(-(1 << 31), 1 << 31)
+        bits = [3, 4] * 128
+        choose = (torch.arange(256, device=dev) % 2 == 0).view(256, 1, 1)
+        raw = torch.where(choose, w.reference(), p.reference())
+        self.ops.w3.transform(w)
+        self.bank = self.ops.select(w, p.low, bits)
+        exponent = importlib.import_module(self.kernel.__name__ + ".exponent")
+        self.lossless = exponent.Exponents(raw, self.binding)
+        _check_projection(self.lossless.restore(), raw)
+        if width:
+            self.labels = torch.tensor(
+                [[(row // sharing) * 8 + i for i in range(8)] for row in range(width)],
+                device=dev,
+                dtype=torch.long,
+            )
+            self.jobs = self._schedule()
+            hits = ["mixed_" + ("tiles_" if width > 16 else "") + part]
+            rows = width if up else width * 8
+        else:
+            counts = torch.tensor([1, 1, 8, 8, 17, 17, 81, 81], device=dev)
+            self.labels = torch.arange(8, device=dev).repeat_interleave(counts)
+            _, self.plan = self.kernel.kernels.schedule(self.labels)
+            hits = [
+                "mixed_" + size + "_" + part for size in ("one", "short", "mid", "long")
+            ]
+            rows = self.labels.numel()
+        self.params = {
+            "part": part,
+            "requests": width,
+            "sharing": sharing,
+            "experts": 256,
+            "w3": 128,
+            "slots": self.labels.numel(),
+        }
+        self.x = torch.randn((rows, k), device=dev, dtype=torch.bfloat16)
+        self.x[:, 3::47] = -0.0
+        if width:
+            inputs = self.x.repeat_interleave(8, 0) if up else self.x
+            expected = torch.cat(
+                [
+                    torch.bmm(raw.index_select(0, ids), xs.unsqueeze(-1)).squeeze(-1)
+                    for ids, xs in zip(self.labels, inputs.split(8), strict=True)
+                ]
+            )
+        else:
+            expected = F.grouped_mm(self.x, raw.transpose(1, 2), offs=self.plan[0])
+        with self.kernel.front.observe() as calls:
+            self.benchmark_up_direct()
+        if calls != hits:
+            raise RuntimeError("Unexpected mixed projection launch")
+        _check_projection(self.out, expected)
+        _check_projection(self.verify_up_direct(), expected)
+
+    def _schedule(self):
+        width = self.labels.size(0)
+        if width == 1:
+            return None
+        return self.kernel.front._gather(
+            self.binding, self.labels, tile=8 if width <= 16 else 32
+        )
+
+    @torch.inference_mode()
+    def _project(self, bank):
+        context = self.ops.checks._CAPTURING
+        token = context.set(True)
+        try:
+            if self.plan is not None:
+                return bank.grouped(self.x, self.plan)
+            return bank.project(self.x, self.labels, mapped=self.jobs)
+        finally:
+            context.reset(token)
+
+    def benchmark_up_direct(self):
+        self.out = self._project(self.bank)
+
+    def verify_up_direct(self):
+        return self._project(self.lossless)
+
+    def setup_up_direct(self):
+        self._setup("up", 1, 1)
+
+    def setup_up_eight(self):
+        self._setup("up", 8, 1)
+
+    def setup_up_unique(self):
+        self._setup("up", 32, 1)
+
+    def setup_up_shared(self):
+        self._setup("up", 32, 4)
+
+    def setup_up_wide(self):
+        self._setup("up", 128, 8)
+
+    def setup_up_grouped(self):
+        self._setup("up", 0, 0)
+
+    def setup_down_direct(self):
+        self._setup("down", 1, 1)
+
+    def setup_down_eight(self):
+        self._setup("down", 8, 1)
+
+    def setup_down_unique(self):
+        self._setup("down", 32, 1)
+
+    def setup_down_shared(self):
+        self._setup("down", 32, 4)
+
+    def setup_down_wide(self):
+        self._setup("down", 128, 8)
+
+    def setup_down_grouped(self):
+        self._setup("down", 0, 0)
+
+    benchmark_up_eight = benchmark_up_direct
+    benchmark_up_unique = benchmark_up_direct
+    benchmark_up_shared = benchmark_up_direct
+    benchmark_up_wide = benchmark_up_direct
+    benchmark_up_grouped = benchmark_up_direct
+    benchmark_down_direct = benchmark_up_direct
+    benchmark_down_eight = benchmark_up_direct
+    benchmark_down_unique = benchmark_up_direct
+    benchmark_down_shared = benchmark_up_direct
+    benchmark_down_wide = benchmark_up_direct
+    benchmark_down_grouped = benchmark_up_direct
+
+    verify_up_eight = verify_up_direct
+    verify_up_unique = verify_up_direct
+    verify_up_shared = verify_up_direct
+    verify_up_wide = verify_up_direct
+    verify_up_grouped = verify_up_direct
+    verify_down_direct = verify_up_direct
+    verify_down_eight = verify_up_direct
+    verify_down_unique = verify_up_direct
+    verify_down_shared = verify_up_direct
+    verify_down_wide = verify_up_direct
+    verify_down_grouped = verify_up_direct
