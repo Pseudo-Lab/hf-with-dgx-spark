@@ -987,7 +987,7 @@ def main():
     parser.add_argument(
         "--mapped-pack",
         action="store_true",
-        help="Pack BF16 experts directly from immutable files on GB10 (implies --rust-pack)",
+        help="Stage and verify BF16 expert packing on GB10 (implies --rust-pack)",
     )
     parser.add_argument(
         "--expert-pages",

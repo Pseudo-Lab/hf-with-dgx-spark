@@ -4,6 +4,8 @@
 
 **원본 출력이 중요하면 기본값을 사용하세요.** [실행기](generate.py)는 Qwen4-35B-A3B의 40개 텍스트 디코더 층에서 원래 BF16 비트를 복원하는 `lossless-plus`를 선택합니다. 저비트 실험은 프로필이나 변환 파일을 직접 지정해야 실행됩니다. 양자화된 모델은 같은 가중치를 BF16으로 따로 복원해 검증합니다. 원본과 답이 달라질 수 있습니다.
 
+**이전 버전의 `--mapped-pack`을 사용하지 마세요.** [전문가 행렬을 검사한 결과](../../reports/qwen4-gb10/mapped-pack.md) 일부 실행에서 생성 ID가 같아도 로짓과 캐시가 달랐습니다. 해당 경로로 만든 가중치를 재사용하지 말고 원본을 다시 로드하세요. 일반 실행은 이 옵션을 생략하면 됩니다.
+
 ## 첫 실행
 
 테스트 환경은 Linux aarch64의 NVIDIA GB10 한 대, 드라이버 580.196.07, Python 3.12.14, PyTorch 2.14.1+cu130, Triton 3.8.0, cuBLAS 13.1.1.3, Transformers 5.27.1입니다. 기본 SDPA 및 자동 전문가 디스패치를 사용합니다. FLA와 causal-conv1d 확장은 설치하지 않습니다. 다른 연산 순서가 사용될 수 있는 환경에서는 전용 경로가 실행을 거부할 수 있습니다.
@@ -396,13 +398,13 @@ python generate.py "$CKPT" --rust-32k --mapped-grams --reuse-prefix \
 
 ## 전문가 압축을 파일에서 직접 시작하기
 
-`--mapped-pack`은 BF16 전문가 행렬 80개를 읽을 때 파일 뷰를 CUDA Rust에 넘깁니다. `--rust-pack`을 함께 활성화합니다. n-gram 표를 파일에 남기는 `--mapped-grams`는 별개 옵션입니다. 두 경로 모두 검증된 GB10, 같은 Linux와 safetensors 0.8.0 환경, 쓰는 동안 변경되지 않는 체크포인트가 필요합니다.
+`--mapped-pack`을 쓰면 CPU가 80개 BF16 전문가 행렬을 64MiB씩 복사합니다. CUDA Rust는 GPU 입력 버퍼에서 압축한 다음 32,212,254,720개 원소의 원시 비트를 같은 버퍼와 대조합니다. 한 번이라도 다르면 모델 로딩을 중단합니다. `--rust-pack`을 함께 활성화합니다. n-gram 표를 파일에 남기는 `--mapped-grams`는 별개 옵션입니다. 두 경로 모두 검증된 GB10, 같은 Linux와 safetensors 0.8.0 환경, 쓰는 동안 변경되지 않는 체크포인트가 필요합니다.
 
 ```bash
 python generate.py "$CKPT" --rust-32k --mapped-grams --mapped-pack --max-new-tokens 16 --jsonl "프리필을 설명해 줘."
 ```
 
-[전체 모델 시작 시간 비교](../../reports/qwen4-gb10/mapped-pack.md)에서는 첫 토큰이 늦어졌습니다. 일반 실행은 이 옵션을 생략하는 편이 좋습니다. 직접 읽는 동안 CPU 임시 사본은 줄지만 압축한 가중치는 계속 GPU에 둡니다.
+`--expert-pages read`는 복사 전에 CPU가 페이지마다 한 바이트를 읽습니다. `--expert-pages populate-read`는 읽기 전에 `MADV_POPULATE_READ`를 추가합니다. 이를 생략하면 페이지 준비 힌트만 씁니다. 세 방식 모두 실제 복사와 대조를 수행합니다. GPU에 올리기 전 파일이 변경되지 않았는지는 별도로 확인하세요. [측정과 점검 방법](../../reports/qwen4-gb10/mapped-pack.md)을 참고하세요.
 
 ### GB10에서 프로세스 메모리 상한 적용하기
 
