@@ -592,8 +592,8 @@ class Batch:
             raise ValueError("Use 32-row vocabulary groups without screening")
         if rust_vocab32:
             bits = runner.model.lm_head.packed.bits
-            if bits not in (4, 12) or (bits == 4 and width != 32):
-                raise ValueError("Use 32 W4 slots or 32, 64, 96 or 128 lossless slots")
+            if bits not in (4, 12):
+                raise ValueError("Use 32, 64, 96 or 128 W4 or lossless slots")
         self.rust_vocab32 = rust_vocab32
         self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile

@@ -23,12 +23,25 @@ SOURCES = prior.SOURCES | {
 }
 N = 128
 TOTAL = 65536
+TILED = OUT.parent / "tile128"
 PANELS = {**queue.PANELS, "compact_jobs": True}
 
 
 def options(p):
     prior.options(p)
     p.add_argument("--queue32", type=Path, default=prior.OUT)
+
+
+def vector_profiles():
+    return {
+        key: {
+            "panels": "both",
+            "state": "p8w16",
+            "vector_tiles": key == ab.TUNED,
+            "rust_vocab32": True,
+        }
+        for key in (ab.BASE, ab.TUNED)
+    }
 
 
 def inputs(a):
@@ -43,18 +56,27 @@ def inputs(a):
         len(rows) == N and all(r["tokens"] == wide.LIMIT for r in rows),
         "Expected two complete 64-request waves",
     )
+    if getattr(a, "vector_tiles", False):
+        profiles = vector_profiles()
     return refs, original, control, profiles, rows
 
 
 def calls(profile):
     experts, paired = prior.kernels(profile)
     jobs = grid.graph_calls(N, "compact", wide.PROFILE, mixer=True)
-    if experts["up"] == "p8":
+    if profile.get("vector_tiles", False):
+        jobs = [n.replace("w3_tiles_", "w3_vector_tiles_") for n in jobs]
+    elif experts["up"] == "p8":
         jobs = [n.replace("w3_tiles_", "w3_planar_tiles_") for n in jobs]
     return prior.state.panels.names(jobs, paired)
 
 
 def expert_grid(profile):
+    if profile.get("vector_tiles", False):
+        return [
+            ["w3_vector_tiles_up", 16, 280, 128],
+            ["w3_vector_tiles_down", 32, 280, 128],
+        ] * 40
     return [
         [name, x, 280, threads]
         for name, x, _, threads in prior.tile.launches(prior.kernels(profile)[0])
@@ -64,12 +86,25 @@ def expert_grid(profile):
 def matrix(profile):
     if profile["state"] is None:
         return {}, 0
+    if profile["state"] == "p8w16":
+        return {"batch_delta16_l8": 480}, 4 + N * 30 * 7 * 32 * 260 * 4
     _, warps = prior.state.sweep.PARAMS[profile["state"]]
     return {f"batch_delta{warps}": 480}, 4 + N * 30 * 3 * 32 * 260 * 4
 
 
 def arm(v, profile):
     counts, total = matrix(profile)
+    if profile.get("rust_vocab32"):
+        gather = (
+            ["gather_tile_vectors", 1024, 1, 32, 4]
+            if profile["vector_tiles"]
+            else ["gather_tiles", 1024, 1, 32, 2]
+        )
+        ev.check(
+            v["gather_grid"] == [gather] * 40
+            and v["vocab_grid"] == [["vocab4_d32", 320, 97, 32, 6]] * 4,
+            "Wrong route or vocabulary groups",
+        )
     ev.check(
         v["calls"] == calls(profile)
         and v["expert_grid"] == expert_grid(profile)
@@ -141,10 +176,13 @@ def audit(d, source, git):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     options(p)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument("--vector-tiles", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = TILED if a.vector_tiles else OUT
     result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
     path = a.folder / "summary.json"
     if a.write:
