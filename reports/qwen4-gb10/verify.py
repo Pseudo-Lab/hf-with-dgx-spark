@@ -377,6 +377,8 @@ CHECKS = (
     (LOWBIT, "expert_gap.py", None),
     (LOWBIT, "test_expert_gap.py", None),
     (LOWBIT, "public_boundaries.py", None),
+    (LOWBIT, "expert_cost_check.py", "--git"),
+    (LOWBIT, "expert_steps.py", None),
 )
 
 

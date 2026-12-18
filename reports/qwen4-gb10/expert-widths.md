@@ -220,3 +220,39 @@ HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-lowbit/build --iteration
 python3 -BES docs/test_hf_mixed.py
 python3 -BES docs/check_hf_mixed.py --git
 ```
+
+## 검증 한 번에서 시간이 많이 드는 연산
+
+[실측 코드](../../kernels/gb10-qwen4-lowbit/expert_cost.py) · [호출 횟수와 이력 검증](../../kernels/gb10-qwen4-lowbit/expert_cost_check.py) · [82개 집계](gb10-01/expert-cost/summary.csv) · [그림 재생성](../../kernels/gb10-qwen4-lowbit/expert_steps.py) · [정수 나노초 합계](gb10-01/expert-cost/steps.json)
+
+**혼합 전문가의 게이트·상향 투영과 어텐션 입출력에 개선 여지가 크다.** 검증 한 번에 걸린 CUDA 커널 시간의 합은 세 모델에서 22.30~23.06ms였다. 게이트·상향 투영이 16.63~19.10%, 어텐션 입출력이 24.69~24.86%다. 하향 투영까지 포함하면 둘이 전체의 49.42~51.67%를 차지한다.
+
+![두 요청의 커널 시간 합계는 Channel4 1.99초, expert4 2.17초, expert35 2.36초다. 검증 한 번당 시간은 22~23ms로 비슷했다.](gb10-01/expert-cost/steps.svg)
+
+| 설정 | 검증 횟수 | 게이트·상향 | 하향 | 어텐션 입출력 | 잔차 혼합 | 출력층 | 기타 | 합계 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Channel4](gb10-01/expert-cost/channel4.json) | 89 | 3.717 | 1.771 | 5.555 | 1.817 | 1.464 | 8.023 | 22.347 |
+| [expert4](gb10-01/expert-cost/expert4.json) | 94 | 4.404 | 1.818 | 5.693 | 1.739 | 1.536 | 7.868 | 23.058 |
+| [expert35](gb10-01/expert-cost/expert35.json) | 106 | 4.216 | 1.754 | 5.517 | 1.794 | 1.451 | 7.568 | 22.301 |
+
+시간 단위는 검증당 ms다. 예컨대 `expert4`의 게이트·상향 투영만 두 배로 빨라지고 다른 비용이 그대로인 경우, 합산 시간은 회당 23.058ms에서 약 20.856ms로 줄어든다. 이 단순 계산에서 처리율 향상은 10.56%다. 실제 요청의 처리율은 대기 시간, 제안 채택 수와 커널 간 상호작용에도 달려 있다.
+
+### 측정한 범위와 한계
+
+- 40개 층에서 입력 49토큰과 847토큰을 각각 128토큰까지 이어 썼다. 초안은 CUDA Rust MTP7에 후보 72,480행을 사용했다. 예열 시 각자의 기준 로짓·점수·출력 ID와 캐시 7종을 대조했다. 예열 후 첫 토큰까지와 이후 127개 생성을 별도로 기록하고, 두 실행의 ID와 초안 이력이 같아야 집계했다.
+- 디코딩에서 검증 회차마다 상향과 하향에 각각 40개 투영이 있어야 한다. `expert4`에서는 혼합 40개와 혼합 37개·P4 3개를, `expert35`에서는 혼합 31개·W3 9개와 혼합 40개를 각각 확인했다. 어텐션 쪽도 `delta_ab`가 회당 30번인지 검사했다. 그림의 어텐션 입출력은 QKV·Z와 나머지 입출력 투영의 심볼별 합이다. 어텐션 내부 계산과 초안 일부는 기타에 들어간다.
+- 입력 두 개의 CUDA 커널 지속 시간을 합해 검증 횟수의 합으로 나눴다. 프로파일러를 사용했고, 커널 외부의 복사나 호스트 대기, 겹쳐 실행한 시간은 별도 보정하지 않았다. 생성 내용에 따라 검증 횟수와 폭이 달라진다. 이 두 입력으로는 [24개 공개 요청의 순위](#한-번에-한-요청을-처리한-결과)나 서로 다른 실행기의 성능 격차를 특정 커널의 효과로 단정할 수 없다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES expert_cost_check.py --git
+python3 -BES expert_steps.py
+
+# 재측정 시 $PACKAGES는 c403443에서 네 패키지를 빌드한 kernels 디렉터리다.
+# $PRIVATE는 Channel4 및 expert-cache의 개인 가중치, $INPUTS는 기준 기록이다.
+for p in channel4 expert4 expert35; do
+  python -Bu expert_cost.py "$CKPT" "$PRIVATE" "$INPUTS" "$PACKAGES" "$FRESH" "$p" || exit 1
+done
+python3 -BES expert_cost_check.py "$FRESH" --inputs "$INPUTS" --git --write
+python3 -BES expert_steps.py "$FRESH" --write
+```
