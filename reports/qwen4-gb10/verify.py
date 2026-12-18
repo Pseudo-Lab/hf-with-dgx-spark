@@ -393,6 +393,8 @@ CHECKS = (
     (LOWBIT, "dual_attention_check.py", "--git"),
     (LOWBIT, "survivor_check.py", "--git"),
     (LOWBIT, "test_survivor_check.py", None),
+    (LOWBIT, "strata_check.py", None),
+    (LOWBIT, "test_strata_check.py", None),
 )
 
 
