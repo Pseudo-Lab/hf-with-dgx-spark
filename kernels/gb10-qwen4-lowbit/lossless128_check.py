@@ -23,6 +23,53 @@ ARMS = {
 }
 
 
+# ABCCBA isolates the warp count from the arithmetic and the reduction.
+WIDE = ("old8", "old2", "exchange2")
+ARMS["exchange"] = tuple((name, 8) for name in WIDE)
+CHANGES = SOURCES | {"predicated_check.py"}
+PREVIOUS = "86644da098ceed35127c8e1b4ec11e65704f6f3a"
+BEFORE = "9529b78fc019e54af1c8a5c296a3af10ea1113aefe6e358fe4af288c32013ced"
+AFTER = "2fde6bda56c39a877068b8635822dd6194fc929f2393edffbf722dc492a7da56"
+FIXTURE = {
+    "raw": "a29b3d574cd7253a4c0dee370b69f27ce6cfbed69bc537c6680423ed0e4d54e3",
+    "reference": "e619c0f06b64c7041d44705b9ccadfd1a6b6c7199caa6976e3b703752268190c",
+    "input": "6232cc70ee2cb5e2e4858fb6485444d959e6d2757e3a82883e44ddff3f75b2b6",
+}
+
+
+def micro(data):
+    from statistics import median
+
+    ev.check(
+        data["fixture"] == FIXTURE and data["elements"] == 64 * ev.V,
+        "Different input or full matrix",
+    )
+    groups = {k: [] for k in WIDE}
+    for tag in WIDE:
+        ev.check(
+            data["outputs"][tag] == FIXTURE["reference"]
+            and data["grids"][tag] == grid(tag)[:2],
+            "Wrong full vocabulary score or occupancy",
+        )
+    for (tag, t), key in zip(data["events"], (WIDE + WIDE[::-1]) * 6, strict=True):
+        ev.check(tag == key and type(t) is int and t > 0, "Changed comparison order")
+        groups[key].append(t)
+    return {k: median(series) / 1e6 for k, series in groups.items()}
+
+
+def validate_exchange(data, git):
+    import predicated_check as source
+
+    ev.check(
+        data["ptx"] == [BEFORE, AFTER] and data["previous"] == PREVIOUS,
+        "Different lossless PTX comparison",
+    )
+    if git:
+        source.ptx(PREVIOUS, BEFORE)
+        source.ptx(data["build"][ev.HERE.name]["kernel"]["commit"], AFTER)
+    return micro(data["projection"])
+
+
 def order(mode):
     a = ARMS[mode]
     return a + a[::-1]
@@ -61,15 +108,26 @@ def settings(mode):
     }
 
 
-def grid(head):
+def grid(head, *, current=False):
+    if head in ("old2", "exchange2") or (head == "d32" and current):
+        return [["vocab12_d32", 320, 97, 64]] * 4
     if head == "shortlist":
         return []
-    if head == "d32":
+    if head in ("d32", "old8"):
         return [["vocab12_d32", 80, 97, 256]] * 4
     return [["project12_k2048_d16", 62080, 1, 64]] * 8
 
 
 def audit_graph(row, head, period):
+    modern = "vocab_ptx" in row
+    if head in WIDE:
+        expected = BEFORE if head.startswith("old") else AFTER
+        ev.check(row.get("vocab_ptx") == [expected] * 4, "Incorrect projection module")
+    elif modern:
+        ev.check(
+            row["vocab_ptx"] == [AFTER] * len(grid(head, current=True)),
+            "Unexpected current module",
+        )
     delta = (
         {}
         if not period
@@ -79,7 +137,7 @@ def audit_graph(row, head, period):
     ev.check(
         row["head"] == head
         and row["period"] == period
-        and row["vocab_grid"] == grid(head)
+        and row["vocab_grid"] == grid(head, current=modern)
         and row["delta_grid"] == delta
         and row["pending"] == extra
         and row["experts"] == ["capture_tiled_up", "capture_tiled_down"] * 40
@@ -151,7 +209,13 @@ def summarize(mode, rows):
 
 def audit(data, mode, inputs, git):
     target, answers, refs, fixed = inputs
-    retrieval_check.provenance(data, target, SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(
+        data,
+        target,
+        CHANGES if mode == "exchange" else SOURCES,
+        git,
+        builds=search_check.BUILDS,
+    )
     ev.check(
         data["profile"] == target["profile"] == "lossless-plus"
         and data["references"] == refs
@@ -169,20 +233,28 @@ def audit(data, mode, inputs, git):
         zip(data["runs"], order(mode), strict=True)
     ):
         trial(row, head, period, i, fixed)
-    return summarize(mode, data["runs"])
+    scores = summarize(mode, data["runs"])
+    if mode == "exchange":
+        scores["projection_ms"] = validate_exchange(data, git)
+    return scores
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     options(p)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument("--exchange", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    data = {k: ev.read(a.folder / (k + ".json")) for k in ARMS}
+    if a.folder is None:
+        a.folder = (OUT.parent / "lossless-exchange") if a.exchange else OUT
+    labels = ("exchange",) if a.exchange else ("full", "screen")
+    data = {k: ev.read(a.folder / (k + ".json")) for k in labels}
     refs = inputs(a)
     scores = {k: audit(d, k, refs, a.git) for k, d in data.items()}
-    ev.check(data["screen"]["build"] == data["full"]["build"], "Mixed builds")
+    if not a.exchange:
+        ev.check(data["screen"]["build"] == data["full"]["build"], "Mixed builds")
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(scores, indent=2, allow_nan=False) + "\n")

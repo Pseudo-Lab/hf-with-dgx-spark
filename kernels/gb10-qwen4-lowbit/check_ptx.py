@@ -923,12 +923,14 @@ def screen_ptx(text):
     lossless = re.search(r"(?ms)^\.visible \.entry vocab12_d32\(.*?^}", text)
     check(lossless is not None, "Missing lossless 32-row vocabulary projection")
     body = lossless.group(0)
+    exchange_ptx(body, [8] * 32 + [4] * 16 + [2] * 8 + [1] * 4, "vocab12_d32")
     check(
         body.count("prmt.b32") == 8
         and body.count("ld.global.v8.b32") == 16
-        and body.count("fma.rn.f32x2") == 256
-        and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 256
-        and body.count("cvt.rn.bf16.f32") == body.count("@write st.global.b16") == 64
+        and body.count("fma.rn.f32.bf16") == 512
+        and "fma.rn.f32x2" not in body
+        and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 60
+        and body.count("cvt.rn.bf16.f32") == body.count("st.global.b16") == 4
         and "bra" not in body.split("shfl.sync", 1)[-1]
         and all(op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")),
         "Incorrect BF16 restoration or reduction in vocab12_d32",

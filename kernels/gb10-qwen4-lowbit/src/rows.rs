@@ -636,16 +636,15 @@ pub unsafe extern "ptx-kernel" fn vocab12_d32(
                     let z = super::int8_panel::wide(x, (g as u32 * 2048 + pos) * 8);
                     each!(8, j, {
                         let b = g * 8 + j;
-                        let left = f32::from_bits(z[j] << 16);
-                        let right = f32::from_bits(z[j] & 0xffff0000);
                         each2!(2, c, {
                             let pair = data[c][i / 2];
-                            let w = f32::from_bits(if i % 2 == 0 {
-                                pair << 16
+                            let w = if i % 2 == 0 {
+                                pair as u16
                             } else {
-                                pair & 0xffff0000
-                            });
-                            let (u, v) = mac2(left, right, w, sum[c][b][0], sum[c][b][1]);
+                                (pair >> 16) as u16
+                            };
+                            let (u, v) =
+                                super::paired_panel::mixed2(z[j], w, sum[c][b][0], sum[c][b][1]);
                             sum[c][b] = [u, v];
                         });
                     });
@@ -653,20 +652,23 @@ pub unsafe extern "ptx-kernel" fn vocab12_d32(
             });
         });
     }
+    // Each lane retains one position for each parity and channel. No
+    // branch or lane can skip a stage of the 8,4,2,1 reduction.
     each2!(2, c, {
-        each2!(2, g, {
-            each!(8, i, {
-                let k = g * 8 + i;
-                each2!(2, h, {
-                    let value = finish(sum[c][k][h]);
-                    // Predicate the store itself. A divergent Rust branch
-                    // could duplicate the following full-mask shuffles.
-                    let pos = ((k * 2 + h) as u32) * (m * _grid_dim_y()) + row + 2 * c as u32;
-                    asm!("{{ .reg .pred write; setp.eq.u32 write,{lane},0;",
-                         "@write st.global.b16 [{p}],{value}; }}",
-                         lane=in(reg32)lane,p=in(reg64)dst.add(pos as usize),value=in(reg16)value,options(nostack));
-                });
+        each2!(2, h, {
+            let mut partial = [0f32; 8];
+            each!(8, j, {
+                partial[j] = exchange::<8>(sum[c][j][h], sum[c][j + 8][h], lane);
             });
+            each4!(4, j, {
+                partial[j] = exchange::<4>(partial[j], partial[j + 4], lane);
+            });
+            each2!(2, j, {
+                partial[j] = exchange::<2>(partial[j], partial[j + 2], lane);
+            });
+            let value = bf(exchange::<1>(partial[0], partial[1], lane));
+            let pos = (lane * 2 + h as u32) * (m * _grid_dim_y()) + row + c as u32 * 2;
+            *dst.add(pos as usize) = value;
         });
     });
 }

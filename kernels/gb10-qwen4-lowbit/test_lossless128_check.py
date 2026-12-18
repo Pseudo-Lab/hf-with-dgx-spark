@@ -65,8 +65,66 @@ class Audit(unittest.TestCase):
         with self.assertRaises(ValueError):
             v.trial(dict(self.row, step=4), "d32", 8, 4, self.fixed)
 
+    def test_binding(self):
+        for head in v.WIDE:
+            sha = v.AFTER if head == "exchange2" else v.BEFORE
+            row = {
+                **self.row,
+                "head": head,
+                "vocab_grid": v.grid(head),
+                "vocab_ptx": [sha] * 4,
+            }
+            v.audit_graph(row, head, 8)
+            with self.assertRaises(ValueError):
+                v.audit_graph({**row, "vocab_ptx": [sha] * 3}, head, 8)
+            with self.assertRaises(ValueError):
+                other = "old8" if head != "old8" else "old2"
+                v.audit_graph({**row, "vocab_grid": v.grid(other)}, head, 8)
+        v.audit_graph(
+            {
+                **self.row,
+                "vocab_ptx": [v.AFTER] * 4,
+                "vocab_grid": v.grid("d32", current=True),
+            },
+            "d32",
+            8,
+        )
+
+    def test_projection(self):
+        d = {
+            "fixture": v.FIXTURE,
+            "elements": 64 * v.ev.V,
+            "outputs": dict.fromkeys(v.WIDE, v.FIXTURE["reference"]),
+            "grids": {name: v.grid(name)[:2] for name in v.WIDE},
+            "events": [[k, 3000] for k in (v.WIDE + v.WIDE[::-1]) * 6],
+        }
+        self.assertEqual(v.micro(d)["old2"], 0.003)
+        with self.assertRaises(ValueError):
+            v.micro({**d, "events": d["events"][:-1]})
+        d["outputs"]["old2"] = "a" * 64
+        with self.assertRaises(ValueError):
+            v.micro(d)
+
+    def test_ptx(self):
+        from pathlib import Path
+
+        import check_ptx
+
+        text = (
+            Path(v.__file__).parent / "torch-ext/gb10_qwen4_lowbit/device.ptx"
+        ).read_text()
+        check_ptx.screen_ptx(text)
+        marker = ".visible .entry vocab12_d32("
+        header, body = text.split(marker, 1)
+        for a, b in (
+            ("recv,send,8,31", "recv,send,16,31"),
+            ("fma.rn.f32.bf16", "fma.rn.ftz.f32.bf16"),
+        ):
+            with self.assertRaises(ValueError):
+                check_ptx.screen_ptx(header + marker + body.replace(a, b, 1))
+
     def test_ratios(self):
-        for mode in ("screen", "full"):
+        for mode in ("screen", "full", "exchange"):
             seq = v.order(mode)
             self.assertEqual(seq, seq[::-1])
             rows = [
