@@ -126,7 +126,6 @@ def stage(sources, cache):
 
 def execute(staged, model):
     import torch
-
     from kernels import get_kernel
 
     require(torch.cuda.get_device_name() == "NVIDIA GB10", "Expected GB10")
@@ -153,6 +152,7 @@ def execute(staged, model):
             "Card example changed",
         )
         print(f"{len(ids)} IDs and {scores.numel()} raw FP32 logits match")
+    return loaded
 
 
 def offline(tmp, cache):
