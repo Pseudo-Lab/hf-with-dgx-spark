@@ -531,6 +531,66 @@ def _packed_request(args):
     )
 
 
+W3_QUEUE32 = ("base", "planar", "paired", "both")
+STATE_POLICIES = {
+    f"p{period}w{warps}": (period, warps)
+    for period in (1, 2, 3, 4)
+    for warps in (4, 8, 16)
+}
+
+
+def queue_preset(args):
+    """Keep both the numerical format and the graph variant explicit."""
+    name = args.w3_queue32
+    if name is None:
+        if args.batch_state is not None:
+            raise ValueError("Use --batch-state only with --w3-queue32")
+        args.batch_size = 1 if args.batch_size is None else args.batch_size
+        args.prefill_group = 1 if args.prefill_group is None else args.prefill_group
+        return
+    if (
+        name not in W3_QUEUE32
+        or (args.batch_state is not None and args.batch_state not in STATE_POLICIES)
+        or not (args.profile == "ring-mid" or args.cached)
+        or args.engine == "classic"
+        or args.batch_size not in (None, 32)
+        or args.capacity not in (None, 2048)
+        or args.prefill_group not in (None, 8)
+        or args.expert_tile not in (None, 32)
+        or args.attn_tile not in (None, 32)
+        or args.mtp
+        or args.dflash
+        or args.dflux
+        or args.screen_head
+        or args.screen_bits is not None
+        or args.native_head
+        or args.rust_screen
+        or args.compact_jobs
+        or args.compact_tail
+        or args.prefill_ahead
+        or args.rust_attn_proj
+    ):
+        raise ValueError(
+            "Use --w3-queue32 with --profile ring-mid or its cache, "
+            "32 slots, prefill group 8, capacity 2048, no draft, screen, tail, lookahead or conflicting tiles"
+        )
+    args.batch_size = args.expert_tile = args.attn_tile = 32
+    args.capacity = 2048
+    args.prefill_group = 8
+    args.refill = args.skip_idle_experts = args.rust_mixer = True
+    args.rust_w3 = args.rust_gate_kv = args.rust_delta = args.retain_prefill = True
+
+
+def prepare_queue32(runner, name, state):
+    if name not in W3_QUEUE32 or (state is not None and state not in STATE_POLICIES):
+        raise ValueError("Unknown W3 queue setting")
+    return runner.w3_queue32(
+        planar=name in ("planar", "both"),
+        paired=name in ("paired", "both"),
+        state=STATE_POLICIES.get(state),
+    )
+
+
 def grouped_conditions(args):
     if getattr(args, "rust_screen", False) and (
         getattr(args, "screen_bits", None) != 4
@@ -756,6 +816,8 @@ def queue_records(width, sources, outputs, events, steps, start, end):
 
 def _groups(runner, inputs, args):
     def prepare(width):
+        if getattr(args, "w3_queue32", None) is not None:
+            return prepare_queue32(runner, args.w3_queue32, args.batch_state)
         options = {}
         if width > 16:
             if getattr(args, "skip_idle_experts", False):
@@ -892,6 +954,9 @@ def concurrent(runner, tok, inputs, args):
                 row["rust_attn_proj"] = True
             if getattr(args, "rust_paired_experts", False):
                 row["rust_paired_experts"] = True
+            if getattr(args, "w3_queue32", None) is not None:
+                row["w3_queue32"] = args.w3_queue32
+                row["batch_state"] = args.batch_state or "triton"
             for flag in ("rust_vector_experts", "rust_vector_attn"):
                 if getattr(args, flag, False):
                     row[flag] = True
@@ -975,7 +1040,6 @@ def main():
         "--prefill-group",
         type=int,
         choices=range(1, 17),
-        default=1,
         metavar="1..16",
         help="Share routed expert reads across adjacent prompt prefills. Use lossless Rust, cyclic Rust or microscaled experts in a 2048-position batch.",
     )
@@ -1028,7 +1092,6 @@ def main():
         type=int,
         choices=range(1, 129),
         metavar="1..128",
-        default=1,
         help="Group prompts without a draft. Above 16, use lossless, cyclic W2/W3 or microscale Rust experts with capacity 2048. Above 64, omit --skip-idle-experts and --compact-tail.",
     )
     parser.add_argument(
@@ -1453,7 +1516,22 @@ def main():
         action="store_true",
         help="Use tuned W3/P4 gates and down projections for single-stream per-expert models",
     )
+    parser.add_argument(
+        "--w3-queue32",
+        choices=W3_QUEUE32,
+        help="Explicit ring-mid FIFO with 32 slots, eight prompts per prefill, "
+        "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
+    )
+    parser.add_argument(
+        "--batch-state",
+        choices=tuple(STATE_POLICIES),
+        help="Optional DeltaNet state writes for --w3-queue32. p2w8 means period two and eight warps.",
+    )
     args = parser.parse_intermixed_args()
+    try:
+        queue_preset(args)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.dflux is not None:
         if (
             args.dflash_bits is not None

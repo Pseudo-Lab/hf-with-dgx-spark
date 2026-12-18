@@ -20,7 +20,7 @@ import tile_roll_check as check
 import w3_routes_run as original
 
 
-def make(api, runner, policy, paired=None):
+def make(api, runner, policy, paired=None, *, factory=None):
     launch = api.front._launch
     dev = torch.device("cuda", torch.cuda.current_device())
     functions = import_module(api.__name__ + ".parity")._functions(dev)
@@ -46,13 +46,16 @@ def make(api, runner, policy, paired=None):
     with (
         patch.object(api.front, "_launch", log),
         patch.object(runner, "front", (context, handles, observe)),
-        api.front.paired_panel(bool(paired)),
-        api.front.w3_tile_shapes(*cfg),
         api.front.observe(graph_only=True) as names,
     ):
-        worker = runner.batch(32, skip_idle=True, **queue.PANELS).set_prefill_group(
-            queue.GROUP
-        )
+        if factory is None:
+            with api.front.paired_panel(bool(paired)), api.front.w3_tile_shapes(*cfg):
+                worker = runner.batch(
+                    32, skip_idle=True, **queue.PANELS
+                ).set_prefill_group(queue.GROUP)
+        else:
+            # Observe the caller's configuration without overriding it.
+            worker = factory()
     calls = original.captured(names, 32)
     planned = check.layout(policy)
     if paired is not None:

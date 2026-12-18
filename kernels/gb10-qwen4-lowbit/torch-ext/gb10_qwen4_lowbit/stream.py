@@ -816,6 +816,57 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
+    def w3_queue32(self, *, planar=False, paired=False, state=None):
+        """Capture a 32-slot W3 FIFO with eight-request grouped prefill.
+
+        All shape decisions happen before capture. Only the optional state
+        write period needs a live command word during graph replay. As in
+        batch(), ownership stays with the current decoder and CUDA stream.
+        """
+        from . import trellis
+        from .symmetric import Symmetric
+
+        if type(planar) is not bool or type(paired) is not bool:
+            raise ValueError("Expected two boolean kernel settings")
+        if state is not None and (
+            type(state) is not tuple
+            or len(state) != 2
+            or type(state[0]) is not int
+            or state[0] not in (1, 2, 3, 4)
+            or type(state[1]) is not int
+            or state[1] not in (4, 8, 16)
+        ):
+            raise ValueError("Expected a (period, warps) pair or None")
+        if (
+            self.head is not None
+            or self.predictor is not None
+            or len(self.text.layers) != 40
+            or any(
+                type(w) is not trellis.Expert or not getattr(w, "rust_w3", False)
+                for layer in self.text.layers
+                for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+            )
+            or type(self.text.layers[0].linear_attn.in_proj_qkv.packed) is not Symmetric
+        ):
+            raise ValueError(
+                "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
+            )
+        up, down = (("w3_planar", 8),) * 2 if planar else (("w3", 4), ("w3", 8))
+        with ExitStack() as stack:
+            stack.enter_context(front.w3_tile_shapes(up, down))
+            stack.enter_context(front.paired_panel(paired))
+            if state is not None:
+                stack.enter_context(
+                    self.attention.rust_batch_state(period=state[0], warps=state[1])
+                )
+            worker = self.batch(
+                32, skip_idle=True, expert_tile=32, attn_tile=32, rust_mixer=True
+            )
+        plan = worker._state_plan
+        if state != (None if plan is None else (plan.period, plan.warps)):
+            raise RuntimeError("Unexpected surrounding DeltaNet state policy")
+        return worker.set_prefill_group(8)
+
     def batch(
         self,
         width,
