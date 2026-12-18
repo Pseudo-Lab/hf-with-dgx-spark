@@ -41,16 +41,16 @@ def ptx(revision, expected):
     return data
 
 
-def identities(d, git):
+def identities(d, git, *, revision=PREVIOUS, before=BEFORE, after=AFTER, order=ORDER):
     ev.check(
-        d["predecessor"] == PREVIOUS
-        and d["ptx"] == dict(zip(ORDER, (BEFORE, AFTER), strict=True))
-        and all(d["arms"][k]["ptx"] == d["ptx"][k] for k in ORDER),
+        d["predecessor"] == revision
+        and d["ptx"] == dict(zip(order, (before, after), strict=True))
+        and all(d["arms"][k]["ptx"] == d["ptx"][k] for k in order),
         "Wrong kernel provenance",
     )
     if git:
-        ptx(PREVIOUS, BEFORE)
-        ptx(d["build"][ev.HERE.name]["kernel"]["commit"], AFTER)
+        ptx(revision, before)
+        ptx(d["build"][ev.HERE.name]["kernel"]["commit"], after)
 
 
 def summary(runs, *, order=ORDER):

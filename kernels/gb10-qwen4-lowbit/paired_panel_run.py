@@ -70,7 +70,8 @@ def measure(api, panel, rows, *, previous=None, mixed=False):
         if tag == "A" and previous is not None:
             source = [((previous, *args[1:]), out) for args, out in rows]
         with api.front.paired_panel(
-            previous is not None or mixed or tag == "B", mixed=mixed and tag == "B"
+            previous is not None or mixed or tag == "B",
+            mixed=mixed and (previous is not None or tag == "B"),
         ):
             graph, dst = capture(panel, source)
         for z in dst:
@@ -98,7 +99,8 @@ def measure(api, panel, rows, *, previous=None, mixed=False):
 def benchmark(
     api, runner, prompts, baseline, *, previous=None, mixed=False, probe=None
 ):
-    ev.check(not mixed or previous is None, "Specify only one comparison")
+    # A previous binding selects a PTX-only comparison. Keep both kernels
+    # on the specified operand type and the same launch grid in this case.
     panel = import_module(api.__name__ + ".int8_panel")
     targets = {k: [] for k in check.COUNTS}
     old = panel.project

@@ -4,7 +4,7 @@
 
 use super::int8_panel::{decode, wide};
 use super::ld;
-use super::rows::{each, each2, each4, finish, mac2, scale16};
+use super::rows::{each, each2, each4, finish, finish8, mac2, scale16};
 use core::arch::{asm, nvptx::*};
 
 // Use the BF16 operands directly. Both products have an independent
@@ -85,6 +85,29 @@ unsafe fn paired<const K: u32, const MIXED: bool>(
                 });
             });
         });
+    }
+    if MIXED {
+        each2!(2, c, {
+            each4!(4, g, {
+                let j = g * 4;
+                let mut values = [0.0f32; 8];
+                each4!(4, i, {
+                    values[2 * i] = sums[c][j + i][0];
+                    values[2 * i + 1] = sums[c][j + i][1];
+                });
+                let value = finish8(values, lane);
+                let pos = (8 * g as u32 + lane / 2) * m + row + 2 * c as u32;
+                // Every pair writes one value. Suppress only the store,
+                // never any of the shuffles shared by the whole warp.
+                asm!(
+                    "{{ .reg .pred write; setp.eq.u32 write,{odd},0;",
+                    "@write st.global.b16 [{p}],{value}; }}",
+                    odd=in(reg32)(lane&1),p=in(reg64)y.add(pos as usize),
+                    value=in(reg16)value,options(nostack)
+                );
+            });
+        });
+        return;
     }
     each2!(2, c, {
         each2!(2, g, {
