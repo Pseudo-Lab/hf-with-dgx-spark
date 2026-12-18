@@ -55,10 +55,13 @@ def settings(tag):
     }
 
 
-def arm(v, profile):
+def arm(v, profile, *, vector=False):
     policy, paired = preset.kernels(profile)
     period = int(profile["state"][1])
     delta = "batch_delta16" + ("_l8" if period == 8 else "")
+    if vector:
+        ev.check(period == 8, "Wrong vector period")
+        delta = "batch_delta16_v8"
     grid = (
         [[HEADS[1], 320, 97, 32]]
         if profile["rust_vocab32"]

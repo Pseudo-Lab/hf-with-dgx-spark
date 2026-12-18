@@ -93,9 +93,20 @@ def test_graph_update(gb10, kernel, same, warps, n):
         plan.bind(s.transpose(-1, -2))
 
 
-@pytest.mark.parametrize("period,n", [(5, 2), (8, 8), (9, 2), (16, 8)])
+@pytest.mark.parametrize(
+    "period,n,vector",
+    [
+        (5, 2, False),
+        (8, 8, False),
+        (9, 2, False),
+        (16, 8, False),
+        (8, 2, True),
+        (8, 5, True),
+        (8, 8, True),
+    ],
+)
 @torch.inference_mode()
-def test_extended_replay(gb10, kernel, same, period, n):
+def test_extended_replay(gb10, kernel, same, period, n, vector):
     dev = torch.device("cuda", torch.cuda.current_device())
 
     def bf(*shape):
@@ -110,7 +121,7 @@ def test_extended_replay(gb10, kernel, same, period, n):
     sigmoid = kernel.tables.lookup(dev)[1]
     stream = torch.cuda.Stream()
     limit = 8 if period <= 8 else 16
-    with kernel.rust_batch_state(period=period, warps=16) as ledger:
+    with kernel.rust_batch_state(period=period, warps=16, vector=vector) as ledger:
         plan = kernel.batch_delta.plan(dev)
         stripe = plan.bind(s)
         assert plan.limit == limit and plan.nbytes == 4 + (limit - 1) * n * 32 * 260 * 4
@@ -121,14 +132,24 @@ def test_extended_replay(gb10, kernel, same, period, n):
             with torch.cuda.graph(graph, stream=stream):
                 stripe.launch(x, ab, s, y, coeff, sigmoid)
         torch.cuda.current_stream().wait_stream(stream)
-        assert ledger == {f"batch_delta16_l{limit}": 1}
-    for tail in range(period):
+        name = "batch_delta16_v8" if vector else f"batch_delta16_l{limit}"
+        assert ledger == {name: 1}
+        if vector:
+            bad = s.new_empty(s.numel() + 1)[1:].view_as(s)
+            with pytest.raises(ValueError):
+                plan.bind(bad)
+    lengths = [*range(1, period)] if vector else []
+    lengths += list(range(period, period + period))
+    if vector:
+        lengths.extend([16, 17, 24])
+    for length in lengths:
+        tail = length % period
         s.normal_()
         s[0, 0].mul_(2.0**-119)
         s[-1, -1].fill_(-0.0)
         ref = s.clone()
         stripe.records.fill_(float("nan"))
-        for i in range(period + tail):
+        for i in range(length):
             x.normal_()
             x[-1].fill_(-0.0)
             ab.normal_()
@@ -146,11 +167,17 @@ def test_extended_replay(gb10, kernel, same, period, n):
             )
             plan.replay(graph)
             same(y, expected)
-            same(s, old if (i + 1) % period else ref)
+            assert plan.packed == (vector and i + 1 >= period)
+            if vector and (i + 1) % period == 0:
+                want = ref.view(n, 32, 8, 4, 4, 16, 8).permute(0, 1, 2, 5, 4, 6, 3)
+                same(s, want.contiguous().view_as(s))
+            else:
+                same(s, old if (i + 1) % period else ref)
         assert plan.depth == tail
         plan.finish()
         plan.finish()
         same(s, ref)
+        assert not plan.packed
         assert plan.depth == 0 and plan.mode == limit and plan.command.item() == limit
 
 
@@ -161,3 +188,34 @@ def test_extended_bounds(kernel):
     for p in range(5, 17):
         with kernel.rust_batch_state(period=p, warps=16):
             assert kernel.batch_delta._config.get()[:2] == (p, 16)
+
+
+def test_vector_modes(kernel):
+    for period, warps, flag in [
+        (1, 16, True),
+        (16, 16, True),
+        (8, 16, 1),
+        (8, 16, None),
+        (8, 8, True),
+    ]:
+        with (
+            pytest.raises(ValueError),
+            kernel.rust_batch_state(period=period, warps=warps, vector=flag),
+        ):
+            pytest.fail("Invalid vector mode")
+    with kernel.rust_batch_state(period=8, warps=16, vector=True) as stats:
+        assert kernel.batch_delta._config.get() == (8, 16, stats, True)
+    assert kernel.batch_delta.plan(None) is None
+
+
+def test_vector_permutation(same):
+    # Include arbitrary payloads. This is a byte permutation only.
+    x = torch.arange(16384, dtype=torch.int32).view(128, 128)
+    y = x.view(8, 4, 4, 16, 8).permute(0, 3, 2, 4, 1).contiguous().view(-1)
+    addr = torch.arange(16384, dtype=torch.int32)
+    lane = (addr // 4) % 512
+    col = lane // 32 * 8 + lane % 8
+    band = lane // 8 % 4
+    row = 16 * (addr // 2048) + 4 * (addr % 4) + band
+    same(y, row * 128 + col)
+    assert torch.unique(y).numel() == x.numel()

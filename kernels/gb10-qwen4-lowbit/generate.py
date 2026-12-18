@@ -583,7 +583,9 @@ def queue_preset(args):
     args.rust_w3 = args.rust_gate_kv = args.rust_delta = args.retain_prefill = True
 
 
-def prepare_queue32(runner, name, state, *, rust_vocab32=False):
+def prepare_queue32(runner, name, state, *, rust_vocab32=False, vector_state=False):
+    if type(vector_state) is not bool or (vector_state and state != "p8w16"):
+        raise ValueError("Use a boolean vector setting with p8w16")
     if type(rust_vocab32) is not bool:
         raise ValueError("Expected a boolean vocabulary switch")
     if name not in W3_QUEUE32 or (state is not None and state not in STATE_POLICIES):
@@ -593,6 +595,7 @@ def prepare_queue32(runner, name, state, *, rust_vocab32=False):
         paired=name in ("paired", "both"),
         state=STATE_POLICIES.get(state),
         **({"rust_vocab32": True} if rust_vocab32 else {}),
+        **({"vector_state": True} if vector_state else {}),
     )
 
 
