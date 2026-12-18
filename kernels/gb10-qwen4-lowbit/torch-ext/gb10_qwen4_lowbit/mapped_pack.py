@@ -106,10 +106,12 @@ def _encode(w, device, functions):
     return table
 
 
-def install(reader, prefix, layers, device, *, touch=False):
-    if type(touch) is not bool:
-        raise ValueError("Expected a boolean page touch selection")
-    stage = _prepare_pages if touch else _populate
+def install(reader, prefix, layers, device, *, pages=None):
+    if pages is not None and not (
+        type(pages) is str and pages in ("read", "populate-read")
+    ):
+        raise ValueError("Unexpected expert page preparation")
+    stage = {None: _populate, "read": _touch, "populate-read": _prepare_pages}[pages]
     if len(layers) != 40:
         raise ValueError("Expected 40 Qwen4 layers")
     mapped_grams._device(device)

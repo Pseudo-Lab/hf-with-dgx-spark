@@ -16,18 +16,18 @@ def module(kernel):
     return importlib.import_module(kernel.__name__ + ".mapped_pack")
 
 
-@pytest.mark.parametrize("bad", [None, 0, 1, "yes"])
+@pytest.mark.parametrize("bad", [True, False, 0, 1, "yes"])
 def test_explicit(kernel, bad):
-    with pytest.raises(ValueError, match="touch_experts"):
-        kernel.load_lossless("unused", mapped_pack=True, touch_experts=bad)
+    with pytest.raises(ValueError, match="expert_pages"):
+        kernel.load_lossless("unused", mapped_pack=True, expert_pages=bad)
     with pytest.raises(ValueError, match="mapped_pack"):
-        kernel.load_lossless("unused", touch_experts=True)
+        kernel.load_lossless("unused", expert_pages="read")
 
 
 def test_cli():
     a = Obj(
         mapped_pack=False,
-        touch_experts=True,
+        expert_pages="read",
         root="unused",
         cached=None,
         profile="lossless-plus",
@@ -37,7 +37,10 @@ def test_cli():
         generate.prepare(api, a)
     a.mapped_pack = True
     menu = generate.prepare(api, a)
-    assert menu["touch_experts"] is menu["mapped_pack"] is menu["rust_pack"] is True
+    assert (
+        menu["expert_pages"] == "read"
+        and menu["mapped_pack"] is menu["rust_pack"] is True
+    )
     for a.profile, a.cached in (("microscale", None), ("lossless-plus", "other")):
         with pytest.raises(ValueError):
             generate.prepare(api, a)
@@ -94,7 +97,7 @@ def test_worker(kernel, monkeypatch):
         m._prepare_pages(first)
 
 
-@pytest.mark.parametrize("mode", list("ABC"))
+@pytest.mark.parametrize("mode", list("ABCD"))
 def test_rules(mode):
     check.proof([], "A")
     ev = []
@@ -103,9 +106,9 @@ def test_rules(mode):
         ev.append(
             {
                 "nbytes": n,
-                "populated": True,
-                "touch": mode == "C",
-                "samples": n // 4096 + 1 if mode == "C" else 0,
+                "populated": mode != "D",
+                "touch": mode in ("C", "D"),
+                "samples": n // 4096 + 1 if mode in ("C", "D") else 0,
             }
         )
     if mode != "A":
@@ -119,12 +122,12 @@ def test_rules(mode):
         check.proof(ev, mode)
     row = {
         "path": mode,
-        "samples": 257 if mode == "C" else 0,
+        "samples": 257 if mode in ("C", "D") else 0,
         "major": 0,
         "read_bytes": 0,
-        "populate_ns": int(mode != "A"),
+        "populate_ns": int(mode in ("B", "C")),
         "encode_ns": 1,
-        "touch_ns": int(mode == "C"),
+        "touch_ns": int(mode in ("C", "D")),
         "stage_ns": int(mode == "A"),
         "total_ns": 2 + int(mode == "C"),
     }
@@ -143,17 +146,25 @@ def test_rules(mode):
 
 
 def test_orders():
-    assert check.ORDER == "ABCCBA"
-    assert [check.order(i) for i in range(0, 6, 2)] == ["ABCCBA", "BCAACB", "CABBAC"]
+    assert check.ORDER == "ABCDDCBA"
+    assert [check.order(i) for i in range(0, 8, 2)] == [
+        "ABCDDCBA",
+        "BCDAADCB",
+        "CDABBADC",
+        "DABCCBAD",
+    ]
     for i in range(80):
         seq = check.order(i)
-        assert sorted(seq) == list("AABBCC") and seq == seq[::-1]
-    for i in (-1, 6, True):
+        assert sorted(seq) == list("AABBCCDD") and seq == seq[::-1]
+    for i in (-1, 8, True):
         with pytest.raises(ValueError):
             check.options(i)
     for i, m in enumerate(check.ORDER):
-        assert check.options(i)["touch_experts"] is (m == "C")
+        assert check.options(i)["expert_pages"] == {
+            "C": "populate-read",
+            "D": "read",
+        }.get(m)
         assert check.options(i)["mapped_pack"] is (m != "A")
-    assert check.starts([{"x": i} for i in range(6)]) == {
-        "x": {"A": [0, 5], "B": [1, 4], "C": [2, 3]}
+    assert check.starts([{"x": i} for i in range(8)]) == {
+        "x": {"A": [0, 7], "B": [1, 6], "C": [2, 5], "D": [3, 4]}
     }

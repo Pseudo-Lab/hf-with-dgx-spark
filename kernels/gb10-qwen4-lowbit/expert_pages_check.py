@@ -1,4 +1,4 @@
-"""Check page-sampled Rust imports of all 80 expert matrices and six fresh processes."""
+"""Check page-sampled Rust imports of all 80 expert matrices and eight fresh processes."""
 
 import argparse
 import json
@@ -12,8 +12,8 @@ import search_check
 
 OUT = ev.OUT.parent / "expert-pages"
 SOURCES = base.SOURCES | {"expert_pages_check.py", "expert_pages_run.py"}
-ORDER = "ABCCBA"
-PATHS = "ABC"
+ORDER = "ABCDDCBA"
+PATHS = "ABCD"
 PAGE = 4096
 COUNT = 80
 TOTAL = 60 << 30
@@ -27,7 +27,7 @@ def options(i):
         "rust_pack": True,
         "mapped_grams": True,
         "mapped_pack": ORDER[i] != "A",
-        "touch_experts": ORDER[i] == "C",
+        "expert_pages": {"C": "populate-read", "D": "read"}.get(ORDER[i]),
     }
 
 
@@ -38,16 +38,16 @@ def proof(log, mode):
     ev.check(mode in PATHS and len(log) == count, "Incomplete worker log")
     for i, event in enumerate(log):
         n = 1 << (29 if i % 2 else 30)
-        touch = mode == "C"
+        touch = mode in ("C", "D")
         ev.check(
             event
             == {
                 "nbytes": n,
-                "populated": True,
+                "populated": mode != "D",
                 "touch": touch,
                 "samples": n // PAGE + 1 if touch else 0,
             }
-            and event["populated"] is True
+            and event["populated"] is (mode != "D")
             and event["touch"] is touch,
             "Missing expert preparation",
         )
@@ -61,7 +61,7 @@ def audit(d, i, refs, git):
     ev.check(
         d["page_size"] == PAGE
         and d["options"]["mapped_pack"] is settings["mapped_pack"]
-        and d["options"]["touch_experts"] is settings["touch_experts"],
+        and d["options"]["expert_pages"] == settings["expert_pages"],
         "Changed page selection",
     )
     proof(d["population"], ORDER[i])
@@ -69,7 +69,7 @@ def audit(d, i, refs, git):
 
 
 def order(i):
-    first = PATHS[(i // 2) % 3 :] + PATHS[: (i // 2) % 3]
+    first = PATHS[(i // 2) % len(PATHS) :] + PATHS[: (i // 2) % len(PATHS)]
     return first + first[::-1]
 
 
@@ -78,11 +78,11 @@ def verify_step(row, method, bytes_):
         row["path"] == method
         and method in PATHS
         and all(type(v) is int and v >= 0 for k, v in row.items() if k != "path")
-        and (row["populate_ns"] > 0) == (method != "A")
+        and (row["populate_ns"] > 0) == (method in ("B", "C"))
         and row["encode_ns"] > 0
-        and (row["touch_ns"] > 0) == (method == "C")
+        and (row["touch_ns"] > 0) == (method in ("C", "D"))
         and (row["stage_ns"] > 0) == (method == "A")
-        and row["samples"] == (bytes_ // PAGE + 1 if method == "C" else 0)
+        and row["samples"] == (bytes_ // PAGE + 1 if method in ("C", "D") else 0)
         and row["total_ns"]
         == sum(row[k + "_ns"] for k in ("populate", "touch", "stage", "encode"))
         and row["major"] == row["read_bytes"] == 0,
@@ -130,7 +130,7 @@ def matrix_summary(runs):
     out = {}
     for mode in PATHS:
         first, second = [
-            [r for i, j, r in runs if r["path"] == mode and j // 3 == half]
+            [r for i, j, r in runs if r["path"] == mode and j // len(PATHS) == half]
             for half in (0, 1)
         ]
         ev.check(len(first) == len(second) == COUNT, "Missing path")
@@ -155,7 +155,7 @@ def matrix_summary(runs):
 
 
 def starts(rows):
-    ev.check(len(rows) == 6, "Expected six starts")
+    ev.check(len(rows) == len(ORDER), "Expected eight starts")
     return {
         key: {
             mode: [r[key] for r, x in zip(rows, ORDER, strict=True) if x == mode]

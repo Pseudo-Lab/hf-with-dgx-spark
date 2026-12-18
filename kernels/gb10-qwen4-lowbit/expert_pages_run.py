@@ -48,7 +48,10 @@ def watch(api, d):
     def sample(x):
         result = touch(x)
         with lock:
-            rec = seen[id(x)]
+            rec = seen.setdefault(
+                id(x),
+                {"nbytes": x.nbytes, "populated": False, "touch": False, "samples": 0},
+            )
             ev.check(result is x and not rec["touch"], "Repeated or copied input")
             rec.update(touch=True, samples=x.nbytes // mmap.PAGESIZE + 1)
         return result
@@ -82,12 +85,12 @@ def trial(x, path, dev, mod, functions):
     major, reads = base.io()
     minor = resource.getrusage(resource.RUSAGE_SELF).ru_minflt
     begin = ns()
-    if path != "A":
+    if path in ("B", "C"):
         mod._populate(x)
         p = ns()
     else:
         p = begin
-    if path == "C":
+    if path in ("C", "D"):
         mod._touch(x)
         t = ns()
     else:
@@ -114,7 +117,7 @@ def trial(x, path, dev, mod, functions):
         "stage_ns": c - t,
         "encode_ns": end - c,
         "total_ns": end - begin,
-        "samples": x.nbytes // mmap.PAGESIZE + 1 if path == "C" else 0,
+        "samples": x.nbytes // mmap.PAGESIZE + 1 if path in ("C", "D") else 0,
         "minor": m - minor,
         "major": faults - major,
         "read_bytes": read - reads,
@@ -151,7 +154,7 @@ def imports(a):
         def view(identity=identity, i=i):
             return fresh(a.root, identity["key"], mod.PROJECTIONS[i % 2], loader, mod)
 
-        # Retain this mapping for just the current projection. The six
+        # Retain this mapping for just the current projection. The eight
         # timed mappings below have no prior CUDA or CPU readers.
         warm = view()
         mod._populate(warm)

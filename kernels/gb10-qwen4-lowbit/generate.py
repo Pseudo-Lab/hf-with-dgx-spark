@@ -41,9 +41,9 @@ def prepare(api, a):
     direct_read = getattr(a, "direct_read", None)
     mapped = getattr(a, "mapped_grams", False)
     from_file = getattr(a, "mapped_pack", False)
-    touch = getattr(a, "touch_experts", False)
-    if touch and not from_file:
-        raise ValueError("--touch-experts requires --mapped-pack")
+    touch = getattr(a, "expert_pages", None)
+    if touch is not None and not from_file:
+        raise ValueError("--expert-pages requires --mapped-pack")
     if rust_pack or direct_read is not None or mapped or from_file:
         if a.cached or a.profile != "lossless-plus":
             raise ValueError(
@@ -55,7 +55,7 @@ def prepare(api, a):
             rust_pack=rust_pack or from_file,
             direct_read=direct_read,
             **({"mapped_pack": True} if from_file else {}),
-            **({"touch_experts": True} if touch else {}),
+            **({"expert_pages": touch} if touch is not None else {}),
             **({"mapped_grams": True} if mapped else {}),
         )
     if a.cached:
@@ -990,8 +990,8 @@ def main():
         help="Pack BF16 experts directly from immutable files on GB10 (implies --rust-pack)",
     )
     parser.add_argument(
-        "--touch-experts",
-        action="store_true",
+        "--expert-pages",
+        choices=("populate-read", "read"),
         help="Read mapped expert pages on CPU before CUDA Rust packing (requires --mapped-pack)",
     )
     parser.add_argument(
@@ -1257,8 +1257,8 @@ def main():
         )
     if args.prefetch_grams and not args.mapped_grams:
         parser.error("--prefetch-grams requires --mapped-grams")
-    if args.touch_experts and not args.mapped_pack:
-        parser.error("--touch-experts requires --mapped-pack")
+    if args.expert_pages and not args.mapped_pack:
+        parser.error("--expert-pages requires --mapped-pack")
     args.rust_pack = args.rust_pack or args.mapped_pack
     if (args.rust_pack or args.direct_read or args.mapped_grams) and (
         args.cached or args.profile != "lossless-plus"
@@ -1592,8 +1592,8 @@ def main():
                     row["mapped_grams"] = True
                 if args.mapped_pack:
                     row["mapped_pack"] = True
-                if args.touch_experts:
-                    row["touch_experts"] = True
+                if args.expert_pages:
+                    row["expert_pages"] = args.expert_pages
                 if enabled:
                     row["prefill_dispatch"] = _prefill_dispatch(enabled, before)
                     row["capacity"] = runner.capacity
