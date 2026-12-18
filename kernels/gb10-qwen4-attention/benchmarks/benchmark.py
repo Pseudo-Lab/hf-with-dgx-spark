@@ -2,6 +2,7 @@
 
 import hashlib
 import importlib
+import weakref
 
 import torch
 from kernels.benchmark import Benchmark
@@ -576,11 +577,22 @@ class Qwen4DeltaRestore(Benchmark):
     verify_dense = verify_exceptions = reference
 
 
-class Qwen4BatchDelta(Benchmark):
-    """Compare all four consecutive BF16 outputs and the final FP32 state.
+class _Update:
+    """Expose one independent update to the production replay controller."""
 
-    Reset once per run, on the device and inside both timed regions. Byte
-    views keep the mixed-dtype result exact even under legacy allclose.
+    def __init__(self, job, index):
+        self.job = weakref.proxy(job)
+        self.index = index
+
+    def replay(self):
+        self.job.update(self.index)
+
+
+class Qwen4BatchDelta(Benchmark):
+    """Compare all consecutive BF16 outputs and the final FP32 state.
+
+    Reset once per run, on the device and inside both timed regions. The
+    setup checks all bytes independently of the CLI's default tolerance.
     """
 
     seed = 381
@@ -589,16 +601,15 @@ class Qwen4BatchDelta(Benchmark):
     steps = 4
 
     @classmethod
-    def storage(cls, slots, device):
+    def storage(cls, slots, device, *, count=None):
         # One untyped result for the CLI, with disjoint typed subviews for
-        # the state and four outputs. No concatenation or unfilled padding.
+        # the state and all outputs. No concatenation or unfilled padding.
+        steps = cls.steps if count is None else count
         elements = slots * 32 * 128
         size = elements * 128 * 4
-        raw = torch.empty(
-            size + elements * cls.steps * 2, dtype=torch.uint8, device=device
-        )
+        raw = torch.empty(size + elements * steps * 2, dtype=torch.uint8, device=device)
         state = raw[:size].view(torch.float32).view(slots, 32, 128, 128)
-        outputs = raw[size:].view(torch.bfloat16).view(cls.steps, slots, 32, 128)
+        outputs = raw[size:].view(torch.bfloat16).view(steps, slots, 32, 128)
         return raw, state, outputs
 
     @staticmethod
@@ -613,12 +624,18 @@ class Qwen4BatchDelta(Benchmark):
             raise RuntimeError("Batched DeltaNet bit mismatch")
 
     @torch.inference_mode()
-    def prepare(self, slots, period):
+    def prepare(self, slots, period, *, count=4, vector=False):
+        self.steps = count
+
         def bf(*shape):
             return torch.randn(shape, dtype=torch.bfloat16, device=self.device)
 
-        self.out, self.state, self.outputs = self.storage(slots, self.device)
-        self.ref, self.full, self.expected = self.storage(slots, self.device)
+        self.out, self.state, self.outputs = self.storage(
+            slots, self.device, count=count
+        )
+        self.ref, self.full, self.expected = self.storage(
+            slots, self.device, count=count
+        )
         self.start = torch.randn_like(self.state)
         self.start[0, 0].fill_(-0.0)
         self.start[-1, 1].mul_(2.0**-118)
@@ -634,40 +651,54 @@ class Qwen4BatchDelta(Benchmark):
         tables = importlib.import_module(module.__name__ + ".tables")
         self.sigmoid = tables.lookup(self.state.device)[1]
         self.direct = module.window._batch_advance
-        with module.rust_batch_state(period=period, warps=8):
+        warps = 16 if period == 8 else 8
+        with module.rust_batch_state(period=period, warps=warps, vector=vector):
             self.plan = module.batch_delta.plan(self.state.device)
         self.stripe = self.plan.bind(self.state)
         self.params = {
             "slots": slots,
             "steps": self.steps,
             "period": period,
-            "warps": 8,
+            "warps": warps,
             "state_words": self.state.numel(),
             "output_words": self.outputs.numel(),
             "input_sha256": Qwen4SparsePrefill.digest(
                 self.start, self.x, self.ab, self.coeff[0]
             ),
         }
+        if period == 8:
+            self.params["vector"] = vector
+            self.updates = [_Update(self, i) for i in range(count)]
         self.invoke()
         self.compare(self.out, self.reference())
+
+    def update(self, i):
+        self.stripe.launch(
+            self.x[i],
+            self.ab[i],
+            self.state,
+            self.outputs[i],
+            self.coeff,
+            self.sigmoid,
+        )
 
     @torch.inference_mode()
     def invoke(self):
         self.state.copy_(self.start)
+        if self.period == 8:
+            # Capture all command writes and the final restore, including
+            # the tail of three pending updates in each 19-step workload.
+            for step in self.updates:
+                self.plan.replay(step)
+            self.plan.finish()
+            return
         for i in range(self.steps):
             # The graph invokes the same four known commands at each
             # replay. No history from the previous run can be read first.
             if self.period > 1:
                 depth = i % self.period
                 self.plan.command.fill_(depth + 4 * (depth + 1 == self.period))
-            self.stripe.launch(
-                self.x[i],
-                self.ab[i],
-                self.state,
-                self.outputs[i],
-                self.coeff,
-                self.sigmoid,
-            )
+            self.update(i)
 
     @torch.inference_mode()
     def reference(self):
@@ -704,3 +735,34 @@ class Qwen4BatchDelta(Benchmark):
     benchmark_eight_full = benchmark_eight_two = benchmark_eight_four = invoke
     verify_pair_full = verify_pair_four = reference
     verify_eight_full = verify_eight_two = verify_eight_four = reference
+
+    def setup_pair_tail(self):
+        self.prepare(2, 8, count=19, vector=False)
+
+    def setup_pair_tail_vec(self):
+        self.prepare(2, 8, count=19, vector=True)
+
+    def setup_eight_tail(self):
+        self.prepare(8, 8, count=19, vector=False)
+
+    def setup_eight_tail_vec(self):
+        self.prepare(8, 8, count=19, vector=True)
+
+    def setup_eight_long(self):
+        self.prepare(8, 8, count=48, vector=False)
+
+    def setup_eight_long_vec(self):
+        self.prepare(8, 8, count=48, vector=True)
+
+    benchmark_pair_tail = invoke
+    verify_pair_tail = reference
+    benchmark_pair_tail_vec = invoke
+    verify_pair_tail_vec = reference
+    benchmark_eight_tail = invoke
+    verify_eight_tail = reference
+    benchmark_eight_tail_vec = invoke
+    verify_eight_tail_vec = reference
+    benchmark_eight_long = invoke
+    verify_eight_long = reference
+    benchmark_eight_long_vec = invoke
+    verify_eight_long_vec = reference
