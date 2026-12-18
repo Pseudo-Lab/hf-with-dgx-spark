@@ -11,7 +11,7 @@ import torch
 from . import exponent, pairs
 
 K = 2048
-WARPS = {1: 4, 2: 4, 4: 4, 6: 4, 8: 4, 10: 4, 12: 4, 14: 4, 16: 4}
+WARPS = {1: 4, 2: 4, 4: 4, 6: 4, 8: 8, 10: 4, 12: 4, 14: 8, 16: 8}
 NAMES = tuple(f"gate_kv_d{d}" for d in WARPS)
 # 16 output rows, 8 steps of 8 columns per lane and 32 lanes. The last
 # dimension of each weight pair maps to consecutive 32-column bands.
@@ -142,6 +142,14 @@ def _check(context, index):
         w[0].zero_()
         w[3, 1::16] *= 2**16
         x = sample(16, k)
+        if m == 1152:
+            # In units of the minimum FP32 subnormal, lane 0 adds
+            # 1, 1/2, 32768 and -1. Separately rounded products yield
+            # exactly half a BF16 quantum. FMA leaves 32769, just over it.
+            x[1].zero_()
+            x[1, :128:32] = 2.0**-133
+            w[-1].zero_()
+            w[-1, :128:32] = w.new_tensor([2.0**-16, 2.0**-17, 0.5, -(2.0**-16)])
         z = Rows(w, binding)
         ref = torch.cat(
             [
@@ -150,6 +158,13 @@ def _check(context, index):
             ],
             dim=1,
         )
+        if m == 1152:
+            _, single = z.project(x[1:2], None)
+            if (
+                ref[1, -1].view(torch.int16).item() != 1
+                or single[0, -1].view(torch.int16).item() != 1
+            ):
+                raise RuntimeError("GB10 projection lost a subnormal BF16 result")
         head = ref[:, :1024]
         if m == 1280:
             head = torch.nn.functional.silu(head[:, :512]) * head[:, 512:]

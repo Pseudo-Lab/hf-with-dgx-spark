@@ -3,9 +3,11 @@
 import base64
 import hashlib
 import json
+from pathlib import Path
+
+import pytest
 
 import check_ptx as audit
-import pytest
 
 HEADER = ".version 9.0\n.target sm_121\n.address_size 64\n"
 ENTRY = ".visible .entry test(\n .param .u64 .ptr .align 1 test_param_0\n) { ret; }\n"
@@ -199,3 +201,23 @@ def test_card_and_benchmark(tmp_path):
     (build / "benchmarks/benchmark.py").write_bytes(b"# older test")
     with pytest.raises(ValueError, match="benchmark"):
         audit.verify_extras(root)
+
+
+def test_projection_fma():
+    path = Path(audit.__file__).parent / "torch-ext/gb10_qwen4_lowbit/device.ptx"
+    text = path.read_text()
+    audit.gate_kv_ptx(text)
+    for name, operation in (
+        ("gate_kv_d1", "fma.rn.f32.bf16 "),
+        ("gate_kv_d16", "fma.rn.f32 "),
+    ):
+        head, tail = text.split(".visible .entry " + name + "(", 1)
+        bad = (
+            head
+            + ".visible .entry "
+            + name
+            + "("
+            + tail.replace(operation, "mul.rn.f32 ", 1)
+        )
+        with pytest.raises(ValueError, match="Unexpected FMA"):
+            audit.gate_kv_ptx(bad)

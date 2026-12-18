@@ -1,6 +1,7 @@
 """The gate and K/V paths share a warp layout, never a reduction across tokens."""
 
 import importlib
+import itertools
 from types import SimpleNamespace as Box
 
 import pytest
@@ -93,6 +94,38 @@ def test_widths_and_guards(gb10, rows, same):
         for bad in (activation[:-1], activation.float(), activation.cpu()):
             with pytest.raises(ValueError):
                 rows_op.project(x, bad)
+
+
+@pytest.mark.parametrize("rows", [1152, 1280, 1664])
+def test_subnormal_products(gb10, rows, same):
+    """Keep the two half-ulp ties in the same lane, with both signs."""
+    mod = module(gb10)
+    binding = mod.qualify(torch.device("cuda:0"))
+    w = torch.zeros((rows, 2048), dtype=torch.bfloat16, device="cuda")
+    x = w.new_zeros(16, 2048)
+    vals = list(itertools.permutations([2.0**-16, 2.0**-17, 0.5, -(2.0**-16)]))
+    indices = torch.arange(0, 128, 32, device=w.device)
+    w[:, indices] = w.new_tensor(vals).repeat((rows + 23) // 24, 1)[:rows]
+    x[:, indices] = w.new_tensor(
+        [2.0**-133, -(2.0**-133), 2.0**-132, -(2.0**-132)] * 4
+    ).unsqueeze(1)
+    weights = mod.Rows(w, binding)
+    parts = w.split((512, 512, rows - 1024))
+    a, b, tail = (torch.cat([F.linear(t, part) for t in x.split(1)]) for part in parts)
+    assert a[0, 0].view(torch.int16).item() == 1
+    assert a[1, 0].view(torch.int16).item() == -32767
+    # A negative control with an explicit FP32 product temporary.
+    # The same four nonzero summands now round to positive zero.
+    acc = w.new_zeros((), dtype=torch.float32)
+    for pos in range(0, 128, 32):
+        acc = acc + x[0, pos].float() * w[0, pos].float()
+    assert acc.bfloat16().view(torch.int16).item() == 0
+    activation = table() if rows == 1280 else None
+    head = F.silu(a) * b if activation is not None else torch.cat((a, b), dim=1)
+    for n in range(1, 17):
+        y, z = weights.project(x[:n], activation)
+        same(y, head[:n])
+        same(z, tail[:n])
 
 
 def test_invalid_gate_weights(kernel):
