@@ -68,6 +68,9 @@ def test_reject_incompatible_queue(monkeypatch, capsys):
         (*base, "--profile", "lossless-plus"),
         (*base, "--profile", "channel4"),
         ("--batch-state", "p1w4"),
+        ("--rust-vocab32",),
+        (*ready, "--batch-state", "p8w8"),
+        (*ready, "--batch-state", "p17w16"),
         *[
             (*ready, *x)
             for x in (
@@ -96,3 +99,26 @@ def test_reject_incompatible_queue(monkeypatch, capsys):
         generate.prepare_queue32(SimpleNamespace(), "unknown", None)
     with pytest.raises(ValueError):
         generate.prepare_queue32(SimpleNamespace(), "base", "unknown")
+
+
+def test_vocab32(monkeypatch):
+    args = parse(
+        monkeypatch,
+        "--profile",
+        "ring-mid",
+        "--w3-queue32",
+        "both",
+        "--rust-vocab32",
+        "--batch-state",
+        "p8w16",
+    )
+    assert args.rust_vocab32
+    runner = Mock()
+    generate.prepare_queue32(
+        runner, args.w3_queue32, args.batch_state, rust_vocab32=True
+    )
+    runner.w3_queue32.assert_called_once_with(
+        planar=True, paired=True, state=(8, 16), rust_vocab32=True
+    )
+    with pytest.raises(ValueError):
+        generate.prepare_queue32(runner, "both", "p4w16", rust_vocab32=1)

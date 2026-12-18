@@ -330,40 +330,68 @@ unsafe fn span4<const D: usize, const K: u32, const R: usize, const VM: bool, co
             });
             each2!(2, t, {
                 let k = k0 + t as u32 * 16;
-                each2!((D + 7) / 8, stripe, {
-                    // Reuse each activation and column factor across R channels.
-                    // A channel's column order and reduction tree stay fixed.
-                    let v = if VM {
-                        vector(x, stripe as u32 * K * 4 + k * 4)
-                    } else {
-                        [0u32; 4]
-                    };
-                    each4!(4, index, {
-                        let b = stripe * 4 + index;
-                        if b < D / 2 {
-                            let off = k + b as u32 * K;
-                            let pair = if VM { v[index] } else { ld(x, off) };
-                            let left = f32::from_bits(pair << 16);
-                            let right = f32::from_bits(pair & 0xffff0000);
+                if D == 32 {
+                    // Each wide load serves four vocabulary rows. Both
+                    // halves still accumulate in the original column order.
+
+                    each2!(D.div_ceil(16), stripe, {
+                        let z = super::int8_panel::wide(x, (stripe as u32 * K + k) * 8);
+                        each!(8, index, {
+                            let b = stripe * 8 + index;
+                            let left = f32::from_bits(z[index] << 16);
+                            let right = f32::from_bits(z[index] & 0xffff0000);
                             each4!(R, s, {
                                 (sum[s][b * 2], sum[s][b * 2 + 1]) =
                                     mac2(left, right, w[s][t], sum[s][b * 2], sum[s][b * 2 + 1]);
                             });
-                        }
+                        });
                     });
-                });
+                } else {
+                    each2!((D + 7) / 8, stripe, {
+                        // Reuse each activation and column factor across R channels.
+                        // A channel's column order and reduction tree stay fixed.
+                        let v = if VM {
+                            vector(x, stripe as u32 * K * 4 + k * 4)
+                        } else {
+                            [0u32; 4]
+                        };
+                        each4!(4, index, {
+                            let b = stripe * 4 + index;
+                            if b < D / 2 {
+                                let off = k + b as u32 * K;
+                                let pair = if VM { v[index] } else { ld(x, off) };
+                                let left = f32::from_bits(pair << 16);
+                                let right = f32::from_bits(pair & 0xffff0000);
+                                each4!(R, s, {
+                                    (sum[s][b * 2], sum[s][b * 2 + 1]) = mac2(
+                                        left,
+                                        right,
+                                        w[s][t],
+                                        sum[s][b * 2],
+                                        sum[s][b * 2 + 1],
+                                    );
+                                });
+                            }
+                        });
+                    });
+                }
             });
         });
         step += 1;
     }
     each4!(R, s, {
-        each!(D / 2, i, {
-            let a = finish(sum[s][2 * i]);
-            let b = finish(sum[s][2 * i + 1]);
-            if lane == 0 {
-                *dst.add((2 * i as u32 * stride + r + s as u32 * 2) as usize) = a;
-                *dst.add(((2 * i + 1) as u32 * stride + r + s as u32 * 2) as usize) = b;
-            }
+        each2!(D.div_ceil(16), stripe, {
+            each!(8, j, {
+                let i = stripe * 8 + j;
+                if i < D / 2 {
+                    let a = finish(sum[s][2 * i]);
+                    let b = finish(sum[s][2 * i + 1]);
+                    if lane == 0 {
+                        *dst.add((2 * i as u32 * stride + r + s as u32 * 2) as usize) = a;
+                        *dst.add(((2 * i + 1) as u32 * stride + r + s as u32 * 2) as usize) = b;
+                    }
+                }
+            });
         });
     });
 }
@@ -398,6 +426,9 @@ projection4!(project4_k2048_d8x2, 2048, 8, true, true, 2);
 projection4!(project4_k2048_d10x2, 2048, 10, false, true, 2);
 projection4!(project4_k2048_d12x4, 2048, 12, true, true, 4);
 projection4!(project4_k2048_d16x4, 2048, 16, true, true, 4);
+// One warp per block. Only the qualified W4 vocabulary path uses the
+// [2,2048,16] BF16 layout aligned to 32 bytes and exactly 32 requests.
+projection4!(vocab4_d32, 2048, 32, true, true, 4);
 projection4!(project4_k4096_d8x2, 4096, 8, true, true, 2);
 
 // The private shortlist is not ordered. Each half warp reconstructs the

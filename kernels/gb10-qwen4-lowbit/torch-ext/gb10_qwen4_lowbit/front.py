@@ -306,6 +306,7 @@ def _functions(context, index):
             *panel_fit.NAMES,
             "residual_path7",
             "dflux_window8",
+            "vocab4_d32",
             "vocab4_seed",
             "vocab4_score",
             "native_head2",

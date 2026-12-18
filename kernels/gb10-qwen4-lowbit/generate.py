@@ -536,15 +536,17 @@ STATE_POLICIES = {
     f"p{period}w{warps}": (period, warps)
     for period in (1, 2, 3, 4)
     for warps in (4, 8, 16)
-}
+} | {f"p{period}w16": (period, 16) for period in (6, 8, 12, 16)}
 
 
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
     name = args.w3_queue32
     if name is None:
-        if args.batch_state is not None:
-            raise ValueError("Use --batch-state only with --w3-queue32")
+        if args.batch_state is not None or getattr(args, "rust_vocab32", False):
+            raise ValueError(
+                "Use --batch-state and --rust-vocab32 only with --w3-queue32"
+            )
         args.batch_size = 1 if args.batch_size is None else args.batch_size
         args.prefill_group = 1 if args.prefill_group is None else args.prefill_group
         return
@@ -581,13 +583,16 @@ def queue_preset(args):
     args.rust_w3 = args.rust_gate_kv = args.rust_delta = args.retain_prefill = True
 
 
-def prepare_queue32(runner, name, state):
+def prepare_queue32(runner, name, state, *, rust_vocab32=False):
+    if type(rust_vocab32) is not bool:
+        raise ValueError("Expected a boolean vocabulary switch")
     if name not in W3_QUEUE32 or (state is not None and state not in STATE_POLICIES):
         raise ValueError("Unknown W3 queue setting")
     return runner.w3_queue32(
         planar=name in ("planar", "both"),
         paired=name in ("paired", "both"),
         state=STATE_POLICIES.get(state),
+        **({"rust_vocab32": True} if rust_vocab32 else {}),
     )
 
 
@@ -817,7 +822,12 @@ def queue_records(width, sources, outputs, events, steps, start, end):
 def _groups(runner, inputs, args):
     def prepare(width):
         if getattr(args, "w3_queue32", None) is not None:
-            return prepare_queue32(runner, args.w3_queue32, args.batch_state)
+            return prepare_queue32(
+                runner,
+                args.w3_queue32,
+                args.batch_state,
+                rust_vocab32=getattr(args, "rust_vocab32", False),
+            )
         options = {}
         if width > 16:
             if getattr(args, "skip_idle_experts", False):
@@ -957,6 +967,8 @@ def concurrent(runner, tok, inputs, args):
             if getattr(args, "w3_queue32", None) is not None:
                 row["w3_queue32"] = args.w3_queue32
                 row["batch_state"] = args.batch_state or "triton"
+                if getattr(args, "rust_vocab32", False):
+                    row["rust_vocab32"] = True
             for flag in ("rust_vector_experts", "rust_vector_attn"):
                 if getattr(args, flag, False):
                     row[flag] = True
@@ -1521,6 +1533,11 @@ def main():
         choices=W3_QUEUE32,
         help="Explicit ring-mid FIFO with 32 slots, eight prompts per prefill, "
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
+    )
+    parser.add_argument(
+        "--rust-vocab32",
+        action="store_true",
+        help="Share W4 vocabulary weights across all 32 rows of --w3-queue32.",
     )
     parser.add_argument(
         "--batch-state",
