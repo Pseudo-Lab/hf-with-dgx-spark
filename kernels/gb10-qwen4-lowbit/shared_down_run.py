@@ -88,7 +88,16 @@ def projection(runner, moe, binding):
     ws = [l.mlp.shared_expert.down_proj.weight for l in runner.text.layers]
     ev.check(len(ws) == 40, "Missing shared expert")
     x = torch.randn((40, 16, 512), device=device, dtype=torch.bfloat16, generator=rng)
-    expected = torch.stack([edge.reference(a, [b]) for a, b in zip(x, ws, strict=True)])
+    # Only the synthetic four-column fixture has a known integer oracle.
+    # Evaluate all sixteen independent rows of each real matrix directly.
+    expected = torch.stack(
+        [
+            torch.cat(
+                [torch.nn.functional.linear(row, weight) for row in rows.split(1)]
+            )
+            for rows, weight in zip(x, ws, strict=True)
+        ]
+    )
     ev.check(
         torch.isfinite(expected).all() and expected.abs().max() > 0, "Empty reference"
     )
