@@ -71,4 +71,4 @@ git clone --bare --no-checkout https://github.com/Enntity/sparkmodelbench.git "$
 python -BES spark_receipts.py --repo "$HOME/sparkmodelbench.git"
 ```
 
-[같은 길이의 코드 작성 요청 45건을 로컬 모델에 직접 넣는 실험](spark-local.md)과 [세 가지 양자화 방식의 문서별 확률 비교](spark-fidelity.md)에서는 원래 가중치와 동일해야 하는 항목과 같은 양자화 내에서 비교할 항목을 구분한다.
+[코드 작성 45건의 로컬 결과와 공개 서버 비교](spark-local.md#45개-요청의-실행-결과)과 [세 가지 양자화 방식의 문서별 확률 비교](spark-fidelity.md)에서는 원래 가중치와 동일해야 하는 항목과 같은 양자화 내에서 비교할 항목을 구분한다.

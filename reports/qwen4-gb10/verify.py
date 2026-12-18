@@ -458,6 +458,8 @@ CHECKS = (
     (LOWBIT, "test_progressive_check.py", None),
     (LOWBIT, "prefix_load_check.py", "--git"),
     (LOWBIT, "test_prefix_load_check.py", None),
+    (LOWBIT, "spark_local_check.py", "--git"),
+    (LOWBIT, "spark_local_view.py", None),
 )
 
 
