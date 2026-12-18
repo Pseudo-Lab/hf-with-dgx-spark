@@ -148,6 +148,9 @@ EXPECTED = {
         "dflux_window8": 7,
         "vocab4_seed": 7,
         "vocab4_score": 9,
+        "native_head2": 9,
+        "native_head4": 9,
+        "native_head8": 9,
         "panel_fit2": 11,
         "panel_fit3": 11,
         "panel_rank2": 9,
@@ -773,6 +776,20 @@ def survivor_ptx(text):
 
 
 def screen_ptx(text):
+    for width in (2, 4, 8):
+        name = f"native_head{width}"
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        check(
+            body.count("mma.sync.aligned.m16n8k32.row.col.s32.u8.s8.s32") >= 4
+            and "prmt.b32" in body
+            and "fma.rn.f32 " in body
+            and all(
+                s not in body for s in ("ftz.", "ld.local", "st.local", "bar.sync")
+            ),
+            f"Unexpected native projection in {name}",
+        )
     for name in ("vocab4_seed", "vocab4_score"):
         entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
         check(entry is not None, f"Missing {name}")

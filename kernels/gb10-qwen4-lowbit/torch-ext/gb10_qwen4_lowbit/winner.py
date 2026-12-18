@@ -470,8 +470,15 @@ class Index:
 class Screen:
     """Separate CUDA graph per verifier width. Prepare with synthetic data only."""
 
-    def __init__(self, w, *, gain=None):
-        self.index = Index(w, gain=gain)
+    def __init__(self, w, *, gain=None, native=False):
+        if type(native) is not bool:
+            raise ValueError("Choose native screening with a boolean")
+        if native:
+            from .native_head import NativeIndex
+
+            self.index = NativeIndex(w)
+        else:
+            self.index = Index(w, gain=gain)
         self.graphs = {}
         self.projected = 0
         self.wide_projected = 0

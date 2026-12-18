@@ -360,6 +360,7 @@ def decoder(
     capacity=2048,
     screen_head=False,
     screen_bits=5,
+    native_head=False,
     retain_prefill=False,
     rust_gate_kv=False,
     rust_ple=False,
@@ -445,6 +446,10 @@ def decoder(
         or (screen_bits == 4 and not screen_head)
     ):
         raise ValueError("Use a 4- or 5-bit index with screen_head=True")
+    if type(native_head) is not bool or (
+        native_head and not (screen_head and screen_bits == 4)
+    ):
+        raise ValueError("Native W4 screening requires screen_head and screen_bits=4")
     if type(screen_head) is not bool or (screen_head and not accelerated):
         raise ValueError("Screening requires the accelerated decoder")
     layers = model.model.language_model.layers
@@ -508,6 +513,7 @@ def decoder(
                 rust_short_mixer,
                 rust_byte_attn,
                 rust_dual_attn,
+                native_head,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")

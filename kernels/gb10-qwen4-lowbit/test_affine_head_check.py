@@ -15,6 +15,10 @@ class Tests(unittest.TestCase):
 
     def test_size(self):
         self.assertEqual(a.BYTES, 271173632)
+        self.assertEqual(a.NATIVE_BYTES, 1986560)
+        self.assertLess(27743878904 + a.NATIVE_BYTES, a.budgets.PARAMETERS // 2)
+        self.assertTrue(a.settings("S", native=True)["native_head"])
+        self.assertNotIn("native_head", a.settings("F", native=True))
         self.assertEqual(a.settings("S")["screen_bits"], 4)
         self.assertFalse(a.settings("F")["screen_head"])
         self.assertGreater(27743878904 + a.BYTES, a.budgets.PARAMETERS // 2)

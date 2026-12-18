@@ -166,7 +166,7 @@ def trial(a, modules, model, ctrl, serial, tok, prompts, key, initial):
         "key": key,
         "policy": cfg,
         "draft_bytes": draft.nbytes,
-        "settings": check.settings(head),
+        "settings": check.settings(head, native=a.native),
         "initial": initial,
     }
     with ExitStack() as stack:
@@ -191,6 +191,7 @@ def trial(a, modules, model, ctrl, serial, tok, prompts, key, initial):
             paths=hits.count("residual_path7"),
             seeds=hits.count("vocab4_seed"),
             reranks=hits.count("vocab4_score"),
+            native=sum(hits.count(f"native_head{j}") for j in (2, 4, 8)),
             index_bytes=runner.head.index.nbytes if runner.head else 0,
         )
         print(
@@ -258,7 +259,7 @@ def run(a):
     d["after"] = study.file_hash(path)
     d["verified"] = ev.fingerprint(d)
     r.save(tmp, d)
-    result = check.verify(d, a.inputs, True)
+    result = check.verify(d, a.inputs, True, native=a.native)
     tmp.rename(dst)
     print("completed", result["timings"], flush=True)
 
@@ -267,4 +268,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for k in ("root", "private", "inputs", "prompts", "draft", "folder"):
         parser.add_argument(k, type=Path)
+    parser.add_argument("--native", action="store_true")
     run(parser.parse_args())
