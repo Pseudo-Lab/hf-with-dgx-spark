@@ -7,6 +7,7 @@ from .dense import PackedLinear
 
 WIDTHS = (20, 24, 26, 28, 32)
 NAMES = tuple(f"panel_i8_{k}_{d}" for k in (2048, 4096) for d in WIDTHS)
+PAIRED = ("panel_i8_paired_2048_32", "panel_i8_paired_4096_32")
 
 
 def width(n):
@@ -65,20 +66,27 @@ def project(binding, x, first, second=None):
     z = _payload(second, signed.Z, x.device) if second is not None else w
     row = 8192 if k == 2048 else 2048
     m = row + (4096 if second is not None else 0)
-    vector = 8 if k == 2048 else 16
+    paired = d == 32 and front._PAIRED_PANEL.get()
+    vector = 16 if paired or k == 4096 else 8
     packed = pairs._pack_words(x, n, k, d, vector)
     if not packed.is_contiguous() or packed.data_ptr() % (vector * 2):
         raise ValueError("Misaligned packed attention vector")
     # No padding reaches an attention operation or a cache. The original
     # lane-ordered weights are shared with projections of 1..16 positions.
     out = x.new_empty(m * d)
-    key = f"panel_i8_{k}_{d}"
+    if paired:
+        key = f"panel_i8_paired_{k}_{d}"
+        warps = 8 if k == 2048 else 2
+        channels = 4
+    else:
+        key = f"panel_i8_{k}_{d}"
+        warps = 4 if k == 2048 else 2
+        channels = 2
     _, functions, launch = binding
-    warps = 4 if k == 2048 else 2
     front._hit(("z_" if second is not None else "") + key)
     launch(
         functions[key],
-        m // (warps * 2),
+        m // (warps * channels),
         32 * warps,
         packed,
         w.low,

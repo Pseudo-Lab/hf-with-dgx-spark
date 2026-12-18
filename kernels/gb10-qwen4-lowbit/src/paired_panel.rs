@@ -1,0 +1,101 @@
+//! Two channels per half warp for a full 32-position attention panel.
+//! The BF16 input fragment is read once per pair. The signed-byte weights,
+//! per-128 scales, 16-column stride and ordered reduction match int8_panel.
+
+use super::int8_panel::{decode, wide};
+use super::ld;
+use super::rows::{each, each2, each4, finish, mac2, scale16};
+use core::arch::nvptx::*;
+
+// SAFETY: launch m / (4 * warps) CTAs with warps * 32 threads for the
+// complete matrix. A warp uses four adjacent rows belonging to one 16-row
+// weight tile. Both input stripes contain 16 BF16s per vector and are
+// 32-byte aligned. There are no shared writes or cross-position reductions.
+#[inline(always)]
+unsafe fn paired<const K: u32>(
+    x: *const u32,
+    weights: *const u32,
+    scales: *const u16,
+    y: *mut u16,
+    row: u32,
+    m: u32,
+) {
+    let lane = _thread_idx_x() & 15;
+    let slot = row % 16;
+    let mut sums = [[[0f32; 2]; 16]; 2];
+    for tile in 0..K / 128 {
+        let group = row / 16 * (K / 128) + tile;
+        let mut scale = [0f32; 2];
+        each2!(2, c, {
+            scale[c] = scale16(ld(scales, group * 16 + slot + 2 * c as u32));
+        });
+        each2!(2, h, {
+            let mut packed = [[0u32; 2]; 2];
+            each2!(2, c, {
+                let id = (group * 2 + h as u32) * 256 + (slot + 2 * c as u32) * 16 + lane;
+                let word = ld(weights, id);
+                packed[c] = [decode(word, 0, scale[c]), decode(word, 16, scale[c])];
+            });
+            each4!(4, i, {
+                let mut w = [0f32; 2];
+                each2!(2, c, {
+                    let v = packed[c][i / 2];
+                    w[c] = f32::from_bits(if i & 1 == 0 { v << 16 } else { v & 0xffff0000 });
+                });
+                let pos = tile * 128 + (h * 4 + i) as u32 * 16 + lane;
+                each2!(2, g, {
+                    let z = wide(x, (g as u32 * K + pos) * 8);
+                    each!(8, j, {
+                        let t = g * 8 + j;
+                        let a = f32::from_bits(z[j] << 16);
+                        let b = f32::from_bits(z[j] & 0xffff0000);
+                        each2!(2, c, {
+                            let (u, v) = mac2(a, b, w[c], sums[c][t][0], sums[c][t][1]);
+                            sums[c][t] = [u, v];
+                        });
+                    });
+                });
+            });
+        });
+    }
+    each2!(2, c, {
+        each2!(2, g, {
+            each!(8, j, {
+                let t = g * 8 + j;
+                each2!(2, b, {
+                    let value = finish(sums[c][t][b]);
+                    if lane == 0 {
+                        *y.add(((t * 2 + b) as u32 * m + row + 2 * c as u32) as usize) = value;
+                    }
+                });
+            });
+        });
+    });
+}
+
+macro_rules! entry {
+    ($name:ident,$k:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            w: *const u32,
+            s: *const u16,
+            z: *const u32,
+            zs: *const u16,
+            dst: *mut u16,
+        ) {
+            // The two half warps start on adjacent rows. The second
+            // channel of each half warp is two rows farther along.
+            let id = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+            let r = id / 32 * 4 + (id >> 4 & 1);
+            let (weights, scales, output, i, m) = if $k == 2048 && r >= 8192 {
+                (z, zs, dst.add(8192 * 32), r - 8192, 4096)
+            } else {
+                (w, s, dst, r, if $k == 2048 { 8192 } else { 2048 })
+            };
+            paired::<$k>(x, weights, scales, output, i, m)
+        }
+    };
+}
+entry!(panel_i8_paired_2048_32, 2048);
+entry!(panel_i8_paired_4096_32, 4096);

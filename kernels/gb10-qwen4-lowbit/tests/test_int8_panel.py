@@ -106,6 +106,81 @@ def test_paired_stripes_keep_every_local_state(kernel, monkeypatch, indexed):
         )
 
 
+def test_paired_panel_scope(kernel):
+    front = importlib.import_module(kernel.__name__ + ".front")
+    panel = importlib.import_module(kernel.__name__ + ".int8_panel")
+    assert len(set(panel.PAIRED)) == 2
+    assert not front._PAIRED_PANEL.get()
+    with pytest.raises(RuntimeError), front.paired_panel():
+        assert front._PAIRED_PANEL.get()
+        with front.paired_panel(False):
+            assert not front._PAIRED_PANEL.get()
+        assert front._PAIRED_PANEL.get()
+        raise RuntimeError
+    assert not front._PAIRED_PANEL.get()
+    with pytest.raises(ValueError, match="boolean"), front.paired_panel(1):
+        pytest.fail("Accepted an integer")
+
+
+def test_paired_panel_replay(gb10, same):
+    panel = importlib.import_module(gb10.__name__ + ".int8_panel")
+    mod = panel.signed
+    device = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(device)
+
+    def matrix(shape):
+        w = mod.symmetric.Symmetric(shape, device)
+        w.low.random_(-128, 128)
+        w.scale.uniform_(0.0001, 0.25)
+        w.scale.view(torch.int16).flatten()[-6:] = torch.tensor(
+            [1, 2, 1023, 1024, 1025, 0x7BFF], device=device, dtype=torch.int16
+        )
+        mod.symmetric.transform(w, fragments=False)
+        return gb10.PackedLinear(w).eval()
+
+    q, z, o = map(matrix, (mod.Q, mod.Z, mod.OUT))
+    stream = torch.cuda.Stream()
+    for k, ops in ((2048, (q, z)), (2048, (q,)), (4096, (o,))):
+        x = torch.randn(32, 1, k, device=device, dtype=torch.bfloat16)
+        x[1] = -x[0]
+        x[2].fill_(-0.0)
+        x[3, :, ::16] *= 2**17
+        x[4, :, 1::16] *= 2**-50
+        x[5].zero_()
+        x[5, :, -1] = 1
+        y = x.roll(9, 0).neg()
+        targets = []
+        for op in ops:
+            weight = op.packed.reference().view(-1, k)
+            targets.append(
+                [torch.cat([F.linear(t, weight) for t in a.split(1)]) for a in (x, y)]
+            )
+        for n in range(28, 33):
+            raw = x[:n].clone()
+            stream.wait_stream(torch.cuda.current_stream())
+            with gb10.front.paired_panel():
+                with torch.cuda.stream(stream):
+                    panel.project(binding, raw, *ops)
+                graph = torch.cuda.CUDAGraph()
+                with (
+                    gb10.front.observe(graph_only=True) as names,
+                    torch.cuda.graph(graph, stream=stream),
+                ):
+                    dst = panel.project(binding, raw, *ops)
+                prefix = "z_" if len(ops) > 1 else ""
+                name = f"panel_i8_paired_{k}_32" if n > 28 else f"panel_i8_{k}_28"
+                assert names == [prefix + name]
+            torch.cuda.current_stream().wait_stream(stream)
+            for j, data in enumerate((x, y)):
+                raw.copy_(data[:n])
+                for v in dst:
+                    v.view(torch.int16).fill_(-1)
+                graph.replay()
+                for ref, got in zip(targets, dst, strict=True):
+                    same(got, ref[j][:n])
+            del dst, graph
+
+
 def test_panel_on_all_widths(gb10, same):
     panel = importlib.import_module(gb10.__name__ + ".int8_panel")
     mod = panel.signed
