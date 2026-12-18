@@ -220,7 +220,7 @@ def _batch_advance(X, AB, State, Out, Lookup, Keys, Sigmoid):
     )
 
 
-def independent(qkv, ab, weight, history, state, coefficients, tables):
+def independent(qkv, ab, weight, history, state, coefficients, tables, *, pending=None):
     """One ordered update per independent request. The second grid axis owns the cache."""
     n = qkv.size(0)
     if not (
@@ -244,6 +244,9 @@ def independent(qkv, ab, weight, history, state, coefficients, tables):
     _batch_window[(32, n)](
         qkv, history, weight, tables[0], filtered, num_warps=4, enable_fp_fusion=False
     )
+    if pending is not None:
+        pending.launch(filtered, ab, state, output, coefficients, tables[1])
+        return output
     _batch_advance[(256, n)](
         filtered,
         ab,

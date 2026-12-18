@@ -238,3 +238,121 @@ macro_rules! window {
 }
 window!(verify8, 8, 8);
 window!(verify16, 16, 16);
+
+// A slot owns its entire [32,128,128] state. Replay at most three pending
+// updates, preserving the explicit FP32 product and sum at each step.
+// The caller either commits this step or saves its rank-one factors. No
+// program reads another program's in-flight update, including on a commit.
+#[inline(always)]
+unsafe fn independent<const WARPS: u32>(
+    x: *const u16,
+    ab: *const u16,
+    state: *mut f32,
+    out: *mut u16,
+    records: *mut f32,
+    table: *const f32,
+    keys: *const u32,
+    sigmoid: *const u16,
+    command: *const u32,
+    sm: u32,
+) {
+    let tid = _thread_idx_x();
+    let lane = tid % 32;
+    let warp = _block_idx_x() * WARPS + tid / 32;
+    let h = warp / 16;
+    let slot = _block_idx_y();
+    let col = (warp % 16) * 8 + lane % 8;
+    let band = lane / 8;
+    let addr = (slot * 32 + h) * 16384 + band * 128 + col;
+    let mut tile = [0f32; 32];
+    each!(j, {
+        tile[j] = initial(state.add((addr + j as u32 * 512) as usize));
+    });
+    let x = x.add((slot * 8192) as usize);
+    let ab = ab.add((slot * 64) as usize);
+    let mode = *command;
+    let debt = mode & 3;
+    let commit = mode >= 4 || debt == 3;
+    // Plane-major records permit the existing ordered commit to finalize
+    // incomplete groups. The grid y dimension is the exact number of slots.
+    let records = records.add(((slot * 32 + h) * 260) as usize);
+    let stride = _grid_dim_y() * 32 * 260;
+    if tid < 32 {
+        stage(x, ab, table, keys, sigmoid, h, 0, lane, sm);
+    } else if tid / 32 <= debt {
+        let step = tid / 32 - 1;
+        let key = records.add((stride * step) as usize);
+        let target = sm + 1168 + step * 576;
+        for t in 0..4 {
+            st(
+                target + lane * 4 + t * 144,
+                (*key.add((lane * 4 + t) as usize)).to_bits(),
+            );
+        }
+    }
+    barrier();
+    let mut step = 0;
+    while step < debt {
+        let prev = records.add((stride * step) as usize);
+        let delta = *prev.add((128 + col) as usize);
+        let factor = *prev.add(256);
+        let k = row32(sm + 1168 + step * 576 + band * 144);
+        each!(j, {
+            tile[j] = plus(times(tile[j], factor), times(k[j], delta));
+        });
+        step += 1;
+    }
+    let beta = f32::from_bits(ld(sm + 1152));
+    let decay = f32::from_bits(ld(sm + 1156));
+    let value = b16(x, 4096 + h * 128 + col);
+    let k = row32(sm + 576 + band * 144);
+    let mut partial = [0f32; 4];
+    each!(j, {
+        tile[j] = times(tile[j], decay);
+        partial[j % 4] = plus(partial[j % 4], times(tile[j], k[j]));
+    });
+    let delta = times(plus(value, -reduce(partial)), beta);
+    let q = row32(sm + band * 144);
+    let mut sums = [0f32; 4];
+    each!(j, {
+        tile[j] = plus(tile[j], times(k[j], delta));
+        sums[j % 4] = plus(sums[j % 4], times(tile[j], q[j]));
+    });
+    let result = reduce(sums);
+    if band == 0 {
+        *out.add(((slot * 32 + h) * 128 + col) as usize) = round(result);
+    }
+    if commit {
+        each!(j, {
+            *state.add((addr + j as u32 * 512) as usize) = tile[j];
+        });
+    } else if band == 0 {
+        let dst = records.add((stride * debt) as usize);
+        *dst.add(col as usize) = f32::from_bits(ld(sm + 576 + col % 4 * 144 + col / 4 * 4));
+        *dst.add((128 + col) as usize) = delta;
+        if col == 0 {
+            *dst.add(256) = decay;
+        }
+    }
+}
+
+macro_rules! batch {
+    ($name:ident,$warps:literal) => {
+        // WARPS is a divisor of 16 and >=4. A CTA never crosses heads.
+        // Arguments are aligned contiguous tensors validated before capture.
+        // Grid = [512/WARPS, slots, 1], block = [32*WARPS, 1, 1].
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x:*const u16,ab:*const u16,state:*mut f32,out:*mut u16,records:*mut f32,
+            table:*const f32,keys:*const u32,sigmoid:*const u16,command:*const u32
+        ) {
+            let sm:u32;
+            asm!("{{.shared .align 16 .b8 batch_slab[2896];mov.u32 {p},batch_slab;}}",
+                p=out(reg32)sm,options(nostack));
+            independent::<$warps>(x,ab,state,out,records,table,keys,sigmoid,command,sm);
+        }
+    };
+}
+batch!(batch_delta4, 4);
+batch!(batch_delta8, 8);
+batch!(batch_delta16, 16);

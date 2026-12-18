@@ -79,6 +79,8 @@ def run(
             events[index]["second_ns"] = when
         if token in _EOS or len(ids[index]) == count:
             events[index].update(last_ns=when, last_step=step)
+            if (plan := getattr(group, "_state_plan", None)) is not None:
+                plan.finish()
             if inspect_final is not None:
                 inspect_final(index, group.slots[slot])
             owners[slot] = None
@@ -180,6 +182,8 @@ def run(
                 if idle_cache is None:
                     seed = group.tokens.new_ones((1, 1))
                     idle_cache = runner._prefill(seed).cache
+                if (plan := getattr(group, "_state_plan", None)) is not None:
+                    plan.finish()
                 slot._load(idle_cache, 1)
                 group.tokens[j].fill_(1)
         if any(slot.length >= runner.capacity for slot in group.slots):
@@ -187,7 +191,10 @@ def run(
         if group._live is not None:
             group._mask_trace = root._mask_trace
             group._sync_live(key is not None for key in owners)
-        group.graph.replay()
+        if (plan := getattr(group, "_state_plan", None)) is None:
+            group.graph.replay()
+        else:
+            plan.replay(group.graph)
         scores = group._score(save)
         if save:
             for j, index in enumerate(owners):

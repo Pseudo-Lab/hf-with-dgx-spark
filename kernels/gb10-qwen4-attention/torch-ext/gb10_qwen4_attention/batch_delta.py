@@ -1,0 +1,215 @@
+"""Deferred FP32 DeltaNet updates for independent, private GB10 cache slots.
+
+A CUDA graph reads one device word on every step. Its low two bits are the
+number of prior updates since the last write. Bit two requests a full write.
+The control word and every state in the plan have the same owner and stream.
+"""
+
+from collections import Counter
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+import torch
+import triton
+import triton.language as tl
+
+from . import decay, membership
+from .checks import qualified
+from .runtime import supported, tensor
+
+_config = ContextVar("gb10_batch_delta", default=None)
+
+
+@contextmanager
+def rust_batch_state(*, period, warps):
+    """Select a write period and size before building an independent batch.
+
+    A period of one always writes the full state. With longer periods the
+    batch must finish pending updates before inspecting or replacing slots.
+    The counter covers graph capture only, not warmup or replays.
+    """
+    if type(period) is not int or period not in (1, 2, 3, 4):
+        raise ValueError("Expected state write period 1..4")
+    if type(warps) is not int or warps not in (4, 8, 16):
+        raise ValueError("Expected 4, 8 or 16 warps per block")
+    calls = Counter()
+    token = _config.set((period, warps, calls))
+    try:
+        yield calls
+    finally:
+        _config.reset(token)
+
+
+def plan(device):
+    options = _config.get()
+    if options is None:
+        return None
+    period, warps, calls = options
+    if not qualified("batch_delta", device, warps):
+        raise RuntimeError("Batch state kernel did not reproduce FP32 updates on GB10")
+    return _Plan(device, period, warps, calls)
+
+
+@triton.jit
+def _finish(State, Records, SLOTS: tl.constexpr, N: tl.constexpr):
+    idx = tl.program_id(0)
+    slot = tl.program_id(1)
+    head = slot * 32 + idx // 16
+    row = (idx % 16) * 8 + tl.arange(0, 8)
+    col = tl.arange(0, 128)
+    pos = (head * 128 + row[:, None]) * 128 + col[None, :]
+    state = tl.load(State + pos)
+    for i in tl.static_range(N):
+        record = Records + (i * SLOTS * 32 + head) * 260
+        key = tl.load(record + row)
+        delta = tl.load(record + 128 + col)
+        scale = tl.load(record + 256)
+        state = state * scale + key[:, None] * delta[None, :]
+    tl.store(State + pos, state)
+
+
+def _flush(state, records, depth):
+    if not depth:
+        return
+    n = len(state)
+    _finish[(512, n)](state, records, n, depth, num_warps=4, enable_fp_fusion=False)
+
+
+class _Plan:
+    """Exactly one plan for every layer and stripe in a single graph."""
+
+    def __init__(self, device, period, warps, calls):
+        self.period = period
+        self.warps = warps
+        self.calls = calls
+        functions = membership._loaded(device)
+        if functions is None:
+            raise RuntimeError("Missing attention kernels")
+        self.name = f"batch_delta{warps}"
+        self.fn = functions[self.name]
+        self.command = torch.full((1,), 4, dtype=torch.int32, device=device)
+        self.depth = 0
+        self.buffers = []
+        self.mode = 4
+
+    def bind(self, state):
+        n = len(state)
+        if not (
+            2 <= n <= 8
+            and supported(state)
+            and tensor(state, self.command.device, torch.float32, (n, 32, 128, 128))
+        ):
+            raise ValueError("Expected 2..8 contiguous FP32 states")
+        records = state.new_empty(3, n, 32, 260)
+        self.buffers.append((state, records))
+        return _Stripe(self, state, records)
+
+    @property
+    def nbytes(self):
+        return self.command.nbytes + sum(v.nbytes for _, v in self.buffers)
+
+    def replay(self, graph):
+        end = self.depth + 1 == self.period
+        mode = self.depth + 4 * end
+        if self.mode != mode:
+            self.command.fill_(mode)
+            self.mode = mode
+        graph.replay()
+        self.depth = 0 if end else self.depth + 1
+
+    def finish(self):
+        # Commit *all* stripes together, even when only one slot is released.
+        if self.depth:
+            for state, records in self.buffers:
+                _flush(state, records, self.depth)
+            self.depth = 0
+        if self.mode != 4:
+            self.command.fill_(4)
+            self.mode = 4
+
+
+class _Stripe:
+    def __init__(self, owner, state, records):
+        self.owner = owner
+        self.state = state
+        self.records = records
+
+    def launch(self, x, ab, state, out, coefficients, sigmoid):
+        device = x.device
+        n = len(state)
+        lookup, keys = coefficients
+        plan = self.owner
+        if not (
+            state is self.state
+            and supported(x)
+            and x.data_ptr() % 8 == 0
+            and tensor(state, device, torch.float32, (n, 32, 128, 128))
+            and tensor(x, device, torch.bfloat16, (n, 1, 8192))
+            and tensor(ab, device, torch.bfloat16, (n, 2, 32))
+            and tensor(out, device, torch.bfloat16, (n, 32, 128))
+            and tensor(lookup, device, torch.float32, (13056, 32))
+            and tensor(keys, device, torch.int32, (65536,))
+            and keys is decay._codes(device)[2]
+            and tensor(sigmoid, device, torch.bfloat16, (65536,))
+            and tensor(self.records, device, torch.float32, (3, n, 32, 260))
+            and tensor(plan.command, device, torch.int32, (1,))
+        ):
+            raise ValueError("Malformed private DeltaNet arguments")
+        if torch.cuda.is_current_stream_capturing():
+            plan.calls[plan.name] += 1
+        membership._launch(
+            plan.fn,
+            512 // plan.warps,
+            32 * plan.warps,
+            x,
+            ab,
+            state,
+            out,
+            self.records,
+            lookup,
+            keys,
+            sigmoid,
+            plan.command,
+            rows=n,
+        )
+
+
+def check(device, generator, warps):
+    """One-time independent update and materialization probes on private data."""
+    from . import tables, window
+
+    def bf(*shape):
+        return torch.randn(
+            shape, device=device, dtype=torch.bfloat16, generator=generator
+        )
+
+    if membership._loaded(device) is None:
+        return False
+    coeff = decay._make(bf(32), bf(32))
+    if coeff is None:
+        return False
+    sigmoid = tables.lookup(device)[1]
+    state = torch.randn((2, 32, 128, 128), device=device, generator=generator)
+    if not supported(state):
+        return False
+    plan = _Plan(device, 4, warps, Counter())
+    op = plan.bind(state)
+    full = state.clone()
+    for depth in range(4):
+        x, ab = bf(2, 1, 8192), bf(2, 2, 32)
+        x[0, :, :128] = -0.0
+        y = bf(2, 32, 128)
+        expected = torch.empty_like(y)
+        window._batch_advance[(256, 2)](
+            x, ab, full, expected, *coeff, sigmoid, num_warps=1, enable_fp_fusion=False
+        )
+        plan.command.fill_(depth if depth < 3 else 7)
+        op.launch(x, ab, state, y, coeff, sigmoid)
+        if not torch.equal(y.view(torch.int16), expected.view(torch.int16)):
+            return False
+        temp = state.clone()
+        if depth < 3:
+            _flush(temp, op.records, depth + 1)
+        if not torch.equal(temp.view(torch.int32), full.view(torch.int32)):
+            return False
+    return True
