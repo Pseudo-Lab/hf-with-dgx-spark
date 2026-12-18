@@ -1,0 +1,938 @@
+{
+  "channel4": {
+    "all_us": {
+      "dual": 44772.928059101105,
+      "signed": 45645.63202857971
+    },
+    "cold": {
+      "out-1": {
+        "elements": 81920,
+        "faster": 12,
+        "gain_pct": 0.099401247310138,
+        "paired": false,
+        "us": {
+          "dual": 38.63160014152527,
+          "signed": 38.670000433921814
+        }
+      },
+      "out-2": {
+        "elements": 163840,
+        "faster": 5,
+        "gain_pct": -0.4752995074730926,
+        "paired": false,
+        "us": {
+          "dual": 40.143199265003204,
+          "signed": 39.9523988366127
+        }
+      },
+      "out-3": {
+        "elements": 245760,
+        "faster": 16,
+        "gain_pct": 8.363155741675365,
+        "paired": true,
+        "us": {
+          "dual": 38.89919966459274,
+          "signed": 42.15240031480789
+        }
+      },
+      "out-4": {
+        "elements": 327680,
+        "faster": 8,
+        "gain_pct": 0.36354169164922734,
+        "paired": false,
+        "us": {
+          "dual": 40.820400416851044,
+          "signed": 40.96879959106445
+        }
+      },
+      "out-5": {
+        "elements": 409600,
+        "faster": 14,
+        "gain_pct": 5.692208723756642,
+        "paired": true,
+        "us": {
+          "dual": 40.476399660110474,
+          "signed": 42.780400812625885
+        }
+      },
+      "out-6": {
+        "elements": 491520,
+        "faster": 11,
+        "gain_pct": 1.9576280643239352,
+        "paired": true,
+        "us": {
+          "dual": 42.010000348091125,
+          "signed": 42.832399904727936
+        }
+      },
+      "out-7": {
+        "elements": 573440,
+        "faster": 6,
+        "gain_pct": 0.02448790310427551,
+        "paired": false,
+        "us": {
+          "dual": 44.09880042076111,
+          "signed": 44.10959929227829
+        }
+      },
+      "out-8": {
+        "elements": 655360,
+        "faster": 7,
+        "gain_pct": -1.3963942232181115,
+        "paired": false,
+        "us": {
+          "dual": 43.02520006895065,
+          "signed": 42.42439866065979
+        }
+      },
+      "qkv-1": {
+        "elements": 368640,
+        "faster": 7,
+        "gain_pct": -0.5691134126543096,
+        "paired": false,
+        "us": {
+          "dual": 101.96053584416708,
+          "signed": 101.38026475906372
+        }
+      },
+      "qkv-2": {
+        "elements": 737280,
+        "faster": 9,
+        "gain_pct": -0.014700222909302951,
+        "paired": true,
+        "us": {
+          "dual": 105.20533323287964,
+          "signed": 105.18986781438193
+        }
+      },
+      "qkv-3": {
+        "elements": 1105920,
+        "faster": 13,
+        "gain_pct": 4.238142512822063,
+        "paired": true,
+        "us": {
+          "dual": 105.30399878819784,
+          "signed": 109.76693232854208
+        }
+      },
+      "qkv-4": {
+        "elements": 1474560,
+        "faster": 11,
+        "gain_pct": 2.161145473175785,
+        "paired": true,
+        "us": {
+          "dual": 106.26453558603922,
+          "signed": 108.56106678644817
+        }
+      },
+      "qkv-5": {
+        "elements": 1843200,
+        "faster": 12,
+        "gain_pct": 2.340826152664155,
+        "paired": true,
+        "us": {
+          "dual": 107.90506601333618,
+          "signed": 110.43093601862589
+        }
+      },
+      "qkv-6": {
+        "elements": 2211840,
+        "faster": 14,
+        "gain_pct": 2.187277473432614,
+        "paired": true,
+        "us": {
+          "dual": 107.67733256022136,
+          "signed": 110.0325345993042
+        }
+      },
+      "qkv-7": {
+        "elements": 2580480,
+        "faster": 14,
+        "gain_pct": 2.72022643546439,
+        "paired": true,
+        "us": {
+          "dual": 109.40266847610474,
+          "signed": 112.37866878509521
+        }
+      },
+      "qkv-8": {
+        "elements": 2949120,
+        "faster": 2,
+        "gain_pct": -2.0894974140792666,
+        "paired": true,
+        "us": {
+          "dual": 113.17546367645264,
+          "signed": 110.81066528956094
+        }
+      },
+      "query-1": {
+        "elements": 81920,
+        "faster": 7,
+        "gain_pct": -0.058182824675789835,
+        "paired": false,
+        "us": {
+          "dual": 74.25120174884796,
+          "signed": 74.20800030231476
+        }
+      },
+      "query-2": {
+        "elements": 163840,
+        "faster": 13,
+        "gain_pct": 3.389716364586537,
+        "paired": true,
+        "us": {
+          "dual": 72.26560115814209,
+          "signed": 74.71520006656647
+        }
+      },
+      "query-3": {
+        "elements": 245760,
+        "faster": 15,
+        "gain_pct": 4.675383829548929,
+        "paired": true,
+        "us": {
+          "dual": 72.20799922943115,
+          "signed": 75.5840003490448
+        }
+      },
+      "query-4": {
+        "elements": 327680,
+        "faster": 16,
+        "gain_pct": 5.787021146742899,
+        "paired": true,
+        "us": {
+          "dual": 73.84800016880035,
+          "signed": 78.12159955501556
+        }
+      },
+      "query-5": {
+        "elements": 409600,
+        "faster": 16,
+        "gain_pct": 5.38171112913306,
+        "paired": true,
+        "us": {
+          "dual": 74.08799827098846,
+          "signed": 78.07520031929016
+        }
+      },
+      "query-6": {
+        "elements": 491520,
+        "faster": 14,
+        "gain_pct": 7.082342884753867,
+        "paired": true,
+        "us": {
+          "dual": 74.03199970722198,
+          "signed": 79.27519977092743
+        }
+      },
+      "query-7": {
+        "elements": 573440,
+        "faster": 15,
+        "gain_pct": 8.946976886997081,
+        "paired": true,
+        "us": {
+          "dual": 75.5920022726059,
+          "signed": 82.35520124435425
+        }
+      },
+      "query-8": {
+        "elements": 655360,
+        "faster": 14,
+        "gain_pct": 3.9926060371660688,
+        "paired": true,
+        "us": {
+          "dual": 77.90400087833405,
+          "signed": 81.01440072059631
+        }
+      }
+    },
+    "elements": 19169280,
+    "model": {
+      "cache": 121167040,
+      "extra_bytes": 190054400,
+      "logits": 190709760,
+      "peak": 33902180864,
+      "positions": 768,
+      "prompts": {
+        "code": {
+          "all_tok_s": {
+            "faster": 6,
+            "median_pct": 0.2943583688906348,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 7,
+            "median_pct": 0.42815068922807953,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": 0.5289517250865572,
+            "decode_tok_s": 0.6774831078403265
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 101.64789929507398,
+              "decode_tok_s": 132.12044484930374,
+              "first_ms": 297.437231875,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 101.11306001981139,
+              "decode_tok_s": 131.2313744551832,
+              "first_ms": 297.573789625,
+              "generations": 8
+            }
+          }
+        },
+        "code-c1r1n0": {
+          "all_tok_s": {
+            "faster": 6,
+            "median_pct": 0.6824452319625696,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 6,
+            "median_pct": 0.8177591622072211,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": 0.5755605291326571,
+            "decode_tok_s": 0.6369707853104645
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 118.45286292082486,
+              "decode_tok_s": 128.97797614187664,
+              "first_ms": 95.858047875,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 117.7749965276245,
+              "decode_tok_s": 128.16162403877024,
+              "first_ms": 95.8035775,
+              "generations": 8
+            }
+          }
+        },
+        "json-c1r1n8": {
+          "all_tok_s": {
+            "faster": 6,
+            "median_pct": 0.5187166917164698,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 6,
+            "median_pct": 0.5823155033909955,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": 0.27750452380002066,
+            "decode_tok_s": 0.35936173281228
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 128.17767274405256,
+              "decode_tok_s": 141.57756423438676,
+              "first_ms": 101.50424112500001,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 127.82295825244701,
+              "decode_tok_s": 141.0706104442056,
+              "first_ms": 101.050053875,
+              "generations": 8
+            }
+          }
+        },
+        "prose-c1r1n4": {
+          "all_tok_s": {
+            "faster": 6,
+            "median_pct": 0.6176462349399503,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 6,
+            "median_pct": 0.75652287837914,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": 0.5105689265771707,
+            "decode_tok_s": 0.5049338239745405
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 124.88571487486546,
+              "decode_tok_s": 136.45135590522443,
+              "first_ms": 94.11852999999999,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 124.25132621236509,
+              "decode_tok_s": 135.76582831665445,
+              "first_ms": 94.647666375,
+              "generations": 8
+            }
+          }
+        },
+        "reason-c1r1n10": {
+          "all_tok_s": {
+            "faster": 6,
+            "median_pct": 0.4716540255192747,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 7,
+            "median_pct": 0.4394936932118454,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": 0.42144133832213715,
+            "decode_tok_s": 0.4692023057305983
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 159.2388617781945,
+              "decode_tok_s": 182.3586696469891,
+              "first_ms": 107.307917375,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 158.57057980448133,
+              "decode_tok_s": 181.50703445625712,
+              "first_ms": 107.42343112500001,
+              "generations": 8
+            }
+          }
+        },
+        "short": {
+          "all_tok_s": {
+            "faster": 7,
+            "median_pct": 0.46247977576096,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 7,
+            "median_pct": 0.4948174530064575,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": 0.4653908099792936,
+            "decode_tok_s": 0.5104059088842483
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 111.54829358957576,
+              "decode_tok_s": 120.06172775205106,
+              "first_ms": 89.606068875,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 111.03156289966435,
+              "decode_tok_s": 119.45203749439702,
+              "first_ms": 89.547726125,
+              "generations": 8
+            }
+          }
+        }
+      },
+      "total": {
+        "all_tok_s": {
+          "faster": 37,
+          "median_pct": 0.49450536790972555,
+          "pairs": 48
+        },
+        "decode_tok_s": {
+          "faster": 39,
+          "median_pct": 0.5671308794236163,
+          "pairs": 48
+        },
+        "gain_pct": {
+          "all_tok_s": 0.4689443394602977,
+          "decode_tok_s": 0.5313805280313666
+        },
+        "rates": {
+          "dual": {
+            "all_tok_s": 121.6208382485066,
+            "decode_tok_s": 137.84628089339066,
+            "first_ms": 130.9720061875,
+            "generations": 48
+          },
+          "signed": {
+            "all_tok_s": 121.05316627751075,
+            "decode_tok_s": 137.11766432467792,
+            "first_ms": 131.0077074375,
+            "generations": 48
+          }
+        }
+      }
+    }
+  },
+  "ring-mid": {
+    "all_us": {
+      "dual": 46597.26411104202,
+      "signed": 46872.111827135086
+    },
+    "cold": {
+      "out-1": {
+        "elements": 81920,
+        "faster": 9,
+        "gain_pct": 0.26157829041033587,
+        "paired": false,
+        "us": {
+          "dual": 37.77040094137192,
+          "signed": 37.869200110435486
+        }
+      },
+      "out-2": {
+        "elements": 163840,
+        "faster": 8,
+        "gain_pct": -0.03154860310238261,
+        "paired": false,
+        "us": {
+          "dual": 39.306800067424774,
+          "signed": 39.294399321079254
+        }
+      },
+      "out-3": {
+        "elements": 245760,
+        "faster": 14,
+        "gain_pct": 5.744983233209222,
+        "paired": true,
+        "us": {
+          "dual": 41.43440127372742,
+          "signed": 43.814800679683685
+        }
+      },
+      "out-4": {
+        "elements": 327680,
+        "faster": 9,
+        "gain_pct": 0.46012381993956186,
+        "paired": false,
+        "us": {
+          "dual": 42.423200607299805,
+          "signed": 42.61839985847473
+        }
+      },
+      "out-5": {
+        "elements": 409600,
+        "faster": 13,
+        "gain_pct": 6.495664220788444,
+        "paired": true,
+        "us": {
+          "dual": 42.41599887609482,
+          "signed": 45.17119973897934
+        }
+      },
+      "out-6": {
+        "elements": 491520,
+        "faster": 13,
+        "gain_pct": 3.1905166821267983,
+        "paired": true,
+        "us": {
+          "dual": 43.72960031032562,
+          "signed": 45.12480050325394
+        }
+      },
+      "out-7": {
+        "elements": 573440,
+        "faster": 7,
+        "gain_pct": -0.25291027093850005,
+        "paired": false,
+        "us": {
+          "dual": 45.70800065994263,
+          "signed": 45.592400431632996
+        }
+      },
+      "out-8": {
+        "elements": 655360,
+        "faster": 6,
+        "gain_pct": -0.043380749148669295,
+        "paired": false,
+        "us": {
+          "dual": 44.25960034132004,
+          "signed": 44.240400195121765
+        }
+      },
+      "qkv-1": {
+        "elements": 368640,
+        "faster": 6,
+        "gain_pct": -0.23604932533007883,
+        "paired": false,
+        "us": {
+          "dual": 107.09760189056396,
+          "signed": 106.8447987238566
+        }
+      },
+      "qkv-2": {
+        "elements": 737280,
+        "faster": 10,
+        "gain_pct": 0.5026293746374755,
+        "paired": true,
+        "us": {
+          "dual": 110.56533257166545,
+          "signed": 111.12106641133626
+        }
+      },
+      "qkv-3": {
+        "elements": 1105920,
+        "faster": 15,
+        "gain_pct": 2.768137990417485,
+        "paired": true,
+        "us": {
+          "dual": 110.34133036931357,
+          "signed": 113.39573065439859
+        }
+      },
+      "qkv-4": {
+        "elements": 1474560,
+        "faster": 13,
+        "gain_pct": 1.0586723092211425,
+        "paired": true,
+        "us": {
+          "dual": 111.18346452713013,
+          "signed": 112.36053307851157
+        }
+      },
+      "qkv-5": {
+        "elements": 1843200,
+        "faster": 10,
+        "gain_pct": 0.7717535473904746,
+        "paired": true,
+        "us": {
+          "dual": 113.33493391672769,
+          "signed": 114.20960028966269
+        }
+      },
+      "qkv-6": {
+        "elements": 2211840,
+        "faster": 13,
+        "gain_pct": 2.525965464539559,
+        "paired": true,
+        "us": {
+          "dual": 111.92533572514853,
+          "signed": 114.75253105163574
+        }
+      },
+      "qkv-7": {
+        "elements": 2580480,
+        "faster": 9,
+        "gain_pct": 0.24204433531704872,
+        "paired": true,
+        "us": {
+          "dual": 114.5792007446289,
+          "signed": 114.85653320948282
+        }
+      },
+      "qkv-8": {
+        "elements": 2949120,
+        "faster": 3,
+        "gain_pct": -3.9371748048093846,
+        "paired": true,
+        "us": {
+          "dual": 118.27093362808228,
+          "signed": 113.61440022786459
+        }
+      },
+      "query-1": {
+        "elements": 81920,
+        "faster": 8,
+        "gain_pct": -0.36478562345168,
+        "paired": false,
+        "us": {
+          "dual": 71.9327986240387,
+          "signed": 71.67039811611176
+        }
+      },
+      "query-2": {
+        "elements": 163840,
+        "faster": 7,
+        "gain_pct": -2.798309931434151,
+        "paired": true,
+        "us": {
+          "dual": 77.07520127296448,
+          "signed": 74.91839826107025
+        }
+      },
+      "query-3": {
+        "elements": 245760,
+        "faster": 5,
+        "gain_pct": -4.351468815457715,
+        "paired": true,
+        "us": {
+          "dual": 76.40640139579773,
+          "signed": 73.08160066604614
+        }
+      },
+      "query-4": {
+        "elements": 327680,
+        "faster": 5,
+        "gain_pct": -1.7892808508759406,
+        "paired": true,
+        "us": {
+          "dual": 76.8127977848053,
+          "signed": 75.43840110301971
+        }
+      },
+      "query-5": {
+        "elements": 409600,
+        "faster": 5,
+        "gain_pct": -1.9454771854896413,
+        "paired": true,
+        "us": {
+          "dual": 78.2943993806839,
+          "signed": 76.77119970321655
+        }
+      },
+      "query-6": {
+        "elements": 491520,
+        "faster": 8,
+        "gain_pct": -1.187842544000639,
+        "paired": true,
+        "us": {
+          "dual": 78.12480032444,
+          "signed": 77.19680070877075
+        }
+      },
+      "query-7": {
+        "elements": 573440,
+        "faster": 15,
+        "gain_pct": 1.429173272547013,
+        "paired": true,
+        "us": {
+          "dual": 79.7104001045227,
+          "signed": 80.84959983825684
+        }
+      },
+      "query-8": {
+        "elements": 655360,
+        "faster": 6,
+        "gain_pct": -2.9113024231472773,
+        "paired": true,
+        "us": {
+          "dual": 81.28319978713989,
+          "signed": 78.91680002212524
+        }
+      }
+    },
+    "elements": 19169280,
+    "model": {
+      "cache": 121167040,
+      "extra_bytes": 190054400,
+      "logits": 190709760,
+      "peak": 31261277184,
+      "positions": 768,
+      "prompts": {
+        "code": {
+          "all_tok_s": {
+            "faster": 3,
+            "median_pct": -0.056031894225805345,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 5,
+            "median_pct": 0.11639136484894452,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": -0.05520489728770839,
+            "decode_tok_s": 0.06052608562092665
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 82.79107877819511,
+              "decode_tok_s": 102.86327193801021,
+              "first_ms": 311.343438375,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 82.83680875338383,
+              "decode_tok_s": 102.80105048617375,
+              "first_ms": 309.742789,
+              "generations": 8
+            }
+          }
+        },
+        "code-c1r1n0": {
+          "all_tok_s": {
+            "faster": 4,
+            "median_pct": 0.039784137157788946,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 4,
+            "median_pct": 0.019665810059127375,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": 0.04608618413437515,
+            "decode_tok_s": -0.007014878570232863
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 113.52950833320044,
+              "decode_tok_s": 122.5791002762158,
+              "first_ms": 91.332408875,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 113.47721101678069,
+              "decode_tok_s": 122.5876996544886,
+              "first_ms": 91.924551,
+              "generations": 8
+            }
+          }
+        },
+        "json-c1r1n8": {
+          "all_tok_s": {
+            "faster": 6,
+            "median_pct": 0.13223481817876692,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 5,
+            "median_pct": 0.0537052710313457,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": 0.12974738934983243,
+            "decode_tok_s": 0.06606144306113837
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 138.87228872671847,
+              "decode_tok_s": 154.17614474822736,
+              "first_ms": 97.903605875,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 138.69233903758897,
+              "decode_tok_s": 154.07436100196225,
+              "first_ms": 98.559864875,
+              "generations": 8
+            }
+          }
+        },
+        "prose-c1r1n4": {
+          "all_tok_s": {
+            "faster": 5,
+            "median_pct": 0.1002857109433708,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 5,
+            "median_pct": 0.09156774280206781,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": -0.03541066343721866,
+            "decode_tok_s": -0.033455773671275946
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 127.32362054494071,
+              "decode_tok_s": 138.85738560054872,
+              "first_ms": 90.08851825,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 127.36872265464423,
+              "decode_tok_s": 138.90385696055412,
+              "first_ms": 90.017549625,
+              "generations": 8
+            }
+          }
+        },
+        "reason-c1r1n10": {
+          "all_tok_s": {
+            "faster": 3,
+            "median_pct": -0.1077205020877603,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 5,
+            "median_pct": 0.045394949486587954,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": -0.06726690364355914,
+            "decode_tok_s": -0.07418161883568919
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 161.74545893463812,
+              "decode_tok_s": 184.8843811883376,
+              "first_ms": 103.821042125,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 161.8543333330842,
+              "decode_tok_s": 185.02163323106464,
+              "first_ms": 103.769823125,
+              "generations": 8
+            }
+          }
+        },
+        "short": {
+          "all_tok_s": {
+            "faster": 2,
+            "median_pct": -0.2594093709240519,
+            "pairs": 8
+          },
+          "decode_tok_s": {
+            "faster": 1,
+            "median_pct": -0.19254410830215618,
+            "pairs": 8
+          },
+          "gain_pct": {
+            "all_tok_s": -0.16325394037906005,
+            "decode_tok_s": -0.12150503055839978
+          },
+          "rates": {
+            "dual": {
+              "all_tok_s": 120.90836971846674,
+              "decode_tok_s": 130.53865219413615,
+              "first_ms": 85.688284125,
+              "generations": 8
+            },
+            "signed": {
+              "all_tok_s": 121.10608016637698,
+              "decode_tok_s": 130.69745617820453,
+              "first_ms": 85.13587025,
+              "generations": 8
+            }
+          }
+        }
+      },
+      "total": {
+        "all_tok_s": {
+          "faster": 23,
+          "median_pct": -0.012536784433736514,
+          "pairs": 48
+        },
+        "decode_tok_s": {
+          "faster": 25,
+          "median_pct": 0.012583008271105367,
+          "pairs": 48
+        },
+        "gain_pct": {
+          "all_tok_s": -0.02720090004898479,
+          "decode_tok_s": -0.013739812976643062
+        },
+        "rates": {
+          "dual": {
+            "all_tok_s": 119.05937982477066,
+            "decode_tok_s": 134.4184976842465,
+            "first_ms": 130.02954960416668,
+            "generations": 48
+          },
+          "signed": {
+            "all_tok_s": 119.09177385914465,
+            "decode_tok_s": 134.4369690723685,
+            "first_ms": 129.85840797916666,
+            "generations": 48
+          }
+        }
+      }
+    }
+  }
+}

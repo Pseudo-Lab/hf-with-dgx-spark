@@ -221,6 +221,18 @@ python -BES verify_channel4.py ../../.local/private/smaller.jsonl --cached --dra
 
 제안 길이는 `--mtp-thresholds 0.45 0.75`가 기본입니다. 두 수를 각각 낮추면 검증에 남기는 후보와 새로 만드는 후보 수가 늘어날 수 있습니다. [450문항의 실제 비용](../../reports/qwen4-gb10/draft-horizon.md#초안을-더-계산한-만큼-빨라졌나)을 측정해 기본값을 유지했습니다.
 
+### INT8 어텐션에서 두 출력 채널을 함께 계산하기
+
+한 번에 한 요청을 처리하는 경우 `--rust-int8` 또는 `--rust-int8-mtp7`에 `--rust-dual-attn`을 추가할 수 있습니다. [여섯 요청에서의 교차 측정](../../reports/qwen4-gb10/dual-attention.md#두-출력을-묶었을-때의-결과)에서 첫 토큰을 포함한 처리량이 Channel4는 0.47% 늘었고 W3는 0.03% 줄었습니다. 181.25MiB가 더 필요해 기본값은 꺼 두었습니다. `--rust-byte-attn`과는 함께 쓸 수 없습니다.
+
+```bash
+python generate.py "$CKPT" --cached "$PRIV/channel4.safetensors" --rust-int8-mtp7 \
+  --rust-dual-attn --draft-ko-prefix 65536 --mtp-thresholds 0.45 0.75 \
+  --max-new-tokens 128 --jsonl "${prompts[@]}"
+```
+
+JSON의 `rust_dual_attn`이 `true`이면 이 경로를 선택한 것입니다. `rust_int8_bytes`는 어텐션 가중치 사본과 추가 배율을 합친 값입니다. 이 옵션을 빼면 기존의 INT8 투영으로 비교할 수 있습니다.
+
 ### INT8 어텐션 사본을 생략하기
 
 한 요청에 한해 `--rust-byte-attn`은 기존 INT8 가중치에서 직접 투영합니다. 위 `--rust-int8-mtp7`에 `--rust-int8`이 포함되므로 두 옵션은 함께 사용할 수 없습니다. 다음은 같은 캐시와 입력을 쓰는 [메모리 절약 경로 C](../../reports/qwen4-gb10/byte-attention.md)입니다. 1,107,558,400바이트 사본이 사라지고 Channel4 전체 디코딩은 B 대비 2.10% 느렸습니다.

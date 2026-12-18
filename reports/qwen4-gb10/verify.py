@@ -386,6 +386,8 @@ CHECKS = (
     (LOWBIT, "budget_paths.py", None),
     (LOWBIT, "hub_weights.py", None),
     (LOWBIT, "expert_serial_check.py", "--git"),
+    (LOWBIT, "dual_sweeps.py", None),
+    (LOWBIT, "dual_attention_check.py", "--git"),
 )
 
 
