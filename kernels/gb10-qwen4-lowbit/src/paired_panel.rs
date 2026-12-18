@@ -5,7 +5,7 @@
 use super::int8_panel::{decode, wide};
 use super::ld;
 use super::rows::{each, each2, each4, finish, mac2, scale16};
-use core::arch::nvptx::*;
+use core::arch::{asm, nvptx::*};
 
 // SAFETY: launch m / (4 * warps) CTAs with warps * 32 threads for the
 // complete matrix. A warp uses four adjacent rows belonging to one 16-row
@@ -64,9 +64,16 @@ unsafe fn paired<const K: u32>(
                 let t = g * 8 + j;
                 each2!(2, b, {
                     let value = finish(sums[c][t][b]);
-                    if lane == 0 {
-                        *y.add(((t * 2 + b) as u32 * m + row + 2 * c as u32) as usize) = value;
-                    }
+                    // All lanes participate in each subsequent reduction. Only
+                    // the leader of each half warp writes. Predicating the
+                    // store avoids cloning shuffles into separate code paths.
+                    let pos = (t * 2 + b) as u32 * m + row + 2 * c as u32;
+                    asm!(
+                        "{{ .reg .pred write; setp.eq.u32 write,{lane},0;",
+                        "@write st.global.b16 [{p}],{value}; }}",
+                        lane=in(reg32)lane,p=in(reg64)y.add(pos as usize),
+                        value=in(reg16)value,options(nostack)
+                    );
                 });
             });
         });
