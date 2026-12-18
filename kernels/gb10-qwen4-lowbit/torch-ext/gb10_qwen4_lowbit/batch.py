@@ -971,7 +971,8 @@ class Batch:
         """Share routing jobs at admission time.
 
         For 32-slot W3 batches, 'join' shares large prefill matrices.
-        'cut' also partitions the output projection by the original K span.
+        'cut' also partitions the output projection by the original K span
+        and supports 32 or 128 W3 slots.
         'bf16-cut' applies the latter to lossless batches of 128. Outside
         33..128 (W3) or 33..512 (lossless), keep ordinary prefill.
         Changing the option qualifies dummy prompts, never user input.
@@ -980,11 +981,12 @@ class Batch:
             type(projections) is not str
             or projections not in ("join", "cut", "bf16-cut")
             or width not in (8, 16)
-            or self.width != (128 if projections == "bf16-cut" else 32)
+            or self.width
+            not in {"join": (32,), "cut": (32, 128), "bf16-cut": (128,)}[projections]
             or self._prefill_groups
         ):
             raise ValueError(
-                "Use join or cut with 32 slots or bf16-cut with 128 slots, groups of 8 or 16 and no padded graphs"
+                "Use join or cut with 32 slots, cut or bf16-cut with 128 slots, groups of 8 or 16 and no padded graphs"
             )
         if type(width) is not int or not 1 <= width <= 16:
             raise ValueError("Use a prefill group of 1..16 requests")
@@ -997,7 +999,11 @@ class Batch:
         current = self._prompt_projections
         if projections is None:
             current = None
-        elif current is None or current.cuts != (projections != "join"):
+        elif (
+            current is None
+            or current.cuts != (projections != "join")
+            or current.exact != (projections == "bf16-cut")
+        ):
             from .prefill_join import Projections
 
             with torch.inference_mode():

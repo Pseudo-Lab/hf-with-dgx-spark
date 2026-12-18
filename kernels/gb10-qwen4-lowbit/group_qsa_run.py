@@ -5,6 +5,8 @@ from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
+import torch
+
 import accuracy
 import evidence as ev
 import gpuwerk32_run as replay
@@ -12,12 +14,11 @@ import group_qsa_check as check
 import predicated_run as experiment
 import row_norm_run as norm
 import state_vector_run as state
-import torch
 import vocab32_check as wide
 import vocab32_run as prep
 
 
-def capture(api, runner, group, *, rust=False):
+def capture(api, runner, group, *, rust=False, pack_exponents=False):
     cls = runner.attention.independent.Group
     moe = import_module(api.__name__ + ".moe")
     step = cls.append
@@ -40,7 +41,12 @@ def capture(api, runner, group, *, rust=False):
         patch.object(moe, "projections", project),
     ):
         worker, row = norm.capture(
-            api, runner, True, group_qsa=group, rust_group_qsa=rust
+            api,
+            runner,
+            True,
+            group_qsa=group,
+            rust_group_qsa=rust,
+            pack_exponents=pack_exponents,
         )
     check.layout(calls, group)
     row["qsa"] = calls

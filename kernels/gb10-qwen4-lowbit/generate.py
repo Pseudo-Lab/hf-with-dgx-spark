@@ -616,7 +616,7 @@ def wave_preset(args):
         or not (args.profile == "ring-mid" or args.cached)
         or args.engine == "classic"
         or args.batch_size not in (None, 128)
-        or args.prefill_group not in (None, 8)
+        or args.prefill_group not in (None, getattr(args, "w3_join", None) or 8)
         or args.capacity not in (None, 2048)
         or args.expert_tile not in (None, 32)
         or args.attn_tile not in (None, 32)
@@ -656,7 +656,7 @@ def wave_preset(args):
             "Use --w3-batch128 with --profile ring-mid or its cache, 128 synchronous slots, 2048 positions, and no draft, screen, or separate graph policy"
         )
     args.batch_size = 128
-    args.prefill_group = 8
+    args.prefill_group = getattr(args, "w3_join", None) or 8
     args.capacity = 2048
     args.expert_tile = args.attn_tile = 32
     args.rust_mixer = args.compact_jobs = True
@@ -665,6 +665,18 @@ def wave_preset(args):
 
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
+    join = getattr(args, "w3_join", None)
+    if join is not None and (
+        type(join) is not int
+        or join not in (8, 16)
+        or (
+            getattr(args, "w3_batch128", None) is None
+            and getattr(args, "w3_queue32", None) is None
+        )
+    ):
+        raise ValueError(
+            "Use --w3-join 8 or 16 only with --w3-queue32 or --w3-batch128"
+        )
     if getattr(args, "rust_group_qsa", False) and not getattr(args, "group_qsa", False):
         raise ValueError("Use --rust-group-qsa with --group-qsa")
     if getattr(args, "pack_state_exponents", False) and (
@@ -717,7 +729,7 @@ def queue_preset(args):
         or args.engine == "classic"
         or args.batch_size not in (None, 32)
         or args.capacity not in (None, 2048)
-        or args.prefill_group not in (None, 8)
+        or args.prefill_group not in (None, join or 8)
         or args.expert_tile not in (None, 32)
         or args.attn_tile not in (None, 32)
         or args.mtp
@@ -734,11 +746,11 @@ def queue_preset(args):
     ):
         raise ValueError(
             "Use --w3-queue32 with --profile ring-mid or its cache, "
-            "32 slots, prefill group 8, capacity 2048, no draft, screen, tail, lookahead or conflicting tiles"
+            "32 slots, prefill group 8 or --w3-join, capacity 2048, no draft, screen, tail, lookahead or conflicting tiles"
         )
     args.batch_size = args.expert_tile = args.attn_tile = 32
     args.capacity = 2048
-    args.prefill_group = 8
+    args.prefill_group = join or 8
     args.refill = args.skip_idle_experts = args.rust_mixer = True
     args.rust_w3 = args.rust_gate_kv = args.rust_delta = args.retain_prefill = True
 
@@ -1025,10 +1037,18 @@ def queue_records(width, sources, outputs, events, steps, start, end):
         }
 
 
+def w3_prefill(worker, join):
+    if join is None:
+        return worker
+    if type(join) is not int or join not in (8, 16):
+        raise ValueError("Expected --w3-join 8 or 16")
+    return worker.set_prefill_group(join, projections="cut")
+
+
 def _groups(runner, inputs, args):
     def prepare(width):
         if width == 128 and getattr(args, "w3_batch128", None) is not None:
-            return runner.w3_batch128(
+            worker = runner.w3_batch128(
                 fused=args.w3_batch128 != "base",
                 **(
                     {"grouped": True}
@@ -1037,10 +1057,11 @@ def _groups(runner, inputs, args):
                 ),
                 **({"interleaved": True} if args.w3_batch128 == "interleaved" else {}),
             )
+            return w3_prefill(worker, getattr(args, "w3_join", None))
         if width == 128 and getattr(args, "bf16_batch128", False):
             return bf16_worker(runner, join=getattr(args, "bf16_join", None))
         if getattr(args, "w3_queue32", None) is not None:
-            return prepare_queue32(
+            worker = prepare_queue32(
                 runner,
                 args.w3_queue32,
                 args.batch_state,
@@ -1055,6 +1076,7 @@ def _groups(runner, inputs, args):
                 group_qsa=getattr(args, "group_qsa", False),
                 rust_group_qsa=getattr(args, "rust_group_qsa", False),
             )
+            return w3_prefill(worker, getattr(args, "w3_join", None))
         options = {}
         if width > 16:
             if getattr(args, "skip_idle_experts", False):
@@ -1187,6 +1209,10 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["rust_screen"] = row["batch_size"] >= 16
             if getattr(args, "prefill_group", 1) > 1:
                 row["prefill_group"] = args.prefill_group
+            if getattr(args, "w3_join", None) is not None:
+                row["w3_join"] = (
+                    args.w3_join if row["batch_size"] == args.batch_size else None
+                )
             if getattr(args, "rust_attn_proj", False):
                 row["rust_attn_proj"] = True
             if getattr(args, "rust_paired_experts", False):
@@ -1863,6 +1889,12 @@ def main():
         "--w3-batch128",
         choices=("base", "fused", "grouped", "interleaved"),
         help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. Interleaved combines projections across four 32-slot panels. A partial final group uses ordinary decoding.",
+    )
+    parser.add_argument(
+        "--w3-join",
+        type=int,
+        choices=(8, 16),
+        help="For W3 queue32 or batch128, share fresh prefill projections with a split output reduction. Use 2..16 prompts of 33..128 tokens, otherwise keep ordinary grouped prefill.",
     )
     parser.add_argument(
         "--bf16-join",

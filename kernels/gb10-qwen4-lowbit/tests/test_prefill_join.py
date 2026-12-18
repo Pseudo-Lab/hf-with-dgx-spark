@@ -102,7 +102,7 @@ def test_bf16_worker(kernel, monkeypatch):
         _prefill_qualified=True,
         _prompt_projections=None,
     )
-    for width, mode in ((16, "cut"), (4, "bf16-cut"), (8, "join")):
+    for width, mode in ((4, "cut"), (4, "bf16-cut"), (8, "join")):
         with pytest.raises(ValueError):
             batch.Batch.set_prefill_group(worker, width, projections=mode)
     monkeypatch.setattr(batch, "_available", lambda r: None)
@@ -110,7 +110,7 @@ def test_bf16_worker(kernel, monkeypatch):
     monkeypatch.setattr(
         join,
         "Projections",
-        lambda r, cuts, exact: SimpleNamespace(cuts=cuts, exact=exact),
+        lambda r, cuts, exact=False: SimpleNamespace(cuts=cuts, exact=exact),
     )
     called = []
     monkeypatch.setattr(
@@ -122,5 +122,11 @@ def test_bf16_worker(kernel, monkeypatch):
         batch.Batch.set_prefill_group(worker, n, projections="bf16-cut")
         assert worker.prefill_group == n and worker._prompt_projections.exact
     assert len(called) == 1 and called[0].cuts
+    for n in [16, 8]:
+        batch.Batch.set_prefill_group(worker, n, projections="cut")
+        assert worker.prefill_group == n and not worker._prompt_projections.exact
+    assert len(called) == 2 and called[1].cuts
+    batch.Batch.set_prefill_group(worker, 8, projections="bf16-cut")
+    assert len(called) == 3 and called[2].exact
     batch.Batch.set_prefill_group(worker, 8)
     assert worker._prompt_projections is None

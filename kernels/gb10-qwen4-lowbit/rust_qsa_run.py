@@ -5,18 +5,19 @@ import hashlib
 from pathlib import Path
 from unittest.mock import patch
 
+import torch
+
 import evidence as ev
 import gpuwerk32_run as replay
 import group_qsa_run as group
 import predicated_run as experiment
 import rust_qsa_check as check
 import state_vector_run as state
-import torch
 import vocab32_check as wide
 import vocab32_run as prep
 
 
-def capture(api, runner, rust):
+def capture(api, runner, rust, *, pack_exponents=False):
     m = runner.attention.membership
     launch = m._launch
     grid = []
@@ -31,7 +32,9 @@ def capture(api, runner, rust):
         )
 
     with patch.object(m, "_launch", observe):
-        worker, row = group.capture(api, runner, True, rust=rust)
+        worker, row = group.capture(
+            api, runner, True, rust=rust, pack_exponents=pack_exponents
+        )
     row["rust_grid"] = grid
     row["rust_panels"] = [v.rust for v in worker._qsa.panels.values()]
     check.layout(row, rust)

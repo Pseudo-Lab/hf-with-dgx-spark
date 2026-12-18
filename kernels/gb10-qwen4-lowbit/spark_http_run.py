@@ -54,7 +54,7 @@ class Decode:
         return chunks, (self.lengths[i], len(self.tokens[i]), finish)
 
 
-def proof(worker, api, prompts, expected):
+def proof(worker, api, prompts, expected, *, joined=False):
     sink = SimpleQueue()
     with api.front.observe() as calls:
         rows, schedule = logit_stream.proof(
@@ -79,6 +79,9 @@ def proof(worker, api, prompts, expected):
         "stream": [accuracy.digest(z) for z in ids],
         "last": last,
     }
+    if joined:
+        item["shared"] = {name: calls.count(name) for name in check.prompts()}
+        check.verify_prompts(item["shared"])
     check.study.wide32.proof(expected, item)
     return item
 
@@ -140,7 +143,23 @@ def http(worker, tok, texts, meta, gold):
 
 
 def exercise(api, runner, tok, all_text, work, meta, wide, d):
-    if d["winner"] == check.FUSED:
+    if d["winner"] in check.JOINED:
+        import generate
+        import rust_qsa_run
+
+        rust = d["winner"] == check.JOINED[1]
+        worker, graph = rust_qsa_run.capture(api, runner, rust, pack_exponents=True)
+        graph["join"] = 8
+        worker = generate.w3_prefill(worker, graph["join"])
+        ev.check(
+            worker._prompt_projections.cuts
+            and not worker._prompt_projections.exact
+            and worker.prefill_group == 8,
+            "Missing W3 prompt sharing",
+        )
+        d["graph"] = graph
+        check.joined_graph(graph, rust)
+    elif d["winner"] == check.FUSED:
         import row_norm_run
 
         worker, d["graph"] = row_norm_run.capture(api, runner, True)
@@ -161,7 +180,15 @@ def exercise(api, runner, tok, all_text, work, meta, wide, d):
     gold = [v for g in wide["runs"] for v in g["serial"]]
     for i in range(0, check.N, check.WIDTH):
         span = slice(i, i + check.WIDTH)
-        d["proofs"].append(proof(worker, api, prompts[span], gold[span]))
+        d["proofs"].append(
+            proof(
+                worker,
+                api,
+                prompts[span],
+                gold[span],
+                joined=d["winner"] in check.JOINED,
+            )
+        )
         print("proof", i + check.WIDTH, flush=True)
     for kind, num in check.ORDER:
         start = (num - 1) * check.WIDTH * 2

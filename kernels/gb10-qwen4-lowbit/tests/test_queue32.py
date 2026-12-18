@@ -550,3 +550,28 @@ def test_rust_group_qsa(monkeypatch):
             generate.prepare_queue32(
                 runner, "both", None, group_qsa=g, rust_group_qsa=r
             )
+
+
+@pytest.mark.parametrize("join", [8, 16])
+def test_w3_join(monkeypatch, join):
+    opt = ("--w3-join", str(join))
+    for bad in ((), ("--bf16-batch128",), ("--profile", "ring-mid")):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *bad, *opt)
+    for name, mode, n in (
+        ("--w3-queue32", "both", 32),
+        ("--w3-batch128", "interleaved", 128),
+    ):
+        base = ("--profile", "ring-mid", name, mode, *opt)
+        args = parse(monkeypatch, *base)
+        assert args.batch_size == n and args.prefill_group == args.w3_join == join
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *base, "--prefill-group", str(24 - join))
+    worker = Mock()
+    assert generate.w3_prefill(worker, None) is worker
+    worker.set_prefill_group.assert_not_called()
+    generate.w3_prefill(worker, join)
+    worker.set_prefill_group.assert_called_once_with(join, projections="cut")
+    for bad in (8.0, False, 1, 32):
+        with pytest.raises(ValueError):
+            generate.w3_prefill(worker, bad)
