@@ -283,6 +283,8 @@ def test_incompatible_mtp_mode(params):
         (["--screen-bits", "5"], (True, 5)),
         (["--screen-bits", "4", "--profile", "channel4"], (True, 4)),
         (["--screen-bits", "4", "--cached", "private.w4"], (True, 4)),
+        (["--native-head", "--cached", "w4"], (True, 4)),
+        (["--native-head", "--profile", "channel4"], (True, 4)),
         (["--screen-head", "--screen-bits", "4"], (True, 4)),
     ],
 )
@@ -306,6 +308,7 @@ def test_screen_cli(monkeypatch, flags, expected):
         generate.main()
     config = api.decoder.call_args.kwargs
     assert (config["screen_head"], config["screen_bits"]) == expected
+    assert config.get("native_head", False) is ("--native-head" in flags)
 
 
 @pytest.mark.parametrize(
@@ -317,6 +320,10 @@ def test_screen_cli(monkeypatch, flags, expected):
         ["--screen-bits", "4", "--profile", "compact-fast"],
         ["--screen-bits", "5", "--profile", "channel4"],
         ["--screen-head", "--cached", "private.w4"],
+        ["--native-head"],
+        ["--native-head", "--profile", "channel4", "--screen-bits", "5"],
+        ["--native-head", "--cached", "path", "--rust-screen"],
+        ["--native-head", "--profile", "lossless-plus"],
     ],
 )
 def test_invalid_screen(monkeypatch, flags):

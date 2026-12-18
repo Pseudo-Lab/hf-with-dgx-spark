@@ -19,10 +19,14 @@ BYTES = ev.V * (1024 + 16 * 4 + 4) + 2048 * 4
 PROFILE = "channel4"
 
 
-def settings(head):
+NATIVE_BYTES = ev.V * 2 * 4
+
+
+def settings(head, *, native=False):
     ev.check(head in ("F", "S"), "Unknown target head")
     return {
         **duo.previous.settings(PROFILE),
+        **({"native_head": True} if head == "S" and native else {}),
         "screen_head": head == "S",
         "screen_bits": 4 if head == "S" else 5,
     }
@@ -98,7 +102,8 @@ def compare(runs):
     return output
 
 
-def verify(d, folder, git):
+def verify(d, folder, git, *, native=False):
+    extra = NATIVE_BYTES if native else BYTES
     ref, ctrl, sha, serial, base = sources(folder, git)
     retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
     original = ev.read(folder / "channel4/channel4/target.json")
@@ -125,9 +130,10 @@ def verify(d, folder, git):
         expected_graphs = (8 if arm == "A" else 6) if h == "S" else 0
         ev.check(
             x["policy"] == duo.policy(arm)
-            and x["settings"] == settings(h)
+            and x["settings"] == settings(h, native=native)
+            and x.get("native", 0) == (expected_graphs if native else 0)
             and x["draft_bytes"] == original_arm["draft_bytes"]
-            and x["index_bytes"] == (BYTES if h == "S" else 0)
+            and x["index_bytes"] == (extra if h == "S" else 0)
             and x["seeds"] == x["reranks"] == expected_graphs
             and x["paths"] == (0 if arm == "A" else 8)
             and x["initial"] is (i < 4)
@@ -196,22 +202,25 @@ def verify(d, folder, git):
         "costs_ns_bytes": costs,
         "footprint": {
             "model": payload,
-            "extra_bytes": BYTES,
+            "extra_bytes": extra,
             "model_bpw": payload * 8 / budgets.PARAMETERS,
-            "with_index_bpw": (payload + BYTES) * 8 / budgets.PARAMETERS,
-            "over_four": payload + BYTES - budgets.PARAMETERS // 2,
+            "with_index_bpw": (payload + extra) * 8 / budgets.PARAMETERS,
+            "over_four": payload + extra - budgets.PARAMETERS // 2,
         },
     }
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, nargs="?", default=OUT)
+    parser.add_argument("folder", type=Path, nargs="?")
+    parser.add_argument("--native", action="store_true")
     parser.add_argument("--inputs", type=Path, default=OUT.parent)
     parser.add_argument("--git", action="store_true")
     parser.add_argument("--write", action="store_true")
     a = parser.parse_args()
-    result = verify(ev.read(a.folder / "result.json"), a.inputs, a.git)
+    if a.folder is None:
+        a.folder = OUT.parent / "native-head" if a.native else OUT
+    result = verify(ev.read(a.folder / "result.json"), a.inputs, a.git, native=a.native)
     dst = a.folder / "summary.json"
     body = json.dumps(result, indent=2, allow_nan=False, sort_keys=True) + "\n"
     if a.write:

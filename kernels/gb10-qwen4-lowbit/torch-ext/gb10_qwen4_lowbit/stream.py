@@ -197,6 +197,7 @@ class Stream(Decoder):
         rust_short_mixer=False,
         rust_byte_attn=False,
         rust_dual_attn=False,
+        native_head=False,
     ):
         self._prefill_graphs = {}
         self._expert_rows = None
@@ -258,7 +259,7 @@ class Stream(Decoder):
                 if screen_bits == 4
                 else None
             )
-            self.head = Screen(model.lm_head.packed, gain=gain)
+            self.head = Screen(model.lm_head.packed, gain=gain, native=native_head)
         super().__init__(model, attention, capacity, striped=rust_striped_k)
         self.predictor = None
         self._reuse_suffix = False

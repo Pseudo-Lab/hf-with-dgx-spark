@@ -849,6 +849,9 @@ def concurrent(runner, tok, inputs, args):
                 adaptive=False,
                 screen_head=args.screen_head,
                 screen_bits=args.screen_bits,
+                **(
+                    {"native_head": True} if getattr(args, "native_head", False) else {}
+                ),
                 skip_idle_experts=getattr(args, "skip_idle_experts", False)
                 and row["batch_size"] > 16,
                 rust_experts=args.rust_experts,
@@ -1389,6 +1392,11 @@ def main():
         help="Share the grouped W4 output index across 16 or 32 positions. Use with --screen-bits 4.",
     )
     parser.add_argument(
+        "--native-head",
+        action="store_true",
+        help="Reuse the original affine W4 target codes for bounded greedy selection. Implies --screen-bits 4.",
+    )
+    parser.add_argument(
         "--screen-head",
         action="store_true",
         help="Greedy only. Screen the output head with conservative error bounds, then score all remaining rows in the original order.",
@@ -1604,6 +1612,16 @@ def main():
         args.rust_gate_kv = True
         args.screen_bits = 4
         args.retain_prefill = True
+    if args.native_head:
+        if (
+            args.screen_bits not in (None, 4)
+            or args.rust_screen
+            or not _packed_request(args)
+        ):
+            parser.error(
+                "--native-head requires a packed W4 head, without --rust-screen or a W5 index"
+            )
+        args.screen_bits = 4
     if args.screen_bits is not None:
         args.screen_head = True
     elif args.screen_head:
@@ -1763,6 +1781,8 @@ def main():
     )
     configuration["screen_head"] = args.screen_head
     configuration["screen_bits"] = args.screen_bits or 5
+    if args.native_head:
+        configuration["native_head"] = True
     configuration["retain_prefill"] = args.retain_prefill
     configuration["rust_gate_kv"] = args.rust_gate_kv
     configuration["rust_delta"] = args.rust_delta
@@ -1967,6 +1987,8 @@ def main():
                 if args.rust_byte_attn:
                     row["rust_byte_attn"] = runner.rust_byte_attn
                     row["rust_int8_bytes"] = runner.signed_bytes
+                if args.native_head:
+                    row["native_head"] = True
                 if args.rust_dual_attn:
                     row["rust_dual_attn"] = runner.rust_dual_attn
                 if args.rust_int8:

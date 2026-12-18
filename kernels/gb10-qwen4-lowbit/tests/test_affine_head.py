@@ -65,16 +65,17 @@ def test_rows(gb10, same):
         api._project(index, x, ids)
 
 
-def test_affine_exclusion(gb10, same):
+@pytest.mark.parametrize("native", [False, True])
+def test_affine_exclusion(gb10, same, native):
     api = import_module(gb10.__name__ + ".winner")
     w = make(gb10)
     with pytest.raises(ValueError, match="grouped"):
         api.Index(w)
     gain = torch.randn(8192, dtype=torch.bfloat16, device="cuda")
-    screen = api.Screen(w, gain=gain)
-    assert screen.index.nbytes == 271173632 and screen.ready()
+    screen = api.Screen(w, gain=gain, native=native)
+    assert screen.index.nbytes == (1986560 if native else 271173632) and screen.ready()
     binding = gb10.front.qualify(w.low.device)
-    for d in (*range(1, 9), 16, 32):
+    for d in range(1, 9) if native else (*range(1, 9), 16, 32):
         wide = binding if d > 8 else None
         x = torch.randn(d, 1, 2048, device="cuda", dtype=torch.bfloat16)
         screen.prepare(x, wide=wide)

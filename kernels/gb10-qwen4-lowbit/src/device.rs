@@ -29,6 +29,7 @@ mod int8_panel;
 mod mapped_grams;
 mod microscale;
 mod mixed;
+mod native_head;
 mod pack_lossless;
 mod panel_fit;
 mod parity;
