@@ -25,6 +25,7 @@ N = 128
 TOTAL = 65536
 TILED = OUT.parent / "tile128"
 FUSION = OUT.parent / "wave128"
+GROUPED = OUT.parent / "grouped128"
 PANELS = {**queue.PANELS, "compact_jobs": True}
 
 
@@ -50,10 +51,19 @@ def wave_profiles():
     return {ab.BASE: dict(profile, wave="base"), ab.TUNED: dict(profile, wave="fused")}
 
 
+def grouped_profiles():
+    profile = wave_profiles()[ab.TUNED]
+    return {
+        ab.BASE: dict(profile, grouped=False),
+        ab.TUNED: dict(profile, grouped=True),
+    }
+
+
 def variants(p):
     group = p.add_mutually_exclusive_group()
     group.add_argument("--vector-tiles", action="store_true")
     group.add_argument("--wide-fusion", action="store_true")
+    group.add_argument("--grouped-wave", action="store_true")
 
 
 def inputs(a):
@@ -68,7 +78,9 @@ def inputs(a):
         len(rows) == N and all(r["tokens"] == wide.LIMIT for r in rows),
         "Expected two complete 64-request waves",
     )
-    if getattr(a, "wide_fusion", False):
+    if getattr(a, "grouped_wave", False):
+        profiles = grouped_profiles()
+    elif getattr(a, "wide_fusion", False):
         profiles = wave_profiles()
     elif getattr(a, "vector_tiles", False):
         profiles = vector_profiles()
@@ -101,14 +113,35 @@ def matrix(profile):
     if profile["state"] is None:
         return {}, 0
     if profile["state"] == "p8w16":
-        return {"batch_delta16_l8": 480}, 4 + N * 30 * 7 * 32 * 260 * 4
+        symbol = "batch_delta16_e8" if profile.get("grouped") else "batch_delta16_l8"
+        return {symbol: 480}, 4 + N * 30 * 7 * 32 * 260 * 4
     _, warps = prior.state.sweep.PARAMS[profile["state"]]
     return {f"batch_delta{warps}": 480}, 4 + N * 30 * 3 * 32 * 260 * 4
 
 
+def attention(v, grouped):
+    n = 32 if grouped else 8
+    ev.check(
+        v["qsa_slots"] == [[i, j, n] for i in range(3, 40, 4) for j in range(0, N, n)],
+        "Wrong QSA order or slot range",
+    )
+    ev.check(
+        v["value_grid"] == ([["group_value", 4, 32, 2, 64, 6]] * 40 if grouped else []),
+        "Unexpected QSA grid",
+    )
+
+
 def arm(v, profile):
     if profile.get("wave") is not None:
-        ev.check(profile in wave_profiles().values(), "Changed wide profile")
+        if "grouped" in profile:
+            ev.check(
+                type(profile["grouped"]) is bool
+                and profile in grouped_profiles().values(),
+                "Changed grouped profile",
+            )
+            attention(v, profile["grouped"])
+        else:
+            ev.check(profile in wave_profiles().values(), "Changed wide profile")
         emit = ["residual_decode", 512, 1, 128, 6]
         # After the first attention is exactly one residual, then a lexical
         # update before the other 39 layers each emit two fused updates.
@@ -210,7 +243,15 @@ def main():
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     if a.folder is None:
-        a.folder = FUSION if a.wide_fusion else TILED if a.vector_tiles else OUT
+        a.folder = (
+            GROUPED
+            if a.grouped_wave
+            else FUSION
+            if a.wide_fusion
+            else TILED
+            if a.vector_tiles
+            else OUT
+        )
     result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
     path = a.folder / "summary.json"
     if a.write:

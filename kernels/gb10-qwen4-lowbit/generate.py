@@ -8,13 +8,13 @@ from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
-import gb10_memory
-import prefix_session
+import kernels
 import torch
-from plans import MIXED, PARTIAL, UNIFORM, WIDE, layout
 from transformers import AutoTokenizer
 
-import kernels
+import gb10_memory
+import prefix_session
+from plans import MIXED, PARTIAL, UNIFORM, WIDE, layout
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -612,7 +612,7 @@ def bf16_worker(runner, *, join=None):
 def wave_preset(args):
     """Require an explicit cyclic W3 model and a synchronous, full-score batch."""
     if (
-        args.w3_batch128 not in ("base", "fused")
+        args.w3_batch128 not in ("base", "fused", "grouped")
         or not (args.profile == "ring-mid" or args.cached)
         or args.engine == "classic"
         or args.batch_size not in (None, 128)
@@ -1028,7 +1028,10 @@ def queue_records(width, sources, outputs, events, steps, start, end):
 def _groups(runner, inputs, args):
     def prepare(width):
         if width == 128 and getattr(args, "w3_batch128", None) is not None:
-            return runner.w3_batch128(fused=args.w3_batch128 == "fused")
+            return runner.w3_batch128(
+                fused=args.w3_batch128 != "base",
+                **({"grouped": True} if args.w3_batch128 == "grouped" else {}),
+            )
         if width == 128 and getattr(args, "bf16_batch128", False):
             return bf16_worker(runner, join=getattr(args, "bf16_join", None))
         if getattr(args, "w3_queue32", None) is not None:
@@ -1195,8 +1198,11 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                     else ("triton" if row["batch_size"] > 1 else "single")
                 )
                 row["row_norm"] = row["group_ple"] = row["mixed_panel"] = (
-                    full and args.w3_batch128 == "fused"
+                    full and args.w3_batch128 != "base"
                 )
+                if args.w3_batch128 == "grouped":
+                    row["group_qsa"] = row["rust_group_qsa"] = full
+                    row["vector_state"] = row["pack_state_exponents"] = full
             if getattr(args, "bf16_batch128", False):
                 full = row["batch_size"] == 128
                 row["bf16_batch128"] = full
@@ -1848,8 +1854,8 @@ def main():
     )
     parser.add_argument(
         "--w3-batch128",
-        choices=("base", "fused"),
-        help="Capture 128 synchronous cyclic W3 requests. Both variants use the full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. A partial final group uses ordinary decoding.",
+        choices=("base", "fused", "grouped"),
+        help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. A partial final group uses ordinary decoding.",
     )
     parser.add_argument(
         "--bf16-join",

@@ -70,6 +70,34 @@ class LargeQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.arm(v, p | {"vector_tiles": not use})
 
+    def test_grouped_slots(self):
+        for name, profile in q.grouped_profiles().items():
+            grouped = name == q.ab.TUNED
+            n = 32 if grouped else 8
+            row = {
+                "qsa_slots": [
+                    [i, j, n] for i in range(3, 40, 4) for j in range(0, 128, n)
+                ],
+                "value_grid": [["group_value", 4, 32, 2, 64, 6]] * 40
+                if grouped
+                else [],
+            }
+            q.attention(row, grouped)
+            self.assertEqual(
+                q.matrix(profile)[0],
+                {"batch_delta16_e8" if grouped else "batch_delta16_l8": 480},
+            )
+            with self.assertRaises(ValueError):
+                q.attention(row, not grouped)
+            with self.assertRaises(ValueError):
+                q.attention(
+                    dict(row, value_grid=row["value_grid"] + [row["qsa_slots"][0]]),
+                    grouped,
+                )
+            row["qsa_slots"][-1][1] = 0
+            with self.assertRaises(ValueError):
+                q.attention(row, grouped)
+
     def test_wide_fusion(self):
         for name, profile in q.wave_profiles().items():
             active = name == q.ab.TUNED

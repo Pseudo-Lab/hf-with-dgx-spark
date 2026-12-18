@@ -22,6 +22,39 @@ import state_roll_run as state
 import study
 
 
+def capture_qsa(stack, runner, grouped):
+    """Observe the actual launch and device position view during capture."""
+    cls = runner.attention.independent.Group
+    membership = runner.attention.membership
+    handle = membership._loaded(runner.device)["group_value"]
+    launch = membership._launch
+    step = cls.append
+    lookup = {id(runner.text.layers[i].self_attn): i for i in range(3, 40, 4)}
+    slots = []
+    grid = []
+
+    def observe(panel, op, query, kv, index, angles, positions):
+        if torch.cuda.is_current_stream_capturing():
+            slots.append((lookup[id(op)], positions.data_ptr(), panel.width))
+        return step(panel, op, query, kv, index, angles, positions)
+
+    def record(fn, blocks, threads, *ts, rows=1, planes=1, control=None):
+        if int(fn) == int(handle) and torch.cuda.is_current_stream_capturing():
+            grid.append(["group_value", blocks, rows, planes, threads, len(ts)])
+        return launch(
+            fn, blocks, threads, *ts, rows=rows, planes=planes, control=control
+        )
+
+    stack.enter_context(patch.object(membership, "_launch", record))
+    stack.enter_context(patch.object(cls, "append", observe))
+    worker = runner.w3_batch128(fused=True, grouped=grouped)
+    addresses = {worker.positions[j:].data_ptr(): j for j in range(128)}
+    return worker, {
+        "value_grid": grid,
+        "qsa_slots": [[i, addresses[p], n] for i, p, n in slots],
+    }
+
+
 def capture(api, runner, profile):
     start = r.clock()
     launch = api.front._launch
@@ -81,7 +114,10 @@ def capture(api, runner, profile):
                 patch.object(runner, "front", (context, handles, routes))
             )
         names = stack.enter_context(api.front.observe(graph_only=True))
-        if profile.get("wave") is not None:
+        observations = {}
+        if "grouped" in profile:
+            worker, observations = capture_qsa(stack, runner, profile["grouped"])
+        elif profile.get("wave") is not None:
             worker = runner.w3_batch128(fused=profile["wave"] == "fused")
         else:
             if grouped:
@@ -120,6 +156,7 @@ def capture(api, runner, profile):
         row.update(gather_grid=gather, vocab_grid=head)
     if profile.get("wave"):
         row["group_grid"] = grouped_grids
+    row.update(observations)
     check.arm(row, profile)
     return worker, row
 

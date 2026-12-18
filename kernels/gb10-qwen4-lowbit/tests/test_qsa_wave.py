@@ -1,0 +1,72 @@
+"""Exercise all QSA ownership boundaries without a model or GPU."""
+
+from importlib import import_module
+
+import pytest
+
+
+def test_parts(kernel, monkeypatch):
+    qsa = import_module(kernel.__name__ + ".group_qsa")
+
+    class Owner:
+        def __init__(self, runner, slots, *, rust):
+            assert len(slots) == 32 and rust
+            self.slots = tuple(slots)
+
+        def part(self, s):
+            return self.slots[s]
+
+        def check(self, slots):
+            if tuple(slots) != self.slots:
+                raise RuntimeError("Slot order changed")
+
+    monkeypatch.setattr(qsa, "Heads", Owner)
+    slots = [object() for _ in range(128)]
+    w = qsa.Wave(None, slots, rust=True)
+    w.check(slots)
+    for i in range(16):
+        assert w.part(slice(8 * i, 8 * i + 8)) == tuple(slots[8 * i : 8 * i + 8])
+    for i in range(0, 16, 4):
+        assert w.select(slice(i, i + 4)).slots == tuple(slots[8 * i : 8 * i + 32])
+    for s in (
+        None,
+        slice(0, 3),
+        slice(-4, 0),
+        slice(1, 5),
+        slice(4, 12),
+        slice(0, 4, -1),
+        slice(16, 20),
+    ):
+        with pytest.raises(ValueError):
+            w.select(s)
+    for s in (
+        None,
+        slice(0, 4),
+        slice(127, 135),
+        slice(8, 24),
+        slice(8, 16, 3),
+        slice(128, 136),
+    ):
+        with pytest.raises(ValueError):
+            w.part(s)
+    with pytest.raises(ValueError):
+        qsa.Wave(None, slots[:32] * 4, rust=True)
+    with pytest.raises(RuntimeError):
+        w.check(slots[:-1])
+    slots[31], slots[32] = slots[32], slots[31]
+    with pytest.raises(RuntimeError):
+        w.check(slots)
+    slots[31], slots[32] = slots[32], slots[31]
+    w.panels = w.panels[::-1]
+    with pytest.raises(RuntimeError):
+        w.check(slots)
+
+
+def test_grouped_requires_fusion(kernel):
+    from types import SimpleNamespace
+
+    stream = import_module(kernel.__name__ + ".stream")
+    cls = stream.Stream
+    for fused, grouped in ((False, True), (True, 1), (True, None)):
+        with pytest.raises(ValueError, match="grouped wave"):
+            cls.w3_batch128(SimpleNamespace(), fused=fused, grouped=grouped)

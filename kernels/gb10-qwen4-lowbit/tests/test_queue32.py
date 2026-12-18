@@ -4,8 +4,9 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import generate
 import pytest
+
+import generate
 
 
 class Parsed(Exception):
@@ -334,7 +335,7 @@ def test_row_norm(monkeypatch):
         generate.prepare_queue32(runner, "base", None, row_norm=1)
 
 
-@pytest.mark.parametrize("mode", ["base", "fused"])
+@pytest.mark.parametrize("mode", ["base", "fused", "grouped"])
 def test_w3_wave(monkeypatch, mode):
     args = parse(monkeypatch, "--profile", "ring-mid", "--w3-batch128", mode)
     assert (
@@ -374,7 +375,9 @@ def test_w3_wave(monkeypatch, mode):
     inputs = [SimpleNamespace(size=lambda d: 41) for i in range(258)]
     rows = list(generate._groups(runner, inputs, args))
     assert [row["request_index"] for row in rows] == list(range(258))
-    runner.w3_batch128.assert_called_once_with(fused=(mode == "fused"))
+    runner.w3_batch128.assert_called_once_with(
+        fused=(mode != "base"), **({"grouped": True} if mode == "grouped" else {})
+    )
     runner.batch.assert_called_once_with(2)
     assert rows[-1]["batch_size"] == 2
 

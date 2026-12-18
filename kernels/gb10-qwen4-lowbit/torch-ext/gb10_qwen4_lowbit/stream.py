@@ -835,8 +835,10 @@ class Stream(Decoder):
                 "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
             )
 
-    def w3_batch128(self, *, fused):
-        """Capture a fixed W3 wave. Both profiles use the complete vocabulary."""
+    def w3_batch128(self, *, fused, grouped=False):
+        """Capture a full-vocabulary W3 wave with optional 32-slot QSA groups."""
+        if type(grouped) is not bool or (grouped and fused is not True):
+            raise ValueError("The grouped wave requires the fused path")
         if type(fused) is not bool or self.capacity != 2048:
             raise ValueError("Use a boolean fusion switch and 2048 positions")
         self._check_w3()
@@ -845,7 +847,11 @@ class Stream(Decoder):
             front.w3_tile_vectors(True),
             front._column_tiles(None),
             front.paired_panel(True, mixed=fused),
-            self.attention.rust_batch_state(period=8, warps=16),
+            self.attention.rust_batch_state(
+                period=8,
+                warps=16,
+                **({"vector": True, "pack_exponents": True} if grouped else {}),
+            ),
         ):
             worker = self.batch(
                 128,
@@ -856,6 +862,7 @@ class Stream(Decoder):
                 rust_vocab32=True,
                 group_ple=fused,
                 row_norm=fused,
+                **({"group_qsa": True, "rust_group_qsa": True} if grouped else {}),
             )
         return worker.set_prefill_group(8)
 

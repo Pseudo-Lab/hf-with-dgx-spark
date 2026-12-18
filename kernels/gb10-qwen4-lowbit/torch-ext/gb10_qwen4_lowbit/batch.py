@@ -153,7 +153,11 @@ def _int8_attention(group, i, op, indexed, activations, angles, pair):
     both = slice(pair[0].start, pair[1].stop)
     projected = int8_panel.inputs(group.runner.front, op, activations, indexed)
     if indexed and getattr(group, "_qsa", None) is not None:
-        return group._qsa.attend(group, i, op, activations, angles[both], projected)
+        owner = group._qsa.select(both)
+        positions = group.positions[8 * both.start : 8 * both.stop]
+        return owner.attend(
+            group, i, op, activations, angles[both], projected, positions
+        )
     if indexed:
         return _indexed_many(
             group.parts[both], i, op, activations, angles[both], projected, panel=True
@@ -610,14 +614,14 @@ class Batch:
         if type(group_qsa) is not bool or (
             group_qsa
             and (
-                width != 32
+                width not in (32, 128)
                 or rust_mixer is not True
                 or attn_tile != 32
                 or runner.capacity != 2048
             )
         ):
             raise ValueError(
-                "Grouped QSA needs 32 slots, INT8 attention and Rust mixers"
+                "Grouped QSA needs 32 or 128 slots, INT8 attention and Rust mixers"
             )
         if type(row_norm) is not bool or (
             row_norm and (width % 32 or rust_mixer is not True)
@@ -766,11 +770,12 @@ class Batch:
         delta = getattr(runner.attention, "batch_delta", None)
         self._state_plan = None if delta is None else delta.plan(device)
         if group_qsa:
-            from .group_qsa import Heads
+            from .group_qsa import Heads, Wave
 
             if not self.int8_tile:
                 raise ValueError("Grouped QSA requires INT8 queries and outputs")
-            self._qsa = self._captured_qsa = Heads(
+            owner = Heads if width == 32 else Wave
+            self._qsa = self._captured_qsa = owner(
                 runner, self.slots, rust=rust_group_qsa
             )
         self.parts = tuple(_Part(self, span) for span in groups)
@@ -828,7 +833,7 @@ class Batch:
 
         _available(self.runner)
         if self._qsa is not None:
-            raise ValueError("Grouped QSA uses a fixed 32-row capture")
+            raise ValueError("Grouped QSA uses fixed 32-row panels")
         if not self._tails:
             self._tails = drain.prepare(self)
         return self

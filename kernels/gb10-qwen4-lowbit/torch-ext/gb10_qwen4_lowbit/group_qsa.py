@@ -69,7 +69,12 @@ class Heads:
         for i, panel in self._owned:
             panel.check(_prefixes(slots, i))
 
-    def attend(self, group, i, op, activations, angles, projected):
+    def select(self, span):
+        if span != slice(0, 4):
+            raise ValueError("A short QSA panel covers four consecutive parts")
+        return self
+
+    def attend(self, group, i, op, activations, angles, projected, positions):
         q = coalesce(tuple(x for (x,) in projected), 8192, self.device)
         theta = tuple(
             coalesce(chunk, 64, self.device) for chunk in zip(*angles, strict=True)
@@ -80,6 +85,47 @@ class Heads:
             moe.projections(op, a, False, group.runner.gate_kv) for a in x.split(16)
         ]
         kv, index = (torch.cat(rows) for rows in zip(*parts, strict=True))
-        rows = self.panels[i].append(op, q, kv, index, theta, group.positions)
+        rows = self.panels[i].append(op, q, kv, index, theta, positions)
         (output,) = int8_panel.project(group.runner.front, rows, op.o_proj)
         return output.split(8)
+
+
+class Wave:
+    """Four disjoint 32-slot owners. Each part still addresses eight prefixes."""
+
+    def __init__(self, runner, slots, *, rust):
+        if len(slots) != 128 or len({id(s) for s in slots}) != 128:
+            raise ValueError("Expected 128 distinct short QSA slots")
+        self.panels = tuple(
+            Heads(runner, slots[i : i + 32], rust=rust) for i in range(0, 128, 32)
+        )
+        self._captured = self.panels
+
+    def part(self, span):
+        if not (
+            type(span) is slice
+            and type(span.start) is type(span.stop) is int
+            and span.start in range(0, 128, 8)
+            and span.stop == span.start + 8
+            and span.step in (None, 1)
+        ):
+            raise ValueError("Expected eight consecutive QSA slots")
+        i, j = divmod(span.start, 32)
+        return self.panels[i].part(slice(j, j + 8))
+
+    def select(self, span):
+        if not (
+            type(span) is slice
+            and type(span.start) is type(span.stop) is int
+            and span.start in (0, 4, 8, 12)
+            and span.stop == span.start + 4
+            and span.step is None
+        ):
+            raise ValueError("Expected four consecutive QSA parts")
+        return self.panels[span.start // 4]
+
+    def check(self, slots):
+        if self.panels is not self._captured or len(slots) != 128:
+            raise RuntimeError("QSA panel owners changed")
+        for i, panel in enumerate(self.panels):
+            panel.check(slots[32 * i : 32 * i + 32])
