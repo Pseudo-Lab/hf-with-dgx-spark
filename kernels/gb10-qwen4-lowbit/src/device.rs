@@ -31,6 +31,7 @@ mod microscale;
 mod mixed;
 mod native_head;
 mod pack_lossless;
+mod paired_panel;
 mod panel_fit;
 mod parity;
 mod ple;

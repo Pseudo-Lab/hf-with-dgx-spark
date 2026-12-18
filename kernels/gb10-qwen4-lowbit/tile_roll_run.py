@@ -20,7 +20,7 @@ import tile_roll_check as check
 import w3_routes_run as original
 
 
-def make(api, runner, policy):
+def make(api, runner, policy, paired=None):
     launch = api.front._launch
     dev = torch.device("cuda", torch.cuda.current_device())
     functions = import_module(api.__name__ + ".parity")._functions(dev)
@@ -28,6 +28,14 @@ def make(api, runner, policy):
         id(v): k for k, v in functions.items() if k.startswith("w3_") and "_tiles_" in k
     }
     actual = []
+    context, handles, run = runner.front
+    panels = {id(v): k for k, v in handles.items() if k.startswith("panel_i8_")}
+    grid = []
+
+    def observe(fn, blocks, threads, *tensors, rows=1, control=None):
+        if id(fn) in panels and torch.cuda.is_current_stream_capturing():
+            grid.append([panels[id(fn)], blocks, rows, threads])
+        return run(fn, blocks, threads, *tensors, rows=rows, control=control)
 
     def log(fn, blocks, threads, *tensors, rows=1, control=None):
         if id(fn) in keys and torch.cuda.is_current_stream_capturing():
@@ -37,6 +45,8 @@ def make(api, runner, policy):
     cfg = [check.config(policy[k]) for k in check.SIDES]
     with (
         patch.object(api.front, "_launch", log),
+        patch.object(runner, "front", (context, handles, observe)),
+        api.front.paired_panel(bool(paired)),
         api.front.w3_tile_shapes(*cfg),
         api.front.observe(graph_only=True) as names,
     ):
@@ -44,20 +54,29 @@ def make(api, runner, policy):
             queue.GROUP
         )
     calls = original.captured(names, 32)
-    study.equal(calls, check.layout(policy), "Different graph")
+    planned = check.layout(policy)
+    if paired is not None:
+        import paired_panel_check as extra
+
+        planned = extra.names(planned, paired)
+        study.equal(grid, extra.launches(paired), "Wrong attention launch")
+    study.equal(calls, planned, "Different graph")
     study.equal(actual, check.launches(policy), "Unexpected grid")
-    return worker, calls, actual
+    return worker, calls, actual, grid
 
 
-def exercise(api, runner, d, waves, gold):
+def exercise(api, runner, d, waves, gold, *, paired=False):
     ab = check.ab
     workers = {}
     for tag in (ab.BASE, ab.TUNED):
         start = r.clock()
-        worker, names, grid = make(api, runner, d["profiles"][tag])
+        use_pair = (tag == ab.TUNED) if paired else None
+        worker, names, grid, attention = make(api, runner, d["profiles"][tag], use_pair)
         setup = r.clock() - start
         workers[tag] = worker
         arm = {"setup_ns": setup, "calls": names, "expert_grid": grid, "proofs": []}
+        if paired:
+            arm["attention_grid"] = attention
         d["arms"][tag] = arm
         print("capture", tag, grid[:2], flush=True)
     for tag, worker in workers.items():
@@ -100,10 +119,12 @@ def run(a):
     work, meta = replay.render(tok, a.suite, cuda=True)
     study.equal(meta, long["inputs"], "Different inputs")
     waves = [[x.input_ids for x in work[i : i + 64]] for i in (0, 64)]
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment(
+        [retrieval_check.source(n) for n in sorted(check.sources(a.paired))]
+    )
     settings = check.ab.local.settings(check.wide.PROFILE)
     d.update(
-        profiles={check.ab.BASE: check.profile.DEFAULT, check.ab.TUNED: selected},
+        profiles=check.policies(selected, a.paired),
         settings=settings,
         width=32,
         group=queue.GROUP,
@@ -125,11 +146,19 @@ def run(a):
         stamp = r.runner_stamp(runner, tok)
         study.equal(stamp, refs[1]["traces"], "Serial replay changed")
         d["traces"] = ev.fingerprint(stamp)
-        exercise(api, runner, d, waves, check.ab.expected(None, long, 32))
+        exercise(
+            api, runner, d, waves, check.ab.expected(None, long, 32), paired=a.paired
+        )
+        if a.paired:
+            import paired_panel_run
+
+            d["projections"] = paired_panel_run.benchmark(
+                api, runner, waves[0], samples
+            )
         d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    print(check.audit(d, source, True), flush=True)
+    print(check.audit(d, source, True, paired=a.paired), flush=True)
     pending.rename(dest)
 
 

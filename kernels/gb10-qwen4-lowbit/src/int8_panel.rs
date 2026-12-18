@@ -12,7 +12,7 @@ use super::{ld, vector};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn wide(x: *const u32, offset: u32) -> [u32; 8] {
+pub(super) unsafe fn wide(x: *const u32, offset: u32) -> [u32; 8] {
     let (a, b, c, d, e, f, g, h): (u32, u32, u32, u32, u32, u32, u32, u32);
     asm!("ld.global.v8.b32 {{{a},{b},{c},{d},{e},{f},{g},{h}}}, [{p}];",
       a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,

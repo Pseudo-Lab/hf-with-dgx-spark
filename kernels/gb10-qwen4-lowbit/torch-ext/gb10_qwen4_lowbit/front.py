@@ -26,6 +26,26 @@ _W3_TILE = ContextVar("gb10_w3_tile", default=None)
 _TILE_KINDS = ("w3", "w3_planar", "w3_roll", "w3_roll_fp32")
 
 
+_PAIRED_PANEL = ContextVar("gb10_paired_panel", default=False)
+
+
+@contextmanager
+def paired_panel(enabled=True):
+    """Read each input vector for two attention outputs in a 32-row panel.
+
+    Set before graph capture. Only affects packed signed-byte attention
+    on 29..32 rows, including a final panel padded to 32. Replaying the
+    resulting graph doesn't access the context variable or the reference.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Expected a boolean attention panel setting")
+    token = _PAIRED_PANEL.set(enabled)
+    try:
+        yield
+    finally:
+        _PAIRED_PANEL.reset(token)
+
+
 @contextmanager
 def w3_tile_shapes(up, down):
     """Explicit GB10 experiment for cyclic W3 jobs of up to 32 routes.
@@ -281,6 +301,7 @@ def _functions(context, index):
             *dual.NAMES,
             *byteproj.NAMES,
             *int8_panel.NAMES,
+            *int8_panel.PAIRED,
             *mixed.NAMES,
             *panel_fit.NAMES,
             "residual_path7",
