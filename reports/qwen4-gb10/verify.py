@@ -16,6 +16,8 @@ CHECKS = (
     (BASE.parent / "docs", "check_hf_patches.py", None),
     (BASE.parent / "docs" / "verify-names", "audit.py", "--git"),
     (BASE.parent / "docs" / "verify-names", "test_checks.py", None),
+    (BASE.parent / "docs" / "verify-suffix", "audit.py", "--git"),
+    (BASE.parent / "docs" / "verify-suffix", "test_suffix.py", None),
     (BASE.parent / "docs", "check_hf_experts.py", "--git"),
     (BASE.parent / "docs", "check_hf_experts.py", "--git", "--mixed-decode"),
     (BASE.parent / "docs", "test_hf_experts.py", None),
