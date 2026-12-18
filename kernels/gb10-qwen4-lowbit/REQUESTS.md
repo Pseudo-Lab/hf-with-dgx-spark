@@ -246,6 +246,10 @@ python generate.py "$CKPT" --cached "$PRIV/channel4.safetensors" \
 
 위쪽 투영과 아래쪽 투영의 형식은 각각 가중치에서 결정합니다. 혼합 파일에는 `--rust-w3`나 `--rust-gate-kv`를 추가하지 마세요. 같은 모델의 한 요청과 비교할 때는 같은 입력·생성 상한·종료 조건을 사용하세요. 여러 질문이 한꺼번에 도착하면 첫 토큰을 받기까지 빈 슬롯을 기다리는 시간이 길어질 수 있습니다.
 
+원본과 같은 BF16 결과가 필요하면 [128개 묶음과 마지막 5건의 CLI 검사](../../reports/qwen4-gb10/lossless128.md#128개를-채우지-못하는-마지막-묶음까지-검증하기)의 `--bf16-batch128`을 사용합니다. 초안이나 어휘 선별과 함께 쓰지 않습니다. 부분 묶음은 실제 요청 수에 맞는 일반 경로를 사용합니다.
+
+[W3 32슬롯에서 BF16 피연산자를 직접 쓰는 어텐션 투영](../../reports/qwen4-gb10/paired-panel.md#같은-워프-수에서-bf16-피연산자를-직접-주면)은 `--w3-queue32 both --batch-state p8w16 --vector-state --vector-tiles --rust-vocab32 --mixed-panel`을 사용했습니다. `--mixed-panel`은 `paired` 또는 `both`에만 추가할 수 있습니다.
+
 ### JSONL 측정값 읽기
 
 `--batch-size`가 2 이상인 경우 한 줄은 한 요청입니다. `batch_index`와 `slot`으로 묶여 있습니다. 측정은 이미 준비한 모델과 그래프를 사용합니다. 토큰화, 최초 그래프 생성, 문자열 복원과 화면 출력은 제외합니다.

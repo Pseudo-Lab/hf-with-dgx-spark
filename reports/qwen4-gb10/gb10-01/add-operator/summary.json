@@ -1,0 +1,2304 @@
+{
+  "reference": {
+    "all": {
+      "strict": 490,
+      "numeric": 498,
+      "wrong": 11,
+      "unparsed": 3
+    },
+    "tokens": 1923,
+    "logits": 477519360,
+    "tables": {
+      "33": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "42": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "43": {
+        "word": {
+          "strict": 0,
+          "numeric": 4,
+          "wrong": 9,
+          "unparsed": 3,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 12,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 12,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 12,
+            "lost": 0
+          }
+        }
+      },
+      "44": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "53": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "92": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "93": {
+        "word": {
+          "strict": 10,
+          "numeric": 14,
+          "wrong": 2,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 6,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 2,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 6,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 2,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 6,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 2,
+            "lost": 0
+          }
+        }
+      },
+      "94": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "all": {
+        "word": {
+          "strict": 106,
+          "numeric": 114,
+          "wrong": 11,
+          "unparsed": 3,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 22,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 14,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 22,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 14,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 22,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 14,
+            "lost": 0
+          }
+        }
+      }
+    },
+    "strict_errors": [
+      8,
+      40,
+      72,
+      88,
+      104,
+      136,
+      168,
+      200,
+      216,
+      232,
+      264,
+      296,
+      312,
+      328,
+      360,
+      376,
+      392,
+      408,
+      424,
+      456,
+      472,
+      488
+    ],
+    "changed": 0,
+    "first_changed": 0,
+    "strict_vs_reference": {
+      "gained": 0,
+      "lost": 0
+    },
+    "numeric_vs_reference": {
+      "gained": 0,
+      "lost": 0
+    }
+  },
+  "lossless-plus": {
+    "all": {
+      "strict": 490,
+      "numeric": 498,
+      "wrong": 11,
+      "unparsed": 3
+    },
+    "tokens": 1923,
+    "logits": 477519360,
+    "tables": {
+      "33": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "42": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "43": {
+        "word": {
+          "strict": 0,
+          "numeric": 4,
+          "wrong": 9,
+          "unparsed": 3,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 12,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 12,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 12,
+            "lost": 0
+          }
+        }
+      },
+      "44": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "53": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "92": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "93": {
+        "word": {
+          "strict": 10,
+          "numeric": 14,
+          "wrong": 2,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 6,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 2,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 6,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 2,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 6,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 2,
+            "lost": 0
+          }
+        }
+      },
+      "94": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "all": {
+        "word": {
+          "strict": 106,
+          "numeric": 114,
+          "wrong": 11,
+          "unparsed": 3,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 22,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 14,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 22,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 14,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 22,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 14,
+            "lost": 0
+          }
+        }
+      }
+    },
+    "strict_errors": [
+      8,
+      40,
+      72,
+      88,
+      104,
+      136,
+      168,
+      200,
+      216,
+      232,
+      264,
+      296,
+      312,
+      328,
+      360,
+      376,
+      392,
+      408,
+      424,
+      456,
+      472,
+      488
+    ],
+    "changed": 0,
+    "first_changed": 0,
+    "strict_vs_reference": {
+      "gained": 0,
+      "lost": 0
+    },
+    "numeric_vs_reference": {
+      "gained": 0,
+      "lost": 0
+    }
+  },
+  "channel4": {
+    "all": {
+      "strict": 466,
+      "numeric": 493,
+      "wrong": 15,
+      "unparsed": 4
+    },
+    "tokens": 2148,
+    "logits": 533391360,
+    "tables": {
+      "33": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 15,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 1
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 15,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 1
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "42": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 15,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 1
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "43": {
+        "word": {
+          "strict": 0,
+          "numeric": 6,
+          "wrong": 9,
+          "unparsed": 1,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 10,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 13,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 13,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 10,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 10,
+            "lost": 0
+          }
+        }
+      },
+      "44": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 15,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 1
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "53": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 12,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 4
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "92": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "93": {
+        "word": {
+          "strict": 0,
+          "numeric": 7,
+          "wrong": 6,
+          "unparsed": 3,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 9,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 15,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 15,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 9,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 9,
+            "lost": 0
+          }
+        }
+      },
+      "94": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 14,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 2
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "all": {
+        "word": {
+          "strict": 96,
+          "numeric": 109,
+          "wrong": 15,
+          "unparsed": 4,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 32,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 19,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 116,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 28,
+            "lost": 8
+          },
+          "numeric_vs_word": {
+            "gained": 19,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 126,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 32,
+            "lost": 2
+          },
+          "numeric_vs_word": {
+            "gained": 19,
+            "lost": 0
+          }
+        }
+      }
+    },
+    "strict_errors": [
+      8,
+      24,
+      40,
+      56,
+      72,
+      88,
+      103,
+      104,
+      120,
+      136,
+      146,
+      152,
+      168,
+      170,
+      174,
+      178,
+      184,
+      190,
+      200,
+      202,
+      216,
+      232,
+      248,
+      264,
+      280,
+      296,
+      306,
+      312,
+      328,
+      344,
+      360,
+      376,
+      378,
+      387,
+      392,
+      394,
+      402,
+      408,
+      414,
+      418,
+      424,
+      440,
+      456,
+      472,
+      488,
+      504
+    ],
+    "changed": 36,
+    "first_changed": 32,
+    "strict_vs_reference": {
+      "gained": 0,
+      "lost": 24
+    },
+    "numeric_vs_reference": {
+      "gained": 4,
+      "lost": 9
+    }
+  },
+  "ring-mid": {
+    "all": {
+      "strict": 484,
+      "numeric": 485,
+      "wrong": 15,
+      "unparsed": 12
+    },
+    "tokens": 2080,
+    "logits": 516505600,
+    "tables": {
+      "33": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "42": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "43": {
+        "word": {
+          "strict": 0,
+          "numeric": 0,
+          "wrong": 9,
+          "unparsed": 7,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 16,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 16,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 16,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 16,
+            "lost": 0
+          }
+        }
+      },
+      "44": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "53": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "92": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "93": {
+        "word": {
+          "strict": 4,
+          "numeric": 5,
+          "wrong": 6,
+          "unparsed": 5,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 12,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 11,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 12,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 11,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 12,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 11,
+            "lost": 0
+          }
+        }
+      },
+      "94": {
+        "word": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 16,
+          "numeric": 16,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "all": {
+        "word": {
+          "strict": 100,
+          "numeric": 101,
+          "wrong": 15,
+          "unparsed": 12,
+          "strict_vs_word": {
+            "gained": 0,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "reversed": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 28,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 27,
+            "lost": 0
+          }
+        },
+        "symbol": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 28,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 27,
+            "lost": 0
+          }
+        },
+        "reversed-symbol": {
+          "strict": 128,
+          "numeric": 128,
+          "wrong": 0,
+          "unparsed": 0,
+          "strict_vs_word": {
+            "gained": 28,
+            "lost": 0
+          },
+          "numeric_vs_word": {
+            "gained": 27,
+            "lost": 0
+          }
+        }
+      }
+    },
+    "strict_errors": [
+      8,
+      40,
+      56,
+      72,
+      88,
+      104,
+      136,
+      168,
+      184,
+      200,
+      232,
+      248,
+      264,
+      280,
+      296,
+      312,
+      328,
+      344,
+      360,
+      376,
+      392,
+      408,
+      424,
+      440,
+      456,
+      472,
+      488,
+      504
+    ],
+    "changed": 24,
+    "first_changed": 23,
+    "strict_vs_reference": {
+      "gained": 1,
+      "lost": 7
+    },
+    "numeric_vs_reference": {
+      "gained": 1,
+      "lost": 14
+    }
+  }
+}

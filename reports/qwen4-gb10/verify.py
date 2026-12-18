@@ -41,6 +41,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_affine.py", None),
     (BASE.parent / "docs", "check_hf_prefix.py", "--git"),
     (BASE.parent / "docs", "test_hf_prefix.py", None),
+    (BASE.parent / "docs", "check_hf_signed_panel.py", "--git"),
+    (BASE.parent / "docs", "test_hf_signed_panel.py", None),
     (BASE.parent / "docs", "check_hf_sparse.py", "--git"),
     (BASE.parent / "docs", "test_hf_sparse.py", None),
     (BASE.parent / "docs", "check_hf_restore.py", "--git"),
@@ -525,6 +527,17 @@ CHECKS = (
     (LOWBIT, "test_arithmetic_answer_check.py", None),
     (LOWBIT, "tandem_check.py", None),
     (LOWBIT, "test_tandem_check.py", None),
+    (LOWBIT, "spark_http_check.py", "--git"),
+    (LOWBIT, "test_spark_http_check.py", None),
+    (LOWBIT, "test_spark_loopback.py", None),
+    (LOWBIT, "decode_windows_check.py", "--git"),
+    (LOWBIT, "test_decode_windows_check.py", None),
+    (LOWBIT, "bf16_batch_example.py", "--git"),
+    (LOWBIT, "test_bf16_batch_example.py", None),
+    (LOWBIT, "mixed_panel_check.py", "--git"),
+    (LOWBIT, "test_mixed_panel_check.py", None),
+    (LOWBIT, "operator_check.py", "--git"),
+    (LOWBIT, "test_operator_check.py", None),
 )
 
 
@@ -612,6 +625,8 @@ FOCUS = {
         "vector_w3_check.py",
         "vector_draft_check.py",
         "tile_vector_check.py",
+        "spark_http_check.py",
+        "mixed_panel_check.py",
     ),
     "quality": (
         "answer_changes.py",
@@ -652,6 +667,9 @@ FOCUS = {
         "arithmetic_swap_check.py",
         "addition_check.py",
         "arithmetic_answer_check.py",
+        "decode_windows_check.py",
+        "bf16_batch_example.py",
+        "operator_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

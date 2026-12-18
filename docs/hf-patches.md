@@ -143,3 +143,5 @@ HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-attention/build \
 [MixedExperts 12개 작업](../reports/qwen4-gb10/expert-widths.md#hugging-face-cli로-혼합-전문가-시험하기)은 W3와 P4를 128개씩 섞은 실제 모양의 전문가를 사용한다. 두 형식의 압축 결과를 따로 복원하고 BF16 비트를 대조한다. [세 CLI 환경에서 저비트 패키지 107개씩](../reports/qwen4-gb10/gb10-01/hf-mixed.json) 확인했다. 전체 모델과 가중치를 배포하지 않아도 실행할 수 있다.
 
 [NestedExperts 6개 작업](../reports/qwen4-gb10/progressive.md#hugging-face-cli에서-앞쪽-비트만-읽는-투영-검증)은 같은 계층형 코드에서 앞쪽 2·3·4비트만 사용해 게이트와 상향, 하향 투영을 비교한다. [저비트 패키지 139개 작업](../reports/qwen4-gb10/gb10-01/hf-prefix.json)이 세 환경에서 각각 통과했고 [CPU 검산](check_hf_prefix.py)은 표본, 실행 방식, 버전과 소스 지문을 확인한다.
+
+[부호 있는 INT8 어텐션 12개](../reports/qwen4-gb10/paired-panel.md#hugging-face-cli에서-두-채널이-같은-입력을-읽을-때)에서 합성 행렬과 29·32행 입력의 SHA-256을 고정했다. 같은 반 워프가 출력 하나 또는 두 개를 계산하는 구현을 별도로 실행했다. 패키지별 검사는 총 151개로 늘었다.

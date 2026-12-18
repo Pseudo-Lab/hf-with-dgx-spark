@@ -74,3 +74,5 @@ cd kernels/gb10-qwen4-lowbit
 python3 -BES tile_vector_check.py --git
 python3 -BES test_state_vector_check.py
 ```
+
+[GPU에서 시간이 오래 걸린 연산](decode-windows.md)은 같은 32건의 디코딩 초반·중간·후반을 각각 여덟 단계씩 추적했다.

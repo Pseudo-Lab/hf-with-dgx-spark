@@ -39,3 +39,34 @@ python3 -BES vocab_extent.py --git
 python3 -BES test_lossless128_check.py
 python3 -BES test_vocab_extent.py
 ```
+
+## 128개를 채우지 못하는 마지막 묶음까지 검증하기
+
+[생성 CLI](../../kernels/gb10-qwen4-lowbit/generate.py) · [입력과 검산 코드](../../kernels/gb10-qwen4-lowbit/bf16_batch_example.py) · [261개 출력](gb10-01/bf16-batch.json)
+
+`--bf16-batch128`은 원본 체크포인트에서 `lossless-plus`를 준비한다. 캐시는 요청당 2,048토큰이며 프리필은 최대 8건씩 처리한다. 가득 찬 128개 요청에는 32행 어휘 출력층과 16워프·8단계 상태 갱신, 어텐션과 전문가의 32행 타일을 쓴다. 아래의 5건처럼 마지막 묶음이 작으면 남은 개수에 맞춰 일반 경로로 처리한다. 이 설정은 동기식 묶음에 쓰이며 초안과 출력 후보 선별은 끈다.
+
+[덧셈 256문항](addition.md) 뒤에 0부터 센 11·27·123·163·244번을 다시 넣었다. 요청마다 최대 32토큰을 허용하고 실제 종료 토큰에서 멈췄다.
+
+| 입장 순서 | 요청 수 | 생성 토큰 수 | 상태 갱신 | 어휘 투영 |
+|---|---:|---:|---|---|
+| 1–128 | 128 | 471 | 8단계 CUDA Rust | 32행 CUDA Rust |
+| 129–256 | 128 | 457 | 8단계 CUDA Rust | 32행 CUDA Rust |
+| 257–261 | 5 | 34 | 기존 Triton | 일반 경로 |
+
+**261건의 생성 ID 962개, 답변 텍스트와 종료 여부가 모두 원본 BF16 기록과 일치했다.** 이 CLI 검사는 실제 입력이 올바른 경로로 배정되는지와 출력이 같은지 확인한다. 단독으로 전체 로짓 동등성이나 처리량을 판단할 수 없다. 해당 비교는 앞의 고정 길이 실험에서 수행했다. 끝에 추가한 다섯 문항은 새 품질 표본으로 세지 않는다.
+
+메모리 여유분은 기본 20GiB다. 더 작은 프로세스 상한이 있으면 유지한다. 이때 적용된 할당기 상한은 89.64GiB, 최대 예약은 68.13GiB, 최대 텐서 할당은 66.27GiB였다. 시스템 전체 메모리 사용량은 별개다. `--mapped-grams`는 [CPU를 경유해 전달하는 현재 구현](mapped-pack.md)으로 명시해 실행했다. 이전 빌드의 CUDA 직접 매핑은 사용하지 않는다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES bf16_batch_example.py
+python3 -BES test_bf16_batch_example.py
+```
+
+GB10에서 새 기록을 만들 때는 패키지를 모두 빌드하고 `CKPT`에 원본 디렉터리를 지정한다. `--output`에는 아직 없는 파일 경로를 쓴다.
+
+```bash
+python -B bf16_batch_example.py --capture "$CKPT" --output ./bf16-261.json
+python3 -BES bf16_batch_example.py --output ./bf16-261.json
+```

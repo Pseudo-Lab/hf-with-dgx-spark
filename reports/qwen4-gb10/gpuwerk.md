@@ -115,3 +115,5 @@ trial=$(mktemp -d)
 python3 -Bu gpuwerk32_run.py "$SNAPSHOT" "$PRIVATE" "$src/06/bench.py.txt" "$trial"
 python3 -BES gpuwerk32_check.py "$trial" --git --write
 ```
+
+[실제 로컬 HTTP 32개 연결로 재실행한 결과](spark-http.md)에 요청 전송부터 마지막 응답 수신까지의 시간과 디코더 직접 호출 시의 시간을 함께 기록했다.
