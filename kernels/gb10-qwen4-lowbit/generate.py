@@ -370,10 +370,12 @@ def options(api, model, args):
         type(ko_prefix) is int
         and ko_prefix in (8192, 16384, 32768, 65536)
         and rust
-        and args.mtp in ("auto", "wide")
-        and not args.dflash
+        and (
+            (args.mtp in ("auto", "wide") and not args.dflash)
+            or (getattr(args, "dflux", None) and not args.mtp)
+        )
     ):
-        raise ValueError("Use the vocabulary prefix with an adaptive binary MTP draft")
+        raise ValueError("Use the vocabulary prefix with adaptive binary MTP or DFlux")
     tiers = getattr(args, "draft_tiers", False)
     if type(tiers) is not bool or (
         tiers and not (args.mtp == "wide" and rust_shortlist and ko_prefix == 65536)
@@ -472,7 +474,14 @@ def options(api, model, args):
             raise ValueError(
                 "Use the single-stream adaptive DFlux preset with 2048 positions"
             )
-        draft = api.load_dflux(args.root, args.dflux, rust=module, block_bits=bits)
+        flux = {}
+        if getattr(args, "dflux_cost", None) is not None:
+            flux["cost"] = args.dflux_cost
+        if ko_prefix is not None:
+            flux["ko_prefix"] = ko_prefix
+        draft = api.load_dflux(
+            args.root, args.dflux, rust=module, block_bits=bits, **flux
+        )
     elif args.dflash:
         extra = (
             {"rust": module, "block_bits": bits, "binary": rust}
@@ -1085,6 +1094,12 @@ def main():
         help="Local Qwen4 DFlux proposals with CUDA Rust lookup and adaptive target verification. Capacity 2048.",
     )
     parser.add_argument(
+        "--dflux-cost",
+        type=int,
+        choices=(4, 8, 20, 24),
+        help="Estimated extra cost per additional DFlux verification position in percent (default 8).",
+    )
+    parser.add_argument(
         "--dflux-bits",
         type=int,
         choices=(4, 8),
@@ -1134,7 +1149,7 @@ def main():
         "--draft-ko-prefix",
         type=int,
         choices=(8192, 16384, 32768, 65536),
-        help="Search the prefix, Hangul pieces and extra rows in adaptive binary MTP only",
+        help="Search the prefix, Hangul pieces and extra rows in adaptive binary MTP or DFlux",
     )
     parser.add_argument(
         "--draft-tiers",
@@ -1434,6 +1449,8 @@ def main():
         args.rust_draft = args.adaptive = True
     elif args.dflux_bits is not None:
         parser.error("--dflux-bits requires --dflux DIR")
+    elif args.dflux_cost is not None:
+        parser.error("--dflux-cost requires --dflux DIR")
     if args.rust_trellis_fit and (args.cached or args.profile not in TRELLIS_FIT):
         parser.error(
             "Use --rust-trellis-fit to convert one of " + ", ".join(sorted(TRELLIS_FIT))
@@ -1598,11 +1615,10 @@ def main():
     ):
         parser.error("--rust-shortlist requires adaptive Rust MTP")
     if args.draft_ko_prefix is not None and not (
-        args.mtp in ("auto", "wide") and args.rust_draft and not args.dflash
+        args.dflux is not None
+        or (args.mtp in ("auto", "wide") and args.rust_draft and not args.dflash)
     ):
-        parser.error(
-            "--draft-ko-prefix requires Rust MTP7 or --rust-draft with --mtp-wide or --mtp-auto"
-        )
+        parser.error("--draft-ko-prefix requires DFlux or adaptive Rust MTP")
     if args.draft_tiers and not (
         args.mtp == "wide" and args.rust_shortlist and args.draft_ko_prefix == 65536
     ):
@@ -1869,6 +1885,8 @@ def main():
                     row["rust_mixed_decode"] = True
                 if args.rust_shortlist:
                     row["rust_shortlist"] = True
+                if args.dflux_cost is not None:
+                    row["dflux_cost"] = args.dflux_cost
                 if args.draft_ko_prefix is not None:
                     row["draft_ko_prefix"] = args.draft_ko_prefix
                 if args.draft_tiers:

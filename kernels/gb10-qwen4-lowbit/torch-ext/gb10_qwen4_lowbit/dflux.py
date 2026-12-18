@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 
 from . import checks, front, parity, shortlist
-from .draft import Proposal, _draft_head
+from .draft import _KO_PREFIXES, Proposal, _CompactDraft, _draft_head
 from .loader import _Shards
 from .parallel import Parallel, _compress
 
@@ -116,18 +116,29 @@ def _rename(name):
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def load_dflux(root, draft_root, *, rust, block_bits=None, fused=True):
+def load_dflux(
+    root, draft_root, *, rust, block_bits=None, fused=True, cost=8, ko_prefix=None
+):
     """Load a SHA-pinned, data-only DFlux file for seven parallel guesses.
 
     rust must be the local gb10-binary-draft package. With block_bits=None
     the five blocks stay in BF16. 4 or 8 packs only their Q/O and MLP.
     Set fused=False to compare the greedy path with tensor operations.
+    cost is the percentage penalty for each extra verifier position.
+    It affects the schedule only. The default remains 8%.
+    ko_prefix limits only the proposal search, with the same mapping as MTP.
     """
     from safetensors.torch import load_file
 
     if (
         not callable(getattr(rust, "BinaryDraft", None))
         or type(fused) is not bool
+        or type(cost) is not int
+        or cost not in (4, 8, 20, 24)
+        or (
+            ko_prefix is not None
+            and not (type(ko_prefix) is int and ko_prefix in _KO_PREFIXES)
+        )
         or (
             block_bits is not None
             and (
@@ -156,13 +167,18 @@ def load_dflux(root, draft_root, *, rust, block_bits=None, fused=True):
     del raw
     network = torch.nn.Module()
     network.fused = fused
+    network.cost = cost
     if block_bits is not None:
         network.blocks = _compress(params, rust, block_bits)
     network.names = tuple(sorted(params))
     for i, name in enumerate(network.names):
         network.register_buffer(f"tensor_{i}", params[name])
     return Proposal(
-        network.eval(), _draft_head(_Shards(Path(root)), device, rust), 7, "dflux", True
+        network.eval(),
+        _draft_head(_Shards(Path(root)), device, rust, ko_prefix),
+        7,
+        "dflux",
+        True,
     )
 
 
@@ -178,6 +194,12 @@ class DFlux(Parallel):
         if runner.capacity != 2048 or not draft.adaptive or draft.depth != 7:
             raise ValueError("Use adaptive DFlux with 2,048 target positions")
         self.fused = draft.network.fused
+        self.cost = draft.network.cost
+        self.search_eos = (
+            draft.head.local_eos(runner.eos)
+            if isinstance(draft.head, _CompactDraft)
+            else runner.eos
+        )
         super().__init__(runner, draft)
 
     def capture(self):
@@ -192,8 +214,11 @@ class DFlux(Parallel):
 
     def select(self, z, token):
         approx = self.head.project(z)
-        approx.index_fill_(1, self.runner.eos, -torch.inf)
+        approx.index_fill_(1, self.search_eos, -torch.inf)
         subset = approx.topk(128, dim=-1, sorted=False).indices
+        if isinstance(self.head, _CompactDraft):
+            # All later codebook lookups use global IDs, including the predecessor.
+            subset = self.head.remap(subset)
         candidates = shortlist.rescore(
             z.contiguous(), self.runner.model.lm_head.packed, subset
         )

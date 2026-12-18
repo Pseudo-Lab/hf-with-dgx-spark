@@ -774,7 +774,12 @@ class Stream(Decoder):
                 width = guess.size(0) + 1
             elif self.adaptive:
                 candidates, probability = self.predictor.predict(take)
-                width = width_for(probability.tolist(), count - offset)
+                if isinstance(self.predictor, DFlux) and self.predictor.cost != 8:
+                    width = width_for(
+                        probability.tolist(), count - offset, cost=self.predictor.cost
+                    )
+                else:
+                    width = width_for(probability.tolist(), count - offset)
                 guess = candidates[: width - 1]
             else:
                 width = self.block.width

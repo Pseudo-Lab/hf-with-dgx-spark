@@ -160,17 +160,20 @@ def _end(y, params):
 WIDTHS = (2, 3, 4, 6, 8)
 
 
-def width_for(confidence, room):
+def width_for(confidence, room, *, cost=8):
     """Maximize an estimate of committed tokens per unit of target time.
 
     Treat conditional proposal probabilities as a proxy for agreement.
     A 512-channel shared expert and the large dense projections are read
     once, but more positions cost additional routed experts and state work.
-    Use a fixed marginal cost of 8% per extra position. There is no fitted
-    prompt classifier and no extra proposal or target forward pass.
+    Use 8% per extra position by default. DFlux can set a different cost
+    without an extra proposal or target forward pass.
     """
+    if type(cost) is not int or cost not in (4, 8, 20, 24):
+        raise ValueError("Expected a cost in percent of 4, 8, 20 or 24")
     if len(confidence) != 7 or room < 2:
         raise ValueError("Need a complete draft and at least two free positions")
+    price = cost * 0.01
     mean = 1.0
     prefix = 1.0
     winner, score = 2, 0.0
@@ -182,7 +185,7 @@ def width_for(confidence, room):
         prefix *= p
         mean += prefix
         if depth + 1 in WIDTHS:
-            rate = mean / (1 + 0.08 * (depth - 1))
+            rate = mean / (1 + price * (depth - 1))
             if rate > score:
                 winner, score = depth + 1, rate
     return winner
