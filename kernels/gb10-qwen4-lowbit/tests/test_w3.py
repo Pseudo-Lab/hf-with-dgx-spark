@@ -600,3 +600,53 @@ def test_replay_vector_tiles(gb10, same, m, k):
         expected = mod.project(v, w, labels, other)
         active = [i for i in range(n) if mask & (1 << i)]
         same(out.view(n, 8, m)[active], expected.view(n, 8, m)[active])
+
+
+@pytest.mark.parametrize(
+    "m,k,n,changed",
+    [
+        (1024, 2048, 2, 16),
+        (2048, 512, 2, 11),
+        (1024, 2048, 17, 187),
+        (2048, 512, 17, 82),
+    ],
+)
+def test_expert_reference_shape(gb10, same, m, k, n, changed):
+    """Eight experts are one model call. Eight individual GEMVs are not equivalent."""
+    torch.manual_seed(741)
+    mod, w, gold = prepare(gb10, m, k, 3, extend=n == 17)
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    ids = torch.arange(8, device=dev).repeat(n, 1)
+    if n == 17:
+        ids[:, -1] = 255
+        for j, cutoff in enumerate((1, 7, 8, 9, 15, 16, 17)):
+            ids[cutoff:, j] = (ids[cutoff:, j] + 3) % 10
+    x = torch.randn(n if k == 2048 else n * 8, k, device=dev, dtype=torch.bfloat16)
+    if n == 17:
+        x[0, ::7] = -0.0
+        x[-1, ::4] *= 2**14
+    else:
+        x[0, ::11] = -0.0
+    a = x.repeat_interleave(8, 0) if k == 2048 else x
+    mapped = torch.where(ids == 255, len(gold) - 1, ids)
+    expected = torch.cat(
+        [
+            torch.bmm(gold[idx], rows[:, :, None]).squeeze(-1)
+            for idx, rows in zip(mapped, a.split(8), strict=True)
+        ]
+    )
+    single = torch.cat(
+        [
+            torch.nn.functional.linear(value[None, :], gold[idx])
+            for value, idx in zip(a, mapped.flatten().tolist(), strict=True)
+        ]
+    )
+    assert (
+        single.view(torch.int16) != expected.view(torch.int16)
+    ).sum().item() == changed
+    jobs = mod.front._gather(binding, ids)
+    same(mod.project(x, w, ids, jobs), expected)
+    if n == 17:
+        jobs = mod.front._gather(binding, ids, tile=32)
+    same(mod.project(vector_order(x), w, ids, jobs, vectors=True), expected)
