@@ -717,6 +717,24 @@ def dual_ptx(text):
             )
 
 
+def gate_kv_ptx(text):
+    # Only width two loads both weight bands in a single iteration.
+    for d in (1, 2, 4, 6, 8, 10, 12, 14, 16):
+        name = f"gate_kv_d{d}"
+        part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(part is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", part.group(0))
+        fmas = d * (64 if d == 2 else 32)
+        check(
+            body.count("fma.rn.f32.bf16 ") == fmas * int(d <= 12)
+            and body.count("fma.rn.f32 ") == fmas * int(d > 12)
+            and body.count("shfl.sync") == body.count("add.rn.f32") == 5 * d
+            and body.count("cvt.rn.bf16.f32") == d
+            and not any(x in body for x in ("mul.rn.f32", "f32x2", ".ftz", "mma.sync")),
+            f"Unexpected FMA or reduction order in {name}",
+        )
+
+
 def mixed_panel_ptx(text):
     # One unrolled 128-column group. Weight expansion takes eight FMA
     # pairs in both paths. The 256 pairs of dot products turn into 512
@@ -990,6 +1008,7 @@ def run(names, *, build=False, compile_again=False):
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())
+            gate_kv_ptx(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())
             table_fit_ptx(ptx.read_text())

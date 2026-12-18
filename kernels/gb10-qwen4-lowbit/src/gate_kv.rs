@@ -15,21 +15,31 @@ use super::{
 };
 use core::arch::{asm, nvptx::*};
 
-// Keep multiplication and addition separate as in the GB10 verifier.
+// The GB10 single-row cuBLAS path rounds once per product plus accumulator.
+// Near FP32 underflow a separate product can change the final BF16 bit.
+// Ask for FMA explicitly: older ptxas and newer ptxas disagree on whether
+// to contract an adjacent mul.rn.f32x2 and add.rn.f32x2.
 #[inline(always)]
-unsafe fn add_products(a: f32, b: f32, w: f32, s: f32, t: f32) -> (f32, f32) {
-    let c: f32;
-    let d: f32;
-    asm!("{{ .reg .b64 x, y, z, rs;",
-            "mov.b64 x, {{{a},{b}}};",
-            "mov.b64 y, {{{w},{w}}};",
-            "mov.b64 z, {{{s},{t}}};",
-            "mul.rn.f32x2 rs,x,y;", "add.rn.f32x2 rs,rs,z;",
-            "mov.b64 {{{c},{d}}}, rs; }}",
-            c=out(reg32)c,d=out(reg32)d,a=in(reg32)a,b=in(reg32)b,w=in(reg32)w,s=in(reg32)s,t=in(reg32)t,options(nomem,nostack,pure));
-    (c, d)
+unsafe fn mac<const D: usize>(x: u16, w: u16, s: f32) -> f32 {
+    let value: f32;
+    if D <= 12 {
+        asm!("fma.rn.f32.bf16 {z},{x},{w},{s};",
+            x=in(reg16)x,w=in(reg16)w,s=in(reg32)s,z=out(reg32)value,
+            options(pure,nomem,nostack));
+    } else {
+        // At the largest widths, share the expansion of w across all D inputs.
+        let a = f32::from_bits((x as u32) << 16);
+        let b = f32::from_bits((w as u32) << 16);
+        asm!("fma.rn.f32 {z},{x},{w},{s};",
+            x=in(reg32)a,w=in(reg32)b,s=in(reg32)s,z=out(reg32)value,
+            options(pure,nomem,nostack));
+    }
+    value
 }
-
+#[inline(always)]
+unsafe fn pair<const D: usize>(x: u32, w: u16, s: f32, t: f32) -> (f32, f32) {
+    (mac::<D>(x as u16, w, s), mac::<D>((x >> 16) as u16, w, t))
+}
 #[inline(always)]
 unsafe fn project<const D: usize, const WIDE: bool, const VECTOR: bool>(
     x: *const u32,
@@ -46,14 +56,14 @@ unsafe fn project<const D: usize, const WIDE: bool, const VECTOR: bool>(
     let mut acc = [0.0f32; D];
     data.tile(row, lane, WIDE, true, |j, w| {
         each4!(4, t, {
-            let a = f32::from_bits(w[t] << 16);
-            let b = f32::from_bits(w[t] & 0xffff0000);
+            let a = w[t] as u16;
+            let b = (w[t] >> 16) as u16;
             let col = j * 256 + t as u32 * 64 + lane;
             if D == 1 {
-                let p = f32::from_bits((ld(x as *const u16, col) as u32) << 16);
-                let q = f32::from_bits((ld(x as *const u16, col + 32) as u32) << 16);
-                acc[0] += p * a;
-                acc[0] += q * b;
+                let p = ld(x as *const u16, col);
+                let q = ld(x as *const u16, col + 32);
+                acc[0] = mac::<D>(p, a, acc[0]);
+                acc[0] = mac::<D>(q, b, acc[0]);
             } else {
                 each2!(D.div_ceil(8), stripe, {
                     let origin = stripe as u32 * K * 4 + col * 4;
@@ -69,20 +79,8 @@ unsafe fn project<const D: usize, const WIDE: bool, const VECTOR: bool>(
                             let index = col + r as u32 * K;
                             let p = if VECTOR { u[i] } else { ld(x, index) };
                             let q = if VECTOR { v[i] } else { ld(x, index + 32) };
-                            let (m, n) = add_products(
-                                f32::from_bits(p << 16),
-                                f32::from_bits(p & 0xffff0000),
-                                a,
-                                acc[2 * r],
-                                acc[2 * r + 1],
-                            );
-                            (acc[2 * r], acc[2 * r + 1]) = add_products(
-                                f32::from_bits(q << 16),
-                                f32::from_bits(q & 0xffff0000),
-                                b,
-                                m,
-                                n,
-                            );
+                            let (m, n) = pair::<D>(p, a, acc[2 * r], acc[2 * r + 1]);
+                            (acc[2 * r], acc[2 * r + 1]) = pair::<D>(q, b, m, n);
                         }
                     });
                 });
