@@ -92,12 +92,22 @@ def audit_tables(model, reader, loader, refs, device, proc):
     gen = torch.Generator(device="cpu").manual_seed(741)
     n = check.HEIGHT
     samples = []
+    captured = []
+    ids = torch.zeros(check.PROBES, dtype=torch.int64, device=device)
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        result = table(ids)
     for i in range(128):
-        # A small probe below the CPU prefault threshold, before opening
+        # Eager and replayed lookups below the prefault threshold, before opening
         # a new view for this part. Residency is deliberately unspecified.
         start = n * i
         idx = torch.randint(n, (check.PROBES,), generator=gen)
         probe = table((idx + start).to(device)).view(torch.int16).cpu()
+        ids.copy_(idx + start)
+        graph.replay()
+        replay = result.view(torch.int16).cpu()
+        ev.check(torch.equal(replay, probe), f"Graph row mismatch at {i}")
+        captured.append(r.checksum(replay))
         key = f"{loader.NGRAM}.shard_{i}.weight"
         src = reader.tensor(key, (n, 128), torch.bfloat16, backend="mmap")
         ev.check(
@@ -114,7 +124,14 @@ def audit_tables(model, reader, loader, refs, device, proc):
         del actual, src
         if i % 32 == 31:
             print("checked n-gram shards", i + 1, flush=True)
-    return {"experts": experts, "grams": proc.flush(), "probes": samples}
+    graph.reset()
+    return {
+        "experts": experts,
+        "grams": proc.flush(),
+        "probes": samples,
+        "graph_probes": captured,
+        "gram_transport": "cpu-host-node",
+    }
 
 
 @torch.inference_mode()
@@ -174,7 +191,7 @@ def main(a):
             proc.pool.shutdown(wait=True)
     d["verified"] = ev.fingerprint(d)
     r.save(tmp, d)
-    check.validate(d, a.slot, refs, reference, True)
+    check.validate(d, a.slot, refs, reference, True, host=True)
     tmp.rename(path)
     print("verified", a.slot, flush=True)
 

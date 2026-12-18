@@ -150,7 +150,8 @@ def load_lossless(
     direct_read="mmap" or "pread" asks safetensors to stage a CUDA tensor
     through its own pinned host buffer, skipping the extra CPU clone.
     mapped_grams keeps the original BF16 n-gram files mapped for the life
-    of a GB10 worker. The checkpoint must remain immutable until exit.
+    of a GB10 worker. A C11 host callback copies selected rows into pinned
+    memory on each replay. The checkpoint must remain immutable until exit.
     mapped_pack implies rust_pack and streams experts from immutable files
     through a bounded CPU copy checked at import. direct_read then applies only
     to the other tensors. expert_pages="read" reads one byte from each

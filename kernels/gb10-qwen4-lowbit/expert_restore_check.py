@@ -36,7 +36,7 @@ def details(cache, proof):
             ev.sha(v)
 
 
-def validate(d, i, refs, reference, git):
+def validate(d, i, refs, reference, git, *, host=False):
     retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
     ev.check(
         i in SLOTS
@@ -68,6 +68,16 @@ def validate(d, i, refs, reference, git):
     ev.check(len(d["grams"]) == len(d["probes"]) == 128, "Missing row range")
     for h in d["grams"] + d["probes"]:
         ev.sha(h)
+    if host:
+        ev.check(
+            d["gram_transport"] == "cpu-host-node" and d["graph_probes"] == d["probes"],
+            "Different CPU staged graph probes",
+        )
+    else:
+        ev.check(
+            "gram_transport" not in d and "graph_probes" not in d,
+            "Use --host for CPU staged rows",
+        )
     details(d["cache"], d["proof"])
     return {k: d[k] for k in ("build", "proof", "experts", "grams", "probes", "cache")}
 
@@ -76,10 +86,17 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     args(p)
     p.add_argument("--git", action="store_true")
+    p.add_argument(
+        "--host",
+        action="store_true",
+        help="Verify staged host callbacks including the replay probes",
+    )
     a = p.parse_args()
     refs, reference = references(a)
     comparisons = [
-        validate(ev.read(a.folder / f"{i}.json"), i, refs, reference, a.git)
+        validate(
+            ev.read(a.folder / f"{i}.json"), i, refs, reference, a.git, host=a.host
+        )
         for i in SLOTS
     ]
     ev.check(
@@ -94,7 +111,7 @@ def main():
         128 * HEIGHT,
         "n-gram rows and",
         128 * PROBES,
-        "additional probes",
+        "additional eager + graph probes" if a.host else "additional eager probes",
     )
 
 

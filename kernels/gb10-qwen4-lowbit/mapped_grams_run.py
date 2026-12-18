@@ -125,6 +125,7 @@ def run(a, *, spec=check, private=None, hints=None, observe_import=None):
         d.update(
             mapped_bytes=table.num_embeddings * table.embedding_dim * 2,
             address_bytes=module.PARTS * 8,
+            gram_transport="cpu-host-node",
         )
     else:
         ev.check(

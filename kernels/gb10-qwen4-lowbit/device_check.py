@@ -1049,7 +1049,7 @@ def delta_cases(low, context, index):
 
 def mapped_cases(low, context, index):
     # Exercise identical pointer arithmetic under the sanitizers using a
-    # fully initialized device allocation. File-backed ATS is tested separately.
+    # fully initialized device allocation. Never pass a file mapping to this device entry.
     functions = low.front._functions(context, index)[1]
     height = 1_250_028
     x = torch.zeros((height, 128), dtype=torch.int16, device="cuda")

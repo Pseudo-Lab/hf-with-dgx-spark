@@ -997,7 +997,7 @@ def main():
     parser.add_argument(
         "--mapped-grams",
         action="store_true",
-        help="Fetch BF16 n-gram rows from an immutable checkpoint via GB10 page tables. Use one checkpoint per worker.",
+        help="Stage BF16 n-gram rows on CPU (needs C11 cc). Use one immutable checkpoint per worker.",
     )
     parser.add_argument(
         "--prefetch-grams",
