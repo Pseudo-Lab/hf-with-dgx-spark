@@ -71,9 +71,11 @@ def test_compare_all_bits(gb10, blocks):
                 assert mask()[where] == 1
                 raw[0, 0].bitwise_xor_(128)
             else:
-                high[-1].bitwise_xor_(1 << 12)
-                assert mask()[-1] == -2147483648
-                high[-1].bitwise_xor_(1 << 12)
+                # Each int32 stores two consecutive lanes of four nibbles.
+                for bit, lane_mask in ((12, 1 << 30), (28, -2147483648)):
+                    high[-1].bitwise_xor_(1 << bit)
+                    assert mask()[-1] == lane_mask
+                    high[-1].bitwise_xor_(1 << bit)
             assert mask() == [0] * blocks
             if prior:
                 tags[0] = -prior
