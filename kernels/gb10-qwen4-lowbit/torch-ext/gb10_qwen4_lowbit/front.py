@@ -24,6 +24,7 @@ _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
 _W3_COLUMNS = ContextVar("gb10_w3_columns", default=None)
 _W3_TILE_VECTORS = ContextVar("gb10_w3_tile_vectors", default=False)
 _W3_VECTORS = ContextVar("gb10_w3_vectors", default=False)
+_W3_SINGLE_DOWN = ContextVar("gb10_w3_single_down", default=False)
 _W3_ROUTES = ContextVar("gb10_w3_routes", default=False)
 _W3_TILE = ContextVar("gb10_w3_tile", default=None)
 _TILE_KINDS = ("w3", "w3_planar", "w3_roll", "w3_roll_fp32")
@@ -387,6 +388,7 @@ def _functions(context, index):
             "expert_rank_rows",
             "expert_remap",
             *_GROUP_WARPS,
+            "w3_one_down",
             "bf12_pack",
             "bf12_literals",
             "bf12_compare",
@@ -694,6 +696,18 @@ _GROUP_NATIVE = ContextVar("gb10_packed_prefill", default=True)
 
 
 @contextmanager
+def w3_single_down(enabled=True):
+    """Use the four-lane transpose for private, aligned W3 prefill jobs."""
+    if type(enabled) is not bool:
+        raise ValueError("Expected a boolean singleton setting")
+    token = _W3_SINGLE_DOWN.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_SINGLE_DOWN.reset(token)
+
+
+@contextmanager
 def packed_prefill(enabled):
     """Switch only the prefill projections for a matched in-process run."""
     if type(enabled) is not bool:
@@ -740,6 +754,13 @@ def packed_dispatch(x, w, plan, y):
         size = ("one", "short", "mid", "mid", "long", "long")[number]
         key = f"{prefix}_{size}_{suffix}"
         warps = _GROUP_WARPS.get(key)
+        if key == "w3_one_down" and _W3_SINGLE_DOWN.get() and _PROMPTS.get():
+            if (
+                any(t.data_ptr() % 16 for t in (x, w.column, w.bias, w.low))
+                or w.high.data_ptr() % 8
+            ):
+                return False
+            warps = 4
         if warps is None:
             return False
         launch(
@@ -1001,7 +1022,7 @@ def _qualified(context, device):
             _reduce(binding, y, gates, inverse), wanted
         ):
             return None
-    counts = (17, 19, 20, 21, 22, 31, 32, 33, 47, 64, 65, 79, 80, 81, 117, 255)
+    counts = (1, 1, 17, 19, 20, 21, 22, 31, 32, 33, 47, 64, 65, 79, 80, 81, 117, 255)
     ids = torch.repeat_interleave(
         torch.arange(len(counts), device=device), torch.tensor(counts, device=device)
     )
@@ -1010,13 +1031,25 @@ def _qualified(context, device):
         for m, k in ((1024, 2048), (2048, 512)):
             w = values(len(counts), m, k)
             x = values(ids.numel(), k)
+            # One subnormal tie in each direction. In 2**-149 units,
+            # 1, 1/2, -1, 32768 yield 32769 with a fused update, 32768
+            # if each product is rounded before the accumulation.
+            loc = [j * (16 if k == 2048 else 1) for j in range(4)]
+            w[:2, :, loc] = w.new_tensor([2**-16, 2**-17, 2**-16, 0.5])
+            x[:2].zero_()
+            x[:2, loc] = x.new_tensor([2**-133, 2**-133, -(2**-133), 2**-133])
+            x[1].neg_()
             obj = lossless.encode(w)
             loss_frag.transform(obj)
             z = kernels.grouped(x, obj, plan)
             ref = torch.nn.functional.grouped_mm(
                 x, w.transpose(1, 2), offs=plan[0][: len(counts)]
             )
-            if not equal(z, ref):
+            if (
+                not equal(z, ref)
+                or not bool((z[0].view(torch.int16) == 1).all())
+                or not bool((z[1].view(torch.int16) == -32767).all())
+            ):
                 return None
     return binding
 

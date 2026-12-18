@@ -403,8 +403,7 @@ def _halves(x, R: tl.constexpr, H: tl.constexpr):
 
 
 @triton.jit
-def _serial(x, carry):
-    # The last axis holds 8 consecutive values. Preserve FP32 partial sums.
+def _eight(x):
     even, odd = tl.split(tl.reshape(x, (x.shape[0], x.shape[1], 2, 2, 2)))
     a, b = tl.split(even)
     c, d = tl.split(odd)
@@ -412,7 +411,26 @@ def _serial(x, carry):
     b0, b1 = tl.split(b)
     c0, c1 = tl.split(c)
     d0, d1 = tl.split(d)
-    return (((((((carry + a0) + c0) + b0) + d0) + a1) + c1) + b1) + d1
+    return (a0, c0, b0, d0, a1, c1, b1, d1)
+
+
+@triton.jit
+def _serial_fma(a, b, acc):
+    x = _eight(a)
+    y = _eight(b)
+    for i in tl.static_range(8):
+        acc = tl.fma(x[i], y[i], acc)
+    return acc
+
+
+@triton.jit
+def _up_lanes(x, R: tl.constexpr):
+    return tl.permute(tl.reshape(x, (R, 8, 16)), (0, 2, 1))
+
+
+@triton.jit
+def _down_lanes(x, R: tl.constexpr):
+    return tl.split(tl.permute(tl.reshape(x, (R, 32, 2, 8)), (0, 1, 3, 2)))
 
 
 @triton.jit
@@ -451,22 +469,21 @@ def _single(
                 Low, High, Scale, Bias, Column, expert, row, t, True, M, K, B, G, R, 128
             )
             vector = tl.load(X + start * K + t * 128 + tl.arange(0, 128))
-            product = weight.to(tl.float32) * vector[None, :].to(tl.float32)
-            lanes = _serial(
-                tl.permute(tl.reshape(product, (R, 8, 16)), (0, 2, 1)), lanes
-            )
+            a = _up_lanes(weight.to(tl.float32), R)
+            b = _up_lanes(tl.broadcast_to(vector[None, :].to(tl.float32), (R, 128)), R)
+            lanes = _serial_fma(a, b, lanes)
         acc = lanes
     else:
         weight = _matrix(
             Low, High, Scale, Bias, Column, expert, row, 0, True, M, K, B, G, R, 512
         )
         vector = tl.load(X + start * K + tl.arange(0, 512))
-        product = weight.to(tl.float32) * vector[None, :].to(tl.float32)
-        first, second = tl.split(
-            tl.permute(tl.reshape(product, (R, 32, 2, 8)), (0, 1, 3, 2))
+        w0, w1 = _down_lanes(weight.to(tl.float32), R)
+        x0, x1 = _down_lanes(
+            tl.broadcast_to(vector[None, :].to(tl.float32), (R, 512)), R
         )
-        partial = _serial(first, tl.full((R, 32), 0.0, tl.float32))
-        acc = _halves(_serial(second, partial), R, 16)
+        partial = _serial_fma(w0, x0, tl.full((R, 32), 0.0, tl.float32))
+        acc = _halves(_serial_fma(w1, x1, partial), R, 16)
     a = _halves(acc, R, 8)
     b = _halves(a, R, 4)
     c = _halves(b, R, 2)

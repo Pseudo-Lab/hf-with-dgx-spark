@@ -28,6 +28,12 @@ def prepare(worker, mode, spec=check):
 
 
 def trial(api, worker, mode, waves, prior, *, verify, spec=check):
+    scope = getattr(spec, "scope", None)
+    with scope(api, mode) if scope else nullcontext():
+        return measure(api, worker, mode, waves, prior, verify=verify, spec=spec)
+
+
+def measure(api, worker, mode, waves, prior, *, verify, spec):
     took = prepare(worker, mode, spec)
     with api.front.observe() if verify else nullcontext() as calls:
         samples = [baseline.measure(worker, w, True, verify) for w in waves]
@@ -47,7 +53,7 @@ def trial(api, worker, mode, waves, prior, *, verify, spec=check):
 
 
 @torch.inference_mode()
-def run(a, source, spec=check, *, observe=None):
+def run(a, source, spec=check, *, observe=None, capture=None):
     refs, prior, cuts = source
     path = a.private / "ring-mid.safetensors"
     ev.check(study.file_hash(path) == refs[3], "Unexpected W3 weights")
@@ -90,6 +96,8 @@ def run(a, source, spec=check, *, observe=None):
             trial(api, worker, m, waves, prior, spec=spec, verify=False)
             for m in spec.ORDER
         ]
+        if capture is not None:
+            d["micro"] = capture(api, runner, worker, waves)
     if observe is not None:
         d.update(observe(api, att))
     d["peak"] = torch.cuda.max_memory_allocated()
@@ -97,7 +105,7 @@ def run(a, source, spec=check, *, observe=None):
     return d
 
 
-def main(spec=check, *, observe=None):
+def main(spec=check, *, observe=None, capture=None):
     p = argparse.ArgumentParser(description=spec.__doc__)
     spec.options(p)
     for name in ("root", "private", "suite", "folder"):
@@ -109,7 +117,7 @@ def main(spec=check, *, observe=None):
     a.folder.mkdir(parents=True, exist_ok=True)
     ev.check(not target.exists(), "Choose a fresh output path")
     source = spec.inputs(a)
-    data = run(a, source, spec, observe=observe)
+    data = run(a, source, spec, observe=observe, capture=capture)
     print({k: v["seconds"] for k, v in spec.audit(data, source, True).items()})
     r.save(target, data)
 

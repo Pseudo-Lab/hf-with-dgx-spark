@@ -592,3 +592,14 @@ def test_w3_chunk(monkeypatch, width):
     worker.set_prefill_group.assert_not_called()
     generate.w3_prefill(worker, width, chunks=True)
     worker.set_prefill_group.assert_called_once_with(width, projections="chunk")
+
+
+def test_w3_single_down(monkeypatch):
+    for preset, mode in [("--w3-queue32", "both"), ("--w3-batch128", "interleaved")]:
+        flags = ("--profile", "ring-mid", preset, mode)
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--w3-single-down")
+        opts = (*flags, "--w3-join", "8")
+        assert not parse(monkeypatch, *opts).w3_single_down
+        a = parse(monkeypatch, *opts, "--w3-single-down", "--w3-chunk")
+        assert a.w3_join == 8 and a.w3_single_down and a.w3_chunk

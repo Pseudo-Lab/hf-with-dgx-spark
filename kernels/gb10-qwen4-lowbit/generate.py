@@ -666,6 +666,8 @@ def wave_preset(args):
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
     join = getattr(args, "w3_join", None)
+    if getattr(args, "w3_single_down", False) and join is None:
+        raise ValueError("Use --w3-single-down with --w3-join")
     if getattr(args, "w3_chunk", False) and join is None:
         raise ValueError("Use --w3-chunk only with --w3-join 8 or 16")
     if join is not None and (
@@ -1222,6 +1224,10 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
             if getattr(args, "prefill_group", 1) > 1:
                 row["prefill_group"] = args.prefill_group
             if getattr(args, "w3_join", None) is not None:
+                if getattr(args, "w3_single_down", False):
+                    row["w3_single_down_requested"] = (
+                        row["batch_size"] == args.batch_size
+                    )
                 if getattr(args, "w3_chunk", False):
                     row["w3_chunk_requested"] = row["batch_size"] == args.batch_size
                 row["w3_join"] = (
@@ -1905,6 +1911,11 @@ def main():
         help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. Interleaved combines projections across four 32-slot panels. A partial final group uses ordinary decoding.",
     )
     parser.add_argument(
+        "--w3-single-down",
+        action="store_true",
+        help="Use CUDA Rust for the W3 down projection of a singleton expert during grouped prefill with --w3-join.",
+    )
+    parser.add_argument(
         "--w3-chunk",
         action="store_true",
         help="With --w3-join, batch independent DeltaNet states for 8 or 16 fresh prompts, all of length 33..64 or all 65..128. Other lengths retain the --w3-join behavior.",
@@ -2282,6 +2293,7 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
+        api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
         api.prefetch_grams() if args.prefetch_grams else nullcontext() as grams,
         api.fused_residual() if args.fused_residual else nullcontext() as residuals,
