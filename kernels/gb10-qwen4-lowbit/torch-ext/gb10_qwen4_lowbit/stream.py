@@ -816,7 +816,7 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
-    def w3_queue32(self, *, planar=False, paired=False, state=None):
+    def w3_queue32(self, *, planar=False, paired=False, state=None, rust_vocab32=False):
         """Capture a 32-slot W3 FIFO with eight-request grouped prefill.
 
         All shape decisions happen before capture. Only the optional state
@@ -832,8 +832,9 @@ class Stream(Decoder):
             type(state) is not tuple
             or len(state) != 2
             or type(state[0]) is not int
-            or state[0] not in (1, 2, 3, 4)
+            or not 1 <= state[0] <= 16
             or type(state[1]) is not int
+            or (state[0] > 4 and state[1] != 16)
             or state[1] not in (4, 8, 16)
         ):
             raise ValueError("Expected a (period, warps) pair or None")
@@ -851,6 +852,8 @@ class Stream(Decoder):
             raise ValueError(
                 "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
             )
+        if type(rust_vocab32) is not bool:
+            raise ValueError("Expected a boolean W4 vocabulary switch")
         up, down = (("w3_planar", 8),) * 2 if planar else (("w3", 4), ("w3", 8))
         with ExitStack() as stack:
             stack.enter_context(front.w3_tile_shapes(up, down))
@@ -860,7 +863,12 @@ class Stream(Decoder):
                     self.attention.rust_batch_state(period=state[0], warps=state[1])
                 )
             worker = self.batch(
-                32, skip_idle=True, expert_tile=32, attn_tile=32, rust_mixer=True
+                32,
+                skip_idle=True,
+                expert_tile=32,
+                attn_tile=32,
+                rust_mixer=True,
+                rust_vocab32=rust_vocab32,
             )
         plan = worker._state_plan
         if state != (None if plan is None else (plan.period, plan.warps)):
@@ -877,6 +885,7 @@ class Stream(Decoder):
         attn_tile=16,
         rust_screen=False,
         rust_mixer=False,
+        rust_vocab32=False,
     ):
         """Prepare independent single-token requests.
 
@@ -892,6 +901,8 @@ class Stream(Decoder):
         residual projections. Each position keeps its 43 rounded partials.
         With 16..128 rows, rust_screen shares the W4 output index across
         panels of 16 or 32 rows. Full logits still use the lossless head.
+        With exactly 32 requests, rust_vocab32 projects all 248,320 scores
+        from W4g32 weights in one launch. It requires screening to be off.
         """
         from .batch import Batch
 
@@ -906,4 +917,5 @@ class Stream(Decoder):
             attn_tile=attn_tile,
             rust_screen=rust_screen,
             rust_mixer=rust_mixer,
+            rust_vocab32=rust_vocab32,
         )

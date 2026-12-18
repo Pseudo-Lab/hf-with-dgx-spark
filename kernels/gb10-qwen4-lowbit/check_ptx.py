@@ -161,6 +161,7 @@ EXPECTED = {
         "trellis_search": 5,
         "residual_path7": 5,
         "dflux_window8": 7,
+        "vocab4_d32": 6,
         "vocab4_seed": 7,
         "vocab4_score": 9,
         "native_head2": 9,
@@ -793,6 +794,18 @@ def survivor_ptx(text):
 
 
 def screen_ptx(text):
+    entry = re.search(r"(?ms)^\.visible \.entry vocab4_d32\(.*?^}", text)
+    check(entry is not None, "Missing the 32-row vocabulary projection")
+    body = entry.group(0)
+    check(
+        body.count("ld.global.v8.b32") == 16
+        and body.count("fma.rn.f32x2") == 528
+        and body.count("mul.rn.f32x2") == body.count("cvt.rn.bf16x2.f32") == 16
+        and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 512
+        and body.count("cvt.rn.bf16.f32") == 128
+        and all(op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")),
+        "Wrong arithmetic, load width or reduction in vocab4_d32",
+    )
     for width in (2, 4, 8):
         name = f"native_head{width}"
         entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)

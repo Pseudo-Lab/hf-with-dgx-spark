@@ -120,6 +120,78 @@ def project(binding, x, w):
     return torch.cat([lanes.gemv(p, w) for p in x.chunk(2)])
 
 
+def _vocab32(binding, x, w):
+    """Run a full W4 output projection, with smaller tiles for qualification."""
+    from . import front
+    from .packing import Packed
+
+    if type(w) is not Packed or binding is None:
+        raise ValueError("Expected a bound affine W4 projection")
+    n, m, k = w.shape
+    if not (
+        k == 2048
+        and 1 <= n <= 97
+        and 16 <= m <= 2560
+        and m % 16 == 0
+        and w.bits == 4
+        and w.group == 32
+        and getattr(w, "lane_words", False)
+        and x.shape in ((32, 2048), (32, 1, 2048))
+        and x.dtype == torch.bfloat16
+        and x.is_contiguous()
+        and x.is_cuda
+        and not x.is_neg()
+    ):
+        raise ValueError("Expected 32 independent BF16 rows and W4g32 lane weights")
+    for buf, shape, dtype in (
+        (w.low, (n, m, 256), torch.int32),
+        (w.scale, (n, m, 64), torch.float16),
+        (w.bias, (n, m, 64), torch.float16),
+        (w.column, (n, 2048), torch.float16),
+    ):
+        if not (
+            buf.shape == shape
+            and buf.dtype == dtype
+            and buf.device == x.device
+            and buf.is_contiguous()
+            and not buf.is_neg()
+            and buf.data_ptr() % buf.element_size() == 0
+        ):
+            raise ValueError("Invalid W4 storage for the 32-row head")
+    packed = _pack_words(x, 32, k, 32, 16)
+    if packed.data_ptr() % 32:
+        raise ValueError("Expected aligned 32-byte input vectors")
+    _, functions, launch = binding
+    scores = x.new_empty((*x.shape[:-1], n * m))
+    front._hit("vocab4_d32")
+    launch(
+        functions["vocab4_d32"],
+        m // 8,
+        32,
+        packed,
+        w.low,
+        w.scale,
+        w.bias,
+        w.column,
+        scores,
+        rows=n,
+    )
+    return scores
+
+
+def vocabulary(binding, op, parts):
+    from .dense import PackedLinear
+
+    if not (
+        type(op) is PackedLinear
+        and not op.training
+        and op._signature() == op._storage
+        and op.packed.shape == (97, 2560, 2048)
+    ):
+        raise ValueError("Expected the full Qwen4 output matrix")
+    return _vocab32(binding, torch.cat(parts), op.packed)
+
+
 def forward(binding, op, parts):
     if len(parts) == 1:
         return (project(binding, parts[0], op.packed),)
@@ -141,6 +213,11 @@ def check(binding, values):
         ):
             lanes.transform(w)
             expected = torch.cat([lanes.gemv(v, w) for v in x.split(8)])
+            if w.bits == 4 and k == 2048:
+                wide = _vocab32(binding, torch.cat((x, x.flip(0))), w)
+                gold = torch.cat((expected, expected.flip(0)))
+                if not torch.equal(wide.view(torch.int16), gold.view(torch.int16)):
+                    return False
             for d in widths:
                 if shape(w.bits, k, d) is None:
                     continue

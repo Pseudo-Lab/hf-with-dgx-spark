@@ -287,6 +287,8 @@ def _body(group):
         ]
     if runner.head is not None:
         results = features
+    elif group.rust_vocab32:
+        results = [pairs.vocabulary(runner.front, runner.model.lm_head, features)]
     else:
         results = [
             t
@@ -520,6 +522,7 @@ class Batch:
     attn_tile = 16
     rust_screen = False
     rust_mixer = False
+    rust_vocab32 = False
 
     def __init__(
         self,
@@ -533,6 +536,7 @@ class Batch:
         attn_tile=16,
         rust_screen=False,
         rust_mixer=False,
+        rust_vocab32=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
@@ -576,6 +580,11 @@ class Batch:
             raise ValueError("Use --attn-tile 32 with 17..128 requests")
         if type(rust_mixer) is not bool or (rust_mixer and width <= 16):
             raise ValueError("Use rust_mixer with 17..128 concurrent requests")
+        if type(rust_vocab32) is not bool or (
+            rust_vocab32 and (width != 32 or rust_screen or runner.head is not None)
+        ):
+            raise ValueError("Use the full 32-slot W4 head without screening")
+        self.rust_vocab32 = rust_vocab32
         self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile
         self.rust_screen = rust_screen

@@ -85,3 +85,44 @@ def test_pairs(gb10, bits, shape, same):
     for bad in (x[::2], x.float(), x.cpu(), x.view(16, 2, -1), x[:0]):
         with pytest.raises(ValueError):
             pairs._project(binding, bad, w, 16)
+
+
+@pytest.mark.parametrize("tiles, rows", [(1, 16), (2, 32), (3, 2560)])
+def test_full_vocabulary(gb10, same, tiles, rows):
+    pairs = pair_module(gb10)
+    data = torch.randn(tiles, rows, 2048, device="cuda", dtype=torch.bfloat16)
+    data[0, 0].zero_()
+    data[0, 1, ::16] *= 2**-16
+    data[0, 2, -1] = 12
+    w = gb10.pack(data, 4, group=32, starts=1, steps=2)
+    ref = w.reference().view(-1, 2048)
+    x = torch.randn(32, 2048, dtype=data.dtype, device=data.device)
+    x[16].zero_()
+    x[17].fill_(-0.0)
+    x[31, ::4] *= 2**23
+    expected = torch.cat([torch.nn.functional.linear(t, ref) for t in x.split(1)])
+    binding = gb10.front.qualify(x.device)
+    assert binding is not None
+    with pytest.raises(ValueError):
+        pairs._vocab32(binding, x, w)
+    gb10.lanes.transform(w)
+    baseline = torch.cat([pairs.project(binding, t, w) for t in x.split(16)])
+    same(expected, baseline)
+    for z in (x, x[:, None]):
+        same(pairs._vocab32(binding, z, w), expected.view(*z.shape[:-1], -1))
+    for bad in (
+        x[:31],
+        x.float(),
+        x.cpu(),
+        x.view(16, 2, 2048),
+        x.T.contiguous().T,
+        torch._neg_view(x),
+    ):
+        with pytest.raises(ValueError):
+            pairs._vocab32(binding, bad, w)
+    for name in ("low", "scale", "bias", "column"):
+        value = getattr(w, name)
+        setattr(w, name, value.flatten()[:-1])
+        with pytest.raises(ValueError):
+            pairs._vocab32(binding, x, w)
+        setattr(w, name, value)
