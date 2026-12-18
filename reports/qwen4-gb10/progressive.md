@@ -109,3 +109,30 @@ ABBA BAAB 순으로 각 방식 4회 시간의 중앙값과 `torch.cuda.max_memor
 python3 -BES kernels/gb10-qwen4-lowbit/progressive_check.py
 python3 -BES kernels/gb10-qwen4-lowbit/prefix_load_check.py
 ```
+
+## Hugging Face CLI에서 앞쪽 비트만 읽는 투영 검증
+
+[HF 패키지 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/a6e7de40ac6b4bc856d11d63725cc9627b3bc970/kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py) · [세 환경의 측정값](gb10-01/hf-prefix.json) · [CPU 검산](../../docs/check_hf_prefix.py)
+
+`NestedExperts`는 Qwen 4 가중치 없이 실행된다. 4개 위치에 서로 다른 전문가 8개씩을 배정하고, 32개 가중치 단위로 만든 임의의 16바이트에서 8·12·16바이트만 읽는다. 참조 경로는 코드를 풀어 놓은 BF16 행렬에서 선택한 전문가의 행을 모아 `torch.bmm`을 호출한다. 곱과 부분합을 FP32로 정확히 표현할 수 있도록 입력과 표를 구성했다. 투영 직전의 코드 재배치와 기준 행렬 복원은 시간에서 제외했다.
+
+| 투영 | 비트 | 기본 개발판 참조 µs | 기본 개발판 Rust µs | 비트 검사 패치 Rust µs |
+|---|---:|---:|---:|---:|
+| 게이트와 상향 | 2 | 1823.44 | 32.57 | 32.52 |
+| 게이트와 상향 | 3 | 1823.44 | 56.92 | 43.47 |
+| 게이트와 상향 | 4 | 1823.18 | 118.08 | 143.01 |
+| 하향 | 2 | 910.06 | 13.45 | 13.38 |
+| 하향 | 3 | 903.20 | 14.83 | 14.85 |
+| 하향 | 4 | 919.69 | 17.90 | 16.86 |
+
+[개발판 4bba8ae](https://github.com/huggingface/kernels/tree/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01)에서 5회 예열 후 25회 CUDA 그래프 실행의 GPU 시간 중앙값을 구했다. 참조 시간에는 전문가 행을 모으는 메모리 이동이 포함된다. 패치 적용 전후는 별도 실행이고, 검증은 측정 전에 끝난다. 표로 패치의 실행 비용이나 전체 모델의 속도 향상을 추정할 수 없다. 정식 0.19.1은 즉시 실행이어서 표에서 분리했다. 세 환경 모두 기존 133개와 새 6개, 총 139개 작업이 통과했다. 패키지는 준비 단계에서도 16비트 정수 뷰로 결과를 직접 비교한다.
+
+같은 빌드의 별도 GPU 검사 135개가 통과했고, `prefix3_up`에 한정해 memcheck를 실행한 1개 사례에서 장치 오류는 0건이었다. CUDA API 오류 보고는 비활성화했다.
+
+```bash
+python -BES docs/check_hf_prefix.py --git
+python -BES docs/test_hf_prefix.py
+cd kernels/gb10-qwen4-lowbit
+bash compile.sh && bash build.sh
+kernels benchmark ./build --iterations 25 --warmup 5 --json
+```

@@ -39,6 +39,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_dflux.py", None),
     (BASE.parent / "docs", "check_hf_affine.py", "--git"),
     (BASE.parent / "docs", "test_hf_affine.py", None),
+    (BASE.parent / "docs", "check_hf_prefix.py", "--git"),
+    (BASE.parent / "docs", "test_hf_prefix.py", None),
     (BASE.parent / "docs", "check_hf_sparse.py", "--git"),
     (BASE.parent / "docs", "test_hf_sparse.py", None),
     (BASE.parent / "docs", "check_hf_restore.py", "--git"),

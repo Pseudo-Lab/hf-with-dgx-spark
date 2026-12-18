@@ -45,6 +45,7 @@
 | [9f1bae5](https://github.com/huggingface/kernels/tree/9f1bae569e546733c50e822c883962b1c8e71ba3) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
 | [0727dcb](https://github.com/huggingface/kernels/tree/0727dcb904951f6f736bb5aea66dc2dbdd69af29) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
 | [4bba8ae](https://github.com/huggingface/kernels/tree/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
+| [8d5cd42](https://github.com/huggingface/kernels/tree/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
 
 표의 테스트 수는 각 환경에서 선택해 통과한 범위다. 앞의 두 개발판은 [CI 변경](https://github.com/huggingface/kernels/commit/34d890fc3738c1c09389ac7e5efda1028fea4cb8)을 사이에 두고 대상 27개 파일의 입력과 출력이 모두 같았다. [캐시 누락과 요청 제한을 처리하는 #1114](https://github.com/huggingface/kernels/pull/1114)가 반영된 9bdc15b에서도 대상 27개 파일은 동일했다. 이 버전에서는 수정안을 적용하지 않은 별도 빌드로 [Qwen 4 전체 모델의 복귀와 재시도](hf-offline-fallback.md)도 확인했다. 0.19.1에서는 개발판의 [Hub 벤치마크 읽기](hf-benchmark-reader.md)와 SDK 이름 변경을 빼고 기존 TVM 링크 템플릿에 맞춘 [별도 패치](kernel-builder-tvm-link-stable.diff)를 사용했다. 아키텍처 키는 두 철자를 모두 허용하는 [호환 별칭](torch-noarch-aliases.diff)을 선택했다. [문서만 수정하는 방법](torch-noarch-spelling.diff)은 이 조합에서 제외했다.
 
@@ -54,6 +55,8 @@
 
 [벤치마크 설치 안내](https://github.com/huggingface/kernels/commit/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01)가 반영된 4bba8ae에서는 카드가 달라졌다. 27개 파일에 대해 수정 전후의 해시는 0727dcb와 동일했다. KREW의 네 카드에도 테스트에 쓴 패키지 버전과 로컬 빌드 명령을 표시했다. 이 버전으로 [출력 버퍼를 공유하는 오답](hf-benchmark-output.md)도 재현했다.
 
+[8d5cd42](https://github.com/huggingface/kernels/commit/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b)에서는 Nix가 참조하는 PyTorch 2.16.0 배포 파일과 XPU용 Triton 설정이 바뀌었다. 13개 수정안이 다루는 27개 파일은 4bba8ae와 수정 전후 해시가 같았다. 두 환경에서 [출력 보존 수정안](hf-benchmark-output.md)을 따로 적용해 같은 재현 코드가 오답 두 개를 거르고 정답 한 개를 받는지 확인했다. GB10 런타임은 기존 `2.14.1+cu130`을 유지했다. PyTorch 2.16.0에서의 생성 동등성이나 Nix 전체 빌드는 여기서 검증하지 않았다.
+
 - [CPU와 GB10의 비트 검사](check_hf_bitwise.py)는 BF16의 가능한 65,536개 표현을 한 배열에 넣었다. 전치와 저장소 오프셋이 달라도 복사본이 같았고 31개 위치에서 16개 비트 중 하나만 뒤집은 496건은 모두 검출했다. 65,536개 전체에서 각 비트를 한꺼번에 뒤집은 16개 배열도 거부했다. 모양·자료형이 다른 입력과 부호가 다른 0을 검출했다.
 - [설치 검사기](check_hf_target.py)에서 [네 개의 고정 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/eaeb59450b7e1a0546691f51b7f6f78942d91179/kernels)를 로컬 전송 계층에 둔 결과가 단독 패치 때와 일치했다. 대상 GPU의 계산 능력 12.1을 지정하면 본문 9,085,850바이트를 허용했다. 계산 능력 12.0으로 잠금 파일을 지정한 CLI는 첫 메타데이터 1,103바이트만 읽고 중단했다. RTX나 다른 GPU에서 실행한 수치로 해석할 수 없다.
 - 각 빌더에서 [별칭 및 중복 검사](check_noarch.py) 10개와 [로컬 서버의 중단 시험](check_hf_interrupt.py)을 통과했다. 시험 한도 50,000개에 50,712개가 될 때 전송 전에 중단했고, 교체 결과가 정확히 50,000개인 사례는 허용했다. 파일 수 검사에는 페이지 누락과 기존 PR의 별도 파일 목록을 포함했다. 실제 Hub에는 쓰지 않았다.
@@ -61,7 +64,7 @@
 
 ## 원본 체크아웃을 유지하면서 재현하기
 
-첫 두 명령에는 Python 표준 라이브러리만 필요하다. 마지막 명령에서 `HF_SRC`는 위 일곱 버전 중 하나를 가리키는 로컬 Git 체크아웃이다. `--checkout`을 여러 번 지정할 수 있다.
+첫 두 명령에는 Python 표준 라이브러리만 필요하다. 마지막 명령에서 `HF_SRC`는 위 여덟 버전 중 하나를 가리키는 로컬 Git 체크아웃이다. `--checkout`을 여러 번 지정할 수 있다.
 
 ```bash
 python3 -BES docs/check_hf_patches.py --show-order
@@ -136,3 +139,5 @@ HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-attention/build \
 [W3Routes 12개 항목](../reports/qwen4-gb10/w3-routes.md#hugging-face-cli에서-재현한-w3-투영)을 저비트 패키지에 추가했다. 입력 8·32개, 상향·하향 투영, 같은 전문가를 선택한 요청 수를 기록한다. 독립적으로 복원한 BF16 행렬곱의 비트를 대조한 뒤 기존 커널과 후보를 각각 실행한다. 개발 버전과 비트 검사 패치는 CUDA 그래프의 GPU 시간과 벽시계 시간을, 0.19.1은 즉시 실행 시간을 제공한다. [95개 항목의 결과](../reports/qwen4-gb10/gb10-01/hf-w3-routes.json)에서 세 CLI의 검증 상태와 소스 버전을 [다시 확인](check_hf_w3_routes.py)할 수 있다. 이 벤치마크를 실행하는 데 업스트림 변경이나 모델 가중치는 필요하지 않다.
 
 [MixedExperts 12개 작업](../reports/qwen4-gb10/expert-widths.md#hugging-face-cli로-혼합-전문가-시험하기)은 W3와 P4를 128개씩 섞은 실제 모양의 전문가를 사용한다. 두 형식의 압축 결과를 따로 복원하고 BF16 비트를 대조한다. [세 CLI 환경에서 저비트 패키지 107개씩](../reports/qwen4-gb10/gb10-01/hf-mixed.json) 확인했다. 전체 모델과 가중치를 배포하지 않아도 실행할 수 있다.
+
+[NestedExperts 6개 작업](../reports/qwen4-gb10/progressive.md#hugging-face-cli에서-앞쪽-비트만-읽는-투영-검증)은 같은 계층형 코드에서 앞쪽 2·3·4비트만 사용해 게이트와 상향, 하향 투영을 비교한다. [저비트 패키지 139개 작업](../reports/qwen4-gb10/gb10-01/hf-prefix.json)이 세 환경에서 각각 통과했고 [CPU 검산](check_hf_prefix.py)은 표본, 실행 방식, 버전과 소스 지문을 확인한다.
