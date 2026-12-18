@@ -827,6 +827,7 @@ class Stream(Decoder):
         vector_tiles=False,
         mixed_panel=False,
         column_fma=False,
+        group_ple=False,
     ):
         """Capture a 32-slot W3 FIFO with eight-request grouped prefill.
 
@@ -837,6 +838,8 @@ class Stream(Decoder):
         from . import trellis
         from .symmetric import Symmetric
 
+        if type(group_ple) is not bool:
+            raise ValueError("Use a boolean grouped PLE switch")
         if type(column_fma) is not bool or (column_fma and vector_tiles is not True):
             raise ValueError("Column-first FMA requires W3 vector tiles")
         if type(vector_tiles) is not bool:
@@ -903,6 +906,7 @@ class Stream(Decoder):
                 attn_tile=32,
                 rust_mixer=True,
                 rust_vocab32=rust_vocab32,
+                **({"group_ple": True} if group_ple else {}),
             )
         worker._column_plan = worker._captured_columns = columns
         plan = worker._state_plan
@@ -924,6 +928,7 @@ class Stream(Decoder):
         rust_screen=False,
         rust_mixer=False,
         rust_vocab32=False,
+        group_ple=False,
     ):
         """Prepare independent single-token requests.
 
@@ -957,4 +962,5 @@ class Stream(Decoder):
             rust_screen=rust_screen,
             rust_mixer=rust_mixer,
             rust_vocab32=rust_vocab32,
+            group_ple=group_ple,
         )

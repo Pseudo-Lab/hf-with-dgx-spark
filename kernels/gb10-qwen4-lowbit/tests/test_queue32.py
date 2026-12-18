@@ -301,3 +301,19 @@ def test_bf16_conflicts(monkeypatch, capsys):
         with pytest.raises(SystemExit) as info:
             parse(monkeypatch, "--bf16-batch128", *opt)
         assert info.value.code == 2 and "Use --bf16-batch128" in capsys.readouterr().err
+
+
+def test_group_ple(monkeypatch):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--profile", "ring-mid", "--group-ple")
+    args = parse(
+        monkeypatch, "--profile", "ring-mid", "--w3-queue32", "base", "--group-ple"
+    )
+    assert args.group_ple
+    runner = Mock()
+    generate.prepare_queue32(runner, "base", None, group_ple=True)
+    runner.w3_queue32.assert_called_once_with(
+        planar=False, paired=False, state=None, group_ple=True
+    )
+    with pytest.raises(ValueError, match="boolean"):
+        generate.prepare_queue32(runner, "base", None, group_ple=1)

@@ -107,6 +107,7 @@ def capture(
     record_routes=False,
     mixed=False,
     column=False,
+    group_ple=False,
 ):
     start = r.clock()
     policy, paired = check.preset.kernels(profile)
@@ -139,6 +140,7 @@ def capture(
             vector_tiles=tiles,
             column_fma=column,
             mixed_panel=mixed,
+            **({"group_ple": True} if group_ple else {}),
         )
 
     with patch.object(runner, "front", (context, handles, observe)):

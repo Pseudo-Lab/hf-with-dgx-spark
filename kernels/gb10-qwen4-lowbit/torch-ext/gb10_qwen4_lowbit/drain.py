@@ -69,6 +69,8 @@ def prepare(group):
     for width in reversed(sizes):
         spans, stripes = _layout(width)
         child = copy(group)
+        # Smaller graphs still see the individual history views.
+        child._group_ple = child._captured_ple = None
         child.width = width
         if width <= 16:
             child.expert_tile = 8
