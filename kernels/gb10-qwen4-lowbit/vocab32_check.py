@@ -55,8 +55,10 @@ def settings(tag):
     }
 
 
-def arm(v, profile, *, vector=False):
+def arm(v, profile, *, vector=False, tiles=False):
     policy, paired = preset.kernels(profile)
+    if tiles:
+        policy = {"up": "v4", "down": "v4"}
     period = int(profile["state"][1])
     delta = "batch_delta16" + ("_l8" if period == 8 else "")
     if vector:

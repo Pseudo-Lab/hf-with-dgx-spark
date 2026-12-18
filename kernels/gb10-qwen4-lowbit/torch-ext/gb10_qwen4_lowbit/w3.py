@@ -54,13 +54,14 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
             or mapped is None
             or labels.ndim != 2
             or labels.size(1) != 8
-            or not 2 <= labels.size(0) <= 16
-            or mapped.shape != (labels.numel(), 9)
+            or not 2 <= labels.size(0) <= 128
+            or (labels.size(0) <= 16 and mapped.shape != (labels.numel(), 9))
+            or (labels.size(0) > 16 and not front._tile_shape(mapped, labels.numel()))
             or w.bias.data_ptr() % 16
         )
     ):
         raise ValueError(
-            "Expected 2..16 vector W3 rows with aligned book and eight-slot jobs"
+            "Expected vector W3 rows with aligned book and matching 8- or 32-slot jobs"
         )
     if sorted_rows:
         # Long sorted plans can place a two-row expert at the very end.
@@ -81,7 +82,7 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
         out = x.new_empty((slots, m))
     if mapped is not None:
         if not sorted_rows and front._tile_shape(mapped, slots):
-            return front._packed_tiles(x, w, mapped, w.bias, out)
+            return front._packed_tiles(x, w, mapped, w.bias, out, vectors=vectors)
         refine._tensor(mapped, (jobs, 9), torch.int32, dev, 4)
     rows = slots // 8 if k == 2048 and not sorted_rows else slots
     refine._tensor(x, (rows, k), torch.bfloat16, dev, 16 if vectors else 4)

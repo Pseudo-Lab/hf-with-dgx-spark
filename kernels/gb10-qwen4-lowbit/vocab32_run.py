@@ -86,14 +86,24 @@ def projection(api, runner):
     return result
 
 
-def capture(api, runner, profile, *, vector=False):
+def capture(api, runner, profile, *, vector=False, tiles=False, record_routes=False):
     start = r.clock()
     policy, paired = check.preset.kernels(profile)
+    if tiles:
+        policy = {"up": "v4", "down": "v4"}
+    gather = []
     context, handles, run = runner.front
     keys = {id(handles[k]): k for k in check.HEADS}
+    routes = (
+        {id(handles[k]): k for k in ("gather_tiles_live", "gather_tile_vectors_live")}
+        if record_routes
+        else {}
+    )
     grid = []
 
     def observe(fn, blocks, threads, *tensors, rows=1, control=None):
+        if id(fn) in routes and torch.cuda.is_current_stream_capturing():
+            gather.append([routes[id(fn)], blocks, rows, threads, len(tensors)])
         if id(fn) in keys and rows == 97 and torch.cuda.is_current_stream_capturing():
             grid.append([keys[id(fn)], blocks, rows, threads])
         return run(fn, blocks, threads, *tensors, rows=rows, control=control)
@@ -105,6 +115,7 @@ def capture(api, runner, profile, *, vector=False):
             profile["state"],
             rust_vocab32=profile["rust_vocab32"],
             vector_state=vector,
+            vector_tiles=tiles,
         )
 
     with patch.object(runner, "front", (context, handles, observe)):
@@ -126,7 +137,9 @@ def capture(api, runner, profile, *, vector=False):
         "profile": actual,
     }
     ev.check(plan.vector is vector, "Wrong state layout")
-    check.arm(row, profile, vector=vector)
+    if record_routes:
+        row["gather_grid"] = gather
+    check.arm(row, profile, vector=vector, tiles=tiles)
     return worker, row
 
 

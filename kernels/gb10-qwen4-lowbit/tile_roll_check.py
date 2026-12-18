@@ -91,6 +91,8 @@ def inputs(a):
 
 
 def config(tag):
+    if tag == "v4":
+        return "w3_vector", 4
     ev.check(tag in profile.VARIANTS, "Unknown W3 tile")
     return profile.KINDS[tag[0]], int(tag[1:])
 

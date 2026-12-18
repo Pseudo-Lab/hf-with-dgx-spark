@@ -149,7 +149,7 @@ impl<const TWO: bool, const PLANAR: bool> Panel<TWO, PLANAR> {
 // first weights are fetched, then publish the table to the whole CTA.
 // The caller ensures all threads in any active block take this path.
 #[inline(always)]
-unsafe fn prefetch(book: *const u32) -> u32 {
+pub(super) unsafe fn prefetch(book: *const u32) -> u32 {
     let shared: u32;
     asm!("{{.shared .align 16 .b8 pairs[4096];mov.u32 {p},pairs;}}",
         p=out(reg32)shared,options(nostack));

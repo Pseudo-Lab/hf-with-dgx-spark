@@ -542,6 +542,12 @@ STATE_POLICIES = {
 def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
     name = args.w3_queue32
+    if getattr(args, "vector_state", False) and (
+        name is None or args.batch_state != "p8w16"
+    ):
+        raise ValueError("Use --vector-state with --w3-queue32 and --batch-state p8w16")
+    if getattr(args, "vector_tiles", False) and name is None:
+        raise ValueError("Use --vector-tiles with --w3-queue32")
     if name is None:
         if args.batch_state is not None or getattr(args, "rust_vocab32", False):
             raise ValueError(
@@ -583,7 +589,11 @@ def queue_preset(args):
     args.rust_w3 = args.rust_gate_kv = args.rust_delta = args.retain_prefill = True
 
 
-def prepare_queue32(runner, name, state, *, rust_vocab32=False, vector_state=False):
+def prepare_queue32(
+    runner, name, state, *, rust_vocab32=False, vector_state=False, vector_tiles=False
+):
+    if type(vector_tiles) is not bool:
+        raise ValueError("Expected a boolean vector tile switch")
     if type(vector_state) is not bool or (vector_state and state != "p8w16"):
         raise ValueError("Use a boolean vector setting with p8w16")
     if type(rust_vocab32) is not bool:
@@ -596,6 +606,7 @@ def prepare_queue32(runner, name, state, *, rust_vocab32=False, vector_state=Fal
         state=STATE_POLICIES.get(state),
         **({"rust_vocab32": True} if rust_vocab32 else {}),
         **({"vector_state": True} if vector_state else {}),
+        **({"vector_tiles": True} if vector_tiles else {}),
     )
 
 
@@ -830,6 +841,8 @@ def _groups(runner, inputs, args):
                 args.w3_queue32,
                 args.batch_state,
                 rust_vocab32=getattr(args, "rust_vocab32", False),
+                vector_state=getattr(args, "vector_state", False),
+                vector_tiles=getattr(args, "vector_tiles", False),
             )
         options = {}
         if width > 16:
@@ -972,6 +985,9 @@ def concurrent(runner, tok, inputs, args):
                 row["batch_state"] = args.batch_state or "triton"
                 if getattr(args, "rust_vocab32", False):
                     row["rust_vocab32"] = True
+                for mode in ("vector_state", "vector_tiles"):
+                    if getattr(args, mode, False):
+                        row[mode] = True
             for flag in ("rust_vector_experts", "rust_vector_attn"):
                 if getattr(args, flag, False):
                     row[flag] = True
@@ -1536,6 +1552,16 @@ def main():
         choices=W3_QUEUE32,
         help="Explicit ring-mid FIFO with 32 slots, eight prompts per prefill, "
         "32-row panels and CUDA Rust. Select planar experts, paired INT8 attention, both or base.",
+    )
+    parser.add_argument(
+        "--vector-tiles",
+        action="store_true",
+        help="Use four-warp W3 expert tiles with packed activations in --w3-queue32. Overrides its planar expert selection.",
+    )
+    parser.add_argument(
+        "--vector-state",
+        action="store_true",
+        help="Use the vector state layout in --w3-queue32 with --batch-state p8w16.",
     )
     parser.add_argument(
         "--rust-vocab32",
