@@ -26,7 +26,7 @@ unsafe fn code<const N: u32>(word: u32) -> f32 {
 }
 
 #[inline(always)]
-unsafe fn two<const N: u32, const T: u32>(bits: u32, scale: f32) -> u32 {
+pub(super) unsafe fn two<const N: u32, const T: u32>(bits: u32, scale: f32) -> u32 {
     let b = -32896.0 * scale;
     let (u, v) = mac2(code::<N>(bits), code::<T>(bits), scale, b, b);
     pack(u, v)

@@ -115,6 +115,8 @@ EXPECTED = {
         "pw_up": 11,
         "pw_down": 11,
         **{f"byte_{k}_{n}": 6 for k in (2048, 4096) for n in range(1, 9)},
+        **{f"dual_2048_{d}": 6 for d in range(2, 9)},
+        **{f"dual_4096_{d}": 6 for d in (3, 5, 6)},
         **{f"sq_2048_{d}": 6 for d in (1, 2, 4, 6, 8, 14, 16)},
         **{f"sq_4096_{d}": 6 for d in (4, 6, 8, 10, 12, 14, 16)},
         **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
@@ -612,6 +614,26 @@ def scan_ptx(text):
     )
 
 
+def dual_ptx(text):
+    for k, widths in ((2048, range(2, 9)), (4096, (3, 5, 6))):
+        for n in widths:
+            name = f"dual_{k}_{n}"
+            part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(part is not None, f"Missing {name}")
+            body = part.group(0)
+            check(
+                "ld.global.L1::no_allocate.v4.u32" in body
+                and "fma.rn.f32x2" in body
+                and "cvt.rn.bf16x2.f32" in body
+                and not any(s in body for s in ("mma.sync", ".local ", ".ftz"))
+                and (
+                    k == 4096
+                    or all(f"0x47000000,{0x7404 | j << 4};" in body for j in range(4))
+                ),
+                f"Changed channel order or arithmetic in {name}",
+            )
+
+
 def byte_ptx(text):
     for k in (2048, 4096):
         for n in range(1, 9):
@@ -707,6 +729,7 @@ def run(names, *, build=False, compile_again=False):
         if name == LOWBIT:
             screen_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
+            dual_ptx(ptx.read_text())
         if build:
             package(root, source)
         if compile_again:

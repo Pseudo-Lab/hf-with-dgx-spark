@@ -33,7 +33,7 @@ fn code(word: u32, shift: u32) -> f32 {
 }
 
 #[inline(always)]
-unsafe fn weight(bits: u32, shift: u32, scale: f32) -> u32 {
+pub(super) unsafe fn weight(bits: u32, shift: u32, scale: f32) -> u32 {
     let a = code(bits, shift);
     let b = code(bits, shift + 8);
     // 384 times a finite, positive binary16 scale is exact in FP32.
