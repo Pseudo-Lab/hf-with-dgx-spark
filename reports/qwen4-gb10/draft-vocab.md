@@ -1,6 +1,6 @@
 # MTP가 검색하는 Qwen 4 어휘 수와 실제 답변 시간
 
-[상위 128개 인덱스 검색](draft-index.md) · [공개 24건의 검증 계획](draft-public.md) · [한 번에 만들 초안 길이 비교](draft-horizon.md) · [한국어와 영어 450문항](holdout.md) · [channel4 가중치](blend4.md)
+[72,480행에서 가중치 배분 3종 재측정](expert-widths.md#450문항을-한-요청씩-처리한-결과) · [상위 128개 인덱스 검색](draft-index.md) · [공개 24건의 검증 계획](draft-public.md) · [한 번에 만들 초안 길이 비교](draft-horizon.md) · [한국어와 영어 450문항](holdout.md) · [channel4 가중치](blend4.md)
 
 ## 초안에서만 어휘 줄이기
 

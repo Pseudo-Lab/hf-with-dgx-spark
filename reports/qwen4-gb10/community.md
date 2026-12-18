@@ -247,6 +247,8 @@ python input_grid.py "$CKPT" "$inputs"
 
 ### 추가로 확인한 GB10 단일 요청 결과
 
+[Chiron GB10Hybrid와 Pilcothink AutoRound](hub-weights.md)에서는 서로 다른 4비트 모델 두 개의 코드·배율·n-gram 표를 합산했다. 제작자 보고 속도와 보정 데이터를 사용한 단계도 기록했다.
+
 | 공개 자료 | 작성자가 보고한 디코딩(토큰/초) | 조건과 비교 범위 |
 |---|---:|---|
 | [Basalt NVFP4의 검증 기록](https://github.com/aktor-lab/Qwen4-Basalt-NVFP4/blob/2ceb09329200498bc1227e35885f31833518e9c1/receipts/gb10-basalt-sm121-rc-train-2564611b5f-20261212/README.md) | 산문 105.64, 코드 123.28, 대화 100.09 | 8,192 문맥, 최대 256 생성, 온도 0, DFlash2. SM 클록 2,184–2,190MHz 제한. 별도 토큰 일치 검사는 같은 양자화 모델끼리 128개를 생성했다. |

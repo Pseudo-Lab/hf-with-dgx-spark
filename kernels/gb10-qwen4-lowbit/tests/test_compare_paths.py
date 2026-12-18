@@ -104,3 +104,27 @@ def test_confidence_pairing(monkeypatch):
     }
     with pytest.raises(ValueError, match="confidence"):
         c.threshold_times(proof, [0], "AACC")
+
+
+def test_expert_board_keeps_a_new_control():
+    labels = ["control"]
+    values = {
+        "channel4": (labels, [150, 250]),
+        "expert4": (["other"], [140, 210]),
+        "expert35": (["third"], [165, 235]),
+    }
+    fields = {
+        k: {"pooled": {"all": {"wall_seconds": sum(t) / 500}}}
+        for k, (_, t) in values.items()
+    }
+    assert (
+        c.serial_experts(fields, values, labels)["serial-channel4"]
+        == values["channel4"]
+    )
+    with pytest.raises(ValueError, match="Channel4"):
+        c.serial_experts(fields, values, ["unrelated"])
+    with pytest.raises(ValueError, match="Missing expert"):
+        c.serial_experts(fields, dict(list(values.items())[:2]), labels)
+    fields["expert35"]["pooled"]["all"]["wall_seconds"] += 0.01
+    with pytest.raises(ValueError, match="paired clock"):
+        c.serial_experts(fields, values, labels)

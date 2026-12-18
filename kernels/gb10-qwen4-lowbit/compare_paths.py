@@ -268,16 +268,43 @@ def check_averages(clocks, measured, tag):
         )
 
 
+EXPERTS = {
+    "serial-channel4": "KREW Channel4 · 층별",
+    "serial-expert4": "KREW expert4 · 전문가별",
+    "serial-expert35": "KREW expert35 · 전문가별",
+}
+
+
+def serial_experts(summary, rows, labels):
+    """Use paired clocks for the identical draft width, including a fresh Channel4."""
+    ev.check(rows["channel4"][0] == labels, "Different Channel4 answers")
+    result = {"serial-" + k: v for k, v in rows.items()}
+    ev.check(
+        result.keys() == EXPERTS.keys() and rows.keys() == summary.keys(),
+        "Missing expert run",
+    )
+    check_averages(result, summary, "serial-")
+    return result
+
+
 def aggregate(folder, panel, git):
     """Compute distribution statistics for the same serial response clocks."""
     original = qwengine_paths.NAMES | qwengine_paths.EXTRA
-    names = original | LAYOUTS | MTP
+    names = original | LAYOUTS | MTP | EXPERTS
     series = qwengine_paths.collect(folder, panel, git, add_bloomery=True)
     extra, _ = blend_paired.collect(panel, panel, tuple(LAYOUTS), git)
     for k in ("reference", *blend_paired.BASES):
         ev.check(extra[k] == series[k], "Different controls for mixed models")
     series.update({k: extra[k] for k in LAYOUTS})
     series.update(controlled_mtp(panel, git, series["channel4"][0]))
+    import expert_serial_check
+
+    series.update(
+        serial_experts(
+            *expert_serial_check.report(panel / "expert-serial", panel, git),
+            series["channel4"][0],
+        )
+    )
     rows = [
         {
             "path": k,

@@ -2,7 +2,7 @@
 
 기존 [Channel4](blend4.md)는 한 투영의 전문가 256개에 같은 형식을 썼다. 이번에는 각 전문가의 게이트·상향 쌍과 하향에 W3 또는 P4를 따로 배정한다. [가중치 점수](gb10-01/channel4/weights.json)만 읽어 **실제 모델을 평가하기 전에** 두 배분안을 고정했다. 이 단계에서 측정한 것은 가중치 오차 추정치다. [아래 결과](#전체-qwen-4에서-확인한-결과)에서는 답변 점수와 실행 시간을 따로 검증했다.
 
-[배분 코드](../../kernels/gb10-qwen4-lowbit/expert_widths.py) · [배분과 하한 기록](gb10-01/expert-widths/plan.json) · [작은 문제의 모든 조합과 비교](../../kernels/gb10-qwen4-lowbit/tests/test_expert_widths.py) · [용량의 분모](../../kernels/gb10-qwen4-lowbit/footprint.py)
+[450문항을 한 요청씩 측정](#450문항을-한-요청씩-처리한-결과) · [배분 코드](../../kernels/gb10-qwen4-lowbit/expert_widths.py) · [배분과 하한 기록](gb10-01/expert-widths/plan.json) · [작은 문제의 모든 조합과 비교](../../kernels/gb10-qwen4-lowbit/tests/test_expert_widths.py) · [용량의 분모](../../kernels/gb10-qwen4-lowbit/footprint.py)
 
 ## 같은 용량에서 바뀐 것
 
@@ -78,7 +78,7 @@ DGX Spark GB10 한 대, Qwen4-35B-A3B 40층, 2,048토큰 용량, 프리필 8개 
 ### 어떤 비트가 일치했나
 
 - [독립적인 복원](../../kernels/gb10-qwen4-lowbit/expert_model_run.py)에서 W3와 P4 두 전체 행렬 중 각 전문가의 행을 선택했다. [expert4](gb10-01/expert-widths/expert4/native.json)와 [expert35](gb10-01/expert-widths/expert35/native.json) 각각 BF16으로 복원한 전문가 계수 32,212,254,720개를 비교했다. Transformers 전문가 모듈과 새 구현은 WikiText-2의 146개 블록에서 마지막 위치를 포함한 **297,193 × 248,320 = 73,798,965,760개 BF16 로짓**의 해시가 일치했다.
-- 450문항 무손실 기준과 새 커널은 `expert4`의 생성 ID 29,586개, FP32 로짓 7,346,795,520개, 종료 캐시 원소 8,515,758,400개가 일치했다. `expert35`에서는 ID 29,294개, 로짓 7,274,286,080개, 캐시 원소 8,512,663,360개였다. 슬롯을 돌려쓰기 직전에 유효 범위를 검사했다. 검증용 원본 재계산이나 다른 형식의 가중치 선택을 매 토큰 실행하지 않는다. 긴 프리필의 기존 grouped_mm 경로는 필요한 복원 행렬을 임시로 만든다.
+- 450문항에서 같은 양자화 가중치를 BF16으로 복원한 기준과 새 커널은 `expert4`의 생성 ID 29,586개, FP32 로짓 7,346,795,520개, 종료 캐시 원소 8,515,758,400개가 일치했다. `expert35`에서는 ID 29,294개, 로짓 7,274,286,080개, 캐시 원소 8,512,663,360개였다. 슬롯을 돌려쓰기 직전에 유효 범위를 검사했다. 검증용 원본 재계산이나 다른 형식의 가중치 선택을 매 토큰 실행하지 않는다. 긴 프리필의 기존 grouped_mm 경로는 필요한 복원 행렬을 임시로 만든다.
 - 원본 BF16을 그대로 유지해야 한다면 [무손실 경로](stream.md)를 쓴다. 양자화 모델은 450문항 중 어느 문항도 원본 BF16과 로짓 전체가 일치하지 않았다. 같은 양자화 가중치에서 확보한 비트 일치는 시험한 장치·버전·입력에 대한 결과다.
 
 ### 같은 300점 안에서 바뀐 답
@@ -257,4 +257,55 @@ for p in channel4 expert4 expert35; do
 done
 python3 -BES expert_cost_check.py "$FRESH" --inputs "$INPUTS" --git --write
 python3 -BES expert_steps.py "$FRESH" --write
+```
+
+## 450문항을 한 요청씩 처리한 결과
+
+**세 배분 중 Channel4가 가장 짧은 시간에 가장 많이 맞혔다.** 분당 정답은 Channel4 82.34개, expert4 72.64개, expert35 72.98개다. Channel4의 답변은 expert4보다 1,575토큰, expert35보다 1,283토큰 짧았다. 같은 장비의 [Hibana fast W3](bloomery.md)는 299개를 맞혀 Channel4보다 14개 적지만, 분당 정답은 101.24개로 18.90개 많았다.
+
+[전체와 과제별 원자료](gb10-01/expert-serial/summary.json) · [비교 화면](compare.html) · [모델별 평균 비트](quantization.md#4비트-한도를-어느-가중치에-적용할까) · [측정 코드](../../kernels/gb10-qwen4-lowbit/expert_serial_run.py) · [검증 코드](../../kernels/gb10-qwen4-lowbit/expert_serial_check.py)
+
+| 배분 | 정답 | 생성 토큰 | 첫째 / 둘째(초) | 평균(초) | 첫 토큰 중앙값(ms) | 디코딩 토큰/초 | 전체 토큰/초 | 분당 정답 | 할당 정점(GiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Channel4 | 313 | 28,011 | [226.79](gb10-01/expert-serial/0.json) / [229.36](gb10-01/expert-serial/5.json) | **228.07** | 109.24 | 156.28 | 122.82 | 82.34 | 31.89 |
+| expert4 | 300 | 29,586 | [248.00](gb10-01/expert-serial/1.json) / [247.58](gb10-01/expert-serial/4.json) | **247.79** | 118.72 | 150.74 | 119.40 | 72.64 | 31.95 |
+| expert35 | 300 | 29,294 | [246.59](gb10-01/expert-serial/2.json) / [246.69](gb10-01/expert-serial/3.json) | **246.64** | 113.88 | 149.48 | 118.77 | 72.98 | 30.68 |
+
+- Qwen4-35B-A3B의 텍스트 40층에서 입력, 템플릿, 자연 종료 규칙, 2,048칸 캐시와 MTP7을 통일했다. [초안의 어휘 72,480행](draft-vocab.md), 기본 누적 점수 0.45/0.75, 초안 투영 W8·W4, 목표 INT8 투영·DeltaNet 계수·PLE의 CUDA Rust 구현을 썼다. 아래의 분당 정답은 가중치와 답변 길이가 모두 바뀐 결과다. 같은 목표를 복원한 뒤 커널만 바꾼 효과는 [50슬롯 실험](#속도와-메모리)을 본다.
+- Channel4 → expert4 → expert35 → expert35 → expert4 → Channel4 순서로 여섯 번 새 프로세스에서 불러왔다. 첫 번째 실행에서 각 모델마다 시간 측정과 분리해 전 어휘 FP32 로짓 6,955,691,520개 / 7,346,795,520개 / 7,274,286,080개를 자신의 기준과 대조했다. 두 번의 시간 측정에서도 생성한 ID 전체, 종료 여부 및 제안·검증·채택 횟수를 문항마다 확인했다. BF16 원본과 같은 로짓을 보장하는 비교는 아니다.
+- 각 회차에서 49토큰과 847토큰 검증, 예열과 토큰화가 끝난 뒤 `generate` 진입부터 반환까지 쟀다. 첫 토큰 중앙값은 두 번의 900건에서 구했고, 토큰 수와 정답은 450문항을 한 번만 센 값이다. 두 번의 토큰 수 합을 두 번의 시간 합으로 나눴다. 디코딩은 각 요청의 첫 토큰을 뺐다. 메모리는 검증을 포함해 PyTorch 할당 정점 두 개 중 큰 값이다. 준비 시간, GPU 전체 메모리 및 호스트 캐시와 구분한다.
+- [이전 Channel4의 D](draft-vocab.md)는 같은 문항에서 토큰열 450개가 이번과 모두 같았다. 당시 115.15토큰/초, 이번 122.82토큰/초였다. 빌드와 측정 시점이 달라 이 차이만으로 코드 개선의 효과를 정하지 않는다.
+
+동시에 다른 모델을 벤치마크하지 않았다. 일부 실행 중 CPU의 보고서 검사와 공개 가중치 헤더 조회가 겹쳤다. 특히 expert4의 둘째 측정에서 외부 모델 두 개의 파일 헤더를 읽었다. GPU 클록과 호스트의 다른 작업은 고정하지 않았다. 두 번의 원자료를 개별 링크로 남긴 이유다.
+
+### 같은 문항에서 속도와 정답이 함께 바뀐 정도
+
+앞에서 뒤를 향해 비교한다. 양수이면 뒤가 크다. 새 정답과 놓친 정답은 앞의 채점을 기준으로 센다. 두 구간은 [영·한 수학을 같이 묶어 과목별 8,192회 재표집](review.md)한 95% 구간이다. 문항마다 두 번 걸린 시간을 평균했다. 외부 구현은 [기존 450개 시간](bloomery.md)을 한 번씩 사용했다. 가중치·초안·구현·통신이 다르고 실행 간 열과 부하 변화, 여러 모델을 비교한 효과는 구간에 포함하지 않았다. Bloomery에는 로컬 HTTP 지연이 들어간다.
+
+| 앞 → 뒤 | 전체 ID 동일 | 새 정답 / 놓친 정답 | 정답률 차이 구간(%p) | 분당 정답 차이 | 분당 차이 구간 |
+|---|---:|---:|---:|---:|---:|
+| Channel4 → expert4 | 145 | 18 / 31 | -6.00 ~ 0.00 | -9.70 | -15.13 ~ -4.38 |
+| Channel4 → expert35 | 141 | 25 / 38 | -6.22 ~ +0.44 | -9.36 | -15.40 ~ -3.59 |
+| expert4 → expert35 | 123 | 23 / 23 | -2.89 ~ +2.89 | +0.34 | -4.45 ~ +5.10 |
+| Hibana fast W3 → Channel4 | 126 | 35 / 21 | -0.22 ~ +6.44 | -18.90 | -27.34 ~ -10.92 |
+| Hibana fast W3 → expert4 | 105 | 32 / 31 | -3.11 ~ +3.78 | -28.60 | -36.56 ~ -21.25 |
+| Hibana fast W3 → expert35 | 107 | 31 / 30 | -3.11 ~ +3.56 | -28.26 | -36.65 ~ -20.53 |
+| Sparkles DFlash2 → Channel4 | 150 | 21 / 25 | -4.00 ~ +2.00 | -6.62 | -13.79 ~ +0.45 |
+| Bloomery DFlash2 → Channel4 | 150 | 31 / 28 | -2.67 ~ +4.00 | +38.37 | +32.63 ~ +44.52 |
+
+```bash
+# 저장소 루트에서 모델과 GPU 없이 두 결과를 검산한다.
+python3 -BES kernels/gb10-qwen4-lowbit/expert_serial_check.py --git
+python3 -BES kernels/gb10-qwen4-lowbit/compare_paths.py --git
+```
+
+직접 측정하려면 [개별 가중치와 캐시](#한-파일로-저장하고-다시-불러오기) 및 [Channel4 파일](blend4.md)을 준비한다. `PRIVATE` 아래에는 `channel4.safetensors` 및 `expert-cache/{expert4,expert35}.safetensors`가 필요하다. `INPUTS`는 저장소의 `reports/qwen4-gb10/gb10-01`을 복사한 폴더다. 측정 시 [빌드 195b93f](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/195b93f4681ce782b7218afbdad30994330d91cf/kernels)에서 네 패키지를 빌드했다. `OUT`은 비어 있는 결과 폴더다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+for slot in 0 1 2 3 4 5
+do
+    python -Bu expert_serial_run.py "$CKPT" "$PRIVATE" "$INPUTS" "$OUT" "$slot"
+done
+python3 -BES expert_serial_check.py "$OUT" --inputs "$INPUTS" --write --git
 ```

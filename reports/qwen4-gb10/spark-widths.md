@@ -1,6 +1,6 @@
 # 같은 3.5비트에서 달라지는 것
 
-[공개 서버 비교](spark-panel.md) · [모델별 확률 검증](spark-fidelity.md) · [채널 보호 배분](blend4.md) · [원본 텐서 비교](gb10-01/biltiq/weights.json) · [비트별 개수와 원본 파일 지문](gb10-01/spark-panel/bit350.json)
+[Chiron과 Pilcothink의 비트 수 재계산](hub-weights.md) · [공개 서버 비교](spark-panel.md) · [모델별 확률 검증](spark-fidelity.md) · [채널 보호 배분](blend4.md) · [원본 텐서 비교](gb10-01/biltiq/weights.json) · [비트별 개수와 원본 파일 지문](gb10-01/spark-panel/bit350.json)
 
 **DGX Spark에서 초당 369.124토큰을 처리한 [Tessera 0.8.0 제출](https://github.com/Enntity/sparkmodelbench/blob/839c139320598b365c2b540d5b9be23ae1c181df/leaderboard/runs/qwen4-35b-a3b-kindlingai-tessera-v080-bit350/entry.json)은 층 단위로 3비트와 4비트를 나눴다.** 같은 배포 이름의 후속 버전은 개별 전문가와 투영에 따라 2·3·4·4.5비트를 혼합한다. 후속 버전의 GB10 성능은 여기서 측정하지 않았다.
 

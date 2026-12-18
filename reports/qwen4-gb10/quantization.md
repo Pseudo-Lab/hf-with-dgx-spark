@@ -14,7 +14,7 @@
 
 ## 4비트 한도를 어느 가중치에 적용할까
 
-[세 가지 분모로 계산한 바이트와 정답 변화](gb10-01/budget-paths.csv) · [원자료를 다시 읽는 코드](../../kernels/gb10-qwen4-lowbit/budget_paths.py) · [원본 가중치 수 확인](../../kernels/gb10-qwen4-lowbit/footprint.py) · [450문항 채점 방식](holdout.md)
+[Chiron과 Pilcothink의 전문가와 n-gram 용량](hub-weights.md) · [세 가지 분모로 계산한 바이트와 정답 변화](gb10-01/budget-paths.csv) · [원자료를 다시 읽는 코드](../../kernels/gb10-qwen4-lowbit/budget_paths.py) · [원본 가중치 수 확인](../../kernels/gb10-qwen4-lowbit/footprint.py) · [450문항 채점 방식](holdout.md)
 
 **비전 포함 모델의 가중치당 평균이 4비트 이내인 11종에서 `channel4`의 정답이 313개로 가장 많았다.** [W3](h16-answers.md)인 `ring-mid`는 2,836,115,968바이트가 적고 310개를 맞혔다. 같은 범위에서 영어 혼란도가 가장 낮은 모델은 `spread4`였고 원본과 답변 전체가 일치한 문항은 `parity-h16`이 가장 많았다. 반면 텍스트 평균만 4비트로 제한하면 [기존 P4](microscale.md)인 `microscale`도 들어오고, 가장 낮은 혼란도는 7.67692가 된다. 모두 보정 문장과 활성값을 쓰지 않고 변환한 모델이다.
 
