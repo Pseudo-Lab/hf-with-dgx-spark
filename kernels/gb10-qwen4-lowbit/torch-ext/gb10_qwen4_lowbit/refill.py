@@ -22,7 +22,7 @@ def _announce(channel, index, tokens):
     return perf_counter_ns()
 
 
-def _window(group, prompts, start, width, step, recorded, save, channel):
+def _window(group, prompts, start, width, step, record, channel):
     """Prepare consecutive private states before assigning any decode slots."""
     from collections import deque
 
@@ -42,8 +42,8 @@ def _window(group, prompts, start, width, step, recorded, save, channel):
         for i, (row, first, token) in enumerate(
             zip(rows, picks, tokens, strict=True), start + a
         ):
-            if save:
-                recorded[i].append(row.logits.clone())
+            if record is not None:
+                record(i, row.logits)
             ready.append((i, row.cache, first, token, begin, now, step))
         del rows, row
     return ready
@@ -59,6 +59,7 @@ def run(
     first_tokens=None,
     emit_groups=False,
     inspect_final=None,
+    inspect_logits=None,
 ):
     root = group
     transitions = []
@@ -71,6 +72,14 @@ def run(
     step = 0
     idle_cache = None
     ready = None
+
+    def record(index, scores):
+        # Never expose a view of an active slot or prefill output. The
+        # observer can hash or overwrite its copy before argmax runs.
+        if inspect_logits is None:
+            recorded[index].append(scores.clone())
+        else:
+            inspect_logits(index, scores.clone())
 
     def commit(slot, token, when):
         index = owners[slot]
@@ -100,8 +109,7 @@ def run(
                             next_id,
                             prefill_ahead,
                             step,
-                            recorded,
-                            save,
+                            record if save else None,
                             first_tokens,
                         )
                     i, cache, first, t, begin_ns, first_ns, prepared_step = (
@@ -147,7 +155,7 @@ def run(
             start = 0
             for stop, (j, logits) in enumerate(zip(batch, initial, strict=True), 1):
                 if save:
-                    recorded[next_id].append(logits.clone())
+                    record(next_id, logits)
                 first = runner._pick(logits, False, None)
                 group.tokens[j : j + 1].copy_(first)
                 picks.append(first)
@@ -199,7 +207,7 @@ def run(
         if save:
             for j, index in enumerate(owners):
                 if index is not None:
-                    recorded[index].append(scores[j : j + 1].clone())
+                    record(index, scores[j : j + 1])
         group.tokens.copy_(runner._pick(scores, False, None))
         tokens = group.tokens.flatten().tolist()
         when = perf_counter_ns()

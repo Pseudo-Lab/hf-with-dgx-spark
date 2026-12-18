@@ -845,6 +845,7 @@ class Batch:
         first_tokens=None,
         emit_groups=False,
         inspect_final=None,
+        inspect_logits=None,
     ):
         """Greedy, natural EOS with one shared per-request output limit.
 
@@ -868,7 +869,14 @@ class Batch:
         without waiting for all the other slots to be ready.
         Use a new queue per call. On failure it may contain partial results.
 
-        For validation with output_logits=True, inspect_final(index, slot)
+        For validation without retaining the full vocabulary history, use
+        inspect_logits(index, row) instead of output_logits=True. It receives
+        an independent copy on the current stream, once per generated ID in
+        each input's order. Logit lists in the return value stay empty. With
+        prefill_ahead, the first row may precede the slot assignment. On any
+        error the caller must discard partial observations.
+
+        With either validation option, inspect_final(index, slot)
         observes the last valid state, before that slot can serve another
         request. Indices refer to the input list. Treat the slot as read-only.
         Hash or copy immediately, since storage is reused on return.
@@ -888,10 +896,13 @@ class Batch:
             raise ValueError(
                 "Use the 2048-slot cache, at least one prompt per slot and a Boolean logits flag"
             )
-        if inspect_final is not None and (
-            not output_logits or not callable(inspect_final)
+        if inspect_logits is not None and (
+            output_logits or not callable(inspect_logits)
         ):
-            raise ValueError("inspect_final requires output_logits and a callable")
+            raise ValueError("Use callable inspect_logits without output_logits")
+        verify = output_logits or inspect_logits is not None
+        if inspect_final is not None and (not verify or not callable(inspect_final)):
+            raise ValueError("inspect_final needs logit verification and a callable")
         if type(prefill_ahead) is not int or not 0 <= prefill_ahead <= 256:
             raise ValueError("Use a prefill window of 0..256 requests")
         if first_tokens is not None and type(first_tokens) is not SimpleQueue:
@@ -916,7 +927,8 @@ class Batch:
                 self,
                 prompts,
                 count,
-                output_logits,
+                verify,
+                inspect_logits=inspect_logits,
                 prefill_ahead=prefill_ahead,
                 first_tokens=first_tokens,
                 emit_groups=emit_groups,

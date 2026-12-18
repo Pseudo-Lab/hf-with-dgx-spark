@@ -1,0 +1,157 @@
+"""Stress the W3 graph at 128 slots on the full 65,536-token workload."""
+
+import argparse
+import json
+from pathlib import Path
+from statistics import median
+
+import evidence as ev
+import gpuwerk32_check as wide
+import int8_panel_check as grid
+import packed_queue_check as queue
+import queue32_check as prior
+import retrieval_check
+import search_check
+import w3_routes_check as ab
+
+OUT = prior.OUT.parent / "queue128"
+SOURCES = prior.SOURCES | {
+    "int8_panel_check.py",
+    "logit_stream.py",
+    "queue128_run.py",
+    "queue128_check.py",
+}
+N = 128
+TOTAL = 65536
+PANELS = {**queue.PANELS, "compact_jobs": True}
+
+
+def options(p):
+    prior.options(p)
+    p.add_argument("--queue32", type=Path, default=prior.OUT)
+
+
+def inputs(a):
+    source = prior.inputs(a)
+    control = ev.read(a.queue32 / "result.json")
+    prior.audit(control, source, a.git)
+    # Apply the same operators at 128 regardless of their measured C32 speed.
+    # This isolates a batch-size interaction without retuning on the comparison.
+    refs, original, _, profiles = source
+    rows = [row for trial in original["runs"] for row in trial["serial"]]
+    ev.check(
+        len(rows) == N and all(r["tokens"] == wide.LIMIT for r in rows),
+        "Expected two complete 64-request waves",
+    )
+    return refs, original, control, profiles, rows
+
+
+def calls(profile):
+    experts, paired = prior.kernels(profile)
+    jobs = grid.graph_calls(N, "compact", wide.PROFILE, mixer=True)
+    if experts["up"] == "p8":
+        jobs = [n.replace("w3_tiles_", "w3_planar_tiles_") for n in jobs]
+    return prior.state.panels.names(jobs, paired)
+
+
+def expert_grid(profile):
+    return [
+        [name, x, 280, threads]
+        for name, x, _, threads in prior.tile.launches(prior.kernels(profile)[0])
+    ]
+
+
+def matrix(profile):
+    if profile["state"] is None:
+        return {}, 0
+    _, warps = prior.state.sweep.PARAMS[profile["state"]]
+    return {f"batch_delta{warps}": 480}, 4 + N * 30 * 3 * 32 * 260 * 4
+
+
+def arm(v, profile):
+    counts, total = matrix(profile)
+    ev.check(
+        v["calls"] == calls(profile)
+        and v["expert_grid"] == expert_grid(profile)
+        and v["delta_grid"] == counts
+        and v["extra_bytes"] == total
+        and v["state"] == profile["state"]
+        and prior.state.sweep.valid(v["setup_ns"]),
+        "Wrong kernel, cache, or control",
+    )
+
+
+def proof(v, rows):
+    ev.check(
+        v["results"] == rows
+        and v["schedule"] == [[j, 0, 511] for j in range(N)]
+        and type(v["heads"]) is int
+        and v["heads"] >= 16
+        and v["plans"] == 40 * v["heads"]
+        and v["stored_logits"] == 0,
+        "Missing or different full vocabulary, cache or slot",
+    )
+
+
+def timings(trials, rows):
+    for tag, row in zip(ab.ORDER, trials, strict=True):
+        ev.check(tag == row["layout"] and len(row["waves"]) == 1, "Expected ABBA")
+        ab.local.times(row["waves"][0], rows)
+    result = ab.summary(trials, TOTAL)
+    for tag in (ab.BASE, ab.TUNED):
+        runs = [r["waves"][0] for r in trials if r["layout"] == tag]
+        first = [r["events"][0]["first_ns"] for r in runs]
+        duration = sum(r["ns"] for r in runs) - sum(first)
+        ev.check(duration > 0, "Missing decode span")
+        result[tag].update(
+            first_s=median(first) / 1e9,
+            decode_tps=2 * (TOTAL - N) * 1e9 / duration,
+            rates=[TOTAL * 1e9 / r["ns"] for r in runs],
+        )
+    return result
+
+
+def audit(d, source, git):
+    refs, original, control, profiles, rows = source
+    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    ev.check(
+        d["status"] == [original["verified"], control["verified"]]
+        and d["profiles"] == profiles
+        and d["cache"] == refs[3]
+        and d["settings"] == ab.local.settings(wide.PROFILE)
+        and d["traces"] == ev.fingerprint(refs[1]["traces"])
+        and len({z["kernel"]["commit"] for z in d["build"].values()}) == 1
+        and prior.state.sweep.valid(d["peak"])
+        and d["peak"] >= original["prefill_bytes"]
+        and d["width"] == N
+        and d["group"] == queue.GROUP
+        and d["panels"] == PANELS
+        and d["limit"] == wide.LIMIT
+        and set(d["arms"]) == set(ab.ORDER),
+        "Wrong capture, sources or settings",
+    )
+    for tag, v in d["arms"].items():
+        arm(v, profiles[tag])
+        proof(v["proof"], rows)
+    summary = timings(d["runs"], rows)
+    summary.update(profiles=profiles, peak=d["peak"], hash_bytes=TOTAL * ev.V * 4)
+    return summary
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    options(p)
+    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("--git", action="store_true")
+    p.add_argument("--write", action="store_true")
+    a = p.parse_args()
+    result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
+    path = a.folder / "summary.json"
+    if a.write:
+        path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    ev.check(result == ev.read(path), "Stale large-wave summary")
+    print(result)
+
+
+if __name__ == "__main__":
+    main()

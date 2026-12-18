@@ -537,3 +537,59 @@ def test_state_flush_before_reuse_and_callback(kernel, monkeypatch):
     with pytest.raises(ArithmeticError):
         worker.generate_queue(x, 7)
     assert not plan.depth and not worker.runner.busy
+
+
+@pytest.mark.parametrize("ahead", [0, 1, 3, 7])
+@pytest.mark.parametrize("cap", [1, 4])
+def test_logit_observer_and_abort(kernel, monkeypatch, ahead, cap):
+    batch = importlib.import_module(kernel.__name__ + ".batch")
+    monkeypatch.setattr(batch, "_available", lambda _: None)
+    seqs = {
+        1: [1],
+        2: [EOS],
+        3: [30, 31, EOS],
+        4: [41, 42, 43, 44],
+        5: [EOS],
+        6: [60, EOS],
+        7: [70, 71, 72, EOS],
+    }
+    prompts = [torch.tensor([[k] * k]) for k in range(2, 8)]
+    worker = device(batch, 2, seqs)
+
+    def run(**kw):
+        return worker.generate_queue(prompts, cap, prefill_ahead=ahead, **kw)
+
+    ids, old = run(output_logits=True)
+    assert [torch.cat(r).flatten().tolist() for r in old] == ids
+    for wrong in ("hash", True, 42):
+        with pytest.raises(ValueError, match="inspect_logits"):
+            run(inspect_logits=wrong)
+    with pytest.raises(ValueError, match="inspect_logits"):
+        run(inspect_logits=lambda i, row: None, output_logits=True)
+
+    def reject(i, row):
+        if row.item() == (31 if cap > 1 else EOS):
+            raise RuntimeError("observation aborted")
+
+    with pytest.raises(RuntimeError, match="observation aborted"):
+        run(inspect_logits=reject)
+    assert not worker.runner.busy
+    recorded = [[] for _ in prompts]
+    final = {}
+
+    def inspect(i, row):
+        assert i not in final
+        recorded[i].append(row.item())
+        row.fill_(1)
+
+    def close(i, slot):
+        assert i not in final
+        assert (
+            slot.key == i + 2
+            and slot.length == prompts[i].numel() + len(recorded[i]) - 1
+        )
+        final[i] = list(recorded[i])
+
+    outputs, values = run(inspect_logits=inspect, inspect_final=close)
+    assert outputs == ids == recorded == [final[i] for i in range(len(prompts))]
+    assert values == [[] for _ in ids] and not worker.runner.busy
