@@ -127,6 +127,7 @@ EXPECTED = {
         "compact_tiles": 3,
         "compact_wide": 3,
         "preflight_bits": 6,
+        "ple_project32": 3,
         "tiled_up": 6,
         **{
             f"mixed_{mode}{side}": 13

@@ -37,6 +37,7 @@ mod paired_panel;
 mod panel_fit;
 mod parity;
 mod ple;
+mod ple_panel;
 mod prefill;
 mod preflight;
 mod prompt_mix;

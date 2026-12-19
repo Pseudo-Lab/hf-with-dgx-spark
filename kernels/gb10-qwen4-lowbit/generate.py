@@ -1357,6 +1357,8 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "linked_ple", False):
+            linked.enter_context(api.linked_ple())
         if getattr(args, "ahead_grams", False):
             linked.enter_context(api.ahead_grams())
         if getattr(args, "graph_grams", None) is not None:
@@ -1722,6 +1724,11 @@ def main(*, loader=None):
         "--mapped-grams",
         action="store_true",
         help="Stage BF16 n-gram rows on CPU (needs C11 cc). Use one immutable checkpoint per worker.",
+    )
+    parser.add_argument(
+        "--linked-ple",
+        action="store_true",
+        help="Share PLE keys and values over 32 linked verification positions (--spark bf16 or w3)",
     )
     parser.add_argument(
         "--ahead-grams",
@@ -2193,6 +2200,8 @@ def main(*, loader=None):
         help="Single-stream 32K GB10 MTP7 with all target logits. bf16 preserves original weights. w3 uses ring-mid and changes outputs. Use --cached PATH for a trusted local W3 file.",
     )
     args = parser.parse_intermixed_args()
+    if args.linked_ple and args.spark is None:
+        parser.error("--linked-ple requires single-request --spark bf16 or w3")
     if args.spark is not None:
         from spark_profile import expand
 
@@ -2895,6 +2904,8 @@ def main(*, loader=None):
                     row["mapped_grams"] = True
                     if args.graph_grams:
                         row["graph_grams"] = args.graph_grams
+                    if args.linked_ple:
+                        row["linked_ple"] = runner.ple_panel is not None
                     if args.ahead_grams:
                         row["ahead_grams"] = True
                 if args.mapped_pack:

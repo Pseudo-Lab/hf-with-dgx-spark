@@ -1038,3 +1038,15 @@ def test_ahead_grams(monkeypatch):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *opts, "--ahead-grams")
+
+
+def test_linked_ple(monkeypatch):
+    for mode in ("bf16", "w3"):
+        assert not parse(monkeypatch, "--spark", mode)["linked_ple"]
+        args = parse(monkeypatch, "--spark", mode, "--linked-ple")
+        assert args["linked_ple"] and args["rust_ple"]
+    assert parse(monkeypatch, "--spark", "bf16", "--linked-ple", "--ahead-grams")[
+        "ahead_grams"
+    ]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--linked-ple")

@@ -510,6 +510,7 @@ def _functions(context, index):
             "compact_tiles",
             "compact_wide",
             "preflight_bits",
+            "ple_project32",
             "ring_pair2",
             "ring_pair3",
             "ring_h16",

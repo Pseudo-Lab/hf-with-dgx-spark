@@ -4,7 +4,7 @@ from contextlib import ExitStack
 
 import torch
 
-from . import dense, front, target
+from . import dense, front, ple_panel, target
 from .decoder import Decoder
 from .dflux import DFlux
 from .draft import Adaptive, Predictor, Proposal
@@ -215,6 +215,9 @@ class Stream(Decoder):
                 self.front,
                 attention=attention,
             )
+        self.ple_panel = self._captured_ple_panel = ple_panel.prepare(
+            model, self.front, rust_ple
+        )
         self.prefill_bytes = (
             dense.retain_prefill(self.packed_modules, stack) if retain_prefill else 0
         )
@@ -563,6 +566,10 @@ class Stream(Decoder):
             and (self._flex is None or self._flex.limit == self.window_limit)
             and self.rust_short_mixer is self._captured_short_mixer
             and self.rust_ple is self._captured_ple
+            and self.ple_panel is self._captured_ple_panel
+            and (
+                self.ple_panel is None or self.ple_panel.ready(self.text.layers[1].ple)
+            )
             and self.rust_byte_attn is self._captured_byte_attn
             and self.rust_int8 is self._captured_int8
             and self.rust_dual_attn is self._captured_dual

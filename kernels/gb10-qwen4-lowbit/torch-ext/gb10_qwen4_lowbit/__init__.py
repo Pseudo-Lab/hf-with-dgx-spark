@@ -17,6 +17,7 @@ from .packing import pack
 from .panel_fit import rust_panel_fit
 from .parallel import load_dflash
 from .partial import select_h16_
+from .ple_panel import linked_ple
 from .polish import polish_h16
 from .recode import recode_h16
 from .refit import refit_w3
@@ -36,6 +37,7 @@ __all__ = [
     "h16_priors",
     "interleave_",
     "interleave_h16_",
+    "linked_ple",
     "load_cache",
     "load_dflash",
     "load_dflux",
