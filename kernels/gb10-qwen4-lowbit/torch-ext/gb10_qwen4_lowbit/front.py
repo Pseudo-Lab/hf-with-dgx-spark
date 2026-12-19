@@ -424,6 +424,7 @@ def _functions(context, index):
             "expert_rank_rows",
             "expert_remap",
             *_GROUP_WARPS,
+            *_STAGED_WARPS,
             "w3_one_down",
             "bf12_pack",
             "bf12_literals",
@@ -728,6 +729,29 @@ _GROUP_WARPS = {
     "p4_mid_up": 4,
     "p4_mid_down": 4,
 }
+_STAGED_WARPS = {
+    f"w3_staged_{size}_{side}": 8
+    for size in ("short", "mid", "long")
+    for side in ("up", "down")
+}
+_STAGED = ContextVar("gb10_staged_prefill", default=None)
+
+
+@contextmanager
+def _staged_prefill(plan):
+    """Keep these weights alive through all launches and graph replays."""
+    if plan is not None:
+        from .w3 import ColumnPlan
+
+        if type(plan) is not ColumnPlan or not plan.owners or not plan.ready():
+            raise ValueError("Provide a fresh private W3 column plan")
+    token = _STAGED.set(plan)
+    try:
+        yield
+    finally:
+        _STAGED.reset(token)
+
+
 _GROUP_NATIVE = ContextVar("gb10_packed_prefill", default=True)
 
 
@@ -785,11 +809,23 @@ def packed_dispatch(x, w, plan, y):
         raise ValueError("Use a private, aligned Qwen4 prefill")
     suffix = "up" if k == 2048 else "down"
     _, functions, launch = binding
+    staged = _STAGED.get() if prefix == "w3" else None
+    fast = None
+    if staged is not None and x.data_ptr() % 16 == 0:
+        column = staged.columns.get(w)
+        if column is None:
+            raise ValueError("Missing private W3 prefill factors")
+        fast = (w.low, w.high, w.scale, column, w.bias)
 
     def dispatch(number):
         size = ("one", "short", "mid", "mid", "long", "long")[number]
         key = f"{prefix}_{size}_{suffix}"
+        args = operands
         warps = _GROUP_WARPS.get(key)
+        if fast is not None and number:
+            key = f"w3_staged_{size}_{suffix}"
+            args = fast
+            warps = _STAGED_WARPS[key]
         if key == "w3_one_down" and _W3_SINGLE_DOWN.get() and _PROMPTS.get():
             if (
                 any(t.data_ptr() % 16 for t in (x, w.column, w.bias, w.low))
@@ -804,7 +840,7 @@ def packed_dispatch(x, w, plan, y):
             m // (16 * warps),
             32 * warps,
             x,
-            *operands,
+            *args,
             offsets,
             jobs[number],
             y,

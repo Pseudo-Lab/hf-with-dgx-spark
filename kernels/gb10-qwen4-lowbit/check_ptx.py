@@ -317,6 +317,12 @@ EXPECTED = {
         "w3_mid_down": 9,
         "w3_long_up": 9,
         "w3_long_down": 9,
+        "w3_staged_short_up": 9,
+        "w3_staged_short_down": 9,
+        "w3_staged_mid_up": 9,
+        "w3_staged_mid_down": 9,
+        "w3_staged_long_up": 9,
+        "w3_staged_long_down": 9,
         "p4_one_up": 9,
         "p4_short_up": 9,
         "p4_short_down": 9,
@@ -858,6 +864,30 @@ def vector_tile_loads(text):
             )
 
 
+def staged_prefill_ptx(text):
+    """One pair book and two activation tiles, with no speculative reads."""
+    for width, size in ((2, "short"), (4, "mid"), (8, "long")):
+        for side in ("up", "down"):
+            name = f"w3_staged_{size}_{side}"
+            part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(part is not None, f"Missing {name}")
+            body = re.sub(r"//[^\n]*", "", part.group(0))
+            check(
+                f".shared .align 128 .b8 staging[{4096 * width}]" in body
+                and body.count("cp.async.ca.shared.global") == 1
+                and body.count("cp.async.cg.shared.global") == 2
+                and body.count("cp.async.commit_group") == 3
+                and body.count("cp.async.wait_group 0;bar.sync 0;") == 1
+                and body.count("ld.global.v4.u32") == 5
+                and body.count("ldmatrix.sync.aligned.m8n8.x4.shared.b16") == 4 * width
+                and body.count("mma.sync.aligned") == 8 * width
+                and body.count("fma.rn.f32.f16 ") == body.count("0f80000000") == 64
+                and body.count("mul.rn.f32x2") == body.count("cvt.rn.bf16x2.f32") == 32
+                and ".ftz" not in body,
+                f"Unexpected staging, fragment or multiplication path in {name}",
+            )
+
+
 def column_tiles_ptx(text):
     # 1/2/4 fragments on up. On down, split 3- and 4-fragment jobs.
     for side, arms, fragments in (("up", 3, 7), ("down", 4, 10)):
@@ -1327,6 +1357,7 @@ def run(names, *, build=False, compile_again=False):
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
+            staged_prefill_ptx(ptx.read_text())
             vector_tile_loads(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())
