@@ -158,7 +158,9 @@ def run(a):
     pending = dst.with_suffix(".pending")
     a.folder.mkdir(parents=True, exist_ok=True)
     ev.check(not dst.exists() and not pending.exists(), "Pick a fresh output")
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.named_environment(
+        {n: retrieval_check.source(n) for n in sorted(check.SOURCES)}
+    )
     d.update(
         mode=mode,
         previous=previous["verified"],
