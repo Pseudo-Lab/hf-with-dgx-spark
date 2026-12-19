@@ -24,7 +24,8 @@ def test_projection_order(kernel, monkeypatch, i, tiles):
     xs = [p * 100 for p in tokens]
     calls = []
 
-    def lexical(runner, layer, x, token, slab):
+    def lexical(runner, layer, x, token, slab, *, early=None):
+        assert early is None
         assert slab == token + 7
         calls.append(("ple", token))
         return x + token
@@ -166,7 +167,8 @@ def test_mixed_lexical_order(kernel, monkeypatch, tile, count, idx):
     xs = [p * 10 for p in tokens]
     order = []
 
-    def lexical(r, ple, x, token, slab):
+    def lexical(r, ple, x, token, slab, *, early=None):
+        assert early is None
         assert token == slab
         order.append(token)
         return x + token
@@ -346,7 +348,8 @@ def test_linked_int8_projection_ownership(kernel, monkeypatch, tiles, indexed):
         seen.append(("out", ys[0]))
         return [y + 31 for y in ys]
 
-    def ple(runner, layer, x, token, slab):
+    def ple(runner, layer, x, token, slab, *, early=None):
+        assert early is None
         assert x == token * 4 and slab == token + 7
         seen.append(("ple", token))
         return x + token
