@@ -590,6 +590,8 @@ CHECKS = (
     (LOWBIT, "test_w3_single_check.py", None),
     (LOWBIT, "singleton_round_check.py", "--git"),
     (LOWBIT, "test_singleton_round_check.py", None),
+    (LOWBIT, "adaptive_check.py", "--git"),
+    (LOWBIT, "test_adaptive_check.py", None),
 )
 
 
@@ -742,6 +744,7 @@ FOCUS = {
         "localai_check.py",
         "grouped128_check.py",
         "prefill_chunk_check.py",
+        "adaptive_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
