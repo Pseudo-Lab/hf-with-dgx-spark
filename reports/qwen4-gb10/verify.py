@@ -26,6 +26,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_embeddings.py", None),
     (BASE.parent / "docs", "check_hf_scan.py", "--git"),
     (BASE.parent / "docs", "test_hf_scan.py", None),
+    (BASE.parent / "docs", "check_hf_inline_load.py", "--git"),
+    (BASE.parent / "docs", "test_hf_inline_load.py", None),
     (BASE.parent / "docs", "check_hf_residual.py", "--git"),
     (BASE.parent / "docs", "test_hf_residual.py", None),
     (BASE.parent / "docs", "check_hf_w3_routes.py", "--git"),

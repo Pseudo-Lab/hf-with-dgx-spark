@@ -148,3 +148,34 @@ python -IB docs/check_hf_layer.py --model "$CKPT" --out "$NEW_RECORD" --git
 | [Python 캐시 파일](hf-kernel-builder-bytecode.md) | 업로드 목록을 만들 때 해시와 다운로드가 이미 제외하는 캐시 파일을 뺀다. |
 | [빌드별 커밋 경계](hf-kernel-builder-batches.md) | 업로드가 중단돼도 한 빌드의 파일을 두 커밋으로 나누지 않는다. |
 | [파일 수 사전 검사](hf-kernel-builder-file-limit.md) | 전송할 커밋마다 예상 파일 수가 지정한 한도를 넘는지 검사한다. |
+
+## 버전과 커밋으로 불러온 어텐션 커널을 전체 모델에 적용하기
+
+[검사기](check_hf_inline_load.py) · [기록](../reports/qwen4-gb10/gb10-01/hf-inline-load.json) · [검사한 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/93bd67ca84f68f59921eefa75e22c5c254eae4ab/kernels/gb10-qwen4-attention) · [카드의 예시](../kernels/gb10-qwen4-attention/CARD.md)
+
+**두 선택 방법 모두 Transformers 원본 BF16의 결과를 그대로 냈다.** 빈 임시 캐시에 네 빌드의 파일 172개를 준비했다. 이 캐시에서 `huggingface-KREW/gb10-qwen4-attention`을 `version=1`과 `revision="93bd67ca84f68f59921eefa75e22c5c254eae4ab"`으로 각각 선택하고 실제 가져온 모듈의 경로도 검사했다. 버전과 커밋은 이 검사에서만 채운 로컬 참조다. 네트워크와 로그인 정보를 쓰지 않았다.
+
+| 입력 | 카드처럼 한 번 실행 | `generate`로 128토큰 생성 | 두 경로에서 각각 확인한 호출 |
+|---|---|---|---|
+| 49토큰 | 일치 | 일치 | 두 긴 입력용 커널 모두 0회 |
+| 코드 847토큰 | 일치 | 일치 | `fused_delta_inline` 30회, `delta_scan` 30회 |
+
+- [카드](../kernels/gb10-qwen4-attention/CARD.md)처럼 `logits_to_keep=1`로 전방 계산한 결과는 두 입력에서 로짓 496,640개와 캐시 원소 43,054,400개다. 최적화 범위를 빠져나온 뒤에도 같은 계산을 반복해 원상 복구를 확인했다.
+- 생성은 두 입력 모두 EOS를 제한해 정확히 128토큰씩 진행했다. 각 선택 방법에서 ID 256개, FP32 로짓과 후처리 점수 각 63,569,920개, 최종 캐시 원소 45,736,000개를 원본의 값 또는 원본 바이트의 해시와 대조했다. 동일한 결과를 두 번 합산하지 않았다.
+- 어텐션의 DeltaNet 감쇠와 스캔을 선택해 검증한 실험이다. 전체 모델 비교에 사용한 기준값 계산은 검사기 안에서만 한다. 시간 측정과 분리했다. [속도 측정은 별도 W3 실험](../reports/qwen4-gb10/context.md#deltanet-감쇠를-사용할-때-계산하기)에 있다.
+
+기록만 검사하려면 저장소 루트에서 아래 두 줄을 실행한다.
+
+```bash
+python3 -BES docs/check_hf_inline_load.py --git
+python3 -BES docs/test_hf_inline_load.py
+```
+
+전체 모델을 재실행하려면 같은 소스 커밋에서 빌드한 네 패키지가 필요하다. `CKPT`는 토크나이저를 포함한 고정 모델 폴더다. `WORK`에 기존 기록이 없는 이름을 사용한다. `pyarrow`까지 설치한 실험용 가상 환경에서는 아래처럼 실행한다. 검증 장비에서는 평가용 패키지를 별도 경로에 설치해 `PYTHONPATH`와 `python -PBu`를 사용했다.
+
+```bash
+export PYTORCH_ALLOC_CONF=per_process_memory_fraction:0.775
+python -IBu docs/check_hf_inline_load.py --git --model "$CKPT" \
+    --record "$WORK/inline.json"
+python3 -BES docs/check_hf_inline_load.py --git --record "$WORK/inline.json"
+```
