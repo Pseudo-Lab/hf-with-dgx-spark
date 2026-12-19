@@ -868,8 +868,26 @@ def test_preflight_snapshots(monkeypatch, profile):
 
 
 def test_spark_shared_weights(monkeypatch):
-    with pytest.raises(SystemExit):
-        parse(monkeypatch, "--spark", "bf16", "--linked-shared")
+    cold = parse(
+        monkeypatch,
+        "--spark",
+        "bf16",
+        "--linked-shared",
+        "--linked-rows",
+        "fused",
+        "--reuse-preflight",
+        "--graph-grams",
+        "recent",
+        "--qsa-bands",
+    )
+    assert (
+        cold["linked_shared"] and cold["qsa_bands"] and cold["graph_grams"] == "recent"
+    )
+    assert (
+        cold["linked_rows"] == "fused"
+        and cold["reuse_preflight"]
+        and not cold["screen_head"]
+    )
     both = parse(monkeypatch, "--spark", "w3", "--linked-shared", "--reuse-preflight")
     assert both["linked_shared"] and both["reuse_preflight"] and not both["screen_head"]
 

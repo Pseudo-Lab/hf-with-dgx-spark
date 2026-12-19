@@ -244,6 +244,15 @@ def _prefault(ids, parts, page):
             stats["lookups"] += 1
 
 
+def graph_counters():
+    """Process cumulative hints. A stream sync is required before sampling."""
+    from .gram_transfer import counters
+
+    if _LIVE is None or _LIVE[0][0] != os.getpid():
+        raise RuntimeError("Expected attached host rows in the current process")
+    return counters(_LIVE[2].lib)
+
+
 def _release(device, owner):
     # Keep references until outstanding kernels (including graph replays)
     # have completed at process exit, even if module globals are cleared.
@@ -314,7 +323,7 @@ def attach(reader, prefix, device):
                 _test(lookup, parts, device)
             finally:
                 torch.cuda.current_stream(device).synchronize()
-            _LIVE = (key, lookup)
+            _LIVE = (key, lookup, transfer)
             atexit.register(_release, device, transfer)
         elif _LIVE[0] != key:
             raise RuntimeError("Use a fresh worker for another checkpoint or context")
