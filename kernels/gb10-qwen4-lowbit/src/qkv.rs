@@ -4,15 +4,17 @@
 //! SAFETY: qkv.py supplies the permuted BF16 tiles and 16 threads per
 //! output row. Each kernel uses 2048 or 4096 input channels. D=1 reads
 //! BF16 directly, otherwise the activation packs 2 or 8 positions per
-//! group, zero padded and aligned to 16 bytes for vector loads. Outputs
+//! group (16 on the 128-position path), zero padded and aligned to 16 bytes (32 for 128 positions). Outputs
 //! are independent BF16 matrices with D rows that never alias an input.
 //! PLANES uses 4 low words and 2 exponent words per aligned vector
 //! load. The third exponent plane and the escape word stay scalar.
 //! Both inputs to a joint launch must use the same physical layout.
 use super::{
     exponent::Data,
+    int8_panel::wide,
     ld,
-    rows::{each, each4, finish, mac2},
+    paired_panel::mixed2,
+    rows::{each, each2, each4, finish, finish8, mac2},
     vector,
 };
 use core::arch::{asm, nvptx::*};
@@ -300,3 +302,138 @@ entry!(vattn_out_d10, 10, false, true, 4096, 2048, true);
 entry!(vattn_out_d12, 12, true, true, 4096, 2048, true);
 entry!(vattn_out_d14, 14, true, true, 4096, 2048, true);
 entry!(vattn_out_d16, 16, true, true, 4096, 2048, true);
+
+// One warp accumulates four output channels across 32 positions. Both panels
+// use the same lossless exponent, literal and sign/fraction words.
+#[inline(always)]
+unsafe fn linked<const K: u32>(
+    x: *const u32,
+    data: Data,
+    dst: *mut u16,
+    row: u32,
+    rows: u32,
+    lane: u32,
+) {
+    let col = lane % 16;
+    let mut sums = [[[0.0f32; 2]; 16]; 2];
+    for i in 0..K / 1024 {
+        let group = row / 2 * (K / 1024) + i;
+        let mut before = [[0u32; 4]; 8];
+        {
+            data.read::<false, false, false>(
+                group,
+                lane,
+                true,
+                true,
+                #[inline(always)]
+                |j, w| {
+                    before[j as usize] = w;
+                },
+            );
+        }
+        data.read::<false, false, false>(
+            group + K / 1024,
+            lane,
+            true,
+            true,
+            #[inline(always)]
+            |j, w| {
+                each4!(4, t, {
+                    let both = [before[j as usize][t], w[t]];
+                    let q = i * 1024 + j * 128 + t as u32 * 32 + col;
+                    each2!(2, s, {
+                        let pos = q + s as u32 * 16;
+                        each2!(2, g, {
+                            let z = wide(x, (pos + g as u32 * K) * 8);
+                            each!(8, u, {
+                                let b = g * 8 + u;
+                                each2!(2, c, {
+                                    let v = both[c];
+                                    let weight = (v >> (s * 16)) as u16;
+                                    let [prev, next] = sums[c][b];
+                                    let (l, r) = mixed2(z[u], weight, prev, next);
+                                    sums[c][b] = [l, r];
+                                });
+                            });
+                        });
+                    });
+                });
+            },
+        );
+    }
+    each2!(2, c, {
+        each4!(4, h, {
+            let mut vals = [0f32; 8];
+            each4!(4, a, {
+                vals[a * 2] = sums[c][4 * h + a][0];
+                vals[a * 2 + 1] = sums[c][4 * h + a][1];
+            });
+            let v = finish8(vals, col);
+            let off = (8 * h as u32 + col / 2) * rows + row + 2 * c as u32;
+            asm!("{{ .reg .pred wr; setp.eq.u32 wr,{odd},0;",
+                "@wr st.global.b16 [{p}],{v}; }}",
+                odd=in(reg32)(col&1),p=in(reg64)dst.add(off as usize),v=in(reg16)v,options(nostack));
+        });
+    });
+}
+
+// SAFETY: x holds [8, K, 16] aligned BF16, in sequence order.
+// Each warp owns four independent outputs at 32 positions. The
+// low bits select a group of output channels, then the panel, then
+// the rest of the channel index. Only joint projection continues
+// past 8192 channels. Its next 4096 come from the separate Z tiles
+// and start at dst[8192*128]. The host bounds all literal indices.
+macro_rules! wave {
+    ($name:ident,$k:literal,$shift:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            side: *const u32,
+            low_z: *const u32,
+            high_z: *const u32,
+            side_z: *const u32,
+            dst: *mut u16,
+        ) {
+            let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+            let lane = tid % 32;
+            let warp = tid / 32;
+            const PANELS: u32 = 4;
+            let mask = (1u32 << $shift) - 1;
+            let u = (warp & mask) | ((warp / PANELS) & !mask);
+            let p = (warp >> $shift) & (PANELS - 1);
+            let t = p * 32;
+            let r = u * 4 + lane / 16;
+            let (data, origin, index, m) = if $k == 2048 && r >= 8192 {
+                (
+                    Data {
+                        low: low_z,
+                        high: high_z,
+                        side: side_z,
+                    },
+                    dst.add(8192 * 128),
+                    r - 8192,
+                    4096,
+                )
+            } else {
+                (
+                    Data { low, high, side },
+                    dst,
+                    r,
+                    if $k == 2048 { 8192 } else { 2048 },
+                )
+            };
+            linked::<$k>(
+                x.add((t * $k / 2) as usize),
+                data,
+                origin.add((m * t) as usize),
+                index,
+                m,
+                lane,
+            );
+        }
+    };
+}
+wave!(bf16_in128, 2048, 7);
+wave!(bf16_out128, 4096, 9);

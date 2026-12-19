@@ -243,6 +243,7 @@ EXPECTED = {
         "dflux_window8": 7,
         "vocab4_d32": 6,
         "vocab12_d32": 6,
+        "vocab12_d128": 6,
         "vocab4_seed": 7,
         "vocab4_score": 9,
         "native_head2": 9,
@@ -318,6 +319,8 @@ EXPECTED = {
         "vzip_tiled_up": 6,
         "vzip_tiled_down": 6,
         "attn_in_d32": 8,
+        "bf16_in128": 8,
+        "bf16_out128": 8,
         "attn_out_shared": 5,
         "vattn_out_shared": 5,
         **{f"vattn_out_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
@@ -1362,7 +1365,54 @@ def survivor_ptx(text):
         )
 
 
+def linked_bf16_ptx(text):
+    # Channels per half warp, 16-row groups, unrolled half tiles, opcode.
+    for name, c, g, u, mixed in (
+        ("bf16_in128", 2, 2, 2, True),
+        ("bf16_out128", 2, 2, 2, True),
+    ):
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        outputs = 2 * c * g
+        exchange_ptx(body, [8, 8, 8, 8, 4, 4, 2] * outputs, name)
+        check(
+            body.count("ld.global.v8.b32") == 32 * g * u
+            and body.count("prmt.b32") == 24 * c * u
+            and body.count("fma.rn.f32.bf16") == (512 * c * g * u if mixed else 0)
+            and body.count("fma.rn.f32x2") == (0 if mixed else 256 * c * g * u)
+            and body.count("shfl.sync.bfly.b32")
+            == body.count("add.rn.f32")
+            == 8 * outputs
+            and body.count("cvt.rn.bf16.f32")
+            == body.count("@wr st.global.b16")
+            == outputs
+            and "bra" not in body.split("shfl.sync.bfly", 1)[-1]
+            and all(
+                op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")
+            ),
+            f"Wrong exponent restoration or reduction in {name}",
+        )
+
+
 def screen_ptx(text):
+    name = "vocab12_d128"
+    entry = re.search(r"(?ms)^\.visible \.entry vocab12_d128\(.*?^}", text)
+    check(entry is not None, "Missing lossless 128-row vocabulary projection")
+    body = entry.group(0)
+    exchange_ptx(body, [8] * 64 + [4] * 32 + [2] * 16 + [1] * 8, name)
+    check(
+        body.count("prmt.b32") == 16
+        and body.count("ld.global.v8.b32") == 16
+        and body.count("fma.rn.f32.bf16") == 1024
+        and body.count("fma.rn.f32x2") == 0
+        and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 120
+        and body.count("cvt.rn.bf16.f32") == body.count("st.global.b16") == 8
+        and "bra" not in body.split("shfl.sync", 1)[-1]
+        and all(op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")),
+        "Incorrect BF16 restoration or reduction in vocab12_d128",
+    )
+
     lossless = re.search(r"(?ms)^\.visible \.entry vocab12_d32\(.*?^}", text)
     check(lossless is not None, "Missing lossless 32-row vocabulary projection")
     body = lossless.group(0)
@@ -1529,6 +1579,7 @@ def run(names, *, build=False, compile_again=False):
             rates_ptx(ptx.read_text())
             prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
+            linked_bf16_ptx(ptx.read_text())
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())

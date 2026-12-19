@@ -191,11 +191,14 @@ def _vocab4_groups(binding, x, w):
     return scores
 
 
-def _vocab12(binding, x, w):
+def _vocab12(binding, x, w, *, interleaved=False):
     """Restore a private Verbatim head, including raw high-byte exceptions."""
     from . import front
     from .lossless import Verbatim
 
+    if type(interleaved) is not bool:
+        raise ValueError("Expected a boolean vocabulary grid option")
+    d = 128 if interleaved else 32
     if type(w) is not Verbatim or binding is None:
         raise ValueError("Expected an interleaved lossless projection")
     n, m, k = w.shape
@@ -208,14 +211,15 @@ def _vocab12(binding, x, w):
         and w.group == 128
         and getattr(w, "lane_words", False)
         and not getattr(w, "fragment_words", False)
-        and x.shape in ((32, k), (32, 1, k))
+        and (not interleaved or m == 2560)
+        and x.shape in ((d, k), (d, 1, k))
         and x.dtype == torch.bfloat16
         and x.is_contiguous()
         and x.is_cuda
         and not x.is_neg()
         and type(w.literals) is torch.Tensor
     ):
-        raise ValueError("Expected 32 contiguous BF16 rows and lossless lane weights")
+        raise ValueError(f"Expected {d} contiguous BF16 rows and lossless lane weights")
     count = n * m * k
     size = w.literals.numel()
     if size % 128 or size > count:
@@ -241,18 +245,19 @@ def _vocab12(binding, x, w):
         ((w.tags >= -(size // 128)) & (w.tags <= 127)).all()
     ):
         raise ValueError("Invalid lossless exception offset")
-    packed = _pack_words(x, 32, k, 32, 16)
+    packed = _pack_words(x, d, k, d, 16)
     if packed.data_ptr() % 32:
         raise ValueError("Expected aligned 32-byte input vectors")
     out = x.new_empty((*x.shape[:-1], n * m))
     _, handles, launch = binding
     # The distributed BF16 path fits two warps per block, including
     # the smallest 16-row tile used at qualification.
-    warps = 2
-    front._hit("vocab12_d32")
+    warps, channels, panels = (2, 8, 4) if interleaved else (2, 4, 1)
+    key = f"vocab12_d{d}"
+    front._hit(key)
     launch(
-        handles["vocab12_d32"],
-        m // (4 * warps),
+        handles[key],
+        m // (channels * warps) * panels,
         32 * warps,
         packed,
         w.low,
@@ -265,7 +270,7 @@ def _vocab12(binding, x, w):
     return out
 
 
-def vocabulary(binding, op, parts):
+def vocabulary(binding, op, parts, *, interleaved=False):
     from .dense import PackedLinear
 
     if not (
@@ -275,8 +280,12 @@ def vocabulary(binding, op, parts):
         and op.packed.shape == (97, 2560, 2048)
     ):
         raise ValueError("Expected the full Qwen4 output matrix")
+    if type(interleaved) is not bool or (interleaved and op.packed.bits != 12):
+        raise ValueError("Interleaved vocabulary needs a lossless head")
     if op.packed.bits == 12:
         rows = torch.cat(parts)
+        if interleaved:
+            return _vocab12(binding, rows, op.packed, interleaved=True)
         if rows.size(0) not in (32, 64, 96, 128):
             raise ValueError("Use groups of 32 independent lossless rows")
         results = [_vocab12(binding, block, op.packed) for block in rows.split(32)]

@@ -26,7 +26,13 @@ SHARED_WARPS = 8
 # Keep single-position and wide batch choices distinct from MTP verification.
 VECTOR_INPUT = {**INPUT_WARPS, 2: 1, 4: 1, 6: 1, 8: 1}
 VECTOR_OUTPUT = {**OUTPUT_WARPS, 2: 4, 4: 4, 6: 4, 8: 4}
-NAMES = ("attn_out_shared", "vattn_out_shared", "attn_in_d32") + tuple(
+NAMES = (
+    "attn_out_shared",
+    "vattn_out_shared",
+    "attn_in_d32",
+    "bf16_in128",
+    "bf16_out128",
+) + tuple(
     f"{prefix}_d{d}"
     for prefix in ("qkv", "attn_in", "attn_out", "vattn_in", "vattn_out")
     for d in WARPS

@@ -27,8 +27,10 @@ def graph(**kw):
         "attn_tile": 32,
         "rust_mixer": True,
         "linked_layout": None,
+        "linked_bf16": False,
         "linked_state": True,
         "rust_vocab32": True,
+        "rust_vocab128": False,
     }
     return NS(**(d | kw))
 

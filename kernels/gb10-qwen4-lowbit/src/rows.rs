@@ -589,7 +589,7 @@ unsafe fn bytes_pair<const N: usize>(lo: u32, high: u32) -> u32 {
 }
 
 // SAFETY: all source matrices use lane order, K=2048. The grid covers
-// grid.y tiles of m rows, m a multiple of 16. A block has 4 or 8 warps,
+// grid.y tiles of m rows, m a multiple of 16. A block has two warps,
 // one warp per 4 output channels. The host checks the tag range and
 // reserves one output row of grid.y * m BF16 values for each request.
 #[no_mangle]
@@ -604,21 +604,67 @@ pub unsafe extern "ptx-kernel" fn vocab12_d32(
     let index = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let m = _grid_dim_x() * (_block_dim_x() / 8);
     let row = _block_idx_y() * m + index / 32 * 4 + (index >> 4 & 1);
+    head12::<2>(x, lo, top, tags, side, dst, row, m);
+}
+
+// SAFETY: exactly 128 adjacent verifier positions and 2560 vocabulary
+// rows per tile, using the d32 buffers and tag bounds. A warp handles
+// 8 channels in one of four 32-position panels. For every tile the
+// channel count is divisible by 8 << 6, so no partial group is used.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn vocab12_d128(
+    x: *const u32,
+    lo: *const u32,
+    top: *const u32,
+    tags: *const i32,
+    side: *const u32,
+    dst: *mut u16,
+) {
+    let index = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let m = 2560u32;
+    let warp = index / 32;
+    let mask = (1u32 << 6) - 1;
+    let u = (warp & mask) | ((warp / 4) & !mask);
+    let panel = (warp >> 6) & 3;
+    let row = _block_idx_y() * m + u * 8 + (index >> 4 & 1);
+    head12::<4>(
+        x.add((panel * 32 * 1024) as usize),
+        lo,
+        top,
+        tags,
+        side,
+        dst.add((panel * 32 * m * _grid_dim_y()) as usize),
+        row,
+        m,
+    );
+}
+
+#[inline(always)]
+unsafe fn head12<const C: usize>(
+    x: *const u32,
+    lo: *const u32,
+    top: *const u32,
+    tags: *const i32,
+    side: *const u32,
+    dst: *mut u16,
+    row: u32,
+    m: u32,
+) {
     let slot = row & 15;
     let lane = _thread_idx_x() & 15;
-    let mut sum = [[[0f32; 2]; 16]; 2];
+    let mut sum = [[[0f32; 2]; 16]; C];
     for tile in 0..16u32 {
         let block = row / 16 * 16 + tile;
-        let mut tags2 = [0i32; 2];
-        let mut packed = [0u32; 2];
-        each2!(2, c, {
+        let mut tags2 = [0i32; C];
+        let mut packed = [0u32; C];
+        each4!(C, c, {
             let key = block * 16 + slot + 2 * c as u32;
             tags2[c] = ld(tags, key);
             packed[c] = ld(top, key * 16 + lane);
         });
         each2!(2, h, {
-            let mut data = [[0u32; 2]; 2];
-            each2!(2, c, {
+            let mut data = [[0u32; 2]; C];
+            each4!(C, c, {
                 let key = slot + 2 * c as u32;
                 let id = block * 512 + (h as u32) * 256 + key * 16 + lane;
                 let tag = tags2[c];
@@ -636,7 +682,7 @@ pub unsafe extern "ptx-kernel" fn vocab12_d32(
                     let z = super::int8_panel::wide(x, (g as u32 * 2048 + pos) * 8);
                     each!(8, j, {
                         let b = g * 8 + j;
-                        each2!(2, c, {
+                        each4!(C, c, {
                             let pair = data[c][i / 2];
                             let w = if i % 2 == 0 {
                                 pair as u16
@@ -654,7 +700,7 @@ pub unsafe extern "ptx-kernel" fn vocab12_d32(
     }
     // Each lane retains one position for each parity and channel. No
     // branch or lane can skip a stage of the 8,4,2,1 reduction.
-    each2!(2, c, {
+    each4!(C, c, {
         each2!(2, h, {
             let mut partial = [0f32; 8];
             each!(8, j, {
