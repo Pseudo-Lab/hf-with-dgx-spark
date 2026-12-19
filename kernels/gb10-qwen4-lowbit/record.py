@@ -11,6 +11,7 @@ from time import perf_counter_ns
 
 import torch
 import triton
+
 from accuracy import EOS, bits, checksum, digest, q
 
 b = q.b
@@ -63,6 +64,18 @@ def environment(files):
         },
         "sources": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
     }
+
+
+def named_environment(files):
+    """Retain declared source paths even when two packages share a basename."""
+    if not isinstance(files, dict) or not files:
+        raise ValueError("Expected named sources")
+    data = environment(())
+    data["sources"] = {
+        key: hashlib.sha256(path.read_bytes()).hexdigest()
+        for key, path in files.items()
+    }
+    return data
 
 
 def hardware():
