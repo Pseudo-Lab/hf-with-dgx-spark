@@ -631,6 +631,8 @@ CHECKS = (
     (LOWBIT, "pair_model_check.py", "--git", "--bits", "3"),
     (LOWBIT, "pair_model_check.py", "--git", "--bits", "2"),
     (LOWBIT, "test_pair_model_check.py", None),
+    (LOWBIT, "spark_fused_check.py", "--git"),
+    (LOWBIT, "test_spark_fused_check.py", None),
 )
 
 
@@ -737,6 +739,7 @@ FOCUS = {
         "long_first_check.py",
         "striped128_check.py",
         "quad128_check.py",
+        "spark_fused_check.py",
     ),
     "quality": (
         "answer_changes.py",

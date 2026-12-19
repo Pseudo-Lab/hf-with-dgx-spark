@@ -2,6 +2,8 @@
 
 [측정기](../../kernels/gb10-qwen4-lowbit/spark_http_run.py) · [로컬 HTTP와 스트리밍](../../kernels/gb10-qwen4-lowbit/spark_loopback.py) · [응답별 기록](gb10-01/spark-http/result.json) · [집계](gb10-01/spark-http/summary.json) · [검산](../../kernels/gb10-qwen4-lowbit/spark_http_check.py)
 
+[동일한 W3의 후속 측정](#같은-w3로-http-처리량을-478까지-높인-설정)에서는 478.01토큰/초를 기록했다. 먼저 비교 기준을 설명한다.
+
 **32개 클라이언트가 128개 요청으로 65,536토큰을 받는 데 150.83초, 합산 434.51토큰/초**였다. KREW의 Qwen4-35B-A3B는 [같은 질문 구성](gpuwerk.md)을 쓴 공개 vLLM FP8 MTP3보다 전체 처리량이 65.96% 높았다. 요청을 보낸 뒤 첫 텍스트가 도착하기까지는 공개 기록보다 640ms 더 걸렸다.
 
 | 구성 | 1회차 초 | 2회차 초 | 합산 토큰/초 | 첫 응답 ms | 요청당 첫 응답 이후 토큰/초 |
@@ -41,5 +43,32 @@
 cd kernels/gb10-qwen4-lowbit
 python3 -BES spark_http_check.py --git
 python3 -BES test_spark_http_check.py
+python3 -BES test_spark_loopback.py
+```
+
+## 같은 W3로 HTTP 처리량을 478까지 높인 설정
+
+**32개 클라이언트에 65,536개 토큰을 보내는 시간이 150.83초에서 137.10초로 줄었다.** [요청별 측정](gb10-01/spark-fused/result.json) · [집계](gb10-01/spark-fused/summary.json) · [같은 요청끼리 대조](gb10-01/spark-fused/compare.json) · [검산 코드](../../kernels/gb10-qwen4-lowbit/spark_fused_check.py)
+
+| 항목 | 기존 W3 | 변경 W3 | 비교 |
+|---|---:|---:|---:|
+| HTTP 합산 토큰/초 | 434.51 | **478.01** | +10.01% |
+| 디코더 직접 호출 토큰/초 | 435.94 | 478.87 | +9.85% |
+| 두 회차 전체 128건의 첫 텍스트 중앙값 | 1,503.45ms | 1,468.94ms | 121/128건 단축 |
+| 같은 128건의 요청 완료 중앙값 | 37,673.68ms | 34,262.05ms | 128/128건 단축 |
+| 요청당 첫 응답 이후 토큰/초 | 14.13 | 15.59 | 평균 |
+| 조각 사이 간격 P95 | 79.05 / 79.20ms | 72.72 / 72.45ms | 1·2회차 |
+| 가장 긴 간격 | 1,876 / 1,824ms | 1,787 / 1,787ms | 1·2회차 |
+
+[W3 전문가 입력과 상태의 벡터 읽기](state-vector.md)에 [INT8 투영의 혼합 배치](paired-panel.md), [요청별 PLE와 행 단위 정규화](group-ple.md)를 함께 적용했다. [캡처 때 선택한 연산](../../kernels/gb10-qwen4-lowbit/row_norm_run.py)까지 확인했다. 두 실행 모두 32행 전체 어휘 출력층과 같은 W3 가중치를 사용했고 초안 생성은 껐다. 두 설정을 별도 시점에 측정했으므로 10.01%는 조합 전체에서 관측한 값이다.
+
+직접 호출은 68.38초와 68.47초, 로컬 HTTP는 68.56초와 68.54초였다. 위 첫 표와 같은 집계법인 **두 회차의 첫 응답 중앙값 평균**으로는 1,470.49ms다. [GPUwerk FP8 MTP3](https://gpuwerk.com/assets/benchmarks/gb10-2026-12-06/qwen4-vllm-fp8-mtp3.txt)의 261.82토큰/초보다 처리량은 82.57% 높지만 첫 응답은 865.5ms보다 605ms 늦다. 각 회차에 64건만 실행했고 양자화, 서버와 디코딩 방식이 다르다.
+
+시간 측정과 분리한 검사에서 65,536개 위치의 ID, **16,273,899,520개 FP32 로짓**과 최종 캐시 일곱 종류를 같은 W3의 단일 요청과 대조했다. HTTP에서도 두 실행의 128개 요청 모두에 대해 입력·출력 ID와 텍스트, 사용량, 종료 사유가 일치했다. 이 검사는 양자화 전 BF16과의 동등성을 보장하지 않는다.
+
+```bash
+# kernels/gb10-qwen4-lowbit에서 GPU 없이 검사
+python3 -BES spark_fused_check.py --git
+python3 -BES test_spark_fused_check.py
 python3 -BES test_spark_loopback.py
 ```
