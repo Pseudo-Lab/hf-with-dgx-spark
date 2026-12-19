@@ -28,6 +28,8 @@ def graph(**kw):
         "rust_mixer": True,
         "linked_layout": None,
         "linked_bf16": False,
+        "linked_experts": None,
+        "_linked_columns": None,
         "linked_state": True,
         "rust_vocab32": True,
         "rust_vocab128": False,
@@ -93,3 +95,59 @@ def test_preconditions(width, cap, striped, api):
     runner = NS(capacity=cap, rust_striped_k=striped)
     with pytest.raises(ValueError, match="ranked"):
         target.pair_linked(graph(width=width, runner=runner), ())
+
+
+def test_linked_experts(api, monkeypatch):
+    from gb10_qwen4_lowbit import batch, moe, w3
+
+    front, target = api
+    assert not front._LINKED_EXPERTS.get()
+    for bad in (True, 1, "", "tiled", ["vector"]):
+        with pytest.raises(ValueError), front.linked_experts(bad):
+            pass
+    layers = [NS(mlp=NS(experts=NS(up=object(), down=object()))) for _ in range(40)]
+    r = NS(text=NS(layers=layers), front=object(), device="GPU")
+    assert target._expert_plan(r, 128, 32) == (None, None)
+    calls = []
+    monkeypatch.setattr(batch, "_tiled_ready", lambda runner: calls.append((runner,)))
+    monkeypatch.setattr(front, "_check_dense_jobs", lambda *a: calls.append(a) is None)
+    with front.linked_experts("compact"):
+        assert target._expert_plan(r, 16, 8) == (None, None)
+        assert target._expert_plan(r, 32, 32) == ("compact", None)
+        assert target._expert_plan(r, 64, 32) == ("compact", None)
+        assert calls == [(r,), (r,), (r.front, r.device, False)]
+        with pytest.raises(ValueError):
+            target._expert_plan(r, 64, 8)
+        with front.linked_experts(None):
+            assert target._expert_plan(r, 128, 32) == (None, None)
+        with front.linked_experts("vector"), pytest.raises(ValueError):
+            target._expert_plan(r, 64, 32)
+        assert front._LINKED_EXPERTS.get() == "compact"
+        assert not front._W3_TILE_VECTORS.get()
+    monkeypatch.setattr(
+        moe,
+        "_vector_pair",
+        lambda op, n, tile: tile == 32 and front._W3_TILE_VECTORS.get(),
+    )
+    with front.linked_experts("vector"):
+        assert target._expert_plan(r, 32, 32) == ("vector", None)
+    monkeypatch.setattr(
+        w3,
+        "ColumnPlan",
+        lambda weights: NS(
+            nbytes=52428800, columns=dict.fromkeys(weights), ready=lambda: True
+        ),
+    )
+    with front.linked_experts("column"):
+        plans = [target._expert_plan(r, width, 32)[1] for width in (32, 64, 128)]
+        assert all(p is r._linked_columns for p in plans)
+        r._linked_columns.ready = lambda: False
+        with pytest.raises(RuntimeError):
+            target._expert_plan(r, 128, 32)
+        with pytest.raises(RuntimeError, match="replay"):
+            target.Block.verify(NS(_linked_columns=plans[0], runner=r), None, None)
+    assert front._LINKED_EXPERTS.get() is None
+    assert not front._W3_TILE_VECTORS.get()
+    monkeypatch.setattr(front, "_check_dense_jobs", lambda *a: False)
+    with front.linked_experts("compact"), pytest.raises(RuntimeError):
+        target._expert_plan(r, 128, 32)

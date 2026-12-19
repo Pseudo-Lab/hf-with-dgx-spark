@@ -165,6 +165,7 @@ def test_block_cutover(kernel, width):
     block = SimpleNamespace(
         buffer=buffer,
         buffered=width <= 16,
+        _linked_columns=None,
         width=width,
         tokens=torch.zeros(width, 1, dtype=torch.long),
         runner=worker,

@@ -100,6 +100,28 @@ def linked_attention(layout):
             _LINKED_LAYOUT.reset(saved)
 
 
+_LINKED_EXPERTS = ContextVar("gb10_linked_experts", default=None)
+
+
+@contextmanager
+def linked_experts(layout):
+    """Choose one layout when constructing linked 32/64/128-row graphs.
+
+    Compact keeps the original expert arithmetic. Vector and column
+    additionally need cyclic W3 experts. Neither the prompt pass nor
+    single-row decode sees the alternative gathering operation.
+    """
+    if layout is not None and (
+        type(layout) is not str or layout not in ("compact", "vector", "column")
+    ):
+        raise ValueError("Expected compact, vector or column for linked experts")
+    token = _LINKED_EXPERTS.set(layout)
+    try:
+        yield
+    finally:
+        _LINKED_EXPERTS.reset(token)
+
+
 _LINKED_VOCAB128 = ContextVar("gb10_linked_vocab128", default=False)
 
 

@@ -18,9 +18,22 @@ HEAD = ("pair_quad", "head128")
 CARRY = ("vocab32", "carry32", "quad", "carry_quad")
 LAYOUTS = ("vocab32", "interleaved", "quad")
 CASES = ("struct", *local.TEXTS)
+EXPERTS = ("head128", "compact", "vector", "column")
+PHASES = {
+    "int8": METHODS,
+    "vocab": VOCAB,
+    "layouts": LAYOUTS,
+    "carry": CARRY,
+    "qsa": QSA,
+    "head": HEAD,
+    "experts": EXPERTS,
+}
+PAIRED = ("pair_quad", *EXPERTS)
+QUAD = ("carry_quad", *PAIRED)
 REPLAY = {
     m: m if m == "series16" else "periodic128"
-    for m in (*METHODS, *LAYOUTS, "carry32", *QSA, "head128")
+    for methods in PHASES.values()
+    for m in methods
 }
 WIDTHS = (32, 64, 128)
 ROOT = ev.OUT.parent / "linked-int8"
@@ -49,28 +62,23 @@ INPUTS = {
 }
 
 
-def method_set(vocab, layouts, carry=False, qsa=False, head=False):
-    ev.check(sum((vocab, layouts, carry, qsa, head)) <= 1, "Choose a single comparison")
-    if head:
-        return HEAD
-    if qsa:
-        return QSA
-    if carry:
-        return CARRY
-    return LAYOUTS if layouts else VOCAB if vocab else METHODS
+def method_set(phase):
+    ev.check(type(phase) is str and phase in PHASES, "Choose a single comparison")
+    return PHASES[phase]
 
 
 def arguments(p):
     group = p.add_mutually_exclusive_group()
-    group.add_argument("--vocab", action="store_true")
-    group.add_argument("--head", action="store_true")
-    group.add_argument("--qsa", action="store_true")
-    group.add_argument("--carry", action="store_true")
-    group.add_argument("--layouts", action="store_true")
+    for phase in PHASES:
+        if phase != "int8":
+            group.add_argument(
+                "--" + phase, dest="phase", action="store_const", const=phase
+            )
+    p.set_defaults(phase="int8")
 
 
-def config(vocab=False, layouts=False, carry=False, qsa=False, head=False):
-    methods = method_set(vocab, layouts, carry, qsa, head)
+def config(phase="int8"):
+    methods = method_set(phase)
     return {
         "base": baseline.policy(),
         "anchor": "struct",
@@ -78,12 +86,24 @@ def config(vocab=False, layouts=False, carry=False, qsa=False, head=False):
         "limit": local.LIMIT,
         "modes": list(methods),
         "widths": list(WIDTHS),
-        **({"paired_limit": 6144} if qsa or head else {}),
+        **({"paired_limit": 6144} if phase in ("head", "qsa", "experts") else {}),
         "order": list(methods + methods[::-1]),
     }
 
 
 def calls(name):
+    if name in EXPERTS[1:]:
+        test = calls("head128")
+        for width in WIDTHS:
+            row = test[str(width)]
+            if width > 32:
+                row["compact_tiles"] = 40
+            if name != "compact":
+                row["gather_tile_vectors"] = 40
+            key = "w3" if name == "compact" else "w3_" + name
+            for part in ("up", "down"):
+                row[key + "_tiles_" + part] = 40
+        return test
     if name == "head128":
         test = calls("pair_quad")
         del test["128"]["vocab4_d32"]
@@ -172,13 +192,9 @@ def replay(
     proof,
     prior,
     *,
-    vocab=False,
-    layouts=False,
-    carry=False,
-    qsa=False,
-    head=False,
+    phase="int8",
 ):
-    methods = method_set(vocab, layouts, carry, qsa, head)
+    methods = method_set(phase)
     prior_history = {}
     summary = {}
     ev.check(set(data) == set(methods), "Wrong method")
@@ -216,7 +232,7 @@ def replay(
                 "linked_accepted": sum(t for w, n, t in large),
                 "panels": sum(n * w // 32 for w, n, t in large),
             }
-            if name in HEAD:
+            if name in PAIRED:
                 start = (
                     baseline.bench.LENGTHS["struct"]
                     if k == "struct"
@@ -248,14 +264,14 @@ def previous(inputs, git):
 @lru_cache(maxsize=2)
 def previous_vocab(inputs, git):
     data = ev.read(inputs / "linked-vocab" / "pair.json")
-    report(data, inputs, git, vocab=True)
+    report(data, inputs, git, phase="vocab")
     return data
 
 
 @lru_cache(maxsize=2)
 def previous_layouts(inputs, git):
     data = ev.read(inputs / "linked-layouts" / "pair.json")
-    report(data, inputs, git, layouts=True)
+    report(data, inputs, git, phase="layouts")
     return data
 
 
@@ -306,22 +322,41 @@ def routes(route, events, start, n, *, cross=False):
 @lru_cache(maxsize=2)
 def previous_carry(inputs, git):
     d = ev.read(inputs / "linked-carry" / "pair.json")
-    report(d, inputs, git, carry=True)
+    report(d, inputs, git, phase="carry")
     return d
 
 
 @lru_cache(None)
 def previous_qsa(inputs, git):
     d = ev.read(inputs / "linked-qsa" / "pair.json")
-    report(d, inputs, git, qsa=True)
+    report(d, inputs, git, phase="qsa")
+    return d
+
+
+@lru_cache(None)
+def previous_head(inputs, git):
+    d = ev.read(inputs / "linked-head" / "pair.json")
+    report(d, inputs, git, phase="head")
     return d
 
 
 def report(
-    d, inputs, git, *, vocab=False, layouts=False, carry=False, qsa=False, head=False
+    d,
+    inputs,
+    git,
+    *,
+    phase="int8",
 ):
-    methods = method_set(vocab, layouts, carry, qsa, head)
-    if head:
+    methods = method_set(phase)
+    if phase == "experts":
+        old = previous_head(inputs, git)
+        ev.check(
+            d["experts_control"] == old["verified"]
+            and d["proof"] == old["proof"]
+            and d["methods"]["head128"] == old["methods"]["head128"],
+            "Changed linked head control",
+        )
+    if phase == "head":
         old = previous_qsa(inputs, git)
         ev.check(
             d["head_control"] == old["verified"]
@@ -329,7 +364,7 @@ def report(
             and d["methods"]["pair_quad"] == old["methods"]["pair_quad"],
             "Changed paired attention control",
         )
-    if qsa:
+    if phase == "qsa":
         old = previous_carry(inputs, git)
         ev.check(
             d["qsa_control"] == old["verified"]
@@ -337,15 +372,16 @@ def report(
             and d["methods"]["carry_quad"] == old["methods"]["carry_quad"],
             "Changed single-query control",
         )
-    if layouts or carry:
+    if phase in ("layouts", "carry"):
         old = previous_vocab(inputs, git)
         ev.check(
-            d["carry_control" if carry else "layout_control"] == old["verified"]
+            d["carry_control" if phase == "carry" else "layout_control"]
+            == old["verified"]
             and old["proof"] == d["proof"]
             and d["methods"]["vocab32"] == old["methods"]["vocab32"],
             "Changed full vocabulary baseline",
         )
-    if carry:
+    if phase == "carry":
         layouts_data = previous_layouts(inputs, git)
         ev.check(
             d["quad_control"] == layouts_data["verified"]
@@ -353,7 +389,7 @@ def report(
             and d["methods"]["quad"] == layouts_data["methods"]["quad"],
             "Changed 128-row baseline",
         )
-    if vocab:
+    if phase == "vocab":
         refdata = previous(inputs, git)
         ev.check(
             d["vocab_control"] == refdata["verified"]
@@ -365,7 +401,7 @@ def report(
     anchor, prior = control(inputs, git)
     retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
-        d["config"] == config(vocab, layouts, carry, qsa, head)
+        d["config"] == config(phase)
         and d["source"] == source
         and d["anchor"] == prior["verified"]
         and 0 < d["peak"] < 100 * 2**30
@@ -380,15 +416,11 @@ def report(
         d["methods"],
         gold,
         prior,
-        vocab=vocab,
-        layouts=layouts,
-        carry=carry,
-        qsa=qsa,
-        head=head,
+        phase=phase,
     )
     stats = {m: {k: [] for k in CASES} for m in methods}
     for j, (entry, method) in enumerate(
-        zip(d["trials"], config(vocab, layouts, carry, qsa, head)["order"], strict=True)
+        zip(d["trials"], config(phase)["order"], strict=True)
     ):
         ev.check(entry["mode"] == method, "Unbalanced order")
         for row, k in zip(
@@ -401,7 +433,7 @@ def report(
                 and row["cache"] == ev.fingerprint(p["cache"])
                 and row["events"] == d["methods"][method]["events"][k]["events"]
                 and (
-                    not (qsa or head)
+                    not (phase in ("head", "qsa", "experts"))
                     or ev.fingerprint(row["paired"])
                     == ev.fingerprint(
                         d["methods"][method]["events"][k]
@@ -443,28 +475,12 @@ def main():
     p.add_argument("--write", action="store_true")
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
-    a.folder = a.folder or (
-        ROOT.parent / "linked-head"
-        if a.head
-        else ROOT.parent / "linked-qsa"
-        if a.qsa
-        else ROOT.parent / "linked-carry"
-        if a.carry
-        else ROOT.parent / "linked-layouts"
-        if a.layouts
-        else ROOT.parent / "linked-vocab"
-        if a.vocab
-        else ROOT
-    )
+    a.folder = a.folder or ROOT.parent / ("linked-" + a.phase)
     result = report(
         ev.read(a.folder / "pair.json"),
         a.inputs,
         a.git,
-        vocab=a.vocab,
-        layouts=a.layouts,
-        carry=a.carry,
-        qsa=a.qsa,
-        head=a.head,
+        phase=a.phase,
     )
     dst = a.folder / "summary.json"
     if a.write:

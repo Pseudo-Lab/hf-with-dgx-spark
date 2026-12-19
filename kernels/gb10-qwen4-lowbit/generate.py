@@ -2044,6 +2044,11 @@ def main():
         help="Project the complete W4 or lossless vocabulary in groups of 32 adjacent positions. Disables the default --rust-mtp7 shortlist.",
     )
     parser.add_argument(
+        "--linked-experts",
+        choices=("compact", "vector", "column"),
+        help="Compact linked 64/128-row expert jobs. Vector and column also vectorize 32+ rows on cyclic W3.",
+    )
+    parser.add_argument(
         "--linked-qsa",
         action="store_true",
         help="Capture a second 32/64/128-row graph that shares K and V across adjacent queries through position 6144.",
@@ -2270,6 +2275,15 @@ def main():
         args.series_suffix = True
     if args.series_suffix:
         args.wide_suffix = True
+    if args.linked_experts and (
+        args.expert_tile != 32
+        or not args.double_suffix
+        or (args.linked_experts == "compact" and not args.quad_suffix)
+        or (args.linked_experts != "compact" and not args.rust_w3)
+    ):
+        parser.error(
+            "--linked-experts needs --expert-tile 32 and --double-suffix. Use --quad-suffix for compact and --rust-w3 for vector or column."
+        )
     if args.linked_qsa and (
         not args.double_suffix or args.capacity <= 2048 or args.rust_striped_k
     ):
@@ -2533,6 +2547,9 @@ def main():
         api.front.linked_vocab32() if args.linked_vocab32 else nullcontext(),
         api.front.linked_bf16() if args.linked_bf16 else nullcontext(),
         api.front.linked_vocab128() if args.linked_vocab128 else nullcontext(),
+        api.front.linked_experts(args.linked_experts)
+        if args.linked_experts
+        else nullcontext(),
         api.front.linked_state() if args.linked_state else nullcontext(),
         api.front.linked_qsa() if args.linked_qsa else nullcontext(),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
@@ -2724,6 +2741,8 @@ def main():
                             if args.linked_qsa:
                                 row["linked_qsa"] = bool(runner.blocks[32].paired)
                                 row["paired_steps"] = list(runner.paired_steps)
+                            if args.linked_experts:
+                                row["linked_experts"] = runner.blocks[32].linked_experts
                             if args.linked_state:
                                 row["linked_state"] = runner.blocks[32].linked_state
                             if args.linked_vocab128:

@@ -22,27 +22,21 @@ base = check.baseline
 
 
 def capture(api, runner, mode):
-    if mode not in (
-        *check.METHODS[2:],
-        *check.LAYOUTS,
-        "carry32",
-        *check.QSA,
-        "head128",
-    ):
+    if mode not in check.REPLAY or mode in check.METHODS[:2]:
         return runner.blocks, {}
     mod = import_module(api.__name__ + ".target")
     blocks = dict(runner.blocks)
     trace = {}
     mixed = mode in (*check.VOCAB, "carry32")
+    experts = mode in check.EXPERTS[1:]
     with (
-        api.front.linked_attention("quad" if mode in (*check.QSA, "head128") else mode)
-        if mode in (*check.LAYOUTS[1:], *check.QSA, "head128")
+        api.front.linked_attention("quad" if mode in check.QUAD else mode)
+        if mode in (*check.LAYOUTS[1:], *check.QUAD)
         else api.front.paired_panel(mixed, mixed=mixed),
-        api.front.linked_vocab32(
-            mode in (*check.LAYOUTS, "carry32", *check.QSA, "head128")
-        ),
-        api.front.linked_vocab128(mode == "head128"),
-        api.front.linked_state(mode in ("carry32", *check.QSA, "head128")),
+        api.front.linked_vocab32(mode in (*check.LAYOUTS, "carry32", *check.QUAD)),
+        api.front.linked_vocab128(mode in check.EXPERTS),
+        api.front.linked_state(mode in ("carry32", *check.QUAD)),
+        api.front.linked_experts(mode if experts else None),
     ):
         for width in check.WIDTHS:
             with api.front.observe(graph_only=True) as calls:
@@ -58,10 +52,20 @@ def capture(api, runner, mode):
                 Counter(
                     hit
                     for hit in calls
-                    if "panel_i8_" in hit or hit.startswith("vocab") or hit == "carry16"
+                    if "panel_i8_" in hit
+                    or hit.startswith("vocab")
+                    or hit == "carry16"
+                    or (
+                        experts
+                        and (
+                            hit in ("compact_tiles", "gather_tile_vectors")
+                            or hit.startswith("w3")
+                            and "_tiles_" in hit
+                        )
+                    )
                 )
             )
-            if mode in check.HEAD:
+            if mode in check.PAIRED:
                 trace[str(width)]["paired_qsa"] = mod.pair_linked(
                     b, runner.predictor.taps
                 )
@@ -94,13 +98,9 @@ def experiment(
     anchor,
     prior,
     *,
-    vocab=False,
-    layouts=False,
-    carry=False,
-    qsa=False,
-    head=False,
+    phase="int8",
 ):
-    methods = check.method_set(vocab, layouts, carry, qsa, head)
+    methods = check.method_set(phase)
     plan = runner.w3_prefill_plan()
     graphs = {}
     gold = d["proof"]
@@ -122,7 +122,7 @@ def experiment(
                 )
                 events = common.history(runner, check.REPLAY[mode], p["tokens"])
                 records[k] = {"events": events, "proof": ev.fingerprint(p)}
-                if mode in check.HEAD:
+                if mode in check.PAIRED:
                     records[k]["route"] = {
                         "history": [
                             list(row)
@@ -153,13 +153,9 @@ def experiment(
         d["methods"],
         gold,
         prior,
-        vocab=vocab,
-        layouts=layouts,
-        carry=carry,
-        qsa=qsa,
-        head=head,
+        phase=phase,
     )
-    for j, mode in enumerate(check.config(vocab, layouts, carry, qsa, head)["order"]):
+    for j, mode in enumerate(check.config(phase)["order"]):
         trials = []
         with vectors.select(runner, graphs[mode]):
             for k in check.CASES if j < len(methods) else check.CASES[::-1]:
@@ -173,7 +169,7 @@ def experiment(
                     "Changed proposal history",
                 )
                 row.update(case=k, events=events)
-                if qsa or head:
+                if phase in ("head", "qsa", "experts"):
                     row["paired"] = list(runner.paired_steps)
                 print(
                     "time",
@@ -207,7 +203,7 @@ def run(a):
     cfg = base.policy()
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     d.update(
-        config=check.config(a.vocab, a.layouts, a.carry, a.qsa, a.head),
+        config=check.config(a.phase),
         source=source,
         anchor=prior["verified"],
         proof={},
@@ -215,23 +211,29 @@ def run(a):
         trials=[],
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
     )
-    if a.vocab:
+    if a.phase == "vocab":
         previous = check.previous(a.inputs, True)
         d["vocab_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
-    if a.head:
+    if a.phase == "experts":
+        previous = check.previous_head(a.inputs, True)
+        d["experts_control"] = previous["verified"]
+        d["proof"] = dict(previous["proof"])
+    if a.phase == "head":
         previous = check.previous_qsa(a.inputs, True)
         d["head_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
-    if a.qsa:
+    if a.phase == "qsa":
         previous = check.previous_carry(a.inputs, True)
         d["qsa_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
-    if a.layouts or a.carry:
+    if a.phase in ("layouts", "carry"):
         previous = check.previous_vocab(a.inputs, True)
-        d["carry_control" if a.carry else "layout_control"] = previous["verified"]
+        d["carry_control" if a.phase == "carry" else "layout_control"] = previous[
+            "verified"
+        ]
         d["proof"] = dict(previous["proof"])
-    if a.carry:
+    if a.phase == "carry":
         d["quad_control"] = check.previous_layouts(a.inputs, True)["verified"]
     torch.cuda.reset_peak_memory_stats()
     api, binary, att, rms = dash_run.modules()
@@ -270,11 +272,7 @@ def run(a):
             d,
             anchor,
             prior,
-            vocab=a.vocab,
-            layouts=a.layouts,
-            carry=a.carry,
-            qsa=a.qsa,
-            head=a.head,
+            phase=a.phase,
         )
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
@@ -284,11 +282,7 @@ def run(a):
             ev.read(pending),
             a.inputs,
             True,
-            vocab=a.vocab,
-            layouts=a.layouts,
-            carry=a.carry,
-            qsa=a.qsa,
-            head=a.head,
+            phase=a.phase,
         )["totals"],
         flush=True,
     )
