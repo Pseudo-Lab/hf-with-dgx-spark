@@ -1670,3 +1670,178 @@ def _leaf_delta_workload(key, fork):
 for _key in Qwen4LeafDelta.shapes:
     for _fork in (False, True):
         _leaf_delta_workload(_key, _fork)
+
+
+class Qwen4WindowCommit(Benchmark):
+    """Replay one slot's first ten speculative commits across 30 DeltaNet layers.
+
+    Counts are from pp512-p{4,8}-r1, slot 0. The filtered activations,
+    initial FP32 states and coefficients are synthetic. Verification
+    includes every candidate, including rejected rows, plus every final
+    FP32 state byte. Both implementations pay the same device reset.
+    """
+
+    seed = 787
+    bitwise_verification = True
+    cuda_graph = True
+    layers = 30
+    takes: ClassVar[dict[str, tuple[int, ...]]] = {
+        "w3_c4": (2, 2, 4, 3, 4, 5, 2, 8, 8, 6),
+        "w3_c8": (2, 2, 4, 3, 4, 4, 3, 4, 4, 4),
+        "bf16_c4": (1, 1, 2, 4, 3, 4, 5, 2, 8, 8),
+        "bf16_c8": (1, 1, 2, 4, 3, 4, 4, 3, 4, 4),
+    }
+
+    @torch.inference_mode()
+    def prepare(self, key, buffered):
+        self.steps = self.takes[key]
+        self.n = 8 if key.endswith("4") else 4
+        n = self.n
+        limit = 16 if n == 8 else 12
+        m = self.kernel
+
+        def bf(*shape):
+            return torch.randn(shape, device=self.device, dtype=torch.bfloat16)
+
+        layout = (len(self.steps), self.layers)
+        self.out, self.state, y = Qwen4BatchDelta.storage(
+            self.layers, self.device, count=n * len(self.steps)
+        )
+        self.ref, self.full, z = Qwen4BatchDelta.storage(
+            self.layers, self.device, count=n * len(self.steps)
+        )
+        self.y = y.view(*layout, n, 32, 128)
+        self.z = z.view_as(self.y)
+        self.start = torch.randn_like(self.state)
+        self.start[0, 0].fill_(-0.0)
+        self.start[-1, 1].mul_(2.0**-118)
+        self.x = bf(*layout, n, 1, 8192)
+        self.x[0, :, :, :, :128] = -0.0
+        self.ab = bf(*layout, n, 2, 32)
+        self.coeff = m.decay._make(bf(32), bf(32))
+        if self.coeff is None:
+            raise RuntimeError("Missing DeltaNet decay lookup")
+        tables = importlib.import_module(m.__name__ + ".tables")
+        self.sigmoid = tables.lookup(self.state.device)[1]
+        self.live = self.state.split(1)
+        self.base = self.full.split(1)
+        self.buf = m.verify._Pending(self.live, n, limit) if buffered else None
+        self.records = self.state.new_empty(self.layers, n, 32, 260)
+        self.oracle = torch.empty_like(self.records)
+        self.params = {
+            "trace": key,
+            "takes": list(self.steps),
+            "rows": n,
+            "layers": self.layers,
+            "limit": limit if buffered else 0,
+            "state_words": self.state.numel(),
+            "output_words": self.y.numel(),
+            "input_sha256": Qwen4SparsePrefill.digest(
+                self.start, self.x, self.ab, self.coeff[0]
+            ),
+        }
+        self.invoke()
+        Qwen4BatchDelta.compare(self.out, self.reference())
+
+    @torch.inference_mode()
+    def invoke(self):
+        m = self.kernel
+        self.state.copy_(self.start)
+        if self.buf is not None:
+            self.buf.reset()
+        with m.rust_window() as calls:
+            for t, take in enumerate(self.steps):
+                for j, state in enumerate(self.live):
+                    if not m.verify.advance(
+                        self.x[t, j],
+                        self.ab[t, j],
+                        state,
+                        self.y[t, j],
+                        self.records[j] if self.buf is None else None,
+                        self.coeff,
+                        self.sigmoid,
+                        buffer=self.buf,
+                    ):
+                        raise RuntimeError("Expected the pinned CUDA Rust verifier")
+                if self.buf is not None:
+                    self.buf.accept(take)
+                else:
+                    for j, state in enumerate(self.live):
+                        m.window.commit(state, self.records[j], take)
+            if self.buf is not None:
+                self.buf.finish()
+        label = f"defer{self.n}" if self.buf is not None else "verify8"
+        if calls != {label: len(self.steps) * self.layers}:
+            raise RuntimeError("Unexpected recurrence dispatch")
+
+    @torch.inference_mode()
+    def reference(self):
+        m = self.kernel
+        self.full.copy_(self.start)
+        for t, take in enumerate(self.steps):
+            for j, state in enumerate(self.base):
+                m.window._advance[(256,)](
+                    self.x[t, j],
+                    self.ab[t, j],
+                    state,
+                    self.z[t, j],
+                    self.oracle[j],
+                    *self.coeff,
+                    self.sigmoid,
+                    16,
+                    self.n,
+                    True,
+                    num_warps=1,
+                    enable_fp_fusion=False,
+                )
+            for j, state in enumerate(self.base):
+                m.window.commit(state, self.oracle[j], take)
+        return self.ref
+
+    def setup_w3_c4(self):
+        self.prepare("w3_c4", False)
+
+    benchmark_w3_c4 = invoke
+    verify_w3_c4 = reference
+
+    def setup_w3_c4_buffered(self):
+        self.prepare("w3_c4", True)
+
+    benchmark_w3_c4_buffered = invoke
+    verify_w3_c4_buffered = reference
+
+    def setup_w3_c8(self):
+        self.prepare("w3_c8", False)
+
+    benchmark_w3_c8 = invoke
+    verify_w3_c8 = reference
+
+    def setup_w3_c8_buffered(self):
+        self.prepare("w3_c8", True)
+
+    benchmark_w3_c8_buffered = invoke
+    verify_w3_c8_buffered = reference
+
+    def setup_bf16_c4(self):
+        self.prepare("bf16_c4", False)
+
+    benchmark_bf16_c4 = invoke
+    verify_bf16_c4 = reference
+
+    def setup_bf16_c4_buffered(self):
+        self.prepare("bf16_c4", True)
+
+    benchmark_bf16_c4_buffered = invoke
+    verify_bf16_c4_buffered = reference
+
+    def setup_bf16_c8(self):
+        self.prepare("bf16_c8", False)
+
+    benchmark_bf16_c8 = invoke
+    verify_bf16_c8 = reference
+
+    def setup_bf16_c8_buffered(self):
+        self.prepare("bf16_c8", True)
+
+    benchmark_bf16_c8_buffered = invoke
+    verify_bf16_c8_buffered = reference
