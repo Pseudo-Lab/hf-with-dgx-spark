@@ -989,6 +989,9 @@ class Stream(Decoder):
 
         Set fixed=True at graph construction to mask EOS at every step.
         shared_qo batches Q and O. Add shared_routes for the routed MLP.
+        Four requests support depths 1, 2, 3 and 7. Eight support 1 and 3.
+        The ordinary adaptive MTP7 policy supplies the network for depth 7,
+        but the cohort always proposes a fixed number of tokens per step.
         """
         from .concurrent_mtp import Cohort
 
