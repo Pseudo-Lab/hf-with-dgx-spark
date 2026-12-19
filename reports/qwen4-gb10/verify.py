@@ -593,6 +593,8 @@ CHECKS = (
     (LOWBIT, "adaptive_check.py", "--git"),
     (LOWBIT, "test_adaptive_check.py", None),
     (LOWBIT, "interleaved128_check.py", "--git"),
+    (LOWBIT, "lane_fit_check.py", "--git"),
+    (LOWBIT, "test_lane_fit_check.py", None),
 )
 
 
@@ -747,6 +749,7 @@ FOCUS = {
         "prefill_chunk_check.py",
         "adaptive_check.py",
         "interleaved128_check.py",
+        "lane_fit_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
