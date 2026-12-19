@@ -21,11 +21,13 @@ CASES = bench.PROMPTS
 
 def policy():
     shared = speed.policy()
+    settings = ctx.common.settings(ctx.DENSE, "rust") | {"screen_head": False}
+    settings.pop("screen_bits", None)
     return {
         "profile": ctx.DENSE,
         "temperature": 0,
         "capacity": shared["capacity"],
-        "settings": ctx.common.settings(ctx.DENSE, "rust") | {"screen_head": False},
+        "settings": settings,
         "bits": [8, 4],
         "window": 16,
         "draft": shared["draft"] | {"attn_tile": 32},

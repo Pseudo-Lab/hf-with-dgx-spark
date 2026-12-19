@@ -7,6 +7,12 @@ import basalt_dense_check as c
 
 
 class DenseTests(unittest.TestCase):
+    def test_unscreened(self):
+        cfg = c.policy()["settings"]
+        self.assertIs(cfg["screen_head"], False)
+        self.assertNotIn("screen_bits", cfg)
+        self.assertFalse(cfg.get("native_head"))
+
     def setUp(self):
         self.gold = {
             k: {"tokens": 10, "output": "a", "logits": "b", "cache": "c"}
