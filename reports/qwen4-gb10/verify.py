@@ -718,6 +718,10 @@ CHECKS = (
     (LOWBIT, "test_spark_startup.py", None),
     (LOWBIT, "spark_profile_check.py", "--git", "--shared"),
     (LOWBIT, "linked_int8_check.py", "--git", "--shared"),
+    (LOWBIT, "receipt_source.py", None),
+    (LOWBIT, "test_receipt_source.py", None),
+    (LOWBIT, "receipt_http_check.py", "--git"),
+    (LOWBIT, "test_receipt_http.py", None),
 )
 
 
@@ -913,6 +917,7 @@ FOCUS = {
         "spark_profile_check.py",
         "vocab_quality_check.py",
         "spark_startup_check.py",
+        "receipt_http_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

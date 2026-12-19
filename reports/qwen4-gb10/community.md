@@ -1,5 +1,7 @@
 # 한 대의 GB10에서 비교한 Qwen 4의 속도와 품질
 
+[TensorFold의 산문·코드·추론 질문을 같은 길이로 재현](#tensorfold의-세-요청을-같은-길이로-실행한-결과)한 단일 HTTP 요청에서 무손실 MTP7은 첫 응답 포함 68.82토큰/초를 기록했다.
+
 [Swift Qwen4가 푼 Python 164문항 재채점과 생성 속도](humaneval.md)
 
 [같은 450문항으로 비교한 KREW, Bloomery, qwengine 등 18개 설정](bloomery.md) · [설정 두 개의 속도와 정답을 대조하는 오프라인 화면](compare.html)
@@ -402,3 +404,55 @@ python -BES serving_rates.py --archive "$RUN/gb10-serving.gz"
 [Gezel의 645건을 시나리오별로 재계산했다](gezel.md). 같은 43개 과제에서 Q2와 Q3는 기준 Q4_K_M보다 토큰을 각각 19.06%, 10.74% 빨리 생성했다. 실패와 도구 사용 시간을 포함한 시간당 성공 건수는 Q2 23.11건, Q3 24.83건, 기준 24.26건이었다. 시나리오를 다시 뽑아 계산한 두 비율의 95% 구간은 모두 기준을 포함했다.
 
 [SMF Works의 12월 13일 측정](https://www.smfclearinghouse.com/blog/qwen4-35b-a3b-dgx-spark-deep-dive/)도 작업에 따라 달라졌다. DGX Spark 한 대에서 공식 FP8과 TensorFold·DFlash2를 사용했다. 단일 요청의 디코딩은 532토큰 산문 입력에서 55.6토큰/초, 62토큰 코드 입력에서 71.4토큰/초였다. 31,152토큰 문서에서는 첫 토큰에 6.17초가 걸렸고 이후 61.3토큰/초였다. 12개 에이전트가 여러 종류의 작업을 섞은 결과는 합계 118.7토큰/초다. KREW의 32슬롯 고정 길이와 직접 나눠 배수를 계산하지 않았다.
+
+## TensorFold의 세 요청을 같은 길이로 실행한 결과
+
+**원본 Qwen 4와 같은 비트를 유지한 무손실 MTP7은 전체 68.82토큰/초**였다. 짧은 그리디 요청 세 건을 반복한 HTTP 결과다. 같은 GB10과 같은 서버에서 Transformers 원본 대비 5.06배, 무손실 직접 생성 대비 1.83배다. 직접 생성끼리 보면 TensorFold 변경 빌드보다 처리량은 8.9% 높고 첫 응답은 91.8ms 늦었다. 외부 장비와 체크포인트, 서버가 다르므로 이 차이만으로 커널의 우열을 가릴 수 없다.
+
+| 실행 | 전체 토큰/초 | 첫 응답 평균 ms | 첫 응답 이후 토큰/초 |
+|---|---:|---:|---:|
+| [TensorFold EXL3 기존](gb10-01/receipt-gb10/rates.json) | 31.30 | 98.0 | 32.07 |
+| [TensorFold EXL3 변경](gb10-01/receipt-gb10/rates.json) | 34.48 | 98.6 | 35.42 |
+| [Transformers 원본](gb10-01/receipt-gb10/reference.json) | 13.59 | 251.0 | 13.97 |
+| [KREW 무손실 직접 생성](gb10-01/receipt-gb10/lossless-plus.json) | 37.55 | 190.5 | 39.78 |
+| [KREW 무손실 MTP7](gb10-01/receipt-gb10/lossless-plus.json) | 68.82 | 187.2 | 76.52 |
+| [KREW W3 직접 생성](gb10-01/receipt-gb10/ring-mid.json) | 60.97 | 89.8 | 63.70 |
+| [KREW W3 MTP7](gb10-01/receipt-gb10/ring-mid.json) | 123.40 | 87.9 | 134.82 |
+
+### 질문별 전체 속도와 반복 편차
+
+| 실행 | 산문 | 코드 | 추론 | 세 회차 전체 토큰/초 |
+|---|---:|---:|---:|---:|
+| Transformers 원본 | 13.59 | 13.61 | 13.58 | 13.60 / 13.58 / 13.61 |
+| KREW 무손실 직접 생성 | 37.64 | 37.54 | 37.48 | 37.50 / 37.56 / 37.61 |
+| KREW 무손실 MTP7 | 59.58 | 65.47 | 86.70 | 68.71 / 68.96 / 68.78 |
+| KREW W3 직접 생성 | 60.84 | 61.09 | 60.99 | 60.87 / 61.02 / 61.02 |
+| KREW W3 MTP7 | 104.83 | 130.00 | 141.25 | 123.31 / 123.43 / 123.45 |
+
+각 구성에서 시간을 재기 전에 질문별로 128토큰씩 따로 생성했다. 전체 출력 ID 384개, FP32 로짓 95,354,880개, 7종 캐시 55,974,240개 원소의 비트를 대조했다. 모두 길이 상한에 도달했다. 무손실 두 구성은 Transformers 원본과 일치했다. W3 MTP7은 같은 W3의 직접 생성과 일치했다. 원본과 W3를 비교하면 세 요청 모두 생성 ID와 수신 텍스트가 달라졌다. 양자화로 달라진 출력은 [별도 품질 평가](basalt.md)에서 다룬다. 측정 중에는 기준 로짓을 다시 계산하지 않는다. 모든 요청에서 토큰 ID와 수신 텍스트 해시를 해당 기준과 비교한다.
+
+### 측정 범위와 감사 방법
+
+- **같은 입력을 정하는 기준**은 [공개 질문 세 개](https://github.com/cantkow/TensorFold/blob/305fc6bfc812877408ca70a6a084a65cd9cfe764/tools/receipt_prompts.json)의 원문과 토큰 수다. 산문 41개, 코드 48개, 추론 59개다. KREW는 `enable_thinking=True`와 고정한 Qwen 토크나이저를 썼다. 입력 ID, 문구, 요청 본문은 [해시로 고정](gb10-01/receipt-gb10/reference.json)했다. 상대측의 입력 ID 배열과 템플릿을 모두 대조할 수는 없다. 생각 토큰도 산출량에 포함되므로 128개를 받았다고 최종 답변이 완성됐다고 볼 수 없다.
+- **TensorFold**는 [제안자가 공개한 실행 조건](https://github.com/ashhart/TensorFold/issues/10407)에서 EXL3 8bpw와 FP8 PLE를 쓰고, 초안과 TF32 GDN 실험을 껐다. [원자료](https://github.com/cantkow/TensorFold/blob/305fc6bfc812877408ca70a6a084a65cd9cfe764/docs/receipts/flashnext-cuda-gb10/perf-receipt.json)의 ABBA 전체 평균은 초당 31.410 → 35.331토큰(+12.483%)이다. 여기에는 샘플링을 쓴 64토큰 요청도 있다. 위 표는 공개된 마지막 두 회차의 개별 측정 중 그리디 3건만 뽑아 [재집계](gb10-01/receipt-gb10/rates.json)했다. 앞선 두 회차의 개별 시간은 공개 파일에 없다. 네 요청의 토큰과 텍스트는 TensorFold 두 빌드 사이에서 일치했다. 긴 로그확률 검사는 건너뛰었다. 양쪽의 전체 로짓이나 캐시를 비교할 자료는 없다.
+- **KREW**는 같은 기기에서 요청을 하나씩 로컬 HTTP 스트림으로 전송했다. 설정마다 세 요청을 한 번씩 예열한 뒤 시작 순서를 순환해 9건을 측정했다. 모델 로드와 그래프 준비는 제외했다. 원본, 무손실 직접 생성, 무손실 MTP7, W3 직접 생성, W3 MTP7 순서로 실행했다. 캐시 용량은 가속 경로에서 2,048이다. MTP7은 7단계까지 초안을 제안하며 수열도 제안할 수 있다. 최종 모델은 매번 전체 어휘를 평가한다.
+- **분모**는 두 가지다. 전체 처리량은 총 출력 수를 요청별 경과 시간의 합으로 나눈 값이다. ‘첫 응답 이후’ 열은 [상대측 식](https://github.com/cantkow/TensorFold/blob/305fc6bfc812877408ca70a6a084a65cd9cfe764/tools/perf_receipt.py#L118-L146)에 맞춰 처음 내용이 도착할 때까지의 시간만 분모에서 빼고 첫 토큰까지 분자에 남겼다. TensorFold 경과 시간은 반올림된 개별 속도와 첫 응답 시간으로 복원한 근삿값이다. KREW는 첫 토큰을 분자에서도 뺀 값(`remaining_tps`)과 각 회차를 [별도로 보관](gb10-01/receipt-gb10/summary.json)한다.
+
+### 재현
+
+[코드와 패키지 준비](../../kernels/gb10-qwen4-lowbit/README.md) 후 `kernels/gb10-qwen4-lowbit`에서 실행한다. 체크포인트는 `CKPT`, `ring-mid.safetensors`가 있는 비공개 폴더는 `PRIV`로 지정한다. 서버와 모델은 로컬에서만 실행한다. `receipt_source.py`로 외부 프로그램 실행 없이 고정 리비전의 JSON 두 개를 받아 검산한다.
+
+```bash
+WORK=$(mktemp -d)
+SOURCE="$WORK/public"
+RESULT="$WORK/results"
+DATA=../../reports/qwen4-gb10/gb10-01
+python -BES receipt_source.py "$RESULT" --source "$SOURCE" --fetch --write
+python -B receipt_inputs.py "$CKPT" "$SOURCE"
+for profile in reference lossless-plus ring-mid; do
+    python -B receipt_http_run.py "$CKPT" "$PRIV" "$DATA" "$SOURCE" "$RESULT" "$profile"
+done
+python -BES receipt_http_check.py "$RESULT" --inputs "$DATA" --git --write
+```
+
+[공개 파일 추출기](../../kernels/gb10-qwen4-lowbit/receipt_source.py)는 질문 묶음과 수치 자료의 고정 해시를 확인한다. 게시자의 신원을 검증하지는 않는다. 저장된 [외부 측정치](gb10-01/receipt-gb10/external.json)와 [내부 측정치](gb10-01/receipt-gb10/summary.json)는 `python -BES receipt_http_check.py --git`으로 네트워크와 가중치 없이 확인할 수 있다.

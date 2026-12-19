@@ -1,5 +1,7 @@
 # Qwen 4를 GB10 한 대의 HTTP 서버로 실행한 결과
 
+[TensorFold의 산문·코드·추론 질문을 같은 길이로 재현](community.md#tensorfold의-세-요청을-같은-길이로-실행한-결과)한 단일 HTTP 요청에서 무손실 MTP7은 첫 응답 포함 68.82토큰/초를 기록했다.
+
 [측정기](../../kernels/gb10-qwen4-lowbit/spark_http_run.py) · [로컬 HTTP와 스트리밍](../../kernels/gb10-qwen4-lowbit/spark_loopback.py) · [응답별 기록](gb10-01/spark-http/result.json) · [집계](gb10-01/spark-http/summary.json) · [검산](../../kernels/gb10-qwen4-lowbit/spark_http_check.py)
 
 같은 W3에서 [통합 커널로 478.01토큰/초](#같은-w3로-http-처리량을-478까지-높인-설정), [프롬프트 투영과 희소 어텐션까지 조정해 505.22토큰/초](#32개-연결의-첫-두-조각과-합산-505토큰)를 기록했다. 먼저 비교 기준을 설명한다.
