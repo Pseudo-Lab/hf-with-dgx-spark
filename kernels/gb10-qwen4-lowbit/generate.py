@@ -841,32 +841,32 @@ def grouped_conditions(args):
             "Use --rust-screen with --screen-bits 4 and 16..128 slots or --rust-mtp7 --wide-suffix"
         )
     attn = getattr(args, "attn_tile", 16)
+    batch_attention = 17 <= args.batch_size <= 128
+    linked_attention = (
+        args.batch_size == 1
+        and getattr(args, "double_suffix", False)
+        and getattr(args, "mtp", None) == "wide"
+        and _suffix_capacity(getattr(args, "capacity", None))
+    )
+    lossless_attention = (
+        batch_attention or (linked_attention and getattr(args, "rust_experts", False))
+    ) and getattr(args, "rust_attn_proj", False)
+    packed_attention = _packed_request(args) and (
+        batch_attention or (linked_attention and getattr(args, "rust_int8", False))
+    )
     if (
         type(attn) is not int
         or attn not in (16, 32)
         or (
             attn == 32
             and (
-                not (
-                    17 <= args.batch_size <= 128
-                    or (
-                        args.batch_size == 1
-                        and getattr(args, "double_suffix", False)
-                        and args.mtp == "wide"
-                        and _suffix_capacity(args.capacity)
-                        and getattr(args, "rust_experts", False)
-                    )
-                )
-                or not (
-                    getattr(args, "rust_attn_proj", False)
-                    or (17 <= args.batch_size <= 128 and _packed_request(args))
-                )
+                not (lossless_attention or packed_attention)
                 or getattr(args, "rust_vector_attn", False)
             )
         )
     ):
         raise ValueError(
-            "Use --attn-tile 32 with 17..128 compatible packed requests or ordinary --rust-attn-proj"
+            "Use --attn-tile 32 with 17..128 compatible requests or --double-suffix and packed --rust-int8 or ordinary --rust-attn-proj"
         )
     mixer = getattr(args, "rust_mixer", False)
     if type(mixer) is not bool or (
@@ -1408,7 +1408,7 @@ def main():
         "--attn-tile",
         type=int,
         choices=(16, 32),
-        help="Share INT8 inputs and outputs between adjacent request stripes, or use --rust-attn-proj for lossless inputs",
+        help="Share INT8 inputs and outputs across request stripes or consecutive 16-position verification tiles. Linked tiles need --double-suffix and --rust-int8. For lossless inputs use --rust-attn-proj.",
     )
     parser.add_argument(
         "--rust-mixer",

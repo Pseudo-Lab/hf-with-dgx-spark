@@ -3,10 +3,11 @@
 import importlib
 from types import SimpleNamespace as NS
 
+import pytest
+
 import dash_check as check
 import dash_run
 import generate
-import pytest
 
 
 @pytest.mark.parametrize("tiles", (2, 4, 8))
@@ -304,3 +305,104 @@ def test_untimed_four_tile_guard():
             check.verify64(z, methods, proof)
     with pytest.raises(ValueError):
         check.verify64({"attention": rows["attention"]}, methods, proof)
+
+
+@pytest.mark.parametrize("tiles", (2, 4, 8))
+@pytest.mark.parametrize("indexed", (False, True))
+def test_linked_int8_projection_ownership(kernel, monkeypatch, tiles, indexed):
+    m = importlib.import_module(kernel.__name__ + ".target")
+    panels = importlib.import_module(kernel.__name__ + ".int8_panel")
+    i = 3 if indexed else 1
+    runner = NS(
+        prefixes={3: object()},
+        rust_int8=True,
+        front=object(),
+        attention=None,
+        tables=None,
+    )
+    layer = NS(
+        ple=None,
+        attn_hyper_connection=None,
+        self_attn=NS(o_proj=object()),
+        linear_attn=NS(out_proj=object()),
+    )
+    seen = []
+
+    def projection(binding, op, ys, flag):
+        assert (
+            binding is runner.front
+            and flag is indexed
+            and op is (layer.self_attn if indexed else layer.linear_attn)
+        )
+        assert len(ys) == 2
+        seen.append(("in", ys[0]))
+        return [(y * 2,) if indexed else (y * 2, y + 1) for y in ys]
+
+    def output(binding, op, ys):
+        assert binding is runner.front and op is (
+            layer.self_attn.o_proj if indexed else layer.linear_attn.out_proj
+        )
+        assert len(ys) == 2
+        seen.append(("out", ys[0]))
+        return [y + 31 for y in ys]
+
+    def ple(runner, layer, x, token, slab):
+        assert x == token * 4 and slab == token + 7
+        seen.append(("ple", token))
+        return x + token
+
+    monkeypatch.setattr(panels, "inputs", projection)
+    monkeypatch.setattr(panels, "outputs", output)
+    monkeypatch.setattr(m.lexical, "forward", ple)
+    monkeypatch.setattr(m, "_residual", lambda a, b, x, t: (x + 3, x - 1))
+    seq = list(range(tiles))
+    waiting = []
+    values = []
+    for p, (x, y, f, proj) in enumerate(
+        m._linked_inputs(
+            runner, layer, i, [4 * k for k in seq], seq, [k + 7 for k in seq], 32
+        )
+    ):
+        assert sum(tag == "in" for tag, _ in seen) == p // 2 + 1
+        assert x == (4 if indexed else 5) * p
+        assert f == x - 1 and y == x + 3
+        assert proj == ((y * 2,) if indexed else (y * 2, y + 1))
+        seen.append(("step", p))
+        waiting.append((x, proj[0], f))
+        if p % 2:
+            values.extend(m._linked_outputs(runner, layer, i, waiting))
+            waiting = []
+    assert not waiting
+    assert [v[1] for v in values] == [
+        2 * (p * (4 if indexed else 5) + 3) + 31 for p in seq
+    ]
+    assert [v for tag, v in seen if tag == "ple"] == ([] if indexed else seq)
+    assert [tag for tag, _ in seen if tag != "ple"] == ["in", "step", "step", "out"] * (
+        tiles // 2
+    )
+
+
+def test_linked_int8_reject_unprepared():
+    props = {
+        "batch_size": 1,
+        "capacity": 32768,
+        "rust_int8": True,
+        "attn_tile": 32,
+        "mtp": "wide",
+        "double_suffix": True,
+        "rust_w3": True,
+        "dflash": None,
+        "engine": "stream",
+    }
+    generate.grouped_conditions(NS(**props))
+    for bad in (
+        {"batch_size": 2},
+        {"rust_int8": False},
+        {"double_suffix": False},
+        {"rust_w3": False},
+        {"attn_tile": 32.0},
+        {"rust_vector_attn": True},
+        {"capacity": 16383},
+    ):
+        with pytest.raises(ValueError, match="attn-tile"):
+            generate.grouped_conditions(NS(**(props | bad)))
