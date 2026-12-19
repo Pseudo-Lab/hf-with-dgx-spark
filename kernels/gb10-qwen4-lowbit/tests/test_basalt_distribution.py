@@ -91,3 +91,23 @@ def test_ties():
     raw = [{"answers": k} for k in (3, 5, 7, 8)]
     assert check.partition(raw, 0) == raw[:2]
     assert check.partition(raw, 1) == raw[2:]
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"]
+)
+def test_rank_precedes_normalization(device):
+    # The first row has a real winner even though all four logits would
+    # tie after subtracting log(4) in double precision.
+    raw = torch.tensor(
+        [[0, 2.0**-80, 0, 0], [4, 3, 1, 1], [4, 0, -1, -1], [5, 0, -1, -1]],
+        dtype=torch.bfloat16,
+    )
+    candidate = raw[:, (1, 0, 2, 3)].contiguous().to(device)
+    token = torch.tensor([1, 0, 0, 0], device=device)
+    actual = sc.compare(raw, candidate, token, token, block=2)
+    assert actual["top1"] == actual["both_correct"] == 0
+    assert actual["base_wins"] == actual["base_public"] == 4
+    assert actual["base_in_candidate_ties"] == actual["candidate_in_base_ties"] == 0
+    assert [actual[k] for k in check.BANDS] == [0, 2, 1, 1]
+    assert [actual[k + "_changed"] for k in check.BANDS] == [0, 2, 1, 1]
