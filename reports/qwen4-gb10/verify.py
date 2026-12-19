@@ -652,6 +652,12 @@ CHECKS = (
     (LOWBIT, "cohort_check.py", "--git", "--early"),
     (LOWBIT, "cohort_check.py", "--git", "--bf16-tiles"),
     (LOWBIT, "cohort_check.py", "--git", "--buffered"),
+    (LOWBIT, "staged_attention_check.py", "--git", "--fused-gate"),
+    (LOWBIT, "adaptive_window_check.py", "--git", "--prompt-mixer"),
+    (LOWBIT, "basalt_quality_check.py", "--git"),
+    (LOWBIT, "test_basalt_quality.py", None),
+    (LOWBIT, "basalt_weights.py", None),
+    (LOWBIT, "test_basalt_weights.py", None),
 )
 
 
@@ -825,6 +831,8 @@ FOCUS = {
         "pair_export.py",
         "humaneval_check.py",
         "cohort_projection_check.py",
+        "basalt_quality_check.py",
+        "basalt_weights.py",
     ),
     "loading": (
         "expert_incident_check.py",

@@ -1,5 +1,7 @@
 # Qwen 4 실험을 세 사람이 나눠 검토하는 방법
 
+> [공개 Basalt 기준으로 410개 대화의 전체 로짓 재검증](basalt.md) · [긴 프롬프트에서 단계별 속도와 출력 비교](context.md)
+
 > [같은 공개 질문에 대한 최신 CUDA Rust 결과와 문항별 변화](public-panel.md)
 
 [프리필과 디코딩의 GPU 시간](kernel-time.md) · [450개 입력의 정답 변화](answer-changes.md) · [전체 모델](stream.md) · [저비트](quantization.md) · [같은 장비에서 비교한 구현](matchup.md) · [원자료](gb10-01) · [전문가와 MTP의 교차 검증](experts-plan.md) · [검사 코드](verify.py) · [검증 도중 틀린 토큰을 넣은 실험](rollback.md)
