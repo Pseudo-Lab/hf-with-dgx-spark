@@ -137,3 +137,28 @@ python3 -BES check_ptx.py --build --recompile
 [허깅페이스 배포 전 검사](../../docs/hf-snapshot.md)는 같은 커밋으로 빌드한 네 패키지를 빈 오프라인 캐시에 넣어 `get_kernel`로 읽는다. 로그인과 업로드가 필요 없다. `--files-only`는 기존 빌드가 있을 때 GPU 없이 해시와 파일 구성을 확인한다.
 
 문서 편집 검증에는 [입력문 재사용 실험](prompt-lookup.md)을 참고하세요. `python -BES lookup_check.py --git`에서 제안한 입력 위치, 거절 경계, 채택한 토큰과 원본 캐시를 대조하고 `python -BES ranked_chart.py --lookup`으로 그림을 확인합니다.
+
+### 32행과 128행 투영을 함께 빌드한 결과
+
+[통합 빌드 e1d6d810](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/e1d6d810b93042b9cd651a1c6d06023aca0f0c40)에서 아래 네 패키지의 테스트 **5,651개**를 실행했다. 모두 통과했다. 여기에는 합성 입력과 인자 거부 시험이 포함된다. [128개 요청의 로짓과 최종 캐시를 검사한 전체 모델 시험](queue128.md#w3-128개-요청에서-qsa와-deltanet을-함께-바꾸기)은 별도 기록이다.
+
+| 패키지 | 통과 |
+|---|---:|
+| `gb10-qwen4-lowbit` | 4,719 |
+| `gb10-binary-draft` | 65 |
+| `gb10-qwen4-attention` | 793 |
+| `gb10-rmsnorm-gated` | 74 |
+
+처음에는 128행 투영 두 개를 추가하면서 [등록 목록 시험](../../kernels/gb10-qwen4-lowbit/tests/test_int8_panel.py)이 여전히 4개를 기대해 저비트 패키지 4,719개 중 1개가 실패했다. 수정 후에는 32행 투영 4개와 128행 투영 2개의 함수 이름과 순서를 각각 확인한다. 저비트 하위 시험 24개도 통과했고 표의 합에는 더하지 않았다.
+
+`check_ptx.py --build --recompile`로 세 PTX 패키지를 다시 컴파일했다. 16,874,207바이트인 저비트 PTX도 원본과 일치했다. [빌드](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md) 후 프로젝트 루트에서 같은 환경으로 실행한다. [장치 검사](../../kernels/gb10-qwen4-lowbit/device_check.sh)는 대표 커널과 입력을 별도로 고른다. Compute Sanitizer 2025.3.1에서 `memcheck`, `initcheck`, `synccheck`는 장치 오류 0건, `racecheck`는 경합 경고와 오류 모두 0건이었다. `memcheck`에서 CUDA API 반환값 진단을 제외했다. `racecheck`와 `synccheck`는 `--quick`을 사용했다.
+
+```bash
+export HF_HUB_OFFLINE=1
+for pkg in gb10-qwen4-lowbit gb10-binary-draft gb10-qwen4-attention gb10-rmsnorm-gated
+do
+    (cd "kernels/$pkg" && python -B -m pytest -q --tb=short tests) || exit 1
+done
+export LD_LIBRARY_PATH="$(python -c 'import torch,pathlib; print(pathlib.Path(torch.__file__).parent/"lib")')${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+bash kernels/gb10-qwen4-lowbit/device_check.sh
+```

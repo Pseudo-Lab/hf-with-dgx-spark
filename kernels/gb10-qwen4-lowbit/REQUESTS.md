@@ -254,11 +254,28 @@ python generate.py "$CKPT" --cached "$PRIV/channel4.safetensors" \
 
 위 W3 32슬롯 구성에 `--group-ple`를 추가하면 [임베딩, 위치 계산, PLE](../../reports/qwen4-gb10/group-ple.md)를 함께 처리합니다. `--row-norm`을 더하면 잔차와 다음 층의 RMSNorm도 합칩니다. 이 설정에서 첫 출력이 빨라지지는 않았습니다. 극소수에서의 동등성을 확인하려면 [공유 전문가와 Triton 경로의 수정](../../reports/qwen4-gb10/shared-down.md)을 포함해 다시 빌드하세요.
 
+위 `--row-norm` 구성에서 `--pack-state-exponents`를 사용해 [FP32 상태의 지수](../../reports/qwen4-gb10/state-vector.md#fp32-상태의-지수만-무손실로-묶기)를 묶어 쓸 수 있습니다. `--group-qsa`는 [독립 어텐션 32개](../../reports/qwen4-gb10/group-qsa.md)를 함께 처리합니다. `--rust-group-qsa`까지 지정하면 확률과 값을 곱하는 부분을 CUDA Rust로 바꿉니다. 길이가 크게 다른 요청이 섞인 경우 `--group-qsa`만 쓴 쪽이 더 빨랐습니다.
+
 ### 128개 요청을 동시에 처리하려면
 
-`--profile ring-mid --w3-batch128 fused`로 [W3 128슬롯 조합](../../reports/qwen4-gb10/queue128.md#w3-128개-요청의-어텐션과-잔차-정규화를-함께-바꾸기)을 사용합니다. `ring-mid` 캐시를 지정해도 됩니다. 모델의 40개 층에서 전체 어휘를 계산합니다. 8개씩 프리필하고 캐시는 2,048위치, 전문가와 어텐션 타일은 32행입니다. `base`는 같은 슬롯 설정에서 어텐션 투영과 PLE, 잔차 정규화만 기존 경로로 돌립니다. 다른 그래프 옵션, 초안 생성이나 자동 재배정은 함께 선택할 수 없습니다. 마지막 묶음이 128개보다 작으면 일반 경로를 씁니다.
+`--profile ring-mid --w3-batch128 fused`로 [W3 128슬롯 조합](../../reports/qwen4-gb10/queue128.md#w3-128개-요청의-어텐션과-잔차-정규화를-함께-바꾸기)을 사용합니다. `ring-mid` 캐시를 지정해도 됩니다. 모델의 40개 층에서 전체 어휘를 계산합니다. 8개씩 프리필하고 캐시는 2,048위치, 전문가와 어텐션 타일은 32행입니다. `base`는 같은 슬롯 설정에서 어텐션 투영과 PLE, 잔차 정규화만 기존 경로로 돌립니다. 아래의 프리필 옵션을 제외한 별도 그래프 옵션, 초안 생성과 자동 재배정은 함께 선택할 수 없습니다. 마지막 묶음이 128개보다 작으면 일반 경로를 씁니다.
+
+`--w3-batch128 grouped`는 같은 `fused` 설정에서 QSA를 32개씩 계산하고 DeltaNet의 상태를 벡터로 읽어 지수를 묶습니다. [같은 W3와 비교](../../reports/qwen4-gb10/queue128.md#w3-128개-요청에서-qsa와-deltanet을-함께-바꾸기)한 입력 포함 처리량은 659.37 → 689.54토큰/초였고 첫 토큰은 83.4ms 늦었습니다. `interleaved`는 투영의 작업 순서도 바꾸는 별도 실험입니다.
 
 이 설정은 합산 처리량이 중요할 때 사용합니다. 128개를 한꺼번에 시작하면 첫 출력이 늦고 요청당 속도도 낮습니다.
+
+### 첫 토큰까지의 대기 시간을 줄이려면
+
+`--w3-queue32` 또는 `--w3-batch128`을 쓸 때 `--w3-join 8`이나 `--w3-join 16`을 추가할 수 있습니다. 8개나 16개씩 입력 투영을 묶고 출력의 합산 순서를 요청별로 유지합니다. 여기에 `--w3-chunk`를 추가하면 길이 33–64 또는 65–128이 같은 구간에 속하는 요청에 [DeltaNet 묶음 처리](../../reports/qwen4-gb10/prefill-shape.md#단독-실행의-합산-순서를-유지한-deltanet-묶음-처리)를 사용합니다. `--w3-single-down`은 [전문가에 토큰 하나가 배정된 경우의 하향 투영](../../reports/qwen4-gb10/w3-single.md)을 CUDA Rust로 계산합니다. 두 옵션 모두 `--w3-join`이 필요하며 따로 선택할 수 있습니다. 기본값은 모두 꺼져 있습니다. 입력 길이, 정렬과 묶음 조건이 맞지 않으면 해당 최적화를 건너뜁니다.
+
+```bash
+# 기존 ring-mid 설정에 추가할 인자
+opts+=(--w3-queue32 both --batch-state p8w16 --vector-state --vector-tiles --rust-vocab32)
+opts+=(--mixed-panel --group-ple --row-norm --pack-state-exponents --group-qsa --rust-group-qsa)
+opts+=(--w3-join 8 --w3-chunk --w3-single-down)
+```
+
+이 조합은 입력 처리와 디코딩 옵션을 함께 선택하는 예시입니다. [128건에서의 두 토큰 측정](../../reports/qwen4-gb10/w3-single.md)은 어휘 전체와 W3 기준을 사용했습니다. 응답 길이와 동시 요청 수에 따라 성능이 달라집니다.
 
 ### JSONL 측정값 읽기
 
