@@ -393,3 +393,94 @@ def test_carry_errors_before_mutation(gb10, kernel, same):
             )
     same(seed, state)
     same(prior, history)
+
+
+def _leaves(kernel, same, n, stem, *, graph=False):
+    x, ab, w, history, state, coeff, tables = _case(kernel, n)
+    start = state.clone()
+    cache = history.clone()
+    # Exercise subnormals, a signed zero key and normal rows in one batch.
+    x[:, 0, :128].mul_(2**-120)
+    x[stem, 0, 2048:2176] = -0.0
+    cache[:, ::127, :] = -0.0
+    history.copy_(cache)
+
+    def run():
+        return kernel.window.advance(
+            x, ab, w, history, state, coeff, tables, defer=True, _stem=stem
+        )
+
+    with kernel.rust_window() as calls:
+        y, copies, records = run()
+        assert calls == {"verify_leaves": 1}
+        if graph:
+            h = torch.cuda.CUDAGraph()
+            history.copy_(cache)
+            with torch.cuda.graph(h):
+                y, copies, records = run()
+            assert calls == {"verify_leaves": 2}
+            x[stem].neg_()
+            x[-1].fill_(0)
+            history.copy_(cache)
+            y.fill_(torch.nan)
+            records.fill_(torch.nan)
+            h.replay()
+    same(state, start)
+    all_copies = torch.cat((copies, history))
+    for end in range(stem, n):
+
+        def path(t, end=end):
+            return torch.cat((t[:stem], t[end : end + 1]))
+
+        ref_cache = cache.clone()
+        expected, past, witness = kernel.window.advance(
+            path(x), path(ab), w, ref_cache, start, coeff, tables, defer=True
+        )
+        same(start, state)
+        same(path(y), expected)
+        same(path(records[..., :257]), witness[..., :257])
+        same(path(all_copies), torch.cat((past, ref_cache)))
+        for take in range(1, stem + 2):
+            got = state.clone()
+            gold = start.clone()
+            kernel.window.commit(
+                got, records, take, _last=end if take == stem + 1 else None
+            )
+            kernel.window.commit(gold, witness, take)
+            same(got, gold)
+
+
+@pytest.mark.parametrize("n", range(3, 9))
+@torch.inference_mode()
+def test_sibling_paths(gb10, kernel, same, n):
+    for stem in range(1, n - 1):
+        _leaves(kernel, same, n, stem)
+
+
+@torch.inference_mode()
+def test_replay_leaves(gb10, kernel, same):
+    _leaves(kernel, same, 8, 2, graph=True)
+
+
+@torch.inference_mode()
+def test_reject_leaf_errors(gb10, kernel):
+    args = _case(kernel, 4)
+    records = args[4].new_empty((4, 32, 260))
+    for bad in (0, -1, 4, True, 2.0):
+        with pytest.raises(ValueError):
+            kernel.window.commit(args[4], records, 3, _last=bad)
+    for bad in (-1, True, 3, 4, 1.0):
+        with pytest.raises(ValueError):
+            kernel.window.advance(*args, defer=True, _stem=bad)
+    with pytest.raises(ValueError):
+        kernel.window.advance(*args, defer=False, _stem=1)
+    with pytest.raises(RuntimeError):
+        kernel.window.advance(*args, defer=True, _stem=1)
+    with kernel.rust_window(), pytest.raises(RuntimeError):
+        kernel.window.advance(
+            *args[:5],
+            (args[5][0], args[5][1].clone()),
+            args[6],
+            defer=True,
+            _stem=1,
+        )

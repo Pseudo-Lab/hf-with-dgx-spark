@@ -16,7 +16,7 @@ from .reductions import _columns, _contiguous_squares
 
 
 @triton.jit
-def _window(X, State, W, Table, Y, Copy, D: tl.constexpr):
+def _window(X, State, W, Table, Y, Copy, D: tl.constexpr, STEM: tl.constexpr = 0):
     col = tl.program_id(0) * 256 + tl.arange(0, 256)
     a = tl.load(State + 4 * col + 1)
     b = tl.load(State + 4 * col + 2)
@@ -42,7 +42,9 @@ def _window(X, State, W, Table, Y, Copy, D: tl.constexpr):
         acc = tl.fma(c.to(tl.float32), f2, acc)
         acc = tl.fma(d.to(tl.float32), f3, acc)
         tl.store(Y + col + 8192 * i, _silu(Table, acc))
-        a, b, c = b, c, d
+        # All leaves read the last three tokens of the same stem.
+        if STEM == 0 or i < STEM:
+            a, b, c = b, c, d
 
 
 @triton.jit
@@ -98,7 +100,7 @@ def _advance(
 
 
 @triton.jit
-def _commit(State, Records, N: tl.constexpr, R: tl.constexpr):
+def _commit(State, Records, N: tl.constexpr, R: tl.constexpr, LAST: tl.constexpr = -1):
     pid = tl.program_id(0)
     head = pid // (128 // R)
     row = (pid * R) % 128 + tl.arange(0, R)
@@ -106,7 +108,8 @@ def _commit(State, Records, N: tl.constexpr, R: tl.constexpr):
     off = (head * 128 + row[:, None]) * 128 + col[None, :]
     state = tl.load(State + off)
     for i in tl.static_range(N):
-        record = Records + (i * 32 + head) * 260
+        row_id = LAST if LAST >= 0 and i == N - 1 else i
+        record = Records + (row_id * 32 + head) * 260
         key = tl.load(record + row)
         delta = tl.load(record + 128 + col)
         decay = tl.load(record + 256)
@@ -114,11 +117,19 @@ def _commit(State, Records, N: tl.constexpr, R: tl.constexpr):
     tl.store(State + off, state)
 
 
-def commit(state, records, take):
+def commit(state, records, take, *, _last=None):
     """Apply exactly the accepted prefix, without reconstructing discarded states."""
     if not (
         type(take) is int
         and 1 <= take <= len(records)
+        and (
+            _last is None
+            or (
+                type(_last) is int
+                and 2 <= take <= 7
+                and take - 1 <= _last < len(records) <= 8
+            )
+        )
         and (len(records) <= 8 or len(records) == 16)
         and records.shape == (len(records), 32, 260)
         and state.shape == (1, 32, 128, 128)
@@ -128,7 +139,15 @@ def commit(state, records, take):
         and all(x.is_contiguous() and not x.is_neg() for x in (state, records))
     ):
         raise ValueError("Invalid deferred state or prefix")
-    _commit[(512,)](state, records, take, 8, num_warps=4, enable_fp_fusion=False)
+    _commit[(512,)](
+        state,
+        records,
+        take,
+        8,
+        -1 if _last is None else _last,
+        num_warps=4,
+        enable_fp_fusion=False,
+    )
 
 
 def advance(
@@ -143,6 +162,7 @@ def advance(
     defer=False,
     _buffer=None,
     _carry=False,
+    _stem=0,
 ):
     """Private graph path. Coefficients and activation tables are pre-qualified."""
     n = qkv.size(0)
@@ -163,6 +183,19 @@ def advance(
         raise ValueError("Expected contiguous, private Qwen4 linear attention state")
     if type(_carry) is not bool or (_carry and (n != 16 or _buffer is not None)):
         raise ValueError("Linked state requires exactly 16 unbuffered steps")
+    if type(_stem) is not int or (
+        _stem != 0
+        and not (
+            1 <= _stem <= n - 2
+            and n <= 8
+            and defer is True
+            and _buffer is None
+            and not _carry
+        )
+    ):
+        raise ValueError(
+            "Expected a common prefix and at least two single-token branches"
+        )
     filtered = torch.empty_like(qkv)
     if _carry:
         fns, calls = verify._prepare_carry(filtered, coefficients, tables[1])
@@ -186,6 +219,7 @@ def advance(
         filtered,
         prior,
         n,
+        _stem,
         num_warps=4,
         enable_fp_fusion=False,
     )
@@ -196,8 +230,18 @@ def advance(
         calls["carry16"] += 1
         return outputs, prior, saved, following
     if not defer or not verify.advance(
-        filtered, ab, state, outputs, saved, coefficients, tables[1], buffer=_buffer
+        filtered,
+        ab,
+        state,
+        outputs,
+        saved,
+        coefficients,
+        tables[1],
+        buffer=_buffer,
+        stem=_stem,
     ):
+        if _stem:
+            raise RuntimeError("Unavailable exact branch verification")
         if _buffer is not None:
             raise RuntimeError("Unavailable exact deferred window")
         _advance[(256,)](

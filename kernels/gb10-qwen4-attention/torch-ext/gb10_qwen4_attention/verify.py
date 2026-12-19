@@ -32,10 +32,10 @@ def rust_window(enabled=True):
         _plan.reset(token)
 
 
-def _launch(fns, x, ab, state, out, records, table, keys, sigmoid):
+def _launch(fns, x, ab, state, out, records, table, keys, sigmoid, *, stem=0):
     n = len(x)
     width = 16 if n == 16 else 8
-    name = f"verify{width}"
+    name = "verify_leaves" if stem else f"verify{width}"
     membership._launch(
         fns[name],
         512 // width,
@@ -48,7 +48,7 @@ def _launch(fns, x, ab, state, out, records, table, keys, sigmoid):
         table,
         keys,
         sigmoid,
-        control=n,
+        control=n | (stem << 32),
     )
     return name
 
@@ -101,7 +101,7 @@ def _carry(fns, x, ab, state, out, records, table, keys, sigmoid):
     return following
 
 
-def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
+def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None, stem=0):
     # Called only inside window.advance, after all private shapes have been
     # checked and after the fresh filtered, output and record allocations.
     calls = _plan.get()
@@ -113,7 +113,11 @@ def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
     fns = _binding(x, coefficients, sigmoid)
     if fns is None:
         return False
-    if buffer is not None:
+    if stem:
+        if buffer is not None or not qualified("leaf_window", device):
+            return False
+        name = _launch(fns, x, ab, state, out, records, table, keys, sigmoid, stem=stem)
+    elif buffer is not None:
         if not qualified("flex_window" if flex else "defer_window", device):
             return False
         name = _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer)
@@ -121,6 +125,45 @@ def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
         name = _launch(fns, x, ab, state, out, records, table, keys, sigmoid)
     calls[name] += 1
     return True
+
+
+def check_leaves(device, generator):
+    """Every child must match a separate continuation of the exact parent."""
+    from . import tables
+
+    def bf(*shape):
+        return torch.randn(
+            shape, dtype=torch.bfloat16, device=device, generator=generator
+        )
+
+    fns = membership._loaded(device)
+    coeff = decay._make(bf(32), bf(32))
+    if fns is None or coeff is None:
+        return False
+    sigmoid = tables.lookup(device)[1]
+    x, ab = bf(8, 1, 8192), bf(8, 2, 32)
+    state = torch.randn((1, 32, 128, 128), device=device, generator=generator)
+    previous = state.clone()
+    out = x.new_empty(8, 32, 128)
+    records = state.new_empty(8, 32, 260)
+    for stem in (2, 6):
+        _launch(fns, x, ab, state, out, records, *coeff, sigmoid, stem=stem)
+        for i in range(stem, len(x)):
+            a = torch.cat((x[:stem], x[i : i + 1]))
+            b = torch.cat((ab[:stem], ab[i : i + 1]))
+            expected = torch.empty_like(out[: stem + 1])
+            ref = torch.empty_like(records[: stem + 1])
+            _launch(fns, a, b, state, expected, ref, *coeff, sigmoid)
+            for actual, want, dtype in (
+                (out, expected, torch.int16),
+                (records[..., :257], ref[..., :257], torch.int32),
+            ):
+                if not torch.equal(
+                    torch.cat((actual[:stem], actual[i : i + 1])).view(dtype),
+                    want.view(dtype),
+                ):
+                    return False
+    return torch.equal(state.view(torch.int32), previous.view(torch.int32))
 
 
 def check(device, generator, *, carry=False):
