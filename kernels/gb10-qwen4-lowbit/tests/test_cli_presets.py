@@ -710,3 +710,117 @@ def test_compact_qsa(monkeypatch):
             parse(monkeypatch, *flags, "--capacity", "8192", "--compact-qsa")
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--capacity", "32768", "--compact-qsa")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        (),
+        ("--max-new-tokens", "428", "--jsonl", "--thinking"),
+        ("--reserve-gib", "27", "--prompt-ids"),
+    ],
+)
+def test_spark_bf16(monkeypatch, extra):
+    actual = parse(monkeypatch, "--spark", "bf16", *extra)
+    explicit = parse(
+        monkeypatch,
+        "--profile",
+        "lossless-plus",
+        "--engine",
+        "stream",
+        "--reserve-gib",
+        "20",
+        "--rust-pack",
+        "--mapped-grams",
+        "--rust-attn-proj",
+        "--rust-ple",
+        "--rust-delta",
+        "--rust-mtp7",
+        "--rust-shortlist",
+        "--window-limit",
+        "16",
+        "--periodic-fields",
+        "--linked-bf16",
+        "--linked-state",
+        "--linked-vocab128",
+        "--linked-qsa",
+        "--expert-tile",
+        "32",
+        "--attn-tile",
+        "32",
+        "--rust-mixer",
+        "--capacity",
+        "32768",
+        *extra,
+    )
+    assert actual == explicit
+    assert not actual["screen_head"] and actual["reserve_gib"] >= 20
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [(), ("--cached", "private.safetensors"), ("--save-cache", "fresh.safetensors")],
+)
+def test_spark_w3(monkeypatch, extra):
+    actual = parse(monkeypatch, "--spark", "w3", *extra)
+    model = [] if "--cached" in extra else ["--profile", "ring-mid"]
+    explicit = parse(
+        monkeypatch,
+        *model,
+        *extra,
+        "--engine",
+        "stream",
+        "--reserve-gib",
+        "20",
+        "--window-limit",
+        "16",
+        "--prompt-mixer",
+        "--retain-prefill",
+        "--fused-gate-prefill",
+        "--rust-int8-mtp7",
+        "--rust-shortlist",
+        "--periodic-fields",
+        "--linked-layout",
+        "quad",
+        "--linked-state",
+        "--linked-qsa",
+        "--linked-vocab128",
+        "--linked-experts",
+        "column",
+        "--rust-gate-kv",
+        "--rust-scan",
+        "--fused-delta-prepare",
+        "--fused-residual",
+        "--pipelined-qsa",
+        "--sparse-values",
+        "--expert-tile",
+        "32",
+        "--attn-tile",
+        "32",
+        "--rust-mixer",
+        "--capacity",
+        "32768",
+    )
+    assert actual == explicit
+    assert not actual["screen_head"] and actual["reserve_gib"] == 20
+
+
+@pytest.mark.parametrize(
+    "mode,extra",
+    [
+        ("bf16", ("--cached", "no.safetensors")),
+        ("bf16", ("--save-cache", "no.safetensors")),
+        ("bf16", ("--profile", "channel4")),
+        ("w3", ("--profile", "lossless-plus")),
+        ("w3", ("--cached", "old.safetensors", "--save-cache", "new.safetensors")),
+        ("w3", ("--batch-size", "4")),
+        ("bf16", ("--capacity", "2048")),
+        ("w3", ("--screen-head",)),
+        ("bf16", ("--rust-screen",)),
+        ("w3", ("--engine", "classic")),
+        ("bf16", ("--window-limit", "12")),
+    ],
+)
+def test_spark_conflicts(monkeypatch, mode, extra):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark", mode, *extra)
