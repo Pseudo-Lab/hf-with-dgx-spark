@@ -70,6 +70,7 @@ EXPECTED = {
         "batch_delta16_l16": 9,
         "defer4": 10,
         "defer8": 10,
+        "defer_flex": 10,
         "verify8": 9,
         "verify16": 9,
         "fused_delta_prepare": 13,
@@ -447,6 +448,7 @@ def signatures(text):
                 ("delta_scan", 9),
                 ("defer4", 9),
                 ("defer8", 9),
+                ("defer_flex", 9),
                 ("verify8", 8),
                 ("verify16", 8),
                 ("save_bf12", 4),
@@ -746,7 +748,7 @@ def prefetch_ptx(text):
 
 
 def verify_ptx(text):
-    for name in ("verify8", "verify16", "defer4", "defer8"):
+    for name in ("verify8", "verify16", "defer4", "defer8", "defer_flex"):
         deferred = name.startswith("defer")
         entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
         check(entry is not None, f"Missing {name}")
@@ -1332,7 +1334,13 @@ def recompile(root, relative):
                 )
                 screen_sass(text, d)
         elif root.name == ATTENTION:
-            for name in ("batch_delta16_e8", "batch_delta4_e8", "defer4", "defer8"):
+            for name in (
+                "batch_delta16_e8",
+                "batch_delta4_e8",
+                "defer4",
+                "defer8",
+                "defer_flex",
+            ):
                 text = subprocess.check_output(
                     ["cuobjdump", "--dump-sass", "-fun", name, "target/check.cubin"],
                     cwd=dest,

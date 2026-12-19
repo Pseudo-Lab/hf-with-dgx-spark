@@ -153,8 +153,11 @@ def advance(
         raise ValueError("Expected contiguous, private Qwen4 linear attention state")
     filtered = torch.empty_like(qkv)
     outputs = qkv.new_empty((n, 32, 128))
-    if _buffer is not None and (not defer or n not in (4, 8)):
-        raise ValueError("Pending factors require 4 or 8 deferred positions")
+    if _buffer is not None and (
+        not defer
+        or (n not in (4, 8) and not (type(_buffer) is verify._Flexible and n >= 2))
+    ):
+        raise ValueError("Invalid deferred window size")
     saved = (
         None
         if _buffer is not None

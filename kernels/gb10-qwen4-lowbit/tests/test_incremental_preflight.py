@@ -109,3 +109,77 @@ def test_qualification_counts_and_hashes():
     assert check.prefix_hashes(seq, 16) == check.prefix_hashes(seq, 64)[:16]
     with pytest.raises(ValueError):
         check.prefix_hashes(seq[1:], 32)
+
+
+@pytest.mark.parametrize("where", ["ready", "begun", "committed", "complete"])
+def test_interrupted_deferred_request(kernel, where):
+    stream = importlib.import_module(kernel.__name__ + ".stream")
+
+    class Buffer:
+        width = used = 0
+        final = clears = 0
+
+        def finish(self):
+            self.final += 1
+            self.used = 0
+
+        def reset(self):
+            self.clears += 1
+            self.width = self.used = 0
+
+    buf = Buffer()
+
+    def sample(*_args):
+        if where == "begun":
+            buf.width = 7
+        if where in ("committed", "complete"):
+            buf.used = 3
+        if where != "complete":
+            raise RuntimeError("cancelled")
+        return [2, 3, 4], []
+
+    worker = SimpleNamespace(_flex=buf, _sample=sample)
+    args = worker, None, 3, True, None, False, None
+    if where == "complete":
+        assert stream.Stream._generate(*args) == ([2, 3, 4], [])
+    else:
+        with pytest.raises(RuntimeError, match="cancelled"):
+            stream.Stream._generate(*args)
+    assert not worker._only_ids
+    assert buf.width == buf.used == 0
+    assert buf.clears == int(where in ("begun", "committed"))
+    assert buf.final == int(where == "complete")
+
+
+@pytest.mark.parametrize("width", [2, 7, 16, 32, 64, 128])
+def test_block_cutover(kernel, width):
+    target = importlib.import_module(kernel.__name__ + ".target")
+    sequence = []
+    worker = SimpleNamespace(length=42, _score=lambda x: x)
+    graph = SimpleNamespace(replay=lambda: sequence.append("verify"))
+    buffer = SimpleNamespace(
+        begin=lambda n: sequence.append(("begin", n)),
+        accept=lambda n: sequence.append(("accept", n)),
+        finish=lambda: sequence.append("materialize"),
+    )
+    block = SimpleNamespace(
+        buffer=buffer,
+        buffered=width <= 16,
+        width=width,
+        tokens=torch.zeros(width, 1, dtype=torch.long),
+        runner=worker,
+        graph=graph,
+        logits=torch.ones(1),
+        back={},
+    )
+    r = target.Block.verify(block, torch.tensor([[2]]), torch.full((width - 1, 1), 5))
+    assert r is block.logits and block.tokens.flatten().tolist() == [2] + [5] * (
+        width - 1
+    )
+    target.Block.commit(block, worker, width)
+    assert worker.length == 42 + width
+    assert sequence == (
+        [("begin", width), "verify", ("accept", width)]
+        if width <= 16
+        else ["materialize", "verify"]
+    )

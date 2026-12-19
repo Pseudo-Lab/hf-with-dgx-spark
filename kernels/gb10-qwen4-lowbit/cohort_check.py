@@ -80,11 +80,14 @@ def steps(commits, proof, width, *, deep=False):
     return [len(commits), active, start]
 
 
-def capture(graph, profile, width, mode):
+def capture(graph, profile, width, mode, *, pending=False):
     ev.check(mode in ("greedy", "mtp", "deep"), "Invalid cohort mode")
     active = mode != "greedy"
     wide = mode == "deep"
-    expect = {"verify8": 90 * width} if wide or (active and width == 4) else {}
+    if pending:
+        ev.check(wide and width in DEEP, "Expected deferred 32-row verification")
+    window = f"defer{DEEP[width] + 1}" if pending else "verify8"
+    expect = {window: 90 * width} if wide or (active and width == 4) else {}
     ev.check(
         graph["windows"] == expect,
         "Unexpected deferred recurrence",
@@ -255,7 +258,19 @@ def vector_calls(calls, mode):
     )
 
 
-def experiment(deep, early, tiles=False):
+BUFFERED = ev.OUT.parent / "mtp-buffered"
+BUFFERS = {4: 16, 8: 12}
+WINDOWS = ("normal", "pending")
+
+
+def methods(tiles, buffered):
+    return WINDOWS if buffered else TILES if tiles else INTERVAL
+
+
+def experiment(deep, early, tiles=False, buffered=False):
+    if buffered:
+        ev.check(not (deep or tiles or early), "Use the buffered experiment alone")
+        return (("normal", "a"), ("pending", "a"), ("pending", "b"), ("normal", "b"))
     if tiles:
         ev.check(not deep and not early, "Use one cohort experiment")
         return (("normal", "a"), ("tiles32", "a"), ("tiles32", "b"), ("normal", "b"))
@@ -270,7 +285,18 @@ def experiment(deep, early, tiles=False):
     return sequence(deep)
 
 
-def setup(profile, width, deep, early, tiles=False):
+def setup(profile, width, deep, early, tiles=False, buffered=False):
+    if buffered:
+        ev.check(
+            not (early or deep or tiles) and profile in PROFILES and width in DEEP,
+            "Unexpected buffer configuration",
+        )
+        return config(profile, width, deep=True) | {
+            "shared_qo": True,
+            "shared_routes": True,
+            "bf16_tiles": profile == base.DENSE,
+            "limit": BUFFERS[width],
+        }
     if tiles:
         ev.check(
             not early and not deep and profile == base.DENSE and width in DEEP,
@@ -349,13 +375,16 @@ def pauses(clients):
     }
 
 
-def early_compare(cell, passes, anchor, release, profile, *, tiles=False):
-    methods = TILES if tiles else INTERVAL
+def early_compare(
+    cell, passes, anchor, release, profile, *, tiles=False, buffered=False
+):
+    policies = methods(tiles, buffered)
+    joint = tiles or buffered
     names = base.names(cell)
     ev.check(
-        (cell[0] in DEEP if tiles else cell[0] == 8)
+        (cell[0] in DEEP if joint else cell[0] == 8)
         and [(p["mode"], p["round"]) for p in passes]
-        == list(experiment(False, not tiles, tiles)),
+        == list(experiment(False, not joint, tiles, buffered)),
         "Invalid interleaving order",
     )
     expected = {
@@ -367,12 +396,22 @@ def early_compare(cell, passes, anchor, release, profile, *, tiles=False):
     }
     graphs = {}
     histories = {}
-    observations = {tag: {} for tag in methods}
+    observations = {tag: {} for tag in policies}
     for run in passes:
         mode, arm, g = run["mode"], run["round"], run["graph"]
-        capture(g, profile, cell[0], "deep")
-        if tiles:
-            vector_calls(g["calls"], mode)
+        pending = buffered and mode == "pending"
+        capture(g, profile, cell[0], "deep", pending=pending)
+        if joint:
+            if buffered:
+                ev.check(
+                    type(g["limit"]) is int
+                    and g["limit"] == (BUFFERS[cell[0]] if pending else 0),
+                    "Unexpected state checkpoint interval",
+                )
+                if profile == base.DENSE:
+                    vector_calls(g["calls"], "tiles32")
+            else:
+                vector_calls(g["calls"], mode)
             ev.check("prefix_windows" not in g, "Unexpected interleaving")
         elif INTERVAL[mode]:
             capture(g | {"windows": g["prefix_windows"]}, profile, 4, "mtp")
@@ -388,7 +427,7 @@ def early_compare(cell, passes, anchor, release, profile, *, tiles=False):
         for r in run["runs"]:
             key = r["name"]
             gold = anchor["proof"][key]
-            if tiles:
+            if joint:
                 ev.check(r["prefix_steps"] == 0, "Unexpected early steps")
                 seq = r["commits"]
                 steps(seq, gold, cell[0], deep=True)
@@ -409,7 +448,7 @@ def early_compare(cell, passes, anchor, release, profile, *, tiles=False):
             ev.check(points["text"] == expected[key], "Changed text")
             observations[mode][arm, key] = (
                 points
-                | ({} if tiles else pauses(r["clients"]))
+                | ({} if joint else pauses(r["clients"]))
                 | {"steps": len(r["commits"])}
             )
     report = {}
@@ -426,7 +465,7 @@ def early_compare(cell, passes, anchor, release, profile, *, tiles=False):
             "rest_finish_ms",
             "steps",
         )
-        if tiles:
+        if joint:
             metrics = (*base.KEYS, "steps")
         medians = {k: median(cases[j][k] for j in measured) for k in metrics}
         # Keep paired differences for each burst. A zero text gap is
@@ -450,7 +489,17 @@ def early_compare(cell, passes, anchor, release, profile, *, tiles=False):
 
 
 def audit(
-    d, a, profile, cell, release, anchor, *, deep=False, early=False, tiles=False
+    d,
+    a,
+    profile,
+    cell,
+    release,
+    anchor,
+    *,
+    deep=False,
+    early=False,
+    tiles=False,
+    buffered=False,
 ):
     width = cell[0]
     ref = ev.read(a.records / "reference.json")
@@ -459,7 +508,7 @@ def audit(
         d["profile"] == profile
         and d["width"] == width
         and d["anchor"] == anchor["verified"]
-        and d["config"] == setup(profile, width, deep, early, tiles)
+        and d["config"] == setup(profile, width, deep, early, tiles, buffered)
         and d["revision"] == anchor["revision"]
         and d["limit"] == base.LIMIT
         and d["traces"] == anchor["traces"]
@@ -471,9 +520,9 @@ def audit(
     paths = base.names(cell)
     gold = {name: anchor["proof"][name] for name in paths}
     ev.check(d["proof"] == gold, "Different IDs, logits or live cache")
-    if early or tiles:
+    if early or tiles or buffered:
         results = early_compare(
-            cell, d["passes"], anchor, release, profile, tiles=tiles
+            cell, d["passes"], anchor, release, profile, tiles=tiles, buffered=buffered
         )
     else:
         results = (by_depth if deep else compare)(
@@ -494,6 +543,11 @@ def options(p, *, depth=False):
     base.options(p)
     if depth:
         phase = p.add_mutually_exclusive_group()
+        phase.add_argument(
+            "--buffered",
+            action="store_true",
+            help="Compare eager state writes against accepted FP32 factors",
+        )
         phase.add_argument(
             "--bf16-tiles",
             action="store_true",
@@ -522,7 +576,15 @@ def main():
     a = p.parse_args()
     if a.folder is None:
         a.folder = (
-            TILED if a.bf16_tiles else EARLY if a.early else LARGE if a.deep else OUT
+            BUFFERED
+            if a.buffered
+            else TILED
+            if a.bf16_tiles
+            else EARLY
+            if a.early
+            else LARGE
+            if a.deep
+            else OUT
         )
     for profile in [base.DENSE] if a.bf16_tiles else a.profiles:
         release, anchor = anchors(a, profile)
@@ -542,10 +604,11 @@ def main():
                 deep=a.deep,
                 early=a.early,
                 tiles=a.bf16_tiles,
+                buffered=a.buffered,
             )
-            if a.early or a.bf16_tiles:
-                methods = TILES if a.bf16_tiles else INTERVAL
-                print(profile, w, {name: result[name]["median"] for name in methods})
+            if a.early or a.bf16_tiles or a.buffered:
+                policies = methods(a.bf16_tiles, a.buffered)
+                print(profile, w, {name: result[name]["median"] for name in policies})
             else:
                 print(profile, w, result["ratios"], result["steps"])
         out = a.folder / f"{profile}-summary.json"

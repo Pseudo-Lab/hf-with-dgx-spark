@@ -221,3 +221,110 @@ def test_deferred_guards(gb10, kernel):
         kernel.window.advance(
             x, ab, w, h, state, coeff, tables, defer=True, _buffer=buf
         )
+
+
+@pytest.mark.parametrize("limit", [8, 12, 16])
+@torch.inference_mode()
+def test_mixed_deferred(gb10, kernel, same, limit):
+    x, ab, w, h, state, coeff, tables = _case(kernel, 16)
+    buf = kernel.verify._Flexible((state,), limit)
+    graphs = {}
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    widths = (2, 3, 4, 5, 6, 7, 8, 16)
+    with torch.cuda.stream(stream), kernel.rust_window() as calls:
+        for n in widths:
+            graph = torch.cuda.CUDAGraph()
+
+            def launch(n=n):
+                return kernel.window.advance(
+                    x[:n], ab[:n], w, h, state, coeff, tables, defer=True, _buffer=buf
+                )
+
+            launch()
+            with torch.cuda.graph(graph, stream=stream):
+                out, history, records = launch()
+            assert records is None
+            graphs[n] = (graph, out, history)
+        assert calls == {"defer_flex": 2 * len(widths)}
+    torch.cuda.current_stream().wait_stream(stream)
+
+    state[:, 2].fill_(-0.0)
+    state[:, 4].mul_(2.0**-118)
+    ref = state.clone()
+    hist = h.clone()
+    pair = buf.buffers[state.data_ptr()][1]
+    rolled = 0
+    for i, (n, k) in enumerate(
+        [
+            (8, 3),
+            (2, 2),
+            (7, 6),
+            (16, 15),
+            (3, 1),
+            (6, 4),
+            (5, 2),
+            (4, 3),
+            (2, 1),
+            (8, 8),
+            (16, 16),
+            (2, 1),
+            (5, 5),
+        ]
+    ):
+        x.normal_()
+        ab.normal_()
+        if i % 3 == 0:
+            x[:, :, :128] = -0.0
+        if i == 8:
+            x.mul_(2**-115)
+        y, saved, records = kernel.window.advance(
+            x[:n], ab[:n], w, hist, ref, coeff, tables, defer=True
+        )
+        graph, out, history = graphs[n]
+        out.fill_(float("nan"))
+        history.fill_(float("nan"))
+        buf.begin(n)
+        rolled += buf.roll
+        graph.replay()
+        same(out, y)
+        same(history, saved)
+        same(h, hist)
+        buf.accept(k)
+        if k < n:
+            h.copy_(history[k - 1].view_as(h))
+            hist.copy_(saved[k - 1].view_as(hist))
+        kernel.window.commit(ref, records, k)
+        assert 1 <= buf.used <= 16
+        # Neither rejected candidates nor data from the opposite bank
+        # are valid after commit. Poison them before the next replay.
+        pair[buf.bank, buf.used :].fill_(float("nan"))
+        pair[buf.bank ^ 1].fill_(float("nan"))
+        live = state.clone()
+        kernel.window.commit(live, pair[buf.bank], buf.used)
+        same(live, ref)
+    assert rolled >= 4
+    buf.finish()
+    same(state, ref)
+    assert buf.used == buf.width == buf.bank == buf.command.item() == 0
+
+
+@torch.inference_mode()
+def test_mixed_guard(gb10, kernel):
+    state = _case(kernel, 8)[4]
+    buf = kernel.verify._Flexible((state,), 12)
+    for n in (1, 9, 15, 17, True, 2.0):
+        with pytest.raises(ValueError):
+            buf.begin(n)
+    with pytest.raises(ValueError):
+        buf.accept(1)
+    buf.begin(3)
+    with pytest.raises(RuntimeError):
+        buf.begin(2)
+    with pytest.raises(RuntimeError):
+        buf.finish()
+    for take in (4, 0, -1, True):
+        with pytest.raises(ValueError):
+            buf.accept(take)
+    buf.reset()
+    assert buf.width == buf.used == buf.command.item() == 0

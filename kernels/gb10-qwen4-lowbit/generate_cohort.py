@@ -45,6 +45,8 @@ def inputs(args, source):
     depth, room = options(prompts, args.capacity, args.max_new_tokens, args.depth)
     if args.staged_prefill and args.w3_cache is None:
         raise ValueError("--staged-prefill requires --w3-cache")
+    if args.window_limit and depth not in (3, 7):
+        raise ValueError("--window-limit requires MTP3 or MTP7")
     if args.bf16_tiles and (
         args.w3_cache is not None or len(prompts) * (depth + 1) != 32
     ):
@@ -121,6 +123,7 @@ def generate(args, prompts, depth, room):
             shared_routes=args.projections == "routes",
             fixed=args.fixed,
             bf16_tiles=args.bf16_tiles,
+            window_limit=args.window_limit,
         )
         torch.cuda.synchronize()
         start = perf_counter()
@@ -130,6 +133,7 @@ def generate(args, prompts, depth, room):
         summary = {
             "target": "w3" if w3 else "bf16",
             "depth": depth,
+            "window_limit": args.window_limit,
             "requests": len(ids),
             "projections": args.projections,
             "fixed": args.fixed,
@@ -188,6 +192,13 @@ def main():
         "--staged-prefill",
         action="store_true",
         help="Use shared W3 prompt tiles with 50 MiB of additional column factors",
+    )
+    p.add_argument(
+        "--window-limit",
+        type=int,
+        choices=(0, 8, 12, 16),
+        default=0,
+        help="Retain this many accepted FP32 updates before a block crosses the boundary",
     )
     p.add_argument(
         "--bf16-tiles",

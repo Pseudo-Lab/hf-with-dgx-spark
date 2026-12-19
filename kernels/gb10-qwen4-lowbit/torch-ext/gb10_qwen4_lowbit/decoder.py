@@ -370,6 +370,7 @@ def decoder(
     rust_short_mixer=False,
     rust_byte_attn=False,
     rust_dual_attn=False,
+    window_limit=0,
 ):
     """Prepare a single-stream greedy decoder. Dispatch is local to this model.
 
@@ -387,6 +388,9 @@ def decoder(
     rust_int8 packs private 16-byte reads for QKV + Z and both attention outputs.
     rust_dual_attn pairs neighboring INT8 output channels at selected widths.
     rust_delta packs 30 pairs of DeltaNet projections for 16-byte loads.
+    window_limit=8, 12 or 16 uses buffered exact Rust verification for
+    proposals of 2..8 or 16 positions inside attention.rust_window().
+    Larger linked blocks commit the pending state before verification.
     rust_ple evaluates a causal lexical window with a CUDA Rust hash and
     dilated residual. The prompt and independent batch path stay unchanged.
     rust_gate_kv packs a private copy of shared gate, up, router, attention
@@ -417,6 +421,19 @@ def decoder(
         )
     if capacity > 2048 and capacity not in getattr(attention.bounded, "CAPACITIES", ()):
         raise ValueError("Use a matching build of GB10 Qwen4 attention")
+    if (
+        type(window_limit) is not int
+        or window_limit not in (0, 8, 12, 16)
+        or (
+            window_limit
+            and (
+                not accelerated
+                or draft is None
+                or not hasattr(attention.window.verify, "_Flexible")
+            )
+        )
+    ):
+        raise ValueError("Use a buffered draft decoder with matching GB10 attention")
     if type(rust_striped_k) is not bool or (
         rust_striped_k
         and (capacity <= 2048 or not hasattr(attention.bounded.Prefix, "read_keys"))
@@ -514,6 +531,7 @@ def decoder(
                 rust_byte_attn,
                 rust_dual_attn,
                 native_head,
+                window_limit=window_limit,
             )
         elif draft is not None:
             raise ValueError("Draft decoding requires accelerated=True")

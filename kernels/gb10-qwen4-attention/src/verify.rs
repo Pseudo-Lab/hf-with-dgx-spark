@@ -179,7 +179,14 @@ unsafe fn update<const WARPS: u32, const CAP: u32>(
     let old = word & 31;
     let bank = (word >> 5) & 1;
     let flush = (word & 64) != 0;
-    if CAP != 0 && (word >= 128 || n != CAP || old > 16 || (!flush && old + n > 16)) {
+    // The 16-row variant handles variable short drafts as well as long
+    // suffixes. The fixed-cohort kernels retain constant-trip loops.
+    let invalid = if CAP == 16 {
+        !(2..=8).contains(&n) && n != 16
+    } else {
+        n != CAP
+    };
+    if CAP != 0 && (word >= 128 || invalid || old > 16 || (!flush && old + n > 16)) {
         return;
     }
     let base = if flush {
@@ -298,7 +305,7 @@ macro_rules! deferred {
     ($name:ident,$warps:literal,$capacity:literal) => {
         // SAFETY: same checked layout as verify8, with a writable
         // FP32 state, two private [16,32,260] FP32 banks and a read-only
-        // device word. CAP is the exact number of candidate rows.
+        // device word. CAP alone bounds the dynamic defer_flex entry.
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x:*const u16,ab:*const u16,state:*mut f32,output:*mut u16,past:*mut f32,
@@ -313,6 +320,7 @@ macro_rules! deferred {
 }
 deferred!(defer4, 4, 4);
 deferred!(defer8, 4, 8);
+deferred!(defer_flex, 4, 16);
 
 // One CTA owns one whole head. In the private vector layout, the
 // four running partial sums for a lane are adjacent. For i in 0..8,

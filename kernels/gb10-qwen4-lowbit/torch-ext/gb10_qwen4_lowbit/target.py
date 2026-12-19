@@ -103,7 +103,17 @@ def _indexed(runner, op, i, y, positions, undo, *, projected=None, unprojected=F
 
 
 def _recurrent(
-    runner, op, i, y, undo, pending, *, initial=None, projected=None, unprojected=False
+    runner,
+    op,
+    i,
+    y,
+    undo,
+    pending,
+    *,
+    initial=None,
+    projected=None,
+    unprojected=False,
+    buffer=None,
 ):
     cache = runner.private
     history = cache.get_conv_state(i)
@@ -139,8 +149,9 @@ def _recurrent(
         if runner.delta is not None
         else small.coefficients(op, y)
     )
-    defer = y.size(0) >= 3
-    buffer = getattr(runner, "_window_buffer", None)
+    if buffer is None:
+        buffer = getattr(runner, "_window_buffer", None)
+    defer = y.size(0) >= 3 or buffer is not None
     result = runner.attention.window.advance(
         qkv,
         ab,
@@ -369,7 +380,15 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
         if i in runner.prefixes:
             z = _indexed(runner, layer.self_attn, i, y, positions, undo)
         else:
-            z = _recurrent(runner, layer.linear_attn, i, y, undo, pending)
+            z = _recurrent(
+                runner,
+                layer.linear_attn,
+                i,
+                y,
+                undo,
+                pending,
+                buffer=getattr(runner, "_flex", None) if n > 1 else None,
+            )
         x = small.join(x, z, f)
         y, f = _residual(
             att, layer.mlp_hyper_connection, x, runner.tables, mixer_binding=mix
@@ -463,7 +482,13 @@ class Block:
         self.width = width
         self.tokens = torch.ones((width, 1), device=runner.device, dtype=torch.long)
         self.graph = torch.cuda.CUDAGraph()
-        self.back = {i: torch.cuda.CUDAGraph() for i in range(1, width + (width >= 3))}
+        self.buffer = getattr(runner, "_flex", None)
+        # Accepting all candidates needs no rollback kernel if all FP32
+        # updates already reside in the buffer. Linked graphs keep their
+        # independent 16-row snapshots and always start materialized.
+        self.buffered = self.buffer is not None and width <= 16
+        commit_all = width >= 3 and not self.buffered
+        self.back = {i: torch.cuda.CUDAGraph() for i in range(1, width + commit_all)}
         stream = torch.cuda.Stream(device=runner.device)
         stream.wait_stream(runner.stream)
         with torch.cuda.stream(stream):
@@ -499,12 +524,18 @@ class Block:
             _CAPTURING.reset(mark)
 
     def verify(self, current, proposal):
+        if self.buffered:
+            self.buffer.begin(self.width)
+        elif self.buffer is not None:
+            self.buffer.finish()
         self.tokens[:1].copy_(current)
         self.tokens[1:].copy_(proposal)
         self.graph.replay()
         return self.runner._score(self.logits)
 
     def commit(self, runner, n):
+        if self.buffered:
+            self.buffer.accept(n)
         if n in self.back:
             self.back[n].replay()
         runner.length += n

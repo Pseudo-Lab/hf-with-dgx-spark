@@ -198,6 +198,8 @@ class Stream(Decoder):
         rust_byte_attn=False,
         rust_dual_attn=False,
         native_head=False,
+        *,
+        window_limit=0,
     ):
         self._prefill_graphs = {}
         self._expert_rows = None
@@ -260,7 +262,18 @@ class Stream(Decoder):
                 else None
             )
             self.head = Screen(model.lm_head.packed, gain=gain, native=native_head)
+        self._flex = None
         super().__init__(model, attention, capacity, striped=rust_striped_k)
+        self.window_limit = self._captured_limit = window_limit
+        if window_limit:
+            verify = self.attention.window.verify
+            if verify._plan.get() is None:
+                raise ValueError(
+                    "Buffered verification requires attention.rust_window() during graph capture"
+                )
+            states = [self.private.get_recurrent_state(i) for i in self.coeff]
+            self._flex = verify._Flexible(states, window_limit)
+        self._captured_buffer = self._flex
         self.predictor = None
         self._reuse_suffix = False
         self._wide_suffix = False
@@ -480,7 +493,11 @@ class Stream(Decoder):
 
     def _ready(self):
         return (
-            self.rust_short_mixer is self._captured_short_mixer
+            type(self.window_limit) is int
+            and self.window_limit == self._captured_limit
+            and self._flex is self._captured_buffer
+            and (self._flex is None or self._flex.limit == self.window_limit)
+            and self.rust_short_mixer is self._captured_short_mixer
             and self.rust_ple is self._captured_ple
             and self.rust_byte_attn is self._captured_byte_attn
             and self.rust_int8 is self._captured_int8
@@ -518,6 +535,8 @@ class Stream(Decoder):
             self._load(cache, ids.size(1))
             actual = block.verify(tokens[:1], tokens[1:])
             block.commit(self, take)
+            if getattr(self, "_flex", None) is not None:
+                self._flex.finish()
             _check(actual[:take], scores, "logits")
             if self.head is not None and take == width:
                 if width in (16, 32, 64, 128):
@@ -617,14 +636,22 @@ class Stream(Decoder):
         return target._linear(self.model.lm_head, z)
 
     def _step(self, token):
+        if self._flex is not None:
+            self._flex.finish()
         return self._score(super()._step(token))
 
     def _generate(self, ids, count, fixed, streamer, output_logits, replay):
         self._only_ids = not output_logits and replay is None
         try:
-            return self._sample(ids, count, fixed, streamer, output_logits, replay)
+            result = self._sample(ids, count, fixed, streamer, output_logits, replay)
+            if self._flex is not None:
+                self._flex.finish()
+            return result
         finally:
             self._only_ids = False
+            if self._flex is not None and (self._flex.width or self._flex.used):
+                # Interrupted requests must never seed the next prefill.
+                self._flex.reset()
 
     def enable_suffix(
         self,
