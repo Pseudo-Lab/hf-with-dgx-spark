@@ -714,6 +714,9 @@ CHECKS = (
     (LOWBIT, "spark_profile_check.py", "--git"),
     (LOWBIT, "vocab_quality_check.py", "--git"),
     (LOWBIT, "test_vocab_quality_check.py", None),
+    (LOWBIT, "spark_startup_check.py", "--git"),
+    (LOWBIT, "test_spark_startup.py", None),
+    (LOWBIT, "spark_profile_check.py", "--git", "--shared"),
 )
 
 
@@ -908,6 +911,7 @@ FOCUS = {
         "indexed_head_check.py",
         "spark_profile_check.py",
         "vocab_quality_check.py",
+        "spark_startup_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
