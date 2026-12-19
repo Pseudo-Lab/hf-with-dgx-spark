@@ -3230,3 +3230,135 @@ def _ple_panel_case(part, linked):
 for _projection, *_widths in Qwen4PLEPanel.shapes:
     for _linked in (False, True):
         _ple_panel_case(_projection, _linked)
+
+
+class Qwen4NarrowINT8(Benchmark):
+    """Cross the original projection with the 1..8-row CUDA Rust path.
+
+    Both graphs include activation packing. For QKV/Z they also include
+    concatenation into a single result accepted by the HF benchmark API.
+    Weights, dense references and private INT8 tables are prepared once.
+    """
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 4317
+    shapes: ClassVar[tuple[tuple[str, int, int, int], ...]] = tuple(
+        (name + str(n), k, m, n)
+        for name, k, m in (
+            ("joint", 2048, 12288),
+            ("query", 2048, 8192),
+            ("output", 4096, 2048),
+        )
+        for n in range(1, 9)
+    )
+
+    @torch.inference_mode()
+    def prepare(self, part, narrow):
+        import hashlib
+
+        if (
+            type(part) is not str
+            or part not in {r[0] for r in self.shapes}
+            or type(narrow) is not bool
+        ):
+            raise ValueError(
+                "Choose a fixed 1..8-row projection and a Boolean schedule"
+            )
+        _, k, m, n = next(s for s in self.shapes if s[0] == part)
+        self.ops = importlib.import_module(self.kernel.__name__ + ".narrow_int8")
+        signed = self.ops.signed
+        self.narrow = narrow
+        self.query = m == 8192
+        shapes = (
+            (signed.Q, signed.Z)
+            if m == 12288
+            else (signed.Q if self.query else signed.OUT,)
+        )
+        rng = torch.Generator(device=self.device).manual_seed(self.seed + n)
+        self.x = torch.randn(
+            n, 1, k, device=self.device, dtype=torch.bfloat16, generator=rng
+        )
+        self.x[:, 0, 7::16] *= 2.0**-80
+        self.x[:, 0, 13::32].fill_(-0.0)
+        if n >= 3:
+            self.x[1].fill_(-0.0)
+            self.x[-1] = self.x[0].neg()
+        self.binding = self.kernel.front.qualify(self.x.device)
+        digest = hashlib.sha256()
+
+        def add(t):
+            digest.update(t.contiguous().view(torch.uint8).cpu().numpy())
+
+        add(self.x)
+        dense = []
+        self.tables = []
+        for shape in shapes:
+            w = signed.symmetric.Symmetric(shape, self.x.device)
+            w.low.random_(-128, 128, generator=rng)
+            w.scale.uniform_(0.0001, 0.03125, generator=rng)
+            w.scale.view(torch.int16).flatten()[:5] = torch.tensor(
+                [1, 1023, 1024, 1025, 0x7BFF], device=self.device, dtype=torch.int16
+            )
+            add(w.low)
+            add(w.scale)
+            dense.append(_linear(self.x, w.reference().view(-1, k)))
+            signed.symmetric.transform(w, fragments=False)
+            # The unspecialized target uses pairs for query and the two
+            # short output shapes outside signed.PLANS.
+            self.pair_baseline = self.query or not signed.supports(self.x)
+            if self.pair_baseline:
+                self.original = w
+            self.tables.append(signed.Matrix(w, shape, self.x.device))
+        gold = torch.cat(dense, dim=-1)
+        self.params = {
+            "part": part,
+            "positions": n,
+            "input_width": k,
+            "output_width": m,
+            "narrow": narrow,
+            "output_elements": m * n,
+            "input_sha256": digest.hexdigest(),
+        }
+        with self.kernel.front.observe() as calls:
+            self.invoke()
+        if narrow:
+            key = ("z_" if len(shapes) == 2 else "") + f"nq_{k}_{n}"
+            if calls != [key]:
+                raise RuntimeError(f"Expected only {key}, got {calls}")
+        if not torch.isfinite(gold).all() or gold.shape != (n, 1, m):
+            raise RuntimeError("Invalid dense projection")
+        _check_projection(self.out, gold)
+        _check_projection(self.reference(), gold)
+
+    def _project(self, narrow):
+        if narrow:
+            y = self.ops.project(self.binding, self.x, *self.tables)
+        elif self.pair_baseline:
+            y = self.ops.pairs.project(self.binding, self.x, self.original)
+        else:
+            y = self.ops.signed.project(self.binding, self.x, *self.tables)
+        return torch.cat(y, dim=-1) if isinstance(y, tuple) else y
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._project(self.narrow)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._project(not self.narrow)
+
+
+def _narrow_projection_case(part, narrow):
+    def setup(self):
+        self.prepare(part, narrow)
+
+    case = part + ("_narrow" if narrow else "_original")
+    setattr(Qwen4NarrowINT8, "setup_" + case, setup)
+    setattr(Qwen4NarrowINT8, "benchmark_" + case, Qwen4NarrowINT8.invoke)
+    setattr(Qwen4NarrowINT8, "verify_" + case, Qwen4NarrowINT8.reference)
+
+
+for _projection, *_widths in Qwen4NarrowINT8.shapes:
+    for _narrow in (False, True):
+        _narrow_projection_case(_projection, _narrow)
