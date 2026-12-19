@@ -274,3 +274,67 @@ def test_reuse_fallback_and_errors(kernel):
         with kernel.front.reuse_preflight() as calls:
             module.Stream._preflight(State(), Candidate(width), restart=restart)
         assert calls == []
+
+
+def test_joint_preflight(kernel):
+    preflight = importlib.import_module(kernel.__name__ + ".preflight")
+    state = State()
+    state.prefixes = {}
+    widths = [32, 32, 64, 64, 128, 128, 128, 128, 256, 256, 256, 256]
+    blocks = [Candidate(width) for width in widths]
+    with kernel.front.reuse_preflight(shared=True) as records:
+        assert kernel.front._SHARED_PREFLIGHT.get()
+        with kernel.front.reuse_preflight():
+            assert not kernel.front._SHARED_PREFLIGHT.get()
+        assert kernel.front._SHARED_PREFLIGHT.get()
+        preflight.shared(state, blocks, records)
+    assert (
+        not kernel.front._SHARED_PREFLIGHT.get()
+        and kernel.front._REUSE_PREFLIGHT.get() is None
+    )
+    assert state.steps == list(range(1, 257))
+    assert [x["width"] for x in records] == widths
+    assert sum(x["reference_steps"] for x in records) == 256
+    assert sum(x["commits"] for x in records) == 1728
+    assert sum(x["forwards"] for x in records) == 36
+    for block in blocks:
+        assert block.commits == list(range(1, block.width + 1))
+
+
+@pytest.mark.parametrize(
+    "idx,victim", [(0, 1), (1, 32), (2, 33), (3, 64), (4, 127), (5, 255), (6, 256)]
+)
+@pytest.mark.parametrize("fault", ["score", "counter", "cache"])
+def test_reject_bad_sibling(kernel, idx, victim, fault):
+    preflight = importlib.import_module(kernel.__name__ + ".preflight")
+    state = State()
+    state.prefixes = {}
+    blocks = [Candidate(w) for w in (32, 32, 64, 64, 128, 256, 256)]
+    blocks[idx] = Candidate(blocks[idx].width, fault, victim)
+    with (
+        pytest.raises(RuntimeError),
+        kernel.front.reuse_preflight(shared=True) as records,
+    ):
+        preflight.shared(state, blocks, records)
+    assert not records
+    assert state.steps == list(range(1, victim + 1))
+    assert all(
+        b.commits == list(range(1, 1 + min(b.width, victim - (i > idx))))
+        for i, b in enumerate(blocks)
+    )
+    assert not kernel.front._SHARED_PREFLIGHT.get()
+
+
+def test_bad_group(kernel):
+    preflight = importlib.import_module(kernel.__name__ + ".preflight")
+    state = State()
+    state.prefixes = {}
+    b = Candidate(32)
+    for bad in ([], [b, b], [Candidate(16)]):
+        with pytest.raises(ValueError):
+            preflight.shared(state, bad, [])
+    b.runner = State()
+    with pytest.raises(ValueError):
+        preflight.shared(state, [b], [])
+    with pytest.raises(TypeError), kernel.front.reuse_preflight(shared=1):
+        pass
