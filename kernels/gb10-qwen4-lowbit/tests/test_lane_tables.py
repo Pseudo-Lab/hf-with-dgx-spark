@@ -95,10 +95,27 @@ def test_project(gb10, bits, k, same):
                 ]
             )
             same(proxy.view().project(data, ids), y)
+            if not padded:
+                same(op.project(data, ids, stream=True), y)
+                if bits == 2:
+                    # The unused half of a two-bit table may hold arbitrary words.
+                    table = op.table.clone()
+                    table[1::2].fill_(-1)
+                    same(replace(op, table=table).project(data, ids, stream=True), y)
+            else:
+                with pytest.raises(ValueError, match="Streaming"):
+                    op.project(data, ids, stream=True)
+                with pytest.raises(ValueError, match="Streaming"):
+                    nested.Expert(op, stream=True)
+            for bad_flag in (1, None):
+                with pytest.raises(ValueError):
+                    op.project(data, ids, stream=bad_flag)
             ids[0, :4] = torch.tensor([-1, n, 2**32, -(2**63)], device="cuda")
             bad = op.project(data, ids)
             assert not bad[:4].view(torch.int16).any()
             same(bad[4:], y[4:])
+            if not padded:
+                same(op.project(data, ids, stream=True), bad)
         for args in ((data, ids.int()), (data.float(), ids), (data, ids[:, :7])):
             with pytest.raises(ValueError):
                 op.project(*args)
@@ -218,3 +235,59 @@ def test_lane_grouped(gb10, bits, padded, same):
         mod.grouped(data[:, 1:], ids, *projections, act)
     with pytest.raises(ValueError):
         nested.Expert(projections[0], grouped=1)
+
+
+@pytest.mark.parametrize("bits", [2, 3])
+def test_stream_routes(gb10, same, bits):
+    nested = import_module(gb10.__name__ + ".nested")
+    encoder = nested.lane_tables.Encoder(grid(bits, "cuda"))
+    ops = []
+    for m, k in ((1024, 2048), (2048, 512)):
+        x = torch.randn((8, m, k), device="cuda", dtype=torch.bfloat16) * 0.035
+        ops.append(encoder.pack(encoder.encode(x)))
+    prior = [nested.Expert(op, grouped=True) for op in ops]
+    new = [nested.Expert(op, grouped=True, stream=True) for op in ops]
+    act = torch.nn.functional.silu
+
+    def route(pair):
+        return nested.routed(data, ids, gates, *pair, act)
+
+    data = torch.randn((1, 2048), device="cuda", dtype=torch.bfloat16)
+    ids = torch.arange(8, device="cuda").view(1, 8)
+    gates = torch.rand(1, 8, device="cuda").softmax(1).bfloat16()
+    with pytest.raises(ValueError, match="streaming"):
+        route((prior[0], new[1]))
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        route(new)
+    graph = torch.cuda.CUDAGraph()
+    with (
+        gb10.front.observe(graph_only=True) as calls,
+        torch.cuda.graph(graph, stream=stream),
+    ):
+        out = route(new)
+    assert [s for s in calls if s.startswith("lane")] == [
+        f"lane{bits}5_stream_up",
+        f"lane{bits}5_stream_down",
+    ]
+    torch.cuda.current_stream().wait_stream(stream)
+    for i in range(4):
+        if i == 1:
+            ids[0, :5] = torch.tensor([2**32, -1, -(2**63), 8, 7], device="cuda")
+            data[0, ::13] = -0.0
+        if i == 2:
+            ids.fill_(7)
+            data.mul_(2.0**-126)
+        if i == 3:
+            ids.fill_(0)
+            data.normal_()
+        out.fill_(float("nan"))
+        graph.replay()
+        same(out, route(prior))
+
+    for n in (2, 49, 128, 129):
+        data = torch.randn((n, 2048), device="cuda", dtype=torch.bfloat16)
+        ids = torch.randint(8, (n, 8), device="cuda")
+        gates = torch.rand(n, 8, device="cuda").softmax(1).bfloat16()
+        same(route(new), route(prior))

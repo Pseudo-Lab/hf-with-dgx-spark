@@ -129,27 +129,63 @@ pub unsafe extern "ptx-kernel" fn lane_pack(src: *const u32, dst: *mut u32, cont
 }
 
 #[inline(always)]
-pub(super) unsafe fn fetch<const BITS: u32>(low: *const u32, ptr: u32, p: u32) -> ([u32; 4], u32) {
+pub(super) unsafe fn fetch<const BITS: u32, const STREAM: bool>(
+    low: *const u32,
+    ptr: u32,
+    p: u32,
+) -> ([u32; 4], u32) {
     if BITS == 40 {
         let v = vector(low, ptr * 4);
         let tags = tag(v[0]) | (tag(v[1]) << 4) | (tag(v[2]) << 8) | (tag(v[3]) << 12);
         (v, tags)
     } else {
         let v = if BITS == 25 {
-            words::<2>(low, ptr, 0)
+            words::<2, STREAM>(low, ptr, 0)
         } else {
-            words::<3>(low, ptr, 2 * p)
+            words::<3, STREAM>(low, ptr, 2 * p)
         };
         let meta = low.add(((BITS / 10) * p) as usize).cast::<u16>();
-        (v, ld(meta, ptr) as u32)
+        let tag = if STREAM {
+            let value: u16;
+            asm!("ld.global.cs.u16 {a},[{p}];",a=out(reg16)value,p=in(reg64)meta.add(ptr as usize),options(readonly,nostack));
+            value
+        } else {
+            ld(meta, ptr)
+        };
+        (v, tag as u32)
     }
 }
 
 #[inline(always)]
-pub(super) unsafe fn values(word: u32, tags: u32, sm: u32) -> [u32; 4] {
+pub(super) unsafe fn load_pairs(book: *const u32) -> u32 {
+    // A two-bit selector never reads indices 4..7. Each table row
+    // contains two low-byte and two high-byte words. Keep one of each.
+    let shared: u32;
+    asm!("{{.shared .align 16 .b8 pairs[128];mov.u32 {p},pairs;}}",p=out(reg32)shared,options(nostack));
+    let i = _thread_idx_x();
+    if i < 16 {
+        asm!("st.shared.v2.u32 [{p}],{{{a},{b}}};",p=in(reg32)shared+i*8,a=in(reg32)ld(book,4*i),b=in(reg32)ld(book,4*i+2),options(nostack));
+    }
+    asm!("bar.sync 0;", options(nostack));
+    shared
+}
+
+#[inline(always)]
+pub(super) unsafe fn values<const BITS: u32, const STREAM: bool>(
+    word: u32,
+    tags: u32,
+    sm: u32,
+) -> [u32; 4] {
     let (a, b, c, d): (u32, u32, u32, u32);
-    asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",
+    if BITS == 25 && STREAM {
+        asm!("ld.shared.v2.u32 {{{a},{c}}}, [{p}];",
+            a=out(reg32)a,c=out(reg32)c,p=in(reg32)sm+(tags&15)*8,options(readonly,nostack));
+        b = a;
+        d = c;
+    } else {
+        asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",
        a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,p=in(reg32)sm+(tags&15)*16,options(readonly,nostack));
+    }
     let q = word & 0x77777777;
     let lo = lut(a, b, q);
     let hi = lut(c, d, q);

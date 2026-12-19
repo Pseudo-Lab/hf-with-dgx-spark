@@ -43,6 +43,29 @@ class TestPrompts(unittest.TestCase):
                     x["first_ns"] *= 2
             self.assertEqual(v.summary(d)["speedup"]["both"]["first_pairs"], [0.5, 1.0])
 
+    def test_stream(self):
+        for b in (2, 3):
+            d, old = example(b)
+            grouped = deepcopy(d["passes"][1]["prefill"])
+            for i, x in enumerate(d["passes"]):
+                x["mode"] = v.STREAM[i]
+                x["prefill"] = grouped
+                if i in (1, 2):
+                    x["decode"] = v.stamp(
+                        [f"lane{b}5_stream_up", f"lane{b}5_stream_down"] * 40
+                    )
+            v.validate(d, old, b, stream=True)
+            self.assertEqual(
+                v.summary(d, stream=True)["speedup"]["both"]["decode_pairs"], [1.0, 1.0]
+            )
+            with self.assertRaises(ValueError):
+                v.validate(d, old, b)
+            for col in ("mode", "decode"):
+                obj = deepcopy(d)
+                obj["passes"][1][col] = obj["passes"][0][col]
+                with self.assertRaises(ValueError):
+                    v.validate(obj, old, b, stream=True)
+
     def test_changed(self):
         d, old = example(3)
         for key in (

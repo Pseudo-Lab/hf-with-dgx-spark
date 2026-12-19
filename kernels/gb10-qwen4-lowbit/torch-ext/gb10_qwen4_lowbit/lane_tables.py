@@ -152,7 +152,8 @@ class Projection:
         refine._tensor(self.table, (64,), torch.int32, self.low.device, 8)
         return n, m, k
 
-    def project(self, x, labels):
+    def project(self, x, labels, *, stream=False):
+        """Project separate routes. Streaming only changes reads of compact words."""
         n, m, k = self.validate()
         dev = self.low.device
         if (
@@ -165,10 +166,15 @@ class Projection:
         size = len(labels)
         refine._tensor(labels, (size, 8), torch.int64, dev, 8)
         refine._tensor(x, (size if k == 2048 else size * 8, k), torch.bfloat16, dev, 4)
+        if type(stream) is not bool or (stream and self.padded):
+            raise ValueError("Streaming requires the compact adaptive format")
         mode = 40 if self.padded else 10 * self.bits + 5
-        op = f"lane{mode}_" + ("up" if k == 2048 else "down")
+        family = "_stream" if stream else ""
+        op = f"lane{mode}{family}_" + ("up" if k == 2048 else "down")
         out = x.new_empty((8 * size, m))
         warps = 4 if k == 2048 else 8
+        if stream:
+            warps = 16 if self.bits == 2 else (2 if k == 2048 else 4)
         front._hit(op)
         front._launch(
             parity._functions(dev)[op],

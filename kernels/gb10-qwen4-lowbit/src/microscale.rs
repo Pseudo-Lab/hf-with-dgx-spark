@@ -124,13 +124,31 @@ unsafe fn nested<const BITS: u32>(w: u32, base: u32, table: u32) -> [u32; 4] {
 }
 
 #[inline(always)]
-unsafe fn words<const BITS: u32>(low: *const u32, ptr: u32, offset: u32) -> [u32; 4] {
+unsafe fn words<const BITS: u32, const STREAM: bool>(
+    low: *const u32,
+    ptr: u32,
+    offset: u32,
+) -> [u32; 4] {
     if BITS == 4 {
         return vector(low, ptr * 4);
     }
-    let pair = ld(low.cast::<u64>(), ptr);
+    let pair = if STREAM {
+        let packed: u64;
+        asm!("ld.global.cs.u64 {a},[{p}];",a=out(reg64)packed,p=in(reg64)low.add((ptr*2)as usize),options(readonly,nostack));
+        packed
+    } else {
+        ld(low.cast::<u64>(), ptr)
+    };
     let base = [pair as u32, (pair >> 32) as u32];
-    let extra = if BITS == 3 { ld(low, offset + ptr) } else { 0 };
+    let extra = if BITS != 3 {
+        0
+    } else if STREAM {
+        let plane: u32;
+        asm!("ld.global.cs.u32 {a},[{p}];",a=out(reg32)plane,p=in(reg64)low.add((offset+ptr)as usize),options(readonly,nostack));
+        plane
+    } else {
+        ld(low, offset + ptr)
+    };
     let mut result = [0u32; 4];
     each4!(4, j, {
         let front = (base[j / 2] >> (2 * (j % 2))) & 0x33333333;
@@ -145,7 +163,7 @@ unsafe fn words<const BITS: u32>(low: *const u32, ptr: u32, offset: u32) -> [u32
 // Two-bit books have 16 BF16 pairs, three-bit books have 16 signed
 // eight-level records. Control stores twice the number of experts.
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
+unsafe fn apply<const K: u32, const M: u32, const BITS: u32, const STREAM: bool>(
     x: *const u32,
     low: *const u32,
     book: *const u32,
@@ -159,7 +177,7 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
     let row = t / 32 * 16 + lane / 4;
     let l = lane % 4;
     let slot = _block_idx_y();
-    let mapped = control & 1 != 0;
+    let mapped = !STREAM && control & 1 != 0;
     let cap = control >> 1;
     let meta = labels.add((slot * if mapped { 9 } else { 2 }) as usize);
     let id = if mapped {
@@ -177,6 +195,8 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
     }
     let shared = if BITS == 2 {
         ld(book, lane & 15)
+    } else if STREAM && BITS == 25 {
+        lane_words::load_pairs(book)
     } else {
         load_book(book)
     };
@@ -186,11 +206,17 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
     } else {
         slot
     };
-    let index = if ix < slots { ix } else { 0 };
+    let index = if STREAM || ix < slots { ix } else { 0 };
     let input = if K == 2048 { index / 8 } else { index };
     let mut acc = [0f32; 4];
 
-    let step = 4;
+    // A single position consumes each weight once. Avoid allocating it
+    // for a long lifetime and unroll all eight panels on the down path.
+    let step = if STREAM && (BITS == 25 || K == 512) {
+        8
+    } else {
+        4
+    };
     for chunk in 0..K / (64 * step) {
         macro_rules! panel {
             ($offset:literal) => {{
@@ -201,17 +227,25 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
                 // reader indexes u32s, so skip both halves of every pair.
                 let pair_count = cap as u32 * (M * (K / 32));
                 let (raw, tags) = if BITS >= 25 {
-                    lane_words::fetch::<BITS>(low, ptr, pair_count)
+                    lane_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
                 } else {
-                    (words::<BITS>(low, ptr, 2 * pair_count), 0)
+                    (words::<BITS, false>(low, ptr, 2 * pair_count), 0)
                 };
                 let base = lane & 28;
                 macro_rules! advance {
                     ($k:literal) => {{
                         let (a, b) = if BITS >= 25 {
                             (
-                                lane_words::values(raw[$k], tags >> (4 * $k), shared),
-                                lane_words::values(raw[$k + 1], tags >> (4 * ($k + 1)), shared),
+                                lane_words::values::<BITS, STREAM>(
+                                    raw[$k],
+                                    tags >> (4 * $k),
+                                    shared,
+                                ),
+                                lane_words::values::<BITS, STREAM>(
+                                    raw[$k + 1],
+                                    tags >> (4 * ($k + 1)),
+                                    shared,
+                                ),
                             )
                         } else {
                             (
@@ -232,6 +266,12 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
         panel!(1);
         panel!(2);
         panel!(3);
+        if step == 8 {
+            panel!(4);
+            panel!(5);
+            panel!(6);
+            panel!(7);
+        }
     }
 
     if mapped {
@@ -254,6 +294,9 @@ macro_rules! entry {
         entry!($name, $k, $m, $bits, false);
     };
     ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal) => {
+        entry!($name, $k, $m, $bits, $batch, false);
+    };
+    ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -268,7 +311,7 @@ macro_rules! entry {
             } else {
                 (control, _grid_dim_y())
             };
-            apply::<$k, $m, $bits>(x, low, book, labels, y, route, slots)
+            apply::<$k, $m, $bits, $stream>(x, low, book, labels, y, route, slots)
         }
     };
 }
@@ -281,6 +324,12 @@ entry!(lane35_up, 2048, 1024, 35);
 entry!(lane35_down, 512, 2048, 35);
 entry!(lane40_up, 2048, 1024, 40);
 entry!(lane40_down, 512, 2048, 40);
+// STREAM has the ordinary 2*E control word and one int64 expert per
+// launch row. No external job descriptors, no padded representation.
+entry!(lane25_stream_up, 2048, 1024, 25, false, true);
+entry!(lane25_stream_down, 512, 2048, 25, false, true);
+entry!(lane35_stream_up, 2048, 1024, 35, false, true);
+entry!(lane35_stream_down, 512, 2048, 35, false, true);
 // BATCH takes the exclusive jobs produced by lane_jobs. The low nine
 // bits store E and the remaining bits store the original route count.
 // Each job can consume 1..8 positions of a single expert without moving
