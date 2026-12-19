@@ -1724,6 +1724,326 @@ class NestedExperts(Benchmark):
     verify_down2 = verify_down3 = verify_down4 = verify_up2
 
 
+class AdaptiveLaneExperts(Benchmark):
+    """Project the same Qwen4-shaped inputs using both layouts of each table."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 9307
+
+    # BF16 bit patterns from the training split, one row of each reflected pair.
+    # Keep the Hub package usable without any checkpoint or results directory.
+    grid: ClassVar[dict] = {
+        2: [
+            [48317, 48054, 15421, 15616],
+            [48267, 15066, 15525, 15664],
+            [48389, 48067, 15490, 15654],
+            [48325, 14924, 15568, 15720],
+            [48416, 48172, 15456, 15706],
+            [48461, 48163, 15531, 15756],
+            [48351, 15134, 15617, 15775],
+            [48439, 48047, 15597, 15858],
+        ],
+        3: [
+            [48342, 48266, 48147, 47823, 15293, 15459, 15552, 15630],
+            [48374, 48290, 48184, 47917, 15321, 15499, 15599, 15663],
+            [48402, 48297, 48151, 14990, 15415, 15536, 15621, 15687],
+            [48417, 48342, 48244, 48012, 15320, 15517, 15636, 15709],
+            [48432, 48336, 48214, 47817, 15404, 15557, 15653, 15744],
+            [48467, 48377, 48257, 47950, 15398, 15568, 15682, 15766],
+            [48514, 48396, 48272, 47940, 15430, 15604, 15720, 15801],
+            [48629, 48433, 48292, 47749, 15500, 15643, 15779, 15957],
+        ],
+    }
+
+    # Even rows of the mirrored pair tables in pair-fit/result.json.
+    # Store the BF16 bytes inline so the Hub package has no model dependency.
+    centers: ClassVar[dict] = {
+        2: (
+            "a5bce8bce63ac4bcae3cb5bc423daabc00bd0dbc17bc09bc273c6cbbf43c07bb"
+            "b4bc163c76bb063c2d3c903cf13c923c03bdfd3c14bce33cd13b363dfd3c273d"
+            "75bb01bd3a3c81bc053d9fbc3c3d2b3ab1bc85bc0ebb5abbb23c9f3b373ddb3c"
+            "a6bc403b5cbcab3c923b643c983cf63c23bd6e3ce9bc3e3d3bbb213dba3c783d"
+            "b63a20bdbf3ce1bc0b3d4cbb703d343c85bcb0bc893b36bc5a3cd23b043dd53c"
+            "2fbd92bc6ebc14bba8bb6b3c0a3cf73c66bd093ce5bc503c89bc193d843b743d"
+            "bc3c18bd993c0abc033d483c373d323d01bbd3bc92bafab9cd3ba43c723c3e3d"
+            "0fbd01bda8bc22bc99bc663c64bc263da2bdf5bb3abd4b3b3ebd1c3df1bc983d"
+            "1fbd61bd76bc0fbd1a3c02bd223d08bd30bd67bc22bc94bb553c03bc883d14bc"
+            "0bbd473c12bcb23c573c6a3c193d673b22bd453d18bc763d863c2e3d653d0c3d"
+            "64bc64bdd33c62bdf13cbbbc9d3db8bcd2bcc2bc023a83bcbe3c223b893df53c"
+            "51bdaabba1bc563b0e3b543cca3c053d6fbd163d8ebc043d43bc903dec3c963d"
+            "db3b49bd583c81bc2d3d68bc723d633c58bcc4bc86bb9c3ab63c273c7c3d793d"
+            "09bd87bbb8bca93c293bd73cc53c343d6bbdc63c57bd823d74bc533d733baa3d"
+            "153b41bd273de7bc143d783cc33d033d71bc55bc503c1dbc083b7b3c033dd83d"
+            "40bd06bdffbc5e3c60bb3e3d27ba703e47be45bbdfbd0f3ca2bd513d9bbce93d"
+        ),
+        3: (
+            "cebcfdbc47bc0abd0cbbf9bc983bc3bc1f3c09bd943cc4bc0c3d0bbdf33cc1bc"
+            "cabcacbc67bcbbbcbabbacbc843a80bc2e3c8ebc953c5abce73c6dbc2f3d7bbc"
+            "10bd90bc95bc61bc16bc4dbcc2ba04bcec3b1bbc673ca7bbc53cbabb0e3db3bb"
+            "e8bc0dbc98bca1bb21bc90bbcbba0c39d83bedb9a23cdd3af43c4c3b323d5b3b"
+            "d9bcc43a90bc7a3b15bc443b17bb063cba3b063c5b3cd73bbc3c293c0e3d4b3c"
+            "04bd393cb7bc3d3c45bc2b3ca9bb843c6a3b843c4c3c7d3ca63ca33cf03cc23c"
+            "f1bcee3cc0bcb03c73bc953c0ebccb3cf239c83c2a3cd23c9f3cff3c293d023d"
+            "21bd293dbcbc1c3d75bcfa3c3bbc2a3d5c3a0d3d993a473d8b3c373dfb3c203d"
+            "2fbc3cbd8bbb12bdf53b26bda23c02bda23ca1bc0b3da0bc323dd5bb7b3d08bc"
+            "79bcfebc6cbbc7bcf23bebbc003c9dbc6e3c39bcd53c25bc093defba573dc03b"
+            "f5bcf8bc88bca4bce5bb7dbc143b4ebc0c3ca3bb933cb4bace3ccf3b1f3d003c"
+            "debc73bc8abc26bc11bcdcbb34ba8cbbb53b503b653c073c033d933c4c3d9c3c"
+            "27bd96bcc2bc22bb66bc8e399ebb613bc03a3a3c183c903cac3c893c0e3dfe3c"
+            "11bdb7bbeebcc83b98bc113c13bc483c2abba93cce3be53c8b3cd63cc53c113d"
+            "26bd053c18bdb83cd5bc8a3c6ebca83c5ebc0d3d67bb053d663c1d3df23c4c3d"
+            "4bbd9d3c57bd123d00bd1b3dbbbceb3cabbc403de9bb403d993b2a3d3a3c803d"
+            "01bb26bd9f3c29bd923cd8bc033ddfbc153d51bc293daaba773dc43b813dc73c"
+            "f1bb67bdb43be9bc2b3c81bcb53c81bca73cacbbef3c043b263d453c443df03c"
+            "98bc16bd05bcd4bc15ba8cbcce3be1bb413c343a9a3cf43bd83c7f3c0b3dd03c"
+            "b1bcbfbc40bc68bc76bbbbbb183a533b073c293c763c963cb13ce73c1f3d343d"
+            "18bdd2bcc2bc3dbc6bbc69bb36bccb3b3fbb4a3c803ba43c1c3cf43cc73c2d3d"
+            "2fbd50bc03bd9dbbb9bc883b92bc7a3c0bbca93c63bb203d23bbeb3c193c293d"
+            "42bd36b910bdf73b2bbd993ceabca73c85bcec3c86bc2e3dd1bb573d863c623d"
+            "8abdfab861bd4d3c7bbde53c32bd053de3bc103d11bd4a3da8bc733dc23a833d"
+            "e93c3dbda53c0ebd163debbc093d5bbc453d17bc403d093c403dc83c803d223d"
+            "483c65bd433cc7bcbe3ca9bcaa3c12bcf63cb0ba003d273cf83cbb3c413d2f3d"
+            "5a3839bdb53b0abd063c6abc3d3c8abb913c753b9c3c693c8a3cce3c013d1f3d"
+            "10bc0cbd77babcbc7fbb4fbc043b84bbc13bc63be23b8e3c903c193dd23c683d"
+            "98bc51bd6abcbebc67bc31bce5bbb8baa6bb113c8ebb9f3c723bf93c1c3c513d"
+            "d8bc0bbdd7bc97bcc8bcbdbb81bc7f3b86bc803c35bcf13c61bc4f3d26bb2c3d"
+            "22bdc0bc4fbd41bc1ebdd3baddbcda3b0fbd813cc9bcd83cddbc2e3d2ebc873d"
+            "63bde6bc89bd58bc59bd923b8ebd4e3c55bdc63c22bdf63c47bd463d02bd813d"
+            "17bd54bdbcbc2bbd04bc18bdc33958bd553c1abdc83c5fbd3f3d29bd8c3d0ebd"
+            "3ebd11bdd4bcd9bc27bcb9bc0d3be3bc5b3caebcd43cf5bc263dbebc803d95bc"
+            "36bd87bcebbc53bc75bc48bcbab970bc553c23bcda3c6cbc493d56bc553dd13a"
+            "19bd2dbbb5bc94ba1bbc15bb053b4bbb513c7b3acb3c87ba1d3d5bbb973dcf3b"
+            "46bdbc3bf1bc103c81bc2a3c9bbb043cbe3b1b3c9e3c313c063d353c6b3d8a3c"
+            "3dbdba3ce8bcb03c5ebcbe3c9cbaaa3c343ca13cca3cce3c303db23c9c3d033d"
+            "22bd213da8bc133d53bc413d79bb0f3d343c023dbc3c3f3d1f3d1c3d683d533d"
+            "4abd7f3deebc5b3db9bc923dbdbb7c3deb3b473d4a3c933d103d783d283d9a3d"
+            "9fbc80bd913a98bd823b57bd553c17bdfc3c2bbd363df4bc7b3d2dbdb83d92bc"
+            "3fbd53bd86bc3abd57bb0dbd003cb3bcb03cc4bc063d91bc643d91bc9a3db5bb"
+            "19bd0cbda8bce6bcdfbba5bc4c3b23bc943c16bc083d72bb6e3df3b9bc3da63c"
+            "14bd84bcb2bc58bc32bcfcbb50bbb03a2a3cdf3ac53cd13b363d163c903db23c"
+            "61bd96bc0abda8baa0bc063b28bc4d3c133b513c743c853c033db23c513d0e3d"
+            "6fbd653b22bd613cc0bc7b3c3dbcd33c1e3bd83c923cf43c053d313d963d4d3d"
+            "98bda23c43bdf53ce4bc013db0bc4b3ddebb263d2e3c313db43c843d433d823d"
+            "9fbd363d82bd6a3d2abd583d07bd9e3d1bbc993d4eba6e3da93bad3dd03cac3d"
+            "1f3cb7bd903c80bd283d88bd0d3d2abd123dbfbc723dbbbca93ddabbe13d813c"
+            "a6bc9cbda6bb62bd2f3c2dbd943cd4bccd3c2fbc2d3df8bb653d0d3ca23d933c"
+            "d7bc54bd4fbc10bd3f3acdbc243c52bc933cca3a0a3d013c783d033dc03d283d"
+            "04bd07bd79bca1bca6bb24bc423b4b39133c3c3cb73c9d3c203de73c813d863d"
+            "65bd23bd02bd81bca3bcb3bb2ebc9d3b6cbb893c033cd53ca93c203d323d563d"
+            "78bd51bc31bd8cbbe6bcf03b99bc953c4ebc063d0f3b283df13c8b3d273dbd3d"
+            "aebdabbb3bbd533c5fbdf63c04bdef3c18bd673d6fbc563db13b8f3d843ccf3d"
+            "d8bdd63bc6bd263d9cbddf3c69bd473d4ebda53df1bcbd3d89bca43d7cbce03d"
+            "d53c14be923dbabda83d80bd163e25bde73dd3bcbf3d3e3b093e453a4a3e873d"
+            "5dbbfdbdad3c85bdbe3c18bd383dc5bc3e3d98ba3f3daa3c953d213dd43dae3d"
+            "53bca6bd06ba3cbdfc3bb7bcc93c58bcca3cfe3bee3c0f3d6c3da13d943c843e"
+            "1bbdf2bd17bce0bc09bc15bc183c96bbfd3a003c513cba3c023d8d3d843d233e"
+            "87bdc9bdf2bc33bdc7bc9cbc89bcbd3bd4bb9f3cc5ba163d2e3c5f3d853c163e"
+            "a7bd86bd3fbdacbc07bd55bb0dbd7e3cb5bc003da8bc643d233aca3da63bcf3e"
+            "07be2bbd9dbd80bc77bdcc3bb1bdf13c51bd193d89bd923d34bddb3d4cba473e"
+            "d0be173c2bbe91bb86beafbb57bed13ceabd973d51be153ea3bd0c3e5abd683e"
+        ),
+    }
+
+    @classmethod
+    def _pairs(cls, bits, device):
+        data = bytearray.fromhex(cls.centers[bits])
+        first = torch.frombuffer(data, dtype=torch.bfloat16).reshape(8, -1, 2)
+        return torch.stack((first, -first), 1).reshape(16, -1, 2).to(device)
+
+    @torch.inference_mode()
+    def _setup(self, bits, up, padded, *, stream=False, pairs=False):
+        import hashlib
+
+        module = ".pair_tables" if pairs else ".lane_tables"
+        mod = importlib.import_module(self.kernel.__name__ + module)
+        d = self.device
+        m, k = (1024, 2048) if up else (2048, 512)
+        rng = torch.Generator(device=d).manual_seed(self.seed)
+        if pairs:
+            levels = self._pairs(bits, d)
+        else:
+            first = (
+                torch.tensor(self.grid[bits], device=d, dtype=torch.int32)
+                .short()
+                .view(torch.bfloat16)
+            )
+            levels = torch.stack((first, -first), 1).reshape(16, -1)
+        enc = mod.Encoder(levels)
+        self.labels = torch.randperm(32, device=d, generator=rng).view(4, 8)
+        self.x = torch.randn(
+            4 if up else 32, k, device=d, generator=rng, dtype=torch.bfloat16
+        )
+        w = (torch.randn((32, m, k), device=d, generator=rng) * 0.02).bfloat16()
+        raw = enc.encode(w)
+        # Decode from canonical words before the layout-specific shuffle.
+        self.ref = mod.reference(raw, levels)
+        self.w = enc.pack(raw, padded=padded)
+        self.stream = stream
+        h = hashlib.sha256()
+        source = hashlib.sha256()
+        for value in (self.x, self.labels, w):
+            source.update(value.contiguous().view(torch.uint8).cpu().numpy())
+        for value in (self.x, self.labels, levels, raw):
+            h.update(value.contiguous().view(torch.uint8).cpu().numpy())
+        self.params = {
+            "positions": 4,
+            "experts": 32,
+            "up": up,
+            "bits": bits,
+            "padded": padded,
+            "bytes": self.w.low.nbytes + self.w.table.nbytes,
+            "input_sha256": h.hexdigest(),
+        }
+        self.params["source_sha256"] = source.hexdigest()
+        if pairs:
+            self.params["pairs"] = True
+        if stream:
+            self.params["stream"] = True
+        with self.kernel.front.observe() as calls:
+            self.benchmark_up2()
+        mode = 40 if padded else 10 * bits + 5
+        family = "pair" if pairs else "lane"
+        key = (
+            f"{family}{mode}"
+            + ("_stream" if stream else "")
+            + ("_up" if up else "_down")
+        )
+        if calls != [key]:
+            raise RuntimeError(f"Expected only {key}, got {calls}")
+        _check_projection(self.out, self.verify_up2())
+
+    def setup_up2(self):
+        self._setup(2, True, False)
+
+    def setup_up2_wide(self):
+        self._setup(2, True, True)
+
+    def setup_up3(self):
+        self._setup(3, True, False)
+
+    def setup_up3_wide(self):
+        self._setup(3, True, True)
+
+    def setup_down2(self):
+        self._setup(2, False, False)
+
+    def setup_down2_wide(self):
+        self._setup(2, False, True)
+
+    def setup_down3(self):
+        self._setup(3, False, False)
+
+    def setup_down3_wide(self):
+        self._setup(3, False, True)
+
+    @torch.inference_mode()
+    def verify_up2(self):
+        # Eight routes per independent request, as in single-token generation.
+        x = self.x.repeat_interleave(8, 0) if self.params["up"] else self.x
+        result = []
+        for ids, rows in zip(self.labels, x.split(8), strict=True):
+            y = torch.bmm(self.ref[ids.clamp(0, 31)], rows.unsqueeze(-1)).squeeze(-1)
+            result.append(y.masked_fill_(~((ids >= 0) & (ids < 32))[:, None], 0))
+        return torch.cat(result)
+
+    @torch.inference_mode()
+    def benchmark_up2(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            self.out = self.w.project(self.x, self.labels, stream=self.stream)
+        finally:
+            context.reset(token)
+
+    def setup_up2_stream(self):
+        self._setup(2, True, False, stream=True)
+
+    def setup_up2_pair(self):
+        self._setup(2, True, False, pairs=True)
+
+    benchmark_up2_pair = benchmark_up2
+    verify_up2_pair = verify_up2
+
+    def setup_up2_pair_wide(self):
+        self._setup(2, True, True, pairs=True)
+
+    benchmark_up2_pair_wide = benchmark_up2
+    verify_up2_pair_wide = verify_up2
+
+    def setup_up3_pair(self):
+        self._setup(3, True, False, pairs=True)
+
+    benchmark_up3_pair = benchmark_up2
+    verify_up3_pair = verify_up2
+
+    def setup_up3_pair_wide(self):
+        self._setup(3, True, True, pairs=True)
+
+    benchmark_up3_pair_wide = benchmark_up2
+    verify_up3_pair_wide = verify_up2
+
+    def setup_down2_pair(self):
+        self._setup(2, False, False, pairs=True)
+
+    benchmark_down2_pair = benchmark_up2
+    verify_down2_pair = verify_up2
+
+    def setup_down2_pair_wide(self):
+        self._setup(2, False, True, pairs=True)
+
+    benchmark_down2_pair_wide = benchmark_up2
+    verify_down2_pair_wide = verify_up2
+
+    def setup_down3_pair(self):
+        self._setup(3, False, False, pairs=True)
+
+    benchmark_down3_pair = benchmark_up2
+    verify_down3_pair = verify_up2
+
+    def setup_down3_pair_wide(self):
+        self._setup(3, False, True, pairs=True)
+
+    benchmark_down3_pair_wide = benchmark_up2
+    verify_down3_pair_wide = verify_up2
+
+    benchmark_up2_stream = benchmark_up2
+    verify_up2_stream = verify_up2
+
+    def setup_up3_stream(self):
+        self._setup(3, True, False, stream=True)
+
+    benchmark_up3_stream = benchmark_up2
+    verify_up3_stream = verify_up2
+
+    def setup_down2_stream(self):
+        self._setup(2, False, False, stream=True)
+
+    benchmark_down2_stream = benchmark_up2
+    verify_down2_stream = verify_up2
+
+    def setup_down3_stream(self):
+        self._setup(3, False, False, stream=True)
+
+    benchmark_down3_stream = benchmark_up2
+    verify_down3_stream = verify_up2
+
+    benchmark_up2_wide = benchmark_up2
+    verify_up2_wide = verify_up2
+    benchmark_up3 = benchmark_up2
+    verify_up3 = verify_up2
+    benchmark_up3_wide = benchmark_up2
+    verify_up3_wide = verify_up2
+    benchmark_down2 = benchmark_up2
+    verify_down2 = verify_up2
+    benchmark_down2_wide = benchmark_up2
+    verify_down2_wide = verify_up2
+    benchmark_down3 = benchmark_up2
+    verify_down3 = verify_up2
+    benchmark_down3_wide = benchmark_up2
+    verify_down3_wide = verify_up2
+
+
 class SignedAttention(Benchmark):
     """Compare layout and FMA operand type with identical signed INT8 inputs."""
 
@@ -1732,7 +2052,7 @@ class SignedAttention(Benchmark):
     seed = 4317
 
     @torch.inference_mode()
-    def _setup(self, rows, kind, paired, *, mixed=False, interleaved=False):
+    def _setup(self, rows, kind, paired, *, mixed=False, interleaved=False, quad=False):
         import hashlib
 
         self.ops = importlib.import_module(self.kernel.__name__ + ".int8_panel")
@@ -1754,6 +2074,7 @@ class SignedAttention(Benchmark):
         self.paired = paired
         self.mixed = mixed
         self.interleaved = interleaved
+        self.quad = quad
         self.matrices = []
         self.weights = []
         h = hashlib.sha256()
@@ -1786,10 +2107,22 @@ class SignedAttention(Benchmark):
         }
         if rows == 128:
             self.params["interleaved"] = interleaved
+        if quad:
+            self.params["quad"] = True
         key = (
             ("z_" if kind == "joint" else "")
             + "panel_i8_"
-            + ("mixed_" if mixed else "paired_" if paired else "")
+            + (
+                "query_"
+                if quad and kind == "query"
+                else "quad_"
+                if quad
+                else "mixed_"
+                if mixed
+                else "paired_"
+                if paired
+                else ""
+            )
             + str(k)
             + ("_128" if interleaved else "_32")
         )
@@ -1812,7 +2145,11 @@ class SignedAttention(Benchmark):
                 outputs = tuple(torch.cat(rows) for rows in zip(*panels, strict=True))
             else:
                 outputs = self.ops.project(
-                    self.binding, self.x, *self.matrices, interleaved=self.interleaved
+                    self.binding,
+                    self.x,
+                    *self.matrices,
+                    interleaved=self.interleaved,
+                    quad=self.quad,
                 )
         self.out = torch.cat(outputs, dim=-1) if len(outputs) == 2 else outputs[0]
 
@@ -1947,6 +2284,24 @@ class SignedAttention(Benchmark):
 
     benchmark_output128_interleaved = _run
     verify_output128_interleaved = _reference
+
+    def setup_joint128_quad(self):
+        self._setup(128, "joint", True, mixed=True, interleaved=True, quad=True)
+
+    benchmark_joint128_quad = _run
+    verify_joint128_quad = _reference
+
+    def setup_query128_quad(self):
+        self._setup(128, "query", True, mixed=True, interleaved=True, quad=True)
+
+    benchmark_query128_quad = _run
+    verify_query128_quad = _reference
+
+    def setup_output128_quad(self):
+        self._setup(128, "output", True, mixed=True, interleaved=True, quad=True)
+
+    benchmark_output128_quad = _run
+    verify_output128_quad = _reference
 
 
 class W3TileLoads(Benchmark):
@@ -2201,3 +2556,193 @@ class W3TileLoads(Benchmark):
     verify_down510_planar = _reference
     verify_down510_vector = _reference
     verify_down510_column = _reference
+
+
+class W3PromptTiles(Benchmark):
+    """Reproduce sorted expert counts, without shipping model weights.
+
+    The 256 counts are from Qwen4-35B-A3B W3 layer 17 (zero-based).
+    Each length is a prefix of the same public-domain book input.
+    Activations, packed codes and FP16 factors are synthetic. For a
+    single-size benchmark remove whole runs only, keeping expert IDs
+    and local lengths, so the reduction schedule does not change.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 1463
+    _histograms: ClassVar[dict[int, str]] = {
+        128: (
+            "0000090000000000000001001400000000000200000000000500000000000000"
+            "0b0016000a000000000000003900000000000300000001000000080000000300"
+            "2400000004001000000000000000000019000000000000000000000001000000"
+            "0000000000000000000000000000060000000000000000000000050000000100"
+            "00000700000000000100000000000000010002000000040018000c0000000000"
+            "0000000000000000000002001600000000000000000000000000000000000000"
+            "0000030000000000020003000400000000000000000002000000000000000000"
+            "0000010000000300000000000200000000000000000000000000000000000000"
+            "0000020001000000010001001700020000000000000008002000000001000000"
+            "18000700000001000000000000000200220000000700000001000a0000000000"
+            "0000000002000000000001000000000000000000000000000000000001000100"
+            "0000020026000000000004000000000006000000000000005f00000003000000"
+            "29000300000000000000000009004500020019000000000001003c0009000000"
+            "0200020000000e00000000000100010000000000000000000000000002000500"
+            "0000010000000000000000001000000000000000080000000000000011000100"
+            "07003c0005000300010000000000000000000100010000000500000001000000"
+        ),
+        512: (
+            "00000b0000000000010001001c00060000000300000000000600000004000000"
+            "0f002c0017000200000000001a01050000000500010001000000090000000300"
+            "540000001a001000000000000000000058000100000001000000000001000000"
+            "85000c0005000000010000000000060023000000000000000000230000001f00"
+            "0500070000000300010000000b0000000800270000000a0081001b0000000000"
+            "000000000000000000000e001900000000000000010036000000000000000000"
+            "0000030000000000070007000e00000001000000020014000000060000000000"
+            "0300070000000f00000001000300010000000000000000000000000002000000"
+            "000007000500040004000100720005000700000000001f002800080006000300"
+            "ce000d00000002000000000000000c0046000100070000001b000f0000000100"
+            "1500000019000000000008000000010000000200000001000d00000001001300"
+            "000002008401050002001200000002000d000000000000002b01020008000600"
+            "4400050002000300010000000700700002004200000000000900530018000000"
+            "13000a0000002d000000000002000d0000000000000000000700000004002600"
+            "000000000000000009000100ce0001000000000032000000030000005b000e00"
+            "070042010b00160001000000000000000c000100010000002600020006000200"
+        ),
+        2048: (
+            "04001000000001000000030034002b000a0012000d0000000b0000000a000b00"
+            "6900b200550008001100000052041300000019000400060000000a0000000500"
+            "0f010200600015000000030000000000b200010000000d000100010011000000"
+            "0501130018000900040000000600060069000000000001000200310011009e00"
+            "1900080005000b000a000000310000002700030100003f0014023f0000000000"
+            "0000000003000600040029002b0000000c0000000d00ec000000000006000000"
+            "000003000000000027000e004d000d000c00040006005a000000210000000200"
+            "02001300010048000000120003000b0003000000000000000000000016000000"
+            "0000200005001c00800003001b0208001100000001007b00480029000f000500"
+            "fa033500000017000100010000004f00010103001e00000070002a0004001700"
+            "410000004800000000001e000500090000001400000006003e00020001005500"
+            "0000170045063f000b008c0000000e004000000003000100eb04060021000500"
+            "69010f0015000d0004000000080041010400c5000100000020005d0035000200"
+            "24002600000035010100000004002c0015000000020000000b0000000e00eb00"
+            "000001000400000014000100fe020b0000000000d5000500340001001a021f00"
+            "070024053a00a2000d000000000000001a00010001000000930008000b000700"
+        ),
+    }
+
+    @classmethod
+    def _counts(cls, tokens, part, case):
+        payload = bytes.fromhex(cls._histograms[tokens])
+        counts = [
+            int.from_bytes(payload[i : i + 2], "little")
+            for i in range(0, len(payload), 2)
+        ]
+        if len(counts) != 256 or sum(counts) != tokens * 8 or max(counts) > tokens:
+            raise ValueError("Invalid expert histogram")
+        limit = 80 if part == "up" else 32
+        lo, hi = {
+            "short": (2, 16),
+            "mid": (17, limit),
+            "long": (limit + 1, tokens),
+        }.get(case, (1, tokens))
+        return [n if lo <= n <= hi else 0 for n in counts]
+
+    @torch.inference_mode()
+    def _setup(self, part, case, staged):
+        import hashlib
+
+        self.ops = importlib.import_module(self.kernel.__name__ + ".w3")
+        dev = torch.empty(0, device=self.device).device
+        self.binding = self.kernel.front.qualify(dev)
+        if self.binding is None:
+            raise RuntimeError("Expected the qualified GB10 prefill package")
+        m, k = (1024, 2048) if part == "up" else (2048, 512)
+        rng = torch.Generator(device=dev).manual_seed(self.seed)
+        tokens = {"p128": 128, "p512": 512}.get(case, 2048)
+        counts = self._counts(tokens, part, case)
+        self.ids = torch.tensor(
+            [i for i, n in enumerate(counts) for _ in range(n)],
+            device=dev,
+            dtype=torch.long,
+        ).view(1, -1)
+        rows = self.ids.numel()
+        _, self.plan = self.kernel.kernels.schedule(self.ids)
+        w = self.kernel.trellis.Expert((256, m, k), 3, 128, dev, cyclic=True)
+        for codes in (w.low, w.high):
+            codes.random_(-32768, 32768, generator=rng)
+        w.column.uniform_(0.25, 1.75, generator=rng)
+        w.scale.uniform_(-0.25, 0.25, generator=rng)
+        self.x = torch.randn(rows, k, device=dev, dtype=torch.bfloat16, generator=rng)
+        self.x[:, 3::47] = -0.0
+        digest = hashlib.sha256()
+        for t in (self.ids, self.x, w.low, w.high, w.scale, w.column, w.bias):
+            digest.update(t.contiguous().view(torch.uint8).cpu().numpy())
+        self.params = {
+            "layer": 17,
+            "projection": part,
+            "tokens": tokens,
+            "case": case,
+            "staged": staged,
+            "rows": rows,
+            "experts": sum(n > 0 for n in counts),
+            "input_sha256": digest.hexdigest(),
+        }
+        dense = w.reference()
+        gold = F.grouped_mm(self.x, dense.transpose(1, 2), offs=self.plan[0])
+        del dense
+        self.w = self.ops.transform(w)
+        self.staged = staged
+        self.cols = self.ops.ColumnPlan([self.w]) if staged else None
+        with self.kernel.front.observe() as hits:
+            self._run()
+        expected = []
+        sizes = self.plan[2]
+        for i, size in enumerate(("one", "short", "mid", "long")):
+            plane = (0, 1, 2, 4)[i] + int(i > 1 and part == "down")
+            if not sizes[plane] or (i == 0 and part == "down"):
+                continue
+            if staged and i:
+                expected.append(f"w3_staged_{size}_{part}")
+            elif i == 1:
+                expected.append(f"w3_{part}")
+            else:
+                expected.append(f"w3_{size}_{part}")
+        if hits != expected or not expected:
+            raise RuntimeError(f"Unexpected W3 prompt launches {hits} for {expected}")
+        _check_projection(self.out, gold)
+        _check_projection(self._reference(), gold)
+
+    @torch.inference_mode()
+    def _apply(self, active):
+        context = self.ops.checks._CAPTURING
+        mark = context.set(True)
+        front = self.kernel.front
+        try:
+            with (
+                front.active(self.binding, self.ids),
+                front.packed_prefill(active),
+                front._staged_prefill(self.cols if active else None),
+            ):
+                return self.kernel.kernels.grouped(self.x, self.w, self.plan)
+        finally:
+            context.reset(mark)
+
+    def _run(self):
+        self.out = self._apply(True)
+
+    def _reference(self):
+        return self._apply(False)
+
+
+def _prompt_case(part, case, staged):
+    def setup(self):
+        self._setup(part, case, staged)
+
+    name = f"{part}_{case}" + ("_staged" if staged else "")
+    setattr(W3PromptTiles, "setup_" + name, setup)
+    setattr(W3PromptTiles, "benchmark_" + name, W3PromptTiles._run)
+    setattr(W3PromptTiles, "verify_" + name, W3PromptTiles._reference)
+
+
+for _part in ("up", "down"):
+    for _case in ("short", "mid", "long", "all", "p512", "p128"):
+        for _staged in (False, True):
+            _prompt_case(_part, _case, _staged)
