@@ -3,6 +3,7 @@
 from collections import Counter
 from contextlib import contextmanager
 from contextvars import ContextVar
+from itertools import pairwise
 
 import torch
 
@@ -52,7 +53,7 @@ def _launch(fns, x, ab, state, out, records, table, keys, sigmoid):
     return name
 
 
-def advance(x, ab, state, out, records, coefficients, sigmoid):
+def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
     # Called only inside window.advance, after all private shapes have been
     # checked and after the fresh filtered, output and record allocations.
     calls = _plan.get()
@@ -72,7 +73,12 @@ def advance(x, ab, state, out, records, coefficients, sigmoid):
     fns = membership._loaded(device)
     if fns is None or not qualified("rust_window", device):
         return False
-    name = _launch(fns, x, ab, state, out, records, table, keys, sigmoid)
+    if buffer is not None:
+        if not qualified("defer_window", device):
+            return False
+        name = _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer)
+    else:
+        name = _launch(fns, x, ab, state, out, records, table, keys, sigmoid)
     calls[name] += 1
     return True
 
@@ -118,5 +124,128 @@ def check(device, generator):
                 records[:, :, :257].view(torch.int32), ref[:, :, :257].view(torch.int32)
             )
         ):
+            return False
+    return True
+
+
+class _Pending:
+    """Private DeltaNet factor buffers for one fixed-width cohort slot.
+
+    A replay reads an immutable command for all 30 layers. On acceptance
+    only the prefix length changes. Rollover materializes the previous
+    bank on the next verification before any new candidates are read.
+    """
+
+    def __init__(self, states, width, limit):
+        if (
+            type(width) is not int
+            or width not in (4, 8)
+            or type(limit) is not int
+            or limit not in (8, 12, 16)
+            or not states
+            or not isinstance(states[0], torch.Tensor)
+        ):
+            raise ValueError("Expected 4 or 8 positions and a limit of 8, 12 or 16")
+        device = states[0].device
+        if not all(
+            tensor(x, device, torch.float32, (1, 32, 128, 128)) and supported(x)
+            for x in states
+        ):
+            raise ValueError("Expected private contiguous FP32 state tensors on GB10")
+        ptrs = sorted(v.data_ptr() for v in states)
+        if any(b < a + states[0].nbytes for a, b in pairwise(ptrs)):
+            raise ValueError("Each layer needs its own non-overlapping state")
+        self.width, self.limit = width, limit
+        self.command = torch.zeros(1, device=device, dtype=torch.int32)
+        self.used = self.bank = 0
+        planes = states[0].new_zeros((len(states), 2, 16, 32, 260))
+        self.buffers = {
+            s.data_ptr(): (s, p) for s, p in zip(states, planes, strict=True)
+        }
+
+    def reset(self):
+        self.used = self.bank = 0
+        self.command.zero_()
+
+    def accept(self, take):
+        if type(take) is not int or not 1 <= take <= self.width:
+            raise ValueError("Expected a nonempty accepted prefix")
+        if self.used + self.width > self.limit:
+            self.bank ^= 1
+            self.used = 0
+        self.used += take
+        flush = self.used + self.width > self.limit
+        self.command.fill_(self.used | (self.bank << 5) | (int(flush) << 6))
+
+    def finish(self):
+        from . import window
+
+        if self.used:
+            for state, records in self.buffers.values():
+                window.commit(state, records[self.bank], self.used)
+            self.reset()
+
+
+def _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer):
+    if (
+        type(buffer) is not _Pending
+        or len(x) != buffer.width
+        or state.data_ptr() not in buffer.buffers
+    ):
+        raise ValueError("Unregistered verification width or state")
+    _, records = buffer.buffers[state.data_ptr()]
+    n = buffer.width
+    name = f"defer{n}"
+    warps = 4
+    membership._launch(
+        fns[name],
+        512 // warps,
+        32 * warps,
+        x,
+        ab,
+        state,
+        out,
+        records,
+        table,
+        keys,
+        sigmoid,
+        buffer.command,
+        control=n,
+    )
+    return name
+
+
+def check_deferred(device, generator):
+    """Exercise both bank transitions and a partial finish before capture."""
+    from . import tables, window
+
+    def bf(*shape):
+        return torch.randn(
+            shape, dtype=torch.bfloat16, device=device, generator=generator
+        )
+
+    fns = membership._loaded(device)
+    coeff = decay._make(bf(32), bf(32))
+    if fns is None or coeff is None:
+        return False
+    sigmoid = tables.lookup(device)[1]
+    for n in (4, 8):
+        initial = torch.randn(1, 32, 128, 128, device=device, generator=generator)
+        base = initial.clone()
+        buf = _Pending((initial,), n, 12)
+        expected = bf(n, 32, 128)
+        got = torch.empty_like(expected)
+        ref = base.new_empty(n, 32, 260)
+        for take in (n, 1, n, n, 1, n, n):
+            x, ab = bf(n, 1, 8192), bf(n, 2, 32)
+            x[:, :, :128] = -0.0
+            _launch(fns, x, ab, base, expected, ref, *coeff, sigmoid)
+            _deferred(fns, x, ab, initial, got, *coeff, sigmoid, buf)
+            if not torch.equal(got.view(torch.int16), expected.view(torch.int16)):
+                return False
+            buf.accept(take)
+            window.commit(base, ref, take)
+        buf.finish()
+        if not torch.equal(base.view(torch.int32), initial.view(torch.int32)):
             return False
     return True

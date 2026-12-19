@@ -150,15 +150,16 @@ unsafe fn row32(base: u32) -> [f32; 32] {
 }
 
 #[inline(always)]
-unsafe fn update<const WARPS: u32>(
+unsafe fn update<const WARPS: u32, const CAP: u32>(
     x: *const u16,
     ab: *const u16,
-    state: *const f32,
+    state: *mut f32,
     output: *mut u16,
     past: *mut f32,
     table: *const f32,
     keys: *const u32,
     sigmoid: *const u16,
+    command: *const u32,
     sm: u32,
     control: u64,
 ) {
@@ -170,6 +171,24 @@ unsafe fn update<const WARPS: u32>(
     let col = (warp % 16) * 8 + lane % 8;
     let band = lane / 8;
     let n = control as u32;
+    // A blocked speculative verifier keeps two 16-step banks. All
+    // CTAs observe one immutable device command for the entire layer.
+    // With CAP==0 the original verifier never writes the input state
+    // and does not consult the command.
+    let word = if CAP == 0 { 0 } else { *command };
+    let old = word & 31;
+    let bank = (word >> 5) & 1;
+    let flush = (word & 64) != 0;
+    if CAP != 0 && (word >= 128 || n != CAP || old > 16 || (!flush && old + n > 16)) {
+        return;
+    }
+    let base = if flush {
+        (bank ^ 1) * 16
+    } else {
+        bank * 16 + old
+    };
+    let prev = past.add(((bank * 16 * 32 + h) * 260) as usize);
+    let deferred = sm + CAP * 1168;
     let start = (h * 128 + band) * 128 + col;
     let mut tile = [0f32; 32];
     each!(j, {
@@ -181,8 +200,41 @@ unsafe fn update<const WARPS: u32>(
             stage(x, ab, table, keys, sigmoid, h, step, lane, sm);
             step += WARPS;
         }
+        // Old keys come only from a fully committed prefix. The next
+        // candidate range is either disjoint in this bank or located
+        // in the other bank. No cross-CTA barrier is needed.
+        let mut saved = local;
+        while saved < old {
+            let row = prev.add((saved * 32 * 260) as usize);
+            for i in 0..4 {
+                st(
+                    deferred + saved * 576 + lane * 4 + i * 144,
+                    (*row.add((lane * 4 + i) as usize)).to_bits(),
+                );
+            }
+            saved += WARPS;
+        }
         barrier();
     }
+    let mut before = 0;
+    while before < old {
+        let v = prev.add((before * 32 * 260) as usize);
+        let delta = *v.add((128 + col) as usize);
+        let factor = *v.add(256);
+        let k = row32(deferred + before * 576 + band * 144);
+        each!(j, {
+            tile[j] = plus(times(tile[j], factor), times(k[j], delta));
+        });
+        before += 1;
+    }
+    // Each (head, row, column) has a single owner. Save only the
+    // already accepted prefix, never a speculative update.
+    if flush {
+        each!(j, {
+            *state.add((start + j as u32 * 512) as usize) = tile[j];
+        });
+    }
+    let past = past.add((base * 32 * 260) as usize);
     let mut step = 0;
     while step < n {
         let base = (step * 32 + h) * 260;
@@ -235,12 +287,32 @@ macro_rules! window {
             let sm:u32;
             asm!("{{.shared .align 16 .b8 slab[{bytes}];mov.u32 {p},slab;}}",
                 bytes=const 1168*$capacity,p=out(reg32)sm,options(nostack));
-            update::<$warps>(x,ab,state,output,past,table,keys,sigmoid,sm,control);
+            update::<$warps,0>(x,ab,state as *mut f32,output,past,table,keys,sigmoid,core::ptr::null(),sm,control);
         }
     };
 }
 window!(verify8, 8, 8);
 window!(verify16, 16, 16);
+
+macro_rules! deferred {
+    ($name:ident,$warps:literal,$capacity:literal) => {
+        // SAFETY: same checked layout as verify8, with a writable
+        // FP32 state, two private [16,32,260] FP32 banks and a read-only
+        // device word. CAP is the exact number of candidate rows.
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x:*const u16,ab:*const u16,state:*mut f32,output:*mut u16,past:*mut f32,
+            table:*const f32,keys:*const u32,sigmoid:*const u16,command:*const u32,control:u64
+        ) {
+            let sm:u32;
+            asm!("{{.shared .align 16 .b8 slab[{bytes}];mov.u32 {p},slab;}}",
+                bytes=const 1168*$capacity+576*16,p=out(reg32)sm,options(nostack));
+            update::<$warps,$capacity>(x,ab,state,output,past,table,keys,sigmoid,command,sm,control);
+        }
+    };
+}
+deferred!(defer4, 4, 4);
+deferred!(defer8, 4, 8);
 
 // One CTA owns one whole head. In the private vector layout, the
 // four running partial sums for a lane are adjacent. For i in 0..8,

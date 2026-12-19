@@ -65,6 +65,8 @@ def _functions(context, device):
             "batch_delta_restore_e8_w4",
             "batch_delta_pack_e8_w4",
             "batch_delta16_l16",
+            "defer4",
+            "defer8",
             "verify8",
             "verify16",
             "save_bf12",

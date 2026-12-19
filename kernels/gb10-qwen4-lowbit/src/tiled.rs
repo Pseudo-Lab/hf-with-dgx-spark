@@ -164,12 +164,33 @@ pub(super) unsafe fn fragments<const K: u32, const M: u32>(
     }
 }
 
+// Load each paired BF16 expert tile once for up to four MMA fragments.
+#[derive(Clone, Copy)]
+struct VectorPairs(Data);
+
+impl Reader for VectorPairs {
+    #[inline(always)]
+    unsafe fn visit<const K: u32, const M: u32, const F: usize, const MED: bool>(
+        self,
+        _shared: u32,
+        g: u32,
+        lane: u32,
+        issue: impl FnMut(u32, [u32; 4]),
+    ) {
+        // A single fragment can keep both K64 halves in flight. Keeping
+        // the inner loop on larger jobs bounds register pressure.
+        self.0
+            .read::<true, true, false>(g, lane, F == 1, true, issue);
+    }
+}
+
 macro_rules! projection {
-    ($name:ident,$k:literal,$m:literal,$wide:literal) => {
+    ($name:ident,$k:literal,$m:literal,$reader:expr) => {
         /// # Safety
         /// Exactly M/16 warps on the X axis and one Y row per route
         /// label. Contiguous internal buffers and indices must come
         /// from the lossless exponent table and gather_tiles variants.
+        /// Paired vector planes use 16-byte low and 8-byte high alignment.
         /// The output may not alias the inputs.
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
@@ -180,13 +201,15 @@ macro_rules! projection {
             keys: *const i32,
             y: *mut u16,
         ) {
-            apply::<$k, $m>(x, Exponent::<$wide>(Data { low, high, side }), keys, y);
+            apply::<$k, $m>(x, ($reader)(Data { low, high, side }), keys, y);
         }
     };
 }
 
-projection!(tiled_up, 2048, 1024, false);
-projection!(tiled_down, 512, 2048, true);
+projection!(tiled_up, 2048, 1024, Exponent::<false>);
+projection!(tiled_down, 512, 2048, Exponent::<true>);
+projection!(vzip_tiled_up, 2048, 1024, VectorPairs);
+projection!(vzip_tiled_down, 512, 2048, VectorPairs);
 
 // SAFETY: each job is a private gather_tiles row with one expert ID
 // and 32 route indices, padded with -1. Grid Y is the number of routed

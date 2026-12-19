@@ -16,6 +16,7 @@ class Cohorts(unittest.TestCase):
             max_new_tokens=128,
             staged_prefill=False,
             w3_cache=None,
+            bf16_tiles=False,
         )
         self.assertEqual(
             g.inputs(a, StringIO('["가","나","다","라"]')), (list("가나다라"), 3, 1918)
@@ -38,6 +39,19 @@ class Cohorts(unittest.TestCase):
             g.inputs(a, None)
         a.w3_cache = "w3.safetensors"
         self.assertEqual(g.inputs(a, None), (a.prompts, 1, 1920))
+
+        a.bf16_tiles = True
+        a.depth = 3
+        with self.assertRaisesRegex(ValueError, "--bf16-tiles"):
+            g.inputs(a, None)
+        a.w3_cache = None
+        a.staged_prefill = False
+        self.assertEqual(g.inputs(a, None)[1], 3)
+        a.prompts = list("abcd")
+        with self.assertRaisesRegex(ValueError, "--bf16-tiles"):
+            g.inputs(a, None)
+        a.depth = 7
+        self.assertEqual(g.inputs(a, None)[1], 7)
 
     def test_limits(self):
         xs = ["ok"] * 4

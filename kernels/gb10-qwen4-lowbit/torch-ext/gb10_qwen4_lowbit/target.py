@@ -140,6 +140,7 @@ def _recurrent(
         else small.coefficients(op, y)
     )
     defer = y.size(0) >= 3
+    buffer = getattr(runner, "_window_buffer", None)
     result = runner.attention.window.advance(
         qkv,
         ab,
@@ -149,10 +150,12 @@ def _recurrent(
         runner.coeff[i],
         runner.tables,
         defer=defer,
+        **({"_buffer": buffer} if buffer is not None else {}),
     )
     if defer:
         values, copies, records = result
-        pending.append((initial, records))
+        if records is not None:
+            pending.append((initial, records))
         for changes, copy in zip(undo, copies, strict=True):
             changes.append((history, copy.view_as(history)))
     else:

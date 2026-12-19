@@ -6,6 +6,26 @@ import cohort_check as c
 
 
 class Validation(unittest.TestCase):
+    def test_vector_tiles(self):
+        calls = {"capture_vzip_tiled_up": 40, "capture_vzip_tiled_down": 40}
+        c.vector_calls(calls, "tiles32")
+        for g in (
+            calls | {"capture_vzip_up": 1},
+            calls | {"capture_vzip_tiled_down": 39},
+            {},
+        ):
+            with self.assertRaisesRegex(ValueError, "graph"):
+                c.vector_calls(g, "tiles32")
+        self.assertEqual(c.setup(c.base.DENSE, 4, False, False, True)["deep"], 7)
+        self.assertEqual(c.setup(c.base.DENSE, 8, False, False, True)["deep"], 3)
+        for args in (
+            (c.base.W3, 4, False, False),
+            (c.base.DENSE, 8, True, False),
+            (c.base.DENSE, 8, False, True),
+        ):
+            with self.assertRaises(ValueError):
+                c.setup(*args, True)
+
     def test_tracker(self):
         proof = [{"tokens": n} for n in (8, 4, 3, 2)]
         self.assertEqual(c.steps(["4321", "3000"], proof, 4), [2, 5, 13])
@@ -70,6 +90,57 @@ class Validation(unittest.TestCase):
                     width,
                     "deep",
                 )
+
+    def test_early_commits(self):
+        gold = [{"tokens": 128}] * 8
+
+        def run(rows, k=4, mode="every10"):
+            return c.schedule({"prefix_steps": k, "commits": rows}, gold, mode)
+
+        rows = (
+            ["44440000"] * 4
+            + ["44444444"] * 27
+            + ["33334444"]
+            + ["00004444"] * 3
+            + ["00003333"]
+        )
+        self.assertEqual(run(rows), [[4] * 31 + [3]] * 8)
+        self.assertEqual(run(["44444444"] * 31 + ["33333333"], 0, "normal"), run(rows))
+        for bad in (
+            rows[1:],
+            rows[:-1],
+            ["44440001"] + rows[1:],
+            ["44450000"] + rows[1:],
+            rows + ["00000000"],
+            ["44400000"] + rows[1:],
+            rows[:-1] + ["000033３3"],
+        ):
+            with self.assertRaises(ValueError):
+                run(bad)
+        for k in (False, 4.0, 3, 8):
+            with self.assertRaises(ValueError):
+                run(rows, k)
+        for wrong in ((c.base.DENSE, 4, False, True), (c.base.W3, 8, True, True)):
+            with self.assertRaises(ValueError):
+                c.setup(*wrong)
+        with self.assertRaises(ValueError):
+            c.experiment(True, True)
+
+    def test_early_ties(self):
+        rows = [{"elapsed": 10_000_000, "chunks": [10, 10, 2_000_010]}] * 4 + [
+            {"elapsed": 12_000_000, "chunks": [9_000_010, 9_000_010]}
+        ] * 4
+        r = c.pauses(rows)
+        self.assertEqual(
+            (
+                r["second_gap_ms"],
+                r["max_gap_ms"],
+                r["first_finish_ms"],
+                r["rest_finish_ms"],
+            ),
+            (0, 2, 10, 12),
+        )
+        self.assertEqual(r["rest_ms"] - r["first_ms"], 9)
 
     def test_routes(self):
         graph = {

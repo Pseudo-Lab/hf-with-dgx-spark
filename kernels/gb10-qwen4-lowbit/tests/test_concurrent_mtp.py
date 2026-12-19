@@ -305,8 +305,10 @@ def test_two_groups_only(kernel, monkeypatch):
         assert calls == expected
 
 
-@pytest.mark.parametrize("w3, tile", [(True, 32), (False, 8)])
-def test_wide_expert_layout(kernel, monkeypatch, w3, tile):
+@pytest.mark.parametrize(
+    "w3, enabled, tile", [(True, False, 32), (False, False, 8), (False, True, 32)]
+)
+def test_wide_expert_layout(kernel, monkeypatch, w3, enabled, tile):
     mod = import_module(kernel.__name__ + ".concurrent_mtp")
     r = SimpleNamespace(rust_int8=w3, tables=1, front=2, gate_kv=3)
     x = torch.arange(32).view(32, 1, 1)
@@ -318,4 +320,57 @@ def test_wide_expert_layout(kernel, monkeypatch, w3, tile):
         return rows
 
     monkeypatch.setattr(mod.moe, "many", many)
-    assert torch.equal(mod._wide_experts(r, 0, x), x)
+    assert torch.equal(mod._wide_experts(r, 0, x, bf16_tiles=enabled), x)
+
+
+@pytest.mark.parametrize("width, interval", [(4, 0), (8, 10)])
+def test_deferred_slot_finalization(kernel, monkeypatch, width, interval):
+    c = cohort(kernel, monkeypatch, 4, width=width, interval=interval)
+
+    class Pending:
+        def __init__(self):
+            self.used = 0
+            self.closed = []
+
+        def accept(self, k):
+            self.used += k
+
+        def finish(self):
+            self.closed.append(self.used)
+            self.used = 0
+
+        def reset(self):
+            self.used = 0
+
+    for s in c.slots:
+        s._window_buffer = Pending()
+    for ctrl in [c, c._prefix]:
+        if ctrl is not None:
+            ctrl.window_limit = ctrl._captured_limit = 8
+    p = [torch.ones(1, 6, dtype=torch.long) for _ in c.slots]
+    p[0][0, 0] = 77
+
+    def fail(i, x):
+        if i == 1 and c.slots[i]._window_buffer.used:
+            raise ValueError("stop inspecting")
+
+    with pytest.raises(ValueError, match="stop inspecting"):
+        c.generate_queue(p, 6, inspect_logits=fail)
+    for s in c.slots:
+        s._window_buffer.closed.clear()
+
+    def observe(i, s):
+        assert not s._window_buffer.used and s._window_buffer.closed == [s.length - 6]
+
+    ids, _ = c.generate_queue(
+        p,
+        6,
+        token_stream=SimpleQueue(),
+        emit_groups=True,
+        inspect_logits=lambda i, x: None,
+        inspect_final=observe,
+    )
+    assert [s._window_buffer.closed for s in c.slots] == [[len(row) - 1] for row in ids]
+    c.window_limit = 16
+    with pytest.raises(RuntimeError, match="changed"):
+        c.generate_queue(p, 6)
