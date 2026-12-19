@@ -6,6 +6,26 @@ import cohort_check as c
 
 
 class Validation(unittest.TestCase):
+    def test_vector_tiles(self):
+        calls = {"capture_vzip_tiled_up": 40, "capture_vzip_tiled_down": 40}
+        c.vector_calls(calls, "tiles32")
+        for g in (
+            calls | {"capture_vzip_up": 1},
+            calls | {"capture_vzip_tiled_down": 39},
+            {},
+        ):
+            with self.assertRaisesRegex(ValueError, "graph"):
+                c.vector_calls(g, "tiles32")
+        self.assertEqual(c.setup(c.base.DENSE, 4, False, False, True)["deep"], 7)
+        self.assertEqual(c.setup(c.base.DENSE, 8, False, False, True)["deep"], 3)
+        for args in (
+            (c.base.W3, 4, False, False),
+            (c.base.DENSE, 8, True, False),
+            (c.base.DENSE, 8, False, True),
+        ):
+            with self.assertRaises(ValueError):
+                c.setup(*args, True)
+
     def test_tracker(self):
         proof = [{"tokens": n} for n in (8, 4, 3, 2)]
         self.assertEqual(c.steps(["4321", "3000"], proof, 4), [2, 5, 13])

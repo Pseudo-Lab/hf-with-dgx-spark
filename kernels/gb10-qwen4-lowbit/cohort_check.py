@@ -239,7 +239,26 @@ EARLY = ev.OUT.parent / "mtp-early"
 INTERVAL = {"normal": 0, "every10": 10, "every5": 5}
 
 
-def experiment(deep, early):
+TILED = ev.OUT.parent / "mtp-bf16-tiles"
+TILES = {"normal": 8, "tiles32": 32}
+
+
+def vector_calls(calls, mode):
+    ev.check(mode in TILES, "Unknown tile policy")
+    hit = {
+        "capture_vzip" + ("_tiled" if mode == "tiles32" else "") + "_" + side: 40
+        for side in ("up", "down")
+    }
+    ev.check(
+        {k: v for k, v in calls.items() if k.startswith("capture_vzip")} == hit,
+        "Wrong BF16 expert graph",
+    )
+
+
+def experiment(deep, early, tiles=False):
+    if tiles:
+        ev.check(not deep and not early, "Use one cohort experiment")
+        return (("normal", "a"), ("tiles32", "a"), ("tiles32", "b"), ("normal", "b"))
     if early:
         ev.check(not deep, "Use the early-stream experiment on its own")
         keys = list(INTERVAL)
@@ -251,7 +270,17 @@ def experiment(deep, early):
     return sequence(deep)
 
 
-def setup(profile, width, deep, early):
+def setup(profile, width, deep, early, tiles=False):
+    if tiles:
+        ev.check(
+            not early and not deep and profile == base.DENSE and width in DEEP,
+            "Expected the lossless 32-position trial",
+        )
+        return config(profile, width, deep=True) | {
+            "expert_tiles": TILES,
+            "shared_qo": True,
+            "shared_routes": True,
+        }
     if early:
         ev.check(width == 8 and not deep, "Use early streaming at width eight")
         return config(profile, width, deep=True) | {
@@ -320,11 +349,13 @@ def pauses(clients):
     }
 
 
-def early_compare(cell, passes, anchor, release, profile):
+def early_compare(cell, passes, anchor, release, profile, *, tiles=False):
+    methods = TILES if tiles else INTERVAL
     names = base.names(cell)
     ev.check(
-        cell[0] == 8
-        and [(p["mode"], p["round"]) for p in passes] == list(experiment(False, True)),
+        (cell[0] in DEEP if tiles else cell[0] == 8)
+        and [(p["mode"], p["round"]) for p in passes]
+        == list(experiment(False, not tiles, tiles)),
         "Invalid interleaving order",
     )
     expected = {
@@ -336,11 +367,14 @@ def early_compare(cell, passes, anchor, release, profile):
     }
     graphs = {}
     histories = {}
-    observations = {tag: {} for tag in INTERVAL}
+    observations = {tag: {} for tag in methods}
     for run in passes:
         mode, arm, g = run["mode"], run["round"], run["graph"]
-        capture(g, profile, 8, "deep")
-        if INTERVAL[mode]:
+        capture(g, profile, cell[0], "deep")
+        if tiles:
+            vector_calls(g["calls"], mode)
+            ev.check("prefix_windows" not in g, "Unexpected interleaving")
+        elif INTERVAL[mode]:
             capture(g | {"windows": g["prefix_windows"]}, profile, 4, "mtp")
         else:
             ev.check(g["prefix_windows"] == {}, "Unexpected early graph")
@@ -354,7 +388,12 @@ def early_compare(cell, passes, anchor, release, profile):
         for r in run["runs"]:
             key = r["name"]
             gold = anchor["proof"][key]
-            seq = schedule(r, gold, mode)
+            if tiles:
+                ev.check(r["prefix_steps"] == 0, "Unexpected early steps")
+                seq = r["commits"]
+                steps(seq, gold, cell[0], deep=True)
+            else:
+                seq = schedule(r, gold, mode)
             ev.check(
                 r["proof"] == ev.fingerprint(gold)
                 and histories.setdefault(key, seq) == seq,
@@ -369,7 +408,9 @@ def early_compare(cell, passes, anchor, release, profile):
             points = base.burst(r, anchor["inputs"][key], gold)
             ev.check(points["text"] == expected[key], "Changed text")
             observations[mode][arm, key] = (
-                points | pauses(r["clients"]) | {"steps": len(r["commits"])}
+                points
+                | ({} if tiles else pauses(r["clients"]))
+                | {"steps": len(r["commits"])}
             )
     report = {}
     baseline = observations["normal"]
@@ -385,6 +426,8 @@ def early_compare(cell, passes, anchor, release, profile):
             "rest_finish_ms",
             "steps",
         )
+        if tiles:
+            metrics = (*base.KEYS, "steps")
         medians = {k: median(cases[j][k] for j in measured) for k in metrics}
         # Keep paired differences for each burst. A zero text gap is
         # a valid observation and must never be used as a denominator.
@@ -406,7 +449,9 @@ def early_compare(cell, passes, anchor, release, profile):
     return report
 
 
-def audit(d, a, profile, cell, release, anchor, *, deep=False, early=False):
+def audit(
+    d, a, profile, cell, release, anchor, *, deep=False, early=False, tiles=False
+):
     width = cell[0]
     ref = ev.read(a.records / "reference.json")
     retrieval_check.provenance(d, ref, SOURCE, a.git, builds=search_check.BUILDS)
@@ -414,7 +459,7 @@ def audit(d, a, profile, cell, release, anchor, *, deep=False, early=False):
         d["profile"] == profile
         and d["width"] == width
         and d["anchor"] == anchor["verified"]
-        and d["config"] == setup(profile, width, deep, early)
+        and d["config"] == setup(profile, width, deep, early, tiles)
         and d["revision"] == anchor["revision"]
         and d["limit"] == base.LIMIT
         and d["traces"] == anchor["traces"]
@@ -426,9 +471,14 @@ def audit(d, a, profile, cell, release, anchor, *, deep=False, early=False):
     paths = base.names(cell)
     gold = {name: anchor["proof"][name] for name in paths}
     ev.check(d["proof"] == gold, "Different IDs, logits or live cache")
-    results = (early_compare if early else by_depth if deep else compare)(
-        cell, d["passes"], anchor, release, profile
-    )
+    if early or tiles:
+        results = early_compare(
+            cell, d["passes"], anchor, release, profile, tiles=tiles
+        )
+    else:
+        results = (by_depth if deep else compare)(
+            cell, d["passes"], anchor, release, profile
+        )
     count = sum(q["tokens"] for group in gold.values() for q in group)
     return results | {
         "proof": {
@@ -444,6 +494,11 @@ def options(p, *, depth=False):
     base.options(p)
     if depth:
         phase = p.add_mutually_exclusive_group()
+        phase.add_argument(
+            "--bf16-tiles",
+            action="store_true",
+            help="Compare 8- and 32-slot paired BF16 jobs",
+        )
         phase.add_argument(
             "--early",
             action="store_true",
@@ -466,8 +521,10 @@ def main():
     p.add_argument("--profiles", choices=PROFILES, nargs="+", default=list(PROFILES))
     a = p.parse_args()
     if a.folder is None:
-        a.folder = EARLY if a.early else LARGE if a.deep else OUT
-    for profile in a.profiles:
+        a.folder = (
+            TILED if a.bf16_tiles else EARLY if a.early else LARGE if a.deep else OUT
+        )
+    for profile in [base.DENSE] if a.bf16_tiles else a.profiles:
         release, anchor = anchors(a, profile)
         table = {}
         for cell in base.members("many"):
@@ -476,10 +533,19 @@ def main():
                 continue
             d = ev.read(a.folder / filename(profile, w))
             result = table[str(w)] = audit(
-                d, a, profile, cell, release, anchor, deep=a.deep, early=a.early
+                d,
+                a,
+                profile,
+                cell,
+                release,
+                anchor,
+                deep=a.deep,
+                early=a.early,
+                tiles=a.bf16_tiles,
             )
-            if a.early:
-                print(profile, w, {name: result[name]["median"] for name in INTERVAL})
+            if a.early or a.bf16_tiles:
+                methods = TILES if a.bf16_tiles else INTERVAL
+                print(profile, w, {name: result[name]["median"] for name in methods})
             else:
                 print(profile, w, result["ratios"], result["steps"])
         out = a.folder / f"{profile}-summary.json"

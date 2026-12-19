@@ -30,7 +30,8 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
     width = cell[0]
     active = mode != "greedy"
     cfg = d["config"]
-    depth = cfg["deep" if mode == "deep" or a.early else "depth"]
+    shared = a.early or a.bf16_tiles
+    depth = cfg["deep" if mode == "deep" or shared else "depth"]
     proposal = (
         api.load_mtp(
             a.root,
@@ -64,8 +65,9 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
             worker = (
                 runner.concurrent_mtp(
                     width,
-                    shared_qo=a.early,
-                    shared_routes=a.early,
+                    shared_qo=shared,
+                    shared_routes=shared,
+                    bf16_tiles=a.bf16_tiles and mode == "tiles32",
                     prefill_interval=check.INTERVAL[mode] if a.early else 0,
                 )
                 if active
@@ -79,7 +81,9 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
         if a.early:
             graph["prefix_windows"] = worker._prefix.windows if worker._prefix else {}
         print("capture", mode, arm, graph, flush=True)
-        check.capture(graph, a.profile, width, "deep" if a.early else mode)
+        check.capture(graph, a.profile, width, "deep" if shared else mode)
+        if a.bf16_tiles:
+            check.vector_calls(graph["calls"], mode)
         checked = {} if arm == "a" else None
         if arm == "a":
             for name in base.names(cell):
@@ -94,14 +98,14 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
                     d["proof"].setdefault(name, proof),
                     "Different speculative proof",
                 )
-                if a.early:
+                if shared:
                     checked[name] = {
                         "prefix_steps": worker.prefix_steps,
                         "commits": encode(worker),
                     }
                 print("proof", mode, name, sum(x["tokens"] for x in proof), flush=True)
         burst = {"mode": mode, "round": arm, "graph": graph, "runs": []}
-        if a.early:
+        if shared:
             burst["checked"] = checked
         for name in base.names(cell):
             texts = [text for text, _ in work[name]]
@@ -112,12 +116,16 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
                 proof=ev.fingerprint(d["proof"][name]),
                 commits=encode(worker) if active else None,
             )
-            if a.early:
+            if shared:
                 result["prefix_steps"] = worker.prefix_steps
+            if a.early:
                 check.schedule(result, d["proof"][name], mode)
             elif active:
                 check.steps(
-                    result["commits"], d["proof"][name], width, deep=mode == "deep"
+                    result["commits"],
+                    d["proof"][name],
+                    width,
+                    deep=mode == "deep" or a.bf16_tiles,
                 )
             burst["runs"].append(result)
             print(
@@ -165,7 +173,7 @@ def run(a):
         anchor=anchor["verified"],
         cache=anchor["cache"],
         traces=anchor["traces"],
-        config=check.setup(profile, width, a.deep, a.early),
+        config=check.setup(profile, width, a.deep, a.early, a.bf16_tiles),
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         proof={},
         passes=[],
@@ -181,17 +189,26 @@ def run(a):
         ev.check(study.file_hash(path) == d["cache"], "Wrong W3 weights")
         model = api.load_cache(a.root, path)
         api.prepare_(model, rust_w3=True)
-    for mode, arm in check.experiment(a.deep, a.early):
+    for mode, arm in check.experiment(a.deep, a.early, a.bf16_tiles):
         trial(a, d, work, anchor, cell, model, packages, tok, mode, arm)
         accelerated.release()
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
     result = check.audit(
-        ev.read(pending), a, profile, cell, release, anchor, deep=a.deep, early=a.early
+        ev.read(pending),
+        a,
+        profile,
+        cell,
+        release,
+        anchor,
+        deep=a.deep,
+        early=a.early,
+        tiles=a.bf16_tiles,
     )
-    if a.early:
-        print({tag: result[tag]["median"] for tag in check.INTERVAL}, flush=True)
+    if a.early or a.bf16_tiles:
+        methods = check.TILES if a.bf16_tiles else check.INTERVAL
+        print({tag: result[tag]["median"] for tag in methods}, flush=True)
     else:
         print(result["ratios"], result["steps"], flush=True)
     pending.rename(dst)
