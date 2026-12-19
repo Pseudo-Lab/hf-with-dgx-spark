@@ -1,10 +1,18 @@
 """Host-side selection and rejection of incomplete paired QSA graphs."""
 
 from contextlib import contextmanager
+from pathlib import Path
 from types import SimpleNamespace as NS
 
 import pytest
-from gb10_qwen4_lowbit import front, target
+
+
+@pytest.fixture
+def api(monkeypatch):
+    monkeypatch.syspath_prepend(Path(__file__).resolve().parents[1] / "torch-ext")
+    from gb10_qwen4_lowbit import front, target
+
+    return front, target
 
 
 @contextmanager
@@ -25,7 +33,8 @@ def graph(**kw):
     return NS(**(d | kw))
 
 
-def test_context():
+def test_context(api):
+    front, _ = api
     assert not front._LINKED_QSA.get()
     with front.linked_qsa():
         with front.linked_qsa(False):
@@ -36,7 +45,8 @@ def test_context():
         pass
 
 
-def test_partner(monkeypatch):
+def test_partner(monkeypatch, api):
+    _, target = api
     verified = []
     runner = NS(
         capacity=32768,
@@ -76,7 +86,8 @@ def test_partner(monkeypatch):
 @pytest.mark.parametrize(
     "width,cap,striped", [(32, 2048, False), (16, 32768, False), (32, 32768, True)]
 )
-def test_preconditions(width, cap, striped):
+def test_preconditions(width, cap, striped, api):
+    _, target = api
     runner = NS(capacity=cap, rust_striped_k=striped)
     with pytest.raises(ValueError, match="ranked"):
         target.pair_linked(graph(width=width, runner=runner), ())
