@@ -197,8 +197,11 @@ def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer
     if (
         span == 2
         and len(xs) == 8
-        and getattr(runner, "rust_int8", False)
-        and front._LINKED_LAYOUT.get()
+        and (
+            front._LINKED_LAYOUT.get()
+            if getattr(runner, "rust_int8", False)
+            else front._LINKED_BF16.get()
+        )
     ):
         span = 8
     indexed = i in runner.prefixes
@@ -232,6 +235,10 @@ def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer
                 from . import int8_panel
 
                 projected = int8_panel.inputs(runner.front, op, values, indexed)
+            elif span == 8:
+                from . import bf16_panel
+
+                projected = bf16_panel.inputs(runner.front, op, values, indexed)
             else:
                 projected = panel_parts(op, values, indexed)
             for state, proj in zip(ready, projected, strict=True):
@@ -239,11 +246,12 @@ def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer
 
 
 def _linked_outputs(runner, layer, i, waiting):
-    from . import int8_panel
+    from . import bf16_panel, int8_panel
 
     xs, rows, fs = zip(*waiting, strict=True)
     op = layer.self_attn.o_proj if i in runner.prefixes else layer.linear_attn.out_proj
-    ys = int8_panel.outputs(runner.front, op, rows)
+    panel = int8_panel if runner.rust_int8 else bf16_panel
+    ys = panel.outputs(runner.front, op, rows)
     return zip(xs, ys, fs, strict=True)
 
 
@@ -281,8 +289,9 @@ def _linked(
     from . import front
 
     copy_state = front._LINKED_STATE.get()
-    packed_panel = attn_tile == 32 and runner.rust_int8
-    group = 8 if n == 128 and front._LINKED_LAYOUT.get() else 2
+    bf16 = n == 128 and front._LINKED_BF16.get() and not runner.rust_int8
+    packed_panel = attn_tile == 32 and (runner.rust_int8 or bf16)
+    group = 8 if bf16 or (n == 128 and front._LINKED_LAYOUT.get()) else 2
     for i, layer in enumerate(runner.text.layers):
         waiting = []
         feed, rest = [], []
@@ -373,7 +382,12 @@ def _linked(
     if front._LINKED_VOCAB.get():
         # The projection is independent across rows. Keep its real output
         # storage, without a second full-size concatenation of logits.
-        output = pairs.vocabulary(runner.front, runner.model.lm_head, list(features))
+        output = pairs.vocabulary(
+            runner.front,
+            runner.model.lm_head,
+            list(features),
+            interleaved=n == 128 and front._LINKED_VOCAB128.get(),
+        )
     else:
         for top in features:
             if runner.head is None:
@@ -529,6 +543,13 @@ class Block:
         from . import front
 
         self.linked_state = width in (32, 64, 128) and front._LINKED_STATE.get()
+        self.linked_bf16 = width == 128 and front._LINKED_BF16.get()
+        if self.linked_bf16:
+            from . import bf16_panel
+
+            if attn_tile != 32 or runner.rust_int8 or runner.front is None:
+                raise ValueError("Linked BF16 needs 32-row lossless projections")
+            bf16_panel.check_wave(runner)
         self.linked_layout = front._LINKED_LAYOUT.get() if width == 128 else None
         if self.linked_layout:
             if attn_tile != 32 or not runner.rust_int8:
@@ -542,6 +563,11 @@ class Block:
             or runner.model.lm_head.packed.bits not in (4, 12)
         ):
             raise ValueError("Linked vocabulary requires a full W4 or lossless head")
+        self.rust_vocab128 = width == 128 and front._LINKED_VOCAB128.get()
+        if self.rust_vocab128 and (
+            not self.rust_vocab32 or runner.model.lm_head.packed.bits != 12
+        ):
+            raise ValueError("Linked 128-row vocabulary needs a full lossless head")
         self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile
         if (
@@ -657,7 +683,13 @@ def pair_linked(base, taps):
     # and a changed model layout before the first user request.
     if seen != [runner.capacity] * (3 * 10 * (base.width // 16)):
         raise RuntimeError("Incomplete QSA pair capture")
-    for attr in ("linked_layout", "linked_state", "rust_vocab32"):
+    for attr in (
+        "linked_layout",
+        "linked_state",
+        "rust_vocab32",
+        "linked_bf16",
+        "rust_vocab128",
+    ):
         if getattr(base, attr) != getattr(short, attr):
             raise RuntimeError("Linked verifier options changed between captures")
     runner._preflight(short)

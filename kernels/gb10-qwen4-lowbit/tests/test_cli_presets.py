@@ -476,3 +476,61 @@ def test_linked_qsa(monkeypatch):
         ):
             with pytest.raises(SystemExit):
                 parse(monkeypatch, *opts, "--linked-qsa")
+
+
+def test_linked_lossless(monkeypatch):
+    base = (
+        "--profile",
+        "lossless-plus",
+        "--rust-mtp7",
+        "--capacity",
+        "16384",
+        "--periodic-fields",
+    )
+    opts = ("--rust-attn-proj", "--attn-tile", "32")
+    old = parse(monkeypatch, *base, *opts)
+    assert old["screen_head"] and old["screen_bits"] == 4
+    full = parse(monkeypatch, *base, *opts, "--linked-bf16", "--linked-vocab32")
+    assert full["linked_bf16"] and full["linked_vocab32"]
+    assert not full["screen_head"] and full["screen_bits"] is None
+    assert full["attn_tile"] == 32 and full["mtp"] == "wide"
+    for flags in (
+        ("--screen-bits", "4"),
+        ("--screen-head",),
+        ("--native-head",),
+        ("--rust-screen",),
+        ("--linked-mixed",),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *base, *opts, "--linked-vocab32", *flags)
+    for flags in (
+        base,
+        base + opts[1:],
+        base + opts[:1],
+        base[:-1] + opts,
+        ("--cached", "a", "--rust-int8-mtp7", "--periodic-fields", *opts),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--linked-bf16")
+
+
+def test_single_grid_head(monkeypatch):
+    flags = (
+        "--profile",
+        "lossless-plus",
+        "--rust-mtp7",
+        "--capacity",
+        "16384",
+        "--periodic-fields",
+    )
+    args = parse(monkeypatch, *flags, "--linked-vocab128")
+    assert args["linked_vocab128"] and args["linked_vocab32"]
+    assert not args["screen_head"] and args["screen_bits"] is None
+    assert not parse(monkeypatch, *flags, "--linked-vocab32")["linked_vocab128"]
+    for opts in (
+        flags[:-1],
+        flags + ("--rust-screen",),
+        ("--cached", "a", "--rust-int8-mtp7", "--suffix-127"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *opts, "--linked-vocab128")
