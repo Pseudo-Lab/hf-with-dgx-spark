@@ -1,0 +1,392 @@
+"""No Qwen weights required. Check file identity, index guards and graph lifetime."""
+
+import gc
+import importlib
+import json
+import struct
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+import generate
+
+
+def sparse(root, m):
+    filename = "rows.safetensors"
+    names = [f"table.shard_{i}.weight" for i in range(m.PARTS)]
+    header = {
+        name: {
+            "dtype": "BF16",
+            "shape": [m.HEIGHT, 128],
+            "data_offsets": [i * m._BYTES, (i + 1) * m._BYTES],
+        }
+        for i, name in enumerate(names)
+    }
+    raw = json.dumps(header).encode()
+    raw += b" " * (-len(raw) % 8)
+
+    # A sparse file. The only payload is three rows per shard.
+    def marker(i, row):
+        return torch.tensor(
+            [0, -32768, -1, 32640, -128, 1, 127, 32641] + [i, row] * 60,
+            dtype=torch.int16,
+        )
+
+    with (root / filename).open("wb") as f:
+        f.write(struct.pack("<Q", len(raw)) + raw)
+        start = f.tell()
+        for i in range(m.PARTS):
+            for j, pos in enumerate((0, m.HEIGHT // 2, m.HEIGHT - 1)):
+                f.seek(start + i * m._BYTES + pos * 256)
+                f.write(marker(i, j).numpy().tobytes())
+    reader = SimpleNamespace(
+        root=root, files=dict.fromkeys(names, filename), remaining=set(names)
+    )
+    return reader, marker
+
+
+@pytest.mark.parametrize("value", [0, 1, "", None, "yes"])
+def test_require_bool(kernel, value):
+    with pytest.raises(ValueError, match="mapped_grams"):
+        kernel.load_lossless("unused", mapped_grams=value)
+
+
+def test_options():
+    a = SimpleNamespace(
+        root="example", cached=None, profile="lossless-plus", mapped_grams=True
+    )
+    api = SimpleNamespace(load_lossless=lambda *args, **kw: kw)
+    assert generate.prepare(api, a) == {
+        "dense": "extended",
+        "rust_pack": False,
+        "direct_read": None,
+        "mapped_grams": True,
+    }
+    for a.profile, a.cached in (("channel4", None), ("lossless-plus", "model")):
+        with pytest.raises(ValueError, match="lossless-plus"):
+            generate.prepare(api, a)
+
+
+@pytest.mark.parametrize("head", [0, 8, 248, 256, 1928, 3840, 3848, 4088])
+def test_only_intersecting_pages(kernel, head):
+    m = importlib.import_module(kernel.__name__ + ".mapped_grams")
+    rows = [0, 0, 1, 2, 7, 11, 15, 16, 17, 31, 32, 4095, m.HEIGHT - 1]
+    pages = sorted({(head + r * 256 + i) // 4096 for r in rows for i in range(256)})
+    ix = m._offsets(torch.tensor(rows, dtype=torch.long), head, 4096).tolist()
+    assert [(head + p) // 4096 for p in ix] == pages
+    assert all(0 <= p < m._BYTES for p in ix)
+
+
+def test_file_signature(kernel, tmp_path, monkeypatch):
+    m = importlib.import_module(kernel.__name__ + ".mapped_grams")
+    # Metadata and mapping checks only. Do not launch a kernel with this geometry.
+    monkeypatch.setattr(m, "HEIGHT", 9)
+    monkeypatch.setattr(m, "_BYTES", 9 * 256)
+    reader, marker = sparse(tmp_path, m)
+    names = tuple(reader.files)
+    paths = tuple(reader.files.values())
+    key = m._identity(tmp_path / paths[0])
+    files = (key,) * m.PARTS
+    parts = m._read(reader.root, names, paths, files)
+    page = m._advice(parts)
+    ids = torch.tensor(
+        [
+            -(1 << 63),
+            -1,
+            0,
+            5,
+            6,
+            6,
+            7,
+            8,
+            9,
+            11,
+            128 * 9 - 1,
+            128 * 9,
+            1 << 32,
+            (1 << 63) - 1,
+        ]
+    )
+    m._prefault(ids.flip(0), parts, page)
+    m._prefault(ids[:2], parts, page)
+    for i, x in enumerate(parts):
+        assert torch.equal(x[4].view(torch.int16), marker(i, 1))
+    with pytest.raises(RuntimeError, match="private mapping"):
+        m._check_mappings((parts[0].clone(), *parts[1:]), files)
+    with pytest.raises(RuntimeError, match="private mapping"):
+        m._check_mappings(parts, ((0, 0, 0, 0, 0),) * m.PARTS)
+    with pytest.raises(ValueError):
+        m._check_mappings(parts[:-1], files)
+    with pytest.raises(ValueError, match="Invalid mapped"):
+        m._check_mappings((parts[0].T, *parts[1:]), files)
+    monkeypatch.setattr(m, "HEIGHT", 11)
+    with pytest.raises(ValueError, match="signature"):
+        m._read(reader.root, names, paths, files)
+
+
+@pytest.mark.parametrize("value", [0, 1, None, "on"])
+def test_require_hint_bool(kernel, value):
+    with pytest.raises(TypeError, match="boolean"), kernel.prefetch_grams(value):
+        pass
+
+
+def test_observe_hints(kernel, tmp_path, monkeypatch):
+    m = importlib.import_module(kernel.__name__ + ".mapped_grams")
+    monkeypatch.setattr(m, "HEIGHT", 65)
+    monkeypatch.setattr(m, "_BYTES", 65 * 256)
+    reader, _ = sparse(tmp_path, m)
+    names = tuple(reader.files)
+    paths = tuple(reader.files.values())
+    signatures = (m._identity(reader.root / paths[0]),) * m.PARTS
+    parts = m._read(reader.root, names, paths, signatures)
+    page = m._advice(parts)
+    ids = torch.tensor([-1, 0, 1, 1, 64, 65, 65 * m.PARTS - 1, 65 * m.PARTS])
+    pages = []
+    for i in (0, 1, m.PARTS - 1):
+        pages.extend(
+            sorted(
+                {
+                    (parts[i].data_ptr() + (r % 65) * 256 + j) // page * page
+                    for r in ids.tolist()
+                    if r // 65 == i
+                    for j in (0, 255)
+                }
+            )
+        )
+    observed = []
+
+    def advise(fd, pointer, n, hint, flags):
+        assert hint == m.mmap.MADV_WILLNEED and flags == 0
+        assert fd >= 0 and 1 <= n <= 256
+        words = (m.ctypes.c_size_t * (n * 2)).from_address(pointer)
+        assert list(words[1::2]) == [page] * n
+        observed.extend(words[::2])
+        return page * n
+
+    # Intercept the C call. Closing the descriptor must survive exceptions.
+    monkeypatch.setattr(
+        m.ctypes, "CDLL", lambda *args: SimpleNamespace(process_madvise=advise)
+    )
+    with kernel.prefetch_grams() as first:
+        with kernel.prefetch_grams(False) as disabled:
+            m._prefault(ids, parts, page)
+        assert not first and not disabled and not observed
+        m._prefault(ids.flip(0), parts, page)
+        with kernel.prefetch_grams() as empty:
+            m._prefault(ids[:1], parts, page)
+        assert not empty
+    assert sorted(observed) == sorted(pages)
+    assert first == {"pages": len(pages), "advised": len(pages), "lookups": 1}
+    assert m._HINTS.get() is None
+    with pytest.raises(KeyError), kernel.prefetch_grams():
+        raise KeyError
+    assert m._HINTS.get() is None
+
+    def denied(pid):
+        assert pid == m.os.getpid()
+        raise PermissionError
+
+    monkeypatch.setattr(m.os, "pidfd_open", denied)
+    with kernel.prefetch_grams() as fallback:
+        m._prefault(ids, parts, page)
+    assert fallback == {"pages": len(pages), "advised": 0, "lookups": 1}
+
+
+@pytest.mark.parametrize(
+    "returned,expected", [(None, 513), (0, 256), (-1, 256), (3, 259)]
+)
+def test_partial_hint(kernel, returned, expected):
+    m = importlib.import_module(kernel.__name__ + ".mapped_grams")
+    calls = []
+    page = 4096
+    part = torch.empty(514 * page, dtype=torch.uint8)
+    offsets = torch.arange(513, dtype=torch.long) * page
+
+    def advise(fd, pointer, n, hint, flags):
+        calls.append(n)
+        if returned is not None and len(calls) == 2:
+            return returned if returned < 0 else returned * page
+        return page * n
+
+    assert m._advise((advise, 42), part, offsets, page) == expected
+    assert calls == ([256, 256, 1] if returned is None else [256, 256])
+
+
+def test_release_reader(kernel):
+    m = importlib.import_module(kernel.__name__ + ".mapped_grams")
+    with m._reader(True) as available:
+        if available is None:
+            return
+    with pytest.raises(LookupError), m._reader(True) as reader:
+        fd = reader[1]
+        m.os.fstat(fd)
+        raise LookupError
+    with pytest.raises(OSError):
+        m.os.fstat(fd)
+
+
+def test_host_function(kernel, monkeypatch):
+    native = importlib.import_module(kernel.__name__ + ".gram_transfer")
+    c = native.ctypes
+    data = torch.arange(128 * 2 * 128, dtype=torch.int16).view(128, 2, 128)
+    bases = (c.c_void_p * 128)(*(part.data_ptr() for part in data))
+    bound = 1_250_028
+    ids = torch.tensor(
+        [i * bound + (i % 2) for i in range(128)]
+        + [1, 1, -(1 << 63), -1, 128 * bound, 1 << 32, (1 << 63) - 1],
+        dtype=torch.int64,
+    )
+    dst = torch.full((len(ids) + 2, 128), -13, dtype=torch.int16)
+    req = native._Request(
+        ids.data_ptr(), c.addressof(bases), dst[1].data_ptr(), len(ids)
+    )
+    lib = native._native()
+    lib.read_rows(c.byref(req))
+    assert torch.equal(dst[1:129], data[torch.arange(128), torch.arange(128) % 2])
+    assert torch.equal(dst[129:131], data[0, 1].expand(2, -1))
+    assert not dst[131:-1].any()
+    assert (dst[[0, -1]] == -13).all()
+    with pytest.raises(ValueError, match="checked CPU views"):
+        native._Transfer(tuple(data))
+    monkeypatch.setenv("PATH", "")
+    with pytest.raises(RuntimeError, match="C11"):
+        native._native()
+
+
+def test_bad_transfer(gb10):
+    native = importlib.import_module(gb10.__name__ + ".gram_transfer")
+    output = torch.empty(128, device="cuda", dtype=torch.bfloat16)
+    for ids in (
+        torch.zeros(1, dtype=torch.long, device="cuda"),
+        torch.zeros(1, dtype=torch.int32),
+        torch.zeros(0, dtype=torch.long),
+        torch.zeros(2, dtype=torch.long),
+        torch._neg_view(torch.zeros(1, dtype=torch.long)),
+    ):
+        with pytest.raises(ValueError, match="transfer"):
+            native._Transfer._validate(ids, output, False)
+    with pytest.raises(RuntimeError, match="status 1"):
+        native._check(1)
+    with pytest.raises(RuntimeError, match="storage exhausted"):
+        native._Transfer._reserve(
+            SimpleNamespace(lock=native.Lock(), used=0, storage=torch.zeros(512)),
+            2,
+        )
+
+
+def test_independent_captures(gb10, tmp_path, monkeypatch, same):
+    m = importlib.import_module(gb10.__name__ + ".mapped_grams")
+    monkeypatch.setattr(m, "_LIVE", None)
+    device = torch.device("cuda", torch.cuda.current_device())
+    reader, marker = sparse(tmp_path, m)
+    table = m.attach(reader, "table", device).eval()
+
+    # Trigger a second 64 MiB chunk. No lookahead over unrequested rows.
+    ids = torch.tensor([0, m.TOTAL - 1, -1], dtype=torch.long, device=device)
+    expect = torch.stack(
+        (marker(0, 0), marker(127, 2), torch.zeros(128, dtype=torch.int16))
+    ).to(device)
+    same(table(ids.repeat(87382)).view(torch.int16), expect.repeat(87382, 1))
+
+    # The generated graphs each contain two independent host nodes. Their
+    # CUDA inputs remain live even after the module falls out of scope.
+    graphs = []
+    for _ in range(2):
+        stream, graph = torch.cuda.Stream(), torch.cuda.CUDAGraph()
+        x = ids.clone()
+        with torch.cuda.graph(graph, stream=stream):
+            a = table(x)
+            b = table(x.flip(0))
+        graphs.append((stream, graph, x, a, b))
+    del table
+    gc.collect()
+    for j in range(11):
+        for k, (stream, graph, x, a, b) in enumerate(graphs):
+            stream.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(stream):
+                x.copy_(ids.roll((j + k) % 3))
+                graph.replay()
+        for k, (stream, graph, x, a, b) in enumerate(graphs):
+            torch.cuda.current_stream().wait_stream(stream)
+            order = expect.roll((j + k) % 3, 0)
+            same(a.view(torch.int16), order)
+            same(b.view(torch.int16), order.flip(0))
+    for _, graph, *_ in graphs:
+        graph.reset()
+
+
+def test_graph_lifetime(gb10, tmp_path, monkeypatch, same):
+    m = importlib.import_module(gb10.__name__ + ".mapped_grams")
+    assert m._LIVE is None
+    monkeypatch.setattr(m, "_LIVE", None)
+    device = torch.device("cuda", torch.cuda.current_device())
+    reader, marker = sparse(tmp_path, m)
+    names = set(reader.files)
+    bad = SimpleNamespace(files=dict.fromkeys(names, "../a.safetensors"))
+    with pytest.raises(ValueError, match="basenames"):
+        m.attach(bad, "table", device)
+    table = m.attach(reader, "table", device)
+    assert not reader.remaining
+    reader.remaining = names.copy()
+    other = m.attach(reader, "table", device).eval()
+    assert not reader.remaining and not tuple(other.buffers())
+    assert table.weight.numel() == 0 and table.weight.device == device
+    with pytest.raises(ValueError, match="inference"):
+        table(torch.zeros(1, dtype=torch.long, device=device))
+    table.eval()
+    for ids in (
+        torch.zeros(1, dtype=torch.long),
+        torch.zeros(1, device=device),
+        torch.zeros(1, device=device, dtype=torch.long).expand(2**24),
+        torch._neg_view(torch.ones(1, dtype=torch.long, device=device)),
+    ):
+        with pytest.raises(ValueError, match="int64"):
+            table(ids)
+    assert table(torch.empty((2, 0), device=device, dtype=torch.int64)).shape == (
+        2,
+        0,
+        128,
+    )
+    ids = []
+    rows = []
+    for i in range(m.PARTS):
+        for j, r in enumerate((0, m.HEIGHT // 2, m.HEIGHT - 1)):
+            ids.append(i * m.HEIGHT + r)
+            rows.append(marker(i, j))
+    for bad_id in (-1, -(1 << 63), m.TOTAL, 1 << 32, (1 << 63) - 1):
+        ids.append(bad_id)
+        rows.append(torch.zeros(128, dtype=torch.int16))
+    x = torch.tensor(ids, device=device, dtype=torch.long)
+    expected = torch.stack(rows).to(device)
+    same(table(x).view(torch.int16), expected)
+    same(
+        other(x[:-5].view(128, 3).T).view(torch.int16),
+        expected[:-5].view(128, 3, 128).transpose(0, 1),
+    )
+    same(table(x[2]).view(torch.int16), expected[2])
+    x = x.repeat(2)
+    expected = expected.repeat(2, 1)
+    same(other(x).view(torch.int16), expected)
+    graph = torch.cuda.CUDAGraph()
+    with gb10.prefetch_grams() as calls:
+        same(other(x).view(torch.int16), expected)
+        assert calls["lookups"] == 1
+        assert calls["pages"] >= 384 and calls["advised"] <= calls["pages"]
+        with torch.cuda.graph(graph):
+            y = other(x)
+        assert calls["lookups"] == 1
+    del table, other
+    gc.collect()
+    for _ in range(3):
+        x.copy_(x.flip(0))
+        expected = expected.flip(0)
+        graph.replay()
+        same(y.view(torch.int16), expected)
+    graph.reset()
+    # A second, different checkpoint is blocked before reading any weight.
+    alt = tmp_path / "alt.safetensors"
+    alt.touch()
+    reader.files = dict.fromkeys(names, alt.name)
+    with pytest.raises(RuntimeError, match="fresh worker"):
+        m.attach(reader, "table", device)

@@ -1,0 +1,189 @@
+{
+  "seed": 74119,
+  "draws": 8192,
+  "counts": {
+    "": 100,
+    "Computer-Science": 54,
+    "Information-Technology": 54,
+    "Education": 50,
+    "korean-history": 38,
+    "math": 54
+  },
+  "scores": {
+    "scalar25": 292,
+    "scalar35": 317,
+    "pair25": 285,
+    "pair35": 298
+  },
+  "digests": {
+    "scalar25": "744875431a7ebbecdd45abea83fe9eff2ead65e7876a8f25ac358d971bd0ba38",
+    "scalar35": "f77410f3e613a2121d32afa2a2ed3d78368db987d87df7a5305f43ae9dca9109",
+    "pair25": "a90ebf5d7b6739ab9c2779cf32a3c9702102b43ce1489716c7cba9812881d2cd",
+    "pair35": "a4948f609107714541c27c1801fe7c1324b028d157d2f156c82280791df64fbf"
+  },
+  "effects": {
+    "scalar_width": {
+      "answers": 25,
+      "delta_pp": 5.555555555555555,
+      "interval_pp": [
+        2.2222222222222223,
+        9.11111111111111
+      ],
+      "simultaneous_pp": [
+        0.4444444444444444,
+        10.666666666666666
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": 17,
+          "gained": 32,
+          "lost": 15,
+          "same_output": 88
+        },
+        "ko": {
+          "answers": 4,
+          "gained": 7,
+          "lost": 3,
+          "same_output": 1
+        },
+        "en": {
+          "answers": 4,
+          "gained": 5,
+          "lost": 1,
+          "same_output": 1
+        }
+      },
+      "gained": 44,
+      "lost": 19,
+      "same_output": 90
+    },
+    "pair_width": {
+      "answers": 13,
+      "delta_pp": 2.888888888888889,
+      "interval_pp": [
+        -0.6666666666666666,
+        6.444444444444445
+      ],
+      "simultaneous_pp": [
+        -2.2222222222222223,
+        8.0
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": 7,
+          "gained": 25,
+          "lost": 18,
+          "same_output": 126
+        },
+        "ko": {
+          "answers": 6,
+          "gained": 10,
+          "lost": 4,
+          "same_output": 2
+        },
+        "en": {
+          "answers": 0,
+          "gained": 6,
+          "lost": 6,
+          "same_output": 2
+        }
+      },
+      "gained": 41,
+      "lost": 28,
+      "same_output": 130
+    },
+    "pair_at_25": {
+      "answers": -7,
+      "delta_pp": -1.5555555555555556,
+      "interval_pp": [
+        -5.333333333333333,
+        2.2222222222222223
+      ],
+      "simultaneous_pp": [
+        -6.666666666666667,
+        3.5555555555555554
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": -3,
+          "gained": 26,
+          "lost": 29,
+          "same_output": 81
+        },
+        "ko": {
+          "answers": -3,
+          "gained": 5,
+          "lost": 8,
+          "same_output": 1
+        },
+        "en": {
+          "answers": -1,
+          "gained": 3,
+          "lost": 4,
+          "same_output": 1
+        }
+      },
+      "gained": 34,
+      "lost": 41,
+      "same_output": 83
+    },
+    "pair_at_35": {
+      "answers": -19,
+      "delta_pp": -4.222222222222222,
+      "interval_pp": [
+        -7.333333333333333,
+        -1.3333333333333333
+      ],
+      "simultaneous_pp": [
+        -9.333333333333334,
+        0.8888888888888888
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": -13,
+          "gained": 11,
+          "lost": 24,
+          "same_output": 127
+        },
+        "ko": {
+          "answers": -1,
+          "gained": 3,
+          "lost": 4,
+          "same_output": 3
+        },
+        "en": {
+          "answers": -5,
+          "gained": 1,
+          "lost": 6,
+          "same_output": 2
+        }
+      },
+      "gained": 15,
+      "lost": 34,
+      "same_output": 132
+    },
+    "interaction": {
+      "answers": -12,
+      "delta_pp": -2.6666666666666665,
+      "interval_pp": [
+        -7.777777777777778,
+        2.2222222222222223
+      ],
+      "simultaneous_pp": [
+        -7.777777777777778,
+        2.4444444444444446
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": -10
+        },
+        "ko": {
+          "answers": 2
+        },
+        "en": {
+          "answers": -4
+        }
+      }
+    }
+  }
+}

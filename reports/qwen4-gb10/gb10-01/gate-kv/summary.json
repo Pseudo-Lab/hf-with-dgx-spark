@@ -1,0 +1,414 @@
+{
+  "runs": [
+    {
+      "run": 0,
+      "method": "A",
+      "output_tokens": 12288,
+      "decode_tokens": 12264,
+      "decode_s": 185.229192298,
+      "total_s": 189.309783738,
+      "decode_tok_s": 66.20986599277214,
+      "e2e_tok_s": 64.9094820001817
+    },
+    {
+      "run": 1,
+      "method": "B",
+      "output_tokens": 12288,
+      "decode_tokens": 12264,
+      "decode_s": 184.163336735,
+      "total_s": 188.205825776,
+      "decode_tok_s": 66.59305927784726,
+      "e2e_tok_s": 65.29022122102113
+    },
+    {
+      "run": 2,
+      "method": "C",
+      "output_tokens": 12288,
+      "decode_tokens": 12264,
+      "decode_s": 183.660805393,
+      "total_s": 187.717821611,
+      "decode_tok_s": 66.77527071580307,
+      "e2e_tok_s": 65.4599541724063
+    },
+    {
+      "run": 3,
+      "method": "D",
+      "output_tokens": 12288,
+      "decode_tokens": 12264,
+      "decode_s": 184.61396743,
+      "total_s": 188.670683744,
+      "decode_tok_s": 66.43050994855054,
+      "e2e_tok_s": 65.12935531983928
+    },
+    {
+      "run": 4,
+      "method": "D",
+      "output_tokens": 12288,
+      "decode_tokens": 12264,
+      "decode_s": 184.849684942,
+      "total_s": 188.911462418,
+      "decode_tok_s": 66.34579877075828,
+      "e2e_tok_s": 65.04634415888765
+    },
+    {
+      "run": 5,
+      "method": "C",
+      "output_tokens": 12288,
+      "decode_tokens": 12264,
+      "decode_s": 183.698681704,
+      "total_s": 187.746455151,
+      "decode_tok_s": 66.76150251182207,
+      "e2e_tok_s": 65.44997076039095
+    },
+    {
+      "run": 6,
+      "method": "B",
+      "output_tokens": 12288,
+      "decode_tokens": 12264,
+      "decode_s": 184.551743981,
+      "total_s": 188.60249480399997,
+      "decode_tok_s": 66.45290765316531,
+      "e2e_tok_s": 65.15290273742121
+    },
+    {
+      "run": 7,
+      "method": "A",
+      "output_tokens": 12288,
+      "decode_tokens": 12264,
+      "decode_s": 185.653489573,
+      "total_s": 189.71478878,
+      "decode_tok_s": 66.0585482567928,
+      "e2e_tok_s": 64.77091258420344
+    }
+  ],
+  "summary": {
+    "A": {
+      "expert_bytes": 46324847552,
+      "model_bytes": 83527094840,
+      "draft_bytes": 581592576,
+      "draft_us": 1024.927020072937,
+      "median_ttft_ms": 163.818514,
+      "median_decode": 63.141043395000466,
+      "output_tokens": 24576,
+      "decode_tokens": 24528,
+      "decode_s": 370.882681871,
+      "total_s": 379.02457251799996,
+      "decode_tok_s": 66.13412056951017,
+      "e2e_tok_s": 64.84012325832221,
+      "histogram": [
+        2944,
+        3416,
+        1464,
+        624,
+        404,
+        220,
+        134,
+        446
+      ],
+      "blocks": 9652,
+      "single_steps": 18,
+      "accepted": 14858,
+      "proposals": 24180,
+      "mean_committed": 2.5393700787401574,
+      "by_depth": [
+        4696,
+        2160,
+        1008,
+        560,
+        290,
+        178,
+        760
+      ],
+      "verified_proposals": 22118,
+      "gate_kv_bytes": 0,
+      "screen_bits": 4,
+      "index_bytes": 271173632,
+      "qkv_bits": 12,
+      "qkv_bytes": 778619648,
+      "prefill_bytes": 3196059648,
+      "q_o_bits": 8,
+      "expert_bits": 4,
+      "depth": 7,
+      "capture_s": 11.354606504
+    },
+    "B": {
+      "expert_bytes": 46324847552,
+      "model_bytes": 83527094840,
+      "draft_bytes": 581592576,
+      "draft_us": 1032.7849984169006,
+      "median_ttft_ms": 162.7901535,
+      "median_decode": 63.54301108233172,
+      "output_tokens": 24576,
+      "decode_tokens": 24528,
+      "decode_s": 368.715080716,
+      "total_s": 376.80832058,
+      "decode_tok_s": 66.52290964711722,
+      "e2e_tok_s": 65.22148970110729,
+      "histogram": [
+        2944,
+        3416,
+        1464,
+        624,
+        404,
+        220,
+        134,
+        446
+      ],
+      "blocks": 9652,
+      "single_steps": 18,
+      "accepted": 14858,
+      "proposals": 24180,
+      "mean_committed": 2.5393700787401574,
+      "by_depth": [
+        4696,
+        2160,
+        1008,
+        560,
+        290,
+        178,
+        760
+      ],
+      "verified_proposals": 22118,
+      "gate_kv_bytes": 186811776,
+      "screen_bits": 4,
+      "index_bytes": 271173632,
+      "qkv_bits": 12,
+      "qkv_bytes": 778619648,
+      "prefill_bytes": 3196059648,
+      "q_o_bits": 8,
+      "expert_bits": 4,
+      "depth": 7,
+      "capture_s": 10.670229249
+    },
+    "C": {
+      "expert_bytes": 46324847552,
+      "model_bytes": 83474156216,
+      "draft_bytes": 581592576,
+      "draft_us": 1041.1909818649292,
+      "median_ttft_ms": 163.4905475,
+      "median_decode": 63.69393304400806,
+      "output_tokens": 24576,
+      "decode_tokens": 24528,
+      "decode_s": 367.359487097,
+      "total_s": 375.464276762,
+      "decode_tok_s": 66.76838590403266,
+      "e2e_tok_s": 65.45496208572268,
+      "histogram": [
+        2944,
+        3416,
+        1464,
+        624,
+        404,
+        220,
+        134,
+        446
+      ],
+      "blocks": 9652,
+      "single_steps": 18,
+      "accepted": 14858,
+      "proposals": 24180,
+      "mean_committed": 2.5393700787401574,
+      "by_depth": [
+        4696,
+        2160,
+        1008,
+        560,
+        290,
+        178,
+        760
+      ],
+      "verified_proposals": 22118,
+      "gate_kv_bytes": 186811776,
+      "screen_bits": 4,
+      "index_bytes": 271173632,
+      "qkv_bits": 11,
+      "qkv_bytes": 725681024,
+      "prefill_bytes": 3196059648,
+      "q_o_bits": 8,
+      "expert_bits": 4,
+      "depth": 7,
+      "capture_s": 10.6681238665
+    },
+    "D": {
+      "expert_bytes": 46324847552,
+      "model_bytes": 83474156216,
+      "draft_bytes": 581592576,
+      "draft_us": 1002.1399855613708,
+      "median_ttft_ms": 163.37822649999998,
+      "median_decode": 63.37351342464046,
+      "output_tokens": 24576,
+      "decode_tokens": 24528,
+      "decode_s": 369.463652372,
+      "total_s": 377.582146162,
+      "decode_tok_s": 66.38812733682288,
+      "e2e_tok_s": 65.08782327185506,
+      "histogram": [
+        2944,
+        3416,
+        1464,
+        624,
+        404,
+        220,
+        134,
+        446
+      ],
+      "blocks": 9652,
+      "single_steps": 18,
+      "accepted": 14858,
+      "proposals": 24180,
+      "mean_committed": 2.5393700787401574,
+      "by_depth": [
+        4696,
+        2160,
+        1008,
+        560,
+        290,
+        178,
+        760
+      ],
+      "verified_proposals": 22118,
+      "gate_kv_bytes": 0,
+      "screen_bits": 4,
+      "index_bytes": 271173632,
+      "qkv_bits": 11,
+      "qkv_bytes": 725681024,
+      "prefill_bytes": 3196059648,
+      "q_o_bits": 8,
+      "expert_bits": 4,
+      "depth": 7,
+      "capture_s": 10.725851729999999
+    }
+  },
+  "comparisons": {
+    "AC": {
+      "decode_ratio": 1.0095905914989198,
+      "wall_ratio": 1.0094823821501844,
+      "wins_decode": 48,
+      "wins_wall": 48,
+      "sets": [
+        {
+          "a_run": 0,
+          "b_run": 2,
+          "decode_ratio": 1.008539584162467,
+          "wall_ratio": 1.0084806126202495,
+          "wins_decode": 24,
+          "wins_wall": 24,
+          "coverage_changes": 0
+        },
+        {
+          "a_run": 7,
+          "b_run": 5,
+          "decode_ratio": 1.0106413821311457,
+          "wall_ratio": 1.0104839988984982,
+          "wins_decode": 24,
+          "wins_wall": 24,
+          "coverage_changes": 0
+        }
+      ]
+    },
+    "AB": {
+      "decode_ratio": 1.0058787971210474,
+      "wall_ratio": 1.0058816427795136,
+      "wins_decode": 45,
+      "wins_wall": 45,
+      "sets": [
+        {
+          "a_run": 0,
+          "b_run": 1,
+          "decode_ratio": 1.0057875556660536,
+          "wall_ratio": 1.0058656949509837,
+          "wins_decode": 24,
+          "wins_wall": 24,
+          "coverage_changes": 0
+        },
+        {
+          "a_run": 7,
+          "b_run": 6,
+          "decode_ratio": 1.0059698465494502,
+          "wall_ratio": 1.0058975570665487,
+          "wins_decode": 21,
+          "wins_wall": 21,
+          "coverage_changes": 0
+        }
+      ]
+    },
+    "DC": {
+      "decode_ratio": 1.0057278098127473,
+      "wall_ratio": 1.005640668183574,
+      "wins_decode": 47,
+      "wins_wall": 47,
+      "sets": [
+        {
+          "a_run": 3,
+          "b_run": 2,
+          "decode_ratio": 1.0051897955851845,
+          "wall_ratio": 1.0050760344693035,
+          "wins_decode": 24,
+          "wins_wall": 24,
+          "coverage_changes": 0
+        },
+        {
+          "a_run": 4,
+          "b_run": 5,
+          "decode_ratio": 1.00626571310868,
+          "wall_ratio": 1.00620521578457,
+          "wins_decode": 23,
+          "wins_wall": 23,
+          "coverage_changes": 0
+        }
+      ]
+    },
+    "AD": {
+      "decode_ratio": 1.0038407824149673,
+      "wall_ratio": 1.0038201656796057,
+      "wins_decode": 41,
+      "wins_wall": 41,
+      "sets": [
+        {
+          "a_run": 0,
+          "b_run": 3,
+          "decode_ratio": 1.0033324936166232,
+          "wall_ratio": 1.0033873836746527,
+          "wins_decode": 21,
+          "wins_wall": 21,
+          "coverage_changes": 0
+        },
+        {
+          "a_run": 7,
+          "b_run": 4,
+          "decode_ratio": 1.004348423051152,
+          "wall_ratio": 1.0042523960786587,
+          "wins_decode": 20,
+          "wins_wall": 20,
+          "coverage_changes": 0
+        }
+      ]
+    },
+    "BC": {
+      "decode_ratio": 1.0036901010226043,
+      "wall_ratio": 1.0035796849425755,
+      "wins_decode": 44,
+      "wins_wall": 43,
+      "sets": [
+        {
+          "a_run": 1,
+          "b_run": 2,
+          "decode_ratio": 1.0027361926292584,
+          "wall_ratio": 1.0025996688050818,
+          "wins_decode": 21,
+          "wins_wall": 20,
+          "coverage_changes": 0
+        },
+        {
+          "a_run": 6,
+          "b_run": 5,
+          "decode_ratio": 1.0046438127322794,
+          "wall_ratio": 1.0045595516160957,
+          "wins_decode": 23,
+          "wins_wall": 23,
+          "coverage_changes": 0
+        }
+      ]
+    }
+  }
+}

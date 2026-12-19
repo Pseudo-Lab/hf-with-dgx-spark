@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 622" width="1090" height="622" role="img" aria-labelledby="title desc">
+<title id="title">GB10에서 여러 요청을 함께 처리한 Qwen 4</title>
+<desc id="desc">위쪽은 48개 요청 모두 첫 토큰을 받기까지 걸린 시간이다. 아래쪽은 450개 응답을 마칠 때까지의 토큰 처리량과 분당 정답 수다.</desc>
+<rect width="1090" height="622" rx="14" fill="#f6f9fb"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif">
+<text x="30" y="44" font-size="25" font-weight="700" text-anchor="start" fill="#112d40">48개 요청 모두 첫 토큰을 내기까지</text>
+<text x="1058" y="43" font-size="16" font-weight="400" text-anchor="end" fill="#4f687c">4회 중앙값과 회차별 관측값  ·  짧을수록 빠름</text>
+<text x="32" y="114" font-size="23" font-weight="700" text-anchor="start" fill="#1767ad">W3</text>
+<text x="106" y="97" font-size="16" font-weight="400" text-anchor="start" fill="#4f687c">한 요청씩</text>
+<rect x="209" y="80" width="562.20" height="22" rx="3" fill="#728699"/>
+<circle cx="771.21" cy="85" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="768.78" cy="89" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="771.18" cy="93" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="771.83" cy="97" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<text x="880" y="98" font-size="17" font-weight="700" text-anchor="end" fill="#112d40">5.482초</text>
+<text x="106" y="131" font-size="16" font-weight="400" text-anchor="start" fill="#4f687c">최대 8개</text>
+<rect x="209" y="114" width="458.98" height="22" rx="3" fill="#1767ad"/>
+<circle cx="668.08" cy="119" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="667.87" cy="123" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="667.51" cy="127" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="669.31" cy="131" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<text x="880" y="132" font-size="17" font-weight="700" text-anchor="end" fill="#112d40">4.475초</text>
+<text x="1058" y="114" font-size="22" font-weight="700" text-anchor="end" fill="#1767ad">-18.4%</text>
+<text x="32" y="202" font-size="23" font-weight="700" text-anchor="start" fill="#007463">P4</text>
+<text x="106" y="185" font-size="16" font-weight="400" text-anchor="start" fill="#4f687c">한 요청씩</text>
+<rect x="209" y="168" width="567.36" height="22" rx="3" fill="#728699"/>
+<circle cx="776.87" cy="173" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="775.61" cy="177" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="775.86" cy="181" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="777.00" cy="185" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<text x="880" y="186" font-size="17" font-weight="700" text-anchor="end" fill="#112d40">5.532초</text>
+<text x="106" y="219" font-size="16" font-weight="400" text-anchor="start" fill="#4f687c">최대 8개</text>
+<rect x="209" y="202" width="430.55" height="22" rx="3" fill="#007463"/>
+<circle cx="639.13" cy="207" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="639.53" cy="211" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="639.57" cy="215" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<circle cx="641.07" cy="219" r="3" fill="#fff" stroke="#112d40" stroke-width="0.9"/>
+<text x="880" y="220" font-size="17" font-weight="700" text-anchor="end" fill="#112d40">4.198초</text>
+<text x="1058" y="202" font-size="22" font-weight="700" text-anchor="end" fill="#007463">-24.1%</text>
+<rect x="30" y="246" width="1028.00" height="2" rx="3" fill="#dae5eb"/>
+<text x="30" y="294" font-size="25" font-weight="700" text-anchor="start" fill="#112d40">450문항을 모두 마칠 때까지</text>
+<text x="1058" y="293" font-size="16" font-weight="400" text-anchor="end" fill="#4f687c">50슬롯  ·  첫 토큰 포함  ·  두 순서 합산  ·  클수록 빠름</text>
+<text x="151" y="345" font-size="18" font-weight="700" text-anchor="start" fill="#112d40">생성 토큰/초</text>
+<text x="32" y="387" font-size="21" font-weight="700" text-anchor="start" fill="#1767ad">W3</text>
+<rect x="151" y="366" width="310.00" height="26" rx="3" fill="#1767ad"/>
+<text x="563" y="387" font-size="18" font-weight="700" text-anchor="end" fill="#112d40">215.98</text>
+<text x="32" y="437" font-size="21" font-weight="700" text-anchor="start" fill="#007463">P4</text>
+<rect x="151" y="416" width="300.21" height="26" rx="3" fill="#007463"/>
+<text x="563" y="437" font-size="18" font-weight="700" text-anchor="end" fill="#112d40">209.16</text>
+<text x="32" y="487" font-size="21" font-weight="700" text-anchor="start" fill="#785189">무손실</text>
+<rect x="151" y="466" width="187.73" height="26" rx="3" fill="#785189"/>
+<text x="563" y="487" font-size="18" font-weight="700" text-anchor="end" fill="#112d40">130.80</text>
+<text x="633" y="345" font-size="18" font-weight="700" text-anchor="start" fill="#112d40">정답/분</text>
+<rect x="633" y="366" width="310.00" height="26" rx="3" fill="#1767ad"/>
+<text x="1045" y="387" font-size="18" font-weight="700" text-anchor="end" fill="#112d40">135.03</text>
+<rect x="633" y="416" width="299.47" height="26" rx="3" fill="#007463"/>
+<text x="1045" y="437" font-size="18" font-weight="700" text-anchor="end" fill="#112d40">130.44</text>
+<rect x="633" y="466" width="199.84" height="26" rx="3" fill="#785189"/>
+<text x="1045" y="487" font-size="18" font-weight="700" text-anchor="end" fill="#112d40">87.04</text>
+<rect x="30" y="517" width="1028.00" height="2" rx="3" fill="#dae5eb"/>
+<text x="31" y="557" font-size="17" font-weight="400" text-anchor="start" fill="#4f687c">각 형식의 단일 요청과 응답을 대조했다. W3와 P4는 BF16과 다른 답을 낼 수 있다.</text>
+<text x="31" y="588" font-size="16" font-weight="400" text-anchor="start" fill="#4f687c">무손실은 앞서 측정한 별도 실행이다. 가중치와 출력층 경로가 달라 양자화만의 효과로 해석할 수 없다.</text>
+</g>
+</svg>

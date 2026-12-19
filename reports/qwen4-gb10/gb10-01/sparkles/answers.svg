@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1070 496" role="img" aria-labelledby="t d">
+<title id="t">GB10 한 대의 Qwen 4 답변 시간과 원본 일치 수</title>
+<desc id="d">한국어 객관식 250개와 두 언어의 수학 각 100개를 순차 처리했다. 오른쪽 두 열은 정답 수와 BF16과 생성 ID가 같은 응답 수다.</desc>
+<rect width="1070" height="496" fill="#f9fbfd"/>
+<g font-family="Noto Sans KR, Noto Sans CJK KR, sans-serif">
+<text x="26" y="42" font-size="25" fill="#19304b" font-weight="700" text-anchor="start">Qwen 4  ·  450개 답변을 마치기까지 걸린 시간</text>
+<rect x="227" y="70" width="13" height="13" fill="#3363a8"/>
+<text x="248" y="82" font-size="15" fill="#19304b" font-weight="400" text-anchor="start">KMMLU 250</text>
+<rect x="398" y="70" width="13" height="13" fill="#138579"/>
+<text x="419" y="82" font-size="15" fill="#19304b" font-weight="400" text-anchor="start">한국어 수학 100</text>
+<rect x="569" y="70" width="13" height="13" fill="#dfa144"/>
+<text x="590" y="82" font-size="15" fill="#19304b" font-weight="400" text-anchor="start">영어 수학 100</text>
+<path d="M227 123v300" stroke="#d3dfe9"/>
+<text x="227" y="114" font-size="14" fill="#19304b" font-weight="400" text-anchor="middle">0초</text>
+<path d="M357 123v300" stroke="#d3dfe9"/>
+<text x="357" y="114" font-size="14" fill="#19304b" font-weight="400" text-anchor="middle">100초</text>
+<path d="M487 123v300" stroke="#d3dfe9"/>
+<text x="487" y="114" font-size="14" fill="#19304b" font-weight="400" text-anchor="middle">200초</text>
+<path d="M617 123v300" stroke="#d3dfe9"/>
+<text x="617" y="114" font-size="14" fill="#19304b" font-weight="400" text-anchor="middle">300초</text>
+<path d="M747 123v300" stroke="#d3dfe9"/>
+<text x="747" y="114" font-size="14" fill="#19304b" font-weight="400" text-anchor="middle">400초</text>
+<text x="26" y="114" font-size="16" fill="#19304b" font-weight="700" text-anchor="start">실행 조건</text>
+<text x="890" y="114" font-size="16" fill="#19304b" font-weight="700" text-anchor="end">정답</text>
+<text x="1039" y="114" font-size="16" fill="#19304b" font-weight="700" text-anchor="end">원본 ID 일치</text>
+<text x="26" y="155" font-size="18" fill="#19304b" font-weight="700" text-anchor="start">KREW · 무손실</text>
+<rect x="227.00" y="137" width="107.96" height="24" fill="#3363a8"/>
+<rect x="334.96" y="137" width="223.85" height="24" fill="#138579"/>
+<rect x="558.81" y="137" width="188.62" height="24" fill="#dfa144"/>
+<text x="755.44" y="155" font-size="16" fill="#19304b" font-weight="700" text-anchor="start">400.3초</text>
+<text x="890" y="155" font-size="18" fill="#19304b" font-weight="700" text-anchor="end">306</text>
+<text x="1039" y="155" font-size="18" fill="#19304b" font-weight="400" text-anchor="end">450</text>
+<text x="26" y="204" font-size="18" fill="#19304b" font-weight="700" text-anchor="start">KREW · W3</text>
+<rect x="227.00" y="186" width="68.49" height="24" fill="#3363a8"/>
+<rect x="295.49" y="186" width="142.03" height="24" fill="#138579"/>
+<rect x="437.51" y="186" width="132.82" height="24" fill="#dfa144"/>
+<text x="578.34" y="204" font-size="16" fill="#19304b" font-weight="700" text-anchor="start">264.1초</text>
+<text x="890" y="204" font-size="18" fill="#19304b" font-weight="700" text-anchor="end">310</text>
+<text x="1039" y="204" font-size="18" fill="#19304b" font-weight="400" text-anchor="end">144</text>
+<text x="26" y="253" font-size="18" fill="#19304b" font-weight="700" text-anchor="start">KREW · H16</text>
+<rect x="227.00" y="235" width="99.17" height="24" fill="#3363a8"/>
+<rect x="326.17" y="235" width="174.88" height="24" fill="#138579"/>
+<rect x="501.04" y="235" width="163.75" height="24" fill="#dfa144"/>
+<text x="672.79" y="253" font-size="16" fill="#19304b" font-weight="700" text-anchor="start">336.8초</text>
+<text x="890" y="253" font-size="18" fill="#19304b" font-weight="700" text-anchor="end">304</text>
+<text x="1039" y="253" font-size="18" fill="#19304b" font-weight="400" text-anchor="end">168</text>
+<text x="26" y="312" font-size="18" fill="#19304b" font-weight="700" text-anchor="start">Sparkles · 기본</text>
+<rect x="227.00" y="294" width="68.75" height="24" fill="#3363a8"/>
+<rect x="295.75" y="294" width="237.66" height="24" fill="#138579"/>
+<rect x="533.41" y="294" width="213.66" height="24" fill="#dfa144"/>
+<text x="755.08" y="312" font-size="16" fill="#19304b" font-weight="700" text-anchor="start">400.1초</text>
+<text x="890" y="312" font-size="18" fill="#19304b" font-weight="700" text-anchor="end">317</text>
+<text x="1039" y="312" font-size="18" fill="#19304b" font-weight="400" text-anchor="end">159</text>
+<text x="26" y="361" font-size="18" fill="#19304b" font-weight="700" text-anchor="start">Sparkles · MTP</text>
+<rect x="227.00" y="343" width="70.70" height="24" fill="#3363a8"/>
+<rect x="297.70" y="343" width="199.25" height="24" fill="#138579"/>
+<rect x="496.95" y="343" width="135.25" height="24" fill="#dfa144"/>
+<text x="640.19" y="361" font-size="16" fill="#19304b" font-weight="700" text-anchor="start">311.7초</text>
+<text x="890" y="361" font-size="18" fill="#19304b" font-weight="700" text-anchor="end">318</text>
+<text x="1039" y="361" font-size="18" fill="#19304b" font-weight="400" text-anchor="end">157</text>
+<text x="26" y="410" font-size="18" fill="#19304b" font-weight="700" text-anchor="start">Sparkles · DFlash2</text>
+<rect x="227.00" y="392" width="59.33" height="24" fill="#3363a8"/>
+<rect x="286.33" y="392" width="130.10" height="24" fill="#138579"/>
+<rect x="416.43" y="392" width="88.52" height="24" fill="#dfa144"/>
+<text x="512.95" y="410" font-size="16" fill="#19304b" font-weight="700" text-anchor="start">213.8초</text>
+<text x="890" y="410" font-size="18" fill="#19304b" font-weight="700" text-anchor="end">317</text>
+<text x="1039" y="410" font-size="18" fill="#19304b" font-weight="400" text-anchor="end">158</text>
+<text x="26" y="464" font-size="16" fill="#19304b" font-weight="400" text-anchor="start">첫 토큰을 기다린 시간과 오답 소요 시간을 포함했다. Transformers 원본은 2,295.3초에 306개를 맞혔다.</text>
+</g></svg>

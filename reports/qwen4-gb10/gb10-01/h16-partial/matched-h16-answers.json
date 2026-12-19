@@ -1,0 +1,4378 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "study.py": "4b89f58301f9a1aa0e9475ff9c31e89014d4271d768311982d7fe00c15924b17",
+    "record.py": "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6",
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "budgets.py": "03d5779ef949f4de4323698f5356412dcfeb91896168f5282c3f3d72522b2ac1",
+    "plans.py": "c99883a2a209f423a3f900ded17cd2137ecf15fe4e952a4675d1974b198d9c05",
+    "verify_weights.py": "d06f205b14438a37b1448c6c9a322ac0530e9ec2c0fcb29bce253fd3b6651acc",
+    "experiment.py": "feff8d2ce19eb05a4b89cac17cdbc8d5bc24734466f8421678601630c5640f7e",
+    "quality.py": "b269db0867b3fb3a03cb1f317f090b8799ef71c313e18552161d92cac4ba3be4",
+    "benchmark_model.py": "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea",
+    "open_answers.py": "0236c10856642873671445f1a98ed34891fe33428f4be30b2eadf870f503f54e",
+    "grading.py": "df73c0feac146d97de6d63aff2440301daa84d582a94375ff163cc91b59992bc"
+  },
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "d0417df81fb509b651054e764fef98921cfd60e7",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "d0417df81fb509b651054e764fef98921cfd60e7",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "d0417df81fb509b651054e764fef98921cfd60e7",
+        "dirty": false
+      }
+    }
+  },
+  "profile": "matched-h16",
+  "answers": [
+    {
+      "subject": "Computer-Science",
+      "row": 6,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 25,
+      "output": [
+        2,
+        160732,
+        12434,
+        271,
+        550,
+        156054,
+        58012,
+        185124,
+        271,
+        12,
+        2972,
+        152043,
+        47992,
+        197107,
+        92217,
+        220,
+        16,
+        28885,
+        198,
+        12,
+        2972,
+        152043,
+        47992,
+        62602,
+        179804,
+        27792,
+        92217,
+        220,
+        17,
+        20,
+        21,
+        57743
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 27,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 30,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 32,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 89,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 94,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 95,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 104,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 114,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 142,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 159,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 163,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 203,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 220,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 223,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 225,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 228,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 238,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 250,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 281,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 284,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 344,
+      "output": [
+        2,
+        34861,
+        152065,
+        25,
+        2972,
+        34,
+        332,
+        271,
+        550,
+        58670,
+        149965,
+        271,
+        18567,
+        8294,
+        10578,
+        1055,
+        11258,
+        2791,
+        5763,
+        7533,
+        8,
+        152229,
+        150201,
+        169069,
+        54581,
+        234401,
+        32587,
+        177602,
+        2972,
+        18,
+        155905,
+        161856
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": false
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 348,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 389,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 429,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 432,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 459,
+      "output": [
+        2,
+        34861,
+        152065,
+        25,
+        2972,
+        34,
+        332,
+        271,
+        550,
+        58670,
+        149965,
+        271,
+        332,
+        34,
+        13,
+        70799,
+        43,
+        332,
+        18803,
+        159086,
+        159667,
+        12434,
+        2972,
+        33834,
+        111,
+        20673,
+        172716,
+        159029,
+        271,
+        56243,
+        207060,
+        30061
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": false
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 517,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 558,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 574,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 603,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 604,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 616,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 654,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 665,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 692,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 714,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 718,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 733,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 754,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 758,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 759,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 777,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 781,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 825,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 828,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 890,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 913,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Computer-Science",
+      "row": 980,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 44,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 46,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 71,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 80,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 81,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 99,
+      "output": [
+        248058,
+        198,
+        27,
+        1628,
+        28,
+        8944,
+        29,
+        198,
+        33,
+        198,
+        510,
+        15704,
+        29,
+        198,
+        510,
+        1628,
+        29,
+        198,
+        248059,
+        248046
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 103,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 127,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 166,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 196,
+      "output": [
+        2,
+        48392,
+        150040,
+        150487,
+        149011,
+        46241,
+        151590,
+        160732,
+        12434,
+        271,
+        550,
+        150040,
+        150487,
+        51879,
+        149011,
+        46241,
+        151686,
+        149178,
+        198,
+        12,
+        2972,
+        52497,
+        150487,
+        92217,
+        220,
+        16,
+        15,
+        17,
+        15,
+        23985,
+        220,
+        16
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 214,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 233,
+      "output": [
+        35,
+        271,
+        28322,
+        150855,
+        150484,
+        54581,
+        159886,
+        79943,
+        283,
+        27985,
+        43198,
+        248,
+        101,
+        79943,
+        23985,
+        11654,
+        248,
+        17,
+        283,
+        220,
+        17,
+        17,
+        15,
+        23985,
+        220,
+        16,
+        13,
+        19,
+        16,
+        19,
+        211614,
+        220
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": false
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 238,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 270,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 273,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 284,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 296,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 300,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 352,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 363,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 367,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 370,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 373,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 379,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 387,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 389,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 464,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 470,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 549,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 565,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 591,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 618,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 633,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 643,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 650,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 677,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 686,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 721,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 747,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 791,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 826,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 849,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 854,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 867,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 875,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 882,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 887,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 906,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 944,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Information-Technology",
+      "row": 996,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 3,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 4,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 5,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 7,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 8,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 9,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 14,
+      "output": [
+        2,
+        34861,
+        152065,
+        25,
+        2972,
+        34,
+        332,
+        271,
+        550,
+        58670,
+        149965,
+        271,
+        150203,
+        149613,
+        150208,
+        5181,
+        5917,
+        261,
+        8,
+        19779,
+        182655,
+        201857,
+        54581,
+        2972,
+        20673,
+        73725,
+        151010,
+        54028,
+        7,
+        674,
+        42471,
+        8
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": false
+    },
+    {
+      "subject": "Education",
+      "row": 17,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 18,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 20,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 21,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 23,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 25,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 27,
+      "output": [
+        760,
+        3296,
+        16561,
+        883,
+        279,
+        4252,
+        3874,
+        314,
+        48477,
+        6520,
+        12420,
+        1172,
+        279,
+        62572,
+        36766,
+        11332,
+        3115,
+        318,
+        153062,
+        73821,
+        172279,
+        149251,
+        553,
+        271,
+        9764,
+        728,
+        22903,
+        1754,
+        2904,
+        25,
+        271,
+        332
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "Education",
+      "row": 28,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 29,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 31,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 32,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 33,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 34,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 37,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 40,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 41,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 48,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 50,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 51,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 54,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 57,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 58,
+      "output": [
+        2,
+        159430,
+        150482,
+        18803,
+        159086,
+        159667,
+        471,
+        37243,
+        111,
+        20673,
+        173245,
+        68696,
+        271,
+        550,
+        34861,
+        152065,
+        25,
+        2972,
+        34,
+        332,
+        271,
+        550,
+        58670,
+        149965,
+        271,
+        332,
+        34,
+        19360,
+        37243,
+        111,
+        20673,
+        173245
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "Education",
+      "row": 59,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 63,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 65,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 67,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 68,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 71,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 72,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 75,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 76,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 77,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 79,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 81,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 82,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 87,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 88,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 89,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 91,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 94,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 96,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 97,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "Education",
+      "row": 98,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 0,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 1,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 3,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 7,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 8,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 13,
+      "output": [
+        12434,
+        151055,
+        148725,
+        7,
+        12434,
+        150858,
+        148725,
+        8,
+        12434,
+        222332,
+        220,
+        17,
+        15,
+        192476,
+        165592,
+        33253,
+        150050,
+        42147,
+        181783,
+        53804,
+        169255,
+        195050,
+        160181,
+        32587,
+        2972,
+        79683,
+        48650,
+        149408,
+        153062,
+        169019,
+        220,
+        17
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "korean-history",
+      "row": 14,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 15,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 19,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 20,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 22,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 23,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 25,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 31,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 32,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 33,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 34,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 37,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 38,
+      "output": [
+        35,
+        13,
+        318,
+        48650,
+        8,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 43,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 47,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 48,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 49,
+      "output": [
+        332,
+        35,
+        332,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 51,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 52,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 53,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 54,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 55,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 56,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 58,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 59,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 64,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 66,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 67,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 68,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 69,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 70,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 71,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 73,
+      "output": [
+        35,
+        248046
+      ],
+      "letter": "D",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 75,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 76,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 77,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 80,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 82,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 84,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 85,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 86,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 87,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 95,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "korean-history",
+      "row": 98,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 3,
+      "output": [
+        2,
+        47706,
+        150202,
+        73725,
+        830,
+        61,
+        17,
+        15,
+        16,
+        22,
+        471,
+        220,
+        16,
+        17343,
+        830,
+        61,
+        17,
+        471,
+        830,
+        16869,
+        187974,
+        215220,
+        51818,
+        19779,
+        221693,
+        271,
+        550,
+        160732,
+        12434,
+        271,
+        87,
+        61
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 10,
+      "output": [
+        2,
+        155520,
+        149252,
+        149607,
+        496,
+        1646,
+        77792,
+        496,
+        1803,
+        19779,
+        163745,
+        12434,
+        161518,
+        271,
+        550,
+        155520,
+        149252,
+        149607,
+        496,
+        1803,
+        19779,
+        163745,
+        12434,
+        271,
+        46,
+        7,
+        15,
+        11,
+        15,
+        681,
+        357,
+        7
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 16,
+      "output": [
+        2,
+        150040,
+        51879,
+        150987,
+        211585,
+        149653,
+        149750,
+        151590,
+        271,
+        550,
+        150040,
+        19779,
+        58012,
+        185124,
+        271,
+        52497,
+        109659,
+        25,
+        393,
+        87,
+        61,
+        17,
+        478,
+        374,
+        61,
+        17,
+        471,
+        220,
+        19,
+        87,
+        471,
+        220
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 30,
+      "output": [
+        69,
+        2007,
+        8,
+        283,
+        338,
+        2007,
+        8,
+        17862,
+        160732,
+        31225,
+        25,
+        271,
+        87,
+        50382,
+        112,
+        478,
+        830,
+        41776,
+        478,
+        830,
+        28495,
+        478,
+        580,
+        283,
+        830,
+        41776,
+        471,
+        830,
+        28495,
+        478,
+        220,
+        18
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 32,
+      "output": [
+        47,
+        4205,
+        21033,
+        103,
+        33,
+        8,
+        283,
+        387,
+        4205,
+        8,
+        478,
+        387,
+        5181,
+        8,
+        471,
+        387,
+        4205,
+        21033,
+        102,
+        33,
+        8,
+        271,
+        47,
+        4205,
+        8,
+        478,
+        387,
+        5181,
+        8,
+        471,
+        220,
+        16
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 34,
+      "output": [
+        2,
+        151590,
+        160732,
+        12434,
+        271,
+        550,
+        56469,
+        281,
+        56790,
+        64184,
+        271,
+        69,
+        7,
+        18,
+        87,
+        12,
+        16,
+        8,
+        283,
+        220,
+        24,
+        87,
+        471,
+        220,
+        20,
+        271,
+        83,
+        283,
+        220,
+        18,
+        87,
+        471
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 35,
+      "output": [
+        2,
+        53804,
+        53205,
+        78110,
+        220,
+        19,
+        59658,
+        177236,
+        91060,
+        181667,
+        36059,
+        220,
+        18,
+        76,
+        149820,
+        152091,
+        271,
+        550,
+        151590,
+        63657,
+        271,
+        12,
+        220,
+        18,
+        19779,
+        71165,
+        22535,
+        155455,
+        7,
+        18,
+        11,
+        220
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 36,
+      "output": [
+        40058,
+        215913,
+        163006,
+        150987,
+        148923,
+        194239,
+        211229,
+        11,
+        205153,
+        159581,
+        75687,
+        198484,
+        171195,
+        13,
+        271,
+        332,
+        19862,
+        149976,
+        19862,
+        180833,
+        64700,
+        271,
+        32,
+        7,
+        15,
+        11,
+        18,
+        8,
+        77792,
+        417,
+        2784,
+        12
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 40,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 43,
+      "output": [
+        149750,
+        318,
+        16,
+        11,
+        471,
+        18,
+        8,
+        54581,
+        188177,
+        148923,
+        281,
+        2007,
+        8,
+        283,
+        830,
+        41776,
+        471,
+        220,
+        20,
+        87,
+        478,
+        220,
+        16,
+        18803,
+        151652,
+        161788,
+        52981,
+        17343,
+        51818,
+        11,
+        22364,
+        215913
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 48,
+      "output": [
+        69,
+        2007,
+        8,
+        283,
+        3731,
+        28495,
+        478,
+        42771,
+        478,
+        272,
+        16869,
+        161112,
+        148630,
+        13,
+        271,
+        332,
+        195425,
+        220,
+        16,
+        64700,
+        281,
+        7,
+        18,
+        6354,
+        8,
+        17862,
+        318,
+        87,
+        12,
+        16,
+        8,
+        16869
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 61,
+      "output": [
+        32,
+        248046
+      ],
+      "letter": "A",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 64,
+      "output": [
+        2,
+        63904,
+        76970,
+        149750,
+        151590,
+        160732,
+        12434,
+        271,
+        148923,
+        76970,
+        13732,
+        17862,
+        220,
+        17,
+        25,
+        16,
+        16869,
+        63904,
+        76970,
+        41486,
+        150128,
+        19779,
+        181987,
+        149250,
+        179590,
+        25,
+        271,
+        13682,
+        59,
+        2282,
+        11189,
+        35790
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 65,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 67,
+      "output": [
+        2,
+        150040,
+        19779,
+        61605,
+        20673,
+        61023,
+        78374,
+        158846,
+        79943,
+        56790,
+        64184,
+        271,
+        550,
+        184434,
+        149607,
+        40649,
+        221114,
+        271,
+        52506,
+        195554,
+        72262,
+        28322,
+        73725,
+        25,
+        830,
+        28495,
+        478,
+        374,
+        28495,
+        478,
+        220,
+        17
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 84,
+      "output": [
+        2,
+        151590,
+        160732,
+        12434,
+        271,
+        550,
+        180833,
+        173018,
+        271,
+        69,
+        2007,
+        10,
+        16,
+        8,
+        471,
+        220,
+        17,
+        19360,
+        830,
+        28495,
+        471,
+        220,
+        19,
+        16869,
+        187974,
+        30061,
+        169033,
+        30061,
+        180008,
+        11069,
+        281,
+        2007
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 97,
+      "output": [
+        149750,
+        318,
+        64,
+        11,
+        220,
+        15,
+        8,
+        54581,
+        357,
+        7,
+        16,
+        11,
+        220,
+        19,
+        8,
+        150563,
+        181667,
+        283,
+        150128,
+        318,
+        64,
+        11,
+        220,
+        15,
+        8,
+        54581,
+        417,
+        7,
+        18,
+        11,
+        220,
+        15
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 102,
+      "output": [
+        4754,
+        1733,
+        763,
+        328,
+        16,
+        15,
+        46227,
+        18,
+        3312,
+        813,
+        7,
+        17,
+        10,
+        3312,
+        15470,
+        830,
+        8866,
+        478,
+        24193,
+        9128,
+        220,
+        17,
+        87,
+        19779,
+        78374,
+        158846,
+        79943,
+        17343,
+        56790,
+        41486,
+        151590,
+        151396
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 108,
+      "output": [
+        2,
+        160732,
+        12434,
+        271,
+        550,
+        180833,
+        185124,
+        271,
+        158756,
+        149357,
+        12764,
+        150202,
+        73725,
+        393,
+        69,
+        2007,
+        8,
+        283,
+        830,
+        61,
+        18,
+        478,
+        3731,
+        61,
+        17,
+        478,
+        42771,
+        478,
+        272,
+        3,
+        318,
+        153058
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 109,
+      "output": [
+        2,
+        160732,
+        12434,
+        271,
+        150481,
+        73725,
+        25,
+        2972,
+        87,
+        7,
+        16,
+        478,
+        220,
+        17,
+        72,
+        8,
+        471,
+        318,
+        88,
+        478,
+        220,
+        20,
+        46128,
+        283,
+        220,
+        18,
+        332,
+        271,
+        154916,
+        151315,
+        17343,
+        224432
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 112,
+      "output": [
+        2,
+        150128,
+        318,
+        15,
+        11,
+        220,
+        17,
+        8,
+        77792,
+        150987,
+        148923,
+        374,
+        283,
+        471,
+        18,
+        54581,
+        170819,
+        149819,
+        161027,
+        62395,
+        158744,
+        271,
+        550,
+        62395,
+        158744,
+        56790,
+        64184,
+        271,
+        149750,
+        318,
+        87,
+        11
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 115,
+      "output": [
+        2,
+        151590,
+        160732,
+        12434,
+        271,
+        150481,
+        73725,
+        4771,
+        76,
+        10,
+        17,
+        52293,
+        471,
+        318,
+        76,
+        10,
+        16,
+        76184,
+        478,
+        295,
+        471,
+        220,
+        22,
+        283,
+        220,
+        15,
+        3,
+        12434,
+        393,
+        76,
+        3,
+        19779
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 117,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 121,
+      "output": [
+        2,
+        22364,
+        149357,
+        60959,
+        150481,
+        73725,
+        173018,
+        271,
+        550,
+        151590,
+        185124,
+        271,
+        60959,
+        150481,
+        73725,
+        25,
+        393,
+        12,
+        87,
+        61,
+        17,
+        471,
+        220,
+        17,
+        1212,
+        12,
+        16,
+        49017,
+        478,
+        318,
+        76,
+        12
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 124,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 126,
+      "output": [
+        175438,
+        72262,
+        28322,
+        73725,
+        25,
+        830,
+        28495,
+        478,
+        220,
+        19,
+        87,
+        478,
+        374,
+        28495,
+        283,
+        220,
+        15,
+        271,
+        152047,
+        63643,
+        35857,
+        169590,
+        209625,
+        185124,
+        25,
+        198,
+        2007,
+        478,
+        220,
+        17,
+        8,
+        28495
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 135,
+      "output": [
+        2,
+        160732,
+        12434,
+        271,
+        52506,
+        195554,
+        180833,
+        25,
+        393,
+        15,
+        1088,
+        273,
+        264,
+        1088,
+        273,
+        292,
+        361,
+        272,
+        361,
+        220,
+        16,
+        17,
+        3,
+        30297,
+        34861,
+        22535,
+        153421,
+        25845,
+        169476,
+        4771,
+        64,
+        11
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 142,
+      "output": [
+        2,
+        27792,
+        52143,
+        313,
+        64,
+        15428,
+        247,
+        92,
+        19779,
+        264,
+        29969,
+        29969,
+        56790,
+        64184,
+        271,
+        550,
+        150128,
+        54398,
+        73725,
+        173018,
+        271,
+        149750,
+        54398,
+        73725,
+        25,
+        2972,
+        17,
+        77,
+        13535,
+        64,
+        15428,
+        247
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 159,
+      "output": [
+        2,
+        151590,
+        160732,
+        12434,
+        271,
+        550,
+        150040,
+        19779,
+        184434,
+        149607,
+        221114,
+        271,
+        52506,
+        195554,
+        72262,
+        28322,
+        73725,
+        25,
+        2972,
+        87,
+        28495,
+        478,
+        374,
+        28495,
+        478,
+        220,
+        19,
+        87,
+        471,
+        220,
+        21,
+        88
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 169,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": false,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 173,
+      "output": [
+        2,
+        151590,
+        160732,
+        12434,
+        271,
+        332,
+        52506,
+        195554,
+        180833,
+        64700,
+        198,
+        12,
+        150040,
+        19779,
+        72262,
+        28322,
+        73725,
+        25,
+        393,
+        87,
+        61,
+        17,
+        478,
+        318,
+        88,
+        7174,
+        28803,
+        17,
+        283,
+        220,
+        24,
+        3
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 191,
+      "output": [
+        2,
+        150987,
+        148923,
+        51879,
+        152652,
+        40649,
+        194363,
+        169114,
+        30297,
+        149067,
+        149607,
+        19779,
+        163745,
+        12434,
+        271,
+        550,
+        27792,
+        150200,
+        148923,
+        56790,
+        64184,
+        271,
+        52506,
+        195554,
+        150987,
+        148923,
+        25,
+        374,
+        283,
+        220,
+        18,
+        87
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 204,
+      "output": [
+        2,
+        149653,
+        149750,
+        56790,
+        64184,
+        271,
+        152031,
+        150987,
+        211585,
+        149653,
+        175494,
+        56790,
+        149635,
+        13,
+        271,
+        332,
+        150200,
+        148923,
+        220,
+        16,
+        64700,
+        220,
+        20,
+        87,
+        478,
+        374,
+        471,
+        220,
+        20,
+        283,
+        220,
+        15
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 208,
+      "output": [
+        32,
+        28495,
+        478,
+        417,
+        28495,
+        283,
+        318,
+        32,
+        76980,
+        8,
+        28495,
+        471,
+        13732,
+        471,
+        32378,
+        271,
+        32,
+        76980,
+        283,
+        220,
+        17,
+        36,
+        12434,
+        152705,
+        318,
+        32,
+        76980,
+        8,
+        28495,
+        283,
+        318,
+        17
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 216,
+      "output": [
+        2,
+        160527,
+        33432,
+        253,
+        149750,
+        71025,
+        22535,
+        56790,
+        64184,
+        271,
+        550,
+        281,
+        56374,
+        87,
+        8,
+        19779,
+        82452,
+        45748,
+        175689,
+        173018,
+        271,
+        69,
+        56374,
+        87,
+        8,
+        283,
+        318,
+        87,
+        10,
+        16,
+        2299,
+        87
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 224,
+      "output": [
+        34,
+        248046
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 231,
+      "output": [
+        2784,
+        15428,
+        225,
+        478,
+        264,
+        15428,
+        226,
+        8,
+        471,
+        318,
+        64,
+        29969,
+        478,
+        264,
+        30763,
+        8,
+        283,
+        220,
+        18,
+        16,
+        471,
+        220,
+        22,
+        283,
+        220,
+        17,
+        19,
+        271,
+        64,
+        15428,
+        225,
+        283
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 242,
+      "output": [
+        2,
+        160732,
+        12434,
+        271,
+        12764,
+        150202,
+        73725,
+        393,
+        87,
+        61,
+        18,
+        478,
+        3731,
+        61,
+        17,
+        478,
+        42771,
+        471,
+        220,
+        17,
+        3,
+        17862,
+        4771,
+        87,
+        47488,
+        2299,
+        87,
+        10,
+        16,
+        28803,
+        17,
+        3
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 243,
+      "output": [
+        1596,
+        1144,
+        310,
+        1423,
+        279,
+        1324,
+        314,
+        17955,
+        303,
+        393,
+        21,
+        46227,
+        16,
+        15,
+        15,
+        15,
+        92,
+        12576,
+        271,
+        760,
+        1324,
+        314,
+        17955,
+        314,
+        264,
+        6572,
+        7308,
+        393,
+        45,
+        3,
+        369,
+        56014
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 248,
+      "output": [
+        87,
+        28495,
+        478,
+        374,
+        28495,
+        283,
+        220,
+        17,
+        20,
+        54581,
+        374,
+        28495,
+        283,
+        220,
+        17,
+        20,
+        471,
+        830,
+        28495,
+        17862,
+        58907,
+        42415,
+        159271,
+        25,
+        271,
+        69,
+        2007,
+        8,
+        283,
+        374,
+        28495,
+        478
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 263,
+      "output": [
+        33,
+        248046
+      ],
+      "letter": "B",
+      "correct": true,
+      "eos": true
+    },
+    {
+      "subject": "math",
+      "row": 264,
+      "output": [
+        2,
+        72262,
+        28322,
+        73725,
+        830,
+        28495,
+        478,
+        220,
+        17,
+        88,
+        478,
+        220,
+        19,
+        89,
+        283,
+        220,
+        21,
+        19779,
+        150575,
+        12434,
+        160403,
+        34861,
+        22535,
+        32762,
+        221757,
+        271,
+        87,
+        28495,
+        12434,
+        220,
+        21,
+        17343
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 270,
+      "output": [
+        2,
+        22364,
+        149357,
+        75285,
+        212108,
+        150987,
+        211195,
+        59228,
+        221415,
+        151652,
+        41486,
+        180833,
+        271,
+        550,
+        160732,
+        12434,
+        271,
+        12434,
+        149357,
+        75285,
+        22535,
+        393,
+        88,
+        283,
+        830,
+        61,
+        17,
+        478,
+        3731,
+        478,
+        264,
+        3
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 272,
+      "output": [
+        2,
+        151590,
+        160732,
+        12434,
+        271,
+        550,
+        180833,
+        173018,
+        271,
+        332,
+        195425,
+        220,
+        16,
+        64700,
+        4771,
+        32,
+        1088,
+        11018,
+        417,
+        8,
+        1088,
+        35452,
+        1543,
+        283,
+        1543,
+        3,
+        271,
+        49300,
+        176174,
+        393,
+        32,
+        1088
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 276,
+      "output": [
+        332,
+        34,
+        332,
+        271,
+        12,
+        2972,
+        169590,
+        169549,
+        92217,
+        9987,
+        16,
+        2299,
+        16,
+        8,
+        10512,
+        16,
+        11,
+        9987,
+        16,
+        2299,
+        12,
+        72,
+        11393,
+        72,
+        11,
+        9987,
+        16,
+        2299,
+        72,
+        8,
+        10512,
+        72
+      ],
+      "letter": "C",
+      "correct": true,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 281,
+      "output": [
+        8263,
+        70,
+        1088,
+        49142,
+        281,
+        1088,
+        49142,
+        338,
+        2299,
+        17,
+        14646,
+        16072,
+        393,
+        70,
+        925,
+        3163,
+        7,
+        17,
+        7461,
+        3,
+        17862,
+        156037,
+        149635,
+        13,
+        271,
+        332,
+        16,
+        189324,
+        25,
+        393,
+        69,
+        2007
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 283,
+      "output": [
+        6391,
+        17,
+        14,
+        20,
+        28803,
+        77,
+        36059,
+        220,
+        16,
+        14,
+        16,
+        15,
+        15,
+        9,
+        271,
+        149359,
+        151315,
+        18803,
+        1433,
+        151081,
+        159271,
+        25,
+        271,
+        77,
+        13535,
+        813,
+        7,
+        17,
+        14,
+        20,
+        8,
+        36059
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 290,
+      "output": [
+        2,
+        150040,
+        19779,
+        150993,
+        148725,
+        12434,
+        55178,
+        51879,
+        151652,
+        148923,
+        180833,
+        271,
+        550,
+        151590,
+        173018,
+        271,
+        332,
+        52497,
+        64700,
+        4771,
+        87,
+        12,
+        16,
+        28803,
+        17,
+        478,
+        374,
+        61,
+        17,
+        283,
+        220,
+        16
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 292,
+      "output": [
+        2,
+        830,
+        28495,
+        478,
+        374,
+        28495,
+        19779,
+        78374,
+        33432,
+        253,
+        79943,
+        56790,
+        64184,
+        271,
+        550,
+        180833,
+        173018,
+        271,
+        52506,
+        195554,
+        82452,
+        150481,
+        73725,
+        25,
+        4771,
+        87,
+        471,
+        374,
+        478,
+        220,
+        16,
+        2299
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    },
+    {
+      "subject": "math",
+      "row": 295,
+      "output": [
+        2,
+        53804,
+        53205,
+        78110,
+        220,
+        17,
+        175745,
+        155455,
+        19779,
+        152345,
+        12434,
+        220,
+        21,
+        170832,
+        220,
+        16,
+        15,
+        31020,
+        149820,
+        152091,
+        271,
+        550,
+        172464,
+        47408,
+        19779,
+        27792,
+        198,
+        25845,
+        16869,
+        170662,
+        220,
+        17
+      ],
+      "letter": "other",
+      "correct": false,
+      "eos": false
+    }
+  ]
+}

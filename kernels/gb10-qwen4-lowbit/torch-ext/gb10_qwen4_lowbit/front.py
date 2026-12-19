@@ -1,0 +1,1469 @@
+"""Fused prefill inside the private, version-checked GB10 stream.
+
+Every permutation is constructed by the sort below (or by kernels.schedule).
+It is never supplied by the caller. A token still gets its eight routed
+expert products in router order, each rounded to BF16 before the FP32 sum.
+"""
+
+import ctypes
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache
+from pathlib import Path
+
+import torch
+
+from . import residual_norm
+
+_ACTIVE = ContextVar("gb10_front", default=None)
+_PROMPTS = ContextVar("gb10_prompt_lengths", default=None)
+_ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
+_WATCH = ContextVar("gb10_front_observations", default=None)
+_PENDING = ContextVar("gb10_prefill_checks", default=None)
+_DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+_NARROW_INT8 = ContextVar("gb10_narrow_int8", default=False)
+_W3_NARROW = ContextVar("gb10_w3_narrow", default=False)
+_W3_REUSE = ContextVar("gb10_w3_reuse", default=False)
+_W3_COLUMNS = ContextVar("gb10_w3_columns", default=None)
+_W3_TILE_VECTORS = ContextVar("gb10_w3_tile_vectors", default=False)
+_W3_VECTORS = ContextVar("gb10_w3_vectors", default=False)
+_W3_SINGLE_DOWN = ContextVar("gb10_w3_single_down", default=False)
+_W3_ROUTES = ContextVar("gb10_w3_routes", default=False)
+_W3_TILE = ContextVar("gb10_w3_tile", default=None)
+_TILE_KINDS = ("w3", "w3_planar", "w3_roll", "w3_roll_fp32")
+
+
+_PAIRED_PANEL = ContextVar("gb10_paired_panel", default=False)
+_MIXED_PANEL = ContextVar("gb10_mixed_panel", default=False)
+
+
+_LINKED_VOCAB = ContextVar("gb10_linked_vocab", default=False)
+
+
+_LINKED_LAYOUT = ContextVar("gb10_linked_layout", default=None)
+_LINKED_STATE = ContextVar("gb10_linked_state", default=False)
+
+
+_LINKED_QSA = ContextVar("gb10_linked_qsa", default=False)
+
+
+_LINKED_BF16 = ContextVar("gb10_linked_bf16", default=False)
+
+
+@contextmanager
+def linked_bf16(enabled=True):
+    """Share lossless attention projections in 128-position captures."""
+    if type(enabled) is not bool:
+        raise TypeError("linked_bf16 expects a Boolean")
+    saved = _LINKED_BF16.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_BF16.reset(saved)
+
+
+_REUSE_PREFLIGHT = ContextVar("gb10_reuse_preflight", default=None)
+
+
+@contextmanager
+def reuse_preflight():
+    """Check every synthetic rollback from a common wide forward pass."""
+    trace = []
+    saved = _REUSE_PREFLIGHT.set(trace)
+    try:
+        yield trace
+    finally:
+        _REUSE_PREFLIGHT.reset(saved)
+
+
+@contextmanager
+def linked_qsa(enabled=True):
+    """Capture paired queries as well as the long-context graph."""
+    if type(enabled) is not bool:
+        raise TypeError("linked_qsa expects a Boolean")
+    saved = _LINKED_QSA.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_QSA.reset(saved)
+
+
+@contextmanager
+def linked_state(enabled=True):
+    """Capture private checkpoints straight from 16-row recurrence registers."""
+    if type(enabled) is not bool:
+        raise TypeError("linked_state expects a Boolean")
+    saved = _LINKED_STATE.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_STATE.reset(saved)
+
+
+@contextmanager
+def linked_attention(layout):
+    """Use one projection for 128 positions, retaining causal state stripes.
+
+    Applies only to linked 128-row graph capture. Smaller linked panels
+    continue to use mixed 32-row projections. Never combines caches.
+    """
+    if type(layout) is not str or layout not in ("interleaved", "quad"):
+        raise ValueError("Expected interleaved or quad attention")
+    with paired_panel(mixed=True):
+        saved = _LINKED_LAYOUT.set(layout)
+        try:
+            yield
+        finally:
+            _LINKED_LAYOUT.reset(saved)
+
+
+_LINKED_SHARED = ContextVar("gb10_linked_shared", default=False)
+
+
+@contextmanager
+def linked_shared(enabled=True):
+    """Group the shared expert and router during linked suffix capture only."""
+    if type(enabled) is not bool:
+        raise TypeError("linked_shared expects a Boolean")
+    token = _LINKED_SHARED.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_SHARED.reset(token)
+
+
+_LINKED_EXPERTS = ContextVar("gb10_linked_experts", default=None)
+
+
+@contextmanager
+def linked_experts(layout):
+    """Choose one layout when constructing linked 32/64/128-row graphs.
+
+    Compact keeps the original expert arithmetic. Vector, column and reuse
+    require cyclic W3. Reuse keeps the column layout and visits two tiles
+    per up-projection block at width 128. Neither the prompt pass nor
+    single-row decode sees the alternative gathering operation.
+    """
+    if layout is not None and (
+        type(layout) is not str
+        or layout not in ("compact", "vector", "column", "reuse")
+    ):
+        raise ValueError("Expected compact, vector, column or reuse for linked experts")
+    token = _LINKED_EXPERTS.set(layout)
+    try:
+        yield
+    finally:
+        _LINKED_EXPERTS.reset(token)
+
+
+_LINKED_VOCAB128 = ContextVar("gb10_linked_vocab128", default=False)
+
+
+@contextmanager
+def linked_vocab128(enabled=True):
+    """Capture one full W4 or lossless vocabulary grid for 128 adjacent positions.
+
+    Also enables the corresponding 32-row head for shorter linked verifiers.
+    Ordinary batch graphs and the shortlist remain separate.
+    """
+    if type(enabled) is not bool:
+        raise TypeError("linked_vocab128 expects a Boolean")
+    with linked_vocab32(enabled or _LINKED_VOCAB.get()):
+        saved = _LINKED_VOCAB128.set(enabled)
+        try:
+            yield
+        finally:
+            _LINKED_VOCAB128.reset(saved)
+
+
+@contextmanager
+def linked_vocab32(enabled=True):
+    """Capture unscreened 32/64/128-token verifier heads in 32-row groups.
+
+    Use inside one graph-build scope. Each ID still has all 248,320
+    scores in its original sequence order. No effect on short widths,
+    prefill, or independent request queues.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Expected a boolean linked vocabulary setting")
+    saved = _LINKED_VOCAB.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_VOCAB.reset(saved)
+
+
+@contextmanager
+def paired_panel(enabled=True, *, mixed=False):
+    """Read each input vector for two attention outputs in a 32-row panel.
+
+    Set before graph capture. Only affects packed signed-byte attention
+    on 29..32 rows, including a final panel padded to 32. Replaying the
+    resulting graph doesn't access the context variable or the reference.
+    mixed=True consumes BF16 operands directly with FP32 FMA accumulation.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Expected a boolean attention panel setting")
+    if type(mixed) is not bool or (mixed and not enabled):
+        raise ValueError("Mixed BF16 operands require a paired INT8 panel")
+    token = _PAIRED_PANEL.set(enabled)
+    saved = _MIXED_PANEL.set(mixed)
+    try:
+        yield
+    finally:
+        _MIXED_PANEL.reset(saved)
+        _PAIRED_PANEL.reset(token)
+
+
+@contextmanager
+def w3_tile_shapes(up, down):
+    """Explicit GB10 experiment for cyclic W3 jobs of up to 32 routes.
+
+    Select one (kernel family, warps per block) tuple per direction before
+    capture. Other layouts keep their usual launch. A graph retains its
+    original configuration across later replays.
+    """
+    for pair in (up, down):
+        if not (
+            type(pair) is tuple
+            and len(pair) == 2
+            and type(pair[0]) is str
+            and pair[0] in _TILE_KINDS
+            and type(pair[1]) is int
+            and pair[1] in (2, 4, 8, 16)
+        ):
+            raise ValueError("Select a W3 tile family and 2, 4, 8 or 16 warps")
+    token = _W3_TILE.set((up, down))
+    try:
+        yield
+    finally:
+        _W3_TILE.reset(token)
+
+
+@contextmanager
+def w3_vectors(enabled=True):
+    """Pack private W3 activations in the router and activation epilogues.
+
+    Only for paired cyclic W3 experts at 2..16 decode positions. Enter
+    before capture. This does not change the checkpoints or sorted plans.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for vector W3 activations")
+    token = _W3_VECTORS.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_VECTORS.reset(token)
+
+
+@contextmanager
+def narrow_int8(enabled=True):
+    """Enable exact BF16 operands on 1..8 INT8 attention rows during capture."""
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for narrow INT8")
+    token = _NARROW_INT8.set(enabled)
+    try:
+        yield
+    finally:
+        _NARROW_INT8.reset(token)
+
+
+@contextmanager
+def narrow_experts(enabled=True):
+    """During capture, pack W3 activations and columns for 2..8 positions."""
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for narrow W3 experts")
+    token = _W3_NARROW.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_NARROW.reset(token)
+
+
+@contextmanager
+def _column_tiles(plan, *, reuse=False):
+    if type(reuse) is not bool or (reuse and plan is None):
+        raise ValueError("Expected column factors for two-pass W3")
+    flag = _W3_REUSE.set(reuse)
+    token = _W3_COLUMNS.set(plan)
+    try:
+        yield
+    finally:
+        _W3_COLUMNS.reset(token)
+        _W3_REUSE.reset(flag)
+
+
+@contextmanager
+def w3_tile_vectors(enabled=True):
+    """Transpose private W3 activations for 17..128 requests with tile=32.
+
+    Choose before graph capture. At these widths this setting takes
+    precedence over w3_tile_shapes. Checkpoint and prefill layouts stay
+    unchanged. Live masks are supported through request 64.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for tiled W3 activations")
+    token = _W3_TILE_VECTORS.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_TILE_VECTORS.reset(token)
+
+
+@contextmanager
+def w3_routes(enabled=True):
+    """Select W3 launch shapes before constructing a fresh decoder or graph.
+
+    Only touches Qwen4 cyclic W3 expert projections. Captured graphs retain
+    their original dispatch when replayed outside this context.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean to select W3 launch shapes")
+    token = _W3_ROUTES.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_ROUTES.reset(token)
+
+
+@contextmanager
+def device_plan(enabled=True):
+    """Scope device-resident job dispatch to a validated private prefill."""
+    if type(enabled) is not bool:
+        raise ValueError("Expected boolean prefill setting")
+    token = _DEVICE_PLAN.set(enabled)
+    try:
+        yield
+    finally:
+        _DEVICE_PLAN.reset(token)
+
+
+def _check_pending(pending):
+    if not pending:
+        return None
+    result = torch.stack(pending).tolist()
+    _hit("job_transfer")
+    if any(s[6] < 0 for s in result):
+        raise ValueError("Out-of-range expert index")
+    return result
+
+
+@contextmanager
+def observe(*, prior=False, graph_only=False):
+    """Record launches, optionally only those actually captured by CUDA.
+
+    The classic and stream decoders both run synthetic prompts and warmup
+    before recording their graphs. Those passes can take different routes.
+    """
+    hits = []
+    saved = _WATCH.set((prior, hits, graph_only))
+    try:
+        yield hits
+    finally:
+        _WATCH.reset(saved)
+
+
+def _hit(name):
+    watch = _WATCH.get()
+    if watch and (not watch[2] or torch.cuda.is_current_stream_capturing()):
+        watch[1].append(name)
+
+
+@contextmanager
+def active(binding, ids, *, deferred=None):
+    watch = _WATCH.get()
+    allowed = (
+        binding is not None
+        and ids.ndim == 2
+        and ids.size(0) == 1
+        and 13 <= ids.size(1) <= 32768
+        and not (watch and watch[0])
+    )
+    if deferred is not None and not (
+        type(deferred) is list
+        and not deferred
+        and allowed
+        and _DEVICE_PLAN.get()
+        and torch.cuda.is_current_stream_capturing()
+    ):
+        raise RuntimeError("Only a private graph can defer its prompt checks")
+    mark = _ACTIVE.set(binding if allowed else None)
+    checks = [] if allowed and _DEVICE_PLAN.get() else None
+    token = _PENDING.set(checks)
+    prepared = residual_norm._READY.set(None)
+    try:
+        yield
+        if deferred is None:
+            _check_pending(checks)
+        else:
+            deferred.extend(checks)
+    finally:
+        residual_norm._READY.reset(prepared)
+        _PENDING.reset(token)
+        _ACTIVE.reset(mark)
+
+
+def _launch(function, blocks, threads, *tensors, rows=1, control=None):
+    # H16 or W3 expert projection appends a single by-value u64 after its pointers.
+    from cuda.bindings import driver as cu
+
+    values = [t.data_ptr() for t in tensors]
+    if control is not None:
+        values.append(control)
+    args = (ctypes.c_uint64 * len(values))(*values)
+    ptrs = (ctypes.c_void_p * len(args))(
+        *(ctypes.addressof(args) + 8 * i for i in range(len(args)))
+    )
+    stream = cu.CUstream(torch.cuda.current_stream().cuda_stream)
+    (status,) = cu.cuLaunchKernel(
+        function, blocks, rows, 1, threads, 1, 1, 0, stream, ctypes.addressof(ptrs), 0
+    )
+    if status != cu.CUresult.CUDA_SUCCESS:
+        raise RuntimeError(f"Rust prefill launch failed with {status!r}")
+
+
+@cache
+def _functions(context, index):
+    from cuda.bindings import driver as cu
+
+    def unwrap(result):
+        status, value = result
+        if status != cu.CUresult.CUDA_SUCCESS:
+            raise RuntimeError(f"Rust prefill module failed with {status!r}")
+        return value
+
+    if not context or index != torch.cuda.current_device():
+        raise RuntimeError("Use the current CUDA context")
+    from . import (
+        byteproj,
+        dual,
+        embeddings,
+        exponent,
+        gate_kv,
+        int8_panel,
+        mixed,
+        narrow_int8,
+        pairs,
+        panel_fit,
+        qkv,
+        shared_down,
+        signed,
+        survivor,
+        table_fit,
+    )
+
+    ptx = Path(__file__).with_name("device.ptx").read_bytes()
+    module = unwrap(cu.cuModuleLoadData(ptx + b"\0"))
+    functions = {
+        name: unwrap(cu.cuModuleGetFunction(module, name.encode("ascii")))
+        for name in (
+            "fanout",
+            "mix",
+            "mid_up",
+            "mid_down",
+            "wide_up",
+            "gather_jobs",
+            "gather_vectors",
+            "gather_many",
+            "gather_live",
+            "ring2",
+            "ring3",
+            "gather_tiles",
+            "gather_tiles_live",
+            "gather_tile_vectors",
+            "gather_tile_vectors_live",
+            "compact_tiles",
+            "ring_pair2",
+            "ring_pair3",
+            "ring_h16",
+            "match_h16",
+            "ps_up",
+            "ps_down",
+            "ps_restore",
+            "ph_up",
+            "ph_down",
+            "pw_up",
+            "pw_down",
+            "delta_ab",
+            "ple_grams",
+            "ple_residual",
+            "ple_independent_ids",
+            "ple_independent_filter",
+            "residual_norm",
+            "residual_decode",
+            "ph_restore",
+            "pw_restore",
+            "w2_up",
+            "w2_down",
+            "w2_restore",
+            "w3_up",
+            "w3_down",
+            "w3_restore",
+            "w3_vectors_up",
+            "w3_vectors_down",
+            "w3_narrow_up",
+            "w3_narrow_down",
+            "w3_vector_tiles_up",
+            "w3_vector_tiles_down",
+            "w3_column_tiles_up",
+            "w3_reuse_tiles_up",
+            "w3_column_tiles_down",
+            "lane_dictionary",
+            "lane_assign",
+            "lane_pack",
+            "pair25_assign",
+            "pair35_assign",
+            "pair_pack",
+            "pair25_up",
+            "pair25_down",
+            "pair25_batch_up",
+            "pair25_batch_down",
+            "pair35_up",
+            "pair35_down",
+            "pair35_batch_up",
+            "pair35_batch_down",
+            "pair40_up",
+            "pair40_down",
+            "pair40_batch_up",
+            "pair40_batch_down",
+            "lane25_up",
+            "lane25_down",
+            "lane35_up",
+            "lane35_down",
+            "lane40_up",
+            "lane40_down",
+            "lane_jobs",
+            "lane25_stream_up",
+            "lane25_stream_down",
+            "lane35_stream_up",
+            "lane35_stream_down",
+            "lane25_vector_up",
+            "lane25_vector_down",
+            "lane35_vector_up",
+            "lane35_vector_down",
+            "lane25_batch_up",
+            "lane25_batch_down",
+            "lane35_batch_up",
+            "lane35_batch_down",
+            "lane40_batch_up",
+            "lane40_batch_down",
+            "p4_up",
+            "prefix_dictionary",
+            "prefix_encode",
+            "prefix_tile2",
+            "prefix_tile3",
+            "prefix_tile4",
+            "prefix2_up",
+            "prefix2_down",
+            "prefix3_up",
+            "prefix3_down",
+            "p4_down",
+            "p4_encode",
+            "p4_dictionary",
+            "p4_lookup",
+            "p4_restore",
+            *(
+                f"{fmt}_tiles_{part}"
+                for fmt in ("w2", "w3", "w3_planar", "w3_roll", "w3_roll_fp32", "p4")
+                for part in ("up", "down")
+            ),
+            *(
+                f"recover{b}{flag}_{part}"
+                for b in (2, 3)
+                for flag in ("", "t", "e4", "h16")
+                for part in ("up", "down")
+            ),
+            "screen16",
+            "screen32",
+            *(
+                f"mixer_{kind}{op}{n}"
+                for kind in ("", "i8_")
+                for op in ("down", "up")
+                for n in (8, 16)
+            ),
+            "mixer_down32",
+            "mixer_down64",
+            "mixer_down128",
+            "mixer_up32",
+            "mixer_up64",
+            "mixer_i8_down32",
+            "mixer_i8_down64",
+            "mixer_i8_down128",
+            "mixer_i8_up32",
+            "mixer_i8_up64",
+            *pairs.NAMES,
+            *signed.NAMES,
+            *narrow_int8.NAMES,
+            *dual.NAMES,
+            *byteproj.NAMES,
+            *int8_panel.NAMES,
+            *int8_panel.PAIRED,
+            *int8_panel.MIXED,
+            *int8_panel.QUAD,
+            *mixed.NAMES,
+            *panel_fit.NAMES,
+            "residual_path7",
+            "dflux_window8",
+            "vocab4_d32",
+            "vocab4_d128",
+            "vocab12_d32",
+            "vocab12_d128",
+            "vocab4_seed",
+            "vocab4_score",
+            "native_head2",
+            "native_head4",
+            "native_head8",
+            *survivor.NAMES,
+            *table_fit.NAMES,
+            *embeddings.NAMES,
+            "expert_stamps",
+            "expert_equal",
+            "expert_filter",
+            "expert_rank_rows",
+            "expert_remap",
+            *_GROUP_WARPS,
+            *_STAGED_WARPS,
+            "prompt_mix32",
+            "prompt_mix64",
+            "w3_inverse",
+            "w3_fused_one_up",
+            *(
+                f"w3_fused_{size}_{side}"
+                for size in ("short", "mid", "long")
+                for side in ("up", "down")
+            ),
+            "w3_one_down",
+            "bf12_pack",
+            "bf12_literals",
+            "bf12_compare",
+            "zero_copy_grams",
+            *exponent.NAMES,
+            *qkv.NAMES,
+            *gate_kv.NAMES,
+            *shared_down.NAMES,
+            "linked_gate",
+            "linked_down",
+        )
+    }
+    return module, functions
+
+
+def _job_bound(slots):
+    """Maximum occupied 32-route groups at fixed graph width.
+
+    For E distinct experts and V live routes, the first E groups consume
+    one route each. A new group for an expert needs 32 more routes. The
+    bound increases with E and V, so use E=min(slots,256), V=slots.
+    """
+    if type(slots) is not int or not 136 <= slots <= 1024 or slots % 8:
+        raise ValueError("Expected a 17..128 row top-eight route table")
+    used = min(slots, 256)
+    return used + (slots - used) // 32
+
+
+def _compact(binding, jobs):
+    """Remove holes after gather_tiles, keeping the projection input order."""
+    from . import refine
+
+    n = jobs.size(0)
+    bound = _job_bound(n)
+    refine._tensor(jobs, (n, 33), torch.int32, jobs.device, 4)
+    if n == bound:
+        return jobs
+    if not jobs.is_cuda or jobs.device.index != torch.cuda.current_device():
+        raise ValueError("Expected a route table on the current CUDA device")
+    _, functions, launch = binding
+    packed = jobs.new_empty((bound, 33))
+    _hit("compact_tiles")
+    launch(functions["compact_tiles"], 1, 1024, jobs, packed, control=n)
+    return packed
+
+
+def _tile_shape(jobs, slots):
+    return jobs.shape == (slots, 33) or (
+        slots > 256 and jobs.shape == (_job_bound(slots), 33)
+    )
+
+
+def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
+    """One private gather_tiles row per route. Reuse a decoded panel 1..4 times."""
+    from . import checks, parity, refine
+
+    if not isinstance(out, torch.Tensor) or out.ndim != 2:
+        raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
+    slots = out.size(0)
+    if (
+        tuple(w.shape) not in checks.PROJECTIONS
+        or not _tile_shape(jobs, slots)
+        or slots % 8
+        or not 17 * 8 <= slots <= 128 * 8
+    ):
+        raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
+    _, m, k = w.shape
+    dev = w.low.device
+    refine._tensor(jobs, (jobs.size(0), 33), torch.int32, dev, 4)
+    if type(vectors) is not bool or (
+        vectors
+        and (
+            w.bits != 3
+            or getattr(w, "rust_w3", False) is not True
+            or book is not w.bias
+            or book.data_ptr() % 16
+        )
+    ):
+        raise ValueError("Expected vector W3 tiles with an aligned book")
+    refine._tensor(
+        x,
+        (slots // 8 if k == 2048 else slots, k),
+        torch.bfloat16,
+        dev,
+        16 if vectors else 4,
+    )
+    refine._tensor(out, (slots, m), torch.bfloat16, dev, 2)
+    if getattr(w, "microscale", False):
+        # P4 uses the shared dictionary and no auxiliary weight pointers.
+        fmt = "p4"
+        aux = (w.low,) * 3
+    else:
+        fmt = "w3_planar" if w.bits == 3 and _W3_ROUTES.get() else f"w{w.bits}"
+        aux = (w.low if w.bits == 2 else w.high, w.scale, w.column)
+    warps = 4 if k == 2048 else 8
+    selected = _W3_TILE.get()
+    columns = _W3_COLUMNS.get()
+    passes = 1
+    if vectors and columns is not None:
+        if w not in columns.columns:
+            raise ValueError("Missing private W3 column factors")
+        aux = (w.high, w.scale, columns.columns[w])
+        fmt, warps = "w3_column", 4
+        passes = 1 if k == 2048 else 2
+        if k == 2048 and _W3_REUSE.get():
+            fmt, passes = "w3_reuse", 2
+    elif vectors:
+        fmt, warps = "w3_vector", 4
+    elif selected is not None and fmt in ("w3", "w3_planar"):
+        fmt, warps = selected[int(k != 2048)]
+    name = fmt + ("_tiles_up" if k == 2048 else "_tiles_down")
+    _hit(name)
+    _launch(
+        parity._functions(dev)[name],
+        m // (16 * warps * passes),
+        32 * warps,
+        x,
+        w.low,
+        *aux,
+        book,
+        jobs,
+        out,
+        rows=jobs.size(0),
+    )
+    return out
+
+
+def _gather(binding, labels, live=None, *, tile=8, activation=None):
+    """Group duplicate routes in jobs with one, two or four MMA fragments.
+
+    labels are produced by the private router. Widths above eight may have
+    more than eight requests for the same expert, requiring up to 16 jobs.
+    """
+    if not (
+        labels.ndim == 2
+        and labels.size(1) == 8
+        and 2 <= labels.size(0) <= 128
+        and labels.dtype == torch.int64
+        and labels.is_cuda
+        and labels.is_contiguous()
+        and not labels.is_neg()
+    ):
+        raise ValueError("Expected 2..128 sets of eight contiguous expert IDs")
+    _, functions, launch = binding
+    if (
+        type(tile) is not int
+        or tile not in (8, 32)
+        or (tile == 32 and labels.size(0) <= 16)
+    ):
+        raise ValueError("Use eight slots, or 32 with 17..128 requests")
+    if live is not None and not (
+        16 < labels.size(0) <= 64
+        and live.shape == (1,)
+        and live.dtype == torch.int64
+        and live.device == labels.device
+        and not live.is_neg()
+    ):
+        raise ValueError("Expected one 64-bit live mask for 17..64 requests")
+    mapped = labels.new_empty((labels.numel(), tile + 1), dtype=torch.int32)
+    if activation is not None:
+        from . import refine
+
+        if (
+            tile == 8 and labels.size(0) > 16
+        ) or labels.device.index != torch.cuda.current_device():
+            raise ValueError("Use 8 slots at 2..16 rows or 32 slots at 17..128 rows")
+        refine._tensor(
+            activation, (labels.size(0), 2048), torch.bfloat16, labels.device, 16
+        )
+        packed = torch.empty_like(activation)
+        name = "gather_vectors" if tile == 8 else "gather_tile_vectors"
+        args = (labels, mapped, activation, packed)
+        if live is not None:
+            name += "_live"
+            args = (*args, live)
+        _hit(name)
+        launch(functions[name], labels.numel(), 32, *args)
+        return mapped, packed
+    if live is not None:
+        name = "gather_tiles_live" if tile == 32 else "gather_live"
+        launch(functions[name], labels.numel(), 32, labels, mapped, live)
+    else:
+        name = (
+            "gather_jobs"
+            if labels.size(0) <= 16
+            else ("gather_tiles" if tile == 32 else "gather_many")
+        )
+        launch(functions[name], labels.numel(), 32, labels, mapped)
+    return mapped
+
+
+def _check_jobs(binding, device):
+    # One expert is selected for all 16 requests, with another selected
+    # for the last nine. The rest exercise tails and singleton groups.
+    rows = [[255, 1 if t >= 7 else 2, *range(8 + 6 * t, 14 + 6 * t)] for t in range(16)]
+    wide = [
+        [255, 1 if t >= 7 else 2, *(8 + (6 * t + j) % 247 for j in range(6))]
+        for t in range(61)
+    ]
+    # In the longer unmasked scan the last warp starts after slot 991.
+    # Include an expert whose last job crosses the 64th request.
+    large = [
+        [255, int(i > 4), *(2 + (i * 6 + j) % 253 for j in range(6))]
+        for i in range(128)
+    ]
+    return all(_matches_slots(binding, device, ids) for ids in (rows, wide, large))
+
+
+def _check_live(binding, device):
+    # Qualify the optional planner once, outside capture. Include slot
+    # 63 in a job that crosses a hole at slot 62.
+    rows = [[255, 0, 1, 2, 3, 4, 5, 6 + i] for i in range(64)]
+    return _matches_slots(binding, device, rows, -0x5555555555555556)
+
+
+def _check_dense_jobs(binding, device, masked):
+    # All 256 experts occur once. Repeating the first eight 96 more
+    # times adds exactly 24 extra jobs and reaches the 280-job bound.
+    rows = [list(range(8 * j, 8 * j + 8)) for j in range(32)] + [
+        list(range(8)) for _ in range(96)
+    ]
+    return _matches_slots(binding, device, rows, tile=32, compact=True) and (
+        not masked
+        or _matches_slots(
+            binding, device, rows[:64], -0x1111111111111112, tile=32, compact=True
+        )
+    )
+
+
+def _check_tiles(binding, device, masked):
+    # Include 17th, 32nd, 33rd and 128th occurrences and short mixed groups.
+    rows = [
+        [
+            255,
+            0,
+            1 if i < 33 else 2,
+            3 if i < 17 else 4,
+            *(5 + (i * 4 + j) % 250 for j in range(4)),
+        ]
+        for i in range(128)
+    ]
+    return _matches_slots(binding, device, rows, tile=32) and (
+        not masked
+        or _matches_slots(binding, device, rows[:64], -0x1111111111111112, tile=32)
+    )
+
+
+def _matches_slots(binding, device, rows, mask=None, *, tile=8, compact=False):
+    entries = {}
+    flat = [e for row in rows for e in row]
+    expected = [[-1] * (tile + 1) for _ in flat]
+    for slot, expert in enumerate(flat):
+        if mask is not None and not mask & (1 << (slot // 8)):
+            continue
+        group = entries.setdefault(expert, [])
+        if len(group) == tile:
+            group.clear()
+        group.append(slot)
+        job = expected[group[0]]
+        job[0] = expert
+        job[len(group)] = slot
+    live = (
+        None if mask is None else torch.tensor([mask], dtype=torch.long, device=device)
+    )
+    result = _gather(
+        binding, torch.tensor(rows, dtype=torch.long, device=device), live, tile=tile
+    )
+    if compact:
+        result = _compact(binding, result)
+        if len(flat) > 256:
+            expected = [x for x in expected if x[0] >= 0]
+            expected += [
+                [-1] * 33 for _ in range(_job_bound(len(flat)) - len(expected))
+            ]
+    return result.tolist() == expected
+
+
+def _fanout(binding, x, index):
+    # Each sorted row has 2,048 channels. A thread moves eight BF16s.
+    _, functions, launch = binding
+    y = x.new_empty((index.numel(), 2048))
+    inv = index.new_empty((index.numel(),), dtype=torch.int32)
+    launch(functions["fanout"], 2 * index.numel(), 128, x, index, y, inv)
+    return y, inv
+
+
+def _reduce(binding, y, gates, inverse):
+    _, functions, launch = binding
+    result = y.new_empty((y.size(0) // 8, 2048))
+    launch(functions["mix"], result.size(0) * 2, 128, y, gates, inverse, result)
+    return result
+
+
+# Warps per CTA for the GB10 prefill paths. Keep the measured faster
+# existing kernels for the remaining jobs, including W3 short groups.
+_GROUP_WARPS = {
+    "w3_one_up": 2,
+    "w3_mid_up": 2,
+    "w3_mid_down": 4,
+    "w3_long_up": 4,
+    "w3_long_down": 8,
+    "p4_one_up": 2,
+    "p4_short_up": 4,
+    "p4_short_down": 4,
+    "p4_mid_up": 4,
+    "p4_mid_down": 4,
+}
+_STAGED_WARPS = {
+    f"w3_staged_{size}_{side}": 8
+    for size in ("short", "mid", "long")
+    for side in ("up", "down")
+}
+_STAGED = ContextVar("gb10_staged_prefill", default=None)
+_GATE_TABLE = ContextVar("gb10_w3_gate_table", default=None)
+
+
+@contextmanager
+def _staged_prefill(plan, *, gate=None):
+    """Keep these weights alive through all launches and graph replays."""
+    if plan is not None:
+        from .w3 import ColumnPlan
+
+        if type(plan) is not ColumnPlan or not plan.owners or not plan.ready():
+            raise ValueError("Provide a fresh private W3 column plan")
+    if gate is not None:
+        from . import refine
+
+        if plan is None:
+            raise ValueError("A fused W3 gate requires staged weights")
+        dev = plan.owners[0][1].device
+        refine._tensor(gate, (65536,), torch.bfloat16, dev, 2)
+    token = _STAGED.set(plan)
+    previous = _GATE_TABLE.set(gate)
+    try:
+        yield
+    finally:
+        _GATE_TABLE.reset(previous)
+        _STAGED.reset(token)
+
+
+_GROUP_NATIVE = ContextVar("gb10_packed_prefill", default=True)
+
+
+@contextmanager
+def w3_single_down(enabled=True):
+    """Use the four-lane transpose for private, aligned W3 prefill jobs."""
+    if type(enabled) is not bool:
+        raise ValueError("Expected a boolean singleton setting")
+    token = _W3_SINGLE_DOWN.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_SINGLE_DOWN.reset(token)
+
+
+@contextmanager
+def packed_prefill(enabled):
+    """Switch only the prefill projections for a matched in-process run."""
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for native packed prefill")
+    token = _GROUP_NATIVE.set(enabled)
+    try:
+        yield
+    finally:
+        _GROUP_NATIVE.reset(token)
+
+
+def packed_dispatch(x, w, plan, y):
+    """Return a launcher for a private sorted prefill, after the storage guard."""
+    binding = _ACTIVE.get()
+    if binding is None or not _GROUP_NATIVE.get() or w.shape[0] != 256:
+        return None
+    from . import microscale
+
+    if getattr(w, "rust_w3", False) is True and w.bits == 3:
+        prefix = "w3"
+        operands = (w.low, w.high, w.scale, w.column, w.bias)
+    elif type(w) is microscale.Expert and w.fragment_words:
+        prefix = "p4"
+        operands = (w.low,) * 4 + (microscale.tables(x.device)[1],)
+    else:
+        return None
+    offsets, jobs, sizes, mid, long = plan
+    _, m, k = w.shape
+    if not (
+        (m, k) in ((1024, 2048), (2048, 512))
+        and x.shape == (sizes[6], k)
+        and x.dtype == torch.bfloat16
+        and x.is_contiguous()
+        and x.data_ptr() % 4 == 0
+        and w.low.device == x.device
+        and mid == 32
+        and long == 64
+    ):
+        raise ValueError("Use a private, aligned Qwen4 prefill")
+    suffix = "up" if k == 2048 else "down"
+    _, functions, launch = binding
+    staged = _STAGED.get() if prefix == "w3" else None
+    fast = None
+    if staged is not None and x.data_ptr() % 16 == 0:
+        column = staged.columns.get(w)
+        if column is None:
+            raise ValueError("Missing private W3 prefill factors")
+        fast = (w.low, w.high, w.scale, column, w.bias)
+
+    def dispatch(number):
+        size = ("one", "short", "mid", "mid", "long", "long")[number]
+        key = f"{prefix}_{size}_{suffix}"
+        args = operands
+        warps = _GROUP_WARPS.get(key)
+        if fast is not None and number:
+            key = f"w3_staged_{size}_{suffix}"
+            args = fast
+            warps = _STAGED_WARPS[key]
+            if suffix == "down" and _GATE_TABLE.get() is not None:
+                key = f"w3_fused_{size}_down"
+        if key == "w3_one_down" and _W3_SINGLE_DOWN.get() and _PROMPTS.get():
+            if (
+                any(t.data_ptr() % 16 for t in (x, w.column, w.bias, w.low))
+                or w.high.data_ptr() % 8
+            ):
+                return False
+            warps = 4
+        if warps is None:
+            return False
+        launch(
+            functions[key],
+            m // (16 * warps),
+            32 * warps,
+            x,
+            *args,
+            offsets,
+            jobs[number],
+            y,
+            rows=sizes[number],
+        )
+        _hit(key)
+        return True
+
+    return dispatch
+
+
+def group(number, x, w, plan, y):
+    """Replace only selected grouped matrix products in the lossless layout."""
+    binding = _ACTIVE.get()
+    if binding is None or number not in (2, 3, 4):
+        return False
+    offsets, jobs, counts, short, long = plan
+    if not (
+        short == 32
+        and long == 64
+        and w.bits == 12
+        and getattr(w, "fragment_words", False)
+        and w.shape[1:] == ((2048, 512) if number == 3 else (1024, 2048))
+        and x.dtype == torch.bfloat16
+        and x.is_contiguous()
+        and x.data_ptr() % 4 == 0
+    ):
+        return False
+    _, functions, launch = binding
+    key = ("mid_up", "mid_down", "wide_up")[number - 2]
+    warps = 2 if number == 4 else 4
+    launch(
+        functions[key],
+        w.shape[1] // (16 * warps),
+        warps * 32,
+        x,
+        w.low,
+        w.high,
+        w.tags,
+        w.literals,
+        offsets,
+        jobs[number],
+        y,
+        rows=counts[number],
+    )
+    _hit(key)
+    return True
+
+
+def _padded_pair(up, down):
+    """Only projections supporting unused (-1) device jobs and grouped rows."""
+    from . import microscale, mixed, trellis
+    from .exponent import Exponents
+
+    if up.shape[0] != 256 or down.shape[0] != 256:
+        return False
+    if type(up) is type(down) is Exponents:
+        return True
+
+    def width(w):
+        if getattr(w, "fragment_words", False) is not True:
+            return None
+        # Format 2052 enables the sentinel guard in the Triton fallback.
+        # The CUDA Rust readers also return before reading a -1 expert.
+        if type(w) in (microscale.Expert, mixed.Expert):
+            return 4
+        if type(w) is trellis.Expert:
+            if w.bits == 3 and getattr(w, "rust_w3", False) is True:
+                return 3
+            if w.bits == 2 and getattr(w, "rust_w2", False) is True:
+                return 2
+        return None
+
+    bits = {width(up), width(down)}
+    return bits <= {2, 3} or bits <= {3, 4}
+
+
+def _gate_up(binding, x, index, plan, w, silu, act):
+    """Read token rows by their private sorted route order. Return sorted SiLU(gate)*up."""
+    from transformers.activations import SiLUActivation
+
+    from . import refine
+
+    if not (
+        type(act) in (SiLUActivation, torch.nn.SiLU)
+        and not getattr(act, "inplace", False)
+        and not act._forward_hooks
+        and not act._forward_pre_hooks
+        and "forward" not in vars(act)
+    ):
+        raise ValueError("Fused W3 requires the original pointwise SiLU")
+    offsets, jobs, sizes, mid, long = plan
+    n = len(x)
+    dev = x.device
+    columns = _STAGED.get()
+    if (
+        columns is None
+        or w not in columns.columns
+        or w.shape != (256, 1024, 2048)
+        or w.low.device != dev
+        or not 13 <= n <= 32768
+        or sizes[6] != 8 * n
+        or (mid, long) != (32, 64)
+    ):
+        raise ValueError("Expected a private W3 job table and matching prompt")
+    refine._tensor(x, (n, 2048), torch.bfloat16, dev, 16)
+    refine._tensor(index, (8 * n,), torch.int64, dev, 8)
+    refine._tensor(silu, (65536,), torch.bfloat16, dev, 2)
+    _, functions, launch = binding
+    slots = 8 * n
+    inv = index.new_empty((slots,), dtype=torch.int32)
+    launch(
+        functions["w3_inverse"], (slots + 127) // 128, 128, index, inv, control=slots
+    )
+    _hit("w3_inverse")
+    y = x.new_empty((slots, 512))
+    for j, size in ((0, "one"), (1, "short"), (2, "mid"), (4, "long")):
+        if sizes[j]:
+            name = "w3_fused_" + size + "_up"
+            launch(
+                functions[name],
+                32 if j == 0 else 8,
+                64 if j == 0 else 256,
+                x,
+                w.low,
+                w.high,
+                w.scale,
+                w.column if j == 0 else columns.columns[w],
+                w.bias,
+                offsets,
+                jobs[j],
+                y,
+                index,
+                silu,
+                rows=sizes[j],
+            )
+            _hit(name)
+    return y, inv
+
+
+def routed(x, ids, weights, up, down, act):
+    """All tensors have already passed PackedExperts' shape and storage guards."""
+    from . import kernels
+
+    binding = _ACTIVE.get()
+    prompts = _PROMPTS.get()
+    if prompts and (binding is None or x.data_ptr() % 16 or x.size(0) > 2048):
+        raise ValueError("Cannot preserve the grouped prompt reduction")
+    if binding is None or x.data_ptr() % 16:
+        return None
+    memo = _ROW_CACHE.get()
+    long_prompt = x.size(0) > 8192 and memo is None
+    columns = _STAGED.get() if long_prompt else None
+    if long_prompt and (
+        columns is None
+        or not _GROUP_NATIVE.get()
+        or _DEVICE_PLAN.get()
+        or up not in columns.columns
+        or down not in columns.columns
+    ):
+        # Always retain the original full grouped_mm policy outside
+        # explicit W3 prompt staging, including fixed device queues.
+        labels, idx = ids.flatten().sort()
+        counts = torch.histc(labels.int(), bins=256, min=0, max=255)
+        offsets = counts.cumsum(0, dtype=torch.int32)
+
+        def apply(x, w):
+            return torch.nn.functional.grouped_mm(
+                x, kernels.unpack(w).transpose(1, 2), offs=offsets
+            )
+    else:
+        pending = _PENDING.get()
+        if prompts:
+            from . import prefill_group
+
+            if not _padded_pair(up, down):
+                raise ValueError("Unsupported grouped prompt projections")
+            idx, plan = prefill_group.schedule(ids, prompts)
+            _hit("prompt_plan")
+        elif pending is not None and _padded_pair(up, down):
+            idx, plan = kernels._device_schedule(ids, pending)
+            _hit("device_jobs")
+        elif long_prompt:
+            # Full per-expert lengths and up to 512 long tiles per run.
+            # Always validate labels before dereferencing the high tile.
+            idx, plan = kernels._extended_schedule(ids)
+            _hit("extended_w3")
+        elif memo is not None:
+            idx, plan = (
+                kernels._extended_schedule(ids)
+                if x.size(0) > 8192
+                else kernels.schedule(ids, checked=True)
+            )
+            plan, complete, finish = memo.select(
+                binding, x, ids, weights, up, down, act, idx, plan
+            )
+            if complete:
+                _hit("reused_layer")
+                return finish(None)
+        else:
+            idx, plan = kernels.schedule(ids)
+
+        def apply(x, w):
+            if memo is not None:
+                if memo.compact and memo.n > 8192:
+                    # No sparse evaluation was requested for this layer.
+                    # Preserve the ordinary full long-prompt policy.
+                    return torch.nn.functional.grouped_mm(
+                        x, kernels.unpack(w).transpose(1, 2), offs=plan[0]
+                    )
+                if memo.bank and not memo.compact:
+                    return kernels.grouped(x, w, plan, clear=True)
+            return kernels.grouped(x, w, plan)
+
+    gate = _GATE_TABLE.get()
+    if (
+        gate is not None
+        and memo is None
+        and not _DEVICE_PLAN.get()
+        and _GROUP_NATIVE.get()
+        and _PENDING.get() is None
+    ):
+        activated, inverse = _gate_up(binding, x, idx, plan, up, gate, act)
+    else:
+        sorted_inputs, inverse = _fanout(binding, x, idx)
+        z = apply(sorted_inputs, up)
+        del sorted_inputs
+        a, b = z.chunk(2, dim=-1)
+        activated = act(a) * b
+        del a, b, z
+    outputs = apply(activated, down)
+    _hit("routed")
+    y = _reduce(binding, outputs, weights, inverse)
+    return finish(y) if memo is not None else y
+
+
+def _inject(x, y, f, following=None):
+    from . import small
+
+    if (
+        x.is_contiguous()
+        and y.is_contiguous()
+        and f.is_contiguous()
+        and x.dtype == y.dtype == f.dtype == torch.bfloat16
+        and x.shape[-1] == 8192
+        and y.shape == (*x.shape[:-1], 2048)
+        and f.shape == (*x.shape[:-1], 4)
+    ):
+        _hit("residual")
+        if following is not None:
+            result = residual_norm.prepare(_ACTIVE.get(), following, x, y, f)
+            if result is not None:
+                return result
+        return small.join(x, y, f)
+    return x + (y.unsqueeze(-2) * f.unsqueeze(-1)).flatten(-2)
+
+
+def _layer(
+    original,
+    norms,
+    hidden_states,
+    position_embeddings,
+    attention_mask=None,
+    conv_mask=None,
+    cache=None,
+    ple_input_ids=None,
+    **kwargs,
+):
+    # This is a temporary adapter on validated private decoder layers only.
+    # Retain calls through the public child modules (including the MTP taps).
+    if _ACTIVE.get() is None:
+        return original(
+            hidden_states,
+            position_embeddings=position_embeddings,
+            attention_mask=attention_mask,
+            conv_mask=conv_mask,
+            cache=cache,
+            ple_input_ids=ple_input_ids,
+            **kwargs,
+        )
+    layer = original.__self__
+    x = hidden_states
+    if layer.ple is not None:
+        x = x + layer.ple(x, ple_input_ids, cache, conv_mask=conv_mask, **kwargs)
+    hidden, skip, weight = layer.attn_hyper_connection(x)
+    if layer.layer_type == "linear_attention":
+        update = layer.linear_attn(
+            hidden, cache=cache, attention_mask=conv_mask, **kwargs
+        )
+    else:
+        update, _ = layer.self_attn(
+            hidden_states=hidden,
+            position_embeddings=position_embeddings,
+            attention_mask=attention_mask,
+            cache=cache,
+            **kwargs,
+        )
+    x = _inject(skip, update, weight, norms[0])
+    del hidden_states, skip, hidden, update
+    hidden, skip, weight = layer.mlp_hyper_connection(x)
+    return _inject(skip, layer.mlp(hidden), weight, norms[1])
+
+
+@cache
+@torch.inference_mode()
+def _qualified(context, device):
+    """Use only a local generator and small synthetic layers, once per context."""
+    from transformers.integrations.moe import _unsort
+
+    from . import kernels, loss_frag, lossless
+
+    binding = (*_functions(context, device.index), _launch)
+    if not _check_jobs(binding, device):
+        return None
+    generator = torch.Generator(device=device).manual_seed(741)
+
+    def values(*shape):
+        return torch.randn(
+            *shape, device=device, dtype=torch.bfloat16, generator=generator
+        )
+
+    def equal(a, b):
+        return torch.equal(a.view(torch.int16), b.view(torch.int16))
+
+    from . import pairs
+
+    if not pairs.check(binding, values):
+        return None
+    for n in (13, 127, 847):
+        x = values(n, 2048)
+        gates = values(n, 8)
+        y = values(8 * n, 2048)
+        y[::19] *= 2**32
+        p = torch.randperm(n * 8, generator=generator, device=device)
+        sorted_x, inverse = _fanout(binding, x, p)
+        wanted = (_unsort(y, p).view(n, 8, 2048) * gates.unsqueeze(-1)).sum(1)
+        if not equal(sorted_x, x[p // 8]) or not equal(
+            _reduce(binding, y, gates, inverse), wanted
+        ):
+            return None
+    counts = (1, 1, 17, 19, 20, 21, 22, 31, 32, 33, 47, 64, 65, 79, 80, 81, 117, 255)
+    ids = torch.repeat_interleave(
+        torch.arange(len(counts), device=device), torch.tensor(counts, device=device)
+    )
+    _, plan = kernels.schedule(ids)
+    with observe(), active(binding, ids.view(1, -1)):
+        for m, k in ((1024, 2048), (2048, 512)):
+            w = values(len(counts), m, k)
+            x = values(ids.numel(), k)
+            # One subnormal tie in each direction. In 2**-149 units,
+            # 1, 1/2, -1, 32768 yield 32769 with a fused update, 32768
+            # if each product is rounded before the accumulation.
+            loc = [j * (16 if k == 2048 else 1) for j in range(4)]
+            w[:2, :, loc] = w.new_tensor([2**-16, 2**-17, 2**-16, 0.5])
+            x[:2].zero_()
+            x[:2, loc] = x.new_tensor([2**-133, 2**-133, -(2**-133), 2**-133])
+            x[1].neg_()
+            obj = lossless.encode(w)
+            loss_frag.transform(obj)
+            z = kernels.grouped(x, obj, plan)
+            ref = torch.nn.functional.grouped_mm(
+                x, w.transpose(1, 2), offs=plan[0][: len(counts)]
+            )
+            if (
+                not equal(z, ref)
+                or not bool((z[0].view(torch.int16) == 1).all())
+                or not bool((z[1].view(torch.int16) == -32767).all())
+            ):
+                return None
+    return binding
+
+
+def qualify(device):
+    try:
+        from cuda.bindings import driver as cu
+    except ImportError:
+        return None
+    if torch.cuda.is_current_stream_capturing():
+        return None
+    from .checks import supported
+
+    if not supported(device):
+        return None
+    status, context = cu.cuCtxGetCurrent()
+    if status == cu.CUresult.CUDA_SUCCESS and not int(context):
+        # A device query alone can leave the caller thread without a
+        # current context. Initialize through PyTorch before loading PTX.
+        torch.zeros(1, device=device)
+        status, context = cu.cuCtxGetCurrent()
+    if status != cu.CUresult.CUDA_SUCCESS or not int(context):
+        return None
+    return _qualified(int(context), device)
+
+
+def install(model, attention, stack):
+    binding = qualify(model.model.language_model.embed_tokens.weight.device)
+    if binding is not None:
+        text = model.model.language_model
+        plans = residual_norm.install(text, attention, stack)
+        for layer in text.layers:
+            norms = plans.get(layer, (None, None))
+            stack.enter_context(attention.integration._replace(layer, _layer, norms))
+    return binding

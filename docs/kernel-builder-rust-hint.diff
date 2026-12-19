@@ -1,0 +1,108 @@
+diff --git a/kernels-common/src/config/parse.rs b/kernels-common/src/config/parse.rs
+index 5666793..5e60eb5 100644
+--- a/kernels-common/src/config/parse.rs
++++ b/kernels-common/src/config/parse.rs
+@@ -35,6 +35,36 @@ fn warn_in_memory_upgrade(format: &str) {
+     );
+ }
+
++// Older edition 6 Rust projects can run into two successive errors.
++// Give both migration steps without accepting obsolete fields or changing
++// the original diagnostic. Only inspect the TOML after a failed parse.
++fn rust_migration_hint(data: &str) -> Option<&'static str> {
++    let doc = toml::from_str::<toml::Value>(data).ok()?;
++    if doc.get("general")?.get("edition")?.as_integer()? != 6 {
++        return None;
++    }
++    let kernels = doc.get("kernel")?.as_table()?;
++    fn language(k: &toml::Value) -> Option<&str> {
++        k.get("language")?.as_str()
++    }
++    if kernels.values().any(|k| language(k) == Some("rust-cuda")) {
++        return Some(
++            "For edition 6, rename `rust-cuda` to `rust-cuda-oxide` and omit `depends` on Rust kernels. Review nonempty dependency lists before migrating.",
++        );
++    }
++    kernels
++        .values()
++        .any(|k| {
++            matches!(
++                language(k),
++                Some("rust-cpu" | "rust-cuda-oxide" | "rust-cutile")
++            ) && k.get("depends").is_some()
++        })
++        .then_some(
++            "Omit `depends` on Rust kernels. Review nonempty dependency lists before migrating.",
++        )
++}
++
+ pub(crate) fn parse_and_validate_compat(kernel_dir: impl AsRef<Path>) -> Result<BuildCompat> {
+     let build_toml = kernel_dir.as_ref().join("build.toml");
+     let mut toml_data = String::new();
+@@ -44,7 +74,66 @@ pub(crate) fn parse_and_validate_compat(kernel_dir: impl AsRef<Path>) -> Result<
+         .wrap_err_with(|| format!("Cannot read from {}", build_toml.to_string_lossy()))?;
+
+     let config: BuildCompat = toml::from_str(&toml_data)
++        .map_err(|error| {
++            let original = eyre::Report::new(error);
++            match rust_migration_hint(&toml_data) {
++                Some(hint) => original.wrap_err(hint),
++                None => original,
++            }
++        })
+         .wrap_err_with(|| format!("Cannot parse TOML in {}", build_toml.to_string_lossy()))?;
+
+     Ok(config)
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::rust_migration_hint;
++
++    #[test]
++    fn suggests_two_rust_changes_together() {
++        let old = r#"
++            [general]
++            edition = 6
++
++            [kernel.gate]
++            language = "rust-cuda"
++            depends = []
++        "#;
++        let hint = rust_migration_hint(old).unwrap();
++        assert!(hint.contains("`rust-cuda-oxide`") && hint.contains("`depends`"));
++        for language in ["rust-cpu", "rust-cuda-oxide", "rust-cutile"] {
++            let current = old.replace("rust-cuda", language);
++            let hint = rust_migration_hint(&current).unwrap();
++            assert!(hint.contains("`depends`") && !hint.contains("rename"));
++            assert_eq!(
++                rust_migration_hint(&current.replace("depends = []", "")),
++                None
++            );
++        }
++    }
++
++    #[test]
++    fn ignores_unrelated_errors_and_other_editions() {
++        let mixed = r#"
++            [general]
++            edition = 6
++
++            [kernel.cpp]
++            language = "cpp-cuda"
++            depends = ["torch"]
++
++            [kernel.rust]
++            language = "rust-cuda-oxide"
++            src = ["rust-cuda"]
++        "#;
++        assert_eq!(rust_migration_hint(mixed), None);
++        assert_eq!(rust_migration_hint("invalid ="), None);
++        let old = mixed.replace("rust-cuda-oxide", "rust-cuda");
++        assert_eq!(
++            rust_migration_hint(&old.replace("edition = 6", "edition = 5")),
++            None
++        );
++        assert!(rust_migration_hint(&old).is_some());
++    }
++}

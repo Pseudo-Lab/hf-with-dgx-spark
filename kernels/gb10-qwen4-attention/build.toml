@@ -1,0 +1,13 @@
+[general]
+name = "gb10-qwen4-attention"
+version = 1
+edition = 6
+license = "Apache-2.0"
+backends = ["cuda"]
+
+[general.hub]
+repo-id = "huggingface-KREW/gb10-qwen4-attention"
+
+[torch-noarch]
+pyext = ["py", "pyi", "ptx"]
+cuda_capabilities = ["12.1"]

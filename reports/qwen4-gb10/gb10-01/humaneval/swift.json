@@ -1,0 +1,2388 @@
+{
+  "commit": "c299d86c8e1a1ab66c9732c990ac2265c01f3455",
+  "oracle": "26d6d00bb1fd0fa37f39c99d5290da67891d1c5e",
+  "files": {
+    "HumanEvalPlus.jsonl.gz": "272720b90ac375502c8ed23cd791c2a93dfb22a911641a494da74a426c09f101",
+    "swift_humaneval_eval_results.json": "59d7858792b3808b016c5218f5fc40e12aa57dcf5fa6341414ed5b0d72c0602a",
+    "swift_humaneval_raw.jsonl": "37291bde60f5dd15e477f4820adda404cad43e8d2131b1ccde946d1a362e550a",
+    "swift_humaneval_samples.jsonl": "c3e258772d703434960bc55765a661f4be11b7400de282ccc3731ca49a506732",
+    "swift_ctx.csv": "85069e7a63339ff76c23f2b4c334451d11517b267957268101bf73b7212e8a35",
+    "swift_promessi.csv": "223e815241bb3650bd7139304942281a5d457a2586b24ce0711cb3b3daf1373d",
+    "README.md": "6f7583bc476207a531fe4032d585d7cecc3d404540bd9191b37cc22f8d6dd9c3"
+  },
+  "speed": {
+    "ctx": [
+      [
+        1875,
+        1961.47,
+        136.27,
+        94.55
+      ],
+      [
+        7067,
+        2065.23,
+        107.17,
+        79.69
+      ],
+      [
+        27781,
+        1988.61,
+        99.72,
+        84.87
+      ],
+      [
+        112096,
+        1794.15,
+        118.69,
+        89.83
+      ]
+    ],
+    "promessi": [
+      [
+        2073,
+        2114.6,
+        49.28,
+        66.07
+      ],
+      [
+        8449,
+        2233.64,
+        44.3,
+        47.22
+      ],
+      [
+        34831,
+        2060.56,
+        56.65,
+        69.62
+      ],
+      [
+        991329,
+        886.08,
+        19.53,
+        25.0
+      ]
+    ]
+  },
+  "result": {
+    "judge": "905bef8d559bfd955780b670c93a76f5b7a4a09b2a521170ff67de15d389ff96",
+    "python": "3.11.18",
+    "versions": {
+      "evalplus": "0.3.1",
+      "numpy": "1.26.4",
+      "psutil": "6.1.1",
+      "tree-sitter": "0.23.2",
+      "tree-sitter-python": "0.23.6"
+    },
+    "examples": [
+      {
+        "task": "HumanEval/0",
+        "raw": "2879b87e37fb44486e3be2a29fb0765443d3fc2de746761ca5ea1ceb266e764e",
+        "solution": "fd71bdde803e41c47bc72a0ed27ac8a3753fd75edda24c5307cc8c9bc04b8495",
+        "empty": false,
+        "tests": [
+          7,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/1",
+        "raw": "54f690e94d9aa174750986263655e7937031b075afb3206c59139f8e26dbf1c3",
+        "solution": "a1955a0473d3dbb9e474180d5fc83ae4f833c059bfa91d602a324e5689cf8646",
+        "empty": false,
+        "tests": [
+          4,
+          83
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/2",
+        "raw": "231cc90922c9cccca685e52a0211554c9a597bb946d2d34b51049f9de7e4c1fc",
+        "solution": "36561e96371c0d1d161c418029a5f862f8b52af0eb5a5ad06734b85bfeeb4144",
+        "empty": false,
+        "tests": [
+          3,
+          971
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/3",
+        "raw": "46a74ed1e0c413c29632327737394018aef96a779c2732246f3c80ff35e23e15",
+        "solution": "0fb1f08389c03c21c6b092284456e14cc7b2fc578eb8bdf8b7fe14a09ac1f9c0",
+        "empty": false,
+        "tests": [
+          6,
+          898
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/4",
+        "raw": "d88c776dcdb44c140eaa7e3eb0f261346a6be3d870252c0a792c245ecce8ad1a",
+        "solution": "70996823046444659e83c338412cda040374bd7f5bd0b608e1220ebbe00f041e",
+        "empty": false,
+        "tests": [
+          3,
+          785
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/5",
+        "raw": "24e7b23fea5409bced14fb4dbd51756f489eae5c9e218e387b435f04d183a8a7",
+        "solution": "cbb0b189b5c9a453b971bc3ff4bb35905e679e641bb3185d8ba07d807a6a81db",
+        "empty": false,
+        "tests": [
+          3,
+          153
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/6",
+        "raw": "f067a7bc77c010bd9849f5d483f1ab2c28fe0d96d81018164534eb65abdb4f3c",
+        "solution": "b7acd864e2a62960ea944c1f064bf5fdf62e52ac8d259699abd79174fd6761aa",
+        "empty": false,
+        "tests": [
+          3,
+          66
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/7",
+        "raw": "3bd51de476bf1f1f6eb1d338715894311d388519b538008272e542d30de26cb9",
+        "solution": "53da47158eaa40ea405bcd0524788f218e1fef9fc574eefc2a95f281b08905bd",
+        "empty": false,
+        "tests": [
+          4,
+          178
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/8",
+        "raw": "9aed2591a58d85cc698a477077cf5e52c6bcd994ef50eb6e58594d08001ed6a1",
+        "solution": "a82f1bdaad6a50294ebb2c84fcd59faaffd90a9a283532f3ff43b1766c0b9d6f",
+        "empty": false,
+        "tests": [
+          5,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/9",
+        "raw": "b38f375f4f497bcafe5d43268d084ec24be6224ad84a8eb6f00dcd280526e45a",
+        "solution": "7abf6e3cac1f44cc57b0c9a15ab87487ad06f300a94c5ad3a735cb1fee832243",
+        "empty": false,
+        "tests": [
+          4,
+          959
+        ],
+        "status": [
+          "fail",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/10",
+        "raw": "3e7aabe3a35ccfdbe7937c9d958f017b0d6a4891f3104fe772a6fbf1603ac5c8",
+        "solution": "3583d188735eb30ece60fa13cee3a53e33a85a28e7164f2533c02d895a2cfb8e",
+        "empty": false,
+        "tests": [
+          5,
+          780
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/11",
+        "raw": "8bd07d54e03be31d4cff8cd088f8d278a1cfa0ac7ad9c320a53ac9ebc3822305",
+        "solution": "2e9c2ca4fd9d8850748aa559410e9674d16aee764f11cffb35080e7148d75517",
+        "empty": false,
+        "tests": [
+          3,
+          405
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/12",
+        "raw": "30ba08ab317c43f6b79bd28ee3bf650112aecbfd84a47c0e833c2a785dda38d3",
+        "solution": "a48e2a4763fe019a82521ba5aaffc54b66be90d39a3a6e73740efccc56e6ad59",
+        "empty": false,
+        "tests": [
+          3,
+          933
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/13",
+        "raw": "b57c29f766c02b46907eef5ac094ef84cc1069261f89accd20499ad345612959",
+        "solution": "c76bee247af6433fd67f462daa4ad4f76f067fa591a070043a5d4673630db344",
+        "empty": false,
+        "tests": [
+          4,
+          987
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/14",
+        "raw": "f0680da362f742ca4d830696f222140a8e84cd598f202c908a6239e08c8ecad9",
+        "solution": "24d0832926f438c6fde315475fb301ba8432f80bcd6c13fef0999b43b26ac0a2",
+        "empty": false,
+        "tests": [
+          3,
+          903
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/15",
+        "raw": "b1ff9ab26462701eff0cb7e6fec52c2030d1e16f0da1dbfde17c1dbeacee97f1",
+        "solution": "347b87c2e7ad489360e11b0d373b59e940eaa2a2cab36bdeea3d2a56b320a006",
+        "empty": false,
+        "tests": [
+          3,
+          134
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/16",
+        "raw": "ddb8ae5e07223e4fad793a1f97b51b6b0a27e1e849d7417e2e83f33856fa5fd4",
+        "solution": "bd8bbf2fb61f74a953bb69696b1080e9f52c7ee3ebd1e1ff89d6e12824316c51",
+        "empty": false,
+        "tests": [
+          5,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/17",
+        "raw": "33103b7c6d33487438d68ac18f1e915261b9e74a27f9b7e985905b612f7c3680",
+        "solution": "982cfb27cdb6527c5ae479fade8c78bc01fdb72900113ecd2270e43f79198a75",
+        "empty": false,
+        "tests": [
+          5,
+          215
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/18",
+        "raw": "f756419525198832d0a70024cfaed29c60d12cdaaa7c432a745e973977caa167",
+        "solution": "7e084ddffeb83bf98e152407922f25faa92ca67a4dbdf3f8924855b768c1f3f7",
+        "empty": false,
+        "tests": [
+          4,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/19",
+        "raw": "deba7ec3427902f44750dad30fc70659b5ee20999f23686bd642371a9cdedb35",
+        "solution": "9815b62f8794869229f012e26c48ec35e5bcdc26f851ccf10153f023b6c4085d",
+        "empty": false,
+        "tests": [
+          5,
+          128
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/20",
+        "raw": "9f006695e30146f4083b8d9b4fe0a36e6b6d0a3b097913e39abbd5e436d55287",
+        "solution": "ed2bdb5f9c080d6050b97e7888670c98c79c705b8efc9558f7bfaf73cae616d2",
+        "empty": false,
+        "tests": [
+          5,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/21",
+        "raw": "c5ad392f55d7bd5e855ebe9b96ae85035de23120bb60ec760a888d94acd6dbea",
+        "solution": "4e836f13324a37030da0100121899412fa3e2577acb4cabc3f9da88c3632a399",
+        "empty": false,
+        "tests": [
+          5,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/22",
+        "raw": "4191c6f9e5eed7e68358326c855b789f31e19d66c00d7cda7eae8fe2667d6f7d",
+        "solution": "6f2c2c70bb15c538846da74254e4ec5947e01641280beab84662df403a3cb790",
+        "empty": false,
+        "tests": [
+          3,
+          953
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/23",
+        "raw": "2aab1cb6569cb25af7f2b83da2fabc381a83e06db278369594d3572e52275cc2",
+        "solution": "831c4d6a608f99826ae7fb5dc85b3f25a5aebf7643e2dec1468c8a442c7f751b",
+        "empty": false,
+        "tests": [
+          3,
+          964
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/24",
+        "raw": "9e98786fdeaf710b73fa4cb2aa7e2b29ab4727b64902abc357a3ea231822d190",
+        "solution": "be415b40e85bc5dd43ee58d3f479e2e67482d90aa4696db506f22dafc936ab4e",
+        "empty": false,
+        "tests": [
+          5,
+          168
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/25",
+        "raw": "19a2a5869830f38300639a16828a71fbc9f875eed70308ef4773c7c477382068",
+        "solution": "1ff16e02df34447b6af20833d5e204a2909d26cc065fa4644d042e5165f3712d",
+        "empty": false,
+        "tests": [
+          8,
+          138
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/26",
+        "raw": "f81f01e74673f9bb39f037c701013353c318a65fc37013d5829532261fb70165",
+        "solution": "00c4bc685a0662b96eb8a9de69c744d3751bd7c99e5f479a34ee22d172c25446",
+        "empty": false,
+        "tests": [
+          3,
+          862
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/27",
+        "raw": "860fbc491d10e3aa6acdee96175236559b1acc6860ae47ddadd8431b581c43d6",
+        "solution": "4518cb416a40467fea8681725e715599fb6a96b34757e32e64be499753dba612",
+        "empty": false,
+        "tests": [
+          3,
+          973
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/28",
+        "raw": "a07a6cf5803a8171095cc7695bec3fd3c76f8340dd37a858e18c509bc0bee5b0",
+        "solution": "5232627488b7974dbf02e3408801c3168cea280461dc50d0e350e0a47ba6b63b",
+        "empty": false,
+        "tests": [
+          3,
+          861
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/29",
+        "raw": "2b6085aa33ff52627bc192e84ba822a3e958d5f7390a878ffad3ca9d8ed698bd",
+        "solution": "d0e068dd6e10f48e2e5d51a8c0e6a234afc36e7dbbfad20245f25d71a062ee0f",
+        "empty": false,
+        "tests": [
+          2,
+          996
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/30",
+        "raw": "504eb3fc977a836b6e9aef6323eff536d8aba16d759a652aac900d4897ec4c4f",
+        "solution": "6c4739d427079261cbe033406c842c74dd0e86b7dce3549c81d8fcdb69598fce",
+        "empty": false,
+        "tests": [
+          4,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/31",
+        "raw": "b2a86742e90e702c165e6895eae21cf90a65ce988aa1ae2c87f013296fcd8ef0",
+        "solution": "0890075bc922fd7d4ceb27273e6451bbcd5feb8445abe10bc7cbd1a45a658478",
+        "empty": false,
+        "tests": [
+          13,
+          154
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/32",
+        "raw": "63c719b055461f8c115b6b64f041c584ccf91e826fb2baf85aa072dcff91e0e3",
+        "solution": "57bbfde13da1ee35bbadf32b1d4384ab415a0a087b844f5971ddd50f3393d563",
+        "empty": false,
+        "tests": [
+          100,
+          788
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/33",
+        "raw": "ee08c3339d3625b94c3a94e7045198b434baf6bd3c8684a75348d1ea0e962fb2",
+        "solution": "0cd89593b0841ad8f6ceb0a79796a23325ae47ca6a978de1f618bd331b4e7bf1",
+        "empty": false,
+        "tests": [
+          10,
+          955
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/34",
+        "raw": "566df490bfbc1f2362d32506883a7181883026fa98b614d47c2b48120ef0b4c6",
+        "solution": "6879b1f990ca9aa92c16720a1737f498da720969899bc656185185e273f4905a",
+        "empty": false,
+        "tests": [
+          1,
+          903
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/35",
+        "raw": "8e7b507927963781f92a13ff4704e0c1933f2029827724de467a09f38a9bacb6",
+        "solution": "0a4e9d243342be6386d6e342cdb208ad5435625c052a73620a8025cdf81570df",
+        "empty": false,
+        "tests": [
+          2,
+          938
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/36",
+        "raw": "16007363ab484463f7ea3dd0b099be0761ec2cadc3d814beb9434101d1f04716",
+        "solution": "ac4389bd0165d9a431b0007a4b68e33d70806d28344c7d53c6d5433220665dd7",
+        "empty": false,
+        "tests": [
+          8,
+          148
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/37",
+        "raw": "0ba0302a8d472662f82553e770f9eb5790318ca9a045a413d04c94db834fb95b",
+        "solution": "1bd0c94c21c9cb9d0919dcd9355e562adba192e018ea90ae3cfb5a2c67c90368",
+        "empty": false,
+        "tests": [
+          3,
+          974
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/38",
+        "raw": "4d2ac0b8ed83c6bbc945089eba4d5eb12f2c3e2e2f781cbcbc9fb11c677959d9",
+        "solution": "0304f8521ec3a5c8fb26ed5f74a392a64a7045d214df645e7320268421589a63",
+        "empty": false,
+        "tests": [
+          100,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/39",
+        "raw": "88e309a537b6ecaef6de3e4eafd4c878415a0f14c1ad9b4d83004e9444edd7b1",
+        "solution": "352484db20e9e145dd48e1119c8902f42b5cb64aa4eb69b90319819d4c75dc2a",
+        "empty": false,
+        "tests": [
+          10,
+          2
+        ],
+        "status": [
+          "pass",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/40",
+        "raw": "db92acd305f5ec7e5fe8f3169a5c1c39a9c9fc6fbbb1b2cc18ff5de96b4a579e",
+        "solution": "f6307b6a6d9e7b67dec8e59e5e18a17b02f1fd500e4c4f49a4632ae7647ec4b1",
+        "empty": false,
+        "tests": [
+          9,
+          979
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/41",
+        "raw": "a92228232de50826305b6bb6a91267b52fc043bb5ea1fb7549da1364d1696fc8",
+        "solution": "867cf7caebfea7432791a0b23995a1aeaee5307ef800c854fa86eccdcc45630a",
+        "empty": false,
+        "tests": [
+          5,
+          78
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/42",
+        "raw": "92763bf2e56be2c46a803320f13d00f2bd8a09db5686c746a0a23b8023c069f0",
+        "solution": "16fdab5c89eceeea90aeed004288609dabdcb0835d6aeb6e97c0a5416b335dbf",
+        "empty": false,
+        "tests": [
+          3,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/43",
+        "raw": "e58d725b98c71e7ee83ea2ffd250aaabea05e976ce390b933a045e358e44d40e",
+        "solution": "4dc08fd179b5b3096c6d4a510e15b5e2b7ae0dbcc2aac123df4136eea388f02c",
+        "empty": false,
+        "tests": [
+          9,
+          974
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/44",
+        "raw": "0f61b3e9678757fffd16928dedea40b4b41badac6f93be483b539e05bd6516dc",
+        "solution": "429115098980feb2b0a65b2794765945b820e7c43f20d5d7f434135c2c991b70",
+        "empty": false,
+        "tests": [
+          12,
+          466
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/45",
+        "raw": "2203bfe5783d8ff7f8c04b90c57e92c18c56359bdfb81efed67825d3d3164281",
+        "solution": "9e13b6a3b0f2efb4dc6447ab2cee1ed36cdb0a5e5d440bc3074f96531ded81c2",
+        "empty": false,
+        "tests": [
+          3,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/46",
+        "raw": "db65bbff28993f2c51800657226acdc303e1b6e23359e918df0ee15f6c2f3569",
+        "solution": "cc46bf010499e25a1810ec8026f500d052e4b206c76a10240db3c6767d20dcbd",
+        "empty": false,
+        "tests": [
+          4,
+          132
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/47",
+        "raw": "cd856c1ad3332cb8b6ec75a23408aa9bd57f017d31e6e7743ed61302937cfb0d",
+        "solution": "846269ffd3d9d1fa2bcae1fb2d6e6d9636aff2bca50fb38b5dadb3ebf9040e0b",
+        "empty": false,
+        "tests": [
+          5,
+          995
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/48",
+        "raw": "c3fd512027d489d05fb585af9aeb04901f10c0fd1d953b918896e379becb1993",
+        "solution": "08643f1f9c768f63005c8e8badf660cfe169bc69cc3e8af41a67570e6fb5af03",
+        "empty": false,
+        "tests": [
+          7,
+          989
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/49",
+        "raw": "0b6ae7e48820c3acb0c1be8e219bb8666e32308385703f42083b47a6d17bd99c",
+        "solution": "f7f418fb33e49cad8d2e3c1b3670a4c81bc2df789d57f031b7eef6d2b20bd134",
+        "empty": false,
+        "tests": [
+          7,
+          983
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/50",
+        "raw": "25b6701578292b02f5537f0aae758bb87efebcb40c4fe1c4d4675f4ce4a98bdc",
+        "solution": "305e1dca4b0d38f8744fae923483a749cfc8f581fd4515e60d2d36e13e15480a",
+        "empty": false,
+        "tests": [
+          100,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/51",
+        "raw": "486f4b25135f4cbb4ba414f453f3802deb37dd2c330ab8bff04af5a5dcc05d50",
+        "solution": "1dd8761d207224a3281cf755ded86151e846d5c727e36f43ac3cae20c8500356",
+        "empty": false,
+        "tests": [
+          7,
+          997
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/52",
+        "raw": "f403a24eb83ab06a6ae16be5e1f67696e45552cb8105eb60154c6037a3e8db63",
+        "solution": "1ac13cfb689eb6e05aa589d139d041558aad968ce52cd7879af74d3836f7678f",
+        "empty": false,
+        "tests": [
+          6,
+          419
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/53",
+        "raw": "b6cbe925b257fcad800bca878d66cd631fc75835e165c1779d06a1d66e38638c",
+        "solution": "da56e0ed184f795b9ca691411cf24e6c5d806e4d9697a0d0282425004d1610f7",
+        "empty": false,
+        "tests": [
+          105,
+          866
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/54",
+        "raw": "4ded694f226b4e4788ee5ba712546a10820a1c8797a6e0a37db9b2a2ece7bbf7",
+        "solution": "515f210e70ea433758d7ea48a11311eea537c7cb7dcf0015d49aae487c67762a",
+        "empty": false,
+        "tests": [
+          7,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/55",
+        "raw": "07bfb4faeb86be6433c5a4314661af6e5e0a713bc5549d129302808cd5f8b69a",
+        "solution": "e0b4f38fb36b2360f4e2e8422d5dc2a103ea61fce2ec16397b43256a671c4c69",
+        "empty": false,
+        "tests": [
+          5,
+          45
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/56",
+        "raw": "ed9d7a714697572ad0fb20c7f7bebe0882b1919692581c2e90c31df662a221fb",
+        "solution": "091b1a2db3b57d521f4721738bce23d9cd0e2f6e5a94ac9c2ccb8f44adb2db60",
+        "empty": false,
+        "tests": [
+          12,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/57",
+        "raw": "a1811706ad3f3291145084f619d71fed79c81c0d50cc74914163f2124f07001d",
+        "solution": "432e8310e833335968e9bbd0f2fa3f24c6038eeab7827c64c12e664d87393b53",
+        "empty": false,
+        "tests": [
+          8,
+          971
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/58",
+        "raw": "cbb24b91f0a2e2f57f8b2a00107e048ffdfe7554099ef07359194ce2e3ba7500",
+        "solution": "787e1ffd16889041d40b28428f8e1fde2dbec531b50c41b92031f180cdb26c86",
+        "empty": false,
+        "tests": [
+          4,
+          985
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/59",
+        "raw": "139bc655ac0a0462f82817bd4d6978aa077e83f4eb0c9c4fc65d9765d297402e",
+        "solution": "45f27c48caf10d62efeb5639a99d920262fe41a1802c1bdb51fcd06b062ce32e",
+        "empty": false,
+        "tests": [
+          5,
+          174
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/60",
+        "raw": "0b9a294d4acb5b1f5d44325ef6f10568052be2ecc7c0054ee1f31db06055c66f",
+        "solution": "c055c1e0aa8845d9c0bb4a20cc689123fe957eb61f0e0d1ea879590b64c75b6d",
+        "empty": false,
+        "tests": [
+          5,
+          159
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/61",
+        "raw": "0e60d59d410bf8b9448a9dd6c7bd5e6234ccf875fbe71f10952fe24aa3da8004",
+        "solution": "38705423bcf70cd2d8db1d525f2d4d90864af1f920fd94c1391ef7045254a220",
+        "empty": false,
+        "tests": [
+          12,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/62",
+        "raw": "243ea5ecb71c7de95699c6160dc6685a2200cfd6450ebe4dc410883d78015e3c",
+        "solution": "e66d1a9369975e00bf272943c1feb43db4f4a70badca014ab3c7c8c7401ea839",
+        "empty": false,
+        "tests": [
+          5,
+          948
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/63",
+        "raw": "21a951c14f7b2019589cc9bbad241baf815b6166b012dc4b54147a9b08a2e56a",
+        "solution": "d7b3ae770beebe6f482efd0dfeb7d8f2a54c77f0c01fde97d6b694297a70d710",
+        "empty": false,
+        "tests": [
+          7,
+          63
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/64",
+        "raw": "ee9dcad2fe9056166d0e50874c33b06ffce04591246aff758a639f7141f858a4",
+        "solution": "93d9109bb7ef5ef3ebf15da3bfa7f95071cd9409071db0a05e8396024f59dcbf",
+        "empty": false,
+        "tests": [
+          7,
+          992
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/65",
+        "raw": "a4c40980ddf1f195190ed9a8a92f2d6aee889a8b23220c613242547f0b2687fa",
+        "solution": "2334e641877c0f282b67acc6e1c2553a289dc91daf3f6313215c32acbebd387a",
+        "empty": false,
+        "tests": [
+          5,
+          982
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/66",
+        "raw": "41371fc04c3c025650f2f5d236720a6b01e89cc81969188fec34b32113640111",
+        "solution": "f000db3b010fb15e29fe8f9ecaaaab63d7f0ea214fc12c2bf0a579469acfb5d6",
+        "empty": false,
+        "tests": [
+          8,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/67",
+        "raw": "b4efa99f9d24468fa1d496a3e24e1e57f7e15e4da9541a7f860423ea0899fba7",
+        "solution": "65b0da7e1fb05f4cb85f83330b81fc5a84848aae6a32c998365c10f4594abbf7",
+        "empty": false,
+        "tests": [
+          7,
+          341
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/68",
+        "raw": "81a6fd1c0de8184d38c3495d40f6d3697a236c3c80eeb0be2e9b6110f9d75e7e",
+        "solution": "02b6412d116f035bc237533c4089f50b6c6464aeb5a97e912f4d90f987483df5",
+        "empty": false,
+        "tests": [
+          8,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/69",
+        "raw": "c22d5b20bafda0a8f0b8999336e315f45a443a0a3e35e920572272cc0569fa38",
+        "solution": "4837a9ae5dd75726335f54b0716361997245936ce1a9c5aa361368c2428bf771",
+        "empty": false,
+        "tests": [
+          25,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/70",
+        "raw": "381983d053a0c0aa7e9b6ffb172b9d608c03a6c6bbdac775370a1f39136ddd02",
+        "solution": "e54d13ca404a7f6148c5293e86bccbe7384320669d2b89532eb4032d16c1036f",
+        "empty": false,
+        "tests": [
+          9,
+          975
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/71",
+        "raw": "e2765df36182db2f5d43c3201036412bc5a181a6854bd78ad307a643cba7c639",
+        "solution": "086215b0f5f9dfe6984a4224e648c46d6fa8e47a09ed648aa663b1f4a68bf809",
+        "empty": false,
+        "tests": [
+          9,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/72",
+        "raw": "4b159cefb243119a11f45457bdeb4e40d097ef293fa68bf740549c672e9d28d9",
+        "solution": "39b0621f9d1bc81ef859a4fe77803567fc688ac90cc0b66427ead179960b6285",
+        "empty": false,
+        "tests": [
+          6,
+          691
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/73",
+        "raw": "d4bafde2032f15c953918b18c7c820640daaf13b7339ea3ecc0c8c50f4bd14d4",
+        "solution": "d16746332f25bc2d31dca8d1e73f586b68f6c23ddb2cfebece299f8a35fef3b7",
+        "empty": false,
+        "tests": [
+          8,
+          962
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/74",
+        "raw": "5a59e865a1cdbbc3698d07b014fd0160e1c1732851d1feeeb7c4a832847991b2",
+        "solution": "e8b4368897fd94d09224b0476159dfe13edce073306ccc7739647683f17d5ce4",
+        "empty": false,
+        "tests": [
+          9,
+          977
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/75",
+        "raw": "3d27a281af6205c10d9b7fd2bf0b8317229275b8248db3de19284aef04e77081",
+        "solution": "9f096696a9a6fa716323a6899b57f815fbc44415f9f3cd6c397e2b6e3c6e2c10",
+        "empty": false,
+        "tests": [
+          4,
+          93
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/76",
+        "raw": "1efc3fee457de35f758fe196471cb5623d560f1d50bbfd6a4a0320fe8dd69b4d",
+        "solution": "e7656525c7382608f42ba392b8d433fef9520bc766f0a23f955fe9dde6d2533a",
+        "empty": false,
+        "tests": [
+          10,
+          897
+        ],
+        "status": [
+          "pass",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/77",
+        "raw": "86cc6c95cd1bc44213b91019bcd38df9674af81d0c30f4cc338c0de2eeaf37d9",
+        "solution": "11945d72820cdd57a614242d1fe4222c20863de0023a3b22a2aa96c50dd75d23",
+        "empty": false,
+        "tests": [
+          16,
+          157
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/78",
+        "raw": "7ad07dcd3e02cb4160cd81194d98bfe7fea6749d0c46dc723671cb91cd0f0fa8",
+        "solution": "bbc06559ff3b6d0e9bda591d5ed062844ccc3ec7a89319b0b234c71067ef9645",
+        "empty": false,
+        "tests": [
+          13,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/79",
+        "raw": "57eb517f7fbdb9083979b566c7bda6e1c56c13361616f3e8e5167658cde63769",
+        "solution": "933098fbfb824aef5456311fe7261654143963c68a57b9ba6345906510d97938",
+        "empty": false,
+        "tests": [
+          4,
+          198
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/80",
+        "raw": "bfda2bf643c44254c2f441ab1fc7818e7783180eefcb09d55e8f1859ab868cae",
+        "solution": "aacaf0ba2fe9f7daa3c6d59aea0fac082fe9b65863075fbbb39c606f4ebfb3ea",
+        "empty": false,
+        "tests": [
+          8,
+          941
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/81",
+        "raw": "8b8f013e9034389ffc03800cf475649f8809259f6b730438e892c977fef67573",
+        "solution": "eb5a801ba418b0c78c6bebcb58543135661bdfb36c28546b6287ffe71996c94f",
+        "empty": false,
+        "tests": [
+          6,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/82",
+        "raw": "6b77e91abcd46b116a4b83b31d126b5c45c7a865505c622daf82d7b7b57d8929",
+        "solution": "e0f00fd6d703a40e21d5d72cee2427bfb9aa839ad05484cb7472bd01a628a534",
+        "empty": false,
+        "tests": [
+          16,
+          962
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/83",
+        "raw": "0a99efe8d0b5043a243bca4ca9716a44f528a8e9a84f1e00bb12540b8241e92d",
+        "solution": "b2d26675f07734b765128143573c951fc058c53ef83653b9114396760e8ebc0e",
+        "empty": false,
+        "tests": [
+          5,
+          104
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/84",
+        "raw": "f09790a2b4830a48a0f394dfee060fde9b88644d11caba5ffbfb21045c096c9b",
+        "solution": "51ee1cba4a9d906ede14f588c9052f919900fe120fe29d2f313fbcd5925834e4",
+        "empty": false,
+        "tests": [
+          5,
+          211
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/85",
+        "raw": "e74a7742393af1bd1084ff47d2a10b8e2779331b9a0a5d5860b43be565bca6db",
+        "solution": "9c12d2dc2c677f37ba6b1439469020599affa01705f464b6a244821fd07aca7f",
+        "empty": false,
+        "tests": [
+          4,
+          994
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/86",
+        "raw": "6e61a76420d8d149aec886f9bd98ddfb78bfad38e55296517eb6c417e0a1dbf5",
+        "solution": "63f6bf357a05df0b6acf4b21b10c9d11e020d8d288b7ff09f78cf5bf0876ce68",
+        "empty": false,
+        "tests": [
+          7,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/87",
+        "raw": "d003976b0757c22d04aedecb237169d5e44e5acf8b092a30cd5fa1e930b6392c",
+        "solution": "9a6e5380ee676f6c850b201995de9bd38aec1fc3dcb5e3234e2b2ac534b6285e",
+        "empty": false,
+        "tests": [
+          6,
+          207
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/88",
+        "raw": "c770f100cc6bffd7d4e246fa8e46d9616b6306cb91fa34909ff3af8156b2440a",
+        "solution": "227675bec3b2ad8a64f02e4384f2e86fe24a5ce2630f477ec2acddd1e2486f94",
+        "empty": false,
+        "tests": [
+          7,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/89",
+        "raw": "c85d6cde13e4a77f8de58b79e14cfe5d422034f7650a3a99f6c9835c5bc66664",
+        "solution": "3aa5037a72ef3f27b29deaa454ee83efb3945c85fa718000f484e3cff99c5ec0",
+        "empty": false,
+        "tests": [
+          8,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/90",
+        "raw": "598247fe0e671206955012c37d61ca90542d631a8c2bd64ddbc4708e6ede686d",
+        "solution": "bf5624e1654c28f7fbad9f84e7f03ecbed4326b9758a16779a242bcbf05b48fb",
+        "empty": false,
+        "tests": [
+          7,
+          822
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/91",
+        "raw": "cbbe83b0d7720895a68abc39bee1331f2c9deeffd70a1143ffc9470f3ffad978",
+        "solution": "6fbeb3aa698763999d63ab3c6f133eefa2bc2cdfad5e4c703f3005f407ed4dc2",
+        "empty": false,
+        "tests": [
+          6,
+          1000
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/92",
+        "raw": "1469574c8bef01d5346cfbe45665d9c0154fbc31e6b4f001e47ab1c4bc737112",
+        "solution": "96caf97b55df0f00df72d2380a768f01d82509bc4944fd01eaddb28d6e6c1bba",
+        "empty": false,
+        "tests": [
+          10,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/93",
+        "raw": "2e7aea3f5b170d1d85ad460e04ba23ec1a5c31ddc67c275557aeac7e4805aedd",
+        "solution": "7993915a4c3ce1583fb57945424cc0d85eb4e842b8ddb396c6f6fcd840b5d991",
+        "empty": false,
+        "tests": [
+          5,
+          1000
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/94",
+        "raw": "3726ea4336ffe6a4c2fc8ae71d2fc458f7977630413bfe7fa3240c9b71beaa60",
+        "solution": "b9e306204b3609979ee40e75b0a737a2142ac4e0843d476bec94189018d56e08",
+        "empty": false,
+        "tests": [
+          9,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/95",
+        "raw": "e6c7fcf6e22c1d10207d188f2c89be68e08ed2193ecc5a7553f7ba54f559261b",
+        "solution": "ff22317dd2ad8e1ba6632d76ca2821314a3c32aecc2cc5f22ee7ac744d1751af",
+        "empty": false,
+        "tests": [
+          14,
+          510
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/96",
+        "raw": "478e39a96e513f93d6ba72eb70be44040e2a124ae1cf134f7738802c65685a47",
+        "solution": "4eadb93fde1815971d04e276c82853cd636d8158c615cbd208bebb70a4aa5293",
+        "empty": false,
+        "tests": [
+          10,
+          180
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/97",
+        "raw": "65fb6f77932a6f4f27f32f116091098a665bfb9b1b5cc27693d9286b5eba4347",
+        "solution": "f741f7fbbd53aa210d971033189a7b97e052f0c1082c16a202b508332f154115",
+        "empty": false,
+        "tests": [
+          16,
+          969
+        ],
+        "status": [
+          "pass",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/98",
+        "raw": "116e704e9f738252494a43970107c020576ef35a2ee10cc7895da85bc25604d8",
+        "solution": "294d2470ae0ba971c349b56ee22db3596de22976c8e8c58b49e52ff25f83acca",
+        "empty": false,
+        "tests": [
+          7,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/99",
+        "raw": "1aa8327711d33a61bebda3546de9f3d92f01c3c143b829f171d4611708a7182e",
+        "solution": "1080f06cca689efa4dfd09e1b8641a7285adb9010dac095479f7df912db3a01f",
+        "empty": false,
+        "tests": [
+          5,
+          710
+        ],
+        "status": [
+          "pass",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/100",
+        "raw": "fe8528c7dfd3abf4662576dbc8614abf5f88ad9cc4d0c37a04f189173df80d8c",
+        "solution": "bbd58322deea5510329319f9deea853343e619406d190af900607392b9827863",
+        "empty": false,
+        "tests": [
+          5,
+          112
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/101",
+        "raw": "21e947737c7158fdf726bc7532a097245f6bb212ebc210406ae7899eddbb276d",
+        "solution": "2f3732bbbedff517fe53b71cd322ef0235ce9c4c5386ccdad049f3ae8724adef",
+        "empty": false,
+        "tests": [
+          6,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/102",
+        "raw": "5e060713620fc8d153d7cf5b58390885b2a965c9ba4323c955fe7764ad492406",
+        "solution": "845005b51e540ad00394b3849cd540fd6915d211570b8d1c5b80a82ba4fd4256",
+        "empty": false,
+        "tests": [
+          8,
+          944
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/103",
+        "raw": "a363b252ff8ab1310bd939ab54b769a188359a0148dd0523f6ac5e336172f439",
+        "solution": "6dadf3a58d6adec6cb350e8ae690bdefee8ad9c818f221098fb248bf71fcd9a2",
+        "empty": false,
+        "tests": [
+          12,
+          939
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/104",
+        "raw": "1a93b9fe6faff824881f75c72d9dde60a671670bf6a1f93be7486efe21a9fa2e",
+        "solution": "018582b658accb4580b6d96b43a74738c2c9fc0243ccbe6f7538e88070368f17",
+        "empty": false,
+        "tests": [
+          4,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/105",
+        "raw": "08e24af6db3922f31dfbc76ef4412c3266448a752951e5fa464643f96083ced4",
+        "solution": "a76fc4bac6fbc2474e71e9cc964766fdac18051ea64d4fc5738d034c0da86f38",
+        "empty": false,
+        "tests": [
+          5,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/106",
+        "raw": "85e42a2c65cc5b5049562838d67413260b07b4fe1928f6ccdb10cf501e44290e",
+        "solution": "57b719d776122d7426278322f4ec118b5443bdc4c5f7f57c388820d3179753ee",
+        "empty": false,
+        "tests": [
+          4,
+          104
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/107",
+        "raw": "7e347e9a0cec4414891f11476d967e7714b0c3b615c5689adf89aeaef0b8d109",
+        "solution": "119f9660b34aa73c2151092f6d2f97e23757d615a67d0555fb51e8631305c2a5",
+        "empty": false,
+        "tests": [
+          8,
+          169
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/108",
+        "raw": "a10f1480952d09e4d69a84ec527ac0e6a96567758b41d091c6aee50fca6b0c4a",
+        "solution": "0a62c8b3c23b60e540d8cdd5580356f79b852fe5a674361adcc6cf268cf6c4ee",
+        "empty": false,
+        "tests": [
+          8,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/109",
+        "raw": "c17776f2a77419fe2216e392dfa9a4292e8dd52cdbf256aab5c19ca1b0eef263",
+        "solution": "91dfb6e07b13ecc9cab1294366e0e36321dd91cd2fb0045f7505dec125dc158b",
+        "empty": false,
+        "tests": [
+          5,
+          953
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/110",
+        "raw": "0be5e1fcbdb0574abcf356f7afaa152c690a61d5f74fde66865780cf19198eb4",
+        "solution": "dd0572b3071f6d603bc04e133f966a78234de0d10c8702acdf11171d2b884d2b",
+        "empty": false,
+        "tests": [
+          7,
+          1000
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/111",
+        "raw": "9b7638066e3e87db2129fdd18b8a454c2f3b9e9fcd676f2928b9302fdb693965",
+        "solution": "20b4838b770d725f041e36af0b4d4945dc9b082d8178bb422e0a740b19b46344",
+        "empty": false,
+        "tests": [
+          8,
+          655
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/112",
+        "raw": "b17856fdbf6624e32fa014fe5cb8984469475ae87a67f9e8006b91511e0f0321",
+        "solution": "57969b9d0b36fe17b8c4727327422742db19878c0593f21a626e77dc5fa72eed",
+        "empty": false,
+        "tests": [
+          9,
+          997
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/113",
+        "raw": "6dbe379a883b9860be65455ff17962cfa081b57494d5ee214286e4d44fd80e5c",
+        "solution": "0c2c60763a76ca110cd598312486140c09e3e0b8c4ce876c8ec3167c5af0ab91",
+        "empty": false,
+        "tests": [
+          3,
+          983
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/114",
+        "raw": "adbe182faa6b9b75dec76e984a8da721c800bd48e3aa6038579f63227e5da68a",
+        "solution": "2d6f0d25bea18947682d3694d35f98597368d169d3884bb31a1bd0434abc3b36",
+        "empty": false,
+        "tests": [
+          12,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/115",
+        "raw": "c3be5a07f1a59fa3b4eea4f30c46c556f4c2d3bf37b66a45d98c4e8f81afb01d",
+        "solution": "4d1047886bb52894322d4233b0dd6bf1698297fffe5f25189dd00bac2aada075",
+        "empty": false,
+        "tests": [
+          5,
+          801
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/116",
+        "raw": "33f8c29d7437f0c6fa2baf7e4777ada8f4cadd7c02def1ca74b5f07e13459057",
+        "solution": "d9ca8adc276f4b95e07924cdc1c42f24ab8b96180f26ba4e85cdc1680c38315d",
+        "empty": false,
+        "tests": [
+          8,
+          722
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/117",
+        "raw": "b9a2dd19a0d812f9424e7998d43368a11b6037bcf28c8801df1311bc0b6154b8",
+        "solution": "1024bfb055de1af41b0225a0fd2a5a0408fd8828c00003bb49da6f21b1b00ac2",
+        "empty": false,
+        "tests": [
+          14,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/118",
+        "raw": "7b906e23d05c58a60cde9dc2694884c1132b44f1f4f73293118f033427e2d7da",
+        "solution": "fd53fa0ce466490cb5892d4a18ca391b90f25ec4dd93af063e64f663686de91c",
+        "empty": false,
+        "tests": [
+          13,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/119",
+        "raw": "1b261e4a1f9aebd02f8951db44310ea6692aa289fa43a7d0e3f49b6a83defb82",
+        "solution": "5654d4add2f7bebbb9da1b6e784c3bf66fb8a132e73c8cab02b0c04e01b295ef",
+        "empty": false,
+        "tests": [
+          12,
+          648
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/120",
+        "raw": "2d3a8cfa8d0c4fac8384b47dda542ccb2332fa065edd55471cd59059cc5b6e2b",
+        "solution": "c4e18a84d9fbd50e66eb095a72d817d7efbf92ce03ebd0f24dffd626bd47e8e4",
+        "empty": false,
+        "tests": [
+          11,
+          1000
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/121",
+        "raw": "7c248155eda989c23d42a4d99ef57a0862465e4af2bf279b850349230c9677b4",
+        "solution": "15bc5be98669426a2e21584772db0f1e219bc8f9486ff206803a3f45346bdb7f",
+        "empty": false,
+        "tests": [
+          7,
+          998
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/122",
+        "raw": "096d311a432297644307f5867e9079a8fc7cdffdb7fec7644a66e379c5bbf400",
+        "solution": "d6319c02f2ae8bfb968d6a9953de303e09b057ab03600b599b7eafc95b978735",
+        "empty": false,
+        "tests": [
+          5,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/123",
+        "raw": "3aee33cd866594de31f00b856bbb9e4081e28c810cdc55d7ff3cc49e17c152a9",
+        "solution": "f3fdb66d9429588bd43321f305439c6f385bbd10924e72af37cbc16da55443a7",
+        "empty": false,
+        "tests": [
+          4,
+          139
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/124",
+        "raw": "a96182f647d7c35211cf942c8d19fc77837f98f719e8d70af3368ecdd9283b58",
+        "solution": "453e7dbf13532a88baa36a5a627dac44678cc8ea4eebbaf6963d513cea91d143",
+        "empty": false,
+        "tests": [
+          16,
+          985
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/125",
+        "raw": "aaeb5156b2911cb601abe024b0b22505c1fd278668cc4466c870c875b75ee1f8",
+        "solution": "90f93fd055884a4bb25d95eab1fac4d24fe00692edb3d00c0574ea534ad0e12f",
+        "empty": false,
+        "tests": [
+          8,
+          804
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/126",
+        "raw": "390c69d143b2f69556bb18f98f87b7c11ca9a9527c71fbcc9935e543c77337c6",
+        "solution": "bffd09319125292f34bf551e9ec1ebb3b70f79e3d4d790223bfe210f5a7cbba7",
+        "empty": false,
+        "tests": [
+          13,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/127",
+        "raw": "0beab839eb89d1ede6daf5ae01dceca16e1cd034b9db6da53646439c0c0f4cf0",
+        "solution": "5da290739281282649abf6cf878028bff2d608a82fb032983fd3db79b2a846aa",
+        "empty": false,
+        "tests": [
+          8,
+          580
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/128",
+        "raw": "125460c03d0813328fed15e800e341e9db7e085f331d53e9e982c0a7549bccda",
+        "solution": "df31d2429b9f0846e21d91db459f37952dd04261449060016fbdc07682dbecc6",
+        "empty": false,
+        "tests": [
+          8,
+          995
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/129",
+        "raw": "6bd7a87c2eb4393356c674f4ef43d022745b3bd4ed62f304e702d0e38eacc17a",
+        "solution": "54132ded34c44a658c7e4bed40f3ad936ee0841b709c9974c60e22edbc7581b3",
+        "empty": false,
+        "tests": [
+          10,
+          189
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/130",
+        "raw": "73e52ec3153d5c8d3e72d0d0be80b03f46955cbb8d3f9f18f59376af32e0a3d1",
+        "solution": "cd54036ed95823a6a9310c7763554e11d5af09ab0136ec8251bfdc5c4b9252c7",
+        "empty": false,
+        "tests": [
+          10,
+          115
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/131",
+        "raw": "910482412c9c07d62924a72f00e4595833efca15eb63f9eb6b0e7b684f6f3b47",
+        "solution": "3f202ea883c4468eb98d3673acbac39441a3e8afdc4f960fb0c5ff1b6c316cea",
+        "empty": false,
+        "tests": [
+          7,
+          230
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/132",
+        "raw": "3f11b6e9868c16e7228537289c403ce74df063484872b200a3e20b69082c8482",
+        "solution": "3fbd11ea2551b626741d320513db605915c4c18a11b1f8757a50df553fc717aa",
+        "empty": false,
+        "tests": [
+          14,
+          1000
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/133",
+        "raw": "4bfefc0c7db1f97a3eba43d4fdc66e45bebcb844fdb28f6feba351cd0c784b25",
+        "solution": "22817466ba8b28f679521bd6eb4c0aa2e633d0c54a3a21b57e6adefd54e380d5",
+        "empty": false,
+        "tests": [
+          12,
+          998
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/134",
+        "raw": "fe4452c58905d05c429cb838201efbf8df972a65e143f69bcda48415ae43d972",
+        "solution": "ae2aba80b5a16796bab8fcb13bcddb3426d567add483d3d74e710c7b65073dd6",
+        "empty": false,
+        "tests": [
+          10,
+          991
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/135",
+        "raw": "0616d87882794cdfb90f17020961260ac9192f86a9aa058ef237af97d7942623",
+        "solution": "f48d23babb195303fef71c1cd335b8f5038d1b16499bcf0192188b9e375d4732",
+        "empty": false,
+        "tests": [
+          5,
+          970
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/136",
+        "raw": "d60aa3b03e46b92c31458d76923007a117f910a9511fe7a987c697ed8be49283",
+        "solution": "4da44e637b554560d7e6214984967cea85d0fb5f46eac9326af35c1dc1833633",
+        "empty": false,
+        "tests": [
+          11,
+          998
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/137",
+        "raw": "615307334ed7e42179e7319db825cb05cad313c349ab86fa8aa526510014cf66",
+        "solution": "552fa2bbbc7e40fcecee5ad8ec5dfa0d7fd92e3ce854b919923c52a473843266",
+        "empty": false,
+        "tests": [
+          8,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/138",
+        "raw": "e4f46eb3d845636b6796fa8ec6e71200985b46fe519ba990f09cafcdf25327ef",
+        "solution": "438060fedb6efe9eb239b39c539b06a5c84aa0beb3215ce79bdc0e398c71fee1",
+        "empty": false,
+        "tests": [
+          8,
+          113
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/139",
+        "raw": "29934031a02494e1d39f09c6de679a37f00625cacda6ea6fe564f2ae294a1a05",
+        "solution": "1e522e36201470cb39ed185cf63b7664f5807b13774e2bb055cd433ace9d1748",
+        "empty": false,
+        "tests": [
+          4,
+          127
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/140",
+        "raw": "473f1e3a2ba9e855bb96397e15d1e867a2577bd817e9891d48ab81ab3d1056e4",
+        "solution": "be8f0c89d427f3eb9fefee385e0c59707d28eb637a1cff6efe41e6d2a95f8e81",
+        "empty": false,
+        "tests": [
+          5,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/141",
+        "raw": "3cdfe50686fbe857506353ad780de1b11975b87e257a8f444b8e53b43b5969be",
+        "solution": "f62598b0f895ddab0b4ea9563e308ced9518eb0fc2379dca43fb31f8ce1c05d4",
+        "empty": false,
+        "tests": [
+          26,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/142",
+        "raw": "9116855eee6f5a6f03ca7c22ea181d71b07b8df1c759a1768c70e3c2134ce34b",
+        "solution": "7239bb628ee3d5c968a0175178fc38b43a794fc53e97f59bce6761db8c09fe75",
+        "empty": false,
+        "tests": [
+          11,
+          997
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/143",
+        "raw": "497fdadf66a47a67e67da792ab8fad9246f91239cda5b54fc7130747abacb3c1",
+        "solution": "cd06f1d31a9fa6d8d5515f6e0c91aecf6ff86f4cd55b6bee27f13e6baae0a518",
+        "empty": false,
+        "tests": [
+          7,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/144",
+        "raw": "f198967835750bdceb669cc4d8e3a7dfa0d4074987e4e27b12978c77a0116081",
+        "solution": "ca5f2ec8b6a9ed221f962f6a03f3b314ec3dfc6d3a87fe4b5dcb0f56bd8d09ae",
+        "empty": false,
+        "tests": [
+          13,
+          998
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/145",
+        "raw": "45798dcb409e22e4c517fabfa761a648ad2593be08e64722f561b61ae3d21834",
+        "solution": "0a6a0864ae083dfa7b211525c4ac968aa41f11633f85dccccf3ac036cfbb5501",
+        "empty": false,
+        "tests": [
+          6,
+          1000
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/146",
+        "raw": "b38615b36b45ea75a2c183e2cc4af7b933b4db207b85c6adb039d8cf345b61e3",
+        "solution": "4c0e5e74d5f7bfc2575a680055a20c5c998c44a22323aea37b7872102513b004",
+        "empty": false,
+        "tests": [
+          7,
+          988
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/147",
+        "raw": "e96a7670a6cfc5106093cd7e6aefd28d7ede16b88b26bd12cc01599609354702",
+        "solution": "1fcc126a66cc0f8f2567a10917aa14906fd82c657a60f0e8506bb652f57689a6",
+        "empty": false,
+        "tests": [
+          4,
+          115
+        ],
+        "status": [
+          "fail",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/148",
+        "raw": "8ec0ea536d5bd067abe1cd4b47bfbc7fb0e958a733dac64369122c50af1fbc1d",
+        "solution": "d260df60980370abf52d28796b73f700d7730a2d18bb3e94f6d366d950e40a08",
+        "empty": false,
+        "tests": [
+          11,
+          971
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/149",
+        "raw": "620aabaa324bde500625e9dbba4a3fba77ef90dcf6273244e663924dac3ebfc9",
+        "solution": "26e6e9bb4198d3df33027f8b79cdff9867d5bf75b55e3db71f31e1147a8f3749",
+        "empty": false,
+        "tests": [
+          7,
+          979
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/150",
+        "raw": "3ee40f219995c70881be2b413c10588acc8242c97c745aea3b9c41b4d19c00cc",
+        "solution": "a533c2b23683674e49cee24ddb64ae6a02c279bb20fe73510bc78194476337ea",
+        "empty": false,
+        "tests": [
+          10,
+          998
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/151",
+        "raw": "955a4b641436d8b4c0881d70c932cd6bf12ee6e8837c60f61543e3c7062ef96c",
+        "solution": "a2247a482493d6f21ceda3be94667cdf5888baf41873389191b7e3a084671b55",
+        "empty": false,
+        "tests": [
+          7,
+          999
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/152",
+        "raw": "cabeaec9e9783748fc159049b9f1f822001d21879f0954f24b086db16a80cfd3",
+        "solution": "a47cc7d83d4c8e20720b0a6cfb5b1a70b8c623647ae272c3929fae44ceb96354",
+        "empty": false,
+        "tests": [
+          4,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/153",
+        "raw": "50866279763f3d9b8dd106efbafeb03346e978a214eaf6af487d101403b8e30c",
+        "solution": "088d98de7ba08993aa09ffcceab80812c4a8b1873ffdb66983c4d192d8150338",
+        "empty": false,
+        "tests": [
+          9,
+          194
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/154",
+        "raw": "7454e7ca443c04220f31168383092d9006c273f19d40f4f7d9d73d9d2104d888",
+        "solution": "0aaf045541ddc98fdb1b54e1bdf0e1dd65d0b49e903ca79e8009ea4e459fdd4b",
+        "empty": false,
+        "tests": [
+          6,
+          1000
+        ],
+        "status": [
+          "pass",
+          "fail"
+        ]
+      },
+      {
+        "task": "HumanEval/155",
+        "raw": "d715dfa7b4a67ea0ce2dc8f6a00ebab92b6640d705cc78c00c424a4361f9f262",
+        "solution": "e8c99f9552ad9e5f87194651d9e8887a3527da235ea6823ddd6f05ce4715e0e4",
+        "empty": false,
+        "tests": [
+          8,
+          249
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/156",
+        "raw": "b1ecae1c95762721cc697f4740ae193a789bdab929df8a4ba856dd3ddad1c955",
+        "solution": "ed26e27f34a8c29bb5624fb95fa6843b7e9709a96f2159810d96a643f7352373",
+        "empty": false,
+        "tests": [
+          14,
+          206
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/157",
+        "raw": "a04d2b6b7fef49c48fb3f9e299568ed6ebc082876cf50bc6ca7bb099ec9160ac",
+        "solution": "1e16921300fc8c1c89d72e09e31958bcd92203e76dd3bab427bf151bbe5a8f43",
+        "empty": false,
+        "tests": [
+          11,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/158",
+        "raw": "d2c516a0a799edea8406c94528f916ddc1396bc391af5d73e5dc64b20fac4f50",
+        "solution": "beb88b47c8445aeb73ae72912d882ce83722d4fa0cecd31f4d39064531fe5fdb",
+        "empty": false,
+        "tests": [
+          10,
+          897
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/159",
+        "raw": "2e2b2e4ab5ef33327a7615c3d95e05bbeb7220953af2054228a0968789bf8276",
+        "solution": "77f1aa9b502fad8362680094699725acbca8802b464da254b91d3ab9d62bd214",
+        "empty": false,
+        "tests": [
+          6,
+          976
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/160",
+        "raw": "77c63ca27077397918491e017579a203a5f9735039439e64a263f5877fabb356",
+        "solution": "25463503ca747b9d9631632529f8f3461d4fe2b84b999f86c52ae88974ec6445",
+        "empty": false,
+        "tests": [
+          3,
+          449
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/161",
+        "raw": "349b624db2c8aa0f9b068b3974ddfdba3bc20ff2faa795706fc8c96d48ba0db1",
+        "solution": "d276e4aaeb633cdf59e3248d536de6e1bf4a5028d04e5aa1f48a054a3554febd",
+        "empty": false,
+        "tests": [
+          8,
+          983
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/162",
+        "raw": "c8d70a0764bb1fbd312b4c0fc0053bd75b8603b31d30a03aeaf847ae70d59a40",
+        "solution": "985700a4f5b71fe3f71f55f8457127b8d4814cc43ccd40c3321d9e8720c0b3f4",
+        "empty": false,
+        "tests": [
+          4,
+          1000
+        ],
+        "status": [
+          "pass",
+          "pass"
+        ]
+      },
+      {
+        "task": "HumanEval/163",
+        "raw": "48ed7a265d8483708b8ea1ea9d0378fe73cf8fdd1ec9f122672bd5706f4d47ae",
+        "solution": "12352c3a731c4b35e4ed6fced916f4fcd954e3ca959b8f8dcb99c873d55fa156",
+        "empty": false,
+        "tests": [
+          4,
+          982
+        ],
+        "status": [
+          "pass",
+          "fail"
+        ]
+      }
+    ],
+    "control": true
+  },
+  "grader": {
+    "revision": "3426a1085a5f9783b2511057e5759cc2992d6506",
+    "sources": {
+      "evalplus/Dockerfile": "a603171de38ae0b91d117193e224351b9c1baacd182cc4272eaaa0545dab66bb",
+      "humaneval_box.py": "0eee32d8087cdce933b3657e802d6ca19c18eb1c17130b295ce8f1d5122d774e",
+      "humaneval_check.py": "60db82602e082235bc1a23155ab09971e170dbcdfa3605365bef164f600db82d",
+      "humaneval_grade.py": "2cd821969272ec251ac0bf45592eb59440eb1fd6d4034cccdc0535d34c132100"
+    },
+    "image": "51da05312a86c9685d2b5da7cf38e30ef596e4b7c2e50c309eb4e217681300c5"
+  },
+  "verified": "e625d5834b6cc53b05246b406ffe4cd9a96b7455c494f8b82fb2f73d167d857e"
+}

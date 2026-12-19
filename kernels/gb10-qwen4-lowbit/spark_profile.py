@@ -1,0 +1,112 @@
+"""Reproduce the two single-stream GB10 recipes with a full target vocabulary.
+
+Use the standard generate.py parser, validation and model loader for both.
+No generated answers, benchmark prompts or reference logits are used here.
+"""
+
+# Keep the two public command lines reviewable and test their expansion
+# against explicit arguments before any model loading.
+_COMMON = (
+    "--engine",
+    "stream",
+    "--reserve-gib",
+    "20",
+    "--capacity",
+    "32768",
+    "--window-limit",
+    "16",
+    "--rust-shortlist",
+    "--periodic-fields",
+    "--linked-state",
+    "--linked-vocab128",
+    "--linked-qsa",
+    "--expert-tile",
+    "32",
+    "--attn-tile",
+    "32",
+    "--rust-mixer",
+)
+_BF16 = (
+    "--profile",
+    "lossless-plus",
+    "--rust-pack",
+    "--mapped-grams",
+    "--rust-attn-proj",
+    "--rust-ple",
+    "--rust-delta",
+    "--rust-mtp7",
+    "--linked-bf16",
+)
+_W3 = (
+    "--prompt-mixer",
+    "--retain-prefill",
+    "--fused-gate-prefill",
+    "--rust-int8-mtp7",
+    "--linked-layout",
+    "quad",
+    "--linked-experts",
+    "column",
+    "--rust-gate-kv",
+    "--rust-scan",
+    "--fused-delta-prepare",
+    "--fused-residual",
+    "--pipelined-qsa",
+    "--sparse-values",
+)
+
+
+def options(profile, cached=False):
+    if profile == "bf16" and not cached:
+        return _COMMON + _BF16
+    if profile == "w3":
+        return _COMMON + _W3 + (() if cached else ("--profile", "ring-mid"))
+    raise ValueError(
+        "Use bf16 with the original snapshot or w3 with an optional ring-mid cache"
+    )
+
+
+def expand(parser, args):
+    if args.spark is None:
+        return args
+    if args.spark == "bf16" and (args.cached or args.save_cache):
+        parser.error(
+            "--spark bf16 uses the original checkpoint and does not load or save a quantized cache"
+        )
+    if args.cached is not None and args.save_cache is not None:
+        parser.error(
+            "Choose a prebuilt --cached file or a fresh --save-cache destination"
+        )
+    # Derive defaults using the very same parser. Do not overwrite an
+    # explicitly requested conflicting policy such as target screening.
+    defaults = parser.parse_intermixed_args(["snapshot"])
+    chosen = parser.parse_intermixed_args(
+        ["snapshot", *options(args.spark, args.cached is not None)]
+    )
+    keep = {
+        "root",
+        "prompts",
+        "jsonl",
+        "max_new_tokens",
+        "prompt_ids",
+        "reuse_preflight",
+        "thinking",
+        "cached",
+        "save_cache",
+        "records",
+    }
+    if args.spark == "w3":
+        keep.add("linked_shared")
+    if args.reserve_gib is not None:
+        keep.add("reserve_gib")
+    for key, value in vars(args).items():
+        if key in keep:
+            setattr(chosen, key, value)
+        elif (
+            key != "spark"
+            and value != getattr(defaults, key)
+            and value != getattr(chosen, key)
+        ):
+            parser.error(
+                f"--spark {args.spark} conflicts with {key}. Use explicit options to change the measured execution policy."
+            )
+    return chosen

@@ -1,0 +1,50 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -812,2 +812,6 @@
+             )
++            duplicates = timing_results.keys() & results.keys()
++            if duplicates:
++                names = ", ".join(sorted(duplicates))
++                raise RuntimeError(f"Duplicate benchmark results in {script_path.name}: {names}")
+             timing_results.update(results)
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -47,2 +47,29 @@
+     assert info.backend == "XPU"
++
++
++def test_duplicate_results_across_scripts(tmp_path, monkeypatch, capsys):
++    import kernels
++
++    monkeypatch.setattr(kernels, "get_local_kernel", lambda path: SimpleNamespace(__name__="fake_abc1234"))
++    monkeypatch.setattr(benchmark, "_backend", lambda: CPU())
++    scripts = tmp_path / "benchmarks"
++    scripts.mkdir()
++    code = """
++from kernels.benchmark import Benchmark
++import torch
++
++
++class Rows(Benchmark):
++    def benchmark_z(self):
++        self.out = torch.ones(2)
++
++    benchmark_a = benchmark_z
++"""
++    for script in ("benchmark_a.py", "benchmark_b.py"):
++        (scripts / script).write_text(code)
++
++    with pytest.raises(SystemExit) as exc:
++        benchmark.run_benchmark(str(tmp_path), branch=None, version=None, warmup=1, iterations=2)
++    assert exc.value.code == 1
++    assert "Duplicate benchmark results in benchmark_b.py: Rows.a, Rows.z" in capsys.readouterr().err
+
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -297,2 +297,6 @@
+
++Each `ClassName.workload` pair must be unique across all benchmark scripts
++in a repository. For example, if two scripts define `Rows.benchmark_decode`,
++rename one class or method so both timings can be reported.
++
+ Minimal example (`benchmarks/benchmark_activation.py`):

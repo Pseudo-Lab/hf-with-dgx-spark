@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="602" viewBox="0 0 1160 602" role="img" aria-labelledby="title desc">
+<title id="title">보정 위치를 바꾸면 어떤 답이 달라질까</title>
+<desc id="desc">상위 두 선택지의 기존 로짓 차이에 따라 네 선택지 중 1위, 생성 토큰열, 생성 답안의 추출 결과가 달라진 문항의 비율을 표시한다. 가로 막대는 모두 0부터 100퍼센트다.</desc>
+<rect width="1160" height="602" fill="#ffffff"/>
+<g font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+<text x="32" y="45" text-anchor="start" font-size="27" fill="#102D42" font-weight="700">보정 위치를 바꾸면 어떤 답이 달라질까</text>
+<text x="1128" y="43" text-anchor="end" font-size="15" fill="#4A6275" font-weight="600">Qwen4-35B-A3B    /    KMMLU 250</text>
+<text x="32" y="82" text-anchor="start" font-size="17" fill="#4A6275" font-weight="400">균등 배치 → 가중치로 선택   ·   기존 1·2위 로짓 차이로 문항을 나눴다. 각 막대는 0~100%로 같은 눈금을 쓴다.</text>
+<rect x="25" y="107" width="1110.00" height="43" fill="#EAF1F5" rx="6"/>
+<text x="40" y="135" text-anchor="start" font-size="16" fill="#102D42" font-weight="600">로짓 차이</text>
+<text x="237" y="135" text-anchor="end" font-size="16" fill="#102D42" font-weight="600">문항 수</text>
+<text x="276" y="135" text-anchor="start" font-size="16" fill="#235990" font-weight="700">네 선택지 중 1위 변경</text>
+<text x="565" y="135" text-anchor="start" font-size="16" fill="#93521D" font-weight="700">생성 토큰열 변경</text>
+<text x="854" y="135" text-anchor="start" font-size="16" fill="#007362" font-weight="700">추출한 답 변경</text>
+<text x="40" y="184" text-anchor="start" font-size="16" fill="#102D42" font-weight="500">동점</text>
+<text x="237" y="184" text-anchor="end" font-size="17" fill="#102D42" font-weight="600">5</text>
+<rect x="276" y="171" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="276" y="171" width="108.00" height="13" fill="#235990" rx="3"/>
+<text x="532" y="184" text-anchor="end" font-size="15" fill="#235990" font-weight="600">4  (80.0%)</text>
+<rect x="565" y="171" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="565" y="171" width="54.00" height="13" fill="#93521D" rx="3"/>
+<text x="821" y="184" text-anchor="end" font-size="15" fill="#93521D" font-weight="600">2  (40.0%)</text>
+<rect x="854" y="171" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="854" y="171" width="54.00" height="13" fill="#007362" rx="3"/>
+<text x="1110" y="184" text-anchor="end" font-size="15" fill="#007362" font-weight="600">2  (40.0%)</text>
+<text x="40" y="235" text-anchor="start" font-size="16" fill="#102D42" font-weight="500">0 초과 ~ 0.5</text>
+<text x="237" y="235" text-anchor="end" font-size="17" fill="#102D42" font-weight="600">21</text>
+<rect x="276" y="222" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="276" y="222" width="70.71" height="13" fill="#235990" rx="3"/>
+<text x="532" y="235" text-anchor="end" font-size="15" fill="#235990" font-weight="600">11  (52.4%)</text>
+<rect x="565" y="222" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="565" y="222" width="102.86" height="13" fill="#93521D" rx="3"/>
+<text x="821" y="235" text-anchor="end" font-size="15" fill="#93521D" font-weight="600">16  (76.2%)</text>
+<rect x="854" y="222" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="854" y="222" width="45.00" height="13" fill="#007362" rx="3"/>
+<text x="1110" y="235" text-anchor="end" font-size="15" fill="#007362" font-weight="600">7  (33.3%)</text>
+<text x="40" y="286" text-anchor="start" font-size="16" fill="#102D42" font-weight="500">0.5 초과 ~ 1</text>
+<text x="237" y="286" text-anchor="end" font-size="17" fill="#102D42" font-weight="600">25</text>
+<rect x="276" y="273" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="276" y="273" width="59.40" height="13" fill="#235990" rx="3"/>
+<text x="532" y="286" text-anchor="end" font-size="15" fill="#235990" font-weight="600">11  (44.0%)</text>
+<rect x="565" y="273" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="565" y="273" width="64.80" height="13" fill="#93521D" rx="3"/>
+<text x="821" y="286" text-anchor="end" font-size="15" fill="#93521D" font-weight="600">12  (48.0%)</text>
+<rect x="854" y="273" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="854" y="273" width="59.40" height="13" fill="#007362" rx="3"/>
+<text x="1110" y="286" text-anchor="end" font-size="15" fill="#007362" font-weight="600">11  (44.0%)</text>
+<text x="40" y="337" text-anchor="start" font-size="16" fill="#102D42" font-weight="500">1 초과 ~ 2</text>
+<text x="237" y="337" text-anchor="end" font-size="17" fill="#102D42" font-weight="600">37</text>
+<rect x="276" y="324" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="276" y="324" width="43.78" height="13" fill="#235990" rx="3"/>
+<text x="532" y="337" text-anchor="end" font-size="15" fill="#235990" font-weight="600">12  (32.4%)</text>
+<rect x="565" y="324" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="565" y="324" width="72.97" height="13" fill="#93521D" rx="3"/>
+<text x="821" y="337" text-anchor="end" font-size="15" fill="#93521D" font-weight="600">20  (54.1%)</text>
+<rect x="854" y="324" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="854" y="324" width="25.54" height="13" fill="#007362" rx="3"/>
+<text x="1110" y="337" text-anchor="end" font-size="15" fill="#007362" font-weight="600">7  (18.9%)</text>
+<text x="40" y="388" text-anchor="start" font-size="16" fill="#102D42" font-weight="500">2 초과 ~ 4</text>
+<text x="237" y="388" text-anchor="end" font-size="17" fill="#102D42" font-weight="600">46</text>
+<rect x="276" y="375" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="276" y="375" width="26.41" height="13" fill="#235990" rx="3"/>
+<text x="532" y="388" text-anchor="end" font-size="15" fill="#235990" font-weight="600">9  (19.6%)</text>
+<rect x="565" y="375" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="565" y="375" width="55.76" height="13" fill="#93521D" rx="3"/>
+<text x="821" y="388" text-anchor="end" font-size="15" fill="#93521D" font-weight="600">19  (41.3%)</text>
+<rect x="854" y="375" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="854" y="375" width="20.54" height="13" fill="#007362" rx="3"/>
+<text x="1110" y="388" text-anchor="end" font-size="15" fill="#007362" font-weight="600">7  (15.2%)</text>
+<text x="40" y="439" text-anchor="start" font-size="16" fill="#102D42" font-weight="500">4 초과</text>
+<text x="237" y="439" text-anchor="end" font-size="17" fill="#102D42" font-weight="600">116</text>
+<rect x="276" y="426" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="276" y="426" width="4.66" height="13" fill="#235990" rx="3"/>
+<text x="532" y="439" text-anchor="end" font-size="15" fill="#235990" font-weight="600">4  (3.4%)</text>
+<rect x="565" y="426" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="565" y="426" width="15.13" height="13" fill="#93521D" rx="3"/>
+<text x="821" y="439" text-anchor="end" font-size="15" fill="#93521D" font-weight="600">13  (11.2%)</text>
+<rect x="854" y="426" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="854" y="426" width="6.98" height="13" fill="#007362" rx="3"/>
+<text x="1110" y="439" text-anchor="end" font-size="15" fill="#007362" font-weight="600">6  (5.2%)</text>
+<rect x="25" y="460" width="1110.00" height="48" fill="#F0F5F7" rx="5"/>
+<text x="40" y="490" text-anchor="start" font-size="16" fill="#102D42" font-weight="700">전체</text>
+<text x="237" y="490" text-anchor="end" font-size="17" fill="#102D42" font-weight="600">250</text>
+<rect x="276" y="477" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="276" y="477" width="27.54" height="13" fill="#235990" rx="3"/>
+<text x="532" y="490" text-anchor="end" font-size="15" fill="#235990" font-weight="600">51  (20.4%)</text>
+<rect x="565" y="477" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="565" y="477" width="44.28" height="13" fill="#93521D" rx="3"/>
+<text x="821" y="490" text-anchor="end" font-size="15" fill="#93521D" font-weight="600">82  (32.8%)</text>
+<rect x="854" y="477" width="135.00" height="13" fill="#DFE8ED" rx="3"/>
+<rect x="854" y="477" width="21.60" height="13" fill="#007362" rx="3"/>
+<text x="1110" y="490" text-anchor="end" font-size="15" fill="#007362" font-weight="600">40  (16.0%)</text>
+<rect x="32" y="525" width="1096.00" height="1" fill="#C9D9DF" rx="0"/>
+<text x="32" y="554" text-anchor="start" font-size="15" fill="#4A6275" font-weight="400">괄호 안은 각 구간에서 달라진 문항의 비율이다. 세 지표는 같은 문항에서 겹칠 수 있다.</text>
+<text x="32" y="580" text-anchor="start" font-size="15" fill="#4A6275" font-weight="400">생성은 최대 32토큰까지 이어 갔다. 추출한 답은 A·B·C·D 또는 판독 불가 중 하나다.</text>
+</g>
+</svg>

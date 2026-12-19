@@ -1,0 +1,41 @@
+{
+  "all": {
+    "requests": 450,
+    "tokens": 27589,
+    "correct": 306,
+    "raw_logits": 6850900480,
+    "wall_seconds": 486.258324845,
+    "wall_tok_s": 56.73733197019153,
+    "seconds_per_correct": 1.5890794929575163,
+    "decode_tok_s": 67.81214445606852,
+    "useful_positions": 27139,
+    "executed_positions": 84150,
+    "utilization": 0.32250742721330955
+  },
+  "kmmlu": {
+    "requests": 250,
+    "tokens": 2424,
+    "correct": 134,
+    "raw_logits": 601927680,
+    "wall_seconds": 81.991375164,
+    "wall_tok_s": 29.56408518763699,
+    "seconds_per_correct": 0.6118759340597015,
+    "decode_tok_s": 63.849917974381995,
+    "useful_positions": 2174,
+    "executed_positions": 7750,
+    "utilization": 0.2805161290322581
+  },
+  "math": {
+    "requests": 200,
+    "tokens": 25165,
+    "correct": 172,
+    "raw_logits": 6248972800,
+    "wall_seconds": 404.266949681,
+    "wall_tok_s": 62.248472252943905,
+    "seconds_per_correct": 2.3503892423313957,
+    "decode_tok_s": 68.1805851965207,
+    "useful_positions": 24965,
+    "executed_positions": 76400,
+    "utilization": 0.3267670157068063
+  }
+}

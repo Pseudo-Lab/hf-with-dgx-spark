@@ -1,0 +1,3245 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accelerated.py": "df3502e89fce25f4a9e2fb83342cb6d9006d2c28b770481330d19d57671ed48a",
+    "accelerated_summary.py": "052a4fdf659f95a5fbfa8c517252341a9705d7a64fc9327f22d85f7bdc5a1afc",
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "benchmark_model.py": "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea",
+    "block_check.py": "a7b8bda1d87208022dd29866c92f93ec55a60760d80df979e3f33f9254c3a403",
+    "block_run.py": "181dba671db18d38c3a829badf98542aa68ca3c5fa2ead4de042b63cdfbb6a79",
+    "boundary.py": "8bacc1f86cf720c443c853aa829375ffa2459f8e583ee692ef8e134c434cbd46",
+    "community_summary.py": "f9d14504849034a4ce6e533df8160a23892b1811bfd62902d464f9c3d0aeedb2",
+    "device_jobs_check.py": "ed26793bd47dab8cbbdc35e1ca024a34d8c42f60d9db4554b62922e014933b9a",
+    "device_jobs_run.py": "8d42597bc3b3180b681b3a274fdecc3398a01a991db707dbaff98632d80fdcab",
+    "evidence.py": "e10ae641c2130773f6b55ec0d555aecd919e68956a6553ed0cdff333ad7e1be0",
+    "experiment.py": "feff8d2ce19eb05a4b89cac17cdbc8d5bc24734466f8421678601630c5640f7e",
+    "expert_check.py": "5638eb65bb95575ccb310dcaa36d2bc5ced3880041e71ea5b55ba720d6569485",
+    "expert_run.py": "28a985036cc36b5bb3ddd9f4ee6da1e8089ffce30ae1d6eeea8af961832ae496",
+    "expert_tiles_check.py": "2a9b46a37dc89823beec3f905c0380a157fd70733098939c217988e6b13b10a0",
+    "greedy_check.py": "2ea4577440cea9b0582362f1756cadd9b2282036ea0e351aba58cba47646fbb5",
+    "greedy_run.py": "db5b042492e4ab1fa7edf3178a7ce94603ee9184eb02b8ea51c05769e246ed91",
+    "head_check.py": "323a00cf52c8faa5374531a716f0f79461e104549ec5dde6514881fb63167214",
+    "limits_check.py": "a9bcfa5a9cdfcc6bc6890a6d449db01f245226f81d3f4883a1ad11f5283e2074",
+    "long_check.py": "bbdb20a5cde31260da48982fcc600efe2a648ddfb9320f8439f4b59dc5b53f2b",
+    "long_context.py": "0add4445684253cc57721614191186a7abf7a55ceeb32341dafaa31a1c50b2d0",
+    "prefill_latency.py": "4c222910b64ddd2e870ac351339bb6da45a3124c4a88945b246ff1ace45c05a6",
+    "prefill_latency_check.py": "35d0b024a42750dd30d03debceab86d9a30561983b4a37e977f5d3c898279812",
+    "prefill_tiles_check.py": "cf3a319d64d1bf9a58b4567b533bb7f334d502b1d5f1dde4fb146697f82c3b61",
+    "public_local.py": "c573fd00ad3080da259607c6e6d0ea8c4ec9dde341cacb17a77277c678c57fbb",
+    "public_suite.py": "cb15945fce24872778cc99eb5bd1e3cfc9204d1414f215edda076ff69aeb8361",
+    "quality.py": "b269db0867b3fb3a03cb1f317f090b8799ef71c313e18552161d92cac4ba3be4",
+    "quick_suite.py": "cbffa990750746afa49c50c80898bfd2bd47bd77b7b5686f80cbc115c64af0c5",
+    "record.py": "d021c26d54665ffcd71409b65cf6b1ba8b37d4876f4ea940d109aed4e682e064",
+    "retrieval_check.py": "98b18bb4be3eff7c5f2cbf502cb3fe6f473635deeaaba5cc73717ee180f34963",
+    "search_check.py": "508f62914f6e7354fd1848ff52fc687a12d7d082970bce0fd71e78dcb2446c14",
+    "study.py": "108afc553968dab5d9668baabaffca7e7b2b4fea3cdf48bdfd58385b6efad474",
+    "summarize.py": "bd2895959c8aceb65f930878f005b885b1ac1359fb44352eec440541af7594a7",
+    "trace_check.py": "dfc7552c5f0321d0c0ddfb540353e9bb56fcd1e6e93da1011d8f3c9380ef9b87",
+    "verify_weights.py": "d06f205b14438a37b1448c6c9a322ac0530e9ec2c0fcb29bce253fd3b6651acc"
+  },
+  "reference": "ea41567894a9dafe0f9c93755f69c00f9fe619174adf9ab996fb43fd6b75bbed",
+  "study": "2036d827e111daa4b6eb2e8e3755275c5caaf0e3bcf6d153ff6737803110121d",
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "c8b3c476c8adabd2af8dc22b4690b95a88415cea",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "c8b3c476c8adabd2af8dc22b4690b95a88415cea",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "c8b3c476c8adabd2af8dc22b4690b95a88415cea",
+        "dirty": false
+      }
+    }
+  },
+  "rows": [
+    {
+      "name": "short",
+      "proof": [
+        {
+          "method": "original",
+          "trace": "aa10eb268fea525e6c6e16f5109769e6ed42bdc38b66e83b1caae49d0cfa49c5",
+          "screened": "43324e17700d94de413c6e9add8b7aeb6a930aa198f1016c751c07ca5c3518f9"
+        },
+        {
+          "method": "guarded",
+          "trace": "aa10eb268fea525e6c6e16f5109769e6ed42bdc38b66e83b1caae49d0cfa49c5",
+          "screened": "43324e17700d94de413c6e9add8b7aeb6a930aa198f1016c751c07ca5c3518f9"
+        },
+        {
+          "method": "device",
+          "trace": "aa10eb268fea525e6c6e16f5109769e6ed42bdc38b66e83b1caae49d0cfa49c5",
+          "screened": "43324e17700d94de413c6e9add8b7aeb6a930aa198f1016c751c07ca5c3518f9"
+        }
+      ],
+      "timed": [
+        {
+          "method": "original",
+          "ttft_ms": 144.580546,
+          "decode_tok_s": 40.17176170521244,
+          "total_ms": 518.008429,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 140.880164,
+          "decode_tok_s": 40.41628014108084,
+          "total_ms": 512.04687,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 140.917748,
+          "decode_tok_s": 40.44337653079596,
+          "total_ms": 511.834086,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 143.321389,
+          "decode_tok_s": 40.539567810045895,
+          "total_ms": 513.354491,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 138.702699,
+          "decode_tok_s": 40.36141049202292,
+          "total_ms": 510.374639,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 140.100432,
+          "decode_tok_s": 40.36922087723969,
+          "total_ms": 511.695493,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 140.692707,
+          "decode_tok_s": 40.36990589516569,
+          "total_ms": 512.280839,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 138.030136,
+          "decode_tok_s": 40.34713198343324,
+          "total_ms": 509.827486,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 138.854172,
+          "decode_tok_s": 40.371745182803,
+          "total_ms": 510.427616,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 140.352881,
+          "decode_tok_s": 40.34443887171193,
+          "total_ms": 512.176679,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 140.414434,
+          "decode_tok_s": 40.39433281621675,
+          "total_ms": 511.778486,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 139.157789,
+          "decode_tok_s": 40.056197456416506,
+          "total_ms": 513.654589,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 138.180298,
+          "decode_tok_s": 40.3411838953594,
+          "total_ms": 510.034607,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 139.296253,
+          "decode_tok_s": 40.2272435917773,
+          "total_ms": 512.202727,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 140.018737,
+          "decode_tok_s": 40.33684980578008,
+          "total_ms": 511.912407,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 139.480782,
+          "decode_tok_s": 40.399796820264505,
+          "total_ms": 510.794114,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 139.670847,
+          "decode_tok_s": 40.37089320932267,
+          "total_ms": 511.250612,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 140.691267,
+          "decode_tok_s": 40.18639510972722,
+          "total_ms": 513.977086,
+          "output_tokens": 16,
+          "output_sha256": "d024578ea2fbbd39fd5155858d1fec7772238dcd353636c81c0ff2febb8e82d2"
+        }
+      ],
+      "barriers": [
+        40,
+        40,
+        1,
+        40,
+        1,
+        40,
+        40,
+        40,
+        1,
+        40,
+        1,
+        40,
+        1,
+        40,
+        40,
+        1,
+        40,
+        40
+      ],
+      "limits": [
+        256,
+        196,
+        24,
+        23,
+        9,
+        12,
+        392,
+        8192
+      ],
+      "jobs": [
+        [
+          55,
+          70,
+          5,
+          5,
+          0,
+          0,
+          392,
+          26
+        ],
+        [
+          38,
+          59,
+          6,
+          4,
+          0,
+          1,
+          392,
+          44
+        ],
+        [
+          44,
+          57,
+          4,
+          4,
+          0,
+          0,
+          392,
+          27
+        ],
+        [
+          41,
+          59,
+          5,
+          5,
+          0,
+          0,
+          392,
+          24
+        ],
+        [
+          52,
+          64,
+          3,
+          3,
+          0,
+          0,
+          392,
+          30
+        ],
+        [
+          39,
+          58,
+          4,
+          4,
+          0,
+          0,
+          392,
+          31
+        ],
+        [
+          36,
+          48,
+          6,
+          4,
+          0,
+          1,
+          392,
+          39
+        ],
+        [
+          38,
+          52,
+          3,
+          3,
+          0,
+          0,
+          392,
+          28
+        ],
+        [
+          50,
+          59,
+          3,
+          3,
+          0,
+          0,
+          392,
+          25
+        ],
+        [
+          34,
+          49,
+          7,
+          7,
+          0,
+          0,
+          392,
+          28
+        ],
+        [
+          34,
+          50,
+          3,
+          3,
+          0,
+          0,
+          392,
+          26
+        ],
+        [
+          33,
+          47,
+          4,
+          2,
+          0,
+          1,
+          392,
+          35
+        ],
+        [
+          44,
+          48,
+          5,
+          5,
+          0,
+          0,
+          392,
+          27
+        ],
+        [
+          36,
+          52,
+          7,
+          3,
+          0,
+          2,
+          392,
+          45
+        ],
+        [
+          60,
+          54,
+          4,
+          4,
+          0,
+          0,
+          392,
+          29
+        ],
+        [
+          28,
+          55,
+          4,
+          4,
+          0,
+          0,
+          392,
+          32
+        ],
+        [
+          31,
+          52,
+          6,
+          6,
+          0,
+          0,
+          392,
+          21
+        ],
+        [
+          30,
+          48,
+          8,
+          4,
+          0,
+          2,
+          392,
+          43
+        ],
+        [
+          48,
+          58,
+          4,
+          4,
+          0,
+          0,
+          392,
+          31
+        ],
+        [
+          27,
+          54,
+          4,
+          2,
+          0,
+          1,
+          392,
+          34
+        ],
+        [
+          32,
+          54,
+          3,
+          3,
+          0,
+          0,
+          392,
+          24
+        ],
+        [
+          22,
+          66,
+          2,
+          2,
+          0,
+          0,
+          392,
+          31
+        ],
+        [
+          22,
+          44,
+          7,
+          7,
+          0,
+          0,
+          392,
+          32
+        ],
+        [
+          33,
+          42,
+          9,
+          7,
+          0,
+          1,
+          392,
+          34
+        ],
+        [
+          21,
+          44,
+          7,
+          7,
+          0,
+          0,
+          392,
+          26
+        ],
+        [
+          29,
+          60,
+          3,
+          3,
+          0,
+          0,
+          392,
+          26
+        ],
+        [
+          30,
+          51,
+          5,
+          5,
+          0,
+          0,
+          392,
+          32
+        ],
+        [
+          28,
+          57,
+          3,
+          3,
+          0,
+          0,
+          392,
+          24
+        ],
+        [
+          34,
+          45,
+          6,
+          6,
+          0,
+          0,
+          392,
+          27
+        ],
+        [
+          33,
+          49,
+          5,
+          5,
+          0,
+          0,
+          392,
+          30
+        ],
+        [
+          36,
+          61,
+          3,
+          3,
+          0,
+          0,
+          392,
+          32
+        ],
+        [
+          36,
+          57,
+          3,
+          3,
+          0,
+          0,
+          392,
+          27
+        ],
+        [
+          27,
+          59,
+          6,
+          6,
+          0,
+          0,
+          392,
+          27
+        ],
+        [
+          34,
+          55,
+          4,
+          4,
+          0,
+          0,
+          392,
+          26
+        ],
+        [
+          27,
+          48,
+          7,
+          1,
+          0,
+          3,
+          392,
+          35
+        ],
+        [
+          34,
+          53,
+          7,
+          3,
+          0,
+          2,
+          392,
+          33
+        ],
+        [
+          37,
+          45,
+          5,
+          3,
+          0,
+          1,
+          392,
+          33
+        ],
+        [
+          30,
+          38,
+          9,
+          1,
+          0,
+          4,
+          392,
+          41
+        ],
+        [
+          25,
+          26,
+          12,
+          8,
+          0,
+          2,
+          392,
+          34
+        ],
+        [
+          32,
+          30,
+          8,
+          6,
+          0,
+          1,
+          392,
+          34
+        ]
+      ],
+      "before": {
+        "temperature_c": "66",
+        "sm_mhz": "2502",
+        "mem_mhz": "[N/A]",
+        "power_w": "37.40"
+      },
+      "after": {
+        "temperature_c": "67",
+        "sm_mhz": "2502",
+        "mem_mhz": "[N/A]",
+        "power_w": "39.67"
+      }
+    },
+    {
+      "name": "code",
+      "proof": [
+        {
+          "method": "original",
+          "trace": "f48582eec8cadc93905d99e678c0ae032a4b5e59ee7025b965bbf978a38b120a",
+          "screened": "4fe076a5de086fccd8fd861b25de57de8a1b203dc7c705fc062d0b9b6ab1b360"
+        },
+        {
+          "method": "guarded",
+          "trace": "f48582eec8cadc93905d99e678c0ae032a4b5e59ee7025b965bbf978a38b120a",
+          "screened": "4fe076a5de086fccd8fd861b25de57de8a1b203dc7c705fc062d0b9b6ab1b360"
+        },
+        {
+          "method": "device",
+          "trace": "f48582eec8cadc93905d99e678c0ae032a4b5e59ee7025b965bbf978a38b120a",
+          "screened": "4fe076a5de086fccd8fd861b25de57de8a1b203dc7c705fc062d0b9b6ab1b360"
+        }
+      ],
+      "timed": [
+        {
+          "method": "original",
+          "ttft_ms": 423.017055,
+          "decode_tok_s": 40.09211039413915,
+          "total_ms": 797.194528,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 418.925839,
+          "decode_tok_s": 39.848863144610554,
+          "total_ms": 795.385641,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 419.460226,
+          "decode_tok_s": 39.82813850231978,
+          "total_ms": 796.114669,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 416.294597,
+          "decode_tok_s": 39.790254110987796,
+          "total_ms": 793.310706,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 422.692831,
+          "decode_tok_s": 40.023811606381855,
+          "total_ms": 797.508994,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 421.115864,
+          "decode_tok_s": 39.879629347345855,
+          "total_ms": 797.288385,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 416.340677,
+          "decode_tok_s": 39.911409867467086,
+          "total_ms": 792.211181,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 417.859868,
+          "decode_tok_s": 40.07450984152351,
+          "total_ms": 792.202462,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 425.466138,
+          "decode_tok_s": 39.79922891594192,
+          "total_ms": 802.39439,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 417.505371,
+          "decode_tok_s": 39.75467717354868,
+          "total_ms": 794.856457,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 416.841784,
+          "decode_tok_s": 40.03253631044453,
+          "total_ms": 791.567852,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 421.41625,
+          "decode_tok_s": 40.07006994361604,
+          "total_ms": 795.793949,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 416.614471,
+          "decode_tok_s": 39.658947225326,
+          "total_ms": 794.881337,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 421.245018,
+          "decode_tok_s": 39.87013510226526,
+          "total_ms": 797.501508,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 421.038968,
+          "decode_tok_s": 39.68482743935114,
+          "total_ms": 799.047065,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 414.274542,
+          "decode_tok_s": 39.68556995927443,
+          "total_ms": 792.278815,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 421.852187,
+          "decode_tok_s": 40.04443415842345,
+          "total_ms": 796.465055,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 422.440766,
+          "decode_tok_s": 39.80672191167377,
+          "total_ms": 799.29129,
+          "output_tokens": 16,
+          "output_sha256": "17d9791ccfa96d981abb30df52c4c5fd22de7dd643e8a9cdf7349ac17a4fef0a"
+        }
+      ],
+      "barriers": [
+        40,
+        1,
+        40,
+        40,
+        40,
+        1,
+        40,
+        1,
+        40,
+        1,
+        40,
+        40,
+        1,
+        40,
+        40,
+        40,
+        40,
+        1
+      ],
+      "limits": [
+        256,
+        256,
+        423,
+        256,
+        169,
+        211,
+        6776,
+        8192
+      ],
+      "jobs": [
+        [
+          8,
+          110,
+          169,
+          57,
+          35,
+          95,
+          6776,
+          223
+        ],
+        [
+          13,
+          123,
+          123,
+          48,
+          57,
+          98,
+          6776,
+          385
+        ],
+        [
+          13,
+          122,
+          127,
+          52,
+          54,
+          96,
+          6776,
+          251
+        ],
+        [
+          29,
+          108,
+          90,
+          33,
+          72,
+          103,
+          6776,
+          804
+        ],
+        [
+          22,
+          115,
+          95,
+          30,
+          69,
+          104,
+          6776,
+          285
+        ],
+        [
+          20,
+          118,
+          100,
+          40,
+          67,
+          99,
+          6776,
+          364
+        ],
+        [
+          24,
+          96,
+          70,
+          23,
+          79,
+          105,
+          6776,
+          811
+        ],
+        [
+          27,
+          102,
+          76,
+          25,
+          77,
+          104,
+          6776,
+          542
+        ],
+        [
+          15,
+          114,
+          92,
+          30,
+          69,
+          103,
+          6776,
+          418
+        ],
+        [
+          25,
+          94,
+          96,
+          34,
+          73,
+          108,
+          6776,
+          452
+        ],
+        [
+          20,
+          96,
+          65,
+          25,
+          83,
+          105,
+          6776,
+          585
+        ],
+        [
+          26,
+          92,
+          110,
+          25,
+          66,
+          113,
+          6776,
+          291
+        ],
+        [
+          33,
+          96,
+          100,
+          35,
+          73,
+          108,
+          6776,
+          256
+        ],
+        [
+          24,
+          115,
+          127,
+          28,
+          55,
+          110,
+          6776,
+          536
+        ],
+        [
+          11,
+          114,
+          180,
+          56,
+          34,
+          104,
+          6776,
+          199
+        ],
+        [
+          21,
+          110,
+          81,
+          24,
+          76,
+          107,
+          6776,
+          707
+        ],
+        [
+          21,
+          96,
+          105,
+          29,
+          69,
+          111,
+          6776,
+          601
+        ],
+        [
+          25,
+          102,
+          105,
+          31,
+          70,
+          109,
+          6776,
+          406
+        ],
+        [
+          20,
+          125,
+          111,
+          30,
+          66,
+          110,
+          6776,
+          246
+        ],
+        [
+          34,
+          99,
+          45,
+          14,
+          90,
+          106,
+          6776,
+          776
+        ],
+        [
+          35,
+          92,
+          62,
+          15,
+          85,
+          110,
+          6776,
+          445
+        ],
+        [
+          16,
+          92,
+          147,
+          41,
+          50,
+          108,
+          6776,
+          335
+        ],
+        [
+          15,
+          95,
+          116,
+          38,
+          67,
+          110,
+          6776,
+          286
+        ],
+        [
+          20,
+          95,
+          139,
+          41,
+          55,
+          107,
+          6776,
+          359
+        ],
+        [
+          27,
+          91,
+          97,
+          23,
+          69,
+          109,
+          6776,
+          787
+        ],
+        [
+          24,
+          101,
+          106,
+          31,
+          68,
+          109,
+          6776,
+          394
+        ],
+        [
+          16,
+          108,
+          113,
+          39,
+          63,
+          104,
+          6776,
+          452
+        ],
+        [
+          23,
+          92,
+          111,
+          32,
+          66,
+          110,
+          6776,
+          765
+        ],
+        [
+          20,
+          91,
+          89,
+          33,
+          73,
+          104,
+          6776,
+          552
+        ],
+        [
+          19,
+          85,
+          90,
+          30,
+          72,
+          104,
+          6776,
+          645
+        ],
+        [
+          19,
+          113,
+          107,
+          44,
+          64,
+          100,
+          6776,
+          444
+        ],
+        [
+          32,
+          99,
+          102,
+          30,
+          68,
+          106,
+          6776,
+          488
+        ],
+        [
+          28,
+          104,
+          65,
+          27,
+          80,
+          100,
+          6776,
+          616
+        ],
+        [
+          23,
+          109,
+          104,
+          36,
+          63,
+          100,
+          6776,
+          553
+        ],
+        [
+          23,
+          102,
+          116,
+          43,
+          63,
+          103,
+          6776,
+          514
+        ],
+        [
+          26,
+          97,
+          103,
+          36,
+          68,
+          104,
+          6776,
+          469
+        ],
+        [
+          19,
+          80,
+          102,
+          34,
+          68,
+          104,
+          6776,
+          473
+        ],
+        [
+          19,
+          88,
+          87,
+          25,
+          72,
+          106,
+          6776,
+          487
+        ],
+        [
+          19,
+          78,
+          116,
+          35,
+          66,
+          111,
+          6776,
+          451
+        ],
+        [
+          17,
+          95,
+          109,
+          37,
+          65,
+          105,
+          6776,
+          474
+        ]
+      ],
+      "before": {
+        "temperature_c": "67",
+        "sm_mhz": "2502",
+        "mem_mhz": "[N/A]",
+        "power_w": "38.11"
+      },
+      "after": {
+        "temperature_c": "69",
+        "sm_mhz": "2496",
+        "mem_mhz": "[N/A]",
+        "power_w": "46.88"
+      }
+    },
+    {
+      "name": "wiki-2k",
+      "proof": [
+        {
+          "method": "original",
+          "trace": "9fcd00340f05a7fe0ec0f02f372ed348f23d8ca492228592ca2b7677b51973f6",
+          "screened": "6b48511ebe8866bc692026a47bb1f928ef3e0343882be63b111b0715320de9c6"
+        },
+        {
+          "method": "guarded",
+          "trace": "9fcd00340f05a7fe0ec0f02f372ed348f23d8ca492228592ca2b7677b51973f6",
+          "screened": "6b48511ebe8866bc692026a47bb1f928ef3e0343882be63b111b0715320de9c6"
+        },
+        {
+          "method": "device",
+          "trace": "9fcd00340f05a7fe0ec0f02f372ed348f23d8ca492228592ca2b7677b51973f6",
+          "screened": "6b48511ebe8866bc692026a47bb1f928ef3e0343882be63b111b0715320de9c6"
+        }
+      ],
+      "timed": [
+        {
+          "method": "guarded",
+          "ttft_ms": 785.441334,
+          "decode_tok_s": 39.67800820207914,
+          "total_ms": 1163.519704,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 776.108129,
+          "decode_tok_s": 39.65300228701863,
+          "total_ms": 1154.421749,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 787.804736,
+          "decode_tok_s": 39.6208297161717,
+          "total_ms": 1166.427252,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 780.654676,
+          "decode_tok_s": 39.66178597101551,
+          "total_ms": 1158.891479,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 785.771193,
+          "decode_tok_s": 39.589155671968555,
+          "total_ms": 1164.704942,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 786.058265,
+          "decode_tok_s": 39.56005766242357,
+          "total_ms": 1165.26704,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 790.575723,
+          "decode_tok_s": 39.58065300847398,
+          "total_ms": 1169.584641,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 787.352063,
+          "decode_tok_s": 39.353940629055266,
+          "total_ms": 1168.546222,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 782.471516,
+          "decode_tok_s": 39.60969922704973,
+          "total_ms": 1161.205442,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 781.924842,
+          "decode_tok_s": 39.64448391461009,
+          "total_ms": 1160.325918,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 781.152727,
+          "decode_tok_s": 39.38333159302767,
+          "total_ms": 1162.063717,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 783.96349,
+          "decode_tok_s": 39.59940962665766,
+          "total_ms": 1162.793704,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 782.603197,
+          "decode_tok_s": 39.272428927939195,
+          "total_ms": 1164.591215,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 778.493677,
+          "decode_tok_s": 39.56253500097471,
+          "total_ms": 1157.679093,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 786.942063,
+          "decode_tok_s": 39.62918527491388,
+          "total_ms": 1165.497444,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 780.0321,
+          "decode_tok_s": 39.65878438544506,
+          "total_ms": 1158.296376,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 783.424817,
+          "decode_tok_s": 39.75135105898195,
+          "total_ms": 1160.811954,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 785.475929,
+          "decode_tok_s": 39.87208312719023,
+          "total_ms": 1161.717302,
+          "output_tokens": 16,
+          "output_sha256": "18106192737e85360825b4a6eb1ffcdb20b1a7b46e12508e859041123cec4721"
+        }
+      ],
+      "barriers": [
+        40,
+        40,
+        1,
+        40,
+        1,
+        40,
+        1,
+        40,
+        40,
+        1,
+        40,
+        40,
+        40,
+        40,
+        1,
+        40,
+        1,
+        40
+      ],
+      "limits": [
+        256,
+        256,
+        768,
+        256,
+        408,
+        511,
+        16352,
+        8192
+      ],
+      "jobs": [
+        [
+          12,
+          48,
+          162,
+          36,
+          226,
+          295,
+          16352,
+          730
+        ],
+        [
+          8,
+          75,
+          125,
+          26,
+          229,
+          283,
+          16352,
+          891
+        ],
+        [
+          14,
+          70,
+          142,
+          43,
+          225,
+          281,
+          16352,
+          688
+        ],
+        [
+          11,
+          64,
+          111,
+          29,
+          242,
+          286,
+          16352,
+          1216
+        ],
+        [
+          8,
+          57,
+          114,
+          33,
+          240,
+          284,
+          16352,
+          743
+        ],
+        [
+          11,
+          69,
+          122,
+          29,
+          232,
+          282,
+          16352,
+          953
+        ],
+        [
+          8,
+          72,
+          113,
+          28,
+          231,
+          278,
+          16352,
+          1342
+        ],
+        [
+          19,
+          63,
+          124,
+          30,
+          225,
+          277,
+          16352,
+          1343
+        ],
+        [
+          16,
+          80,
+          134,
+          23,
+          222,
+          285,
+          16352,
+          1171
+        ],
+        [
+          17,
+          73,
+          116,
+          31,
+          232,
+          279,
+          16352,
+          1046
+        ],
+        [
+          17,
+          76,
+          86,
+          25,
+          235,
+          268,
+          16352,
+          1528
+        ],
+        [
+          5,
+          63,
+          120,
+          24,
+          227,
+          279,
+          16352,
+          955
+        ],
+        [
+          18,
+          71,
+          140,
+          20,
+          221,
+          290,
+          16352,
+          1492
+        ],
+        [
+          7,
+          77,
+          112,
+          36,
+          241,
+          284,
+          16352,
+          773
+        ],
+        [
+          8,
+          40,
+          176,
+          40,
+          222,
+          299,
+          16352,
+          785
+        ],
+        [
+          20,
+          52,
+          87,
+          24,
+          237,
+          272,
+          16352,
+          1470
+        ],
+        [
+          9,
+          77,
+          83,
+          17,
+          239,
+          276,
+          16352,
+          1501
+        ],
+        [
+          11,
+          59,
+          139,
+          33,
+          224,
+          282,
+          16352,
+          1421
+        ],
+        [
+          10,
+          50,
+          149,
+          25,
+          233,
+          304,
+          16352,
+          491
+        ],
+        [
+          15,
+          55,
+          72,
+          17,
+          242,
+          274,
+          16352,
+          1585
+        ],
+        [
+          13,
+          60,
+          86,
+          29,
+          237,
+          269,
+          16352,
+          1518
+        ],
+        [
+          9,
+          55,
+          131,
+          35,
+          223,
+          276,
+          16352,
+          1471
+        ],
+        [
+          8,
+          55,
+          155,
+          30,
+          217,
+          288,
+          16352,
+          759
+        ],
+        [
+          10,
+          61,
+          168,
+          28,
+          206,
+          285,
+          16352,
+          1253
+        ],
+        [
+          11,
+          63,
+          93,
+          18,
+          231,
+          272,
+          16352,
+          1462
+        ],
+        [
+          13,
+          65,
+          123,
+          38,
+          226,
+          274,
+          16352,
+          1212
+        ],
+        [
+          11,
+          49,
+          144,
+          25,
+          226,
+          292,
+          16352,
+          710
+        ],
+        [
+          11,
+          84,
+          108,
+          32,
+          223,
+          266,
+          16352,
+          1287
+        ],
+        [
+          14,
+          71,
+          109,
+          20,
+          229,
+          277,
+          16352,
+          1168
+        ],
+        [
+          12,
+          73,
+          115,
+          25,
+          234,
+          282,
+          16352,
+          1146
+        ],
+        [
+          10,
+          75,
+          110,
+          27,
+          236,
+          282,
+          16352,
+          1333
+        ],
+        [
+          15,
+          76,
+          85,
+          33,
+          236,
+          264,
+          16352,
+          1236
+        ],
+        [
+          21,
+          67,
+          84,
+          29,
+          243,
+          272,
+          16352,
+          1295
+        ],
+        [
+          17,
+          66,
+          78,
+          27,
+          243,
+          269,
+          16352,
+          1013
+        ],
+        [
+          10,
+          70,
+          122,
+          29,
+          225,
+          276,
+          16352,
+          1501
+        ],
+        [
+          18,
+          63,
+          116,
+          27,
+          228,
+          276,
+          16352,
+          1002
+        ],
+        [
+          16,
+          74,
+          119,
+          26,
+          220,
+          271,
+          16352,
+          1323
+        ],
+        [
+          16,
+          72,
+          98,
+          21,
+          236,
+          277,
+          16352,
+          1098
+        ],
+        [
+          14,
+          85,
+          108,
+          24,
+          230,
+          276,
+          16352,
+          1625
+        ],
+        [
+          10,
+          89,
+          116,
+          28,
+          232,
+          281,
+          16352,
+          1330
+        ]
+      ],
+      "before": {
+        "temperature_c": "67",
+        "sm_mhz": "2502",
+        "mem_mhz": "[N/A]",
+        "power_w": "49.89"
+      },
+      "after": {
+        "temperature_c": "75",
+        "sm_mhz": "2476",
+        "mem_mhz": "[N/A]",
+        "power_w": "55.42"
+      }
+    },
+    {
+      "name": "wiki-4k",
+      "proof": [
+        {
+          "method": "original",
+          "trace": "4eafce1ff550a2ba73f9df8b6ab417c7b1d091f7b4bffdb7336345cd7a8d0f16",
+          "screened": "81ef79e6f747fdea6b69071238d1c2033d6b2acd2718a22b30b364cbc147e946"
+        },
+        {
+          "method": "guarded",
+          "trace": "4eafce1ff550a2ba73f9df8b6ab417c7b1d091f7b4bffdb7336345cd7a8d0f16",
+          "screened": "81ef79e6f747fdea6b69071238d1c2033d6b2acd2718a22b30b364cbc147e946"
+        },
+        {
+          "method": "device",
+          "trace": "4eafce1ff550a2ba73f9df8b6ab417c7b1d091f7b4bffdb7336345cd7a8d0f16",
+          "screened": "81ef79e6f747fdea6b69071238d1c2033d6b2acd2718a22b30b364cbc147e946"
+        }
+      ],
+      "timed": [
+        {
+          "method": "guarded",
+          "ttft_ms": 1395.29715,
+          "decode_tok_s": 39.67518843691073,
+          "total_ms": 1773.421477,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 1401.446743,
+          "decode_tok_s": 39.81540083115605,
+          "total_ms": 1778.235688,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 1406.162522,
+          "decode_tok_s": 39.32957371799873,
+          "total_ms": 1787.595629,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 1407.213647,
+          "decode_tok_s": 39.60818610583278,
+          "total_ms": 1785.962984,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 1406.02345,
+          "decode_tok_s": 39.675695415156255,
+          "total_ms": 1784.138785,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 1393.493097,
+          "decode_tok_s": 39.81795094791052,
+          "total_ms": 1770.258714,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 1395.919171,
+          "decode_tok_s": 39.87747767275976,
+          "total_ms": 1772.124083,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 1396.00458,
+          "decode_tok_s": 39.78233113432785,
+          "total_ms": 1773.107575,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 1395.316849,
+          "decode_tok_s": 39.817081601270374,
+          "total_ms": 1772.085555,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 1397.22601,
+          "decode_tok_s": 39.76136364067112,
+          "total_ms": 1774.522974,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 1396.334615,
+          "decode_tok_s": 39.81897740714226,
+          "total_ms": 1773.098137,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 1399.417027,
+          "decode_tok_s": 39.68994437716249,
+          "total_ms": 1777.392746,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 1396.963946,
+          "decode_tok_s": 39.65432846029222,
+          "total_ms": 1775.27901,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 1396.810809,
+          "decode_tok_s": 39.749141050873746,
+          "total_ms": 1774.225022,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 1400.530473,
+          "decode_tok_s": 39.44147671581362,
+          "total_ms": 1780.893977,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 1403.073651,
+          "decode_tok_s": 39.47613754859039,
+          "total_ms": 1783.101491,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 1398.890547,
+          "decode_tok_s": 39.34499996868138,
+          "total_ms": 1780.174455,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 1411.43466,
+          "decode_tok_s": 39.37928460399241,
+          "total_ms": 1792.389208,
+          "output_tokens": 16,
+          "output_sha256": "40f33dba44363a19a30a328ed9c6ebe05c03126bd34ad1d2aa0b7f3690b667e4"
+        }
+      ],
+      "barriers": [
+        40,
+        1,
+        40,
+        1,
+        40,
+        40,
+        1,
+        40,
+        40,
+        40,
+        40,
+        1,
+        40,
+        1,
+        40,
+        40,
+        40,
+        1
+      ],
+      "limits": [
+        256,
+        256,
+        768,
+        256,
+        793,
+        992,
+        31752,
+        8192
+      ],
+      "jobs": [
+        [
+          7,
+          35,
+          107,
+          22,
+          515,
+          563,
+          31752,
+          754
+        ],
+        [
+          12,
+          45,
+          106,
+          30,
+          504,
+          545,
+          31752,
+          1774
+        ],
+        [
+          3,
+          39,
+          146,
+          34,
+          493,
+          557,
+          31752,
+          1388
+        ],
+        [
+          16,
+          52,
+          87,
+          17,
+          505,
+          545,
+          31752,
+          3464
+        ],
+        [
+          11,
+          54,
+          109,
+          22,
+          501,
+          550,
+          31752,
+          1341
+        ],
+        [
+          4,
+          50,
+          115,
+          22,
+          499,
+          550,
+          31752,
+          1597
+        ],
+        [
+          9,
+          48,
+          151,
+          27,
+          473,
+          541,
+          31752,
+          2360
+        ],
+        [
+          17,
+          51,
+          142,
+          21,
+          475,
+          545,
+          31752,
+          1877
+        ],
+        [
+          7,
+          53,
+          113,
+          23,
+          505,
+          556,
+          31752,
+          3108
+        ],
+        [
+          6,
+          47,
+          115,
+          25,
+          497,
+          549,
+          31752,
+          1112
+        ],
+        [
+          5,
+          52,
+          161,
+          26,
+          468,
+          545,
+          31752,
+          2220
+        ],
+        [
+          10,
+          45,
+          89,
+          22,
+          509,
+          545,
+          31752,
+          1667
+        ],
+        [
+          14,
+          42,
+          126,
+          23,
+          492,
+          550,
+          31752,
+          1743
+        ],
+        [
+          5,
+          41,
+          124,
+          31,
+          498,
+          552,
+          31752,
+          1437
+        ],
+        [
+          8,
+          30,
+          109,
+          18,
+          525,
+          577,
+          31752,
+          1126
+        ],
+        [
+          10,
+          53,
+          109,
+          29,
+          491,
+          536,
+          31752,
+          2002
+        ],
+        [
+          10,
+          41,
+          144,
+          29,
+          475,
+          541,
+          31752,
+          2124
+        ],
+        [
+          12,
+          41,
+          120,
+          22,
+          499,
+          555,
+          31752,
+          3561
+        ],
+        [
+          5,
+          40,
+          103,
+          13,
+          511,
+          562,
+          31752,
+          1672
+        ],
+        [
+          20,
+          51,
+          80,
+          22,
+          491,
+          524,
+          31752,
+          2092
+        ],
+        [
+          11,
+          59,
+          83,
+          22,
+          498,
+          531,
+          31752,
+          1536
+        ],
+        [
+          8,
+          35,
+          126,
+          33,
+          495,
+          548,
+          31752,
+          1422
+        ],
+        [
+          7,
+          35,
+          117,
+          22,
+          503,
+          558,
+          31752,
+          2480
+        ],
+        [
+          10,
+          42,
+          141,
+          19,
+          484,
+          553,
+          31752,
+          2830
+        ],
+        [
+          13,
+          46,
+          90,
+          24,
+          494,
+          531,
+          31752,
+          2008
+        ],
+        [
+          9,
+          39,
+          134,
+          25,
+          484,
+          545,
+          31752,
+          2635
+        ],
+        [
+          6,
+          31,
+          117,
+          14,
+          503,
+          564,
+          31752,
+          1756
+        ],
+        [
+          7,
+          59,
+          112,
+          37,
+          485,
+          525,
+          31752,
+          1804
+        ],
+        [
+          8,
+          50,
+          108,
+          19,
+          495,
+          544,
+          31752,
+          1569
+        ],
+        [
+          8,
+          48,
+          114,
+          35,
+          486,
+          530,
+          31752,
+          1911
+        ],
+        [
+          7,
+          51,
+          119,
+          22,
+          497,
+          553,
+          31752,
+          2017
+        ],
+        [
+          13,
+          47,
+          116,
+          30,
+          485,
+          532,
+          31752,
+          1768
+        ],
+        [
+          13,
+          41,
+          96,
+          20,
+          507,
+          550,
+          31752,
+          1662
+        ],
+        [
+          7,
+          52,
+          104,
+          22,
+          493,
+          539,
+          31752,
+          2151
+        ],
+        [
+          9,
+          45,
+          113,
+          24,
+          492,
+          543,
+          31752,
+          1619
+        ],
+        [
+          9,
+          37,
+          131,
+          28,
+          485,
+          545,
+          31752,
+          3187
+        ],
+        [
+          12,
+          42,
+          139,
+          27,
+          484,
+          547,
+          31752,
+          1099
+        ],
+        [
+          6,
+          56,
+          102,
+          30,
+          495,
+          536,
+          31752,
+          1271
+        ],
+        [
+          8,
+          57,
+          131,
+          28,
+          483,
+          540,
+          31752,
+          2755
+        ],
+        [
+          2,
+          50,
+          147,
+          20,
+          484,
+          555,
+          31752,
+          1253
+        ]
+      ],
+      "before": {
+        "temperature_c": "70",
+        "sm_mhz": "2502",
+        "mem_mhz": "[N/A]",
+        "power_w": "37.95"
+      },
+      "after": {
+        "temperature_c": "76",
+        "sm_mhz": "2470",
+        "mem_mhz": "[N/A]",
+        "power_w": "56.81"
+      }
+    },
+    {
+      "name": "wiki-8k",
+      "proof": [
+        {
+          "method": "original",
+          "trace": "b19dd75a0d7509a86bd7bc41f2ed3dc4836cd21208b0ad61b3853ae451b73598",
+          "screened": "d506e8ff89465e2a315be0e987bd2804f6f9794e8aed45c421b37242ef4af48f"
+        },
+        {
+          "method": "guarded",
+          "trace": "b19dd75a0d7509a86bd7bc41f2ed3dc4836cd21208b0ad61b3853ae451b73598",
+          "screened": "d506e8ff89465e2a315be0e987bd2804f6f9794e8aed45c421b37242ef4af48f"
+        },
+        {
+          "method": "device",
+          "trace": "b19dd75a0d7509a86bd7bc41f2ed3dc4836cd21208b0ad61b3853ae451b73598",
+          "screened": "d506e8ff89465e2a315be0e987bd2804f6f9794e8aed45c421b37242ef4af48f"
+        }
+      ],
+      "timed": [
+        {
+          "method": "device",
+          "ttft_ms": 2792.051157,
+          "decode_tok_s": 38.803999477522254,
+          "total_ms": 3178.643969,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 2780.803898,
+          "decode_tok_s": 39.03529697245906,
+          "total_ms": 3165.102909,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 2782.779315,
+          "decode_tok_s": 38.84086482085642,
+          "total_ms": 3168.997806,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 2779.519608,
+          "decode_tok_s": 38.80413599936995,
+          "total_ms": 3166.103652,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 2742.512375,
+          "decode_tok_s": 39.38975438770746,
+          "total_ms": 3123.36187,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 2751.832654,
+          "decode_tok_s": 39.53566781436075,
+          "total_ms": 3131.276415,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 2755.326541,
+          "decode_tok_s": 39.44233419775854,
+          "total_ms": 3135.672593,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 2753.563159,
+          "decode_tok_s": 39.34536448129222,
+          "total_ms": 3134.842751,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 2755.544224,
+          "decode_tok_s": 39.34715783307584,
+          "total_ms": 3136.806296,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 2748.378245,
+          "decode_tok_s": 39.60231764485144,
+          "total_ms": 3127.184708,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 2776.023843,
+          "decode_tok_s": 39.320845223378036,
+          "total_ms": 3157.546669,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 2759.022818,
+          "decode_tok_s": 39.10875241416373,
+          "total_ms": 3142.62234,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 2781.174457,
+          "decode_tok_s": 38.992418540295056,
+          "total_ms": 3165.902544,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 2764.014951,
+          "decode_tok_s": 39.218117695275886,
+          "total_ms": 3146.533381,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 2773.670639,
+          "decode_tok_s": 38.91287250637817,
+          "total_ms": 3159.186409,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "guarded",
+          "ttft_ms": 2763.341031,
+          "decode_tok_s": 38.849694626248855,
+          "total_ms": 3149.475604,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "device",
+          "ttft_ms": 2773.578929,
+          "decode_tok_s": 39.12162387851638,
+          "total_ms": 3157.039316,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        },
+        {
+          "method": "original",
+          "ttft_ms": 2766.774808,
+          "decode_tok_s": 39.33387155006087,
+          "total_ms": 3148.165922,
+          "output_tokens": 16,
+          "output_sha256": "c6f15d97f660d02346699abca33daaaf650f31e8951acc46f90fc0b8a7cbfef5"
+        }
+      ],
+      "barriers": [
+        1,
+        40,
+        40,
+        1,
+        40,
+        40,
+        40,
+        40,
+        1,
+        40,
+        1,
+        40,
+        40,
+        40,
+        1,
+        40,
+        1,
+        40
+      ],
+      "limits": [
+        256,
+        256,
+        768,
+        256,
+        1613,
+        2016,
+        64520,
+        8192
+      ],
+      "jobs": [
+        [
+          9,
+          24,
+          81,
+          17,
+          1051,
+          1089,
+          64520,
+          2105
+        ],
+        [
+          8,
+          39,
+          105,
+          20,
+          1031,
+          1077,
+          64520,
+          2778
+        ],
+        [
+          4,
+          27,
+          120,
+          20,
+          1037,
+          1093,
+          64520,
+          3518
+        ],
+        [
+          10,
+          43,
+          96,
+          21,
+          1022,
+          1063,
+          64520,
+          3892
+        ],
+        [
+          8,
+          55,
+          87,
+          15,
+          1034,
+          1075,
+          64520,
+          4019
+        ],
+        [
+          6,
+          43,
+          100,
+          24,
+          1032,
+          1074,
+          64520,
+          5055
+        ],
+        [
+          12,
+          41,
+          104,
+          25,
+          1016,
+          1059,
+          64520,
+          4594
+        ],
+        [
+          10,
+          54,
+          114,
+          20,
+          1011,
+          1066,
+          64520,
+          7132
+        ],
+        [
+          6,
+          50,
+          81,
+          19,
+          1032,
+          1066,
+          64520,
+          7027
+        ],
+        [
+          10,
+          46,
+          95,
+          19,
+          1025,
+          1068,
+          64520,
+          4535
+        ],
+        [
+          14,
+          54,
+          128,
+          19,
+          996,
+          1056,
+          64520,
+          5012
+        ],
+        [
+          9,
+          43,
+          109,
+          25,
+          1016,
+          1062,
+          64520,
+          5927
+        ],
+        [
+          8,
+          49,
+          100,
+          22,
+          1021,
+          1066,
+          64520,
+          5137
+        ],
+        [
+          4,
+          44,
+          115,
+          20,
+          1016,
+          1068,
+          64520,
+          3612
+        ],
+        [
+          5,
+          23,
+          82,
+          17,
+          1055,
+          1092,
+          64520,
+          2711
+        ],
+        [
+          8,
+          46,
+          109,
+          21,
+          1008,
+          1055,
+          64520,
+          6630
+        ],
+        [
+          13,
+          41,
+          101,
+          24,
+          1013,
+          1055,
+          64520,
+          7056
+        ],
+        [
+          11,
+          29,
+          121,
+          25,
+          1018,
+          1072,
+          64520,
+          6133
+        ],
+        [
+          2,
+          32,
+          78,
+          19,
+          1046,
+          1079,
+          64520,
+          3080
+        ],
+        [
+          17,
+          60,
+          89,
+          15,
+          1000,
+          1041,
+          64520,
+          7246
+        ],
+        [
+          8,
+          50,
+          87,
+          22,
+          1012,
+          1048,
+          64520,
+          6395
+        ],
+        [
+          9,
+          42,
+          103,
+          21,
+          1021,
+          1066,
+          64520,
+          6842
+        ],
+        [
+          9,
+          30,
+          101,
+          14,
+          1026,
+          1074,
+          64520,
+          4538
+        ],
+        [
+          5,
+          38,
+          112,
+          16,
+          1021,
+          1076,
+          64520,
+          4770
+        ],
+        [
+          15,
+          39,
+          96,
+          27,
+          1000,
+          1038,
+          64520,
+          6196
+        ],
+        [
+          10,
+          50,
+          90,
+          22,
+          1018,
+          1055,
+          64520,
+          7218
+        ],
+        [
+          6,
+          26,
+          79,
+          16,
+          1039,
+          1076,
+          64520,
+          4899
+        ],
+        [
+          12,
+          58,
+          114,
+          17,
+          1003,
+          1058,
+          64520,
+          6730
+        ],
+        [
+          11,
+          49,
+          85,
+          21,
+          1023,
+          1060,
+          64520,
+          6525
+        ],
+        [
+          5,
+          51,
+          71,
+          18,
+          1032,
+          1061,
+          64520,
+          7208
+        ],
+        [
+          8,
+          41,
+          132,
+          22,
+          1001,
+          1063,
+          64520,
+          5446
+        ],
+        [
+          9,
+          47,
+          116,
+          21,
+          1001,
+          1055,
+          64520,
+          6487
+        ],
+        [
+          16,
+          40,
+          84,
+          20,
+          1019,
+          1054,
+          64520,
+          5817
+        ],
+        [
+          14,
+          41,
+          93,
+          20,
+          1014,
+          1054,
+          64520,
+          5758
+        ],
+        [
+          14,
+          36,
+          84,
+          16,
+          1030,
+          1066,
+          64520,
+          6632
+        ],
+        [
+          9,
+          40,
+          95,
+          20,
+          1025,
+          1066,
+          64520,
+          6402
+        ],
+        [
+          9,
+          35,
+          123,
+          30,
+          1008,
+          1058,
+          64520,
+          4757
+        ],
+        [
+          12,
+          54,
+          108,
+          25,
+          1002,
+          1047,
+          64520,
+          5063
+        ],
+        [
+          5,
+          47,
+          115,
+          25,
+          1006,
+          1056,
+          64520,
+          5789
+        ],
+        [
+          5,
+          44,
+          109,
+          22,
+          1020,
+          1067,
+          64520,
+          3655
+        ]
+      ],
+      "before": {
+        "temperature_c": "72",
+        "sm_mhz": "2483",
+        "mem_mhz": "[N/A]",
+        "power_w": "37.80"
+      },
+      "after": {
+        "temperature_c": "76",
+        "sm_mhz": "2470",
+        "mem_mhz": "[N/A]",
+        "power_w": "59.17"
+      }
+    }
+  ],
+  "previous": {
+    "kernel-builder": {
+      "version": "0.19.1",
+      "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+      "dirty": false
+    },
+    "kernel": {
+      "commit": "031405c858383f04b8ed43c09e3c47cc8d1c60c7",
+      "dirty": false
+    }
+  },
+  "pairs": [
+    80711,
+    55624,
+    85182,
+    40975,
+    91067,
+    42704,
+    74025,
+    40402,
+    68746,
+    42911,
+    74154,
+    42345,
+    71358,
+    39700,
+    66765,
+    40223,
+    66926,
+    42366,
+    70234,
+    41889,
+    70836,
+    45361,
+    70239,
+    42506,
+    74294,
+    42101,
+    77183,
+    45214,
+    72247,
+    63620,
+    75680,
+    46139,
+    74526,
+    43751,
+    78212,
+    38382,
+    73853,
+    43231,
+    70757,
+    39245,
+    65995,
+    41194,
+    69251,
+    41909,
+    70888,
+    43251,
+    62348,
+    35192,
+    68876,
+    35539,
+    63586,
+    33957,
+    61819,
+    37250,
+    60344,
+    31200,
+    61646,
+    31483,
+    58820,
+    31420,
+    59349,
+    32796,
+    57647,
+    28832,
+    59793,
+    31195,
+    62272,
+    32768,
+    67232,
+    32430,
+    65756,
+    31910,
+    61780,
+    31737,
+    61719,
+    27933,
+    76609,
+    31194,
+    83761,
+    61443
+  ],
+  "experts": 45353175168,
+  "weights": "d7ae50e5c420995b4856f0d7ead015af2e4f7304da7fd0747a4fe5e8bd97617c",
+  "verified": "872f161bad8bef69b366d1b51cd13952c582a942326d03d9b93b1d00c2d0cd12"
+}

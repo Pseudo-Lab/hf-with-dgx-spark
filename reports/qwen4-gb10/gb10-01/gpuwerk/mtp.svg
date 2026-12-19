@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="638" viewBox="0 0 1160 638" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4-35B-A3B에서 동시 요청 수에 따라 달라지는 MTP의 효과</title>
+<desc id="desc">같은 서버와 날짜의 전체 처리량을 비교했다. 한 요청에서는 모두 증가했다. 동시 16개에서 Q4_K_M 두 결과와 IQ3_S는 감소했다. 동시 32개는 FP8에서만 비교했다.</desc>
+<rect width="1160" height="638" rx="16" fill="#f8fafc"/>
+<g font-family="Noto Sans CJK KR,Apple SD Gothic Neo,sans-serif" fill="#172939">
+<text x="36" y="49" text-anchor="start" font-size="28" font-weight="700" fill="#182e42">한 번에 요청을 몇 개 처리할 때 초안이 도움이 될까?</text>
+<text x="37" y="84" text-anchor="start" font-size="17" font-weight="500" fill="#40576b">Qwen4-35B-A3B   /   GB10 한 대   /   MTP를 켰을 때 첫 토큰을 포함한 전체 처리량 변화</text>
+<text x="37" y="133" text-anchor="start" font-size="17" font-weight="650" fill="#182e42">가중치와 실행기</text>
+<text x="363" y="133" text-anchor="middle" font-size="17" font-weight="700" fill="#203d54">동시 1개</text>
+<text x="577" y="133" text-anchor="middle" font-size="17" font-weight="700" fill="#203d54">동시 4개</text>
+<text x="791" y="133" text-anchor="middle" font-size="17" font-weight="700" fill="#203d54">동시 16개</text>
+<text x="1005" y="133" text-anchor="middle" font-size="17" font-weight="700" fill="#203d54">동시 32개</text>
+<rect x="36.00" y="145" width="1088.00" height="1" rx="0" fill="#a3b1c0"/>
+<rect x="31.00" y="150" width="1098.00" height="63" rx="3" fill="#edf3f6"/>
+<text x="45" y="177" text-anchor="start" font-size="19" font-weight="700" fill="#182e42">FP8</text>
+<text x="45" y="200" text-anchor="start" font-size="14" font-weight="500" fill="#546b7e">12/06  ·  vLLM</text>
+<rect x="296.00" y="175" width="30.25" height="13" rx="1" fill="#006c69"/>
+<rect x="295.50" y="166" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="468" y="188" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+21.6%</text>
+<rect x="510.00" y="175" width="4.81" height="13" rx="1" fill="#006c69"/>
+<rect x="509.50" y="166" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="682" y="188" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+3.4%</text>
+<rect x="724.00" y="175" width="18.52" height="13" rx="1" fill="#006c69"/>
+<rect x="723.50" y="166" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="896" y="188" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+13.2%</text>
+<rect x="938.00" y="175" width="36.88" height="13" rx="1" fill="#006c69"/>
+<rect x="937.50" y="166" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="1110" y="188" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+26.3%</text>
+<text x="45" y="242" text-anchor="start" font-size="19" font-weight="700" fill="#182e42">Q4_K_M</text>
+<text x="45" y="265" text-anchor="start" font-size="14" font-weight="500" fill="#546b7e">12/06  ·  llama.cpp</text>
+<rect x="296.00" y="240" width="22.84" height="13" rx="1" fill="#006c69"/>
+<rect x="295.50" y="231" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="468" y="253" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+16.3%</text>
+<rect x="510.00" y="240" width="1.21" height="13" rx="1" fill="#006c69"/>
+<rect x="509.50" y="231" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="682" y="253" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+0.9%</text>
+<rect x="711.99" y="240" width="12.01" height="13" rx="1" fill="#a03d15"/>
+<rect x="723.50" y="231" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="896" y="253" text-anchor="end" font-size="17" font-weight="700" fill="#a03d15">−8.6%</text>
+<text x="1005" y="253" text-anchor="middle" font-size="15" font-weight="500" fill="#64778a">미측정</text>
+<rect x="31.00" y="280" width="1098.00" height="63" rx="3" fill="#edf3f6"/>
+<text x="45" y="307" text-anchor="start" font-size="19" font-weight="700" fill="#182e42">Q4_K_M</text>
+<text x="45" y="330" text-anchor="start" font-size="14" font-weight="500" fill="#546b7e">12/13  ·  llama.cpp</text>
+<rect x="296.00" y="305" width="25.55" height="13" rx="1" fill="#006c69"/>
+<rect x="295.50" y="296" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="468" y="318" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+18.2%</text>
+<rect x="510.00" y="305" width="4.43" height="13" rx="1" fill="#006c69"/>
+<rect x="509.50" y="296" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="682" y="318" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+3.2%</text>
+<rect x="718.62" y="305" width="5.38" height="13" rx="1" fill="#a03d15"/>
+<rect x="723.50" y="296" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="896" y="318" text-anchor="end" font-size="17" font-weight="700" fill="#a03d15">−3.8%</text>
+<text x="1005" y="318" text-anchor="middle" font-size="15" font-weight="500" fill="#64778a">미측정</text>
+<text x="45" y="372" text-anchor="start" font-size="19" font-weight="700" fill="#182e42">GSQ  IQ2_S</text>
+<text x="45" y="395" text-anchor="start" font-size="14" font-weight="500" fill="#546b7e">12/13  ·  llama.cpp</text>
+<rect x="296.00" y="370" width="60.64" height="13" rx="1" fill="#006c69"/>
+<rect x="295.50" y="361" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="468" y="383" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+43.3%</text>
+<rect x="510.00" y="370" width="0.81" height="13" rx="1" fill="#006c69"/>
+<rect x="509.50" y="361" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="682" y="383" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+0.6%</text>
+<rect x="724.00" y="370" width="2.26" height="13" rx="1" fill="#006c69"/>
+<rect x="723.50" y="361" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="896" y="383" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+1.6%</text>
+<text x="1005" y="383" text-anchor="middle" font-size="15" font-weight="500" fill="#64778a">미측정</text>
+<rect x="31.00" y="410" width="1098.00" height="63" rx="3" fill="#edf3f6"/>
+<text x="45" y="437" text-anchor="start" font-size="19" font-weight="700" fill="#182e42">GSQ  IQ3_S</text>
+<text x="45" y="460" text-anchor="start" font-size="14" font-weight="500" fill="#546b7e">12/13  ·  llama.cpp</text>
+<rect x="296.00" y="435" width="49.11" height="13" rx="1" fill="#006c69"/>
+<rect x="295.50" y="426" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="468" y="448" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+35.1%</text>
+<rect x="510.00" y="435" width="8.27" height="13" rx="1" fill="#006c69"/>
+<rect x="509.50" y="426" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="682" y="448" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+5.9%</text>
+<rect x="722.39" y="435" width="1.61" height="13" rx="1" fill="#a03d15"/>
+<rect x="723.50" y="426" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="896" y="448" text-anchor="end" font-size="17" font-weight="700" fill="#a03d15">−1.1%</text>
+<text x="1005" y="448" text-anchor="middle" font-size="15" font-weight="500" fill="#64778a">미측정</text>
+<text x="45" y="502" text-anchor="start" font-size="19" font-weight="700" fill="#182e42">GSQ  IQ3_XXS *</text>
+<text x="45" y="525" text-anchor="start" font-size="14" font-weight="500" fill="#546b7e">12/13  ·  llama.cpp</text>
+<rect x="296.00" y="500" width="102.46" height="13" rx="1" fill="#006c69"/>
+<rect x="295.50" y="491" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="468" y="513" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+73.2%</text>
+<rect x="510.00" y="500" width="41.64" height="13" rx="1" fill="#006c69"/>
+<rect x="509.50" y="491" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="682" y="513" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+29.7%</text>
+<rect x="724.00" y="500" width="20.14" height="13" rx="1" fill="#006c69"/>
+<rect x="723.50" y="491" width="1.00" height="31" rx="0" fill="#8c9bac"/>
+<text x="896" y="513" text-anchor="end" font-size="17" font-weight="700" fill="#006c69">+14.4%</text>
+<text x="1005" y="513" text-anchor="middle" font-size="15" font-weight="500" fill="#64778a">미측정</text>
+<rect x="36.00" y="546" width="1088.00" height="1" rx="0" fill="#a3b1c0"/>
+<text x="36" y="578" text-anchor="start" font-size="16" font-weight="500" fill="#526677">* IQ3_XXS는 초안을 끈 실행에서 다른 작업의 영향이 보고됐다. 전체 관측치를 유지했다.</text>
+<text x="36" y="607" text-anchor="start" font-size="15" font-weight="500" fill="#526677">GPUwerk 2026.12.06 DGX Spark 및 12.13 ASUS Ascent GX10 공개 기록. 각 설정의 생성 토큰 합 ÷ 경과 시간 합으로 비교했다.</text>
+</g>
+</svg>

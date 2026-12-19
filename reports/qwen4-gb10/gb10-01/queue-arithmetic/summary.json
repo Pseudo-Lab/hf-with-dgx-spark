@@ -1,0 +1,59 @@
+{
+  "reference": {
+    "correct": 35,
+    "misses": [
+      43
+    ],
+    "tokens": 117,
+    "logits": 29053440,
+    "changed": [],
+    "first_changed": 0,
+    "same_logits": 36,
+    "answer_43": "43 + 19 = **62**",
+    "six_minus_one": -3.5
+  },
+  "lossless-plus": {
+    "correct": 35,
+    "misses": [
+      43
+    ],
+    "tokens": 117,
+    "logits": 29053440,
+    "changed": [],
+    "first_changed": 0,
+    "same_logits": 36,
+    "answer_43": "43 + 19 = **62**",
+    "six_minus_one": -3.5
+  },
+  "channel4": {
+    "correct": 35,
+    "misses": [
+      43
+    ],
+    "tokens": 118,
+    "logits": 29301760,
+    "changed": [
+      43
+    ],
+    "first_changed": 0,
+    "same_logits": 0,
+    "answer_43": "43 \ub354\ud558\uae30 19 = **62**",
+    "six_minus_one": -3.875
+  },
+  "ring-mid": {
+    "correct": 35,
+    "misses": [
+      43
+    ],
+    "tokens": 108,
+    "logits": 26818560,
+    "changed": [
+      43
+    ],
+    "first_changed": 1,
+    "same_logits": 0,
+    "answer_43": "19",
+    "six_minus_one": -4.1875
+  },
+  "cli": "08bd0ec14bfe05b5a3b6b707c4d478912b22fe5bfe8a0c0bee74989146c5257e"
+}

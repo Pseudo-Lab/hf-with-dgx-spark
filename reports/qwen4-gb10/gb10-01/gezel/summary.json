@@ -1,0 +1,364 @@
+{
+  "q4": {
+    "passes": 125,
+    "trials": 129,
+    "elapsed_ms": 18547388,
+    "success_per_hour": 24.2621764315,
+    "output_tokens": 885473,
+    "input_tokens": 5474559,
+    "acceptance": 0.6491355291,
+    "judged": 57,
+    "score": 6.9403508772,
+    "mean_tps": 78.2570542636,
+    "suites": {
+      "core": {
+        "passes": 33,
+        "trials": 33,
+        "elapsed_ms": 2201000,
+        "success_per_hour": 53.9754656974,
+        "output_tokens": 93862,
+        "input_tokens": 739061,
+        "acceptance": 0.6741970263,
+        "judged": 9,
+        "score": 6.2666666667,
+        "mean_tps": 81.1739393939
+      },
+      "productivity": {
+        "passes": 38,
+        "trials": 39,
+        "elapsed_ms": 4239273,
+        "success_per_hour": 32.2696839765,
+        "output_tokens": 174614,
+        "input_tokens": 1373202,
+        "acceptance": 0.6368889237,
+        "judged": 27,
+        "score": 7.0444444444,
+        "mean_tps": 76.9102564103
+      },
+      "developer": {
+        "passes": 30,
+        "trials": 30,
+        "elapsed_ms": 3927355,
+        "success_per_hour": 27.4994239125,
+        "output_tokens": 198984,
+        "input_tokens": 952606,
+        "acceptance": 0.6625511756,
+        "judged": 18,
+        "score": 7.2555555556,
+        "mean_tps": 78.2
+      },
+      "complex-work": {
+        "passes": 24,
+        "trials": 27,
+        "elapsed_ms": 8179760,
+        "success_per_hour": 10.5626570951,
+        "output_tokens": 418013,
+        "input_tokens": 2409690,
+        "acceptance": 0.6425263953,
+        "judged": 3,
+        "score": 6.1333333333,
+        "mean_tps": 76.7007407407
+      }
+    }
+  },
+  "q2": {
+    "passes": 123,
+    "trials": 129,
+    "elapsed_ms": 19163059,
+    "success_per_hour": 23.1069580279,
+    "output_tokens": 986301,
+    "input_tokens": 6236588,
+    "acceptance": 0.7736377067,
+    "judged": 57,
+    "score": 6.8771929825,
+    "mean_tps": 93.2393023256,
+    "suites": {
+      "core": {
+        "passes": 33,
+        "trials": 33,
+        "elapsed_ms": 2278706,
+        "success_per_hour": 52.134851973,
+        "output_tokens": 103968,
+        "input_tokens": 817388,
+        "acceptance": 0.7819758134,
+        "judged": 9,
+        "score": 6.4555555556,
+        "mean_tps": 96.4478787879
+      },
+      "productivity": {
+        "passes": 36,
+        "trials": 39,
+        "elapsed_ms": 4553506,
+        "success_per_hour": 28.4615854245,
+        "output_tokens": 225426,
+        "input_tokens": 1614147,
+        "acceptance": 0.7684922123,
+        "judged": 27,
+        "score": 6.937037037,
+        "mean_tps": 91.798974359
+      },
+      "developer": {
+        "passes": 30,
+        "trials": 30,
+        "elapsed_ms": 3095421,
+        "success_per_hour": 34.8902459472,
+        "output_tokens": 173491,
+        "input_tokens": 997174,
+        "acceptance": 0.8137988488,
+        "judged": 18,
+        "score": 7.1444444444,
+        "mean_tps": 93.7176666667
+      },
+      "complex-work": {
+        "passes": 24,
+        "trials": 27,
+        "elapsed_ms": 9235426,
+        "success_per_hour": 9.355280417,
+        "output_tokens": 483416,
+        "input_tokens": 2807879,
+        "acceptance": 0.7604174282,
+        "judged": 3,
+        "score": 6.0,
+        "mean_tps": 90.8666666667
+      }
+    },
+    "vs_q4": {
+      "speed": 1.1906090991,
+      "time": 0.9891160696,
+      "rate": 0.9523860357,
+      "speed_wins": 43,
+      "time_wins": 28,
+      "pass_p": 1.0,
+      "score_p": 0.3554077148,
+      "rate_interval": [
+        0.7491775715,
+        1.1848510142
+      ]
+    }
+  },
+  "q3": {
+    "passes": 124,
+    "trials": 129,
+    "elapsed_ms": 17980255,
+    "success_per_hour": 24.8272340965,
+    "output_tokens": 892714,
+    "input_tokens": 5766451,
+    "acceptance": 0.7841529033,
+    "judged": 57,
+    "score": 6.8122807018,
+    "mean_tps": 86.718372093,
+    "suites": {
+      "core": {
+        "passes": 33,
+        "trials": 33,
+        "elapsed_ms": 2300897,
+        "success_per_hour": 51.6320374185,
+        "output_tokens": 107869,
+        "input_tokens": 815362,
+        "acceptance": 0.8220666699,
+        "judged": 9,
+        "score": 5.9777777778,
+        "mean_tps": 90.4036363636
+      },
+      "productivity": {
+        "passes": 37,
+        "trials": 39,
+        "elapsed_ms": 4232070,
+        "success_per_hour": 31.4739595517,
+        "output_tokens": 185090,
+        "input_tokens": 1497088,
+        "acceptance": 0.7693010413,
+        "judged": 27,
+        "score": 6.9444444444,
+        "mean_tps": 84.9607692308
+      },
+      "developer": {
+        "passes": 30,
+        "trials": 30,
+        "elapsed_ms": 3738905,
+        "success_per_hour": 28.8854624549,
+        "output_tokens": 211282,
+        "input_tokens": 1082858,
+        "acceptance": 0.8431750704,
+        "judged": 18,
+        "score": 7.1777777778,
+        "mean_tps": 86.9316666667
+      },
+      "complex-work": {
+        "passes": 24,
+        "trials": 27,
+        "elapsed_ms": 7708383,
+        "success_per_hour": 11.2085764291,
+        "output_tokens": 388473,
+        "input_tokens": 2371143,
+        "acceptance": 0.7511381663,
+        "judged": 3,
+        "score": 5.9333333333,
+        "mean_tps": 84.5159259259
+      }
+    },
+    "vs_q4": {
+      "speed": 1.1073600331,
+      "time": 0.9620970036,
+      "rate": 1.0232896528,
+      "speed_wins": 43,
+      "time_wins": 31,
+      "pass_p": 1.0,
+      "score_p": 0.0208740234,
+      "rate_interval": [
+        0.8634862984,
+        1.1857847368
+      ]
+    }
+  },
+  "q4-ud": {
+    "passes": 122,
+    "trials": 129,
+    "elapsed_ms": 21945290,
+    "success_per_hour": 20.0134060657,
+    "output_tokens": 1006904,
+    "input_tokens": 6876533,
+    "acceptance": 0.7788850849,
+    "judged": 57,
+    "score": 6.849122807,
+    "mean_tps": 82.787751938,
+    "suites": {
+      "core": {
+        "passes": 32,
+        "trials": 33,
+        "elapsed_ms": 2251828,
+        "success_per_hour": 51.1584366124,
+        "output_tokens": 97451,
+        "input_tokens": 757572,
+        "acceptance": 0.8323439295,
+        "judged": 9,
+        "score": 6.5,
+        "mean_tps": 87.0372727273
+      },
+      "productivity": {
+        "passes": 37,
+        "trials": 39,
+        "elapsed_ms": 4517623,
+        "success_per_hour": 29.4845320205,
+        "output_tokens": 187739,
+        "input_tokens": 1420021,
+        "acceptance": 0.7750336684,
+        "judged": 27,
+        "score": 6.9777777778,
+        "mean_tps": 81.0923076923
+      },
+      "developer": {
+        "passes": 30,
+        "trials": 30,
+        "elapsed_ms": 3550049,
+        "success_per_hour": 30.4221153004,
+        "output_tokens": 185965,
+        "input_tokens": 968752,
+        "acceptance": 0.8423167951,
+        "judged": 18,
+        "score": 7.0166666667,
+        "mean_tps": 82.9173333333
+      },
+      "complex-work": {
+        "passes": 23,
+        "trials": 27,
+        "elapsed_ms": 11625790,
+        "success_per_hour": 7.1220966489,
+        "output_tokens": 535749,
+        "input_tokens": 3730188,
+        "acceptance": 0.7505488397,
+        "judged": 3,
+        "score": 5.7333333333,
+        "mean_tps": 79.8988888889
+      }
+    },
+    "vs_q4": {
+      "speed": 1.0569807045,
+      "time": 1.0130596946,
+      "rate": 0.8248809056,
+      "speed_wins": 40,
+      "time_wins": 26,
+      "pass_p": 0.5625,
+      "score_p": 0.4255599976,
+      "rate_interval": [
+        0.5718424113,
+        1.1386114179
+      ]
+    }
+  },
+  "q8": {
+    "passes": 125,
+    "trials": 129,
+    "elapsed_ms": 23031889,
+    "success_per_hour": 19.5381282013,
+    "output_tokens": 938470,
+    "input_tokens": 5800241,
+    "acceptance": 0.6344932877,
+    "judged": 57,
+    "score": 6.8105263158,
+    "mean_tps": 66.5365116279,
+    "suites": {
+      "core": {
+        "passes": 33,
+        "trials": 33,
+        "elapsed_ms": 2711934,
+        "success_per_hour": 43.8063758189,
+        "output_tokens": 93964,
+        "input_tokens": 726080,
+        "acceptance": 0.6643898448,
+        "judged": 9,
+        "score": 6.1333333333,
+        "mean_tps": 68.7966666667
+      },
+      "productivity": {
+        "passes": 36,
+        "trials": 39,
+        "elapsed_ms": 5451567,
+        "success_per_hour": 23.7729812364,
+        "output_tokens": 198334,
+        "input_tokens": 1505841,
+        "acceptance": 0.6326669566,
+        "judged": 27,
+        "score": 6.8851851852,
+        "mean_tps": 66.0453846154
+      },
+      "developer": {
+        "passes": 30,
+        "trials": 30,
+        "elapsed_ms": 4414823,
+        "success_per_hour": 24.4630418932,
+        "output_tokens": 181214,
+        "input_tokens": 1026935,
+        "acceptance": 0.6490773549,
+        "judged": 18,
+        "score": 7.1388888889,
+        "mean_tps": 66.433
+      },
+      "complex-work": {
+        "passes": 26,
+        "trials": 27,
+        "elapsed_ms": 10453565,
+        "success_per_hour": 8.9538831968,
+        "output_tokens": 464958,
+        "input_tokens": 2541385,
+        "acceptance": 0.6238662941,
+        "judged": 3,
+        "score": 6.2,
+        "mean_tps": 64.5985185185
+      }
+    },
+    "vs_q4": {
+      "speed": 0.8501744835,
+      "time": 1.2248285816,
+      "rate": 0.8052916545,
+      "speed_wins": 0,
+      "time_wins": 5,
+      "pass_p": 1.0,
+      "score_p": 0.0655441284,
+      "rate_interval": [
+        0.7380542669,
+        0.8860414739
+      ]
+    }
+  }
+}

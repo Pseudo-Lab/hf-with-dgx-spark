@@ -1,0 +1,183 @@
+# Hugging Face Kernels 기여 후보를 함께 검증한 결과
+
+[수정안 목록과 재현 근거](hf-snapshot.md#직접-만든-커널과-공통-도구-개선의-기여-경로) · [순서와 파일 해시 검사](check_hf_patches.py) · [검사기의 실패 조건](test_hf_patches.py) · [BF16·FP32 검사](check_hf_bitwise.py) · [GB10 반올림 재현](f32x2.md) · [모델 통합 시 BF16 반올림과 검토용 질문](hf-fla.md)
+
+**첫 제안은 [기준 함수 실행 전에 출력 보존하기](hf-benchmark-output.md)다.** 커널의 출력과 기준 함수의 버퍼가 겹치면 커널이 틀려도 검증을 통과할 수 있다. 기본 허용오차와 기존 설정을 유지하는 작은 변경으로 CPU와 GB10에서 이 오류를 검출했다. [상위 이슈 초안](hf-benchmark-issue.md)에 최소 재현과 비용을 적었다. 이 변경은 아래의 묶음과 별도로 시험했다.
+
+**다음 후보는 [벤치마크의 선택적 비트 검사](hf-benchmark-bits.md)다.** GB10에서 같은 토큰을 생성해도 로짓 비트가 달라질 수 있다. 특히 BF16의 1.0과 1.0078125는 기본 허용오차로 같다고 판정된다. 검증을 요청한 작업만 원소별 비트를 비교하고 기존 작업의 기본값과 시간 측정 구간을 유지한다. Qwen 4에서 이 검사는 개발 및 사후 검증에 쓴다. 실제 생성 중에 토큰마다 원본을 다시 계산할 필요가 없다.
+
+[정수 ID 비교](hf-benchmark-indices.md)에서는 128위 후보를 129위로 잘못 바꿔도 현재 허용 오차로 검증을 통과했다. 이 비교만 독립적으로 바꾼 안은 [4가지 입력으로 직접 재현](verify-indices/README.md)할 수 있다. 아래의 13개 조합에는 넣지 않았다.
+
+[출력 크기 검사](verify-shape/README.md)도 따로 시험했다. 배치에서 반복된 한 행을 빼거나, 배치 차원을 없애거나, 빈 텐서를 반환해도 `torch.allclose`의 브로드캐스팅으로 검증이 통과하는 경우가 있었다. [수정안](benchmark-shape.diff)은 원소 비교 전에 크기가 같은지 확인한다. CPU와 GB10에서 두 버전을 수정 전후로 [48회 실행](../reports/qwen4-gb10/gb10-01/hf-shape.json)했다. 잘못 통과한 12건은 수정 후 전부 거부했고 올바른 비연속 텐서와 허용 오차 안의 결과는 통과시켰다. 수정한 CLI로 [네 패키지의 167개 작업](verify-shape/README.md#local-kernels-on-gb10)도 검증했다. [이슈 초안](verify-shape/issue.md)은 외부 커널을 받지 않고 CPU에서 실행할 수 있다.
+
+[그래프 재생 결과까지 검사하는 별도 수정안](hf-benchmark-replay.md)에서는 일반 호출 때 정상인 BF16 값이 캡처된 연산에서만 달라지는 결함을 주입했다. 그래프 확인과 비트 비교를 모두 켜면 저장소를 공유하는 경우와 분리한 경우의 여섯 오류를 모두 거부했다. 아래의 11개·13개 묶음과 별도로 적용해 검사했다.
+
+[실제 커널의 상위 128개 선택](hf-shortlist.md)에서는 가중치를 내려받지 않고 개발판, 정수 수정안, 13개 수정안을 비교했다. CLI 한 종류마다 22개 결과를 남겼다. 모델이 준비된 GB10에서의 처리량은 [전체 모델 실험](../reports/qwen4-gb10/draft-index.md)에 따로 담았다.
+
+[DFlux의 W4·W8 투영](../reports/qwen4-gb10/dflux.md#hugging-face-벤치마크에서-dflux-출력-투영-검사하기)은 설치본과 개발판, 비트 비교 수정본에서 각각 24개 항목을 실행했다. 커널 패키지 안의 추가 검사는 입력을 바꾼 뒤 재생한 결과 393,216개도 같은 비트인지 확인한다.
+
+[임베딩과 n-gram 조회 비교](hf-embeddings.md)는 개발판, 비트 검사 수정안, 그래프 재생 검사를 더한 수정안에 같은 패키지를 넣었다. 각 실행기의 80개 작업 중 10개가 새 조회 시험이다.
+
+[부호 있는 0과 실제 QSA의 오류](hf-benchmark-bits.md#실제-희소-어텐션이-검증을-통과한-오류)도 [CPU 두 원소](verify-zero/README.md)로 재현할 수 있다. 0.19.1과 개발판이 놓친 90개 원소의 차이를 선택적 비트 비교 패치가 검출했다.
+
+[DeltaNet의 상태 복원](../reports/qwen4-gb10/state-vector.md) 시험은 일반 호출과 CUDA 그래프 모두에서 처리한 모든 단계의 BF16 출력과 반환 시점의 FP32 상태를 비교한다. 19단계와 48단계에서 남은 갱신이 있는 경우와 없는 경우를 확인했다.
+
+[32개 요청의 길이와 블록 배치](../reports/qwen4-gb10/group-qsa.md#같은-kv로-hugging-face-벤치마크에서-순서-효과-확인하기) 시험에서 어텐션 작업 79개를 설치본, 개발판, 비트 검사판에서 실행했다. 입력 해시와 캐시의 미래 위치를 검사하며 요청마다 두 헤드를 붙이는 효과와 길이 분류의 효과를 구분했다.
+
+## 세 사람이 독립적으로 확인할 부분
+
+같은 클래스에서도 [이름 안에 `benchmark_`가 한 번 더 나오면](verify-suffix/README.md) 8행을 기대한 작업이 1행으로 실행됐다. 두 작업이 같은 결과명으로 기록돼 여덟 번째 행에 넣은 오류도 놓쳤다. 작업명의 첫 접두사만 지우는 [독립 수정안](benchmark-suffix.diff)을 적용하자 0.19.1과 개발판 모두 오류를 검출했다. CPU에서 수정 전후와 이름을 바꾼 대조군까지 [16번 실행](../reports/qwen4-gb10/gb10-01/hf-suffix.json)했다. 같은 시점에 네 패키지에서 확인한 195개 이름 중 이 조건에 해당하는 것은 없었다. 이 검사는 GPU의 처리량을 측정하지 않는다.
+
+세 사람이 각각 파일을 추가할 때는 **한 패키지 안에서 클래스명과 작업명의 조합을 고유하게** 둔다. [서로 다른 파일의 같은 이름을 시험](verify-names/README.md)하자 두 버전의 CLI가 모두 앞 파일의 결과와 검증 상태를 잃었다. 이름만 바꾸면 두 결과가 남는다. [별도 수정안](benchmark-names.diff)은 충돌 시 오류를 출력한다. 네 패키지의 [179개 작업](../reports/qwen4-gb10/gb10-01/hf-workloads.json)에서는 충돌이 없었다. [영문 이슈 초안](verify-names/issue.md)과 실제 CPU CLI를 사용하는 대조군을 함께 두었다.
+
+| 담당 범위 | 가장 작은 검토 단위 | 한 가지 실패 사례 |
+| --- | --- | --- |
+| 모델과 수치 | [벤치마크 비교](benchmark-bitwise.diff)와 [재현](hf-benchmark-bits.md) | 부호가 다른 0이나 NaN의 다른 페이로드를 같은 출력으로 판정하는지 본다. |
+| 설치와 호환성 | [CUDA 대상 검사](hf-cuda-target.md) 및 [관련 논의 #698](https://github.com/huggingface/kernels/issues/698) | GB10용으로 한정한 빌드를 다른 GPU에 미리 받을 때, 설치 불가능한 본문까지 받는지 확인한다. |
+| 빌더와 배포 | [빌드 경계](hf-kernel-builder-batches.md)와 [옵션으로 정하는 파일 한도](hf-kernel-builder-file-limit.md) | 중단 후 불완전한 빌드가 남거나 최종 회차의 한도 초과를 첫 전송 뒤에 아는지 본다. |
+
+[상위 프로젝트의 기여 절차](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/CONTRIBUTING.md)에 따라 각 문제의 기존 논의와 담당자를 확인하고, 재현 조건과 변경 범위를 유지보수자와 먼저 논의한다. AI로 작성한 초안에 관해 요청한 공개 방식과 기여자 승인 절차도 확인한다. 예를 들어 [SDK 명칭 #1068](https://github.com/huggingface/kernels/issues/1068)에는 다른 기여자의 제안이 있다. KREW가 추가로 제공할 근거는 점과 밑줄 표기 모두에서 실제 Nix 빌드 대상이 같은지 확인한 [48개 사례](hf-kernel-builder-variant.md)다. 외부 이슈, PR이나 Hub 저장소를 만들지 않았다.
+
+## 버전별로 수정안을 함께 적용한 시험
+
+| Hugging Face 소스 | 수정안 / 영향 파일 | 빌더 + TVM 통합 + 공통 Rust | 오프라인 Python | 공개 목록 조회 | GPU 전용 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [0.19.1](https://github.com/huggingface/kernels/tree/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f) | 11 / 22 | 70 + 1 + 131 | 1,448 | 1 | 1 |
+| [668d09c](https://github.com/huggingface/kernels/tree/668d09cb75f62ddd58ee01199b2d058562ac8bd1) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
+| [34d890f](https://github.com/huggingface/kernels/tree/34d890fc3738c1c09389ac7e5efda1028fea4cb8) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
+| [9bdc15b](https://github.com/huggingface/kernels/tree/9bdc15b8d2241274351e3ee71bf079146cea993c) | 13 / 27 | 42 + 1 + 134 | 1,495 | 1 | 4 |
+| [9f1bae5](https://github.com/huggingface/kernels/tree/9f1bae569e546733c50e822c883962b1c8e71ba3) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
+| [0727dcb](https://github.com/huggingface/kernels/tree/0727dcb904951f6f736bb5aea66dc2dbdd69af29) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
+| [4bba8ae](https://github.com/huggingface/kernels/tree/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
+| [8d5cd42](https://github.com/huggingface/kernels/tree/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b) | 13 / 27 | 42 + 1 + 134 | 1,498 | 1 | 4 |
+
+표의 테스트 수는 각 환경에서 선택해 통과한 범위다. 앞의 두 개발판은 [CI 변경](https://github.com/huggingface/kernels/commit/34d890fc3738c1c09389ac7e5efda1028fea4cb8)을 사이에 두고 대상 27개 파일의 입력과 출력이 모두 같았다. [캐시 누락과 요청 제한을 처리하는 #1114](https://github.com/huggingface/kernels/pull/1114)가 반영된 9bdc15b에서도 대상 27개 파일은 동일했다. 이 버전에서는 수정안을 적용하지 않은 별도 빌드로 [Qwen 4 전체 모델의 복귀와 재시도](hf-offline-fallback.md)도 확인했다. 0.19.1에서는 개발판의 [Hub 벤치마크 읽기](hf-benchmark-reader.md)와 SDK 이름 변경을 빼고 기존 TVM 링크 템플릿에 맞춘 [별도 패치](kernel-builder-tvm-link-stable.diff)를 사용했다. 아키텍처 키는 두 철자를 모두 허용하는 [호환 별칭](torch-noarch-aliases.diff)을 선택했다. [문서만 수정하는 방법](torch-noarch-spelling.diff)은 이 조합에서 제외했다.
+
+[XPU 마이너 버전 처리](https://github.com/huggingface/kernels/pull/1111)와 [Windows용 XPU 빌드 변경](https://github.com/huggingface/kernels/pull/1106)이 포함된 9f1bae5는 패키지 선택 코드와 TVM 빌드 템플릿이 달라졌다. 같은 13개 수정안을 그대로 적용하고, 달라진 원본과 적용 결과를 각각 별도 해시로 검증했다. 표는 GB10과 AArch64 Linux에서 실행한 테스트다. 실제 XPU와 Windows 실행은 이 범위에 포함되지 않는다.
+
+[모듈별 로깅 변경](https://github.com/huggingface/kernels/pull/1117)이 들어간 0727dcb에서는 레이어, 잠금 및 변형 선택 코드와 레이어 테스트가 달라졌다. 수정안 13개가 다루는 27개 파일의 입력·결과 해시는 9f1bae5와 같았다. 양쪽 모두 원본과 출력 보존 패치만 적용한 별도 클라이언트로 [같은 버퍼를 다시 쓰는 경우](hf-benchmark-output.md#xpu-관련-변경이-추가된-개발판)를 비교했다.
+
+[벤치마크 설치 안내](https://github.com/huggingface/kernels/commit/4bba8ae1dcd4aa65b15bd0e154690f50476e1b01)가 반영된 4bba8ae에서는 카드가 달라졌다. 27개 파일에 대해 수정 전후의 해시는 0727dcb와 동일했다. KREW의 네 카드에도 테스트에 쓴 패키지 버전과 로컬 빌드 명령을 표시했다. 이 버전으로 [출력 버퍼를 공유하는 오답](hf-benchmark-output.md)도 재현했다.
+
+[8d5cd42](https://github.com/huggingface/kernels/commit/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b)에서는 Nix가 참조하는 PyTorch 2.16.0 배포 파일과 XPU용 Triton 설정이 바뀌었다. 13개 수정안이 다루는 27개 파일은 4bba8ae와 수정 전후 해시가 같았다. 두 환경에서 [출력 보존 수정안](hf-benchmark-output.md)을 따로 적용해 같은 재현 코드가 오답 두 개를 거르고 정답 한 개를 받는지 확인했다. GB10 런타임은 기존 `2.14.1+cu130`을 유지했다. PyTorch 2.16.0에서의 생성 동등성이나 Nix 전체 빌드는 여기서 검증하지 않았다.
+
+- [CPU와 GB10의 비트 검사](check_hf_bitwise.py)는 BF16의 가능한 65,536개 표현을 한 배열에 넣었다. 전치와 저장소 오프셋이 달라도 복사본이 같았고 31개 위치에서 16개 비트 중 하나만 뒤집은 496건은 모두 검출했다. 65,536개 전체에서 각 비트를 한꺼번에 뒤집은 16개 배열도 거부했다. 모양·자료형이 다른 입력과 부호가 다른 0을 검출했다.
+- [설치 검사기](check_hf_target.py)에서 [네 개의 고정 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/eaeb59450b7e1a0546691f51b7f6f78942d91179/kernels)를 로컬 전송 계층에 둔 결과가 단독 패치 때와 일치했다. 대상 GPU의 계산 능력 12.1을 지정하면 본문 9,085,850바이트를 허용했다. 계산 능력 12.0으로 잠금 파일을 지정한 CLI는 첫 메타데이터 1,103바이트만 읽고 중단했다. RTX나 다른 GPU에서 실행한 수치로 해석할 수 없다.
+- 각 빌더에서 [별칭 및 중복 검사](check_noarch.py) 10개와 [로컬 서버의 중단 시험](check_hf_interrupt.py)을 통과했다. 시험 한도 50,000개에 50,712개가 될 때 전송 전에 중단했고, 교체 결과가 정확히 50,000개인 사례는 허용했다. 파일 수 검사에는 페이지 누락과 기존 PR의 별도 파일 목록을 포함했다. 실제 Hub에는 쓰지 않았다.
+- 각 클라이언트는 같은 GB10에서 [5cf317d 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/5cf317d37af7157a76ce191b64820ba4b094705d/kernels) 네 개를 로컬 스냅샷 110개 파일로 불러왔다. 각 패키지의 공개 함수와 모듈 출처를 확인했다. 이 단계의 목적은 배포 호환성이다. 전체 모델의 속도와 로짓 검증은 [모델 보고서](../reports/qwen4-gb10/stream.md)에서 다룬다.
+
+## 원본 체크아웃을 유지하면서 재현하기
+
+첫 두 명령에는 Python 표준 라이브러리만 필요하다. 마지막 명령에서 `HF_SRC`는 위 여덟 버전 중 하나를 가리키는 로컬 Git 체크아웃이다. `--checkout`을 여러 번 지정할 수 있다.
+
+```bash
+python3 -BES docs/check_hf_patches.py --show-order
+python3 -BES docs/test_hf_patches.py
+python3 -BES docs/check_hf_patches.py --checkout "$HF_SRC" --show-order
+```
+
+기본 검사는 패치 이름·순서·바이트의 SHA-256을 확인한다. 체크아웃을 주면 `HEAD`의 Git 객체에서 대상 파일만 읽어 임시 디렉터리에 복사한다. 각 수정안에 `git apply --check`를 실행한 뒤 그 복사본에 차례로 적용하고 전후 파일 해시도 비교한다. 작업 중인 파일과 인덱스를 수정하지 않는다. 모르는 커밋이면 중단한다. 이 명령은 아래 빌드와 테스트를 대신 실행하지 않는다.
+
+실물 검증에는 위 순서로 수정안을 적용한 **별도 사본**과 그 소스로 다시 빌드한 Rust 확장 및 Python 클라이언트를 썼다. 다른 버전의 설치본을 가져오지 않도록 `kernels.__file__`과 `kernels._rust.__file__`을 확인한다. `KREW_REPO`는 이 저장소의 절대 경로다. `--offline`은 Cargo의 캐시가 있을 때 사용한다. 아래 명령은 사본의 루트에서 Bash로 실행한다.
+
+```bash
+cargo test --locked --offline -p hf-kernel-builder --bin kernel-builder --test tvm_ffi_dependencies
+cargo test --locked --offline -p kernels-common --lib
+python -B -c 'import kernels, kernels._rust; print(kernels.__file__, kernels._rust.__file__)'
+cases=(kernels/tests/test_{archs,validate,cli_variants,variants,data_kernel_lock,data_config,data_metadata,data_version,data_digest,cli_benchmark}.py)
+if test -f kernels/tests/test_cli_benchmark_hub.py; then
+  cases+=(kernels/tests/test_cli_benchmark_hub.py)
+fi
+HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 CUDA_VISIBLE_DEVICES="" python -B -m pytest -q "${cases[@]}" -k 'not test_get_variants'
+python -B "$KREW_REPO/docs/check_hf_bitwise.py"
+python -B "$KREW_REPO/docs/check_hf_bitwise.py" --cuda
+```
+
+공개 `kernels-community/relu`를 읽는 항목과 GPU 전용 항목은 따로 실행했다. 로컬 캐시의 영향을 피하려면 새 `HF_HOME`과 `KERNELS_CACHE`를 지정한다. 시험 환경은 AArch64, Python 3.12, Torch 2.14.1+cu130, `datasets` 5.2.0이다.
+
+```bash
+HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python -B -m pytest -q kernels/tests/test_variants.py::test_get_variants
+HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python -B -m pytest -q -m cuda_only kernels/tests/test_{archs,cli_benchmark}.py
+```
+
+## CUDA Rust 상태 갱신을 추가한 패키지로 재검증
+
+[DeltaNet 스캔 3개를 포함한 22개 워크로드](../reports/qwen4-gb10/delta-scan.md#hugging-face-cli에서-검증한-22개-워크로드)를 0.19.1, 원본 개발판 4bba8ae, 같은 개발판에 제안한 13개 패치를 적용한 환경에서 각각 실행했습니다. 이 패키지는 원본 CLI에서도 동작합니다. [검증 기록](../reports/qwen4-gb10/gb10-01/hf-delta-scan.json)은 해당 실험 커밋에 고정되어 있습니다.
+
+```bash
+python -BES docs/check_hf_scan.py --git
+python -BES docs/test_hf_scan.py
+```
+
+## 두 출력을 내는 잔차 커널의 검증
+
+[잔차 합산과 정규화 실험](../reports/qwen4-gb10/fused-residual.md)에는 HF 패키지의 기존 80개 항목과 새 잔차 3개가 포함된다. CLI에 반환할 텐서가 하나라서 설정 단계에 잔차와 정규화 결과를 모두 원시 비트로 비교하는 검사를 넣었다. 검증용 PyTorch 실행과 측정 대상의 CUDA Rust 실행은 구분한다. [공통 검사기](hf_cli_suite.py)는 기존 어텐션 스캔과 이번 잔차 실험의 워크로드 목록, 파라미터, 소스, 검증 상태, 실행 방식, 시간 표본 및 중앙값을 확인한다.
+
+```bash
+python -BES docs/check_hf_residual.py --git
+python -BES docs/test_hf_residual.py
+```
+
+## 부호가 다른 0을 포함하는 희소 어텐션
+
+GB10에서 가중치와 네트워크 없이 [부호 오류를 고친 결과](../reports/qwen4-gb10/sparse-values.md#모델-가중치-없이-hugging-face-cli로-확인하기)를 확인한다. [벤치마크](../kernels/gb10-qwen4-attention/benchmarks/benchmark.py)의 준비 단계에서 원소별 비트를 직접 비교하므로 정식판에서도 이 오류를 검출할 수 있다. 세 커널에서 같은 입력과 기준을 사용했는지 저장한 해시를 비교한다.
+
+```bash
+# GPU 없이 저장된 결과를 검사한다.
+python3 -BES docs/check_hf_sparse.py --git
+python3 -BES docs/test_hf_sparse.py
+
+# GB10에서 로컬 패키지를 빌드한 뒤 실행한다.
+HF_HUB_OFFLINE=1 kernels benchmark ./kernels/gb10-qwen4-attention/build \
+    --iterations 25 --warmup 5 --json
+```
+
+측정한 패키지 소스는 [98e0698](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/98e0698ac6a34c6ae87d826637a9ea2f69cfca6d/kernels/gb10-qwen4-attention)이다. 정식판은 일반 실행이고 두 개발판의 새 항목은 CUDA Graph를 사용한다. 실행 방식과 무관하게 준비 단계의 검사는 일반 호출 한 번을 비교한다. [재생 시에만 발생하는 오류](hf-benchmark-replay.md)의 별도 검사가 필요한 이유다.
+
+## BF16의 모든 표현을 사용하는 복원 벤치마크
+
+[DeltaNet의 BF16 복원 실험](../reports/qwen4-gb10/compact-delta.md#가중치-없이-bf16-복원을-검사하는-hf-벤치마크)은 로컬 [어텐션 패키지](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/dc585f06aeb370531094799ddd27a51317e12454/kernels/gb10-qwen4-attention)에서 합성한 입력을 쓴다. `Qwen4DeltaRestore`는 별도의 정수 뷰로 NaN과 음의 0까지 비교한다. 다른 프로젝트에서 준비한 모델 파일이나 인증이 필요 없다. 위 벤치마크 명령과 같은 방식으로 실행한다. [CPU 검사](check_hf_restore.py)는 원래 65,536개 비트 패턴과 반복 블록을 다시 만들어 결과 파일을 검사한다.
+
+## 가중치 없이 전문가 공유와 임계값 비교
+
+[W3Routes 12개 항목](../reports/qwen4-gb10/w3-routes.md#hugging-face-cli에서-재현한-w3-투영)을 저비트 패키지에 추가했다. 입력 8·32개, 상향·하향 투영, 같은 전문가를 선택한 요청 수를 기록한다. 독립적으로 복원한 BF16 행렬곱의 비트를 대조한 뒤 기존 커널과 후보를 각각 실행한다. 개발 버전과 비트 검사 패치는 CUDA 그래프의 GPU 시간과 벽시계 시간을, 0.19.1은 즉시 실행 시간을 제공한다. [95개 항목의 결과](../reports/qwen4-gb10/gb10-01/hf-w3-routes.json)에서 세 CLI의 검증 상태와 소스 버전을 [다시 확인](check_hf_w3_routes.py)할 수 있다. 이 벤치마크를 실행하는 데 업스트림 변경이나 모델 가중치는 필요하지 않다.
+
+[MixedExperts 12개 작업](../reports/qwen4-gb10/expert-widths.md#hugging-face-cli로-혼합-전문가-시험하기)은 W3와 P4를 128개씩 섞은 실제 모양의 전문가를 사용한다. 두 형식의 압축 결과를 따로 복원하고 BF16 비트를 대조한다. [세 CLI 환경에서 저비트 패키지 107개씩](../reports/qwen4-gb10/gb10-01/hf-mixed.json) 확인했다. 전체 모델과 가중치를 배포하지 않아도 실행할 수 있다.
+
+[NestedExperts 6개 작업](../reports/qwen4-gb10/progressive.md#hugging-face-cli에서-앞쪽-비트만-읽는-투영-검증)은 같은 계층형 코드에서 앞쪽 2·3·4비트만 사용해 게이트와 상향, 하향 투영을 비교한다. [저비트 패키지 139개 작업](../reports/qwen4-gb10/gb10-01/hf-prefix.json)이 세 환경에서 각각 통과했고 [CPU 검산](check_hf_prefix.py)은 표본, 실행 방식, 버전과 소스 지문을 확인한다.
+
+[부호 있는 INT8 어텐션 12개](../reports/qwen4-gb10/paired-panel.md#hugging-face-cli에서-두-채널이-같은-입력을-읽을-때)에서 합성 행렬과 29·32행 입력의 SHA-256을 고정했다. 같은 반 워프가 출력 하나 또는 두 개를 계산하는 구현을 별도로 실행했다. 패키지별 검사는 총 151개로 늘었다.
+
+[BF16 피연산자를 직접 쓰는 여섯 가지 투영](../reports/qwen4-gb10/paired-panel.md#hugging-face-cli에서-입력-비트와-투영-방식-비교)을 추가했다. 각 CLI에서 157개가 모두 통과했고, 세 가지 구현이 같은 입력을 썼는지 여섯 개 SHA-256으로 대조했다.
+
+[실제 투영의 극소수 반례](underflow/README.md)도 따로 확인했다. 출력 비트를 인위적으로 바꾸지 않고 939개 원소가 달라진 기존 커널을 찾아냈다. CLI 실행 12건 중 선택적 비트 검사를 켠 로컬 수정안에서만 해당 커널의 검증에 실패했고, 고친 커널은 모두 통과했다.
+
+## 여러 요청의 MTP 투영을 한 번에 실행하기
+
+[벤치마크](../kernels/gb10-binary-draft/benchmarks/benchmark.py) · [측정값](../reports/qwen4-gb10/gb10-01/hf-cohort.json) · [검산기](check_hf_cohort.py) · [사용법](../kernels/gb10-binary-draft/README.md#한-위치씩-4개와-8개-요청을-함께-투영하기)
+
+Qwen4 MTP의 한 위치를 4개 또는 8개 요청에서 각각 계산한다. 큰 이득은 모든 요청이 같은 가중치를 읽는 Q와 O에서 나온다. **8개 요청의 O 투영은 개발판에서 57.72 → 7.98µs로 7.23배** 빨라졌다. 같은 초안 투영을 합친 수치다. 실제 생성에는 별도 목표 모델의 검증, 라우팅, 캐시 갱신도 들어간다.
+
+`DraftCohort`는 W8A8 Q와 O, W4A8 전문가를 사용한다. 전문가 번호를 모두 다르게 주거나 8개를 모든 요청에서 재사용한다. 4개와 8개 요청, 각기 호출하거나 한 번에 호출하는 두 방식을 포함하면 총 24개 작업이다. 무작위 BF16 가중치와 활성값에 0, 음의 0, 일정한 구간도 넣는다. 128개 값마다 배율을 구하고, 반올림과 부분합 순서를 독립적인 PyTorch 코드로 재현했다. 요청별 호출 시간에는 출력을 한 텐서로 연결하는 `torch.cat`이 포함된다.
+
+| 투영 | 요청 | 서로 다른 전문가 | 개발판 GPU µs | 배수 | 비트 검사판 GPU µs | 배수 |
+|---|---:|---:|---:|---:|---:|---:|
+| Q | 4 | – | 51.36 → 19.40 | 2.65배 | 50.84 → 20.44 | 2.49배 |
+| Q | 8 | – | 96.88 → 17.96 | 5.40배 | 98.75 → 19.07 | 5.18배 |
+| O | 4 | – | 29.27 → 9.04 | 3.24배 | 29.01 → 9.04 | 3.21배 |
+| O | 8 | – | 57.72 → 7.98 | 7.23배 | 54.97 → 8.24 | 6.67배 |
+| 게이트·상향 | 4 | 32 | 164.14 → 161.14 | 1.02배 | 165.68 → 151.80 | 1.09배 |
+| 게이트·상향 | 8 | 64 | 338.88 → 319.75 | 1.06배 | 340.09 → 320.66 | 1.06배 |
+| 게이트·상향 | 4 | 8 | 29.42 → 21.97 | 1.34배 | 29.72 → 21.95 | 1.35배 |
+| 게이트·상향 | 8 | 8 | 56.40 → 40.78 | 1.38배 | 56.19 → 40.61 | 1.38배 |
+| 하향 | 4 | 32 | 24.50 → 12.76 | 1.92배 | 26.14 → 13.16 | 1.99배 |
+| 하향 | 8 | 64 | 163.91 → 145.85 | 1.12배 | 180.68 → 153.50 | 1.18배 |
+| 하향 | 4 | 8 | 20.73 → 12.62 | 1.64배 | 20.73 → 12.44 | 1.67배 |
+| 하향 | 8 | 8 | 40.28 → 22.09 | 1.82배 | 40.09 → 22.17 | 1.81배 |
+
+[개발판](https://github.com/huggingface/kernels/commit/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b)과 [비트 검사판](hf-benchmark-bits.md)은 CUDA 그래프로 실행한다. 각 작업은 예열 5회, 측정 25회의 장치 시간 중앙값이다. 두 실행기와 0.19.1에서 각각 전체 48개 작업이 통과했다. 0.19.1은 즉시 실행하므로 표에서 제외했다. 서로 다른 전문가가 32개일 때 게이트·상향의 이득은 개발판에서 1.02배로 작다. 이 합성 입력만으로 실서비스에서 선택되는 전문가 분포나 처리량을 추정하지 않는다.
+
+```bash
+python -BES docs/test_hf_cohort.py
+python -BES docs/check_hf_cohort.py --git
+```

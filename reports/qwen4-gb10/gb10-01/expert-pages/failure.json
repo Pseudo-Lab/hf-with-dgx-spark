@@ -1,0 +1,12 @@
+{
+  "attempt": 0,
+  "error": "Traceback (most recent call last):\n  File \"expert_pages_run.py\", line 208, in <module>\n    model.run(a, spec=check, observe_import=watch)\n  File \"torch/utils/_contextlib.py\", line 124, in decorate_context\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"mapped_grams_run.py\", line 108, in run\n    ev.check(\n  File \"evidence.py\", line 37, in check\n    raise ValueError(message)\nValueError: Different BF16 output\n",
+  "key": "256",
+  "postmortems": {
+    "case-2": "c07302bd0a866a62bc4b8acab231a764acabddf6ecac604a335e9f9abbd9aa68",
+    "case-3": "02ece02188c2db3551df97e25696285ed4737d02aaa6cd4e098a179dc753c83d",
+    "case-5": "11d46d2c473b9875e0963997e16aee9654a88255a03ac4624bf3ce6d24473cf3",
+    "retry": "6159cfa9f83755323120c13682ef56fb802ff6f0bb1e39838d8ddb7467222775"
+  },
+  "slot": 5
+}

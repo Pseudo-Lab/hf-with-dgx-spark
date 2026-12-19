@@ -1,0 +1,352 @@
+{
+  "order": [
+    "base-batch",
+    "base-step",
+    "df-batch",
+    "df-step"
+  ],
+  "records": [
+    "b7aff15a2ff645c8781a797c0c6571bf2a14b572affb9eb706ad8cf7528249ff",
+    "60b7863098a54085cc144e05bde157581b470886f12e16a2957f18b1058e1b64",
+    "505460c766a60180c7710f76a01ece1a3799eb5cf0ce55a33c41b757f2e4d91e",
+    "041fbe66775e2f279fa2d49b3f65dae13fd83af23e322abd4bfb1c96716e7f5f"
+  ],
+  "repeats": 8192,
+  "seed": 74119,
+  "units": 350,
+  "answers": 450,
+  "patterns": {
+    "0000": 127,
+    "0101": 5,
+    "1010": 13,
+    "1111": 305
+  },
+  "correct": [
+    318,
+    310,
+    318,
+    310
+  ],
+  "effects": {
+    "first": {
+      "pp": -1.7777777777777777,
+      "interval_pp": [
+        -3.5555555555555554,
+        0.0
+      ]
+    },
+    "second": {
+      "pp": 0.0,
+      "interval_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    "interaction": {
+      "pp": 0.0,
+      "interval_pp": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "pairs": [
+    {
+      "before": "base-batch",
+      "after": "base-step",
+      "matches": 217,
+      "faster": 119,
+      "gained": 5,
+      "lost": 13,
+      "delta_pp": -1.7777777777777777,
+      "grade_interval_pp": [
+        -3.5555555555555554,
+        0.0
+      ],
+      "gain": 0.9106898871662665,
+      "gain_interval": [
+        0.862549644857509,
+        0.9585659917867896
+      ],
+      "undefined": 0
+    },
+    {
+      "before": "df-batch",
+      "after": "df-step",
+      "matches": 214,
+      "faster": 106,
+      "gained": 5,
+      "lost": 13,
+      "delta_pp": -1.7777777777777777,
+      "grade_interval_pp": [
+        -3.5555555555555554,
+        0.0
+      ],
+      "gain": 0.8905917789560142,
+      "gain_interval": [
+        0.8374311522903216,
+        0.9443217353990527
+      ],
+      "undefined": 0
+    },
+    {
+      "before": "base-batch",
+      "after": "df-batch",
+      "matches": 444,
+      "faster": 298,
+      "gained": 0,
+      "lost": 0,
+      "delta_pp": 0.0,
+      "grade_interval_pp": [
+        0.0,
+        0.0
+      ],
+      "gain": 1.4424181017431805,
+      "gain_interval": [
+        1.4070009395694079,
+        1.4784782503216403
+      ],
+      "undefined": 0
+    },
+    {
+      "before": "base-step",
+      "after": "df-step",
+      "matches": 450,
+      "faster": 278,
+      "gained": 0,
+      "lost": 0,
+      "delta_pp": 0.0,
+      "grade_interval_pp": [
+        0.0,
+        0.0
+      ],
+      "gain": 1.4105852292123708,
+      "gain_interval": [
+        1.3759695229883366,
+        1.444821497794134
+      ],
+      "undefined": 0
+    },
+    {
+      "before": "base-batch",
+      "after": "df-step",
+      "matches": 217,
+      "faster": 231,
+      "gained": 5,
+      "lost": 13,
+      "delta_pp": -1.7777777777777777,
+      "grade_interval_pp": [
+        -3.5555555555555554,
+        0.0
+      ],
+      "gain": 1.2846057032298162,
+      "gain_interval": [
+        1.2075623636272792,
+        1.3614380261549415
+      ],
+      "undefined": 0
+    }
+  ],
+  "tests": [
+    {
+      "metric": "kmmlu",
+      "baseline": "base-batch",
+      "candidate": "base-step",
+      "n": 250,
+      "gained": 4,
+      "lost": 6,
+      "p_exact": 0.75390625,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "kmmlu",
+      "baseline": "df-batch",
+      "candidate": "df-step",
+      "n": 250,
+      "gained": 4,
+      "lost": 6,
+      "p_exact": 0.75390625,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "kmmlu",
+      "baseline": "base-batch",
+      "candidate": "df-batch",
+      "n": 250,
+      "gained": 0,
+      "lost": 0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "kmmlu",
+      "baseline": "base-step",
+      "candidate": "df-step",
+      "n": 250,
+      "gained": 0,
+      "lost": 0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "kmmlu",
+      "baseline": "base-batch",
+      "candidate": "df-step",
+      "n": 250,
+      "gained": 4,
+      "lost": 6,
+      "p_exact": 0.75390625,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "ko",
+      "baseline": "base-batch",
+      "candidate": "base-step",
+      "n": 100,
+      "gained": 1,
+      "lost": 5,
+      "p_exact": 0.21875,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "ko",
+      "baseline": "df-batch",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 1,
+      "lost": 5,
+      "p_exact": 0.21875,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "ko",
+      "baseline": "base-batch",
+      "candidate": "df-batch",
+      "n": 100,
+      "gained": 0,
+      "lost": 0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "ko",
+      "baseline": "base-step",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 0,
+      "lost": 0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "ko",
+      "baseline": "base-batch",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 1,
+      "lost": 5,
+      "p_exact": 0.21875,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "en",
+      "baseline": "base-batch",
+      "candidate": "base-step",
+      "n": 100,
+      "gained": 0,
+      "lost": 2,
+      "p_exact": 0.5,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "en",
+      "baseline": "df-batch",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 0,
+      "lost": 2,
+      "p_exact": 0.5,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "en",
+      "baseline": "base-batch",
+      "candidate": "df-batch",
+      "n": 100,
+      "gained": 0,
+      "lost": 0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "en",
+      "baseline": "base-step",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 0,
+      "lost": 0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "en",
+      "baseline": "base-batch",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 0,
+      "lost": 2,
+      "p_exact": 0.5,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "both",
+      "baseline": "base-batch",
+      "candidate": "base-step",
+      "n": 100,
+      "gained": 1,
+      "lost": 5,
+      "p_exact": 0.21875,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "both",
+      "baseline": "df-batch",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 1,
+      "lost": 5,
+      "p_exact": 0.21875,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "both",
+      "baseline": "base-batch",
+      "candidate": "df-batch",
+      "n": 100,
+      "gained": 0,
+      "lost": 0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "both",
+      "baseline": "base-step",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 0,
+      "lost": 0,
+      "p_exact": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "metric": "both",
+      "baseline": "base-batch",
+      "candidate": "df-step",
+      "n": 100,
+      "gained": 1,
+      "lost": 5,
+      "p_exact": 0.21875,
+      "p_holm": 1.0
+    }
+  ]
+}

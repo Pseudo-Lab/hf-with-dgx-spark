@@ -1,0 +1,1259 @@
+{
+  "channel4": {
+    "by_case": {
+      "A": {
+        "code": {
+          "by_width": {
+            "2": {
+              "accepted": 8,
+              "blocks": 29,
+              "median_ns": {
+                "after_head": 3776,
+                "commit": 651296,
+                "decision": 7200,
+                "draft": 776544,
+                "layers": 16507681,
+                "remember": 8096,
+                "selection": 42208,
+                "verify": 17929600,
+                "vocab": 1407200
+              }
+            },
+            "3": {
+              "accepted": 26,
+              "blocks": 25,
+              "median_ns": {
+                "after_head": 3776,
+                "commit": 668864,
+                "decision": 7264,
+                "draft": 1518432,
+                "layers": 17022240,
+                "remember": 7904,
+                "selection": 44608,
+                "verify": 18476831,
+                "vocab": 1453856
+              }
+            },
+            "4": {
+              "accepted": 29,
+              "blocks": 13,
+              "median_ns": {
+                "after_head": 3808,
+                "commit": 689568,
+                "decision": 7360,
+                "draft": 2274240,
+                "layers": 18432705,
+                "remember": 7904,
+                "selection": 50816,
+                "verify": 19912672,
+                "vocab": 1499200
+              }
+            },
+            "5": {
+              "accepted": 25,
+              "blocks": 8,
+              "median_ns": {
+                "after_head": 3792.0,
+                "commit": 653808.0,
+                "decision": 7424.0,
+                "draft": 3196560.0,
+                "layers": 19946448.0,
+                "remember": 7888.0,
+                "selection": 54992.0,
+                "verify": 21386320.5,
+                "vocab": 1439376.0
+              }
+            },
+            "6": {
+              "accepted": 57,
+              "blocks": 15,
+              "median_ns": {
+                "after_head": 3776,
+                "commit": 723136,
+                "decision": 7712,
+                "draft": 3737056,
+                "layers": 20697376,
+                "remember": 7904,
+                "selection": 57952,
+                "verify": 22538336,
+                "vocab": 1842944
+              }
+            },
+            "7": {
+              "accepted": 9,
+              "blocks": 2,
+              "median_ns": {
+                "after_head": 3808.0,
+                "commit": 692480.0,
+                "decision": 8480.0,
+                "draft": 4431840.0,
+                "layers": 22647808.0,
+                "remember": 7776.0,
+                "selection": 65232.0,
+                "verify": 24400736.0,
+                "vocab": 1749120.0
+              }
+            },
+            "8": {
+              "accepted": 6,
+              "blocks": 3,
+              "median_ns": {
+                "after_head": 3744,
+                "commit": 736352,
+                "decision": 8064,
+                "draft": 5174688,
+                "layers": 22899551,
+                "remember": 8000,
+                "selection": 76384,
+                "verify": 24458849,
+                "vocab": 1555552
+              }
+            }
+          },
+          "schedule": {
+            "accepted": 160,
+            "blocks": 95,
+            "proposed": 258,
+            "tail": 0
+          },
+          "total_ns": {
+            "after_head": 367680,
+            "commit": 58294848,
+            "decision": 715584,
+            "draft": 211785504,
+            "layers": 1738669664,
+            "remember": 948512,
+            "selection": 4727680,
+            "span": 2160745279,
+            "verify": 1884273151,
+            "vocab": 145235808
+          }
+        },
+        "diary": {
+          "by_width": {
+            "2": {
+              "accepted": 19,
+              "blocks": 53,
+              "median_ns": {
+                "after_head": 3776,
+                "commit": 650208,
+                "decision": 7136,
+                "draft": 775936,
+                "layers": 16310976,
+                "remember": 8096,
+                "selection": 42496,
+                "verify": 17734592,
+                "vocab": 1411168
+              }
+            },
+            "3": {
+              "accepted": 29,
+              "blocks": 28,
+              "median_ns": {
+                "after_head": 3776.0,
+                "commit": 668736.0,
+                "decision": 7184.0,
+                "draft": 1527120.0,
+                "layers": 16850400.0,
+                "remember": 7904.0,
+                "selection": 46160.0,
+                "verify": 18305168.0,
+                "vocab": 1452144.0
+              }
+            },
+            "4": {
+              "accepted": 29,
+              "blocks": 18,
+              "median_ns": {
+                "after_head": 3808.0,
+                "commit": 677488.0,
+                "decision": 7328.0,
+                "draft": 2246976.0,
+                "layers": 17623984.5,
+                "remember": 7904.0,
+                "selection": 50224.0,
+                "verify": 19126480.0,
+                "vocab": 1502272.0
+              }
+            },
+            "5": {
+              "accepted": 20,
+              "blocks": 11,
+              "median_ns": {
+                "after_head": 3808,
+                "commit": 721056,
+                "decision": 7424,
+                "draft": 2981600,
+                "layers": 18768288,
+                "remember": 8000,
+                "selection": 59744,
+                "verify": 20208897,
+                "vocab": 1443840
+              }
+            },
+            "6": {
+              "accepted": 10,
+              "blocks": 6,
+              "median_ns": {
+                "after_head": 3680.0,
+                "commit": 706144.0,
+                "decision": 7824.0,
+                "draft": 3706864.0,
+                "layers": 19628400.0,
+                "remember": 7904.0,
+                "selection": 58528.0,
+                "verify": 21477007.5,
+                "vocab": 1849776.0
+              }
+            },
+            "7": {
+              "accepted": 1,
+              "blocks": 2,
+              "median_ns": {
+                "after_head": 3760.0,
+                "commit": 702896.0,
+                "decision": 7216.0,
+                "draft": 4798736.0,
+                "layers": 20872367.5,
+                "remember": 8032.0,
+                "selection": 67888.0,
+                "verify": 22414735.5,
+                "vocab": 1538608.0
+              }
+            },
+            "8": {
+              "accepted": 23,
+              "blocks": 5,
+              "median_ns": {
+                "after_head": 3840,
+                "commit": 709440,
+                "decision": 7776,
+                "draft": 5226464,
+                "layers": 23592768,
+                "remember": 8000,
+                "selection": 71456,
+                "verify": 25154207,
+                "vocab": 1540192
+              }
+            }
+          },
+          "schedule": {
+            "accepted": 131,
+            "blocks": 123,
+            "proposed": 284,
+            "tail": 1
+          },
+          "total_ns": {
+            "after_head": 473536,
+            "commit": 69862080,
+            "decision": 903776,
+            "draft": 239544896,
+            "layers": 2141335204,
+            "remember": 1363328,
+            "selection": 6221920,
+            "span": 2641265138,
+            "verify": 2323369138,
+            "vocab": 181560416
+          }
+        }
+      },
+      "C": {
+        "code": {
+          "by_width": {
+            "2": {
+              "accepted": 4,
+              "blocks": 21,
+              "median_ns": {
+                "after_head": 5824,
+                "commit": 666560,
+                "context": 2676608,
+                "decision": 18240,
+                "draft": 3130208,
+                "layers": 16888000,
+                "remember": 8256,
+                "selection": 45568,
+                "shortlist": 458624,
+                "verify": 18329632,
+                "vocab": 1409120
+              }
+            },
+            "3": {
+              "accepted": 22,
+              "blocks": 25,
+              "median_ns": {
+                "after_head": 5824,
+                "commit": 675264,
+                "context": 2662688,
+                "decision": 18368,
+                "draft": 3122016,
+                "layers": 17118752,
+                "remember": 8256,
+                "selection": 49984,
+                "shortlist": 458752,
+                "verify": 18571264,
+                "vocab": 1454176
+              }
+            },
+            "4": {
+              "accepted": 14,
+              "blocks": 10,
+              "median_ns": {
+                "after_head": 5792.0,
+                "commit": 679200.0,
+                "context": 2656800.0,
+                "decision": 18928.0,
+                "draft": 3112368.0,
+                "layers": 18542800.0,
+                "remember": 8160.0,
+                "selection": 57136.0,
+                "shortlist": 458736.0,
+                "verify": 20039168.0,
+                "vocab": 1492624.0
+              }
+            },
+            "6": {
+              "accepted": 75,
+              "blocks": 23,
+              "median_ns": {
+                "after_head": 5824,
+                "commit": 684960,
+                "context": 2670528,
+                "decision": 19456,
+                "draft": 3131328,
+                "layers": 21101408,
+                "remember": 8256,
+                "selection": 61696,
+                "shortlist": 460800,
+                "verify": 22948544,
+                "vocab": 1840032
+              }
+            },
+            "8": {
+              "accepted": 49,
+              "blocks": 12,
+              "median_ns": {
+                "after_head": 5856.0,
+                "commit": 753552.0,
+                "context": 2661456.0,
+                "decision": 18944.0,
+                "draft": 3123072.0,
+                "layers": 22862239.5,
+                "remember": 8256.0,
+                "selection": 70784.0,
+                "shortlist": 458256.0,
+                "verify": 24488703.5,
+                "vocab": 1537568.0
+              }
+            }
+          },
+          "schedule": {
+            "accepted": 164,
+            "blocks": 91,
+            "proposed": 300,
+            "tail": 0
+          },
+          "total_ns": {
+            "after_head": 529440,
+            "commit": 58830592,
+            "context": 246985280,
+            "decision": 1776736,
+            "draft": 289268352,
+            "layers": 1736043578,
+            "remember": 838400,
+            "selection": 5107776,
+            "shortlist": 42283072,
+            "span": 2236326442,
+            "verify": 1880504586,
+            "vocab": 143931552
+          }
+        },
+        "diary": {
+          "by_width": {
+            "2": {
+              "accepted": 11,
+              "blocks": 36,
+              "median_ns": {
+                "after_head": 5824.0,
+                "commit": 651040.0,
+                "context": 2650688.0,
+                "decision": 16624.0,
+                "draft": 3110832.0,
+                "layers": 16158559.5,
+                "remember": 8256.0,
+                "selection": 43056.0,
+                "shortlist": 457696.0,
+                "verify": 17582832.0,
+                "vocab": 1408624.0
+              }
+            },
+            "3": {
+              "accepted": 30,
+              "blocks": 38,
+              "median_ns": {
+                "after_head": 5824.0,
+                "commit": 663120.0,
+                "context": 2650224.0,
+                "decision": 16736.0,
+                "draft": 3108176.0,
+                "layers": 16960784.0,
+                "remember": 8256.0,
+                "selection": 46384.0,
+                "shortlist": 458256.0,
+                "verify": 18440592.0,
+                "vocab": 1456256.0
+              }
+            },
+            "4": {
+              "accepted": 52,
+              "blocks": 36,
+              "median_ns": {
+                "after_head": 5856.0,
+                "commit": 675552.0,
+                "context": 2654832.0,
+                "decision": 16464.0,
+                "draft": 3110816.0,
+                "layers": 18050671.5,
+                "remember": 8256.0,
+                "selection": 47872.0,
+                "shortlist": 457584.0,
+                "verify": 19586463.5,
+                "vocab": 1507616.0
+              }
+            },
+            "6": {
+              "accepted": 13,
+              "blocks": 4,
+              "median_ns": {
+                "after_head": 5952.0,
+                "commit": 722768.0,
+                "context": 2690320.0,
+                "decision": 17728.0,
+                "draft": 3155360.0,
+                "layers": 21348783.5,
+                "remember": 8224.0,
+                "selection": 63680.0,
+                "shortlist": 463344.0,
+                "verify": 23194336.0,
+                "vocab": 1840096.0
+              }
+            },
+            "8": {
+              "accepted": 29,
+              "blocks": 5,
+              "median_ns": {
+                "after_head": 5728,
+                "commit": 662464,
+                "context": 2711456,
+                "decision": 24608,
+                "draft": 3168128,
+                "layers": 23420544,
+                "remember": 8064,
+                "selection": 84224,
+                "shortlist": 468768,
+                "verify": 24969761,
+                "vocab": 1538560
+              }
+            }
+          },
+          "schedule": {
+            "accepted": 135,
+            "blocks": 119,
+            "proposed": 275,
+            "tail": 1
+          },
+          "total_ns": {
+            "after_head": 702816,
+            "commit": 71799872,
+            "context": 319010688,
+            "decision": 2143040,
+            "draft": 373923616,
+            "layers": 2085332120,
+            "remember": 1196928,
+            "selection": 5757472,
+            "shortlist": 54912928,
+            "span": 2717616001,
+            "verify": 2262795073,
+            "vocab": 176760128
+          }
+        }
+      }
+    },
+    "operators": {
+      "A": {
+        "calls": 54241,
+        "kernel_ns": 532215291,
+        "top": [
+          [
+            "p4_up",
+            667,
+            66738426
+          ],
+          [
+            "p4_down",
+            920,
+            46080959
+          ],
+          [
+            "_hcproj",
+            3726,
+            41872408
+          ],
+          [
+            "sq_2048_6",
+            300,
+            33746811
+          ],
+          [
+            "_front",
+            1226,
+            31548307
+          ],
+          [
+            "w3_up",
+            253,
+            28203311
+          ],
+          [
+            "other_at",
+            16176,
+            25018116
+          ],
+          [
+            "_project",
+            16,
+            23298382
+          ],
+          [
+            "sq_2048_4",
+            210,
+            22813215
+          ],
+          [
+            "_product",
+            360,
+            20268964
+          ],
+          [
+            "sq_4096_6",
+            400,
+            16270983
+          ],
+          [
+            "other_cutlass",
+            593,
+            14228172
+          ],
+          [
+            "sq_2048_2",
+            120,
+            12867988
+          ],
+          [
+            "_down",
+            996,
+            12072823
+          ],
+          [
+            "project4_k2048_d6",
+            6,
+            11146549
+          ]
+        ]
+      },
+      "C": {
+        "calls": 37001,
+        "kernel_ns": 406434627,
+        "top": [
+          [
+            "p4_up",
+            493,
+            50939157
+          ],
+          [
+            "p4_down",
+            680,
+            35281958
+          ],
+          [
+            "_hcproj",
+            2754,
+            31514936
+          ],
+          [
+            "sq_2048_4",
+            240,
+            27368451
+          ],
+          [
+            "_front",
+            850,
+            21964654
+          ],
+          [
+            "w3_up",
+            187,
+            21518375
+          ],
+          [
+            "other_at",
+            12073,
+            20367342
+          ],
+          [
+            "_project",
+            11,
+            16098254
+          ],
+          [
+            "sq_2048_8",
+            120,
+            14079489
+          ],
+          [
+            "_product",
+            230,
+            13059442
+          ],
+          [
+            "sq_4096_4",
+            320,
+            12798850
+          ],
+          [
+            "other_cutlass",
+            507,
+            12362521
+          ],
+          [
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80",
+            80,
+            11070450
+          ],
+          [
+            "_advance",
+            510,
+            8831235
+          ],
+          [
+            "_down",
+            680,
+            8494401
+          ]
+        ]
+      }
+    },
+    "per_block_ms": {
+      "A": {
+        "after_head": 0.003858788990825688,
+        "commit": 0.5878758165137614,
+        "decision": 0.007428256880733945,
+        "draft": 2.0703229357798163,
+        "layers": 17.79818746788991,
+        "remember": 0.010604770642201835,
+        "selection": 0.05022752293577982,
+        "span": 22.027570720183487,
+        "verify": 19.301111417431194,
+        "vocab": 1.4990652477064221
+      },
+      "C": {
+        "after_head": 0.0058678857142857145,
+        "commit": 0.6220498285714285,
+        "context": 2.6952188952380953,
+        "decision": 0.018665599999999997,
+        "draft": 3.1580569904761906,
+        "layers": 18.197027133333332,
+        "remember": 0.009692038095238095,
+        "selection": 0.05173927619047619,
+        "shortlist": 0.46283809523809527,
+        "span": 23.590202109523812,
+        "verify": 19.729998376190476,
+        "vocab": 1.527103238095238
+      }
+    },
+    "span_pct": {
+      "A": {
+        "after_head": 0.017517996150569367,
+        "commit": 2.668818200524949,
+        "decision": 0.03372254242238142,
+        "draft": 9.398780110976173,
+        "layers": 80.79959290100807,
+        "remember": 0.048143169198793516,
+        "selection": 0.22802116299532385,
+        "span": 100.0,
+        "verify": 87.62251481388238,
+        "vocab": 6.805404312391353
+      },
+      "C": {
+        "after_head": 0.024874249432211257,
+        "commit": 2.636899106177201,
+        "context": 11.425162373449885,
+        "decision": 0.07912437508309582,
+        "draft": 13.387155293600571,
+        "layers": 77.13807219136478,
+        "remember": 0.04108501508482302,
+        "selection": 0.2193252772920842,
+        "shortlist": 1.9619929201506874,
+        "span": 100.0,
+        "verify": 83.63641093276222,
+        "vocab": 6.473463987316657
+      }
+    },
+    "timed_ns": {
+      "A": [
+        4871507777,
+        5008877071
+      ],
+      "C": [
+        5154056039,
+        5165067033
+      ]
+    }
+  },
+  "lossless-plus": {
+    "by_case": {
+      "A": {
+        "code": {
+          "by_width": {
+            "2": {
+              "accepted": 27,
+              "blocks": 54,
+              "median_ns": {
+                "after_head": 3840.0,
+                "commit": 333248.0,
+                "decision": 5632.0,
+                "draft": 815808.0,
+                "layers": 27756912.5,
+                "remember": 14304.0,
+                "selection": 43680.0,
+                "verify": 31076975.5,
+                "vocab": 3299104.0
+              }
+            },
+            "3": {
+              "accepted": 18,
+              "blocks": 22,
+              "median_ns": {
+                "after_head": 4096.0,
+                "commit": 646864.0,
+                "decision": 5744.0,
+                "draft": 1552752.0,
+                "layers": 31079024.5,
+                "remember": 7904.0,
+                "selection": 46144.0,
+                "verify": 34438625.5,
+                "vocab": 3337216.0
+              }
+            },
+            "4": {
+              "accepted": 25,
+              "blocks": 15,
+              "median_ns": {
+                "after_head": 3840,
+                "commit": 657440,
+                "decision": 5568,
+                "draft": 2250688,
+                "layers": 34368191,
+                "remember": 7904,
+                "selection": 53088,
+                "verify": 37744064,
+                "vocab": 3370976
+              }
+            },
+            "5": {
+              "accepted": 21,
+              "blocks": 7,
+              "median_ns": {
+                "after_head": 6144,
+                "commit": 672768,
+                "decision": 5728,
+                "draft": 2961632,
+                "layers": 37762878,
+                "remember": 7968,
+                "selection": 58400,
+                "verify": 41173599,
+                "vocab": 3373184
+              }
+            },
+            "6": {
+              "accepted": 22,
+              "blocks": 9,
+              "median_ns": {
+                "after_head": 4064,
+                "commit": 680544,
+                "decision": 5600,
+                "draft": 3719072,
+                "layers": 40434719,
+                "remember": 7904,
+                "selection": 59392,
+                "verify": 43880482,
+                "vocab": 3431648
+              }
+            },
+            "7": {
+              "accepted": 4,
+              "blocks": 3,
+              "median_ns": {
+                "after_head": 3840,
+                "commit": 708640,
+                "decision": 6048,
+                "draft": 4402080,
+                "layers": 41378624,
+                "remember": 7904,
+                "selection": 65216,
+                "verify": 45041759,
+                "vocab": 3444704
+              }
+            },
+            "8": {
+              "accepted": 23,
+              "blocks": 5,
+              "median_ns": {
+                "after_head": 4000,
+                "commit": 724160,
+                "decision": 5664,
+                "draft": 5118464,
+                "layers": 47012543,
+                "remember": 7904,
+                "selection": 69728,
+                "verify": 50503326,
+                "vocab": 3449856
+              }
+            }
+          },
+          "schedule": {
+            "accepted": 140,
+            "blocks": 115,
+            "proposed": 269,
+            "tail": 0
+          },
+          "total_ns": {
+            "after_head": 466432,
+            "commit": 58377216,
+            "decision": 650144,
+            "draft": 222599136,
+            "layers": 3693911876,
+            "remember": 1264224,
+            "selection": 5737984,
+            "span": 4368716614,
+            "verify": 4080087910,
+            "vocab": 385709600
+          }
+        },
+        "diary": {
+          "by_width": {
+            "2": {
+              "accepted": 15,
+              "blocks": 50,
+              "median_ns": {
+                "after_head": 3840.0,
+                "commit": 665904.0,
+                "decision": 5680.0,
+                "draft": 823712.0,
+                "layers": 27240976.0,
+                "remember": 7872.0,
+                "selection": 42176.0,
+                "verify": 30538512.5,
+                "vocab": 3295600.0
+              }
+            },
+            "3": {
+              "accepted": 29,
+              "blocks": 30,
+              "median_ns": {
+                "after_head": 4096.0,
+                "commit": 651072.0,
+                "decision": 5760.0,
+                "draft": 1546704.0,
+                "layers": 30383760.5,
+                "remember": 7904.0,
+                "selection": 46400.0,
+                "verify": 33728656.5,
+                "vocab": 3332896.0
+              }
+            },
+            "4": {
+              "accepted": 27,
+              "blocks": 18,
+              "median_ns": {
+                "after_head": 3840.0,
+                "commit": 663856.0,
+                "decision": 5760.0,
+                "draft": 2246480.0,
+                "layers": 33659969.5,
+                "remember": 7904.0,
+                "selection": 53712.0,
+                "verify": 37034895.0,
+                "vocab": 3365872.0
+              }
+            },
+            "5": {
+              "accepted": 10,
+              "blocks": 6,
+              "median_ns": {
+                "after_head": 6144.0,
+                "commit": 670720.0,
+                "decision": 5680.0,
+                "draft": 2976432.0,
+                "layers": 35643200.0,
+                "remember": 7888.0,
+                "selection": 58384.0,
+                "verify": 39013711.5,
+                "vocab": 3370000.0
+              }
+            },
+            "6": {
+              "accepted": 27,
+              "blocks": 9,
+              "median_ns": {
+                "after_head": 4096,
+                "commit": 672512,
+                "decision": 5760,
+                "draft": 3676128,
+                "layers": 38530174,
+                "remember": 7904,
+                "selection": 59616,
+                "verify": 41970623,
+                "vocab": 3428352
+              }
+            },
+            "7": {
+              "accepted": 3,
+              "blocks": 4,
+              "median_ns": {
+                "after_head": 3856.0,
+                "commit": 675456.0,
+                "decision": 5536.0,
+                "draft": 4396192.0,
+                "layers": 38163776.5,
+                "remember": 7728.0,
+                "selection": 63520.0,
+                "verify": 41610847.0,
+                "vocab": 3439600.0
+              }
+            },
+            "8": {
+              "accepted": 22,
+              "blocks": 4,
+              "median_ns": {
+                "after_head": 4096.0,
+                "commit": 674928.0,
+                "decision": 5872.0,
+                "draft": 5107488.0,
+                "layers": 45526560.0,
+                "remember": 8880.0,
+                "selection": 69312.0,
+                "verify": 49000175.5,
+                "vocab": 3455520.0
+              }
+            }
+          },
+          "schedule": {
+            "accepted": 133,
+            "blocks": 121,
+            "proposed": 285,
+            "tail": 1
+          },
+          "total_ns": {
+            "after_head": 480864,
+            "commit": 69944000,
+            "decision": 691648,
+            "draft": 236937248,
+            "layers": 3764541641,
+            "remember": 1148736,
+            "selection": 5902272,
+            "span": 4484637961,
+            "verify": 4170014057,
+            "vocab": 404991584
+          }
+        }
+      },
+      "C": {
+        "code": {
+          "by_width": {
+            "2": {
+              "accepted": 13,
+              "blocks": 32,
+              "median_ns": {
+                "after_head": 6144.0,
+                "commit": 667824.0,
+                "context": 2763856.0,
+                "decision": 15968.0,
+                "draft": 3236576.0,
+                "layers": 27700271.5,
+                "remember": 8752.0,
+                "selection": 43200.0,
+                "shortlist": 470016.0,
+                "verify": 31056944.0,
+                "vocab": 3299344.0
+              }
+            },
+            "3": {
+              "accepted": 31,
+              "blocks": 31,
+              "median_ns": {
+                "after_head": 5920,
+                "commit": 671104,
+                "context": 2776128,
+                "decision": 16352,
+                "draft": 3251424,
+                "layers": 31594721,
+                "remember": 9952,
+                "selection": 50272,
+                "shortlist": 475136,
+                "verify": 34937855,
+                "vocab": 3338240
+              }
+            },
+            "4": {
+              "accepted": 29,
+              "blocks": 20,
+              "median_ns": {
+                "after_head": 6144.0,
+                "commit": 678736.0,
+                "context": 2775456.0,
+                "decision": 15456.0,
+                "draft": 3251648.0,
+                "layers": 34288769.0,
+                "remember": 9568.0,
+                "selection": 57136.0,
+                "shortlist": 473264.0,
+                "verify": 37698656.0,
+                "vocab": 3366448.0
+              }
+            },
+            "6": {
+              "accepted": 55,
+              "blocks": 22,
+              "median_ns": {
+                "after_head": 6144.0,
+                "commit": 689520.0,
+                "context": 2792096.0,
+                "decision": 16832.0,
+                "draft": 3267328.0,
+                "layers": 42517376.0,
+                "remember": 9952.0,
+                "selection": 64960.0,
+                "shortlist": 476688.0,
+                "verify": 45969169.5,
+                "vocab": 3434288.0
+              }
+            },
+            "8": {
+              "accepted": 17,
+              "blocks": 5,
+              "median_ns": {
+                "after_head": 6144,
+                "commit": 728896,
+                "context": 2776320,
+                "decision": 17184,
+                "draft": 3261696,
+                "layers": 45766880,
+                "remember": 9952,
+                "selection": 76160,
+                "shortlist": 479232,
+                "verify": 49235168,
+                "vocab": 3462144
+              }
+            }
+          },
+          "schedule": {
+            "accepted": 145,
+            "blocks": 110,
+            "proposed": 299,
+            "tail": 0
+          },
+          "total_ns": {
+            "after_head": 670400,
+            "commit": 64680032,
+            "context": 304826720,
+            "decision": 1874304,
+            "draft": 356967168,
+            "layers": 3717585242,
+            "remember": 1168224,
+            "selection": 5904480,
+            "shortlist": 52140448,
+            "span": 4519187015,
+            "verify": 4088592807,
+            "vocab": 370337152
+          }
+        },
+        "diary": {
+          "by_width": {
+            "2": {
+              "accepted": 7,
+              "blocks": 29,
+              "median_ns": {
+                "after_head": 6144,
+                "commit": 671232,
+                "context": 2775648,
+                "decision": 17152,
+                "draft": 3245184,
+                "layers": 27138241,
+                "remember": 7904,
+                "selection": 44992,
+                "shortlist": 472640,
+                "verify": 30458944,
+                "vocab": 3297056
+              }
+            },
+            "3": {
+              "accepted": 45,
+              "blocks": 44,
+              "median_ns": {
+                "after_head": 5888.0,
+                "commit": 666928.0,
+                "context": 2768000.0,
+                "decision": 15760.0,
+                "draft": 3243184.0,
+                "layers": 30394319.5,
+                "remember": 8032.0,
+                "selection": 52832.0,
+                "shortlist": 472256.0,
+                "verify": 33779745.5,
+                "vocab": 3337248.0
+              }
+            },
+            "4": {
+              "accepted": 41,
+              "blocks": 32,
+              "median_ns": {
+                "after_head": 6144.0,
+                "commit": 678880.0,
+                "context": 2768320.0,
+                "decision": 16592.0,
+                "draft": 3244256.0,
+                "layers": 33070415.5,
+                "remember": 8032.0,
+                "selection": 57888.0,
+                "shortlist": 472160.0,
+                "verify": 36433521.5,
+                "vocab": 3363968.0
+              }
+            },
+            "6": {
+              "accepted": 18,
+              "blocks": 4,
+              "median_ns": {
+                "after_head": 6144.0,
+                "commit": 689360.0,
+                "context": 2789312.0,
+                "decision": 15440.0,
+                "draft": 3259120.0,
+                "layers": 39613359.5,
+                "remember": 11088.0,
+                "selection": 64432.0,
+                "shortlist": 474720.0,
+                "verify": 43040176.5,
+                "vocab": 3426192.0
+              }
+            },
+            "8": {
+              "accepted": 29,
+              "blocks": 5,
+              "median_ns": {
+                "after_head": 6144,
+                "commit": 661408,
+                "context": 2803968,
+                "decision": 20928,
+                "draft": 3283200,
+                "layers": 45144863,
+                "remember": 10048,
+                "selection": 75680,
+                "shortlist": 483328,
+                "verify": 48595745,
+                "vocab": 3444736
+              }
+            }
+          },
+          "schedule": {
+            "accepted": 140,
+            "blocks": 114,
+            "proposed": 268,
+            "tail": 1
+          },
+          "total_ns": {
+            "after_head": 680096,
+            "commit": 70709984,
+            "context": 316442176,
+            "decision": 1905600,
+            "draft": 370400672,
+            "layers": 3584378049,
+            "remember": 1083872,
+            "selection": 6129728,
+            "shortlist": 53958496,
+            "span": 4417545045,
+            "verify": 3967315189,
+            "vocab": 382257024
+          }
+        }
+      }
+    },
+    "operators": {},
+    "per_block_ms": {
+      "A": {
+        "after_head": 0.004013966101694915,
+        "commit": 0.543733966101695,
+        "decision": 0.005685559322033898,
+        "draft": 1.94718806779661,
+        "layers": 31.603616597457627,
+        "remember": 0.010224406779661016,
+        "selection": 0.0493231186440678,
+        "span": 37.514214300847456,
+        "verify": 34.95805918220339,
+        "vocab": 3.350428745762712
+      },
+      "C": {
+        "after_head": 0.006029,
+        "commit": 0.6044197142857143,
+        "context": 2.7735218571428573,
+        "decision": 0.016874571428571426,
+        "draft": 3.2471778571428573,
+        "layers": 32.59805040625,
+        "remember": 0.010054,
+        "selection": 0.05372414285714285,
+        "shortlist": 0.473656,
+        "span": 39.896125267857144,
+        "verify": 35.963874982142855,
+        "vocab": 3.3597954285714287
+      }
+    },
+    "span_pct": {
+      "A": {
+        "after_head": 0.010699853846077322,
+        "commit": 1.4494078477592207,
+        "decision": 0.01515574676957971,
+        "draft": 5.190534052455479,
+        "layers": 84.24437826155855,
+        "remember": 0.02725475388519611,
+        "selection": 0.13147847972642618,
+        "span": 100.0,
+        "verify": 93.1861691194041,
+        "vocab": 8.931091342854073
+      },
+      "C": {
+        "after_head": 0.015111743206945829,
+        "commit": 1.5149834983415627,
+        "context": 6.951857701773818,
+        "decision": 0.042296266405015166,
+        "draft": 8.139080763712636,
+        "layers": 81.7073091368927,
+        "remember": 0.025200442229662192,
+        "selection": 0.13466005156251715,
+        "shortlist": 1.187223061938818,
+        "span": 100.0,
+        "verify": 90.14377897774861,
+        "vocab": 8.421357728386454
+      }
+    },
+    "timed_ns": {
+      "A": [
+        9254729822,
+        9229990156
+      ],
+      "C": [
+        9311712791,
+        9322580319
+      ]
+    }
+  }
+}

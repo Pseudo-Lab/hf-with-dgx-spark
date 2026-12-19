@@ -1,0 +1,67 @@
+diff --git a/docs/source/cli-benchmark.md b/docs/source/cli-benchmark.md
+index b26808d..dcb6e87 100644
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -329,6 +329,6 @@ The runner will:
+ - Time `benchmark_<workload>()` for `--iterations`
+-- If `verify_<workload>()` exists, check that outputs match
+-  (`torch.allclose(..., atol=1e-2)`) and show a speedup vs the reference
+-  computation (reference median / kernel median), timed with the same loop as
+-  the kernel
++- If `verify_<workload>()` exists, require the same dtype, shape, and values
++  for integer and Boolean outputs. Floating-point and complex outputs use
++  `torch.allclose(..., atol=1e-2)`. Time the reference with the same loop as the
++  kernel and show the speedup (reference median / kernel median)
+ - Store `self.params`, if set, as the workload's `params`
+diff --git a/kernels/src/kernels/_internals/cli/benchmark.py b/kernels/src/kernels/_internals/cli/benchmark.py
+index 599ad6f..73582ef 100644
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -517,3 +517,7 @@ def run_benchmark_class(
+
+-            verified = torch.allclose(instance.out, verify_result, atol=1e-2)
++            if instance.out.is_floating_point() or instance.out.is_complex():
++                verified = torch.allclose(instance.out, verify_result, atol=1e-2)
++            else:
++                # Relative tolerance can hide off-by-one errors in large token IDs.
++                verified = instance.out.dtype == verify_result.dtype and torch.equal(instance.out, verify_result)
+             if not verified:
+diff --git a/kernels/tests/test_cli_benchmark.py b/kernels/tests/test_cli_benchmark.py
+index 622a279..29e77f0 100644
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -214,2 +214,34 @@ def fake_kernel_repo(tmp_path, monkeypatch):
+
++@pytest.mark.parametrize("dtype", [torch.int32, torch.int64])
++def test_run_benchmark_rejects_swapped_indices(fake_kernel_repo, dtype):
++    from kernels.benchmark import Benchmark
++
++    class Indices(Benchmark):
++        def benchmark_ids(self):
++            self.out = torch.tensor([200001, 200000], dtype=dtype, device=self.device)
++
++        def verify_ids(self):
++            return torch.tensor([200000, 200001], dtype=dtype, device=self.device)
++
++    with pytest.raises(RuntimeError, match="Verification failed for ids"):
++        benchmark.run_benchmark_class(Indices, 2, 1, str(fake_kernel_repo), True, "local")
++
++
++@pytest.mark.parametrize("dtype", [torch.int64, torch.bool, torch.float32, torch.complex64])
++def test_run_benchmark_accepts_matching_outputs(fake_kernel_repo, dtype):
++    from kernels.benchmark import Benchmark
++
++    class Match(Benchmark):
++        def benchmark_values(self):
++            self.out = torch.ones(2, dtype=dtype, device=self.device)
++
++        def verify_values(self):
++            if dtype.is_floating_point or dtype.is_complex:
++                return self.out + 0.005
++            return self.out.clone()
++
++    results, _ = benchmark.run_benchmark_class(Match, 2, 1, str(fake_kernel_repo), True, "local")
++    assert results["values"].verified is True
++
++
+ def test_run_benchmark_local(fake_kernel_repo):

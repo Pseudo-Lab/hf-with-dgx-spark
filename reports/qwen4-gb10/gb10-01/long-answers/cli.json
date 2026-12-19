@@ -1,0 +1,95 @@
+{
+  "model": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "options": [
+    "--rust-32k",
+    "--max-new-tokens",
+    "512",
+    "--jsonl"
+  ],
+  "revision": "6b671cdd618f14cbcfcd1a679e184c98f87458a4",
+  "sources": {
+    "generate.py": "6b54fb793444ea683f0379722f74d48d200a03efdf844a077ee0c31bb501a383",
+    "long_answers_check.py": "45143592de8e3bd22cfc7fdf9e71799d1563d27b28e6704f777abe3eb6c8066c",
+    "long_answers_cli.py": "e2db0b705e493073658428f26a325c0ee26c222907145f22f76024424d5797cd"
+  },
+  "tables": [
+    {
+      "calls": {
+        "fusion": {
+          "fused_delta_prepare": 30
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {},
+        "scan": {
+          "delta_scan": 30
+        }
+      },
+      "ids": 512,
+      "positions": 2045,
+      "sha256": "fd90a069403dd6680337fc397717537e7770fafee0e5b21289f5db83ef03bc53"
+    },
+    {
+      "calls": {
+        "fusion": {
+          "fused_delta_prepare": 30
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {
+          "attend_sparse": 10
+        },
+        "scan": {
+          "delta_scan": 30
+        }
+      },
+      "ids": 512,
+      "positions": 4093,
+      "sha256": "fd90a069403dd6680337fc397717537e7770fafee0e5b21289f5db83ef03bc53"
+    },
+    {
+      "calls": {
+        "fusion": {
+          "fused_delta_prepare": 30
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {
+          "attend_sparse": 10
+        },
+        "scan": {
+          "delta_scan": 30
+        }
+      },
+      "ids": 512,
+      "positions": 8195,
+      "sha256": "fd90a069403dd6680337fc397717537e7770fafee0e5b21289f5db83ef03bc53"
+    },
+    {
+      "calls": {
+        "fusion": {
+          "fused_delta_prepare": 30
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {
+          "attend_sparse": 10
+        },
+        "scan": {
+          "delta_scan": 30
+        }
+      },
+      "ids": 512,
+      "positions": 32257,
+      "sha256": "fd90a069403dd6680337fc397717537e7770fafee0e5b21289f5db83ef03bc53"
+    }
+  ]
+}

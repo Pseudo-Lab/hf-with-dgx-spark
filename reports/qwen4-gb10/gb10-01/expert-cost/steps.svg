@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="619" viewBox="0 0 1024 619" role="img" aria-labelledby="t d">
+<title id="t">GB10에서 확인한 Qwen 4 검증 비용</title>
+<desc id="d">49토큰과 847토큰 입력에서 각각 첫 토큰 뒤에 127개를 생성했다. 검증당 CUDA 커널 시간은 22~23밀리초이고 두 요청의 검증 횟수는 89, 94, 106회로 갈린다.</desc>
+<rect width="1024" height="619" fill="#fcfdfd"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif" fill="#122c37">
+<text x="32.00" y="46" font-size="27" font-weight="700" text-anchor="start" fill="#142f3c">GB10에서 확인한 Qwen 4 검증 비용</text>
+<text x="990.00" y="45" font-size="15" font-weight="600" text-anchor="end" fill="#28626c">CUDA Rust  /  MTP7  /  배치 1</text>
+<text x="32.00" y="80" font-size="16" font-weight="500" text-anchor="start" fill="#142f3c">두 입력에서 각각 127개를 더 생성할 때의 커널 시간 합계다. 첫 토큰과 복사 및 대기 시간은 제외했다.</text>
+<rect x="36.000" y="106" width="16.000" height="16" fill="#1c4971"/>
+<text x="60.00" y="120" font-size="15" font-weight="500" text-anchor="start" fill="#142f3c">전문가 투영</text>
+<rect x="218.000" y="106" width="16.000" height="16" fill="#227771"/>
+<text x="242.00" y="120" font-size="15" font-weight="500" text-anchor="start" fill="#142f3c">어텐션 입출력 투영</text>
+<rect x="439.000" y="106" width="16.000" height="16" fill="#e8ad41"/>
+<text x="463.00" y="120" font-size="15" font-weight="500" text-anchor="start" fill="#142f3c">잔차 투영과 출력층</text>
+<rect x="676.000" y="106" width="16.000" height="16" fill="#ccdce1"/>
+<text x="700.00" y="120" font-size="15" font-weight="500" text-anchor="start" fill="#142f3c">나머지 커널</text>
+<text x="32.00" y="171" font-size="21" font-weight="700" text-anchor="start" fill="#142f3c">검증 한 번당 평균</text>
+<text x="990.00" y="171" font-size="15" font-weight="400" text-anchor="end" fill="#44606a">전문가와 어텐션 입출력이 전체의 약 절반</text>
+<text x="32.00" y="218" font-size="17" font-weight="600" text-anchor="start" fill="#142f3c">Channel4</text>
+<text x="185.00" y="218" font-size="14" font-weight="500" text-anchor="end" fill="#47626c">89회</text>
+<rect x="207.000" y="193" width="164.651" height="39" fill="#1c4971"/>
+<text x="289.33" y="218" font-size="15" font-weight="600" text-anchor="middle" fill="white">5.49</text>
+<rect x="371.651" y="193" width="166.654" height="39" fill="#227771"/>
+<text x="454.98" y="218" font-size="15" font-weight="600" text-anchor="middle" fill="white">5.56</text>
+<rect x="538.305" y="193" width="98.412" height="39" fill="#e8ad41"/>
+<text x="587.51" y="218" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">3.28</text>
+<rect x="636.716" y="193" width="240.695" height="39" fill="#ccdce1"/>
+<text x="757.06" y="218" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">8.02</text>
+<text x="990.00" y="218" font-size="17" font-weight="700" text-anchor="end" fill="#142f3c">22.35 ms</text>
+<text x="32.00" y="272" font-size="17" font-weight="600" text-anchor="start" fill="#142f3c">expert4</text>
+<text x="185.00" y="272" font-size="14" font-weight="500" text-anchor="end" fill="#47626c">94회</text>
+<rect x="207.000" y="247" width="186.662" height="39" fill="#1c4971"/>
+<text x="300.33" y="272" font-size="15" font-weight="600" text-anchor="middle" fill="white">6.22</text>
+<rect x="393.662" y="247" width="170.789" height="39" fill="#227771"/>
+<text x="479.06" y="272" font-size="15" font-weight="600" text-anchor="middle" fill="white">5.69</text>
+<rect x="564.451" y="247" width="98.254" height="39" fill="#e8ad41"/>
+<text x="613.58" y="272" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">3.28</text>
+<rect x="662.705" y="247" width="236.026" height="39" fill="#ccdce1"/>
+<text x="780.72" y="272" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">7.87</text>
+<text x="990.00" y="272" font-size="17" font-weight="700" text-anchor="end" fill="#142f3c">23.06 ms</text>
+<text x="32.00" y="326" font-size="17" font-weight="600" text-anchor="start" fill="#142f3c">expert35</text>
+<text x="185.00" y="326" font-size="14" font-weight="500" text-anchor="end" fill="#47626c">106회</text>
+<rect x="207.000" y="301" width="179.091" height="39" fill="#1c4971"/>
+<text x="296.55" y="326" font-size="15" font-weight="600" text-anchor="middle" fill="white">5.97</text>
+<rect x="386.091" y="301" width="165.523" height="39" fill="#227771"/>
+<text x="468.85" y="326" font-size="15" font-weight="600" text-anchor="middle" fill="white">5.52</text>
+<rect x="551.615" y="301" width="97.363" height="39" fill="#e8ad41"/>
+<text x="600.30" y="326" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">3.25</text>
+<rect x="648.977" y="301" width="227.048" height="39" fill="#ccdce1"/>
+<text x="762.50" y="326" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">7.57</text>
+<text x="990.00" y="326" font-size="17" font-weight="700" text-anchor="end" fill="#142f3c">22.30 ms</text>
+<rect x="32.000" y="365" width="958.000" height="1" fill="#ccdade"/>
+<text x="32.00" y="394" font-size="21" font-weight="700" text-anchor="start" fill="#142f3c">두 요청의 합계</text>
+<text x="990.00" y="394" font-size="15" font-weight="400" text-anchor="end" fill="#44606a">검증 횟수는 두 입력 길이의 순서대로 표기</text>
+<text x="32.00" y="441" font-size="17" font-weight="600" text-anchor="start" fill="#142f3c">Channel4</text>
+<text x="185.00" y="441" font-size="14" font-weight="500" text-anchor="end" fill="#47626c">46+43회</text>
+<rect x="207.000" y="416" width="141.655" height="39" fill="#1c4971"/>
+<text x="277.83" y="441" font-size="15" font-weight="600" text-anchor="middle" fill="white">0.49</text>
+<rect x="348.655" y="416" width="143.378" height="39" fill="#227771"/>
+<text x="420.34" y="441" font-size="15" font-weight="600" text-anchor="middle" fill="white">0.49</text>
+<rect x="492.032" y="416" width="84.667" height="39" fill="#e8ad41"/>
+<text x="534.37" y="441" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">0.29</text>
+<rect x="576.699" y="416" width="207.078" height="39" fill="#ccdce1"/>
+<text x="680.24" y="441" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">0.71</text>
+<text x="990.00" y="441" font-size="17" font-weight="700" text-anchor="end" fill="#142f3c">1.99 초</text>
+<text x="32.00" y="495" font-size="17" font-weight="600" text-anchor="start" fill="#142f3c">expert4</text>
+<text x="185.00" y="495" font-size="14" font-weight="500" text-anchor="end" fill="#47626c">43+51회</text>
+<rect x="207.000" y="470" width="169.614" height="39" fill="#1c4971"/>
+<text x="291.81" y="495" font-size="15" font-weight="600" text-anchor="middle" fill="white">0.58</text>
+<rect x="376.614" y="470" width="155.190" height="39" fill="#227771"/>
+<text x="454.21" y="495" font-size="15" font-weight="600" text-anchor="middle" fill="white">0.54</text>
+<rect x="531.804" y="470" width="89.280" height="39" fill="#e8ad41"/>
+<text x="576.44" y="495" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">0.31</text>
+<rect x="621.084" y="470" width="214.469" height="39" fill="#ccdce1"/>
+<text x="728.32" y="495" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">0.74</text>
+<text x="990.00" y="495" font-size="17" font-weight="700" text-anchor="end" fill="#142f3c">2.17 초</text>
+<text x="32.00" y="549" font-size="17" font-weight="600" text-anchor="start" fill="#142f3c">expert35</text>
+<text x="185.00" y="549" font-size="14" font-weight="500" text-anchor="end" fill="#47626c">49+57회</text>
+<rect x="207.000" y="524" width="183.509" height="39" fill="#1c4971"/>
+<text x="298.75" y="549" font-size="15" font-weight="600" text-anchor="middle" fill="white">0.63</text>
+<rect x="390.509" y="524" width="169.606" height="39" fill="#227771"/>
+<text x="475.31" y="549" font-size="15" font-weight="600" text-anchor="middle" fill="white">0.58</text>
+<rect x="560.115" y="524" width="99.764" height="39" fill="#e8ad41"/>
+<text x="610.00" y="549" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">0.34</text>
+<rect x="659.879" y="524" width="232.648" height="39" fill="#ccdce1"/>
+<text x="776.20" y="549" font-size="15" font-weight="600" text-anchor="middle" fill="#122c37">0.80</text>
+<text x="990.00" y="549" font-size="17" font-weight="700" text-anchor="end" fill="#142f3c">2.36 초</text>
+<text x="32.00" y="598" font-size="14" font-weight="400" text-anchor="start" fill="#45636e">입력 49토큰과 847토큰  ·  같은 양자화 형식에서만 로짓과 캐시를 대조했다. 반올림으로 합계가 다를 수 있다.</text>
+</g></svg>

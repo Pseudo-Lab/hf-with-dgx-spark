@@ -1,0 +1,52 @@
+{
+  "template": "code:4k",
+  "limit": 1024,
+  "version": "85dcc5a8670583b4e03d831deba66f7184b13335",
+  "dataset": "b74c0d0bf70d2c0bc459be537895cca163007f1a",
+  "file": "data/v0.1.4-00000-of-00001.parquet",
+  "sha": "d9a4965821c9507ebdfb551c288656b2d5fe553234f5183044333ca8a4018267",
+  "checkpoint": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "thinking": false,
+  "rows": [
+    {
+      "lane": 0,
+      "task": "BigCodeBench/1139",
+      "history": 13,
+      "length": 3804,
+      "sized": 3953,
+      "next": 4170,
+      "prefix": "3ef9e1e6157b8cec68ae58f4e24fed3d3ac3be9f82b22077b7db3d61b5c781bf",
+      "input": "e248abd727812f17e7533e1350f9f92380fab821bd5f13d17b8fb3e21ddd0840"
+    },
+    {
+      "lane": 1,
+      "task": "BigCodeBench/1138",
+      "history": 13,
+      "length": 3811,
+      "sized": 3867,
+      "next": 4253,
+      "prefix": "396747723e0ca9b2c3dda72d425dd8a11a03c9a1207e619f04f80cda3098de93",
+      "input": "e15f33a0fde40e12e85776de26250fcc9ce43022a6673fe54e3049ca9b8247a7"
+    },
+    {
+      "lane": 2,
+      "task": "BigCodeBench/1137",
+      "history": 13,
+      "length": 3845,
+      "sized": 4059,
+      "next": 4390,
+      "prefix": "dba3099aecbe446e813f81cf6458f4578011e4736d9c3dcc1d549d96f33fa28d",
+      "input": "bd165d6e7a497737fa74807147b0a4473e2c2f5b6eb13019dea41dd925f3dc10"
+    },
+    {
+      "lane": 3,
+      "task": "BigCodeBench/1136",
+      "history": 13,
+      "length": 3893,
+      "sized": 4078,
+      "next": 4322,
+      "prefix": "3b80e61241e1846fa3c117c65743e0eb5ec97cfb50120f8e17f01f5645940a00",
+      "input": "ce259128667676400ef24a61a3c74603e5f7c8d015146450b60b70aae3fb0f93"
+    }
+  ]
+}

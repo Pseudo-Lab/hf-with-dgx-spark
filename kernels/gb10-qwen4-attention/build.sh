@@ -1,0 +1,1 @@
+../gb10-rmsnorm-gated/build.sh

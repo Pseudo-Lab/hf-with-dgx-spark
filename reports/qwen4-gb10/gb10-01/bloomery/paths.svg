@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 964" role="img" aria-labelledby="title desc">
+<title id="title">GB10 한 대에서 Qwen 4 모델 18개 실행 조건 비교</title>
+<desc id="desc">오답과 첫 토큰 대기까지 포함한 분당 정답 수 순서다. 같은 입력에 대해 정답 수와 BF16 기준의 전체 생성 ID 일치 수를 함께 표시한다.</desc>
+<rect width="1140" height="964" fill="#f6fafb"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif">
+<text x="30" y="45" font-size="26" font-weight="700" fill="#142c3f" text-anchor="start">Qwen 4   /   GB10 한 대에서 한 번에 한 요청씩 처리한 결과</text>
+<text x="30" y="82" font-size="17" font-weight="400" fill="#425968" text-anchor="start">한국어 객관식 250회와 한국어·영어 수학 각 100회   ·   첫 토큰 대기와 오답 시간 포함</text>
+<text x="30" y="133" font-size="16" font-weight="700" fill="#142c3f" text-anchor="start">실행 조건</text>
+<text x="724" y="133" font-size="16" font-weight="700" fill="#142c3f" text-anchor="end">분당 정답</text>
+<text x="843" y="133" font-size="16" font-weight="700" fill="#142c3f" text-anchor="end">정답 / 450</text>
+<text x="959" y="133" font-size="16" font-weight="700" fill="#142c3f" text-anchor="end">총시간(초)</text>
+<text x="1106" y="133" font-size="16" font-weight="700" fill="#142c3f" text-anchor="end">BF16과 같은 ID</text>
+<text x="254.00" y="132" font-size="14" font-weight="400" fill="#4c6473" text-anchor="middle">0</text>
+<text x="346.27" y="132" font-size="14" font-weight="400" fill="#4c6473" text-anchor="middle">25</text>
+<text x="438.55" y="132" font-size="14" font-weight="400" fill="#4c6473" text-anchor="middle">50</text>
+<text x="530.82" y="132" font-size="14" font-weight="400" fill="#4c6473" text-anchor="middle">75</text>
+<text x="623.09" y="132" font-size="14" font-weight="400" fill="#4c6473" text-anchor="middle">100</text>
+<rect x="18" y="146" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="174" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">Hibana fast W3</text>
+<rect x="254" y="156" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="156" width="373.67" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="174" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">101.24</text>
+<text x="843" y="174" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">299</text>
+<text x="959" y="174" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">177.2</text>
+<text x="1106" y="174" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">120</text>
+<text x="30" y="214" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">Sparkles DFlash2</text>
+<rect x="254" y="196" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="196" width="328.34" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="214" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">88.96</text>
+<text x="843" y="214" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">317</text>
+<text x="959" y="214" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">213.8</text>
+<text x="1106" y="214" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">158</text>
+<rect x="18" y="226" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="254" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">qwengine DFlash2</text>
+<rect x="254" y="236" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="236" width="308.42" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="254" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">83.56</text>
+<text x="843" y="254" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">315</text>
+<text x="959" y="254" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">226.2</text>
+<text x="1106" y="254" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">162</text>
+<text x="30" y="294" font-size="17" font-weight="700" fill="#214e88" text-anchor="start">KREW W3</text>
+<rect x="254" y="276" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="276" width="259.94" height="16" rx="3" fill="#214e88"/>
+<text x="724" y="294" font-size="17" font-weight="700" fill="#214e88" text-anchor="end">70.43</text>
+<text x="843" y="294" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">310</text>
+<text x="959" y="294" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">264.1</text>
+<text x="1106" y="294" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">144</text>
+<rect x="18" y="306" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="334" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">qwengine MTP</text>
+<rect x="254" y="316" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="316" width="250.63" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="334" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">67.90</text>
+<text x="843" y="334" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">316</text>
+<text x="959" y="334" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">279.2</text>
+<text x="1106" y="334" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">162</text>
+<text x="30" y="374" font-size="17" font-weight="700" fill="#214e88" text-anchor="start">KREW P4</text>
+<rect x="254" y="356" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="356" width="244.23" height="16" rx="3" fill="#214e88"/>
+<text x="724" y="374" font-size="17" font-weight="700" fill="#214e88" text-anchor="end">66.17</text>
+<text x="843" y="374" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">301</text>
+<text x="959" y="374" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">272.9</text>
+<text x="1106" y="374" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">147</text>
+<rect x="18" y="386" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="414" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">Sparkles MTP</text>
+<rect x="254" y="396" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="396" width="225.94" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="414" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">61.22</text>
+<text x="843" y="414" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">318</text>
+<text x="959" y="414" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">311.7</text>
+<text x="1106" y="414" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">157</text>
+<text x="30" y="454" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">Hibana NVFP4</text>
+<rect x="254" y="436" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="436" width="206.72" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="454" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">56.01</text>
+<text x="843" y="454" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">310</text>
+<text x="959" y="454" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">332.1</text>
+<text x="1106" y="454" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">140</text>
+<rect x="18" y="466" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="494" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">llama.cpp Q4 + MTP</text>
+<rect x="254" y="476" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="476" width="201.47" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="494" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">54.58</text>
+<text x="843" y="494" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">323</text>
+<text x="959" y="494" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">355.0</text>
+<text x="1106" y="494" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">156</text>
+<text x="30" y="534" font-size="17" font-weight="700" fill="#214e88" text-anchor="start">KREW W3 H16</text>
+<rect x="254" y="516" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="516" width="199.91" height="16" rx="3" fill="#214e88"/>
+<text x="724" y="534" font-size="17" font-weight="700" fill="#214e88" text-anchor="end">54.16</text>
+<text x="843" y="534" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">304</text>
+<text x="959" y="534" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">336.8</text>
+<text x="1106" y="534" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">168</text>
+<rect x="18" y="546" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="574" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">vLLM NVFP4</text>
+<rect x="254" y="556" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="556" width="196.64" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="574" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">53.28</text>
+<text x="843" y="574" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">310</text>
+<text x="959" y="574" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">349.1</text>
+<text x="1106" y="574" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">164</text>
+<text x="30" y="614" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">Sparkles 기본</text>
+<rect x="254" y="596" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="596" width="175.48" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="614" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">47.54</text>
+<text x="843" y="614" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">317</text>
+<text x="959" y="614" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">400.1</text>
+<text x="1106" y="614" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">159</text>
+<rect x="18" y="626" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="654" font-size="17" font-weight="700" fill="#214e88" text-anchor="start">KREW 무손실</text>
+<rect x="254" y="636" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="636" width="169.27" height="16" rx="3" fill="#214e88"/>
+<text x="724" y="654" font-size="17" font-weight="700" fill="#214e88" text-anchor="end">45.86</text>
+<text x="843" y="654" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">306</text>
+<text x="959" y="654" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">400.3</text>
+<text x="1106" y="654" font-size="17" font-weight="700" fill="#142c3f" text-anchor="end">450</text>
+<rect x="18" y="666" width="1104.00" height="38" rx="4" fill="#e2f3ee"/>
+<text x="30" y="694" font-size="17" font-weight="700" fill="#006652" text-anchor="start">Bloomery DFlash2</text>
+<rect x="254" y="676" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="676" width="162.29" height="16" rx="3" fill="#006652"/>
+<text x="724" y="694" font-size="17" font-weight="700" fill="#006652" text-anchor="end">43.97</text>
+<text x="843" y="694" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">310</text>
+<text x="959" y="694" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">423.0</text>
+<text x="1106" y="694" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">160</text>
+<rect x="18" y="706" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="734" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">qwengine 기본</text>
+<rect x="254" y="716" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="716" width="148.31" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="734" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">40.18</text>
+<text x="843" y="734" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">315</text>
+<text x="959" y="734" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">470.4</text>
+<text x="1106" y="734" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">162</text>
+<rect x="18" y="746" width="1104.00" height="38" rx="4" fill="#e2f3ee"/>
+<text x="30" y="774" font-size="17" font-weight="700" fill="#006652" text-anchor="start">Bloomery 기본</text>
+<rect x="254" y="756" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="756" width="125.82" height="16" rx="3" fill="#006652"/>
+<text x="724" y="774" font-size="17" font-weight="700" fill="#006652" text-anchor="end">34.09</text>
+<text x="843" y="774" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">318</text>
+<text x="959" y="774" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">559.7</text>
+<text x="1106" y="774" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">155</text>
+<rect x="18" y="786" width="1104.00" height="38" rx="4" fill="#ffffff"/>
+<text x="30" y="814" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">llama.cpp Q4</text>
+<rect x="254" y="796" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="796" width="118.99" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="814" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">32.24</text>
+<text x="843" y="814" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">321</text>
+<text x="959" y="814" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">597.4</text>
+<text x="1106" y="814" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">154</text>
+<text x="30" y="854" font-size="17" font-weight="700" fill="#546d7c" text-anchor="start">Transformers BF16</text>
+<rect x="254" y="836" width="406.00" height="16" rx="3" fill="#e1e9ec"/>
+<rect x="254" y="836" width="29.52" height="16" rx="3" fill="#546d7c"/>
+<text x="724" y="854" font-size="17" font-weight="700" fill="#546d7c" text-anchor="end">8.00</text>
+<text x="843" y="854" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">306</text>
+<text x="959" y="854" font-size="17" font-weight="400" fill="#142c3f" text-anchor="end">2,295.3</text>
+<text x="1106" y="854" font-size="17" font-weight="700" fill="#142c3f" text-anchor="end">450</text>
+<rect x="20" y="881" width="1100.00" height="1" rx="0" fill="#b9cbd4"/>
+<text x="30" y="913" font-size="16" font-weight="400" fill="#142c3f" text-anchor="start">ID 일치는 전체 토큰열이 BF16과 같은 응답 수다. 로짓 또는 캐시 비트까지 확인한 응답 수와 구분한다.</text>
+<text x="30" y="942" font-size="15" font-weight="400" fill="#425968" text-anchor="start">모델과 구현에 따라 생성 길이가 다르다. Bloomery와 llama.cpp는 로컬 HTTP 시간을 포함한다.</text>
+</g></svg>

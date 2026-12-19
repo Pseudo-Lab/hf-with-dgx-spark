@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="904" viewBox="0 0 1200 904" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4 prompt lookup, standard and wide proposals</title>
+<desc id="desc">Median single-request decode rate in tokens per second for an answer-only control, a six-token prompt match and a four-token match. The right column shows how many prompt proposals the target accepted in wide mode.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172942" style="font-variant-numeric:tabular-nums">
+<text x="30" y="43" font-size="27" fill="#172942" font-weight="700" text-anchor="start">How far should Qwen4 copy from the prompt?</text>
+<text x="1170" y="42" font-size="16" fill="#485d72" font-weight="400" text-anchor="end">GB10   /   Qwen4-35B-A3B</text>
+<text x="30" y="77" font-size="17" fill="#485d72" font-weight="400" text-anchor="start">Decode after the first token   ·   median of 4 runs   ·   tokens/s</text>
+<rect x="32" y="100" width="17.00" height="12" fill="#485d72"/>
+<text x="58" y="112" font-size="16" fill="#485d72" font-weight="700" text-anchor="start">Answer only</text>
+<rect x="214" y="100" width="17.00" height="12" fill="#6547af"/>
+<text x="240" y="112" font-size="16" fill="#6547af" font-weight="700" text-anchor="start">Standard lookup</text>
+<rect x="436" y="100" width="17.00" height="12" fill="#007564"/>
+<text x="462" y="112" font-size="16" fill="#007564" font-weight="700" text-anchor="start">Wide lookup</text>
+<text x="1170" y="84" font-size="16" fill="#172942" font-weight="700" text-anchor="end">Wide prompt proposals</text>
+<text x="1170" y="111" font-size="15" fill="#485d72" font-weight="400" text-anchor="end">accepted / checked</text>
+<text x="192.0" y="143" font-size="13" fill="#485d72" font-weight="400" text-anchor="middle">0</text>
+<rect x="192.0" y="152" width="1.00" height="670" fill="#dfE5ec"/>
+<text x="305.5" y="143" font-size="13" fill="#485d72" font-weight="400" text-anchor="middle">100</text>
+<rect x="305.5" y="152" width="1.00" height="670" fill="#dfE5ec"/>
+<text x="419.0" y="143" font-size="13" fill="#485d72" font-weight="400" text-anchor="middle">200</text>
+<rect x="419.0" y="152" width="1.00" height="670" fill="#dfE5ec"/>
+<text x="532.5" y="143" font-size="13" fill="#485d72" font-weight="400" text-anchor="middle">300</text>
+<rect x="532.5" y="152" width="1.00" height="670" fill="#dfE5ec"/>
+<text x="646.0" y="143" font-size="13" fill="#485d72" font-weight="400" text-anchor="middle">400</text>
+<rect x="646.0" y="152" width="1.00" height="670" fill="#dfE5ec"/>
+<text x="732" y="143" font-size="14" fill="#485d72" font-weight="700" text-anchor="end">Answer</text>
+<text x="834" y="143" font-size="14" fill="#6547af" font-weight="700" text-anchor="end">Standard</text>
+<text x="927" y="143" font-size="14" fill="#007564" font-weight="700" text-anchor="end">Wide</text>
+<rect x="20" y="155" width="1160.00" height="32" fill="#eef3f7"/>
+<text x="30" y="177" font-size="16" fill="#172942" font-weight="700" text-anchor="start">Earlier single edits</text>
+<text x="31" y="215" font-size="15" fill="#172942" font-weight="400" text-anchor="start">English letter</text>
+<rect x="192" y="194" width="153.29" height="7" fill="#485d72"/>
+<text x="732" y="215" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">135.1</text>
+<rect x="192" y="204" width="252.04" height="7" fill="#6547af"/>
+<text x="834" y="215" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">222.1</text>
+<rect x="192" y="214" width="360.09" height="7" fill="#007564"/>
+<text x="927" y="215" font-size="16" fill="#007564" font-weight="700" text-anchor="end">317.3</text>
+<rect x="956" y="204" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="204" width="69.20" height="12" fill="#007564"/>
+<text x="1167" y="215" font-size="16" fill="#172942" font-weight="400" text-anchor="end">215 / 261</text>
+<text x="31" y="260" font-size="15" fill="#172942" font-weight="400" text-anchor="start">Korean notice</text>
+<rect x="192" y="239" width="136.87" height="7" fill="#485d72"/>
+<text x="732" y="260" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">120.6</text>
+<rect x="192" y="249" width="242.37" height="7" fill="#6547af"/>
+<text x="834" y="260" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">213.5</text>
+<rect x="192" y="259" width="305.64" height="7" fill="#007564"/>
+<text x="927" y="260" font-size="16" fill="#007564" font-weight="700" text-anchor="end">269.3</text>
+<rect x="956" y="249" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="249" width="57.77" height="12" fill="#007564"/>
+<text x="1167" y="260" font-size="16" fill="#172942" font-weight="400" text-anchor="end">152 / 221</text>
+<text x="31" y="305" font-size="15" fill="#172942" font-weight="400" text-anchor="start">Python</text>
+<rect x="192" y="284" width="147.03" height="7" fill="#485d72"/>
+<text x="732" y="305" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">129.5</text>
+<rect x="192" y="294" width="380.67" height="7" fill="#6547af"/>
+<text x="834" y="305" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">335.4</text>
+<rect x="192" y="304" width="381.26" height="7" fill="#007564"/>
+<text x="927" y="305" font-size="16" fill="#007564" font-weight="700" text-anchor="end">335.9</text>
+<rect x="956" y="294" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="294" width="84.00" height="12" fill="#007564"/>
+<text x="1167" y="305" font-size="16" fill="#172942" font-weight="400" text-anchor="end">236 / 236</text>
+<text x="31" y="350" font-size="15" fill="#172942" font-weight="400" text-anchor="start">CSV</text>
+<rect x="192" y="329" width="145.22" height="7" fill="#485d72"/>
+<text x="732" y="350" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">127.9</text>
+<rect x="192" y="339" width="307.01" height="7" fill="#6547af"/>
+<text x="834" y="350" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">270.5</text>
+<rect x="192" y="349" width="446.32" height="7" fill="#007564"/>
+<text x="927" y="350" font-size="16" fill="#007564" font-weight="700" text-anchor="end">393.2</text>
+<rect x="956" y="339" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="339" width="82.68" height="12" fill="#007564"/>
+<text x="1167" y="350" font-size="16" fill="#172942" font-weight="400" text-anchor="end">250 / 254</text>
+<rect x="20" y="367" width="1160.00" height="32" fill="#eef3f7"/>
+<text x="30" y="389" font-size="16" fill="#172942" font-weight="700" text-anchor="start">Additional single edits</text>
+<text x="31" y="427" font-size="15" fill="#172942" font-weight="400" text-anchor="start">Chinese notice</text>
+<rect x="192" y="406" width="151.20" height="7" fill="#485d72"/>
+<text x="732" y="427" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">133.2</text>
+<rect x="192" y="416" width="214.07" height="7" fill="#6547af"/>
+<text x="834" y="427" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">188.6</text>
+<rect x="192" y="426" width="261.61" height="7" fill="#007564"/>
+<text x="927" y="427" font-size="16" fill="#007564" font-weight="700" text-anchor="end">230.5</text>
+<rect x="956" y="416" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="416" width="73.21" height="12" fill="#007564"/>
+<text x="1167" y="427" font-size="16" fill="#172942" font-weight="400" text-anchor="end">95 / 109</text>
+<text x="31" y="472" font-size="15" fill="#172942" font-weight="400" text-anchor="start">Korean email</text>
+<rect x="192" y="451" width="138.54" height="7" fill="#485d72"/>
+<text x="732" y="472" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">122.1</text>
+<rect x="192" y="461" width="261.16" height="7" fill="#6547af"/>
+<text x="834" y="472" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">230.1</text>
+<rect x="192" y="471" width="285.80" height="7" fill="#007564"/>
+<text x="927" y="472" font-size="16" fill="#007564" font-weight="700" text-anchor="end">251.8</text>
+<rect x="956" y="461" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="461" width="65.33" height="12" fill="#007564"/>
+<text x="1167" y="472" font-size="16" fill="#172942" font-weight="400" text-anchor="end">140 / 180</text>
+<text x="31" y="517" font-size="15" fill="#172942" font-weight="400" text-anchor="start">YAML</text>
+<rect x="192" y="496" width="147.89" height="7" fill="#485d72"/>
+<text x="732" y="517" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">130.3</text>
+<rect x="192" y="506" width="234.11" height="7" fill="#6547af"/>
+<text x="834" y="517" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">206.3</text>
+<rect x="192" y="516" width="254.67" height="7" fill="#007564"/>
+<text x="927" y="517" font-size="16" fill="#007564" font-weight="700" text-anchor="end">224.4</text>
+<rect x="956" y="506" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="506" width="61.13" height="12" fill="#007564"/>
+<text x="1167" y="517" font-size="16" fill="#172942" font-weight="400" text-anchor="end">131 / 180</text>
+<rect x="20" y="534" width="1160.00" height="32" fill="#eef3f7"/>
+<text x="30" y="556" font-size="16" fill="#172942" font-weight="700" text-anchor="start">Repeated substitutions</text>
+<text x="31" y="594" font-size="15" fill="#172942" font-weight="400" text-anchor="start">Ledger</text>
+<rect x="192" y="573" width="142.80" height="7" fill="#485d72"/>
+<text x="732" y="594" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">125.8</text>
+<rect x="192" y="583" width="132.22" height="7" fill="#6547af"/>
+<text x="834" y="594" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">116.5</text>
+<rect x="192" y="593" width="69.53" height="7" fill="#007564"/>
+<text x="927" y="594" font-size="16" fill="#007564" font-weight="700" text-anchor="end">61.3</text>
+<rect x="956" y="583" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="583" width="6.81" height="12" fill="#007564"/>
+<text x="1167" y="594" font-size="16" fill="#172942" font-weight="400" text-anchor="end">109 / 1345</text>
+<text x="31" y="639" font-size="15" fill="#172942" font-weight="400" text-anchor="start">JavaScript</text>
+<rect x="192" y="618" width="136.98" height="7" fill="#485d72"/>
+<text x="732" y="639" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">120.7</text>
+<rect x="192" y="628" width="185.48" height="7" fill="#6547af"/>
+<text x="834" y="639" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">163.4</text>
+<rect x="192" y="638" width="205.86" height="7" fill="#007564"/>
+<text x="927" y="639" font-size="16" fill="#007564" font-weight="700" text-anchor="end">181.4</text>
+<rect x="956" y="628" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="628" width="56.38" height="12" fill="#007564"/>
+<text x="1167" y="639" font-size="16" fill="#172942" font-weight="400" text-anchor="end">100 / 149</text>
+<rect x="20" y="656" width="1160.00" height="32" fill="#eef3f7"/>
+<text x="30" y="678" font-size="16" fill="#172942" font-weight="700" text-anchor="start">Other requests</text>
+<text x="31" y="716" font-size="15" fill="#172942" font-weight="400" text-anchor="start">Rewrite</text>
+<rect x="192" y="695" width="58.08" height="7" fill="#485d72"/>
+<text x="732" y="716" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">51.2</text>
+<rect x="192" y="705" width="58.01" height="7" fill="#6547af"/>
+<text x="834" y="716" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">51.1</text>
+<rect x="192" y="715" width="57.97" height="7" fill="#007564"/>
+<text x="927" y="716" font-size="16" fill="#007564" font-weight="700" text-anchor="end">51.1</text>
+<text x="1167" y="716" font-size="16" fill="#485d72" font-weight="400" text-anchor="end">none</text>
+<text x="31" y="761" font-size="15" fill="#172942" font-weight="400" text-anchor="start">Explanation</text>
+<rect x="192" y="740" width="67.98" height="7" fill="#485d72"/>
+<text x="732" y="761" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">59.9</text>
+<rect x="192" y="750" width="67.85" height="7" fill="#6547af"/>
+<text x="834" y="761" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">59.8</text>
+<rect x="192" y="760" width="67.85" height="7" fill="#007564"/>
+<text x="927" y="761" font-size="16" fill="#007564" font-weight="700" text-anchor="end">59.8</text>
+<text x="1167" y="761" font-size="16" fill="#485d72" font-weight="400" text-anchor="end">none</text>
+<text x="31" y="806" font-size="15" fill="#172942" font-weight="400" text-anchor="start">Summary</text>
+<rect x="192" y="785" width="84.52" height="7" fill="#485d72"/>
+<text x="732" y="806" font-size="16" fill="#485d72" font-weight="700" text-anchor="end">74.5</text>
+<rect x="192" y="795" width="81.24" height="7" fill="#6547af"/>
+<text x="834" y="806" font-size="16" fill="#6547af" font-weight="700" text-anchor="end">71.6</text>
+<rect x="192" y="805" width="68.99" height="7" fill="#007564"/>
+<text x="927" y="806" font-size="16" fill="#007564" font-weight="700" text-anchor="end">60.8</text>
+<rect x="956" y="795" width="84.00" height="12" fill="#f6ceb9"/>
+<rect x="956" y="795" width="3.54" height="12" fill="#007564"/>
+<text x="1167" y="806" font-size="16" fill="#172942" font-weight="400" text-anchor="end">8 / 190</text>
+<rect x="20" y="825" width="1160.00" height="1" fill="#bfced8"/>
+<text x="30" y="854" font-size="15" fill="#485d72" font-weight="400" text-anchor="start">Standard starts after 6 matching tokens. Wide can propose 127 tokens after a match of 4.</text>
+<text x="30" y="879" font-size="15" fill="#485d72" font-weight="400" text-anchor="start">The target verifies every accepted token. Peach marks rejected prompt proposals.</text>
+</g>
+</svg>
