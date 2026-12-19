@@ -535,3 +535,7 @@ python linked_int8_run.py "$CKPT" "$PRIV" "$OUT" "$FIX" "$NEW" --rows
 python -BES linked_int8_check.py "$NEW" --inputs "$OUT" --rows --git --write
 python -BES linked_int8_check.py --rows --git
 ```
+
+## 256행으로 범위를 넓힌 결과
+
+[원본 BF16과 같은 JSON에 11.35초, W3로 6.48초](cycle-width.md)가 걸렸다. 같은 빌드로 128행과 256행을 네 번씩 측정했다. 대화와 산문에서 확인한 한계와 두 실험의 원자료를 함께 공개한다.

@@ -727,6 +727,10 @@ CHECKS = (
     (LOWBIT, "linked_int8_check.py", "--git", "--rows"),
     (LOWBIT, "graph_grams_check.py", "--git"),
     (LOWBIT, "test_graph_grams.py", None),
+    (LOWBIT, "cycle_retest_check.py", "--git"),
+    (LOWBIT, "test_cycle_retest.py", None),
+    (LOWBIT, "cycle_width_check.py", "--git"),
+    (LOWBIT, "test_cycle_width.py", None),
 )
 
 
@@ -924,6 +928,8 @@ FOCUS = {
         "spark_startup_check.py",
         "receipt_http_check.py",
         "graph_grams_check.py",
+        "cycle_width_check.py",
+        "cycle_retest_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
