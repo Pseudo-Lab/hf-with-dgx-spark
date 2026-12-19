@@ -41,10 +41,10 @@ def _check(name, device, batch):
         from . import verify
 
         return verify.check(device, generator)
-    if name == "fused_delta_prepare":
+    if name in ("fused_delta_prepare", "fused_delta_inline"):
         from . import fused
 
-        return fused.check(device, generator)
+        return fused.check(device, generator, inline_decay=name == "fused_delta_inline")
     if name == "compact_delta":
         from . import checkpoint
 

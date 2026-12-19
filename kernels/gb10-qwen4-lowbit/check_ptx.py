@@ -74,6 +74,8 @@ EXPECTED = {
         "verify8": 9,
         "verify16": 9,
         "fused_delta_prepare": 13,
+        "fused_delta_inline": 11,
+        "delta_exp_bits": 2,
         "prefill_rates": 6,
         "attend_tail": 6,
         "attend_short_tail": 6,
@@ -483,6 +485,7 @@ def signatures(text):
                 ("fix_bf12", 2),
                 ("test_bf12", 3),
                 ("fused_delta_prepare", 12),
+                ("fused_delta_inline", 10),
                 ("prefill_rates", 5),
                 ("group_long_first", 6),
                 ("attend_tail", 5),
@@ -717,6 +720,26 @@ def fused_prepare_ptx(text):
         and ".local " not in body
         and "mma.sync" not in body,
         "Unexpected fused_delta_prepare schedule",
+    )
+    entry = re.search(r"(?ms)^\.visible \.entry fused_delta_inline\(.*?^}", text)
+    check(entry is not None, "Missing inline DeltaNet preparation")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    # Four scalar and 16 pairwise exponentials per thread. Also check
+    # that the compiler did not spill arrays or leave a runtime call.
+    expected.update(
+        {
+            "fma.rn.f32": 3100,
+            "sub.rn.f32": 242,
+            "mul.rn.f32": 404,
+            "add.rn.f32": 96,
+            "ex2.approx.ftz.f32": 20,
+            "fma.rm.f32": 20,
+        }
+    )
+    check(
+        all(body.count(k) == v for k, v in expected.items())
+        and not any(x in body for x in (".local ", "mma.sync", "call.", "__nv_expf")),
+        "Unexpected inline decay or matmul schedule",
     )
 
 

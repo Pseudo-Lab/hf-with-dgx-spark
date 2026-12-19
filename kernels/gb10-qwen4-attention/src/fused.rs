@@ -78,8 +78,80 @@ unsafe fn row4(x: *const u16, i: u32, live: bool) -> Row {
     }
 }
 
+extern "C" {
+    fn __nv_expf(x: f32) -> f32;
+}
+#[inline(always)]
+unsafe fn minus(a: f32, b: f32) -> f32 {
+    let y: f32;
+    asm!("sub.rn.f32 {y},{a},{b};",y=out(reg32)y,a=in(reg32)a,b=in(reg32)b,options(nostack,nomem,pure));
+    y
+}
+
+// Diagnostic entry only. Both FP32 buffers have grid.x * 256 elements.
+// No activation data or model weights are used to check the exponential.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn delta_exp_bits(input: *const f32, output: *mut f32) {
+    let i = (_thread_idx_x() + 256 * _block_idx_x()) as usize;
+    *output.add(i) = __nv_expf(*input.add(i));
+}
+
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn fused_delta_prepare(
+    raw_q: *const u16,
+    raw_k: *const u16,
+    raw_v: *const u16,
+    beta: *const u16,
+    q: *mut u32,
+    k: *mut u32,
+    keys: *mut u32,
+    values: *mut u32,
+    mul_q: *const f32,
+    mul_k: *const f32,
+    pair: *const u32,
+    intra: *mut u32,
+    control: u64,
+) {
+    prepare::<false>(
+        raw_q, raw_k, raw_v, beta, q, k, keys, values, mul_q, mul_k, pair, intra, control,
+    );
+}
+
+// Like fused_delta_prepare but only one 64-element cumulative FP32
+// row per block. Neither unused pointer is read or offset in this path.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn fused_delta_inline(
+    raw_q: *const u16,
+    raw_k: *const u16,
+    raw_v: *const u16,
+    beta: *const u16,
+    q: *mut u32,
+    k: *mut u32,
+    keys: *mut u32,
+    values: *mut u32,
+    cum: *const f32,
+    intra: *mut u32,
+    control: u64,
+) {
+    prepare::<true>(
+        raw_q,
+        raw_k,
+        raw_v,
+        beta,
+        q,
+        k,
+        keys,
+        values,
+        cum,
+        core::ptr::null(),
+        core::ptr::null(),
+        intra,
+        control,
+    );
+}
+
+#[inline(always)]
+unsafe fn prepare<const INLINE: bool>(
     raw_q: *const u16,
     raw_k: *const u16,
     raw_v: *const u16,
@@ -107,8 +179,16 @@ pub unsafe extern "ptx-kernel" fn fused_delta_prepare(
     let keys = keys.add(offset * 4096);
     let values = values.add(offset * 4096);
     let mul_q = mul_q.add(offset * 32);
-    let mul_k = mul_k.add(offset * 32);
-    let pair = pair.add(offset * 2048);
+    let mul_k = if INLINE {
+        mul_k
+    } else {
+        mul_k.add(offset * 32)
+    };
+    let pair = if INLINE {
+        pair
+    } else {
+        pair.add(offset * 2048)
+    };
     let intra = intra.add(offset * 2048);
     let sm: u32;
     asm!("{{.shared .align 16 .b8 tiles[49152];mov.u32 {p},tiles;}}",p=out(reg32)sm,options(nostack));
@@ -124,6 +204,8 @@ pub unsafe extern "ptx-kernel" fn fused_delta_prepare(
     let block = (linear / 2) % chunks + ((linear / (chunks * 2)) * 2 + linear % 2) * chunks;
     let head = block / chunks;
     let start = (block % chunks) * 64;
+    let sums = mul_q.add((block * 64) as usize);
+    let last = if INLINE { *sums.add(63) } else { 0.0 };
     // Each group of 8 lanes reduces two 128-wide rows, in the
     // same tree as _unit. Round each product and sum separately.
     let mut qa = [[[0f32; 4]; 4]; 2];
@@ -160,8 +242,14 @@ pub unsafe extern "ptx-kernel" fn fused_delta_prepare(
                 3
             );
             betas[band] = beta;
-            lq[band] = *mul_q.add((block * 64 + r) as usize);
-            lk[band] = *mul_k.add((block * 64 + r) as usize);
+            if INLINE {
+                let c = *sums.add(r as usize);
+                lq[band] = __nv_expf(c);
+                lk[band] = __nv_expf(minus(last, c));
+            } else {
+                lq[band] = *mul_q.add((block * 64 + r) as usize);
+                lk[band] = *mul_k.add((block * 64 + r) as usize);
+            }
         },
         0,
         1
@@ -229,12 +317,33 @@ pub unsafe extern "ptx-kernel" fn fused_delta_prepare(
         2,
         3
     );
+    // Form exactly the 4x4 fragment owned by this thread. Keep
+    // upper-triangle multiplication by +0 to preserve negative zeros.
+    let u: [f32; 4] = if INLINE {
+        core::array::from_fn(|i| *sums.add(rx as usize + i))
+    } else {
+        [0.0; 4]
+    };
+    let v: [f32; 4] = if INLINE {
+        core::array::from_fn(|i| *sums.add(cx as usize + i))
+    } else {
+        [0.0; 4]
+    };
     for i in 0..4 {
         let at = (block * 64 + rx + i as u32) * 64 + cx;
-        let w = get4(pair, at);
+        let w = if INLINE { [0.0; 4] } else { get4(pair, at) };
         for j in 0..4 {
-            sys[i][j] = times(sys[i][j], w[j]);
-            out[i][j] = times(out[i][j], w[j]);
+            let weight = if INLINE {
+                __nv_expf(if rx + i as u32 >= cx + j as u32 {
+                    minus(u[i], v[j])
+                } else {
+                    f32::NEG_INFINITY
+                })
+            } else {
+                w[j]
+            };
+            sys[i][j] = times(sys[i][j], weight);
+            out[i][j] = times(out[i][j], weight);
         }
         store4(
             sm + 32768 + 4 * ((rx + i as u32) * 64 + cx),
