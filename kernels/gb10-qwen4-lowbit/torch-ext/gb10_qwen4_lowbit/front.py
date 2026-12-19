@@ -41,6 +41,21 @@ _LINKED_LAYOUT = ContextVar("gb10_linked_layout", default=None)
 _LINKED_STATE = ContextVar("gb10_linked_state", default=False)
 
 
+_LINKED_QSA = ContextVar("gb10_linked_qsa", default=False)
+
+
+@contextmanager
+def linked_qsa(enabled=True):
+    """Capture paired queries as well as the long-context graph."""
+    if type(enabled) is not bool:
+        raise TypeError("linked_qsa expects a Boolean")
+    saved = _LINKED_QSA.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_QSA.reset(saved)
+
+
 @contextmanager
 def linked_state(enabled=True):
     """Capture private checkpoints straight from 16-row recurrence registers."""

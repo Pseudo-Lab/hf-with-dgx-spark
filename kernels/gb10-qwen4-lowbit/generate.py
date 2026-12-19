@@ -2008,6 +2008,11 @@ def main():
         help="Project the complete W4 vocabulary in groups of 32 adjacent positions in the single-stream INT8 verifier.",
     )
     parser.add_argument(
+        "--linked-qsa",
+        action="store_true",
+        help="Capture a second 32/64/128-row graph that shares K and V across adjacent queries through position 6144.",
+    )
+    parser.add_argument(
         "--linked-state",
         action="store_true",
         help="Pass the private FP32 state between adjacent 16-position verification tiles. Enables --rust-window.",
@@ -2214,6 +2219,12 @@ def main():
         args.series_suffix = True
     if args.series_suffix:
         args.wide_suffix = True
+    if args.linked_qsa and (
+        not args.double_suffix or args.capacity <= 2048 or args.rust_striped_k
+    ):
+        parser.error(
+            "--linked-qsa requires --double-suffix and a ranked cache with unstriped keys"
+        )
     if args.linked_state:
         if not args.double_suffix:
             parser.error("--linked-state needs at least --double-suffix")
@@ -2447,6 +2458,7 @@ def main():
         ),
         api.front.linked_vocab32() if args.linked_vocab32 else nullcontext(),
         api.front.linked_state() if args.linked_state else nullcontext(),
+        api.front.linked_qsa() if args.linked_qsa else nullcontext(),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         attn.long_first() if args.qsa_long_first else nullcontext(),
         api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
@@ -2629,6 +2641,9 @@ def main():
                                 row["linked_layout"] = runner.blocks[128].linked_layout
                             if args.linked_mixed:
                                 row["linked_mixed"] = True
+                            if args.linked_qsa:
+                                row["linked_qsa"] = bool(runner.blocks[32].paired)
+                                row["paired_steps"] = list(runner.paired_steps)
                             if args.linked_state:
                                 row["linked_state"] = runner.blocks[32].linked_state
                             if args.linked_vocab32:

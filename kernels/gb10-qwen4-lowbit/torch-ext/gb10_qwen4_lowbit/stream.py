@@ -290,6 +290,7 @@ class Stream(Decoder):
         self.copied = []
         self.accepted = []
         self.checked = []
+        self.paired_steps = []
         self.drafted = None
         if draft is not None:
             if (
@@ -494,6 +495,8 @@ class Stream(Decoder):
         )
         for block in self.blocks.values():
             self._preflight(block)
+            if front._LINKED_QSA.get() and block.width in (32, 64, 128):
+                target.pair_linked(block, cls.taps)
 
     def _ready(self):
         return (
@@ -737,6 +740,7 @@ class Stream(Decoder):
         self.copied = []
         self.accepted = []
         self.checked = []
+        self.paired_steps = []
         self.drafted = [] if isinstance(self.predictor, Adaptive) else None
         if self.predictor is None or count <= self.minimum:
             return super()._generate(ids, count, fixed, streamer, output_logits, replay)
@@ -833,7 +837,10 @@ class Stream(Decoder):
             else:
                 width = self.block.width
                 guess = self.predictor.predict(take)
-            block = self.blocks[width]
+            base = self.blocks[width]
+            block = target.for_length(base, self.length)
+            if block is not base:
+                self.paired_steps.append(len(self.checked))
             logits = block.verify(token, guess)
             picks = self._pick(
                 logits,
