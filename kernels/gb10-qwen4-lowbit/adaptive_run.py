@@ -24,12 +24,13 @@ def file_hash(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def ring(path, source):
+def ring(path, source, *, split=2):
     """Read only the required W3 rows after verifying the complete cache."""
     import torch
     from gb10_qwen4_lowbit import tc_matrix
     from safetensors import safe_open
 
+    ev.check(type(split) is int and split in (2, 3), "Unknown comparison panel")
     torch.set_num_threads(1)
     ev.check(file_hash(path) == check.W3, "Unexpected W3 checkpoint")
     ev.check(
@@ -44,7 +45,7 @@ def ring(path, source):
         for i in range(40):
             for op, (key, m, k) in enumerate((("up", 1024, 2048), ("down", 2048, 512))):
                 prefix = f"model.language_model.layers.{i}.mlp.experts.{key}."
-                experts = torch.arange(64) * 4 + (3 * i + op + 2) % 4
+                experts = torch.arange(64) * 4 + (3 * i + op + split) % 4
                 rows = (
                     317 * experts + 71 * i + 127 * op + 211 * torch.arange(64) + 27
                 ) % m
