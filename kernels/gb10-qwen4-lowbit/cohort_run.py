@@ -3,6 +3,7 @@
 import argparse
 import time
 from collections import Counter
+from contextlib import nullcontext
 from pathlib import Path
 
 import torch
@@ -29,7 +30,7 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
     width = cell[0]
     active = mode != "greedy"
     cfg = d["config"]
-    depth = cfg["deep" if mode == "deep" else "depth"]
+    depth = cfg["deep" if mode == "deep" or a.early else "depth"]
     proposal = (
         api.load_mtp(
             a.root,
@@ -41,24 +42,32 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
         if active
         else None
     )
-    with api.decoder(
-        model,
-        att,
-        rms=rms,
-        router=True,
-        accelerated=True,
-        capacity=cfg["capacity"],
-        draft=proposal,
-        retain_prefill=True,
-        **cfg["settings"],
-    ) as runner:
+    with (
+        api.decoder(
+            model,
+            att,
+            rms=rms,
+            router=True,
+            accelerated=True,
+            capacity=cfg["capacity"],
+            draft=proposal,
+            retain_prefill=True,
+            **cfg["settings"],
+        ) as runner,
+        runner.staged_prefill() if a.early and a.profile == base.W3 else nullcontext(),
+    ):
         ev.check(
             ev.fingerprint(r.runner_stamp(runner, tok)) == d["traces"],
             "Unexpected single-request target traces",
         )
         with api.front.observe(graph_only=True) as hits:
             worker = (
-                runner.concurrent_mtp(width)
+                runner.concurrent_mtp(
+                    width,
+                    shared_qo=a.early,
+                    shared_routes=a.early,
+                    prefill_interval=check.INTERVAL[mode] if a.early else 0,
+                )
                 if active
                 else runner.batch(width).set_prefill_group(cfg["group"])
             )
@@ -67,8 +76,11 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
             "calls": dict(Counter(hits)),
             "resident": runner.prefill_bytes,
         }
+        if a.early:
+            graph["prefix_windows"] = worker._prefix.windows if worker._prefix else {}
         print("capture", mode, arm, graph, flush=True)
-        check.capture(graph, a.profile, width, mode)
+        check.capture(graph, a.profile, width, "deep" if a.early else mode)
+        checked = {} if arm == "a" else None
         if arm == "a":
             for name in base.names(cell):
                 proof = raw.capture(model, runner, worker, work[name])
@@ -82,8 +94,15 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
                     d["proof"].setdefault(name, proof),
                     "Different speculative proof",
                 )
+                if a.early:
+                    checked[name] = {
+                        "prefix_steps": worker.prefix_steps,
+                        "commits": encode(worker),
+                    }
                 print("proof", mode, name, sum(x["tokens"] for x in proof), flush=True)
         burst = {"mode": mode, "round": arm, "graph": graph, "runs": []}
+        if a.early:
+            burst["checked"] = checked
         for name in base.names(cell):
             texts = [text for text, _ in work[name]]
             result = raw.request(tok, runner, worker, texts)
@@ -93,7 +112,10 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
                 proof=ev.fingerprint(d["proof"][name]),
                 commits=encode(worker) if active else None,
             )
-            if active:
+            if a.early:
+                result["prefix_steps"] = worker.prefix_steps
+                check.schedule(result, d["proof"][name], mode)
+            elif active:
                 check.steps(
                     result["commits"], d["proof"][name], width, deep=mode == "deep"
                 )
@@ -143,7 +165,7 @@ def run(a):
         anchor=anchor["verified"],
         cache=anchor["cache"],
         traces=anchor["traces"],
-        config=check.config(profile, width, deep=a.deep),
+        config=check.setup(profile, width, a.deep, a.early),
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         proof={},
         passes=[],
@@ -159,16 +181,19 @@ def run(a):
         ev.check(study.file_hash(path) == d["cache"], "Wrong W3 weights")
         model = api.load_cache(a.root, path)
         api.prepare_(model, rust_w3=True)
-    for mode, arm in check.sequence(a.deep):
+    for mode, arm in check.experiment(a.deep, a.early):
         trial(a, d, work, anchor, cell, model, packages, tok, mode, arm)
         accelerated.release()
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
     result = check.audit(
-        ev.read(pending), a, profile, cell, release, anchor, deep=a.deep
+        ev.read(pending), a, profile, cell, release, anchor, deep=a.deep, early=a.early
     )
-    print(result["ratios"], result["steps"], flush=True)
+    if a.early:
+        print({tag: result[tag]["median"] for tag in check.INTERVAL}, flush=True)
+    else:
+        print(result["ratios"], result["steps"], flush=True)
     pending.rename(dst)
 
 
