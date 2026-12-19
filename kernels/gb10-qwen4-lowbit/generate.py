@@ -1361,7 +1361,9 @@ def _linked_options(api, args):
             linked.enter_context(api.graph_gram_reads(args.graph_grams))
         if getattr(args, "reuse_preflight", False):
             linked.enter_context(
-                api.front.reuse_preflight(shared=True)
+                api.front.reuse_preflight(shared=True, device=True)
+                if getattr(args, "device_preflight", False)
+                else api.front.reuse_preflight(shared=True)
                 if getattr(args, "share_preflight", False)
                 else api.front.reuse_preflight()
             )
@@ -2124,6 +2126,11 @@ def main(*, loader=None):
         help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
     )
     parser.add_argument(
+        "--device-preflight",
+        action="store_true",
+        help="Check logit, cache and position bits with CUDA Rust. Includes --share-preflight.",
+    )
+    parser.add_argument(
         "--share-preflight",
         action="store_true",
         help="Share a single synthetic reference across unscreened wide graphs. Includes --reuse-preflight. Retains one temporary snapshot per graph.",
@@ -2420,6 +2427,8 @@ def main(*, loader=None):
         parser.error(
             "--linked-experts needs --expert-tile 32 and --double-suffix. Use --quad-suffix for compact and --rust-w3 for vector, column or reuse."
         )
+    if args.device_preflight:
+        args.share_preflight = True
     if args.share_preflight:
         args.reuse_preflight = True
     if args.cycle_width == 256 and not (
@@ -2934,6 +2943,8 @@ def main(*, loader=None):
                                     row["reuse_preflight"] = True
                                     if args.share_preflight:
                                         row["share_preflight"] = True
+                                    if args.device_preflight:
+                                        row["device_preflight"] = True
                             if args.linked_shared:
                                 row["linked_shared"] = runner.blocks[32].linked_shared
                             if args.linked_experts:

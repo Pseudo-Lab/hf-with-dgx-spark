@@ -126,6 +126,7 @@ EXPECTED = {
         "gather_tile_vectors_live": 5,
         "compact_tiles": 3,
         "compact_wide": 3,
+        "preflight_bits": 6,
         "tiled_up": 6,
         **{
             f"mixed_{mode}{side}": 13
@@ -483,6 +484,7 @@ def signatures(text):
                 )
                 continue
             if (name, i) in (
+                ("preflight_bits", 5),
                 ("bf12_pack", 5),
                 ("bf12_literals", 4),
                 ("bf12_compare", 6),

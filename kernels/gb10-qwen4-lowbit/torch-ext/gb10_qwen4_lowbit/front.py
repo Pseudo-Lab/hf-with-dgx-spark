@@ -78,14 +78,18 @@ def linked_bf16(enabled=True):
 
 _REUSE_PREFLIGHT = ContextVar("gb10_reuse_preflight", default=None)
 _SHARED_PREFLIGHT = ContextVar("gb10_shared_preflight", default=False)
+_DEVICE_PREFLIGHT = ContextVar("gb10_device_preflight", default=False)
 
 
 @contextmanager
-def reuse_preflight(*, shared=False):
+def reuse_preflight(*, shared=False, device=False):
     """Check every rollback. Optionally share one reference across wide graphs."""
     if type(shared) is not bool:
         raise TypeError("Pass a bool for the shared preflight option")
+    if type(device) is not bool or (device and not shared):
+        raise ValueError("Device comparisons need shared preflight")
     trace = []
+    checking = _DEVICE_PREFLIGHT.set(device)
     mode = _SHARED_PREFLIGHT.set(shared)
     saved = _REUSE_PREFLIGHT.set(trace)
     try:
@@ -93,6 +97,7 @@ def reuse_preflight(*, shared=False):
     finally:
         _REUSE_PREFLIGHT.reset(saved)
         _SHARED_PREFLIGHT.reset(mode)
+        _DEVICE_PREFLIGHT.reset(checking)
 
 
 @contextmanager
@@ -497,6 +502,7 @@ def _functions(context, index):
             "gather_tile_vectors_live",
             "compact_tiles",
             "compact_wide",
+            "preflight_bits",
             "ring_pair2",
             "ring_pair3",
             "ring_h16",

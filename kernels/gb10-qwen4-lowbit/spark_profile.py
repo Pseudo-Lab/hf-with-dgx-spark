@@ -90,6 +90,7 @@ def expand(parser, args):
         "prompt_ids",
         "reuse_preflight",
         "share_preflight",
+        "device_preflight",
         "linked_rows",
         "qsa_bands",
         "cycle_width",
