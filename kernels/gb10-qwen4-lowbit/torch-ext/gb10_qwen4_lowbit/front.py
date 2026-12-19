@@ -58,6 +58,7 @@ def linked_rows(mode):
 
 
 _LINKED_QSA = ContextVar("gb10_linked_qsa", default=False)
+_QSA_BANDS = ContextVar("gb10_qsa_bands", default=False)
 
 
 _LINKED_BF16 = ContextVar("gb10_linked_bf16", default=False)
@@ -90,15 +91,19 @@ def reuse_preflight():
 
 
 @contextmanager
-def linked_qsa(enabled=True):
+def linked_qsa(enabled=True, *, bands=False):
     """Capture paired queries as well as the long-context graph."""
     if type(enabled) is not bool:
         raise TypeError("linked_qsa expects a Boolean")
+    if type(bands) is not bool or (bands and not enabled):
+        raise ValueError("Length bands require paired QSA")
+    track = _QSA_BANDS.set(bands)
     saved = _LINKED_QSA.set(enabled)
     try:
         yield
     finally:
         _LINKED_QSA.reset(saved)
+        _QSA_BANDS.reset(track)
 
 
 @contextmanager

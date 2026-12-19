@@ -27,6 +27,7 @@ def graph(**kw):
         "attn_tile": 32,
         "rust_mixer": True,
         "linked_layout": None,
+        "linked_rows": None,
         "linked_bf16": False,
         "linked_experts": None,
         "linked_shared": False,
@@ -217,3 +218,105 @@ def test_narrow_capture(api, monkeypatch):
             target._expert_plan(r, 4, 8)
     assert not front._W3_NARROW.get() and not front._W3_VECTORS.get()
     assert target._expert_plan(r, 8, 8) == (None, None)
+
+
+def test_partition_limits(monkeypatch, api):
+    front, target = api
+    verified = []
+    widths = []
+
+    @contextmanager
+    def build(*, width):
+        widths.append(width)
+        yield [(32768, 16)] * 240
+
+    runner = NS(
+        capacity=32768,
+        rust_striped_k=False,
+        attention=NS(compact_suffix=build),
+        _preflight=verified.append,
+    )
+    source = graph(runner=runner, width=128, paired=object())
+    monkeypatch.setattr(
+        target, "Block", lambda *a, **kw: graph(width=128, runner=runner)
+    )
+    assert target.partition_linked(source, ()) == {8: 80, 4: 80}
+    assert widths == [8, 4] and verified == [source.bands[8], source.bands[4]]
+    for end, choice in [
+        (128, 16),
+        (2560, 16),
+        (2561, 8),
+        (5632, 8),
+        (5633, 4),
+        (9216, 4),
+        (9217, 2),
+        (32768, 2),
+    ]:
+        expected = (
+            source.paired
+            if choice == 16
+            else source
+            if choice == 2
+            else source.bands[choice]
+        )
+        assert target.for_length(source, end - 128) is expected
+    with pytest.raises(ValueError):
+        target.partition_linked(source, ())
+    assert not front._QSA_BANDS.get()
+    with front.linked_qsa(bands=True):
+        assert front._QSA_BANDS.get()
+        with front.linked_qsa():
+            assert not front._QSA_BANDS.get()
+        assert front._QSA_BANDS.get()
+    assert not front._QSA_BANDS.get()
+    for enabled, bands in [(False, True), (True, 1)]:
+        with pytest.raises(ValueError), front.linked_qsa(enabled, bands=bands):
+            pass
+
+
+@pytest.mark.parametrize("fail", ["mask", "state", "preflight"])
+def test_partition_rejects_incomplete(monkeypatch, api, fail):
+    _, target = api
+    stages = []
+
+    @contextmanager
+    def build(*, width):
+        stages.append(width)
+        yield [(32768, 16)] * (239 if fail == "mask" and width == 4 else 240)
+
+    def probe(_):
+        if fail == "preflight" and stages == [8, 4]:
+            raise RuntimeError("fault")
+
+    runner = NS(
+        capacity=32768,
+        rust_striped_k=False,
+        attention=NS(compact_suffix=build),
+        _preflight=probe,
+    )
+    source = graph(runner=runner, width=128, paired=object())
+    monkeypatch.setattr(
+        target,
+        "Block",
+        lambda *a, **kw: graph(
+            width=128,
+            runner=runner,
+            linked_state=not (fail == "state" and stages == [8, 4]),
+        ),
+    )
+    with pytest.raises(RuntimeError):
+        target.partition_linked(source, ())
+    assert stages == [8, 4] and not hasattr(source, "bands")
+    for changes in [
+        {"width": 64},
+        {"paired": None},
+        {"runner": NS(rust_striped_k=True)},
+        {"runner": NS(capacity=16384, rust_striped_k=False)},
+    ]:
+        with pytest.raises(ValueError):
+            target.partition_linked(
+                graph(
+                    **({"runner": runner, "width": 128, "paired": object()} | changes)
+                ),
+                (),
+            )

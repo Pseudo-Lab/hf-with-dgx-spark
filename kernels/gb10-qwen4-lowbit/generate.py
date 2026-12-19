@@ -1376,7 +1376,11 @@ def _linked_options(api, args):
         if args.linked_state:
             linked.enter_context(api.front.linked_state())
         if args.linked_qsa:
-            linked.enter_context(api.front.linked_qsa())
+            linked.enter_context(
+                api.front.linked_qsa(bands=True)
+                if args.qsa_bands
+                else api.front.linked_qsa()
+            )
         if args.linked_shared:
             linked.enter_context(api.front.linked_shared())
         yield
@@ -2112,6 +2116,11 @@ def main():
         help="Capture a second 32/64/128-row graph that shares K and V across adjacent queries through position 6144.",
     )
     parser.add_argument(
+        "--qsa-bands",
+        action="store_true",
+        help="Choose 16/8/4/2 query rows by prefix length for 128-row verification at capacity 32768. Includes --linked-qsa and --compact-qsa.",
+    )
+    parser.add_argument(
         "--linked-rows",
         choices=("rope", "fused"),
         help="Batch text rotary positions at widths 32/64/128. fused also joins residuals and normalizes in one CUDA Rust pass. Requires --rust-mixer.",
@@ -2379,6 +2388,12 @@ def main():
         parser.error(
             "--linked-experts needs --expert-tile 32 and --double-suffix. Use --quad-suffix for compact and --rust-w3 for vector, column or reuse."
         )
+    if args.qsa_bands:
+        if not (args.suffix_127 and args.capacity == 32768):
+            parser.error(
+                "--qsa-bands requires 128-row verification and --capacity 32768"
+            )
+        args.compact_qsa = args.linked_qsa = True
     if args.compact_qsa and not (
         args.engine != "classic"
         and args.capacity in (16384, 32768)
@@ -2854,6 +2869,8 @@ def main():
                             if args.linked_qsa:
                                 row["linked_qsa"] = bool(runner.blocks[32].paired)
                                 row["paired_steps"] = list(runner.paired_steps)
+                                if args.qsa_bands:
+                                    row["qsa_groups"] = list(runner.qsa_groups)
                                 if args.reuse_preflight:
                                     row["reuse_preflight"] = True
                             if args.linked_shared:

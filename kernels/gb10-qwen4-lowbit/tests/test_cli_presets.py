@@ -901,3 +901,17 @@ def test_linked_rows(monkeypatch, mode):
             "--linked-rows",
             mode,
         )
+
+
+@pytest.mark.parametrize("profile", ["bf16", "w3"])
+def test_qsa_bands(monkeypatch, profile):
+    args = parse(monkeypatch, "--spark", profile, "--qsa-bands")
+    assert args["qsa_bands"] and args["linked_qsa"] and args["compact_qsa"]
+    base = ["--profile", "ring-mid", "--rust-int8-mtp7", "--qsa-bands"]
+    for tail in [
+        ("--capacity", "32768", "--double-suffix"),
+        ("--capacity", "8192", "--periodic-fields"),
+        ("--capacity", "32768", "--periodic-fields", "--rust-striped-k"),
+    ]:
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *base, *tail)

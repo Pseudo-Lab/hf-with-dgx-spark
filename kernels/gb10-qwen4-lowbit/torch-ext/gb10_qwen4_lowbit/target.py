@@ -874,6 +874,70 @@ class Block:
 PAIR_LIMIT = 6144
 
 
+# A 16-row QSA stripe produces one 16x256 FP32 partial per query and
+# 128 keys. Grouping fewer rows as the prefix grows bounds concurrent
+# scratch traffic. These are launch choices, never limits on valid keys.
+BANDS = (2560, 5632, 9216)
+
+
+def _same_capture(base, short):
+    for attr in (
+        "linked_layout",
+        "linked_rows",
+        "linked_state",
+        "rust_vocab32",
+        "linked_bf16",
+        "rust_vocab128",
+        "linked_experts",
+        "linked_shared",
+        "_linked_columns",
+    ):
+        if getattr(base, attr) != getattr(short, attr):
+            raise RuntimeError("Linked verifier options changed between captures")
+
+
+def partition_linked(base, taps):
+    """Capture two additional 128-row graphs for the 32K ranked cache."""
+    runner = base.runner
+    if (
+        base.width != 128
+        or getattr(base, "paired", None) is None
+        or getattr(base, "bands", None) is not None
+        or runner.rust_striped_k
+        or runner.capacity != 32768
+    ):
+        raise ValueError("Use one paired 128-row graph with 32K unstriped keys")
+    extra = {}
+    for width in (8, 4):
+        with runner.attention.compact_suffix(width=width) as seen:
+            mid = Block(
+                runner,
+                128,
+                taps,
+                expert_tile=base.expert_tile,
+                attn_tile=base.attn_tile,
+                rust_mixer=base.rust_mixer,
+            )
+        if seen != [(32768, 16)] * (3 * 10 * 8):
+            raise RuntimeError("Incomplete compact QSA capture")
+        _same_capture(base, mid)
+        runner._preflight(mid)
+        extra[width] = mid
+    # Publish the complete set only after both graphs passed preflight.
+    base.bands = extra
+    return {k: 80 for k in extra}
+
+
+def band(end):
+    if end <= BANDS[0]:
+        return 16
+    if end <= BANDS[1]:
+        return 8
+    if end <= BANDS[2]:
+        return 4
+    return 2
+
+
 def pair_linked(base, taps):
     """Attach a separately captured and verified short-context graph."""
     runner = base.runner
@@ -899,19 +963,7 @@ def pair_linked(base, taps):
     # and a changed model layout before the first user request.
     if seen != [runner.capacity] * (3 * 10 * (base.width // 16)):
         raise RuntimeError("Incomplete QSA pair capture")
-    for attr in (
-        "linked_layout",
-        "linked_rows",
-        "linked_state",
-        "rust_vocab32",
-        "linked_bf16",
-        "rust_vocab128",
-        "linked_experts",
-        "linked_shared",
-        "_linked_columns",
-    ):
-        if getattr(base, attr) != getattr(short, attr):
-            raise RuntimeError("Linked verifier options changed between captures")
+    _same_capture(base, short)
     runner._preflight(short)
     base.paired = short
     return len(seen) // 3
@@ -919,6 +971,11 @@ def pair_linked(base, taps):
 
 def for_length(block, length):
     """Choose without reading the device position or computing a reference."""
+    if getattr(block, "bands", None) is not None:
+        width = band(length + block.width)
+        if width == 16:
+            return block.paired
+        return block if width == 2 else block.bands[width]
     if (
         getattr(block, "paired", None) is not None
         and length + block.width <= PAIR_LIMIT
