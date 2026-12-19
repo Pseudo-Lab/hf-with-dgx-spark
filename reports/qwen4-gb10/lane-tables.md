@@ -209,3 +209,30 @@ do
   python -BES lane_quality_check.py "$OUTPUT" --inputs "$INPUTS" --bits "$b" --write --git
 done
 ```
+
+## 한 토큰을 생성할 때의 가중치 읽기
+
+묶음 입력은 두 방식에서 동일하게 유지하고 한 토큰을 생성할 때만 가중치 읽기를 바꿨다. 합산 처리량 차이는 **2.5비트 +0.14%, 3.5비트 +0.01%**였다. 2.5비트의 두 비교는 +0.30%와 −0.03%, 3.5비트는 +0.24%와 −0.22%로 방향이 바뀐다. 이 결과로 지속적인 이득을 확인하기 어려워 기본 설정을 유지한다.
+
+| 전문가 | 입력 토큰 | 첫 토큰까지 ms | 입력 포함 토큰/초 | 처리량 변화 | 디코드 토큰/초 |
+|---|---:|---:|---:|---:|---:|
+| 2.5비트 | 49 | 70.62 → 70.94 | 65.26 → 65.48 | +0.34% | 67.17 → 67.41 |
+| 2.5비트 | 847 | 295.29 → 296.88 | 58.08 → 58.06 | −0.03% | 66.55 → 66.57 |
+| 2.5비트 | 합산 | 182.95 → 183.91 | 61.46 → 61.55 | +0.14% | 66.85 → 66.99 |
+| 3.5비트 | 49 | 80.07 → 80.46 | 62.30 → 62.36 | +0.10% | 64.32 → 64.40 |
+| 3.5비트 | 847 | 310.56 → 310.03 | 55.33 → 55.29 | −0.07% | 63.41 → 63.34 |
+| 3.5비트 | 합산 | 195.31 → 195.25 | 58.61 → 58.61 | +0.01% | 63.86 → 63.87 |
+
+[2.5비트 원자료](gb10-01/lane-stream/prompt2.json) · [검산](gb10-01/lane-stream/summary2.json) · [3.5비트 원자료](gb10-01/lane-stream/prompt3.json) · [검산](gb10-01/lane-stream/summary3.json) · [CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/lane_words.rs)
+
+`nested.activate(model, bank["packed3"], grouped=True, stream=True)`로 켠다. 압축 데이터와 표 번호를 `ld.global.cs`로 읽도록 요청한다. 2.5비트 복원표는 실제로 쓰는 네 값만 공유 메모리에 올린다. 따라서 수치는 이 변경들을 함께 적용한 결과다. 비교 순서는 기존 → 변경 → 변경 → 기존이고, 위 묶음 실험처럼 입력마다 128토큰씩 방식별 8회다. 각 정밀도에서 38문항의 ID·로짓·캐시와 고정 출력의 ID·전체 어휘 로짓·점수·캐시가 같은 압축 기준과 일치했다. 회귀 시험 158개가 통과했다. 이 중 memcheck·synccheck 각각 6개, racecheck 2개에서 장치 오류와 경쟁 경고가 없었다. 드라이버 API 오류 보고는 껐다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python -BES lane_prompt_check.py --git --stream
+for b in 3 2
+do
+  python -Bu lane_prompt_run.py "$CKPT" "$PRIVATE" "$INPUTS" "$OUTPUT" --stream --bits "$b"
+  python -BES lane_prompt_check.py "$OUTPUT" --inputs "$INPUTS" --git --stream --bits "$b" --write
+done
+```

@@ -615,6 +615,7 @@ CHECKS = (
     (LOWBIT, "lane_quality_check.py", "--git", "--bits", "3"),
     (LOWBIT, "lane_quality_check.py", "--git", "--bits", "2"),
     (LOWBIT, "test_lane_quality_check.py", None),
+    (LOWBIT, "lane_prompt_check.py", "--git", "--stream"),
 )
 
 

@@ -41,3 +41,18 @@ python -BES test_pair_fit_check.py
 python -Bu pair_fit.py "$CKPT" "$OUTPUT"
 python -BES pair_fit_check.py "$OUTPUT" --git
 ```
+
+## GB10에서 쌍을 직접 복원하는 커널
+
+[CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/pair_words.rs) · [부호화와 투영](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/pair_tables.py) · [수치 및 경계 검증](../../kernels/gb10-qwen4-lowbit/tests/test_pair_tables.py)
+
+옆 가중치 두 개를 BF16 두 개가 든 32비트 정수로 함께 읽는다. 복원할 때 부동소수점 연산이 없어서 부호 있는 0도 유지된다. 같은 원본 8개를 표현하는 데이터는 2.5비트에서 20비트, 3.5비트에서 28비트다. 둘 다 표 번호 4비트를 포함한다. 넓은 대조군은 32비트를 쓴다. 표를 디바이스에 한 번 올리면 각 투영에서 압축된 가중치를 바로 읽어 계산한다. 전체 BF16 행렬을 거치지 않는다.
+
+- **부호화**에서 각 반 워프가 하나의 묶음에 대해 16개 표를 나누어 검사한다. 후보마다 FP32 뺄셈, 제곱과 덧셈을 지정한 순서로 반올림하고 동점은 낮은 번호로 정한다. 표를 만드는 CPU Rust와 별도로 작성한 CPU 파이토치 코드도 6,553,600개 평가 표본의 중간 정수 배열에서 정밀도별로 같은 SHA-256을 냈다.
+- **GPU 검증**에서 넓은 형식과 압축 형식을 독립 복원한 BF16 행렬의 `torch.bmm` 결과와 바이트로 비교했다. 두 정밀도와 상·하향, 1·4·8·16행을 검사했다. 직접 투영과 입력을 묶은 전문가 경로도 1·2·9·49·129·2,048행에서 비교했다. 중복 표, 동점, 부호 있는 0, 선택 비트를 모두 켠 경우와 범위 밖 전문가 번호를 포함한다.
+- **장치 검사**에서 회귀 시험 166개가 통과했다. 이 중 새 테스트 8개에 대해 memcheck·synccheck를 각각 실행했고 6개에 racecheck를 적용했다. 새 커널 15개를 대상으로 한 검사에서 오류와 경쟁 경고는 없었다. 드라이버 API 오류 보고는 끄고 장치 동작을 검사했다. 다른 정밀도나 원본 모델과의 생성 동등성은 별도로 판정한다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python -B -m pytest -q tests/test_pair_tables.py
+```
