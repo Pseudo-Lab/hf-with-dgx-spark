@@ -52,6 +52,10 @@ bash build.sh
 python -m pytest -q tests/test_triangle.py tests/test_membership.py
 ```
 
+여기서 PTX를 다시 컴파일할 때는 CUDA 13.0의 [libdevice](https://docs.nvidia.com/cuda/archive/13.0.1/libdevice-users-guide/basic-usage.html)도 사용합니다. `compile.sh`가 `nvvm/libdevice/libdevice.10.bc`의 SHA-256을 확인합니다. `ptxas`와 설치 디렉터리가 다르면 `CUDA_HOME`을 지정하세요. 배포된 PTX에는 지수 함수가 들어 있어 사용자가 별도로 연결하지 않습니다.
+
+`fused_delta_prepare(inline_decay=True)`는 256~32,768토큰의 지원되는 단일 요청에서 64개씩 누적한 FP32 값을 읽습니다. 각 스레드가 소비할 감쇠 인자를 계산합니다. 지원 여부 검사와 첫 호출 검증에 실패하면 기존 프리필 경로를 사용합니다. `tests/test_fused_prepare.py`에서 `test_exp_non_nan`을 지정하면 해당 기기와 PyTorch 조합에서 NaN 이외의 모든 FP32 입력에 대해 지수 함수의 출력 비트를 대조합니다.
+
 비교에는 동일한 커밋에서 빌드한 커널, [기존 전체 모델의 환경 기록](../../reports/qwen4-gb10/gb10-01/lowbit/reference.json)과 같은 Python 환경이 필요합니다. 비교 코드와 생성하는 기록은 전체 모델 검사와 같은 폴더에 둡니다. `RUN`은 비어 있는 새 실험 디렉터리입니다.
 
 ```bash

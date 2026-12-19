@@ -12,24 +12,30 @@ from .checks import qualified
 from .runtime import supported, tensor
 
 _NAME = "fused_delta_prepare"
+_INLINE = "fused_delta_inline"
+_inline = ContextVar("gb10_inline_decay", default=False)
 _plan = ContextVar("gb10_fused_delta_prepare", default=None)
 
 
 @contextmanager
-def fused_delta_prepare(enabled=True):
+def fused_delta_prepare(enabled=True, *, inline_decay=False):
     """Fuse input normalization, the two inner products and triangular solves.
 
     Count actual dispatches in this context. The independent rust_scan
     option controls the following state recurrence. Unsupported inputs
-    continue to use the ordinary prefill path.
+    continue to use the ordinary prefill path. With inline_decay=True the
+    kernel computes the three decay factors from the same FP32 cumulative
+    sums using CUDA libdevice, without separate multiplier allocations.
     """
-    if type(enabled) is not bool:
-        raise TypeError("enabled must be bool")
+    if type(enabled) is not bool or type(inline_decay) is not bool:
+        raise TypeError("enabled and inline_decay must be bool")
     calls = Counter()
     token = _plan.set(calls if enabled else None)
+    mode = _inline.set(enabled and inline_decay)
     try:
         yield calls
     finally:
+        _inline.reset(mode)
         _plan.reset(token)
 
 
@@ -90,8 +96,38 @@ def _compute(fn, q, k, v, beta, cum):
     return _launch(fn, q, k, v, beta, mq, mk, pair)
 
 
+def _inline_launch(fn, q, k, v, beta, cum):
+    """One cumulative row per CTA, with no global pair or multiplier grids."""
+    n = q.size(1)
+    dims = (1, 32, (n + 63) // 64)
+    if not tensor(cum, q.device, torch.float32, (*dims, 64)):
+        raise ValueError("Expected contiguous cumulative FP32 decays")
+    qout, kout = (cum.new_empty((*dims, 64, 128)) for _ in range(2))
+    keys, values = (cum.new_empty((*dims, 128, 64)) for _ in range(2))
+    intra = cum.new_empty((*dims, 64, 64))
+    membership._launch(
+        fn,
+        32 * dims[2],
+        256,
+        q,
+        k,
+        v,
+        beta,
+        qout,
+        kout,
+        keys,
+        values,
+        cum,
+        intra,
+        control=n,
+    )
+    return qout, kout, keys.transpose(-1, -2), values.transpose(-1, -2), intra
+
+
 def prepare(q, k, v, g, beta, cum):
     calls = _plan.get()
+    inline = _inline.get()
+    name = _INLINE if inline else _NAME
     if calls is None or prompt._observation.get() is not None:
         return None
     if not (
@@ -102,7 +138,7 @@ def prepare(q, k, v, g, beta, cum):
         and torch.get_float32_matmul_precision() == "highest"
         and os.environ.get("TORCH_ALLOW_TF32_CUBLAS_OVERRIDE") != "1"
         and triangle._version()
-        and qualified(_NAME, q.device)
+        and qualified(name, q.device)
     ):
         return None
     functions = membership._loaded(q.device)
@@ -114,12 +150,13 @@ def prepare(q, k, v, g, beta, cum):
         cum = prefill._cumulative(g)
     elif not tensor(cum, q.device, torch.float32, (1, 32, (q.size(1) + 63) // 64, 64)):
         return None
-    result = _compute(functions[_NAME], q, k, v, beta, cum)
-    calls[_NAME] += 1
+    apply = _inline_launch if inline else _compute
+    result = apply(functions[name], q, k, v, beta, cum)
+    calls[name] += 1
     return (*result, cum)
 
 
-def check(device, generator):
+def check(device, generator, *, inline_decay=False):
     """Compare each output against the existing fallback on this device."""
     from . import prefill
 
@@ -138,11 +175,17 @@ def check(device, generator):
         -torch.rand(1, n, 32, device=device, generator=generator, dtype=torch.float32)
         * 0.05
     )
+    if inline_decay:
+        # Exercise subnormal decay products, exact zero and underflow.
+        g[:, :, ::3] *= 80.0
+        g[:, :, 1::3] *= 400.0
+        g[:, ::7, 2::3] = -0.0
     # Never recurse into the qualification lock. This switch also bypasses
     # the two separate Rust kernels, leaving native BMM and both solves.
     with prompt.observe(equations=False), fused_delta_prepare(False):
         ref = prefill._prepare(q, k, v, g, beta, None)
-    got = _compute(fns[_NAME], q, k, v, beta, prefill._cumulative(g))
+    apply, name = (_inline_launch, _INLINE) if inline_decay else (_compute, _NAME)
+    got = apply(fns[name], q, k, v, beta, prefill._cumulative(g))
     return all(
         x.stride() == y.stride()
         and torch.equal(x.view(torch.int32), y.view(torch.int32))

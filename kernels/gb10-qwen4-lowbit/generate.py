@@ -1757,6 +1757,11 @@ def main():
         help="Use private 16-byte INT8 reads for QKV + Z and output projections for one compressed request",
     )
     parser.add_argument(
+        "--inline-decay",
+        action="store_true",
+        help="Compute FP32 decay factors inside the CUDA Rust DeltaNet preparation kernel (implies --fused-delta-prepare)",
+    )
+    parser.add_argument(
         "--fused-delta-prepare",
         action="store_true",
         help="Fuse Gated DeltaNet normalization, projections and triangular solves for one prompt of 256 to 32768 tokens",
@@ -1988,6 +1993,8 @@ def main():
         help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding. This preset defaults to --reserve-gib 20. Use --mapped-grams to reduce resident memory on a shared GB10.",
     )
     args = parser.parse_intermixed_args()
+    if args.inline_decay:
+        args.fused_delta_prepare = True
     if args.prompt_mixer and (
         args.engine == "classic"
         or args.batch_size not in (None, 1)
@@ -2398,7 +2405,9 @@ def main():
         attn.rust_window() if args.rust_window else nullcontext() as windows,
         attn.rust_scan() if args.rust_scan else nullcontext() as scans,
         (
-            attn.fused_delta_prepare() if args.fused_delta_prepare else nullcontext()
+            attn.fused_delta_prepare(inline_decay=args.inline_decay)
+            if args.fused_delta_prepare
+            else nullcontext()
         ) as fusions,
         (
             attn.pipelined_qsa(skip_empty=args.sparse_values, tail=args.sparse_tail)
@@ -2612,6 +2621,8 @@ def main():
                     row["rust_int8_bytes"] = runner.signed_bytes
                 if args.fused_delta_prepare:
                     row["fused_delta_prepare_requested"] = True
+                if args.inline_decay:
+                    row["inline_decay_requested"] = True
                 if args.pipelined_qsa:
                     row["pipelined_qsa_requested"] = True
                 if args.sparse_values:

@@ -342,3 +342,11 @@ def test_mixer_scope(monkeypatch, flags, capsys):
     with pytest.raises(SystemExit) as err:
         parse(monkeypatch, "--profile", "ring-mid", "--prompt-mixer", *flags)
     assert err.value.code == 2 and "--prompt-mixer requires" in capsys.readouterr().err
+
+
+def test_inline_decay(monkeypatch):
+    base = ("--profile", "ring-mid", "--rust-w3", "--rust-int8-mtp7")
+    a = parse(monkeypatch, *base, "--inline-decay")
+    assert a["fused_delta_prepare"] and a["inline_decay"]
+    assert a == parse(monkeypatch, *base, "--fused-delta-prepare", "--inline-decay")
+    assert not parse(monkeypatch, *base, "--fused-delta-prepare")["inline_decay"]
