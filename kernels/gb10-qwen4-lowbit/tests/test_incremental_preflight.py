@@ -338,3 +338,23 @@ def test_bad_group(kernel):
         preflight.shared(state, [b], [])
     with pytest.raises(TypeError), kernel.front.reuse_preflight(shared=1):
         pass
+
+
+@pytest.mark.parametrize("fault", [None, "cache", "counter", "score"])
+def test_longest_shared(kernel, fault):
+    mod = importlib.import_module(kernel.__name__ + ".preflight")
+    state = State()
+    state.prefixes = {}
+    blocks = [Candidate(w) for w in (32, 32, 64, 64, 128, 256)]
+    blocks.append(Candidate(512, fault, 511))
+    with kernel.front.reuse_preflight(shared=True) as records:
+        if fault:
+            with pytest.raises(RuntimeError):
+                mod.shared(state, blocks, records)
+            assert not records and state.steps == list(range(1, 512))
+        else:
+            mod.shared(state, blocks, records)
+            assert sum(r["commits"] for r in records) == 1088
+            assert sum(r["forwards"] for r in records) == 21
+            assert sum(r["reference_steps"] for r in records) == 512
+            assert state.steps == list(range(1, 513))

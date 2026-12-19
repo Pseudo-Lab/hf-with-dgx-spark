@@ -991,3 +991,34 @@ def test_shared_synthetic(monkeypatch, mode):
     )
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--profile", "channel4", "--share-preflight")
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+@pytest.mark.parametrize("group", [4, 8])
+def test_bound_wide_graphs(monkeypatch, mode, group):
+    base = (
+        "--spark",
+        mode,
+        "--linked-shared",
+        "--linked-rows",
+        "fused",
+        "--device-preflight",
+    )
+    opt = ("--qsa-fixed", str(group))
+    for n in (128, 256, 512):
+        value = parse(monkeypatch, *base, *opt, "--cycle-width", str(n))
+        assert value["cycle_width"] == n and value["qsa_fixed"] == group
+        assert all(
+            value[k]
+            for k in (
+                "device_preflight",
+                "reuse_preflight",
+                "share_preflight",
+                "compact_qsa",
+                "linked_qsa",
+            )
+        )
+        assert not value["qsa_bands"]
+    for invalid in ((), ("--qsa-bands",), (*opt, "--qsa-bands"), ("--qsa-fixed", "2")):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *base, *invalid, "--cycle-width", "512")

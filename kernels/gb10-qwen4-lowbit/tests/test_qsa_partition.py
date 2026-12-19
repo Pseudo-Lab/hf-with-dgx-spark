@@ -324,3 +324,21 @@ def test_partition_rejects_incomplete(monkeypatch, api, fail):
                 ),
                 (),
             )
+
+
+def test_fixed_mode(kernel):
+    f = kernel.front
+    assert f._FIXED_QSA.get() is None
+    for v in (2, 16, 8.0, False, True):
+        with pytest.raises(ValueError), f.linked_qsa(fixed=v):
+            pass
+    with pytest.raises(ValueError), f.linked_qsa(False, fixed=4):
+        pass
+    with pytest.raises(ValueError), f.linked_qsa(bands=True, fixed=8):
+        pass
+    with f.linked_qsa(fixed=8):
+        assert f._FIXED_QSA.get() == 8 and f._LINKED_QSA.get()
+        with f.linked_qsa(bands=True):
+            assert f._FIXED_QSA.get() is None
+        assert f._FIXED_QSA.get() == 8
+    assert f._FIXED_QSA.get() is None
