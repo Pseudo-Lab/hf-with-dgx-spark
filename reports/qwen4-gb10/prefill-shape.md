@@ -128,3 +128,31 @@ cd kernels/gb10-qwen4-lowbit
 python3 -BES prefill_chunk_check.py --git
 python3 -BES test_prefill_chunk_check.py
 ```
+
+## 짧은 DeltaNet 프리필을 Hugging Face CLI에서 비교하기
+
+[실행 코드](../../kernels/gb10-qwen4-attention/benchmarks/benchmark.py) · [그래프 검증](../../kernels/gb10-qwen4-attention/tests/test_hf_short_delta.py) · [측정 기록](gb10-01/hf-short-delta.json) · [검산](../../docs/check_hf_short_delta.py)
+
+**입력 8개나 16개를 묶자 개별 실행보다 1.67~1.94배 빨라졌다.** 이 비교는 [Qwen 4의 실제 모델 실행](#단독-실행의-합산-순서를-유지한-deltanet-묶음-처리)과 별도로, 모델을 내려받지 않고 실행할 수 있게 만들었다. `Qwen4ShortDelta`는 합성곱을 마친 형태로 만든 BF16 QKV부터 시작한다. 누적합, 삼각 연립방정식, 상태 갱신, 유효 출력과 마지막 상태를 비교용으로 이어 붙이는 비용까지 포함한다. 토큰화, 투영과 합성곱은 제외했다.
+
+비교 경로에서는 요청마다 유효 범위만 잘라 [단독 경로](../../kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/prefill.py)의 `_chunk`를 호출한다. 묶음 경로는 요청 경계와 패딩을 구분해 `prefill_rates`, `fused_delta_prepare`, `delta_scan`을 각각 한 번씩 실행한다. 1청크는 33~64토큰, 2청크는 65~128토큰이다. 음의 0, 작은 키와 앞 절의 누적합 반올림 경계를 포함했다.
+
+두 개발판의 CUDA 그래프를 5회 예열하고 25회 측정했다. 시간은 그래프당 GPU 중앙값 ms다. 시간비는 반올림하기 전 단독 실행의 중앙값을 묶음 실행의 중앙값으로 나눴다.
+
+| 작업 | 유효 토큰 | 비교한 값 | [개발판](https://github.com/huggingface/kernels/tree/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b) 단독 → 묶음 | 시간비 | [비트 검사판](../../docs/hf-benchmark-bits.md) 단독 → 묶음 | 시간비 |
+|---|---:|---:|---:|---:|---:|---:|
+| `one8` | 375 | 5,730,304 | 1.770 → 1.014 | 1.745배 | 1.777 → 1.007 | 1.766배 |
+| `two8` | 775 | 7,368,704 | 3.144 → 1.668 | 1.885배 | 3.269 → 1.683 | 1.943배 |
+| `one16` | 859 | 11,907,072 | 3.612 → 2.100 | 1.720배 | 3.461 → 2.074 | 1.669배 |
+| `two16` | 1,374 | 14,016,512 | 6.540 → 3.501 | 1.868배 | 6.461 → 3.470 | 1.862배 |
+
+설치판 0.19.1과 두 개발판에서 어텐션 작업이 각각 73개씩 통과했다. 설치판은 즉시 실행으로 확인했다. 네 작업의 출력은 BF16에서 FP32로 올리고 마지막 상태는 FP32 그대로 이어 붙였다. 전체 39,022,592개 값의 비트를 비교했다. 각 작업의 입력은 두 개발판에서 같은 해시를 가졌다.
+
+별도 시험에서는 캡처한 뒤 마지막 요청의 값을 바꿔 두 그래프를 재생했다. 출력 첫 단어와 마지막 상태 끝 단어의 한 비트를 각각 뒤집었을 때 검사기가 둘 다 잡아냈다. 5개 시험이 통과했고 1청크 8개와 2청크 16개 입력에서 세 커널을 필터링한 memcheck의 장치 오류는 0건이었다. 드라이버 API 오류 보고는 제외했다.
+
+```bash
+python3 -BES docs/check_hf_short_delta.py --git
+python3 -BES docs/test_hf_short_delta.py
+cd kernels/gb10-qwen4-attention
+kernels benchmark ./build --iterations 25 --warmup 5 --json
+```

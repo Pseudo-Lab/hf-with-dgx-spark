@@ -62,6 +62,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_state_bits.py", None),
     (BASE.parent / "docs", "check_hf_group_qsa.py", "--git"),
     (BASE.parent / "docs", "test_hf_group_qsa.py", None),
+    (BASE.parent / "docs", "check_hf_short_delta.py", "--git"),
+    (BASE.parent / "docs", "test_hf_short_delta.py", None),
     (BASE.parent / "docs", "check_hf_draft.py", "--git"),
     (BASE.parent / "docs", "test_hf_draft.py", None),
     (BASE.parent / "docs/verify-indices", "check.py", None),
