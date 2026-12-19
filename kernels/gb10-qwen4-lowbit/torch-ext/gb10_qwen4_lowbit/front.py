@@ -38,6 +38,19 @@ _LINKED_VOCAB = ContextVar("gb10_linked_vocab", default=False)
 
 
 _LINKED_LAYOUT = ContextVar("gb10_linked_layout", default=None)
+_LINKED_STATE = ContextVar("gb10_linked_state", default=False)
+
+
+@contextmanager
+def linked_state(enabled=True):
+    """Capture private checkpoints straight from 16-row recurrence registers."""
+    if type(enabled) is not bool:
+        raise TypeError("linked_state expects a Boolean")
+    saved = _LINKED_STATE.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_STATE.reset(saved)
 
 
 @contextmanager

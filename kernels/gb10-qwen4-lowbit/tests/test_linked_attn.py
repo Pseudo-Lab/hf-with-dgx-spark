@@ -483,3 +483,16 @@ def test_linked_eight_stripes(kernel, monkeypatch, layout, indexed):
     assert panel._linked_flags(spans) == {}
     with pytest.raises(ValueError), front.linked_attention(True):
         pytest.fail("Accepted a non-string layout")
+
+
+def test_linked_state_scope(kernel):
+    ctx = kernel.front
+    assert not ctx._LINKED_STATE.get()
+    with pytest.raises(TypeError), ctx.linked_state(1):
+        pass
+    with ctx.linked_state():
+        assert ctx._LINKED_STATE.get()
+        with ctx.linked_state(False):
+            assert not ctx._LINKED_STATE.get()
+        assert ctx._LINKED_STATE.get()
+    assert not ctx._LINKED_STATE.get()

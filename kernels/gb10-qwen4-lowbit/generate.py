@@ -2008,6 +2008,11 @@ def main():
         help="Project the complete W4 vocabulary in groups of 32 adjacent positions in the single-stream INT8 verifier.",
     )
     parser.add_argument(
+        "--linked-state",
+        action="store_true",
+        help="Pass the private FP32 state between adjacent 16-position verification tiles. Enables --rust-window.",
+    )
+    parser.add_argument(
         "--linked-layout",
         choices=["interleaved", "quad"],
         help="Group all 128 causal positions for attention projections. Uses mixed 32-row panels for smaller widths.",
@@ -2209,6 +2214,10 @@ def main():
         args.series_suffix = True
     if args.series_suffix:
         args.wide_suffix = True
+    if args.linked_state:
+        if not args.double_suffix:
+            parser.error("--linked-state needs at least --double-suffix")
+        args.rust_window = True
     if args.linked_layout and not args.suffix_127:
         parser.error("--linked-layout needs --periodic-fields or --suffix-127")
     if args.linked_mixed and args.attn_tile != 32:
@@ -2437,6 +2446,7 @@ def main():
             else nullcontext()
         ),
         api.front.linked_vocab32() if args.linked_vocab32 else nullcontext(),
+        api.front.linked_state() if args.linked_state else nullcontext(),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         attn.long_first() if args.qsa_long_first else nullcontext(),
         api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
@@ -2619,6 +2629,8 @@ def main():
                                 row["linked_layout"] = runner.blocks[128].linked_layout
                             if args.linked_mixed:
                                 row["linked_mixed"] = True
+                            if args.linked_state:
+                                row["linked_state"] = runner.blocks[32].linked_state
                             if args.linked_vocab32:
                                 row["linked_vocab32"] = runner.blocks[32].rust_vocab32
                             if args.attn_tile == 32:

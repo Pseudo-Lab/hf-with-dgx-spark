@@ -328,3 +328,68 @@ def test_mixed_guard(gb10, kernel):
             buf.accept(take)
     buf.reset()
     assert buf.width == buf.used == buf.command.item() == 0
+
+
+@torch.inference_mode()
+@pytest.mark.parametrize("mode", ["mixed", "tiny", "zero"])
+def test_carry16(gb10, kernel, same, mode):
+    x, ab, w, history, state, coeff, tables = _case(kernel, 16)
+    if mode == "tiny":
+        state.mul_(2.0**-120)
+        x.mul_(2.0**-120)
+        history.mul_(2.0**-120)
+    if mode == "zero":
+        state[..., ::2] = -0.0
+        state[..., 1::2] = 0.0
+        x.zero_()
+        history[..., ::2] = -0.0
+        history[..., 1::2] = 0.0
+    seed = state.clone()
+    before = history.clone()
+    after = history.clone()
+    with kernel.rust_window(False):
+        values, undo, records = kernel.window.advance(
+            x, ab, w, before, state, coeff, tables, defer=True
+        )
+    with kernel.rust_window() as calls:
+        y, copies, ops, checkpoint = kernel.window.advance(
+            x, ab, w, after, state, coeff, tables, defer=True, _carry=True
+        )
+    assert calls == {"carry16": 1}
+    assert checkpoint.data_ptr() != state.data_ptr()
+    same(values, y)
+    same(undo, copies)
+    same(records[..., :257], ops[..., :257])
+    same(before, after)
+    same(state, seed)
+    for i in range(1, 17):
+        reference = seed.clone()
+        actual = seed.clone()
+        kernel.window.commit(reference, records, i)
+        kernel.window.commit(actual, ops, i)
+        same(actual, reference)
+    same(checkpoint, reference)
+    same(state, seed)
+
+
+@torch.inference_mode()
+def test_carry_errors_before_mutation(gb10, kernel, same):
+    x, ab, w, history, state, coeff, tables = _case(kernel, 16)
+    seed = state.clone()
+    prior = history.clone()
+    args = (x, ab, w, history, state, coeff, tables)
+    with kernel.rust_window(False), pytest.raises(RuntimeError, match="rust_window"):
+        kernel.window.advance(*args, defer=True, _carry=True)
+    with kernel.rust_window():
+        with pytest.raises(ValueError, match="16 unbuffered"):
+            kernel.window.advance(*args, defer=True, _carry=True, _buffer=object())
+        with pytest.raises(ValueError, match="16 unbuffered"):
+            kernel.window.advance(x[:8], ab[:8], *args[2:], defer=True, _carry=True)
+        with pytest.raises(ValueError, match="16 unbuffered"):
+            kernel.window.advance(*args, defer=True, _carry=1)
+        with pytest.raises(RuntimeError, match="checkpoint"):
+            kernel.window.advance(
+                *args[:5], (coeff[0], coeff[1].clone()), tables, defer=True, _carry=True
+            )
+    same(seed, state)
+    same(prior, history)

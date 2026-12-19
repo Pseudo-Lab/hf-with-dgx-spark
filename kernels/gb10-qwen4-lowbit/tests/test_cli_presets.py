@@ -448,3 +448,16 @@ def test_linked_layout(monkeypatch, layout):
         parse(monkeypatch, *flags, "--double-suffix")
     with pytest.raises(SystemExit):
         parse(monkeypatch, *flags, "--suffix-127", "--attn-tile", "16")
+
+
+def test_linked_state(monkeypatch):
+    for flags in (("--rust-mtp7",), ("--cached", "w.safetensors", "--rust-int8-mtp7")):
+        flags = (*flags, "--capacity", "32768")
+        initial = parse(monkeypatch, *flags, "--double-suffix")
+        assert not initial["linked_state"]
+        args = parse(monkeypatch, *flags, "--double-suffix", "--linked-state")
+        assert args["linked_state"] and args["rust_window"] and args["double_suffix"]
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--linked-state")
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--linked-state", "--double-suffix")

@@ -132,7 +132,17 @@ def commit(state, records, take):
 
 
 def advance(
-    qkv, ab, weight, history, state, coefficients, tables, *, defer=False, _buffer=None
+    qkv,
+    ab,
+    weight,
+    history,
+    state,
+    coefficients,
+    tables,
+    *,
+    defer=False,
+    _buffer=None,
+    _carry=False,
 ):
     """Private graph path. Coefficients and activation tables are pre-qualified."""
     n = qkv.size(0)
@@ -151,7 +161,11 @@ def advance(
         )
     ):
         raise ValueError("Expected contiguous, private Qwen4 linear attention state")
+    if type(_carry) is not bool or (_carry and (n != 16 or _buffer is not None)):
+        raise ValueError("Linked state requires exactly 16 unbuffered steps")
     filtered = torch.empty_like(qkv)
+    if _carry:
+        fns, calls = verify._prepare_carry(filtered, coefficients, tables[1])
     outputs = qkv.new_empty((n, 32, 128))
     if _buffer is not None and (
         not defer
@@ -175,6 +189,12 @@ def advance(
         num_warps=4,
         enable_fp_fusion=False,
     )
+    if _carry:
+        following = verify._carry(
+            fns, filtered, ab, state, outputs, saved, *coefficients, tables[1]
+        )
+        calls["carry16"] += 1
+        return outputs, prior, saved, following
     if not defer or not verify.advance(
         filtered, ab, state, outputs, saved, coefficients, tables[1], buffer=_buffer
     ):

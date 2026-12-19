@@ -22,17 +22,18 @@ base = check.baseline
 
 
 def capture(api, runner, mode):
-    if mode not in (*check.METHODS[2:], *check.LAYOUTS):
+    if mode not in (*check.METHODS[2:], *check.LAYOUTS, "carry32"):
         return runner.blocks, {}
     mod = import_module(api.__name__ + ".target")
     blocks = dict(runner.blocks)
     trace = {}
-    mixed = mode in check.VOCAB
+    mixed = mode in (*check.VOCAB, "carry32")
     with (
         api.front.linked_attention(mode)
         if mode in check.LAYOUTS[1:]
         else api.front.paired_panel(mixed, mixed=mixed),
-        api.front.linked_vocab32(mode in check.LAYOUTS),
+        api.front.linked_vocab32(mode in (*check.LAYOUTS, "carry32")),
+        api.front.linked_state(mode == "carry32"),
     ):
         for width in check.WIDTHS:
             with api.front.observe(graph_only=True) as calls:
@@ -48,7 +49,7 @@ def capture(api, runner, mode):
                 Counter(
                     hit
                     for hit in calls
-                    if "panel_i8_" in hit or hit.startswith("vocab")
+                    if "panel_i8_" in hit or hit.startswith("vocab") or hit == "carry16"
                 )
             )
             study.equal(
@@ -71,9 +72,20 @@ def capture(api, runner, mode):
 
 
 def experiment(
-    api, att, runner, tensors, tok, d, anchor, prior, *, vocab=False, layouts=False
+    api,
+    att,
+    runner,
+    tensors,
+    tok,
+    d,
+    anchor,
+    prior,
+    *,
+    vocab=False,
+    layouts=False,
+    carry=False,
 ):
-    methods = check.method_set(vocab, layouts)
+    methods = check.method_set(vocab, layouts, carry)
     plan = runner.w3_prefill_plan()
     graphs = {}
     gold = d["proof"]
@@ -105,8 +117,8 @@ def experiment(
                     flush=True,
                 )
         d["methods"][mode] = {"capture": trace, "events": records}
-    check.replay(d["methods"], gold, prior, vocab=vocab, layouts=layouts)
-    for j, mode in enumerate(check.config(vocab, layouts)["order"]):
+    check.replay(d["methods"], gold, prior, vocab=vocab, layouts=layouts, carry=carry)
+    for j, mode in enumerate(check.config(vocab, layouts, carry)["order"]):
         trials = []
         with vectors.select(runner, graphs[mode]):
             for k in check.CASES if j < len(methods) else check.CASES[::-1]:
@@ -152,7 +164,7 @@ def run(a):
     cfg = base.policy()
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     d.update(
-        config=check.config(a.vocab, a.layouts),
+        config=check.config(a.vocab, a.layouts, a.carry),
         source=source,
         anchor=prior["verified"],
         proof={},
@@ -164,9 +176,9 @@ def run(a):
         previous = check.previous(a.inputs, True)
         d["vocab_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
-    if a.layouts:
+    if a.layouts or a.carry:
         previous = check.previous_vocab(a.inputs, True)
-        d["layout_control"] = previous["verified"]
+        d["carry_control" if a.carry else "layout_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
     torch.cuda.reset_peak_memory_stats()
     api, binary, att, rms = dash_run.modules()
@@ -207,13 +219,19 @@ def run(a):
             prior,
             vocab=a.vocab,
             layouts=a.layouts,
+            carry=a.carry,
         )
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
     print(
         check.report(
-            ev.read(pending), a.inputs, True, vocab=a.vocab, layouts=a.layouts
+            ev.read(pending),
+            a.inputs,
+            True,
+            vocab=a.vocab,
+            layouts=a.layouts,
+            carry=a.carry,
         )["totals"],
         flush=True,
     )

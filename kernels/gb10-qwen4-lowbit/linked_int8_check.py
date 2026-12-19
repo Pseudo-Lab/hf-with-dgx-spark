@@ -13,9 +13,12 @@ import search_check
 
 METHODS = ("series16", "periodic128", "panel32", "mixed32")
 VOCAB = ("mixed32", "vocab32")
+CARRY = ("vocab32", "carry32")
 LAYOUTS = ("vocab32", "interleaved", "quad")
 CASES = ("struct", *local.TEXTS)
-REPLAY = {m: m if m == "series16" else "periodic128" for m in (*METHODS, *LAYOUTS)}
+REPLAY = {
+    m: m if m == "series16" else "periodic128" for m in (*METHODS, *LAYOUTS, "carry32")
+}
 WIDTHS = (32, 64, 128)
 ROOT = ev.OUT.parent / "linked-int8"
 SOURCES = baseline.SOURCES | {
@@ -43,19 +46,22 @@ INPUTS = {
 }
 
 
-def method_set(vocab, layouts):
-    ev.check(not (vocab and layouts), "Choose a single comparison")
+def method_set(vocab, layouts, carry=False):
+    ev.check(sum((vocab, layouts, carry)) <= 1, "Choose a single comparison")
+    if carry:
+        return CARRY
     return LAYOUTS if layouts else VOCAB if vocab else METHODS
 
 
 def arguments(p):
     group = p.add_mutually_exclusive_group()
     group.add_argument("--vocab", action="store_true")
+    group.add_argument("--carry", action="store_true")
     group.add_argument("--layouts", action="store_true")
 
 
-def config(vocab=False, layouts=False):
-    methods = method_set(vocab, layouts)
+def config(vocab=False, layouts=False, carry=False):
+    methods = method_set(vocab, layouts, carry)
     return {
         "base": baseline.policy(),
         "anchor": "struct",
@@ -68,6 +74,11 @@ def config(vocab=False, layouts=False):
 
 
 def calls(name):
+    if name == "carry32":
+        test = calls("vocab32")
+        for width in WIDTHS:
+            test[str(width)]["carry16"] = 30 * (width // 16 - 1)
+        return test
     if name in LAYOUTS[1:]:
         test = calls("vocab32")
         quad = name == "quad"
@@ -136,8 +147,8 @@ def timing(row, n):
     }
 
 
-def replay(data, proof, prior, *, vocab=False, layouts=False):
-    methods = method_set(vocab, layouts)
+def replay(data, proof, prior, *, vocab=False, layouts=False, carry=False):
+    methods = method_set(vocab, layouts, carry)
     prior_history = {}
     summary = {}
     ev.check(set(data) == set(methods), "Wrong method")
@@ -196,12 +207,12 @@ def previous_vocab(inputs, git):
     return data
 
 
-def report(d, inputs, git, *, vocab=False, layouts=False):
-    methods = method_set(vocab, layouts)
-    if layouts:
+def report(d, inputs, git, *, vocab=False, layouts=False, carry=False):
+    methods = method_set(vocab, layouts, carry)
+    if layouts or carry:
         old = previous_vocab(inputs, git)
         ev.check(
-            d["layout_control"] == old["verified"]
+            d["carry_control" if carry else "layout_control"] == old["verified"]
             and old["proof"] == d["proof"]
             and d["methods"]["vocab32"] == old["methods"]["vocab32"],
             "Changed full vocabulary baseline",
@@ -218,7 +229,7 @@ def report(d, inputs, git, *, vocab=False, layouts=False):
     anchor, prior = control(inputs, git)
     retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
-        d["config"] == config(vocab, layouts)
+        d["config"] == config(vocab, layouts, carry)
         and d["source"] == source
         and d["anchor"] == prior["verified"]
         and 0 < d["peak"] < 100 * 2**30
@@ -229,10 +240,12 @@ def report(d, inputs, git, *, vocab=False, layouts=False):
     ev.check(gold.keys() == set(CASES), "Missing prompt")
     cache = sum(check_work(k, v, anchor) for k, v in gold.items())
     n = sum(v["tokens"] for v in gold.values())
-    events = replay(d["methods"], gold, prior, vocab=vocab, layouts=layouts)
+    events = replay(
+        d["methods"], gold, prior, vocab=vocab, layouts=layouts, carry=carry
+    )
     stats = {m: {k: [] for k in CASES} for m in methods}
     for j, (entry, method) in enumerate(
-        zip(d["trials"], config(vocab, layouts)["order"], strict=True)
+        zip(d["trials"], config(vocab, layouts, carry)["order"], strict=True)
     ):
         ev.check(entry["mode"] == method, "Unbalanced order")
         for row, k in zip(
@@ -279,7 +292,9 @@ def main():
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
     a.folder = a.folder or (
-        ROOT.parent / "linked-layouts"
+        ROOT.parent / "linked-carry"
+        if a.carry
+        else ROOT.parent / "linked-layouts"
         if a.layouts
         else ROOT.parent / "linked-vocab"
         if a.vocab
@@ -291,6 +306,7 @@ def main():
         a.git,
         vocab=a.vocab,
         layouts=a.layouts,
+        carry=a.carry,
     )
     dst = a.folder / "summary.json"
     if a.write:

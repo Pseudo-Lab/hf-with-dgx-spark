@@ -73,6 +73,7 @@ EXPECTED = {
         "defer_flex": 10,
         "verify8": 9,
         "verify16": 9,
+        "carry16": 9,
         "fused_delta_prepare": 13,
         "fused_delta_inline": 11,
         "delta_exp_bits": 2,
@@ -797,7 +798,7 @@ def prefetch_ptx(text):
 
 
 def verify_ptx(text):
-    for name in ("verify8", "verify16", "defer4", "defer8", "defer_flex"):
+    for name in ("verify8", "verify16", "carry16", "defer4", "defer8", "defer_flex"):
         deferred = name.startswith("defer")
         entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
         check(entry is not None, f"Missing {name}")
@@ -811,6 +812,7 @@ def verify_ptx(text):
             and body.count("rsqrt.approx.f32") == 2
             and body.count("add.rn.f32") == (159 if deferred else 127)
             and body.count("mul.rn.f32") == (213 if deferred else 149)
+            and (name != "carry16" or body.count("st.global.b32") == 35)
             and body.count("cvt.rn.bf16.f32") == 1
             and "fma." not in body
             and "mad.rn." not in body
