@@ -685,6 +685,8 @@ CHECKS = (
     (LOWBIT, "role_axis_check.py", "--git"),
     (LOWBIT, "test_role_axis.py", None),
     (LOWBIT, "linked_int8_check.py", "--git", "--qsa"),
+    (LOWBIT, "expert_moments_check.py", "--git"),
+    (LOWBIT, "test_expert_moments.py", None),
 )
 
 
@@ -867,6 +869,7 @@ FOCUS = {
         "linked_answers.py",
         "basalt_dense_check.py",
         "role_axis_check.py",
+        "expert_moments_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
