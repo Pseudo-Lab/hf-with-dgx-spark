@@ -662,6 +662,9 @@ CHECKS = (
     (LOWBIT, "inline_context.py", None),
     (LOWBIT, "basalt_speed_check.py", "--git"),
     (LOWBIT, "test_basalt_speed.py", None),
+    (LOWBIT, "linked_int8_check.py", "--git"),
+    (LOWBIT, "test_linked_int8.py", None),
+    (LOWBIT, "linked_answers.py", "--git"),
 )
 
 
@@ -838,6 +841,8 @@ FOCUS = {
         "basalt_quality_check.py",
         "basalt_weights.py",
         "basalt_speed_check.py",
+        "linked_int8_check.py",
+        "linked_answers.py",
     ),
     "loading": (
         "expert_incident_check.py",
