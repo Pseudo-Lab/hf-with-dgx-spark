@@ -717,6 +717,7 @@ CHECKS = (
     (LOWBIT, "spark_startup_check.py", "--git"),
     (LOWBIT, "test_spark_startup.py", None),
     (LOWBIT, "spark_profile_check.py", "--git", "--shared"),
+    (LOWBIT, "linked_int8_check.py", "--git", "--shared"),
 )
 
 
