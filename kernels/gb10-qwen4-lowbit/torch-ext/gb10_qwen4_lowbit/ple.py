@@ -87,10 +87,10 @@ def qualify(layer, binding, *, attention=None):
         raise ValueError("Unexpected n-gram table or hash coefficients")
 
 
-def _grams(binding, seq, embedding):
+def _grams(binding, seq, embedding, *, linked=False):
     n = seq.numel() - 2
     if not (
-        1 <= n <= 16
+        (1 <= n <= 16 or (linked is True and n in (32, 64, 128, 256, 512)))
         and _tensor(seq, embedding.layer_multipliers.device, (1, n + 2), torch.long)
     ):
         raise ValueError("Expected two history IDs and one to sixteen new IDs")
@@ -165,7 +165,7 @@ def _gate(attention, layer, x, y):
     return z, _norm(attention, z, layer.norm_conv.weight)
 
 
-def window(runner, layer, x, ids, undo):
+def window(runner, layer, x, ids, undo, *, early=None):
     from .lexical import projections
 
     n = ids.size(0)
@@ -187,8 +187,11 @@ def window(runner, layer, x, ids, undo):
     history = cache.update_conv_state(
         ids.view(1, n), 1, state_idx=2, conv_kernel_size=2
     )
-    keys = _grams(runner.front, history, embedding)
-    rows = embedding.ngram_embedding(keys).view(n, 1, 2048)
+    if early is None:
+        keys = _grams(runner.front, history, embedding)
+        rows = embedding.ngram_embedding(keys).view(n, 1, 2048)
+    else:
+        rows = early.take(layer, n)
     y = projections(rows, layer.key_proj.weight, layer.value_proj.weight)
     z, normalized = _gate(runner.attention, layer, x, y)
     values = normalized.view(1, n, 8192).transpose(1, 2)

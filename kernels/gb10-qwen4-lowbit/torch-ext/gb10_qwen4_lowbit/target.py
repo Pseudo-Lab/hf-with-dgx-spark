@@ -217,7 +217,17 @@ def _from_joined(runner, op, normalized):
 
 
 def _linked_inputs(
-    runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer=False, prepared=None
+    runner,
+    layer,
+    i,
+    xs,
+    tokens,
+    slabs,
+    attn_tile,
+    *,
+    rust_mixer=False,
+    prepared=None,
+    early=None,
 ):
     """Advance PLE in order, then optionally share attention input weights.
 
@@ -238,6 +248,7 @@ def _linked_inputs(
                 slabs[start : start + 8],
                 attn_tile,
                 rust_mixer=rust_mixer,
+                early=early,
                 prepared=None
                 if prepared is None
                 else prepared[start * 16 : start * 16 + 128],
@@ -259,7 +270,7 @@ def _linked_inputs(
         if i == 1:
             # Lexical history is causal. Only project after all snapshots exist.
             xs = [
-                lexical.forward(runner, layer.ple, x, token, slab)
+                lexical.forward(runner, layer.ple, x, token, slab, early=early)
                 for x, token, slab in zip(xs, tokens, slabs, strict=True)
             ]
         if prepared is None:
@@ -274,7 +285,9 @@ def _linked_inputs(
                 ready.append((x, ys[p], fs[p]))
                 continue
             if i == 1:
-                x = lexical.forward(runner, layer.ple, x, tokens[p], slabs[p])
+                x = lexical.forward(
+                    runner, layer.ple, x, tokens[p], slabs[p], early=early
+                )
             y, f = _residual(
                 runner.attention, layer.attn_hyper_connection, x, runner.tables
             )
@@ -319,6 +332,7 @@ def _linked(
     expert_tile,
     attn_tile=16,
     rust_mixer=False,
+    early=None,
 ):
     """One causal graph with two to 32 consecutive 16-position tiles.
 
@@ -363,6 +377,7 @@ def _linked(
             attn_tile,
             rust_mixer=rust_mixer,
             prepared=prepared,
+            early=early,
         )
         for p, (x, y, f, projected) in enumerate(rows):
             if i in runner.prefixes:
@@ -512,6 +527,9 @@ def forward(
     n = ids.size(0)
     undo = [[] for _ in range(n - 1)]
     pending = []
+    from . import early_grams
+
+    early = early_grams.begin(runner, ids, stem)
     x = runner.text.embed_tokens(ids)
     offsets = (
         runner.position
@@ -551,6 +569,7 @@ def forward(
             positions,
             undo,
             pending,
+            early=early,
             expert_tile=expert_tile,
             attn_tile=attn_tile,
             rust_mixer=rust_mixer,
@@ -565,7 +584,7 @@ def forward(
             x = (
                 leaves.lexical_pair(runner, layer.ple, x, ids, undo, stem)
                 if stem
-                else lexical.forward(runner, layer.ple, x, ids, undo)
+                else lexical.forward(runner, layer.ple, x, ids, undo, early=early)
             )
         y, f = _residual(
             att, layer.attn_hyper_connection, x, runner.tables, mixer_binding=mix
