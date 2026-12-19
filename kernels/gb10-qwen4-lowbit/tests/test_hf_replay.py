@@ -18,7 +18,7 @@ def script():
 CASES = {
     "W3TileLoads": "up0_planar up0_vector up0_column up248_planar up248_vector up248_column up510_planar up510_vector up510_column down0_planar down0_vector down0_column down248_planar down248_vector down248_column down510_planar down510_vector down510_column",
     "SignedAttention": "joint29 joint29_paired joint29_mixed joint32 joint32_paired joint32_mixed query29 query29_paired query29_mixed query32 query32_paired query32_mixed output29 output29_paired output29_mixed output32 output32_paired output32_mixed joint128_panels joint128_interleaved query128_panels query128_interleaved output128_panels output128_interleaved joint128_quad query128_quad output128_quad",
-    "AdaptiveLaneExperts": "up2 up2_wide up3 up3_wide down2 down2_wide down3 down3_wide up2_stream up3_stream down2_stream down3_stream",
+    "AdaptiveLaneExperts": "up2 up2_wide up3 up3_wide down2 down2_wide down3 down3_wide up2_stream up3_stream down2_stream down3_stream up2_pair up2_pair_wide up3_pair up3_pair_wide down2_pair down2_pair_wide down3_pair down3_pair_wide",
     "NestedExperts": "up2 down2 up3 down3 up4 down4",
     "ExpertScale": "fit_w2_open fit_w2_cyclic fit_w3_open fit_w3_cyclic rank_w2_open rank_w2_cyclic rank_w3_open rank_w3_cyclic",
     "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
@@ -107,6 +107,8 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
 
     if family == "AdaptiveLaneExperts":
         assert item.stream is workload.endswith("_stream")
+        assert item.w.pairs is ("_pair" in workload)
+        assert item.w.padded is workload.endswith("_wide")
     if family in ("NestedExperts", "AdaptiveLaneExperts"):
         with torch.inference_mode():
             item.x.neg_()
@@ -263,3 +265,18 @@ def test_adaptive_tables():
             rows.extend([row, [k ^ 32768 for k in row]])
         data = bytes(b for row in rows for w in row for b in (w & 255, w >> 8))
         assert hashlib.sha256(data).hexdigest() == expected[bits]
+
+
+def test_pair_tables():
+    import hashlib
+
+    expected = {
+        2: "91cbffd952a30e6ed0ebdba0e728dd742993dfcc9056bf197a4cd53b0ee10838",
+        3: "0252a663478bdf0b1f66e9a88a1c1bedc8ac6249965e0b456fb45a8ad8aa3e78",
+    }
+    cls = script().AdaptiveLaneExperts
+    assert set(cls.centers) == {2, 3}
+    for b, key in expected.items():
+        book = cls._pairs(b, "cpu")
+        assert book.shape == (16, 16 if b == 2 else 64, 2)
+        assert hashlib.sha256(book.view(torch.uint8).numpy()).hexdigest() == key
