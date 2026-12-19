@@ -725,6 +725,8 @@ CHECKS = (
     (LOWBIT, "receipt_http_check.py", "--git"),
     (LOWBIT, "test_receipt_http.py", None),
     (LOWBIT, "linked_int8_check.py", "--git", "--rows"),
+    (LOWBIT, "graph_grams_check.py", "--git"),
+    (LOWBIT, "test_graph_grams.py", None),
 )
 
 
@@ -921,6 +923,7 @@ FOCUS = {
         "vocab_quality_check.py",
         "spark_startup_check.py",
         "receipt_http_check.py",
+        "graph_grams_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
