@@ -219,3 +219,123 @@ def test_complete_long_projection(gb10, same, m, k, n):
         f"w3_staged_{size}_{suffix}" for size in ("short", "mid", "long")
     }
     same(out, ref)
+
+
+def _fused_pair(api):
+    from transformers.activations import SiLUActivation
+
+    w3 = import_module(api.__name__ + ".w3")
+    dev, up, _, binding = prepare(api, 1024, 2048)
+    _, down, _, _ = prepare(api, 2048, 512)
+    cols = w3.ColumnPlan([up, down])
+    act = SiLUActivation().eval()
+    codes = torch.arange(65536, device=dev).short().view(torch.bfloat16)
+    return dev, binding, cols, up, down, act, act(codes)
+
+
+def _routes(n, dev):
+    # All lengths include one popular expert. Each column is a separate
+    # route, so the seven threshold cases below never duplicate its ID.
+    labels = torch.arange(248, 256, device=dev).repeat(n, 1)
+    for j, count in enumerate((1, 2, 16, 17, 32, 33, 80)):
+        labels[:count, j] = j
+    order = torch.randperm(n, device=dev)
+    return labels[order]
+
+
+def test_fused_routes(gb10, same):
+    dev, binding, cols, up, down, act, gate = _fused_pair(gb10)
+    front = gb10.front
+    # Covers all seven launches, including a singleton and both tails.
+    n = 97
+    x = activations(n, 2048, dev)
+    labels = _routes(n, dev)
+    weights = torch.randn((n, 8), device=dev).softmax(-1).bfloat16()
+    index, plan = gb10.kernels.schedule(labels, checked=True)
+    assert min(plan[2][:6]) > 0
+
+    def routed(fn=act):
+        return front.routed(x, labels, weights, up, down, fn)
+
+    with front.active(binding, labels[:, 0][None]):
+        with front._staged_prefill(cols):
+            reference = routed()
+        assert torch.isfinite(reference).all()
+        with front._staged_prefill(cols, gate=gate), front.observe() as events:
+            result = routed()
+        same(result, reference)
+        assert set(events) >= {
+            "w3_fused_one_up",
+            "w3_inverse",
+            "routed",
+            *(
+                f"w3_fused_{size}_{side}"
+                for size in ("short", "mid", "long")
+                for side in ("up", "down")
+            ),
+        }
+        assert not any(name.startswith("w3_staged_") for name in events)
+        with pytest.raises(ValueError), front._staged_prefill(None, gate=gate):
+            pass
+        with pytest.raises(ValueError), front._staged_prefill(cols, gate=gate[:-1]):
+            pass
+        with front._staged_prefill(cols, gate=gate):
+            for bad in (lambda x: x, torch.nn.SiLU(inplace=True)):
+                with pytest.raises(ValueError, match="pointwise"):
+                    routed(bad)
+            with front._staged_prefill(cols), front.observe() as plain:
+                same(routed(), reference)
+            assert "w3_inverse" not in plain and "w3_staged_long_up" in plain
+            assert front._GATE_TABLE.get() is gate
+            with pytest.raises(ValueError):
+                front._gate_up(binding, x, index.int(), plan, up, gate, act)
+            with pytest.raises(ValueError):
+                front._gate_up(binding, x, index, plan, down, gate, act)
+        assert front._GATE_TABLE.get() is None
+
+
+@pytest.mark.parametrize("n", [13, 514, 8193, 17475])
+def test_fused_gate_bits(gb10, same, n):
+    dev, binding, cols, up, _, act, gate = _fused_pair(gb10)
+    front = gb10.front
+    x = activations(n, 2048, dev)
+    ids = _routes(n, dev)
+    if n > 8192:
+        index, plan = gb10.kernels._extended_schedule(ids)
+    else:
+        index, plan = gb10.kernels.schedule(ids, checked=True)
+    with front.active(binding, ids[:, 0][None]), front._staged_prefill(cols, gate=gate):
+        # Compare before the down projection so cancellation cannot hide
+        # an incorrect BF16 sign or an invalid row in the permutation.
+        for trial in range(3 if n == 514 else 1):
+            if trial == 1:
+                x.normal_().mul_(torch.finfo(torch.bfloat16).tiny)
+            elif trial == 2:
+                x[0].fill_(float("inf"))
+                x[1].fill_(float("nan"))
+            z, inv = front._gate_up(binding, x, index, plan, up, gate, act)
+            plain, order = front._fanout(binding, x, index)
+            same(inv, order)
+            with front._staged_prefill(cols):
+                a, b = gb10.kernels.grouped(plain, up, plan).chunk(2, -1)
+                same(z, act(a) * b)
+
+
+def test_fused_prompt_groups(gb10, same):
+    dev, binding, cols, up, _, act, gate = _fused_pair(gb10)
+    group = import_module(gb10.__name__ + ".prefill_group")
+    lengths = (13, 16, 17, 32, 33, 64, 81, 99) * 2
+    n = sum(lengths)
+    x = activations(n, 2048, dev)
+    # Includes singletons in the final local run (bit 20).
+    ids = torch.cat([_routes(size, dev) for size in lengths])
+    index, plan = group.schedule(ids, lengths)
+    with gb10.front.active(binding, ids[:, 0][None]):
+        with gb10.front._staged_prefill(cols):
+            plain, order = gb10.front._fanout(binding, x, index)
+            a, b = gb10.kernels.grouped(plain, up, plan).chunk(2, -1)
+            expected = act(a) * b
+        with gb10.front._staged_prefill(cols, gate=gate):
+            out, inv = gb10.front._gate_up(binding, x, index, plan, up, gate, act)
+        same(inv, order)
+        same(out, expected)

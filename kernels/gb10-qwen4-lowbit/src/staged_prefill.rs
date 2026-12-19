@@ -6,6 +6,12 @@
 //! the first barrier. Slots with no output repeat the last live row
 //! during the copy and skip the store. The dispatcher supplies disjoint
 //! x/y, aligned CUDA vectors with finite FP16 factors and 256 cyclic W3 experts on device 12.1.
+//!
+//! The fused up variant reads x[perm[row]/8] directly from the
+//! unexpanded prompt. perm is the private int64 argsort of its 8*n
+//! routes. The SiLU table maps all 65536 BF16 bit patterns to BF16.
+//! Each block writes 64 channels after the BF16 gate and product.
+//! Fused down writes 128 channels. All variants use exactly 256 threads.
 use super::{
     experts::{bf, combine, mma},
     ld, vector,
@@ -47,7 +53,135 @@ unsafe fn fragments(ptr: u32) -> [u32; 4] {
 }
 
 #[inline(always)]
-unsafe fn project<const K: u32, const M: u32, const W: usize>(
+unsafe fn addresses<const K: u32, const W: usize, const GATE: bool>(
+    perm: *const u64,
+    begin: u32,
+    last: u32,
+) -> [u32; 4] {
+    let mut addr = [0u32; 4];
+    for j in 0..W / 2 {
+        let i = _thread_idx_x() + j as u32 * 256;
+        let slot = (begin + i / 16).min(last);
+        let src = if GATE {
+            (ld(perm, slot) as u32) / 8
+        } else {
+            slot
+        };
+        addr[j] = src * (K / 2) + 4 * (i % 16);
+    }
+    addr
+}
+
+#[inline(always)]
+unsafe fn copy_panel<const W: usize>(dst: u32, x: *const u32, src: [u32; 4], group: u32) {
+    for j in 0..W / 2 {
+        let i = _thread_idx_x() + j as u32 * 256;
+        let row = i / 16;
+        asm!("cp.async.cg.shared.global [{dst}],[{src}],16;",
+        dst=in(reg32)dst+16*(i^(row&7)),src=in(reg64)x.add((src[j]+64*group)as usize),options(nostack));
+    }
+    asm!("cp.async.commit_group;", options(nostack));
+}
+
+#[inline(always)]
+unsafe fn read4(addr: u32) -> [u32; 4] {
+    let a: u32;
+    let b: u32;
+    let c: u32;
+    let d: u32;
+    asm!("ld.shared.v4.b32 {{{a},{b},{c},{d}}},[{p}];",p=in(reg32)addr,a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,options(nostack));
+    [a, b, c, d]
+}
+
+#[inline(always)]
+unsafe fn activate(silu: *const u16, v: u32) -> u32 {
+    ld(silu, v & 65535) as u32 | (ld(silu, v >> 16) as u32) << 16
+}
+
+#[inline(always)]
+unsafe fn write_tile<const K: u32, const M: u32, const W: usize, const GATE: bool>(
+    a: [[f32; 4]; W],
+    b: [[f32; 4]; W],
+    c: [[f32; 4]; W],
+    sm: u32,
+    silu: *const u16,
+    warp: u32,
+    count: u32,
+    tile: u32,
+    begin: u32,
+    end: u32,
+    y: *mut u16,
+) {
+    let tid = _thread_idx_x();
+    let lane = tid % 32;
+    // All shared loads of the last K tile must retire before its storage
+    // is reused for the per-warp transpose.
+    asm!("bar.sync 0;", options(nostack));
+    macro_rules! emit {
+  ($z:literal) => {{
+   if W>$z {
+    let z:usize=$z;
+    let mut v=[0.0f32;4];
+    for i in 0..4{
+     v[i]=if W==4{combine::<K>(a[z][i],b[z][i],c[z][i],count,tile*W as u32+z as u32,warp)}else{a[z][i]};
+    }
+    let mut u=super::pack(v[0],v[1]);
+    let mut t=super::pack(v[2],v[3]);
+    if GATE && tid<128 {
+        u=activate(silu,u);
+        t=activate(silu,t);
+    }
+    // Lanes 0..7 and 8..15 point to the two transposed m8n8
+    // matrices. The vector XOR mirrors the later 16-byte reads.
+    let r=8*z as u32+lane%8;
+    let vec=2*(tid/32)+lane/8%2;
+    let addr=sm+r*256+((vec^(r&7))*16);
+    asm!("stmatrix.sync.aligned.m8n8.x2.trans.shared.b16 [{ptr}], {{{lo},{hi}}};",ptr=in(reg32)addr,lo=in(reg32)u,hi=in(reg32)t,options(nostack));
+   }
+  }}
+ }
+    emit!(0);
+    emit!(1);
+    emit!(2);
+    emit!(3);
+    emit!(4);
+    emit!(5);
+    emit!(6);
+    emit!(7);
+    asm!("bar.sync 0;", options(nostack));
+    let stride = if GATE { 8 } else { 16 };
+    let pitch = if GATE { 512 } else { M };
+    let mut i = tid;
+    while i < 8 * W as u32 * stride {
+        let r = i / stride;
+        let pos = begin + r;
+        if pos < end {
+            let vec = i % stride;
+            let loc = sm + 256 * r + 16 * (vec ^ (r & 7));
+            let mut v = read4(loc);
+            if GATE {
+                // Warps 0..3 hold SiLU(gate). Warps 4..7 hold values
+                // at the matching channels, 128 bytes later in the row.
+                let second = read4(loc + 128);
+                for j in 0..4 {
+                    v[j] = super::product(v[j], second[j]);
+                }
+            }
+            let off = pos * (pitch / 2) + 4 * (_block_idx_x() * stride + vec);
+            super::save(y as *mut u32, off, v);
+        }
+        i += _block_dim_x();
+    }
+}
+
+#[inline(always)]
+unsafe fn project<
+    const K: u32,
+    const M: u32,
+    const W: usize,
+    const PACK: bool,
+    const GATE: bool,
+>(
     x: *const u32,
     low: *const u32,
     high: *const u32,
@@ -57,10 +191,18 @@ unsafe fn project<const K: u32, const M: u32, const W: usize>(
     offsets: *const u32,
     jobs: *const u32,
     y: *mut u16,
+    perm: *const u64,
+    silu: *const u16,
 ) {
     let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let lane = t % 32;
-    let warp = t / 32;
+    // Keep the original global output warp in combine(), even
+    // when warps 4..7 of the block move forward by 512 channels.
+    let warp = if GATE {
+        _block_idx_x() * 4 + _thread_idx_x() / 32 % 4 + (_thread_idx_x() / 128) * 32
+    } else {
+        t / 32
+    };
     let row = lane / 4;
     let pair = lane % 4;
     let job = ld(jobs, _block_idx_y());
@@ -91,7 +233,16 @@ unsafe fn project<const K: u32, const M: u32, const W: usize>(
         asm!("{{.shared .align 128 .b8 staging[8192];mov.u32 {p},staging;}}",
              p=out(reg32)storage,options(nostack));
     }
-    copy::<K, W>(storage, x, begin, end - 1, 0);
+    let source = if PACK {
+        addresses::<K, W, GATE>(perm, begin, end - 1)
+    } else {
+        [0; 4]
+    };
+    if PACK {
+        copy_panel::<W>(storage, x, source, 0);
+    } else {
+        copy::<K, W>(storage, x, begin, end - 1, 0);
+    }
     let stride = W as u32 * 2048;
     let line = (lane & 7) + ((lane & 16) >> 1);
     let offset = line * 256 + (((lane >> 3) & 1) ^ (line & 7)) * 16;
@@ -106,7 +257,11 @@ unsafe fn project<const K: u32, const M: u32, const W: usize>(
         // tile before the next copy can overwrite it.
         asm!("cp.async.wait_group 0;bar.sync 0;", options(nostack));
         if i + 1 < K / 128 {
-            copy::<K, W>(storage + ((i & 1) ^ 1) * stride, x, begin, end - 1, i + 1);
+            if PACK {
+                copy_panel::<W>(storage + ((i & 1) ^ 1) * stride, x, source, i + 1);
+            } else {
+                copy::<K, W>(storage + ((i & 1) ^ 1) * stride, x, begin, end - 1, i + 1);
+            }
         }
         let active = storage + (i & 1) * stride;
         // A ColumnPlan transposes the four pairs for each lane into
@@ -154,6 +309,22 @@ unsafe fn project<const K: u32, const M: u32, const W: usize>(
     }
     // Keep the output tile index constant to leave all accumulators
     // in registers through the final BF16 rounding.
+    if PACK {
+        write_tile::<K, M, W, GATE>(
+            a,
+            b,
+            c,
+            storage,
+            silu,
+            warp,
+            end - start,
+            tile,
+            begin,
+            end,
+            y,
+        );
+        return;
+    }
     macro_rules! emit {
         ($z:literal) => {{
             if W > $z {
@@ -195,6 +366,9 @@ unsafe fn project<const K: u32, const M: u32, const W: usize>(
 
 macro_rules! entry {
     ($name:ident,$k:literal,$m:literal,$w:literal) => {
+        entry!($name, $k, $m, $w, false);
+    };
+    ($name:ident,$k:literal,$m:literal,$w:literal,$pack:literal) => {
         /// # Safety
         /// See module contract for alignment, labels and private state.
         #[no_mangle]
@@ -209,7 +383,19 @@ macro_rules! entry {
             jobs: *const u32,
             y: *mut u16,
         ) {
-            project::<$k, $m, $w>(x, low, high, scale, column, book, offsets, jobs, y)
+            project::<$k, $m, $w, $pack, false>(
+                x,
+                low,
+                high,
+                scale,
+                column,
+                book,
+                offsets,
+                jobs,
+                y,
+                core::ptr::null(),
+                core::ptr::null(),
+            )
         }
     };
 }
@@ -220,3 +406,46 @@ entry!(w3_staged_mid_up, 2048, 1024, 4);
 entry!(w3_staged_mid_down, 512, 2048, 4);
 entry!(w3_staged_long_up, 2048, 1024, 8);
 entry!(w3_staged_long_down, 512, 2048, 8);
+
+entry!(w3_fused_short_down, 512, 2048, 2, true);
+entry!(w3_fused_mid_down, 512, 2048, 4, true);
+entry!(w3_fused_long_down, 512, 2048, 8, true);
+
+macro_rules! gate {
+    ($name:ident,$w:literal) => {
+        /// # Safety
+        /// See the module contract for the token permutation and lookup.
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            scale: *const u16,
+            column: *const u32,
+            book: *const u32,
+            offsets: *const u32,
+            jobs: *const u32,
+            y: *mut u16,
+            perm: *const u64,
+            silu: *const u16,
+        ) {
+            project::<2048, 1024, $w, true, true>(
+                x, low, high, scale, column, book, offsets, jobs, y, perm, silu,
+            )
+        }
+    };
+}
+gate!(w3_fused_short_up, 2);
+gate!(w3_fused_mid_up, 4);
+gate!(w3_fused_long_up, 8);
+
+/// # Safety
+/// perm is a permutation of 0..n. inv has n distinct, writable int32s.
+/// Exactly ceil(n/128) blocks of 128 threads, with n <= 8 * 32768.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn w3_inverse(perm: *const u64, inv: *mut u32, n: u64) {
+    let i = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    if i < n as u32 {
+        *inv.add(ld(perm, i) as usize) = i;
+    }
+}

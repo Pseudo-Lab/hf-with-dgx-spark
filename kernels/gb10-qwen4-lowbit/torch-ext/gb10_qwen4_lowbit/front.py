@@ -429,6 +429,13 @@ def _functions(context, index):
             "expert_remap",
             *_GROUP_WARPS,
             *_STAGED_WARPS,
+            "w3_inverse",
+            "w3_fused_one_up",
+            *(
+                f"w3_fused_{size}_{side}"
+                for size in ("short", "mid", "long")
+                for side in ("up", "down")
+            ),
             "w3_one_down",
             "bf12_pack",
             "bf12_literals",
@@ -739,20 +746,30 @@ _STAGED_WARPS = {
     for side in ("up", "down")
 }
 _STAGED = ContextVar("gb10_staged_prefill", default=None)
+_GATE_TABLE = ContextVar("gb10_w3_gate_table", default=None)
 
 
 @contextmanager
-def _staged_prefill(plan):
+def _staged_prefill(plan, *, gate=None):
     """Keep these weights alive through all launches and graph replays."""
     if plan is not None:
         from .w3 import ColumnPlan
 
         if type(plan) is not ColumnPlan or not plan.owners or not plan.ready():
             raise ValueError("Provide a fresh private W3 column plan")
+    if gate is not None:
+        from . import refine
+
+        if plan is None:
+            raise ValueError("A fused W3 gate requires staged weights")
+        dev = plan.owners[0][1].device
+        refine._tensor(gate, (65536,), torch.bfloat16, dev, 2)
     token = _STAGED.set(plan)
+    previous = _GATE_TABLE.set(gate)
     try:
         yield
     finally:
+        _GATE_TABLE.reset(previous)
         _STAGED.reset(token)
 
 
@@ -830,6 +847,8 @@ def packed_dispatch(x, w, plan, y):
             key = f"w3_staged_{size}_{suffix}"
             args = fast
             warps = _STAGED_WARPS[key]
+            if suffix == "down" and _GATE_TABLE.get() is not None:
+                key = f"w3_fused_{size}_down"
         if key == "w3_one_down" and _W3_SINGLE_DOWN.get() and _PROMPTS.get():
             if (
                 any(t.data_ptr() % 16 for t in (x, w.column, w.bias, w.low))
@@ -922,6 +941,69 @@ def _padded_pair(up, down):
     return bits <= {2, 3} or bits <= {3, 4}
 
 
+def _gate_up(binding, x, index, plan, w, silu, act):
+    """Read token rows by their private sorted route order. Return sorted SiLU(gate)*up."""
+    from transformers.activations import SiLUActivation
+
+    from . import refine
+
+    if not (
+        type(act) in (SiLUActivation, torch.nn.SiLU)
+        and not getattr(act, "inplace", False)
+        and not act._forward_hooks
+        and not act._forward_pre_hooks
+        and "forward" not in vars(act)
+    ):
+        raise ValueError("Fused W3 requires the original pointwise SiLU")
+    offsets, jobs, sizes, mid, long = plan
+    n = len(x)
+    dev = x.device
+    columns = _STAGED.get()
+    if (
+        columns is None
+        or w not in columns.columns
+        or w.shape != (256, 1024, 2048)
+        or w.low.device != dev
+        or not 13 <= n <= 32768
+        or sizes[6] != 8 * n
+        or (mid, long) != (32, 64)
+    ):
+        raise ValueError("Expected a private W3 job table and matching prompt")
+    refine._tensor(x, (n, 2048), torch.bfloat16, dev, 16)
+    refine._tensor(index, (8 * n,), torch.int64, dev, 8)
+    refine._tensor(silu, (65536,), torch.bfloat16, dev, 2)
+    _, functions, launch = binding
+    slots = 8 * n
+    inv = index.new_empty((slots,), dtype=torch.int32)
+    launch(
+        functions["w3_inverse"], (slots + 127) // 128, 128, index, inv, control=slots
+    )
+    _hit("w3_inverse")
+    y = x.new_empty((slots, 512))
+    for j, size in ((0, "one"), (1, "short"), (2, "mid"), (4, "long")):
+        if sizes[j]:
+            name = "w3_fused_" + size + "_up"
+            launch(
+                functions[name],
+                32 if j == 0 else 8,
+                64 if j == 0 else 256,
+                x,
+                w.low,
+                w.high,
+                w.scale,
+                w.column if j == 0 else columns.columns[w],
+                w.bias,
+                offsets,
+                jobs[j],
+                y,
+                index,
+                silu,
+                rows=sizes[j],
+            )
+            _hit(name)
+    return y, inv
+
+
 def routed(x, ids, weights, up, down, act):
     """All tensors have already passed PackedExperts' shape and storage guards."""
     from . import kernels
@@ -996,12 +1078,22 @@ def routed(x, ids, weights, up, down, act):
                     return kernels.grouped(x, w, plan, clear=True)
             return kernels.grouped(x, w, plan)
 
-    sorted_inputs, inverse = _fanout(binding, x, idx)
-    z = apply(sorted_inputs, up)
-    del sorted_inputs
-    a, b = z.chunk(2, dim=-1)
-    activated = act(a) * b
-    del a, b, z
+    gate = _GATE_TABLE.get()
+    if (
+        gate is not None
+        and memo is None
+        and not _DEVICE_PLAN.get()
+        and _GROUP_NATIVE.get()
+        and _PENDING.get() is None
+    ):
+        activated, inverse = _gate_up(binding, x, idx, plan, up, gate, act)
+    else:
+        sorted_inputs, inverse = _fanout(binding, x, idx)
+        z = apply(sorted_inputs, up)
+        del sorted_inputs
+        a, b = z.chunk(2, dim=-1)
+        activated = act(a) * b
+        del a, b, z
     outputs = apply(activated, down)
     _hit("routed")
     y = _reduce(binding, outputs, weights, inverse)
