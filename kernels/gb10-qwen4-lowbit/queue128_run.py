@@ -22,7 +22,7 @@ import state_roll_run as state
 import study
 
 
-def capture_qsa(stack, runner, grouped, interleaved=False, striped=None):
+def capture_qsa(stack, runner, grouped, interleaved=False, striped=None, quad=False):
     """Observe the actual launch and device position view during capture."""
     cls = runner.attention.independent.Group
     membership = runner.attention.membership
@@ -67,6 +67,7 @@ def capture_qsa(stack, runner, grouped, interleaved=False, striped=None):
         grouped=grouped,
         interleaved=interleaved,
         **({"striped": striped} if striped is not None else {}),
+        **({"quad": True} if quad else {}),
     )
     addresses = {worker.positions[j:].data_ptr(): j for j in range(128)}
     return worker, {
@@ -151,6 +152,7 @@ def capture(api, runner, profile):
                 profile["grouped"],
                 profile.get("interleaved", False),
                 profile.get("striped"),
+                profile.get("quad", False),
             )
             if "interleaved" in profile:
                 observations["panels"] = panels

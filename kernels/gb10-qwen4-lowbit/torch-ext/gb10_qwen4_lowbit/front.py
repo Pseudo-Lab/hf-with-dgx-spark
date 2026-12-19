@@ -384,6 +384,7 @@ def _functions(context, index):
             *int8_panel.NAMES,
             *int8_panel.PAIRED,
             *int8_panel.MIXED,
+            *int8_panel.QUAD,
             *mixed.NAMES,
             *panel_fit.NAMES,
             "residual_path7",

@@ -335,7 +335,9 @@ def test_row_norm(monkeypatch):
         generate.prepare_queue32(runner, "base", None, row_norm=1)
 
 
-@pytest.mark.parametrize("mode", ["base", "fused", "grouped", "interleaved", "striped"])
+@pytest.mark.parametrize(
+    "mode", ["base", "fused", "grouped", "interleaved", "striped", "quad"]
+)
 def test_w3_wave(monkeypatch, mode):
     args = parse(monkeypatch, "--profile", "ring-mid", "--w3-batch128", mode)
     assert (
@@ -377,9 +379,14 @@ def test_w3_wave(monkeypatch, mode):
     assert [row["request_index"] for row in rows] == list(range(258))
     runner.w3_batch128.assert_called_once_with(
         fused=(mode != "base"),
-        **({"grouped": True} if mode in ("grouped", "interleaved", "striped") else {}),
-        **({"interleaved": True} if mode in ("interleaved", "striped") else {}),
+        **(
+            {"grouped": True}
+            if mode in ("grouped", "interleaved", "striped", "quad")
+            else {}
+        ),
+        **({"interleaved": True} if mode in ("interleaved", "striped", "quad") else {}),
         **({"striped": True} if mode == "striped" else {}),
+        **({"quad": True} if mode == "quad" else {}),
     )
     runner.batch.assert_called_once_with(2)
     assert rows[-1]["batch_size"] == 2
@@ -620,6 +627,7 @@ def test_qsa_long_first(monkeypatch):
         ("--w3-queue32", "both", "--group-qsa", "--rust-group-qsa"),
         ("--w3-batch128", "interleaved"),
         ("--w3-batch128", "striped"),
+        ("--w3-batch128", "quad"),
         ("--w3-batch128", "grouped"),
     ):
         assert not parse(monkeypatch, "--profile", "ring-mid", *args).qsa_long_first

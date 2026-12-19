@@ -142,14 +142,15 @@ def test_paired_panel_scope(kernel):
 
 
 @pytest.mark.parametrize(
-    ("mixed", "interleaved"),
+    ("mixed", "interleaved", "quad"),
     [
-        (False, False),
-        (True, False),
-        pytest.param(True, True, id="interleaved"),
+        (False, False, False),
+        (True, False, False),
+        pytest.param(True, True, False, id="interleaved"),
+        pytest.param(True, True, True, id="quad"),
     ],
 )
-def test_paired_panel_replay(gb10, same, mixed, interleaved):
+def test_paired_panel_replay(gb10, same, mixed, interleaved, quad):
     panel = importlib.import_module(gb10.__name__ + ".int8_panel")
     mod = panel.signed
     device = torch.device("cuda", torch.cuda.current_device())
@@ -188,21 +189,31 @@ def test_paired_panel_replay(gb10, same, mixed, interleaved):
         if interleaved:
             for size in (8, 32, 96, 127):
                 with pytest.raises(ValueError, match="exactly 128"):
-                    panel.project(binding, x[:size], *ops, interleaved=True)
+                    panel.project(binding, x[:size], *ops, interleaved=True, quad=quad)
+        if quad:
+            for wrong, shared in ((1, True), (None, True), (True, False)):
+                with pytest.raises(ValueError, match="Four-channel"):
+                    panel.project(binding, x, *ops, interleaved=shared, quad=wrong)
         for n in (128,) if interleaved else range(28, 33):
             raw = x[:n].clone()
             stream.wait_stream(torch.cuda.current_stream())
             with gb10.front.paired_panel(mixed=mixed):
                 with torch.cuda.stream(stream):
-                    panel.project(binding, raw, *ops, interleaved=interleaved)
+                    panel.project(
+                        binding, raw, *ops, interleaved=interleaved, quad=quad
+                    )
                 graph = torch.cuda.CUDAGraph()
                 with (
                     gb10.front.observe(graph_only=True) as names,
                     torch.cuda.graph(graph, stream=stream),
                 ):
-                    dst = panel.project(binding, raw, *ops, interleaved=interleaved)
+                    dst = panel.project(
+                        binding, raw, *ops, interleaved=interleaved, quad=quad
+                    )
                 prefix = "z_" if len(ops) > 1 else ""
                 family = "mixed" if mixed else "paired"
+                if quad:
+                    family = "query" if not prefix and k == 2048 else "quad"
                 name = (
                     f"panel_i8_{family}_{k}_{width}" if n > 28 else f"panel_i8_{k}_28"
                 )

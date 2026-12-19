@@ -98,6 +98,48 @@ class LargeQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.attention(row, grouped)
 
+    def test_quad(self):
+        for k, profile in q.quad_profiles().items():
+            quad = k == q.ab.TUNED
+            grids = q.panel_launches(True, quad)
+            calls = [s for s in q.calls(profile) if "panel_i8" in s]
+            self.assertEqual(len(calls), 80)
+            for i, (name, (fn, blocks, y, threads, n)) in enumerate(
+                zip(calls, grids, strict=True)
+            ):
+                self.assertEqual(name.removeprefix("z_"), fn)
+                self.assertEqual((y, n), (1, 6))
+                joint = i % 2 == 0 and i % 8 != 6
+                self.assertEqual(joint, name.startswith("z_"))
+                rows = 12288 if joint else 2048 if i % 2 else 8192
+                outputs_per_warp = 8 if quad else 4
+                stripes = 4 if not quad or joint else 8
+                self.assertEqual(
+                    outputs_per_warp * (threads // 32) * blocks, rows * stripes
+                )
+            striped = profile["striped"]
+            op = "batch_delta4_e8" if striped else "batch_delta16_e8"
+            state = [
+                [op, 128 if striped else 32, 8, 1, 128 if striped else 512, 9]
+            ] * 480
+            row = {"state_blocks": state, "panels": grids}
+            for change in (
+                {"quad": int(quad)},
+                {"quad": not quad},
+                {"striped": not striped},
+                {"interleaved": False},
+            ):
+                with self.assertRaises(ValueError):
+                    q.arm(row, profile | change)
+            for invalid in (
+                grids[::-1],
+                grids[1:],
+                grids + grids,
+                q.panel_launches(True, not quad),
+            ):
+                with self.assertRaises(ValueError):
+                    q.arm(row | {"panels": invalid}, profile)
+
     def test_striped(self):
         for key, profile in q.striped_profiles().items():
             striped = key == q.ab.TUNED

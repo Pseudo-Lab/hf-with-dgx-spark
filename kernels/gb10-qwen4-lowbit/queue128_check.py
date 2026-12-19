@@ -28,6 +28,7 @@ FUSION = OUT.parent / "wave128"
 GROUPED = OUT.parent / "grouped128"
 INTERLEAVED = OUT.parent / "interleaved128"
 STRIPED = OUT.parent / "striped128"
+QUAD = OUT.parent / "quad128"
 JOINED = OUT.parent / "joined128"
 PANELS = {**queue.PANELS, "compact_jobs": True}
 
@@ -81,6 +82,11 @@ def striped_profiles():
     }
 
 
+def quad_profiles():
+    source = striped_profiles()[ab.BASE]
+    return {key: dict(source, quad=key == ab.TUNED) for key in (ab.BASE, ab.TUNED)}
+
+
 def joined_profiles():
     # A new head-to-head run. Both use the same W3 cache, full vocabulary
     # and W3 vector tiles. Neither arm depends on a performance ranking.
@@ -104,11 +110,20 @@ def prompt_group(profiles):
     return queue.GROUP
 
 
-def panel_launches(shared):
+def panel_launches(shared, quad=False):
     grids = []
     for i in range(40):
         indexed = i % 4 == 3
-        if shared:
+        if quad:
+            grids.extend(
+                [
+                    ["panel_i8_query_2048_128", 2048, 1, 128, 6]
+                    if indexed
+                    else ["panel_i8_quad_2048_128", 6144, 1, 32, 6],
+                    ["panel_i8_quad_4096_128", 512, 1, 128, 6],
+                ]
+            )
+        elif shared:
             grids.extend(
                 [
                     [
@@ -139,6 +154,7 @@ def variants(p):
     group.add_argument("--grouped-wave", action="store_true")
     group.add_argument("--interleaved-wave", action="store_true")
     group.add_argument("--striped-wave", action="store_true")
+    group.add_argument("--quad-wave", action="store_true")
     group.add_argument("--joined-wave", action="store_true")
 
 
@@ -156,6 +172,8 @@ def inputs(a):
     )
     if getattr(a, "joined_wave", False):
         profiles = joined_profiles()
+    elif getattr(a, "quad_wave", False):
+        profiles = quad_profiles()
     elif getattr(a, "striped_wave", False):
         profiles = striped_profiles()
     elif getattr(a, "interleaved_wave", False):
@@ -189,7 +207,15 @@ def calls(profile):
                 merged.append(jobs[at])
                 at += 1
         jobs = merged
-    return prior.state.panels.names(jobs, paired, mixed=profile.get("wave") == "fused")
+    jobs = prior.state.panels.names(jobs, paired, mixed=profile.get("wave") == "fused")
+    if profile.get("quad"):
+        changed = {
+            "panel_i8_mixed_2048_128": "panel_i8_query_2048_128",
+            "z_panel_i8_mixed_2048_128": "z_panel_i8_quad_2048_128",
+            "panel_i8_mixed_4096_128": "panel_i8_quad_4096_128",
+        }
+        return [changed.get(name, name) for name in jobs]
+    return jobs
 
 
 def expert_grid(profile):
@@ -237,6 +263,13 @@ def arm(v, profile):
             "Wrong combined wave",
         )
         profile = {k: v for k, v in profile.items() if k != "join"}
+    active = profile
+    if "quad" in profile:
+        ev.check(
+            type(profile["quad"]) is bool and profile in quad_profiles().values(),
+            "Invalid four-channel projection",
+        )
+        profile = {k: v for k, v in profile.items() if k != "quad"}
     if "striped" in profile:
         striped = profile["striped"]
         op = "batch_delta4_e8" if striped else "batch_delta16_e8"
@@ -258,7 +291,8 @@ def arm(v, profile):
                     if "striped" in profile
                     else interleaved_profiles()
                 ).values()
-                and v["panels"] == panel_launches(profile["interleaved"]),
+                and v["panels"]
+                == panel_launches(profile["interleaved"], active.get("quad", False)),
                 "Invalid interleaved projection, grid or policy",
             )
             attention(v, True)
@@ -296,7 +330,7 @@ def arm(v, profile):
             "Wrong route or vocabulary groups",
         )
     ev.check(
-        v["calls"] == calls(profile)
+        v["calls"] == calls(active)
         and v["expert_grid"] == expert_grid(profile)
         and v["delta_grid"] == counts
         and v["extra_bytes"] == total
@@ -392,6 +426,8 @@ def main():
         a.folder = (
             JOINED
             if a.joined_wave
+            else QUAD
+            if a.quad_wave
             else STRIPED
             if a.striped_wave
             else INTERLEAVED

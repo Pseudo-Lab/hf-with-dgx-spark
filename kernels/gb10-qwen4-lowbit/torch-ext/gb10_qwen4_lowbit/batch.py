@@ -212,7 +212,8 @@ def _interleaved(group, i, op, indexed, ys, angles):
     device = group.runner.device
     x = row_norm.coalesce(ys, 2048, device)
     ops = (op.q_proj,) if indexed else (op.in_proj_qkv, op.in_proj_z)
-    columns = int8_panel.project(binding, x, *ops, interleaved=True)
+    quad = getattr(group, "quad", False)
+    columns = int8_panel.project(binding, x, *ops, interleaved=True, quad=quad)
     projected = tuple(zip(*(t.split(8) for t in columns), strict=True))
     if indexed:
         rows = []
@@ -236,7 +237,7 @@ def _interleaved(group, i, op, indexed, ys, angles):
     else:
         rows = _linear_many(group.parts, i, op, ys, projected, raw=True)
         hidden, out = row_norm.coalesce(rows, 4096, device), op.out_proj
-    (output,) = int8_panel.project(binding, hidden, out, interleaved=True)
+    (output,) = int8_panel.project(binding, hidden, out, interleaved=True, quad=quad)
     return output.split(8)
 
 
@@ -645,6 +646,7 @@ class Batch:
         group_qsa=False,
         rust_group_qsa=False,
         interleaved=False,
+        quad=False,
         _separate=False,
     ):
         groups, self.stripes = _layout(width)
@@ -652,7 +654,10 @@ class Batch:
             interleaved and (width != 128 or rust_group_qsa is not True)
         ):
             raise ValueError("Interleaved attention needs 128 slots with Rust QSA")
+        if type(quad) is not bool or (quad and not interleaved):
+            raise ValueError("Four-channel projections require 128 interleaved slots")
         self.interleaved = interleaved
+        self.quad = quad
         if type(rust_group_qsa) is not bool or (
             rust_group_qsa and group_qsa is not True
         ):
@@ -763,7 +768,7 @@ class Batch:
             if type(runner.text.layers[0].linear_attn.in_proj_qkv.packed) is Symmetric:
                 int8_panel.ready(runner)
                 if self.interleaved:
-                    int8_panel.check_wave(runner)
+                    int8_panel.check_wave(runner, quad=quad)
                 self.int8_tile = True
             else:
                 panel_ready(runner)

@@ -9,6 +9,7 @@ WIDTHS = (20, 24, 26, 28, 32)
 NAMES = tuple(f"panel_i8_{k}_{d}" for k in (2048, 4096) for d in WIDTHS)
 PAIRED = ("panel_i8_paired_2048_32", "panel_i8_paired_4096_32")
 MIXED = tuple(f"panel_i8_mixed_{k}_{n}" for k in (2048, 4096) for n in (32, 128))
+QUAD = ("panel_i8_quad_2048_128", "panel_i8_query_2048_128", "panel_i8_quad_4096_128")
 
 
 def width(n):
@@ -47,7 +48,7 @@ def ready(runner):
         raise ValueError("Expected 110 positive finite INT8 scale tables")
 
 
-def project(binding, x, first, second=None, *, interleaved=False):
+def project(binding, x, first, second=None, *, interleaved=False, quad=False):
     if not (
         binding is not None
         and x.is_cuda
@@ -62,6 +63,8 @@ def project(binding, x, first, second=None, *, interleaved=False):
     n, _, k = x.shape
     if type(interleaved) is not bool or (interleaved and n != 128):
         raise ValueError("Interleaved projections require exactly 128 rows")
+    if type(quad) is not bool or (quad and not interleaved):
+        raise ValueError("Four-channel projections require interleaved rows")
     d = 128 if interleaved else width(n)
     if k == 4096 and second is not None:
         raise ValueError("Attention output has only one matrix")
@@ -77,7 +80,16 @@ def project(binding, x, first, second=None, *, interleaved=False):
     # No padding reaches an attention operation or a cache. The original
     # lane-ordered weights are shared with projections of 1..16 positions.
     out = x.new_empty(m * d)
-    if interleaved:
+    stripes = 4 if interleaved else 1
+    if quad:
+        # Each warp handles eight outputs. QKV+Z shares the input across
+        # 32 positions, Q and O across 16. There is no separate Z launch.
+        channels = 8
+        if second is not None:
+            key, stripes, warps = QUAD[0], 4, 1
+        else:
+            key, stripes, warps = QUAD[1 if k == 2048 else 2], 8, 4
+    elif interleaved:
         key = f"panel_i8_mixed_{k}_128"
         warps = 2 if second is None and k == 2048 else 4
         channels = 4
@@ -97,7 +109,7 @@ def project(binding, x, first, second=None, *, interleaved=False):
     front._hit(("z_" if second is not None else "") + key)
     launch(
         functions[key],
-        m * (4 if interleaved else 1) // (warps * channels),
+        m * stripes // (warps * channels),
         32 * warps,
         packed,
         w.low,
@@ -128,7 +140,7 @@ def outputs(binding, op, rows):
     return y.split([x.size(0) for x in rows])
 
 
-def check_wave(runner):
+def check_wave(runner, *, quad=False):
     """Before capture, compare three real projections with the 32-way kernel."""
     first = runner.text.layers[0].linear_attn
     other = runner.text.layers[3].self_attn
@@ -144,7 +156,7 @@ def check_wave(runner):
             x[30::32].fill_(-0.0)
             x[31::32] *= 2.0**-131
             expected = [project(runner.front, a, *ops) for a in x.split(32)]
-            test = project(runner.front, x, *ops, interleaved=True)
+            test = project(runner.front, x, *ops, interleaved=True, quad=quad)
             for got, bands in zip(test, zip(*expected, strict=True), strict=True):
                 checks.append(
                     (got.view(torch.int16) == torch.cat(bands).view(torch.int16)).all()
