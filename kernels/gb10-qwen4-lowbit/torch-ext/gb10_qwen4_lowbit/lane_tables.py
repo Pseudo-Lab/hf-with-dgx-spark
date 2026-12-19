@@ -183,3 +183,70 @@ class Projection:
             control=2 * n,
         )
         return out
+
+
+def _groups(labels):
+    """Build one private schedule and share it across both expert projections."""
+    if (
+        not isinstance(labels, torch.Tensor)
+        or labels.ndim != 2
+        or not 1 <= len(labels) <= 2048
+        or not checks.supported(labels.device)
+    ):
+        raise ValueError("Use 1..2048 sets of eight contiguous GB10 labels")
+    dev = labels.device
+    refine._tensor(labels, (len(labels), 8), torch.int64, dev, 8)
+    keys, order = labels.flatten().sort()
+    slots = labels.numel()
+    jobs = labels.new_empty((min(slots, len(labels) + 224), 9), dtype=torch.int32)
+    _op(dev, "lane_jobs", 1, 256, keys, order, jobs, control=slots)
+    return jobs
+
+
+def grouped(x, labels, up, down, act):
+    """Grouped equivalent of the two independent project() calls for one prompt.
+
+    Return the original route order for the existing gated sum. No descriptor
+    can be supplied by a caller. Invalid expert IDs still produce zero rows.
+    """
+    if type(up) is not Projection or type(down) is not Projection:
+        raise ValueError("Use prepared adaptive-table projections")
+    e, m, k = up.validate()
+    if (
+        (m, k) != (1024, 2048)
+        or down.validate() != (e, 2048, 512)
+        or up.low.device != down.low.device
+        or not isinstance(labels, torch.Tensor)
+        or labels.device != up.low.device
+    ):
+        raise ValueError("Use paired Qwen4 experts on the labels' device")
+    dev = up.low.device
+    jobs = _groups(labels)
+    n = len(labels)
+    slots = 8 * n
+    functions = parity._functions(dev)
+
+    def project(op, inputs):
+        _, m, k = op.shape
+        refine._tensor(inputs, (n if k == 2048 else slots, k), torch.bfloat16, dev, 4)
+        mode = 40 if op.padded else op.bits * 10 + 5
+        name = f"lane{mode}_batch_" + ("up" if k == 2048 else "down")
+        warps = 4 if k == 2048 else 8
+        result = inputs.new_zeros((slots, m))
+        front._hit(name)
+        front._launch(
+            functions[name],
+            m // (16 * warps),
+            32 * warps,
+            inputs,
+            op.low,
+            op.table,
+            jobs,
+            result,
+            rows=len(jobs),
+            control=(slots << 9) | e,
+        )
+        return result
+
+    gate, value = project(up, x).chunk(2, -1)
+    return project(down, act(gate) * value)

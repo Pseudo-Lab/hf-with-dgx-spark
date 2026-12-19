@@ -173,6 +173,13 @@ EXPECTED = {
         "lane35_down": 6,
         "lane40_up": 6,
         "lane40_down": 6,
+        "lane_jobs": 4,
+        "lane25_batch_up": 6,
+        "lane25_batch_down": 6,
+        "lane35_batch_up": 6,
+        "lane35_batch_down": 6,
+        "lane40_batch_up": 6,
+        "lane40_batch_down": 6,
         "p4_up": 6,
         "prefix_dictionary": 2,
         "prefix_encode": 3,
@@ -362,11 +369,12 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|lane(?:25|35|40))_(?:up|down)", name
+                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        name,
                     )
                     and i == 5
                 )
-                or (name in ("p4_encode", "p4_lookup") and i == 3)
+                or (name in ("p4_encode", "p4_lookup", "lane_jobs") and i == 3)
                 or (
                     (name == "lane_pack" or re.fullmatch("prefix_tile[234]", name))
                     and i == 2
