@@ -633,6 +633,8 @@ CHECKS = (
     (LOWBIT, "test_pair_model_check.py", None),
     (LOWBIT, "spark_fused_check.py", "--git"),
     (LOWBIT, "test_spark_fused_check.py", None),
+    (LOWBIT, "humaneval_check.py", "--git"),
+    (LOWBIT, "test_humaneval.py", None),
 )
 
 
@@ -804,6 +806,7 @@ FOCUS = {
         "pair_model_check.py",
         "table_contrasts.py",
         "pair_export.py",
+        "humaneval_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

@@ -1,5 +1,7 @@
 # 한 대의 GB10에서 비교한 Qwen 4의 속도와 품질
 
+[Swift Qwen4가 푼 Python 164문항 재채점과 생성 속도](humaneval.md)
+
 [같은 450문항으로 비교한 KREW, Bloomery, qwengine 등 18개 설정](bloomery.md) · [설정 두 개의 속도와 정답을 대조하는 오프라인 화면](compare.html)
 
 [Dell GB10의 vLLM FP8 350건과 KREW HTTP 284건의 속도·대기시간](#요청이-늘-때-합산-속도와-대기시간) · [공개 3비트 파일의 크기와 KREW의 가중치 예산](file-budgets.md) · [GPUwerk의 동시 요청 2,160건](gpuwerk.md) · [Haki0x TensorFold FP8의 공개 240개 묶음 검산](context.md) · [같은 GB10에서의 통합 비교](matchup.md) · [GSQ-RCO 세 버전과 W3](gsq.md) · [새 검증 경로](stream.md) · [측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
