@@ -74,6 +74,44 @@ class Ablation(unittest.TestCase):
         self.assertEqual(c.expected(0, "combined")["qsa"], {})
         self.assertEqual(c.expected(4, "combined")["qsa"], {"attend_sparse": 10})
 
+    def test_gate(self):
+        a = deepcopy(self.rows[1])
+        b = deepcopy(a)
+        b["mode"] = "gate"
+        for v in b["verified"]:
+            v["calls"] = {
+                k.replace("w3_staged_", "w3_fused_"): n for k, n in v["calls"].items()
+            }
+            v["calls"]["w3_inverse"] = 40
+
+        def end(mode):
+            last = deepcopy(mode)
+            last["verified"] = None
+            last["runs"].reverse()
+            return last
+
+        rows = [a, b, end(b), end(a)]
+
+        def gate(rows):
+            return c.compare(
+                rows, self.keys, self.proof, self.stock, self.history, gate=True
+            )
+
+        result = gate(rows)
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[2]["gains"][0]["total"], 1)
+        self.assertEqual(set(c.durations(result, gate=True)), set(c.GATED))
+        for key, n in (
+            ("w3_inverse", 39),
+            ("w3_fused_long_up", 39),
+            ("w3_staged_long_up", 40),
+            ("extended_w3", 0),
+        ):
+            changed = deepcopy(rows)
+            changed[1]["verified"][2]["calls"][key] = n
+            with self.assertRaises(ValueError):
+                gate(changed)
+
     def test_reject(self):
         for path, replacement in (
             ((0, "mode"), "combined"),

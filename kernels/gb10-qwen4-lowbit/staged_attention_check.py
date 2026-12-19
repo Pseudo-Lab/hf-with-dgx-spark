@@ -16,16 +16,46 @@ SOURCES = staged.SOURCES | {"staged_attention_check.py", "staged_attention_run.p
 # One input order followed by its reverse. Both factors vary within each half.
 MODES = ("current", "combined", "attention", "staged")
 ORDER = MODES + MODES[::-1]
-STAGING = ("combined", "staged")
-ATTENTION = ("combined", "attention")
+STAGING = ("combined", "staged", "gate")
+ATTENTION = ("combined", "attention", "gate")
+GATED = ("combined", "gate")
+GATE_DIR = staged.OUT.parent / "staged-gate"
+FUSED_OPS = {
+    "w3_inverse",
+    "w3_fused_one_up",
+    *(
+        f"w3_fused_{size}_{side}"
+        for size in ("short", "mid", "long")
+        for side in ("up", "down")
+    ),
+}
 
 
-def policy(band):
+def paths(hits, i, mode):
+    """Reject fallbacks and check the same prompt job lengths in either arm."""
+    if mode == "gate":
+        ev.check(
+            hits.get("w3_inverse") == 40
+            and hits.keys() <= FUSED_OPS | {"routed", "extended_w3"},
+            "Missing private W3 gather or unfused job",
+        )
+        hits = {
+            k.replace("w3_fused_one_up", "w3_one_up").replace(
+                "w3_fused_", "w3_staged_"
+            ): v
+            for k, v in hits.items()
+            if k != "w3_inverse"
+        }
+    staged.paths(hits, i, 1, "staged" if mode in STAGING else "current")
+    return hits
+
+
+def policy(band, *, gate=False):
     return staged.config(band) | {
         "group": 1,
         "shared_qo": False,
         "shared_routes": False,
-        "order": list(ORDER),
+        "order": list(GATED + GATED[::-1] if gate else ORDER),
         "attention": [
             "fused_delta_prepare",
             "rust_scan",
@@ -36,7 +66,7 @@ def policy(band):
 
 
 def expected(i, mode):
-    ev.check(mode in MODES, "Unexpected arm")
+    ev.check(mode in MODES + GATED, "Unexpected arm")
     enable = mode in ATTENTION
     return {
         "scan": {"delta_scan": 30} if enable else {},
@@ -50,13 +80,17 @@ def ratios(x, y):
     return {"first": x["ttft_s"] / y["ttft_s"], "total": x["wall_s"] / y["wall_s"]}
 
 
-def compare(rows, keys, proof, stock, history):
+def compare(rows, keys, proof, stock, history, *, gate=False):
+    arms = GATED if gate else MODES
+    order = arms + arms[::-1]
+    jobs = {}
+    candidate = "gate" if gate else "combined"
     gold = dict(zip(keys, proof, strict=True))
-    by_case = {i: {mode: [] for mode in MODES} for i in keys}
+    by_case = {i: {mode: [] for mode in arms} for i in keys}
     public = {r["index"]: r for r in stock["stock"] if r["width"] == 1}
-    for j, (mode, arm) in enumerate(zip(ORDER, rows, strict=True)):
+    for j, (mode, arm) in enumerate(zip(order, rows, strict=True)):
         ev.check(arm["mode"] == mode, "Changed order")
-        if j < len(MODES):
+        if j < len(arms):
             for i, checked in zip(keys, arm["verified"], strict=True):
                 ev.check(
                     checked["index"] == i
@@ -64,13 +98,15 @@ def compare(rows, keys, proof, stock, history):
                     and checked["attention"] == expected(i, mode),
                     "Different verification or attention path",
                 )
-                staged.paths(
-                    checked["calls"], i, 1, "staged" if mode in STAGING else "current"
-                )
+                calls = paths(checked["calls"], i, mode)
+                if gate:
+                    ev.check(
+                        jobs.setdefault(i, calls) == calls, "Changed W3 job counts"
+                    )
         else:
             ev.check(arm["verified"] is None, "Extra proof")
         for i, row in zip(
-            keys if j < len(MODES) else keys[::-1], arm["runs"], strict=True
+            keys if j < len(arms) else keys[::-1], arm["runs"], strict=True
         ):
             rate = ctx.sample(row, gold[i], i, "series")
             ev.check(
@@ -88,13 +124,18 @@ def compare(rows, keys, proof, stock, history):
         ref = public[i]
         n = gold[i]["tokens"]
         stats = []
-        for left, right in (
-            ("current", "combined"),
-            ("current", "attention"),
-            ("current", "staged"),
-            ("attention", "combined"),
-            ("staged", "combined"),
-        ):
+        contrasts = (
+            (GATED,)
+            if gate
+            else (
+                ("current", "combined"),
+                ("current", "attention"),
+                ("current", "staged"),
+                ("attention", "combined"),
+                ("staged", "combined"),
+            )
+        )
+        for left, right in contrasts:
             pairs = [
                 ratios(x, y) for x, y in zip(modes[left], modes[right], strict=True)
             ]
@@ -118,11 +159,11 @@ def compare(rows, keys, proof, stock, history):
                 "thermal": ref["thermal_batches"],
                 "stock_ttft_s": ref["ttft_s"],
                 "stock_decode_tps": ref["decode_tps"],
-                "ttft_ratio": ref["ttft_s"] / points["combined"]["ttft_s"],
-                "decode_ratio": points["combined"]["decode_tps"] / ref["decode_tps"]
+                "ttft_ratio": ref["ttft_s"] / points[candidate]["ttft_s"],
+                "decode_ratio": points[candidate]["decode_tps"] / ref["decode_tps"]
                 if n == peer.LIMIT
                 else None,
-                "ratio": points["combined"]["wall_tps"] / ref["wall_tps"]
+                "ratio": points[candidate]["wall_tps"] / ref["wall_tps"]
                 if n == peer.LIMIT
                 else None,
             }
@@ -130,10 +171,10 @@ def compare(rows, keys, proof, stock, history):
     return result
 
 
-def durations(rows):
+def durations(rows, *, gate=False):
     # Aggregate on the same matched prompt set, retaining every early exit.
     result = {}
-    for mode in MODES:
+    for mode in GATED if gate else MODES:
         durations = [row["times"][mode] for row in rows]
         first = sum(v["ttft_s"] for v in durations)
         wall = sum(v["wall_s"] for v in durations)
@@ -152,7 +193,7 @@ def anchor(a, band):
     return record
 
 
-def audit(d, a, band):
+def audit(d, a, band, *, gate=False):
     control = anchor(a, band)
     ref, _, _ = staged.base.identity(a, staged.base.W3)
     retrieval_check.provenance(d, ref, SOURCES, a.git, builds=search_check.BUILDS)
@@ -162,7 +203,7 @@ def audit(d, a, band):
             for k in ("target", "cache", "prompts", "capacity", "proof", "stock")
         )
         and d["anchor"] == control["verified"]
-        and d["config"] == policy(band)
+        and d["config"] == policy(band, gate=gate)
         and len({v["kernel"]["commit"] for v in d["build"].values()}) == 1
         and type(d["peak"]) is int
         and d["peak"] > 0,
@@ -178,27 +219,37 @@ def audit(d, a, band):
             d["proof"],
             peer.audit(ev.read(a.peer)),
             history,
+            gate=gate,
         ),
     }
 
 
-def options(p):
+def options(p, *, gating=False):
+    if gating:
+        p.add_argument(
+            "--fused-gate",
+            action="store_true",
+            help="Compare W3 gather, activation and vector stores against the combined configuration",
+        )
     staged.options(p)
     p.add_argument("--control", type=Path, default=staged.OUT)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
+    p.add_argument("folder", type=Path, nargs="?")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
-    options(p)
+    options(p, gating=True)
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = GATE_DIR if a.fused_gate else OUT
     report = {
-        band: audit(ev.read(a.folder / (band + ".json")), a, band) for band in ctx.BANDS
+        band: audit(ev.read(a.folder / (band + ".json")), a, band, gate=a.fused_gate)
+        for band in ctx.BANDS
     }
     for section in report.values():
-        section["total"] = durations(section["results"])
+        section["total"] = durations(section["results"], gate=a.fused_gate)
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
