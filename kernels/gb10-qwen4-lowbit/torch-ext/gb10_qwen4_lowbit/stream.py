@@ -856,7 +856,12 @@ class Stream(Decoder):
         )
 
     def staged_prefill(self):
-        """Scope W3 prompt acceleration around the lifetime of a worker."""
+        """Scope W3 prompt acceleration around the lifetime of a worker.
+
+        On the ordinary fresh serial path, prompts of 8193..32768 tokens
+        stay packed with an extended, checked job table. Pre-existing
+        graphs replay their captured operations. Keep weights immutable.
+        """
         return front._staged_prefill(self.w3_prefill_plan())
 
     def _check_w3(self):

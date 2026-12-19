@@ -1363,6 +1363,11 @@ def main():
         help="Use CUDA Rust for both W2 and W3 bare cyclic projections in ring-fit3 and cyclic-fit3",
     )
     parser.add_argument(
+        "--staged-prefill",
+        action="store_true",
+        help="Prepare 50 MiB of FP16 column factors once and use staged CUDA Rust prompt projections on one W3 stream. Implies --rust-w3.",
+    )
+    parser.add_argument(
         "--rust-w3",
         action="store_true",
         help="Use a CTA-shared CUDA Rust pair dictionary for bare cyclic W3 and the bare part of partial H16 profiles",
@@ -1964,6 +1969,23 @@ def main():
         help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding. This preset defaults to --reserve-gib 20. Use --mapped-grams to reduce resident memory on a shared GB10.",
     )
     args = parser.parse_intermixed_args()
+    if args.staged_prefill:
+        if (
+            args.engine == "classic"
+            or args.batch_size not in (None, 1)
+            or args.rust_cyclic
+            or args.rust_h16
+            or args.h16_shared
+            or args.h16_table
+            or args.w3_batch128
+            or args.w3_queue32
+            or args.bf16_batch128
+            or not (args.cached or args.profile in ("ring-mid", "refit-w3"))
+        ):
+            parser.error(
+                "--staged-prefill requires one stream with ring-mid, refit-w3 or a matching W3 cache"
+            )
+        args.rust_w3 = True
     try:
         queue_preset(args)
     except ValueError as exc:
@@ -2337,6 +2359,9 @@ def main():
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
         ExitStack() as sessions,
     ):
+        if args.staged_prefill:
+            plan = runner.w3_prefill_plan()
+            sessions.enter_context(api.front._staged_prefill(plan))
         for size in dict.fromkeys(args.prefill_graph):
             runner.prepare_prefill(size)
         if args.reuse_suffix:
@@ -2459,6 +2484,9 @@ def main():
                     row["rust_cyclic"] = True
                 if args.rust_w3:
                     row["rust_w3"] = True
+                if args.staged_prefill:
+                    row["staged_prefill_requested"] = True
+                    row["staged_column_bytes"] = plan.nbytes
                 if args.rust_h16:
                     row["rust_h16"] = True
                     if getattr(args, "h16_shared", False):
