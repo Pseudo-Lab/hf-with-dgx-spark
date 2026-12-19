@@ -616,6 +616,8 @@ CHECKS = (
     (LOWBIT, "lane_quality_check.py", "--git", "--bits", "2"),
     (LOWBIT, "test_lane_quality_check.py", None),
     (LOWBIT, "lane_prompt_check.py", "--git", "--stream"),
+    (LOWBIT, "hub_trellis.py", None),
+    (LOWBIT, "test_hub_trellis.py", None),
 )
 
 
@@ -781,6 +783,7 @@ FOCUS = {
         "lane_prompt_check.py",
         "pair_fit_check.py",
         "lane_quality_check.py",
+        "hub_trellis.py",
     ),
     "loading": (
         "expert_incident_check.py",

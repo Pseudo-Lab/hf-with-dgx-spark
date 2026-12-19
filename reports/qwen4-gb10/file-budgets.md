@@ -45,3 +45,27 @@ python3 -BES file_budgets.py
 python3 -BES test_file_budgets.py
 python -B file_budgets.py --hub
 ```
+
+## Q3T와 Q4T에 필요한 파일까지 합산하기
+
+**Q3T의 표준 구성에는 기본 가중치 16.17GB에 별도 n-gram 표 23.04GB가 더 필요하다.** 표준 Q8 표를 택한 경우 목표 모델 합계는 39.21GB다. Q4T는 같은 표를 사용해 43.24GB다. 두 꾸러미를 같이 보관할 때 n-gram 표와 나머지 공통 파일은 한 벌만 보관할 수 있다.
+
+[mavis-ai Q3T](https://huggingface.co/mavis-ai/Qwen4-Small-MoE-Q3T/blob/fa78d08ee6c6df7f368b4b568c905b2c2894474d/README.md) · [Q4T](https://huggingface.co/mavis-ai/Qwen4-Small-MoE-Q4T/blob/2d7d11bdf0a05bc5daf60b4ab29984bcdb091f82/README.md) · [필요한 Q8 표](https://huggingface.co/mavis-ai/Qwen4-Small-NGram-Q8/blob/815418807c405d6b2b9268037de2ef6d9bd2d116/README.md) · [고정한 파일과 메타데이터](gb10-01/hub-trellis.json) · [검산기](../../kernels/gb10-qwen4-lowbit/hub_trellis.py)
+
+| 저장 형식 | 전문가 8개 파일 합계 | 공통 본체 파일 | Q8 표 | 목표 모델 합계 | 전체 평균 비트 |
+|---|---:|---:|---:|---:|---:|
+| Q3T | 12,237,012,992 | 3,935,141,992 | 23,040,520,192 | 39,212,675,176 | 5.605350 |
+| Q4T | 16,263,544,832 | 3,935,141,992 | 23,040,520,192 | 43,239,207,016 | 6.180933 |
+
+- **계산 범위**는 헤더를 포함한 `safetensors` 바이트다. 비전부를 포함한 목표 파라미터 55,964,637,040개로 나눴다. MTP와 후보 출력층은 두 배포판 모두 동일한 33개 파일, 1,144,473,230바이트여서 별도로 센다. 설정·토크나이저, 실행 중 임시 메모리와 KV 캐시는 제외했다. 식별에는 Hub의 SHA-256과 작은 매니페스트를 사용했다. 두 양자화 배포판의 대용량 파일을 직접 내려받아 디코딩하지는 않았다.
+- **양자화 방식**은 두 모델 카드와 변환 설정에서 캘리브레이션이 필요 없다고 밝힌 트렐리스 부호화다. 전문가에는 128차원 아다마르 변환과 3·4비트 부호를, 본체의 다른 선형층 416개에는 8비트 정수와 64개당 BF16 배율·편향 한 쌍을 적용했다. n-gram 표는 128개당 144바이트라서 헤더를 빼도 평균 9비트다. [KREW의 적응형 단일 값 표](lane-tables.md#비전부를-제외한-저장량)는 전체 모델 기준 2.5비트에서 22.34GB, 3.5비트에서 26.36GB다. 이쪽은 파이토치가 보관하는 가중치 바이트다. 어텐션·출력층·n-gram 표현도 달라 전문가만의 차이로 해석할 수 없다.
+- **같은 BF16 원본인지** 확인하려고 [변환 당시 리비전](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c06f0c19d9411aba77f8d5948f69ae825c7161cb)과 [KREW 리비전](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)의 가중치 33개 파일을 대조했다. 30개는 파일 해시가 같다. 나머지 세 쌍은 로컬에서 다시 읽었다. 1,238개 텐서 중 본체 1,207개는 같았고 MTP 초안 31개만 달랐다. 각 파일과 내용의 해시가 [앞서 확인한 텐서 기록](gb10-01/biltiq/weights.json)과 일치해 같은 기록을 재사용한다.
+- **품질 수치의 출처**는 [제작사 모델 카드](https://huggingface.co/mavis-ai/Qwen4-Small-MoE-Q3T/blob/fa78d08ee6c6df7f368b4b568c905b2c2894474d/README.md#benchmarks)다. 클라우드 GPU에서 119개 문서 339,831개 위치의 다음 토큰 분포를 비교했다. BF16 대비 평균 KL 발산과 1위 토큰 일치율은 Q3T에서 0.1060 nat·89.03%, Q4T에서 0.0496 nat·92.37%였다. BF16의 곱셈 배치만 바꾼 대조군도 0.0200 nat·95.18%였다. 이 수치는 자유 생성 답변의 정답률 또는 KREW의 비트 동등성 판정과 다르다. Apple Silicon에서 공개한 속도는 GB10의 속도 비교에서 제외했다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python -BES hub_trellis.py
+python -BES test_hub_trellis.py
+# 선택 사항. 고정한 공개 버전의 파일 목록, 모델 카드와 설정을 다시 확인한다.
+python -B hub_trellis.py --hub
+```
