@@ -41,7 +41,9 @@ def trial(model, packages, tok, prompts, d, proposal, mode, reverse):
             **cfg["settings"],
         ) as runner,
         api.fused_residual(False),
-        runner.prompt_mixer() if mode == "mixer16" else nullcontext(Counter()) as mixer,
+        runner.prompt_mixer()
+        if mode in check.MIX_KERNEL
+        else nullcontext(Counter()) as mixer,
     ):
         runner.enable_suffix(wide=True, series=True)
         study.equal(
@@ -58,13 +60,20 @@ def trial(model, packages, tok, prompts, d, proposal, mode, reverse):
 
         def scope():
             mixer.clear()
-            if mode in check.MIXED:
-                return prefill.execute(api, att, "gate", plan, silu=runner.tables[0])
+            if mode in check.FACTORIAL:
+                return prefill.execute(
+                    api,
+                    att,
+                    "gate",
+                    plan,
+                    silu=runner.tables[0],
+                    inline_decay=mode in check.INLINE,
+                )
             return prefill.execute(api, att, "combined", plan)
 
         def counts(hooks):
             result = {k: dict(v) for k, v in hooks.items()}
-            if mode in check.MIXED:
+            if mode in check.FACTORIAL:
                 result["mixer"] = dict(mixer)
             return result
 
@@ -158,7 +167,7 @@ def run(a):
     prompts, meta = context.render(a, tok)
     stock = peer.audit(ev.read(a.peer))
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
-    cfg = check.policy(a.band, mixer=a.prompt_mixer)
+    cfg = check.policy(a.band, mixer=a.prompt_mixer, inline=a.inline_decay)
     control = check.anchor(a, a.band)
     d.update(
         config=cfg,
