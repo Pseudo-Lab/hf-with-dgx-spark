@@ -916,12 +916,14 @@ class Qwen4GroupedQSA(Benchmark):
             "minimum": min(self.n),
             "maximum": max(self.n),
             "rows": 8 if path == "parts" else 32,
-            "rust": path == "rust",
+            "rust": path in ("rust", "long", "adjacent"),
             "output_words": 131072,
             "input_sha256": Qwen4SparsePrefill.digest(
                 self.q, self.k, self.v, self.positions
             ),
         }
+        if path in ("long", "adjacent"):
+            self.params["cutoff"] = 512 if path == "long" else 2048
         self.invoke()
         self.compare(self.out, self.reference())
         if not torch.isfinite(self.out).all():
@@ -930,7 +932,11 @@ class Qwen4GroupedQSA(Benchmark):
     @torch.inference_mode()
     def invoke(self):
         inputs = self.q, self.k, self.v, self.positions
-        if self.mode == "rust":
+        if self.mode in ("long", "adjacent"):
+            self.out = self.ops.grouped._run(
+                *inputs, rust=True, cutoff=self.params["cutoff"]
+            )
+        elif self.mode == "rust":
             self.out = self.ops.grouped.attend(*inputs)
         elif self.mode == "group":
             self.out = self.ops._attend(*inputs)
@@ -1045,6 +1051,42 @@ class Qwen4GroupedQSA(Benchmark):
 
     benchmark_edges_rust = invoke
     verify_edges_rust = reference
+
+    def setup_early_long(self):
+        self.prepare(128, "long")
+
+    benchmark_early_long = invoke
+    verify_early_long = reference
+
+    def setup_middle_long(self):
+        self.prepare(384, "long")
+
+    benchmark_middle_long = invoke
+    verify_middle_long = reference
+
+    def setup_late_long(self):
+        self.prepare(640, "long")
+
+    benchmark_late_long = invoke
+    verify_late_long = reference
+
+    def setup_deep_long(self):
+        self.prepare(1600, "long")
+
+    benchmark_deep_long = invoke
+    verify_deep_long = reference
+
+    def setup_edges_long(self):
+        self.prepare(0, "long")
+
+    benchmark_edges_long = invoke
+    verify_edges_long = reference
+
+    def setup_edges_adjacent(self):
+        self.prepare(0, "adjacent")
+
+    benchmark_edges_adjacent = invoke
+    verify_edges_adjacent = reference
 
 
 class Qwen4ShortDelta(Benchmark):
