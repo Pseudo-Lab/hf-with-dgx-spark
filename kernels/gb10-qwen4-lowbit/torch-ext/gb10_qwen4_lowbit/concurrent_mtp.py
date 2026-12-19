@@ -241,7 +241,7 @@ def _available(r, n):
         and getattr(p.head, "group", None) == 256
         and getattr(p.head, "single_row", None) is False
         and r.front is not None
-        and r.capacity == 2048
+        and r.capacity in (2048, 4096)
         and not r.cpu
         and not r.rust_striped_k
         and r._expert_rows is None
@@ -251,7 +251,7 @@ def _available(r, n):
         and not r._only_ids
     ):
         raise ValueError(
-            "Use four slots with packed fixed MTP1..3 or eight with MTP1, a full binary draft head and ordinary 2048-slot caches"
+            "Use four slots with packed fixed MTP1..3 or eight with MTP1, a full binary draft head and ordinary 2048- or 4096-position caches"
         )
 
 
@@ -299,12 +299,22 @@ def _compare(slot, runner, cache):
         stream._check(got, want, name)
 
 
+def _choose(scores, eos):
+    # Keep raw logits available to observers, including the EOS columns.
+    if eos is not None:
+        scores = scores.index_fill(-1, eos, -torch.inf)
+    return scores.argmax(-1)
+
+
 class Cohort:
     """Single-owner decoding without refills. All prompts start together."""
 
     @torch.inference_mode()
-    def __init__(self, runner, width, *, shared_qo=False):
+    def __init__(self, runner, width, *, shared_qo=False, fixed=False):
         _available(runner, width)
+        if type(fixed) is not bool:
+            raise ValueError("Use a boolean fixed-length flag")
+        self.fixed = self._captured_fixed = fixed
         w3 = _layout(runner)
         self.runner = runner
         self.width = self._captured_width = width
@@ -394,7 +404,9 @@ class Cohort:
         try:
             with torch.cuda.graph(self.graph, stream=work):
                 self.logits, self.features, self.u, self.p = make()
-                self.choices = self.logits.view(n, b, -1).argmax(-1)
+                self.choices = _choose(
+                    self.logits.view(n, b, -1), runner.eos if self.fixed else None
+                )
             self.back = {}
             for j in range(n):
                 for t in range(1, b + 1):
@@ -462,6 +474,11 @@ class Cohort:
                     scores = r._step(token)
                     k = j * b + i
                     stream._check(self.logits[k : k + 1], scores, "independent scores")
+                    stream._check(
+                        self.choices[j : j + 1, i : i + 1],
+                        r._pick(scores.clone(), self.fixed, None),
+                        "independent choices",
+                    )
                 _compare(slot, r, cache)
 
     @torch.inference_mode()
@@ -479,7 +496,9 @@ class Cohort:
         """Return greedy IDs and optional score histories, in prompt order.
 
         Exactly one prompt per slot. Stop at the first EOS or the shared
-        output limit. Use a fresh SimpleQueue for (index, ID, last) events.
+        output limit. Construct with fixed=True to suppress EOS and always
+        reach the limit. Observers still get raw logits in both modes.
+        Use a fresh SimpleQueue for (index, ID, last) events.
         emit_groups sends the first IDs as soon as each prefill group is
         available. On failure discard all partial results. inspect_logits
         observes a detached copy per committed ID. As with Batch, inspect_final
@@ -493,6 +512,7 @@ class Cohort:
         _available(r, self.width)
         if (
             self.width != self._captured_width
+            or self.fixed is not self._captured_fixed
             or self._draft is not r.predictor
             or self.block != self._draft.width
         ):
@@ -542,7 +562,7 @@ class Cohort:
 
         def commit(j, picks, scores):
             ids[j].extend(picks)
-            stop = picks[-1] in stream._EOS or len(ids[j]) == count
+            stop = (not self.fixed and picks[-1] in stream._EOS) or len(ids[j]) == count
             if sink is not None and (emit_groups or len(ids[j]) > 1):
                 for k, t in enumerate(picks):
                     sink.put((j, t, stop and k + 1 == len(picks)))
@@ -570,7 +590,7 @@ class Cohort:
                 strict=True,
             )
         ):
-            first = out.logits[:, -1].argmax(-1)
+            first = _choose(out.logits[:, -1], self.runner.eos if self.fixed else None)
             s._load(out.cache, p.size(1))
             d.prime(h, p)
             d.tokens[:, :1].copy_(first)
@@ -597,7 +617,8 @@ class Cohort:
                     continue
                 choices = row[b - 1 :]
                 used = min(
-                    count - len(ids[j]), stream.accepted(row[: b - 1], choices, False)
+                    count - len(ids[j]),
+                    stream.accepted(row[: b - 1], choices, self.fixed),
                 )
                 take[j] = counts[j] = used
                 self._commit(j, used)
