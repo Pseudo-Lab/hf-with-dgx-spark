@@ -139,6 +139,7 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, verify, history)
         d["passes"].append(state)
 
 
+@torch.inference_mode()
 def run(a):
     r.setup()
     a.git = True
