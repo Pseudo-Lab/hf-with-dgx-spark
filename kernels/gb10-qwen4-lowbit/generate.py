@@ -8,13 +8,13 @@ from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
-import kernels
-import torch
-from transformers import AutoTokenizer
-
 import gb10_memory
 import prefix_session
+import torch
 from plans import MIXED, PARTIAL, UNIFORM, WIDE, layout
+from transformers import AutoTokenizer
+
+import kernels
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -2086,6 +2086,11 @@ def main():
         help="Compact linked 64/128-row expert jobs. Vector, column and reuse also vectorize 32+ rows on cyclic W3. Reuse visits two up-projection tiles per block at width 128.",
     )
     parser.add_argument(
+        "--compact-qsa",
+        action="store_true",
+        help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
+    )
+    parser.add_argument(
         "--linked-qsa",
         action="store_true",
         help="Capture a second 32/64/128-row graph that shares K and V across adjacent queries through position 6144.",
@@ -2331,6 +2336,16 @@ def main():
     ):
         parser.error(
             "--linked-experts needs --expert-tile 32 and --double-suffix. Use --quad-suffix for compact and --rust-w3 for vector, column or reuse."
+        )
+    if args.compact_qsa and not (
+        args.engine != "classic"
+        and args.capacity in (16384, 32768)
+        and not args.rust_striped_k
+        and args.batch_size == 1
+        and (args.mtp or args.dflash)
+    ):
+        parser.error(
+            "--compact-qsa needs a 16K/32K single verification stream without --rust-striped-k"
         )
     if args.linked_qsa and (
         not args.double_suffix or args.capacity <= 2048 or args.rust_striped_k
@@ -2593,6 +2608,7 @@ def main():
         api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
         api.prefetch_grams() if args.prefetch_grams else nullcontext() as grams,
         api.fused_residual() if args.fused_residual else nullcontext() as residuals,
+        attn.compact_suffix() if args.compact_qsa else nullcontext() as compact_calls,
         attn.rust_window() if args.rust_window else nullcontext() as windows,
         attn.rust_scan() if args.rust_scan else nullcontext() as scans,
         (
@@ -2828,6 +2844,8 @@ def main():
                         for n, c in zip(accepted, runner.copied, strict=True)
                         if c
                     )
+                if args.compact_qsa:
+                    row["compact_qsa_launches_during_setup"] = len(compact_calls)
                 if args.rust_striped_k:
                     row["rust_striped_k"] = runner.rust_striped_k
                 if args.prefill_graph:

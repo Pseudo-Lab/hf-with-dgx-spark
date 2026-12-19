@@ -2,9 +2,8 @@
 
 import sys
 
-import pytest
-
 import generate
+import pytest
 
 
 class Parsed(Exception):
@@ -693,3 +692,21 @@ def test_narrow_w3(monkeypatch):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *opts, "--w3-narrow")
+
+
+def test_compact_qsa(monkeypatch):
+    for flags in (("--rust-mtp7",), ("--cached", "w.safetensors", "--rust-int8-mtp7")):
+        for cap in ("16384", "32768"):
+            base = (*flags, "--capacity", cap)
+            assert not parse(monkeypatch, *base)["compact_qsa"]
+            assert parse(monkeypatch, *base, "--compact-qsa")["compact_qsa"]
+            assert parse(
+                monkeypatch, *base, "--double-suffix", "--linked-qsa", "--compact-qsa"
+            )["linked_qsa"]
+            for extra in (("--rust-striped-k",), ("--batch-size", "2")):
+                with pytest.raises(SystemExit):
+                    parse(monkeypatch, *base, *extra, "--compact-qsa")
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--capacity", "8192", "--compact-qsa")
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--capacity", "32768", "--compact-qsa")

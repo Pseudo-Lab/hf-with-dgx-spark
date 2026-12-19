@@ -94,6 +94,7 @@ def _functions(context, device):
             "query_striped",
             "query_gather2",
             "query_gather4",
+            "query_transpose4",
             "value_tiles",
             "group_value",
             "group_long_first",
