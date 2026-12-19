@@ -172,6 +172,21 @@ EXPECTED = {
         "lane_dictionary": 2,
         "lane_assign": 3,
         "lane_pack": 3,
+        "pair25_assign": 3,
+        "pair35_assign": 3,
+        "pair_pack": 3,
+        "pair25_up": 6,
+        "pair25_down": 6,
+        "pair25_batch_up": 6,
+        "pair25_batch_down": 6,
+        "pair35_up": 6,
+        "pair35_down": 6,
+        "pair35_batch_up": 6,
+        "pair35_batch_down": 6,
+        "pair40_up": 6,
+        "pair40_down": 6,
+        "pair40_batch_up": 6,
+        "pair40_batch_down": 6,
         "lane25_up": 6,
         "lane25_down": 6,
         "lane35_up": 6,
@@ -379,14 +394,17 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch|_stream)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch|_stream)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
                 )
                 or (name in ("p4_encode", "p4_lookup", "lane_jobs") and i == 3)
                 or (
-                    (name == "lane_pack" or re.fullmatch("prefix_tile[234]", name))
+                    (
+                        name in ("lane_pack", "pair_pack")
+                        or re.fullmatch("prefix_tile[234]", name)
+                    )
                     and i == 2
                 )
             ):
@@ -959,6 +977,49 @@ def lane_stream_ptx(text):
             )
 
 
+def pair_ptx(text):
+    def get(name):
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        check(
+            body.count("bar.sync") == 1
+            and ".ftz" not in body
+            and ".local " not in body
+            and "fma." not in body,
+            f"Unexpected barriers, precision or spills for {name}",
+        )
+        return body
+
+    for bits in (25, 35, 40):
+        if bits != 40:
+            name = f"pair{bits}_assign"
+            body = get(name)
+            check(
+                body.count("add.rn.f32") == 16
+                and body.count("mul.rn.f32") == 8
+                and body.count("shfl.sync.down") == 8,
+                f"Unexpected pair distance or tie reduction for {name}",
+            )
+        for batch in ("", "batch_"):
+            for side in ("up", "down"):
+                name = f"pair{bits}_{batch}{side}"
+                body = get(name)
+                steps = 4 if batch or bits == 40 or (bits == 35 and side == "up") else 8
+                check(
+                    body.count("ld.global.cs.u64")
+                    == body.count("ld.global.cs.u16")
+                    == steps * int(bits != 40)
+                    and body.count("ld.global.cs.u32") == steps * int(bits == 35)
+                    and body.count("ld.global.v4.u32") == steps * int(bits == 40)
+                    and body.count("ld.shared.u32") == steps * 16
+                    and body.count("mma.sync") == steps * 4
+                    and body.count("cvt.rn.bf16.f32")
+                    == (4 if batch else (6 if bits == 40 else 2)),
+                    f"Changed pair lookup or BF16 MMA for {name}",
+                )
+
+
 def mixed_panel_ptx(text):
     # One unrolled 128-column group. Four channels need twice as many
     # weight expansions. With one 16-row stripe the number of accumulators
@@ -1262,6 +1323,7 @@ def run(names, *, build=False, compile_again=False):
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())
             lane_stream_ptx(ptx.read_text())
+            pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())

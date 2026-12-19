@@ -24,10 +24,11 @@ class Expert(torch.nn.Module):
         if type(projection) not in (progressive.Projection, lane_tables.Projection):
             raise ValueError("Expected a prepared prefix or adaptive table")
         self.adaptive = type(projection) is lane_tables.Projection
+        self.pairs = projection.pairs if self.adaptive else False
         if type(grouped) is not bool or (grouped and not self.adaptive):
             raise ValueError("Grouping requires adaptive-table projections")
         if type(stream) is not bool or (
-            stream and (not self.adaptive or projection.padded)
+            stream and (not self.adaptive or projection.padded or self.pairs)
         ):
             raise ValueError("Streaming requires compact adaptive weights")
         self.grouped = grouped
@@ -44,9 +45,13 @@ class Expert(torch.nn.Module):
             raise ValueError("Expected an unmodified prepared projection")
         if self.adaptive is True:
             return lane_tables.Projection(
-                self.shape, self.bits, self.low, self.table, self.padded
+                self.shape, self.bits, self.low, self.table, self.padded, self.pairs
             )
-        if self.adaptive is not False or self.padded is not None:
+        if (
+            self.adaptive is not False
+            or self.padded is not None
+            or self.pairs is not False
+        ):
             raise ValueError("Invalid adaptive table flags")
         return progressive.Projection(self.shape, self.bits, self.low, self.table)
 
@@ -79,6 +84,8 @@ def routed(x, ids, gates, up, down, act):
         raise ValueError("Expected a pair of nested expert projections")
     a, b = up.view(), down.view()
 
+    if up.pairs is not down.pairs:
+        raise ValueError("Mismatched pair tables")
     if type(up.grouped) is not bool or up.grouped is not down.grouped:
         raise ValueError("Mismatched expert grouping")
     if type(up.stream) is not bool or up.stream is not down.stream:
@@ -140,6 +147,8 @@ def activate(model, pairs, *, grouped=False, stream=False):
             Expert(up, grouped=grouped, stream=stream),
             Expert(down, grouped=grouped, stream=stream),
         )
+        if pair[0].pairs is not pair[1].pairs:
+            raise ValueError("Mismatched pair tables")
         for w, shape in zip(pair, checks.PROJECTIONS, strict=True):
             ptr = w.low.untyped_storage().data_ptr()
             if w.shape != shape or w.low.device != device or ptr in pointers:

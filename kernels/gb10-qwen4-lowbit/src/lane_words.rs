@@ -9,7 +9,7 @@ use super::{each4, ld, lut, vector, words};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn add(a: f32, b: f32) -> f32 {
+pub(super) unsafe fn add(a: f32, b: f32) -> f32 {
     let c: f32;
     asm!("add.rn.f32 {z},{x},{y};",z=out(reg32)c,x=in(reg32)a,y=in(reg32)b,options(nostack,pure,nomem));
     c
@@ -38,7 +38,7 @@ pub unsafe extern "ptx-kernel" fn lane_dictionary(levels: *const u16, out: *mut 
 }
 
 #[inline(always)]
-unsafe fn down<const J: u32>(x: u32) -> u32 {
+pub(super) unsafe fn down<const J: u32>(x: u32) -> u32 {
     let y: u32;
     asm!("shfl.sync.down.b32 {y},{x},{j},0x100f,0xffffffff;",y=out(reg32)y,x=in(reg32)x,j=const J,options(nomem,nostack));
     y
