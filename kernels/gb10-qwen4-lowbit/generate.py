@@ -1363,6 +1363,11 @@ def main():
         help="Use CUDA Rust for both W2 and W3 bare cyclic projections in ring-fit3 and cyclic-fit3",
     )
     parser.add_argument(
+        "--fused-gate-prefill",
+        action="store_true",
+        help="Fuse W3 prompt gathering, expert up projections and BF16 SiLU products in CUDA Rust. Implies --staged-prefill. Fresh single-stream prompts only.",
+    )
+    parser.add_argument(
         "--staged-prefill",
         action="store_true",
         help="Prepare 50 MiB of FP16 column factors once and use staged CUDA Rust prompt projections on one W3 stream. Implies --rust-w3.",
@@ -1976,6 +1981,12 @@ def main():
         help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding. This preset defaults to --reserve-gib 20. Use --mapped-grams to reduce resident memory on a shared GB10.",
     )
     args = parser.parse_intermixed_args()
+    if args.fused_gate_prefill:
+        if args.prefill_graph or args.reuse_prefix:
+            parser.error(
+                "--fused-gate-prefill requires fresh prompts outside prefill graphs"
+            )
+        args.staged_prefill = True
     if args.staged_prefill:
         if (
             args.engine == "classic"
@@ -2380,7 +2391,10 @@ def main():
     ):
         if args.staged_prefill:
             plan = runner.w3_prefill_plan()
-            sessions.enter_context(api.front._staged_prefill(plan))
+            gate = runner.tables[0] if args.fused_gate_prefill else None
+            sessions.enter_context(api.front._staged_prefill(plan, gate=gate))
+            if args.fused_gate_prefill and args.jsonl:
+                gate_hits = sessions.enter_context(api.front.observe())
         for size in dict.fromkeys(args.prefill_graph):
             runner.prepare_prefill(size)
         if args.reuse_suffix:
@@ -2406,6 +2420,8 @@ def main():
             hooks["grams"] = grams
         enabled = {key: ctr for key, ctr in hooks.items() if ctr is not None}
         for ids in inputs:
+            if args.fused_gate_prefill and args.jsonl:
+                gate_hits.clear()
             if args.jsonl and enabled:
                 before = {key: dict(ctr) for key, ctr in enabled.items()}
             timer = Timer() if args.jsonl else None
@@ -2506,6 +2522,9 @@ def main():
                 if args.staged_prefill:
                     row["staged_prefill_requested"] = True
                     row["staged_column_bytes"] = plan.nbytes
+                    if args.fused_gate_prefill:
+                        row["fused_gate_prefill_requested"] = True
+                        row["fused_gate_layers"] = gate_hits.count("w3_inverse")
                 if args.rust_h16:
                     row["rust_h16"] = True
                     if getattr(args, "h16_shared", False):

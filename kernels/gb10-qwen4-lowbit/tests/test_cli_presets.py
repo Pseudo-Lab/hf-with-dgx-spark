@@ -271,3 +271,43 @@ def test_buffered_errors(monkeypatch, flags):
     with pytest.raises(SystemExit) as err:
         parse(monkeypatch, "--cached", "w.safetensors", *flags)
     assert err.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        ("--cached", "local.safetensors"),
+        ("--profile", "ring-mid"),
+        ("--profile", "refit-w3"),
+    ],
+)
+def test_fused_gate(monkeypatch, source):
+    args = parse(
+        monkeypatch,
+        *source,
+        "--fused-gate-prefill",
+        "--window-limit",
+        "16",
+        "--rust-int8-mtp7",
+        "--series-suffix",
+    )
+    assert args["fused_gate_prefill"] and args["staged_prefill"] and args["rust_w3"]
+    assert args["rust_window"] and args["window_limit"] == 16
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--profile", "lossless-plus"),
+        ("--profile", "channel4"),
+        ("--cached", "local.safetensors", "--engine", "classic"),
+        ("--profile", "ring-mid", "--prefill-graph", "514"),
+        ("--profile", "ring-mid", "--reuse-prefix"),
+        ("--profile", "ring-mid", "--batch-size", "2"),
+    ],
+)
+def test_wrong_gate(monkeypatch, flags, capsys):
+    with pytest.raises(SystemExit) as bad:
+        parse(monkeypatch, *flags, "--fused-gate-prefill")
+    assert bad.value.code == 2
+    assert "prefill requires" in capsys.readouterr().err
