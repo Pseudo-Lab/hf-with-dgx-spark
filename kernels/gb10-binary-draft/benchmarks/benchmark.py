@@ -1,5 +1,7 @@
 """Compare the GB10 proposal kernels with their unfolded group calculations."""
 
+from typing import ClassVar
+
 import torch
 from kernels.benchmark import Benchmark
 
@@ -242,3 +244,117 @@ for size in (15296, 23488, 39840, 72480, 248320):
         _workload(size, part)
 for corner in ("tie", "nan", "zero"):
     _workload(248320, corner)
+
+
+class DraftCohort(Benchmark):
+    """The same W8A8 Q/O and W4A8 routed MTP projections across 4 or 8 slots."""
+
+    seed = 14495
+    cuda_graph = True
+    bitwise_verification = True
+    # output columns, input columns, bits, reduction partials
+    shapes: ClassVar = {
+        "q": (8192, 2048, 8, 4),
+        "o": (2048, 4096, 8, 8),
+        "up": (1024, 2048, 4, 4),
+        "down": (2048, 512, 4, 2),
+    }
+
+    @torch.inference_mode()
+    def _setup(self, kind, slots, shared, repeated):
+        op = kind.split("_")[0]
+        n, k, bits, self.partials = self.shapes[op]
+        routed = op in ("up", "down")
+        self.params = {
+            "operation": op,
+            "slots": slots,
+            "k": k,
+            "n": n,
+            "bits": bits,
+            "routes": (8 if repeated else slots * 8) if routed else 0,
+            "shared": shared,
+        }
+        self.slots = slots
+        self.shared = shared
+        self.ids = None
+        size = (n, k)
+        if routed:
+            size = (256, n, k)
+            ids = (torch.arange(slots * 8, device=self.device) * 37 + 255) % 256
+            self.ids = ids.view(slots, 8)
+            if repeated:
+                self.ids = self.ids[:1].repeat(slots, 1)
+        # Use the same deterministic problem for both sides even if a runner
+        # executes many workload methods on the same Python instance.
+        gen = torch.Generator(device=self.device).manual_seed(self.seed)
+        self.w = torch.randn(
+            size, dtype=torch.bfloat16, device=self.device, generator=gen
+        )
+        self.w[..., 0, :].zero_()
+        self.w[..., 1, ::2] = -9
+        self.w[..., 1, 1::2] = 4.5
+        rows = slots * (8 if op == "down" else 1)
+        self.x = self.w.new_empty((rows, k)).normal_(generator=gen)
+        self.x[0, :128].fill_(-0.0)
+        self.x[1, 128:256].fill_(3.5)
+        self.x[1, 128] = -7
+        self.projection = self.kernel.prepare_mtp_projection(self.w, bits=bits)
+        if not _same_storage_bits(self._run(), self._reference()):
+            raise RuntimeError("Different batched MTP arithmetic or route order")
+
+    @torch.inference_mode()
+    def _run(self):
+        if self.shared:
+            if self.ids is None:
+                self.out = self.projection.project_batch(self.x)
+            else:
+                self.out = self.projection.project_routes(self.x, self.ids)
+        else:
+            routes = self.ids if self.ids is not None else (None,) * self.slots
+            self.out = torch.cat(
+                [
+                    self.projection(x, ids)
+                    for x, ids in zip(self.x.chunk(self.slots), routes, strict=True)
+                ]
+            )
+        return self.out
+
+    @torch.inference_mode()
+    def _reference(self):
+        # Unpacked per-K128 oracle. Integer products and the sum of each
+        # group are exactly representable in float32. Scale multiplication,
+        # accumulation by warp and the final fold retain the target order.
+        w = self.w
+        x = self.x
+        if self.ids is not None:
+            w = w.index_select(0, self.ids.flatten())
+            if x.size(0) == self.slots:
+                x = x.repeat_interleave(8, dim=0)
+        a, sa = codes(x, 127)
+        b, sb = codes(w.flatten(0, -2), 2 ** (self.params["bits"] - 1) - 1)
+        b = b.view(*w.shape[:-1], -1, 128)
+        sb = sb.view(*w.shape[:-1], -1)
+        grouped = (a[:, None] * b).sum(-1) * (sa[:, None] * sb)
+        acc = torch.zeros_like(grouped[..., : self.partials])
+        for block in grouped.split(self.partials, -1):
+            acc.add_(block)
+        out = torch.zeros_like(acc[..., 0])
+        for part in acc.unbind(-1):
+            out.add_(part)
+        return out.bfloat16()
+
+
+def _cohort(kind, slots, shared):
+    def setup(self):
+        self._setup(kind, slots, shared, kind.endswith("_repeat"))
+
+    name = f"{kind}{slots}" + ("_shared" if shared else "")
+    setattr(DraftCohort, "setup_" + name, setup)
+    setattr(DraftCohort, "benchmark_" + name, DraftCohort._run)
+    setattr(DraftCohort, "verify_" + name, DraftCohort._reference)
+
+
+for projection in ("q", "o", "up", "down", "up_repeat", "down_repeat"):
+    for count in (4, 8):
+        for fused in (False, True):
+            _cohort(projection, count, fused)

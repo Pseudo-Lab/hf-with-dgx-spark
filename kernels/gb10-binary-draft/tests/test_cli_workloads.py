@@ -90,3 +90,62 @@ def test_dflux_changed_inputs(bench, gpu, bits):
             assert ref.shape == output.shape == (8, 2048)
             assert bench._same_storage_bits(ref, output)
     torch.cuda.current_stream().wait_stream(stream)
+
+
+def test_cohort_workloads(bench):
+    cls = bench.DraftCohort
+    assert cls.bitwise_verification and cls.cuda_graph
+    instance = cls()
+    names = {}
+    for kind in ("q", "o", "up", "down", "up_repeat", "down_repeat"):
+        for n in (4, 8):
+            for flag in (False, True):
+                name = f"{kind}{n}" + ("_shared" if flag else "")
+                names[name] = (kind, n, flag, kind.endswith("_repeat"))
+    for key in ("setup_", "benchmark_", "verify_"):
+        assert {v[len(key) :] for v in dir(cls) if v.startswith(key)} == names.keys()
+    for name, params in names.items():
+        actual = []
+        instance._setup = lambda *args, log=actual: log.append(args)
+        getattr(instance, "setup_" + name)()
+        assert actual == [params]
+        assert getattr(cls, "benchmark_" + name) is cls._run
+        assert getattr(cls, "verify_" + name) is cls._reference
+
+
+@pytest.mark.kernels_ci
+@pytest.mark.parametrize("kind", ("q", "o", "up", "down", "up_repeat", "down_repeat"))
+@pytest.mark.parametrize("n", (4, 8))
+def test_cohort_reload(bench, gpu, kind, n):
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream), torch.inference_mode():
+        case = bench.DraftCohort()
+        case.kernel = gpu
+        case.device = "cuda"
+        getattr(case, f"setup_{kind}{n}_shared")()
+        if case.ids is not None:
+            assert case.ids.unique().numel() == case.params["routes"]
+        ref = case._reference()
+        graphs = []
+        for shared in (False, True):
+            case.shared = shared
+            assert bench._same_storage_bits(case._run(), ref)
+            g = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g, stream=stream):
+                out = case._run()
+            graphs.append((g, out))
+        for rep in range(3):
+            case.x.normal_()
+            case.x[rep].fill_(-0.0)
+            if case.ids is not None:
+                case.ids.random_(0, 256)
+                case.ids[:, 0] = 255
+                case.ids[-1] = 0
+            ref = case._reference()
+            assert torch.isfinite(ref).all()
+            for g, out in graphs:
+                out.fill_(torch.nan)
+                g.replay()
+                assert bench._same_storage_bits(out, ref)
+    torch.cuda.current_stream().wait_stream(stream)
