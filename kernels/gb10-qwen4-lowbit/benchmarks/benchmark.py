@@ -2841,3 +2841,159 @@ def _mixer_case(n, inject):
 for _length in Qwen4PromptMixer.lengths:
     for _inject in (True, False):
         _mixer_case(_length, _inject)
+
+
+class Qwen4LinkedBF16(Benchmark):
+    """Compare lossless CUDA Rust panels for the same 128 verifier positions.
+
+    Each side gets the entire projection, including input packing and
+    concatenation. Both return one contiguous tensor. Check against 128
+    ordinary single-row BF16 PyTorch calls per matrix during setup only.
+    No checkpoint, cache, reference passes or CPU reads in timed graphs.
+    """
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 741
+    # Name, input width, output width, previous panel width
+    shapes: ClassVar[tuple[tuple[str, int, int, int], ...]] = (
+        ("joint", 2048, 12288, 32),
+        ("query", 2048, 8192, 32),
+        ("out", 4096, 2048, 16),
+        ("vocab", 2048, 248320, 32),
+    )
+
+    @staticmethod
+    def compare(x, y):
+        if (
+            x.dtype != torch.bfloat16
+            or y.dtype != torch.bfloat16
+            or x.shape != y.shape
+            or x.device != y.device
+            or x.data_ptr() == y.data_ptr()
+            or not torch.equal(x.view(torch.int16), y.view(torch.int16))
+        ):
+            raise RuntimeError("Lossless projection bit mismatch")
+
+    @torch.inference_mode()
+    def prepare(self, part, linked):
+        import hashlib
+
+        if part not in {r[0] for r in self.shapes} or type(linked) is not bool:
+            raise ValueError("Expected a fixed projection and boolean schedule")
+        _, k, n, prev = next(r for r in self.shapes if r[0] == part)
+        self.layer = importlib.import_module(self.kernel.__name__ + ".bf16_panel")
+        self.linked = linked
+        self.part = part
+        self.prev = prev
+        qkv = self.layer.qkv
+        rng = torch.Generator(device=self.device).manual_seed(self.seed)
+
+        def bf(*shape):
+            return torch.randn(
+                *shape, device=self.device, dtype=torch.bfloat16, generator=rng
+            )
+
+        self.x = bf(128, 1, k)
+        self.x[0].zero_()
+        self.x[31::32].fill_(-0.0)
+        self.x[45] *= 2.0**-123
+        self.x[96] *= 2.0**62
+        device = self.x.device
+        self.binding = qkv.qualify(device, projections=True)
+        h = hashlib.sha256()
+
+        def digest(x):
+            # Stream the full 1 GB vocabulary in 16 MiB chunks.
+            for v in x.view(-1).split(1 << 23):
+                h.update(v.view(torch.uint8).cpu().numpy())
+
+        digest(self.x)
+        ops = []
+        references = []
+        for name in {
+            "joint": ("in_proj_qkv", "in_proj_z"),
+            "query": ("q_proj",),
+            "out": ("o_proj",),
+            "vocab": ("lm_head",),
+        }[part]:
+            if name == "lm_head":
+                raw = bf(97, 2560, 2048)
+                y = raw[:, ::173]
+                y[..., ::128] = 2**22
+                y[..., 1::128] = -(2**-27)
+                weight = self.kernel.lossless.encode(raw)
+                self.kernel.lanes.transform(weight)
+                if not weight.literals.numel():
+                    raise RuntimeError("Missing literal vocabulary rows")
+            else:
+                raw = bf(*qkv.EXTRA.get(name, qkv.QKV.shape))
+                raw.view(-1, k)[::16, ::3] *= 2.0**-66
+                cls = qkv.QKV if name == "in_proj_qkv" else qkv.Projection
+                weight = cls(raw, self.binding)
+                if not weight.tiles.literals.size(0) or not self.layer._tags(
+                    weight.tiles
+                ):
+                    raise RuntimeError("Missing or invalid literal offsets")
+            digest(raw)
+            ops.append(self.layer.PackedLinear(weight))
+            references.append(
+                torch.cat([F.linear(row, raw.view(-1, k)) for row in self.x.split(1)])
+            )
+            del raw
+        self.ops = tuple(ops)
+        want = references[0] if len(ops) == 1 else torch.cat(references, dim=-1)
+        if want.shape != (128, 1, n) or not torch.isfinite(want).all():
+            raise RuntimeError("Unexpected Qwen4 reference")
+        self.params = {
+            "part": part,
+            "input_width": k,
+            "output_width": n,
+            "positions": 128,
+            "panels": 1 if linked else 128 // prev,
+            "output_elements": 128 * n,
+            "input_sha256": h.hexdigest(),
+        }
+        self.invoke()
+        self.compare(self.out, want)
+        self.compare(self.out, self.reference())
+
+    def _project(self, linked):
+        if self.part == "vocab":
+            return self.layer.pairs.vocabulary(
+                self.binding, self.ops[0], self.x.split(16), interleaved=linked
+            )
+        if linked:
+            outputs = self.layer._project(self.binding, self.x, *self.ops)
+        else:
+            parts = [
+                self.layer.qkv._apply(x.squeeze(1), *(op.packed for op in self.ops))
+                for x in self.x.split(self.prev)
+            ]
+            outputs = tuple(
+                torch.cat(rows).unsqueeze(1) for rows in zip(*parts, strict=True)
+            )
+        return torch.cat(outputs, dim=-1) if len(outputs) == 2 else outputs[0]
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._project(self.linked)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._project(not self.linked)
+
+
+def _linked_bf16_case(part, linked):
+    def setup(self):
+        self.prepare(part, linked)
+
+    case = part + ("_linked" if linked else "_split")
+    setattr(Qwen4LinkedBF16, "setup_" + case, setup)
+    setattr(Qwen4LinkedBF16, "benchmark_" + case, Qwen4LinkedBF16.invoke)
+    setattr(Qwen4LinkedBF16, "verify_" + case, Qwen4LinkedBF16.reference)
+
+
+for _projection, *_widths in Qwen4LinkedBF16.shapes:
+    for _linked in (False, True):
+        _linked_bf16_case(_projection, _linked)
