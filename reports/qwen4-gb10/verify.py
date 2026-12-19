@@ -567,6 +567,8 @@ CHECKS = (
     (LOWBIT, "row_norm_check.py", "--git"),
     (LOWBIT, "test_row_norm_check.py", None),
     (LOWBIT, "wave128_check.py", "--git"),
+    (LOWBIT, "localai_check.py", None),
+    (LOWBIT, "test_localai_check.py", None),
 )
 
 
@@ -710,6 +712,7 @@ FOCUS = {
         "prefill_shape_check.py",
         "prefill_join_check.py",
         "wave128_check.py",
+        "localai_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
