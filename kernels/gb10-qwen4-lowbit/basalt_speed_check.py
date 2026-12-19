@@ -40,7 +40,7 @@ def policy():
             "octet_suffix": True,
             "rust_shortlist": True,
             "expert_tile": 32,
-            "attn_tile": 32,
+            "attn_tile": 16,
             "rust_mixer": True,
         },
         "bits": [8, 4],

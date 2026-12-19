@@ -342,3 +342,32 @@ def test_mixer_scope(monkeypatch, flags, capsys):
     with pytest.raises(SystemExit) as err:
         parse(monkeypatch, "--profile", "ring-mid", "--prompt-mixer", *flags)
     assert err.value.code == 2 and "--prompt-mixer requires" in capsys.readouterr().err
+
+
+def test_periodic_fields_explicit(monkeypatch):
+    flags = (
+        "--cached",
+        "w.safetensors",
+        "--rust-int8-mtp7",
+        "--window-limit",
+        "16",
+        "--capacity",
+        "32768",
+        "--expert-tile",
+        "32",
+        "--rust-mixer",
+    )
+    args = parse(monkeypatch, *flags, "--periodic-fields")
+    for key in (
+        "periodic_fields",
+        "suffix_127",
+        "quad_suffix",
+        "double_suffix",
+        "series_suffix",
+        "wide_suffix",
+        "reuse_suffix",
+    ):
+        assert args[key] is True
+    old = parse(monkeypatch, *flags, "--suffix-127")
+    assert old["periodic_fields"] is False
+    assert args["attn_tile"] == 16
