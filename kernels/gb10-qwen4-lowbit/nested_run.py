@@ -151,7 +151,20 @@ def time_one(worker, x, stamp):
     }
 
 
-def evaluate(packages, nested, model, pairs, tag, expected, tok, work, cases, repeat):
+def evaluate(
+    packages,
+    nested,
+    model,
+    pairs,
+    tag,
+    expected,
+    tok,
+    work,
+    cases,
+    repeat,
+    *,
+    spec=check,
+):
     api, _, att, rms = packages
     with nested.activate(model, pairs):
         target = sum(t.nbytes for t in model.state_dict().values())
@@ -178,10 +191,10 @@ def evaluate(packages, nested, model, pairs, tag, expected, tok, work, cases, re
                 k: accuracy.digest(x.input_ids[0].tolist()) for k, x in fixed.items()
             }
             traces = r.runner_stamp(worker, tok)
-            keys = ("prefix2_", "prefix3_", "p4_")
+            keys = ("prefix2_", "prefix3_", "p4_", "lane25_", "lane35_", "lane40_")
             entry["calls"] = [k for k in launches if k.startswith(keys)]
             ev.check(
-                entry["calls"] == check.calls(tag), "Unexpected captured expert kernel"
+                entry["calls"] == spec.calls(tag), "Unexpected captured expert kernel"
             )
             entry["traces"] = traces
             if expected:
@@ -189,7 +202,7 @@ def evaluate(packages, nested, model, pairs, tag, expected, tok, work, cases, re
                     traces, expected["traces"], "Wide representation changed scores"
                 )
             if not repeat:
-                answers = proof(worker, tok, work, cases, check.INDICES)
+                answers = proof(worker, tok, work, cases, spec.INDICES)
                 if expected:
                     study.equal(
                         answers,

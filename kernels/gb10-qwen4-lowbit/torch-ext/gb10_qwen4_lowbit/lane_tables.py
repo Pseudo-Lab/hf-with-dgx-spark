@@ -1,0 +1,185 @@
+"""Adaptive signed BF16 tables for the GB10 Qwen4 expert path.
+
+A group is the eight columns owned by one lane, not a continuous row.
+The table index costs four bits per group. Use the padded representation
+as an independent four-bit carrier for either precision. All preparation
+takes place before graph capture. Projection only reads packed words.
+"""
+
+from dataclasses import dataclass
+
+import torch
+
+from . import checks, front, microscale, parity, refine
+
+
+def _shape(raw):
+    if not isinstance(raw, torch.Tensor) or raw.ndim != 3:
+        raise ValueError("Expected one word per group of eight")
+    n, m, groups = raw.shape
+    s = (n, m, groups * 8)
+    microscale.validate_shape(s)
+    refine._tensor(raw, raw.shape, torch.int32, raw.device, 4)
+    return s
+
+
+def _levels(levels):
+    if not isinstance(levels, torch.Tensor) or levels.shape not in ((16, 4), (16, 8)):
+        raise ValueError("Use 16 rows of four or eight BF16 values")
+    refine._tensor(levels, levels.shape, torch.bfloat16, levels.device, 2)
+    if levels.device.type not in ("cpu", "cuda") or not bool((levels.abs() <= 8).all()):
+        raise ValueError("Expected finite signed BF16 values in [-8,8]")
+    return 2 if levels.size(1) == 4 else 3
+
+
+def _ready(device):
+    if not checks.supported(device) or torch.cuda.is_current_stream_capturing():
+        raise ValueError("Prepare weights outside capture on the pinned GB10 backend")
+
+
+def _op(device, name, *args, control=None):
+    fn = parity._functions(device)[name]
+    front._hit(name)
+    front._launch(fn, *args, control=control)
+
+
+@torch.no_grad()
+def reference(raw, levels):
+    """Canonical words to BF16 without using the tiled layout or the GPU kernel."""
+    n, m, k = _shape(raw)
+    bits = _levels(levels)
+    if raw.device != levels.device:
+        raise ValueError("Place weights and tables together")
+    code = torch.arange(8, device=raw.device, dtype=torch.int32)
+    out = levels.new_empty(n, m, k)
+    for src, dst in zip(raw.split(2), out.split(2), strict=True):
+        row = src.view(-1, 4)
+        table = (
+            ((row >> 3) & 1) | ((row >> 6) & 2) | ((row >> 9) & 4) | ((row >> 12) & 8)
+        )
+        q = (row[..., None] >> (code * 4)) & ((1 << bits) - 1)
+        val = levels[table[..., None].long(), q.long()]
+        dst.copy_(val.view(-1, 4, 4, 2).transpose(1, 2).reshape_as(dst))
+    return out
+
+
+class Encoder:
+    def __init__(self, levels):
+        self.bits = _levels(levels)
+        dev = levels.device
+        _ready(dev)
+        self.levels = levels.clone()
+        full = self.levels.repeat(1, 2) if self.bits == 2 else self.levels
+        self.table = (
+            full.view(torch.uint8)
+            .view(16, 8, 2)
+            .transpose(1, 2)
+            .contiguous()
+            .view(torch.int32)
+            .flatten()
+        )
+        self.lut = torch.empty((65536, 16), dtype=torch.int64, device=dev)
+        _op(dev, "lane_dictionary", 8192, 128, full, self.lut)
+
+    def encode(self, x):
+        """Return canonical words. Short panels of complete rows are accepted."""
+        if not isinstance(x, torch.Tensor) or x.ndim != 3:
+            raise ValueError("Pass expert, row, column")
+        n, m, k = x.shape
+        dev = x.device
+        _ready(dev)
+        if not (
+            1 <= n <= 256 and k in (512, 2048) and 1 <= m <= 2097152 // k and m <= 2048
+        ):
+            raise ValueError("Invalid assignment size")
+        refine._tensor(x, (n, m, k), torch.bfloat16, dev, 2)
+        refine._tensor(self.lut, (65536, 16), torch.int64, dev, 8)
+        lo, hi = torch.aminmax(x)
+        if not bool((lo >= -8) & (hi <= 8)):
+            raise ValueError("Expected finite BF16 weights in [-8,8]")
+        raw = x.new_empty((n, m, k // 8), dtype=torch.int32)
+        _op(dev, "lane_assign", x.numel() // 64, 128, x, self.lut, raw)
+        return raw
+
+    def pack(self, raw, *, padded=False):
+        shape = _shape(raw)
+        dev = raw.device
+        _ready(dev)
+        if (
+            type(padded) is not bool
+            or type(self.bits) is not int
+            or self.bits not in (2, 3)
+        ):
+            raise ValueError("Invalid storage mode")
+        refine._tensor(self.table, (64,), torch.int32, dev, 8)
+        mode = 4 if padded else self.bits
+        planes = raw.numel() // 4
+        words = raw.new_empty(planes * 4 if padded else planes * mode + planes // 2)
+        _op(
+            dev,
+            "lane_pack",
+            planes // 128,
+            128,
+            raw,
+            words,
+            control=mode * 2 + int(shape[2] == 2048),
+        )
+        return Projection(shape, self.bits, words, self.table, padded)
+
+
+@dataclass(frozen=True, eq=False)
+class Projection:
+    shape: tuple
+    bits: int
+    low: torch.Tensor
+    table: torch.Tensor
+    padded: bool
+
+    def validate(self):
+        microscale.validate_shape(self.shape)
+        if (
+            type(self.bits) is not int
+            or self.bits not in (2, 3)
+            or type(self.padded) is not bool
+            or not isinstance(self.low, torch.Tensor)
+        ):
+            raise ValueError("Invalid adaptive expert metadata")
+        n, m, k = self.shape
+        size = (
+            n * m * k // 8 if self.padded else (n * m * k // 64) * (2 * self.bits + 1)
+        )
+        refine._tensor(self.low, (size,), torch.int32, self.low.device, 16)
+        refine._tensor(self.table, (64,), torch.int32, self.low.device, 8)
+        return n, m, k
+
+    def project(self, x, labels):
+        n, m, k = self.validate()
+        dev = self.low.device
+        if (
+            not checks.supported(dev)
+            or not isinstance(labels, torch.Tensor)
+            or labels.ndim != 2
+            or not 1 <= len(labels) <= 128
+        ):
+            raise ValueError("Use 1..128 independent GB10 rows")
+        size = len(labels)
+        refine._tensor(labels, (size, 8), torch.int64, dev, 8)
+        refine._tensor(x, (size if k == 2048 else size * 8, k), torch.bfloat16, dev, 4)
+        mode = 40 if self.padded else 10 * self.bits + 5
+        op = f"lane{mode}_" + ("up" if k == 2048 else "down")
+        out = x.new_empty((8 * size, m))
+        warps = 4 if k == 2048 else 8
+        front._hit(op)
+        front._launch(
+            parity._functions(dev)[op],
+            m // (16 * warps),
+            32 * warps,
+            x,
+            self.low,
+            self.table,
+            labels,
+            out,
+            rows=size * 8,
+            control=2 * n,
+        )
+        return out

@@ -14,6 +14,8 @@
 //! Python guards the Qwen4 shapes and alignments. All maps are private
 //! outputs from the validated router. Inputs and outputs are disjoint.
 
+#[path = "lane_words.rs"]
+mod lane_words;
 use super::experts::{bf, mma};
 use super::{ld, rows::each4, vector};
 use core::arch::{asm, nvptx::*};
@@ -195,12 +197,25 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
                 // One u64 per lane in the coarse plane. The refinement
                 // reader indexes u32s, so skip both halves of every pair.
                 let pair_count = cap as u32 * (M * (K / 32));
-                let raw = words::<BITS>(low, ptr, 2 * pair_count);
+                let (raw, tags) = if BITS >= 25 {
+                    lane_words::fetch::<BITS>(low, ptr, pair_count)
+                } else {
+                    (words::<BITS>(low, ptr, 2 * pair_count), 0)
+                };
                 let base = lane & 28;
                 macro_rules! advance {
                     ($k:literal) => {{
-                        let a = nested::<BITS>(raw[$k], base, shared);
-                        let b = nested::<BITS>(raw[$k + 1], base, shared);
+                        let (a, b) = if BITS >= 25 {
+                            (
+                                lane_words::values(raw[$k], tags >> (4 * $k), shared),
+                                lane_words::values(raw[$k + 1], tags >> (4 * ($k + 1)), shared),
+                            )
+                        } else {
+                            (
+                                nested::<BITS>(raw[$k], base, shared),
+                                nested::<BITS>(raw[$k + 1], base, shared),
+                            )
+                        };
                         let x0 = ix + 8 * $k;
                         acc = mma([a[0], b[0], a[1], b[1]], ld(x, x0), ld(x, x0 + 4), acc);
                         acc = mma([a[2], b[2], a[3], b[3]], ld(x, x0 + 8), ld(x, x0 + 12), acc);
@@ -247,6 +262,14 @@ macro_rules! entry {
     };
 }
 
+// Tenths of a bit per weight for the adaptive tables. These three
+// formats use 16 signed table rows, no route remapping, and a cap of 256.
+entry!(lane25_up, 2048, 1024, 25);
+entry!(lane25_down, 512, 2048, 25);
+entry!(lane35_up, 2048, 1024, 35);
+entry!(lane35_down, 512, 2048, 35);
+entry!(lane40_up, 2048, 1024, 40);
+entry!(lane40_down, 512, 2048, 40);
 entry!(p4_up, 2048, 1024, 4);
 entry!(p4_down, 512, 2048, 4);
 entry!(prefix2_up, 2048, 1024, 2);

@@ -1,0 +1,137 @@
+"""Independent BF16 assignments, table packing, and Qwen4 expert arithmetic."""
+
+from dataclasses import replace
+from importlib import import_module
+
+import pytest
+import torch
+
+
+def grid(bits, device):
+    z = torch.arange(16 << bits, device=device, dtype=torch.float32).reshape(16, -1)
+    levels = ((z - 64.0) / 256).bfloat16()
+    levels[3] = levels[0]
+    levels[0, 1] = levels[0, 0]
+    levels[1, 0] = -0.0
+    return levels
+
+
+def slow(raw, levels):
+    # Explicit FP32 rounding and first-minimum tie rules, on CPU.
+    x = raw.float().view(-1, 4, 4, 2).transpose(1, 2).reshape(-1, 8)
+    err, code = (x[..., None, None] - levels.float()).square().min(-1)
+    total = torch.zeros_like(err[:, 0])
+    for j in range(8):
+        total = total + err[:, j]
+    tag = total.argmin(1)
+    digit = code[torch.arange(len(x)), :, tag]
+    word = torch.zeros_like(tag)
+    for j in range(8):
+        word |= digit[:, j] << (j * 4)
+    for j in range(4):
+        word |= ((tag >> j) & 1) << (j * 4 + 3)
+    return word.int().reshape(*raw.shape[:-1], -1)
+
+
+@pytest.mark.parametrize("bits", [2, 3])
+def test_encoded_words(gb10, bits, same):
+    mod = import_module(gb10.__name__ + ".lane_tables")
+    v = grid(bits, "cpu")
+    op = mod.Encoder(v.cuda())
+    mags = torch.arange(0x4101).to(torch.int16).view(torch.bfloat16)
+    raw = torch.nn.functional.pad(
+        torch.cat((mags, -mags)), (0, 17 * 2048 - 2 * len(mags))
+    ).view(1, 17, 2048)
+    raw[:, 0, :32] = -0.0
+    result = op.encode(raw.cuda()).cpu()
+    same(result, slow(raw, v))
+    for bad in (float("inf"), -float("inf"), float("nan"), 8.125):
+        wrong = raw.cuda()
+        wrong[0, -1, -1] = bad
+        with pytest.raises(ValueError):
+            op.encode(wrong)
+    with pytest.raises(ValueError):
+        op.encode(raw.cuda().float())
+    with pytest.raises(ValueError):
+        op.encode(raw.cuda()[:, :, :256])
+    with pytest.raises(ValueError):
+        mod.Encoder(v.cuda().fill_(float("nan")))
+
+
+@pytest.mark.parametrize("bits", [2, 3])
+@pytest.mark.parametrize("k", [512, 2048])
+def test_project(gb10, bits, k, same):
+    mod = import_module(gb10.__name__ + ".lane_tables")
+    nested = import_module(gb10.__name__ + ".nested")
+    v = grid(bits, "cuda")
+    enc = mod.Encoder(v)
+    n, m = 8, 1024 if k == 2048 else 2048
+    x = (torch.randn((n, m, k), device="cuda") * 0.17).bfloat16()
+    x[..., ::61] = -0.0
+    raw = enc.encode(x)
+    # Include all table IDs, signs and boundary values regardless of the encoder.
+    raw[0, 0, :16] = torch.tensor(
+        [sum(((i >> j) & 1) << (4 * j + 3) for j in range(4)) for i in range(16)],
+        device=x.device,
+        dtype=torch.int32,
+    )
+    gold = mod.reference(raw, v)
+    for padded in (False, True):
+        op = enc.pack(raw, padded=padded)
+        assert op.low.nbytes == n * m * k * (8 if padded else 2 * bits + 1) // 16
+        assert op.table.nbytes == 256
+        proxy = nested.Expert(op)
+        assert proxy.view().padded == padded
+        for d in (1, 4, 8):
+            ids = torch.rand(d, 8, device="cuda").argsort(1)
+            data = torch.randn(
+                (d if k == 2048 else d * 8, k), device="cuda", dtype=torch.bfloat16
+            )
+            vec = data.repeat_interleave(8, 0) if k == 2048 else data
+            y = torch.cat(
+                [
+                    torch.bmm(gold[r], z.unsqueeze(-1)).squeeze(-1)
+                    for r, z in zip(ids, vec.split(8), strict=True)
+                ]
+            )
+            same(proxy.view().project(data, ids), y)
+            ids[0, :4] = torch.tensor([-1, n, 2**32, -(2**63)], device="cuda")
+            bad = op.project(data, ids)
+            assert not bad[:4].view(torch.int16).any()
+            same(bad[4:], y[4:])
+        for args in ((data, ids.int()), (data.float(), ids), (data, ids[:, :7])):
+            with pytest.raises(ValueError):
+                op.project(*args)
+        for invalid in (
+            replace(op, padded=1),
+            replace(op, bits=4),
+            replace(op, table=op.table[:-1]),
+            replace(op, low=op.low[:-1]),
+            replace(op, padded=not padded),
+        ):
+            with pytest.raises(ValueError):
+                invalid.validate()
+        with pytest.raises(ValueError):
+            enc.pack(raw, padded=1)
+
+
+def test_ragged_tail(gb10, same):
+    nested = import_module(gb10.__name__ + ".nested")
+    mod = nested.lane_tables
+    enc = mod.Encoder(grid(3, "cuda"))
+    compact = []
+    full = []
+    for m, k in ((1024, 2048), (2048, 512)):
+        raw = enc.encode(torch.randn(8, m, k, device="cuda").bfloat16() * 0.02)
+        compact.append(nested.Expert(enc.pack(raw)))
+        full.append(nested.Expert(enc.pack(raw, padded=True)))
+    x = torch.randn((129, 2048), dtype=torch.bfloat16, device="cuda")
+    idx = torch.rand(129, 8, device="cuda").argsort(1)
+    gates = torch.rand(129, 8, device="cuda").softmax(-1).bfloat16()
+
+    def apply(pair):
+        return nested.routed(x, idx, gates, *pair, torch.nn.functional.silu)
+
+    y = apply(compact)
+    assert torch.isfinite(y).all() and y[-1].count_nonzero()
+    same(y, apply(full))
