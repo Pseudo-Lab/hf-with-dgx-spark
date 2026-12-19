@@ -695,6 +695,9 @@ CHECKS = (
     (LOWBIT, "test_basalt_margins.py", None),
     (LOWBIT, "silu_moments_check.py", "--git"),
     (LOWBIT, "test_silu_moments_check.py", None),
+    (LOWBIT, "context_check.py", "--git", "--band", "short"),
+    (LOWBIT, "context_check.py", "--git", "--band", "long"),
+    (LOWBIT, "test_context.py", None),
 )
 
 
