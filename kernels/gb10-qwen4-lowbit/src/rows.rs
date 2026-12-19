@@ -336,17 +336,14 @@ unsafe fn span4<
     let stride = rows * _grid_dim_y();
     // Each group of 64 warps covers 512 channels. Interleave four
     // 32-row input panels before advancing to the next channel group.
-    let (r, x, dst) = if LINKED {
+    // Keep input and result offsets in element indices up to each load
+    // or store. In this grid 128 * 248320 values still fit in u32.
+    let (r, panel) = if LINKED {
         let warp = u / 2;
         let group = (warp & 63) | ((warp / 4) & !63);
-        let panel = (warp / 64) & 3;
-        (
-            tile * rows + group * 8 + u % 2,
-            x.add((panel * 16 * K) as usize),
-            dst.add((panel * 32 * stride) as usize),
-        )
+        (tile * rows + group * 8 + u % 2, (warp / 64) & 3)
     } else {
-        (tile * rows + (u & !1) * R as u32 + u % 2, x, dst)
+        (tile * rows + (u & !1) * R as u32 + u % 2, 0)
     };
     let slot = r % 16;
     let lane = _thread_idx_x() % 16;
@@ -386,7 +383,8 @@ unsafe fn span4<
                     // halves still accumulate in the original column order.
 
                     each2!(D.div_ceil(16), stripe, {
-                        let z = super::int8_panel::wide(x, (stripe as u32 * K + k) * 8);
+                        let z =
+                            super::int8_panel::wide(x, ((panel * 2 + stripe as u32) * K + k) * 8);
                         each!(8, index, {
                             let b = stripe * 8 + index;
                             let left = f32::from_bits(z[index] << 16);
@@ -449,7 +447,7 @@ unsafe fn span4<
                     acc[j] = sum[s][g * 8 + j];
                 });
                 let value = finish8(acc, lane);
-                let pos = (8 * g as u32 + lane / 2) * stride + r + s as u32 * 2;
+                let pos = (panel * 32 + 8 * g as u32 + lane / 2) * stride + r + s as u32 * 2;
                 asm!(
                     "{{ .reg .pred write; setp.eq.u32 write,{odd},0;",
                     "@write st.global.b16 [{p}],{value}; }}",
