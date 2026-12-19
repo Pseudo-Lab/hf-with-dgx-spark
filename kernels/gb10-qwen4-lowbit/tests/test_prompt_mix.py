@@ -147,3 +147,66 @@ def test_scope_preserves_graph_guards(kernel, failure):
     assert prompt_mix._PLAN.get() is None
     with prompt_mix.prefill(runner):
         assert all(op.forward is tag for op, tag in zip(ops, methods, strict=True))
+
+
+@pytest.mark.parametrize("taps", [(), (0, 1)])
+@pytest.mark.parametrize("failure", [False, True])
+def test_mixer_draft_taps(kernel, taps, failure, monkeypatch):
+    """The fast mixer skips its old implementation, but never the outer taps."""
+    from collections import Counter
+    from contextlib import contextmanager
+    from types import MethodType
+    from types import SimpleNamespace as NS
+
+    stream = import_module(kernel.__name__ + ".stream")
+    mixer = import_module(kernel.__name__ + ".prompt_mix")
+
+    @contextmanager
+    def replace(layer, fn, *args):
+        original = layer.forward
+        layer.forward = MethodType(lambda self, x: fn(original, *args, x), layer)
+        try:
+            yield
+        finally:
+            layer.forward = original
+
+    def stale(x):
+        raise AssertionError("unexpected inner forward")
+
+    layers = [NS(attn_hyper_connection=NS(forward=stale)) for _ in range(2)]
+    last = NS(forward=stale)
+    ops = [op.attn_hyper_connection for op in layers] + [last]
+    runner = object.__new__(stream.Stream)
+    runner.text = NS(layers=layers, hyper_connection_mixer=last)
+    runner.attention = NS(integration=NS(_replace=replace))
+    runner.predictor = NS(taps=taps, capacity=1)
+    calls = Counter()
+
+    def compute(original, owner, counts, x):
+        assert original is stale and owner is runner and counts is calls
+        counts["mix"] += 1
+        return (x + 1,)
+
+    def front(x, **kwargs):
+        for layer in layers:
+            x = layer.attn_hyper_connection.forward(x)[0]
+        if failure:
+            raise RuntimeError("interrupted prefill")
+        return last.forward(x)[0]
+
+    monkeypatch.setattr(mixer, "_mix", compute)
+    runner._front = front
+    token = mixer._PLAN.set((runner, tuple(ops), calls))
+    try:
+        x = torch.arange(4).view(1, 4, 1)
+        if failure:
+            with pytest.raises(RuntimeError, match="interrupted prefill"):
+                runner._raw_inputs(x)
+        else:
+            out, used = runner._raw_inputs(x)
+            assert torch.equal(out, x + 3) and calls == {"mix": 3}
+            want = torch.cat((x + 1, x + 2), -1)[:, -2:] if taps else x + 2
+            assert torch.equal(used, want)
+        assert all(op.forward is stale for op in ops)
+    finally:
+        mixer._PLAN.reset(token)
