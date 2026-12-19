@@ -190,7 +190,14 @@ unsafe fn apply<
     let row = t / 32 * 16 + lane / 4;
     let l = lane % 4;
     let slot = _block_idx_y();
-    let mapped = !STREAM && control & 1 != 0;
+    // STREAM selects cache policy. Only the old scalar streaming kernels
+    // also imply a direct route. Vector panels always consume gather's
+    // nine-word descriptor, including its -1 sentinels for unused lanes.
+    let mapped = if VECTORS {
+        true
+    } else {
+        !STREAM && control & 1 != 0
+    };
     let cap = control >> 1;
     let meta = labels.add((slot * if mapped { 9 } else { 2 }) as usize);
     let id = if mapped {
@@ -221,7 +228,11 @@ unsafe fn apply<
     } else {
         slot
     };
-    let index = if STREAM || ix < slots { ix } else { 0 };
+    let index = if (STREAM && !VECTORS) || ix < slots {
+        ix
+    } else {
+        0
+    };
     let input = if K == 2048 { index / 8 } else { index };
     let mut acc = [0f32; 4];
 
