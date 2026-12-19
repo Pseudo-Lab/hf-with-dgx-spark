@@ -2,7 +2,8 @@
 
 Use one decoder per context. The graph borrows the addresses of each
 projection. It must never outlive this context. This path handles individual
-prompts and serial generation, without the grouped prefill or queue kernels.
+prompts and serial generation, including an opt-in adaptive-table prefill. The
+separate queue kernels do not consume these tables.
 """
 
 from contextlib import contextmanager
@@ -18,11 +19,14 @@ class Expert(torch.nn.Module):
     fragment_words = True
     progressive_prefix = True
 
-    def __init__(self, projection):
+    def __init__(self, projection, *, grouped=False):
         super().__init__()
         if type(projection) not in (progressive.Projection, lane_tables.Projection):
             raise ValueError("Expected a prepared prefix or adaptive table")
         self.adaptive = type(projection) is lane_tables.Projection
+        if type(grouped) is not bool or (grouped and not self.adaptive):
+            raise ValueError("Grouping requires adaptive-table projections")
+        self.grouped = grouped
         self.padded = projection.padded if self.adaptive else None
         self.shape = projection.validate()
         self.bits = projection.bits
@@ -70,23 +74,31 @@ def routed(x, ids, gates, up, down, act):
         raise ValueError("Expected a pair of nested expert projections")
     a, b = up.view(), down.view()
 
+    if type(up.grouped) is not bool or up.grouped is not down.grouped:
+        raise ValueError("Mismatched expert grouping")
+    limit = 2048 if up.grouped else 128
+
     def apply(rows, routes, scores):
+        if up.grouped and len(rows) >= 2:
+            return _mix(lane_tables.grouped(rows, routes, a, b, act), scores)
         gate, val = a.project(rows, routes).chunk(2, -1)
         return _mix(b.project(act(gate) * val, routes), scores)
 
-    if x.size(0) <= 128:
+    if x.size(0) <= limit:
         return apply(x, ids, gates)
     return torch.cat(
         [
             apply(*part)
-            for part in zip(x.split(128), ids.split(128), gates.split(128), strict=True)
+            for part in zip(
+                x.split(limit), ids.split(limit), gates.split(limit), strict=True
+            )
         ],
         0,
     )
 
 
 @contextmanager
-def activate(model, pairs):
+def activate(model, pairs, *, grouped=False):
     """Replace all 80 expert projections together on a private prepared model."""
     layers = model.model.language_model.layers
     if model.training or len(layers) != 40 or len(pairs) != 40:
@@ -114,7 +126,7 @@ def activate(model, pairs):
             )
         ):
             raise ValueError("Expected a private prepared model")
-        pair = Expert(up), Expert(down)
+        pair = Expert(up, grouped=grouped), Expert(down, grouped=grouped)
         for w, shape in zip(pair, checks.PROJECTIONS, strict=True):
             ptr = w.low.untyped_storage().data_ptr()
             if w.shape != shape or w.low.device != device or ptr in pointers:

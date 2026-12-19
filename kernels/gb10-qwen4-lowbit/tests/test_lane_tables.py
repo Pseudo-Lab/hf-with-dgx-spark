@@ -135,3 +135,86 @@ def test_ragged_tail(gb10, same):
     y = apply(compact)
     assert torch.isfinite(y).all() and y[-1].count_nonzero()
     same(y, apply(full))
+
+
+@pytest.mark.parametrize("n", [1, 2, 31, 32, 33, 128, 129, 847, 2048])
+def test_lane_jobs(gb10, n):
+    mod = import_module(gb10.__name__ + ".lane_tables")
+    ids = torch.arange(8 * n, device="cuda")
+    random = torch.randint(-2, 259, (n * 8,), device="cuda")
+    random[:5] = torch.tensor([2**32, -(2**63), 2**63 - 1, 255, 256], device="cuda")
+    for flat in (ids % 256, ids * 0 + 255, ids.clamp(max=255), random):
+        jobs = mod._groups(flat.view(n, 8)).cpu()
+        assert jobs.shape == (min(8 * n, n + 224), 9)
+        # The original route index breaks ties in each group only for
+        # this independent set comparison. The CUDA sort may order equal
+        # labels differently, without changing the expert or the write slot.
+        seen = []
+        previous = -1
+        tail = False
+        for row in jobs.tolist():
+            e, *cols = row
+            if e == -1:
+                tail = True
+                assert cols == [-1] * 8
+                continue
+            assert not tail and 0 <= e < 256 and e >= previous
+            previous = e
+            slots = [j for j in cols if j >= 0]
+            assert slots and cols == slots + [-1] * (8 - len(slots))
+            seen.extend((e, j) for j in slots)
+        gold = [(v, i) for i, v in enumerate(flat.tolist()) if 0 <= v < 256]
+        assert sorted(seen) == sorted(gold)
+    for bad in (
+        ids.int().view(n, 8),
+        ids[:n],
+        ids[:0].view(0, 8),
+        ids.view(n, 8)[:, :7],
+        ids.cpu().view(n, 8),
+    ):
+        with pytest.raises(ValueError):
+            mod._groups(bad)
+
+
+@pytest.mark.parametrize("bits,padded", [(2, False), (3, False), (2, True), (3, True)])
+def test_lane_grouped(gb10, bits, padded, same):
+    nested = import_module(gb10.__name__ + ".nested")
+    mod = nested.lane_tables
+    encoder = mod.Encoder(grid(bits, "cuda"))
+    projections = []
+    for m, k in ((1024, 2048), (2048, 512)):
+        x = torch.randn((8, m, k), device="cuda", dtype=torch.bfloat16) * 0.035
+        projections.append(encoder.pack(encoder.encode(x), padded=padded))
+    raw = [nested.Expert(op) for op in projections]
+    batched = [nested.Expert(op, grouped=True) for op in projections]
+    act = torch.nn.functional.silu
+    for n in (1, 2, 8, 49, 129, 257):
+        data = torch.randn((n, 2048), device="cuda", dtype=torch.bfloat16)
+        data[0] = -0.0
+        data[-1, ::37] = 2.0**-127
+        ids = torch.randint(8, (n, 8), device="cuda")
+        ids[0, :5] = torch.tensor([-1, 2**32, 8, 255, -(2**63)], device="cuda")
+        if n == 257:
+            ids[1:] = 7
+        scores = torch.rand(n, 8, device="cuda").softmax(1).bfloat16()
+
+        same(
+            nested.routed(data, ids, scores, *batched, act),
+            nested.routed(data, ids, scores, *raw, act),
+        )
+        if n == 49:
+            first = projections[0].project(data, ids)
+            gate, value = first.chunk(2, -1)
+            target = projections[1].project(act(gate) * value, ids)
+            same(mod.grouped(data, ids, *projections, act), target)
+            assert not target[:5].view(torch.int16).any()
+    with pytest.raises(ValueError):
+        mod.grouped(data, ids, *reversed(projections), act)
+    with pytest.raises(ValueError):
+        nested.routed(data, ids, scores, raw[0], batched[1], act)
+    with pytest.raises(ValueError):
+        mod._groups(torch.zeros(2049, 8, dtype=torch.int64, device="cuda"))
+    with pytest.raises(ValueError):
+        mod.grouped(data[:, 1:], ids, *projections, act)
+    with pytest.raises(ValueError):
+        nested.Expert(projections[0], grouped=1)
