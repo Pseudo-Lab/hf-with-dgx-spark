@@ -520,13 +520,19 @@ def _expert_plan(runner, width, tile):
     from . import front
 
     layout = front._LINKED_EXPERTS.get() if width in (32, 64, 128) else None
-    if layout is None:
+    short = 2 <= width <= 8 and front._W3_NARROW.get()
+    if short:
+        layout = "narrow"
+        if tile != 8 or runner is None or runner.front is None:
+            raise ValueError("Narrow W3 experts require eight-slot jobs")
+    elif layout is None:
         return None, None
-    if tile != 32 or runner.front is None:
+    elif tile != 32 or runner.front is None:
         raise ValueError("Linked experts require 32-slot expert jobs")
     from . import batch
 
-    batch._tiled_ready(runner)
+    if not short:
+        batch._tiled_ready(runner)
     if width > 32 and not front._check_dense_jobs(runner.front, runner.device, False):
         raise RuntimeError("Compacted expert routing mismatch")
     if layout == "compact":
@@ -536,8 +542,8 @@ def _expert_plan(runner, width, tile):
     layers = runner.text.layers
     if len(layers) != 40:
         raise ValueError("Expected 40 Qwen4 expert layers")
-    with front.w3_tile_vectors():
-        if not all(moe._vector_pair(layer.mlp, width, tile=32) for layer in layers):
+    with front.w3_vectors() if short else front.w3_tile_vectors():
+        if not all(moe._vector_pair(layer.mlp, width, tile=tile) for layer in layers):
             raise ValueError("Vector routes require cyclic W3 throughout the model")
     if layout == "vector":
         return layout, None
@@ -658,6 +664,9 @@ class Block:
         self.back = {i: torch.cuda.CUDAGraph() for i in range(1, width + commit_all)}
         if self.linked_experts is not None:
             with (
+                front.w3_vectors(
+                    self.linked_experts == "narrow" or front._W3_VECTORS.get()
+                ),
                 front.w3_tile_vectors(
                     self.linked_experts in ("vector", "column", "reuse")
                 ),

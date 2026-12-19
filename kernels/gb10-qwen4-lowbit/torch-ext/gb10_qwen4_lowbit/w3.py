@@ -141,9 +141,20 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
         refine._tensor(mapped, (jobs, 9), torch.int32, dev, 4)
     rows = slots // 8 if k == 2048 and not sorted_rows else slots
     refine._tensor(x, (rows, k), torch.bfloat16, dev, 16 if vectors else 4)
+    columns = w.column
+    passes = 1
     prefix = "w3_vectors_" if vectors else f"w{w.bits}_"
     name = prefix + ("up" if k == 2048 else "down")
     warps = 4 if vectors else (2 if k == 2048 else 8)
+    if vectors and slots <= 64 and front._W3_NARROW.get():
+        plan = front._W3_COLUMNS.get()
+        if type(plan) is not ColumnPlan or w not in plan.columns:
+            raise ValueError("Missing narrow W3 column factors")
+        columns = plan.columns[w]
+        refine._tensor(columns, w.column.shape, torch.float16, dev, 16)
+        name = "w3_narrow_" + ("up" if k == 2048 else "down")
+        if k == 512:
+            warps, passes = 2, 2
     # Keep the existing compact pair book at small widths. Only change
     # blocks per projection, with the same number of independent warps.
     if name == "w3_up" and not sorted_rows and slots == 64 and front._W3_ROUTES.get():
@@ -153,13 +164,13 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
         front._hit(name)
     front._launch(
         parity._functions(dev)[name],
-        m // (16 * warps),
+        m // (16 * warps * passes),
         32 * warps,
         x,
         w.low,
         w.low if w.bits == 2 else w.high,  # W2 never dereferences the high pointer.
         w.scale,
-        w.column,
+        columns,
         w.bias,
         labels if mapped is None else mapped,
         out,

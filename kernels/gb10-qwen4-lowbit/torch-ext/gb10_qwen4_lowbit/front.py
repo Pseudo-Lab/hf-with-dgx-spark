@@ -21,6 +21,7 @@ _ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+_W3_NARROW = ContextVar("gb10_w3_narrow", default=False)
 _W3_REUSE = ContextVar("gb10_w3_reuse", default=False)
 _W3_COLUMNS = ContextVar("gb10_w3_columns", default=None)
 _W3_TILE_VECTORS = ContextVar("gb10_w3_tile_vectors", default=False)
@@ -238,6 +239,18 @@ def w3_vectors(enabled=True):
         yield
     finally:
         _W3_VECTORS.reset(token)
+
+
+@contextmanager
+def narrow_experts(enabled=True):
+    """During capture, pack W3 activations and columns for 2..8 positions."""
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for narrow W3 experts")
+    token = _W3_NARROW.set(enabled)
+    try:
+        yield
+    finally:
+        _W3_NARROW.reset(token)
 
 
 @contextmanager
@@ -460,6 +473,8 @@ def _functions(context, index):
             "w3_restore",
             "w3_vectors_up",
             "w3_vectors_down",
+            "w3_narrow_up",
+            "w3_narrow_down",
             "w3_vector_tiles_up",
             "w3_vector_tiles_down",
             "w3_column_tiles_up",

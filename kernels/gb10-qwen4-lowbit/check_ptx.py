@@ -173,6 +173,8 @@ EXPECTED = {
         "w3_up": 9,
         "w3_vectors_up": 9,
         "w3_vectors_down": 9,
+        "w3_narrow_up": 9,
+        "w3_narrow_down": 9,
         "w3_vector_tiles_up": 8,
         "w3_vector_tiles_down": 8,
         "w3_column_tiles_up": 8,
@@ -532,6 +534,8 @@ def signatures(text):
                     "w3_down",
                     "w3_vectors_up",
                     "w3_vectors_down",
+                    "w3_narrow_up",
+                    "w3_narrow_down",
                 )
                 and i == 8
             ):
@@ -1041,6 +1045,26 @@ def fused_prefill_ptx(text):
 
 
 def column_tiles_ptx(text):
+    for name in ("w3_narrow_up", "w3_narrow_down"):
+        part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(part is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", part.group(0))
+        check(
+            body.count("ld.global.v4.u32") == 9
+            and body.count("fma.rn.f32.f16 ") == body.count("0f80000000") == 64
+            and body.count("ld.shared.b32")
+            == body.count("mul.rn.f32x2")
+            == body.count("cvt.rn.bf16x2.f32")
+            == 32
+            and body.count("cp.async.ca.shared")
+            == body.count("cp.async.wait_group")
+            == body.count("bar.sync")
+            == 1
+            and body.count("mma.sync") == 8
+            and ".ftz" not in body,
+            f"Unexpected W3 column products or MMA sequence in {name}",
+        )
+
     # 1/2/4 fragments on up. On down, split 3- and 4-fragment jobs.
     for name, arms, fragments in (
         ("w3_column_tiles_up", 3, 7),

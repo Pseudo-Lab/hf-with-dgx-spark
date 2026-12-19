@@ -1353,6 +1353,8 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "w3_narrow", False):
+            linked.enter_context(api.front.narrow_experts())
         if args.linked_layout:
             linked.enter_context(api.front.linked_attention(args.linked_layout))
         elif args.linked_mixed:
@@ -2022,6 +2024,11 @@ def main():
         help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. Interleaved combines projections across four 32-slot panels. Striped also splits each DeltaNet state into four 32-column blocks. Quad uses four output channels per half warp on the interleaved path. A partial final group uses ordinary decoding.",
     )
     parser.add_argument(
+        "--w3-narrow",
+        action="store_true",
+        help="Pack W3 columns once for 2..8-position MTP graphs. Requires --rust-w3 and --mtp-wide or --rust-int8-mtp7. Costs 50 MiB shared with linked column experts.",
+    )
+    parser.add_argument(
         "--w3-single-down",
         action="store_true",
         help="Use CUDA Rust for the W3 down projection of a singleton expert during grouped prefill with --w3-join.",
@@ -2305,6 +2312,17 @@ def main():
         args.series_suffix = True
     if args.series_suffix:
         args.wide_suffix = True
+    if args.w3_narrow and not (
+        args.rust_w3
+        and args.mtp == "wide"
+        and args.batch_size == 1
+        and args.engine != "classic"
+        and not args.dflash
+        and (args.cached or args.profile in ("ring-mid", "refit-w3"))
+    ):
+        parser.error(
+            "--w3-narrow needs one cyclic W3 stream with --rust-w3 and --mtp-wide or --rust-int8-mtp7"
+        )
     if args.linked_experts and (
         args.expert_tile != 32
         or not args.double_suffix
@@ -2593,7 +2611,9 @@ def main():
         if args.prompt_mixer:
             hooks_mixer = sessions.enter_context(runner.prompt_mixer())
         if args.staged_prefill:
-            plan = runner.w3_prefill_plan()
+            plan = (
+                runner._linked_columns if args.w3_narrow else runner.w3_prefill_plan()
+            )
             gate = runner.tables[0] if args.fused_gate_prefill else None
             sessions.enter_context(api.front._staged_prefill(plan, gate=gate))
             if args.fused_gate_prefill and args.jsonl:
@@ -2727,6 +2747,12 @@ def main():
                     row["rust_cyclic"] = True
                 if args.rust_w3:
                     row["rust_w3"] = True
+                    if args.w3_narrow:
+                        row["w3_narrow"] = sorted(
+                            n
+                            for n, b in runner.blocks.items()
+                            if b.linked_experts == "narrow"
+                        )
                 if args.staged_prefill:
                     row["staged_prefill_requested"] = True
                     row["staged_column_bytes"] = plan.nbytes

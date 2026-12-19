@@ -4,7 +4,7 @@
 //!
 //! SAFETY: w3.py validates GB10, shapes, alignments and private buffers.
 //! For E<=256, M*K is 1024*2048 or 2048*512. Every 16x128 tile
-//! has 128 low and 0 (W2) or 64 (W3) high words. The x grid has M/16 warps. Grid y
+//! has 128 low and 0 (W2) or 64 (W3) high words. The x grid covers M/16 warps including both down passes. Grid y
 //! indexes the router's int64 labels or the private scheduler's groups
 //! of nine int32 values. Each live output slot has exactly one writer.
 //! Control bits 0 and 1 indicate mapped jobs and sorted activations,
@@ -155,7 +155,7 @@ impl<const TWO: bool, const PLANAR: bool> Panel<TWO, PLANAR> {
         out
     }
 }
-impl Panel<false, false> {
+impl<const TWO: bool> Panel<TWO, false> {
     // FP16 inputs are finite. A product of two has at most 22 significant
     // bits and fits the FP32 exponent range. Both orders therefore round
     // the same three-factor real product once, before the final BF16 cast.
@@ -205,7 +205,13 @@ pub(super) unsafe fn prefetch(book: *const u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32, const TWO: bool, const VECTORS: bool>(
+unsafe fn apply<
+    const K: u32,
+    const M: u32,
+    const TWO: bool,
+    const VECTORS: bool,
+    const NARROW: bool,
+>(
     x: *const u32,
     low: *const u32,
     high: *const u32,
@@ -256,70 +262,95 @@ unsafe fn apply<const K: u32, const M: u32, const TWO: bool, const VECTORS: bool
     } else {
         index
     };
-    let mut acc = [0f32; 4];
-    for panel in 0..K / 128 {
-        let g = (e * M + row) * (K / 128) + panel;
-        let tile = (e * M + row) / 16 * (K / 128) + panel;
-        let [u, v] = Panel::<TWO>::load(low, high, scale, tile, lane, g, 8 * (K / 128));
-        let col = e * K / 2 + panel * 64 + l;
-        let ix = input * K / 2 + panel * 64 + l;
-        if VECTORS && panel == 0 {
-            asm!("cp.async.wait_group 0; bar.sync 0;", options(nostack));
-        }
-        macro_rules! issue {
-            ($pos:literal) => {{
-                // Each activation tile of 16 paired BF16 words has already
-                // been transposed by the router or the SiLU epilogue.
-                let xv = if VECTORS {
-                    vector(x, ix - l + 4 * l + 16 * $pos)
-                } else {
-                    [0; 4]
-                };
-                macro_rules! step {
-                    ($delta:literal) => {{
-                        let t = $pos * 4 + $delta;
-                        let c0 = ld(column, col + 4 * t);
-                        let c1 = ld(column, col + 4 * t + 4);
-                        let a = u.values(shared, t, c0);
-                        let b = v.values(shared, t, c0);
-                        let c = u.values(shared, t + 1, c1);
-                        let d = v.values(shared, t + 1, c1);
-                        let (x0, x1) = if VECTORS {
-                            (xv[$delta as usize], xv[$delta as usize + 1])
-                        } else {
-                            (ld(x, ix + 4 * t), ld(x, ix + 4 * t + 4))
-                        };
-                        acc = mma([a, b, c, d], x0, x1, acc);
-                    }};
-                }
-                step!(0);
-                step!(2);
-            }};
-        }
-        issue!(0);
-        issue!(1);
-        issue!(2);
-        issue!(3);
-    }
-
-    if mapped {
-        for i in 0..2 {
-            let z = ld(meta, 1 + l * 2 + i) as u32;
-            if z < slots {
-                let off = (z * M + row) as usize;
-                *y.add(off) = bf(acc[i as usize]);
-                *y.add(off + 8) = bf(acc[2 + i as usize]);
+    // The short down projection spans just four K panels. Reuse the
+    // 4 KiB book for the other half of its output rows in the same CTA.
+    // The up projection keeps all sixteen K panels and one row tile.
+    let passes = if NARROW && K == 512 { 2 } else { 1 };
+    for pass in 0..passes {
+        let row = row + pass * (M / 2);
+        let mut acc = [0f32; 4];
+        for panel in 0..K / 128 {
+            let g = (e * M + row) * (K / 128) + panel;
+            let tile = (e * M + row) / 16 * (K / 128) + panel;
+            let [u, v] = Panel::<TWO>::load(low, high, scale, tile, lane, g, 8 * (K / 128));
+            let col = e * K / 2 + panel * 64 + l;
+            let ix = input * K / 2 + panel * 64 + l;
+            if VECTORS && pass == 0 && panel == 0 {
+                asm!("cp.async.wait_group 0; bar.sync 0;", options(nostack));
             }
+            macro_rules! issue {
+                ($pos:literal) => {{
+                    // Each activation tile of 16 paired BF16 words has already
+                    // been transposed by the router or the SiLU epilogue.
+                    let xv = if VECTORS {
+                        vector(x, ix - l + 4 * l + 16 * $pos)
+                    } else {
+                        [0; 4]
+                    };
+                    // ColumnPlan uses the same 4x4 transpose as the inputs.
+                    let cv = if NARROW {
+                        vector(column, col + 3 * l + 16 * $pos)
+                    } else {
+                        [0; 4]
+                    };
+                    macro_rules! step {
+                        ($delta:literal) => {{
+                            let t = $pos * 4 + $delta;
+                            let [a, b, c, d] = if NARROW {
+                                let c0 = cv[$delta as usize];
+                                let c1 = cv[$delta as usize + 1];
+                                [
+                                    u.column_first(shared, t, c0),
+                                    v.column_first(shared, t, c0),
+                                    u.column_first(shared, t + 1, c1),
+                                    v.column_first(shared, t + 1, c1),
+                                ]
+                            } else {
+                                let c0 = ld(column, col + 4 * t);
+                                let c1 = ld(column, col + 4 * t + 4);
+                                let a = u.values(shared, t, c0);
+                                let b = v.values(shared, t, c0);
+                                let c = u.values(shared, t + 1, c1);
+                                let d = v.values(shared, t + 1, c1);
+                                [a, b, c, d]
+                            };
+                            let (x0, x1) = if VECTORS {
+                                (xv[$delta as usize], xv[$delta as usize + 1])
+                            } else {
+                                (ld(x, ix + 4 * t), ld(x, ix + 4 * t + 4))
+                            };
+                            acc = mma([a, b, c, d], x0, x1, acc);
+                        }};
+                    }
+                    step!(0);
+                    step!(2);
+                }};
+            }
+            issue!(0);
+            issue!(1);
+            issue!(2);
+            issue!(3);
         }
-    } else if l == 0 {
-        let off = (slot * M + row) as usize;
-        *y.add(off) = bf(acc[0]);
-        *y.add(off + 8) = bf(acc[2]);
+
+        if mapped {
+            for i in 0..2 {
+                let z = ld(meta, 1 + l * 2 + i) as u32;
+                if z < slots {
+                    let off = (z * M + row) as usize;
+                    *y.add(off) = bf(acc[i as usize]);
+                    *y.add(off + 8) = bf(acc[2 + i as usize]);
+                }
+            }
+        } else if l == 0 {
+            let off = (slot * M + row) as usize;
+            *y.add(off) = bf(acc[0]);
+            *y.add(off + 8) = bf(acc[2]);
+        }
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal,$two:literal,$vec:literal) => {
-        const _: () = assert!(!$two || !$vec);
+    ($name:ident,$k:literal,$m:literal,$two:literal,$vec:literal,$narrow:literal) => {
+        const _: () = assert!((!$two || !$vec) && (!$narrow || $vec));
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -332,19 +363,27 @@ macro_rules! entry {
             y: *mut u16,
             control: u64,
         ) {
-            apply::<$k, $m, $two, $vec>(x, low, high, scale, column, book, labels, y, control)
+            apply::<$k, $m, $two, $vec, $narrow>(
+                x, low, high, scale, column, book, labels, y, control,
+            )
         }
     };
 }
-entry!(w3_up, 2048, 1024, false, false);
-entry!(w3_down, 512, 2048, false, false);
-entry!(w2_up, 2048, 1024, true, false);
-entry!(w2_down, 512, 2048, true, false);
+entry!(w3_up, 2048, 1024, false, false, false);
+entry!(w3_down, 512, 2048, false, false, false);
+entry!(w2_up, 2048, 1024, true, false, false);
+entry!(w2_down, 512, 2048, true, false, false);
 
 // SAFETY: x and book must be 16-byte aligned. The x rows contain one
 // transposed 4x4 word tile per 32 BF16 inputs. Only eight-slot jobs use it.
-entry!(w3_vectors_up, 2048, 1024, false, true);
-entry!(w3_vectors_down, 512, 2048, false, true);
+entry!(w3_vectors_up, 2048, 1024, false, true, false);
+entry!(w3_vectors_down, 512, 2048, false, true, false);
+
+// SAFETY: also requires mapped, unsorted jobs, 16-byte aligned
+// transposed finite column factors, and two output tiles
+// per warp in the down projection. Each pass writes disjoint rows.
+entry!(w3_narrow_up, 2048, 1024, false, true, true);
+entry!(w3_narrow_down, 512, 2048, false, true, true);
 
 // Offline bit check. Reuse the actual vector loads, index extraction
 // and two multiply steps. Emit every BF16 pair immediately before MMA.

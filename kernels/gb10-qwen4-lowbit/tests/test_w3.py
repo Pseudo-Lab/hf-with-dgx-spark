@@ -724,6 +724,13 @@ def test_column_factors(gb10, same, m, k):
     packed = vector_order(x)
     with mod.front._column_tiles(cols):
         same(mod.project(packed, w, ids, jobs, vectors=True), ref)
+    # Also exercise the two-pass down path with extreme half values.
+    for n in (2, 8):
+        rows = n if k == 2048 else 8 * n
+        jobs = mod.front._gather(mod.front.qualify(dev), ids[:n])
+        expected = mod.project(x[:rows], w, ids[:n], jobs)
+        with mod.front.narrow_experts(), mod.front._column_tiles(cols):
+            same(mod.project(packed[:rows], w, ids[:n], jobs, vectors=True), expected)
     cols.columns[w].zero_()
     assert not cols.ready()
     with pytest.raises(ValueError):
@@ -777,3 +784,64 @@ def test_w3_column_reuse(kernel):
             assert not f._W3_REUSE.get()
         assert f._W3_REUSE.get()
     assert not f._W3_REUSE.get() and f._W3_COLUMNS.get() is None
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_narrow_graph(gb10, same, m, k):
+    mod, w, gold = prepare(gb10, m, k, 3, extend=True)
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    cols = mod.ColumnPlan([w])
+    stream = torch.cuda.Stream(device=dev)
+    for n in range(2, 9):
+        labels = torch.arange(8, device=dev).repeat(n, 1)
+        x = torch.randn(n if k == 2048 else 8 * n, k, dtype=torch.bfloat16, device=dev)
+
+        def run(x=x, labels=labels):
+            jobs = mod.front._gather(binding, labels)
+            return mod.project(vector_order(x), w, labels, jobs, vectors=True)
+
+        with mod.front.narrow_experts():
+            with pytest.raises(ValueError, match="column factors"):
+                run()
+            with mod.front._column_tiles(cols):
+                stream.wait_stream(torch.cuda.current_stream())
+                with torch.cuda.stream(stream):
+                    run()
+                torch.cuda.current_stream().wait_stream(stream)
+                graph = torch.cuda.CUDAGraph()
+                with (
+                    torch.cuda.graph(graph, stream=stream),
+                    mod.front.observe(graph_only=True) as names,
+                ):
+                    capture = mod.checks._CAPTURING
+                    mark = capture.set(True)
+                    try:
+                        out = run()
+                    finally:
+                        capture.reset(mark)
+                assert names.count("w3_narrow_" + ("up" if k == 2048 else "down")) == 1
+        for turn in range(3):
+            if turn:
+                labels.copy_(
+                    torch.stack(
+                        [torch.randperm(len(gold), device=dev)[:8] for _ in range(n)]
+                    )
+                )
+                labels[:, 0] = 255
+            x.normal_()
+            x[0, ::7] = -0.0
+            if turn == 2:
+                x[-1, ::5] *= 2**10
+            out.fill_(torch.nan)
+            graph.replay()
+            ind = torch.where(labels == 255, len(gold) - 1, labels)
+            a = x.repeat_interleave(8, 0) if k == 2048 else x
+            ref = torch.cat(
+                [
+                    torch.bmm(gold[idx], values[:, :, None]).squeeze(-1)
+                    for idx, values in zip(ind, a.split(8), strict=True)
+                ]
+            )
+            same(out, ref)
+            same(out, mod.project(x, w, labels, mod.front._gather(binding, labels)))

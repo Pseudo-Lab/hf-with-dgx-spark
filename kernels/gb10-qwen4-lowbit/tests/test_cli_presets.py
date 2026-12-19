@@ -677,3 +677,19 @@ def test_linked_options_unwind(monkeypatch):
     ):
         raise RuntimeError("unwind")
     assert events == ["qsa", "shared", "-shared", "-qsa"]
+
+
+def test_narrow_w3(monkeypatch):
+    base = ("--profile", "ring-mid", "--rust-w3", "--rust-int8-mtp7")
+    assert not parse(monkeypatch, *base)["w3_narrow"]
+    for src in (("--profile", "ring-mid"), ("--cached", "private.safetensors")):
+        args = parse(monkeypatch, *src, "--rust-w3", "--rust-int8-mtp7", "--w3-narrow")
+        assert args["w3_narrow"]
+    for opts in (
+        base[:-1],
+        base[:2] + base[-1:],
+        base + ("--batch-size", "2"),
+        ("--profile", "channel4", *base[2:]),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *opts, "--w3-narrow")
