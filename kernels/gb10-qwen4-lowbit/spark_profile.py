@@ -123,3 +123,36 @@ def expand(parser, args):
                 f"--spark {args.spark} conflicts with {key}. Use explicit options to change the measured execution policy."
             )
     return chosen
+
+
+def wide(parser, args):
+    """Set a single, fully specified 1024-row policy before normal validation."""
+    if args.spark is not None:
+        parser.error("Choose one of --spark and --spark-1024")
+    if args.cycle_width is not None or args.qsa_bands:
+        parser.error("Use --spark to choose a different cycle width or QSA policy")
+    mode = args.spark_1024
+    args.spark_1024 = None
+    args.spark = mode
+    flags = {
+        "cycle_width": 1024,
+        "qsa_fixed": 8,
+        "linked_rows": "fused",
+        "linked_shared": True,
+        "linked_ple": True,
+        "device_preflight": True,
+        "linked_commit": True,
+        "compact_draft_graphs": True,
+        "count_hint": True,
+    }
+    if mode == "bf16":
+        flags.update(graph_grams="recent", ahead_grams=True)
+    else:
+        flags.update(narrow_int8=True, w3_narrow=True)
+    for key, value in flags.items():
+        given = getattr(args, key)
+        if given is not None and given is not False and given != value:
+            parser.error(
+                f"--spark-1024 {mode} conflicts with --{key.replace('_', '-')}"
+            )
+        setattr(args, key, value)
