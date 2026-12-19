@@ -3,6 +3,7 @@
 import argparse
 import time
 from pathlib import Path
+from queue import SimpleQueue
 
 import torch
 from transformers import AutoTokenizer, BatchEncoding
@@ -59,7 +60,26 @@ def capture(model, runner, worker, rows):
         (x,) = prompts
         obj = BatchEncoding({"input_ids": x, "attention_mask": torch.ones_like(x)})
         return [bench.proof(model, runner, obj, inputs.LIMIT, False)]
-    proof, events = logit_stream.proof(worker, prompts, inputs.LIMIT, emit_groups=True)
+    sink = SimpleQueue()
+    proof, events = logit_stream.proof(
+        worker, prompts, inputs.LIMIT, token_stream=sink, emit_groups=True
+    )
+    streams = [[] for _ in prompts]
+    while not sink.empty():
+        i, t, last = sink.get_nowait()
+        ev.check(
+            type(i) is int and 0 <= i < len(prompts) and type(t) is int,
+            "Unexpected committed token",
+        )
+        streams[i].append(t)
+        ev.check(
+            last is (len(streams[i]) == proof[i]["tokens"]), "Wrong token boundary"
+        )
+    for ids, q in zip(streams, proof, strict=True):
+        ev.check(
+            len(ids) == q["tokens"] and accuracy.digest(ids) == q["output"],
+            "Different streamed proof",
+        )
     study.equal(
         events,
         [[i, 0, q["tokens"] - 1] for i, q in enumerate(proof)],
