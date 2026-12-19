@@ -800,7 +800,7 @@ def _device_schedule(ids, pending):
 
 
 def _extended_schedule(ids):
-    """Checked single-prompt plan for the opt-in packed row cache only."""
+    """Checked single-prompt plan for long W3 staging and the row cache."""
     if not (
         ids.ndim == 2
         and ids.size(1) == 8

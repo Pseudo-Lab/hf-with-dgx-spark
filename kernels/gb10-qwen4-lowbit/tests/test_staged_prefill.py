@@ -182,3 +182,40 @@ def test_final_tile(gb10, same, m, k):
         assert gold[-64:].count_nonzero().item() > 0
         with gb10.front._staged_prefill(cols):
             same(gb10.kernels.grouped(x, w, plan, clear=True), gold)
+
+
+@pytest.mark.parametrize("m,k", SIDES)
+@pytest.mark.parametrize("n", [8193, 32768])
+def test_complete_long_projection(gb10, same, m, k, n):
+    # Two fully subscribed experts reach both sides of the high tile
+    # bit. Include expert 255 and the short/medium boundaries as well.
+    dev, w, cols, binding = prepare(gb10, m, k)
+    ids = torch.arange(n, device=dev, dtype=torch.long).view(-1, 1)
+    labels = torch.cat(
+        (
+            torch.zeros_like(ids),
+            torch.full_like(ids, 255),
+            20 + (ids * 6 + torch.arange(6, device=dev)) % 230,
+        ),
+        dim=1,
+    )
+    for e, count in enumerate((1, 2, 16, 17, 32, 33, 64, 80, 81), start=1):
+        begin = e * 100
+        labels[begin : begin + count, 3] = e
+    _, plan = gb10.kernels._extended_schedule(labels)
+    x = activations(n * 8, k, dev)
+    dense = gb10.kernels.unpack(w)
+    ref = torch.nn.functional.grouped_mm(x, dense.transpose(1, 2), offs=plan[0])
+    del dense
+    assert torch.isfinite(ref).all()
+    with (
+        gb10.front.active(binding, ids.view(1, -1)),
+        gb10.front._staged_prefill(cols),
+        gb10.front.observe() as hits,
+    ):
+        out = gb10.kernels.grouped(x, w, plan)
+    suffix = "up" if k == 2048 else "down"
+    assert {key for key in hits if key.startswith("w3_staged_")} == {
+        f"w3_staged_{size}_{suffix}" for size in ("short", "mid", "long")
+    }
+    same(out, ref)
