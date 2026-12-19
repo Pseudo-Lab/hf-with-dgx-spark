@@ -31,8 +31,14 @@ PINNED = {
 }
 
 
+SHARED = (
+    "linked-indexed/pair.json",
+    "1881c55bfa66cf07960e1ab3007999de3683e0ba3a9332aaa716e994b0a023d7",
+)
+
+
 def gold(inputs, mode):
-    name, digest = PINNED[mode]
+    name, digest = SHARED if mode == "w3-shared" else PINNED[mode]
     ref = ev.read(inputs / name)
     ev.check(
         ref["verified"]
@@ -46,10 +52,13 @@ def gold(inputs, mode):
 def expected(ref, mode):
     pred = ref["proof"]["struct"]
     dense = mode == "bf16"
+    shared = mode == "w3-shared"
     route = (
         ref["route"]["struct"]
         if dense
-        else ref["methods"]["column"]["events"]["struct"]["route"]
+        else ref["methods"]["shared" if shared else "column"]["events"]["struct"][
+            "route"
+        ]
     )
     _, checked, matched, _ = zip(*route["history"], strict=True)
     return {
@@ -79,6 +88,7 @@ def expected(ref, mode):
         {"linked_bf16": True, "mapped_grams": True, "rust_pack": True}
         if dense
         else {
+            **({"linked_shared": True} if shared else {}),
             "linked_experts": "column",
             "linked_layout": "quad",
             "linked_mixed": True,
@@ -119,7 +129,15 @@ if __name__ == "__main__":
     p.add_argument("folder", type=Path, nargs="?", default=FOLDER)
     p.add_argument("--inputs", type=Path, default=FOLDER.parent)
     p.add_argument("--git", action="store_true")
+    p.add_argument(
+        "--shared",
+        action="store_true",
+        help="Audit the separate W3 shared-expert CLI run",
+    )
     a = p.parse_args()
+    if a.shared:
+        audit(ev.read(a.folder / "w3-shared.json"), a.inputs, "w3-shared", a.git)
+        raise SystemExit(0)
     builds = []
     for k in PINNED:
         data = ev.read(a.folder / (k + ".json"))

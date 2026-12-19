@@ -24,13 +24,18 @@ def main():
         p.add_argument(k, type=Path)
     p.add_argument("mode", choices=check.PINNED)
     p.add_argument("--cached", type=Path)
+    p.add_argument("--linked-shared", action="store_true")
     a = p.parse_args()
+    if a.linked_shared and a.mode != "w3":
+        p.error("--linked-shared requires w3")
     run(a)
 
 
 def run(a, *, round_id=None, extra=(), trace=None, sources=check.SOURCES):
+    shared = getattr(a, "linked_shared", False)
+    mode = "w3-shared" if shared else a.mode
     r.setup()
-    ref = check.gold(a.inputs, a.mode)
+    ref = check.gold(a.inputs, mode)
     content = (a.fixtures / "struct.ids").read_text()
     ids = generate.parse_prompt_ids(content, 32768)
     ev.check(
@@ -43,13 +48,13 @@ def run(a, *, round_id=None, extra=(), trace=None, sources=check.SOURCES):
         cache == ref.get("source"), "Use the original checkpoint or the stated W3 cache"
     )
     suffix = "" if round_id is None else f"-{round_id}"
-    dst = a.folder / (a.mode + suffix + ".json")
+    dst = a.folder / (mode + suffix + ".json")
     pending = dst.with_suffix(".pending")
     a.folder.mkdir(parents=True, exist_ok=True)
     ev.check(not dst.exists() and not pending.exists(), "Pick a fresh output")
     d = r.environment([retrieval_check.source(n) for n in sorted(sources)])
     d.update(
-        mode=a.mode,
+        mode=mode,
         reference=ref["verified"],
         cache=cache,
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
@@ -60,6 +65,7 @@ def run(a, *, round_id=None, extra=(), trace=None, sources=check.SOURCES):
         str(a.root),
         "--spark",
         a.mode,
+        *(["--linked-shared"] if shared else []),
         *(["--cached", str(a.cached)] if a.cached else []),
         *extra,
         "--prompt-ids",
@@ -77,7 +83,7 @@ def run(a, *, round_id=None, extra=(), trace=None, sources=check.SOURCES):
         json.loads(x) for x in output.getvalue().splitlines() if x.startswith("{")
     ]
     d.update(
-        args={k: row[k] for k in check.expected(ref, a.mode)},
+        args={k: row[k] for k in check.expected(ref, mode)},
         tokens=len(row["generated_ids"]),
         output=accuracy.digest(row["generated_ids"]),
     )
@@ -88,7 +94,7 @@ def run(a, *, round_id=None, extra=(), trace=None, sources=check.SOURCES):
         )
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    check.audit(ev.read(pending), a.inputs, a.mode, True, sources=sources)
+    check.audit(ev.read(pending), a.inputs, mode, True, sources=sources)
     pending.rename(dst)
 
 

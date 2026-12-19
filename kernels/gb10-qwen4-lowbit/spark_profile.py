@@ -94,6 +94,8 @@ def expand(parser, args):
         "save_cache",
         "records",
     }
+    if args.spark == "w3":
+        keep.add("linked_shared")
     if args.reserve_gib is not None:
         keep.add("reserve_gib")
     for key, value in vars(args).items():
