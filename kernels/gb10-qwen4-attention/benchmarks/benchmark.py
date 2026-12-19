@@ -1377,3 +1377,119 @@ def _decay_workload(n):
 
 for _n in Qwen4DeltaDecay.lengths:
     _decay_workload(_n)
+
+
+class Qwen4PairedQSA(Benchmark):
+    """Time both 16-step QSA verifiers at the same live prefix.
+
+    Use one 32K reservation even when the live prefix is short. Generate
+    the ranked masks once, outside timing. Both paths include the safety
+    scan of the queries, per-row read selection, QK, online softmax,
+    value products and final FP32 reduction. No model files are required.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 741
+    lengths: ClassVar[tuple[int, ...]] = (
+        128,
+        1024,
+        2049,
+        4111,
+        6144,
+        8192,
+        16422,
+        32768,
+    )
+
+    @staticmethod
+    def compare(x, y):
+        if (
+            x.dtype != torch.bfloat16
+            or y.dtype != torch.bfloat16
+            or x.shape != y.shape
+            or x.device != y.device
+            or x.data_ptr() == y.data_ptr()
+            or not torch.equal(x.view(torch.int16), y.view(torch.int16))
+        ):
+            raise RuntimeError("Paired QSA bit mismatch")
+
+    @torch.inference_mode()
+    def prepare(self, n, paired):
+        if type(n) is not int or n not in self.lengths or type(paired) is not bool:
+            raise ValueError("Expected a pinned Qwen4 length and query mode")
+        layer = self.kernel.causal
+        self.suffix = layer.suffix
+        gen = torch.Generator(device=self.device).manual_seed(self.seed)
+        d, cap = 16, 32768
+
+        def bf(*shape):
+            return torch.randn(
+                *shape, device=self.device, dtype=torch.bfloat16, generator=gen
+            )
+
+        q = bf(d, 1, 16, 256)
+        k, v = bf(1, 2, cap, 256), bf(1, 2, cap, 256)
+        device = q.device
+        if (
+            not self.suffix.supported(q)
+            or torch.are_deterministic_algorithms_enabled()
+            or not all(
+                self.suffix.qualified(m, device) for m in ("suffix", "paired_suffix")
+            )
+        ):
+            raise RuntimeError("Expected the qualified GB10 sparse verifier")
+        self.f = self.suffix.membership._loaded(device)
+        positions = torch.arange(n - d, n, device=device)
+        masks = layer.selection(bf(d, 1, 4, 128), bf(1, cap // 4, 128), positions)
+        k[:, :, n:] = torch.nan
+        v[:, :, n:] = torch.nan
+        bad = masks.new_empty((cap,))
+        self.suffix.watch.mark(k, v, bad, None, cap)
+        self.inputs = q, k, v, positions, masks, bad
+        self.paired = paired
+        h = hashlib.sha256()
+        for x in self.inputs:
+            h.update(x.contiguous().view(torch.uint8).cpu().numpy())
+        self.params = {
+            "keys": n,
+            "capacity": cap,
+            "queries": d,
+            "query_heads": 16,
+            "kv_heads": 2,
+            "grid_pairs": 8 if paired else 0,
+            "tile_launches": 2 if paired else 16,
+            "output_elements": d * 16 * 256,
+            "input_sha256": h.hexdigest(),
+        }
+        self.invoke()
+        other = self.reference()
+        self.compare(self.out, other)
+        # A third check uses the independent segmented path. No reference
+        # calculation enters the timed CUDA graph.
+        self.compare(self.out, layer.attend(q, k, v, positions, masks))
+        if not torch.isfinite(self.out).all():
+            raise RuntimeError("A future key or value affected the output")
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self.suffix._apply(self.f, *self.inputs, paired=self.paired)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self.suffix._apply(self.f, *self.inputs, paired=not self.paired)
+
+
+def _suffix_workload(n, paired):
+    def setup(self):
+        self.prepare(n, paired)
+
+    case = ("pair" if paired else "single") + str(n)
+    setattr(Qwen4PairedQSA, "setup_" + case, setup)
+    setattr(Qwen4PairedQSA, "benchmark_" + case, Qwen4PairedQSA.invoke)
+    setattr(Qwen4PairedQSA, "verify_" + case, Qwen4PairedQSA.reference)
+
+
+for _n in Qwen4PairedQSA.lengths:
+    for _paired in (False, True):
+        _suffix_workload(_n, _paired)
