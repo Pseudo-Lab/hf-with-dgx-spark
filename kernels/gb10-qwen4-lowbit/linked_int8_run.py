@@ -2,12 +2,9 @@
 
 import argparse
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from importlib import import_module
 from pathlib import Path
-
-import torch
-from transformers import AutoTokenizer
 
 import basalt_speed_run as common
 import dash_run
@@ -17,7 +14,9 @@ import record as r
 import retrieval_check
 import search_check
 import study
+import torch
 import vector_draft_run as vectors
+from transformers import AutoTokenizer
 
 base = check.baseline
 
@@ -33,7 +32,6 @@ def pointer_projection(runner, mode, module):
         yield
         return
     from cuda.bindings import driver as cu
-
     from indexed_head_run import unpack
 
     fn = unpack(cu.cuModuleGetFunction(module, b"vocab4_d128"))
@@ -62,7 +60,6 @@ def previous_module(phase):
         yield None
         return
     from cuda.bindings import driver as cu
-
     from indexed_head_check import previous
     from indexed_head_run import unpack
 
@@ -84,20 +81,37 @@ def capture(api, runner, mode):
     blocks = dict(runner.blocks)
     trace = {}
     mixed = mode in (*check.VOCAB, "carry32")
-    layout = "column" if mode in ("shared", "pointer", "column32") else mode
+    layout = "column" if mode in (*check.ROWS, "pointer", "column32") else mode
+    rows = mode in check.ROWS[1:]
+    compact = mode in ("bands", "compact_fused")
     experts = layout in (*check.EXPERTS[1:], "reuse")
     with (
         api.front.linked_attention("quad" if mode in check.QUAD else mode)
         if mode in (*check.LAYOUTS[1:], *check.QUAD)
         else api.front.paired_panel(mixed, mixed=mixed),
         api.front.linked_vocab32(mode in (*check.LAYOUTS, "carry32", *check.QUAD)),
-        api.front.linked_vocab128(mode in (*check.EXPERTS, *check.SHARED, "pointer")),
-        api.front.linked_shared(mode in check.SHARED[1:]),
+        api.front.linked_vocab128(
+            mode in (*check.EXPERTS, *check.SHARED, "pointer") or rows
+        ),
+        api.front.linked_shared(mode in check.SHARED[1:] or rows),
+        api.front.linked_rows("rope" if mode == "rope" else "fused")
+        if rows
+        else nullcontext(),
         api.front.linked_state(mode in ("carry32", *check.QUAD)),
         api.front.linked_experts(layout if experts else None),
     ):
+        if compact:
+            # The single-request CLI enables compact QSA on small blocks too.
+            with runner.attention.compact_suffix():
+                for n in sorted(k for k in blocks if k < 32):
+                    sub = mod.Block(runner, n, runner.predictor.taps)
+                    runner._preflight(sub)
+                    blocks[n] = sub
         for width in check.WIDTHS:
-            with api.front.observe(graph_only=True) as calls:
+            with (
+                api.front.observe(graph_only=True) as calls,
+                runner.attention.compact_suffix() if compact else nullcontext() as seen,
+            ):
                 b = mod.Block(
                     runner,
                     width,
@@ -112,7 +126,14 @@ def capture(api, runner, mode):
                     for hit in calls
                     if "panel_i8_" in hit
                     or hit.startswith("vocab")
-                    or hit in ("carry16", "linked_gate", "linked_down")
+                    or hit
+                    in (
+                        "carry16",
+                        "linked_gate",
+                        "linked_down",
+                        "linked_norm",
+                        "linked_positions",
+                    )
                     or (
                         experts
                         and (
@@ -123,10 +144,21 @@ def capture(api, runner, mode):
                     )
                 )
             )
+            if compact:
+                expected = width // 16 * 10
+                study.equal(
+                    seen,
+                    [(runner.capacity, 16)] * (3 * expected),
+                    "Incomplete QSA replay",
+                )
+                trace[str(width)]["compact_qsa"] = expected
             if mode in check.PAIRED:
                 trace[str(width)]["paired_qsa"] = mod.pair_linked(
                     b, runner.predictor.taps
                 )
+            if width == 128 and mode == "bands":
+                sizes = mod.partition_linked(b, runner.predictor.taps)
+                trace[str(width)].update({f"band{w}": n for w, n in sizes.items()})
             study.equal(
                 trace[str(width)],
                 check.calls(mode)[str(width)],
@@ -196,6 +228,11 @@ def experiment(
                         ],
                         "cycles": list(runner.periodic_steps),
                         "paired": list(runner.paired_steps),
+                        **(
+                            {"groups": [list(v) for v in runner.qsa_groups]}
+                            if mode == "bands"
+                            else {}
+                        ),
                     }
                 else:
                     ev.check(not runner.paired_steps, "Unexpected pair selection")
@@ -229,8 +266,10 @@ def experiment(
                     "Changed proposal history",
                 )
                 row.update(case=k, events=events)
-                if phase in ("head", "qsa", "experts", "shared", "indexed"):
+                if phase in ("head", "qsa", "experts", "shared", "indexed", "rows"):
                     row["paired"] = list(runner.paired_steps)
+                if mode == "bands":
+                    row["groups"] = [list(v) for v in runner.qsa_groups]
                 print(
                     "time",
                     j,
@@ -277,6 +316,10 @@ def run(a):
         previous = check.previous(a.inputs, True)
         d["vocab_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
+    if a.phase == "rows":
+        previous = check.previous_indexed(a.inputs, True)
+        d["indexed_control"] = previous["verified"]
+        d["proof"] = dict(previous["proof"])
     if a.phase == "indexed":
         import indexed_head_check as head
 
@@ -321,6 +364,7 @@ def run(a):
     }
     with (
         previous_module(a.phase) as module,
+        api.front.reuse_preflight() if a.phase == "rows" else nullcontext(),
         att.rust_window(),
         api.fused_residual(),
         api.decoder(
