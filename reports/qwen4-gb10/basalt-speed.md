@@ -505,3 +505,33 @@ python -BES spark_startup_check.py --git
 ```bash
 python -BES linked_int8_check.py --shared --git
 ```
+
+## W3에서 위치 계산과 어텐션 묶음 크기를 바꾼 결과
+
+**같은 3비트 모델에서 네 요청을 합치면 985.79 → 1,019.59토큰/초로 3.43% 빨라졌다.** 8쌍 중 7쌍에서 전체 시간이 줄었다. 한국어 요청은 첫 토큰 지연 때문에 두 번 합산한 처리량이 4.85% 낮아졌다. 짧은 요청의 지연과 긴 반복 구간의 처리량을 따로 봐야 한다.
+
+[전체 기록](gb10-01/linked-rows/pair.json) · [요청별 시간](gb10-01/linked-rows/summary.json) · [실행](../../kernels/gb10-qwen4-lowbit/linked_int8_run.py) · [검증](../../kernels/gb10-qwen4-lowbit/linked_int8_check.py) · [측정한 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/29b2752d04638a3317bdc0b4fcb8d0f38163bd0c/kernels)
+
+단위는 토큰/초다. JSON 7,230개, CSV 791개, 수열 1,516개, 한국어 697개가 생성됐다. 각 열은 반복 두 번의 토큰 합계를 시간 합계로 나눴다. 준비를 마친 단일 요청의 입력 처리부터 측정했고 마지막 열에서만 첫 토큰과 그때까지의 시간을 뺐다. 첫 다섯 실행 후 조합과 요청을 모두 역순으로 돌렸다.
+
+| 설정 | JSON | CSV | 수열 | 한국어 | 합산 | 첫 토큰 이후 합산 |
+|---|---:|---:|---:|---:|---:|---:|
+| `shared` | 1,009.58 | 842.10 | 1,051.03 | 831.38 | 985.79 | 1,023.89 |
+| `rope` | 1,023.14 | 853.17 | 1,069.83 | 841.37 | 999.51 | 1,038.49 |
+| `fused` | 1,036.39 | 862.24 | 1,083.99 | 853.38 | 1,012.38 | 1,052.31 |
+| `compact_fused` | 1,038.03 | 861.95 | 1,087.66 | 855.32 | 1,014.12 | 1,054.15 |
+| `bands` | 1,055.27 | 864.72 | 1,090.54 | 791.06 | 1,019.59 | 1,067.12 |
+
+- `shared`는 앞 절의 열 배율, W4 출력층, 공유 전문가 묶음을 같은 세션에서 다시 측정한 값이다. `rope`는 같은 위치에 대한 회전 임베딩을 묶는다. `fused`는 한 검증 블록에서 잔차 연결과 RMSNorm 79쌍을 [CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/residual.rs)로 함께 계산한다. 채널 축의 합산 순서와 BF16 반올림 지점은 유지했다.
+- `compact_fused`는 일반 경로에 압축 QSA를 쓴다. `bands`는 128개 위치를 검증할 때 현재 길이와 제안 폭의 합이 2,560 이하면 질의 16행, 5,632 이하면 8행, 9,216 이하면 4행, 더 길면 2행을 묶는다. 키나 후보를 버리는 경계가 아니다. JSON의 55개 블록에서 각각 17·24·14·0번 선택했다. 이 구간 분할만으로 JSON은 1.66%, 합산은 0.54% 올랐다. 2행 구간은 이 표로 판단할 수 없다.
+- JSON은 `bands`에서 6.847초, 6.856초가 걸렸다. 한국어는 두 번의 첫 토큰이 234.07ms와 96.24ms였다. 첫 토큰 이후는 각각 973.28, 971.00토큰/초였다. 표의 합산에는 느린 첫 실행도 넣었다. 첫 토큰이 늦어진 원인은 분리하지 못했다.
+- 모든 조합에서 동일한 W3 기준과 생성 ID **10,234개**, 전체 FP32 로짓 **2,541,306,880개**, 일곱 종류의 캐시 원소 **179,047,040개**가 일치했다. 제안 및 채택 순서도 같았다. W3 양자화 자체가 원본 BF16과 답변 차이를 만들 수 있다. 별도 CLI로 CSV·수열·한국어의 생성 ID와 EOS도 대조했다.
+
+```bash
+python generate.py "$CKPT" --spark w3 --cached "$PRIV/ring-mid.safetensors" \
+    --linked-shared --linked-rows fused --qsa-bands --reuse-preflight \
+    --max-new-tokens 8192 --jsonl --prompt-ids "$(cat "$FIX/struct.ids")"
+python linked_int8_run.py "$CKPT" "$PRIV" "$OUT" "$FIX" "$NEW" --rows
+python -BES linked_int8_check.py "$NEW" --inputs "$OUT" --rows --git --write
+python -BES linked_int8_check.py --rows --git
+```

@@ -28,6 +28,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_scan.py", None),
     (BASE.parent / "docs", "check_hf_inline_load.py", "--git"),
     (BASE.parent / "docs", "test_hf_inline_load.py", None),
+    (BASE.parent / "docs", "check_hf_spark.py", "--git"),
+    (BASE.parent / "docs", "test_hf_spark.py", None),
     (BASE.parent / "docs", "check_hf_residual.py", "--git"),
     (BASE.parent / "docs", "test_hf_residual.py", None),
     (BASE.parent / "docs", "check_hf_w3_routes.py", "--git"),
@@ -722,6 +724,7 @@ CHECKS = (
     (LOWBIT, "test_receipt_source.py", None),
     (LOWBIT, "receipt_http_check.py", "--git"),
     (LOWBIT, "test_receipt_http.py", None),
+    (LOWBIT, "linked_int8_check.py", "--git", "--rows"),
 )
 
 
