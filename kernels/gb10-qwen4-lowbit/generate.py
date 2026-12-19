@@ -259,6 +259,8 @@ def options(api, model, args):
             raise ValueError("Use --engine classic for E4 or W2 parity weights")
         capable = False
     accelerated = capable if args.engine == "auto" else args.engine == "stream"
+    if getattr(args, "prompt_mixer", False) and not accelerated:
+        raise ValueError("--prompt-mixer requires the stream engine")
     if getattr(args, "rust_mixed_decode", False) and (
         not accelerated
         or not hasattr(model, "_gb10_expert_mask")
@@ -1775,6 +1777,11 @@ def main():
         help="Try pipelined Rust attention on a single prompt of 2049 to 32768 tokens",
     )
     parser.add_argument(
+        "--prompt-mixer",
+        action="store_true",
+        help="Join the gate projection with the residual mixer in CUDA Rust on 256..32768 token prompts. Requires a fresh single stream without prefill graphs.",
+    )
+    parser.add_argument(
         "--fused-residual",
         action="store_true",
         help="Join BF16 residual injection and the following RMSNorm on single-stream 256 to 32768 token prefills",
@@ -1981,6 +1988,18 @@ def main():
         help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding. This preset defaults to --reserve-gib 20. Use --mapped-grams to reduce resident memory on a shared GB10.",
     )
     args = parser.parse_intermixed_args()
+    if args.prompt_mixer and (
+        args.engine == "classic"
+        or args.batch_size not in (None, 1)
+        or args.prefill_graph
+        or args.reuse_prefix
+        or args.bf16_batch128
+        or args.w3_queue32
+        or args.w3_batch128
+    ):
+        parser.error(
+            "--prompt-mixer requires a fresh single stream without prefill graphs"
+        )
     if args.fused_gate_prefill:
         if args.prefill_graph or args.reuse_prefix:
             parser.error(
@@ -2389,6 +2408,8 @@ def main():
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
         ExitStack() as sessions,
     ):
+        if args.prompt_mixer:
+            hooks_mixer = sessions.enter_context(runner.prompt_mixer())
         if args.staged_prefill:
             plan = runner.w3_prefill_plan()
             gate = runner.tables[0] if args.fused_gate_prefill else None
@@ -2416,6 +2437,8 @@ def main():
                 prefix_session.session(runner, attn, prefix_budget)
             )
         hooks = {"scan": scans, "fusion": fusions, "qsa": sparse, "join": residuals}
+        if args.prompt_mixer:
+            hooks["mixer"] = hooks_mixer
         if args.prefetch_grams:
             hooks["grams"] = grams
         enabled = {key: ctr for key, ctr in hooks.items() if ctr is not None}

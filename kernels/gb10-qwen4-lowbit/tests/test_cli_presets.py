@@ -311,3 +311,34 @@ def test_wrong_gate(monkeypatch, flags, capsys):
         parse(monkeypatch, *flags, "--fused-gate-prefill")
     assert bad.value.code == 2
     assert "prefill requires" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--profile", "lossless-plus"),
+        ("--profile", "ring-mid", "--fused-gate-prefill"),
+        ("--cached", "model.safetensors", "--fused-residual", "--retain-prefill"),
+    ],
+)
+def test_prompt_mixer(monkeypatch, flags):
+    args = parse(monkeypatch, *flags, "--prompt-mixer")
+    assert args["prompt_mixer"]
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--engine", "classic"),
+        ("--batch-size", "2"),
+        ("--prefill-graph", "256"),
+        ("--reuse-prefix",),
+        ("--w3-batch128", "base"),
+        ("--w3-queue32", "base"),
+        ("--bf16-batch128",),
+    ],
+)
+def test_mixer_scope(monkeypatch, flags, capsys):
+    with pytest.raises(SystemExit) as err:
+        parse(monkeypatch, "--profile", "ring-mid", "--prompt-mixer", *flags)
+    assert err.value.code == 2 and "--prompt-mixer requires" in capsys.readouterr().err
