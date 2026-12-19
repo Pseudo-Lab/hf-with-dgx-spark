@@ -2105,7 +2105,16 @@ def main():
         choices=["interleaved", "quad"],
         help="Group all 128 causal positions for attention projections. Uses mixed 32-row panels for smaller widths.",
     )
+    parser.add_argument(
+        "--spark",
+        choices=("bf16", "w3"),
+        help="Single-stream 32K GB10 MTP7 with all target logits. bf16 preserves original weights. w3 uses ring-mid and changes outputs. Use --cached PATH for a trusted local W3 file.",
+    )
     args = parser.parse_intermixed_args()
+    if args.spark is not None:
+        from spark_profile import expand
+
+        args = expand(parser, args)
     if args.prompt_ids and args.thinking:
         parser.error("--prompt-ids skips templating and cannot use --thinking")
     if args.inline_decay:
