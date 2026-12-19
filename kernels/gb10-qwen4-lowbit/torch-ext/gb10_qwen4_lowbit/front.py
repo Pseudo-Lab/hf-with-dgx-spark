@@ -929,8 +929,17 @@ def routed(x, ids, weights, up, down, act):
     if binding is None or x.data_ptr() % 16:
         return None
     memo = _ROW_CACHE.get()
-    if x.size(0) > 8192 and memo is None:
-        # The default route for very long prompts stays on grouped_mm.
+    long_prompt = x.size(0) > 8192 and memo is None
+    columns = _STAGED.get() if long_prompt else None
+    if long_prompt and (
+        columns is None
+        or not _GROUP_NATIVE.get()
+        or _DEVICE_PLAN.get()
+        or up not in columns.columns
+        or down not in columns.columns
+    ):
+        # Always retain the original full grouped_mm policy outside
+        # explicit W3 prompt staging, including fixed device queues.
         labels, idx = ids.flatten().sort()
         counts = torch.histc(labels.int(), bins=256, min=0, max=255)
         offsets = counts.cumsum(0, dtype=torch.int32)
@@ -951,6 +960,11 @@ def routed(x, ids, weights, up, down, act):
         elif pending is not None and _padded_pair(up, down):
             idx, plan = kernels._device_schedule(ids, pending)
             _hit("device_jobs")
+        elif long_prompt:
+            # Full per-expert lengths and up to 512 long tiles per run.
+            # Always validate labels before dereferencing the high tile.
+            idx, plan = kernels._extended_schedule(ids)
+            _hit("extended_w3")
         elif memo is not None:
             idx, plan = (
                 kernels._extended_schedule(ids)

@@ -304,6 +304,7 @@ def packed(
     deferred=None,
     projections=None,
     retain_hidden=False,
+    before_layer=None,
 ):
     """Private, already validated GB10 text path, at most 2,048 rows in all."""
     if not (
@@ -312,6 +313,15 @@ def packed(
         and sum(x.size(1) for x in prompts) <= 2048
     ):
         raise ValueError("Expected a bounded group of ordinary unpadded prompts")
+    if before_layer is not None and (
+        not callable(before_layer)
+        or not retain_hidden
+        or caches is not None
+        or deferred is not None
+        or projections is not None
+        or _PADDED.get()
+    ):
+        raise ValueError("Only ordinary fresh MTP prompts allow prefix steps")
     layout = None
     if projections is not None:
         from .prefill_join import eligible
@@ -334,7 +344,9 @@ def packed(
             _request(runner.text, x, cache)
             for x, cache in zip(prompts, caches, strict=True)
         ]
-        for layer in runner.text.layers:
+        for index, layer in enumerate(runner.text.layers):
+            if before_layer is not None:
+                before_layer(index)
             inputs = (
                 [_attend(layer, req) for req in requests]
                 if projections is None
