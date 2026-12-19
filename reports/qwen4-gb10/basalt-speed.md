@@ -418,7 +418,7 @@ python -BES linked_int8_check.py "$WORK/linked-indexed" --indexed --inputs "$INP
 python -BES linked_int8_check.py --indexed --git
 ```
 
-한 요청을 `shared`로 실행하는 명령은 다음과 같다. `--spark w3`에서 공유 전문가까지 켠 설정과 같은 옵션을 명시했다.
+아래 명령은 표에서 가장 빠른 합산 결과를 낸 `shared` 설정이다. `--spark w3`만 주면 `column`을 쓴다. **초당 1,005토큰을 측정한 조합에는 `--linked-shared`도 필요하다.**
 
 ```bash
 python generate.py "$CKPT" --cached "$PRIV/ring-mid.safetensors" --engine stream \
@@ -440,14 +440,14 @@ python generate.py "$CKPT" --spark bf16 --jsonl --max-new-tokens 8192 --prompt-i
 python generate.py "$CKPT" --spark w3 --cached "$PRIV/ring-mid.safetensors" --jsonl --max-new-tokens 8192 --prompt-ids "$(cat "$FIX/struct.ids")"
 ```
 
-**각 명령으로 같은 모델 설정의 기준 답변을 EOS까지 재현했다.** 두 모델의 답변은 서로 다르다. [옵션 목록](../../kernels/gb10-qwen4-lowbit/spark_profile.py)은 한 스트림과 32,768 문맥, 전체 어휘에서의 목표 모델 검증을 사용한다. 제안 모델은 짧은 후보 목록을 쓸 수 있다. 같은 요청에서 매 토큰을 PyTorch로 중복 계산하지 않는다.
+**각 명령으로 같은 모델 설정의 기준 답변을 EOS까지 재현했다.** 여기서 `w3`은 위 표의 `column` 설정이다. 두 모델의 답변은 서로 다르다. [옵션 목록](../../kernels/gb10-qwen4-lowbit/spark_profile.py)은 한 스트림과 32,768 문맥, 전체 어휘에서의 목표 모델 검증을 사용한다. 제안 모델은 짧은 후보 목록을 쓸 수 있다. 같은 요청에서 매 토큰을 PyTorch로 중복 계산하지 않는다.
 
 | 직접 실행한 명령 | 기준과 일치한 출력 ID | 제안 검증 횟수 | 128행 검증 | 그중 두 쿼리를 묶은 단계 | 첫 토큰 | 생성 전체 | 첫 토큰 이후 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | [`bf16`](gb10-01/spark-profile/bf16.json) | 7,630 | 98 | 58 | 45 | 249ms | 16.567초 | 467.56토큰/초 |
 | [`w3`](gb10-01/spark-profile/w3.json) | 7,230 | 90 | 55 | 45 | 102ms | 7.440초 | 985.25토큰/초 |
 
-- 새 프로세스에서 각각 한 번 실행했다. 표의 시간은 가중치 읽기, 그래프 준비, 합성 검사를 끝낸 뒤 입력 처리부터 잰 값이다. BF16은 앞선 교차 측정의 13.89초보다 느렸고, W3는 앞선 7.19초보다 길었다. 이 단발 기록으로 가속률이나 순위를 정하지 않는다.
+- 새 프로세스에서 각각 한 번 실행했다. 표의 시간은 가중치 읽기, 그래프 준비, 합성 검사를 끝낸 뒤 입력 처리부터 잰 값이다. BF16은 앞선 교차 측정의 13.89초보다 느렸고, W3는 같은 `column` 설정의 7.44초와 비슷했다. 이 단발 기록으로 가속률이나 순위를 정하지 않는다.
 - [실행 확인](../../kernels/gb10-qwen4-lowbit/spark_profile_cli.py)과 [기록 검사](../../kernels/gb10-qwen4-lowbit/spark_profile_check.py)는 명령행의 출력 ID 해시, 길이, EOS, 검증 구간과 일치한 후보 수를 각 기준에 대조했다. 이 두 실행에서 로짓과 캐시 전체를 다시 기록하지 않았다. 전체 비트 검사는 위의 독립된 실험을 참고한다.
 - `--spark bf16`의 n-gram 표는 CPU가 읽는다. [이전 빌드의 직접 매핑을 피하는 방법](mapped-pack.md)을 적용한 새 빌드가 필요하다. `--spark w3`은 `--cached`를 빼면 별도 보정 데이터 없이 `ring-mid` 모델을 만든다. 위 결과는 사전에 만든 해당 캐시를 사용했다.
 
