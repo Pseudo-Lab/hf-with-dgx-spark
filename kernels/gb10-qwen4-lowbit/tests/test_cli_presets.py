@@ -872,3 +872,32 @@ def test_spark_shared_weights(monkeypatch):
         parse(monkeypatch, "--spark", "bf16", "--linked-shared")
     both = parse(monkeypatch, "--spark", "w3", "--linked-shared", "--reuse-preflight")
     assert both["linked_shared"] and both["reuse_preflight"] and not both["screen_head"]
+
+
+@pytest.mark.parametrize("mode", ["rope", "fused"])
+def test_linked_rows(monkeypatch, mode):
+    for profile in ("bf16", "w3"):
+        args = parse(monkeypatch, "--spark", profile, "--linked-rows", mode)
+        assert (
+            args["linked_rows"] == mode and args["double_suffix"] and args["rust_mixer"]
+        )
+        assert parse(monkeypatch, "--spark", profile)["linked_rows"] is None
+    with pytest.raises(SystemExit):
+        parse(
+            monkeypatch,
+            "--profile",
+            "ring-mid",
+            "--rust-int8-mtp7",
+            "--linked-rows",
+            mode,
+        )
+    with pytest.raises(SystemExit):
+        parse(
+            monkeypatch,
+            "--profile",
+            "ring-mid",
+            "--rust-int8-mtp7",
+            "--double-suffix",
+            "--linked-rows",
+            mode,
+        )

@@ -1371,6 +1371,8 @@ def _linked_options(api, args):
             linked.enter_context(api.front.linked_vocab128())
         if args.linked_experts:
             linked.enter_context(api.front.linked_experts(args.linked_experts))
+        if args.linked_rows:
+            linked.enter_context(api.front.linked_rows(args.linked_rows))
         if args.linked_state:
             linked.enter_context(api.front.linked_state())
         if args.linked_qsa:
@@ -2110,6 +2112,11 @@ def main():
         help="Capture a second 32/64/128-row graph that shares K and V across adjacent queries through position 6144.",
     )
     parser.add_argument(
+        "--linked-rows",
+        choices=("rope", "fused"),
+        help="Batch text rotary positions at widths 32/64/128. fused also joins residuals and normalizes in one CUDA Rust pass. Requires --rust-mixer.",
+    )
+    parser.add_argument(
         "--linked-state",
         action="store_true",
         help="Pass the private FP32 state between adjacent 16-position verification tiles. Enables --rust-window.",
@@ -2397,6 +2404,8 @@ def main():
         parser.error(
             "--linked-qsa requires --double-suffix and a ranked cache with unstriped keys"
         )
+    if args.linked_rows and not (args.double_suffix and args.rust_mixer):
+        parser.error("--linked-rows needs --rust-mixer and at least --double-suffix")
     if args.linked_state:
         if not args.double_suffix:
             parser.error("--linked-state needs at least --double-suffix")
@@ -2851,6 +2860,8 @@ def main():
                                 row["linked_shared"] = runner.blocks[32].linked_shared
                             if args.linked_experts:
                                 row["linked_experts"] = runner.blocks[32].linked_experts
+                            if args.linked_rows:
+                                row["linked_rows"] = runner.blocks[32].linked_rows
                             if args.linked_state:
                                 row["linked_state"] = runner.blocks[32].linked_state
                             if args.linked_vocab128:

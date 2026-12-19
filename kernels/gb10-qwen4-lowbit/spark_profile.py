@@ -89,6 +89,7 @@ def expand(parser, args):
         "max_new_tokens",
         "prompt_ids",
         "reuse_preflight",
+        "linked_rows",
         "thinking",
         "cached",
         "save_cache",
