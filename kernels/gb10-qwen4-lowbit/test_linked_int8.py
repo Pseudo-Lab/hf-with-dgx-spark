@@ -1,0 +1,65 @@
+"""Enforce graph counts, accepted lengths, timing and proposal history offline."""
+
+import unittest
+from copy import deepcopy
+
+import linked_int8_check as c
+
+
+def example():
+    gold = {k: {"tokens": 129} for k in c.CASES}
+    d = {}
+    prior = {"verified_cases": {}}
+    for method in c.METHODS:
+        short = method == "series16"
+        event = {
+            "history": ("1" if short else "2") * 64,
+            "widths": {"16": [8, 128]} if short else {"128": [1, 128]},
+            "periodic": 0 if short else 1,
+        }
+        records = {
+            k: {"proof": c.ev.fingerprint(gold[k]), "events": deepcopy(event)}
+            for k in c.CASES
+        }
+        d[method] = {"capture": c.calls(method), "events": records}
+        prior["verified_cases"][method] = {"struct": deepcopy(event)}
+    return d, gold, prior
+
+
+class TestLinkedPanel(unittest.TestCase):
+    def test_counts(self):
+        self.assertEqual(sum(sum(v.values()) for v in c.calls("mixed32").values()), 560)
+        self.assertEqual(c.calls("panel32")["128"]["z_panel_i8_2048_32"], 120)
+        self.assertEqual(c.replay(*example())["panel32"]["csv"]["panels"], 4)
+        for bad in ("graph", "legacy", "cycle", "history", "signed"):
+            d, proof, prior = example()
+            if bad == "graph":
+                del d["panel32"]["capture"]["64"]
+            elif bad == "legacy":
+                d["series16"]["events"]["struct"]["events"]["widths"] = {
+                    "128": [1, 128]
+                }
+            elif bad == "cycle":
+                d["periodic128"]["events"]["series"]["events"]["periodic"] = 2
+            elif bad == "history":
+                d["mixed32"]["events"]["korean"]["events"]["history"] = "0" * 64
+            else:
+                prior["verified_cases"]["periodic128"]["struct"]["history"] = "3" * 64
+            with self.subTest(change=bad), self.assertRaises(ValueError):
+                c.replay(d, proof, prior)
+
+    def test_timer(self):
+        t = {"first_ns": 10**9, "last_ns": 2 * 10**9, "total_ns": 4 * 10**9}
+        self.assertEqual(c.timing(t, 301)["decode_tps"], 100)
+        with self.assertRaises(ValueError):
+            c.timing(t | {"last_ns": t["total_ns"] + 1}, 50)
+
+    def test_prompt(self):
+        self.assertEqual(set(c.local.TEXTS), set(c.INPUTS))
+        for k, v in c.INPUTS.items():
+            self.assertEqual(v["text"], c.ev.fingerprint(c.local.TEXTS[k]))
+            c.ev.sha(v["input"])
+
+
+if __name__ == "__main__":
+    unittest.main()

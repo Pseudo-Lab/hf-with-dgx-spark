@@ -379,3 +379,24 @@ def test_periodic_fields_explicit(monkeypatch):
     old = parse(monkeypatch, *flags, "--suffix-127")
     assert old["periodic_fields"] is False
     assert args["attn_tile"] == 16
+
+
+def test_linked_int8_cli(monkeypatch):
+    args = parse(
+        monkeypatch,
+        "--cached",
+        "w3.safetensors",
+        "--rust-int8-mtp7",
+        "--window-limit",
+        "16",
+        "--capacity",
+        "32768",
+        "--attn-tile",
+        "32",
+        "--expert-tile",
+        "32",
+        "--rust-mixer",
+        "--periodic-fields",
+    )
+    assert args["rust_int8"] and args["double_suffix"] and args["attn_tile"] == 32
+    assert args["periodic_fields"]
