@@ -16,6 +16,7 @@ def cohort(kernel, monkeypatch, b):
     c = mod.Cohort.__new__(mod.Cohort)
     c.width = c._captured_width = 4
     c.block = b
+    c.fixed = c._captured_fixed = False
     c._draft = SimpleNamespace(width=b)
     r = c.runner = SimpleNamespace(
         device=torch.device("cpu"), capacity=16, busy=False, predictor=c._draft
@@ -178,3 +179,29 @@ def test_first_token_eos_is_emitted_once(kernel, monkeypatch):
         if item[0] in (0, 2):
             seen.append(item)
     assert seen == [(0, EOS, True), (2, EOS, True)]
+
+
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float32])
+def test_fixed_choices_keep_raw_eos_and_ties(kernel, dtype):
+    mod = import_module(kernel.__name__ + ".concurrent_mtp")
+    scores = torch.tensor(
+        [[[7, 8, 9, 5], [9, 9, 9, 9]], [[0, -1, 0, 2], [-5, -4, -3, -1]]], dtype=dtype
+    )
+    mask = torch.tensor([0, 2])
+    saved = scores.clone()
+    assert mod._choose(scores, mask).tolist() == [[1, 1], [3, 3]]
+    assert mod._choose(scores, None).tolist() == [[2, 0], [3, 3]]
+    assert torch.equal(saved.view(torch.uint8), scores.view(torch.uint8))
+
+
+def test_fixed_first_and_policy_guard(kernel, monkeypatch):
+    c = cohort(kernel, monkeypatch, 4)
+    c.runner.eos = torch.tensor([EOS])
+    prompts = [torch.tensor([[77]]) for _ in range(c.width)]
+    c.fixed = True
+    with pytest.raises(RuntimeError, match="changed after capture"):
+        c.generate_queue(prompts, 1)
+    c._captured_fixed = True
+    out, logs = c.generate_queue(prompts, 1, output_logits=True)
+    assert out == [[0]] * 4
+    assert all(x[0].argmax().item() == EOS for x in logs)
