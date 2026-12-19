@@ -109,7 +109,15 @@ def test_paired_stripes_keep_every_local_state(kernel, monkeypatch, indexed):
 def test_paired_panel_scope(kernel):
     front = importlib.import_module(kernel.__name__ + ".front")
     panel = importlib.import_module(kernel.__name__ + ".int8_panel")
-    assert len(set(panel.PAIRED + panel.MIXED)) == 4
+    # Independent 32-row and interleaved 128-row panels have different
+    # launch geometry. Check the full inventory and its order.
+    assert panel.PAIRED == ("panel_i8_paired_2048_32", "panel_i8_paired_4096_32")
+    assert panel.MIXED == (
+        "panel_i8_mixed_2048_32",
+        "panel_i8_mixed_2048_128",
+        "panel_i8_mixed_4096_32",
+        "panel_i8_mixed_4096_128",
+    )
     for value in (1, None, "mixed"):
         with pytest.raises(ValueError), front.paired_panel(mixed=value):
             pytest.fail("Non-boolean operand switch")
