@@ -467,3 +467,100 @@ def test_hint_host(kernel):
         assert counts["requests"] == 3 and counts["pages"] == 12
         assert 0 <= counts["accepted"] <= counts["pages"]
         assert 0 <= counts["partial_or_failed"] <= counts["requests"]
+
+
+def test_grouped_hints_host(kernel):
+    t = importlib.import_module(kernel.__name__ + ".gram_transfer")
+    c = t.ctypes
+    page = 4096
+    owner = c.create_string_buffer(page * 6)
+    base = (c.addressof(owner) + page - 1) // page * page + page - 16
+    payload = bytes(range(256))
+    c.memmove(base, payload, 256)
+    bases = (c.c_void_p * 128)(*[base] * 128)
+    for n in (256, 257, 511, 512, 513, 8192, 8193):
+        values = ([0, -1, 0, 0, 2**62] * ((n + 4) // 5))[:n]
+        expected = b"".join(bytes(256) if i else payload for i in values)
+        src = (c.c_int64 * n)(*values)
+        target = c.create_string_buffer(b"Z" * (n * 256 + 2))
+        req = t._Request(
+            c.addressof(src), c.addressof(bases), c.addressof(target) + 1, n
+        )
+        lib = t._native()
+        hint = t._Hinted(req, page, 0)
+        lib.hint_rows(c.byref(hint))
+        assert target.raw == b"Z" + expected + b"Z\0"
+        counters = t.counters(lib)
+        if counters["lookups"]:
+            assert (
+                n <= 8192
+                and counters["lookups"] == (n + 255) // 256
+                and counters["requests"]
+                == sum(0 in values[i : i + 256] for i in range(0, n, 256))
+            )
+            assert counters["pages"] == 2 * values.count(0)
+        # Neither pointer nor bound is allowed to advance in a graph replay.
+        assert hint.rows.ids == req.ids and hint.rows.n == n
+
+
+def test_ahead_graph_reads(gb10, tmp_path, monkeypatch, same):
+    m = importlib.import_module(gb10.__name__ + ".mapped_grams")
+    t = importlib.import_module(gb10.__name__ + ".gram_transfer")
+    e = importlib.import_module(gb10.__name__ + ".early_grams")
+    monkeypatch.setattr(m, "_LIVE", None)
+    device = torch.device("cuda", torch.cuda.current_device())
+    reader, marker = sparse(tmp_path, m)
+    table = m.attach(reader, "table", device).eval()
+    hist = torch.tensor([[248046, 248044]], device=device)
+    # Choose offsets so the parity of a two/three-gram hash picks
+    # a sentinel payload or zeros, independently in each shard.
+    emb = SimpleNamespace(
+        ngram_embedding=table,
+        layer_multipliers=torch.tensor([1, 3, 5], device=device),
+        ngram_heads_vocab_sizes=torch.full((16,), 2, dtype=torch.long, device=device),
+        ngram_heads_offsets=torch.arange(16, device=device) * m.HEIGHT,
+    )
+    layer = SimpleNamespace(ple_embedding=emb)
+    runner = SimpleNamespace(
+        front=gb10.front.qualify(device),
+        rust_ple=True,
+        device=device,
+        text=SimpleNamespace(layers=[None, SimpleNamespace(ple=layer)]),
+        private=SimpleNamespace(get_conv_state=lambda i, j: hist),
+    )
+    sentinels = torch.stack([marker(i, 0) for i in range(16)]).to(device)
+    stream = torch.cuda.Stream()
+    for n in (2, 7, 8, 16, 32, 128, 256, 512):
+        ids = torch.arange(n, device=device).view(n, 1)
+        graph = torch.cuda.CUDAGraph()
+        with gb10.ahead_grams(), m.graph_gram_reads("recent"):
+            with pytest.raises(RuntimeError), gb10.ahead_grams():
+                pass
+            assert e.begin(runner, ids[:1], 0) is None
+            with pytest.raises(ValueError):
+                e.begin(runner, ids, 1)
+            with torch.cuda.graph(graph, stream=stream):
+                state = e.begin(runner, ids, 0)
+                # The main stream is free to overwrite the live history
+                # after the private sequence was copied.
+                hist.fill_(97)
+                rows = torch.cat(
+                    [state.take(layer, len(part)) for part in ids.split(16)]
+                )
+                state.finish()
+        assert e._PLAN.get() is None and not t._LINKED.get()
+        assert type(m._LIVE[2].nodes[-1]) is t._Hinted
+        for i in (0, 1, 2, 3):
+            hist[0, 0] = i
+            hist[0, 1] = 248044 if i % 2 == 0 else i
+            ids[i % n, 0] = 248044 if i == 0 else 248046
+            seq = torch.cat((hist, ids.view(1, -1)), dim=1).view(-1)
+            current, prev, before = seq[2:], seq[1:-1], seq[:-2]
+            two = current ^ (prev * 3)
+            three = two ^ (torch.where(prev == 248044, prev, before) * 5)
+            parity = torch.stack([two, three], 1).repeat_interleave(8, dim=1) & 1
+            expected = sentinels[None, :, :] * (1 - parity[:, :, None]).to(torch.int16)
+            graph.replay()
+            same(rows.view(n, 16, 128).view(torch.int16), expected)
+            assert hist.tolist() == [[97, 97]]
+        graph.reset()

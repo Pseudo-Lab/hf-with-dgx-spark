@@ -5,6 +5,7 @@ from .decoder import decoder
 from .dense import PackedLinear, interleave_, prepare_
 from .dflux import load_dflux
 from .draft import load_mtp
+from .early_grams import ahead_grams
 from .embeddings import compact_embeddings_
 from .expert_mix import load_expert_mix
 from .expert_store import load_expert_widths
@@ -26,6 +27,7 @@ from .table_fit import rust_ple_fit
 
 __all__ = [
     "PackedLinear",
+    "ahead_grams",
     "bf16_prefill",
     "compact_embeddings_",
     "decoder",

@@ -1357,6 +1357,8 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "ahead_grams", False):
+            linked.enter_context(api.ahead_grams())
         if getattr(args, "graph_grams", None) is not None:
             linked.enter_context(api.graph_gram_reads(args.graph_grams))
         if getattr(args, "reuse_preflight", False):
@@ -1720,6 +1722,11 @@ def main(*, loader=None):
         "--mapped-grams",
         action="store_true",
         help="Stage BF16 n-gram rows on CPU (needs C11 cc). Use one immutable checkpoint per worker.",
+    )
+    parser.add_argument(
+        "--ahead-grams",
+        action="store_true",
+        help="Stage causal n-gram rows on a second stream during layer zero (BF16 Rust MTP7)",
     )
     parser.add_argument(
         "--graph-grams",
@@ -2308,6 +2315,18 @@ def main(*, loader=None):
         parser.error(
             "--sparse-tail requires --reuse-prefix --pipelined-qsa --sparse-values"
         )
+    if args.ahead_grams and not (
+        args.engine != "classic"
+        and args.batch_size == 1
+        and args.profile == "lossless-plus"
+        and args.rust_ple
+        and args.mapped_grams
+        and args.mtp == "rust7"
+        and not args.dflash
+    ):
+        parser.error(
+            "Use --ahead-grams with --spark bf16 or a single --rust-mtp7 --mapped-grams --rust-ple worker"
+        )
     if args.graph_grams and not args.mapped_grams:
         parser.error("--graph-grams requires --mapped-grams")
     if args.prefetch_grams and not args.mapped_grams:
@@ -2876,6 +2895,8 @@ def main(*, loader=None):
                     row["mapped_grams"] = True
                     if args.graph_grams:
                         row["graph_grams"] = args.graph_grams
+                    if args.ahead_grams:
+                        row["ahead_grams"] = True
                 if args.mapped_pack:
                     row["mapped_pack"] = True
                 if args.pinned_experts:

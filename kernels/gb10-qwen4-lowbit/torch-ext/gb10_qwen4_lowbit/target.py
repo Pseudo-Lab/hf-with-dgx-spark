@@ -562,7 +562,7 @@ def forward(
     if n in (32, 64, 128, 256, 512):
         if taps:
             raise ValueError("Linked blocks are for MTP only")
-        return _linked(
+        result = _linked(
             runner,
             ids,
             x,
@@ -574,6 +574,9 @@ def forward(
             attn_tile=attn_tile,
             rust_mixer=rust_mixer,
         )
+        if early is not None:
+            early.finish()
+        return result
     x = x.repeat(1, 1, 4)
     # Each row remains independent, including a partial last warp tile.
     mix = runner.front if runner.rust_short_mixer else None
@@ -631,6 +634,8 @@ def forward(
         if runner.head is not None
         else _linear(runner.model.lm_head, top, runner.front)
     )
+    if early is not None:
+        early.finish()
     runner.position.add_(n)
     return logits, torch.cat(features, dim=-1) if features else x, undo, pending
 
