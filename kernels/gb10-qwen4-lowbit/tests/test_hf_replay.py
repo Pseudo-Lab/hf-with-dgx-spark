@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "Qwen4PromptMixer": "p514 p514_last p2132 p2132_last p8241 p8241_last p17475 p17475_last",
     "W3PromptTiles": "up_short up_short_staged up_mid up_mid_staged up_long up_long_staged up_all up_all_staged up_p512 up_p512_staged up_p128 up_p128_staged down_short down_short_staged down_mid down_mid_staged down_long down_long_staged down_all down_all_staged down_p512 down_p512_staged down_p128 down_p128_staged",
     "W3TileLoads": "up0_planar up0_vector up0_column up248_planar up248_vector up248_column up510_planar up510_vector up510_column down0_planar down0_vector down0_column down248_planar down248_vector down248_column down510_planar down510_vector down510_column",
     "SignedAttention": "joint29 joint29_paired joint29_mixed joint32 joint32_paired joint32_mixed query29 query29_paired query29_mixed query32 query32_paired query32_mixed output29 output29_paired output29_mixed output32 output32_paired output32_mixed joint128_panels joint128_interleaved query128_panels query128_interleaved output128_panels output128_interleaved joint128_quad query128_quad output128_quad",
@@ -187,6 +188,23 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
                 assert torch.equal(item.out.view(torch.int16), ref.view(torch.int16))
         assert not item.ops.checks._CAPTURING.get()
         assert not item.kernel.front._W3_ROUTES.get()
+
+    if family == "Qwen4PromptMixer":
+        with torch.inference_mode():
+            item.inner.neg_()
+            item.state[:, 0].fill_(1.0)
+            if item.inject is not None:
+                item.inject.add_(0.25)
+                item.factors.view(torch.uint8).fill_(255)
+            item.out.view(torch.uint8).fill_(255)
+            ref = getattr(item, "verify_" + workload)()
+            assert not torch.equal(ref.view(torch.int16), gold.view(torch.int16))
+            graph.replay()
+            same(item.out, ref)
+            if workload.endswith("_last"):
+                assert item.factors is None
+            else:
+                same(item.factors, item.reference_factors)
 
     if family == "InjectAndNormalize":
         # Corrupt both outputs, then change inputs without moving the buffers.

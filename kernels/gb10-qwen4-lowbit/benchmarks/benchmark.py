@@ -2746,3 +2746,98 @@ for _part in ("up", "down"):
     for _case in ("short", "mid", "long", "all", "p512", "p128"):
         for _staged in (False, True):
             _prompt_case(_part, _case, _staged)
+
+
+class Qwen4PromptMixer(Benchmark):
+    """BF16 projection and four-channel merge without the model or tokenizer.
+
+    Both paths start with the same down-projected input, normalized
+    residual and optional injection logits. The HF result is the 2048-wide
+    tensor. Check the four injection outputs separately at setup and in
+    the graph replay tests. The reference uses eager PyTorch. The
+    full-model comparison has a separate optimized baseline.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 5806
+    lengths: ClassVar[tuple[int, ...]] = (514, 2132, 8241, 17475)
+
+    @torch.inference_mode()
+    def prepare(self, n, inject):
+        import hashlib
+
+        self.ops = importlib.import_module(self.kernel.__name__ + ".prompt_mix")
+
+        def sample(*shape):
+            return torch.randn(shape, device=self.device, dtype=torch.bfloat16)
+
+        self.inner = sample(1, n, 256)
+        self.weight = sample(8192, 256) * 0.035
+        self.state = sample(1, n, 8192)
+        self.inject = sample(1, n, 4) if inject else None
+        self.state[:, 0].fill_(-0.0)
+        self.state[:, 1].mul_(2.0**-126)
+        self.inner[:, 2].zero_()
+        self.inner[:, -1].fill_(1.0)
+        self.binding = self.kernel.front.qualify(self.inner.device)
+        if self.binding is None:
+            raise RuntimeError("Expected a qualified GB10 prefill package")
+        codes = (
+            torch.arange(65536, device=self.device, dtype=torch.int32)
+            .short()
+            .view(torch.bfloat16)
+        )
+        self.tables = (None, codes.sigmoid(), 2 * (codes / 4).sigmoid())
+        digest = hashlib.sha256()
+        for x in (self.inner, self.weight, self.state, self.inject):
+            if x is not None:
+                digest.update(memoryview(x.view(torch.uint8).cpu().numpy()).cast("B"))
+        self.params = {
+            "tokens": n,
+            "inject": inject,
+            "channels": 4,
+            "width": 2048,
+            "inner": 256,
+            "tile": 64 if n <= 2048 else 32,
+            "input_sha256": digest.hexdigest(),
+        }
+        self._run()
+        _check_projection(self.out, self._reference())
+        if inject:
+            _check_projection(self.factors, self.reference_factors)
+        elif self.factors is not None:
+            raise RuntimeError("The last mixer must not produce injection factors")
+
+    @torch.inference_mode()
+    def _run(self):
+        self.out, self.factors = self.ops._run(
+            self.binding, self.inner, self.weight, self.state, self.inject, self.tables
+        )
+
+    @torch.inference_mode()
+    def _reference(self):
+        gate = F.linear(self.inner, self.weight)
+        product = (self.state * gate.sigmoid()).unflatten(-1, (4, 2048))
+        acc = torch.zeros_like(product[:, :, 0], dtype=torch.float32)
+        for channel in range(4):
+            acc.add_(product[:, :, channel].float())
+        self.reference_factors = (
+            None if self.inject is None else 2 * (self.inject / 4).sigmoid()
+        )
+        return (acc * 0.25).bfloat16()
+
+
+def _mixer_case(n, inject):
+    def setup(self):
+        self.prepare(n, inject)
+
+    name = f"p{n}" + ("" if inject else "_last")
+    setattr(Qwen4PromptMixer, "setup_" + name, setup)
+    setattr(Qwen4PromptMixer, "benchmark_" + name, Qwen4PromptMixer._run)
+    setattr(Qwen4PromptMixer, "verify_" + name, Qwen4PromptMixer._reference)
+
+
+for _length in Qwen4PromptMixer.lengths:
+    for _inject in (True, False):
+        _mixer_case(_length, _inject)
