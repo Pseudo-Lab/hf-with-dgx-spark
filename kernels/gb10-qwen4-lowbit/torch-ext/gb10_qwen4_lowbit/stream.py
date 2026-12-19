@@ -835,8 +835,10 @@ class Stream(Decoder):
                 "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
             )
 
-    def w3_batch128(self, *, fused, grouped=False, interleaved=False):
+    def w3_batch128(self, *, fused, grouped=False, interleaved=False, striped=False):
         """Capture a full-vocabulary W3 wave with optional 32-slot QSA groups."""
+        if type(striped) is not bool or (striped and interleaved is not True):
+            raise ValueError("Striped DeltaNet requires interleaved projections")
         if type(interleaved) is not bool or (interleaved and grouped is not True):
             raise ValueError("Interleaved attention requires the grouped wave")
         if type(grouped) is not bool or (grouped and fused is not True):
@@ -851,7 +853,7 @@ class Stream(Decoder):
             front.paired_panel(True, mixed=fused),
             self.attention.rust_batch_state(
                 period=8,
-                warps=16,
+                warps=4 if striped else 16,
                 **({"vector": True, "pack_exponents": True} if grouped else {}),
             ),
         ):

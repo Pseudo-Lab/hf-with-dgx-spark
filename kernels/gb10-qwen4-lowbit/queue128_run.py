@@ -22,11 +22,18 @@ import state_roll_run as state
 import study
 
 
-def capture_qsa(stack, runner, grouped, interleaved=False):
+def capture_qsa(stack, runner, grouped, interleaved=False, striped=None):
     """Observe the actual launch and device position view during capture."""
     cls = runner.attention.independent.Group
     membership = runner.attention.membership
-    handle = membership._loaded(runner.device)["group_value"]
+    kernels = membership._loaded(runner.device)
+    handle = kernels["group_value"]
+    states = {
+        int(kernels[name]): name
+        for name in ("batch_delta16_e8", "batch_delta4_e8")
+        if name in kernels
+    }
+    state_blocks = []
     launch = membership._launch
     step = cls.append
     lookup = {id(runner.text.layers[i].self_attn): i for i in range(3, 40, 4)}
@@ -39,6 +46,14 @@ def capture_qsa(stack, runner, grouped, interleaved=False):
         return step(panel, op, query, kv, index, angles, positions)
 
     def record(fn, blocks, threads, *ts, rows=1, planes=1, control=None):
+        if (
+            striped is not None
+            and int(fn) in states
+            and torch.cuda.is_current_stream_capturing()
+        ):
+            state_blocks.append(
+                [states[int(fn)], blocks, rows, planes, threads, len(ts)]
+            )
         if int(fn) == int(handle) and torch.cuda.is_current_stream_capturing():
             grid.append(["group_value", blocks, rows, planes, threads, len(ts)])
         return launch(
@@ -47,10 +62,16 @@ def capture_qsa(stack, runner, grouped, interleaved=False):
 
     stack.enter_context(patch.object(membership, "_launch", record))
     stack.enter_context(patch.object(cls, "append", observe))
-    worker = runner.w3_batch128(fused=True, grouped=grouped, interleaved=interleaved)
+    worker = runner.w3_batch128(
+        fused=True,
+        grouped=grouped,
+        interleaved=interleaved,
+        **({"striped": striped} if striped is not None else {}),
+    )
     addresses = {worker.positions[j:].data_ptr(): j for j in range(128)}
     return worker, {
         "value_grid": grid,
+        **({"state_blocks": state_blocks} if striped is not None else {}),
         "qsa_slots": [[i, addresses[p], n] for i, p, n in slots],
     }
 
@@ -125,7 +146,11 @@ def capture(api, runner, profile):
         observations = {}
         if "grouped" in profile:
             worker, observations = capture_qsa(
-                stack, runner, profile["grouped"], profile.get("interleaved", False)
+                stack,
+                runner,
+                profile["grouped"],
+                profile.get("interleaved", False),
+                profile.get("striped"),
             )
             if "interleaved" in profile:
                 observations["panels"] = panels

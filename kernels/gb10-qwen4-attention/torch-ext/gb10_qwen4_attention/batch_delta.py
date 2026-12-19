@@ -21,6 +21,17 @@ from .runtime import supported, tensor
 _config = ContextVar("gb10_batch_delta", default=None)
 
 
+def _striped(period, warps, vector, pack_exponents):
+    return (
+        type(period) is int
+        and period == 8
+        and type(warps) is int
+        and warps == 4
+        and vector is True
+        and pack_exponents is True
+    )
+
+
 @contextmanager
 def rust_batch_state(*, period, warps, vector=False, pack_exponents=False):
     """Select a write period and size before building an independent batch.
@@ -28,17 +39,28 @@ def rust_batch_state(*, period, warps, vector=False, pack_exponents=False):
     A period of one always writes the full state. With longer periods the
     batch must finish pending updates before inspecting or replacing slots.
     With vector=True the first eight updates change the physical order of
-    the private state until finish(). This uses exactly one CTA per head.
+    the private state until finish(). The default 16-warp layout uses one
+    CTA per head. With exponent packing and four warps, each of four CTAs
+    owns 32 distinct columns of that head in both physical layouts.
     Optionally pack exponent ranges within that private order. A group
     that cannot be represented exactly keeps all original FP32 words.
     The counter covers graph capture only, not warmup or replays.
     """
-    if type(period) is not int or not 1 <= period <= 16 or (period > 4 and warps != 16):
-        raise ValueError("Expected state write period 1..4 or 5..16 with 16 warps")
+    striped = _striped(period, warps, vector, pack_exponents)
+    if (
+        type(period) is not int
+        or not 1 <= period <= 16
+        or (period > 4 and warps != 16 and not striped)
+    ):
+        raise ValueError(
+            "Use 16 warps for long periods or the four-warp eight-step packed state"
+        )
     if type(warps) is not int or warps not in (4, 8, 16):
         raise ValueError("Expected 4, 8 or 16 warps per block")
-    if type(vector) is not bool or (vector and (period, warps) != (8, 16)):
-        raise ValueError("Vector state needs an eight-step period and 16 warps")
+    if type(vector) is not bool or (
+        vector and (period, warps) != (8, 16) and not striped
+    ):
+        raise ValueError("Vector state needs eight steps and a supported warp count")
     if type(pack_exponents) is not bool or (pack_exponents and not vector):
         raise ValueError("Exponent packing requires vector state")
     calls = Counter()
@@ -97,7 +119,10 @@ class _Plan:
     def __init__(
         self, device, period, warps, calls, *, vector=False, pack_exponents=False
     ):
-        if type(vector) is not bool or (vector and (period, warps) != (8, 16)):
+        striped = _striped(period, warps, vector, pack_exponents)
+        if type(vector) is not bool or (
+            vector and (period, warps) != (8, 16) and not striped
+        ):
             raise ValueError("Invalid vector state plan")
         if type(pack_exponents) is not bool or (pack_exponents and not vector):
             raise ValueError("Exponent packing requires vector state")
@@ -111,14 +136,16 @@ class _Plan:
         if functions is None:
             raise RuntimeError("Missing attention kernels")
         self.limit = _limit(period)
-        if self.limit > warps or not (1 <= period <= self.limit):
+        if (self.limit > warps and not striped) or not (1 <= period <= self.limit):
             raise ValueError("Invalid staging depth")
         self.name = f"batch_delta{warps}" + (
             f"_l{self.limit}" if self.limit > 4 else ""
         )
         if pack_exponents:
-            self.name = "batch_delta16_e8"
-            self.restore = functions["batch_delta_restore_e8"]
+            self.name = f"batch_delta{warps}_e8"
+            suffix = "_w4" if striped else ""
+            self.restore = functions["batch_delta_restore_e8" + suffix]
+            self.pack = functions["batch_delta_pack_e8" + suffix]
         elif vector:
             self.name = "batch_delta16_v8"
             self.restore = functions["batch_delta_restore"]
@@ -261,8 +288,7 @@ def check(device, generator, setting):
         words[1, 1].fill_(0x7F800001)
         words[1, 1, :, ::2] = -8388608
         saved = words.clone()
-        fn = membership._loaded(device)["batch_delta_pack_e8"]
-        membership._launch(fn, 32, 512, test, op.records, rows=len(test))
+        membership._launch(plan.pack, 32, 512, test, op.records, rows=len(test))
         plan._restore(test, op.records)
         if not torch.equal(saved, words):
             return False

@@ -94,22 +94,25 @@ def test_graph_update(gb10, kernel, same, warps, n):
 
 
 @pytest.mark.parametrize(
-    "period,n,vector,pack_exponents",
+    "period,n,vector,pack_exponents,warps",
     [
-        (5, 2, False, False),
-        (8, 8, False, False),
-        (9, 2, False, False),
-        (16, 8, False, False),
-        (8, 2, True, False),
-        (8, 5, True, False),
-        (8, 8, True, False),
-        pytest.param(8, 2, True, True, id="exponents2"),
-        pytest.param(8, 5, True, True, id="exponents5"),
-        pytest.param(8, 8, True, True, id="exponents8"),
+        (5, 2, False, False, 16),
+        (8, 8, False, False, 16),
+        (9, 2, False, False, 16),
+        (16, 8, False, False, 16),
+        (8, 2, True, False, 16),
+        (8, 5, True, False, 16),
+        (8, 8, True, False, 16),
+        pytest.param(8, 2, True, True, 16, id="exponents2"),
+        pytest.param(8, 5, True, True, 16, id="exponents5"),
+        pytest.param(8, 8, True, True, 16, id="exponents8"),
+        pytest.param(8, 2, True, True, 4, id="striped2"),
+        pytest.param(8, 5, True, True, 4, id="striped5"),
+        pytest.param(8, 8, True, True, 4, id="striped8"),
     ],
 )
 @torch.inference_mode()
-def test_extended_replay(gb10, kernel, same, period, n, vector, pack_exponents):
+def test_extended_replay(gb10, kernel, same, period, n, vector, pack_exponents, warps):
     dev = torch.device("cuda", torch.cuda.current_device())
 
     def bf(*shape):
@@ -125,7 +128,7 @@ def test_extended_replay(gb10, kernel, same, period, n, vector, pack_exponents):
     stream = torch.cuda.Stream()
     limit = 8 if period <= 8 else 16
     with kernel.rust_batch_state(
-        period=period, warps=16, vector=vector, pack_exponents=pack_exponents
+        period=period, warps=warps, vector=vector, pack_exponents=pack_exponents
     ) as ledger:
         plan = kernel.batch_delta.plan(dev)
         stripe = plan.bind(s)
@@ -139,7 +142,7 @@ def test_extended_replay(gb10, kernel, same, period, n, vector, pack_exponents):
         torch.cuda.current_stream().wait_stream(stream)
         name = "batch_delta16_v8" if vector else f"batch_delta16_l{limit}"
         if pack_exponents:
-            name = "batch_delta16_e8"
+            name = f"batch_delta{warps}_e8"
         assert ledger == {name: 1}
         if vector:
             bad = s.new_empty(s.numel() + 1)[1:].view_as(s)
@@ -307,8 +310,9 @@ def test_exponent_fixture():
     assert torch.equal(packed[raw], words[raw])
 
 
+@pytest.mark.parametrize("suffix", ["", "_w4"], ids=["original", "striped"])
 @torch.inference_mode()
-def test_exponent_words(gb10, kernel, same):
+def test_exponent_words(gb10, kernel, same, suffix):
     dev = torch.device("cuda", torch.cuda.current_device())
     n = 2
     normal, words, base, raw = _patterns(n, dev)
@@ -316,18 +320,73 @@ def test_exponent_words(gb10, kernel, same):
     records = s.new_empty(7, n, 32, 260)
     ref = records.view(torch.int32).random_().clone()
     funcs = kernel.membership._loaded(dev)
-    kernel.membership._launch(funcs["batch_delta_pack_e8"], 32, 512, s, records, rows=n)
+    kernel.membership._launch(
+        funcs["batch_delta_pack_e8" + suffix], 32, 512, s, records, rows=n
+    )
     # Every byte and every untouched record element is checked independently.
     tags = base.masked_fill(raw, 255).to(torch.uint8).contiguous().view(torch.int32)
     for w in range(16):
         ref[w // 3, :, :, 257 + w % 3] = tags[:, :, w, 0]
     same(records.view(torch.int32), ref)
-    got = s.view(torch.int32).view(n, 32, 8, 16, 4, 8, 4).permute(0, 1, 3, 4, 2, 5, 6)
+    data = s.view(torch.int32)
+    if suffix:
+        # Physical axes: slab, local warp, band, stripe, lane, word.
+        got = (
+            data.view(n, 32, 8, 4, 4, 4, 8, 4)
+            .permute(0, 1, 5, 3, 4, 2, 6, 7)
+            .reshape_as(words)
+        )
+    else:
+        got = data.view(n, 32, 8, 16, 4, 8, 4).permute(0, 1, 3, 4, 2, 5, 6)
     want = _expected(words, base, raw)
     same(got[..., :7, :, :], want[..., :7, :, :])
     same(got[raw], want[raw])
     kernel.membership._launch(
-        funcs["batch_delta_restore_e8"], 32, 512, s, records, rows=n
+        funcs["batch_delta_restore_e8" + suffix], 32, 512, s, records, rows=n
     )
     same(s.view(torch.int32), normal)
     same(records.view(torch.int32), ref)
+
+
+def test_striped_policy(kernel):
+    for p, w, v, e in (
+        (8, 4, True, False),
+        (8, 4, False, True),
+        (8, 4, False, False),
+        (7, 4, True, True),
+        (8, 8, True, True),
+        (8, 4.0, True, True),
+        (8, 4, True, 1),
+    ):
+        with (
+            pytest.raises(ValueError),
+            kernel.rust_batch_state(period=p, warps=w, vector=v, pack_exponents=e),
+        ):
+            pytest.fail("Invalid stripe")
+    with kernel.rust_batch_state(
+        period=8, warps=4, vector=True, pack_exponents=True
+    ) as calls:
+        assert kernel.batch_delta._config.get() == (8, 4, calls, True, True)
+    assert kernel.batch_delta.plan(None) is None
+
+
+def test_striped_ownership():
+    for stripe in range(4):
+        touched = set()
+        raw = set()
+        for tid in range(stripe * 128, stripe * 128 + 128):
+            col = tid // 32 * 8 + tid % 8
+            for j in range(32):
+                raw.add(j * 512 + tid // 8 % 4 * 128 + col)
+                touched.add(
+                    j // 4 * 2048
+                    + tid // 128 * 32
+                    + tid % 128 // 8 * 128
+                    + tid % 8 * 4
+                    + j % 4
+                )
+        assert (
+            raw
+            == touched
+            == {row * 128 + stripe * 32 + j for row in range(128) for j in range(32)}
+        )

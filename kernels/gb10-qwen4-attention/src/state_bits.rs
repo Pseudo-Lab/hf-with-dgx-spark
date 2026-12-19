@@ -7,8 +7,9 @@
 //! The state allocation stays at full size, so no compaction pass is needed.
 //!
 //! SAFETY: grid [32, slots], 512 threads per CTA, exclusive aligned
-//! FP32 state [slots, 32, 128, 128] and records [7, slots, 32, 260].
-//! The host validates both before graph capture. A CTA owns one head.
+//! FP32 state [slots, 32, 128, 128] and records [7, slots, 32, 260]
+//! for conversion. During replay a 512-thread CTA owns one head or
+//! four 128-thread CTAs own disjoint stripes of 32 columns per head.
 //! A new encoding may only be read after the kernel publishing it completes.
 use super::barrier;
 use core::arch::{asm, nvptx::*};
@@ -53,15 +54,34 @@ unsafe fn window(v: &[f32; 32]) -> u32 {
     }
 }
 
+// During the initial conversion, a CTA reads the conventional layout
+// and writes its own vector layout in place. Both MUST address the same
+// 32 columns so the CTA barrier is sufficient. In each 16-row slab,
+// eight adjacent threads write 32 contiguous FP32 words in a single row.
+// The restore and standalone pack kernels still use one CTA per head.
 #[inline(always)]
-pub(super) unsafe fn decode(state: *const f32, base: u32, tid: u32, meta: *mut u32) -> [f32; 32] {
+fn vector<const WARPS: u32>(tid: u32) -> u32 {
+    if WARPS == 4 {
+        (tid / 128) * 32 + (tid % 128 / 8) * 128 + tid % 8 * 4
+    } else {
+        tid * 4
+    }
+}
+
+#[inline(always)]
+pub(super) unsafe fn decode<const WARPS: u32>(
+    state: *const f32,
+    base: u32,
+    tid: u32,
+    meta: *mut u32,
+) -> [f32; 32] {
     let mut v = [0f32; 32];
     let code = (*meta >> (tid & 24)) & 255;
     let bias = if code == 255 { RAW } else { code << 23 };
     expand!(
         i,
         {
-            let p = state.add((base + tid * 4 + 2048 * i as u32) as usize);
+            let p = state.add((base + vector::<WARPS>(tid) + 2048 * i as u32) as usize);
             let (a, b, c, d): (f32, f32, f32, f32);
             asm!("ld.global.cs.v4.f32 {{{a},{b},{c},{d}}},[{p}];",
         a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,
@@ -80,7 +100,7 @@ pub(super) unsafe fn decode(state: *const f32, base: u32, tid: u32, meta: *mut u
         6
     );
     if bias == RAW {
-        let p = state.add((base + tid * 4 + 14336) as usize);
+        let p = state.add((base + vector::<WARPS>(tid) + 14336) as usize);
         let (a, b, c, d): (f32, f32, f32, f32);
         asm!("ld.global.cs.v4.f32 {{{a},{b},{c},{d}}},[{p}];",
         a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,
@@ -122,7 +142,7 @@ pub(super) unsafe fn decode(state: *const f32, base: u32, tid: u32, meta: *mut u
 }
 
 #[inline(always)]
-pub(super) unsafe fn encode(
+pub(super) unsafe fn encode<const WARPS: u32>(
     state: *mut f32,
     base: u32,
     tid: u32,
@@ -171,7 +191,7 @@ pub(super) unsafe fn encode(
         i,
         {
             if i != 7 || bias == RAW {
-                let p = state.add((base + tid * 4 + 2048 * i as u32) as usize);
+                let p = state.add((base + vector::<WARPS>(tid) + 2048 * i as u32) as usize);
                 asm!("st.global.v4.f32 [{p}],{{{a},{b},{c},{d}}};",
                p=in(reg64)p,a=in(reg32)v[4*i],b=in(reg32)v[4*i+1],
                c=in(reg32)v[4*i+2],d=in(reg32)v[4*i+3],options(nostack));
@@ -190,13 +210,13 @@ pub(super) unsafe fn encode(
 // SAFETY: Exactly one 512-thread CTA per (head, slot) with an aligned
 // contiguous [slots,32,128,128] allocation in private vector order.
 // All lanes must finish reading the head before any lane changes layout.
-#[no_mangle]
-pub unsafe extern "ptx-kernel" fn batch_delta_restore_e8(state: *mut f32, records: *mut f32) {
+#[inline(always)]
+unsafe fn restore<const WARPS: u32>(state: *mut f32, records: *mut f32) {
     let tid = _thread_idx_x();
     let base = (_block_idx_y() * 32 + _block_idx_x()) * 16384;
     let col = (tid / 32) * 8 + tid % 8;
     let band = (tid / 8) % 4;
-    let values = decode(state, base, tid, meta_ptr(records, base / 16384, tid));
+    let values = decode::<WARPS>(state, base, tid, meta_ptr(records, base / 16384, tid));
     barrier();
     each!(j, {
         *state.add((base + band * 128 + col + j as u32 * 512) as usize) = values[j];
@@ -205,8 +225,8 @@ pub unsafe extern "ptx-kernel" fn batch_delta_restore_e8(state: *mut f32, record
 
 // Used only for first-use qualification and independent bit pattern tests.
 // The same exclusive buffers and grid apply as for the release kernel.
-#[no_mangle]
-pub unsafe extern "ptx-kernel" fn batch_delta_pack_e8(state: *mut f32, records: *mut f32) {
+#[inline(always)]
+unsafe fn pack<const WARPS: u32>(state: *mut f32, records: *mut f32) {
     let tid = _thread_idx_x();
     let base = (_block_idx_y() * 32 + _block_idx_x()) * 16384;
     let col = (tid / 32) * 8 + tid % 8;
@@ -216,7 +236,7 @@ pub unsafe extern "ptx-kernel" fn batch_delta_pack_e8(state: *mut f32, records: 
         values[j] = *state.add((base + band * 128 + col + j as u32 * 512) as usize);
     });
     barrier();
-    encode(
+    encode::<WARPS>(
         state,
         base,
         tid,
@@ -224,3 +244,18 @@ pub unsafe extern "ptx-kernel" fn batch_delta_pack_e8(state: *mut f32, records: 
         values,
     );
 }
+
+macro_rules! convert {
+    ($name:ident,$op:ident,$warps:literal) => {
+        // WARPS selects the layout. Conversions always launch 512
+        // threads so even the raw and vector permutations are local.
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(state: *mut f32, records: *mut f32) {
+            $op::<$warps>(state, records);
+        }
+    };
+}
+convert!(batch_delta_restore_e8, restore, 16);
+convert!(batch_delta_pack_e8, pack, 16);
+convert!(batch_delta_restore_e8_w4, restore, 4);
+convert!(batch_delta_pack_e8_w4, pack, 4);

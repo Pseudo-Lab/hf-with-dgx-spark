@@ -342,15 +342,22 @@ unsafe fn independent<
     let band = lane / 8;
     let base = (slot * 32 + h) * 16384;
     let addr = base + band * 128 + col;
+    let index = if EXPONENTS && WARPS == 4 {
+        (warp % 16) * 32 + lane
+    } else {
+        tid
+    };
     let header = if EXPONENTS {
-        state_bits::meta_ptr(records, slot * 32 + h, tid)
+        state_bits::meta_ptr(records, slot * 32 + h, index)
     } else {
         core::ptr::null_mut()
     };
     let mode = *command;
-    let mut tile = if VECTOR && mode & (2 * LIMIT) != 0 {
+    let mut tile = if EXPONENTS && WARPS == 4 {
+        [0f32; 32]
+    } else if VECTOR && mode & (2 * LIMIT) != 0 {
         if EXPONENTS {
-            state_bits::decode(state, base, tid, header)
+            state_bits::decode::<WARPS>(state, base, tid, header)
         } else {
             load_groups(state, base, tid)
         }
@@ -375,7 +382,35 @@ unsafe fn independent<
     // incomplete groups. The grid y dimension is the exact number of slots.
     let records = records.add(((slot * 32 + h) * 260) as usize);
     let stride = _grid_dim_y() * 32 * 260;
-    if tid < 32 {
+    if EXPONENTS && WARPS == 4 {
+        // A stripe owns eight adjacent columns per warp. Warp zero stages
+        // the new query. The three others cover up to seven saved keys.
+        if tid < 32 {
+            stage(x, ab, table, keys, sigmoid, h, 0, lane, sm);
+        } else {
+            let mut step = tid / 32 - 1;
+            while step < debt {
+                let key = records.add((stride * step) as usize);
+                let target = sm + 1168 + step * 576;
+                for t in 0..4 {
+                    st(
+                        target + lane * 4 + t * 144,
+                        (*key.add((lane * 4 + t) as usize)).to_bits(),
+                    );
+                }
+                step += 3;
+            }
+        }
+        // Issue the column-local reads after staging to shorten the
+        // lifetime of 32 FP32 registers across the staging loop.
+        if mode & (2 * LIMIT) != 0 {
+            tile = state_bits::decode::<WARPS>(state, base, index, header);
+        } else {
+            each!(j, {
+                tile[j] = initial(state.add((addr + j as u32 * 512) as usize));
+            });
+        }
+    } else if tid < 32 {
         stage(x, ab, table, keys, sigmoid, h, 0, lane, sm);
     } else if tid / 32 <= debt {
         let step = tid / 32 - 1;
@@ -429,7 +464,7 @@ unsafe fn independent<
                 barrier();
             }
             if EXPONENTS {
-                state_bits::encode(state, base, tid, header, tile);
+                state_bits::encode::<WARPS>(state, base, index, header, tile);
             } else {
                 save_groups(state, base, tid, tile);
             }
@@ -454,10 +489,10 @@ macro_rules! batch {
     };
     ($name:ident,$warps:literal,$limit:literal,$vector:literal,$exponents:literal) => {
         const _: () = assert!(!$exponents || $vector);
-        const _: () = assert!(!$vector || ($warps==16 && $limit==8));
-        // One staging warp for the current step, one for each prior key.
-        // LIMIT is a power of two <= WARPS. The CTA never crosses heads.
-        const _: () = assert!($limit <= $warps && ($limit & ($limit - 1)) == 0 && 16 % $warps == 0);
+        const _: () = assert!(!$vector || ($limit==8 && ($warps==16 || ($warps==4 && $exponents))));
+        // Each CTA owns whole output columns. Only the striped layout
+        // needs multiple saved keys per staging warp.
+        const _: () = assert!(($limit <= $warps || ($exponents && $warps==4)) && ($limit & ($limit - 1)) == 0 && 16 % $warps == 0);
         // Arguments are aligned contiguous tensors validated before capture.
         // Grid = [512/WARPS, slots, 1], block = [32*WARPS, 1, 1].
         #[no_mangle]
@@ -480,3 +515,4 @@ batch!(batch_delta16_l16, 16, 16, false);
 
 batch!(batch_delta16_v8, 16, 8, true);
 batch!(batch_delta16_e8, 16, 8, true, true);
+batch!(batch_delta4_e8, 4, 8, true, true);
