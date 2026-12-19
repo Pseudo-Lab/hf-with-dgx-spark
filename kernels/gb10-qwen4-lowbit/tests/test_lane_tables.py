@@ -266,7 +266,16 @@ def test_stream_routes(gb10, same, bits):
         gb10.front.observe(graph_only=True) as calls,
         torch.cuda.graph(graph, stream=stream),
     ):
-        out = route(new)
+        # Only a decoder-owned capture may enter the projection path.
+        with pytest.raises(ValueError, match="independent GB10 rows"):
+            route(new)
+        capture = gb10.checks._CAPTURING
+        mark = capture.set(True)
+        try:
+            out = route(new)
+        finally:
+            capture.reset(mark)
+        assert not capture.get()
     assert [s for s in calls if s.startswith("lane")] == [
         f"lane{bits}5_stream_up",
         f"lane{bits}5_stream_down",
