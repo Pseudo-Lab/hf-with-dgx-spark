@@ -78,6 +78,8 @@ def preflight(runner, block):
         runner._load(cache, ids.size(1))
         actual = block.verify(tokens[:1], tokens[1:])
         block.commit(runner, end)
+        if block.buffered:
+            block.buffer.finish()
         got = actual[:end] if end <= d + 1 else torch.cat((actual[:d], actual[-1:]))
         _check(got, scores, "leaf logits")
         if runner.position.item() != runner.length or runner.length != ids.size(
@@ -101,10 +103,14 @@ def validate(stems):
 
 
 @contextmanager
-def prepare(runner, stems):
+def prepare(runner, stems, *, deferred=False):
     """Prebuild before inference, and restore the original draft graph on exit."""
     validate(stems)
     p = runner.predictor
+    if type(deferred) is not bool or (
+        deferred and getattr(runner, "_flex", None) is None
+    ):
+        raise ValueError("Deferred leaves require one flexible bank")
     if not (
         type(p) is Adaptive
         and p.tiers is None
@@ -119,23 +125,30 @@ def prepare(runner, stems):
         and not torch.cuda.is_current_stream_capturing()
     ):
         raise ValueError("Expected ordinary MTP7, PLE and a full target vocabulary")
-    graphs, predictions = p.graphs, p.predictions
+    graphs, predictions, probability = p.graphs, p.predictions, p.probability
     try:
         blocks = {}
         for stem in stems:
-            blocks[stem] = target.Block(runner, stem + 2, p.taps, _stem=stem)
+            blocks[stem] = target.Block(
+                runner, stem + 2, p.taps, _stem=stem, _defer_leaf=deferred
+            )
             preflight(runner, blocks[stem])
+        p.secondary = None
         p.alternate = torch.empty_like(p.last)
         p._capture(tuple(graphs))
         yield blocks
     finally:
         p.graphs, p.predictions = graphs, predictions
-        p.alternate = None
+        p.probability = probability
+        p.alternate = p.secondary = None
 
 
 @contextmanager
-def activate(runner, blocks, stems):
+def activate(runner, blocks, stems, *, minimum=0.0):
+    """Use the conditional probability from the final 128-way draft shortlist."""
     validate(stems)
+    if type(minimum) is not float or not 0.0 <= minimum <= 1.0:
+        raise ValueError("Use a finite sibling probability in [0, 1]")
     if (
         getattr(runner, "_branches", None) is not None
         or runner.predictor.alternate is None
@@ -145,10 +158,11 @@ def activate(runner, blocks, stems):
     if any(b.stem != k or b.runner is not runner for k, b in chosen.items()):
         raise ValueError("Unexpected leaf graph")
     runner._branches = chosen
+    runner._leaf_minimum = minimum
     try:
         yield
     finally:
-        runner._branches = None
+        runner._branches = runner._leaf_minimum = None
 
 
 def decide(candidates, choices, fixed):

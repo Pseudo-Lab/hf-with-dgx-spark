@@ -68,6 +68,7 @@ def _functions(context, device):
             "defer4",
             "defer8",
             "defer_flex",
+            "defer_leaves",
             "verify8",
             "verify_leaves",
             "verify16",

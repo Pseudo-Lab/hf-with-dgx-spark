@@ -968,6 +968,12 @@ class Stream(Decoder):
                 and not self.predictor.copied
                 else None
             )
+            if branch is not None and not (
+                self._leaf_minimum <= self.predictor.secondary <= 1.0
+            ):
+                # A non-finite or low-confidence sibling falls back to the
+                # ordinary verified chain with its primary candidate intact.
+                branch = None
             if branch is not None:
                 guess = torch.cat((guess, self.predictor.alternate))
                 base = branch

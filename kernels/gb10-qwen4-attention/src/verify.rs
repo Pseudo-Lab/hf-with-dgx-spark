@@ -361,7 +361,7 @@ pub unsafe extern "ptx-kernel" fn carry16(
 }
 
 macro_rules! deferred {
-    ($name:ident,$warps:literal,$capacity:literal) => {
+    ($name:ident,$warps:literal,$capacity:literal,$fork:literal) => {
         // SAFETY: same checked layout as verify8, with a writable
         // FP32 state, two private [16,32,260] FP32 banks and a read-only
         // device word. CAP alone bounds the dynamic defer_flex entry.
@@ -373,13 +373,17 @@ macro_rules! deferred {
             let sm:u32;
             asm!("{{.shared .align 16 .b8 slab[{bytes}];mov.u32 {p},slab;}}",
                 bytes=const 1168*$capacity+576*16,p=out(reg32)sm,options(nostack));
-            update::<$warps,$capacity,false>(x,ab,state,output,past,table,keys,sigmoid,command,core::ptr::null_mut(),sm,control);
+            update::<$warps,$capacity,$fork>(x,ab,state,output,past,table,keys,sigmoid,command,core::ptr::null_mut(),sm,control);
         }
     };
 }
-deferred!(defer4, 4, 4);
-deferred!(defer8, 4, 8);
-deferred!(defer_flex, 4, 16);
+deferred!(defer4, 4, 4, false);
+deferred!(defer8, 4, 8, false);
+deferred!(defer_flex, 4, 16, false);
+// As for defer_flex. The high word names a stem of 1..6 positions.
+// Reserve the physical width, including both mutually exclusive leaves.
+// Only the accepted path may advance the bank's logical length.
+deferred!(defer_leaves, 4, 16, true);
 
 // One CTA owns one whole head. In the private vector layout, the
 // four running partial sums for a lane are adjacent. For i in 0..8,

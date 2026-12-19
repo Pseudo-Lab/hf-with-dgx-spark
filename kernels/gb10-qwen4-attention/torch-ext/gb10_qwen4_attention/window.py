@@ -189,7 +189,10 @@ def advance(
             1 <= _stem <= n - 2
             and n <= 8
             and defer is True
-            and _buffer is None
+            and (
+                _buffer is None
+                or (type(_buffer) is verify._Flexible and _stem == n - 2)
+            )
             and not _carry
         )
     ):
