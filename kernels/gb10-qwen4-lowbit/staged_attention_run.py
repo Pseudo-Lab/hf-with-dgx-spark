@@ -137,17 +137,23 @@ def run(a):
         projection_bits=tuple(cfg["bits"]),
         **cfg["draft"],
     )
-    with api.decoder(
-        model,
-        att,
-        rms=rms,
-        router=True,
-        accelerated=True,
-        capacity=cfg["capacity"],
-        retain_prefill=True,
-        draft=proposal,
-        **cfg["settings"],
-    ) as runner:
+    # Install the normalization adapters first. Each measured prefill
+    # then chooses whether to use them and owns a fresh launch counter.
+    with (
+        api.fused_residual(),
+        api.decoder(
+            model,
+            att,
+            rms=rms,
+            router=True,
+            accelerated=True,
+            capacity=cfg["capacity"],
+            retain_prefill=True,
+            draft=proposal,
+            **cfg["settings"],
+        ) as runner,
+        api.fused_residual(False),
+    ):
         runner.enable_suffix(wide=True, series=True)
         study.equal(
             ev.fingerprint(r.runner_stamp(runner, tok)),
