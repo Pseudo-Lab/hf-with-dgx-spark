@@ -86,8 +86,12 @@ class _Prefix:
         ):
             raise RuntimeError("Changed synthetic state binding or length")
         refine._tensor(runner.position, (1,), torch.int64, self.device, 8)
-        refine._tensor(actual, expected.shape, torch.float32, self.device, 8)
-        refine._tensor(expected, expected.shape, torch.float32, self.device, 8)
+        # The captured head produces BF16. The final score processor converts
+        # to FP32 only after selecting the last row on the generation path.
+        if expected.dtype not in (torch.bfloat16, torch.float32):
+            raise ValueError("Expected native BF16 or FP32 logits")
+        refine._tensor(actual, expected.shape, expected.dtype, self.device, 8)
+        refine._tensor(expected, expected.shape, expected.dtype, self.device, 8)
         words = _words(actual, self.device)
         if _words(expected, self.device) != words:
             raise ValueError("Changed logit extent")

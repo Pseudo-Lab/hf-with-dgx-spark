@@ -125,6 +125,14 @@ def test_compare_words(gb10, words):
         pytest.raises(RuntimeError, match="binding"),
     ):
         check()
+    native = torch.zeros(4 * words, device=a.device, dtype=torch.bfloat16)
+    scores = native.clone()
+    proof.check(runner, None, native, scores)
+    native[-1] = -0.0
+    with pytest.raises(RuntimeError, match="bits 2"):
+        proof.check(runner, None, native, scores)
+    with pytest.raises(ValueError):
+        proof.check(runner, None, scores.long(), scores.long())
     states[2] = ("recurrent", states[2][1].clone())
     with pytest.raises(RuntimeError, match="binding"):
         check()
