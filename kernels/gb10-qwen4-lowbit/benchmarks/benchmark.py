@@ -3124,3 +3124,109 @@ def _shared_expert_case(part, linked):
 for _projection, *_widths in Qwen4SharedExpert.shapes:
     for _linked in (False, True):
         _shared_expert_case(_projection, _linked)
+
+
+class Qwen4PLEPanel(Benchmark):
+    """Compare split and packed BF16 key/value projections after n-gram lookup.
+
+    Time input transposition. Pack the two immutable weights once at setup.
+    The original one-token GEMVs are a third, independent check before timing.
+    """
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 741
+    shapes: ClassVar[tuple[tuple[str, int, int, int], ...]] = (
+        ("ple32", 2048, 10240, 32),
+        ("ple64", 2048, 10240, 64),
+        ("ple128", 2048, 10240, 128),
+        ("ple256", 2048, 10240, 256),
+        ("ple512", 2048, 10240, 512),
+    )
+
+    @torch.inference_mode()
+    def prepare(self, part, linked):
+        import hashlib
+        from types import SimpleNamespace
+
+        if (
+            type(part) is not str
+            or part not in {r[0] for r in self.shapes}
+            or type(linked) is not bool
+        ):
+            raise ValueError("Expected a PLE width and a Boolean schedule")
+        _, k, n, positions = next(s for s in self.shapes if s[0] == part)
+        p = importlib.import_module(self.kernel.__name__ + ".ple_panel")
+        self.lex = importlib.import_module(self.kernel.__name__ + ".lexical")
+        self.linked = linked
+        rng = torch.Generator(device=self.device).manual_seed(self.seed + positions)
+
+        def bf(*shape):
+            return torch.randn(
+                *shape, device=self.device, dtype=torch.bfloat16, generator=rng
+            )
+
+        self.x = bf(positions, 1, k)
+        self.x[::16].zero_()
+        self.x[1::16] *= 2.0**-130
+        self.x[2::16] *= 2.0**20
+        w = bf(n, k) / 64
+        w[2].zero_()
+        w[0, 2::16] *= 2.0**12
+        w[8191] = w[8192]
+        self.keys, self.values = w.split((8192, 2048))
+        self.layer = SimpleNamespace(
+            key_proj=SimpleNamespace(weight=self.keys),
+            value_proj=SimpleNamespace(weight=self.values),
+        )
+        self.panel = p._Panel(self.layer, self.kernel.front.qualify(self.x.device))
+        expected = torch.cat(
+            [_linear(self.x, t) for t in (self.keys, self.values)], dim=-1
+        )
+        if expected.shape != (positions, 1, n) or not torch.isfinite(expected).all():
+            raise RuntimeError("Invalid PLE reference")
+        digest = hashlib.sha256()
+        for z in (self.x, w):
+            digest.update(z.contiguous().view(torch.uint8).cpu().numpy().tobytes())
+        self.params = {
+            "part": part,
+            "input_width": k,
+            "output_width": n,
+            "positions": positions,
+            "panels": 1 if linked else positions // 16,
+            "output_elements": positions * n,
+            "input_sha256": digest.hexdigest(),
+        }
+        self.invoke()
+        Qwen4LinkedBF16.compare(self.out, expected)
+        Qwen4LinkedBF16.compare(self.out, self.reference())
+
+    def _project(self, linked):
+        if linked:
+            return self.panel.project(self.layer, self.x)
+        return torch.cat(
+            [self.lex.projections(x, self.keys, self.values) for x in self.x.split(16)]
+        )
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._project(self.linked)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._project(not self.linked)
+
+
+def _ple_panel_case(part, linked):
+    def setup(self):
+        self.prepare(part, linked)
+
+    case = part + ("_linked" if linked else "_split")
+    setattr(Qwen4PLEPanel, "setup_" + case, setup)
+    setattr(Qwen4PLEPanel, "benchmark_" + case, Qwen4PLEPanel.invoke)
+    setattr(Qwen4PLEPanel, "verify_" + case, Qwen4PLEPanel.reference)
+
+
+for _projection, *_widths in Qwen4PLEPanel.shapes:
+    for _linked in (False, True):
+        _ple_panel_case(_projection, _linked)
