@@ -623,6 +623,7 @@ CHECKS = (
     (LOWBIT, "cohort_check.py", "--git"),
     (LOWBIT, "test_cohort_check.py", None),
     (LOWBIT, "cohort_view.py", "--git"),
+    (LOWBIT, "serving_rates.py", None),
 )
 
 

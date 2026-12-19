@@ -2,7 +2,7 @@
 
 [같은 450문항으로 비교한 KREW, Bloomery, qwengine 등 18개 설정](bloomery.md) · [설정 두 개의 속도와 정답을 대조하는 오프라인 화면](compare.html)
 
-[공개 3비트 파일의 크기와 KREW의 가중치 예산](file-budgets.md) · [GPUwerk의 동시 요청 2,160건](gpuwerk.md) · [Haki0x TensorFold FP8의 공개 240개 묶음 검산](context.md) · [같은 GB10에서의 통합 비교](matchup.md) · [GSQ-RCO 세 버전과 W3](gsq.md) · [새 검증 경로](stream.md) · [측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
+[Dell GB10의 vLLM FP8 350건과 KREW HTTP 284건의 속도·대기시간](#요청이-늘-때-합산-속도와-대기시간) · [공개 3비트 파일의 크기와 KREW의 가중치 예산](file-budgets.md) · [GPUwerk의 동시 요청 2,160건](gpuwerk.md) · [Haki0x TensorFold FP8의 공개 240개 묶음 검산](context.md) · [같은 GB10에서의 통합 비교](matchup.md) · [GSQ-RCO 세 버전과 W3](gsq.md) · [새 검증 경로](stream.md) · [측정표](gb10-01/community/summary.csv) · [반복별 범위와 채점](gb10-01/community/summary.json) · [파일과 실제 가중치 비트 수](gb10-01/community/footprint.json) · [외부 구현 재현](../../kernels/gb10-qwen4-lowbit/COMMUNITY.md) · [KREW 실험](lowbit.md)
 
 **같은 GB10에서 일반 생성 속도와 원본 출력의 일치 여부를 따로 측정했다.** 원본 [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)의 비트 보존을 확인한 경로는 KREW의 `lossless-plus`다. 압축률을 더 올린 후보들은 속도가 높아도 품질 손실이 있다. 공개 모델과 겨룰 때는 가장 빠른 작업 종류, 동시 요청 처리량, 한 요청의 디코딩 속도를 구분했다.
 
@@ -310,6 +310,57 @@ for mode in greedy sampled; do
   curl -fLsS "$src/$name" -o "$dir/$name"
 done
 python3 -BES tandem_check.py --folder "$dir"
+```
+
+## 요청이 늘 때 합산 속도와 대기시간
+
+[jdonoso1의 GB10 보고서](https://forums.developer.nvidia.com/t/gb10-benchmark-seven-models-eight-deployments-latency-and-spanish-tool-checks/391996) · [공개 측정 파일](https://forums.developer.nvidia.com/uploads/short-url/sUBICcKZw2istIuXV0KZm6ktcyf.gz) · [공개 파일 확인 및 KREW 재집계](../../kernels/gb10-qwen4-lowbit/serving_rates.py)
+
+**동시 상한을 1에서 50으로 올린 공개 실험에서 합산 처리량은 29.58→242.49토큰/초가 됐다. 요청 하나의 디코딩 속도는 30.67→5.08토큰/초로 낮아졌다.** 50건 조건의 첫 응답 중앙값은 1.10초지만 99백분위는 15.39초다. 동시 상한은 요청 수의 제한이며 사람이 몇 명인지는 알 수 없다.
+
+<!-- start GB10 serving rows -->
+
+**Dell Pro Max GB10, vLLM FP8 가중치와 BF16 KV, 무작위 채팅**
+
+| 동시 상한 | 건수 | 건당 입력 | 건당 출력 | 평균 동시 | 합계 토큰/초 | 요청당 토큰/초 | 첫 응답 중앙값 ms | 첫 응답 p99 ms | 완료 중앙값 s | 완료 p99 s |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 10 | 1,046.000 | 256 | 1.00 | 29.58 | 30.67 | 317.1 | 437.3 | 8.64 | 8.74 |
+| 5 | 20 | 1,046.000 | 256 | 4.99 | 85.76 | 18.09 | 762.9 | 1,416.7 | 14.85 | 15.65 |
+| 10 | 40 | 1,046.000 | 256 | 9.97 | 116.46 | 12.22 | 893.6 | 2,898.4 | 21.91 | 23.94 |
+| 20 | 80 | 1,079.963 | 256 | 19.88 | 159.63 | 8.33 | 958.8 | 5,885.1 | 31.72 | 36.33 |
+| 50 | 200 | 1,084.995 | 256 | 49.38 | 242.49 | 5.08 | 1,098.4 | 15,388.3 | 51.59 | 65.28 |
+
+**DGX Spark, KREW BF16 무손실, LocalAI 입력**
+
+| 동시 상한 | 건수 | 건당 입력 | 건당 출력 | 평균 동시 | 합계 토큰/초 | 요청당 토큰/초 | 첫 응답 중앙값 ms | 첫 응답 p99 ms | 완료 중앙값 s | 완료 p99 s |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 6 | 512.000 | 128 | 1.00 | 66.95 | 82.02 | 342.3 | 347.0 | 1.90 | 2.04 |
+| 4 | 24 | 512.000 | 128 | 3.77 | 113.12 | 37.74 | 944.7 | 977.4 | 4.30 | 4.93 |
+| 8 | 48 | 512.000 | 128 | 7.74 | 112.71 | 18.18 | 1,459.5 | 1,983.8 | 8.22 | 11.64 |
+
+**DGX Spark, KREW W3, LocalAI 입력 및 32건의 GPUwerk 동시 요청**
+
+| 동시 상한 | 건수 | 건당 입력 | 건당 출력 | 평균 동시 | 합계 토큰/초 | 요청당 토큰/초 | 첫 응답 중앙값 ms | 첫 응답 p99 ms | 완료 중앙값 s | 완료 p99 s |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 6 | 512.000 | 128 | 1.00 | 121.10 | 134.61 | 208.6 | 210.7 | 1.15 | 1.17 |
+| 4 | 24 | 512.000 | 128 | 3.64 | 175.07 | 67.05 | 715.2 | 723.1 | 2.61 | 3.31 |
+| 8 | 48 | 512.000 | 128 | 7.61 | 197.66 | 32.64 | 1,067.8 | 1,432.5 | 4.92 | 5.37 |
+| 32 | 128 | 79.594 | 512 | 31.99 | 434.51 | 14.11 | 1,503.5 | 2,435.7 | 37.67 | 37.86 |
+
+<!-- end GB10 serving rows -->
+
+- 공개 자료의 40개 측정 중 Qwen 4 다섯 건을 골랐다. 완료 요청 350건에서 생성량을 다시 합산하고 클라이언트 지연 시간의 합을 전체 벽시계 시간으로 나눠 평균 동시 요청 수를 구했다. 입력 목표는 1,024토큰이다. 채팅 형식 적용 후 실제 집계량을 쓰면 동시 상한에 따라 평균 입력도 다르다. 공개 자료만으로는 온도, 시드, 캐시 적중 여부, 모델 커밋과 컨테이너 이미지의 정확한 버전까지 모두 확인하기 어렵다. 동시 상한마다 측정은 한 번뿐이다.
+- KREW는 [LocalAI의 512토큰 입력](localai.md)으로 1·4·8개 요청을 처리했다. 1건은 MTP7, 4건은 MTP3, 8건은 MTP1이다. 32건은 [GPUwerk 입력 64개를 두 번 처리한 W3](spark-http.md)다. 짧은 입력을 사용했으며 초안 없이 생성한다. 모든 행이 동일한 입력과 실행 설정으로 측정된 것은 아니므로 이 표에서는 엔진 순위를 매기지 않는다.
+- KREW의 합계는 **측정한 모든 출력 토큰 수 ÷ 모든 묶음의 경과 시간 합**이다. 요청마다 첫 텍스트와 마지막 텍스트 사이 시간을 생성 수에서 1을 뺀 값으로 나눈 뒤, 전체 중앙값의 역수로 요청당 속도를 구했다. [같은 입력끼리 대응한 표](localai.md#동시-48요청에서-mtp로-한-번에-여러-토큰-검증하기)는 각 묶음에 같은 가중치를 주고 중앙값을 써서 수치가 다르다.
+- 첫 응답은 외부 자료의 클라이언트 TTFT와 KREW의 첫 비어 있지 않은 텍스트다. 요청당 속도는 외부 자료에서는 기록된 TPOT 중앙값의 역수다. 완료 시간은 양쪽 모두 클라이언트가 측정한 개별 요청의 벽시계 시간이다. 공개 TTFT는 기록된 p99를 인용하고, 공개 완료 시간과 KREW의 p99는 오름차순으로 늘어놓아 99%에 도달한 첫 값을 쓴다. 요청이 100개 미만이면 이 값은 최댓값이다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python -BES serving_rates.py
+# 원본 압축 파일에서 수치 추출까지 다시 확인할 때
+RUN=$(mktemp -d)
+curl --fail --location 'https://forums.developer.nvidia.com/uploads/short-url/sUBICcKZw2istIuXV0KZm6ktcyf.gz' --output "$RUN/gb10-serving.gz"
+python -BES serving_rates.py --archive "$RUN/gb10-serving.gz"
 ```
 
 ## 재현 범위
