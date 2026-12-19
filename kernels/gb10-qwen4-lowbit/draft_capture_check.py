@@ -39,7 +39,52 @@ SOURCES = c.sources(True) | {
 }
 
 
-def options(mode, index):
+def sources(commit):
+    if not commit:
+        return SOURCES
+    return SOURCES | {
+        "src/linked_commit.rs",
+        "torch-ext/gb10_qwen4_lowbit/linked_commit.py",
+        "torch-ext/gb10_qwen4_lowbit/preflight.py",
+        "torch-ext/gb10_qwen4_lowbit/preflight_bits.py",
+    }
+
+
+def counts(d, enabled):
+    entries = d["linked_captures"]
+    ev.check(
+        sorted(v["width"] for v in entries) == [32, 32, 64, 64, 128, 256, 512]
+        and type(d["preflight_ns"]) is int
+        and d["preflight_ns"] > 0,
+        "Incomplete wide commit capture",
+    )
+    for record in entries:
+        w = record["width"]
+        ev.check(
+            all(type(record[k]) is int for k in ("width", "back", "words"))
+            and record["planned"] is enabled
+            and record["back"] == (0 if enabled else w)
+            and record["words"]
+            == ((w // 16 * 30 * 3 + 31 + (w - 1) * 114) if enabled else 0)
+            and type(record["capture_ns"]) is int
+            and record["capture_ns"] > 0,
+            "Different rollback graph or descriptor count",
+        )
+    elapsed = sum(v["capture_ns"] for v in entries)
+    ev.check(
+        elapsed + d["preflight_ns"] + d["draft_ns"] <= d["setup_ns"],
+        "Overlapping capture intervals",
+    )
+    return {
+        "plans": sum(v["planned"] for v in entries),
+        "back": sum(v["back"] for v in entries),
+        "descriptor_bytes": 8 * sum(v["words"] for v in entries),
+        "capture_ns": elapsed,
+        "preflight_ns": d["preflight_ns"],
+    }
+
+
+def options(mode, index, *, commit=False):
     spec = c.config(mode, fixed=True)
     return spec | {
         "cases": list(CASES[mode]),
@@ -48,7 +93,8 @@ def options(mode, index):
         "ahead_grams": mode == "bf16",
         "graph_grams": "recent" if mode == "bf16" else None,
         "linked_ple": True,
-        "draft": spec["draft"] | {"compact_graphs": ORDER[index]},
+        "draft": spec["draft"] | {"compact_graphs": commit or ORDER[index]},
+        **({"linked_commit": ORDER[index]} if commit else {}),
     }
 
 
@@ -135,21 +181,25 @@ def coverage(d, mode, index):
     )
 
 
-def audit(d, ref, mode, index, git):
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+def audit(d, ref, mode, index, git, *, commit=False):
+    retrieval_check.provenance(d, ref, sources(commit), git, builds=search_check.BUILDS)
     ev.check(
         d["mode"] == mode
         and type(d["index"]) is int
         and d["index"] == index
-        and ev.fingerprint(d["config"]) == ev.fingerprint(options(mode, index))
+        and ev.fingerprint(d["config"])
+        == ev.fingerprint(options(mode, index, commit=commit))
         and d["reference"] == ref["verified"]
         and d["source"] == ref["source"]
         and type(d["peak"]) is int
         and d["peak"] > 0,
         "Different weights, program or settings",
     )
-    validate_capture(d, mode, index)
-    coverage(d, mode, index)
+    compact = 1 if commit else index
+    validate_capture(d, mode, compact)
+    coverage(d, mode, compact)
+    if commit:
+        counts(d, ORDER[index])
     work = {k: ref["methods"]["512"][k] for k in CASES[mode]}
     ev.check(
         ev.fingerprint(d["cases"]) == ev.fingerprint(work),
@@ -176,7 +226,8 @@ def audit(d, ref, mode, index, git):
     return results
 
 
-def report(folder, inputs, git):
+def report(folder, inputs, git, *, commit=False):
+    a, b = ("graphs", "rust") if commit else ("full", "compact")
     summary = {}
     package = None
     for mode, keys in CASES.items():
@@ -189,11 +240,12 @@ def report(folder, inputs, git):
             if package is None:
                 package = stamp
             ev.check(stamp == package, "Different software across workers")
-            stats = audit(d, ref, mode, i, git)
+            stats = audit(d, ref, mode, i, git, commit=commit)
             workers.append(stats)
             setup.append(
                 {
                     "graphs": len(d["graphs"]),
+                    **(counts(d, ORDER[i]) if commit else {}),
                     "direct": d["direct"],
                     "reserved_delta": d["reserved_after"] - d["reserved_before"],
                     **{
@@ -222,7 +274,7 @@ def report(folder, inputs, git):
                     for entry in ref["methods"]["512"][k]["trace"]["history"]
                 ),
             }
-            for active, name in ((False, "full"), (True, "compact")):
+            for active, name in ((False, a), (True, b)):
                 samples = [
                     r
                     for j, stats in enumerate(workers)
@@ -231,13 +283,10 @@ def report(folder, inputs, git):
                 ]
                 ms = sum(r["ms"] for r in samples) / len(samples)
                 cases[k][name] = {"ms": ms, "tps": n * 1000 / ms, "samples": samples}
-            cases[k]["speedup"] = cases[k]["full"]["ms"] / cases[k]["compact"]["ms"]
+            cases[k]["speedup"] = cases[k][a]["ms"] / cases[k][b]["ms"]
         n = sum(t["n"] for t in cases.values())
         ms = [sum(t["ms"] for key in keys for t in w[key]) / 3 for w in workers]
-        by = {
-            name: sum(t[name]["ms"] for t in cases.values())
-            for name in ("full", "compact")
-        }
+        by = {name: sum(t[name]["ms"] for t in cases.values()) for name in (a, b)}
         summary[mode] = {
             "setup": setup,
             "workers_ms": ms,
@@ -247,7 +296,7 @@ def report(folder, inputs, git):
                 "ms": by,
                 "tps": {k: n * 1000 / m for k, m in by.items()},
                 "order_pairs": [ms[0] / ms[1], ms[3] / ms[2]],
-                "speedup": by["full"] / by["compact"],
+                "speedup": by[a] / by[b],
                 "fp32": sum(t["fp32"] for t in cases.values()),
                 "cache": sum(t["cache"] for t in cases.values()),
             },
@@ -257,12 +306,15 @@ def report(folder, inputs, git):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, nargs="?", default=ROOT)
+    p.add_argument("folder", type=Path, nargs="?")
+    p.add_argument("--commit", action="store_true")
     p.add_argument("--inputs", type=Path, default=ROOT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    summary = report(a.folder, a.inputs, a.git)
+    if a.folder is None:
+        a.folder = ROOT.parent / "linked-commit" if a.commit else ROOT
+    summary = report(a.folder, a.inputs, a.git, commit=a.commit)
     path = a.folder / "summary.json"
     s = json.dumps(summary, allow_nan=False, indent=2, sort_keys=True) + "\n"
     if a.write:

@@ -95,10 +95,54 @@ def observe(api, d):
         yield
 
 
+@contextmanager
+def commit_observer(api, data):
+    """Track linked captures and shared preflight separately from generation."""
+    cls = import_module(api.__name__ + ".target").Block
+    trial = import_module(api.__name__ + ".preflight")
+    capture, shared = cls._capture, trial.shared
+    blocks = data["linked_captures"] = []
+
+    def observe_block(block, taps):
+        if block.width < 32:
+            return capture(block, taps)
+        start = r.clock()
+        capture(block, taps)
+        elapsed = r.clock() - start
+        plan = getattr(block, "_commit_plan", None)
+        words = sum(x.numel() for x in plan._tables) if plan else 0
+        blocks.append(
+            {
+                "width": block.width,
+                "back": len(block.back),
+                "planned": plan is not None,
+                "words": words,
+                "capture_ns": elapsed,
+            }
+        )
+
+    def observe_shared(*args, **kwargs):
+        ev.check("preflight_ns" not in data, "Duplicate preflight")
+        start = r.clock()
+        shared(*args, **kwargs)
+        data["preflight_ns"] = r.clock() - start
+
+    with (
+        patch.object(cls, "_capture", observe_block),
+        patch.object(trial, "shared", observe_shared),
+    ):
+        yield
+
+
 def experiment(api, att, runner, items, tok, d, prior):
     mode = d["mode"]
     plan = runner.w3_prefill_plan() if mode == "w3" else None
-    panel.validate_capture(d, mode, d["index"])
+    compact = d["config"]["draft"]["compact_graphs"]
+    panel.validate_capture(d, mode, 1 if compact else 0)
+    if "linked_commit" in d["config"]:
+        totals = panel.counts(d, d["config"]["linked_commit"])
+        ev.check(totals["plans"] == len(runner._commit_plans), "Missing linked plan")
+        print("rollback", totals, flush=True)
 
     def limit(k):
         return (
@@ -145,7 +189,7 @@ def run(a):
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
-    cfg = panel.options(a.mode, a.index)
+    cfg = panel.options(a.mode, a.index, commit=a.commit)
     prior = panel.anchor(a.inputs, a.mode, True)
     raw = check.bf.speed.bench.tokens(a.fixtures)
     dense = a.mode == "bf16"
@@ -160,7 +204,7 @@ def run(a):
         )
         raw.update(local)
     d = r.named_environment(
-        {n: retrieval_check.source(n) for n in sorted(panel.SOURCES)}
+        {n: retrieval_check.source(n) for n in sorted(panel.sources(a.commit))}
     )
     d.update(
         mode=a.mode,
@@ -193,6 +237,8 @@ def run(a):
     start = r.clock()
     with (
         observe(api, d),
+        commit_observer(api, d) if a.commit else nullcontext(),
+        api.front.linked_commit() if cfg.get("linked_commit") else nullcontext(),
         att.rust_window(),
         nullcontext() if dense else api.fused_residual(),
         api.front.reuse_preflight(shared=True, device=True) as pre,
@@ -245,11 +291,11 @@ def run(a):
         d["peak"] = torch.cuda.max_memory_allocated()
         d["reserved_peak"] = torch.cuda.max_memory_reserved()
         d["agreement"] = (
-            agreement(runner.predictor) if not panel.ORDER[a.index] else None
+            agreement(runner.predictor) if not cfg["draft"]["compact_graphs"] else None
         )
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    panel.audit(ev.read(pending), prior, a.mode, a.index, True)
+    panel.audit(ev.read(pending), prior, a.mode, a.index, True, commit=a.commit)
     pending.rename(dst)
 
 
@@ -259,4 +305,5 @@ if __name__ == "__main__":
         p.add_argument(n, type=Path)
     p.add_argument("mode", choices=check.KEYS)
     p.add_argument("index", type=int, choices=range(4))
+    p.add_argument("--commit", action="store_true")
     run(p.parse_args())

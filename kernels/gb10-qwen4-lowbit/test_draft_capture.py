@@ -16,6 +16,45 @@ class TestDraft(unittest.TestCase):
                 self.assertEqual(o["draft"]["cycle_width"], 512)
                 self.assertEqual(len(q.sequence(mode, i)), 3 * len(keys))
 
+    def test_commits(self):
+        for mode in q.CASES:
+            for i, direct in enumerate(q.ORDER):
+                cfg = q.options(mode, i, commit=True)
+                self.assertTrue(cfg["draft"]["compact_graphs"])
+                self.assertIs(cfg["linked_commit"], direct)
+                self.assertNotIn("linked_commit", q.options(mode, i))
+                records = [
+                    {
+                        "width": w,
+                        "back": 0 if direct else w,
+                        "words": (90 * (w // 16) + 31 + 114 * (w - 1)) if direct else 0,
+                        "capture_ns": 3,
+                        "planned": direct,
+                    }
+                    for w in (32, 32, 64, 64, 128, 256, 512)
+                ]
+                d = {
+                    "linked_captures": records,
+                    "setup_ns": 37,
+                    "draft_ns": 2,
+                    "preflight_ns": 4,
+                }
+                stats = q.counts(d, direct)
+                self.assertEqual(stats["back"], 0 if direct else 1088)
+                self.assertEqual(stats["plans"], 7 if direct else 0)
+                for key, val in (
+                    ("words", 1),
+                    ("back", 1),
+                    ("planned", not direct),
+                    ("capture_ns", 0),
+                    ("width", 30),
+                ):
+                    wrong = [records[0] | {key: val}] + records[1:]
+                    with self.assertRaises(ValueError):
+                        q.counts(d | {"linked_captures": wrong}, direct)
+                with self.assertRaises(ValueError):
+                    q.counts(d | {"setup_ns": 26}, direct)
+
     def test_lengths(self):
         self.assertEqual(len(q.agreement()["lengths"]), 491)
         a = {"history": [[511, 511, i - 1, 510] for i in (2, 16, 17, 32, 211, 512, 18)]}
