@@ -291,6 +291,24 @@ python -BES progressive_check.py
 python -BES prefix_load_check.py
 ```
 
+### 8개씩 복원표를 고르는 2.5·3.5비트 전문가
+
+[실제 모델 성능과 비트 비교](../../reports/qwen4-gb10/lane-tables.md#실제-qwen-4에서-저장-폭을-줄인-결과) · [표와 가중치 불러오기](lane_model_run.py)
+
+GB10에서 그래프 캡처 전에 전문가별 가중치를 한 번 부호화한다. `levels`는 CUDA BF16 표 `[16, 4]` 또는 `[16, 8]`, `weight`는 BF16 게이트·상향 `[E, 1024, 2048]` 또는 하향 `[E, 2048, 512]`이다. `labels`는 한 행에서 사용할 전문가 번호 여덟 개를 담은 CUDA int64 `[B, 8]`이다. `1 ≤ E ≤ 256`, `1 ≤ B ≤ 128`이고 입력은 모두 연속 배열이다.
+
+```python
+from gb10_qwen4_lowbit import lane_tables
+
+encoder = lane_tables.Encoder(levels)
+raw = encoder.encode(weight)
+projection = encoder.pack(raw)
+# x is BF16 [B, 2048] for gate/up or [8 * B, 512] for down.
+y = projection.project(x, labels)
+```
+
+`encoder.pack(raw, padded=True)`로 같은 기호와 표를 담은 넓은 대조군을 만들 수 있다. `project`는 복원된 전체 가중치와 매번 실행하는 기준 투영 없이 `[8 * B, M]`을 계산한다. 이 비교는 같은 양자화 값에 대해서만 비트 일치를 검사한다.
+
 ### 기존 P4 표의 비트를 유지하며 저장량 줄이기
 
 `--rust-embeddings`는 이미 변환한 W3 n-gram 표와 BF16 입력 표의 저장 형식만 바꿉니다. P4의 전문가 가중치는 바꾸지 않습니다. [크기와 판정 기준](../../reports/qwen4-gb10/compact-embeddings.md) · [합성 입력을 쓴 HF 실험](../../docs/hf-embeddings.md)
