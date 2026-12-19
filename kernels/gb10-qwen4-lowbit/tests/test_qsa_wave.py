@@ -114,3 +114,48 @@ def test_interleaved_warp_mapping():
             for c in range(b - a)
         }
         assert len(used) == 4 * m and used == expected
+
+
+def test_four_channel_warp_mapping(kernel):
+    from types import SimpleNamespace
+
+    stream = import_module(kernel.__name__ + ".stream")
+    batch = import_module(kernel.__name__ + ".batch")
+    for key, shared in ((None, True), (1, True), (True, False)):
+        with pytest.raises(ValueError, match="Four-channel"):
+            stream.Stream.w3_batch128(
+                SimpleNamespace(),
+                fused=True,
+                grouped=True,
+                interleaved=shared,
+                quad=key,
+            )
+        with pytest.raises(ValueError, match="Four-channel"):
+            batch.Batch(
+                None,
+                128,
+                group_qsa=True,
+                rust_group_qsa=True,
+                interleaved=shared,
+                quad=key,
+            )
+
+    # Enumerate 8-output by 16-position slices across the complete output.
+    # Include both sides of the QKV and Z boundary and the final scalar.
+    for rows, count, step in ((12288, 4, 7), (8192, 8, 7), (2048, 8, 5)):
+        mask = (1 << step) - 1
+        used = set()
+        for warp in range(rows // 8 * count):
+            start = ((warp & mask) | ((warp // count) & ~mask)) * 8
+            piece = (warp >> step) & (count - 1)
+            assert start + 7 < rows
+            assert start // 16 == (start + 7) // 16
+            size = 2048 if rows == 2048 else (8192 if start < 8192 else 4096)
+            out = 8192 * 128 if start >= 8192 else 0
+            base = out + (piece * 128 // count) * size + start % 8192
+            for position in range(128 // count):
+                address = base + position * size
+                assert address % 8 == 0 and 0 <= address <= 128 * rows - 8
+                assert address not in used
+                used.add(address)
+        assert len(used) == rows * 128 // 8

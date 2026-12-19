@@ -144,6 +144,8 @@ EXPECTED = {
             for k in (2048, 4096)
         },
         **{f"panel_i8_mixed_{k}_128": 6 for k in (2048, 4096)},
+        **{f"panel_i8_quad_{k}_128": 6 for k in (2048, 4096)},
+        "panel_i8_query_2048_128": 6,
         **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
         "delta_ab": 4,
         **{f"shared_down_d{d}": 3 for d in (1, 2, 4, 8, 16)},
@@ -920,30 +922,37 @@ def gate_kv_ptx(text):
 
 
 def mixed_panel_ptx(text):
-    # One unrolled 128-column group. Weight expansion takes eight FMA
-    # pairs in both paths. The 256 pairs of dot products turn into 512
-    # single mixed FMAs. Lane order and predicates remain unchanged.
+    # One unrolled 128-column group. Four channels need twice as many
+    # weight expansions. With one 16-row stripe the number of accumulators
+    # stays constant. With two stripes it doubles.
     for k in (2048, 4096):
-        for kind, width in (("paired", 32), ("mixed", 32), ("mixed", 128)):
+        paths = [("paired", 32), ("mixed", 32), ("mixed", 128), ("quad", 128)]
+        if k == 2048:
+            paths.append(("query", 128))
+        for kind, width in paths:
             name = f"panel_i8_{kind}_{k}_{width}"
             part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
             check(part is not None, f"Missing {name}")
             body = part.group(0)
-            direct = kind == "mixed"
+            direct = kind != "paired"
+            reuse = 2 if kind == "quad" and k == 2048 else 1
+            expand = 16 if kind in ("quad", "query") else 8
             if direct:
-                exchange_ptx(body, [8, 8, 8, 8, 4, 4, 2] * 8, name)
+                exchange_ptx(body, [8, 8, 8, 8, 4, 4, 2] * (8 * reuse), name)
                 check(
-                    body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 64
-                    and body.count("@write st.global.b16") == 8
+                    body.count("shfl.sync.bfly.b32")
+                    == body.count("add.rn.f32")
+                    == 64 * reuse
+                    and body.count("@write st.global.b16") == 8 * reuse
                     and "bra" not in body.split("shfl.sync", 1)[1],
                     "Changed mixed panel store or branch",
                 )
             check(
-                body.count("fma.rn.f32.bf16") == 512 * int(direct)
-                and body.count("fma.rn.f32x2") == 8 + 256 * int(not direct)
-                and body.count("shfl.sync") == (64 if direct else 256)
-                and body.count("st.global.b16") == (8 if direct else 64)
-                and "ftz." not in body
+                body.count("fma.rn.f32.bf16") == 512 * reuse * int(direct)
+                and body.count("fma.rn.f32x2") == expand + 256 * int(not direct)
+                and body.count("shfl.sync") == (64 * reuse if direct else 256)
+                and body.count("st.global.b16") == (8 * reuse if direct else 64)
+                and ".ftz" not in body
                 and "mma.sync" not in body,
                 f"Unexpected BF16 operand or accumulator path in {name}",
             )

@@ -835,8 +835,12 @@ class Stream(Decoder):
                 "Use 80 cyclic W3 expert projections and INT8 attention without a draft or head index"
             )
 
-    def w3_batch128(self, *, fused, grouped=False, interleaved=False, striped=False):
+    def w3_batch128(
+        self, *, fused, grouped=False, interleaved=False, striped=False, quad=False
+    ):
         """Capture a full-vocabulary W3 wave with optional 32-slot QSA groups."""
+        if type(quad) is not bool or (quad and interleaved is not True):
+            raise ValueError("Four-channel projections require interleaved rows")
         if type(striped) is not bool or (striped and interleaved is not True):
             raise ValueError("Striped DeltaNet requires interleaved projections")
         if type(interleaved) is not bool or (interleaved and grouped is not True):
@@ -868,6 +872,7 @@ class Stream(Decoder):
                 row_norm=fused,
                 **({"group_qsa": True, "rust_group_qsa": True} if grouped else {}),
                 **({"interleaved": True} if interleaved else {}),
+                **({"quad": True} if quad else {}),
             )
         return worker.set_prefill_group(8)
 
@@ -993,6 +998,7 @@ class Stream(Decoder):
         group_qsa=False,
         rust_group_qsa=False,
         interleaved=False,
+        quad=False,
     ):
         """Prepare independent single-token requests.
 
@@ -1030,6 +1036,7 @@ class Stream(Decoder):
             group_ple=group_ple,
             row_norm=row_norm,
             **({"interleaved": interleaved} if interleaved is not False else {}),
+            **({"quad": quad} if quad is not False else {}),
             **({"group_qsa": group_qsa} if group_qsa is not False else {}),
             **(
                 {"rust_group_qsa": rust_group_qsa}
