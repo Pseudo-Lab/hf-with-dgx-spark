@@ -119,8 +119,9 @@ pub unsafe extern "ptx-kernel" fn gather_live(
 /// Schedule up to 32 positions per expert job, one warp per label.
 ///
 /// # Safety
-/// Same input as gather_many. Allocate exactly 33 writable i32 words
-/// per label and keep them disjoint from the label tensor.
+/// Same input as gather_many, extended to 2048 and 4096 labels for the
+/// unmasked linked verifier. Allocate exactly 33 writable i32 words per
+/// label and keep them disjoint from the label tensor.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn gather_tiles(labels: *const u64, out: *mut i32) {
     schedule::<false, 32>(labels, out, u64::MAX);
@@ -169,7 +170,7 @@ pub unsafe extern "ptx-kernel" fn gather_tile_vectors_live(
 
 #[inline(always)]
 fn enabled<const MASK: bool>(mask: u64, slot: u32) -> bool {
-    // The unmasked specialization can have 128 requests. It must never
+    // The unmasked specialization can have 512 requests. It must never
     // shift a u64 by 64 or more. Only the masked entry reads this argument.
     if MASK {
         (mask >> (slot / 8)) & 1 != 0
@@ -252,19 +253,48 @@ pub unsafe extern "ptx-kernel" fn compact_tiles(src: *const i32, dst: *mut i32, 
     if !(264..=1024).contains(&n) || _block_dim_x() != 1024 || _block_idx_x() != 0 {
         return;
     }
-    let n = n as u32;
+    compact::<1>(src, dst, n as u32);
+}
+
+/// Densely pack the longer unmasked expert schedules with one launch.
+/// No global counters and no atomic ordering. One warp now owns either
+/// two or four consecutive input stripes. Preserve the source row order.
+///
+/// # Safety
+/// As for compact_tiles, but n is 2048 or 4096. The same counting bound
+/// requires 312 or 376 output rows respectively, each 33 words long.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn compact_wide(src: *const i32, dst: *mut i32, n: u64) {
+    if _block_dim_x() != 1024 || _block_idx_x() != 0 {
+        return;
+    }
+    match n {
+        2048 => compact::<2>(src, dst, 2048),
+        4096 => compact::<4>(src, dst, 4096),
+        _ => (),
+    }
+}
+
+#[inline(always)]
+unsafe fn compact<const STRIPES: usize>(src: *const i32, dst: *mut i32, n: u32) {
     let tid = _thread_idx_x();
     let lane = tid & 31;
     let warp = tid >> 5;
     let limit = 256 + (n - 256) / 32;
     let base: u32;
-    // 32 warp populations followed by at most 280 source row indexes.
-    asm!("{{.shared .align 16 .b8 job_rank[1248];mov.u32 {p},job_rank;}}",p=out(reg32)base,options(nostack));
+    // 32 warp populations, then up to 280, 312 or 376 source indices.
+    asm!("{{.shared .align 16 .b8 job_rank[{bytes}];mov.u32 {p},job_rank;}}",bytes=const(32+248+32*STRIPES)*4,p=out(reg32)base,options(nostack));
     let map = base + 128;
-    let live = tid < n && ld(src, tid * 33) >= 0;
-    let bits = ballot(live);
+    let first = warp * 32 * STRIPES as u32 + lane;
+    let mut masks = [0u32; STRIPES];
+    let mut active = 0;
+    for (s, bits) in masks.iter_mut().enumerate() {
+        let i = first + 32 * s as u32;
+        *bits = ballot(i < n && ld(src, i * 33) >= 0);
+        active += bits.count_ones();
+    }
     if lane == 0 {
-        asm!("st.shared.b32 [{p}],{x};",p=in(reg32)base+4*warp,x=in(reg32)bits.count_ones(),options(nostack));
+        asm!("st.shared.b32 [{p}],{x};",p=in(reg32)base+4*warp,x=in(reg32)active,options(nostack));
     }
     if tid < limit {
         asm!("st.shared.b32 [{p}],{x};",p=in(reg32)map+4*tid,x=in(reg32)u32::MAX,options(nostack));
@@ -283,9 +313,15 @@ pub unsafe extern "ptx-kernel" fn compact_tiles(src: *const i32, dst: *mut i32, 
     }
     let previous: u32;
     asm!("shfl.sync.idx.b32 {v},{x},{w},31,0xffffffff;",v=out(reg32)previous,x=in(reg32)count,w=in(reg32)warp.saturating_sub(1),options(nostack));
-    let index = if warp == 0 { 0 } else { previous } + (bits & ((1u32 << lane) - 1)).count_ones();
-    if live && index < limit {
-        asm!("st.shared.b32 [{p}],{v};",p=in(reg32)map+4*index,v=in(reg32)tid,options(nostack));
+    let mut offset = if warp == 0 { 0 } else { previous };
+    for (s, bits) in masks.into_iter().enumerate() {
+        let bit = 1u32 << lane;
+        let index = offset + (bits & (bit - 1)).count_ones();
+        if (bits & bit) != 0 && index < limit {
+            let row = first + 32 * s as u32;
+            asm!("st.shared.b32 [{p}],{v};",p=in(reg32)map+4*index,v=in(reg32)row,options(nostack));
+        }
+        offset += bits.count_ones();
     }
     asm!("bar.sync 0;", options(nostack));
     // Adjacent lanes copy adjacent words, including the -1 padding.

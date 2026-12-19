@@ -125,6 +125,7 @@ EXPECTED = {
         "gather_tile_vectors": 4,
         "gather_tile_vectors_live": 5,
         "compact_tiles": 3,
+        "compact_wide": 3,
         "tiled_up": 6,
         **{
             f"mixed_{mode}{side}": 13
@@ -523,10 +524,10 @@ def signatures(text):
                     f"Expected the W3/P4 selection for {name}",
                 )
                 continue
-            if name == "compact_tiles" and i == 2:
+            if name in ("compact_tiles", "compact_wide") and i == 2:
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
-                    "Expected the input slot count for compact_tiles",
+                    f"Expected the input slot count for {name}",
                 )
                 continue
             if (

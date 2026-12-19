@@ -491,6 +491,7 @@ def _functions(context, index):
             "gather_tile_vectors",
             "gather_tile_vectors_live",
             "compact_tiles",
+            "compact_wide",
             "ring_pair2",
             "ring_pair3",
             "ring_h16",
@@ -673,8 +674,12 @@ def _job_bound(slots):
     one route each. A new group for an expert needs 32 more routes. The
     bound increases with E and V, so use E=min(slots,256), V=slots.
     """
-    if type(slots) is not int or not 136 <= slots <= 1024 or slots % 8:
-        raise ValueError("Expected a 17..128 row top-eight route table")
+    if (
+        type(slots) is not int
+        or not (136 <= slots <= 1024 or slots in (2048, 4096))
+        or slots % 8
+    ):
+        raise ValueError("Expected 17..128, 256 or 512 top-eight rows")
     used = min(slots, 256)
     return used + (slots - used) // 32
 
@@ -692,8 +697,9 @@ def _compact(binding, jobs):
         raise ValueError("Expected a route table on the current CUDA device")
     _, functions, launch = binding
     packed = jobs.new_empty((bound, 33))
-    _hit("compact_tiles")
-    launch(functions["compact_tiles"], 1, 1024, jobs, packed, control=n)
+    name = "compact_tiles" if n <= 1024 else "compact_wide"
+    _hit(name)
+    launch(functions[name], 1, 1024, jobs, packed, control=n)
     return packed
 
 
@@ -782,25 +788,29 @@ def _gather(binding, labels, live=None, *, tile=8, activation=None):
     """Group duplicate routes in jobs with one, two or four MMA fragments.
 
     labels are produced by the private router. Widths above eight may have
-    more than eight requests for the same expert, requiring up to 16 jobs.
+    more than eight requests for the same expert. Longer verifiers
+    only use 32-slot jobs and have no live mask.
     """
     if not (
         labels.ndim == 2
         and labels.size(1) == 8
-        and 2 <= labels.size(0) <= 128
+        and (
+            2 <= labels.size(0) <= 128
+            or (labels.size(0) in (256, 512) and tile == 32 and live is None)
+        )
         and labels.dtype == torch.int64
         and labels.is_cuda
         and labels.is_contiguous()
         and not labels.is_neg()
     ):
-        raise ValueError("Expected 2..128 sets of eight contiguous expert IDs")
+        raise ValueError("Expected 2..128 rows or 256/512 unmasked 32-slot tiles")
     _, functions, launch = binding
     if (
         type(tile) is not int
         or tile not in (8, 32)
         or (tile == 32 and labels.size(0) <= 16)
     ):
-        raise ValueError("Use eight slots, or 32 with 17..128 requests")
+        raise ValueError("Use eight slots, or 32 with 17..128, 256 or 512 requests")
     if live is not None and not (
         16 < labels.size(0) <= 64
         and live.shape == (1,)
@@ -816,7 +826,9 @@ def _gather(binding, labels, live=None, *, tile=8, activation=None):
         if (
             tile == 8 and labels.size(0) > 16
         ) or labels.device.index != torch.cuda.current_device():
-            raise ValueError("Use 8 slots at 2..16 rows or 32 slots at 17..128 rows")
+            raise ValueError(
+                "Use 8 slots at 2..16 rows or 32 at 17..128, 256 or 512 rows"
+            )
         refine._tensor(
             activation, (labels.size(0), 2048), torch.bfloat16, labels.device, 16
         )
@@ -864,6 +876,19 @@ def _check_live(binding, device):
     # 63 in a job that crosses a hole at slot 62.
     rows = [[255, 0, 1, 2, 3, 4, 5, 6 + i] for i in range(64)]
     return _matches_slots(binding, device, rows, -0x5555555555555556)
+
+
+def _check_linked_jobs(binding, device, width):
+    if type(width) is not int or width not in (256, 512):
+        raise ValueError("Expected an extended 256 or 512 row verification")
+    # Saturate every spare job. Test both the first and last stripe.
+    rows = [list(range(8 * j, 8 * j + 8)) for j in range(32)] + [
+        list(range(8)) for _ in range(width - 32)
+    ]
+    return all(
+        _matches_slots(binding, device, order, tile=32, compact=True)
+        for order in (rows, rows[::-1])
+    )
 
 
 def _check_dense_jobs(binding, device, masked):
