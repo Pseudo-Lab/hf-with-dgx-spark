@@ -606,3 +606,9 @@ python generate.py "$CKPT" --cached "$PRIVATE/ring-mid.safetensors" \
   --rust-int8-mtp7 --rust-shortlist --series-suffix \
   --max-new-tokens 128 --capacity 32768 "$PROMPT"
 ```
+
+### 가변 폭 검증의 중간 상태
+
+[Qwen 4 실측과 검증 방법](../../reports/qwen4-gb10/context.md#가변-폭-검증에서-deltanet-쓰기-줄이기)
+
+위 `generate.py` 예시에 `--window-limit 16`을 더하면 채택한 DeltaNet 갱신을 다음 검증에서 순서대로 적용합니다. 값은 8·12·16 중 하나이며 `--rust-window`가 자동으로 켜집니다. 요청당 약 30.47MiB가 추가로 필요합니다. `--jsonl`에서는 `window_limit`과 `window_factor_bytes`를 확인하세요. 한도를 지정하지 않으면 기존 동작을 유지합니다.
