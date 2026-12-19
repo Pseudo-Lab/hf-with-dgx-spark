@@ -235,3 +235,55 @@ done
 python -BES adaptive_window_check.py "$MIXER" --control "$CONTROL" --git --prompt-mixer --write
 python -BES adaptive_window_check.py --git --prompt-mixer
 ```
+
+### DeltaNet 감쇠를 사용할 때 계산하기
+
+**프롬프트가 17,475토큰인 코드에서 전체 처리량이 25.71→27.61토큰/초로 7.40% 늘었다.** 기존 게이트와 16행 검증기를 고정하고 CUDA Rust에서 두 가지를 바꿨다. DeltaNet의 감쇠 행렬을 만드는 연산을 입력 준비와 합쳤고, 네 채널의 잔차 혼합을 앞 절처럼 통합했다. 로컬에서 같은 W3 가중치로 각각을 켰을 때와 동시에 켰을 때를 비교했다.
+
+![로컬 커널 변경 효과와 다른 환경에서 발표된 수치. 입력 길이별 첫 토큰까지의 시간과 전체 속도](gb10-01/inline-decay/compare.svg)
+
+[짧은 4개](gb10-01/inline-decay/short.json)와 [긴 8개](gb10-01/inline-decay/long.json)에서 A→B→C→D→D→C→B→A 순서로 측정했다. 돌아오는 길에는 입력 순서도 뒤집었다. 모드마다 각 입력에 대해 따로 전체 로짓을 확인한 뒤 시간을 쟀다. [12개 입력의 결과](gb10-01/inline-decay/summary.json)에서 두 실행의 시간 중앙값을 입력별로 구해 합산했다. 각 요청은 첫 토큰부터 총 128개를 생성한다.
+
+| 조합 | 첫 토큰 합계(초) | 전체 합계(초) | 전체 토큰/초 | 첫 토큰 이후 반환까지 토큰/초 | 17,475토큰 전체 토큰/초 |
+|---|---:|---:|---:|---:|---:|
+| A · 게이트 통합 | 14.818 | 26.416 | 58.15 | 131.40 | 25.71 |
+| B · A + 감쇠 통합 | 14.378 | 25.992 | 59.10 | 131.22 | 26.36 |
+| C · A + 감쇠와 잔차 혼합 통합 | **13.666** | **25.270** | **60.78** | 131.34 | **27.61** |
+| D · A + 잔차 혼합 통합 | 14.023 | 25.623 | 59.95 | 131.39 | 27.05 |
+
+- **감쇠 계산만 바꾼 효과**는 A→B에서 첫 토큰 2.97% 단축, 전체 속도 +1.63%였다. 혼합까지 켜 둔 D→C에서는 각각 2.55%, +1.40%였다. 이전 실행과의 차이를 이득으로 더하지 않았다.
+- A→C에서 첫 토큰은 7.77% 짧아졌고 24쌍 모두 개선됐다. 전체는 4.53% 빨라졌고 24쌍 중 22쌍에서 개선됐다. 짧은 입력은 120.24→121.48, 긴 입력은 46.21→48.63토큰/초였다. 첫 토큰 이후에는 12쌍만 개선됐다. 속도 차이가 프리필에 집중된다.
+- **외부와의 차이**는 따로 봐야 한다. C의 전체 처리량은 공개 TensorFold FP8의 12개 값보다 높았지만 첫 토큰까지의 시간은 10개에서만 짧았다. 17,475토큰 코드는 27.61 대 26.93토큰/초(+2.53%), 첫 토큰은 3.608 대 3.564초다. 로컬은 프로세스 안에서, TensorFold는 서버에서 측정했다. 모델 형식, KV, MTP 깊이, 응답 내용이 다르므로 같은 출력에서의 비교는 표 안의 네 행으로 제한한다.
+
+#### 같은 지수 함수를 확인한 범위
+
+[기존 경로](../../kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/fused.py)는 64토큰마다 누적값을 구한 뒤 헤드마다 64×64 행렬 하나와 길이 64 벡터 두 개를 별도로 만들었다. [CUDA Rust 커널](../../kernels/gb10-qwen4-attention/src/fused.rs)은 같은 누적값을 받아 각 스레드에서 필요한 지수를 계산한다. 상삼각은 음의 무한대에서 지수를 계산해 양의 0을 곱하고, 내적과 감쇠의 순서도 보존한다. 17,475토큰에서 이 세 임시 배열은 한 층에 148,144,128바이트(141.28MiB), 32,768토큰에서는 264MiB다. 동시에 살아 있는 최대 메모리나 장치의 실측 전송량은 별도 지표다.
+
+- [지수 시험](../../kernels/gb10-qwen4-attention/tests/test_fused_prepare.py)에서 **NaN을 제외한 모든 FP32 패턴 4,278,190,082개**를 PyTorch CUDA `exp`와 비트로 대조했다. 양·음의 무한대와 부호가 다른 0을 포함한다. 이 결과는 해당 [빌드와 libdevice](../../kernels/gb10-qwen4-attention/SELECTOR.md)에 한정된다. 모든 조합의 행렬 연산에 대한 증명으로 확대할 수 없다.
+- 입력 준비 출력 5개와 상태 전파, 빈 영역, 비정렬 입력, 작은 값과 언더플로를 검사했다. 257토큰 실행에서 `fused_delta_inline`에 한정한 Compute Sanitizer memcheck, racecheck, synccheck 오류는 모두 0건이었다. 장치 검사에서 CUDA API 오류 보고는 껐다.
+- [전체 모델 대조](../../kernels/gb10-qwen4-lowbit/adaptive_window_check.py)는 각 모드에서 같은 W3의 생성 ID 1,536개, 전체 FP32 로짓 381,419,520개, 최종 캐시 7종의 원소 922,865,280개를 확인했다. 부호가 다른 0도 구분했다. 시간 측정에서는 ID, 캐시와 제안·채택 기록을 확인했다. 런타임은 지원 조건과 최초 합성 검사를 통과해야 새 경로를 쓴다. 매 생성마다 비교용 모델을 돌리지 않는다.
+
+#### 재현
+
+`CONTROL`은 앞의 `staged-context`, `DECAY`는 새 폴더다. 입력과 비공개 가중치는 위와 같다. 아래의 `inline_context.py`는 저장소에 포함한 원자료를 사용해 그림을 검사한다.
+
+```bash
+for band in short long; do
+    python adaptive_window_run.py "$CKPT" "$PRIV" "$work" "$DECAY" \
+        --band "$band" --control "$CONTROL" --inline-decay
+done
+python -BES adaptive_window_check.py "$DECAY" --control "$CONTROL" --inline-decay --git --write
+python -BES adaptive_window_check.py --inline-decay --git
+python -BES inline_context.py
+(cd ../gb10-qwen4-attention && python -m pytest -qs tests/test_fused_prepare.py)
+```
+
+일반 텍스트로 C를 실행하는 예시다. `--inline-decay`는 감쇠 계산 통합을 켠다. 아래처럼 캐시 한도 안에 들어오는 새 프롬프트를 한 번에 한 요청씩 보낸다. `TEXT`는 입력 파일 이름이 아니라 텍스트다. 커널 호출 수와 입력 길이는 JSONL에서 확인한다.
+
+```bash
+python generate.py "$CKPT" --cached "$PRIV/ring-mid.safetensors" \
+    --engine stream --jsonl --reserve-gib 20 --capacity 32768 --max-new-tokens 128 \
+    --rust-int8-mtp7 --rust-shortlist --series-suffix --window-limit 16 \
+    --retain-prefill --rust-gate-kv --fused-gate-prefill --prompt-mixer \
+    --rust-scan --inline-decay --fused-residual --pipelined-qsa --sparse-values "$TEXT"
+```

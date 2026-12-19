@@ -115,6 +115,8 @@ with torch.inference_mode():
 
 ### 긴 입력의 DeltaNet 스캔
 
+[감쇠 계산을 통합하는 CUDA Rust 옵션과 12개 입력에서의 검증](../../reports/qwen4-gb10/context.md#deltanet-감쇠를-사용할-때-계산하기)을 참고하세요. 이 옵션은 `fused_delta_prepare(inline_decay=True)`로 선택할 수 있습니다. 기본 동작은 유지됩니다.
+
 이미 패키지를 `kernel`로 불러왔다면 프리필 전에 `rust_scan()`을 엽니다. 한 번에 한 요청, 프리필 길이 256~32,768, 지원하는 GB10 환경에서만 선택합니다. 64토큰 청크의 중간 텐서 형식, FP32 연산 정책, 16바이트 정렬과 장치 검사를 통과해야 합니다. 조건이 맞지 않으면 기존 경로를 유지합니다.
 
 ```python

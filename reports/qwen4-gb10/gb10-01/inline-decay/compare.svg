@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="796" viewBox="0 0 1180 796" role="img" aria-labelledby="title description">
+<title id="title">Qwen 4의 입력 길이에 따른 프리필 최적화 효과</title>
+<desc id="description">왼쪽은 같은 W3 모델에서 커널 두 개만 바꾼 효과, 오른쪽은 측정 방식이 다른 TensorFold와 KREW의 수치다. 표의 한 행은 한 프롬프트에 해당한다.</desc>
+<g font-family="Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<rect x="0" y="0" width="1180.00" height="796" fill="#ffffff"/>
+<rect x="30" y="28" width="7.00" height="66" fill="#006b63"/>
+<text x="52" y="54" text-anchor="start" font-size="28" font-weight="700" fill="#142d40">입력이 길수록 프리필 단축이 전체 속도에 더 크게 반영됐다</text>
+<text x="52" y="87" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">Qwen4-35B-A3B   /   GB10 한 대   /   요청 1개씩   /   첫 토큰 포함 128토큰 생성   /   접두사 재사용 없음</text>
+<rect x="30" y="116" width="596.00" height="38" fill="#e4f3f0"/>
+<rect x="636" y="116" width="514.00" height="38" fill="#e9eef9"/>
+<text x="328" y="142" text-anchor="middle" font-size="18" font-weight="700" fill="#006b63">같은 W3에서 감쇠 계산과 잔차 혼합을 통합한 효과</text>
+<text x="893" y="142" text-anchor="middle" font-size="18" font-weight="700" fill="#2d54a0">별도 환경의 공개 FP8과 로컬 W3</text>
+<text x="110" y="183" text-anchor="middle" font-size="18" font-weight="700" fill="#142d40">입력</text>
+<text x="270" y="183" text-anchor="middle" font-size="18" font-weight="700" fill="#006b63">첫 토큰 단축</text>
+<text x="501" y="183" text-anchor="middle" font-size="18" font-weight="700" fill="#2d54a0">전체 속도 증가</text>
+<text x="764" y="183" text-anchor="middle" font-size="18" font-weight="700" fill="#142d40">첫 토큰까지</text>
+<text x="1020" y="183" text-anchor="middle" font-size="18" font-weight="700" fill="#142d40">전체 처리량</text>
+<text x="110" y="212" text-anchor="middle" font-size="16" font-weight="400" fill="#40596a">토큰 수</text>
+<text x="176" y="212" text-anchor="middle" font-size="14" font-weight="400" fill="#40596a">0%</text>
+<text x="241" y="212" text-anchor="middle" font-size="14" font-weight="400" fill="#40596a">5%</text>
+<text x="306" y="212" text-anchor="middle" font-size="14" font-weight="400" fill="#40596a">10%</text>
+<text x="407" y="212" text-anchor="middle" font-size="14" font-weight="400" fill="#40596a">0%</text>
+<text x="472" y="212" text-anchor="middle" font-size="14" font-weight="400" fill="#40596a">5%</text>
+<text x="537" y="212" text-anchor="middle" font-size="14" font-weight="400" fill="#40596a">10%</text>
+<text x="706" y="212" text-anchor="middle" font-size="16" font-weight="400" fill="#40596a">공개 FP8</text>
+<text x="822" y="212" text-anchor="middle" font-size="16" font-weight="700" fill="#2d54a0">W3</text>
+<text x="879" y="183" text-anchor="end" font-size="14" font-weight="400" fill="#40596a">초</text>
+<text x="962" y="212" text-anchor="middle" font-size="16" font-weight="400" fill="#40596a">공개 FP8</text>
+<text x="1078" y="212" text-anchor="middle" font-size="16" font-weight="700" fill="#2d54a0">W3</text>
+<text x="1135" y="183" text-anchor="end" font-size="14" font-weight="400" fill="#40596a">토큰/초</text>
+<rect x="30" y="224" width="1120.00" height="39" fill="#f1f5f9"/>
+<text x="45" y="250" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">산문</text>
+<text x="148" y="250" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">514</text>
+<rect x="176" y="224" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="224" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="224" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="238" width="23.36" height="12" fill="#006b63"/>
+<text x="377" y="250" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">1.80%</text>
+<rect x="407" y="224" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="224" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="224" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="238" width="0.92" height="12" fill="#2d54a0"/>
+<text x="608" y="250" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.07%</text>
+<text x="746" y="250" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">0.222</text>
+<text x="852" y="250" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.155</text>
+<text x="1001" y="250" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">80.17</text>
+<text x="1118" y="250" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">123.87</text>
+<rect x="30" y="263" width="1120.00" height="39" fill="#f1f5f9"/>
+<text x="45" y="289" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">코드</text>
+<text x="148" y="289" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">561</text>
+<rect x="176" y="263" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="263" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="263" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="277" width="30.69" height="12" fill="#006b63"/>
+<text x="377" y="289" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">2.36%</text>
+<rect x="407" y="263" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="263" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="263" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="277" width="2.75" height="12" fill="#2d54a0"/>
+<text x="608" y="289" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.21%</text>
+<text x="746" y="289" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">0.238</text>
+<text x="852" y="289" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.163</text>
+<text x="1001" y="289" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">67.54</text>
+<text x="1118" y="289" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">112.83</text>
+<rect x="30" y="302" width="1120.00" height="39" fill="#ffffff"/>
+<text x="45" y="328" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">산문</text>
+<text x="148" y="328" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">885</text>
+<rect x="176" y="302" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="302" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="302" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="316" width="78.53" height="12" fill="#006b63"/>
+<text x="377" y="328" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">6.04%</text>
+<rect x="407" y="302" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="302" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="302" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="316" width="20.03" height="12" fill="#2d54a0"/>
+<text x="608" y="328" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">1.54%</text>
+<text x="746" y="328" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">0.276</text>
+<text x="852" y="328" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.214</text>
+<text x="1001" y="328" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">63.51</text>
+<text x="1118" y="328" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">122.98</text>
+<rect x="30" y="341" width="1120.00" height="39" fill="#ffffff"/>
+<text x="45" y="367" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">코드</text>
+<text x="148" y="367" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">1,124</text>
+<rect x="176" y="341" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="341" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="341" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="355" width="107.38" height="12" fill="#006b63"/>
+<text x="377" y="367" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">8.26%</text>
+<rect x="407" y="341" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="341" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="341" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="355" width="31.35" height="12" fill="#2d54a0"/>
+<text x="608" y="367" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">2.41%</text>
+<text x="746" y="367" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">0.324</text>
+<text x="852" y="367" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.262</text>
+<text x="1001" y="367" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">65.70</text>
+<text x="1118" y="367" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">127.23</text>
+<rect x="30" y="380" width="1120.00" height="39" fill="#f1f5f9"/>
+<text x="45" y="406" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">산문</text>
+<text x="148" y="406" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">2,132</text>
+<rect x="176" y="380" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="380" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="380" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="394" width="93.00" height="12" fill="#006b63"/>
+<text x="377" y="406" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">7.15%</text>
+<rect x="407" y="380" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="380" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="380" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="394" width="28.69" height="12" fill="#2d54a0"/>
+<text x="608" y="406" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">2.21%</text>
+<text x="746" y="406" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">0.503</text>
+<text x="852" y="406" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.444</text>
+<text x="1001" y="406" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">53.71</text>
+<text x="1118" y="406" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">95.70</text>
+<rect x="30" y="419" width="1120.00" height="39" fill="#f1f5f9"/>
+<text x="45" y="445" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">코드</text>
+<text x="148" y="445" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">2,202</text>
+<rect x="176" y="419" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="419" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="419" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="433" width="86.52" height="12" fill="#006b63"/>
+<text x="377" y="445" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">6.66%</text>
+<rect x="407" y="419" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="419" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="419" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="433" width="33.32" height="12" fill="#2d54a0"/>
+<text x="608" y="445" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">2.56%</text>
+<text x="746" y="445" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">0.519</text>
+<text x="852" y="445" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.459</text>
+<text x="1001" y="445" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">58.82</text>
+<text x="1118" y="445" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">102.80</text>
+<rect x="30" y="458" width="1120.00" height="39" fill="#ffffff"/>
+<text x="45" y="484" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">산문</text>
+<text x="148" y="484" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">4,170</text>
+<rect x="176" y="458" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="458" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="458" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="472" width="104.83" height="12" fill="#006b63"/>
+<text x="377" y="484" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">8.06%</text>
+<rect x="407" y="458" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="458" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="458" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="472" width="52.13" height="12" fill="#2d54a0"/>
+<text x="608" y="484" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">4.01%</text>
+<text x="746" y="484" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">0.861</text>
+<text x="852" y="484" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.820</text>
+<text x="1001" y="484" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">45.55</text>
+<text x="1118" y="484" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">69.81</text>
+<rect x="30" y="497" width="1120.00" height="39" fill="#ffffff"/>
+<text x="45" y="523" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">코드</text>
+<text x="148" y="523" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">4,348</text>
+<rect x="176" y="497" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="497" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="497" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="511" width="112.78" height="12" fill="#006b63"/>
+<text x="377" y="523" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">8.68%</text>
+<rect x="407" y="497" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="497" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="497" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="511" width="52.39" height="12" fill="#2d54a0"/>
+<text x="608" y="523" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">4.03%</text>
+<text x="746" y="523" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">0.889</text>
+<text x="852" y="523" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">0.857</text>
+<text x="1001" y="523" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">49.07</text>
+<text x="1118" y="523" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">65.30</text>
+<rect x="30" y="536" width="1120.00" height="39" fill="#f1f5f9"/>
+<text x="45" y="562" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">산문</text>
+<text x="148" y="562" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">8,241</text>
+<rect x="176" y="536" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="536" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="536" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="550" width="102.60" height="12" fill="#006b63"/>
+<text x="377" y="562" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">7.89%</text>
+<rect x="407" y="536" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="536" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="536" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="550" width="62.28" height="12" fill="#2d54a0"/>
+<text x="608" y="562" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">4.79%</text>
+<text x="746" y="562" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">1.738</text>
+<text x="852" y="562" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">1.601</text>
+<text x="1001" y="562" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">36.63</text>
+<text x="1118" y="562" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">45.80</text>
+<rect x="30" y="575" width="1120.00" height="39" fill="#f1f5f9"/>
+<text x="45" y="601" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">코드</text>
+<text x="148" y="601" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">8,708</text>
+<rect x="176" y="575" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="575" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="575" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="589" width="102.11" height="12" fill="#006b63"/>
+<text x="377" y="601" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">7.85%</text>
+<rect x="407" y="575" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="575" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="575" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="589" width="71.12" height="12" fill="#2d54a0"/>
+<text x="608" y="601" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">5.47%</text>
+<text x="746" y="601" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">1.831</text>
+<text x="852" y="601" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">1.715</text>
+<text x="1001" y="601" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">40.74</text>
+<text x="1118" y="601" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">48.35</text>
+<rect x="30" y="614" width="1120.00" height="39" fill="#ffffff"/>
+<text x="45" y="640" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">산문</text>
+<text x="148" y="640" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">16,422</text>
+<rect x="176" y="614" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="614" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="614" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="628" width="95.54" height="12" fill="#006b63"/>
+<text x="377" y="640" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">7.35%</text>
+<rect x="407" y="614" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="614" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="614" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="628" width="75.42" height="12" fill="#2d54a0"/>
+<text x="608" y="640" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">5.80%</text>
+<text x="746" y="640" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">3.347</text>
+<text x="852" y="640" text-anchor="end" font-size="18" font-weight="700" fill="#9d461a">3.369</text>
+<text x="1001" y="640" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">23.97</text>
+<text x="1118" y="640" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">27.82</text>
+<rect x="30" y="653" width="1120.00" height="39" fill="#ffffff"/>
+<text x="45" y="679" text-anchor="start" font-size="17" font-weight="400" fill="#40596a">코드</text>
+<text x="148" y="679" text-anchor="end" font-size="18" font-weight="700" fill="#142d40">17,475</text>
+<rect x="176" y="653" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="241" y="653" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="306" y="653" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="176" y="667" width="110.99" height="12" fill="#006b63"/>
+<text x="377" y="679" text-anchor="end" font-size="18" font-weight="700" fill="#006b63">8.54%</text>
+<rect x="407" y="653" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="472" y="653" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="537" y="653" width="1.00" height="39" fill="#c7d3da"/>
+<rect x="407" y="667" width="96.17" height="12" fill="#2d54a0"/>
+<text x="608" y="679" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">7.40%</text>
+<text x="746" y="679" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">3.564</text>
+<text x="852" y="679" text-anchor="end" font-size="18" font-weight="700" fill="#9d461a">3.608</text>
+<text x="1001" y="679" text-anchor="end" font-size="18" font-weight="400" fill="#40596a">26.93</text>
+<text x="1118" y="679" text-anchor="end" font-size="18" font-weight="700" fill="#2d54a0">27.61</text>
+<rect x="631" y="155" width="1.00" height="537" fill="#b8c8d1"/>
+<rect x="886" y="155" width="1.00" height="537" fill="#b8c8d1"/>
+<rect x="30" y="692" width="1120.00" height="1" fill="#b8c8d1"/>
+<text x="39" y="729" text-anchor="start" font-size="16" font-weight="400" fill="#40596a">로컬은 W3와 MTP7을 고정하고 순서를 바꿔 두 번 측정했다. 공개 FP8은 TensorFold 1.6.0의 서버 측정 3회 중앙값이다.</text>
+<text x="39" y="761" text-anchor="start" font-size="16" font-weight="400" fill="#9d461a">가장 긴 두 입력은 로컬의 첫 토큰이 늦었다. 가중치, 생성 내용과 측정 경계가 달라 오른쪽 표로 커널 단독 효과를 계산할 수 없다.</text>
+</g>
+</svg>

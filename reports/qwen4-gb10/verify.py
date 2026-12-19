@@ -658,6 +658,8 @@ CHECKS = (
     (LOWBIT, "test_basalt_quality.py", None),
     (LOWBIT, "basalt_weights.py", None),
     (LOWBIT, "test_basalt_weights.py", None),
+    (LOWBIT, "adaptive_window_check.py", "--git", "--inline-decay"),
+    (LOWBIT, "inline_context.py", None),
 )
 
 
