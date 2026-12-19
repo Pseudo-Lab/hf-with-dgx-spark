@@ -539,3 +539,39 @@ python generate.py "$CKPT" --rust-32k --mapped-grams --prefetch-grams \
 ```
 
 `PROMPT`에 입력 텍스트를 넣으세요. 단일 스트림의 `prefill_dispatch.grams`에서 `pages`와 `advised` 차이로 수락되지 않은 힌트를 확인할 수 있습니다. [측정한 세 문서](../../reports/qwen4-gb10/gram-pages.md) 중 30,720토큰에서는 대기가 줄었지만 8,192토큰에서는 늘었습니다. 기본값은 꺼짐입니다.
+
+## 4개 또는 8개 요청에서 Qwen 4의 MTP 사용하기
+
+[HTTP 실측과 대기시간 분포](../../reports/qwen4-gb10/localai.md#동시-48요청에서-mtp로-한-번에-여러-토큰-검증하기) · [측정용 실행기](cohort_run.py) · [독립 상태와 복원](torch-ext/gb10_qwen4_lowbit/concurrent_mtp.py)
+
+네 패키지를 같은 커밋에서 빌드합니다. 아래는 요청 수가 4인 BF16 무손실 예시입니다. `root`, `low`, `attn`, `rms`, `tok`는 위의 단일 요청 예시와 같습니다. 별도 프로세스에서 실행합니다. 이전 빌드의 n-gram 직접 매핑은 사용하지 마세요.
+
+```python
+binary = get_local_kernel(Path("../gb10-binary-draft/build").resolve())
+model = low.load_lossless(root, dense="extended", rust_pack=True, mapped_grams=True)
+low.prepare_(model, rust_vector_experts=True, rust_vector_attn=True)
+questions = ["MoE의 뜻은?", "행렬 곱의 예를 들어 줘.", "GPU와 CPU의 차이는?", "서울의 강 이름은?"]
+prompts = [
+    tok.apply_chat_template(
+        [{"role": "user", "content": question}],
+        enable_thinking=False, tokenize=True, add_generation_prompt=True,
+        return_dict=True, return_tensors="pt",
+    )["input_ids"].contiguous().cuda()
+    for question in questions
+]
+proposal = low.load_mtp(root, depth=3, binary=binary, projection_bits=(8, 4))
+with torch.inference_mode(), low.decoder(
+    model, attn, rms=rms, router=True, accelerated=True,
+    capacity=2048, draft=proposal, retain_prefill=True, rust_ple=True,
+    rust_delta=True, rust_gate_kv=True, screen_head=True, screen_bits=4,
+) as runner:
+    cohort = runner.concurrent_mtp(4)
+    ids, _ = cohort.generate_queue(prompts, 128)
+    for result in ids:
+        print(tok.decode(result, skip_special_tokens=True))
+```
+
+- 처음 한 번 그래프를 만들고 `cohort.generate_queue`를 같은 스레드에서 반복 호출합니다. 4개 입력은 `depth=1`부터 `3`까지, 8개 입력은 `depth=1`을 사용합니다. 토큰 수가 다른 입력도 가능합니다. 요청마다 첫 종료 토큰에서 멈추며, 중간에 요청을 교체하지 않습니다.
+- 출력 한도가 2 이상이면 대화 형식을 포함한 입력 길이와 출력 한도, `depth - 1`의 합이 캐시 용량 이하여야 합니다. 한도 1은 입력만 맞으면 됩니다. 한 번에 하나의 호출만 처리합니다.
+- `token_stream=queue.SimpleQueue()`를 전달하면 `(입력 번호, 토큰 ID, 해당 요청의 마지막 여부)`를 전송합니다. `emit_groups=True`를 함께 주면 다음 묶음의 입력 처리를 기다리지 않고 첫 토큰을 보냅니다. 호출이 실패하면 중간 이벤트를 버리세요.
+- W3 실험은 `ring-mid` 가중치를 `low.load_cache`로 읽고 `low.prepare_(model, rust_w3=True)`를 실행합니다. 디코더의 `screen_head`와 `screen_bits`를 빼고 `rust_int8=True`를 켭니다. 일치 기준은 같은 압축 가중치로 생성한 결과입니다.
