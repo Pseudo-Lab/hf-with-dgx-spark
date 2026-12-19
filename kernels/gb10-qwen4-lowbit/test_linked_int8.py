@@ -151,6 +151,23 @@ class PairedQueries(unittest.TestCase):
         with self.assertRaises((ValueError, RuntimeError, AssertionError)):
             c.config(qsa=True, carry=True)
 
+    def test_head(self):
+        old = c.calls("pair_quad")
+        test = c.calls("head128")
+        self.assertEqual(
+            c.config(head=True)["order"],
+            ["pair_quad", "head128", "head128", "pair_quad"],
+        )
+        self.assertEqual(c.config(head=True)["paired_limit"], 6144)
+        self.assertEqual(c.REPLAY["head128"], "periodic128")
+        self.assertEqual(test["32"], old["32"])
+        self.assertEqual(test["64"], old["64"])
+        self.assertEqual(test["128"].pop("vocab4_d128"), 1)
+        self.assertEqual(old["128"].pop("vocab4_d32"), 4)
+        self.assertEqual(old, test)
+        with self.assertRaises((ValueError, RuntimeError, AssertionError)):
+            c.config(head=True, qsa=True)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -242,6 +242,7 @@ EXPECTED = {
         "residual_path7": 5,
         "dflux_window8": 7,
         "vocab4_d32": 6,
+        "vocab4_d128": 6,
         "vocab12_d32": 6,
         "vocab12_d128": 6,
         "vocab4_seed": 7,
@@ -1428,20 +1429,27 @@ def screen_ptx(text):
         and all(op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")),
         "Incorrect BF16 restoration or reduction in vocab12_d32",
     )
-    entry = re.search(r"(?ms)^\.visible \.entry vocab4_d32\(.*?^}", text)
-    check(entry is not None, "Missing the 32-row vocabulary projection")
-    body = entry.group(0)
-    exchange_ptx(body, [8, 8, 8, 8, 4, 4, 2] * 16, "vocab4_d32")
-    check(
-        body.count("ld.global.v8.b32") == 16
-        and body.count("fma.rn.f32x2") == 528
-        and body.count("mul.rn.f32x2") == body.count("cvt.rn.bf16x2.f32") == 16
-        and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 128
-        and body.count("cvt.rn.bf16.f32") == body.count("@write st.global.b16") == 16
-        and "bra" not in body.split("shfl.sync", 1)[-1]
-        and all(op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")),
-        "Wrong arithmetic, load width or reduction in vocab4_d32",
-    )
+    for width in (32, 128):
+        name = f"vocab4_d{width}"
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        exchange_ptx(body, [8, 8, 8, 8, 4, 4, 2] * 16, name)
+        check(
+            body.count("ld.global.v8.b32") == 16
+            and body.count("fma.rn.f32x2") == (528 if width == 32 else 16)
+            and body.count("fma.rn.f32.bf16") == (0 if width == 32 else 1024)
+            and body.count("mul.rn.f32x2") == body.count("cvt.rn.bf16x2.f32") == 16
+            and body.count("shfl.sync.bfly.b32") == body.count("add.rn.f32") == 128
+            and body.count("cvt.rn.bf16.f32")
+            == body.count("@write st.global.b16")
+            == 16
+            and "bra" not in body.split("shfl.sync", 1)[-1]
+            and all(
+                op not in body for op in ("ftz.", "bar.sync", "ld.local", "st.local")
+            ),
+            f"Wrong arithmetic, load width or reduction in {name}",
+        )
     for width in (2, 4, 8):
         name = f"native_head{width}"
         entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)

@@ -564,10 +564,10 @@ class Block:
         ):
             raise ValueError("Linked vocabulary requires a full W4 or lossless head")
         self.rust_vocab128 = width == 128 and front._LINKED_VOCAB128.get()
-        if self.rust_vocab128 and (
-            not self.rust_vocab32 or runner.model.lm_head.packed.bits != 12
-        ):
-            raise ValueError("Linked 128-row vocabulary needs a full lossless head")
+        if self.rust_vocab128 and not self.rust_vocab32:
+            raise ValueError(
+                "Linked 128-row vocabulary needs a full W4 or lossless head"
+            )
         self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile
         if (

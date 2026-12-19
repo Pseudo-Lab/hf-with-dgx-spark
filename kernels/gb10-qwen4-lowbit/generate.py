@@ -2036,7 +2036,7 @@ def main():
     parser.add_argument(
         "--linked-vocab128",
         action="store_true",
-        help="Use one lossless vocabulary grid in 128-position verification. Implies --linked-vocab32.",
+        help="Use one full W4 or lossless vocabulary grid in 128-position verification. Implies --linked-vocab32.",
     )
     parser.add_argument(
         "--linked-vocab32",
@@ -2193,6 +2193,7 @@ def main():
     if args.linked_layout:
         args.linked_mixed = True
     linked_lossless = args.mtp == "rust7" and args.profile == "lossless-plus"
+    linked_int8 = args.mtp == "int8-7"
     if args.linked_vocab128:
         args.linked_vocab32 = True
     if args.linked_mixed and args.mtp != "int8-7":
@@ -2279,9 +2280,11 @@ def main():
         if not args.double_suffix:
             parser.error("--linked-state needs at least --double-suffix")
         args.rust_window = True
-    if args.linked_vocab128 and not (linked_lossless and args.suffix_127):
+    if args.linked_vocab128 and not (
+        (linked_lossless or linked_int8) and args.suffix_127
+    ):
         parser.error(
-            "--linked-vocab128 needs --rust-mtp7 --profile lossless-plus and --suffix-127 or --periodic-fields"
+            "--linked-vocab128 needs --suffix-127 or --periodic-fields, with --rust-int8-mtp7 or --rust-mtp7 --profile lossless-plus"
         )
     if args.linked_bf16 and (
         not args.suffix_127

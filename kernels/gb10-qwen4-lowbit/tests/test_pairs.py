@@ -263,3 +263,81 @@ def test_verbatim_interleaved(gb10, mode):
             run()
     finally:
         w.tags[0].copy_(prev)
+
+
+@torch.inference_mode()
+def test_affine_interleaved(gb10):
+    """Exercise every 512-channel boundary and distinct tiles on a live graph."""
+    pairs = pair_module(gb10)
+    device = torch.device("cuda", torch.cuda.current_device())
+    rng = torch.Generator(device=device).manual_seed(741)
+    x = torch.randn(128, 1, 2048, device=device, dtype=torch.bfloat16, generator=rng)
+    x[::32].zero_()
+    x[31::32].fill_(-0.0)
+    x[45] *= 2.0**-123
+    x[96] *= 2.0**43
+    data = torch.randn(2, 2560, 2048, device=device, dtype=x.dtype, generator=rng)
+    data[:, ::507].zero_()
+    data[1, 1::16, ::128] *= 2**-16
+    w = gb10.pack(data, 4, group=32, starts=1, steps=2)
+    dense = w.reference().view(-1, 2048)
+    binding = gb10.front.qualify(device)
+    assert binding is not None
+
+    def run(v):
+        return pairs._vocab4_groups(binding, v, w, interleaved=True)
+
+    with pytest.raises(ValueError):
+        run(x)
+    gb10.lanes.transform(w)
+    want = full_head_reference(x[:, 0], dense)
+    with gb10.front.observe() as seen:
+        got = run(x)
+    assert seen == ["vocab4_d128"]
+    assert torch.equal(got[:, 0].view(torch.int16), want.view(torch.int16))
+    assert torch.equal(run(x[:, 0]).view(torch.int16), want.view(torch.int16))
+    for bad in (
+        x[:96],
+        x[1:],
+        x.float(),
+        x.cpu(),
+        torch._neg_view(x),
+        x.transpose(0, 2).contiguous().transpose(0, 2),
+    ):
+        with pytest.raises(ValueError):
+            run(bad)
+    with pytest.raises(ValueError):
+        pairs._vocab4_groups(binding, x, w, interleaved=1)
+    for key in ("low", "scale", "bias", "column"):
+        value = getattr(w, key)
+        setattr(w, key, value[..., 1:])
+        with pytest.raises(ValueError):
+            run(x)
+        setattr(w, key, value)
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        g = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(g, stream=stream):
+            out = run(x)
+        for i in range(3):
+            if i == 1:
+                x[1::5].neg_()
+            if i == 2:
+                x[::3].zero_()
+            ref = pairs._vocab4_groups(binding, x, w)
+            out.fill_(torch.nan)
+            g.replay()
+            assert torch.isfinite(out).all() and torch.equal(
+                out.view(torch.int16), ref.view(torch.int16)
+            )
+    torch.cuda.current_stream().wait_stream(stream)
+
+
+def test_reject_short_affine_tile(gb10):
+    pairs = pair_module(gb10)
+    x = torch.zeros(128, 2048, device="cuda", dtype=torch.bfloat16)
+    w = gb10.pack(x[:16].unsqueeze(0), 4, group=32, starts=1, steps=2)
+    gb10.lanes.transform(w)
+    with pytest.raises(ValueError):
+        pairs._vocab4_groups(gb10.front.qualify(x.device), x, w, interleaved=True)

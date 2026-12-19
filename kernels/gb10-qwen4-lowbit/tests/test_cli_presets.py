@@ -530,10 +530,24 @@ def test_single_grid_head(monkeypatch):
     for opts in (
         flags[:-1],
         flags + ("--rust-screen",),
-        ("--cached", "a", "--rust-int8-mtp7", "--suffix-127"),
+        ("--cached", "a", "--rust-int8-mtp7", "--double-suffix"),
+        ("--cached", "a", "--rust-int8-mtp7", "--suffix-127", "--screen-head"),
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *opts, "--linked-vocab128")
+    for name in ("--suffix-127", "--periodic-fields"):
+        args = parse(
+            monkeypatch,
+            "--cached",
+            "a",
+            "--rust-int8-mtp7",
+            "--capacity",
+            "32768",
+            name,
+            "--linked-vocab128",
+        )
+        assert args["linked_vocab32"] and args["linked_vocab128"] and args["suffix_127"]
+        assert not args["screen_head"] and args["screen_bits"] is None
 
 
 def test_untemplated_ids(monkeypatch):

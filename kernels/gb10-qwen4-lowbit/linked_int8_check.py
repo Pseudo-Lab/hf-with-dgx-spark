@@ -14,12 +14,13 @@ import search_check
 METHODS = ("series16", "periodic128", "panel32", "mixed32")
 VOCAB = ("mixed32", "vocab32")
 QSA = ("carry_quad", "pair_quad")
+HEAD = ("pair_quad", "head128")
 CARRY = ("vocab32", "carry32", "quad", "carry_quad")
 LAYOUTS = ("vocab32", "interleaved", "quad")
 CASES = ("struct", *local.TEXTS)
 REPLAY = {
     m: m if m == "series16" else "periodic128"
-    for m in (*METHODS, *LAYOUTS, "carry32", *QSA)
+    for m in (*METHODS, *LAYOUTS, "carry32", *QSA, "head128")
 }
 WIDTHS = (32, 64, 128)
 ROOT = ev.OUT.parent / "linked-int8"
@@ -48,8 +49,10 @@ INPUTS = {
 }
 
 
-def method_set(vocab, layouts, carry=False, qsa=False):
-    ev.check(sum((vocab, layouts, carry, qsa)) <= 1, "Choose a single comparison")
+def method_set(vocab, layouts, carry=False, qsa=False, head=False):
+    ev.check(sum((vocab, layouts, carry, qsa, head)) <= 1, "Choose a single comparison")
+    if head:
+        return HEAD
     if qsa:
         return QSA
     if carry:
@@ -60,13 +63,14 @@ def method_set(vocab, layouts, carry=False, qsa=False):
 def arguments(p):
     group = p.add_mutually_exclusive_group()
     group.add_argument("--vocab", action="store_true")
+    group.add_argument("--head", action="store_true")
     group.add_argument("--qsa", action="store_true")
     group.add_argument("--carry", action="store_true")
     group.add_argument("--layouts", action="store_true")
 
 
-def config(vocab=False, layouts=False, carry=False, qsa=False):
-    methods = method_set(vocab, layouts, carry, qsa)
+def config(vocab=False, layouts=False, carry=False, qsa=False, head=False):
+    methods = method_set(vocab, layouts, carry, qsa, head)
     return {
         "base": baseline.policy(),
         "anchor": "struct",
@@ -74,12 +78,17 @@ def config(vocab=False, layouts=False, carry=False, qsa=False):
         "limit": local.LIMIT,
         "modes": list(methods),
         "widths": list(WIDTHS),
-        **({"paired_limit": 6144} if qsa else {}),
+        **({"paired_limit": 6144} if qsa or head else {}),
         "order": list(methods + methods[::-1]),
     }
 
 
 def calls(name):
+    if name == "head128":
+        test = calls("pair_quad")
+        del test["128"]["vocab4_d32"]
+        test["128"]["vocab4_d128"] = 1
+        return test
     if name == "pair_quad":
         test = calls("carry_quad")
         for width in WIDTHS:
@@ -158,8 +167,18 @@ def timing(row, n):
     }
 
 
-def replay(data, proof, prior, *, vocab=False, layouts=False, carry=False, qsa=False):
-    methods = method_set(vocab, layouts, carry, qsa)
+def replay(
+    data,
+    proof,
+    prior,
+    *,
+    vocab=False,
+    layouts=False,
+    carry=False,
+    qsa=False,
+    head=False,
+):
+    methods = method_set(vocab, layouts, carry, qsa, head)
     prior_history = {}
     summary = {}
     ev.check(set(data) == set(methods), "Wrong method")
@@ -197,7 +216,7 @@ def replay(data, proof, prior, *, vocab=False, layouts=False, carry=False, qsa=F
                 "linked_accepted": sum(t for w, n, t in large),
                 "panels": sum(n * w // 32 for w, n, t in large),
             }
-            if name == "pair_quad":
+            if name in HEAD:
                 start = (
                     baseline.bench.LENGTHS["struct"]
                     if k == "struct"
@@ -291,8 +310,25 @@ def previous_carry(inputs, git):
     return d
 
 
-def report(d, inputs, git, *, vocab=False, layouts=False, carry=False, qsa=False):
-    methods = method_set(vocab, layouts, carry, qsa)
+@lru_cache(None)
+def previous_qsa(inputs, git):
+    d = ev.read(inputs / "linked-qsa" / "pair.json")
+    report(d, inputs, git, qsa=True)
+    return d
+
+
+def report(
+    d, inputs, git, *, vocab=False, layouts=False, carry=False, qsa=False, head=False
+):
+    methods = method_set(vocab, layouts, carry, qsa, head)
+    if head:
+        old = previous_qsa(inputs, git)
+        ev.check(
+            d["head_control"] == old["verified"]
+            and d["proof"] == old["proof"]
+            and d["methods"]["pair_quad"] == old["methods"]["pair_quad"],
+            "Changed paired attention control",
+        )
     if qsa:
         old = previous_carry(inputs, git)
         ev.check(
@@ -329,7 +365,7 @@ def report(d, inputs, git, *, vocab=False, layouts=False, carry=False, qsa=False
     anchor, prior = control(inputs, git)
     retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
-        d["config"] == config(vocab, layouts, carry, qsa)
+        d["config"] == config(vocab, layouts, carry, qsa, head)
         and d["source"] == source
         and d["anchor"] == prior["verified"]
         and 0 < d["peak"] < 100 * 2**30
@@ -341,11 +377,18 @@ def report(d, inputs, git, *, vocab=False, layouts=False, carry=False, qsa=False
     cache = sum(check_work(k, v, anchor) for k, v in gold.items())
     n = sum(v["tokens"] for v in gold.values())
     events = replay(
-        d["methods"], gold, prior, vocab=vocab, layouts=layouts, carry=carry, qsa=qsa
+        d["methods"],
+        gold,
+        prior,
+        vocab=vocab,
+        layouts=layouts,
+        carry=carry,
+        qsa=qsa,
+        head=head,
     )
     stats = {m: {k: [] for k in CASES} for m in methods}
     for j, (entry, method) in enumerate(
-        zip(d["trials"], config(vocab, layouts, carry, qsa)["order"], strict=True)
+        zip(d["trials"], config(vocab, layouts, carry, qsa, head)["order"], strict=True)
     ):
         ev.check(entry["mode"] == method, "Unbalanced order")
         for row, k in zip(
@@ -358,7 +401,7 @@ def report(d, inputs, git, *, vocab=False, layouts=False, carry=False, qsa=False
                 and row["cache"] == ev.fingerprint(p["cache"])
                 and row["events"] == d["methods"][method]["events"][k]["events"]
                 and (
-                    not qsa
+                    not (qsa or head)
                     or ev.fingerprint(row["paired"])
                     == ev.fingerprint(
                         d["methods"][method]["events"][k]
@@ -401,7 +444,9 @@ def main():
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
     a.folder = a.folder or (
-        ROOT.parent / "linked-qsa"
+        ROOT.parent / "linked-head"
+        if a.head
+        else ROOT.parent / "linked-qsa"
         if a.qsa
         else ROOT.parent / "linked-carry"
         if a.carry
@@ -419,6 +464,7 @@ def main():
         layouts=a.layouts,
         carry=a.carry,
         qsa=a.qsa,
+        head=a.head,
     )
     dst = a.folder / "summary.json"
     if a.write:

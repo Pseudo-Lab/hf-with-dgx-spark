@@ -105,9 +105,9 @@ _LINKED_VOCAB128 = ContextVar("gb10_linked_vocab128", default=False)
 
 @contextmanager
 def linked_vocab128(enabled=True):
-    """Capture one full lossless vocabulary grid for 128 adjacent positions.
+    """Capture one full W4 or lossless vocabulary grid for 128 adjacent positions.
 
-    Also enables the 32-row lossless head for shorter linked verifiers.
+    Also enables the corresponding 32-row head for shorter linked verifiers.
     Ordinary batch graphs and the shortlist remain separate.
     """
     if type(enabled) is not bool:
@@ -516,6 +516,7 @@ def _functions(context, index):
             "residual_path7",
             "dflux_window8",
             "vocab4_d32",
+            "vocab4_d128",
             "vocab12_d32",
             "vocab12_d128",
             "vocab4_seed",
