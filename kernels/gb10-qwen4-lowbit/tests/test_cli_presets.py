@@ -1100,3 +1100,42 @@ def test_count_hint(monkeypatch, mode):
     assert value["count_hint"] and value["periodic_fields"]
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--profile", "channel4", "--count-hint")
+
+
+@pytest.mark.parametrize("cache", [(), ("--cached", "ring-mid.safetensors")])
+@pytest.mark.parametrize("projection", [False, True])
+@pytest.mark.parametrize("experts", [False, True])
+def test_spark_short_blocks(monkeypatch, cache, projection, experts):
+    cfg = (
+        "--spark",
+        "w3",
+        *cache,
+        "--linked-shared",
+        "--linked-rows",
+        "fused",
+        "--linked-ple",
+        "--compact-draft-graphs",
+        "--device-preflight",
+        "--qsa-fixed",
+        "8",
+        "--cycle-width",
+        "1024",
+        "--count-hint",
+    )
+    extra = []
+    if projection:
+        extra.append("--narrow-int8")
+    if experts:
+        extra.append("--w3-narrow")
+    base = parse(monkeypatch, *cfg)
+    assert not base["narrow_int8"] and not base["w3_narrow"]
+    active = parse(monkeypatch, *cfg, *extra)
+    assert active == base | {"narrow_int8": projection, "w3_narrow": experts}
+    assert active["linked_experts"] == "column" and active["linked_layout"] == "quad"
+    assert active["staged_prefill"] and active["rust_w3"] and active["rust_int8"]
+
+
+@pytest.mark.parametrize("flag", ["--narrow-int8", "--w3-narrow"])
+def test_bf16_spark_keeps_weights(monkeypatch, flag):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark", "bf16", flag)
