@@ -1997,6 +1997,16 @@ def main():
         action="store_true",
         help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding. This preset defaults to --reserve-gib 20. Use --mapped-grams to reduce resident memory on a shared GB10.",
     )
+    parser.add_argument(
+        "--linked-mixed",
+        action="store_true",
+        help="Use BF16 operands with FP32 accumulation in paired 32-row INT8 attention projections during single-stream MTP verification.",
+    )
+    parser.add_argument(
+        "--linked-vocab32",
+        action="store_true",
+        help="Project the complete W4 vocabulary in groups of 32 adjacent positions in the single-stream INT8 verifier.",
+    )
     args = parser.parse_intermixed_args()
     if args.inline_decay:
         args.fused_delta_prepare = True
@@ -2127,6 +2137,8 @@ def main():
         parser.error(
             "--rust-pack, --direct-read, --mapped-pack and --mapped-grams require --profile lossless-plus"
         )
+    if (args.linked_mixed or args.linked_vocab32) and args.mtp != "int8-7":
+        parser.error("--linked-mixed and --linked-vocab32 need --rust-int8-mtp7")
     if args.mtp == "int8-7":
         if (
             not _packed_request(args)
@@ -2190,6 +2202,12 @@ def main():
         args.series_suffix = True
     if args.series_suffix:
         args.wide_suffix = True
+    if args.linked_mixed and args.attn_tile != 32:
+        parser.error("--linked-mixed needs --attn-tile 32")
+    if (args.linked_mixed or args.linked_vocab32) and not args.double_suffix:
+        parser.error(
+            "Use linked projections with --periodic-fields or at least --double-suffix"
+        )
     if args.wide_suffix:
         packed = (
             _packed_request(args)
@@ -2402,6 +2420,8 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
+        api.front.paired_panel(mixed=True) if args.linked_mixed else nullcontext(),
+        api.front.linked_vocab32() if args.linked_vocab32 else nullcontext(),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         attn.long_first() if args.qsa_long_first else nullcontext(),
         api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
@@ -2580,6 +2600,10 @@ def main():
                         if args.double_suffix:
                             row["double_blocks"] = runner.checked.count(31)
                             row["expert_tile"] = runner.blocks[32].expert_tile
+                            if args.linked_mixed:
+                                row["linked_mixed"] = True
+                            if args.linked_vocab32:
+                                row["linked_vocab32"] = runner.blocks[32].rust_vocab32
                             if args.attn_tile == 32:
                                 row["attn_tile"] = runner.blocks[32].attn_tile
                             if args.rust_mixer:
