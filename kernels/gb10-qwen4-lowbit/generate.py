@@ -1775,6 +1775,13 @@ def main():
         help="Join BF16 residual injection and the following RMSNorm on single-stream 256 to 32768 token prefills",
     )
     parser.add_argument(
+        "--window-limit",
+        type=int,
+        choices=(8, 12, 16),
+        default=0,
+        help="Keep accepted DeltaNet updates across single-request verification graphs. Implies --rust-window. The watermark controls between-block rollover, not proposal length.",
+    )
+    parser.add_argument(
         "--rust-window",
         action="store_true",
         help="Try exact CUDA Rust DeltaNet records for deferred verification of 3-8 or 16 positions",
@@ -2098,6 +2105,16 @@ def main():
         args.mtp_bits = [8, 4]
         args.rust_draft = args.retain_prefill = True
         args.rust_int8 = args.rust_delta = args.rust_ple = True
+    if args.window_limit:
+        if (
+            args.batch_size != 1
+            or args.engine == "classic"
+            or not (args.mtp or args.dflash)
+        ):
+            parser.error(
+                "--window-limit needs single-request draft verification on the stream engine"
+            )
+        args.rust_window = True
     if args.rust_dual_attn and (
         not args.rust_int8
         or args.rust_byte_attn
@@ -2337,6 +2354,8 @@ def main():
     configuration["rust_byte_attn"] = args.rust_byte_attn
     configuration["rust_short_mixer"] = args.rust_short_mixer
     configuration["rust_ple"] = args.rust_ple
+    if args.window_limit:
+        configuration["window_limit"] = args.window_limit
     configuration["rust_striped_k"] = args.rust_striped_k
     draft = configuration["draft"]
     with (
@@ -2561,6 +2580,11 @@ def main():
                     row["fused_residual_requested"] = True
                 if args.rust_window:
                     row["rust_window_launches_during_setup"] = dict(windows)
+                    if args.window_limit:
+                        row["window_limit"] = runner.window_limit
+                        row["window_factor_bytes"] = sum(
+                            v.nbytes for _, v in runner._flex.buffers.values()
+                        )
                 if args.rust_scan:
                     row["rust_scan_requested"] = True
                 if args.rust_delta:
