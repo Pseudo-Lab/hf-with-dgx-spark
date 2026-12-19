@@ -12,6 +12,28 @@ from .runtime import supported, tensor
 _mode = ContextVar("observe_sparse_decode", default=None)
 
 
+_paired = ContextVar("gb10_paired_suffix", default=None)
+
+
+@contextmanager
+def paired_suffix():
+    """Use two-query K/V tiles for dense-layout 16-row ranked verification.
+
+    This scopes graph construction only. Replaying a graph has no Python
+    side effects. The returned list records the capacities actually used.
+    """
+    seen = []
+    saved = _paired.set(seen)
+    try:
+        yield seen
+    finally:
+        _paired.reset(saved)
+
+
+def _use_pairs(d, striped):
+    return d == 16 and not striped and _paired.get() is not None
+
+
 @contextmanager
 def observe(*, prior=False, split=False, stripes=None, previous=False, gathered=None):
     """Track graph construction only. There are no host callbacks on replay."""
@@ -54,7 +76,12 @@ def attend(q, k, v, positions, mask, unsafe, *, striped=False):
     f = membership._loaded(device)
     if f is None:
         return None
-    result = _apply(f, q, k, v, positions, mask, unsafe, striped=striped)
+    paired = _use_pairs(d, striped)
+    if paired:
+        if not qualified("paired_suffix", device):
+            raise RuntimeError("The two-row CUDA Rust suffix failed qualification")
+        _paired.get().append(cap)
+    result = _apply(f, q, k, v, positions, mask, unsafe, striped=striped, paired=paired)
     if mark:
         mark[1].append((cap, d))
         if striped and mark[3] is not None:
@@ -70,11 +97,27 @@ def _gather_width(cap, striped):
     return {16384: 4, 32768: 2}.get(cap, 0)
 
 
-def _apply(f, q, k, v, positions, mask, unsafe, *, striped=False, verify_width=None):
+def _apply(
+    f,
+    q,
+    k,
+    v,
+    positions,
+    mask,
+    unsafe,
+    *,
+    striped=False,
+    verify_width=None,
+    paired=False,
+):
     d, cap = mask.shape
     # Keep FP32 tiles hot across both the value product and ordered sum.
     # Choose from the reservation (never synchronise the GPU for a length).
     width = 2 if cap == 32768 or (cap == 16384 and d >= 4) else min(d, 8)
+    if paired:
+        if striped or d != 16 or verify_width:
+            raise ValueError("Two-row attention requires 16 queries and unstriped K")
+        width = 16
     # One validity check per query for the entire block, including the
     # two-row inner slices at large capacities. Do not combine masks
     # across queries, even if the four-token group IDs agree.
@@ -103,11 +146,14 @@ def _apply(f, q, k, v, positions, mask, unsafe, *, striped=False, verify_width=N
             output[part],
             striped=striped,
             gather=gather,
+            paired=paired,
         )
     return output
 
 
-def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False, gather=0):
+def _tiles(
+    f, q, k, v, positions, mask, read, output, *, striped=False, gather=0, paired=False
+):
     d, cap = mask.shape
     rows = cap // 128
     logits = q.new_empty((d, 16, cap), dtype=torch.float32)
@@ -117,7 +163,9 @@ def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False, gather=0
     maxima = torch.empty_like(scales)
     partial = logits.new_empty((d, rows, 16, 256))
     alpha = logits.new_empty((d, 16))
-    if gather:
+    if paired:
+        name = "query_pairs"
+    elif gather:
         name = f"query_gather{gather}"
         mark = _mode.get()
         if cap >= 16384 and mark and mark[5] is not None:
@@ -126,7 +174,7 @@ def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False, gather=0
         name = "query_striped" if striped else "query_tiles"
     membership._launch(
         f[name],
-        d if gather else rows,
+        d // 2 if paired else d if gather else rows,
         32 * gather if gather else 128,
         q,
         k,
@@ -136,14 +184,15 @@ def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False, gather=0
         logits,
         peaks,
         rows=2,
-        planes=rows if gather else d,
+        planes=min(rows, 64) if paired else rows if gather else d,
+        control=cap if paired else None,
     )
     segmented._prefix[(16, d)](
         peaks, maxima, positions, cap, num_warps=4, enable_fp_fusion=False
     )
     membership._launch(
-        f["value_tiles"],
-        rows,
+        f["value_pairs" if paired else "value_tiles"],
+        d // 2 if paired else rows,
         128,
         logits,
         maxima,
@@ -154,7 +203,8 @@ def _tiles(f, q, k, v, positions, mask, read, output, *, striped=False, gather=0
         sums,
         partial,
         rows=2,
-        planes=d,
+        planes=min(rows, 64) if paired else d,
+        control=cap if paired else None,
     )
     opt = {"num_warps": 1, "enable_fp_fusion": False}
     segmented._denominator[(1, d)](sums, scales, alpha, positions, cap, **opt)
@@ -200,3 +250,30 @@ def check(device, generator, *, striped=False):
             if not torch.equal(got.view(torch.int16), expected.view(torch.int16)):
                 return False
     return True
+
+
+def check_pairs(device, generator):
+    """Qualify both sides of a per-row 128-key boundary, once per device."""
+    f = membership._loaded(device)
+    if f is None:
+        return False
+
+    def sample(*shape):
+        return torch.randn(
+            *shape, device=device, dtype=torch.bfloat16, generator=generator
+        )
+
+    cap, d = 4096, 16
+    q = sample(d, 1, 16, 256)
+    k = sample(1, 2, cap, 256)
+    v = sample(1, 2, cap, 256)
+    mask = torch.rand((d, cap), device=device, generator=generator) < 0.31
+    mask[:, 0] = True
+    pos = torch.arange(2047, 2047 + d, device=device)
+    k[:, :, 2047 + d :] = torch.nan
+    v[:, :, 2047 + d :] = torch.nan
+    unsafe = mask.new_empty((cap,))
+    watch.mark(k, v, unsafe, None, cap)
+    expected = _apply(f, q, k, v, pos, mask, unsafe)
+    got = _apply(f, q, k, v, pos, mask, unsafe, paired=True)
+    return torch.equal(got.view(torch.int16), expected.view(torch.int16))

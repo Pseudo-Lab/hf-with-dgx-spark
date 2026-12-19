@@ -8,6 +8,7 @@ from .grouped import long_first
 from .integration import FEATURES, optimize
 from .prompt import pipelined_qsa
 from .sdpa import decode_attention
+from .suffix import paired_suffix
 from .verify import rust_window
 
 __all__ = [
@@ -19,6 +20,7 @@ __all__ = [
     "independent",
     "long_first",
     "optimize",
+    "paired_suffix",
     "pipelined_qsa",
     "reuse_delta",
     "reuse_qsa",

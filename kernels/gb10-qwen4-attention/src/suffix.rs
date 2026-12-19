@@ -435,3 +435,6 @@ pub unsafe extern "ptx-kernel" fn value_tiles(
 
 #[path = "grouped.rs"]
 mod grouped;
+
+#[path = "paired_suffix.rs"]
+mod paired_suffix;

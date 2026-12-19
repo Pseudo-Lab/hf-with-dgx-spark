@@ -92,6 +92,8 @@ EXPECTED = {
         "delta_scan": 10,
         "equations": 8,
         "query_tiles": 7,
+        "query_pairs": 8,
+        "value_pairs": 9,
         "query_striped": 7,
         "query_gather2": 7,
         "query_gather4": 7,
@@ -488,6 +490,8 @@ def signatures(text):
                 ("fused_delta_prepare", 12),
                 ("fused_delta_inline", 10),
                 ("prefill_rates", 5),
+                ("query_pairs", 7),
+                ("value_pairs", 8),
                 ("group_long_first", 6),
                 ("attend_tail", 5),
                 ("attend_short_tail", 5),
@@ -797,7 +801,29 @@ def prefetch_ptx(text):
         )
 
 
+def paired_ptx(text):
+    # Two independent softmax rows share one set of K or V loads.
+    for name in ("query_pairs", "value_pairs"):
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        query = name == "query_pairs"
+        check(
+            body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32") == 128
+            and body.count("mma.sync") == 128
+            and body.count("bar.sync") == 2
+            and body.count("add.rn.f32") == (16 if query else 20)
+            and body.count("mul.rn.f32") == (32 if query else 36)
+            and body.count("ex2.approx.ftz.f32") == (0 if query else 18)
+            and body.count("ld.global.v4.u32") == (0 if query else 32)
+            and body.count("st.global.v4.f32") == (0 if query else 8)
+            and not any(tag in body for tag in ("fma.", "mad.rn.", ".local ", "atom.")),
+            "Changed causal tile operation order in " + name,
+        )
+
+
 def verify_ptx(text):
+    paired_ptx(text)
     for name in ("verify8", "verify16", "carry16", "defer4", "defer8", "defer_flex"):
         deferred = name.startswith("defer")
         entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
