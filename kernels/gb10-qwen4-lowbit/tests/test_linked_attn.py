@@ -428,3 +428,58 @@ def test_linked_head_capture_scope(kernel):
             assert not front._LINKED_VOCAB.get()
         assert front._LINKED_VOCAB.get()
     assert not front._LINKED_VOCAB.get()
+
+
+@pytest.mark.parametrize("layout", ["interleaved", "quad"])
+@pytest.mark.parametrize("indexed", [True, False])
+def test_linked_eight_stripes(kernel, monkeypatch, layout, indexed):
+    target = importlib.import_module(kernel.__name__ + ".target")
+    panel = importlib.import_module(kernel.__name__ + ".int8_panel")
+    from torch import arange, cat
+
+    front = kernel.front
+    runner = NS(
+        prefixes={3: object()},
+        front=object(),
+        rust_int8=True,
+        attention=None,
+        tables=None,
+    )
+    layer = NS(
+        attn_hyper_connection=None,
+        linear_attn=NS(in_proj_qkv=object(), in_proj_z=object(), out_proj=object()),
+        self_attn=NS(q_proj=object(), o_proj=object()),
+    )
+    spans = list(arange(128).view(128, 1, 1).split(16))
+    log = []
+
+    def project(binding, x, *ops, interleaved=False, quad=False):
+        assert binding is runner.front and interleaved and quad is (layout == "quad")
+        assert x.size(0) == 128
+        log.append(ops)
+        return tuple(x + 20 + j for j in range(len(ops)))
+
+    monkeypatch.setattr(panel, "project", project)
+    monkeypatch.setattr(target, "_mixed_residual", lambda runner, op, xs: (xs, xs))
+    idx = 3 if indexed else 2
+    with front.linked_attention(layout):
+        assert front._PAIRED_PANEL.get() and front._MIXED_PANEL.get()
+        rows = list(
+            target._linked_inputs(
+                runner, layer, idx, spans, None, None, 32, rust_mixer=True
+            )
+        )
+        assert len(rows) == 8 and len(log) == 1
+        assert all(len(y) == (1 if indexed else 2) for _, _, _, y in rows)
+        result = list(
+            target._linked_outputs(
+                runner, layer, idx, [(x, y[0], f) for x, _, f, y in rows]
+            )
+        )
+        assert len(result) == 8 and len(log) == 2
+        assert cat([y for _, y, _ in result]).flatten().tolist() == list(range(40, 168))
+        assert panel._linked_flags(spans[:2]) == {}
+    assert front._LINKED_LAYOUT.get() is None and not front._MIXED_PANEL.get()
+    assert panel._linked_flags(spans) == {}
+    with pytest.raises(ValueError), front.linked_attention(True):
+        pytest.fail("Accepted a non-string layout")

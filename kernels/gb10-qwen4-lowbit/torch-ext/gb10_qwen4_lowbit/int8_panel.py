@@ -124,19 +124,30 @@ def project(binding, x, first, second=None, *, interleaved=False, quad=False):
     return a, out[row * d :].view(d, 1, 4096)[:n]
 
 
+def _linked_flags(parts):
+    if (
+        len(parts) == 8
+        and front._LINKED_LAYOUT.get()
+        and all(t.size(0) == 16 for t in parts)
+    ):
+        return {"interleaved": True, "quad": front._LINKED_LAYOUT.get() == "quad"}
+    return {}
+
+
 def inputs(binding, op, ys, indexed):
     sizes = [x.size(0) for x in ys]
+    flags = _linked_flags(ys)
     x = torch.cat(ys)
     result = (
-        project(binding, x, op.q_proj)
+        project(binding, x, op.q_proj, **flags)
         if indexed
-        else project(binding, x, op.in_proj_qkv, op.in_proj_z)
+        else project(binding, x, op.in_proj_qkv, op.in_proj_z, **flags)
     )
     return tuple(zip(*(y.split(sizes) for y in result), strict=True))
 
 
 def outputs(binding, op, rows):
-    (y,) = project(binding, torch.cat(rows), op)
+    (y,) = project(binding, torch.cat(rows), op, **_linked_flags(rows))
     return y.split([x.size(0) for x in rows])
 
 
