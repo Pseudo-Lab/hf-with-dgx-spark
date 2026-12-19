@@ -241,14 +241,18 @@ class Stream(Decoder):
             byteproj.qualify(model.model.language_model)
         self.rust_dual_attn = self._captured_dual = rust_dual_attn
         self.rust_int8 = self._captured_int8 = rust_int8
+        self.narrow_int8 = self._captured_narrow = front._NARROW_INT8.get()
+        if self.narrow_int8 and (not rust_int8 or rust_dual_attn or rust_byte_attn):
+            raise ValueError("Narrow INT8 requires the signed-byte tables")
         self.signed = None
         self.signed_bytes = 0
         if rust_int8:
-            from . import dual, signed
+            from . import dual, narrow_int8, signed
 
-            self.signed = (dual if rust_dual_attn else signed).Tables(
-                model.model.language_model
+            tables = (
+                dual if rust_dual_attn else narrow_int8 if self.narrow_int8 else signed
             )
+            self.signed = tables.Tables(model.model.language_model)
             self.signed_bytes = self.signed.nbytes
         self._captured_signed = self.signed
         self.head = None
@@ -509,6 +513,7 @@ class Stream(Decoder):
             and self.rust_byte_attn is self._captured_byte_attn
             and self.rust_int8 is self._captured_int8
             and self.rust_dual_attn is self._captured_dual
+            and self.narrow_int8 is self._captured_narrow
             and self.signed is self._captured_signed
             and (self.signed is None or self.signed.ready())
             and self.delta is self._captured_delta

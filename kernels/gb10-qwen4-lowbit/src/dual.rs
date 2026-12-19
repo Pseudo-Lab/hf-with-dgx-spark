@@ -17,7 +17,7 @@ use super::{byteproj, ld, signed};
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
-unsafe fn read4(w: *const u32, pos: u32) -> [u32; 4] {
+pub(super) unsafe fn read4(w: *const u32, pos: u32) -> [u32; 4] {
     // Stream each weight once, leaving L1 for activations.
     let (a, b, c, d): (u32, u32, u32, u32);
     asm!("ld.global.L1::no_allocate.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",

@@ -146,6 +146,7 @@ EXPECTED = {
         **{f"byte_{k}_{n}": 6 for k in (2048, 4096) for n in range(1, 9)},
         **{f"dual_2048_{d}": 6 for d in range(2, 9)},
         **{f"dual_4096_{d}": 6 for d in (3, 5, 6)},
+        **{f"nq_{k}_{d}": 6 for k in (2048, 4096) for d in range(1, 9)},
         **{f"sq_2048_{d}": 6 for d in (1, 2, 4, 6, 8, 14, 16)},
         **{f"sq_4096_{d}": 6 for d in (4, 6, 8, 10, 12, 14, 16)},
         **{
@@ -950,6 +951,27 @@ def scan_ptx(text):
     )
 
 
+def narrow_int8_ptx(text):
+    for k in (2048, 4096):
+        for n in range(1, 9):
+            name = f"nq_{k}_{n}"
+            part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(part is not None, f"Missing {name}")
+            body = part.group(0)
+            permute = (k, n) not in ((2048, 1), (4096, 2), (4096, 3))
+            check(
+                body.count("ld.global.L1::no_allocate.v4.u32") == 1
+                and body.count("cvt.rn.bf16x2.f32") == body.count("fma.rn.f32x2") == 8
+                and body.count("fma.rn.f32.bf16") == 16 * n
+                and body.count("shfl.sync") >= 4 * n
+                and body.count("prmt.b32") == 16 * int(permute)
+                and not any(
+                    s in body for s in ("mma.sync", ".local ", ".ftz", "atom.")
+                ),
+                f"Unexpected BF16 operand, scale or traversal in {name}",
+            )
+
+
 def dual_ptx(text):
     for k, widths in ((2048, range(2, 9)), (4096, (3, 5, 6))):
         for n in widths:
@@ -1705,6 +1727,7 @@ def run(names, *, build=False, compile_again=False):
             table_fit_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
             dual_ptx(ptx.read_text())
+            narrow_int8_ptx(ptx.read_text())
         if build:
             package(root, source)
         if compile_again:

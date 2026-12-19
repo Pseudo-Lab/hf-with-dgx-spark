@@ -824,3 +824,28 @@ def test_spark_w3(monkeypatch, extra):
 def test_spark_conflicts(monkeypatch, mode, extra):
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--spark", mode, *extra)
+
+
+def test_narrow_int8(monkeypatch):
+    base = ("--profile", "channel4", "--rust-int8-mtp7")
+    assert not parse(monkeypatch, *base)["narrow_int8"]
+    assert parse(
+        monkeypatch,
+        "--profile",
+        "ring-mid",
+        "--rust-w3",
+        "--rust-int8-mtp7",
+        "--narrow-int8",
+    )["narrow_int8"]
+    for src in (("--profile", "channel4"), ("--cached", "private.safetensors")):
+        assert parse(monkeypatch, *src, "--rust-int8-mtp7", "--narrow-int8")[
+            "narrow_int8"
+        ]
+    for flags in (
+        base[:-1],
+        (*base, "--rust-dual-attn"),
+        (*base, "--batch-size", "2"),
+        ("--profile", "lossless-plus", "--rust-int8-mtp7"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--narrow-int8")

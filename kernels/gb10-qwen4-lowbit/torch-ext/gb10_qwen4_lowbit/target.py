@@ -7,7 +7,7 @@ prefix has a rollback graph that restores its exact live state.
 
 import torch
 
-from . import byteproj, dual, hyper, lexical, moe, pairs, signed, small
+from . import byteproj, dual, hyper, lexical, moe, narrow_int8, pairs, signed, small
 from .checks import _CAPTURING
 from .qkv import Projection, joint
 
@@ -68,6 +68,8 @@ def _linear(op, x, binding=None):
 
 
 def _attention(runner, op, x):
+    if getattr(runner, "narrow_int8", False) and narrow_int8.supports(x):
+        return narrow_int8.project(runner.front, x, runner.signed[op.packed])
     if getattr(runner, "rust_dual_attn", False) and dual.supports(x):
         return dual.project(runner.front, x, runner.signed.pair(op.packed))
     if runner.rust_byte_attn and byteproj.supports(x):
@@ -84,6 +86,10 @@ def _indexed(
     angles, offsets, groups = positions
     if projected is not None:
         query = projected[0]
+    elif getattr(runner, "narrow_int8", False) and narrow_int8.supports(y):
+        query = narrow_int8.project(
+            runner.front, y, runner.signed.query(op.q_proj.packed)
+        )
     elif getattr(runner, "rust_dual_attn", False) and dual.supports(y):
         query = dual.project(runner.front, y, runner.signed.pair(op.q_proj.packed))
     else:
@@ -130,6 +136,13 @@ def _recurrent(
         initial = cache.get_recurrent_state(i)
     if projected is not None:
         qkv, z = projected
+    elif getattr(runner, "narrow_int8", False) and narrow_int8.supports(y):
+        qkv, z = narrow_int8.project(
+            runner.front,
+            y,
+            runner.signed[op.in_proj_qkv.packed],
+            runner.signed[op.in_proj_z.packed],
+        )
     elif getattr(runner, "rust_dual_attn", False) and dual.supports(y):
         qkv, z = dual.project(
             runner.front,
