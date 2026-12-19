@@ -34,7 +34,11 @@ def test_fields():
 def test_replay(kernel, gb10, n, monkeypatch):
     task = workload()()
     task.kernel = kernel
-    task.device = torch.device("cuda", torch.cuda.current_device())
+    task.device = (
+        torch.device("cuda")
+        if n != 8241
+        else torch.device("cuda", torch.cuda.current_device())
+    )
     stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
     with torch.cuda.stream(stream):
