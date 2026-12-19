@@ -24,6 +24,25 @@ def package(name):
     return kernels.get_local_kernel(HERE.parent / name / "build")
 
 
+def parse_prompt_ids(text, capacity):
+    """Read a comma-separated sequence already formatted for this checkpoint."""
+    fields = text.split(",")
+    if len(fields) > capacity:
+        raise ValueError(f"More than {capacity} prompt IDs")
+    result = []
+    for token in fields:
+        word = token.strip()
+        if (
+            not 1 <= len(word) <= 6
+            or not word.isascii()
+            or not word.isdecimal()
+            or int(word) >= 248320
+        ):
+            raise ValueError("Use comma-separated token IDs in 0..248319")
+        result.append(int(word))
+    return result
+
+
 def encode(tok, text, thinking=False):
     ids = tok.apply_chat_template(
         [{"role": "user", "content": text}],
@@ -1232,6 +1251,8 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["expert_tile"] = 32 if row["batch_size"] > 16 else 8
                 if getattr(args, "compact_jobs", False):
                     row["compact_jobs"] = row["batch_size"] > 32
+            if getattr(args, "prompt_ids", False):
+                row["prompt_ids"] = True
             if getattr(args, "attn_tile", 16) == 32:
                 row["attn_tile"] = 32 if row["batch_size"] > 16 else 16
             if getattr(args, "rust_mixer", False):
@@ -1397,6 +1418,11 @@ def main():
     parser.add_argument("--records", type=Path, default=DEFAULT_RECORDS)
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--jsonl", action="store_true")
+    parser.add_argument(
+        "--prompt-ids",
+        action="store_true",
+        help="Use comma-separated Qwen4 IDs for each prompt (or stdin). Skips the entire chat template.",
+    )
     parser.add_argument(
         "--prefill-group",
         type=int,
@@ -2033,6 +2059,8 @@ def main():
         help="Group all 128 causal positions for attention projections. Uses mixed 32-row panels for smaller widths.",
     )
     args = parser.parse_intermixed_args()
+    if args.prompt_ids and args.thinking:
+        parser.error("--prompt-ids skips templating and cannot use --thinking")
     if args.inline_decay:
         args.fused_delta_prepare = True
     if args.prompt_mixer and (
@@ -2445,7 +2473,14 @@ def main():
     tok = AutoTokenizer.from_pretrained(
         args.root / "tokenizer-compat", local_files_only=True
     )
-    inputs = [encode(tok, prompt, args.thinking) for prompt in prompts]
+    if args.prompt_ids:
+        try:
+            rows = [parse_prompt_ids(text, args.capacity) for text in prompts]
+        except ValueError as exc:
+            parser.error(str(exc))
+        inputs = [torch.tensor([t], dtype=torch.long, device="cuda") for t in rows]
+    else:
+        inputs = [encode(tok, prompt, args.thinking) for prompt in prompts]
     for ids in inputs:
         if ids.size(1) + args.max_new_tokens - 1 > args.capacity:
             parser.error(
@@ -2611,6 +2646,8 @@ def main():
                     row["prefix_reuse"] = prefix_report()
                 if budget is not None:
                     row["cuda_budget"] = gb10_memory.report(torch.cuda, budget)
+                if args.prompt_ids:
+                    row["prompt_ids"] = True
                 if args.rust_pack:
                     row["rust_pack"] = True
                 if args.direct_read is not None:

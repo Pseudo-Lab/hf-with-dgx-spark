@@ -534,3 +534,29 @@ def test_single_grid_head(monkeypatch):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *opts, "--linked-vocab128")
+
+
+def test_untemplated_ids(monkeypatch):
+    assert not parse(monkeypatch, "--profile", "lossless-plus")["prompt_ids"]
+    assert parse(monkeypatch, "--profile", "lossless-plus", "--prompt-ids")[
+        "prompt_ids"
+    ]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--profile", "lossless-plus", "--prompt-ids", "--thinking")
+    assert generate.parse_prompt_ids("0, 248319,248046\n", 3) == [0, 248319, 248046]
+    for text in (
+        "",
+        "1,",
+        "-1",
+        "2.0",
+        "1e3",
+        "1,,2",
+        "0x7",
+        "3,4,5,6",
+        "248320",
+        " ２ ",
+        "1\n2",
+        "999999999999",
+    ):
+        with pytest.raises(ValueError):
+            generate.parse_prompt_ids(text, 3)
