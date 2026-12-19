@@ -25,6 +25,10 @@ def main():
     p.add_argument("mode", choices=check.PINNED)
     p.add_argument("--cached", type=Path)
     a = p.parse_args()
+    run(a)
+
+
+def run(a, *, round_id=None, extra=(), trace=None, sources=check.SOURCES):
     r.setup()
     ref = check.gold(a.inputs, a.mode)
     content = (a.fixtures / "struct.ids").read_text()
@@ -38,11 +42,12 @@ def main():
     ev.check(
         cache == ref.get("source"), "Use the original checkpoint or the stated W3 cache"
     )
-    dst = a.folder / (a.mode + ".json")
+    suffix = "" if round_id is None else f"-{round_id}"
+    dst = a.folder / (a.mode + suffix + ".json")
     pending = dst.with_suffix(".pending")
     a.folder.mkdir(parents=True, exist_ok=True)
     ev.check(not dst.exists() and not pending.exists(), "Pick a fresh output")
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment([retrieval_check.source(n) for n in sorted(sources)])
     d.update(
         mode=a.mode,
         reference=ref["verified"],
@@ -56,6 +61,7 @@ def main():
         "--spark",
         a.mode,
         *(["--cached", str(a.cached)] if a.cached else []),
+        *extra,
         "--prompt-ids",
         "--jsonl",
         "--max-new-tokens",
@@ -63,7 +69,10 @@ def main():
         content,
     ]
     with contextlib.redirect_stdout(output):
-        generate.main()
+        if trace is None:
+            generate.main()
+        else:
+            d.update(trace(generate, round_id))
     (row,) = [
         json.loads(x) for x in output.getvalue().splitlines() if x.startswith("{")
     ]
@@ -73,9 +82,13 @@ def main():
         output=accuracy.digest(row["generated_ids"]),
     )
     d.update({k: row[k] for k in ("total_seconds", "ttft_seconds", "decode_tok_s")})
+    if round_id is not None:
+        ev.check(
+            row.get("reuse_preflight", False) is bool(extra), "Wrong preflight option"
+        )
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    check.audit(ev.read(pending), a.inputs, a.mode, True)
+    check.audit(ev.read(pending), a.inputs, a.mode, True, sources=sources)
     pending.rename(dst)
 
 

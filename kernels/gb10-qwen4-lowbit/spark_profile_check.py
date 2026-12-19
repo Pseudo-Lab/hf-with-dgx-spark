@@ -88,9 +88,9 @@ def expected(ref, mode):
     )
 
 
-def audit(d, inputs, mode, git):
+def audit(d, inputs, mode, git, *, sources=SOURCES):
     ref = gold(inputs, mode)
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(d, ref, sources, git, builds=search_check.BUILDS)
     pred = ref["proof"]["struct"]
     ev.check(
         d["mode"] == mode

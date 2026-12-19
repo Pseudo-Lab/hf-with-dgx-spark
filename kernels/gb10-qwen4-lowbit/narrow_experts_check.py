@@ -19,27 +19,50 @@ MODES = ("original", "vectors", "narrow")
 ORDER = (0, 1, 2, 2, 1, 0, 1, 0, 2, 2, 0, 1)
 
 
-def schedule():
+FACTORIAL = ("original", "narrow", "int8", "joint")
+# Williams design: every arm at each rank and each distinct ordered
+# predecessor/successor pair once inside the four rows.
+BALANCED = (0, 1, 3, 2, 1, 2, 0, 3, 2, 3, 1, 0, 3, 0, 2, 1)
+Q_BYTES = 10 * 8192 * (2048 + 2 * 16)
+
+
+def arms(attention):
+    return FACTORIAL if attention else MODES
+
+
+def schedule(attention=False):
+    order = BALANCED if attention else ORDER
     return [
-        (MODES[m], k)
-        for i, m in enumerate(ORDER)
+        (arms(attention)[m], k)
+        for i, m in enumerate(order)
         for k in CASES[:: 1 if i % 2 == 0 else -1]
     ]
 
 
-def policy():
-    return {
+def policy(attention=False):
+    return ({"query_bytes": Q_BYTES} if attention else {}) | {
         "replay": REPLAY,
         "target": base.policy(),
-        "schedule": [list(r) for r in schedule()],
+        "schedule": [list(r) for r in schedule(attention)],
         "widths": list(WIDTHS),
     }
 
 
-def capture(mode, width):
+def capture(mode, width, attention=False):
     ev.check(
-        mode in MODES and type(width) is int and width in WIDTHS, "Invalid capture"
+        mode in arms(attention) and type(width) is int and width in WIDTHS,
+        "Invalid capture",
     )
+    if attention:
+        other = capture("narrow" if mode in ("narrow", "joint") else "original", width)
+        if mode in ("int8", "joint"):
+            return other | {
+                f"z_nq_2048_{width}": 30,
+                f"nq_2048_{width}": 10,
+                f"nq_4096_{width}": 40,
+            }
+        pad = width + width % 2
+        return other | {f"z_sq_2048_{pad}": 30, f"sq_4096_{pad}": 40}
     if mode == "original":
         return {"w3_up": 40, "w3_down": 40}
     if mode == "vectors":
@@ -60,9 +83,10 @@ def equal(row, key, gold, event):
     return base.rates(row, gold["tokens"], key)
 
 
-def aggregate(rows, results, events):
-    groups = {m: {k: [] for k in CASES} for m in MODES}
-    for row, (mode, k) in zip(rows, schedule(), strict=True):
+def aggregate(rows, results, events, attention=False):
+    modes = arms(attention)
+    groups = {m: {k: [] for k in CASES} for m in modes}
+    for row, (mode, k) in zip(rows, schedule(attention), strict=True):
         ev.check((row["mode"], row["case"]) == (mode, k), "Changed trial order")
         item = equal(row, k, results[k], events[k])
         groups[mode][k].append(item)
@@ -92,10 +116,10 @@ def aggregate(rows, results, events):
                 / (total - sum(wait)),
             }
     contrasts = {}
-    for m in MODES[:-1]:
+    for m in modes[:-1]:
         gains = {}
         for key, x in timed[m].items():
-            y = timed[MODES[-1]][key]
+            y = timed[modes[-1]][key]
             gains[key] = {
                 "wall": y["wall_tps"] / x["wall_tps"],
                 "decode": y["decode_tps"] / x["decode_tps"],
@@ -112,7 +136,8 @@ def controls(mtp):
     )
 
 
-def report(data, inputs, git):
+def report(data, inputs, git, *, attention=False):
+    modes = arms(attention)
     _, mtp = prior.control(inputs, git)
     reference, source, _ = base.quality.target(inputs, base.PROFILE, git)
     retrieval_check.provenance(
@@ -122,18 +147,18 @@ def report(data, inputs, git):
     ev.check(
         data["source"] == source
         and data["anchor"] == mtp["verified"]
-        and data["config"] == policy()
+        and data["config"] == policy(attention)
         and data["fixtures"] == mtp["fixtures"]
         and type(data["peak"]) is int
         and 0 < data["peak"] < 100 * 2**30
         and len({v["kernel"]["commit"] for v in data["build"].values()}) == 1,
         "Different target or unverified build",
     )
-    ev.check(set(data["checks"]) == set(MODES), "Missing verifier")
-    for mode in MODES:
+    ev.check(set(data["checks"]) == set(modes), "Missing verifier")
+    for mode in modes:
         check = data["checks"][mode]
         expected = {
-            "capture": {str(n): capture(mode, n) for n in WIDTHS},
+            "capture": {str(n): capture(mode, n, attention) for n in WIDTHS},
             "proof": proof,
             "events": events,
         }
@@ -160,7 +185,7 @@ def report(data, inputs, git):
             entry[1] += generated
             counts["blocks"] += blocks
     counts["logits"] = counts["tokens"] * ev.V
-    return {"counts": counts} | aggregate(data["runs"], proof, events)
+    return {"counts": counts} | aggregate(data["runs"], proof, events, attention)
 
 
 if __name__ == "__main__":
@@ -169,13 +194,20 @@ if __name__ == "__main__":
     p.add_argument("--inputs", type=Path, default=OUT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
+    p.add_argument(
+        "--attention",
+        action="store_true",
+        help="Audit the four-arm W3/INT8 study in the given folder.",
+    )
     a = p.parse_args()
-    result = report(ev.read(a.folder / "measure.json"), a.inputs, a.git)
+    result = report(
+        ev.read(a.folder / "measure.json"), a.inputs, a.git, attention=a.attention
+    )
     target = a.folder / "summary.json"
     if a.write:
         with target.open("x") as f:
             json.dump(result, f, indent=2, allow_nan=False)
     ev.check(ev.read(target) == result, "Different timing summary")
     print(result["counts"])
-    for tag in MODES:
+    for tag in arms(a.attention):
         print(tag, result["timing"][tag]["pooled"])

@@ -62,6 +62,20 @@ def linked_bf16(enabled=True):
         _LINKED_BF16.reset(saved)
 
 
+_REUSE_PREFLIGHT = ContextVar("gb10_reuse_preflight", default=None)
+
+
+@contextmanager
+def reuse_preflight():
+    """Check every synthetic rollback from a common wide forward pass."""
+    trace = []
+    saved = _REUSE_PREFLIGHT.set(trace)
+    try:
+        yield trace
+    finally:
+        _REUSE_PREFLIGHT.reset(saved)
+
+
 @contextmanager
 def linked_qsa(enabled=True):
     """Capture paired queries as well as the long-context graph."""

@@ -88,6 +88,7 @@ def expand(parser, args):
         "jsonl",
         "max_new_tokens",
         "prompt_ids",
+        "reuse_preflight",
         "thinking",
         "cached",
         "save_cache",
