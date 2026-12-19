@@ -34,7 +34,7 @@ def sample(i, root, index, sf, moments):
     start = f"model.language_model.layers.{i}."
     gain = read(root, index, start + "mlp_hyper_connection.hc_norm.weight")
     weights = moments.incoming(gain)[e]
-    raw, decoded = [], []
+    raw, decoded, buffers = [], [], []
     fixed = hashlib.sha256()
     for name, part in (("gate_up", "up"), ("down", "down")):
         raw.append(read(root, index, start + "mlp.experts." + name + "_proj", e)[0])
@@ -45,6 +45,7 @@ def sample(i, root, index, sf, moments):
             ).clone()
             for k in ("low", "high", "scale", "column", "bias")
         }
+        buffers.append({k: digest(v) for k, v in data.items()})
         for k, v in data.items():
             if part == "up" or k not in ("scale", "column"):
                 fixed.update(v.contiguous().view(torch.uint8).numpy())
@@ -63,6 +64,7 @@ def sample(i, root, index, sf, moments):
         "input": list(map(digest, raw)),
         "up": digest(decoded[0]),
         "fixed": fixed.hexdigest(),
+        "buffers": buffers,
         "cases": cases,
     }
 
@@ -74,7 +76,12 @@ def run(a):
     )
     moments = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(moments)
-    parent = check.anchor.control()
+    parent, source = check.control()
+    with a.cache.open("rb") as f:
+        ev.check(
+            hashlib.file_digest(f, "sha256").hexdigest() == source,
+            "Wrong ring-mid file",
+        )
     index = json.loads((a.root / "model.safetensors.index.json").read_text())[
         "weight_map"
     ]
@@ -83,6 +90,7 @@ def run(a):
             ["git", "rev-parse", "HEAD"], text=True, cwd=ev.HERE
         ).strip(),
         "revision": ev.REVISION,
+        "cache": source,
         "control": parent["verified"],
         "source": {
             k: hashlib.sha256((ev.HERE / k).read_bytes()).hexdigest()

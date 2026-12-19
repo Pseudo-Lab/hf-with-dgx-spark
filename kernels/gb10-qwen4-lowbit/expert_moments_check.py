@@ -22,15 +22,62 @@ MODES = ("base", "row", "power", "blocks", "column", "joint", "joint_power")
 SIZE = 2048 * 4 + 512
 
 
+def control():
+    # Use the base of the full conversion, not a fit on a single expert.
+    # The frozen H16 shard audit saved all five buffers of that W3 base.
+    path = ev.OUT.parent
+    d = ev.read(path / "h16-shards" / "shards.json")
+    run = ev.read(path / "basalt-speed" / "mtp.json")
+    for data in (d, run):
+        ev.check(
+            data["verified"]
+            == ev.fingerprint({k: v for k, v in data.items() if k != "verified"}),
+            "Prior payload changed",
+        )
+    ev.check(
+        d["verified"]
+        == "a7d145e6951601dfa3c6fed4d150d0e6fe951fb0237668e730e4f241868e0a40"
+        and run["verified"]
+        == "2b7442297918b5ac7df27943d234339dc1194cb8fc778921ce0b5c37dbb176ae",
+        "Changed cache control",
+    )
+    rows = d["rows"]
+    isolated = anchor.control()["rows"][1::2]
+    changes = []
+    for z, r in zip(rows, isolated, strict=True):
+        ev.check(z["input_sha256"] == r["input_sha256"], "Different BF16 weights")
+        if z["old_vs_cache"]["base"][1] != r["decoded_sha256"][-1]:
+            changes.append((z["layer"], z["expert"], z["part"]))
+    ev.check(
+        changes == [(4, 55, "down"), (26, 125, "gate_up"), (31, 234, "gate_up")],
+        "Changed single-expert comparison",
+    )
+    return d, run["source"]
+
+
 def audit_row(row, i, old):
     ev.check(
         row["layer"] == i and row["expert"] == anchor.cyclic.index(i), "Changed expert"
     )
-    up, down = old[4 * i + 1], old[4 * i + 3]
+    up, down = old[2 * i : 2 * i + 2]
+    for digests, ref in zip(row["buffers"], (up, down), strict=True):
+        ev.check(
+            digests
+            == {
+                n: ref["shard"]["base." + n]
+                for n in ("low", "high", "bias", "scale", "column")
+            },
+            "Different W3 buffers",
+        )
+    for key in ("scale", "column"):
+        ev.check(
+            row["buffers"][1][key] == row["cases"]["base"][key],
+            "Changed baseline factors",
+        )
     ev.check(
         row["input"] == [r["input_sha256"] for r in (up, down)]
-        and row["up"] == up["decoded_sha256"][-1]
-        and row["cases"]["base"]["down"] == down["decoded_sha256"][-1],
+        and row["up"] == up["old_vs_cache"]["base"][1]
+        and row["cases"]["base"]["down"] == down["old_vs_cache"]["base"][1],
         "Wrong matrices or original decoding",
     )
     ev.sha(row["gain"])
@@ -71,7 +118,8 @@ def audit_row(row, i, old):
 
 
 def report(d, git):
-    parent = anchor.control()
+    parent, source = control()
+    ev.check(d["cache"] == source, "Different full conversion")
     ev.check(
         d["verified"] == ev.fingerprint({k: v for k, v in d.items() if k != "verified"})
         and re.fullmatch("[0-9a-f]{40}", d["commit"])
