@@ -601,6 +601,11 @@ CHECKS = (
     (LOWBIT, "test_long_first_check.py", None),
     (LOWBIT, "lane_model_check.py", "--git"),
     (LOWBIT, "test_lane_model_check.py", None),
+    (LOWBIT, "raw_http_check.py", "--git"),
+    (LOWBIT, "test_localai_loopback.py", None),
+    (LOWBIT, "test_raw_http_check.py", None),
+    (LOWBIT, "raw_http_view.py", "--git"),
+    (LOWBIT, "adaptive_sizes.py", None),
 )
 
 
@@ -752,6 +757,9 @@ FOCUS = {
         "prefill_join_check.py",
         "wave128_check.py",
         "localai_check.py",
+        "raw_http_check.py",
+        "raw_http_view.py",
+        "adaptive_sizes.py",
         "grouped128_check.py",
         "prefill_chunk_check.py",
         "adaptive_check.py",
