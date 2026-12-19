@@ -27,10 +27,12 @@ ORDER = MODES + MODES[::-1]
 
 
 def policy(band):
+    settings = ctx.common.settings(ctx.DENSE, "rust") | {"screen_head": False}
+    settings.pop("screen_bits", None)
     return {
         "capacity": ctx.capacity(band),
         "target": ctx.storage(ctx.DENSE),
-        "settings": ctx.common.settings(ctx.DENSE, "rust") | {"screen_head": False},
+        "settings": settings,
         "draft": ctx.policy(ctx.DENSE),
         "depth": 7,
         "bits": [8, 4],

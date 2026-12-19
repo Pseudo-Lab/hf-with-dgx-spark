@@ -7,6 +7,12 @@ import dense_context_check as c
 
 
 class DenseContext(unittest.TestCase):
+    def test_unscreened(self):
+        cfg = c.policy("long")["settings"]
+        self.assertIs(cfg["screen_head"], False)
+        self.assertNotIn("screen_bits", cfg)
+        self.assertFalse(cfg.get("native_head"))
+
     def setUp(self):
         self.keys = (0, 11)
         self.ref = {
