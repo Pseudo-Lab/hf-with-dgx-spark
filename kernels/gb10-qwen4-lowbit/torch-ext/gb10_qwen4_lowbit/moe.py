@@ -359,6 +359,8 @@ def _finish(
 
             return w3.project(value, w, labels, mapped, vectors=True)
         if proposal:
+            if n > 1:
+                return w.project_routes(value, labels)
             return w(value, labels)
         if w.bits == 11 or type(w) is kernels.mixed.Expert:
             return w.project(value, labels, mapped=mapped)
