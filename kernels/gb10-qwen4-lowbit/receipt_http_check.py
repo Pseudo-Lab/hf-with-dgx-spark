@@ -28,6 +28,7 @@ def config(profile):
     if profile != http.NATIVE:
         cfg["capacity"] = 2048
         cfg["settings"]["screen_head"] = False
+        cfg["settings"].pop("screen_bits", None)
     return cfg
 
 

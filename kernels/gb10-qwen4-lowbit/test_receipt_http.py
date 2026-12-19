@@ -26,6 +26,7 @@ class Clock(unittest.TestCase):
         for profile in (m.http.DENSE, m.http.W3):
             d = m.config(profile)
             self.assertFalse(d["settings"]["screen_head"])
+            self.assertNotIn("screen_bits", d["settings"])
             self.assertEqual(d["capacity"], 2048)
             self.assertEqual(d["depth"], 7)
             self.assertEqual(d["bits"], [8, 4])
