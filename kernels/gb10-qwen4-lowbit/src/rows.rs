@@ -309,7 +309,14 @@ unsafe fn weight2(q0: f32, q1: f32, scale: f32, bias: f32, m0: f32, m1: f32) -> 
 }
 
 #[inline(always)]
-unsafe fn span4<const D: usize, const K: u32, const R: usize, const VM: bool, const FM: bool>(
+unsafe fn span4<
+    const D: usize,
+    const K: u32,
+    const R: usize,
+    const VM: bool,
+    const FM: bool,
+    const LINKED: bool,
+>(
     x: *const u32,
     low: *const u32,
     scales: *const u16,
@@ -317,13 +324,30 @@ unsafe fn span4<const D: usize, const K: u32, const R: usize, const VM: bool, co
     col: *const u16,
     dst: *mut u16,
 ) {
-    let rows = _grid_dim_x() * _block_dim_x() / 16 * R as u32;
+    let rows = if LINKED {
+        2560
+    } else {
+        _grid_dim_x() * _block_dim_x() / 16 * R as u32
+    };
     let tile = _block_idx_y();
     // The two half-warps own the even and odd channels in a 2R span.
     // R divides eight, so no span crosses a 16-channel weight group.
     let u = (_block_idx_x() * _block_dim_x() + _thread_idx_x()) / 16;
-    let r = tile * rows + (u & !1) * R as u32 + u % 2;
     let stride = rows * _grid_dim_y();
+    // Each group of 64 warps covers 512 channels. Interleave four
+    // 32-row input panels before advancing to the next channel group.
+    let (r, x, dst) = if LINKED {
+        let warp = u / 2;
+        let group = (warp & 63) | ((warp / 4) & !63);
+        let panel = (warp / 64) & 3;
+        (
+            tile * rows + group * 8 + u % 2,
+            x.add((panel * 16 * K) as usize),
+            dst.add((panel * 32 * stride) as usize),
+        )
+    } else {
+        (tile * rows + (u & !1) * R as u32 + u % 2, x, dst)
+    };
     let slot = r % 16;
     let lane = _thread_idx_x() % 16;
     let mut sum = [[0.0f32; D]; R];
@@ -368,8 +392,16 @@ unsafe fn span4<const D: usize, const K: u32, const R: usize, const VM: bool, co
                             let left = f32::from_bits(z[index] << 16);
                             let right = f32::from_bits(z[index] & 0xffff0000);
                             each4!(R, s, {
-                                (sum[s][b * 2], sum[s][b * 2 + 1]) =
-                                    mac2(left, right, w[s][t], sum[s][b * 2], sum[s][b * 2 + 1]);
+                                (sum[s][b * 2], sum[s][b * 2 + 1]) = if LINKED {
+                                    super::paired_panel::mixed2(
+                                        z[index],
+                                        (w[s][t].to_bits() >> 16) as u16,
+                                        sum[s][b * 2],
+                                        sum[s][b * 2 + 1],
+                                    )
+                                } else {
+                                    mac2(left, right, w[s][t], sum[s][b * 2], sum[s][b * 2 + 1])
+                                };
                             });
                         });
                     });
@@ -455,7 +487,7 @@ macro_rules! projection4 {
             col: *const u16,
             dst: *mut u16,
         ) {
-            span4::<$d, $k, $r, $vm, $fm>(x, low, scales, bias, col, dst);
+            span4::<$d, $k, $r, $vm, $fm, false>(x, low, scales, bias, col, dst);
         }
     };
 }
@@ -478,6 +510,21 @@ projection4!(project4_k2048_d16x4, 2048, 16, true, true, 4);
 // One warp per block. Only the qualified W4 vocabulary path uses the
 // [2,2048,16] BF16 layout aligned to 32 bytes and exactly 32 requests.
 projection4!(vocab4_d32, 2048, 32, true, true, 4);
+
+// SAFETY: K=2048, four adjacent 32-row panels, 2560 channels per
+// vocabulary tile and the same aligned, lane-packed W4g32 buffers as
+// vocab4_d32. The grid contains 4 * 2560 / 8 warps for each tile.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn vocab4_d128(
+    x: *const u32,
+    low: *const u32,
+    scales: *const u16,
+    bias: *const u16,
+    col: *const u16,
+    dst: *mut u16,
+) {
+    span4::<32, 2048, 4, true, true, true>(x, low, scales, bias, col, dst);
+}
 projection4!(project4_k4096_d8x2, 4096, 8, true, true, 2);
 
 // The private shortlist is not ordered. Each half warp reconstructs the

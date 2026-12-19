@@ -127,11 +127,13 @@ def _vocab32(binding, x, w):
     return _vocab4_groups(binding, x, w)
 
 
-def _vocab4_groups(binding, x, w):
+def _vocab4_groups(binding, x, w, *, interleaved=False):
     """Write 1..4 groups directly into disjoint slices of a private BF16 result."""
     from . import front
     from .packing import Packed
 
+    if type(interleaved) is not bool:
+        raise ValueError("Expected a boolean vocabulary grid option")
     if type(w) is not Packed or binding is None:
         raise ValueError("Expected a bound affine W4 projection")
     n, m, k = w.shape
@@ -145,6 +147,7 @@ def _vocab4_groups(binding, x, w):
         and getattr(w, "lane_words", False)
         and x.ndim in (2, 3)
         and x.size(0) in (32, 64, 96, 128)
+        and (not interleaved or (m == 2560 and x.size(0) == 128))
         and x.shape[1:] in ((2048,), (1, 2048))
         and x.dtype == torch.bfloat16
         and x.is_contiguous()
@@ -168,18 +171,20 @@ def _vocab4_groups(binding, x, w):
             and not buf.is_neg()
             and buf.data_ptr() % buf.element_size() == 0
         ):
-            raise ValueError("Invalid W4 storage for the 32-row head")
+            raise ValueError("Invalid W4 storage for the full head")
     _, functions, launch = binding
     scores = x.new_empty((*x.shape[:-1], n * m))
-    for source, block in zip(x.split(32), scores.split(32), strict=True):
-        packed = _pack_words(source, 32, k, 32, 16)
+    width, warps = (128, 2) if interleaved else (32, 1)
+    key = f"vocab4_d{width}"
+    for source, block in zip(x.split(width), scores.split(width), strict=True):
+        packed = _pack_words(source, width, k, width, 16)
         if packed.data_ptr() % 32:
             raise ValueError("Expected aligned 32-byte input vectors")
-        front._hit("vocab4_d32")
+        front._hit(key)
         launch(
-            functions["vocab4_d32"],
-            m // 8,
-            32,
+            functions[key],
+            (m // (8 * warps)) * (width // 32),
+            32 * warps,
             packed,
             w.low,
             w.scale,
@@ -280,8 +285,8 @@ def vocabulary(binding, op, parts, *, interleaved=False):
         and op.packed.shape == (97, 2560, 2048)
     ):
         raise ValueError("Expected the full Qwen4 output matrix")
-    if type(interleaved) is not bool or (interleaved and op.packed.bits != 12):
-        raise ValueError("Interleaved vocabulary needs a lossless head")
+    if type(interleaved) is not bool:
+        raise ValueError("Expected a boolean vocabulary grid option")
     if op.packed.bits == 12:
         rows = torch.cat(parts)
         if interleaved:
@@ -290,7 +295,7 @@ def vocabulary(binding, op, parts, *, interleaved=False):
             raise ValueError("Use groups of 32 independent lossless rows")
         results = [_vocab12(binding, block, op.packed) for block in rows.split(32)]
         return results[0] if len(results) == 1 else torch.cat(results)
-    return _vocab4_groups(binding, torch.cat(parts), op.packed)
+    return _vocab4_groups(binding, torch.cat(parts), op.packed, interleaved=interleaved)
 
 
 def forward(binding, op, parts):
