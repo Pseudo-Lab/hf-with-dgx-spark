@@ -9,8 +9,10 @@
 //! E*M*K finite BF16 weights, 16*8 FP32 levels and E*M*K/8 writable words.
 //! Restore consumes the packed words plus 256 bytes of level data, with
 //! 128 threads, E*M/64 blocks by K/64, and E*M*K BF16 output elements.
-//! Projection uses a packed control word with 2*E+mapped as the control word,
-//! at most 1024 slots of eight routes per token and M/16 warps per slot.
+//! Direct projection uses control=2*E+mapped, at most 1024 slots and
+//! M/16 warps per slot. Grouped adaptive prompts use control=(slots<<9)|E,
+//! 8..16384 slots, one grid row per private lane_jobs row, M/16 warps
+//! per group and zero-initialized output for invalid labels.
 //! Python guards the Qwen4 shapes and alignments. All maps are private
 //! outputs from the validated router. Inputs and outputs are disjoint.
 
@@ -150,6 +152,7 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
     labels: *const i32,
     y: *mut u16,
     control: u64,
+    slots: u32,
 ) {
     let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let lane = t & 31;
@@ -183,7 +186,7 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
     } else {
         slot
     };
-    let index = if ix < _grid_dim_y() { ix } else { 0 };
+    let index = if ix < slots { ix } else { 0 };
     let input = if K == 2048 { index / 8 } else { index };
     let mut acc = [0f32; 4];
 
@@ -234,7 +237,7 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
     if mapped {
         for i in 0..2 {
             let z = ld(meta, 1 + l * 2 + i) as u32;
-            if z < _grid_dim_y() {
+            if z < slots {
                 let off = (z * M + row) as usize;
                 *y.add(off) = bf(acc[i as usize]);
                 *y.add(off + 8) = bf(acc[2 + i as usize]);
@@ -248,6 +251,9 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32>(
 }
 macro_rules! entry {
     ($name:ident,$k:literal,$m:literal,$bits:literal) => {
+        entry!($name, $k, $m, $bits, false);
+    };
+    ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -257,7 +263,12 @@ macro_rules! entry {
             y: *mut u16,
             control: u64,
         ) {
-            apply::<$k, $m, $bits>(x, low, book, labels, y, control)
+            let (route, slots) = if $batch {
+                ((control & 511) * 2 + 1, (control >> 9) as u32)
+            } else {
+                (control, _grid_dim_y())
+            };
+            apply::<$k, $m, $bits>(x, low, book, labels, y, route, slots)
         }
     };
 }
@@ -270,6 +281,16 @@ entry!(lane35_up, 2048, 1024, 35);
 entry!(lane35_down, 512, 2048, 35);
 entry!(lane40_up, 2048, 1024, 40);
 entry!(lane40_down, 512, 2048, 40);
+// BATCH takes the exclusive jobs produced by lane_jobs. The low nine
+// bits store E and the remaining bits store the original route count.
+// Each job can consume 1..8 positions of a single expert without moving
+// the actual activations or changing the MMA sequence for any route.
+entry!(lane25_batch_up, 2048, 1024, 25, true);
+entry!(lane25_batch_down, 512, 2048, 25, true);
+entry!(lane35_batch_up, 2048, 1024, 35, true);
+entry!(lane35_batch_down, 512, 2048, 35, true);
+entry!(lane40_batch_up, 2048, 1024, 40, true);
+entry!(lane40_batch_down, 512, 2048, 40, true);
 entry!(p4_up, 2048, 1024, 4);
 entry!(p4_down, 512, 2048, 4);
 entry!(prefix2_up, 2048, 1024, 2);
