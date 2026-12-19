@@ -1,0 +1,184 @@
+"""W3 shared activation tiles over private sorted prompt plans."""
+
+from copy import deepcopy
+from importlib import import_module
+
+import pytest
+import torch
+
+import check_ptx
+import packed_prefill_check as check
+
+
+def test_contract(kernel):
+    names = kernel.front._STAGED_WARPS
+    assert names.keys() == check.STAGED_OPS
+    assert all(n == 8 for n in names.values())
+    expected = check_ptx.EXPECTED["gb10-qwen4-lowbit"]
+    assert all(expected[name] == 9 for name in names)
+    with pytest.raises(ValueError), kernel.front._staged_prefill(True):
+        pass
+    assert kernel.front._STAGED.get() is None
+    for anchor in check.prior(check.OUT).values():
+        a = anchor["B"]
+        b = deepcopy(a)
+        b["ops"] = {
+            (name if name == "w3_one_up" else name.replace("w3_", "w3_staged_")): n
+            for name, n in a["ops"].items()
+        }
+        b["ops"].update(w3_staged_short_up=23, w3_staged_short_down=23)
+        check.staged_case(a, b, anchor)
+        for field in ("ids", "raw", "scores", "timed", "cache"):
+            bad = deepcopy(b)
+            bad["trace"][field] = "wrong"
+            with pytest.raises(ValueError):
+                check.staged_case(a, bad, anchor)
+        for name in b["ops"]:
+            bad = deepcopy(b)
+            bad["ops"][name] -= 1
+            with pytest.raises(ValueError):
+                check.staged_case(a, bad, anchor)
+
+
+SIDES = [(1024, 2048), (2048, 512)]
+
+
+def prepare(api, m, k):
+    dev = torch.device("cuda", torch.cuda.current_device())
+    w = api.trellis.Expert((256, m, k), 3, 128, dev, cyclic=True)
+    w.low.random_(-32768, 32768)
+    w.high.random_(-32768, 32768)
+    w.scale.uniform_(-0.125, 0.125)
+    w.column.uniform_(-1.75, 1.75)
+    for t in (w.scale, w.column):
+        t.view(torch.int16).reshape(256, -1)[:, :10] = torch.tensor(
+            [0, -32768, 1, -32767, 1023, -31745, 1024, -31744, 31743, -1025],
+            device=dev,
+            dtype=torch.int16,
+        )
+    w3 = import_module(api.__name__ + ".w3")
+    w = w3.transform(w)
+    cols = w3.ColumnPlan([w])
+    assert cols.nbytes == 2 * 256 * k
+    return dev, w, cols, api.front.qualify(dev)
+
+
+def activations(n, k, dev):
+    x = torch.randn((n, k), device=dev, dtype=torch.bfloat16)
+    x[0].zero_()
+    x[1].fill_(-0.0)
+    x[2].fill_(torch.finfo(torch.bfloat16).tiny)
+    x[-1] = -x[3]
+    return x
+
+
+@pytest.mark.parametrize("m,k", SIDES)
+def test_small_dispatch(gb10, same, m, k):
+    # One job of each kind and padding, for focused Compute Sanitizer runs.
+    dev, w, cols, binding = prepare(gb10, m, k)
+    ids = torch.tensor([0] * 15 + [127] * 27 + [255] * 49, device=dev)
+    _, (offsets, jobs, sizes, mid, long) = gb10.kernels.schedule(ids)
+    # For the up projection the last 49 rows would normally use two
+    # medium tiles. The seed here deliberately uses a pooled long item.
+    sizes = [0, 2, 2, 2, 2, 2, ids.numel(), 49]
+    for plane, e in enumerate((0, 0, 127, 127, 255, 255)):
+        jobs[plane][0] = e
+        jobs[plane][1] = -1
+    plan = (offsets, jobs, sizes, mid, long)
+    x = activations(ids.numel(), k, dev)
+    front = gb10.front
+    with front.active(binding, ids[None]):
+        gold = gb10.kernels.grouped(x, w, plan)
+        with front._staged_prefill(cols), front.observe() as calls:
+            y = gb10.kernels.grouped(x, w, plan)
+        suffix = "up" if k == 2048 else "down"
+        assert calls == [
+            f"w3_staged_{size}_{suffix}" for size in ("short", "mid", "long")
+        ]
+        same(y, gold)
+
+
+@pytest.mark.parametrize("m,k", SIDES)
+def test_boundaries_and_graph(gb10, same, m, k):
+    dev, w, cols, binding = prepare(gb10, m, k)
+    # Exercise every cut, partial, full and multi-tile runs. No singleton
+    # so every output element must have been written by staged_prefill.
+    counts = [2, 7, 8, 9, 16, 17, 31, 32, 33, 63, 64, 65, 79, 80, 81, 128, 129]
+    ids = torch.tensor([e for e, n in enumerate(counts) for _ in range(n)], device=dev)
+    _, plan = gb10.kernels.schedule(ids)
+    x = activations(len(ids), k, dev)
+    legacy = gb10.kernels.grouped(x, w, plan)
+    front = gb10.front
+    with front.active(binding, ids[None]):
+        same(gb10.kernels.grouped(x, w, plan), legacy)
+        with front._staged_prefill(cols):
+            same(gb10.kernels.grouped(x, w, plan), legacy)
+            tail = x.new_empty(x.numel() + 2)[2:].view_as(x).copy_(x)
+            with front.observe() as hits:
+                same(gb10.kernels.grouped(tail, w, plan), legacy)
+            assert hits and not set(hits).intersection(front._STAGED_WARPS)
+            stream = torch.cuda.Stream(device=dev)
+            stream.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(stream):
+                gb10.kernels.grouped(x, w, plan)
+            torch.cuda.current_stream().wait_stream(stream)
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, stream=stream):
+                y = gb10.kernels.grouped(x, w, plan)
+            for shift in (0, 239):
+                if shift:
+                    _, changed = gb10.kernels.schedule(ids + shift)
+                    assert changed[2:] == plan[2:]
+                    plan[0].copy_(changed[0])
+                    for i, n in enumerate(plan[2][:6]):
+                        plan[1][i][:n].copy_(changed[1][i][:n])
+                    x.neg_()
+                with front.packed_prefill(False):
+                    expected = gb10.kernels.grouped(x, w, plan)
+                graph.replay()
+                same(y, expected)
+        assert front._STAGED.get() is None
+    cols.columns[w].neg_()
+    with pytest.raises(ValueError), front._staged_prefill(cols):
+        pass
+
+
+@pytest.mark.parametrize("m,k", SIDES)
+def test_local_runs(gb10, same, m, k):
+    dev, w, cols, binding = prepare(gb10, m, k)
+    lengths = (13, 16, 17, 32, 33, 64, 81, 31) * 2
+    group = import_module(gb10.__name__ + ".prefill_group")
+    # Overlap orders and experts. Request 16 exercises bit 20.
+    ids = torch.cat(
+        [
+            (torch.arange(8, device=dev) + i % 2).expand(n, -1)
+            for i, n in enumerate(lengths)
+        ]
+    )
+    _, plan = group.schedule(ids, lengths)
+    x = activations(ids.numel(), k, dev)
+    with gb10.front.active(binding, ids.reshape(1, -1)):
+        gold = gb10.kernels.grouped(x, w, plan)
+        with gb10.front._staged_prefill(cols):
+            same(gb10.kernels.grouped(x, w, plan), gold)
+
+
+@pytest.mark.parametrize("m,k", SIDES)
+def test_final_tile(gb10, same, m, k):
+    dev, w, cols, binding = prepare(gb10, m, k)
+    n = 32768
+    offsets = torch.zeros(256, device=dev, dtype=torch.int32)
+    offsets[255] = n
+    job = torch.tensor(
+        [255 | (255 << 8) | (1 << 21), -1], dtype=torch.int32, device=dev
+    )
+    sizes = [0, 0, 0, 0, 2, 2, n, n]
+    plan = (offsets, (job,) * 6, sizes, 32, 64)
+    x = activations(n, k, dev)
+    ids = torch.arange(13, device=dev)[None]
+    with gb10.front.active(binding, ids):
+        gold = gb10.kernels.grouped(x, w, plan, clear=True)
+        assert gold[:-64].count_nonzero().item() == 0
+        assert gold[-64:].count_nonzero().item() > 0
+        with gb10.front._staged_prefill(cols):
+            same(gb10.kernels.grouped(x, w, plan, clear=True), gold)

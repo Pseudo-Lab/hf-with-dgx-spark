@@ -50,6 +50,42 @@ OPS = {
 }
 
 
+STAGED = ev.OUT.parent / "staged-prefill"
+ANCHOR = "4e796c1c0542db53c23c6c34e95a9d625738dd4cc0e1d89ff6f411b43e5a4950"
+STAGED_OPS = {
+    f"w3_staged_{size}_{side}"
+    for size in ("short", "mid", "long")
+    for side in ("up", "down")
+}
+COLUMN_BYTES = 40 * 256 * (2048 + 512) * 2
+
+
+def prior(folder):
+    data = ev.read(folder / "ring-mid.json")
+    ev.check(
+        data.pop("verified") == ev.fingerprint(data) == ANCHOR,
+        "Missing original packed W3 crossover",
+    )
+    return data["cases"]
+
+
+def staged_case(a, b, anchor):
+    # Original short groups used the slot GEMM. They were not recorded
+    # separately. Check both projections against the same sorted list.
+    before = anchor["B"]
+    expected = {
+        (k if k == "w3_one_up" else k.replace("w3_", "w3_staged_")): count
+        for k, count in before["ops"].items()
+    }
+    short = b["ops"].get("w3_staged_short_up")
+    ev.check(type(short) is int and 1 <= short <= 40, "Missing short projections")
+    expected.update(w3_staged_short_up=short, w3_staged_short_down=short)
+    ev.check(
+        a == before and a["trace"] == b["trace"] and b["ops"] == expected,
+        "Different from original packed projections",
+    )
+
+
 def target(trace):
     return {
         "ids": ev.fingerprint(trace["output"]),
@@ -60,7 +96,7 @@ def target(trace):
     }
 
 
-def paired(runs, expected):
+def paired(runs, expected, count=COUNT):
     ev.check(
         "".join(row["mode"] for row in runs) == ORDER, "Not an order-balanced timing"
     )
@@ -72,7 +108,7 @@ def paired(runs, expected):
                 for k in ("ttft_ms", "total_ms", "decode_tok_s")
             )
             and row["total_ms"]
-            >= row["ttft_ms"] + (COUNT - 1) * 1000 / row["decode_tok_s"] - 1e-6,
+            >= row["ttft_ms"] + (count - 1) * 1000 / row["decode_tok_s"] - 1e-6,
             "Bad clock or ID mismatch",
         )
     result = {}
@@ -96,7 +132,19 @@ def paired(runs, expected):
     return result
 
 
-def audit(data, refs, profile, git):
+def audit(data, refs, profile, git, anchor=None):
+    count = PROOF if anchor is not None else COUNT
+    paths = OPS[profile]
+    if anchor is not None:
+        paths = STAGED_OPS | {"w3_one_up"}
+        ev.check(
+            profile == queue.micro.PEER
+            and data["prior"] == ANCHOR
+            and data["column_bytes"] == COLUMN_BYTES
+            and ev.finite(data["prepare_ms"])
+            and data["prepare_ms"] > 0,
+            "Use the original W3 model with one column plan",
+        )
     ref, ctrl, _, sha = refs
     retrieval_check.provenance(data, ref, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
@@ -112,7 +160,7 @@ def audit(data, refs, profile, git):
         and data["gate_kv_bytes"] >= 0
         and (data["gate_kv_bytes"] > 0) == (profile == queue.micro.PEER)
         and data["proof"] == PROOF
-        and data["count"] == COUNT
+        and data["count"] == count
         and data["cases"].keys() == INPUTS.keys(),
         "Different payload or runner",
     )
@@ -124,12 +172,14 @@ def audit(data, refs, profile, git):
         trace = a["trace"]
         ops = b["ops"]
         seen.update(ops)
+        if anchor is not None:
+            staged_case(a, b, anchor[name])
         ev.check(
             case["length"] == n
             and case["input"] == sha
             and trace == b["trace"]
-            and a["ops"] == {}
-            and set(ops) <= OPS[profile]
+            and (anchor is not None or a["ops"] == {})
+            and set(ops) <= paths
             and all(type(v) is int and 0 < v <= 40 for v in ops.values())
             and case["positions"] == PROOF
             and case["vocabulary"] == ev.V
@@ -148,22 +198,31 @@ def audit(data, refs, profile, git):
             "logits": PROOF * ev.V,
             "cache_elements": ev.cache_size(trace["cache"], n + PROOF - 1),
             "calls": sum(ops.values()),
-            **paired(case["runs"], trace["timed"]),
+            **paired(
+                case["runs"], trace["ids" if anchor is not None else "timed"], count
+            ),
         }
-    ev.check(seen == OPS[profile], "Missing prefill path")
+    ev.check(seen == paths, "Missing prefill path")
     return table
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     queue.args(p)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
+    p.add_argument("folder", type=Path, nargs="?")
+    p.add_argument("--staged", action="store_true")
+    p.add_argument("--prior", type=Path, default=OUT)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = STAGED if a.staged else OUT
+    anchor = prior(a.prior) if a.staged else None
     report = {
-        k: audit(ev.read(a.folder / (k + ".json")), queue.references(a, k), k, a.git)
-        for k in queue.PROFILES
+        k: audit(
+            ev.read(a.folder / (k + ".json")), queue.references(a, k), k, a.git, anchor
+        )
+        for k in ((queue.micro.PEER,) if a.staged else queue.PROFILES)
     }
     dst = a.folder / "summary.json"
     raw = (

@@ -2,7 +2,9 @@
 
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
+from time import perf_counter_ns
 
 import torch
 from transformers import AutoTokenizer, BatchEncoding
@@ -40,7 +42,18 @@ def inputs(root):
     return work
 
 
-def trial(api, runner, source, name, profile, ctrl):
+@contextmanager
+def settings(front, mode, plan):
+    with (
+        front.packed_prefill(plan is not None or mode == "B"),
+        front._staged_prefill(plan if mode == "B" else None),
+    ):
+        yield
+
+
+def trial(api, runner, source, name, profile, ctrl, plan):
+    count = check.PROOF if plan is not None else check.COUNT
+    paths = set(api.front._GROUP_WARPS) | api.front._STAGED_WARPS.keys()
     x = source.input_ids
     result = {
         "length": x.size(1),
@@ -50,9 +63,9 @@ def trial(api, runner, source, name, profile, ctrl):
         "runs": [],
     }
     for mode in "AB":
-        with api.front.packed_prefill(mode == "B"), api.front.observe() as hits:
+        with settings(api.front, mode, plan), api.front.observe() as hits:
             trace = r.trace_runner(runner, source)
-        ops = Counter(k for k in hits if k in api.front._GROUP_WARPS)
+        ops = Counter(k for k in hits if k in paths)
         if name in ev.CASES:
             study.equal(trace, ctrl["traces"][name], "Classic " + profile)
         if mode == "A":
@@ -66,14 +79,17 @@ def trial(api, runner, source, name, profile, ctrl):
         }
         print("proof", name, mode, dict(ops), hits.count("routed"), flush=True)
     for mode in "AB" + check.ORDER:
-        with api.front.packed_prefill(mode == "B"):
-            values, clocks = r.stream_runner(runner, source, check.COUNT)
-        study.equal(values, baseline["output"][: check.COUNT], "Changed timed IDs")
+        with settings(api.front, mode, plan):
+            values, clocks = r.stream_runner(runner, source, count)
+        study.equal(values, baseline["output"][:count], "Changed timed IDs")
         result["runs"].append(
             {"mode": mode, "digest": ev.fingerprint(values), **clocks}
         )
     del result["runs"][:2]
-    print(name, check.paired(result["runs"], result["A"]["trace"]["timed"]), flush=True)
+    key = "ids" if plan is not None else "timed"
+    print(
+        name, check.paired(result["runs"], result["A"]["trace"][key], count), flush=True
+    )
     return result
 
 
@@ -101,6 +117,8 @@ def run(a):
     )
     api, _, att, rms = dash.modules()
     w3 = a.profile == check.queue.micro.PEER
+    ev.check(not a.staged or w3, "Staging is only supported on W3")
+    anchor = check.prior(a.prior) if a.staged else None
     model = api.load_cache(a.root, path)
     api.prepare_(model, rust_w3=w3)
     with api.decoder(
@@ -124,11 +142,25 @@ def run(a):
             delta_bytes=runner.delta_bytes,
             int8_copy_bytes=runner.signed_bytes,
         )
+        plan = None
+        if a.staged:
+            torch.cuda.synchronize()
+            begin = perf_counter_ns()
+            plan = runner.w3_prefill_plan()
+            torch.cuda.synchronize()
+            data.update(
+                prepare_ms=(perf_counter_ns() - begin) / 1e6,
+                column_bytes=plan.nbytes,
+                prior=check.ANCHOR,
+                count=check.PROOF,
+            )
         for name in check.INPUTS:
-            data["cases"][name] = trial(api, runner, work[name], name, a.profile, ctrl)
+            data["cases"][name] = trial(
+                api, runner, work[name], name, a.profile, ctrl, plan
+            )
     data["verified"] = ev.fingerprint(data)
     r.save(dest.with_suffix(".partial"), data)
-    check.audit(data, refs, a.profile, True)
+    check.audit(data, refs, a.profile, True, anchor)
     dest.with_suffix(".partial").rename(dest)
     print("verified", a.profile, data["verified"], flush=True)
 
@@ -139,5 +171,7 @@ if __name__ == "__main__":
     for name in ("root", "private", "folder"):
         p.add_argument(name, type=Path)
     p.add_argument("profile", choices=check.queue.PROFILES)
+    p.add_argument("--staged", action="store_true")
+    p.add_argument("--prior", type=Path, default=check.OUT)
     p.set_defaults(git=True)
     run(p.parse_args())

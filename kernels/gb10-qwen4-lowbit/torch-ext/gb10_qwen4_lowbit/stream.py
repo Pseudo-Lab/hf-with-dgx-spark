@@ -816,6 +816,22 @@ class Stream(Decoder):
             streamer.end()
         return outputs, saved
 
+    def w3_prefill_plan(self):
+        """Once per immutable W3 model, before timing or graph capture."""
+        from .w3 import ColumnPlan
+
+        if len(self.text.layers) != 40 or self.front is None:
+            raise ValueError("Use an accelerated full W3 decoder")
+        return ColumnPlan(
+            w
+            for layer in self.text.layers
+            for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+        )
+
+    def staged_prefill(self):
+        """Scope W3 prompt acceleration around the lifetime of a worker."""
+        return front._staged_prefill(self.w3_prefill_plan())
+
     def _check_w3(self):
         from . import trellis
         from .symmetric import Symmetric
