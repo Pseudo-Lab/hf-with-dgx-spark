@@ -698,6 +698,10 @@ CHECKS = (
     (LOWBIT, "context_check.py", "--git", "--band", "short"),
     (LOWBIT, "context_check.py", "--git", "--band", "long"),
     (LOWBIT, "test_context.py", None),
+    (LOWBIT, "linked_dense_check.py", "--git"),
+    (LOWBIT, "test_linked_dense.py", None),
+    (LOWBIT, "router_moments_check.py", "--git"),
+    (LOWBIT, "test_router_moments_check.py", None),
 )
 
 
@@ -885,6 +889,8 @@ FOCUS = {
         "joined128_check.py",
         "basalt_local_check.py",
         "silu_moments_check.py",
+        "linked_dense_check.py",
+        "router_moments_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

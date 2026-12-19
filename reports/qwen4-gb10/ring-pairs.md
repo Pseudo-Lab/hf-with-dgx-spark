@@ -174,3 +174,29 @@ CUDA_VISIBLE_DEVICES="" python -B silu_moments_run.py "$CKPT" \
 python -BES silu_moments_check.py "$OUT/silu-moments" --panels "$OUT/expert-moments" --git
 python -BES test_silu_moments_check.py
 ```
+
+## 전문가가 선택된 입력만 고려하면 W3 오차가 줄어들까
+
+**가중치만으로 선택 빈도를 추정할 때는 효과가 컸다. 배율을 다시 맞춰 줄인 오차는 작았다.** Qwen4의 40개 층에서 앞서 고정한 전문가 한 명씩을 사용했다. 합성 입력에서 상위 8명에 들 확률을 모두 3.125%로 예측하면 전문가별 평균 절대 오차가 2.252%p다. 라우터 가중치로 예측하면 0.204%p로 줄었다. 그러나 실제 라우터가 고른 입력에서 W3 출력 오차를 줄인 비율은 기존 선형 보정 대비 **0.0114%**에 그쳤다. 기본 양자화는 유지한다.
+
+[가중치와 입력 해시 및 오차](gb10-01/router-moments/sample.json) · [합산](gb10-01/router-moments/summary.json) · [다른 구적점으로 재계산](../../kernels/gb10-qwen4-lowbit/router_moments_check.py) · [반례 시험](../../kernels/gb10-qwen4-lowbit/test_router_moments.py)
+
+| 합성 입력에 대한 평가 | 기존 W3 | 선형 보정 1회 | 선택 조건 추가 | 선형 보정 대비 개선된 전문가 |
+|---|---:|---:|---:|---:|
+| 선택 여부 무관, 32개당 1개 | 5.36143% | 5.34317% | 5.34350% | 8/40 |
+| 해당 전문가가 선택된 입력 | 5.43770% | 5.42198% | 5.42136% | 31/40 |
+| 선택된 입력, 혼합 계수 반영 | 5.44047% | 5.42478% | 5.42420% | 31/40 |
+
+표는 전문가 출력의 오차 제곱합을 기준 출력 제곱합으로 나눈 값이다. 마지막 행은 양쪽에 상위 8명 사이의 소프트맥스 확률의 제곱을 곱해 합산한다. 여러 전문가가 섞일 때 오차가 상쇄되거나 커지는 효과는 포함하지 않았다.
+
+1. **배율 결정**. [모형](../../kernels/gb10-qwen4-lowbit/router_moments.py)은 네 경로의 RMSNorm 배율에서 구한 채널별 상대 표준편차로 라우터 행렬의 열을 조정하고 256개 행의 평균 벡터를 뺀다. 대상 행과 나머지 255개 행의 RMS 길이 비를 r로 둔다. 대상 방향의 표준 정규 좌표가 z일 때 다른 점수를 독립 표준 정규로 근사한다. 그러면 상위 8명에 들 조건은 255회 중 성공 확률 1 − Φ(rz)인 사건이 7회 이하다. 이 확률로 정규 밀도를 가중해 z의 조건부 2차·4차 모멘트 m₂, m₄를 구한다.
+2. **보정**. 대상 방향을 단위 벡터 v라고 하면 입력의 조건부 2차 모멘트는 I + (m₂ − 1)vvᵀ다. 선형 게이트의 4차 식에서 이 행렬을 쓰는 세 쌍의 곱에, 네 투영의 v 방향 성분을 모두 곱하고 m₄ − 3m₂²를 곱한 값을 더한다. 상향 투영과 코드는 고정하고 하향 투영의 열·블록 배율만 FP16으로 다시 맞췄다. [AlphaQ의 실험](https://arxiv.org/html/2606.04980v1#S4)은 비트 수를 정할 때 가중치만 쓰고 GPTQ에는 WikiText2 표본 128개를 썼다. 이번 실험은 W3 형식과 비트 수를 유지했고 배율 결정에도 보정 문장이나 수집한 활성값을 쓰지 않았다.
+3. **분리 검증**. [평가 코드](../../kernels/gb10-qwen4-lowbit/router_moments_run.py)는 각 전문가의 세 가지 배율을 확정한 뒤 새 난수로 16,384개씩 두 번, 총 1,310,720개 입력을 만든다. 실제 BF16 가중치를 FP32로 펼쳐 라우터와 SiLU를 계산했다. 40명에 대한 선택은 합계 40,939건, 전문가별 41~3,951건이다. 각 회차에서 선택된 입력의 상대 오차 감소는 0.0124%, 0.0104%였다. 각 층에서 선택과 무관하게 뽑으면 두 번 모두 오차가 늘었다. 이 결과로 실제 생성 품질이나 BF16과의 출력 동등성을 판단할 수 없다.
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -B test_router_moments.py
+CUDA_VISIBLE_DEVICES="" python -B router_moments_run.py "$CKPT" \
+    "$PRIV/ring-mid.safetensors" "$OUT/expert-moments" "$OUT/router-moments"
+python -BES router_moments_check.py "$OUT/router-moments" --panels "$OUT/expert-moments" --git
+python -BES test_router_moments_check.py
+```

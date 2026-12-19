@@ -151,6 +151,25 @@ python -Bu generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --suffix-127 \
 
 위 명령은 그래프를 준비하고 한 요청을 실행합니다. 일반 설명문에는 127개를 연달아 제안할 구간이 드뭅니다. 큰 그래프의 추가 준비 비용을 피하려면 `--rust-mtp7 --rust-attn-proj`와 용량만 유지하고 `--suffix-127`, 두 타일 옵션, `--rust-screen`, `--rust-mixer`를 뺄 수 있습니다. 어텐션 그룹을 정할 때 필요한 [32K 캐시의 내적 순서](../../reports/qwen4-gb10/index-order.md)를 고정했습니다.
 
+### 원본 BF16 어휘 전체로 JSON 필드 검증하기
+
+긴 JSON 배열처럼 번호와 필드가 반복되는 단일 요청에서 사용합니다. [Basalt 재현 절](../../reports/qwen4-gb10/basalt-speed.md#재현)의 `FIX`에 원본 ID 네 파일을 준비하고 고정한 체크포인트로 실행합니다. 아래 조합의 `--mapped-grams`는 n-gram 행을 CPU에서 복사하는 수정된 빌드를 사용합니다. [기존 파일 매핑 주의사항](../../reports/qwen4-gb10/mapped-pack.md)을 먼저 확인하세요.
+
+```bash
+python -BES basalt_fixtures.py "$FIX"
+python -Bu generate.py "$CKPT" --profile lossless-plus --engine stream \
+    --jsonl --prompt-ids --reserve-gib 20 --rust-pack --mapped-grams \
+    --rust-attn-proj --rust-ple --rust-delta --rust-mtp7 --rust-shortlist \
+    --window-limit 16 --periodic-fields --linked-bf16 --linked-state \
+    --linked-vocab128 --linked-qsa --expert-tile 32 --attn-tile 32 --rust-mixer \
+    --max-new-tokens 8192 --capacity 32768 "$(cat "$FIX/struct.ids")"
+```
+
+- `--prompt-ids`는 이미 대화 템플릿이 적용된 정수 목록을 쉼표로 구분해서 읽습니다. 0~248,319만 받으며 `--thinking`을 함께 지정할 수 없습니다. 일반 문장은 `--prompt-ids`를 빼고 마지막 인자에 텍스트를 넣습니다.
+- `--rust-shortlist`는 MTP 초안에만 씁니다. `--linked-vocab128`은 32행 처리도 켜고 목표 모델의 후보 선별을 끕니다. 128개 위치를 한 번에 검증할 때 248,320개 어휘의 BF16 점수를 하나의 CUDA Rust 커널로 계산합니다. `--linked-bf16`은 어텐션의 QKV·Z, Q, O 투영에도 같은 폭을 적용합니다.
+- `--linked-state`로 각 16행의 DeltaNet 상태를 보존합니다. `--linked-qsa`는 현재 길이에 검증 폭을 더해 6,144 이하면 두 쿼리가 K와 V를 함께 읽습니다. 그보다 길면 기존 방식으로 돌아갑니다. 별도 그래프를 준비하기 때문에 모델 로드와 준비 시간이 늘어납니다.
+- [같은 명령의 출력과 사용 옵션 검사](linked_dense_cli.py)와 [속도 측정](../../reports/qwen4-gb10/basalt-speed.md#bf16-원본과-같은-json을-128행씩-검증하기)을 구분했습니다. 검증 시점에만 저장한 기준과 비교하며, 평소 생성에는 PyTorch 기준 모델이 필요하지 않습니다.
+
 ### 긴 문맥의 키를 읽는 순서대로 저장하려면
 
 `--rust-striped-k`는 용량이 2,048을 넘는 단일 스트림에서만 사용합니다. [디코더](torch-ext/gb10_qwen4_lowbit/decoder.py)가 희소 어텐션의 K를 [CUDA Rust 읽기 순서](../gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/suffix.py)로 저장합니다. BF16 값은 그대로이고 주소 배치만 달라집니다. 같은 리비전의 어텐션 패키지로 빌드하고, 사용 중인 그래프에서 배치를 바꾸지 마세요. 옵션을 빼면 기존 배치를 사용합니다.

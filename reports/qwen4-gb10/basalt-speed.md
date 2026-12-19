@@ -293,3 +293,34 @@ python linked_int8_run.py "$CKPT" "$PRIV" "$INPUTS" "$FIX" "$dir" --qsa
 python -BES linked_int8_check.py "$dir" --qsa --inputs "$INPUTS" --write --git
 python -BES linked_int8_check.py --qsa --git
 ```
+
+## BF16 원본과 같은 JSON을 128행씩 검증하기
+
+**Qwen4-35B-A3B가 JSON 200항목을 완성하는 시간이 17.58초에서 13.89초로 줄었다.** 첫 토큰 포함 초당 549.23토큰이다. 두 번의 측정은 13.894초와 13.890초였다. 앞서 한 번 측정한 Transformers BF16 원본의 569.55초와 비교하면 41.00배다. 이미 127개까지 제안하는 같은 실행기에서 커널 조합을 바꾼 효과는 **처리량 +26.53%**다.
+
+[원자료](gb10-01/linked-dense/measure.json) · [재계산](gb10-01/linked-dense/summary.json) · [실행 순서와 출력 검증](../../kernels/gb10-qwen4-lowbit/linked_dense_check.py) · [CLI 명령](../../kernels/gb10-qwen4-lowbit/CUDA-RUST.md#원본-bf16-어휘-전체로-json-필드-검증하기)
+
+| 단계 | 변경 | JSON 초 | JSON 전체 토큰/초 | 첫 토큰 이후 토큰/초 | 대화 초 | 산문 초 | 합계 초 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| A | 기존 주기 제안 | 17.58 | 434.08 | 439.45 | 13.62 | 20.11 | 51.31 |
+| B | A + 32행 투영과 상태 전달 | 16.49 | 462.63 | 469.02 | 13.61 | 20.09 | 50.19 |
+| C | B + 어텐션 투영 128행 | 14.49 | 526.68 | 534.76 | 13.63 | 20.03 | 48.15 |
+| D | C + 전체 어휘 128행 | 14.11 | 540.92 | 549.48 | 13.58 | 20.05 | 47.74 |
+| E | D + 두 쿼리로 K·V 공유 | 13.89 | 549.23 | 558.04 | 13.60 | 20.07 | 47.56 |
+
+- 각 단계에서 먼저 세 답변을 끝까지 검증했다. A → E, E → A 두 번 측정하고 후반에는 세 입력의 순서도 뒤집었다. 각 열은 두 측정값의 중앙값이다. 합계는 세 응답의 시간을 더했다. 순서가 같은 회차끼리 비교한 A → E의 JSON 처리량 변화는 +26.32%, +26.74%였다. 세 과제 합산은 +7.86%다.
+- **결과는 입력에 달려 있다.** JSON은 128개 위치를 한꺼번에 검증한 58회에 7,348토큰이 확정됐다. 이 중 45회에서 쿼리를 두 개씩 묶었다. 나머지 13회에서는 길이에 검증 폭을 더한 값이 6,144를 넘었다. 대화와 산문에는 2~8행 경로만 쓰였다. E의 원본 대비 시간비는 대화 4.84배, 산문 4.35배다. 이 두 입력에서 A와 E의 차이는 작다.
+- B는 [상태 전달](../../kernels/gb10-qwen4-attention/src/verify.rs)과 32행 어텐션·어휘 투영을 함께 바꿨다. C는 [CUDA Rust 어텐션 투영](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/bf16_panel.py)에서 QKV와 Z를 함께 계산하는 30회, Q만 계산하는 10회, O 계산 40회로 128개 위치를 처리한다. D는 같은 검증 폭에서 어휘 커널 호출 4회를 1회로 줄인다. E의 쿼리 쌍은 마스크·인과 경계와 누적 순서를 행마다 유지한다.
+- 같은 체크포인트에서 단일 요청, 탐욕 생성, 그래프 준비 후 프리필부터 완료까지를 측정했다. 다섯 방식 모두 목표 모델에서 후보 선별을 끄고 248,320개 점수를 계산했다. 원본 기록과 **생성 ID 9,736개, FP32 로짓 2,417,643,520개, 최종 캐시 7종의 원소 154,805,600개**가 비트 단위로 일치했다. ID, 제안·검증·채택 이력과 캐시는 시간 측정에서도 다시 대조했다. 대화와 JSON은 EOS에 도달했고 산문은 1,200토큰 제한까지 생성했다.
+- 같은 버전의 CLI에서도 원본 ID 98개를 직접 넣어 7,630개와 종료 여부, 반복과 쿼리 쌍 사용 기록을 대조했다. 공개 입력에 채팅 템플릿을 한 번 더 적용하면 토큰열이 달라진다. 로드·그래프 준비, 기준 로짓 저장과 해시 계산은 위 시간에서 제외했다.
+
+### 재현 절차
+
+[이 버전의 커널 네 개](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/76d188bd3a262df233d967e34b3fa5a42d647381/kernels)를 빌드한다. 앞서 준비한 `FIX`와 원본 출력 기록 `$WORK/basalt-dense`를 사용한다. 마지막 명령은 별도 프로세스에서 CLI만 다시 실행한다.
+
+```bash
+dir="$WORK/linked-dense"
+python linked_dense_run.py "$CKPT" "$FIX" "$WORK/basalt-dense" "$dir" --records "$INPUTS/lowbit"
+python -BES linked_dense_check.py "$dir" --prior "$WORK/basalt-dense" --records "$INPUTS/lowbit" --write --git
+python linked_dense_cli.py "$CKPT" "$FIX" "$dir"
+```
