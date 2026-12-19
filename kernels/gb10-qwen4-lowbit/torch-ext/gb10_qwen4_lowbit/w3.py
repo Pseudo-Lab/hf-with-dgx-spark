@@ -109,7 +109,10 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
             or mapped is None
             or labels.ndim != 2
             or labels.size(1) != 8
-            or not (2 <= labels.size(0) <= 128 or labels.shape in ((256, 8), (512, 8)))
+            or not (
+                2 <= labels.size(0) <= 128
+                or labels.shape in ((256, 8), (512, 8), (1024, 8))
+            )
             or (labels.size(0) <= 16 and mapped.shape != (labels.numel(), 9))
             or (labels.size(0) > 16 and not front._tile_shape(mapped, labels.numel()))
             or w.bias.data_ptr() % 16
@@ -135,7 +138,7 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
             not (
                 8 <= slots <= 1024
                 or (
-                    slots in (2048, 4096)
+                    slots in (2048, 4096, 8192)
                     and vectors
                     and mapped.shape == (front._job_bound(slots), 33)
                 )
@@ -143,7 +146,7 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
             or slots % 8
         ):
             raise ValueError(
-                "Expected 1..128, 256 or 512 compact top-eight cyclic rows"
+                "Expected 1..128, 256, 512 or 1024 compact top-eight cyclic rows"
             )
         refine._tensor(labels, labels.shape, torch.int64, dev, 8)
         out = x.new_empty((slots, m))

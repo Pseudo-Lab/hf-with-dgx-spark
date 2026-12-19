@@ -64,7 +64,7 @@ class _Pending:
                 )
             )
             and runner.rust_ple
-            and (2 <= n <= 8 or n in (16, 32, 64, 128, 256, 512))
+            and (2 <= n <= 8 or n in (16, 32, 64, 128, 256, 512, 1024))
             and ple._tensor(ids, runner.device, (n, 1), torch.int64)
             and ple._tensor(history, runner.device, (1, 2), torch.int64)
         ):

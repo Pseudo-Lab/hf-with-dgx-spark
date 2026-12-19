@@ -9,7 +9,7 @@ from . import front, ple
 
 _ENABLED = ContextVar("gb10_linked_ple", default=False)
 PACKED = (320, 16, 32, 16, 8)
-WIDTHS = (32, 64, 128, 256, 512)
+WIDTHS = (32, 64, 128, 256, 512, 1024)
 
 
 @contextmanager

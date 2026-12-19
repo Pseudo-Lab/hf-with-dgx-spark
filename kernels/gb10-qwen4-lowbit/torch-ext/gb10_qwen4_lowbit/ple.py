@@ -90,7 +90,7 @@ def qualify(layer, binding, *, attention=None):
 def _grams(binding, seq, embedding, *, linked=False):
     n = seq.numel() - 2
     if not (
-        (1 <= n <= 16 or (linked is True and n in (32, 64, 128, 256, 512)))
+        (1 <= n <= 16 or (linked is True and n in (32, 64, 128, 256, 512, 1024)))
         and _tensor(seq, embedding.layer_multipliers.device, (1, n + 2), torch.long)
     ):
         raise ValueError("Expected two history IDs and one to sixteen new IDs")

@@ -2170,10 +2170,10 @@ def main(*, loader=None):
     )
     parser.add_argument(
         "--cycle-width",
-        choices=(128, 256, 512),
+        choices=(128, 256, 512, 1024),
         type=int,
         default=128,
-        help="Maximum verifier rows for --periodic-fields. 256 and 512 use full-vocabulary 32K BF16 or W3 column verification. For 512 select --qsa-fixed.",
+        help="Maximum verifier rows for --periodic-fields. 256 and above use full-vocabulary 32K BF16 or W3 column verification. For 512 or 1024 select --qsa-fixed. At 1024 use --device-preflight --compact-draft-graphs.",
     )
     parser.add_argument(
         "--qsa-fixed",
@@ -2478,8 +2478,14 @@ def main(*, loader=None):
         args.reuse_preflight = True
     if args.qsa_fixed is not None and args.qsa_bands:
         parser.error("Choose --qsa-fixed or --qsa-bands")
-    if args.cycle_width == 512 and args.qsa_fixed is None:
-        parser.error("Use --qsa-fixed 4 or 8 to bound memory at --cycle-width 512")
+    if args.cycle_width >= 512 and args.qsa_fixed is None:
+        parser.error("Use --qsa-fixed 4 or 8 to bound memory at 512 or 1024 positions")
+    if args.cycle_width == 1024 and not (
+        args.device_preflight and args.compact_draft_graphs
+    ):
+        parser.error(
+            "Use --device-preflight and --compact-draft-graphs for 1024 positions"
+        )
     if args.cycle_width >= 256 and not (
         args.periodic_fields
         and args.linked_shared
@@ -3027,7 +3033,9 @@ def main(*, loader=None):
                             row["octet_blocks"] = runner.checked.count(127)
                             if args.periodic_fields:
                                 row["periodic_blocks"] = len(runner.periodic_steps)
-                                if args.cycle_width == 512:
+                                if args.cycle_width == 1024:
+                                    row["cycles1024"] = runner.checked.count(1023)
+                                if args.cycle_width >= 512:
                                     row["cycles512"] = runner.checked.count(511)
                                 if args.cycle_width >= 256:
                                     row["cycle_width"] = runner.blocks[

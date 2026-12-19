@@ -51,7 +51,25 @@ def test_every_job_count(kernel, width):
 
 @pytest.mark.parametrize(
     "slots",
-    [True, 0, 8, 128, 133, 257, 1023, 1032, 2040, 2056, 3072, 4088, 4104, None, 264.0],
+    [
+        True,
+        0,
+        8,
+        128,
+        133,
+        257,
+        1023,
+        1032,
+        2040,
+        2056,
+        3072,
+        4088,
+        4104,
+        8184,
+        8200,
+        None,
+        264.0,
+    ],
 )
 def test_bad_bound(kernel, slots):
     with pytest.raises(ValueError):
@@ -132,7 +150,7 @@ def test_expected_compacted_graphs():
         panel.order(False, compact=True)
 
 
-@pytest.mark.parametrize("n", [33, 50, 64, 65, 96, 128, 256, 512])
+@pytest.mark.parametrize("n", [33, 50, 64, 65, 96, 128, 256, 512, 1024])
 def test_graph_changes_active_groups(gb10, n):
     dev = torch.device("cuda", torch.cuda.current_device())
     b = gb10.front.qualify(dev)
@@ -157,11 +175,11 @@ def test_graph_changes_active_groups(gb10, n):
         target = raw[raw[:, 0] >= 0]
         assert torch.equal(out[: len(target)], target)
         assert bool((out[len(target) :] == -1).all())
-        if v is maximal and n in (128, 256, 512):
-            assert len(target) == {128: 280, 256: 312, 512: 376}[n]
+        if v is maximal and n in (128, 256, 512, 1024):
+            assert len(target) == {128: 280, 256: 312, 512: 376, 1024: 504}[n]
 
 
-@pytest.mark.parametrize("n", [256, 512])
+@pytest.mark.parametrize("n", [256, 512, 1024])
 def test_wide_bounds(kernel, n):
     limit = kernel.front._job_bound(n * 8)
     assert limit == 248 + n // 4
@@ -170,7 +188,7 @@ def test_wide_bounds(kernel, n):
     assert not kernel.front._tile_shape(NS(shape=(limit - 1, 33)), n * 8)
 
 
-@pytest.mark.parametrize("n", [256, 512])
+@pytest.mark.parametrize("n", [256, 512, 1024])
 def test_wide_oracle(gb10, n):
     import random
 

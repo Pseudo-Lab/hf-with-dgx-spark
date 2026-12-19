@@ -1064,3 +1064,31 @@ def test_compact_draft_graphs(monkeypatch):
         )
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--rust-mtp7", "--compact-draft-graphs")
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_largest_graphs(monkeypatch, mode):
+    base = (
+        "--spark",
+        mode,
+        "--linked-shared",
+        "--linked-rows",
+        "fused",
+        "--cycle-width",
+        "1024",
+    )
+    flags = ("--device-preflight", "--compact-draft-graphs", "--qsa-fixed", "8")
+    opts = parse(monkeypatch, *base, *flags)
+    assert (
+        opts["cycle_width"] == 1024
+        and opts["qsa_fixed"] == 8
+        and opts["compact_draft_graphs"]
+    )
+    for invalid in (
+        flags[1:],
+        flags[:1] + flags[2:],
+        flags[:-2],
+        flags[:-2] + ("--qsa-bands",),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *base, *invalid)

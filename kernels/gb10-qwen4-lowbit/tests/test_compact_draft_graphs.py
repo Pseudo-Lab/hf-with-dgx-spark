@@ -6,7 +6,7 @@ import pytest
 import torch
 
 
-@pytest.mark.parametrize("width,count", [(128, 20), (256, 21), (512, 22)])
+@pytest.mark.parametrize("width,count", [(128, 20), (256, 21), (512, 22), (1024, 23)])
 def test_graph_set(kernel, monkeypatch, width, count):
     draft = kernel.draft
     selected = draft._draft_lengths(width)
@@ -45,7 +45,7 @@ def test_graph_set(kernel, monkeypatch, width, count):
 
 
 def test_setup_rejects_other_drafts(kernel):
-    for width in (64, 511, 1024, 128.0, True):
+    for width in (64, 511, 1025, 128.0, True):
         with pytest.raises(ValueError):
             kernel.draft._draft_lengths(width)
     for flag in (True, 0, 1, ""):

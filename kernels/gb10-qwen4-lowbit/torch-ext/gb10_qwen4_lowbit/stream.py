@@ -327,7 +327,8 @@ class Stream(Decoder):
                     )
                 )
                 or type(draft.cycle_width) is not int
-                or draft.cycle_width not in (128, 256, 512)
+                or draft.cycle_width not in (128, 256, 512, 1024)
+                or (draft.cycle_width == 1024 and not draft.compact_graphs)
                 or (
                     draft.cycle_width >= 256
                     and not (
@@ -499,11 +500,15 @@ class Stream(Decoder):
                         widths += (128,)
                         if draft.cycle_width >= 256:
                             widths += (256,)
-                            if draft.cycle_width == 512:
+                            if draft.cycle_width >= 512:
                                 widths += (512,)
+                                if draft.cycle_width == 1024:
+                                    widths += (1024,)
         fixed = front._FIXED_QSA.get()
         if 512 in widths and fixed is None:
-            raise ValueError("Use fixed compact QSA at 512 positions")
+            raise ValueError("Use fixed compact QSA at 512 or 1024 positions")
+        if 1024 in widths and not front._DEVICE_PREFLIGHT.get():
+            raise ValueError("Use device preflight for 1024 positions")
         if fixed is not None and (
             self.capacity != 32768
             or self.rust_striped_k
@@ -552,7 +557,7 @@ class Stream(Decoder):
         )
         pending = [] if front._SHARED_PREFLIGHT.get() else None
         for block in self.blocks.values():
-            linked = block.width in (32, 64, 128, 256, 512)
+            linked = block.width in (32, 64, 128, 256, 512, 1024)
             if pending is not None and linked:
                 pending.append(block)
             else:
@@ -609,7 +614,11 @@ class Stream(Decoder):
         # starts from the same post-forward state and runs a full rollback.
         trials = front._REUSE_PREFLIGHT.get()
         reuse = None
-        if trials is not None and width in (32, 64, 128, 256, 512) and not restart:
+        if (
+            trials is not None
+            and width in (32, 64, 128, 256, 512, 1024)
+            and not restart
+        ):
             from .preflight import Trial
 
             reuse = Trial(self, block, cache, ids.size(1))
@@ -821,7 +830,13 @@ class Stream(Decoder):
             suffix.octet = self._octet_suffix
             suffix.periodic = self._periodic
             suffix.cycle_width = (
-                512 if 512 in self.blocks else 256 if 256 in self.blocks else 128
+                1024
+                if 1024 in self.blocks
+                else 512
+                if 512 in self.blocks
+                else 256
+                if 256 in self.blocks
+                else 128
             )
         elif self._reuse_suffix:
             suffix = WideSuffix() if self._wide_suffix else Suffix()
@@ -916,7 +931,7 @@ class Stream(Decoder):
                     elif (
                         self._series
                         and suffix.series
-                        and self.predictor.copied in (14, 30, 62, 126, 254, 510)
+                        and self.predictor.copied in (14, 30, 62, 126, 254, 510, 1022)
                     ):
                         self.series_blocks += 1
                         if suffix.from_cycle:

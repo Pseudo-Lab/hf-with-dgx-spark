@@ -296,9 +296,10 @@ def load_mtp(
     length. Optional wide_suffix additionally prepares a 16-position
     verification graph. double_suffix adds a 32-position graph for two
     consecutive 16-row tiles. quad_suffix enables four linked tiles.
-    octet_suffix enables eight tiles. cycle_width=256 and 512 add
-    sixteen- and thirty-two-tile verifiers only for periodic fields.
-    At 512 a fixed compact QSA group bounds graph allocation.
+    octet_suffix enables eight tiles. cycle_width=256, 512 and 1024 add
+    sixteen-, thirty-two- and sixty-four-tile verifiers for periodic fields.
+    At 512 and above a fixed QSA group bounds graph allocation.
+    At 1024 select compact_graphs to bound draft capture.
     compact_graphs=True captures the adaptive MTP proposal for lengths
     0..16 and each larger power of two. Use the same draft body directly
     on all other committed lengths. Never approximate the prefix length
@@ -392,7 +393,8 @@ def load_mtp(
         raise ValueError("Eight tiles also require four-tile verification")
     if (
         type(cycle_width) is not int
-        or cycle_width not in (128, 256, 512)
+        or cycle_width not in (128, 256, 512, 1024)
+        or (cycle_width == 1024 and not compact_graphs)
         or (
             cycle_width >= 256
             and not (
@@ -660,9 +662,11 @@ def _decide(probability, length, budget, keep, extend):
 
 
 def _draft_lengths(width):
-    if type(width) is not int or width not in (128, 256, 512):
-        raise ValueError("Expected 128, 256 or 512 linked positions")
-    return tuple(range(17)) + tuple(n for n in (32, 64, 128, 256, 512) if n <= width)
+    if type(width) is not int or width not in (128, 256, 512, 1024):
+        raise ValueError("Expected 128, 256, 512 or 1024 linked positions")
+    return tuple(range(17)) + tuple(
+        n for n in (32, 64, 128, 256, 512, 1024) if n <= width
+    )
 
 
 class Adaptive(Predictor):
@@ -773,7 +777,7 @@ class Adaptive(Predictor):
                 and (
                     4 <= len(continuation) <= budget
                     or (
-                        len(continuation) in (15, 31, 63, 127, 255, 511)
+                        len(continuation) in (15, 31, 63, 127, 255, 511, 1023)
                         and room > len(continuation)
                         and self.guesses.size(0) >= len(continuation)
                     )

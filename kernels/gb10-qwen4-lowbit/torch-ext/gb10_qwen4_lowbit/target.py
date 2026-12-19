@@ -207,7 +207,7 @@ def _recurrent(
 
 
 def _from_joined(runner, op, normalized):
-    if normalized.size(0) in (256, 512):
+    if normalized.size(0) in (256, 512, 1024):
         groups = [_from_joined(runner, op, x) for x in normalized.split(128)]
         return tuple(t for ys, _ in groups for t in ys), None if groups[0][
             1
@@ -237,7 +237,7 @@ def _linked_inputs(
     from . import front
     from .qkv import panel_parts
 
-    if len(xs) in (16, 32):
+    if len(xs) in (16, 32, 64):
         for start in range(0, len(xs), 8):
             yield from _linked_inputs(
                 runner,
@@ -334,7 +334,7 @@ def _linked(
     rust_mixer=False,
     early=None,
 ):
-    """One causal graph with two to 32 consecutive 16-position tiles.
+    """One causal graph with two to 64 consecutive 16-position tiles.
 
     Routed experts and input projections can share weights across
     tiles. Each tile sees the exact
@@ -358,9 +358,13 @@ def _linked(
     fuse = front._LINKED_ROWS.get() == "fused"
     prepared = None
     copy_state = front._LINKED_STATE.get()
-    bf16 = n in (128, 256, 512) and front._LINKED_BF16.get() and not runner.rust_int8
+    bf16 = (
+        n in (128, 256, 512, 1024) and front._LINKED_BF16.get() and not runner.rust_int8
+    )
     packed_panel = attn_tile == 32 and (runner.rust_int8 or bf16)
-    group = 8 if bf16 or (n in (128, 256, 512) and front._LINKED_LAYOUT.get()) else 2
+    group = (
+        8 if bf16 or (n in (128, 256, 512, 1024) and front._LINKED_LAYOUT.get()) else 2
+    )
     for i, layer in enumerate(runner.text.layers):
         waiting = []
         feed, rest = [], []
@@ -496,7 +500,7 @@ def _linked(
                 runner.front,
                 runner.model.lm_head,
                 chunks[j : j + 8],
-                interleaved=n in (128, 256, 512) and front._LINKED_VOCAB128.get(),
+                interleaved=n in (128, 256, 512, 1024) and front._LINKED_VOCAB128.get(),
             )
             for j in range(0, len(chunks), 8)
         ]
@@ -543,7 +547,7 @@ def forward(
         offsets[-1:].copy_(offsets[-2:-1])
     from . import front
 
-    if n in (32, 64, 128, 256, 512) and front._LINKED_ROWS.get() is not None:
+    if n in (32, 64, 128, 256, 512, 1024) and front._LINKED_ROWS.get() is not None:
         # Treat each token as a separate text-only batch of length one.
         # This matches the old [1,1,1] position for every row independently.
         front._hit("linked_positions")
@@ -559,7 +563,7 @@ def forward(
             else tuple(torch.cat(v) for v in zip(*pieces, strict=True))
         )
     positions = angles, offsets, offsets >> 2
-    if n in (32, 64, 128, 256, 512):
+    if n in (32, 64, 128, 256, 512, 1024):
         if taps:
             raise ValueError("Linked blocks are for MTP only")
         result = _linked(
@@ -664,7 +668,9 @@ def _expert_plan(runner, width, tile):
     """Validate the private route shape and pin optional W3 columns."""
     from . import front
 
-    layout = front._LINKED_EXPERTS.get() if width in (32, 64, 128, 256, 512) else None
+    layout = (
+        front._LINKED_EXPERTS.get() if width in (32, 64, 128, 256, 512, 1024) else None
+    )
     short = 2 <= width <= 8 and front._W3_NARROW.get()
     if short:
         layout = "narrow"
@@ -747,7 +753,7 @@ def _check_long(runner, expert_tile, attn_tile, rust_mixer, width):
         )
     ):
         raise ValueError(
-            "256 or 512 positions need the unscreened 32K linked BF16 or W3 column profile"
+            "256, 512 or 1024 positions need the unscreened 32K linked BF16 or W3 column profile"
         )
     if not front._check_linked_jobs(runner.front, runner.device, width):
         raise RuntimeError("Long expert route order changed")
@@ -782,7 +788,7 @@ class Block:
             or attn_tile not in (16, 32)
             or (
                 attn_tile == 32
-                and (width not in (32, 64, 128, 256, 512) or runner is None)
+                and (width not in (32, 64, 128, 256, 512, 1024) or runner is None)
             )
         ):
             raise ValueError("A 32-row attention panel needs linked verification")
@@ -796,7 +802,8 @@ class Block:
             else:
                 panel_ready(runner)
         if type(rust_mixer) is not bool or (
-            rust_mixer and (width not in (32, 64, 128, 256, 512) or runner is None)
+            rust_mixer
+            and (width not in (32, 64, 128, 256, 512, 1024) or runner is None)
         ):
             raise ValueError("rust_mixer requires 32, 64, 128 or 256 linked positions")
         if rust_mixer:
@@ -805,10 +812,10 @@ class Block:
             mixer.ready(runner)
         from . import front
 
-        if width in (256, 512):
+        if width in (256, 512, 1024):
             _check_long(runner, expert_tile, attn_tile, rust_mixer, width)
         self.linked_rows = (
-            front._LINKED_ROWS.get() if width in (32, 64, 128, 256, 512) else None
+            front._LINKED_ROWS.get() if width in (32, 64, 128, 256, 512, 1024) else None
         )
         if self.linked_rows:
             from . import row_norm
@@ -817,16 +824,16 @@ class Block:
                 raise ValueError("Joint row processing needs the linked Rust mixer")
             row_norm.check_rotary(runner.text.rotary_emb, runner.device)
         self.linked_state = (
-            width in (32, 64, 128, 256, 512) and front._LINKED_STATE.get()
+            width in (32, 64, 128, 256, 512, 1024) and front._LINKED_STATE.get()
         )
         self.linked_shared = (
-            width in (32, 64, 128, 256, 512) and front._LINKED_SHARED.get()
+            width in (32, 64, 128, 256, 512, 1024) and front._LINKED_SHARED.get()
         )
         if self.linked_shared:
             from . import shared_panel
 
             shared_panel.check_capture(runner, min(width, 128))
-        self.linked_bf16 = width in (128, 256, 512) and front._LINKED_BF16.get()
+        self.linked_bf16 = width in (128, 256, 512, 1024) and front._LINKED_BF16.get()
         if self.linked_bf16:
             from . import bf16_panel
 
@@ -834,14 +841,14 @@ class Block:
                 raise ValueError("Linked BF16 needs 32-row lossless projections")
             bf16_panel.check_wave(runner)
         self.linked_layout = (
-            front._LINKED_LAYOUT.get() if width in (128, 256, 512) else None
+            front._LINKED_LAYOUT.get() if width in (128, 256, 512, 1024) else None
         )
         if self.linked_layout:
             if attn_tile != 32 or not runner.rust_int8:
                 raise ValueError("Interleaving requires 32-row INT8 panels")
             int8_panel.check_wave(runner, quad=self.linked_layout == "quad")
         self.rust_vocab32 = (
-            width in (32, 64, 128, 256, 512) and front._LINKED_VOCAB.get()
+            width in (32, 64, 128, 256, 512, 1024) and front._LINKED_VOCAB.get()
         )
         if self.rust_vocab32 and (
             runner is None
@@ -850,7 +857,9 @@ class Block:
             or runner.model.lm_head.packed.bits not in (4, 12)
         ):
             raise ValueError("Linked vocabulary requires a full W4 or lossless head")
-        self.rust_vocab128 = width in (128, 256, 512) and front._LINKED_VOCAB128.get()
+        self.rust_vocab128 = (
+            width in (128, 256, 512, 1024) and front._LINKED_VOCAB128.get()
+        )
         if self.rust_vocab128 and not self.rust_vocab32:
             raise ValueError(
                 "Linked 128-row vocabulary needs a full W4 or lossless head"
@@ -862,23 +871,23 @@ class Block:
             or expert_tile not in (8, 32)
             or (
                 expert_tile == 32
-                and (width not in (32, 64, 128, 256, 512) or runner is None)
+                and (width not in (32, 64, 128, 256, 512, 1024) or runner is None)
             )
         ):
             raise ValueError(
-                "32-slot jobs require 32, 64, 128, 256 or 512 verification positions"
+                "32-slot jobs require 32, 64, 128, 256, 512 or 1024 verification positions"
             )
         self.expert_tile = expert_tile
         if not (
             2 <= width <= 8
             or (
-                width in (16, 32, 64, 128, 256, 512)
+                width in (16, 32, 64, 128, 256, 512, 1024)
                 and runner.capacity in (2048, 4096, 8192, 16384, 32768)
                 and runner.front is not None
             )
         ):
             raise ValueError(
-                "Use 2..8 positions or the 16/32/64/128/256/512-position GB10 suffix path"
+                "Use 2..8 positions or the 16/32/64/128/256/512/1024-position GB10 suffix path"
             )
         self.linked_experts, self._linked_columns = _expert_plan(
             runner, width, expert_tile
