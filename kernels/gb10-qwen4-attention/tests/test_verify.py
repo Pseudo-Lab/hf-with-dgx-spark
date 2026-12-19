@@ -154,7 +154,8 @@ def test_deferred_rollover(gb10, kernel, same, n, limit):
     assert calls == {f"defer{n}": 2}
     assert records is None
     rolled = 0
-    for i, take in enumerate([*range(1, n + 1), n, n, 1, n, 2, n]):
+    # Force both bank transitions even at n=4 and the 16-record limit.
+    for i, take in enumerate([*range(1, n + 1), n, n, 1, n, 2, n, n, n]):
         x.normal_()
         ab.normal_()
         x[:, :, :128] = -0.0
