@@ -124,6 +124,38 @@ full-model measurements above for the effect on generation.
 
 Enter `with kernel.rust_scan() as calls:` before a single-stream prefill or graph capture. The ordered scan covers 256 to 32,768 tokens on qualified GB10 runs. It retains the original FP32 reduction order and returns BF16 activations and a final FP32 state. `calls["delta_scan"]` counts launches from Python, including captures and excluding replays. The original implementation handles other layouts and unsupported configurations. See the [numerical tests and measurements](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/1).
 
+### Inline decay on the same GB10 build
+
+For a fresh single request, run the model with the optional preparation
+and scan scopes together. Pass the original Qwen 4 text model and its
+tokenized CUDA inputs. Use a sequence of 256 to 32,768 tokens.
+
+```python
+with (
+    torch.inference_mode(),
+    k.optimize(model),
+    k.fused_delta_prepare(inline_decay=True) as prepared,
+    k.rust_scan() as scanned,
+):
+    model(**inputs, use_cache=True, logits_to_keep=1)
+print(prepared.get("fused_delta_inline", 0), scanned.get("delta_scan", 0))
+```
+
+A zero count means that the scope did not launch that kernel. The
+preparation kernel forms decay coefficients from FP32 cumulative sums
+inside the block. The device check compares five output tensors on a
+synthetic input before first use. On the tested software and hardware,
+the stand-alone exponential matched CUDA PyTorch for all 4,278,190,082
+non-NaN binary32 inputs, including both infinities. This check does
+not cover arbitrary NaN payloads or other CUDA builds.
+
+Recompiling the packaged PTX requires the CUDA 13.0
+[libdevice bitcode](https://docs.nvidia.com/cuda/archive/13.0.1/libdevice-users-guide/basic-usage.html)
+selected by `compile.sh`. The build links NVIDIA's device math code
+into the kernels. The package does not ship the bitcode file.
+See the [NVIDIA CUDA Toolkit terms](https://docs.nvidia.com/cuda/archive/13.0.1/eula/index.html)
+for NVIDIA components.
+
 ### Reuse for edits within one trusted session
 
 Use `kernel.reuse_qsa()` and `kernel.reuse_delta(max_bytes=...)` inside one private, immutable stream decoder. Validation compares the packed attention inputs and mask, or the raw DeltaNet inputs and full-shape cumulative decays, before reusing earlier results. The byte limit applies to retained DeltaNet tensors only. Use one CUDA stream and close both contexts before switching callers.
