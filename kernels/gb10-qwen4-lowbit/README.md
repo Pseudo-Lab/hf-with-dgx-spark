@@ -612,3 +612,7 @@ python generate.py "$CKPT" --cached "$PRIVATE/ring-mid.safetensors" \
 [Qwen 4 실측과 검증 방법](../../reports/qwen4-gb10/context.md#가변-폭-검증에서-deltanet-쓰기-줄이기)
 
 위 `generate.py` 예시에 `--window-limit 16`을 더하면 채택한 DeltaNet 갱신을 다음 검증에서 순서대로 적용합니다. 값은 8·12·16 중 하나이며 `--rust-window`가 자동으로 켜집니다. 요청당 약 30.47MiB가 추가로 필요합니다. `--jsonl`에서는 `window_limit`과 `window_factor_bytes`를 확인하세요. 한도를 지정하지 않으면 기존 동작을 유지합니다.
+
+## 반복되는 숫자 필드로 길게 제안하기
+
+`generate.py`에서 `--periodic-fields`를 더하면 `--suffix-127`과 함께 현재 응답의 반복 양식을 찾는다. `--rust-mtp7` 또는 `--mtp-wide --rust-draft`를 지원하는 저비트 모델에서 사용한다. 제안이 틀리면 목표 모델로 고친다. 컬럼이 반복되는 JSON이나 CSV가 대상이며 일반 문장에서는 폭을 작게 유지한다. 기본값은 꺼짐이다. [공개 입력, 실험 설정과 재현 절차](../../reports/qwen4-gb10/basalt-speed.md)를 참고한다.

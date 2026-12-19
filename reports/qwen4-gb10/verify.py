@@ -660,6 +660,8 @@ CHECKS = (
     (LOWBIT, "test_basalt_weights.py", None),
     (LOWBIT, "adaptive_window_check.py", "--git", "--inline-decay"),
     (LOWBIT, "inline_context.py", None),
+    (LOWBIT, "basalt_speed_check.py", "--git"),
+    (LOWBIT, "test_basalt_speed.py", None),
 )
 
 
@@ -835,6 +837,7 @@ FOCUS = {
         "cohort_projection_check.py",
         "basalt_quality_check.py",
         "basalt_weights.py",
+        "basalt_speed_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
