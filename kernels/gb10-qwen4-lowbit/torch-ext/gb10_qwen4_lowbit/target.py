@@ -185,9 +185,17 @@ def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer
     The projections are row-local. Query/conv state is consumed later, in
     the same order as the 16-row case. Neither cache sees a future row.
     """
+    from . import front
     from .qkv import panel_parts
 
     span = attn_tile // 16
+    if (
+        span == 2
+        and len(xs) == 8
+        and getattr(runner, "rust_int8", False)
+        and front._LINKED_LAYOUT.get()
+    ):
+        span = 8
     indexed = i in runner.prefixes
     if rust_mixer:
         if i == 1:
@@ -265,7 +273,10 @@ def _linked(
     slabs = [undo[t : t + 16] for t in tiles]
     xs = list(embedded.repeat(1, 1, 4).split(16))
     att, tables = runner.attention, runner.tables
+    from . import front
+
     packed_panel = attn_tile == 32 and runner.rust_int8
+    group = 8 if n == 128 and front._LINKED_LAYOUT.get() else 2
     for i, layer in enumerate(runner.text.layers):
         waiting = []
         feed, rest = [], []
@@ -308,11 +319,11 @@ def _linked(
                 else:
                     pending.append(tuple(v for pair in updates for v in pair))
             if packed_panel:
-                # Project outputs only after advancing the second stripe.
+                # Project outputs after advancing the final stripe in this group.
                 # Both QSA and DeltaNet remain strictly causal. Projections
                 # are row-local and touch neither the live cache nor undo.
                 waiting.append((x, z, f))
-                if len(waiting) == 1:
+                if len(waiting) < group:
                     continue
                 pairs_out = _linked_outputs(runner, layer, i, waiting)
                 waiting = []
@@ -347,12 +358,18 @@ def _linked(
         features, _ = _mixed_residual(runner, op, xs)
     else:
         features = (_residual(att, op, x, tables)[0] for x in xs)
-    for top in features:
-        if runner.head is None:
-            top = _linear(runner.model.lm_head, top, runner.front)
-        scores.append(top)
+    if front._LINKED_VOCAB.get():
+        # The projection is independent across rows. Keep its real output
+        # storage, without a second full-size concatenation of logits.
+        output = pairs.vocabulary(runner.front, runner.model.lm_head, list(features))
+    else:
+        for top in features:
+            if runner.head is None:
+                top = _linear(runner.model.lm_head, top, runner.front)
+            scores.append(top)
+        output = torch.cat(scores)
     runner.position.add_(n)
-    return torch.cat(scores), torch.cat(xs), undo, pending
+    return output, torch.cat(xs), undo, pending
 
 
 def _settle(window, update, take):
@@ -497,6 +514,21 @@ class Block:
             from . import mixer
 
             mixer.ready(runner)
+        from . import front
+
+        self.linked_layout = front._LINKED_LAYOUT.get() if width == 128 else None
+        if self.linked_layout:
+            if attn_tile != 32 or not runner.rust_int8:
+                raise ValueError("Interleaving requires 32-row INT8 panels")
+            int8_panel.check_wave(runner, quad=self.linked_layout == "quad")
+        self.rust_vocab32 = width in (32, 64, 128) and front._LINKED_VOCAB.get()
+        if self.rust_vocab32 and (
+            runner is None
+            or getattr(runner, "head", None) is not None
+            or getattr(runner, "front", None) is None
+            or runner.model.lm_head.packed.bits not in (4, 12)
+        ):
+            raise ValueError("Linked vocabulary requires a full W4 or lossless head")
         self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile
         if (

@@ -34,6 +34,46 @@ _PAIRED_PANEL = ContextVar("gb10_paired_panel", default=False)
 _MIXED_PANEL = ContextVar("gb10_mixed_panel", default=False)
 
 
+_LINKED_VOCAB = ContextVar("gb10_linked_vocab", default=False)
+
+
+_LINKED_LAYOUT = ContextVar("gb10_linked_layout", default=None)
+
+
+@contextmanager
+def linked_attention(layout):
+    """Use one projection for 128 positions, retaining causal state stripes.
+
+    Applies only to linked 128-row graph capture. Smaller linked panels
+    continue to use mixed 32-row projections. Never combines caches.
+    """
+    if type(layout) is not str or layout not in ("interleaved", "quad"):
+        raise ValueError("Expected interleaved or quad attention")
+    with paired_panel(mixed=True):
+        saved = _LINKED_LAYOUT.set(layout)
+        try:
+            yield
+        finally:
+            _LINKED_LAYOUT.reset(saved)
+
+
+@contextmanager
+def linked_vocab32(enabled=True):
+    """Capture unscreened 32/64/128-token verifier heads in 32-row groups.
+
+    Use inside one graph-build scope. Each ID still has all 248,320
+    scores in its original sequence order. No effect on short widths,
+    prefill, or independent request queues.
+    """
+    if type(enabled) is not bool:
+        raise ValueError("Expected a boolean linked vocabulary setting")
+    saved = _LINKED_VOCAB.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_VOCAB.reset(saved)
+
+
 @contextmanager
 def paired_panel(enabled=True, *, mixed=False):
     """Read each input vector for two attention outputs in a 32-row panel.
