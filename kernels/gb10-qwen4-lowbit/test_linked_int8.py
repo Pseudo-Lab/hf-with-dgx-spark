@@ -221,6 +221,68 @@ class PairedQueries(unittest.TestCase):
             self.assertIn(name, c.sources("indexed"))
         self.assertNotIn("src/rows.rs", c.sources("shared"))
 
+    def test_rows(self):
+        methods = ("shared", "rope", "fused", "compact_fused", "bands")
+        self.assertEqual(c.config("rows")["order"], list(methods + methods[::-1]))
+        for mode in methods:
+            trace = c.calls(mode)
+            for w in c.WIDTHS:
+                row = trace[str(w)]
+                self.assertEqual(row.get("linked_positions", 0), int(mode != "shared"))
+                self.assertEqual(
+                    row.get("linked_norm", 0), 79 if mode in methods[2:] else 0
+                )
+                self.assertEqual(
+                    row.get("compact_qsa", 0),
+                    10 * w // 16 if mode in methods[3:] else 0,
+                )
+                for extra in ("band4", "band8"):
+                    self.assertEqual(
+                        row.get(extra, 0), 80 if w == 128 and mode == "bands" else 0
+                    )
+
+    def test_bands(self):
+        h = [[127, 127, 127, 126]] * 80
+        groups = [
+            [i, 128 * i, k]
+            for i, k in enumerate([16] * 20 + [8] * 24 + [4] * 28 + [2] * 8)
+        ]
+        route = {
+            "history": h,
+            "cycles": list(range(80)),
+            "paired": list(range(20)),
+            "groups": groups,
+        }
+        events = {
+            "history": c.ev.fingerprint([h, route["cycles"]]),
+            "periodic": 80,
+            "widths": {"128": [80, 10240]},
+        }
+
+        def check(obj):
+            return c.routes(obj, events, 0, 10241, cross=True, bands=True)
+
+        self.assertEqual(
+            check(route),
+            {
+                "paired": 20,
+                "original": 8,
+                "pairs_calls": 1600,
+                "groups128": {"16": 20, "8": 24, "4": 28, "2": 8},
+            },
+        )
+        for i in (0, 19, 20, 43, 44, 71, 72, 79):
+            for field in range(3):
+                bad = deepcopy(route)
+                bad["groups"][i][field] += 1
+                with self.assertRaises(ValueError):
+                    check(bad)
+        for wrong in (groups[1:], groups[::-1], groups + groups[:1]):
+            with self.assertRaises(ValueError):
+                check(route | {"groups": wrong})
+        with self.assertRaises(ValueError):
+            check(route | {"paired": list(range(48))})
+
     def test_experts(self):
         self.assertEqual(
             c.config("experts")["order"], list(c.EXPERTS + c.EXPERTS[::-1])

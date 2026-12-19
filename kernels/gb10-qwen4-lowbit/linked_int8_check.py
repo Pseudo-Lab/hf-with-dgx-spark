@@ -21,6 +21,7 @@ CASES = ("struct", *local.TEXTS)
 EXPERTS = ("head128", "compact", "vector", "column")
 SHARED = ("column", "shared", "reuse", "head_shared")
 INDEXED = ("pair_quad", "column32", "pointer", "column", "shared", "reuse")
+ROWS = ("shared", "rope", "fused", "compact_fused", "bands")
 PHASES = {
     "int8": METHODS,
     "vocab": VOCAB,
@@ -31,8 +32,9 @@ PHASES = {
     "experts": EXPERTS,
     "shared": SHARED,
     "indexed": INDEXED,
+    "rows": ROWS,
 }
-PAIRED = ("pair_quad", *EXPERTS, *SHARED[1:], "column32", "pointer")
+PAIRED = ("pair_quad", *EXPERTS, *SHARED[1:], "column32", "pointer", *ROWS[1:])
 QUAD = ("carry_quad", *PAIRED)
 REPLAY = {
     m: m if m == "series16" else "periodic128"
@@ -67,6 +69,14 @@ INPUTS = {
 
 
 def sources(phase):
+    if phase == "rows":
+        return sources("shared") | {
+            "src/rows.rs",
+            "src/residual.rs",
+            "torch-ext/gb10_qwen4_lowbit/row_norm.py",
+            "torch-ext/gb10_qwen4_lowbit/stream.py",
+            "torch-ext/gb10_qwen4_lowbit/preflight.py",
+        }
     if phase == "indexed":
         return sources("shared") | {
             "src/rows.rs",
@@ -124,7 +134,12 @@ def config(phase="int8"):
         "widths": list(WIDTHS),
         **(
             {"paired_limit": 6144}
-            if phase in ("head", "qsa", "experts", "shared", "indexed")
+            if phase in ("head", "qsa", "experts", "shared", "indexed", "rows")
+            else {}
+        ),
+        **(
+            {"qsa_bands": [2560, 5632, 9216], "reuse_preflight": True}
+            if phase == "rows"
             else {}
         ),
         "order": list(methods + methods[::-1]),
@@ -132,6 +147,18 @@ def config(phase="int8"):
 
 
 def calls(name):
+    if name in ROWS[1:]:
+        test = calls("shared")
+        for width in WIDTHS:
+            row = test[str(width)]
+            row["linked_positions"] = 1
+            if name != "rope":
+                row["linked_norm"] = 79
+            if name in ("compact_fused", "bands"):
+                row["compact_qsa"] = 10 * (width // 16)
+        if name == "bands":
+            test["128"].update(band8=80, band4=80)
+        return test
     if name in ("pointer", "column32"):
         test = calls("column")
         if name == "column32":
@@ -299,6 +326,7 @@ def replay(
                         start,
                         proof[k]["tokens"],
                         cross=k == "struct",
+                        bands=name == "bands",
                     )
                 )
     ev.check(
@@ -329,7 +357,7 @@ def previous_layouts(inputs, git):
     return data
 
 
-def routes(route, events, start, n, *, cross=False):
+def routes(route, events, start, n, *, cross=False, bands=False):
     """Reconstruct the host choice from the already published draft schedule."""
     h, cycles, path = route["history"], route["cycles"], route["paired"]
     ev.check(
@@ -343,6 +371,7 @@ def routes(route, events, start, n, *, cross=False):
     )
     pos = start
     expected = []
+    groups = []
     widths = {}
     visits = 0
     for i, row in enumerate(h):
@@ -354,7 +383,22 @@ def routes(route, events, start, n, *, cross=False):
             "Invalid width",
         )
         w = checked + 1
-        if w in WIDTHS and pos + w <= 6144:
+        end = pos + w
+        if bands and w == 128:
+            groups.append(
+                [
+                    i,
+                    pos,
+                    16
+                    if end <= 2560
+                    else 8
+                    if end <= 5632
+                    else 4
+                    if end <= 9216
+                    else 2,
+                ]
+            )
+        if w in WIDTHS and end <= (2560 if bands and w == 128 else 6144):
             expected.append(i)
             visits += w // 16 * 10
         count = widths.setdefault(str(w), [0, 0])
@@ -366,11 +410,20 @@ def routes(route, events, start, n, *, cross=False):
         widths == events["widths"]
         and pos - start in (n - 2, n - 1)
         and expected == path
+        and (
+            (bands and ev.fingerprint(route["groups"]) == ev.fingerprint(groups))
+            or (not bands and "groups" not in route)
+        )
         and path
         and (len(path) < large if cross else len(path) == large),
         "Wrong paired attention boundary",
     )
-    return {"paired": len(path), "original": large - len(path), "pairs_calls": visits}
+    result = {"paired": len(path), "original": large - len(path), "pairs_calls": visits}
+    if bands:
+        counts = {str(i): sum(x[2] == i for x in groups) for i in (16, 8, 4, 2)}
+        result["original"] -= counts["8"] + counts["4"]
+        result["groups128"] = counts
+    return result
 
 
 @lru_cache(maxsize=2)
@@ -401,6 +454,13 @@ def previous_experts(inputs, git):
     return d
 
 
+@lru_cache(None)
+def previous_indexed(inputs, git):
+    old = ev.read(inputs / "linked-indexed" / "pair.json")
+    report(old, inputs, git, phase="indexed")
+    return old
+
+
 def report(
     d,
     inputs,
@@ -409,6 +469,14 @@ def report(
     phase="int8",
 ):
     methods = method_set(phase)
+    if phase == "rows":
+        old = previous_indexed(inputs, git)
+        ev.check(
+            d["indexed_control"] == old["verified"]
+            and d["proof"] == old["proof"]
+            and d["methods"]["shared"] == old["methods"]["shared"],
+            "Changed shared W3 baseline",
+        )
     if phase == "indexed":
         import indexed_head_check as head
 
@@ -518,12 +586,21 @@ def report(
                 and row["cache"] == ev.fingerprint(p["cache"])
                 and row["events"] == d["methods"][method]["events"][k]["events"]
                 and (
-                    not (phase in ("head", "qsa", "experts", "shared", "indexed"))
+                    not (
+                        phase in ("head", "qsa", "experts", "shared", "indexed", "rows")
+                    )
                     or ev.fingerprint(row["paired"])
                     == ev.fingerprint(
                         d["methods"][method]["events"][k]
                         .get("route", {})
                         .get("paired", [])
+                    )
+                )
+                and (
+                    method != "bands"
+                    or ev.fingerprint(row["groups"])
+                    == ev.fingerprint(
+                        d["methods"][method]["events"][k]["route"]["groups"]
                     )
                 ),
                 "Timed work changed",
