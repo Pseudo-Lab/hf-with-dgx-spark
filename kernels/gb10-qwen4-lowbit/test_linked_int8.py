@@ -1,5 +1,8 @@
 """Enforce graph counts, accepted lengths, timing and proposal history offline."""
 
+import argparse
+import contextlib
+import io
 import unittest
 from copy import deepcopy
 
@@ -34,19 +37,22 @@ class TestLinkedPanel(unittest.TestCase):
         trial["vocab32"]["capture"] = trace
         self.assertEqual([v["vocab4_d32"] for v in trace.values()], [1, 2, 4])
         self.assertEqual(
-            c.config(True)["order"], ["mixed32", "vocab32", "vocab32", "mixed32"]
+            c.config("vocab")["order"], ["mixed32", "vocab32", "vocab32", "mixed32"]
         )
         self.assertEqual(
-            c.replay(trial, gold, prior, vocab=True)["vocab32"]["series"]["panels"], 4
+            c.replay(trial, gold, prior, phase="vocab")["vocab32"]["series"]["panels"],
+            4,
         )
         del trace["32"]["vocab4_d32"]
         with self.assertRaises(ValueError):
-            c.replay(trial, gold, prior, vocab=True)
+            c.replay(trial, gold, prior, phase="vocab")
 
     def test_all_intermediate_checkpoints(self):
         data, gold, prior = example()
         methods = {k: dict(data["mixed32"], capture=c.calls(k)) for k in c.CARRY}
-        self.assertEqual(c.config(carry=True)["order"], list(c.CARRY + c.CARRY[::-1]))
+        self.assertEqual(
+            c.config(phase="carry")["order"], list(c.CARRY + c.CARRY[::-1])
+        )
         quad = methods["carry_quad"]["capture"]
         self.assertEqual(quad["128"]["carry16"], 210)
         self.assertEqual(quad["128"]["z_panel_i8_quad_2048_128"], 30)
@@ -54,28 +60,27 @@ class TestLinkedPanel(unittest.TestCase):
         counts = methods["carry32"]["capture"]
         self.assertEqual([v["carry16"] for v in counts.values()], [30, 90, 210])
         self.assertEqual(
-            c.replay(methods, gold, prior, carry=True)["carry32"]["struct"]["linked"], 1
+            c.replay(methods, gold, prior, phase="carry")["carry32"]["struct"][
+                "linked"
+            ],
+            1,
         )
-        with self.assertRaises(ValueError):
-            c.config(layouts=True, carry=True)
         counts["64"]["carry16"] -= 1
         with self.assertRaises(ValueError):
-            c.replay(methods, gold, prior, carry=True)
+            c.replay(methods, gold, prior, phase="carry")
 
     def test_layouts(self):
         data, gold, prior = example()
         trials = {m: dict(data["mixed32"], capture=c.calls(m)) for m in c.LAYOUTS}
         self.assertEqual(
-            c.replay(trials, gold, prior, layouts=True)["quad"]["csv"]["panels"], 4
+            c.replay(trials, gold, prior, phase="layouts")["quad"]["csv"]["panels"], 4
         )
         self.assertEqual(
-            c.config(layouts=True)["order"], list(c.LAYOUTS + c.LAYOUTS[::-1])
+            c.config(phase="layouts")["order"], list(c.LAYOUTS + c.LAYOUTS[::-1])
         )
-        with self.assertRaises(ValueError):
-            c.config(vocab=True, layouts=True)
         trials["quad"]["capture"]["128"] = trials["interleaved"]["capture"]["128"]
         with self.assertRaises(ValueError):
-            c.replay(trials, gold, prior, layouts=True)
+            c.replay(trials, gold, prior, phase="layouts")
 
     def test_counts(self):
         self.assertEqual(sum(sum(v.values()) for v in c.calls("mixed32").values()), 560)
@@ -142,31 +147,68 @@ class PairedQueries(unittest.TestCase):
         )
 
     def test_control(self):
-        self.assertEqual(c.config(qsa=True)["paired_limit"], 6144)
+        self.assertEqual(c.config(phase="qsa")["paired_limit"], 6144)
         self.assertEqual(c.calls("pair_quad")["64"]["paired_qsa"], 40)
         self.assertEqual(
-            c.config(qsa=True)["order"],
+            c.config(phase="qsa")["order"],
             ["carry_quad", "pair_quad", "pair_quad", "carry_quad"],
         )
-        with self.assertRaises((ValueError, RuntimeError, AssertionError)):
-            c.config(qsa=True, carry=True)
 
     def test_head(self):
         old = c.calls("pair_quad")
         test = c.calls("head128")
         self.assertEqual(
-            c.config(head=True)["order"],
+            c.config(phase="head")["order"],
             ["pair_quad", "head128", "head128", "pair_quad"],
         )
-        self.assertEqual(c.config(head=True)["paired_limit"], 6144)
+        self.assertEqual(c.config(phase="head")["paired_limit"], 6144)
         self.assertEqual(c.REPLAY["head128"], "periodic128")
         self.assertEqual(test["32"], old["32"])
         self.assertEqual(test["64"], old["64"])
         self.assertEqual(test["128"].pop("vocab4_d128"), 1)
         self.assertEqual(old["128"].pop("vocab4_d32"), 4)
         self.assertEqual(old, test)
-        with self.assertRaises((ValueError, RuntimeError, AssertionError)):
-            c.config(head=True, qsa=True)
+
+    def test_selection(self):
+        p = argparse.ArgumentParser()
+        c.arguments(p)
+        self.assertEqual(p.parse_args([]).phase, "int8")
+        for name in c.PHASES:
+            if name == "int8":
+                continue
+            self.assertEqual(p.parse_args(["--" + name]).phase, name)
+            other = "head" if name != "head" else "qsa"
+            with (
+                contextlib.redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                p.parse_args(["--" + name, "--" + other])
+        for bad in (True, "wide", "", None):
+            with self.assertRaises((ValueError, RuntimeError, AssertionError)):
+                c.config(bad)
+
+    def test_experts(self):
+        self.assertEqual(
+            c.config("experts")["order"], list(c.EXPERTS + c.EXPERTS[::-1])
+        )
+        for layout in c.EXPERTS[1:]:
+            trace = c.calls(layout)
+            self.assertNotIn("compact_tiles", trace["32"])
+            for n in ("64", "128"):
+                self.assertEqual(trace[n]["compact_tiles"], 40)
+            self.assertEqual(trace["128"]["vocab4_d128"], 1)
+            self.assertEqual(trace["64"]["paired_qsa"], 40)
+            for row in trace.values():
+                self.assertEqual(
+                    row.get("gather_tile_vectors", 0), 0 if layout == "compact" else 40
+                )
+                self.assertEqual(
+                    sum(v for k, v in row.items() if k.startswith("w3")), 80
+                )
+                self.assertEqual(
+                    sum(v for k, v in row.items() if k.startswith("vocab")),
+                    1 if row is not trace["64"] else 2,
+                )
 
 
 if __name__ == "__main__":
