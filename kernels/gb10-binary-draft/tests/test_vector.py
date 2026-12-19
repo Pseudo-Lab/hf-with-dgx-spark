@@ -79,6 +79,8 @@ def test_vector(gpu, bits, shape, rows, width):
     with pytest.raises(ValueError):
         op(x, None if ids is not None else x)
     if ids is not None:
+        with pytest.raises(ValueError):
+            op.project_batch(w.new_zeros((8, 1, op.k)))
         for bad in [ids[:7], ids.cpu(), ids.int(), ids.repeat(2)[::2]]:
             with pytest.raises(ValueError):
                 op(x, bad)
@@ -116,3 +118,56 @@ def test_bad_vector(gpu):
     op.words.zero_()
     with pytest.raises(ValueError):
         op(x)
+
+
+@pytest.mark.kernels_ci
+@pytest.mark.parametrize("shape", [(8192, 2048), (2048, 4096)])
+@pytest.mark.parametrize("bits", [4, 8])
+def test_independent_lanes(gpu, shape, bits):
+    weights = torch.randn(*shape, dtype=torch.bfloat16, device="cuda")
+    op = gpu.prepare_mtp_projection(weights, bits=bits)
+    size = op.nbytes
+    work = torch.cuda.Stream()
+    work.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(work):
+        for n in (4, 8):
+            x = weights.new_empty(n * op.k + 1)[1:].view(n, 1, op.k).normal_()
+
+            def check(y, x=x):
+                expected = torch.cat([op(piece) for piece in x.split(1)])
+                assert y.shape == expected.shape and y.dtype == torch.bfloat16
+                assert torch.equal(y.view(torch.int16), expected.view(torch.int16))
+
+            check(op.project_batch(x))
+            check(op.project_batch(x.squeeze(1)).unsqueeze(1))
+            g = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g, stream=work):
+                projected = op.project_batch(x)
+            for scale in (0.0, 1.0, 2**-44, 2**19):
+                x.normal_().mul_(scale)
+                x[0, 0, :128].fill_(-0.0)
+                x[1, 0, 128:256].fill_(3.5)
+                x[1, 0, 128] = -7.0
+                g.replay()
+                check(projected)
+            del projected, g
+    torch.cuda.current_stream().wait_stream(work)
+    assert op.nbytes == size
+    for bad in (
+        x[0],
+        x[:5],
+        x[:7],
+        x[::2],
+        x.float(),
+        x.cpu(),
+        x[..., ::2],
+        x.expand(-1, 2, -1).contiguous(),
+        x.unsqueeze(2),
+    ):
+        with pytest.raises(ValueError):
+            op.project_batch(bad)
+    with torch.enable_grad(), pytest.raises(ValueError):
+        op.project_batch(x)
+    op.scales.add_(1.0)
+    with pytest.raises(ValueError):
+        op.project_batch(x)

@@ -139,6 +139,7 @@ class _Proposer:
 
     def __init__(self, group, work):
         self.tokens = group.tokens
+        self.shared_qo = group.shared_qo
         self.ps = group.predictors
         self.runner = group.runner
         self.block = group.block
@@ -177,15 +178,27 @@ class _Proposer:
         for a, b in zip(st, self.inputs(d, n, part), strict=True):
             a.copy_(b)
 
+    def _features(self, states):
+        if not self.shared_qo:
+            return [
+                d._features(*state) for d, state in zip(self.ps, states, strict=True)
+            ]
+        layer = self.ps[0].l
+        q = layer.q_proj.project_batch(torch.cat([s[0] for s in states]))
+        cols = [
+            d._attend(row, s[3], s[4])
+            for d, s, row in zip(self.ps, states, q.split(1), strict=True)
+        ]
+        out = layer.o_proj.project_batch(torch.cat(cols))
+        return [
+            d._after_attention(row, s[1], s[2])
+            for d, s, row in zip(self.ps, states, out.split(1), strict=True)
+        ]
+
     def body(self):
         states = [(a, b, c, (u, v), p) for a, b, c, u, v, p in self.handoffs]
         for i in range(1, self.block):
-            z = []
-            features = []
-            for state, d in zip(states, self.ps, strict=True):
-                h, f = d._features(*state)
-                z.append(h)
-                features.append(f)
+            z, features = zip(*self._features(states), strict=True)
             combined = torch.cat(z)
             scores = self.ps[0].head.project(combined)
             scores.index_fill_(1, self.ps[0].search_eos, -torch.inf)
@@ -290,12 +303,23 @@ class Cohort:
     """Single-owner decoding without refills. All prompts start together."""
 
     @torch.inference_mode()
-    def __init__(self, runner, width):
+    def __init__(self, runner, width, *, shared_qo=False):
         _available(runner, width)
         w3 = _layout(runner)
         self.runner = runner
         self.width = self._captured_width = width
         self._draft = p = runner.predictor
+        if type(shared_qo) is not bool or (
+            shared_qo
+            and not all(
+                callable(getattr(x, "project_batch", None))
+                for x in (p.l.q_proj, p.l.o_proj)
+            )
+        ):
+            raise ValueError(
+                "Shared draft Q and O need the batched binary draft package"
+            )
+        self.shared_qo = shared_qo
         self.block = p.depth + 1
         self.events = []
         self.commits = []

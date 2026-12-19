@@ -41,6 +41,7 @@ def prepare_mtp_projection(weight, *, bits: int = 4) -> DraftVector:
 
     Use the BF16 Q, output or stacked routed MTP expert weights. Supply
     one activation for Q, output and gate/up, or eight for down. Routed
-    projections need eight int64 expert IDs. Verify proposals on the target.
+    projections need eight int64 expert IDs. For Q and O only, project_batch
+    accepts four or eight independent rows. Verify proposals on the target.
     """
     return DraftVector(weight, bits=bits)

@@ -519,15 +519,21 @@ class Predictor:
         return guesses[0] if self.depth == 1 else torch.cat(guesses, dim=0)
 
     def _features(self, x, res, factors, angles, pos):
+        y = self._attend(self.l.q_proj(x), angles, pos)
+        return self._after_attention(self.l.o_proj(y), res, factors)
+
+    def _attend(self, projected, angles, pos):
         from transformers.models.qwen4_moe.modeling_qwen4_moe import (
             apply_rotary_pos_emb,
         )
 
         attention = self.runner.attention
-        q, gate = self.l.q_proj(x).view(1, 1, 16, 512).chunk(2, -1)
+        q, gate = projected.view(1, 1, 16, 512).chunk(2, -1)
         q = apply_rotary_pos_emb(self.l.q_norm(q).transpose(1, 2), None, *angles)
         y = attention.bounded._attention(q, self.keys, self.values, pos)
-        out = self.l.o_proj(attention.gates.attention_output(y, gate))
+        return attention.gates.attention_output(y, gate)
+
+    def _after_attention(self, out, res, factors):
         x = res + (out.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
         x, res, factors = self.layer.mlp_hyper_connection(x)
         mlp = self.layer.mlp
