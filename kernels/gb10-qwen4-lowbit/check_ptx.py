@@ -302,6 +302,8 @@ EXPECTED = {
         "vzip_restore": 4,
         "vzip_up": 6,
         "vzip_down": 6,
+        "vzip_tiled_up": 6,
+        "vzip_tiled_down": 6,
         "attn_in_d32": 8,
         "attn_out_shared": 5,
         "vattn_out_shared": 5,
@@ -864,6 +866,21 @@ def vector_tile_loads(text):
             )
 
 
+def vector_pair_tiles_ptx(text):
+    for side in ("up", "down"):
+        name = f"vzip_tiled_{side}"
+        part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(part is not None, f"Missing {name}")
+        body = part.group(0)
+        check(
+            body.count("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32") == 32
+            and body.count("ld.global.v4.u32") == 8
+            and body.count("ld.global.v2.u32") == 4
+            and not any(tag in body for tag in (".local ", ".ftz", "atom.")),
+            f"Unexpected pair or accumulator layout in {name}",
+        )
+
+
 def staged_prefill_ptx(text):
     """One pair book and two activation tiles, with no speculative reads."""
     for width, size in ((2, "short"), (4, "mid"), (8, "long")):
@@ -1358,6 +1375,7 @@ def run(names, *, build=False, compile_again=False):
             shared_down_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
             staged_prefill_ptx(ptx.read_text())
+            vector_pair_tiles_ptx(ptx.read_text())
             vector_tile_loads(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())

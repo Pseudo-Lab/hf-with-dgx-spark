@@ -193,8 +193,10 @@ def test_bits(gb10, same, k):
 
 
 @pytest.mark.parametrize("k", [512, 2048])
-@pytest.mark.parametrize("paired", [False, True])
-def test_routed(gb10, same, k, paired):
+@pytest.mark.parametrize(
+    "paired,vectorized", [(False, False), (True, False), (True, True)]
+)
+def test_routed(gb10, same, k, paired, vectorized):
     m = 1024 if k == 2048 else 2048
     counts = (
         0,
@@ -229,7 +231,7 @@ def test_routed(gb10, same, k, paired):
     exp, binding = load(gb10, raw.device)
     raw[0, 0].zero_()
     raw[::3, 10, ::8] *= 2**24
-    obj = exp.Exponents(raw, binding, paired=paired)
+    obj = exp.Exponents(raw, binding, paired=paired, vectorized=vectorized)
     for rows in (
         1,
         2,
@@ -272,7 +274,7 @@ def test_routed(gb10, same, k, paired):
             same(obj.project(x, ids, mapped=gb10.kernels.fragments.coalesce(ids)), ref)
         if rows > 16:
             slots = gb10.front._gather(binding, ids, tile=32)
-            if paired:
+            if paired and not vectorized:
                 with pytest.raises(ValueError, match="Invalid internal"):
                     obj.project(x, ids, mapped=slots)
             else:

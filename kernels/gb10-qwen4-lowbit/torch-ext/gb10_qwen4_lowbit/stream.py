@@ -1006,6 +1006,7 @@ class Stream(Decoder):
         shared_routes=False,
         fixed=False,
         prefill_interval=0,
+        bf16_tiles=False,
     ):
         """Build a cohort of four or eight independent speculative decoders.
 
@@ -1014,6 +1015,9 @@ class Stream(Decoder):
         Four requests support depths 1, 2, 3 and 7. Eight support 1 and 3.
         The ordinary adaptive MTP7 policy supplies the network for depth 7,
         but the cohort always proposes a fixed number of tokens per step.
+
+        bf16_tiles shares paired vector BF16 expert panels across up
+        to 32 slots for four MTP7 requests or eight MTP3 requests.
 
         For eight prompts forming two groups of four, prefill_interval
         allows the first four to decode every 5, 10 or 20 layers of the
@@ -1029,6 +1033,7 @@ class Stream(Decoder):
             shared_routes=shared_routes,
             fixed=fixed,
             prefill_interval=prefill_interval,
+            bf16_tiles=bf16_tiles,
         )
 
     def batch(

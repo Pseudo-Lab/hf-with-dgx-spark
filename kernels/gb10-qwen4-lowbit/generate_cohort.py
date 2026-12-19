@@ -45,6 +45,12 @@ def inputs(args, source):
     depth, room = options(prompts, args.capacity, args.max_new_tokens, args.depth)
     if args.staged_prefill and args.w3_cache is None:
         raise ValueError("--staged-prefill requires --w3-cache")
+    if args.bf16_tiles and (
+        args.w3_cache is not None or len(prompts) * (depth + 1) != 32
+    ):
+        raise ValueError(
+            "--bf16-tiles needs four BF16 MTP7 or eight BF16 MTP3 requests"
+        )
     return prompts, depth, room
 
 
@@ -114,6 +120,7 @@ def generate(args, prompts, depth, room):
             shared_qo=args.projections != "separate",
             shared_routes=args.projections == "routes",
             fixed=args.fixed,
+            bf16_tiles=args.bf16_tiles,
         )
         torch.cuda.synchronize()
         start = perf_counter()
@@ -181,6 +188,11 @@ def main():
         "--staged-prefill",
         action="store_true",
         help="Use shared W3 prompt tiles with 50 MiB of additional column factors",
+    )
+    p.add_argument(
+        "--bf16-tiles",
+        action="store_true",
+        help="Share vectorized BF16 panels across four MTP7 or eight MTP3 requests",
     )
     p.add_argument("--thinking", action="store_true")
     p.add_argument(

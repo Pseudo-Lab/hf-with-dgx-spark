@@ -38,7 +38,8 @@ def test_plan_matches_independent_scan(gb10, n):
 
 
 @pytest.mark.parametrize("k", (2048, 512))
-def test_live_outputs_remain_bit_exact_across_holes(gb10, same, k):
+@pytest.mark.parametrize("vectorized", [False, True])
+def test_live_outputs_remain_bit_exact_across_holes(gb10, same, k, vectorized):
     mod = importlib.import_module(gb10.__name__ + ".exponent")
     dev = torch.device("cuda", torch.cuda.current_device())
     binding = gb10.front.qualify(dev)
@@ -47,7 +48,7 @@ def test_live_outputs_remain_bit_exact_across_holes(gb10, same, k):
     # Include rare literal exponents and negative zeros.
     weights[:, 1, 31::64] = -0.0
     weights[:, 2, ::8] *= 2**24
-    packed = mod.Exponents(weights, binding)
+    packed = mod.Exponents(weights, binding, vectorized=vectorized)
     ids = torch.arange(8, device=dev).repeat(64, 1)
     ids[::3, 1] = 8
     x = torch.randn(64 if k == 2048 else 512, k, dtype=torch.bfloat16, device=dev)

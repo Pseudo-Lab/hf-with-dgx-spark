@@ -66,10 +66,10 @@ def _query_and_gate(runner, op, y):
     return project(y)
 
 
-def _wide_experts(runner, mlp, y):
+def _wide_experts(runner, mlp, y, *, bf16_tiles=False):
     # Keep two independent 16-row router reductions. W3 shares up to 32
-    # routes per expert job. Vectorized BF16 exponents require the 8-slot
-    # job layout even when 32 token positions are verified at once.
+    # routes per expert job. The ordinary vectorized BF16 kernels need
+    # 8 slots. Their 32-slot variants load each exponent panel only once.
     return torch.cat(
         moe.many(
             mlp,
@@ -78,12 +78,12 @@ def _wide_experts(runner, mlp, y):
             runner.tables,
             runner.front,
             runner.gate_kv,
-            expert_tile=32 if runner.rust_int8 else 8,
+            expert_tile=32 if runner.rust_int8 or bf16_tiles else 8,
         )
     )
 
 
-def _verify(runner, slots, tokens, width):
+def _verify(runner, slots, tokens, width, *, bf16_tiles=False):
     # Flatten only independent matrix products. Causal state and rollback
     # snapshots remain separate even for requests with identical prompts.
     undos = [[[] for _ in range(width - 1)] for _ in slots]
@@ -165,7 +165,7 @@ def _verify(runner, slots, tokens, width):
             mixer_binding=mix,
         )
         if wide:
-            z = _wide_experts(runner, layer.mlp, y)
+            z = _wide_experts(runner, layer.mlp, y, bf16_tiles=bf16_tiles)
         else:
             z = moe.block(
                 layer.mlp, y, runner.tables, runner.gate_kv, binding=runner.front
@@ -390,6 +390,8 @@ def _choose(scores, eos):
 class Cohort:
     """Single-owner decoding without refills. All prompts start together."""
 
+    bf16_tiles = _captured_bf16_tiles = False
+
     @torch.inference_mode()
     def __init__(
         self,
@@ -400,6 +402,7 @@ class Cohort:
         shared_routes=False,
         fixed=False,
         prefill_interval=0,
+        bf16_tiles=False,
     ):
         _available(runner, width)
         if type(fixed) is not bool:
@@ -456,6 +459,24 @@ class Cohort:
             for j in range(width)
         ]
         wide = self.width * self.block == 32
+        if type(bf16_tiles) is not bool or (
+            bf16_tiles
+            and (
+                not wide
+                or w3
+                or not all(
+                    w.vectorized and w.paired
+                    for layer in runner.text.layers
+                    for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+                )
+            )
+        ):
+            raise ValueError(
+                "Use BF16 tiles on paired vector experts with four MTP7 or eight MTP3 requests"
+            )
+        if bf16_tiles and not front._check_tiles(runner.front, runner.device, False):
+            raise RuntimeError("Invalid 32-slot routing")
+        self.bf16_tiles = self._captured_bf16_tiles = bf16_tiles
         runner.busy = True
         try:
             with (
@@ -511,7 +532,13 @@ class Cohort:
         work.wait_stream(runner.stream)
 
         def make():
-            return _verify(runner, self.slots, self.tokens, b)
+            return _verify(
+                runner,
+                self.slots,
+                self.tokens,
+                b,
+                bf16_tiles=self.bf16_tiles and n * b == 32,
+            )
 
         with torch.cuda.stream(work):
             for _ in range(2):
@@ -686,6 +713,7 @@ class Cohort:
         if (
             self.width != self._captured_width
             or self.fixed is not self._captured_fixed
+            or self.bf16_tiles is not self._captured_bf16_tiles
             or self.prefill_interval != self._captured_interval
             or bool(self._prefix) != bool(self._captured_interval)
             or self._draft is not r.predictor

@@ -29,6 +29,8 @@ NAMES = (
     "exp_down",
     "tiled_up",
     "tiled_down",
+    "vzip_tiled_up",
+    "vzip_tiled_down",
     *(
         f"{family}_{size}_{side}"
         for family in ("exp", "zip", "vzip")
@@ -248,7 +250,9 @@ class Exponents(Tiles):
                 (
                     keys.shape == (n, 9)
                     or (
-                        n > 128 and self._family == "exp" and front._tile_shape(keys, n)
+                        n > 128
+                        and self._family in ("exp", "vzip")
+                        and front._tile_shape(keys, n)
                     )
                 )
                 and keys.is_contiguous()
@@ -259,9 +263,10 @@ class Exponents(Tiles):
                 raise ValueError("Invalid internal expert slots")
         out = self._output(x, n)
         tiled = n > 128 and keys.size(1) == 33
-        family = "tiled" if tiled else self._family
+        family = self._family
         if tiled:
-            warps = 4
+            family = "vzip_tiled" if self.vectorized else "tiled"
+            warps = 8 if self.vectorized else 4
         elif self.vectorized:
             warps = 8
         elif self.paired:

@@ -305,8 +305,10 @@ def test_two_groups_only(kernel, monkeypatch):
         assert calls == expected
 
 
-@pytest.mark.parametrize("w3, tile", [(True, 32), (False, 8)])
-def test_wide_expert_layout(kernel, monkeypatch, w3, tile):
+@pytest.mark.parametrize(
+    "w3, enabled, tile", [(True, False, 32), (False, False, 8), (False, True, 32)]
+)
+def test_wide_expert_layout(kernel, monkeypatch, w3, enabled, tile):
     mod = import_module(kernel.__name__ + ".concurrent_mtp")
     r = SimpleNamespace(rust_int8=w3, tables=1, front=2, gate_kv=3)
     x = torch.arange(32).view(32, 1, 1)
@@ -318,4 +320,4 @@ def test_wide_expert_layout(kernel, monkeypatch, w3, tile):
         return rows
 
     monkeypatch.setattr(mod.moe, "many", many)
-    assert torch.equal(mod._wide_experts(r, 0, x), x)
+    assert torch.equal(mod._wide_experts(r, 0, x, bf16_tiles=enabled), x)
