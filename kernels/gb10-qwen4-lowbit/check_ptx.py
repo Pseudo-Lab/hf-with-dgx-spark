@@ -72,6 +72,7 @@ EXPECTED = {
         "defer8": 10,
         "defer_flex": 10,
         "verify8": 9,
+        "verify_leaves": 9,
         "verify16": 9,
         "carry16": 9,
         "fused_delta_prepare": 13,
@@ -491,6 +492,7 @@ def signatures(text):
                 ("defer8", 9),
                 ("defer_flex", 9),
                 ("verify8", 8),
+                ("verify_leaves", 8),
                 ("verify16", 8),
                 ("save_bf12", 4),
                 ("match_bf12", 3),
@@ -854,7 +856,15 @@ def paired_ptx(text):
 
 def verify_ptx(text):
     paired_ptx(text)
-    for name in ("verify8", "verify16", "carry16", "defer4", "defer8", "defer_flex"):
+    for name in (
+        "verify8",
+        "verify_leaves",
+        "verify16",
+        "carry16",
+        "defer4",
+        "defer8",
+        "defer_flex",
+    ):
         deferred = name.startswith("defer")
         entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
         check(entry is not None, f"Missing {name}")

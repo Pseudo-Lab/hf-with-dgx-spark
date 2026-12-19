@@ -150,7 +150,7 @@ unsafe fn row32(base: u32) -> [f32; 32] {
 }
 
 #[inline(always)]
-unsafe fn update<const WARPS: u32, const CAP: u32>(
+unsafe fn update<const WARPS: u32, const CAP: u32, const LEAVES: bool>(
     x: *const u16,
     ab: *const u16,
     state: *mut f32,
@@ -172,6 +172,12 @@ unsafe fn update<const WARPS: u32, const CAP: u32>(
     let col = (warp % 16) * 8 + lane % 8;
     let band = lane / 8;
     let n = control as u32;
+    // Rows [0,stem) are a chain. Each later row is a separate child
+    // of the last stem row. Nothing speculatively writes the live state.
+    let stem = (control >> 32) as u32;
+    if LEAVES && (!(3..=8).contains(&n) || stem == 0 || stem > n - 2) {
+        return;
+    }
     // A blocked speculative verifier keeps two 16-step banks. All
     // CTAs observe one immutable device command for the entire layer.
     // With CAP==0 the original verifier never writes the input state
@@ -245,6 +251,7 @@ unsafe fn update<const WARPS: u32, const CAP: u32>(
     let past = past.add((base * 32 * 260) as usize);
     let mut step = 0;
     while step < n {
+        let parent = tile;
         let base = (step * 32 + h) * 260;
         let record = past.add(base as usize);
         let y = sm + step * 1168;
@@ -266,6 +273,11 @@ unsafe fn update<const WARPS: u32, const CAP: u32>(
             tile[j] = plus(tile[j], times(k[j], delta));
             inner[j % 4] = plus(inner[j % 4], times(tile[j], q[j]));
         });
+        // Keep the exact parent in registers. Reversing a rounded
+        // decay and rank-one update would not recover its bits.
+        if LEAVES && step >= stem {
+            tile = parent;
+        }
         let result = reduce(inner);
         if band == 0 {
             *output.add(((step * 32 + h) * 128 + col) as usize) = round(result);
@@ -290,9 +302,9 @@ unsafe fn update<const WARPS: u32, const CAP: u32>(
     }
 }
 macro_rules! window {
-    ($name:ident,$warps:literal,$capacity:literal) => {
+    ($name:ident,$warps:literal,$capacity:literal,$fork:literal) => {
         // One CTA covers consecutive 8-column groups within one head.
-        // Caller guarantees 1 <= control <= capacity, a full CTA, FP32
+        // Caller guarantees 1 <= (control as u32) <= capacity, full CTA, FP32
         // transition tables and 8-byte alignment for adjacent BF16 loads.
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
@@ -302,12 +314,16 @@ macro_rules! window {
             let sm:u32;
             asm!("{{.shared .align 16 .b8 slab[{bytes}];mov.u32 {p},slab;}}",
                 bytes=const 1168*$capacity,p=out(reg32)sm,options(nostack));
-            update::<$warps,0>(x,ab,state as *mut f32,output,past,table,keys,sigmoid,core::ptr::null(),core::ptr::null_mut(),sm,control);
+            update::<$warps,0,$fork>(x,ab,state as *mut f32,output,past,table,keys,sigmoid,core::ptr::null(),core::ptr::null_mut(),sm,control);
         }
     };
 }
-window!(verify8, 8, 8);
-window!(verify16, 16, 16);
+window!(verify8, 8, 8, false);
+window!(verify16, 16, 16, false);
+// SAFETY: same physical rows as verify8. Low word n is 3..8, high
+// word stem is 1..n-2. Filter each leaf using the parent's history.
+// The caller commits only a prefix and at most one leaf.
+window!(verify_leaves, 8, 8, true);
 
 // SAFETY: Launch 128 blocks of 128 threads with the same arguments
 // as verify16 at n=16 and a fresh, disjoint FP32 [1,32,128,128]
@@ -328,7 +344,7 @@ pub unsafe extern "ptx-kernel" fn carry16(
     let sm: u32;
     asm!("{{.shared .align 16 .b8 slab[18688];mov.u32 {p},slab;}}",
         p=out(reg32)sm,options(nostack));
-    update::<4, 0>(
+    update::<4, 0, false>(
         x,
         ab,
         state as *mut f32,
@@ -357,7 +373,7 @@ macro_rules! deferred {
             let sm:u32;
             asm!("{{.shared .align 16 .b8 slab[{bytes}];mov.u32 {p},slab;}}",
                 bytes=const 1168*$capacity+576*16,p=out(reg32)sm,options(nostack));
-            update::<$warps,$capacity>(x,ab,state,output,past,table,keys,sigmoid,command,core::ptr::null_mut(),sm,control);
+            update::<$warps,$capacity,false>(x,ab,state,output,past,table,keys,sigmoid,command,core::ptr::null_mut(),sm,control);
         }
     };
 }

@@ -69,6 +69,7 @@ def _functions(context, device):
             "defer8",
             "defer_flex",
             "verify8",
+            "verify_leaves",
             "verify16",
             "carry16",
             "save_bf12",
