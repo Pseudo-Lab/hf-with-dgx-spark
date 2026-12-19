@@ -1247,10 +1247,11 @@ class Qwen4DeltaDecay(Benchmark):
             and torch.get_float32_matmul_precision() == "highest"
             and not torch.are_deterministic_algorithms_enabled()
             and os.environ.get("TORCH_ALLOW_TF32_CUBLAS_OVERRIDE") != "1"
-            and all(f.qualified(name, self.device) for name in (f._NAME, f._INLINE))
+            and all(f.qualified(name, raw.device) for name in (f._NAME, f._INLINE))
         ):
             raise RuntimeError("Unsupported Qwen4 DeltaNet device or precision")
-        self.functions = f.membership._loaded(self.device)
+        # The CLI can pass torch.device('cuda') without an ordinal.
+        self.functions = f.membership._loaded(raw.device)
         self.n = n
         self.blocks = 32 * ((n + 63) // 64)
         self.sizes = [8192 * self.blocks] * 4 + [4096 * self.blocks]
