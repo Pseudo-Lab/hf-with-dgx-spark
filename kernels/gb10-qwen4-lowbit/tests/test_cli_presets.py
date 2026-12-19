@@ -574,3 +574,37 @@ def test_untemplated_ids(monkeypatch):
     ):
         with pytest.raises(ValueError):
             generate.parse_prompt_ids(text, 3)
+
+
+def test_linked_expert_options(monkeypatch):
+    w3 = ("--cached", "a", "--rust-int8-mtp7", "--capacity", "32768")
+    flags = ("--expert-tile", "32", "--periodic-fields")
+    assert parse(monkeypatch, *w3, *flags)["linked_experts"] is None
+    for name in ("compact", "vector", "column"):
+        opts = ("--linked-experts", name)
+        args = parse(monkeypatch, *w3, *flags, "--rust-w3", *opts)
+        assert args["linked_experts"] == name
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *w3, "--periodic-fields", "--rust-w3", *opts)
+        if name == "compact":
+            with pytest.raises(SystemExit):
+                parse(monkeypatch, *w3, *flags[:2], "--double-suffix", *opts)
+            args = parse(
+                monkeypatch,
+                "--profile",
+                "lossless-plus",
+                "--rust-mtp7",
+                "--capacity",
+                "32768",
+                "--rust-experts",
+                *flags,
+                *opts,
+            )
+            assert args["linked_experts"] == name
+        else:
+            with pytest.raises(SystemExit):
+                parse(monkeypatch, *w3, *flags, *opts)
+            args = parse(
+                monkeypatch, *w3, "--rust-w3", *flags[:2], "--double-suffix", *opts
+            )
+            assert args["linked_experts"] == name

@@ -371,6 +371,7 @@ def _linked(
             runner.front,
             runner.gate_kv,
             expert_tile=expert_tile,
+            compact_jobs=front._LINKED_EXPERTS.get() is not None and n > 32,
         )
         xs = [small.join(x, y, f) for (x, f), y in zip(rest, pair, strict=True)]
     scores = []
@@ -513,6 +514,51 @@ def _commit(runner, snapshots, pending, width, take):
     runner.position.sub_(n)
 
 
+def _expert_plan(runner, width, tile):
+    """Validate the private route shape and pin optional W3 columns."""
+    from . import front
+
+    layout = front._LINKED_EXPERTS.get() if width in (32, 64, 128) else None
+    if layout is None:
+        return None, None
+    if tile != 32 or runner.front is None:
+        raise ValueError("Linked experts require 32-slot expert jobs")
+    from . import batch
+
+    batch._tiled_ready(runner)
+    if width > 32 and not front._check_dense_jobs(runner.front, runner.device, False):
+        raise RuntimeError("Compacted expert routing mismatch")
+    if layout == "compact":
+        return layout, None
+    from . import moe, w3
+
+    layers = runner.text.layers
+    if len(layers) != 40:
+        raise ValueError("Expected 40 Qwen4 expert layers")
+    with front.w3_tile_vectors():
+        if not all(moe._vector_pair(layer.mlp, width, tile=32) for layer in layers):
+            raise ValueError("Vector routes require cyclic W3 throughout the model")
+    if layout == "vector":
+        return layout, None
+    weights = tuple(
+        w for layer in layers for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+    )
+    # Share a single 50 MiB allocation across all widths and QSA partners.
+    # Both the decoder and each captured graph own its lifetime.
+    plan = getattr(runner, "_linked_columns", None)
+    if plan is None:
+        plan = w3.ColumnPlan(weights)
+        runner._linked_columns = plan
+    if (
+        plan.nbytes != 52428800
+        or len(plan.columns) != 80
+        or any(w not in plan.columns for w in weights)
+        or not plan.ready()
+    ):
+        raise RuntimeError("Linked W3 column factors changed")
+    return layout, plan
+
+
 class Block:
     def __init__(
         self, runner, width, taps, *, expert_tile=8, attn_tile=16, rust_mixer=False
@@ -590,6 +636,9 @@ class Block:
             raise ValueError(
                 "Use 2..8 positions or the 16/32/64/128-position GB10 suffix path"
             )
+        self.linked_experts, self._linked_columns = _expert_plan(
+            runner, width, expert_tile
+        )
         self.runner = runner
         self.width = width
         self.tokens = torch.ones((width, 1), device=runner.device, dtype=torch.long)
@@ -601,6 +650,22 @@ class Block:
         self.buffered = self.buffer is not None and width <= 16
         commit_all = width >= 3 and not self.buffered
         self.back = {i: torch.cuda.CUDAGraph() for i in range(1, width + commit_all)}
+        if self.linked_experts is not None:
+            with (
+                front.w3_tile_vectors(self.linked_experts in ("vector", "column")),
+                front._column_tiles(self._linked_columns),
+            ):
+                self._capture(taps)
+        else:
+            self._capture(taps)
+
+    def _capture(self, taps):
+        runner, width = self.runner, self.width
+        expert_tile, attn_tile, rust_mixer = (
+            self.expert_tile,
+            self.attn_tile,
+            self.rust_mixer,
+        )
         stream = torch.cuda.Stream(device=runner.device)
         stream.wait_stream(runner.stream)
         with torch.cuda.stream(stream):
@@ -636,6 +701,11 @@ class Block:
             _CAPTURING.reset(mark)
 
     def verify(self, current, proposal):
+        if self._linked_columns is not None and (
+            self._linked_columns is not self.runner._linked_columns
+            or not self._linked_columns.ready()
+        ):
+            raise RuntimeError("Invalid W3 columns on linked replay")
         if self.buffered:
             self.buffer.begin(self.width)
         elif self.buffer is not None:
@@ -689,6 +759,8 @@ def pair_linked(base, taps):
         "rust_vocab32",
         "linked_bf16",
         "rust_vocab128",
+        "linked_experts",
+        "_linked_columns",
     ):
         if getattr(base, attr) != getattr(short, attr):
             raise RuntimeError("Linked verifier options changed between captures")
