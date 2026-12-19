@@ -9,7 +9,14 @@ import generate_cohort as g
 
 class Cohorts(unittest.TestCase):
     def test_read(self):
-        a = SimpleNamespace(prompts=[], capacity=2048, depth=None, max_new_tokens=128)
+        a = SimpleNamespace(
+            prompts=[],
+            capacity=2048,
+            depth=None,
+            max_new_tokens=128,
+            staged_prefill=False,
+            w3_cache=None,
+        )
         self.assertEqual(
             g.inputs(a, StringIO('["가","나","다","라"]')), (list("가나다라"), 3, 1918)
         )
@@ -25,6 +32,11 @@ class Cohorts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 g.inputs(a, StringIO(bad))
         a.prompts = list("abcdefgh")
+        self.assertEqual(g.inputs(a, None), (a.prompts, 1, 1920))
+        a.staged_prefill = True
+        with self.assertRaisesRegex(ValueError, "--w3-cache"):
+            g.inputs(a, None)
+        a.w3_cache = "w3.safetensors"
         self.assertEqual(g.inputs(a, None), (a.prompts, 1, 1920))
 
     def test_limits(self):

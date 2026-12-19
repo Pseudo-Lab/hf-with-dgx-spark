@@ -5,6 +5,7 @@ vocabulary projection, are disposable. Partial acceptance rolls back QSA,
 PLE and DeltaNet independently. No reference decoder runs in generate_queue.
 """
 
+from copy import copy
 from queue import SimpleQueue
 from threading import get_ident
 
@@ -386,11 +387,29 @@ class Cohort:
 
     @torch.inference_mode()
     def __init__(
-        self, runner, width, *, shared_qo=False, shared_routes=False, fixed=False
+        self,
+        runner,
+        width,
+        *,
+        shared_qo=False,
+        shared_routes=False,
+        fixed=False,
+        prefill_interval=0,
     ):
         _available(runner, width)
         if type(fixed) is not bool:
             raise ValueError("Use a boolean fixed-length flag")
+        if (
+            type(prefill_interval) is not int
+            or prefill_interval not in (0, 5, 10, 20)
+            or (prefill_interval and width != 8)
+        ):
+            raise ValueError(
+                "Use 0, or an interval of 5, 10 or 20 layers at width eight"
+            )
+        self.prefill_interval = self._captured_interval = prefill_interval
+        self._prefix = None
+        self.prefix_steps = 0
         self.fixed = self._captured_fixed = fixed
         w3 = _layout(runner)
         self.runner = runner
@@ -450,6 +469,8 @@ class Cohort:
                 )
             self.windows = dict(windows)
             self._preflight(seeds)
+            if prefill_interval:
+                self._prefix = self._make_prefix(runner, w3, seeds)
         finally:
             runner.busy = False
 
@@ -537,14 +558,43 @@ class Cohort:
                 stream._check(m, ref, "MTP mixer")
                 stream._check(h, ref_h, "MTP hidden")
 
-    def _prefill(self, prompts):
+    def _make_prefix(self, runner, w3, seeds):
+        # Use the very same slot caches, proposal cursors and token
+        # storage. Only the launch geometry and scratch buffers differ.
+        sub = copy(self)
+        sub.width = sub._captured_width = 4
+        sub.prefill_interval = sub._captured_interval = 0
+        sub.slots = self.slots[:4]
+        sub.predictors = self.predictors[:4]
+        sub.tokens = self.tokens[: 4 * self.block]
+        sub.parts = sub.tokens.split(self.block)
+        sub.commits, sub.events = [], []
+        with (
+            front.w3_routes(w3),
+            front.w3_vectors(w3),
+            front.w3_tile_vectors(False),
+            front.paired_panel(False),
+            runner.attention.rust_window() as windows,
+        ):
+            sub._capture(runner, 4, self.block)
+        sub.windows = dict(windows)
+        sub._preflight(seeds[:4])
+        return sub
+
+    def _prefill(self, prompts, *, before_layer=None):
         lengths = [x.size(1) for x in prompts]
-        for a, b in prefill_group.spans(lengths, 4):
+        groups = tuple(prefill_group.spans(lengths, 4))
+        for a, b in groups:
             if b == a + 1:
                 yield self.runner._inputs(prompts[a])
             else:
                 for row in prefill_group.packed(
-                    self.runner, prompts[a:b], retain_hidden=True
+                    self.runner,
+                    prompts[a:b],
+                    retain_hidden=True,
+                    before_layer=before_layer
+                    if groups == ((0, 4), (4, 8)) and a == 4
+                    else None,
                 ):
                     yield row, row.hidden
 
@@ -621,14 +671,18 @@ class Cohort:
         receives a read-only slot, valid only for the duration of that call.
 
         events counts committed token positions starting at zero. commits
-        lists the number committed per verifier replay per slot, zeros for
-        finished requests. The first prefill ID is outside this count.
+        lists the number committed per verifier replay per slot. For
+        prefix_steps replays the last four slots are still prefilling.
+        Inactive and finished slots have a zero. The first prefill ID
+        is outside this count.
         """
         r = self.runner
         _available(r, self.width)
         if (
             self.width != self._captured_width
             or self.fixed is not self._captured_fixed
+            or self.prefill_interval != self._captured_interval
+            or bool(self._prefix) != bool(self._captured_interval)
             or self._draft is not r.predictor
             or self.block != self._draft.width
         ):
@@ -675,6 +729,7 @@ class Cohort:
         take = [1] * n
         self.commits = []
         self.events = []
+        self.prefix_steps = 0
 
         def commit(j, picks, scores):
             ids[j].extend(picks)
@@ -697,12 +752,57 @@ class Cohort:
                 if self.slots[j].length > self.runner.capacity - b:
                     self.slots[j].position.fill_(self.runner.capacity - b)
 
+        def advance(agent):
+            width = agent.width
+            if all(j in done for j in range(width)):
+                return
+            agent.proposer.replay(take[:width])
+            agent.graph.replay()
+            data = (
+                torch.cat((agent.tokens.view(width, b)[:, 1:], agent.choices), dim=1)
+                .cpu()
+                .tolist()
+            )
+            counts = [0] * n
+            for j, (s, d, row) in enumerate(
+                zip(agent.slots, agent.predictors, data, strict=True)
+            ):
+                if j in done:
+                    s.position.sub_(b)
+                    continue
+                choices = row[b - 1 :]
+                used = min(
+                    count - len(ids[j]),
+                    stream.accepted(row[: b - 1], choices, agent.fixed),
+                )
+                take[j] = counts[j] = used
+                agent._commit(j, used)
+                group = slice(j * b, j * b + used)
+                d.remember(agent.features[group], agent.choices[j], used)
+                commit(j, choices[:used], agent.logits[group])
+            self.commits.append(counts)
+            if width < n:
+                self.prefix_steps += 1
+
+        # Never stream a speculative chunk before its first ID. In
+        # delayed-output mode use the normal all-slots barrier.
+        def load():
+            if self._prefix is None or (sink is not None and not emit_groups):
+                yield from self._prefill(prompts)
+                return
+
+            def before_layer(i):
+                if i % self.prefill_interval == 0:
+                    advance(self._prefix)
+
+            yield from self._prefill(prompts, before_layer=before_layer)
+
         for j, (p, s, d, (out, h)) in enumerate(
             zip(
                 prompts,
                 self.slots,
                 self.predictors,
-                self._prefill(prompts),
+                load(),
                 strict=True,
             )
         ):
@@ -717,31 +817,7 @@ class Cohort:
                 sink.put((j, tokens[0], j in done))
 
         while len(done) < n:
-            self.proposer.replay(take)
-            self.graph.replay()
-            data = (
-                torch.cat((self.tokens.view(n, b)[:, 1:], self.choices), dim=1)
-                .cpu()
-                .tolist()
-            )
-            counts = [0] * n
-            for j, (s, d, row) in enumerate(
-                zip(self.slots, self.predictors, data, strict=True)
-            ):
-                if j in done:
-                    s.position.sub_(b)
-                    continue
-                choices = row[b - 1 :]
-                used = min(
-                    count - len(ids[j]),
-                    stream.accepted(row[: b - 1], choices, self.fixed),
-                )
-                take[j] = counts[j] = used
-                self._commit(j, used)
-                group = slice(j * b, j * b + used)
-                d.remember(self.features[group], self.choices[j], used)
-                commit(j, choices[:used], self.logits[group])
-            self.commits.append(counts)
+            advance(self)
         self.events = [
             {"slot": j, "first_step": 0, "last_step": len(out) - 1}
             for j, out in enumerate(ids)

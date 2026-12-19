@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from time import perf_counter
 
@@ -42,6 +43,8 @@ def inputs(args, source):
     if not isinstance(prompts, list) or not prompts:
         raise ValueError("Standard input must be a JSON array of strings")
     depth, room = options(prompts, args.capacity, args.max_new_tokens, args.depth)
+    if args.staged_prefill and args.w3_cache is None:
+        raise ValueError("--staged-prefill requires --w3-cache")
     return prompts, depth, room
 
 
@@ -104,6 +107,7 @@ def generate(args, prompts, depth, room):
             screen_head=not w3,
             screen_bits=5 if w3 else 4,
         ) as runner,
+        runner.staged_prefill() if args.staged_prefill else nullcontext(),
     ):
         worker = runner.concurrent_mtp(
             len(ids),
@@ -122,6 +126,7 @@ def generate(args, prompts, depth, room):
             "requests": len(ids),
             "projections": args.projections,
             "fixed": args.fixed,
+            "staged_prefill": args.staged_prefill,
             "verifications": len(worker.commits),
             "output_tokens": sum(map(len, outputs)),
             "generation_seconds": seconds,
@@ -171,6 +176,11 @@ def main():
         "--reserve-gib",
         type=int,
         help="Lower the native allocator limit at startup on GB10",
+    )
+    p.add_argument(
+        "--staged-prefill",
+        action="store_true",
+        help="Use shared W3 prompt tiles with 50 MiB of additional column factors",
     )
     p.add_argument("--thinking", action="store_true")
     p.add_argument(

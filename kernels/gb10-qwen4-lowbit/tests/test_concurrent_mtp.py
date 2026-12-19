@@ -1,5 +1,6 @@
 """Deterministic lane scheduling, inactive positions and stream boundaries."""
 
+from copy import copy
 from importlib import import_module
 from queue import SimpleQueue
 from types import SimpleNamespace
@@ -11,10 +12,12 @@ EOS = 248044
 END = 248046
 
 
-def cohort(kernel, monkeypatch, b):
+def cohort(kernel, monkeypatch, b, *, width=4, interval=0):
     mod = import_module(kernel.__name__ + ".concurrent_mtp")
     c = mod.Cohort.__new__(mod.Cohort)
-    c.width = c._captured_width = 4
+    c.width = c._captured_width = width
+    c._prefix = None
+    c.prefill_interval = c._captured_interval = interval
     c.block = b
     c.fixed = c._captured_fixed = False
     c._draft = SimpleNamespace(width=b)
@@ -27,10 +30,10 @@ def cohort(kernel, monkeypatch, b):
             raise RuntimeError("busy")
 
     monkeypatch.setattr(mod, "_available", active)
-    c.tokens = torch.zeros(4 * b, 1, dtype=torch.long)
-    c.logits = torch.zeros(4 * b, 1, 3)
-    c.features = torch.zeros(4 * b, 1, 1)
-    c.choices = torch.zeros(4, b, dtype=torch.long)
+    c.tokens = torch.zeros(width * b, 1, dtype=torch.long)
+    c.logits = torch.zeros(width * b, 1, 3)
+    c.features = torch.zeros(width * b, 1, 1)
+    c.choices = torch.zeros(width, b, dtype=torch.long)
     c.back = {}
     c.slots = []
     c.predictors = []
@@ -52,7 +55,7 @@ def cohort(kernel, monkeypatch, b):
             )
         return s
 
-    for j in range(4):
+    for j in range(width):
         c.slots.append(slot(j))
         c.predictors.append(
             SimpleNamespace(
@@ -62,8 +65,11 @@ def cohort(kernel, monkeypatch, b):
             )
         )
 
-    def prefill(prompts):
+    def prefill(prompts, *, before_layer=None):
         for j, x in enumerate(prompts):
+            if before_layer and j == 4:
+                for i in range(40):
+                    before_layer(i)
             if x[0, 0].item() == 77:
                 logits = torch.zeros(1, 1, EOS + 1)
                 logits[..., EOS] = 1
@@ -73,8 +79,8 @@ def cohort(kernel, monkeypatch, b):
 
     c._prefill = prefill
 
-    def verify():
-        for j, s in enumerate(c.slots):
+    def verify(end=width):
+        for j, s in enumerate(c.slots[:end]):
             assert 1 <= s.position.item() <= r.capacity - b
             s.position.add_(b)
             choices = [
@@ -82,15 +88,24 @@ def cohort(kernel, monkeypatch, b):
                 [1, 1, 1, 1],
                 [2, END, 1, 1],
                 [1, 1, 2, 1],
-            ][j][:b]
+            ][j % 4][:b]
             c.choices[j] = torch.tensor(choices)
-            c.tokens.view(4, b)[j, 1:] = 1
-            if j == 2:
-                c.tokens.view(4, b)[j, 1] = 2
+            c.tokens.view(width, b)[j, 1:] = 1
+            if j % 4 == 2:
+                c.tokens.view(width, b)[j, 1] = 2
             c.logits[j * b : (j + 1) * b].fill_(j)
 
     c.proposer = SimpleNamespace(replay=lambda lengths: None)
     c.graph = SimpleNamespace(replay=verify)
+    if interval:
+        prefix = copy(c)
+        prefix.width = 4
+        prefix.slots = c.slots[:4]
+        prefix.predictors = c.predictors[:4]
+        prefix.choices = c.choices[:4]
+        prefix.tokens = c.tokens[: 4 * b]
+        prefix.graph = SimpleNamespace(replay=lambda: verify(4))
+        c._prefix = prefix
     return c
 
 
@@ -205,3 +220,86 @@ def test_fixed_first_and_policy_guard(kernel, monkeypatch):
     out, logs = c.generate_queue(prompts, 1, output_logits=True)
     assert out == [[0]] * 4
     assert all(x[0].argmax().item() == EOS for x in logs)
+
+
+@pytest.mark.parametrize("block", [2, 4])
+@pytest.mark.parametrize("interval", [5, 10, 20])
+@pytest.mark.parametrize("immediate", [True, False])
+def test_early_group(kernel, monkeypatch, block, interval, immediate):
+    c = cohort(kernel, monkeypatch, block, width=8, interval=interval)
+    prompts = [torch.tensor([[77]])] + [torch.tensor([[1]]) for _ in range(7)]
+    q = SimpleQueue()
+    positions = {}
+
+    def end(j, s):
+        assert s.position.item() == s.length
+        positions[j] = s.length
+
+    ids, _ = c.generate_queue(
+        prompts,
+        9,
+        token_stream=q,
+        emit_groups=immediate,
+        inspect_logits=lambda *_: None,
+        inspect_final=end,
+    )
+    assert positions == {i: len(row) for i, row in enumerate(ids)}
+    assert ids[0] == [EOS] and ids[4] == [1, EOS]
+    assert c.prefix_steps == (
+        min(40 // interval, (8 + block - 1) // block if block == 2 else 3)
+        if immediate
+        else 0
+    )
+    assert all(x[4:] == [0] * 4 and sum(x) > 0 for x in c.commits[: c.prefix_steps])
+    assert [sum(x) for x in zip(*c.commits, strict=True)] == [
+        len(row) - 1 for row in ids
+    ]
+    stream = []
+    while not q.empty():
+        stream.append(q.get_nowait())
+    for i, row in enumerate(ids):
+        assert [(t, done) for j, t, done in stream if i == j] == [
+            (t, k == len(row) - 1) for k, t in enumerate(row)
+        ]
+    assert (stream[4][0] < 4) is immediate
+    first = [[n for n in col if n] for col in zip(*c.commits, strict=True)]
+    ids2, rows = c.generate_queue(prompts, 9, output_logits=True)
+    assert ids == ids2 and [len(x) for x in rows] == list(map(len, ids))
+    assert [[n for n in col if n] for col in zip(*c.commits, strict=True)] == first
+    assert (
+        c.generate_queue(prompts, 1)[0] == [row[:1] for row in ids]
+        and c.prefix_steps == 0
+    )
+    c.prefill_interval = 0
+    with pytest.raises(RuntimeError):
+        c.generate_queue(prompts, 2)
+
+
+def test_intervals(kernel, monkeypatch):
+    c = cohort(kernel, monkeypatch, 2)
+    for width, interval in ((4, 5), (8, True), (8, -1), (8, "10"), (8, 1), (8, 10.0)):
+        with pytest.raises(ValueError, match="interval"):
+            type(c)(c.runner, width, prefill_interval=interval)
+
+
+def test_two_groups_only(kernel, monkeypatch):
+    mod = import_module(kernel.__name__ + ".concurrent_mtp")
+    c = cohort(kernel, monkeypatch, 2, width=8, interval=10)
+    calls = []
+
+    def pack(r, p, *, retain_hidden, before_layer):
+        assert retain_hidden
+        calls.append(before_layer is not None)
+        return [SimpleNamespace(hidden=t) for t in p]
+
+    monkeypatch.setattr(mod.prefill_group, "packed", pack)
+    c.runner._inputs = lambda x: (x, x)
+    for sizes, expected in (
+        ([512] * 8, [False, True]),
+        ([512] * 7 + [513], [False, False]),
+        ([1] * 8, []),
+    ):
+        calls.clear()
+        prompts = [torch.zeros((1, n)) for n in sizes]
+        assert len(list(mod.Cohort._prefill(c, prompts, before_layer=print))) == 8
+        assert calls == expected
