@@ -2,7 +2,7 @@
 
 [측정기](../../kernels/gb10-qwen4-lowbit/spark_http_run.py) · [로컬 HTTP와 스트리밍](../../kernels/gb10-qwen4-lowbit/spark_loopback.py) · [응답별 기록](gb10-01/spark-http/result.json) · [집계](gb10-01/spark-http/summary.json) · [검산](../../kernels/gb10-qwen4-lowbit/spark_http_check.py)
 
-[동일한 W3의 후속 측정](#같은-w3로-http-처리량을-478까지-높인-설정)에서는 478.01토큰/초를 기록했다. 먼저 비교 기준을 설명한다.
+같은 W3에서 [통합 커널로 478.01토큰/초](#같은-w3로-http-처리량을-478까지-높인-설정), [프롬프트 투영과 희소 어텐션까지 조정해 505.22토큰/초](#32개-연결의-첫-두-조각과-합산-505토큰)를 기록했다. 먼저 비교 기준을 설명한다.
 
 **32개 클라이언트가 128개 요청으로 65,536토큰을 받는 데 150.83초, 합산 434.51토큰/초**였다. KREW의 Qwen4-35B-A3B는 [같은 질문 구성](gpuwerk.md)을 쓴 공개 vLLM FP8 MTP3보다 전체 처리량이 65.96% 높았다. 요청을 보낸 뒤 첫 텍스트가 도착하기까지는 공개 기록보다 640ms 더 걸렸다.
 
@@ -71,4 +71,51 @@ python3 -BES test_spark_loopback.py
 python3 -BES spark_fused_check.py --git
 python3 -BES test_spark_fused_check.py
 python3 -BES test_spark_loopback.py
+```
+
+## 32개 연결의 첫 두 조각과 합산 505토큰
+
+**응답 128건을 마칠 때까지 137.10→129.72초, 합산 478.01→505.22토큰/초(+5.69%)**였다. 첫 텍스트와 최종 완료 시간이 모두 128건에서 줄었다. 맨 위의 벡터화 구현부터 계산하면 +16.27%다. 첫 응답 후 두 번째 조각까지 1초를 넘게 기다린 요청은 세 설정 모두 64건이었다.
+
+[원자료](gb10-01/spark-join/result.json) · [회차별 집계](gb10-01/spark-join/summary.json) · [이전 실행과 짝지은 비교](gb10-01/spark-join/compare.json) · [조각별 비교](gb10-01/spark-join/clients.json)
+
+| 측정 항목 | Vector | Fused | Joined |
+|---|---:|---:|---:|
+| HTTP 합산 토큰/초 | 434.51 | 478.01 | **505.22** |
+| 디코더 직접 호출 합산 토큰/초 | 435.94 | 478.87 | 505.68 |
+| 첫 텍스트 도착 | 1,503ms | 1,469ms | 1,233ms |
+| 첫 조각부터 두 번째까지 | 944ms | 915ms | 773ms |
+| 두 번째 조각 도착 | 2,460ms | 2,387ms | 2,008ms |
+| 열여섯 번째 조각 도착 | 3,273ms | 3,105ms | 2,697ms |
+| 요청 완료 | 37,674ms | 34,262ms | 32,417ms |
+
+시간은 각 클라이언트에서 잰 128개 값의 중앙값이다. 간격은 요청별로 먼저 뺀 후 중앙값을 구했다. **조각은 비어 있지 않은 텍스트 이벤트**로, 여러 토큰을 포함할 수 있다. Joined가 Fused보다 첫 두 조각 사이의 시간을 줄인 경우는 115/128건이었다. 모든 인접 조각 사이의 간격은 두 회차에서 각각 p95가 68.89ms와 69.13ms였지만 가장 긴 간격은 1.50초와 1.51초였다.
+
+![8건씩 나눈 접수 순서별 첫째, 둘째, 열여섯째 텍스트 도착 시간. 맨 앞 8건에서 첫 텍스트는 0.514초에 도착하고 다음 조각까지 1.500초를 기다렸다.](gb10-01/spark-join/clients.svg)
+
+한 번에 32개가 실행되고 프롬프트는 8개씩 준비한다. 첫 묶음은 0.514초 만에 첫 텍스트를 받지만 뒤 묶음이 준비되는 동안 다음 텍스트가 늦어진다. 마지막 묶음의 첫 조각은 1.957초에 왔고 다음 조각까지는 46ms였다. 둘째 조각의 도착 시간은 네 묶음이 2.002~2.014초로 비슷했다.
+
+**변경 범위.** Vector와 Fused는 위 두 실험이다. Joined는 Fused에 [프롬프트 8개의 독립 투영 묶기](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/prefill_join.py), [DeltaNet 출력 합산 순서 고정](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/prefill_cut.py), CUDA Rust의 짧은 희소 어텐션과 지수 압축 등을 함께 썼다. 설정 전체의 차이다. 각 요청의 KV·순환 상태는 독립적이며 프롬프트 접두사를 공유하지 않는다. MTP와 어휘 후보 제한은 사용하지 않았다. 커널을 바꾼 두 설정은 별도의 시점에 실행했다.
+
+**동등성.** 같은 W3 가중치로 한 건씩 생성한 65,536개 ID와 FP32 로짓 16,273,899,520개, 최종 캐시 일곱 종류를 별도 실행에서 대조했다. 측정한 요청에서도 응답과 전송된 텍스트를 확인했다. 첫 시도에서는 파일명이 같은 두 소스를 구분하지 못해 기록 검증에 실패했다. 소스 경로 전체를 키로 저장하도록 고친 뒤 다시 측정한 값만 실었다.
+
+**외부 비교.** HTTP는 64.860초와 64.857초였다. [GPUwerk FP8 MTP3](https://gpuwerk.com/assets/benchmarks/gb10-2026-12-06/qwen4-vllm-fp8-mtp3.txt)와 같은 합산법으로 보면 처리량은 1.93배, 요청당 디코딩은 16.40 대 8.80토큰/초다. 반면 두 회차의 첫 응답 중앙값 평균은 1,232.9 대 865.5ms로 KREW 쪽이 367.4ms 길었다. 모델 정밀도, 출력, 서버와 실행 환경이 달라 동일 품질에서의 개선율로 볼 수 없다.
+
+```bash
+# kernels/gb10-qwen4-lowbit에서 저장된 기록과 그림 검사
+python3 -BES spark_join_check.py --git
+python3 -BES spark_clients.py --git
+python3 -BES test_spark_join_check.py
+python3 -BES test_spark_clients.py
+```
+
+GPU 재현 시에는 `CKPT`에 원본 경로, `PRIV`에 `ring-mid.safetensors`를 둔 폴더, `WORK`에 새 작업 디렉터리를 지정한다. [공개 질문 생성 코드](../../kernels/gb10-qwen4-lowbit/public_suite.py)가 파일의 SHA-256을 확인한다.
+
+```bash
+SUITE="$WORK/gpuwerk-bench.txt"
+mkdir -p "$WORK"
+curl -fsSL https://gpuwerk.com/assets/benchmarks/gb10-2026-12-06/bench.py.txt -o "$SUITE"
+python spark_http_run.py "$CKPT" "$PRIV" "$SUITE" "$WORK/joined" --joined
+python -BES spark_http_check.py "$WORK/joined" --joined --git --write
+python -BES spark_join_check.py "$WORK/joined" --git --write
 ```

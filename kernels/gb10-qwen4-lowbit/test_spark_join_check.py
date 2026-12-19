@@ -1,8 +1,29 @@
 """Reject a changed prefill count or a QSA choice based on one timing order."""
 
 import unittest
+from unittest.mock import patch
 
 import spark_http_check as study
+import summarize
+
+
+class LegacyRecording(unittest.TestCase):
+    def test_named_helper_only(self):
+        path = summarize.ev.HERE / "record.py"
+        raw = path.read_bytes()
+        self.assertEqual(summarize.digest(raw), summarize.NAMED_RECORD)
+        before = raw[: raw.index(b"def named_environment(")].replace(
+            b"import triton\n\nfrom accuracy", b"import triton\nfrom accuracy", 1
+        )
+        old = before + raw[raw.index(b"def hardware(") :]
+        self.assertEqual(summarize.digest(old), summarize.STRIPED_RECORD)
+        matches = summarize.harness_matches
+        self.assertTrue(matches(path, summarize.FIRST_RECORD))
+        self.assertFalse(matches(path, summarize.STRIPED_RECORD))
+        with patch.object(type(path), "read_bytes", return_value=old):
+            self.assertTrue(matches(path, summarize.FIRST_RECORD))
+        with patch.object(type(path), "read_bytes", return_value=raw + b"\n"):
+            self.assertFalse(matches(path, summarize.FIRST_RECORD))
 
 
 class Joined(unittest.TestCase):

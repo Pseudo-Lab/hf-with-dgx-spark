@@ -28,6 +28,7 @@ FIRST_BENCHMARK = "1d9a5df02a62d655a7dd84661e3c308ac600c308c1e387dcb01b6332a5812
 STAGING_FIX = "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea"
 FIRST_RECORD = "d021c26d54665ffcd71409b65cf6b1ba8b37d4876f4ea940d109aed4e682e064"
 STRIPED_RECORD = "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6"
+NAMED_RECORD = "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b"
 SKIP = ("summary.json", "spectra.json", "moment-costs.json")
 ALL = (*ev.EXACT, *plans.MIXED, *plans.UNIFORM)
 
@@ -40,10 +41,12 @@ def harness_matches(path, expected):
     # The original reference traces and GGUF runs predate per-run Git
     # revisions. Pin both ends of the mkdir relocation and the optional
     # logical-order key reader. Old recordings never stored striped keys.
+    # The named source helper is only used by newer runs. Its removal
+    # recovers STRIPED_RECORD byte for byte (test_spark_join_check.py).
     # For revisioned runs historical() still checks the exact source.
     actual = digest(path.read_bytes())
     if path == ev.HERE / "record.py" and expected == FIRST_RECORD:
-        return actual in (FIRST_RECORD, STRIPED_RECORD)
+        return actual in (FIRST_RECORD, STRIPED_RECORD, NAMED_RECORD)
     return actual == expected or (
         path == RMS / "benchmark_model.py"
         and expected == FIRST_BENCHMARK

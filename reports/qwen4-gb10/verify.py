@@ -667,6 +667,10 @@ CHECKS = (
     (LOWBIT, "linked_int8_check.py", "--git"),
     (LOWBIT, "test_linked_int8.py", None),
     (LOWBIT, "linked_answers.py", "--git"),
+    (LOWBIT, "spark_join_check.py", "--git"),
+    (LOWBIT, "test_spark_join_check.py", None),
+    (LOWBIT, "spark_clients.py", "--git"),
+    (LOWBIT, "test_spark_clients.py", None),
 )
 
 
@@ -774,6 +778,8 @@ FOCUS = {
         "striped128_check.py",
         "quad128_check.py",
         "spark_fused_check.py",
+        "spark_join_check.py",
+        "spark_clients.py",
     ),
     "quality": (
         "answer_changes.py",
