@@ -426,3 +426,25 @@ def test_linked_projections(monkeypatch, option):
     if option == "--linked-mixed":
         with pytest.raises(SystemExit):
             parse(monkeypatch, *flags[:-2], option)
+
+
+@pytest.mark.parametrize("layout", ["interleaved", "quad"])
+def test_linked_layout(monkeypatch, layout):
+    flags = (
+        "--cached",
+        "w.safetensors",
+        "--rust-int8-mtp7",
+        "--capacity",
+        "32768",
+        "--attn-tile",
+        "32",
+        "--linked-layout",
+        layout,
+    )
+    args = parse(monkeypatch, *flags, "--periodic-fields")
+    assert args["linked_layout"] == layout
+    assert args["linked_mixed"] and args["suffix_127"]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--double-suffix")
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--suffix-127", "--attn-tile", "16")

@@ -2007,6 +2007,11 @@ def main():
         action="store_true",
         help="Project the complete W4 vocabulary in groups of 32 adjacent positions in the single-stream INT8 verifier.",
     )
+    parser.add_argument(
+        "--linked-layout",
+        choices=["interleaved", "quad"],
+        help="Group all 128 causal positions for attention projections. Uses mixed 32-row panels for smaller widths.",
+    )
     args = parser.parse_intermixed_args()
     if args.inline_decay:
         args.fused_delta_prepare = True
@@ -2137,6 +2142,8 @@ def main():
         parser.error(
             "--rust-pack, --direct-read, --mapped-pack and --mapped-grams require --profile lossless-plus"
         )
+    if args.linked_layout:
+        args.linked_mixed = True
     if (args.linked_mixed or args.linked_vocab32) and args.mtp != "int8-7":
         parser.error("--linked-mixed and --linked-vocab32 need --rust-int8-mtp7")
     if args.mtp == "int8-7":
@@ -2202,6 +2209,8 @@ def main():
         args.series_suffix = True
     if args.series_suffix:
         args.wide_suffix = True
+    if args.linked_layout and not args.suffix_127:
+        parser.error("--linked-layout needs --periodic-fields or --suffix-127")
     if args.linked_mixed and args.attn_tile != 32:
         parser.error("--linked-mixed needs --attn-tile 32")
     if (args.linked_mixed or args.linked_vocab32) and not args.double_suffix:
@@ -2420,7 +2429,13 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
-        api.front.paired_panel(mixed=True) if args.linked_mixed else nullcontext(),
+        (
+            api.front.linked_attention(args.linked_layout)
+            if args.linked_layout
+            else api.front.paired_panel(mixed=True)
+            if args.linked_mixed
+            else nullcontext()
+        ),
         api.front.linked_vocab32() if args.linked_vocab32 else nullcontext(),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         attn.long_first() if args.qsa_long_first else nullcontext(),
@@ -2600,6 +2615,8 @@ def main():
                         if args.double_suffix:
                             row["double_blocks"] = runner.checked.count(31)
                             row["expert_tile"] = runner.blocks[32].expert_tile
+                            if args.linked_layout:
+                                row["linked_layout"] = runner.blocks[128].linked_layout
                             if args.linked_mixed:
                                 row["linked_mixed"] = True
                             if args.linked_vocab32:

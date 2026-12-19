@@ -43,6 +43,21 @@ class TestLinkedPanel(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.replay(trial, gold, prior, vocab=True)
 
+    def test_layouts(self):
+        data, gold, prior = example()
+        trials = {m: dict(data["mixed32"], capture=c.calls(m)) for m in c.LAYOUTS}
+        self.assertEqual(
+            c.replay(trials, gold, prior, layouts=True)["quad"]["csv"]["panels"], 4
+        )
+        self.assertEqual(
+            c.config(layouts=True)["order"], list(c.LAYOUTS + c.LAYOUTS[::-1])
+        )
+        with self.assertRaises(ValueError):
+            c.config(vocab=True, layouts=True)
+        trials["quad"]["capture"]["128"] = trials["interleaved"]["capture"]["128"]
+        with self.assertRaises(ValueError):
+            c.replay(trials, gold, prior, layouts=True)
+
     def test_counts(self):
         self.assertEqual(sum(sum(v.values()) for v in c.calls("mixed32").values()), 560)
         self.assertEqual(c.calls("panel32")["128"]["z_panel_i8_2048_32"], 120)

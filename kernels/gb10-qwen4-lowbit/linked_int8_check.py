@@ -13,8 +13,9 @@ import search_check
 
 METHODS = ("series16", "periodic128", "panel32", "mixed32")
 VOCAB = ("mixed32", "vocab32")
+LAYOUTS = ("vocab32", "interleaved", "quad")
 CASES = ("struct", *local.TEXTS)
-REPLAY = {m: m if m == "series16" else "periodic128" for m in (*METHODS, "vocab32")}
+REPLAY = {m: m if m == "series16" else "periodic128" for m in (*METHODS, *LAYOUTS)}
 WIDTHS = (32, 64, 128)
 ROOT = ev.OUT.parent / "linked-int8"
 SOURCES = baseline.SOURCES | {
@@ -42,8 +43,19 @@ INPUTS = {
 }
 
 
-def config(vocab=False):
-    methods = VOCAB if vocab else METHODS
+def method_set(vocab, layouts):
+    ev.check(not (vocab and layouts), "Choose a single comparison")
+    return LAYOUTS if layouts else VOCAB if vocab else METHODS
+
+
+def arguments(p):
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--vocab", action="store_true")
+    group.add_argument("--layouts", action="store_true")
+
+
+def config(vocab=False, layouts=False):
+    methods = method_set(vocab, layouts)
     return {
         "base": baseline.policy(),
         "anchor": "struct",
@@ -56,6 +68,16 @@ def config(vocab=False):
 
 
 def calls(name):
+    if name in LAYOUTS[1:]:
+        test = calls("vocab32")
+        quad = name == "quad"
+        test["128"] = {
+            ("panel_i8_query_2048_128" if quad else "panel_i8_mixed_2048_128"): 10,
+            ("z_panel_i8_quad_2048_128" if quad else "z_panel_i8_mixed_2048_128"): 30,
+            ("panel_i8_quad_4096_128" if quad else "panel_i8_mixed_4096_128"): 40,
+            "vocab4_d32": 4,
+        }
+        return test
     if name not in (*METHODS[2:], "vocab32"):
         return {}
     tag = "panel_i8_" + ("mixed_" if name in VOCAB else "")
@@ -114,8 +136,8 @@ def timing(row, n):
     }
 
 
-def replay(data, proof, prior, *, vocab=False):
-    methods = VOCAB if vocab else METHODS
+def replay(data, proof, prior, *, vocab=False, layouts=False):
+    methods = method_set(vocab, layouts)
     prior_history = {}
     summary = {}
     ev.check(set(data) == set(methods), "Wrong method")
@@ -154,7 +176,7 @@ def replay(data, proof, prior, *, vocab=False):
                 "panels": sum(n * w // 32 for w, n, t in large),
             }
     ev.check(
-        any(row["linked"] for row in summary["mixed32"].values()),
+        any(row["linked"] for row in summary[methods[-1]].values()),
         "Linked panels never ran",
     )
     return summary
@@ -167,8 +189,23 @@ def previous(inputs, git):
     return d
 
 
-def report(d, inputs, git, *, vocab=False):
-    methods = VOCAB if vocab else METHODS
+@lru_cache(maxsize=2)
+def previous_vocab(inputs, git):
+    data = ev.read(inputs / "linked-vocab" / "pair.json")
+    report(data, inputs, git, vocab=True)
+    return data
+
+
+def report(d, inputs, git, *, vocab=False, layouts=False):
+    methods = method_set(vocab, layouts)
+    if layouts:
+        old = previous_vocab(inputs, git)
+        ev.check(
+            d["layout_control"] == old["verified"]
+            and old["proof"] == d["proof"]
+            and d["methods"]["vocab32"] == old["methods"]["vocab32"],
+            "Changed full vocabulary baseline",
+        )
     if vocab:
         refdata = previous(inputs, git)
         ev.check(
@@ -181,7 +218,7 @@ def report(d, inputs, git, *, vocab=False):
     anchor, prior = control(inputs, git)
     retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
-        d["config"] == config(vocab)
+        d["config"] == config(vocab, layouts)
         and d["source"] == source
         and d["anchor"] == prior["verified"]
         and 0 < d["peak"] < 100 * 2**30
@@ -192,10 +229,10 @@ def report(d, inputs, git, *, vocab=False):
     ev.check(gold.keys() == set(CASES), "Missing prompt")
     cache = sum(check_work(k, v, anchor) for k, v in gold.items())
     n = sum(v["tokens"] for v in gold.values())
-    events = replay(d["methods"], gold, prior, vocab=vocab)
+    events = replay(d["methods"], gold, prior, vocab=vocab, layouts=layouts)
     stats = {m: {k: [] for k in CASES} for m in methods}
     for j, (entry, method) in enumerate(
-        zip(d["trials"], config(vocab)["order"], strict=True)
+        zip(d["trials"], config(vocab, layouts)["order"], strict=True)
     ):
         ev.check(entry["mode"] == method, "Unbalanced order")
         for row, k in zip(
@@ -236,13 +273,25 @@ def report(d, inputs, git, *, vocab=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path, nargs="?")
-    p.add_argument("--vocab", action="store_true")
+    arguments(p)
     p.add_argument("--inputs", type=Path, default=ROOT.parent)
     p.add_argument("--write", action="store_true")
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
-    a.folder = a.folder or (ROOT.parent / "linked-vocab" if a.vocab else ROOT)
-    result = report(ev.read(a.folder / "pair.json"), a.inputs, a.git, vocab=a.vocab)
+    a.folder = a.folder or (
+        ROOT.parent / "linked-layouts"
+        if a.layouts
+        else ROOT.parent / "linked-vocab"
+        if a.vocab
+        else ROOT
+    )
+    result = report(
+        ev.read(a.folder / "pair.json"),
+        a.inputs,
+        a.git,
+        vocab=a.vocab,
+        layouts=a.layouts,
+    )
     dst = a.folder / "summary.json"
     if a.write:
         dst.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
