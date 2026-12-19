@@ -391,6 +391,7 @@ class Cohort:
     """Single-owner decoding without refills. All prompts start together."""
 
     bf16_tiles = _captured_bf16_tiles = False
+    window_limit = _captured_limit = 0
 
     @torch.inference_mode()
     def __init__(
@@ -403,6 +404,7 @@ class Cohort:
         fixed=False,
         prefill_interval=0,
         bf16_tiles=False,
+        window_limit=0,
     ):
         _available(runner, width)
         if type(fixed) is not bool:
@@ -450,6 +452,15 @@ class Cohort:
         self.shared_qo = shared_qo
         self.shared_routes = shared_routes
         self.block = p.depth + 1
+        if (
+            type(window_limit) is not int
+            or window_limit not in (0, 8, 12, 16)
+            or (window_limit and self.block not in (4, 8))
+        ):
+            raise ValueError(
+                "Use a pending window limit of 8, 12 or 16 with MTP3 or MTP7"
+            )
+        self.window_limit = self._captured_limit = window_limit
         self.events = []
         self.commits = []
         seeds = [
@@ -523,6 +534,13 @@ class Cohort:
                 "eos",
             ):
                 setattr(slot, k, getattr(runner, k))
+            if self.window_limit:
+                # Each slot owns the factors of all its DeltaNet layers. The
+                # optional leading group uses these same objects and cursors.
+                states = [slot.private.get_recurrent_state(i) for i in runner.coeff]
+                slot._window_buffer = runner.attention.window.verify._Pending(
+                    states, b, self.window_limit
+                )
             self.slots.append(slot)
             self.predictors.append(_Lane(slot, policy))
         self._capture(runner, n, b)
@@ -558,7 +576,7 @@ class Cohort:
             self.back = {}
             for j in range(n):
                 for t in range(1, b + 1):
-                    if t == b == 2:
+                    if t == b and (b == 2 or self.window_limit):
                         continue
                     graph = torch.cuda.CUDAGraph()
                     with torch.cuda.graph(graph, stream=work):
@@ -631,10 +649,12 @@ class Cohort:
                     yield row, row.hidden
 
     def _commit(self, j, take):
-        # A two-row verifier updates its whole recurrent state in place.
-        # A full two-row take has no outstanding work to capture.
-        if not (self.block == take == 2):
+        # With deferred factors even a full take requires only a
+        # length change. Partial takes still roll back QSA, PLE and Conv.
+        if take != self.block or (self.block != 2 and not self.window_limit):
             self.back[j, take].replay()
+        if self.window_limit:
+            self.slots[j]._window_buffer.accept(take)
         self.slots[j].length += take
 
     def _preflight(self, seeds):
@@ -667,6 +687,8 @@ class Cohort:
             ):
                 take = 1 + (step + j) % b
                 self._commit(j, take)
+                if self.window_limit:
+                    slot._window_buffer.finish()
                 r._load(cache, ids.size(1))
                 for i, token in enumerate(tokens[:take].split(1)):
                     scores = r._step(token)
@@ -714,6 +736,7 @@ class Cohort:
             self.width != self._captured_width
             or self.fixed is not self._captured_fixed
             or self.bf16_tiles is not self._captured_bf16_tiles
+            or self.window_limit != self._captured_limit
             or self.prefill_interval != self._captured_interval
             or bool(self._prefix) != bool(self._captured_interval)
             or self._draft is not r.predictor
@@ -778,6 +801,8 @@ class Cohort:
                         observe(j, score.clone())
             if stop:
                 done.add(j)
+                if self.window_limit:
+                    self.slots[j]._window_buffer.finish()
                 if final is not None:
                     final(j, self.slots[j])
                 # Further replays need a safe cursor even if this lane
@@ -841,6 +866,9 @@ class Cohort:
         ):
             first = _choose(out.logits[:, -1], self.runner.eos if self.fixed else None)
             s._load(out.cache, p.size(1))
+            if self.window_limit:
+                # A previous observer might have raised mid-generation.
+                s._window_buffer.reset()
             d.prime(h, p)
             d.tokens[:, :1].copy_(first)
             commit(j, [int(first.item())], out.logits)

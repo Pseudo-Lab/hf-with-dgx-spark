@@ -131,7 +131,9 @@ def commit(state, records, take):
     _commit[(512,)](state, records, take, 8, num_warps=4, enable_fp_fusion=False)
 
 
-def advance(qkv, ab, weight, history, state, coefficients, tables, *, defer=False):
+def advance(
+    qkv, ab, weight, history, state, coefficients, tables, *, defer=False, _buffer=None
+):
     """Private graph path. Coefficients and activation tables are pre-qualified."""
     n = qkv.size(0)
     if not (
@@ -151,7 +153,13 @@ def advance(qkv, ab, weight, history, state, coefficients, tables, *, defer=Fals
         raise ValueError("Expected contiguous, private Qwen4 linear attention state")
     filtered = torch.empty_like(qkv)
     outputs = qkv.new_empty((n, 32, 128))
-    saved = state.new_empty((n, 32, 260) if defer else (n - 1, 32, 128, 128))
+    if _buffer is not None and (not defer or n not in (4, 8)):
+        raise ValueError("Pending factors require 4 or 8 deferred positions")
+    saved = (
+        None
+        if _buffer is not None
+        else state.new_empty((n, 32, 260) if defer else (n - 1, 32, 128, 128))
+    )
     prior = history.new_empty((n - 1, 8192, 4))
     _window[(32,)](
         qkv,
@@ -165,8 +173,10 @@ def advance(qkv, ab, weight, history, state, coefficients, tables, *, defer=Fals
         enable_fp_fusion=False,
     )
     if not defer or not verify.advance(
-        filtered, ab, state, outputs, saved, coefficients, tables[1]
+        filtered, ab, state, outputs, saved, coefficients, tables[1], buffer=_buffer
     ):
+        if _buffer is not None:
+            raise RuntimeError("Unavailable exact deferred window")
         _advance[(256,)](
             filtered,
             ab,

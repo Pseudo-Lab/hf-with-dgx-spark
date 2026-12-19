@@ -68,6 +68,8 @@ EXPECTED = {
         "batch_delta_restore_e8_w4": 2,
         "batch_delta_pack_e8_w4": 2,
         "batch_delta16_l16": 9,
+        "defer4": 10,
+        "defer8": 10,
         "verify8": 9,
         "verify16": 9,
         "fused_delta_prepare": 13,
@@ -443,6 +445,8 @@ def signatures(text):
                 ("token_rows", 6),
                 ("ple_rows", 8),
                 ("delta_scan", 9),
+                ("defer4", 9),
+                ("defer8", 9),
                 ("verify8", 8),
                 ("verify16", 8),
                 ("save_bf12", 4),
@@ -742,20 +746,20 @@ def prefetch_ptx(text):
 
 
 def verify_ptx(text):
-    for n in (8, 16):
-        name = f"verify{n}"
+    for name in ("verify8", "verify16", "defer4", "defer8"):
+        deferred = name.startswith("defer")
         entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
         check(entry is not None, f"Missing {name}")
         body = re.sub(r"//[^\n]*", "", entry.group(0))
         # Four reduction bands. Keep the products and additions separate.
         check(
-            body.count("ld.shared.v4.u32") == 16
+            body.count("ld.shared.v4.u32") == (24 if deferred else 16)
             and body.count("ld.global.cs.f32") == 32
             and body.count("bar.sync") == 1
             and body.count("shfl.sync") == 14
             and body.count("rsqrt.approx.f32") == 2
-            and body.count("add.rn.f32") == 127
-            and body.count("mul.rn.f32") == 149
+            and body.count("add.rn.f32") == (159 if deferred else 127)
+            and body.count("mul.rn.f32") == (213 if deferred else 149)
             and body.count("cvt.rn.bf16.f32") == 1
             and "fma." not in body
             and "mad.rn." not in body
@@ -796,7 +800,7 @@ def state_sass(text, name):
         and "FFMA" not in text
         and "FMUL" in text
         and "FADD" in text
-        and text.count("BAR.SYNC") == 2
+        and text.count("BAR.SYNC") == (1 if name.startswith("defer") else 2)
         and "LDL" not in text
         and "STL" not in text,
         f"Unexpected DeltaNet instructions in {name}",
@@ -1328,7 +1332,7 @@ def recompile(root, relative):
                 )
                 screen_sass(text, d)
         elif root.name == ATTENTION:
-            for name in ("batch_delta16_e8", "batch_delta4_e8"):
+            for name in ("batch_delta16_e8", "batch_delta4_e8", "defer4", "defer8"):
                 text = subprocess.check_output(
                     ["cuobjdump", "--dump-sass", "-fun", name, "target/check.cubin"],
                     cwd=dest,

@@ -122,3 +122,101 @@ def test_replay_reads_new_values(gb10, kernel, same, n):
         same(ref[0], got[0])
         same(ref[1], got[1])
         same(ref[2][..., :257], got[2][..., :257])
+
+
+@pytest.mark.parametrize("n", [4, 8])
+@pytest.mark.parametrize("limit", [8, 12, 16])
+@torch.inference_mode()
+def test_deferred_rollover(gb10, kernel, same, n, limit):
+    # Replay a single graph while changing both the acceptance length and
+    # which physical bank contains the live prefix. Compare every boundary,
+    # including the first lane to end before the other lanes finish.
+    x, ab, w, h, state, coeff, tables = _case(kernel, n)
+    state[:, :, 0, :] = -0.0
+    h[:, :, :1] = -0.0
+    ref_state, ref_h = state.clone(), h.clone()
+    buf = kernel.verify._Pending((state,), n, limit)
+    graph = torch.cuda.CUDAGraph()
+
+    def step():
+        return kernel.window.advance(
+            x, ab, w, h, state, coeff, tables, defer=True, _buffer=buf
+        )
+
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream), kernel.rust_window() as calls:
+        step()
+        h.copy_(ref_h)
+        with torch.cuda.graph(graph, stream=stream):
+            y, history, records = step()
+    torch.cuda.current_stream().wait_stream(stream)
+    assert calls == {f"defer{n}": 2}
+    assert records is None
+    rolled = 0
+    for i, take in enumerate([*range(1, n + 1), n, n, 1, n, 2, n]):
+        x.normal_()
+        ab.normal_()
+        x[:, :, :128] = -0.0
+        if i == n:
+            x.mul_(2.0**-100)
+        if i == n + 1:
+            x.zero_()
+        expected, copies, factors = kernel.window.advance(
+            x, ab, w, ref_h, ref_state, coeff, tables, defer=True
+        )
+        old = buf.bank
+        before = state.clone()
+        graph.replay()
+        buf.accept(take)
+        same(y, expected)
+        same(h, ref_h)
+        same(history, copies)
+        if old != buf.bank:
+            same(state, ref_state)
+            rolled += 1
+        else:
+            same(state, before)
+        planes = buf.buffers[state.data_ptr()][1][buf.bank]
+        offset = buf.used - take
+        same(planes[offset : offset + n, :, :257], factors[:, :, :257])
+        if take < n:
+            h.copy_(history[take - 1].view_as(h))
+            ref_h.copy_(copies[take - 1].view_as(ref_h))
+        kernel.window.commit(ref_state, factors, take)
+        candidate = state.clone()
+        kernel.window.commit(candidate, planes, buf.used)
+        same(candidate, ref_state)
+    assert rolled >= 2
+    buf.finish()
+    same(state, ref_state)
+    assert buf.used == buf.bank == buf.command.item() == 0
+    buf.finish()
+    same(state, ref_state)
+
+
+@torch.inference_mode()
+def test_deferred_guards(gb10, kernel):
+    x, ab, w, h, state, coeff, tables = _case(kernel, 4)
+    cls = kernel.verify._Pending
+    for states, n, limit in [
+        ([], 4, 8),
+        ([state, state], 8, 8),
+        ([state], 3, 8),
+        ([state], 4, 9),
+        ([state], 4, True),
+    ]:
+        with pytest.raises(ValueError):
+            cls(states, n, limit)
+    buf = cls((state,), 4, 8)
+    for take in (-1, 0, True, 5):
+        with pytest.raises(ValueError):
+            buf.accept(take)
+    with kernel.rust_window(), pytest.raises(ValueError):
+        kernel.window.advance(
+            x, ab, w, h, state.clone(), coeff, tables, defer=True, _buffer=buf
+        )
+    with kernel.rust_window(False), pytest.raises(RuntimeError):
+        kernel.window.advance(
+            x, ab, w, h, state, coeff, tables, defer=True, _buffer=buf
+        )

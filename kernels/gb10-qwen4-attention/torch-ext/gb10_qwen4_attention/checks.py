@@ -29,6 +29,10 @@ def _check(name, device, batch):
         from . import batch_delta
 
         return batch_delta.check(device, generator, batch)
+    if name == "defer_window":
+        from . import verify
+
+        return verify.check_deferred(device, generator)
     if name == "rust_window":
         from . import verify
 
