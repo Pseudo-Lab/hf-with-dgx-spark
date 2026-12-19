@@ -347,12 +347,20 @@ def _linked(
         features, _ = _mixed_residual(runner, op, xs)
     else:
         features = (_residual(att, op, x, tables)[0] for x in xs)
-    for top in features:
-        if runner.head is None:
-            top = _linear(runner.model.lm_head, top, runner.front)
-        scores.append(top)
+    from . import front
+
+    if front._LINKED_VOCAB.get():
+        # The projection is independent across rows. Keep its real output
+        # storage, without a second full-size concatenation of logits.
+        output = pairs.vocabulary(runner.front, runner.model.lm_head, list(features))
+    else:
+        for top in features:
+            if runner.head is None:
+                top = _linear(runner.model.lm_head, top, runner.front)
+            scores.append(top)
+        output = torch.cat(scores)
     runner.position.add_(n)
-    return torch.cat(scores), torch.cat(xs), undo, pending
+    return output, torch.cat(xs), undo, pending
 
 
 def _settle(window, update, take):
@@ -497,6 +505,16 @@ class Block:
             from . import mixer
 
             mixer.ready(runner)
+        from . import front
+
+        self.rust_vocab32 = width in (32, 64, 128) and front._LINKED_VOCAB.get()
+        if self.rust_vocab32 and (
+            runner is None
+            or getattr(runner, "head", None) is not None
+            or getattr(runner, "front", None) is None
+            or runner.model.lm_head.packed.bits not in (4, 12)
+        ):
+            raise ValueError("Linked vocabulary requires a full W4 or lossless head")
         self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile
         if (

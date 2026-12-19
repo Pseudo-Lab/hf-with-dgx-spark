@@ -406,3 +406,25 @@ def test_linked_int8_reject_unprepared():
     ):
         with pytest.raises(ValueError, match="attn-tile"):
             generate.grouped_conditions(NS(**(props | bad)))
+
+
+def test_linked_head_capture_scope(kernel):
+    target = importlib.import_module(kernel.__name__ + ".target")
+    front = kernel.front
+    assert front._LINKED_VOCAB.get() is False
+    with pytest.raises(ValueError), front.linked_vocab32(1):
+        pytest.fail("Accepted an integer setting")
+    with front.linked_vocab32():
+        assert front._LINKED_VOCAB.get()
+        for runner in (
+            None,
+            NS(head=object()),
+            NS(front=None),
+            NS(front=object(), model=NS(lm_head=NS(packed=NS(bits=8)))),
+        ):
+            with pytest.raises(ValueError, match="Linked vocabulary"):
+                target.Block(runner, 32, ())
+        with front.linked_vocab32(False):
+            assert not front._LINKED_VOCAB.get()
+        assert front._LINKED_VOCAB.get()
+    assert not front._LINKED_VOCAB.get()

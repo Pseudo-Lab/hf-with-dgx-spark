@@ -27,6 +27,22 @@ def example():
 
 
 class TestLinkedPanel(unittest.TestCase):
+    def test_full_vocabulary(self):
+        data, gold, prior = example()
+        trial = {"mixed32": data["mixed32"], "vocab32": deepcopy(data["mixed32"])}
+        trace = c.calls("vocab32")
+        trial["vocab32"]["capture"] = trace
+        self.assertEqual([v["vocab4_d32"] for v in trace.values()], [1, 2, 4])
+        self.assertEqual(
+            c.config(True)["order"], ["mixed32", "vocab32", "vocab32", "mixed32"]
+        )
+        self.assertEqual(
+            c.replay(trial, gold, prior, vocab=True)["vocab32"]["series"]["panels"], 4
+        )
+        del trace["32"]["vocab4_d32"]
+        with self.assertRaises(ValueError):
+            c.replay(trial, gold, prior, vocab=True)
+
     def test_counts(self):
         self.assertEqual(sum(sum(v.values()) for v in c.calls("mixed32").values()), 560)
         self.assertEqual(c.calls("panel32")["128"]["z_panel_i8_2048_32"], 120)

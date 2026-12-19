@@ -392,3 +392,29 @@ def test_linked_int8_cli(monkeypatch):
     )
     assert args["rust_int8"] and args["double_suffix"] and args["attn_tile"] == 32
     assert args["periodic_fields"]
+
+
+@pytest.mark.parametrize("option", ["--linked-mixed", "--linked-vocab32"])
+def test_linked_projections(monkeypatch, option):
+    flags = (
+        "--cached",
+        "w.safetensors",
+        "--rust-int8-mtp7",
+        "--capacity",
+        "32768",
+        "--periodic-fields",
+        "--attn-tile",
+        "32",
+    )
+    args = parse(monkeypatch, *flags, option)
+    assert args["linked_mixed"] is (option == "--linked-mixed")
+    assert args["linked_vocab32"] is (option == "--linked-vocab32")
+    assert args["mtp"] == "wide" and args["rust_int8"]
+    assert not parse(monkeypatch, *flags)[option[2:].replace("-", "_")]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, option)
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags[:5], option)
+    if option == "--linked-mixed":
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags[:-2], option)

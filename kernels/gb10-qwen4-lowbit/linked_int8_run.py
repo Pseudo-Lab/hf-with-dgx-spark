@@ -22,13 +22,16 @@ base = check.baseline
 
 
 def capture(api, runner, mode):
-    if mode not in check.METHODS[2:]:
+    if mode not in (*check.METHODS[2:], "vocab32"):
         return runner.blocks, {}
     mod = import_module(api.__name__ + ".target")
     blocks = dict(runner.blocks)
     trace = {}
-    mixed = mode == "mixed32"
-    with api.front.paired_panel(mixed, mixed=mixed):
+    mixed = mode in check.VOCAB
+    with (
+        api.front.paired_panel(mixed, mixed=mixed),
+        api.front.linked_vocab32(mode == "vocab32"),
+    ):
         for width in check.WIDTHS:
             with api.front.observe(graph_only=True) as calls:
                 b = mod.Block(
@@ -40,7 +43,11 @@ def capture(api, runner, mode):
                     rust_mixer=True,
                 )
             trace[str(width)] = dict(
-                Counter(hit for hit in calls if "panel_i8_" in hit)
+                Counter(
+                    hit
+                    for hit in calls
+                    if "panel_i8_" in hit or hit.startswith("vocab")
+                )
             )
             study.equal(
                 trace[str(width)],
@@ -61,11 +68,12 @@ def capture(api, runner, mode):
     return blocks, trace
 
 
-def experiment(api, att, runner, tensors, tok, d, anchor, prior):
+def experiment(api, att, runner, tensors, tok, d, anchor, prior, *, vocab=False):
+    methods = check.VOCAB if vocab else check.METHODS
     plan = runner.w3_prefill_plan()
     graphs = {}
     gold = d["proof"]
-    for mode in check.METHODS:
+    for mode in methods:
         graphs[mode], trace = capture(api, runner, mode)
         records = {}
         with vectors.select(runner, graphs[mode]):
@@ -93,11 +101,11 @@ def experiment(api, att, runner, tensors, tok, d, anchor, prior):
                     flush=True,
                 )
         d["methods"][mode] = {"capture": trace, "events": records}
-    check.replay(d["methods"], gold, prior)
-    for j, mode in enumerate(check.config()["order"]):
+    check.replay(d["methods"], gold, prior, vocab=vocab)
+    for j, mode in enumerate(check.config(vocab)["order"]):
         trials = []
         with vectors.select(runner, graphs[mode]):
-            for k in check.CASES if j < len(check.METHODS) else check.CASES[::-1]:
+            for k in check.CASES if j < len(methods) else check.CASES[::-1]:
                 p = gold[k]
                 with common.session(api, att, runner, plan, check.REPLAY[mode]):
                     row = common.time_generation(runner, tensors[k], p, check.limit(k))
@@ -140,7 +148,7 @@ def run(a):
     cfg = base.policy()
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     d.update(
-        config=check.config(),
+        config=check.config(a.vocab),
         source=source,
         anchor=prior["verified"],
         proof={},
@@ -148,6 +156,10 @@ def run(a):
         trials=[],
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
     )
+    if a.vocab:
+        previous = check.previous(a.inputs, True)
+        d["vocab_control"] = previous["verified"]
+        d["proof"] = dict(previous["proof"])
     torch.cuda.reset_peak_memory_stats()
     api, binary, att, rms = dash_run.modules()
     model = api.load_cache(a.root, path)
@@ -176,11 +188,14 @@ def run(a):
         api.fused_residual(False),
     ):
         ev.check(runner.head is None, "Unscreened target required")
-        experiment(api, att, runner, tensors, tok, d, anchor, prior)
+        experiment(api, att, runner, tensors, tok, d, anchor, prior, vocab=a.vocab)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    print(check.report(ev.read(pending), a.inputs, True)["totals"], flush=True)
+    print(
+        check.report(ev.read(pending), a.inputs, True, vocab=a.vocab)["totals"],
+        flush=True,
+    )
     pending.rename(dst)
 
 
@@ -188,4 +203,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "private", "inputs", "fixtures", "folder"):
         p.add_argument(name, type=Path)
+    p.add_argument("--vocab", action="store_true")
     run(p.parse_args())
