@@ -104,6 +104,20 @@ def test_incomplete_projections_cannot_draft(dense):
     api.interleave_.assert_called_once_with(model)
 
 
+def test_external_draft_package(monkeypatch):
+    local = Mock(side_effect=AssertionError("Unexpected local loader"))
+    monkeypatch.setattr(generate, "package", local)
+    get = Mock()
+    api = kernel()
+    target = SimpleNamespace(_gb10_dense="extended")
+    generate.options(api, target, config(mtp="wide", rust_draft=True), loader=get)
+    get.assert_called_once_with("gb10-binary-draft")
+    local.assert_not_called()
+    api.load_mtp.assert_called_once_with(
+        Path("target"), binary=get.return_value, depth=7, adaptive=True
+    )
+
+
 @pytest.mark.parametrize("mtp", [1, 2, 3, "auto", "wide"])
 def test_binary_proposals(monkeypatch, mtp):
     pkg = Mock()
@@ -302,7 +316,12 @@ def test_screen_cli(monkeypatch, flags, expected):
     )
     monkeypatch.setattr(generate, "package", lambda n: api)
     monkeypatch.setattr(generate, "prepare", Mock())
-    monkeypatch.setattr(generate, "options", lambda *a: {"draft": None})
+
+    def options(*args, loader):
+        assert loader is generate.package
+        return {"draft": None}
+
+    monkeypatch.setattr(generate, "options", options)
     monkeypatch.setattr(torch, "set_num_threads", lambda n: None)
     with pytest.raises(StopHere):
         generate.main()

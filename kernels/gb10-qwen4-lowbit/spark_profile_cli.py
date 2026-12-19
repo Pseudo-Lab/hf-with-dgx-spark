@@ -88,9 +88,10 @@ def run(a, *, round_id=None, extra=(), trace=None, sources=check.SOURCES):
         output=accuracy.digest(row["generated_ids"]),
     )
     d.update({k: row[k] for k in ("total_seconds", "ttft_seconds", "decode_tok_s")})
-    if round_id is not None:
+    if round_id is not None or "--reuse-preflight" in extra:
         ev.check(
-            row.get("reuse_preflight", False) is bool(extra), "Wrong preflight option"
+            row.get("reuse_preflight", False) is ("--reuse-preflight" in extra),
+            "Wrong preflight option",
         )
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)

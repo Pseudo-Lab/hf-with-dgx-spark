@@ -261,7 +261,9 @@ def _mtp_thresholds(args):
     return tuple(map(float, choice))
 
 
-def options(api, model, args):
+def options(api, model, args, *, loader=None):
+    if loader is None:
+        loader = package
     capable = getattr(model, "_gb10_dense", None) in ("extended", *api.dense.INT8_MODES)
     scheme = residual_plan(model)
     use_table = getattr(args, "h16_table", False)
@@ -451,7 +453,7 @@ def options(api, model, args):
                 **({"shared": True} if use_shared else {}),
             )
     draft = None
-    module = package("gb10-binary-draft") if rust or bits is not None else None
+    module = loader("gb10-binary-draft") if rust or bits is not None else None
     proposal = {"binary": module} if rust else {}
     if thresholds is not None:
         proposal["thresholds"] = thresholds
@@ -1386,7 +1388,10 @@ def _linked_options(api, args):
         yield
 
 
-def main():
+def main(*, loader=None):
+    """Use one package loader for the target and its binary draft."""
+    if loader is None:
+        loader = package
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="Local Qwen4-35B-A3B snapshot")
     parser.add_argument(
@@ -2641,13 +2646,13 @@ def main():
             prefix_session.check_lengths([x.size(1) for x in inputs])
         except ValueError as exc:
             parser.error(str(exc))
-    api = package("gb10-qwen4-lowbit")
-    attn = package("gb10-qwen4-attention")
-    rms = package("gb10-rmsnorm-gated")
+    api = loader("gb10-qwen4-lowbit")
+    attn = loader("gb10-qwen4-attention")
+    rms = loader("gb10-rmsnorm-gated")
     model = prepare(api, args)
     if args.rust_embeddings:
         api.compact_embeddings_(model)
-    configuration = options(api, model, args)
+    configuration = options(api, model, args, loader=loader)
     args.rust_h16 = args.rust_h16 or (
         residual_plan(model) == "h16" and configuration["accelerated"]
     )
