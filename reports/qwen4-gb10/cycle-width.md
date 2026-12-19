@@ -4,6 +4,8 @@
 
 [모델](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8) · [입력과 기존 측정](basalt-speed.md#원본과-무손실-경로-재현) · [측정 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/9a695360e7ed5e7c0e48ce7eb008098a7cc9766e/kernels/gb10-qwen4-lowbit) · [실행기](../../kernels/gb10-qwen4-lowbit/cycle_width_run.py) · [속도와 경로 검산](../../kernels/gb10-qwen4-lowbit/cycle_width_check.py)
 
+[512행 측정과 짧은 목록의 손실](#512행에서-이득을-보는-길이)도 수록했다.
+
 ## 128행과 256행 비교
 
 [BF16 재측정](gb10-01/cycle-isolated/bf16.json) · [W3 재측정](gb10-01/cycle-isolated/w3.json) · [재측정 집계](gb10-01/cycle-isolated/summary.json)
@@ -87,4 +89,49 @@ done
 python -BES cycle_width_check.py --git
 python -BES cycle_retest_check.py --git
 python -BES test_cycle_retest.py
+```
+
+## 512행에서 이득을 보는 길이
+
+**길게 반복되는 JSON에서는 512행이 네 쌍 모두 빨랐다.** 짧은 CSV와 한국어 목록에서는 마지막에 버리는 행이 늘어 오히려 네 쌍 모두 느려졌다. 범용 설정에는 256행이 더 안정적이다. 512행을 적용하려면 연속 번호 또는 반복 필드가 길게 이어지는지 먼저 확인한다.
+
+[측정 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/4e7a3c39f06300c746fa1c1e5db99dec312f3e3b/kernels/gb10-qwen4-lowbit)에서 두 방식 모두 한 번에 로드했다. 32·64행에는 기존 두 가지 분할을 쓰고 128·256·512행에는 QSA 그룹 8을 고정했다. 이 조건에서는 검증 폭에 따라 달라지는 QSA 그룹 선택이 없다. 앞 표의 구간별 분할과 설정이 다르다. 동일한 커널과 가중치에서 사용할 수 있는 최대 검증 길이만 바꿔 비교했다.
+
+| 요청 | 출력 토큰 | 검증 횟수 | 512행 사용 | 생성 시간(초) | 첫 토큰 포함 토큰/초 | 처리량 변화 | 개선 쌍 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BF16 대화 | 906 | 342 → 342 | 0 | 14.796 → 13.625 | 61.23 → 66.50 | +8.60% | 2/4 |
+| BF16 JSON | 7,630 | 69 → 55 | 15 | 12.036 → 10.834 | 633.93 → 704.25 | +11.09% | 4/4 |
+| BF16 산문 | 1,200 | 548 → 548 | 0 | 20.091 → 20.108 | 59.73 → 59.68 | −0.08% | 1/4 |
+| **BF16 합산** | 9,736 | 959 → 945 | 15 | 46.923 → 44.566 | 207.49 → 218.46 | **+5.29%** | 7/12 |
+| W3 JSON | 7,230 | 63 → 49 | 14 | 6.541 → 6.284 | 1,105.27 → 1,150.53 | +4.10% | 4/4 |
+| W3 CSV | 791 | 11 → 10 | 2 | 0.880 → 1.021 | 898.72 → 774.84 | −13.78% | 0/4 |
+| W3 수열 | 1,516 | 13 → 11 | 2 | 1.343 → 1.301 | 1,128.96 → 1,165.69 | +3.25% | 4/4 |
+| W3 한국어 | 697 | 8 → 7 | 2 | 0.780 → 0.919 | 893.63 → 758.15 | −15.16% | 0/4 |
+| **W3 합산** | 10,234 | 95 → 77 | 20 | 9.544 → 9.525 | 1,072.26 → 1,074.46 | **+0.21%** | 8/16 |
+
+[BF16](gb10-01/cycle-fixed/bf16.json) · [W3](gb10-01/cycle-fixed/w3.json) · [시도별 시간과 합계](gb10-01/cycle-fixed/summary.json)
+
+- 합계는 과제별 네 번의 **평균 시간**을 더한 값으로 계산했다. 대화와 산문에서는 512행을 사용한 적이 없다. BF16 첫 256행 측정이 대화 49.48, JSON 549.57토큰/초로 유독 느렸다. 원인을 특정하지 못했으며 모든 측정값을 남겼다.
+- 같은 데이터에서 각 폭의 시간 중앙값으로 나누면 BF16 대화는 66.39 → 66.51토큰/초(+0.18%), JSON은 **667.28 → 706.81토큰/초(+5.92%)**다. BF16 JSON의 4회 완료 시간은 256행에서 13.884 / 11.391 / 11.432 / 11.437초, 512행에서 10.786 / 10.774 / 10.804 / 10.973초다. 원본 단회 569.545초 대비 512행 평균 10.834초는 52.57배다. 대화에 표의 +8.60%를 적용할 근거는 없다.
+- W3 CSV의 마지막 큰 검증에서 222행, 한국어에서 149행을 확정했다. 256행과 512행 모두 확정한 길이는 같다. 각 과제에서 512행으로 앞선 한 번의 검증을 줄였지만 마지막에 256행을 더 계산해서 버렸다. W3 JSON은 512행을 열네 번 사용해 열세 번을 전부 받아들였다.
+- 실측 전 두 폭의 생성 ID, 종료 여부, 매 위치 전체 어휘 FP32 로짓과 최종 유효 캐시를 **각각 해당 가중치의 기준**과 대조했다. BF16과 W3 사이의 동등성은 전제하지 않는다. 두 폭 모두 기준에 일치했고 측정 중에도 ID와 검증 경로를 다시 확인했다. 최대 PyTorch 할당은 BF16 69,066,979,328바이트, W3 43,106,087,424바이트였다. 파일 캐시와 드라이버 등은 별도다.
+
+### 512행을 위한 CUDA Rust 변경
+
+[라우팅](../../kernels/gb10-qwen4-lowbit/src/routes.rs)에서 4,096개 레이블을 32개 워프가 나눠 읽는다. 같은 전문가의 순서를 유지하며 32개씩 묶어 빈 작업을 제거한다. 전문가 256개가 한 번씩 등장해 작업 256개를 쓴 다음 남은 레이블 3,840개마다 32개에 한 작업이 더 필요하므로 최대 376개다. 검증 중에는 [기기에서 기준 비트 비교](preflight.md)를 켜고 512개 기준 단계를 공유했다. 7개 그래프의 확정 길이 1,088개를 모두 검사했다. 새로 검증하는 블록 순전파는 21회다. 실제 입력에서 기준 모델을 재실행하지 않는다.
+
+[최대 라우팅과 저장소 검사](../../kernels/gb10-qwen4-lowbit/tests/test_compact_jobs.py), [위치별 비트 비교](../../kernels/gb10-qwen4-lowbit/tests/test_preflight_bits.py), [공유 기준](../../kernels/gb10-qwen4-lowbit/tests/test_incremental_preflight.py)에서 `-k '512 or longest_shared'`로 고른 10개가 통과했다. Compute Sanitizer의 memcheck, initcheck, synccheck, racecheck에서 각각 기기 오류 또는 경합 보고가 없었다. racecheck 범위는 `compact_wide`와 `preflight_bits`이며 네 실행 모두 CUDA API 오류 보고는 껐다. 전체 모델에 대한 sanitizer 결과로 확대하지 않는다.
+
+```bash
+common=(--linked-shared --linked-rows fused --qsa-fixed 8 --device-preflight
+        --cycle-width 512 --max-new-tokens 8192 --jsonl --prompt-ids)
+python generate.py "$CKPT" --spark bf16 "${common[@]}" "$(cat "$FIX/struct.ids")"
+python generate.py "$CKPT" --spark w3 --cached "$PRIV/ring-mid.safetensors" \
+    "${common[@]}" "$(cat "$FIX/struct.ids")"
+
+for mode in w3 bf16; do
+    python cycle_width_run.py "$CKPT" "$PRIV" "$INPUTS" "$FIX" "$WORK/cycle-fixed" "$mode" --fixed
+done
+python -BES cycle_width_check.py "$WORK/cycle-fixed" --inputs "$INPUTS" --fixed --git --write
+python -BES cycle_width_check.py --git --fixed
 ```
