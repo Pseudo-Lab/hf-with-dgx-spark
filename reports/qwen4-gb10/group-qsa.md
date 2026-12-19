@@ -145,3 +145,36 @@ cd kernels/gb10-qwen4-lowbit
 python -BES long_first_check.py --git
 python -BES test_long_first_check.py
 ```
+
+## 같은 KV로 Hugging Face 벤치마크에서 순서 효과 확인하기
+
+[원자료](gb10-01/hf-long-first.json) · [입력과 경계값 검사](../../docs/check_hf_long_first.py) · [헤드 배치 코드](../../kernels/gb10-qwen4-attention/src/grouped.rs) · [가중치 없이 실행하는 비교 코드](../../kernels/gb10-qwen4-attention/benchmarks/benchmark.py)
+
+**길이가 서로 다른 32건에서 두 헤드를 이웃 블록에 놓는 것만으로도 시간이 줄었다.** 여기에 긴 요청을 먼저 배치하면 이번 두 실행에서는 오히려 조금 더 걸렸다. 위의 전체 모델과는 측정 범위가 다르다. 여기서는 KV와 쿼리를 준비한 뒤 한 층의 어텐션 호출만 CUDA 그래프로 재생한다. 투영, 캐시 쓰기, 네트워크, 실제 토큰 생성은 제외했다.
+
+| 입력 | 개발판 기존 → 긴 요청 우선 (µs) | 비트 검사판 기존 → 긴 요청 우선 (µs) |
+|---|---:|---:|
+| 128 부근 | 16.92 → 16.37 | 16.86 → 16.49 |
+| 384 부근 | 96.06 → 91.70 | 89.54 → 86.07 |
+| 640 부근 | 212.02 → 209.92 | 211.32 → 215.09 |
+| 1,600 부근 | 524.54 → 525.88 | 526.59 → 529.72 |
+| 1~2,048 혼합 | 169.23 → 158.37 | 178.12 → 154.86 |
+
+- 혼합 입력에서 **분류 없이 두 헤드를 붙인** `edges_adjacent`는 각각 144.93µs와 152.08µs다. 두 실행에서 모두 기존 순서와 긴 요청 우선보다 짧았다. 앞 네 묶음은 각 묶음 안의 길이가 경계 512의 한쪽에만 있어 길이로 나누는 효과를 따로 측정할 수 없다.
+- 각 칸은 [개발판](https://github.com/huggingface/kernels/commit/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b) 또는 [비트 검사 수정안](../../docs/benchmark-bitwise.diff)을 적용한 CLI 한 번에서 예열 5회 후 GPU 표본 25개의 중앙값이다. 두 실행은 측정 시점이 다르다. 검사 기능의 비용이나 실제 요청 속도의 차이로 해석하지 않는다.
+- 0.19.1, 개발판, 수정판에서 각각 어텐션 작업 79개를 검증했다. 새 여섯 작업은 요청별 길이에 맞춘 PyTorch SDPA와 BF16 131,072개를 매번 비트 비교한다. 미래 위치에는 NaN을 넣었다. 혼합 입력은 부호가 있는 0, 극소수, 큰 점수도 포함한다. 개발판과 수정판에서 각 변경 전후의 입력 해시를 확인했다. 0.19.1의 별도 시간 요약은 표에 섞지 않았다.
+- 설치 후 `kernels benchmark ./kernels/gb10-qwen4-attention/build --iterations 25 --warmup 5`로 현재 패키지를 측정한다. 이 표를 다시 계산하려면 아래와 같이 저장된 GPU 표본을 사용한다.
+
+```bash
+python -BES docs/check_hf_long_first.py --git
+python -BES docs/test_hf_long_first.py
+python - <<'PY'
+import json, statistics
+with open("reports/qwen4-gb10/gb10-01/hf-long-first.json") as f:
+    results = json.load(f)["samples_ms"]
+for source in ("stock", "bits"):
+    for name, samples in sorted(results[source].items()):
+        if name.startswith("Qwen4GroupedQSA.") and name.endswith(("_rust", "_long", "_adjacent")):
+            print(source, name, round(statistics.median(samples["device"]) * 1000, 2))
+PY
+```
