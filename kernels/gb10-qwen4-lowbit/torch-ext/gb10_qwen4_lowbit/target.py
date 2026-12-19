@@ -521,7 +521,15 @@ def _settle(window, update, take):
 
 
 def forward(
-    runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=False, stem=0
+    runner,
+    ids,
+    taps=(),
+    *,
+    expert_tile=8,
+    attn_tile=16,
+    rust_mixer=False,
+    stem=0,
+    defer_leaf=False,
 ):
     """Capture only. ids is private, contiguous, and checked by the caller."""
     n = ids.size(0)
@@ -604,7 +612,9 @@ def forward(
                 y,
                 undo,
                 pending,
-                buffer=getattr(runner, "_flex", None) if n > 1 and not stem else None,
+                buffer=getattr(runner, "_flex", None)
+                if n > 1 and (not stem or defer_leaf)
+                else None,
                 stem=stem,
             )
         x = small.join(x, z, f)
@@ -764,7 +774,12 @@ class Block:
         attn_tile=16,
         rust_mixer=False,
         _stem=0,
+        _defer_leaf=False,
     ):
+        if type(_defer_leaf) is not bool or (
+            _defer_leaf and (not _stem or getattr(runner, "_flex", None) is None)
+        ):
+            raise ValueError("Expected private buffered leaf verification")
         self.stem = _stem
         if type(_stem) is not int or (
             _stem
@@ -891,9 +906,12 @@ class Block:
         # Accepting all candidates needs no rollback kernel if all FP32
         # updates already reside in the buffer. Linked graphs keep their
         # independent 16-row snapshots and always start materialized.
-        # A fork flushes earlier deferred records before reading a single parent.
-        self.buffered = self.buffer is not None and width <= 16 and not self.stem
-        commit_all = width >= 3 and not self.buffered
+        # A fork needs a rollback even on its final physical row. Both
+        # leaves are at the same logical position and advance it only once.
+        self.buffered = (
+            self.buffer is not None and width <= 16 and (not self.stem or _defer_leaf)
+        )
+        commit_all = width >= 3 and (not self.buffered or self.stem != 0)
         self.back = {i: torch.cuda.CUDAGraph() for i in range(1, width + commit_all)}
         if self.linked_experts is not None:
             with (
@@ -931,6 +949,7 @@ class Block:
                     attn_tile=attn_tile,
                     rust_mixer=rust_mixer,
                     stem=self.stem,
+                    defer_leaf=self.buffered and bool(self.stem),
                 )
                 _commit(runner, snapshots, pending, width, 1, stem=self.stem)
             del snapshots, pending
@@ -946,6 +965,7 @@ class Block:
                     attn_tile=attn_tile,
                     rust_mixer=rust_mixer,
                     stem=self.stem,
+                    defer_leaf=self.buffered and bool(self.stem),
                 )
             # Keep all undo buffers live. A failed prediction is never repaired
             # by rereading a rounded state or by rerunning the target model.
@@ -974,7 +994,10 @@ class Block:
 
     def commit(self, runner, n):
         if self.buffered:
-            self.buffer.accept(n)
+            if self.stem:
+                self.buffer.accept_leaf(n, self.stem)
+            else:
+                self.buffer.accept(n)
         if n in self.back:
             self.back[n].replay()
         runner.length += min(n, self.stem + 1) if self.stem else n

@@ -78,6 +78,8 @@ def preflight(runner, block):
         runner._load(cache, ids.size(1))
         actual = block.verify(tokens[:1], tokens[1:])
         block.commit(runner, end)
+        if block.buffered:
+            block.buffer.finish()
         got = actual[:end] if end <= d + 1 else torch.cat((actual[:d], actual[-1:]))
         _check(got, scores, "leaf logits")
         if runner.position.item() != runner.length or runner.length != ids.size(
@@ -101,10 +103,14 @@ def validate(stems):
 
 
 @contextmanager
-def prepare(runner, stems):
+def prepare(runner, stems, *, deferred=False):
     """Prebuild before inference, and restore the original draft graph on exit."""
     validate(stems)
     p = runner.predictor
+    if type(deferred) is not bool or (
+        deferred and getattr(runner, "_flex", None) is None
+    ):
+        raise ValueError("Deferred leaves require one flexible bank")
     if not (
         type(p) is Adaptive
         and p.tiers is None
@@ -123,7 +129,9 @@ def prepare(runner, stems):
     try:
         blocks = {}
         for stem in stems:
-            blocks[stem] = target.Block(runner, stem + 2, p.taps, _stem=stem)
+            blocks[stem] = target.Block(
+                runner, stem + 2, p.taps, _stem=stem, _defer_leaf=deferred
+            )
             preflight(runner, blocks[stem])
         p.alternate = torch.empty_like(p.last)
         p._capture(tuple(graphs))

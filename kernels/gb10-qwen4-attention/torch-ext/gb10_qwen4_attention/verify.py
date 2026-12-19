@@ -113,7 +113,13 @@ def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None, s
     fns = _binding(x, coefficients, sigmoid)
     if fns is None:
         return False
-    if stem:
+    if stem and flex:
+        if not qualified("buffered_leaves", device):
+            return False
+        name = _deferred(
+            fns, x, ab, state, out, table, keys, sigmoid, buffer, stem=stem
+        )
+    elif stem:
         if buffer is not None or not qualified("leaf_window", device):
             return False
         name = _launch(fns, x, ab, state, out, records, table, keys, sigmoid, stem=stem)
@@ -250,7 +256,7 @@ class _Pending:
         self.width, self.limit = width, limit
         self.command = torch.zeros(1, device=device, dtype=torch.int32)
         self.used = self.bank = 0
-        planes = states[0].new_zeros((len(states), 2, 16, 32, 260))
+        self._planes = planes = states[0].new_zeros((len(states), 2, 16, 32, 260))
         self.buffers = {
             s.data_ptr(): (s, p) for s, p in zip(states, planes, strict=True)
         }
@@ -314,13 +320,31 @@ class _Flexible(_Pending):
         self.used += take
         self.width = 0
 
+    def accept_leaf(self, take, stem):
+        """Only one of the two final physical rows enters the logical bank."""
+        if (
+            type(take) is not int
+            or type(stem) is not int
+            or not 1 <= stem <= 6
+            or self.width != stem + 2
+            or not 1 <= take <= self.width
+        ):
+            raise ValueError("Expected a prefix or one of the two final leaves")
+        if take == self.width:
+            # A rolling verification wrote fresh rows at offset zero of
+            # the other bank. The live bank is unchanged until accept().
+            bank = self.bank ^ int(self.roll)
+            j = (0 if self.roll else self.used) + stem
+            self._planes[:, bank, j].copy_(self._planes[:, bank, j + 1])
+        self.accept(min(take, stem + 1))
+
     def finish(self):
         if self.width:
             raise RuntimeError("Uncommitted verification")
         super().finish()
 
 
-def _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer):
+def _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer, *, stem=0):
     n = len(x)
     flex = type(buffer) is _Flexible
     if not (
@@ -332,7 +356,9 @@ def _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer):
     ):
         raise ValueError("Unregistered verification width or state")
     _, records = buffer.buffers[state.data_ptr()]
-    name = "defer_flex" if flex else f"defer{n}"
+    if type(stem) is not int or (stem and not (flex and 3 <= n <= 8 and stem == n - 2)):
+        raise ValueError("Expected a private two-leaf bank")
+    name = "defer_leaves" if stem else "defer_flex" if flex else f"defer{n}"
     warps = 4
     membership._launch(
         fns[name],
@@ -347,7 +373,7 @@ def _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer):
         keys,
         sigmoid,
         buffer.command,
-        control=n,
+        control=n | (stem << 32),
     )
     return name
 
@@ -443,3 +469,55 @@ def check_flexible(device, generator):
         window.commit(base, ref, take)
     buf.finish()
     return torch.equal(base.view(torch.int32), state.view(torch.int32))
+
+
+def check_buffered_leaves(device, generator):
+    """Reject mixed-bank or sibling contamination before graph capture."""
+    from . import tables, window
+
+    def bf(*shape):
+        return torch.randn(
+            shape, dtype=torch.bfloat16, device=device, generator=generator
+        )
+
+    fns = membership._loaded(device)
+    coeff = decay._make(bf(32), bf(32))
+    if fns is None or coeff is None:
+        return False
+    sigmoid = tables.lookup(device)[1]
+    live = torch.randn((1, 32, 128, 128), device=device, generator=generator)
+    base = live.clone()
+    buf = _Flexible((live,), 8)
+    for n, physical in ((3, 3), (4, 3), (6, 2), (5, 5), (8, 7), (3, 3)):
+        stem = n - 2
+        x, ab = bf(n, 1, 8192), bf(n, 2, 32)
+        x[:, :, :128] = -0.0
+        got = bf(n, 32, 128)
+        buf.begin(n)
+        _deferred(fns, x, ab, live, got, *coeff, sigmoid, buf, stem=stem)
+        bank = buf.bank ^ int(buf.roll)
+        start = 0 if buf.roll else buf.used
+        records = buf.buffers[live.data_ptr()][1][bank, start : start + n]
+        path = None
+        for i in (stem, stem + 1):
+
+            def select(t, i=i, stem=stem):
+                return torch.cat((t[:stem], t[i : i + 1]))
+
+            expected = torch.empty_like(got[: stem + 1])
+            ref = base.new_empty(stem + 1, 32, 260)
+            _launch(fns, select(x), select(ab), base, expected, ref, *coeff, sigmoid)
+            if not (
+                torch.equal(select(got).view(torch.int16), expected.view(torch.int16))
+                and torch.equal(
+                    select(records)[..., :257].view(torch.int32),
+                    ref[..., :257].view(torch.int32),
+                )
+            ):
+                return False
+            if i == (stem + 1 if physical == n else stem):
+                path = ref
+        buf.accept_leaf(physical, stem)
+        window.commit(base, path, min(physical, n - 1))
+    buf.finish()
+    return torch.equal(live.view(torch.int32), base.view(torch.int32))
