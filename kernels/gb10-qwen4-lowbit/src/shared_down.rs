@@ -82,3 +82,38 @@ entry!(shared_down_d2, 2);
 entry!(shared_down_d4, 4);
 entry!(shared_down_d8, 8);
 entry!(shared_down_d16, 16);
+
+// SAFETY: shared_panel.py supplies 1024 * (N / 16) full warps for
+// N=32,64,128. X and W are aligned contiguous BF16 [N,512] and
+// [2048,512]. Each warp writes a distinct [16,2] tile of BF16 [N,2048].
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn linked_down(x: *const u32, w: *const u32, y: *mut u16) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = t % 32;
+    let warp = t / 32;
+    let tiles = _grid_dim_x() * _block_dim_x() / 32 / 1024;
+    let tile = (warp >> 3) & (tiles - 1);
+    let row = ((warp & 7) + ((warp >> 3) / tiles) * 8) * 2;
+    let weights = [
+        load(w, row * 256 + lane * 8),
+        load(w, (row + 1) * 256 + lane * 8),
+    ];
+    let mut sums = [[0.0f32; 16]; 2];
+    each2!(2, stripe, {
+        each!(8, i, {
+            let p = stripe * 8 + i;
+            let a = load(x, (tile * 16 + p as u32) * 256 + lane * 8);
+            for k in 0..16 {
+                each2!(2, m, {
+                    sums[m][p] = super::gate_kv::mac::<16>(a[k], weights[m][k], sums[m][p]);
+                });
+            }
+        });
+    });
+    each2!(2, m, {
+        let value = distribute(sums[m], lane);
+        if lane % 2 == 0 {
+            *y.add(((tile * 16 + lane / 2) * 2048 + row + m as u32) as usize) = value;
+        }
+    });
+}

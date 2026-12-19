@@ -276,19 +276,34 @@ def many(
     *,
     expert_tile=8,
     compact_jobs=False,
+    linked_shared=False,
 ):
     """Share experts across 17..128 independent requests.
 
-    Keep each router and shared expert launch at its original width.
+    Keep each router and shared expert at its original width unless the
+    linked verifier explicitly opts into the full shared projection.
     Flatten the resulting label lists in request order. Only the reads
     of an expert's weights are shared across stripes, never the sums.
     """
     from . import front as rust
 
-    pieces = [torch.cat(rows[span]) for span in stripes]
-    routed = [_prepare(op, group, tables, packed) for group in pieces]
-    parts = [torch.cat(col) for col in zip(*routed, strict=True)]
-    inputs = torch.cat(pieces)
+    if linked_shared:
+        from . import shared_panel
+
+        if (
+            live is not None
+            or len(rows) not in (2, 4, 8)
+            or any(r.shape != (16, 1, 2048) for r in rows)
+            or tuple(stripes) != tuple(slice(j, j + 1) for j in range(len(rows)))
+        ):
+            raise ValueError("Expected consecutive full verifier tiles")
+        inputs = torch.cat(rows)
+        parts = shared_panel.prepare(op, inputs.view(-1, 2048), tables, packed)
+    else:
+        pieces = [torch.cat(rows[span]) for span in stripes]
+        routed = [_prepare(op, group, tables, packed) for group in pieces]
+        parts = [torch.cat(col) for col in zip(*routed, strict=True)]
+        inputs = torch.cat(pieces)
     if _vector_pair(op, len(inputs), tile=expert_tile):
         mapped, vectors = rust._gather(
             binding,

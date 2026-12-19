@@ -608,3 +608,72 @@ def test_linked_expert_options(monkeypatch):
                 monkeypatch, *w3, "--rust-w3", *flags[:2], "--double-suffix", *opts
             )
             assert args["linked_experts"] == name
+
+
+def test_linked_shared(monkeypatch):
+    base = (
+        "--cached",
+        "example",
+        "--rust-int8-mtp7",
+        "--capacity",
+        "32768",
+        "--rust-w3",
+        "--rust-gate-kv",
+    )
+    assert not parse(monkeypatch, *base, "--periodic-fields")["linked_shared"]
+    for flag in ("--double-suffix", "--quad-suffix", "--periodic-fields"):
+        assert parse(monkeypatch, *base, flag, "--linked-shared")["linked_shared"]
+    assert parse(
+        monkeypatch,
+        "--profile",
+        "lossless-plus",
+        "--rust-mtp7",
+        "--capacity",
+        "32768",
+        "--double-suffix",
+        "--linked-shared",
+    )["linked_shared"]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *base, "--linked-shared")
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *base[:-1], "--periodic-fields", "--linked-shared")
+
+
+def test_linked_options_unwind(monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    events = []
+
+    @contextmanager
+    def enter(k):
+        events.append(k)
+        try:
+            yield
+        finally:
+            events.append("-" + k)
+
+    opts = parse(
+        monkeypatch,
+        "--cached",
+        "t",
+        "--capacity",
+        "32768",
+        "--rust-w3",
+        "--rust-int8-mtp7",
+        "--rust-gate-kv",
+        "--linked-shared",
+        "--linked-qsa",
+        "--periodic-fields",
+    )
+    mock = SimpleNamespace(
+        front=SimpleNamespace(
+            linked_qsa=lambda: enter("qsa"), linked_shared=lambda: enter("shared")
+        )
+    )
+    with (
+        pytest.raises(RuntimeError, match="unwind"),
+        generate._linked_options(mock, SimpleNamespace(**opts)),
+    ):
+        raise RuntimeError("unwind")
+    assert events == ["qsa", "shared", "-shared", "-qsa"]

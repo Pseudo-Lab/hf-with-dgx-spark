@@ -372,6 +372,7 @@ def _linked(
             runner.gate_kv,
             expert_tile=expert_tile,
             compact_jobs=front._LINKED_EXPERTS.get() is not None and n > 32,
+            linked_shared=front._LINKED_SHARED.get(),
         )
         xs = [small.join(x, y, f) for (x, f), y in zip(rest, pair, strict=True)]
     scores = []
@@ -589,6 +590,11 @@ class Block:
         from . import front
 
         self.linked_state = width in (32, 64, 128) and front._LINKED_STATE.get()
+        self.linked_shared = width in (32, 64, 128) and front._LINKED_SHARED.get()
+        if self.linked_shared:
+            from . import shared_panel
+
+            shared_panel.check_capture(runner, width)
         self.linked_bf16 = width == 128 and front._LINKED_BF16.get()
         if self.linked_bf16:
             from . import bf16_panel
@@ -760,6 +766,7 @@ def pair_linked(base, taps):
         "linked_bf16",
         "rust_vocab128",
         "linked_experts",
+        "linked_shared",
         "_linked_columns",
     ):
         if getattr(base, attr) != getattr(short, attr):

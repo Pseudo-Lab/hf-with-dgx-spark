@@ -20,7 +20,7 @@ use core::arch::{asm, nvptx::*};
 // Ask for FMA explicitly: older ptxas and newer ptxas disagree on whether
 // to contract an adjacent mul.rn.f32x2 and add.rn.f32x2.
 #[inline(always)]
-unsafe fn mac<const D: usize>(x: u16, w: u16, s: f32) -> f32 {
+pub(super) unsafe fn mac<const D: usize>(x: u16, w: u16, s: f32) -> f32 {
     let value: f32;
     if D != 1 && D != 14 {
         asm!("fma.rn.f32.bf16 {z},{x},{w},{s};",
@@ -225,3 +225,63 @@ kernel!(gate_kv_d10, 10, false, true);
 kernel!(gate_kv_d12, 12, false, true);
 kernel!(gate_kv_d14, 14, false, true);
 kernel!(gate_kv_d16, 16, false, true);
+
+// SAFETY: shared_panel.py provides 1280 * (N / 16) full warps. N is
+// 32, 64 or 128. Input is aligned BF16 [N/16,2048,16]. The validated
+// weight tables and activation table have gate_kv_d16 storage. Outputs
+// are two disjoint BF16 buffers [N,1024] and [N,256].
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn linked_gate(
+    x: *const u32,
+    low: *const u32,
+    high: *const u32,
+    side: *const u32,
+    activation: *const u16,
+    first: *mut u16,
+    second: *mut u16,
+) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = t % 32;
+    let warp = t / 32;
+    let tiles = _grid_dim_x() * _block_dim_x() / 32 / 1280;
+    // Keep 128 adjacent output channels together across the position tiles.
+    let tile = (warp >> 7) & (tiles - 1);
+    let row = (warp & 127) + ((warp >> 7) / tiles) * 128;
+    let data = Data { low, high, side };
+    let mut acc = [0.0f32; 16];
+    data.read::<false, false, true>(
+        row,
+        lane,
+        false,
+        true,
+        #[inline(always)]
+        |j, w| {
+            each4!(4, h, {
+                let col = j * 256 + h as u32 * 64 + lane;
+                each2!(2, s, {
+                    let k = col + s as u32 * 32;
+                    let wt = (w[h] >> (16 * s)) as u16;
+                    let v = super::int8_panel::wide(x, tile * 16384 + k * 8);
+                    each!(8, p, {
+                        let a = 2 * p;
+                        let (lo, hi) = pair::<16>(v[p], wt, acc[a], acc[a + 1]);
+                        acc[a] = lo;
+                        acc[a + 1] = hi;
+                    });
+                });
+            });
+        },
+    );
+    let value = distribute::<16>(acc, lane);
+    if lane % 2 == 0 {
+        write(
+            row,
+            (tile * 16 + lane / 2) as usize,
+            256,
+            value,
+            activation,
+            first,
+            second,
+        );
+    }
+}

@@ -23,6 +23,10 @@ def _weights(op, name, device):
         raise ValueError("Expected the original lossless attention projection")
     t = op.packed.tiles
     n = shape[0] * shape[1] * shape[2] // 64
+    return _tiles(t, n, device)
+
+
+def _tiles(t, n, device):
     if not (
         t.low.shape == (n, 16)
         and t.high.shape == (n, 7)

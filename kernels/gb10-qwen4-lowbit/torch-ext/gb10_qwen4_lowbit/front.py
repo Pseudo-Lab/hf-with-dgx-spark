@@ -100,6 +100,21 @@ def linked_attention(layout):
             _LINKED_LAYOUT.reset(saved)
 
 
+_LINKED_SHARED = ContextVar("gb10_linked_shared", default=False)
+
+
+@contextmanager
+def linked_shared(enabled=True):
+    """Group the shared expert and router during linked suffix capture only."""
+    if type(enabled) is not bool:
+        raise TypeError("linked_shared expects a Boolean")
+    token = _LINKED_SHARED.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_SHARED.reset(token)
+
+
 _LINKED_EXPERTS = ContextVar("gb10_linked_experts", default=None)
 
 
@@ -574,6 +589,8 @@ def _functions(context, index):
             *qkv.NAMES,
             *gate_kv.NAMES,
             *shared_down.NAMES,
+            "linked_gate",
+            "linked_down",
         )
     }
     return module, functions

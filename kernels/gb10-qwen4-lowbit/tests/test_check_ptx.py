@@ -284,3 +284,23 @@ def test_state_ptx():
         ):
             with pytest.raises(ValueError, match=name):
                 audit.state_ptx(left + right.replace(old, new, 1))
+
+
+def test_linked_shared_order():
+    path = Path(audit.__file__).parent / "torch-ext/gb10_qwen4_lowbit/device.ptx"
+    text = path.read_text()
+    audit.linked_shared_ptx(text)
+    for name, load in (
+        ("linked_gate", "ld.global.v8.b32"),
+        ("linked_down", "ld.global.v4.u32"),
+    ):
+        marker = f".visible .entry {name}("
+        a, b = text.split(marker, 1)
+        for old, new in (
+            (load, "ld.global.b32"),
+            ("fma.rn.f32.bf16 ", "fma.rn.ftz.f32.bf16 "),
+            ("shfl.sync.bfly.b32", "shfl.sync.down.b32"),
+            ("st.global.b16", "st.global.b32"),
+        ):
+            with pytest.raises(ValueError, match=name):
+                audit.linked_shared_ptx(a + marker + b.replace(old, new, 1))
