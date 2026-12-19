@@ -35,14 +35,19 @@ def compare(original, rerun):
     )
 
 
-def audit(inputs, git):
-    first, repeat = (inputs / s for s in ("cycle-width", "cycle-isolated"))
-    data = width.report(repeat, inputs, git)
+def audit(inputs, git, *, fixed=False):
+    names = (
+        ("cycle-fixed", "cycle-fixed-isolated")
+        if fixed
+        else ("cycle-width", "cycle-isolated")
+    )
+    first, repeat = (inputs / s for s in names)
+    data = width.report(repeat, inputs, git, fixed=fixed)
     expected = json.dumps(data, indent=2, sort_keys=True, allow_nan=False) + "\n"
     ev.check(
         expected == (repeat / "summary.json").read_text(), "Stale width rerun summary"
     )
-    width.report(first, inputs, git)
+    width.report(first, inputs, git, fixed=fixed)
     for mode in width.KEYS:
         compare(ev.read(first / (mode + ".json")), ev.read(repeat / (mode + ".json")))
     return data
@@ -52,6 +57,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--inputs", type=Path, default=width.ROOT.parent)
     p.add_argument("--git", action="store_true")
+    p.add_argument(
+        "--fixed", action="store_true", help="Recheck fixed 256/512 verification"
+    )
     a = p.parse_args()
-    for mode, result in audit(a.inputs, a.git).items():
+    for mode, result in audit(a.inputs, a.git, fixed=a.fixed).items():
         print(mode, result["total"])
