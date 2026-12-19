@@ -398,9 +398,12 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
             y,
             runner.tables,
             runner.gate_kv,
-            # Only the short opt-in cyclic W3 path shares a gather with
-            # the transpose. Keep the original n<=8 router for all others.
-            binding=runner.front if n == 16 or moe._vector_pair(layer.mlp, n) else None,
+            # Short grouped panels also need the decoder's launch binding.
+            binding=runner.front
+            if n == 16
+            or moe._vector_pair(layer.mlp, n)
+            or getattr(layer.mlp.experts.up, "panel", False)
+            else None,
         )
         x = small.join(x, z, f)
     top, _ = _residual(

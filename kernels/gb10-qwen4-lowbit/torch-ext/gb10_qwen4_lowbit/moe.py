@@ -239,8 +239,7 @@ def _jobs(binding, op, x, labels):
 def block(op, x, tables, packed=None, *, binding=None):
     parts = _prepare(op, x, tables, packed)
     if getattr(op.experts.up, "progressive_prefix", False):
-        # The prefix kernels consume the eight labels per position directly.
-        return _finish(op, x, tables, *parts, None)
+        return _finish(op, x, tables, *parts, None, lane_binding=binding)
     if binding is not None:
         # One expert can occur at all 16 positions. Keep eight per job.
         mapped, vectors = _jobs(binding, op, x, parts[-1])
@@ -320,6 +319,7 @@ def _finish(
     proposal=False,
     live=None,
     vectors=None,
+    lane_binding=None,
 ):
     n = x.size(0)
     silu, sigmoid, _ = tables
@@ -328,6 +328,7 @@ def _finish(
     prefix = getattr(op.experts.up, "progressive_prefix", False) or getattr(
         op.experts.down, "progressive_prefix", False
     )
+    panel = None
     if prefix:
         from . import nested
 
@@ -346,8 +347,21 @@ def _finish(
             or op.experts.up.stream is not op.experts.down.stream
         ):
             raise ValueError("Mismatched expert streaming")
+        up, down = op.experts.up, op.experts.down
+        if (
+            type(up.panel) is not bool
+            or up.panel is not down.panel
+            or (up.panel and up.stream)
+        ):
+            raise ValueError("Mismatched verification panels")
+        if n > 1 and up.panel:
+            panel, vectors = nested.lane_tables._panel(
+                lane_binding, flat, labels, up.view(), down.view()
+            )
 
     def project(value, w):
+        if panel is not None:
+            return panel(value, w is op.experts.up)
         if prefix:
             # The captured decoder bypasses the prompt's PackedExperts.forward.
             # Streaming changes the load instructions, never the route order.

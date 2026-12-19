@@ -202,6 +202,11 @@ EXPECTED = {
             for bits in (25, 35)
             for side in ("up", "down")
         },
+        **{
+            f"lane{bits}_vector_{side}": 6
+            for bits in (25, 35)
+            for side in ("up", "down")
+        },
         "lane25_batch_up": 6,
         "lane25_batch_down": 6,
         "lane35_batch_up": 6,
@@ -405,7 +410,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch|_stream)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch|_stream|_vector)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1009,25 +1014,28 @@ def lane_stream_ptx(text):
     # Streaming is only a load policy, one MMA sequence per panel.
     for bits in (25, 35):
         for side in ("up", "down"):
-            name = f"lane{bits}_stream_{side}"
-            entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
-            check(entry is not None, f"Missing {name}")
-            body = entry.group(0)
-            steps = 4 if bits == 35 and side == "up" else 8
-            check(
-                body.count("ld.global.cs.u64")
-                == body.count("ld.global.cs.u16")
-                == steps
-                and body.count("ld.global.cs.u32") == steps * int(bits == 35)
-                and body.count("ld.shared.v2.u32") == 4 * steps * int(bits == 25)
-                and body.count("ld.shared.v4.u32") == 4 * steps * int(bits == 35)
-                and body.count("bar.sync") == 1
-                and body.count("mma.sync") == 4 * steps
-                and body.count("cvt.rn.bf16.f32") == 2
-                and ".local " not in body
-                and ".ftz" not in body,
-                f"Unexpected adaptive table or MMA sequence for {name}",
-            )
+            for vectors in (False, True):
+                family = "vector" if vectors else "stream"
+                name = f"lane{bits}_{family}_{side}"
+                entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+                check(entry is not None, f"Missing {name}")
+                body = entry.group(0)
+                steps = 2 if vectors else 4 if bits == 35 and side == "up" else 8
+                check(
+                    body.count("ld.global.cs.u64")
+                    == body.count("ld.global.cs.u16")
+                    == steps
+                    and body.count("ld.global.cs.u32") == steps * int(bits == 35)
+                    and body.count("ld.shared.v2.u32") == 4 * steps * int(bits == 25)
+                    and body.count("ld.shared.v4.u32") == 4 * steps * int(bits == 35)
+                    and (not vectors or body.count("ld.global.v4.u32") == 4)
+                    and body.count("bar.sync") == 1
+                    and body.count("mma.sync") == 4 * steps
+                    and body.count("cvt.rn.bf16.f32") == 2
+                    and ".local " not in body
+                    and ".ftz" not in body,
+                    f"Unexpected adaptive table or MMA sequence for {name}",
+                )
 
 
 def pair_ptx(text):

@@ -264,3 +264,67 @@ def grouped(x, labels, up, down, act):
 
     gate, value = project(up, x).chunk(2, -1)
     return project(down, act(gate) * value)
+
+
+def _panel(binding, x, ids, up, down):
+    """Prepare up/down launches once for labels produced by route.select.
+
+    This is a private part of moe.block. Unlike grouped(), these labels
+    never come from a caller. Every row has eight valid int64 choices, so
+    gather can reuse the same 9-word descriptor for up and down and every
+    output slot is written exactly once. There is no host read in a replay.
+    """
+    if (
+        type(up) is not Projection
+        or type(down) is not Projection
+        or up.padded
+        or down.padded
+        or up.pairs
+        or down.pairs
+        or up.bits != down.bits
+        or not isinstance(ids, torch.Tensor)
+        or ids.ndim != 2
+        or not 2 <= len(ids) <= 16
+        or binding is None
+    ):
+        raise ValueError("Use compact scalar tables with 2..16 verifier positions")
+    e, m, k = up.validate()
+    dev = up.low.device
+    if (
+        (m, k) != (1024, 2048)
+        or down.validate() != (e, 2048, 512)
+        or down.low.device != dev
+        or not checks.supported(dev)
+    ):
+        raise ValueError("Expected a matched GB10 projection pair")
+    n = len(ids)
+    slots = 8 * n
+    refine._tensor(ids, (n, 8), torch.int64, dev, 8)
+    refine._tensor(x, (n, 2048), torch.bfloat16, dev, 16)
+    _, functions, launch = binding
+    jobs, packed = front._gather(binding, ids, activation=x)
+    base = f"lane{up.bits}5_vector"
+    config = ((base + "_up", 2 if up.bits == 2 else 4), (base + "_down", 2))
+
+    def project(inputs, first):
+        op = up if first else down
+        _, width, inner = op.shape
+        refine._tensor(inputs, (n if first else slots, inner), torch.bfloat16, dev, 16)
+        name, warps = config[0 if first else 1]
+        result = inputs.new_empty((slots, width))
+        front._hit(name)
+        launch(
+            functions[name],
+            width // (16 * warps),
+            32 * warps,
+            inputs,
+            op.low,
+            op.table,
+            jobs,
+            result,
+            rows=slots,
+            control=(slots << 9) | e,
+        )
+        return result
+
+    return project, packed
