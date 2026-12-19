@@ -32,6 +32,45 @@ class Validation(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.steps(["2" * 4] * 2, proof, 4)
 
+    def test_wide(self):
+        self.assertEqual(c.sequence(False), c.ORDER)
+        self.assertEqual(c.sequence(True)[2:4], (("deep", "a"), ("deep", "b")))
+        self.assertEqual(c.sequence(True)[4:], c.ORDER[2:])
+        for width, block in ((4, 8), (8, 4)):
+            proof = [{"tokens": 1 + block}] * width
+            row = [str(block) * width]
+            self.assertEqual(
+                c.steps(row, proof, width, deep=True), [1, width, width * block]
+            )
+            with self.assertRaises(ValueError):
+                c.steps(row, proof, width)
+            with self.assertRaises(ValueError):
+                c.steps(
+                    [str(block + 1) * width],
+                    [{"tokens": 2 + block}] * width,
+                    width,
+                    deep=True,
+                )
+            graph = {
+                "windows": {"verify8": 90 * width},
+                "resident": c.base.ctx.common.greedy_check.RESIDENT,
+                "calls": {
+                    "w3_vector_tiles_up": 40,
+                    "w3_vector_tiles_down": 40,
+                    "gather_tile_vectors": 40,
+                },
+            }
+            c.capture(graph, c.base.W3, width, "deep")
+            with self.assertRaises(ValueError):
+                c.capture(graph, c.base.W3, width, "mtp")
+            with self.assertRaises(ValueError):
+                c.capture(
+                    graph | {"calls": {**graph["calls"], "w3_vector_tiles_up": 39}},
+                    c.base.W3,
+                    width,
+                    "deep",
+                )
+
     def test_routes(self):
         graph = {
             "windows": {"verify8": 360},

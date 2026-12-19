@@ -27,12 +27,14 @@ def encode(worker):
 def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
     api, binary, att, rms = packages
     width = cell[0]
-    active = mode == "mtp"
+    active = mode != "greedy"
     cfg = d["config"]
+    depth = cfg["deep" if mode == "deep" else "depth"]
     proposal = (
         api.load_mtp(
             a.root,
-            depth=cfg["depth"],
+            depth=depth,
+            adaptive=depth == 7,
             binary=binary,
             projection_bits=tuple(cfg["bits"]),
         )
@@ -92,7 +94,9 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
                 commits=encode(worker) if active else None,
             )
             if active:
-                check.steps(result["commits"], d["proof"][name], width)
+                check.steps(
+                    result["commits"], d["proof"][name], width, deep=mode == "deep"
+                )
             burst["runs"].append(result)
             print(
                 "http",
@@ -139,7 +143,7 @@ def run(a):
         anchor=anchor["verified"],
         cache=anchor["cache"],
         traces=anchor["traces"],
-        config=check.config(profile, width),
+        config=check.config(profile, width, deep=a.deep),
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         proof={},
         passes=[],
@@ -155,13 +159,15 @@ def run(a):
         ev.check(study.file_hash(path) == d["cache"], "Wrong W3 weights")
         model = api.load_cache(a.root, path)
         api.prepare_(model, rust_w3=True)
-    for mode, arm in check.ORDER:
+    for mode, arm in check.sequence(a.deep):
         trial(a, d, work, anchor, cell, model, packages, tok, mode, arm)
         accelerated.release()
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    result = check.audit(ev.read(pending), a, profile, cell, release, anchor)
+    result = check.audit(
+        ev.read(pending), a, profile, cell, release, anchor, deep=a.deep
+    )
     print(result["ratios"], result["steps"], flush=True)
     pending.rename(dst)
 
@@ -172,5 +178,5 @@ if __name__ == "__main__":
         p.add_argument(key, type=Path)
     p.add_argument("profile", choices=check.PROFILES)
     p.add_argument("width", type=int, choices=check.DEPTH)
-    check.options(p)
+    check.options(p, depth=True)
     run(p.parse_args())
