@@ -29,6 +29,10 @@ def _check(name, device, batch):
         from . import batch_delta
 
         return batch_delta.check(device, generator, batch)
+    if name == "flex_window":
+        from . import verify
+
+        return verify.check_flexible(device, generator)
     if name == "defer_window":
         from . import verify
 

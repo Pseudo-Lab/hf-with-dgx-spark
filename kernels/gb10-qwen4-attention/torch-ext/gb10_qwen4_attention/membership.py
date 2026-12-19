@@ -67,6 +67,7 @@ def _functions(context, device):
             "batch_delta16_l16",
             "defer4",
             "defer8",
+            "defer_flex",
             "verify8",
             "verify16",
             "save_bf12",

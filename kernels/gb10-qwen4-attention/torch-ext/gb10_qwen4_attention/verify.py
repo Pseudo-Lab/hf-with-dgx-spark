@@ -57,7 +57,8 @@ def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
     # Called only inside window.advance, after all private shapes have been
     # checked and after the fresh filtered, output and record allocations.
     calls = _plan.get()
-    if calls is None or not (3 <= len(x) <= 8 or len(x) == 16):
+    flex = type(buffer) is _Flexible
+    if calls is None or not ((2 if flex else 3) <= len(x) <= 8 or len(x) == 16):
         return False
     device = x.device
     table, keys = coefficients
@@ -74,7 +75,7 @@ def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
     if fns is None or not qualified("rust_window", device):
         return False
     if buffer is not None:
-        if not qualified("defer_window", device):
+        if not qualified("flex_window" if flex else "defer_window", device):
             return False
         name = _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer)
     else:
@@ -186,16 +187,61 @@ class _Pending:
             self.reset()
 
 
+class _Flexible(_Pending):
+    """One private stream, varying two through eight or sixteen candidates.
+
+    At most one verification may be in flight on the owning CUDA stream.
+    Only accept() advances the logical bank. A long block gets a fresh bank
+    when a pending prefix would overflow. The watermark triggers rollover
+    between blocks and never limits the width of a single valid block.
+    """
+
+    def __init__(self, states, limit):
+        super().__init__(states, 8, limit)
+        self.width = 0
+
+    def reset(self):
+        self.width = 0
+        super().reset()
+
+    def begin(self, n):
+        if self.width:
+            raise RuntimeError("Uncommitted verification")
+        if type(n) is not int or not (2 <= n <= 8 or n == 16):
+            raise ValueError("Invalid verifier width")
+        self.width = n
+        self.roll = bool(self.used and self.used + n > self.limit)
+        if self.used:
+            self.command.fill_(self.used | self.bank << 5 | int(self.roll) << 6)
+
+    def accept(self, take):
+        if type(take) is not int or not 1 <= take <= self.width:
+            raise ValueError("Expected a nonempty accepted prefix")
+        if self.roll:
+            self.bank ^= 1
+            self.used = 0
+        self.used += take
+        self.width = 0
+
+    def finish(self):
+        if self.width:
+            raise RuntimeError("Uncommitted verification")
+        super().finish()
+
+
 def _deferred(fns, x, ab, state, out, table, keys, sigmoid, buffer):
-    if (
-        type(buffer) is not _Pending
-        or len(x) != buffer.width
-        or state.data_ptr() not in buffer.buffers
+    n = len(x)
+    flex = type(buffer) is _Flexible
+    if not (
+        (
+            (flex and (2 <= n <= 8 or n == 16))
+            or (type(buffer) is _Pending and n == buffer.width)
+        )
+        and state.data_ptr() in buffer.buffers
     ):
         raise ValueError("Unregistered verification width or state")
     _, records = buffer.buffers[state.data_ptr()]
-    n = buffer.width
-    name = f"defer{n}"
+    name = "defer_flex" if flex else f"defer{n}"
     warps = 4
     membership._launch(
         fns[name],
@@ -249,3 +295,60 @@ def check_deferred(device, generator):
         if not torch.equal(base.view(torch.int32), initial.view(torch.int32)):
             return False
     return True
+
+
+def check_flexible(device, generator):
+    """Exercise short and long captured widths with one state and history."""
+    from . import tables, window
+
+    def bf(*shape):
+        return torch.randn(
+            shape, device=device, dtype=torch.bfloat16, generator=generator
+        )
+
+    fns = membership._loaded(device)
+    coeff = decay._make(bf(32), bf(32))
+    if fns is None or coeff is None:
+        return False
+    sigmoid = tables.lookup(device)[1]
+    state = torch.randn(1, 32, 128, 128, device=device, generator=generator)
+    base = state.clone()
+    buf = _Flexible((state,), 12)
+    for n, take in (
+        (2, 1),
+        (7, 4),
+        (3, 1),
+        (6, 6),
+        (5, 3),
+        (8, 8),
+        (4, 1),
+        (16, 16),
+        (2, 2),
+    ):
+        x, ab = bf(n, 1, 8192), bf(n, 2, 32)
+        x[:, :, :128] = -0.0
+        expected = bf(n, 32, 128)
+        got = torch.empty_like(expected)
+        ref = state.new_empty(n, 32, 260)
+        window._advance[(256,)](
+            x,
+            ab,
+            base,
+            expected,
+            ref,
+            *coeff,
+            sigmoid,
+            16,
+            n,
+            True,
+            num_warps=1,
+            enable_fp_fusion=False,
+        )
+        buf.begin(n)
+        _deferred(fns, x, ab, state, got, *coeff, sigmoid, buf)
+        if not torch.equal(got.view(torch.int16), expected.view(torch.int16)):
+            return False
+        buf.accept(take)
+        window.commit(base, ref, take)
+    buf.finish()
+    return torch.equal(base.view(torch.int32), state.view(torch.int32))
