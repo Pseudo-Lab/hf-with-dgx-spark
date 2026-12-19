@@ -293,7 +293,9 @@ python -BES prefix_load_check.py
 
 ### 8개씩 복원표를 고르는 2.5·3.5비트 전문가
 
-[실제 모델 성능과 비트 비교](../../reports/qwen4-gb10/lane-tables.md#실제-qwen-4에서-저장-폭을-줄인-결과) · [표와 가중치 불러오기](lane_model_run.py)
+[실제 모델 성능과 비트 비교](../../reports/qwen4-gb10/lane-tables.md#실제-qwen-4에서-저장-폭을-줄인-결과) · [표와 가중치 불러오기](lane_model_run.py) · [입력 위치별 전문가 묶기](../../reports/qwen4-gb10/lane-tables.md#같은-전문가를-고른-입력을-함께-처리하기)
+
+준비한 적응형 표를 쓸 때 `nested.activate(model, bank["packed3"], grouped=True)`로 같은 전문가의 입력을 여덟 개씩 처리할 수 있다. 2.5비트에는 `packed2`를 쓴다. `python -BES lane_prompt_check.py --git`으로 두 정밀도의 기록을 검산한다.
 
 GB10에서 그래프 캡처 전에 전문가별 가중치를 한 번 부호화한다. `levels`는 CUDA BF16 표 `[16, 4]` 또는 `[16, 8]`, `weight`는 BF16 게이트·상향 `[E, 1024, 2048]` 또는 하향 `[E, 2048, 512]`이다. `labels`는 한 행에서 사용할 전문가 번호 여덟 개를 담은 CUDA int64 `[B, 8]`이다. `1 ≤ E ≤ 256`, `1 ≤ B ≤ 128`이고 입력은 모두 연속 배열이다.
 

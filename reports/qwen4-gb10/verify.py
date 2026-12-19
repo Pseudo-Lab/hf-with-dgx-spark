@@ -606,6 +606,10 @@ CHECKS = (
     (LOWBIT, "test_raw_http_check.py", None),
     (LOWBIT, "raw_http_view.py", "--git"),
     (LOWBIT, "adaptive_sizes.py", None),
+    (LOWBIT, "striped128_check.py", "--git"),
+    (LOWBIT, "lane_prompt_check.py", "--git"),
+    (LOWBIT, "test_lane_prompt_check.py", None),
+    (LOWBIT, "quad128_check.py", "--git"),
 )
 
 
@@ -710,6 +714,8 @@ FOCUS = {
         "w3_single_check.py",
         "singleton_round_check.py",
         "long_first_check.py",
+        "striped128_check.py",
+        "quad128_check.py",
     ),
     "quality": (
         "answer_changes.py",
@@ -766,6 +772,7 @@ FOCUS = {
         "interleaved128_check.py",
         "lane_fit_check.py",
         "lane_model_check.py",
+        "lane_prompt_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
