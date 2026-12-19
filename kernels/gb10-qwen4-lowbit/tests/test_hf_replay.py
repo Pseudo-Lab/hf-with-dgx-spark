@@ -17,7 +17,8 @@ def script():
 
 CASES = {
     "W3TileLoads": "up0_planar up0_vector up0_column up248_planar up248_vector up248_column up510_planar up510_vector up510_column down0_planar down0_vector down0_column down248_planar down248_vector down248_column down510_planar down510_vector down510_column",
-    "SignedAttention": "joint29 joint29_paired joint29_mixed joint32 joint32_paired joint32_mixed query29 query29_paired query29_mixed query32 query32_paired query32_mixed output29 output29_paired output29_mixed output32 output32_paired output32_mixed joint128_panels joint128_interleaved query128_panels query128_interleaved output128_panels output128_interleaved",
+    "SignedAttention": "joint29 joint29_paired joint29_mixed joint32 joint32_paired joint32_mixed query29 query29_paired query29_mixed query32 query32_paired query32_mixed output29 output29_paired output29_mixed output32 output32_paired output32_mixed joint128_panels joint128_interleaved query128_panels query128_interleaved output128_panels output128_interleaved joint128_quad query128_quad output128_quad",
+    "AdaptiveLaneExperts": "up2 up2_wide up3 up3_wide down2 down2_wide down3 down3_wide up2_stream up3_stream down2_stream down3_stream",
     "NestedExperts": "up2 down2 up3 down3 up4 down4",
     "ExpertScale": "fit_w2_open fit_w2_cyclic fit_w3_open fit_w3_cyclic rank_w2_open rank_w2_cyclic rank_w3_open rank_w3_cyclic",
     "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
@@ -96,14 +97,17 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             assert not item.kernel.front._PAIRED_PANEL.get()
             assert not item.kernel.front._MIXED_PANEL.get()
             assert item.mixed is workload.endswith(
-                ("_mixed", "_panels", "_interleaved")
+                ("_mixed", "_panels", "_interleaved", "_quad")
             )
             assert item.paired is workload.endswith(
-                ("_mixed", "_paired", "_panels", "_interleaved")
+                ("_mixed", "_paired", "_panels", "_interleaved", "_quad")
             )
-            assert item.interleaved is workload.endswith("_interleaved")
+            assert item.interleaved is workload.endswith(("_interleaved", "_quad"))
+            assert item.quad is workload.endswith("_quad")
 
-    if family == "NestedExperts":
+    if family == "AdaptiveLaneExperts":
+        assert item.stream is workload.endswith("_stream")
+    if family in ("NestedExperts", "AdaptiveLaneExperts"):
         with torch.inference_mode():
             item.x.neg_()
             item.labels.copy_(torch.arange(8, device="cuda").expand_as(item.labels))
@@ -239,3 +243,23 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             item.out.fill_(255)
             graph.replay()
             same(item.out, ref)
+
+
+def test_adaptive_tables():
+    import hashlib
+
+    # SHA-256 of the signed BF16 levels in lane-fit/result.json (little endian).
+    expected = {
+        2: "2d4f78d9f1297f39bd35322aed37ec3fb15b7ef994ca5a615e5d220a0c8b0915",
+        3: "d9fa3536a055848c9ee1a0e547b7b1cc7ddc4eff36b49b241a339d05a65742d2",
+    }
+    grid = script().AdaptiveLaneExperts.grid
+    assert set(grid) == {2, 3}
+    for bits, v in grid.items():
+        assert len(v) == 8
+        rows = []
+        for row in v:
+            assert len(row) == 1 << bits
+            rows.extend([row, [k ^ 32768 for k in row]])
+        data = bytes(b for row in rows for w in row for b in (w & 255, w >> 8))
+        assert hashlib.sha256(data).hexdigest() == expected[bits]

@@ -57,6 +57,11 @@ def test_exact_storage():
         ("five_final_bits", 5, 8, 15, True),
         ("eight_final_vec", 8, 8, 63, True),
         ("eight_final_bits", 8, 8, 63, True),
+        ("pair_tail_striped", 2, 8, 19, True),
+        ("eight_tail_striped", 8, 8, 19, True),
+        ("eight_long_striped", 8, 8, 48, True),
+        ("five_final_striped", 5, 8, 15, True),
+        ("eight_final_striped", 8, 8, 63, True),
     ],
 )
 @torch.inference_mode()
@@ -79,10 +84,13 @@ def test_replay_new_inputs(gb10, kernel, case, n, period, steps, vector):
             if period != 8
             else ("batch_delta16_v8" if vector else "batch_delta16_l8")
         )
-        if case.endswith("_bits"):
-            expected = "batch_delta16_e8"
-        assert job.params.get("pack_exponents", False) is case.endswith("_bits")
-        assert job.plan.pack_exponents is case.endswith("_bits")
+        packed = case.endswith(("_bits", "_striped"))
+        striped = case.endswith("_striped")
+        if packed:
+            expected = "batch_delta4_e8" if striped else "batch_delta16_e8"
+            assert job.params["warps"] == (4 if striped else 16)
+        assert job.params.get("pack_exponents", False) is packed
+        assert job.plan.pack_exponents is packed
         assert job.plan.calls == {expected: steps}
         assert job.steps == steps and job.plan.vector is vector
         assert not job.plan.packed and not job.plan.depth
@@ -128,7 +136,18 @@ def test_replay_step():
     cls = workload()
     assert cls.steps == 4
     names = sorted(x[10:] for x in vars(cls) if x.startswith("benchmark_"))
-    assert len(names) == 18
+    assert len(names) == 23
+    striped = {
+        name.removesuffix("_striped") for name in names if name.endswith("_striped")
+    }
+    assert striped == {
+        "pair_tail",
+        "eight_tail",
+        "eight_long",
+        "five_final",
+        "eight_final",
+    }
+    assert all(name + "_bits" in names for name in striped)
     assert all(
         hasattr(cls, "setup_" + x) and hasattr(cls, "verify_" + x) for x in names
     )
