@@ -260,7 +260,7 @@ python generate.py "$CKPT" --cached "$PRIV/channel4.safetensors" \
 
 `--profile ring-mid --w3-batch128 fused`로 [W3 128슬롯 조합](../../reports/qwen4-gb10/queue128.md#w3-128개-요청의-어텐션과-잔차-정규화를-함께-바꾸기)을 사용합니다. `ring-mid` 캐시를 지정해도 됩니다. 모델의 40개 층에서 전체 어휘를 계산합니다. 8개씩 프리필하고 캐시는 2,048위치, 전문가와 어텐션 타일은 32행입니다. `base`는 같은 슬롯 설정에서 어텐션 투영과 PLE, 잔차 정규화만 기존 경로로 돌립니다. 아래의 프리필 옵션을 제외한 별도 그래프 옵션, 초안 생성과 자동 재배정은 함께 선택할 수 없습니다. 마지막 묶음이 128개보다 작으면 일반 경로를 씁니다.
 
-`--qsa-long-first`는 `--rust-group-qsa`를 켰거나 `--w3-batch128`에서 `grouped`, `interleaved`, `striped` 중 하나를 고른 경우에 추가할 수 있습니다. [유효 길이 513 이상인 요청](../../reports/qwen4-gb10/group-qsa.md#긴-요청의-두-kv-헤드를-먼저-계산하기)의 두 KV 헤드에 앞쪽 블록 번호를 배정합니다. 기본값은 꺼져 있습니다.
+`--qsa-long-first`는 `--rust-group-qsa`를 켰거나 `--w3-batch128`에서 `grouped`, `interleaved`, `striped`, `quad` 중 하나를 고른 경우에 추가할 수 있습니다. [유효 길이 513 이상인 요청](../../reports/qwen4-gb10/group-qsa.md#긴-요청의-두-kv-헤드를-먼저-계산하기)의 두 KV 헤드에 앞쪽 블록 번호를 배정합니다. 기본값은 꺼져 있습니다.
 
 `--w3-batch128 grouped`는 같은 `fused` 설정에서 QSA를 32개씩 계산하고 DeltaNet의 상태를 벡터로 읽어 지수를 묶습니다. [같은 W3와 비교](../../reports/qwen4-gb10/queue128.md#w3-128개-요청에서-qsa와-deltanet을-함께-바꾸기)한 입력 포함 처리량은 659.37 → 689.54토큰/초였고 첫 토큰은 83.4ms 늦었습니다.
 
@@ -349,3 +349,5 @@ python response_check.py "$measure/response" --evidence "$measure" \
 ```
 
 `--evidence`의 루트에는 `holdout`, `lowbit`(기존 `raw`에 해당), `external`, `community`가 필요합니다. 같은 문항의 입력 ID, 출력 ID, 길이, EOS가 모두 맞아야 시간을 채점표와 연결합니다. 원래 판정에는 전체 로짓을 보존하는 검증을 사용하고 시간에는 그 작업을 제외합니다. 발행된 표만 검증할 때는 저장소에서 `python -BES response_check.py --git --complete`를 실행합니다.
+
+`--w3-batch128 quad`는 같은 `interleaved`에서 [반 워프당 출력 채널 수를 2개에서 4개로](../../reports/qwen4-gb10/queue128.md#한-번에-출력-채널-네-개를-계산하는-int8-어텐션) 늘립니다. 128건 × 512토큰에서 입력 포함 725.18 → 729.92토큰/초(+0.65%)였습니다. DeltaNet은 `interleaved`와 같은 16워프를 유지합니다.

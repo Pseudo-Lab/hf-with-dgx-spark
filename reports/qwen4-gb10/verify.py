@@ -609,6 +609,7 @@ CHECKS = (
     (LOWBIT, "striped128_check.py", "--git"),
     (LOWBIT, "lane_prompt_check.py", "--git"),
     (LOWBIT, "test_lane_prompt_check.py", None),
+    (LOWBIT, "quad128_check.py", "--git"),
 )
 
 
@@ -714,6 +715,7 @@ FOCUS = {
         "singleton_round_check.py",
         "long_first_check.py",
         "striped128_check.py",
+        "quad128_check.py",
     ),
     "quality": (
         "answer_changes.py",
