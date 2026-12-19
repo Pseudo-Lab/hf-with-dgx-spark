@@ -111,5 +111,46 @@ class TestLinkedPanel(unittest.TestCase):
             c.ev.sha(v["input"])
 
 
+class PairedQueries(unittest.TestCase):
+    def test_partition(self):
+        h = [[127, 127, 126, 126], [127, 127, 127, 126]]
+        route = {"history": h, "cycles": [0, 1], "paired": [0]}
+        events = {
+            "history": c.ev.fingerprint([h, route["cycles"]]),
+            "periodic": 2,
+            "widths": {"128": [2, 255]},
+        }
+        self.assertEqual(
+            c.routes(route, events, 6016, 256, cross=True),
+            {"paired": 1, "original": 1, "pairs_calls": 80},
+        )
+        for override in (
+            {"cycles": [1]},
+            {"history": h[::-1]},
+            {"paired": []},
+            {"paired": [False]},
+            {"paired": [1]},
+            {"paired": [0, 1]},
+        ):
+            with self.assertRaises((ValueError, RuntimeError, AssertionError)):
+                c.routes(route | override, events, 6016, 256, cross=True)
+        for start in (6017, 5889):
+            with self.assertRaises((ValueError, RuntimeError, AssertionError)):
+                c.routes(route, events, start, 256, cross=True)
+        self.assertEqual(
+            c.routes(route | {"paired": [0, 1]}, events, 40, 256)["pairs_calls"], 160
+        )
+
+    def test_control(self):
+        self.assertEqual(c.config(qsa=True)["paired_limit"], 6144)
+        self.assertEqual(c.calls("pair_quad")["64"]["paired_qsa"], 40)
+        self.assertEqual(
+            c.config(qsa=True)["order"],
+            ["carry_quad", "pair_quad", "pair_quad", "carry_quad"],
+        )
+        with self.assertRaises((ValueError, RuntimeError, AssertionError)):
+            c.config(qsa=True, carry=True)
+
+
 if __name__ == "__main__":
     unittest.main()

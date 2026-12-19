@@ -89,6 +89,8 @@ def _functions(context, device):
             "solve",
             "delta_scan",
             "query_tiles",
+            "query_pairs",
+            "value_pairs",
             "query_striped",
             "query_gather2",
             "query_gather4",

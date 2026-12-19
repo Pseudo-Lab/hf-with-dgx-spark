@@ -461,3 +461,18 @@ def test_linked_state(monkeypatch):
             parse(monkeypatch, *flags, "--linked-state")
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--linked-state", "--double-suffix")
+
+
+def test_linked_qsa(monkeypatch):
+    for flags in (("--rust-mtp7",), ("--cached", "w.safetensors", "--rust-int8-mtp7")):
+        short = (*flags, "--double-suffix")
+        long = (*short, "--capacity", "32768")
+        assert not parse(monkeypatch, *long)["linked_qsa"]
+        assert parse(monkeypatch, *long, "--linked-qsa")["linked_qsa"]
+        for opts in (
+            short,
+            (*long, "--rust-striped-k"),
+            (*flags, "--capacity", "32768"),
+        ):
+            with pytest.raises(SystemExit):
+                parse(monkeypatch, *opts, "--linked-qsa")

@@ -625,3 +625,51 @@ class Block:
         if n in self.back:
             self.back[n].replay()
         runner.length += n
+
+
+# At long contexts the FP32 partials of 16 simultaneous rows exceed
+# the useful cache working set. Use the original segmented path then.
+PAIR_LIMIT = 6144
+
+
+def pair_linked(base, taps):
+    """Attach a separately captured and verified short-context graph."""
+    runner = base.runner
+    if (
+        base.width not in (32, 64, 128)
+        or getattr(base, "paired", None) is not None
+        or runner.rust_striped_k
+        or runner.capacity not in (4096, 8192, 16384, 32768)
+    ):
+        raise ValueError(
+            "Paired QSA requires a linked verifier and ranked unstriped keys"
+        )
+    with runner.attention.paired_suffix() as seen:
+        short = Block(
+            runner,
+            base.width,
+            taps,
+            expert_tile=base.expert_tile,
+            attn_tile=base.attn_tile,
+            rust_mixer=base.rust_mixer,
+        )
+    # Two warm-up passes and one capture. Reject unqualified fallbacks
+    # and a changed model layout before the first user request.
+    if seen != [runner.capacity] * (3 * 10 * (base.width // 16)):
+        raise RuntimeError("Incomplete QSA pair capture")
+    for attr in ("linked_layout", "linked_state", "rust_vocab32"):
+        if getattr(base, attr) != getattr(short, attr):
+            raise RuntimeError("Linked verifier options changed between captures")
+    runner._preflight(short)
+    base.paired = short
+    return len(seen) // 3
+
+
+def for_length(block, length):
+    """Choose without reading the device position or computing a reference."""
+    if (
+        getattr(block, "paired", None) is not None
+        and length + block.width <= PAIR_LIMIT
+    ):
+        return block.paired
+    return block

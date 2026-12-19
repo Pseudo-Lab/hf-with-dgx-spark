@@ -13,12 +13,13 @@ import search_check
 
 METHODS = ("series16", "periodic128", "panel32", "mixed32")
 VOCAB = ("mixed32", "vocab32")
+QSA = ("carry_quad", "pair_quad")
 CARRY = ("vocab32", "carry32", "quad", "carry_quad")
 LAYOUTS = ("vocab32", "interleaved", "quad")
 CASES = ("struct", *local.TEXTS)
 REPLAY = {
     m: m if m == "series16" else "periodic128"
-    for m in (*METHODS, *LAYOUTS, "carry32", "carry_quad")
+    for m in (*METHODS, *LAYOUTS, "carry32", *QSA)
 }
 WIDTHS = (32, 64, 128)
 ROOT = ev.OUT.parent / "linked-int8"
@@ -47,8 +48,10 @@ INPUTS = {
 }
 
 
-def method_set(vocab, layouts, carry=False):
-    ev.check(sum((vocab, layouts, carry)) <= 1, "Choose a single comparison")
+def method_set(vocab, layouts, carry=False, qsa=False):
+    ev.check(sum((vocab, layouts, carry, qsa)) <= 1, "Choose a single comparison")
+    if qsa:
+        return QSA
     if carry:
         return CARRY
     return LAYOUTS if layouts else VOCAB if vocab else METHODS
@@ -57,12 +60,13 @@ def method_set(vocab, layouts, carry=False):
 def arguments(p):
     group = p.add_mutually_exclusive_group()
     group.add_argument("--vocab", action="store_true")
+    group.add_argument("--qsa", action="store_true")
     group.add_argument("--carry", action="store_true")
     group.add_argument("--layouts", action="store_true")
 
 
-def config(vocab=False, layouts=False, carry=False):
-    methods = method_set(vocab, layouts, carry)
+def config(vocab=False, layouts=False, carry=False, qsa=False):
+    methods = method_set(vocab, layouts, carry, qsa)
     return {
         "base": baseline.policy(),
         "anchor": "struct",
@@ -70,11 +74,17 @@ def config(vocab=False, layouts=False, carry=False):
         "limit": local.LIMIT,
         "modes": list(methods),
         "widths": list(WIDTHS),
+        **({"paired_limit": 6144} if qsa else {}),
         "order": list(methods + methods[::-1]),
     }
 
 
 def calls(name):
+    if name == "pair_quad":
+        test = calls("carry_quad")
+        for width in WIDTHS:
+            test[str(width)]["paired_qsa"] = width // 16 * 10
+        return test
     if name in ("carry32", "carry_quad"):
         test = calls("quad" if name == "carry_quad" else "vocab32")
         for width in WIDTHS:
@@ -148,8 +158,8 @@ def timing(row, n):
     }
 
 
-def replay(data, proof, prior, *, vocab=False, layouts=False, carry=False):
-    methods = method_set(vocab, layouts, carry)
+def replay(data, proof, prior, *, vocab=False, layouts=False, carry=False, qsa=False):
+    methods = method_set(vocab, layouts, carry, qsa)
     prior_history = {}
     summary = {}
     ev.check(set(data) == set(methods), "Wrong method")
@@ -187,6 +197,21 @@ def replay(data, proof, prior, *, vocab=False, layouts=False, carry=False):
                 "linked_accepted": sum(t for w, n, t in large),
                 "panels": sum(n * w // 32 for w, n, t in large),
             }
+            if name == "pair_quad":
+                start = (
+                    baseline.bench.LENGTHS["struct"]
+                    if k == "struct"
+                    else INPUTS[k]["length"]
+                )
+                summary[name][k].update(
+                    routes(
+                        record["route"],
+                        events,
+                        start,
+                        proof[k]["tokens"],
+                        cross=k == "struct",
+                    )
+                )
     ev.check(
         any(row["linked"] for row in summary[methods[-1]].values()),
         "Linked panels never ran",
@@ -215,8 +240,67 @@ def previous_layouts(inputs, git):
     return data
 
 
-def report(d, inputs, git, *, vocab=False, layouts=False, carry=False):
-    methods = method_set(vocab, layouts, carry)
+def routes(route, events, start, n, *, cross=False):
+    """Reconstruct the host choice from the already published draft schedule."""
+    h, cycles, path = route["history"], route["cycles"], route["paired"]
+    ev.check(
+        type(h) is list
+        and type(cycles) is list
+        and type(path) is list
+        and all(type(i) is int for i in cycles + path)
+        and ev.fingerprint([h, cycles]) == events["history"]
+        and len(cycles) == events["periodic"],
+        "Different verifier history",
+    )
+    pos = start
+    expected = []
+    widths = {}
+    visits = 0
+    for i, row in enumerate(h):
+        proposed, checked, accepted, copied = row
+        ev.check(
+            all(type(v) is int for v in row)
+            and 0 <= accepted <= checked <= proposed
+            and 0 <= copied < checked,
+            "Invalid width",
+        )
+        w = checked + 1
+        if w in WIDTHS and pos + w <= 6144:
+            expected.append(i)
+            visits += w // 16 * 10
+        count = widths.setdefault(str(w), [0, 0])
+        count[0] += 1
+        count[1] += accepted + 1
+        pos += accepted + 1
+    large = sum(k[0] for w, k in widths.items() if int(w) in WIDTHS)
+    ev.check(
+        widths == events["widths"]
+        and pos - start in (n - 2, n - 1)
+        and expected == path
+        and path
+        and (len(path) < large if cross else len(path) == large),
+        "Wrong paired attention boundary",
+    )
+    return {"paired": len(path), "original": large - len(path), "pairs_calls": visits}
+
+
+@lru_cache(maxsize=2)
+def previous_carry(inputs, git):
+    d = ev.read(inputs / "linked-carry" / "pair.json")
+    report(d, inputs, git, carry=True)
+    return d
+
+
+def report(d, inputs, git, *, vocab=False, layouts=False, carry=False, qsa=False):
+    methods = method_set(vocab, layouts, carry, qsa)
+    if qsa:
+        old = previous_carry(inputs, git)
+        ev.check(
+            d["qsa_control"] == old["verified"]
+            and d["proof"] == old["proof"]
+            and d["methods"]["carry_quad"] == old["methods"]["carry_quad"],
+            "Changed single-query control",
+        )
     if layouts or carry:
         old = previous_vocab(inputs, git)
         ev.check(
@@ -245,7 +329,7 @@ def report(d, inputs, git, *, vocab=False, layouts=False, carry=False):
     anchor, prior = control(inputs, git)
     retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
     ev.check(
-        d["config"] == config(vocab, layouts, carry)
+        d["config"] == config(vocab, layouts, carry, qsa)
         and d["source"] == source
         and d["anchor"] == prior["verified"]
         and 0 < d["peak"] < 100 * 2**30
@@ -257,11 +341,11 @@ def report(d, inputs, git, *, vocab=False, layouts=False, carry=False):
     cache = sum(check_work(k, v, anchor) for k, v in gold.items())
     n = sum(v["tokens"] for v in gold.values())
     events = replay(
-        d["methods"], gold, prior, vocab=vocab, layouts=layouts, carry=carry
+        d["methods"], gold, prior, vocab=vocab, layouts=layouts, carry=carry, qsa=qsa
     )
     stats = {m: {k: [] for k in CASES} for m in methods}
     for j, (entry, method) in enumerate(
-        zip(d["trials"], config(vocab, layouts, carry)["order"], strict=True)
+        zip(d["trials"], config(vocab, layouts, carry, qsa)["order"], strict=True)
     ):
         ev.check(entry["mode"] == method, "Unbalanced order")
         for row, k in zip(
@@ -272,7 +356,16 @@ def report(d, inputs, git, *, vocab=False, layouts=False, carry=False):
                 row["case"] == k
                 and row["output"] == p["output"]
                 and row["cache"] == ev.fingerprint(p["cache"])
-                and row["events"] == d["methods"][method]["events"][k]["events"],
+                and row["events"] == d["methods"][method]["events"][k]["events"]
+                and (
+                    not qsa
+                    or ev.fingerprint(row["paired"])
+                    == ev.fingerprint(
+                        d["methods"][method]["events"][k]
+                        .get("route", {})
+                        .get("paired", [])
+                    )
+                ),
                 "Timed work changed",
             )
             stats[method][k].append(timing(row, p["tokens"]))
@@ -308,7 +401,9 @@ def main():
     p.add_argument("--git", action="store_true")
     a = p.parse_args()
     a.folder = a.folder or (
-        ROOT.parent / "linked-carry"
+        ROOT.parent / "linked-qsa"
+        if a.qsa
+        else ROOT.parent / "linked-carry"
         if a.carry
         else ROOT.parent / "linked-layouts"
         if a.layouts
@@ -323,6 +418,7 @@ def main():
         vocab=a.vocab,
         layouts=a.layouts,
         carry=a.carry,
+        qsa=a.qsa,
     )
     dst = a.folder / "summary.json"
     if a.write:
