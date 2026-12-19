@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from importlib import import_module
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -300,3 +301,42 @@ def test_stream_routes(gb10, same, bits):
         ids = torch.randint(8, (n, 8), device="cuda")
         gates = torch.rand(n, 8, device="cuda").softmax(1).bfloat16()
         same(route(new), route(prior))
+
+    # Decoder verification calls moe._finish directly. The prompt path
+    # above goes through PackedExperts.forward instead.
+    moe = import_module(gb10.__name__ + ".moe")
+    codes = torch.arange(65536, device="cuda").short().view(torch.bfloat16)
+    tables = (act(codes), codes.sigmoid(), None)
+    for n in (1, 4, 8, 16):
+        x = torch.randn((n, 1, 2048), device="cuda", dtype=torch.bfloat16)
+        labels = torch.randint(8, (n, 8), device="cuda")
+        labels[0, :2] = 0
+        shared = torch.randn_like(x)
+        weight = torch.randn(n, device="cuda", dtype=torch.bfloat16)
+        scores = torch.rand(n, 8, device="cuda").softmax(1).bfloat16()
+
+        def finish(
+            pair, x=x, shared=shared, weight=weight, scores=scores, labels=labels
+        ):
+            experts = SimpleNamespace(up=pair[0], down=pair[1])
+            return moe._finish(
+                SimpleNamespace(experts=experts),
+                x,
+                tables,
+                shared,
+                weight,
+                scores,
+                labels,
+                None,
+            )
+
+        with pytest.raises(ValueError, match="streaming"):
+            finish((new[0], prior[1]))
+        ref = finish(prior)
+        with gb10.front.observe() as dec:
+            fresh = finish(new)
+        assert [s for s in dec if s.startswith("lane")] == [
+            f"lane{bits}5_stream_up",
+            f"lane{bits}5_stream_down",
+        ]
+        same(fresh, ref)

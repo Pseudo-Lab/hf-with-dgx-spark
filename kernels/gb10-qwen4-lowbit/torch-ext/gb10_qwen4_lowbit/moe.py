@@ -340,9 +340,18 @@ def _finish(
             or type(op.experts.down) is not nested.Expert
         ):
             raise ValueError("Use paired nested experts with direct serial routes")
+        if (
+            type(op.experts.up.stream) is not bool
+            or op.experts.up.stream is not op.experts.down.stream
+        ):
+            raise ValueError("Mismatched expert streaming")
 
     def project(value, w):
         if prefix:
+            # The captured decoder bypasses the prompt's PackedExperts.forward.
+            # Streaming changes the load instructions, never the route order.
+            if w.stream:
+                return w.view().project(value, labels, stream=True)
             return w.view().project(value, labels)
         if vectors is not None:
             from . import w3
