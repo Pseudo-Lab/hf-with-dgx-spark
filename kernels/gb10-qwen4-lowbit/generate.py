@@ -1353,6 +1353,8 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "narrow_int8", False):
+            linked.enter_context(api.front.narrow_int8())
         if getattr(args, "w3_narrow", False):
             linked.enter_context(api.front.narrow_experts())
         if args.linked_layout:
@@ -1798,6 +1800,11 @@ def main():
         "--rust-short-mixer",
         action="store_true",
         help="Use CUDA Rust for the 81 residual mixer pairs on 1..16-row decode graphs",
+    )
+    parser.add_argument(
+        "--narrow-int8",
+        action="store_true",
+        help="Use BF16 operands for the 1..8-row CUDA Rust INT8 projections. Adds ten Q tables to one packed stream.",
     )
     parser.add_argument(
         "--rust-dual-attn",
@@ -2293,6 +2300,18 @@ def main():
                 "--window-limit needs single-request draft verification on the stream engine"
             )
         args.rust_window = True
+    if args.narrow_int8 and (
+        not args.rust_int8
+        or args.rust_dual_attn
+        or args.rust_byte_attn
+        or args.batch_size != 1
+        or args.profile == "lossless-plus"
+        or args.engine == "classic"
+        or not _packed_request(args)
+    ):
+        parser.error(
+            "--narrow-int8 needs one packed stream with --rust-int8 or --rust-int8-mtp7 and no competing attention layout"
+        )
     if args.rust_dual_attn and (
         not args.rust_int8
         or args.rust_byte_attn
@@ -2870,6 +2889,8 @@ def main():
                     row["rust_dual_attn"] = runner.rust_dual_attn
                 if args.rust_int8:
                     row["rust_int8"] = runner.rust_int8
+                    if args.narrow_int8:
+                        row["narrow_int8"] = runner.narrow_int8
                     row["rust_int8_bytes"] = runner.signed_bytes
                 if args.fused_delta_prepare:
                     row["fused_delta_prepare_requested"] = True

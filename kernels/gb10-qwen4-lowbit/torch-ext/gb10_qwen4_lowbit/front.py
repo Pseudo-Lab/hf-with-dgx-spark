@@ -21,6 +21,7 @@ _ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+_NARROW_INT8 = ContextVar("gb10_narrow_int8", default=False)
 _W3_NARROW = ContextVar("gb10_w3_narrow", default=False)
 _W3_REUSE = ContextVar("gb10_w3_reuse", default=False)
 _W3_COLUMNS = ContextVar("gb10_w3_columns", default=None)
@@ -242,6 +243,18 @@ def w3_vectors(enabled=True):
 
 
 @contextmanager
+def narrow_int8(enabled=True):
+    """Enable exact BF16 operands on 1..8 INT8 attention rows during capture."""
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean for narrow INT8")
+    token = _NARROW_INT8.set(enabled)
+    try:
+        yield
+    finally:
+        _NARROW_INT8.reset(token)
+
+
+@contextmanager
 def narrow_experts(enabled=True):
     """During capture, pack W3 activations and columns for 2..8 positions."""
     if type(enabled) is not bool:
@@ -415,6 +428,7 @@ def _functions(context, index):
         gate_kv,
         int8_panel,
         mixed,
+        narrow_int8,
         pairs,
         panel_fit,
         qkv,
@@ -565,6 +579,7 @@ def _functions(context, index):
             "mixer_i8_up64",
             *pairs.NAMES,
             *signed.NAMES,
+            *narrow_int8.NAMES,
             *dual.NAMES,
             *byteproj.NAMES,
             *int8_panel.NAMES,

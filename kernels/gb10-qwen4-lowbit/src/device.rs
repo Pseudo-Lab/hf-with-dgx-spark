@@ -30,6 +30,7 @@ mod lane_jobs;
 mod mapped_grams;
 mod microscale;
 mod mixed;
+mod narrow_int8;
 mod native_head;
 mod pack_lossless;
 mod paired_panel;

@@ -161,7 +161,9 @@ def project(binding, x, first, second=None):
 
 @cache
 @torch.inference_mode()
-def _check(context, index):
+def _check(context, index, *, narrow=False):
+    from . import narrow_int8
+
     device = torch.device("cuda", index)
     binding = (*front._functions(context, index), front._launch)
     rng = torch.Generator(device=device).manual_seed(62033)
@@ -185,10 +187,17 @@ def _check(context, index):
             torch.cat([torch.nn.functional.linear(row, w) for row in x.split(1)])
             for _, w in raw
         ]
-        for n in range(1, 17):
-            if (k, 1 if n == 1 else n + n % 2) not in PLANS:
+        for n in range(1, 9 if narrow else 17):
+            if not narrow and (k, 1 if n == 1 else n + n % 2) not in PLANS:
                 continue
-            parts = project(binding, x[:n], *[p for p, _ in raw])
+            apply = narrow_int8.project if narrow else project
+            if narrow and k == 2048:
+                query = apply(binding, x[:n], raw[0][0])
+                if not torch.equal(
+                    query.view(torch.int16), gold[0][:n].view(torch.int16)
+                ):
+                    raise RuntimeError("Narrow INT8 query preflight mismatch")
+            parts = apply(binding, x[:n], *[p for p, _ in raw])
             outputs = parts if k == 2048 else (parts,)
             for out, ref in zip(outputs, gold, strict=True):
                 if not torch.equal(out.view(torch.int16), ref[:n].view(torch.int16)):
