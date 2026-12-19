@@ -761,13 +761,17 @@ def test_spark_bf16(monkeypatch, extra):
     "extra",
     [(), ("--cached", "private.safetensors"), ("--save-cache", "fresh.safetensors")],
 )
-def test_spark_w3(monkeypatch, extra):
-    actual = parse(monkeypatch, "--spark", "w3", *extra)
+@pytest.mark.parametrize("shared", [False, True])
+def test_spark_w3(monkeypatch, extra, shared):
+    flags = ["--linked-shared"] if shared else []
+    actual = parse(monkeypatch, "--spark", "w3", *extra, *flags)
+    assert actual["linked_shared"] is shared
     model = [] if "--cached" in extra else ["--profile", "ring-mid"]
     explicit = parse(
         monkeypatch,
         *model,
         *extra,
+        *flags,
         "--engine",
         "stream",
         "--reserve-gib",
@@ -861,3 +865,10 @@ def test_preflight_snapshots(monkeypatch, profile):
         parse(monkeypatch, "--reuse-preflight")
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--spark", profile, "--reuse-preflight", "--screen-head")
+
+
+def test_spark_shared_weights(monkeypatch):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark", "bf16", "--linked-shared")
+    both = parse(monkeypatch, "--spark", "w3", "--linked-shared", "--reuse-preflight")
+    assert both["linked_shared"] and both["reuse_preflight"] and not both["screen_head"]
