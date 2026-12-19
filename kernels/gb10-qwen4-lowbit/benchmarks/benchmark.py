@@ -1724,6 +1724,128 @@ class NestedExperts(Benchmark):
     verify_down2 = verify_down3 = verify_down4 = verify_up2
 
 
+class AdaptiveLaneExperts(Benchmark):
+    """Project the same Qwen4-shaped inputs using both layouts of each table."""
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 9307
+
+    # BF16 bit patterns from the training split, one row of each reflected pair.
+    # Keep the Hub package usable without any checkpoint or results directory.
+    grid: ClassVar[dict] = {
+        2: [
+            [48317, 48054, 15421, 15616],
+            [48267, 15066, 15525, 15664],
+            [48389, 48067, 15490, 15654],
+            [48325, 14924, 15568, 15720],
+            [48416, 48172, 15456, 15706],
+            [48461, 48163, 15531, 15756],
+            [48351, 15134, 15617, 15775],
+            [48439, 48047, 15597, 15858],
+        ],
+        3: [
+            [48342, 48266, 48147, 47823, 15293, 15459, 15552, 15630],
+            [48374, 48290, 48184, 47917, 15321, 15499, 15599, 15663],
+            [48402, 48297, 48151, 14990, 15415, 15536, 15621, 15687],
+            [48417, 48342, 48244, 48012, 15320, 15517, 15636, 15709],
+            [48432, 48336, 48214, 47817, 15404, 15557, 15653, 15744],
+            [48467, 48377, 48257, 47950, 15398, 15568, 15682, 15766],
+            [48514, 48396, 48272, 47940, 15430, 15604, 15720, 15801],
+            [48629, 48433, 48292, 47749, 15500, 15643, 15779, 15957],
+        ],
+    }
+
+    @torch.inference_mode()
+    def _setup(self, bits, up, padded):
+        import hashlib
+
+        mod = importlib.import_module(self.kernel.__name__ + ".lane_tables")
+        d = self.device
+        m, k = (1024, 2048) if up else (2048, 512)
+        rng = torch.Generator(device=d).manual_seed(self.seed)
+        first = (
+            torch.tensor(self.grid[bits], device=d, dtype=torch.int32)
+            .short()
+            .view(torch.bfloat16)
+        )
+        levels = torch.stack((first, -first), 1).reshape(16, -1)
+        enc = mod.Encoder(levels)
+        self.labels = torch.randperm(32, device=d, generator=rng).view(4, 8)
+        self.x = torch.randn(
+            4 if up else 32, k, device=d, generator=rng, dtype=torch.bfloat16
+        )
+        w = (torch.randn((32, m, k), device=d, generator=rng) * 0.02).bfloat16()
+        raw = enc.encode(w)
+        # Decode from canonical words before the layout-specific shuffle.
+        self.ref = mod.reference(raw, levels)
+        self.w = enc.pack(raw, padded=padded)
+        h = hashlib.sha256()
+        for value in (self.x, self.labels, levels, raw):
+            h.update(value.contiguous().view(torch.uint8).cpu().numpy())
+        self.params = {
+            "positions": 4,
+            "experts": 32,
+            "up": up,
+            "bits": bits,
+            "padded": padded,
+            "bytes": self.w.low.nbytes + self.w.table.nbytes,
+            "input_sha256": h.hexdigest(),
+        }
+        self.benchmark_up2()
+        _check_projection(self.out, self.verify_up2())
+
+    def setup_up2(self):
+        self._setup(2, True, False)
+
+    def setup_up2_wide(self):
+        self._setup(2, True, True)
+
+    def setup_up3(self):
+        self._setup(3, True, False)
+
+    def setup_up3_wide(self):
+        self._setup(3, True, True)
+
+    def setup_down2(self):
+        self._setup(2, False, False)
+
+    def setup_down2_wide(self):
+        self._setup(2, False, True)
+
+    def setup_down3(self):
+        self._setup(3, False, False)
+
+    def setup_down3_wide(self):
+        self._setup(3, False, True)
+
+    @torch.inference_mode()
+    def verify_up2(self):
+        # Eight routes per independent request, as in single-token generation.
+        x = self.x.repeat_interleave(8, 0) if self.params["up"] else self.x
+        result = []
+        for ids, rows in zip(self.labels, x.split(8), strict=True):
+            y = torch.bmm(self.ref[ids.clamp(0, 31)], rows.unsqueeze(-1)).squeeze(-1)
+            result.append(y.masked_fill_(~((ids >= 0) & (ids < 32))[:, None], 0))
+        return torch.cat(result)
+
+    benchmark_up2 = NestedExperts.benchmark_up2
+    benchmark_up2_wide = benchmark_up2
+    verify_up2_wide = verify_up2
+    benchmark_up3 = benchmark_up2
+    verify_up3 = verify_up2
+    benchmark_up3_wide = benchmark_up2
+    verify_up3_wide = verify_up2
+    benchmark_down2 = benchmark_up2
+    verify_down2 = verify_up2
+    benchmark_down2_wide = benchmark_up2
+    verify_down2_wide = verify_up2
+    benchmark_down3 = benchmark_up2
+    verify_down3 = verify_up2
+    benchmark_down3_wide = benchmark_up2
+    verify_down3_wide = verify_up2
+
+
 class SignedAttention(Benchmark):
     """Compare layout and FMA operand type with identical signed INT8 inputs."""
 
