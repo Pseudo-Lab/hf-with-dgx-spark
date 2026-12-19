@@ -71,6 +71,57 @@ class Validation(unittest.TestCase):
                     "deep",
                 )
 
+    def test_early_commits(self):
+        gold = [{"tokens": 128}] * 8
+
+        def run(rows, k=4, mode="every10"):
+            return c.schedule({"prefix_steps": k, "commits": rows}, gold, mode)
+
+        rows = (
+            ["44440000"] * 4
+            + ["44444444"] * 27
+            + ["33334444"]
+            + ["00004444"] * 3
+            + ["00003333"]
+        )
+        self.assertEqual(run(rows), [[4] * 31 + [3]] * 8)
+        self.assertEqual(run(["44444444"] * 31 + ["33333333"], 0, "normal"), run(rows))
+        for bad in (
+            rows[1:],
+            rows[:-1],
+            ["44440001"] + rows[1:],
+            ["44450000"] + rows[1:],
+            rows + ["00000000"],
+            ["44400000"] + rows[1:],
+            rows[:-1] + ["000033３3"],
+        ):
+            with self.assertRaises(ValueError):
+                run(bad)
+        for k in (False, 4.0, 3, 8):
+            with self.assertRaises(ValueError):
+                run(rows, k)
+        for wrong in ((c.base.DENSE, 4, False, True), (c.base.W3, 8, True, True)):
+            with self.assertRaises(ValueError):
+                c.setup(*wrong)
+        with self.assertRaises(ValueError):
+            c.experiment(True, True)
+
+    def test_early_ties(self):
+        rows = [{"elapsed": 10_000_000, "chunks": [10, 10, 2_000_010]}] * 4 + [
+            {"elapsed": 12_000_000, "chunks": [9_000_010, 9_000_010]}
+        ] * 4
+        r = c.pauses(rows)
+        self.assertEqual(
+            (
+                r["second_gap_ms"],
+                r["max_gap_ms"],
+                r["first_finish_ms"],
+                r["rest_finish_ms"],
+            ),
+            (0, 2, 10, 12),
+        )
+        self.assertEqual(r["rest_ms"] - r["first_ms"], 9)
+
     def test_routes(self):
         graph = {
             "windows": {"verify8": 360},

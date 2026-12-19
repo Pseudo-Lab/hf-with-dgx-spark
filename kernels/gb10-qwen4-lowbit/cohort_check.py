@@ -235,7 +235,178 @@ def by_depth(cell, passes, anchor, release, profile):
     }
 
 
-def audit(d, a, profile, cell, release, anchor, *, deep=False):
+EARLY = ev.OUT.parent / "mtp-early"
+INTERVAL = {"normal": 0, "every10": 10, "every5": 5}
+
+
+def experiment(deep, early):
+    if early:
+        ev.check(not deep, "Use the early-stream experiment on its own")
+        keys = list(INTERVAL)
+        return tuple(
+            (key, arm)
+            for arm, names in (("a", keys), ("b", keys[::-1]))
+            for key in names
+        )
+    return sequence(deep)
+
+
+def setup(profile, width, deep, early):
+    if early:
+        ev.check(width == 8 and not deep, "Use early streaming at width eight")
+        return config(profile, width, deep=True) | {
+            "intervals": INTERVAL,
+            "shared_qo": True,
+            "shared_routes": True,
+            "staged": profile == base.W3,
+        }
+    return config(profile, width, deep=deep)
+
+
+def schedule(item, gold, mode):
+    # A zero is legal only before admission or after completion.
+    interval = INTERVAL[mode]
+    k = item["prefix_steps"]
+    ev.check(
+        type(k) is int and k == (40 // interval if interval else 0),
+        "Unexpected first-group steps",
+    )
+    rows = item["commits"]
+    ev.check(
+        isinstance(rows, list) and k < len(rows) < base.LIMIT + k and len(gold) == 8,
+        "Missing verifier steps",
+    )
+    remaining = [v["tokens"] - 1 for v in gold]
+    sequence = [[] for _ in gold]
+    for i, row in enumerate(rows):
+        ev.check(
+            type(row) is str
+            and len(row) == 8
+            and row.isascii()
+            and row.isdigit()
+            and row != "00000000",
+            "Wrong commit width",
+        )
+        for j, value in enumerate(row):
+            take = int(value)
+            active = remaining[j] > 0 and (j < 4 or i >= k)
+            ev.check(
+                (take > 0) == active and take <= min(4, remaining[j]),
+                "Missing or early commit",
+            )
+            if take:
+                sequence[j].append(take)
+            remaining[j] -= take
+    ev.check(not any(remaining), "Incomplete verification")
+    return sequence
+
+
+def pauses(clients):
+    from itertools import pairwise
+
+    first, rest = clients[:4], clients[4:]
+
+    def median_first(rows):
+        return median(r["chunks"][0] for r in rows) / 1e6
+
+    intervals = [[(b - a) / 1e6 for a, b in pairwise(row["chunks"])] for row in first]
+    return {
+        "first_ms": median_first(first),
+        "rest_ms": median_first(rest),
+        "second_gap_ms": median(q[0] for q in intervals),
+        "max_gap_ms": median(max(q) for q in intervals),
+        "first_finish_ms": median(r["elapsed"] for r in first) / 1e6,
+        "rest_finish_ms": median(r["elapsed"] for r in rest) / 1e6,
+    }
+
+
+def early_compare(cell, passes, anchor, release, profile):
+    names = base.names(cell)
+    ev.check(
+        cell[0] == 8
+        and [(p["mode"], p["round"]) for p in passes] == list(experiment(False, True)),
+        "Invalid interleaving order",
+    )
+    expected = {
+        r["name"]: base.burst(
+            r, anchor["inputs"][r["name"]], anchor["proof"][r["name"]]
+        )["text"]
+        for r in anchor["runs"]
+        if r["name"] in names
+    }
+    graphs = {}
+    histories = {}
+    observations = {tag: {} for tag in INTERVAL}
+    for run in passes:
+        mode, arm, g = run["mode"], run["round"], run["graph"]
+        capture(g, profile, 8, "deep")
+        if INTERVAL[mode]:
+            capture(g | {"windows": g["prefix_windows"]}, profile, 4, "mtp")
+        else:
+            ev.check(g["prefix_windows"] == {}, "Unexpected early graph")
+        ev.check(graphs.setdefault(mode, g) == g, "Changed graph")
+        ev.check([r["name"] for r in run["runs"]] == names, "Reordered bursts")
+        verified = run["checked"]
+        ev.check(
+            (verified is None if arm == "b" else set(verified) == set(names)),
+            "Wrong proof order",
+        )
+        for r in run["runs"]:
+            key = r["name"]
+            gold = anchor["proof"][key]
+            seq = schedule(r, gold, mode)
+            ev.check(
+                r["proof"] == ev.fingerprint(gold)
+                and histories.setdefault(key, seq) == seq,
+                "Changed accepted slots or proof",
+            )
+            if arm == "a":
+                ev.check(
+                    verified[key]
+                    == {"prefix_steps": r["prefix_steps"], "commits": r["commits"]},
+                    "Proof differs from timed schedule",
+                )
+            points = base.burst(r, anchor["inputs"][key], gold)
+            ev.check(points["text"] == expected[key], "Changed text")
+            observations[mode][arm, key] = (
+                points | pauses(r["clients"]) | {"steps": len(r["commits"])}
+            )
+    report = {}
+    baseline = observations["normal"]
+    for mode, cases in observations.items():
+        measured = [(a, name) for a in base.ARMS for name in names[1:]]
+        metrics = (
+            *base.KEYS,
+            "first_ms",
+            "rest_ms",
+            "second_gap_ms",
+            "max_gap_ms",
+            "first_finish_ms",
+            "rest_finish_ms",
+            "steps",
+        )
+        medians = {k: median(cases[j][k] for j in measured) for k in metrics}
+        # Keep paired differences for each burst. A zero text gap is
+        # a valid observation and must never be used as a denominator.
+        diffs = {k: [cases[j][k] - baseline[j][k] for j in measured] for k in metrics}
+        gaps = sorted(
+            (b - a) / 1e6
+            for run in passes
+            if run["mode"] == mode
+            for r in run["runs"][1:]
+            for cli in r["clients"]
+            for a, b in zip(cli["chunks"], cli["chunks"][1:])
+        )
+        report[mode] = {
+            "median": medians,
+            "paired": diffs,
+            "population": base.aggregate(cell, cases, release["launches"]),
+            "all_text_gap_p95_ms": gaps[(95 * len(gaps) - 1) // 100],
+        }
+    return report
+
+
+def audit(d, a, profile, cell, release, anchor, *, deep=False, early=False):
     width = cell[0]
     ref = ev.read(a.records / "reference.json")
     retrieval_check.provenance(d, ref, SOURCE, a.git, builds=search_check.BUILDS)
@@ -243,7 +414,7 @@ def audit(d, a, profile, cell, release, anchor, *, deep=False):
         d["profile"] == profile
         and d["width"] == width
         and d["anchor"] == anchor["verified"]
-        and d["config"] == config(profile, width, deep=deep)
+        and d["config"] == setup(profile, width, deep, early)
         and d["revision"] == anchor["revision"]
         and d["limit"] == base.LIMIT
         and d["traces"] == anchor["traces"]
@@ -255,7 +426,7 @@ def audit(d, a, profile, cell, release, anchor, *, deep=False):
     paths = base.names(cell)
     gold = {name: anchor["proof"][name] for name in paths}
     ev.check(d["proof"] == gold, "Different IDs, logits or live cache")
-    results = (by_depth if deep else compare)(
+    results = (early_compare if early else by_depth if deep else compare)(
         cell, d["passes"], anchor, release, profile
     )
     count = sum(q["tokens"] for group in gold.values() for q in group)
@@ -272,7 +443,13 @@ def audit(d, a, profile, cell, release, anchor, *, deep=False):
 def options(p, *, depth=False):
     base.options(p)
     if depth:
-        p.add_argument(
+        phase = p.add_mutually_exclusive_group()
+        phase.add_argument(
+            "--early",
+            action="store_true",
+            help="Compare decoding during the second prompt group",
+        )
+        phase.add_argument(
             "--deep",
             action="store_true",
             help="Compare greedy, 16-row and 32-row verification in ABCCBA order",
@@ -289,17 +466,22 @@ def main():
     p.add_argument("--profiles", choices=PROFILES, nargs="+", default=list(PROFILES))
     a = p.parse_args()
     if a.folder is None:
-        a.folder = LARGE if a.deep else OUT
+        a.folder = EARLY if a.early else LARGE if a.deep else OUT
     for profile in a.profiles:
         release, anchor = anchors(a, profile)
         table = {}
         for cell in base.members("many"):
             w = cell[0]
+            if a.early and w != 8:
+                continue
             d = ev.read(a.folder / filename(profile, w))
             result = table[str(w)] = audit(
-                d, a, profile, cell, release, anchor, deep=a.deep
+                d, a, profile, cell, release, anchor, deep=a.deep, early=a.early
             )
-            print(profile, w, result["ratios"], result["steps"])
+            if a.early:
+                print(profile, w, {name: result[name]["median"] for name in INTERVAL})
+            else:
+                print(profile, w, result["ratios"], result["steps"])
         out = a.folder / f"{profile}-summary.json"
         if a.write:
             out.write_text(json.dumps(table, indent=2, allow_nan=False) + "\n")
