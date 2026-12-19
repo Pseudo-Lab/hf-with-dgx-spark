@@ -63,6 +63,50 @@ class Checks(unittest.TestCase):
             with self.subTest(**overrides), self.assertRaises(ValueError):
                 c.preflight(records[:-1] + [records[-1] | overrides])
 
+    def test_fixed(self):
+        trace = {
+            "history": [[511, 511, 511, 510], [255, 255, 20, 254]],
+            "cycles": [0, 1],
+            "paired": [],
+            "groups": [[0, 98, 8], [1, 610, 8]],
+        }
+        got = c.dispatch(trace, 534, 98, 512, fixed=True)
+        self.assertEqual(got["widths"], {"512": [1, 512], "256": [1, 21]})
+        self.assertEqual(got["long"], 1)
+        for bad in (
+            {"paired": [0]},
+            {"groups": [[0, 98, 8], [1, 610, 4]]},
+            {"cycles": [0]},
+        ):
+            with self.assertRaises(ValueError):
+                c.dispatch(trace | bad, 534, 98, 512, fixed=True)
+        with self.assertRaises(ValueError):
+            c.dispatch(trace, 534, 98, 512)
+        with self.assertRaises(ValueError):
+            c.dispatch(trace, 534, 98, 256, fixed=True)
+        records = [
+            {
+                "width": n,
+                "commits": n,
+                "forwards": 3,
+                "snapshot_bytes": n * c.ev.V * 2,
+                "reference_steps": 512 if not i else 0,
+            }
+            for i, n in enumerate((32, 32, 64, 64, 128, 256, 512))
+        ]
+        c.preflight(records, fixed=True)
+        with self.assertRaises(ValueError):
+            c.preflight(records)
+        records[-1]["reference_steps"] = 512
+        with self.assertRaises(ValueError):
+            c.preflight(records, fixed=True)
+        for mode in c.KEYS:
+            self.assertEqual(c.config(mode, fixed=True)["draft"]["cycle_width"], 512)
+            self.assertEqual(
+                [w for w, k in c.sequence(mode, fixed=True) if k == "struct"],
+                [256, 512, 512, 256, 512, 256, 256, 512],
+            )
+
     def test_order(self):
         for mode, keys in c.KEYS.items():
             rows = c.sequence(mode)

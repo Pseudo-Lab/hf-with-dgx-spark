@@ -31,9 +31,30 @@ SOURCES = (
 ORDER = (128, 256, 256, 128, 256, 128, 128, 256)
 
 
-def config(mode):
+def sources(fixed):
+    return (
+        SOURCES
+        if not fixed
+        else SOURCES
+        | {
+            "src/preflight.rs",
+            "torch-ext/gb10_qwen4_lowbit/preflight.py",
+            "torch-ext/gb10_qwen4_lowbit/preflight_bits.py",
+        }
+    )
+
+
+def sizes(fixed):
+    return (256, 512) if fixed else (128, 256)
+
+
+def order(fixed):
+    return tuple(k * 2 for k in ORDER) if fixed else ORDER
+
+
+def config(mode, *, fixed=False):
     base = bf.policy() if mode == "bf16" else w3.baseline.policy()
-    base["draft"] = base["draft"] | {"cycle_width": 256, "attn_tile": 32}
+    base["draft"] = base["draft"] | {"cycle_width": sizes(fixed)[1], "attn_tile": 32}
     return {
         k: base[k]
         for k in (
@@ -46,10 +67,14 @@ def config(mode):
             "temperature",
         )
     } | {
-        "order": list(ORDER),
+        "order": list(order(fixed)),
         "rows": "fused",
         "linked_shared": True,
-        "qsa_bands": [2560, 5632, 9216],
+        **(
+            {"qsa_fixed": 8, "device_preflight": True, "share_preflight": True}
+            if fixed
+            else {"qsa_bands": [2560, 5632, 9216]}
+        ),
         "reuse_preflight": True,
         "cases": list(KEYS[mode]),
         "graph_grams": None,
@@ -67,8 +92,15 @@ def length(k):
     return bf.speed.bench.LENGTHS[k]
 
 
-def preflight(records):
-    expected = [32] * 2 + [64] * 2 + [128] * 4 + [256] * 4
+def preflight(records, *, fixed=False):
+    expected = (
+        [32] * 2 + [64] * 2 + ([128, 256, 512] if fixed else [128] * 4 + [256] * 4)
+    )
+    if fixed:
+        ev.check(
+            [r["reference_steps"] for r in records] == [512] + [0] * 6,
+            "Expected one shared reference",
+        )
     ev.check(
         [x["width"] for x in records] == expected
         and all(
@@ -82,11 +114,11 @@ def preflight(records):
     )
 
 
-def dispatch(sched, n, start, limit):
+def dispatch(sched, n, start, limit, *, fixed=False):
     """Rebuild QSA groups at the proposed end, then advance by accepted length only."""
     hist, cycles = sched["history"], sched["cycles"]
     ev.check(
-        limit in (128, 256)
+        limit in sizes(fixed)
         and type(hist) is list
         and type(cycles) is list
         and all(type(i) is int and 0 <= i < len(hist) for i in cycles)
@@ -103,7 +135,7 @@ def dispatch(sched, n, start, limit):
         w = checked + 1
         ev.check(
             all(type(x) is int for x in row)
-            and w in (*range(2, 9), 16, 32, 64, 128, 256)
+            and w in (*range(2, 9), 16, 32, 64, 128, 256, 512)
             and w <= limit
             and 0 <= take <= checked <= proposed
             and 0 <= copied < checked
@@ -116,7 +148,15 @@ def dispatch(sched, n, start, limit):
             end = pos + w
             if w >= 128:
                 choice = (
-                    16 if end <= 2560 else 8 if end <= 5632 else 4 if end <= 9216 else 2
+                    8
+                    if fixed
+                    else 16
+                    if end <= 2560
+                    else 8
+                    if end <= 5632
+                    else 4
+                    if end <= 9216
+                    else 2
                 )
                 groups.append([i, pos, choice])
             else:
@@ -127,7 +167,7 @@ def dispatch(sched, n, start, limit):
         c[0] += 1
         c[1] += take + 1
         pos += take + 1
-        long += int(w == 256)
+        long += int(w == sizes(fixed)[1])
     ev.check(
         pos - start in (n - 1, n - 2)
         and ev.fingerprint(sched["groups"]) == ev.fingerprint(groups)
@@ -151,34 +191,36 @@ def baseline(ref, mode, k):
     )
 
 
-def sequence(mode):
+def sequence(mode, *, fixed=False):
     # Cross both method order and task order in two opposite four-pass blocks.
     return [
         (limit, k)
-        for j, limit in enumerate(ORDER)
+        for j, limit in enumerate(order(fixed))
         for k in (KEYS[mode] if j % 4 < 2 else KEYS[mode][::-1])
     ]
 
 
-def audit(d, ref, mode, git):
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+def audit(d, ref, mode, git, *, fixed=False):
+    first, second = map(str, sizes(fixed))
+    retrieval_check.provenance(d, ref, sources(fixed), git, builds=search_check.BUILDS)
     ev.check(
         d["reference"] == ref["verified"]
         and d["source"] == ref.get("source")
         and d["mode"] == mode
-        and ev.fingerprint(d["config"]) == ev.fingerprint(config(mode))
+        and ev.fingerprint(d["config"]) == ev.fingerprint(config(mode, fixed=fixed))
         and type(d["peak"]) is int
         and d["peak"] > 0,
         "Different target or execution settings",
     )
-    preflight(d["preflight"])
+    preflight(d["preflight"], fixed=fixed)
     ev.check(
-        set(d["methods"]) == {"128", "256"}
-        and [(r["limit"], r["case"]) for r in d["trials"]] == sequence(mode),
+        set(d["methods"]) == {first, second}
+        and [(r["limit"], r["case"]) for r in d["trials"]]
+        == sequence(mode, fixed=fixed),
         "Different experiment order",
     )
     summary = {}
-    for limit in (128, 256):
+    for limit in sizes(fixed):
         items = d["methods"][str(limit)]
         ev.check(set(items) == set(KEYS[mode]), "Different workloads")
         for k in KEYS[mode]:
@@ -190,7 +232,7 @@ def audit(d, ref, mode, git):
                 "Changed output, logits or cache on " + k,
             )
             trace = m["trace"]
-            stats = dispatch(trace, n, length(k), limit)
+            stats = dispatch(trace, n, length(k), limit, fixed=fixed)
             if limit == 128 or k in ("conv", "prose"):
                 old = baseline(ref, mode, k)
                 for key in ("history", "cycles"):
@@ -198,8 +240,8 @@ def audit(d, ref, mode, git):
                         ev.fingerprint(trace[key]) == ev.fingerprint(old[key]),
                         "Changed original draft path",
                     )
-            if k == "struct" and limit == 256:
-                ev.check(stats["long"] > 0, "No 256-row verification")
+            if k == "struct" and str(limit) == second:
+                ev.check(stats["long"] > 0, "No maximum-width verification")
             rows = [r for r in d["trials"] if (r["limit"], r["case"]) == (limit, k)]
             for r in rows:
                 ev.check(
@@ -224,7 +266,7 @@ def audit(d, ref, mode, git):
                 "ms": total / len(times),
             }
     for value in summary.values():
-        a, b = value["128"], value["256"]
+        a, b = value[first], value[second]
         value["speedup"] = a["ms"] / b["ms"]
         value["pairs"] = [
             x["ms"] / y["ms"] for x, y in zip(a["runs"], b["runs"], strict=True)
@@ -233,18 +275,33 @@ def audit(d, ref, mode, git):
         key: sum(row[key] for row in summary.values())
         for key in ("tokens", "fp32", "cache")
     }
-    by = {w: sum(row[w]["ms"] for row in summary.values()) for w in ("128", "256")}
+    by = {w: sum(row[w]["ms"] for row in summary.values()) for w in (first, second)}
     return {
-        "total": total | {"ms": by, "speedup": by["128"] / by["256"]},
+        "total": total | {"ms": by, "speedup": by[first] / by[second]},
         "cases": summary,
     }
 
 
-def report(folder, inputs, git):
+def report(folder, inputs, git, *, fixed=False):
     data = {m: ev.read(folder / (m + ".json")) for m in KEYS}
     for key in ("build", "sources"):
         ev.check(data["bf16"][key] == data["w3"][key], "Mixed packages")
-    return {mode: audit(d, gold(inputs, mode), mode, git) for mode, d in data.items()}
+    result = {
+        mode: audit(d, gold(inputs, mode), mode, git, fixed=fixed)
+        for mode, d in data.items()
+    }
+    if fixed:
+        for mode, d in data.items():
+            old = ev.read(inputs / "cycle-width" / (mode + ".json"))
+            audit(old, gold(inputs, mode), mode, git)
+            for k in KEYS[mode]:
+                want = old["methods"]["256"][k]["trace"]
+                got = d["methods"]["256"][k]["trace"]
+                ev.check(
+                    all(want[key] == got[key] for key in ("history", "cycles")),
+                    "Changed 256-row work",
+                )
+    return result
 
 
 if __name__ == "__main__":
@@ -253,8 +310,15 @@ if __name__ == "__main__":
     p.add_argument("--inputs", type=Path, default=ROOT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
+    p.add_argument(
+        "--fixed",
+        action="store_true",
+        help="Check 256 versus 512 at a fixed QSA group of eight",
+    )
     a = p.parse_args()
-    data = report(a.folder, a.inputs, a.git)
+    if a.fixed and a.folder == ROOT:
+        a.folder = ROOT.parent / "cycle-fixed"
+    data = report(a.folder, a.inputs, a.git, fixed=a.fixed)
     path = a.folder / "summary.json"
     s = json.dumps(data, indent=2, sort_keys=True, allow_nan=False) + "\n"
     if a.write:
