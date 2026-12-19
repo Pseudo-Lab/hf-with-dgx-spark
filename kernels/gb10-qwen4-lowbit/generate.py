@@ -4,7 +4,7 @@ import argparse
 import itertools
 import json
 import sys
-from contextlib import ExitStack, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
@@ -1349,6 +1349,31 @@ def _prefill_dispatch(counters, before):
     }
 
 
+@contextmanager
+def _linked_options(api, args):
+    """Keep linked projections scoped to one decoder, including capture failures."""
+    with ExitStack() as linked:
+        if args.linked_layout:
+            linked.enter_context(api.front.linked_attention(args.linked_layout))
+        elif args.linked_mixed:
+            linked.enter_context(api.front.paired_panel(mixed=True))
+        if args.linked_vocab32:
+            linked.enter_context(api.front.linked_vocab32())
+        if args.linked_bf16:
+            linked.enter_context(api.front.linked_bf16())
+        if args.linked_vocab128:
+            linked.enter_context(api.front.linked_vocab128())
+        if args.linked_experts:
+            linked.enter_context(api.front.linked_experts(args.linked_experts))
+        if args.linked_state:
+            linked.enter_context(api.front.linked_state())
+        if args.linked_qsa:
+            linked.enter_context(api.front.linked_qsa())
+        if args.linked_shared:
+            linked.enter_context(api.front.linked_shared())
+        yield
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="Local Qwen4-35B-A3B snapshot")
@@ -2044,6 +2069,11 @@ def main():
         help="Project the complete W4 or lossless vocabulary in groups of 32 adjacent positions. Disables the default --rust-mtp7 shortlist.",
     )
     parser.add_argument(
+        "--linked-shared",
+        action="store_true",
+        help="Group shared expert and router projections across linked verification positions.",
+    )
+    parser.add_argument(
         "--linked-experts",
         choices=("compact", "vector", "column"),
         help="Compact linked 64/128-row expert jobs. Vector and column also vectorize 32+ rows on cyclic W3.",
@@ -2358,6 +2388,8 @@ def main():
         args.screen_head = True
     elif args.screen_head:
         args.screen_bits = 5
+    if args.linked_shared and not (args.rust_gate_kv and args.double_suffix):
+        parser.error("--linked-shared requires --rust-gate-kv and --double-suffix")
     try:
         grouped_conditions(args)
         _mtp_thresholds(args)
@@ -2537,21 +2569,7 @@ def main():
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
-        (
-            api.front.linked_attention(args.linked_layout)
-            if args.linked_layout
-            else api.front.paired_panel(mixed=True)
-            if args.linked_mixed
-            else nullcontext()
-        ),
-        api.front.linked_vocab32() if args.linked_vocab32 else nullcontext(),
-        api.front.linked_bf16() if args.linked_bf16 else nullcontext(),
-        api.front.linked_vocab128() if args.linked_vocab128 else nullcontext(),
-        api.front.linked_experts(args.linked_experts)
-        if args.linked_experts
-        else nullcontext(),
-        api.front.linked_state() if args.linked_state else nullcontext(),
-        api.front.linked_qsa() if args.linked_qsa else nullcontext(),
+        _linked_options(api, args),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         attn.long_first() if args.qsa_long_first else nullcontext(),
         api.mixed_decode() if args.rust_mixed_decode else nullcontext(),
@@ -2741,6 +2759,8 @@ def main():
                             if args.linked_qsa:
                                 row["linked_qsa"] = bool(runner.blocks[32].paired)
                                 row["paired_steps"] = list(runner.paired_steps)
+                            if args.linked_shared:
+                                row["linked_shared"] = runner.blocks[32].linked_shared
                             if args.linked_experts:
                                 row["linked_experts"] = runner.blocks[32].linked_experts
                             if args.linked_state:

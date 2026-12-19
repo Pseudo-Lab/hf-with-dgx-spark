@@ -156,6 +156,8 @@ EXPECTED = {
         "panel_i8_query_2048_128": 6,
         **{f"panel_i8_{k}_{d}": 6 for k in (2048, 4096) for d in (20, 24, 26, 28, 32)},
         "delta_ab": 4,
+        "linked_down": 3,
+        "linked_gate": 7,
         **{f"shared_down_d{d}": 3 for d in (1, 2, 4, 8, 16)},
         "ple_grams": 5,
         "ple_residual": 6,
@@ -1075,6 +1077,42 @@ def exchange_ptx(body, masks, name):
     )
 
 
+def linked_shared_ptx(text):
+    exchange = [16] * 8 + [8] * 4 + [4] * 2 + [2]
+    for name, outputs, load, count in (
+        ("linked_gate", 1, "ld.global.v8.b32", 32),
+        ("linked_down", 2, "ld.global.v4.u32", 36),
+    ):
+        part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(part is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", part.group(0))
+        exchange_ptx(body, exchange * outputs, name)
+        masks = (exchange + [1]) * outputs
+        actual = re.findall(r"shfl\.sync\.bfly\.b32 [^,]+,\s*[^,]+,\s*(\d+)", body)
+        check(
+            body.count(load) == count
+            and body.count("fma.rn.f32.bf16 ") == 512
+            and body.count("shfl.sync") == body.count("add.rn.f32") == len(masks)
+            and list(map(int, actual)) == masks
+            and body.count("cvt.rn.bf16.f32") == outputs
+            and body.count("st.global.b16") == 2
+            and body.count("ld.global.b16") == int(outputs == 1)
+            and not any(
+                op in body
+                for op in (
+                    "fma.rn.f32 ",
+                    "mul.rn.f32",
+                    "mma.sync",
+                    ".ftz",
+                    "f32x2",
+                    "ld.local",
+                    "st.local",
+                )
+            ),
+            f"Unexpected wide shared projection in {name}",
+        )
+
+
 def shared_down_ptx(text):
     for d in (1, 2, 4, 8, 16):
         name = f"shared_down_d{d}"
@@ -1596,6 +1634,7 @@ def run(names, *, build=False, compile_again=False):
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())
+            linked_shared_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
             staged_prefill_ptx(ptx.read_text())
             fused_prefill_ptx(ptx.read_text())

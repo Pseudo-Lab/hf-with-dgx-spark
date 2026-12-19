@@ -29,6 +29,7 @@ def graph(**kw):
         "linked_layout": None,
         "linked_bf16": False,
         "linked_experts": None,
+        "linked_shared": False,
         "_linked_columns": None,
         "linked_state": True,
         "rust_vocab32": True,
@@ -151,3 +152,17 @@ def test_linked_experts(api, monkeypatch):
     monkeypatch.setattr(front, "_check_dense_jobs", lambda *a: False)
     with front.linked_experts("compact"), pytest.raises(RuntimeError):
         target._expert_plan(r, 128, 32)
+
+
+def test_linked_shared(api, monkeypatch):
+    front, target = api
+    assert not front._LINKED_SHARED.get()
+    with pytest.raises(TypeError), front.linked_shared(1):
+        pass
+    with front.linked_shared():
+        with front.linked_shared(False):
+            assert not front._LINKED_SHARED.get()
+        assert front._LINKED_SHARED.get()
+        with pytest.raises(ValueError, match="qualified gate"):
+            target.Block(NS(capacity=32768, front=object()), 32, ())
+    assert not front._LINKED_SHARED.get()
