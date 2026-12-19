@@ -137,20 +137,27 @@ class BlockLinear(torch.nn.Module):
             raise ValueError(
                 "Use the original draft on its device with 8 contiguous BF16 rows in no_grad"
             )
-        stream = cu.CUstream(torch.cuda.current_stream().cuda_stream)
-        q = x.new_empty(x.numel(), dtype=torch.int8)
-        scale = x.new_empty(x.numel() // 128, dtype=torch.float32)
-        y = x.new_empty((*x.shape[:-1], self.rows))
-        _launch(self._code["act128"], scale.numel() // 4, 128, stream, x, q, scale)
-        _launch(
-            self._code[f"block{self.k}_{self.bits}_{self.warps}"],
-            self.rows // 16,
-            self.warps * 32,
-            stream,
-            self.words,
-            self.scales,
-            q,
-            scale,
-            y,
-        )
-        return y
+        return _block8(self, x, self._code)
+
+
+def _block8(op, x, code):
+    """Eight independent rows, after the owning projection has validated all buffers."""
+    from cuda.bindings import driver as cu
+
+    stream = cu.CUstream(torch.cuda.current_stream().cuda_stream)
+    q = x.new_empty(x.numel(), dtype=torch.int8)
+    scale = x.new_empty(x.numel() // 128, dtype=torch.float32)
+    y = x.new_empty((*x.shape[:-1], op.rows))
+    _launch(code["act128"], scale.numel() // 4, 128, stream, x, q, scale)
+    _launch(
+        code[f"block{op.k}_{op.bits}_{op.warps}"],
+        op.rows // 16,
+        op.warps * 32,
+        stream,
+        op.words,
+        op.scales,
+        q,
+        scale,
+        y,
+    )
+    return y

@@ -4,7 +4,7 @@ from functools import cache
 
 import torch
 
-from .block import _kernels, _pack
+from .block import _block8, _kernels, _pack
 from .dispatch import _checked, _functions, _launch, _stamp
 
 # Matrix shape, number of warps and input row count.
@@ -91,7 +91,7 @@ class DraftVector(torch.nn.Module):
     def nbytes(self):
         return self.words.nbytes + self.scales.nbytes
 
-    def forward(self, x, ids=None):
+    def _validate(self, x, rows):
         from cuda.bindings import driver as cu
 
         if not (
@@ -106,7 +106,7 @@ class DraftVector(torch.nn.Module):
             and isinstance(x, torch.Tensor)
             and x.ndim >= 2
             and x.size(-1) == self.k
-            and x.numel() == self.inputs * self.k
+            and x.numel() == rows * self.k
             and x.device == self.words.device
             and x.device.index == torch.cuda.current_device()
             and x.layout == torch.strided
@@ -119,6 +119,34 @@ class DraftVector(torch.nn.Module):
             raise ValueError(
                 "Use the unmodified MTP projection with contiguous BF16 inputs in no_grad"
             )
+
+    def project_batch(self, x):
+        """Share Q or O across four or eight MTP lanes at the original precision.
+
+        The Rust block operator uses the same K128 groups, four K32 integer
+        products per group and the original warp reduction order.
+        Four lanes occupy one half of the block. Duplicate them into the unused
+        columns to avoid allocating any dummy weights or changing the inputs.
+        """
+        if (
+            self.routed
+            or not isinstance(x, torch.Tensor)
+            or x.ndim not in (2, 3)
+            or x.size(0) not in (4, 8)
+        ):
+            raise ValueError(
+                "Use four or eight single-position rows of an MTP Q or O projection"
+            )
+        n = x.size(0)
+        self._validate(x, n)
+        code = _kernels(self._context, x.device.index)
+        rows = x if n == 8 else torch.cat((x, x))
+        return _block8(self, rows, code)[:n]
+
+    def forward(self, x, ids=None):
+        from cuda.bindings import driver as cu
+
+        self._validate(x, self.inputs)
         if self.routed:
             if not (
                 isinstance(ids, torch.Tensor)
