@@ -624,6 +624,13 @@ CHECKS = (
     (LOWBIT, "test_cohort_check.py", None),
     (LOWBIT, "cohort_view.py", "--git"),
     (LOWBIT, "serving_rates.py", None),
+    (LOWBIT, "pair_export.py", "--git"),
+    (LOWBIT, "test_pair_export.py", None),
+    (LOWBIT, "test_table_contrasts.py", None),
+    (LOWBIT, "table_contrasts.py", "--git"),
+    (LOWBIT, "pair_model_check.py", "--git", "--bits", "3"),
+    (LOWBIT, "pair_model_check.py", "--git", "--bits", "2"),
+    (LOWBIT, "test_pair_model_check.py", None),
 )
 
 
@@ -791,6 +798,9 @@ FOCUS = {
         "lane_quality_check.py",
         "hub_trellis.py",
         "cohort_check.py",
+        "pair_model_check.py",
+        "table_contrasts.py",
+        "pair_export.py",
     ),
     "loading": (
         "expert_incident_check.py",
