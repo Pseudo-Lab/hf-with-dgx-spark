@@ -982,6 +982,12 @@ class Stream(Decoder):
             raise RuntimeError("Unexpected surrounding DeltaNet state policy")
         return worker.set_prefill_group(8)
 
+    def concurrent_mtp(self, width):
+        """Build a fixed cohort of four or eight independent speculative decoders."""
+        from .concurrent_mtp import Cohort
+
+        return Cohort(self, width)
+
     def batch(
         self,
         width,

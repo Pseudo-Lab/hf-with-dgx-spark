@@ -1,0 +1,588 @@
+"""Fixed-cohort speculative decoding for independent Qwen4 prompts on GB10.
+
+Only target argmax can commit an ID. Proposals, including the shared binary
+vocabulary projection, are disposable. Partial acceptance rolls back QSA,
+PLE and DeltaNet independently. No reference decoder runs in generate_queue.
+"""
+
+from queue import SimpleQueue
+from threading import get_ident
+
+import torch
+
+from . import (
+    batch,
+    draft,
+    front,
+    lexical,
+    moe,
+    prefill_group,
+    signed,
+    small,
+    stream,
+    target,
+)
+from .checks import _CAPTURING
+from .qkv import Projection, joint
+
+
+def _verify(runner, slots, tokens, width):
+    # Flatten only independent matrix products. Causal state and rollback
+    # snapshots remain separate even for requests with identical prompts.
+    undos = [[[] for _ in range(width - 1)] for _ in slots]
+    pending = [[] for _ in slots]
+    x = runner.text.embed_tokens(tokens)
+    positions = []
+    for slot, row in zip(slots, x.split(width), strict=True):
+        pos = slot.position + torch.arange(width, device=x.device)
+        pieces = [
+            runner.text.rotary_emb(q, p.view(1, 1, 1))
+            for q, p in zip(row.split(1), pos.split(1), strict=True)
+        ]
+        angles = tuple(torch.cat(v) for v in zip(*pieces, strict=True))
+        positions.append((angles, pos, pos >> 2))
+    x = x.repeat(1, 1, 4)
+    mix = runner.front if runner.rust_short_mixer else None
+    for i, layer in enumerate(runner.text.layers):
+        if i == 1:
+            x = torch.cat(
+                [
+                    lexical.forward(slot, layer.ple, x0, t0, u)
+                    for slot, x0, t0, u in zip(
+                        slots, x.split(width), tokens.split(width), undos, strict=True
+                    )
+                ]
+            )
+        y, f = target._residual(
+            runner.attention,
+            layer.attn_hyper_connection,
+            x,
+            runner.tables,
+            mixer_binding=mix,
+        )
+        if i in runner.prefixes:
+            op = layer.self_attn
+            q = target._linear(op.q_proj, y, runner.front)
+            # Return the raw attention result, then apply one projection for all rows.
+            rawrows = [
+                target._indexed(slot, op, i, a, p, u, projected=(b,), unprojected=True)
+                for slot, a, p, u, b in zip(
+                    slots,
+                    y.split(width),
+                    positions,
+                    undos,
+                    q.split(width),
+                    strict=True,
+                )
+            ]
+            z = target._attention(runner, op.o_proj, torch.cat(rawrows))
+        else:
+            op = layer.linear_attn
+            if runner.rust_int8 and signed.supports(y):
+                q, g = signed.project(
+                    runner.front,
+                    y,
+                    runner.signed[op.in_proj_qkv.packed],
+                    runner.signed[op.in_proj_z.packed],
+                )
+            elif type(op.in_proj_z.packed) is Projection:
+                q, g = joint(y, op.in_proj_qkv.packed, op.in_proj_z.packed)
+            else:
+                q = target._linear(op.in_proj_qkv, y, runner.front)
+                g = target._linear(op.in_proj_z, y, runner.front)
+            rawrows = [
+                target._recurrent(
+                    slot, op, i, a, u, j, projected=(b, c), unprojected=True
+                )
+                for slot, a, b, c, u, j in zip(
+                    slots,
+                    y.split(width),
+                    q.split(width),
+                    g.split(width),
+                    undos,
+                    pending,
+                    strict=True,
+                )
+            ]
+            z = target._attention(runner, op.out_proj, torch.cat(rawrows))
+        x = small.join(x, z, f)
+        y, f = target._residual(
+            runner.attention,
+            layer.mlp_hyper_connection,
+            x,
+            runner.tables,
+            mixer_binding=mix,
+        )
+        z = moe.block(layer.mlp, y, runner.tables, runner.gate_kv, binding=runner.front)
+        x = small.join(x, z, f)
+    top, _ = target._residual(
+        runner.attention,
+        runner.text.hyper_connection_mixer,
+        x,
+        runner.tables,
+        mixer_binding=mix,
+    )
+    full = target._linear(runner.model.lm_head, top, runner.front)
+    for s in slots:
+        s.position.add_(width)
+    return full, x, undos, pending
+
+
+class _Lane(draft.Predictor):
+    def capture(self):
+        # The cohort captures all lanes together, after construction.
+        pass
+
+
+class _Proposer:
+    """Per-lane variable handoff into one fixed-depth proposal graph."""
+
+    def __init__(self, group, work):
+        self.tokens = group.tokens
+        self.ps = group.predictors
+        self.runner = group.runner
+        self.block = group.block
+        self.graphs = {}
+        with torch.cuda.stream(work):
+            self.handoffs = [
+                self.inputs(d, 1, part)
+                for d, part in zip(self.ps, group.parts, strict=True)
+            ]
+            for d, part, st in zip(self.ps, group.parts, self.handoffs, strict=True):
+                for n in range(1, self.block + 1):
+                    self.fill(d, n, part, st)
+            self.body()
+        self.runner.stream.wait_stream(work)
+        for j, (d, part, st) in enumerate(
+            zip(self.ps, group.parts, self.handoffs, strict=True)
+        ):
+            for n in range(1, self.block + 1):
+                g = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(g, stream=work):
+                    self.fill(d, n, part, st)
+                self.graphs[j, n] = g
+        self.propose = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self.propose, stream=work):
+            self.body()
+        self.runner.stream.wait_stream(work)
+
+    def inputs(self, d, n, part):
+        pos = d.position - n + d.positions[:n]
+        token = d.tokens[:, :n]
+        part[0, 0].copy_(token[0, -1])
+        x, r, f, angles = d.context(d.h[:, :n], token, pos)
+        return x, r, f, *angles, pos[-1:]
+
+    def fill(self, d, n, part, st):
+        for a, b in zip(st, self.inputs(d, n, part), strict=True):
+            a.copy_(b)
+
+    def body(self):
+        states = [(a, b, c, (u, v), p) for a, b, c, u, v, p in self.handoffs]
+        for i in range(1, self.block):
+            z = []
+            features = []
+            for state, d in zip(states, self.ps, strict=True):
+                h, f = d._features(*state)
+                z.append(h)
+                features.append(f)
+            combined = torch.cat(z)
+            scores = self.ps[0].head.project(combined)
+            scores.index_fill_(1, self.ps[0].search_eos, -torch.inf)
+            ids = draft.shortlist.select(self.runner, combined, scores, 1)
+            self.tokens.view(-1, self.block)[:, i].copy_(ids.flatten())
+            if i + 1 < self.block:
+                nxt = []
+                for f, token, d, state in zip(
+                    features, ids.split(1), self.ps, states, strict=True
+                ):
+                    p = state[-1] + 1
+                    nxt.append((*d.context(f, token, p), p))
+                states = nxt
+
+    def replay(self, take):
+        for j, n in enumerate(take):
+            self.graphs[j, n].replay()
+        self.propose.replay()
+
+
+def _available(r, n):
+    if (
+        r.closed
+        or r.busy
+        or get_ident() != r.owner
+        or r.stream != torch.cuda.current_stream(r.device)
+        or not r._ready()
+    ):
+        raise RuntimeError("Use an active, idle, single-owner stream")
+    p = r.predictor
+    if not (
+        type(n) is int
+        and n in (4, 8)
+        and type(p) is draft.Predictor
+        and type(p.depth) is int
+        and 1 <= p.depth <= (3 if n == 4 else 1)
+        and p.width == p.depth + 1
+        and type(p.layer.mlp) is draft._DraftExperts
+        and getattr(p.head, "rows", None) == 248320
+        and getattr(p.head, "group", None) == 256
+        and getattr(p.head, "single_row", None) is False
+        and r.front is not None
+        and r.capacity == 2048
+        and not r.cpu
+        and not r.rust_striped_k
+        and r._expert_rows is None
+        and not r._prefill_graphs
+        and not r.rust_dual_attn
+        and not r.rust_byte_attn
+        and not r._only_ids
+    ):
+        raise ValueError(
+            "Use four slots with packed fixed MTP1..3 or eight with MTP1, a full binary draft head and ordinary 2048-slot caches"
+        )
+
+
+def _layout(r):
+    from . import trellis
+    from .exponent import Exponents
+    from .symmetric import Symmetric
+
+    if not batch._expert_layout(r):
+        raise ValueError("Unexpected expert format")
+    packed = [
+        w
+        for layer in r.text.layers
+        for w in (layer.mlp.experts.up, layer.mlp.experts.down)
+    ]
+    first = r.text.layers[0].linear_attn.in_proj_qkv.packed
+    if (
+        r.rust_int8
+        and type(first) is Symmetric
+        and all(
+            type(w) is trellis.Expert and w.bits == 3 and getattr(w, "rust_w3", False)
+            for w in packed
+        )
+    ):
+        return True
+    if not r.rust_int8 and all(type(w) is Exponents for w in packed):
+        return False
+    raise ValueError(
+        "Expected CUDA Rust cyclic W3 with INT8 attention or native BF16 expert exponents"
+    )
+
+
+def _compare(slot, runner, cache):
+    if (
+        slot.length != runner.length
+        or slot.position.item() != runner.length
+        or runner.position.item() != runner.length
+    ):
+        raise RuntimeError("Independent cursor mismatch")
+    for (name, got, _), (key, want, _) in zip(
+        slot._views(cache), runner._views(cache), strict=True
+    ):
+        if name != key:
+            raise RuntimeError("Unexpected cache order")
+        stream._check(got, want, name)
+
+
+class Cohort:
+    """Single-owner decoding without refills. All prompts start together."""
+
+    @torch.inference_mode()
+    def __init__(self, runner, width):
+        _available(runner, width)
+        w3 = _layout(runner)
+        self.runner = runner
+        self.width = self._captured_width = width
+        self._draft = p = runner.predictor
+        self.block = p.depth + 1
+        self.events = []
+        self.commits = []
+        seeds = [
+            (torch.arange(16 + j, device=runner.device) * 17 + 125 + j * 613).view(
+                1, -1
+            )
+            for j in range(width)
+        ]
+        runner.busy = True
+        try:
+            with (
+                front.w3_routes(w3),
+                front.w3_vectors(w3),
+                runner.attention.rust_window() as windows,
+            ):
+                self._make(
+                    runner,
+                    width,
+                    self.block,
+                    seeds,
+                    draft.Proposal(p.mt, p.head, p.depth),
+                )
+            self.windows = dict(windows)
+            self._preflight(seeds)
+        finally:
+            runner.busy = False
+
+    def _make(self, runner, n, b, seeds, policy):
+        self.slots = []
+        self.predictors = []
+        self.tokens = torch.ones(n * b, 1, device=runner.device, dtype=torch.long)
+        self.parts = self.tokens.split(b)
+        for seed in seeds:
+            slot = batch._Slot(runner, runner.position.clone(), seed)
+            for k in (
+                "text",
+                "model",
+                "attention",
+                "front",
+                "coeff",
+                "tables",
+                "delta",
+                "gate_kv",
+                "capacity",
+                "stream",
+                "device",
+                "rust_ple",
+                "eos",
+            ):
+                setattr(slot, k, getattr(runner, k))
+            self.slots.append(slot)
+            self.predictors.append(_Lane(slot, policy))
+        self._capture(runner, n, b)
+
+    def _capture(self, runner, n, b):
+        work = torch.cuda.Stream(device=runner.device)
+        work.wait_stream(runner.stream)
+
+        def make():
+            return _verify(runner, self.slots, self.tokens, b)
+
+        with torch.cuda.stream(work):
+            for _ in range(2):
+                _, _, u, q = make()
+                for slot, a, p in zip(self.slots, u, q, strict=True):
+                    target._commit(slot, a, p, b, 1)
+            del u, q
+        runner.stream.wait_stream(work)
+        self.graph = torch.cuda.CUDAGraph()
+        mark = _CAPTURING.set(True)
+        try:
+            with torch.cuda.graph(self.graph, stream=work):
+                self.logits, self.features, self.u, self.p = make()
+                self.choices = self.logits.view(n, b, -1).argmax(-1)
+            self.back = {}
+            for j in range(n):
+                for t in range(1, b + 1):
+                    if t == b == 2:
+                        continue
+                    graph = torch.cuda.CUDAGraph()
+                    with torch.cuda.graph(graph, stream=work):
+                        target._commit(self.slots[j], self.u[j], self.p[j], b, t)
+                    self.back[j, t] = graph
+        finally:
+            _CAPTURING.reset(mark)
+        runner.stream.wait_stream(work)
+        self.proposer = _Proposer(self, work)
+
+    def _prefill(self, prompts):
+        lengths = [x.size(1) for x in prompts]
+        for a, b in prefill_group.spans(lengths, 4):
+            if b == a + 1:
+                yield self.runner._inputs(prompts[a])
+            else:
+                for row in prefill_group.packed(
+                    self.runner, prompts[a:b], retain_hidden=True
+                ):
+                    yield row, row.hidden
+
+    def _commit(self, j, take):
+        # A two-row verifier updates its whole recurrent state in place.
+        # A full two-row take has no outstanding work to capture.
+        if not (self.block == take == 2):
+            self.back[j, take].replay()
+        self.slots[j].length += take
+
+    def _preflight(self, seeds):
+        # Compare private prefill plus every legal take, including mixed
+        # partial commits. Synthetic prefixes cover all four QSA phases.
+        # Capture is the only time this worker needs the serial decoder.
+        r, b = self.runner, self.block
+        caches = []
+        for slot, ids, (row, hidden) in zip(
+            self.slots, seeds, self._prefill(seeds), strict=True
+        ):
+            ref, h = r._inputs(ids)
+            stream._check(hidden, h, "prefill hidden")
+            stream._check(row.logits, ref.logits, "prefill scores")
+            r._load(ref.cache, ids.size(1))
+            slot._load(row.cache, ids.size(1))
+            _compare(slot, r, ref.cache)
+            caches.append(ref.cache)
+        probe = (
+            torch.arange(self.tokens.numel(), device=r.device).view_as(self.tokens) * 97
+            + 711
+        )
+        self.tokens.copy_(probe)
+        for step in range(b):
+            for slot, ids, cache in zip(self.slots, seeds, caches, strict=True):
+                slot._load(cache, ids.size(1))
+            self.graph.replay()
+            for j, (slot, ids, cache, tokens) in enumerate(
+                zip(self.slots, seeds, caches, self.parts, strict=True)
+            ):
+                take = 1 + (step + j) % b
+                self._commit(j, take)
+                r._load(cache, ids.size(1))
+                for i, token in enumerate(tokens[:take].split(1)):
+                    scores = r._step(token)
+                    k = j * b + i
+                    stream._check(self.logits[k : k + 1], scores, "independent scores")
+                _compare(slot, r, cache)
+
+    @torch.inference_mode()
+    def generate_queue(
+        self,
+        prompts,
+        count,
+        *,
+        token_stream=None,
+        emit_groups=False,
+        output_logits=False,
+        inspect_logits=None,
+        inspect_final=None,
+    ):
+        """Return greedy IDs and optional score histories, in prompt order.
+
+        Exactly one prompt per slot. Stop at the first EOS or the shared
+        output limit. Use a fresh SimpleQueue for (index, ID, last) events.
+        emit_groups sends the first IDs as soon as each prefill group is
+        available. On failure discard all partial results. inspect_logits
+        observes a detached copy per committed ID. As with Batch, inspect_final
+        receives a read-only slot, valid only for the duration of that call.
+
+        events counts committed token positions starting at zero. commits
+        lists the number committed per verifier replay per slot, zeros for
+        finished requests. The first prefill ID is outside this count.
+        """
+        r = self.runner
+        _available(r, self.width)
+        if (
+            self.width != self._captured_width
+            or self._draft is not r.predictor
+            or self.block != self._draft.width
+        ):
+            raise RuntimeError("Cohort changed after capture")
+        if (
+            type(output_logits) is not bool
+            or type(emit_groups) is not bool
+            or (token_stream is not None and type(token_stream) is not SimpleQueue)
+            or (emit_groups and token_stream is None)
+        ):
+            raise ValueError("Use Boolean flags and a SimpleQueue for streaming")
+        if inspect_logits is not None and (
+            output_logits or not callable(inspect_logits)
+        ):
+            raise ValueError("Use callable inspect_logits without output_logits")
+        if inspect_final is not None and (
+            not callable(inspect_final)
+            or (not output_logits and inspect_logits is None)
+        ):
+            raise ValueError("inspect_final needs logit verification and a callable")
+        # Even the last speculative verifier writes all b positions. No
+        # verifier is launched if the first output always ends a request.
+        extra = 0 if type(count) is int and count == 1 else self.block - 1
+        batch._check_prompts(prompts, self.width, count, r.device, r.capacity - extra)
+        r.busy = True
+        try:
+            return self._run(
+                prompts,
+                count,
+                token_stream,
+                emit_groups,
+                output_logits,
+                inspect_logits,
+                inspect_final,
+            )
+        finally:
+            r.busy = False
+
+    def _run(self, prompts, count, sink, emit_groups, save, observe, final):
+        n, b = self.width, self.block
+        ids = [[] for _ in prompts]
+        saved = [[] for _ in prompts]
+        done = set()
+        take = [1] * n
+        self.commits = []
+        self.events = []
+
+        def commit(j, picks, scores):
+            ids[j].extend(picks)
+            stop = picks[-1] in stream._EOS or len(ids[j]) == count
+            if sink is not None and (emit_groups or len(ids[j]) > 1):
+                for k, t in enumerate(picks):
+                    sink.put((j, t, stop and k + 1 == len(picks)))
+            if save or observe is not None:
+                for score in scores.split(1):
+                    if save:
+                        saved[j].append(score.clone())
+                    else:
+                        observe(j, score.clone())
+            if stop:
+                done.add(j)
+                if final is not None:
+                    final(j, self.slots[j])
+                # Further replays need a safe cursor even if this lane
+                # ended on the capacity boundary. Only dead rows move.
+                if self.slots[j].length > self.runner.capacity - b:
+                    self.slots[j].position.fill_(self.runner.capacity - b)
+
+        for j, (p, s, d, (out, h)) in enumerate(
+            zip(
+                prompts,
+                self.slots,
+                self.predictors,
+                self._prefill(prompts),
+                strict=True,
+            )
+        ):
+            first = out.logits[:, -1].argmax(-1)
+            s._load(out.cache, p.size(1))
+            d.prime(h, p)
+            d.tokens[:, :1].copy_(first)
+            commit(j, [int(first.item())], out.logits)
+            del out, h
+        if sink is not None and not emit_groups:
+            for j, tokens in enumerate(ids):
+                sink.put((j, tokens[0], j in done))
+
+        while len(done) < n:
+            self.proposer.replay(take)
+            self.graph.replay()
+            data = (
+                torch.cat((self.tokens.view(n, b)[:, 1:], self.choices), dim=1)
+                .cpu()
+                .tolist()
+            )
+            counts = [0] * n
+            for j, (s, d, row) in enumerate(
+                zip(self.slots, self.predictors, data, strict=True)
+            ):
+                if j in done:
+                    s.position.sub_(b)
+                    continue
+                choices = row[b - 1 :]
+                used = min(
+                    count - len(ids[j]), stream.accepted(row[: b - 1], choices, False)
+                )
+                take[j] = counts[j] = used
+                self._commit(j, used)
+                group = slice(j * b, j * b + used)
+                d.remember(self.features[group], self.choices[j], used)
+                commit(j, choices[:used], self.logits[group])
+            self.commits.append(counts)
+        self.events = [
+            {"slot": j, "first_step": 0, "last_step": len(out) - 1}
+            for j, out in enumerate(ids)
+        ]
+        return ids, saved
