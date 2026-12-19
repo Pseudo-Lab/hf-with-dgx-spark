@@ -179,6 +179,11 @@ EXPECTED = {
         "lane40_up": 6,
         "lane40_down": 6,
         "lane_jobs": 4,
+        **{
+            f"lane{bits}_stream_{side}": 6
+            for bits in (25, 35)
+            for side in ("up", "down")
+        },
         "lane25_batch_up": 6,
         "lane25_batch_down": 6,
         "lane35_batch_up": 6,
@@ -374,7 +379,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch|_stream)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -929,6 +934,31 @@ def gate_kv_ptx(text):
         )
 
 
+def lane_stream_ptx(text):
+    # Streaming is only a load policy, one MMA sequence per panel.
+    for bits in (25, 35):
+        for side in ("up", "down"):
+            name = f"lane{bits}_stream_{side}"
+            entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+            check(entry is not None, f"Missing {name}")
+            body = entry.group(0)
+            steps = 4 if bits == 35 and side == "up" else 8
+            check(
+                body.count("ld.global.cs.u64")
+                == body.count("ld.global.cs.u16")
+                == steps
+                and body.count("ld.global.cs.u32") == steps * int(bits == 35)
+                and body.count("ld.shared.v2.u32") == 4 * steps * int(bits == 25)
+                and body.count("ld.shared.v4.u32") == 4 * steps * int(bits == 35)
+                and body.count("bar.sync") == 1
+                and body.count("mma.sync") == 4 * steps
+                and body.count("cvt.rn.bf16.f32") == 2
+                and ".local " not in body
+                and ".ftz" not in body,
+                f"Unexpected adaptive table or MMA sequence for {name}",
+            )
+
+
 def mixed_panel_ptx(text):
     # One unrolled 128-column group. Four channels need twice as many
     # weight expansions. With one 16-row stripe the number of accumulators
@@ -1231,6 +1261,7 @@ def run(names, *, build=False, compile_again=False):
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())
+            lane_stream_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())

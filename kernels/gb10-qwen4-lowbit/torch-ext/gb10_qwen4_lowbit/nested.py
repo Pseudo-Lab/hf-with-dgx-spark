@@ -19,14 +19,19 @@ class Expert(torch.nn.Module):
     fragment_words = True
     progressive_prefix = True
 
-    def __init__(self, projection, *, grouped=False):
+    def __init__(self, projection, *, grouped=False, stream=False):
         super().__init__()
         if type(projection) not in (progressive.Projection, lane_tables.Projection):
             raise ValueError("Expected a prepared prefix or adaptive table")
         self.adaptive = type(projection) is lane_tables.Projection
         if type(grouped) is not bool or (grouped and not self.adaptive):
             raise ValueError("Grouping requires adaptive-table projections")
+        if type(stream) is not bool or (
+            stream and (not self.adaptive or projection.padded)
+        ):
+            raise ValueError("Streaming requires compact adaptive weights")
         self.grouped = grouped
+        self.stream = stream
         self.padded = projection.padded if self.adaptive else None
         self.shape = projection.validate()
         self.bits = projection.bits
@@ -76,11 +81,16 @@ def routed(x, ids, gates, up, down, act):
 
     if type(up.grouped) is not bool or up.grouped is not down.grouped:
         raise ValueError("Mismatched expert grouping")
+    if type(up.stream) is not bool or up.stream is not down.stream:
+        raise ValueError("Mismatched expert streaming")
     limit = 2048 if up.grouped else 128
 
     def apply(rows, routes, scores):
         if up.grouped and len(rows) >= 2:
             return _mix(lane_tables.grouped(rows, routes, a, b, act), scores)
+        if up.stream:
+            gate, val = a.project(rows, routes, stream=True).chunk(2, -1)
+            return _mix(b.project(act(gate) * val, routes, stream=True), scores)
         gate, val = a.project(rows, routes).chunk(2, -1)
         return _mix(b.project(act(gate) * val, routes), scores)
 
@@ -98,7 +108,7 @@ def routed(x, ids, gates, up, down, act):
 
 
 @contextmanager
-def activate(model, pairs, *, grouped=False):
+def activate(model, pairs, *, grouped=False, stream=False):
     """Replace all 80 expert projections together on a private prepared model."""
     layers = model.model.language_model.layers
     if model.training or len(layers) != 40 or len(pairs) != 40:
@@ -126,7 +136,10 @@ def activate(model, pairs, *, grouped=False):
             )
         ):
             raise ValueError("Expected a private prepared model")
-        pair = Expert(up, grouped=grouped), Expert(down, grouped=grouped)
+        pair = (
+            Expert(up, grouped=grouped, stream=stream),
+            Expert(down, grouped=grouped, stream=stream),
+        )
         for w, shape in zip(pair, checks.PROJECTIONS, strict=True):
             ptr = w.low.untyped_storage().data_ptr()
             if w.shape != shape or w.low.device != device or ptr in pointers:

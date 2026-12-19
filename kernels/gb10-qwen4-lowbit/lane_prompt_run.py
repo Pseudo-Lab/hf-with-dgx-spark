@@ -1,4 +1,4 @@
-"""Full-model GB10 prefill with direct and grouped adaptive experts."""
+"""Full-model GB10 comparison of the prompt and single-step expert schedules."""
 
 import argparse
 import gc
@@ -63,11 +63,16 @@ def run(a):
     d["prepare_ns"] = r.clock() - start
     check.model.matrices(d, refs[-1], compact_only=True)
     check.payload(d, old, bits)
-    for ix, mode in enumerate(check.ORDER):
+    for ix, mode in enumerate(check.STREAM if a.stream else check.ORDER):
         gc.collect()
         torch.cuda.empty_cache()
         with (
-            nested.activate(network, bank[f"packed{bits}"], grouped=mode == "grouped"),
+            nested.activate(
+                network,
+                bank[f"packed{bits}"],
+                grouped=mode != "direct",
+                stream=mode == "stream",
+            ),
             api.front.observe(graph_only=True) as capture,
             api.decoder(
                 network,
@@ -106,7 +111,7 @@ def run(a):
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    result = check.audit(d, refs, old, True, bits)
+    result = check.audit(d, refs, old, True, bits, stream=a.stream)
     print(bits, result["speedup"], flush=True)
     pending.rename(dest)
 
@@ -116,4 +121,9 @@ if __name__ == "__main__":
     for k in ("root", "private", "inputs", "folder"):
         p.add_argument(k, type=Path)
     p.add_argument("--bits", type=int, required=True, choices=(2, 3))
+    p.add_argument(
+        "--stream",
+        action="store_true",
+        help="Compare grouped prefill with and without compact streaming at decode.",
+    )
     run(p.parse_args())
