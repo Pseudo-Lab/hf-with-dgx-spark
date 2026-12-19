@@ -73,6 +73,10 @@ def _check(name, device, batch):
         from . import prompt
 
         return prompt.check(name, device, generator)
+    if name == "compact_suffix":
+        from . import suffix
+
+        return suffix.check_compact(device, generator)
     if name == "paired_suffix":
         from . import suffix
 

@@ -97,6 +97,7 @@ EXPECTED = {
         "query_striped": 7,
         "query_gather2": 7,
         "query_gather4": 7,
+        "query_transpose4": 7,
         "value_tiles": 8,
         "group_value": 6,
         "group_long_first": 7,
@@ -173,6 +174,8 @@ EXPECTED = {
         "w3_up": 9,
         "w3_vectors_up": 9,
         "w3_vectors_down": 9,
+        "w3_narrow_up": 9,
+        "w3_narrow_down": 9,
         "w3_vector_tiles_up": 8,
         "w3_vector_tiles_down": 8,
         "w3_column_tiles_up": 8,
@@ -532,6 +535,8 @@ def signatures(text):
                     "w3_down",
                     "w3_vectors_up",
                     "w3_vectors_down",
+                    "w3_narrow_up",
+                    "w3_narrow_down",
                 )
                 and i == 8
             ):
@@ -809,6 +814,24 @@ def prefetch_ptx(text):
 
 
 def paired_ptx(text):
+    part = re.search(r"(?ms)^\.visible \.entry query_transpose4\(.*?^}", text)
+    check(part is not None, "Missing query_transpose4")
+    body = re.sub(r"//[^\n]*", "", part.group(0))
+    # 8 chunks x (Q, K0, K1) x 4 exchanges. Two head maxima each
+    # require five additional shuffle reductions.
+    check(
+        body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+        == body.count("mma.sync")
+        == 32
+        and body.count("shfl.sync.bfly.b32") == 106
+        and body.count("ld.global.v4.u32") == 24
+        and body.count("vote.sync.ballot") == 1
+        and body.count("bar.sync") == 2
+        and body.count("add.rn.f32") == 4
+        and body.count("mul.rn.f32") == 8
+        and not any(op in body for op in ("fma.", "mad.rn.", ".local ", "atom.")),
+        "Changed compact QSA exchange, MMA sequence or mask",
+    )
     # Two independent softmax rows share one set of K or V loads.
     for name in ("query_pairs", "value_pairs"):
         entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
@@ -1041,6 +1064,26 @@ def fused_prefill_ptx(text):
 
 
 def column_tiles_ptx(text):
+    for name in ("w3_narrow_up", "w3_narrow_down"):
+        part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(part is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", part.group(0))
+        check(
+            body.count("ld.global.v4.u32") == 9
+            and body.count("fma.rn.f32.f16 ") == body.count("0f80000000") == 64
+            and body.count("ld.shared.b32")
+            == body.count("mul.rn.f32x2")
+            == body.count("cvt.rn.bf16x2.f32")
+            == 32
+            and body.count("cp.async.ca.shared")
+            == body.count("cp.async.wait_group")
+            == body.count("bar.sync")
+            == 1
+            and body.count("mma.sync") == 8
+            and ".ftz" not in body,
+            f"Unexpected W3 column products or MMA sequence in {name}",
+        )
+
     # 1/2/4 fragments on up. On down, split 3- and 4-fragment jobs.
     for name, arms, fragments in (
         ("w3_column_tiles_up", 3, 7),

@@ -167,3 +167,53 @@ def test_linked_shared(api, monkeypatch):
         with pytest.raises(ValueError, match="qualified gate"):
             target.Block(NS(capacity=32768, front=object()), 32, ())
     assert not front._LINKED_SHARED.get()
+
+
+def test_narrow_capture(api, monkeypatch):
+    from gb10_qwen4_lowbit import moe, w3
+
+    front, target = api
+    layers = [NS(mlp=NS(experts=NS(up=object(), down=object()))) for _ in range(40)]
+    r = NS(text=NS(layers=layers), front=object())
+    for bad in (None, "narrow", 1, []):
+        with pytest.raises(ValueError), front.narrow_experts(bad):
+            pass
+    with front.narrow_experts():
+        with pytest.raises(ValueError):
+            target._expert_plan(r, 2, 32)
+        with pytest.raises(ValueError):
+            target._expert_plan(r, 8, 8)
+        with front.narrow_experts(False):
+            assert target._expert_plan(r, 2, 8) == (None, None)
+        assert target._expert_plan(r, 16, 8) == (None, None)
+        assert target._expert_plan(r, 128, 32) == (None, None)
+        monkeypatch.setattr(
+            moe,
+            "_vector_pair",
+            lambda op, n, tile: (
+                tile == 8
+                and front._W3_VECTORS.get()
+                or tile == 32
+                and front._W3_TILE_VECTORS.get()
+            ),
+        )
+        monkeypatch.setattr(
+            w3,
+            "ColumnPlan",
+            lambda weights: NS(
+                nbytes=52428800, columns=dict.fromkeys(weights), ready=lambda: True
+            ),
+        )
+        for n in range(2, 9):
+            mode, plan = target._expert_plan(r, n, 8)
+            assert mode == "narrow" and plan is r._linked_columns
+        from gb10_qwen4_lowbit import batch
+
+        monkeypatch.setattr(batch, "_tiled_ready", lambda runner: None)
+        with front.linked_experts("column"):
+            assert target._expert_plan(r, 32, 32) == ("column", r._linked_columns)
+        r._linked_columns.ready = lambda: False
+        with pytest.raises(RuntimeError):
+            target._expert_plan(r, 4, 8)
+    assert not front._W3_NARROW.get() and not front._W3_VECTORS.get()
+    assert target._expert_plan(r, 8, 8) == (None, None)

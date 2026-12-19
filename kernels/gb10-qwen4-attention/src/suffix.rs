@@ -205,13 +205,41 @@ unsafe fn ballot32(test: bool) -> u32 {
     bits
 }
 
+// An aligned vector load gives lane i row i of a 4x4 matrix of
+// BF16 pairs. Exchange bit 0 then bit 1 of the lane and word indices.
+// Every lane must reach every shuffle, including invalid key groups.
+#[inline(always)]
+unsafe fn column(p: *const u32, valid: bool, row: u32, lane: u32, col: u32) -> [u32; 4] {
+    let mut a = if valid {
+        global(p, row * 128 + col * 16 + lane * 4)
+    } else {
+        [0; 4]
+    };
+    macro_rules! exchange {
+        ($bit:literal,$x:literal,$y:literal)=>{{
+            let side=lane & $bit!=0;
+            let src=if side{a[$x]}else{a[$y]};
+            let dst:u32;
+            asm!("shfl.sync.bfly.b32 {x},{y},{offset},31,0xffffffff;",
+                x=out(reg32)dst,y=in(reg32)src,offset=const $bit,options(nostack));
+            if side{a[$x]=dst}else{a[$y]=dst}
+        }};
+    }
+    exchange!(1, 0, 1);
+    exchange!(1, 2, 3);
+    exchange!(2, 0, 2);
+    exchange!(2, 1, 3);
+    a
+}
+
 #[inline(always)]
 // One CTA covers one tile of 128 keys, one KV head and one query.
 // The private launcher supplies W full warps and a grid of (queries, 2, tiles).
 // read is a newly allocated torch.bool array. Only the ballot reads four
 // consecutive bytes at a time. The source always starts on a 4-byte boundary.
 // The score layout and the FP32 maximum stride use the actual prefix length.
-unsafe fn gathered<const W: u32>(
+// The TRANSPOSE variant requires both Q and K aligned to 16 bytes.
+unsafe fn gathered<const W: u32, const TRANSPOSE: bool>(
     q: *const u32,
     k: *const u32,
     mask: *const u8,
@@ -282,16 +310,25 @@ unsafe fn gathered<const W: u32>(
         let off = g * cap + lo;
         let mut acc = [0f32; 4];
         e8!(c, {
-            let qq = stripe(q, row, r, c as u32);
-            let aa = if r0 {
-                keys::<true>(k, off + a, r, c as u32)
+            let (qq, aa, bb) = if TRANSPOSE {
+                (
+                    column(q, true, row, r, c as u32),
+                    column(k, r0, off + a, r, c as u32),
+                    column(k, r1, off + b, r, c as u32),
+                )
             } else {
-                [0u32; 4]
-            };
-            let bb = if r1 {
-                keys::<true>(k, off + b, r, c as u32)
-            } else {
-                [0u32; 4]
+                let qq = stripe(q, row, r, c as u32);
+                let aa = if r0 {
+                    keys::<true>(k, off + a, r, c as u32)
+                } else {
+                    [0u32; 4]
+                };
+                let bb = if r1 {
+                    keys::<true>(k, off + b, r, c as u32)
+                } else {
+                    [0u32; 4]
+                };
+                (qq, aa, bb)
             };
             e4!(d, {
                 acc = mma8(aa[d], bb[d], qq[d], acc);
@@ -333,7 +370,7 @@ unsafe fn gathered<const W: u32>(
 }
 
 macro_rules! gather {
-    ($name:ident, $warps:literal) => {
+    ($name:ident, $warps:literal,$transpose:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             q: *const u32,
@@ -344,12 +381,13 @@ macro_rules! gather {
             scores: *mut f32,
             peaks: *mut f32,
         ) {
-            gathered::<$warps>(q, k, mask, read, p, scores, peaks);
+            gathered::<$warps, $transpose>(q, k, mask, read, p, scores, peaks);
         }
     };
 }
-gather!(query_gather2, 2);
-gather!(query_gather4, 4);
+gather!(query_gather2, 2, false);
+gather!(query_gather4, 4, false);
+gather!(query_transpose4, 4, true);
 
 // Match the four 32-key warp sums before rounding probabilities to
 // BF16. Each warp then owns 64 columns and reads all four warp slices.

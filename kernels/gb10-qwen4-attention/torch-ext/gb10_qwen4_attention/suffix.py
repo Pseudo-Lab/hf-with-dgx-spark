@@ -12,6 +12,35 @@ from .runtime import supported, tensor
 _mode = ContextVar("observe_sparse_decode", default=None)
 
 
+_compact = ContextVar("gb10_compact_suffix", default=None)
+
+
+@contextmanager
+def compact_suffix():
+    """Load 16-byte vectors from aligned Q and ordinary 16K/32K key caches.
+
+    A paired short graph has priority. Only graph construction is affected.
+    The list records the cache size and query count of each enabled call.
+    """
+    seen = []
+    token = _compact.set(seen)
+    try:
+        yield seen
+    finally:
+        _compact.reset(token)
+
+
+def _use_compact(q, k, cap, striped, paired):
+    return (
+        _compact.get() is not None
+        and cap in (16384, 32768)
+        and not striped
+        and not paired
+        and not q.data_ptr() % 16
+        and not k.data_ptr() % 16
+    )
+
+
 _paired = ContextVar("gb10_paired_suffix", default=None)
 
 
@@ -81,7 +110,23 @@ def attend(q, k, v, positions, mask, unsafe, *, striped=False):
         if not qualified("paired_suffix", device):
             raise RuntimeError("The two-row CUDA Rust suffix failed qualification")
         _paired.get().append(cap)
-    result = _apply(f, q, k, v, positions, mask, unsafe, striped=striped, paired=paired)
+    compact = _use_compact(q, k, cap, striped, paired)
+    if compact:
+        if not qualified("compact_suffix", device):
+            raise RuntimeError("The compact CUDA Rust suffix failed qualification")
+        _compact.get().append((cap, d))
+    result = _apply(
+        f,
+        q,
+        k,
+        v,
+        positions,
+        mask,
+        unsafe,
+        striped=striped,
+        paired=paired,
+        compact=compact,
+    )
     if mark:
         mark[1].append((cap, d))
         if striped and mark[3] is not None:
@@ -109,11 +154,25 @@ def _apply(
     striped=False,
     verify_width=None,
     paired=False,
+    compact=False,
 ):
     d, cap = mask.shape
     # Keep FP32 tiles hot across both the value product and ordered sum.
     # Choose from the reservation (never synchronise the GPU for a length).
     width = 2 if cap == 32768 or (cap == 16384 and d >= 4) else min(d, 8)
+    if compact:
+        if (
+            paired
+            or striped
+            or verify_width is not None
+            or cap not in (16384, 32768)
+            or q.data_ptr() % 16
+            or k.data_ptr() % 16
+        ):
+            raise ValueError(
+                "Compact attention requires aligned Q and ordinary 16K or 32K K"
+            )
+        width = 2
     if paired:
         if striped or d != 16 or verify_width:
             raise ValueError("Two-row attention requires 16 queries and unstriped K")
@@ -123,14 +182,16 @@ def _apply(
     # across queries, even if the four-token group IDs agree.
     read = watch.choose(q, unsafe, mask, positions, False)
     gather = _gather_width(cap, striped) if verify_width is None else verify_width
+    if compact:
+        gather = 4
     if gather and (
-        not striped
+        not (striped or compact)
         or gather not in (2, 4)
         or not read.is_contiguous()
         or read.data_ptr() % 4
     ):
         raise ValueError(
-            "Gathered attention requires four-byte aligned fresh flags and striped K"
+            "Gathered attention requires four-byte aligned fresh flags and a supported K layout"
         )
     output = torch.empty_like(q)
     for i in range(0, d, width):
@@ -147,12 +208,25 @@ def _apply(
             striped=striped,
             gather=gather,
             paired=paired,
+            compact=compact,
         )
     return output
 
 
 def _tiles(
-    f, q, k, v, positions, mask, read, output, *, striped=False, gather=0, paired=False
+    f,
+    q,
+    k,
+    v,
+    positions,
+    mask,
+    read,
+    output,
+    *,
+    striped=False,
+    gather=0,
+    paired=False,
+    compact=False,
 ):
     d, cap = mask.shape
     rows = cap // 128
@@ -166,9 +240,9 @@ def _tiles(
     if paired:
         name = "query_pairs"
     elif gather:
-        name = f"query_gather{gather}"
+        name = "query_transpose4" if compact else f"query_gather{gather}"
         mark = _mode.get()
-        if cap >= 16384 and mark and mark[5] is not None:
+        if not compact and cap >= 16384 and mark and mark[5] is not None:
             mark[5].append((cap, d, gather))
     else:
         name = "query_striped" if striped else "query_tiles"
@@ -277,3 +351,31 @@ def check_pairs(device, generator):
     expected = _apply(f, q, k, v, pos, mask, unsafe)
     got = _apply(f, q, k, v, pos, mask, unsafe, paired=True)
     return torch.equal(got.view(torch.int16), expected.view(torch.int16))
+
+
+def check_compact(device, generator):
+    """Compare raw bits before first use, including a partial four-key group."""
+    f = membership._loaded(device)
+    if f is None:
+        return False
+
+    def sample(*shape):
+        return torch.randn(
+            *shape, device=device, dtype=torch.bfloat16, generator=generator
+        )
+
+    cap, d = 16384, 3
+    q = sample(d, 1, 16, 256)
+    k = sample(1, 2, cap, 256)
+    v = sample(1, 2, cap, 256)
+    mask = torch.rand((d, cap), device=device, generator=generator) < 0.14
+    mask[:, 0] = True
+    mask[1, 128:256] = False
+    pos = torch.arange(8190, 8190 + d, device=device)
+    k[:, :, 8190 + d :] = torch.nan
+    v[:, :, 8190 + d :] = torch.nan
+    unsafe = mask.new_empty((cap,))
+    watch.mark(k, v, unsafe, None, cap)
+    expected = _apply(f, q, k, v, pos, mask, unsafe)
+    actual = _apply(f, q, k, v, pos, mask, unsafe, compact=True)
+    return torch.equal(actual.view(torch.int16), expected.view(torch.int16))

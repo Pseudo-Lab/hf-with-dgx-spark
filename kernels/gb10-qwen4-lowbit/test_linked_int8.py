@@ -187,6 +187,40 @@ class PairedQueries(unittest.TestCase):
             with self.assertRaises((ValueError, RuntimeError, AssertionError)):
                 c.config(bad)
 
+    def test_shared(self):
+        self.assertEqual(c.config("shared")["order"], list(c.SHARED + c.SHARED[::-1]))
+        self.assertEqual(c.config("shared")["paired_limit"], 6144)
+        self.assertIn("src/tile_vectors.rs", c.sources("shared"))
+        self.assertEqual(c.sources("head"), c.SOURCES)
+        for layout in c.SHARED[1:]:
+            baseline = "head128" if layout == "head_shared" else "column"
+            x = c.calls(layout)
+            for n in ("32", "64", "128"):
+                row = x[n].copy()
+                self.assertEqual(row.pop("linked_gate"), 40)
+                self.assertEqual(row.pop("linked_down"), 40)
+                if n == "128" and layout == "reuse":
+                    row["w3_column_tiles_up"] = row.pop("w3_reuse_tiles_up")
+                self.assertEqual(row, c.calls(baseline)[n])
+                self.assertIn(layout, c.PAIRED)
+                self.assertEqual(c.REPLAY[layout], "periodic128")
+
+    def test_indexed(self):
+        self.assertEqual(
+            c.config("indexed")["order"], list(c.INDEXED + c.INDEXED[::-1])
+        )
+        self.assertEqual(c.calls("pointer"), c.calls("column"))
+        one = c.calls("column32")
+        self.assertEqual(one["128"].pop("vocab4_d32"), 4)
+        two = c.calls("column")
+        self.assertEqual(two["128"].pop("vocab4_d128"), 1)
+        self.assertEqual(one, two)
+        self.assertEqual(c.calls("column32")["32"]["w3_column_tiles_up"], 40)
+        self.assertTrue(all(k in c.PAIRED for k in c.INDEXED))
+        for name in ("src/rows.rs", "torch-ext/gb10_qwen4_lowbit/device.ptx"):
+            self.assertIn(name, c.sources("indexed"))
+        self.assertNotIn("src/rows.rs", c.sources("shared"))
+
     def test_experts(self):
         self.assertEqual(
             c.config("experts")["order"], list(c.EXPERTS + c.EXPERTS[::-1])
