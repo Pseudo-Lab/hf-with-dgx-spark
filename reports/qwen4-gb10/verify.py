@@ -712,6 +712,8 @@ CHECKS = (
     (LOWBIT, "test_indexed_head_check.py", None),
     (LOWBIT, "linked_int8_check.py", "--git", "--indexed"),
     (LOWBIT, "spark_profile_check.py", "--git"),
+    (LOWBIT, "vocab_quality_check.py", "--git"),
+    (LOWBIT, "test_vocab_quality_check.py", None),
 )
 
 
@@ -905,6 +907,7 @@ FOCUS = {
         "expert_overlap.py",
         "indexed_head_check.py",
         "spark_profile_check.py",
+        "vocab_quality_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
