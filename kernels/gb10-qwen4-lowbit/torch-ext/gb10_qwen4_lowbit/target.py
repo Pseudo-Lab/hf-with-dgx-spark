@@ -114,6 +114,7 @@ def _recurrent(
     projected=None,
     unprojected=False,
     buffer=None,
+    carry=False,
 ):
     cache = runner.private
     history = cache.get_conv_state(i)
@@ -161,8 +162,11 @@ def _recurrent(
         runner.coeff[i],
         runner.tables,
         defer=defer,
+        **({"_carry": True} if carry else {}),
         **({"_buffer": buffer} if buffer is not None else {}),
     )
+    if carry:
+        *result, following = result
     if defer:
         values, copies, records = result
         if records is not None:
@@ -176,7 +180,8 @@ def _recurrent(
     cache.layers[i].cumulative_length_linear.add_(y.size(0))
     normalized = op.norm(values.view(-1, 128), z.view(-1, 128))
     rows = normalized.view(y.size(0), 1, 4096)
-    return rows if unprojected else _attention(runner, op.out_proj, rows)
+    output = rows if unprojected else _attention(runner, op.out_proj, rows)
+    return (output, following) if carry else output
 
 
 def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer=False):
@@ -275,6 +280,7 @@ def _linked(
     att, tables = runner.attention, runner.tables
     from . import front
 
+    copy_state = front._LINKED_STATE.get()
     packed_panel = attn_tile == 32 and runner.rust_int8
     group = 8 if n == 128 and front._LINKED_LAYOUT.get() else 2
     for i, layer in enumerate(runner.text.layers):
@@ -299,6 +305,7 @@ def _linked(
                     unprojected=packed_panel,
                 )
             else:
+                carry = copy_state and p + 1 < len(tiles)
                 z = _recurrent(
                     runner,
                     layer.linear_attn,
@@ -307,15 +314,20 @@ def _linked(
                     slabs[p][:15],
                     updates,
                     initial=middle,
+                    carry=carry,
                     projected=projected,
                     unprojected=packed_panel,
                 )
                 if p + 1 < len(tiles):
                     history = runner.private.get_conv_state(i)
                     slabs[p][15].append((history, history.clone()))
-                    start, records = updates[-1]
-                    middle = start.clone()
-                    att.window.commit(middle, records, 16)
+                    if carry:
+                        z, middle = z
+                        front._hit("carry16")
+                    else:
+                        start, records = updates[-1]
+                        middle = start.clone()
+                        att.window.commit(middle, records, 16)
                 else:
                     pending.append(tuple(v for pair in updates for v in pair))
             if packed_panel:
@@ -516,6 +528,7 @@ class Block:
             mixer.ready(runner)
         from . import front
 
+        self.linked_state = width in (32, 64, 128) and front._LINKED_STATE.get()
         self.linked_layout = front._LINKED_LAYOUT.get() if width == 128 else None
         if self.linked_layout:
             if attn_tile != 32 or not runner.rust_int8:

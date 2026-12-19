@@ -37,6 +37,10 @@ def _check(name, device, batch):
         from . import verify
 
         return verify.check_deferred(device, generator)
+    if name == "carry_window":
+        from . import verify
+
+        return verify.check(device, generator, carry=True)
     if name == "rust_window":
         from . import verify
 

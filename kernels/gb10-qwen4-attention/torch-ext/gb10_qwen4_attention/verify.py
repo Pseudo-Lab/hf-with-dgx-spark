@@ -53,13 +53,7 @@ def _launch(fns, x, ab, state, out, records, table, keys, sigmoid):
     return name
 
 
-def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
-    # Called only inside window.advance, after all private shapes have been
-    # checked and after the fresh filtered, output and record allocations.
-    calls = _plan.get()
-    flex = type(buffer) is _Flexible
-    if calls is None or not ((2 if flex else 3) <= len(x) <= 8 or len(x) == 16):
-        return False
+def _binding(x, coefficients, sigmoid):
     device = x.device
     table, keys = coefficients
     if not (
@@ -70,9 +64,54 @@ def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
         and tensor(sigmoid, device, torch.bfloat16, (65536,))
         and keys is decay._codes(device)[2]
     ):
-        return False
+        return None
     fns = membership._loaded(device)
     if fns is None or not qualified("rust_window", device):
+        return None
+    return fns
+
+
+def _prepare_carry(filtered, coefficients, sigmoid):
+    # Check before the convolution can change its live history.
+    calls = _plan.get()
+    if calls is None:
+        raise RuntimeError("Linked state needs rust_window during graph construction")
+    fns = _binding(filtered, coefficients, sigmoid)
+    if fns is None or not qualified("carry_window", filtered.device):
+        raise RuntimeError("Unavailable exact 16-step checkpoint")
+    return fns, calls
+
+
+def _carry(fns, x, ab, state, out, records, table, keys, sigmoid):
+    following = torch.empty_like(state)
+    membership._launch(
+        fns["carry16"],
+        128,
+        128,
+        x,
+        ab,
+        state,
+        out,
+        records,
+        table,
+        keys,
+        sigmoid,
+        following,
+    )
+    return following
+
+
+def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
+    # Called only inside window.advance, after all private shapes have been
+    # checked and after the fresh filtered, output and record allocations.
+    calls = _plan.get()
+    flex = type(buffer) is _Flexible
+    if calls is None or not ((2 if flex else 3) <= len(x) <= 8 or len(x) == 16):
+        return False
+    device = x.device
+    table, keys = coefficients
+    fns = _binding(x, coefficients, sigmoid)
+    if fns is None:
         return False
     if buffer is not None:
         if not qualified("flex_window" if flex else "defer_window", device):
@@ -84,7 +123,7 @@ def advance(x, ab, state, out, records, coefficients, sigmoid, *, buffer=None):
     return True
 
 
-def check(device, generator):
+def check(device, generator, *, carry=False):
     from . import tables, window
 
     def bf(*shape):
@@ -97,7 +136,7 @@ def check(device, generator):
     if fns is None or coeff is None:
         return False
     sigmoid = tables.lookup(device)[1]
-    for n in (3, 8, 16):
+    for n in (16,) if carry else (3, 8, 16):
         x, ab = bf(n, 1, 8192), bf(n, 2, 32)
         x[:, :, :128] = -0.0
         state = torch.randn((1, 32, 128, 128), device=device, generator=generator)
@@ -118,7 +157,16 @@ def check(device, generator):
             num_warps=1,
             enable_fp_fusion=False,
         )
-        _launch(fns, x, ab, state, out, records, *coeff, sigmoid)
+        if carry:
+            state_copy = state.clone()
+            final = _carry(fns, x, ab, state, out, records, *coeff, sigmoid)
+            if not torch.equal(state_copy.view(torch.int32), state.view(torch.int32)):
+                return False
+            window.commit(state_copy, ref, n)
+            if not torch.equal(final.view(torch.int32), state_copy.view(torch.int32)):
+                return False
+        else:
+            _launch(fns, x, ab, state, out, records, *coeff, sigmoid)
         if not (
             torch.equal(out.view(torch.int16), expected.view(torch.int16))
             and torch.equal(

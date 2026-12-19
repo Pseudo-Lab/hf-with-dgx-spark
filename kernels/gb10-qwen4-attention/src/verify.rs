@@ -160,6 +160,7 @@ unsafe fn update<const WARPS: u32, const CAP: u32>(
     keys: *const u32,
     sigmoid: *const u16,
     command: *const u32,
+    carry: *mut f32,
     sm: u32,
     control: u64,
 ) {
@@ -280,6 +281,13 @@ unsafe fn update<const WARPS: u32, const CAP: u32>(
         }
         step += 1;
     }
+    // Each (head, row, column) has one owner. This is a private
+    // speculative checkpoint, not a write into the live state.
+    if !carry.is_null() {
+        each!(j, {
+            *carry.add((start + j as u32 * 512) as usize) = tile[j];
+        });
+    }
 }
 macro_rules! window {
     ($name:ident,$warps:literal,$capacity:literal) => {
@@ -294,12 +302,47 @@ macro_rules! window {
             let sm:u32;
             asm!("{{.shared .align 16 .b8 slab[{bytes}];mov.u32 {p},slab;}}",
                 bytes=const 1168*$capacity,p=out(reg32)sm,options(nostack));
-            update::<$warps,0>(x,ab,state as *mut f32,output,past,table,keys,sigmoid,core::ptr::null(),sm,control);
+            update::<$warps,0>(x,ab,state as *mut f32,output,past,table,keys,sigmoid,core::ptr::null(),core::ptr::null_mut(),sm,control);
         }
     };
 }
 window!(verify8, 8, 8);
 window!(verify16, 16, 16);
+
+// SAFETY: Launch 128 blocks of 128 threads with the same arguments
+// as verify16 at n=16 and a fresh, disjoint FP32 [1,32,128,128]
+// destination. Keep all 16 rank-one records, since a rejection can
+// still occur anywhere before the end of this stripe.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn carry16(
+    x: *const u16,
+    ab: *const u16,
+    state: *const f32,
+    output: *mut u16,
+    past: *mut f32,
+    table: *const f32,
+    keys: *const u32,
+    sigmoid: *const u16,
+    carry: *mut f32,
+) {
+    let sm: u32;
+    asm!("{{.shared .align 16 .b8 slab[18688];mov.u32 {p},slab;}}",
+        p=out(reg32)sm,options(nostack));
+    update::<4, 0>(
+        x,
+        ab,
+        state as *mut f32,
+        output,
+        past,
+        table,
+        keys,
+        sigmoid,
+        core::ptr::null(),
+        carry,
+        sm,
+        16,
+    );
+}
 
 macro_rules! deferred {
     ($name:ident,$warps:literal,$capacity:literal) => {
@@ -314,7 +357,7 @@ macro_rules! deferred {
             let sm:u32;
             asm!("{{.shared .align 16 .b8 slab[{bytes}];mov.u32 {p},slab;}}",
                 bytes=const 1168*$capacity+576*16,p=out(reg32)sm,options(nostack));
-            update::<$warps,$capacity>(x,ab,state,output,past,table,keys,sigmoid,command,sm,control);
+            update::<$warps,$capacity>(x,ab,state,output,past,table,keys,sigmoid,command,core::ptr::null_mut(),sm,control);
         }
     };
 }
