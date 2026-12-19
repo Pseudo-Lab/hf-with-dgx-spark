@@ -1532,3 +1532,141 @@ def _suffix_workload(n, paired):
 for _n in Qwen4PairedQSA.lengths:
     for _paired in (False, True):
         _suffix_workload(_n, _paired)
+
+
+class Qwen4LeafDelta(Benchmark):
+    """Compare independent paths with a shared stem in one Gated DeltaNet layer.
+
+    The tens digit counts parent steps and the ones digit counts children.
+    Both candidates read prefiltered BF16 Q/K/V and a common FP32 state.
+    Both gather the ordered, deduplicated output and FP32 transition bytes.
+    Convolution, mask construction, commitment and sampling are excluded.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 903
+    shapes: ClassVar[tuple[int, ...]] = (12, 22, 32, 42, 52, 62, 17, 44)
+
+    @staticmethod
+    def compare(a, b):
+        if (
+            a.dtype != torch.uint8
+            or b.dtype != torch.uint8
+            or a.shape != b.shape
+            or a.device != b.device
+            or a.data_ptr() == b.data_ptr()
+            or not torch.equal(a, b)
+        ):
+            raise RuntimeError("DeltaNet leaf bit mismatch")
+
+    def _plan(self, fork, x, ab):
+        s, count = self.stem, self.count
+        n = s + count
+        if fork:
+            xs = [x]
+            rates = [ab]
+            select = list(range(n))
+        else:
+            xs = [torch.cat((x[:s], x[i : i + 1])) for i in range(s, n)]
+            rates = [torch.cat((ab[:s], ab[i : i + 1])) for i in range(s, n)]
+            select = list(range(s)) + [i * (s + 1) + s for i in range(count)]
+        width = len(xs[0])
+        outputs = x.new_empty(len(xs) * width, 32, 128)
+        # The last three floats are alignment padding and stay zero.
+        records = self.state.new_zeros(len(xs) * width, 32, 260)
+        order = torch.tensor(select, device=x.device, dtype=torch.long)
+        jobs = list(
+            zip(xs, rates, outputs.split(width), records.split(width), strict=True)
+        )
+        buf = x.new_empty(n * (8192 + 32 * 260 * 4), dtype=torch.uint8)
+        scores = buf[: n * 8192].view(torch.bfloat16).reshape(n, 32, 128)
+        factors = buf[n * 8192 :].view(torch.float32).reshape(n, 32, 260)
+        return jobs, order, outputs, records, buf, scores, factors
+
+    @torch.inference_mode()
+    def prepare(self, key, fork):
+        if type(key) is not int or key not in self.shapes or type(fork) is not bool:
+            raise ValueError("Unknown DeltaNet branch shape")
+        self.stem, self.count = divmod(key, 10)
+        n = self.stem + self.count
+        self.fork = fork
+        rng = torch.Generator(device=self.device).manual_seed(self.seed + key)
+
+        def bf(*shape):
+            return torch.randn(
+                shape, device=self.device, dtype=torch.bfloat16, generator=rng
+            )
+
+        x = bf(n, 1, 8192)
+        ab = bf(n, 2, 32)
+        x[:, :, 0:128] = -0.0
+        self.state = torch.randn((1, 32, 128, 128), device=self.device, generator=rng)
+        self.state[0, 0].mul_(2**-120)
+        start = self.state.clone()
+        m = self.kernel
+        self.coeff = m.decay._make(bf(32), bf(32))
+        self.sigmoid = m.tables.lookup(x.device)[1]
+        self.funcs = (
+            m.verify._binding(x, self.coeff, self.sigmoid)
+            if self.coeff is not None
+            else None
+        )
+        if self.funcs is None or not m.verify.qualified("leaf_window", x.device):
+            raise RuntimeError("Expected a qualified GB10 leaf verifier")
+        self.plans = [self._plan(k, x, ab) for k in (False, True)]
+        self.params = {
+            "stem": self.stem,
+            "children": self.count,
+            "output_words": 4096 * n,
+            "transition_words": 32 * 257 * n,
+            "launches": 1 if fork else self.count,
+            "steps": n if fork else (self.stem + 1) * self.count,
+            "input_sha256": Qwen4SparsePrefill.digest(
+                x, ab, start, self.coeff[0], self.coeff[1], self.sigmoid
+            ),
+        }
+        self.invoke()
+        self.compare(self.out, self.reference())
+        self.compare(start.view(torch.uint8), self.state.view(torch.uint8))
+
+    def _run(self, fork):
+        jobs, order, outputs, records, buf, scores, factors = self.plans[int(fork)]
+        for x, ab, out, rec in jobs:
+            self.kernel.verify._launch(
+                self.funcs,
+                x,
+                ab,
+                self.state,
+                out,
+                rec,
+                *self.coeff,
+                self.sigmoid,
+                stem=self.stem if fork else 0,
+            )
+        torch.index_select(outputs, 0, order, out=scores)
+        torch.index_select(records, 0, order, out=factors)
+        return buf
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._run(self.fork)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._run(not self.fork)
+
+
+def _leaf_delta_workload(key, fork):
+    def setup(self):
+        self.prepare(key, fork)
+
+    case = ("fork" if fork else "split") + str(key)
+    setattr(Qwen4LeafDelta, "setup_" + case, setup)
+    setattr(Qwen4LeafDelta, "benchmark_" + case, Qwen4LeafDelta.invoke)
+    setattr(Qwen4LeafDelta, "verify_" + case, Qwen4LeafDelta.reference)
+
+
+for _key in Qwen4LeafDelta.shapes:
+    for _fork in (False, True):
+        _leaf_delta_workload(_key, _fork)
