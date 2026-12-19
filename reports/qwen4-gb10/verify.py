@@ -678,6 +678,10 @@ CHECKS = (
     (LOWBIT, "linked_int8_check.py", "--git", "--carry"),
     (LOWBIT, "picom_check.py", None),
     (LOWBIT, "test_picom.py", None),
+    (LOWBIT, "basalt_dense_check.py", "--git"),
+    (LOWBIT, "test_basalt_dense.py", None),
+    (LOWBIT, "basalt_times.py", "--git"),
+    (LOWBIT, "test_basalt_times.py", None),
 )
 
 
@@ -858,6 +862,7 @@ FOCUS = {
         "basalt_speed_check.py",
         "linked_int8_check.py",
         "linked_answers.py",
+        "basalt_dense_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
