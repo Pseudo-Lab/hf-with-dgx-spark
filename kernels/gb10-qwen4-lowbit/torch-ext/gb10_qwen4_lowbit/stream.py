@@ -741,6 +741,8 @@ class Stream(Decoder):
         self.accepted = []
         self.checked = []
         self.paired_steps = []
+        branches = getattr(self, "_branches", None)
+        self.branch_events = []
         self.drafted = [] if isinstance(self.predictor, Adaptive) else None
         if self.predictor is None or count <= self.minimum:
             return super()._generate(ids, count, fixed, streamer, output_logits, replay)
@@ -837,8 +839,21 @@ class Stream(Decoder):
             else:
                 width = self.block.width
                 guess = self.predictor.predict(take)
-            base = self.blocks[width]
-            block = target.for_length(base, self.length)
+            branch = (
+                branches.get(width - 1)
+                if branches
+                and forced is None
+                and drafted == width - 1
+                and not self.predictor.copied
+                else None
+            )
+            if branch is not None:
+                guess = torch.cat((guess, self.predictor.alternate))
+                base = branch
+                block = base
+            else:
+                base = self.blocks[width]
+                block = target.for_length(base, self.length)
             if block is not base:
                 self.paired_steps.append(len(self.checked))
             logits = block.verify(token, guess)
@@ -849,11 +864,28 @@ class Stream(Decoder):
             )
             # Transfer proposal IDs and all target choices together.
             observed = torch.cat((guess, picks)).flatten().cpu()
-            candidates = observed[: width - 1].tolist()
-            selected = observed[width - 1 :]
+            candidates = observed[: len(guess)].tolist()
+            selected = observed[len(guess) :]
             actual = selected.tolist()
-            take = accepted(candidates, actual, fixed)
-            block.commit(self, take)
+            features = block.features
+            if branch is None:
+                take = accepted(candidates, actual, fixed)
+                block.commit(self, take)
+            else:
+                from . import leaves
+
+                take, last, switched = leaves.decide(candidates, actual, fixed)
+                block.commit(self, last)
+                self.branch_events.append((len(self.checked), width - 1, switched))
+                if switched:
+                    # Only the final score, next-draft feature and bonus come from the other leaf.
+                    j = width - 1
+                    selected[j] = selected[-1]
+                    actual[j] = actual[-1]
+                    picks = torch.cat((picks[:j], picks[-1:]))
+                    features = torch.cat((features[:j], features[-1:]))
+                    if output_logits:
+                        logits = torch.cat((logits[:j], logits[-1:]))
             self.checked.append(width - 1)
             self.accepted.append(take - 1)
             committed = actual[:take]
@@ -865,7 +897,7 @@ class Stream(Decoder):
                     streamer.put(piece)
             if output_logits:
                 saved.extend(logits[:take].clone().split(1))
-            self.predictor.remember(block.features, picks, take)
+            self.predictor.remember(features, picks, take)
             token = picks[take - 1 : take]
         if streamer:
             streamer.end()
