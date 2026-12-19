@@ -969,3 +969,25 @@ def test_extended_cycles(monkeypatch, mode):
     for invalid in ("64", "255", "257"):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *base, *args, "--cycle-width", invalid)
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_shared_synthetic(monkeypatch, mode):
+    assert not parse(monkeypatch, "--spark", mode)["share_preflight"]
+    out = parse(
+        monkeypatch,
+        "--spark",
+        mode,
+        "--share-preflight",
+        "--cycle-width",
+        "256",
+        "--linked-shared",
+        "--linked-rows",
+        "fused",
+        "--qsa-bands",
+    )
+    assert (
+        out["share_preflight"] and out["reuse_preflight"] and out["cycle_width"] == 256
+    )
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--profile", "channel4", "--share-preflight")

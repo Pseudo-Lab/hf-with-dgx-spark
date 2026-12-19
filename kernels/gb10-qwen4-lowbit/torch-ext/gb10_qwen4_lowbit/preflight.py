@@ -102,3 +102,57 @@ class Trial:
             "snapshot_bytes": self.expected.nbytes
             + sum(buf.nbytes for _, _, buf in self.saved),
         }
+
+
+def shared(runner, blocks, records):
+    """Compare every eligible graph with one incremental reference prefix.
+
+    No snapshot is shared between candidate graphs. The common input,
+    single-step logits and cache oracle last only for this constructor.
+    The first mismatch aborts before another reference position is run.
+    """
+    import torch
+
+    from .stream import _check
+
+    if (
+        type(records) is not list
+        or not blocks
+        or len({id(b) for b in blocks}) != len(blocks)
+        or any(getattr(b, "runner", runner) is not runner for b in blocks)
+    ):
+        raise ValueError("Use distinct verification graphs on the same worker")
+    width = max(b.width for b in blocks)
+    ids = (torch.arange(19, device=runner.device) * 13 + 135).view(1, -1)
+    prefix = ids.size(1)
+    cache = runner._prefill(ids).cache
+    trials = [Trial(runner, block, cache, prefix) for block in blocks]
+    tokens = (torch.arange(width, device=runner.device) * 23 + 112).view(-1, 1)
+    runner._load(cache, prefix)
+    checked = []
+    for take, token in enumerate(tokens.split(1), 1):
+        checked.append(runner._step(token).clone())
+        expected = torch.cat(checked)
+        live = [(name, x.clone()) for name, x, _ in runner._views(cache)]
+        for trial in trials:
+            if trial.width < take:
+                continue
+            actual = trial.forward(tokens[: trial.width], take)
+            trial.block.commit(runner, take)
+            if getattr(runner, "_flex", None) is not None:
+                runner._flex.finish()
+            _check(actual[:take], expected, "logits")
+            if (
+                runner.position.item() != runner.length
+                or runner.length != prefix + take
+            ):
+                raise RuntimeError("Unexpected rollback length")
+            for (name, x), (key, y, _) in zip(live, runner._views(cache), strict=True):
+                if name != key:
+                    raise RuntimeError("Unexpected cache order")
+                _check(x, y, name)
+    # Publish only after every length of every candidate passed.
+    summaries = [trial.summary() for trial in trials]
+    for i, row in enumerate(summaries):
+        row["reference_steps"] = width if i == 0 else 0
+    records.extend(summaries)

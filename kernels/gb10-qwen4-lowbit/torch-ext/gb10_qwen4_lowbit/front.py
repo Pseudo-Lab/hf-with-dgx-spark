@@ -77,17 +77,22 @@ def linked_bf16(enabled=True):
 
 
 _REUSE_PREFLIGHT = ContextVar("gb10_reuse_preflight", default=None)
+_SHARED_PREFLIGHT = ContextVar("gb10_shared_preflight", default=False)
 
 
 @contextmanager
-def reuse_preflight():
-    """Check every synthetic rollback from a common wide forward pass."""
+def reuse_preflight(*, shared=False):
+    """Check every rollback. Optionally share one reference across wide graphs."""
+    if type(shared) is not bool:
+        raise TypeError("Pass a bool for the shared preflight option")
     trace = []
+    mode = _SHARED_PREFLIGHT.set(shared)
     saved = _REUSE_PREFLIGHT.set(trace)
     try:
         yield trace
     finally:
         _REUSE_PREFLIGHT.reset(saved)
+        _SHARED_PREFLIGHT.reset(mode)
 
 
 @contextmanager

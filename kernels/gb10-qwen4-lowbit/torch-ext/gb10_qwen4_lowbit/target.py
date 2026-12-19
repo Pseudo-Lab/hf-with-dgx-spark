@@ -969,7 +969,7 @@ def _same_capture(base, short):
             raise RuntimeError("Linked verifier options changed between captures")
 
 
-def partition_linked(base, taps):
+def partition_linked(base, taps, *, _pending=None):
     """Capture two additional 128- or 256-row graphs for the 32K ranked cache."""
     runner = base.runner
     if (
@@ -994,9 +994,12 @@ def partition_linked(base, taps):
         if seen != [(32768, 16)] * (3 * 10 * (base.width // 16)):
             raise RuntimeError("Incomplete compact QSA capture")
         _same_capture(base, mid)
-        runner._preflight(mid)
+        if _pending is None:
+            runner._preflight(mid)
+        else:
+            _pending.append(mid)
         extra[width] = mid
-    # Publish the complete set only after both graphs passed preflight.
+    # A constructor accepting pending graphs checks the set before returning.
     base.bands = extra
     return {k: 10 * (base.width // 16) for k in extra}
 
@@ -1011,7 +1014,7 @@ def band(end):
     return 2
 
 
-def pair_linked(base, taps):
+def pair_linked(base, taps, *, _pending=None):
     """Attach a separately captured and verified short-context graph."""
     runner = base.runner
     if (
@@ -1037,7 +1040,10 @@ def pair_linked(base, taps):
     if seen != [runner.capacity] * (3 * 10 * (base.width // 16)):
         raise RuntimeError("Incomplete QSA pair capture")
     _same_capture(base, short)
-    runner._preflight(short)
+    if _pending is None:
+        runner._preflight(short)
+    else:
+        _pending.append(short)
     base.paired = short
     return len(seen) // 3
 

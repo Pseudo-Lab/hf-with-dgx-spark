@@ -1360,7 +1360,11 @@ def _linked_options(api, args):
         if getattr(args, "graph_grams", None) is not None:
             linked.enter_context(api.graph_gram_reads(args.graph_grams))
         if getattr(args, "reuse_preflight", False):
-            linked.enter_context(api.front.reuse_preflight())
+            linked.enter_context(
+                api.front.reuse_preflight(shared=True)
+                if getattr(args, "share_preflight", False)
+                else api.front.reuse_preflight()
+            )
         if getattr(args, "narrow_int8", False):
             linked.enter_context(api.front.narrow_int8())
         if getattr(args, "w3_narrow", False):
@@ -2120,6 +2124,11 @@ def main(*, loader=None):
         help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
     )
     parser.add_argument(
+        "--share-preflight",
+        action="store_true",
+        help="Share a single synthetic reference across unscreened wide graphs. Includes --reuse-preflight. Retains one temporary snapshot per graph.",
+    )
+    parser.add_argument(
         "--reuse-preflight",
         action="store_true",
         help="Reuse an exact synthetic snapshot across wide rollback checks. Requires --linked-qsa with a full target head.",
@@ -2411,6 +2420,8 @@ def main(*, loader=None):
         parser.error(
             "--linked-experts needs --expert-tile 32 and --double-suffix. Use --quad-suffix for compact and --rust-w3 for vector, column or reuse."
         )
+    if args.share_preflight:
+        args.reuse_preflight = True
     if args.cycle_width == 256 and not (
         args.periodic_fields
         and args.linked_shared
@@ -2921,6 +2932,8 @@ def main(*, loader=None):
                                     row["qsa_groups"] = list(runner.qsa_groups)
                                 if args.reuse_preflight:
                                     row["reuse_preflight"] = True
+                                    if args.share_preflight:
+                                        row["share_preflight"] = True
                             if args.linked_shared:
                                 row["linked_shared"] = runner.blocks[32].linked_shared
                             if args.linked_experts:

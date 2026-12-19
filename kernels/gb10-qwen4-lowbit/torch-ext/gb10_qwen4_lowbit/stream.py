@@ -510,12 +510,21 @@ class Stream(Decoder):
             for k, v in d.items()
             if v is not None
         )
+        pending = [] if front._SHARED_PREFLIGHT.get() else None
         for block in self.blocks.values():
-            self._preflight(block)
-            if front._LINKED_QSA.get() and block.width in (32, 64, 128, 256):
-                target.pair_linked(block, cls.taps)
+            linked = block.width in (32, 64, 128, 256)
+            if pending is not None and linked:
+                pending.append(block)
+            else:
+                self._preflight(block)
+            if front._LINKED_QSA.get() and linked:
+                target.pair_linked(block, cls.taps, _pending=pending)
                 if front._QSA_BANDS.get() and block.width in (128, 256):
-                    target.partition_linked(block, cls.taps)
+                    target.partition_linked(block, cls.taps, _pending=pending)
+        if pending:
+            from . import preflight
+
+            preflight.shared(self, pending, front._REUSE_PREFLIGHT.get())
 
     def _ready(self):
         return (
