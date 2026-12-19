@@ -2,12 +2,15 @@
 
 from collections import Counter
 from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 from functools import cache
 
 import torch
 import torch.nn.functional as F
 
 from . import dense, front, refine
+
+_PLAN = ContextVar("gb10_prompt_mix", default=None)
 
 
 def _run(binding, inner, matrix, normalized, inject, tables):
@@ -130,7 +133,8 @@ def install(runner):
     from cuda.bindings import driver as cu
 
     if (
-        runner.front is None
+        _PLAN.get() is not None
+        or runner.front is None
         or runner.tables is None
         or runner._prefill_graphs
         or runner.busy
@@ -163,7 +167,29 @@ def install(runner):
     ):
         raise ValueError("Expected 81 qualified Qwen4 gated residuals")
     calls = Counter()
+    token = _PLAN.set((runner, tuple(ops), calls))
+    try:
+        yield calls
+    finally:
+        _PLAN.reset(token)
+
+
+@contextmanager
+def prefill(runner):
+    """Install only inside the private prefill after the decoder's guards.
+
+    Decode and its graphs never see replaced methods. Restore every
+    original bound method, including on exceptions, without editing the
+    captured method table or relaxing its identity check.
+    """
+    selected = _PLAN.get()
+    if selected is None or selected[0] is not runner:
+        yield
+        return
+    _, ops, calls = selected
     with ExitStack() as stack:
         for op in ops:
-            stack.enter_context(mod.integration._replace(op, _mix, runner, calls))
-        yield calls
+            stack.enter_context(
+                runner.attention.integration._replace(op, _mix, runner, calls)
+            )
+        yield
