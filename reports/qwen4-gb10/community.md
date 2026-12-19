@@ -281,6 +281,34 @@ vLLM의 품질 평가는 RTX PRO 6000에서 했다. Infernix는 추론 길이 �
 
 [단일 GB10의 TinyGrad 구현](https://github.com/frankekn/qwen4-35b-a3b-dgx-spark-tinygrad/blob/65eb368a4b225541bbf5532f86f116f4b68f36fe/docs/BENCHMARKS.md#L387-L423)은 앞 14개 층의 라우팅 전문가에 MXFP8을 유지하고 나머지를 NVFP4로 바꿨다. 이 팀이 공개한 코드 생성은 131.79 → 169.18토큰/초였고 초안 채택 길이도 늘었다. 가중치 정밀도와 출력이 함께 바뀐 결과다. [3.734비트에서 두 위치를 비교하는 계획](depth14.md)은 층 수와 어텐션 종류까지 맞춘다.
 
+## Picom의 일반 생성 14건과 도구 호출 2건을 분리하면
+
+**단일 DGX Spark에서 Picom이 발표한 168.02토큰/초는 과제별 속도 14개의 산술평균이다. 중앙값은 121.09토큰/초였다.** 같은 NVFP4 모델에서도 수학 2건은 평균 257.42토큰/초, 산문 2건은 96.26토큰/초였다. JSON 두 건은 73토큰과 134토큰으로 끝났다. [200개 항목을 연속으로 출력하는 Basalt](basalt-speed.md)와 길이 및 규칙성이 달라 같은 항목으로 묶지 않았다.
+
+[고정한 공개 리비전](https://github.com/picom-codenv/qwen4-35b-dgx-spark-sglang/tree/dc9db1e97b090a755868971b3a73b1986a5faaed) · [64개 행의 숫자와 집계](gb10-01/picom.json) · [원자료 검사](../../kernels/gb10-qwen4-lowbit/picom_check.py)
+
+| Picom 공개 설정 | 평균 토큰/초 | 중앙값 토큰/초 | 첫 토큰 중앙값(ms) | 기준과 출력 길이가 다른 과제 |
+|---|---:|---:|---:|---:|
+| [비교용 SGLang, BF16 KV](https://github.com/picom-codenv/qwen4-35b-dgx-spark-sglang/blob/dc9db1e97b090a755868971b3a73b1986a5faaed/results/raw/spark_baseline_suite.log) | 94.72 | 67.32 | 145.70 | — |
+| [NVFP4, BF16 KV](https://github.com/picom-codenv/qwen4-35b-dgx-spark-sglang/blob/dc9db1e97b090a755868971b3a73b1986a5faaed/results/raw/spark_p6_mega_only_bf16kv_suite.log) | 168.02 | 121.09 | 93.85 | 6/14 |
+| [NVFP4, FP8 KV](https://github.com/picom-codenv/qwen4-35b-dgx-spark-sglang/blob/dc9db1e97b090a755868971b3a73b1986a5faaed/results/raw/spark_p6_mega_only_fp8kv_suite.log) | 166.99 | 122.85 | 91.60 | 7/14 |
+| [NVFP4, FP4 KV](https://github.com/picom-codenv/qwen4-35b-dgx-spark-sglang/blob/dc9db1e97b090a755868971b3a73b1986a5faaed/results/raw/spark_p6_mega_only_fp4kv_suite.log) | 164.72 | 116.75 | 105.63 | 8/14 |
+
+- 공개 기록은 각 프롬프트의 두 번 실행을 요약한다. 일반 생성 14건만으로 평균, 중앙값과 첫 토큰 중앙값을 다시 계산했다. 단일 스트림 5문항의 193토큰/초와 최고 255토큰/초는 [별도의 벤치마크](https://github.com/picom-codenv/qwen4-35b-dgx-spark-sglang/blob/dc9db1e97b090a755868971b3a73b1986a5faaed/results/summary.json)다. 과제별 횟수와 평균만 공개되어 전체 토큰 수를 전체 실행 시간으로 나눈 처리량은 구하지 않았다.
+- BF16 KV에서 14건 모두 공개 기준보다 빨랐다. 과제당 출력 길이 평균은 6건에서 바뀌었다. 도구 호출 두 건에는 생성 속도 값이 없어 제외했다. 첫 토큰까지 걸린 시간은 날씨 875.45→387.95ms, 항공편 1,392.90→783.10ms였다.
+- BF16은 KV 캐시의 자료형이다. [학습 과정](https://github.com/picom-codenv/qwen4-35b-dgx-spark-sglang/blob/dc9db1e97b090a755868971b3a73b1986a5faaed/README.md)에는 BF16 교사 분포로 조정한 NVFP4 가중치와 자체 학습한 DFlash2 초안, 64K 초안 후보군이 들어간다. 캘리브레이션 없는 4비트와 원본 BF16 무손실 성능은 별도로 비교해야 한다. 16/16 통과는 원 저자의 기준이다. 예를 들어 Rust는 형태만 검사했고 컴파일하지 않았다.
+- 고정 리비전에 `run_suite.py`와 이 16건을 그대로 실행할 수 있는 입력 목록이 없어 KREW에서 같은 입력을 재실행할 수 없었다. 따라서 상대 순위, 같은 답변의 속도 향상, 비트 동등성은 이 표로 판단하지 않는다.
+
+또 다른 [runbare의 GB10 측정](https://huggingface.co/tlpinney/runbare-qwen4-35b-a3b/blob/9ea016fc5a2b25c6f08dbe1572ffb638b8740d3d/README.md)에서는 EXL3 2.65bpw와 NVMe의 PLE 테이블을 사용했다. 일반 탐욕 생성 57.86토큰/초, MTP 2개 109.67, 3개 120.86을 보고했다. PLE를 끈 65.10토큰/초는 연산이 달라 제외했다. 2.65는 포맷 이름에 표시된 값이다. [전체 저장 바이트로 계산한 KREW 수치](lowbit.md)와 직접 대조하지 않았다.
+
+```bash
+# 저장소 최상위에서 실행한다. 첫 줄은 네트워크 연결 없이 실행할 수 있다.
+python -BES kernels/gb10-qwen4-lowbit/picom_check.py
+git clone --filter=blob:none --no-checkout https://github.com/picom-codenv/qwen4-35b-dgx-spark-sglang.git "$WORK/picom"
+git -C "$WORK/picom" checkout --detach dc9db1e97b090a755868971b3a73b1986a5faaed
+python -BES kernels/gb10-qwen4-lowbit/picom_check.py --source "$WORK/picom"
+```
+
 ## TandemEngine의 HTTP 요청 120건을 다시 계산하면
 
 [일반 생성 원자료](https://github.com/TandemLLM/TandemEngine/blob/abc0ebb862557a2e037c1966fe63bc5dfaf2f819/models/qwen4-35b-a3b/measurements/parallel-2026-12-04-nvfp4-greedy.json) · [샘플링 원자료](https://github.com/TandemLLM/TandemEngine/blob/abc0ebb862557a2e037c1966fe63bc5dfaf2f819/models/qwen4-35b-a3b/measurements/parallel-2026-12-04-nvfp4-sampled.json) · [측정 코드](https://github.com/TandemLLM/TandemEngine/blob/abc0ebb862557a2e037c1966fe63bc5dfaf2f819/tools/parallel_card.py) · [재계산 결과](gb10-01/tandem.json) · [검사기](../../kernels/gb10-qwen4-lowbit/tandem_check.py)

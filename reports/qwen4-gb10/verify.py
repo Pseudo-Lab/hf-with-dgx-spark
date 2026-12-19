@@ -676,6 +676,8 @@ CHECKS = (
     (LOWBIT, "mtp_revisions_check.py", "--git"),
     (LOWBIT, "test_mtp_revisions.py", None),
     (LOWBIT, "linked_int8_check.py", "--git", "--carry"),
+    (LOWBIT, "picom_check.py", None),
+    (LOWBIT, "test_picom.py", None),
 )
 
 
