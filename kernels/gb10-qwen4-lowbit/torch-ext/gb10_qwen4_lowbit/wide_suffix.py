@@ -1,4 +1,4 @@
-"""Bounded proposal search for up to 127 consecutive tokens within one response."""
+"""Bounded proposal search for up to 255 consecutive tokens within one response."""
 
 from collections import deque
 
@@ -149,7 +149,7 @@ def counters(ids, width=15):
     return ()
 
 
-def periodic(ids, budget):
+def periodic(ids, budget, *, cycle_width=128):
     """Propose recurring records from this answer's accepted tokens only.
 
     Compare two whole cycles in field space. A cycle may contain several
@@ -163,7 +163,9 @@ def periodic(ids, budget):
         or not any(_DIGIT <= t < _DIGIT + 10 for t in ids[-128:])
     ):
         return ()
-    width = next(w for w in (127, 63, 31, 15) if budget >= w)
+    if type(cycle_width) is not int or cycle_width not in (128, 256):
+        raise ValueError("Use 128 or 256 periodic positions")
+    width = next(w for w in (255, 127, 63, 31, 15) if min(budget, cycle_width - 1) >= w)
     seq, digits = _fields(ids, limit=1536)
     if not seq:
         return ()
@@ -215,12 +217,13 @@ class SeriesSuffix(WideSuffix):
     extend_again = False
     octet = False
     periodic = False
+    cycle_width = 128
     from_cycle = False
 
     def continuation(self, ids, budget):
         self.from_cycle = False
         if self.periodic and self.octet:
-            cycle = periodic(ids, budget)
+            cycle = periodic(ids, budget, cycle_width=self.cycle_width)
             if cycle:
                 self.series = self.from_cycle = True
                 return cycle

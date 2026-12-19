@@ -83,3 +83,20 @@ def test_opt_in(kernel):
     assert runner._periodic
     runner.enable_suffix(**options, octet=True)
     assert not runner._periodic
+
+
+def test_extended_cycles(kernel):
+    mod = import_module(kernel.__name__ + ".wide_suffix")
+    ids = [t for i in range(88) for t in record(i, 5)]
+    short = mod.SeriesSuffix()
+    long = mod.SeriesSuffix()
+    short.periodic = short.octet = long.periodic = long.octet = True
+    long.cycle_width = 256
+    for end in range(1850, 2301, 11):
+        assert short.continuation(ids[:end], 511) == tuple(ids[end : end + 127])
+        for budget, width in ((255, 255), (512, 255), (254, 127), (126, 63), (16, 15)):
+            assert long.continuation(ids[:end], budget) == tuple(ids[end : end + width])
+            assert long.from_cycle
+    for bad in (True, 255, 256.0, 0):
+        with pytest.raises(ValueError):
+            mod.periodic(ids, 255, cycle_width=bad)

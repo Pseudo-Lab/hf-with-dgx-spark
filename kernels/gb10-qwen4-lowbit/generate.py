@@ -481,6 +481,8 @@ def options(api, model, args, *, loader=None):
             proposal["quad_suffix"] = True
         if getattr(args, "suffix_127", False):
             proposal["octet_suffix"] = True
+            if getattr(args, "cycle_width", 128) == 256:
+                proposal["cycle_width"] = 256
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -2128,6 +2130,13 @@ def main(*, loader=None):
         help="Capture a second 32/64/128-row graph that shares K and V across adjacent queries through position 6144.",
     )
     parser.add_argument(
+        "--cycle-width",
+        choices=(128, 256),
+        type=int,
+        default=128,
+        help="Maximum verifier rows for --periodic-fields. 256 uses full-vocabulary 32K linked BF16 or W3 column verification.",
+    )
+    parser.add_argument(
         "--qsa-bands",
         action="store_true",
         help="Choose 16/8/4/2 query rows by prefix length for 128-row verification at capacity 32768. Includes --linked-qsa and --compact-qsa.",
@@ -2401,6 +2410,29 @@ def main(*, loader=None):
     ):
         parser.error(
             "--linked-experts needs --expert-tile 32 and --double-suffix. Use --quad-suffix for compact and --rust-w3 for vector, column or reuse."
+        )
+    if args.cycle_width == 256 and not (
+        args.periodic_fields
+        and args.linked_shared
+        and args.linked_rows == "fused"
+        and args.linked_state
+        and args.linked_vocab128
+        and args.qsa_bands
+        and args.reuse_preflight
+        and args.expert_tile == args.attn_tile == 32
+        and args.rust_mixer
+        and args.rust_shortlist
+        and (
+            (linked_lossless and args.linked_bf16 and not args.linked_experts)
+            or (
+                linked_int8
+                and args.linked_layout == "quad"
+                and args.linked_experts == "column"
+            )
+        )
+    ):
+        parser.error(
+            "--cycle-width 256 needs the --spark bf16 or w3 settings with --linked-shared --linked-rows fused --qsa-bands --reuse-preflight"
         )
     if args.qsa_bands:
         if not (args.suffix_127 and args.capacity == 32768):
@@ -2913,6 +2945,9 @@ def main(*, loader=None):
                             row["octet_blocks"] = runner.checked.count(127)
                             if args.periodic_fields:
                                 row["periodic_blocks"] = len(runner.periodic_steps)
+                                if args.cycle_width == 256:
+                                    row["cycle_width"] = runner.blocks[256].width
+                                    row["cycles256"] = runner.checked.count(255)
                     if args.prompt_lookup:
                         if args.prompt_lookup_127:
                             row["prompt_lookup_127"] = True
