@@ -2904,10 +2904,10 @@ def main(*, loader=None):
                     row["mapped_grams"] = True
                     if args.graph_grams:
                         row["graph_grams"] = args.graph_grams
-                    if args.linked_ple:
-                        row["linked_ple"] = runner.ple_panel is not None
                     if args.ahead_grams:
                         row["ahead_grams"] = True
+                if args.linked_ple:
+                    row["linked_ple"] = runner.ple_panel is not None
                 if args.mapped_pack:
                     row["mapped_pack"] = True
                 if args.pinned_experts:
