@@ -180,8 +180,20 @@ pub(super) unsafe fn group_impl<
 }
 
 #[inline(always)]
-unsafe fn read_f32(a: u32, index: u32) -> f32 {
-    f32::from_bits(if index == 0 { a << 16 } else { a & 0xffff0000 })
+pub(super) unsafe fn mac(a: u16, b: u16, sum: f32) -> f32 {
+    // One rounding per term, including the FP32 subnormal range.
+    let next: f32;
+    asm!("fma.rn.f32.bf16 {z},{a},{b},{s};",
+         z=out(reg32)next,a=in(reg16)a,b=in(reg16)b,s=in(reg32)sum,
+         options(nomem,nostack,pure));
+    next
+}
+
+#[inline(always)]
+unsafe fn pair_at(x: u32, lane: u32) -> u32 {
+    let y: u32;
+    asm!("shfl.sync.idx.b32 {v},{x},{lane},31,0xffffffff;",v=out(reg32)y,x=in(reg32)x,lane=in(reg32)lane,options(nostack));
+    y
 }
 
 #[inline(always)]
@@ -231,15 +243,18 @@ pub(super) unsafe fn singleton<const K: u32, const M: u32>(
                 for z in 0..2 {
                     let a = w[h + 2 * z];
                     let b = ld(x, f + z as u32 * 4);
-                    let v0 = read_f32(a, 0) * read_f32(b, 0);
-                    let v1 = read_f32(a, 1) * read_f32(b, 1);
                     if K == 2048 {
-                        up[h][z * 2] += v0;
-                        up[h][z * 2 + 1] += v1;
+                        up[h][z * 2] = mac(a as u16, b as u16, up[h][z * 2]);
+                        up[h][z * 2 + 1] =
+                            mac((a >> 16) as u16, (b >> 16) as u16, up[h][z * 2 + 1]);
                     } else {
+                        // Moving a rounded product across lanes would discard
+                        // information before the add. Move both operands.
                         for s in 0..4 {
-                            dot += select(v0, row * 4 + s);
-                            dot += select(v1, row * 4 + s);
+                            let u = pair_at(a, row * 4 + s);
+                            let v = pair_at(b, row * 4 + s);
+                            dot = mac(u as u16, v as u16, dot);
+                            dot = mac((u >> 16) as u16, (v >> 16) as u16, dot);
                         }
                     }
                 }

@@ -25,6 +25,9 @@ N = 128
 TOTAL = 65536
 TILED = OUT.parent / "tile128"
 FUSION = OUT.parent / "wave128"
+GROUPED = OUT.parent / "grouped128"
+INTERLEAVED = OUT.parent / "interleaved128"
+JOINED = OUT.parent / "joined128"
 PANELS = {**queue.PANELS, "compact_jobs": True}
 
 
@@ -50,10 +53,79 @@ def wave_profiles():
     return {ab.BASE: dict(profile, wave="base"), ab.TUNED: dict(profile, wave="fused")}
 
 
+def grouped_profiles():
+    profile = wave_profiles()[ab.TUNED]
+    return {
+        ab.BASE: dict(profile, grouped=False),
+        ab.TUNED: dict(profile, grouped=True),
+    }
+
+
+def interleaved_profiles():
+    profile = grouped_profiles()[ab.TUNED]
+    return {
+        key: dict(profile, interleaved=key == ab.TUNED) for key in (ab.BASE, ab.TUNED)
+    }
+
+
+def joined_profiles():
+    # A new head-to-head run. Both use the same W3 cache, full vocabulary
+    # and W3 vector tiles. Neither arm depends on a performance ranking.
+    return {
+        ab.BASE: dict(vector_profiles()[ab.TUNED], join=None),
+        ab.TUNED: dict(interleaved_profiles()[ab.TUNED], join=16),
+    }
+
+
+def sources(profiles):
+    if "join" in profiles[ab.BASE]:
+        import prefill_join_check
+
+        return SOURCES | prefill_join_check.SOURCES | {"generate.py"}
+    return SOURCES
+
+
+def prompt_group(profiles):
+    if "join" in profiles[ab.BASE]:
+        return {key: v["join"] or queue.GROUP for key, v in profiles.items()}
+    return queue.GROUP
+
+
+def panel_launches(shared):
+    grids = []
+    for i in range(40):
+        indexed = i % 4 == 3
+        if shared:
+            grids.extend(
+                [
+                    [
+                        "panel_i8_mixed_2048_128",
+                        4096 if indexed else 3072,
+                        1,
+                        64 if indexed else 128,
+                        6,
+                    ],
+                    ["panel_i8_mixed_4096_128", 512, 1, 128, 6],
+                ]
+            )
+        else:
+            grids.extend(
+                [
+                    ["panel_i8_mixed_2048_32", 1024 if indexed else 1536, 1, 64, 6],
+                    ["panel_i8_mixed_4096_32", 512, 1, 32, 6],
+                ]
+                * 4
+            )
+    return grids
+
+
 def variants(p):
     group = p.add_mutually_exclusive_group()
     group.add_argument("--vector-tiles", action="store_true")
     group.add_argument("--wide-fusion", action="store_true")
+    group.add_argument("--grouped-wave", action="store_true")
+    group.add_argument("--interleaved-wave", action="store_true")
+    group.add_argument("--joined-wave", action="store_true")
 
 
 def inputs(a):
@@ -68,7 +140,13 @@ def inputs(a):
         len(rows) == N and all(r["tokens"] == wide.LIMIT for r in rows),
         "Expected two complete 64-request waves",
     )
-    if getattr(a, "wide_fusion", False):
+    if getattr(a, "joined_wave", False):
+        profiles = joined_profiles()
+    elif getattr(a, "interleaved_wave", False):
+        profiles = interleaved_profiles()
+    elif getattr(a, "grouped_wave", False):
+        profiles = grouped_profiles()
+    elif getattr(a, "wide_fusion", False):
         profiles = wave_profiles()
     elif getattr(a, "vector_tiles", False):
         profiles = vector_profiles()
@@ -82,6 +160,19 @@ def calls(profile):
         jobs = [n.replace("w3_tiles_", "w3_vector_tiles_") for n in jobs]
     elif experts["up"] == "p8":
         jobs = [n.replace("w3_tiles_", "w3_planar_tiles_") for n in jobs]
+    if profile.get("interleaved"):
+        merged = []
+        at = 0
+        while at < len(jobs):
+            if "panel_i8_" in jobs[at]:
+                pair = jobs[at : at + 2]
+                ev.check(jobs[at : at + 8] == pair * 4, "Expected four complete panels")
+                merged.extend([name.removesuffix("_32") + "_128" for name in pair])
+                at += 8
+            else:
+                merged.append(jobs[at])
+                at += 1
+        jobs = merged
     return prior.state.panels.names(jobs, paired, mixed=profile.get("wave") == "fused")
 
 
@@ -101,14 +192,51 @@ def matrix(profile):
     if profile["state"] is None:
         return {}, 0
     if profile["state"] == "p8w16":
-        return {"batch_delta16_l8": 480}, 4 + N * 30 * 7 * 32 * 260 * 4
+        symbol = "batch_delta16_e8" if profile.get("grouped") else "batch_delta16_l8"
+        return {symbol: 480}, 4 + N * 30 * 7 * 32 * 260 * 4
     _, warps = prior.state.sweep.PARAMS[profile["state"]]
     return {f"batch_delta{warps}": 480}, 4 + N * 30 * 3 * 32 * 260 * 4
 
 
+def attention(v, grouped):
+    n = 32 if grouped else 8
+    ev.check(
+        v["qsa_slots"] == [[i, j, n] for i in range(3, 40, 4) for j in range(0, N, n)],
+        "Wrong QSA order or slot range",
+    )
+    ev.check(
+        v["value_grid"] == ([["group_value", 4, 32, 2, 64, 6]] * 40 if grouped else []),
+        "Unexpected QSA grid",
+    )
+
+
 def arm(v, profile):
+    if "join" in profile:
+        ev.check(
+            profile in joined_profiles().values()
+            and (profile["join"] is None or type(profile["join"]) is int),
+            "Wrong combined wave",
+        )
+        profile = {k: v for k, v in profile.items() if k != "join"}
     if profile.get("wave") is not None:
-        ev.check(profile in wave_profiles().values(), "Changed wide profile")
+        if "interleaved" in profile:
+            ev.check(
+                type(profile["interleaved"]) is bool
+                and profile.get("grouped") is True
+                and profile in interleaved_profiles().values()
+                and v["panels"] == panel_launches(profile["interleaved"]),
+                "Invalid interleaved projection, grid or policy",
+            )
+            attention(v, True)
+        elif "grouped" in profile:
+            ev.check(
+                type(profile["grouped"]) is bool
+                and profile in grouped_profiles().values(),
+                "Changed grouped profile",
+            )
+            attention(v, profile["grouped"])
+        else:
+            ev.check(profile in wave_profiles().values(), "Changed wide profile")
         emit = ["residual_decode", 512, 1, 128, 6]
         # After the first attention is exactly one residual, then a lexical
         # update before the other 39 layers each emit two fused updates.
@@ -144,12 +272,27 @@ def arm(v, profile):
     )
 
 
-def proof(v, rows):
+def proof(v, rows, profile=None):
+    head_count = v["heads"]
+    if profile is not None and "join" in profile:
+        import prefill_join_check as prefill
+
+        expected = prefill.expected("base8" if profile["join"] is None else "cut16")
+        ev.check(
+            v["prompts"] == expected
+            and all(type(t) is int for t in v["prompts"].values())
+            and head_count == expected["shared_prompt_head"],
+            "Expected complete 128-request prompt sharing",
+        )
+    else:
+        ev.check(
+            type(head_count) is int and head_count >= 16,
+            "Missing ordinary shared heads",
+        )
     ev.check(
         v["results"] == rows
         and v["schedule"] == [[j, 0, 511] for j in range(N)]
         and type(v["heads"]) is int
-        and v["heads"] >= 16
         and v["plans"] == 40 * v["heads"]
         and v["stored_logits"] == 0,
         "Missing or different full vocabulary, cache or slot",
@@ -176,7 +319,9 @@ def timings(trials, rows):
 
 def audit(d, source, git):
     refs, original, control, profiles, rows = source
-    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(
+        d, refs[0], sources(profiles), git, builds=search_check.BUILDS
+    )
     ev.check(
         d["status"] == [original["verified"], control["verified"]]
         and d["profiles"] == profiles
@@ -187,7 +332,7 @@ def audit(d, source, git):
         and prior.state.sweep.valid(d["peak"])
         and d["peak"] >= original["prefill_bytes"]
         and d["width"] == N
-        and d["group"] == queue.GROUP
+        and d["group"] == prompt_group(profiles)
         and d["panels"] == PANELS
         and d["limit"] == wide.LIMIT
         and set(d["arms"]) == set(ab.ORDER),
@@ -195,7 +340,7 @@ def audit(d, source, git):
     )
     for tag, v in d["arms"].items():
         arm(v, profiles[tag])
-        proof(v["proof"], rows)
+        proof(v["proof"], rows, profiles[tag])
     summary = timings(d["runs"], rows)
     summary.update(profiles=profiles, peak=d["peak"], hash_bytes=TOTAL * ev.V * 4)
     return summary
@@ -210,7 +355,19 @@ def main():
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     if a.folder is None:
-        a.folder = FUSION if a.wide_fusion else TILED if a.vector_tiles else OUT
+        a.folder = (
+            JOINED
+            if a.joined_wave
+            else INTERLEAVED
+            if a.interleaved_wave
+            else GROUPED
+            if a.grouped_wave
+            else FUSION
+            if a.wide_fusion
+            else TILED
+            if a.vector_tiles
+            else OUT
+        )
     result = audit(ev.read(a.folder / "result.json"), inputs(a), a.git)
     path = a.folder / "summary.json"
     if a.write:

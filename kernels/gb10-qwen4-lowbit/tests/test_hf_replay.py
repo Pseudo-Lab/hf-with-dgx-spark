@@ -16,7 +16,8 @@ def script():
 
 
 CASES = {
-    "SignedAttention": "joint29 joint29_paired joint29_mixed joint32 joint32_paired joint32_mixed query29 query29_paired query29_mixed query32 query32_paired query32_mixed output29 output29_paired output29_mixed output32 output32_paired output32_mixed",
+    "W3TileLoads": "up0_planar up0_vector up0_column up248_planar up248_vector up248_column up510_planar up510_vector up510_column down0_planar down0_vector down0_column down248_planar down248_vector down248_column down510_planar down510_vector down510_column",
+    "SignedAttention": "joint29 joint29_paired joint29_mixed joint32 joint32_paired joint32_mixed query29 query29_paired query29_mixed query32 query32_paired query32_mixed output29 output29_paired output29_mixed output32 output32_paired output32_mixed joint128_panels joint128_interleaved query128_panels query128_interleaved output128_panels output128_interleaved",
     "NestedExperts": "up2 down2 up3 down3 up4 down4",
     "ExpertScale": "fit_w2_open fit_w2_cyclic fit_w3_open fit_w3_cyclic rank_w2_open rank_w2_cyclic rank_w3_open rank_w3_cyclic",
     "UnrolledMixed": "up_one up_three up_four up_seven up_eight up_shared down_one down_three down_four down_seven down_eight down_shared",
@@ -94,8 +95,13 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             same(item.out, expected)
             assert not item.kernel.front._PAIRED_PANEL.get()
             assert not item.kernel.front._MIXED_PANEL.get()
-            assert item.mixed is workload.endswith("_mixed")
-            assert item.paired is workload.endswith(("_mixed", "_paired"))
+            assert item.mixed is workload.endswith(
+                ("_mixed", "_panels", "_interleaved")
+            )
+            assert item.paired is workload.endswith(
+                ("_mixed", "_paired", "_panels", "_interleaved")
+            )
+            assert item.interleaved is workload.endswith("_interleaved")
 
     if family == "NestedExperts":
         with torch.inference_mode():
@@ -150,7 +156,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             assert torch.equal(item.out.view(torch.int16), ref.view(torch.int16))
         assert not item.ops.checks._CAPTURING.get()
 
-    if family == "W3Routes":
+    if family in ("W3Routes", "W3TileLoads"):
         # Flip between a single 32-row job per expert and 256 singletons
         # without changing a captured address. Verify all BF16 bit patterns.
         with torch.inference_mode():
@@ -159,6 +165,9 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
                 torch.arange(item.labels.numel(), device="cuda").view_as(item.labels),
             ):
                 item.x.neg_()
+                if family == "W3TileLoads":
+                    item.packed.copy_(item._layout(item.x))
+                    assert item.layout == workload.split("_")[-1]
                 item.labels.copy_(ids)
                 item.jobs.copy_(item._schedule())
                 ref = getattr(item, "verify_" + workload)()

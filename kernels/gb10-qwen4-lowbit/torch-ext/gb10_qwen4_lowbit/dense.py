@@ -8,7 +8,7 @@ import triton.language as tl
 
 from . import hyper, lanes, lossless, symmetric
 from .checks import _same, supported
-from .kernels import _args, _halves, _matrix, _serial, unpack
+from .kernels import _args, _halves, _matrix, _serial_fma, _up_lanes, unpack
 from .packing import Packed, pack
 
 # The per-column normalization is shared only inside these output-row tiles.
@@ -42,8 +42,9 @@ def _gemv(
             Low, High, Scale, Bias, Column, tile, row, t, True, M, K, B, G, R, 128
         )
         vector = tl.load(X + t * 128 + tl.arange(0, 128))
-        product = weight.to(tl.float32) * vector[None, :].to(tl.float32)
-        lanes = _serial(tl.permute(tl.reshape(product, (R, 8, 16)), (0, 2, 1)), lanes)
+        a = _up_lanes(weight.to(tl.float32), R)
+        b = _up_lanes(tl.broadcast_to(vector[None, :].to(tl.float32), (R, 128)), R)
+        lanes = _serial_fma(a, b, lanes)
     a = _halves(lanes, R, 8)
     b = _halves(a, R, 4)
     c = _halves(b, R, 2)

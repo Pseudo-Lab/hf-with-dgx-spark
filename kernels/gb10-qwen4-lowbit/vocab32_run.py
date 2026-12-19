@@ -5,9 +5,6 @@ from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
-import torch
-from transformers import AutoTokenizer
-
 import accuracy
 import dash_run as dash
 import evidence as ev
@@ -19,7 +16,9 @@ import retrieval_check
 import search_check
 import study
 import tile_roll_run as tile
+import torch
 import vocab32_check as check
+from transformers import AutoTokenizer
 
 
 def projection(api, runner, *, previous=None):
@@ -109,6 +108,9 @@ def capture(
     column=False,
     group_ple=False,
     row_norm=False,
+    pack_exponents=False,
+    group_qsa=False,
+    rust_group_qsa=False,
 ):
     start = r.clock()
     policy, paired = check.preset.kernels(profile)
@@ -138,11 +140,14 @@ def capture(
             profile["state"],
             rust_vocab32=profile["rust_vocab32"],
             vector_state=vector,
+            **({"pack_state_exponents": True} if pack_exponents else {}),
             vector_tiles=tiles,
             column_fma=column,
             mixed_panel=mixed,
             **({"group_ple": True} if group_ple else {}),
             **({"row_norm": True} if row_norm else {}),
+            **({"group_qsa": True} if group_qsa else {}),
+            **({"rust_group_qsa": True} if rust_group_qsa else {}),
         )
 
     with patch.object(runner, "front", (context, handles, observe)):
@@ -166,7 +171,15 @@ def capture(
     ev.check(plan.vector is vector, "Wrong state layout")
     if record_routes:
         row["gather_grid"] = gather
-    check.arm(row, profile, vector=vector, tiles=tiles, mixed=mixed, column=column)
+    check.arm(
+        row,
+        profile,
+        vector=vector,
+        tiles=tiles,
+        mixed=mixed,
+        column=column,
+        pack_exponents=pack_exponents,
+    )
     return worker, row
 
 

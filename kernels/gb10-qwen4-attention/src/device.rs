@@ -9,6 +9,7 @@ mod common;
 mod equations;
 mod fused;
 mod index;
+mod rates;
 mod scan;
 mod score;
 mod solve;

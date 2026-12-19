@@ -22,13 +22,15 @@ _config = ContextVar("gb10_batch_delta", default=None)
 
 
 @contextmanager
-def rust_batch_state(*, period, warps, vector=False):
+def rust_batch_state(*, period, warps, vector=False, pack_exponents=False):
     """Select a write period and size before building an independent batch.
 
     A period of one always writes the full state. With longer periods the
     batch must finish pending updates before inspecting or replacing slots.
     With vector=True the first eight updates change the physical order of
     the private state until finish(). This uses exactly one CTA per head.
+    Optionally pack exponent ranges within that private order. A group
+    that cannot be represented exactly keeps all original FP32 words.
     The counter covers graph capture only, not warmup or replays.
     """
     if type(period) is not int or not 1 <= period <= 16 or (period > 4 and warps != 16):
@@ -37,10 +39,11 @@ def rust_batch_state(*, period, warps, vector=False):
         raise ValueError("Expected 4, 8 or 16 warps per block")
     if type(vector) is not bool or (vector and (period, warps) != (8, 16)):
         raise ValueError("Vector state needs an eight-step period and 16 warps")
+    if type(pack_exponents) is not bool or (pack_exponents and not vector):
+        raise ValueError("Exponent packing requires vector state")
     calls = Counter()
-    token = _config.set(
-        (period, warps, calls, True) if vector else (period, warps, calls)
-    )
+    flags = (True, True) if pack_exponents else (True,) if vector else ()
+    token = _config.set((period, warps, calls, *flags))
     try:
         yield calls
     finally:
@@ -54,7 +57,9 @@ def plan(device):
     period, warps, calls, *flags = options
     if not qualified("batch_delta", device, (warps, _limit(period), *flags)):
         raise RuntimeError("Batch state kernel did not reproduce FP32 updates on GB10")
-    return _Plan(device, period, warps, calls, vector=bool(flags))
+    return _Plan(
+        device, period, warps, calls, vector=bool(flags), pack_exponents=len(flags) == 2
+    )
 
 
 @triton.jit
@@ -89,9 +94,14 @@ def _limit(period):
 class _Plan:
     """Exactly one plan for every layer and stripe in a single graph."""
 
-    def __init__(self, device, period, warps, calls, *, vector=False):
+    def __init__(
+        self, device, period, warps, calls, *, vector=False, pack_exponents=False
+    ):
         if type(vector) is not bool or (vector and (period, warps) != (8, 16)):
             raise ValueError("Invalid vector state plan")
+        if type(pack_exponents) is not bool or (pack_exponents and not vector):
+            raise ValueError("Exponent packing requires vector state")
+        self.pack_exponents = pack_exponents
         self.vector = vector
         self.packed = False
         self.period = period
@@ -106,7 +116,10 @@ class _Plan:
         self.name = f"batch_delta{warps}" + (
             f"_l{self.limit}" if self.limit > 4 else ""
         )
-        if vector:
+        if pack_exponents:
+            self.name = "batch_delta16_e8"
+            self.restore = functions["batch_delta_restore_e8"]
+        elif vector:
             self.name = "batch_delta16_v8"
             self.restore = functions["batch_delta_restore"]
         self.fn = functions[self.name]
@@ -143,12 +156,16 @@ class _Plan:
             self.packed = True
         self.depth = 0 if end else self.depth + 1
 
+    def _restore(self, state, records):
+        payload = (state, records) if self.pack_exponents else (state,)
+        membership._launch(self.restore, 32, 512, *payload, rows=len(state))
+
     def finish(self):
         # No release, inspection, compaction or refill can expose the private
         # layout. Restore even a complete period with no pending records.
         if self.packed:
-            for state, _ in self.buffers:
-                membership._launch(self.restore, 32, 512, state, rows=len(state))
+            for state, records in self.buffers:
+                self._restore(state, records)
             self.packed = False
         # Commit *all* stripes together, even when only one slot is released.
         if self.depth:
@@ -229,8 +246,26 @@ def check(device, generator, setting):
         return False
     warps, limit, *flags = setting
     vector = bool(flags)
-    plan = _Plan(device, limit, warps, Counter(), vector=vector)
+    plan = _Plan(
+        device, limit, warps, Counter(), vector=vector, pack_exponents=len(flags) == 2
+    )
     op = plan.bind(state)
+    if plan.pack_exponents:
+        # Exercise literal and compressed windows before first capture.
+        # Use integers for the entire check, including noncanonical NaNs.
+        test = state.clone()
+        words = test.view(torch.int32)
+        words[0].random_(-(2**31), 2**31 - 1, generator=generator)
+        words[1, 0].fill_(-(2**31))
+        words[1, 0, :, ::2] = 1
+        words[1, 1].fill_(0x7F800001)
+        words[1, 1, :, ::2] = -8388608
+        saved = words.clone()
+        fn = membership._loaded(device)["batch_delta_pack_e8"]
+        membership._launch(fn, 32, 512, test, op.records, rows=len(test))
+        plan._restore(test, op.records)
+        if not torch.equal(saved, words):
+            return False
     full = state.clone()
     for step in range(limit * (2 if vector else 1)):
         depth = step % limit
@@ -248,7 +283,7 @@ def check(device, generator, setting):
             return False
         temp = state.clone()
         if vector and step >= limit - 1:
-            membership._launch(plan.restore, 32, 512, temp, rows=len(temp))
+            plan._restore(temp, op.records)
         if depth < limit - 1:
             _flush(temp, op.records, depth + 1)
         if not torch.equal(temp.view(torch.int32), full.view(torch.int32)):

@@ -8,7 +8,7 @@ from .dense import PackedLinear
 WIDTHS = (20, 24, 26, 28, 32)
 NAMES = tuple(f"panel_i8_{k}_{d}" for k in (2048, 4096) for d in WIDTHS)
 PAIRED = ("panel_i8_paired_2048_32", "panel_i8_paired_4096_32")
-MIXED = ("panel_i8_mixed_2048_32", "panel_i8_mixed_4096_32")
+MIXED = tuple(f"panel_i8_mixed_{k}_{n}" for k in (2048, 4096) for n in (32, 128))
 
 
 def width(n):
@@ -47,7 +47,7 @@ def ready(runner):
         raise ValueError("Expected 110 positive finite INT8 scale tables")
 
 
-def project(binding, x, first, second=None):
+def project(binding, x, first, second=None, *, interleaved=False):
     if not (
         binding is not None
         and x.is_cuda
@@ -60,14 +60,16 @@ def project(binding, x, first, second=None):
     ):
         raise ValueError("Expected contiguous private BF16 attention rows")
     n, _, k = x.shape
-    d = width(n)
+    if type(interleaved) is not bool or (interleaved and n != 128):
+        raise ValueError("Interleaved projections require exactly 128 rows")
+    d = 128 if interleaved else width(n)
     if k == 4096 and second is not None:
         raise ValueError("Attention output has only one matrix")
     w = _payload(first, signed.Q if k == 2048 else signed.OUT, x.device)
     z = _payload(second, signed.Z, x.device) if second is not None else w
     row = 8192 if k == 2048 else 2048
     m = row + (4096 if second is not None else 0)
-    paired = d == 32 and front._PAIRED_PANEL.get()
+    paired = interleaved or (d == 32 and front._PAIRED_PANEL.get())
     vector = 16 if paired or k == 4096 else 8
     packed = pairs._pack_words(x, n, k, d, vector)
     if not packed.is_contiguous() or packed.data_ptr() % (vector * 2):
@@ -75,7 +77,11 @@ def project(binding, x, first, second=None):
     # No padding reaches an attention operation or a cache. The original
     # lane-ordered weights are shared with projections of 1..16 positions.
     out = x.new_empty(m * d)
-    if paired and front._MIXED_PANEL.get():
+    if interleaved:
+        key = f"panel_i8_mixed_{k}_128"
+        warps = 2 if second is None and k == 2048 else 4
+        channels = 4
+    elif paired and front._MIXED_PANEL.get():
         key = f"panel_i8_mixed_{k}_{d}"
         warps = 2 if k == 2048 else 1
         channels = 4
@@ -91,7 +97,7 @@ def project(binding, x, first, second=None):
     front._hit(("z_" if second is not None else "") + key)
     launch(
         functions[key],
-        m // (warps * channels),
+        m * (4 if interleaved else 1) // (warps * channels),
         32 * warps,
         packed,
         w.low,
@@ -120,3 +126,28 @@ def inputs(binding, op, ys, indexed):
 def outputs(binding, op, rows):
     (y,) = project(binding, torch.cat(rows), op)
     return y.split([x.size(0) for x in rows])
+
+
+def check_wave(runner):
+    """Before capture, compare three real projections with the 32-way kernel."""
+    first = runner.text.layers[0].linear_attn
+    other = runner.text.layers[3].self_attn
+    checks = []
+    with front.paired_panel(mixed=True):
+        for k, ops in (
+            (2048, (first.in_proj_qkv, first.in_proj_z)),
+            (2048, (other.q_proj,)),
+            (4096, (other.o_proj,)),
+        ):
+            vals = torch.arange(128 * k, device=runner.device)
+            x = (((vals * 31) % 523 - 261) / 128).bfloat16().view(128, 1, k)
+            x[30::32].fill_(-0.0)
+            x[31::32] *= 2.0**-131
+            expected = [project(runner.front, a, *ops) for a in x.split(32)]
+            test = project(runner.front, x, *ops, interleaved=True)
+            for got, bands in zip(test, zip(*expected, strict=True), strict=True):
+                checks.append(
+                    (got.view(torch.int16) == torch.cat(bands).view(torch.int16)).all()
+                )
+    if not torch.stack(checks).all():
+        raise RuntimeError("Interleaved projections did not match the 32-row panels")

@@ -47,6 +47,7 @@ mod rows;
 mod screen;
 mod shared_down;
 mod signed;
+mod single_down;
 mod survivor;
 mod table_fit;
 mod tiled;

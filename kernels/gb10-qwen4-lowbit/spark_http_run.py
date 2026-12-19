@@ -54,7 +54,7 @@ class Decode:
         return chunks, (self.lengths[i], len(self.tokens[i]), finish)
 
 
-def proof(worker, api, prompts, expected):
+def proof(worker, api, prompts, expected, *, joined=False, chunks=False):
     sink = SimpleQueue()
     with api.front.observe() as calls:
         rows, schedule = logit_stream.proof(
@@ -79,6 +79,9 @@ def proof(worker, api, prompts, expected):
         "stream": [accuracy.digest(z) for z in ids],
         "last": last,
     }
+    if joined:
+        item["shared"] = {name: calls.count(name) for name in check.prompts(chunks)}
+        check.verify_prompts(item["shared"], chunks)
     check.study.wide32.proof(expected, item)
     return item
 
@@ -140,22 +143,55 @@ def http(worker, tok, texts, meta, gold):
 
 
 def exercise(api, runner, tok, all_text, work, meta, wide, d):
-    vector, tiles = check.study.switches(d["winner"])
-    worker, d["graph"] = run32.capture(
-        api,
-        runner,
-        check.study.wide32.settings("p8-wide"),
-        vector=vector,
-        tiles=tiles,
-        record_routes=True,
-    )
-    check.study.validate_gather(d["graph"]["gather_grid"], tiles)
+    if d["winner"] in check.SHARED:
+        import generate
+        import rust_qsa_run
+
+        short = d["winner"] in check.CHUNKED
+        rust = d["winner"] in (check.JOINED[1], check.CHUNKED[1])
+        worker, graph = rust_qsa_run.capture(api, runner, rust, pack_exponents=True)
+        graph["join"] = 8
+        worker = generate.w3_prefill(worker, graph["join"], chunks=short)
+        ev.check(
+            worker._prompt_projections.cuts
+            and worker._prompt_projections.chunks is short
+            and not worker._prompt_projections.exact
+            and worker.prefill_group == 8,
+            "Missing W3 prompt sharing",
+        )
+        d["graph"] = graph
+        check.joined_graph(graph, rust)
+    elif d["winner"] == check.FUSED:
+        import row_norm_run
+
+        worker, d["graph"] = row_norm_run.capture(api, runner, True)
+        check.fused_graph(d["graph"])
+    else:
+        vector, tiles = check.study.switches(d["winner"])
+        worker, d["graph"] = run32.capture(
+            api,
+            runner,
+            check.study.wide32.settings("p8-wide"),
+            vector=vector,
+            tiles=tiles,
+            record_routes=True,
+        )
+        check.study.validate_gather(d["graph"]["gather_grid"], tiles)
     print("selected", d["winner"], flush=True)
     prompts = [x.input_ids for x in work]
     gold = [v for g in wide["runs"] for v in g["serial"]]
     for i in range(0, check.N, check.WIDTH):
         span = slice(i, i + check.WIDTH)
-        d["proofs"].append(proof(worker, api, prompts[span], gold[span]))
+        d["proofs"].append(
+            proof(
+                worker,
+                api,
+                prompts[span],
+                gold[span],
+                joined=d["winner"] in check.SHARED,
+                chunks=d["winner"] in check.CHUNKED,
+            )
+        )
         print("proof", i + check.WIDTH, flush=True)
     for kind, num in check.ORDER:
         start = (num - 1) * check.WIDTH * 2
@@ -195,7 +231,9 @@ def run(a):
     study.equal(meta, wide["inputs"], "Different public requests")
     texts = [p[3] for p in workload.requests(a.suite)]
     settings = check.study.wide32.preset.ab.local.settings(workload.PROFILE)
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.environment(
+        [retrieval_check.source(n) for n in sorted(check.sources(chosen))]
+    )
     d.update(
         references=[wide["verified"], sweep["verified"]],
         cache=refs[3],

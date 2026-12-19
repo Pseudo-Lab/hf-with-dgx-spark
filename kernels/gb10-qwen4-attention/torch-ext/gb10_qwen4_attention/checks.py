@@ -21,6 +21,10 @@ def _check(name, device, batch):
             *shape, dtype=torch.bfloat16, device=device, generator=generator
         )
 
+    if name == "group_qsa":
+        from . import grouped
+
+        return grouped.check(device, generator)
     if name == "batch_delta":
         from . import batch_delta
 

@@ -58,6 +58,9 @@ def _functions(context, device):
             "batch_delta16_l8",
             "batch_delta16_v8",
             "batch_delta_restore",
+            "batch_delta16_e8",
+            "batch_delta_restore_e8",
+            "batch_delta_pack_e8",
             "batch_delta16_l16",
             "verify8",
             "verify16",
@@ -72,6 +75,7 @@ def _functions(context, device):
             "attend_prefetch",
             "attend_sparse",
             "fused_delta_prepare",
+            "prefill_rates",
             "equations",
             "solve",
             "delta_scan",
@@ -80,6 +84,7 @@ def _functions(context, device):
             "query_gather2",
             "query_gather4",
             "value_tiles",
+            "group_value",
         )
     )
     return module, {

@@ -73,6 +73,16 @@ impl<const TWO: bool, const PLANAR: bool> Panel<TWO, PLANAR> {
         } else {
             ld(high.cast::<u64>(), tile * 32 + lane)
         };
+        Self::unpack(ab, c, scale, group, stride)
+    }
+    #[inline(always)]
+    pub(super) unsafe fn unpack(
+        ab: [u32; 4],
+        c: u64,
+        scale: *const u16,
+        group: u32,
+        stride: u32,
+    ) -> [Self; 2] {
         [
             Self {
                 sym: [ab[0], ab[2], c as u32],
@@ -96,7 +106,7 @@ impl<const TWO: bool, const PLANAR: bool> Panel<TWO, PLANAR> {
         }
     }
     #[inline(always)]
-    fn index(&self, i: u32) -> u32 {
+    pub(super) fn index(&self, i: u32) -> u32 {
         if TWO {
             // W2 has eight consecutive nibbles per word. The preceding
             // state is the last nibble of the other word at i=0 and i=8.
@@ -152,7 +162,12 @@ impl Panel<false, false> {
     // Adding -0 preserves negative zero when the product is exactly zero.
     #[inline(always)]
     pub(super) unsafe fn column_first(&self, shared: u32, i: u32, cols: u32) -> u32 {
-        let p = shared + 4 * self.index(i);
+        self.column_key(shared, self.index(i), cols)
+    }
+
+    #[inline(always)]
+    pub(super) unsafe fn column_key(&self, shared: u32, key: u32, cols: u32) -> u32 {
+        let p = shared + 4 * key;
         let word: u32;
         asm!("ld.shared.b32 {w},[{p}];",w=out(reg32)word,p=in(reg32)p,options(readonly,nostack));
         let out: u32;

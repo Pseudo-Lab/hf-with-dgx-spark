@@ -76,6 +76,8 @@ macro_rules! panels {
 /// 32 * ceil(tokens/64) dense 64 x 128 FP32 tiles. Only keys and values
 /// are column-major. Intra has a 64 x 64 tile and decay one scalar per
 /// head and chunk. State is [32,128,128] and output [tokens,32,128].
+/// The batched short path has grid.y independent rows of exactly 64
+/// or 128 padded tokens. The same shapes apply to each row separately.
 /// All vectors are 16-byte aligned. Outputs use separate fresh storage.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn delta_scan(
@@ -91,6 +93,19 @@ pub unsafe extern "ptx-kernel" fn delta_scan(
     control: u64,
 ) {
     const D: u32 = 32;
+    // Existing single-sequence calls use grid.y=1, with no offset.
+    // The short path uses a fully padded 64 or 128 tokens per row.
+    let s = _block_idx_y() as usize;
+    let offset = s * control as usize;
+    let q = q.add(offset * 4096);
+    let k = k.add(offset * 4096);
+    let keys = keys.add(offset * 4096);
+    let values = values.add(offset * 4096);
+    let intra = intra.add(offset * 2048);
+    let decay = decay.add(offset / 2);
+    let init = init.add(s * 524288);
+    let final_state = final_state.add(s * 524288);
+    let out = out.add(offset * 2048);
     let sm: u32;
     asm!("{{.shared .align 16 .b8 scan_s[24576]; mov.u32 {p},scan_s;}}",p=out(reg32)sm,options(nostack));
     let n = control as u32;
