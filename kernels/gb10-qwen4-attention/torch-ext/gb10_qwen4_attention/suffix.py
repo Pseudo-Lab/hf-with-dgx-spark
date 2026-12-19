@@ -13,21 +13,27 @@ _mode = ContextVar("observe_sparse_decode", default=None)
 
 
 _compact = ContextVar("gb10_compact_suffix", default=None)
+_compact_width = ContextVar("gb10_compact_query_width", default=2)
 
 
 @contextmanager
-def compact_suffix():
+def compact_suffix(*, width=2):
     """Load 16-byte vectors from aligned Q and ordinary 16K/32K key caches.
 
     A paired short graph has priority. Only graph construction is affected.
+    Width controls only 16-row verification at a 32K reservation.
     The list records the cache size and query count of each enabled call.
     """
+    if type(width) is not int or width not in (2, 4, 8):
+        raise ValueError("Expected 2, 4 or 8 independent QSA rows")
     seen = []
+    current = _compact_width.set(width)
     token = _compact.set(seen)
     try:
         yield seen
     finally:
         _compact.reset(token)
+        _compact_width.reset(current)
 
 
 def _use_compact(q, k, cap, striped, paired):
@@ -172,7 +178,9 @@ def _apply(
             raise ValueError(
                 "Compact attention requires aligned Q and ordinary 16K or 32K K"
             )
-        width = 2
+        # All query rows own their FP32 partials. Width changes only
+        # how many independent rows execute before the ordered reduction.
+        width = _compact_width.get() if d == 16 and cap == 32768 else 2
     if paired:
         if striped or d != 16 or verify_width:
             raise ValueError("Two-row attention requires 16 queries and unstriped K")

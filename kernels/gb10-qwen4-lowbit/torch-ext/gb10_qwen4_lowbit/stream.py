@@ -501,6 +501,8 @@ class Stream(Decoder):
             self._preflight(block)
             if front._LINKED_QSA.get() and block.width in (32, 64, 128):
                 target.pair_linked(block, cls.taps)
+                if front._QSA_BANDS.get() and block.width == 128:
+                    target.partition_linked(block, cls.taps)
 
     def _ready(self):
         return (
@@ -757,6 +759,7 @@ class Stream(Decoder):
         self.accepted = []
         self.checked = []
         self.paired_steps = []
+        self.qsa_groups = []
         branches = getattr(self, "_branches", None)
         self.branch_events = []
         self.drafted = [] if isinstance(self.predictor, Adaptive) else None
@@ -870,7 +873,18 @@ class Stream(Decoder):
             else:
                 base = self.blocks[width]
                 block = target.for_length(base, self.length)
-            if block is not base:
+            if getattr(base, "bands", None) is not None:
+                group = (
+                    16
+                    if block is base.paired
+                    else 2
+                    if block is base
+                    else 8
+                    if block is base.bands[8]
+                    else 4
+                )
+                self.qsa_groups.append((len(self.checked), self.length, group))
+            if block is getattr(base, "paired", None):
                 self.paired_steps.append(len(self.checked))
             logits = block.verify(token, guess)
             picks = self._pick(

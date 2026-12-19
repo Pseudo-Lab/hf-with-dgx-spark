@@ -90,6 +90,7 @@ def expand(parser, args):
         "prompt_ids",
         "reuse_preflight",
         "linked_rows",
+        "qsa_bands",
         "thinking",
         "cached",
         "save_cache",

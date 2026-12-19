@@ -132,10 +132,13 @@ def test_gather_replay(kernel, gb10, same, cap, w, d):
         same(output, expected)
 
 
-@pytest.mark.parametrize("cap", [16384, 32768])
-@pytest.mark.parametrize("d", [1, 2, 3, 4, 5, 6, 7, 8, 16])
+@pytest.mark.parametrize(
+    "cap,d,width",
+    [(cap, d, 2) for cap in (16384, 32768) for d in (1, 2, 3, 4, 5, 6, 7, 8, 16)]
+    + [(32768, 16, 4), (32768, 16, 8)],
+)
 @torch.inference_mode()
-def test_transpose_replay(kernel, gb10, same, cap, d):
+def test_transpose_replay(kernel, gb10, same, cap, d, width):
     p = kernel.bounded.Prefix("cuda", cap)
     device = p.keys.device
     q = torch.randn(d, 1, 16, 256, device=device, dtype=torch.bfloat16)
@@ -150,14 +153,16 @@ def test_transpose_replay(kernel, gb10, same, cap, d):
 
     s = torch.cuda.Stream(device=device)
     s.wait_stream(torch.cuda.current_stream())
-    with torch.cuda.stream(s), kernel.compact_suffix() as seen:
+    with torch.cuda.stream(s), kernel.compact_suffix(width=width) as seen:
         assert run() is not None and seen == [(cap, d)]
     torch.cuda.current_stream().wait_stream(s)
     graph = torch.cuda.CUDAGraph()
-    with kernel.compact_suffix() as log, torch.cuda.graph(graph, stream=s):
+    with kernel.compact_suffix(width=width) as log, torch.cuda.graph(graph, stream=s):
         out = run()
     assert log == [(cap, d)]
-    for end in (cap, 129, 2048, 8193, cap - 1):
+    for end in (cap, 129, 2048, 8193, cap - 1) + (
+        (2560, 2561, 5632, 5633, 9216, 9217) if width > 2 else ()
+    ):
         pos.copy_(torch.arange(end - d, end, device=device))
         q.normal_()
         k.normal_()
@@ -191,6 +196,15 @@ def test_compact_dispatch(kernel):
     s = kernel.suffix
     a = SimpleNamespace(data_ptr=lambda: 16)
     b = SimpleNamespace(data_ptr=lambda: 4)
+    for width in (0, 1, 3, True, 8.0, 16):
+        with pytest.raises(ValueError), kernel.compact_suffix(width=width):
+            pass
+    assert s._compact_width.get() == 2
+    with kernel.compact_suffix(width=8):
+        with kernel.compact_suffix(width=4):
+            assert s._compact_width.get() == 4
+        assert s._compact_width.get() == 8
+    assert s._compact_width.get() == 2
     assert not s._use_compact(a, a, 32768, False, False)
     with kernel.compact_suffix() as outer:
         for cap in (16384, 32768):
