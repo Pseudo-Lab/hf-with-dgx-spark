@@ -687,11 +687,13 @@ class Adaptive(Predictor):
             z.contiguous(), self.runner.model.lm_head.packed, ids
         )
         top = values.argmax(-1, keepdim=True)
-        self.probability = values.float().softmax(-1).gather(1, top)
+        choices = top
         if getattr(self, "alternate", None) is not None:
             # Preserve argmax tie order, then find the next distinct shortlist index.
             second = values.scatter(1, top, -torch.inf).argmax(-1, keepdim=True)
             self.alternate.copy_(ids.gather(1, second))
+            choices = torch.cat((top, second), dim=1)
+        self.probability = values.float().softmax(-1).gather(1, choices)
         return ids.gather(1, top)
 
     def body(self, n):
@@ -764,7 +766,12 @@ class Adaptive(Predictor):
         for i in range(budget):
             confidence = self.predict(take)
             self.guesses[i : i + 1].copy_(self.last)
-            product *= confidence.item()
+            if getattr(self, "alternate", None) is None:
+                product *= confidence.item()
+            else:
+                # Read both probabilities with the draft's usual one host sync.
+                ((primary, self.secondary),) = confidence.tolist()
+                product *= primary
             # The first real MTP call also updates its private KV prefix
             # for the previously committed block. Skip only later draft
             # steps. The next call writes the entire accepted prefix.
