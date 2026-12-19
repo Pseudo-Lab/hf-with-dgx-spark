@@ -17,6 +17,7 @@ class Cohorts(unittest.TestCase):
             staged_prefill=False,
             w3_cache=None,
             bf16_tiles=False,
+            window_limit=0,
         )
         self.assertEqual(
             g.inputs(a, StringIO('["가","나","다","라"]')), (list("가나다라"), 3, 1918)
@@ -33,6 +34,13 @@ class Cohorts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 g.inputs(a, StringIO(bad))
         a.prompts = list("abcdefgh")
+        a.window_limit = 12
+        with self.assertRaisesRegex(ValueError, "--window-limit"):
+            g.inputs(a, None)
+        a.depth = 3
+        self.assertEqual(g.inputs(a, None)[1], 3)
+        a.depth = None
+        a.window_limit = 0
         self.assertEqual(g.inputs(a, None), (a.prompts, 1, 1920))
         a.staged_prefill = True
         with self.assertRaisesRegex(ValueError, "--w3-cache"):

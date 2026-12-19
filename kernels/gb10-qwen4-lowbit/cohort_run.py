@@ -30,7 +30,7 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
     width = cell[0]
     active = mode != "greedy"
     cfg = d["config"]
-    shared = a.early or a.bf16_tiles
+    shared = a.early or a.bf16_tiles or a.buffered
     depth = cfg["deep" if mode == "deep" or shared else "depth"]
     proposal = (
         api.load_mtp(
@@ -67,7 +67,11 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
                     width,
                     shared_qo=shared,
                     shared_routes=shared,
-                    bf16_tiles=a.bf16_tiles and mode == "tiles32",
+                    bf16_tiles=(a.bf16_tiles and mode == "tiles32")
+                    or (a.buffered and a.profile == base.DENSE),
+                    window_limit=cfg["limit"]
+                    if a.buffered and mode == "pending"
+                    else 0,
                     prefill_interval=check.INTERVAL[mode] if a.early else 0,
                 )
                 if active
@@ -78,10 +82,18 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
             "calls": dict(Counter(hits)),
             "resident": runner.prefill_bytes,
         }
+        if a.buffered:
+            graph["limit"] = worker.window_limit
         if a.early:
             graph["prefix_windows"] = worker._prefix.windows if worker._prefix else {}
         print("capture", mode, arm, graph, flush=True)
-        check.capture(graph, a.profile, width, "deep" if shared else mode)
+        check.capture(
+            graph,
+            a.profile,
+            width,
+            "deep" if shared else mode,
+            pending=a.buffered and mode == "pending",
+        )
         if a.bf16_tiles:
             check.vector_calls(graph["calls"], mode)
         checked = {} if arm == "a" else None
@@ -125,7 +137,7 @@ def trial(a, d, work, anchor, cell, model, packages, tok, mode, arm):
                     result["commits"],
                     d["proof"][name],
                     width,
-                    deep=mode == "deep" or a.bf16_tiles,
+                    deep=mode == "deep" or a.bf16_tiles or a.buffered,
                 )
             burst["runs"].append(result)
             print(
@@ -173,7 +185,7 @@ def run(a):
         anchor=anchor["verified"],
         cache=anchor["cache"],
         traces=anchor["traces"],
-        config=check.setup(profile, width, a.deep, a.early, a.bf16_tiles),
+        config=check.setup(profile, width, a.deep, a.early, a.bf16_tiles, a.buffered),
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         proof={},
         passes=[],
@@ -189,7 +201,7 @@ def run(a):
         ev.check(study.file_hash(path) == d["cache"], "Wrong W3 weights")
         model = api.load_cache(a.root, path)
         api.prepare_(model, rust_w3=True)
-    for mode, arm in check.experiment(a.deep, a.early, a.bf16_tiles):
+    for mode, arm in check.experiment(a.deep, a.early, a.bf16_tiles, a.buffered):
         trial(a, d, work, anchor, cell, model, packages, tok, mode, arm)
         accelerated.release()
     d["peak"] = torch.cuda.max_memory_allocated()
@@ -205,9 +217,10 @@ def run(a):
         deep=a.deep,
         early=a.early,
         tiles=a.bf16_tiles,
+        buffered=a.buffered,
     )
-    if a.early or a.bf16_tiles:
-        methods = check.TILES if a.bf16_tiles else check.INTERVAL
+    if a.early or a.bf16_tiles or a.buffered:
+        methods = check.methods(a.bf16_tiles, a.buffered)
         print({tag: result[tag]["median"] for tag in methods}, flush=True)
     else:
         print(result["ratios"], result["steps"], flush=True)

@@ -142,6 +142,24 @@ class Validation(unittest.TestCase):
         )
         self.assertEqual(r["rest_ms"] - r["first_ms"], 9)
 
+    def test_pending(self):
+        for w, d in ((4, 8), (8, 4)):
+            g = {
+                "resident": c.base.ctx.common.greedy_check.RESIDENT,
+                "calls": {},
+                "windows": {f"defer{d}": 90 * w},
+            }
+            c.capture(g, c.base.DENSE, w, "deep", pending=True)
+            with self.assertRaises(ValueError):
+                c.capture(g, c.base.DENSE, w, "deep")
+            with self.assertRaises(ValueError):
+                c.capture(g, c.base.DENSE, w, "mtp", pending=True)
+            p = c.setup(c.base.W3, w, False, False, buffered=True)
+            self.assertFalse(p["bf16_tiles"])
+            self.assertGreaterEqual(p["limit"], d)
+        with self.assertRaises(ValueError):
+            c.experiment(False, True, False, True)
+
     def test_routes(self):
         graph = {
             "windows": {"verify8": 360},
