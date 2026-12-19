@@ -134,6 +134,7 @@ class Projection:
     low: torch.Tensor
     table: torch.Tensor
     padded: bool
+    pairs: bool = False
 
     def validate(self):
         microscale.validate_shape(self.shape)
@@ -141,6 +142,7 @@ class Projection:
             type(self.bits) is not int
             or self.bits not in (2, 3)
             or type(self.padded) is not bool
+            or type(self.pairs) is not bool
             or not isinstance(self.low, torch.Tensor)
         ):
             raise ValueError("Invalid adaptive expert metadata")
@@ -149,7 +151,10 @@ class Projection:
             n * m * k // 8 if self.padded else (n * m * k // 64) * (2 * self.bits + 1)
         )
         refine._tensor(self.low, (size,), torch.int32, self.low.device, 16)
-        refine._tensor(self.table, (64,), torch.int32, self.low.device, 8)
+        words = 64
+        if self.pairs:
+            words = 256 if self.bits == 2 and not self.padded else 1024
+        refine._tensor(self.table, (words,), torch.int32, self.low.device, 8)
         return n, m, k
 
     def project(self, x, labels, *, stream=False):
@@ -166,11 +171,12 @@ class Projection:
         size = len(labels)
         refine._tensor(labels, (size, 8), torch.int64, dev, 8)
         refine._tensor(x, (size if k == 2048 else size * 8, k), torch.bfloat16, dev, 4)
-        if type(stream) is not bool or (stream and self.padded):
-            raise ValueError("Streaming requires the compact adaptive format")
+        if type(stream) is not bool or (stream and (self.padded or self.pairs)):
+            raise ValueError("Streaming requires compact scalar tables")
         mode = 40 if self.padded else 10 * self.bits + 5
         family = "_stream" if stream else ""
-        op = f"lane{mode}{family}_" + ("up" if k == 2048 else "down")
+        prefix = "pair" if self.pairs else "lane"
+        op = f"{prefix}{mode}{family}_" + ("up" if k == 2048 else "down")
         out = x.new_empty((8 * size, m))
         warps = 4 if k == 2048 else 8
         if stream:
@@ -221,6 +227,7 @@ def grouped(x, labels, up, down, act):
     if (
         (m, k) != (1024, 2048)
         or down.validate() != (e, 2048, 512)
+        or up.pairs is not down.pairs
         or up.low.device != down.low.device
         or not isinstance(labels, torch.Tensor)
         or labels.device != up.low.device
@@ -236,7 +243,8 @@ def grouped(x, labels, up, down, act):
         _, m, k = op.shape
         refine._tensor(inputs, (n if k == 2048 else slots, k), torch.bfloat16, dev, 4)
         mode = 40 if op.padded else op.bits * 10 + 5
-        name = f"lane{mode}_batch_" + ("up" if k == 2048 else "down")
+        prefix = "pair" if op.pairs else "lane"
+        name = f"{prefix}{mode}_batch_" + ("up" if k == 2048 else "down")
         warps = 4 if k == 2048 else 8
         result = inputs.new_zeros((slots, m))
         front._hit(name)

@@ -18,6 +18,8 @@
 
 #[path = "lane_words.rs"]
 mod lane_words;
+#[path = "pair_words.rs"]
+mod pair_words;
 use super::experts::{bf, mma};
 use super::{ld, rows::each4, vector};
 use core::arch::{asm, nvptx::*};
@@ -163,7 +165,13 @@ unsafe fn words<const BITS: u32, const STREAM: bool>(
 // Two-bit books have 16 BF16 pairs, three-bit books have 16 signed
 // eight-level records. Control stores twice the number of experts.
 #[inline(always)]
-unsafe fn apply<const K: u32, const M: u32, const BITS: u32, const STREAM: bool>(
+unsafe fn apply<
+    const K: u32,
+    const M: u32,
+    const BITS: u32,
+    const STREAM: bool,
+    const PAIRS: bool,
+>(
     x: *const u32,
     low: *const u32,
     book: *const u32,
@@ -193,7 +201,9 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32, const STREAM: bool>
         }
         return;
     }
-    let shared = if BITS == 2 {
+    let shared = if PAIRS {
+        pair_words::load::<BITS>(book)
+    } else if BITS == 2 {
         ld(book, lane & 15)
     } else if STREAM && BITS == 25 {
         lane_words::load_pairs(book)
@@ -226,7 +236,9 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32, const STREAM: bool>
                 // One u64 per lane in the coarse plane. The refinement
                 // reader indexes u32s, so skip both halves of every pair.
                 let pair_count = cap as u32 * (M * (K / 32));
-                let (raw, tags) = if BITS >= 25 {
+                let (raw, tags) = if PAIRS {
+                    (pair_words::fetch::<BITS>(low, ptr, pair_count), 0)
+                } else if BITS >= 25 {
                     lane_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
                 } else {
                     (words::<BITS, false>(low, ptr, 2 * pair_count), 0)
@@ -234,7 +246,12 @@ unsafe fn apply<const K: u32, const M: u32, const BITS: u32, const STREAM: bool>
                 let base = lane & 28;
                 macro_rules! advance {
                     ($k:literal) => {{
-                        let (a, b) = if BITS >= 25 {
+                        let (a, b) = if PAIRS {
+                            (
+                                pair_words::values::<BITS>(raw[$k], shared),
+                                pair_words::values::<BITS>(raw[$k + 1], shared),
+                            )
+                        } else if BITS >= 25 {
                             (
                                 lane_words::values::<BITS, STREAM>(
                                     raw[$k],
@@ -297,6 +314,9 @@ macro_rules! entry {
         entry!($name, $k, $m, $bits, $batch, false);
     };
     ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal) => {
+        entry!($name, $k, $m, $bits, $batch, $stream, false);
+    };
+    ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -311,7 +331,7 @@ macro_rules! entry {
             } else {
                 (control, _grid_dim_y())
             };
-            apply::<$k, $m, $bits, $stream>(x, low, book, labels, y, route, slots)
+            apply::<$k, $m, $bits, $stream, $pair>(x, low, book, labels, y, route, slots)
         }
     };
 }
@@ -340,6 +360,19 @@ entry!(lane35_batch_up, 2048, 1024, 35, true);
 entry!(lane35_batch_down, 512, 2048, 35, true);
 entry!(lane40_batch_up, 2048, 1024, 40, true);
 entry!(lane40_batch_down, 512, 2048, 40, true);
+// Adjacent BF16 pairs. Direct compact reads use streaming loads.
+entry!(pair25_up, 2048, 1024, 25, false, true, true);
+entry!(pair25_down, 512, 2048, 25, false, true, true);
+entry!(pair25_batch_up, 2048, 1024, 25, true, false, true);
+entry!(pair25_batch_down, 512, 2048, 25, true, false, true);
+entry!(pair35_up, 2048, 1024, 35, false, true, true);
+entry!(pair35_down, 512, 2048, 35, false, true, true);
+entry!(pair35_batch_up, 2048, 1024, 35, true, false, true);
+entry!(pair35_batch_down, 512, 2048, 35, true, false, true);
+entry!(pair40_up, 2048, 1024, 40, false, false, true);
+entry!(pair40_down, 512, 2048, 40, false, false, true);
+entry!(pair40_batch_up, 2048, 1024, 40, true, false, true);
+entry!(pair40_batch_down, 512, 2048, 40, true, false, true);
 entry!(p4_up, 2048, 1024, 4);
 entry!(p4_down, 512, 2048, 4);
 entry!(prefix2_up, 2048, 1024, 2);
