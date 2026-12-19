@@ -1,4 +1,4 @@
-"""Bounded proposal search for up to 255 consecutive tokens within one response."""
+"""Bounded proposal search for up to 511 consecutive tokens within one response."""
 
 from collections import deque
 
@@ -163,9 +163,11 @@ def periodic(ids, budget, *, cycle_width=128):
         or not any(_DIGIT <= t < _DIGIT + 10 for t in ids[-128:])
     ):
         return ()
-    if type(cycle_width) is not int or cycle_width not in (128, 256):
-        raise ValueError("Use 128 or 256 periodic positions")
-    width = next(w for w in (255, 127, 63, 31, 15) if min(budget, cycle_width - 1) >= w)
+    if type(cycle_width) is not int or cycle_width not in (128, 256, 512):
+        raise ValueError("Use 128, 256 or 512 periodic positions")
+    width = next(
+        w for w in (511, 255, 127, 63, 31, 15) if min(budget, cycle_width - 1) >= w
+    )
     seq, digits = _fields(ids, limit=1536)
     if not seq:
         return ()

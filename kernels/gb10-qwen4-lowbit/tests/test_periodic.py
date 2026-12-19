@@ -100,3 +100,25 @@ def test_extended_cycles(kernel):
     for bad in (True, 255, 256.0, 0):
         with pytest.raises(ValueError):
             mod.periodic(ids, 255, cycle_width=bad)
+
+
+def test_longest_period_and_tail_budget(kernel):
+    mod = import_module(kernel.__name__ + ".wide_suffix")
+    ids = [t for i in range(160) for t in record(i, 5)]
+    long = mod.SeriesSuffix()
+    long.periodic = long.octet = True
+    long.cycle_width = 512
+    for end in range(1850, 2280, 23):
+        for budget, width in (
+            (4096, 511),
+            (511, 511),
+            (510, 255),
+            (255, 255),
+            (252, 127),
+            (30, 15),
+        ):
+            assert long.continuation(ids[:end], budget) == tuple(ids[end : end + width])
+            assert long.from_cycle
+    for bad in (512.0, 511, 513, 1024, True):
+        with pytest.raises(ValueError):
+            mod.periodic(ids, 511, cycle_width=bad)

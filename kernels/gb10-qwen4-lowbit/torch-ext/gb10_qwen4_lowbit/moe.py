@@ -219,7 +219,11 @@ def _vector_pair(op, n, *, tile=8):
 
     return (
         (tile == 8 and 2 <= n <= 16 and rust._W3_VECTORS.get())
-        or (tile == 32 and (17 <= n <= 128 or n == 256) and rust._W3_TILE_VECTORS.get())
+        or (
+            tile == 32
+            and (17 <= n <= 128 or n in (256, 512))
+            and rust._W3_TILE_VECTORS.get()
+        )
     ) and all(
         type(w) is trellis.Expert
         and w.bits == 3
@@ -278,7 +282,7 @@ def many(
     compact_jobs=False,
     linked_shared=False,
 ):
-    """Share experts across 17..128 requests or a linked 256-row verifier.
+    """Share experts across 17..128 requests or a linked 256- or 512-row verifier.
 
     Keep each router and shared expert at its original width unless the
     linked verifier explicitly opts into the full shared projection.
@@ -292,13 +296,13 @@ def many(
 
         if (
             live is not None
-            or len(rows) not in (2, 4, 8, 16)
+            or len(rows) not in (2, 4, 8, 16, 32)
             or any(r.shape != (16, 1, 2048) for r in rows)
             or tuple(stripes) != tuple(slice(j, j + 1) for j in range(len(rows)))
         ):
             raise ValueError("Expected consecutive full verifier tiles")
         inputs = torch.cat(rows)
-        if len(rows) == 16:
+        if len(rows) in (16, 32):
             fast = [
                 shared_panel.prepare(op, t, tables, packed)
                 for t in inputs.view(-1, 2048).split(128)

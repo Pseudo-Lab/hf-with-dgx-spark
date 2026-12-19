@@ -481,8 +481,8 @@ def options(api, model, args, *, loader=None):
             proposal["quad_suffix"] = True
         if getattr(args, "suffix_127", False):
             proposal["octet_suffix"] = True
-            if getattr(args, "cycle_width", 128) == 256:
-                proposal["cycle_width"] = 256
+            if getattr(args, "cycle_width", 128) >= 256:
+                proposal["cycle_width"] = args.cycle_width
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -1389,7 +1389,9 @@ def _linked_options(api, args):
             linked.enter_context(api.front.linked_state())
         if args.linked_qsa:
             linked.enter_context(
-                api.front.linked_qsa(bands=True)
+                api.front.linked_qsa(fixed=args.qsa_fixed)
+                if getattr(args, "qsa_fixed", None) is not None
+                else api.front.linked_qsa(bands=True)
                 if args.qsa_bands
                 else api.front.linked_qsa()
             )
@@ -2147,10 +2149,16 @@ def main(*, loader=None):
     )
     parser.add_argument(
         "--cycle-width",
-        choices=(128, 256),
+        choices=(128, 256, 512),
         type=int,
         default=128,
-        help="Maximum verifier rows for --periodic-fields. 256 uses full-vocabulary 32K linked BF16 or W3 column verification.",
+        help="Maximum verifier rows for --periodic-fields. 256 and 512 use full-vocabulary 32K BF16 or W3 column verification. For 512 select --qsa-fixed.",
+    )
+    parser.add_argument(
+        "--qsa-fixed",
+        type=int,
+        choices=(4, 8),
+        help="Capture only one compact QSA graph per verification width of 128 or more. Keep short paired paths at 32/64.",
     )
     parser.add_argument(
         "--qsa-bands",
@@ -2431,13 +2439,17 @@ def main(*, loader=None):
         args.share_preflight = True
     if args.share_preflight:
         args.reuse_preflight = True
-    if args.cycle_width == 256 and not (
+    if args.qsa_fixed is not None and args.qsa_bands:
+        parser.error("Choose --qsa-fixed or --qsa-bands")
+    if args.cycle_width == 512 and args.qsa_fixed is None:
+        parser.error("Use --qsa-fixed 4 or 8 to bound memory at --cycle-width 512")
+    if args.cycle_width >= 256 and not (
         args.periodic_fields
         and args.linked_shared
         and args.linked_rows == "fused"
         and args.linked_state
         and args.linked_vocab128
-        and args.qsa_bands
+        and (args.qsa_bands or args.qsa_fixed is not None)
         and args.reuse_preflight
         and args.expert_tile == args.attn_tile == 32
         and args.rust_mixer
@@ -2452,12 +2464,12 @@ def main(*, loader=None):
         )
     ):
         parser.error(
-            "--cycle-width 256 needs the --spark bf16 or w3 settings with --linked-shared --linked-rows fused --qsa-bands --reuse-preflight"
+            "Extended --cycle-width needs the --spark bf16 or w3 settings with --linked-shared --linked-rows fused --reuse-preflight and --qsa-fixed or --qsa-bands"
         )
-    if args.qsa_bands:
+    if args.qsa_bands or args.qsa_fixed is not None:
         if not (args.suffix_127 and args.capacity == 32768):
             parser.error(
-                "--qsa-bands requires 128-row verification and --capacity 32768"
+                "--qsa-bands or --qsa-fixed requires 128-row verification and --capacity 32768"
             )
         args.compact_qsa = args.linked_qsa = True
     if args.compact_qsa and not (
@@ -2937,7 +2949,9 @@ def main(*, loader=None):
                             if args.linked_qsa:
                                 row["linked_qsa"] = bool(runner.blocks[32].paired)
                                 row["paired_steps"] = list(runner.paired_steps)
-                                if args.qsa_bands:
+                                if args.qsa_fixed is not None:
+                                    row["qsa_fixed"] = runner.blocks[128].fixed
+                                if args.qsa_bands or args.qsa_fixed is not None:
                                     row["qsa_groups"] = list(runner.qsa_groups)
                                 if args.reuse_preflight:
                                     row["reuse_preflight"] = True
@@ -2969,8 +2983,12 @@ def main(*, loader=None):
                             row["octet_blocks"] = runner.checked.count(127)
                             if args.periodic_fields:
                                 row["periodic_blocks"] = len(runner.periodic_steps)
-                                if args.cycle_width == 256:
-                                    row["cycle_width"] = runner.blocks[256].width
+                                if args.cycle_width == 512:
+                                    row["cycles512"] = runner.checked.count(511)
+                                if args.cycle_width >= 256:
+                                    row["cycle_width"] = runner.blocks[
+                                        args.cycle_width
+                                    ].width
                                     row["cycles256"] = runner.checked.count(255)
                     if args.prompt_lookup:
                         if args.prompt_lookup_127:

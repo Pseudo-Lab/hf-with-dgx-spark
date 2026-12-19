@@ -59,6 +59,7 @@ def linked_rows(mode):
 
 _LINKED_QSA = ContextVar("gb10_linked_qsa", default=False)
 _QSA_BANDS = ContextVar("gb10_qsa_bands", default=False)
+_FIXED_QSA = ContextVar("gb10_fixed_qsa", default=None)
 
 
 _LINKED_BF16 = ContextVar("gb10_linked_bf16", default=False)
@@ -101,12 +102,17 @@ def reuse_preflight(*, shared=False, device=False):
 
 
 @contextmanager
-def linked_qsa(enabled=True, *, bands=False):
+def linked_qsa(enabled=True, *, bands=False, fixed=None):
     """Capture paired queries as well as the long-context graph."""
     if type(enabled) is not bool:
         raise TypeError("linked_qsa expects a Boolean")
     if type(bands) is not bool or (bands and not enabled):
         raise ValueError("Length bands require paired QSA")
+    if fixed is not None and (
+        type(fixed) is not int or fixed not in (4, 8) or bands or not enabled
+    ):
+        raise ValueError("Fixed QSA requires one compact group of four or eight")
+    selected = _FIXED_QSA.set(fixed)
     track = _QSA_BANDS.set(bands)
     saved = _LINKED_QSA.set(enabled)
     try:
@@ -114,6 +120,7 @@ def linked_qsa(enabled=True, *, bands=False):
     finally:
         _LINKED_QSA.reset(saved)
         _QSA_BANDS.reset(track)
+        _FIXED_QSA.reset(selected)
 
 
 @contextmanager
@@ -734,9 +741,9 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         or not (
             17 * 8 <= slots <= 128 * 8
             or (
-                slots == 2048
+                slots in (2048, 4096)
                 and vectors is True
-                and jobs.shape == (312, 33)
+                and jobs.shape == (_job_bound(slots), 33)
                 and _W3_COLUMNS.get() is not None
             )
         )

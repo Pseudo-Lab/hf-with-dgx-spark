@@ -312,9 +312,9 @@ class Stream(Decoder):
                 or type(draft.wide_suffix) is not bool
                 or type(draft.octet_suffix) is not bool
                 or type(draft.cycle_width) is not int
-                or draft.cycle_width not in (128, 256)
+                or draft.cycle_width not in (128, 256, 512)
                 or (
-                    draft.cycle_width == 256
+                    draft.cycle_width >= 256
                     and not (
                         draft.octet_suffix
                         and draft.rust_shortlist
@@ -482,10 +482,24 @@ class Stream(Decoder):
                     widths += (64,)
                     if draft.octet_suffix:
                         widths += (128,)
-                        if draft.cycle_width == 256:
+                        if draft.cycle_width >= 256:
                             widths += (256,)
-        self.blocks = {
-            n: target.Block(
+                            if draft.cycle_width == 512:
+                                widths += (512,)
+        fixed = front._FIXED_QSA.get()
+        if 512 in widths and fixed is None:
+            raise ValueError("Use fixed compact QSA at 512 positions")
+        if fixed is not None and (
+            self.capacity != 32768
+            or self.rust_striped_k
+            or 128 not in widths
+            or not front._LINKED_QSA.get()
+            or front._QSA_BANDS.get()
+        ):
+            raise ValueError("Fixed QSA expects a private 32K unstriped verifier")
+
+        def capture(n):
+            return target.Block(
                 self,
                 n,
                 cls.taps,
@@ -493,8 +507,19 @@ class Stream(Decoder):
                 attn_tile=draft.attn_tile if n >= 32 else 16,
                 rust_mixer=draft.rust_mixer and n >= 32,
             )
-            for n in widths
-        }
+
+        def select(n):
+            if fixed is None or n < 128:
+                return capture(n)
+            # One long graph per width. Keep all 16-row causal windows.
+            with self.attention.compact_suffix(width=fixed) as seen:
+                graph = capture(n)
+            if seen != [(32768, 16)] * (3 * 10 * (n // 16)):
+                raise RuntimeError("Incomplete fixed QSA capture")
+            graph.fixed = fixed
+            return graph
+
+        self.blocks = {n: select(n) for n in widths}
         self.block = self.blocks[widths[-1]]
         self.minimum = widths[0]
         self.predictor = cls(self, draft)
@@ -512,12 +537,16 @@ class Stream(Decoder):
         )
         pending = [] if front._SHARED_PREFLIGHT.get() else None
         for block in self.blocks.values():
-            linked = block.width in (32, 64, 128, 256)
+            linked = block.width in (32, 64, 128, 256, 512)
             if pending is not None and linked:
                 pending.append(block)
             else:
                 self._preflight(block)
-            if front._LINKED_QSA.get() and linked:
+            if (
+                front._LINKED_QSA.get()
+                and linked
+                and getattr(block, "fixed", None) is None
+            ):
                 target.pair_linked(block, cls.taps, _pending=pending)
                 if front._QSA_BANDS.get() and block.width in (128, 256):
                     target.partition_linked(block, cls.taps, _pending=pending)
@@ -561,7 +590,7 @@ class Stream(Decoder):
         # starts from the same post-forward state and runs a full rollback.
         trials = front._REUSE_PREFLIGHT.get()
         reuse = None
-        if trials is not None and width in (32, 64, 128, 256) and not restart:
+        if trials is not None and width in (32, 64, 128, 256, 512) and not restart:
             from .preflight import Trial
 
             reuse = Trial(self, block, cache, ids.size(1))
@@ -772,7 +801,9 @@ class Stream(Decoder):
             suffix = SeriesSuffix()
             suffix.octet = self._octet_suffix
             suffix.periodic = self._periodic
-            suffix.cycle_width = 256 if 256 in self.blocks else 128
+            suffix.cycle_width = (
+                512 if 512 in self.blocks else 256 if 256 in self.blocks else 128
+            )
         elif self._reuse_suffix:
             suffix = WideSuffix() if self._wide_suffix else Suffix()
         self.series_blocks = 0
@@ -862,7 +893,7 @@ class Stream(Decoder):
                     elif (
                         self._series
                         and suffix.series
-                        and self.predictor.copied in (14, 30, 62, 126, 254)
+                        and self.predictor.copied in (14, 30, 62, 126, 254, 510)
                     ):
                         self.series_blocks += 1
                         if suffix.from_cycle:
@@ -896,7 +927,9 @@ class Stream(Decoder):
             else:
                 base = self.blocks[width]
                 block = target.for_length(base, self.length)
-            if getattr(base, "bands", None) is not None:
+            if getattr(base, "fixed", None) is not None:
+                self.qsa_groups.append((len(self.checked), self.length, base.fixed))
+            elif getattr(base, "bands", None) is not None:
                 group = (
                     16
                     if block is base.paired

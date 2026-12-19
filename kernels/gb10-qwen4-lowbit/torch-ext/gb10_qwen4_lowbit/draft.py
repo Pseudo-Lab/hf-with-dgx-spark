@@ -294,8 +294,9 @@ def load_mtp(
     length. Optional wide_suffix additionally prepares a 16-position
     verification graph. double_suffix adds a 32-position graph for two
     consecutive 16-row tiles. quad_suffix enables four linked tiles.
-    octet_suffix enables eight tiles. With cycle_width=256 capture a
-    sixteen-tile verifier solely for periodic field continuations.
+    octet_suffix enables eight tiles. cycle_width=256 and 512 add
+    sixteen- and thirty-two-tile verifiers only for periodic fields.
+    At 512 a fixed compact QSA group bounds graph allocation.
     With wide_suffix, rust_screen shares the grouped W4 output index.
     With double_suffix, expert_tile=32 shares lossless, cyclic or P4 Rust expert
     reads across as many as 32 positions in the linked verifier.
@@ -370,9 +371,9 @@ def load_mtp(
         raise ValueError("Eight tiles also require four-tile verification")
     if (
         type(cycle_width) is not int
-        or cycle_width not in (128, 256)
+        or cycle_width not in (128, 256, 512)
         or (
-            cycle_width == 256
+            cycle_width >= 256
             and not (
                 octet_suffix
                 and rust_mixer
@@ -383,7 +384,7 @@ def load_mtp(
         )
     ):
         raise ValueError(
-            "256-row periodic verification needs adaptive unscreened 32-row Rust panels"
+            "Wide periodic verification needs adaptive unscreened 32-row Rust panels"
         )
     if (
         type(expert_tile) is not int
@@ -721,7 +722,7 @@ class Adaptive(Predictor):
                 and (
                     4 <= len(continuation) <= budget
                     or (
-                        len(continuation) in (15, 31, 63, 127, 255)
+                        len(continuation) in (15, 31, 63, 127, 255, 511)
                         and room > len(continuation)
                         and self.guesses.size(0) >= len(continuation)
                     )

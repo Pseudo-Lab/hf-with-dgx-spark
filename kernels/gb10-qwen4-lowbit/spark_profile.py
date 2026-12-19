@@ -93,6 +93,7 @@ def expand(parser, args):
         "device_preflight",
         "linked_rows",
         "qsa_bands",
+        "qsa_fixed",
         "cycle_width",
         "thinking",
         "cached",
