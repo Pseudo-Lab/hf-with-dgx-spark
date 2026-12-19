@@ -1233,3 +1233,12 @@ def test_spark_1024(monkeypatch, mode, extra):
 def test_spark_1024_conflicts(monkeypatch, mode, extra):
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--spark-1024", mode, *extra)
+
+
+@pytest.mark.parametrize("profile", ["bf16", "w3"])
+@pytest.mark.parametrize("operation", ["norm", "mixer", "both"])
+def test_short_residual(monkeypatch, profile, operation):
+    args = parse(monkeypatch, "--spark-1024", profile, "--short-residual", operation)
+    base = parse(monkeypatch, "--spark-1024", profile)
+    assert base["short_residual"] is None
+    assert args == {**base, "short_residual": operation}

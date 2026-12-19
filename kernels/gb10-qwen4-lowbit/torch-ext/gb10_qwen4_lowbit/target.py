@@ -7,7 +7,18 @@ prefix can restore its exact live state via a graph or a linked commit.
 
 import torch
 
-from . import byteproj, dual, hyper, lexical, moe, narrow_int8, pairs, signed, small
+from . import (
+    byteproj,
+    dual,
+    hc_tail,
+    hyper,
+    lexical,
+    moe,
+    narrow_int8,
+    pairs,
+    signed,
+    small,
+)
 from .checks import _CAPTURING
 from .qkv import Projection, joint
 
@@ -24,7 +35,7 @@ def _mixed_residual(runner, op, parts):
     return y.split(sizes), None if f is None else f.split(sizes)
 
 
-def _residual(att, op, x, tables, *, mixer_binding=None):
+def _normalize(att, op, x):
     normalized = torch.empty_like(x)
     att.norm._rms[(4 * x.size(0),)](
         x,
@@ -39,7 +50,11 @@ def _residual(att, op, x, tables, *, mixer_binding=None):
         num_warps=4,
         enable_fp_fusion=False,
     )
-    return _after_norm(att, op, normalized, tables, mixer_binding)
+    return normalized
+
+
+def _residual(att, op, x, tables, *, mixer_binding=None):
+    return _after_norm(att, op, _normalize(att, op, x), tables, mixer_binding)
 
 
 def _mixed_normalized(runner, op, normalized):
@@ -593,6 +608,18 @@ def forward(
     x = x.repeat(1, 1, 4)
     # Each row remains independent, including a partial last warp tile.
     mix = runner.front if runner.rust_short_mixer else None
+    policy = getattr(runner, "short_residual", None) if n <= 8 else None
+    fused = policy in ("norm", "both")
+    prepared = None
+    layers = runner.text.layers
+
+    def residual(op, x, normalized):
+        if normalized is None:
+            normalized = _normalize(att, op, x)
+        if policy in ("mixer", "both"):
+            return hc_tail.project(runner.front, op, normalized, runner.tables)
+        return _after_norm(att, op, normalized, runner.tables, mix)
+
     features = []
     att = runner.attention
     for i, layer in enumerate(runner.text.layers):
@@ -602,9 +629,8 @@ def forward(
                 if stem
                 else lexical.forward(runner, layer.ple, x, ids, undo, early=early)
             )
-        y, f = _residual(
-            att, layer.attn_hyper_connection, x, runner.tables, mixer_binding=mix
-        )
+        y, f = residual(layer.attn_hyper_connection, x, prepared)
+        prepared = None
         if i in taps:
             features.append(y)
         if i in runner.prefixes:
@@ -622,10 +648,14 @@ def forward(
                 else None,
                 stem=stem,
             )
-        x = small.join(x, z, f)
-        y, f = _residual(
-            att, layer.mlp_hyper_connection, x, runner.tables, mixer_binding=mix
-        )
+        if fused:
+            x, prepared = hc_tail.join(
+                runner.front, layer.mlp_hyper_connection, x, z, f
+            )
+        else:
+            x = small.join(x, z, f)
+        y, f = residual(layer.mlp_hyper_connection, x, prepared)
+        prepared = None
         z = moe.block(
             layer.mlp,
             y,
@@ -638,9 +668,23 @@ def forward(
             or getattr(layer.mlp.experts.up, "panel", False)
             else None,
         )
-        x = small.join(x, z, f)
-    top, _ = _residual(
-        att, runner.text.hyper_connection_mixer, x, runner.tables, mixer_binding=mix
+        # Between blocks 0 and 1 PLE modifies x before normalization.
+        if fused and i:
+            following = (
+                layers[i + 1].attn_hyper_connection
+                if i + 1 < len(layers)
+                else runner.text.hyper_connection_mixer
+            )
+            x, prepared = hc_tail.join(runner.front, following, x, z, f)
+        else:
+            x = small.join(x, z, f)
+    final = runner.text.hyper_connection_mixer
+    top, _ = _after_norm(
+        att,
+        final,
+        _normalize(att, final, x) if prepared is None else prepared,
+        runner.tables,
+        mix,
     )
     # The optional greedy head runs after replay. Logit requests must
     # instead get the complete, ordered output projection.

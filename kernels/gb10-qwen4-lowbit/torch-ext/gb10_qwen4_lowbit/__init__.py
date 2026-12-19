@@ -9,6 +9,7 @@ from .early_grams import ahead_grams
 from .embeddings import compact_embeddings_
 from .expert_mix import load_expert_mix
 from .expert_store import load_expert_widths
+from .hc_tail import short_residual
 from .loader import load_lossless, load_microscale, load_quantized
 from .mapped_grams import graph_gram_reads, prefetch_grams
 from .mixed import mixed_decode
@@ -63,6 +64,7 @@ __all__ = [
     "rust_viterbi",
     "save_cache",
     "select_h16_",
+    "short_residual",
     "trellis",
     "winner",
 ]

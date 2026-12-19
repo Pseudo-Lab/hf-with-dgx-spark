@@ -4,7 +4,7 @@ from contextlib import ExitStack
 
 import torch
 
-from . import dense, front, ple_panel, target
+from . import dense, front, hc_tail, ple_panel, target
 from .decoder import Decoder
 from .dflux import DFlux
 from .draft import Adaptive, Predictor, Proposal
@@ -205,6 +205,9 @@ class Stream(Decoder):
         self._expert_rows = None
         self.packed_modules = _layout(model)
         self.front = front.install(model, attention, stack)
+        self.short_residual = self._captured_residual = hc_tail._MODE.get()
+        if self.short_residual and self.front is None:
+            raise ValueError("Use a qualified short residual binding")
         self.rust_short_mixer = self._captured_short_mixer = rust_short_mixer
         self.rust_ple = self._captured_ple = rust_ple
         if rust_ple:
@@ -442,7 +445,7 @@ class Stream(Decoder):
             raise ValueError(
                 "Use fully resident packed weights and verified activation tables"
             )
-        if self.rust_short_mixer:
+        if self.rust_short_mixer or self.short_residual in ("mixer", "both"):
             from . import mixer
 
             mixer.ready(self)
@@ -585,6 +588,7 @@ class Stream(Decoder):
             and self._flex is self._captured_buffer
             and (self._flex is None or self._flex.limit == self.window_limit)
             and self.rust_short_mixer is self._captured_short_mixer
+            and self.short_residual is self._captured_residual
             and self.rust_ple is self._captured_ple
             and self.ple_panel is self._captured_ple_panel
             and (

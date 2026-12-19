@@ -313,6 +313,12 @@ def options(api, model, args, *, loader=None):
         raise ValueError(
             "Prefill graphs require one accelerated request and sizes between 13 and 2048 within capacity"
         )
+    if getattr(args, "short_residual", None) and (
+        not accelerated
+        or getattr(args, "batch_size", 1) != 1
+        or getattr(args, "rust_short_mixer", False)
+    ):
+        raise ValueError("Short residuals need one stream without --rust-short-mixer")
     if getattr(args, "rust_short_mixer", False) and (
         not accelerated or getattr(args, "batch_size", 1) != 1
     ):
@@ -1359,6 +1365,8 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "short_residual", None):
+            linked.enter_context(api.short_residual(args.short_residual))
         if getattr(args, "linked_commit", False):
             linked.enter_context(api.front.linked_commit())
         if getattr(args, "linked_ple", False):
@@ -1858,6 +1866,11 @@ def main(*, loader=None, after_requests=None):
         "--rust-striped-k",
         action="store_true",
         help="Write ranked K in CUDA Rust lane order for a single stream above capacity 2048",
+    )
+    parser.add_argument(
+        "--short-residual",
+        choices=("norm", "mixer", "both"),
+        help="Fuse 79 grouped norms or 80 four-channel mixer tails on 1..8-row target graphs.",
     )
     parser.add_argument(
         "--rust-short-mixer",
@@ -3101,6 +3114,8 @@ def main(*, loader=None, after_requests=None):
                     row["rust_striped_k"] = runner.rust_striped_k
                 if args.prefill_graph:
                     row["prefill_graph"] = ids.size(1) in args.prefill_graph
+                if args.short_residual:
+                    row["short_residual"] = runner.short_residual
                 if args.rust_short_mixer:
                     row["rust_short_mixer"] = runner.rust_short_mixer
                 if args.rust_byte_attn:
