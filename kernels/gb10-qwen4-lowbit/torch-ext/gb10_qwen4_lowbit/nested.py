@@ -2,7 +2,7 @@
 
 Use one decoder per context. The graph borrows the addresses of each
 projection. It must never outlive this context. This path handles individual
-prompts and serial generation, including an opt-in adaptive-table prefill. The
+prompts and serial generation, including opt-in prefill and verification panels. The
 separate queue kernels do not consume these tables.
 """
 
@@ -19,7 +19,7 @@ class Expert(torch.nn.Module):
     fragment_words = True
     progressive_prefix = True
 
-    def __init__(self, projection, *, grouped=False, stream=False):
+    def __init__(self, projection, *, grouped=False, stream=False, panel=False):
         super().__init__()
         if type(projection) not in (progressive.Projection, lane_tables.Projection):
             raise ValueError("Expected a prepared prefix or adaptive table")
@@ -31,6 +31,11 @@ class Expert(torch.nn.Module):
             stream and (not self.adaptive or projection.padded or self.pairs)
         ):
             raise ValueError("Streaming requires compact adaptive weights")
+        if type(panel) is not bool or (
+            panel and (not self.adaptive or projection.padded or self.pairs or stream)
+        ):
+            raise ValueError("Verification panels require compact scalar tables")
+        self.panel = panel
         self.grouped = grouped
         self.stream = stream
         self.padded = projection.padded if self.adaptive else None
@@ -115,7 +120,7 @@ def routed(x, ids, gates, up, down, act):
 
 
 @contextmanager
-def activate(model, pairs, *, grouped=False, stream=False):
+def activate(model, pairs, *, grouped=False, stream=False, panel=False):
     """Replace all 80 expert projections together on a private prepared model."""
     layers = model.model.language_model.layers
     if model.training or len(layers) != 40 or len(pairs) != 40:
@@ -144,11 +149,13 @@ def activate(model, pairs, *, grouped=False, stream=False):
         ):
             raise ValueError("Expected a private prepared model")
         pair = (
-            Expert(up, grouped=grouped, stream=stream),
-            Expert(down, grouped=grouped, stream=stream),
+            Expert(up, grouped=grouped, stream=stream, panel=panel),
+            Expert(down, grouped=grouped, stream=stream, panel=panel),
         )
         if pair[0].pairs is not pair[1].pairs:
             raise ValueError("Mismatched pair tables")
+        if panel and pair[0].bits != pair[1].bits:
+            raise ValueError("Verification panels require matched widths")
         for w, shape in zip(pair, checks.PROJECTIONS, strict=True):
             ptr = w.low.untyped_storage().data_ptr()
             if w.shape != shape or w.low.device != device or ptr in pointers:

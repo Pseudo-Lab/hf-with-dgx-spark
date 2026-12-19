@@ -202,6 +202,11 @@ EXPECTED = {
             for bits in (25, 35)
             for side in ("up", "down")
         },
+        **{
+            f"lane{bits}_vector_{side}": 6
+            for bits in (25, 35)
+            for side in ("up", "down")
+        },
         "lane25_batch_up": 6,
         "lane25_batch_down": 6,
         "lane35_batch_up": 6,
@@ -328,6 +333,15 @@ EXPECTED = {
         "w3_staged_mid_down": 9,
         "w3_staged_long_up": 9,
         "w3_staged_long_down": 9,
+        "prompt_mix32": 9,
+        "prompt_mix64": 9,
+        "w3_inverse": 3,
+        "w3_fused_one_up": 11,
+        **{
+            f"w3_fused_{size}_{side}": 11 if side == "up" else 9
+            for size in ("short", "mid", "long")
+            for side in ("up", "down")
+        },
         "p4_one_up": 9,
         "p4_short_up": 9,
         "p4_short_down": 9,
@@ -390,6 +404,18 @@ def signatures(text):
                     f"Expected a panel geometry word for {name}",
                 )
                 continue
+            if name in ("prompt_mix32", "prompt_mix64") and i == 8:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    "Expected the row count and injection flag",
+                )
+                continue
+            if name == "w3_inverse" and i == 2:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    "Expected the route count for the inverse permutation",
+                )
+                continue
             if name == "vocab4_score" and i == 8:
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
@@ -405,7 +431,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch|_stream)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch|_stream|_vector)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -911,6 +937,51 @@ def staged_prefill_ptx(text):
             )
 
 
+def fused_prefill_ptx(text):
+    """Read the permutation once. Reuse the final K tile for stores."""
+    for size, width in (("short", 2), ("mid", 4), ("long", 8)):
+        for side in ("up", "down"):
+            name = f"w3_fused_{size}_{side}"
+            raw = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(raw is not None, f"Missing {name}")
+            body = re.sub(r"//[^\n]*", "", raw.group(0))
+            gate = side == "up"
+            check(
+                f".shared .align 128 .b8 staging[{4096 * width}]" in body
+                and body.count("cp.async.ca.shared.global") == 1
+                and body.count("cp.async.cg.shared.global") == width
+                and body.count("cp.async.commit_group") == 3
+                and body.count("cp.async.wait_group 0;bar.sync 0;") == 1
+                and body.count("ld.global.v4.u32") == 5
+                and body.count("ldmatrix.sync.aligned.m8n8.x4.shared.b16") == 4 * width
+                and body.count("mma.sync.aligned") == 8 * width
+                and body.count("fma.rn.f32.f16 ") == body.count("0f80000000") == 64
+                and body.count("mul.rn.f32x2") == 32
+                and body.count("cvt.rn.bf16x2.f32") == 32 + 2 * width
+                # A block barrier in each arm of a divergent gate branch
+                # has distinct instruction addresses. Keep one rendezvous.
+                and body.count("bar.sync 0;") == 3
+                and body.count("@use_gate ld.global.u16") == 4 * width * int(gate)
+                and body.count("@use_gate prmt.b32") == 2 * width * int(gate)
+                and body.count("stmatrix.sync.aligned.m8n8.x2.trans.shared.b16")
+                == width
+                and body.count("ld.shared.v4.b32") == 1 + int(gate)
+                and body.count("mul.rn.bf16x2") == 4 * int(gate)
+                and body.count("st.global.v4.u32") == 1
+                and ".ftz" not in body
+                and ".local " not in body,
+                f"Unexpected fused W3 prompt path in {name}",
+            )
+    part = re.search(r"(?ms)^\.visible \.entry w3_fused_one_up\(.*?^}", text)
+    check(
+        part is not None
+        and part.group(0).count("mul.rn.bf16x2") == 1
+        and "mma.sync" not in part.group(0)
+        and ".ftz" not in part.group(0),
+        "Expected an independently rounded singleton gate",
+    )
+
+
 def column_tiles_ptx(text):
     # 1/2/4 fragments on up. On down, split 3- and 4-fragment jobs.
     for side, arms, fragments in (("up", 3, 7), ("down", 4, 10)):
@@ -1005,29 +1076,58 @@ def gate_kv_ptx(text):
         )
 
 
+def prompt_mix_ptx(text):
+    for width, multiplier in ((32, 1), (64, 2)):
+        name = f"prompt_mix{width}"
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        check(
+            body.count("cp.async.cg.shared.global") == 2 + 4 * multiplier
+            and body.count("ldmatrix.sync.aligned.m8n8.x4.shared.b16")
+            == 8 + 8 * multiplier
+            and body.count("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32")
+            == 32 * multiplier
+            and body.count("cvt.rn.bf16x2.f32") == 20 * multiplier
+            and body.count("mul.rn.bf16x2") == 16 * multiplier
+            and body.count("st.global.b32") == 1 + 4 * multiplier
+            and body.count("bar.sync") == 4
+            and "fma." not in body
+            and ".local " not in body
+            and ".ftz" not in body,
+            f"Unexpected prompt mixer rounding or tiling for {name}",
+        )
+
+
 def lane_stream_ptx(text):
     # Streaming is only a load policy, one MMA sequence per panel.
     for bits in (25, 35):
         for side in ("up", "down"):
-            name = f"lane{bits}_stream_{side}"
-            entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
-            check(entry is not None, f"Missing {name}")
-            body = entry.group(0)
-            steps = 4 if bits == 35 and side == "up" else 8
-            check(
-                body.count("ld.global.cs.u64")
-                == body.count("ld.global.cs.u16")
-                == steps
-                and body.count("ld.global.cs.u32") == steps * int(bits == 35)
-                and body.count("ld.shared.v2.u32") == 4 * steps * int(bits == 25)
-                and body.count("ld.shared.v4.u32") == 4 * steps * int(bits == 35)
-                and body.count("bar.sync") == 1
-                and body.count("mma.sync") == 4 * steps
-                and body.count("cvt.rn.bf16.f32") == 2
-                and ".local " not in body
-                and ".ftz" not in body,
-                f"Unexpected adaptive table or MMA sequence for {name}",
-            )
+            for vectors in (False, True):
+                family = "vector" if vectors else "stream"
+                name = f"lane{bits}_{family}_{side}"
+                entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+                check(entry is not None, f"Missing {name}")
+                body = entry.group(0)
+                steps = 2 if vectors else 4 if bits == 35 and side == "up" else 8
+                check(
+                    body.count("ld.global.cs.u64")
+                    == body.count("ld.global.cs.u16")
+                    == steps
+                    and body.count("ld.global.cs.u32") == steps * int(bits == 35)
+                    and body.count("ld.shared.v2.u32") == 4 * steps * int(bits == 25)
+                    and body.count("ld.shared.v4.u32") == 4 * steps * int(bits == 35)
+                    and (not vectors or body.count("ld.global.v4.u32") == 4)
+                    and body.count("bar.sync") == 1
+                    and body.count("mma.sync") == 4 * steps
+                    # Each mapped lane stores two independent positions
+                    # of 16 output rows. Scalar lanes only store the first.
+                    and body.count("cvt.rn.bf16.f32") == (4 if vectors else 2)
+                    and (not vectors or body.count("st.global.b16") == 4)
+                    and ".local " not in body
+                    and ".ftz" not in body,
+                    f"Unexpected adaptive table or MMA sequence for {name}",
+                )
 
 
 def pair_ptx(text):
@@ -1381,12 +1481,14 @@ def run(names, *, build=False, compile_again=False):
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())
+            prompt_mix_ptx(ptx.read_text())
             lane_stream_ptx(ptx.read_text())
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
             staged_prefill_ptx(ptx.read_text())
+            fused_prefill_ptx(ptx.read_text())
             vector_pair_tiles_ptx(ptx.read_text())
             vector_tile_loads(ptx.read_text())
             panel_fit_ptx(ptx.read_text())

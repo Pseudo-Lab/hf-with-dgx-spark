@@ -21,10 +21,15 @@ ctx, peer = check.ctx, check.peer
 
 
 @contextmanager
-def execute(api, att, mode, plan):
+def execute(api, att, mode, plan, *, silu=None):
+    if mode == "gate":
+        ev.check(silu is not None, "Missing activation table")
     enabled = mode in check.ATTENTION
     with (
-        api.front._staged_prefill(plan if mode in check.STAGING else None),
+        api.front._staged_prefill(
+            plan if mode in check.STAGING else None,
+            gate=silu if mode == "gate" else None,
+        ),
         att.rust_scan(enabled) as scan,
         att.fused_delta_prepare(enabled) as fusion,
         att.pipelined_qsa(enabled, skip_empty=enabled) as qsa,
@@ -33,7 +38,9 @@ def execute(api, att, mode, plan):
         yield {"scan": scan, "fusion": fusion, "qsa": qsa, "join": join}
 
 
-def trial(d, model, api, att, runner, prompts):
+def trial(d, model, api, att, runner, prompts, *, gate=False):
+    modes = check.GATED if gate else check.MODES
+    silu = runner.tables[0] if gate else None
     plan = runner.w3_prefill_plan()
     ev.check(plan.nbytes == check.staged.packed.COLUMN_BYTES, "Changed column storage")
     cases = tuple(prompts)
@@ -42,15 +49,16 @@ def trial(d, model, api, att, runner, prompts):
         {"routed", "extended_w3"}
         | check.staged.packed.OPS[check.staged.base.W3]
         | check.staged.packed.STAGED_OPS
+        | check.FUSED_OPS
     )
-    for k, mode in enumerate(check.ORDER):
-        first = k < len(check.MODES)
+    for k, mode in enumerate(modes + modes[::-1]):
+        first = k < len(modes)
         arm = {"mode": mode, "verified": None, "runs": []}
         if first:
             arm["verified"] = []
             for i in cases:
                 with (
-                    execute(api, att, mode, plan) as hooks,
+                    execute(api, att, mode, plan, silu=silu) as hooks,
                     api.front.observe() as hits,
                 ):
                     row = bench.proof(model, runner, prompts[i], peer.LIMIT, False)
@@ -59,9 +67,7 @@ def trial(d, model, api, att, runner, prompts):
                 observed = {k: dict(v) for k, v in hooks.items()}
                 print("exact", mode, i, observed, calls, flush=True)
                 study.equal(observed, check.expected(i, mode), "Unexpected dispatch")
-                check.staged.paths(
-                    calls, i, 1, "staged" if mode in check.STAGING else "current"
-                )
+                check.paths(calls, i, mode)
                 arm["verified"].append(
                     {
                         "index": i,
@@ -71,7 +77,7 @@ def trial(d, model, api, att, runner, prompts):
                     }
                 )
         for i in cases if first else cases[::-1]:
-            with execute(api, att, mode, plan) as hooks:
+            with execute(api, att, mode, plan, silu=silu) as hooks:
                 row = bench.timed(runner, prompts[i], peer.LIMIT, "series", gold[i])
             row.update(
                 index=i, width=1, attention={k: dict(v) for k, v in hooks.items()}
@@ -110,7 +116,7 @@ def run(a):
     prompts, meta = context.render(a, tok)
     stock = peer.audit(ev.read(a.peer))
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
-    cfg = check.policy(a.band)
+    cfg = check.policy(a.band, gate=a.fused_gate)
     control = check.anchor(a, a.band)
     d.update(
         config=cfg,
@@ -160,11 +166,11 @@ def run(a):
             d["target"],
             "Different startup",
         )
-        trial(d, model, api, att, runner, prompts)
+        trial(d, model, api, att, runner, prompts, gate=a.fused_gate)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    summary = check.audit(ev.read(pending), a, a.band)
+    summary = check.audit(ev.read(pending), a, a.band, gate=a.fused_gate)
     print(a.band, summary["verified"], flush=True)
     pending.rename(dst)
 
@@ -174,5 +180,5 @@ if __name__ == "__main__":
     for name in ("root", "private", "inputs", "folder"):
         p.add_argument(name, type=Path)
     p.add_argument("--band", choices=ctx.BANDS, required=True)
-    check.options(p)
+    check.options(p, gating=True)
     run(p.parse_args())

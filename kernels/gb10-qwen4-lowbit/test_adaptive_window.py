@@ -80,6 +80,38 @@ class Ablation(unittest.TestCase):
         self.assertAlmostEqual(out[0]["times"]["triton"]["return_tps"], 127 * 1e8)
         self.assertAlmostEqual(out[0]["times"]["rust"]["after_s"], 1e-8)
 
+    def test_mixer(self):
+        arms = []
+        for j, name in enumerate((*c.MIXED, *c.MIXED[::-1])):
+            arm = deepcopy(self.rows[1 if j < 2 else -2])
+            arm["mode"] = name
+            for row in arm["verified"]:
+                row["calls"] = {
+                    k.replace("_staged_", "_fused_"): v for k, v in row["calls"].items()
+                } | {"w3_inverse": 40}
+                row["attention"] = c.expected(row["index"], name)
+            for row in arm["runs"]:
+                row["attention"] = c.expected(row["index"], name)
+            arms.append(arm)
+
+        def compare(rows):
+            return c.compare(rows, self.keys, self.proof, self.history, mixer=True)
+
+        out = compare(arms)
+        self.assertEqual(set(c.durations(out, mixer=True)), set(c.MIXED))
+        self.assertEqual(arms[2]["runs"][0]["attention"]["mixer"], {"prompt_mix32": 81})
+        for key in ("verified", "runs"):
+            broken = deepcopy(arms)
+            broken[1][key][0]["attention"]["mixer"]["prompt_mix64"] = 80
+            with self.assertRaises(ValueError):
+                compare(broken)
+        broken = deepcopy(arms)
+        broken[1]["verified"][0]["calls"]["w3_inverse"] = 39
+        with self.assertRaises(ValueError):
+            compare(broken)
+        with self.assertRaises(ValueError):
+            self.compare(arms)
+
     def test_events(self):
         events = [
             [7, 7, 3, 0],

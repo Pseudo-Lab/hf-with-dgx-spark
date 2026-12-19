@@ -1,7 +1,8 @@
-"""Measure W3 prompt projections and CUDA Rust attention separately and together."""
+"""Measure adaptive DeltaNet buffering or residual mixing on identical W3 prompts."""
 
 import argparse
 from collections import Counter
+from contextlib import nullcontext
 from pathlib import Path
 
 import torch
@@ -36,10 +37,11 @@ def trial(model, packages, tok, prompts, d, proposal, mode, reverse):
             capacity=cfg["capacity"],
             retain_prefill=True,
             draft=proposal,
-            window_limit=check.LIMITS[mode],
+            window_limit=cfg["limits"][mode],
             **cfg["settings"],
         ) as runner,
         api.fused_residual(False),
+        runner.prompt_mixer() if mode == "mixer16" else nullcontext(Counter()) as mixer,
     ):
         runner.enable_suffix(wide=True, series=True)
         study.equal(
@@ -53,6 +55,19 @@ def trial(model, packages, tok, prompts, d, proposal, mode, reverse):
         ev.check(
             plan.nbytes == check.staged.packed.COLUMN_BYTES, "Changed column storage"
         )
+
+        def scope():
+            mixer.clear()
+            if mode in check.MIXED:
+                return prefill.execute(api, att, "gate", plan, silu=runner.tables[0])
+            return prefill.execute(api, att, "combined", plan)
+
+        def counts(hooks):
+            result = {k: dict(v) for k, v in hooks.items()}
+            if mode in check.MIXED:
+                result["mixer"] = dict(mixer)
+            return result
+
         cases = tuple(prompts)
         gold = dict(zip(cases, d["proof"], strict=True))
         factor_bytes = (
@@ -71,20 +86,19 @@ def trial(model, packages, tok, prompts, d, proposal, mode, reverse):
             {"routed", "extended_w3"}
             | check.staged.packed.OPS[check.staged.base.W3]
             | check.staged.packed.STAGED_OPS
+            | check.attention.FUSED_OPS
         )
         for i in cases:
             with (
-                prefill.execute(api, att, "combined", plan) as hooks,
+                scope() as hooks,
                 api.front.observe() as hits,
             ):
                 row = bench.proof(model, runner, prompts[i], peer.LIMIT, False)
             study.equal(row, gold[i], "Changed W3 proof")
-            observed = {k: dict(v) for k, v in hooks.items()}
+            observed = counts(hooks)
             routes = dict(Counter(z for z in hits if z in names))
-            study.equal(
-                observed, check.attention.expected(i, "combined"), "Unexpected dispatch"
-            )
-            check.staged.paths(routes, i, 1, "staged")
+            study.equal(observed, check.expected(i, mode), "Unexpected dispatch")
+            check.paths(routes, i, mode)
             arm["verified"].append(
                 {
                     "index": i,
@@ -95,14 +109,12 @@ def trial(model, packages, tok, prompts, d, proposal, mode, reverse):
             )
             print("exact", mode, i, len(runner.accepted), flush=True)
         for i in cases[::-1] if reverse else cases:
-            with prefill.execute(api, att, "combined", plan) as hooks:
+            with scope() as hooks:
                 row = bench.timed(runner, prompts[i], peer.LIMIT, "series", gold[i])
-            row.update(
-                index=i, width=1, attention={k: dict(v) for k, v in hooks.items()}
-            )
+            row.update(index=i, width=1, attention=counts(hooks))
             study.equal(
                 row["attention"],
-                check.attention.expected(i, "combined"),
+                check.expected(i, mode),
                 "Unexpected timed dispatch",
             )
             if runner._flex is not None:
@@ -146,7 +158,7 @@ def run(a):
     prompts, meta = context.render(a, tok)
     stock = peer.audit(ev.read(a.peer))
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
-    cfg = check.policy(a.band)
+    cfg = check.policy(a.band, mixer=a.prompt_mixer)
     control = check.anchor(a, a.band)
     d.update(
         config=cfg,
@@ -173,8 +185,17 @@ def run(a):
         projection_bits=tuple(cfg["bits"]),
         **cfg["draft"],
     )
-    for j, mode in enumerate(check.ORDER):
-        trial(model, packages, tok, prompts, d, proposal, mode, j >= len(check.MODES))
+    for j, mode in enumerate(cfg["order"]):
+        trial(
+            model,
+            packages,
+            tok,
+            prompts,
+            d,
+            proposal,
+            mode,
+            j >= len(cfg["order"]) // 2,
+        )
         accelerated.release()
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)

@@ -37,6 +37,7 @@ mod panel_fit;
 mod parity;
 mod ple;
 mod prefill;
+mod prompt_mix;
 mod staged_prefill;
 mod qkv;
 mod refine;

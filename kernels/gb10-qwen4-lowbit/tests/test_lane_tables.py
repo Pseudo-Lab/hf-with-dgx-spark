@@ -340,3 +340,105 @@ def test_stream_routes(gb10, same, bits):
             f"lane{bits}5_stream_down",
         ]
         same(fresh, ref)
+
+
+@pytest.mark.parametrize("bits", [2, 3])
+def test_verification_panel(gb10, same, bits):
+    nested = import_module(gb10.__name__ + ".nested")
+    moe = import_module(gb10.__name__ + ".moe")
+    encoder = nested.lane_tables.Encoder(grid(bits, "cuda"))
+    dev = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(dev)
+    assert binding is not None
+    ops = []
+    for m, k in ((1024, 2048), (2048, 512)):
+        raw = encoder.encode(
+            torch.randn((16, m, k), device=dev, dtype=torch.bfloat16) * 0.035
+        )
+        ops.append(encoder.pack(raw))
+        for invalid in ({"panel": 1}, {"panel": True, "stream": True}):
+            with pytest.raises(ValueError):
+                nested.Expert(ops[-1], **invalid)
+        with pytest.raises(ValueError):
+            nested.Expert(encoder.pack(raw, padded=True), panel=True)
+    baseline = [nested.Expert(op, grouped=True) for op in ops]
+    active = [nested.Expert(op, grouped=True, panel=True) for op in ops]
+    codes = torch.arange(65536, device=dev).short().view(torch.bfloat16)
+    tables = (torch.nn.functional.silu(codes), codes.sigmoid(), None)
+    for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16):
+        x = torch.randn((n, 1, 2048), device=dev, dtype=torch.bfloat16)
+        ids = torch.randn((n, 16), device=dev).topk(8, -1).indices.contiguous()
+        shared = torch.randn_like(x)
+        weight = torch.randn(n, device=dev, dtype=torch.bfloat16)
+        scores = torch.rand(n, 8, device=dev).softmax(1).bfloat16()
+
+        def run(
+            pair,
+            launch=binding,
+            data=x,
+            selected=ids,
+            values=shared,
+            weights=weight,
+            gates=scores,
+        ):
+            op = SimpleNamespace(experts=SimpleNamespace(up=pair[0], down=pair[1]))
+            return moe._finish(
+                op,
+                data,
+                tables,
+                values,
+                weights,
+                gates,
+                selected,
+                None,
+                lane_binding=launch,
+            )
+
+        with pytest.raises(ValueError, match="panels"):
+            run([baseline[0], active[1]])
+        if n > 1:
+            with pytest.raises(ValueError):
+                run(active, None)
+        with gb10.front.observe() as calls:
+            candidate = run(active)
+        same(candidate, run(baseline))
+        tag = "vector_" if n > 1 else ""
+        assert [s for s in calls if s.startswith("lane")] == [
+            f"lane{bits}5_{tag}up",
+            f"lane{bits}5_{tag}down",
+        ]
+        assert calls.count("gather_vectors") == int(n > 1)
+        if n not in (2, 8, 16):
+            continue
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(stream):
+            run(active)
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph, stream=stream):
+            capture = gb10.checks._CAPTURING
+            mark = capture.set(True)
+            try:
+                y = run(active)
+            finally:
+                capture.reset(mark)
+        torch.cuda.current_stream().wait_stream(stream)
+        # Replace the routing on every replay. Cover a second job for the
+        # same expert and the boundary at eight positions. Poison stale rows.
+        for replay in range(5):
+            if replay == 0:
+                ids.copy_(torch.arange(8, device=dev).expand_as(ids))
+            elif replay == 1:
+                ids.copy_((torch.arange(8, device=dev) + 8).expand_as(ids))
+                x[:, :, ::7] = -0.0
+            elif replay == 2:
+                ids.copy_(torch.randn((n, 16), device=dev).topk(8, -1).indices)
+                x.mul_(2.0**-126)
+            elif replay == 3:
+                x.normal_()
+                ids[:1].copy_(torch.arange(8, device=dev).unsqueeze(0))
+            else:
+                ids.fill_(15)
+            y.fill_(float("nan"))
+            graph.replay()
+            same(y, run(baseline))

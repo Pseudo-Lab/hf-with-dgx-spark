@@ -259,6 +259,8 @@ def options(api, model, args):
             raise ValueError("Use --engine classic for E4 or W2 parity weights")
         capable = False
     accelerated = capable if args.engine == "auto" else args.engine == "stream"
+    if getattr(args, "prompt_mixer", False) and not accelerated:
+        raise ValueError("--prompt-mixer requires the stream engine")
     if getattr(args, "rust_mixed_decode", False) and (
         not accelerated
         or not hasattr(model, "_gb10_expert_mask")
@@ -1363,6 +1365,11 @@ def main():
         help="Use CUDA Rust for both W2 and W3 bare cyclic projections in ring-fit3 and cyclic-fit3",
     )
     parser.add_argument(
+        "--fused-gate-prefill",
+        action="store_true",
+        help="Fuse W3 prompt gathering, expert up projections and BF16 SiLU products in CUDA Rust. Implies --staged-prefill. Fresh single-stream prompts only.",
+    )
+    parser.add_argument(
         "--staged-prefill",
         action="store_true",
         help="Prepare 50 MiB of FP16 column factors once and use staged CUDA Rust prompt projections on one W3 stream. Implies --rust-w3.",
@@ -1770,6 +1777,11 @@ def main():
         help="Try pipelined Rust attention on a single prompt of 2049 to 32768 tokens",
     )
     parser.add_argument(
+        "--prompt-mixer",
+        action="store_true",
+        help="Join the gate projection with the residual mixer in CUDA Rust on 256..32768 token prompts. Requires a fresh single stream without prefill graphs.",
+    )
+    parser.add_argument(
         "--fused-residual",
         action="store_true",
         help="Join BF16 residual injection and the following RMSNorm on single-stream 256 to 32768 token prefills",
@@ -1976,6 +1988,24 @@ def main():
         help="Preserve BF16 scores with a 32-row Rust vocabulary and 8-step DeltaNet state on full synchronous batches of 128. Partial groups use ordinary decoding. This preset defaults to --reserve-gib 20. Use --mapped-grams to reduce resident memory on a shared GB10.",
     )
     args = parser.parse_intermixed_args()
+    if args.prompt_mixer and (
+        args.engine == "classic"
+        or args.batch_size not in (None, 1)
+        or args.prefill_graph
+        or args.reuse_prefix
+        or args.bf16_batch128
+        or args.w3_queue32
+        or args.w3_batch128
+    ):
+        parser.error(
+            "--prompt-mixer requires a fresh single stream without prefill graphs"
+        )
+    if args.fused_gate_prefill:
+        if args.prefill_graph or args.reuse_prefix:
+            parser.error(
+                "--fused-gate-prefill requires fresh prompts outside prefill graphs"
+            )
+        args.staged_prefill = True
     if args.staged_prefill:
         if (
             args.engine == "classic"
@@ -2378,9 +2408,14 @@ def main():
         api.decoder(model, attn, rms=rms, router=True, **configuration) as runner,
         ExitStack() as sessions,
     ):
+        if args.prompt_mixer:
+            hooks_mixer = sessions.enter_context(runner.prompt_mixer())
         if args.staged_prefill:
             plan = runner.w3_prefill_plan()
-            sessions.enter_context(api.front._staged_prefill(plan))
+            gate = runner.tables[0] if args.fused_gate_prefill else None
+            sessions.enter_context(api.front._staged_prefill(plan, gate=gate))
+            if args.fused_gate_prefill and args.jsonl:
+                gate_hits = sessions.enter_context(api.front.observe())
         for size in dict.fromkeys(args.prefill_graph):
             runner.prepare_prefill(size)
         if args.reuse_suffix:
@@ -2402,10 +2437,14 @@ def main():
                 prefix_session.session(runner, attn, prefix_budget)
             )
         hooks = {"scan": scans, "fusion": fusions, "qsa": sparse, "join": residuals}
+        if args.prompt_mixer:
+            hooks["mixer"] = hooks_mixer
         if args.prefetch_grams:
             hooks["grams"] = grams
         enabled = {key: ctr for key, ctr in hooks.items() if ctr is not None}
         for ids in inputs:
+            if args.fused_gate_prefill and args.jsonl:
+                gate_hits.clear()
             if args.jsonl and enabled:
                 before = {key: dict(ctr) for key, ctr in enabled.items()}
             timer = Timer() if args.jsonl else None
@@ -2506,6 +2545,9 @@ def main():
                 if args.staged_prefill:
                     row["staged_prefill_requested"] = True
                     row["staged_column_bytes"] = plan.nbytes
+                    if args.fused_gate_prefill:
+                        row["fused_gate_prefill_requested"] = True
+                        row["fused_gate_layers"] = gate_hits.count("w3_inverse")
                 if args.rust_h16:
                     row["rust_h16"] = True
                     if getattr(args, "h16_shared", False):

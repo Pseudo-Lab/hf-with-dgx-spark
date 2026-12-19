@@ -19,12 +19,35 @@ ORDER = MODES + MODES[::-1]
 LIMITS = {"triton": 0, "rust": 0, "buffer16": 16, "buffer12": 12}
 
 
-def policy(band):
-    return attention.policy(band) | {"order": list(ORDER), "limits": LIMITS}
+MIX_DIR = staged.OUT.parent / "prompt-mixer"
+MIXED = ("gate16", "mixer16")
+MIX_LIMITS = dict.fromkeys(MIXED, 16)
+
+
+def policy(band, *, mixer=False):
+    methods = MIXED if mixer else MODES
+    return attention.policy(band, gate=mixer) | {
+        "order": list(methods + methods[::-1]),
+        "limits": MIX_LIMITS if mixer else LIMITS,
+    }
+
+
+def expected(i, mode):
+    result = attention.expected(i, "combined")
+    if mode in MIXED:
+        name = "prompt_mix64" if peer.LENGTHS[i] <= 2048 else "prompt_mix32"
+        result["mixer"] = {name: 81} if mode == "mixer16" else {}
+    return result
+
+
+def paths(hits, i, mode):
+    if mode in MIXED:
+        return attention.paths(hits, i, "gate")
+    return staged.paths(hits, i, 1, "staged")
 
 
 def capture(mode):
-    ev.check(mode in MODES, "Invalid verifier")
+    ev.check(mode in MODES + MIXED, "Invalid verifier")
     # Two warm-ups and one capture for each width, 30 recurrent layers.
     if mode == "triton":
         return {}
@@ -83,30 +106,32 @@ def ratios(x, y):
     }
 
 
-def compare(rows, keys, proof, history):
+def compare(rows, keys, proof, history, *, mixer=False):
+    methods = MIXED if mixer else MODES
+    limits = MIX_LIMITS if mixer else LIMITS
     gold = dict(zip(keys, proof, strict=True))
-    by_case = {i: {mode: [] for mode in MODES} for i in keys}
-    for j, (mode, arm) in enumerate(zip(ORDER, rows, strict=True)):
+    by_case = {i: {mode: [] for mode in methods} for i in keys}
+    for j, (mode, arm) in enumerate(zip(methods + methods[::-1], rows, strict=True)):
         ev.check(
             arm["mode"] == mode
             and arm["capture"] == capture(mode)
-            and arm["factor_bytes"] == 30 * 2 * 16 * 32 * 260 * 4 * bool(LIMITS[mode]),
+            and arm["factor_bytes"] == 30 * 2 * 16 * 32 * 260 * 4 * bool(limits[mode]),
             "Changed verifier or state buffer",
         )
         for i, checked in zip(keys, arm["verified"], strict=True):
             ev.check(
                 checked["index"] == i
                 and checked["proof"] == ev.fingerprint(gold[i])
-                and checked["attention"] == attention.expected(i, "combined"),
+                and checked["attention"] == expected(i, mode),
                 "Different verification or attention path",
             )
-            staged.paths(checked["calls"], i, 1, "staged")
+            paths(checked["calls"], i, mode)
         for i, row in zip(
-            keys if j < len(MODES) else keys[::-1], arm["runs"], strict=True
+            keys if j < len(methods) else keys[::-1], arm["runs"], strict=True
         ):
             rate = sample(row, gold[i], i)
             ev.check(
-                row["attention"] == attention.expected(i, "combined")
+                row["attention"] == expected(i, mode)
                 and (row["events"], row["series_blocks"]) == history[i],
                 "Changed attention or acceptance",
             )
@@ -120,12 +145,16 @@ def compare(rows, keys, proof, history):
         n = gold[i]["tokens"]
         stats = []
         for left, right in (
-            ("triton", "rust"),
-            ("triton", "buffer16"),
-            ("triton", "buffer12"),
-            ("rust", "buffer16"),
-            ("rust", "buffer12"),
-            ("buffer12", "buffer16"),
+            (MIXED,)
+            if mixer
+            else (
+                ("triton", "rust"),
+                ("triton", "buffer16"),
+                ("triton", "buffer12"),
+                ("rust", "buffer16"),
+                ("rust", "buffer12"),
+                ("buffer12", "buffer16"),
+            )
         ):
             pairs = [
                 ratios(x, y) for x, y in zip(modes[left], modes[right], strict=True)
@@ -147,16 +176,16 @@ def compare(rows, keys, proof, history):
                 "times": points,
                 "gains": stats,
                 "per_layer": {
-                    k: ledger(history[i][0], v) for k, v in LIMITS.items() if v
+                    k: ledger(history[i][0], v) for k, v in limits.items() if v
                 },
             }
         )
     return result
 
 
-def durations(rows):
+def durations(rows, *, mixer=False):
     result = {}
-    for mode in MODES:
+    for mode in MIXED if mixer else MODES:
         samples = [row["times"][mode] for row in rows]
         wall = sum(v["wall_s"] for v in samples)
         after = sum(v["after_s"] for v in samples)
@@ -187,7 +216,7 @@ def audit(d, a, band):
             for k in ("target", "cache", "prompts", "capacity", "proof", "stock")
         )
         and d["anchor"] == control["verified"]
-        and d["config"] == policy(band)
+        and d["config"] == policy(band, mixer=a.prompt_mixer)
         and len({v["kernel"]["commit"] for v in d["build"].values()}) == 1
         and type(d["peak"]) is int
         and d["peak"] > 0,
@@ -197,27 +226,35 @@ def audit(d, a, band):
     history = {row["index"]: (row["events"], row["series_blocks"]) for row in previous}
     return {
         "verified": ctx.proofs(d["proof"], band, None),
-        "results": compare(d["rounds"], tuple(ctx.BANDS[band]), d["proof"], history),
+        "results": compare(
+            d["rounds"],
+            tuple(ctx.BANDS[band]),
+            d["proof"],
+            history,
+            mixer=a.prompt_mixer,
+        ),
     }
 
 
 def options(p):
     staged.options(p)
+    p.add_argument("--prompt-mixer", action="store_true")
     p.add_argument("--control", type=Path, default=staged.OUT)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
+    p.add_argument("folder", type=Path, nargs="?")
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     options(p)
     a = p.parse_args()
+    a.folder = a.folder or (MIX_DIR if a.prompt_mixer else OUT)
     report = {
         band: audit(ev.read(a.folder / (band + ".json")), a, band) for band in ctx.BANDS
     }
     for section in report.values():
-        section["total"] = durations(section["results"])
+        section["total"] = durations(section["results"], mixer=a.prompt_mixer)
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
@@ -228,7 +265,10 @@ def main():
             print(
                 row["length"],
                 row["tokens"],
-                *(round(row["times"][k]["return_tps"], 4) for k in MODES),
+                *(
+                    round(row["times"][k]["return_tps"], 4)
+                    for k in (MIXED if a.prompt_mixer else MODES)
+                ),
             )
 
 

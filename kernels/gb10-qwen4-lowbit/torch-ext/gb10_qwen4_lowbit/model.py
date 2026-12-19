@@ -116,6 +116,7 @@ class PackedExperts(torch.nn.Module):
                 getattr(w, "fragment_words", False),
                 getattr(w, "rust_w3", False),
                 getattr(w, "rust_w2", False),
+                getattr(w, "panel", False),
                 w.signature()
                 if type(w) is ops.mixed.Expert or getattr(w, "portable_split", False)
                 else tuple(id(b) for b in w._buffers.values()),

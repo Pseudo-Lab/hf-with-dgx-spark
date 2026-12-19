@@ -855,14 +855,29 @@ class Stream(Decoder):
             for w in (layer.mlp.experts.up, layer.mlp.experts.down)
         )
 
-    def staged_prefill(self):
+    def prompt_mixer(self):
+        """Fuse the hyper-connection up projection during fresh serial prefill.
+
+        Use an idle accelerated decoder without prefill graphs. The launch
+        counters cover only prompts of 256..32768 positions. Keep the
+        decoder and its weights private throughout this context.
+        """
+        from . import prompt_mix
+
+        return prompt_mix.install(self)
+
+    def staged_prefill(self, *, fused=False):
         """Scope W3 prompt acceleration around the lifetime of a worker.
 
         On the ordinary fresh serial path, prompts of 8193..32768 tokens
         stay packed with an extended, checked job table. Pre-existing
         graphs replay their captured operations. Keep weights immutable.
         """
-        return front._staged_prefill(self.w3_prefill_plan())
+        if type(fused) is not bool or (fused and self.tables is None):
+            raise ValueError("Fused W3 requires the accelerated BF16 lookup tables")
+        return front._staged_prefill(
+            self.w3_prefill_plan(), gate=self.tables[0] if fused else None
+        )
 
     def _check_w3(self):
         from . import trellis

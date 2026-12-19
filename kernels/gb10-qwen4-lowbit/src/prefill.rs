@@ -219,9 +219,63 @@ pub(super) unsafe fn singleton<const K: u32, const M: u32>(
     labels: *const u32,
     y: *mut u16,
 ) {
+    single::<K, M, false>(
+        x,
+        data,
+        offs,
+        labels,
+        y,
+        core::ptr::null(),
+        core::ptr::null(),
+    );
+}
+
+/// # Safety
+/// One job per 64-thread block, 32 blocks across channels. The private
+/// route order maps to n prompt rows (see staged_prefill). The two
+/// warps produce the gate and value halves of the same 16 channels.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn w3_fused_one_up(
+    x: *const u32,
+    low: *const u32,
+    high: *const u32,
+    scale: *const u16,
+    column: *const u32,
+    book: *const u32,
+    offsets: *const u32,
+    jobs: *const u32,
+    y: *mut u16,
+    perm: *const u64,
+    silu: *const u16,
+) {
+    let data = Packed::<false, false> {
+        low,
+        high,
+        scale,
+        column,
+        book,
+    };
+    single::<2048, 1024, true>(x, data, offsets, jobs, y, perm, silu)
+}
+
+#[inline(always)]
+unsafe fn single<const K: u32, const M: u32, const GATE: bool>(
+    x: *const u32,
+    data: impl Reader,
+    offs: *const u32,
+    labels: *const u32,
+    y: *mut u16,
+    perm: *const u64,
+    silu: *const u16,
+) {
     let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let lane = t % 32;
-    let r = t / 32;
+    let warp = _thread_idx_x() / 32;
+    let r = if GATE {
+        _block_idx_x() + warp * 32
+    } else {
+        t / 32
+    };
     let row = lane / 4;
     let l = lane % 4;
     let e = ld(labels, _block_idx_y());
@@ -230,6 +284,11 @@ pub(super) unsafe fn singleton<const K: u32, const M: u32>(
         return;
     }
     let start = if e == 0 { 0 } else { ld(offs, e - 1) };
+    let src = if GATE {
+        ld(perm, start) as u32 / 8
+    } else {
+        start
+    };
     let e = e % 256; // one independent run per (prompt, expert)
     let mut up = [[0f32; 4]; 2];
     let mut down = [[0f32; 8]; 2];
@@ -237,7 +296,7 @@ pub(super) unsafe fn singleton<const K: u32, const M: u32>(
     for i in 0..K / 128 {
         let g = (e * (M / 16) + r) * (K / 128) + i;
         data.visit::<K, M, 0, false>(shared, g, lane, |j, w| {
-            let f = start * (K / 2) + i * 64 + j * 8 + l;
+            let f = src * (K / 2) + i * 64 + j * 8 + l;
             for h in 0..2 {
                 let mut dot = 0f32;
                 for z in 0..2 {
@@ -280,6 +339,7 @@ pub(super) unsafe fn singleton<const K: u32, const M: u32>(
             }
         });
     }
+    let mut out = [0u16; 2];
     for h in 0..2 {
         let v = if K == 2048 {
             let a = reduce4(up[h][0] + up[h][2], lane);
@@ -291,8 +351,30 @@ pub(super) unsafe fn singleton<const K: u32, const M: u32>(
             let b = (p[1] + p[5]) + (p[3] + p[7]);
             reduce4(a + b, lane)
         };
-        if l == 0 {
+        if GATE {
+            out[h] = bf(v);
+        } else if l == 0 {
             *y.add((start * M + r * 16 + row) as usize + h * 8) = bf(v);
+        }
+    }
+    // The reader is finished with the W3 table. Reuse its first
+    // eight words to share rounded values across the two warps.
+    if GATE {
+        asm!("bar.sync 0;", options(nostack));
+        let ptr = shared + 4 * row;
+        if warp == 1 && l == 0 {
+            let val = out[0] as u32 | ((out[1] as u32) << 16);
+            asm!("st.shared.b32 [{p}],{v};",p=in(reg32)ptr,v=in(reg32)val,options(nostack));
+        }
+        asm!("bar.sync 0;", options(nostack));
+        if warp == 0 && l == 0 {
+            let v: u32;
+            asm!("ld.shared.b32 {v},[{p}];",p=in(reg32)ptr,v=out(reg32)v,options(nostack));
+            let a = ld(silu, out[0] as u32) as u32 | (ld(silu, out[1] as u32) as u32) << 16;
+            let p = super::product(a, v);
+            let dst = y.add((start * 512 + r * 16 + row) as usize);
+            *dst = p as u16;
+            *dst.add(8) = (p >> 16) as u16;
         }
     }
 }

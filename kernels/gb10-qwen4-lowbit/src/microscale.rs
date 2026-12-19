@@ -13,6 +13,10 @@
 //! M/16 warps per slot. Grouped adaptive prompts use control=(slots<<9)|E,
 //! 8..16384 slots, one grid row per private lane_jobs row, M/16 warps
 //! per group and zero-initialized output for invalid labels.
+//! Verification panels use the same control and 16..128 slots from
+//! route.select. Each job covers at most eight slots. All slots are
+//! written. Both inputs use a 4x4 transpose of BF16 pairs within K32,
+//! aligned to 16 bytes, from gather_vectors or the gated activation.
 //! Python guards the Qwen4 shapes and alignments. All maps are private
 //! outputs from the validated router. Inputs and outputs are disjoint.
 
@@ -171,6 +175,7 @@ unsafe fn apply<
     const BITS: u32,
     const STREAM: bool,
     const PAIRS: bool,
+    const VECTORS: bool,
 >(
     x: *const u32,
     low: *const u32,
@@ -185,7 +190,14 @@ unsafe fn apply<
     let row = t / 32 * 16 + lane / 4;
     let l = lane % 4;
     let slot = _block_idx_y();
-    let mapped = !STREAM && control & 1 != 0;
+    // STREAM selects cache policy. Only the old scalar streaming kernels
+    // also imply a direct route. Vector panels always consume gather's
+    // nine-word descriptor, including its -1 sentinels for unused lanes.
+    let mapped = if VECTORS {
+        true
+    } else {
+        !STREAM && control & 1 != 0
+    };
     let cap = control >> 1;
     let meta = labels.add((slot * if mapped { 9 } else { 2 }) as usize);
     let id = if mapped {
@@ -216,13 +228,21 @@ unsafe fn apply<
     } else {
         slot
     };
-    let index = if STREAM || ix < slots { ix } else { 0 };
+    let index = if (STREAM && !VECTORS) || ix < slots {
+        ix
+    } else {
+        0
+    };
     let input = if K == 2048 { index / 8 } else { index };
     let mut acc = [0f32; 4];
 
     // A single position consumes each weight once. Avoid allocating it
     // for a long lifetime and unroll all eight panels on the down path.
-    let step = if STREAM && (BITS == 25 || K == 512) {
+    // Verifier panels have more independent work per job. Limit the
+    // unrolling to two K64 tiles to keep multiple jobs in flight.
+    let step = if VECTORS {
+        2
+    } else if STREAM && (BITS == 25 || K == 512) {
         8
     } else {
         4
@@ -271,8 +291,16 @@ unsafe fn apply<
                             )
                         };
                         let x0 = ix + 8 * $k;
-                        acc = mma([a[0], b[0], a[1], b[1]], ld(x, x0), ld(x, x0 + 4), acc);
-                        acc = mma([a[2], b[2], a[3], b[3]], ld(x, x0 + 8), ld(x, x0 + 12), acc);
+                        if VECTORS {
+                            // Move the low two lane bits from a stride of
+                            // one pair to four pairs. Keep the MMA order.
+                            let [r, s, t, u] = vector(x, x0 + 3 * l);
+                            acc = mma([a[0], b[0], a[1], b[1]], r, s, acc);
+                            acc = mma([a[2], b[2], a[3], b[3]], t, u, acc);
+                        } else {
+                            acc = mma([a[0], b[0], a[1], b[1]], ld(x, x0), ld(x, x0 + 4), acc);
+                            acc = mma([a[2], b[2], a[3], b[3]], ld(x, x0 + 8), ld(x, x0 + 12), acc);
+                        }
                     }};
                 }
                 advance!(0);
@@ -281,8 +309,10 @@ unsafe fn apply<
         }
         panel!(0);
         panel!(1);
-        panel!(2);
-        panel!(3);
+        if step >= 4 {
+            panel!(2);
+            panel!(3);
+        }
         if step == 8 {
             panel!(4);
             panel!(5);
@@ -317,6 +347,9 @@ macro_rules! entry {
         entry!($name, $k, $m, $bits, $batch, $stream, false);
     };
     ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal) => {
+        entry!($name, $k, $m, $bits, $batch, $stream, $pair, false);
+    };
+    ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal,$vectors:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -331,7 +364,7 @@ macro_rules! entry {
             } else {
                 (control, _grid_dim_y())
             };
-            apply::<$k, $m, $bits, $stream, $pair>(x, low, book, labels, y, route, slots)
+            apply::<$k, $m, $bits, $stream, $pair, $vectors>(x, low, book, labels, y, route, slots)
         }
     };
 }
@@ -354,6 +387,10 @@ entry!(lane35_stream_down, 512, 2048, 35, false, true);
 // bits store E and the remaining bits store the original route count.
 // Each job can consume 1..8 positions of a single expert without moving
 // the actual activations or changing the MMA sequence for any route.
+entry!(lane25_vector_up, 2048, 1024, 25, true, true, false, true);
+entry!(lane25_vector_down, 512, 2048, 25, true, true, false, true);
+entry!(lane35_vector_up, 2048, 1024, 35, true, true, false, true);
+entry!(lane35_vector_down, 512, 2048, 35, true, true, false, true);
 entry!(lane25_batch_up, 2048, 1024, 25, true);
 entry!(lane25_batch_down, 512, 2048, 25, true);
 entry!(lane35_batch_up, 2048, 1024, 35, true);
