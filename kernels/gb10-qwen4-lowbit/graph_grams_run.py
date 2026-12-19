@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from importlib import import_module
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,7 +16,15 @@ from tempfile import TemporaryDirectory
 import evidence as ev
 import gram_pages_check as pages
 import gram_pages_run as copies
-import graph_grams_check as check
+import graph_grams_check as legacy
+
+
+def protocol(a):
+    if a.ahead:
+        import ahead_grams_check
+
+        return ahead_grams_check
+    return legacy
 
 
 def sample(host):
@@ -43,6 +51,7 @@ def worker(a, ref):
     import torch
     from transformers import AutoTokenizer
 
+    check = protocol(a)
     state = ev.read(a.root / ".before.json")
     pages.private_files(state, a.slot)
     mode = check.ORDER[a.slot]
@@ -54,7 +63,9 @@ def worker(a, ref):
     pending = path.with_suffix(".pending")
     ev.check(not path.exists() and not pending.exists(), "Use a new result folder")
     cfg = check.policy(mode)
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.named_environment(
+        {n: retrieval_check.source(n) for n in sorted(check.SOURCES)}
+    )
     d.update(
         config=cfg,
         before=state,
@@ -82,16 +93,22 @@ def worker(a, ref):
         )
         with (
             att.rust_window(),
-            api.front.reuse_preflight(),
+            api.front.reuse_preflight(shared=a.ahead, device=a.ahead) as preflight,
+            api.ahead_grams() if cfg.get("ahead_grams") else nullcontext(),
+            api.front.observe(graph_only=True)
+            if a.ahead
+            else nullcontext() as captures,
             api.front.linked_state(),
             api.front.linked_bf16(),
             api.front.linked_shared(),
             api.front.linked_rows("fused"),
             api.front.linked_vocab32(),
             api.front.linked_vocab128(),
-            api.front.linked_qsa(bands=True),
+            api.front.linked_qsa(fixed=8)
+            if a.ahead
+            else api.front.linked_qsa(bands=True),
             att.compact_suffix(),
-            api.graph_gram_reads(mode),
+            api.graph_gram_reads(cfg["graph_grams"]),
             api.decoder(
                 model,
                 att,
@@ -105,6 +122,10 @@ def worker(a, ref):
                 **cfg["settings"],
             ) as runner,
         ):
+            if a.ahead:
+                d.update(
+                    preflight=list(preflight), ahead_calls=captures.count("early_grams")
+                )
             ev.check(runner.head is None, "Expected a full head")
             study.equal(
                 ev.fingerprint(r.runner_stamp(runner, tok)),
@@ -129,7 +150,14 @@ def worker(a, ref):
                     row = base.timed(runner, x, gold, k)
                     torch.cuda.synchronize()
                     after = sample(host)
-                    row.update(base.history(runner, check.link.CONTROL, gold["tokens"]))
+                    if a.ahead:
+                        import cycle_width_run
+
+                        row.update(cycle_width_run.trace(runner))
+                    else:
+                        row.update(
+                            base.history(runner, check.link.CONTROL, gold["tokens"])
+                        )
                     row.update(
                         case=k,
                         groups=list(runner.qsa_groups),
@@ -155,6 +183,7 @@ def worker(a, ref):
 
 
 def experiment(a):
+    check = protocol(a)
     a.folder.mkdir(parents=True, exist_ok=True)
     area = a.scratch or a.folder
     ev.check(
@@ -217,6 +246,7 @@ def experiment(a):
                 str(a.fixtures),
                 str(a.inputs),
                 str(a.folder),
+                *(["--ahead"] if a.ahead else []),
                 "--worker",
                 str(i),
             ]
@@ -230,14 +260,20 @@ if __name__ == "__main__":
         p.add_argument(name, type=Path)
     p.add_argument("--scratch", type=Path)
     p.add_argument(
+        "--ahead",
+        action="store_true",
+        help="Compare ordinary, recent and overlapped reads with 512-position blocks",
+    )
+    p.add_argument(
         "--worker",
         dest="slot",
         type=int,
-        choices=range(len(check.ORDER)),
         help=argparse.SUPPRESS,
     )
     a = p.parse_args()
+    if a.slot is not None and not 0 <= a.slot < len(protocol(a).ORDER):
+        p.error("Unknown worker")
     if a.slot is None:
         experiment(a)
     else:
-        worker(a, check.profiles.gold(a.inputs, "bf16"))
+        worker(a, protocol(a).profiles.gold(a.inputs, "bf16"))
