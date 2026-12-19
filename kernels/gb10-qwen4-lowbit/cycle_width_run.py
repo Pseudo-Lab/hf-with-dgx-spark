@@ -65,11 +65,11 @@ def trace(runner):
     }
 
 
-def experiment(api, att, runner, items, tok, d, ref):
+def experiment(api, att, runner, items, tok, d, ref, *, fixed):
     mode = d["mode"]
     plan = runner.w3_prefill_plan() if mode == "w3" else None
-    check.preflight(d["preflight"])
-    for limit in (128, 256):
+    check.preflight(d["preflight"], fixed=fixed)
+    for limit in check.sizes(fixed):
         data = d["methods"][str(limit)] = {}
         for k, ids in items.items():
             with path(api, att, runner, plan, limit):
@@ -83,7 +83,9 @@ def experiment(api, att, runner, items, tok, d, ref):
                 )
             study.equal(actual, ref["proof"][k], "Changed " + k + " generation")
             log = trace(runner)
-            stats = check.dispatch(log, actual["tokens"], check.length(k), limit)
+            stats = check.dispatch(
+                log, actual["tokens"], check.length(k), limit, fixed=fixed
+            )
             data[k] = {"proof": actual, "trace": log}
             print(
                 "exact",
@@ -95,7 +97,7 @@ def experiment(api, att, runner, items, tok, d, ref):
                 torch.cuda.max_memory_allocated(),
                 flush=True,
             )
-    for limit, k in check.sequence(mode):
+    for limit, k in check.sequence(mode, fixed=fixed):
         case = d["methods"][str(limit)][k]
         p = case["proof"]
         count = (
@@ -130,7 +132,7 @@ def run(a):
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
-    cfg = check.config(a.mode)
+    cfg = check.config(a.mode, fixed=a.fixed)
     raw = check.bf.speed.bench.tokens(a.fixtures)
     dense = a.mode == "bf16"
     if dense:
@@ -144,7 +146,7 @@ def run(a):
         )
         raw.update(local)
     d = r.named_environment(
-        {n: retrieval_check.source(n) for n in sorted(check.SOURCES)}
+        {n: retrieval_check.source(n) for n in sorted(check.sources(a.fixed))}
     )
     d.update(
         mode=a.mode,
@@ -175,7 +177,7 @@ def run(a):
     with (
         att.rust_window(),
         nullcontext() if dense else api.fused_residual(),
-        api.front.reuse_preflight() as pre,
+        api.front.reuse_preflight(shared=a.fixed, device=a.fixed) as pre,
         api.front.linked_bf16() if dense else api.front.linked_attention("quad"),
         nullcontext() if dense else api.front.linked_experts("column"),
         api.front.linked_shared(),
@@ -184,7 +186,7 @@ def run(a):
         api.front.linked_vocab32(),
         api.front.linked_vocab128(),
         att.compact_suffix(),
-        api.front.linked_qsa(bands=True),
+        api.front.linked_qsa(bands=not a.fixed, fixed=8 if a.fixed else None),
         api.decoder(
             model,
             att,
@@ -201,11 +203,14 @@ def run(a):
     ):
         ev.check(runner.head is None, "No vocabulary screening allowed")
         d["preflight"] = list(pre)
-        experiment(api, att, runner, items, tok, d, ref)
+        experiment(api, att, runner, items, tok, d, ref, fixed=a.fixed)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    print(check.audit(ev.read(pending), ref, a.mode, True)["total"], flush=True)
+    print(
+        check.audit(ev.read(pending), ref, a.mode, True, fixed=a.fixed)["total"],
+        flush=True,
+    )
     pending.rename(dst)
 
 
@@ -214,4 +219,9 @@ if __name__ == "__main__":
     for n in ("root", "private", "inputs", "fixtures", "folder"):
         p.add_argument(n, type=Path)
     p.add_argument("mode", choices=check.KEYS)
+    p.add_argument(
+        "--fixed",
+        action="store_true",
+        help="Use single compact long graphs and a 512-row upper bound",
+    )
     run(p.parse_args())
