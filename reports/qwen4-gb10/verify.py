@@ -645,6 +645,8 @@ CHECKS = (
     (LOWBIT, "packed_prefill_check.py", "--git", "--staged"),
     (LOWBIT, "staged_context_check.py", "--git"),
     (LOWBIT, "test_staged_context_check.py", None),
+    (LOWBIT, "staged_attention_check.py", "--git"),
+    (LOWBIT, "test_staged_attention.py", None),
 )
 
 
