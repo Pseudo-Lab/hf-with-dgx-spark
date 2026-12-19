@@ -379,9 +379,7 @@ class Stream(Decoder):
         return reuse.scope(self, compact=compact)
 
     def _front(self, ids, *, cache=None, deferred=None):
-        from . import prompt_mix
-
-        with front.active(self.front, ids, deferred=deferred), prompt_mix.prefill(self):
+        with front.active(self.front, ids, deferred=deferred):
             if self._expert_rows is not None:
                 with self._expert_rows.prefill(ids, cache, deferred):
                     return super()._prefill(ids, cache=cache)
@@ -391,7 +389,10 @@ class Stream(Decoder):
         plan = self._prefill_graphs.get(ids.size(1))
         if plan is not None and self.busy:
             return plan.replay(ids)[0]
-        return self._front(ids)
+        from . import prompt_mix
+
+        with prompt_mix.prefill(self):
+            return self._front(ids)
 
     def _capture(self):
         att = self.attention
@@ -570,6 +571,15 @@ class Stream(Decoder):
         return self._raw_inputs(ids)
 
     def _raw_inputs(self, ids, *, cache=None, deferred=None):
+        from . import prompt_mix
+
+        # Install the computation first. MTP's input tap and multi-layer
+        # draft taps must observe it, including when the fast path does
+        # not call the original residual implementation.
+        with prompt_mix.prefill(self):
+            return self._collect_inputs(ids, cache=cache, deferred=deferred)
+
+    def _collect_inputs(self, ids, *, cache=None, deferred=None):
         if self.predictor is None:
             return self._front(ids, cache=cache, deferred=deferred), None
         captured = {}
