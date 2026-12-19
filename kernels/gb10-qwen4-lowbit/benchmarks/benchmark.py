@@ -2997,3 +2997,130 @@ def _linked_bf16_case(part, linked):
 for _projection, *_widths in Qwen4LinkedBF16.shapes:
     for _linked in (False, True):
         _linked_bf16_case(_projection, _linked)
+
+
+class Qwen4SharedExpert(Benchmark):
+    """Bitwise comparison for one shared expert at 32, 64 and 128 positions.
+
+    Include packing, gating and the full 256 router logits in the gate
+    measurement. Down is a separate projection. Independent single-row
+    cuBLAS calls are used only in setup, outside both timed graphs.
+    """
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 741
+    shapes: ClassVar[tuple[tuple[str, int, int, int], ...]] = (
+        ("gate32", 2048, 768, 32),
+        ("gate64", 2048, 768, 64),
+        ("gate128", 2048, 768, 128),
+        ("down32", 512, 2048, 32),
+        ("down64", 512, 2048, 64),
+        ("down128", 512, 2048, 128),
+    )
+
+    @torch.inference_mode()
+    def prepare(self, part, linked):
+        import hashlib
+        from types import SimpleNamespace
+
+        if (
+            type(part) is not str
+            or part not in {r[0] for r in self.shapes}
+            or type(linked) is not bool
+        ):
+            raise ValueError("Expected a fixed shared projection and Boolean schedule")
+        _, k, n, positions = next(r for r in self.shapes if r[0] == part)
+        self.ops = importlib.import_module(self.kernel.__name__ + ".shared_panel")
+        self.gate = k == 2048
+        self.linked = linked
+        rng = torch.Generator(device=self.device).manual_seed(self.seed + positions)
+
+        def bf(*shape):
+            return torch.randn(
+                *shape, device=self.device, dtype=torch.bfloat16, generator=rng
+            )
+
+        self.x = bf(positions, k)
+        self.x[::16].zero_()
+        self.x[1::16] *= 2.0**-130
+        self.x[2::16] *= 2.0**20
+        raw = bf(1280 if self.gate else n, k) / 64
+        binding = self.ops.gate_kv.qualify(self.x.device)
+        if self.gate:
+            raw[0].zero_()
+            raw[4, 1::16] *= 2.0**16
+            raw[-2] = raw[-1]
+            self.tile = self.ops.gate_kv.Rows(raw, binding)
+            if not self.ops.bf16_panel._tags(self.tile):
+                raise RuntimeError("Invalid literal offsets")
+            self.table = F.silu(
+                torch.arange(65536, device=self.device, dtype=torch.int32)
+                .short()
+                .view(torch.bfloat16)
+            )
+            a, b, c = [_linear(self.x, w) for w in raw.split((512, 512, 256))]
+            expected = torch.cat((F.silu(a) * b, c), dim=1)
+        else:
+            self.w = raw
+            self.tile = SimpleNamespace(binding=binding)
+            expected = _linear(self.x, raw)
+        if expected.shape != (positions, n) or not torch.isfinite(expected).all():
+            raise RuntimeError("Invalid reference")
+        digest = hashlib.sha256()
+        for t in (self.x, raw):
+            digest.update(t.contiguous().view(torch.uint8).cpu().numpy().tobytes())
+        self.params = {
+            "part": part,
+            "input_width": k,
+            "output_width": n,
+            "positions": positions,
+            "panels": 1 if linked else positions // 16,
+            "output_elements": positions * n,
+            "input_sha256": digest.hexdigest(),
+        }
+        self.invoke()
+        Qwen4LinkedBF16.compare(self.out, expected)
+        Qwen4LinkedBF16.compare(self.out, self.reference())
+
+    def _project(self, linked):
+        if self.gate:
+            if linked:
+                values = self.ops._gate(self.tile, self.x, self.table)
+            else:
+                parts = [
+                    self.tile.project(block, self.table) for block in self.x.split(16)
+                ]
+                values = tuple(torch.cat(col) for col in zip(*parts, strict=True))
+            return torch.cat(values, dim=1)
+        if linked:
+            return self.ops._down(self.tile, self.x, self.w)
+        return torch.cat(
+            [
+                self.ops.shared_down.project(self.tile.binding, block, self.w)
+                for block in self.x.split(16)
+            ]
+        )
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._project(self.linked)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._project(not self.linked)
+
+
+def _shared_expert_case(part, linked):
+    def setup(self):
+        self.prepare(part, linked)
+
+    case = part + ("_linked" if linked else "_split")
+    setattr(Qwen4SharedExpert, "setup_" + case, setup)
+    setattr(Qwen4SharedExpert, "benchmark_" + case, Qwen4SharedExpert.invoke)
+    setattr(Qwen4SharedExpert, "verify_" + case, Qwen4SharedExpert.reference)
+
+
+for _projection, *_widths in Qwen4SharedExpert.shapes:
+    for _linked in (False, True):
+        _shared_expert_case(_projection, _linked)
