@@ -286,6 +286,7 @@ class Stream(Decoder):
         self._wide_suffix = False
         self._series = False
         self._periodic = False
+        self._count_hint = False
         self._double_suffix = False
         self._quad_suffix = False
         self._octet_suffix = False
@@ -767,6 +768,7 @@ class Stream(Decoder):
         quad=False,
         octet=False,
         periodic=False,
+        count_hint=False,
         prompt_lookup=False,
         prompt_lookup_127=False,
         repeat_edits=False,
@@ -802,6 +804,9 @@ class Stream(Decoder):
             raise ValueError("Guarded edits require repeated edits")
         if type(periodic) is not bool or (periodic and not octet):
             raise ValueError("Periodic fields require 128-position series verification")
+        if type(count_hint) is not bool or (count_hint and not periodic):
+            raise ValueError("Use count_hint with periodic fields")
+        self._count_hint = count_hint
         self._periodic = periodic
         self._guard_edits = guard_edits
         self._repeat_edits = repeat_edits
@@ -816,10 +821,13 @@ class Stream(Decoder):
 
     def _sample(self, ids, count, fixed, streamer, output_logits, replay):
         suffix = None
+        self.cycle_cuts = []
         if self._series:
             suffix = SeriesSuffix()
             suffix.octet = self._octet_suffix
             suffix.periodic = self._periodic
+            if self._count_hint:
+                suffix.hint(ids[0, -2048:].tolist(), self.cycle_cuts)
             suffix.cycle_width = (
                 512 if 512 in self.blocks else 256 if 256 in self.blocks else 128
             )

@@ -1728,6 +1728,11 @@ def main(*, loader=None):
         help="Stage BF16 n-gram rows on CPU (needs C11 cc). Use one immutable checkpoint per worker.",
     )
     parser.add_argument(
+        "--count-hint",
+        action="store_true",
+        help="Use a possible list count only to shrink a periodic proposal, retaining full target verification.",
+    )
+    parser.add_argument(
         "--compact-draft-graphs",
         action="store_true",
         help="Capture draft lengths 0..16 and powers of two for --spark. Other accepted lengths run the same draft body directly.",
@@ -2207,6 +2212,8 @@ def main(*, loader=None):
         help="Single-stream 32K GB10 MTP7 with all target logits. bf16 preserves original weights. w3 uses ring-mid and changes outputs. Use --cached PATH for a trusted local W3 file.",
     )
     args = parser.parse_intermixed_args()
+    if args.count_hint and args.spark is None:
+        parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
     if args.linked_ple and args.spark is None:
@@ -2827,6 +2834,7 @@ def main(*, loader=None):
                 quad=args.quad_suffix,
                 octet=args.suffix_127,
                 periodic=args.periodic_fields,
+                count_hint=args.count_hint,
                 prompt_lookup=args.prompt_lookup,
                 prompt_lookup_127=args.prompt_lookup_127,
                 repeat_edits=args.repeat_edits,
@@ -3027,6 +3035,8 @@ def main(*, loader=None):
                             row["octet_blocks"] = runner.checked.count(127)
                             if args.periodic_fields:
                                 row["periodic_blocks"] = len(runner.periodic_steps)
+                                if args.count_hint:
+                                    row["cycle_cuts"] = runner.cycle_cuts
                                 if args.cycle_width == 512:
                                     row["cycles512"] = runner.checked.count(511)
                                 if args.cycle_width >= 256:

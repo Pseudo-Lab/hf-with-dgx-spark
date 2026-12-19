@@ -1064,3 +1064,11 @@ def test_compact_draft_graphs(monkeypatch):
         )
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--rust-mtp7", "--compact-draft-graphs")
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_count_hint(monkeypatch, mode):
+    value = parse(monkeypatch, "--spark", mode, "--count-hint")
+    assert value["count_hint"] and value["periodic_fields"]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--profile", "channel4", "--count-hint")
