@@ -1,7 +1,7 @@
 """Reject missing trials, wrong output bits, order drift and bad event times."""
 
-from copy import deepcopy
 import unittest
+from copy import deepcopy
 
 import indexed_head_check as c
 

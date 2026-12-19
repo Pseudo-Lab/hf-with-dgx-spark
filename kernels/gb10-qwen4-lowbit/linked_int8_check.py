@@ -20,6 +20,7 @@ LAYOUTS = ("vocab32", "interleaved", "quad")
 CASES = ("struct", *local.TEXTS)
 EXPERTS = ("head128", "compact", "vector", "column")
 SHARED = ("column", "shared", "reuse", "head_shared")
+INDEXED = ("pair_quad", "column32", "pointer", "column", "shared", "reuse")
 PHASES = {
     "int8": METHODS,
     "vocab": VOCAB,
@@ -29,8 +30,9 @@ PHASES = {
     "head": HEAD,
     "experts": EXPERTS,
     "shared": SHARED,
+    "indexed": INDEXED,
 }
-PAIRED = ("pair_quad", *EXPERTS, *SHARED[1:])
+PAIRED = ("pair_quad", *EXPERTS, *SHARED[1:], "column32", "pointer")
 QUAD = ("carry_quad", *PAIRED)
 REPLAY = {
     m: m if m == "series16" else "periodic128"
@@ -65,6 +67,13 @@ INPUTS = {
 
 
 def sources(phase):
+    if phase == "indexed":
+        return sources("shared") | {
+            "src/rows.rs",
+            "indexed_head_run.py",
+            "indexed_head_check.py",
+            "torch-ext/gb10_qwen4_lowbit/device.ptx",
+        }
     if phase != "shared":
         return SOURCES
     return SOURCES | {
@@ -115,7 +124,7 @@ def config(phase="int8"):
         "widths": list(WIDTHS),
         **(
             {"paired_limit": 6144}
-            if phase in ("head", "qsa", "experts", "shared")
+            if phase in ("head", "qsa", "experts", "shared", "indexed")
             else {}
         ),
         "order": list(methods + methods[::-1]),
@@ -123,6 +132,12 @@ def config(phase="int8"):
 
 
 def calls(name):
+    if name in ("pointer", "column32"):
+        test = calls("column")
+        if name == "column32":
+            del test["128"]["vocab4_d128"]
+            test["128"]["vocab4_d32"] = 4
+        return test
     if name in SHARED[1:]:
         test = calls("head128" if name == "head_shared" else "column")
         for width in WIDTHS:
@@ -394,6 +409,22 @@ def report(
     phase="int8",
 ):
     methods = method_set(phase)
+    if phase == "indexed":
+        import indexed_head_check as head
+
+        old = previous_experts(inputs, git)
+        qsa = previous_qsa(inputs, git)
+        ev.check(
+            d["pointer_control"] == old["verified"]
+            and d["proof"] == old["proof"] == qsa["proof"]
+            and d["methods"]["pointer"] == old["methods"]["column"]
+            and d["methods"]["pair_quad"] == qsa["methods"]["pair_quad"]
+            and d["previous_ptx"] == head.OLD_HASH
+            and d["sources"][head.PTX] == head.NEW_HASH,
+            "Changed W3 projection controls",
+        )
+        if git:
+            head.previous()
     if phase == "shared":
         old = previous_experts(inputs, git)
         ev.check(
@@ -487,7 +518,7 @@ def report(
                 and row["cache"] == ev.fingerprint(p["cache"])
                 and row["events"] == d["methods"][method]["events"][k]["events"]
                 and (
-                    not (phase in ("head", "qsa", "experts", "shared"))
+                    not (phase in ("head", "qsa", "experts", "shared", "indexed"))
                     or ev.fingerprint(row["paired"])
                     == ev.fingerprint(
                         d["methods"][method]["events"][k]

@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 from importlib import import_module
 from pathlib import Path
 
@@ -21,6 +22,61 @@ import vector_draft_run as vectors
 base = check.baseline
 
 
+@contextmanager
+def pointer_projection(runner, mode, module):
+    """In one benchmark arm, bind only the previous W4 head during capture.
+
+    No mutation of the device function cache. The module stays resident
+    until every comparison and the runner's context have completed.
+    """
+    if mode != "pointer":
+        yield
+        return
+    from cuda.bindings import driver as cu
+
+    from indexed_head_run import unpack
+
+    fn = unpack(cu.cuModuleGetFunction(module, b"vocab4_d128"))
+    binding = runner.front
+    uses = []
+
+    def launch(handle, *args, **kwargs):
+        if handle is fn:
+            uses.append(torch.cuda.is_current_stream_capturing())
+        return binding[2](handle, *args, **kwargs)
+
+    runner.front = (binding[0], binding[1] | {"vocab4_d128": fn}, launch)
+    try:
+        yield
+        ev.check(
+            uses == [False, False, True] * 2,
+            "Expected two pointer-head graphs with two warmups each",
+        )
+    finally:
+        runner.front = binding
+
+
+@contextmanager
+def previous_module(phase):
+    if phase != "indexed":
+        yield None
+        return
+    from cuda.bindings import driver as cu
+
+    from indexed_head_check import previous
+    from indexed_head_run import unpack
+
+    old = unpack(cu.cuModuleLoadData(previous() + b"\0"))
+    try:
+        yield old
+        torch.cuda.synchronize()
+    finally:
+        ev.check(
+            cu.cuModuleUnload(old)[0] == cu.CUresult.CUDA_SUCCESS,
+            "Module cleanup failed",
+        )
+
+
 def capture(api, runner, mode):
     if mode not in check.REPLAY or mode in check.METHODS[:2]:
         return runner.blocks, {}
@@ -28,14 +84,14 @@ def capture(api, runner, mode):
     blocks = dict(runner.blocks)
     trace = {}
     mixed = mode in (*check.VOCAB, "carry32")
-    layout = "column" if mode == "shared" else mode
+    layout = "column" if mode in ("shared", "pointer", "column32") else mode
     experts = layout in (*check.EXPERTS[1:], "reuse")
     with (
         api.front.linked_attention("quad" if mode in check.QUAD else mode)
         if mode in (*check.LAYOUTS[1:], *check.QUAD)
         else api.front.paired_panel(mixed, mixed=mixed),
         api.front.linked_vocab32(mode in (*check.LAYOUTS, "carry32", *check.QUAD)),
-        api.front.linked_vocab128(mode in (*check.EXPERTS, *check.SHARED)),
+        api.front.linked_vocab128(mode in (*check.EXPERTS, *check.SHARED, "pointer")),
         api.front.linked_shared(mode in check.SHARED[1:]),
         api.front.linked_state(mode in ("carry32", *check.QUAD)),
         api.front.linked_experts(layout if experts else None),
@@ -101,13 +157,15 @@ def experiment(
     prior,
     *,
     phase="int8",
+    module=None,
 ):
     methods = check.method_set(phase)
     plan = runner.w3_prefill_plan()
     graphs = {}
     gold = d["proof"]
     for mode in methods:
-        graphs[mode], trace = capture(api, runner, mode)
+        with pointer_projection(runner, mode, module):
+            graphs[mode], trace = capture(api, runner, mode)
         records = {}
         with vectors.select(runner, graphs[mode]):
             for k, x in tensors.items():
@@ -171,7 +229,7 @@ def experiment(
                     "Changed proposal history",
                 )
                 row.update(case=k, events=events)
-                if phase in ("head", "qsa", "experts", "shared"):
+                if phase in ("head", "qsa", "experts", "shared", "indexed"):
                     row["paired"] = list(runner.paired_steps)
                 print(
                     "time",
@@ -219,6 +277,14 @@ def run(a):
         previous = check.previous(a.inputs, True)
         d["vocab_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
+    if a.phase == "indexed":
+        import indexed_head_check as head
+
+        previous = check.previous_experts(a.inputs, True)
+        ev.check(d["sources"][head.PTX] == head.NEW_HASH, "Use the indexed PTX")
+        d["previous_ptx"] = head.OLD_HASH
+        d["pointer_control"] = previous["verified"]
+        d["proof"] = dict(previous["proof"])
     if a.phase == "shared":
         previous = check.previous_experts(a.inputs, True)
         d["shared_control"] = previous["verified"]
@@ -254,6 +320,7 @@ def run(a):
         k: torch.tensor([v], device="cuda", dtype=torch.long) for k, v in items.items()
     }
     with (
+        previous_module(a.phase) as module,
         att.rust_window(),
         api.fused_residual(),
         api.decoder(
@@ -281,6 +348,7 @@ def run(a):
             anchor,
             prior,
             phase=a.phase,
+            module=module,
         )
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)

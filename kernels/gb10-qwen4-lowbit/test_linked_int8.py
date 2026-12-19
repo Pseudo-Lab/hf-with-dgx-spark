@@ -205,6 +205,22 @@ class PairedQueries(unittest.TestCase):
                 self.assertIn(layout, c.PAIRED)
                 self.assertEqual(c.REPLAY[layout], "periodic128")
 
+    def test_indexed(self):
+        self.assertEqual(
+            c.config("indexed")["order"], list(c.INDEXED + c.INDEXED[::-1])
+        )
+        self.assertEqual(c.calls("pointer"), c.calls("column"))
+        one = c.calls("column32")
+        self.assertEqual(one["128"].pop("vocab4_d32"), 4)
+        two = c.calls("column")
+        self.assertEqual(two["128"].pop("vocab4_d128"), 1)
+        self.assertEqual(one, two)
+        self.assertEqual(c.calls("column32")["32"]["w3_column_tiles_up"], 40)
+        self.assertTrue(all(k in c.PAIRED for k in c.INDEXED))
+        for name in ("src/rows.rs", "torch-ext/gb10_qwen4_lowbit/device.ptx"):
+            self.assertIn(name, c.sources("indexed"))
+        self.assertNotIn("src/rows.rs", c.sources("shared"))
+
     def test_experts(self):
         self.assertEqual(
             c.config("experts")["order"], list(c.EXPERTS + c.EXPERTS[::-1])
