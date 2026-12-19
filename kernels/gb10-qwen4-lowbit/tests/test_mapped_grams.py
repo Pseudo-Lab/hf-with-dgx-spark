@@ -478,7 +478,7 @@ def test_grouped_hints_host(kernel):
     payload = bytes(range(256))
     c.memmove(base, payload, 256)
     bases = (c.c_void_p * 128)(*[base] * 128)
-    for n in (256, 257, 511, 512, 513, 8192, 8193):
+    for n in (256, 257, 511, 512, 513, 8192, 8193, 16383, 16384, 16385):
         values = ([0, -1, 0, 0, 2**62] * ((n + 4) // 5))[:n]
         expected = b"".join(bytes(256) if i else payload for i in values)
         src = (c.c_int64 * n)(*values)
@@ -491,14 +491,17 @@ def test_grouped_hints_host(kernel):
         lib.hint_rows(c.byref(hint))
         assert target.raw == b"Z" + expected + b"Z\0"
         counters = t.counters(lib)
-        if counters["lookups"]:
-            assert (
-                n <= 8192
-                and counters["lookups"] == (n + 255) // 256
-                and counters["requests"]
-                == sum(0 in values[i : i + 256] for i in range(0, n, 256))
-            )
+        if n == 256:
+            # The hints may be compiled out. Probe once on a single chunk,
+            # then require the same behavior up to 1024 tokens x 16 indices.
+            enabled = counters["lookups"] != 0
+        if enabled and n <= 16384:
+            assert counters["lookups"] == (n + 255) // 256 and counters[
+                "requests"
+            ] == sum(0 in values[i : i + 256] for i in range(0, n, 256))
             assert counters["pages"] == 2 * values.count(0)
+        else:
+            assert not any(counters.values())
         # Neither pointer nor bound is allowed to advance in a graph replay.
         assert hint.rows.ids == req.ids and hint.rows.n == n
 
@@ -530,7 +533,7 @@ def test_ahead_graph_reads(gb10, tmp_path, monkeypatch, same):
     )
     sentinels = torch.stack([marker(i, 0) for i in range(16)]).to(device)
     stream = torch.cuda.Stream()
-    for n in (2, 7, 8, 16, 32, 128, 256, 512):
+    for n in (2, 7, 8, 16, 32, 128, 256, 512, 1024):
         ids = torch.arange(n, device=device).view(n, 1)
         graph = torch.cuda.CUDAGraph()
         with gb10.ahead_grams(), m.graph_gram_reads("recent"):
