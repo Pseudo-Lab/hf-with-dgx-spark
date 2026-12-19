@@ -1092,3 +1092,11 @@ def test_largest_graphs(monkeypatch, mode):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *base, *invalid)
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_count_hint(monkeypatch, mode):
+    value = parse(monkeypatch, "--spark", mode, "--count-hint")
+    assert value["count_hint"] and value["periodic_fields"]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--profile", "channel4", "--count-hint")

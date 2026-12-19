@@ -213,6 +213,70 @@ def periodic(ids, budget, *, cycle_width=128):
     return ()
 
 
+def _numbers(ids):
+    """Yield only complete decimal fields. Saturate long numbers in bounded time."""
+    start = None
+    for j, t in enumerate(ids):
+        if _DIGIT <= t < _DIGIT + 10:
+            if start is None:
+                start = j
+                value = 0
+            value = min(10**9, value * 10 + t - _DIGIT)
+        elif start is not None:
+            yield start, value
+            start = None
+
+
+def _count_hint(prompt):
+    return next((n for _, n in _numbers(prompt) if 16 <= n <= 32768), None)
+
+
+def _limit_cycle(ids, proposal, count):
+    """A possible list length may reduce work, never end a response.
+
+    Only reduce the width of a fully formed periodic proposal. Four
+    consecutive fields at nearly equal intervals must frame a unique
+    estimated boundary. Every retained ID still goes to the same target.
+    """
+    if count is None or len(proposal) < 63:
+        return proposal
+    first = next(_numbers(ids[:192]), None)
+    if first is None or first[1] >= 10**6:
+        return proposal
+    stop = first[1] + count
+    points = [set() for _ in range(4)]
+    lead = ids[-128:]
+    clipped = len(ids) > 128 and _DIGIT <= ids[-129] < _DIGIT + 10
+    for j, n in _numbers([*lead, *proposal]):
+        if clipped and j == 0:
+            continue
+        idx = n - stop + 2
+        if 0 <= idx <= 3:
+            points[idx].add(j - len(lead))
+    if not all(points):
+        return proposal
+    end = None
+    for j in points[2]:
+        if j < 1:
+            continue
+        for prev in points[1]:
+            gap = j - prev
+            if not 3 <= gap <= 128:
+                continue
+            if any(prev - gap + i in points[0] for i in range(-2, 3)) and any(
+                j + gap + i in points[3] for i in range(-2, 3)
+            ):
+                if end is not None and end != j:
+                    return proposal
+                end = j
+                break
+    if end is None:
+        return proposal
+    # First position is the preceding token. Round up to a captured graph.
+    width = 1 << max(4, end.bit_length())
+    return proposal[: width - 1]
+
+
 class SeriesSuffix(WideSuffix):
     """Try decimal fields before the original bounded proposal search."""
 
@@ -223,6 +287,11 @@ class SeriesSuffix(WideSuffix):
     periodic = False
     cycle_width = 128
     from_cycle = False
+    count = None
+
+    def hint(self, prompt, cuts):
+        self.count = _count_hint(prompt)
+        self.cuts = cuts
 
     def continuation(self, ids, budget):
         self.from_cycle = False
@@ -230,7 +299,12 @@ class SeriesSuffix(WideSuffix):
             cycle = periodic(ids, budget, cycle_width=self.cycle_width)
             if cycle:
                 self.series = self.from_cycle = True
-                return cycle
+                if self.count is None:
+                    return cycle
+                reduced = _limit_cycle(ids, cycle, self.count)
+                if len(reduced) < len(cycle):
+                    self.cuts.append((len(ids), len(cycle) + 1, len(reduced) + 1))
+                return reduced
         hint = ()
         for width, enabled in (
             (127, self.octet and self.extend and self.extend_again),
