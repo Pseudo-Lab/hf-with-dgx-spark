@@ -1,4 +1,4 @@
-//! Single-position W4A8 and W8A8 operators for the MTP draft.
+//! Lane-independent W4A8 and W8A8 operators for the MTP draft.
 //! No target-model projection or KV cache uses these weights.
 use super::{
     bf16,
@@ -28,7 +28,15 @@ unsafe fn vector<const K: u32, const M: u32, const B: u32, const NW: u32, const 
         0
     };
     let tile = expert * (M / 16) + block % (M / 16);
-    let source = if EXPERT && K == 512 { slot * groups } else { 0 };
+    // Preserve the original eight routes per lane. The up projections
+    // share one activation per lane. Each down route owns its activation.
+    let source = if !EXPERT {
+        0
+    } else if K == 512 {
+        slot * groups
+    } else {
+        (slot / 8) * groups
+    };
     let tid = _thread_idx_x();
     let warp = tid / 32;
     let lane = tid % 32;
@@ -74,11 +82,12 @@ unsafe fn vector<const K: u32, const M: u32, const B: u32, const NW: u32, const 
     }
 }
 
-// SAFETY: (EXPERT ? 8 : 1)*M/16 blocks, 32*NW threads. The packed
+// SAFETY: (EXPERT ? 8*N : 1)*M/16 blocks, 32*NW threads. The packed
 // matrix has (EXPERT ? 256 : 1)*M rows by K signed B-bit weights.
-// x INT8[1,K], or [8,512] on the routed down projection. Separate
+// x INT8[N,K], or [8*N,512] on the routed down projection. N=1 for
+// Q/O, N=1,4,8 for experts. Separate
 // FP32 scales per 128 elements. With experts, ids is a device buffer of
-// 8 int64 route IDs. The address uses only their low byte. y has 16 BF16
+// 8*N int64 route IDs. The address uses only their low byte. y has 16 BF16
 // elements per block. Weights aligned to 16 bytes and no aliasing.
 macro_rules! emit {
     ($name:ident,$k:expr,$m:expr,$b:expr,$nw:expr,$routed:expr) => {

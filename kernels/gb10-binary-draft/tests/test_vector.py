@@ -171,3 +171,75 @@ def test_independent_lanes(gpu, shape, bits):
     op.scales.add_(1.0)
     with pytest.raises(ValueError):
         op.project_batch(x)
+
+
+@pytest.mark.kernels_ci
+@pytest.mark.parametrize("shape", [(256, 1024, 2048), (256, 2048, 512)])
+@pytest.mark.parametrize("bits", [4, 8])
+def test_independent_routes(gpu, shape, bits):
+    w = torch.randn(*shape, dtype=torch.bfloat16, device="cuda")
+    op = gpu.prepare_mtp_projection(w, bits=bits)
+    size = op.nbytes
+    del w
+    work = torch.cuda.Stream()
+    work.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(work):
+        for n in (4, 8):
+            x = torch.randn(
+                1 + n * op.inputs * op.k, device="cuda", dtype=torch.bfloat16
+            )[1:].view(n * op.inputs, op.k)
+            ids = torch.randint(0, 256, (n, 8), device="cuda")
+
+            def check(y, x=x, ids=ids, n=n):
+                expected = torch.cat(
+                    [
+                        op(piece, route)
+                        for piece, route in zip(x.chunk(n), ids, strict=True)
+                    ]
+                )
+                assert y.shape == (8 * n, op.rows) and y.dtype == torch.bfloat16
+                assert torch.equal(y.view(torch.int16), expected.view(torch.int16))
+
+            check(op.project_routes(x, ids))
+            g = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g, stream=work):
+                y = op.project_routes(x, ids)
+            for scale in (1.0, 0.0, 2**-44, 2**21):
+                ids.random_(0, 256)
+                ids[:, 0].zero_()
+                ids[:, -1].fill_(255)
+                ids[1].copy_(ids[0])
+                x.normal_().mul_(scale)
+                x[0, :128].fill_(-0.0)
+                x[1, ::2].fill_(3.5)
+                x[1, 128] = -7.0
+                g.replay()
+                check(y)
+            ids.fill_(1)
+            g.replay()
+            check(y)
+            del g, y
+    torch.cuda.current_stream().wait_stream(work)
+    assert size == op.nbytes
+    for a, b in (
+        (x[1:], ids),
+        (x[::2], ids[::2]),
+        (x, ids[:1]),
+        (x[: 2 * op.inputs], ids[:2]),
+        (x, ids.flatten()),
+        (x, ids.int()),
+        (x, ids.cpu()),
+        (x, ids.t()),
+        (x.float(), ids),
+        (x.view(8, op.inputs, -1), ids),
+        (x.cpu(), ids),
+    ):
+        with pytest.raises(ValueError):
+            op.project_routes(a, b)
+    with pytest.raises(ValueError):
+        op(x, ids)
+    with torch.enable_grad(), pytest.raises(ValueError):
+        op.project_routes(x, ids)
+    op.words.zero_()
+    with pytest.raises(ValueError):
+        op.project_routes(x, ids)

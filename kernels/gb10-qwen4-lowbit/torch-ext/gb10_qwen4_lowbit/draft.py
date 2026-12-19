@@ -224,8 +224,8 @@ class _DraftExperts(torch.nn.Module):
     def forward(self, x, tables):
         from . import moe
 
-        if x.shape != (1, 1, 2048):
-            raise ValueError("The packed MTP network proposes one position at a time")
+        if x.ndim != 3 or x.size(0) not in (1, 4, 8) or x.shape[1:] != (1, 2048):
+            raise ValueError("The packed MTP network proposes one position per lane")
         parts = moe._prepare(self, x, tables)
         return moe._finish(self, x, tables, *parts, None, proposal=True)
 
@@ -534,10 +534,16 @@ class Predictor:
         return attention.gates.attention_output(y, gate)
 
     def _after_attention(self, out, res, factors):
-        x = res + (out.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
-        x, res, factors = self.layer.mlp_hyper_connection(x)
+        x, res, factors = self._before_mlp(out, res, factors)
         mlp = self.layer.mlp
         y = mlp(x, self.runner.tables) if isinstance(mlp, _DraftExperts) else mlp(x)
+        return self._after_mlp(y, res, factors)
+
+    def _before_mlp(self, out, res, factors):
+        x = res + (out.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
+        return self.layer.mlp_hyper_connection(x)
+
+    def _after_mlp(self, y, res, factors):
         end = res + (y.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
         return self.mt.hyper_connection_mixer(end), end
 

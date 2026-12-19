@@ -1,4 +1,4 @@
-"""A single Qwen4 MTP position, optionally routed to eight experts."""
+"""Qwen4 MTP projections for one or more independent positions."""
 
 from functools import cache
 
@@ -25,10 +25,10 @@ def _resolve(context, index, name):
 
 
 class DraftVector(torch.nn.Module):
-    """An approximate Q/O or MoE projection for one MTP proposal only.
+    """An approximate Q/O or MoE projection for MTP proposals only.
 
     Accepts finite BF16 activations of magnitude at most 2**32. For routed
-    projections supply 8 int64 route indices (0..255). Only the low byte of
+    projections supply 8 int64 route indices (0..255) per lane. Only the low byte of
     a route participates in the address calculation. There is no device
     synchronization on the fast path. Never use this as the target.
     """
@@ -143,10 +143,33 @@ class DraftVector(torch.nn.Module):
         rows = x if n == 8 else torch.cat((x, x))
         return _block8(self, rows, code)[:n]
 
+    def project_routes(self, x, ids):
+        """Use all eight route IDs in each of four or eight independent lanes.
+
+        Inputs are contiguous BF16 [lanes, 2048] for gate/up and
+        [8*lanes, 512] for down. Output rows follow flattened route order.
+        """
+        if not (
+            self.routed
+            and isinstance(ids, torch.Tensor)
+            and ids.ndim == 2
+            and ids.size(1) == 8
+            and ids.size(0) in (4, 8)
+            and isinstance(x, torch.Tensor)
+            and x.ndim == 2
+        ):
+            raise ValueError("Use a matrix and four or eight rows of route IDs")
+        return self._project(x, ids, ids.size(0))
+
     def forward(self, x, ids=None):
+        return self._project(x, ids, 1)
+
+    def _project(self, x, ids, lanes):
         from cuda.bindings import driver as cu
 
-        self._validate(x, self.inputs)
+        if type(lanes) is not int or lanes not in ((1, 4, 8) if self.routed else (1,)):
+            raise ValueError("Invalid MTP lane count")
+        self._validate(x, lanes * self.inputs)
         if self.routed:
             if not (
                 isinstance(ids, torch.Tensor)
@@ -155,10 +178,10 @@ class DraftVector(torch.nn.Module):
                 and ids.layout == torch.strided
                 and ids.is_contiguous()
                 and not ids.is_neg()
-                and ids.numel() == 8
+                and ids.numel() == lanes * 8
             ):
-                raise ValueError("Expected 8 contiguous CUDA int64 expert IDs")
-            shape = (8, self.rows)
+                raise ValueError("Expected 8 contiguous CUDA int64 expert IDs per lane")
+            shape = (8 * lanes, self.rows)
         else:
             if ids is not None:
                 raise ValueError("No route IDs for Q or O")

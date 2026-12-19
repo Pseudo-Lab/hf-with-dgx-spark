@@ -982,14 +982,19 @@ class Stream(Decoder):
             raise RuntimeError("Unexpected surrounding DeltaNet state policy")
         return worker.set_prefill_group(8)
 
-    def concurrent_mtp(self, width, *, shared_qo=False, fixed=False):
+    def concurrent_mtp(
+        self, width, *, shared_qo=False, shared_routes=False, fixed=False
+    ):
         """Build a cohort of four or eight independent speculative decoders.
 
         Set fixed=True at graph construction to mask EOS at every step.
+        shared_qo batches Q and O. Add shared_routes for the routed MLP.
         """
         from .concurrent_mtp import Cohort
 
-        return Cohort(self, width, shared_qo=shared_qo, fixed=fixed)
+        return Cohort(
+            self, width, shared_qo=shared_qo, shared_routes=shared_routes, fixed=fixed
+        )
 
     def batch(
         self,

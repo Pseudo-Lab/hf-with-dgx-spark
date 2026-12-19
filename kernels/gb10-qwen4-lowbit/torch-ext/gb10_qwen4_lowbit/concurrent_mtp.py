@@ -140,6 +140,7 @@ class _Proposer:
     def __init__(self, group, work):
         self.tokens = group.tokens
         self.shared_qo = group.shared_qo
+        self.shared_routes = group.shared_routes
         self.ps = group.predictors
         self.runner = group.runner
         self.block = group.block
@@ -190,6 +191,20 @@ class _Proposer:
             for d, s, row in zip(self.ps, states, q.split(1), strict=True)
         ]
         out = layer.o_proj.project_batch(torch.cat(cols))
+        if self.shared_routes:
+            # Only batch the row-independent MLP. Keep the learned residual
+            # mixers on their exact single-position paths.
+            parts = [
+                d._before_mlp(row, s[1], s[2])
+                for d, s, row in zip(self.ps, states, out.split(1), strict=True)
+            ]
+            y = self.ps[0].layer.mlp(
+                torch.cat([z[0] for z in parts]), self.runner.tables
+            )
+            return [
+                d._after_mlp(row, s[1], s[2])
+                for d, s, row in zip(self.ps, parts, y.split(1), strict=True)
+            ]
         return [
             d._after_attention(row, s[1], s[2])
             for d, s, row in zip(self.ps, states, out.split(1), strict=True)
@@ -310,7 +325,9 @@ class Cohort:
     """Single-owner decoding without refills. All prompts start together."""
 
     @torch.inference_mode()
-    def __init__(self, runner, width, *, shared_qo=False, fixed=False):
+    def __init__(
+        self, runner, width, *, shared_qo=False, shared_routes=False, fixed=False
+    ):
         _available(runner, width)
         if type(fixed) is not bool:
             raise ValueError("Use a boolean fixed-length flag")
@@ -329,7 +346,22 @@ class Cohort:
             raise ValueError(
                 "Shared draft Q and O need the batched binary draft package"
             )
+        experts = p.layer.mlp.experts
+        if type(shared_routes) is not bool or (
+            shared_routes
+            and (
+                not shared_qo
+                or not all(
+                    callable(getattr(x, "project_routes", None))
+                    for x in (experts.up, experts.down)
+                )
+            )
+        ):
+            raise ValueError(
+                "Shared MTP routes need shared_qo and batched expert projections"
+            )
         self.shared_qo = shared_qo
+        self.shared_routes = shared_routes
         self.block = p.depth + 1
         self.events = []
         self.commits = []
@@ -420,6 +452,27 @@ class Cohort:
             _CAPTURING.reset(mark)
         runner.stream.wait_stream(work)
         self.proposer = _Proposer(self, work)
+        if self.shared_routes:
+            states = []
+            for d, part in zip(self.predictors, self.parts, strict=True):
+                # Build distinct synthetic hidden states and routes, then
+                # compare the full mixer output and next MTP hidden state.
+                offset = len(states) * 47
+                h = d.h[:, :1]
+                h.copy_(
+                    (
+                        (torch.arange(h.numel(), device=h.device) + offset) % 101 - 50
+                    ).view_as(h)
+                )
+                d.tokens[:, 0].fill_(offset + 5)
+                a, c, l, u, v, pos = self.proposer.inputs(d, 1, part)
+                states.append((a, c, l, (u, v), pos))
+            for d, st, (m, h) in zip(
+                self.predictors, states, self.proposer._features(states), strict=True
+            ):
+                ref, ref_h = d._features(*st)
+                stream._check(m, ref, "MTP mixer")
+                stream._check(h, ref_h, "MTP hidden")
 
     def _prefill(self, prompts):
         lengths = [x.size(1) for x in prompts]
