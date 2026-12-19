@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "W3PromptTiles": "up_short up_short_staged up_mid up_mid_staged up_long up_long_staged up_all up_all_staged up_p512 up_p512_staged up_p128 up_p128_staged down_short down_short_staged down_mid down_mid_staged down_long down_long_staged down_all down_all_staged down_p512 down_p512_staged down_p128 down_p128_staged",
     "W3TileLoads": "up0_planar up0_vector up0_column up248_planar up248_vector up248_column up510_planar up510_vector up510_column down0_planar down0_vector down0_column down248_planar down248_vector down248_column down510_planar down510_vector down510_column",
     "SignedAttention": "joint29 joint29_paired joint29_mixed joint32 joint32_paired joint32_mixed query29 query29_paired query29_mixed query32 query32_paired query32_mixed output29 output29_paired output29_mixed output32 output32_paired output32_mixed joint128_panels joint128_interleaved query128_panels query128_interleaved output128_panels output128_interleaved joint128_quad query128_quad output128_quad",
     "AdaptiveLaneExperts": "up2 up2_wide up3 up3_wide down2 down2_wide down3 down3_wide up2_stream up3_stream down2_stream down3_stream up2_pair up2_pair_wide up3_pair up3_pair_wide down2_pair down2_pair_wide down3_pair down3_pair_wide",
@@ -86,7 +87,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         graph.replay()
         same(item.out, gold)
 
-    if family == "SignedAttention":
+    if family in ("W3PromptTiles", "SignedAttention"):
         with torch.inference_mode():
             item.x.copy_(item.x.roll(5, 0))
             expected = getattr(item, "verify_" + workload)()
@@ -94,6 +95,10 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             item.out.view(torch.uint8).fill_(255)
             graph.replay()
             same(item.out, expected)
+            if family == "W3PromptTiles":
+                assert item.staged is workload.endswith("_staged")
+                assert item.kernel.front._STAGED.get() is None
+                return
             assert not item.kernel.front._PAIRED_PANEL.get()
             assert not item.kernel.front._MIXED_PANEL.get()
             assert item.mixed is workload.endswith(
@@ -280,3 +285,20 @@ def test_pair_tables():
         book = cls._pairs(b, "cpu")
         assert book.shape == (16, 16 if b == 2 else 64, 2)
         assert hashlib.sha256(book.view(torch.uint8).numpy()).hexdigest() == key
+
+
+def test_w3_prompt_counts():
+    cls = script().W3PromptTiles
+    for length, name in ((128, "p128"), (512, "p512"), (2048, "all")):
+        for part in ("up", "down"):
+            counts = cls._counts(length, part, name)
+            assert len(counts) == 256 and sum(counts) == length * 8
+            assert max(counts) <= length
+            if length == 2048:
+                bins = [
+                    cls._counts(length, part, size) for size in ("short", "mid", "long")
+                ]
+                assert all(sum(run) > 13 for run in bins)
+                assert [sum(row) for row in zip(*bins, strict=True)] == [
+                    0 if n == 1 else n for n in counts
+                ]

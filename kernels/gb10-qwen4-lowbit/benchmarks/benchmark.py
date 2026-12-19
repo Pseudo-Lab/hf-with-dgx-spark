@@ -2556,3 +2556,193 @@ class W3TileLoads(Benchmark):
     verify_down510_planar = _reference
     verify_down510_vector = _reference
     verify_down510_column = _reference
+
+
+class W3PromptTiles(Benchmark):
+    """Reproduce sorted expert counts, without shipping model weights.
+
+    The 256 counts are from Qwen4-35B-A3B W3 layer 17 (zero-based).
+    Each length is a prefix of the same public-domain book input.
+    Activations, packed codes and FP16 factors are synthetic. For a
+    single-size benchmark remove whole runs only, keeping expert IDs
+    and local lengths, so the reduction schedule does not change.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 1463
+    _histograms: ClassVar[dict[int, str]] = {
+        128: (
+            "0000090000000000000001001400000000000200000000000500000000000000"
+            "0b0016000a000000000000003900000000000300000001000000080000000300"
+            "2400000004001000000000000000000019000000000000000000000001000000"
+            "0000000000000000000000000000060000000000000000000000050000000100"
+            "00000700000000000100000000000000010002000000040018000c0000000000"
+            "0000000000000000000002001600000000000000000000000000000000000000"
+            "0000030000000000020003000400000000000000000002000000000000000000"
+            "0000010000000300000000000200000000000000000000000000000000000000"
+            "0000020001000000010001001700020000000000000008002000000001000000"
+            "18000700000001000000000000000200220000000700000001000a0000000000"
+            "0000000002000000000001000000000000000000000000000000000001000100"
+            "0000020026000000000004000000000006000000000000005f00000003000000"
+            "29000300000000000000000009004500020019000000000001003c0009000000"
+            "0200020000000e00000000000100010000000000000000000000000002000500"
+            "0000010000000000000000001000000000000000080000000000000011000100"
+            "07003c0005000300010000000000000000000100010000000500000001000000"
+        ),
+        512: (
+            "00000b0000000000010001001c00060000000300000000000600000004000000"
+            "0f002c0017000200000000001a01050000000500010001000000090000000300"
+            "540000001a001000000000000000000058000100000001000000000001000000"
+            "85000c0005000000010000000000060023000000000000000000230000001f00"
+            "0500070000000300010000000b0000000800270000000a0081001b0000000000"
+            "000000000000000000000e001900000000000000010036000000000000000000"
+            "0000030000000000070007000e00000001000000020014000000060000000000"
+            "0300070000000f00000001000300010000000000000000000000000002000000"
+            "000007000500040004000100720005000700000000001f002800080006000300"
+            "ce000d00000002000000000000000c0046000100070000001b000f0000000100"
+            "1500000019000000000008000000010000000200000001000d00000001001300"
+            "000002008401050002001200000002000d000000000000002b01020008000600"
+            "4400050002000300010000000700700002004200000000000900530018000000"
+            "13000a0000002d000000000002000d0000000000000000000700000004002600"
+            "000000000000000009000100ce0001000000000032000000030000005b000e00"
+            "070042010b00160001000000000000000c000100010000002600020006000200"
+        ),
+        2048: (
+            "04001000000001000000030034002b000a0012000d0000000b0000000a000b00"
+            "6900b200550008001100000052041300000019000400060000000a0000000500"
+            "0f010200600015000000030000000000b200010000000d000100010011000000"
+            "0501130018000900040000000600060069000000000001000200310011009e00"
+            "1900080005000b000a000000310000002700030100003f0014023f0000000000"
+            "0000000003000600040029002b0000000c0000000d00ec000000000006000000"
+            "000003000000000027000e004d000d000c00040006005a000000210000000200"
+            "02001300010048000000120003000b0003000000000000000000000016000000"
+            "0000200005001c00800003001b0208001100000001007b00480029000f000500"
+            "fa033500000017000100010000004f00010103001e00000070002a0004001700"
+            "410000004800000000001e000500090000001400000006003e00020001005500"
+            "0000170045063f000b008c0000000e004000000003000100eb04060021000500"
+            "69010f0015000d0004000000080041010400c5000100000020005d0035000200"
+            "24002600000035010100000004002c0015000000020000000b0000000e00eb00"
+            "000001000400000014000100fe020b0000000000d5000500340001001a021f00"
+            "070024053a00a2000d000000000000001a00010001000000930008000b000700"
+        ),
+    }
+
+    @classmethod
+    def _counts(cls, tokens, part, case):
+        payload = bytes.fromhex(cls._histograms[tokens])
+        counts = [
+            int.from_bytes(payload[i : i + 2], "little")
+            for i in range(0, len(payload), 2)
+        ]
+        if len(counts) != 256 or sum(counts) != tokens * 8 or max(counts) > tokens:
+            raise ValueError("Invalid expert histogram")
+        limit = 80 if part == "up" else 32
+        lo, hi = {
+            "short": (2, 16),
+            "mid": (17, limit),
+            "long": (limit + 1, tokens),
+        }.get(case, (1, tokens))
+        return [n if lo <= n <= hi else 0 for n in counts]
+
+    @torch.inference_mode()
+    def _setup(self, part, case, staged):
+        import hashlib
+
+        self.ops = importlib.import_module(self.kernel.__name__ + ".w3")
+        dev = torch.empty(0, device=self.device).device
+        self.binding = self.kernel.front.qualify(dev)
+        if self.binding is None:
+            raise RuntimeError("Expected the qualified GB10 prefill package")
+        m, k = (1024, 2048) if part == "up" else (2048, 512)
+        rng = torch.Generator(device=dev).manual_seed(self.seed)
+        tokens = {"p128": 128, "p512": 512}.get(case, 2048)
+        counts = self._counts(tokens, part, case)
+        self.ids = torch.tensor(
+            [i for i, n in enumerate(counts) for _ in range(n)],
+            device=dev,
+            dtype=torch.long,
+        ).view(1, -1)
+        rows = self.ids.numel()
+        _, self.plan = self.kernel.kernels.schedule(self.ids)
+        w = self.kernel.trellis.Expert((256, m, k), 3, 128, dev, cyclic=True)
+        for codes in (w.low, w.high):
+            codes.random_(-32768, 32768, generator=rng)
+        w.column.uniform_(0.25, 1.75, generator=rng)
+        w.scale.uniform_(-0.25, 0.25, generator=rng)
+        self.x = torch.randn(rows, k, device=dev, dtype=torch.bfloat16, generator=rng)
+        self.x[:, 3::47] = -0.0
+        digest = hashlib.sha256()
+        for t in (self.ids, self.x, w.low, w.high, w.scale, w.column, w.bias):
+            digest.update(t.contiguous().view(torch.uint8).cpu().numpy())
+        self.params = {
+            "layer": 17,
+            "projection": part,
+            "tokens": tokens,
+            "case": case,
+            "staged": staged,
+            "rows": rows,
+            "experts": sum(n > 0 for n in counts),
+            "input_sha256": digest.hexdigest(),
+        }
+        dense = w.reference()
+        gold = F.grouped_mm(self.x, dense.transpose(1, 2), offs=self.plan[0])
+        del dense
+        self.w = self.ops.transform(w)
+        self.staged = staged
+        self.cols = self.ops.ColumnPlan([self.w]) if staged else None
+        with self.kernel.front.observe() as hits:
+            self._run()
+        expected = []
+        sizes = self.plan[2]
+        for i, size in enumerate(("one", "short", "mid", "long")):
+            plane = (0, 1, 2, 4)[i] + int(i > 1 and part == "down")
+            if not sizes[plane] or (i == 0 and part == "down"):
+                continue
+            if staged and i:
+                expected.append(f"w3_staged_{size}_{part}")
+            elif i == 1:
+                expected.append(f"w3_{part}")
+            else:
+                expected.append(f"w3_{size}_{part}")
+        if hits != expected or not expected:
+            raise RuntimeError(f"Unexpected W3 prompt launches {hits} for {expected}")
+        _check_projection(self.out, gold)
+        _check_projection(self._reference(), gold)
+
+    @torch.inference_mode()
+    def _apply(self, active):
+        context = self.ops.checks._CAPTURING
+        mark = context.set(True)
+        front = self.kernel.front
+        try:
+            with (
+                front.active(self.binding, self.ids),
+                front.packed_prefill(active),
+                front._staged_prefill(self.cols if active else None),
+            ):
+                return self.kernel.kernels.grouped(self.x, self.w, self.plan)
+        finally:
+            context.reset(mark)
+
+    def _run(self):
+        self.out = self._apply(True)
+
+    def _reference(self):
+        return self._apply(False)
+
+
+def _prompt_case(part, case, staged):
+    def setup(self):
+        self._setup(part, case, staged)
+
+    name = f"{part}_{case}" + ("_staged" if staged else "")
+    setattr(W3PromptTiles, "setup_" + name, setup)
+    setattr(W3PromptTiles, "benchmark_" + name, W3PromptTiles._run)
+    setattr(W3PromptTiles, "verify_" + name, W3PromptTiles._reference)
+
+
+for _part in ("up", "down"):
+    for _case in ("short", "mid", "long", "all", "p512", "p128"):
+        for _staged in (False, True):
+            _prompt_case(_part, _case, _staged)
