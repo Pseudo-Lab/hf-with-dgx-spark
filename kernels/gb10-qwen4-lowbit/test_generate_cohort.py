@@ -29,6 +29,8 @@ class Cohorts(unittest.TestCase):
 
     def test_limits(self):
         xs = ["ok"] * 4
+        self.assertEqual(g.options(xs, 2048, 128, 7), (7, 1914))
+        self.assertEqual(g.options(xs * 2, 2048, 128, 3), (3, 1918))
         self.assertEqual(g.options(xs, 2048, 1, None), (3, 2048))
         self.assertEqual(g.options(xs, 4096, 128, 2), (2, 3967))
         self.assertEqual(g.options(xs, 2048, 2045, 3), (3, 1))

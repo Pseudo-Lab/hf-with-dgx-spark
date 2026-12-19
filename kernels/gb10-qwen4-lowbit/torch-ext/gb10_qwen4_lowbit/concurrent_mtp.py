@@ -26,6 +26,45 @@ from .checks import _CAPTURING
 from .qkv import Projection, joint
 
 
+def _projection(runner, op, x):
+    if x.size(0) == 32:
+        if runner.rust_int8:
+            (out,) = batch.int8_panel.project(runner.front, x, op)
+            return out
+        return torch.cat([target._attention(runner, op, part) for part in x.split(16)])
+    return target._attention(runner, op, x)
+
+
+def _query_and_gate(runner, op, y):
+    if runner.rust_int8:
+        if y.size(0) == 32:
+            return batch.int8_panel.project(
+                runner.front, y, op.in_proj_qkv, op.in_proj_z
+            )
+        if signed.supports(y):
+            return signed.project(
+                runner.front,
+                y,
+                runner.signed[op.in_proj_qkv.packed],
+                runner.signed[op.in_proj_z.packed],
+            )
+
+    def project(values):
+        if type(op.in_proj_z.packed) is Projection:
+            return joint(values, op.in_proj_qkv.packed, op.in_proj_z.packed)
+        return (
+            target._linear(op.in_proj_qkv, values, runner.front),
+            target._linear(op.in_proj_z, values, runner.front),
+        )
+
+    if y.size(0) == 32:
+        lo, hi = y.split(16)
+        a, b = project(lo)
+        c, d = project(hi)
+        return torch.cat((a, c)), torch.cat((b, d))
+    return project(y)
+
+
 def _verify(runner, slots, tokens, width):
     # Flatten only independent matrix products. Causal state and rollback
     # snapshots remain separate even for requests with identical prompts.
@@ -42,7 +81,8 @@ def _verify(runner, slots, tokens, width):
         angles = tuple(torch.cat(v) for v in zip(*pieces, strict=True))
         positions.append((angles, pos, pos >> 2))
     x = x.repeat(1, 1, 4)
-    mix = runner.front if runner.rust_short_mixer else None
+    wide = x.size(0) == 32
+    mix = runner.front if wide or runner.rust_short_mixer else None
     for i, layer in enumerate(runner.text.layers):
         if i == 1:
             x = torch.cat(
@@ -62,7 +102,11 @@ def _verify(runner, slots, tokens, width):
         )
         if i in runner.prefixes:
             op = layer.self_attn
-            q = target._linear(op.q_proj, y, runner.front)
+            q = (
+                _projection(runner, op.q_proj, y)
+                if wide
+                else target._linear(op.q_proj, y, runner.front)
+            )
             # Return the raw attention result, then apply one projection for all rows.
             rawrows = [
                 target._indexed(slot, op, i, a, p, u, projected=(b,), unprojected=True)
@@ -75,21 +119,10 @@ def _verify(runner, slots, tokens, width):
                     strict=True,
                 )
             ]
-            z = target._attention(runner, op.o_proj, torch.cat(rawrows))
+            z = _projection(runner, op.o_proj, torch.cat(rawrows))
         else:
             op = layer.linear_attn
-            if runner.rust_int8 and signed.supports(y):
-                q, g = signed.project(
-                    runner.front,
-                    y,
-                    runner.signed[op.in_proj_qkv.packed],
-                    runner.signed[op.in_proj_z.packed],
-                )
-            elif type(op.in_proj_z.packed) is Projection:
-                q, g = joint(y, op.in_proj_qkv.packed, op.in_proj_z.packed)
-            else:
-                q = target._linear(op.in_proj_qkv, y, runner.front)
-                g = target._linear(op.in_proj_z, y, runner.front)
+            q, g = _query_and_gate(runner, op, y)
             rawrows = [
                 target._recurrent(
                     slot, op, i, a, u, j, projected=(b, c), unprojected=True
@@ -104,7 +137,7 @@ def _verify(runner, slots, tokens, width):
                     strict=True,
                 )
             ]
-            z = target._attention(runner, op.out_proj, torch.cat(rawrows))
+            z = _projection(runner, op.out_proj, torch.cat(rawrows))
         x = small.join(x, z, f)
         y, f = target._residual(
             runner.attention,
@@ -113,7 +146,24 @@ def _verify(runner, slots, tokens, width):
             runner.tables,
             mixer_binding=mix,
         )
-        z = moe.block(layer.mlp, y, runner.tables, runner.gate_kv, binding=runner.front)
+        if wide:
+            # Keep two independent 16-row router reductions. The selected
+            # expert weights are shared across the full verification step.
+            z = torch.cat(
+                moe.many(
+                    layer.mlp,
+                    y.split(16),
+                    [slice(0, 1), slice(1, 2)],
+                    runner.tables,
+                    runner.front,
+                    runner.gate_kv,
+                    expert_tile=32,
+                )
+            )
+        else:
+            z = moe.block(
+                layer.mlp, y, runner.tables, runner.gate_kv, binding=runner.front
+            )
         x = small.join(x, z, f)
     top, _ = target._residual(
         runner.attention,
@@ -122,7 +172,11 @@ def _verify(runner, slots, tokens, width):
         runner.tables,
         mixer_binding=mix,
     )
-    full = target._linear(runner.model.lm_head, top, runner.front)
+    full = (
+        target.pairs.vocabulary(runner.front, runner.model.lm_head, [top])
+        if wide
+        else target._linear(runner.model.lm_head, top, runner.front)
+    )
     for s in slots:
         s.position.add_(width)
     return full, x, undos, pending
@@ -247,9 +301,15 @@ def _available(r, n):
     if not (
         type(n) is int
         and n in (4, 8)
-        and type(p) is draft.Predictor
+        and type(p) in (draft.Predictor, draft.Adaptive)
         and type(p.depth) is int
-        and 1 <= p.depth <= (3 if n == 4 else 1)
+        and (
+            (
+                type(p) is draft.Predictor
+                and (p.depth in (1, 2, 3) if n == 4 else p.depth in (1, 3))
+            )
+            or (type(p) is draft.Adaptive and n == 4 and p.depth == 7)
+        )
         and p.width == p.depth + 1
         and type(p.layer.mlp) is draft._DraftExperts
         and getattr(p.head, "rows", None) == 248320
@@ -266,7 +326,7 @@ def _available(r, n):
         and not r._only_ids
     ):
         raise ValueError(
-            "Use four slots with packed fixed MTP1..3 or eight with MTP1, a full binary draft head and ordinary 2048- or 4096-position caches"
+            "Use four slots with packed MTP1/2/3/7 or eight with MTP1/3, a full binary draft head and ordinary 2048- or 4096-position caches"
         )
 
 
@@ -371,11 +431,14 @@ class Cohort:
             )
             for j in range(width)
         ]
+        wide = self.width * self.block == 32
         runner.busy = True
         try:
             with (
                 front.w3_routes(w3),
                 front.w3_vectors(w3),
+                front.w3_tile_vectors(w3 and wide),
+                front.paired_panel(w3 and wide, mixed=w3 and wide),
                 runner.attention.rust_window() as windows,
             ):
                 self._make(

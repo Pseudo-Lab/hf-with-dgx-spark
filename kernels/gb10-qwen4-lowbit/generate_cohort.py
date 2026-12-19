@@ -15,10 +15,10 @@ def options(prompts, capacity, count, depth):
     n = len(prompts)
     if n not in (4, 8) or any(not isinstance(p, str) or not p.strip() for p in prompts):
         raise ValueError("Supply exactly four or eight nonempty prompts")
-    maximum = 3 if n == 4 else 1
-    depth = maximum if depth is None else depth
-    if type(depth) is not int or not 1 <= depth <= maximum:
-        raise ValueError(f"Use MTP depth 1..{maximum} for {n} prompts")
+    valid = (1, 2, 3, 7) if n == 4 else (1, 3)
+    depth = (3 if n == 4 else 1) if depth is None else depth
+    if type(depth) is not int or depth not in valid:
+        raise ValueError(f"Use one of {valid} for {n} prompts")
     if (
         type(capacity) is not int
         or capacity not in (2048, 4096)
@@ -80,7 +80,11 @@ def generate(args, prompts, depth, room):
         )
         low.prepare_(model, rust_vector_experts=True, rust_vector_attn=True)
     proposal = low.load_mtp(
-        args.root, depth=depth, binary=binary, projection_bits=(8, 4)
+        args.root,
+        depth=depth,
+        adaptive=depth == 7,
+        binary=binary,
+        projection_bits=(8, 4),
     )
     with (
         torch.inference_mode(),
@@ -148,7 +152,9 @@ def main():
     p.add_argument("--max-new-tokens", type=int, default=128)
     p.add_argument("--capacity", type=int, choices=(2048, 4096), default=2048)
     p.add_argument(
-        "--depth", type=int, help="Defaults to 3 for four requests and 1 for eight"
+        "--depth",
+        type=int,
+        help="Four prompts support 1,2,3,7 (default 3), eight support 1,3 (default 1)",
     )
     p.add_argument(
         "--w3-cache",
