@@ -607,6 +607,8 @@ CHECKS = (
     (LOWBIT, "raw_http_view.py", "--git"),
     (LOWBIT, "adaptive_sizes.py", None),
     (LOWBIT, "striped128_check.py", "--git"),
+    (LOWBIT, "lane_prompt_check.py", "--git"),
+    (LOWBIT, "test_lane_prompt_check.py", None),
 )
 
 
@@ -768,6 +770,7 @@ FOCUS = {
         "interleaved128_check.py",
         "lane_fit_check.py",
         "lane_model_check.py",
+        "lane_prompt_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
