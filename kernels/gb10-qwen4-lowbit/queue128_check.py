@@ -27,6 +27,7 @@ TILED = OUT.parent / "tile128"
 FUSION = OUT.parent / "wave128"
 GROUPED = OUT.parent / "grouped128"
 INTERLEAVED = OUT.parent / "interleaved128"
+STRIPED = OUT.parent / "striped128"
 JOINED = OUT.parent / "joined128"
 PANELS = {**queue.PANELS, "compact_jobs": True}
 
@@ -65,6 +66,18 @@ def interleaved_profiles():
     profile = grouped_profiles()[ab.TUNED]
     return {
         key: dict(profile, interleaved=key == ab.TUNED) for key in (ab.BASE, ab.TUNED)
+    }
+
+
+def striped_profiles():
+    profile = interleaved_profiles()[ab.TUNED]
+    return {
+        key: dict(
+            profile,
+            striped=key == ab.TUNED,
+            state="p8w4" if key == ab.TUNED else "p8w16",
+        )
+        for key in (ab.BASE, ab.TUNED)
     }
 
 
@@ -125,6 +138,7 @@ def variants(p):
     group.add_argument("--wide-fusion", action="store_true")
     group.add_argument("--grouped-wave", action="store_true")
     group.add_argument("--interleaved-wave", action="store_true")
+    group.add_argument("--striped-wave", action="store_true")
     group.add_argument("--joined-wave", action="store_true")
 
 
@@ -142,6 +156,8 @@ def inputs(a):
     )
     if getattr(a, "joined_wave", False):
         profiles = joined_profiles()
+    elif getattr(a, "striped_wave", False):
+        profiles = striped_profiles()
     elif getattr(a, "interleaved_wave", False):
         profiles = interleaved_profiles()
     elif getattr(a, "grouped_wave", False):
@@ -191,6 +207,9 @@ def expert_grid(profile):
 def matrix(profile):
     if profile["state"] is None:
         return {}, 0
+    if profile["state"] == "p8w4":
+        ev.check(profile.get("striped") is True, "Expected four state stripes")
+        return {"batch_delta4_e8": 480}, 4 + N * 30 * 7 * 32 * 260 * 4
     if profile["state"] == "p8w16":
         symbol = "batch_delta16_e8" if profile.get("grouped") else "batch_delta16_l8"
         return {symbol: 480}, 4 + N * 30 * 7 * 32 * 260 * 4
@@ -218,12 +237,27 @@ def arm(v, profile):
             "Wrong combined wave",
         )
         profile = {k: v for k, v in profile.items() if k != "join"}
+    if "striped" in profile:
+        striped = profile["striped"]
+        op = "batch_delta4_e8" if striped else "batch_delta16_e8"
+        ev.check(
+            type(striped) is bool
+            and profile in striped_profiles().values()
+            and v["state_blocks"]
+            == [[op, 128 if striped else 32, 8, 1, 128 if striped else 512, 9]] * 480,
+            "Unexpected DeltaNet stripes or grid",
+        )
     if profile.get("wave") is not None:
         if "interleaved" in profile:
             ev.check(
                 type(profile["interleaved"]) is bool
                 and profile.get("grouped") is True
-                and profile in interleaved_profiles().values()
+                and profile
+                in (
+                    striped_profiles()
+                    if "striped" in profile
+                    else interleaved_profiles()
+                ).values()
                 and v["panels"] == panel_launches(profile["interleaved"]),
                 "Invalid interleaved projection, grid or policy",
             )
@@ -358,6 +392,8 @@ def main():
         a.folder = (
             JOINED
             if a.joined_wave
+            else STRIPED
+            if a.striped_wave
             else INTERLEAVED
             if a.interleaved_wave
             else GROUPED

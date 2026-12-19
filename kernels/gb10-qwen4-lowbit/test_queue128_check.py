@@ -98,6 +98,35 @@ class LargeQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.attention(row, grouped)
 
+    def test_striped(self):
+        for key, profile in q.striped_profiles().items():
+            striped = key == q.ab.TUNED
+            name = "batch_delta4_e8" if striped else "batch_delta16_e8"
+            self.assertEqual(
+                q.matrix(profile), ({name: 480}, 4 + 128 * 30 * 7 * 32 * 260 * 4)
+            )
+            self.assertEqual(
+                q.calls(profile), q.calls(q.interleaved_profiles()[q.ab.TUNED])
+            )
+            grid = [
+                [name, 128 if striped else 32, 8, 1, 128 if striped else 512, 9]
+            ] * 480
+            for invalid in (
+                [],
+                grid[:-1],
+                grid + grid,
+                [[name, 32, 32, 1, 128, 9]] * 480,
+            ):
+                with self.assertRaises(ValueError):
+                    q.arm({"state_blocks": invalid}, profile)
+            for change in (
+                {"striped": int(striped)},
+                {"state": "p4w16"},
+                {"interleaved": False},
+            ):
+                with self.assertRaises(ValueError):
+                    q.arm({"state_blocks": grid}, profile | change)
+
     def test_four_panels(self):
         for key, profile in q.interleaved_profiles().items():
             shared = key == q.ab.TUNED

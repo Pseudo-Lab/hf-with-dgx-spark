@@ -252,3 +252,35 @@ def test_projection_fma():
         )
         with pytest.raises(ValueError, match="Unexpected FMA"):
             audit.gate_kv_ptx(bad)
+
+
+def test_state_sass():
+    name = "batch_delta4_e8"
+    body = f"Function : {name}\nFMUL FADD BAR.SYNC BAR.SYNC"
+    audit.state_sass(body, name)
+    for invalid in (
+        body + " FFMA",
+        body + " LDL",
+        body + " STL",
+        body[:-9],
+        body.replace(name, "other"),
+    ):
+        with pytest.raises(ValueError, match=name):
+            audit.state_sass(invalid, name)
+
+
+def test_state_ptx():
+    path = audit.BASE / audit.ATTENTION / "torch-ext/gb10_qwen4_attention/device.ptx"
+    src = path.read_text()
+    audit.state_ptx(src)
+    for name in ("batch_delta16_e8", "batch_delta4_e8"):
+        start = src.index(".visible .entry " + name + "(")
+        left, right = src[:start], src[start:]
+        for old, new in (
+            ("bar.sync", " "),
+            ("mul.rn.f32", "mul.rn.f32x2"),
+            ("add.rn.f32", "fma.rn.f32"),
+            ("redux.sync", " "),
+        ):
+            with pytest.raises(ValueError, match=name):
+                audit.state_ptx(left + right.replace(old, new, 1))

@@ -64,6 +64,9 @@ EXPECTED = {
         "batch_delta16_e8": 9,
         "batch_delta_restore_e8": 2,
         "batch_delta_pack_e8": 2,
+        "batch_delta4_e8": 9,
+        "batch_delta_restore_e8_w4": 2,
+        "batch_delta_pack_e8_w4": 2,
         "batch_delta16_l16": 9,
         "verify8": 9,
         "verify16": 9,
@@ -703,6 +706,45 @@ def verify_ptx(text):
         )
 
 
+def state_ptx(text):
+    for name in ("batch_delta16_e8", "batch_delta4_e8"):
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        # A replay has a separate rounding after both products and after
+        # their sum. Preserve the output reduction and both layout barriers.
+        check(
+            body.count("ld.global.cs.v4") == 8
+            and body.count("redux.sync") == 3
+            and body.count("bar.sync") == 2
+            and body.count("shfl.sync") == 14
+            and body.count("mul.rn.f32") == 213
+            and body.count("add.rn.f32") == 159
+            and body.count("cvt.rn.bf16.f32") == 1
+            and body.count("rsqrt.approx.f32") == 2
+            and "fma." not in body
+            and "mad.rn." not in body
+            and ".f32x2" not in body
+            and ".local " not in body,
+            f"Unexpected FP32 operations or state layout in {name}",
+        )
+
+
+def state_sass(text, name):
+    # Check the assembled instructions too. Vector PTX inputs have led to
+    # contracted multiply-adds even when the PTX used separate operations.
+    check(
+        f"Function : {name}\n" in text
+        and "FFMA" not in text
+        and "FMUL" in text
+        and "FADD" in text
+        and text.count("BAR.SYNC") == 2
+        and "LDL" not in text
+        and "STL" not in text,
+        f"Unexpected DeltaNet instructions in {name}",
+    )
+
+
 def scan_ptx(text):
     entry = re.search(r"(?ms)^\.visible \.entry delta_scan\(.*?^}", text)
     check(entry is not None, "Missing delta_scan")
@@ -1113,6 +1155,14 @@ def recompile(root, relative):
                     text=True,
                 )
                 screen_sass(text, d)
+        elif root.name == ATTENTION:
+            for name in ("batch_delta16_e8", "batch_delta4_e8"):
+                text = subprocess.check_output(
+                    ["cuobjdump", "--dump-sass", "-fun", name, "target/check.cubin"],
+                    cwd=dest,
+                    text=True,
+                )
+                state_sass(text, name)
 
 
 def package(root, source):
@@ -1139,6 +1189,7 @@ def run(names, *, build=False, compile_again=False):
         if name == ATTENTION:
             scan_ptx(ptx.read_text())
             verify_ptx(ptx.read_text())
+            state_ptx(ptx.read_text())
             fused_prepare_ptx(ptx.read_text())
             rates_ptx(ptx.read_text())
             prefetch_ptx(ptx.read_text())

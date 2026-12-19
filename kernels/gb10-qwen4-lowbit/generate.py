@@ -612,7 +612,7 @@ def bf16_worker(runner, *, join=None):
 def wave_preset(args):
     """Require an explicit cyclic W3 model and a synchronous, full-score batch."""
     if (
-        args.w3_batch128 not in ("base", "fused", "grouped", "interleaved")
+        args.w3_batch128 not in ("base", "fused", "grouped", "interleaved", "striped")
         or not (args.profile == "ring-mid" or args.cached)
         or args.engine == "classic"
         or args.batch_size not in (None, 128)
@@ -667,7 +667,7 @@ def queue_preset(args):
     """Keep both the numerical format and the graph variant explicit."""
     if getattr(args, "qsa_long_first", False) and not (
         getattr(args, "rust_group_qsa", False)
-        or getattr(args, "w3_batch128", None) in ("grouped", "interleaved")
+        or getattr(args, "w3_batch128", None) in ("grouped", "interleaved", "striped")
     ):
         raise ValueError(
             "Use --qsa-long-first with --rust-group-qsa or a grouped W3 batch"
@@ -1065,10 +1065,15 @@ def _groups(runner, inputs, args):
                 fused=args.w3_batch128 != "base",
                 **(
                     {"grouped": True}
-                    if args.w3_batch128 in ("grouped", "interleaved")
+                    if args.w3_batch128 in ("grouped", "interleaved", "striped")
                     else {}
                 ),
-                **({"interleaved": True} if args.w3_batch128 == "interleaved" else {}),
+                **(
+                    {"interleaved": True}
+                    if args.w3_batch128 in ("interleaved", "striped")
+                    else {}
+                ),
+                **({"striped": True} if args.w3_batch128 == "striped" else {}),
             )
             return w3_prefill(
                 worker,
@@ -1260,9 +1265,11 @@ def concurrent(runner, tok, inputs, args, *, budget=None):
                 row["row_norm"] = row["group_ple"] = row["mixed_panel"] = (
                     full and args.w3_batch128 != "base"
                 )
-                if args.w3_batch128 == "interleaved":
+                if args.w3_batch128 == "striped" and full:
+                    row["batch_state"] = "p8w4"
+                if args.w3_batch128 in ("interleaved", "striped"):
                     row["interleaved"] = full
-                if args.w3_batch128 in ("grouped", "interleaved"):
+                if args.w3_batch128 in ("grouped", "interleaved", "striped"):
                     row["group_qsa"] = row["rust_group_qsa"] = full
                     row["vector_state"] = row["pack_state_exponents"] = full
             if getattr(args, "bf16_batch128", False):
@@ -1921,8 +1928,8 @@ def main():
     )
     parser.add_argument(
         "--w3-batch128",
-        choices=("base", "fused", "grouped", "interleaved"),
-        help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. Interleaved combines projections across four 32-slot panels. A partial final group uses ordinary decoding.",
+        choices=("base", "fused", "grouped", "interleaved", "striped"),
+        help="Capture 128 synchronous cyclic W3 requests with full vocabulary. Fused adds mixed attention projections, grouped PLE and the residual RMSNorm. Grouped also enables Rust QSA panels and lossless exponent packing. Interleaved combines projections across four 32-slot panels. Striped also splits each DeltaNet state into four 32-column blocks. A partial final group uses ordinary decoding.",
     )
     parser.add_argument(
         "--w3-single-down",
