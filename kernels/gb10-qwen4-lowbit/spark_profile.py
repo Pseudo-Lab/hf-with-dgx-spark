@@ -95,6 +95,7 @@ def expand(parser, args):
         "qsa_bands",
         "qsa_fixed",
         "cycle_width",
+        "compact_draft_graphs",
         "linked_ple",
         "thinking",
         "cached",

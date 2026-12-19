@@ -314,6 +314,18 @@ class Stream(Decoder):
                 )
                 or type(draft.wide_suffix) is not bool
                 or type(draft.octet_suffix) is not bool
+                or type(draft.compact_graphs) is not bool
+                or (
+                    draft.compact_graphs
+                    and not (
+                        draft.kind == "mtp"
+                        and draft.depth == 7
+                        and draft.adaptive
+                        and draft.octet_suffix
+                        and draft.rust_shortlist
+                        and not draft.rust_screen
+                    )
+                )
                 or type(draft.cycle_width) is not int
                 or draft.cycle_width not in (128, 256, 512)
                 or (
@@ -824,6 +836,10 @@ class Stream(Decoder):
         branches = getattr(self, "_branches", None)
         self.branch_events = []
         self.drafted = [] if isinstance(self.predictor, Adaptive) else None
+        if self.drafted is not None and getattr(
+            self.predictor, "compact_graphs", False
+        ):
+            self.predictor.direct.clear()
         if self.predictor is None or count <= self.minimum:
             return super()._generate(ids, count, fixed, streamer, output_logits, replay)
         tiers = getattr(self.predictor, "tiers", None)

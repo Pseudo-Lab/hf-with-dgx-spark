@@ -1050,3 +1050,17 @@ def test_linked_ple(monkeypatch):
     ]
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--linked-ple")
+
+
+def test_compact_draft_graphs(monkeypatch):
+    for mode in ("w3", "bf16"):
+        assert not parse(monkeypatch, "--spark", mode)["compact_draft_graphs"]
+        args = parse(monkeypatch, "--spark", mode, "--compact-draft-graphs")
+        assert (
+            args["compact_draft_graphs"]
+            and args["rust_shortlist"]
+            and args["periodic_fields"]
+            and not args["screen_head"]
+        )
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--rust-mtp7", "--compact-draft-graphs")

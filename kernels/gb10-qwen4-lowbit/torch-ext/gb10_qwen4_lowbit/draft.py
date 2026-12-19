@@ -27,6 +27,7 @@ class Proposal:
     rust_shortlist: bool = False
     thresholds: tuple[float, float] | None = None
     cycle_width: int = 128
+    compact_graphs: bool = False
 
     @property
     def nbytes(self):
@@ -273,6 +274,7 @@ def load_mtp(
     quad_suffix=False,
     octet_suffix=False,
     cycle_width=128,
+    compact_graphs=False,
     expert_tile=8,
     rust_screen=False,
     attn_tile=16,
@@ -297,6 +299,10 @@ def load_mtp(
     octet_suffix enables eight tiles. cycle_width=256 and 512 add
     sixteen- and thirty-two-tile verifiers only for periodic fields.
     At 512 a fixed compact QSA group bounds graph allocation.
+    compact_graphs=True captures the adaptive MTP proposal for lengths
+    0..16 and each larger power of two. Use the same draft body directly
+    on all other committed lengths. Never approximate the prefix length
+    or change the verifier, its preflight, or any rollback.
     With wide_suffix, rust_screen shares the grouped W4 output index.
     With double_suffix, expert_tile=32 shares lossless, cyclic or P4 Rust expert
     reads across as many as 32 positions in the linked verifier.
@@ -358,6 +364,21 @@ def load_mtp(
     ):
         raise ValueError(
             "tiered needs adaptive Rust MTP7 with rust_shortlist and ko_prefix=65536"
+        )
+    if type(compact_graphs) is not bool or (
+        compact_graphs
+        and not (
+            depth == 7
+            and adaptive
+            and octet_suffix
+            and rust_shortlist
+            and not tiered
+            and ko_prefix is None
+            and not rust_screen
+        )
+    ):
+        raise ValueError(
+            "Use compact_graphs with adaptive Rust MTP7, eight linked tiles and an untiered full search"
         )
     if type(wide_suffix) is not bool or (wide_suffix and not (depth == 7 and adaptive)):
         raise ValueError("Wide suffix proposals require adaptive depth seven")
@@ -452,6 +473,7 @@ def load_mtp(
         quad_suffix=quad_suffix,
         octet_suffix=octet_suffix,
         cycle_width=cycle_width,
+        compact_graphs=compact_graphs,
         expert_tile=expert_tile,
         rust_screen=rust_screen,
         attn_tile=attn_tile,
@@ -470,6 +492,7 @@ class Predictor:
         self.runner = runner
         self.head = draft.head
         self.rust_shortlist = draft.rust_shortlist
+        self.compact_graphs = getattr(draft, "compact_graphs", False)
         self.thresholds = _thresholds(draft.thresholds, draft.depth, draft.adaptive)
         self.search_eos = (
             self.head.local_eos(runner.eos)
@@ -636,6 +659,12 @@ def _decide(probability, length, budget, keep, extend):
     return length
 
 
+def _draft_lengths(width):
+    if type(width) is not int or width not in (128, 256, 512):
+        raise ValueError("Expected 128, 256 or 512 linked positions")
+    return tuple(range(17)) + tuple(n for n in (32, 64, 128, 256, 512) if n <= width)
+
+
 class Adaptive(Predictor):
     """Draft one token per graph. Only the exact target can accept a token.
 
@@ -685,7 +714,13 @@ class Adaptive(Predictor):
         self.edge = torch.zeros_like(self.position)
         self.guesses = self.tokens.new_zeros((self.width - 1, 1))
         self.tiers = None
-        self._capture(range(self.width + 1))
+        self.direct = []
+        if self.compact_graphs:
+            if isinstance(self.head, _CompactDraft):
+                raise ValueError("Compact graph capture needs one full draft search")
+            self._capture(_draft_lengths(self.width))
+        else:
+            self._capture(range(self.width + 1))
         if isinstance(self.head, _TieredDraft):
             # Capture only the draft a second time. Both graph sets use
             # the same shifted KV, verified prefix, hidden and token buffers.
@@ -704,6 +739,22 @@ class Adaptive(Predictor):
                 self.head, self.search_eos = large, large_eos
                 self.graphs, self.predictions = wide
             self.tiers = _Tiers(large.extra, short, wide)
+
+    def predict(self, n):
+        if (
+            self.compact_graphs
+            and type(n) is int
+            and 16 < n <= self.width
+            and n & (n - 1)
+        ):
+            # This is a draft context update for the accepted prefix. The
+            # same body reads exactly n shifted tokens and n hidden vectors.
+            # It never runs the target, nor pads or truncates a single row.
+            if self.tiers is not None or torch.cuda.is_current_stream_capturing():
+                raise RuntimeError("Expected the untiered draft outside graph capture")
+            self.direct.append(n)
+            return self.body(n)
+        return super().predict(n)
 
     def propose(self, take, room, continuation=()):
         self.copied = 0

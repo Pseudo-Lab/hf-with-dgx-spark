@@ -483,6 +483,8 @@ def options(api, model, args, *, loader=None):
             proposal["octet_suffix"] = True
             if getattr(args, "cycle_width", 128) >= 256:
                 proposal["cycle_width"] = args.cycle_width
+            if getattr(args, "compact_draft_graphs", False):
+                proposal["compact_graphs"] = True
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -1726,6 +1728,11 @@ def main(*, loader=None):
         help="Stage BF16 n-gram rows on CPU (needs C11 cc). Use one immutable checkpoint per worker.",
     )
     parser.add_argument(
+        "--compact-draft-graphs",
+        action="store_true",
+        help="Capture draft lengths 0..16 and powers of two for --spark. Other accepted lengths run the same draft body directly.",
+    )
+    parser.add_argument(
         "--linked-ple",
         action="store_true",
         help="Share PLE keys and values over 32 linked verification positions (--spark bf16 or w3)",
@@ -2200,6 +2207,8 @@ def main(*, loader=None):
         help="Single-stream 32K GB10 MTP7 with all target logits. bf16 preserves original weights. w3 uses ring-mid and changes outputs. Use --cached PATH for a trusted local W3 file.",
     )
     args = parser.parse_intermixed_args()
+    if args.compact_draft_graphs and args.spark is None:
+        parser.error("--compact-draft-graphs requires --spark bf16 or w3")
     if args.linked_ple and args.spark is None:
         parser.error("--linked-ple requires single-request --spark bf16 or w3")
     if args.spark is not None:
@@ -2906,6 +2915,9 @@ def main(*, loader=None):
                         row["graph_grams"] = args.graph_grams
                     if args.ahead_grams:
                         row["ahead_grams"] = True
+                if args.compact_draft_graphs:
+                    row["draft_graphs"] = len(runner.predictor.graphs)
+                    row["direct_draft_lengths"] = list(runner.predictor.direct)
                 if args.linked_ple:
                     row["linked_ple"] = runner.ple_panel is not None
                 if args.mapped_pack:
