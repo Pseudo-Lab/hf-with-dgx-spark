@@ -22,18 +22,18 @@ base = check.baseline
 
 
 def capture(api, runner, mode):
-    if mode not in (*check.METHODS[2:], *check.LAYOUTS, "carry32"):
+    if mode not in (*check.METHODS[2:], *check.LAYOUTS, "carry32", "carry_quad"):
         return runner.blocks, {}
     mod = import_module(api.__name__ + ".target")
     blocks = dict(runner.blocks)
     trace = {}
     mixed = mode in (*check.VOCAB, "carry32")
     with (
-        api.front.linked_attention(mode)
-        if mode in check.LAYOUTS[1:]
+        api.front.linked_attention("quad" if mode == "carry_quad" else mode)
+        if mode in (*check.LAYOUTS[1:], "carry_quad")
         else api.front.paired_panel(mixed, mixed=mixed),
-        api.front.linked_vocab32(mode in (*check.LAYOUTS, "carry32")),
-        api.front.linked_state(mode == "carry32"),
+        api.front.linked_vocab32(mode in (*check.LAYOUTS, "carry32", "carry_quad")),
+        api.front.linked_state(mode in ("carry32", "carry_quad")),
     ):
         for width in check.WIDTHS:
             with api.front.observe(graph_only=True) as calls:
@@ -180,6 +180,8 @@ def run(a):
         previous = check.previous_vocab(a.inputs, True)
         d["carry_control" if a.carry else "layout_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
+    if a.carry:
+        d["quad_control"] = check.previous_layouts(a.inputs, True)["verified"]
     torch.cuda.reset_peak_memory_stats()
     api, binary, att, rms = dash_run.modules()
     model = api.load_cache(a.root, path)

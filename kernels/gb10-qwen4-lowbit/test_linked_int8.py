@@ -47,6 +47,10 @@ class TestLinkedPanel(unittest.TestCase):
         data, gold, prior = example()
         methods = {k: dict(data["mixed32"], capture=c.calls(k)) for k in c.CARRY}
         self.assertEqual(c.config(carry=True)["order"], list(c.CARRY + c.CARRY[::-1]))
+        quad = methods["carry_quad"]["capture"]
+        self.assertEqual(quad["128"]["carry16"], 210)
+        self.assertEqual(quad["128"]["z_panel_i8_quad_2048_128"], 30)
+        self.assertNotIn("carry16", methods["quad"]["capture"]["128"])
         counts = methods["carry32"]["capture"]
         self.assertEqual([v["carry16"] for v in counts.values()], [30, 90, 210])
         self.assertEqual(

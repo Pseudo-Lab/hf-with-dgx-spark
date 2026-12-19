@@ -13,11 +13,12 @@ import search_check
 
 METHODS = ("series16", "periodic128", "panel32", "mixed32")
 VOCAB = ("mixed32", "vocab32")
-CARRY = ("vocab32", "carry32")
+CARRY = ("vocab32", "carry32", "quad", "carry_quad")
 LAYOUTS = ("vocab32", "interleaved", "quad")
 CASES = ("struct", *local.TEXTS)
 REPLAY = {
-    m: m if m == "series16" else "periodic128" for m in (*METHODS, *LAYOUTS, "carry32")
+    m: m if m == "series16" else "periodic128"
+    for m in (*METHODS, *LAYOUTS, "carry32", "carry_quad")
 }
 WIDTHS = (32, 64, 128)
 ROOT = ev.OUT.parent / "linked-int8"
@@ -74,8 +75,8 @@ def config(vocab=False, layouts=False, carry=False):
 
 
 def calls(name):
-    if name == "carry32":
-        test = calls("vocab32")
+    if name in ("carry32", "carry_quad"):
+        test = calls("quad" if name == "carry_quad" else "vocab32")
         for width in WIDTHS:
             test[str(width)]["carry16"] = 30 * (width // 16 - 1)
         return test
@@ -207,6 +208,13 @@ def previous_vocab(inputs, git):
     return data
 
 
+@lru_cache(maxsize=2)
+def previous_layouts(inputs, git):
+    data = ev.read(inputs / "linked-layouts" / "pair.json")
+    report(data, inputs, git, layouts=True)
+    return data
+
+
 def report(d, inputs, git, *, vocab=False, layouts=False, carry=False):
     methods = method_set(vocab, layouts, carry)
     if layouts or carry:
@@ -216,6 +224,14 @@ def report(d, inputs, git, *, vocab=False, layouts=False, carry=False):
             and old["proof"] == d["proof"]
             and d["methods"]["vocab32"] == old["methods"]["vocab32"],
             "Changed full vocabulary baseline",
+        )
+    if carry:
+        layouts_data = previous_layouts(inputs, git)
+        ev.check(
+            d["quad_control"] == layouts_data["verified"]
+            and d["proof"] == layouts_data["proof"]
+            and d["methods"]["quad"] == layouts_data["methods"]["quad"],
+            "Changed 128-row baseline",
         )
     if vocab:
         refdata = previous(inputs, git)
