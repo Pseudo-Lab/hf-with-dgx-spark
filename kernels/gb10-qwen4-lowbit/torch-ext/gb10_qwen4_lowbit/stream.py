@@ -855,6 +855,17 @@ class Stream(Decoder):
             for w in (layer.mlp.experts.up, layer.mlp.experts.down)
         )
 
+    def prompt_mixer(self):
+        """Fuse the hyper-connection up projection during fresh serial prefill.
+
+        Use an idle accelerated decoder without prefill graphs. The launch
+        counters cover only prompts of 256..32768 positions. Keep the
+        decoder and its weights private throughout this context.
+        """
+        from . import prompt_mix
+
+        return prompt_mix.install(self)
+
     def staged_prefill(self, *, fused=False):
         """Scope W3 prompt acceleration around the lifetime of a worker.
 

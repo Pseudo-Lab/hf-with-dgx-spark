@@ -333,6 +333,8 @@ EXPECTED = {
         "w3_staged_mid_down": 9,
         "w3_staged_long_up": 9,
         "w3_staged_long_down": 9,
+        "prompt_mix32": 9,
+        "prompt_mix64": 9,
         "w3_inverse": 3,
         "w3_fused_one_up": 11,
         **{
@@ -400,6 +402,12 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected a panel geometry word for {name}",
+                )
+                continue
+            if name in ("prompt_mix32", "prompt_mix64") and i == 8:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    "Expected the row count and injection flag",
                 )
                 continue
             if name == "w3_inverse" and i == 2:
@@ -1063,6 +1071,29 @@ def gate_kv_ptx(text):
         )
 
 
+def prompt_mix_ptx(text):
+    for width, multiplier in ((32, 1), (64, 2)):
+        name = f"prompt_mix{width}"
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        check(
+            body.count("cp.async.cg.shared.global") == 2 + 4 * multiplier
+            and body.count("ldmatrix.sync.aligned.m8n8.x4.shared.b16")
+            == 8 + 8 * multiplier
+            and body.count("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32")
+            == 32 * multiplier
+            and body.count("cvt.rn.bf16x2.f32") == 20 * multiplier
+            and body.count("mul.rn.bf16x2") == 16 * multiplier
+            and body.count("st.global.b32") == 1 + 4 * multiplier
+            and body.count("bar.sync") == 4
+            and "fma." not in body
+            and ".local " not in body
+            and ".ftz" not in body,
+            f"Unexpected prompt mixer rounding or tiling for {name}",
+        )
+
+
 def lane_stream_ptx(text):
     # Streaming is only a load policy, one MMA sequence per panel.
     for bits in (25, 35):
@@ -1445,6 +1476,7 @@ def run(names, *, build=False, compile_again=False):
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())
+            prompt_mix_ptx(ptx.read_text())
             lane_stream_ptx(ptx.read_text())
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
