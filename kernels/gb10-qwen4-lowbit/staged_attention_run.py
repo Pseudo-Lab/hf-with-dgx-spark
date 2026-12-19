@@ -21,7 +21,7 @@ ctx, peer = check.ctx, check.peer
 
 
 @contextmanager
-def execute(api, att, mode, plan, *, silu=None):
+def execute(api, att, mode, plan, *, silu=None, inline_decay=False):
     if mode == "gate":
         ev.check(silu is not None, "Missing activation table")
     enabled = mode in check.ATTENTION
@@ -31,7 +31,7 @@ def execute(api, att, mode, plan, *, silu=None):
             gate=silu if mode == "gate" else None,
         ),
         att.rust_scan(enabled) as scan,
-        att.fused_delta_prepare(enabled) as fusion,
+        att.fused_delta_prepare(enabled, inline_decay=inline_decay) as fusion,
         att.pipelined_qsa(enabled, skip_empty=enabled) as qsa,
         api.fused_residual(enabled) as join,
     ):

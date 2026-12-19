@@ -60,6 +60,41 @@ class Ablation(unittest.TestCase):
     def compare(self, rows):
         return c.compare(rows, self.keys, self.proof, self.history)
 
+    def test_inline(self):
+        rows = deepcopy(self.rows)
+        for row, name in zip(
+            rows, c.policy("short", inline=True)["order"], strict=True
+        ):
+            row.update(mode=name, capture=c.capture(name), factor_bytes=31948800)
+            for case in row["verified"] + row["runs"]:
+                case["attention"] = c.expected(case["index"], name)
+                if "calls" in case:
+                    case["calls"] = {
+                        k.replace("w3_staged_", "w3_fused_"): v
+                        for k, v in case["calls"].items()
+                    } | {"w3_inverse": 40}
+
+        def run():
+            return c.compare(rows, self.keys, self.proof, self.history, inline=True)
+
+        result = run()
+        self.assertEqual(len(result[0]["gains"]), 5)
+        self.assertEqual(tuple(c.durations(result, inline=True)), c.FACTORIAL)
+        with self.assertRaises(ValueError):
+            c.policy("short", mixer=True, inline=True)
+        for index, group, key, value in (
+            (1, "verified", "fusion", {"fused_delta_prepare": 30}),
+            (2, "runs", "mixer", {}),
+            (3, "verified", "fusion", {"fused_delta_inline": 30}),
+            (0, "runs", "mixer", {"prompt_mix64": 81}),
+        ):
+            observed = rows[index][group][0]["attention"]
+            old = observed[key]
+            observed[key] = value
+            with self.assertRaises(ValueError):
+                run()
+            observed[key] = old
+
     def test_ratios(self):
         out = self.compare(self.rows)
         self.assertEqual(len(out), 3)
