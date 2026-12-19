@@ -702,6 +702,8 @@ CHECKS = (
     (LOWBIT, "test_linked_dense.py", None),
     (LOWBIT, "router_moments_check.py", "--git"),
     (LOWBIT, "test_router_moments_check.py", None),
+    (LOWBIT, "linked_int8_check.py", "--git", "--head"),
+    (LOWBIT, "linked_int8_check.py", "--git", "--experts"),
 )
 
 
