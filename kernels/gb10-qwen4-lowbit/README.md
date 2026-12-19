@@ -592,3 +592,17 @@ JSON
 - `--projections separate`는 요청별 계산, `qo`는 초안 모델의 Q/O 투영 공유, `routes`는 Q/O와 선택된 전문가 투영 공유입니다. Python API에서 각각 `runner.concurrent_mtp(4)`, `runner.concurrent_mtp(4, shared_qo=True)`, `runner.concurrent_mtp(4, shared_qo=True, shared_routes=True)`로 선택합니다.
 - `--w3-cache "$PRIVATE/ring-mid.safetensors"`는 손실 압축 가중치로 바꿉니다. `--capacity 4096`으로 긴 입력을 허용합니다. 출력은 입력 순서대로 한 줄에 JSON 한 개이며 진단 정보는 표준 오류로 보냅니다. `--fixed`는 EOS를 억제하므로 길이를 고정한 속도 시험에서만 사용하세요.
 - `--reserve-gib 16`은 프로세스의 CUDA 할당기 상한을 낮춥니다. CPU와 GPU가 물리 메모리를 공유하므로 다른 앱과 전체 시스템의 여유 메모리도 확인하세요.
+
+## 긴 입력의 W3 전문가와 여러 요청의 검증 폭
+
+[실측한 12개 입력과 4개 동시 요청](../../reports/qwen4-gb10/context.md#w3에서-긴-입력과-네-요청을-함께-검증한-결과) · [동시 요청에서 초안 길이와 스트리밍 간격](../../reports/qwen4-gb10/localai.md#동시-요청에서-초안-길이를-늘린-결과)
+
+- 단일 요청의 `generate.py --staged-prefill`은 `ring-mid` 가중치의 입력 처리에 CUDA Rust 공유 메모리 경로를 사용합니다. 첫 호출 전에 50MiB 크기의 열 우선 복사본을 준비합니다. 한 번만 실행하는 짧은 요청은 이 준비 시간으로 손해를 볼 수 있습니다.
+- `generate_cohort.py`에서 `--depth 7`은 동시 4개를, `--depth 3`은 동시 4개와 8개를 지원합니다. 입력 512개와 출력 128개인 HTTP 측정에서는 W3 동시 4·8개 모두 길이 3이 더 빨랐습니다. 8개에서 길이 1은 텍스트를 더 자주 전달합니다. 이 CLI는 HTTP 비용을 포함하지 않습니다.
+
+```bash
+python generate.py "$CKPT" --cached "$PRIVATE/ring-mid.safetensors" \
+  --engine stream --jsonl --reserve-gib 20 --staged-prefill \
+  --rust-int8-mtp7 --rust-shortlist --series-suffix \
+  --max-new-tokens 128 --capacity 32768 "$PROMPT"
+```

@@ -111,6 +111,35 @@ with torch.inference_mode():
     assert op(x).shape == (1, 8192)
 ```
 
+### Four or eight independent MTP proposals
+
+Use the same prepared projections for a fixed batch of four or eight
+requests, with one position per request. Q and O preserve leading
+dimensions. Routed projections produce one row per expert in input order.
+Only use the outputs to propose tokens for a separate target to verify.
+
+| Projection | Call | BF16 input | BF16 output |
+|---|---|---|---|
+| Q | `op.project_batch(x)` | `[N, 2048]` | `[N, 8192]` |
+| O | `op.project_batch(x)` | `[N, 4096]` | `[N, 2048]` |
+| Gate and up | `op.project_routes(x, ids)` | `[N, 2048]` | `[8*N, 1024]` |
+| Down | `op.project_routes(x, ids)` | `[8*N, 512]` | `[8*N, 2048]` |
+
+Pass a contiguous CUDA int64 `ids` tensor of shape `[N, 8]`. Supply
+valid indices from 0 to 255. Only the low byte is used for addressing,
+so the fast path cannot diagnose invalid indices. Use the same order
+for the down inputs and both calls. The projection kernels do not
+apply routing weights. In the example above, Q can also process four
+independent rows at once.
+
+```python
+with torch.inference_mode():
+    xs = torch.randn(4, 2048, device=w.device, dtype=w.dtype)
+    batched = op.project_batch(xs)
+    separate = torch.cat([op(row) for row in xs.split(1)])
+    assert torch.equal(batched.view(torch.int16), separate.view(torch.int16))
+```
+
 ### GB10 measurements
 
 On one GB10, replacing just the two-bit vocabulary search with Rust

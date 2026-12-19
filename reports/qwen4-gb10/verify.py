@@ -38,6 +38,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_panel_fit.py", None),
     (BASE.parent / "docs", "check_hf_dflux.py", "--git"),
     (BASE.parent / "docs", "test_hf_dflux.py", None),
+    (BASE.parent / "docs", "check_hf_cohort.py", "--git"),
+    (BASE.parent / "docs", "test_hf_cohort.py", None),
     (BASE.parent / "docs", "check_hf_affine.py", "--git"),
     (BASE.parent / "docs", "test_hf_affine.py", None),
     (BASE.parent / "docs", "check_hf_prefix.py", "--git"),
@@ -638,6 +640,11 @@ CHECKS = (
     (LOWBIT, "cohort_projection_check.py", "--git"),
     (LOWBIT, "test_cohort_projection.py", None),
     (LOWBIT, "test_generate_cohort.py", None),
+    (LOWBIT, "cohort_check.py", "--git", "--deep"),
+    (LOWBIT, "cohort_depth_view.py", "--git"),
+    (LOWBIT, "packed_prefill_check.py", "--git", "--staged"),
+    (LOWBIT, "staged_context_check.py", "--git"),
+    (LOWBIT, "test_staged_context_check.py", None),
 )
 
 
