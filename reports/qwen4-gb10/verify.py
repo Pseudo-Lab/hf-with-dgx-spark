@@ -671,6 +671,8 @@ CHECKS = (
     (LOWBIT, "test_spark_join_check.py", None),
     (LOWBIT, "spark_clients.py", "--git"),
     (LOWBIT, "test_spark_clients.py", None),
+    (LOWBIT, "linked_int8_check.py", "--git", "--vocab"),
+    (LOWBIT, "linked_int8_check.py", "--git", "--layouts"),
 )
 
 
