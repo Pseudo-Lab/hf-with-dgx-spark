@@ -39,9 +39,9 @@ def positions(length):
     return [length - 64 + (j * 71) % 128 for j in range(32)]
 
 
-def micro(item, length, *, order=ORDER):
+def micro(item, length, *, order=ORDER, layout=positions):
     ev.check(
-        item["positions"] == positions(length)
+        item["positions"] == layout(length)
         and len(item["proof"]) == len(LAYERS)
         and len(item["trials"]) == 16,
         "Partial attention run",

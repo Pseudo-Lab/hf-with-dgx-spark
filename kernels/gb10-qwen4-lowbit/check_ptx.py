@@ -88,6 +88,7 @@ EXPECTED = {
         "query_gather4": 7,
         "value_tiles": 8,
         "group_value": 6,
+        "group_long_first": 7,
         **{
             f"{mode}{cap}": nargs
             for mode, nargs in (("prefill", 2), ("merged", 2), ("decode", 3))
@@ -390,6 +391,7 @@ def signatures(text):
                 ("test_bf12", 3),
                 ("fused_delta_prepare", 12),
                 ("prefill_rates", 5),
+                ("group_long_first", 6),
                 ("attend_tail", 5),
                 ("attend_short_tail", 5),
                 ("attend_sparse_tail", 5),

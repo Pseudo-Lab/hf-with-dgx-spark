@@ -1,6 +1,7 @@
 """Separate 32-way QSA from four eight-row calls on one full GB10 decoder."""
 
 import argparse
+from contextlib import nullcontext
 from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
@@ -97,10 +98,19 @@ def proof(workers, outputs):
     return results
 
 
-def isolated(api, runner, workers, length, *, order=check.ORDER):
+def isolated(
+    api,
+    runner,
+    workers,
+    length,
+    *,
+    order=check.ORDER,
+    layout=check.positions,
+    scope=None,
+):
     batch = import_module(api.__name__ + ".batch")
     gen = torch.Generator(device=runner.device).manual_seed(662 + length)
-    pos = check.positions(length)
+    pos = layout(length)
     positions = torch.tensor(pos, device=runner.device, dtype=torch.long)
     seed(workers, positions, gen)
     x = torch.randn(
@@ -129,10 +139,11 @@ def isolated(api, runner, workers, length, *, order=check.ORDER):
         outputs = {}
         graphs = {}
         for name, worker in workers.items():
-            compute(worker)
-            g = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(g, stream=stream):
-                outputs[worker] = compute(worker)
+            with scope(name) if scope is not None else nullcontext():
+                compute(worker)
+                g = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(g, stream=stream):
+                    outputs[worker] = compute(worker)
             g.replay()
             graphs[name] = g
         # The new K/V overwrite the same reserved position every time.

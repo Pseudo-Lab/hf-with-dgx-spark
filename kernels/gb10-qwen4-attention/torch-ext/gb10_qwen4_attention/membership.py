@@ -85,6 +85,7 @@ def _functions(context, device):
             "query_gather4",
             "value_tiles",
             "group_value",
+            "group_long_first",
         )
     )
     return module, {

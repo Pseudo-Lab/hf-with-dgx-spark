@@ -23,6 +23,8 @@ METHODS = ("bf16", "w2", "w1g256", "w1g128")
 
 
 def source(name):
+    if name == "group_qsa.py":
+        return ev.HERE / "torch-ext" / "gb10_qwen4_lowbit" / name
     if name == ORACLE.name:
         return ORACLE
     return summarize.SOURCES.get(name, ev.HERE) / name
