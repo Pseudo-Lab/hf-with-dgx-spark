@@ -163,6 +163,15 @@ EXPECTED = {
         "w3_column_tiles_down": 8,
         "w3_down": 9,
         "w3_restore": 6,
+        "lane_dictionary": 2,
+        "lane_assign": 3,
+        "lane_pack": 3,
+        "lane25_up": 6,
+        "lane25_down": 6,
+        "lane35_up": 6,
+        "lane35_down": 6,
+        "lane40_up": 6,
+        "lane40_down": 6,
         "p4_up": 6,
         "prefix_dictionary": 2,
         "prefix_encode": 3,
@@ -350,9 +359,17 @@ def signatures(text):
                 )
                 continue
             if (
-                (re.fullmatch(r"(?:p4|prefix[23])_(?:up|down)", name) and i == 5)
+                (
+                    re.fullmatch(
+                        r"(?:p4|prefix[23]|lane(?:25|35|40))_(?:up|down)", name
+                    )
+                    and i == 5
+                )
                 or (name in ("p4_encode", "p4_lookup") and i == 3)
-                or (re.fullmatch("prefix_tile[234]", name) and i == 2)
+                or (
+                    (name == "lane_pack" or re.fullmatch("prefix_tile[234]", name))
+                    and i == 2
+                )
             ):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],

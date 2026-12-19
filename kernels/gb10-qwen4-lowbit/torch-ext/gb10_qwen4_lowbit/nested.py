@@ -9,7 +9,7 @@ from contextlib import contextmanager
 
 import torch
 
-from . import checks, progressive
+from . import checks, lane_tables, progressive
 from .model import PackedExperts, _mix
 
 
@@ -20,8 +20,10 @@ class Expert(torch.nn.Module):
 
     def __init__(self, projection):
         super().__init__()
-        if type(projection) is not progressive.Projection:
-            raise ValueError("Expected a prepared prefix")
+        if type(projection) not in (progressive.Projection, lane_tables.Projection):
+            raise ValueError("Expected a prepared prefix or adaptive table")
+        self.adaptive = type(projection) is lane_tables.Projection
+        self.padded = projection.padded if self.adaptive else None
         self.shape = projection.validate()
         self.bits = projection.bits
         self.register_buffer("low", projection.low)
@@ -31,6 +33,12 @@ class Expert(torch.nn.Module):
     def view(self):
         if self.training or not self.fragment_words or self.group != 32:
             raise ValueError("Expected an unmodified prepared projection")
+        if self.adaptive is True:
+            return lane_tables.Projection(
+                self.shape, self.bits, self.low, self.table, self.padded
+            )
+        if self.adaptive is not False or self.padded is not None:
+            raise ValueError("Invalid adaptive table flags")
         return progressive.Projection(self.shape, self.bits, self.low, self.table)
 
 
