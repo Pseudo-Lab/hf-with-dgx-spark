@@ -2003,9 +2003,19 @@ def main():
         help="Use BF16 operands with FP32 accumulation in paired 32-row INT8 attention projections during single-stream MTP verification.",
     )
     parser.add_argument(
+        "--linked-bf16",
+        action="store_true",
+        help="Share the lossless QKV+Z, Q and output projections across 128 verified positions.",
+    )
+    parser.add_argument(
+        "--linked-vocab128",
+        action="store_true",
+        help="Use one lossless vocabulary grid in 128-position verification. Implies --linked-vocab32.",
+    )
+    parser.add_argument(
         "--linked-vocab32",
         action="store_true",
-        help="Project the complete W4 vocabulary in groups of 32 adjacent positions in the single-stream INT8 verifier.",
+        help="Project the complete W4 or lossless vocabulary in groups of 32 adjacent positions. Disables the default --rust-mtp7 shortlist.",
     )
     parser.add_argument(
         "--linked-qsa",
@@ -2154,8 +2164,20 @@ def main():
         )
     if args.linked_layout:
         args.linked_mixed = True
-    if (args.linked_mixed or args.linked_vocab32) and args.mtp != "int8-7":
-        parser.error("--linked-mixed and --linked-vocab32 need --rust-int8-mtp7")
+    linked_lossless = args.mtp == "rust7" and args.profile == "lossless-plus"
+    if args.linked_vocab128:
+        args.linked_vocab32 = True
+    if args.linked_mixed and args.mtp != "int8-7":
+        parser.error("--linked-mixed needs --rust-int8-mtp7")
+    if args.linked_vocab32 and args.mtp not in ("int8-7", "rust7"):
+        parser.error("--linked-vocab32 needs --rust-int8-mtp7 or --rust-mtp7")
+    if args.linked_vocab32 and (
+        args.screen_head
+        or args.screen_bits is not None
+        or args.rust_screen
+        or args.native_head
+    ):
+        parser.error("--linked-vocab32 needs a full head without screening options")
     if args.mtp == "int8-7":
         if (
             not _packed_request(args)
@@ -2229,6 +2251,20 @@ def main():
         if not args.double_suffix:
             parser.error("--linked-state needs at least --double-suffix")
         args.rust_window = True
+    if args.linked_vocab128 and not (linked_lossless and args.suffix_127):
+        parser.error(
+            "--linked-vocab128 needs --rust-mtp7 --profile lossless-plus and --suffix-127 or --periodic-fields"
+        )
+    if args.linked_bf16 and (
+        not args.suffix_127
+        or args.attn_tile != 32
+        or args.mtp != "rust7"
+        or not args.rust_attn_proj
+        or args.profile != "lossless-plus"
+    ):
+        parser.error(
+            "--linked-bf16 needs --rust-mtp7 --profile lossless-plus --rust-attn-proj --attn-tile 32 and --suffix-127 or --periodic-fields"
+        )
     if args.linked_layout and not args.suffix_127:
         parser.error("--linked-layout needs --periodic-fields or --suffix-127")
     if args.linked_mixed and args.attn_tile != 32:
@@ -2261,7 +2297,7 @@ def main():
         args.rust_experts = True
         args.rust_qkv = True
         args.rust_gate_kv = True
-        args.screen_bits = 4
+        args.screen_bits = None if args.linked_vocab32 else 4
         args.retain_prefill = True
     if args.native_head:
         if (
@@ -2457,6 +2493,8 @@ def main():
             else nullcontext()
         ),
         api.front.linked_vocab32() if args.linked_vocab32 else nullcontext(),
+        api.front.linked_bf16() if args.linked_bf16 else nullcontext(),
+        api.front.linked_vocab128() if args.linked_vocab128 else nullcontext(),
         api.front.linked_state() if args.linked_state else nullcontext(),
         api.front.linked_qsa() if args.linked_qsa else nullcontext(),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
@@ -2637,6 +2675,8 @@ def main():
                         if args.double_suffix:
                             row["double_blocks"] = runner.checked.count(31)
                             row["expert_tile"] = runner.blocks[32].expert_tile
+                            if args.linked_bf16:
+                                row["linked_bf16"] = runner.blocks[128].linked_bf16
                             if args.linked_layout:
                                 row["linked_layout"] = runner.blocks[128].linked_layout
                             if args.linked_mixed:
@@ -2646,6 +2686,10 @@ def main():
                                 row["paired_steps"] = list(runner.paired_steps)
                             if args.linked_state:
                                 row["linked_state"] = runner.blocks[32].linked_state
+                            if args.linked_vocab128:
+                                row["linked_vocab128"] = runner.blocks[
+                                    128
+                                ].rust_vocab128
                             if args.linked_vocab32:
                                 row["linked_vocab32"] = runner.blocks[32].rust_vocab32
                             if args.attn_tile == 32:

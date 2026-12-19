@@ -44,6 +44,21 @@ _LINKED_STATE = ContextVar("gb10_linked_state", default=False)
 _LINKED_QSA = ContextVar("gb10_linked_qsa", default=False)
 
 
+_LINKED_BF16 = ContextVar("gb10_linked_bf16", default=False)
+
+
+@contextmanager
+def linked_bf16(enabled=True):
+    """Share lossless attention projections in 128-position captures."""
+    if type(enabled) is not bool:
+        raise TypeError("linked_bf16 expects a Boolean")
+    saved = _LINKED_BF16.set(enabled)
+    try:
+        yield
+    finally:
+        _LINKED_BF16.reset(saved)
+
+
 @contextmanager
 def linked_qsa(enabled=True):
     """Capture paired queries as well as the long-context graph."""
@@ -83,6 +98,26 @@ def linked_attention(layout):
             yield
         finally:
             _LINKED_LAYOUT.reset(saved)
+
+
+_LINKED_VOCAB128 = ContextVar("gb10_linked_vocab128", default=False)
+
+
+@contextmanager
+def linked_vocab128(enabled=True):
+    """Capture one full lossless vocabulary grid for 128 adjacent positions.
+
+    Also enables the 32-row lossless head for shorter linked verifiers.
+    Ordinary batch graphs and the shortlist remain separate.
+    """
+    if type(enabled) is not bool:
+        raise TypeError("linked_vocab128 expects a Boolean")
+    with linked_vocab32(enabled or _LINKED_VOCAB.get()):
+        saved = _LINKED_VOCAB128.set(enabled)
+        try:
+            yield
+        finally:
+            _LINKED_VOCAB128.reset(saved)
 
 
 @contextmanager
@@ -482,6 +517,7 @@ def _functions(context, index):
             "dflux_window8",
             "vocab4_d32",
             "vocab12_d32",
+            "vocab12_d128",
             "vocab4_seed",
             "vocab4_score",
             "native_head2",

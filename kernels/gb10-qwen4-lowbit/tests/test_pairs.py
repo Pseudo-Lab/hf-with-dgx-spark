@@ -199,3 +199,67 @@ def test_verbatim_vocabulary(gb10, same, tiles, rows, mode):
         w.tags[-1] = tag
         with pytest.raises(ValueError, match="offset"):
             pairs._vocab12(binding, x, w)
+
+
+def test_linked_lossless_head(kernel):
+    front = kernel.front
+    assert not front._LINKED_VOCAB128.get()
+    with pytest.raises(TypeError), front.linked_vocab128(128):
+        pytest.fail("Accepted a non-boolean grid")
+    with front.linked_vocab128():
+        assert front._LINKED_VOCAB.get() and front._LINKED_VOCAB128.get()
+        with front.linked_vocab128(False):
+            assert not front._LINKED_VOCAB128.get() and front._LINKED_VOCAB.get()
+        assert front._LINKED_VOCAB128.get()
+    assert not front._LINKED_VOCAB.get() and not front._LINKED_VOCAB128.get()
+
+
+@pytest.mark.parametrize("mode", ["uniform", "outliers", "mixed"])
+def test_verbatim_interleaved(gb10, mode):
+    pairs = pair_module(gb10)
+    raw = torch.randn(2, 2560, 2048, dtype=torch.bfloat16, device="cuda")
+    if mode == "uniform":
+        raw.copy_(raw.sign().add_(0.25))
+    else:
+        y = raw if mode == "outliers" else raw[:, ::17, :]
+        y[..., ::128] = 2**22
+        y[..., 1::128] = -(2**-27)
+    x = torch.randn(128, 2048, dtype=raw.dtype, device=raw.device)
+    x[::32].zero_()
+    x[31::32].fill_(-0.0)
+    x[45] *= 2.0**-123
+    x[96] *= 2.0**48
+    w = gb10.lossless.encode(raw)
+    binding = gb10.front.qualify(x.device)
+    assert binding is not None
+    gb10.lanes.transform(w)
+    if mode == "outliers":
+        assert w.literals.numel() == raw.numel()
+    gold = torch.cat(
+        [torch.nn.functional.linear(row, raw.view(-1, 2048)) for row in x.split(1)]
+    )
+
+    def run():
+        return pairs._vocab12(binding, x, w, interleaved=True)
+
+    assert torch.equal(gold.view(torch.int16), run().view(torch.int16))
+    assert torch.equal(
+        gold.view(torch.int16),
+        pairs._vocab12(binding, x[:, None], w, interleaved=True)
+        .squeeze(1)
+        .view(torch.int16),
+    )
+    for bad in (x[:96], x[:32], x.float()):
+        with pytest.raises(ValueError):
+            pairs._vocab12(binding, bad, w, interleaved=True)
+    with pytest.raises(ValueError):
+        pairs._vocab12(binding, x, w)
+    with pytest.raises(ValueError):
+        pairs._vocab12(binding, x, w, interleaved=1)
+    prev = w.tags[0].clone()
+    w.tags[0] = -(w.literals.numel() // 128) - 1
+    try:
+        with pytest.raises(ValueError, match="offset"):
+            run()
+    finally:
+        w.tags[0].copy_(prev)
