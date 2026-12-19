@@ -162,6 +162,7 @@ def test_block_cutover(kernel, width):
         finish=lambda: sequence.append("materialize"),
     )
     block = SimpleNamespace(
+        stem=0,
         buffer=buffer,
         buffered=width <= 16,
         _linked_columns=None,
