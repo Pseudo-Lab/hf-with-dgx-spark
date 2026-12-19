@@ -1353,6 +1353,8 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "reuse_preflight", False):
+            linked.enter_context(api.front.reuse_preflight())
         if getattr(args, "narrow_int8", False):
             linked.enter_context(api.front.narrow_int8())
         if getattr(args, "w3_narrow", False):
@@ -2098,6 +2100,11 @@ def main():
         help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
     )
     parser.add_argument(
+        "--reuse-preflight",
+        action="store_true",
+        help="Reuse an exact synthetic snapshot across wide rollback checks. Requires --linked-qsa with a full target head.",
+    )
+    parser.add_argument(
         "--linked-qsa",
         action="store_true",
         help="Capture a second 32/64/128-row graph that shares K and V across adjacent queries through position 6144.",
@@ -2374,6 +2381,15 @@ def main():
     ):
         parser.error(
             "--compact-qsa needs a 16K/32K single verification stream without --rust-striped-k"
+        )
+    if args.reuse_preflight and (
+        not args.linked_qsa
+        or args.screen_head
+        or args.rust_screen
+        or args.screen_bits is not None
+    ):
+        parser.error(
+            "--reuse-preflight requires --linked-qsa with full vocabulary verification"
         )
     if args.linked_qsa and (
         not args.double_suffix or args.capacity <= 2048 or args.rust_striped_k
@@ -2829,6 +2845,8 @@ def main():
                             if args.linked_qsa:
                                 row["linked_qsa"] = bool(runner.blocks[32].paired)
                                 row["paired_steps"] = list(runner.paired_steps)
+                                if args.reuse_preflight:
+                                    row["reuse_preflight"] = True
                             if args.linked_shared:
                                 row["linked_shared"] = runner.blocks[32].linked_shared
                             if args.linked_experts:

@@ -3,10 +3,9 @@
 import importlib
 from types import SimpleNamespace
 
+import preflight_check as check
 import pytest
 import torch
-
-import preflight_check as check
 
 
 class State:
@@ -184,3 +183,93 @@ def test_block_cutover(kernel, width):
         if width <= 16
         else ["materialize", "verify"]
     )
+
+
+@pytest.mark.parametrize("width", [32, 64, 128])
+def test_reuse_preserves_all_rollbacks(kernel, width):
+    module = importlib.import_module(kernel.__name__ + ".stream")
+    state = State()
+    mark = torch.zeros(19 + width + 1, dtype=torch.bool)
+    state.prefixes = {3: SimpleNamespace(striped=False, unsafe=mark)}
+
+    class Checked(Candidate):
+        fresh = 0
+
+        def verify(self, now, guesses):
+            self.fresh += 1
+            mark[:-1].fill_(True)
+            return super().verify(now, guesses)
+
+        def commit(self, state, take):
+            assert mark[:-1].all() and not mark[-1]
+            mark.fill_(False)
+            super().commit(state, take)
+
+    block = Checked(width)
+    with kernel.front.reuse_preflight() as calls:
+        module.Stream._preflight(state, block)
+    assert calls == [
+        {
+            "width": width,
+            "forwards": 3,
+            "commits": width,
+            "snapshot_bytes": 4 * width + 4 + 8 + len(mark) - 1,
+        }
+    ]
+    assert state.steps == block.commits == list(range(1, width + 1))
+    assert block.fresh == 3
+    assert kernel.front._REUSE_PREFLIGHT.get() is None
+
+
+@pytest.mark.parametrize("fault", ["score", "counter", "cache"])
+@pytest.mark.parametrize("victim", [1, 2, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128])
+def test_reuse_checks_every_take(kernel, fault, victim):
+    module = importlib.import_module(kernel.__name__ + ".stream")
+    state = State()
+    state.prefixes = {}
+    block = Candidate(128, fault, victim)
+    with pytest.raises(RuntimeError), kernel.front.reuse_preflight() as calls:
+        module.Stream._preflight(state, block)
+    assert calls == []
+    assert state.steps == block.commits == list(range(1, victim + 1))
+    assert kernel.front._REUSE_PREFLIGHT.get() is None
+
+
+def test_reuse_catches_later_outputs(kernel):
+    module = importlib.import_module(kernel.__name__ + ".stream")
+    state = State()
+    state.prefixes = {}
+
+    class Drift(Candidate):
+        def verify(self, now, guesses):
+            if self.commits:
+                self.values[-1].view(torch.int32).bitwise_xor_(1)
+            return super().verify(now, guesses)
+
+    block = Drift(32)
+    with (
+        pytest.raises(RuntimeError, match="replayed logits"),
+        kernel.front.reuse_preflight(),
+    ):
+        module.Stream._preflight(state, block)
+    assert block.commits == list(range(1, 16))
+
+
+def test_reuse_fallback_and_errors(kernel):
+    module = importlib.import_module(kernel.__name__ + ".stream")
+    for name in ("head", "buffered", "stem", "striped", "flex"):
+        state = State()
+        state.prefixes = {4: SimpleNamespace(striped=name == "striped")}
+        block = Candidate(32)
+        block.stem = int(name == "stem")
+        block.buffered = name == "buffered"
+        if name == "head":
+            state.head = True
+        if name == "flex":
+            state._flex = SimpleNamespace(used=2, width=0)
+        with pytest.raises((ValueError, RuntimeError)), kernel.front.reuse_preflight():
+            module.Stream._preflight(state, block)
+    for width, restart in ((16, False), (32, True)):
+        with kernel.front.reuse_preflight() as calls:
+            module.Stream._preflight(State(), Candidate(width), restart=restart)
+        assert calls == []

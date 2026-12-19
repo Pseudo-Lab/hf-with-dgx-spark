@@ -849,3 +849,15 @@ def test_narrow_int8(monkeypatch):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *flags, "--narrow-int8")
+
+
+@pytest.mark.parametrize("profile", ["w3", "bf16"])
+def test_preflight_snapshots(monkeypatch, profile):
+    assert not parse(monkeypatch, "--spark", profile)["reuse_preflight"]
+    assert parse(monkeypatch, "--spark", profile, "--reuse-preflight")[
+        "reuse_preflight"
+    ]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--reuse-preflight")
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark", profile, "--reuse-preflight", "--screen-head")

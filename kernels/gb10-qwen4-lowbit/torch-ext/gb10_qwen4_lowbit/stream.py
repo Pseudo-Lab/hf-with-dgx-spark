@@ -534,7 +534,13 @@ class Stream(Decoder):
         # Every live cache view and both counters must match before a
         # committed prefix can seed the next reference step. Save the
         # logits as _step reuses its buffer. Each trial of the candidate
-        # still starts from the original prefill and runs a full rollback.
+        # starts from the same post-forward state and runs a full rollback.
+        trials = front._REUSE_PREFLIGHT.get()
+        reuse = None
+        if trials is not None and width in (32, 64, 128) and not restart:
+            from .preflight import Trial
+
+            reuse = Trial(self, block, cache, ids.size(1))
         checked = []
         for take in range(1, width + 1):
             if take == 1 or restart:
@@ -544,8 +550,11 @@ class Stream(Decoder):
                 checked.append(self._step(t).clone())
             scores = torch.cat(checked)
             expected = [(name, x.clone()) for name, x, _ in self._views(cache)]
-            self._load(cache, ids.size(1))
-            actual = block.verify(tokens[:1], tokens[1:])
+            if reuse is None:
+                self._load(cache, ids.size(1))
+                actual = block.verify(tokens[:1], tokens[1:])
+            else:
+                actual = reuse.forward(tokens, take)
             block.commit(self, take)
             if getattr(self, "_flex", None) is not None:
                 self._flex.finish()
@@ -571,6 +580,8 @@ class Stream(Decoder):
                 if key != name:
                     raise RuntimeError("Unexpected cache order")
                 _check(x, y, name)
+        if reuse is not None:
+            trials.append(reuse.summary())
 
     def _inputs(self, ids):
         plan = self._prefill_graphs.get(ids.size(1))
