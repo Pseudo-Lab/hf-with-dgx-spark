@@ -77,7 +77,7 @@ def _attention(runner, op, x):
     return _linear(op, x, runner.front)
 
 
-def _indexed(runner, op, i, y, positions, undo, *, projected=None):
+def _indexed(runner, op, i, y, positions, undo, *, projected=None, unprojected=False):
     prefix = runner.prefixes[i]
     angles, offsets, groups = positions
     if projected is not None:
@@ -99,10 +99,12 @@ def _indexed(runner, op, i, y, positions, undo, *, projected=None):
                 (prefix.tail, tails[j : j + 1]),
             ]
         )
-    return _attention(runner, op.o_proj, z)
+    return z if unprojected else _attention(runner, op.o_proj, z)
 
 
-def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None):
+def _recurrent(
+    runner, op, i, y, undo, pending, *, initial=None, projected=None, unprojected=False
+):
     cache = runner.private
     history = cache.get_conv_state(i)
     if initial is None:
@@ -159,7 +161,8 @@ def _recurrent(runner, op, i, y, undo, pending, *, initial=None, projected=None)
             changes.extend([(history, old_history), (initial, state)])
     cache.layers[i].cumulative_length_linear.add_(y.size(0))
     normalized = op.norm(values.view(-1, 128), z.view(-1, 128))
-    return _attention(runner, op.out_proj, normalized.view(y.size(0), 1, 4096))
+    rows = normalized.view(y.size(0), 1, 4096)
+    return rows if unprojected else _attention(runner, op.out_proj, rows)
 
 
 def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer=False):

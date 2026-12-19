@@ -296,7 +296,15 @@ def _heads(runner, rows, *, share=True):
     return scores.split(1)
 
 
-def packed(runner, prompts, *, caches=None, deferred=None, projections=None):
+def packed(
+    runner,
+    prompts,
+    *,
+    caches=None,
+    deferred=None,
+    projections=None,
+    retain_hidden=False,
+):
     """Private, already validated GB10 text path, at most 2,048 rows in all."""
     if not (
         2 <= len(prompts) <= 16
@@ -336,10 +344,14 @@ def packed(runner, prompts, *, caches=None, deferred=None, projections=None):
                 req.x = front._inject(req.x, output, req.factors)
         rows = [runner.text.hyper_connection_mixer(req.x)[:, -1:] for req in requests]
         scores = _heads(runner, rows)
-        return [
+        result = [
             SimpleNamespace(cache=req.cache, logits=logits)
             for req, logits in zip(requests, scores, strict=True)
         ]
+        if retain_hidden:
+            for row, req in zip(result, requests, strict=True):
+                row.hidden = req.x
+        return result
 
 
 def qualify(group, *, projections=None):

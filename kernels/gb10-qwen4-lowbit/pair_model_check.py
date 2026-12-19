@@ -1,0 +1,171 @@
+"""Check exact pair-table storage, both full runs, and paired quality controls."""
+
+import argparse
+import json
+from pathlib import Path
+
+import budgets
+import evidence as ev
+import holdout
+import lane_model_check as lane
+import lane_prompt_check as prompt
+import lane_quality_check as panel
+import pair_fit_check as fit
+
+OUT = lane.OUT.parent / "pair-model"
+SOURCES = panel.SOURCES | {
+    "pair_fit_check.py",
+    "fit_pairs.rs",
+    "lane_prompt_check.py",
+    "pair_model_run.py",
+    "pair_model_check.py",
+}
+
+
+def references(root, git, bits):
+    lane.modes(bits)
+    scalar_inputs = panel.references(root, git, bits)
+    refs, _, controls = scalar_inputs
+    comparison = ev.read(root / "lane-quality" / f"panel{bits}.json")
+    panel.audit(comparison, scalar_inputs, git, bits)
+    controls = {
+        **controls,
+        "scalar": {
+            "verified": comparison["verified"],
+            "results": [x["result"] for x in comparison["passes"][0]["answers"]],
+        },
+    }
+    data = ev.read(root / "pair-fit/result.json")
+    fit.audit(data, refs[4], git=git)
+    return (*refs[:4], data, refs[-1]), controls
+
+
+def size(tag):
+    return lane.size(tag) + 80 * ((1024 if tag == "packed2" else 4096) - 256)
+
+
+def calls(tag, *, grouped):
+    prefix = f"pair{5 * lane.width(tag)}_"
+    if grouped:
+        return ["lane_jobs", prefix + "batch_up", prefix + "batch_down"] * 40
+    return [prefix + "up", prefix + "down"] * 40
+
+
+def examine(d, bits):
+    order = lane.order(bits)
+    ev.check([p["mode"] for p in d["passes"]] == order, "Wrong ABBA order")
+    initial = d["passes"][0]
+    first = initial["answers"]
+    ev.check(len(first) == 450, "Incomplete answer set")
+    for i, p in enumerate(d["passes"]):
+        tag = p["mode"]
+        ev.check(
+            p["bytes"] == size(tag)
+            and p["decode"] == prompt.stamp(calls(tag, grouped=False))
+            and p["prefill"]
+            == {k: prompt.stamp(calls(tag, grouped=True)) for k in ev.CASES}
+            and p["inputs"] == {k: v[1] for k, v in ev.CASES.items()}
+            and p["traces"].keys() == ev.CASES.keys()
+            and p["traces"] == initial["traces"]
+            and len(p["runs"]) == 2 * prompt.REPS,
+            "Changed storage, launches, traces or prompt",
+        )
+        for case, v in p["traces"].items():
+            ev.trace(v, case)
+        for j in range(0, len(p["runs"]), 2):
+            lane.base.timing(p["runs"][j : j + 2], p["traces"])
+        if i < 2:
+            ev.check(
+                p["answers"] == first and lane.base.prefix.positive(p["validation_ns"]),
+                "Changed IDs, logits, answer or cache",
+            )
+        else:
+            ev.check(
+                "answers" not in p and "validation_ns" not in p, "Unexpected replay"
+            )
+    return first
+
+
+def audit(d, inputs, git, bits):
+    refs, controls = inputs
+    conversion = lane.checks(
+        d, refs, git, bits, SOURCES, expected_sample=refs[4]["sets"][str(bits)]["words"]
+    )
+    ev.check(
+        d["peak"] >= size(f"wide{bits}")
+        and d["controls"] == {k: v["verified"] for k, v in controls.items()},
+        "Wrong controls or peak",
+    )
+    first = examine(d, bits)
+    quality = lane.base.quality(first, panel.INDICES, *refs[1:3])
+    results = [r["result"] for r in first]
+    grades = holdout.validate(
+        {
+            "results": results,
+            "profile": f"pair{bits}5",
+            "revision": d["revision"],
+            "protocol": refs[1]["protocol"],
+        },
+        refs[1],
+    )
+    for a, b in zip(results, controls["scalar"]["results"], strict=True):
+        ev.check(
+            a["ids_sha256"] == b["ids_sha256"]
+            and (
+                a["output_sha256"] != b["output_sha256"] or a["correct"] == b["correct"]
+            )
+            and (a["logits_sha256"] != b["logits_sha256"] or a == b),
+            "Inconsistent scalar control",
+        )
+    return {
+        "bits": bits,
+        "conversion": conversion,
+        "peak": d["peak"],
+        "quality": quality,
+        "panel": grades,
+        "tokens": quality["tokens"],
+        "fp32_logits": ev.V * quality["tokens"],
+        "cache_values": sum(
+            ev.cache_size(x["cache"], x["prompt"] + x["result"]["length"] - 1)
+            for x in first
+        ),
+        "proof": ev.fingerprint(first),
+        "bootstrap": {
+            "draws": panel.paired.REPEATS,
+            "seed": panel.paired.SEED,
+            "clusters": 350,
+        },
+        "contrasts": panel.contrasts(
+            controls, results, controls=(*panel.CONTROLS, "scalar")
+        ),
+        "storage": {
+            name: {"bytes": size(name), "bits": 8 * size(name) / budgets.PARAMETERS}
+            for name in lane.modes(bits)
+        },
+        **prompt.summary(d, stream=True, arms_order=lane.modes(bits)),
+    }
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("--inputs", type=Path, default=OUT.parent)
+    p.add_argument("--bits", type=int, choices=(2, 3), required=True)
+    p.add_argument("--git", action="store_true")
+    p.add_argument("--write", action="store_true")
+    a = p.parse_args()
+    result = audit(
+        ev.read(a.folder / f"model{a.bits}.json"),
+        references(a.inputs, a.git, a.bits),
+        a.git,
+        a.bits,
+    )
+    path = a.folder / f"summary{a.bits}.json"
+    if a.write:
+        path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    ev.check(ev.read(path) == result, "Old pair report")
+    print(a.bits, result["quality"]["bf16"], result["speedup"]["both"]["all"])
+
+
+if __name__ == "__main__":
+    main()

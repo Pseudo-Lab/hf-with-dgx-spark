@@ -82,8 +82,8 @@ def metrics(runs):
     }
 
 
-def summary(d, *, stream=False):
-    a, b = (STREAM if stream else ORDER)[:2]
+def summary(d, *, stream=False, arms_order=None):
+    a, b = arms_order if arms_order is not None else (STREAM if stream else ORDER)[:2]
     arms = {m: [p["runs"] for p in d["passes"] if p["mode"] == m] for m in (a, b)}
     rates = {m: metrics([x for rs in v for x in rs]) for m, v in arms.items()}
     pairs = [(metrics(a), metrics(b)) for a, b in zip(*arms.values(), strict=True)]

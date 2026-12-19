@@ -518,7 +518,7 @@ class Predictor:
                 inputs = self.context(hidden, token, pos)
         return guesses[0] if self.depth == 1 else torch.cat(guesses, dim=0)
 
-    def step(self, x, res, factors, angles, pos):
+    def _features(self, x, res, factors, angles, pos):
         from transformers.models.qwen4_moe.modeling_qwen4_moe import (
             apply_rotary_pos_emb,
         )
@@ -533,7 +533,10 @@ class Predictor:
         mlp = self.layer.mlp
         y = mlp(x, self.runner.tables) if isinstance(mlp, _DraftExperts) else mlp(x)
         end = res + (y.unsqueeze(-2) * factors.unsqueeze(-1)).flatten(-2)
-        z = self.mt.hyper_connection_mixer(end)
+        return self.mt.hyper_connection_mixer(end), end
+
+    def step(self, x, res, factors, angles, pos):
+        z, end = self._features(x, res, factors, angles, pos)
         scores = self.head.project(z)
         scores.index_fill_(1, self.search_eos, -torch.inf)
         return self.select(z, scores), end

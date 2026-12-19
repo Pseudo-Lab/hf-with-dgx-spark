@@ -79,7 +79,7 @@ def runs(d, anchor, bits):
     return first
 
 
-def contrasts(labels, results):
+def contrasts(labels, results, *, controls=CONTROLS):
     # Resample each KMMLU subject separately. The two languages of one
     # arithmetic problem are redrawn together, also in the overall interval.
     counts = {"": 100, **holdout.COUNTS}
@@ -87,7 +87,7 @@ def contrasts(labels, results):
     keys, current = answer_time.cluster(results, [0] * len(results))
     ev.check(len(keys) == 350 and len(results) == 450, "Unexpected question count")
     out = {}
-    for name in CONTROLS:
+    for name in controls:
         ref = labels[name]["results"]
         order, base = answer_time.cluster(ref, [0] * len(ref))
         ev.check(keys == order, "Unmatched questions")

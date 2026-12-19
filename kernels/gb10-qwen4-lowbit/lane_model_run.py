@@ -35,15 +35,21 @@ def complete(panel, raw, encoded):
     """Compare every symbol and tag, after undoing the tile permutation."""
     n, m, k = encoded.validate()
     words = encoded.low
-    if encoded.bits == 2:
-        grid = panel.repeat(1, 2)
+    if encoded.pairs:
+        grid = panel.view(torch.int32).view(16, -1)
+        if encoded.padded and encoded.bits == 2:
+            grid = grid.repeat(1, 4)
+        ev.check(torch.equal(encoded.table, grid.flatten()), "Changed pair table")
     else:
-        grid = panel
-    book = encoded.table.view(torch.uint8).view(16, 2, 8).transpose(1, 2)
-    ev.check(
-        torch.equal(book, grid.view(torch.uint8).view(16, 8, 2)),
-        "Different decoder table",
-    )
+        if encoded.bits == 2:
+            grid = panel.repeat(1, 2)
+        else:
+            grid = panel
+        book = encoded.table.view(torch.uint8).view(16, 2, 8).transpose(1, 2)
+        ev.check(
+            torch.equal(book, grid.view(torch.uint8).view(16, 8, 2)),
+            "Different decoder table",
+        )
     width = k // 32
     rows = m // 16
     step = 4
@@ -68,6 +74,13 @@ def complete(panel, raw, encoded):
             else None
         )
         for j in range(4):
+            if encoded.pairs:
+                x = (low[:, j // 2] >> (16 * (j % 2))) & 65535
+                if high is not None:
+                    x |= ((high >> (8 * j)) & 255) << 16
+                x |= ((tags >> (4 * j)) & 15) << 24
+                passed &= (x == expected[:, j]).all()
+                continue
             x = (low[:, j // 2] >> (2 * (j % 2))) & 0x33333333
             if high is not None:
                 x = x | (((high >> j) & 0x11111111) << 2)
@@ -85,8 +98,16 @@ def selected(raw, i, op, m):
     return raw[expert, row].cpu().view(torch.uint8).numpy().tobytes()
 
 
-def prepare(root, mod, fit, bits, d, *, compact_only=False):
-    enc = signed(mod, fit, bits)
+def prepare(root, mod, fit, bits, d, *, compact_only=False, pairs=None):
+    if pairs is None:
+        enc = signed(mod, fit, bits)
+        levels = enc.levels
+        sample = fit["words"][str(bits)]
+    else:
+        levels = pairs
+        enc = mod.Encoder(levels)
+        ev.check(enc.bits == bits, "Wrong pair width")
+        sample = fit["sets"][str(bits)]["words"]
     shards = json.loads((root / "model.safetensors.index.json").read_text())[
         "weight_map"
     ]
@@ -120,7 +141,7 @@ def prepare(root, mod, fit, bits, d, *, compact_only=False):
                 start = r.clock()
                 w = enc.pack(raw, padded=tag.startswith("wide"))
                 elapsed = r.clock() - start
-                complete(enc.levels, raw, w)
+                complete(levels, raw, w)
                 record["stores"][tag] = {
                     "ns": elapsed,
                     "bytes": w.low.nbytes,
@@ -134,14 +155,15 @@ def prepare(root, mod, fit, bits, d, *, compact_only=False):
             print("encoded", bits, i + 1, torch.cuda.memory_allocated(), flush=True)
     d["sample"] = panel.hexdigest()
     ev.check(
-        d["sample"] == fit["words"][str(bits)],
+        d["sample"] == sample,
         "CPU and GPU words differ on the fourth split",
     )
     return {k: list(zip(v[::2], v[1::2], strict=True)) for k, v in bank.items()}
 
 
-def setup(args, spec, bits):
-    refs = check.references(args.inputs, True)
+def setup(args, spec, bits, *, refs=None):
+    if refs is None:
+        refs = check.references(args.inputs, True)
     _, base_panel, _, sha, fit, _ = refs
     path = args.private / "channel4.safetensors"
     ev.check(study.file_hash(path) == sha, "Wrong base checkpoint")

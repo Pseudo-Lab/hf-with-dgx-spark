@@ -57,13 +57,15 @@ def size(name):
     return base.widths.FIXED + budgets.EXPERTS * width(name) // 16 + 80 * 256
 
 
-def matrices(d, expected, *, compact_only=False):
+def matrices(d, expected, *, compact_only=False, expected_sample=None):
     bits = d["bits"]
     layout = modes(bits)
+    if expected_sample is None:
+        expected_sample = fit.WORDS[str(bits)]
     if compact_only:
         layout = layout[1:]
     ev.check(
-        len(d["matrices"]) == 80 and d["sample"] == fit.WORDS[str(bits)],
+        len(d["matrices"]) == 80 and d["sample"] == expected_sample,
         "Missing matrices or changed CPU sample",
     )
     seen = set()
@@ -113,7 +115,7 @@ def matrices(d, expected, *, compact_only=False):
     }
 
 
-def checks(d, refs, git, bits, sources, *, compact_only=False):
+def checks(d, refs, git, bits, sources, *, compact_only=False, expected_sample=None):
     ref, panel, _channel, sha, fitted, expected = refs
     retrieval_check.provenance(d, ref, sources, git, builds=search_check.BUILDS)
     ev.check(
@@ -129,7 +131,9 @@ def checks(d, refs, git, bits, sources, *, compact_only=False):
         type(d["peak"]) is int and d["peak"] >= size(f"packed{bits}"),
         "Invalid memory peak",
     )
-    return matrices(d, expected, compact_only=compact_only)
+    return matrices(
+        d, expected, compact_only=compact_only, expected_sample=expected_sample
+    )
 
 
 def audit(d, refs, git, bits):
