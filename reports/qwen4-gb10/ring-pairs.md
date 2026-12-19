@@ -119,3 +119,25 @@ CUDA_VISIBLE_DEVICES="" python -B expert_moments_run.py "$CKPT" "$PRIV/ring-mid.
 python -BES expert_moments_check.py "$OUT/expert-moments" --git
 python -BES test_expert_moments.py
 ```
+
+## 전체 40개 층에서 배율만 교체하기
+
+[원본 전체 행렬 80개](gb10-01/h16-allocation/weights.json)의 BF16 해시와 [W3 파일 해시](gb10-01/expert-factors/factors.json)를 고정하고 40개 층의 전문가 10,240명 모두에 같은 절차를 적용했다. 각 층에서는 앞서 선정한 한 명의 보정 전후 BF16 복원값과 FP16 배율도 [독립 표본 기록](gb10-01/expert-moments/sample.json)에 대조했다. 40명 모두 두 가지 방식에서 일치했다. 가중치 계산에는 대화·문항·생성 기록을 쓰지 않았다.
+
+| [배율 변경 통계](gb10-01/expert-factors/summary.json) | 전체 FP16 원소 | 비트가 바뀐 원소 | 비율 |
+|---|---:|---:|---:|
+| 공통 입력 열 | 5,242,880 | 5,126,037 | 97.77% |
+| 열 → 블록의 블록 배율 | 83,886,080 | 81,800,111 | 97.51% |
+| 열 → 블록 → 행 에너지 보존의 블록 배율 | 83,886,080 | 83,692,328 | 99.77% |
+
+두 후보 모두 모델에 이미 있는 **170MiB**의 배율을 교체한다. 모델 실행에는 한 후보만 쓴다. [변환기](../../kernels/gb10-qwen4-lowbit/expert_factors_run.py)는 비교와 재시작을 위해 두 후보의 블록 배율과 공통 열 배율을 층별 파일에 보관한다. 두 세트를 함께 보관할 때 별도 데이터는 330MiB이며 여기에 파일 헤더와 검증용 메타데이터가 더해진다. 원본 캐시를 덮어쓰지 않는다. 저장소에는 가중치를 올리지 않았다.
+
+```bash
+# 먼저 앞 절의 표본과 체크포인트를 확인한다
+CUDA_VISIBLE_DEVICES="" python -B expert_factors_run.py "$CKPT" \
+    "$PRIV/ring-mid.safetensors" "$PRIV/expert-factors" "$OUT/expert-factors" \
+    --sample "$OUT/expert-moments"
+# OUT 아래에 앞서 검증한 h16-allocation/weights.json과 expert-moments/sample.json이 있어야 한다
+python -BES expert_factors_check.py --inputs "$OUT" --git --write
+python -BES test_expert_factors.py
+```
