@@ -70,6 +70,7 @@ def test_both(gb10, name):
             assert task.params["input_width"] == k and task.params["output_width"] == n
             assert task.params["narrow"] is (task is b)
             assert task.params["positions"] == t
+            assert task.pair_baseline == (n == 8192 or (k == 4096 and t <= 2))
             assert task.params["output_elements"] == task.out.numel() == t * n
         assert len(a.params["input_sha256"]) == 64
         assert a.params["input_sha256"] == b.params["input_sha256"]

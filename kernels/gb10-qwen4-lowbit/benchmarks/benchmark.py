@@ -3198,7 +3198,10 @@ class Qwen4NarrowINT8(Benchmark):
             add(w.scale)
             dense.append(_linear(self.x, w.reference().view(-1, k)))
             signed.symmetric.transform(w, fragments=False)
-            if self.query:
+            # The unspecialized target uses pairs for query and the two
+            # short output shapes outside signed.PLANS.
+            self.pair_baseline = self.query or not signed.supports(self.x)
+            if self.pair_baseline:
                 self.original = w
             self.tables.append(signed.Matrix(w, shape, self.x.device))
         gold = torch.cat(dense, dim=-1)
@@ -3225,7 +3228,7 @@ class Qwen4NarrowINT8(Benchmark):
     def _project(self, narrow):
         if narrow:
             y = self.ops.project(self.binding, self.x, *self.tables)
-        elif self.query:
+        elif self.pair_baseline:
             y = self.ops.pairs.project(self.binding, self.x, self.original)
         else:
             y = self.ops.signed.project(self.binding, self.x, *self.tables)
