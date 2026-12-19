@@ -228,8 +228,8 @@ def run(a):
     study.equal(meta, wide["inputs"], "Different public requests")
     texts = [p[3] for p in workload.requests(a.suite)]
     settings = check.study.wide32.preset.ab.local.settings(workload.PROFILE)
-    d = r.environment(
-        [retrieval_check.source(n) for n in sorted(check.sources(chosen))]
+    d = r.named_environment(
+        {n: retrieval_check.source(n) for n in sorted(check.sources(chosen))}
     )
     d.update(
         references=[wide["verified"], sweep["verified"]],
