@@ -52,14 +52,14 @@ class Handler(BaseHTTPRequestHandler):
         secret = self.headers.get("X-Local-Run", "")
         size = self.headers.get("Content-Length", "")
         if not (
-            self.path == PATH
+            self.path == session.path
             and self.headers.get("Transfer-Encoding") is None
             and secret.isascii()
             and secrets.compare_digest(secret, session.key)
             and size.isascii()
             and size.isdecimal()
-            and len(size) <= 5
-            and 0 < int(size) <= MAX_BODY
+            and len(size) <= len(str(session.max_body))
+            and 0 < int(size) <= session.max_body
         ):
             self.send_error(403)
             return
@@ -71,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         # Reparse the actual HTTP message; only a byte-for-byte match to the
         # submitted fixture can enter the worker's queue.
-        message = json.loads(data)["messages"][0]
+        message = session.prompt(json.loads(data))
         session.requests.put((i, message))
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
@@ -89,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
                             "choices": [
                                 {
                                     "index": 0,
-                                    "delta": {"content": chunk},
+                                    **session.piece(chunk),
                                     "finish_reason": None,
                                 }
                             ]
@@ -100,7 +100,11 @@ class Handler(BaseHTTPRequestHandler):
             n, m, finish = chunk
             self.wfile.write(
                 packet(
-                    {"choices": [{"index": 0, "delta": {}, "finish_reason": finish}]}
+                    {
+                        "choices": [
+                            {"index": 0, **session.piece(None), "finish_reason": finish}
+                        ]
+                    }
                 )
             )
             self.wfile.write(
@@ -133,12 +137,33 @@ class Local(ThreadingHTTPServer):
 class Session:
     """Run fixed, sequential client jobs per thread, with one shared work list."""
 
+    path = PATH
+    max_body = MAX_BODY
+    payload = staticmethod(body)
+
+    @staticmethod
+    def prompt(data):
+        return data["messages"][0]
+
+    @staticmethod
+    def piece(chunk):
+        return {"delta": {"content": chunk} if chunk is not None else {}}
+
+    @staticmethod
+    def content(choice):
+        return choice["delta"].get("content")
+
+    stamp_on_read = False
+
+    def start_request(self, index):
+        return perf_counter_ns(), None
+
     def __init__(self, texts, width, limit):
         self.key = secrets.token_hex(24)
         self.texts = texts
         self.width = width
         self.limit = limit
-        self.jobs = [body(t, limit) for t in texts]
+        self.jobs = [self.payload(t, limit) for t in texts]
         self.allowed = {v: i for i, v in enumerate(self.jobs)}
         if not (
             len(texts) == len(self.allowed)
@@ -146,7 +171,7 @@ class Session:
             and len(texts) % width == 0
             and len(texts) > 0
             and 1 <= limit <= 512
-            and max(map(len, self.jobs)) <= MAX_BODY
+            and max(map(len, self.jobs)) <= self.max_body
         ):
             raise ValueError("Invalid fixed request list")
         self.lock = threading.Lock()
@@ -183,18 +208,21 @@ class Session:
         digest = hashlib.sha256()
         finish = usage = None
         done = False
-        start = perf_counter_ns()
+        start, ready = self.start_request(index)
         try:
             conn.request(
                 "POST",
-                PATH,
-                body(self.texts[index], self.limit),
+                self.path,
+                ready
+                if ready is not None
+                else self.payload(self.texts[index], self.limit),
                 {"Content-Type": "application/json", "X-Local-Run": self.key},
             )
             response = conn.getresponse()
             if response.status != 200:
                 raise RuntimeError("Unexpected local response code")
             for line in response:
+                received = perf_counter_ns() if self.stamp_on_read else None
                 line = line.strip()
                 if not line.startswith(b"data:"):
                     continue
@@ -209,12 +237,11 @@ class Session:
                         raise RuntimeError("Early or repeated usage")
                     usage = item["usage"]
                 for choice in item["choices"]:
-                    delta = choice["delta"]
-                    text = delta.get("content")
+                    text = self.content(choice)
                     if finish is not None:
                         raise RuntimeError("Late text")
                     if text:
-                        stamps.append(perf_counter_ns() - start)
+                        stamps.append((received or perf_counter_ns()) - start)
                         digest.update(text.encode("utf-8"))
                     finish = choice.get("finish_reason")
             end = perf_counter_ns()
