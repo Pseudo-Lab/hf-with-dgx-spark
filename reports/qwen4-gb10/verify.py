@@ -54,6 +54,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_mixed_panel.py", None),
     (BASE.parent / "docs", "check_hf_w3_loads.py", "--git"),
     (BASE.parent / "docs", "test_hf_w3_loads.py", None),
+    (BASE.parent / "docs", "check_hf_interleaved.py", "--git"),
+    (BASE.parent / "docs", "test_hf_interleaved.py", None),
     (BASE.parent / "docs", "check_hf_underflow.py", "--git"),
     (BASE.parent / "docs", "test_hf_underflow.py", None),
     (BASE.parent / "docs", "check_hf_sparse.py", "--git"),
