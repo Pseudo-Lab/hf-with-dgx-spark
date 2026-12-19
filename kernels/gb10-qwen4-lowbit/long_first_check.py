@@ -23,7 +23,7 @@ TRIALS = ORDER + ORDER[::-1]
 SOURCES = prior.SOURCES | {
     "long_first_run.py",
     "long_first_check.py",
-    "torch-ext/gb10_qwen4_lowbit/group_qsa.py",
+    "group_qsa.py",
 }
 options = base.options
 inputs = base.inputs

@@ -22,6 +22,16 @@ def micro(order, n):
 
 
 class Schedule(unittest.TestCase):
+    def test_manifest(self):
+        from retrieval_check import source
+
+        self.assertEqual({source(n).name for n in study.SOURCES}, study.SOURCES)
+        self.assertEqual(
+            source("group_qsa.py"),
+            study.ev.HERE / "torch-ext" / "gb10_qwen4_lowbit" / "group_qsa.py",
+        )
+        self.assertTrue(all(source(n).is_file() for n in study.SOURCES))
+
     def test_positions(self):
         self.assertEqual(len(study.LENGTHS), 7)
         edges = [study.positions(n) for n in range(3)]
