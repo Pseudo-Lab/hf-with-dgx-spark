@@ -176,6 +176,7 @@ EXPECTED = {
         "w3_vector_tiles_up": 8,
         "w3_vector_tiles_down": 8,
         "w3_column_tiles_up": 8,
+        "w3_reuse_tiles_up": 8,
         "w3_column_tiles_down": 8,
         "w3_down": 9,
         "w3_restore": 6,
@@ -1041,13 +1042,19 @@ def fused_prefill_ptx(text):
 
 def column_tiles_ptx(text):
     # 1/2/4 fragments on up. On down, split 3- and 4-fragment jobs.
-    for side, arms, fragments in (("up", 3, 7), ("down", 4, 10)):
-        name = "w3_column_tiles_" + side
+    for name, arms, fragments in (
+        ("w3_column_tiles_up", 3, 7),
+        ("w3_reuse_tiles_up", 3, 7),
+        ("w3_column_tiles_down", 4, 10),
+    ):
         part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
         check(part is not None, f"Missing {name}")
         body = re.sub(r"//[^\n]*", "", part.group(0))
         check(
-            body.count("fma.rn.f32.f16 ") == body.count("0f80000000") == 64 * arms
+            body.count("ld.global.L1::no_allocate.v4.u32")
+            == body.count("ld.global.L1::no_allocate.u64")
+            == arms
+            and body.count("fma.rn.f32.f16 ") == body.count("0f80000000") == 64 * arms
             and body.count("ld.shared.b32")
             == body.count("mul.rn.f32x2")
             == body.count("cvt.rn.bf16x2.f32")

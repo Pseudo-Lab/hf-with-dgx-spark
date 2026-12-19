@@ -2075,8 +2075,8 @@ def main():
     )
     parser.add_argument(
         "--linked-experts",
-        choices=("compact", "vector", "column"),
-        help="Compact linked 64/128-row expert jobs. Vector and column also vectorize 32+ rows on cyclic W3.",
+        choices=("compact", "vector", "column", "reuse"),
+        help="Compact linked 64/128-row expert jobs. Vector, column and reuse also vectorize 32+ rows on cyclic W3. Reuse visits two up-projection tiles per block at width 128.",
     )
     parser.add_argument(
         "--linked-qsa",
@@ -2312,7 +2312,7 @@ def main():
         or (args.linked_experts != "compact" and not args.rust_w3)
     ):
         parser.error(
-            "--linked-experts needs --expert-tile 32 and --double-suffix. Use --quad-suffix for compact and --rust-w3 for vector or column."
+            "--linked-experts needs --expert-tile 32 and --double-suffix. Use --quad-suffix for compact and --rust-w3 for vector, column or reuse."
         )
     if args.linked_qsa and (
         not args.double_suffix or args.capacity <= 2048 or args.rust_striped_k

@@ -466,9 +466,17 @@ def test_vector_tile_switch(kernel):
         pass
 
 
-@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
-@pytest.mark.parametrize("column", [False, True])
-def test_vector_tiles(gb10, same, m, k, column):
+@pytest.mark.parametrize(
+    "m,k,column,reuse",
+    [
+        (1024, 2048, False, False),
+        (1024, 2048, True, False),
+        (1024, 2048, True, True),
+        (2048, 512, False, False),
+        (2048, 512, True, False),
+    ],
+)
+def test_vector_tiles(gb10, same, m, k, column, reuse):
     # Keep the independent BF16 reconstruction small. Exercise every slot
     # boundary with a real 256-expert allocation and a high expert ID.
     mod, w, gold = prepare(gb10, m, k, 3, extend=True)
@@ -516,13 +524,16 @@ def test_vector_tiles(gb10, same, m, k, column):
             else:
                 packed = v
             active = [i for i in range(n) if mask is None or mask & (1 << i)]
-            with mod.front._column_tiles(cols), mod.front.observe() as hits:
+            with (
+                mod.front._column_tiles(cols, reuse=reuse),
+                mod.front.observe() as hits,
+            ):
                 for plan in (jobs, mod.front._compact(binding, jobs)):
                     actual = mod.project(packed, w, ids, plan, vectors=True).view_as(
                         reference
                     )
                     same(reference[active], actual[active])
-            prefix = "w3_column" if column else "w3_vector"
+            prefix = "w3_reuse" if reuse else "w3_column" if column else "w3_vector"
             assert hits.count(prefix + "_tiles_" + ("up" if k == 2048 else "down")) == 2
     assert mod.front._W3_COLUMNS.get() is None
     with pytest.raises(ValueError):
@@ -552,9 +563,17 @@ def test_vector_tiles(gb10, same, m, k, column):
         mod.project(v, w, ids, jobs, vectors=True)
 
 
-@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
-@pytest.mark.parametrize("column", [False, True])
-def test_replay_vector_tiles(gb10, same, m, k, column):
+@pytest.mark.parametrize(
+    "m,k,column,reuse",
+    [
+        (1024, 2048, False, False),
+        (1024, 2048, True, False),
+        (1024, 2048, True, True),
+        (2048, 512, False, False),
+        (2048, 512, True, False),
+    ],
+)
+def test_replay_vector_tiles(gb10, same, m, k, column, reuse):
     mod, w, _ = prepare(gb10, m, k, 3, extend=True)
     dev = w.low.device
     binding = mod.front.qualify(dev)
@@ -572,7 +591,7 @@ def test_replay_vector_tiles(gb10, same, m, k, column):
         if k == 512:
             packed = x.new_empty((n * 8, 512))
             moe._activate[(n * 32,)](z, lut, packed, live, VECTORS=True, num_warps=1)
-        with mod.front._column_tiles(cols):
+        with mod.front._column_tiles(cols, reuse=reuse):
             return mod.project(packed, w, labels, jobs, vectors=True), packed
 
     stream = torch.cuda.Stream(device=dev)
@@ -744,3 +763,17 @@ def test_single_part_dispatch(kernel, monkeypatch):
         op.experts.down = object()
         assert call(8) == [None]
     assert call(8) == [None]
+
+
+def test_w3_column_reuse(kernel):
+    f = kernel.front
+    obj = object()
+    for plan, flag in ((None, True), (obj, 1), (obj, None)):
+        with pytest.raises(ValueError), f._column_tiles(plan, reuse=flag):
+            pass
+    with f._column_tiles(obj, reuse=True):
+        assert f._W3_REUSE.get()
+        with f._column_tiles(None):
+            assert not f._W3_REUSE.get()
+        assert f._W3_REUSE.get()
+    assert not f._W3_REUSE.get() and f._W3_COLUMNS.get() is None
