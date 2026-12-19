@@ -214,9 +214,24 @@ def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer
             yield (*ready[0], None)
         else:
             op = layer.self_attn if indexed else layer.linear_attn
-            projected = panel_parts(op, [y for _, y, _ in ready], indexed)
+            values = [y for _, y, _ in ready]
+            if getattr(runner, "rust_int8", False):
+                from . import int8_panel
+
+                projected = int8_panel.inputs(runner.front, op, values, indexed)
+            else:
+                projected = panel_parts(op, values, indexed)
             for state, proj in zip(ready, projected, strict=True):
                 yield (*state, proj)
+
+
+def _linked_outputs(runner, layer, i, waiting):
+    from . import int8_panel
+
+    xs, rows, fs = zip(*waiting, strict=True)
+    op = layer.self_attn.o_proj if i in runner.prefixes else layer.linear_attn.out_proj
+    ys = int8_panel.outputs(runner.front, op, rows)
+    return zip(xs, ys, fs, strict=True)
 
 
 def _linked(
@@ -250,7 +265,9 @@ def _linked(
     slabs = [undo[t : t + 16] for t in tiles]
     xs = list(embedded.repeat(1, 1, 4).split(16))
     att, tables = runner.attention, runner.tables
+    packed_panel = attn_tile == 32 and runner.rust_int8
     for i, layer in enumerate(runner.text.layers):
+        waiting = []
         feed, rest = [], []
         middle = None
         updates = []
@@ -268,6 +285,7 @@ def _linked(
                     parts[p],
                     slabs[p],
                     projected=projected,
+                    unprojected=packed_panel,
                 )
             else:
                 z = _recurrent(
@@ -279,6 +297,7 @@ def _linked(
                     updates,
                     initial=middle,
                     projected=projected,
+                    unprojected=packed_panel,
                 )
                 if p + 1 < len(tiles):
                     history = runner.private.get_conv_state(i)
@@ -288,13 +307,27 @@ def _linked(
                     att.window.commit(middle, records, 16)
                 else:
                     pending.append(tuple(v for pair in updates for v in pair))
-            x = small.join(x, z, f)
-            if rust_mixer:
-                joined.append(x)
+            if packed_panel:
+                # Project outputs only after advancing the second stripe.
+                # Both QSA and DeltaNet remain strictly causal. Projections
+                # are row-local and touch neither the live cache nor undo.
+                waiting.append((x, z, f))
+                if len(waiting) == 1:
+                    continue
+                pairs_out = _linked_outputs(runner, layer, i, waiting)
+                waiting = []
             else:
-                y, f = _residual(att, layer.mlp_hyper_connection, x, tables)
-                feed.append(y)
-                rest.append((x, f))
+                pairs_out = ((x, z, f),)
+            for x, z, f in pairs_out:
+                x = small.join(x, z, f)
+                if rust_mixer:
+                    joined.append(x)
+                else:
+                    y, f = _residual(att, layer.mlp_hyper_connection, x, tables)
+                    feed.append(y)
+                    rest.append((x, f))
+        if waiting:
+            raise RuntimeError("Unpaired linked attention output")
         if rust_mixer:
             feed, weights = _mixed_residual(runner, layer.mlp_hyper_connection, joined)
             rest = list(zip(joined, weights, strict=True))
@@ -450,7 +483,12 @@ class Block:
         if attn_tile == 32:
             from .qkv import panel_ready
 
-            panel_ready(runner)
+            if getattr(runner, "rust_int8", False):
+                from . import int8_panel
+
+                int8_panel.ready(runner)
+            else:
+                panel_ready(runner)
         if type(rust_mixer) is not bool or (
             rust_mixer and (width not in (32, 64, 128) or runner is None)
         ):

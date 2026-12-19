@@ -296,8 +296,9 @@ def load_mtp(
     With wide_suffix, rust_screen shares the grouped W4 output index.
     With double_suffix, expert_tile=32 shares lossless, cyclic or P4 Rust expert
     reads across as many as 32 positions in the linked verifier.
-    attn_tile=32 shares only QKV+Z or sparse query input weights
-    across adjacent 16-row blocks. It needs double_suffix too.
+    attn_tile=32 shares QKV+Z or sparse query input weights
+    across adjacent 16-row blocks. With rust_int8 it also shares output
+    projections. The attention updates still run in order. Requires double_suffix.
     rust_mixer shares the residual projections across 32, 64 or 128
     linked positions without changing any per-position state update.
     Neural proposals still stop at depth seven.
