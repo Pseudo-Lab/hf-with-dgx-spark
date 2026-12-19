@@ -69,9 +69,11 @@ def compare(left, right, targets, public, block=BLOCK):
         lb = b.log_softmax(1, dtype=torch.float64)
         pa = la.exp()
         pb = lb.exp()
-        va, ia = la.max(dim=1)
-        vb, ib = lb.max(dim=1)
-        margin = la.topk(2, dim=1).values
+        # Rank the original scores. Even FP64 log_softmax can collapse
+        # distinct small BF16 values when subtracting the log normalizer.
+        va, ia = a.max(dim=1)
+        vb, ib = b.max(dim=1)
+        margin = a.topk(2, dim=1).values.double()
         gap = margin[:, 0] - margin[:, 1]
         same = ia == ib
         hit_a = ia == gold
@@ -88,8 +90,8 @@ def compare(left, right, targets, public, block=BLOCK):
             "base_wins": (hit_a & ~hit_b).sum(),
             "candidate_wins": (~hit_a & hit_b).sum(),
             "both_correct": (hit_a & hit_b).sum(),
-            "base_in_candidate_ties": (lb.gather(1, ia[:, None]).flatten() == vb).sum(),
-            "candidate_in_base_ties": (la.gather(1, ib[:, None]).flatten() == va).sum(),
+            "base_in_candidate_ties": (b.gather(1, ia[:, None]).flatten() == vb).sum(),
+            "candidate_in_base_ties": (a.gather(1, ib[:, None]).flatten() == va).sum(),
         }
         for label, mask in (
             ("tie", gap == 0),
