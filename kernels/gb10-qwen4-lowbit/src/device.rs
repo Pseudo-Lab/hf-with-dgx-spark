@@ -38,6 +38,7 @@ mod panel_fit;
 mod parity;
 mod ple;
 mod prefill;
+mod preflight;
 mod prompt_mix;
 mod staged_prefill;
 mod qkv;

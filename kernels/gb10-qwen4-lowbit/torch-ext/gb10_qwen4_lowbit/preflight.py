@@ -15,6 +15,7 @@ class Trial:
         self.cache = cache
         self.prefix = prefix
         self.saved = None
+        self.restore = None
         self.calls = 0
         self.fresh = 0
         self.width = block.width
@@ -70,6 +71,12 @@ class Trial:
                 self.saved = [(name, x, x.clone()) for name, x in arrays]
                 self.logits = logits
                 self.expected = logits.clone()
+                from . import front
+
+                if front._DEVICE_PREFLIGHT.get():
+                    from .preflight_bits import _capture_restore
+
+                    self.restore = _capture_restore(self.saved)
             else:
                 # Include the full post-forward state on two independent
                 # replays, even for positions outside the accepted prefix.
@@ -87,8 +94,11 @@ class Trial:
             return logits
         # The recorded rollback graphs read their original graph-owned
         # snapshots. Only the decoder's mutable buffers need resetting.
-        for _, dst, source in self.saved:
-            dst.copy_(source)
+        if self.restore is not None:
+            self.restore.replay()
+        else:
+            for _, dst, source in self.saved:
+                dst.copy_(source)
         runner.length = self.prefix
         return self.logits
 
@@ -113,6 +123,7 @@ def shared(runner, blocks, records):
     """
     import torch
 
+    from . import front
     from .stream import _check
 
     if (
@@ -129,11 +140,27 @@ def shared(runner, blocks, records):
     trials = [Trial(runner, block, cache, prefix) for block in blocks]
     tokens = (torch.arange(width, device=runner.device) * 23 + 112).view(-1, 1)
     runner._load(cache, prefix)
+    device = front._DEVICE_PREFLIGHT.get()
     checked = []
+    matrix = None
     for take, token in enumerate(tokens.split(1), 1):
-        checked.append(runner._step(token).clone())
-        expected = torch.cat(checked)
-        live = [(name, x.clone()) for name, x, _ in runner._views(cache)]
+        if device:
+            from .preflight_bits import _Prefix
+
+            score = runner._step(token)
+            if score.shape[0] != 1:
+                raise RuntimeError("Expected one synthetic logit row")
+            if matrix is None:
+                matrix = score.new_empty((width, *score.shape[1:]))
+            if score.shape != matrix[:1].shape or score.dtype != matrix.dtype:
+                raise RuntimeError("Changed synthetic logit layout")
+            matrix[take - 1 : take].copy_(score)
+            expected = matrix[:take]
+            proof = _Prefix(runner, cache)
+        else:
+            checked.append(runner._step(token).clone())
+            expected = torch.cat(checked)
+            live = [(name, x.clone()) for name, x, _ in runner._views(cache)]
         for trial in trials:
             if trial.width < take:
                 continue
@@ -141,6 +168,11 @@ def shared(runner, blocks, records):
             trial.block.commit(runner, take)
             if getattr(runner, "_flex", None) is not None:
                 runner._flex.finish()
+            if device:
+                if runner.length != prefix + take:
+                    raise RuntimeError("Unexpected rollback length")
+                proof.check(runner, cache, actual[:take], expected)
+                continue
             _check(actual[:take], expected, "logits")
             if (
                 runner.position.item() != runner.length
