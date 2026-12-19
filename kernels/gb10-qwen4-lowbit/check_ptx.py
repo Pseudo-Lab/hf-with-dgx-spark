@@ -127,6 +127,7 @@ EXPECTED = {
         "compact_tiles": 3,
         "compact_wide": 3,
         "preflight_bits": 6,
+        "linked_commit": 3,
         "ple_project32": 3,
         "tiled_up": 6,
         **{
@@ -486,6 +487,7 @@ def signatures(text):
                 continue
             if (name, i) in (
                 ("preflight_bits", 5),
+                ("linked_commit", 2),
                 ("bf12_pack", 5),
                 ("bf12_literals", 4),
                 ("bf12_compare", 6),

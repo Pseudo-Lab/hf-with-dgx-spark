@@ -80,6 +80,17 @@ def linked_bf16(enabled=True):
 _REUSE_PREFLIGHT = ContextVar("gb10_reuse_preflight", default=None)
 _SHARED_PREFLIGHT = ContextVar("gb10_shared_preflight", default=False)
 _DEVICE_PREFLIGHT = ContextVar("gb10_device_preflight", default=False)
+_LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
+
+
+@contextmanager
+def linked_commit():
+    """Commit private linked tables with one Rust grid per accepted prefix."""
+    token = _LINKED_COMMIT.set(True)
+    try:
+        yield
+    finally:
+        _LINKED_COMMIT.reset(token)
 
 
 @contextmanager
@@ -510,6 +521,7 @@ def _functions(context, index):
             "compact_tiles",
             "compact_wide",
             "preflight_bits",
+            "linked_commit",
             "ple_project32",
             "ring_pair2",
             "ring_pair3",

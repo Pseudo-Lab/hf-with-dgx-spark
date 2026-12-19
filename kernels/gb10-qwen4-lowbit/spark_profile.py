@@ -97,6 +97,7 @@ def expand(parser, args):
         "cycle_width",
         "compact_draft_graphs",
         "linked_ple",
+        "linked_commit",
         "thinking",
         "cached",
         "save_cache",

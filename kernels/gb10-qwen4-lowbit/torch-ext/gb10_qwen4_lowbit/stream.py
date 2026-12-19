@@ -269,6 +269,7 @@ class Stream(Decoder):
                 else None
             )
             self.head = Screen(model.lm_head.packed, gain=gain, native=native_head)
+        self._commit_plans = []
         self._flex = None
         super().__init__(model, attention, capacity, striped=rust_striped_k)
         self.window_limit = self._captured_limit = window_limit
@@ -574,6 +575,7 @@ class Stream(Decoder):
         return (
             type(self.window_limit) is int
             and self.window_limit == self._captured_limit
+            and all(plan.ready(self) for plan in self._commit_plans)
             and self._flex is self._captured_buffer
             and (self._flex is None or self._flex.limit == self.window_limit)
             and self.rust_short_mixer is self._captured_short_mixer

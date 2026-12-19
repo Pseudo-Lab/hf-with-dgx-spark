@@ -27,6 +27,7 @@ mod hc;
 mod hproj;
 mod int8_panel;
 mod lane_jobs;
+mod linked_commit;
 mod mapped_grams;
 mod microscale;
 mod mixed;

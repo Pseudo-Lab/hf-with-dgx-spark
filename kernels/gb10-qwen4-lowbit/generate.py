@@ -1359,6 +1359,8 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "linked_commit", False):
+            linked.enter_context(api.front.linked_commit())
         if getattr(args, "linked_ple", False):
             linked.enter_context(api.linked_ple())
         if getattr(args, "ahead_grams", False):
@@ -1731,6 +1733,11 @@ def main(*, loader=None):
         "--compact-draft-graphs",
         action="store_true",
         help="Capture draft lengths 0..16 and powers of two for --spark. Other accepted lengths run the same draft body directly.",
+    )
+    parser.add_argument(
+        "--linked-commit",
+        action="store_true",
+        help="Use one CUDA Rust grid to commit linked verifier state (--spark with --device-preflight).",
     )
     parser.add_argument(
         "--linked-ple",
@@ -2209,6 +2216,8 @@ def main(*, loader=None):
     args = parser.parse_intermixed_args()
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.linked_commit and (args.spark is None or not args.device_preflight):
+        parser.error("--linked-commit requires --spark and --device-preflight")
     if args.linked_ple and args.spark is None:
         parser.error("--linked-ple requires single-request --spark bf16 or w3")
     if args.spark is not None:
@@ -2918,6 +2927,8 @@ def main(*, loader=None):
                 if args.compact_draft_graphs:
                     row["draft_graphs"] = len(runner.predictor.graphs)
                     row["direct_draft_lengths"] = list(runner.predictor.direct)
+                if args.linked_commit:
+                    row["linked_commit_plans"] = len(runner._commit_plans)
                 if args.linked_ple:
                     row["linked_ple"] = runner.ple_panel is not None
                 if args.mapped_pack:

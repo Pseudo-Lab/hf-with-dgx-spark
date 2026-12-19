@@ -1064,3 +1064,31 @@ def test_compact_draft_graphs(monkeypatch):
         )
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--rust-mtp7", "--compact-draft-graphs")
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_linked_commit(monkeypatch, mode):
+    base = ("--spark", mode)
+    assert not parse(monkeypatch, *base)["linked_commit"]
+    for opts in ((), base, ("--device-preflight",)):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *opts, "--linked-commit")
+    args = parse(
+        monkeypatch,
+        *base,
+        "--device-preflight",
+        "--linked-commit",
+        "--linked-ple",
+        "--compact-draft-graphs",
+    )
+    assert all(
+        args[key]
+        for key in (
+            "linked_commit",
+            "linked_ple",
+            "device_preflight",
+            "share_preflight",
+            "linked_state",
+            "reuse_preflight",
+        )
+    )
