@@ -637,6 +637,10 @@ class Adaptive(Predictor):
         )
         top = values.argmax(-1, keepdim=True)
         self.probability = values.float().softmax(-1).gather(1, top)
+        if getattr(self, "alternate", None) is not None:
+            # Preserve argmax tie order, then find the next distinct shortlist index.
+            second = values.scatter(1, top, -torch.inf).argmax(-1, keepdim=True)
+            self.alternate.copy_(ids.gather(1, second))
         return ids.gather(1, top)
 
     def body(self, n):

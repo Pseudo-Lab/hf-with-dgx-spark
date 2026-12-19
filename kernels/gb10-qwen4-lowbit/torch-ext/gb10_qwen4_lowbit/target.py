@@ -77,7 +77,9 @@ def _attention(runner, op, x):
     return _linear(op, x, runner.front)
 
 
-def _indexed(runner, op, i, y, positions, undo, *, projected=None, unprojected=False):
+def _indexed(
+    runner, op, i, y, positions, undo, *, projected=None, unprojected=False, stem=0
+):
     prefix = runner.prefixes[i]
     angles, offsets, groups = positions
     if projected is not None:
@@ -87,6 +89,11 @@ def _indexed(runner, op, i, y, positions, undo, *, projected=None, unprojected=F
     else:
         query = _linear(op.q_proj, y, runner.front)
     kv, index = moe.projections(op, y, runner.capacity > 2048, runner.gate_kv)
+    if stem:
+        from . import leaves
+
+        z = leaves.indexed(runner, prefix, op, query, kv, index, positions, undo, stem)
+        return _attention(runner, op.o_proj, z)
     z, tails, key = runner.attention.causal.append(
         prefix, op, query, kv, index, angles, offsets
     )
@@ -115,6 +122,7 @@ def _recurrent(
     unprojected=False,
     buffer=None,
     carry=False,
+    stem=0,
 ):
     cache = runner.private
     history = cache.get_conv_state(i)
@@ -162,6 +170,7 @@ def _recurrent(
         runner.coeff[i],
         runner.tables,
         defer=defer,
+        **({"_stem": stem} if stem else {}),
         **({"_carry": True} if carry else {}),
         **({"_buffer": buffer} if buffer is not None else {}),
     )
@@ -409,7 +418,9 @@ def _settle(window, update, take):
     window.commit(update[0], update[2 * tile + 1], offset + 1)
 
 
-def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=False):
+def forward(
+    runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=False, stem=0
+):
     """Capture only. ids is private, contiguous, and checked by the caller."""
     n = ids.size(0)
     undo = [[] for _ in range(n - 1)]
@@ -420,6 +431,11 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
         if n == 1
         else runner.position + torch.arange(n, device=ids.device)
     )
+    if stem:
+        from . import leaves
+
+        # Both possible final tokens occupy the very same logical position.
+        offsets[-1:].copy_(offsets[-2:-1])
     pieces = [
         runner.text.rotary_emb(x[j : j + 1], pos.view(1, 1, 1))
         for j, pos in enumerate(offsets.split(1))
@@ -449,14 +465,18 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
     att = runner.attention
     for i, layer in enumerate(runner.text.layers):
         if i == 1:
-            x = lexical.forward(runner, layer.ple, x, ids, undo)
+            x = (
+                leaves.lexical_pair(runner, layer.ple, x, ids, undo, stem)
+                if stem
+                else lexical.forward(runner, layer.ple, x, ids, undo)
+            )
         y, f = _residual(
             att, layer.attn_hyper_connection, x, runner.tables, mixer_binding=mix
         )
         if i in taps:
             features.append(y)
         if i in runner.prefixes:
-            z = _indexed(runner, layer.self_attn, i, y, positions, undo)
+            z = _indexed(runner, layer.self_attn, i, y, positions, undo, stem=stem)
         else:
             z = _recurrent(
                 runner,
@@ -465,7 +485,8 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
                 y,
                 undo,
                 pending,
-                buffer=getattr(runner, "_flex", None) if n > 1 else None,
+                buffer=getattr(runner, "_flex", None) if n > 1 and not stem else None,
+                stem=stem,
             )
         x = small.join(x, z, f)
         y, f = _residual(
@@ -498,13 +519,16 @@ def forward(runner, ids, taps=(), *, expert_tile=8, attn_tile=16, rust_mixer=Fal
     return logits, torch.cat(features, dim=-1) if features else x, undo, pending
 
 
-def _commit(runner, snapshots, pending, width, take):
+def _commit(runner, snapshots, pending, width, take, *, stem=0):
     for update in pending:
-        _settle(runner.attention.window, update, take)
-    if take == width:
+        if stem and take > stem:
+            runner.attention.window.commit(*update, stem + 1, _last=take - 1)
+        else:
+            _settle(runner.attention.window, update, take)
+    if take == width and not stem:
         return
-    n = width - take
-    undo = snapshots[take - 1]
+    n = width - (stem + 1 if stem and take > stem else take)
+    undo = snapshots[take - 1] if take < width else ()
     for dst, recorded, *indices in undo:
         if indices:
             dst.index_copy_(1, indices[0], recorded)
@@ -568,8 +592,28 @@ def _expert_plan(runner, width, tile):
 
 class Block:
     def __init__(
-        self, runner, width, taps, *, expert_tile=8, attn_tile=16, rust_mixer=False
+        self,
+        runner,
+        width,
+        taps,
+        *,
+        expert_tile=8,
+        attn_tile=16,
+        rust_mixer=False,
+        _stem=0,
     ):
+        self.stem = _stem
+        if type(_stem) is not int or (
+            _stem
+            and not (
+                1 <= _stem <= 6
+                and width == _stem + 2
+                and runner is not None
+                and runner.head is None
+                and runner.rust_ple
+            )
+        ):
+            raise ValueError("Expected an unscreened target with two leaf choices")
         if (
             type(attn_tile) is not int
             or attn_tile not in (16, 32)
@@ -659,7 +703,8 @@ class Block:
         # Accepting all candidates needs no rollback kernel if all FP32
         # updates already reside in the buffer. Linked graphs keep their
         # independent 16-row snapshots and always start materialized.
-        self.buffered = self.buffer is not None and width <= 16
+        # A fork flushes earlier deferred records before reading a single parent.
+        self.buffered = self.buffer is not None and width <= 16 and not self.stem
         commit_all = width >= 3 and not self.buffered
         self.back = {i: torch.cuda.CUDAGraph() for i in range(1, width + commit_all)}
         if self.linked_experts is not None:
@@ -697,8 +742,9 @@ class Block:
                     expert_tile=expert_tile,
                     attn_tile=attn_tile,
                     rust_mixer=rust_mixer,
+                    stem=self.stem,
                 )
-                _commit(runner, snapshots, pending, width, 1)
+                _commit(runner, snapshots, pending, width, 1, stem=self.stem)
             del snapshots, pending
         runner.stream.wait_stream(stream)
         mark = _CAPTURING.set(True)
@@ -711,12 +757,15 @@ class Block:
                     expert_tile=expert_tile,
                     attn_tile=attn_tile,
                     rust_mixer=rust_mixer,
+                    stem=self.stem,
                 )
             # Keep all undo buffers live. A failed prediction is never repaired
             # by rereading a rounded state or by rerunning the target model.
             for i, rollback in self.back.items():
                 with torch.cuda.graph(rollback, stream=stream):
-                    _commit(runner, self.snapshots, self.pending, width, i)
+                    _commit(
+                        runner, self.snapshots, self.pending, width, i, stem=self.stem
+                    )
         finally:
             _CAPTURING.reset(mark)
 
@@ -740,7 +789,7 @@ class Block:
             self.buffer.accept(n)
         if n in self.back:
             self.back[n].replay()
-        runner.length += n
+        runner.length += min(n, self.stem + 1) if self.stem else n
 
 
 # At long contexts the FP32 partials of 16 simultaneous rows exceed
