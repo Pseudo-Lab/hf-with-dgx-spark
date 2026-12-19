@@ -27,11 +27,15 @@ LABELS = ("gate_up_proj", "down_proj")
 PASSES = 16
 
 
-def sample(root, paths):
+def sample(root, paths, *, additional=None):
     index = json.loads((root / "model.safetensors.index.json").read_text())[
         "weight_map"
     ]
     ev.check(len(paths) == 2, "Expected two independent panels")
+    if additional is not None:
+        # The third panel uses a different expert from each quartet, with
+        # the same layer, row selection rule and SHA-256 manifest.
+        paths = (*paths, additional)
     records = []
     with ExitStack() as stack:
         outs = [stack.enter_context(dst.open("xb")) for dst in paths]

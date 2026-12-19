@@ -8,24 +8,24 @@ const PASSES: usize = 16;
 const GROUPS: usize = 4096 + 1024;
 const PRIOR: f64 = 64.0;
 
-type Grid = [[f32; 8]; 16];
+pub(crate) type Grid = [[f32; 8]; 16];
 
-fn initial() -> Grid {
+pub(crate) fn initial() -> Grid {
     [
         12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 64, 80, 112, 160,
     ]
     .map(|s| [4, 12, 20, 29, 40, 52, 68, 90].map(|g| bf((s * g) as f32 / 65536.0)))
 }
-fn bf(x: f32) -> f32 {
+pub(crate) fn bf(x: f32) -> f32 {
     let raw = x.to_bits();
     f32::from_bits((raw + 0x7fff + ((raw >> 16) & 1)) & 0xffff0000)
 }
-fn float(v: u16) -> f32 {
+pub(crate) fn float(v: u16) -> f32 {
     f32::from_bits((v as u32) << 16)
 }
 
 #[derive(Clone, Copy)]
-struct Entry {
+pub(crate) struct Entry {
     cost: f32,
     extra: f32,
     code: u8,
@@ -54,7 +54,7 @@ fn make_entry(x: f32, grid: &[f32; 8]) -> Entry {
         flip: best[0].1 ^ best[1].1,
     }
 }
-fn lookup(table: &Grid) -> Vec<[Entry; 16]> {
+pub(crate) fn lookup(table: &Grid) -> Vec<[Entry; 16]> {
     (0..=0x4100)
         .map(|bits| std::array::from_fn(|i| make_entry(float(bits), &table[i])))
         .collect()
@@ -99,15 +99,15 @@ fn encode(t: &[[Entry; 16]], x: &[u16; 32]) -> (usize, [u8; 32]) {
     (best.1, best.2)
 }
 
-struct Stats {
-    weight: f64,
-    error: f64,
-    reconstruction: f64,
+pub(crate) struct Stats {
+    pub(crate) weight: f64,
+    pub(crate) error: f64,
+    pub(crate) reconstruction: f64,
     total: [[f64; 8]; 16],
     freq: [[usize; 8]; 16],
 }
 impl Stats {
-    fn refine(&self, table: &Grid) -> Grid {
+    pub(crate) fn refine(&self, table: &Grid) -> Grid {
         let prior = initial();
         std::array::from_fn(|s| {
             let next = std::array::from_fn(|k| {
@@ -122,7 +122,7 @@ impl Stats {
         })
     }
 }
-fn measure(data: &[[u16; 32]], t: &[[Entry; 16]], table: &Grid) -> Stats {
+pub(crate) fn measure(data: &[[u16; 32]], t: &[[Entry; 16]], table: &Grid) -> Stats {
     let mut a = Stats {
         weight: 0.,
         error: 0.,
@@ -146,7 +146,7 @@ fn measure(data: &[[u16; 32]], t: &[[Entry; 16]], table: &Grid) -> Stats {
     }
     a
 }
-fn load(path: &str) -> Vec<[u16; 32]> {
+pub(crate) fn load(path: &str) -> Vec<[u16; 32]> {
     let bytes = fs::read(path).unwrap();
     assert_eq!(bytes.len(), 2 * VALUES);
     bytes
