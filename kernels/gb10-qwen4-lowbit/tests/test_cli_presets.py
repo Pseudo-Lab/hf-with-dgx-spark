@@ -244,3 +244,30 @@ def test_wrong_staging(monkeypatch, flags, capsys):
     assert (
         bad.value.code == 2 and "--staged-prefill requires" in capsys.readouterr().err
     )
+
+
+@pytest.mark.parametrize("limit", [8, 12, 16])
+def test_buffered_verifier(monkeypatch, limit):
+    flags = ("--cached", "w.safetensors", "--rust-int8-mtp7", "--series-suffix")
+    old = parse(monkeypatch, *flags)
+    assert not old["window_limit"] and not old["rust_window"]
+    now = parse(monkeypatch, *flags, "--window-limit", str(limit))
+    assert now["window_limit"] == limit and now["rust_window"]
+    assert {
+        k: v for k, v in now.items() if k not in ("window_limit", "rust_window")
+    } == {k: v for k, v in old.items() if k not in ("window_limit", "rust_window")}
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--rust-int8-mtp7", "--window-limit", "13"),
+        ("--window-limit", "16"),
+        ("--mtp", "1", "--engine", "classic", "--window-limit", "12"),
+        ("--mtp", "2", "--batch-size", "2", "--window-limit", "8"),
+    ],
+)
+def test_buffered_errors(monkeypatch, flags):
+    with pytest.raises(SystemExit) as err:
+        parse(monkeypatch, "--cached", "w.safetensors", *flags)
+    assert err.value.code == 2
