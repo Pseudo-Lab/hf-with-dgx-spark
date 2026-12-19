@@ -2,7 +2,7 @@
 
 A block is a single sequence. Only independent projections and expert work
 run across positions. No query sees a future key. Each possible committed
-prefix has a rollback graph that restores its exact live state.
+prefix can restore its exact live state via a graph or a linked commit.
 """
 
 import torch
@@ -903,7 +903,18 @@ class Block:
         # A fork flushes earlier deferred records before reading a single parent.
         self.buffered = self.buffer is not None and width <= 16 and not self.stem
         commit_all = width >= 3 and not self.buffered
-        self.back = {i: torch.cuda.CUDAGraph() for i in range(1, width + commit_all)}
+        self._direct = front._LINKED_COMMIT.get() and width >= 32
+        if self._direct and not (
+            front._DEVICE_PREFLIGHT.get() and self.linked_state and not self.stem
+        ):
+            raise ValueError(
+                "Use --device-preflight and linked 16-row state with direct commit"
+            )
+        self.back = (
+            {}
+            if self._direct
+            else {i: torch.cuda.CUDAGraph() for i in range(1, width + commit_all)}
+        )
         if self.linked_experts is not None:
             with (
                 front.w3_vectors(
@@ -965,6 +976,11 @@ class Block:
                     )
         finally:
             _CAPTURING.reset(mark)
+        if self._direct:
+            from .linked_commit import _Plan
+
+            self._commit_plan = _Plan(self)
+            runner._commit_plans.append(self._commit_plan)
 
     def verify(self, current, proposal):
         if self._linked_columns is not None and (
@@ -984,7 +1000,9 @@ class Block:
     def commit(self, runner, n):
         if self.buffered:
             self.buffer.accept(n)
-        if n in self.back:
+        if self._direct:
+            self._commit_plan.commit(self, runner, n)
+        elif n in self.back:
             self.back[n].replay()
         runner.length += min(n, self.stem + 1) if self.stem else n
 

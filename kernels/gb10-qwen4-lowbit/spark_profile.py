@@ -98,6 +98,7 @@ def expand(parser, args):
         "count_hint",
         "compact_draft_graphs",
         "linked_ple",
+        "linked_commit",
         "thinking",
         "cached",
         "save_cache",

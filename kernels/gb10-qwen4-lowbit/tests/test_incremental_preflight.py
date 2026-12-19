@@ -150,8 +150,12 @@ def test_interrupted_deferred_request(kernel, where):
     assert buf.final == int(where == "complete")
 
 
-@pytest.mark.parametrize("width", [2, 7, 16, 32, 64, 128])
-def test_block_cutover(kernel, width):
+@pytest.mark.parametrize(
+    "width,direct",
+    [(n, False) for n in (2, 7, 16, 32, 64, 128)]
+    + [(n, True) for n in (32, 64, 128, 256, 512)],
+)
+def test_block_cutover(kernel, width, direct):
     target = importlib.import_module(kernel.__name__ + ".target")
     sequence = []
     worker = SimpleNamespace(length=42, _score=lambda x: x)
@@ -165,6 +169,12 @@ def test_block_cutover(kernel, width):
         stem=0,
         buffer=buffer,
         buffered=width <= 16,
+        _direct=direct,
+        _commit_plan=SimpleNamespace(
+            commit=lambda b, r, n: sequence.append(
+                ("direct", b is block, r is worker, n, r.length)
+            )
+        ),
         _linked_columns=None,
         width=width,
         tokens=torch.zeros(width, 1, dtype=torch.long),
@@ -183,6 +193,7 @@ def test_block_cutover(kernel, width):
         [("begin", width), "verify", ("accept", width)]
         if width <= 16
         else ["materialize", "verify"]
+        + ([("direct", True, True, width, 42)] if direct else [])
     )
 
 
