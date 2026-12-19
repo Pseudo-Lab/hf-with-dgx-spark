@@ -706,6 +706,8 @@ CHECKS = (
     (LOWBIT, "linked_int8_check.py", "--git", "--experts"),
     (LOWBIT, "expert_quality_check.py", "--git"),
     (LOWBIT, "test_expert_quality.py", None),
+    (LOWBIT, "expert_overlap.py", "--git"),
+    (LOWBIT, "test_expert_overlap.py", None),
 )
 
 
@@ -896,6 +898,7 @@ FOCUS = {
         "linked_dense_check.py",
         "router_moments_check.py",
         "expert_quality_check.py",
+        "expert_overlap.py",
     ),
     "loading": (
         "expert_incident_check.py",

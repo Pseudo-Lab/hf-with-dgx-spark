@@ -1,6 +1,6 @@
 # Qwen 4에서 로짓이 달라지면 어떤 차이가 생길까
 
-[같은 계열의 공개 입력에서 생성 시간 비교](basalt-speed.md) · [W3 배율을 바꾼 결과](ring-pairs.md#w3-배율-교체가-실제-모델의-분포에-미친-영향) · [전체 통계와 비교별 신뢰구간](gb10-01/basalt-quality/summary.json) · [가중치 대조](gb10-01/basalt-quality/revisions.json) · [MTP 교체 실험](#mtp-가중치만-바꾸면-답과-속도가-어떻게-달라질까) · [채점 코드](../../kernels/gb10-qwen4-lowbit/basalt_score.py) · [자유 생성 450문항](lane-tables.md#단일-값-복원표로-450문항-전체-평가)
+[같은 계열의 공개 입력에서 생성 시간 비교](basalt-speed.md) · [배율 변경 후 450문항의 정답 이동](ring-pairs.md#w3-배율을-바꿔-450문항에-다시-답한-결과) · [W3 배율을 바꾼 결과](ring-pairs.md#w3-배율-교체가-실제-모델의-분포에-미친-영향) · [전체 통계와 비교별 신뢰구간](gb10-01/basalt-quality/summary.json) · [가중치 대조](gb10-01/basalt-quality/revisions.json) · [MTP 교체 실험](#mtp-가중치만-바꾸면-답과-속도가-어떻게-달라질까) · [채점 코드](../../kernels/gb10-qwen4-lowbit/basalt_score.py) · [자유 생성 450문항](lane-tables.md#단일-값-복원표로-450문항-전체-평가)
 
 **원본과 같은 결과가 필요할 때는 무손실 경로를 쓴다.** GB10 한 대에 Qwen4-35B-A3B 텍스트 모델 전체를 올려 Transformers 원본과 KREW 무손실 경로를 비교했다. 대화 410개, 프롬프트를 포함한 264,336개 위치, 위치마다 어휘 248,320개다. **BF16 로짓 65,639,915,520개의 원시 바이트**를 대화별로 SHA-256에 넣었다. 410쌍 모두 일치했다. 네 가지 저비트 모델은 각각 410쌍 전부에서 해시가 달랐다. 이 비교는 해당 장치와 빌드에서 검증한 입력에 한정한다.
 
