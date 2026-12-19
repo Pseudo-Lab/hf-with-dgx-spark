@@ -311,6 +311,17 @@ class Stream(Decoder):
                 )
                 or type(draft.wide_suffix) is not bool
                 or type(draft.octet_suffix) is not bool
+                or type(draft.cycle_width) is not int
+                or draft.cycle_width not in (128, 256)
+                or (
+                    draft.cycle_width == 256
+                    and not (
+                        draft.octet_suffix
+                        and draft.rust_shortlist
+                        and not draft.rust_screen
+                        and draft.kind == "mtp"
+                    )
+                )
                 or (draft.octet_suffix and not draft.quad_suffix)
                 or type(draft.quad_suffix) is not bool
                 or (draft.quad_suffix and not draft.double_suffix)
@@ -471,6 +482,8 @@ class Stream(Decoder):
                     widths += (64,)
                     if draft.octet_suffix:
                         widths += (128,)
+                        if draft.cycle_width == 256:
+                            widths += (256,)
         self.blocks = {
             n: target.Block(
                 self,
@@ -499,9 +512,9 @@ class Stream(Decoder):
         )
         for block in self.blocks.values():
             self._preflight(block)
-            if front._LINKED_QSA.get() and block.width in (32, 64, 128):
+            if front._LINKED_QSA.get() and block.width in (32, 64, 128, 256):
                 target.pair_linked(block, cls.taps)
-                if front._QSA_BANDS.get() and block.width == 128:
+                if front._QSA_BANDS.get() and block.width in (128, 256):
                     target.partition_linked(block, cls.taps)
 
     def _ready(self):
@@ -539,7 +552,7 @@ class Stream(Decoder):
         # starts from the same post-forward state and runs a full rollback.
         trials = front._REUSE_PREFLIGHT.get()
         reuse = None
-        if trials is not None and width in (32, 64, 128) and not restart:
+        if trials is not None and width in (32, 64, 128, 256) and not restart:
             from .preflight import Trial
 
             reuse = Trial(self, block, cache, ids.size(1))
@@ -750,6 +763,7 @@ class Stream(Decoder):
             suffix = SeriesSuffix()
             suffix.octet = self._octet_suffix
             suffix.periodic = self._periodic
+            suffix.cycle_width = 256 if 256 in self.blocks else 128
         elif self._reuse_suffix:
             suffix = WideSuffix() if self._wide_suffix else Suffix()
         self.series_blocks = 0
@@ -839,7 +853,7 @@ class Stream(Decoder):
                     elif (
                         self._series
                         and suffix.series
-                        and self.predictor.copied in (14, 30, 62, 126)
+                        and self.predictor.copied in (14, 30, 62, 126, 254)
                     ):
                         self.series_blocks += 1
                         if suffix.from_cycle:

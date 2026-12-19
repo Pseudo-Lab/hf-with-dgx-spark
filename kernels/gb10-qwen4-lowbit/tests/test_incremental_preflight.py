@@ -186,7 +186,7 @@ def test_block_cutover(kernel, width):
     )
 
 
-@pytest.mark.parametrize("width", [32, 64, 128])
+@pytest.mark.parametrize("width", [32, 64, 128, 256])
 def test_reuse_preserves_all_rollbacks(kernel, width):
     module = importlib.import_module(kernel.__name__ + ".stream")
     state = State()

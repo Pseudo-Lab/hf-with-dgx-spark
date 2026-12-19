@@ -720,7 +720,15 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         tuple(w.shape) not in checks.PROJECTIONS
         or not _tile_shape(jobs, slots)
         or slots % 8
-        or not 17 * 8 <= slots <= 128 * 8
+        or not (
+            17 * 8 <= slots <= 128 * 8
+            or (
+                slots == 2048
+                and vectors is True
+                and jobs.shape == (312, 33)
+                and _W3_COLUMNS.get() is not None
+            )
+        )
     ):
         raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
     _, m, k = w.shape

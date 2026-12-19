@@ -19,7 +19,7 @@ class Trial:
         self.fresh = 0
         self.width = block.width
         if (
-            self.width not in (32, 64, 128)
+            self.width not in (32, 64, 128, 256)
             or getattr(block, "stem", 0)
             or getattr(block, "buffered", False)
             or runner.head is not None

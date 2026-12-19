@@ -944,3 +944,28 @@ def test_graph_grams(monkeypatch, mode):
     for opts in ((), ("--spark", "w3"), ("--profile", "channel4")):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *opts, "--graph-grams", mode)
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_extended_cycles(monkeypatch, mode):
+    base = ("--spark", mode)
+    required = (
+        ("--linked-shared",),
+        ("--linked-rows", "fused"),
+        ("--qsa-bands",),
+        ("--reuse-preflight",),
+    )
+    args = [x for group in required for x in group]
+    assert parse(monkeypatch, *base, *args)["cycle_width"] == 128
+    wide = (*base, "--cycle-width", "256")
+    got = parse(monkeypatch, *wide, *args)
+    assert (
+        got["cycle_width"] == 256 and got["periodic_fields"] and not got["screen_head"]
+    )
+    for i in range(len(required)):
+        missing = [x for j, group in enumerate(required) if j != i for x in group]
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *wide, *missing)
+    for invalid in ("64", "255", "257"):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *base, *args, "--cycle-width", invalid)

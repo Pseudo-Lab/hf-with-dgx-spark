@@ -220,7 +220,8 @@ def test_narrow_capture(api, monkeypatch):
     assert target._expert_plan(r, 8, 8) == (None, None)
 
 
-def test_partition_limits(monkeypatch, api):
+@pytest.mark.parametrize("span", [128, 256])
+def test_partition_limits(monkeypatch, api, span):
     front, target = api
     verified = []
     widths = []
@@ -228,7 +229,7 @@ def test_partition_limits(monkeypatch, api):
     @contextmanager
     def build(*, width):
         widths.append(width)
-        yield [(32768, 16)] * 240
+        yield [(32768, 16)] * (30 * span // 16)
 
     runner = NS(
         capacity=32768,
@@ -236,14 +237,17 @@ def test_partition_limits(monkeypatch, api):
         attention=NS(compact_suffix=build),
         _preflight=verified.append,
     )
-    source = graph(runner=runner, width=128, paired=object())
-    monkeypatch.setattr(
-        target, "Block", lambda *a, **kw: graph(width=128, runner=runner)
-    )
-    assert target.partition_linked(source, ()) == {8: 80, 4: 80}
+    source = graph(runner=runner, width=span, paired=object())
+
+    def capture(r, n, taps, **kw):
+        assert r is runner and n == span
+        return graph(width=n, runner=r)
+
+    monkeypatch.setattr(target, "Block", capture)
+    assert target.partition_linked(source, ()) == {k: 10 * span // 16 for k in (8, 4)}
     assert widths == [8, 4] and verified == [source.bands[8], source.bands[4]]
     for end, choice in [
-        (128, 16),
+        (span, 16),
         (2560, 16),
         (2561, 8),
         (5632, 8),
@@ -259,7 +263,7 @@ def test_partition_limits(monkeypatch, api):
             if choice == 2
             else source.bands[choice]
         )
-        assert target.for_length(source, end - 128) is expected
+        assert target.for_length(source, end - span) is expected
     with pytest.raises(ValueError):
         target.partition_linked(source, ())
     assert not front._QSA_BANDS.get()

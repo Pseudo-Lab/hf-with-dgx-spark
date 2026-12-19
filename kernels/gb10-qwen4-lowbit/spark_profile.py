@@ -91,6 +91,7 @@ def expand(parser, args):
         "reuse_preflight",
         "linked_rows",
         "qsa_bands",
+        "cycle_width",
         "thinking",
         "cached",
         "save_cache",

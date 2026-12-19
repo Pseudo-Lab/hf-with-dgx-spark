@@ -13,7 +13,7 @@ def coalesce(parts, channels, device, *, tile=8):
         type(tile) is int
         and (
             (tile == 8 and len(parts) in (4, 8, 12, 16))
-            or (tile == 16 and len(parts) in (2, 4, 8))
+            or (tile == 16 and len(parts) in (2, 4, 8, 16))
         )
         and all(_valid(t, device, (tile, 1, channels)) for t in parts)
     ):

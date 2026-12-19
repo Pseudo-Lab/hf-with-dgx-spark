@@ -26,6 +26,7 @@ class Proposal:
     rust_mixer: bool = False
     rust_shortlist: bool = False
     thresholds: tuple[float, float] | None = None
+    cycle_width: int = 128
 
     @property
     def nbytes(self):
@@ -271,6 +272,7 @@ def load_mtp(
     double_suffix=False,
     quad_suffix=False,
     octet_suffix=False,
+    cycle_width=128,
     expert_tile=8,
     rust_screen=False,
     attn_tile=16,
@@ -292,7 +294,8 @@ def load_mtp(
     length. Optional wide_suffix additionally prepares a 16-position
     verification graph. double_suffix adds a 32-position graph for two
     consecutive 16-row tiles. quad_suffix enables four linked tiles.
-    octet_suffix enables eight, only for fully matched numeric sequences.
+    octet_suffix enables eight tiles. With cycle_width=256 capture a
+    sixteen-tile verifier solely for periodic field continuations.
     With wide_suffix, rust_screen shares the grouped W4 output index.
     With double_suffix, expert_tile=32 shares lossless, cyclic or P4 Rust expert
     reads across as many as 32 positions in the linked verifier.
@@ -366,6 +369,23 @@ def load_mtp(
     if type(octet_suffix) is not bool or (octet_suffix and not quad_suffix):
         raise ValueError("Eight tiles also require four-tile verification")
     if (
+        type(cycle_width) is not int
+        or cycle_width not in (128, 256)
+        or (
+            cycle_width == 256
+            and not (
+                octet_suffix
+                and rust_mixer
+                and rust_shortlist
+                and expert_tile == attn_tile == 32
+                and not rust_screen
+            )
+        )
+    ):
+        raise ValueError(
+            "256-row periodic verification needs adaptive unscreened 32-row Rust panels"
+        )
+    if (
         type(expert_tile) is not int
         or expert_tile not in (8, 32)
         or (expert_tile == 32 and not double_suffix)
@@ -430,6 +450,7 @@ def load_mtp(
         double_suffix=double_suffix,
         quad_suffix=quad_suffix,
         octet_suffix=octet_suffix,
+        cycle_width=cycle_width,
         expert_tile=expert_tile,
         rust_screen=rust_screen,
         attn_tile=attn_tile,
@@ -456,7 +477,7 @@ class Predictor:
         )
         self.depth = draft.depth
         self.width = (
-            128
+            draft.cycle_width
             if draft.octet_suffix
             else 64
             if draft.quad_suffix
@@ -562,7 +583,7 @@ class Predictor:
 
     def _warmup(self, lengths):
         # Target graph setup leaves an unrelated, short synthetic prefix.
-        # MTP may gather 128 previously accepted positions, starting at
+        # MTP may gather a full previously accepted block, starting at
         # position - n. Supply a separate cursor for this dry run only.
         live = self.position
         self.position = torch.full_like(live, self.width)
@@ -700,7 +721,7 @@ class Adaptive(Predictor):
                 and (
                     4 <= len(continuation) <= budget
                     or (
-                        len(continuation) in (15, 31, 63, 127)
+                        len(continuation) in (15, 31, 63, 127, 255)
                         and room > len(continuation)
                         and self.guesses.size(0) >= len(continuation)
                     )
