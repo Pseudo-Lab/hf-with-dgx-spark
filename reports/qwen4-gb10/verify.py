@@ -606,6 +606,7 @@ CHECKS = (
     (LOWBIT, "test_raw_http_check.py", None),
     (LOWBIT, "raw_http_view.py", "--git"),
     (LOWBIT, "adaptive_sizes.py", None),
+    (LOWBIT, "striped128_check.py", "--git"),
 )
 
 
@@ -710,6 +711,7 @@ FOCUS = {
         "w3_single_check.py",
         "singleton_round_check.py",
         "long_first_check.py",
+        "striped128_check.py",
     ),
     "quality": (
         "answer_changes.py",
