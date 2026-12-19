@@ -206,3 +206,41 @@ def test_dual_errors(monkeypatch, flags):
     with pytest.raises(SystemExit) as err:
         parse(monkeypatch, *flags, "--rust-dual-attn")
     assert err.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "arg",
+    [
+        ("--cached", "local.safetensors"),
+        ("--profile", "ring-mid"),
+        ("--profile", "refit-w3"),
+    ],
+)
+def test_staged_prefill(monkeypatch, arg):
+    args = parse(
+        monkeypatch, *arg, "--staged-prefill", "--rust-int8-mtp7", "--series-suffix"
+    )
+    assert args["staged_prefill"] and args["rust_w3"] and args["wide_suffix"]
+    assert args["mtp"] == "wide" and args["rust_draft"] and args["rust_int8"]
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--profile", "lossless-plus"),
+        ("--profile", "channel4"),
+        ("--profile", "parity-h16"),
+        ("--cached", "local.safetensors", "--engine", "classic"),
+        ("--cached", "local.safetensors", "--h16-table"),
+        ("--profile", "ring-mid", "--batch-size", "2"),
+        ("--profile", "ring-mid", "--w3-queue32", "base"),
+        ("--profile", "ring-mid", "--w3-batch128", "base"),
+        ("--profile", "ring-mid", "--rust-cyclic"),
+    ],
+)
+def test_wrong_staging(monkeypatch, flags, capsys):
+    with pytest.raises(SystemExit) as bad:
+        parse(monkeypatch, *flags, "--staged-prefill")
+    assert (
+        bad.value.code == 2 and "--staged-prefill requires" in capsys.readouterr().err
+    )
