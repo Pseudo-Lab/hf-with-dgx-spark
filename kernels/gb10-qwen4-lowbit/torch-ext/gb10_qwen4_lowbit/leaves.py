@@ -14,17 +14,17 @@ from . import lexical, target
 from .draft import Adaptive
 
 
-def lexical_pair(runner, layer, x, ids, undo, stem):
+def lexical_pair(runner, layer, x, ids, undo, stem, *, early=None):
     # Layer 0 already holds the last sibling's GDN convolution. Rewind
     # only the token history and the dilated-convolution state added by PLE.
     changes = undo[stem - 1]
     begin = len(changes)
-    first = lexical.forward(runner, layer, x[:-1], ids[:-1], undo)
+    first = lexical.forward(runner, layer, x[:-1], ids[:-1], undo, early=early)
     if len(changes) != begin + 2:
         raise RuntimeError("Expected exactly two PLE histories")
     for dst, snapshot in changes[begin:]:
         dst.copy_(snapshot)
-    other = lexical.forward(runner, layer, x[-1:], ids[-1:], [])
+    other = lexical.forward(runner, layer, x[-1:], ids[-1:], [], early=early)
     return torch.cat((first, other))
 
 
@@ -103,10 +103,12 @@ def validate(stems):
 
 
 @contextmanager
-def prepare(runner, stems, *, deferred=False):
+def prepare(runner, stems, *, deferred=False, joint_ple=False):
     """Prebuild before inference, and restore the original draft graph on exit."""
     validate(stems)
     p = runner.predictor
+    if type(joint_ple) is not bool:
+        raise ValueError("Expected a boolean for sibling PLE")
     if type(deferred) is not bool or (
         deferred and getattr(runner, "_flex", None) is None
     ):
@@ -130,7 +132,12 @@ def prepare(runner, stems, *, deferred=False):
         blocks = {}
         for stem in stems:
             blocks[stem] = target.Block(
-                runner, stem + 2, p.taps, _stem=stem, _defer_leaf=deferred
+                runner,
+                stem + 2,
+                p.taps,
+                _stem=stem,
+                _defer_leaf=deferred,
+                _joint_leaf=joint_ple,
             )
             preflight(runner, blocks[stem])
         p.secondary = None

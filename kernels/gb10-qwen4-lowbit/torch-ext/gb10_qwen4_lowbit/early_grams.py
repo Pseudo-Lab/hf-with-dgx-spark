@@ -36,7 +36,7 @@ def ahead_grams():
 
 
 class _Pending:
-    def __init__(self, runner, ids, plan):
+    def __init__(self, runner, ids, plan, stem):
         thread, self.side = plan if plan is not None else (get_ident(), None)
         self.main = torch.cuda.current_stream()
         self.offset = 0
@@ -46,7 +46,7 @@ class _Pending:
         history = runner.private.get_conv_state(1, 2)
         n = ids.size(0)
         panel = getattr(runner, "ple_panel", None) if n in ple_panel.WIDTHS else None
-        self.projected = panel is not None
+        self.projected = panel is not None or bool(stem)
         if not (
             get_ident() == thread
             and runner.device == self.main.device
@@ -77,14 +77,28 @@ class _Pending:
         if self.side is not None:
             self.side.wait_stream(self.main)
         with torch.cuda.stream(self.side) if self.side is not None else nullcontext():
-            keys = ple._grams(runner.front, self.seq, op, linked=True)
+            if stem:
+                # At either leaf, the latest two IDs are those just before
+                # the primary candidate. Never hash the primary into its sibling.
+                first = ple._grams(runner.front, self.seq[:, :-1], op)
+                tail = torch.cat((self.seq[:, -4:-2], self.seq[:, -1:]), dim=1)
+                keys = torch.cat((first, ple._grams(runner.front, tail, op)))
+            else:
+                keys = ple._grams(runner.front, self.seq, op, linked=True)
             # The larger host-node budget is local to this verified lookup.
             mark = gram_transfer._LINKED.set(True)
             try:
                 self.rows = table(keys).view(n, 1, 2048)
             finally:
                 gram_transfer._LINKED.reset(mark)
-            if self.projected:
+            if stem:
+                from . import lexical
+
+                self.rows = lexical.projections(
+                    self.rows, self.layer.key_proj.weight, self.layer.value_proj.weight
+                )
+                front._hit("sibling_ple")
+            elif panel is not None:
                 self.rows = panel.project(self.layer, self.rows)
         if self.side is not None:
             front._hit("early_grams")
@@ -108,8 +122,12 @@ class _Pending:
             raise RuntimeError("Missing PLE rows")
 
 
-def begin(runner, ids, stem):
+def begin(runner, ids, stem, *, joint_leaf=False):
     plan = _PLAN.get()
+    if joint_leaf:
+        if type(stem) is not int or not 1 <= stem <= 6 or ids.size(0) != stem + 2:
+            raise ValueError("Expected a shared stem and two leaves")
+        return _Pending(runner, ids, plan, stem)
     # The one-step proof always uses the ordinary path.
     project = (
         ids.size(0) in ple_panel.WIDTHS
@@ -119,4 +137,4 @@ def begin(runner, ids, stem):
         return None
     if stem:
         raise ValueError("Use a linear MTP verification block")
-    return _Pending(runner, ids, plan)
+    return _Pending(runner, ids, plan, 0)

@@ -534,6 +534,7 @@ def forward(
     rust_mixer=False,
     stem=0,
     defer_leaf=False,
+    joint_leaf=False,
 ):
     """Capture only. ids is private, contiguous, and checked by the caller."""
     n = ids.size(0)
@@ -541,7 +542,7 @@ def forward(
     pending = []
     from . import early_grams
 
-    early = early_grams.begin(runner, ids, stem)
+    early = early_grams.begin(runner, ids, stem, joint_leaf=joint_leaf)
     x = runner.text.embed_tokens(ids)
     offsets = (
         runner.position
@@ -597,7 +598,7 @@ def forward(
     for i, layer in enumerate(runner.text.layers):
         if i == 1:
             x = (
-                leaves.lexical_pair(runner, layer.ple, x, ids, undo, stem)
+                leaves.lexical_pair(runner, layer.ple, x, ids, undo, stem, early=early)
                 if stem
                 else lexical.forward(runner, layer.ple, x, ids, undo, early=early)
             )
@@ -781,7 +782,11 @@ class Block:
         rust_mixer=False,
         _stem=0,
         _defer_leaf=False,
+        _joint_leaf=False,
     ):
+        if type(_joint_leaf) is not bool or (_joint_leaf and not _stem):
+            raise ValueError("Shared leaf PLE requires a sibling pair")
+        self._joint_leaf = _joint_leaf
         if type(_defer_leaf) is not bool or (
             _defer_leaf and (not _stem or getattr(runner, "_flex", None) is None)
         ):
@@ -970,6 +975,7 @@ class Block:
                     rust_mixer=rust_mixer,
                     stem=self.stem,
                     defer_leaf=self.buffered and bool(self.stem),
+                    joint_leaf=self._joint_leaf,
                 )
                 _commit(runner, snapshots, pending, width, 1, stem=self.stem)
             del snapshots, pending
@@ -986,6 +992,7 @@ class Block:
                     rust_mixer=rust_mixer,
                     stem=self.stem,
                     defer_leaf=self.buffered and bool(self.stem),
+                    joint_leaf=self._joint_leaf,
                 )
             # Keep all undo buffers live. A failed prediction is never repaired
             # by rereading a rounded state or by rerunning the target model.

@@ -61,7 +61,8 @@ def test_lexical_rewind_preserves_previous_layer(kernel, monkeypatch):
     words, states = torch.zeros(2, dtype=torch.long)
     undo = [[(layer0, torch.tensor(3))], [(layer0, torch.tensor(20))]]
 
-    def forward(runner, layer, x, ids, history):
+    def forward(runner, layer, x, ids, history, *, early):
+        assert early is None
         assert layer0.item() == 101
         if history:
             for j, snap in enumerate(history, 1):

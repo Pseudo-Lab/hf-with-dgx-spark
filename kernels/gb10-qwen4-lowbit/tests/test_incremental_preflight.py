@@ -153,7 +153,7 @@ def test_interrupted_deferred_request(kernel, where):
 @pytest.mark.parametrize(
     "width,direct",
     [(n, False) for n in (2, 7, 16, 32, 64, 128)]
-    + [(n, True) for n in (32, 64, 128, 256, 512)],
+    + [(n, True) for n in (32, 64, 128, 256, 512, 1024)],
 )
 def test_block_cutover(kernel, width, direct):
     target = importlib.import_module(kernel.__name__ + ".target")
