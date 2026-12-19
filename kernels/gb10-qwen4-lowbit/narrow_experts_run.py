@@ -4,9 +4,7 @@ import argparse
 from collections import Counter
 from importlib import import_module
 from pathlib import Path
-
-import torch
-from transformers import AutoTokenizer
+from unittest.mock import patch
 
 import basalt_speed_run as common
 import dash_run
@@ -16,35 +14,56 @@ import record as r
 import retrieval_check
 import search_check
 import study
+import torch
 import vector_draft_run as vectors
+from transformers import AutoTokenizer
 
 base = check.base
 
 
-def capture(api, runner, mode):
+def capture(api, runner, mode, attention):
     target = import_module(api.__name__ + ".target")
     blocks = dict(runner.blocks)
     trace = {}
+    active = mode in ("int8", "joint")
     with (
         api.front.w3_vectors(mode == "vectors"),
-        api.front.narrow_experts(mode == "narrow"),
+        api.front.narrow_experts(mode in ("narrow", "joint")),
     ):
         for n in check.WIDTHS:
-            with api.front.observe(graph_only=True) as names:
+            # Hold the same weights and allocations live. Select only the
+            # dispatch being captured, then restore before every preflight.
+            with (
+                patch.object(runner, "narrow_int8", active),
+                api.front.observe(graph_only=True) as names,
+            ):
                 block = target.Block(runner, n, runner.predictor.taps)
-            trace[str(n)] = dict(Counter(vectors.hits(names)))
-            study.equal(trace[str(n)], check.capture(mode, n), "Unexpected W3 launches")
+            hits = vectors.hits(names)
+            if attention:
+                hits.extend(
+                    v for v in names if v.startswith(("sq_", "z_sq_", "nq_", "z_nq_"))
+                )
+            trace[str(n)] = dict(Counter(hits))
+            study.equal(
+                trace[str(n)],
+                check.capture(mode, n, attention),
+                f"Unexpected {mode} capture at {n}: {trace[str(n)]}",
+            )
             runner._preflight(block)
             blocks[n] = block
     return blocks, trace
 
 
-def compare(api, att, runner, tensors, tok, record, mtp):
+def compare(api, att, runner, tensors, tok, record, mtp, attention):
     plan = runner.w3_prefill_plan()
     graphs = {}
     reference, events = check.controls(mtp)
-    for name in check.MODES:
-        graphs[name], log = capture(api, runner, name)
+    if attention:
+        size = sum(matrix.nbytes for _, matrix in runner.signed._saved_queries)
+        study.equal(size, check.Q_BYTES, "Changed query tables")
+        ev.check(runner.narrow_int8 and runner.signed.ready(), "INT8 preflight missing")
+    for name in check.arms(attention):
+        graphs[name], log = capture(api, runner, name, attention)
         proofs = {}
         seen = {}
         with vectors.select(runner, graphs[name]):
@@ -68,7 +87,7 @@ def compare(api, att, runner, tensors, tok, record, mtp):
                 )
         record["checks"][name] = {"capture": log, "events": seen, "proof": proofs}
 
-    for mode, k in check.schedule():
+    for mode, k in check.schedule(attention):
         with (
             vectors.select(runner, graphs[mode]),
             common.session(api, att, runner, plan, check.REPLAY) as calls,
@@ -101,7 +120,7 @@ def run(a):
     d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
     d.update(
         source=mtp["source"],
-        config=check.policy(),
+        config=check.policy(a.attention),
         fixtures=manifest,
         anchor=mtp["verified"],
         runs=[],
@@ -126,6 +145,7 @@ def run(a):
     with (
         att.rust_window(),
         api.fused_residual(),
+        api.front.narrow_int8(a.attention),
         api.decoder(
             model,
             att,
@@ -142,11 +162,14 @@ def run(a):
     ):
         ev.check(runner.head is None, "Unscreened target required")
 
-        compare(api, att, runner, tensors, tok, d, mtp)
+        compare(api, att, runner, tensors, tok, d, mtp, a.attention)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    print(check.report(ev.read(pending), a.inputs, True)["counts"], flush=True)
+    print(
+        check.report(ev.read(pending), a.inputs, True, attention=a.attention)["counts"],
+        flush=True,
+    )
     pending.rename(target)
 
 
@@ -154,4 +177,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for arg in ("root", "private", "inputs", "fixtures", "folder"):
         p.add_argument(arg, type=Path)
+    p.add_argument(
+        "--attention",
+        action="store_true",
+        help="Cross the INT8 and W3 specializations for two to eight rows.",
+    )
     run(p.parse_args())

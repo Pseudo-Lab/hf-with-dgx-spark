@@ -74,6 +74,44 @@ class TestNarrow(unittest.TestCase):
             )
         self.assertEqual(sum(check.capture("original", 3).values()), 80)
 
+    def test_attention_study(self):
+        rows = check.schedule(True)
+        self.assertEqual(len(rows), 32)
+        self.assertEqual(check.Q_BYTES, 170393600)
+        for mode in check.FACTORIAL:
+            for key in check.CASES:
+                self.assertEqual(rows.count((mode, key)), 4)
+            for n in check.WIDTHS:
+                counts = check.capture(mode, n, True)
+                expected = 80 if mode in ("joint", "int8") else 70
+                self.assertEqual(
+                    sum(v for tag, v in counts.items() if "q_" in tag), expected
+                )
+        for j in range(4):
+            self.assertEqual(set(check.BALANCED[j::4]), set(range(4)))
+        self.assertEqual(
+            len(
+                {
+                    (check.BALANCED[i], check.BALANCED[i + 1])
+                    for i in range(16)
+                    if i % 4 != 3
+                }
+            ),
+            12,
+        )
+        self.assertEqual(check.capture("original", 3, True)["z_sq_2048_4"], 30)
+        self.assertEqual(check.capture("joint", 3, True)["z_nq_2048_3"], 30)
+        with self.assertRaises(ValueError):
+            check.capture("vectors", 3, True)
+        with self.assertRaises(ValueError):
+            check.capture("joint", 3)
+        x = {r["case"]: r for r in self.rows}
+        trial = [x[k] | {"mode": mode} for mode, k in rows]
+        result = check.aggregate(trial, self.gold, self.history, True)
+        self.assertEqual(result["contrasts"]["int8"]["pooled"]["pairs"], [1.0] * 4)
+        with self.assertRaises(ValueError):
+            check.aggregate(trial, self.gold, self.history)
+
 
 if __name__ == "__main__":
     unittest.main()
