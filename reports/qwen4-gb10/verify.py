@@ -650,6 +650,8 @@ CHECKS = (
     (LOWBIT, "adaptive_window_check.py", "--git"),
     (LOWBIT, "test_adaptive_window.py", None),
     (LOWBIT, "cohort_check.py", "--git", "--early"),
+    (LOWBIT, "cohort_check.py", "--git", "--bf16-tiles"),
+    (LOWBIT, "cohort_check.py", "--git", "--buffered"),
 )
 
 
