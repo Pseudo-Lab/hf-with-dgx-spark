@@ -205,3 +205,19 @@ def test_fixed_first_and_policy_guard(kernel, monkeypatch):
     out, logs = c.generate_queue(prompts, 1, output_logits=True)
     assert out == [[0]] * 4
     assert all(x[0].argmax().item() == EOS for x in logs)
+
+
+@pytest.mark.parametrize("w3, tile", [(True, 32), (False, 8)])
+def test_wide_expert_layout(kernel, monkeypatch, w3, tile):
+    mod = import_module(kernel.__name__ + ".concurrent_mtp")
+    r = SimpleNamespace(rust_int8=w3, tables=1, front=2, gate_kv=3)
+    x = torch.arange(32).view(32, 1, 1)
+
+    def many(op, rows, stripes, tables, front, gate_kv, *, expert_tile):
+        assert (op, tables, front, gate_kv, expert_tile) == (0, 1, 2, 3, tile)
+        assert len(rows) == 2 and all(len(part) == 16 for part in rows)
+        assert stripes == [slice(0, 1), slice(1, 2)]
+        return rows
+
+    monkeypatch.setattr(mod.moe, "many", many)
+    assert torch.equal(mod._wide_experts(r, 0, x), x)
