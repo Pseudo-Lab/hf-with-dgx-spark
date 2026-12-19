@@ -51,3 +51,30 @@ def test_rejected_leaves(kernel):
     for stem in (True, -1, 2, 6, 7):
         with pytest.raises(ValueError):
             mod.target.Block(None, 3, (), _stem=stem)
+
+
+def test_lexical_rewind_preserves_previous_layer(kernel, monkeypatch):
+    import torch
+
+    mod = import_module(kernel.__name__ + ".leaves")
+    layer0 = torch.tensor(101)
+    words, states = torch.zeros(2, dtype=torch.long)
+    undo = [[(layer0, torch.tensor(3))], [(layer0, torch.tensor(20))]]
+
+    def forward(runner, layer, x, ids, history):
+        assert layer0.item() == 101
+        if history:
+            for j, snap in enumerate(history, 1):
+                snap.extend(((words, torch.tensor(j)), (states, torch.tensor(5 * j))))
+            words.fill_(2)
+            states.fill_(10)
+        else:
+            assert (words.item(), states.item()) == (1, 5)
+            words.fill_(9)
+            states.fill_(45)
+        return x
+
+    monkeypatch.setattr(mod.lexical, "forward", forward)
+    ids = torch.tensor([1, 2, 9])
+    assert torch.equal(mod.lexical_pair(None, None, ids, ids, undo, 1), ids)
+    assert layer0.item() == 101 and (words.item(), states.item()) == (9, 45)
