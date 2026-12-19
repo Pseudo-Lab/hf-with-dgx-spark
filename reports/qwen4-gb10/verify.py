@@ -690,6 +690,9 @@ CHECKS = (
     (LOWBIT, "expert_factors_check.py", "--git"),
     (LOWBIT, "test_expert_factors.py", None),
     (LOWBIT, "joined128_check.py", "--git"),
+    (LOWBIT, "basalt_local_check.py", "--git"),
+    (LOWBIT, "basalt_margins.py", "--git"),
+    (LOWBIT, "test_basalt_margins.py", None),
 )
 
 
@@ -875,6 +878,7 @@ FOCUS = {
         "expert_moments_check.py",
         "expert_factors_check.py",
         "joined128_check.py",
+        "basalt_local_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
