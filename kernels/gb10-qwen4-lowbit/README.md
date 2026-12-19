@@ -575,3 +575,20 @@ with torch.inference_mode(), low.decoder(
 - 출력 한도가 2 이상이면 대화 형식을 포함한 입력 길이와 출력 한도, `depth - 1`의 합이 캐시 용량 이하여야 합니다. 한도 1은 입력만 맞으면 됩니다. 한 번에 하나의 호출만 처리합니다.
 - `token_stream=queue.SimpleQueue()`를 전달하면 `(입력 번호, 토큰 ID, 해당 요청의 마지막 여부)`를 전송합니다. `emit_groups=True`를 함께 주면 다음 묶음의 입력 처리를 기다리지 않고 첫 토큰을 보냅니다. 호출이 실패하면 중간 이벤트를 버리세요.
 - W3 실험은 `ring-mid` 가중치를 `low.load_cache`로 읽고 `low.prepare_(model, rust_w3=True)`를 실행합니다. 디코더의 `screen_head`와 `screen_bits`를 빼고 `rust_int8=True`를 켭니다. 일치 기준은 같은 압축 가중치로 생성한 결과입니다.
+
+### JSON으로 여러 요청 보내기
+
+[직접 호출 측정값과 설정별 차이](../../reports/qwen4-gb10/localai.md#초안-모델의-투영을-여러-요청에서-함께-계산할-때) · [실행 파일](generate_cohort.py)
+
+이 디렉터리에서 로컬 체크포인트를 `CKPT`로 지정하고 같은 리비전으로 네 패키지를 빌드하세요. 각 프로세스는 길이가 4 또는 8인 문자열 배열 하나를 받습니다. 기본값은 BF16 무손실 가중치, 요청별 투영, 첫 EOS 종료, thinking 꺼짐입니다.
+
+```bash
+python generate_cohort.py "$CKPT" --projections routes --reserve-gib 16 \
+  --include-ids --max-new-tokens 128 <<'JSON'
+["행렬 곱셈을 예로 설명해 줘.", "서울의 강 이름은?", "Write a Python median function.", "2의 10제곱은?"]
+JSON
+```
+
+- `--projections separate`는 요청별 계산, `qo`는 초안 모델의 Q/O 투영 공유, `routes`는 Q/O와 선택된 전문가 투영 공유입니다. Python API에서 각각 `runner.concurrent_mtp(4)`, `runner.concurrent_mtp(4, shared_qo=True)`, `runner.concurrent_mtp(4, shared_qo=True, shared_routes=True)`로 선택합니다.
+- `--w3-cache "$PRIVATE/ring-mid.safetensors"`는 손실 압축 가중치로 바꿉니다. `--capacity 4096`으로 긴 입력을 허용합니다. 출력은 입력 순서대로 한 줄에 JSON 한 개이며 진단 정보는 표준 오류로 보냅니다. `--fixed`는 EOS를 억제하므로 길이를 고정한 속도 시험에서만 사용하세요.
+- `--reserve-gib 16`은 프로세스의 CUDA 할당기 상한을 낮춥니다. CPU와 GPU가 물리 메모리를 공유하므로 다른 앱과 전체 시스템의 여유 메모리도 확인하세요.
