@@ -50,6 +50,12 @@ def test_fields():
         "edges_parts",
         "edges_group",
         "edges_rust",
+        "early_long",
+        "middle_long",
+        "late_long",
+        "deep_long",
+        "edges_long",
+        "edges_adjacent",
     ],
 )
 @torch.inference_mode()
@@ -62,18 +68,34 @@ def test_replay(gb10, kernel, case, monkeypatch):
     with torch.cuda.stream(side):
         getattr(job, "setup_" + case)()
         assert job.params["slots"] == 32
-        assert job.params["rust"] is case.endswith("_rust")
+        sorted_heads = case.endswith(("_long", "_adjacent"))
+        assert job.params["rust"] is (case.endswith("_rust") or sorted_heads)
+        cutoff = 512 if case.endswith("_long") else 2048 if sorted_heads else None
+        assert job.params.get("cutoff") == cutoff
         assert job.params["rows"] == (8 if case.endswith("_parts") else 32)
         assert len(job.params["input_sha256"]) == 64
         expected = job.reference()
         gemm = kernel.membership
         launch = gemm._launch
-        symbol = gemm._loaded(job.device)["group_value"]
+        symbols = gemm._loaded(job.device)
+        names = {
+            int(symbols[name]): name for name in ("group_value", "group_long_first")
+        }
         calls = []
 
         def probe(fn, blocks, threads, *args, **kw):
-            if int(fn) == int(symbol):
-                calls.append((blocks, threads, len(args), kw["rows"], kw["planes"]))
+            if int(fn) in names:
+                calls.append(
+                    (
+                        names[int(fn)],
+                        blocks,
+                        threads,
+                        len(args),
+                        kw["rows"],
+                        kw["planes"],
+                        kw.get("control"),
+                    )
+                )
             return launch(fn, blocks, threads, *args, **kw)
 
         monkeypatch.setattr(gemm, "_launch", probe)
@@ -82,7 +104,8 @@ def test_replay(gb10, kernel, case, monkeypatch):
             getattr(job, "benchmark_" + case)()
         with torch.cuda.graph(b, stream=side):
             ref = getattr(job, "verify_" + case)()
-        assert calls == ([(4, 64, 6, 32, 2)] if case.endswith("_rust") else [])
+        op = "group_long_first" if sorted_heads else "group_value"
+        assert calls == ([(op, 4, 64, 6, 32, 2, cutoff)] if job.params["rust"] else [])
         for i in range(3):
             if i:
                 job.q.normal_()
@@ -103,4 +126,13 @@ def test_replay(gb10, kernel, case, monkeypatch):
                 job.compare(job.out, ref)
             a.replay()
             job.compare(job.out, ref)
+        if sorted_heads:
+            # Replay the same graph after moving long and short slots. Keep
+            # each row paired with its own poisoned KV suffix.
+            gold = job.out.flip(0)
+            for x in (job.k, job.v, job.q, job.positions):
+                x.copy_(x.flip(0))
+            job.out.fill_(float("nan"))
+            a.replay()
+            job.compare(job.out, gold)
     torch.cuda.current_stream().wait_stream(side)
