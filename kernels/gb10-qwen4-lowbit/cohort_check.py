@@ -14,16 +14,23 @@ OUT = ev.OUT.parent / "mtp-http"
 SOURCE = base.SOURCE | {"cohort_check.py", "cohort_run.py"}
 PROFILES = (base.W3, base.DENSE)
 DEPTH = {4: 3, 8: 1}
+DEEP = {4: 7, 8: 3}
+LARGE = ev.OUT.parent / "mtp-depth"
 ORDER = (("greedy", "a"), ("mtp", "a"), ("mtp", "b"), ("greedy", "b"))
 
 
-def config(profile, width):
+def sequence(deep):
+    return ORDER[:2] + (("deep", "a"), ("deep", "b")) + ORDER[2:] if deep else ORDER
+
+
+def config(profile, width, *, deep=False):
     return base.config(profile, "many") | {
         "width": width,
         "depth": DEPTH[width],
         "bits": [8, 4],
         "draft": "fixed-binary",
         "vector_bf16": profile == base.DENSE,
+        **({"deep": DEEP[width]} if deep else {}),
     }
 
 
@@ -42,7 +49,8 @@ def anchors(a, profile):
     return release, anchor
 
 
-def steps(commits, proof, width):
+def steps(commits, proof, width, *, deep=False):
+    block = (DEEP if deep else DEPTH)[width] + 1
     ev.check(
         isinstance(commits, list) and 0 < len(commits) < base.LIMIT,
         "Invalid replay count",
@@ -63,7 +71,7 @@ def steps(commits, proof, width):
         for j, ch in enumerate(row):
             n = int(ch)
             ev.check(
-                (rem[j] > 0) == (n > 0) and n <= min(rem[j], DEPTH[width] + 1),
+                (rem[j] > 0) == (n > 0) and n <= min(rem[j], block),
                 "Invalid committed prefix",
             )
             rem[j] -= n
@@ -73,9 +81,12 @@ def steps(commits, proof, width):
 
 
 def capture(graph, profile, width, mode):
-    active = mode == "mtp"
+    ev.check(mode in ("greedy", "mtp", "deep"), "Invalid cohort mode")
+    active = mode != "greedy"
+    wide = mode == "deep"
+    expect = {"verify8": 90 * width} if wide or (active and width == 4) else {}
     ev.check(
-        graph["windows"] == ({"verify8": 360} if active and width == 4 else {}),
+        graph["windows"] == expect,
         "Unexpected deferred recurrence",
     )
     calls = graph["calls"]
@@ -88,7 +99,15 @@ def capture(graph, profile, width, mode):
         ev.check(
             all(
                 calls.get(k) == 40
-                for k in ("w3_vectors_up", "w3_vectors_down", "gather_vectors")
+                for k in (
+                    (
+                        "w3_vector_tiles_up",
+                        "w3_vector_tiles_down",
+                        "gather_tile_vectors",
+                    )
+                    if wide
+                    else ("w3_vectors_up", "w3_vectors_down", "gather_vectors")
+                )
             ),
             "Missing vectorized W3 verifier",
         )
@@ -98,10 +117,12 @@ def capture(graph, profile, width, mode):
     )
 
 
-def compare(cell, passes, anchor, release, profile):
+def compare(cell, passes, anchor, release, profile, *, candidate="mtp"):
     width = cell[0]
     names = base.names(cell)
-    ev.check([(p["mode"], p["round"]) for p in passes] == list(ORDER), "Expected ABBA")
+    ev.check(candidate in ("mtp", "deep"), "Expected an MTP candidate")
+    order = [(candidate if mode == "mtp" else mode, arm) for mode, arm in ORDER]
+    ev.check([(p["mode"], p["round"]) for p in passes] == order, "Expected ABBA")
     raw = {tag: {} for tag in ("greedy", "mtp")}
     history = {}
     archive = {}
@@ -130,9 +151,9 @@ def compare(cell, passes, anchor, release, profile):
             )
             summary = base.burst(item, anchor["inputs"][name], gold)
             ev.check(summary["text"] == archive[name], "Served text changed")
-            raw[mode][arm, name] = summary
-            if mode == "mtp":
-                counts = steps(item["commits"], gold, width)
+            raw["mtp" if mode == candidate else "greedy"][arm, name] = summary
+            if mode == candidate:
+                counts = steps(item["commits"], gold, width, deep=candidate == "deep")
                 if arm == "a":
                     history[name] = item["commits"]
                     if i:
@@ -178,7 +199,43 @@ def filename(profile, width):
     return f"{profile}-c{width}.json"
 
 
-def audit(d, a, profile, cell, release, anchor):
+def by_depth(cell, passes, anchor, release, profile):
+    ev.check(
+        [(p["mode"], p["round"]) for p in passes] == list(sequence(True)),
+        "Expected ABCCBA",
+    )
+
+    def one(key):
+        return compare(
+            cell,
+            [p for p in passes if p["mode"] in ("greedy", key)],
+            anchor,
+            release,
+            profile,
+            candidate=key,
+        )
+
+    before = one("mtp")
+    after = one("deep")
+    ratios = {
+        k: after["mtp"]["median"][k] / before["mtp"]["median"][k] for k in base.KEYS
+    }
+    paired = {
+        k: [x / y for x, y in zip(after["paired"][k], before["paired"][k], strict=True)]
+        for k in base.KEYS
+    }
+    return {
+        "greedy": before["greedy"],
+        "shallow": {k: v for k, v in before.items() if k != "greedy"},
+        "deep": {k: v for k, v in after.items() if k != "greedy"},
+        "steps": {k: v["steps"] for k, v in (("shallow", before), ("deep", after))},
+        "ratios": ratios,
+        "paired": paired,
+        "paired_median": {k: median(vals) for k, vals in paired.items()},
+    }
+
+
+def audit(d, a, profile, cell, release, anchor, *, deep=False):
     width = cell[0]
     ref = ev.read(a.records / "reference.json")
     retrieval_check.provenance(d, ref, SOURCE, a.git, builds=search_check.BUILDS)
@@ -186,7 +243,7 @@ def audit(d, a, profile, cell, release, anchor):
         d["profile"] == profile
         and d["width"] == width
         and d["anchor"] == anchor["verified"]
-        and d["config"] == config(profile, width)
+        and d["config"] == config(profile, width, deep=deep)
         and d["revision"] == anchor["revision"]
         and d["limit"] == base.LIMIT
         and d["traces"] == anchor["traces"]
@@ -198,7 +255,9 @@ def audit(d, a, profile, cell, release, anchor):
     paths = base.names(cell)
     gold = {name: anchor["proof"][name] for name in paths}
     ev.check(d["proof"] == gold, "Different IDs, logits or live cache")
-    results = compare(cell, d["passes"], anchor, release, profile)
+    results = (by_depth if deep else compare)(
+        cell, d["passes"], anchor, release, profile
+    )
     count = sum(q["tokens"] for group in gold.values() for q in group)
     return results | {
         "proof": {
@@ -210,26 +269,36 @@ def audit(d, a, profile, cell, release, anchor):
     }
 
 
-def options(p):
+def options(p, *, depth=False):
     base.options(p)
+    if depth:
+        p.add_argument(
+            "--deep",
+            action="store_true",
+            help="Compare greedy, 16-row and 32-row verification in ABCCBA order",
+        )
     p.add_argument("--reference", type=Path, default=base.OUT)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", type=Path, nargs="?", default=OUT)
-    options(p)
+    p.add_argument("folder", type=Path, nargs="?")
+    options(p, depth=True)
     p.add_argument("--write", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--profiles", choices=PROFILES, nargs="+", default=list(PROFILES))
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = LARGE if a.deep else OUT
     for profile in a.profiles:
         release, anchor = anchors(a, profile)
         table = {}
         for cell in base.members("many"):
             w = cell[0]
             d = ev.read(a.folder / filename(profile, w))
-            result = table[str(w)] = audit(d, a, profile, cell, release, anchor)
+            result = table[str(w)] = audit(
+                d, a, profile, cell, release, anchor, deep=a.deep
+            )
             print(profile, w, result["ratios"], result["steps"])
         out = a.folder / f"{profile}-summary.json"
         if a.write:
