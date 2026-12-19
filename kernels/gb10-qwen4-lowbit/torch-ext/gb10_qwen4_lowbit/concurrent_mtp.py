@@ -66,6 +66,23 @@ def _query_and_gate(runner, op, y):
     return project(y)
 
 
+def _wide_experts(runner, mlp, y):
+    # Keep two independent 16-row router reductions. W3 shares up to 32
+    # routes per expert job. Vectorized BF16 exponents require the 8-slot
+    # job layout even when 32 token positions are verified at once.
+    return torch.cat(
+        moe.many(
+            mlp,
+            y.split(16),
+            [slice(0, 1), slice(1, 2)],
+            runner.tables,
+            runner.front,
+            runner.gate_kv,
+            expert_tile=32 if runner.rust_int8 else 8,
+        )
+    )
+
+
 def _verify(runner, slots, tokens, width):
     # Flatten only independent matrix products. Causal state and rollback
     # snapshots remain separate even for requests with identical prompts.
@@ -148,19 +165,7 @@ def _verify(runner, slots, tokens, width):
             mixer_binding=mix,
         )
         if wide:
-            # Keep two independent 16-row router reductions. The selected
-            # expert weights are shared across the full verification step.
-            z = torch.cat(
-                moe.many(
-                    layer.mlp,
-                    y.split(16),
-                    [slice(0, 1), slice(1, 2)],
-                    runner.tables,
-                    runner.front,
-                    runner.gate_kv,
-                    expert_tile=32,
-                )
-            )
+            z = _wide_experts(runner, layer.mlp, y)
         else:
             z = moe.block(
                 layer.mlp, y, runner.tables, runner.gate_kv, binding=runner.front
