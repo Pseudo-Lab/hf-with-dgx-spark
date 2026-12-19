@@ -3,10 +3,9 @@
 import importlib
 from types import SimpleNamespace
 
+import preflight_check as check
 import pytest
 import torch
-
-import preflight_check as check
 
 
 class State:
@@ -163,6 +162,7 @@ def test_block_cutover(kernel, width):
         finish=lambda: sequence.append("materialize"),
     )
     block = SimpleNamespace(
+        stem=0,
         buffer=buffer,
         buffered=width <= 16,
         _linked_columns=None,

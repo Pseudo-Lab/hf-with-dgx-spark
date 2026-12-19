@@ -708,6 +708,10 @@ CHECKS = (
     (LOWBIT, "test_expert_quality.py", None),
     (LOWBIT, "expert_overlap.py", "--git"),
     (LOWBIT, "test_expert_overlap.py", None),
+    (LOWBIT, "indexed_head_check.py", "--git"),
+    (LOWBIT, "test_indexed_head_check.py", None),
+    (LOWBIT, "linked_int8_check.py", "--git", "--indexed"),
+    (LOWBIT, "spark_profile_check.py", "--git"),
 )
 
 
@@ -899,6 +903,8 @@ FOCUS = {
         "router_moments_check.py",
         "expert_quality_check.py",
         "expert_overlap.py",
+        "indexed_head_check.py",
+        "spark_profile_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

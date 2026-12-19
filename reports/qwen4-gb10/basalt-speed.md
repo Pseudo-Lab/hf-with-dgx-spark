@@ -2,7 +2,7 @@
 
 > [원본 BF16과 비트가 일치한 7,630토큰](#bf16-원본과-같은-json을-128행씩-검증하기)은 569.55→13.89초였다. 대화는 4.84배, 산문은 4.35배 빨라졌다.
 >
-> [W3로는 7,230토큰을 7.85초에 생성했다.](#w3에서-어휘와-전문가를-따로-최적화하면) 가중치와 답변이 달라 BF16과 속도만으로 비교할 수 없다.
+> [W3로는 7,230토큰을 평균 7.19초에 생성했다.](#json-200항목을-초당-천-토큰으로-생성하기) 가중치와 답변이 달라 BF16과 속도만으로 비교할 수 없다.
 
 [시간과 배율](gb10-01/basalt-speed/summary.json) · [한 토큰씩 생성한 기준](gb10-01/basalt-speed/scalar.json) · [제안기를 붙인 실험](gb10-01/basalt-speed/mtp.json) · [별도 품질 비교](basalt.md)
 
@@ -363,4 +363,94 @@ for stage in head experts; do
     python linked_int8_run.py "$CKPT" "$PRIV" "$INPUTS" "$FIX" "$dir" "--$stage"
     python -BES linked_int8_check.py "$dir" "--$stage" --inputs "$INPUTS" --write --git
 done
+```
+
+## W4 어휘 투영을 다시 빠르게 만든 주소 계산
+
+**128행을 한 번에 처리해 오히려 느려진 이유를 추적했다.** W3 모델에서 어휘 투영은 32개 가중치마다 배율을 쓰는 W4다. 같은 가중치로 128행을 한 번에 처리하되, 각 묶음의 시작 위치를 [기존 커널](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/aeff08ab990836376d3c1cc764183371ad2efb1a/kernels/gb10-qwen4-lowbit/src/rows.rs)처럼 포인터에 미리 더하는 대신 [읽고 쓸 때 정수 인덱스에 더했다](../../kernels/gb10-qwen4-lowbit/src/rows.rs). 일반 입력에서 16.30ms가 **9.88ms**로 줄었다. 32행씩 나눈 경로보다도 1.27배 빨랐다.
+
+[입력과 로짓 해시, CUDA 시간](gb10-01/indexed-head/timing.json) · [중앙값과 승수](gb10-01/indexed-head/summary.json) · [실행](../../kernels/gb10-qwen4-lowbit/indexed_head_run.py) · [검산](../../kernels/gb10-qwen4-lowbit/indexed_head_check.py)
+
+| 128 × 2,048 BF16 입력 | 32행 네 묶음 | 128행 기존 | 128행 변경 | 변경 전 대비 | 32행 네 묶음 대비 |
+|---|---:|---:|---:|---:|---:|
+| 표준 정규분포 | 12.510ms | 16.297ms | 9.881ms | 1.649배 | 1.266배 |
+| 부호가 다른 0과 크기 차이가 큰 행 포함 | 12.232ms | 16.321ms | 10.012ms | 1.630배 | 1.222배 |
+
+- 워프가 담당하는 채널, 32행씩 네 묶음의 배치, 가중치 읽기, BF16과 FP32의 누산 순서를 유지했다. 원소 인덱스에 32비트 정수를 쓸 수 있는 고정 모양이다. 최종 주소는 64비트다. 443개 진입점 중 `vocab4_d128`만 바뀌었다. 같은 계산식을 다르게 표현할 때 생긴 차이이며, 어느 파이프라인에서 얼마나 기다렸는지는 따로 측정하지 않았다.
+- 실제 W3 체크포인트의 같은 어휘 가중치와 합성 입력 두 종류를 썼다. 행별로 독립 실행한 PyTorch 투영과 BF16 로짓 **31,784,960개씩**을 대조했다. 세 구현의 일반 호출과 CUDA 그래프 재생에서 각각 바이트 해시가 같았다. 경계 입력은 두 행을 +0과 −0으로 채우고 네 행에 2의 −122, 51, −132, −113승을 각각 곱했다.
+- 네 차례 예열한 뒤 세 방법의 순서 6가지를 네 번씩 측정했다. 두 입력에서 24쌍씩 모두 새 방식이 두 비교군보다 빨랐다. GB10 시험 427개와 해당 커널의 Compute Sanitizer 메모리·동기화·경합 검사도 통과했다. 이 표는 어휘 투영의 GPU 실행 시간만 비교한다.
+
+```bash
+python -Bu indexed_head_run.py "$PRIV/ring-mid.safetensors" "$OUT" "$OUT/indexed-head"
+python -BES indexed_head_check.py "$OUT/indexed-head" --inputs "$OUT" --git --write
+python -BES test_indexed_head_check.py
+```
+
+## JSON 200항목을 초당 천 토큰으로 생성하기
+
+**GB10 한 대에서 W3 모델의 JSON 7,230토큰을 7.182초와 7.206초에 생성했다.** 첫 토큰까지 평균 98.15ms를 포함해 초당 1,005.04토큰이다. 같은 형식이 반복되는 요청에서 얻은 수치다. 일반 대화나 원본 BF16 모델의 처리량으로 해석할 수 없다.
+
+[전체 모델 기록](gb10-01/linked-indexed/pair.json) · [시간과 토큰 수](gb10-01/linked-indexed/summary.json) · [실행 코드](../../kernels/gb10-qwen4-lowbit/linked_int8_run.py) · [검사 코드](../../kernels/gb10-qwen4-lowbit/linked_int8_check.py) · [실험 당시 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/dee2b20eb56299ee211bfb9cdcf1d0e51312ddd8/kernels)
+
+숫자는 토큰/초다. JSON, CSV, 수열, 한국어는 입력과 생성에 걸린 시간을 각각 두 번 더하고 생성 토큰 합계를 그 시간으로 나눴다. 합산은 네 요청을 한 번에 하나씩 처리한 결과다. 마지막 열에서만 각 요청의 첫 토큰과 그때까지의 시간을 뺐다.
+
+| 확인한 조합 | JSON 200항목 | CSV | 수열 | 한국어 | 합산 | 첫 토큰 이후 합산 |
+|---|---:|---:|---:|---:|---:|---:|
+| W4 32행, 기존 전문가 (`pair_quad`) | 905.07 | 770.61 | 943.43 | 754.41 | 886.40 | 917.36 |
+| W4 32행, 열 배율 (`column32`) | 952.61 | 804.72 | 992.27 | 787.99 | 931.63 | 965.54 |
+| 기존 W4 128행, 열 배율 (`pointer`) | 923.54 | 783.59 | 964.56 | 766.19 | 904.11 | 935.98 |
+| 새 W4 128행, 열 배율 (`column`) | 971.34 | 818.89 | 1,011.14 | 803.20 | 949.68 | 984.90 |
+| 새 W4 128행, 열 배율, 공유 전문가 (`shared`) | 1,005.04 | 840.35 | 1,049.64 | 829.75 | 982.21 | 1,020.26 |
+| 공유 전문가와 코드북 재사용 (`reuse`) | 1,004.17 | 841.87 | 1,050.96 | 832.22 | 982.19 | 1,019.71 |
+
+- `pointer`와 `column`은 같은 프로세스에서 128행 어휘 투영 한 개만 교체했다. GPU가 읽고 쓸 위치를 [32비트 인덱스로 계산](#w4-어휘-투영을-다시-빠르게-만든-주소-계산)해 합산 **5.04%**를 얻었다. 이전 구현은 [고정한 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/aeff08ab990836376d3c1cc764183371ad2efb1a/kernels/gb10-qwen4-lowbit)에서 불러왔다.
+- `shared`는 각 16행에서 반복하던 [공유 전문가의 게이트·업·라우터 및 다운 투영](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/shared_panel.py)을 32~128행씩 처리한다. 행별 가중치, 라우팅과 출력 덧셈 순서는 고정했다. `column`보다 합산 **3.43%** 빨랐다. `pointer`와 비교하면 904.11 → 982.21토큰/초로 **8.64%** 올랐다. 대응하는 8쌍 모두 7.01~8.95% 빨라졌지만 첫 토큰은 2쌍에서만 빨랐다.
+- `reuse`는 W3 상향 투영에서 복원표를 공유하는 두 묶음을 한 블록에서 처리했다. 합산 차이는 0.002% 이내였다. JSON을 뺀 세 과제의 합산은 `shared` 931.30, `reuse` 933.04토큰/초였다. 두 설정의 우열을 가르기에는 차이가 작다.
+- 한 번에 128개 위치를 확인한 JSON 구간 55개에서 제안 6,963개를 채택했다. 45구간은 인접 쿼리 쌍을, 10구간은 기존 경로를 사용했다. 같은 입력에서 여섯 조합 모두 생성 ID **10,234개**, 전체 어휘 FP32 로짓 **2,541,306,880개**, 일곱 캐시의 **179,047,040개** 원소가 W3 기준과 일치했다. 별도 프로세스에서 `shared`를 선택해 CSV·수열·한국어 총 3,004개 ID도 확인했다. 원본 BF16과 W3의 품질 차이는 [410개 대화의 분포 비교](basalt.md)를 참고한다.
+
+### 실행과 검산
+
+여섯 조합을 표 순서와 역순으로 한 번씩 실행했다. 입력 순서도 뒤집었다. 전체 모델과 CUDA 그래프를 준비한 후 측정하며 옵션 선택과 그래프 준비 시간은 위 표에 포함하지 않았다. `--indexed`는 비교 스크립트에만 전달한다. 고정한 이전 PTX를 읽으려면 Git 이력이 필요하다. 앞의 [재현 절차](#재현)에 따라 경로를 설정한다.
+
+```bash
+python linked_int8_run.py "$CKPT" "$PRIV" "$INPUTS" "$FIX" "$WORK/linked-indexed" --indexed
+python -BES linked_int8_check.py "$WORK/linked-indexed" --indexed --inputs "$INPUTS" --git --write
+python -BES linked_int8_check.py --indexed --git
+```
+
+한 요청을 `shared`로 실행하는 명령은 다음과 같다. `--spark w3`에서 공유 전문가까지 켠 설정과 같은 옵션을 명시했다.
+
+```bash
+python generate.py "$CKPT" --cached "$PRIV/ring-mid.safetensors" --engine stream \
+    --reserve-gib 20 --capacity 32768 --window-limit 16 --prompt-mixer --retain-prefill \
+    --fused-gate-prefill --rust-int8-mtp7 --rust-shortlist --periodic-fields \
+    --linked-layout quad --linked-state --linked-qsa --linked-vocab128 \
+    --linked-shared --linked-experts column --rust-gate-kv --rust-scan \
+    --fused-delta-prepare --fused-residual --pipelined-qsa --sparse-values \
+    --expert-tile 32 --attn-tile 32 --rust-mixer --max-new-tokens 8192 \
+    --jsonl --prompt-ids "$(cat "$FIX/struct.ids")"
+```
+
+## 두 명령으로 재현하기
+
+[설치와 가중치 준비](../../kernels/gb10-qwen4-lowbit/README.md#첫-실행)를 마치면 `generate.py`에서 `--spark bf16` 또는 `--spark w3`를 고를 수 있다. 아래 두 명령은 이 보고서에서 사용한 Basalt의 98개 입력 ID와 8,192개 출력 상한을 쓴다. `$FIX`는 `struct.ids`가 있는 폴더다.
+
+```bash
+python generate.py "$CKPT" --spark bf16 --jsonl --max-new-tokens 8192 --prompt-ids "$(cat "$FIX/struct.ids")"
+python generate.py "$CKPT" --spark w3 --cached "$PRIV/ring-mid.safetensors" --jsonl --max-new-tokens 8192 --prompt-ids "$(cat "$FIX/struct.ids")"
+```
+
+**각 명령으로 같은 모델 설정의 기준 답변을 EOS까지 재현했다.** 두 모델의 답변은 서로 다르다. [옵션 목록](../../kernels/gb10-qwen4-lowbit/spark_profile.py)은 한 스트림과 32,768 문맥, 전체 어휘에서의 목표 모델 검증을 사용한다. 제안 모델은 짧은 후보 목록을 쓸 수 있다. 같은 요청에서 매 토큰을 PyTorch로 중복 계산하지 않는다.
+
+| 직접 실행한 명령 | 기준과 일치한 출력 ID | 제안 검증 횟수 | 128행 검증 | 그중 두 쿼리를 묶은 단계 | 첫 토큰 | 생성 전체 | 첫 토큰 이후 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [`bf16`](gb10-01/spark-profile/bf16.json) | 7,630 | 98 | 58 | 45 | 249ms | 16.567초 | 467.56토큰/초 |
+| [`w3`](gb10-01/spark-profile/w3.json) | 7,230 | 90 | 55 | 45 | 102ms | 7.440초 | 985.25토큰/초 |
+
+- 새 프로세스에서 각각 한 번 실행했다. 표의 시간은 가중치 읽기, 그래프 준비, 합성 검사를 끝낸 뒤 입력 처리부터 잰 값이다. BF16은 앞선 교차 측정의 13.89초보다 느렸고, W3는 앞선 7.19초보다 길었다. 이 단발 기록으로 가속률이나 순위를 정하지 않는다.
+- [실행 확인](../../kernels/gb10-qwen4-lowbit/spark_profile_cli.py)과 [기록 검사](../../kernels/gb10-qwen4-lowbit/spark_profile_check.py)는 명령행의 출력 ID 해시, 길이, EOS, 검증 구간과 일치한 후보 수를 각 기준에 대조했다. 이 두 실행에서 로짓과 캐시 전체를 다시 기록하지 않았다. 전체 비트 검사는 위의 독립된 실험을 참고한다.
+- `--spark bf16`의 n-gram 표는 CPU가 읽는다. [이전 빌드의 직접 매핑을 피하는 방법](mapped-pack.md)을 적용한 새 빌드가 필요하다. `--spark w3`은 `--cached`를 빼면 별도 보정 데이터 없이 `ring-mid` 모델을 만든다. 위 결과는 사전에 만든 해당 캐시를 사용했다.
+
+```bash
+python -BES spark_profile_check.py --git
 ```

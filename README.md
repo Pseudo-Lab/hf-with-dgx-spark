@@ -32,6 +32,8 @@
 
 [Hugging Face FLA v3와 게이트 비교](reports/qwen4-gb10/hf-fla.md) · [체크포인트 없이 반올림 차이 재현](docs/hf-fla.md)
 
+[DGX Spark에서 바로 실행하기](kernels/gb10-qwen4-lowbit/README.md#dgx-spark-한-대에서-바로-실행하기) · 원본 비트가 중요하면 `--spark bf16`, 보정 데이터 없이 전문가를 3비트로 압축하려면 `--spark w3`를 선택하세요. [두 설정의 전체 모델 검증](reports/qwen4-gb10/basalt-speed.md#두-명령으로-재현하기)
+
 | 먼저 줄이고 싶은 비용 | DGX Spark 한 대에서 확인한 변화 | 선택할 때 주의할 점 |
 | --- | --- | --- |
 | [원본과 똑같은 450개 답변](reports/qwen4-gb10/answer-time.md) | 한 요청씩 전체 2,295.32 → 400.34초. 27,589개 토큰이 일치하고 306개 정답 | 텍스트 40층을 실행한 결과. 모델 로딩 시간은 제외 |
