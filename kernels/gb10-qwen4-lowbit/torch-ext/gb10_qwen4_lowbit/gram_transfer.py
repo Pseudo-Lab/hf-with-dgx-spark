@@ -6,6 +6,7 @@ C11 function below independent of Python, CUDA and the checkpoint format.
 """
 
 import ctypes
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,6 +15,7 @@ from threading import Lock
 import torch
 
 _SOURCE = r"""
+#define _GNU_SOURCE
 #include <stdint.h>
 #include <string.h>
 
@@ -36,6 +38,85 @@ void read_rows(void *user) {
             memset(dst, 0, 256);
     }
 }
+
+// Fixed-size storage only. Cache page numbers, never weights or replies.
+// All host callbacks still copy every original row. Even stale hints,
+// partial submission and a missing syscall only change the cost of faults.
+#include <stdatomic.h>
+#include <unistd.h>
+#include <sys/mman.h>
+#include <sys/syscall.h>
+#include <sys/uio.h>
+
+enum { RECENT = 1 << 17 };
+static _Atomic uint64_t seen[RECENT];
+static _Atomic uint64_t totals[5];
+
+struct hinted {
+    struct request rows;
+    uint64_t page;
+    uint64_t recent;
+};
+
+uint64_t gram_counter(unsigned i) {
+    return i < 5 ? atomic_load_explicit(&totals[i], memory_order_relaxed) : 0;
+}
+
+static int cold(uintptr_t p, uint64_t page) {
+    uint64_t key = p / page;
+    size_t index = (key ^ (key >> 17)) & (RECENT - 1);
+    return atomic_exchange_explicit(&seen[index], key, memory_order_relaxed) != key;
+}
+
+static void advise(const struct hinted *h) {
+#if defined(SYS_process_madvise) && defined(SYS_pidfd_open) && defined(MADV_WILLNEED)
+    const struct request *r = &h->rows;
+    const uint64_t page = h->page;
+    // One range per row at most, even when its two ends straddle pages.
+    if (r->n > 256 || page < 4096 || page > 65536 || (page & (page-1))) return;
+    struct iovec vec[256];
+    size_t n = 0, pages = 0;
+    for (size_t i = 0; i < r->n; ++i) {
+        const uint64_t k = r->ids[i];
+        if (k >= 128 * 1250028) continue;
+        uintptr_t addr = (uintptr_t)(r->bases[k / 1250028] + 256 * (k % 1250028));
+        uintptr_t a = addr & ~(page - 1);
+        uintptr_t b = (addr + 255) & ~(page - 1);
+        if (h->recent) {
+            int missing = cold(a, page);
+            if (a != b) missing |= cold(b, page);
+            if (!missing) continue;
+        }
+        vec[n].iov_base = (void *)a;
+        vec[n].iov_len = b - a + page;
+        ++n;
+        pages += (a == b ? 1 : 2);
+    }
+    atomic_fetch_add_explicit(&totals[0], 1, memory_order_relaxed);
+    if (!n) return;
+    atomic_fetch_add_explicit(&totals[1], 1, memory_order_relaxed);
+    atomic_fetch_add_explicit(&totals[2], pages, memory_order_relaxed);
+    // Only the caller's own process. Never retain or inherit a descriptor.
+    int fd = (int)syscall(SYS_pidfd_open, getpid(), 0u);
+    long result = -1;
+    if (fd >= 0) {
+        result = syscall(SYS_process_madvise, fd, vec, n, MADV_WILLNEED, 0u);
+        close(fd);
+    }
+    if (result > 0)
+        atomic_fetch_add_explicit(&totals[3], (uint64_t)result / page, memory_order_relaxed);
+    if (result < 0 || (uint64_t)result != pages * page)
+        atomic_fetch_add_explicit(&totals[4], 1, memory_order_relaxed);
+#else
+    (void)h;
+#endif
+}
+
+void hint_rows(void *user) {
+    struct hinted *h = user;
+    advise(h);
+    read_rows(&h->rows);
+}
 """
 
 
@@ -46,6 +127,22 @@ class _Request(ctypes.Structure):
         ("rows", ctypes.c_void_p),
         ("n", ctypes.c_size_t),
     )
+
+
+class _Hinted(ctypes.Structure):
+    _fields_ = (
+        ("rows", _Request),
+        ("page", ctypes.c_uint64),
+        ("recent", ctypes.c_uint64),
+    )
+
+
+_COUNTERS = ("lookups", "requests", "pages", "accepted", "partial_or_failed")
+
+
+def counters(lib):
+    """Read the per-worker hint counts after synchronizing its only stream."""
+    return {k: int(lib.gram_counter(i)) for i, k in enumerate(_COUNTERS)}
 
 
 def _native():
@@ -77,6 +174,10 @@ def _native():
         ) from e
     lib.read_rows.argtypes = [ctypes.c_void_p]
     lib.read_rows.restype = None
+    lib.hint_rows.argtypes = [ctypes.c_void_p]
+    lib.hint_rows.restype = None
+    lib.gram_counter.argtypes = [ctypes.c_uint]
+    lib.gram_counter.restype = ctypes.c_uint64
     return lib
 
 
@@ -124,6 +225,7 @@ class _Transfer:
         )
         self.used = 0
         self.nodes = []
+        self.page = os.sysconf("SC_PAGE_SIZE")
 
     def _reserve(self, n):
         length = (n * 264 + 255) & -256
@@ -161,7 +263,7 @@ class _Transfer:
         ):
             raise ValueError("Unexpected n-gram transfer buffers")
 
-    def capture(self, ids, out):
+    def capture(self, ids, out, *, hints=None):
         # D2H -> CPU host node -> H2D on the capture stream. Both transfers
         # use anonymous pinned memory. No CUDA operation reads a file view.
         self._validate(ids, out, True)
@@ -170,7 +272,14 @@ class _Transfer:
         stream = torch.cuda.current_stream(ids.device).cuda_stream
         cu = self.cu
         _check(cu.cuMemcpyDtoHAsync_v2(node.ids, ids.data_ptr(), n * 8, stream))
-        _check(cu.cuLaunchHostFunc(stream, self.lib.read_rows, ctypes.byref(node)))
+        if hints is not None and n <= 256:
+            request = _Hinted(node, self.page, int(hints == "recent"))
+            self.nodes.append(request)
+            func = self.lib.hint_rows
+        else:
+            request = node
+            func = self.lib.read_rows
+        _check(cu.cuLaunchHostFunc(stream, func, ctypes.byref(request)))
         _check(cu.cuMemcpyHtoDAsync_v2(out.data_ptr(), node.rows, n * 256, stream))
 
     def eager(self, ids, out):

@@ -6,10 +6,9 @@ import json
 import struct
 from types import SimpleNamespace
 
+import generate
 import pytest
 import torch
-
-import generate
 
 
 def sparse(root, m):
@@ -390,3 +389,81 @@ def test_graph_lifetime(gb10, tmp_path, monkeypatch, same):
     reader.files = dict.fromkeys(names, alt.name)
     with pytest.raises(RuntimeError, match="fresh worker"):
         m.attach(reader, "table", device)
+
+
+@pytest.mark.parametrize("mode", ["recent", "always"])
+def test_graph_reads(gb10, tmp_path, monkeypatch, same, mode):
+    m = importlib.import_module(gb10.__name__ + ".mapped_grams")
+    gt = importlib.import_module(gb10.__name__ + ".gram_transfer")
+    monkeypatch.setattr(m, "_LIVE", None)
+    device = torch.device("cuda", torch.cuda.current_device())
+    reader, marker = sparse(tmp_path, m)
+    calls = []
+    original = gt._Transfer.capture
+
+    def track(self, *args, **opts):
+        calls.append((self, opts["hints"]))
+        return original(self, *args, **opts)
+
+    monkeypatch.setattr(gt._Transfer, "capture", track)
+    table = m.attach(reader, "table", device).eval()
+    indices = [0, m.TOTAL - 1, -1, m.TOTAL, 2**62]
+    ids = torch.tensor(indices, device=device, dtype=torch.long)
+    zero = torch.zeros(128, dtype=torch.int16)
+    want = torch.stack((marker(0, 0), marker(127, 2), zero, zero, zero)).to(device)
+    stream = torch.cuda.Stream()
+    for n in (16, 256, 257):
+        graph = torch.cuda.CUDAGraph()
+        x = ids.repeat((n + 4) // 5)[:n].clone()
+        expected = want.repeat((n + 4) // 5, 1)[:n]
+        with m.graph_gram_reads(mode), torch.cuda.graph(graph, stream=stream):
+            rows = table(x)
+        assert calls[-1][1] == mode and m._GRAPH.get() is None
+        worker = calls[-1][0]
+        node = worker.nodes[-1]
+        assert type(node) is (gt._Hinted if n <= 256 else gt._Request)
+        for shift in (1, -3, 5, 0):
+            x.copy_(x.roll(shift))
+            expected = expected.roll(shift, 0)
+            graph.replay()
+            same(rows.view(torch.int16), expected)
+        graph.reset()
+    with pytest.raises(ValueError, match="recent"), m.graph_gram_reads("invalid"):
+        pass
+    assert m._GRAPH.get() is None
+
+
+def test_hint_host(kernel):
+    gt = importlib.import_module(kernel.__name__ + ".gram_transfer")
+    c = gt.ctypes
+    lib = gt._native()
+    # The two rows straddle page boundaries. Test *all* byte patterns,
+    # no float conversions and no dependence on successful read-ahead.
+    size = 4096
+    owner = c.create_string_buffer(size * 6)
+    base = (c.addressof(owner) + size - 1) // size * size + size - 16
+    payload = bytes(range(256)) * 2
+    c.memmove(base, payload, len(payload))
+    bases = (c.c_void_p * 128)(*[base] * 128)
+    values = [-1, 0, 0, 1, 2**63 - 1, 128 * 1250028]
+    src = (c.c_int64 * len(values))(*values)
+    expect = bytes(256) + payload[:256] + payload + bytes(512)
+    for page in (0, 4097, 4096):
+        for recent in (0, 1):
+            for _ in range(2):
+                target = c.create_string_buffer(b"Z" * (len(expect) + 2))
+                request = gt._Request(
+                    c.addressof(src),
+                    c.addressof(bases),
+                    c.addressof(target) + 1,
+                    len(values),
+                )
+                h = gt._Hinted(request, page, recent)
+                lib.hint_rows(c.byref(h))
+                assert target.raw == b"Z" + expect + b"Z\0"
+    counts = gt.counters(lib)
+    if counts["lookups"]:
+        assert counts["lookups"] == 4
+        assert counts["requests"] == 3 and counts["pages"] == 12
+        assert 0 <= counts["accepted"] <= counts["pages"]
+        assert 0 <= counts["partial_or_failed"] <= counts["requests"]

@@ -98,6 +98,8 @@ def expand(parser, args):
     }
     if args.spark == "w3":
         keep.add("linked_shared")
+    else:
+        keep.add("graph_grams")
     if args.reserve_gib is not None:
         keep.add("reserve_gib")
     for key, value in vars(args).items():

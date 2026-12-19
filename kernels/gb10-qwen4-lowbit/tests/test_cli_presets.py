@@ -915,3 +915,14 @@ def test_qsa_bands(monkeypatch, profile):
     ]:
         with pytest.raises(SystemExit):
             parse(monkeypatch, *base, *tail)
+
+
+@pytest.mark.parametrize("mode", ["recent", "always"])
+def test_graph_grams(monkeypatch, mode):
+    good = parse(monkeypatch, "--spark", "bf16", "--graph-grams", mode)
+    assert good["mapped_grams"] and good["graph_grams"] == mode
+    assert not good["prefetch_grams"]
+    assert parse(monkeypatch, "--spark", "bf16")["graph_grams"] is None
+    for opts in ((), ("--spark", "w3"), ("--profile", "channel4")):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *opts, "--graph-grams", mode)

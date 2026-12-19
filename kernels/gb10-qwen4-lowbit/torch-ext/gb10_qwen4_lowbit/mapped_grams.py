@@ -30,6 +30,24 @@ _BYTES = HEIGHT * 128 * 2
 _LOCK = Lock()
 _LIVE = None
 _HINTS = ContextVar("gb10_gram_hints", default=None)
+_GRAPH = ContextVar("gb10_graph_gram_hints", default=None)
+
+
+@contextmanager
+def graph_gram_reads(mode="recent"):
+    """Choose read-ahead only while recording host-staged CUDA graph nodes.
+
+    'recent' tries to avoid duplicate hint requests. 'always' always requests
+    the pages. Both modes finish by reading the original bytes on the host.
+    Leaving this scope affects future capture only, never an existing graph.
+    """
+    if mode not in ("recent", "always", None):
+        raise ValueError("Use recent or always for graph read-ahead")
+    token = _GRAPH.set(mode)
+    try:
+        yield
+    finally:
+        _GRAPH.reset(token)
 
 
 @contextmanager
@@ -284,7 +302,7 @@ def attach(reader, prefix, device):
                 if n:
                     flat = ids.contiguous().view(-1)
                     if torch.cuda.is_current_stream_capturing():
-                        transfer.capture(flat, out)
+                        transfer.capture(flat, out, hints=_GRAPH.get())
                     else:
                         host = flat.cpu()
                         if 512 <= n <= 16 * 32768:
