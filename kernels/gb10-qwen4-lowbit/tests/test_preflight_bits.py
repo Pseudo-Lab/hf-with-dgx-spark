@@ -138,8 +138,11 @@ def test_compare_words(gb10, words):
         check()
 
 
-@pytest.mark.parametrize("fault", [0, 1, 2, 4, 7])
-def test_device_rollback(gb10, fault):
+@pytest.mark.parametrize(
+    "width,fault,at",
+    [(64, i, 31) for i in (0, 1, 2, 4, 7)] + [(512, 0, 512), (512, 7, 512)],
+)
+def test_device_rollback(gb10, width, fault, at):
     preflight = importlib.import_module(gb10.__name__ + ".preflight")
 
     class State:
@@ -188,7 +191,7 @@ def test_device_rollback(gb10, fault):
             state.length += n
             state.live.fill_(n)
             state.position.add_(n)
-            if n == 31:
+            if n == at:
                 if self.bits & 1:
                     state.position.sub_(1)
                 if self.bits & 2:
@@ -198,13 +201,39 @@ def test_device_rollback(gb10, fault):
 
     state = State()
     with gb10.front.reuse_preflight(shared=True, device=True) as trace:
-        blocks = [Block(32, 0), Block(64, fault)]
+        blocks = [Block(32, 0), Block(width, fault)]
         if fault:
             with pytest.raises(RuntimeError, match=f"bits {fault} "):
                 preflight.shared(state, blocks, trace)
-            assert not trace and state.steps == list(range(1, 32))
+            assert not trace and state.steps == list(range(1, at + 1))
         else:
             preflight.shared(state, blocks, trace)
-            assert [x["commits"] for x in trace] == [32, 64] and state.steps == list(
-                range(1, 65)
+            assert [x["commits"] for x in trace] == [32, width] and state.steps == list(
+                range(1, width + 1)
             )
+
+
+def test_vocab_512(gb10):
+    # One maximal BF16 table. Perturb the last live word in the last row and
+    # the second KV head. The stride gap in the first head must be ignored.
+    bits = mod(gb10)
+    n = 19 + 512
+    expected = torch.zeros((512, 1, 248320), device="cuda", dtype=torch.bfloat16)
+    scores = expected.clone()
+    keys = torch.zeros((1, 2, 32768, 256), device=expected.device, dtype=torch.bfloat16)
+    now = SimpleNamespace(
+        device=expected.device,
+        length=n,
+        position=torch.tensor([n], device=expected.device),
+        _views=lambda _: [("keys", keys[:, :, :n], None)],
+    )
+    verify = bits._Prefix(now, None)
+    keys[:, :, n:] = -0.0
+    verify.check(now, None, scores, expected)
+    scores[-1, 0, -1] = -0.0
+    with pytest.raises(RuntimeError, match="bits 2 "):
+        verify.check(now, None, scores, expected)
+    now.position.add_(1)
+    keys[0, 1, n - 1, -1] = -0.0
+    with pytest.raises(RuntimeError, match="bits 7 "):
+        verify.check(now, None, scores, expected)
