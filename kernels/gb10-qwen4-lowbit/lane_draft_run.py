@@ -1,7 +1,9 @@
-"""Full-vocabulary proof and separate ID-only clocks for the 3.5-bit table."""
+"""Full-vocabulary proof and separate ID-only clocks for compact signed tables."""
 
 import argparse
 import gc
+from collections import Counter
+from contextlib import ExitStack
 from pathlib import Path
 
 import torch
@@ -62,9 +64,10 @@ def timed(worker, x, expected, active):
 
 
 def trial(a, i, model, nested, table, packages, tok, work, cases, baseline, expected):
-    mode = check.ORDER[i]
-    active = mode == "compact"
-    cfg = check.config(active)
+    mode = check.schedule(a.panel)[i]
+    active = mode != "greedy"
+    bits = a.panel or check.BITS
+    cfg = check.config(active, bits=bits)
     api, binary, att, rms = packages
     ctx = (
         api.load_mtp(
@@ -88,25 +91,44 @@ def trial(a, i, model, nested, table, packages, tok, work, cases, baseline, expe
         "timed": [],
     }
     with (
-        nested.activate(model, table, grouped=cfg["grouped"]),
-        api.decoder(
-            model,
-            att,
-            rms=rms,
-            router=True,
-            accelerated=True,
-            draft=ctx,
-            capacity=2048,
-            retain_prefill=True,
-            **cfg["settings"],
-        ) as worker,
+        nested.activate(model, table, grouped=cfg["grouped"], panel=mode == "panel"),
+        ExitStack() as entered,
     ):
+        with api.front.observe(graph_only=True) as hits:
+            worker = entered.enter_context(
+                api.decoder(
+                    model,
+                    att,
+                    rms=rms,
+                    router=True,
+                    accelerated=True,
+                    draft=ctx,
+                    capacity=2048,
+                    retain_prefill=True,
+                    **cfg["settings"],
+                )
+            )
         if active:
             worker.enable_suffix(wide=True, series=cfg["series"])
+        if a.panel is not None:
+            entry["capture"] = dict(
+                Counter(
+                    k
+                    for k in hits
+                    if k == "gather_vectors"
+                    or k.startswith(("lane25_vector_", "lane35_vector_"))
+                )
+            )
+            study.equal(
+                entry["capture"],
+                check.vector_calls(mode, bits),
+                "Unexpected verification panel calls",
+            )
         ev.check(worker.head is None, "Expected full target vocabulary")
         entry["bytes"] = sum(v.nbytes for v in model.state_dict().values())
         ev.check(
-            entry["bytes"] == check.qa.lane.size("packed3"), "Unexpected model size"
+            entry["bytes"] == check.qa.lane.size(f"packed{bits}"),
+            "Unexpected model size",
         )
         traces = r.runner_stamp(worker, tok)
         study.equal(traces, baseline, "Changed fixed traces")
@@ -151,23 +173,24 @@ def trial(a, i, model, nested, table, packages, tok, work, cases, baseline, expe
 def run(a):
     r.setup()
     a.folder.mkdir(exist_ok=True, parents=True)
-    target = a.folder / "panel3.json"
+    bits = a.panel or check.BITS
+    target = a.folder / f"panel{bits}.json"
     pending = target.with_suffix(".pending")
     ev.check(not target.exists() and not pending.exists(), "Choose a new output")
-    refs, packages, nested, model, d = build.setup(a, check, check.BITS)
-    controls = check.baseline(a.inputs, True, refs)
+    refs, packages, nested, model, d = build.setup(a, check, bits)
+    controls = check.baseline(a.inputs, True, refs, bits=bits)
     _, anchor, panel, _ = controls
     d.update(anchor=anchor["verified"], panel_sha=panel["verified"], passes=[])
     tok, work = many_run.inputs(a.root, refs[1], check.INDICES)
     cases = list(holdout.questions(r.q))
     start = r.clock()
     table = build.prepare(
-        a.root, nested.lane_tables, refs[4], check.BITS, d, compact_only=True
-    )["packed3"]
+        a.root, nested.lane_tables, refs[4], bits, d, compact_only=True
+    )[f"packed{bits}"]
     d["prepare_ns"] = r.clock() - start
     check.qa.lane.matrices(d, refs[-1], compact_only=True)
-    check.sched.payload(d, anchor, check.BITS)
-    for i in range(len(check.ORDER)):
+    check.sched.payload(d, anchor, bits)
+    for i in range(len(check.schedule(a.panel))):
         gc.collect()
         torch.cuda.empty_cache()
         entry = trial(
@@ -183,11 +206,18 @@ def run(a):
             anchor["passes"][1]["traces"],
             panel["passes"][0]["answers"],
         )
+        if a.panel is not None and i:
+            check.panel_proof(
+                entry, bits, [t["events"] for t in d["passes"][0]["timed"]]
+            )
         d["passes"].append(entry)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    print(check.audit(ev.read(pending), controls, True)["gain"], flush=True)
+    print(
+        check.audit(ev.read(pending), controls, True, verifier=a.panel)["gain"],
+        flush=True,
+    )
     pending.rename(target)
 
 
@@ -195,4 +225,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("root", "private", "inputs", "folder"):
         p.add_argument(key, type=Path)
+    p.add_argument("--panel", type=int, choices=(2, 3))
     run(p.parse_args())

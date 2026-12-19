@@ -6,6 +6,25 @@ import lane_draft_check as c
 
 
 class TestDraft(unittest.TestCase):
+    def test_panels(self):
+        self.assertEqual(c.schedule(None), c.ORDER)
+        for bad in (False, 0, 1, 4, 2.0):
+            with self.assertRaises(ValueError):
+                c.schedule(bad)
+        for bits in (2, 3):
+            self.assertEqual(c.schedule(bits), ("compact", "panel", "panel", "compact"))
+            self.assertEqual(c.config(True, bits=bits)["target"], f"packed{bits}")
+            for mode in ("compact", "panel"):
+                calls = c.vector_calls(mode, bits)
+                p = {"mode": mode, "capture": calls, "timed": [{"events": "7770"}]}
+                c.panel_proof(p, bits, ["7770"])
+                self.assertEqual(sum(calls.values()), 960 if mode == "panel" else 0)
+                with self.assertRaises(ValueError):
+                    c.panel_proof(p, bits, ["7750"])
+                p["capture"] = calls | {"gather_vectors": 319}
+                with self.assertRaises(ValueError):
+                    c.panel_proof(p, bits, ["7770"])
+
     def test_steps(self):
         self.assertEqual(c.events("", 3, 32, False)["blocks"], 0)
         self.assertEqual(c.events("2110", 3, 32, True)["proposals"], 2)

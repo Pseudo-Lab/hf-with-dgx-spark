@@ -34,18 +34,48 @@ BITS = 3
 OUT = qa.OUT.parent / "lane-draft"
 ORDER = ("greedy", "compact", "compact", "greedy")
 INDICES = qa.INDICES
+PANELS = OUT.parent / "lane-verifier"
 
 
-def baseline(inputs, git, refs=None):
-    linked = qa.references(inputs, git, BITS, refs)
-    ref = ev.read(inputs / "lane-quality" / f"panel{BITS}.json")
-    summary = qa.audit(ref, linked, git, BITS)
+def schedule(panel):
+    if panel is None:
+        return ORDER
+    ev.check(type(panel) is int and panel in (2, 3), "Use compact scalar widths")
+    return ("compact", "panel", "panel", "compact")
+
+
+def vector_calls(mode, bits):
+    # One target graph for each adaptive width 2..8 and width 16.
+    # Single-token steps continue to use the independent projection.
+    ev.check(mode in ("panel", "compact") and bits in (2, 3), "Unexpected panel mode")
+    if mode == "compact":
+        return {}
+    return {
+        "gather_vectors": 320,
+        f"lane{bits}5_vector_up": 320,
+        f"lane{bits}5_vector_down": 320,
+    }
+
+
+def panel_proof(p, bits, baseline):
+    ev.check(
+        p["capture"] == vector_calls(p["mode"], bits)
+        and all(type(v) is int for v in p["capture"].values())
+        and [e["events"] for e in p["timed"]] == baseline,
+        "Changed verifier graphs or acceptance history",
+    )
+
+
+def baseline(inputs, git, refs=None, *, bits=BITS):
+    linked = qa.references(inputs, git, bits, refs)
+    ref = ev.read(inputs / "lane-quality" / f"panel{bits}.json")
+    summary = qa.audit(ref, linked, git, bits)
     return linked[0], linked[1], ref, summary
 
 
-def config(active):
+def config(active, *, bits=BITS):
     return {
-        "target": "packed3",
+        "target": f"packed{bits}",
         "grouped": True,
         "depth": 7 if active else 0,
         "series": active,
@@ -91,19 +121,24 @@ def check_timing(timed, first, active):
     return dict(totals)
 
 
-def trials(passes, anchor, panel):
-    ev.check([p["mode"] for p in passes] == list(ORDER), "Expected ABBA")
+def trials(passes, anchor, panel, *, verifier=None):
+    order = schedule(verifier)
+    bits = verifier or BITS
+    ev.check([p["mode"] for p in passes] == list(order), "Expected ABBA")
+    baseline = [r["events"] for r in passes[0]["timed"]]
     first = panel["passes"][0]["answers"]
     labels = [x["result"] for x in first]
     rows = {}
     out = {}
     for i, p in enumerate(passes):
         mode = p["mode"]
-        active = mode == "compact"
+        active = mode != "greedy"
+        if verifier is not None:
+            panel_proof(p, bits, baseline)
         ev.check(
-            p["config"] == config(active)
+            p["config"] == config(active, bits=bits)
             and p["layout"] == (compact.layout(compact.LARGE) if active else None)
-            and p["bytes"] == qa.lane.size("packed3")
+            and p["bytes"] == qa.lane.size(f"packed{bits}")
             and p["traces"] == ev.fingerprint(anchor["passes"][1]["traces"])
             and p["full"] == (ev.fingerprint(first) if i < 2 else None),
             "Wrong graphs, draft, traces or answers",
@@ -126,20 +161,21 @@ def trials(passes, anchor, panel):
         averages = [
             (x["total_ns"] + y["total_ns"]) / 2e6 for x, y in zip(a, b, strict=True)
         ]
-        analysis["reference" if mode == "greedy" else mode] = (labels, averages)
+        analysis["reference" if mode == order[0] else mode] = (labels, averages)
     out["gain"] = answer_time.gains(analysis)[1]
     return out
 
 
-def audit(d, refs, git):
+def audit(d, refs, git, *, verifier=None):
+    bits = verifier or BITS
     control, anchor, panel, summary = refs
-    conversion = qa.lane.checks(d, control, git, BITS, SOURCES, compact_only=True)
-    sched.payload(d, anchor, BITS)
+    conversion = qa.lane.checks(d, control, git, bits, SOURCES, compact_only=True)
+    sched.payload(d, anchor, bits)
     ev.check(
         d["anchor"] == anchor["verified"] and d["panel_sha"] == panel["verified"],
         "Unknown comparison panel",
     )
-    result = trials(d["passes"], anchor, panel)
+    result = trials(d["passes"], anchor, panel, verifier=verifier)
     return result | {
         "conversion": conversion,
         "peak": d["peak"],
@@ -149,17 +185,30 @@ def audit(d, refs, git):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument(
+        "--panel",
+        choices=(2, 3),
+        type=int,
+        help="Compare a compact draft with and without shared verifier panels",
+    )
     p.add_argument("--inputs", type=Path, default=OUT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    result = audit(ev.read(a.folder / "panel3.json"), baseline(a.inputs, a.git), a.git)
-    dst = a.folder / "summary3.json"
+    bits = a.panel or BITS
+    folder = a.folder or (PANELS if a.panel else OUT)
+    result = audit(
+        ev.read(folder / f"panel{bits}.json"),
+        baseline(a.inputs, a.git, bits=bits),
+        a.git,
+        verifier=a.panel,
+    )
+    dst = folder / f"summary{bits}.json"
     if a.write:
         dst.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     ev.check(result == ev.read(dst), "Stale table timing")
-    print("Signed 3.5", result["gain"])
+    print(f"Signed {bits}.5", result["gain"])
 
 
 if __name__ == "__main__":
