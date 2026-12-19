@@ -15,10 +15,14 @@ from .draft import Adaptive
 
 
 def lexical_pair(runner, layer, x, ids, undo, stem):
+    # Layer 0 already holds the last sibling's GDN convolution. Rewind
+    # only the token history and the dilated-convolution state added by PLE.
+    changes = undo[stem - 1]
+    begin = len(changes)
     first = lexical.forward(runner, layer, x[:-1], ids[:-1], undo)
-    # These are the two independent token and convolution histories.
-    # Both are read before the first attention layer adds any snapshots.
-    for dst, snapshot in undo[stem - 1]:
+    if len(changes) != begin + 2:
+        raise RuntimeError("Expected exactly two PLE histories")
+    for dst, snapshot in changes[begin:]:
         dst.copy_(snapshot)
     other = lexical.forward(runner, layer, x[-1:], ids[-1:], [])
     return torch.cat((first, other))
