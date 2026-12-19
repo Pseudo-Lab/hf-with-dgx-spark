@@ -704,6 +704,8 @@ CHECKS = (
     (LOWBIT, "test_router_moments_check.py", None),
     (LOWBIT, "linked_int8_check.py", "--git", "--head"),
     (LOWBIT, "linked_int8_check.py", "--git", "--experts"),
+    (LOWBIT, "expert_quality_check.py", "--git"),
+    (LOWBIT, "test_expert_quality.py", None),
 )
 
 
@@ -893,6 +895,7 @@ FOCUS = {
         "silu_moments_check.py",
         "linked_dense_check.py",
         "router_moments_check.py",
+        "expert_quality_check.py",
     ),
     "loading": (
         "expert_incident_check.py",

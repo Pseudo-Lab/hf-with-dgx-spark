@@ -200,3 +200,26 @@ CUDA_VISIBLE_DEVICES="" python -B router_moments_run.py "$CKPT" \
 python -BES router_moments_check.py "$OUT/router-moments" --panels "$OUT/expert-moments" --git
 python -BES test_router_moments_check.py
 ```
+
+## W3 배율 교체가 실제 모델의 분포에 미친 영향
+
+**열과 블록의 배율을 조정하면 다음 토큰의 확률 분포가 원본에 조금 더 가까워졌다.** 1위 토큰이 더 자주 일치한다는 근거는 약했다. [공개 BF16 분포와 비교하는 절차](basalt.md)를 그대로 사용했다. Qwen4-35B-A3B 텍스트 모델 전체로 대화 410개의 같은 앞부분을 주고 201,448개 답변 위치를 평가했다. 공개된 상위 확률 24,002,986개로 KL을, 다음 토큰이 있는 201,447곳으로 상대 PPL을 계산했다.
+
+| [모델별 집계](gb10-01/expert-quality/summary.json) | 1위 일치 | 일치율 | 공개 방식 KL | 하한 없는 KL | 상대 PPL |
+|---|---:|---:|---:|---:|---:|
+| [기존 W3](gb10-01/expert-quality/ring-mid.json) | 182,679 | 90.683% | 0.145398 | 0.145842 | 1.132950 |
+| [열과 블록](gb10-01/expert-quality/joint.json) | 182,684 | 90.685% | 0.144344 | 0.144769 | 1.131251 |
+| [행 에너지 보존 추가](gb10-01/expert-quality/joint_power.json) | 182,794 | 90.740% | 0.145131 | 0.145558 | 1.131900 |
+
+- 열과 블록 배율만 보정하면 기존 W3 대비 KL은 **−0.001053**(95% 구간 −0.001948~−0.000173), 상대 PPL은 −0.001699(−0.003135~−0.000307)였다. 1위 일치율은 +0.0025%p(−0.0781~+0.0828)였다.
+- 행 에너지 보존까지 적용하면 기존 W3보다 115곳이 더 일치했다. 일치율 차이 +0.0571%p(−0.0207~+0.1320)와 KL 차이 −0.000267(−0.001227~+0.000733)의 구간은 모두 0을 포함한다. 구간은 대화 단위로 세 결과를 함께 2,048회 복원 추출한 백분위수다. 여러 지표를 탐색한 결과여서 다중 비교에 대한 보정은 하지 않았다.
+- 세 모델의 저장 크기는 각각 24,907,762,936바이트다. [설치 코드](../../kernels/gb10-qwen4-lowbit/expert_factors_apply.py)에서 모델과 배율 파일을 검증하고, 각 층에서 한 명씩 복원한 값의 해시를 배율 교체 전후에 검사했다. 기존 W3를 다시 실행한 결과는 [이전 기록](gb10-01/basalt-quality/ring-mid.json)의 대화별 점수와 해시에 모두 일치했다. 새 배율 두 세트는 각각 410개 대화 모두에서 전체 로짓 해시가 바뀌었다. **가중치 변경 자체가 출력을 바꾼다.** 이 표는 같은 가중치를 쓰는 커널의 비트 정확성이나 자유 생성 정답률을 보여주지 않는다.
+
+```bash
+for mode in ring-mid joint joint_power; do
+    python -Bu expert_quality_run.py "$CKPT" "$PRIV" "$OUT" "$QREF" \
+        "$OUT/expert-quality" "$mode"
+done
+python -BES expert_quality_check.py "$OUT/expert-quality" --inputs "$OUT" --git --write
+python -BES test_expert_quality.py
+```
