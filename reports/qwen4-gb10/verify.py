@@ -595,6 +595,8 @@ CHECKS = (
     (LOWBIT, "interleaved128_check.py", "--git"),
     (LOWBIT, "lane_fit_check.py", "--git"),
     (LOWBIT, "test_lane_fit_check.py", None),
+    (LOWBIT, "long_first_check.py", "--git"),
+    (LOWBIT, "test_long_first_check.py", None),
 )
 
 
@@ -698,6 +700,7 @@ FOCUS = {
         "rust_qsa_check.py",
         "w3_single_check.py",
         "singleton_round_check.py",
+        "long_first_check.py",
     ),
     "quality": (
         "answer_changes.py",
