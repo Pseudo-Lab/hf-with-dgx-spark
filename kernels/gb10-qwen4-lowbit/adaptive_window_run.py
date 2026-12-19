@@ -26,6 +26,7 @@ def trial(model, packages, tok, prompts, d, proposal, mode, reverse):
     cfg = d["config"]
     with (
         att.rust_window(mode != "triton") as calls,
+        api.fused_residual(),
         api.decoder(
             model,
             att,
@@ -38,6 +39,7 @@ def trial(model, packages, tok, prompts, d, proposal, mode, reverse):
             window_limit=check.LIMITS[mode],
             **cfg["settings"],
         ) as runner,
+        api.fused_residual(False),
     ):
         runner.enable_suffix(wide=True, series=True)
         study.equal(
