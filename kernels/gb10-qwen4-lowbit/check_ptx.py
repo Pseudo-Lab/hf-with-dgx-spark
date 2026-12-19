@@ -1084,7 +1084,10 @@ def lane_stream_ptx(text):
                     and (not vectors or body.count("ld.global.v4.u32") == 4)
                     and body.count("bar.sync") == 1
                     and body.count("mma.sync") == 4 * steps
-                    and body.count("cvt.rn.bf16.f32") == 2
+                    # Each mapped lane stores two independent positions
+                    # of 16 output rows. Scalar lanes only store the first.
+                    and body.count("cvt.rn.bf16.f32") == (4 if vectors else 2)
+                    and (not vectors or body.count("st.global.b16") == 4)
                     and ".local " not in body
                     and ".ftz" not in body,
                     f"Unexpected adaptive table or MMA sequence for {name}",
