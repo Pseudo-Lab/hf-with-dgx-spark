@@ -97,3 +97,53 @@ def test_mixer_guard(mix):
             mod._run(binding, *candidate, tables)
     with pytest.raises(ValueError):
         mod._run(binding, x, w, s, f, (tables[0], tables[1][:-1], tables[2]))
+
+
+@pytest.mark.parametrize("failure", [None, 0, 80, 81])
+def test_scope_preserves_graph_guards(kernel, failure):
+    from collections import Counter
+    from contextlib import contextmanager
+    from types import SimpleNamespace as NS
+
+    prompt_mix = import_module(kernel.__name__ + ".prompt_mix")
+    runner = NS()
+    ops = [NS(forward=object()) for _ in range(81)]
+    methods = tuple(op.forward for op in ops)
+    active = Counter()
+
+    @contextmanager
+    def replace(op, fn, owner, calls):
+        assert fn is prompt_mix._mix and runner is owner and calls is active
+        i = ops.index(op)
+        if i == failure:
+            raise RuntimeError("load")
+        op.forward = object()
+        try:
+            yield
+        finally:
+            op.forward = methods[i]
+
+    runner.attention = NS(integration=NS(_replace=replace))
+    tok = prompt_mix._PLAN.set((runner, tuple(ops), active))
+    try:
+        with prompt_mix.prefill(NS()):
+            assert all(op.forward is tag for op, tag in zip(ops, methods, strict=True))
+        for _ in range(2):
+            try:
+                with prompt_mix.prefill(runner):
+                    assert all(
+                        op.forward is not tag
+                        for op, tag in zip(ops, methods, strict=True)
+                    )
+                    if failure == 81:
+                        raise RuntimeError("forward")
+            except RuntimeError:
+                assert failure is not None
+            else:
+                assert failure is None
+            assert all(op.forward is tag for op, tag in zip(ops, methods, strict=True))
+    finally:
+        prompt_mix._PLAN.reset(tok)
+    assert prompt_mix._PLAN.get() is None
+    with prompt_mix.prefill(runner):
+        assert all(op.forward is tag for op, tag in zip(ops, methods, strict=True))

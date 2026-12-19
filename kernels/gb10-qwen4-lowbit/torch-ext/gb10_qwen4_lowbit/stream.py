@@ -379,7 +379,9 @@ class Stream(Decoder):
         return reuse.scope(self, compact=compact)
 
     def _front(self, ids, *, cache=None, deferred=None):
-        with front.active(self.front, ids, deferred=deferred):
+        from . import prompt_mix
+
+        with front.active(self.front, ids, deferred=deferred), prompt_mix.prefill(self):
             if self._expert_rows is not None:
                 with self._expert_rows.prefill(ids, cache, deferred):
                     return super()._prefill(ids, cache=cache)
