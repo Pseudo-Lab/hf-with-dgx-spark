@@ -2,6 +2,7 @@
 
 import hashlib
 import importlib
+import os
 import weakref
 from typing import ClassVar
 
@@ -1186,3 +1187,150 @@ class Qwen4ShortDelta(Benchmark):
 
     benchmark_two16 = invoke
     verify_two16 = reference
+
+
+class Qwen4DeltaDecay(Benchmark):
+    """All five FP32 prep outputs with and without a global decay matrix.
+
+    Time from the same cumulative FP32 rows. The causal convolution,
+    cumulative sum and following recurrent scan are outside this scope.
+    Both paths allocate an identical flat output split into disjoint
+    planes. This lets the CLI compare every byte without a timed copy.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 741
+    lengths: ClassVar[tuple[int, ...]] = (514, 2132, 8241, 17475, 32768)
+
+    @staticmethod
+    def compare(x, y):
+        if (
+            x.dtype != torch.float32
+            or y.dtype != torch.float32
+            or x.shape != y.shape
+            or x.device != y.device
+            or x.data_ptr() == y.data_ptr()
+            or not torch.equal(x.view(torch.int32), y.view(torch.int32))
+        ):
+            raise RuntimeError("DeltaNet decay bit mismatch")
+
+    @torch.inference_mode()
+    def prepare(self, n):
+        if type(n) is not int or n not in self.lengths:
+            raise ValueError("Expected a pinned Qwen4 context")
+        f = self.kernel.fused
+        pre = self.kernel.integration.prefill
+        generator = torch.Generator(device=self.device).manual_seed(self.seed)
+        bf = torch.bfloat16
+        raw = torch.randn(1, n, 8192, device=self.device, dtype=bf, generator=generator)
+        self.q, self.k, self.v = [
+            v.unflatten(-1, (-1, 128)) for v in raw.split((2048, 2048, 4096), -1)
+        ]
+        self.q[:, ::17].fill_(-0.0)
+        self.k[:, 1::13].mul_(2.0**-61)
+        self.v[:, 3::19].mul_(2.0**-122)
+        self.beta = torch.rand(
+            1, n, 32, device=self.device, dtype=bf, generator=generator
+        )
+        g = -torch.rand(
+            1, n, 32, device=self.device, dtype=torch.float32, generator=generator
+        )
+        g[:, :, ::3] *= 0.02
+        g[:, :, 1::3] *= 4.0
+        g[:, :, 2::3] *= 32.0
+        self.cum = pre._cumulative(g)
+        if not (
+            f.supported(self.q)
+            and f._raw(self.q, self.k, self.v, g, self.beta)
+            and f.triangle._version()
+            and torch.get_float32_matmul_precision() == "highest"
+            and not torch.are_deterministic_algorithms_enabled()
+            and os.environ.get("TORCH_ALLOW_TF32_CUBLAS_OVERRIDE") != "1"
+            and all(f.qualified(name, self.device) for name in (f._NAME, f._INLINE))
+        ):
+            raise RuntimeError("Unsupported Qwen4 DeltaNet device or precision")
+        self.functions = f.membership._loaded(self.device)
+        self.n = n
+        self.blocks = 32 * ((n + 63) // 64)
+        self.sizes = [8192 * self.blocks] * 4 + [4096 * self.blocks]
+        h = hashlib.sha256()
+        for x in (raw, self.beta, self.cum):
+            h.update(x.contiguous().view(torch.uint8).cpu().numpy())
+        self.params = {
+            "tokens": n,
+            "ctas": self.blocks,
+            "heads": 32,
+            "chunk": 64,
+            "output_words": sum(self.sizes),
+            "removed_bytes": 4 * self.blocks * (4096 + 128),
+            "input_sha256": h.hexdigest(),
+        }
+
+        self.invoke()
+        materialized = self.reference()
+        self.compare(self.out, materialized)
+        del materialized
+        # A second check against the package's normal (non-benchmark)
+        # layout. Keys and values have [128,64] backing, reported as
+        # transposed views. Never canonicalize signs or omit padding.
+        banks = f._inline_launch(
+            self.functions[f._INLINE], self.q, self.k, self.v, self.beta, self.cum
+        )
+        for i, (plane, expected) in enumerate(
+            zip(self.out.split(self.sizes), banks, strict=True)
+        ):
+            raw = expected.transpose(-1, -2) if i in (2, 3) else expected
+            self.compare(plane, raw.view(-1))
+            if not torch.isfinite(plane).all():
+                raise RuntimeError("Nonfinite DeltaNet fixture")
+
+    def _compute(self, inline):
+        f = self.kernel.fused
+        storage = self.cum.new_empty(sum(self.sizes))
+        q, k, keys, values, intra = storage.split(self.sizes)
+        if inline:
+            factors = (self.cum,)
+        else:
+            pair, mq, mk = self.kernel.integration.prefill._multipliers(self.cum)
+            factors = (mq, mk, pair)
+        name = f._INLINE if inline else f._NAME
+        f.membership._launch(
+            self.functions[name],
+            self.blocks,
+            256,
+            self.q,
+            self.k,
+            self.v,
+            self.beta,
+            q,
+            k,
+            keys,
+            values,
+            *factors,
+            intra,
+            control=self.n,
+        )
+        return storage
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._compute(True)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._compute(False)
+
+
+def _decay_workload(n):
+    def setup(self):
+        self.prepare(n)
+
+    case = "p" + str(n)
+    setattr(Qwen4DeltaDecay, "setup_" + case, setup)
+    setattr(Qwen4DeltaDecay, "benchmark_" + case, Qwen4DeltaDecay.invoke)
+    setattr(Qwen4DeltaDecay, "verify_" + case, Qwen4DeltaDecay.reference)
+
+
+for _n in Qwen4DeltaDecay.lengths:
+    _decay_workload(_n)
