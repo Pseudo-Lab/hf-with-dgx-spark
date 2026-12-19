@@ -114,11 +114,13 @@ def preflight(records, *, fixed=False):
     )
 
 
-def dispatch(sched, n, start, limit, *, fixed=False):
+def dispatch(sched, n, start, limit, *, fixed=False, extended=False):
     """Rebuild QSA groups at the proposed end, then advance by accepted length only."""
     hist, cycles = sched["history"], sched["cycles"]
+    levels = (256, 512, 1024) if extended and fixed else sizes(fixed)
     ev.check(
-        limit in sizes(fixed)
+        limit in levels
+        and (not extended or fixed)
         and type(hist) is list
         and type(cycles) is list
         and all(type(i) is int and 0 <= i < len(hist) for i in cycles)
@@ -135,7 +137,7 @@ def dispatch(sched, n, start, limit, *, fixed=False):
         w = checked + 1
         ev.check(
             all(type(x) is int for x in row)
-            and w in (*range(2, 9), 16, 32, 64, 128, 256, 512)
+            and w in (*range(2, 9), 16, 32, 64, 128, 256, 512, 1024)
             and w <= limit
             and 0 <= take <= checked <= proposed
             and 0 <= copied < checked
@@ -167,7 +169,7 @@ def dispatch(sched, n, start, limit, *, fixed=False):
         c[0] += 1
         c[1] += take + 1
         pos += take + 1
-        long += int(w == sizes(fixed)[1])
+        long += int(w == levels[-1])
     ev.check(
         pos - start in (n - 1, n - 2)
         and ev.fingerprint(sched["groups"]) == ev.fingerprint(groups)
