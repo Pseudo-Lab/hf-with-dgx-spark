@@ -206,7 +206,14 @@ def _recurrent(
     return (output, following) if carry else output
 
 
-def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer=False):
+def _from_joined(runner, op, normalized):
+    y, f = _after_norm(runner.attention, op, normalized, runner.tables, runner.front)
+    return y.split(16), None if f is None else f.split(16)
+
+
+def _linked_inputs(
+    runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer=False, prepared=None
+):
     """Advance PLE in order, then optionally share attention input weights.
 
     The projections are row-local. Query/conv state is consumed later, in
@@ -234,7 +241,10 @@ def _linked_inputs(runner, layer, i, xs, tokens, slabs, attn_tile, *, rust_mixer
                 lexical.forward(runner, layer.ple, x, token, slab)
                 for x, token, slab in zip(xs, tokens, slabs, strict=True)
             ]
-        ys, fs = _mixed_residual(runner, layer.attn_hyper_connection, xs)
+        if prepared is None:
+            ys, fs = _mixed_residual(runner, layer.attn_hyper_connection, xs)
+        else:
+            ys, fs = _from_joined(runner, layer.attn_hyper_connection, prepared)
     for start in range(0, len(xs), span):
         ready = []
         for p in range(start, start + span):
@@ -308,8 +318,10 @@ def _linked(
     slabs = [undo[t : t + 16] for t in tiles]
     xs = list(embedded.repeat(1, 1, 4).split(16))
     att, tables = runner.attention, runner.tables
-    from . import front
+    from . import front, row_norm
 
+    fuse = front._LINKED_ROWS.get() == "fused"
+    prepared = None
     copy_state = front._LINKED_STATE.get()
     bf16 = n == 128 and front._LINKED_BF16.get() and not runner.rust_int8
     packed_panel = attn_tile == 32 and (runner.rust_int8 or bf16)
@@ -321,7 +333,15 @@ def _linked(
         updates = []
         joined = []
         rows = _linked_inputs(
-            runner, layer, i, xs, tokens, slabs, attn_tile, rust_mixer=rust_mixer
+            runner,
+            layer,
+            i,
+            xs,
+            tokens,
+            slabs,
+            attn_tile,
+            rust_mixer=rust_mixer,
+            prepared=prepared,
         )
         for p, (x, y, f, projected) in enumerate(rows):
             if i in runner.prefixes:
@@ -373,6 +393,9 @@ def _linked(
             else:
                 pairs_out = ((x, z, f),)
             for x, z, f in pairs_out:
+                if fuse:
+                    joined.append((x, z, f))
+                    continue
                 x = small.join(x, z, f)
                 if rust_mixer:
                     joined.append(x)
@@ -382,7 +405,15 @@ def _linked(
                     rest.append((x, f))
         if waiting:
             raise RuntimeError("Unpaired linked attention output")
-        if rust_mixer:
+        if fuse:
+            mix = layer.mlp_hyper_connection
+            residual, norm = row_norm.project(
+                runner.front, mix, *zip(*joined, strict=True), tile=16
+            )
+            front._hit("linked_norm")
+            feed, weights = _from_joined(runner, mix, norm)
+            rest = list(zip(residual, weights, strict=True))
+        elif rust_mixer:
             feed, weights = _mixed_residual(runner, layer.mlp_hyper_connection, joined)
             rest = list(zip(joined, weights, strict=True))
         pair = moe.many(
@@ -396,10 +427,26 @@ def _linked(
             compact_jobs=front._LINKED_EXPERTS.get() is not None and n > 32,
             linked_shared=front._LINKED_SHARED.get(),
         )
-        xs = [small.join(x, y, f) for (x, f), y in zip(rest, pair, strict=True)]
+        if fuse and i != 0:
+            # PLE modifies the first MLP output before the next RMSNorm.
+            # All later norms consume this exact residual, including the final mixer.
+            upcoming = (
+                runner.text.layers[i + 1].attn_hyper_connection
+                if i + 1 < len(runner.text.layers)
+                else runner.text.hyper_connection_mixer
+            )
+            left, coeff = zip(*rest, strict=True)
+            xs, prepared = row_norm.project(
+                runner.front, upcoming, left, pair, coeff, tile=16
+            )
+            front._hit("linked_norm")
+        else:
+            xs = [small.join(x, y, f) for (x, f), y in zip(rest, pair, strict=True)]
     scores = []
     op = runner.text.hyper_connection_mixer
-    if rust_mixer:
+    if fuse:
+        features, _ = _from_joined(runner, op, prepared)
+    elif rust_mixer:
         features, _ = _mixed_residual(runner, op, xs)
     else:
         features = (_residual(att, op, x, tables)[0] for x in xs)
@@ -449,13 +496,23 @@ def forward(
 
         # Both possible final tokens occupy the very same logical position.
         offsets[-1:].copy_(offsets[-2:-1])
-    pieces = [
-        runner.text.rotary_emb(x[j : j + 1], pos.view(1, 1, 1))
-        for j, pos in enumerate(offsets.split(1))
-    ]
-    angles = (
-        pieces[0] if n == 1 else tuple(torch.cat(v) for v in zip(*pieces, strict=True))
-    )
+    from . import front
+
+    if n in (32, 64, 128) and front._LINKED_ROWS.get() is not None:
+        # Treat each token as a separate text-only batch of length one.
+        # This matches the old [1,1,1] position for every row independently.
+        front._hit("linked_positions")
+        angles = runner.text.rotary_emb(x, offsets.view(1, n, 1))
+    else:
+        pieces = [
+            runner.text.rotary_emb(x[j : j + 1], pos.view(1, 1, 1))
+            for j, pos in enumerate(offsets.split(1))
+        ]
+        angles = (
+            pieces[0]
+            if n == 1
+            else tuple(torch.cat(v) for v in zip(*pieces, strict=True))
+        )
     positions = angles, offsets, offsets >> 2
     if n in (32, 64, 128):
         if taps:
@@ -652,6 +709,13 @@ class Block:
             mixer.ready(runner)
         from . import front
 
+        self.linked_rows = front._LINKED_ROWS.get() if width in (32, 64, 128) else None
+        if self.linked_rows:
+            from . import row_norm
+
+            if not rust_mixer:
+                raise ValueError("Joint row processing needs the linked Rust mixer")
+            row_norm.check_rotary(runner.text.rotary_emb, runner.device)
         self.linked_state = width in (32, 64, 128) and front._LINKED_STATE.get()
         self.linked_shared = width in (32, 64, 128) and front._LINKED_SHARED.get()
         if self.linked_shared:
@@ -837,6 +901,7 @@ def pair_linked(base, taps):
         raise RuntimeError("Incomplete QSA pair capture")
     for attr in (
         "linked_layout",
+        "linked_rows",
         "linked_state",
         "rust_vocab32",
         "linked_bf16",

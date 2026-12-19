@@ -111,3 +111,107 @@ def test_row_graph(gb10, same, n, copies):
     op.hc_norm.eps = 1.0e-6
     with pytest.raises(ValueError):
         m.project(binding, op, parts[0], parts[1][1:], parts[2])
+
+
+@pytest.mark.parametrize("n", [32, 64, 128])
+@pytest.mark.parametrize("copies", [False, True])
+def test_linked_rows(gb10, same, n, copies):
+    m = import_module(gb10.__name__ + ".row_norm")
+    binding = gb10.front.qualify(torch.device("cuda", torch.cuda.current_device()))
+    x, y, f, w = sample(n)
+    op = SimpleNamespace(hc_norm=SimpleNamespace(weight=w, group_size=2048, eps=1e-6))
+    parts = [tuple(t.clone() if copies else t for t in a.split(16)) for a in (x, y, f)]
+    g = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(g):
+        joined, normalized = m.project(binding, op, *parts, tile=16)
+    for a, b, c, weight in ((x, y, f, w), sample(n)):
+        if weight is not w:
+            w.copy_(weight)
+            for pieces, data in zip(parts, (a, b, c), strict=True):
+                for piece, row in zip(pieces, data.split(16), strict=True):
+                    piece.copy_(row)
+        g.replay()
+        out, norm = reference(a, b, c, w)
+        assert len(joined) == n // 16
+        same(torch.cat(joined), out)
+        same(normalized, norm)
+
+
+def test_linked_storage(kernel, same):
+    m = import_module(kernel.__name__ + ".row_norm")
+    buffer = torch.arange(160 * 4).to(torch.bfloat16).view(160, 1, 4)
+    pieces = buffer.split(16)
+    for count in (2, 4, 8):
+        tiles = pieces[1 : 1 + count]
+        y = m.coalesce(tiles, 4, buffer.device, tile=16)
+        same(y, buffer[16 : 16 + count * 16])
+        assert y.data_ptr() == tiles[0].data_ptr()
+        for altered in (
+            tiles[::-1],
+            (tiles[0],) * count,
+            (*tiles[:-1], tiles[-1].clone()),
+        ):
+            copied = m.coalesce(altered, 4, buffer.device, tile=16)
+            same(copied, torch.cat(altered))
+            assert copied.data_ptr() != altered[0].data_ptr()
+    for invalid in (True, 0, 4, 8, 16.0, 32):
+        with pytest.raises(ValueError):
+            m.coalesce(pieces[:4], 4, buffer.device, tile=invalid)
+    with pytest.raises(ValueError):
+        m.coalesce(pieces[:3], 4, buffer.device, tile=16)
+
+
+def test_linked_scope(kernel):
+    front = kernel.front
+    assert front._LINKED_ROWS.get() is None
+    with front.linked_rows("fused"):
+        with front.linked_rows("rope"):
+            assert front._LINKED_ROWS.get() == "rope"
+        assert front._LINKED_ROWS.get() == "fused"
+        with pytest.raises(RuntimeError), front.linked_rows(None):
+            assert front._LINKED_ROWS.get() is None
+            raise RuntimeError("leave")
+        assert front._LINKED_ROWS.get() == "fused"
+    assert front._LINKED_ROWS.get() is None
+    for bad in (True, "fuse", 1, "", {}):
+        with pytest.raises(ValueError), front.linked_rows(bad):
+            pass
+
+
+def test_joint_text_positions(gb10, same):
+    from transformers.models.qwen4_moe.modeling_qwen4_moe import (
+        Qwen4MoeTextRotaryEmbedding,
+    )
+
+    m = import_module(gb10.__name__ + ".row_norm")
+    cfg = SimpleNamespace(
+        max_position_embeddings=1048576,
+        head_dim=256,
+        hidden_size=2048,
+        num_attention_heads=16,
+        rope_parameters={
+            "rope_type": "default",
+            "mrope_section": [11, 11, 10],
+            "rope_theta": 10000000,
+            "partial_rotary_factor": 0.25,
+        },
+    )
+    device = torch.device("cuda", torch.cuda.current_device())
+    op = Qwen4MoeTextRotaryEmbedding(cfg).to(device).eval()
+    m.check_rotary(op, device)
+    h = torch.zeros((128, 1, 2048), device=device, dtype=torch.bfloat16)
+    for width in (32, 64, 128):
+        for start in (0, 2047, 32768 - width):
+            offsets = torch.arange(start, start + width, device=device)
+            expected = [
+                op(h[j : j + 1], v.view(1, 1, 1))
+                for j, v in enumerate(offsets.split(1))
+            ]
+            joint = op(h[:width], offsets.view(1, width, 1))
+            for full, tiles in zip(joint, zip(*expected, strict=True), strict=True):
+                same(full, torch.cat(tiles))
+    with op.register_forward_hook(lambda *_: None), pytest.raises(ValueError):
+        m.check_rotary(op, device)
+    op.rope_type = "dynamic"
+    with pytest.raises(ValueError):
+        m.check_rotary(op, device)

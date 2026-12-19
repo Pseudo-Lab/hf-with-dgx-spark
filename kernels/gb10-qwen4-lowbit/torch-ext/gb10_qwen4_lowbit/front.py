@@ -42,6 +42,19 @@ _LINKED_VOCAB = ContextVar("gb10_linked_vocab", default=False)
 
 _LINKED_LAYOUT = ContextVar("gb10_linked_layout", default=None)
 _LINKED_STATE = ContextVar("gb10_linked_state", default=False)
+_LINKED_ROWS = ContextVar("gb10_linked_rows", default=None)
+
+
+@contextmanager
+def linked_rows(mode):
+    """Batch text RoPE and optionally fuse 79 private residual/RMSNorm pairs."""
+    if mode is not None and (type(mode) is not str or mode not in ("rope", "fused")):
+        raise ValueError("Expected rope or fused, or None to disable")
+    saved = _LINKED_ROWS.set(mode)
+    try:
+        yield
+    finally:
+        _LINKED_ROWS.reset(saved)
 
 
 _LINKED_QSA = ContextVar("gb10_linked_qsa", default=False)
