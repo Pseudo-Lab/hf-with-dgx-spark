@@ -1355,6 +1355,8 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "graph_grams", None) is not None:
+            linked.enter_context(api.graph_gram_reads(args.graph_grams))
         if getattr(args, "reuse_preflight", False):
             linked.enter_context(api.front.reuse_preflight())
         if getattr(args, "narrow_int8", False):
@@ -1708,6 +1710,11 @@ def main(*, loader=None):
         "--mapped-grams",
         action="store_true",
         help="Stage BF16 n-gram rows on CPU (needs C11 cc). Use one immutable checkpoint per worker.",
+    )
+    parser.add_argument(
+        "--graph-grams",
+        choices=("recent", "always"),
+        help="Advise Linux page reads for CPU n-gram lookups in captured graphs (requires --mapped-grams)",
     )
     parser.add_argument(
         "--prefetch-grams",
@@ -2268,6 +2275,8 @@ def main(*, loader=None):
         parser.error(
             "--sparse-tail requires --reuse-prefix --pipelined-qsa --sparse-values"
         )
+    if args.graph_grams and not args.mapped_grams:
+        parser.error("--graph-grams requires --mapped-grams")
     if args.prefetch_grams and not args.mapped_grams:
         parser.error("--prefetch-grams requires --mapped-grams")
     if args.pinned_experts and not args.mapped_pack:
@@ -2801,6 +2810,8 @@ def main(*, loader=None):
                     row["direct_read"] = args.direct_read
                 if args.mapped_grams:
                     row["mapped_grams"] = True
+                    if args.graph_grams:
+                        row["graph_grams"] = args.graph_grams
                 if args.mapped_pack:
                     row["mapped_pack"] = True
                 if args.pinned_experts:

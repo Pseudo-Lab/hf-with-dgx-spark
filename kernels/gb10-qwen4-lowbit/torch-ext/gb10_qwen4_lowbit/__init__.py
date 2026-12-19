@@ -9,7 +9,7 @@ from .embeddings import compact_embeddings_
 from .expert_mix import load_expert_mix
 from .expert_store import load_expert_widths
 from .loader import load_lossless, load_microscale, load_quantized
-from .mapped_grams import prefetch_grams
+from .mapped_grams import graph_gram_reads, prefetch_grams
 from .mixed import mixed_decode
 from .model import bf16_prefill, interleave_h16_, quantize_
 from .packing import pack
@@ -30,6 +30,7 @@ __all__ = [
     "compact_embeddings_",
     "decoder",
     "fused_residual",
+    "graph_gram_reads",
     "h16_priors",
     "interleave_",
     "interleave_h16_",
