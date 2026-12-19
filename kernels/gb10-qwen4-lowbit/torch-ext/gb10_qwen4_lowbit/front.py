@@ -21,6 +21,7 @@ _ROW_CACHE = ContextVar("gb10_expert_rows", default=None)
 _WATCH = ContextVar("gb10_front_observations", default=None)
 _PENDING = ContextVar("gb10_prefill_checks", default=None)
 _DEVICE_PLAN = ContextVar("gb10_device_plan", default=False)
+_W3_REUSE = ContextVar("gb10_w3_reuse", default=False)
 _W3_COLUMNS = ContextVar("gb10_w3_columns", default=None)
 _W3_TILE_VECTORS = ContextVar("gb10_w3_tile_vectors", default=False)
 _W3_VECTORS = ContextVar("gb10_w3_vectors", default=False)
@@ -122,14 +123,16 @@ _LINKED_EXPERTS = ContextVar("gb10_linked_experts", default=None)
 def linked_experts(layout):
     """Choose one layout when constructing linked 32/64/128-row graphs.
 
-    Compact keeps the original expert arithmetic. Vector and column
-    additionally need cyclic W3 experts. Neither the prompt pass nor
+    Compact keeps the original expert arithmetic. Vector, column and reuse
+    require cyclic W3. Reuse keeps the column layout and visits two tiles
+    per up-projection block at width 128. Neither the prompt pass nor
     single-row decode sees the alternative gathering operation.
     """
     if layout is not None and (
-        type(layout) is not str or layout not in ("compact", "vector", "column")
+        type(layout) is not str
+        or layout not in ("compact", "vector", "column", "reuse")
     ):
-        raise ValueError("Expected compact, vector or column for linked experts")
+        raise ValueError("Expected compact, vector, column or reuse for linked experts")
     token = _LINKED_EXPERTS.set(layout)
     try:
         yield
@@ -238,12 +241,16 @@ def w3_vectors(enabled=True):
 
 
 @contextmanager
-def _column_tiles(plan):
+def _column_tiles(plan, *, reuse=False):
+    if type(reuse) is not bool or (reuse and plan is None):
+        raise ValueError("Expected column factors for two-pass W3")
+    flag = _W3_REUSE.set(reuse)
     token = _W3_COLUMNS.set(plan)
     try:
         yield
     finally:
         _W3_COLUMNS.reset(token)
+        _W3_REUSE.reset(flag)
 
 
 @contextmanager
@@ -456,6 +463,7 @@ def _functions(context, index):
             "w3_vector_tiles_up",
             "w3_vector_tiles_down",
             "w3_column_tiles_up",
+            "w3_reuse_tiles_up",
             "w3_column_tiles_down",
             "lane_dictionary",
             "lane_assign",
@@ -685,6 +693,8 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         aux = (w.high, w.scale, columns.columns[w])
         fmt, warps = "w3_column", 4
         passes = 1 if k == 2048 else 2
+        if k == 2048 and _W3_REUSE.get():
+            fmt, passes = "w3_reuse", 2
     elif vectors:
         fmt, warps = "w3_vector", 4
     elif selected is not None and fmt in ("w3", "w3_planar"):

@@ -138,7 +138,7 @@ unsafe fn visit<const K: u32, const M: u32, const F: usize, const COLUMN: bool>(
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal,$column:literal) => {
+    ($name:ident,$k:literal,$m:literal,$column:literal,$repeat:literal) => {
         /// # Safety
         /// See module safety contract for packed inputs and output slots.
         #[no_mangle]
@@ -186,7 +186,7 @@ macro_rules! entry {
                 } else {
                     part!(1, meta);
                 }
-                if !$column || $k == 2048 {
+                if !$repeat {
                     break;
                 }
                 block += _grid_dim_x();
@@ -194,7 +194,11 @@ macro_rules! entry {
         }
     };
 }
-entry!(w3_vector_tiles_up, 2048, 1024, false);
-entry!(w3_vector_tiles_down, 512, 2048, false);
-entry!(w3_column_tiles_up, 2048, 1024, true);
-entry!(w3_column_tiles_down, 512, 2048, true);
+entry!(w3_vector_tiles_up, 2048, 1024, false, false);
+entry!(w3_vector_tiles_down, 512, 2048, false, false);
+entry!(w3_column_tiles_up, 2048, 1024, true, false);
+entry!(w3_column_tiles_down, 512, 2048, true, true);
+
+// The same 64 warp visits span 1024 outputs per job in two passes.
+// Keep the per-block codebook live across both visits. No grid-wide state.
+entry!(w3_reuse_tiles_up, 2048, 1024, true, true);

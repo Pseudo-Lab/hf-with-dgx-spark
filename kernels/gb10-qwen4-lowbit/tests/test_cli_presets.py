@@ -580,7 +580,7 @@ def test_linked_expert_options(monkeypatch):
     w3 = ("--cached", "a", "--rust-int8-mtp7", "--capacity", "32768")
     flags = ("--expert-tile", "32", "--periodic-fields")
     assert parse(monkeypatch, *w3, *flags)["linked_experts"] is None
-    for name in ("compact", "vector", "column"):
+    for name in ("compact", "vector", "column", "reuse"):
         opts = ("--linked-experts", name)
         args = parse(monkeypatch, *w3, *flags, "--rust-w3", *opts)
         assert args["linked_experts"] == name

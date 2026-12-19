@@ -658,8 +658,13 @@ class Block:
         self.back = {i: torch.cuda.CUDAGraph() for i in range(1, width + commit_all)}
         if self.linked_experts is not None:
             with (
-                front.w3_tile_vectors(self.linked_experts in ("vector", "column")),
-                front._column_tiles(self._linked_columns),
+                front.w3_tile_vectors(
+                    self.linked_experts in ("vector", "column", "reuse")
+                ),
+                front._column_tiles(
+                    self._linked_columns,
+                    reuse=self.linked_experts == "reuse" and width == 128,
+                ),
             ):
                 self._capture(taps)
         else:

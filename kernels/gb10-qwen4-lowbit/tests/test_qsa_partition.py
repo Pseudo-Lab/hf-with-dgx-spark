@@ -98,7 +98,8 @@ def test_preconditions(width, cap, striped, api):
         target.pair_linked(graph(width=width, runner=runner), ())
 
 
-def test_linked_experts(api, monkeypatch):
+@pytest.mark.parametrize("kind", ("column", "reuse"))
+def test_linked_experts(api, monkeypatch, kind):
     from gb10_qwen4_lowbit import batch, moe, w3
 
     front, target = api
@@ -139,7 +140,7 @@ def test_linked_experts(api, monkeypatch):
             nbytes=52428800, columns=dict.fromkeys(weights), ready=lambda: True
         ),
     )
-    with front.linked_experts("column"):
+    with front.linked_experts(kind):
         plans = [target._expert_plan(r, width, 32)[1] for width in (32, 64, 128)]
         assert all(p is r._linked_columns for p in plans)
         r._linked_columns.ready = lambda: False
