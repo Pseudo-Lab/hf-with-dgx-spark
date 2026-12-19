@@ -626,7 +626,16 @@ class Qwen4BatchDelta(Benchmark):
             raise RuntimeError("Batched DeltaNet bit mismatch")
 
     @torch.inference_mode()
-    def prepare(self, slots, period, *, count=4, vector=False, pack_exponents=False):
+    def prepare(
+        self,
+        slots,
+        period,
+        *,
+        count=4,
+        vector=False,
+        pack_exponents=False,
+        striped=False,
+    ):
         self.steps = count
 
         def bf(*shape):
@@ -653,7 +662,7 @@ class Qwen4BatchDelta(Benchmark):
         tables = importlib.import_module(module.__name__ + ".tables")
         self.sigmoid = tables.lookup(self.state.device)[1]
         self.direct = module.window._batch_advance
-        warps = 16 if period == 8 else 8
+        warps = 4 if striped else 16 if period == 8 else 8
         with module.rust_batch_state(
             period=period, warps=warps, vector=vector, pack_exponents=pack_exponents
         ):
@@ -814,6 +823,36 @@ class Qwen4BatchDelta(Benchmark):
 
     benchmark_eight_final_bits = invoke
     verify_eight_final_bits = reference
+
+    def setup_pair_tail_striped(self):
+        self.prepare(2, 8, count=19, vector=True, pack_exponents=True, striped=True)
+
+    benchmark_pair_tail_striped = invoke
+    verify_pair_tail_striped = reference
+
+    def setup_eight_tail_striped(self):
+        self.prepare(8, 8, count=19, vector=True, pack_exponents=True, striped=True)
+
+    benchmark_eight_tail_striped = invoke
+    verify_eight_tail_striped = reference
+
+    def setup_eight_long_striped(self):
+        self.prepare(8, 8, count=48, vector=True, pack_exponents=True, striped=True)
+
+    benchmark_eight_long_striped = invoke
+    verify_eight_long_striped = reference
+
+    def setup_five_final_striped(self):
+        self.prepare(5, 8, count=15, vector=True, pack_exponents=True, striped=True)
+
+    benchmark_five_final_striped = invoke
+    verify_five_final_striped = reference
+
+    def setup_eight_final_striped(self):
+        self.prepare(8, 8, count=63, vector=True, pack_exponents=True, striped=True)
+
+    benchmark_eight_final_striped = invoke
+    verify_eight_final_striped = reference
 
 
 class Qwen4GroupedQSA(Benchmark):
