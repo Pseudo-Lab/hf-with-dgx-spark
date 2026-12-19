@@ -94,8 +94,21 @@ unsafe fn read4(addr: u32) -> [u32; 4] {
 }
 
 #[inline(always)]
-unsafe fn activate(silu: *const u16, v: u32) -> u32 {
-    ld(silu, v & 65535) as u32 | (ld(silu, v >> 16) as u32) << 16
+unsafe fn activate(silu: *const u16, v: u32, tid: u32) -> u32 {
+    // All eight warps must reach the same block barrier after stmatrix.
+    // Branching on the warp number lets LLVM clone that barrier into
+    // both arms. Predicate only the table reads and the BF16 pair merge.
+    let mut pair = v;
+    asm!(
+        "{{ .reg .pred use_gate; .reg .b32 x,y;",
+        "setp.lt.u32 use_gate,{tid},128;",
+        "@use_gate ld.global.u16 x,[{lo}];",
+        "@use_gate ld.global.u16 y,[{hi}];",
+        "@use_gate prmt.b32 {pair},x,y,0x5410; }}",
+        lo=in(reg64)silu.add((v&65535)as usize),
+        hi=in(reg64)silu.add((v>>16)as usize),
+        pair=inout(reg32)pair, tid=in(reg32)tid,options(readonly,nostack));
+    pair
 }
 
 #[inline(always)]
@@ -127,9 +140,9 @@ unsafe fn write_tile<const K: u32, const M: u32, const W: usize, const GATE: boo
     }
     let mut u=super::pack(v[0],v[1]);
     let mut t=super::pack(v[2],v[3]);
-    if GATE && tid<128 {
-        u=activate(silu,u);
-        t=activate(silu,t);
+    if GATE {
+        u=activate(silu,u,tid);
+        t=activate(silu,t,tid);
     }
     // Lanes 0..7 and 8..15 point to the two transposed m8n8
     // matrices. The vector XOR mirrors the later 16-byte reads.

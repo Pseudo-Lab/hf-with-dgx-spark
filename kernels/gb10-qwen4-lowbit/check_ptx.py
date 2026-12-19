@@ -958,8 +958,13 @@ def fused_prefill_ptx(text):
                 and body.count("fma.rn.f32.f16 ") == body.count("0f80000000") == 64
                 and body.count("mul.rn.f32x2") == 32
                 and body.count("cvt.rn.bf16x2.f32") == 32 + 2 * width
+                # A block barrier in each arm of a divergent gate branch
+                # has distinct instruction addresses. Keep one rendezvous.
+                and body.count("bar.sync 0;") == 3
+                and body.count("@use_gate ld.global.u16") == 4 * width * int(gate)
+                and body.count("@use_gate prmt.b32") == 2 * width * int(gate)
                 and body.count("stmatrix.sync.aligned.m8n8.x2.trans.shared.b16")
-                >= width
+                == width
                 and body.count("ld.shared.v4.b32") == 1 + int(gate)
                 and body.count("mul.rn.bf16x2") == 4 * int(gate)
                 and body.count("st.global.v4.u32") == 1
