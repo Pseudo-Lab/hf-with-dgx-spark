@@ -102,7 +102,7 @@ def expand(parser, args):
     }
     keep.add("linked_shared")
     if args.spark == "bf16":
-        keep.add("graph_grams")
+        keep.update(("graph_grams", "ahead_grams"))
     if args.reserve_gib is not None:
         keep.add("reserve_gib")
     for key, value in vars(args).items():

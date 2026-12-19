@@ -1022,3 +1022,19 @@ def test_bound_wide_graphs(monkeypatch, mode, group):
     for invalid in ((), ("--qsa-bands",), (*opt, "--qsa-bands"), ("--qsa-fixed", "2")):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *base, *invalid, "--cycle-width", "512")
+
+
+def test_ahead_grams(monkeypatch):
+    for flags in ((), ("--graph-grams", "recent"), ("--graph-grams", "always")):
+        params = parse(monkeypatch, "--spark", "bf16", "--ahead-grams", *flags)
+        assert params["ahead_grams"] and params["mapped_grams"] and params["rust_ple"]
+    assert not parse(monkeypatch, "--spark", "bf16")["ahead_grams"]
+    for opts in (
+        (),
+        ("--spark", "w3"),
+        ("--profile", "channel4"),
+        ("--mapped-grams",),
+        ("--rust-mtp7", "--rust-ple"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *opts, "--ahead-grams")

@@ -55,12 +55,12 @@ def projections(x, keys, values):
     return out
 
 
-def forward(runner, layer, x, ids, undo):
+def forward(runner, layer, x, ids, undo, *, early=None):
     """Keep both token-history and dilated-convolution transitions causal."""
     if getattr(runner, "rust_ple", False):
         from .ple import window
 
-        return window(runner, layer, x, ids, undo)
+        return window(runner, layer, x, ids, undo, early=early)
     cache = runner.private
     rows = []
     # State 2 contains prior token IDs. State 1 is independent of it and
