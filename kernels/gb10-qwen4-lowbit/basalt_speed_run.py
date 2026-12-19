@@ -28,9 +28,17 @@ def cache(runner, ids, n):
 
 
 def proof(runner, inputs, k, tok):
+    result = verify_generation(
+        runner, inputs, bench.LIMITS[k], structure=tok if k == "struct" else None
+    )
+    check.work(k, result)
+    return result
+
+
+def verify_generation(runner, inputs, limit, *, structure=None):
     # Keep the full raw proof bounded on a unified-memory machine. Check
     # greedy choices and hash contiguous FP32 bytes in generation order.
-    ids, parts = runner.generate(inputs, bench.LIMITS[k], output_logits=True)
+    ids, parts = runner.generate(inputs, limit, output_logits=True)
     h = hashlib.sha256()
     ev.check(
         len(ids) == len(parts) and not set(ids[:-1]).intersection(accuracy.EOS),
@@ -53,20 +61,23 @@ def proof(runner, inputs, k, tok):
         "eos": ids[-1] in accuracy.EOS,
         "cache": cache(runner, inputs, len(ids)),
     }
-    if k == "struct":
+    if structure is not None:
         result["structured"] = bench.structured(
-            tok.decode(
+            structure.decode(
                 ids, skip_special_tokens=True, clean_up_tokenization_spaces=False
             )
         )
-    check.work(k, result)
     return result
 
 
 def timed(runner, inputs, gold, k):
+    return time_generation(runner, inputs, gold, bench.LIMITS[k])
+
+
+def time_generation(runner, inputs, gold, limit):
     timer = r.b.TokenTimer()
     start = r.clock()
-    ids, _ = runner.generate(inputs, bench.LIMITS[k], streamer=timer)
+    ids, _ = runner.generate(inputs, limit, streamer=timer)
     end = r.clock()
     n = len(ids)
     stamp = cache(runner, inputs, n)

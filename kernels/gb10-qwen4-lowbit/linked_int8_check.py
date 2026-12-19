@@ -1,0 +1,232 @@
+"""Audit verified INT8 input and output panels on a single causal sequence."""
+
+import argparse
+import json
+from functools import lru_cache
+from pathlib import Path
+
+import basalt_speed_check as baseline
+import evidence as ev
+import linked_prompts as local
+import retrieval_check
+import search_check
+
+METHODS = ("series16", "periodic128", "panel32", "mixed32")
+CASES = ("struct", *local.TEXTS)
+REPLAY = {m: m if m == "series16" else "periodic128" for m in METHODS}
+WIDTHS = (32, 64, 128)
+ROOT = ev.OUT.parent / "linked-int8"
+SOURCES = baseline.SOURCES | {
+    "linked_prompts.py",
+    "linked_int8_check.py",
+    "linked_int8_run.py",
+    "vector_draft_run.py",
+}
+INPUTS = {
+    "csv": {
+        "length": 87,
+        "input": "3b5ba330250ca9ef6373e99d90ccecd8a5ee6539b88fa24737213067fc2f3414",
+        "text": "5ebc084b65499f8ea52c0b3cede0227090f6f9e8ac535cbb4c4b41204a764604",
+    },
+    "series": {
+        "length": 76,
+        "input": "3708be0e08fd1ce714f29578aee996a9390abc5a60b5a1c8f3702e46ab9b4a5e",
+        "text": "4c1fdc2b0e81dc7e2009696c429ef01fad8423803475f5e09c0d0a1f41d8ef18",
+    },
+    "korean": {
+        "length": 102,
+        "input": "0b5af194c1423a32954926399596a12d660a5bfd364781f253c50e260002eb42",
+        "text": "c2f59576f154702cd17c60280b8170c16686fe75d0ea2e5c973fcc68569b95fc",
+    },
+}
+
+
+def config():
+    return {
+        "base": baseline.policy(),
+        "anchor": "struct",
+        "tasks": INPUTS,
+        "limit": local.LIMIT,
+        "modes": list(METHODS),
+        "widths": list(WIDTHS),
+        "order": list(METHODS + METHODS[::-1]),
+    }
+
+
+def calls(name):
+    if name not in METHODS[2:]:
+        return {}
+    tag = "panel_i8_" + ("mixed_" if name == "mixed32" else "")
+    return {
+        str(width): {
+            tag + "2048_32": 10 * width // 32,
+            "z_" + tag + "2048_32": 30 * width // 32,
+            tag + "4096_32": 40 * width // 32,
+        }
+        for width in WIDTHS
+    }
+
+
+def limit(k):
+    return baseline.bench.LIMITS[k] if k == "struct" else local.LIMIT
+
+
+@lru_cache(maxsize=2)
+def control(folder, git):
+    source = folder / "basalt-speed"
+    ref = ev.read(source / "scalar.json")
+    mtp = ev.read(source / "mtp.json")
+    baseline.report(ref, mtp, folder, git)
+    return ref, mtp
+
+
+def check_work(k, v, anchor):
+    if k == "struct":
+        ev.check(v == anchor["proof"][k], "Changed public proof")
+        return baseline.work(k, v)
+    n = v["tokens"]
+    ev.check(
+        2 <= n <= limit(k)
+        and type(n) is int
+        and type(v["eos"]) is bool
+        and (v["eos"] or n == limit(k)),
+        "Wrong stop",
+    )
+    ev.sha(v["output"])
+    ev.sha(v["logits"])
+    return ev.cache_size(v["cache"], INPUTS[k]["length"] + n - 1)
+
+
+def timing(row, n):
+    start, end, wall = (row[k] for k in ("first_ns", "last_ns", "total_ns"))
+    ev.check(
+        all(type(t) is int for t in (start, end, wall)) and 0 < start < end <= wall,
+        "Wrong clock",
+    )
+    return {
+        "first_ms": start / 1e6,
+        "decode_tps": (n - 1) * 1e9 / (wall - start),
+        "wall_tps": n * 1e9 / wall,
+        "ms": wall / 1e6,
+    }
+
+
+def replay(data, proof, prior):
+    prior_history = {}
+    summary = {}
+    ev.check(set(data) == set(METHODS), "Wrong method")
+    for name in METHODS:
+        row = data[name]
+        ev.check(
+            row["capture"] == calls(name) and set(row["events"]) == set(CASES),
+            "Missing attention capture",
+        )
+        for k in CASES:
+            record = row["events"][k]
+            ev.check(
+                record["proof"] == ev.fingerprint(proof[k]), "Missing causal proof"
+            )
+            events = record["events"]
+            baseline.events(events, REPLAY[name], proof[k]["tokens"])
+            key = (REPLAY[name], k)
+            ev.check(
+                prior_history.setdefault(key, events) == events,
+                "Changed proposal sequence",
+            )
+            if k == "struct":
+                saved = prior["verified_cases"][REPLAY[name]][k]
+                ev.check(
+                    all(
+                        saved[x] == events[x] for x in ("history", "periodic", "widths")
+                    ),
+                    "Different Basalt schedule",
+                )
+            large = [
+                (int(w), *v) for w, v in events["widths"].items() if int(w) in WIDTHS
+            ]
+            summary.setdefault(name, {})[k] = {
+                "linked": sum(n for w, n, t in large),
+                "linked_accepted": sum(t for w, n, t in large),
+                "panels": sum(n * w // 32 for w, n, t in large),
+            }
+    ev.check(
+        any(row["linked"] for row in summary["panel32"].values()),
+        "Linked panels never ran",
+    )
+    return summary
+
+
+def report(d, inputs, git):
+    ref, source, _ = baseline.quality.target(inputs, baseline.PROFILE, git)
+    anchor, prior = control(inputs, git)
+    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+    ev.check(
+        d["config"] == config()
+        and d["source"] == source
+        and d["anchor"] == prior["verified"]
+        and 0 < d["peak"] < 100 * 2**30
+        and len({x["kernel"]["commit"] for x in d["build"].values()}) == 1,
+        "Wrong configuration or build",
+    )
+    gold = d["proof"]
+    ev.check(gold.keys() == set(CASES), "Missing prompt")
+    cache = sum(check_work(k, v, anchor) for k, v in gold.items())
+    n = sum(v["tokens"] for v in gold.values())
+    events = replay(d["methods"], gold, prior)
+    stats = {m: {k: [] for k in CASES} for m in METHODS}
+    for j, (entry, method) in enumerate(
+        zip(d["trials"], config()["order"], strict=True)
+    ):
+        ev.check(entry["mode"] == method, "Unbalanced order")
+        for row, k in zip(
+            entry["runs"], CASES if j < len(METHODS) else CASES[::-1], strict=True
+        ):
+            p = gold[k]
+            ev.check(
+                row["case"] == k
+                and row["output"] == p["output"]
+                and row["cache"] == ev.fingerprint(p["cache"])
+                and row["events"] == d["methods"][method]["events"][k]["events"],
+                "Timed work changed",
+            )
+            stats[method][k].append(timing(row, p["tokens"]))
+    totals = {}
+    for method in METHODS:
+        times = stats[method]
+        totals[method] = {}
+        for rows in (CASES, CASES[1:]):
+            tokens = sum(gold[k]["tokens"] for k in rows)
+            wall = sum(sum(q["ms"] for q in times[k]) for k in rows) / 2
+            post = wall - sum(sum(q["first_ms"] for q in times[k]) for k in rows) / 2
+            totals[method]["all" if rows == CASES else "local"] = {
+                "ms": wall,
+                "wall_tps": tokens * 1000 / wall,
+                "decode_tps": (tokens - len(rows)) * 1000 / post,
+            }
+    return {
+        "tokens": n,
+        "logits": ev.V * n,
+        "cache": cache,
+        "usage": events,
+        "samples": stats,
+        "totals": totals,
+    }
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", type=Path, nargs="?", default=ROOT)
+    p.add_argument("--inputs", type=Path, default=ROOT.parent)
+    p.add_argument("--write", action="store_true")
+    p.add_argument("--git", action="store_true")
+    a = p.parse_args()
+    result = report(ev.read(a.folder / "pair.json"), a.inputs, a.git)
+    dst = a.folder / "summary.json"
+    if a.write:
+        dst.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    ev.check(ev.read(dst) == result, "Changed summary")
+    print(result["tokens"], result["totals"])
+
+
+if __name__ == "__main__":
+    main()
