@@ -187,6 +187,24 @@ class PairedQueries(unittest.TestCase):
             with self.assertRaises((ValueError, RuntimeError, AssertionError)):
                 c.config(bad)
 
+    def test_shared(self):
+        self.assertEqual(c.config("shared")["order"], list(c.SHARED + c.SHARED[::-1]))
+        self.assertEqual(c.config("shared")["paired_limit"], 6144)
+        self.assertIn("src/tile_vectors.rs", c.sources("shared"))
+        self.assertEqual(c.sources("head"), c.SOURCES)
+        for layout in c.SHARED[1:]:
+            baseline = "head128" if layout == "head_shared" else "column"
+            x = c.calls(layout)
+            for n in ("32", "64", "128"):
+                row = x[n].copy()
+                self.assertEqual(row.pop("linked_gate"), 40)
+                self.assertEqual(row.pop("linked_down"), 40)
+                if n == "128" and layout == "reuse":
+                    row["w3_column_tiles_up"] = row.pop("w3_reuse_tiles_up")
+                self.assertEqual(row, c.calls(baseline)[n])
+                self.assertIn(layout, c.PAIRED)
+                self.assertEqual(c.REPLAY[layout], "periodic128")
+
     def test_experts(self):
         self.assertEqual(
             c.config("experts")["order"], list(c.EXPERTS + c.EXPERTS[::-1])

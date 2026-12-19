@@ -19,6 +19,7 @@ CARRY = ("vocab32", "carry32", "quad", "carry_quad")
 LAYOUTS = ("vocab32", "interleaved", "quad")
 CASES = ("struct", *local.TEXTS)
 EXPERTS = ("head128", "compact", "vector", "column")
+SHARED = ("column", "shared", "reuse", "head_shared")
 PHASES = {
     "int8": METHODS,
     "vocab": VOCAB,
@@ -27,8 +28,9 @@ PHASES = {
     "qsa": QSA,
     "head": HEAD,
     "experts": EXPERTS,
+    "shared": SHARED,
 }
-PAIRED = ("pair_quad", *EXPERTS)
+PAIRED = ("pair_quad", *EXPERTS, *SHARED[1:])
 QUAD = ("carry_quad", *PAIRED)
 REPLAY = {
     m: m if m == "series16" else "periodic128"
@@ -62,6 +64,31 @@ INPUTS = {
 }
 
 
+def sources(phase):
+    if phase != "shared":
+        return SOURCES
+    return SOURCES | {
+        "src/gate_kv.rs",
+        "src/shared_down.rs",
+        "src/tile_vectors.rs",
+        "src/w3.rs",
+        *{
+            "torch-ext/gb10_qwen4_lowbit/" + name + ".py"
+            for name in (
+                "target",
+                "shared_panel",
+                "gate_kv",
+                "shared_down",
+                "front",
+                "moe",
+                "pairs",
+                "w3",
+                "bf16_panel",
+            )
+        },
+    }
+
+
 def method_set(phase):
     ev.check(type(phase) is str and phase in PHASES, "Choose a single comparison")
     return PHASES[phase]
@@ -86,12 +113,24 @@ def config(phase="int8"):
         "limit": local.LIMIT,
         "modes": list(methods),
         "widths": list(WIDTHS),
-        **({"paired_limit": 6144} if phase in ("head", "qsa", "experts") else {}),
+        **(
+            {"paired_limit": 6144}
+            if phase in ("head", "qsa", "experts", "shared")
+            else {}
+        ),
         "order": list(methods + methods[::-1]),
     }
 
 
 def calls(name):
+    if name in SHARED[1:]:
+        test = calls("head128" if name == "head_shared" else "column")
+        for width in WIDTHS:
+            row = test[str(width)]
+            row.update(linked_gate=40, linked_down=40)
+            if width == 128 and name == "reuse":
+                row["w3_reuse_tiles_up"] = row.pop("w3_column_tiles_up")
+        return test
     if name in EXPERTS[1:]:
         test = calls("head128")
         for width in WIDTHS:
@@ -340,6 +379,13 @@ def previous_head(inputs, git):
     return d
 
 
+@lru_cache(None)
+def previous_experts(inputs, git):
+    d = ev.read(inputs / "linked-experts" / "pair.json")
+    report(d, inputs, git, phase="experts")
+    return d
+
+
 def report(
     d,
     inputs,
@@ -348,6 +394,14 @@ def report(
     phase="int8",
 ):
     methods = method_set(phase)
+    if phase == "shared":
+        old = previous_experts(inputs, git)
+        ev.check(
+            d["shared_control"] == old["verified"]
+            and d["proof"] == old["proof"]
+            and d["methods"]["column"] == old["methods"]["column"],
+            "Changed W3 column baseline",
+        )
     if phase == "experts":
         old = previous_head(inputs, git)
         ev.check(
@@ -399,7 +453,7 @@ def report(
         )
     ref, source, _ = baseline.quality.target(inputs, baseline.PROFILE, git)
     anchor, prior = control(inputs, git)
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(d, ref, sources(phase), git, builds=search_check.BUILDS)
     ev.check(
         d["config"] == config(phase)
         and d["source"] == source
@@ -433,7 +487,7 @@ def report(
                 and row["cache"] == ev.fingerprint(p["cache"])
                 and row["events"] == d["methods"][method]["events"][k]["events"]
                 and (
-                    not (phase in ("head", "qsa", "experts"))
+                    not (phase in ("head", "qsa", "experts", "shared"))
                     or ev.fingerprint(row["paired"])
                     == ev.fingerprint(
                         d["methods"][method]["events"][k]

@@ -28,15 +28,17 @@ def capture(api, runner, mode):
     blocks = dict(runner.blocks)
     trace = {}
     mixed = mode in (*check.VOCAB, "carry32")
-    experts = mode in check.EXPERTS[1:]
+    layout = "column" if mode == "shared" else mode
+    experts = layout in (*check.EXPERTS[1:], "reuse")
     with (
         api.front.linked_attention("quad" if mode in check.QUAD else mode)
         if mode in (*check.LAYOUTS[1:], *check.QUAD)
         else api.front.paired_panel(mixed, mixed=mixed),
         api.front.linked_vocab32(mode in (*check.LAYOUTS, "carry32", *check.QUAD)),
-        api.front.linked_vocab128(mode in check.EXPERTS),
+        api.front.linked_vocab128(mode in (*check.EXPERTS, *check.SHARED)),
+        api.front.linked_shared(mode in check.SHARED[1:]),
         api.front.linked_state(mode in ("carry32", *check.QUAD)),
-        api.front.linked_experts(mode if experts else None),
+        api.front.linked_experts(layout if experts else None),
     ):
         for width in check.WIDTHS:
             with api.front.observe(graph_only=True) as calls:
@@ -54,7 +56,7 @@ def capture(api, runner, mode):
                     for hit in calls
                     if "panel_i8_" in hit
                     or hit.startswith("vocab")
-                    or hit == "carry16"
+                    or hit in ("carry16", "linked_gate", "linked_down")
                     or (
                         experts
                         and (
@@ -169,7 +171,7 @@ def experiment(
                     "Changed proposal history",
                 )
                 row.update(case=k, events=events)
-                if phase in ("head", "qsa", "experts"):
+                if phase in ("head", "qsa", "experts", "shared"):
                     row["paired"] = list(runner.paired_steps)
                 print(
                     "time",
@@ -201,7 +203,9 @@ def run(a):
     path = a.private / (base.PROFILE + ".safetensors")
     ev.check(study.file_hash(path) == source, "Wrong W3 cache")
     cfg = base.policy()
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCES)])
+    d = r.named_environment(
+        {n: retrieval_check.source(n) for n in sorted(check.sources(a.phase))}
+    )
     d.update(
         config=check.config(a.phase),
         source=source,
@@ -214,6 +218,10 @@ def run(a):
     if a.phase == "vocab":
         previous = check.previous(a.inputs, True)
         d["vocab_control"] = previous["verified"]
+        d["proof"] = dict(previous["proof"])
+    if a.phase == "shared":
+        previous = check.previous_experts(a.inputs, True)
+        d["shared_control"] = previous["verified"]
         d["proof"] = dict(previous["proof"])
     if a.phase == "experts":
         previous = check.previous_head(a.inputs, True)
