@@ -68,7 +68,7 @@ class WideSuffix:
 _DIGIT = 15
 
 
-def _fields(ids):
+def _fields(ids, limit=192):
     """Collapse decimal strings into (value, minimum_width) pairs.
 
     Leave a partial last field out of the pattern search. Its observed
@@ -76,7 +76,7 @@ def _fields(ids):
     """
     seq = []
     digits = []
-    start = max(0, len(ids) - 192)
+    start = max(0, len(ids) - limit)
     cropped = start and _DIGIT <= ids[start - 1] < _DIGIT + 10
     for token in ids[start:]:
         if _DIGIT <= token < _DIGIT + 10:
@@ -149,6 +149,64 @@ def counters(ids, width=15):
     return ()
 
 
+def periodic(ids, budget):
+    """Propose recurring records from this answer's accepted tokens only.
+
+    Compare two whole cycles in field space. A cycle may contain several
+    records with different categorical fields or token lengths. Advance
+    each decimal independently at its own phase. Never extrapolate token
+    IDs, use unseen text or accept without the ordinary target verifier.
+    """
+    if (
+        budget < 15
+        or len(ids) < 24
+        or not any(_DIGIT <= t < _DIGIT + 10 for t in ids[-128:])
+    ):
+        return ()
+    width = next(w for w in (127, 63, 31, 15) if budget >= w)
+    seq, digits = _fields(ids, limit=1536)
+    if not seq:
+        return ()
+    # A quick literal / decimal mask keeps the full comparisons sparse.
+    mask = [t if type(t) is int else -1 for t in seq]
+    key = mask[-8:]
+    for p in range(8, min(512, len(seq) // 2) + 1):
+        if mask[-p - 8 : -p] != key or mask[-2 * p : -p] != mask[-p:]:
+            continue
+        if mask[-p:].count(-1) > p - 6:
+            continue
+        rules = {}
+        for i, item in enumerate(seq[-p:]):
+            if type(item) is tuple:
+                prior, pad = seq[i - 2 * p]
+                delta = item[0] - prior
+                if abs(delta) > 65535:
+                    break
+                rules[i] = delta, max(pad, item[1])
+        else:
+            if not any(d for d, _ in rules.values()):
+                continue
+            want = width + len(digits)
+            span = []
+            for j in range(want):
+                lap, i = divmod(j, p)
+                token = seq[i - p]
+                if type(token) is int:
+                    span.append(token)
+                else:
+                    d, pad = rules[i]
+                    number = token[0] + (lap + 1) * d
+                    if not 0 <= number < 10**9:
+                        break
+                    span.extend(_DIGIT + int(c) for c in str(number).zfill(pad))
+                # Do not skip an inconsistent partial number at a carry.
+                if len(span) >= want:
+                    if span[: len(digits)] == digits:
+                        return tuple(span[len(digits) : want])
+                    break
+    return ()
+
+
 class SeriesSuffix(WideSuffix):
     """Try decimal fields before the original bounded proposal search."""
 
@@ -156,8 +214,16 @@ class SeriesSuffix(WideSuffix):
     extend = False
     extend_again = False
     octet = False
+    periodic = False
+    from_cycle = False
 
     def continuation(self, ids, budget):
+        self.from_cycle = False
+        if self.periodic and self.octet:
+            cycle = periodic(ids, budget)
+            if cycle:
+                self.series = self.from_cycle = True
+                return cycle
         hint = ()
         for width, enabled in (
             (127, self.octet and self.extend and self.extend_again),

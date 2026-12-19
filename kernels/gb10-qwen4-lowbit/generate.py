@@ -1687,6 +1687,11 @@ def main():
         help="Try up to 127 tokens from this request's prompt for edits. Use --rust-mtp7 or a Rust low-bit model with --mtp-wide --rust-draft. Implies --suffix-127.",
     )
     parser.add_argument(
+        "--periodic-fields",
+        action="store_true",
+        help="Infer multi-record decimal cycles from this answer only and verify up to 127 proposals. Implies --suffix-127.",
+    )
+    parser.add_argument(
         "--suffix-127",
         action="store_true",
         help="After a full match of 31 or more proposals, try up to 127 decimal predictions. Implies --quad-suffix.",
@@ -2175,7 +2180,7 @@ def main():
         args.prompt_lookup_127 = True
     if args.prompt_lookup_127:
         args.prompt_lookup = True
-    if args.prompt_lookup:
+    if args.prompt_lookup or args.periodic_fields:
         args.suffix_127 = True
     if args.suffix_127:
         args.quad_suffix = True
@@ -2434,6 +2439,7 @@ def main():
                 double=args.double_suffix,
                 quad=args.quad_suffix,
                 octet=args.suffix_127,
+                periodic=args.periodic_fields,
                 prompt_lookup=args.prompt_lookup,
                 prompt_lookup_127=args.prompt_lookup_127,
                 repeat_edits=args.repeat_edits,
@@ -2582,6 +2588,8 @@ def main():
                             row["quad_blocks"] = runner.checked.count(63)
                         if args.suffix_127:
                             row["octet_blocks"] = runner.checked.count(127)
+                            if args.periodic_fields:
+                                row["periodic_blocks"] = len(runner.periodic_steps)
                     if args.prompt_lookup:
                         if args.prompt_lookup_127:
                             row["prompt_lookup_127"] = True

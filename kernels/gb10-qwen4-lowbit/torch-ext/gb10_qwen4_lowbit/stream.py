@@ -278,6 +278,7 @@ class Stream(Decoder):
         self._reuse_suffix = False
         self._wide_suffix = False
         self._series = False
+        self._periodic = False
         self._double_suffix = False
         self._quad_suffix = False
         self._octet_suffix = False
@@ -674,6 +675,7 @@ class Stream(Decoder):
         double=False,
         quad=False,
         octet=False,
+        periodic=False,
         prompt_lookup=False,
         prompt_lookup_127=False,
         repeat_edits=False,
@@ -707,6 +709,9 @@ class Stream(Decoder):
             raise ValueError("Repeated edits require wide prompt lookup")
         if type(guard_edits) is not bool or (guard_edits and not repeat_edits):
             raise ValueError("Guarded edits require repeated edits")
+        if type(periodic) is not bool or (periodic and not octet):
+            raise ValueError("Periodic fields require 128-position series verification")
+        self._periodic = periodic
         self._guard_edits = guard_edits
         self._repeat_edits = repeat_edits
         self._prompt_lookup_127 = prompt_lookup_127
@@ -723,9 +728,11 @@ class Stream(Decoder):
         if self._series:
             suffix = SeriesSuffix()
             suffix.octet = self._octet_suffix
+            suffix.periodic = self._periodic
         elif self._reuse_suffix:
             suffix = WideSuffix() if self._wide_suffix else Suffix()
         self.series_blocks = 0
+        self.periodic_steps = []
         self.prompt_spans = []
         self.copied = []
         self.accepted = []
@@ -810,6 +817,8 @@ class Stream(Decoder):
                         and self.predictor.copied in (14, 30, 62, 126)
                     ):
                         self.series_blocks += 1
+                        if suffix.from_cycle:
+                            self.periodic_steps.append(len(self.checked))
                 self.drafted.append(drafted)
                 width = guess.size(0) + 1
             elif self.adaptive:

@@ -350,3 +350,32 @@ def test_inline_decay(monkeypatch):
     assert a["fused_delta_prepare"] and a["inline_decay"]
     assert a == parse(monkeypatch, *base, "--fused-delta-prepare", "--inline-decay")
     assert not parse(monkeypatch, *base, "--fused-delta-prepare")["inline_decay"]
+
+
+def test_periodic_fields_explicit(monkeypatch):
+    flags = (
+        "--cached",
+        "w.safetensors",
+        "--rust-int8-mtp7",
+        "--window-limit",
+        "16",
+        "--capacity",
+        "32768",
+        "--expert-tile",
+        "32",
+        "--rust-mixer",
+    )
+    args = parse(monkeypatch, *flags, "--periodic-fields")
+    for key in (
+        "periodic_fields",
+        "suffix_127",
+        "quad_suffix",
+        "double_suffix",
+        "series_suffix",
+        "wide_suffix",
+        "reuse_suffix",
+    ):
+        assert args[key] is True
+    old = parse(monkeypatch, *flags, "--suffix-127")
+    assert old["periodic_fields"] is False
+    assert args["attn_tile"] == 16
