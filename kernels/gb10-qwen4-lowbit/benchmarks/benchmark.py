@@ -1757,7 +1757,7 @@ class AdaptiveLaneExperts(Benchmark):
     }
 
     @torch.inference_mode()
-    def _setup(self, bits, up, padded):
+    def _setup(self, bits, up, padded, *, stream=False):
         import hashlib
 
         mod = importlib.import_module(self.kernel.__name__ + ".lane_tables")
@@ -1780,6 +1780,7 @@ class AdaptiveLaneExperts(Benchmark):
         # Decode from canonical words before the layout-specific shuffle.
         self.ref = mod.reference(raw, levels)
         self.w = enc.pack(raw, padded=padded)
+        self.stream = stream
         h = hashlib.sha256()
         for value in (self.x, self.labels, levels, raw):
             h.update(value.contiguous().view(torch.uint8).cpu().numpy())
@@ -1792,7 +1793,14 @@ class AdaptiveLaneExperts(Benchmark):
             "bytes": self.w.low.nbytes + self.w.table.nbytes,
             "input_sha256": h.hexdigest(),
         }
-        self.benchmark_up2()
+        if stream:
+            self.params["stream"] = True
+        with self.kernel.front.observe() as calls:
+            self.benchmark_up2()
+        mode = 40 if padded else 10 * bits + 5
+        key = f"lane{mode}" + ("_stream" if stream else "") + ("_up" if up else "_down")
+        if calls != [key]:
+            raise RuntimeError(f"Expected only {key}, got {calls}")
         _check_projection(self.out, self.verify_up2())
 
     def setup_up2(self):
@@ -1829,7 +1837,39 @@ class AdaptiveLaneExperts(Benchmark):
             result.append(y.masked_fill_(~((ids >= 0) & (ids < 32))[:, None], 0))
         return torch.cat(result)
 
-    benchmark_up2 = NestedExperts.benchmark_up2
+    @torch.inference_mode()
+    def benchmark_up2(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            self.out = self.w.project(self.x, self.labels, stream=self.stream)
+        finally:
+            context.reset(token)
+
+    def setup_up2_stream(self):
+        self._setup(2, True, False, stream=True)
+
+    benchmark_up2_stream = benchmark_up2
+    verify_up2_stream = verify_up2
+
+    def setup_up3_stream(self):
+        self._setup(3, True, False, stream=True)
+
+    benchmark_up3_stream = benchmark_up2
+    verify_up3_stream = verify_up2
+
+    def setup_down2_stream(self):
+        self._setup(2, False, False, stream=True)
+
+    benchmark_down2_stream = benchmark_up2
+    verify_down2_stream = verify_up2
+
+    def setup_down3_stream(self):
+        self._setup(3, False, False, stream=True)
+
+    benchmark_down3_stream = benchmark_up2
+    verify_down3_stream = verify_up2
+
     benchmark_up2_wide = benchmark_up2
     verify_up2_wide = verify_up2
     benchmark_up3 = benchmark_up2
@@ -1854,7 +1894,7 @@ class SignedAttention(Benchmark):
     seed = 4317
 
     @torch.inference_mode()
-    def _setup(self, rows, kind, paired, *, mixed=False, interleaved=False):
+    def _setup(self, rows, kind, paired, *, mixed=False, interleaved=False, quad=False):
         import hashlib
 
         self.ops = importlib.import_module(self.kernel.__name__ + ".int8_panel")
@@ -1876,6 +1916,7 @@ class SignedAttention(Benchmark):
         self.paired = paired
         self.mixed = mixed
         self.interleaved = interleaved
+        self.quad = quad
         self.matrices = []
         self.weights = []
         h = hashlib.sha256()
@@ -1908,10 +1949,22 @@ class SignedAttention(Benchmark):
         }
         if rows == 128:
             self.params["interleaved"] = interleaved
+        if quad:
+            self.params["quad"] = True
         key = (
             ("z_" if kind == "joint" else "")
             + "panel_i8_"
-            + ("mixed_" if mixed else "paired_" if paired else "")
+            + (
+                "query_"
+                if quad and kind == "query"
+                else "quad_"
+                if quad
+                else "mixed_"
+                if mixed
+                else "paired_"
+                if paired
+                else ""
+            )
             + str(k)
             + ("_128" if interleaved else "_32")
         )
@@ -1934,7 +1987,11 @@ class SignedAttention(Benchmark):
                 outputs = tuple(torch.cat(rows) for rows in zip(*panels, strict=True))
             else:
                 outputs = self.ops.project(
-                    self.binding, self.x, *self.matrices, interleaved=self.interleaved
+                    self.binding,
+                    self.x,
+                    *self.matrices,
+                    interleaved=self.interleaved,
+                    quad=self.quad,
                 )
         self.out = torch.cat(outputs, dim=-1) if len(outputs) == 2 else outputs[0]
 
@@ -2069,6 +2126,24 @@ class SignedAttention(Benchmark):
 
     benchmark_output128_interleaved = _run
     verify_output128_interleaved = _reference
+
+    def setup_joint128_quad(self):
+        self._setup(128, "joint", True, mixed=True, interleaved=True, quad=True)
+
+    benchmark_joint128_quad = _run
+    verify_joint128_quad = _reference
+
+    def setup_query128_quad(self):
+        self._setup(128, "query", True, mixed=True, interleaved=True, quad=True)
+
+    benchmark_query128_quad = _run
+    verify_query128_quad = _reference
+
+    def setup_output128_quad(self):
+        self._setup(128, "output", True, mixed=True, interleaved=True, quad=True)
+
+    benchmark_output128_quad = _run
+    verify_output128_quad = _reference
 
 
 class W3TileLoads(Benchmark):
