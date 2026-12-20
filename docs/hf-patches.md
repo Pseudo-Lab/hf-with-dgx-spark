@@ -234,6 +234,8 @@ DGX Spark 한 대에서 [KREW 빌드 3359d0d](https://github.com/Pseudo-Lab/hf-w
 
 수정판은 [비트 비교](benchmark-bitwise.diff), [비교 전 출력 보존](benchmark-snapshot-exact.diff), [마지막 그래프 출력](benchmark-replay.diff), [두 비교 규칙 연결](benchmark-replay-exact.diff) 순으로만 적용했다. 기본 실행기의 [덮어쓰기 문제](hf-benchmark-output.md)는 [별도의 최소 수정](benchmark-snapshot.diff)으로 먼저 논의할 수 있다. 선택 실행이나 작업명 변경 패치는 이 비교에 들어가지 않는다. 상위 저장소와 Hub에 변경을 게시하지 않았다.
 
+[BF16 전문가 한 층의 입력 분포 재현](../reports/qwen4-gb10/hf-prefill.md#17번-층의-전문가-분포만-재현한-hf-벤치마크)은 같은 계산에서도 일부 길이만 그래프를 쓸 수 있는 경우다. 여섯 작업은 `Qwen4PrefillExperts`, 일반 호출 네 작업은 `Qwen4ExtendedExperts`로 나눴다. 기존 구현이 호스트 메모리를 복사하는 길이에서는 양쪽을 일반 호출로 측정했다.
+
 ### 같은 실행을 다시 해도 커널 순위가 같을까
 
 [처음 기록](../reports/qwen4-gb10/gb10-01/hf-release.json)과 [독립 재실행](../reports/qwen4-gb10/gb10-01/hf-release-repeat.json)에서 **각각 1,479건이 통과**했다. 두 번째는 [공개 재현 도구](replay_hf_release.py)로 새 작업 디렉터리에서 실행했다. 두 기록의 빌드, 실행기, 작업 목록, 검증 상태, 실행 모드와 개발판의 인자 지문이 일치했다. 배포판과 수정 전 개발판의 허용오차 검사는 그대로다.

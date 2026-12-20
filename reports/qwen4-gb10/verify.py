@@ -44,6 +44,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_wide.py", None),
     (BASE.parent / "docs", "check_hf_prefill.py", "--git"),
     (BASE.parent / "docs", "test_hf_prefill.py", None),
+    (BASE.parent / "docs", "check_hf_expert_prefill.py", "--git"),
+    (BASE.parent / "docs", "test_hf_expert_prefill.py", None),
     (DATA.parent, "prefill_plot.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--short", "both"),
     (BASE.parent / "docs", "check_hf_start.py", None),

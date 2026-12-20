@@ -116,3 +116,32 @@ for i in 0 1 2 3 4 5 6 7; do
 done
 python3 -BES docs/check_hf_prefill.py --folder "$NEW" --inputs "$OUT" --write --git
 ```
+
+## 17번 층의 전문가 분포만 재현한 HF 벤치마크
+
+[전체 모델의 BF16 기록](gb10-01/hf-prefill/1-default.json)에서 입력 다섯 개에 대해 17번 층의 전문가 256개가 각각 몇 번 선택됐는지 가져왔다. 같은 횟수를 만족하도록 토큰별 경로를 새로 만들었다. 가중치는 기초 행렬 8개와 배율 32개를 조합했고, 입력과 게이트 값도 합성했다. 원본 가중치와 문장 없이 실행할 수 있다.
+
+[HF CLI 네 실행의 측정값](gb10-01/hf-expert-prefill.json)에서 GPU 시간의 평균을 먼저 구했고, 아래에는 네 평균의 중앙값을 적었다. 한 번씩 5회 예열 뒤 25회 측정했다. 배수는 기존 시간 ÷ 새 시간이다. 더 빨랐던 횟수는 네 실행 각각에서 A와 B의 평균을 비교했다.
+
+| 입력 토큰 | 선택된 전문가 수 | 측정 | 기존(ms) | staged(ms) | 배수 | staged 우세 |
+|---:|---:|---|---:|---:|---:|---:|
+| 38 | 75 | 그래프 | 1.637 | 1.580 | 1.04배 | 4/4 |
+| 2,045 | 195 | 그래프 | 8.070 | 5.455 | 1.48배 | 4/4 |
+| 8,154 | 220 | 그래프 | 23.637 | 11.122 | 2.13배 | 4/4 |
+| 8,195 | 212 | 일반 호출 | 32.540 | 11.123 | 2.93배 | 4/4 |
+| 16,676 | 226 | 일반 호출 | 43.958 | 18.679 | 2.35배 | 4/4 |
+
+**포함한 연산**은 행 재배치 또는 역순 인덱스 작성부터 게이트·상향 투영, SiLU, 원소별 곱, 하향 투영과 여덟 경로의 가중합까지다. 정렬과 스케줄 준비는 제외했다. 8,154토큰에서 2.13배라는 값은 이 합성 층에서 잰 비율이다. 같은 길이의 모델 전체 결과는 [첫 토큰 표](#첫-토큰까지의-입력-처리량)에서 확인할 수 있다.
+
+8,192토큰을 넘으면 기존 경로는 가중치를 복원하고 `grouped_mm`을 실행한다. 해당 환경에서 호스트 메모리를 복사해 CUDA 그래프 캡처에 실패했다. 중단된 기록은 제외하고 두 구현 모두 일반 호출로 측정했다. [별도 검사](../../kernels/gb10-qwen4-lowbit/tests/test_hf_expert_prefill.py)는 긴 입력에서도 새 커널을 그래프로 다시 실행해 입력과 게이트가 바뀐 결과를 비교한다. 8,154와 8,195 사이에서 입력·분포·기존 연산·호출 방식이 모두 달라진다.
+
+[측정 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/d855d9d45e80be9bf807a29185bfcac677753703/kernels/gb10-qwen4-lowbit)의 [워크로드](../../kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py)를 썼다. 아래는 저장된 결과를 검사하는 명령과 [선택 실행 패치](../../docs/hf-focus.md)를 적용한 로컬 실행 예시다. 그래프 6건과 일반 호출 4건은 입력 지문, 검증 상태와 실행 모드를 함께 확인한다.
+
+```bash
+python3 -BES docs/check_hf_expert_prefill.py --git
+python3 -BES docs/test_hf_expert_prefill.py
+
+kernels benchmark ./kernels/gb10-qwen4-lowbit/build --iterations 25 --warmup 5 \
+  --workload Qwen4PrefillExperts.p8154_original \
+  --workload Qwen4PrefillExperts.p8154_staged
+```
