@@ -1385,6 +1385,10 @@ def test_expert_major(monkeypatch, profile):
 def test_grouped_prompt_heads(monkeypatch, flags):
     plain = parse(monkeypatch, *flags)
     assert not plain["grouped_query_prefill"] and plain["sparse_values"]
+    assert not plain["qsa_channel_blocks"]
+    assert parse(
+        monkeypatch, *flags, "--grouped-query-prefill", "--qsa-channel-blocks"
+    ) == {**plain, "grouped_query_prefill": True, "qsa_channel_blocks": True}
     assert parse(monkeypatch, *flags, "--grouped-query-prefill") == {
         **plain,
         "grouped_query_prefill": True,
@@ -1447,3 +1451,9 @@ def test_expert_width_rejected(monkeypatch, capsys, flags):
     with pytest.raises(SystemExit):
         parse(monkeypatch, *flags, "--expert-64")
     assert "--expert-" in capsys.readouterr().err
+
+
+def test_blocked_qsa_requires_grouped(monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark-1024", "w3", "--qsa-channel-blocks")
+    assert "--qsa-channel-blocks requires" in capsys.readouterr().err

@@ -160,6 +160,11 @@ def test_prefix_outputs(kernel, gb10, n, case):
     with kernel.pipelined_qsa(skip_empty=True, grouped=True) as hits:
         _same(p.attend(q, k, v, selection), ref)
     assert hits == {"attend_grouped": 1}
+    with kernel.pipelined_qsa(
+        skip_empty=True, grouped=True, channel_blocks=True
+    ) as hits:
+        _same(p.attend(q, k, v, selection), ref)
+    assert hits == {"attend_channels": 1}
     _same(got, base.prefill(q, k, v, selection))
     with p.observe(attention=False) as calls:
         assert p.attend(q, k, v, selection) is None
@@ -219,6 +224,11 @@ def test_omitted_tile_zero_sign(kernel, gb10, n, case):
     with kernel.pipelined_qsa(skip_empty=True, grouped=True) as calls:
         _same(p.attend(q, k, v, selection), ref)
         assert calls == {"attend_grouped": 1}
+    with kernel.pipelined_qsa(
+        skip_empty=True, grouped=True, channel_blocks=True
+    ) as calls:
+        _same(p.attend(q, k, v, selection), ref)
+        assert calls == {"attend_channels": 1}
     with kernel.reuse_qsa() as log:
         _same(p.attend(q, k, v, selection, layer=3), ref)
         q[:, :, 261, 7] = q[:, :, 261, 7] + 4
@@ -360,6 +370,11 @@ def test_sparse_panels(kernel, gb10, n, variant):
     with kernel.pipelined_qsa(skip_empty=True, grouped=True) as calls:
         _same(p.attend(q, k, v, mask), ref)
     assert calls == {"attend_grouped": 1}
+    with kernel.pipelined_qsa(
+        skip_empty=True, grouped=True, channel_blocks=True
+    ) as calls:
+        _same(p.attend(q, k, v, mask), ref)
+    assert calls == {"attend_channels": 1}
 
 
 def test_grouped_control(kernel, monkeypatch):
@@ -411,3 +426,34 @@ def test_grouped_raw(kernel, gb10, n):
     v[..., 1::2] *= 2.0**-128
     ref = p._attend(fns["attend"], q, k, v, bits)
     _same(p._attend(fns["attend_grouped"], q, k, v, bits), ref)
+    _same(p._attend(fns["attend_channels"], q, k, v, bits), ref)
+
+
+def test_channel_block_control(kernel, monkeypatch):
+    p = _mod(kernel, "prompt")
+    x = torch.empty(0)
+    fns = {"attend_grouped": 2, "attend_channels": 3}
+    monkeypatch.setattr(p.membership, "_loaded", lambda _: fns)
+    monkeypatch.setattr(p, "qualified", lambda name, device: name == "attend_grouped")
+    with (
+        pytest.raises(ValueError, match="grouped"),
+        kernel.pipelined_qsa(skip_empty=True, channel_blocks=True),
+    ):
+        pass
+    with (
+        pytest.raises(TypeError, match="boolean"),
+        kernel.pipelined_qsa(skip_empty=True, grouped=True, channel_blocks=1),
+    ):
+        pass
+    with kernel.pipelined_qsa(skip_empty=True, grouped=True) as outer:
+        with kernel.pipelined_qsa(
+            skip_empty=True, grouped=True, channel_blocks=True
+        ) as inner:
+            assert p._full(1, x) == 1
+            monkeypatch.setattr(p, "qualified", lambda name, device: True)
+            assert p._full(1, x) == 3
+            del fns["attend_channels"]
+            assert p._full(1, x) == 1
+        assert p._full(1, x) == 2
+    assert outer == {"attend_grouped": 1} and inner == {"attend_channels": 1}
+    assert p._full(1, x) == 1

@@ -25,6 +25,34 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
     mask: *const u32,
     out: *mut u32,
 ) {
+    compute::<false>(query, key, value, mask, out);
+}
+
+/// Divide the 64 value channels of a warp into two 32-channel passes.
+/// A pass needs half the intermediate FP32 accumulator storage. Both
+/// passes use the full, ordered 128-key reduction before the old FMA.
+///
+/// # Safety
+/// Use the same buffers, strides and launch dimensions as attend_grouped.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_channels(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    compute::<true>(query, key, value, mask, out);
+}
+
+#[inline(always)]
+unsafe fn compute<const SPLIT: bool>(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
     const H: usize = 2;
     let base: u32;
     asm!("{{.shared .align 16 .b8 scratch[25600];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
@@ -192,57 +220,66 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
         });
         // Warps now own 64 output channels apiece. Probabilities
         // are rounded to BF16 before multiplying by V.
-        let mut term = [[[0.0f32; 4]; 8]; H];
-        macro_rules! accumulate {
-            ($step:expr) => {{
-                let step: u32 = $step;
-                let mut p = [[[0u32; 4]; 2]; H];
-                e2!(a, {
-                    e2!(r, {
-                        let row = a as u32 * 2 + r as u32;
-                        p[a][r] = lv(sb + (step * m * 4 + row * 32 + t) * 16);
-                    });
+        // Only a tile's output columns are independent. Splitting the K
+        // reduction or changing the normalization point would alter bits.
+        macro_rules! panel {
+            ($first:expr, $width:expr, $cols:ident) => {{
+                let mut term = [[[0.0f32; 4]; $width]; H];
+                e4!(step, {
+                    if active[step] != 0 {
+                        let mut p = [[[0u32; 4]; 2]; H];
+                        e2!(a, {
+                            e2!(r, {
+                                let row = a as u32 * 2 + r as u32;
+                                p[a][r] = lv(sb + (step as u32 * m * 4 + row * 32 + t) * 16);
+                            });
+                        });
+                        $cols!(off, {
+                            let j = $first + off;
+                            let v = global(
+                                value,
+                                (((g * (n / 32) + 4 * i + step as u32) * 256
+                                    + w * 64
+                                    + j as u32 * 8)
+                                    * 16)
+                                    + t * 4,
+                            );
+                            e2!(a, {
+                                term[a][off] = dot(p[a][0], p[a][1], v, term[a][off]);
+                            });
+                        });
+                    } else {
+                        // One zero MMA reproduces the -0 to +0 transition.
+                        $cols!(off, {
+                            e2!(a, {
+                                term[a][off] = mma8(0, 0, 0, term[a][off]);
+                            });
+                        });
+                    }
                 });
-                e8!(j, {
-                    let v = global(
-                        value,
-                        (((g * (n / 32) + 4 * i + step) * 256 + w * 64 + j as u32 * 8) * 16)
-                            + t * 4,
-                    );
-                    e2!(a, {
-                        term[a][j] = dot(p[a][0], p[a][1], v, term[a][j]);
+                e2!(a, {
+                    $cols!(off, {
+                        let j = $first + off;
+                        e4!(c, {
+                            prior[a][j][c] = update(
+                                prior[a][j][c],
+                                term[a][off][c],
+                                ratios[a][c / 2],
+                                alpha[a][c / 2],
+                                i == 0,
+                                last,
+                            );
+                        });
                     });
                 });
             }};
         }
-        e4!(panel, {
-            if active[panel] != 0 {
-                accumulate!(panel as u32);
-            } else {
-                // A zero product maps a -0 accumulator to +0 on GB10.
-                // A single empty MMA retains that transition. Repeating
-                // it for the other three K=8 slices is idempotent.
-                e8!(j, {
-                    e2!(a, {
-                        term[a][j] = mma8(0, 0, 0, term[a][j]);
-                    });
-                });
-            }
-        });
-        e2!(a, {
-            e8!(j, {
-                e4!(c, {
-                    prior[a][j][c] = update(
-                        prior[a][j][c],
-                        term[a][j][c],
-                        ratios[a][c / 2],
-                        alpha[a][c / 2],
-                        i == 0,
-                        last,
-                    );
-                });
-            });
-        });
+        if SPLIT {
+            panel!(0, 4, e4);
+            panel!(4, 4, e4);
+        } else {
+            panel!(0, 8, e8);
+        }
         i += 1;
     }
     e2!(a, {

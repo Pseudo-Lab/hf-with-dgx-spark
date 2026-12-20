@@ -84,6 +84,7 @@ def _functions(context, device):
             "attend_prefetch",
             "attend_sparse",
             "attend_grouped",
+            "attend_channels",
             "fused_delta_prepare",
             "fused_delta_inline",
             "fused_delta_panels",
