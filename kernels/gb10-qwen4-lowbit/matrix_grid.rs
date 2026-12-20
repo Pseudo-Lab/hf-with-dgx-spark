@@ -11,7 +11,7 @@ use std::path::Path;
 
 const K: usize = 84;
 const STEPS: [usize; 7] = [0, 1, 2, 4, 8, 16, 32];
-type Grid = [[f32; 4]; K];
+pub(crate) type Grid = [[f32; 4]; K];
 type Row = [u16; 8];
 type Levels = [[f64; 4]; K / 2];
 const ZERO: Levels = [[0.; 4]; K / 2];
@@ -51,7 +51,7 @@ fn validate(grid: &Grid) {
         assert_eq!(pair[0].map(|v| (-v).to_bits()), pair[1].map(f32::to_bits));
     }
 }
-fn load(file: &str, num: usize) -> Vec<Grid> {
+pub(crate) fn load(file: &str, num: usize) -> Vec<Grid> {
     let bytes = fs::read(file).unwrap();
     assert_eq!(bytes.len(), num * K * 8);
     bytes
@@ -375,6 +375,23 @@ fn main() {
         }
         _ => panic!("use train or replay"),
     }
+}
+
+/// Encode one grouped sequence using the same signed, ordered assignment
+/// as the per-matrix control. Rounding the product here fixes the level
+/// used for both assignment and recovery.
+pub(crate) fn scaled_words(raw: &[u8], levels: &Grid, factor: f32) -> (Vec<u8>, f64) {
+    assert!(!raw.is_empty() && raw.len() % 64 == 0);
+    let weights: Vec<[u16; 32]> = raw
+        .chunks_exact(64)
+        .map(|b| from_fn(|j| u16::from_le_bytes([b[j * 2], b[j * 2 + 1]])))
+        .collect();
+    let mat = Matrix::from(&weights);
+    let grid = levels.map(|r| r.map(|x| bf(x * factor)));
+    validate(&grid);
+    let mut words = Vec::with_capacity(raw.len() / 4);
+    let result = encode::<false>(&mat, &grid, Some(&mut words));
+    (words, result.loss)
 }
 
 #[cfg(test)]
