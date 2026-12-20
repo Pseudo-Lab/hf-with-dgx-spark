@@ -24,6 +24,8 @@
 
 [32개 요청의 길이와 블록 배치](../reports/qwen4-gb10/group-qsa.md#같은-kv로-hugging-face-벤치마크에서-순서-효과-확인하기) 시험에서 어텐션 작업 79개를 설치본, 개발판, 비트 검사판에서 실행했다. 입력 해시와 캐시의 미래 위치를 검사하며 요청마다 두 헤드를 붙이는 효과와 길이 분류의 효과를 구분했다.
 
+[493개 작업의 세 실행기 비교와 재현 절차](#gb10에서-같은-493개-작업을-세-실행기로-비교하기) · [QSA·DeltaNet·PLE 등 72개 속도 비교](../reports/qwen4-gb10/hf-graphs.md)
+
 ## 세 사람이 독립적으로 확인할 부분
 
 같은 클래스에서도 [이름 안에 `benchmark_`가 한 번 더 나오면](verify-suffix/README.md) 8행을 기대한 작업이 1행으로 실행됐다. 두 작업이 같은 결과명으로 기록돼 여덟 번째 행에 넣은 오류도 놓쳤다. 작업명의 첫 접두사만 지우는 [독립 수정안](benchmark-suffix.diff)을 적용하자 0.19.1과 개발판 모두 오류를 검출했다. CPU에서 수정 전후와 이름을 바꾼 대조군까지 [16번 실행](../reports/qwen4-gb10/gb10-01/hf-suffix.json)했다. 같은 시점에 네 패키지에서 확인한 195개 이름 중 이 조건에 해당하는 것은 없었다. 이 검사는 GPU의 처리량을 측정하지 않는다.
@@ -209,3 +211,51 @@ python -BES docs/check_hf_cohort.py --git
 python -BES docs/check_hf_focus.py --git
 python -BES docs/test_hf_focus.py
 ```
+
+## GB10에서 같은 493개 작업을 세 실행기로 비교하기
+
+DGX Spark 한 대에서 [KREW 빌드 3359d0d](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/3359d0df25ebad1c7b413d5c1a8a96fd6821502c/kernels)의 네 패키지를 시험했다. [기록 1,479건](../reports/qwen4-gb10/gb10-01/hf-release.json)은 HF 실행기와 연산의 호환성을 확인한다. 처리 속도를 비교하려면 예열과 반복 수를 늘린 [별도 측정 72개](../reports/qwen4-gb10/hf-graphs.md)를 본다. 생성 결과는 [전체 모델과 같은 입력으로 따로 확인했다](../reports/qwen4-gb10/spark-1024.md).
+
+| 패키지 | 클래스 | 작업 | 개발판의 그래프 재실행 | 개발판의 일반 호출 |
+|---|---:|---:|---:|---:|
+| RMSNorm과 게이트 | 1 | 2 | 0 | 2 |
+| 초안 생성 | 4 | 48 | 44 | 4 |
+| QSA와 DeltaNet | 13 | 129 | 126 | 3 |
+| 저비트·BF16 추론 | 29 | 314 | 293 | 21 |
+| 합계 | 47 | 493 | 463 | 30 |
+
+| 실행기 | 검증 통과 | 실행기가 기준 함수와 비교한 결과 |
+|---|---:|---|
+| 배포판 0.19.1 | 493/493 | 일반 호출의 출력, 기본 허용오차 |
+| [개발판 8d5cd42](https://github.com/huggingface/kernels/tree/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b) | 493/493 | 일반 호출의 출력, 기본 허용오차. 그래프에서 측정한 작업도 검증은 일반 호출 때 한다. |
+| 개발판에 로컬 수정 적용 | 493/493 | 모든 작업의 일반 호출을 비트로 대조하고, 그래프 사용 작업 463개는 마지막 재실행의 출력도 비트로 대조했다. |
+
+배포판은 전체가 일반 호출이다. 개발판 두 종류의 그래프 사용 여부가 미리 고정한 작업 목록과 일치했다. 개발판의 작업 인자도 두 실행에서 같았다. 모든 클래스가 비트 검사를 요청했다. 이 설정은 로컬 수정판에서만 동작한다. 비교 대상은 각 작업이 반환한 텐서다. 모든 내부 임시 버퍼나 연산 중간의 모든 재실행을 검사하는 범위까지 확대해 해석할 수 없다. 양자화한 작업은 같은 양자화 가중치로 만든 기준과 비교한다.
+
+수정판은 [비트 비교](benchmark-bitwise.diff), [비교 전 출력 보존](benchmark-snapshot-exact.diff), [마지막 그래프 출력](benchmark-replay.diff), [두 비교 규칙 연결](benchmark-replay-exact.diff) 순으로만 적용했다. 기본 실행기의 [덮어쓰기 문제](hf-benchmark-output.md)는 [별도의 최소 수정](benchmark-snapshot.diff)으로 먼저 논의할 수 있다. 선택 실행이나 작업명 변경 패치는 이 비교에 들어가지 않는다. 상위 저장소와 Hub에 변경을 게시하지 않았다.
+
+### 검증 중 발견한 두 가지 문제
+
+- 저비트 패키지의 그래프 목록 테스트에서 새로 추가한 78개 작업이 빠져 있었다. [정적 목록과 실제 등록 집합을 비교하는 테스트](../kernels/gb10-qwen4-lowbit/tests/test_hf_replay.py)가 실패했다. 293개 전체의 등록과 마지막 출력을 검사하고, 입력을 바꾼 뒤 재생하는 시험도 수행했다. 해당 빌드의 저비트 패키지 테스트 340개와 어텐션 테스트 123개가 통과했다. 별도 복사본의 HF 벤치마크 테스트는 CPU 38개와 CUDA 5개가 통과했다. 이때 `cuda_only` 표식 등록에 관한 경고가 4개 있었다.
+- 개발판을 따로 풀어 실행한 첫 시도에서는 설치된 배포판의 버전 `0.19.1`이 결과에 기록됐다. 이 수정판 실행은 제외했다. 소스와 같은 버전의 패키지 메타데이터를 넣어 다시 실행했다. 이제 [재현 도구](replay_hf_release.py)는 측정 전 버전과 개발판의 코드 경로·해시를 검사한다. [버전이 틀린 환경의 회귀 테스트](test_replay_hf_release.py)는 GPU 없이 실행된다.
+
+### 모델을 내려받지 않고 재현하기
+
+측정 기록만 검사할 때는 전체 Git 이력과 Python 3.12 표준 라이브러리면 된다. `--git`은 측정한 커밋의 네 벤치마크 스크립트를 비교한다. `--checkout "$HF_SRC"`를 더하면 독립된 임시 폴더에서 HF 소스와 수정안의 해시도 확인한다.
+
+```bash
+python3 -BES docs/check_hf_release.py --git
+python3 -BES docs/test_hf_release.py
+python3 -BES docs/test_replay_hf_release.py
+```
+
+실측은 NVIDIA GB10, PyTorch `2.14.1+cu130`, CUDA 13.0, `kernels[benchmark]==0.19.1` 환경에서 했다. 별도로 `HF_SRC`는 위 HF 커밋이 들어 있는 Git 저장소, `HF_DEV`는 그 커밋으로 빌드한 로컬 개발판의 `kernels/_rust.abi3.so`와 `kernels-0.20.0.dev0.dist-info/METADATA`를 포함하는 디렉터리다. [빌드 안내](../kernels/gb10-qwen4-lowbit/CUDA-RUST.md)에 따라 KREW 코드도 위 커밋의 깨끗한 사본에서 빌드한다. `KREW_KERNELS`는 이 사본의 `kernels` 폴더다. 빌드 절차는 Docker·Nix 의존성을 받을 수 있다. 아래의 재현 명령은 준비한 로컬 파일만 사용한다. 벤치마크는 Python 코드를 실행하므로 검토한 소스와 확장만 사용한다.
+
+```bash
+args=(--checkout "$HF_SRC" --development "$HF_DEV" --packages "$KREW_KERNELS")
+python3 -BES docs/replay_hf_release.py "${args[@]}" --output ./preflight
+python3 -BES docs/replay_hf_release.py "${args[@]}" --output ./gpu-run --execute
+python3 -BES docs/check_hf_release.py --git --output ./gpu-run/release.json
+```
+
+첫 명령은 새로운 폴더에 작업 목록만 만든다. 두 번째도 새 폴더를 지정한다. `--package gb10-qwen4-attention`처럼 패키지를 하나 지정할 수 있다. 이 경우 네 패키지의 입력을 검사하고 해당 패키지만 GPU에서 실행하므로 전체 요약은 생성하지 않는다. 전체 실행에서는 각 작업을 1회 예열하고 3회 측정한다. 개발판의 표준 출력과 JSON Lines가 같은지 확인하고 결과 파일에서 검증 실패·누락·중복·그래프 해제·인자 변경을 검사한다. 각 실행기는 새 프로세스에서 로컬 사본을 읽는다.

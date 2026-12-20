@@ -112,6 +112,8 @@ python3 -BES reports/qwen4-gb10/verify.py --list --focus hf --git
 
 ## CUDA Rust 패키지 점검
 
+[같은 빌드에서 493개 작업을 검증한 방법](../../docs/hf-patches.md#gb10에서-같은-493개-작업을-세-실행기로-비교하기)을 따라가면 누구나 GPU 없이 세 실행기의 기록을 대조할 수 있다. 실제 재실행은 [사전 검사 도구](../../docs/replay_hf_release.py)로 버전과 커널 파일을 먼저 맞춘다.
+
 [고정한 원본 41개 파일](../../kernels/gb10-qwen4-lowbit/README.md#비교-전-입력-파일-확인)을 로컬에서 다시 읽어 같은 가중치와 호환 토크나이저인지 확인할 수 있다. 실물 검사는 GPU 벤치마크와 시간을 분리한다. 기본 기록 검사는 모델 없이 작은 가상 파일로 누락과 변조를 검사한다.
 
 1. **어텐션 담당**은 [긴 입력과 검증 위치](../../kernels/gb10-qwen4-attention/PREFILL.md)에서 타일 경계, 미래 K·V 접근과 마스크 밖의 비정상 값을 확인한다. [비트 비교 테스트](../../kernels/gb10-qwen4-attention/tests/test_suffix.py)는 같은 CUDA 그래프를 다른 길이로 재생한다.

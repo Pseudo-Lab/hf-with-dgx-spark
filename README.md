@@ -30,6 +30,8 @@
 
 [GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md) · [Hugging Face 배포 전 검사](docs/hf-snapshot.md) · [Kernels 기여 후보와 3인 검증](docs/hf-patches.md) · [CPU로 재현하는 출력 덮어쓰기](docs/hf-benchmark-output.md)
 
+[HF 벤치마크 493개를 다시 실행하기](docs/hf-patches.md#gb10에서-같은-493개-작업을-세-실행기로-비교하기) · [실행 속도를 가르는 72개 비교](reports/qwen4-gb10/hf-graphs.md)
+
 [Hugging Face FLA v3와 게이트 비교](reports/qwen4-gb10/hf-fla.md) · [체크포인트 없이 반올림 차이 재현](docs/hf-fla.md)
 
 [DGX Spark에서 바로 실행하기](kernels/gb10-qwen4-lowbit/README.md#dgx-spark-한-대에서-바로-실행하기) · 원본 비트가 중요하면 `--spark bf16`, 보정 데이터 없이 전문가를 3비트로 압축하려면 `--spark w3`를 선택하세요. [두 설정의 전체 모델 검증](reports/qwen4-gb10/basalt-speed.md#두-명령으로-재현하기)
