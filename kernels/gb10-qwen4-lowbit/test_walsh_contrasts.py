@@ -15,6 +15,11 @@ class Paired(unittest.TestCase):
         self.assertEqual(tuple(w.NAMES), w.effects.NAMES)
         self.assertEqual(tuple(w.EFFECTS), tuple(w.effects.WEIGHTS))
         self.assertRaises(ValueError, w.contrast, {})
+        self.assertEqual(w.names(False), (w.NAMES, w.EFFECTS))
+        labels, tests = w.names(True)
+        self.assertEqual(labels["scalar25"], "sign128_2875")
+        self.assertEqual(labels["pair35"], "walsh128_3875")
+        self.assertEqual(tests["pair_at_25"], "walsh128_at_2875")
 
     @unittest.skipUnless(
         (w.model.OUT / "model2.json").is_file(), "Needs published controls"
@@ -27,6 +32,15 @@ class Paired(unittest.TestCase):
             self.assertEqual(effect["same_output"], 450)
             self.assertEqual(effect["interval_pp"], [0, 0])
         self.assertEqual(result["effects"]["interaction"]["answers"], 0)
+        panel2 = {w.names(True)[0][k]: panels[v] for k, v in w.NAMES.items()}
+        self.assertRaises(ValueError, w.contrast, panel2)
+        other = w.contrast(panel2, expanded=True)
+        self.assertEqual(
+            other["effects"]["walsh128_at_2875"], result["effects"]["walsh_at_25"]
+        )
+        self.assertEqual(
+            other["effects"]["walsh128_at_3875"], result["effects"]["walsh_at_35"]
+        )
         panels["walsh35"][0]["ids_sha256"] = "f" * 64
         self.assertRaises(ValueError, w.contrast, panels)
 

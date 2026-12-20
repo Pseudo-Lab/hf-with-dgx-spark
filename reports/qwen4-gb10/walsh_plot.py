@@ -7,6 +7,15 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 SPECS = {
+    "walsh128": (
+        "확장 Walsh",
+        "sign128",
+        "walsh128",
+        "짝수 패리티",
+        "확장 Walsh",
+        "2875",
+        "3875",
+    ),
     "walsh": ("위치별 부호", "same", "walsh", "위치 무관", "위치별 부호", "25", "35"),
 }
 ORANGE = "#ad4119"

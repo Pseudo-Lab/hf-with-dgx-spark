@@ -842,6 +842,7 @@ CHECKS = (
     (LOWBIT, "test_walsh_contrasts.py", None),
     (LOWBIT, "new_subjects.py", None),
     (LOWBIT, "test_new_subjects.py", None),
+    (LOWBIT, "walsh_contrasts.py", "--git", "--expanded"),
 )
 
 

@@ -1,4 +1,4 @@
-"""Do signed Walsh tables buy better answers at a fixed number of expert bits?"""
+"""Compare sign patterns at fixed rates using the same matched answers."""
 
 import argparse
 import json
@@ -43,12 +43,35 @@ def identity(d):
     }
 
 
-def load(root, git):
+def policies(expanded):
+    # Order is reference then Walsh. Use the same paired contrasts
+    # within either rate family. No cross-budget comparison is implied.
+    if expanded:
+        return ("sign128", "walsh128"), ("2875", "3875")
+    return ("same", "walsh"), ("25", "35")
+
+
+def names(expanded):
+    (a, b), (n, m) = policies(expanded)
+    sep = "_" if expanded else ""
+    return dict(
+        zip(NAMES, (a + sep + n, a + sep + m, b + sep + n, b + sep + m), strict=True)
+    ), dict(
+        zip(
+            EFFECTS,
+            (a + "_width", b + "_width", b + "_at_" + n, b + "_at_" + m, "interaction"),
+            strict=True,
+        )
+    )
+
+
+def load(root, git, *, expanded=False):
+    schemes, labels = policies(expanded)
     panels = {}
     records = {}
     for bits in (2, 3):
         old = None
-        for scheme in ("same", "walsh"):
+        for scheme in schemes:
             folder = root / (scheme + "-model")
             d = ev.read(folder / f"model{bits}.json")
             summary = model.audit(
@@ -68,22 +91,24 @@ def load(root, git):
             ev.check(
                 old == fixed, "Changed checkpoint, panels, build, fit or layout cost"
             )
-            name = scheme + str(bits) + "5"
+            name = scheme + ("_" if expanded else "") + labels[bits - 2]
             records[name] = d["verified"]
             panels[name] = [a["result"] for a in d["passes"][0]["answers"]]
     return panels, records
 
 
-def contrast(panels):
-    ev.check(set(panels) == set(NAMES.values()), "Missing table family")
-    raw = effects.audit({k: panels[v] for k, v in NAMES.items()})
+def contrast(panels, *, expanded=False):
+    family, tests = names(expanded)
+    (a_label, b_label), rates = policies(expanded)
+    ev.check(set(panels) == set(family.values()), "Missing table family")
+    raw = effects.audit({k: panels[v] for k, v in family.items()})
     for field in ("scores", "digests"):
-        raw[field] = {NAMES[k]: v for k, v in raw[field].items()}
-    raw["effects"] = {EFFECTS[k]: v for k, v in raw["effects"].items()}
-    for k in ("25", "35"):
-        before = panels["same" + k]
-        after = panels["walsh" + k]
-        contrast = raw["effects"]["walsh_at_" + k]
+        raw[field] = {family[k]: v for k, v in raw[field].items()}
+    raw["effects"] = {tests[k]: v for k, v in raw["effects"].items()}
+    for k in rates:
+        before = panels[a_label + ("_" if expanded else "") + k]
+        after = panels[b_label + ("_" if expanded else "") + k]
+        contrast = raw["effects"][b_label + "_at_" + k]
         same = 0
         for a, b in zip(before, after, strict=True):
             match = a["output_sha256"] == b["output_sha256"]
@@ -102,10 +127,15 @@ def main():
     p.add_argument("folder", nargs="?", type=Path, default=model.OUT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
+    p.add_argument("--expanded", action="store_true")
     a = p.parse_args()
-    panels, records = load(a.folder, a.git)
-    result = {"records": records, **contrast(panels)}
-    path = a.folder / "walsh-model" / "contrasts.json"
+    panels, records = load(a.folder, a.git, expanded=a.expanded)
+    result = {"records": records, **contrast(panels, expanded=a.expanded)}
+    path = (
+        a.folder
+        / ("walsh128-model" if a.expanded else "walsh-model")
+        / "contrasts.json"
+    )
     if a.write:
         path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     ev.check(ev.read(path) == result, "Different table comparisons")

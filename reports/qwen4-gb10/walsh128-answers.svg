@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1112" height="474" viewBox="0 0 1112 474" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4 전문가의 확장 Walsh 효과</title>
+<desc id="desc">왼쪽은 같은 450개 질문에서 정오가 바뀐 횟수다. 오른쪽은 정답률 차이와 다섯 비교의 동시 95% 구간이다.</desc>
+<rect width="1112" height="474" rx="12" fill="#f6f8fb"/>
+<g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<text x="28" y="41" font-size="24" fill="#132e4c" font-weight="700" text-anchor="start">Qwen4  ·  확장 Walsh와 전문가 비트 수</text>
+<text x="1080" y="40" font-size="17" fill="#49637c" font-weight="500" text-anchor="end">450문항     /     정답률 차이와 동시 95% 구간</text>
+<rect x="28.00" y="59" width="1052.00" height="1" fill="#c0ccd9"/>
+<text x="28" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="start">비교한 조건</text>
+<text x="365" y="91" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">정답 → 오답</text>
+<text x="407" y="91" font-size="16" fill="#016861" font-weight="600" text-anchor="start">오답 → 정답</text>
+<text x="543" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">순증</text>
+<rect x="605.00" y="107" width="1.00" height="269" fill="#d0dae4"/>
+<text x="605" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">-10</text>
+<rect x="755.00" y="107" width="1.00" height="269" fill="#8298b0"/>
+<text x="755" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">0</text>
+<rect x="905.00" y="107" width="1.00" height="269" fill="#d0dae4"/>
+<text x="905" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">+10</text>
+<text x="1010" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">정답률 차이 (%p)</text>
+<rect x="386.00" y="113" width="1.00" height="204" fill="#8096a9"/>
+<text x="28" y="138" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">2.875비트  ·  확장 Walsh</text>
+<rect x="315.11" y="124" width="70.89" height="16" fill="#ad4119"/>
+<text x="308.1111111111111" y="138" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">29</text>
+<rect x="386.00" y="124" width="80.67" height="16" fill="#016861"/>
+<text x="473.6666666666667" y="138" font-size="16" fill="#016861" font-weight="600" text-anchor="start">33</text>
+<text x="543" y="138" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">+4</text>
+<rect x="698.33" y="130" width="140.00" height="4" fill="#016861"/>
+<rect x="697.33" y="125" width="2.00" height="14" fill="#016861"/>
+<rect x="837.33" y="125" width="2.00" height="14" fill="#016861"/>
+<circle cx="768.33" cy="132" r="7" fill="#016861" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="137" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">+0.89  [-3.78, +5.56]</text>
+<text x="28" y="193" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">3.875비트  ·  확장 Walsh</text>
+<rect x="302.89" y="179" width="83.11" height="16" fill="#ad4119"/>
+<text x="295.8888888888889" y="193" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">34</text>
+<rect x="386.00" y="179" width="48.89" height="16" fill="#016861"/>
+<text x="441.8888888888889" y="193" font-size="16" fill="#016861" font-weight="600" text-anchor="start">20</text>
+<text x="543" y="193" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">-14</text>
+<rect x="638.33" y="185" width="140.00" height="4" fill="#ad4119"/>
+<rect x="637.33" y="180" width="2.00" height="14" fill="#ad4119"/>
+<rect x="777.33" y="180" width="2.00" height="14" fill="#ad4119"/>
+<circle cx="708.33" cy="187" r="7" fill="#ad4119" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="192" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">-3.11  [-7.78, +1.56]</text>
+<text x="28" y="248" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">짝수 패리티  ·  1비트 추가</text>
+<rect x="324.89" y="234" width="61.11" height="16" fill="#ad4119"/>
+<text x="317.8888888888889" y="248" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">25</text>
+<rect x="386.00" y="234" width="88.00" height="16" fill="#016861"/>
+<text x="481.0" y="248" font-size="16" fill="#016861" font-weight="600" text-anchor="start">36</text>
+<text x="543" y="248" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">+11</text>
+<rect x="721.67" y="240" width="140.00" height="4" fill="#016861"/>
+<rect x="720.67" y="235" width="2.00" height="14" fill="#016861"/>
+<rect x="860.67" y="235" width="2.00" height="14" fill="#016861"/>
+<circle cx="791.67" cy="242" r="7" fill="#016861" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="247" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">+2.44  [-2.22, +7.11]</text>
+<text x="28" y="303" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">확장 Walsh  ·  1비트 추가</text>
+<rect x="324.89" y="289" width="61.11" height="16" fill="#ad4119"/>
+<text x="317.8888888888889" y="303" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">25</text>
+<rect x="386.00" y="289" width="44.00" height="16" fill="#016861"/>
+<text x="437.0" y="303" font-size="16" fill="#016861" font-weight="600" text-anchor="start">18</text>
+<text x="543" y="303" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">-7</text>
+<rect x="661.67" y="295" width="140.00" height="4" fill="#ad4119"/>
+<rect x="660.67" y="290" width="2.00" height="14" fill="#ad4119"/>
+<rect x="800.67" y="290" width="2.00" height="14" fill="#ad4119"/>
+<circle cx="731.67" cy="297" r="7" fill="#ad4119" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="302" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">-1.56  [-6.22, +3.11]</text>
+<text x="28" y="358" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">두 폭에서 효과의 차이</text>
+<text x="386" y="358" font-size="15" fill="#49637c" font-weight="400" text-anchor="middle">상호작용</text>
+<text x="543" y="358" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">-18</text>
+<rect x="625.00" y="350" width="140.00" height="4" fill="#ad4119"/>
+<rect x="624.00" y="345" width="2.00" height="14" fill="#ad4119"/>
+<rect x="764.00" y="345" width="2.00" height="14" fill="#ad4119"/>
+<circle cx="695.00" cy="352" r="7" fill="#ad4119" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="357" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">-4.00  [-8.67, +0.67]</text>
+<rect x="28.00" y="387" width="1052.00" height="1" fill="#c0ccd9"/>
+<text x="28" y="420" font-size="16" fill="#49637c" font-weight="400" text-anchor="start">위 두 행은 짝수 패리티에서 확장 Walsh로 바꾼 효과다. 셋째와 넷째 행은 같은 방식에서 2.875비트를 3.875비트로 늘린 효과다.</text>
+<text x="28" y="449" font-size="16" fill="#49637c" font-weight="400" text-anchor="start">마지막 행은 둘째 행에서 첫째 행을 뺀 값이다. 오른쪽 구간이 0을 지나면 차이의 방향을 확정하기 어렵다.</text>
+</g></svg>
