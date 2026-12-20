@@ -109,7 +109,7 @@ def run(a):
         "packed2"
     ]
     d["prepare_ns"] = r.clock() - began
-    check.compare_weights(d, base, cpu, 2, False)
+    audit.original_weights(d, base, cpu)
     other = alternate(a.root, nested.lane_tables, refs[4], tree["witnesses"], tree)
     matrix = [w for pair in bank for w in pair]
     slab = torch.empty(16 * 2**20, dtype=torch.uint8)

@@ -133,6 +133,20 @@ def minimal(masks):
     return [m for m in sorted(masks) if not any(x != m and x & m == x for x in masks)]
 
 
+def original_weights(d, base, cpu):
+    check(d["sample"] == prior.sample(cpu, 2, False), "Wrong serial sample")
+    for row, old, src in zip(
+        d["matrices"], base["matrices"], cpu["matrices"], strict=True
+    ):
+        check(
+            all(row[k] == old[k] == src[k] for k in ("input", "layer", "side"))
+            and row["canonical"] == old["canonical"] == src["bits"]["2"]["first"]
+            and row["stores"]["packed2"]["sha256"]
+            == old["stores"]["packed2"]["sha256"],
+            "Wrong serial control",
+        )
+
+
 def audit(d, info, git):
     inputs, tree, indices = info
     refs, base, cpu = inputs
@@ -155,7 +169,7 @@ def audit(d, info, git):
         compact_only=True,
         expected_sample=prior.sample(cpu, 2, False),
     )
-    prior.compare_weights(d, base, cpu, 2, False)
+    original_weights(d, base, cpu)
     check(len({v["bank"] for v in d["passes"]}) == 8, "Repeated assignment")
     rows = {i: {} for i in indices}
     tokens = 0
