@@ -244,6 +244,21 @@ def _prefault(ids, parts, page):
             stats["lookups"] += 1
 
 
+def _prepare_prefill(table, tokens):
+    if type(table) is not _Rows:
+        return
+    with _LOCK:
+        if (
+            _LIVE is None
+            or _LIVE[0][0] != os.getpid()
+            or _LIVE[1] is not table._fetch
+            or _LIVE[0][1] != table._device
+            or _LIVE[0][2] != _device(table._device)
+        ):
+            raise RuntimeError("Expected the active host table in its original worker")
+        _LIVE[2].prepare_prefill(tokens)
+
+
 def graph_counters():
     """Process cumulative hints. A stream sync is required before sampling."""
     from .gram_transfer import counters

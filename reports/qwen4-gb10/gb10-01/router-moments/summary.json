@@ -1,0 +1,133 @@
+{
+  "surrogate": {
+    "relative_sse": {
+      "base": 0.051056088418683324,
+      "joint": 0.050784925250333485,
+      "routed": 0.050781048553542076
+    },
+    "gain_from_base": 0.005387014040045379,
+    "gain_from_joint": 7.633558132258411e-05,
+    "wins": 36,
+    "losses": 4
+  },
+  "rounds": [
+    {
+      "total_selected": 20586,
+      "min_selected": 24,
+      "max_selected": 1991,
+      "unconditional": {
+        "relative_sse": {
+          "base": 0.05359138881625744,
+          "joint": 0.05340388685352684,
+          "routed": 0.0534072759825114
+        },
+        "gain_from_base": 0.0034354928620582426,
+        "gain_from_joint": -6.346221565967092e-05,
+        "wins": 9,
+        "losses": 31
+      },
+      "selected": {
+        "relative_sse": {
+          "base": 0.05431783084046683,
+          "joint": 0.054159687869513674,
+          "routed": 0.05415295661044789
+        },
+        "gain_from_base": 0.0030353610861815206,
+        "gain_from_joint": 0.00012428541098696844,
+        "wins": 30,
+        "losses": 10
+      },
+      "weighted": {
+        "relative_sse": {
+          "base": 0.054341747625387,
+          "joint": 0.054183222645084156,
+          "routed": 0.054176925655462574
+        },
+        "gain_from_base": 0.0030330634756292607,
+        "gain_from_joint": 0.00011621659462424105,
+        "wins": 30,
+        "losses": 10
+      }
+    },
+    {
+      "total_selected": 20353,
+      "min_selected": 17,
+      "max_selected": 1960,
+      "unconditional": {
+        "relative_sse": {
+          "base": 0.05363718228230774,
+          "joint": 0.05345942499412477,
+          "routed": 0.053462748375794754
+        },
+        "gain_from_base": 0.0032521079424883137,
+        "gain_from_joint": -6.216643127676669e-05,
+        "wins": 8,
+        "losses": 32
+      },
+      "selected": {
+        "relative_sse": {
+          "base": 0.054436760822005784,
+          "joint": 0.0542805431644672,
+          "routed": 0.05427491540009294
+        },
+        "gain_from_base": 0.0029730906003396784,
+        "gain_from_joint": 0.0001036792199593517,
+        "wins": 29,
+        "losses": 11
+      },
+      "weighted": {
+        "relative_sse": {
+          "base": 0.05446836804862414,
+          "joint": 0.05431308195972142,
+          "routed": 0.054307794559146874
+        },
+        "gain_from_base": 0.0029480135944944807,
+        "gain_from_joint": 9.735040590164168e-05,
+        "wins": 29,
+        "losses": 11
+      }
+    }
+  ],
+  "combined": {
+    "total_selected": 40939,
+    "min_selected": 41,
+    "max_selected": 3951,
+    "unconditional": {
+      "relative_sse": {
+        "base": 0.0536143109162673,
+        "joint": 0.0534316866888079,
+        "routed": 0.05343504290771489
+      },
+      "gain_from_base": 0.003343659658936571,
+      "gain_from_joint": -6.28132689604044e-05,
+      "wins": 8,
+      "losses": 32
+    },
+    "selected": {
+      "relative_sse": {
+        "base": 0.05437701340050028,
+        "joint": 0.05421982851408784,
+        "routed": 0.05421364638182745
+      },
+      "gain_from_base": 0.0030043396732657435,
+      "gain_from_joint": 0.00011401976785641033,
+      "wins": 31,
+      "losses": 9
+    },
+    "weighted": {
+      "relative_sse": {
+        "base": 0.054404683198809305,
+        "joint": 0.05424776808113611,
+        "routed": 0.0542419728989163
+      },
+      "gain_from_base": 0.002990740692274896,
+      "gain_from_joint": 0.00010682803043871036,
+      "wins": 31,
+      "losses": 9
+    }
+  },
+  "probability_mae": 0.002039513408330478,
+  "uniform_mae": 0.022515106201171874,
+  "min_probability": 0.000979016205855468,
+  "max_probability": 0.12051769197868663
+}

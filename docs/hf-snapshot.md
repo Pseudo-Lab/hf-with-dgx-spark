@@ -179,3 +179,36 @@ python -IBu docs/check_hf_inline_load.py --git --model "$CKPT" \
     --record "$WORK/inline.json"
 python3 -BES docs/check_hf_inline_load.py --git --record "$WORK/inline.json"
 ```
+
+## 네 패키지를 불러와 Qwen 4 전체를 실행하기
+
+로컬 스냅샷을 `kernels 0.19.1`의 `get_kernel`로 선택한 뒤 Qwen4-35B-A3B에 적용했다. [검사기](check_hf_spark.py)는 실행마다 새 임시 캐시를 만들고 오프라인 모드에서 `huggingface-KREW` 아래의 후보 이름을 쓴다. 패키지별로 명시한 한 저장소만 신뢰하고 불러온 모듈의 실제 경로와 진입점을 검사한다. 저비트 패키지 112개, 어텐션 45개, RMSNorm 10개, 이진 초안 모델 10개로 두 프로세스가 같은 [소스 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/3d9b8730419da926dea73bc75dcd1cfee13da9be/kernels)의 177개 파일을 사용했다. Hub에는 게시하지 않았다.
+
+| 전체 모델 | 오프라인 선택 | 생성 ID | 첫 토큰 ms | 전체 초 | 전체 토큰/초 | 첫 토큰 이후 토큰/초 |
+|---|---|---:|---:|---:|---:|---:|
+| [무손실 BF16](../reports/qwen4-gb10/gb10-01/hf-spark/bf16.json) | `version=1` | 7,630 | 241.46 | 16.473 | 463.19 | 470.05 |
+| [W3와 공유 전문가](../reports/qwen4-gb10/gb10-01/hf-spark/w3-shared.json) | `revision`에 40자리 커밋 지정 | 7,230 | 117.88 | 7.354 | 983.08 | 999.11 |
+
+두 실행은 98토큰 JSON 요청과 `--reuse-preflight`를 썼다. 각 모델에서 기존 [직접 로드한 CLI 기준](../reports/qwen4-gb10/basalt-speed.md#두-명령으로-재현하기)과 생성 ID 전체의 SHA-256, 길이, 종료 여부, 검증 블록 수와 채택 수 등이 일치했다. 두 모델은 서로 다른 답변을 생성한다. 이 표는 패키지 연결을 검사한 단일 실행으로, 두 선택 방법의 속도 비교나 모든 로짓의 재검증에는 쓸 수 없다. 시간은 로드와 그래프 준비를 마친 뒤부터 쟀다.
+
+검산은 저장소 루트에서 실행한다.
+
+```bash
+python3 -BES docs/check_hf_spark.py --git
+python3 -BES docs/test_hf_spark.py
+```
+
+다시 실행할 때는 고정된 네 패키지와 모델, [실험 입력](../reports/qwen4-gb10/basalt-speed.md#재현)을 준비하고 새 결과 폴더를 지정한다. `OUT`에는 기존 기준 기록이 있어야 한다. 새 프로세스마다 로더를 초기화한다.
+
+```bash
+export PYTORCH_ALLOC_CONF=per_process_memory_fraction:0.775
+python -PBu docs/check_hf_spark.py --git --measure bf16 --folder "$NEW" \
+    --inputs "$OUT" --root "$CKPT" --fixtures "$FIX"
+python -PBu docs/check_hf_spark.py --git --measure w3-shared --folder "$NEW" \
+    --inputs "$OUT" --root "$CKPT" --fixtures "$FIX" --cached "$PRIV/ring-mid.safetensors"
+python3 -BES docs/check_hf_spark.py --git --folder "$NEW" --inputs "$OUT"
+```
+
+## 반복되는 JSON을 1,024행으로 검증하기
+
+같은 네 패키지의 새 빌드에서 실제 `--spark-1024` 명령을 [각각 두 프로세스에서 실행했다](../reports/qwen4-gb10/spark-1024.md). [검사기](check_hf_wide.py)는 모델별로 두 설정을 순서를 바꿔 실행하고 전체 생성 ID, 각 위치의 전 어휘 로짓, 최종 캐시를 대조한다. JSON 200항목을 생성할 때 준비가 끝난 뒤 첫 토큰을 포함한 처리량은 무손실 BF16에서 **767.68토큰/초**, W3에서 **1,183.49토큰/초**였다. 평균 9.939초와 6.109초다. **모델을 처음 불러와 한 번만 생성하는 경우**에는 양쪽 모두 128행 설정이 빨랐다. [실측과 반복 횟수별 계산](../reports/qwen4-gb10/spark-start.html)은 파일을 저장해 오프라인에서 열 수 있다.

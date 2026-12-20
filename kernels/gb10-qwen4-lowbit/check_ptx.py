@@ -56,6 +56,9 @@ EXPECTED = {
         "attend_prefetch": 5,
         "attend_sparse": 5,
         "attend_grouped": 5,
+        "attend_channels": 5,
+        "attend_bands": 5,
+        "attend_pairs": 5,
         "batch_delta4": 9,
         "batch_delta8": 9,
         "batch_delta16": 9,
@@ -94,6 +97,7 @@ EXPECTED = {
         "test_bf12": 4,
         "solve": 3,
         "delta_scan": 10,
+        "delta_scan_heads": 10,
         "equations": 8,
         "query_tiles": 7,
         "query_pairs": 8,
@@ -546,6 +550,7 @@ def signatures(text):
                 ("token_rows", 6),
                 ("ple_rows", 8),
                 ("delta_scan", 9),
+                ("delta_scan_heads", 9),
                 ("defer4", 9),
                 ("defer8", 9),
                 ("defer_flex", 9),
@@ -912,6 +917,55 @@ def prefetch_ptx(text):
         and ".local " not in body,
         "Changed grouped sparse attention",
     )
+    # The two value passes retain the same global loads and update
+    # order. They fetch BF16 probabilities from shared memory twice.
+    entry = re.search(r"(?ms)^\.visible \.entry attend_channels\(.*?^}", text)
+    check(entry is not None, "Missing attend_channels")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    check(
+        sorted(re.findall(r"(?m)^\.maxnreg (\d+)$", text)) == ["128", "168", "168"]
+        and ".maxnreg 168\n{" in body
+        and body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+        == body.count("mma.sync")
+        == 562
+        and body.count("add.rn.f32") == 184
+        and body.count("fma.rn.f32") == 128
+        and body.count("redux.sync.or.b32") == 1
+        and "vote.sync" not in body
+        and body.count("ld.global.v4.u32") == 64
+        and body.count("ld.shared.v4.u32") == 168
+        and body.count("st.shared.v4.u32") == 4
+        and body.count("bar.sync") == 3
+        and ".local " not in body,
+        "Changed two-pass value schedule",
+    )
+    # The QK loop visits four 32-channel fragments per trip. With
+    # two positions, loop over the four value fragments instead.
+    # Count the emitted instructions, not their dynamic trip counts.
+    for name, limit, rows, mmas, global_reads, shared_reads in (
+        ("attend_bands", 168, 2, 434, 48, 104),
+        ("attend_pairs", 128, 1, 168, 40, 70),
+    ):
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, "Missing " + name)
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        check(
+            f".maxnreg {limit}\n{{" in body
+            and f"scratch[{12800 * rows}]" in body
+            and body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+            == body.count("mma.sync")
+            == mmas
+            and body.count("add.rn.f32") == 92 * rows
+            and body.count("fma.rn.f32") == 64 * rows
+            and body.count("redux.sync.or.b32") == 1
+            and "vote.sync" not in body
+            and body.count("ld.global.v4.u32") == global_reads
+            and body.count("ld.shared.v4.u32") == shared_reads
+            and body.count("st.shared.v4.u32") == 2 * rows
+            and body.count("bar.sync") == 3
+            and ".local " not in body,
+            "Changed grouped query tile " + name,
+        )
 
 
 def paired_ptx(text):
@@ -1026,15 +1080,16 @@ def state_sass(text, name):
     )
 
 
-def scan_ptx(text):
-    entry = re.search(r"(?ms)^\.visible \.entry delta_scan\(.*?^}", text)
-    check(entry is not None, "Missing delta_scan")
+def scan_ptx(text, heads=False):
+    name = "delta_scan_heads" if heads else "delta_scan"
+    entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+    check(entry is not None, "Missing " + name)
     body = re.sub(r"//[^\n]*", "", entry.group(0))
     # Pinned LLVM emits one copy of each panel inside its runtime loop.
-    # These counts catch changes in the selected 16/32 unrolling and the
+    # These counts catch changes in the 16/32 or 32/32 unrolling and the
     # separately rounded state epilogue. Order is checked on real data.
     instructions = {
-        "fma.rn.f32": 16 * 32 + 32 * 48,
+        "fma.rn.f32": (32 if heads else 16) * 32 + 32 * 48,
         "mul.rn.f32": 32,
         "add.rn.f32": 64 + 16 + 32,  # K=64 dots add positive zero.
         "cvt.rn.bf16x2.f32": 8,
@@ -1046,7 +1101,7 @@ def scan_ptx(text):
             for op, count in instructions.items()
         )
         and not any(s in body for s in ("mma.sync", ".ftz", ".local ")),
-        "Unexpected arithmetic, barriers or local storage in delta_scan",
+        "Unexpected arithmetic, barriers or local storage in " + name,
     )
 
 
@@ -1850,6 +1905,7 @@ def run(names, *, build=False, compile_again=False):
         )
         if name == ATTENTION:
             scan_ptx(ptx.read_text())
+            scan_ptx(ptx.read_text(), heads=True)
             verify_ptx(ptx.read_text())
             state_ptx(ptx.read_text())
             fused_prepare_ptx(ptx.read_text())

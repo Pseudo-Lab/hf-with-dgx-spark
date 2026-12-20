@@ -1934,6 +1934,16 @@ def main(*, loader=None, after_requests=None):
         help="Use the 16/32-row sparse suffix kernels after prefix reuse (requires --sparse-values and --reuse-prefix)",
     )
     parser.add_argument(
+        "--qsa-prompt-tiles",
+        choices=("bands", "pairs", "auto"),
+        help="Group 4 (bands) or 2 (pairs) prompt positions per CTA or select by length (requires --grouped-query-prefill)",
+    )
+    parser.add_argument(
+        "--qsa-channel-blocks",
+        action="store_true",
+        help="Accumulate grouped QSA value channels in two passes during full prefill (requires --grouped-query-prefill)",
+    )
+    parser.add_argument(
         "--grouped-query-prefill",
         action="store_true",
         help="Reuse a QSA mask and K/V tile across eight heads during full prefill (requires --sparse-values)",
@@ -1979,6 +1989,11 @@ def main(*, loader=None, after_requests=None):
         "--rust-scan",
         action="store_true",
         help="Try ordered CUDA Rust DeltaNet scans for single prompts of 256 to 32768 tokens",
+    )
+    parser.add_argument(
+        "--delta-head-order",
+        action="store_true",
+        help="Schedule the 32 DeltaNet heads before the next value slice, preserving FP32 reduction order. Implies --rust-scan.",
     )
     parser.add_argument(
         "--rust-delta",
@@ -2337,14 +2352,16 @@ def main(*, loader=None, after_requests=None):
         args = expand(parser, args)
     if args.prompt_ids and args.thinking:
         parser.error("--prompt-ids skips templating and cannot use --thinking")
+    if args.delta_head_order:
+        args.rust_scan = True
     if args.delta_panels:
         args.inline_decay = True
     if args.inline_decay:
         args.fused_delta_prepare = True
     if args.prompt_heads and not args.prompt_mixer:
         parser.error("--prompt-heads requires --prompt-mixer")
-    if args.prompt_routes and any(not 13 <= n <= 255 for n in args.prefill_graph):
-        parser.error("--prompt-routes accepts --prefill-graph for 13..255 tokens")
+    if args.prompt_routes and any(not 13 <= n <= 2048 for n in args.prefill_graph):
+        parser.error("--prompt-routes accepts --prefill-graph for 13..2048 tokens")
     if args.prompt_mixer and (
         args.engine == "classic"
         or args.batch_size not in (None, 1)
@@ -2453,6 +2470,13 @@ def main(*, loader=None, after_requests=None):
         args.capacity = args.capacity or 2048
         args.expert_tile = args.expert_tile or 8
         args.attn_tile = args.attn_tile or 16
+    if args.qsa_prompt_tiles:
+        if not args.grouped_query_prefill:
+            parser.error("--qsa-prompt-tiles requires --grouped-query-prefill")
+        if args.qsa_channel_blocks:
+            parser.error("Choose --qsa-prompt-tiles or --qsa-channel-blocks")
+    if args.qsa_channel_blocks and not args.grouped_query_prefill:
+        parser.error("--qsa-channel-blocks requires --grouped-query-prefill")
     if args.grouped_query_prefill and not args.sparse_values:
         parser.error("--grouped-query-prefill requires --sparse-values")
     if args.sparse_tail and not (
@@ -2927,7 +2951,13 @@ def main(*, loader=None, after_requests=None):
         api.fused_residual() if args.fused_residual else nullcontext() as residuals,
         attn.compact_suffix() if args.compact_qsa else nullcontext() as compact_calls,
         attn.rust_window() if args.rust_window else nullcontext() as windows,
-        attn.rust_scan() if args.rust_scan else nullcontext() as scans,
+        (
+            attn.rust_scan(head_first=True)
+            if args.delta_head_order
+            else attn.rust_scan()
+            if args.rust_scan
+            else nullcontext()
+        ) as scans,
         (
             attn.fused_delta_prepare(
                 inline_decay=args.inline_decay, panels=args.delta_panels
@@ -2940,6 +2970,12 @@ def main(*, loader=None, after_requests=None):
                 skip_empty=args.sparse_values,
                 tail=args.sparse_tail,
                 **({"grouped": True} if args.grouped_query_prefill else {}),
+                **({"channel_blocks": True} if args.qsa_channel_blocks else {}),
+                **(
+                    {"prompt_tiles": args.qsa_prompt_tiles}
+                    if args.qsa_prompt_tiles
+                    else {}
+                ),
             )
             if args.pipelined_qsa
             else nullcontext()
@@ -3277,6 +3313,10 @@ def main(*, loader=None, after_requests=None):
                     row["sparse_tail_requested"] = True
                 if args.grouped_query_prefill:
                     row["grouped_query_prefill_requested"] = True
+                if args.qsa_channel_blocks:
+                    row["qsa_channel_blocks_requested"] = True
+                if args.qsa_prompt_tiles:
+                    row["qsa_prompt_tiles_requested"] = args.qsa_prompt_tiles
                 if args.fused_residual:
                     row["fused_residual_requested"] = True
                 if args.rust_window:
@@ -3288,6 +3328,8 @@ def main(*, loader=None, after_requests=None):
                         )
                 if args.rust_scan:
                     row["rust_scan_requested"] = True
+                if args.delta_head_order:
+                    row["delta_head_order_requested"] = True
                 if args.rust_delta:
                     row["rust_delta"] = True
                     row["delta_bytes"] = runner.delta_bytes

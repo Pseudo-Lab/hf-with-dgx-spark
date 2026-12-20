@@ -272,7 +272,9 @@ def test_bad_transfer(gb10):
         native._check(1)
     with pytest.raises(RuntimeError, match="storage exhausted"):
         native._Transfer._reserve(
-            SimpleNamespace(lock=native.Lock(), used=0, storage=torch.zeros(512)),
+            SimpleNamespace(
+                lock=native.Lock(), used=0, storage=torch.zeros(512), _unused={}
+            ),
             2,
         )
 
@@ -658,4 +660,60 @@ def test_joint_sibling_grams(gb10, tmp_path, monkeypatch, same):
             graph.replay()
             same(result, expected)
             assert hist.tolist() == [[99, 99]]
+        graph.reset()
+
+
+def test_prefill_overflow_keeps_old_graphs_alive(gb10, tmp_path, monkeypatch, same):
+    m = importlib.import_module(gb10.__name__ + ".mapped_grams")
+    gt = importlib.import_module(gb10.__name__ + ".gram_transfer")
+    monkeypatch.setattr(m, "_LIVE", None)
+    device = torch.device("cuda", torch.cuda.current_device())
+    reader, marker = sparse(tmp_path, m)
+    table = m.attach(reader, "table", device).eval()
+    transfer = m._LIVE[2]
+    n = 2048
+    count = n * 16
+    length = gt._bytes(count)
+    assert length <= transfer.storage.numel() < 2 * length
+    monkeypatch.setattr(gt, "_EXTRA_BYTES", 2 * length)
+    with pytest.raises(ValueError, match="prompt tokens"):
+        m._prepare_prefill(table, 2049)
+    with monkeypatch.context() as probe:
+        probe.setattr(torch.cuda, "is_current_stream_capturing", lambda: True)
+        with pytest.raises(RuntimeError, match="outside graph capture"):
+            transfer.prepare_prefill(1024)
+
+    ids = torch.tensor(
+        [0, m.TOTAL - 1, -1, m.TOTAL], dtype=torch.long, device=device
+    ).repeat(count // 4)
+    zero = torch.zeros(128, dtype=torch.int16)
+    target = (
+        torch.stack((marker(0, 0), marker(127, 2), zero, zero))
+        .to(device)
+        .repeat(count // 4, 1)
+    )
+    graphs = []
+    for j in range(3):
+        m._prepare_prefill(table, n)
+        m._prepare_prefill(table, n)
+        assert len(transfer._extra) == j
+        assert all(x.is_pinned() and x.numel() == length for x in transfer._extra)
+        stream, graph = torch.cuda.Stream(), torch.cuda.CUDAGraph()
+        x = ids.roll(j)
+        with torch.cuda.graph(graph, stream=stream):
+            y = table(x)
+        assert not transfer._unused
+        graphs.append((graph, stream, x, y))
+    assert len({x.ids for x in transfer.nodes}) == 3
+    with pytest.raises(RuntimeError, match="storage exhausted"):
+        m._prepare_prefill(table, n)
+    with pytest.raises(RuntimeError, match="storage exhausted"):
+        transfer._reserve(count)
+    # Scope and release of the module never invalidates earlier host nodes.
+    del table
+    gc.collect()
+    for j, (graph, stream, x, y) in enumerate(reversed(graphs)):
+        x.copy_(ids.roll(j + 7))
+        graph.replay()
+        same(y.view(torch.int16), target.roll(j + 7, 0))
         graph.reset()

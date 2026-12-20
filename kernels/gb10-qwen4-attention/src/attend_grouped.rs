@@ -1,7 +1,7 @@
-//! Full-prompt QSA. Keep a 32-row query tile, but assign it to
-//! 4 positions x 8 heads of one KV group. Reuse the same mask word
+//! Full-prompt QSA. Assign 32 or 16 query rows to
+//! 4 or 2 positions x 8 heads of one KV group. Reuse the same mask word
 //! across dot products and skip a key fragment only if it contributes
-//! to none of the four positions. Preserve the arithmetic and signed
+//! to none of the positions. Preserve the arithmetic and signed
 //! zero rules of attend_sparse. The caller retains the base path if
 //! this kernel fails its separate check.
 use super::{barrier, dot, ex2, flip, g2s, global, inv, lv, mma8, pair, peak, st, store4, update};
@@ -25,9 +25,86 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
     mask: *const u32,
     out: *mut u32,
 ) {
-    const H: usize = 2;
+    compute::<2, false, false>(query, key, value, mask, out);
+}
+
+/// Divide the 64 value channels of a warp into two 32-channel passes.
+/// A pass needs half the intermediate FP32 accumulator storage. Both
+/// passes use the full, ordered 128-key reduction before the old FMA.
+///
+/// # Safety
+/// Use the same buffers, strides and launch dimensions as attend_grouped.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_channels(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    compute::<2, true, false>(query, key, value, mask, out);
+}
+
+/// Bound the live Q/K fragments. Keep the ordered reduction over
+/// all eight 32-channel fragments, four fragments per loop iteration.
+///
+/// # Safety
+/// Use the exact launch contract of attend_grouped.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_bands(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    compute::<2, true, true>(query, key, value, mask, out);
+}
+
+/// Cover two positions of a KV head. Iterate the four probability
+/// fragments in order with all 64 value channels live per warp.
+///
+/// # Safety
+/// Same buffers and threads as attend_grouped. Double the X grid to
+/// n/16. A mismatched grid changes the inferred input length.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_pairs(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    compute::<1, false, false>(query, key, value, mask, out);
+}
+
+#[inline(always)]
+unsafe fn compute<const H: usize, const SPLIT: bool, const LOOP_K: bool>(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    // H is the number of m16 row groups. Make each index a constant
+    // so all accumulators stay in registers in both specializations.
+    macro_rules! rows {
+        ($a:ident, $body:block) => {{
+            let $a:usize=0;
+            $body
+            if H==2 {
+               let $a:usize=1;
+               $body
+            }
+        }};
+    }
+    let positions = H as u32 * 2;
     let base: u32;
-    asm!("{{.shared .align 16 .b8 scratch[25600];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
+    if H == 1 {
+        asm!("{{.shared .align 16 .b8 scratch[12800];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
+    } else {
+        asm!("{{.shared .align 16 .b8 scratch[25600];mov.u32 {p},scratch;}}",p=out(reg32)base,options(nostack));
+    }
     let tid = _thread_idx_x();
     let w = tid / 32;
     let t = tid % 32;
@@ -37,11 +114,11 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
     let bx = _block_idx_x();
     let h = _block_idx_y();
     let n = _grid_dim_x() * m;
-    // Keep one query in each MMA row. Four adjacent positions
-    // share the causal cutoff tile (4 divides 128). Query heads
+    // Keep one query in each MMA row. Adjacent positions
+    // share a causal cutoff tile (2 and 4 divide 128). Query heads
     // within each group share the KV and mask buffers. Assign the
     // long causal reductions first to limit the final wave of CTAs.
-    let row0 = n - 4 * (1 + bx + (h & 7) * _grid_dim_x());
+    let row0 = n - positions * (1 + bx + (h & 7) * _grid_dim_x());
     let g = h / 8;
     // Scratch holds m x 128 BF16 probabilities, four maxima and
     // four partial sums per row, and m x 256 resident BF16 queries.
@@ -53,8 +130,8 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
         for j in 0..(H * 4) {
             let pos = j as u32 * 128 + tid;
             let local = (pos / 4) % m;
-            let offset = ((g * 8 + local / 4) * 8 + pos / (m * 4)) * n * 16
-                + (row0 + local % 4) * 16
+            let offset = ((g * 8 + local / positions) * 8 + pos / (m * 4)) * n * 16
+                + (row0 + local % positions) * 16
                 + pos % 4 * 4;
             g2s(qb + pos * 16, query, offset);
         }
@@ -64,6 +141,22 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
         );
         barrier();
     }
+    // Static trips in PTX keep LLVM from duplicating all loop bodies.
+    // The values are fixed for every thread and input.
+    let qk_steps = if LOOP_K {
+        let count: u32;
+        asm!("mov.u32 {n},8;",n=out(reg32)count,options(nostack,nomem));
+        count
+    } else {
+        8
+    };
+    let value_steps = if H == 1 {
+        let count: u32;
+        asm!("mov.u32 {n},4;",n=out(reg32)count,options(nostack,nomem));
+        count
+    } else {
+        4
+    };
     let mut prior = [[[0.0f32; 4]; 8]; H];
     let mut peak_row = [[f32::NEG_INFINITY; 2]; H];
     let mut norm = [[0.0f32; 2]; H];
@@ -75,15 +168,15 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
         // One warp covers 32 keys across all query rows. A zero
         // mask in every lane makes each of its attention logits -inf.
         // All eight lanes for a position observe the same mask.
-        // All warps see all four rows and agree on skipping
+        // All warps see all positions and agree on skipping
         // both barriers even for the final partial query tile.
-        let row = row0 + u % 4;
+        let row = row0 + u % positions;
         let raw = *mask.add((i * n + row) as usize);
         let bits = raw >> (w * 8 + l / 2);
         let all = union_mask(raw);
         // Keep the initial and final epilogues and the FMA's +0.
         if i > 0 && i + 1 < n / 128 && all == 0 {
-            e2!(a, {
+            rows!(a, {
                 e8!(j, {
                     e4!(c, {
                         prior[a][j][c] += 0.0;
@@ -94,28 +187,44 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
             continue;
         }
         let selected_bits = (all >> (w * 8)) & 255;
-        // Each bit covers four consecutive keys. If all four rows
+        // Each bit covers four consecutive keys. If all positions
         // omit both bits of a key fragment, no lane can consume its
         // score. Preserve all K=8 steps for every retained dot.
         e4!(j, {
             if selected_bits & (3 << (j * 2)) != 0 {
-                e8!(panel, {
-                    let step = panel as u32;
-                    let kv = global(
-                        key,
-                        ((g * 8 + step) * n + i * 128 + w * 32 + j as u32 * 8) * 16 + t * 4,
-                    );
-                    e2!(a, {
-                        let slot = a as u32 * 16 * 16 + t * 4;
-                        let addr = qb + 4 * (step * m * 16 + slot);
-                        let left = lv(addr);
-                        let right = lv(addr + 8 * 16 * 4);
-                        z[a][j] = dot(left, right, kv, z[a][j]);
+                macro_rules! fragment {
+                    ($index:expr) => {{
+                        let step: u32 = $index;
+                        let kv = global(
+                            key,
+                            ((g * 8 + step) * n + i * 128 + w * 32 + j as u32 * 8) * 16 + t * 4,
+                        );
+                        rows!(a, {
+                            let slot = a as u32 * 16 * 16 + t * 4;
+                            let addr = qb + 4 * (step * m * 16 + slot);
+                            let left = lv(addr);
+                            let right = lv(addr + 8 * 16 * 4);
+                            z[a][j] = dot(left, right, kv, z[a][j]);
+                        });
+                    }};
+                }
+                if LOOP_K {
+                    let mut start = 0;
+                    while start < qk_steps {
+                        fragment!(start);
+                        fragment!(start + 1);
+                        fragment!(start + 2);
+                        fragment!(start + 3);
+                        start += 4;
+                    }
+                } else {
+                    e8!(panel, {
+                        fragment!(panel as u32);
                     });
-                });
+                }
             }
         });
-        e2!(a, {
+        rows!(a, {
             e2!(r, {
                 let record = a as u32 * 2 + r as u32;
                 let mut best = f32::NEG_INFINITY;
@@ -143,9 +252,8 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
         // Within each warp: eight probabilities per lane, then
         // neighboring lanes, then pairs of lanes. Reduce the four
         // warp contributions sequentially onto the previous mass.
-        let active = [all & 255, all & 0xff00, all & 0xff0000, all & 0xff000000];
         let mut ratios = [[0.0f32; 2]; H];
-        e2!(a, {
+        rows!(a, {
             e2!(r, {
                 let record = a as u32 * 2 + r as u32;
                 let old = peak_row[a][r];
@@ -178,7 +286,7 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
         barrier();
         let last = i + 1 == n / 128;
         let mut alpha = [[0.0f32; 2]; H];
-        e2!(a, {
+        rows!(a, {
             e2!(r, {
                 let record = a as u32 * 2 + r as u32;
                 norm[a][r] = {
@@ -192,62 +300,83 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
         });
         // Warps now own 64 output channels apiece. Probabilities
         // are rounded to BF16 before multiplying by V.
-        let mut term = [[[0.0f32; 4]; 8]; H];
-        macro_rules! accumulate {
-            ($step:expr) => {{
-                let step: u32 = $step;
-                let mut p = [[[0u32; 4]; 2]; H];
-                e2!(a, {
-                    e2!(r, {
-                        let row = a as u32 * 2 + r as u32;
-                        p[a][r] = lv(sb + (step * m * 4 + row * 32 + t) * 16);
+        // Only a tile's output columns are independent. Splitting the K
+        // reduction or changing the normalization point would alter bits.
+        macro_rules! panel {
+            ($first:expr, $width:expr, $cols:ident) => {{
+                let mut term = [[[0.0f32; 4]; $width]; H];
+                macro_rules! partial {
+                    ($idx:expr) => {{
+                        let step: u32 = $idx;
+                        if (all >> (step * 8)) & 255 != 0 {
+                            let mut p = [[[0u32; 4]; 2]; H];
+                            rows!(a, {
+                                e2!(r, {
+                                    let row = a as u32 * 2 + r as u32;
+                                    p[a][r] = lv(sb + (step * m * 4 + row * 32 + t) * 16);
+                                });
+                            });
+                            $cols!(off, {
+                                let j = $first + off;
+                                let v = global(
+                                    value,
+                                    (((g * (n / 32) + 4 * i + step) * 256 + w * 64 + j as u32 * 8)
+                                        * 16)
+                                        + t * 4,
+                                );
+                                rows!(a, {
+                                    term[a][off] = dot(p[a][0], p[a][1], v, term[a][off]);
+                                });
+                            });
+                        } else {
+                            // One zero MMA reproduces the -0 to +0 transition.
+                            $cols!(off, {
+                                rows!(a, {
+                                    term[a][off] = mma8(0, 0, 0, term[a][off]);
+                                });
+                            });
+                        }
+                    }};
+                }
+                if H == 1 {
+                    let mut idx = 0;
+                    while idx < value_steps {
+                        partial!(idx);
+                        idx += 1;
+                    }
+                } else {
+                    e4!(vstep, {
+                        partial!(vstep as u32);
                     });
-                });
-                e8!(j, {
-                    let v = global(
-                        value,
-                        (((g * (n / 32) + 4 * i + step) * 256 + w * 64 + j as u32 * 8) * 16)
-                            + t * 4,
-                    );
-                    e2!(a, {
-                        term[a][j] = dot(p[a][0], p[a][1], v, term[a][j]);
+                }
+                rows!(a, {
+                    $cols!(off, {
+                        let j = $first + off;
+                        e4!(c, {
+                            prior[a][j][c] = update(
+                                prior[a][j][c],
+                                term[a][off][c],
+                                ratios[a][c / 2],
+                                alpha[a][c / 2],
+                                i == 0,
+                                last,
+                            );
+                        });
                     });
                 });
             }};
         }
-        e4!(panel, {
-            if active[panel] != 0 {
-                accumulate!(panel as u32);
-            } else {
-                // A zero product maps a -0 accumulator to +0 on GB10.
-                // A single empty MMA retains that transition. Repeating
-                // it for the other three K=8 slices is idempotent.
-                e8!(j, {
-                    e2!(a, {
-                        term[a][j] = mma8(0, 0, 0, term[a][j]);
-                    });
-                });
-            }
-        });
-        e2!(a, {
-            e8!(j, {
-                e4!(c, {
-                    prior[a][j][c] = update(
-                        prior[a][j][c],
-                        term[a][j][c],
-                        ratios[a][c / 2],
-                        alpha[a][c / 2],
-                        i == 0,
-                        last,
-                    );
-                });
-            });
-        });
+        if SPLIT {
+            panel!(0, 4, e4);
+            panel!(4, 4, e4);
+        } else {
+            panel!(0, 8, e8);
+        }
         i += 1;
     }
-    e2!(a, {
+    rows!(a, {
         e2!(r, {
-            let pos = row0 + u % 4;
+            let pos = row0 + u % positions;
             // An omitted masked final tile would have normalized
             // the intermediate FP32 sum here. Never fold this into
             // the last visible tile's special FMA.
@@ -261,7 +390,7 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
                 // can legitimately produce -0. Leave that sign intact.
                 let x = if i < n / 128 { x + 0.0 } else { x };
                 let y = if i < n / 128 { y + 0.0 } else { y };
-                let h = g * 8 + (a as u32 * 2 + r as u32) * 2 + u / 4;
+                let h = g * 8 + (a as u32 * 2 + r as u32) * (8 / positions) + u / positions;
                 let off = ((pos * 16 + h) * 128 + w * 32 + j as u32 * 4 + l) as usize;
                 *out.add(off) = pair(x, y);
             });

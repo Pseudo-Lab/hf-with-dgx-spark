@@ -1,5 +1,7 @@
 # GB10용 Qwen 4 CUDA Rust 커널 사용법
 
+[반복 필드를 256행까지 검증하는 두 명령과 실행 조건](../../reports/qwen4-gb10/cycle-width.md#직접-확인하기)에서 `--spark bf16`과 `--spark w3`의 사용법을 안내합니다. 기존 상한은 128행입니다.
+
 [전체 실행](README.md) · [4비트 예산의 H16 전문가](H16.md) · [동시 요청과 문맥 길이](REQUESTS.md) · [원본 출력층 검사](SCREENING.md) · [희소 어텐션](../gb10-qwen4-attention/SELECTOR.md) · [초안 검색](../gb10-binary-draft/README.md) · [HF 빌더에서 확인한 설정](../../docs/hf-kernel-builder-archs.md)
 
 대상은 NVIDIA GB10 한 대에서 실행하는 `Qwen/Qwen4-35B-A3B`의 텍스트 생성입니다. GPU가 실행하는 코드를 Rust로 작성하고 `rustc`의 [NVPTX 대상](https://doc.rust-lang.org/rustc/platform-support/nvptx64-nvidia-cuda.html)으로 컴파일합니다. [PTX 명령](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html)을 직접 지정한 곳은 누적과 반올림 순서, 워프 안에서의 교환, 행렬 곱셈의 단위를 보존하기 위해서입니다. Python 패키지는 Hugging Face `kernels`를 통해 로드합니다. 모델 파일과 토크나이저, 외부 초안 모델은 포함하지 않습니다.
@@ -150,6 +152,25 @@ python -Bu generate.py "$CKPT" --rust-mtp7 --rust-attn-proj --suffix-127 \
 ```
 
 위 명령은 그래프를 준비하고 한 요청을 실행합니다. 일반 설명문에는 127개를 연달아 제안할 구간이 드뭅니다. 큰 그래프의 추가 준비 비용을 피하려면 `--rust-mtp7 --rust-attn-proj`와 용량만 유지하고 `--suffix-127`, 두 타일 옵션, `--rust-screen`, `--rust-mixer`를 뺄 수 있습니다. 어텐션 그룹을 정할 때 필요한 [32K 캐시의 내적 순서](../../reports/qwen4-gb10/index-order.md)를 고정했습니다.
+
+### 원본 BF16 어휘 전체로 JSON 필드 검증하기
+
+긴 JSON 배열처럼 번호와 필드가 반복되는 단일 요청에서 사용합니다. [Basalt 재현 절](../../reports/qwen4-gb10/basalt-speed.md#재현)의 `FIX`에 원본 ID 네 파일을 준비하고 고정한 체크포인트로 실행합니다. 아래 조합의 `--mapped-grams`는 n-gram 행을 CPU에서 복사하는 수정된 빌드를 사용합니다. [기존 파일 매핑 주의사항](../../reports/qwen4-gb10/mapped-pack.md)을 먼저 확인하세요.
+
+```bash
+python -BES basalt_fixtures.py "$FIX"
+python -Bu generate.py "$CKPT" --profile lossless-plus --engine stream \
+    --jsonl --prompt-ids --reserve-gib 20 --rust-pack --mapped-grams \
+    --rust-attn-proj --rust-ple --rust-delta --rust-mtp7 --rust-shortlist \
+    --window-limit 16 --periodic-fields --linked-bf16 --linked-state \
+    --linked-vocab128 --linked-qsa --expert-tile 32 --attn-tile 32 --rust-mixer \
+    --max-new-tokens 8192 --capacity 32768 "$(cat "$FIX/struct.ids")"
+```
+
+- `--prompt-ids`는 이미 대화 템플릿이 적용된 정수 목록을 쉼표로 구분해서 읽습니다. 0~248,319만 받으며 `--thinking`을 함께 지정할 수 없습니다. 일반 문장은 `--prompt-ids`를 빼고 마지막 인자에 텍스트를 넣습니다.
+- `--rust-shortlist`는 MTP 초안에만 씁니다. `--linked-vocab128`은 32행 처리도 켜고 목표 모델의 후보 선별을 끕니다. 128개 위치를 한 번에 검증할 때 248,320개 어휘의 BF16 점수를 하나의 CUDA Rust 커널로 계산합니다. `--linked-bf16`은 어텐션의 QKV·Z, Q, O 투영에도 같은 폭을 적용합니다.
+- `--linked-state`로 각 16행의 DeltaNet 상태를 보존합니다. `--linked-qsa`는 현재 길이에 검증 폭을 더해 6,144 이하면 두 쿼리가 K와 V를 함께 읽습니다. 그보다 길면 기존 방식으로 돌아갑니다. 별도 그래프를 준비하기 때문에 모델 로드와 준비 시간이 늘어납니다.
+- [같은 명령의 출력과 사용 옵션 검사](linked_dense_cli.py)와 [속도 측정](../../reports/qwen4-gb10/basalt-speed.md#bf16-원본과-같은-json을-128행씩-검증하기)을 구분했습니다. 검증 시점에만 저장한 기준과 비교하며, 평소 생성에는 PyTorch 기준 모델이 필요하지 않습니다.
 
 ### 긴 문맥의 키를 읽는 순서대로 저장하려면
 
