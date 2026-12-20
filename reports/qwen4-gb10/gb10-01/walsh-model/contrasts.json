@@ -1,0 +1,195 @@
+{
+  "records": {
+    "same25": "1fbd7a48477c54d5dbcede86d9d0b735f19e8e43789a9f80f8dd4d0f63c83cf1",
+    "walsh25": "0b1d36bd8182aa467c9e5f21ec6af7bf82442468302be51405a94f7735ff695e",
+    "same35": "7d194519a729014710606ac8e98bcb6c6c43342658963a39875c49535399f102",
+    "walsh35": "d5a1d27ac5d24f38bc75bfa02dd72198b000504514c13fe760e5db9c2585907e"
+  },
+  "seed": 74119,
+  "draws": 8192,
+  "counts": {
+    "": 100,
+    "Computer-Science": 54,
+    "Information-Technology": 54,
+    "Education": 50,
+    "korean-history": 38,
+    "math": 54
+  },
+  "scores": {
+    "same25": 305,
+    "same35": 317,
+    "walsh25": 304,
+    "walsh35": 307
+  },
+  "digests": {
+    "same25": "5ce2b7304bc96eefbe03e00d0e34d6ccddf2882be1c79a5abec9e7a5ccd79231",
+    "same35": "5b008f783cf66474d730778d24945fd1c9bdd524906ca80eec3cad754eb05d53",
+    "walsh25": "8a9c8b05e917ddc7598a931ec5fcf0a11bcf82cee80fd80f84a9ba904558b652",
+    "walsh35": "3608603b1af90f98a6ce2d131a4438c11d66f841c3c17d964f311a63cd98c105"
+  },
+  "effects": {
+    "same_width": {
+      "answers": 12,
+      "delta_pp": 2.6666666666666665,
+      "interval_pp": [
+        -0.6666666666666666,
+        6.0
+      ],
+      "simultaneous_pp": [
+        -2.2222222222222223,
+        7.555555555555555
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": 8,
+          "gained": 24,
+          "lost": 16,
+          "same_output": 99
+        },
+        "ko": {
+          "answers": 3,
+          "gained": 9,
+          "lost": 6,
+          "same_output": 1
+        },
+        "en": {
+          "answers": 1,
+          "gained": 3,
+          "lost": 2,
+          "same_output": 2
+        }
+      },
+      "gained": 36,
+      "lost": 24,
+      "same_output": 102
+    },
+    "walsh_width": {
+      "answers": 3,
+      "delta_pp": 0.6666666666666666,
+      "interval_pp": [
+        -2.6666666666666665,
+        3.7777777777777777
+      ],
+      "simultaneous_pp": [
+        -4.222222222222222,
+        5.555555555555555
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": -1,
+          "gained": 18,
+          "lost": 19,
+          "same_output": 88
+        },
+        "ko": {
+          "answers": 5,
+          "gained": 9,
+          "lost": 4,
+          "same_output": 1
+        },
+        "en": {
+          "answers": -1,
+          "gained": 1,
+          "lost": 2,
+          "same_output": 2
+        }
+      },
+      "gained": 28,
+      "lost": 25,
+      "same_output": 91
+    },
+    "walsh_at_25": {
+      "answers": -1,
+      "delta_pp": -0.2222222222222222,
+      "interval_pp": [
+        -3.3333333333333335,
+        3.111111111111111
+      ],
+      "simultaneous_pp": [
+        -5.111111111111111,
+        4.666666666666667
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": 2,
+          "gained": 19,
+          "lost": 17,
+          "same_output": 87
+        },
+        "ko": {
+          "answers": -2,
+          "gained": 7,
+          "lost": 9,
+          "same_output": 1
+        },
+        "en": {
+          "answers": -1,
+          "gained": 2,
+          "lost": 3,
+          "same_output": 1
+        }
+      },
+      "gained": 28,
+      "lost": 29,
+      "same_output": 89
+    },
+    "walsh_at_35": {
+      "answers": -10,
+      "delta_pp": -2.2222222222222223,
+      "interval_pp": [
+        -5.111111111111111,
+        0.6666666666666666
+      ],
+      "simultaneous_pp": [
+        -7.111111111111111,
+        2.6666666666666665
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": -7,
+          "gained": 14,
+          "lost": 21,
+          "same_output": 101
+        },
+        "ko": {
+          "answers": 0,
+          "gained": 2,
+          "lost": 2,
+          "same_output": 2
+        },
+        "en": {
+          "answers": -3,
+          "gained": 1,
+          "lost": 4,
+          "same_output": 5
+        }
+      },
+      "gained": 17,
+      "lost": 27,
+      "same_output": 108
+    },
+    "interaction": {
+      "answers": -9,
+      "delta_pp": -2.0,
+      "interval_pp": [
+        -6.716666666666667,
+        2.6666666666666665
+      ],
+      "simultaneous_pp": [
+        -6.888888888888889,
+        2.888888888888889
+      ],
+      "tasks": {
+        "kmmlu": {
+          "answers": -9
+        },
+        "ko": {
+          "answers": 2
+        },
+        "en": {
+          "answers": -2
+        }
+      }
+    }
+  }
+}
