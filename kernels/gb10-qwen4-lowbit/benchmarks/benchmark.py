@@ -3970,3 +3970,154 @@ class Qwen4SignDecode(Benchmark):
 
     benchmark_down3_rotate_token = _run
     verify_down3_rotate_token = _reference
+
+
+class Qwen4SignedVerifier(Benchmark):
+    """Verify a full expert pair with controlled overlap, no downloaded model.
+
+    Each row has eight distinct expert IDs. The next row either rotates
+    those same eight IDs, shares four with its neighbour, or uses eight new
+    IDs. Count a second job after eight occurrences of an expert. Both
+    paths return all pre-mix BF16 slots in original top-k order.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 19741
+
+    @torch.inference_mode()
+    def _setup(self, profile, n, step, group):
+        import hashlib
+
+        name = self.kernel.__name__
+        fixed = importlib.import_module(name + ".signed_tables")
+        self.moe = importlib.import_module(name + ".moe")
+        self.tables = fixed.lane_tables
+        self.n = n
+        self.group = group
+        dev = torch.empty((), device=self.device).device
+        self.binding = self.kernel.front.qualify(dev)
+        g = torch.Generator(device=dev).manual_seed(self.seed)
+        packet = profile == "walsh84"
+        lut = fixed.levels(profile, dev)
+        enc = self.tables.Encoder(lut, walsh=packet, sign128=True)
+        self.silu = F.silu(torch.arange(65536, device=dev).short().view(torch.bfloat16))
+        self.x = torch.randn(n, 2048, dtype=torch.bfloat16, device=dev, generator=g)
+        permutation = torch.randperm(8 * n, device=dev, generator=g)
+        ranks = torch.arange(n, device=dev).view(-1, 1)
+        offsets = (torch.arange(8, device=dev) + ranks) % 8
+        self.ids = permutation[offsets + step * ranks]
+        slots = self.ids.flatten()
+        counts = torch.bincount(slots, minlength=8 * n)
+        jobs = int(((counts + 7) // 8).sum().item())
+        if (
+            step == 0
+            and jobs != 8 * ((n + 7) // 8)
+            or step != 0
+            and jobs != 8 + step * (n - 1)
+        ):
+            raise RuntimeError("Wrong overlap")
+        h = hashlib.sha256()
+
+        def digest(x):
+            h.update(x.contiguous().view(torch.uint8).cpu().numpy())
+
+        for x in (lut, self.x, self.ids):
+            digest(x)
+
+        def weights(m, k):
+            # Independent selectors and valid seven-bit tags. Deposit the
+            # seven bits in their canonical positions before transposition.
+            shape = (8 * n, m, k // 8)
+            raw = torch.randint(
+                0, 1 << 31, shape, dtype=torch.int64, device=dev, generator=g
+            ).int()
+            raw &= 0x33333333 if packet else 0x77777777
+            t = torch.randint(
+                0,
+                84 if packet else 128,
+                shape,
+                dtype=torch.int32,
+                device=dev,
+                generator=g,
+            )
+            for i in range(7):
+                raw |= ((t >> i) & 1) << (4 * i + 3)
+            digest(raw)
+            op = enc.pack(raw, radix84=packet)
+            expected = self.tables.reference(raw, lut, walsh=packet, sign128=True)
+            return op, expected.index_select(0, slots)
+
+        self.up, self.a = weights(1024, 2048)
+        self.down, self.b = weights(2048, 512)
+        gold = self.reference()
+        with self.kernel.front.observe() as calls:
+            self.invoke()
+        expected = ("radix84" if packet else "sign128_31") + (
+            "_vector" if group else ""
+        )
+        route = (["gather_vectors"] if group else []) + [
+            expected + "_" + side for side in ("up", "down")
+        ]
+        if calls != route:
+            raise RuntimeError(f"Wrong kernel path {calls}")
+        _check_projection(self.out, gold)
+        self.params = {
+            "profile": profile,
+            "n": n,
+            "stride": step,
+            "group": group,
+            "jobs": jobs,
+            "inputs_sha256": h.hexdigest(),
+            "reference_sha256": hashlib.sha256(
+                gold.contiguous().view(torch.uint8).cpu().numpy()
+            ).hexdigest(),
+            "projection_bytes": self.up.low.nbytes + self.down.low.nbytes,
+        }
+
+    @torch.inference_mode()
+    def reference(self):
+        x = self.x.repeat_interleave(8, dim=0)
+        z = torch.bmm(self.a, x.unsqueeze(-1)).squeeze(-1)
+        gate, value = z.chunk(2, dim=-1)
+        return torch.bmm(self.b, (F.silu(gate) * value).unsqueeze(-1)).squeeze(-1)
+
+    @torch.inference_mode()
+    def invoke(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            if self.group:
+                project, packed = self.tables._panel(
+                    self.binding, self.x, self.ids, self.up, self.down
+                )
+                z = project(packed, True)
+            else:
+                z = self.up.project(self.x, self.ids)
+            mid = self.x.new_empty((self.n * 8, 512))
+            self.moe._activate[(self.n * 32,)](
+                z, self.silu, mid, None, VECTORS=self.group, num_warps=1
+            )
+            self.out = (
+                project(mid, False) if self.group else self.down.project(mid, self.ids)
+            )
+        finally:
+            context.reset(token)
+
+
+def _signed_verifier_case(profile, width, stride, group):
+    def setup(self):
+        self._setup(profile, width, stride, group)
+
+    route = "group" if group else "separate"
+    key = f"{profile}_n{width}_s{stride}_{route}"
+    setattr(Qwen4SignedVerifier, "setup_" + key, setup)
+    setattr(Qwen4SignedVerifier, "benchmark_" + key, Qwen4SignedVerifier.invoke)
+    setattr(Qwen4SignedVerifier, "verify_" + key, Qwen4SignedVerifier.reference)
+
+
+for _table in ("sign31", "walsh84"):
+    for _n in (2, 8, 16):
+        for _stride in (0, 4, 8):
+            for _group in (False, True):
+                _signed_verifier_case(_table, _n, _stride, _group)

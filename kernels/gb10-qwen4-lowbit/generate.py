@@ -1645,6 +1645,14 @@ def main(*, loader=None, after_requests=None):
             "Requires all four local kernels. Large tables benefit most."
         ),
     )
+    parser.add_argument(
+        "--signed-panel",
+        choices=(2, 3, 4, 5, 6, 7, 8, 16),
+        action="append",
+        type=int,
+        default=[],
+        help="Group equal expert choices at this MTP width on sign31 or walsh84. Repeat to choose several widths.",
+    )
     proposals.add_argument(
         "--rust-int8-mtp7",
         action="store_const",
@@ -2901,6 +2909,17 @@ def main(*, loader=None, after_requests=None):
         parser.error(
             "Use the stream decoder with lossless-plus, or --screen-bits 4 with an affine W4 head"
         )
+    if args.signed_panel and (
+        (args.profile not in SIGNS and not args.cached)
+        or args.mtp != "wide"
+        or not args.rust_int8
+        or args.double_suffix
+        or (16 in args.signed_panel and not args.wide_suffix)
+        or len(args.signed_panel) != len(set(args.signed_panel))
+    ):
+        parser.error(
+            "Choose distinct --signed-panel widths for signed INT8 MTP7. Width 16 requires --wide-suffix"
+        )
     if args.rust_embeddings and args.profile == "lossless-plus":
         parser.error("--rust-embeddings requires a W3 PLE table")
     if args.save_cache and (args.profile == "lossless-plus" or args.cached):
@@ -2964,6 +2983,8 @@ def main(*, loader=None, after_requests=None):
     rms = loader("gb10-rmsnorm-gated")
     model = prepare(api, args)
     signed_profile = getattr(model, "_gb10_signed", None)
+    if args.signed_panel and signed_profile not in SIGNS:
+        parser.error("--signed-panel requires a sign31 or walsh84 cache")
     if signed_profile is not None:
         _signed_request(args)
         # Match the signed-table verifier for both fresh conversions and caches.
@@ -2996,6 +3017,9 @@ def main(*, loader=None, after_requests=None):
         torch.inference_mode(),
         api.signed_tables.lane_tables.single_route_tables()
         if signed_profile == "walsh84"
+        else nullcontext(),
+        api.signed_tables.lane_tables.verifier_panels(tuple(args.signed_panel))
+        if args.signed_panel
         else nullcontext(),
         _linked_options(api, args),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
@@ -3142,6 +3166,8 @@ def main(*, loader=None, after_requests=None):
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.signed_panel:
+                    row["signed_panels"] = sorted(args.signed_panel)
                 if args.reuse_prefix:
                     row["prefix_reuse"] = prefix_report()
                 if budget is not None:

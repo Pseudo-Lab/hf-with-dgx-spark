@@ -183,3 +183,95 @@ def test_cli_recipe(api, profile, monkeypatch):
     )
     with pytest.raises(Stop):
         generate.main(loader=lambda s: api)
+
+
+def test_width_policy(api):
+    from contextvars import Context
+
+    mod = api.lane_tables
+    assert mod._VERIFIER.get() == ()
+    for bad in ((True,), (0,), (1,), (9,), (17,), (4, 4), [8], (2.0,)):
+        with pytest.raises(ValueError), mod.verifier_panels(bad):
+            pass
+    with mod.verifier_panels((8, 16)):
+        assert mod._VERIFIER.get() == (8, 16)
+        assert Context().run(mod._VERIFIER.get) == ()
+        with mod.verifier_panels(()):
+            assert mod._VERIFIER.get() == ()
+        assert mod._VERIFIER.get() == (8, 16)
+    assert mod._VERIFIER.get() == ()
+
+
+@pytest.mark.parametrize("profile", ["sign31", "walsh84"])
+def test_signed_verifier(gb10, same, profile):
+    from importlib import import_module
+
+    fixed = import_module(gb10.__name__ + ".signed_tables")
+    moe = import_module(gb10.__name__ + ".moe")
+    nested = fixed.nested
+    mod = fixed.lane_tables
+    dev = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(dev)
+    packet = profile == "walsh84"
+    enc = mod.Encoder(fixed.levels(profile, dev), walsh=packet, sign128=True)
+    pair = []
+    for m, k in ((1024, 2048), (2048, 512)):
+        raw = enc.encode((torch.randn(8, m, k, device=dev) * 0.02).bfloat16())
+        pair.append(nested.Expert(enc.pack(raw, radix84=packet), grouped=True))
+    op = SimpleNamespace(experts=SimpleNamespace(up=pair[0], down=pair[1]))
+    codes = torch.arange(65536, device=dev).short().view(torch.bfloat16)
+    tables = (torch.nn.functional.silu(codes), codes.sigmoid(), None)
+    prefix = "radix84" if packet else "sign128_31"
+    for n in (2, 7, 8, 16):
+        x = torch.randn(n, 1, 2048, device=dev, dtype=torch.bfloat16)
+        ids = (
+            torch.arange(8, device=dev)
+            .expand(n, -1)
+            .clone(memory_format=torch.contiguous_format)
+        )
+        values = torch.randn_like(x)
+        scale = torch.randn(n, dtype=torch.bfloat16, device=dev)
+        gates = torch.rand(n, 8, device=dev).softmax(1).bfloat16()
+
+        def run(x=x, values=values, scale=scale, gates=gates, ids=ids):
+            return moe._finish(
+                op, x, tables, values, scale, gates, ids, None, lane_binding=binding
+            )
+
+        reference = run()
+        with mod.verifier_panels((n,)), gb10.front.observe() as calls:
+            same(run(), reference)
+        assert calls == [
+            "gather_vectors",
+            prefix + "_vector_up",
+            prefix + "_vector_down",
+        ]
+        if n != 16:
+            continue
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        graph = torch.cuda.CUDAGraph()
+        marker = gb10.checks._CAPTURING.set(True)
+        try:
+            with mod.verifier_panels((n,)), torch.cuda.graph(graph, stream=stream):
+                result = run()
+        finally:
+            gb10.checks._CAPTURING.reset(marker)
+        torch.cuda.current_stream().wait_stream(stream)
+        for _ in range(4):
+            ids.copy_(torch.rand(n, 8, device=dev).argsort(-1))
+            x.normal_()
+            result.fill_(float("nan"))
+            graph.replay()
+            same(result, run())
+        # A valid sliced book need not have vector alignment. Do not issue
+        # ld.global.v4.u32 against an eight-byte offset.
+        old = pair[0].table
+        shifted = old.new_empty(old.numel() + 2)[2:]
+        shifted.copy_(old)
+        pair[0].table = shifted
+        with mod.verifier_panels((n,)), gb10.front.observe() as calls:
+            same(run(), result)
+            with pytest.raises(ValueError, match="alignment"):
+                mod._panel(binding, x.view(n, -1), ids, *(p.view() for p in pair))
+        assert calls == [prefix + "_up", prefix + "_down"]

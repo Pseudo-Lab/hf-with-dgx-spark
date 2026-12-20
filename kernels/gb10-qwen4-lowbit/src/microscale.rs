@@ -299,7 +299,18 @@ unsafe fn apply<
     // for a long lifetime and unroll all eight panels on the down path.
     // Verifier panels have more independent work per job. Limit the
     // unrolling to two K64 tiles to keep multiple jobs in flight.
-    let step = if LAYOUT == 1 && LIMIT != 0 {
+    let step = if const { VECTORS && matches!(BITS, 23 | 31 | 84) } {
+        // Schedule the packed sign table separately from the single-token kernels.
+        match (BITS, K) {
+            (23, 2048) => 4,
+            (31, 2048) => 8,
+            (84, 2048) => 8,
+            (23, 512) => 8,
+            (31, 512) => 8,
+            (84, 512) => 8,
+            _ => 2,
+        }
+    } else if LAYOUT == 1 && LIMIT != 0 {
         // Eight independent K64 panels. Split the levels and signs in
         // shared memory for these aligned single-route projections.
         8
@@ -470,6 +481,33 @@ macro_rules! entry {
         }
     };
 }
+
+// Signed verifier blocks use 16-byte-aligned tables. Layout 1 or 2
+// also needs at least four warps. All warps share one 9-word job.
+entry!(
+    radix84_vector_up,
+    2048,
+    1024,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    2
+);
+entry!(
+    radix84_vector_down,
+    512,
+    2048,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    2
+);
 
 // Token dispatch requires 16-byte-aligned sign tables, eight warps,
 // direct int64 routes, plus the same bounded records as the batch path.
@@ -826,7 +864,8 @@ entry!(
     true,
     false,
     true,
-    false
+    false,
+    2
 );
 entry!(
     sign128_23_vector_down,
@@ -837,7 +876,8 @@ entry!(
     true,
     false,
     true,
-    false
+    false,
+    2
 );
 entry!(
     sign128_31_up,
@@ -914,7 +954,8 @@ entry!(
     true,
     false,
     true,
-    false
+    false,
+    1
 );
 entry!(
     sign128_31_vector_down,
@@ -925,7 +966,8 @@ entry!(
     true,
     false,
     true,
-    false
+    false,
+    1
 );
 entry!(
     sign128_32_up,

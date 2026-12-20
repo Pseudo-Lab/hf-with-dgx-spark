@@ -21,6 +21,43 @@ from . import checks, front, microscale, parity, refine
 _SINGLE_ROUTE = ContextVar("single_route_tables", default=())
 
 
+_VERIFIER = ContextVar("signed_verifier_widths", default=())
+
+
+@contextmanager
+def verifier_panels(widths=()):
+    """Select verifier widths before capture. One-token kernels are unchanged."""
+    if (
+        type(widths) is not tuple
+        or any(type(n) is not int or n not in (*range(2, 9), 16) for n in widths)
+        or len(set(widths)) != len(widths)
+    ):
+        raise ValueError("Use distinct signed MTP widths 2..8 or 16")
+    token = _VERIFIER.set(widths)
+    try:
+        yield
+    finally:
+        _VERIFIER.reset(token)
+
+
+def _selected(up, down, n):
+    # Keep the scalar fallback for legal eight-byte dictionary slices.
+    if not up.sign128:
+        return up.panel
+    if up.panel or n in _VERIFIER.get():
+        if (
+            up.stream
+            or down.stream
+            or up.padded
+            or down.padded
+            or up.exceptions
+            or down.exceptions
+        ):
+            raise ValueError("Use compact unmodified signed tables")
+        return up.table.data_ptr() % 16 == down.table.data_ptr() % 16 == 0
+    return False
+
+
 @contextmanager
 def single_route_tables(enabled=True, *, down_only=False):
     """Select compact sign decoders by input width before graph capture."""
@@ -486,8 +523,7 @@ def _panel(binding, x, ids, up, down):
         or up.sign128 is not down.sign128
         or up.exceptions
         or down.exceptions
-        or up.radix84
-        or down.radix84
+        or up.radix84 is not down.radix84
         or up.bits != down.bits
         or not isinstance(ids, torch.Tensor)
         or ids.ndim != 2
@@ -509,9 +545,16 @@ def _panel(binding, x, ids, up, down):
     refine._tensor(ids, (n, 8), torch.int64, dev, 8)
     refine._tensor(x, (n, 2048), torch.bfloat16, dev, 16)
     _, functions, launch = binding
+    if up.sign128 and (up.table.data_ptr() % 16 or down.table.data_ptr() % 16):
+        raise ValueError("Signed panel tables require 16-byte alignment")
     jobs, packed = front._gather(binding, ids, activation=x)
-    base = f"{up._family()}{up._width()}_vector"
-    config = ((base + "_up", 2 if up.bits == 2 else 4), (base + "_down", 2))
+    base = f"{up._format()}_vector"
+    sizes = (2 if up.bits == 2 else 4, 2)
+    if up.sign128:
+        sizes = {"sign128_23": (4, 4), "sign128_31": (4, 8), "radix84": (4, 8)}[
+            up._format()
+        ]
+    config = ((base + "_up", sizes[0]), (base + "_down", sizes[1]))
 
     def project(inputs, first):
         op = up if first else down

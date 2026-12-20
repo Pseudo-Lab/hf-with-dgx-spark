@@ -660,6 +660,8 @@ def _functions(context, index):
             "radix84_batch_down",
             "radix84_token_up",
             "radix84_token_down",
+            "radix84_vector_up",
+            "radix84_vector_down",
             "sign128_23_up",
             "sign128_23_down",
             "sign128_23_token_up",

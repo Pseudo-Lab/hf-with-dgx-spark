@@ -221,7 +221,7 @@ EXPECTED = {
         "radix84_pack": 3,
         **{
             f"radix84{tail}_{side}": 6
-            for tail in ("", "_batch", "_token")
+            for tail in ("", "_batch", "_token", "_vector")
             for side in ("up", "down")
         },
         **{
@@ -522,7 +522,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|radix84(?:_batch|_token)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|radix84(?:_batch|_token|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1469,6 +1469,33 @@ def prompt_mix_ptx(text):
         )
 
 
+def signed_vector_ptx(text):
+    """Pin accesses and four MMA operations per 64 input columns."""
+    variants = {
+        ("sign128_23", "up"): (16, 2),
+        ("sign128_31", "up"): (32, 1),
+        ("radix84", "up"): (32, 2),
+        ("sign128_23", "down"): (32, 2),
+        ("sign128_31", "down"): (32, 1),
+        ("radix84", "down"): (32, 2),
+    }
+    for (family, side), (mma, layout) in variants.items():
+        name = f"{family}_vector_{side}"
+        m = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(m is not None, f"Missing {name}")
+        body = m.group(0)
+        vectors = mma * (3 if family == "radix84" else 2) // 4 + 2 * int(layout == 1)
+        check(
+            body.count("ld.global.v4.u32") == vectors
+            and body.count("ld.shared.v2.u32") == (0 if layout == 2 else mma)
+            and body.count("ld.shared.v4.u32") == body.count("mma.sync") == mma
+            and body.count("prmt.b32") == 8 * mma
+            and body.count("bar.sync") == 1
+            and all(k not in body for k in ("div.", "rem.", ".local ", ".ftz")),
+            f"Unexpected lookup or routing instructions for {name}",
+        )
+
+
 def radix84_ptx(text):
     """Pin vector packet reads and the exact shared decoder for each entry."""
     check("switch_$_table_$_radix84" not in text, "Unexpected global digit table")
@@ -1493,8 +1520,9 @@ def radix84_ptx(text):
 
 
 def sign128_ptx(text):
+    signed_vector_ptx(text)
     for bits in (23, 31, 32):
-        for tail in ("", "_batch", "_stream", "_vector", "_token"):
+        for tail in ("", "_batch", "_stream", "_token"):
             if bits == 32 and tail in ("_stream", "_vector", "_token"):
                 continue
             for side in ("up", "down"):
