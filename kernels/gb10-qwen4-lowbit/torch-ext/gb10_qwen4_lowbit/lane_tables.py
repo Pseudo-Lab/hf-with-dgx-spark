@@ -314,6 +314,7 @@ class Projection:
     exceptions: int = 0
     radix84: bool = False
     striped: bool = False
+    dual: bool = False
 
     def _width(self):
         if self.radix84:
@@ -324,6 +325,8 @@ class Projection:
 
     def _format(self):
         if self.radix84:
+            if self.dual:
+                return "dual84"
             return "stripe84" if self.striped else "radix84"
         tail = f"_fix{self.exceptions}" if self.exceptions else ""
         return f"{self._family()}{self._width()}{tail}"
@@ -343,6 +346,8 @@ class Projection:
             or type(self.walsh) is not bool
             or type(self.sign128) is not bool
             or (self.pairs and (self.walsh or self.sign128))
+            or type(self.dual) is not bool
+            or (self.dual and not self.striped)
             or type(self.striped) is not bool
             or (self.striped and not self.radix84)
             or type(self.radix84) is not bool
@@ -375,6 +380,8 @@ class Projection:
         words = 512 if self.sign128 else 64
         if self.pairs:
             words = 256 if self.bits == 2 and not self.padded else 1024
+        if self.dual:
+            words = 42 * 4
         if self.striped:
             words += n * m // (128 * 4)
         refine._tensor(
@@ -472,6 +479,36 @@ def scale_stripes(op, codes):
     return result
 
 
+@torch.no_grad()
+def dual_stripes(op, codes, levels):
+    """Use two four-level banks per Walsh pair, split after symbol four.
+
+    Supply words assigned with this exact split, signed table and row
+    multipliers. Only the bounded packet stream is reused. All 42 rows
+    are in tag-pair order and each contains eight unscaled BF16 values.
+    """
+    from dataclasses import replace
+
+    if type(op) is not Projection or not op.radix84 or op.striped:
+        raise ValueError("Use an unscaled radix84 projection")
+    n, m, _ = op.validate()
+    dev = op.table.device
+    _ready(dev)
+    refine._tensor(codes, (n, m // 128), torch.uint8, dev, 1)
+    refine._tensor(levels, (42, 8), torch.bfloat16, dev, 2)
+    banks = levels.view(42, 2, 4)
+    if not bool((levels.abs() <= 8).all()) or not bool(
+        (banks[:, :, :-1] <= banks[:, :, 1:]).all()
+    ):
+        raise ValueError("Use two sorted four-level banks in [-8,8] per pair")
+    book = torch.cat((levels.view(torch.uint8).flatten(), codes.flatten())).view(
+        torch.int32
+    )
+    result = replace(op, table=book, striped=True, dual=True)
+    result.validate()
+    return result
+
+
 def _groups(labels):
     """Build one private schedule and share it across both expert projections."""
     if (
@@ -508,6 +545,7 @@ def grouped(x, labels, up, down, act):
         or up.exceptions != down.exceptions
         or up.radix84 is not down.radix84
         or up.striped is not down.striped
+        or up.dual is not down.dual
         or up.low.device != down.low.device
         or not isinstance(labels, torch.Tensor)
         or labels.device != up.low.device
@@ -565,6 +603,7 @@ def _panel(binding, x, ids, up, down):
         or down.exceptions
         or up.radix84 is not down.radix84
         or up.striped is not down.striped
+        or up.dual is not down.dual
         or up.bits != down.bits
         or not isinstance(ids, torch.Tensor)
         or ids.ndim != 2
@@ -597,6 +636,7 @@ def _panel(binding, x, ids, up, down):
             "sign128_31": (4, 8),
             "radix84": (4, 8),
             "stripe84": (4, 8),
+            "dual84": (4, 8),
         }[up._format()]
     config = ((base + "_up", sizes[0]), (base + "_down", sizes[1]))
 

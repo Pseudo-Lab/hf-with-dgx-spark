@@ -270,7 +270,9 @@ unsafe fn apply<
         }
         return;
     }
-    let shared = if LAYOUT == 3 {
+    let shared = if LAYOUT == 4 {
+        sign_words::stage_dual(book, (id as u32 * M + row) / 128)
+    } else if LAYOUT == 3 {
         sign_words::stage_scaled(book, (id as u32 * M + row) / 128)
     } else if const { matches!(BITS, 23 | 31 | 32 | 84) } {
         sign_words::stage::<LAYOUT>(book)
@@ -770,6 +772,95 @@ entry!(
     true,
     false,
     3
+);
+
+// Layout 4 splits each eight-value group into two fixed banks of
+// four. Every tag returned by unpack84 is in [0,84), including the
+// unused encodings of a partial packet. Use 4 or 8 warps per CTA.
+entry!(dual84_up, 2048, 1024, 84, false, false, false, false, false, 4);
+entry!(
+    dual84_down,
+    512,
+    2048,
+    84,
+    false,
+    false,
+    false,
+    false,
+    false,
+    4
+);
+entry!(
+    dual84_batch_up,
+    2048,
+    1024,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false,
+    4
+);
+entry!(
+    dual84_batch_down,
+    512,
+    2048,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false,
+    4
+);
+entry!(
+    dual84_token_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    4
+);
+entry!(
+    dual84_token_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    4
+);
+entry!(
+    dual84_vector_up,
+    2048,
+    1024,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    4
+);
+entry!(
+    dual84_vector_down,
+    512,
+    2048,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    4
 );
 
 // 84 selects the bounded five-digit tag layout (not a bit count).
