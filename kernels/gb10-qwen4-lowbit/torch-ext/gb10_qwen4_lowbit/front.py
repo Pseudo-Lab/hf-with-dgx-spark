@@ -473,12 +473,7 @@ def active(binding, ids, *, deferred=None):
     from . import checks, prompt_routes
 
     direct = allowed and ids.size(1) <= 2048 and prompt_routes._ACTIVE.get()
-    staged_graph = (
-        direct
-        and deferred is not None
-        and ids.size(1) <= 255
-        and checks._CAPTURING.get()
-    )
+    staged_graph = direct and deferred is not None and checks._CAPTURING.get()
     if deferred is not None and not (
         type(deferred) is list
         and not deferred
