@@ -191,10 +191,11 @@ def observe_start(api, stack, d):
 
 def schedule(arm):
     """Forty layers, one verifier for each eligible width."""
-    ev.check(arm in ("jobs", "wide"), "Unexpected job strategy")
+    ev.check(arm in ("jobs", "wide", "expert"), "Unexpected job strategy")
     return {
         "compact_wide": 120 if arm == "wide" else 0,
         **{f"rank_jobs_{n}": 40 if arm == "jobs" else 0 for n in (256, 512, 1024)},
+        **{f"expert_jobs_{n}": 40 if arm == "expert" else 0 for n in (256, 512, 1024)},
     }
 
 
@@ -203,6 +204,8 @@ def order(short=None):
         short is None or short in SHORT or short in ("start", "jobs"),
         "Unknown wide comparison",
     )
+    if short == "jobs":
+        return ("wide", "jobs", "expert", "expert", "jobs", "wide")
     return ("wide", short, short, "wide") if short else ORDER
 
 
@@ -231,6 +234,8 @@ def sources(short):
 
 
 def command(mode, arm):
+    if arm == "expert":
+        return command(mode, "wide") + ["--expert-major"]
     if arm == "jobs":
         return command(mode, "wide") + ["--ranked-jobs"]
     if arm == "start":
@@ -258,7 +263,9 @@ def expected(ref, mode, arm):
         args.update(fast_preflight=True)
     if arm == "jobs":
         args.update(ranked_jobs=True)
-    if arm in ("wide", "start", "jobs") or arm in SHORT:
+    if arm == "expert":
+        args.update(expert_major=True)
+    if arm in ("wide", "start", "jobs", "expert") or arm in SHORT:
         args.update(
             cycle_width=1024,
             linked_shared=True,
@@ -303,7 +310,7 @@ def check_path(path, n, arm):
     ev.check(
         2
         <= maximum
-        <= (1024 if arm in ("wide", "start", "jobs") or arm in SHORT else 128)
+        <= (1024 if arm in ("wide", "start", "jobs", "expert") or arm in SHORT else 128)
         and 0 < steps <= proposed <= (maximum - 1) * steps
         and accepted <= proposed
         and n - 2 <= accepted + steps <= n - 1
@@ -452,7 +459,8 @@ def report(folder, inputs, git, short=None):
                 common = same
             ev.check(common == same, "Inconsistent kernel set")
             runs.append(d)
-        for a, b in ((0, 3), (1, 2)):
+        for a in range(len(schedule) // 2):
+            b = len(schedule) - 1 - a
             ev.check(
                 runs[a]["paths"] == runs[b]["paths"],
                 "Verification changed between processes",
@@ -460,7 +468,10 @@ def report(folder, inputs, git, short=None):
         n = sum(p["tokens"] for p in runs[0]["proof"].values())
         table[mode] = {"tokens": n, "logits": n * ev.V, "rows": rows}
         if short in ("start", "jobs"):
-            ev.check(runs[0]["paths"] == runs[1]["paths"], "Changed target workload")
+            ev.check(
+                all(runs[0]["paths"] == r["paths"] for r in runs[1:]),
+                "Changed target workload",
+            )
         if short in SHORT:
             import hc_tail_run as blocks
 
@@ -503,6 +514,7 @@ def measure(a, *, extend=None, validate=None):
         "Choose a trial, checkpoint, fixtures and matching cache",
     )
     short = a.short
+    ev.check(0 <= i < len(order(short)), "Invalid index for requested policy")
     arm = order(short)[i]
     a.folder.mkdir(parents=True, exist_ok=True)
     out = a.folder / filename(mode, i)
@@ -700,7 +712,7 @@ if __name__ == "__main__":
         dest="short",
         action="store_const",
         const="jobs",
-        help="Compare stable Rust job grouping with gather and compaction.",
+        help="Compare gather and compaction to Rust jobs in first-occurrence and expert ID order.",
     )
     variant.add_argument(
         "--start",
@@ -718,7 +730,7 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--measure", choices=snapshot.PINS)
-    p.add_argument("--index", type=int, choices=range(4))
+    p.add_argument("--index", type=int, choices=range(6))
     for key in ("root", "fixtures", "cached"):
         p.add_argument("--" + key, type=Path)
     args = p.parse_args()

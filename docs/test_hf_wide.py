@@ -39,16 +39,29 @@ class Checks(unittest.TestCase):
             self.assertEqual(fast[1], "bf16" if mode == "bf16" else "w3")
 
     def test_schedule(self):
-        self.assertEqual(wide.order("jobs"), ("wide", "jobs", "jobs", "wide"))
+        self.assertEqual(
+            wide.order("jobs"), ("wide", "jobs", "expert", "expert", "jobs", "wide")
+        )
         for mode in wide.snapshot.PINS:
             self.assertEqual(
                 wide.command(mode, "jobs"),
                 wide.command(mode, "wide") + ["--ranked-jobs"],
             )
+            self.assertEqual(
+                wide.command(mode, "expert"),
+                wide.command(mode, "wide") + ["--expert-major"],
+            )
         a = wide.schedule("wide")
         b = wide.schedule("jobs")
         self.assertEqual((a["compact_wide"], b["compact_wide"]), (120, 0))
         self.assertEqual([b[f"rank_jobs_{n}"] for n in (256, 512, 1024)], [40] * 3)
+        c = wide.schedule("expert")
+        for i, counts in enumerate((a, b, c)):
+            self.assertEqual(
+                [counts[f"expert_jobs_{n}"] for n in (256, 512, 1024)],
+                [40 if i == 2 else 0] * 3,
+            )
+            self.assertEqual(sum(counts.values()), 120)
         self.assertEqual(sum(a.values()), sum(b.values()))
         self.assertRaises(ValueError, wide.schedule, "start")
 
