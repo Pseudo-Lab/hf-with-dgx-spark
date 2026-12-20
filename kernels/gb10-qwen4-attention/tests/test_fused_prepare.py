@@ -49,10 +49,16 @@ def test_layout(kernel):
     assert not f(q, k, v, g.to(beta.dtype), beta)
 
 
-@pytest.mark.parametrize("n", [256, 257, 319, 320, 321, 847, 1025, 2049, 8193, 32768])
+@pytest.mark.parametrize(
+    "n", [256, 257, 319, 320, 321, 847, 1025, 2049, 8154, 8193, 8195, 16676, 32768]
+)
 @torch.inference_mode()
-@pytest.mark.parametrize("inline", [False, True])
-def test_exact(n, kernel, gb10, same, inline):
+@pytest.mark.parametrize(
+    "inline,panels",
+    [(False, False), (True, False), (False, True)],
+    ids=("external", "inline", "panels"),
+)
+def test_exact(n, kernel, gb10, same, inline, panels):
     f = kernel.fused
     p = gb10.prefill
     inputs = data(n, "cuda")
@@ -66,8 +72,14 @@ def test_exact(n, kernel, gb10, same, inline):
     before = [t.clone() for t in inputs]
     with p.prompt.observe(equations=False):
         ref = p._prepare(*inputs, None)
-    name = "fused_delta_inline" if inline else "fused_delta_prepare"
-    with kernel.fused_delta_prepare(inline_decay=inline) as seen:
+    name = (
+        "fused_delta_panels"
+        if panels
+        else "fused_delta_inline"
+        if inline
+        else "fused_delta_prepare"
+    )
+    with kernel.fused_delta_prepare(inline_decay=inline, panels=panels) as seen:
         got = p._prepare(*inputs, None)
     assert seen == {name: 1} and got[-1] == n
     for a, b in zip(got[:-1], ref[:-1], strict=True):
@@ -76,9 +88,9 @@ def test_exact(n, kernel, gb10, same, inline):
         assert b.transpose(-2, -1).is_contiguous()
     del ref
     with (
-        kernel.fused_delta_prepare(inline_decay=inline) as seen,
+        kernel.fused_delta_prepare(inline_decay=inline, panels=panels) as seen,
         patch.object(p, "_multipliers", side_effect=AssertionError("external decay"))
-        if inline
+        if inline or panels
         else nullcontext(),
         patch.object(
             p, "_separate", side_effect=AssertionError("unexpected reference")
@@ -94,13 +106,17 @@ def test_exact(n, kernel, gb10, same, inline):
 
 
 @torch.inference_mode()
-@pytest.mark.parametrize("inline", [False, True])
-def test_fallback(kernel, gb10, same, monkeypatch, inline):
+@pytest.mark.parametrize(
+    "inline,panels",
+    [(False, False), (True, False), (False, True)],
+    ids=("external", "inline", "panels"),
+)
+def test_fallback(kernel, gb10, same, monkeypatch, inline, panels):
     f = kernel.fused
     p = gb10.prefill
     x = data(257, "cuda")
     ref = p._prepare(*x, None)
-    with kernel.fused_delta_prepare(inline_decay=inline) as hits:
+    with kernel.fused_delta_prepare(inline_decay=inline, panels=panels) as hits:
         with patch.object(f, "qualified", return_value=False):
             got = p._prepare(*x, None)
         for a, b in zip(got[:-1], ref[:-1], strict=True):
@@ -122,8 +138,12 @@ def test_fallback(kernel, gb10, same, monkeypatch, inline):
 
 @torch.inference_mode()
 @pytest.mark.parametrize("n", [257, 1025, 2049])
-@pytest.mark.parametrize("inline", [False, True])
-def test_full_state(kernel, gb10, same, n, inline):
+@pytest.mark.parametrize(
+    "inline,panels",
+    [(False, False), (True, False), (False, True)],
+    ids=("external", "inline", "panels"),
+)
+def test_full_state(kernel, gb10, same, n, inline, panels):
     q, k, v, g, b = data(n, "cuda")
     state = torch.randn(1, 32, 128, 128, device=q.device)
     original = state.clone()
@@ -131,9 +151,15 @@ def test_full_state(kernel, gb10, same, n, inline):
     with p.prompt.observe(equations=False):
         inputs = p._prepare(q, k, v, g, b, state)
     ref = p._loop(*inputs)
-    name = "fused_delta_inline" if inline else "fused_delta_prepare"
+    name = (
+        "fused_delta_panels"
+        if panels
+        else "fused_delta_inline"
+        if inline
+        else "fused_delta_prepare"
+    )
     with (
-        kernel.fused_delta_prepare(inline_decay=inline) as pre,
+        kernel.fused_delta_prepare(inline_decay=inline, panels=panels) as pre,
         kernel.rust_scan() as scan,
     ):
         y, last = p._chunk(q, k, v, g, b, state)
@@ -156,13 +182,25 @@ def test_inline_scope(kernel):
             assert f._plan.get() is None and not f._inline.get()
         assert f._inline.get()
     assert not f._inline.get()
+    with kernel.fused_delta_prepare(panels=True) as calls:
+        assert f._panels.get() and f._inline.get() and not Context().run(f._panels.get)
+        with kernel.fused_delta_prepare(False, panels=True):
+            assert not f._panels.get() and not f._inline.get()
+        with pytest.raises(RuntimeError), kernel.fused_delta_prepare(inline_decay=True):
+            assert not f._panels.get() and f._inline.get()
+            raise RuntimeError("restore")
+        assert f._panels.get() and f._plan.get() is calls
+    assert not f._panels.get() and not f._inline.get()
     for v in (1, "on", None):
+        with pytest.raises(TypeError), kernel.fused_delta_prepare(panels=v):
+            pass
         with pytest.raises(TypeError), kernel.fused_delta_prepare(inline_decay=v):
             pass
 
 
 @torch.inference_mode()
-def test_inline_cumulative(kernel, gb10, same):
+@pytest.mark.parametrize("panels", [False, True])
+def test_inline_cumulative(kernel, gb10, same, panels):
     p = gb10.prefill
     x = data(257, "cuda")
     f = kernel.fused
@@ -172,7 +210,7 @@ def test_inline_cumulative(kernel, gb10, same):
     # The only new input is scalar FP32, including a legal storage offset.
     with kernel.fused_delta_prepare():
         ref = f.prepare(*x, cum)
-    with kernel.fused_delta_prepare(inline_decay=True) as calls:
+    with kernel.fused_delta_prepare(inline_decay=True, panels=panels) as calls:
         out = f.prepare(*x, cum)
         for v in (
             cum.double(),
@@ -181,7 +219,7 @@ def test_inline_cumulative(kernel, gb10, same):
             cum.transpose(-1, -2),
         ):
             assert f.prepare(*x, v) is None
-    assert calls == {"fused_delta_inline": 1}
+    assert calls == {("fused_delta_panels" if panels else "fused_delta_inline"): 1}
     for a, b in zip(out, ref, strict=True):
         same(a, b)
 

@@ -13,12 +13,14 @@ from .runtime import supported, tensor
 
 _NAME = "fused_delta_prepare"
 _INLINE = "fused_delta_inline"
+_PANELS = "fused_delta_panels"
+_panels = ContextVar("gb10_delta_panels", default=False)
 _inline = ContextVar("gb10_inline_decay", default=False)
 _plan = ContextVar("gb10_fused_delta_prepare", default=None)
 
 
 @contextmanager
-def fused_delta_prepare(enabled=True, *, inline_decay=False):
+def fused_delta_prepare(enabled=True, *, inline_decay=False, panels=False):
     """Fuse input normalization, the two inner products and triangular solves.
 
     Count actual dispatches in this context. The independent rust_scan
@@ -26,15 +28,21 @@ def fused_delta_prepare(enabled=True, *, inline_decay=False):
     continue to use the ordinary prefill path. With inline_decay=True the
     kernel computes the three decay factors from the same FP32 cumulative
     sums using CUDA libdevice, without separate multiplier allocations.
+    panels=True implies inline decay and stages four 32-column key panels
+    in the same shared allocation. Qualification is separate for each entry.
     """
+    if type(panels) is not bool:
+        raise TypeError("panels must be bool")
     if type(enabled) is not bool or type(inline_decay) is not bool:
         raise TypeError("enabled and inline_decay must be bool")
     calls = Counter()
     token = _plan.set(calls if enabled else None)
-    mode = _inline.set(enabled and inline_decay)
+    mode = _inline.set(enabled and (inline_decay or panels))
+    panel = _panels.set(enabled and panels)
     try:
         yield calls
     finally:
+        _panels.reset(panel)
         _inline.reset(mode)
         _plan.reset(token)
 
@@ -127,7 +135,7 @@ def _inline_launch(fn, q, k, v, beta, cum):
 def prepare(q, k, v, g, beta, cum):
     calls = _plan.get()
     inline = _inline.get()
-    name = _INLINE if inline else _NAME
+    name = _PANELS if _panels.get() else _INLINE if inline else _NAME
     if calls is None or prompt._observation.get() is not None:
         return None
     if not (
@@ -156,7 +164,7 @@ def prepare(q, k, v, g, beta, cum):
     return (*result, cum)
 
 
-def check(device, generator, *, inline_decay=False):
+def check(device, generator, *, inline_decay=False, panels=False):
     """Compare each output against the existing fallback on this device."""
     from . import prefill
 
@@ -175,7 +183,7 @@ def check(device, generator, *, inline_decay=False):
         -torch.rand(1, n, 32, device=device, generator=generator, dtype=torch.float32)
         * 0.05
     )
-    if inline_decay:
+    if inline_decay or panels:
         # Exercise subnormal decay products, exact zero and underflow.
         g[:, :, ::3] *= 80.0
         g[:, :, 1::3] *= 400.0
@@ -184,7 +192,8 @@ def check(device, generator, *, inline_decay=False):
     # the two separate Rust kernels, leaving native BMM and both solves.
     with prompt.observe(equations=False), fused_delta_prepare(False):
         ref = prefill._prepare(q, k, v, g, beta, None)
-    apply, name = (_inline_launch, _INLINE) if inline_decay else (_compute, _NAME)
+    apply = _inline_launch if (inline_decay or panels) else _compute
+    name = _PANELS if panels else _INLINE if inline_decay else _NAME
     got = apply(fns[name], q, k, v, beta, prefill._cumulative(g))
     return all(
         x.stride() == y.stride()

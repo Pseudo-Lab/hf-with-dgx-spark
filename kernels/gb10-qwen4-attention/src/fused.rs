@@ -112,7 +112,7 @@ pub unsafe extern "ptx-kernel" fn fused_delta_prepare(
     intra: *mut u32,
     control: u64,
 ) {
-    prepare::<false>(
+    prepare::<false, false>(
         raw_q, raw_k, raw_v, beta, q, k, keys, values, mul_q, mul_k, pair, intra, control,
     );
 }
@@ -133,7 +133,41 @@ pub unsafe extern "ptx-kernel" fn fused_delta_inline(
     intra: *mut u32,
     control: u64,
 ) {
-    prepare::<true>(
+    prepare::<true, false>(
+        raw_q,
+        raw_k,
+        raw_v,
+        beta,
+        q,
+        k,
+        keys,
+        values,
+        cum,
+        core::ptr::null(),
+        core::ptr::null(),
+        intra,
+        control,
+    );
+}
+
+// Same inputs, alignment, five FP32 outputs and exponential chain as
+// fused_delta_inline. Trade an extra Q/K read for fewer live registers
+// and transpose 32 rows per scratch exchange instead of eight.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn fused_delta_panels(
+    raw_q: *const u16,
+    raw_k: *const u16,
+    raw_v: *const u16,
+    beta: *const u16,
+    q: *mut u32,
+    k: *mut u32,
+    keys: *mut u32,
+    values: *mut u32,
+    cum: *const f32,
+    intra: *mut u32,
+    control: u64,
+) {
+    prepare::<true, true>(
         raw_q,
         raw_k,
         raw_v,
@@ -151,7 +185,7 @@ pub unsafe extern "ptx-kernel" fn fused_delta_inline(
 }
 
 #[inline(always)]
-unsafe fn prepare<const INLINE: bool>(
+unsafe fn prepare<const INLINE: bool, const PANELS: bool>(
     raw_q: *const u16,
     raw_k: *const u16,
     raw_v: *const u16,
@@ -210,6 +244,9 @@ unsafe fn prepare<const INLINE: bool>(
     // same tree as _unit. Round each product and sum separately.
     let mut qa = [[[0f32; 4]; 4]; 2];
     let mut ka = qa;
+    let mut qsc = [0f32; 2];
+    let mut ksc = qsc;
+    let mut tail = [[0f32; 4]; 2];
     let mut betas = [0f32; 2];
     let mut lq = betas;
     let mut lk = betas;
@@ -230,17 +267,22 @@ unsafe fn prepare<const INLINE: bool>(
             let y = row4(raw_k, src, live);
             let a = scale(x);
             let b = scale(y);
-            lanes!(
-                i,
-                {
-                    qa[band][i] = mul4(mul4(x[i], a), 0.08838834764831845);
-                    ka[band][i] = mul4(y[i], b);
-                },
-                0,
-                1,
-                2,
-                3
-            );
+            if PANELS {
+                qsc[band] = a;
+                ksc[band] = b;
+            } else {
+                lanes!(
+                    i,
+                    {
+                        qa[band][i] = mul4(mul4(x[i], a), 0.08838834764831845);
+                        ka[band][i] = mul4(y[i], b);
+                    },
+                    0,
+                    1,
+                    2,
+                    3
+                );
+            }
             betas[band] = beta;
             if INLINE {
                 let c = *sums.add(r as usize);
@@ -266,8 +308,18 @@ unsafe fn prepare<const INLINE: bool>(
                 {
                     let r = row + band as u32 * 32;
                     let idx = (block * 64 + r) * 128 + panel as u32 * 32 + offset;
-                    let a = qa[band][panel];
-                    let b = ka[band][panel];
+                    let (a, b) = if PANELS {
+                        let t = start + r;
+                        let src = t * 8192 + head / 2 * 128 + offset + panel as u32 * 32;
+                        let x = if t < n { read4(raw_q, src) } else { [0.; 4] };
+                        let y = if t < n { read4(raw_k, src) } else { [0.; 4] };
+                        (
+                            mul4(mul4(x, qsc[band]), 0.08838834764831845),
+                            mul4(y, ksc[band]),
+                        )
+                    } else {
+                        (qa[band][panel], ka[band][panel])
+                    };
                     let c = mul4(b, betas[band]);
                     let p = sm + 4 * (offset * 64 + (r ^ offset));
                     for lane in 0..4 {
@@ -278,6 +330,14 @@ unsafe fn prepare<const INLINE: bool>(
                     }
                     save(q, idx, mul4(a, lq[band]));
                     save(k, idx, mul4(b, lk[band]));
+                    // The three product planes occupy [0, 24 KiB).
+                    // Stage keys 0..96 in the untouched upper half.
+                    if PANELS && panel == 3 {
+                        tail[band] = mul4(c, lq[band]);
+                    } else if PANELS {
+                        let addr = sm + 24576 + panel as u32 * PLANE + 4 * (r * 32 + offset);
+                        store4(addr, mul4(c, lq[band]).map(f32::to_bits));
+                    }
                 },
                 0,
                 1
@@ -346,7 +406,7 @@ unsafe fn prepare<const INLINE: bool>(
             out[i][j] = times(out[i][j], weight);
         }
         store4(
-            sm + 32768 + 4 * ((rx + i as u32) * 64 + cx),
+            sm + (if PANELS { 0 } else { 32768 }) + 4 * ((rx + i as u32) * 64 + cx),
             sys[i].map(f32::to_bits),
         );
         save(intra, at, out[i]);
@@ -359,9 +419,21 @@ unsafe fn prepare<const INLINE: bool>(
             lanes!(
                 p,
                 {
-                    let j = sm + 4 * (r * 128 + offset + p as u32 * 32);
-                    let b = mul4(mul4(ka[band][p], betas[band]), lq[band]);
-                    store4(j, b.map(f32::to_bits));
+                    // The last 32 columns now fit between the
+                    // shared system and the first three key panels.
+                    if !PANELS || p == 3 {
+                        let j = if PANELS {
+                            sm + 16384 + 4 * (r * 32 + offset)
+                        } else {
+                            sm + 4 * (r * 128 + offset + p as u32 * 32)
+                        };
+                        let b = if PANELS {
+                            tail[band]
+                        } else {
+                            mul4(mul4(ka[band][p], betas[band]), lq[band])
+                        };
+                        store4(j, b.map(f32::to_bits));
+                    }
                 },
                 0,
                 1,
@@ -397,22 +469,24 @@ unsafe fn prepare<const INLINE: bool>(
         e8!(g, {
             e8!(r, {
                 let i = g * 8 + r;
-                y[i] = f32::from_bits(ld(sm + 4 * (i as u32 * 128 + col)));
+                y[i] = f32::from_bits(ld(if PANELS {
+                    sm + 16384 + ((col / 32 + 1) % 4) * PLANE + 4 * (i as u32 * 32 + col % 32)
+                } else {
+                    sm + 4 * (i as u32 * 128 + col)
+                }));
             });
         });
     }
     let tid = col;
     let out = if _thread_idx_x() < 128 { values } else { keys };
 
-    // The final 16 KiB holds the shared system. Reuse the first
-    // 8 KiB only after all normalized keys are in registers.
+    // Both paths must finish all key reads before scratch is reused.
     barrier();
-    columns(
-        sm + 32768,
-        sm + (_thread_idx_x() / 128) * 4096,
-        block,
-        tid,
-        y,
-        out,
-    );
+    let base = sm + if PANELS { 0 } else { 32768 };
+    let scratch = if PANELS {
+        sm + 16384 + (_thread_idx_x() / 128) * 16384
+    } else {
+        sm + (_thread_idx_x() / 128) * 4096
+    };
+    columns::<PANELS>(base, scratch, block, tid, y, out);
 }

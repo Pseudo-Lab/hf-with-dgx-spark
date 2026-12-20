@@ -1275,3 +1275,23 @@ def test_bf16_prefill(monkeypatch, name, policy):
 def test_bf16_prefill_conflicts(monkeypatch, args):
     with pytest.raises(SystemExit):
         parse(monkeypatch, *args, "--bf16-prefill", "staged")
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("--spark", "w3"),
+        ("--spark-1024", "w3"),
+        ("--spark", "bf16", "--bf16-prefill", "fused"),
+        ("--spark-1024", "bf16", "--bf16-prefill", "staged"),
+        ("--rust-32k",),
+    ],
+)
+def test_delta_panels(monkeypatch, args):
+    default = parse(monkeypatch, *args)
+    inline = parse(monkeypatch, *args, "--inline-decay")
+    panels = parse(monkeypatch, *args, "--delta-panels")
+    assert not default["delta_panels"] and not default["inline_decay"]
+    assert inline == dict(default, inline_decay=True, fused_delta_prepare=True)
+    assert panels == dict(inline, delta_panels=True)
+    assert panels == parse(monkeypatch, *args, "--inline-decay", "--delta-panels")

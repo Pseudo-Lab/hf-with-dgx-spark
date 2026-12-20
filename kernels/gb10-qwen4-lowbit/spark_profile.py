@@ -112,6 +112,8 @@ def expand(parser, args):
         "linked_commit",
         "short_residual",
         "bf16_prefill",
+        "inline_decay",
+        "delta_panels",
         "thinking",
         "cached",
         "save_cache",

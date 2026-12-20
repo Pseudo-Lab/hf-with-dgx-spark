@@ -85,6 +85,7 @@ def _functions(context, device):
             "attend_sparse",
             "fused_delta_prepare",
             "fused_delta_inline",
+            "fused_delta_panels",
             "delta_exp_bits",
             "prefill_rates",
             "equations",

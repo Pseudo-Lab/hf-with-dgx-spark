@@ -78,6 +78,7 @@ EXPECTED = {
         "carry16": 9,
         "fused_delta_prepare": 13,
         "fused_delta_inline": 11,
+        "fused_delta_panels": 11,
         "delta_exp_bits": 2,
         "prefill_rates": 6,
         "attend_tail": 6,
@@ -521,6 +522,7 @@ def signatures(text):
                 ("test_bf12", 3),
                 ("fused_delta_prepare", 12),
                 ("fused_delta_inline", 10),
+                ("fused_delta_panels", 10),
                 ("prefill_rates", 5),
                 ("query_pairs", 7),
                 ("value_pairs", 8),
@@ -779,6 +781,24 @@ def fused_prepare_ptx(text):
         all(body.count(k) == v for k, v in expected.items())
         and not any(x in body for x in (".local ", "mma.sync", "call.", "__nv_expf")),
         "Unexpected inline decay or matmul schedule",
+    )
+    entry = re.search(r"(?ms)^\.visible \.entry fused_delta_panels\(.*?^}", text)
+    check(entry is not None, "Missing DeltaNet key panels")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    # Same FP32 reductions. Read Q and K twice and transpose both RHSs
+    # in 32-row groups. Only scratch traffic and barriers should change.
+    expected.update(
+        {
+            "bar.sync": 15,
+            "ld.global.v2.u32": 32,
+            "st.shared.v4.u32": 28,
+            "ld.shared.v4": 640,
+        }
+    )
+    check(
+        all(body.count(k) == v for k, v in expected.items())
+        and not any(x in body for x in (".local ", "mma.sync", "call.", "__nv_expf")),
+        "Unexpected four-panel DeltaNet schedule",
     )
 
 

@@ -1903,6 +1903,11 @@ def main(*, loader=None, after_requests=None):
         help="Use private 16-byte INT8 reads for QKV + Z and output projections for one compressed request",
     )
     parser.add_argument(
+        "--delta-panels",
+        action="store_true",
+        help="Stage four key panels in CUDA Rust DeltaNet preparation (implies --inline-decay)",
+    )
+    parser.add_argument(
         "--inline-decay",
         action="store_true",
         help="Compute FP32 decay factors inside the CUDA Rust DeltaNet preparation kernel (implies --fused-delta-prepare)",
@@ -2264,6 +2269,8 @@ def main(*, loader=None, after_requests=None):
         args = expand(parser, args)
     if args.prompt_ids and args.thinking:
         parser.error("--prompt-ids skips templating and cannot use --thinking")
+    if args.delta_panels:
+        args.inline_decay = True
     if args.inline_decay:
         args.fused_delta_prepare = True
     if args.prompt_mixer and (
@@ -2848,7 +2855,9 @@ def main(*, loader=None, after_requests=None):
         attn.rust_window() if args.rust_window else nullcontext() as windows,
         attn.rust_scan() if args.rust_scan else nullcontext() as scans,
         (
-            attn.fused_delta_prepare(inline_decay=args.inline_decay)
+            attn.fused_delta_prepare(
+                inline_decay=args.inline_decay, panels=args.delta_panels
+            )
             if args.fused_delta_prepare
             else nullcontext()
         ) as fusions,
@@ -3151,6 +3160,8 @@ def main(*, loader=None, after_requests=None):
                     row["fused_delta_prepare_requested"] = True
                 if args.inline_decay:
                     row["inline_decay_requested"] = True
+                if args.delta_panels:
+                    row["delta_panels_requested"] = True
                 if args.pipelined_qsa:
                     row["pipelined_qsa_requested"] = True
                 if args.sparse_values:
