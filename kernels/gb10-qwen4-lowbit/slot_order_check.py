@@ -39,7 +39,9 @@ def config(profile):
         cfg.update(
             {
                 "capacity": spec["capacity"],
-                "settings": spec["settings"] | {"screen_head": False},
+                # Four-bit screening is valid only with an active head.
+                # Full logits need the decoder's neutral screening defaults.
+                "settings": spec["settings"] | {"screen_head": False, "screen_bits": 5},
                 "bits": spec["bits"],
                 "depth": spec["deep"],
                 "shared_routes": True,

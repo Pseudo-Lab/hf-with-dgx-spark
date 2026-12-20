@@ -54,6 +54,14 @@ def generate(width):
 
 
 class SlotOrder(unittest.TestCase):
+    def test_profiles_collect_raw_logits(self):
+        for profile in (c.DENSE, c.W3):
+            settings = c.config(profile)["settings"]
+            self.assertIs(settings["screen_head"], False)
+            self.assertEqual(settings["screen_bits"], 5)
+            self.assertFalse(settings.get("native_head", False))
+        self.assertNotIn("settings", c.config(c.NATIVE))
+
     def test_schedule_keeps_quiet_slots_and_counts_last(self):
         for n in (2, 4):
             rows, ref = generate(n)
