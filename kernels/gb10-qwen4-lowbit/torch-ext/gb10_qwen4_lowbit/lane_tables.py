@@ -1,7 +1,7 @@
 """Adaptive signed BF16 tables for the GB10 Qwen4 expert path.
 
 A group is the eight columns owned by one lane, not a continuous row.
-The table index costs four bits per group. Use the padded representation
+The table index costs four or seven bits per group. Use the padded representation
 as an independent four-bit carrier for either precision. All preparation
 takes place before graph capture. Projection only reads packed words.
 """
@@ -23,9 +23,14 @@ def _shape(raw):
     return s
 
 
-def _levels(levels):
-    if not isinstance(levels, torch.Tensor) or levels.shape not in ((16, 4), (16, 8)):
-        raise ValueError("Use 16 rows of four or eight BF16 values")
+def _levels(levels, sign128=False):
+    rows = 128 if sign128 else 16
+    if (
+        type(sign128) is not bool
+        or not isinstance(levels, torch.Tensor)
+        or levels.shape not in ((rows, 4), (rows, 8))
+    ):
+        raise ValueError(f"Use {rows} rows of four or eight BF16 values")
     refine._tensor(levels, levels.shape, torch.bfloat16, levels.device, 2)
     if levels.device.type not in ("cpu", "cuda") or not bool((levels.abs() <= 8).all()):
         raise ValueError("Expected finite signed BF16 values in [-8,8]")
@@ -44,16 +49,24 @@ def _op(device, name, *args, control=None):
 
 
 @torch.no_grad()
-def _check_walsh(levels, walsh):
-    if type(walsh) is not bool:
+def _check_walsh(levels, walsh, sign128=False):
+    if type(walsh) is not bool or (walsh and sign128):
         raise ValueError("Expected a boolean Walsh flag")
-    if walsh and not torch.equal(
+    if (walsh or sign128) and not torch.equal(
         levels[::2].view(torch.int16) ^ -32768, levels[1::2].view(torch.int16)
     ):
         raise ValueError("Walsh tables require exact sign mirrors")
 
 
-def _sign_masks(device):
+def _sign_masks(device, *, sign128=False):
+    if sign128:
+        # The first seven signs determine the last by even parity.
+        signs = []
+        for t in range(128):
+            prefix = [t & 1] + [(t & 1) ^ ((t >> j) & 1) for j in range(1, 7)]
+            signs.append([128 * f for f in (*prefix, sum(prefix) % 2)])
+        return torch.tensor(signs, device=device, dtype=torch.uint8).view(64, 16)
+
     # Each odd 16-byte row stores the signs for both tags of a mirror pair.
     # These are XOR masks for the high bytes of eight BF16 values, including zero.
     return torch.tensor(
@@ -66,11 +79,11 @@ def _sign_masks(device):
     ).view(8, 16)
 
 
-def reference(raw, levels, *, walsh=False):
+def reference(raw, levels, *, walsh=False, sign128=False):
     """Canonical words to BF16 without using the tiled layout or the GPU kernel."""
     n, m, k = _shape(raw)
-    bits = _levels(levels)
-    _check_walsh(levels, walsh)
+    bits = _levels(levels, sign128)
+    _check_walsh(levels, walsh, sign128)
     if raw.device != levels.device:
         raise ValueError("Place weights and tables together")
     code = torch.arange(8, device=raw.device, dtype=torch.int32)
@@ -80,37 +93,56 @@ def reference(raw, levels, *, walsh=False):
         table = (
             ((row >> 3) & 1) | ((row >> 6) & 2) | ((row >> 9) & 4) | ((row >> 12) & 8)
         )
+        if sign128:
+            table |= ((row >> 15) & 16) | ((row >> 18) & 32) | ((row >> 21) & 64)
         q = (row[..., None] >> (code * 4)) & ((1 << bits) - 1)
         idx = table[..., None]
         if walsh:
             h = (idx >> 1) & code
             idx = idx ^ ((h ^ (h >> 1) ^ (h >> 2)) & 1)
+        if sign128:
+            # Reconstruct the seven-index-bit pattern independently of the CUDA table.
+            signs = (idx >> code) & 1
+            signs[..., 0] = 0
+            signs[..., 7] = signs[..., 1:7].sum(-1) & 1
+            idx = idx ^ signs
         val = levels[idx.long(), q.long()]
         dst.copy_(val.view(-1, 4, 4, 2).transpose(1, 2).reshape_as(dst))
     return out
 
 
 class Encoder:
-    def __init__(self, levels, *, walsh=False):
-        self.bits = _levels(levels)
-        _check_walsh(levels, walsh)
+    def __init__(self, levels, *, walsh=False, sign128=False):
+        self.bits = _levels(levels, sign128)
+        _check_walsh(levels, walsh, sign128)
         self.walsh = walsh
+        self.sign128 = sign128
+        rows = levels.size(0)
         dev = levels.device
         _ready(dev)
         self.levels = levels.clone()
         full = self.levels.repeat(1, 2) if self.bits == 2 else self.levels
         self.table = (
             full.view(torch.uint8)
-            .view(16, 8, 2)
+            .view(rows, 8, 2)
             .transpose(1, 2)
             .contiguous()
             .view(torch.int32)
             .flatten()
         )
-        if walsh:
-            self.table.view(torch.uint8).view(16, 16)[1::2].copy_(_sign_masks(dev))
-        self.lut = torch.empty((65536, 16), dtype=torch.int64, device=dev)
-        _op(dev, "lane_dictionary", 8192, 128, full, self.lut)
+        if walsh or sign128:
+            self.table.view(torch.uint8).view(rows, 16)[1::2].copy_(
+                _sign_masks(dev, sign128=sign128)
+            )
+        self.lut = torch.empty((65536, rows), dtype=torch.int64, device=dev)
+        _op(
+            dev,
+            "sign_dictionary" if sign128 else "lane_dictionary",
+            512 * rows,
+            128,
+            full,
+            self.lut,
+        )
 
     def encode(self, x):
         """Return canonical words. Short panels of complete rows are accepted."""
@@ -124,15 +156,25 @@ class Encoder:
         ):
             raise ValueError("Invalid assignment size")
         refine._tensor(x, (n, m, k), torch.bfloat16, dev, 2)
-        refine._tensor(self.lut, (65536, 16), torch.int64, dev, 8)
+        if (
+            type(self.sign128) is not bool
+            or type(self.walsh) is not bool
+            or (self.sign128 and self.walsh)
+        ):
+            raise ValueError("Invalid sign table")
+        refine._tensor(
+            self.lut, (65536, 128 if self.sign128 else 16), torch.int64, dev, 8
+        )
         lo, hi = torch.aminmax(x)
         if not bool((lo >= -8) & (hi <= 8)):
             raise ValueError("Expected finite BF16 weights in [-8,8]")
         raw = x.new_empty((n, m, k // 8), dtype=torch.int32)
         _op(
             dev,
-            "walsh_assign" if self.walsh else "lane_assign",
-            x.numel() // 64,
+            "sign_assign"
+            if self.sign128
+            else ("walsh_assign" if self.walsh else "lane_assign"),
+            x.numel() // (32 if self.sign128 else 64),
             128,
             x,
             self.lut,
@@ -150,20 +192,35 @@ class Encoder:
             or self.bits not in (2, 3)
         ):
             raise ValueError("Invalid storage mode")
-        refine._tensor(self.table, (64,), torch.int32, dev, 8)
+        if (
+            type(self.sign128) is not bool
+            or type(self.walsh) is not bool
+            or (self.sign128 and self.walsh)
+        ):
+            raise ValueError("Invalid sign table")
+        refine._tensor(self.table, (512 if self.sign128 else 64,), torch.int32, dev, 8)
         mode = 4 if padded else self.bits
         planes = raw.numel() // 4
-        words = raw.new_empty(planes * 4 if padded else planes * mode + planes // 2)
+        tag_words = planes * 7 // 8 if self.sign128 else planes // 2
+        words = raw.new_empty(planes * 4 if padded else planes * mode + tag_words)
         _op(
             dev,
-            "lane_pack",
+            "sign_pack" if self.sign128 else "lane_pack",
             planes // 128,
             128,
             raw,
             words,
             control=mode * 2 + int(shape[2] == 2048),
         )
-        return Projection(shape, self.bits, words, self.table, padded, walsh=self.walsh)
+        return Projection(
+            shape,
+            self.bits,
+            words,
+            self.table,
+            padded,
+            walsh=self.walsh,
+            sign128=self.sign128,
+        )
 
 
 @dataclass(frozen=True, eq=False)
@@ -175,8 +232,16 @@ class Projection:
     padded: bool
     pairs: bool = False
     walsh: bool = False
+    sign128: bool = False
+
+    def _width(self):
+        if self.sign128:
+            return 32 if self.padded else 8 * self.bits + 7
+        return 40 if self.padded else 10 * self.bits + 5
 
     def _family(self):
+        if self.sign128:
+            return "sign128_"
         return "walsh" if self.walsh else "pair" if self.pairs else "lane"
 
     def validate(self):
@@ -187,7 +252,8 @@ class Projection:
             or type(self.padded) is not bool
             or type(self.pairs) is not bool
             or type(self.walsh) is not bool
-            or (self.pairs and self.walsh)
+            or type(self.sign128) is not bool
+            or sum((self.pairs, self.walsh, self.sign128)) > 1
             or not isinstance(self.low, torch.Tensor)
         ):
             raise ValueError("Invalid adaptive expert metadata")
@@ -195,8 +261,10 @@ class Projection:
         size = (
             n * m * k // 8 if self.padded else (n * m * k // 64) * (2 * self.bits + 1)
         )
+        if self.sign128 and not self.padded:
+            size = n * m * k // 256 * self._width()
         refine._tensor(self.low, (size,), torch.int32, self.low.device, 16)
-        words = 64
+        words = 512 if self.sign128 else 64
         if self.pairs:
             words = 256 if self.bits == 2 and not self.padded else 1024
         refine._tensor(self.table, (words,), torch.int32, self.low.device, 8)
@@ -218,7 +286,7 @@ class Projection:
         refine._tensor(x, (size if k == 2048 else size * 8, k), torch.bfloat16, dev, 4)
         if type(stream) is not bool or (stream and (self.padded or self.pairs)):
             raise ValueError("Streaming requires compact scalar tables")
-        mode = 40 if self.padded else 10 * self.bits + 5
+        mode = self._width()
         family = "_stream" if stream else ""
         prefix = self._family()
         op = f"{prefix}{mode}{family}_" + ("up" if k == 2048 else "down")
@@ -274,6 +342,7 @@ def grouped(x, labels, up, down, act):
         or down.validate() != (e, 2048, 512)
         or up.pairs is not down.pairs
         or up.walsh is not down.walsh
+        or up.sign128 is not down.sign128
         or up.low.device != down.low.device
         or not isinstance(labels, torch.Tensor)
         or labels.device != up.low.device
@@ -288,7 +357,7 @@ def grouped(x, labels, up, down, act):
     def project(op, inputs):
         _, m, k = op.shape
         refine._tensor(inputs, (n if k == 2048 else slots, k), torch.bfloat16, dev, 4)
-        mode = 40 if op.padded else op.bits * 10 + 5
+        mode = op._width()
         prefix = op._family()
         name = f"{prefix}{mode}_batch_" + ("up" if k == 2048 else "down")
         warps = 4 if k == 2048 else 8
@@ -328,6 +397,7 @@ def _panel(binding, x, ids, up, down):
         or up.pairs
         or down.pairs
         or up.walsh is not down.walsh
+        or up.sign128 is not down.sign128
         or up.bits != down.bits
         or not isinstance(ids, torch.Tensor)
         or ids.ndim != 2
@@ -350,7 +420,7 @@ def _panel(binding, x, ids, up, down):
     refine._tensor(x, (n, 2048), torch.bfloat16, dev, 16)
     _, functions, launch = binding
     jobs, packed = front._gather(binding, ids, activation=x)
-    base = f"{up._family()}{up.bits}5_vector"
+    base = f"{up._family()}{up._width()}_vector"
     config = ((base + "_up", 2 if up.bits == 2 else 4), (base + "_down", 2))
 
     def project(inputs, first):
