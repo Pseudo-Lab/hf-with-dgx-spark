@@ -272,6 +272,10 @@ def reference_run(a):
         for k, n in CASES:
             d["proof"].append(proof(model, runner, jobs[k], n))
             print(d["method"], k, n, flush=True)
+        if a.recipe:
+            import check_hf_recipe as recipe
+
+            d["recipe"] = recipe.reference(a.recipe, model, runner, tok)
         d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
@@ -599,16 +603,46 @@ def main():
     p.add_argument("--inputs", type=Path, default=OUT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
+    p.add_argument(
+        "--recipe", type=Path, help="Pinned checkout for two raw HTTP prompts"
+    )
+    p.add_argument(
+        "--repeat-recipe",
+        action="store_true",
+        help="Second launch for raw requests only",
+    )
     for name in ("root", "fixtures", "cached"):
         p.add_argument("--" + name, type=Path)
     a = p.parse_args()
+    if a.repeat_recipe and not (a.recipe and a.measure):
+        p.error("--repeat-recipe requires --recipe and --measure")
     if a.reference:
         return reference_run(a)
     if a.measure:
         expected = ev.read(reference_file(a.folder, a.measure))
         reference(expected, a.measure, a.inputs, True)
         a.short = None
-        a.index = 1
+        a.index = 2 if a.repeat_recipe else 1
+        if a.recipe:
+            import check_hf_recipe as recipe
+
+            recipe.control(expected, source(expected, True), True)
+
+            def raw_requests(r, t, d):
+                if not a.repeat_recipe:
+                    record(r, t, d, expected)
+                else:
+                    import study
+
+                    d["length_driver_sha256"] = study.file_hash(DRIVER)
+                recipe.record(a.recipe, r, t, d, expected)
+
+            def check_requests(d):
+                if not a.repeat_recipe:
+                    validate(d, a.measure, expected, a.inputs, True)
+                recipe.audit(d, a.measure, a.index, expected, a.inputs, True)
+
+            return wide.measure(a, extend=raw_requests, validate=check_requests)
         return wide.measure(
             a,
             extend=lambda r, t, d: record(r, t, d, expected),
