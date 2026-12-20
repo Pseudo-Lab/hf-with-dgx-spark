@@ -1137,6 +1137,26 @@ def scan_ptx(text, heads=False):
 
 def narrow_bf_ptx(text):
     """Reject loss of round-to-nearest BF16 products and lane-local sums."""
+    for name in (
+        "qkv_d1",
+        "attn_in_d1",
+        "attn_out_d1",
+        "attn_out_shared",
+        "vattn_in_d1",
+        "vattn_out_d1",
+        "vattn_out_shared",
+    ):
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        products = 64 if name.endswith("in_d1") else 32
+        check(
+            body.count("fma.") == body.count("fma.rn.f32 ") == products
+            and body.count("add.rn.f32") == 4
+            and "mul.rn.f32" not in body
+            and "fma.rn.ftz" not in body,
+            f"Lost single rounding in {name}",
+        )
     for i, n, products in (
         (24, 6, 384),
         (54, 8, 256),

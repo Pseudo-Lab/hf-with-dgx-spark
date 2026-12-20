@@ -19,6 +19,18 @@ use super::{
 };
 use core::arch::{asm, nvptx::*};
 
+// Each product must be rounded together with its running sum. Even
+// two finite BF16 operands can have a subnormal FP32 product where
+// two roundings disagree. Keep the scalar row consistent with mac2.
+#[inline(always)]
+unsafe fn mac1(x: f32, w: f32, s: f32) -> f32 {
+    let r: f32;
+    asm!("fma.rn.f32 {r},{x},{w},{s};",
+        r=out(reg32)r, x=in(reg32)x, w=in(reg32)w, s=in(reg32)s,
+        options(pure,nomem,nostack));
+    r
+}
+
 #[inline(always)]
 unsafe fn from_lane(word: u32, lane: u32) -> f32 {
     let bits: u32;
@@ -68,8 +80,8 @@ unsafe fn dense<
                 if D == 1 {
                     let r0 = f32::from_bits((ld(x as *const u16, q) as u32) << 16);
                     let r1 = f32::from_bits((ld(x as *const u16, q + 16) as u32) << 16);
-                    acc[0] += r0 * a;
-                    acc[0] += r1 * b;
+                    acc[0] = mac1(r0, a, acc[0]);
+                    acc[0] = mac1(r1, b, acc[0]);
                 } else {
                     each4!(D.div_ceil(8), stripe, {
                         let pos = stripe as u32 * K * 4 + q * 4;
@@ -187,8 +199,8 @@ unsafe fn shared<const PLANES: bool>(
                     let p = ld(x, base + lane) as u32;
                     let first = from_lane(p, col);
                     let second = from_lane(p, col + 16);
-                    acc += first * a;
-                    acc += second * b;
+                    acc = mac1(first, a, acc);
+                    acc = mac1(second, b, acc);
                 }};
             }
             step!(0);

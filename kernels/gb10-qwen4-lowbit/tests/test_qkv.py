@@ -291,7 +291,22 @@ def test_vector_planes(kernel, paired):
 
 def test_attention_vector_dispatch(kernel):
     mod = qkv(kernel)
-    assert len(mod.NAMES) == len(set(mod.NAMES)) == 48
+    main = {
+        f"{family}_d{width}"
+        for family in ("qkv", "attn_in", "attn_out", "vattn_in", "vattn_out")
+        for width in (1, 2, 4, 6, 8, 10, 12, 14, 16)
+    }
+    panel = {
+        f"bf16_{layout}{side}128"
+        for layout in ("", "compact_", "prepared_")
+        for side in ("in", "out")
+    }
+    narrow = {f"narrow_bf_{i}" for i in (24, 54, 68, 74, 84, 98)}
+    names = (
+        main | panel | narrow | {"attn_out_shared", "vattn_out_shared", "attn_in_d32"}
+    )
+    assert set(mod.NAMES) == names
+    assert len(mod.NAMES) == len(names) == 60
     calls = []
     tile = SimpleNamespace(
         low=None,
