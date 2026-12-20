@@ -18,7 +18,7 @@ use super::{
 };
 use core::arch::{asm, nvptx::*};
 
-const LITERAL: u32 = 0xff000000;
+pub(super) const LITERAL: u32 = 0xff000000;
 #[inline(always)]
 unsafe fn shuffle(x: u32, y: u32, k: u32) -> u32 {
     let r: u32;
@@ -27,14 +27,14 @@ unsafe fn shuffle(x: u32, y: u32, k: u32) -> u32 {
 }
 
 #[inline(always)]
-fn expand_four(mut a: u32) -> u32 {
+pub(super) fn expand_four(mut a: u32) -> u32 {
     a = (a & 255) | ((a & 0xff00) << 8);
     a = (a & 0x000f000f) | ((a & 0x00f000f0) << 4);
     (a + 0x69696969) + ((((a + 0x04040404) >> 4) & 0x01010101) * 7)
 }
 
 #[inline(always)]
-unsafe fn expand<const NIBBLES: bool>(v: u32, extra: [u32; 2], start: &mut u32) -> u32 {
+pub(super) unsafe fn expand<const NIBBLES: bool>(v: u32, extra: [u32; 2], start: &mut u32) -> u32 {
     let bad = (v + 0x01010101) & 0x08080808;
     let base = v + 0x75757575;
     if NIBBLES {
@@ -68,13 +68,13 @@ unsafe fn expand<const NIBBLES: bool>(v: u32, extra: [u32; 2], start: &mut u32) 
     (mapped & mask) | (base & !mask)
 }
 #[inline(always)]
-unsafe fn interleave(lo: u32, exp: u32) -> [u32; 2] {
+pub(super) unsafe fn interleave(lo: u32, exp: u32) -> [u32; 2] {
     let a = (lo & 0x7f7f7f7f) | ((exp & 0x01010101) << 7);
     let b = (lo & 0x80808080) | ((exp >> 1) & 0x7f7f7f7f);
     [shuffle(a, b, 0x5140), shuffle(a, b, 0x7362)]
 }
 #[inline(always)]
-fn codes4(code: [u32; 3], n: usize) -> u32 {
+pub(super) fn codes4(code: [u32; 3], n: usize) -> u32 {
     let z = if n < 6 {
         code[n / 2] >> (3 * (n % 2))
     } else if n == 6 {

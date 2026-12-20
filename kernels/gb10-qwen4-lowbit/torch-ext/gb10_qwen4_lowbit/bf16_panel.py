@@ -9,6 +9,74 @@ from .dense import PackedLinear
 _LAYOUTS = {"joint": (4, 2, 4), "query": (4, 2, 4), "out": (4, 2, 2)}
 
 
+# (16-position groups per warp, warps per block, log2 channel groups
+# between changes of position group). All entries use 8 channels.
+_PLANS = {
+    "compact": {"joint": (2, 4, 7), "query": (2, 4, 7), "out": (1, 4, 5)},
+    "prepared": {"joint": (1, 8, 3), "query": (1, 4, 5), "out": (1, 4, 5)},
+}
+_PREPARED_BYTES = 2 * (30 * (8192 + 4096) * 2048 + 10 * 8192 * 2048 + 40 * 2048 * 4096)
+
+
+class _Prepared:
+    """Own immutable BF16 row pairs for the lifetime of the captured graphs."""
+
+    def __init__(self, ops):
+        from types import MappingProxyType
+
+        matrices = {}
+        equal = []
+        for op in ops:
+            if op in matrices:
+                raise ValueError("Expected distinct lossless projection modules")
+            raw = op.packed.restore()
+            k = raw.shape[-1]
+            order = raw.view(-1, 4, 2, k // 128, 4, 2, 16)
+            # Ordinary tensors have version counters even during inference.
+            with torch.inference_mode(False), torch.no_grad():
+                w = order.permute(0, 3, 1, 2, 6, 4, 5).contiguous()
+            back = w.permute(0, 2, 3, 1, 5, 6, 4)
+            equal.append((back.view(torch.int16) == order.view(torch.int16)).all())
+            matrices[op] = w
+        if not equal or not torch.stack(equal).all():
+            raise RuntimeError("Lost BF16 matrix bits during preparation")
+        self._matrices = MappingProxyType(matrices)
+        self.nbytes = sum(w.nbytes for w in matrices.values())
+        self.buffers = tuple(
+            (self._matrices, op, w, w.data_ptr(), w._version)
+            for op, w in matrices.items()
+        )
+
+    def get(self, op, device):
+        w = self._matrices.get(op)
+        m, k = op.out_features, op.in_features
+        if not (
+            w is not None
+            and w.shape == (m // 8, k // 128, 4, 2, 16, 4, 2)
+            and w.device == device
+            and w.dtype == torch.bfloat16
+            and not w.is_neg()
+            and w.is_contiguous()
+            and w.data_ptr() % 16 == 0
+        ):
+            raise ValueError("Expected the prepared BF16 matrix for this module")
+        return w
+
+
+def _prepare(runner, ops):
+    cache = getattr(runner, "_bf16_panels", None)
+    if cache is None:
+        cache = _Prepared(ops)
+        if cache.nbytes != _PREPARED_BYTES:
+            raise ValueError("Wrong number of prepared BF16 bytes")
+        # Append once to the stream's normal storage and version checks.
+        runner.tensors += cache.buffers
+        runner._bf16_panels = cache
+    elif type(cache) is not _Prepared or tuple(ops) != tuple(cache._matrices):
+        raise RuntimeError("Prepared BF16 owner changed between captures")
+    return cache
+
+
 def _weights(op, name, device):
     shape = qkv.QKV.shape if name == "in_proj_qkv" else qkv.EXTRA[name]
     kind = qkv.QKV if name == "in_proj_qkv" else qkv.Projection
@@ -55,7 +123,7 @@ def _tags(t):
     ).all()
 
 
-def _project(binding, x, first, second=None):
+def _project(binding, x, first, second=None, *, prepared=None):
     if not (
         binding is not None
         and x.is_cuda
@@ -82,23 +150,38 @@ def _project(binding, x, first, second=None):
     packed = pairs._pack_words(x, 128, k, 128, 16)
     if not packed.is_contiguous() or packed.data_ptr() % 32:
         raise ValueError("Expected a 32-byte aligned attention input")
-    channels, panels, warps = _LAYOUTS[mode]
     out = x.new_empty(sum(widths) * 128)
+    layout = front._BF16_PANEL.get()
+    stem = "in128" if k == 2048 else "out128"
     key = f"bf16_{mode}128"
+    options = {}
+    args = (a.low, a.high, a.literals, b.low, b.high, b.literals)
+    if layout == "standard":
+        channels, panels, warps = _LAYOUTS[mode]
+        symbol = "bf16_" + stem
+    else:
+        channels = 8
+        panels, warps, shift = _PLANS[layout][mode]
+        options["control"] = shift
+        symbol = f"bf16_{layout}_{stem}"
+        key = f"bf16_{layout}_{mode}128"
+    if layout == "prepared":
+        if type(prepared) is not _Prepared:
+            raise ValueError("Missing prepared BF16 panels")
+        left = prepared.get(first, x.device)
+        args = (left, left if second is None else prepared.get(second, x.device))
+    elif prepared is not None:
+        raise ValueError("Prepared weights require the prepared layout")
     _, functions, launch = binding
     front._hit(key)
     launch(
-        functions["bf16_in128" if k == 2048 else "bf16_out128"],
+        functions[symbol],
         sum(widths) // (channels * warps) * (8 // panels),
         32 * warps,
         packed,
-        a.low,
-        a.high,
-        a.literals,
-        b.low,
-        b.high,
-        b.literals,
+        *args,
         out,
+        **options,
     )
     return tuple(y.view(128, 1, -1) for y in out.split([128 * w for w in widths]))
 
@@ -111,24 +194,24 @@ def _join(parts):
     return torch.cat(parts)
 
 
-def inputs(binding, op, parts, indexed):
+def inputs(binding, op, parts, indexed, *, prepared=None):
     x = _join(parts)
     result = (
-        _project(binding, x, op.q_proj)
+        _project(binding, x, op.q_proj, prepared=prepared)
         if indexed
-        else _project(binding, x, op.in_proj_qkv, op.in_proj_z)
+        else _project(binding, x, op.in_proj_qkv, op.in_proj_z, prepared=prepared)
     )
     return tuple(zip(*(y.split(16) for y in result), strict=True))
 
 
-def outputs(binding, op, parts):
-    (y,) = _project(binding, _join(parts), op)
+def outputs(binding, op, parts, *, prepared=None):
+    (y,) = _project(binding, _join(parts), op, prepared=prepared)
     return y.split(16)
 
 
 def check_wave(runner):
     """Validate all indirect reads and compare three real matrices before capture."""
-    flags = []
+    flags, modules = [], []
     for i, layer in enumerate(runner.text.layers):
         if i in runner.prefixes:
             op = layer.self_attn
@@ -137,9 +220,13 @@ def check_wave(runner):
             op = layer.linear_attn
             names = ("in_proj_qkv", "in_proj_z", "out_proj")
         for name in names:
-            flags.append(_tags(_weights(getattr(op, name), name, runner.device)))
+            modules.append(getattr(op, name))
+            flags.append(_tags(_weights(modules[-1], name, runner.device)))
     if len(flags) != 110 or not torch.stack(flags).all():
         raise ValueError("Expected 110 lossless matrices with in-range literal indices")
+    prepared = (
+        _prepare(runner, modules) if front._BF16_PANEL.get() == "prepared" else None
+    )
     a = runner.text.layers[0].linear_attn
     b = runner.text.layers[3].self_attn
     checks = []
@@ -152,7 +239,7 @@ def check_wave(runner):
         x = (((vals * 31) % 523 - 261) / 128).bfloat16().view(128, 1, k)
         x[30::32].fill_(-0.0)
         x[31::32] *= 2.0**-131
-        test = _project(runner.front, x, *ops)
+        test = _project(runner.front, x, *ops, prepared=prepared)
         width = 32 if k == 2048 else 16
         expected = [
             qkv._apply(y.view(width, k), *(op.packed for op in ops))
@@ -165,3 +252,4 @@ def check_wave(runner):
         raise RuntimeError(
             "BF16 projection changed output bits during graph preparation"
         )
+    return prepared

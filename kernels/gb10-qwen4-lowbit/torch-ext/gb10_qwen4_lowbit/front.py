@@ -63,17 +63,24 @@ _FIXED_QSA = ContextVar("gb10_fixed_qsa", default=None)
 
 
 _LINKED_BF16 = ContextVar("gb10_linked_bf16", default=False)
+_BF16_PANEL = ContextVar("gb10_bf16_panel", default="standard")
 
 
 @contextmanager
-def linked_bf16(enabled=True):
+def linked_bf16(enabled=True, *, layout="standard"):
     """Share lossless attention projections in 128-position captures."""
     if type(enabled) is not bool:
         raise TypeError("linked_bf16 expects a Boolean")
+    if type(layout) is not str or layout not in ("standard", "compact", "prepared"):
+        raise ValueError("Expected standard, compact or prepared BF16 panels")
+    if not enabled and layout != "standard":
+        raise ValueError("The BF16 panel choice needs linked BF16")
     saved = _LINKED_BF16.set(enabled)
+    panel = _BF16_PANEL.set(layout)
     try:
         yield
     finally:
+        _BF16_PANEL.reset(panel)
         _LINKED_BF16.reset(saved)
 
 
@@ -85,10 +92,11 @@ _LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
 _RANKED_JOBS = ContextVar("gb10_ranked_jobs", default=False)
 _EXPERT_MAJOR = ContextVar("gb10_expert_major", default=False)
 _JOB_WIDTH = ContextVar("gb10_job_width", default=32)
+_BF16_JOB_VECTORS = ContextVar("gb10_bf16_job_vectors", default=False)
 
 
 @contextmanager
-def ranked_jobs(*, expert_major=False, width=32):
+def ranked_jobs(*, expert_major=False, width=32, bf16_vectors=False):
     """Check the job table once, then use it for wide verification only."""
     from cuda.bindings import driver as cu
 
@@ -105,7 +113,16 @@ def ranked_jobs(*, expert_major=False, width=32):
     if type(expert_major) is not bool:
         raise TypeError("Expected a boolean expert-major option")
     ranked_routes._name(256, expert_major, width)
+    if type(bf16_vectors) is not bool:
+        raise TypeError("Expected a boolean BF16 activation layout")
+    if bf16_vectors and (expert_major or width != 32):
+        raise ValueError("Vector inputs require ranked 32-slot jobs")
     ranked_routes._check(int(context), dev, expert_major, width)
+    if bf16_vectors:
+        from . import exponent
+
+        exponent._check_vector_jobs(int(context), dev)
+    layout = _BF16_JOB_VECTORS.set(bf16_vectors)
     span = _JOB_WIDTH.set(width)
     order = _EXPERT_MAJOR.set(expert_major)
     token = _RANKED_JOBS.set(True)
@@ -115,6 +132,7 @@ def ranked_jobs(*, expert_major=False, width=32):
         _RANKED_JOBS.reset(token)
         _EXPERT_MAJOR.reset(order)
         _JOB_WIDTH.reset(span)
+        _BF16_JOB_VECTORS.reset(layout)
 
 
 @contextmanager
@@ -509,7 +527,7 @@ def active(binding, ids, *, deferred=None):
 
 
 def _launch(function, blocks, threads, *tensors, rows=1, control=None):
-    # H16 or W3 expert projection appends a single by-value u64 after its pointers.
+    # An optional by-value u64 follows the pointer arguments.
     from cuda.bindings import driver as cu
 
     values = [t.data_ptr() for t in tensors]
@@ -645,6 +663,18 @@ def _functions(context, index):
             "sign128_23_stream_down",
             "sign128_23_vector_up",
             "sign128_23_vector_down",
+            "sign128_31_fix320_up",
+            "sign128_31_fix320_down",
+            "sign128_31_fix320_token_up",
+            "sign128_31_fix320_token_down",
+            "sign128_31_fix2048_token_up",
+            "sign128_31_fix2048_token_down",
+            "sign128_31_fix320_batch_up",
+            "sign128_31_fix320_batch_down",
+            "sign128_31_fix2048_up",
+            "sign128_31_fix2048_down",
+            "sign128_31_fix2048_batch_up",
+            "sign128_31_fix2048_batch_down",
             "sign128_31_up",
             "sign128_31_down",
             "sign128_31_token_up",

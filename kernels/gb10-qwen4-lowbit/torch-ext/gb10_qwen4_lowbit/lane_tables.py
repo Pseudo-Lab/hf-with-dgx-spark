@@ -249,11 +249,16 @@ class Projection:
     pairs: bool = False
     walsh: bool = False
     sign128: bool = False
+    exceptions: int = 0
 
     def _width(self):
         if self.sign128:
             return 32 if self.padded else 8 * self.bits + 7
         return 40 if self.padded else 10 * self.bits + 5
+
+    def _format(self):
+        tail = f"_fix{self.exceptions}" if self.exceptions else ""
+        return f"{self._family()}{self._width()}{tail}"
 
     def _family(self):
         if self.sign128:
@@ -270,6 +275,9 @@ class Projection:
             or type(self.walsh) is not bool
             or type(self.sign128) is not bool
             or (self.pairs and (self.walsh or self.sign128))
+            or type(self.exceptions) is not int
+            or self.exceptions not in (0, 320, 2048)
+            or (self.exceptions and (not self.sign128 or self.padded or self.bits != 3))
             or not isinstance(self.low, torch.Tensor)
         ):
             raise ValueError("Invalid adaptive expert metadata")
@@ -278,7 +286,7 @@ class Projection:
             n * m * k // 8 if self.padded else (n * m * k // 64) * (2 * self.bits + 1)
         )
         if self.sign128 and not self.padded:
-            size = n * m * k // 256 * self._width()
+            size = n * m * k // 256 * self._width() + n * self.exceptions * 4
         refine._tensor(self.low, (size,), torch.int32, self.low.device, 16)
         words = 512 if self.sign128 else 64
         if self.pairs:
@@ -300,9 +308,10 @@ class Projection:
         size = len(labels)
         refine._tensor(labels, (size, 8), torch.int64, dev, 8)
         refine._tensor(x, (size if k == 2048 else size * 8, k), torch.bfloat16, dev, 4)
-        if type(stream) is not bool or (stream and (self.padded or self.pairs)):
+        if type(stream) is not bool or (
+            stream and (self.padded or self.pairs or self.exceptions)
+        ):
             raise ValueError("Streaming requires compact scalar tables")
-        mode = self._width()
         family = "_stream" if stream else ""
         # A sliced int32 table aligned to eight bytes is still valid.
         # Only the token entries may issue a 16-byte global table load.
@@ -316,13 +325,14 @@ class Projection:
         )
         if single:
             family = "_token"
-        prefix = self._family()
-        op = f"{prefix}{mode}{family}_" + ("up" if k == 2048 else "down")
+        op = f"{self._format()}{family}_" + ("up" if k == 2048 else "down")
         out = x.new_empty((8 * size, m))
         warps = 4 if k == 2048 else 8
         if stream:
             warps = 16 if self.bits == 2 else (2 if k == 2048 else 4)
-        if single:
+        if single and self.exceptions:
+            warps = 8
+        elif single:
             warps = (
                 (8 if k == 2048 else 16) if self.bits == 2 else (4 if k == 2048 else 8)
             )
@@ -375,6 +385,7 @@ def grouped(x, labels, up, down, act):
         or up.pairs is not down.pairs
         or up.walsh is not down.walsh
         or up.sign128 is not down.sign128
+        or up.exceptions != down.exceptions
         or up.low.device != down.low.device
         or not isinstance(labels, torch.Tensor)
         or labels.device != up.low.device
@@ -389,9 +400,7 @@ def grouped(x, labels, up, down, act):
     def project(op, inputs):
         _, m, k = op.shape
         refine._tensor(inputs, (n if k == 2048 else slots, k), torch.bfloat16, dev, 4)
-        mode = op._width()
-        prefix = op._family()
-        name = f"{prefix}{mode}_batch_" + ("up" if k == 2048 else "down")
+        name = f"{op._format()}_batch_" + ("up" if k == 2048 else "down")
         warps = 4 if k == 2048 else 8
         result = inputs.new_zeros((slots, m))
         front._hit(name)
@@ -430,6 +439,8 @@ def _panel(binding, x, ids, up, down):
         or down.pairs
         or up.walsh is not down.walsh
         or up.sign128 is not down.sign128
+        or up.exceptions
+        or down.exceptions
         or up.bits != down.bits
         or not isinstance(ids, torch.Tensor)
         or ids.ndim != 2

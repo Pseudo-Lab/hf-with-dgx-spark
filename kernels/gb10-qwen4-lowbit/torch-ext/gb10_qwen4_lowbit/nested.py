@@ -27,6 +27,9 @@ class Expert(torch.nn.Module):
         self.pairs = projection.pairs if self.adaptive else False
         self.walsh = projection.walsh if self.adaptive else False
         self.sign128 = projection.sign128 if self.adaptive else False
+        self.exceptions = projection.exceptions if self.adaptive else 0
+        if self.exceptions and (stream or panel):
+            raise ValueError("BF16 exceptions require standard table dispatch")
         if type(grouped) is not bool or (grouped and not self.adaptive):
             raise ValueError("Grouping requires adaptive-table projections")
         if type(stream) is not bool or (
@@ -60,6 +63,7 @@ class Expert(torch.nn.Module):
                 self.pairs,
                 self.walsh,
                 self.sign128,
+                self.exceptions,
             )
         if (
             self.adaptive is not False
@@ -67,6 +71,7 @@ class Expert(torch.nn.Module):
             or self.pairs is not False
             or self.walsh is not False
             or self.sign128 is not False
+            or self.exceptions != 0
         ):
             raise ValueError("Invalid adaptive table flags")
         return progressive.Projection(self.shape, self.bits, self.low, self.table)
@@ -104,6 +109,7 @@ def routed(x, ids, gates, up, down, act):
         up.pairs is not down.pairs
         or up.walsh is not down.walsh
         or up.sign128 is not down.sign128
+        or up.exceptions != down.exceptions
     ):
         raise ValueError("Mismatched pair tables")
     if type(up.grouped) is not bool or up.grouped is not down.grouped:
@@ -171,6 +177,7 @@ def activate(model, pairs, *, grouped=False, stream=False, panel=False):
             pair[0].pairs is not pair[1].pairs
             or pair[0].walsh is not pair[1].walsh
             or pair[0].sign128 is not pair[1].sign128
+            or pair[0].exceptions != pair[1].exceptions
         ):
             raise ValueError("Mismatched pair tables")
         if panel and pair[0].bits != pair[1].bits:
