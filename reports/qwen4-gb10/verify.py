@@ -52,6 +52,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_vocab_panel.py", None),
     (BASE.parent / "docs", "check_hf_signed_verifier.py", "--git"),
     (BASE.parent / "docs", "test_hf_signed_verifier.py", None),
+    (BASE.parent / "docs", "check_hf_stripe_verifier.py", "--git"),
+    (BASE.parent / "docs", "test_hf_stripe_verifier.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--jobs"),
     (BASE.parent / "docs", "check_hf_json.py", None),
     (BASE.parent / "docs", "test_hf_json.py", None),
@@ -904,6 +906,8 @@ CHECKS = (
     (LOWBIT, "test_projection_layout.py", None),
     (LOWBIT, "dgpp_slots_check.py", "--git"),
     (LOWBIT, "test_dgpp_slots.py", None),
+    (LOWBIT, "stripe_kernel_check.py", "--git"),
+    (LOWBIT, "test_stripe_kernel.py", None),
 )
 
 
@@ -1105,6 +1109,8 @@ FOCUS = {
         "test_radix_score.py",
         "matrix_grid_check.py",
         "stripe_grid_check.py",
+        "stripe_kernel_check.py",
+        "test_stripe_kernel.py",
         "test_stripe_grid.py",
         "test_matrix_grid.py",
         "lane_prompt_check.py",

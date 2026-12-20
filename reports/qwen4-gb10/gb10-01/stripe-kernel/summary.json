@@ -1,0 +1,40 @@
+{
+  "expert_bytes": 11274699520,
+  "layers": 40,
+  "experts": 10240,
+  "projections": 20480,
+  "weights": 32212254720,
+  "dense_values": 31457280,
+  "calls": {
+    "lane_jobs": 40,
+    "gather_vectors": 80,
+    "stripe84_up": 40,
+    "stripe84_token_up": 1280,
+    "stripe84_batch_up": 40,
+    "stripe84_vector_up": 80,
+    "stripe84_down": 40,
+    "stripe84_token_down": 1280,
+    "stripe84_batch_down": 40,
+    "stripe84_vector_down": 80
+  },
+  "sum_layer_medians_us": {
+    "1": {
+      "plain": 1398.6960165202618,
+      "unit": 1147.6660007610917,
+      "stripe": 1152.8100073337555,
+      "unit_wins": 40,
+      "unit_speed": 1.2187308987045846,
+      "stripe_wins": 40,
+      "stripe_speed": 1.2132927434896206
+    },
+    "8": {
+      "plain": 10680.309936404228,
+      "unit": 10621.625982224941,
+      "stripe": 10578.755989670753,
+      "unit_wins": 28,
+      "unit_speed": 1.0055249501608787,
+      "stripe_wins": 24,
+      "stripe_speed": 1.009599800471117
+    }
+  }
+}

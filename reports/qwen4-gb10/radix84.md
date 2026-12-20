@@ -146,3 +146,103 @@ python3 -BES stripe_grid.py "$CKPT" "$TEMP/energy.bin" "$TEMP/stripe-grid" \
   --inputs "$DATA" --threads 8
 python3 -BES stripe_grid_check.py "$TEMP/stripe-grid" --inputs "$DATA" --git
 ```
+
+## 128행의 스케일을 읽는 CUDA Rust 커널
+
+가중치를 모두 BF16으로 미리 펼치면 3비트 모델의 메모리 이점이 사라진다. [CUDA Rust 구현](../../kernels/gb10-qwen4-lowbit/src/sign_words.rs)의 `stage_scaled`는 한 블록이 사용할 작은 표만 공유 메모리에 만든다. 한 블록은 전문가 한 명의 64행 또는 128행을 처리한다. 128행 경계를 넘지 않으므로 배율은 하나면 충분하다.
+
+1. [저장 형식](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/lane_tables.py)의 `scale_stripes`는 2,048바이트 표를 128개의 16바이트 묶음으로 정리한다. 각 묶음은 BF16 복원값 4개와 부호용 8바이트다. 뒤에 전문가와 행 번호 순서로 배율을 붙인다.
+2. 블록 앞쪽의 128개 스레드는 각자 표 한 묶음을 읽는다. 해당 배율과 복원값 네 개를 두 번의 BF16 쌍 곱셈으로 계산하고 자리 순서를 바꾼 뒤 공유 메모리에 쓴다. 부호 마스크는 원본 그대로 둔다.
+3. 한 번 동기화한 뒤에 기존 84진수 패킷의 기호와 복원표 번호를 푼다. 행렬곱의 누적 순서는 유지한다. [직접·단일 토큰·배치·다중 위치](../../kernels/gb10-qwen4-lowbit/src/microscale.rs) 경로에서 각각 상향·하향 투영을 만들었다.
+
+`scale_stripes`는 이미 고른 부호와 기호를 소비하는 함수다. 배율 없는 표에서 가장 가까운 값을 고른 다음 배율만 붙이면 여기서 측정한 모델과 다르다. 변환할 때도 **배율을 곱한 뒤 BF16으로 반올림한 표**에서 기호를 골라야 한다. [CPU 변환기](../../kernels/gb10-qwen4-lowbit/stripe_export.py)는 모든 행렬을 다시 읽어 기존 기록과 원본·코드·스케일 해시, 제곱오차를 대조한다.
+
+### 장치 검증
+
+[평가 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/e4882394a0f16d1a6be1330753582f98e5b041dc)에서 관련 회귀 테스트 187개, 어텐션 연동 테스트 14개가 통과했다. [256가지 배율과 부호 처리 검사](../../kernels/gb10-qwen4-lowbit/tests/test_stripe84.py)는 독립적으로 복원한 BF16과 직접 대조한다. `test_stripe_routes`는 반복·역순·범위 밖 전문가, 배율 버퍼 재사용, 정렬 위반과 네 종류의 경로를 다룬다. 이 테스트에서 Compute Sanitizer의 메모리 접근, 초기화, 동기화, 공유 메모리 경합 오류가 모두 0개였다.
+
+첫 초기화 검사에서는 `stripe84_` 접두사로 대상 함수를 제한했다가 4,608바이트의 CUDA 복사에서 초기화 경고가 발생했다. 이 실행은 경고 100개를 확인한 뒤 중단했다. 쓰기 함수도 추적하도록 초기화 검사에만 이름 필터를 제거했다. 소스와 PTX는 그대로 두고 같은 테스트를 전체 추적으로 다시 실행해 통과했다. 나머지 세 종류는 새 함수로 한정했다. [필터의 동작](https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html#specifying-filters)은 도구 버전에 따라 확인해야 한다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -B -m pytest -q tests/test_stripe84.py
+for tool in memcheck initcheck synccheck racecheck; do
+    opts=(--kernel-name 'regex=^stripe84_.*')
+    if [ "$tool" = initcheck ]; then opts=(); fi
+    if [ "$tool" = synccheck ]; then opts+=(--num-cuda-barriers 64); fi
+    compute-sanitizer --tool "$tool" "${opts[@]}" --error-exitcode 47 \
+      --target-processes all --report-api-errors no \
+      python3 -B -m pytest -q tests/test_stripe84.py -k test_stripe_routes
+done
+```
+
+### 4,608바이트 복사 경고의 대조 실험
+
+[독립 CUDA 예제](../../docs/initcheck_filter.cu)는 PyTorch와 모델 없이 실행할 수 있다. 별개의 버퍼 두 개에 각각 1,152개 정수를 쓰고, 각 쓰기 직후 CPU에 복사해 모든 수를 대조한다. GB10의 Compute Sanitizer 2025.3.1.0 빌드 36400806에서 얻은 결과다.
+
+| 추적한 쓰기 함수 | CPU에 복사한 값 일치 | 4,608바이트 복사에 대한 초기화 경고 | 종료 코드 |
+|---|---:|---:|---:|
+| 필터 없음 | 2,304 / 2,304 | 0 | 0 |
+| `fill_words`만 | 2,304 / 2,304 | 144 | 47 |
+| `fill_more`만 | 2,304 / 2,304 | 144 | 47 |
+| 두 함수 모두 | 2,304 / 2,304 | 0 | 0 |
+
+해당 버전에서는 쓰기 함수를 필터에서 제외하는 것만으로 같은 종류의 경고를 만들 수 있다. 이 예제로 실제 모델 경고의 원인이 모두 같다고 단정할 수 없다. 따라서 모델 쪽에서는 필터 없이 검사한 결과를 판정에 썼다. [NVIDIA 문서](https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html#command-line-options)의 `--initcheck-track-filtered-global-memory`를 지원하는 버전은 필터 밖의 초기화도 추적할 수 있다. 위 버전의 도움말에는 이 옵션이 없었다.
+
+```bash
+# 저장소 루트에서 실행. 중간 두 명령의 종료 코드도 기록한다.
+(
+  set -eu
+  tmp=$(mktemp -d)
+  trap 'rm -f "$tmp/probe" && rmdir "$tmp"' EXIT
+  nvcc -std=c++17 -arch=sm_121 -O2 -lineinfo docs/initcheck_filter.cu -o "$tmp/probe"
+  compute-sanitizer --version
+  for filter in '' '^fill_words$' '^fill_more$' '^(fill_more|fill_words)$'; do
+    opts=()
+    if [[ -n "$filter" ]]; then opts+=(--kernel-name "regex=$filter"); fi
+    rc=0
+    compute-sanitizer --tool initcheck --error-exitcode 47 --print-limit 0 \
+      --show-backtrace no "${opts[@]}" "$tmp/probe" || rc=$?
+    printf '%s exit=%s\n' "${filter:-all}" "$rc"
+  done
+)
+```
+
+## 40층의 모든 전문가 투영 검사
+
+[평가한 리비전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/56391da76849b767afb1549e873d43435f46655e) · [실행 기록](gb10-01/stripe-kernel/measure.json) · [검산한 요약](gb10-01/stripe-kernel/summary.json) · [층별 대조](../../kernels/gb10-qwen4-lowbit/stripe_kernel_run.py)
+
+**32,212,254,720개 전문가 가중치의 패킹을 검사하고 31,457,280개 BF16 출력 원소의 비트를 대조했다.** 층마다 서로 다른 BF16 입력 32개를 만들고 각각 전문가 여덟 명을 배정해 모든 전문가를 한 번씩 방문했다. 실제 체크포인트에서 만든 40 × 256 × 2개 전문가 투영을 사용했다. 여기서 입력 벡터와 라우팅은 전수 검증을 위해 구성한 값이다. 전체 모델의 자연어 입력에 대한 결과는 별도다.
+
+- **기준**은 CPU에서 선택한 코드를 CUDA 타일로 재배열하기 전의 8원소 묶음에서 시작한다. 부호와 복원값을 구하고, FP32로 배율을 곱해 BF16으로 반올림한다. 전문가 여덟 명씩 `torch.bmm`을 수행해 상향·게이트 결과와 SiLU 뒤의 하향 결과를 구한다.
+- **후보**는 압축 패킷을 전수 복원해 기호와 태그 순서를 먼저 대조한다. 직접 투영, 한 토큰씩 32번, 16개씩 두 번을 위 기준과 비교하고, 32개를 한 번에 묶을 때는 최종 하향 결과를 비교한다. 0의 부호까지 정수로 대조한다. 표의 비교 원소 수는 참조 출력의 크기다. 반복해서 비교한 횟수를 더하지 않았다.
+
+### 기본 경로와 같은 입력으로 비교한 처리량
+
+| 입력 위치 | 기본 84진수(µs) | 전부 1(µs) | 실제 배율(µs) | 전부 1 처리량 변화 | 실제 배율 처리량 변화 | 실제 배율이 빠른 층 |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 1398.70 | 1147.67 | 1152.81 | +21.87% | +21.33% | 40 / 40 |
+| 8 | 10680.31 | 10621.63 | 10578.76 | +0.55% | +0.96% | 24 / 40 |
+
+**세 열 모두 같은 기호와 태그**를 사용한다. 기본 경로는 스케일 없이 기존 패킷을 쓴다. 전부 1인 열은 새 경로에서 모든 배율을 1로 채워, 기본 경로와 결과까지 일치하는지 검사했다. 실제 배율 열은 별도로 복원한 기준과 일치한다. 배율을 적용하면 가중치 값이 바뀌므로 기본 경로와 실제 배율을 같은 모델로 간주할 수 없다.
+
+**단일 토큰에서 관측한 이득은 배율을 모두 1로 지정해도 남는다.** 따라서 실제 배율로 가중치 값이 바뀐 효과만으로는 설명되지 않는다. 공유 메모리 표를 준비하는 명령과 메모리 배치가 함께 바뀌었다. 여덟 위치에서는 40층 중 16개 층에서 오히려 느렸으므로 이 경로의 개선을 일반화하지 않는다.
+
+입력 한 위치는 단일 토큰 경로, 여덟 위치는 전문가별로 모으는 경로다. 상향 → SiLU와 곱셈 → 하향을 CUDA 그래프로 캡처했다. 기본·1·실제·실제·1·기본 순서로 각각 여덟 번 재생하는 과정을 아홉 번 수행했다. 같은 순번의 두 방향 평균을 구하고 층별 중앙값을 더했다. 변화율은 기본 시간 합계를 각 시간 합계로 나눈 뒤 1을 뺀 값이다. 입력 복원과 검산은 측정 전에 마쳤다. 이 수치는 전체 추론 속도와 다르다.
+
+### 재현
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES stripe_kernel_check.py --git
+python3 -BES test_stripe_kernel.py
+
+# INPUTS는 기존 gb10-01 디렉터리, CKPT는 로컬 모델이다.
+# WORDS와 NEW는 저장소 밖에 아직 만들지 않은 디렉터리 경로다.
+umask 077
+python3 -BES stripe_export.py "$CKPT" "$WORDS" --inputs "$INPUTS" --threads 6
+python3 -Bu stripe_kernel_run.py "$WORDS" "$NEW" --inputs "$INPUTS"
+python3 -BES stripe_kernel_check.py "$NEW" --inputs "$INPUTS" --git
+```
+
+`WORDS`에는 80개 행렬의 기호와 스케일이 생긴다. 약 15GiB를 차지하는 모델 데이터이므로 공유용 보고서에 포함하지 않는다. 위 리비전의 네 패키지를 빌드한 깨끗한 작업 트리에서 실행한다. 저장소에는 가중치나 행렬별 실제 배율 대신 해시, 원소 수, 호출 이력과 시간만 넣었다.

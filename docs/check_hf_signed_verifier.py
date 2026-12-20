@@ -149,10 +149,10 @@ def verify(data, git):
     return cli.audit_rows(data, git, suites(), metadata(), 36)
 
 
-def comparisons(data):
+def comparisons(data, *, inputs=INPUTS):
     """Take median over four process means in microseconds per verifier."""
     results = {}
-    for key in INPUTS:
+    for key in inputs:
         rows = []
         for run in cli.RUNS:
             records = {v["workload"]: v for v in data["rows"][run]["lowbit"]}

@@ -454,3 +454,40 @@ done
 kernels benchmark ./kernels/gb10-qwen4-lowbit/build \
   --warmup 5 --iterations 25 --json "${filters[@]}"
 ```
+
+## 128행 단위 배율이 있을 때 전문가를 묶을 조건
+
+**두 위치의 전문가가 절반만 겹치면 개별 실행이 36.00µs, 묶음 실행이 47.63µs였다.** 같은 절반 겹침에서도 8개 위치를 모으면 227.28 → 131.09µs로 역전됐다. 16개 위치가 똑같은 전문가 8개를 선택했을 때는 묶음 실행이 4.28배 빨랐다.
+
+[`Qwen4SignedVerifier.stripe84` 입력 생성](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/c305ea2f5a3f542de8294c9ce1b2285ee7922158/kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py) · [GPU 시간 72건](../reports/qwen4-gb10/gb10-01/hf-stripe-verifier.json) · [검산 코드](check_hf_stripe_verifier.py) · [전체 40층 검사](../reports/qwen4-gb10/radix84.md#40층의-모든-전문가-투영-검사)
+
+| 위치 수 | 인접 위치와 겹친 전문가 수 | 묶은 작업 수 | 개별 µs | 묶음 µs | 처리량 배율 | 묶음이 빠른 횟수 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 8 | 8 | 35.58 | 34.20 | 1.040× | 4/4 |
+| 2 | 4 | 12 | 36.00 | 47.63 | 0.756× | 0/4 |
+| 2 | 0 | 16 | 35.93 | 69.91 | 0.514× | 0/4 |
+| 8 | 8 | 8 | 111.98 | 34.64 | 3.233× | 4/4 |
+| 8 | 4 | 36 | 227.28 | 131.09 | 1.734× | 4/4 |
+| 8 | 0 | 64 | 347.66 | 261.33 | 1.330× | 4/4 |
+| 16 | 8 | 16 | 211.52 | 49.42 | 4.280× | 4/4 |
+| 16 | 4 | 68 | 423.03 | 308.42 | 1.372× | 4/4 |
+| 16 | 0 | 128 | 713.71 | 656.24 | 1.088× | 4/4 |
+
+기존 `walsh84`의 합성 입력, 기호와 전문가 순서를 그대로 사용했다. 상향·하향 표의 128행마다 배율을 추가했다. 두 투영에서 각각 `i`를 0부터 시작해 `(131 × i + 19741 + 행 수 / 128) mod 256`으로 모든 배율을 검사했다. [검산기](check_hf_stripe_verifier.py)는 기존 입력 지문에 이 바이트열의 SHA-256을 더해 새 지문을 검증한다. 기호를 같게 해도 가중치 값이 달라지므로 기존 `walsh84`와 새 표의 답을 직접 비교하지 않는다.
+
+각 구현의 기준값은 압축 기호를 복원한 뒤 FP32로 배율을 곱하고 BF16으로 반올림해 만들었다. PyTorch `bmm`, SiLU와 곱셈, 하향 투영까지 거친 `위치 수 × 8 × 2048`개 BF16 원소를 슬롯 순서로 모두 대조했다. 두 경로 모두 기준과 비트가 일치했고, 준비 단계에서 호출한 커널 목록도 검사했다. 묶음 실행에는 전문가별 작업을 구성하고 입력을 모으는 GPU 연산이 포함된다. 두 경로 모두 라우터의 전문가 선택과 최종 가중합은 제외했다.
+
+[작업 선택](hf-focus.md)을 적용한 CLI와 여기에 [비트 검사](hf-benchmark-bits.md)를 추가한 CLI를 A·B·B·A 순서로 실행했다. 실행마다 예열 5회 후 10회 호출을 묶은 CUDA 그래프를 25회 측정했다. 표는 네 실행의 호출당 GPU 평균 시간의 중앙값이다. 처리량 배율은 개별 시간의 중앙값을 묶음 시간의 중앙값으로 나눴다. 이 수치는 라우팅을 미리 아는 합성 입력에 대한 결과다. 실제 생성에서 겹침에 따라 경로를 자동으로 바꾸려면 매 단계에서 겹침을 판별하는 비용도 측정해야 한다.
+
+```bash
+python -BES docs/check_hf_stripe_verifier.py --git
+python -BES docs/test_hf_stripe_verifier.py
+
+# 위 리비전의 빌드와 로컬 패치를 적용한 CLI에서 재측정
+filters=()
+for job in Qwen4SignedVerifier.stripe84_n{2,8,16}_s{0,4,8}_{separate,group}; do
+  filters+=(--workload "$job")
+done
+kernels benchmark ./kernels/gb10-qwen4-lowbit/build \
+  --warmup 5 --iterations 25 --json "${filters[@]}"
+```
