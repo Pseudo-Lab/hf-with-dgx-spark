@@ -329,6 +329,50 @@ pub(super) unsafe fn stage_scaled(book: *const u32, stripe: u32) -> u32 {
     base
 }
 
+// SAFETY: same CTA contract as stage_scaled. The first 42 vector
+// loads read two banks of four levels from each mirror pair. A byte
+// per stripe immediately follows these 672 bytes. The Walsh signs
+// only depend on the low four bits of a tag, so synthesize all 16
+// masks locally instead of streaming the other 1,376 bytes per CTA.
+#[inline(always)]
+pub(super) unsafe fn stage_dual(book: *const u32, stripe: u32) -> u32 {
+    let base: u32;
+    asm!("{{.shared .align 16 .b8 dual_rows[800];mov.u32 {p},dual_rows;}}",
+        p=out(reg32)base,options(nostack));
+    let t = _thread_idx_x();
+    if t < 42 {
+        let scales = ld(book, 168 + stripe / 4);
+        let factor = (0x3f00 + ((scales >> (8 * (stripe % 4))) & 255)) * 0x10001;
+        let [a, b, c, d] = vector(book, 4 * t);
+        let x = super::super::product(a, factor);
+        let y = super::super::product(b, factor);
+        let z = super::super::product(c, factor);
+        let w = super::super::product(d, factor);
+        put(
+            base + 16 * t,
+            lut(x, y, 0x6420),
+            lut(z, w, 0x6420),
+            lut(x, y, 0x7531),
+            lut(z, w, 0x7531),
+        );
+    }
+    if t < 8 {
+        // Column i uses the parity of (i & t). The odd tag is its
+        // complement. Only bit seven in each high byte changes.
+        let lo = (t & 1) * 0x80008000 ^ ((t >> 1) & 1) * 0x80800000;
+        let hi = lo ^ ((t >> 2) & 1) * 0x80808080;
+        put(
+            base + 672 + 16 * t,
+            lo,
+            hi,
+            lo ^ 0x80808080,
+            hi ^ 0x80808080,
+        );
+    }
+    asm!("bar.sync 0;", options(nostack));
+    base
+}
+
 // SAFETY: a whole CTA reaches this call. The vector paths require a
 // 16-byte aligned source and at least 128 threads (four full warps).
 #[inline(always)]
@@ -376,11 +420,22 @@ pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) ->
         d = c;
     } else {
         let ptr = sm + (tags & 126) * 8;
-        let mask = sm + 1024 + (tags & 127) * 8;
+        let mask = if LAYOUT == 4 {
+            sm + 672 + (tags & 15) * 8
+        } else {
+            sm + 1024 + (tags & 127) * 8
+        };
         asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,p=in(reg32)ptr,options(readonly,nostack));
         asm!("ld.shared.v2.u32 {{{a},{b}}}, [{p}];",a=out(reg32)s0,b=out(reg32)s1,p=in(reg32)mask,options(readonly,nostack));
     }
-    let q = word & 0x77777777;
+    // The tag's lower bank addresses positions 0..3, upper 4..7.
+    // Clear both spare selector bits before PRMT. No tag-dependent
+    // bank switch or extra condition on the matrix product path.
+    let q = if LAYOUT == 4 {
+        (word & 0x33333333) | 0x44440000
+    } else {
+        word & 0x77777777
+    };
     let x = lut(a, b, q);
     let y = lut(c, d, q) ^ s0;
     let z = lut(a, b, q >> 16);
