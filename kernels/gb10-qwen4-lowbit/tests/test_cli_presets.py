@@ -1038,3 +1038,132 @@ def test_ahead_grams(monkeypatch):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *opts, "--ahead-grams")
+
+
+def test_linked_ple(monkeypatch):
+    for mode in ("bf16", "w3"):
+        assert not parse(monkeypatch, "--spark", mode)["linked_ple"]
+        args = parse(monkeypatch, "--spark", mode, "--linked-ple")
+        assert args["linked_ple"] and args["rust_ple"]
+    assert parse(monkeypatch, "--spark", "bf16", "--linked-ple", "--ahead-grams")[
+        "ahead_grams"
+    ]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--linked-ple")
+
+
+def test_compact_draft_graphs(monkeypatch):
+    for mode in ("w3", "bf16"):
+        assert not parse(monkeypatch, "--spark", mode)["compact_draft_graphs"]
+        args = parse(monkeypatch, "--spark", mode, "--compact-draft-graphs")
+        assert (
+            args["compact_draft_graphs"]
+            and args["rust_shortlist"]
+            and args["periodic_fields"]
+            and not args["screen_head"]
+        )
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--rust-mtp7", "--compact-draft-graphs")
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_largest_graphs(monkeypatch, mode):
+    base = (
+        "--spark",
+        mode,
+        "--linked-shared",
+        "--linked-rows",
+        "fused",
+        "--cycle-width",
+        "1024",
+    )
+    flags = ("--device-preflight", "--compact-draft-graphs", "--qsa-fixed", "8")
+    opts = parse(monkeypatch, *base, *flags)
+    assert (
+        opts["cycle_width"] == 1024
+        and opts["qsa_fixed"] == 8
+        and opts["compact_draft_graphs"]
+    )
+    for invalid in (
+        flags[1:],
+        flags[:1] + flags[2:],
+        flags[:-2],
+        flags[:-2] + ("--qsa-bands",),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *base, *invalid)
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_count_hint(monkeypatch, mode):
+    value = parse(monkeypatch, "--spark", mode, "--count-hint")
+    assert value["count_hint"] and value["periodic_fields"]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--profile", "channel4", "--count-hint")
+
+
+@pytest.mark.parametrize("cache", [(), ("--cached", "ring-mid.safetensors")])
+@pytest.mark.parametrize("projection", [False, True])
+@pytest.mark.parametrize("experts", [False, True])
+def test_spark_short_blocks(monkeypatch, cache, projection, experts):
+    cfg = (
+        "--spark",
+        "w3",
+        *cache,
+        "--linked-shared",
+        "--linked-rows",
+        "fused",
+        "--linked-ple",
+        "--compact-draft-graphs",
+        "--device-preflight",
+        "--qsa-fixed",
+        "8",
+        "--cycle-width",
+        "1024",
+        "--count-hint",
+    )
+    extra = []
+    if projection:
+        extra.append("--narrow-int8")
+    if experts:
+        extra.append("--w3-narrow")
+    base = parse(monkeypatch, *cfg)
+    assert not base["narrow_int8"] and not base["w3_narrow"]
+    active = parse(monkeypatch, *cfg, *extra)
+    assert active == base | {"narrow_int8": projection, "w3_narrow": experts}
+    assert active["linked_experts"] == "column" and active["linked_layout"] == "quad"
+    assert active["staged_prefill"] and active["rust_w3"] and active["rust_int8"]
+
+
+@pytest.mark.parametrize("flag", ["--narrow-int8", "--w3-narrow"])
+def test_bf16_spark_keeps_weights(monkeypatch, flag):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark", "bf16", flag)
+
+
+@pytest.mark.parametrize("mode", ["bf16", "w3"])
+def test_linked_commit(monkeypatch, mode):
+    base = ("--spark", mode)
+    assert not parse(monkeypatch, *base)["linked_commit"]
+    for opts in ((), base, ("--device-preflight",)):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *opts, "--linked-commit")
+    args = parse(
+        monkeypatch,
+        *base,
+        "--device-preflight",
+        "--linked-commit",
+        "--linked-ple",
+        "--compact-draft-graphs",
+    )
+    assert all(
+        args[key]
+        for key in (
+            "linked_commit",
+            "linked_ple",
+            "device_preflight",
+            "share_preflight",
+            "linked_state",
+            "reuse_preflight",
+        )
+    )

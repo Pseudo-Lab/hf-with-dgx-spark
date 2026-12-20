@@ -483,6 +483,8 @@ def options(api, model, args, *, loader=None):
             proposal["octet_suffix"] = True
             if getattr(args, "cycle_width", 128) >= 256:
                 proposal["cycle_width"] = args.cycle_width
+            if getattr(args, "compact_draft_graphs", False):
+                proposal["compact_graphs"] = True
     if args.mtp in ("auto", "wide"):
         depth = 7 if args.mtp == "wide" else 5
         draft = api.load_mtp(args.root, depth=depth, adaptive=True, **proposal)
@@ -1357,6 +1359,10 @@ def _prefill_dispatch(counters, before):
 def _linked_options(api, args):
     """Keep linked projections scoped to one decoder, including capture failures."""
     with ExitStack() as linked:
+        if getattr(args, "linked_commit", False):
+            linked.enter_context(api.front.linked_commit())
+        if getattr(args, "linked_ple", False):
+            linked.enter_context(api.linked_ple())
         if getattr(args, "ahead_grams", False):
             linked.enter_context(api.ahead_grams())
         if getattr(args, "graph_grams", None) is not None:
@@ -1722,6 +1728,26 @@ def main(*, loader=None):
         "--mapped-grams",
         action="store_true",
         help="Stage BF16 n-gram rows on CPU (needs C11 cc). Use one immutable checkpoint per worker.",
+    )
+    parser.add_argument(
+        "--count-hint",
+        action="store_true",
+        help="Use a possible list count only to shrink a periodic proposal, retaining full target verification.",
+    )
+    parser.add_argument(
+        "--compact-draft-graphs",
+        action="store_true",
+        help="Capture draft lengths 0..16 and powers of two for --spark. Other accepted lengths run the same draft body directly.",
+    )
+    parser.add_argument(
+        "--linked-commit",
+        action="store_true",
+        help="Use one CUDA Rust grid to commit linked verifier state (--spark with --device-preflight).",
+    )
+    parser.add_argument(
+        "--linked-ple",
+        action="store_true",
+        help="Share PLE keys and values over 32 linked verification positions (--spark bf16 or w3)",
     )
     parser.add_argument(
         "--ahead-grams",
@@ -2156,10 +2182,10 @@ def main(*, loader=None):
     )
     parser.add_argument(
         "--cycle-width",
-        choices=(128, 256, 512),
+        choices=(128, 256, 512, 1024),
         type=int,
         default=128,
-        help="Maximum verifier rows for --periodic-fields. 256 and 512 use full-vocabulary 32K BF16 or W3 column verification. For 512 select --qsa-fixed.",
+        help="Maximum verifier rows for --periodic-fields. 256 and above use full-vocabulary 32K BF16 or W3 column verification. For 512 or 1024 select --qsa-fixed. At 1024 use --device-preflight --compact-draft-graphs.",
     )
     parser.add_argument(
         "--qsa-fixed",
@@ -2193,6 +2219,14 @@ def main(*, loader=None):
         help="Single-stream 32K GB10 MTP7 with all target logits. bf16 preserves original weights. w3 uses ring-mid and changes outputs. Use --cached PATH for a trusted local W3 file.",
     )
     args = parser.parse_intermixed_args()
+    if args.count_hint and args.spark is None:
+        parser.error("--count-hint requires --spark bf16 or w3")
+    if args.compact_draft_graphs and args.spark is None:
+        parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.linked_commit and (args.spark is None or not args.device_preflight):
+        parser.error("--linked-commit requires --spark and --device-preflight")
+    if args.linked_ple and args.spark is None:
+        parser.error("--linked-ple requires single-request --spark bf16 or w3")
     if args.spark is not None:
         from spark_profile import expand
 
@@ -2460,8 +2494,14 @@ def main(*, loader=None):
         args.reuse_preflight = True
     if args.qsa_fixed is not None and args.qsa_bands:
         parser.error("Choose --qsa-fixed or --qsa-bands")
-    if args.cycle_width == 512 and args.qsa_fixed is None:
-        parser.error("Use --qsa-fixed 4 or 8 to bound memory at --cycle-width 512")
+    if args.cycle_width >= 512 and args.qsa_fixed is None:
+        parser.error("Use --qsa-fixed 4 or 8 to bound memory at 512 or 1024 positions")
+    if args.cycle_width == 1024 and not (
+        args.device_preflight and args.compact_draft_graphs
+    ):
+        parser.error(
+            "Use --device-preflight and --compact-draft-graphs for 1024 positions"
+        )
     if args.cycle_width >= 256 and not (
         args.periodic_fields
         and args.linked_shared
@@ -2809,6 +2849,7 @@ def main(*, loader=None):
                 quad=args.quad_suffix,
                 octet=args.suffix_127,
                 periodic=args.periodic_fields,
+                count_hint=args.count_hint,
                 prompt_lookup=args.prompt_lookup,
                 prompt_lookup_127=args.prompt_lookup_127,
                 repeat_edits=args.repeat_edits,
@@ -2897,6 +2938,13 @@ def main(*, loader=None):
                         row["graph_grams"] = args.graph_grams
                     if args.ahead_grams:
                         row["ahead_grams"] = True
+                if args.compact_draft_graphs:
+                    row["draft_graphs"] = len(runner.predictor.graphs)
+                    row["direct_draft_lengths"] = list(runner.predictor.direct)
+                if args.linked_commit:
+                    row["linked_commit_plans"] = len(runner._commit_plans)
+                if args.linked_ple:
+                    row["linked_ple"] = runner.ple_panel is not None
                 if args.mapped_pack:
                     row["mapped_pack"] = True
                 if args.pinned_experts:
@@ -3004,7 +3052,11 @@ def main(*, loader=None):
                             row["octet_blocks"] = runner.checked.count(127)
                             if args.periodic_fields:
                                 row["periodic_blocks"] = len(runner.periodic_steps)
-                                if args.cycle_width == 512:
+                                if args.count_hint:
+                                    row["cycle_cuts"] = runner.cycle_cuts
+                                if args.cycle_width == 1024:
+                                    row["cycles1024"] = runner.checked.count(1023)
+                                if args.cycle_width >= 512:
                                     row["cycles512"] = runner.checked.count(511)
                                 if args.cycle_width >= 256:
                                     row["cycle_width"] = runner.blocks[

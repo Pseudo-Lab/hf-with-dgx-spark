@@ -119,6 +119,17 @@ def test_longest_period_and_tail_budget(kernel):
         ):
             assert long.continuation(ids[:end], budget) == tuple(ids[end : end + width])
             assert long.from_cycle
-    for bad in (512.0, 511, 513, 1024, True):
+    long.cycle_width = 1024
+    for end in range(2511, 3144, 31):
+        for budget, width in (
+            (4096, 1023),
+            (1023, 1023),
+            (1022, 511),
+            (511, 511),
+            (510, 255),
+        ):
+            assert long.continuation(ids[:end], budget) == tuple(ids[end : end + width])
+            assert long.from_cycle
+    for bad in (512.0, 511, 513, 1024.0, 2048, True):
         with pytest.raises(ValueError):
             mod.periodic(ids, 511, cycle_width=bad)

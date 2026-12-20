@@ -68,6 +68,7 @@ def test_bank_lifetime(kernel):
         h=torch.zeros((1, 8, 4)),
         width=8,
         position=torch.tensor(0),
+        compact_graphs=False,
         _capture=record,
     )
     kernel.draft.Adaptive.capture(p)

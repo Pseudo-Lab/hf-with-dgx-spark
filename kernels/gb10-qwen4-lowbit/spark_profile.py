@@ -95,6 +95,10 @@ def expand(parser, args):
         "qsa_bands",
         "qsa_fixed",
         "cycle_width",
+        "count_hint",
+        "compact_draft_graphs",
+        "linked_ple",
+        "linked_commit",
         "thinking",
         "cached",
         "save_cache",
@@ -103,6 +107,8 @@ def expand(parser, args):
     keep.add("linked_shared")
     if args.spark == "bf16":
         keep.update(("graph_grams", "ahead_grams"))
+    elif args.spark == "w3":
+        keep.update(("narrow_int8", "w3_narrow"))
     if args.reserve_gib is not None:
         keep.add("reserve_gib")
     for key, value in vars(args).items():

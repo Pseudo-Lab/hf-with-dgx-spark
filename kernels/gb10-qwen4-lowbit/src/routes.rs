@@ -119,7 +119,7 @@ pub unsafe extern "ptx-kernel" fn gather_live(
 /// Schedule up to 32 positions per expert job, one warp per label.
 ///
 /// # Safety
-/// Same input as gather_many, extended to 2048 and 4096 labels for the
+/// Same input as gather_many, extended to 2048 to 8192 labels for the
 /// unmasked linked verifier. Allocate exactly 33 writable i32 words per
 /// label and keep them disjoint from the label tensor.
 #[no_mangle]
@@ -170,7 +170,7 @@ pub unsafe extern "ptx-kernel" fn gather_tile_vectors_live(
 
 #[inline(always)]
 fn enabled<const MASK: bool>(mask: u64, slot: u32) -> bool {
-    // The unmasked specialization can have 512 requests. It must never
+    // The unmasked specialization can have 1024 requests. It must never
     // shift a u64 by 64 or more. Only the masked entry reads this argument.
     if MASK {
         (mask >> (slot / 8)) & 1 != 0
@@ -258,11 +258,11 @@ pub unsafe extern "ptx-kernel" fn compact_tiles(src: *const i32, dst: *mut i32, 
 
 /// Densely pack the longer unmasked expert schedules with one launch.
 /// No global counters and no atomic ordering. One warp now owns either
-/// two or four consecutive input stripes. Preserve the source row order.
+/// two, four or eight consecutive input stripes. Preserve the source row order.
 ///
 /// # Safety
-/// As for compact_tiles, but n is 2048 or 4096. The same counting bound
-/// requires 312 or 376 output rows respectively, each 33 words long.
+/// As for compact_tiles, but n is 2048, 4096 or 8192. The same counting bound
+/// requires 312, 376 or 504 output rows respectively, each 33 words long.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn compact_wide(src: *const i32, dst: *mut i32, n: u64) {
     if _block_dim_x() != 1024 || _block_idx_x() != 0 {
@@ -271,6 +271,7 @@ pub unsafe extern "ptx-kernel" fn compact_wide(src: *const i32, dst: *mut i32, n
     match n {
         2048 => compact::<2>(src, dst, 2048),
         4096 => compact::<4>(src, dst, 4096),
+        8192 => compact::<8>(src, dst, 8192),
         _ => (),
     }
 }
@@ -282,7 +283,7 @@ unsafe fn compact<const STRIPES: usize>(src: *const i32, dst: *mut i32, n: u32) 
     let warp = tid >> 5;
     let limit = 256 + (n - 256) / 32;
     let base: u32;
-    // 32 warp populations, then up to 280, 312 or 376 source indices.
+    // 32 warp populations, then up to 280, 312, 376 or 504 source indices.
     asm!("{{.shared .align 16 .b8 job_rank[{bytes}];mov.u32 {p},job_rank;}}",bytes=const(32+248+32*STRIPES)*4,p=out(reg32)base,options(nostack));
     let map = base + 128;
     let first = warp * 32 * STRIPES as u32 + lane;

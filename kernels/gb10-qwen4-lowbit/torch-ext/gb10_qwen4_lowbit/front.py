@@ -80,6 +80,17 @@ def linked_bf16(enabled=True):
 _REUSE_PREFLIGHT = ContextVar("gb10_reuse_preflight", default=None)
 _SHARED_PREFLIGHT = ContextVar("gb10_shared_preflight", default=False)
 _DEVICE_PREFLIGHT = ContextVar("gb10_device_preflight", default=False)
+_LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
+
+
+@contextmanager
+def linked_commit():
+    """Commit private linked tables with one Rust grid per accepted prefix."""
+    token = _LINKED_COMMIT.set(True)
+    try:
+        yield
+    finally:
+        _LINKED_COMMIT.reset(token)
 
 
 @contextmanager
@@ -510,6 +521,8 @@ def _functions(context, index):
             "compact_tiles",
             "compact_wide",
             "preflight_bits",
+            "linked_commit",
+            "ple_project32",
             "ring_pair2",
             "ring_pair3",
             "ring_h16",
@@ -694,10 +707,10 @@ def _job_bound(slots):
     """
     if (
         type(slots) is not int
-        or not (136 <= slots <= 1024 or slots in (2048, 4096))
+        or not (136 <= slots <= 1024 or slots in (2048, 4096, 8192))
         or slots % 8
     ):
-        raise ValueError("Expected 17..128, 256 or 512 top-eight rows")
+        raise ValueError("Expected 17..128, 256, 512 or 1024 top-eight rows")
     used = min(slots, 256)
     return used + (slots - used) // 32
 
@@ -741,7 +754,7 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         or not (
             17 * 8 <= slots <= 128 * 8
             or (
-                slots in (2048, 4096)
+                slots in (2048, 4096, 8192)
                 and vectors is True
                 and jobs.shape == (_job_bound(slots), 33)
                 and _W3_COLUMNS.get() is not None
@@ -822,21 +835,23 @@ def _gather(binding, labels, live=None, *, tile=8, activation=None):
         and labels.size(1) == 8
         and (
             2 <= labels.size(0) <= 128
-            or (labels.size(0) in (256, 512) and tile == 32 and live is None)
+            or (labels.size(0) in (256, 512, 1024) and tile == 32 and live is None)
         )
         and labels.dtype == torch.int64
         and labels.is_cuda
         and labels.is_contiguous()
         and not labels.is_neg()
     ):
-        raise ValueError("Expected 2..128 rows or 256/512 unmasked 32-slot tiles")
+        raise ValueError("Expected 2..128 rows or 256/512/1024 unmasked 32-slot tiles")
     _, functions, launch = binding
     if (
         type(tile) is not int
         or tile not in (8, 32)
         or (tile == 32 and labels.size(0) <= 16)
     ):
-        raise ValueError("Use eight slots, or 32 with 17..128, 256 or 512 requests")
+        raise ValueError(
+            "Use eight slots, or 32 with 17..128, 256, 512 or 1024 requests"
+        )
     if live is not None and not (
         16 < labels.size(0) <= 64
         and live.shape == (1,)
@@ -853,7 +868,7 @@ def _gather(binding, labels, live=None, *, tile=8, activation=None):
             tile == 8 and labels.size(0) > 16
         ) or labels.device.index != torch.cuda.current_device():
             raise ValueError(
-                "Use 8 slots at 2..16 rows or 32 at 17..128, 256 or 512 rows"
+                "Use 8 slots at 2..16 rows or 32 at 17..128, 256, 512 or 1024 rows"
             )
         refine._tensor(
             activation, (labels.size(0), 2048), torch.bfloat16, labels.device, 16
@@ -905,8 +920,8 @@ def _check_live(binding, device):
 
 
 def _check_linked_jobs(binding, device, width):
-    if type(width) is not int or width not in (256, 512):
-        raise ValueError("Expected an extended 256 or 512 row verification")
+    if type(width) is not int or width not in (256, 512, 1024):
+        raise ValueError("Expected an extended 256, 512 or 1024 row verification")
     # Saturate every spare job. Test both the first and last stripe.
     rows = [list(range(8 * j, 8 * j + 8)) for j in range(32)] + [
         list(range(8)) for _ in range(width - 32)

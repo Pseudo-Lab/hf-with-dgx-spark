@@ -11,7 +11,7 @@ import pytest
 import torch
 
 
-def sparse(root, m):
+def sparse(root, m, *, finite=False):
     filename = "rows.safetensors"
     names = [f"table.shard_{i}.weight" for i in range(m.PARTS)]
     header = {
@@ -27,6 +27,9 @@ def sparse(root, m):
 
     # A sparse file. The only payload is three rows per shard.
     def marker(i, row):
+        if finite:
+            values = (torch.arange(128) * 13 + 29 * i + row) % 51 - 25
+            return (values.float() / 17).bfloat16().view(torch.int16)
         return torch.tensor(
             [0, -32768, -1, 32640, -128, 1, 127, 32641] + [i, row] * 60,
             dtype=torch.int16,
@@ -478,7 +481,7 @@ def test_grouped_hints_host(kernel):
     payload = bytes(range(256))
     c.memmove(base, payload, 256)
     bases = (c.c_void_p * 128)(*[base] * 128)
-    for n in (256, 257, 511, 512, 513, 8192, 8193):
+    for n in (256, 257, 511, 512, 513, 8192, 8193, 16383, 16384, 16385):
         values = ([0, -1, 0, 0, 2**62] * ((n + 4) // 5))[:n]
         expected = b"".join(bytes(256) if i else payload for i in values)
         src = (c.c_int64 * n)(*values)
@@ -491,14 +494,17 @@ def test_grouped_hints_host(kernel):
         lib.hint_rows(c.byref(hint))
         assert target.raw == b"Z" + expected + b"Z\0"
         counters = t.counters(lib)
-        if counters["lookups"]:
-            assert (
-                n <= 8192
-                and counters["lookups"] == (n + 255) // 256
-                and counters["requests"]
-                == sum(0 in values[i : i + 256] for i in range(0, n, 256))
-            )
+        if n == 256:
+            # The hints may be compiled out. Probe once on a single chunk,
+            # then require the same behavior up to 1024 tokens x 16 indices.
+            enabled = counters["lookups"] != 0
+        if enabled and n <= 16384:
+            assert counters["lookups"] == (n + 255) // 256 and counters[
+                "requests"
+            ] == sum(0 in values[i : i + 256] for i in range(0, n, 256))
             assert counters["pages"] == 2 * values.count(0)
+        else:
+            assert not any(counters.values())
         # Neither pointer nor bound is allowed to advance in a graph replay.
         assert hint.rows.ids == req.ids and hint.rows.n == n
 
@@ -530,7 +536,7 @@ def test_ahead_graph_reads(gb10, tmp_path, monkeypatch, same):
     )
     sentinels = torch.stack([marker(i, 0) for i in range(16)]).to(device)
     stream = torch.cuda.Stream()
-    for n in (2, 7, 8, 16, 32, 128, 256, 512):
+    for n in (2, 7, 8, 16, 32, 128, 256, 512, 1024):
         ids = torch.arange(n, device=device).view(n, 1)
         graph = torch.cuda.CUDAGraph()
         with gb10.ahead_grams(), m.graph_gram_reads("recent"):
@@ -563,4 +569,93 @@ def test_ahead_graph_reads(gb10, tmp_path, monkeypatch, same):
             graph.replay()
             same(rows.view(n, 16, 128).view(torch.int16), expected)
             assert hist.tolist() == [[97, 97]]
+        graph.reset()
+
+
+def test_joint_sibling_grams(gb10, tmp_path, monkeypatch, same):
+    # A pair has two alternative histories of the same length. Avoid using
+    # the candidate lookup, row gather or fused projection in the reference.
+    import torch.nn.functional as F
+
+    m = importlib.import_module(gb10.__name__ + ".mapped_grams")
+    e = importlib.import_module(gb10.__name__ + ".early_grams")
+    monkeypatch.setattr(m, "_LIVE", None)
+    device = torch.device("cuda", torch.cuda.current_device())
+    reader, marker = sparse(tmp_path, m, finite=True)
+    table = m.attach(reader, "table", device).eval()
+    hist = torch.tensor([[248046, 248044]], device=device)
+    emb = SimpleNamespace(
+        ngram_embedding=table,
+        layer_multipliers=torch.tensor([1, 3, 5], device=device),
+        ngram_heads_vocab_sizes=torch.full((16,), 2, dtype=torch.long, device=device),
+        ngram_heads_offsets=torch.arange(16, device=device) * m.HEIGHT,
+    )
+    keys = torch.randn((8192, 2048), device=device, dtype=torch.bfloat16)
+    vals = torch.randn((2048, 2048), device=device, dtype=torch.bfloat16)
+    layer = SimpleNamespace(
+        ple_embedding=emb,
+        key_proj=SimpleNamespace(weight=keys),
+        value_proj=SimpleNamespace(weight=vals),
+    )
+    runner = SimpleNamespace(
+        front=gb10.front.qualify(device),
+        rust_ple=True,
+        device=device,
+        text=SimpleNamespace(layers=[None, SimpleNamespace(ple=layer)]),
+        private=SimpleNamespace(get_conv_state=lambda i, j: hist),
+    )
+    sentinels = (
+        torch.stack([marker(i, 0) for i in range(16)]).view(torch.bfloat16).to(device)
+    )
+
+    def reference(seq):
+        before, prev, current = seq[-3:]
+        two = current ^ (prev * 3)
+        three = two ^ ((prev if prev == 248044 else before) * 5)
+        mask = torch.tensor(
+            [1 - (two & 1)] * 8 + [1 - (three & 1)] * 8, device=device, dtype=torch.bool
+        )
+        x = torch.where(mask[:, None], sentinels, 0.0).reshape(1, 2048)
+        return torch.cat((F.linear(x, keys), F.linear(x, vals)), -1)
+
+    stream = torch.cuda.Stream()
+    for n in range(3, 9):
+        ids = torch.arange(n, device=device).view(n, 1)
+        for bad in (0, n - 1, True, 1.0, -1):
+            with pytest.raises(ValueError):
+                e.begin(runner, ids, bad, joint_leaf=True)
+        graph = torch.cuda.CUDAGraph()
+        with (
+            gb10.ahead_grams(),
+            m.graph_gram_reads("recent"),
+            gb10.front.observe(graph_only=True) as hits,
+        ):
+            stream.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(stream):
+                e.begin(runner, ids, n - 2, joint_leaf=True).take(layer, n)
+            torch.cuda.current_stream().wait_stream(stream)
+            with torch.cuda.graph(graph, stream=stream):
+                pending = e.begin(runner, ids, n - 2, joint_leaf=True)
+                assert pending.projected
+                hist.fill_(99)
+                result = torch.cat([pending.take(layer, n - 1), pending.take(layer, 1)])
+                pending.finish()
+        assert hits.count("sibling_ple") == 1 and hits.count("early_grams") == 1
+        assert hits.count("ple_grams") == 2
+        for j in range(4):
+            start = [72 + j, 248044 if j == 1 else 15 + j]
+            shared = list(range(40 + j, 40 + j + n - 2))
+            if j == 2:
+                shared[-1] = 248044
+            candidates = [5 + j, 10 - j]
+            trail = start + shared
+            hist.copy_(hist.new_tensor([start]))
+            ids.copy_(ids.new_tensor(shared + candidates).reshape(n, 1))
+            expected = torch.stack(
+                [reference(trail[:i]) for i in range(3, len(trail) + 1)]
+                + [reference(trail + [t]) for t in candidates]
+            )
+            graph.replay()
+            same(result, expected)
+            assert hist.tolist() == [[99, 99]]
         graph.reset()

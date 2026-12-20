@@ -140,7 +140,8 @@ def test_compare_words(gb10, words):
 
 @pytest.mark.parametrize(
     "width,fault,at",
-    [(64, i, 31) for i in (0, 1, 2, 4, 7)] + [(512, 0, 512), (512, 7, 512)],
+    [(64, i, 31) for i in (0, 1, 2, 4, 7)]
+    + [(512, 0, 512), (512, 7, 512), (1024, 0, 1024), (1024, 7, 1024)],
 )
 def test_device_rollback(gb10, width, fault, at):
     preflight = importlib.import_module(gb10.__name__ + ".preflight")
@@ -213,12 +214,13 @@ def test_device_rollback(gb10, width, fault, at):
             )
 
 
-def test_vocab_512(gb10):
+@pytest.mark.parametrize("width", [512, 1024])
+def test_vocab_table(gb10, width):
     # One maximal BF16 table. Perturb the last live word in the last row and
     # the second KV head. The stride gap in the first head must be ignored.
     bits = mod(gb10)
-    n = 19 + 512
-    expected = torch.zeros((512, 1, 248320), device="cuda", dtype=torch.bfloat16)
+    n = 19 + width
+    expected = torch.zeros((width, 1, 248320), device="cuda", dtype=torch.bfloat16)
     scores = expected.clone()
     keys = torch.zeros((1, 2, 32768, 256), device=expected.device, dtype=torch.bfloat16)
     now = SimpleNamespace(

@@ -4,7 +4,7 @@ from contextlib import ExitStack
 
 import torch
 
-from . import dense, front, target
+from . import dense, front, ple_panel, target
 from .decoder import Decoder
 from .dflux import DFlux
 from .draft import Adaptive, Predictor, Proposal
@@ -215,6 +215,9 @@ class Stream(Decoder):
                 self.front,
                 attention=attention,
             )
+        self.ple_panel = self._captured_ple_panel = ple_panel.prepare(
+            model, self.front, rust_ple
+        )
         self.prefill_bytes = (
             dense.retain_prefill(self.packed_modules, stack) if retain_prefill else 0
         )
@@ -266,6 +269,7 @@ class Stream(Decoder):
                 else None
             )
             self.head = Screen(model.lm_head.packed, gain=gain, native=native_head)
+        self._commit_plans = []
         self._flex = None
         super().__init__(model, attention, capacity, striped=rust_striped_k)
         self.window_limit = self._captured_limit = window_limit
@@ -283,6 +287,7 @@ class Stream(Decoder):
         self._wide_suffix = False
         self._series = False
         self._periodic = False
+        self._count_hint = False
         self._double_suffix = False
         self._quad_suffix = False
         self._octet_suffix = False
@@ -311,8 +316,21 @@ class Stream(Decoder):
                 )
                 or type(draft.wide_suffix) is not bool
                 or type(draft.octet_suffix) is not bool
+                or type(draft.compact_graphs) is not bool
+                or (
+                    draft.compact_graphs
+                    and not (
+                        draft.kind == "mtp"
+                        and draft.depth == 7
+                        and draft.adaptive
+                        and draft.octet_suffix
+                        and draft.rust_shortlist
+                        and not draft.rust_screen
+                    )
+                )
                 or type(draft.cycle_width) is not int
-                or draft.cycle_width not in (128, 256, 512)
+                or draft.cycle_width not in (128, 256, 512, 1024)
+                or (draft.cycle_width == 1024 and not draft.compact_graphs)
                 or (
                     draft.cycle_width >= 256
                     and not (
@@ -484,11 +502,15 @@ class Stream(Decoder):
                         widths += (128,)
                         if draft.cycle_width >= 256:
                             widths += (256,)
-                            if draft.cycle_width == 512:
+                            if draft.cycle_width >= 512:
                                 widths += (512,)
+                                if draft.cycle_width == 1024:
+                                    widths += (1024,)
         fixed = front._FIXED_QSA.get()
         if 512 in widths and fixed is None:
-            raise ValueError("Use fixed compact QSA at 512 positions")
+            raise ValueError("Use fixed compact QSA at 512 or 1024 positions")
+        if 1024 in widths and not front._DEVICE_PREFLIGHT.get():
+            raise ValueError("Use device preflight for 1024 positions")
         if fixed is not None and (
             self.capacity != 32768
             or self.rust_striped_k
@@ -537,7 +559,7 @@ class Stream(Decoder):
         )
         pending = [] if front._SHARED_PREFLIGHT.get() else None
         for block in self.blocks.values():
-            linked = block.width in (32, 64, 128, 256, 512)
+            linked = block.width in (32, 64, 128, 256, 512, 1024)
             if pending is not None and linked:
                 pending.append(block)
             else:
@@ -559,10 +581,15 @@ class Stream(Decoder):
         return (
             type(self.window_limit) is int
             and self.window_limit == self._captured_limit
+            and all(plan.ready(self) for plan in self._commit_plans)
             and self._flex is self._captured_buffer
             and (self._flex is None or self._flex.limit == self.window_limit)
             and self.rust_short_mixer is self._captured_short_mixer
             and self.rust_ple is self._captured_ple
+            and self.ple_panel is self._captured_ple_panel
+            and (
+                self.ple_panel is None or self.ple_panel.ready(self.text.layers[1].ple)
+            )
             and self.rust_byte_attn is self._captured_byte_attn
             and self.rust_int8 is self._captured_int8
             and self.rust_dual_attn is self._captured_dual
@@ -590,7 +617,11 @@ class Stream(Decoder):
         # starts from the same post-forward state and runs a full rollback.
         trials = front._REUSE_PREFLIGHT.get()
         reuse = None
-        if trials is not None and width in (32, 64, 128, 256, 512) and not restart:
+        if (
+            trials is not None
+            and width in (32, 64, 128, 256, 512, 1024)
+            and not restart
+        ):
             from .preflight import Trial
 
             reuse = Trial(self, block, cache, ids.size(1))
@@ -748,6 +779,7 @@ class Stream(Decoder):
         quad=False,
         octet=False,
         periodic=False,
+        count_hint=False,
         prompt_lookup=False,
         prompt_lookup_127=False,
         repeat_edits=False,
@@ -783,6 +815,9 @@ class Stream(Decoder):
             raise ValueError("Guarded edits require repeated edits")
         if type(periodic) is not bool or (periodic and not octet):
             raise ValueError("Periodic fields require 128-position series verification")
+        if type(count_hint) is not bool or (count_hint and not periodic):
+            raise ValueError("Use count_hint with periodic fields")
+        self._count_hint = count_hint
         self._periodic = periodic
         self._guard_edits = guard_edits
         self._repeat_edits = repeat_edits
@@ -797,12 +832,21 @@ class Stream(Decoder):
 
     def _sample(self, ids, count, fixed, streamer, output_logits, replay):
         suffix = None
+        self.cycle_cuts = []
         if self._series:
             suffix = SeriesSuffix()
             suffix.octet = self._octet_suffix
             suffix.periodic = self._periodic
+            if self._count_hint:
+                suffix.hint(ids[0, -2048:].tolist(), self.cycle_cuts)
             suffix.cycle_width = (
-                512 if 512 in self.blocks else 256 if 256 in self.blocks else 128
+                1024
+                if 1024 in self.blocks
+                else 512
+                if 512 in self.blocks
+                else 256
+                if 256 in self.blocks
+                else 128
             )
         elif self._reuse_suffix:
             suffix = WideSuffix() if self._wide_suffix else Suffix()
@@ -817,6 +861,10 @@ class Stream(Decoder):
         branches = getattr(self, "_branches", None)
         self.branch_events = []
         self.drafted = [] if isinstance(self.predictor, Adaptive) else None
+        if self.drafted is not None and getattr(
+            self.predictor, "compact_graphs", False
+        ):
+            self.predictor.direct.clear()
         if self.predictor is None or count <= self.minimum:
             return super()._generate(ids, count, fixed, streamer, output_logits, replay)
         tiers = getattr(self.predictor, "tiers", None)
@@ -893,7 +941,7 @@ class Stream(Decoder):
                     elif (
                         self._series
                         and suffix.series
-                        and self.predictor.copied in (14, 30, 62, 126, 254, 510)
+                        and self.predictor.copied in (14, 30, 62, 126, 254, 510, 1022)
                     ):
                         self.series_blocks += 1
                         if suffix.from_cycle:
@@ -920,6 +968,12 @@ class Stream(Decoder):
                 and not self.predictor.copied
                 else None
             )
+            if branch is not None and not (
+                self._leaf_minimum <= self.predictor.secondary <= 1.0
+            ):
+                # A non-finite or low-confidence sibling falls back to the
+                # ordinary verified chain with its primary candidate intact.
+                branch = None
             if branch is not None:
                 guess = torch.cat((guess, self.predictor.alternate))
                 base = branch

@@ -71,6 +71,7 @@ EXPECTED = {
         "defer4": 10,
         "defer8": 10,
         "defer_flex": 10,
+        "defer_leaves": 10,
         "verify8": 9,
         "verify_leaves": 9,
         "verify16": 9,
@@ -127,6 +128,8 @@ EXPECTED = {
         "compact_tiles": 3,
         "compact_wide": 3,
         "preflight_bits": 6,
+        "linked_commit": 3,
+        "ple_project32": 3,
         "tiled_up": 6,
         **{
             f"mixed_{mode}{side}": 13
@@ -485,6 +488,7 @@ def signatures(text):
                 continue
             if (name, i) in (
                 ("preflight_bits", 5),
+                ("linked_commit", 2),
                 ("bf12_pack", 5),
                 ("bf12_literals", 4),
                 ("bf12_compare", 6),
@@ -495,6 +499,7 @@ def signatures(text):
                 ("defer4", 9),
                 ("defer8", 9),
                 ("defer_flex", 9),
+                ("defer_leaves", 9),
                 ("verify8", 8),
                 ("verify_leaves", 8),
                 ("verify16", 8),
@@ -868,6 +873,7 @@ def verify_ptx(text):
         "defer4",
         "defer8",
         "defer_flex",
+        "defer_leaves",
     ):
         deferred = name.startswith("defer")
         entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
@@ -1672,6 +1678,7 @@ def recompile(root, relative):
                 "defer4",
                 "defer8",
                 "defer_flex",
+                "defer_leaves",
             ):
                 text = subprocess.check_output(
                     ["cuobjdump", "--dump-sass", "-fun", name, "target/check.cubin"],

@@ -117,10 +117,10 @@ static void advise(const struct hinted *h) {
 
 void hint_rows(void *user) {
     struct hinted *h = user;
-    // One host function may serve all 512 tokens (16 indices each).
+    // One host function may serve all 1024 tokens (16 indices each).
     // Bound each syscall to 256 ranges. Submit all hints before touching
     // the first byte. The original request is never adjusted or truncated.
-    if (h->rows.n <= 8192) {
+    if (h->rows.n <= 16384) {
         struct hinted part = *h;
         for (size_t i = 0; i < h->rows.n; i += 256) {
             size_t left = h->rows.n - i;
@@ -286,7 +286,7 @@ class _Transfer:
         stream = torch.cuda.current_stream(ids.device).cuda_stream
         cu = self.cu
         _check(cu.cuMemcpyDtoHAsync_v2(node.ids, ids.data_ptr(), n * 8, stream))
-        if hints is not None and (n <= 256 or (_LINKED.get() and n <= 8192)):
+        if hints is not None and (n <= 256 or (_LINKED.get() and n <= 16384)):
             request = _Hinted(node, self.page, int(hints == "recent"))
             self.nodes.append(request)
             func = self.lib.hint_rows

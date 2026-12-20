@@ -227,7 +227,7 @@ class Exponents(Tiles):
             and (
                 8 <= n <= 1024
                 or (
-                    n in (2048, 4096)
+                    n in (2048, 4096, 8192)
                     and mapped is not None
                     and mapped.shape == (front._job_bound(n), 33)
                 )
@@ -239,7 +239,7 @@ class Exponents(Tiles):
             and x.size(0) == (n // 8 if self.suffix == "up" else n)
         ):
             raise ValueError(
-                "Expected 1..128, 256 or 512 compactly routed top-eight rows"
+                "Expected 1..128, 256, 512 or 1024 compactly routed top-eight rows"
             )
         # Partial tables exist only in qualification and tests. An
         # installed model has all 256 experts and never reads IDs on the host.

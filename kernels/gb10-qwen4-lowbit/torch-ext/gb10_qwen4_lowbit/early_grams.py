@@ -6,13 +6,13 @@ Only CPU nodes read file views. The application must keep its original
 immutable BF16 checkpoint alive throughout the session.
 """
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from threading import get_ident
 
 import torch
 
-from . import front, gram_transfer, ple
+from . import front, gram_transfer, ple, ple_panel, trellis
 from .mapped_grams import _Rows
 
 _PLAN = ContextVar("gb10_early_grams", default=None)
@@ -36,8 +36,8 @@ def ahead_grams():
 
 
 class _Pending:
-    def __init__(self, runner, ids, plan):
-        thread, self.side = plan
+    def __init__(self, runner, ids, plan, stem):
+        thread, self.side = plan if plan is not None else (get_ident(), None)
         self.main = torch.cuda.current_stream()
         self.offset = 0
         self.layer = runner.text.layers[1].ple
@@ -45,30 +45,63 @@ class _Pending:
         table = op.ngram_embedding
         history = runner.private.get_conv_state(1, 2)
         n = ids.size(0)
+        panel = getattr(runner, "ple_panel", None) if n in ple_panel.WIDTHS else None
+        self.projected = panel is not None or bool(stem)
         if not (
             get_ident() == thread
-            and self.side.device == runner.device == self.main.device
-            and self.main != self.side
-            and type(table) is _Rows
+            and runner.device == self.main.device
+            and (
+                (
+                    plan is not None
+                    and self.side.device == runner.device
+                    and self.main != self.side
+                    and type(table) is _Rows
+                )
+                or (
+                    plan is None
+                    and self.projected
+                    and type(table) in (_Rows, trellis.Table)
+                )
+            )
             and runner.rust_ple
-            and (2 <= n <= 8 or n in (16, 32, 64, 128, 256, 512))
+            and (2 <= n <= 8 or n in (16, 32, 64, 128, 256, 512, 1024))
             and ple._tensor(ids, runner.device, (n, 1), torch.int64)
             and ple._tensor(history, runner.device, (1, 2), torch.int64)
         ):
-            raise ValueError("Use staged BF16 n-grams on one GB10 stream")
+            raise ValueError(
+                "Use private GB10 n-grams and stage only BF16 on a second stream"
+            )
         # Capture fork before any layer-zero work. No side access to the
         # mutable history, weights of layer zero, positions or rollback log.
         self.seq = torch.cat((history, ids.view(1, n)), dim=1)
-        self.side.wait_stream(self.main)
-        with torch.cuda.stream(self.side):
-            keys = ple._grams(runner.front, self.seq, op, linked=True)
+        if self.side is not None:
+            self.side.wait_stream(self.main)
+        with torch.cuda.stream(self.side) if self.side is not None else nullcontext():
+            if stem:
+                # At either leaf, the latest two IDs are those just before
+                # the primary candidate. Never hash the primary into its sibling.
+                first = ple._grams(runner.front, self.seq[:, :-1], op)
+                tail = torch.cat((self.seq[:, -4:-2], self.seq[:, -1:]), dim=1)
+                keys = torch.cat((first, ple._grams(runner.front, tail, op)))
+            else:
+                keys = ple._grams(runner.front, self.seq, op, linked=True)
             # The larger host-node budget is local to this verified lookup.
             mark = gram_transfer._LINKED.set(True)
             try:
                 self.rows = table(keys).view(n, 1, 2048)
             finally:
                 gram_transfer._LINKED.reset(mark)
-        front._hit("early_grams")
+            if stem:
+                from . import lexical
+
+                self.rows = lexical.projections(
+                    self.rows, self.layer.key_proj.weight, self.layer.value_proj.weight
+                )
+                front._hit("sibling_ple")
+            elif panel is not None:
+                self.rows = panel.project(self.layer, self.rows)
+        if self.side is not None:
+            front._hit("early_grams")
 
     def take(self, layer, n):
         if (
@@ -78,7 +111,7 @@ class _Pending:
             or self.offset + n > len(self.rows)
         ):
             raise RuntimeError("Changed PLE layer, stream or extent")
-        if self.offset == 0:
+        if self.offset == 0 and self.side is not None:
             self.main.wait_stream(self.side)
         start = self.offset
         self.offset += n
@@ -89,11 +122,19 @@ class _Pending:
             raise RuntimeError("Missing PLE rows")
 
 
-def begin(runner, ids, stem):
+def begin(runner, ids, stem, *, joint_leaf=False):
     plan = _PLAN.get()
+    if joint_leaf:
+        if type(stem) is not int or not 1 <= stem <= 6 or ids.size(0) != stem + 2:
+            raise ValueError("Expected a shared stem and two leaves")
+        return _Pending(runner, ids, plan, stem)
     # The one-step proof always uses the ordinary path.
-    if plan is None or ids.size(0) == 1:
+    project = (
+        ids.size(0) in ple_panel.WIDTHS
+        and getattr(runner, "ple_panel", None) is not None
+    )
+    if (plan is None and not project) or ids.size(0) == 1:
         return None
     if stem:
         raise ValueError("Use a linear MTP verification block")
-    return _Pending(runner, ids, plan)
+    return _Pending(runner, ids, plan, 0)

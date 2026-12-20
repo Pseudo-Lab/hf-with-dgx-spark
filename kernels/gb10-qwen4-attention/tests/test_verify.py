@@ -484,3 +484,118 @@ def test_reject_leaf_errors(gb10, kernel):
             defer=True,
             _stem=1,
         )
+
+
+@pytest.mark.parametrize("limit", [8, 12, 16])
+@torch.inference_mode()
+def test_buffered_leaves(gb10, kernel, same, limit):
+    x, ab, w, h, state, coeff, tables = _case(kernel, 16)
+    state[:, 1].fill_(-0.0)
+    state[:, 2].mul_(2.0**-116)
+    buf = kernel.verify._Flexible((state,), limit)
+    banks = buf.buffers[state.data_ptr()][1]
+    graphs = {}
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream), kernel.rust_window() as calls:
+        for n in range(3, 9):
+
+            def launch(n=n):
+                return kernel.window.advance(
+                    x[:n],
+                    ab[:n],
+                    w,
+                    h,
+                    state,
+                    coeff,
+                    tables,
+                    defer=True,
+                    _stem=n - 2,
+                    _buffer=buf,
+                )
+
+            launch()
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, stream=stream):
+                out, undo, records = launch()
+            assert records is None
+            graphs[n] = graph, out, undo
+        assert calls == {"defer_leaves": 12}
+    torch.cuda.current_stream().wait_stream(stream)
+    expected = state.clone()
+    rolled = 0
+    for take in range(1, 9):
+        for n in range(max(take, 3), 9):
+            stem = n - 2
+            x.normal_()
+            ab.normal_()
+            x[:stem, 0, :128].mul_(2**-115)
+            x[stem, 0, 2048:2176] = -0.0
+            h[:, ::103, :] = -0.0
+            before = h.clone()
+            g, out, undo = graphs[n]
+            out.fill_(torch.nan)
+            undo.fill_(torch.nan)
+            buf.begin(n)
+            rolled += int(buf.roll)
+            g.replay()
+            bank = buf.bank ^ int(buf.roll)
+            start = 0 if buf.roll else buf.used
+            rec = banks[bank, start : start + n]
+            histories = torch.cat((undo, h))
+            choice = stem + int(take == n)
+            for end in (stem, stem + 1):
+
+                def path(t, end=end, stem=stem):
+                    return torch.cat((t[:stem], t[end : end + 1]))
+
+                past = before.clone()
+                y, copies, record = kernel.window.advance(
+                    path(x), path(ab), w, past, expected, coeff, tables, defer=True
+                )
+                same(y, path(out))
+                same(torch.cat((copies, past)), path(histories))
+                same(record[..., :257], path(rec)[..., :257])
+                if end == choice:
+                    accepted = record
+            logical = min(take, stem + 1)
+            buf.accept_leaf(take, stem)
+            if take < n:
+                h.copy_(undo[take - 1].view_as(h))
+            same(h, histories[take - 1 : take])
+            kernel.window.commit(expected, accepted, logical)
+            assert buf.used == start + logical and buf.bank == bank and not buf.width
+            banks[bank, buf.used :].fill_(torch.nan)
+            banks[bank ^ 1].fill_(torch.nan)
+            materialized = state.clone()
+            kernel.window.commit(materialized, banks[bank], buf.used)
+            same(materialized, expected)
+    assert rolled >= 5
+    buf.finish()
+    same(state, expected)
+    assert buf.command.item() == buf.bank == buf.used == buf.width == 0
+
+
+@torch.inference_mode()
+def test_buffered_leaves_guards(gb10, kernel, same):
+    args = _case(kernel, 4)
+    state = args[4]
+    buf = kernel.verify._Flexible((state, state.clone(), state.clone()), 12)
+    with pytest.raises(ValueError):
+        buf.accept_leaf(2, 2)
+    buf.begin(4)
+    for bad in ((0, 2), (5, 2), (1, 0), (1, True), (True, 2), (2.0, 2), (1, 3)):
+        with pytest.raises(ValueError):
+            buf.accept_leaf(*bad)
+    before = args[3].clone()
+    for invalid, stem in ((buf, 1), (kernel.verify._Pending((state,), 4, 12), 2)):
+        with pytest.raises(ValueError):
+            kernel.window.advance(*args, defer=True, _buffer=invalid, _stem=stem)
+    same(before, args[3])
+    for j, (_, banks) in enumerate(buf.buffers.values()):
+        banks[0, 2].fill_(torch.nan)
+        banks[0, 3].fill_(j + 1.0)
+    buf.accept_leaf(4, 2)
+    for j, (_, banks) in enumerate(buf.buffers.values()):
+        same(banks[0, 2], torch.full_like(banks[0, 2], j + 1.0))
+    assert buf.used == 3

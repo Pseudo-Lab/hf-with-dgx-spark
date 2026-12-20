@@ -41,6 +41,10 @@ def _check(name, device, batch):
         from . import verify
 
         return verify.check(device, generator, carry=True)
+    if name == "buffered_leaves":
+        from . import verify
+
+        return verify.check_buffered_leaves(device, generator)
     if name == "leaf_window":
         from . import verify
 

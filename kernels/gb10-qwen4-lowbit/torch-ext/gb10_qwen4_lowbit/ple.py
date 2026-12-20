@@ -90,7 +90,7 @@ def qualify(layer, binding, *, attention=None):
 def _grams(binding, seq, embedding, *, linked=False):
     n = seq.numel() - 2
     if not (
-        (1 <= n <= 16 or (linked is True and n in (32, 64, 128, 256, 512)))
+        (1 <= n <= 16 or (linked is True and n in (32, 64, 128, 256, 512, 1024)))
         and _tensor(seq, embedding.layer_multipliers.device, (1, n + 2), torch.long)
     ):
         raise ValueError("Expected two history IDs and one to sixteen new IDs")
@@ -192,7 +192,11 @@ def window(runner, layer, x, ids, undo, *, early=None):
         rows = embedding.ngram_embedding(keys).view(n, 1, 2048)
     else:
         rows = early.take(layer, n)
-    y = projections(rows, layer.key_proj.weight, layer.value_proj.weight)
+    y = (
+        rows
+        if early is not None and early.projected
+        else projections(rows, layer.key_proj.weight, layer.value_proj.weight)
+    )
     z, normalized = _gate(runner.attention, layer, x, y)
     values = normalized.view(1, n, 8192).transpose(1, 2)
     all_states = cache.update_conv_state(values, 1, state_idx=1, conv_kernel_size=9)
