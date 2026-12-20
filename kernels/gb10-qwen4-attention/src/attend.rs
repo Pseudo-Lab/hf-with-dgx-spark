@@ -542,3 +542,6 @@ unsafe fn compute<const PIPE: bool, const SPARSE: bool, const H: usize, const PA
         });
     });
 }
+
+#[path = "attend_grouped.rs"]
+mod grouped;

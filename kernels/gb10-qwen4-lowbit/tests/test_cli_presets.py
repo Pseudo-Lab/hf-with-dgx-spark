@@ -1370,3 +1370,31 @@ def test_expert_major(monkeypatch, profile):
     for flags in [(), ("--spark", profile), (*opts, "--ranked-jobs")]:
         with pytest.raises(SystemExit):
             parse(monkeypatch, *flags, "--expert-major")
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--spark-1024", "w3"),
+        ("--spark", "w3", "--cached", "weights.safetensors"),
+        ("--spark-1024", "bf16", "--bf16-prefill", "staged"),
+        ("--spark", "bf16", "--bf16-prefill", "fused"),
+        ("--rust-32k", "--reuse-prefix", "--sparse-tail"),
+    ],
+)
+def test_grouped_prompt_heads(monkeypatch, flags):
+    plain = parse(monkeypatch, *flags)
+    assert not plain["grouped_query_prefill"] and plain["sparse_values"]
+    assert parse(monkeypatch, *flags, "--grouped-query-prefill") == {
+        **plain,
+        "grouped_query_prefill": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "flags", [(), ("--spark-1024", "bf16"), ("--profile", "ring-mid")]
+)
+def test_grouped_require_sparse(monkeypatch, capsys, flags):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--grouped-query-prefill")
+    assert "--grouped-query-prefill requires" in capsys.readouterr().err

@@ -106,6 +106,7 @@ def expand(parser, args):
         "ranked_jobs",
         "expert_major",
         "prompt_heads",
+        "grouped_query_prefill",
         "linked_rows",
         "qsa_bands",
         "qsa_fixed",

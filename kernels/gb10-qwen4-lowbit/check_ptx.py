@@ -55,6 +55,7 @@ EXPECTED = {
         "attend": 5,
         "attend_prefetch": 5,
         "attend_sparse": 5,
+        "attend_grouped": 5,
         "batch_delta4": 9,
         "batch_delta8": 9,
         "batch_delta16": 9,
@@ -860,6 +861,27 @@ def prefetch_ptx(text):
             and ".local " not in body,
             "Changed masked-tile handling in " + name,
         )
+
+    # 4 positions x 8 heads. A single warp OR skips 8-key
+    # fragments. Each of the four scores now loads Q separately.
+    entry = re.search(r"(?ms)^\.visible \.entry attend_grouped\(.*?^}", text)
+    check(entry is not None, "Missing attend_grouped")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    check(
+        body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+        == body.count("mma.sync")
+        == 561
+        and body.count("add.rn.f32") == 184
+        and body.count("fma.rn.f32") == 128
+        and body.count("redux.sync.or.b32") == 1
+        and "vote.sync" not in body
+        and body.count("ld.global.v4.u32") == 64
+        and body.count("ld.shared.v4.u32") == 152
+        and body.count("st.shared.v4.u32") == 4
+        and body.count("bar.sync") == 3
+        and ".local " not in body,
+        "Changed grouped sparse attention",
+    )
 
 
 def paired_ptx(text):

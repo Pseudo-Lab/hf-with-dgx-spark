@@ -53,20 +53,25 @@ _pipelined = ContextVar("gb10_pipelined_qsa", default=None)
 
 
 @contextmanager
-def pipelined_qsa(enabled=True, *, skip_empty=False, tail=False):
+def pipelined_qsa(enabled=True, *, skip_empty=False, tail=False, grouped=False):
     """Try pipelined Q/K/V reads on GB10 prefill attention launches.
 
     Count only actual pipeline launches. With skip_empty, omit fully masked
     value panels and interior tiles. Add tail to also try the two sparse
     suffix kernels after an exact prefix match. The defaults keep the
-    original suffix kernel.
+    original suffix kernel. Set grouped to share one key/value tile and
+    its selection mask across the eight queries of the same KV head.
     """
-    if not all(type(x) is bool for x in (enabled, skip_empty, tail)):
+    if not all(type(x) is bool for x in (enabled, skip_empty, tail, grouped)):
         raise TypeError("Pass boolean switches to pipelined_qsa")
+    if grouped and not skip_empty:
+        raise ValueError("Grouped queries require skip_empty=True")
     if tail and not skip_empty:
         raise ValueError("Sparse tails require skip_empty=True")
     calls = Counter()
     name = "attend_sparse" if skip_empty else "attend_prefetch"
+    if grouped:
+        name = "attend_grouped"
     mark = _pipelined.set((calls, name, tail) if enabled else None)
     try:
         yield calls
@@ -333,7 +338,12 @@ def check(name, device, generator):
             # rounded BF16 zeros still allowed in the last live tile.
             v[..., ::2] *= 2.0**-132
             v[..., 1::2] *= 2.0**-126
-        if name in {"attend_sparse", "attend_short_tail", "attend_sparse_tail"}:
+        if name in {
+            "attend_sparse",
+            "attend_grouped",
+            "attend_short_tail",
+            "attend_sparse_tail",
+        }:
             # Exercise empty interior tiles, a masked 32-key panel,
             # and both possible signs of a zero in the epilogue.
             bits[:, 1::3] = 0

@@ -157,6 +157,9 @@ def test_prefix_outputs(kernel, gb10, n, case):
     with kernel.pipelined_qsa(skip_empty=True) as hits:
         _same(p.attend(q, k, v, selection), ref)
     assert hits == {"attend_sparse": 1}
+    with kernel.pipelined_qsa(skip_empty=True, grouped=True) as hits:
+        _same(p.attend(q, k, v, selection), ref)
+    assert hits == {"attend_grouped": 1}
     _same(got, base.prefill(q, k, v, selection))
     with p.observe(attention=False) as calls:
         assert p.attend(q, k, v, selection) is None
@@ -213,6 +216,9 @@ def test_omitted_tile_zero_sign(kernel, gb10, n, case):
     with kernel.pipelined_qsa() as calls:
         _same(p.attend(q, k, v, selection), ref)
         assert calls == {"attend_prefetch": 1}
+    with kernel.pipelined_qsa(skip_empty=True, grouped=True) as calls:
+        _same(p.attend(q, k, v, selection), ref)
+        assert calls == {"attend_grouped": 1}
     with kernel.reuse_qsa() as log:
         _same(p.attend(q, k, v, selection, layer=3), ref)
         q[:, :, 261, 7] = q[:, :, 261, 7] + 4
@@ -351,3 +357,57 @@ def test_sparse_panels(kernel, gb10, n, variant):
     with kernel.pipelined_qsa(skip_empty=True) as calls:
         _same(p.attend(q, k, v, mask), ref)
     assert calls == {"attend_sparse": 1}
+    with kernel.pipelined_qsa(skip_empty=True, grouped=True) as calls:
+        _same(p.attend(q, k, v, mask), ref)
+    assert calls == {"attend_grouped": 1}
+
+
+def test_grouped_control(kernel, monkeypatch):
+    p = _mod(kernel, "prompt")
+    x = torch.empty(0)
+    fns = {"attend_sparse": 2, "attend_grouped": 3}
+    monkeypatch.setattr(p.membership, "_loaded", lambda _: fns)
+    monkeypatch.setattr(p, "qualified", lambda name, device: name != "attend_grouped")
+    with (
+        pytest.raises(ValueError, match="skip_empty"),
+        kernel.pipelined_qsa(grouped=True),
+    ):
+        pass
+    with (
+        pytest.raises(TypeError, match="boolean"),
+        kernel.pipelined_qsa(grouped=1, skip_empty=True),
+    ):
+        pass
+    with kernel.pipelined_qsa(skip_empty=True) as outer:
+        with kernel.pipelined_qsa(grouped=True, skip_empty=True, tail=True) as inner:
+            assert p._full(1, x) == 1
+            monkeypatch.setattr(p, "qualified", lambda name, device: True)
+            assert p._full(1, x) == 3
+            del fns["attend_grouped"]
+            assert p._full(1, x) == 1
+            fns["attend_short_tail"] = 4
+            assert p._tail(fns, x, 128) == (4, 16)
+        assert p._full(1, x) == 2
+    assert outer == {"attend_sparse": 1} and inner == {
+        "attend_grouped": 1,
+        "attend_short_tail": 1,
+    }
+    assert p._full(1, x) == 1
+
+
+@torch.inference_mode()
+@pytest.mark.parametrize("n", [257, 523])
+def test_grouped_raw(kernel, gb10, n):
+    # Small direct launches for all four sanitizers. Each bit in an
+    # interior or trailing tile can be the only live group of four keys.
+    p = _mod(kernel, "prompt")
+    q, k, v, bits = _inputs(n, "normal")
+    fns = p.membership._loaded(q.device)
+    bits.zero_()
+    bits[:, 0] = 1
+    i = torch.arange(n, device=q.device)
+    bits[i, i // 128] |= (1 << ((i // 4) % 32)).int()
+    bits[128:256:4, 0] = (1 << torch.arange(32, device=q.device)).int()
+    v[..., 1::2] *= 2.0**-128
+    ref = p._attend(fns["attend"], q, k, v, bits)
+    _same(p._attend(fns["attend_grouped"], q, k, v, bits), ref)

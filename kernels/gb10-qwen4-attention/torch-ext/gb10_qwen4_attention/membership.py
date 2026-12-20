@@ -83,6 +83,7 @@ def _functions(context, device):
             "attend_sparse_tail",
             "attend_prefetch",
             "attend_sparse",
+            "attend_grouped",
             "fused_delta_prepare",
             "fused_delta_inline",
             "fused_delta_panels",

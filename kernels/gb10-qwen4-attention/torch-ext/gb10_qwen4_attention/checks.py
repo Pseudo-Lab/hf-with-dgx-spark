@@ -78,6 +78,7 @@ def _check(name, device, batch):
         "attend",
         "attend_prefetch",
         "attend_sparse",
+        "attend_grouped",
         "attend_short_tail",
         "attend_sparse_tail",
         "equations",

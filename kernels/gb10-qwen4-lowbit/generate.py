@@ -1929,6 +1929,11 @@ def main(*, loader=None, after_requests=None):
         help="Use the 16/32-row sparse suffix kernels after prefix reuse (requires --sparse-values and --reuse-prefix)",
     )
     parser.add_argument(
+        "--grouped-query-prefill",
+        action="store_true",
+        help="Reuse a QSA mask and K/V tile across eight heads during full prefill (requires --sparse-values)",
+    )
+    parser.add_argument(
         "--sparse-values",
         action="store_true",
         help="With --pipelined-qsa skip empty value panels and fully masked interior tiles",
@@ -2419,6 +2424,8 @@ def main(*, loader=None, after_requests=None):
         args.capacity = args.capacity or 2048
         args.expert_tile = args.expert_tile or 8
         args.attn_tile = args.attn_tile or 16
+    if args.grouped_query_prefill and not args.sparse_values:
+        parser.error("--grouped-query-prefill requires --sparse-values")
     if args.sparse_tail and not (
         args.reuse_prefix and args.sparse_values and args.pipelined_qsa
     ):
@@ -2900,7 +2907,11 @@ def main(*, loader=None, after_requests=None):
             else nullcontext()
         ) as fusions,
         (
-            attn.pipelined_qsa(skip_empty=args.sparse_values, tail=args.sparse_tail)
+            attn.pipelined_qsa(
+                skip_empty=args.sparse_values,
+                tail=args.sparse_tail,
+                **({"grouped": True} if args.grouped_query_prefill else {}),
+            )
             if args.pipelined_qsa
             else nullcontext()
         ) as sparse,
@@ -3216,6 +3227,8 @@ def main(*, loader=None, after_requests=None):
                     row["sparse_values_requested"] = True
                 if args.sparse_tail:
                     row["sparse_tail_requested"] = True
+                if args.grouped_query_prefill:
+                    row["grouped_query_prefill_requested"] = True
                 if args.fused_residual:
                     row["fused_residual_requested"] = True
                 if args.rust_window:
