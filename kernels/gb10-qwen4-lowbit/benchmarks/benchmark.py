@@ -4121,3 +4121,110 @@ for _table in ("sign31", "walsh84"):
         for _stride in (0, 4, 8):
             for _group in (False, True):
                 _signed_verifier_case(_table, _n, _stride, _group)
+
+
+class Qwen4VocabPanel(Benchmark):
+    """Exact GB10 vocabulary projection in two layouts, each with 128 positions.
+
+    Input splitting, packing and the complete 248,320 outputs are timed.
+    Prepare the weights and check every BF16 result against 128 independent
+    PyTorch projections only during setup. No checkpoint required.
+    """
+
+    seed = 741
+    cuda_graph = True
+    bitwise_verification = True
+
+    @torch.inference_mode()
+    def _setup(self, profile, prepared):
+        import hashlib
+
+        if profile not in ("w4", "lossless") or type(prepared) is not bool:
+            raise ValueError("Expected a full W4 or lossless vocabulary")
+        self.prepared = prepared
+        panel = importlib.import_module(self.kernel.__name__ + ".vocab_panel")
+        dense = importlib.import_module(self.kernel.__name__ + ".dense")
+        packing = importlib.import_module(self.kernel.__name__ + ".packing")
+        self.pairs = panel.pairs
+        rng = torch.Generator(device=self.device).manual_seed(self.seed)
+        self.x = torch.randn(
+            128, 1, 2048, dtype=torch.bfloat16, device=self.device, generator=rng
+        )
+        self.x[0].zero_()
+        self.x[31::32].fill_(-0.0)
+        self.x[45] *= 2.0**-123
+        self.x[96] *= 2.0**62
+        self.binding = panel.front.qualify(self.x.device)
+        shape = (97, 2560, 2048)
+        if profile == "lossless":
+            raw = torch.randn(
+                *shape, dtype=torch.bfloat16, device=self.device, generator=rng
+            )
+            raw[:, ::173, ::128] = 2**22
+            raw[:, ::173, 1::128] = -(2**-27)
+            w = self.kernel.lossless.encode(raw)
+            if not w.literals.numel():
+                raise RuntimeError("Missing literal rows")
+        else:
+            w = packing.Packed(shape, 4, 32, self.x.device)
+            w.low.random_(-(2**31), 2**31, generator=rng)
+            w.scale.uniform_(0.025, 0.24, generator=rng)
+            w.bias.uniform_(-1.75, -0.25, generator=rng)
+            w.column.uniform_(0.75, 1.25, generator=rng)
+            raw = w.reference()
+
+        def digest(*values):
+            h = hashlib.sha256()
+            for val in values:
+                for chunk in val.view(-1).split(1 << 23):
+                    h.update(chunk.view(torch.uint8).cpu().numpy())
+            return h.hexdigest()
+
+        self.kernel.lanes.transform(w)
+        self.op = dense.PackedLinear(w)
+        self.cache = panel._Prepared(self.binding, self.op, self.x.device)
+        want = torch.cat([F.linear(row, raw.view(-1, 2048)) for row in self.x.split(1)])
+        if want.shape != (128, 1, 248320) or not torch.isfinite(want).all():
+            raise RuntimeError("Invalid full vocabulary")
+        self.params = {
+            "profile": profile,
+            "prepared": prepared,
+            "positions": 128,
+            "input_width": 2048,
+            "output_width": 248320,
+            "prepared_bytes": self.cache.nbytes,
+            "inputs_sha256": digest(self.x, raw),
+            "reference_sha256": digest(want),
+        }
+        self.invoke()
+        Qwen4LinkedBF16.compare(self.out, want)
+        Qwen4LinkedBF16.compare(self.out, self.reference())
+
+    def _project(self, prepared):
+        chunks = self.x.split(16)
+        if prepared:
+            return self.cache.project(self.binding, self.op, torch.cat(chunks))
+        return self.pairs.vocabulary(self.binding, self.op, chunks, interleaved=True)
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._project(self.prepared)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._project(not self.prepared)
+
+
+def _vocab_panel_case(profile, prepared):
+    def setup(self):
+        self._setup(profile, prepared)
+
+    key = profile + ("_prepared" if prepared else "_packed")
+    setattr(Qwen4VocabPanel, "setup_" + key, setup)
+    setattr(Qwen4VocabPanel, "benchmark_" + key, Qwen4VocabPanel.invoke)
+    setattr(Qwen4VocabPanel, "verify_" + key, Qwen4VocabPanel.reference)
+
+
+for _vocab in ("w4", "lossless"):
+    for _keep_head in (False, True):
+        _vocab_panel_case(_vocab, _keep_head)
