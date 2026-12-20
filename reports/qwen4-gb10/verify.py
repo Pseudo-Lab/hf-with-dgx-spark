@@ -45,6 +45,11 @@ CHECKS = (
     (BASE.parent / "docs", "test_replay_hf_release.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git"),
     (BASE.parent / "docs", "test_hf_wide.py", None),
+    (BASE.parent / "docs", "check_hf_wide.py", "--git", "--resident"),
+    (BASE.parent / "docs", "check_hf_vocab_panel.py", "--git"),
+    (BASE.parent / "docs", "test_hf_vocab_panel.py", None),
+    (BASE.parent / "docs", "check_hf_signed_verifier.py", "--git"),
+    (BASE.parent / "docs", "test_hf_signed_verifier.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--jobs"),
     (BASE.parent / "docs", "check_hf_json.py", None),
     (BASE.parent / "docs", "test_hf_json.py", None),
@@ -865,6 +870,10 @@ CHECKS = (
     (LOWBIT, "test_quant_order.py", None),
     (LOWBIT, "quant_refit.py", "--git"),
     (LOWBIT, "test_quant_refit.py", None),
+    (LOWBIT, "lane_ties.py", "--git"),
+    (LOWBIT, "test_lane_ties.py", None),
+    (LOWBIT, "projection_search.py", "--git"),
+    (LOWBIT, "test_projection_search.py", None),
 )
 
 
@@ -1047,6 +1056,8 @@ FOCUS = {
         "adaptive_check.py",
         "interleaved128_check.py",
         "lane_fit_check.py",
+        "lane_ties.py",
+        "test_lane_ties.py",
         "quant_refit_order.py",
         "test_quant_order.py",
         "quant_refit.py",
