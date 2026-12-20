@@ -491,7 +491,7 @@ def report(folder, inputs, git, short=None):
     }
 
 
-def measure(a):
+def measure(a, *, extend=None, validate=None):
     if "kernels" in sys.modules or "huggingface_hub" in sys.modules:
         raise RuntimeError("Use a fresh Python process")
     mode, i = a.measure, a.index
@@ -639,6 +639,8 @@ def measure(a):
 
             if arm in SHORT:
                 d["micro"] = blocks.measure(runner, mode)
+            if extend is not None:
+                extend(runner, tok, d)
 
         captured = []
 
@@ -682,7 +684,10 @@ def measure(a):
         )
         d["verified"] = ev.fingerprint(d)
         r.save(pending, d)
-        print(audit(ev.read(pending), a.inputs, mode, i, True, short))
+        if validate is not None:
+            validate(ev.read(pending))
+        else:
+            print(audit(ev.read(pending), a.inputs, mode, i, True, short))
         pending.rename(out)
 
 
