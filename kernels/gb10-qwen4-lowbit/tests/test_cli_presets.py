@@ -1386,6 +1386,11 @@ def test_grouped_prompt_heads(monkeypatch, flags):
     plain = parse(monkeypatch, *flags)
     assert not plain["grouped_query_prefill"] and plain["sparse_values"]
     assert not plain["qsa_channel_blocks"]
+    assert plain["qsa_prompt_tiles"] is None
+    for mode in ("bands", "pairs", "auto"):
+        assert parse(
+            monkeypatch, *flags, "--grouped-query-prefill", "--qsa-prompt-tiles", mode
+        ) == {**plain, "grouped_query_prefill": True, "qsa_prompt_tiles": mode}
     assert parse(
         monkeypatch, *flags, "--grouped-query-prefill", "--qsa-channel-blocks"
     ) == {**plain, "grouped_query_prefill": True, "qsa_channel_blocks": True}
@@ -1531,3 +1536,14 @@ def test_delta_head_order(monkeypatch, flags):
     args = parse(monkeypatch, *flags, "--delta-head-order")
     assert args["rust_scan"] and args["delta_head_order"]
     assert not parse(monkeypatch, *flags)["delta_head_order"]
+
+
+@pytest.mark.parametrize(
+    "more,reason",
+    [((), "requires"), (("--grouped-query-prefill", "--qsa-channel-blocks"), "Choose")],
+)
+def test_prompt_tile_conflicts(monkeypatch, capsys, more, reason):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark-1024", "w3", "--qsa-prompt-tiles", "auto", *more)
+    msg = capsys.readouterr().err
+    assert "--qsa-prompt-tiles" in msg and reason in msg
