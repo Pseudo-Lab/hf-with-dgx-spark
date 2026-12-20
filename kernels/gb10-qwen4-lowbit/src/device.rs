@@ -37,6 +37,7 @@ mod mixed;
 mod narrow_int8;
 mod native_head;
 mod pack_lossless;
+mod narrow_bf;
 mod paired_panel;
 mod panel_fit;
 mod parity;
