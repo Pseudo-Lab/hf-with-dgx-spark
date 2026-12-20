@@ -128,10 +128,12 @@ def conversion(d, inputs, arm):
     }
 
 
-def audit(d, inputs, arm, git):
+def audit(d, inputs, arm, git, *, extra_sources=frozenset()):
     refs, controls, _, _, plan, _, _ = inputs
     ev.check(arm in ARMS, "Unexpected model")
-    retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(
+        d, refs[0], SOURCES | extra_sources, git, builds=search_check.BUILDS
+    )
     sizes = {tag: storage(plan, arm, tag) for tag in TAGS}
 
     def spec(tag):
