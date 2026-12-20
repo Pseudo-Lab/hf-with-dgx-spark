@@ -36,7 +36,7 @@ def _linear(m, shape, device):
 
 
 class Projections:
-    def __init__(self, runner, *, cuts, exact=False, chunks=False):
+    def __init__(self, runner, *, cuts, exact=False, chunks=False, _cohort_draft=None):
         from transformers.models.qwen4_moe.modeling_qwen4_moe import (
             Qwen4MoeTextGatedDeltaNet,
             apply_mask_to_padding_states,
@@ -55,7 +55,10 @@ class Projections:
             or (exact and not cuts)
             or (chunks and (exact or not cuts))
             or runner.head is not None
-            or runner.predictor is not None
+            # Only an MTP cohort may supply its own bound draft. This
+            # path always retains each prompt's final hidden stream.
+            or runner.predictor is not _cohort_draft
+            or (_cohort_draft is not None and (not cuts or _cohort_draft.taps))
             or runner.prefill_bytes <= 0
             or runner.capacity != 2048
             or not checks.supported(runner.device)
