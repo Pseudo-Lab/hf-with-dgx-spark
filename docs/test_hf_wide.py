@@ -40,7 +40,8 @@ class Checks(unittest.TestCase):
 
     def test_schedule(self):
         self.assertEqual(
-            wide.order("jobs"), ("wide", "jobs", "expert", "expert", "jobs", "wide")
+            wide.order("jobs"),
+            ("wide", "jobs", "expert", "broad", "broad", "expert", "jobs", "wide"),
         )
         for mode in wide.snapshot.PINS:
             self.assertEqual(
@@ -51,12 +52,27 @@ class Checks(unittest.TestCase):
                 wide.command(mode, "expert"),
                 wide.command(mode, "wide") + ["--expert-major"],
             )
+            self.assertEqual(
+                wide.command(mode, "broad"),
+                wide.command(mode, "wide") + ["--expert-64"],
+            )
+            self.assertEqual(sum(wide.broad_kernels(mode, "expert").values()), 0)
+            self.assertEqual(sum(wide.broad_kernels(mode, "broad").values()), 240)
+            prefix = "capture_broad_" if mode == "bf16" else "w3_broad_tiles_"
+            self.assertEqual(
+                [wide.broad_kernels(mode, "broad")[prefix + s] for s in ("up", "down")],
+                [120, 120],
+            )
         a = wide.schedule("wide")
         b = wide.schedule("jobs")
         self.assertEqual((a["compact_wide"], b["compact_wide"]), (120, 0))
         self.assertEqual([b[f"rank_jobs_{n}"] for n in (256, 512, 1024)], [40] * 3)
         c = wide.schedule("expert")
-        for i, counts in enumerate((a, b, c)):
+        for i, counts in enumerate((a, b, c, wide.schedule("broad"))):
+            self.assertEqual(
+                [counts[f"broad_jobs_{n}"] for n in (256, 512, 1024)],
+                [40 if i == 3 else 0] * 3,
+            )
             self.assertEqual(
                 [counts[f"expert_jobs_{n}"] for n in (256, 512, 1024)],
                 [40 if i == 2 else 0] * 3,

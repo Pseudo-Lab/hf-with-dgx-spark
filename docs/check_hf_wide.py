@@ -191,11 +191,25 @@ def observe_start(api, stack, d):
 
 def schedule(arm):
     """Forty layers, one verifier for each eligible width."""
-    ev.check(arm in ("jobs", "wide", "expert"), "Unexpected job strategy")
+    ev.check(arm in ("jobs", "wide", "expert", "broad"), "Unexpected job strategy")
     return {
         "compact_wide": 120 if arm == "wide" else 0,
         **{f"rank_jobs_{n}": 40 if arm == "jobs" else 0 for n in (256, 512, 1024)},
         **{f"expert_jobs_{n}": 40 if arm == "expert" else 0 for n in (256, 512, 1024)},
+        **{f"broad_jobs_{n}": 40 if arm == "broad" else 0 for n in (256, 512, 1024)},
+    }
+
+
+def broad_kernels(mode, arm):
+    """Audit both projections, independent of the observed planner name."""
+    ev.check(mode in snapshot.PINS, "Unknown expert format")
+    return {
+        prefix + part: 120 if arm == "broad" and match == mode else 0
+        for prefix, match in (
+            ("capture_broad_", "bf16"),
+            ("w3_broad_tiles_", "w3-shared"),
+        )
+        for part in ("up", "down")
     }
 
 
@@ -205,7 +219,7 @@ def order(short=None):
         "Unknown wide comparison",
     )
     if short == "jobs":
-        return ("wide", "jobs", "expert", "expert", "jobs", "wide")
+        return ("wide", "jobs", "expert", "broad", "broad", "expert", "jobs", "wide")
     return ("wide", short, short, "wide") if short else ORDER
 
 
@@ -213,6 +227,10 @@ def sources(short):
     if short == "jobs":
         return SOURCES | {
             "src/ranked_routes.rs",
+            "src/tile_vectors.rs",
+            "src/tiled.rs",
+            "torch-ext/gb10_qwen4_lowbit/w3.py",
+            "torch-ext/gb10_qwen4_lowbit/exponent.py",
             "torch-ext/gb10_qwen4_lowbit/moe.py",
             "torch-ext/gb10_qwen4_lowbit/front.py",
             "torch-ext/gb10_qwen4_lowbit/ranked_routes.py",
@@ -234,6 +252,8 @@ def sources(short):
 
 
 def command(mode, arm):
+    if arm == "broad":
+        return command(mode, "wide") + ["--expert-64"]
     if arm == "expert":
         return command(mode, "wide") + ["--expert-major"]
     if arm == "jobs":
@@ -263,9 +283,11 @@ def expected(ref, mode, arm):
         args.update(fast_preflight=True)
     if arm == "jobs":
         args.update(ranked_jobs=True)
-    if arm == "expert":
+    if arm == "broad":
+        args.update(expert_64=True)
+    if arm in ("expert", "broad"):
         args.update(expert_major=True)
-    if arm in ("wide", "start", "jobs", "expert") or arm in SHORT:
+    if arm in ("wide", "start", "jobs", "expert", "broad") or arm in SHORT:
         args.update(
             cycle_width=1024,
             linked_shared=True,
@@ -310,7 +332,11 @@ def check_path(path, n, arm):
     ev.check(
         2
         <= maximum
-        <= (1024 if arm in ("wide", "start", "jobs", "expert") or arm in SHORT else 128)
+        <= (
+            1024
+            if arm in ("wide", "start", "jobs", "expert", "broad") or arm in SHORT
+            else 128
+        )
         and 0 < steps <= proposed <= (maximum - 1) * steps
         and accepted <= proposed
         and n - 2 <= accepted + steps <= n - 1
@@ -343,7 +369,7 @@ def audit(d, inputs, mode, i, git, short=None):
     arm = order(short)[i]
     if short == "jobs":
         ev.check(
-            d["jobs"] == schedule(arm)
+            d["jobs"] == (schedule(arm) | broad_kernels(mode, arm))
             and all(type(v) is int for v in d["jobs"].values()),
             "Wrong wide graph capture",
         )
@@ -577,9 +603,10 @@ def measure(a, *, extend=None, validate=None):
                 "Wrong first request",
             )
             if short == "jobs":
-                d["jobs"] = {key: captured.count(key) for key in schedule(arm)}
+                expected_jobs = schedule(arm) | broad_kernels(mode, arm)
+                d["jobs"] = {key: captured.count(key) for key in expected_jobs}
                 ev.check(
-                    d["jobs"] == schedule(arm), f"Unexpected route graph {d['jobs']}"
+                    d["jobs"] == expected_jobs, f"Unexpected route graph {d['jobs']}"
                 )
             if short in SHORT:
                 import hc_tail_run as blocks
@@ -712,7 +739,7 @@ if __name__ == "__main__":
         dest="short",
         action="store_const",
         const="jobs",
-        help="Compare gather and compaction to Rust jobs in first-occurrence and expert ID order.",
+        help="Compare gather and compaction to Rust jobs in first-occurrence and expert ID order with 32 or 64 slots.",
     )
     variant.add_argument(
         "--start",
@@ -730,7 +757,7 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--measure", choices=snapshot.PINS)
-    p.add_argument("--index", type=int, choices=range(6))
+    p.add_argument("--index", type=int, choices=range(8))
     for key in ("root", "fixtures", "cached"):
         p.add_argument("--" + key, type=Path)
     args = p.parse_args()
