@@ -11,15 +11,20 @@ class PromptTest(unittest.TestCase):
     def test_jobs(self):
         w3, dense = check.http.PROFILES
         self.assertEqual(check.plan(w3, "shared8"), (8, "chunk"))
-        self.assertEqual(check.plan(dense, "shared8"), (8, "bf16-cut"))
+        self.assertEqual(check.plan(dense, "shared8"), (8, "bf16-chunk"))
         self.assertEqual(
             check.jobs(dense, "shared4"),
-            {"prompt_projection": 80, "prompt_qkv_z": 60, "prompt_cut": 60},
+            {
+                "prompt_projection": 80,
+                "prompt_qkv_z": 60,
+                "prompt_cut": 60,
+                "prompt_chunk": 60,
+            },
         )
         self.assertEqual(check.jobs(w3, "shared8")["prompt_chunk"], 30)
         self.assertNotIn("prompt_chunk", check.jobs(w3, "cut8"))
         self.assertEqual(check.jobs(w3, "group8"), {})
-        for profile, name in (("other", "shared8"), (dense, "cut8"), (w3, "chunk")):
+        for profile, name in (("other", "shared8"), (dense, "cut3"), (w3, "chunk")):
             with self.assertRaises(ValueError):
                 check.plan(profile, name)
 

@@ -412,6 +412,9 @@ def _prompt_cohort(kernel, monkeypatch, w3=True):
         (True, "cut", 4),
         (False, "bf16-cut", 4),
         (True, "chunk", 8),
+        (True, "chunk", 4),
+        (False, "bf16-chunk", 4),
+        (False, "bf16-chunk", 8),
         (True, "cut", 8),
         (False, "bf16-cut", 8),
         (True, None, 8),
@@ -424,7 +427,7 @@ def test_prompt_group(kernel, monkeypatch, w3, policy, width):
     op = c._prompt_plan[1]
     assert calls == [(True, width, op)] * (3 * 8 // width)
     if policy:
-        assert op.chunks == (policy == "chunk") and op.exact != w3
+        assert op.chunks == policy.endswith("chunk") and op.exact != w3
     else:
         assert op is None
     for first in (32, 33, 64, 65, 128, 129):
@@ -446,7 +449,7 @@ def test_prompt_rejection(kernel, monkeypatch):
         (True, None),
         (4.0, None),
         (16, "cut"),
-        (4, "chunk"),
+        (4, "bf16-chunk"),
         (8, True),
         (8, "bf16-cut"),
         (8, "join"),

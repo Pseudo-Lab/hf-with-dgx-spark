@@ -638,9 +638,11 @@ class Cohort:
 
         Keep four prompts by default. Width eight shares expert reads across
         both waves. 'cut' (W3) and 'bf16-cut' (lossless) also share retained
-        projections. 'chunk' adds the grouped DeltaNet path for eight W3
-        prompts with the same chunk count. Mixed or unsupported lengths use
-        ordinary groups of four. Prefix interleaving must remain disabled.
+        projections. 'chunk' (W3) and 'bf16-chunk' add grouped DeltaNet
+        updates when all four or eight requests in a wave have one or two
+        chunks in common. Mixed chunk counts keep the shared projections
+        but separate state updates. If any length falls outside 33..128,
+        use ordinary groups of four. Disable prefix interleaving.
 
         Qualify the new schedule with synthetic prompts before installing it.
         Reuse the existing verifier graph and individual slot state.
@@ -669,11 +671,11 @@ class Cohort:
         w3 = _layout(r)
         if projections is not None and (
             type(projections) is not str
-            or projections not in (("cut", "chunk") if w3 else ("bf16-cut",))
-            or (projections == "chunk" and width != 8)
+            or projections
+            not in (("cut", "chunk") if w3 else ("bf16-cut", "bf16-chunk"))
         ):
             raise ValueError(
-                "Use cut for W3, chunk for eight W3 prompts, or bf16-cut for lossless"
+                "Use cut or chunk for W3, bf16-cut or bf16-chunk for lossless"
             )
         from .prefill_join import Projections
 
@@ -683,7 +685,7 @@ class Cohort:
                 r,
                 cuts=True,
                 exact=not w3,
-                chunks=projections == "chunk",
+                chunks=projections in ("chunk", "bf16-chunk"),
                 _cohort_draft=self._draft,
             )
         plan = (width, op)

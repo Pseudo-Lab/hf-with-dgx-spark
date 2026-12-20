@@ -53,7 +53,7 @@ class Projections:
             or type(exact) is not bool
             or type(chunks) is not bool
             or (exact and not cuts)
-            or (chunks and (exact or not cuts))
+            or (chunks and (not cuts or (exact and _cohort_draft is None)))
             or runner.head is not None
             # Only an MTP cohort may supply its own bound draft. This
             # path always retains each prompt's final hidden stream.

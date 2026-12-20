@@ -29,20 +29,16 @@ check = ev.check
 
 def plans(profile):
     check(profile in http.PROFILES, "Unsupported model")
-    ablations = ("group8", "cut8") if profile == http.slots.W3 else ("group8",)
-    return ("base", *ablations, "shared4", "shared8")
+    return ("base", "group8", "cut4", "cut8", "shared4", "shared8")
 
 
 def plan(profile, name):
     check(name in plans(profile), "Unknown prompt mode")
     if name in ("base", "group8"):
         return (4 if name == "base" else 8, None)
-    if profile == http.slots.W3 and name == "shared8":
-        return 8, "chunk"
-    return (
-        4 if name == "shared4" else 8,
-        "cut" if profile == http.slots.W3 else "bf16-cut",
-    )
+    prefix = "" if profile == http.slots.W3 else "bf16-"
+    mode = "chunk" if name in HTTP else "cut"
+    return (4 if name.endswith("4") else 8, prefix + mode)
 
 
 def jobs(profile, name):
@@ -51,8 +47,8 @@ def jobs(profile, name):
         return {}
     n = 8 // width
     d = {"prompt_projection": 40 * n, "prompt_qkv_z": 30 * n, "prompt_cut": 30 * n}
-    if mode == "chunk":
-        d["prompt_chunk"] = 30
+    if mode.endswith("chunk"):
+        d["prompt_chunk"] = 30 * n
     return d
 
 
@@ -119,6 +115,9 @@ def provenance(d, old, git):
         ).splitlines()
         allowed = {
             "tests/test_concurrent_mtp.py",
+            "tests/test_prefill_chunk.py",
+            "torch-ext/gb10_qwen4_lowbit/prefill_chunk.py",
+            "torch-ext/gb10_qwen4_lowbit/prefill_group.py",
             "torch-ext/gb10_qwen4_lowbit/concurrent_mtp.py",
             "torch-ext/gb10_qwen4_lowbit/prefill_join.py",
             "dgpp_http_run.py",
@@ -127,7 +126,9 @@ def provenance(d, old, git):
             "test_dgpp_prompt.py",
         }
         check(
-            set(names) == {ev.HERE.name + "/" + f for f in allowed},
+            set(names)
+            == {ev.HERE.name + "/" + f for f in allowed}
+            | {"gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/short_prefill.py"},
             "Unrelated kernel changes",
         )
 
