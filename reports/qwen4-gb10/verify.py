@@ -902,6 +902,8 @@ CHECKS = (
     (LOWBIT, "test_narrow_dense.py", None),
     (LOWBIT, "projection_layout_check.py", "--git"),
     (LOWBIT, "test_projection_layout.py", None),
+    (LOWBIT, "dgpp_slots_check.py", "--git"),
+    (LOWBIT, "test_dgpp_slots.py", None),
 )
 
 

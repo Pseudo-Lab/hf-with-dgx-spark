@@ -526,3 +526,35 @@ done
 python3 -BES dgpp_qwen.py --peer "$PEER"
 python -B dgpp_qwen.py --peer "$PEER" --root "$CKPT"
 ```
+
+## DGPP의 요청 여덟 개를 GB10 한 대에서 함께 실행하기
+
+**KREW에서는 W3와 BF16 각각에서 단독 실행과 동시 실행의 256개 토큰, 로짓, 마지막 캐시가 같았다.** [DGPP가 공개한 요청](https://github.com/HawkBearPig/dgpp/blob/8ac256def4460ac3bb4bdf23da7eb61b892a2d30/scripts/serve_load.py)을 한 번은 원래 순서, 한 번은 역순으로 슬롯에 넣었다. 첫 번째 요청은 앞뒤가 바뀌면서 물리적으로 0번에서 7번으로 이동한다. [두 순서의 실행 기록](gb10-01/dgpp-slots/summary.json)에서 요청별 토큰 확정 순서도 두 경우가 같았다.
+
+| 경로 | 요청 8개 처리 시간 4회(초) | 처리량 합산(tok/s) | 4회 중앙값(tok/s) | 전체 배치의 검증 반복 수 | 첫 요청에서 검증한 횟수 |
+|---|---|---:|---:|---:|---:|
+| [BF16 무손실](gb10-01/dgpp-slots/lossless-plus.json) | 15.121 / 15.116 / 15.122 / 15.067 | 135.57 | 135.46 | 116 | 102 |
+| [W3](gb10-01/dgpp-slots/ring-mid.json) | 8.339 / 8.311 / 8.341 / 8.352 | 245.69 | 245.56 | 120 | 96 |
+
+- [전체 모델 실행](../../kernels/gb10-qwen4-lowbit/dgpp_slots_run.py)은 위의 로컬 템플릿에서 사용자 메시지 하나를 렌더링한 뒤 요청마다 256개씩 생성한다. 입력과 출력 토큰 수는 합쳐서 각각 596개와 2,048개다. 탐욕적 선택으로 MTP3 초안과 248,320개 어휘를 검증했다. 길이를 고정하고 EOS를 선택할 수 있게 했다. 두 모델의 여덟 요청에서 EOS가 먼저 나온 경우는 없었다.
+- 먼저 각 요청을 초안 없이 하나씩 실행했다. 원본 [Transformers 검증](gb10-01/dgpp-slots/reference.json)은 0번 요청 한 건이다. 이 요청은 무손실 BF16 단독과 일치했다. 이어서 각 모델의 단독 결과에 두 순서의 동시 결과를 대조했다. 모델별로 **4,096개 ID, FP32 로짓 1,017,118,720개, 마지막 캐시 324,408,320개**에 해당한다. 1·64·128·192·256번째 위치는 추가로 최고 두 점수의 차이와 개별 해시를 남겼다.
+- 값을 바꾼 W3 모델은 BF16과 여덟 요청 모두에서 생성 ID와 텍스트 해시가 달랐다. 위의 비트 검사는 각 모델의 가중치를 고정했을 때의 결과다. 내용의 우열을 채점한 검사는 아니다.
+- 측정 순서는 정순 → 역순 → 역순 → 정순이다. 모델과 그래프를 준비하고 GPU 메모리에 토큰을 올린 뒤 입력 처리와 생성을 쟀다. 매회 생성 ID와 확정 이력은 그대로인지 확인했다. 모델 로드, 입력 텍스트의 토큰화, HTTP 전송, 텍스트 복원과 로짓 수집은 제외했다. 전체 처리량은 생성량 8,192개를 네 번의 경과 시간 합계로 나눴다.
+
+W3의 245.69토큰/초는 DGPP의 공개 범위 안에 들어간다. DGPP의 203.2~275.7은 **다섯 과제의 HTTP 결과**이고 위의 측정은 **여덟 요청의 모델 내부 시간**이다. 격리 검사에 공개한 문장을 사용해도 벤치마크의 과제 구성과 서버 환경이 같아지지는 않는다. 정밀도, KV 저장, 초안 깊이도 다르다.
+
+### 같은 조건으로 검산하기
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES dgpp_slots_check.py --git
+python3 -BES test_dgpp_slots.py
+# 앞 절의 PEER 디렉터리와 로컬 ring-mid.safetensors가 있는 PRIV를 사용한다.
+# INPUTS는 gb10-01, NEW는 새 출력 디렉터리다.
+for k in ring-mid reference lossless-plus; do
+    python3 -Bu dgpp_slots_run.py "$CKPT" "$PRIV" "$INPUTS" "$NEW" "$PEER" --profile "$k"
+done
+python3 -BES dgpp_slots_check.py "$NEW" --inputs "$INPUTS" --git --write
+```
+
+[평가한 리비전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/24bf8b9dfc28f16c107c859ae2ef7dedc1a26b3d)의 네 커널 패키지를 사용한다. 단독·동시 실행이 다른 입력을 쓰거나 요청 순서와 시간 기록이 맞지 않으면 [검산 코드](../../kernels/gb10-qwen4-lowbit/dgpp_slots_check.py)가 중단된다.
