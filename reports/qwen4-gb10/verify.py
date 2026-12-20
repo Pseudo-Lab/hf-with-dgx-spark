@@ -75,6 +75,7 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_expert_prefill.py", None),
     (BASE.parent / "docs", "check_hf_panels.py", "--git"),
     (BASE.parent / "docs", "test_hf_panels.py", None),
+    (BASE.parent / "docs", "check_hf_panels.py", "--git", "--heads"),
     (BASE.parent / "docs", "check_hf_delta_graphs.py", "--git"),
     (BASE.parent / "docs", "test_hf_delta_graphs.py", None),
     (BASE.parent / "docs", "profile_hf_prompts.py", "--git"),
