@@ -928,6 +928,10 @@ CHECKS = (
     (LOWBIT, "test_dual_sweep.py", None),
     (LOWBIT, "dgpp_prompt_check.py", "--git"),
     (LOWBIT, "test_dgpp_prompt.py", None),
+    (LOWBIT, "quint_kernel_check.py", "--git"),
+    (LOWBIT, "test_quint_kernel.py", None),
+    (LOWBIT, "quint_reuse_check.py", "--git"),
+    (LOWBIT, "test_quint_reuse.py", None),
 )
 
 
@@ -1140,6 +1144,10 @@ FOCUS = {
         "test_stripe_grid.py",
         "dual_grid_check.py",
         "dual_kernel_check.py",
+        "quint_kernel_check.py",
+        "quint_reuse_check.py",
+        "test_quint_reuse.py",
+        "test_quint_kernel.py",
         "test_dual_kernel.py",
         "test_dual_grid.py",
         "dual_sweep_check.py",
