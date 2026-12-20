@@ -31,7 +31,16 @@ def stamp(events):
             k
             for k in events
             if k.startswith(
-                ("pair", "lane", "walsh", "sign128_", "p4_", "prefix2_", "prefix3_")
+                (
+                    "pair",
+                    "lane",
+                    "walsh",
+                    "sign128_",
+                    "radix84_",
+                    "p4_",
+                    "prefix2_",
+                    "prefix3_",
+                )
             )
         ]
     )

@@ -67,9 +67,9 @@ def embedding(api, model, root, grams, bits, d):
     check.embedding(d, grams, bits)
 
 
-def encode(root, nested, inputs, arm, d):
+def encode(root, nested, inputs, arm, d, *, spec=check):
     _, _, _, books, plan, _, _ = inputs
-    schedule = check.schedule(plan, arm)
+    schedule = spec.schedule(plan, arm)
     start = r.clock()
     tables = {
         k: build.signed(
@@ -77,13 +77,13 @@ def encode(root, nested, inputs, arm, d):
             {"grids": {"2": v}},
             2,
             walsh=k != "same",
-            sign128=k == "cross128",
+            sign128=k in ("cross128", "84"),
         )
         for k, v in books.items()
         if k in schedule
     }
     shards = ev.read(root / "model.safetensors.index.json")["weight_map"]
-    banks = {t: [] for t in check.TAGS}
+    banks = {t: [] for t in spec.TAGS}
     buf = torch.empty(16 * 2**20, dtype=torch.uint8)
     d["matrices"] = []
     for i, key in enumerate(schedule):
@@ -106,10 +106,18 @@ def encode(root, nested, inputs, arm, d):
             }
             for tag, bank in banks.items():
                 before = r.clock()
-                w = enc.pack(raw, padded=tag == "wide2")
+                w = enc.pack(
+                    raw,
+                    padded=tag == "wide2",
+                    **({"radix84": True} if tag == "packet2" else {}),
+                )
                 ns = r.clock() - before
                 build.complete(
-                    enc.levels, raw, w, walsh=key != "same", sign128=key == "cross128"
+                    enc.levels,
+                    raw,
+                    w,
+                    walsh=key != "same",
+                    sign128=key in ("cross128", "84"),
                 )
                 row["stores"][tag] = {
                     "ns": ns,
@@ -123,32 +131,32 @@ def encode(root, nested, inputs, arm, d):
         if (i + 1) % 5 == 0:
             print("encoded", arm, i + 1, torch.cuda.memory_allocated(), flush=True)
     d["prepare_ns"] = r.clock() - start
-    check.conversion(d, inputs, arm)
+    spec.conversion(d, inputs, arm)
     return {k: list(zip(v[::2], v[1::2], strict=True)) for k, v in banks.items()}
 
 
 @torch.inference_mode()
-def run(a):
+def run(a, *, spec=check):
     r.setup()
     arm = a.arm
     a.folder.mkdir(exist_ok=True, parents=True)
     dest = a.folder / (arm + ".json")
     pending = dest.with_suffix(".pending")
     ev.check(not pending.exists() and not dest.exists(), "Choose a fresh destination")
-    inputs = check.references(a.inputs, True)
+    inputs = spec.references(a.inputs, True)
     refs, _, _, _, plan, grams, _ = inputs
-    _, packages, nested, model, d = build.setup(a, check, 2, refs=refs)
-    tok, work = many_run.inputs(a.root, refs[1], check.base.panel.INDICES)
+    _, packages, nested, model, d = build.setup(a, spec, 2, refs=refs)
+    tok, work = many_run.inputs(a.root, refs[1], spec.base.panel.INDICES)
     cases = list(holdout.questions(r.q))
-    d.update(**check.identities(inputs, arm), passes=[])
+    d.update(**spec.identities(inputs, arm), passes=[])
     api, _, att, rms = packages
     embedding(api, model, a.root, grams, int(arm[-1]), d)
-    banks = encode(a.root, nested, inputs, arm, d)
-    for tag in check.base.lane.order(2):
+    banks = encode(a.root, nested, inputs, arm, d, spec=spec)
+    for tag in spec.ORDER:
         gc.collect()
         torch.cuda.empty_cache()
         with (
-            nested.lane_tables.single_route_tables(tag == "packed2"),
+            nested.lane_tables.single_route_tables(tag in ("packed2", "packet2")),
             nested.activate(model, banks[tag], grouped=True),
             api.front.observe(graph_only=True) as calls,
             api.decoder(
@@ -169,12 +177,12 @@ def run(a):
             )
             width = sum(t.nbytes for t in model.state_dict().values())
             study.equal(
-                width, check.storage(plan, arm, tag)["bytes"], "Unexpected model size"
+                width, spec.storage(plan, arm, tag)["bytes"], "Unexpected model size"
             )
             stamp = trial.stamp(calls)
             study.equal(
                 stamp,
-                check.base.prompt.stamp(check.calls(plan, arm, tag, grouped=False)),
+                spec.base.prompt.stamp(spec.calls(plan, arm, tag, grouped=False)),
                 "Wrong decode route",
             )
             entry = trial.evaluate(
@@ -186,18 +194,16 @@ def run(a):
                 tag,
                 d["passes"],
                 None,
-                prefill=check.calls(plan, arm, tag, grouped=True),
+                prefill=spec.calls(plan, arm, tag, grouped=True),
             )
             entry.update(bytes=width, decode=stamp)
-            print(
-                "pass", arm, tag, check.base.prompt.metrics(entry["runs"]), flush=True
-            )
+            print("pass", arm, tag, spec.base.prompt.metrics(entry["runs"]), flush=True)
             d["passes"].append(entry)
         del worker
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
-    print("quality", check.audit(d, inputs, arm, True)["quality"]["bf16"], flush=True)
+    print("quality", spec.audit(d, inputs, arm, True)["quality"]["bf16"], flush=True)
     pending.rename(dest)
 
 

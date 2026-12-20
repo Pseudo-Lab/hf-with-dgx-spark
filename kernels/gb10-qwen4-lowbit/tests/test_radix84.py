@@ -189,3 +189,25 @@ def test_packet(gb10, experts, same):
     assert calls == ["lane_jobs", "radix84_batch_up", "radix84_batch_down"]
     with pytest.raises(ValueError):
         mod.grouped(x, ids, ops[0], plain[1], act)
+
+
+def test_whole_projection(api):
+    import lane_model_run as build
+
+    raw, tags = samples(4, 2048, 512)
+    x = reference(raw, tags)
+    panel = levels()
+    grid = panel.repeat(1, 2).view(torch.uint8).view(128, 8, 2)
+    table = grid.transpose(1, 2).contiguous().view(torch.int32).flatten()
+    table.view(torch.uint8).view(128, 16)[1::2].copy_(
+        api._sign_masks("cpu", sign128=True, walsh=True)
+    )
+    op = api.Projection(
+        (4, 2048, 512), 2, x, table, False, walsh=True, sign128=True, radix84=True
+    )
+    build.complete(panel, raw, op, walsh=True, sign128=True)
+    for index, value in ((0, 1), (-1, 84**2), (x.numel() // 2, 1)):
+        bad = x.clone()
+        bad[index] ^= value
+        with pytest.raises(ValueError):
+            build.complete(panel, raw, replace(op, low=bad), walsh=True, sign128=True)

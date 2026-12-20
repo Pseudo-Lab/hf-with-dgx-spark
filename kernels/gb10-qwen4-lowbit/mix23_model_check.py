@@ -31,6 +31,7 @@ SOURCES = (
 ARMS = ("mix2", "mix3", "cross2")
 CONTROL = "cross3"
 TAGS = base.lane.modes(2)
+ORDER = base.lane.order(2)
 
 
 def schedule(plan, arm):
@@ -101,10 +102,14 @@ def references(inputs, git):
 
 
 def identities(refs, arm):
-    _, controls, data, _, plan, grams, anchors = refs
+    return identity_record(refs, arm, schedule(refs[4], arm))
+
+
+def identity_record(refs, arm, assignment):
+    _, controls, data, _, _, grams, anchors = refs
     return {
         "arm": arm,
-        "assignment": schedule(plan, arm),
+        "assignment": assignment,
         "fit_all": data["verified"],
         "controls": {k: v["verified"] for k, v in controls.items()},
         "anchors": {k: v["verified"] for k, v in anchors.items()},
@@ -179,7 +184,32 @@ def audit(d, inputs, arm, git):
     refs, controls, _, _, plan, _, _ = inputs
     ev.check(arm in ARMS, "Unexpected model")
     retrieval_check.provenance(d, refs[0], SOURCES, git, builds=search_check.BUILDS)
-    metadata = identities(inputs, arm)
+
+    def spec(tag):
+        return (
+            storage(plan, arm, tag)["bytes"],
+            calls(plan, arm, tag, grouped=False),
+            calls(plan, arm, tag, grouped=True),
+        )
+
+    return paired_report(
+        d,
+        refs,
+        controls,
+        arm,
+        identities(inputs, arm),
+        conversion(d, inputs, arm),
+        {tag: storage(plan, arm, tag) for tag in TAGS},
+        spec,
+        ORDER,
+        TAGS,
+    )
+
+
+def paired_report(
+    d, refs, controls, arm, metadata, convert, sizes, spec, order, comparison
+):
+    """Use the same input, byte, trace and grading checks for both grids."""
     ev.check(
         all(d[k] == v for k, v in metadata.items())
         and d["bits"] == 2
@@ -189,19 +219,11 @@ def audit(d, inputs, arm, git):
         and d["inputs"] == holdout.INPUT_SHA
         and d["capacity"] == 2048
         and type(d["peak"]) is int
-        and d["peak"] >= storage(plan, arm, TAGS[0])["bytes"],
+        and d["peak"] >= max(v["bytes"] for v in sizes.values()),
         "Changed inputs or peak",
     )
 
-    def spec(tag):
-        return (
-            storage(plan, arm, tag)["bytes"],
-            calls(plan, arm, tag, grouped=False),
-            calls(plan, arm, tag, grouped=True),
-        )
-
-    convert = conversion(d, inputs, arm)
-    first = base.paired_passes(d, 2, spec)
+    first = base.paired_passes(d, 2, spec, order=order)
     quality = base.lane.base.quality(first, base.panel.INDICES, *refs[1:3])
     results = [x["result"] for x in first]
     grades = holdout.validate(
@@ -229,8 +251,8 @@ def audit(d, inputs, arm, git):
         "contrasts": base.panel.contrasts(
             controls, results, controls=("reference", "scalar")
         ),
-        "storage": {tag: storage(plan, arm, tag) for tag in TAGS},
-        **base.prompt.summary(d, stream=True, arms_order=TAGS),
+        "storage": sizes,
+        **base.prompt.summary(d, stream=True, arms_order=comparison),
     }
 
 
@@ -249,6 +271,10 @@ def factorial(cells):
         "pair_at_35": "experts_w3",
         "interaction": "interaction",
     }
+    return effects_of(cells, names, effects)
+
+
+def effects_of(cells, names, effects):
     ev.check(cells.keys() == set(names.values()), "Missing condition")
     raw = table_contrasts.audit({k: cells[v] for k, v in names.items()})
     for key in ("scores", "digests"):

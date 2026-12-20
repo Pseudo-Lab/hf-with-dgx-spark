@@ -134,10 +134,12 @@ def examine(d, bits, *, scheme="pair"):
     return paired_passes(d, bits, spec)
 
 
-def paired_passes(d, bits, spec):
-    """Verify both storage layouts against the same captured outputs."""
-    order = lane.order(bits)
-    ev.check([p["mode"] for p in d["passes"]] == order, "Wrong ABBA order")
+def paired_passes(d, bits, spec, *, order=None):
+    """Compare the first two full answer sets, then all fixed traces in reverse."""
+    order = lane.order(bits) if order is None else order
+    ev.check(
+        [p["mode"] for p in d["passes"]] == list(order), "Wrong forward/reverse order"
+    )
     initial = d["passes"][0]
     first = initial["answers"]
     ev.check(len(first) == 450, "Incomplete answer set")
