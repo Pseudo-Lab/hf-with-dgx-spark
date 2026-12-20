@@ -39,6 +39,24 @@ def sample():
 
 
 class Selection(unittest.TestCase):
+    def test_status_reads(self):
+        sizes = [sum(n >= i for n in w.START_WIDTHS) for i in range(1, 1025)]
+        self.assertEqual(sum(sizes), sum(w.START_WIDTHS))
+        for mode in ("bf16", "w3-shared"):
+            for start, jobs, layout in itertools.product(
+                ("wide", "start"), ("wide", "broad"), ("wide", "keep-both")
+            ):
+                rule = w.Choice(start, jobs, layout)
+                both = w.Combination(rule, rule)
+                counts = sizes if start == "start" else [1] * sum(sizes)
+                for arm in (start, "combined"):
+                    cmd = w.command(mode, arm, both)
+                    self.assertEqual(w.expected_reads(cmd, sizes), counts)
+                self.assertEqual(
+                    w.expected_reads(w.command(mode, "wide", both), sizes),
+                    [1] * sum(sizes),
+                )
+
     def test_held_back(self):
         src = sample()
         expected = trial.selection(src)

@@ -103,6 +103,11 @@ def check_start(data, arm, elapsed):
     )
 
 
+def expected_reads(command, sizes):
+    """The fast startup option also composes with job and layout changes."""
+    return sizes if "--fast-preflight" in command else [1] * sum(sizes)
+
+
 def observe_start(api, stack, d):
     """Count completed comparisons, reads and actual pre-capture forwards."""
     from importlib import import_module
@@ -168,7 +173,7 @@ def observe_start(api, stack, d):
             == [1024] + [0] * (len(widths) - 1)
             and all(r["forwards"] == 3 for r in records)
             and checked == [i for i, n in enumerate(sizes, 1) for _ in range(n)]
-            and reads == (sizes if d["arm"] == "start" else [1] * len(checked)),
+            and reads == expected_reads(d["command"], sizes),
             "Missing live prefix, comparison or status read",
         )
         d["startup"] = {
