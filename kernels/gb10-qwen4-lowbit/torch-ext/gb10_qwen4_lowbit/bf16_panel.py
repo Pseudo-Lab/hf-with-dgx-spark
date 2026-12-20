@@ -1,4 +1,4 @@
-"""Lossless 128-row projections. All stateful operations still advance by 16."""
+"""Exact 128-row projections of the selected lossless or INT8 weights."""
 
 import torch
 
@@ -21,22 +21,29 @@ _PREPARED_BYTES = 2 * (30 * (8192 + 4096) * 2048 + 10 * 8192 * 2048 + 40 * 2048 
 class _Prepared:
     """Own immutable BF16 row pairs for the lifetime of the captured graphs."""
 
-    def __init__(self, ops):
+    def __init__(self, ops, *, signed=False):
         from types import MappingProxyType
+
+        from . import symmetric
+
+        self.signed = signed
 
         matrices = {}
         equal = []
         for op in ops:
             if op in matrices:
-                raise ValueError("Expected distinct lossless projection modules")
-            raw = op.packed.restore()
+                raise ValueError("Expected distinct attention projection modules")
+            raw = symmetric.restore(op.packed) if signed else op.packed.restore()
             k = raw.shape[-1]
             order = raw.view(-1, 4, 2, k // 128, 4, 2, 16)
             # Ordinary tensors have version counters even during inference.
             with torch.inference_mode(False), torch.no_grad():
                 w = order.permute(0, 3, 1, 2, 6, 4, 5).contiguous()
             back = w.permute(0, 2, 3, 1, 5, 6, 4)
-            equal.append((back.view(torch.int16) == order.view(torch.int16)).all())
+            # The signed path also checks all converted values against an
+            # independent FP32 dequantization once, outside graph capture.
+            source = op.packed.reference().view_as(order) if signed else order
+            equal.append((back.view(torch.int16) == source.view(torch.int16)).all())
             matrices[op] = w
         if not equal or not torch.stack(equal).all():
             raise RuntimeError("Lost BF16 matrix bits during preparation")
@@ -63,16 +70,20 @@ class _Prepared:
         return w
 
 
-def _prepare(runner, ops):
+def _prepare(runner, ops, *, signed=False):
     cache = getattr(runner, "_bf16_panels", None)
     if cache is None:
-        cache = _Prepared(ops)
+        cache = _Prepared(ops, signed=signed)
         if cache.nbytes != _PREPARED_BYTES:
             raise ValueError("Wrong number of prepared BF16 bytes")
         # Append once to the stream's normal storage and version checks.
         runner.tensors += cache.buffers
         runner._bf16_panels = cache
-    elif type(cache) is not _Prepared or tuple(ops) != tuple(cache._matrices):
+    elif (
+        type(cache) is not _Prepared
+        or cache.signed is not signed
+        or tuple(ops) != tuple(cache._matrices)
+    ):
         raise RuntimeError("Prepared BF16 owner changed between captures")
     return cache
 
@@ -145,17 +156,30 @@ def _project(binding, x, first, second=None, *, prepared=None):
         name, mode, widths = "q_proj", "query", (8192,)
     else:
         name, mode, widths = "out_proj", "out", (2048,)
-    a = _weights(first, name, x.device)
-    b = a if second is None else _weights(second, "in_proj_z", x.device)
+    signed = front._PREPARED_INT8.get()
+    if signed:
+        from . import int8_panel as panel
+
+        if front._LINKED_LAYOUT.get() != "quad":
+            raise ValueError("Expected the prepared INT8 profile")
+        panel._payload(
+            first, panel.signed.Q if k == 2048 else panel.signed.OUT, x.device
+        )
+        if second is not None:
+            panel._payload(second, panel.signed.Z, x.device)
+    else:
+        a = _weights(first, name, x.device)
+        b = a if second is None else _weights(second, "in_proj_z", x.device)
     packed = pairs._pack_words(x, 128, k, 128, 16)
     if not packed.is_contiguous() or packed.data_ptr() % 32:
         raise ValueError("Expected a 32-byte aligned attention input")
     out = x.new_empty(sum(widths) * 128)
-    layout = front._BF16_PANEL.get()
+    layout = "prepared" if signed else front._BF16_PANEL.get()
     stem = "in128" if k == 2048 else "out128"
     key = f"bf16_{mode}128"
     options = {}
-    args = (a.low, a.high, a.literals, b.low, b.high, b.literals)
+    if not signed:
+        args = (a.low, a.high, a.literals, b.low, b.high, b.literals)
     if layout == "standard":
         channels, panels, warps = _LAYOUTS[mode]
         symbol = "bf16_" + stem
@@ -166,8 +190,10 @@ def _project(binding, x, first, second=None, *, prepared=None):
         symbol = f"bf16_{layout}_{stem}"
         key = f"bf16_{layout}_{mode}128"
     if layout == "prepared":
-        if type(prepared) is not _Prepared:
-            raise ValueError("Missing prepared BF16 panels")
+        if type(prepared) is not _Prepared or prepared.signed is not signed:
+            raise ValueError("Missing prepared BF16 panels for this profile")
+        if signed:
+            key = f"i8_prepared_{mode}128"
         left = prepared.get(first, x.device)
         args = (left, left if second is None else prepared.get(second, x.device))
     elif prepared is not None:

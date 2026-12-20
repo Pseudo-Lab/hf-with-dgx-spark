@@ -1424,7 +1424,11 @@ def _linked_options(api, args):
         if getattr(args, "w3_narrow", False):
             linked.enter_context(api.front.narrow_experts())
         if args.linked_layout:
-            linked.enter_context(api.front.linked_attention(args.linked_layout))
+            linked.enter_context(
+                api.front.linked_attention(args.linked_layout, prepared=True)
+                if getattr(args, "prepare_int8", False)
+                else api.front.linked_attention(args.linked_layout)
+            )
         elif args.linked_mixed:
             linked.enter_context(api.front.paired_panel(mixed=True))
         if args.linked_vocab32:
@@ -2261,6 +2265,11 @@ def main(*, loader=None, after_requests=None):
         help="Build all six expert queues and the route permutation on the GPU for 13 to 2048 prompt tokens. Requires --spark w3 or staged --spark bf16.",
     )
     parser.add_argument(
+        "--prepare-int8",
+        action="store_true",
+        help="For W3 Spark, restore the 110 INT8 attention matrices once for 128-row verifier projections. Keeps 2400 MiB extra until the decoder closes.",
+    )
+    parser.add_argument(
         "--bf16-panel",
         choices=("standard", "compact", "prepared"),
         default="standard",
@@ -2355,6 +2364,8 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.prepare_int8 and args.spark != "w3":
+        parser.error("--prepare-int8 requires --spark w3 or --spark-1024 w3")
     if args.bf16_panel != "standard" and args.spark != "bf16":
         parser.error("--bf16-panel requires --spark bf16 or --spark-1024 bf16")
     if args.bf16_tile_vectors:
@@ -3268,6 +3279,10 @@ def main(*, loader=None, after_requests=None):
                                     )
                             if args.linked_layout:
                                 row["linked_layout"] = runner.blocks[128].linked_layout
+                                if args.prepare_int8:
+                                    row["prepared_int8_bytes"] = runner.blocks[
+                                        128
+                                    ]._bf16_panels.nbytes
                             if args.linked_mixed:
                                 row["linked_mixed"] = True
                             if args.linked_qsa:
