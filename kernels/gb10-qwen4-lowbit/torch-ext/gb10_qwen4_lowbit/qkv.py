@@ -1,11 +1,17 @@
 """Lossless attention projections for the single-position Qwen4 decoder.
 
+The reference is an aligned one-row BF16 input and weight matrix.
+Even for a sliced input use that canonical ordering: PyTorch may pick
+a different reduction for the same data at a different address.
 Preserve the single-position GEMV's sixteen accumulation lanes. A warp
 reads two or four 1024-column segments with the existing exponent decoder. The
 permutation below is applied once, before packing, never per token.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import cache
+from types import MappingProxyType
 
 import torch
 
@@ -26,20 +32,55 @@ SHARED_WARPS = 8
 # Keep single-position and wide batch choices distinct from MTP verification.
 VECTOR_INPUT = {**INPUT_WARPS, 2: 1, 4: 1, 6: 1, 8: 1}
 VECTOR_OUTPUT = {**OUTPUT_WARPS, 2: 4, 4: 4, 6: 4, 8: 4}
+_NARROW = ContextVar("gb10_qkv_narrow", default=None)
+_TARGETS = MappingProxyType(
+    {
+        "joint_6": ("narrow_bf_24", 4),
+        "joint_8": ("narrow_bf_54", 8),
+        "query_6": ("narrow_bf_24", 4),
+        "query_8": ("narrow_bf_54", 8),
+        "out_2": ("narrow_bf_68", 2),
+        "out_4": ("narrow_bf_74", 4),
+        "out_6": ("narrow_bf_84", 8),
+        "out_8": ("narrow_bf_98", 8),
+    }
+)
+
+
+@contextmanager
+def narrow(device, enabled=True):
+    """Choose the narrow kernels while building matching short BF16 graphs."""
+    if type(enabled) is not bool:
+        raise ValueError("Expected a boolean dispatch")
+    if torch.cuda.is_current_stream_capturing():
+        raise RuntimeError("Select narrow projection kernels before capture")
+    token = _NARROW.set(enabled)
+    try:
+        if enabled:
+            qualify(device, projections=True)
+        yield
+    finally:
+        _NARROW.reset(token)
+
+
 NAMES = (
-    "attn_out_shared",
-    "vattn_out_shared",
-    "attn_in_d32",
-    "bf16_in128",
-    "bf16_out128",
-    "bf16_compact_in128",
-    "bf16_compact_out128",
-    "bf16_prepared_in128",
-    "bf16_prepared_out128",
-) + tuple(
-    f"{prefix}_d{d}"
-    for prefix in ("qkv", "attn_in", "attn_out", "vattn_in", "vattn_out")
-    for d in WARPS
+    tuple(sorted({v[0] for v in _TARGETS.values()}))
+    + (
+        "attn_out_shared",
+        "vattn_out_shared",
+        "attn_in_d32",
+        "bf16_in128",
+        "bf16_out128",
+        "bf16_compact_in128",
+        "bf16_compact_out128",
+        "bf16_prepared_in128",
+        "bf16_prepared_out128",
+    )
+    + tuple(
+        f"{prefix}_d{d}"
+        for prefix in ("qkv", "attn_in", "attn_out", "vattn_in", "vattn_out")
+        for d in WARPS
+    )
 )
 # Each projection is still a separate linear operator for unmodified
 # prompt inference. The separate panel API handles 17..32 input rows.
@@ -212,6 +253,30 @@ def _apply(x, first, second=None):
         warps = SHARED_WARPS
     if vec:
         name = "v" + name
+    use = _NARROW.get()
+    if use is not None and width in (2, 4, 6, 8) and not vec:
+        from . import front
+
+        proj = ("joint" if second is not None else "query") if inputs else "out"
+        # A standalone Z gate has only 4096 output channels. It does
+        # not use the 8192-channel narrow query or joint entry.
+        eligible = (
+            inputs
+            and m == 8192
+            or not inputs
+            and m == 2048
+            and k == 4096
+            and second is None
+        )
+        choice = _TARGETS.get(f"{proj}_{width}")
+        if use and choice and eligible:
+            name, warps = choice
+            if not inputs:
+                # The main and Z triples share a fixed eight-pointer ABI.
+                # The K=4096 specialization never reads its Z arguments.
+                args += args
+        if eligible:
+            front._hit(proj + ":" + name)
     _, functions, launch = data.binding
     launch(
         functions[name],
@@ -287,10 +352,32 @@ def joint(x, qkv, gate):
     return a.view(*x.shape[:-1], M), b.view(*x.shape[:-1], 4096)
 
 
+def _edge_row(w):
+    # One output channel is enough to distinguish split mul/add from RN FMA.
+    row = w[0, 3]
+    row.zero_()
+    row[:128:32] = row.new_tensor([2.0**-16, 2.0**-17, 0.5, -(2.0**-16)])
+
+
+def _check_edge(packed, x):
+    # Independent integer oracle. Products in 2**-150 units are
+    # 2, 1, 65536, -2. With one rounding per term the FP32 sum
+    # is 32769 * 2**-149. Splitting the operations gives 32768
+    # and converts a halfway tie to BF16 zero.
+    edge = x.new_zeros((1, x.size(-1)))
+    edge[:, :128:32] = 2.0**-133
+    word = packed.linear(edge)[0, 3].view(torch.int16)
+    if word.item() != 1:
+        raise RuntimeError("Single-position projection lost a BF16 subnormal")
+
+
 @cache
 @torch.inference_mode()
-def _check(context, device, projections=False, vectorized=False):
+def _check(context, device, projections=False, vectorized=False, narrow_mode=False):
     from . import front
+
+    if narrow_mode != (_NARROW.get() is True):
+        raise RuntimeError("Changed qualification policy")
 
     binding = (*front._functions(context, device.index), front._launch)
     rng = torch.Generator(device=device).manual_seed(4567)
@@ -300,8 +387,10 @@ def _check(context, device, projections=False, vectorized=False):
     )
     raw[:, 0].zero_()
     raw[0, 2, 17::128] *= 2**18
+    _edge_row(raw)
     obj = QKV(raw, binding, vectorized=vectorized)
     x = torch.randn(16, K, device=device, dtype=raw.dtype, generator=rng)
+    _check_edge(obj, x)
     expected = torch.cat(
         [torch.nn.functional.linear(v, raw.view(M, K)) for v in x.split(1)]
     )
@@ -322,6 +411,7 @@ def _qualify_extra(device, rng, binding, qkv, expected, x):
         raw = torch.randn(shape, device=device, dtype=x.dtype, generator=rng) / 32
         raw[:, 0].zero_()
         raw[0, 1, 5::128] *= 2**18
+        _edge_row(raw)
         packed = Projection(raw, binding, vectorized=qkv.tiles.vectorized)
         k = shape[-1]
         z = (
@@ -329,6 +419,7 @@ def _qualify_extra(device, rng, binding, qkv, expected, x):
             if k == K
             else torch.randn(16, k, device=device, dtype=x.dtype, generator=rng)
         )
+        _check_edge(packed, z)
         target = torch.cat(
             [torch.nn.functional.linear(t, raw.view(-1, k)) for t in z.split(1)]
         )
@@ -339,6 +430,8 @@ def _qualify_extra(device, rng, binding, qkv, expected, x):
             unaligned.copy_(z[:1])
             for mode in (False, True):
                 packed.share_input = mode
+                if not mode:
+                    _check_edge(packed, z)
                 test = packed.linear(unaligned)
                 if not torch.equal(
                     test.view(torch.int16), target[:1].view(torch.int16)
@@ -387,7 +480,7 @@ def qualify(device, *, projections=False, vectorized=False):
         raise RuntimeError("Missing GB10 context")
     if type(vectorized) is not bool:
         raise ValueError("Expected a boolean attention layout")
-    return _check(int(ctx), device, projections, vectorized)
+    return _check(int(ctx), device, projections, vectorized, _NARROW.get() is True)
 
 
 def select(model, *, projections=False, vectorized=False):

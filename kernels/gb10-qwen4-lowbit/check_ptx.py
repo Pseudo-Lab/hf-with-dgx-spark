@@ -392,6 +392,12 @@ EXPECTED = {
         "bf16_compact_out128": 9,
         "bf16_prepared_in128": 5,
         "bf16_prepared_out128": 5,
+        "narrow_bf_24": 8,
+        "narrow_bf_54": 8,
+        "narrow_bf_68": 8,
+        "narrow_bf_74": 8,
+        "narrow_bf_84": 8,
+        "narrow_bf_98": 8,
         "attn_out_shared": 5,
         "vattn_out_shared": 5,
         **{f"vattn_out_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
@@ -1127,6 +1133,68 @@ def scan_ptx(text, heads=False):
         and not any(s in body for s in ("mma.sync", ".ftz", ".local ")),
         "Unexpected arithmetic, barriers or local storage in " + name,
     )
+
+
+def narrow_bf_ptx(text):
+    """Reject loss of round-to-nearest BF16 products and lane-local sums."""
+    for name in (
+        "qkv_d1",
+        "attn_in_d1",
+        "attn_out_d1",
+        "attn_out_shared",
+        "vattn_in_d1",
+        "vattn_out_d1",
+        "vattn_out_shared",
+    ):
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        products = 64 if name.endswith("in_d1") else 32
+        check(
+            body.count("fma.") == body.count("fma.rn.f32 ") == products
+            and body.count("add.rn.f32") == 4
+            and "mul.rn.f32" not in body
+            and "fma.rn.ftz" not in body,
+            f"Lost single rounding in {name}",
+        )
+    for i, n, products in (
+        (24, 6, 384),
+        (54, 8, 256),
+        (68, 2, 64),
+        (74, 4, 256),
+        (84, 6, 384),
+        (98, 8, 512),
+    ):
+        name = f"narrow_bf_{i}"
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        distances = [
+            int(k)
+            for k in re.findall(
+                r"shfl\.sync\.bfly\.b32 [^,]+,\s*[^,]+,\s*(\d+),\s*31,\s*0xffffffff;",
+                body,
+            )
+        ]
+        masks = [8, 8, 8, 8, 4, 4, 2, 1] if n >= 6 else [8, 4, 2, 1] * n
+        outputs = 1 if n >= 6 else n
+        check(
+            body.count("fma.") == body.count("fma.rn.f32.bf16") == products
+            and body.count("shfl.sync") == body.count("add.rn.f32") == len(masks)
+            and distances == masks
+            and body.count("cvt.rn.bf16.f32") == body.count("st.global.b16") == outputs
+            and (
+                n >= 6
+                or (
+                    "bra" not in body.split("shfl.sync", 1)[1]
+                    and body.count("@wr st.global.b16") == n
+                )
+            )
+            and not any(
+                p in body for p in ("mma.sync", ".local ", ".ftz", "atom.", "bar.sync")
+            ),
+            f"Different BF16 reduction, product or store in {name}",
+        )
 
 
 def narrow_int8_ptx(text):
@@ -2089,6 +2157,7 @@ def run(names, *, build=False, compile_again=False):
             table_fit_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
             dual_ptx(ptx.read_text())
+            narrow_bf_ptx(ptx.read_text())
             narrow_int8_ptx(ptx.read_text())
         if build:
             package(root, source)
