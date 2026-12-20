@@ -127,8 +127,14 @@ def test_fallback(kernel, gb10, same, monkeypatch, inline, panels):
             torch, "are_deterministic_algorithms_enabled", return_value=True
         ):
             assert f.prepare(*x, None) is None
-        with patch.object(f.membership, "_loaded", return_value=None):
+        # Exercise a missing module *after* qualification. A cold real
+        # check here would memoize the mock's failure for all later tests.
+        with (
+            patch.object(f, "qualified", return_value=True),
+            patch.object(f.membership, "_loaded", return_value=None) as read,
+        ):
             assert f.prepare(*x, None) is None
+            read.assert_called_once_with(x[0].device)
         with p.prompt.observe():
             assert f.prepare(*x, None) is None
         monkeypatch.setenv("TORCH_ALLOW_TF32_CUBLAS_OVERRIDE", "1")
