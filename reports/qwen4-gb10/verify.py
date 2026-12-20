@@ -31,6 +31,13 @@ CHECKS = (
     (BASE.parent / "docs", "check_hf_spark.py", "--git"),
     (BASE.parent / "docs", "test_hf_spark.py", None),
     (BASE.parent / "docs", "check_hf_release.py", "--git"),
+    (
+        BASE.parent / "docs",
+        "check_hf_release.py",
+        "--git",
+        "--repeat",
+        DATA / "hf-release-repeat.json",
+    ),
     (BASE.parent / "docs", "test_hf_release.py", None),
     (BASE.parent / "docs", "test_replay_hf_release.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git"),

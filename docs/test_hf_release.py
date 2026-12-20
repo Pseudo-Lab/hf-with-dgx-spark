@@ -8,6 +8,52 @@ import check_hf_release as audit
 
 
 class HFRelease(unittest.TestCase):
+    @unittest.skipUnless(audit.REPORT.exists(), "no saved release")
+    def test_graph_direction(self):
+        a = audit.read(audit.REPORT)["records"]["exact"]
+        b = copy.deepcopy(a)
+
+        def row(records):
+            return next(
+                c for c in records.values() if "Qwen4NarrowINT8.output1_narrow" in c
+            )["Qwen4NarrowINT8.output1_narrow"]
+
+        self.assertEqual(audit.graph_comparisons(a, b)["reversals"], {})
+        row(a)["device_ms"] = [0.001] * 3
+        row(b)["device_ms"] = [99.0] * 3
+        result = audit.graph_comparisons(a, b)
+        self.assertEqual(result["pairs"], 72)
+        self.assertEqual(list(result["reversals"]), ["Qwen4NarrowINT8.output1_narrow"])
+        row(b)["mode"] = "eager"
+        with self.assertRaisesRegex(ValueError, "Graph fallback"):
+            audit.graph_comparisons(a, b)
+
+    @unittest.skipUnless(audit.REPORT.exists(), "no saved release")
+    def test_repeated_release(self):
+        a = audit.read(audit.REPORT)
+        b = copy.deepcopy(a)
+        for client, packages in b["records"].items():
+            for cases in packages.values():
+                for row in cases.values():
+                    row["wall_mean_ms"] *= 1.1
+        result = audit.compare(a, b)
+        for client, summary in result.items():
+            self.assertAlmostEqual(
+                summary["wall_mean_ms"]["median_repeat_over_first"], 1.1
+            )
+            self.assertEqual(summary["wall_mean_ms"]["within_five_percent"], 0)
+            if client != "stable":
+                device = summary["device_ms"]
+                self.assertEqual(device["within_five_percent"], device["workloads"])
+        # A consistent change across both development CLIs must still
+        # fail the comparison between the two independent runs.
+        for client in ("exact", "stock"):
+            row = next(iter(next(iter(b["records"][client].values())).values()))
+            row["params_sha256"] = "f" * 64
+        audit.verify(b)
+        with self.assertRaisesRegex(ValueError, "parameter fingerprint"):
+            audit.compare(a, b)
+
     def test_checkout(self):
         audit.confirm(False)
         with self.assertRaises(ValueError):

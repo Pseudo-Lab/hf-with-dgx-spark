@@ -281,6 +281,76 @@ def verify(data):
     return summary
 
 
+def graph_comparisons(first, repeat):
+    """Apply the 72 named comparisons to two runs of this one build."""
+    from hf_graph_results import PAIRS
+
+    def ratios(records):
+        flat = {k: v for cases in records.values() for k, v in cases.items()}
+        check(len(flat) == sum(map(len, records.values())), "Ambiguous workload")
+        found = {}
+        for _, family, keys, left, right in PAIRS:
+            for k in keys:
+                candidate = flat[family + "." + right.format(k)]
+                base = flat[family + "." + left.format(k)] if left else candidate
+                check(
+                    base["mode"] == candidate["mode"] == "cuda_graph", "Graph fallback"
+                )
+                a = statistics.fmean(base["device_ms" if left else "ref_device_ms"])
+                b = statistics.fmean(candidate["device_ms"])
+                found[family + "." + right.format(k)] = a / b
+        check(len(found) == 72, "Missing graph comparisons")
+        return found
+
+    a, b = ratios(first), ratios(repeat)
+    changes = {k: [v, b[k]] for k, v in a.items() if (v - 1) * (b[k] - 1) < 0}
+    ties = [k for k, v in a.items() if v == 1 or b[k] == 1]
+    return {"pairs": len(a), "reversals": changes, "ties": ties}
+
+
+def compare(first, repeat):
+    """Allow the three timing fields to change, never a workload or verification result."""
+    verify(first)
+    verify(repeat)
+    check(
+        first["header"] == repeat["header"] and first["methods"] == repeat["methods"],
+        "Different release or workload inventory",
+    )
+    report = {}
+    for client, packages in first["records"].items():
+        clocks = ["wall_mean_ms"]
+        if client != "stable":
+            clocks.extend(["device_ms", "ref_device_ms"])
+        times = {key: [] for key in clocks}
+        for pack, items in packages.items():
+            for name, a in items.items():
+                b = repeat["records"][client][pack][name]
+                check(
+                    a.keys() == b.keys()
+                    and all(a[key] == b[key] for key in a if key not in times),
+                    "Changed verification mode, result or parameter fingerprint",
+                )
+                for key, samples in times.items():
+                    x, y = a[key], b[key]
+                    if key != "wall_mean_ms":
+                        x, y = statistics.mean(x), statistics.mean(y)
+                    samples.append(y / x)
+        report[client] = {}
+        for key, values in times.items():
+            check(all(positive(v) for v in values), "Invalid ratio")
+            report[client][key] = {
+                "workloads": len(values),
+                "median_repeat_over_first": statistics.median(values),
+                "within_five_percent": sum(0.95 <= v <= 1.05 for v in values),
+                "quartiles": statistics.quantiles(values, n=4, method="inclusive"),
+            }
+        if client != "stable":
+            report[client]["comparisons"] = graph_comparisons(
+                packages, repeat["records"][client]
+            )
+    return report
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--git", action="store_true")
@@ -297,8 +367,20 @@ def main():
         help="Trusted KREW kernels directory with four local builds",
     )
     task.add_argument("--capture", type=Path, help="Raw CLI results")
+    task.add_argument(
+        "--repeat",
+        type=Path,
+        help="Validate a second complete run and compare per-workload clock averages",
+    )
     args = p.parse_args()
     confirm(args.git, args.checkout)
+    if args.repeat:
+        print(
+            json.dumps(
+                compare(read(args.output), read(args.repeat)), indent=2, allow_nan=False
+            )
+        )
+        return
     if args.discover:
         data = discover(args.discover.resolve())
         print(json.dumps(data, indent=2, sort_keys=True))
