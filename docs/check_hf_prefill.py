@@ -107,7 +107,7 @@ def histogram(payload, n):
     return counts
 
 
-def dispatch(hits, n, arm):
+def dispatch(hits, n, arm, *, direct=False):
     ev.check(
         hits.get("routed") == 40
         and hits.get("residual") == 80
@@ -116,10 +116,19 @@ def dispatch(hits, n, arm):
     )
     staged = arm == "staged"
     w3 = arm == "w3"
+    plans = {k: v for k, v in hits.items() if k.startswith("prompt_routes_")}
+    if direct:
+        ev.check((w3 or staged) and 13 <= n <= 2048, "Unsupported direct prompt")
+        width = next(x for x in (128, 512, 1024, 2048) if x >= n)
+        ev.check(plans == {f"prompt_routes_{width}": 40}, "Wrong route kernel")
+    else:
+        ev.check(not plans, "Unexpected direct schedule")
     ev.check(
         hits.get("exp_staged", 0) == 40 * staged
-        and hits.get("w3_inverse", 0) == 40 * (staged or w3)
-        and hits.get("job_transfer", 0) == 40 * (staged or w3 or n <= 8192)
+        and hits.get("w3_inverse", 0) == 40 * ((staged or w3) and not direct)
+        and hits.get("w3_prompt_inverse", 0) == 40 * (w3 and direct)
+        and hits.get("job_transfer", 0)
+        == (1 if direct else 40 * (staged or w3 or n <= 8192))
         and hits.get("extended_w3", 0) == 40 * (w3 and n > 8192),
         "Wrong expert path",
     )
@@ -134,7 +143,7 @@ def dispatch(hits, n, arm):
                 sum(v for k, v in names.items() if k.endswith("_up")) >= 40,
                 "Missing gate",
             )
-            if n >= 2045:
+            if n >= 2045 or direct:
                 ev.check(
                     names.get(label + "_fused_long_up")
                     == names.get(label + "_fused_long_down")
@@ -170,16 +179,10 @@ def timed(row, k, p):
     )
 
 
-def audit(d, inputs, i, git, *, drivers=DRIVERS, options=()):
+def environment(d, inputs, i, git, *, drivers=DRIVERS, options=(), sources=SOURCES):
     mode, arm, flags = config(i)
     flags.extend(options)
     ref = wide.anchor(inputs, mode)
-    target = native(inputs)
-    ev.check(
-        d.get("w3_answer")
-        == (ev.fingerprint(ref["proof"]["pp1"]) if arm == "w3" else None),
-        "Missing W3 pp1 check",
-    )
     ev.check(
         d["index"] == i
         and d["arm"] == arm
@@ -190,7 +193,7 @@ def audit(d, inputs, i, git, *, drivers=DRIVERS, options=()):
         and d["fixtures"] == ref["fixtures"],
         "Mismatched prefill arm",
     )
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(d, ref, sources, git, builds=search_check.BUILDS)
     common = snapshot.settings(d, mode, git)
     rev = d["hub"]["revision"]
     ev.check(
@@ -217,6 +220,18 @@ def audit(d, inputs, i, git, *, drivers=DRIVERS, options=()):
         and all(spec.get(k + "_requested", False) is (arm != "default") for k in FLAGS)
         and spec["generated_ids"] == [d["prompt"]["conv"]["id"]],
         "Incorrect first prompt",
+    )
+    return common, ref
+
+
+def audit(d, inputs, i, git, *, drivers=DRIVERS, options=()):
+    mode, arm, _ = config(i)
+    common, ref = environment(d, inputs, i, git, drivers=drivers, options=options)
+    target = native(inputs)
+    ev.check(
+        d.get("w3_answer")
+        == (ev.fingerprint(ref["proof"]["pp1"]) if arm == "w3" else None),
+        "Missing W3 pp1 check",
     )
     ev.check(
         set(d["prompt"]) == set(LENGTHS) and set(d["answer"]) == set(ANSWERS),
@@ -261,14 +276,8 @@ def timing(d, i):
         timed(s, k, d["answer"][k])
 
 
-def run(runner, tok, buf, d, raw, ref, targets):
-    import hashlib
+def setup(runner, buf, d):
     from importlib import import_module
-    from unittest.mock import patch
-
-    import basalt_speed_run as base
-    import record as r
-    import torch
 
     api = import_module(type(runner).__module__.rsplit(".", 1)[0])
     (row,) = [
@@ -284,6 +293,7 @@ def run(runner, tok, buf, d, raw, ref, targets):
     )
     wanted = {
         "prompt_tokens",
+        "prompt_route_layers",
         "engine",
         "profile",
         "generated_ids",
@@ -297,6 +307,82 @@ def run(runner, tok, buf, d, raw, ref, targets):
         *{k + "_requested" for k in FLAGS},
     }
     d["cli"] = {k: v for k, v in row.items() if k in wanted}
+    return api
+
+
+def first(runner, api, x, n, k, d, *, direct=False):
+    """Hash the first logit vector and cache and all 40 decisions, outside clocks."""
+    import hashlib
+    from unittest.mock import patch
+
+    import record as r
+    import torch
+
+    original = type(runner)._prefill
+    routed = api.front.routed
+    ev.check(x.shape == (1, n), "Bad prompt extent")
+    p = {"input": r.digest(x[0].tolist())}
+
+    def capture(self, ids, p=p, n=n, x=x):
+        out = original(self, ids)
+        ev.check("id" not in p and ids.shape == x.shape, "Repeated prefill")
+        y = out.logits.float().reshape(-1)
+        ev.check(y.numel() == ev.V and torch.isfinite(y).all().item(), "Bad score")
+        p.update(
+            id=y.argmax().item(),
+            logits=r.checksum(y),
+            cache=r.cache_stamp(r.cached(out.cache), n),
+        )
+        return out
+
+    # Outside timers only. Retain all 40 route tensors until the
+    # prefill finishes. Publish a digest and one set of counts only.
+    choices = []
+
+    def observe(x, ids, gates, *args, choices=choices):
+        choices.append((ids.clone(), gates.clone()))
+        return routed(x, ids, gates, *args)
+
+    with (
+        patch.object(api.front, "routed", observe),
+        patch.object(type(runner), "_prefill", capture),
+        api.front.observe() as hits,
+    ):
+        ids, _ = runner.generate(x, 1)
+    ev.check(
+        ids == [p["id"]] and len(choices) == 40, "Greedy mismatch or missing routes"
+    )
+    h = hashlib.sha256()
+    for level, (selected, gates) in enumerate(choices):
+        ev.check(
+            selected.shape == gates.shape == (n, 8)
+            and selected.dtype == torch.int64
+            and gates.dtype == torch.bfloat16,
+            "Bad routing",
+        )
+        h.update(r.bits(selected).cpu().numpy())
+        h.update(r.bits(gates).cpu().numpy())
+        if level == 17:
+            counts = selected.flatten().cpu().bincount(minlength=256).tolist()
+            p["layer17"] = b"".join(
+                value.to_bytes(2, "little") for value in counts
+            ).hex()
+            histogram(p["layer17"], n)
+    p["routes"] = h.hexdigest()
+    choices.clear()
+    del selected, gates
+    d["prompt"][k] = p
+    events = d["events"][k] = dict(Counter(hits))
+    dispatch(events, n, d["arm"], direct=direct)
+    return p, events
+
+
+def run(runner, tok, buf, d, raw, ref, targets):
+    import basalt_speed_run as base
+    import record as r
+    import torch
+
+    api = setup(runner, buf, d)
     items = {
         k: torch.tensor(
             [raw["pp1"][:8154] if k == "cut" else raw[k]],
@@ -312,65 +398,8 @@ def run(runner, tok, buf, d, raw, ref, targets):
     def log(*args):
         print(d["index"], d["arm"], *args, file=sys.stderr, flush=True)
 
-    original = type(runner)._prefill
-    routed = api.front.routed
     for k in keys:
-        x = items[k]
-        n = LENGTHS[k]
-        ev.check(x.shape == (1, n), "Bad prompt extent")
-        p = {"input": r.digest(x[0].tolist())}
-
-        def capture(self, ids, p=p, n=n, x=x):
-            out = original(self, ids)
-            ev.check("id" not in p and ids.shape == x.shape, "Repeated prefill")
-            y = out.logits.float().reshape(-1)
-            ev.check(y.numel() == ev.V and torch.isfinite(y).all().item(), "Bad score")
-            p.update(
-                id=y.argmax().item(),
-                logits=r.checksum(y),
-                cache=r.cache_stamp(r.cached(out.cache), n),
-            )
-            return out
-
-        # Outside timers only. Retain all 40 route tensors until the
-        # prefill finishes. Publish a digest and one set of counts only.
-        choices = []
-
-        def observe(x, ids, gates, *args, choices=choices):
-            choices.append((ids.clone(), gates.clone()))
-            return routed(x, ids, gates, *args)
-
-        with (
-            patch.object(api.front, "routed", observe),
-            patch.object(type(runner), "_prefill", capture),
-            api.front.observe() as hits,
-        ):
-            ids, _ = runner.generate(x, 1)
-        ev.check(
-            ids == [p["id"]] and len(choices) == 40, "Greedy mismatch or missing routes"
-        )
-        h = hashlib.sha256()
-        for level, (selected, gates) in enumerate(choices):
-            ev.check(
-                selected.shape == gates.shape == (n, 8)
-                and selected.dtype == torch.int64
-                and gates.dtype == torch.bfloat16,
-                "Bad routing",
-            )
-            h.update(r.bits(selected).cpu().numpy())
-            h.update(r.bits(gates).cpu().numpy())
-            if level == 17:
-                counts = selected.flatten().cpu().bincount(minlength=256).tolist()
-                p["layer17"] = b"".join(
-                    value.to_bytes(2, "little") for value in counts
-                ).hex()
-                histogram(p["layer17"], n)
-        p["routes"] = h.hexdigest()
-        choices.clear()
-        del selected, gates
-        d["prompt"][k] = p
-        events = d["events"][k] = dict(Counter(hits))
-        dispatch(events, n, d["arm"])
+        p, events = first(runner, api, items[k], LENGTHS[k], k, d)
         log("prompt", k, ev.fingerprint(p), events.get("exp_staged", 0))
 
     for k in keys + keys[::-1]:
@@ -403,7 +432,9 @@ def run(runner, tok, buf, d, raw, ref, targets):
         d["w3_answer"] = ev.fingerprint(ref["proof"]["pp1"])
 
 
-def measure(a, *, probe=run, validate=audit, drivers=DRIVERS, options=()):
+def measure(
+    a, *, probe=run, validate=audit, drivers=DRIVERS, options=(), sources=SOURCES
+):
     """Build one verified worker, allowing a matched within-worker comparison."""
     ev.check(
         "kernels" not in sys.modules and "huggingface_hub" not in sys.modules,
@@ -438,7 +469,7 @@ def measure(a, *, probe=run, validate=audit, drivers=DRIVERS, options=()):
         targets = native(a.inputs)
         raw = fixtures.tokens(a.fixtures)
         load = snapshot.Loader(staged, snapshot.PINS[mode], kernels.get_kernel)
-        d = r.named_environment({k: retrieval_check.source(k) for k in sorted(SOURCES)})
+        d = r.named_environment({k: retrieval_check.source(k) for k in sorted(sources)})
         d.update(
             index=i,
             mode=mode,
