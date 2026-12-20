@@ -218,10 +218,28 @@ def broad_kernels(mode, arm):
     }
 
 
+PANELS = ("compact", "prepared")
+
+
+def panel_kernels(mode, arm):
+    """Count 1+2+4+8 waves of 128 at the four fixed verifier widths."""
+    ev.check(mode in snapshot.PINS, "Unexpected mode")
+    ev.check(mode == "bf16" or arm not in PANELS, "Expected lossless attention")
+    chosen = arm if arm in PANELS else "standard"
+    return {
+        "bf16_" + ("" if layout == "standard" else layout + "_") + side + "128": (
+            15 * layers if mode == "bf16" and chosen == layout else 0
+        )
+        for layout in ("standard", *PANELS)
+        for side, layers in (("joint", 30), ("query", 10), ("out", 40))
+    }
+
+
 def job_kernels(mode, arm):
     ev.check(arm != "vectors" or mode == "bf16", "Expected BF16 vector jobs")
     return (
-        schedule("wide" if arm == "start" else arm)
+        panel_kernels(mode, arm)
+        | schedule("wide" if arm == "start" or arm in PANELS else arm)
         | broad_kernels(mode, arm)
         | {
             "capture_vector_tiled_" + side: 120 if arm == "vectors" else 0
@@ -238,7 +256,7 @@ def order(short=None, mode=None):
     if short == "jobs":
         one = ("wide", "start", "jobs", "expert", "broad")
         if mode == "bf16":
-            one += ("vectors",)
+            one += ("vectors", *PANELS)
         return one + one[::-1]
     return ("wide", short, short, "wide") if short else ORDER
 
@@ -248,6 +266,13 @@ def sources(short):
         return sources("start") | {
             "src/ranked_routes.rs",
             "src/tile_vectors.rs",
+            "src/bf16_panel.rs",
+            "src/exponent.rs",
+            "src/paired_panel.rs",
+            "src/qkv.rs",
+            "src/rows.rs",
+            "torch-ext/gb10_qwen4_lowbit/bf16_panel.py",
+            "torch-ext/gb10_qwen4_lowbit/qkv.py",
             "src/tiled.rs",
             "torch-ext/gb10_qwen4_lowbit/w3.py",
             "torch-ext/gb10_qwen4_lowbit/exponent.py",
@@ -272,6 +297,9 @@ def sources(short):
 
 
 def command(mode, arm):
+    if arm in PANELS:
+        ev.check(mode == "bf16", "Expected BF16 projection panels")
+        return command(mode, "wide") + ["--bf16-panel", arm]
     if arm == "vectors":
         ev.check(mode == "bf16", "Expected BF16 vector jobs")
         return command(mode, "wide") + ["--bf16-tile-vectors"]
@@ -304,6 +332,10 @@ def expected(ref, mode, arm):
         args.update(short_residual=arm)
     if arm == "start":
         args.update(fast_preflight=True)
+    if arm in PANELS:
+        args.update(
+            bf16_panel=arm, bf16_panel_bytes=0 if arm == "compact" else 2516582400
+        )
     if arm == "vectors":
         args.update(bf16_tile_vectors=True)
     if arm in ("jobs", "vectors"):
@@ -312,7 +344,10 @@ def expected(ref, mode, arm):
         args.update(expert_64=True)
     if arm in ("expert", "broad"):
         args.update(expert_major=True)
-    if arm in ("wide", "start", "jobs", "vectors", "expert", "broad") or arm in SHORT:
+    if (
+        arm in ("wide", "start", "jobs", "vectors", "expert", "broad", *PANELS)
+        or arm in SHORT
+    ):
         args.update(
             cycle_width=1024,
             linked_shared=True,
@@ -359,7 +394,7 @@ def check_path(path, n, arm):
         <= maximum
         <= (
             1024
-            if arm in ("wide", "start", "jobs", "vectors", "expert", "broad")
+            if arm in ("wide", "start", "jobs", "vectors", "expert", "broad", *PANELS)
             or arm in SHORT
             else 128
         )
@@ -766,7 +801,7 @@ if __name__ == "__main__":
         dest="short",
         action="store_const",
         const="jobs",
-        help="Compare fast preflight, Rust job ordering, 32 or 64 slots and vector BF16 activations against one wide control.",
+        help="Compare fast preflight, Rust job ordering, 32 or 64 slots, vector BF16 activations and eight-channel projections against one wide control.",
     )
     variant.add_argument(
         "--start",
@@ -784,7 +819,7 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--measure", choices=snapshot.PINS)
-    p.add_argument("--index", type=int, choices=range(12))
+    p.add_argument("--index", type=int, choices=range(16))
     for key in ("root", "fixtures", "cached"):
         p.add_argument("--" + key, type=Path)
     args = p.parse_args()

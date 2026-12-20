@@ -29,6 +29,8 @@ def graph(**kw):
         "linked_layout": None,
         "linked_rows": None,
         "linked_bf16": False,
+        "bf16_panel": None,
+        "_bf16_panels": None,
         "linked_experts": None,
         "linked_shared": False,
         "_linked_columns": None,
@@ -37,6 +39,20 @@ def graph(**kw):
         "rust_vocab128": False,
     }
     return NS(**(d | kw))
+
+
+def test_panel_owner(api):
+    _, target = api
+    a, b = object(), object()
+    with pytest.raises(RuntimeError, match="Changed BF16"):
+        target.Block.verify(
+            graph(_bf16_panels=a, runner=NS(_bf16_panels=b)), None, None
+        )
+    for change in ({"bf16_panel": "compact"}, {"_bf16_panels": b}):
+        base = graph(bf16_panel="prepared", _bf16_panels=a)
+        partner = graph(**(vars(base) | change))
+        with pytest.raises(RuntimeError, match="options changed"):
+            target._same_capture(base, partner)
 
 
 def test_context(api):
@@ -148,7 +164,9 @@ def test_linked_experts(api, monkeypatch, kind):
         with pytest.raises(RuntimeError):
             target._expert_plan(r, 128, 32)
         with pytest.raises(RuntimeError, match="replay"):
-            target.Block.verify(NS(_linked_columns=plans[0], runner=r), None, None)
+            target.Block.verify(
+                NS(_linked_columns=plans[0], _bf16_panels=None, runner=r), None, None
+            )
     assert front._LINKED_EXPERTS.get() is None
     assert not front._W3_TILE_VECTORS.get()
     monkeypatch.setattr(front, "_check_dense_jobs", lambda *a: False)

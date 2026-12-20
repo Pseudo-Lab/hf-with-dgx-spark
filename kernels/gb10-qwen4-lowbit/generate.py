@@ -1407,7 +1407,7 @@ def _linked_options(api, args):
         if args.linked_vocab32:
             linked.enter_context(api.front.linked_vocab32())
         if args.linked_bf16:
-            linked.enter_context(api.front.linked_bf16())
+            linked.enter_context(api.front.linked_bf16(layout=args.bf16_panel))
         if args.linked_vocab128:
             linked.enter_context(api.front.linked_vocab128())
         if args.linked_experts:
@@ -2237,6 +2237,12 @@ def main(*, loader=None, after_requests=None):
         help="Build all six expert queues and the route permutation on the GPU for 13 to 2048 prompt tokens. Requires --spark w3 or staged --spark bf16.",
     )
     parser.add_argument(
+        "--bf16-panel",
+        choices=("standard", "compact", "prepared"),
+        default="standard",
+        help="With --spark bf16, share activations across eight output channels in the 128-position verifier. Compact reads the existing lossless tiles. Prepared retains an extra 2.344 GiB.",
+    )
+    parser.add_argument(
         "--bf16-tile-vectors",
         action="store_true",
         help="Read four pairs of BF16 activations per lane in the wide verifier. Requires --spark bf16 and implies --ranked-jobs.",
@@ -2325,6 +2331,8 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.bf16_panel != "standard" and args.spark != "bf16":
+        parser.error("--bf16-panel requires --spark bf16 or --spark-1024 bf16")
     if args.bf16_tile_vectors:
         if args.spark != "bf16" or args.cycle_width < 256:
             parser.error(
@@ -3217,6 +3225,14 @@ def main(*, loader=None, after_requests=None):
                             row["expert_tile"] = runner.blocks[32].expert_tile
                             if args.linked_bf16:
                                 row["linked_bf16"] = runner.blocks[128].linked_bf16
+                                if args.bf16_panel != "standard":
+                                    block = runner.blocks[128]
+                                    row["bf16_panel"] = block.bf16_panel
+                                    row["bf16_panel_bytes"] = (
+                                        0
+                                        if block._bf16_panels is None
+                                        else block._bf16_panels.nbytes
+                                    )
                             if args.linked_layout:
                                 row["linked_layout"] = runner.blocks[128].linked_layout
                             if args.linked_mixed:

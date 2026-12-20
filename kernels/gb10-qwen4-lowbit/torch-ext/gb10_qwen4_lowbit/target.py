@@ -326,7 +326,13 @@ def _linked_inputs(
             elif span == 8:
                 from . import bf16_panel
 
-                projected = bf16_panel.inputs(runner.front, op, values, indexed)
+                projected = bf16_panel.inputs(
+                    runner.front,
+                    op,
+                    values,
+                    indexed,
+                    prepared=getattr(runner, "_bf16_panels", None),
+                )
             else:
                 projected = panel_parts(op, values, indexed)
             for state, proj in zip(ready, projected, strict=True):
@@ -338,8 +344,12 @@ def _linked_outputs(runner, layer, i, waiting):
 
     xs, rows, fs = zip(*waiting, strict=True)
     op = layer.self_attn.o_proj if i in runner.prefixes else layer.linear_attn.out_proj
-    panel = int8_panel if runner.rust_int8 else bf16_panel
-    ys = panel.outputs(runner.front, op, rows)
+    if runner.rust_int8:
+        ys = int8_panel.outputs(runner.front, op, rows)
+    else:
+        ys = bf16_panel.outputs(
+            runner.front, op, rows, prepared=getattr(runner, "_bf16_panels", None)
+        )
     return zip(xs, ys, fs, strict=True)
 
 
@@ -905,12 +915,14 @@ class Block:
 
             shared_panel.check_capture(runner, min(width, 128))
         self.linked_bf16 = width in (128, 256, 512, 1024) and front._LINKED_BF16.get()
+        self.bf16_panel = front._BF16_PANEL.get() if self.linked_bf16 else None
+        self._bf16_panels = None
         if self.linked_bf16:
             from . import bf16_panel
 
             if attn_tile != 32 or runner.rust_int8 or runner.front is None:
                 raise ValueError("Linked BF16 needs 32-row lossless projections")
-            bf16_panel.check_wave(runner)
+            self._bf16_panels = bf16_panel.check_wave(runner)
         self.linked_layout = (
             front._LINKED_LAYOUT.get() if width in (128, 256, 512, 1024) else None
         )
@@ -1061,6 +1073,10 @@ class Block:
             runner._commit_plans.append(self._commit_plan)
 
     def verify(self, current, proposal):
+        if self._bf16_panels is not None and (
+            self._bf16_panels is not self.runner._bf16_panels
+        ):
+            raise RuntimeError("Changed BF16 panels on linked replay")
         if self._linked_columns is not None and (
             self._linked_columns is not self.runner._linked_columns
             or not self._linked_columns.ready()
@@ -1106,6 +1122,8 @@ def _same_capture(base, short):
         "linked_state",
         "rust_vocab32",
         "linked_bf16",
+        "bf16_panel",
+        "_bf16_panels",
         "rust_vocab128",
         "linked_experts",
         "linked_shared",

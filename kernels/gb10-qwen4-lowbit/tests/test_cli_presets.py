@@ -1585,3 +1585,22 @@ def test_bf16_tile_vectors(monkeypatch):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *flags, "--bf16-tile-vectors")
+
+
+def test_bf16_panel(monkeypatch):
+    for label in ("--spark", "--spark-1024"):
+        baseline = parse(monkeypatch, label, "bf16")
+        assert baseline["bf16_panel"] == "standard"
+        for layout in ("compact", "prepared"):
+            assert parse(monkeypatch, label, "bf16", "--bf16-panel", layout) == {
+                **baseline,
+                "bf16_panel": layout,
+            }
+            with pytest.raises(SystemExit):
+                parse(monkeypatch, label, "w3", "--bf16-panel", layout)
+    for flags in (
+        ("--bf16-panel", "compact"),
+        ("--spark", "bf16", "--bf16-panel", "unknown"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags)

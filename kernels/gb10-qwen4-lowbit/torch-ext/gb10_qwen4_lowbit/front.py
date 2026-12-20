@@ -63,17 +63,24 @@ _FIXED_QSA = ContextVar("gb10_fixed_qsa", default=None)
 
 
 _LINKED_BF16 = ContextVar("gb10_linked_bf16", default=False)
+_BF16_PANEL = ContextVar("gb10_bf16_panel", default="standard")
 
 
 @contextmanager
-def linked_bf16(enabled=True):
+def linked_bf16(enabled=True, *, layout="standard"):
     """Share lossless attention projections in 128-position captures."""
     if type(enabled) is not bool:
         raise TypeError("linked_bf16 expects a Boolean")
+    if type(layout) is not str or layout not in ("standard", "compact", "prepared"):
+        raise ValueError("Expected standard, compact or prepared BF16 panels")
+    if not enabled and layout != "standard":
+        raise ValueError("The BF16 panel choice needs linked BF16")
     saved = _LINKED_BF16.set(enabled)
+    panel = _BF16_PANEL.set(layout)
     try:
         yield
     finally:
+        _BF16_PANEL.reset(panel)
         _LINKED_BF16.reset(saved)
 
 
@@ -525,7 +532,7 @@ def active(binding, ids, *, deferred=None):
 
 
 def _launch(function, blocks, threads, *tensors, rows=1, control=None):
-    # H16 or W3 expert projection appends a single by-value u64 after its pointers.
+    # An optional by-value u64 follows the pointer arguments.
     from cuda.bindings import driver as cu
 
     values = [t.data_ptr() for t in tensors]

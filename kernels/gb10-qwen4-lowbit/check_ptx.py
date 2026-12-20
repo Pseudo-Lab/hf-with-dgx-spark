@@ -375,6 +375,10 @@ EXPECTED = {
         "attn_in_d32": 8,
         "bf16_in128": 8,
         "bf16_out128": 8,
+        "bf16_compact_in128": 9,
+        "bf16_compact_out128": 9,
+        "bf16_prepared_in128": 5,
+        "bf16_prepared_out128": 5,
         "attn_out_shared": 5,
         "vattn_out_shared": 5,
         **{f"vattn_out_d{d}": 5 for d in (1, 2, 4, 6, 8, 10, 12, 14, 16)},
@@ -569,6 +573,10 @@ def signatures(text):
                 ("fused_delta_inline", 10),
                 ("fused_delta_panels", 10),
                 ("prefill_rates", 5),
+                ("bf16_compact_in128", 8),
+                ("bf16_compact_out128", 8),
+                ("bf16_prepared_in128", 4),
+                ("bf16_prepared_out128", 4),
                 ("query_pairs", 7),
                 ("value_pairs", 8),
                 ("group_long_first", 6),
@@ -1707,6 +1715,39 @@ def survivor_ptx(text):
         )
 
 
+def eight_channel_ptx(text):
+    """Check static unrolling, mixed FP32 products and the final shuffle tree."""
+    for name, groups, fma, v8, v4, permutes in (
+        ("bf16_compact_in128", 2, 4096, 64, 0, 96),
+        ("bf16_compact_out128", 1, 4096, 64, 0, 256),
+        ("bf16_prepared_in128", 1, 512, 8, 4, 0),
+        ("bf16_prepared_out128", 1, 512, 0, 20, 0),
+    ):
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = entry.group(0)
+        outputs = 8 * groups
+        exchange_ptx(body, [8, 8, 8, 8, 4, 4, 2] * outputs, name)
+        check(
+            body.count("ld.global.v8.b32") == v8
+            and body.count("ld.global.v4.u32") == v4
+            and body.count("prmt.b32") == permutes
+            and body.count("fma.rn.f32.bf16") == fma
+            and body.count("shfl.sync.bfly.b32")
+            == body.count("add.rn.f32")
+            == 8 * outputs
+            and body.count("cvt.rn.bf16.f32")
+            == body.count("@wr st.global.b16")
+            == outputs
+            and "bra" not in body.split("shfl.sync.bfly", 1)[-1]
+            and all(
+                op not in body
+                for op in ("fma.rn.f32x2", "ftz.", "bar.sync", "ld.local", "st.local")
+            ),
+            f"Unexpected channel grouping or reduction in {name}",
+        )
+
+
 def linked_bf16_ptx(text):
     # Channels per half warp, 16-row groups, unrolled half tiles, opcode.
     for name, c, g, u, mixed in (
@@ -1931,6 +1972,7 @@ def run(names, *, build=False, compile_again=False):
             prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
             linked_bf16_ptx(ptx.read_text())
+            eight_channel_ptx(ptx.read_text())
             screen_ptx(ptx.read_text())
             survivor_ptx(ptx.read_text())
             mixed_panel_ptx(ptx.read_text())
