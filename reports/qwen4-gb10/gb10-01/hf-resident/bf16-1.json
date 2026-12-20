@@ -1,0 +1,551 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "basalt_fixtures.py": "ea6fcf6537936a3961e36c219bef6dd03df1f5a6d6ccdee5e3ee68e4e960b0a8",
+    "basalt_speed_check.py": "e950d3b3f46f7e24f9a8a4c00bdf4afca90c4e0fdee943f13efab3bab2d632bd",
+    "basalt_speed_run.py": "40934bd8fef186e3aeaaca3be3e551785d78e5b787d183e78d0d772dd200dab9",
+    "cycle_width_run.py": "86b87b2388ea1f6d33d5551ed16305794ba16b427093f78f798cd3e128d09de9",
+    "gb10_memory.py": "b25a0358d7276484bec358710cef083c728e60356250af2b91dc3d85eafe732e",
+    "generate.py": "3e2a3c952903417ac12d8e26f055b936c28626f2fcc62ac6f214b29c1bb4019d",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "spark_profile.py": "41c7873b71217edbed99a28656615635369afd09ff0988c6fffae4a238e6bf1b",
+    "spark_profile_check.py": "6ac11af3fe4097af72b92a82f1985a22af96ea244613bf150eb34300561d7c4d",
+    "spark_profile_cli.py": "ef4ecc59640ecb303ad5965993ffa68f483fb7409e969d7cecfdc9392e762b88",
+    "src/bf16_panel.rs": "177ca5f0917451595a8d2d94adfa564ad1fe6cda6d3ed95b497821aaa1dce54b",
+    "src/exponent.rs": "70d84713372aa77d63feca1832444cd4f1a8ffc1a259641bde70532bb567e0ba",
+    "src/int8_panel.rs": "9808606f04ef356c00b9b6aa0f2763acd9ccb59f55fbb70ad8ff407785eb0670",
+    "src/linked_commit.rs": "1305ec65d3e7b1c1ff21530a20fcbaef2d37b329add7d09ce89977e5489aec5a",
+    "src/paired_panel.rs": "3bb2aa0ae330bb943fcf9a1ddc86e4651e9cd405bccf9e8ba4fb567855afbb50",
+    "src/preflight.rs": "5dcb51e844db16de585a48d6a4e49036a0d8871d3bc9294c30c1b71cb7d73a01",
+    "src/qkv.rs": "12721d2c4488f62f0576efd5dd31fb5cb45cde1ece148caef3c9f212e9580c25",
+    "src/ranked_routes.rs": "fadf5c5cac967a9f005b33b56f4cab96baface1847da868232686bc87e7aa90f",
+    "src/routes.rs": "b6fe6b1ebf35957bd44da880f9c565fea1b146d5f5a61837f533ad7e881df143",
+    "src/rows.rs": "469f094b4309eeb2bc3c72cdfe50bc0d529f4332ce11adf12bd14d24b16daf84",
+    "src/tile_vectors.rs": "c164b648ddf6d70b7104571bd6204c080cb0aed3610bd8e28d3acdb220180a9e",
+    "src/tiled.rs": "b747156a44fb4242e22de5e884fda8c3dff6509b4daeb5bab360338b0e9f0ee2",
+    "torch-ext/gb10_qwen4_lowbit/bf16_panel.py": "78b322ff9e2b08de68b4b1bf862c96860685ad129fc076fcfce2e13b5dc24d0e",
+    "torch-ext/gb10_qwen4_lowbit/draft.py": "5c5ad7a8d5e2dd4074f8b05de98dc80f468b1f10ce7cf8631489665df48ce2ce",
+    "torch-ext/gb10_qwen4_lowbit/early_grams.py": "3dd4aa54fb7ac1bbd88ccd3f84648cef1efeb005049ac49861ffca92abb063be",
+    "torch-ext/gb10_qwen4_lowbit/exponent.py": "9176c6ce057c823e086bdd35990e4e1865b68f808152590671c6510708a49894",
+    "torch-ext/gb10_qwen4_lowbit/front.py": "895f50d2d51c9cfccc5ccee19bb585c6ff05572e6a650b732eccae65e016e038",
+    "torch-ext/gb10_qwen4_lowbit/int8_panel.py": "aeaa1739d7324f9d777bfea5b5c6bbf0f4c790982990c1eb21f5873f5483d6ab",
+    "torch-ext/gb10_qwen4_lowbit/lanes.py": "c99a358e6d84f484e06e87b915e6dd17ae26ee4599f1695f4461670cd77d719f",
+    "torch-ext/gb10_qwen4_lowbit/linked_commit.py": "7ad727600cbf8de0486115eb00869d0d43ea400a58224ab4ef6c9878abe4f600",
+    "torch-ext/gb10_qwen4_lowbit/lossless.py": "cc7d835b909b1b4f9f2f90e22468e304f2386a52d455c8c516ce8581cdea1b09",
+    "torch-ext/gb10_qwen4_lowbit/moe.py": "91d8876492076c8e32a6d04b85c24ee8c2569bff4338affbd66e1c45df52a8f4",
+    "torch-ext/gb10_qwen4_lowbit/narrow_int8.py": "41c1b5ce06dc86d4ee7fa6a36be262b54746d6018a4a7969049118053d7b5bb0",
+    "torch-ext/gb10_qwen4_lowbit/packing.py": "eb99702f291f1785342413fef37a56da100ead22a8a3a86a5493fc5a673b170d",
+    "torch-ext/gb10_qwen4_lowbit/pairs.py": "b0daa31b8a23e4029502b93fa5386c328d55d74abfea4256a02c816e12200c70",
+    "torch-ext/gb10_qwen4_lowbit/ple_panel.py": "845ffcf655b6a6470da46983fcd7b14b61ab3c6a4a00cef667e105d77b4ddd50",
+    "torch-ext/gb10_qwen4_lowbit/preflight.py": "93536a88f2b761c1867fca7588d0b123e7b0d8d273edb373c930c282bb138b39",
+    "torch-ext/gb10_qwen4_lowbit/preflight_bits.py": "6a06d0c8c0c0645f3651fa13ebe93292f1bbe95a61ce1467e59347a311822b9b",
+    "torch-ext/gb10_qwen4_lowbit/qkv.py": "29274f8f5a809ddbc059fc1750e970600e326d30866cbd32d01858067725ef87",
+    "torch-ext/gb10_qwen4_lowbit/ranked_routes.py": "4883baabe96f289afe4a48b67852629df2e84e4744f932089fe9e34d0b6995bb",
+    "torch-ext/gb10_qwen4_lowbit/stream.py": "23b571d3a2efabf4825aace07785012eb2ccba873b0b1c66a61b83a3ce60af0d",
+    "torch-ext/gb10_qwen4_lowbit/symmetric.py": "1524c226ea3e8cd44b986d8e553ab3a9ec0cf13387807ec2a06a1f093a537056",
+    "torch-ext/gb10_qwen4_lowbit/target.py": "404054a8f6c36e1d967f81de00faba53cb1eb28151349f792f1e49b751238823",
+    "torch-ext/gb10_qwen4_lowbit/vocab_panel.py": "85ea01a2da296b24a32bb598026fa77249ba3b041d7aa6f077fcba064e57fa8d",
+    "torch-ext/gb10_qwen4_lowbit/w3.py": "309245a842022dd248e50fa0fff701cbe53ea5866498920495e133b51332c446",
+    "torch-ext/gb10_qwen4_lowbit/wide_suffix.py": "51fb4c97d8df321adbbf7d1c642bdf923e99ed524f42577c2de2f9728a4a89b6"
+  },
+  "index": 1,
+  "mode": "bf16",
+  "arm": "keep-attention",
+  "anchor": "3813208aceb81c52651d34cf8c421163072c30ab48708f3c3df1da90bd76f76c",
+  "command": [
+    "--spark-1024",
+    "bf16",
+    "--bf16-panel",
+    "prepared"
+  ],
+  "fixtures": {
+    "source": "jesdga95/basalt",
+    "revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "files": {
+      "conv": "d11820f93433545689cb29d964b924bb8dccae38ce3513ae07c8e33352705ca0",
+      "prose": "0677b11b48ba92d4aedcfa19fb1b4cb33c20fb560b8e72f0fcd4a7e8a410521f",
+      "struct": "e18d5aa0114ed9669ad552c7762a657b2e8dca2b2a87cd3715b60af1bd76350f",
+      "prefill": "90c2ed956c20d970fc6086c668f510c1e4e51a301fcb9e2c29e1159bd7108252"
+    },
+    "lengths": {
+      "conv": 38,
+      "struct": 98,
+      "prose": 19,
+      "pp1": 16676,
+      "pp2": 16676,
+      "pp3": 16676
+    },
+    "limits": {
+      "conv": 1200,
+      "struct": 8192,
+      "prose": 1200,
+      "pp1": 32,
+      "pp2": 32,
+      "pp3": 32
+    },
+    "nonces": [
+      [
+        89852,
+        42057,
+        129781,
+        143922
+      ],
+      [
+        78997,
+        95817,
+        55213,
+        62781
+      ],
+      [
+        121792,
+        24359,
+        30457,
+        51474
+      ]
+    ],
+    "sha256": {
+      "conv": "344497f06975ddbbb539e21125ebbe7daef4ba2afc2a7fb5ff9d39e2a740e316",
+      "struct": "32a5bd7b694ff2c1b91bdf5bc1a565065ce80c5e4def743f2bcf5471544010b4",
+      "prose": "f75b7b65b8196a68fd20357478d2f76156d1eca50d4b337bbd3c2f9aed05674f",
+      "pp1": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "pp2": "750b9eb04a5b6ab644206d18e03e9782322daa8baa90e8d66b017ba499818f8e",
+      "pp3": "9795b6ba13d5664e901f7a185514c0ad870c7554a7bf78f90351f1a406e9dce7"
+    }
+  },
+  "source": null,
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "60574a1707c20425b1bdbbf8b2a9abc5c703f919",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "60574a1707c20425b1bdbbf8b2a9abc5c703f919",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "60574a1707c20425b1bdbbf8b2a9abc5c703f919",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "60574a1707c20425b1bdbbf8b2a9abc5c703f919",
+        "dirty": false
+      }
+    }
+  },
+  "driver_sha256": "04c0e97bdb1d793add95824cd28d3a29d44d62be5734a6c1c3d676dee69e6120",
+  "timings": [
+    {
+      "output": "13c027d27a5049995b6d5d517cb5dece49cbf84cea73f8f8c0c67ea6a8c53491",
+      "cache": "7175994998d1623d25b6dd1fc8f03ab10616cf086716b1db34fb9ebc3fb1b27f",
+      "first_ns": 190283586,
+      "last_ns": 13506601495,
+      "total_ns": 13508035215,
+      "key": "conv",
+      "route": "2fa6659c0ea6ead1c2360dacb61d9498d259197387e83f94fe0997cd5714f1ff"
+    },
+    {
+      "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+      "cache": "6019a8da9fbef9aaf0e92448dcfb0b065e2600cc9feae93e183793b2b6aa1f81",
+      "first_ns": 219829418,
+      "last_ns": 9313905616,
+      "total_ns": 9315145913,
+      "key": "struct",
+      "route": "dc853902d679e9cfebdf4fb07f366b40b052ef9729532c626d3fc6f8420640a7"
+    },
+    {
+      "output": "8b7908cb6840817edb08b9c49c4598636b9639040eb530e675e886a78c9b59e2",
+      "cache": "8ffb84b0488e4cc743239b708ca7e0d8ae56b937c15f597d0e4235e99477aef9",
+      "first_ns": 146442189,
+      "last_ns": 19871482260,
+      "total_ns": 19872461390,
+      "key": "prose",
+      "route": "a56c9e4a4cb15f4b591ac6837760c0eef48a49e6b43bf7fe207a4b55c328cdf8"
+    },
+    {
+      "output": "8b7908cb6840817edb08b9c49c4598636b9639040eb530e675e886a78c9b59e2",
+      "cache": "8ffb84b0488e4cc743239b708ca7e0d8ae56b937c15f597d0e4235e99477aef9",
+      "first_ns": 110474361,
+      "last_ns": 19937110099,
+      "total_ns": 19937991598,
+      "key": "prose",
+      "route": "a56c9e4a4cb15f4b591ac6837760c0eef48a49e6b43bf7fe207a4b55c328cdf8"
+    },
+    {
+      "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+      "cache": "6019a8da9fbef9aaf0e92448dcfb0b065e2600cc9feae93e183793b2b6aa1f81",
+      "first_ns": 227867627,
+      "last_ns": 9398976492,
+      "total_ns": 9400163238,
+      "key": "struct",
+      "route": "dc853902d679e9cfebdf4fb07f366b40b052ef9729532c626d3fc6f8420640a7"
+    },
+    {
+      "output": "13c027d27a5049995b6d5d517cb5dece49cbf84cea73f8f8c0c67ea6a8c53491",
+      "cache": "7175994998d1623d25b6dd1fc8f03ab10616cf086716b1db34fb9ebc3fb1b27f",
+      "first_ns": 185168462,
+      "last_ns": 13549361341,
+      "total_ns": 13550878278,
+      "key": "conv",
+      "route": "2fa6659c0ea6ead1c2360dacb61d9498d259197387e83f94fe0997cd5714f1ff"
+    }
+  ],
+  "proof": {
+    "conv": {
+      "tokens": 906,
+      "output": "13c027d27a5049995b6d5d517cb5dece49cbf84cea73f8f8c0c67ea6a8c53491",
+      "logits": "b2bf449d80bb994e9d3853fced6c75940ce7c3faf184092ff444774947b0bf97",
+      "eos": true,
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "9b0ee2bd7b9ddbb994a1d6d458d46063623f7a71519bc514fbde69d7e7d2e00d"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "51a8275fd030e26c27a2af5766e0107c29ca2b6a34993a942019e94f583ac4f3"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "5fd399031ea7fa0ff43b2792a145a63ab184c76bcaa6d34dd1323277549953a6"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 4828160,
+          "sha256": "09c921a9b3c21c4494373f33fc1b38cf51c9c6e3feb4c01bc13439198a786161"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 4828160,
+          "sha256": "dbb932c885f584a22bc385c7188d3915cad3894cbb40df562fd21e90d90ceee3"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 302080,
+          "sha256": "d0a215974c84e7308c814c96887798d306d64826998dd6edbda447c2d707834d"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "821d16421da279afa44b2d682c5be621bd7753dd5547a92878600aaef20bd688"
+        }
+      }
+    },
+    "struct": {
+      "tokens": 7630,
+      "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+      "logits": "693e96a6947b3423390cfb05ac18588ceb450e4ab63e6c02d7062ecd05ebf4db",
+      "eos": true,
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "de063adde554db7a4341908552e6176723ea047d9f20b8532a8c70d66108e9f6"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "8025a828ad1d4fc0d5c964d60a361bbcb8e3e017488e87d8003abee3752936c1"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "572ac009c083e14706fea13fd46e4ed96d7c4bea98ec219dad4f294fbb871f0f"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 39562240,
+          "sha256": "6558b0efaeb06274df8e3da197ac19ab40295c3d73cb6202ad4f7803e21e5dde"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 39562240,
+          "sha256": "ad7f4b3364e057712f7a1b036ebc4113c76e69e16f512a3cf299cdaa43a15b6f"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 2472960,
+          "sha256": "a1551501c531c75bad75b1eb18d6414ea6f41df546659e5b18b0914b4b8c7503"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "196b737613cc73a2d4a6e16c40809be9a6fbfe3acc92fb5ccdc85a2d980b72d1"
+        }
+      },
+      "structured": {
+        "objects": 200,
+        "matching": 200,
+        "closed": true,
+        "complete": true
+      }
+    },
+    "prose": {
+      "tokens": 1200,
+      "output": "8b7908cb6840817edb08b9c49c4598636b9639040eb530e675e886a78c9b59e2",
+      "logits": "838b4a0a10f2f8cc9cdf3eb9b13dc8ed3da2e238546c2a25879d3317622ed303",
+      "eos": false,
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "f2b33ac4df09735043bc3ae98c2abbc2d343a5c59c402bd7374e6754990cb017"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "0133df319aaf9313fcc559d5c08817bc1e8c17e5edc7e8a519fe938c00e724d1"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "fd878e44c96650fd8c01248ad05bedacc4f523c44bf2acc1e3acc4ceb386951f"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 6236160,
+          "sha256": "17db6a9d5eb90ac969495a2b363dc5efddfa49021c70caf856c50bbd6e7dff4a"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 6236160,
+          "sha256": "74f93179e4a63886e2d5b9df5964390ffdece00cb02e9a679ee680a6e538391d"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 390400,
+          "sha256": "95e274436e45b7e79b72e020250f9ca8d218f5b9a94fd647c26304d0554d897b"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "56eb22811127e18d61d753f14ebea8aa18d086811bd719593b1b6dcb9b612c50"
+        }
+      }
+    }
+  },
+  "paths": {
+    "conv": {
+      "verification_blocks": 342,
+      "verified_proposals": 854,
+      "matches": 563,
+      "periodic_blocks": 0,
+      "largest": 8,
+      "paired_steps": 0,
+      "cycles1024": 0,
+      "sha256": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289"
+    },
+    "struct": {
+      "verification_blocks": 48,
+      "verified_proposals": 7949,
+      "matches": 7581,
+      "periodic_blocks": 8,
+      "largest": 1024,
+      "paired_steps": 0,
+      "cycles1024": 7,
+      "sha256": "dfecbe66be70e495b47cd84b60b47f4dda7c6f8acd36383f9d8ab02d03275062"
+    },
+    "prose": {
+      "verification_blocks": 548,
+      "verified_proposals": 1170,
+      "matches": 650,
+      "periodic_blocks": 0,
+      "largest": 8,
+      "paired_steps": 0,
+      "cycles1024": 0,
+      "sha256": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097"
+    }
+  },
+  "startup": {
+    "ns": 42364612945,
+    "warmups": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "forwards": 24,
+    "steps": 1024,
+    "comparisons": 2112,
+    "status_reads": 2112,
+    "bf16_logit_bytes": 348887613440
+  },
+  "until_output_ns": 107430879466,
+  "jobs": {
+    "bf16_joint128": 0,
+    "bf16_query128": 0,
+    "bf16_out128": 0,
+    "bf16_compact_joint128": 0,
+    "bf16_compact_query128": 0,
+    "bf16_compact_out128": 0,
+    "bf16_prepared_joint128": 450,
+    "bf16_prepared_query128": 150,
+    "bf16_prepared_out128": 600,
+    "compact_wide": 120,
+    "rank_jobs_256": 0,
+    "rank_jobs_512": 0,
+    "rank_jobs_1024": 0,
+    "expert_jobs_256": 0,
+    "expert_jobs_512": 0,
+    "expert_jobs_1024": 0,
+    "broad_jobs_256": 0,
+    "broad_jobs_512": 0,
+    "broad_jobs_1024": 0,
+    "capture_broad_up": 0,
+    "capture_broad_down": 0,
+    "w3_broad_tiles_up": 0,
+    "w3_broad_tiles_down": 0,
+    "capture_vector_tiled_up": 0,
+    "capture_vector_tiled_down": 0,
+    "z_panel_i8_quad_2048_128": 0,
+    "i8_prepared_joint128": 0,
+    "panel_i8_query_2048_128": 0,
+    "i8_prepared_query128": 0,
+    "panel_i8_quad_4096_128": 0,
+    "i8_prepared_out128": 0,
+    "vocab4_d128": 0,
+    "vocab12_d128": 15,
+    "vocab_prepared_d128": 0
+  },
+  "cli": {
+    "settings": {
+      "engine": "stream",
+      "profile": "lossless-plus",
+      "prompt_tokens": 98,
+      "prompt_ids": true,
+      "eos": true,
+      "proposal_depth": 7,
+      "adaptive": true,
+      "screen_head": false,
+      "screen_bits": null,
+      "linked_qsa": true,
+      "linked_state": true,
+      "linked_vocab32": true,
+      "linked_vocab128": true,
+      "rust_mixer": true,
+      "window_limit": 16,
+      "expert_tile": 32,
+      "attn_tile": 32,
+      "linked_bf16": true,
+      "mapped_grams": true,
+      "rust_pack": true,
+      "bf16_panel": "prepared",
+      "bf16_panel_bytes": 2516582400,
+      "reuse_preflight": true,
+      "cycle_width": 1024,
+      "linked_shared": true,
+      "linked_rows": "fused",
+      "linked_ple": true,
+      "qsa_fixed": 8,
+      "device_preflight": true,
+      "share_preflight": true,
+      "draft_graphs": 23,
+      "linked_commit_plans": 8,
+      "graph_grams": "recent",
+      "ahead_grams": true
+    },
+    "path": {
+      "verification_blocks": 48,
+      "verified_proposals": 7949,
+      "matches": 7581,
+      "periodic_blocks": 8,
+      "largest": 1024,
+      "paired_steps": 0,
+      "cycles1024": 7,
+      "sha256": "dfecbe66be70e495b47cd84b60b47f4dda7c6f8acd36383f9d8ab02d03275062"
+    },
+    "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+    "tokens": 7630,
+    "total_seconds": 9.43993831507396,
+    "ttft_seconds": 0.2626659399829805,
+    "decode_tok_s": 831.3915223886435
+  },
+  "hub": {
+    "pin": "version",
+    "loaded": [
+      "gb10-qwen4-lowbit",
+      "gb10-qwen4-attention",
+      "gb10-rmsnorm-gated",
+      "gb10-binary-draft"
+    ],
+    "namespace": "huggingface-KREW",
+    "offline": true,
+    "preflight": true,
+    "revision": "60574a1707c20425b1bdbbf8b2a9abc5c703f919",
+    "counts": {
+      "gb10-qwen4-lowbit": 125,
+      "gb10-qwen4-attention": 45,
+      "gb10-rmsnorm-gated": 10,
+      "gb10-binary-draft": 10
+    },
+    "sources": {
+      "docs/check_hf_snapshot.py": "d85ca43d47f414a3d15cc379f16aa44c0cb5825937bbe0e1225b897add21378a",
+      "docs/check_hf_spark.py": "d7d6e4e16ae5e73df5b7b02de3602ffebc11147ce7d8c8d0549b940e4ba4006e",
+      "kernels/gb10-qwen4-lowbit/prefix_session.py": "1af1dbc16fe28f172d685a1e2228d79a56ef83fc2688e3e1bca1cb2feae283bc",
+      "kernels/gb10-qwen4-lowbit/build.toml": "c00cc76431eecfd87c266ccd7cd12c45a7b6e7f1e0e0bb33922165c7fae231b7",
+      "kernels/gb10-qwen4-attention/build.toml": "57120eccb14e564db9092ed0c212f2e5bc40e638c00a845919fd06b7d329b9a1",
+      "kernels/gb10-rmsnorm-gated/build.toml": "9cb645ed13bd5d58197285837e37fde80926a3cd185b1e04da2faf8b4a81c20f",
+      "kernels/gb10-binary-draft/build.toml": "562e6c5f3969eb115f16df86493f9fb819a2b3a7d419b742039c1c26292f68b0",
+      "kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/device.ptx": "3bb083a971de3a7978d4ee3003b221f44a26bb5701eff41d919db3a2a3b75f35",
+      "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/device.ptx": "884aea36eec56d848c87a6201215998a420c04b29d459c3097cd0781a885690f",
+      "kernels/gb10-binary-draft/torch-ext/gb10_binary_draft/device.ptx": "fd1bd87f07bbf62f975402ea3644c1f09ff9d5443b86bd610ae282fccb5e1895"
+    }
+  },
+  "peak": 82602048000,
+  "reserved": 84827701248,
+  "verified": "be4cdba02a546daafa2baaf9e5f0e67275f57cd309dc87c27fc520623e669a2a"
+}

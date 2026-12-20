@@ -1,0 +1,37 @@
+{
+  "commit": "9381715cfcc14b9d9682a045dcbfc0e3c5e053f2",
+  "ptx": "3bb083a971de3a7978d4ee3003b221f44a26bb5701eff41d919db3a2a3b75f35",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "original": {
+    "expert": {
+      "timing.json": "502b78c41304ac812e7dacf041dc355cca89f6b02d5b91702db2b9a52e02e3a6",
+      "memcheck.log": "7c2cfd9da7821322012d803062b87b80a193425e27e5cef1a43ba1ab1b695048",
+      "plans.json": "3c556e5560e275f1c4b5dc4f14ff08559affda9dc537df213fcbdc828322f6a0",
+      "pilot.py": "14c024476c59c1f0c2017ddc72352b1cb7bb6974e12c1cd808949545cffb0f59",
+      "run.sh": "14a769187af22f03799a20ead60dbf98727fcd4f13882192b608387cdf1d4590",
+      "src/device.rs": "c99a1741317d2dfce2c47405920425ba143f61b56a9a8993f50228dcfae062d3",
+      "torch-ext/gb10_qwen4_lowbit/device.ptx": "8b555a8f33fe7b73b4c1a7a13a443af52dbe4e7348500f0d7a2ba8ab40d5ada7",
+      "src/crest.rs": "f37732d75aeaf38000a8de48f5bec23ac4dee46788e7370aedd6954f856f2865",
+      "sizes.json": "e09c9343490373d3a67f6da7a7a8d5b15370d4bec2be87cf701d7b92b707d3f8"
+    },
+    "attention": {
+      "timing.json": "23e22eda079075d8c8660dc0cfeb59fe0b50d431f3eabe0ea4a65ccb4ee34799",
+      "memcheck.log": "d30a29435e722d85dd31ba04e158546f72eb9ee3c2e4813db354fd7c1efdac96",
+      "plans.json": "2459a9aafafacb3ea544db553cf0fd0f4e43a1bc88c79e4bd1bd26448505d729",
+      "pilot.py": "1b6ff27f2377213cabeaa5a2c5b141b2ca7bd62c24c533026446000137e41026",
+      "run.sh": "1f9a0ada194d4f9ea8ddcd32d10f14a52c9c97aabf1028b4569cf4ece3226922",
+      "src/device.rs": "0edcd5537efa78257d7598a3908a4f5a4ee54e5d1a318ff68369d75040420f46",
+      "torch-ext/gb10_qwen4_lowbit/device.ptx": "86167860f0d6bb7953224b58f7149fa398ad30289d876a144e6b55e4ba9de9bf",
+      "src/narrow_bf.rs": "fb6d622b958b8746da4059ec5ebc48ff9b3ba20fa7ddc199141c06542e8d7bc9"
+    }
+  },
+  "replay": {
+    "attention.json": "2459a9aafafacb3ea544db553cf0fd0f4e43a1bc88c79e4bd1bd26448505d729",
+    "attention.py": "946341805e337d58a521788efbb0c7e349b73e110843e4fe1c10e9e6aa21763c",
+    "crest.rs": "f37732d75aeaf38000a8de48f5bec23ac4dee46788e7370aedd6954f856f2865",
+    "expert.json": "3c556e5560e275f1c4b5dc4f14ff08559affda9dc537df213fcbdc828322f6a0",
+    "expert.py": "a28f503dd33c090eb032bfa9b0fe0b2963d23e9070f5678ec1979cbae6f9ba48",
+    "narrow_bf.rs": "fb6d622b958b8746da4059ec5ebc48ff9b3ba20fa7ddc199141c06542e8d7bc9",
+    "run.py": "f495499e1c48c3e065b926994af7c357e19dc0cd005afeb4727a0f4e18786c75"
+  }
+}

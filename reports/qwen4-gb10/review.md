@@ -47,6 +47,19 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 
 기존 측정에서 어텐션, 가중치·캐시, 생성 추적, 부위별 민감도, 저비트 검정, 연산자, 외부 모델의 파일 목록, 전체 생성과 공개 질문의 요약치가 서로 맞는지 검사한다. 원본 로그가 실제 장비에서 생성됐다는 증명이나 모든 서술의 검증은 별도의 일이다. 모델 출력과 성능을 직접 확인하려면 다음 재현 실험을 진행한다.
 
+### 검토에 쓸 수 있는 CPU가 여러 개라면
+
+`--jobs 4`는 독립적인 검사를 최대 네 개씩 실행한다. 기본값은 1이다. 검사 범위에 맞춰 아래 두 명령 중 하나를 실행한다.
+
+```bash
+# 네 패키지와 Hugging Face 기여 후보
+python3 -BES reports/qwen4-gb10/verify.py --git --focus hf --jobs 4
+# 전체
+python3 -BES reports/qwen4-gb10/verify.py --git --jobs 4
+```
+
+프로세스가 끝나는 순서와 관계없이 목록 순서대로 성공과 실패를 표시한다. 첫 실패 뒤에도 나머지를 검사하고 하나라도 실패하면 종료 코드 1을 반환한다. `--list`를 추가하면 실행할 목록만 출력한다. GPU 추론을 동시에 측정하거나 메모리가 빠듯하면 병렬도를 낮춘다. 이 옵션은 저장된 결과를 검토할 때만 쓰며 GPU 커널이나 모델의 처리량에는 적용되지 않는다.
+
 ### 웹에서 생략된 변경 파일 찾기
 
 [GitHub의 변경 내역 한도](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#diff-limits)를 넘은 PR은 웹에서 파일 일부가 보이지 않을 수 있다. [로컬 검토 도구](review_diff.py)는 PR 1번을 시작한 `9499968`부터 현재 `HEAD`까지 Git이 보고한 경로를 하나씩 배정한다. Git 이력이 있는 복제본의 루트에서 실행한다. 작업 중인 수정과 스테이징한 변경은 포함하지 않는다.
@@ -75,7 +88,7 @@ python3 -BES reports/qwen4-gb10/review_diff.py --area hf --contains benchmark-sn
 | 디코더와 속도 | `python3 -BES reports/qwen4-gb10/verify.py --focus decode` | 거절한 초안의 상태 복원, 전체 생성 로짓, 공개 입력의 첫 토큰과 처리량, [혼합 전문가의 검증 시간](mixed-decode.md) |
 | 양자화와 답변 | `python3 -BES reports/qwen4-gb10/verify.py --focus quality` | [비트 예산과 답변 전환](quantization.md#4비트-한도를-어느-가중치에-적용할까), 같은 가중치의 구현별 일치, 450문항 비교 |
 
-`quality`에서 [3비트 모델의 문항별 변화와 불확실성](trellis-fit.md#비슷한-3비트-예산에서-정답이-바뀐-문항)을 확인한다. 같은 모델에서 변환기만 바꿔 비트가 유지되는지 확인하려면 `loading`으로 [n-gram 전체](packing.md#전체-128개-조각을-변환한-시간)와 [최초 변환](trellis-fit.md#전체-체크포인트로-확인한-최초-변환)을 검산한다.
+`quality`에는 [복원표 재학습](lane-tables.md#복원표를-처음부터-다시-학습하면)과 [동점 규칙](lane-tables.md#같은-오차로-다른-가중치가-만들어지는-경우) 검사도 포함한다. 저장한 자료를 검토할 때 Rust와 NumPy는 필요 없다. `quality`에서 [3비트 모델의 문항별 변화와 불확실성](trellis-fit.md#비슷한-3비트-예산에서-정답이-바뀐-문항)을 확인한다. 같은 모델에서 변환기만 바꿔 비트가 유지되는지 확인하려면 `loading`으로 [n-gram 전체](packing.md#전체-128개-조각을-변환한-시간)와 [최초 변환](trellis-fit.md#전체-체크포인트로-확인한-최초-변환)을 검산한다.
 
 두 가지 공통 점검은 따로 실행할 수 있다. `loading`은 가중치가 달라져도 생성 ID가 같은 실패 사례부터 수정 뒤의 전수 검사까지 다룬다. `hf`는 `docs`에 등록된 Hugging Face 패치·벤치마크 기록과 재현 도구 자체의 검사를 모은다. 실제 모델이나 CLI를 다시 실행하지 않는다.
 

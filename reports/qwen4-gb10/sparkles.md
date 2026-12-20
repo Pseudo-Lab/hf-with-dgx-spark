@@ -64,3 +64,59 @@ cd kernels/gb10-qwen4-lowbit
 python -BES sparkles_check.py --git
 python -BES sparkles_chart.py
 ```
+
+## 같은 두 요청의 자리를 바꾸면 출력이 달라질까
+
+[liuzl의 공개 실험](https://github.com/liuzl/qwen4-lab/blob/69259bac2bb7172f80522031b2421f11eec1cd3e/docs/2026-12-20-greedy-determinism.md)에서 숫자와 요일을 이어 쓰는 두 요청의 도착 순서를 바꾸자, 같은 요일 입력에 대한 두 답변이 처음 282토큰까지 일치한 뒤 갈라졌다. [네 관측 기록](https://github.com/liuzl/qwen4-lab/blob/69259bac2bb7172f80522031b2421f11eec1cd3e/benchmarks/sparkles-gb10/observations.json)에서 처음 경로가 달라진 지점은 218번째, 한 번에 확정한 토큰 수가 바뀐 지점은 229번째, 실제 ID가 달라진 지점은 283번째였다. 이 위치는 1부터 센다. PLE 상주·디스크 두 방식에서 각각 두 번 관찰했다.
+
+[당시 스케줄러](https://github.com/liuzl/Sparkles/blob/f1357cd49d986ddf36ebcdc360fdbd32633ce5e4/src/sparkles_scheduler.cpp#L3057-L3064)는 동반 요청이 끝난 뒤 0번 슬롯의 단독 요청에 특수 경로를 허용한다. 해당 경로를 꺼도 두 번 모두 294번째에서 달라졌다는 보고가 있다. 어느 한 커널에서 오차가 시작됐다고 단정할 수 없다. [공개 기록의 범위](https://github.com/liuzl/qwen4-lab/blob/69259bac2bb7172f80522031b2421f11eec1cd3e/benchmarks/sparkles-gb10/README.md#L11)에 따르면 외부의 원시 ID와 로짓은 남아 있지 않다.
+
+### 같은 입력으로 KREW의 슬롯을 검사한 방법
+
+[공개 요청 생성 절차](https://github.com/liuzl/qwen4-lab/blob/69259bac2bb7172f80522031b2421f11eec1cd3e/scripts/sparkles.py#L145-L165)에서 첫 턴의 숫자와 요일 입력을 사용했다. Qwen 4 토크나이저에서 각각 21토큰과 10토큰이다. 채팅 템플릿은 사용하지 않았다. 두 요청 모두 탐욕적으로 320토큰을 만들었다. 종료 토큰이 최고 점수면 그 ID를 그대로 남기고도 계속 생성한다. 시드는 42다.
+
+- **두 슬롯**은 숫자·요일과 요일·숫자로 배치했다. 매 스텝에 한 토큰을 확정한다.
+- **네 슬롯**은 숫자·요일·요일·숫자와 요일·숫자·숫자·요일로 배치했다. 7개를 제안하고 최대 8개를 한 번에 검증한다. 슬롯마다 받아들이는 길이를 따로 결정한다. 먼저 끝난 슬롯은 마지막 상태를 검사한 뒤 비활성화한다.
+- 두 폭 모두 첫 배치 → 반대 배치 → 반대 배치 → 첫 배치 순서다. 매 요청은 새 캐시와 독립 입력 텐서를 사용했다. 네 슬롯에서는 같은 프롬프트도 서로 다른 슬롯에 동시에 둔다. 두 설정에서 같은 모델이 물리적인 자리를 바꾸어도 같은 응답을 내는지 검사한다.
+
+공개 진단은 5ms 간격의 도착을 동기화하고 물리 슬롯과 실행 경로가 함께 달라진 경우다. KREW 검사는 직접 슬롯을 지정하고 같은 폭의 실행 경로를 유지한다. 두 구현의 가중치, 초안, 토큰열을 서로 맞추는 실험과 HTTP 도착 지연 실험은 포함하지 않는다.
+
+### 한 칸짜리 기준과 48개 슬롯의 대조
+
+**두 요청의 자리를 바꿔도 48건 모두 한 요청씩 실행했을 때와 일치했다.** [BF16](gb10-01/slot-order/lossless-plus.json)은 [원본 Transformers](gb10-01/slot-order/reference.json)를 기준으로, [W3](gb10-01/slot-order/ring-mid.json)는 동일한 압축 가중치를 사용한 단일 실행을 기준으로 삼았다. BF16과 W3에서 생성 ID가 모두 같은 입력은 숫자 하나였다.
+
+먼저 두 입력의 단일 BF16 생성 640개 ID와 로짓 158,924,800개, 캐시 원소 40,656,960개를 원본과 대조했다. 이어서 가중치별로 24건씩, 총 15,360개 위치에서 ID, 전체 어휘의 FP32 로짓 3,814,195,200개와 최종 캐시 원소 975,767,040개를 해시로 확인했다. 같은 입력을 반복하므로 서로 독립인 문항 수는 둘이다.
+
+| 가중치 | 입력 | 2슬롯 표본 | 4슬롯 표본 | 4슬롯의 입력별 확정 블록 수 | 단일 실행의 종료 토큰 수 |
+|---|---|---:|---:|---:|---:|
+| BF16 | 숫자 | 4 | 8 | 41 | 0 |
+| BF16 | 요일 | 4 | 8 | 53 | 0 |
+| W3 | 숫자 | 4 | 8 | 41 | 0 |
+| W3 | 요일 | 4 | 8 | 49 | 0 |
+
+첫 토큰 이후 남은 319개를 기준으로 블록 수를 센다. 가중치와 입력을 고정하면 네 슬롯에서 확정한 길이의 순서도 8회 모두 같았다. 아래는 각 지점의 최고 로짓에서 두 번째 로짓을 뺀 값이다.
+
+| 가중치 | 입력 | 218 | 229 | 283 | 294 | 320 |
+|---|---|---:|---:|---:|---:|---:|
+| BF16 | 숫자 | 9.0625 | 7.0625 | 5.8125 | 11.3125 | 9.625 |
+| BF16 | 요일 | 11.625 | 10.8125 | 7.6875 | 10.3125 | 8.5625 |
+| W3 | 숫자 | 9.125 | 7.1875 | 5.875 | 10.5 | 11.3125 |
+| W3 | 요일 | 8.75 | 9.6875 | 12.0625 | 6.1875 | 7.75 |
+
+같은 프롬프트도 가중치가 달라지면 관찰 위치에 도달하는 문맥이 달라질 수 있다. 이 수치로 외부 서버의 반올림 오차나 원인을 추정할 수 없다. 여기서는 슬롯 순서와 초안 확정 길이의 영향만 확인했다. 처음 설정을 검사하는 과정에서 어휘 선별을 끈 BF16 실행에 선별용 4비트 인자가 남아 있었다. 해당 예비 기록을 제외하고 두 가중치 모두 선별을 끈 기본 설정으로 세 경로를 다시 실행했다.
+
+### 재현
+
+[수집 코드](../../kernels/gb10-qwen4-lowbit/slot_order_run.py) · [검사 코드](../../kernels/gb10-qwen4-lowbit/slot_order_check.py) · [요약](gb10-01/slot-order/summary.json) · [실행한 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/aa33ecbc53d7e6970a719ee1369fb44731690474/kernels)
+
+`kernels/gb10-qwen4-lowbit`에서 첫 두 줄은 GPU 없이 실행한다. 전체 모델을 돌릴 때는 고정 리비전의 원본 `CKPT`, `ring-mid.safetensors`가 있는 `PRIV`, 이 PR의 `gb10-01`을 가리키는 `OUT`과 새 결과 폴더 `NEW`를 사용한다. 네 패키지를 같은 커밋에서 빌드한다.
+
+```bash
+python -BES slot_order_check.py --git
+python -BES test_slot_order.py
+export PYTORCH_ALLOC_CONF=per_process_memory_fraction:0.704
+for profile in ring-mid reference lossless-plus; do
+  python -Bu slot_order_run.py "$CKPT" "$PRIV" "$OUT" "$NEW" --profile "$profile"
+done
+python -BES slot_order_check.py "$NEW" --inputs "$OUT" --git --write
+```

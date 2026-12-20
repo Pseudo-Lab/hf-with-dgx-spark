@@ -252,6 +252,9 @@ def test_broad_projection(gb10, up):
 
 @torch.inference_mode()
 def test_vector_context(gb10):
+    # cuCtxGetCurrent can be null when this test runs first under
+    # compute-sanitizer. Establish the same context as a loaded model.
+    torch.empty(1, device="cuda")
     f = gb10.front
     with pytest.raises(TypeError), f.ranked_jobs(bf16_vectors=1):
         pass

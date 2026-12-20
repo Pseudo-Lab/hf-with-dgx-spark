@@ -1,0 +1,1941 @@
+{
+  "model": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "revision": "4004f66c924764e01b4a2d347652e2eb5ec41925",
+  "source": {
+    "mix23_fit.rs": "2722ac3c2084b36c55500d4f1f52a21f659df8f42f9afa5cfd67f8ffe955f96c",
+    "mix23_fit.py": "6b60bb3eb5c36ecc0c6576bd827f84309b44f47927f146776131bef2ff9c3e07",
+    "mix23_check.py": "c6d79a1a8d5f1f9eb4fade2604c4d6f1239dabff4fa9bfef7ce615477f09b8ee",
+    "walsh_grid.py": "a269cccc1aae78f0317e001b51504a5e146af5ac080596e4518213abe53fb53d",
+    "radix_score.py": "4e75f1e527da852da68eb03863e12ffcc393927752986c1590514b0e0af0a9c0",
+    "radix_score_check.py": "b52945423c0fe487aac92e130863fb2c9b6ae1a348627f1fb1271c8ea38d0284",
+    "radix_check.py": "c85ae028550152eb17808e6d98c6ea695dbfafe761637b336a843353284832be"
+  },
+  "anchors": [
+    "b3358f35f6a65776e5f2415f16dc61330b9b51df32751a2944785743c2b2dcaf",
+    "bae87c954c0a7a9502b4f54bc6f3a5848129abf637e800033176bdf0605ad6f1"
+  ],
+  "books": "cd687520155abca3fec31797ea78bf9ed5b13526b1f1bf3aafc9a2002b8839ad",
+  "rows": [
+    {
+      "layer": 0,
+      "side": "gate_up_proj",
+      "input": "c0f92d89ccfe2c1198fe065dae697754e7ad9b4210fcaafb41bc3d181222df1a",
+      "energy": 412023.3636566876,
+      "candidates": {
+        "64": {
+          "loss": 14927.636327874972,
+          "words": "aa14cac7f8f136cf6e77d845acff766265f34d0cc43e0fe37b9dc75e358458c5"
+        },
+        "76": {
+          "loss": 14335.210271407996,
+          "words": "f9dcec244f034edc2d22f0f2e950655bc360faa041d480ab16a0a49aadfa4920"
+        },
+        "84": {
+          "loss": 13998.062960155825,
+          "words": "c0a0ddb2ef43483e22ee3a1aaed3d3a23cb2d350bb3298904834fb84cb5f6091"
+        },
+        "90": {
+          "loss": 13815.33907174572,
+          "words": "31ffabd692d1cc806b055bd1c0c39e480f11f90fb548058913de5fc692a74fbf"
+        }
+      }
+    },
+    {
+      "layer": 0,
+      "side": "down_proj",
+      "input": "5d1ada7afaea5a7f78758719c8f3b784af03d15e716221b71dc7d0cde6493b0f",
+      "energy": 184482.4343348487,
+      "candidates": {
+        "64": {
+          "loss": 6861.858878880642,
+          "words": "20c4aace87cabed7bd0b80f0c66626799b4289bbbd17ee5235416aa938268c95"
+        },
+        "76": {
+          "loss": 6582.648987804883,
+          "words": "145cb13fc382de114226a942c74d7c84d53bcad65c00ab47d1b2eb33288e8604"
+        },
+        "84": {
+          "loss": 6370.161350031436,
+          "words": "629e3681b46d75c7384c54012baa6c181231101d708354420db3aa9c2bac171f"
+        },
+        "90": {
+          "loss": 6289.880861389763,
+          "words": "33b512381d5ae26ec0d68e2d391567615ad3fc9263423be0028c11ceb33ecc93"
+        }
+      }
+    },
+    {
+      "layer": 1,
+      "side": "gate_up_proj",
+      "input": "4a29b2c11ad610f16f29804f5b211aa0a05a39eb357d29f80bc8fd2939aec9a1",
+      "energy": 390180.93232005107,
+      "candidates": {
+        "64": {
+          "loss": 14114.78840322073,
+          "words": "106fb8a965c1e2127355f734313b91ce306c6222ea05b50b1791086004c76ff7"
+        },
+        "76": {
+          "loss": 13542.689533057506,
+          "words": "4bbe7aa9768f6eea0af6b19a4545a1bf4ad31f0cd4eb0e6737cb26cc3fcb93fa"
+        },
+        "84": {
+          "loss": 13190.804821922158,
+          "words": "1e26ccbe461cdccff6b966f1280252b382062cd2ae7d4c0660fcde3c76aaacf5"
+        },
+        "90": {
+          "loss": 13013.347292393904,
+          "words": "78009ac98793dabe6d13df9a6f5eaa600f73c06712562e70f7f332d070d4b967"
+        }
+      }
+    },
+    {
+      "layer": 1,
+      "side": "down_proj",
+      "input": "0915f696c355ef834d1aa2e6619ed6466d97c1d34a2caa8fcc43ec4592bf73f7",
+      "energy": 184116.3276026394,
+      "candidates": {
+        "64": {
+          "loss": 6580.849478657229,
+          "words": "616fed899d6623f9ef86179c6030e9219c6529b2f749bbf59bd2419676b7eaf7"
+        },
+        "76": {
+          "loss": 6310.342411089858,
+          "words": "0368ee095c7da80218d4af5a15fb9d0d952b712ad5a1a7491c648824884fab5f"
+        },
+        "84": {
+          "loss": 6121.429625967975,
+          "words": "d1bc36b2acfaf2b16df1518847aa2ad1bf6c783ee204d45c1aa48dbf1ef1998d"
+        },
+        "90": {
+          "loss": 6029.268767366247,
+          "words": "4f0ab2189a206de451f8fbb0061c24d209b452557b6bfaeee98c3e77b7d2f2c5"
+        }
+      }
+    },
+    {
+      "layer": 2,
+      "side": "gate_up_proj",
+      "input": "dfd83ccd873f5fba4faf1c8c8a717c88f3b7c6352a1c0ec4f9d9d173fbccbecb",
+      "energy": 391534.1143448074,
+      "candidates": {
+        "64": {
+          "loss": 14223.717480245608,
+          "words": "6a7c53e8d584d4edf0ea2881d3b0dbe7093ff52a6b20c4b9e26c34067e9d8ac3"
+        },
+        "76": {
+          "loss": 13649.038200297337,
+          "words": "36a268556f969dafd042c9bc92bdfda3247395f02d559416dbb9a645d3526191"
+        },
+        "84": {
+          "loss": 13294.529284976785,
+          "words": "671f0ba77f3a1899819f4be5d255073f801f618da02a63b3029da662afa15f75"
+        },
+        "90": {
+          "loss": 13115.254027598818,
+          "words": "3685c327c4c0b80d81915174f0b0ef389a9fe6e133ca5c4f974cf0dd7075a1e3"
+        }
+      }
+    },
+    {
+      "layer": 2,
+      "side": "down_proj",
+      "input": "67ed48a59a3c17a2ae34641fa13b5a4533e7cfdc2a5cd1c92649fe39388d636f",
+      "energy": 187508.87604233832,
+      "candidates": {
+        "64": {
+          "loss": 6803.736586352752,
+          "words": "c34150ad4bf630004074bc15c9439331177c778f8291bbb28fa74c699eb279ab"
+        },
+        "76": {
+          "loss": 6527.648520179577,
+          "words": "c4c083fe522e4145e1659cbf2dfc0007094199a8797b7d5b88ce185af139c7f5"
+        },
+        "84": {
+          "loss": 6336.031907545797,
+          "words": "75ffe95ccfafe4b4750b575639e602424906c322c72dd3112a7c527cb55837e5"
+        },
+        "90": {
+          "loss": 6246.574109301488,
+          "words": "eda1a9669021544cbdf6f5a808da424047c28e742ac93fa2a00170406b633cc8"
+        }
+      }
+    },
+    {
+      "layer": 3,
+      "side": "gate_up_proj",
+      "input": "94984416caf73599eca8ba69c40283cdbf93757098d8f3ccd7b61e4a1923b01f",
+      "energy": 397095.837305971,
+      "candidates": {
+        "64": {
+          "loss": 14239.73008103793,
+          "words": "0de5e7f5489a508280a9c5ac59f0936de04473d73d8ba97d33aa6b162a85b084"
+        },
+        "76": {
+          "loss": 13668.51716081153,
+          "words": "c9d4d08c36962aa2c1c2180739c32030ade021cefaf0baca110b54f56533dbcd"
+        },
+        "84": {
+          "loss": 13328.710313554919,
+          "words": "0c3a56a007a201062aa198d09fa15e9790df438f258f651cf833bb25ab2dbc3e"
+        },
+        "90": {
+          "loss": 13140.092355231163,
+          "words": "d4f2eb306a1602d35fdc95daf00f4a863f5a11cb51c5dee1719b7a6d4b034fcd"
+        }
+      }
+    },
+    {
+      "layer": 3,
+      "side": "down_proj",
+      "input": "78f19bbdfeae5d02b81c234caa45c7d0e634d2c9460b455f787de11c9049e5d9",
+      "energy": 188005.0899622489,
+      "candidates": {
+        "64": {
+          "loss": 6765.222770894687,
+          "words": "73b14115690bf0126f8a56999c4efc6aff226ac0ef440be5226a770bcb49342e"
+        },
+        "76": {
+          "loss": 6490.356401269119,
+          "words": "9618ef481536cb3396acf886e98de025ebe55808655b650c10d45a52eba0c68e"
+        },
+        "84": {
+          "loss": 6303.184009737039,
+          "words": "18031cd11d2ae039cdd31e5dc008f47b27b7950020e5051c0094c859019af5d9"
+        },
+        "90": {
+          "loss": 6211.890939507244,
+          "words": "62f1f1f2b37ca81ef5fba4baa53de1cc47b1164180723881806004bf7d4b3707"
+        }
+      }
+    },
+    {
+      "layer": 4,
+      "side": "gate_up_proj",
+      "input": "6d5f7984d844380d111e6f3b3c274d0db1c1b3e470203d628e7d8ce6cda6f331",
+      "energy": 394283.12562896067,
+      "candidates": {
+        "64": {
+          "loss": 14010.619398126262,
+          "words": "5ef391df8193e91667fbbe1a378cdb0b097e2f379e1f40a3c35cd40f7c22219d"
+        },
+        "76": {
+          "loss": 13446.373698146512,
+          "words": "caf49c4d0795d03556833b3ace5e4c2f4e0b242f6e4f916641ed6acd1b5adaa0"
+        },
+        "84": {
+          "loss": 13112.782403160487,
+          "words": "b3e54dd8fa81ae3c69e7df897af19ceae90426b8fee4d0c2652e55d37457bf1a"
+        },
+        "90": {
+          "loss": 12918.367941099723,
+          "words": "dc6adf7ba264488203e8e4b8dc39b19b8b8f1a8df5d695b2a12b4285f9b01311"
+        }
+      }
+    },
+    {
+      "layer": 4,
+      "side": "down_proj",
+      "input": "5b71a6fbf3bfb11fa97d4a925121a4a358a46367f0c718050b31bd904a226e1d",
+      "energy": 184503.36665353714,
+      "candidates": {
+        "64": {
+          "loss": 6652.535604935799,
+          "words": "44f9d508c7508e1ef82a4eb2533d1e8b2be2e52abe20fdce29586be66662997f"
+        },
+        "76": {
+          "loss": 6379.607509946138,
+          "words": "033c886206e3312049ad9c4626bd8f7d5bdbc6c4816fa883d7438f58727bd930"
+        },
+        "84": {
+          "loss": 6185.650087754505,
+          "words": "ba24b857462b2665b9242366c7bea54f00d1d914a7dfe258cb3474327797f36d"
+        },
+        "90": {
+          "loss": 6096.888532167274,
+          "words": "0aa3a3d809b9ce0ac7f26d698e838728baf7e6195b54ef86e2ea29beae3eca30"
+        }
+      }
+    },
+    {
+      "layer": 5,
+      "side": "gate_up_proj",
+      "input": "dd956a4ee2725b927d76fccc7de4acd56ced9b70c4156f1780bd11ff7eccd486",
+      "energy": 388683.2938540505,
+      "candidates": {
+        "64": {
+          "loss": 13863.230820966633,
+          "words": "57ebb4c6ec29c5f12cc5f17f9bfe926c002002811ebf10c91f7656910b0312af"
+        },
+        "76": {
+          "loss": 13302.77813882205,
+          "words": "9239db144f053b6bbe1daeee4d6610a3d51c9edca4fc48932414fdef615524d1"
+        },
+        "84": {
+          "loss": 12960.071857490602,
+          "words": "6af45f666a98c32d4f0e73112e23f0014bac81798fd0f43bc57b59e3b933e1e3"
+        },
+        "90": {
+          "loss": 12768.750651148834,
+          "words": "b1657f7ec163aad9a02d918952f61295f124a24ecb16ab8a6094bca4685eaf0c"
+        }
+      }
+    },
+    {
+      "layer": 5,
+      "side": "down_proj",
+      "input": "161337ff0a43adbed6ffeb9cd571c52047d44751d62994217af0ce3f0fc5414a",
+      "energy": 186516.3352000493,
+      "candidates": {
+        "64": {
+          "loss": 6727.429971667472,
+          "words": "401e5b1f3bf3dc4b0cc7459ee09aeb7aec53232270c014a8af87f9ee63e27e6a"
+        },
+        "76": {
+          "loss": 6452.68124876718,
+          "words": "eaa09af12461c47c3822f5bb2fabb6601f7ebf6bbc5efb83f1d495c8a9e6eb2c"
+        },
+        "84": {
+          "loss": 6260.6483287239025,
+          "words": "2a8ac95d3d4dee02326fdf1a22b0765db555fa9f6ab5618aa6d4614419716113"
+        },
+        "90": {
+          "loss": 6171.363118045521,
+          "words": "2044f71b8c02d2b9cd8b796f2d87cb7545b99cbce5ba3427dcbd1a65328b942f"
+        }
+      }
+    },
+    {
+      "layer": 6,
+      "side": "gate_up_proj",
+      "input": "160c27f48e0858672ec4062a94dd2dd61f2e129ca822fdc62092f0fc05dda321",
+      "energy": 393135.2627380705,
+      "candidates": {
+        "64": {
+          "loss": 14011.671548258935,
+          "words": "0660a3bea630c0245276e7b29ad1e97ff461418ce9e804f3fa712eedb468717d"
+        },
+        "76": {
+          "loss": 13447.178571034487,
+          "words": "511863f9b85d19a35f23f6515fba78a90dae95ac5890520b1fea15d8bb5e7e93"
+        },
+        "84": {
+          "loss": 13110.598615354631,
+          "words": "9da6817b62be4d9fc76654ac1cc6958da05f24c9e0571540f750386c50f57d4a"
+        },
+        "90": {
+          "loss": 12919.235285582436,
+          "words": "a416e74222ae241cddbe20238c0f4ecbe4f22db669fb3549c9684a812eb8ea77"
+        }
+      }
+    },
+    {
+      "layer": 6,
+      "side": "down_proj",
+      "input": "c317b647023a7da49e4d04541b74d1d8ccc299221f59aff0afac34de5e13a50d",
+      "energy": 186204.96800704894,
+      "candidates": {
+        "64": {
+          "loss": 6655.038227405356,
+          "words": "85dbb75c5e8e483814d29d95899aaeb3ec427dc687fe77f69cf48129a9bf63fb"
+        },
+        "76": {
+          "loss": 6383.3785663846575,
+          "words": "bc98deea6ecf43593e4499bb3b21a6132f277300dbecc0816a2813ca503ee251"
+        },
+        "84": {
+          "loss": 6194.108150885443,
+          "words": "76e8e5ab9eb650e027177b040079748b49ca24aeb5a6b4d39bd587c6d180711a"
+        },
+        "90": {
+          "loss": 6101.415772126578,
+          "words": "95b82cc61bcc360298cc4bd8eb0a7cc1a98efcc6b5bd0206127c58bdf959a421"
+        }
+      }
+    },
+    {
+      "layer": 7,
+      "side": "gate_up_proj",
+      "input": "bd0098ba091dfac06f07ba9887ff1984a3e3c06d789492d094b41037b32e81ce",
+      "energy": 394833.8719495363,
+      "candidates": {
+        "64": {
+          "loss": 14000.552179902845,
+          "words": "22c64ca27860ad99603371c6e529c993cba7613b6f0becbae5a03e6e32017a6d"
+        },
+        "76": {
+          "loss": 13438.08980431676,
+          "words": "302fa302e393fbf64a2c4802e54ee4cc85c8f5d8a1bacb645652aeb761d3faec"
+        },
+        "84": {
+          "loss": 13106.369807998368,
+          "words": "89f1be7f9079dd95bbc84fdf8da0ee202a974d85b7ea2f34041c461dfd93b032"
+        },
+        "90": {
+          "loss": 12909.9624012048,
+          "words": "4facd6147a420b83ff2f4163a7aa6e8c62d3974082e9b95fd3944a8dcf5b845a"
+        }
+      }
+    },
+    {
+      "layer": 7,
+      "side": "down_proj",
+      "input": "4b64eaa712baa7108b98fa1d1051fe2f6e221675747cb3ea094f0125192302cd",
+      "energy": 185713.46986007417,
+      "candidates": {
+        "64": {
+          "loss": 6641.039122489809,
+          "words": "bdd0fe44d5891d9641b89ddd8c44d294e59dc2a58a43d61b4a7538bc7e0e24f7"
+        },
+        "76": {
+          "loss": 6370.540130246278,
+          "words": "535146c8ca86e9a9174efbcbd46569d1f51691b05049b598f11b8d427b6b49d3"
+        },
+        "84": {
+          "loss": 6181.8280462243265,
+          "words": "9e145cbb034f657b421f842cc2c16556090efcf4917d4198d56e65e7ab6d7bda"
+        },
+        "90": {
+          "loss": 6088.103084317349,
+          "words": "5b270de8dd7c11ff6a982f412e2a9c79ab373a73f455ca140913c28963c097ef"
+        }
+      }
+    },
+    {
+      "layer": 8,
+      "side": "gate_up_proj",
+      "input": "73ee56c07013850b4dfca48c21b6fcae5ddd2c261e2d386ac601ded904facff9",
+      "energy": 386584.8888652563,
+      "candidates": {
+        "64": {
+          "loss": 13662.493422369665,
+          "words": "12e2db3c94ee155a8b45d4912c96948ed0f036d33333f041c1a2503177f3eada"
+        },
+        "76": {
+          "loss": 13109.398420737403,
+          "words": "ec403539668a8f7f574725f8da0e7898c42053632b3bf01349c80689c4df300a"
+        },
+        "84": {
+          "loss": 12773.962732508744,
+          "words": "c07c78510c35b890f08e46af126d08c9986f4e09ea0cb44b13f79f8ffc6293d6"
+        },
+        "90": {
+          "loss": 12575.587816522739,
+          "words": "7bb1b2dc8e440f33e0a474e0b114929311cb25a075b4afc6deb9313693b4b87d"
+        }
+      }
+    },
+    {
+      "layer": 8,
+      "side": "down_proj",
+      "input": "90b981ae58f489e4a2720128a82baa584ca36ca1ee1de86dfb907112e14cd372",
+      "energy": 183204.09410217882,
+      "candidates": {
+        "64": {
+          "loss": 6573.136001022635,
+          "words": "8ee9e00f4c6db3f7f6a78315872b9df384436fc05e5f1c3115bceb6161d1733b"
+        },
+        "76": {
+          "loss": 6302.517380665521,
+          "words": "d060b71f82759d16a62027867f789b93d78aaf10e0daa159c8acc9d1a0fca4fb"
+        },
+        "84": {
+          "loss": 6108.697487677848,
+          "words": "76f89aa4e6f5ff8040a04a2995cf48b51e0f875f347f267ce25df41cf64dfde0"
+        },
+        "90": {
+          "loss": 6018.304023583408,
+          "words": "c37cec89b7352c5205bb6bb578b92353d24e67bf770e7fb1983c9dd71314cfe4"
+        }
+      }
+    },
+    {
+      "layer": 9,
+      "side": "gate_up_proj",
+      "input": "43d5edefcc6963bc4abe564727ee5656f0879e8adf8d22f3009abfe6acb0d3bf",
+      "energy": 381094.83955618995,
+      "candidates": {
+        "64": {
+          "loss": 13506.951775120331,
+          "words": "8dce9b2fd77202890a11b43b0e2491831c3fb2a141e9f04d9492077dd42eba1c"
+        },
+        "76": {
+          "loss": 12957.978807444904,
+          "words": "776cb1fbe56314ab47fe05242ea65ce8871214da4cf613968a995607b2c7ebf1"
+        },
+        "84": {
+          "loss": 12615.406741562803,
+          "words": "be58545ec537365078cc209fed2771024ac3447fcd29a40899ca8a72db1fca17"
+        },
+        "90": {
+          "loss": 12420.636919151915,
+          "words": "10393e16d1a686ddd375ad93273bfc5436579b90e7a4668e59668de8f01eebf6"
+        }
+      }
+    },
+    {
+      "layer": 9,
+      "side": "down_proj",
+      "input": "feb22e6b172093fa196ec804ea08a847a210d176daae0ce9531130f39cda0579",
+      "energy": 184596.3092837484,
+      "candidates": {
+        "64": {
+          "loss": 6626.663771680239,
+          "words": "fe88bfebf79eefdcb72ab405933a6dda4d675250d0c5362618d84dc948356e3c"
+        },
+        "76": {
+          "loss": 6355.671803613149,
+          "words": "719849273ae8d8b079bb4a3245a2599e1e8796925c4855890a23163b0fd75d77"
+        },
+        "84": {
+          "loss": 6160.389265639003,
+          "words": "e0cc668cb96106dece18cb1cc2fb45d3c6dd1f476bfa6d8bad82e93899a466bf"
+        },
+        "90": {
+          "loss": 6070.538791444658,
+          "words": "99189f57874d74b023f43e79a5c4790bd8647a2b938745e822f0b7ebac3381a6"
+        }
+      }
+    },
+    {
+      "layer": 10,
+      "side": "gate_up_proj",
+      "input": "510decc78a87babb05ff5efe68297bd16de019b3be700bb129ddb600f6b5c064",
+      "energy": 383883.8753608812,
+      "candidates": {
+        "64": {
+          "loss": 13623.83988567403,
+          "words": "dd1acf854852bd659212f6d8dba55d5abe666c6d148cc4223a9dafc28c9557a9"
+        },
+        "76": {
+          "loss": 13071.344496985968,
+          "words": "a3a684b5d462e1a10028d7eedac0759f7136840ecd1ee564b42521cd98ea56a1"
+        },
+        "84": {
+          "loss": 12730.651550135752,
+          "words": "4880b2dffe09bfde87498abe3ff789e216a129d6f56b16a339069e84ba811578"
+        },
+        "90": {
+          "loss": 12537.339856330855,
+          "words": "f17e5de8e733e07756103e1827c9ad997fbe77c1382ba2855573d5f3dc5872e5"
+        }
+      }
+    },
+    {
+      "layer": 10,
+      "side": "down_proj",
+      "input": "c2a1d0771c2a14691b684c534c5d9d6feb58cff6f105b466d7762a2f27a8eca1",
+      "energy": 182062.49897390584,
+      "candidates": {
+        "64": {
+          "loss": 6586.94444221223,
+          "words": "899f99d45da31711c9c4c3c2908628b440387be359d58b35f14d2c0f4925ea7d"
+        },
+        "76": {
+          "loss": 6316.2986170268305,
+          "words": "7e46c018c1d18fda0e31a613f09622ae21a78c7919e59e313813cf07ad597eb8"
+        },
+        "84": {
+          "loss": 6110.897797331424,
+          "words": "860ccddad33042dfaa525eabc101ac24053aae9095aa93965071aa6d33b3f197"
+        },
+        "90": {
+          "loss": 6025.404765715035,
+          "words": "1c405d790ce8fc84c8501ebf74e5eede145a03e243a7e4f4221ad4be531b4bc1"
+        }
+      }
+    },
+    {
+      "layer": 11,
+      "side": "gate_up_proj",
+      "input": "2f976b3a68f2cc11b8a4292849e6a27557c45c0cf89846133de36c9c9b34faa0",
+      "energy": 381289.63068104454,
+      "candidates": {
+        "64": {
+          "loss": 13503.686437400449,
+          "words": "fc424fb6e88d2ff5fa7a143fa9b5a9b0ee7476242af9431550d5ee8b66154844"
+        },
+        "76": {
+          "loss": 12953.935137960863,
+          "words": "6f955c3a8c53299918358b4d4c90113c74d0c9e0d7714472c00771a4e7c95f7f"
+        },
+        "84": {
+          "loss": 12611.885331899462,
+          "words": "65fc55d884aac76369f156e1fc5bddc5f49c5c9232acb8a4303ceafc454307e5"
+        },
+        "90": {
+          "loss": 12417.096236064226,
+          "words": "f67965e19b110aacc0864f35da06c12b7ee40add48688ce212cc4fbd29af58fb"
+        }
+      }
+    },
+    {
+      "layer": 11,
+      "side": "down_proj",
+      "input": "3e0730cd8a15604c9eef23495721d474bd402dd2ff46c5d1c960759056751078",
+      "energy": 185770.4115776729,
+      "candidates": {
+        "64": {
+          "loss": 6666.315879968127,
+          "words": "13d7f3440ad4aae398bc491b3c75bfb3c1504da49242f2521b7389f259bb54e9"
+        },
+        "76": {
+          "loss": 6393.969938959557,
+          "words": "37f2919be06d87d8ec5858d1afa400528866fc2a02e6ffa682255abde9b4bdda"
+        },
+        "84": {
+          "loss": 6198.1840490492705,
+          "words": "ca1abb118434e7b786cabf9d32e5f5050aef0a6a98f0f7a5e68017e73f613207"
+        },
+        "90": {
+          "loss": 6108.862860820711,
+          "words": "7d35c8ca09117d12712a8912b64fe90197d691849ad543524703a5850cc0ece9"
+        }
+      }
+    },
+    {
+      "layer": 12,
+      "side": "gate_up_proj",
+      "input": "2db27986d246ddc89566fe03d0da7c603b68837c19324d0a85245b006c40607d",
+      "energy": 381823.98219257424,
+      "candidates": {
+        "64": {
+          "loss": 13609.024146507456,
+          "words": "c92eb872c096d056bb3c1ecfcb23c86a9d0861083b8c7df7badcce97b550c233"
+        },
+        "76": {
+          "loss": 13055.568060527976,
+          "words": "e05c0cb35fd64565b890f63c203ad96cfbc3228444e7a95c97923e1b06532f0a"
+        },
+        "84": {
+          "loss": 12708.20891875293,
+          "words": "47699872f605c7638bac4593489eb82a9cffbecc09b89a8388df8eb284350a58"
+        },
+        "90": {
+          "loss": 12515.4581554875,
+          "words": "9745e2253bd5a6988f34696a5921ef46eaaa2fcfc1a8f3d364f56c0066cba02e"
+        }
+      }
+    },
+    {
+      "layer": 12,
+      "side": "down_proj",
+      "input": "1daf058dde6599012d674f2d00e323a60f3e5d919010ebaf9afac9bc887621a5",
+      "energy": 188689.45413280235,
+      "candidates": {
+        "64": {
+          "loss": 6756.63959505812,
+          "words": "de861552ca70999f719e356245f049a32a10f262acd014983938caacb33d9481"
+        },
+        "76": {
+          "loss": 6481.486244156627,
+          "words": "62e81552987748e10249f3a09303a2ee62d5d130e87528d8a1d7527990e7cf21"
+        },
+        "84": {
+          "loss": 6292.059196005812,
+          "words": "0051b501611761ee84f2c119892969dfa2383827d028e03c9c9dea6ee22699ac"
+        },
+        "90": {
+          "loss": 6199.515781774404,
+          "words": "ffdfabff31b6278d34adde41036da63bed00a911b7fd364fb176ae058a687644"
+        }
+      }
+    },
+    {
+      "layer": 13,
+      "side": "gate_up_proj",
+      "input": "ed66f789248c047023a5dea28fd48b9eeab29a7bf7949b36d440552ee50c942d",
+      "energy": 381504.7729841287,
+      "candidates": {
+        "64": {
+          "loss": 13646.25974808166,
+          "words": "ba1846f479448335ff6ca54a7eb23cda71997b3dd03330f37641e31f139bb25c"
+        },
+        "76": {
+          "loss": 13091.580823158354,
+          "words": "ff466603b2458b8b24c97153e5acf0ea61ce138a8ebe8d3f04fef7ea8990be86"
+        },
+        "84": {
+          "loss": 12736.91506326479,
+          "words": "640138921ebe61652d43b3749c1a3445f64db32e7dae9d23efb241a9277d79fe"
+        },
+        "90": {
+          "loss": 12548.707337289765,
+          "words": "7bc931cf4345dbfa652e9d19c91ec03dfc46f166b716fed1f2567e64ff35adb8"
+        }
+      }
+    },
+    {
+      "layer": 13,
+      "side": "down_proj",
+      "input": "2293f1261dc1989bed162497bc65a0e0157e918fbe0c76c3ab8b30574615db10",
+      "energy": 191203.13548632522,
+      "candidates": {
+        "64": {
+          "loss": 6913.359263689605,
+          "words": "d351b460821365cb259c3adea3522e44160db7bb2aee86927fe2373cd69044eb"
+        },
+        "76": {
+          "loss": 6633.687602057937,
+          "words": "1615c490c269dad85ae4bbdf6722955973230b3ab90cb3d8b26c25f8534750e3"
+        },
+        "84": {
+          "loss": 6438.735471171432,
+          "words": "2159e5fdb53e433d8857d7e09e5258d1b79b9f3a64acad8ab6c5a58acebdda2c"
+        },
+        "90": {
+          "loss": 6350.080642696979,
+          "words": "022f7d5a7083dff47d9805cc26efdce292e1cb4967b6c45b85125e66c1487bed"
+        }
+      }
+    },
+    {
+      "layer": 14,
+      "side": "gate_up_proj",
+      "input": "46f94208b6d39dd8141d9ed6c8226787168675bcdbf40c75fd574463caa50b32",
+      "energy": 414632.7200802354,
+      "candidates": {
+        "64": {
+          "loss": 15133.075695156249,
+          "words": "9cca12940e7916981fba6287aa093bcd0949ad38513c0a0827d6ae971f63741d"
+        },
+        "76": {
+          "loss": 14539.72697657082,
+          "words": "c1789000db3241ac7b31f308d66d3e52e56749156c0b56f76fe368ef35bbcb89"
+        },
+        "84": {
+          "loss": 14194.952557742166,
+          "words": "4adeff416ff5d7134e5da6b771363cfef43ed9cd9383050bc78c25f36e4aeaa3"
+        },
+        "90": {
+          "loss": 14007.887866364297,
+          "words": "21c31080b956576616717e9f7247e1ebb11601e661fe468003a9c24f145bed43"
+        }
+      }
+    },
+    {
+      "layer": 14,
+      "side": "down_proj",
+      "input": "21b3ec6f52ff981698e202556ddd64959176a96ddb7332a8117c1bd2ce1c6e7a",
+      "energy": 187621.38906514333,
+      "candidates": {
+        "64": {
+          "loss": 7059.816181337017,
+          "words": "27ec02cda9731ec63573e44563d9eb689e53a89720207062ab79bbb786654c6c"
+        },
+        "76": {
+          "loss": 6773.844288423472,
+          "words": "a552683b61c789aa19076929f485885d2a576dd8da3a4b5254e642cd8ee0999c"
+        },
+        "84": {
+          "loss": 6563.489745515011,
+          "words": "bac29b08ba0110f8855b8282a1d302c60fb1f48a10cc047f232cc2a12b872886"
+        },
+        "90": {
+          "loss": 6485.629957270651,
+          "words": "96051775a13649a220b19da6c8468129afde303ce7152aef02727e5dfc1e86ef"
+        }
+      }
+    },
+    {
+      "layer": 15,
+      "side": "gate_up_proj",
+      "input": "3267a2e59a5af2ac8f4fd83e09928056453792e926d2df0f423afc343072b8bf",
+      "energy": 386165.7183352227,
+      "candidates": {
+        "64": {
+          "loss": 13791.171251894923,
+          "words": "eb955c99e1f47ad55a6448e565013321da0ac2c927e7a00d7147e71269d74b4e"
+        },
+        "76": {
+          "loss": 13231.521577030093,
+          "words": "69494bb1dcd0b1d2809037ee6d222deb6244ea0a8157a7a10fabb9e3bbdabfe4"
+        },
+        "84": {
+          "loss": 12884.247713865358,
+          "words": "bd8cbf05d9aef87f9d0f8443e4be1d40dd71e423b164c22dcad0ec51da184e68"
+        },
+        "90": {
+          "loss": 12696.113599377639,
+          "words": "a0566f7c6d4f488e050c047758df18f28fb76c956cd6f736b91992b1e61cfdf5"
+        }
+      }
+    },
+    {
+      "layer": 15,
+      "side": "down_proj",
+      "input": "e1442d6e17ee40d90dd4a9962cae9c551ca3b52b7c7ebe460ae5f87cb1a86ca2",
+      "energy": 179038.58318536542,
+      "candidates": {
+        "64": {
+          "loss": 6475.270796621365,
+          "words": "58b2ee04bc5ee214cb440e77fbee177ec6ab864a2fdc6efc34df0800b5745fcb"
+        },
+        "76": {
+          "loss": 6206.973450578283,
+          "words": "ac90a19ab32af412e9d2f2da9e8a22099877fdc19d430934cdefe65d8c9ab537"
+        },
+        "84": {
+          "loss": 6003.60411166204,
+          "words": "171acc3958deb224cc0f994952ee7165860d2dcedd573b0489375372e8d9ce51"
+        },
+        "90": {
+          "loss": 5918.058712715755,
+          "words": "fb309fbc8b0722b8da62264da70dfc9ec589cb1c79034ad26250a15e490d6dda"
+        }
+      }
+    },
+    {
+      "layer": 16,
+      "side": "gate_up_proj",
+      "input": "e2532b48ffe6ace588e9e1be8c732516eab08c869d4ef9d4905dca6ac7a4f7de",
+      "energy": 381048.8772112843,
+      "candidates": {
+        "64": {
+          "loss": 13550.514075531793,
+          "words": "effd2b88bed0aee2990f06489f3beaa5c9f0e3a64b7bdcc28e861f3815b1fc17"
+        },
+        "76": {
+          "loss": 12999.15184879072,
+          "words": "4c73d2853484f94447718e1856023c5c41b61084db21c7de4e121e2bc1189f3b"
+        },
+        "84": {
+          "loss": 12649.929760272615,
+          "words": "c7d58138c367873844aa6d1fbd7161d0a51e0f3d2a8c58d7e3158f174c72a598"
+        },
+        "90": {
+          "loss": 12459.135996212772,
+          "words": "fe93c498c66ba43bbc824c74481e18fb0e0264b9389e1b22875a35c0af18d365"
+        }
+      }
+    },
+    {
+      "layer": 16,
+      "side": "down_proj",
+      "input": "e4021d5ba89c32c12a3c0bf37d473bb5e74f57af3bb800ce0f62fe3a1c15eb7d",
+      "energy": 183745.11957941216,
+      "candidates": {
+        "64": {
+          "loss": 6626.466623637692,
+          "words": "48f5a2253767650ce689736a1b09a0e6f7760f3ba22704d4379bc0dfc9d92d4c"
+        },
+        "76": {
+          "loss": 6354.920211440476,
+          "words": "ebf2ea0b994ff863c89c32e546d45e43795795dd3f5f8b0aae38e35abb757164"
+        },
+        "84": {
+          "loss": 6155.978388643972,
+          "words": "a73dee7d8ae4043316bc6e61e4422ef5ba4c3c1cadd78f9b42d0a9403c4f31a8"
+        },
+        "90": {
+          "loss": 6068.259297402099,
+          "words": "9023f51f983d5dcceb3e44b06ee8a7358621204d8a056002799021fe9ae4e116"
+        }
+      }
+    },
+    {
+      "layer": 17,
+      "side": "gate_up_proj",
+      "input": "305916236a8ffe83a3e4380e9f4e1ce1ce8cfe70dc6fab8386bcaf405f3314ac",
+      "energy": 396495.0887093903,
+      "candidates": {
+        "64": {
+          "loss": 14307.305557725813,
+          "words": "15cd652575364b8f75b71662f0217feba9354dd3a6647498012cfbe92853dbc9"
+        },
+        "76": {
+          "loss": 13736.33389476532,
+          "words": "d31d7fd062315a9316b743b7083804c78954c93622793121b21ffe0cd2e21766"
+        },
+        "84": {
+          "loss": 13372.401110097715,
+          "words": "eddba4c4b0974e07244b3e292247850809acf975b46231a8d9ba5e550e3122e0"
+        },
+        "90": {
+          "loss": 13190.455474419266,
+          "words": "12739dfd81ca585126e184d207b3a5556e0e8c58f97a912ca5c3573eb54fae42"
+        }
+      }
+    },
+    {
+      "layer": 17,
+      "side": "down_proj",
+      "input": "3e4e952ae90c1cdcbf41a6a3eb3ef89b0199306e56b7306c2f4cb45f0129aa64",
+      "energy": 207944.13476718625,
+      "candidates": {
+        "64": {
+          "loss": 7498.0765352498265,
+          "words": "8edb0af773aa7319caba30d7d7e4ffa4ae51f835eac2f1c394708b1827505744"
+        },
+        "76": {
+          "loss": 7203.802640443632,
+          "words": "1efc36474d0728c82e0c6dbaedc48a4d193e32c89dfbe164f52119c83dd2a1ef"
+        },
+        "84": {
+          "loss": 7024.273474900651,
+          "words": "95e1a4c4244a91375e0e3049d2232e7e896e79ea76afca37c8821d97b1eb0d70"
+        },
+        "90": {
+          "loss": 6932.730674505244,
+          "words": "c373333115a5f7f14e7493521a0237ba7cb2924f12a8003e920124c21eb31f9e"
+        }
+      }
+    },
+    {
+      "layer": 18,
+      "side": "gate_up_proj",
+      "input": "59153312af46e55b5923edea50f3d440a100085a767991896702947bce6e3c90",
+      "energy": 408688.5475933393,
+      "candidates": {
+        "64": {
+          "loss": 14888.431595447331,
+          "words": "19ce98af4a4638916727ecb1397ff278c7fa7f60e1f80b10f436559d345ec614"
+        },
+        "76": {
+          "loss": 14301.934834450809,
+          "words": "cd13b5015ce726c96e9ec836bfcc214dcfb59a47c6f70766aa03daa66a70b688"
+        },
+        "84": {
+          "loss": 13946.560738980384,
+          "words": "b4663f8e47daf349bf96d985ec5dee3c5564a169cc73e3d2d71d8ade4af0ed12"
+        },
+        "90": {
+          "loss": 13763.16990000532,
+          "words": "3ac2c9e690d13300f0f847d8130a9396309cd68a8654d1c9f1833b513a16d07d"
+        }
+      }
+    },
+    {
+      "layer": 18,
+      "side": "down_proj",
+      "input": "3b4164c49d67257dc175956840a420e8d974c14ca13750698bda2db5aefed3db",
+      "energy": 193007.11529268615,
+      "candidates": {
+        "64": {
+          "loss": 7027.681764197646,
+          "words": "ff2a6640df01f0f12498c0f7fcb987543bbb60f991adb5e3585a56a1c7b99e59"
+        },
+        "76": {
+          "loss": 6745.35836702961,
+          "words": "2416de6e3d02ccb51991cbcf44af529ca3d34673f616601e044c7e35d904dbc0"
+        },
+        "84": {
+          "loss": 6560.235222198508,
+          "words": "365a2411582b20bcc0a58d511e4202a2260740ffd9f254e2265d7207a372feeb"
+        },
+        "90": {
+          "loss": 6469.931872545918,
+          "words": "2a7b3802d441f80a47feb650067661630bb53d08cd66f4ad6a50688e9b3918a7"
+        }
+      }
+    },
+    {
+      "layer": 19,
+      "side": "gate_up_proj",
+      "input": "b91c6507a74c4927967e8e997ddd54c6462dc5455927e083cb207e0e2cacc5b7",
+      "energy": 380764.84735277505,
+      "candidates": {
+        "64": {
+          "loss": 13479.580377016437,
+          "words": "9176c6a562b7056c6bac9741d647e604af0309adb90b678802c7737a3ff08b17"
+        },
+        "76": {
+          "loss": 12932.65818213443,
+          "words": "4590e91e587a2f9910c8c148115fb45515e081577d0b968b8bfecaa4a14deac8"
+        },
+        "84": {
+          "loss": 12583.80817408297,
+          "words": "59d760e57bb22284058e95ea2758ee54a5d4d8e443a2fc4e99ab1ce201b8a1fe"
+        },
+        "90": {
+          "loss": 12388.176029806385,
+          "words": "1782b5719f3d96058297eb8fa76fa0c952fa70c32574e585c0e8f0b93829805d"
+        }
+      }
+    },
+    {
+      "layer": 19,
+      "side": "down_proj",
+      "input": "bc7a0970c37989bd4a4b3d4d7829f37fca7acbe55679cb804f9ab1b83b5ad9c4",
+      "energy": 184353.9111616033,
+      "candidates": {
+        "64": {
+          "loss": 6552.862481859013,
+          "words": "726e7f4ed9f3f25df3d176e76d277ea6f24519aaa11fdb61a095fc0687034b6e"
+        },
+        "76": {
+          "loss": 6283.484347338895,
+          "words": "80eec88240e0b698be4aa1e8e0402822107fad72c1d78a57fa90d0ab32217bcb"
+        },
+        "84": {
+          "loss": 6097.977815653608,
+          "words": "c992ed6a2b5de4c764a708d9b1ad73c38735dd2a30369be547ab4b21eee5b559"
+        },
+        "90": {
+          "loss": 6003.430046669923,
+          "words": "72c46d89bd8fb59b7ac5c629d0fee7ba903181fb7bff7086b1aae44eeebbdeca"
+        }
+      }
+    },
+    {
+      "layer": 20,
+      "side": "gate_up_proj",
+      "input": "004689eea2cd44e0a521975e5fb262c98197311d53f111d1e9131d6251757104",
+      "energy": 387415.1103727739,
+      "candidates": {
+        "64": {
+          "loss": 13665.141594914885,
+          "words": "05f702f10c2a4069f46c87066de47298b5e6339ed65d4614404564d4f718d13b"
+        },
+        "76": {
+          "loss": 13112.979710125735,
+          "words": "29352b8992f644e1535b60470bf741d83b1214f84efa0f86233367564310558e"
+        },
+        "84": {
+          "loss": 12771.634916431414,
+          "words": "c6a3d1214ee4716fdef27f3300dbcbec35fc2f15dd18620fedaf6ac393165b01"
+        },
+        "90": {
+          "loss": 12572.511370869786,
+          "words": "7a4e49e26ed7016d4b74e1fe9b0eec64f41b0814fc437da8431c109d5cd6106d"
+        }
+      }
+    },
+    {
+      "layer": 20,
+      "side": "down_proj",
+      "input": "8b32e078962b7ac2cb345d170b301007b3a90c460420a2fff3c0c2c00d0f73d1",
+      "energy": 185163.50468299683,
+      "candidates": {
+        "64": {
+          "loss": 6618.310944044111,
+          "words": "95415f31509dc75d76e1b11ab5834cecfe6d88d747eb51498f367829519f573d"
+        },
+        "76": {
+          "loss": 6347.042553999191,
+          "words": "50d2586861f91b731ee0a0ee2ac070d0c5db9e3760a4cd268e725d41a995a9e7"
+        },
+        "84": {
+          "loss": 6158.650768948612,
+          "words": "635cf50366c72e42d6553bdada975212b12783cb9030bf6fc6ad3313aa063642"
+        },
+        "90": {
+          "loss": 6066.7881449362585,
+          "words": "25fde01b6796076e316e7bf5396ac7e62deccf69e8c83b290105e6123cd8aad0"
+        }
+      }
+    },
+    {
+      "layer": 21,
+      "side": "gate_up_proj",
+      "input": "9e2916b9b0bef56a27f26ef30505222c3a466baa038d79ac6390a75626206eef",
+      "energy": 392875.0381434258,
+      "candidates": {
+        "64": {
+          "loss": 13956.6227671946,
+          "words": "c0de97eef3f807fd6503ca2a2757a6c31c2c2fb6c5faa4ff34cd3136be130631"
+        },
+        "76": {
+          "loss": 13397.167620423428,
+          "words": "ceaf418aa0af07ecfa9d77898ef1bce6245238116336aef43a3b6efa711b21fb"
+        },
+        "84": {
+          "loss": 13051.774667559348,
+          "words": "71817a18ec598bdcf76d7356d9fab808b93dc94ade40218bed546bdd04df204e"
+        },
+        "90": {
+          "loss": 12856.191804949513,
+          "words": "04a11b6955ee84a789bf7f624cc61ea2e39e0c23c306f2f040f2cbd9a0894c5c"
+        }
+      }
+    },
+    {
+      "layer": 21,
+      "side": "down_proj",
+      "input": "4be577aa17e5822ba22c7e1eaf46eb47d36203a3c86a402ba135a968b9652929",
+      "energy": 191445.58533789293,
+      "candidates": {
+        "64": {
+          "loss": 6916.4938191193505,
+          "words": "423cbd24e65b1c7d9aba50df54882ba5ce2a423383dda403c6ff4c9da4e0deab"
+        },
+        "76": {
+          "loss": 6637.809296994123,
+          "words": "c59108c5b4c28f765ffd2dcc2860f19d09bd7e6d344920cf72ba45e3526c5bab"
+        },
+        "84": {
+          "loss": 6444.985321219722,
+          "words": "79341dbabd3b67459a986eb36645bbf384698447291e9a6afb150eb276617ea5"
+        },
+        "90": {
+          "loss": 6355.789827786975,
+          "words": "d9486680a8dbb3d471cbedac58ac53b0acf5c3806e8c797051911d1bde0a5f54"
+        }
+      }
+    },
+    {
+      "layer": 22,
+      "side": "gate_up_proj",
+      "input": "c0fdd4f6313e84e2ef12d04f294ae83295180e349cd127129c2484876b1df6b6",
+      "energy": 415783.6380597422,
+      "candidates": {
+        "64": {
+          "loss": 15102.391063836314,
+          "words": "a61cfaf4bcca0f0d7c766f1194f810b54ce89d8d4853528c500ad73dfa4a84ba"
+        },
+        "76": {
+          "loss": 14512.865640802263,
+          "words": "b0e91825080fdabb75de22ebef764d2880cc24793a4ae006725958160085b923"
+        },
+        "84": {
+          "loss": 14162.758427484081,
+          "words": "15b16de44d396864129316fa79ee308dd113f73fc0f067ac14005fa25ca7de13"
+        },
+        "90": {
+          "loss": 13976.257785129985,
+          "words": "cba65568ae98b9c71c4aa899cf02f3399b879d52fa89bb093e69818219211dad"
+        }
+      }
+    },
+    {
+      "layer": 22,
+      "side": "down_proj",
+      "input": "bcd47673459b79fce34f3855c854294dddb98ca828b91ec833602e5356757c75",
+      "energy": 211959.0008451592,
+      "candidates": {
+        "64": {
+          "loss": 7674.515807257239,
+          "words": "9d77ed79c8b2947503fe4e8ddb09e4617ae872b349e412648b1dac5a3768a1ce"
+        },
+        "76": {
+          "loss": 7376.159628290632,
+          "words": "22f89f5dd7e6646c316ec11ad7b266cfafd081279f79d9792a7b830336d4dc52"
+        },
+        "84": {
+          "loss": 7200.100574556618,
+          "words": "7329642db769be943eaaccc87a78be8cc2b6489c0bd61805d98df1d907c3c6e5"
+        },
+        "90": {
+          "loss": 7105.880308955124,
+          "words": "08ec7abdc53ef89e517d589fa3144dea5aada3507d7795cd160e8d1a53cbdb20"
+        }
+      }
+    },
+    {
+      "layer": 23,
+      "side": "gate_up_proj",
+      "input": "f5170e063d8eacada3429b87c3db2eab3d0a52153952da1297f1c3b44180b216",
+      "energy": 421813.2621314509,
+      "candidates": {
+        "64": {
+          "loss": 15112.092965876722,
+          "words": "b6b0e21a927a32d51c45f438a250f3b5e52165d33132526e90dc7700c20b6701"
+        },
+        "76": {
+          "loss": 14523.005508371885,
+          "words": "aa61da9f6a8865db6334fb24ff586d414eab6396af1cd72e48eeeba8771d660b"
+        },
+        "84": {
+          "loss": 14190.653526861122,
+          "words": "d490f82ebfd9e0190fecb32133b8926f7edaf8a31200d5a3a215bf105d155a15"
+        },
+        "90": {
+          "loss": 13994.906338662193,
+          "words": "61fd6c2abbf45a9da964779a1c8c5a83fdd01fc51c0b67d36228998df62db7a9"
+        }
+      }
+    },
+    {
+      "layer": 23,
+      "side": "down_proj",
+      "input": "392a0e52ee400a7be854afbc2a69def528d4879c82b55beb9f7355890e4ef4ed",
+      "energy": 214252.01414291462,
+      "candidates": {
+        "64": {
+          "loss": 7703.605996528427,
+          "words": "1490f40287ae667b459e313b3e5139317b73e95f65424468eaf52da744a18f4b"
+        },
+        "76": {
+          "loss": 7405.381500856427,
+          "words": "508e4d39ba74e86c467b18890bb41558776b774666665f13f2fd9ff24e12ede1"
+        },
+        "84": {
+          "loss": 7229.999725112789,
+          "words": "46f528c1f296fdc1187617989e7414dec09cf3afa8485f44b4e2cab745dc7b6d"
+        },
+        "90": {
+          "loss": 7135.065492000784,
+          "words": "5dfc7af290a47f5d3e53713c45d48d1122e1a17a48b016fc1388e4405b6ead34"
+        }
+      }
+    },
+    {
+      "layer": 24,
+      "side": "gate_up_proj",
+      "input": "a33bd795b0ed34d7e9e35e4b611ff2dd0e89a34a8b4058146d83360572be3ead",
+      "energy": 393588.64441822754,
+      "candidates": {
+        "64": {
+          "loss": 13970.786290233671,
+          "words": "a88fcaadb7aa2cf8ba1c90eb09ca049820fccf3208e48c00c1c7ebe5542ef679"
+        },
+        "76": {
+          "loss": 13409.565571851057,
+          "words": "f61664759e8225404c6c081e4996c300343d3ccc221ed0348b3710894a6acde3"
+        },
+        "84": {
+          "loss": 13067.776382223,
+          "words": "561a3e6ec4a1b0065cb34dc27d9aa00dc0fb456daef9957a9b100cda2e32c783"
+        },
+        "90": {
+          "loss": 12871.78075472209,
+          "words": "5ce309d6e1cd46ba07a637e0230e4c3530d7c572aaa831358379f79aa918e1e2"
+        }
+      }
+    },
+    {
+      "layer": 24,
+      "side": "down_proj",
+      "input": "74f035084473f98b5d9613e3e48e4c8d346152381c598100d0b04ae947fb69bc",
+      "energy": 193072.81763239615,
+      "candidates": {
+        "64": {
+          "loss": 6851.987792690621,
+          "words": "78b14c3e9f96464f804031f8103b00979a6877126ce2c26c15176ab9c3ab38bd"
+        },
+        "76": {
+          "loss": 6574.902723665461,
+          "words": "04f0396c6aec1f462643fd6d0471db788dd14b143ae7fd98866ff72923407a1a"
+        },
+        "84": {
+          "loss": 6399.844828023419,
+          "words": "247bdcfb552e12b0cd5f956efa88b8db4ac4509915f03bec49c2a153263e51b4"
+        },
+        "90": {
+          "loss": 6301.988924787809,
+          "words": "a5552d1d954ae7e36a625f652d6ead0dc51801f74a05219ec5b7845965a45882"
+        }
+      }
+    },
+    {
+      "layer": 25,
+      "side": "gate_up_proj",
+      "input": "0a8c3eabecb5083dcdcd2920b057c2ff8d64beab833c1e4eab202570e522d708",
+      "energy": 402115.6948523525,
+      "candidates": {
+        "64": {
+          "loss": 14234.148246556313,
+          "words": "da7bdf6430823fabc74a852b680472a2a85624e59496df7f512550e8c647ed3b"
+        },
+        "76": {
+          "loss": 13666.908162853539,
+          "words": "0a1e17dac9dd274da7c6fc2feb64dc6d8285ef93b5f0bca8d80cc83f7c9af12e"
+        },
+        "84": {
+          "loss": 13335.08284219229,
+          "words": "eb2da875aab0d4143592fa2b64bc564bfe37eedb84bae23b2fc4e6c66074bbe6"
+        },
+        "90": {
+          "loss": 13133.354373551198,
+          "words": "48b7e3594d73d9a69c04e702fd88b732155e0c06494a606f131a5cafd261f21a"
+        }
+      }
+    },
+    {
+      "layer": 25,
+      "side": "down_proj",
+      "input": "529e91ac862be2efeda86acc174ab61412f3bc0c2a69ba00cc0b039bb415f039",
+      "energy": 195722.4810424519,
+      "candidates": {
+        "64": {
+          "loss": 6946.66158275585,
+          "words": "79781180de14a95e923913811f86377da0e59eebcef6cc8fc8ed17ebebd6d906"
+        },
+        "76": {
+          "loss": 6667.8673503978425,
+          "words": "8ace735cbd5ec36f85887782e735a79d539e2643268ba0aaaa3deb7d5a9b7b9d"
+        },
+        "84": {
+          "loss": 6494.386926157985,
+          "words": "d6be2496197ab4e49a5d551c40295a8d4dd048e133ca46b166d937020730f124"
+        },
+        "90": {
+          "loss": 6396.593216162753,
+          "words": "4824a6c8f8d58ba2335413205d9f0cc6d49c17d43f7e8930575e36673906fd8f"
+        }
+      }
+    },
+    {
+      "layer": 26,
+      "side": "gate_up_proj",
+      "input": "44234340bc8132a2c9062508ca43369656f1e19ef6eddc5b690294f1a6839218",
+      "energy": 437218.0047858159,
+      "candidates": {
+        "64": {
+          "loss": 15858.84951097272,
+          "words": "1babcd7f9b25c78a2a1384f014ae6dcc2f39e7be34e8deefbaeb4276265daa18"
+        },
+        "76": {
+          "loss": 15251.984744338113,
+          "words": "d56d6e41056f2008aa10beba9fd735e8d4fd0a41f2ea679240640f8e75e1c14a"
+        },
+        "84": {
+          "loss": 14922.081595345475,
+          "words": "8c57ade64cb87d6a0a2ecdd73ceecaa77a99ec1c6daeadc326f6f5335479f0ec"
+        },
+        "90": {
+          "loss": 14725.874225030488,
+          "words": "27d4259ae930adf8d828da60acbb4d59d65a544b1e0a35ddf594a8cb8cd79e51"
+        }
+      }
+    },
+    {
+      "layer": 26,
+      "side": "down_proj",
+      "input": "7d75403429ffdf264483b60bf3d751f5bc619ee803e4a64322bcf3ff2ff7999d",
+      "energy": 221877.9847430819,
+      "candidates": {
+        "64": {
+          "loss": 8111.495734720304,
+          "words": "b0e3b592471ab09532286a30afe0eb82d39382301012afae3ee784d2bbd7850c"
+        },
+        "76": {
+          "loss": 7802.517511340453,
+          "words": "83833ae3949ca9ff287c371641819940a62cb4efea40d20d3941fa4d43fafec9"
+        },
+        "84": {
+          "loss": 7627.060004145267,
+          "words": "49c93907b93b3c66ece49c140428108b8bc2b7bd70e1a9b06679054527a52228"
+        },
+        "90": {
+          "loss": 7535.925303954693,
+          "words": "5d5c58584b7a687f2089bc6f3b8b0e4d750fe97d17d28d93eac80df36c6b9acb"
+        }
+      }
+    },
+    {
+      "layer": 27,
+      "side": "gate_up_proj",
+      "input": "7f40266f31c496fe9ba0a6ebcc07c1831bd2d4af27f232e62c43784916b09ff2",
+      "energy": 407713.6547808298,
+      "candidates": {
+        "64": {
+          "loss": 14382.964586585511,
+          "words": "e6529c1f6f8fe967a8aee1aa92d2a7d79f2867e8347c88ca3f628925642857fb"
+        },
+        "76": {
+          "loss": 13814.334927540312,
+          "words": "2829757cc0767f74cdd7cb1f938a63f0455e3ece3317fc369a64d14789d84347"
+        },
+        "84": {
+          "loss": 13489.748537008618,
+          "words": "3e409eccd189a857fa0761d1300cb52f014f349a13dbb9e01e665b28f872a071"
+        },
+        "90": {
+          "loss": 13284.964785384938,
+          "words": "b5653e11282cd6edb9fa890d708c86ce2537770b01dbe3b6ac635fdad6510452"
+        }
+      }
+    },
+    {
+      "layer": 27,
+      "side": "down_proj",
+      "input": "92923ad5c6c135af575a9f783ce86e99c7a2da2a44bcaad9cc6e0a93b69d9ac8",
+      "energy": 198871.721688033,
+      "candidates": {
+        "64": {
+          "loss": 7014.569202697446,
+          "words": "27573c9433e00104b4f0495f69f6a8da76ef293837958664ebd0ee62c3d86064"
+        },
+        "76": {
+          "loss": 6734.267900626275,
+          "words": "088be7b9776946659027191fe67992742183585af2ff24cd072a7d4ba0cb5d71"
+        },
+        "84": {
+          "loss": 6567.1639591162575,
+          "words": "2c6a6078b004a65ce3bb7778d3b1c14d283599f34f2812748abcfb09d12f997d"
+        },
+        "90": {
+          "loss": 6465.580193173951,
+          "words": "01e6d52fc36330acd11870e53a06481c191954e21665816bf9d362ea4669f3ab"
+        }
+      }
+    },
+    {
+      "layer": 28,
+      "side": "gate_up_proj",
+      "input": "dd1656e6d40f74569bb7627c5a6fb8675e39f08b55ede450c10a0646ea3c84d4",
+      "energy": 406849.96818401216,
+      "candidates": {
+        "64": {
+          "loss": 14381.449593751064,
+          "words": "d35f26bccb6aec62fc9f7c1f31a674f6ba5e98eb1eef97c6bd11d8dee5f1ab01"
+        },
+        "76": {
+          "loss": 13811.92008848896,
+          "words": "4c09a74386a4fd1834dcd46e4ef6b06bb5a932954e474addaf7225cfe0e3bc3a"
+        },
+        "84": {
+          "loss": 13484.195896280688,
+          "words": "6c86307b92536b2178465bfd95318a18853c8a1b64aecd4fb875a2fb80e5619c"
+        },
+        "90": {
+          "loss": 13280.797368942443,
+          "words": "c5321c26f93ca030b48b5df092c587b612f00ed29089666489a6f10477c0e3cc"
+        }
+      }
+    },
+    {
+      "layer": 28,
+      "side": "down_proj",
+      "input": "df0db57499ebf7e03ee66c82a12f9ee72b0a974601da870759ad5a44a24695a8",
+      "energy": 201140.05251837493,
+      "candidates": {
+        "64": {
+          "loss": 7101.032236752535,
+          "words": "89431cc7f96974565338ec288f1025c5981de5dff4bdb6bf6dd544f1b8f48e34"
+        },
+        "76": {
+          "loss": 6818.1317270561185,
+          "words": "30867cdafa30796d9121f854d9581f003f249a4e55e30ffea0c7555f3c8cdeb7"
+        },
+        "84": {
+          "loss": 6652.984565866748,
+          "words": "1c7b043ccda4d336f7de3267462b67a42d580e4022939d613e7e9d6061b7d08a"
+        },
+        "90": {
+          "loss": 6551.739467168745,
+          "words": "0e407df62e29347a979fe4f0e05b075deb28f086f285bf536f847d56da97925b"
+        }
+      }
+    },
+    {
+      "layer": 29,
+      "side": "gate_up_proj",
+      "input": "d01f660dc090431cfe4df70c3bfc0c845c0ca6265f051110a44c28ebc1208b87",
+      "energy": 415865.3732964212,
+      "candidates": {
+        "64": {
+          "loss": 14728.725648923013,
+          "words": "a70499877a3bde0d1ccea028a3801137ee5296aa1cafb1742511173bcb1e87ab"
+        },
+        "76": {
+          "loss": 14150.622509074603,
+          "words": "991cf20917804d864be839a900588a4eeae4b09f9b66767749d4a9bd04c725a2"
+        },
+        "84": {
+          "loss": 13829.88381341188,
+          "words": "9f4c46c046296da2aa9a70434011da8308c4687fbbd7aaf49ebc84859f910f30"
+        },
+        "90": {
+          "loss": 13624.544451622005,
+          "words": "96dd4b34c608820cd931d18c954fc86562dd748a81f3f890ef0c6d7b58df942d"
+        }
+      }
+    },
+    {
+      "layer": 29,
+      "side": "down_proj",
+      "input": "918afe72653c99f0267ae971313b53efac59685604f5a19787524d05ba88c296",
+      "energy": 205403.6729339728,
+      "candidates": {
+        "64": {
+          "loss": 7294.920453938219,
+          "words": "4517d2a8631cb3b3a6c37c66582f3c85cd8b32ad4b1068c7a0421614c098478a"
+        },
+        "76": {
+          "loss": 7007.735130304408,
+          "words": "e1b398c428a278e6b5f011352e87d17ea9bdf50f1a27577c8a17562a4bc716c2"
+        },
+        "84": {
+          "loss": 6842.154043873112,
+          "words": "25e2b60a843ae0db31074317c1a1980f63f50b7917741835e21d044cd56f2b3a"
+        },
+        "90": {
+          "loss": 6741.987970283493,
+          "words": "5c6b1d49286384431edb8b82c7f63d05d45c6f0ee8ef0362036109053d90aca0"
+        }
+      }
+    },
+    {
+      "layer": 30,
+      "side": "gate_up_proj",
+      "input": "d3a8d347d256c3f9a1c3ab00313db2f399ea5142a6a6fae63591aecb89f72a6d",
+      "energy": 412716.9968165198,
+      "candidates": {
+        "64": {
+          "loss": 14712.09723971869,
+          "words": "f8a1c7d8a26b5079d379aa125f291679d0ab4068a6e2a705d1ce89c708ef9cdd"
+        },
+        "76": {
+          "loss": 14136.356960711466,
+          "words": "49c3ad5c2f43cd8175b0845c18cf81018fbf7a294e3047083319a8df61431457"
+        },
+        "84": {
+          "loss": 13814.906078909768,
+          "words": "2c698cebe4bb581e54d268b963cd978983db5f7111478d1191fa6db8d4d69068"
+        },
+        "90": {
+          "loss": 13609.509675150875,
+          "words": "41086ae6a2e4e213d71332f78e37566293ea7c6b86a53502a727117a521ba0ac"
+        }
+      }
+    },
+    {
+      "layer": 30,
+      "side": "down_proj",
+      "input": "d5fb5598fc27a7e95c9943cfbfe8789952d858933f01eec12b76e4853996a035",
+      "energy": 202502.43359320806,
+      "candidates": {
+        "64": {
+          "loss": 7220.174428606275,
+          "words": "4adc5341f489a57b963ef3c519edd4512923f7968d5b0c7c422a9c4b07b6d9fd"
+        },
+        "76": {
+          "loss": 6934.754007071078,
+          "words": "d7dac8516a3e287c21da3b482b349faed85bd4dda46fd6cd053cb3c5c21e9d13"
+        },
+        "84": {
+          "loss": 6766.39987428792,
+          "words": "710b6479a7336812ae380b2c1b510749fbb3c35e1a308404bc3271848ffd15ee"
+        },
+        "90": {
+          "loss": 6666.862446393668,
+          "words": "02009f93da69b9ce34314859ec3f49d4733c8a4de32d9db8e7ffe9c76e1cb748"
+        }
+      }
+    },
+    {
+      "layer": 31,
+      "side": "gate_up_proj",
+      "input": "ca82edf7c90f5aa17ac5a3e97439fbd7edcc66e66c756cbc2d9828a896d4c0bd",
+      "energy": 411967.3105380421,
+      "candidates": {
+        "64": {
+          "loss": 14569.306801209885,
+          "words": "53815b434fab0f92e573340f4e13e46f6be0466834f5f1a0933ba752994ea591"
+        },
+        "76": {
+          "loss": 13997.200908744257,
+          "words": "02b8b2f37599aee4fb1474a9e5e588566097e237c75535a0cd1a10db2cecb6aa"
+        },
+        "84": {
+          "loss": 13676.88623899896,
+          "words": "35aabbc5e1ad9b321f13971bc007a45785ff08270419250f1f0817369453bdf3"
+        },
+        "90": {
+          "loss": 13469.383705355984,
+          "words": "16ea7b88a91431c4bdc53dad9a5af799d74b52bcee4b3658284792b91089f8f9"
+        }
+      }
+    },
+    {
+      "layer": 31,
+      "side": "down_proj",
+      "input": "9d43065d0068226a8749a3f28cf3b05ccc37a45153b1bfa421ba13c1112c67e9",
+      "energy": 205980.42040000926,
+      "candidates": {
+        "64": {
+          "loss": 7249.458775447418,
+          "words": "2bf307591710a4cb638cb867fecb50250e3c6960b8259a064d745bccb35f5a94"
+        },
+        "76": {
+          "loss": 6963.586759398687,
+          "words": "4f1a4bda910ca64cfaaffa8cf4e1882124baf0fc560e35efa248f6b61207d9e5"
+        },
+        "84": {
+          "loss": 6802.2892831561185,
+          "words": "cce65047ab254f33893c3a52c9e7f0fa6dfee445dec73d14a1c573d26df081d4"
+        },
+        "90": {
+          "loss": 6698.359040415807,
+          "words": "76a5d54aac3cc728dc9080499e64de2122a991fe53a700cd576048e9073b25c6"
+        }
+      }
+    },
+    {
+      "layer": 32,
+      "side": "gate_up_proj",
+      "input": "94723c9cf7f7d5191d9dfa531ea5829be01725f0406563b1d9c745b4ebe921a1",
+      "energy": 406855.18915287056,
+      "candidates": {
+        "64": {
+          "loss": 14361.684622876835,
+          "words": "064822a18df4c0a9ce3925a3f03ce9777f37290bed3dfdadb1da2ca60da7bf88"
+        },
+        "76": {
+          "loss": 13793.52108148274,
+          "words": "bbb3358d35319ff1cf6f3c9a2899b440838de3e5646a8d3dd6bbf703a32bb0f8"
+        },
+        "84": {
+          "loss": 13468.69813379053,
+          "words": "d7c8a2b8f48096077ca37ca96ed17edd3c5f8b15cc604aeca65d7e68c9a12d97"
+        },
+        "90": {
+          "loss": 13262.712259985567,
+          "words": "45e44d19083d98c46a8afc7c2f6fa4543610d28d5cb744f6a22b35ae5fa1c1e2"
+        }
+      }
+    },
+    {
+      "layer": 32,
+      "side": "down_proj",
+      "input": "da2a1101a8285de078f676233314cd9a0d6fb5b69b75ab35f5e378535048b4d5",
+      "energy": 204579.08911216995,
+      "candidates": {
+        "64": {
+          "loss": 7234.728829743213,
+          "words": "7442ed664fe1e74227e53589094bf0f558fa44f10539d2ba3bd69ddafd18658e"
+        },
+        "76": {
+          "loss": 6948.986697489403,
+          "words": "83d034e5b0aef21246f7547f43f3b3b71d8b735d8288cea2f2862d634bfe04f9"
+        },
+        "84": {
+          "loss": 6782.477490728691,
+          "words": "593205c7d5118e97e54fbc16b766c7fdb44a11277b19022d29d41d4d71cbf295"
+        },
+        "90": {
+          "loss": 6680.905030172361,
+          "words": "ea6891ba61ec4e3a211b5833494f76212bd202ae9387208eb04a1192194adeea"
+        }
+      }
+    },
+    {
+      "layer": 33,
+      "side": "gate_up_proj",
+      "input": "b2f3c6bcd6dc8b5dbf226cf5400e6bf8e73c5456d37990ddb012ba77038074cb",
+      "energy": 403397.81797615177,
+      "candidates": {
+        "64": {
+          "loss": 14282.777986351046,
+          "words": "6af579b16fe4ceeaeba18e2bdd68599f0d1b812a099d3526bd774e07bfdc5249"
+        },
+        "76": {
+          "loss": 13715.646690432206,
+          "words": "6c51999a4a7356fa4e2ca00d39b09ff4cc2648e7229f4f7cd87bf767c0162d46"
+        },
+        "84": {
+          "loss": 13384.345289274532,
+          "words": "8c75e4bb8d91daf68b00f8aaf330456e632a71647f41cd36ea680adb4838cadc"
+        },
+        "90": {
+          "loss": 13182.382627913268,
+          "words": "c2cb7d73b82bea7cf0d42548a08cd3433e7d45e7f898609c2296e1911f752eb0"
+        }
+      }
+    },
+    {
+      "layer": 33,
+      "side": "down_proj",
+      "input": "446e6dbcd3a14e0297b3042b60ac1fa2b87aa2edcfaa8eb53b74c13f5223e889",
+      "energy": 203767.1131466878,
+      "candidates": {
+        "64": {
+          "loss": 7263.206582500414,
+          "words": "892f0760867a8659442310267caa053fc884e6f536930e4e9ea8ca384c861077"
+        },
+        "76": {
+          "loss": 6976.934165504419,
+          "words": "2a653dbab52d849b7d5ccd00ba8138f2841088ab5ea410552d8858da9df270a8"
+        },
+        "84": {
+          "loss": 6806.190303911758,
+          "words": "8f14d870f5fe302d3fbcff608578fb4dfa38bdd57f7f31161a54ddddeb8e069b"
+        },
+        "90": {
+          "loss": 6707.354662486206,
+          "words": "73abb7b93ea434b6a011c7773b85bf5b346f95eb590f07f3eff9e3103fde7ca9"
+        }
+      }
+    },
+    {
+      "layer": 34,
+      "side": "gate_up_proj",
+      "input": "872d3347f81f26e3d98a689c2bf8328c8be572fd0d9d678e758e5969da2e8a4d",
+      "energy": 405530.22033536463,
+      "candidates": {
+        "64": {
+          "loss": 14560.774678556416,
+          "words": "164b86a567d9640bb07d232006f4c6dfae02878c4522ecca8e5ce3443c1e7203"
+        },
+        "76": {
+          "loss": 13986.40516733177,
+          "words": "df13e8618c94f52551c81c2f111de3b272ca952c8dd21a90791d9cf5524937d1"
+        },
+        "84": {
+          "loss": 13645.487758566764,
+          "words": "ffae57a9e6404ccb945b0e06ad7ad3e9021f835c476c105b11b9b5840b617c65"
+        },
+        "90": {
+          "loss": 13448.51918212432,
+          "words": "bceeff493bdfc2e37bbcec6920cef506e128a559dac5e47b30d926e2996073b3"
+        }
+      }
+    },
+    {
+      "layer": 34,
+      "side": "down_proj",
+      "input": "d4929061e1e06785b9ecb6fc4c67e3016c3d7226a7a3da9ed039ed4030ba90f7",
+      "energy": 207106.39970344148,
+      "candidates": {
+        "64": {
+          "loss": 7401.364463962452,
+          "words": "fc8d7882245843f0e50db8c7faeda9c2c03271f5333357d3c4a155eec0948585"
+        },
+        "76": {
+          "loss": 7111.07650464147,
+          "words": "852573546587acc2fe579565a717a2c031865b80e3ae60f9b7f2422fcac979b1"
+        },
+        "84": {
+          "loss": 6942.915536593037,
+          "words": "553e666ba6c12cee4c20b341989c1ba1f59a958e07c36d4a609ab7cc1c1a1d48"
+        },
+        "90": {
+          "loss": 6844.172745922988,
+          "words": "78e0bb072f4822c2096e808223269c94cd77132da791740dff64c2d6d1af308b"
+        }
+      }
+    },
+    {
+      "layer": 35,
+      "side": "gate_up_proj",
+      "input": "ea96e1a4e44886714acfb6aa46ffd8d22346fddc3f61c03f407cfc525576111e",
+      "energy": 428096.82094044914,
+      "candidates": {
+        "64": {
+          "loss": 15501.850094703343,
+          "words": "42586f5c2ba2a4df49f29c5ef6a748db5a15843235bdeba25a491c64b7e90222"
+        },
+        "76": {
+          "loss": 14901.8079174837,
+          "words": "02bb912dad918c83ebc0c051072d856c38c2bbfc3916b5bc204d1d7a42d389ff"
+        },
+        "84": {
+          "loss": 14568.045073158026,
+          "words": "25baeac205338412fec28d23e7e917a2b3fda7c20b4c220999dbd1ff28b31110"
+        },
+        "90": {
+          "loss": 14374.032602179534,
+          "words": "0d442b7c91f6548eb30a76c64c868649d87b0e239a5596805292b552dab3e4a4"
+        }
+      }
+    },
+    {
+      "layer": 35,
+      "side": "down_proj",
+      "input": "84b870d3702e7d5925d1e11c81de1ddc9001a750e523b0882569ea0c995ae477",
+      "energy": 215068.99320465024,
+      "candidates": {
+        "64": {
+          "loss": 7785.017122489578,
+          "words": "c73b7dafbc128c3422b1e9d69201fd3d7b74d80367cda5df3de072070de09b0b"
+        },
+        "76": {
+          "loss": 7486.573885488295,
+          "words": "076dd994dfcc31687459fc1315917e934ac358c3f547aa47f31a74133ae1c44f"
+        },
+        "84": {
+          "loss": 7321.383837645683,
+          "words": "39e8a1f047d79dfa91a090b0f37b27315e3b57dfe547fa6caecc572cbc4a0958"
+        },
+        "90": {
+          "loss": 7223.172458441088,
+          "words": "3e09dae98d101f7c982e759c99bf7cd72fc961dcb001974f19aaaacab0f00290"
+        }
+      }
+    },
+    {
+      "layer": 36,
+      "side": "gate_up_proj",
+      "input": "0e347248cc04ed81bdd93ce42f874647f4264cfa2309ef577e34a3c408a52a16",
+      "energy": 428167.18889258394,
+      "candidates": {
+        "64": {
+          "loss": 15326.566924758466,
+          "words": "59db5fee1996c6594d19a08808d7613680c4b1ecfa3eac418f9b5aaf6edd89b8"
+        },
+        "76": {
+          "loss": 14732.453625871758,
+          "words": "150bd605b5c53b5f0d1f33db08f1d85016037fcfe67925e3e31a5079dc2a16e7"
+        },
+        "84": {
+          "loss": 14402.838514477222,
+          "words": "f2ea735810fb5e55d6852c7e09030fe01b87b1fe92444a572e840662a8c8b204"
+        },
+        "90": {
+          "loss": 14205.519739121892,
+          "words": "9e6d066c96d863dd4b3edddb1737d056eb010d55ffc9817f22032253652abae8"
+        }
+      }
+    },
+    {
+      "layer": 36,
+      "side": "down_proj",
+      "input": "20784a8cbd34114cc57f229677671e4226900b9d2e66aab30ab14646fb9b2465",
+      "energy": 219720.8306800459,
+      "candidates": {
+        "64": {
+          "loss": 7982.298347673218,
+          "words": "2f391ac3bf8e3fa29ebec2b615374dd47546191e49cb939018c6c1d0a9f2d569"
+        },
+        "76": {
+          "loss": 7678.662658463093,
+          "words": "71bd7dd09068f4cb3bbf022f54cda6b0c7b796483a49cbbc02f7ffd3618a6a6f"
+        },
+        "84": {
+          "loss": 7516.904842676113,
+          "words": "49e6468442e696e4949226fb8fee8c18e4c133678f609df625609ce1315b199a"
+        },
+        "90": {
+          "loss": 7419.613284209081,
+          "words": "62a1660ba73d02dd472367487a7739aa63ba8ca17556d2971b0355ba51fded14"
+        }
+      }
+    },
+    {
+      "layer": 37,
+      "side": "gate_up_proj",
+      "input": "52b592c3f95347db83e83ebe70ed7fe4433f2bf4ce0ba807b73c19765f9fd817",
+      "energy": 434918.31581984647,
+      "candidates": {
+        "64": {
+          "loss": 15618.939947727908,
+          "words": "931718a25f65dada7b2527066126276e5db8fb7f89d35734c778b59ad3d88edb"
+        },
+        "76": {
+          "loss": 15016.777387640906,
+          "words": "58d15f1ec85c94cb126d0ebae484a4d227ce30589a893671496b14b8710338dc"
+        },
+        "84": {
+          "loss": 14687.091239743575,
+          "words": "be3af49d11bf1f5082382d15c3a1a5352dcc38dad5a2c91ff358512a058237b5"
+        },
+        "90": {
+          "loss": 14490.680446872551,
+          "words": "99faf2f2b79b22d23df4bd2bc40f19a0b4f4fa5cea39bc71e22a0d7901bb2e77"
+        }
+      }
+    },
+    {
+      "layer": 37,
+      "side": "down_proj",
+      "input": "27ef03ecc83c7b2523d33c3c8ac0e0bf33700afb2f0ce744dbb927baad85e687",
+      "energy": 225875.38431650712,
+      "candidates": {
+        "64": {
+          "loss": 8104.71900596733,
+          "words": "01e7466ef20bebea3e43d060b6ca50052bf822bab1cdec6a5326d93300fa297a"
+        },
+        "76": {
+          "loss": 7797.657768608527,
+          "words": "ec0e7a4aef1de34863aba44a79274c065c97c45e4a03a8759fc88a8c83f73a38"
+        },
+        "84": {
+          "loss": 7638.467507170955,
+          "words": "05a0b704d5ebd9389e27b601383c6f830319097779dcac2cacc4f54edb6feadf"
+        },
+        "90": {
+          "loss": 7539.364931370106,
+          "words": "2d83ef868208dcd6d55834d9322031b122132583d69c9b7b66c1cfdabdc3d273"
+        }
+      }
+    },
+    {
+      "layer": 38,
+      "side": "gate_up_proj",
+      "input": "3948ceb910115b47c3823b22c27f1626c8eaa88206f1343686c63dc94cc3ba2f",
+      "energy": 434205.16074109153,
+      "candidates": {
+        "64": {
+          "loss": 16034.18556934224,
+          "words": "ed9a0b1412af56d4eab24cb3041015a8329d396a6e4780517093bac94082d95b"
+        },
+        "76": {
+          "loss": 15417.248026456782,
+          "words": "3fb031d54e9fc05dfc6e82f16c1b6baeb65fdd9d5671971d9693d9ac6428e070"
+        },
+        "84": {
+          "loss": 15064.935460294297,
+          "words": "93c677f55ece3756c0ba75fe9b1908efb329010463621d2915cadabc0b38f569"
+        },
+        "90": {
+          "loss": 14880.34791039144,
+          "words": "6257899c8845be41af5c7303bbbac71f4a70698ed369ed819f47a9e570749232"
+        }
+      }
+    },
+    {
+      "layer": 38,
+      "side": "down_proj",
+      "input": "3ee45b8494bc1e8058a5dfbd909259d96a7b59b0c92dee56b47e2e2729d67a7e",
+      "energy": 226103.23086520875,
+      "candidates": {
+        "64": {
+          "loss": 8147.942820332723,
+          "words": "117c87bc9ac95805acbc6cb7acbe87430c52459a5cdbea96736ccaf1d437f390"
+        },
+        "76": {
+          "loss": 7838.560588349469,
+          "words": "34ffd7d427030872da91531312dcd1ce70889ab7084f3f886690829149e83b96"
+        },
+        "84": {
+          "loss": 7671.888362403152,
+          "words": "1dd0ccd41bb9a584b977fe75b7b7e19b3d3bae600939e2395e8fe27c6c912009"
+        },
+        "90": {
+          "loss": 7576.960614241824,
+          "words": "a5425c319dc83dc2f3594b926ee29ef73e4813d81184315b52e934656c71ca7c"
+        }
+      }
+    },
+    {
+      "layer": 39,
+      "side": "gate_up_proj",
+      "input": "27e979d1abe8b7acc4dc53533853304e814760618aaec22f79fc3caadc6eb23d",
+      "energy": 457855.1197924939,
+      "candidates": {
+        "64": {
+          "loss": 17733.06023557013,
+          "words": "f2723fc34936980b4bbf1ffe6dec361de8c099e31745fbf4c26eaf9fe78aec90"
+        },
+        "76": {
+          "loss": 17078.6883377794,
+          "words": "6f7ad1a102d01f800fba7b13b7286226341f523eb9be4704937d17c1e17cbf18"
+        },
+        "84": {
+          "loss": 16705.556399719077,
+          "words": "ea2b5adf101881736e5c3c89f46673eb66099cd4a05580ee200ee79b1f6399b7"
+        },
+        "90": {
+          "loss": 16534.718886341703,
+          "words": "aea49f7d037f872f5fc004280e20f6e5b1a53117c56a5e0827655fb12e53ed5e"
+        }
+      }
+    },
+    {
+      "layer": 39,
+      "side": "down_proj",
+      "input": "cf471965a725ecb487119080a1e9c904485d73b711e9b5331c27dd0c0666b013",
+      "energy": 235926.77630323466,
+      "candidates": {
+        "64": {
+          "loss": 8958.78370195984,
+          "words": "787909ca27de8832f429f8d3bd84aeb5fbde8aaf6730b0a660d946413cd91882"
+        },
+        "76": {
+          "loss": 8630.903387417848,
+          "words": "d6092260bff028d75f466e3182d410a8b2a3af89b927d477b489013bc9d44935"
+        },
+        "84": {
+          "loss": 8435.400480881004,
+          "words": "43517eec8b0c9e85c2f661c8996671e27ac837511fb0191c3ca108a406d5d94a"
+        },
+        "90": {
+          "loss": 8358.853086148136,
+          "words": "757228905be550640f29c342ac7c60a32b0763d069e63481b1cdd26dd083ebef"
+        }
+      }
+    }
+  ],
+  "verified": "9e14d294316a9d46f11225088394990d9a664415b9c33404667c211f40cfe73b"
+}

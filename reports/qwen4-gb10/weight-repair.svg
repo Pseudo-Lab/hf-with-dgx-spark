@@ -1,0 +1,723 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="522" viewBox="0 0 1080 522" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4의 같은 추가 바이트에서 층별로 오차가 더 작은 보정 방식</title>
+<desc id="desc">원은 이진 보정, 마름모는 BF16 선택 복원이 우세하다. 3.875비트에서 이진 보정은 80개 중 46개에서 이겼지만 전체 제곱오차는 선택 복원이 더 작았다. 2.875비트에서 64개 항과 비교하면 이진 보정이 78개에서 우세했다.</desc>
+<rect width="1080" height="522" rx="16" fill="#f6f8fb"/>
+<g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<text x="28" y="39" font-size="26" fill="#142f4a" font-weight="700" text-anchor="start">같은 저장량에서 어느 쪽이 원본에 더 가까웠나</text>
+<text x="28" y="72" font-size="16" fill="#48647b" font-weight="400" text-anchor="start">각 표시가 전문가 행렬 하나다. 행렬별 제곱오차가 더 작은 쪽을 표시했다.</text>
+<circle cx="719" cy="65" r="6.3" fill="#3859ad"/>
+<text x="736" y="71" font-size="16" fill="#3859ad" font-weight="700" text-anchor="start">이진 보정</text>
+<path d="M859 57 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+<text x="876" y="71" font-size="16" fill="#057065" font-weight="700" text-anchor="start">BF16 선택 복원</text>
+<text x="28" y="119" font-size="18" fill="#142f4a" font-weight="700" text-anchor="start">전문가 3.875비트   ·   이진 항 14개와 같은 바이트</text>
+<text x="592" y="119" font-size="15" fill="#48647b" font-weight="400" text-anchor="start">전체 제곱오차 감소</text>
+<circle cx="766" cy="113" r="6.3" fill="#3859ad"/>
+<text x="782" y="119" font-size="18" fill="#3859ad" font-weight="700" text-anchor="start">1.91%</text>
+<path d="M909 105 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+<text x="925" y="119" font-size="18" fill="#057065" font-weight="700" text-anchor="start">2.09%</text>
+<rect x="21" y="136" width="1038" height="128" fill="#fff" rx="8"/>
+<text x="39" y="162" font-size="14" fill="#48647b" font-weight="400" text-anchor="start">층 번호</text>
+<text x="126" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">0</text>
+<text x="226" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">5</text>
+<path d="M216 173v78" stroke="#dee6ee"/>
+<text x="326" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">10</text>
+<path d="M316 173v78" stroke="#dee6ee"/>
+<text x="426" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">15</text>
+<path d="M416 173v78" stroke="#dee6ee"/>
+<text x="526" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">20</text>
+<path d="M516 173v78" stroke="#dee6ee"/>
+<text x="626" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">25</text>
+<path d="M616 173v78" stroke="#dee6ee"/>
+<text x="726" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">30</text>
+<path d="M716 173v78" stroke="#dee6ee"/>
+<text x="826" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">35</text>
+<path d="M816 173v78" stroke="#dee6ee"/>
+<text x="906" y="162" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">39</text>
+<text x="989" y="162" font-size="14" fill="#48647b" font-weight="400" text-anchor="middle">우세 횟수</text>
+<text x="39" y="198" font-size="14" fill="#142f4a" font-weight="600" text-anchor="start">게이트·상향</text>
+<g>
+<title>0층 게이트·상향 · 이진 보정 11.9978, BF16 선택 복원 11.9759</title>
+<path d="M126 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>1층 게이트·상향 · 이진 보정 11.5858, BF16 선택 복원 11.6143</title>
+<circle cx="146" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>2층 게이트·상향 · 이진 보정 11.702, BF16 선택 복원 11.6909</title>
+<path d="M166 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>3층 게이트·상향 · 이진 보정 12.1351, BF16 선택 복원 12.1199</title>
+<path d="M186 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>4층 게이트·상향 · 이진 보정 11.6319, BF16 선택 복원 11.6434</title>
+<circle cx="206" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>5층 게이트·상향 · 이진 보정 11.1867, BF16 선택 복원 11.2115</title>
+<circle cx="226" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>6층 게이트·상향 · 이진 보정 11.7664, BF16 선택 복원 11.7834</title>
+<circle cx="246" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>7층 게이트·상향 · 이진 보정 11.2896, BF16 선택 복원 11.3258</title>
+<circle cx="266" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>8층 게이트·상향 · 이진 보정 11.1118, BF16 선택 복원 11.1426</title>
+<circle cx="286" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>9층 게이트·상향 · 이진 보정 11.2937, BF16 선택 복원 11.2483</title>
+<path d="M306 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>10층 게이트·상향 · 이진 보정 11.476, BF16 선택 복원 11.5129</title>
+<circle cx="326" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>11층 게이트·상향 · 이진 보정 11.6453, BF16 선택 복원 11.6841</title>
+<circle cx="346" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>12층 게이트·상향 · 이진 보정 11.2508, BF16 선택 복원 11.2862</title>
+<circle cx="366" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>13층 게이트·상향 · 이진 보정 10.7386, BF16 선택 복원 10.7721</title>
+<circle cx="386" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>14층 게이트·상향 · 이진 보정 11.2838, BF16 선택 복원 11.3067</title>
+<circle cx="406" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>15층 게이트·상향 · 이진 보정 10.7848, BF16 선택 복원 10.7808</title>
+<path d="M426 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>16층 게이트·상향 · 이진 보정 10.5703, BF16 선택 복원 10.6166</title>
+<circle cx="446" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>17층 게이트·상향 · 이진 보정 10.7344, BF16 선택 복원 10.7794</title>
+<circle cx="466" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>18층 게이트·상향 · 이진 보정 13.3854, BF16 선택 복원 13.2818</title>
+<path d="M486 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>19층 게이트·상향 · 이진 보정 11.2737, BF16 선택 복원 11.3194</title>
+<circle cx="506" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>20층 게이트·상향 · 이진 보정 12.2371, BF16 선택 복원 11.7541</title>
+<path d="M526 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>21층 게이트·상향 · 이진 보정 10.904, BF16 선택 복원 10.9377</title>
+<circle cx="546" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>22층 게이트·상향 · 이진 보정 11.8537, BF16 선택 복원 11.8539</title>
+<circle cx="566" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>23층 게이트·상향 · 이진 보정 11.9762, BF16 선택 복원 11.9756</title>
+<path d="M586 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>24층 게이트·상향 · 이진 보정 11.969, BF16 선택 복원 12.0196</title>
+<circle cx="606" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>25층 게이트·상향 · 이진 보정 10.7063, BF16 선택 복원 10.7281</title>
+<circle cx="626" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>26층 게이트·상향 · 이진 보정 12.5546, BF16 선택 복원 12.5512</title>
+<path d="M646 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>27층 게이트·상향 · 이진 보정 11.4089, BF16 선택 복원 11.4552</title>
+<circle cx="666" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>28층 게이트·상향 · 이진 보정 11.0486, BF16 선택 복원 11.0803</title>
+<circle cx="686" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>29층 게이트·상향 · 이진 보정 12.0599, BF16 선택 복원 12.0781</title>
+<circle cx="706" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>30층 게이트·상향 · 이진 보정 11.3135, BF16 선택 복원 11.2978</title>
+<path d="M726 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>31층 게이트·상향 · 이진 보정 11.8075, BF16 선택 복원 11.8286</title>
+<circle cx="746" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>32층 게이트·상향 · 이진 보정 14.7198, BF16 선택 복원 14.5937</title>
+<path d="M766 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>33층 게이트·상향 · 이진 보정 12.155, BF16 선택 복원 12.2051</title>
+<circle cx="786" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>34층 게이트·상향 · 이진 보정 12.1086, BF16 선택 복원 12.1627</title>
+<circle cx="806" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>35층 게이트·상향 · 이진 보정 12.1193, BF16 선택 복원 12.1464</title>
+<circle cx="826" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>36층 게이트·상향 · 이진 보정 11.9959, BF16 선택 복원 12.0042</title>
+<circle cx="846" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>37층 게이트·상향 · 이진 보정 11.1878, BF16 선택 복원 11.2072</title>
+<circle cx="866" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>38층 게이트·상향 · 이진 보정 13.9887, BF16 선택 복원 14.0355</title>
+<circle cx="886" cy="193" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>39층 게이트·상향 · 이진 보정 11.5501, BF16 선택 복원 11.394</title>
+<path d="M906 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<circle cx="954" cy="193" r="6.3" fill="#3859ad"/>
+<text x="967" y="198" font-size="15" fill="#3859ad" font-weight="700" text-anchor="start">28</text>
+<path d="M1006 185 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+<text x="1019" y="198" font-size="15" fill="#057065" font-weight="700" text-anchor="start">12</text>
+<text x="39" y="240" font-size="14" fill="#142f4a" font-weight="600" text-anchor="start">하향</text>
+<g>
+<title>0층 하향 · 이진 보정 5.93548, BF16 선택 복원 5.34148</title>
+<path d="M126 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>1층 하향 · 이진 보정 5.34151, BF16 선택 복원 5.37352</title>
+<circle cx="146" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>2층 하향 · 이진 보정 5.49818, BF16 선택 복원 5.50764</title>
+<circle cx="166" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>3층 하향 · 이진 보정 5.4397, BF16 선택 복원 5.37313</title>
+<path d="M186 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>4층 하향 · 이진 보정 5.31204, BF16 선택 복원 5.28984</title>
+<path d="M206 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>5층 하향 · 이진 보정 5.48261, BF16 선택 복원 5.46172</title>
+<path d="M226 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>6층 하향 · 이진 보정 5.45197, BF16 선택 복원 5.47602</title>
+<circle cx="246" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>7층 하향 · 이진 보정 5.1952, BF16 선택 복원 5.2153</title>
+<circle cx="266" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>8층 하향 · 이진 보정 5.37868, BF16 선택 복원 5.32481</title>
+<path d="M286 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>9층 하향 · 이진 보정 5.40893, BF16 선택 복원 5.41333</title>
+<circle cx="306" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>10층 하향 · 이진 보정 5.45435, BF16 선택 복원 5.4387</title>
+<path d="M326 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>11층 하향 · 이진 보정 5.69034, BF16 선택 복원 5.70915</title>
+<circle cx="346" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>12층 하향 · 이진 보정 5.57621, BF16 선택 복원 5.56395</title>
+<path d="M366 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>13층 하향 · 이진 보정 5.02914, BF16 선택 복원 5.05082</title>
+<circle cx="386" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>14층 하향 · 이진 보정 5.13404, BF16 선택 복원 5.09195</title>
+<path d="M406 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>15층 하향 · 이진 보정 5.07863, BF16 선택 복원 5.04927</title>
+<path d="M426 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>16층 하향 · 이진 보정 5.01433, BF16 선택 복원 5.00531</title>
+<path d="M446 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>17층 하향 · 이진 보정 5.42719, BF16 선택 복원 5.45723</title>
+<circle cx="466" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>18층 하향 · 이진 보정 6.13125, BF16 선택 복원 6.03805</title>
+<path d="M486 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>19층 하향 · 이진 보정 5.34049, BF16 선택 복원 5.37045</title>
+<circle cx="506" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>20층 하향 · 이진 보정 5.89464, BF16 선택 복원 5.89653</title>
+<circle cx="526" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>21층 하향 · 이진 보정 5.4319, BF16 선택 복원 5.40723</title>
+<path d="M546 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>22층 하향 · 이진 보정 6.37363, BF16 선택 복원 6.27538</title>
+<path d="M566 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>23층 하향 · 이진 보정 6.11125, BF16 선택 복원 6.10117</title>
+<path d="M586 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>24층 하향 · 이진 보정 5.79556, BF16 선택 복원 5.82781</title>
+<circle cx="606" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>25층 하향 · 이진 보정 5.33973, BF16 선택 복원 5.33757</title>
+<path d="M626 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>26층 하향 · 이진 보정 6.63318, BF16 선택 복원 6.63137</title>
+<path d="M646 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>27층 하향 · 이진 보정 5.58568, BF16 선택 복원 5.6163</title>
+<circle cx="666" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>28층 하향 · 이진 보정 5.5312, BF16 선택 복원 5.54806</title>
+<circle cx="686" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>29층 하향 · 이진 보정 6.27122, BF16 선택 복원 6.2422</title>
+<path d="M706 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>30층 하향 · 이진 보정 5.58127, BF16 선택 복원 5.57376</title>
+<path d="M726 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>31층 하향 · 이진 보정 5.6528, BF16 선택 복원 5.68882</title>
+<circle cx="746" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>32층 하향 · 이진 보정 7.32229, BF16 선택 복원 7.05282</title>
+<path d="M766 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>33층 하향 · 이진 보정 5.80784, BF16 선택 복원 5.83814</title>
+<circle cx="786" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>34층 하향 · 이진 보정 5.95585, BF16 선택 복원 5.99575</title>
+<circle cx="806" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>35층 하향 · 이진 보정 5.81981, BF16 선택 복원 5.85182</title>
+<circle cx="826" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>36층 하향 · 이진 보정 6.40012, BF16 선택 복원 6.27935</title>
+<path d="M846 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>37층 하향 · 이진 보정 6.5082, BF16 선택 복원 6.48027</title>
+<path d="M866 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>38층 하향 · 이진 보정 6.86523, BF16 선택 복원 6.89344</title>
+<circle cx="886" cy="235" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>39층 하향 · 이진 보정 6.18068, BF16 선택 복원 6.13575</title>
+<path d="M906 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<circle cx="954" cy="235" r="6.3" fill="#3859ad"/>
+<text x="967" y="240" font-size="15" fill="#3859ad" font-weight="700" text-anchor="start">18</text>
+<path d="M1006 227 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+<text x="1019" y="240" font-size="15" fill="#057065" font-weight="700" text-anchor="start">22</text>
+<text x="28" y="311" font-size="18" fill="#142f4a" font-weight="700" text-anchor="start">전문가 2.875비트   ·   이진 항 64개와 같은 바이트</text>
+<text x="592" y="311" font-size="15" fill="#48647b" font-weight="400" text-anchor="start">전체 제곱오차 감소</text>
+<circle cx="766" cy="305" r="6.3" fill="#3859ad"/>
+<text x="782" y="311" font-size="18" fill="#3859ad" font-weight="700" text-anchor="start">8.68%</text>
+<path d="M909 297 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+<text x="925" y="311" font-size="18" fill="#057065" font-weight="700" text-anchor="start">5.33%</text>
+<rect x="21" y="328" width="1038" height="128" fill="#fff" rx="8"/>
+<text x="39" y="354" font-size="14" fill="#48647b" font-weight="400" text-anchor="start">층 번호</text>
+<text x="126" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">0</text>
+<text x="226" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">5</text>
+<path d="M216 365v78" stroke="#dee6ee"/>
+<text x="326" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">10</text>
+<path d="M316 365v78" stroke="#dee6ee"/>
+<text x="426" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">15</text>
+<path d="M416 365v78" stroke="#dee6ee"/>
+<text x="526" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">20</text>
+<path d="M516 365v78" stroke="#dee6ee"/>
+<text x="626" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">25</text>
+<path d="M616 365v78" stroke="#dee6ee"/>
+<text x="726" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">30</text>
+<path d="M716 365v78" stroke="#dee6ee"/>
+<text x="826" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">35</text>
+<path d="M816 365v78" stroke="#dee6ee"/>
+<text x="906" y="354" font-size="13" fill="#48647b" font-weight="400" text-anchor="middle">39</text>
+<text x="989" y="354" font-size="14" fill="#48647b" font-weight="400" text-anchor="middle">우세 횟수</text>
+<text x="39" y="390" font-size="14" fill="#142f4a" font-weight="600" text-anchor="start">게이트·상향</text>
+<g>
+<title>0층 게이트·상향 · 이진 보정 44.4161, BF16 선택 복원 45.6986</title>
+<circle cx="126" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>1층 게이트·상향 · 이진 보정 42.7037, BF16 선택 복원 44.2667</title>
+<circle cx="146" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>2층 게이트·상향 · 이진 보정 43.2905, BF16 선택 복원 44.6131</title>
+<circle cx="166" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>3층 게이트·상향 · 이진 보정 44.9166, BF16 선택 복원 46.1596</title>
+<circle cx="186" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>4층 게이트·상향 · 이진 보정 42.9749, BF16 선택 복원 44.3867</title>
+<circle cx="206" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>5층 게이트·상향 · 이진 보정 41.424, BF16 선택 복원 42.9403</title>
+<circle cx="226" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>6층 게이트·상향 · 이진 보정 43.4894, BF16 선택 복원 45.0183</title>
+<circle cx="246" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>7층 게이트·상향 · 이진 보정 41.7888, BF16 선택 복원 43.4061</title>
+<circle cx="266" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>8층 게이트·상향 · 이진 보정 41.2115, BF16 선택 복원 42.8623</title>
+<circle cx="286" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>9층 게이트·상향 · 이진 보정 41.8914, BF16 선택 복원 43.2481</title>
+<circle cx="306" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>10층 게이트·상향 · 이진 보정 42.3893, BF16 선택 복원 44.0086</title>
+<circle cx="326" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>11층 게이트·상향 · 이진 보정 43.0611, BF16 선택 복원 44.7252</title>
+<circle cx="346" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>12층 게이트·상향 · 이진 보정 41.5011, BF16 선택 복원 43.0983</title>
+<circle cx="366" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>13층 게이트·상향 · 이진 보정 39.9107, BF16 선택 복원 41.4324</title>
+<circle cx="386" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>14층 게이트·상향 · 이진 보정 41.76, BF16 선택 복원 43.2546</title>
+<circle cx="406" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>15층 게이트·상향 · 이진 보정 40.0705, BF16 선택 복원 41.3846</title>
+<circle cx="426" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>16층 게이트·상향 · 이진 보정 39.272, BF16 선택 복원 40.8372</title>
+<circle cx="446" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>17층 게이트·상향 · 이진 보정 39.859, BF16 선택 복원 41.5022</title>
+<circle cx="466" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>18층 게이트·상향 · 이진 보정 49.2659, BF16 선택 복원 50.2181</title>
+<circle cx="486" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>19층 게이트·상향 · 이진 보정 41.7489, BF16 선택 복원 43.4243</title>
+<circle cx="506" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>20층 게이트·상향 · 이진 보정 44.4572, BF16 선택 복원 44.906</title>
+<circle cx="526" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>21층 게이트·상향 · 이진 보정 40.5239, BF16 선택 복원 42.0539</title>
+<circle cx="546" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>22층 게이트·상향 · 이진 보정 43.7386, BF16 선택 복원 45.0973</title>
+<circle cx="566" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>23층 게이트·상향 · 이진 보정 44.2162, BF16 선택 복원 45.5796</title>
+<circle cx="586" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>24층 게이트·상향 · 이진 보정 44.1521, BF16 선택 복원 45.9077</title>
+<circle cx="606" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>25층 게이트·상향 · 이진 보정 39.7275, BF16 선택 복원 41.2117</title>
+<circle cx="626" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>26층 게이트·상향 · 이진 보정 46.2085, BF16 선택 복원 47.7096</title>
+<circle cx="646" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>27층 게이트·상향 · 이진 보정 42.1484, BF16 선택 복원 43.8706</title>
+<circle cx="666" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>28층 게이트·상향 · 이진 보정 40.9569, BF16 선택 복원 42.5032</title>
+<circle cx="686" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>29층 게이트·상향 · 이진 보정 44.5202, BF16 선택 복원 46.0998</title>
+<circle cx="706" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>30층 게이트·상향 · 이진 보정 41.9159, BF16 선택 복원 43.1896</title>
+<circle cx="726" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>31층 게이트·상향 · 이진 보정 43.6559, BF16 선택 복원 45.1988</title>
+<circle cx="746" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>32층 게이트·상향 · 이진 보정 54.0086, BF16 선택 복원 54.7913</title>
+<circle cx="766" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>33층 게이트·상향 · 이진 보정 44.8152, BF16 선택 복원 46.5945</title>
+<circle cx="786" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>34층 게이트·상향 · 이진 보정 44.6463, BF16 선택 복원 46.4703</title>
+<circle cx="806" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>35층 게이트·상향 · 이진 보정 44.6937, BF16 선택 복원 46.342</title>
+<circle cx="826" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>36층 게이트·상향 · 이진 보정 44.329, BF16 선택 복원 45.7698</title>
+<circle cx="846" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>37층 게이트·상향 · 이진 보정 41.4574, BF16 선택 복원 42.8893</title>
+<circle cx="866" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>38층 게이트·상향 · 이진 보정 51.2474, BF16 선택 복원 53.197</title>
+<circle cx="886" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>39층 게이트·상향 · 이진 보정 42.7544, BF16 선택 복원 43.4867</title>
+<circle cx="906" cy="385" r="6.3" fill="#3859ad"/>
+</g>
+<circle cx="954" cy="385" r="6.3" fill="#3859ad"/>
+<text x="967" y="390" font-size="15" fill="#3859ad" font-weight="700" text-anchor="start">40</text>
+<path d="M1006 377 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+<text x="1019" y="390" font-size="15" fill="#057065" font-weight="700" text-anchor="start">0</text>
+<text x="39" y="432" font-size="14" fill="#142f4a" font-weight="600" text-anchor="start">하향</text>
+<g>
+<title>0층 하향 · 이진 보정 20.3301, BF16 선택 복원 20.2593</title>
+<path d="M126 419 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>1층 하향 · 이진 보정 19.2439, BF16 선택 복원 20.4033</title>
+<circle cx="146" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>2층 하향 · 이진 보정 19.8432, BF16 선택 복원 20.8675</title>
+<circle cx="166" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>3층 하향 · 이진 보정 19.7435, BF16 선택 복원 20.2924</title>
+<circle cx="186" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>4층 하향 · 이진 보정 19.222, BF16 선택 복원 20.0309</title>
+<circle cx="206" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>5층 하향 · 이진 보정 19.7944, BF16 선택 복원 20.6424</title>
+<circle cx="226" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>6층 하향 · 이진 보정 19.7028, BF16 선택 복원 20.8327</title>
+<circle cx="246" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>7층 하향 · 이진 보정 18.7672, BF16 선택 복원 19.8197</title>
+<circle cx="266" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>8층 하향 · 이진 보정 19.4195, BF16 선택 복원 20.189</title>
+<circle cx="286" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>9층 하향 · 이진 보정 19.5423, BF16 선택 복원 20.5199</title>
+<circle cx="306" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>10층 하향 · 이진 보정 19.7033, BF16 선택 복원 20.5481</title>
+<circle cx="326" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>11층 하향 · 이진 보정 20.4573, BF16 선택 복원 21.5647</title>
+<circle cx="346" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>12층 하향 · 이진 보정 20.052, BF16 선택 복원 20.9844</title>
+<circle cx="366" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>13층 하향 · 이진 보정 18.2112, BF16 선택 복원 19.2593</title>
+<circle cx="386" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>14층 하향 · 이진 보정 18.6515, BF16 선택 복원 19.3076</title>
+<circle cx="406" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>15층 하향 · 이진 보정 18.3891, BF16 선택 복원 19.2084</title>
+<circle cx="426" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>16층 하향 · 이진 보정 18.2271, BF16 선택 복원 19.0692</title>
+<circle cx="446" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>17층 하향 · 이진 보정 19.5657, BF16 선택 복원 20.7249</title>
+<circle cx="466" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>18층 하향 · 이진 보정 22.1523, BF16 선택 복원 22.5508</title>
+<circle cx="486" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>19층 하향 · 이진 보정 19.2711, BF16 선택 복원 20.4238</title>
+<circle cx="506" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>20층 하향 · 이진 보정 21.2367, BF16 선택 복원 22.2734</title>
+<circle cx="526" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>21층 하향 · 이진 보정 19.6324, BF16 선택 복원 20.4552</title>
+<circle cx="546" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>22층 하향 · 이진 보정 22.9348, BF16 선택 복원 23.2966</title>
+<circle cx="566" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>23층 하향 · 이진 보정 21.8975, BF16 선택 복원 22.8325</title>
+<circle cx="586" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>24층 하향 · 이진 보정 20.7841, BF16 선택 복원 22.0233</title>
+<circle cx="606" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>25층 하향 · 이진 보정 19.3382, BF16 선택 복원 20.2369</title>
+<circle cx="626" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>26층 하향 · 이진 보정 23.6889, BF16 선택 복원 24.7955</title>
+<circle cx="646" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>27층 하향 · 이진 보정 20.1362, BF16 선택 복원 21.3101</title>
+<circle cx="666" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>28층 하향 · 이진 보정 19.901, BF16 선택 복원 20.9939</title>
+<circle cx="686" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>29층 하향 · 이진 보정 22.4702, BF16 선택 복원 23.4769</title>
+<circle cx="706" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>30층 하향 · 이진 보정 20.0967, BF16 선택 복원 21.03</title>
+<circle cx="726" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>31층 하향 · 이진 보정 20.3326, BF16 선택 복원 21.5293</title>
+<circle cx="746" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>32층 하향 · 이진 보정 26.4802, BF16 선택 복원 26.0776</title>
+<path d="M766 419 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+</g>
+<g>
+<title>33층 하향 · 이진 보정 20.8612, BF16 선택 복원 22.086</title>
+<circle cx="786" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>34층 하향 · 이진 보정 21.3537, BF16 선택 복원 22.6489</title>
+<circle cx="806" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>35층 하향 · 이진 보정 20.8995, BF16 선택 복원 22.1276</title>
+<circle cx="826" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>36층 하향 · 이진 보정 23.149, BF16 선택 복원 23.4611</title>
+<circle cx="846" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>37층 하향 · 이진 보정 23.2549, BF16 선택 복원 24.2043</title>
+<circle cx="866" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>38층 하향 · 이진 보정 24.4385, BF16 선택 복원 25.7649</title>
+<circle cx="886" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<g>
+<title>39층 하향 · 이진 보정 22.1858, BF16 선택 복원 22.9383</title>
+<circle cx="906" cy="427" r="6.3" fill="#3859ad"/>
+</g>
+<circle cx="954" cy="427" r="6.3" fill="#3859ad"/>
+<text x="967" y="432" font-size="15" fill="#3859ad" font-weight="700" text-anchor="start">38</text>
+<path d="M1006 419 l8 8 -8 8 -8 -8Z" fill="#057065"/>
+<text x="1019" y="432" font-size="15" fill="#057065" font-weight="700" text-anchor="start">2</text>
+<text x="28" y="497" font-size="15" fill="#48647b" font-weight="400" text-anchor="start">모델 원본에서 층마다 전문가 1개를 뽑았다. 전체 감소율은 오차의 합에서 계산하므로 우세 횟수와 순서가 달라질 수 있다.</text>
+</g></svg>

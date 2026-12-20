@@ -64,6 +64,79 @@ class Review(unittest.TestCase):
             self.assertEqual(call.kwargs["env"]["CUDA_VISIBLE_DEVICES"], "")
             self.assertEqual(call.kwargs["env"]["HF_HUB_OFFLINE"], "1")
 
+    def test_parallel_order_and_failures(self):
+        from threading import Event
+
+        rows = verify.select("attention")[:4]
+        names = ["check0.py", "check1.py", "check2.py", "check3.py"]
+        rows = tuple(
+            (row[0], name, "--git", "--test")
+            for row, name in zip(rows, names, strict=True)
+        )
+        gate = Event()
+
+        def attempt(cmd, **kwargs):
+            self.assertEqual(cmd[:4], [verify.sys.executable, "-B", "-E", "-S"])
+            self.assertEqual(cmd[5:], ["--test", "--git"])
+            for key, value in {
+                "CUDA_VISIBLE_DEVICES": "",
+                "HF_HUB_OFFLINE": "1",
+                "GIT_NO_LAZY_FETCH": "1",
+                "GIT_TERMINAL_PROMPT": "0",
+            }.items():
+                self.assertEqual(kwargs["env"][key], value)
+            if cmd[4] == names[0]:
+                self.assertTrue(gate.wait(5))
+                return SimpleNamespace(returncode=2, stderr="", stdout="first failure")
+            if cmd[4] == names[1]:
+                gate.set()
+                return SimpleNamespace(returncode=0, stderr="", stdout="data")
+            if cmd[4] == names[2]:
+                raise FileNotFoundError("missing directory")
+            return SimpleNamespace(returncode=-9, stderr="", stdout="")
+
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            patch.object(verify, "select", return_value=rows),
+            patch.object(verify.subprocess, "run", side_effect=attempt) as run,
+            redirect_stdout(out),
+            redirect_stderr(err),
+        ):
+            self.assertEqual(1, verify.run(True, jobs=2))
+        self.assertEqual(run.call_count, 4)
+        self.assertEqual(
+            err.getvalue().splitlines(),
+            ["first failure", "missing directory", "Exit -9"],
+        )
+        log = out.getvalue().splitlines()
+        self.assertEqual(log[-1], "1/4 checks passed")
+        self.assertEqual(
+            [row.split()[0] for row in log[:-1]], ["FAIL", "PASS", "FAIL", "FAIL"]
+        )
+        for row, name in zip(log[:-1], names, strict=True):
+            self.assertTrue(row.endswith("/" + name + " --test --git"))
+
+    def test_parallel_list_and_invalid_jobs(self):
+        with (
+            patch.object(verify, "ThreadPoolExecutor") as pool,
+            patch.object(verify.subprocess, "run") as run,
+        ):
+            for jobs in (-1, 0, 1.5, True):
+                with self.assertRaisesRegex(ValueError, "positive integer"):
+                    verify.run(True, "hf", jobs=jobs)
+            logs = []
+            for jobs in (1, 4):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(
+                        0, verify.run(False, "hf", jobs=jobs, list_only=True)
+                    )
+                logs.append(out.getvalue())
+            self.assertTrue(logs[0])
+            self.assertEqual(*logs)
+            pool.assert_not_called()
+            run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

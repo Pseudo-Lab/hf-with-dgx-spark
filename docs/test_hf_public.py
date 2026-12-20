@@ -65,6 +65,15 @@ def fixture():
 
 
 class Public(unittest.TestCase):
+    def test_driver_fields(self):
+        control = p.stock(p.OUT.parent)
+        env = {"driver": control["driver"], "gpu": control["gpu"]}
+        proof = p.reference_record(env, "bf16", control["verified"], None, {}, "b" * 64)
+        self.assertEqual(proof["driver"], control["driver"])
+        self.assertEqual(proof["public_driver_sha256"], "b" * 64)
+        with self.assertRaises(ValueError):
+            p.reference_record(env, "bf16", control["verified"], None, {}, "not-sha")
+
     def test_pairing(self):
         data, expected, base = fixture()
         variants = p.runs(data, expected, base, "base")

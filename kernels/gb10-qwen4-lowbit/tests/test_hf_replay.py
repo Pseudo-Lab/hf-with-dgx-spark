@@ -20,6 +20,7 @@ CASES = {
     "Qwen4SignDecode": "up2_repeat_canonical up2_repeat_stream up2_repeat_token up2_rotate_canonical up2_rotate_stream up2_rotate_token up3_repeat_canonical up3_repeat_stream up3_repeat_token up3_rotate_canonical up3_rotate_stream up3_rotate_token down2_repeat_canonical down2_repeat_stream down2_repeat_token down2_rotate_canonical down2_rotate_stream down2_rotate_token down3_repeat_canonical down3_repeat_stream down3_repeat_token down3_rotate_canonical down3_rotate_stream down3_rotate_token",
     "Qwen4ExpertJobs": "g256_spread_original g256_spread_ranked g256_common_original g256_common_ranked g512_spread_original g512_spread_ranked g512_common_original g512_common_ranked g1024_spread_original g1024_spread_ranked g1024_common_original g1024_common_ranked",
     "Qwen4PrefillExperts": "p38_original p38_staged p2045_original p2045_staged p8154_original p8154_staged",
+    "Qwen4VocabPanel": "lossless_packed lossless_prepared w4_packed w4_prepared",
     "Qwen4LinkedBF16": "joint_linked joint_split out_linked out_split query_linked query_split vocab_linked vocab_split",
     "Qwen4NarrowINT8": "joint1_narrow joint1_original joint2_narrow joint2_original joint3_narrow joint3_original joint4_narrow joint4_original joint5_narrow joint5_original joint6_narrow joint6_original joint7_narrow joint7_original joint8_narrow joint8_original output1_narrow output1_original output2_narrow output2_original output3_narrow output3_original output4_narrow output4_original output5_narrow output5_original output6_narrow output6_original output7_narrow output7_original output8_narrow output8_original query1_narrow query1_original query2_narrow query2_original query3_narrow query3_original query4_narrow query4_original query5_narrow query5_original query6_narrow query6_original query7_narrow query7_original query8_narrow query8_original",
     "Qwen4PLEPanel": "ple128_linked ple128_split ple256_linked ple256_split ple32_linked ple32_split ple512_linked ple512_split ple64_linked ple64_split",
@@ -102,6 +103,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
     if family in (
         "Qwen4PrefillExperts",
         "Qwen4LinkedBF16",
+        "Qwen4VocabPanel",
         "Qwen4NarrowINT8",
         "Qwen4PLEPanel",
         "Qwen4SharedExpert",

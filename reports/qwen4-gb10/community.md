@@ -189,6 +189,31 @@ TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이�
 
 [1-bit VQ의 실제 구성](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L7-L16)에서 라우팅된 전문가는 4차원 코드북을 써서 가중치당 평균 2.406비트를 쓰고, 어텐션과 출력층은 Q4_K로 저장한다. 활성값으로 스케일을 정하고 보정 모듈을 학습하므로 캘리브레이션 없는 경로와 구분한다. 같은 프로젝트가 발표한 104.9~110.7토큰/초는 **다른 빌드**인 v6 K=164의 서버 결과다. [이 버전의 WikiText-2 512토큰 평가](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L89-L99)에서 원본 BF16과 다음 토큰 1위가 일치한 비율은 82.23%다. 이 지표만으로 정답률이나 유창성을 판단할 수는 없다.
 
+### 1비트 VQ 배포 파일에서 확인한 전문가 크기
+
+[공개 리비전](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/tree/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e)의 파일 목록과 텐서 헤더를 읽었다. **실제 라우팅 전문가 32,212,254,720개 가중치에는 평균 2.40668비트**가 든다. 여기에는 전문가별 FP16 코드북, 행별 배율, 4개씩 묶은 색인, 레코드 헤더와 내부 정렬을 포함했다. 텐서 사이 16바이트씩과 다음 토큰 예측용 MTP 층은 뺐다.
+
+| 코드북 항목 | 색인 비트 / 가중치 4개 | 층 수 | 층당 바이트 | 가중치당 비트 |
+|---:|---:|---:|---:|---:|
+| 512 | 9 | 20 | 229,156,880 | 2.27647 |
+| 1,024 | 10 | 20 | 255,371,280 | 2.53689 |
+| 전체 | | 40 | 합계 9,690,563,200 | 2.40668 |
+
+[배포 문서](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L7-L31)의 층 유형 설명대로 전체 어텐션 10개 층에만 큰 코드북을 쓰면 평균은 2.34157비트가 된다. 파일에서는 이 10개와 함께 **GDN의 0·1·2·4·5·6·34·36·37·38번**에도 큰 코드북을 쓴다. 층 번호는 0부터 센다. 문서의 평균치는 실제 파일과 가깝다. 층별 할당을 재현할 때는 [확인한 40개 크기와 MTP](young-storage.json)를 참고한다.
+
+[GGUF 디렉터리](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md#file-structure) 10,005,728바이트와 각 DQVL 블록의 헤더·위치표 6,160바이트, 첫 DQV4 행렬 헤더 32바이트만으로 재검산할 수 있다. [인코더의 배치](https://github.com/fodelf/YoungAi/blob/02dea96d1651e8860079393558856d69b145d66f/quant/quantize/qwen4_to_gguf_vq4.inc.c#L30-L64)와 [CUDA 판독부](https://github.com/fodelf/YoungAi/blob/02dea96d1651e8860079393558856d69b145d66f/engine/cuda/cuda_qwen4_vq4.inc.cu#L227-L258)를 참고해 41 × 256 × 3 = 31,488개 행렬의 시작 위치와 블록 끝을 대조했다. 나머지 행렬의 내용과 가중치 값은 검사하지 않았다.
+
+모델 GGUF 12,133,591,328바이트, PLE 10,560,236,576바이트, 복원 84개와 보정 41개 파일 112,797,068바이트, 비전 893,975,008바이트를 합치면 **128개 파일 23,700,599,980바이트**다. 여기서 MTP 텐서 31개 구간 304,555,040바이트를 빼고 비전을 포함한 원본 가중치 55,964,637,040개로 나누면 약 3.3444비트다. 파일 헤더와 메타데이터가 남으므로 [KREW의 텐서 기준](quantization.md)과 차이가 있다. 이 계산으로 실행 시 메모리, 처리량이나 품질을 추정할 수 없다.
+
+아래 [검산 스크립트](young_storage.py)는 기본 실행 시 저장된 수치를 대조한다. `--fetch`는 공개 Hub 파일 목록과 고정 리비전의 바이트 구간 83개를 다시 읽는다. 모델 코드나 설치 스크립트를 실행하지 않는다.
+
+```bash
+cd reports/qwen4-gb10
+python -BES young_storage.py
+python -BES test_young_storage.py
+python -BES young_storage.py --fetch
+```
+
 ### 단일 GB10 네 구현이 검증한 출력 범위
 
 다음 수치는 **외부 작성자가 자신의 장비에서 발표**했다. 네 문서의 커밋과 원본을 고정하고 [11개 표 행의 값](gb10-01/public-boundaries.json)을 다시 읽어 문서 안에서 같은 조건끼리 계산했다. [같은 시스템에서 측정한 24건](expert-widths.md#같은-gb10의-공개-구현과-남은-차이)과 섞어 순위를 매기지 않는다.
@@ -456,3 +481,48 @@ python -BES receipt_http_check.py "$RESULT" --inputs "$DATA" --git --write
 ```
 
 [공개 파일 추출기](../../kernels/gb10-qwen4-lowbit/receipt_source.py)는 질문 묶음과 수치 자료의 고정 해시를 확인한다. 게시자의 신원을 검증하지는 않는다. 저장된 [외부 측정치](gb10-01/receipt-gb10/external.json)와 [내부 측정치](gb10-01/receipt-gb10/summary.json)는 `python -BES receipt_http_check.py --git`으로 네트워크와 가중치 없이 확인할 수 있다.
+
+## DGPP의 FP8 단일 장비 기록과 동시 요청 차이
+
+**Qwen 4로 8개 요청을 동시에 처리할 때 DGPP의 전체 처리량은 203.2~275.7토큰/초다.** [프로젝트의 세부 표](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L410)는 대기와 입력 처리를 포함한다. 디코딩에 든 시간만 분모로 쓰면 209.0~287.0토큰/초가 된다. [README 요약](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/README.md#L71)의 197~279와는 반올림만으로 맞지 않아, [프로젝트가 우선하는 문서](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/README.md#L100)의 값을 사용했다.
+
+[측정 조건](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L32)은 DGX Spark 1대, 전문가·밀집 투영·출력층과 KV에 FP8, n-gram 메모리 매핑, 8슬롯, MTP2다. [고정 기록](gb10-01/dgpp.json)에서 장비 두 대의 결과는 제외했다. [각 구간](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L606)은 256토큰을 상한으로 다섯 유형을 세 번씩 측정해 유형별 중앙값의 최솟값과 최댓값을 취했다. 같은 입력을 몇 번 반복했을 때의 산포는 알 수 없다.
+
+| 동시 요청 | 디코딩 토큰/초 | 요청 전체 토큰/초 |
+|---:|---:|---:|
+| 1 | 75.8~108.6 | 73.0~103.2 |
+| 2 | 97.1~149.8 | 94.3~142.2 |
+| 4 | 149.8~213.7 | 145.4~204.0 |
+| 8 | 209.0~287.0 | 203.2~275.7 |
+
+[한 요청의 디코딩](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L706)은 산문 77.1, 코드 93.3, JSON 108.6, 수학 92.8, 대화 75.8토큰/초였다. 유형별 중앙값의 산술평균은 89.52다. 같은 토큰 수씩 만든다고 가정한 조화평균은 87.93이다. 원본 요청별 길이와 소요 시간이 공개되지 않아 실제 합산 속도는 계산하지 않았다. [초안 없는 기준](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L752)은 50.8~51.0토큰/초다.
+
+[우리의 8요청 HTTP 실험](localai.md#동시-48요청에서-mtp로-한-번에-여러-토큰-검증하기)에서는 512토큰 입력, 128토큰 출력, MTP1에서 첫 토큰을 포함한 합계가 W3 199.05, BF16 121.35토큰/초였다. 이 조건의 W3 값은 위의 8요청 범위 아래에 있다. 가중치와 초안, 길이, 요청 유형이 모두 다르므로 숫자만으로 커널 성능 순위를 정하기 어렵다. [반복 필드가 많은 긴 JSON](spark-1024.md)에서 얻은 최고 처리량도 이 표의 JSON과 별도로 본다.
+
+### 초안을 쓰는지와 동반 요청이 있는지는 따로 검사해야 한다
+
+[정답 수](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L941)는 HumanEval 152/164, GSM8K 294/300, 스키마 추출 100/100으로 보고됐다. [답변 길이 상한으로 끝난 다섯 건](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L614)은 재시도에서 맞힌 것을 정답 수에 더하지 않았다. 공개 집계에서 읽은 수치다. KREW의 450문항이나 HumanEval+ 재채점과는 문제가 다르다.
+
+[DGPP 모델 카드](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/model_cards/Qwen4-35B-A3B-FP8.md#L160)에 따르면 초안을 켜고 끈 15건의 탐욕 생성 기록은 같았으나, [같은 요청을 단독으로 넣을 때와 일곱 요청 옆에 둘 때](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L1058)는 달랐다. [당시 검사기](https://github.com/HawkBearPig/dgpp/blob/8ac256def4460ac3bb4bdf23da7eb61b892a2d30/scripts/serve_load.py#L340)는 텍스트와 토큰 수가 같은지 판정한다. 전체 모델이 Python 기준과 같은지는 확인하지 않았다고 명시한다. [Sparkles의 순서 실험과 KREW의 2·4슬롯 검사](sparkles.md#같은-두-요청의-자리를-바꾸면-출력이-달라질까)도 함께 볼 수 있다.
+
+[추출 및 감사 코드](../../kernels/gb10-qwen4-lowbit/dgpp_qwen.py)는 측정에 사용한 커밋의 원본 요청 8개와 [실행 옵션](https://github.com/HawkBearPig/dgpp/blob/8ac256def4460ac3bb4bdf23da7eb61b892a2d30/scripts/serve_campaign.py#L253)을 확인한다. 외부 코드는 실행하지 않는다. 고정한 SHA-256과 일치하는 소스의 구문 트리에서 문자열 배열만 읽는다. 우리 체크포인트에 사용자 메시지 하나, thinking 끔, 생성 접두사를 적용하면 차례로 75·72·79·75·73·77·69·76토큰이다. 이는 외부 서버의 토큰 ID와 같다는 검증이 아니다.
+
+```bash
+# kernels/gb10-qwen4-lowbit 에서 오프라인 검산
+python3 -BES dgpp_qwen.py
+python3 -BES test_dgpp_qwen.py
+
+# 원본과 대조하려면 빈 PEER 경로와 고정한 CKPT를 사용
+base=https://raw.githubusercontent.com/HawkBearPig/dgpp
+docs=1d6f36369c654f3bad2c228186f3a15b54274cd1
+measured=8ac256def4460ac3bb4bdf23da7eb61b892a2d30
+mkdir "$PEER"
+for f in README.md docs/benchmarks.md docs/model_cards/Qwen4-35B-A3B-FP8.md; do
+  curl -fsSL "$base/$docs/$f" -o "$PEER/${f##*/}"
+done
+for f in serve_load.py serve_campaign.py; do
+  curl -fsSL "$base/$measured/scripts/$f" -o "$PEER/$f"
+done
+python3 -BES dgpp_qwen.py --peer "$PEER"
+python -B dgpp_qwen.py --peer "$PEER" --root "$CKPT"
+```

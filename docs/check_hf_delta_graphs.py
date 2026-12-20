@@ -150,6 +150,12 @@ def prepare(runner, n, policy):
     return plan, record
 
 
+def answer_limit(key):
+    """Reuse the original task cap in both proof and timed calls."""
+    ev.check(key in graphs.MIX_ANSWERS, "Missing answer fixture")
+    return pf.kr.MAXIMUM[pf.ANSWERS[key][1]]
+
+
 def case(api, runner, items, d, ref, key):
     import basalt_speed_run as base
     import record as r
@@ -189,12 +195,18 @@ def case(api, runner, items, d, ref, key):
         )
     print(i, key, records["fused"]["delta"], flush=True, file=sys.stderr)
     if key in graphs.MIX_ANSWERS:
+        limit = answer_limit(key)
         for p in routes.order(i, POLICIES):
             with select(p):
-                answer = base.verify_generation(runner, items["a"], 1200)
-                ev.check(answer == ref["answer"][key], "Changed complete answer")
+                answer = base.verify_generation(runner, items["a"], limit)
+                gold = ref["answer"][key]
+                ev.check(
+                    answer == gold,
+                    f"Changed answer for {key}/{p} at limit {limit}: "
+                    + str([k for k in gold if answer.get(k) != gold[k]]),
+                )
                 d["answer"][key] = answer
-                row = base.time_generation(runner, items["a"], answer, 1200)
+                row = base.time_generation(runner, items["a"], answer, limit)
                 d["complete"].append(dict(row, key=key, policy=p))
 
 

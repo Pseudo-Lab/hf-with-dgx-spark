@@ -1,0 +1,2510 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accelerated.py": "df3502e89fce25f4a9e2fb83342cb6d9006d2c28b770481330d19d57671ed48a",
+    "accelerated_summary.py": "052a4fdf659f95a5fbfa8c517252341a9705d7a64fc9327f22d85f7bdc5a1afc",
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "answer_trace.py": "499954dda9d88a7e5cee2cde34bc1657458f244e199283777bae7d6aea314eb9",
+    "batch_check.py": "2e06d0c0d6284683fd3b0c94bd282f5917b3aa60adec0d6053960109db815e53",
+    "batch_run.py": "05b0e5f785a0787d17d7674ef6a954873a60f1ef8d13a5d07ef531b22726ad54",
+    "benchmark_model.py": "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea",
+    "blend_check.py": "ec9d77e4aebf2905e0bc7678555b2a9841d5b2de903c4241ed1e90074c9791bf",
+    "blend_plan.py": "66ea47330cc6c8b77b940ef935e5e3bb92f69051bc8ab603d846cbb629aa4ac3",
+    "blend_run.py": "4878c42f1514b69698b9794ab58751e7c4ca710bc2fbff921b80001846a2eb97",
+    "boundary.py": "8bacc1f86cf720c443c853aa829375ffa2459f8e583ee692ef8e134c434cbd46",
+    "budgets.py": "03d5779ef949f4de4323698f5356412dcfeb91896168f5282c3f3d72522b2ac1",
+    "cohort_check.py": "c28811d752e6fb4cf286fc13d288300b6e9ec7cbcd5ffeb55069eca90b4ac93b",
+    "cohort_run.py": "3813a47d344c1857431b19072d99cfdbe36067cd27d4fc5497715c689f855b18",
+    "community_summary.py": "f9d14504849034a4ce6e533df8160a23892b1811bfd62902d464f9c3d0aeedb2",
+    "compact_mtp_check.py": "610f23add2d1c0e17d14afe9f81c4a10c46aefda131ae34f4a2f5bfde46041bf",
+    "compact_mtp_run.py": "ecb751709f3038e57f7f412baaceb0ce36f7ced8e31bd2baa3cd8885c14aff8e",
+    "context_check.py": "8ba9a8afa7dd3b36bd581a6e00a8db8657ce09fc14687aaded2ce7766a3c584d",
+    "context_run.py": "c9ae3e59533f8710fd21b920a2b6322597818237a7928bae507ddc7a5565dc9e",
+    "context_trials.py": "d15697dedde8857725d774174b8f6f516954570827a6e605f9a286b035a33341",
+    "cyclic_weights.py": "55a114898e47d91d76464f34f6a10d2e62b3d73a5750c678867b43cd897bc08b",
+    "dash_check.py": "3b2f94c8ee7a022ac1d19a32d4f206a13542a8b81846e93fd1c6d8848c93f049",
+    "dash_inputs.py": "18f635e460a80a21cf00460ed42c12ed81f67e510d6754e919aaddd4b0df476f",
+    "dash_run.py": "b81d8d0f2b80f88a82c0424f2f989fbaea60d2e10a05c088af5a78fc3f687f43",
+    "drain_check.py": "3df0787a9c9ba55b267fbf630d4a6157967796ba899a1d27e860cdf23e26003f",
+    "evidence.py": "11201943bb57ce65578eecc0a6346f395de832df8f6670c8c0123cbb0950b131",
+    "experiment.py": "feff8d2ce19eb05a4b89cac17cdbc8d5bc24734466f8421678601630c5640f7e",
+    "expert_check.py": "5714a18026c7ed95e2d7f5ed0bb340c4d1d7a11aa6a497fdcffa3a646d417486",
+    "expert_run.py": "3d77da02f96eba2e1bdaab2c5f136262d6acad03cd47fea8f249efc91a564f2d",
+    "final_eval.py": "ace652c045fcd67236ea70c1d8888d64ab9c4720d1d38ab190dc1d60de52dfec",
+    "final_summary.py": "061b6fd08b6d6174277f4b3dad753866efcb609f97a5cfcae8bc687e04b8fd54",
+    "generate.py": "3e2a3c952903417ac12d8e26f055b936c28626f2fcc62ac6f214b29c1bb4019d",
+    "grading.py": "df73c0feac146d97de6d63aff2440301daa84d582a94375ff163cc91b59992bc",
+    "greedy_check.py": "2ea4577440cea9b0582362f1756cadd9b2282036ea0e351aba58cba47646fbb5",
+    "h16_answers_check.py": "68cdef0a7335c36c5f0903cd1dc6264b33255a592c54df6f0109e730d26c0f05",
+    "h16_answers_run.py": "e5152e9ba798970a8747cab94e5d2bc7060626c59c26dc0a4eb195667f6dd961",
+    "h16_check.py": "e980ee60924ac3c5116d0bee978c7d8523f7b7ce9b54f1606262a3302e2fb05b",
+    "h16_distortion.py": "812568825a95b55f5e0046954bc1078ad8c00cc9de470c31c38f2b215993b939",
+    "h16_run.py": "81b19dde084996d919aecc808a6ab6847a0c9816b4b53e290191ae45d03b1c02",
+    "head_check.py": "323a00cf52c8faa5374531a716f0f79461e104549ec5dde6514881fb63167214",
+    "holdout.py": "62f495ffa830cd4f1d6cab5b4614d98c483ed513007e1ec73014b0f27efd78de",
+    "int8_panel_check.py": "c236e1f6a9dadf018d1227fde7566a21d74cd9aab08a2d6a23551872d5c5c004",
+    "limits_check.py": "a9bcfa5a9cdfcc6bc6890a6d449db01f245226f81d3f4883a1ad11f5283e2074",
+    "localai_check.py": "ad46cac10b60bea3a18268151135df56cce513479a133e5fb988108f7cbd1625",
+    "localai_inputs.py": "882e06c831ff11e7589d5251b22db510c087383185f419ff2fba2464c77b4125",
+    "localai_loopback.py": "35d7120f1faf38f20882ecc32fa42b5b4072fc34b1158081c7e4486d8130eadb",
+    "logit_stream.py": "5129fbec93aaef62ecfbe6332523cff86ae7b11bcbe04dbca9cbb3a22abde6ec",
+    "many_check.py": "dbcfb7d907fc9c1c6198144d6e39b05157637d45244ed81c3e02d542f3f60fb2",
+    "many_run.py": "23ce6d32564ae72f7814728d2a9999b3bbf66d5f7f4cafe726234010d94a8026",
+    "micro_check.py": "e029f9ba67d837fa75e230866e59e4a1a99f67515a520d27799c225c09e630b4",
+    "micro_reference.py": "fd0ef95dc1af63934641c6d8fae2a8c3f79c9eeceee1259708fcffc7ab6ea423",
+    "micro_run.py": "aa4c85d962f757b6cc5054e42bfe2543b08b4d5cfce1168e4f981e1a21e67cd5",
+    "packed_queue_check.py": "20e3a117c35d446ce70413d27da4efb393b6d05840bac2d60e432ebcc1bb5849",
+    "packed_queue_run.py": "a413cc51c5c65c20b7135122e3404250c86aa7bb6064f04f3acd5f162aa51156",
+    "paired.py": "dfaba0de2d4d3320e56973926f6628b1b0795e9fc4bdc7f61300f244bef0df45",
+    "parity_inventory.py": "8e7d02ab7fcc914d3d19b422073caa0b33b745106a047eb389520c1b326034e1",
+    "parity_model_check.py": "6c9e3e9625b992857cde4c61e5f1f5277945bee1a411c706712a69d24752e6fa",
+    "plans.py": "8978bad0495db5acc75965fd0e16cc889e7c69f1efc22b38c13ba8c3c8225929",
+    "public_local.py": "c573fd00ad3080da259607c6e6d0ea8c4ec9dde341cacb17a77277c678c57fbb",
+    "public_original.py": "8fa0c59f339ac8bee5a9f35457e2fe4077a9beeaebe7ef76e3b1fca85fd8b78a",
+    "public_suite.py": "cb15945fce24872778cc99eb5bd1e3cfc9204d1414f215edda076ff69aeb8361",
+    "quality.py": "b269db0867b3fb3a03cb1f317f090b8799ef71c313e18552161d92cac4ba3be4",
+    "quick_suite.py": "cbffa990750746afa49c50c80898bfd2bd47bd77b7b5686f80cbc115c64af0c5",
+    "raw_http_check.py": "0da24a92fc012376e480849400b7d2d9ef0f8ecc81f6b07661238435a28cd917",
+    "raw_http_run.py": "96ea98c5c50a975bc050151cfac11e22b2feed2829f2dbc5b5806f6c3c3f7fa9",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "refill_check.py": "d4318b182a877fbad6f1b463cde302e153acbd5afbb09f68a921e7d6511092f1",
+    "refill_run.py": "c503d91a69a0f2ca5a0dee6228f0ae1d5a2ba5988aa6356f706c96f8bbf114ec",
+    "response_check.py": "27c7bcdc670b2c7ba12de39f03efd1fd751e3e2b6ce5db39c39bb12366c5c4b1",
+    "response_time.py": "c53e049c235ea8460579ce9ef7db1ae0ad34eaa7fd0acf35c1dfd46099606f64",
+    "retrieval_check.py": "63feabcff9ea4abbac81b0e94bf4379a38e7480f6d309ceb09e1dacc628bb57f",
+    "rust_check.py": "582644c6d94bcf358eb0f4a79b7d8e78478744af32c3612a894550fc4337bd51",
+    "rust_evaluation.py": "519d12e18bacadda1b59eedcc41a75e4597f052819547668eb6949eea23961f0",
+    "search_check.py": "508f62914f6e7354fd1848ff52fc687a12d7d082970bce0fd71e78dcb2446c14",
+    "slot_order_check.py": "ddbcec32da4a3dac4e27434fc3ebfeed431fb6ea42f21e5daf06305e2faaef27",
+    "slot_order_run.py": "4261d10e6ac55507f641dbe5cc36ff9303c82ba57e38ee0895ee92d634625886",
+    "spark_http_run.py": "180f4b0c32ef178f65c0c688ff35a87e6fc3876332072468aad301b45fd7536b",
+    "spark_loopback.py": "dcfcfc49adec323efd94db982d1ddfa05a68241a280de5fba3cbd04c7d53bc74",
+    "study.py": "4b46834d20af6c8802065959fd78b546746771a0709894ee14fb90b21600ff6a",
+    "summarize.py": "5514a3242608f2a1f4bc0aefd038ebe6b639a91b647b87348fcb65c5df26f388",
+    "trace_check.py": "dfc7552c5f0321d0c0ddfb540353e9bb56fcd1e6e93da1011d8f3c9380ef9b87",
+    "verify_weights.py": "d06f205b14438a37b1448c6c9a322ac0530e9ec2c0fcb29bce253fd3b6651acc",
+    "wiki_trace.py": "8d68da96bb2803add9a1eecf7a5ad2e5f0b9e53859b538b58c310b972977cf28"
+  },
+  "config": {
+    "greedy": true,
+    "sample_seed": 42,
+    "ignore_eos": true,
+    "mask_eos": false,
+    "tokens": 320,
+    "tokenizer": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+    "peer": "69259bac2bb7172f80522031b2421f11eec1cd3e",
+    "inputs": {
+      "numbers": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+      "days": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016"
+    },
+    "capacity": 2048,
+    "settings": {
+      "rust_ple": true,
+      "rust_delta": true,
+      "rust_int8": false,
+      "rust_gate_kv": true,
+      "screen_head": false,
+      "screen_bits": 5
+    },
+    "bits": [
+      8,
+      4
+    ],
+    "depth": 7,
+    "shared_routes": true,
+    "shared_qo": true,
+    "bf16_tiles": true
+  },
+  "profile": "lossless-plus",
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "aa33ecbc53d7e6970a719ee1369fb44731690474",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "aa33ecbc53d7e6970a719ee1369fb44731690474",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "aa33ecbc53d7e6970a719ee1369fb44731690474",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "aa33ecbc53d7e6970a719ee1369fb44731690474",
+        "dirty": false
+      }
+    }
+  },
+  "weights": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "runs": {
+    "2": [
+      {
+        "slots": [
+          "numbers",
+          "days"
+        ],
+        "steps": 320,
+        "proofs": [
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          }
+        ]
+      },
+      {
+        "slots": [
+          "days",
+          "numbers"
+        ],
+        "steps": 320,
+        "proofs": [
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          }
+        ]
+      },
+      {
+        "slots": [
+          "days",
+          "numbers"
+        ],
+        "steps": 320,
+        "proofs": [
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          }
+        ]
+      },
+      {
+        "slots": [
+          "numbers",
+          "days"
+        ],
+        "steps": 320,
+        "proofs": [
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          }
+        ]
+      }
+    ],
+    "4": [
+      {
+        "slots": [
+          "numbers",
+          "days",
+          "days",
+          "numbers"
+        ],
+        "commits": [
+          "5115",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8118",
+          "8118",
+          "8118",
+          "8228",
+          "8118",
+          "8338",
+          "8228",
+          "8118",
+          "8558",
+          "8228",
+          "8228",
+          "8338",
+          "8558",
+          "8228",
+          "8338",
+          "8778",
+          "8888",
+          "8888",
+          "7887",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "3883",
+          "0880",
+          "0880",
+          "0880",
+          "0880",
+          "0880",
+          "0550",
+          "0880",
+          "0770",
+          "0660",
+          "0880",
+          "0880",
+          "0330"
+        ],
+        "proofs": [
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          }
+        ]
+      },
+      {
+        "slots": [
+          "days",
+          "numbers",
+          "numbers",
+          "days"
+        ],
+        "commits": [
+          "1551",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "1881",
+          "1881",
+          "1881",
+          "2882",
+          "1881",
+          "3883",
+          "2882",
+          "1881",
+          "5885",
+          "2882",
+          "2882",
+          "3883",
+          "5885",
+          "2882",
+          "3883",
+          "7887",
+          "8888",
+          "8888",
+          "8778",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8338",
+          "8008",
+          "8008",
+          "8008",
+          "8008",
+          "8008",
+          "5005",
+          "8008",
+          "7007",
+          "6006",
+          "8008",
+          "8008",
+          "3003"
+        ],
+        "proofs": [
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          }
+        ]
+      },
+      {
+        "slots": [
+          "days",
+          "numbers",
+          "numbers",
+          "days"
+        ],
+        "commits": [
+          "1551",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "1881",
+          "1881",
+          "1881",
+          "2882",
+          "1881",
+          "3883",
+          "2882",
+          "1881",
+          "5885",
+          "2882",
+          "2882",
+          "3883",
+          "5885",
+          "2882",
+          "3883",
+          "7887",
+          "8888",
+          "8888",
+          "8778",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8338",
+          "8008",
+          "8008",
+          "8008",
+          "8008",
+          "8008",
+          "5005",
+          "8008",
+          "7007",
+          "6006",
+          "8008",
+          "8008",
+          "3003"
+        ],
+        "proofs": [
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          }
+        ]
+      },
+      {
+        "slots": [
+          "numbers",
+          "days",
+          "days",
+          "numbers"
+        ],
+        "commits": [
+          "5115",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8118",
+          "8118",
+          "8118",
+          "8228",
+          "8118",
+          "8338",
+          "8228",
+          "8118",
+          "8558",
+          "8228",
+          "8228",
+          "8338",
+          "8558",
+          "8228",
+          "8338",
+          "8778",
+          "8888",
+          "8888",
+          "7887",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "8888",
+          "3883",
+          "0880",
+          "0880",
+          "0880",
+          "0880",
+          "0880",
+          "0550",
+          "0880",
+          "0770",
+          "0660",
+          "0880",
+          "0880",
+          "0330"
+        ],
+        "proofs": [
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+            "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1684480,
+                "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 106240,
+                "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+              }
+            },
+            "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+            "watch": {
+              "218": {
+                "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+                "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+                "gap": 11.625
+              },
+              "229": {
+                "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+                "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+                "gap": 10.8125
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+                "gap": 7.6875
+              },
+              "294": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+                "gap": 10.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+                "gap": 8.5625
+              }
+            },
+            "eos": []
+          },
+          {
+            "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+            "tokens": 320,
+            "shape": [
+              320,
+              248320
+            ],
+            "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+            "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+            "cache": {
+              "conv": {
+                "tensors": 32,
+                "elements": 1056770,
+                "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+              },
+              "recurrent": {
+                "tensors": 30,
+                "elements": 15728640,
+                "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+              },
+              "length": {
+                "tensors": 30,
+                "elements": 30,
+                "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+              },
+              "keys": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+              },
+              "values": {
+                "tensors": 10,
+                "elements": 1740800,
+                "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+              },
+              "groups": {
+                "tensors": 10,
+                "elements": 108800,
+                "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+              },
+              "tail": {
+                "tensors": 10,
+                "elements": 10240,
+                "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+              }
+            },
+            "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+            "watch": {
+              "218": {
+                "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+                "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+                "gap": 9.0625
+              },
+              "229": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+                "gap": 7.0625
+              },
+              "283": {
+                "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+                "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+                "gap": 5.8125
+              },
+              "294": {
+                "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+                "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+                "gap": 11.3125
+              },
+              "320": {
+                "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+                "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+                "gap": 9.625
+              }
+            },
+            "eos": []
+          }
+        ]
+      }
+    ]
+  },
+  "serial": {
+    "numbers": {
+      "input": "308eb439c81d3d8771845a4d8dd24766d93dda7f5aa3837a0a5fcfbdb70f2f94",
+      "tokens": 320,
+      "shape": [
+        320,
+        248320
+      ],
+      "output": "fdaf976431c569408839e36c63baa8310912c7405d2f1dfbe4cc472bd781b152",
+      "logits": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+      "scores": "3ba18ffe6f0dc67ac6f799dbd5b87d58a83b247f459b279df4418e4e04099bef",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "e47d22a26ab54171450eb2d4ec579adb0c1e3431ab6783d4201a9da91f1ae794"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "a63dd70d472721bc109026a099b25d7ac84eb0b5a017ff9cce2638560f257e35"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "3022a0cded614b872334a233228e7759e487e766655a741ba208e134d10c537e"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 1740800,
+          "sha256": "9d87713ea12855b02075136849e9f2fee8991df751f632b475bf75016c333a78"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 1740800,
+          "sha256": "0beb69e762d8220e2ca0217d6dadd11a70f5482fe6d493ca3eca34a275939b70"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 108800,
+          "sha256": "842f17a3bb5ca3e613064c600f876bd1268ed5c408c1e52e16affbd680b19ef2"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "text": "3bf31baee2745f511d8fb6541954a0dc370b8856ca49622a730431892b63b338",
+      "watch": {
+        "218": {
+          "token": "2dbe74fef49e2e8390183a9bc0e94501bb4a3486e9dfec32a7b685e86acefbab",
+          "logits": "e8bb71b5a1788019eb6b6ae5c909f9ad6de401b178264a973842d128089a3236",
+          "gap": 9.0625
+        },
+        "229": {
+          "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+          "logits": "69e6fb9e1303d0d5223c1f53df22e476a70f0fc69cc419d6d53453a6d7d575c0",
+          "gap": 7.0625
+        },
+        "283": {
+          "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+          "logits": "b0e7476cefb64ffa275b7468f2ce294aa220e4f5a85b3dfe585bb846c90e976e",
+          "gap": 5.8125
+        },
+        "294": {
+          "token": "49e165525ebdb26f765e7bbab7689c4772a55771dd3ce3b1786d75188895cf03",
+          "logits": "4c2e0bf41f56df0c7d5c0ccb44654c6b53d19f3a805ea5fe89c15dea033a6c94",
+          "gap": 11.3125
+        },
+        "320": {
+          "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+          "logits": "db94d9068b0014f01e20bbe44b56c4c994585894801f07a702b034d01cd8fd8d",
+          "gap": 9.625
+        }
+      },
+      "eos": []
+    },
+    "days": {
+      "input": "dee57e170caa796f3fbe4d4f89640bdc8b4a6c4f0cc250407d5a9c9a33219016",
+      "tokens": 320,
+      "shape": [
+        320,
+        248320
+      ],
+      "output": "85bd631ac4e8ada7893d3381112a1c01d250ae80d2a119d53bfe79c79363066d",
+      "logits": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+      "scores": "df51545ea00c9a073104487d515694093c35ff916a2ff1d56600ac3e272dab6c",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "316656da21ff485d268add185ef97fca9a8ffe39276a64800a0c81c98554a41f"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "3223372b4c0068013dfd6be733b90900cb12fd3c7042571222d0f5d1d818ddc7"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "c0f8a600d798935c6541b1155f5a9823f216a4877a75f95c075cbd75d8b5b8b6"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 1684480,
+          "sha256": "69868fde0af9ebccc6f9831e339057ba7d52aeb99b1e83a02b93672a0323c531"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 1684480,
+          "sha256": "ddd12aae679d13ea5438f3f96a4ce00d26bd23f0fbbb5050ee409a47f1fbb279"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 106240,
+          "sha256": "303942d820aa9e3ad9877dbac38eb04617142ccf019ac4e9f9870902a84a491e"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "78af5bfb840a244486bdabd8eed0ecdd9af8a63f717de4b865e97425a10d5f56"
+        }
+      },
+      "text": "0bb25e9f40c300919e92cebb5f6de1af02233c7372092d1b87444c8d283c6bad",
+      "watch": {
+        "218": {
+          "token": "781cbb31f2fde0d9a80de5ddae54b51dd79756b8250d0ab5f5e9a2857b717a2c",
+          "logits": "159fb11b28de7202b32abe76daa047c3f2c135181e221a0009782228c2dc82eb",
+          "gap": 11.625
+        },
+        "229": {
+          "token": "d7ecfd42a753c8583fcb066d7826f259ce1586415c9b082cd518f4d0ede6691e",
+          "logits": "de0352a0d798d01dcd2eedcdb9b5402dece50ba3287551fb642d8a3e6a12435c",
+          "gap": 10.8125
+        },
+        "283": {
+          "token": "991a26ff4edaa7d5244848d1b20fa4c667589de6f83f6e38b45c763f8bee10eb",
+          "logits": "d66ab8d5242791f885d00066d135790ccb5c7fbf073933f0bbfda5f3b2823467",
+          "gap": 7.6875
+        },
+        "294": {
+          "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+          "logits": "3c5775717dd92602969d81651b14c6aaaea65c5df47ef31d25a1fee85aa4788f",
+          "gap": 10.3125
+        },
+        "320": {
+          "token": "f0d0e023f9b1a4da91c19ac15cf2ea71427f0e4a8cf70397527d67c360d80af7",
+          "logits": "2c846085f09fbe6a711cc8ec1409ac926d859e38c9eaebcbc23ae5ff4f71942e",
+          "gap": 8.5625
+        }
+      },
+      "eos": []
+    }
+  },
+  "graph": {
+    "windows": {
+      "verify8": 360
+    },
+    "resident": 3196059648,
+    "calls": {
+      "mixer_down32": 81,
+      "mixer_up32": 81,
+      "delta_ab": 120,
+      "capture_vzip_tiled_up": 40,
+      "capture_vzip_tiled_down": 40,
+      "ple_grams": 4,
+      "ple_residual": 4,
+      "vocab12_d32": 1
+    }
+  },
+  "peak": 58731491840,
+  "verified": "fb6894f3e860a5afd7ff390e38b1242bb12fdbb5fad3022027e8e3bd7246bfee"
+}

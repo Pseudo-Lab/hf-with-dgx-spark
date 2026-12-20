@@ -1,0 +1,186 @@
+{
+  "records": {
+    "docs": "1d6f36369c654f3bad2c228186f3a15b54274cd1",
+    "measured": "8ac256def4460ac3bb4bdf23da7eb61b892a2d30",
+    "files": {
+      "Qwen4-35B-A3B-FP8.md": "799a35669b5785d68d320e26c8ab3a9a05e8fe7d7402d716eb409011c25f7c41",
+      "README.md": "c1e7550f53279fdb9a7f04508d78b7cf9dfd25e38a799f1d4e22fc65c4bd4f2c",
+      "benchmarks.md": "f534768b1a2668f6d9c799864333cffea887ade1b1798348bc91a4da00c4b327",
+      "serve_campaign.py": "f1ff6bb876b4c0b4f1645bd28c342d7b504f02811cdbae07ddeadb5a8531cea0",
+      "serve_load.py": "14a1d09a0eb8260a6781daf7639f59358c99f77b60f5921f252e1ba40a5feff3"
+    },
+    "layout": "FP8 dense and head, mapped n-gram table, 1M FP8 KV, 8 slots, MTP2",
+    "concurrency": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "decode": [
+      [
+        75.8,
+        108.6
+      ],
+      [
+        97.1,
+        149.8
+      ],
+      [
+        149.8,
+        213.7
+      ],
+      [
+        209.0,
+        287.0
+      ]
+    ],
+    "wall": [
+      [
+        73.0,
+        103.2
+      ],
+      [
+        94.3,
+        142.2
+      ],
+      [
+        145.4,
+        204.0
+      ],
+      [
+        203.2,
+        275.7
+      ]
+    ],
+    "cold_seconds": [
+      0.26,
+      0.72,
+      2.67,
+      10.693
+    ],
+    "overview": [
+      [
+        76.0,
+        108.0
+      ],
+      [
+        197.0,
+        279.0
+      ]
+    ],
+    "categories": {
+      "prose": 77.1,
+      "code": 93.3,
+      "json": 108.6,
+      "math": 92.8,
+      "chat": 75.8
+    },
+    "modes": [
+      [
+        50.8,
+        51.0
+      ],
+      [
+        73.3,
+        86.5
+      ],
+      [
+        75.8,
+        108.6
+      ],
+      [
+        73.3,
+        121.7
+      ]
+    ],
+    "grades": [
+      [
+        152,
+        164
+      ],
+      [
+        294,
+        300
+      ],
+      [
+        100,
+        100
+      ]
+    ],
+    "api_checks": 9,
+    "plain_default_classes": 5,
+    "isolation": "different",
+    "prompts": [
+      "9ffbb2360a9a1085998876baa724667c199876c01a7fd33abe707b448e37fbea",
+      "10726b346e82ac7ceecd81fd9e53ade3c0b20b9973dff60becdca065425163ef",
+      "cfc61945375daf824726f4f6ede4214e38f2fe3c7235c3561fda0f12357b858b",
+      "e1ded87ea7af36becc72de0d31c003d2381291cf174f22d43cc3b266cdb1744c",
+      "73975a086609e3dfbebdcb47d86266a4fa6b403b81c12afca58eb4f3bcf90bd5",
+      "b6197c8be77625a3c76a3322ee3393e4011f02c9834158ec8b8f16f0a75d73b8",
+      "b4c225e4adcc693a98718575a7d627ba5e524939c3ce646de246ba21e4ea46dd",
+      "4d27128bcc7ce36df828e0e596df321977e27cf27bd12ce75b84b1110b159d97"
+    ],
+    "repetitions": 3,
+    "limit": 256,
+    "local": [
+      {
+        "tokens": 75,
+        "sha256": "63a2f2845fa37f77c014a3033f18b0cd78f24424e8047f50edd4fcda01906823"
+      },
+      {
+        "tokens": 72,
+        "sha256": "48b16c549054e081306f10e93bcaf293244c48624681fdbafea1f0c884c57675"
+      },
+      {
+        "tokens": 79,
+        "sha256": "d127f205469010c9a1cdd1ba31a08071c9eba0597d05d58098de97dedbb26552"
+      },
+      {
+        "tokens": 75,
+        "sha256": "7921e29994d884bcc5f1a569c39366f1dbf358c38848cb7ea6cc968b140db192"
+      },
+      {
+        "tokens": 73,
+        "sha256": "53b215c45f1ee1ee799ca3d12fe0edb1b50ca31eaaf2c339c026683d854b7a1a"
+      },
+      {
+        "tokens": 77,
+        "sha256": "8577e1586a1cdd37c6ab85fe1269b88f516d2d167e7cb2f0080c67ac625bfe1c"
+      },
+      {
+        "tokens": 69,
+        "sha256": "d5480962f5932273f4c7f4db948abcf2690241bbabae83ed4f8734011e61f354"
+      },
+      {
+        "tokens": 76,
+        "sha256": "522a68bafad3e6860760dcd6607255ce99f7fe9ad1fa84122cd6e15c74e22b2e"
+      }
+    ],
+    "tokenizer": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+    "template": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+  },
+  "analysis": {
+    "class_mean": 89.52,
+    "class_harmonic": 87.9277648549515,
+    "c1_mtp2_vs_plain_bounds": [
+      1.4862745098039216,
+      2.1377952755905514
+    ],
+    "overview_matches_rounded_c8": false,
+    "grade_percent": [
+      92.6829268292683,
+      98.0,
+      100.0
+    ],
+    "prompt_lengths": [
+      75,
+      72,
+      79,
+      75,
+      73,
+      77,
+      69,
+      76
+    ]
+  }
+}

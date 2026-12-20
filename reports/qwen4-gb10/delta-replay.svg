@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="514" viewBox="0 0 1080 514" role="img" aria-labelledby="t d">
+<title id="t">GB10에서 Qwen4의 DeltaNet 입력 준비 단계를 결합한 효과</title>
+<desc id="d">입력 길이별로 첫 토큰까지의 시간을 직접 실행과 비교했다. 빈 네모는 연산을 나누어 캡처한 그래프, 채운 원은 결합한 그래프다. 얇은 선은 두 입력과 두 프로세스에서 얻은 결합 그래프의 절약률 네 개의 범위다.</desc>
+<rect width="1080" height="514" rx="15" fill="#f7f9fd"/>
+<g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<text x="28" y="40" font-size="26" text-anchor="start" font-weight="700" fill="#152e49">DeltaNet 준비 연산을 그래프 안에서 결합했을 때</text>
+<text x="28" y="71" font-size="16" text-anchor="start" font-weight="400" fill="#4b627b">첫 토큰까지 걸린 시간의 절약률  ·  직접 실행 = 0%   /   오른쪽일수록 빠름</text>
+<rect x="694.0" y="60" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<text x="714" y="71" font-size="16" text-anchor="start" font-weight="600" fill="#a84320">분리</text>
+<circle cx="779.0" cy="65" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<text x="793" y="71" font-size="16" text-anchor="start" font-weight="600" fill="#057565">결합</text>
+<path d="M862.0 65L890.0 65" stroke="#057565" fill="none" stroke-width="2"/>
+<text x="900" y="71" font-size="16" text-anchor="start" font-weight="500" fill="#4b627b">결합의 반복 범위</text>
+<rect x="24" y="94" width="506" height="365" rx="10" fill="white"/>
+<text x="40" y="127" font-size="21" text-anchor="start" font-weight="700" fill="#152e49">BF16</text>
+<text x="514" y="127" font-size="15" text-anchor="end" font-weight="700" fill="#057565">결합</text>
+<path d="M143.5 140L143.5 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="143.5" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">-30%</text>
+<path d="M191.0 140L191.0 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="191.0" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">-20%</text>
+<path d="M238.5 140L238.5 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="238.5" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">-10%</text>
+<path d="M286.0 140L286.0 442" stroke="#7c8da2" fill="none" stroke-width="1.4"/>
+<text x="286.0" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">0%</text>
+<path d="M333.5 140L333.5 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="333.5" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">+10%</text>
+<path d="M381.0 140L381.0 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="381.0" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">+20%</text>
+<path d="M428.5 140L428.5 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="428.5" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">+30%</text>
+<text x="40" y="170" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">256</text>
+<path d="M361.6 164L381.2 164" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="356.6" y="159" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="381.2" cy="164" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M374.7 174L390.0 174" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M374.7 171L374.7 177" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M390.0 171L390.0 177" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="514" y="170" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+20.0%</text>
+<text x="40" y="213" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">257</text>
+<path d="M354.5 207L380.0 207" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="349.5" y="202" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="380.0" cy="207" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M376.1 217L386.0 217" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M376.1 214L376.1 220" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M386.0 214L386.0 220" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="514" y="213" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+19.8%</text>
+<text x="40" y="256" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">512</text>
+<path d="M318.1 250L363.0 250" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="313.1" y="245" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="363.0" cy="250" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M359.8 260L366.1 260" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M359.8 257L359.8 263" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M366.1 257L366.1 263" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="514" y="256" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+16.2%</text>
+<text x="40" y="299" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">1,024</text>
+<path d="M265.6 293L343.0 293" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="260.6" y="288" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="343.0" cy="293" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M341.8 303L348.5 303" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M341.8 300L341.8 306" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M348.5 300L348.5 306" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="514" y="299" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+12.0%</text>
+<text x="40" y="342" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">2,045 표</text>
+<path d="M214.1 336L320.7 336" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="209.1" y="331" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="320.7" cy="336" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M318.5 346L324.5 346" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M318.5 343L318.5 349" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M324.5 343L324.5 349" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="514" y="342" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+7.3%</text>
+<text x="40" y="385" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">2,045 설명</text>
+<path d="M213.1 379L320.4 379" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="208.1" y="374" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="320.4" cy="379" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M320.0 389L324.3 389" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M320.0 386L320.0 392" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M324.3 386L324.3 392" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="514" y="385" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+7.2%</text>
+<text x="40" y="428" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">2,048</text>
+<path d="M213.7 422L320.3 422" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="208.7" y="417" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="320.3" cy="422" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M316.4 432L324.3 432" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M316.4 429L316.4 435" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M324.3 429L324.3 435" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="514" y="428" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+7.2%</text>
+<rect x="550" y="94" width="506" height="365" rx="10" fill="white"/>
+<text x="566" y="127" font-size="21" text-anchor="start" font-weight="700" fill="#152e49">W3</text>
+<text x="1040" y="127" font-size="15" text-anchor="end" font-weight="700" fill="#057565">결합</text>
+<path d="M669.5 140L669.5 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="669.5" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">-30%</text>
+<path d="M717.0 140L717.0 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="717.0" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">-20%</text>
+<path d="M764.5 140L764.5 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="764.5" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">-10%</text>
+<path d="M812.0 140L812.0 442" stroke="#7c8da2" fill="none" stroke-width="1.4"/>
+<text x="812.0" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">0%</text>
+<path d="M859.5 140L859.5 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="859.5" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">+10%</text>
+<path d="M907.0 140L907.0 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="907.0" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">+20%</text>
+<path d="M954.5 140L954.5 442" stroke="#e2e8ef" fill="none" stroke-width="1"/>
+<text x="954.5" y="127" font-size="13" text-anchor="middle" font-weight="500" fill="#4b627b">+30%</text>
+<text x="566" y="170" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">256</text>
+<path d="M819.5 164L859.5 164" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="814.5" y="159" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="859.5" cy="164" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M853.2 174L863.4 174" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M853.2 171L853.2 177" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M863.4 171L863.4 177" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="1040" y="170" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+10.0%</text>
+<text x="566" y="213" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">257</text>
+<path d="M804.1 207L856.5 207" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="799.1" y="202" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="856.5" cy="207" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M853.0 217L861.8 217" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M853.0 214L853.0 220" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M861.8 214L861.8 220" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="1040" y="213" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+9.4%</text>
+<text x="566" y="256" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">512</text>
+<path d="M746.0 250L839.0 250" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="741.0" y="245" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="839.0" cy="250" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M836.4 260L843.0 260" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M836.4 257L836.4 263" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M843.0 257L843.0 263" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="1040" y="256" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+5.7%</text>
+<text x="566" y="299" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">1,024</text>
+<path d="M696.4 293L825.6 293" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="691.4" y="288" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="825.6" cy="293" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M824.0 303L828.2 303" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M824.0 300L824.0 306" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M828.2 300L828.2 306" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="1040" y="299" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+2.9%</text>
+<text x="566" y="342" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">2,045 표</text>
+<path d="M680.5 336L819.1 336" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="675.5" y="331" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="819.1" cy="336" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M817.1 346L819.9 346" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M817.1 343L817.1 349" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M819.9 343L819.9 349" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="1040" y="342" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+1.5%</text>
+<text x="566" y="385" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">2,045 설명</text>
+<path d="M678.4 379L820.4 379" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="673.4" y="374" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="820.4" cy="379" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M818.4 389L822.4 389" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M818.4 386L818.4 392" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M822.4 386L822.4 392" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="1040" y="385" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+1.8%</text>
+<text x="566" y="428" font-size="15" text-anchor="start" font-weight="500" fill="#152e49">2,048</text>
+<path d="M675.5 422L815.8 422" stroke="#abbdcb" fill="none" stroke-width="4"/>
+<rect x="670.5" y="417" width="10" height="10" stroke="#a84320" fill="white" stroke-width="2.5"/>
+<circle cx="815.8" cy="422" r="6.2" fill="#057565" stroke="white" stroke-width="1.2"/>
+<path d="M814.7 432L819.8 432" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M814.7 429L814.7 435" stroke="#057565" fill="none" stroke-width="1.5"/>
+<path d="M819.8 429L819.8 435" stroke="#057565" fill="none" stroke-width="1.5"/>
+<text x="1040" y="428" font-size="16" text-anchor="end" font-weight="700" fill="#057565">+0.8%</text>
+<text x="28" y="492" font-size="15" text-anchor="start" font-weight="400" fill="#4b627b">입력 2종 × 실행 순서 2종의 범위를 표시했다. 원과 네모는 경로별 24회 중앙값으로 계산했다. 그래프 준비 시간은 제외했다.</text>
+</g>
+</svg>
