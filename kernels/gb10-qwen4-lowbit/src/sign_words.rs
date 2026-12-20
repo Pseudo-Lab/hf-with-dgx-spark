@@ -447,10 +447,16 @@ pub(super) unsafe fn stage_scaled(book: *const u32, stripe: u32) -> u32 {
 // only depend on the low four bits of a tag, so synthesize all 16
 // masks locally instead of streaming the other 1,376 bytes per CTA.
 #[inline(always)]
-pub(super) unsafe fn stage_dual<const REGISTERS: bool>(book: *const u32, stripe: u32) -> u32 {
+pub(super) unsafe fn stage_dual<const REGISTERS: bool, const PAIRS: u32>(
+    book: *const u32,
+    stripe: u32,
+) -> u32 {
     let base: u32;
     if REGISTERS {
         asm!("{{.shared .align 16 .b8 warp_rows[672];mov.u32 {p},warp_rows;}}",
+            p=out(reg32)base,options(nostack));
+    } else if PAIRS == 16 {
+        asm!("{{.shared .align 16 .b8 pair_rows[928];mov.u32 {p},pair_rows;}}",
             p=out(reg32)base,options(nostack));
     } else {
         asm!("{{.shared .align 16 .b8 dual_rows[800];mov.u32 {p},dual_rows;}}",
@@ -465,15 +471,32 @@ pub(super) unsafe fn stage_dual<const REGISTERS: bool>(book: *const u32, stripe:
         let y = super::super::product(b, factor);
         let z = super::super::product(c, factor);
         let w = super::super::product(d, factor);
-        put(
-            base + 16 * t,
-            lut(x, y, 0x6420),
-            lut(z, w, 0x6420),
-            lut(x, y, 0x7531),
-            lut(z, w, 0x7531),
-        );
+        if PAIRS != 0 {
+            put(base + 16 * t, x, y, z, w);
+        } else {
+            put(
+                base + 16 * t,
+                lut(x, y, 0x6420),
+                lut(z, w, 0x6420),
+                lut(x, y, 0x7531),
+                lut(z, w, 0x7531),
+            );
+        }
     }
-    if !REGISTERS && t < 8 {
+    if PAIRS != 0 && t < 16 {
+        let first = (t & 1) * 0x80008000 ^ ((t >> 1) & 1) * 0x80000000;
+        let next = first ^ ((t >> 2) & 1) * 0x80008000;
+        let flip = ((t >> 3) & 1) * 0x80008000;
+        let mask = base + 672 + PAIRS * t;
+        if PAIRS == 16 {
+            put(mask, first, next, first ^ flip, next ^ flip);
+        } else {
+            let a = first | (next >> 8);
+            let b = (first ^ flip) | ((next ^ flip) >> 8);
+            asm!("st.shared.v2.u32 [{p}],{{{a},{b}}};",p=in(reg32)mask,a=in(reg32)a,b=in(reg32)b,options(nostack));
+        }
+    }
+    if PAIRS == 0 && !REGISTERS && t < 8 {
         // Column i uses the parity of (i & t). The odd tag is its
         // complement. Only bit seven in each high byte changes.
         let lo = (t & 1) * 0x80008000 ^ ((t >> 1) & 1) * 0x80800000;
@@ -524,8 +547,46 @@ pub(super) unsafe fn stage<const LAYOUT: u32>(book: *const u32) -> u32 {
     base
 }
 
+// Store the two already-scaled BF16 pairs of each half bank in
+// increasing selector order. PRMT(0x76543210, ..., q) expands the
+// four selectors 0..3 into byte pairs 10,32,54,76. A second PRMT
+// then fetches two whole values with no per-value conversion.
+// Sign bits still belong to the destination positions, never to
+// the selected level. Both shared layouts have identical semantics.
+#[inline(always)]
+unsafe fn pair_values<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) -> [u32; 4] {
+    let ptr = sm + (tags & 126) * 8;
+    let (a, b, c, d): (u32, u32, u32, u32);
+    asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,p=in(reg32)ptr,options(readonly,nostack));
+    let (s0, s1, s2, s3): (u32, u32, u32, u32);
+    if matches!(LAYOUT, 10 | 12) {
+        let mask = sm + 672 + (tags & 15) * 16;
+        asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",a=out(reg32)s0,b=out(reg32)s1,c=out(reg32)s2,d=out(reg32)s3,p=in(reg32)mask,options(readonly,nostack));
+    } else {
+        let mask = sm + 672 + (tags & 15) * 8;
+        let (x, y): (u32, u32);
+        asm!("ld.shared.v2.u32 {{{a},{b}}}, [{p}];",a=out(reg32)x,b=out(reg32)y,p=in(reg32)mask,options(readonly,nostack));
+        s0 = x & 0x80008000;
+        s1 = (x << 8) & 0x80008000;
+        s2 = y & 0x80008000;
+        s3 = (y << 8) & 0x80008000;
+    }
+    let q = word & 0x33333333;
+    let x = lut(0x76543210, 0x76543210, q);
+    let y = lut(0x76543210, 0x76543210, q >> 16);
+    [
+        lut(a, b, x) ^ s0,
+        lut(a, b, x >> 16) ^ s1,
+        lut(c, d, y) ^ s2,
+        lut(c, d, y >> 16) ^ s3,
+    ]
+}
+
 #[inline(always)]
 pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) -> [u32; 4] {
+    if matches!(LAYOUT, 10..=13) {
+        return pair_values::<LAYOUT>(word, tags, sm);
+    }
     if LAYOUT == 0 {
         return values(word, tags, sm);
     }

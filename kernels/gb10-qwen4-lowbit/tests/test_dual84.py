@@ -131,7 +131,7 @@ def test_dual_routes(gb10, same, quint):
         )
         with api.single_route_tables():
             assert not op.project(single, bad).view(torch.int16).any()
-            for name in ("digits", "mul"):
+            for name in ("digits", "mul", "pair16", "pair8", "pair16d", "pair8d"):
                 with api.quint_digits(name), api.front.observe() as decoded:
                     same(op.project(single, ids[:1]), want[:8])
                     assert not op.project(single, bad).view(torch.int16).any()
@@ -202,6 +202,36 @@ def test_every_multiplier(gb10, same, quint):
                     same(op.project(x, ids), answer)
                     with api.quint_warps(token=(4, 4)):
                         same(op.project(x, ids), answer)
-                for name in ("digits", "mul"):
+                for name in ("digits", "mul", "pair16", "pair8", "pair16d", "pair8d"):
                     with api.quint_digits(name), api.quint_warps(token=(4, 8)):
                         same(op.project(x, ids), answer)
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_all_pair_selectors(gb10, same, m, k):
+    """Place all 84 * 4**8 combinations in real matrix products."""
+    from test_radix84 import deposit
+
+    api = import_module(gb10.__name__ + ".lane_tables")
+    dev = torch.device("cuda", torch.cuda.current_device())
+    ids = torch.arange(8, device=dev).view(1, -1)
+    rng = torch.Generator(device=dev).manual_seed(7891 + k)
+    grid = torch.randn((42, 8), generator=rng, dtype=torch.bfloat16, device=dev)
+    codes = torch.full((8, m // 128), 128, dtype=torch.uint8, device=dev)
+    stride = 8 * m * (k // 8)
+    for base in range(0, 84 * 65536, stride):
+        index = torch.arange(base, base + stride, device=dev, dtype=torch.int32).view(
+            8, m, k // 8
+        )
+        tags = (index >> 16) % 84
+        selectors = sum(((index >> (2 * i)) & 3) << (4 * i) for i in range(8))
+        raw = selectors | deposit(tags)
+        op = api.quintets(raw, codes, grid)
+        x = torch.randn(
+            (1 if k == 2048 else 8, k), generator=rng, dtype=torch.bfloat16, device=dev
+        )
+        expected = dense(x, ids, unpack(raw, tags, grid))
+        with api.single_route_tables(), api.quint_warps(token=(4, 8)):
+            for mode in ("token", "pair16", "pair8", "pair16d", "pair8d"):
+                with api.quint_digits(mode):
+                    same(op.project(x, ids), expected)
