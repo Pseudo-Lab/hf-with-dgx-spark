@@ -47,6 +47,19 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 
 기존 측정에서 어텐션, 가중치·캐시, 생성 추적, 부위별 민감도, 저비트 검정, 연산자, 외부 모델의 파일 목록, 전체 생성과 공개 질문의 요약치가 서로 맞는지 검사한다. 원본 로그가 실제 장비에서 생성됐다는 증명이나 모든 서술의 검증은 별도의 일이다. 모델 출력과 성능을 직접 확인하려면 다음 재현 실험을 진행한다.
 
+### 검토에 쓸 수 있는 CPU가 여러 개라면
+
+`--jobs 4`는 독립적인 검사를 최대 네 개씩 실행한다. 기본값은 1이다. 검사 범위에 맞춰 아래 두 명령 중 하나를 실행한다.
+
+```bash
+# 네 패키지와 Hugging Face 기여 후보
+python3 -BES reports/qwen4-gb10/verify.py --git --focus hf --jobs 4
+# 전체
+python3 -BES reports/qwen4-gb10/verify.py --git --jobs 4
+```
+
+프로세스가 끝나는 순서와 관계없이 목록 순서대로 성공과 실패를 표시한다. 첫 실패 뒤에도 나머지를 검사하고 하나라도 실패하면 종료 코드 1을 반환한다. `--list`를 추가하면 실행할 목록만 출력한다. GPU 추론을 동시에 측정하거나 메모리가 빠듯하면 병렬도를 낮춘다. 이 옵션은 저장된 결과를 검토할 때만 쓰며 GPU 커널이나 모델의 처리량에는 적용되지 않는다.
+
 ### 웹에서 생략된 변경 파일 찾기
 
 [GitHub의 변경 내역 한도](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#diff-limits)를 넘은 PR은 웹에서 파일 일부가 보이지 않을 수 있다. [로컬 검토 도구](review_diff.py)는 PR 1번을 시작한 `9499968`부터 현재 `HEAD`까지 Git이 보고한 경로를 하나씩 배정한다. Git 이력이 있는 복제본의 루트에서 실행한다. 작업 중인 수정과 스테이징한 변경은 포함하지 않는다.

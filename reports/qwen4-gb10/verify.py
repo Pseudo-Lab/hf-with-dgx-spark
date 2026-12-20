@@ -4,6 +4,7 @@ import argparse
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent / "gb10-01"
@@ -44,6 +45,9 @@ CHECKS = (
     (BASE.parent / "docs", "test_replay_hf_release.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git"),
     (BASE.parent / "docs", "test_hf_wide.py", None),
+    (BASE.parent / "docs", "check_hf_wide.py", "--git", "--jobs"),
+    (BASE.parent / "docs", "check_hf_json.py", None),
+    (BASE.parent / "docs", "test_hf_json.py", None),
     (BASE.parent / "docs", "check_hf_sign_decode.py", "--git"),
     (BASE.parent / "docs", "test_hf_sign_decode.py", None),
     (BASE.parent / "docs", "check_hf_head_scan.py", "--git"),
@@ -855,11 +859,23 @@ CHECKS = (
     (LOWBIT, "parity_repeat_check.py", "--git"),
     (LOWBIT, "test_parity_repeat.py", None),
     (LOWBIT, "walsh_contrasts.py", "--git", "--crossed"),
+    (LOWBIT, "quant_build_check.py", "--git"),
+    (LOWBIT, "test_quant_build.py", None),
 )
 
 
-def run(git, focus=None, *, list_only=False):
-    tasks = select(focus)
+def run(git, focus=None, *, list_only=False, jobs=1):
+    if type(jobs) is not int or jobs < 1:
+        raise ValueError("jobs must be a positive integer")
+    tasks = []
+    for root, name, history, *required in select(focus):
+        flags = [*required, *([history] if history and git else [])]
+        label = label_for(root, name, flags)
+        tasks.append((label, root, [sys.executable, "-B", "-E", "-S", name, *flags]))
+    if list_only:
+        for label, _, _ in tasks:
+            print(label)
+        return 0
     env = {
         **os.environ,
         "CUDA_VISIBLE_DEVICES": "",
@@ -867,32 +883,40 @@ def run(git, focus=None, *, list_only=False):
         "GIT_NO_LAZY_FETCH": "1",
         "GIT_TERMINAL_PROMPT": "0",
     }
-    errors = []
-    for root, name, history, *required in tasks:
-        flags = [*required, *([history] if history and git else [])]
-        label = label_for(root, name, flags)
-        if list_only:
-            print(label)
-            continue
-        job = subprocess.run(
-            [sys.executable, "-B", "-E", "-S", name, *flags],
-            cwd=root,
-            env=env,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        if job.returncode:
-            print("FAIL", label, flush=True)
-            print(job.stderr or job.stdout, file=sys.stderr)
-            errors.append(label)
-        else:
-            print("PASS", label, flush=True)
-    if list_only:
-        return 0
+
+    def check(task):
+        label, root, cmd = task
+        try:
+            result = subprocess.run(
+                cmd, cwd=root, env=env, check=False, capture_output=True, text=True
+            )
+        except OSError as exc:
+            return label, str(exc)
+        if result.returncode:
+            return label, result.stderr or result.stdout or f"Exit {result.returncode}"
+        # A later check may finish before an earlier one. Drop successful logs
+        # here so the ordered iterator never retains large verification tables.
+        return label, None
+
+    def report(results):
+        failures = 0
+        for label, error in results:
+            if error is None:
+                print("PASS", label, flush=True)
+            else:
+                print("FAIL", label, flush=True)
+                print(error, file=sys.stderr)
+                failures += 1
+        return failures
+
+    if jobs == 1:
+        failed = report(map(check, tasks))
+    else:
+        with ThreadPoolExecutor(max_workers=min(jobs, len(tasks))) as pool:
+            failed = report(pool.map(check, tasks))
     scope = "" if focus is None else f"{focus} subset "
-    print(f"{scope}{len(tasks) - len(errors)}/{len(tasks)} checks passed")
-    return int(bool(errors))
+    print(f"{scope}{len(tasks) - failed}/{len(tasks)} checks passed")
+    return int(bool(failed))
 
 
 # Small reading lists for the three contributors and two independent audits.
@@ -1123,5 +1147,14 @@ if __name__ == "__main__":
         action="store_true",
         help="List selected scripts and arguments without running any checks.",
     )
+    cli.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        metavar="N",
+        help="Run up to N offline checks concurrently. Report in registry order (default 1).",
+    )
     args = cli.parse_args()
-    sys.exit(run(args.git, args.focus, list_only=args.list))
+    if args.jobs < 1:
+        cli.error("--jobs must be a positive integer")
+    sys.exit(run(args.git, args.focus, list_only=args.list, jobs=args.jobs))
