@@ -37,6 +37,8 @@ NAMES = (
     "broad_down",
     "tiled_up",
     "tiled_down",
+    "vector_tiled_up",
+    "vector_tiled_down",
     "vzip_tiled_up",
     "vzip_tiled_down",
     *(
@@ -224,7 +226,7 @@ class Exponents(Tiles):
             raise ValueError("Expected aligned BF16 input on the expert device")
         return x.new_empty((count, m))
 
-    def project(self, x, ids, *, mapped=None):
+    def project(self, x, ids, *, mapped=None, vector_input=False):
         from . import front
 
         n = ids.numel()
@@ -288,7 +290,21 @@ class Exponents(Tiles):
         out = self._output(x, n)
         tiled = n > 128 and keys.size(1) == 33
         family = self._family
-        if broad:
+        if type(vector_input) is not bool:
+            raise TypeError("Expected a boolean activation layout")
+        if vector_input:
+            if not (
+                n in (2048, 4096, 8192)
+                and tiled
+                and family == "exp"
+                and x.data_ptr() % 16 == 0
+            ):
+                raise ValueError(
+                    "Expected aligned wide inputs and unpaired 32-slot BF16 jobs"
+                )
+            family = "vector_tiled"
+            warps = 2
+        elif broad:
             family = "broad"
             warps = 2 if self.suffix == "up" else 4
         elif tiled:
@@ -412,3 +428,54 @@ def qualify(device, *, paired=False, vectorized=False):
     if status != cu.CUresult.CUDA_SUCCESS or not int(ctx):
         raise RuntimeError("Missing GB10 context")
     return _check(int(ctx), device, paired or vectorized, vectorized)
+
+
+@cache
+@torch.inference_mode()
+def _check_vector_jobs(context, device):
+    """Check all 1/2/4-fragment paths once, outside capture and inference."""
+    from . import front, ranked_routes
+
+    binding = (*front._functions(context, device.index), front._launch)
+    rng = torch.Generator(device=device).manual_seed(281)
+
+    def sample(*shape):
+        return (
+            torch.randn(*shape, device=device, dtype=torch.bfloat16, generator=rng)
+            * 0.0625
+        )
+
+    ids = torch.arange(8, device=device).repeat(256, 1)
+    for j, count in enumerate((1, 8, 9, 16, 17, 24, 31, 32)):
+        ids[:count, j] = 8 + j
+    up = sample(256, 2048)
+    jobs, vectors = ranked_routes._project(binding, ids, up)
+    for m, k in Tiles.shapes:
+        raw = sample(16, m, k)
+        raw[::2, 0].zero_()
+        raw[1::2, 0].fill_(-0.0)
+        raw[::3, 2:6] *= 2.0**-125
+        w = Exponents(raw, binding)
+        if k == 2048:
+            x, packed = up, vectors
+        else:
+            x = sample(2048, k)
+            packed = x.view(-1, 4, 4, 2).transpose(1, 2).contiguous().view_as(x)
+        result = w.project(packed, ids, mapped=jobs, vector_input=True)
+        usual = w.project(x, ids, mapped=jobs)
+        if not torch.equal(result.view(torch.int16), usual.view(torch.int16)):
+            raise RuntimeError("Vector tiles changed wide BF16 expert outputs")
+        # The ordinary top-eight decoder, including both hot and cold IDs.
+        for i in (0, 255):
+            rows = (
+                x[i : i + 1].expand(8, k).contiguous()
+                if k == 2048
+                else x[8 * i : 8 * i + 8]
+            )
+            expected = torch.bmm(
+                raw.index_select(0, ids[i]), rows.unsqueeze(-1)
+            ).squeeze(-1)
+            if not torch.equal(
+                result[8 * i : 8 * i + 8].view(torch.int16), expected.view(torch.int16)
+            ):
+                raise RuntimeError("Vector tiles disagree with BF16 decode BMM")

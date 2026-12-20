@@ -230,8 +230,40 @@ def test_broad_projection(gb10, up):
         b, _ = routes._project(binding, ids, None, expert_major=True, width=64)
         ref = weights.project(x, ids, mapped=a)
         got = weights.project(x, ids, mapped=b)
+        packed = x.view(-1, 4, 4, 2).transpose(1, 2).contiguous().view_as(x)
+        if up:
+            other, packed = routes._project(binding, ids, x)
+            assert torch.equal(other, a)
+        vector = weights.project(packed, ids, mapped=a, vector_input=True)
+        assert torch.equal(vector.view(torch.int16), ref.view(torch.int16))
+        with pytest.raises(TypeError):
+            weights.project(packed, ids, mapped=a, vector_input=1)
+        with pytest.raises(ValueError):
+            weights.project(packed, ids, mapped=b, vector_input=True)
+        with pytest.raises(ValueError):
+            bad = x.new_empty(x.numel() + 2)[2:].view_as(x)
+            weights.project(bad, ids, mapped=a, vector_input=True)
         assert torch.isfinite(ref).all()
         assert torch.equal(ref.view(torch.int16), got.view(torch.int16))
         for invalid in (b[:-1], b[:, 1:], b.long(), b[:, ::2], b.t()):
             with pytest.raises(ValueError):
                 weights.project(x, ids, mapped=invalid)
+
+
+@torch.inference_mode()
+def test_vector_context(gb10):
+    f = gb10.front
+    with pytest.raises(TypeError), f.ranked_jobs(bf16_vectors=1):
+        pass
+    for width in (32, 64):
+        with (
+            pytest.raises(ValueError),
+            f.ranked_jobs(bf16_vectors=True, expert_major=True, width=width),
+        ):
+            pass
+    with f.ranked_jobs(bf16_vectors=True):
+        assert f._BF16_JOB_VECTORS.get()
+        with f.ranked_jobs():
+            assert not f._BF16_JOB_VECTORS.get()
+        assert f._BF16_JOB_VECTORS.get()
+    assert not f._BF16_JOB_VECTORS.get()

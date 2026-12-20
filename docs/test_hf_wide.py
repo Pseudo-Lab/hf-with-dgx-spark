@@ -38,6 +38,24 @@ class Checks(unittest.TestCase):
             self.assertEqual(fast[0], "--spark-1024")
             self.assertEqual(fast[1], "bf16" if mode == "bf16" else "w3")
 
+    def test_vector_jobs(self):
+        half = ("wide", "jobs", "expert", "broad", "vectors")
+        self.assertEqual(wide.order("jobs", "bf16"), half + half[::-1])
+        self.assertEqual(wide.order("jobs", "w3-shared"), wide.order("jobs"))
+        self.assertEqual(
+            wide.command("bf16", "vectors"),
+            ["--spark-1024", "bf16", "--bf16-tile-vectors"],
+        )
+        for fn in (wide.command, wide.job_kernels):
+            self.assertRaises(ValueError, fn, "w3-shared", "vectors")
+        self.assertEqual(wide.schedule("jobs"), wide.schedule("vectors"))
+        for arm in half:
+            hits = wide.job_kernels("bf16", arm)
+            for side in ("up", "down"):
+                self.assertEqual(
+                    hits["capture_vector_tiled_" + side], 120 if arm == "vectors" else 0
+                )
+
     def test_schedule(self):
         self.assertEqual(
             wide.order("jobs"),

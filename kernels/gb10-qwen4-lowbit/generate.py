@@ -1369,7 +1369,9 @@ def _linked_options(api, args):
             linked.enter_context(api.short_residual(args.short_residual))
         if getattr(args, "linked_commit", False):
             linked.enter_context(api.front.linked_commit())
-        if getattr(args, "ranked_jobs", False):
+        if getattr(args, "bf16_tile_vectors", False):
+            linked.enter_context(api.front.ranked_jobs(bf16_vectors=True))
+        elif getattr(args, "ranked_jobs", False):
             linked.enter_context(api.front.ranked_jobs())
         elif getattr(args, "expert_major", False):
             linked.enter_context(
@@ -2235,6 +2237,11 @@ def main(*, loader=None, after_requests=None):
         help="Build all six expert queues and the route permutation on the GPU for 13 to 2048 prompt tokens. Requires --spark w3 or staged --spark bf16.",
     )
     parser.add_argument(
+        "--bf16-tile-vectors",
+        action="store_true",
+        help="Read four pairs of BF16 activations per lane in the wide verifier. Requires --spark bf16 and implies --ranked-jobs.",
+    )
+    parser.add_argument(
         "--ranked-jobs",
         action="store_true",
         help="Build the stable compact expert schedule directly at 256, 512 and 1024 positions. Requires --spark with a wide verifier.",
@@ -2318,6 +2325,12 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.bf16_tile_vectors:
+        if args.spark != "bf16" or args.cycle_width < 256:
+            parser.error(
+                "--bf16-tile-vectors requires --spark bf16 and a cycle width of 256 or more"
+            )
+        args.ranked_jobs = True
     if args.expert_64:
         if args.spark is None or args.cycle_width < 256:
             parser.error(
@@ -3111,6 +3124,8 @@ def main(*, loader=None, after_requests=None):
                     row["linked_commit_plans"] = len(runner._commit_plans)
                 if args.ranked_jobs:
                     row["ranked_jobs"] = True
+                if args.bf16_tile_vectors:
+                    row["bf16_tile_vectors"] = True
                 if args.expert_major:
                     row["expert_major"] = True
                 if args.expert_64:

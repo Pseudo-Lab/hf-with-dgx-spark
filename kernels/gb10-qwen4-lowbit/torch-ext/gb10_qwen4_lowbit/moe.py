@@ -322,6 +322,15 @@ def many(
             raise ValueError("Ranked jobs require the unmasked linked 32-slot planner")
         width = rust._JOB_WIDTH.get()
         packed = _vector_pair(op, len(inputs), tile=32)
+        if rust._BF16_JOB_VECTORS.get():
+            from . import exponent
+
+            if not all(
+                type(w) is exponent.Exponents and w._family == "exp"
+                for w in (op.experts.up, op.experts.down)
+            ):
+                raise ValueError("Vector BF16 jobs require unpaired lossless experts")
+            packed = True
         if width == 64:
             from . import exponent
 
@@ -423,8 +432,10 @@ def _finish(
                 return w.view().project(value, labels, stream=True)
             return w.view().project(value, labels)
         if vectors is not None:
-            from . import w3
+            from . import exponent, w3
 
+            if type(w) is exponent.Exponents:
+                return w.project(value, labels, mapped=mapped, vector_input=True)
             return w3.project(value, w, labels, mapped, vectors=True)
         if proposal:
             if n > 1:

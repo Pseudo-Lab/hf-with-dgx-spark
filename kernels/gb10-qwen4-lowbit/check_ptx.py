@@ -151,6 +151,8 @@ EXPECTED = {
             for side in ("up", "down")
         },
         "tiled_down": 6,
+        "vector_tiled_up": 6,
+        "vector_tiled_down": 6,
         "ring_pair2": 6,
         "ring_pair3": 6,
         "ring_h16": 7,
@@ -1165,6 +1167,22 @@ def vector_tile_loads(text):
             )
 
 
+def vector_activation_ptx(text):
+    """Pin the reviewed SM121 vector inputs and the BF16 accumulation path."""
+    for side in ("up", "down"):
+        name = f"vector_tiled_{side}"
+        part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(part is not None, f"Missing {name}")
+        body = part.group(0)
+        check(
+            body.count("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32") == 32
+            and body.count("ld.global.v4.u32") == 16
+            and body.count("cvt.rn.bf16.f32") == 28
+            and not any(token in body for token in (".local ", ".ftz", "atom.")),
+            f"Changed BF16 vector inputs or accumulation in {name}",
+        )
+
+
 def vector_pair_tiles_ptx(text):
     for side in ("up", "down"):
         name = f"vzip_tiled_{side}"
@@ -1928,6 +1946,7 @@ def run(names, *, build=False, compile_again=False):
             staged_prefill_ptx(ptx.read_text())
             fused_prefill_ptx(ptx.read_text())
             vector_pair_tiles_ptx(ptx.read_text())
+            vector_activation_ptx(ptx.read_text())
             vector_tile_loads(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())

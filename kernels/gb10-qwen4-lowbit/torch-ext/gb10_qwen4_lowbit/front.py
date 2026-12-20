@@ -85,10 +85,11 @@ _LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
 _RANKED_JOBS = ContextVar("gb10_ranked_jobs", default=False)
 _EXPERT_MAJOR = ContextVar("gb10_expert_major", default=False)
 _JOB_WIDTH = ContextVar("gb10_job_width", default=32)
+_BF16_JOB_VECTORS = ContextVar("gb10_bf16_job_vectors", default=False)
 
 
 @contextmanager
-def ranked_jobs(*, expert_major=False, width=32):
+def ranked_jobs(*, expert_major=False, width=32, bf16_vectors=False):
     """Check the job table once, then use it for wide verification only."""
     from cuda.bindings import driver as cu
 
@@ -105,7 +106,16 @@ def ranked_jobs(*, expert_major=False, width=32):
     if type(expert_major) is not bool:
         raise TypeError("Expected a boolean expert-major option")
     ranked_routes._name(256, expert_major, width)
+    if type(bf16_vectors) is not bool:
+        raise TypeError("Expected a boolean BF16 activation layout")
+    if bf16_vectors and (expert_major or width != 32):
+        raise ValueError("Vector inputs require ranked 32-slot jobs")
     ranked_routes._check(int(context), dev, expert_major, width)
+    if bf16_vectors:
+        from . import exponent
+
+        exponent._check_vector_jobs(int(context), dev)
+    layout = _BF16_JOB_VECTORS.set(bf16_vectors)
     span = _JOB_WIDTH.set(width)
     order = _EXPERT_MAJOR.set(expert_major)
     token = _RANKED_JOBS.set(True)
@@ -115,6 +125,7 @@ def ranked_jobs(*, expert_major=False, width=32):
         _RANKED_JOBS.reset(token)
         _EXPERT_MAJOR.reset(order)
         _JOB_WIDTH.reset(span)
+        _BF16_JOB_VECTORS.reset(layout)
 
 
 @contextmanager
