@@ -35,6 +35,32 @@ def _linear(m, shape, device):
     )
 
 
+def _attention_format(w, role, *, exact, vector):
+    """Validate the storage behind each retained BF16 projection."""
+    from . import lossless, qkv
+    from .symmetric import Symmetric
+
+    if vector:
+        # load_lossless followed by prepare_(rust_vector_attn=True)
+        # turns all three Verbatim matrices into exponent tiles. The
+        # prompt path still consumes their restored BF16 matrices.
+        kind, shape = (
+            (qkv.QKV, qkv.QKV.shape)
+            if role == "in_proj_qkv"
+            else (qkv.Projection, qkv.EXTRA[role])
+        )
+        return (
+            exact
+            and type(w) is kind
+            and w.bits == 11
+            and w.shape == shape
+            and w.tiles.vectorized is True
+        )
+    return type(w) is (lossless.Verbatim if exact else Symmetric) and w.bits == (
+        12 if exact else 8
+    )
+
+
 class Projections:
     def __init__(self, runner, *, cuts, exact=False, chunks=False, _cohort_draft=None):
         from transformers.models.qwen4_moe.modeling_qwen4_moe import (
@@ -43,9 +69,8 @@ class Projections:
             causal_conv1d_forward,
         )
 
-        from . import lossless, trellis
+        from . import qkv, trellis
         from .exponent import Exponents
-        from .symmetric import Symmetric
 
         layers = runner.text.layers
         if (
@@ -78,6 +103,14 @@ class Projections:
             raise ValueError(
                 "Use matching lossless or W3 experts, retained prompt matrices and 2048 positions"
             )
+        # Do not mix the two lossless layouts across layers. Expose the
+        # vector layout only on the separately qualified MTP path.
+        first = getattr(getattr(layers[0], "linear_attn", None), "in_proj_qkv", None)
+        vector = (
+            exact
+            and _cohort_draft is not None
+            and type(getattr(first, "packed", None)) is qkv.QKV
+        )
         active = 0
         for layer in layers:
             if layer.layer_type == "linear_attention":
@@ -101,13 +134,13 @@ class Projections:
                     == (2048, 4096, 128, 128)
                     and all(
                         _linear(m, shape, runner.device)
-                        and type(m.packed)
-                        is (lossless.Verbatim if exact else Symmetric)
-                        and m.packed.bits == (12 if exact else 8)
-                        for m, shape in (
-                            (op.in_proj_qkv, (8192, 2048)),
-                            (op.in_proj_z, (4096, 2048)),
-                            (op.out_proj, (2048, 4096)),
+                        and _attention_format(
+                            m.packed, role, exact=exact, vector=vector
+                        )
+                        for m, shape, role in (
+                            (op.in_proj_qkv, (8192, 2048), "in_proj_qkv"),
+                            (op.in_proj_z, (4096, 2048), "in_proj_z"),
+                            (op.out_proj, (2048, 4096), "out_proj"),
                         )
                     )
                 ):

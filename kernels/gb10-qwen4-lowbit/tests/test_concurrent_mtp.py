@@ -490,3 +490,37 @@ def test_failed_prompt_proof(kernel, monkeypatch):
     with pytest.raises(RuntimeError, match="Synthetic mismatch"):
         c.set_prefill_group(8, projections="chunk")
     assert c._prompt_plan is current and not c.runner.busy
+
+
+@pytest.mark.parametrize("role", ["in_proj_qkv", "in_proj_z", "out_proj"])
+def test_vector_attention_format(kernel, role):
+    join = import_module(kernel.__name__ + ".prefill_join")
+    qkv = import_module(kernel.__name__ + ".qkv")
+    lossless = import_module(kernel.__name__ + ".lossless")
+    symmetric = import_module(kernel.__name__ + ".symmetric")
+
+    def make(cls):
+        obj = cls.__new__(cls)
+        torch.nn.Module.__init__(obj)
+        return obj
+
+    def accept(w, exact=True, vector=True):
+        return join._attention_format(w, role, exact=exact, vector=vector)
+
+    w = make(qkv.QKV if role == "in_proj_qkv" else qkv.Projection)
+    if role != "in_proj_qkv":
+        w.shape = qkv.EXTRA[role]
+    w.tiles = SimpleNamespace(vectorized=True)
+    assert accept(w)
+    assert not accept(w, exact=False)
+    assert not accept(w, vector=False)
+    w.tiles.vectorized = False
+    assert not accept(w)
+    w.tiles.vectorized = True
+    w.shape = (1, 1, 1)
+    assert not accept(w)
+    v = make(lossless.Verbatim)
+    assert not accept(v) and accept(v, vector=False)
+    s = make(symmetric.Symmetric)
+    assert not accept(s) and accept(s, exact=False, vector=False)
+    assert not accept(s, exact=True, vector=False)
