@@ -2,7 +2,7 @@
 
 **같은 저장 폭에서 전문가 가중치의 상대 제곱오차가 2.5비트는 3.85%, 3.5비트는 1.56% 줄었다.** Qwen4-35B-A3B의 전문가 투영 80개에서 가중치 6,553,600개를 따로 떼어 확인했다. 보정용 문장과 활성값은 사용하지 않았다. 이 수치는 가중치 복원 오차다. [두 값씩 복원했던 실험](pair-tables.md)에서는 가중치 오차를 더 줄이고도 450문항의 정답 수가 감소했다. 이 지표만으로 답변 품질을 판단할 수 없다.
 
-[표본·학습 이력과 BF16 복원표](gb10-01/walsh-fit/fit.json) · [합계](gb10-01/walsh-fit/summary.json) · [직전 복원표](lane-tables.md) · [독립 검산](../../kernels/gb10-qwen4-lowbit/walsh_fit_check.py) · [CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/lane_words.rs)
+[새 10과목 1,000문항의 분리 검증](new-subjects.md) · [표본·학습 이력과 BF16 복원표](gb10-01/walsh-fit/fit.json) · [합계](gb10-01/walsh-fit/summary.json) · [직전 복원표](lane-tables.md) · [독립 검산](../../kernels/gb10-qwen4-lowbit/walsh_fit_check.py) · [CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/lane_words.rs)
 
 | 8개당 데이터 | 위치 무관 | 위치별 부호 | 감소율 | 개선된 행렬 | 선택한 갱신 횟수 |
 |---|---:|---:|---:|---:|---:|

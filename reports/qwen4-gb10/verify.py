@@ -840,6 +840,8 @@ CHECKS = (
     (LOWBIT, "test_weight_repair.py", None),
     (LOWBIT, "walsh_contrasts.py", "--git"),
     (LOWBIT, "test_walsh_contrasts.py", None),
+    (LOWBIT, "new_subjects.py", None),
+    (LOWBIT, "test_new_subjects.py", None),
 )
 
 
