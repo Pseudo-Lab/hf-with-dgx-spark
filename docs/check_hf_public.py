@@ -64,11 +64,13 @@ def reference(d, mode, inputs, git):
     control = stock(inputs)
     retrieval_check.provenance(d, control, SOURCES, git, builds=search_check.BUILDS)
     commit = d["build"][wide.snapshot.ORDER[0]]["kernel"]["commit"]
-    ev.sha(d["driver"])
+    ev.sha(d["public_driver_sha256"])
     ev.check(
         all(s["kernel"]["commit"] == commit for s in d["build"].values())
         and (
-            not git or d["driver"] == wide.snapshot.summarize.historical(commit, DRIVER)
+            not git
+            or d["public_driver_sha256"]
+            == wide.snapshot.summarize.historical(commit, DRIVER)
         ),
         "Mixed public builds",
     )
@@ -83,6 +85,22 @@ def reference(d, mode, inputs, git):
     proof = d["proof"]
     ev.check(len(proof) == 24, "Incomplete public scores")
     return check.validate_proof(proof, control["public"], mode == "bf16")
+
+
+def reference_record(env, mode, control, source, build, script):
+    """Keep the GPU driver version available for environment matching."""
+    ev.sha(script)
+    return {
+        **env,
+        "mode": mode,
+        "limit": check.N,
+        "method": "transformers" if mode == "bf16" else "scalar",
+        "control": control,
+        "source": source,
+        "build": build,
+        "public_driver_sha256": script,
+        "proof": [],
+    }
 
 
 def reference_run(a):
@@ -106,17 +124,14 @@ def reference_run(a):
 
     r.setup()
     controls = stock(a.inputs)
-    d = r.named_environment({k: retrieval_check.source(k) for k in sorted(SOURCES)})
     native = mode == "bf16"
-    d.update(
-        mode=mode,
-        limit=check.N,
-        method="transformers" if native else "scalar",
-        control=controls["verified"],
-        source=study.file_hash(a.cached) if a.cached else None,
-        build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
-        driver=study.file_hash(DRIVER),
-        proof=[],
+    d = reference_record(
+        r.named_environment({k: retrieval_check.source(k) for k in sorted(SOURCES)}),
+        mode,
+        controls["verified"],
+        study.file_hash(a.cached) if a.cached else None,
+        {p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
+        study.file_hash(DRIVER),
     )
     ev.check(
         d["source"] == wide.spark.gold(a.inputs, mode).get("source"), "Wrong W3 weights"
@@ -180,7 +195,7 @@ def record(runner, tok, d, a, expected):
     p = d["public"] = {
         "control": expected["verified"],
         "proof": ev.fingerprint(proof),
-        "driver": study.file_hash(DRIVER),
+        "public_driver_sha256": study.file_hash(DRIVER),
         "sources": {
             k: study.file_hash(retrieval_check.source(k)) for k in sorted(FILES)
         },
@@ -247,15 +262,16 @@ def verify_worker(d, mode, i, expected, inputs, git):
     wide.audit(d, inputs, mode, i, git)
     revision = d["hub"]["revision"]
     p = d["public"]
-    ev.sha(p["driver"])
+    ev.sha(p["public_driver_sha256"])
     ev.check(
         set(p["sources"]) == FILES
         and d["build"] == expected["build"]
-        and p["driver"] == expected["driver"]
+        and p["public_driver_sha256"] == expected["public_driver_sha256"]
         and all(expected["sources"][k] == v for k, v in p["sources"].items())
         and (
             not git
-            or p["driver"] == wide.snapshot.summarize.historical(revision, DRIVER)
+            or p["public_driver_sha256"]
+            == wide.snapshot.summarize.historical(revision, DRIVER)
         ),
         "Public verifier or source drift",
     )
