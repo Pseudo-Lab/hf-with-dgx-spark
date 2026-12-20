@@ -1551,3 +1551,60 @@ def test_prompt_tile_conflicts(monkeypatch, capsys, more, reason):
         parse(monkeypatch, "--spark-1024", "w3", "--qsa-prompt-tiles", "auto", *more)
     msg = capsys.readouterr().err
     assert "--qsa-prompt-tiles" in msg and reason in msg
+
+
+def test_bf16_tile_vectors(monkeypatch):
+    for flags in (
+        ("--spark-1024", "bf16"),
+        *(
+            (
+                "--spark",
+                "bf16",
+                "--linked-shared",
+                "--linked-rows",
+                "fused",
+                "--device-preflight",
+                "--qsa-fixed",
+                "4",
+                "--cycle-width",
+                w,
+            )
+            for w in ("256", "512")
+        ),
+    ):
+        default = parse(monkeypatch, *flags)
+        assert not default["bf16_tile_vectors"]
+        for extra in ((), ("--ranked-jobs",)):
+            assert parse(monkeypatch, *flags, "--bf16-tile-vectors", *extra) == {
+                **default,
+                "bf16_tile_vectors": True,
+                "ranked_jobs": True,
+            }
+    for flags in (
+        (),
+        ("--spark-1024", "w3"),
+        ("--spark", "bf16"),
+        ("--spark-1024", "bf16", "--expert-major"),
+        ("--spark-1024", "bf16", "--expert-64"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--bf16-tile-vectors")
+
+
+def test_bf16_panel(monkeypatch):
+    for label in ("--spark", "--spark-1024"):
+        baseline = parse(monkeypatch, label, "bf16")
+        assert baseline["bf16_panel"] == "standard"
+        for layout in ("compact", "prepared"):
+            assert parse(monkeypatch, label, "bf16", "--bf16-panel", layout) == {
+                **baseline,
+                "bf16_panel": layout,
+            }
+            with pytest.raises(SystemExit):
+                parse(monkeypatch, label, "w3", "--bf16-panel", layout)
+    for flags in (
+        ("--bf16-panel", "compact"),
+        ("--spark", "bf16", "--bf16-panel", "unknown"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags)

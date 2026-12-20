@@ -32,6 +32,10 @@ NAMES = (
     "attn_in_d32",
     "bf16_in128",
     "bf16_out128",
+    "bf16_compact_in128",
+    "bf16_compact_out128",
+    "bf16_prepared_in128",
+    "bf16_prepared_out128",
 ) + tuple(
     f"{prefix}_d{d}"
     for prefix in ("qkv", "attn_in", "attn_out", "vattn_in", "vattn_out")
