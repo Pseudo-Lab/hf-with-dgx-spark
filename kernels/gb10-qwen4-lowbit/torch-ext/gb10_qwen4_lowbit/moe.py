@@ -320,6 +320,15 @@ def many(
 
         if expert_tile != 32 or live is not None or not linked_shared:
             raise ValueError("Ranked jobs require the unmasked linked 32-slot planner")
+        width = rust._JOB_WIDTH.get()
+        if width == 64:
+            from . import exponent
+
+            if not all(
+                type(w) is exponent.Exponents and w._family == "exp"
+                for w in (op.experts.up, op.experts.down)
+            ):
+                raise ValueError("64-slot verification requires unpaired BF16 experts")
         mapped, vectors = ranked_routes._project(
             binding,
             parts[-1],
@@ -327,6 +336,7 @@ def many(
             if _vector_pair(op, len(inputs), tile=32)
             else None,
             expert_major=rust._EXPERT_MAJOR.get(),
+            width=width,
         )
         return _finish(op, inputs, tables, *parts, mapped, vectors=vectors).split(
             [x.size(0) for x in rows]

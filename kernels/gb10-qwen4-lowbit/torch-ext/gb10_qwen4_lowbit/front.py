@@ -84,10 +84,11 @@ _DEVICE_PREFLIGHT = ContextVar("gb10_device_preflight", default=False)
 _LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
 _RANKED_JOBS = ContextVar("gb10_ranked_jobs", default=False)
 _EXPERT_MAJOR = ContextVar("gb10_expert_major", default=False)
+_JOB_WIDTH = ContextVar("gb10_job_width", default=32)
 
 
 @contextmanager
-def ranked_jobs(*, expert_major=False):
+def ranked_jobs(*, expert_major=False, width=32):
     """Check the job table once, then use it for wide verification only."""
     from cuda.bindings import driver as cu
 
@@ -103,7 +104,9 @@ def ranked_jobs(*, expert_major=False):
         raise RuntimeError("Prepare ranked jobs outside graph capture")
     if type(expert_major) is not bool:
         raise TypeError("Expected a boolean expert-major option")
-    ranked_routes._check(int(context), dev, expert_major)
+    ranked_routes._name(256, expert_major, width)
+    ranked_routes._check(int(context), dev, expert_major, width)
+    span = _JOB_WIDTH.set(width)
     order = _EXPERT_MAJOR.set(expert_major)
     token = _RANKED_JOBS.set(True)
     try:
@@ -111,6 +114,7 @@ def ranked_jobs(*, expert_major=False):
     finally:
         _RANKED_JOBS.reset(token)
         _EXPERT_MAJOR.reset(order)
+        _JOB_WIDTH.reset(span)
 
 
 @contextmanager
@@ -556,7 +560,7 @@ def _functions(context, index):
             "compact_wide",
             *(
                 f"{order}_jobs_{n}"
-                for order in ("rank", "expert")
+                for order in ("rank", "expert", "broad")
                 for n in (256, 512, 1024)
             ),
             "preflight_bits",

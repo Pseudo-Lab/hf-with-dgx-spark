@@ -1398,3 +1398,49 @@ def test_grouped_require_sparse(monkeypatch, capsys, flags):
     with pytest.raises(SystemExit):
         parse(monkeypatch, *flags, "--grouped-query-prefill")
     assert "--grouped-query-prefill requires" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--spark-1024", "bf16"),
+        *(
+            (
+                "--spark",
+                "bf16",
+                "--linked-shared",
+                "--linked-rows",
+                "fused",
+                "--device-preflight",
+                "--qsa-fixed",
+                "4",
+                "--cycle-width",
+                width,
+            )
+            for width in ("256", "512")
+        ),
+    ],
+)
+def test_expert_width(monkeypatch, flags):
+    plain = parse(monkeypatch, *flags)
+    assert not plain["expert_64"]
+    assert parse(monkeypatch, *flags, "--expert-64") == {
+        **plain,
+        "expert_major": True,
+        "expert_64": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        (),
+        ("--spark", "bf16"),
+        ("--spark-1024", "w3"),
+        ("--spark-1024", "bf16", "--ranked-jobs"),
+    ],
+)
+def test_expert_width_rejected(monkeypatch, capsys, flags):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--expert-64")
+    assert "--expert-" in capsys.readouterr().err

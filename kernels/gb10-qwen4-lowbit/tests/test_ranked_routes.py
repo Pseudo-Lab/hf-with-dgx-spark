@@ -6,7 +6,7 @@ import pytest
 import torch
 
 
-def expected(ids, expert_major=False):
+def expected(ids, expert_major=False, width=32):
     """Independent CPU reference in first-occurrence order."""
     rows = []
     pending = {}
@@ -18,14 +18,14 @@ def expected(ids, expert_major=False):
             rows.append(entry)
             pending[e] = entry
         pending[e].append(j)
-        if len(pending[e]) == 33:
+        if len(pending[e]) == width + 1:
             del pending[e]
-    bound = 248 + len(ids) // 32
+    bound = 256 + (len(ids) - 256) // width
     assert len(rows) <= bound
     if expert_major:
         rows.sort(key=lambda row: row[0])
     rows += [[] for _ in range(bound - len(rows))]
-    return [r + [-1] * (33 - len(r)) for r in rows]
+    return [r + [-1] * (width + 1 - len(r)) for r in rows]
 
 
 def patterns(n):
@@ -136,3 +136,102 @@ def test_expert_job_order():
     ]
     for e in (1, 3, 8, 16):
         assert [r for r in groups if r[0] == e] == [r for r in ranked if r[0] == e]
+
+
+@pytest.mark.parametrize("n", [256, 512, 1024])
+def test_broad_cpu(n):
+    slots = torch.arange(n * 8).clamp_max(255).tolist()
+    raw = expected(slots, True, 64)
+    assert len(raw) == 252 + n // 8
+    assert all(len(t) == 65 for t in raw)
+    assert raw[-1][0] == 255
+    assert sorted(i for row in raw for i in row[1:] if i != -1) == list(range(n * 8))
+
+
+@pytest.mark.parametrize("n", [256, 512, 1024])
+def test_broad_jobs(gb10, n):
+    routes = import_module(gb10.__name__ + ".ranked_routes")
+    dev = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(dev)
+    labels = torch.zeros(n, 8, dtype=torch.long, device=dev)
+    x = torch.zeros(n, 2048, dtype=torch.bfloat16, device=dev)
+
+    def launch():
+        return routes._project(binding, labels, x, expert_major=True, width=64)
+
+    with gb10.front.ranked_jobs(expert_major=True, width=64):
+        assert gb10.front._JOB_WIDTH.get() == 64
+        with gb10.front.ranked_jobs():
+            assert gb10.front._JOB_WIDTH.get() == 32
+        assert gb10.front._JOB_WIDTH.get() == 64
+        launch()
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph):
+            jobs, vec = launch()
+        t = torch.arange(8 * n)
+        for item in [*patterns(n), t // 63, t // 65, t - 4096, t << 32]:
+            labels.copy_(item.view(n, 8))
+            x.view(torch.int16).random_(-32768, 32768)
+            jobs.fill_(-77)
+            graph.replay()
+            gold = torch.tensor(
+                expected(item.tolist(), True, 64), device=dev, dtype=torch.int32
+            )
+            assert torch.equal(jobs, gold)
+            assert torch.equal(
+                vec.view(torch.int32),
+                x.view(torch.int32)
+                .view(-1, 4, 4)
+                .transpose(1, 2)
+                .contiguous()
+                .view(n, 1024),
+            )
+    assert gb10.front._JOB_WIDTH.get() == 32
+    for major, width in [(True, False), (True, 16), (False, 64), (True, 65)]:
+        with (
+            pytest.raises(ValueError),
+            gb10.front.ranked_jobs(expert_major=major, width=width),
+        ):
+            pass
+
+
+@torch.inference_mode()
+@pytest.mark.parametrize("up", [True, False])
+def test_broad_projection(gb10, up):
+    routes = import_module(gb10.__name__ + ".ranked_routes")
+    exp = import_module(gb10.__name__ + ".exponent")
+    dev = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(dev)
+    m, k = (1024, 2048) if up else (2048, 512)
+    rng = torch.Generator(device=dev).manual_seed(97)
+
+    def sample(*shape):
+        return (
+            torch.randn(*shape, generator=rng, device=dev, dtype=torch.bfloat16)
+            * 0.0625
+        )
+
+    raw = sample(16, m, k)
+    raw[::2, 0].zero_()
+    raw[1::2, 0].fill_(-0.0)
+    weights = exp.Exponents(raw, binding)
+    for n in (256, 512, 1024):
+        counts = [1, 3, 8, 9, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129]
+        counts.append(n * 8 - sum(counts))
+        ids = torch.repeat_interleave(torch.arange(16), torch.tensor(counts))
+        ids = (
+            ids[torch.randperm(n * 8, generator=torch.Generator().manual_seed(215))]
+            .view(n, 8)
+            .to(dev)
+        )
+        x = sample(n if up else n * 8, k)
+        x[1::4] *= 2.0**-125
+        a, _ = routes._project(binding, ids, None)
+        b, _ = routes._project(binding, ids, None, expert_major=True, width=64)
+        ref = weights.project(x, ids, mapped=a)
+        got = weights.project(x, ids, mapped=b)
+        assert torch.isfinite(ref).all()
+        assert torch.equal(ref.view(torch.int16), got.view(torch.int16))
+        for invalid in (b[:-1], b[:, 1:], b.long(), b[:, ::2], b.t()):
+            with pytest.raises(ValueError):
+                weights.project(x, ids, mapped=invalid)

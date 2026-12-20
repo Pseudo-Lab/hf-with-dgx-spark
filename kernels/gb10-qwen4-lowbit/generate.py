@@ -1372,7 +1372,12 @@ def _linked_options(api, args):
         if getattr(args, "ranked_jobs", False):
             linked.enter_context(api.front.ranked_jobs())
         elif getattr(args, "expert_major", False):
-            linked.enter_context(api.front.ranked_jobs(expert_major=True))
+            linked.enter_context(
+                api.front.ranked_jobs(
+                    expert_major=True,
+                    width=64 if getattr(args, "expert_64", False) else 32,
+                )
+            )
         if getattr(args, "linked_ple", False):
             linked.enter_context(api.linked_ple())
         if getattr(args, "ahead_grams", False):
@@ -2200,6 +2205,11 @@ def main(*, loader=None, after_requests=None):
         help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
     )
     parser.add_argument(
+        "--expert-64",
+        action="store_true",
+        help="Group up to 64 routes per expert job for wide unpaired BF16 verification (implies --expert-major)",
+    )
+    parser.add_argument(
         "--expert-major",
         action="store_true",
         help="Group adjacent verifier jobs by expert ID, preserving original route slots and reduction order. Requires a wide Spark verifier.",
@@ -2288,6 +2298,12 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.expert_64:
+        if args.spark != "bf16" or args.cycle_width < 256:
+            parser.error(
+                "--expert-64 requires --spark bf16 and a cycle width of 256 or more"
+            )
+        args.expert_major = True
     if args.expert_major and (
         args.ranked_jobs or args.spark is None or args.cycle_width < 256
     ):
@@ -3046,6 +3062,8 @@ def main(*, loader=None, after_requests=None):
                     row["ranked_jobs"] = True
                 if args.expert_major:
                     row["expert_major"] = True
+                if args.expert_64:
+                    row["expert_64"] = True
                 if args.linked_ple:
                     row["linked_ple"] = runner.ple_panel is not None
                 if args.mapped_pack:

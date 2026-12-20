@@ -105,6 +105,7 @@ def expand(parser, args):
         "fast_preflight",
         "ranked_jobs",
         "expert_major",
+        "expert_64",
         "prompt_heads",
         "grouped_query_prefill",
         "linked_rows",

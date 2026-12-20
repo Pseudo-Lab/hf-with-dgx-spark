@@ -131,13 +131,15 @@ EXPECTED = {
         "compact_wide": 3,
         **{
             f"{order}_jobs_{n}": 4
-            for order in ("rank", "expert")
+            for order in ("rank", "expert", "broad")
             for n in (256, 512, 1024)
         },
         "preflight_bits": 6,
         "linked_commit": 3,
         "ple_project32": 3,
         "tiled_up": 6,
+        "broad_up": 6,
+        "broad_down": 6,
         **{
             f"mixed_{mode}{side}": 13
             for mode in ("", "unrolled_", "tiles_", "one_", "short_", "mid_", "long_")

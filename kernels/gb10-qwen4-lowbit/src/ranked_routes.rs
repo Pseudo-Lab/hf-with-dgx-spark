@@ -1,7 +1,8 @@
-//! Fuse the repeated scan and stable compaction of 32-slot verifier jobs.
+//! Fuse the repeated scan and compaction of 32- and 64-slot verifier jobs.
 //! Each warp owns a consecutive 1/32 of the routes. Within each expert,
 //! order is always by original slot. Between experts, choose first slot
-//! or expert ID. Jobs always write back to their original route slots.
+//! or expert ID with 32 slots. Wider jobs always use expert order.
+//! All jobs write back to their original route slots.
 use super::ld;
 use core::arch::{asm, nvptx::*};
 
@@ -46,15 +47,22 @@ unsafe fn vote(leader: bool) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn build<const S: usize, const BY_EXPERT: bool>(labels: *const u64, out: *mut i32) {
+unsafe fn build<const S: usize, const BY_EXPERT: bool, const WIDTH: u32>(
+    labels: *const u64,
+    out: *mut i32,
+) {
+    const {
+        assert!(WIDTH == 32 || (BY_EXPERT && WIDTH == 64));
+    }
     let t = _thread_idx_x();
     let l = t % 32;
     let w = t / 32;
     let n = 1024 * S as u32;
-    let limit = 248 + n / 32;
+    let limit = 256 + (n - 256) / WIDTH;
+    let bits = if WIDTH == 64 { 6 } else { 5 };
     // If there are d <= 256 nonempty experts and n slots, the first
-    // job of each expert needs one slot and every extra job needs 32.
-    // Thus jobs <= d + floor((n-d)/32) <= 248 + n/32 <= 504.
+    // job of each expert needs one slot and extra jobs each need WIDTH.
+    // Thus jobs <= d + floor((n-d)/WIDTH) <= limit <= 504.
     let lower = (1u32 << l) - 1;
     let first = w * 32 * S as u32 + l;
     let sm: u32;
@@ -65,7 +73,7 @@ unsafe fn build<const S: usize, const BY_EXPERT: bool>(labels: *const u64, out: 
     let scan = sm + 256 * 132;
     let order = scan + 128;
     let mut i = t;
-    while i < limit * 33 {
+    while i < limit * (WIDTH + 1) {
         *out.add(i as usize) = -1;
         i += 1024;
     }
@@ -102,7 +110,7 @@ unsafe fn build<const S: usize, const BY_EXPERT: bool>(labels: *const u64, out: 
         let before = preceding(v, l);
         put(p, before);
         if l == 31 {
-            put(row + 128, (before + v).div_ceil(32));
+            put(row + 128, (before + v).div_ceil(WIDTH));
         }
     }
     asm!("bar.sync 0;", options(nostack));
@@ -127,10 +135,14 @@ unsafe fn build<const S: usize, const BY_EXPERT: bool>(labels: *const u64, out: 
         let off: u32;
         asm!("shfl.sync.idx.b32 {p},{b},{l},31,0xffffffff;",p=out(reg32)off,b=in(reg32)prior,l=in(reg32)(id&255)/32,options(nostack,nomem));
         let rank = slots[j] % 256 + get(p + 4 * w);
-        // [group:9][expert:9][in-job:5], with no rank truncation before division.
-        let group = off + get(p + 128) + rank / 32;
-        let low = (id << 5) | (rank & 31);
-        asm!("bfi.b32 {key},{g},{b},14,9;",key=out(reg32)keys[j],g=in(reg32)group,b=in(reg32)low,options(nostack));
+        // [group:9][expert:9][in-job:5 or 6], with no rank truncation before division.
+        let group = off + get(p + 128) + rank / WIDTH;
+        let low = (id << bits) | (rank % WIDTH);
+        if WIDTH == 64 {
+            asm!("bfi.b32 {key},{g},{b},15,9;",key=out(reg32)keys[j],g=in(reg32)group,b=in(reg32)low,options(nostack));
+        } else {
+            asm!("bfi.b32 {key},{g},{b},14,9;",key=out(reg32)keys[j],g=in(reg32)group,b=in(reg32)low,options(nostack));
+        }
         if !BY_EXPERT {
             leaders += vote(id < 256 && rank % 32 == 0).count_ones();
         }
@@ -163,25 +175,26 @@ unsafe fn build<const S: usize, const BY_EXPERT: bool>(labels: *const u64, out: 
     }
     for j in 0..S {
         let key = keys[j];
-        if key & (1 << 13) == 0 {
+        if key & (256 << bits) == 0 {
             let row = if BY_EXPERT {
-                key >> 14
+                key >> (9 + bits)
             } else {
                 get(order + 4 * (key >> 14))
             };
-            let addr = out.add((33 * row) as usize);
-            if key % 32 == 0 {
-                *addr = ((key >> 5) & 255) as i32;
+            let addr = out.add(((WIDTH + 1) * row) as usize);
+            if key % WIDTH == 0 {
+                *addr = ((key >> bits) & 255) as i32;
             }
-            *addr.add((1 + key % 32) as usize) = (first + 32 * j as u32) as i32;
+            *addr.add((1 + key % WIDTH) as usize) = (first + 32 * j as u32) as i32;
         }
     }
 }
 macro_rules! entry {
-    ($name:ident,$s:literal,$by:literal) => {
+    ($name:ident,$s:literal,$by:literal,$width:literal) => {
         /// # Safety
         /// 1024 threads. The first block reads n=1024*S labels and writes
-        /// the compact (248+n/32,33) i32 table. The optional n/8 further
+        /// the compact (256+(n-256)/WIDTH,WIDTH+1) i32 table with WIDTH
+        /// 32 for rank/expert and 64 for broad. The optional n/8 further
         /// blocks transpose n/8 activations with 1024 u32 words per row.
         /// Active inputs and outputs must be disjoint aligned allocations.
         #[no_mangle]
@@ -196,7 +209,7 @@ macro_rules! entry {
             }
             let block = _block_idx_x();
             if block == 0 {
-                build::<$s, $by>(labels, out);
+                build::<$s, $by, $width>(labels, out);
             } else if block <= 128 * $s {
                 let t = _thread_idx_x();
                 let p = (block - 1) * 1024 + t;
@@ -206,9 +219,12 @@ macro_rules! entry {
         }
     };
 }
-entry!(rank_jobs_256, 2, false);
-entry!(rank_jobs_512, 4, false);
-entry!(rank_jobs_1024, 8, false);
-entry!(expert_jobs_256, 2, true);
-entry!(expert_jobs_512, 4, true);
-entry!(expert_jobs_1024, 8, true);
+entry!(rank_jobs_256, 2, false, 32);
+entry!(rank_jobs_512, 4, false, 32);
+entry!(rank_jobs_1024, 8, false, 32);
+entry!(expert_jobs_256, 2, true, 32);
+entry!(expert_jobs_512, 4, true, 32);
+entry!(expert_jobs_1024, 8, true, 32);
+entry!(broad_jobs_256, 2, true, 64);
+entry!(broad_jobs_512, 4, true, 64);
+entry!(broad_jobs_1024, 8, true, 64);
