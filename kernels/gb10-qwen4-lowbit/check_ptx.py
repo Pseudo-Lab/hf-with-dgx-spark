@@ -173,6 +173,9 @@ EXPECTED = {
         "ple_independent_filter": 7,
         "residual_norm": 6,
         "residual_decode": 6,
+        "hc_tail_prepare": 6,
+        "hc_tail_exact": 12,
+        "hc_tail_i8": 10,
         "ph_restore": 8,
         "pw_restore": 8,
         "w2_up": 9,
@@ -489,6 +492,8 @@ def signatures(text):
             if (name, i) in (
                 ("preflight_bits", 5),
                 ("linked_commit", 2),
+                ("hc_tail_exact", 11),
+                ("hc_tail_i8", 9),
                 ("bf12_pack", 5),
                 ("bf12_literals", 4),
                 ("bf12_compare", 6),

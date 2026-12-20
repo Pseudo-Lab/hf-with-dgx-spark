@@ -24,6 +24,7 @@ mod experts;
 mod exponent;
 mod gate_kv;
 mod hc;
+mod hc_tail;
 mod hproj;
 mod int8_panel;
 mod lane_jobs;

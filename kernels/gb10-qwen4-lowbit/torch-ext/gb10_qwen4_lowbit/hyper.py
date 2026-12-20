@@ -252,7 +252,7 @@ def _hcproj(
         tl.store(Out + P * M * (lane * 2 + 1) + dest + 8, t1, mask=lane * 2 + 1 < NT)
 
 
-def block(x, w, act=None):
+def block(x, w, act=None, *, partials=False):
     _, m, k = w.shape
     n = x.numel() // k
     if not (
@@ -291,6 +291,10 @@ def block(x, w, act=None):
         num_warps=r,
         num_stages=1,
     )
+    if partials:
+        if not down or act is not None:
+            raise ValueError("Use only raw K192 pieces of the down projection")
+        return intermediate
     if down:
         if act is not None:
             _activation[(8 * n,)](
