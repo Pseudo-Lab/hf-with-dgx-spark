@@ -131,6 +131,19 @@ def test_dual_routes(gb10, same, quint):
         )
         with api.single_route_tables():
             assert not op.project(single, bad).view(torch.int16).any()
+            for name in ("digits", "mul"):
+                with api.quint_digits(name), api.front.observe() as decoded:
+                    same(op.project(single, ids[:1]), want[:8])
+                    assert not op.project(single, bad).view(torch.int16).any()
+                    with api.quint_digits("token"):
+                        same(op.project(single, ids[:1]), want[:8])
+                    same(op.project(data, ids), want)
+                first = "_" + name if quint else "_token"
+                assert decoded == [
+                    family + suffix + "_" + side
+                    for suffix in (first, first, "_token", "")
+                ]
+            assert api._DIGITS.get() == "token"
             with api.warp_signs(), api.front.observe() as regs:
                 same(op.project(single, ids[:1]), want[:8])
                 assert not op.project(single, bad).view(torch.int16).any()
@@ -188,4 +201,7 @@ def test_every_multiplier(gb10, same, quint):
                 with api.warp_signs():
                     same(op.project(x, ids), answer)
                     with api.quint_warps(token=(4, 4)):
+                        same(op.project(x, ids), answer)
+                for name in ("digits", "mul"):
+                    with api.quint_digits(name), api.quint_warps(token=(4, 8)):
                         same(op.project(x, ids), answer)

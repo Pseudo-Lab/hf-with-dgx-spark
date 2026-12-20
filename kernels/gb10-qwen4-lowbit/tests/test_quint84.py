@@ -71,3 +71,49 @@ def test_quint_policy(monkeypatch):
         assert api._QUINT.get() == ((4, 8), (8, 4))
         raise RuntimeError("capture cancelled")
     assert api._QUINT.get() == initial
+
+
+def test_independent_digits(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(Path(__file__).resolve().parents[1] / "torch-ext")
+    from gb10_qwen4_lowbit import lane_tables as api
+
+    for bad in (True, None, 4, ["mul"], "reset", "warp", "Mul"):
+        with pytest.raises(ValueError), api.quint_digits(bad):
+            pass
+    assert api._DIGITS.get() == "token"
+    with pytest.raises(RuntimeError), api.quint_digits():
+        assert api._DIGITS.get() == "mul"
+        with (
+            api.quint_digits("token"),
+            api.warp_signs(),
+            pytest.raises(ValueError),
+            api.quint_digits("digits"),
+        ):
+            pass
+        with pytest.raises(ValueError), api.warp_signs():
+            pass
+        assert not api._WARP_SIGNS.get() and api._DIGITS.get() == "mul"
+        raise RuntimeError("capture failed")
+    assert api._DIGITS.get() == "token" and not api._WARP_SIGNS.get()
+
+
+def test_tail_reciprocal():
+    limit = 1 << 32
+    c = (limit + 83) // 84
+    bound = (limit - 1) // 84
+    # The maximum overestimate for v/84 in the reduced domain
+    # is strictly less than that of the next integer step.
+    assert c == 51_130_564
+    assert 0 < (84 * c - limit) * bound < limit
+    assert 84**5 < limit
+    for x in [0, limit - 1, *[84**i + d for i in range(1, 6) for d in (-1, 0, 1)]]:
+        packet = x
+        for i in range(5):
+            q = packet // 84 if not i else packet * c >> 32
+            assert packet - 84 * q == x // 84**i % 84
+            packet = q
+    # Multiplication alone would be wrong at full width.
+    boundary = bound * 84 - 1
+    assert (boundary * c >> 32) != boundary // 84

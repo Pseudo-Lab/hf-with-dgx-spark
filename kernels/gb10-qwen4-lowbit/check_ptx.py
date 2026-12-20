@@ -220,6 +220,7 @@ EXPECTED = {
         "sign_pack": 3,
         "radix84_pack": 3,
         "quint84_pack": 3,
+        **{f"quint84_{f}_{s}": 6 for f in ("digits", "mul") for s in ("up", "down")},
         **{f"{f}_warp_{s}": 6 for f in ("dual84", "quint84") for s in ("up", "down")},
         **{
             f"{family}{tail}_{side}": 6
@@ -532,7 +533,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84|dual84|quint84)(?:_batch|_token|_vector)?|(?:dual84|quint84)_warp|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84|dual84|quint84)(?:_batch|_token|_vector)?|(?:dual84|quint84)_warp|quint84_(?:digits|mul)|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1588,6 +1589,8 @@ def stripe84_ptx(text, *, dual=False, quint=False):
         )
     products = 4 if dual else 2
     suffixes = ("", "_token", "_batch", "_vector")
+    if quint:
+        suffixes += ("_digits", "_mul")
     for suffix in suffixes + (("_warp",) if dual else ()):
         warp = suffix == "_warp"
         for side in ("up", "down"):
@@ -1595,6 +1598,14 @@ def stripe84_ptx(text, *, dual=False, quint=False):
             match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
             check(match is not None, f"Missing {name}")
             body = match.group(0)
+            if suffix in ("_digits", "_mul"):
+                # A full K320 group has four bounded divisions after
+                # the first, for each of the four words in one packet.
+                calls = re.findall(r"mul\.hi\.u32\s+[^;]*, 51130564;", body)
+                check(
+                    len(calls) == (16 if suffix == "_mul" else 0),
+                    f"Wrong digit extraction in {name}",
+                )
             vectors = suffix == "_vector"
             mm = 32 if side == "down" or vectors else 16
             if quint:

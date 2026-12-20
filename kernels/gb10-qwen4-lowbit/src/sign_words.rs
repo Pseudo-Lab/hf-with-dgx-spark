@@ -263,6 +263,35 @@ pub(super) fn peel(packet: &mut [u32; 4]) -> u32 {
     tags
 }
 
+// Return independent indices instead of assembling one word only to
+// shift the same fields back out for four lookup operations.
+// After the full-width first division: v <= floor((2^32-1)/84).
+// m = ceil(2^32/84), 84m - 2^32 = 80. Since 80*v < 2^32, the
+// excess is less than 1/84 and cannot change floor(v/84), even
+// for a damaged original packet. No approximation to a digit.
+#[inline(always)]
+pub(super) fn digits<const SMALL: bool>(packet: &mut [u32; 4]) -> [u32; 4] {
+    let mut tags = [0u32; 4];
+    each4!(4, j, {
+        let v = packet[j];
+        let q = if SMALL {
+            // Keep the product high half in a single 32-bit register.
+            // A widened Rust multiply leaves several 64-bit temporaries.
+            let hi: u32;
+            unsafe {
+                asm!("mul.hi.u32 {d}, {v}, 51130564;",d=out(reg32)hi,
+                     v=in(reg32)v,options(pure,nomem,nostack));
+            }
+            hi
+        } else {
+            v / 84
+        };
+        packet[j] = q;
+        tags[j] = v.wrapping_sub(q.wrapping_mul(84));
+    });
+    tags
+}
+
 // Compute floor(x / 84^s) % 84 with integer operations. For s>0, first
 // remove the 2^(2s) factor and call the result y. With d=21^s,
 // e=floor(log2(d)), m=ceil(2^(32+e)/d), multiplication overestimates
@@ -276,7 +305,7 @@ fn digit(x: u32, s: u32, m: u32, e: u32) -> u32 {
 }
 
 #[inline(always)]
-pub(super) unsafe fn unpack84(low: *const u32, ptr: u32, p: u32) -> u32 {
+unsafe fn unpack_parts(low: *const u32, ptr: u32, p: u32) -> ([u32; 4], u32, u32, u32) {
     // All lanes in a five-way packet share the same aligned 16 bytes.
     let packet = ptr / 5;
     let s = ptr - packet * 5;
@@ -291,6 +320,22 @@ pub(super) unsafe fn unpack84(low: *const u32, ptr: u32, p: u32) -> u32 {
         "selp.b32 {m},0xc30c30c4,{m},first; }}",
         s=in(reg32)s, m=out(reg32)m, options(nostack, nomem, pure));
     let e = 4 * s + (s + 1) / 4;
+    (v, s, m, e)
+}
+
+#[inline(always)]
+pub(super) unsafe fn unpack_digits(low: *const u32, ptr: u32, p: u32) -> [u32; 4] {
+    let (v, s, m, e) = unpack_parts(low, ptr, p);
+    let mut tags = [0u32; 4];
+    each4!(4, j, {
+        tags[j] = digit(v[j], s, m, e);
+    });
+    tags
+}
+
+#[inline(always)]
+pub(super) unsafe fn unpack84(low: *const u32, ptr: u32, p: u32) -> u32 {
+    let (v, s, m, e) = unpack_parts(low, ptr, p);
     let mut tags = 0;
     each4!(4, j, {
         tags |= digit(v[j], s, m, e) << (7 * j);
@@ -492,7 +537,7 @@ pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) ->
         d = c;
     } else {
         let ptr = sm + (tags & 126) * 8;
-        let mask = if matches!(LAYOUT, 4..=7) {
+        let mask = if matches!(LAYOUT, 4..=9) {
             sm + 672 + (tags & 15) * 8
         } else {
             sm + 1024 + (tags & 127) * 8
@@ -517,7 +562,7 @@ pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) ->
     // The tag's lower bank addresses positions 0..3, upper 4..7.
     // Clear both spare selector bits before PRMT. No tag-dependent
     // bank switch or extra condition on the matrix product path.
-    let q = if matches!(LAYOUT, 4..=7) {
+    let q = if matches!(LAYOUT, 4..=9) {
         (word & 0x33333333) | 0x44440000
     } else {
         word & 0x77777777
