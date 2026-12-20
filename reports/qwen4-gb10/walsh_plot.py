@@ -7,6 +7,15 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 SPECS = {
+    "cross128": (
+        "교차 초기화",
+        "walsh128",
+        "cross128",
+        "확장 Walsh",
+        "교차 초기화",
+        "2875",
+        "3875",
+    ),
     "walsh128": (
         "확장 Walsh",
         "sign128",

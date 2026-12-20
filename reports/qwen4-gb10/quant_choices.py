@@ -19,6 +19,7 @@ PAIR = {
     "walsh": ("위치별 부호", 2.5),
     "sign128": ("짝수 패리티", 2.875),
     "walsh128": ("확장 Walsh", 2.875),
+    "cross128": ("교차 초기화", 2.875),
 }
 SUBJECT = {
     "Computer-Science": "컴퓨터과학",
@@ -96,6 +97,38 @@ def encode(ref, rows, registry):
     return result
 
 
+def comparison(summary, bits):
+    left, right = "wide" + str(bits), "packed" + str(bits)
+    before, after = (summary["storage"][key]["bytes"] for key in (left, right))
+    require(
+        type(before) is int and type(after) is int and before > after > 0,
+        "Storage order",
+    )
+    profiles = {}
+    for extent in ("both", "short", "code"):
+        profiles[extent] = {}
+        for metric in ("all", "decode"):
+            a, b = (summary["rates"][key][extent][metric] for key in (left, right))
+            ratios = summary["speedup"][extent]
+            r = ratios[metric]
+            pairs = ratios[metric + "_pairs"]
+            require(
+                len(pairs) == 2
+                and all(
+                    type(v) in (float, int) and math.isfinite(v) and v > 0
+                    for v in (a, b, r, *pairs)
+                ),
+                "Invalid rates",
+            )
+            require(
+                math.isclose(r, b / a, rel_tol=1e-12)
+                and min(pairs) - 1e-12 <= r <= max(pairs) + 1e-12,
+                "Changed timing ratio",
+            )
+            profiles[extent][metric] = [a, b, r, *pairs]
+    return {"saved": before - after, "profiles": profiles}
+
+
 def experiment(kind, b):
     name, bits = PAIR[kind]
     folder = kind + "-model/"
@@ -142,6 +175,12 @@ def experiment(kind, b):
         "all": speed["all"],
         "decode": speed["decode"],
         "path": source,
+        "compare": comparison(summary, b),
+        **(
+            {"repeat": comparison(read("sign128-repeat/summary3"), 3)}
+            if kind == "sign128" and b == 3
+            else {}
+        ),
     }, rows
 
 

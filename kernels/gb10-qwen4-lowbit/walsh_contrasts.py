@@ -26,8 +26,8 @@ EFFECTS = {
 }
 
 
-def identity(d):
-    return {
+def identity(d, *, crossed=False):
+    meta = {
         k: d[k]
         for k in (
             "build",
@@ -42,8 +42,20 @@ def identity(d):
         )
     }
 
+    if crossed:
+        # Different fit identities are intended. model.audit has already
+        # checked each against the selected data and its own training DAG.
+        # Keep the same kernel build and all common source fingerprints.
+        del meta["fit"]
+        common = model.SOURCES | (model.extra("walsh128") & model.extra("cross128"))
+        meta["sources"] = {k: d["sources"][k] for k in sorted(common)}
+    return meta
 
-def policies(expanded):
+
+def policies(expanded, crossed=False):
+    if crossed:
+        ev.check(expanded, "Crossed training uses seven-bit tags")
+        return ("walsh128", "cross128"), ("2875", "3875")
     # Order is reference then Walsh. Use the same paired contrasts
     # within either rate family. No cross-budget comparison is implied.
     if expanded:
@@ -51,8 +63,8 @@ def policies(expanded):
     return ("same", "walsh"), ("25", "35")
 
 
-def names(expanded):
-    (a, b), (n, m) = policies(expanded)
+def names(expanded, crossed=False):
+    (a, b), (n, m) = policies(expanded, crossed)
     sep = "_" if expanded else ""
     return dict(
         zip(NAMES, (a + sep + n, a + sep + m, b + sep + n, b + sep + m), strict=True)
@@ -65,8 +77,8 @@ def names(expanded):
     )
 
 
-def load(root, git, *, expanded=False):
-    schemes, labels = policies(expanded)
+def load(root, git, *, expanded=False, crossed=False):
+    schemes, labels = policies(expanded, crossed)
     panels = {}
     records = {}
     for bits in (2, 3):
@@ -85,7 +97,11 @@ def load(root, git, *, expanded=False):
                 summary == ev.read(folder / f"summary{bits}.json"),
                 "Stale quality summary",
             )
-            fixed = (identity(d), summary["storage"], summary["bootstrap"])
+            fixed = (
+                identity(d, crossed=crossed),
+                summary["storage"],
+                summary["bootstrap"],
+            )
             if old is None:
                 old = fixed
             ev.check(
@@ -97,9 +113,9 @@ def load(root, git, *, expanded=False):
     return panels, records
 
 
-def contrast(panels, *, expanded=False):
-    family, tests = names(expanded)
-    (a_label, b_label), rates = policies(expanded)
+def contrast(panels, *, expanded=False, crossed=False):
+    family, tests = names(expanded, crossed)
+    (a_label, b_label), rates = policies(expanded, crossed)
     ev.check(set(panels) == set(family.values()), "Missing table family")
     raw = effects.audit({k: panels[v] for k, v in family.items()})
     for field in ("scores", "digests"):
@@ -128,12 +144,28 @@ def main():
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--expanded", action="store_true")
+    p.add_argument(
+        "--crossed",
+        action="store_true",
+        help="Walsh versus crossed initialization at seven tag bits",
+    )
     a = p.parse_args()
-    panels, records = load(a.folder, a.git, expanded=a.expanded)
-    result = {"records": records, **contrast(panels, expanded=a.expanded)}
+    if a.crossed:
+        a.expanded = True
+    panels, records = load(a.folder, a.git, expanded=a.expanded, crossed=a.crossed)
+    result = {
+        "records": records,
+        **contrast(panels, expanded=a.expanded, crossed=a.crossed),
+    }
     path = (
         a.folder
-        / ("walsh128-model" if a.expanded else "walsh-model")
+        / (
+            "cross128-model"
+            if a.crossed
+            else "walsh128-model"
+            if a.expanded
+            else "walsh-model"
+        )
         / "contrasts.json"
     )
     if a.write:

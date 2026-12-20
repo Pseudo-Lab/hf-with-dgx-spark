@@ -13,10 +13,36 @@ class PairedRows(unittest.TestCase):
         cls.items = {r["key"]: r["rows"] for r in cls.dataset["runs"]}
         cls.ref = table.read("holdout/reference")["results"]
 
+    def test_storage_and_rate(self):
+        rows = {r["key"]: r for r in self.dataset["runs"]}
+        for name, memory in (("sign1283", 480), ("sign1282", 4320), ("same2", 5760)):
+            profile = rows[name]["compare"]
+            self.assertEqual(profile["saved"], memory * 2**20)
+            self.assertEqual(profile["profiles"]["both"]["all"][1], rows[name]["all"])
+        self.assertAlmostEqual(
+            rows["sign1283"]["repeat"]["profiles"]["both"]["all"][2], 0.9837757981057282
+        )
+        source = table.read("sign128-model/summary3")
+        for path, value in (
+            (("storage", "wide3", "bytes"), 0),
+            (("speedup", "both", "all"), 1.0),
+            (("speedup", "code", "decode_pairs"), [0.5, 0.6]),
+            (("rates", "packed3", "short", "decode"), float("nan")),
+        ):
+            sample = copy.deepcopy(source)
+            pointer = sample
+            for step in path[:-1]:
+                pointer = pointer[step]
+            pointer[path[-1]] = value
+            with self.assertRaises(ValueError):
+                table.comparison(sample, 3)
+
     def test_controls(self):
         for key, target in (
             ("sign1283", (31, 17, 161, 0)),
             ("walsh1283", (21, 21, 155, 0)),
+            ("cross1283", (28, 16, 158, 0)),
+            ("cross1282", (37, 22, 146, 0)),
             ("ref", (0, 0, 450, 450)),
         ):
             a = self.items["ref"]

@@ -852,6 +852,7 @@ CHECKS = (
     (LOWBIT, "walsh_contrasts.py", "--git", "--expanded"),
     (LOWBIT, "parity_repeat_check.py", "--git"),
     (LOWBIT, "test_parity_repeat.py", None),
+    (LOWBIT, "walsh_contrasts.py", "--git", "--crossed"),
 )
 
 

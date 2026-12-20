@@ -16,6 +16,11 @@ class Paired(unittest.TestCase):
         self.assertEqual(tuple(w.EFFECTS), tuple(w.effects.WEIGHTS))
         self.assertRaises(ValueError, w.contrast, {})
         self.assertEqual(w.names(False), (w.NAMES, w.EFFECTS))
+        self.assertRaises(ValueError, w.policies, False, True)
+        crossed, terms = w.names(True, True)
+        self.assertEqual(crossed["scalar25"], "walsh128_2875")
+        self.assertEqual(crossed["pair35"], "cross128_3875")
+        self.assertEqual(terms["pair_at_35"], "cross128_at_3875")
         labels, tests = w.names(True)
         self.assertEqual(labels["scalar25"], "sign128_2875")
         self.assertEqual(labels["pair35"], "walsh128_3875")
@@ -41,6 +46,12 @@ class Paired(unittest.TestCase):
         self.assertEqual(
             other["effects"]["walsh128_at_3875"], result["effects"]["walsh_at_35"]
         )
+        panel3 = {w.names(True, True)[0][k]: panels[v] for k, v in w.NAMES.items()}
+        cross = w.contrast(panel3, expanded=True, crossed=True)
+        self.assertEqual(
+            cross["effects"]["cross128_at_3875"], result["effects"]["walsh_at_35"]
+        )
+        self.assertRaises(ValueError, w.contrast, panel3, expanded=True)
         panels["walsh35"][0]["ids_sha256"] = "f" * 64
         self.assertRaises(ValueError, w.contrast, panels)
 
