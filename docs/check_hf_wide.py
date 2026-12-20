@@ -189,15 +189,31 @@ def observe_start(api, stack, d):
         stack.enter_context(patch.object(owner, name, fn))
 
 
+def schedule(arm):
+    """Forty layers, one verifier for each eligible width."""
+    ev.check(arm in ("jobs", "wide"), "Unexpected job strategy")
+    return {
+        "compact_wide": 120 if arm == "wide" else 0,
+        **{f"rank_jobs_{n}": 40 if arm == "jobs" else 0 for n in (256, 512, 1024)},
+    }
+
+
 def order(short=None):
     ev.check(
-        short is None or short in SHORT or short == "start",
-        "Unknown short residual arm",
+        short is None or short in SHORT or short in ("start", "jobs"),
+        "Unknown wide comparison",
     )
     return ("wide", short, short, "wide") if short else ORDER
 
 
 def sources(short):
+    if short == "jobs":
+        return SOURCES | {
+            "src/ranked_routes.rs",
+            "torch-ext/gb10_qwen4_lowbit/moe.py",
+            "torch-ext/gb10_qwen4_lowbit/front.py",
+            "torch-ext/gb10_qwen4_lowbit/ranked_routes.py",
+        }
     if short == "start":
         return SOURCES | {
             "src/preflight.rs",
@@ -215,6 +231,8 @@ def sources(short):
 
 
 def command(mode, arm):
+    if arm == "jobs":
+        return command(mode, "wide") + ["--ranked-jobs"]
     if arm == "start":
         return command(mode, "wide") + ["--fast-preflight"]
     if arm in SHORT:
@@ -238,7 +256,9 @@ def expected(ref, mode, arm):
         args.update(short_residual=arm)
     if arm == "start":
         args.update(fast_preflight=True)
-    if arm in ("wide", "start") or arm in SHORT:
+    if arm == "jobs":
+        args.update(ranked_jobs=True)
+    if arm in ("wide", "start", "jobs") or arm in SHORT:
         args.update(
             cycle_width=1024,
             linked_shared=True,
@@ -281,7 +301,9 @@ def check_path(path, n, arm):
     steps, proposed, accepted, count = (path[k] for k in STATS)
     maximum = path["largest"]
     ev.check(
-        2 <= maximum <= (1024 if arm in ("wide", "start") or arm in SHORT else 128)
+        2
+        <= maximum
+        <= (1024 if arm in ("wide", "start", "jobs") or arm in SHORT else 128)
         and 0 < steps <= proposed <= (maximum - 1) * steps
         and accepted <= proposed
         and n - 2 <= accepted + steps <= n - 1
@@ -312,6 +334,12 @@ def audit(d, inputs, mode, i, git, short=None):
     ref = spark.gold(inputs, mode)
     source = anchor(inputs, mode)
     arm = order(short)[i]
+    if short == "jobs":
+        ev.check(
+            d["jobs"] == schedule(arm)
+            and all(type(v) is int for v in d["jobs"].values()),
+            "Wrong wide graph capture",
+        )
     if short in SHORT:
         import hc_tail_run as blocks
 
@@ -431,7 +459,7 @@ def report(folder, inputs, git, short=None):
             )
         n = sum(p["tokens"] for p in runs[0]["proof"].values())
         table[mode] = {"tokens": n, "logits": n * ev.V, "rows": rows}
-        if short == "start":
+        if short in ("start", "jobs"):
             ev.check(runs[0]["paths"] == runs[1]["paths"], "Changed target workload")
         if short in SHORT:
             import hc_tail_run as blocks
@@ -536,6 +564,11 @@ def measure(a):
                 and inputs[0].flatten().tolist() == raw["struct"],
                 "Wrong first request",
             )
+            if short == "jobs":
+                d["jobs"] = {key: captured.count(key) for key in schedule(arm)}
+                ev.check(
+                    d["jobs"] == schedule(arm), f"Unexpected route graph {d['jobs']}"
+                )
             if short in SHORT:
                 import hc_tail_run as blocks
 
@@ -613,7 +646,7 @@ def measure(a):
             api = load(name)
             if short == "start" and name == "gb10-qwen4-lowbit":
                 observe_start(api, stack, d)
-            if short in SHORT and name == "gb10-qwen4-lowbit":
+            if (short == "jobs" or short in SHORT) and name == "gb10-qwen4-lowbit":
                 nonlocal captured
                 captured = stack.enter_context(api.front.observe(graph_only=True))
             return api
@@ -658,6 +691,13 @@ if __name__ == "__main__":
     p.add_argument("--folder", type=Path)
     variant = p.add_mutually_exclusive_group()
     variant.add_argument(
+        "--jobs",
+        dest="short",
+        action="store_const",
+        const="jobs",
+        help="Compare stable Rust job grouping with gather and compaction.",
+    )
+    variant.add_argument(
         "--start",
         dest="short",
         action="store_const",
@@ -679,8 +719,8 @@ if __name__ == "__main__":
     args = p.parse_args()
     if args.folder is None:
         args.folder = (
-            OUT.with_name("hf-start")
-            if args.short == "start"
+            OUT.with_name("hf-" + args.short)
+            if args.short in ("start", "jobs")
             else OUT.with_name("hf-short-" + args.short)
             if args.short
             else OUT
