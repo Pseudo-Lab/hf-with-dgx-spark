@@ -22,6 +22,16 @@ CASES = {
         for n in (2, 8, 16)
         for stride in (0, 4, 8)
         for route in ("separate", "group")
+    )
+    + " "
+    + " ".join(
+        f"{profile}_n{n}_s8_{policy}"
+        for n in (1, 32)
+        for profile, policies in (
+            ("dual84", ("token",)),
+            ("quint84", ("token", "digits", "mul")),
+        )
+        for policy in policies
     ),
     "Qwen4SignDecode": "up2_repeat_canonical up2_repeat_stream up2_repeat_token up2_rotate_canonical up2_rotate_stream up2_rotate_token up3_repeat_canonical up3_repeat_stream up3_repeat_token up3_rotate_canonical up3_rotate_stream up3_rotate_token down2_repeat_canonical down2_repeat_stream down2_repeat_token down2_rotate_canonical down2_rotate_stream down2_rotate_token down3_repeat_canonical down3_repeat_stream down3_repeat_token down3_rotate_canonical down3_rotate_stream down3_rotate_token",
     "Qwen4ExpertJobs": "g256_spread_original g256_spread_ranked g256_common_original g256_common_ranked g512_spread_original g512_spread_ranked g512_common_original g512_common_ranked g1024_spread_original g1024_spread_ranked g1024_common_original g1024_common_ranked",
@@ -156,7 +166,16 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
 
     if family == "Qwen4SignedVerifier":
         assert not item.tables._VERIFIER.get()
-        dual = workload.startswith("dual84_")
+        quint = workload.startswith("quint84_")
+        assert item.up.quint is item.down.quint is quint
+        dual = quint or workload.startswith("dual84_")
+        if item.n in (1, 32):
+            assert item.params["token_policy"] == workload.split("_")[-1]
+            assert item.params["warps"] == ([4, 8] if quint else [8, 8])
+            assert item.ids.unique().numel() == 8 * item.n
+            assert not item.tables._SINGLE_ROUTE.get()
+            assert item.tables._DIGITS.get() == "token"
+            assert item.tables._QUINT.get() == ((8, 8), (4, 8))
         striped = dual or workload.startswith("stripe84_")
         assert item.up.dual is item.down.dual is dual
         if dual:
@@ -431,6 +450,8 @@ def test_sign_decode_from_grad_enabled_cli(gb10, same):
         "stripe84_n8_s8_group",
         "dual84_n2_s8_separate",
         "dual84_n16_s0_group",
+        "quint84_n1_s8_mul",
+        "quint84_n32_s8_digits",
     ],
 )
 def test_signed_verifier_from_grad_enabled_cli(gb10, same, job):
