@@ -895,6 +895,9 @@ CHECKS = (
     (LOWBIT, "test_matrix_grid.py", None),
     (LOWBIT, "stripe_grid_check.py", "--git"),
     (LOWBIT, "test_stripe_grid.py", None),
+    (LOWBIT, "lane_order_check.py", "--git"),
+    (LOWBIT, "lane_order_check.py", "--git", "--tree"),
+    (LOWBIT, "test_lane_order.py", None),
 )
 
 
@@ -1077,6 +1080,8 @@ FOCUS = {
         "adaptive_check.py",
         "interleaved128_check.py",
         "lane_fit_check.py",
+        "lane_order_check.py",
+        "test_lane_order.py",
         "lane_ties.py",
         "test_lane_ties.py",
         "quant_refit_order.py",
