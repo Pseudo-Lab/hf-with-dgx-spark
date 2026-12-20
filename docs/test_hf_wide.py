@@ -38,6 +38,104 @@ class Checks(unittest.TestCase):
             self.assertEqual(fast[0], "--spark-1024")
             self.assertEqual(fast[1], "bf16" if mode == "bf16" else "w3")
 
+    def test_short(self):
+        import hc_tail_run as blocks
+
+        for mode in wide.snapshot.PINS:
+            for k in wide.SHORT:
+                self.assertEqual(wide.order(k), ("wide", k, k, "wide"))
+                self.assertEqual(
+                    wide.command(mode, k),
+                    wide.command(mode, "wide") + ["--short-residual", k],
+                )
+                calls = blocks.dispatch(mode, k, 8)
+                self.assertEqual(blocks.check_graphs(mode, k, calls), 8)
+                self.assertEqual(
+                    calls["short_residual_norm"], 0 if k == "mixer" else 632
+                )
+                self.assertEqual(calls["hc_tail_prepare"], 0 if k == "norm" else 640)
+                self.assertRaises(
+                    ValueError,
+                    blocks.check_graphs,
+                    mode,
+                    k,
+                    calls | {"hc_tail_exact": 2},
+                )
+                self.assertRaises(ValueError, blocks.check_graphs, mode, None, calls)
+                self.assertRaises(
+                    ValueError,
+                    blocks.check_graphs,
+                    mode,
+                    k,
+                    blocks.dispatch(mode, k, 7),
+                )
+        self.assertRaises(ValueError, wide.order, "invalid")
+        self.assertRaises(ValueError, wide.command, "bf16", "invalid")
+
+    def test_micro(self):
+        import hc_tail_run as b
+
+        mode = "w3-shared"
+        matrix = [
+            {
+                "width": n,
+                "words": n * 80 * (16384 + 2048 + 4),
+                "calls": {k: b.micro_counts(mode, k) for k in "ABCD"},
+                "order": b.ORDER,
+                "input": f"{n:064x}",
+                "result": f"{n + 8:064x}",
+                "candidate": dict.fromkeys("BCD", f"{n + 8:064x}"),
+                "device_us": [float(1 + "ABCD".index(k)) for k in b.ORDER],
+            }
+            for n in range(1, 9)
+        ]
+        result = b.compare([matrix, matrix], mode)
+        self.assertEqual(
+            result["workers"][0][0], {"A": 1.0, "B": 2.0, "C": 3.0, "D": 4.0}
+        )
+        self.assertEqual(result["bf16_per_candidate"], 18436 * 80 * 36)
+        self.assertRaises(ValueError, b.audit, matrix, "bf16")
+        for key, value in (
+            ("words", 0),
+            ("device_us", [0.0] * 64),
+            ("calls", {}),
+            ("order", b.ORDER[::-1]),
+            ("width", 2),
+            ("input", "bad"),
+            ("candidate", {}),
+        ):
+            other = deepcopy(matrix)
+            other[0][key] = value
+            self.assertRaises(ValueError, b.audit, other, mode)
+        other = deepcopy(matrix)
+        other[0]["input"] = "f" * 64
+        self.assertRaises(ValueError, b.compare, [matrix, other], mode)
+
+    def test_short_changes(self):
+        for short in wide.SHORT:
+            folder = wide.OUT.with_name("hf-short-" + short)
+            if not (folder / "summary.json").is_file():
+                continue
+            for mode in wide.snapshot.PINS:
+                original = wide.ev.read(folder / wide.filename(mode, 1))
+                wide.audit(original, folder.parent, mode, 1, False, short)
+                for key in ("captures", "command", "micro", "paths"):
+                    rec = deepcopy(original)
+                    rec[key] = [] if key in ("command", "micro") else {}
+                    rec["verified"] = wide.ev.fingerprint(
+                        {k: v for k, v in rec.items() if k != "verified"}
+                    )
+                    self.assertRaises(
+                        ValueError,
+                        wide.audit,
+                        rec,
+                        folder.parent,
+                        mode,
+                        1,
+                        False,
+                        short,
+                    )
+
     def test_changes(self):
         # Unit tests above also run on branches before timing records exist.
         if not (wide.OUT / "summary.json").is_file():

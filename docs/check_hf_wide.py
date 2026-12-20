@@ -69,7 +69,29 @@ def anchor(inputs, mode):
     return d
 
 
+SHORT = ("norm", "mixer", "both")
+
+
+def order(short=None):
+    ev.check(short is None or short in SHORT, "Unknown short residual arm")
+    return ("wide", short, short, "wide") if short else ORDER
+
+
+def sources(short):
+    if not short:
+        return SOURCES
+    return SOURCES | {
+        "hc_tail_run.py",
+        "src/hc_tail.rs",
+        "torch-ext/gb10_qwen4_lowbit/hc_tail.py",
+        "torch-ext/gb10_qwen4_lowbit/hyper.py",
+    }
+
+
 def command(mode, arm):
+    if arm in SHORT:
+        return command(mode, "wide") + ["--short-residual", arm]
+    ev.check(arm in ORDER, "Unexpected arm")
     profile = "bf16" if mode == "bf16" else "w3"
     return (
         ["--spark-1024", profile]
@@ -84,7 +106,9 @@ def expected(ref, mode, arm):
     for k in (*STATS, "paired_steps"):
         del args[k]
     args.update(reuse_preflight=True)
-    if arm == "wide":
+    if arm in SHORT:
+        args.update(short_residual=arm)
+    if arm == "wide" or arm in SHORT:
         args.update(
             cycle_width=1024,
             linked_shared=True,
@@ -127,7 +151,7 @@ def check_path(path, n, arm):
     steps, proposed, accepted, count = (path[k] for k in STATS)
     maximum = path["largest"]
     ev.check(
-        2 <= maximum <= (1024 if arm == "wide" else 128)
+        2 <= maximum <= (1024 if arm == "wide" or arm in SHORT else 128)
         and 0 < steps <= proposed <= (maximum - 1) * steps
         and accepted <= proposed
         and n - 2 <= accepted + steps <= n - 1
@@ -154,10 +178,18 @@ def filename(mode, i):
     return f"{mode}-{i}.json"
 
 
-def audit(d, inputs, mode, i, git):
+def audit(d, inputs, mode, i, git, short=None):
     ref = spark.gold(inputs, mode)
     source = anchor(inputs, mode)
-    arm = ORDER[i]
+    arm = order(short)[i]
+    if short:
+        import hc_tail_run as blocks
+
+        blocks.check_graphs(mode, arm if arm in SHORT else None, d["captures"])
+        if arm in SHORT:
+            blocks.audit(d["micro"], mode)
+        else:
+            ev.check("micro" not in d, "Unexpected microbenchmark")
     ev.check(
         mode in snapshot.PINS
         and d["mode"] == mode
@@ -169,7 +201,7 @@ def audit(d, inputs, mode, i, git):
         and d["source"] == ref.get("source"),
         "Wrong arm or reference",
     )
-    retrieval_check.provenance(d, ref, SOURCES, git, builds=search_check.BUILDS)
+    retrieval_check.provenance(d, ref, sources(short), git, builds=search_check.BUILDS)
     snapshot.settings(d, mode, git)
     sha = d["hub"]["revision"]
     ev.sha(d["driver_sha256"])
@@ -238,15 +270,16 @@ def audit(d, inputs, mode, i, git):
     }
 
 
-def report(folder, inputs, git):
+def report(folder, inputs, git, short=None):
+    schedule = order(short)
     common = None
     table = {}
     for mode in snapshot.PINS:
         rows = []
         runs = []
-        for i in range(len(ORDER)):
+        for i in range(len(schedule)):
             d = ev.read(folder / filename(mode, i))
-            rows.append(audit(d, inputs, mode, i, git))
+            rows.append(audit(d, inputs, mode, i, git, short))
             same = (
                 d["build"],
                 d["sources"],
@@ -265,7 +298,19 @@ def report(folder, inputs, git):
             )
         n = sum(p["tokens"] for p in runs[0]["proof"].values())
         table[mode] = {"tokens": n, "logits": n * ev.V, "rows": rows}
-        for arm in set(ORDER):
+        if short:
+            import hc_tail_run as blocks
+
+            ev.check(
+                runs[0]["paths"] == runs[1]["paths"]
+                and runs[1]["captures"] == runs[2]["captures"],
+                "Different target workload",
+            )
+            table[mode]["blocks"] = blocks.compare(
+                [d["micro"] for d in runs if d["arm"] == short], mode
+            )
+            table[mode]["captures"] = runs[1]["captures"]
+        for arm in dict.fromkeys(schedule):
             records = [r for r in rows if r["arm"] == arm]
             table[mode][arm] = {
                 k: (
@@ -294,7 +339,8 @@ def measure(a):
         and i is not None,
         "Choose a trial, checkpoint, fixtures and matching cache",
     )
-    arm = ORDER[i]
+    short = a.short
+    arm = order(short)[i]
     a.folder.mkdir(parents=True, exist_ok=True)
     out = a.folder / filename(mode, i)
     pending = out.with_suffix(".pending")
@@ -306,15 +352,15 @@ def measure(a):
         revision = staged[snapshot.ORDER[0]][1].name
         counts = snapshot.metadata(staged, revision)
 
-        import torch
-
         import accuracy
         import basalt_speed_run as base
         import cycle_width_run as cycle
         import generate
-        import kernels
         import record as r
         import study
+        import torch
+
+        import kernels
 
         r.setup()
         source = anchor(a.inputs, mode)
@@ -322,7 +368,9 @@ def measure(a):
         raw = fixtures.tokens(a.fixtures)
         load = snapshot.Loader(staged, snapshot.PINS[mode], kernels.get_kernel)
         cfg = command(mode, arm)
-        d = r.named_environment({k: retrieval_check.source(k) for k in sorted(SOURCES)})
+        d = r.named_environment(
+            {k: retrieval_check.source(k) for k in sorted(sources(short))}
+        )
         d.update(
             index=i,
             mode=mode,
@@ -353,6 +401,11 @@ def measure(a):
                 and inputs[0].flatten().tolist() == raw["struct"],
                 "Wrong first request",
             )
+            if short:
+                import hc_tail_run as blocks
+
+                d["captures"] = blocks.counts(captured)
+                blocks.check_graphs(mode, arm if arm in SHORT else None, d["captures"])
             first = route(cycle.trace(runner))
             (row,) = [
                 json.loads(line)
@@ -416,6 +469,18 @@ def measure(a):
                 d["proof"][k] = p
                 print("exact", mode, i, k, p["tokens"], file=sys.stderr, flush=True)
 
+            if arm in SHORT:
+                d["micro"] = blocks.measure(runner, mode)
+
+        captured = []
+
+        def checked_load(name):
+            api = load(name)
+            if short and name == "gb10-qwen4-lowbit":
+                nonlocal captured
+                captured = stack.enter_context(api.front.observe(graph_only=True))
+            return api
+
         sys.argv = [
             "generate.py",
             str(a.root),
@@ -428,9 +493,9 @@ def measure(a):
             ",".join(map(str, raw["struct"])),
         ]
         torch.cuda.reset_peak_memory_stats()
-        with contextlib.redirect_stdout(buf):
+        with contextlib.ExitStack() as stack, contextlib.redirect_stdout(buf):
             start = r.clock()
-            generate.main(loader=load, after_requests=after)
+            generate.main(loader=checked_load, after_requests=after)
         d["hub"] = {
             "pin": snapshot.PINS[mode],
             "loaded": load.calls,
@@ -447,13 +512,18 @@ def measure(a):
         )
         d["verified"] = ev.fingerprint(d)
         r.save(pending, d)
-        print(audit(ev.read(pending), a.inputs, mode, i, True))
+        print(audit(ev.read(pending), a.inputs, mode, i, True, short))
         pending.rename(out)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--folder", type=Path, default=OUT)
+    p.add_argument("--folder", type=Path)
+    p.add_argument(
+        "--short",
+        choices=SHORT,
+        help="Hold the 1,024-token policy fixed and compare short residual kernels",
+    )
     p.add_argument("--inputs", type=Path, default=OUT.parent)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
@@ -462,10 +532,12 @@ if __name__ == "__main__":
     for key in ("root", "fixtures", "cached"):
         p.add_argument("--" + key, type=Path)
     args = p.parse_args()
+    if args.folder is None:
+        args.folder = OUT.with_name("hf-short-" + args.short) if args.short else OUT
     if args.measure:
         measure(args)
     else:
-        result = report(args.folder, args.inputs, args.git)
+        result = report(args.folder, args.inputs, args.git, args.short)
         dest = args.folder / "summary.json"
         if args.write:
             dest.write_text(
