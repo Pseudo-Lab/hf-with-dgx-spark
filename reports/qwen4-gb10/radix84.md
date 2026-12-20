@@ -299,3 +299,29 @@ rustc --edition=2021 --test -O dual_grid.rs -o "$TEMP/tests"
 python3 -BES dual_grid.py "$CKPT" "$TEMP/dual-grid" --inputs "$DATA" --threads 10
 python3 -BES dual_grid_check.py "$TEMP/dual-grid" --inputs "$DATA" --git
 ```
+
+### 512회 이후에도 더 좋아질까
+
+**1,024회에서 후보 선택용 오차가 가장 작았고, 1,854회에서 BF16 복원표의 비트가 더 이상 바뀌지 않았다.** 표의 변화가 멈춘 시점이 선택용 표본에서 가장 좋은 시점과 달랐다. [연장 실험](../../kernels/gb10-qwen4-lowbit/dual_long.py)은 앞서 고른 Walsh 부호와 앞뒤 분할을 고정했다. 기존 512회까지의 19개 관측값과 80개 표의 해시가 먼저 일치해야 한다.
+
+| 반복 | 학습 표본 | 선택용 표본 |
+|---:|---:|---:|
+| 512 | 0.033062331 | 0.033102201 |
+| 640 | 0.033056838 | 0.033096882 |
+| 768 | 0.033055029 | 0.033094501 |
+| 1,024 | 0.033054170 | **0.033092756** |
+| 1,792 | 0.033053618 | 0.033094385 |
+| 1,854 | 0.033053536 | 0.033094245 |
+
+512회 이후 128회마다, 그리고 종료 시점에 선택용 표본을 평가했다. 같은 데이터를 같은 순서로 처리할 때 각 단계는 반올림한 표에서 선택한 부호·번호·기호로 다음 중심을 계산한다. 다음 표까지 부호 있는 0을 포함해 전부 같으면 이후 선택과 갱신도 반복된다. 8,192회 상한에 닿기 전에 이 조건을 충족했다.
+
+선택한 1,024회 표로 기존 세 번째와 네 번째 표본을 재평가했다. 512회 표보다 오차가 각각 **0.0304%**(50/80개 행렬), **0.0231%**(48/80개 행렬) 줄었다. 첫 실험에서 이미 확인한 두 표본을 다시 썼다. 추가 이득은 작았고 일부 행렬은 악화됐다. 전체 체크포인트와 GPU 실험에서는 처음 고정한 512회 표를 그대로 사용한다.
+
+[기록과 해시](gb10-01/dual-long/fit.json) · [추가 감소폭](gb10-01/dual-long/summary.json) · [정지 조건 검산](../../kernels/gb10-qwen4-lowbit/dual_long_check.py)
+
+```bash
+python3 -BES dual_long_check.py --git
+python3 -BES test_dual_long.py
+python3 -BES dual_long.py "$CKPT" "$TEMP/dual-long" --inputs "$DATA" --threads 8
+python3 -BES dual_long_check.py "$TEMP/dual-long" --inputs "$DATA" --git
+```
