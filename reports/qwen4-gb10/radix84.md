@@ -536,3 +536,32 @@ python3 -BES test_warp_signs.py
 python3 -Bu quint_reuse_run.py --warp-signs "$DUAL" "$NEW/warp-signs" --inputs "$INPUTS"
 python3 -BES warp_signs_check.py "$NEW/warp-signs" --inputs "$INPUTS" --git
 ```
+
+## 84로 나누는 계산을 줄이면
+
+**네 조건 모두 기존 `quint84`가 더 빨랐다.** 네 개의 인덱스를 합쳤다가 다시 나누는 작업을 없애면 처리량이 6.56~6.75% 떨어졌다. 여기에 32비트 곱셈의 상위 절반을 쓰는 방식까지 적용하면 기존 대비 11.58~13.39% 느려졌다. 실험 때만 켤 수 있도록 두 변형을 남기고, 기존 경로를 유지했다.
+
+| 순회하는 전문가 수 | dual84 | 기존 quint84 | 직접 인덱스 | 직접 인덱스와 곱셈 | 기존 대비 처리량 변화 |
+|---:|---:|---:|---:|---:|---:|
+| 8 | 2,472.81 | 2,041.49 | 2,189.21 | 2,357.17 | −6.75% / −13.39% |
+| 256 | 2,823.62 | 2,392.07 | 2,559.96 | 2,705.26 | −6.56% / −11.58% |
+
+앞에서 사용한 전문가 순회 방식과 같이 128회 호출의 CUDA 그래프에서 1회당 시간을 구하고 층별 중앙값 40개를 합했다. 단위는 µs다. 각 층마다 순회 조건과 커널 순서를 교대하고 역순으로 다시 측정했다. 기존 `quint84`는 상향 4워프, 하향 8워프로 두 조건 모두 40개 층에서 두 변형을 앞섰다. `dual84`의 상향·하향 8워프 조합과 비교해도 각각 +21.13%, +18.04%였다. 해당 전문가 연산을 따로 호출한 결과다. 40개 층에서 조건과 구현별로 BF16 값 83,886,080개를 대조했다.
+
+### 정수 연산과 정확성
+
+[CUDA Rust 구현](../../kernels/gb10-qwen4-lowbit/src/sign_words.rs)에서 첫 번째 몫은 항상 원래의 32비트 나눗셈으로 얻었다. 그다음부터는 분자 `x`가 51,130,563 이하이므로 `m = ceil(2³² / 84) = 51,130,564`를 쓸 수 있다. `84m − 2³² = 80`이고 `80x < 2³²`이어서 `xm / 2³²`가 `x / 84`를 초과하는 양은 1/84 미만이다. 따라서 정수 부분이 같고, 원래 분자에서 몫의 84배를 빼면 나머지도 일치한다. 이 범위의 정수 51,130,564개를 CPU에서 전수 검사했다. 최초의 32비트 입력 전체에 곧바로 쓰면 틀릴 수 있다.
+
+[빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/13ff18a1370a7a7e908c64042906b67b6b9e94af/kernels)에서 `mul.hi.u32`를 직접 지정했다. [PTX 검사](../../kernels/gb10-qwen4-lowbit/check_ptx.py)는 두 커널에 각각 16개가 생성되는지 확인한다. 기존 603개 진입점의 PTX는 주석과 자동 생성 레이블 번호를 제외하고 동일했다. 공유 메모리는 세 방식 모두 800바이트, 상향·하향 스레드당 레지스터는 순서대로 66/44, 72/52, 62/44개였다. 레지스터가 가장 적은 변형도 가장 느렸다. 이번 측정만으로 명령 스케줄이나 메모리 대기를 원인으로 특정할 수 없다.
+
+저비트 199개, HF 워크로드 21개, 어텐션 14개 검사에 통과했다. `tests/test_dual84.py -k 'test_dual_routes and quint84'`에 Compute Sanitizer를 적용해 메모리·초기화·동기화 오류와 공유 메모리 경합이 없었다. 초기화 검사는 전체 실행을 대상으로 하고 나머지는 `^quint84_(digits|mul)_.*`에 한정했다.
+
+[측정 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/821d63e923bc454df2a4135bdb53dcf18c9388d4) · [원자료](gb10-01/quint-digits/measure.json) · [요약](gb10-01/quint-digits/summary.json) · [검산](../../kernels/gb10-qwen4-lowbit/quint_digits_check.py)
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES quint_digits_check.py --git --exhaustive
+python3 -BES test_quint_digits.py
+python3 -Bu quint_reuse_run.py --quint-digits "$DUAL" "$NEW/quint-digits" --inputs "$INPUTS"
+python3 -BES quint_digits_check.py "$NEW/quint-digits" --inputs "$INPUTS" --git
+```

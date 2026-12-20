@@ -937,6 +937,8 @@ CHECKS = (
     (LOWBIT, "test_warp_signs.py", None),
     (LOWBIT, "cohort_lines_check.py", "--git"),
     (LOWBIT, "test_cohort_lines.py", None),
+    (LOWBIT, "quint_digits_check.py", "--git"),
+    (LOWBIT, "test_quint_digits.py", None),
 )
 
 
@@ -1152,6 +1154,8 @@ FOCUS = {
         "quint_kernel_check.py",
         "quint_reuse_check.py",
         "warp_signs_check.py",
+        "quint_digits_check.py",
+        "test_quint_digits.py",
         "test_warp_signs.py",
         "test_quint_reuse.py",
         "test_quint_kernel.py",
