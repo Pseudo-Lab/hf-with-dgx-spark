@@ -104,6 +104,7 @@ def expand(parser, args):
         "device_preflight",
         "fast_preflight",
         "ranked_jobs",
+        "bf16_tile_vectors",
         "prompt_routes",
         "expert_major",
         "expert_64",
