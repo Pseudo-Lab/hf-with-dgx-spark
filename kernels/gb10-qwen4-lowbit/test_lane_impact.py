@@ -23,6 +23,23 @@ class TestSubset(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit.changes(bad, tree)
 
+    def test_original_sample(self):
+        row = {
+            "canonical": "s",
+            "stores": {"packed2": {"sha256": "k"}},
+            "input": "b",
+            "layer": 0,
+            "side": "x",
+        }
+        base = {"sample": "first", "matrices": [row]}
+        cpu = {
+            "sample": {"bits": {"2": {"first": "first", "last": "last"}}},
+            "matrices": [row | {"bits": {"2": {"first": "s"}}}],
+        }
+        audit.original_weights(base, base, cpu)
+        with self.assertRaises(ValueError):
+            audit.original_weights(base | {"sample": "last"}, base, cpu)
+
     def test_logits(self):
         x = {
             "index": 5,

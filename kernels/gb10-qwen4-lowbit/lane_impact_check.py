@@ -134,7 +134,10 @@ def minimal(masks):
 
 
 def original_weights(d, base, cpu):
-    check(d["sample"] == prior.sample(cpu, 2, False), "Wrong serial sample")
+    check(
+        d["sample"] == cpu["sample"]["bits"]["2"]["first"] == base["sample"],
+        "Wrong serial sample",
+    )
     for row, old, src in zip(
         d["matrices"], base["matrices"], cpu["matrices"], strict=True
     ):
@@ -167,7 +170,7 @@ def audit(d, info, git):
         2,
         SOURCES,
         compact_only=True,
-        expected_sample=prior.sample(cpu, 2, False),
+        expected_sample=cpu["sample"]["bits"]["2"]["first"],
     )
     original_weights(d, base, cpu)
     check(len({v["bank"] for v in d["passes"]}) == 8, "Repeated assignment")
