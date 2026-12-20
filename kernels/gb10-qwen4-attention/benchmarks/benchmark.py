@@ -10,8 +10,15 @@ import torch
 from kernels.benchmark import Benchmark
 
 
-class Qwen4DeltaScan(Benchmark):
-    """One prefill recurrence with a partial chunk and two full-chunk workloads."""
+def _digest(*values):
+    h = hashlib.sha256()
+    for x in values:
+        h.update(x.contiguous().view(torch.uint8).cpu().numpy())
+    return h.hexdigest()
+
+
+class _DeltaInput:
+    """A shared stimulus and two independent checks for one DeltaNet layer."""
 
     seed = 355
     bitwise_verification = True
@@ -31,7 +38,9 @@ class Qwen4DeltaScan(Benchmark):
             raise RuntimeError(f"DeltaNet {dtype} bit mismatch")
 
     @torch.inference_mode()
-    def inputs(self, tokens):
+    def inputs(self, tokens, *, head_first=False, fingerprint=False):
+        self.head_first = head_first
+
         def rand(*shape):
             return torch.randn(1, 32, *shape, device=self.device, dtype=torch.float32)
 
@@ -48,13 +57,38 @@ class Qwen4DeltaScan(Benchmark):
         )
         if not self.kernel.chunk_scan.eligible(*self.args):
             raise RuntimeError("Unsupported DeltaNet scan layout or precision")
-        self.benchmark_partial()
+        self.launch()
         direct = self.kernel.integration.prefill._loop(*self.args)
         self.same(self.out, direct[0], torch.bfloat16)
         self.same(self.final, direct[1], torch.float32)
         baseline, state = self.kernel.chunk_scan.scan(*self.args)
         self.same(self.out, baseline, torch.bfloat16)
         self.same(self.final, state, torch.float32)
+        if fingerprint:
+            self.params = {
+                "tokens": tokens,
+                "symbol": "delta_scan_heads" if head_first else "delta_scan",
+                "inputs_sha256": _digest(*self.args[:-1]),
+                "reference_sha256": _digest(direct[0]),
+                "state_sha256": _digest(direct[1]),
+            }
+
+    @torch.inference_mode()
+    def launch(self):
+        with self.kernel.rust_scan(head_first=self.head_first) as calls:
+            self.out, self.final = self.kernel.chunk_scan.dispatch(*self.args)
+        if calls != {("delta_scan_heads" if self.head_first else "delta_scan"): 1}:
+            raise RuntimeError("Expected one CUDA Rust DeltaNet scan")
+
+    @torch.inference_mode()
+    def reference(self):
+        # Independent of the captured benchmark. The CLI may time this
+        # reference before the first replay writes the graph outputs.
+        return self.kernel.chunk_scan.scan(*self.args)[0]
+
+
+class Qwen4DeltaScan(_DeltaInput, Benchmark):
+    """One prefill recurrence with a partial chunk and two full-chunk workloads."""
 
     def setup_partial(self):
         self.inputs(1025)
@@ -65,21 +99,68 @@ class Qwen4DeltaScan(Benchmark):
     def setup_long(self):
         self.inputs(8192)
 
-    @torch.inference_mode()
-    def benchmark_partial(self):
-        with self.kernel.rust_scan() as calls:
-            self.out, self.final = self.kernel.chunk_scan.dispatch(*self.args)
-        if calls["delta_scan"] != 1:
-            raise RuntimeError("Expected one CUDA Rust DeltaNet scan")
+    benchmark_short = benchmark_long = benchmark_partial = _DeltaInput.launch
+    verify_short = verify_long = verify_partial = _DeltaInput.reference
 
-    @torch.inference_mode()
-    def verify_partial(self):
-        # Independent of the captured benchmark. The CLI may time this
-        # reference before the first replay writes the graph outputs.
-        return self.kernel.chunk_scan.scan(*self.args)[0]
 
-    benchmark_short = benchmark_long = benchmark_partial
-    verify_short = verify_long = verify_partial
+class Qwen4DeltaHeadOrder(_DeltaInput, Benchmark):
+    """Pair the two CTA schedules for a 32-head DeltaNet recurrence.
+
+    Both paths materialize the BF16 sequence and FP32 final state.
+    The single-tensor CLI compares the sequence. Setup checks both and
+    stores fingerprints without synchronizing inside the timed calls.
+    """
+
+    def setup_p256_slice(self):
+        self.inputs(256, head_first=False, fingerprint=True)
+
+    def setup_p256_heads(self):
+        self.inputs(256, head_first=True, fingerprint=True)
+
+    def setup_p1025_slice(self):
+        self.inputs(1025, head_first=False, fingerprint=True)
+
+    def setup_p1025_heads(self):
+        self.inputs(1025, head_first=True, fingerprint=True)
+
+    def setup_p8154_slice(self):
+        self.inputs(8154, head_first=False, fingerprint=True)
+
+    def setup_p8154_heads(self):
+        self.inputs(8154, head_first=True, fingerprint=True)
+
+    def setup_p16676_slice(self):
+        self.inputs(16676, head_first=False, fingerprint=True)
+
+    def setup_p16676_heads(self):
+        self.inputs(16676, head_first=True, fingerprint=True)
+
+    def setup_p32257_slice(self):
+        self.inputs(32257, head_first=False, fingerprint=True)
+
+    def setup_p32257_heads(self):
+        self.inputs(32257, head_first=True, fingerprint=True)
+
+    benchmark_p256_slice = _DeltaInput.launch
+    verify_p256_slice = _DeltaInput.reference
+    benchmark_p256_heads = _DeltaInput.launch
+    verify_p256_heads = _DeltaInput.reference
+    benchmark_p1025_slice = _DeltaInput.launch
+    verify_p1025_slice = _DeltaInput.reference
+    benchmark_p1025_heads = _DeltaInput.launch
+    verify_p1025_heads = _DeltaInput.reference
+    benchmark_p8154_slice = _DeltaInput.launch
+    verify_p8154_slice = _DeltaInput.reference
+    benchmark_p8154_heads = _DeltaInput.launch
+    verify_p8154_heads = _DeltaInput.reference
+    benchmark_p16676_slice = _DeltaInput.launch
+    verify_p16676_slice = _DeltaInput.reference
+    benchmark_p16676_heads = _DeltaInput.launch
+    verify_p16676_heads = _DeltaInput.reference
+    benchmark_p32257_slice = _DeltaInput.launch
+    verify_p32257_slice = _DeltaInput.reference
+    benchmark_p32257_heads = _DeltaInput.launch
+    verify_p32257_heads = _DeltaInput.reference
 
 
 class Qwen4DecodeAttention(Benchmark):
@@ -390,12 +471,7 @@ class _SparsePrefill:
     bitwise_verification = True
     cuda_graph = True
 
-    @staticmethod
-    def digest(*values):
-        h = hashlib.sha256()
-        for x in values:
-            h.update(x.contiguous().view(torch.uint8).cpu().numpy())
-        return h.hexdigest()
+    digest = staticmethod(_digest)
 
     @staticmethod
     def compare(out, ref):
