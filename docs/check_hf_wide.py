@@ -13,6 +13,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "kernels/gb10-qwen4-lowbit")]
@@ -277,13 +278,74 @@ def resident_kernels(mode, arm):
     return counts
 
 
+class Choice(NamedTuple):
+    """One start check, one expert schedule and one weight layout."""
+
+    start: str
+    jobs: str
+    layout: str
+
+    def check(self, mode):
+        ev.check(
+            mode in snapshot.PINS and self.start in ("wide", "start"),
+            "Invalid precision or startup policy",
+        )
+        ev.check(
+            self.jobs in ("wide", "jobs", "expert", "broad", "vectors")
+            and self.layout in ("wide", "compact", *RESIDENT),
+            "Invalid job or layout",
+        )
+        ev.check(
+            mode == "bf16" or self.jobs != "vectors" and self.layout != "compact",
+            "BF16-only choice in W3",
+        )
+        return self
+
+
+class Combination(NamedTuple):
+    """A fixed pair of policies, selected before collecting new timings."""
+
+    bf16: Choice
+    w3: Choice
+
+    def parts(self, mode):
+        return (self.bf16 if mode == "bf16" else self.w3).check(mode)
+
+    def kernels(self, mode, arm):
+        if arm == "wide":
+            return resident_kernels(mode, arm)
+        ev.check(arm == "combined", "Unknown combined arm")
+        _, jobs, layout = self.parts(mode)
+        # Each child also carries default counts for the other children.
+        # Overlay the job map before choosing the final attention layout.
+        counts = resident_kernels(mode, "wide" if layout == "compact" else layout)
+        counts.update(job_kernels(mode, jobs))
+        if mode == "bf16":
+            policy = "prepared" if layout in ("keep-both", "keep-attention") else layout
+            counts.update(panel_kernels(mode, policy))
+        return counts
+
+
+def observe_jobs(short):
+    return isinstance(short, Combination) or short in ("jobs", "resident")
+
+
+def track_start(short):
+    return short == "start" or observe_jobs(short)
+
+
 def expected_kernels(short, mode, arm):
+    if isinstance(short, Combination):
+        return short.kernels(mode, arm)
     return (
         resident_kernels(mode, arm) if short == "resident" else job_kernels(mode, arm)
     )
 
 
 def order(short=None, mode=None):
+    if isinstance(short, Combination):
+        short.parts(mode)
+        return ("wide", "combined", "combined", "wide")
     ev.check(
         short is None or short in SHORT or short in ("start", "jobs", "resident"),
         "Unknown wide comparison",
@@ -300,6 +362,8 @@ def order(short=None, mode=None):
 
 
 def sources(short):
+    if isinstance(short, Combination):
+        return sources("resident")
     if short == "resident":
         return sources("jobs") | {
             "src/int8_panel.rs",
@@ -346,7 +410,14 @@ def sources(short):
     }
 
 
-def command(mode, arm):
+def command(mode, arm, short=None):
+    if arm == "combined":
+        ev.check(isinstance(short, Combination), "Missing policy")
+        cmd = command(mode, "wide")
+        for part in short.parts(mode):
+            if part != "wide":
+                cmd.extend(command(mode, part)[2:])
+        return cmd
     if arm in RESIDENT:
         attention, vocab = prepared(mode, arm)
         cmd = command(mode, "wide")
@@ -385,7 +456,19 @@ def command(mode, arm):
     )
 
 
-def expected(ref, mode, arm):
+def expected(ref, mode, arm, short=None):
+    if arm == "combined":
+        ev.check(isinstance(short, Combination), "Missing policy")
+        cfg = expected(ref, mode, "wide")
+        for part in short.parts(mode):
+            if part != "wide":
+                extra = expected(ref, mode, part)
+                ev.check(
+                    all(cfg[k] == extra[k] for k in cfg.keys() & extra.keys()),
+                    "Incompatible command settings",
+                )
+                cfg.update(extra)
+        return cfg
     args = spark.expected(ref, mode)
     if arm in RESIDENT:
         attention, vocab = prepared(mode, arm)
@@ -476,6 +559,7 @@ def check_path(path, n, arm):
                 "broad",
                 *PANELS,
                 *RESIDENT,
+                "combined",
             )
             or arm in SHORT
             else 128
@@ -510,7 +594,7 @@ def audit(d, inputs, mode, i, git, short=None):
     ref = spark.gold(inputs, mode)
     source = anchor(inputs, mode)
     arm = order(short, mode)[i]
-    if short in ("jobs", "resident"):
+    if observe_jobs(short):
         ev.check(
             d["jobs"] == (expected_kernels(short, mode, arm))
             and all(type(v) is int for v in d["jobs"].values()),
@@ -529,7 +613,7 @@ def audit(d, inputs, mode, i, git, short=None):
         and d["mode"] == mode
         and d["index"] == i
         and d["arm"] == arm
-        and d["command"] == command(mode, arm)
+        and d["command"] == command(mode, arm, short)
         and d["anchor"] == source["verified"]
         and d["fixtures"] == source["fixtures"]
         and d["source"] == ref.get("source"),
@@ -562,7 +646,7 @@ def audit(d, inputs, mode, i, git, short=None):
         cli["output"] == p["output"]
         and cli["tokens"] == p["tokens"]
         and cli["path"] == paths["struct"]
-        and cli["settings"] == expected(ref, mode, arm),
+        and cli["settings"] == expected(ref, mode, arm, short),
         "Changed first request or configuration",
     )
     prompt = cli["total_seconds"]
@@ -586,8 +670,10 @@ def audit(d, inputs, mode, i, git, short=None):
     for k, rec in zip(SAMPLES, d["timings"], strict=True):
         rate(rec, k, d["proof"][k], paths[k])
     result = {}
-    if short in ("start", "jobs", "resident"):
+    if track_start(short):
         policy = "start" if arm == "start" else "wide"
+        if arm == "combined":
+            policy = short.parts(mode).start
         check_start(d["startup"], policy, d["until_output_ns"] - prompt * 1e9)
         result["preflight_s"] = d["startup"]["ns"] / 1e9
     for k in (*CASES, "all"):
@@ -637,7 +723,7 @@ def report(folder, inputs, git, short=None):
             )
         n = sum(p["tokens"] for p in runs[0]["proof"].values())
         table[mode] = {"tokens": n, "logits": n * ev.V, "rows": rows}
-        if short in ("start", "jobs", "resident"):
+        if track_start(short):
             ev.check(
                 all(runs[0]["paths"] == r["paths"] for r in runs[1:]),
                 "Changed target workload",
@@ -712,7 +798,7 @@ def measure(a, *, extend=None, validate=None):
         ref = spark.gold(a.inputs, mode)
         raw = fixtures.tokens(a.fixtures)
         load = snapshot.Loader(staged, snapshot.PINS[mode], kernels.get_kernel)
-        cfg = command(mode, arm)
+        cfg = command(mode, arm, short)
         d = r.named_environment(
             {k: retrieval_check.source(k) for k in sorted(sources(short))}
         )
@@ -746,7 +832,7 @@ def measure(a, *, extend=None, validate=None):
                 and inputs[0].flatten().tolist() == raw["struct"],
                 "Wrong first request",
             )
-            if short in ("jobs", "resident"):
+            if observe_jobs(short):
                 expected_jobs = expected_kernels(short, mode, arm)
                 d["jobs"] = {key: captured.count(key) for key in expected_jobs}
                 ev.check(
@@ -763,7 +849,7 @@ def measure(a, *, extend=None, validate=None):
                 for line in buf.getvalue().splitlines()
                 if line.startswith("{")
             ]
-            wanted = expected(ref, mode, arm)
+            wanted = expected(ref, mode, arm, short)
             ev.check(
                 all(row[k] == first[k] for k in STATS)
                 and len(row["paired_steps"]) == first["paired_steps"]
@@ -829,11 +915,9 @@ def measure(a, *, extend=None, validate=None):
 
         def checked_load(name):
             api = load(name)
-            if short in ("start", "jobs", "resident") and name == "gb10-qwen4-lowbit":
+            if track_start(short) and name == "gb10-qwen4-lowbit":
                 observe_start(api, stack, d)
-            if (
-                short in ("jobs", "resident") or short in SHORT
-            ) and name == "gb10-qwen4-lowbit":
+            if (observe_jobs(short) or short in SHORT) and name == "gb10-qwen4-lowbit":
                 nonlocal captured
                 captured = stack.enter_context(api.front.observe(graph_only=True))
             return api
