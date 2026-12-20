@@ -920,6 +920,10 @@ CHECKS = (
     (LOWBIT, "test_dual_long.py", None),
     (LOWBIT, "repair_model_check.py", "--git"),
     (LOWBIT, "test_repair_model.py", None),
+    (LOWBIT, "dual_kernel_check.py", "--git"),
+    (LOWBIT, "test_dual_kernel.py", None),
+    (LOWBIT, "dual_sweep_check.py", "--git"),
+    (LOWBIT, "test_dual_sweep.py", None),
 )
 
 
@@ -1131,7 +1135,11 @@ FOCUS = {
         "test_stripe_kernel.py",
         "test_stripe_grid.py",
         "dual_grid_check.py",
+        "dual_kernel_check.py",
+        "test_dual_kernel.py",
         "test_dual_grid.py",
+        "dual_sweep_check.py",
+        "test_dual_sweep.py",
         "dual_long_check.py",
         "test_dual_long.py",
         "test_matrix_grid.py",

@@ -325,3 +325,83 @@ python3 -BES test_dual_long.py
 python3 -BES dual_long.py "$CKPT" "$TEMP/dual-long" --inputs "$DATA" --threads 8
 python3 -BES dual_long_check.py "$TEMP/dual-long" --inputs "$DATA" --git
 ```
+
+## 두 복원표를 쓰는 CUDA Rust 커널
+
+앞의 실험에서 기호당 2비트를 유지하면서 복원값을 앞쪽 네 개와 뒤쪽 네 개로 나누었다. 이제 [`dual84`](../../kernels/gb10-qwen4-lowbit/src/sign_words.rs)의 블록마다 **672바이트만 읽어** 두 표를 모두 만든다. 이는 배율을 제외한 표의 크기다. 이전 한 표 방식의 2,048바이트에서 1,376바이트를 줄였다.
+
+- [호출 코드](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/lane_tables.py)의 `dual_stripes`가 표 번호 두 개당 BF16 8개, 총 42쌍을 연속으로 배치한다. 각 쌍 안에서 4개씩 정렬됐는지, 유한한 값인지 확인한다. 구간별 1바이트 배율이 그 뒤에 온다. 기호는 이 표와 배율을 반영해 다시 선택한 것이어야 한다.
+- CUDA 블록에서 앞쪽 42개 스레드가 16바이트씩 읽어 BF16 쌍 곱셈으로 배율을 적용한다. 각 번호의 부호는 번호의 하위 4비트만으로 결정된다. 앞쪽 스레드 8개가 기본 패턴 8개와 그 반대 8개를 만든다. 128바이트짜리 부호 표를 합하면 공유 메모리 사용량은 블록당 800바이트다.
+- 동기화 후 `PRMT`로 앞 네 자리는 첫 표에서, 뒤 네 자리는 두 번째 표에서 고른다. 두 표를 바꾸는 분기는 필요 없다. 부호 비트를 바꾸고 기존 순서대로 BF16 행렬곱을 FP32로 누적한다. [전문가 커널](../../kernels/gb10-qwen4-lowbit/src/microscale.rs)에서 직접 투영, 단일 토큰, 묶음과 다중 위치 경로 모두 같은 규칙을 쓴다.
+
+80개 텐서에서 줄어든 크기는 110,080바이트다. [전체 가중치](../../kernels/gb10-qwen4-lowbit/budgets.py)의 저장량은 20,986,626,424바이트, 평균 2.99998392비트다. 입력 캐시와 검증 중에 사용하는 사본을 포함한 최고 메모리 사용량은 따로 측정한다.
+
+[해당 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/d630a1870535dae77e652615c3b4a549f66fe729)에서 관련 회귀 검사 189개와 어텐션 연동 검사 14개가 통과했다. [`test_dual84.py`](../../kernels/gb10-qwen4-lowbit/tests/test_dual84.py)는 배율 256가지, 모든 표 번호와 네 가지 선택자를 검사한다. `test_dual_routes`에서 Compute Sanitizer의 메모리 접근, 초기화, 동기화, 공유 메모리 경합 검사 결과는 모두 0건이었다.
+
+처음에는 초기화 검사까지 `dual84_` 함수만 추적했다. 앞선 [4,608바이트 복사 실험](#4608바이트-복사-경고의-대조-실험)과 같은 크기의 경고 100개가 표시되고 480초 제한에 걸렸다. 위 0건은 같은 PTX와 같은 테스트에서 **초기화 검사만 이름 필터를 제거한 재실행**의 결과다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -B -m pytest -q tests/test_dual84.py
+for tool in memcheck initcheck synccheck racecheck; do
+    opts=(--kernel-name 'regex=^dual84_.*')
+    if [ "$tool" = initcheck ]; then opts=(); fi
+    if [ "$tool" = synccheck ]; then opts+=(--num-cuda-barriers 64); fi
+    compute-sanitizer --tool "$tool" "${opts[@]}" --error-exitcode 47 \
+      --target-processes all --report-api-errors no \
+      python3 -B -m pytest -q tests/test_dual84.py -k test_dual_routes
+done
+```
+
+## 두 복원표로 40층의 모든 전문가를 검사한 결과
+
+**두 표를 독립적으로 학습한 모델에서 직접 복원한 BF16 기준과 투영 결과 31,457,280개가 비트 단위로 같았다.** 검증에 사용한 전문가 10,240개의 양자화 가중치는 총 32,212,254,720개다. 이 결과는 같은 양자화 가중치를 계산한 두 경로에 해당한다.
+
+| 위치 수 | 한 표 µs | 두 표에 같은 값 µs | 실제 두 표 µs | 같은 값의 처리량 변화 | 같은 값으로 빨라진 층 |
+|---|---:|---:|---:|---:|---:|
+| 1 | 1,149.60 | 1,236.18 | 1,235.12 | −7.00% | 0 / 40 |
+| 8 | 10,926.09 | 10,975.97 | 10,862.16 | −0.45% | 14 / 40 |
+
+단일 토큰에서 표의 저장량이 줄었어도 **같은 값을 계산한 두 표 방식은 40층에서 모두 느려졌다.** 8개 위치에서는 실제 두 표가 한 표보다 처리량이 0.59% 높았지만 가중치가 달라 구현 효과로 단정하기 어렵다. 한 층에서 같은 전문가에 대한 호출을 반복했다. 이 수치로 전체 모델의 생성 속도를 예측할 수는 없다.
+
+같은 32개 입력으로 [40층 검사](#40층의-모든-전문가-투영-검사)를 반복했다. 실제 두 표의 대조군은 2비트 기호 여덟 개 중 뒤 네 개에 따로 4를 더하고, 각 표와 그 음수를 8단계 표로 펼쳐 계산했다. 이 과정에서 GPU의 패킹이나 공유 메모리 표는 사용하지 않는다. GPU에서는 양자화한 값을 미리 모두 펼치지 않고 `dual84`를 호출했다.
+
+- **구현만 비교**할 때는 같은 기호와 같은 배율에 앞쪽 네 값만 사용했다. `stripe84`로 한 번, `dual84` 양쪽에 같은 값을 넣어 한 번 실행했다. 표를 선택할 때 이 설정으로 다시 학습한 것은 아니다.
+- **실제 두 표**에서는 뒤쪽에 독립적으로 학습한 네 값을 넣었다. 이 열의 출력은 별도로 복원한 기준과 비교했다.
+- 모드별 두 번 예열 후 CUDA 그래프를 만들고, 세 모드를 정순과 역순으로 연달아 측정했다. 8회씩 재생해 호출당 시간을 구하고 아홉 차례 반복했다. 각 모드의 정순·역순 시간을 먼저 평균하고, 아홉 개의 평균값에서 중앙값을 구한 뒤 40층의 중앙값을 합했다. 모델 로딩, 라우터, 어텐션과 다음 토큰 선택은 이 시간에 들어가지 않는다.
+
+[측정 리비전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/a22e4f473e72d044b8bf11d4426537444590238c) · [기록](gb10-01/dual-kernel/measure.json) · [요약](gb10-01/dual-kernel/summary.json) · [두 표를 따로 복원하는 코드](../../kernels/gb10-qwen4-lowbit/dual_kernel_run.py)
+
+```bash
+# 같은 리비전의 네 패키지 빌드 후 kernels/gb10-qwen4-lowbit에서 실행
+python -BES dual_kernel_check.py --git
+python -BES test_dual_kernel.py
+python -BES stripe_export.py "$CKPT" "$DUAL" --dual --inputs "$INPUTS" --threads 10
+python -Bu dual_kernel_run.py "$DUAL" "$NEW/dual-kernel" --inputs "$INPUTS"
+python -BES dual_kernel_check.py "$NEW/dual-kernel" --inputs "$INPUTS" --git
+```
+
+`INPUTS`는 이 저장소의 `reports/qwen4-gb10/gb10-01`, `CKPT`는 원본 모델 경로다. `DUAL`과 `NEW/dual-kernel`은 새 경로여야 한다. 임시 변환 결과인 `DUAL`에는 약 15GiB의 모델 데이터가 담긴다. 변환한 가중치는 공유하지 않는다.
+
+## 128행마다 한 블록을 따로 양자화해 검사하기
+
+**두 방식 모두 245,760개 배율을 전수 검사했다.** 그다음 각 배율이 적용되는 구간에서 32개씩, 방식마다 총 **7,864,320개 가중치**를 다시 양자화했다. 표 하나를 쓰거나 앞뒤에 서로 다른 표를 쓰거나, 새로 계산한 983,040개의 32비트 기록이 [Rust 변환기](../../kernels/gb10-qwen4-lowbit/dual_grid.rs)의 해당 결과와 모두 일치했다.
+
+[측정한 리비전](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/9787fd1d598c5c1e4909de5ecbe0d7019bb0d2bc) · [행렬별 검사](gb10-01/dual-sweep/measure.json) · [집계](gb10-01/dual-sweep/summary.json) · [NumPy 대조군](../../kernels/gb10-qwen4-lowbit/dual_sweep.py)
+
+1. 기존 변환기를 호출하지 않고 원본 파일의 헤더와 바이트를 직접 읽었다. 두 기호 스트림과 원본 전문가 80개 텐서의 SHA-256을 확인했다. 원본 전체에서 FP32 제곱과 FP64 합으로 구간별 크기를 구해 각 배율 바이트를 검산했다.
+2. 가중치나 양자화 결과를 보지 않고 행렬 번호를 넣은 SHAKE256으로 구간마다 한 블록을 골랐다. 각 블록을 커널에서 쓰는 순서대로 8개씩 네 묶음으로 나눴다. 각 위치에서 84개 표 번호, 네 가지 선택자에 대한 FP32 제곱오차를 구했다. 같은 최솟값에는 먼저 나온 번호를 택했다.
+3. 두 방식 사이에서 표 번호는 472,475묶음, 표 번호와 선택자를 포함한 전체 기록은 491,222묶음에서 달랐다. 두 방식 모두 84개 표 번호를 빠짐없이 사용했다. 최솟값을 갖는 표 번호가 여럿인 경우는 각각 14건과 10건이었다.
+
+오차 여덟 개를 앞에서부터 더하거나 둘씩 더해도 이 표본에서 선택한 번호는 같았다. [앞선 실험의 반례](lane-tables.md#오차가-더-작은데-두-답이-틀린-이유)처럼 더하는 순서에 민감한 경우가 있다. 여기서 **기호 선택은 표본 검사**다. 전체 기호를 읽어 해시와 일치하는지 확인한 것과 구별한다.
+
+```bash
+# kernels/gb10-qwen4-lowbit 디렉터리에서 기록과 단위 테스트 확인
+python -BES dual_sweep_check.py --git
+python -BES test_dual_sweep.py
+python -B -m pytest -q tests/test_dual_sweep_solver.py
+
+# 다시 계산할 때는 두 변환 결과가 모두 필요하다. 두 경로를 합해 약 30GiB다.
+python -Bu dual_sweep.py "$CKPT" "$WORDS" "$DUAL" "$NEW/dual-sweep" --inputs "$INPUTS"
+python -BES dual_sweep_check.py "$NEW/dual-sweep" --inputs "$INPUTS" --git
+```

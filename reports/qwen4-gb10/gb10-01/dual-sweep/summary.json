@@ -1,0 +1,1 @@
+{"stripes": 245760, "groups_per_scheme": 983040, "weights_per_scheme": 7864320, "word_changes": 491222, "tag_changes": 472475, "stripe": {"ties": 14, "tree": 0, "tree_ties": 0, "min_tag_count": 795, "max_tag_count": 18707, "distinct": 84}, "dual": {"ties": 10, "tree": 0, "tree_ties": 0, "min_tag_count": 887, "max_tag_count": 18784, "distinct": 84}}
