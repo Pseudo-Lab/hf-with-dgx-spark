@@ -40,15 +40,18 @@ def schedule(index):
     ]
 
 
-def measured(trace, index, prior):
+def measured(
+    trace, index, prior, *, profile=kernel.PROFILE, windows=WINDOWS, plan=schedule
+):
+    names = profile.order[: len(profile.order) // 2]
     check(
         trace["input"] == prior["input"]
         and trace["projections"] == prior["projections"],
         "Changed input or projection stream",
     )
     check(
-        trace["order"] == schedule(index)
-        and set(trace["windows"]) == {str(w) for w in WINDOWS},
+        trace["order"] == plan(index)
+        and set(trace["windows"]) == {str(w) for w in windows},
         "Missing timing order",
     )
     result = {}
@@ -56,13 +59,13 @@ def measured(trace, index, prior):
         case = trace["windows"][str(w)]
         check(
             case["rows"] == rows(w)
-            and set(case["output"]) == set(NAMES)
+            and set(case["output"]) == set(names)
             and all(
                 h == prior["projections"][1]["bf16"] for h in case["output"].values()
             ),
             "Wrong visit order or changed projection output",
         )
-        check(case["calls"] == {k: [CALLS, CALLS] for k in NAMES}, "Missing dispatch")
+        check(case["calls"] == {k: [CALLS, CALLS] for k in names}, "Missing dispatch")
         # Normalize both halves of the mirrored order back to the
         # canonical order. Record raw event durations, not rounded rates.
         us = case["elapsed_ms"]
@@ -74,13 +77,13 @@ def measured(trace, index, prior):
             ),
             "Invalid event rows",
         )
-        cols = [order.index(k) for k in NAMES]
+        cols = [order.index(k) for k in names]
         indices = cols + [-j - 1 for j in cols[::-1]]
         d = {
             "output": case["output"],
             "us": [[row[j] * 1000 / CALLS for j in indices] for row in us],
         }
-        result[str(w)] = kernel.core.times(d, kernel.PROFILE)
+        result[str(w)] = kernel.core.times(d, profile)
     return result
 
 
@@ -112,18 +115,20 @@ def summary(groups, before):
     }
 
 
-def audit(d, raw, before, git):
+def audit(d, raw, before, git, *, profile=None, compare=measured, reduce=None):
+    if profile is None:
+        check(
+            d["ptx"] == raw["ptx"] and d["warps"] == raw["warps"],
+            "Different baseline kernel",
+        )
     check(
         d["parent"] == raw["verified"]
-        and all(
-            d[k] == raw[k]
-            for k in ("model", "ptx", "seed", "gpu", "torch", "cuda", "warps")
-        ),
+        and all(d[k] == raw[k] for k in ("model", "seed", "gpu", "torch", "cuda")),
         "Different model, environment or warp sweep",
     )
     check(
         re.fullmatch("[a-f0-9]{40}", d["revision"])
-        and set(d["source"]) == SOURCES
+        and set(d["source"]) == (SOURCES if profile is None else profile.sources)
         and type(d["peak"]) is int
         and d["peak"] > 0
         and len(d["layers"]) == 40
@@ -133,7 +138,7 @@ def audit(d, raw, before, git):
     )
     for name, value in d["source"].items():
         ev.sha(value)
-        if name in raw["source"]:
+        if profile is None and name in raw["source"]:
             check(value == raw["source"][name], "Changed core implementation")
         if git:
             check(
@@ -147,9 +152,11 @@ def audit(d, raw, before, git):
             "Changed PTX",
         )
     groups = [
-        measured(layer, i, ref)
+        compare(layer, i, ref)
         for i, (layer, ref) in enumerate(zip(d["layers"], raw["layers"], strict=True))
     ]
+    if reduce is not None:
+        return reduce(groups)
     return summary(groups, before["sum_layer_medians_us"]["1"])
 
 

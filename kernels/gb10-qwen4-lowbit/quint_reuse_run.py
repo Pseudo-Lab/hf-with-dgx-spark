@@ -4,6 +4,7 @@ import argparse
 import gc
 import json
 import subprocess
+from contextlib import nullcontext
 from importlib import import_module
 from pathlib import Path
 
@@ -17,8 +18,9 @@ import kernels
 
 
 def project(api, ops, rows, labels, name):
-    warps = tuple(check.kernel.PROFILE.warps.get(name, (8, 8)))
-    with api.quint_warps(token=warps):
+    warps = tuple(check.kernel.PROFILE.warps.get(name.removesuffix("_reg"), (8, 8)))
+    sign_source = api.warp_signs() if name.endswith("_reg") else nullcontext()
+    with api.quint_warps(token=warps), sign_source:
         return [
             core.pair(api, ops, r, ids)
             for r, ids in zip(rows.split(1), labels.split(1), strict=True)
@@ -36,8 +38,9 @@ def capture(api, stream, ops, x, ids, name):
                 outputs = project(api, ops, x, ids, name)
         finally:
             api.checks._CAPTURING.reset(token)
-    family = "dual84" if name == "dual" else "quint84"
-    pair = [family + "_token_" + side for side in ("up", "down")]
+    family = "dual84" if name.removesuffix("_reg") == "dual" else "quint84"
+    route = "_warp_" if name.endswith("_reg") else "_token_"
+    pair = [family + route + side for side in ("up", "down")]
     ev.check(hits == pair * check.CALLS, "Unexpected captured token path")
     return graph, outputs, [hits.count(k) for k in pair]
 
@@ -63,7 +66,7 @@ def measure(captures, x, ids, inputs, routes, window, order, goal):
     for graph, outputs, _ in captures.values():
         graph.replay()
         restore(outputs, index, goal)
-    # All five graphs have fixed addresses. Only the order of the
+    # Graphs have fixed addresses. Only the order of the
     # activation rows and matching routes was updated outside timing.
     trials = []
     for _ in range(check.TRIALS):
@@ -86,7 +89,7 @@ def measure(captures, x, ids, inputs, routes, window, order, goal):
     }
 
 
-def layer(private, api, refs, rng, raw, i):
+def layer(private, api, refs, rng, raw, i, study):
     prior = raw["layers"][i]
     inputs = torch.randn(32, 2048, device="cuda", dtype=torch.bfloat16, generator=rng)
     routes = torch.arange(256, device=inputs.device).reshape(32, 8)
@@ -123,7 +126,7 @@ def layer(private, api, refs, rng, raw, i):
     result = {
         "input": core.sha(inputs),
         "projections": records,
-        "order": check.schedule(i),
+        "order": study.schedule(i),
         "windows": {},
     }
     stream = torch.cuda.Stream()
@@ -133,22 +136,38 @@ def layer(private, api, refs, rng, raw, i):
         ids = routes.repeat(check.VISITS, 1)
         captures = {
             name: capture(
-                api, stream, earlier if name == "dual" else ordered, x, ids, name
+                api,
+                stream,
+                earlier if name.removesuffix("_reg") == "dual" else ordered,
+                x,
+                ids,
+                name,
             )
-            for name in check.NAMES
+            for name in study.NAMES
         }
         for window, order in result["order"]:
             result["windows"][str(window)] = measure(
                 captures, x, ids, inputs, routes, window, order, records[1]["bf16"]
             )
     torch.cuda.current_stream().wait_stream(stream)
-    check.measured(result, i, prior)
+    study.measured(result, i, prior)
     return result
 
 
 @torch.inference_mode()
 def run(a):
     torch.set_num_threads(1)
+    if a.warp_signs:
+        import warp_signs_check as study
+
+        sources = study.PROFILE.sources
+        warps = study.PROFILE.warps
+        expected = study.PROFILE.ptx
+    else:
+        study = check
+        sources = check.SOURCES
+        warps = check.kernel.PROFILE.warps
+        expected = check.kernel.PROFILE.ptx
 
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=ev.HERE, text=True).strip()
@@ -163,28 +182,32 @@ def run(a):
     lib.front.qualify(device)
     rng = torch.Generator(device=device).manual_seed(check.kernel.core.SEED)
     (ptx,) = (ev.HERE / "build").rglob("device.ptx")
+    ev.check(
+        core.export.digest(ptx) == expected,
+        "Choose the matching build for this comparison",
+    )
     d = {
         "model": ev.REVISION,
         "ptx": core.export.digest(ptx),
         "revision": git("rev-parse", "HEAD"),
         "source": {
-            name: core.export.digest(ev.HERE / name) for name in sorted(check.SOURCES)
+            name: core.export.digest(ev.HERE / name) for name in sorted(sources)
         },
         "parent": raw["verified"],
         "gpu": torch.cuda.get_device_name(device),
         "seed": check.kernel.core.SEED,
         "torch": str(torch.__version__),
         "cuda": torch.version.cuda,
-        "warps": check.kernel.PROFILE.warps,
+        "warps": warps,
         "layers": [],
     }
     for i in range(40):
-        d["layers"].append(layer(a.private, api, refs, rng, raw, i))
+        d["layers"].append(layer(a.private, api, refs, rng, raw, i, study))
         print("verified", i, torch.cuda.max_memory_allocated(), flush=True)
         gc.collect()
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
-    out = check.audit(d, raw, before, True)
+    out = study.audit(d, raw, before, True)
     for k, val in (("measure", d), ("summary", out)):
         (a.folder / f"{k}.json").write_text(
             json.dumps(val, indent=1, allow_nan=False) + "\n"
@@ -197,4 +220,9 @@ if __name__ == "__main__":
     p.add_argument("private", type=Path)
     p.add_argument("folder", type=Path)
     p.add_argument("--inputs", type=Path, default=ev.OUT.parent)
+    p.add_argument(
+        "--warp-signs",
+        action="store_true",
+        help="Compare sign sources on both layouts at eight warps",
+    )
     run(p.parse_args())
