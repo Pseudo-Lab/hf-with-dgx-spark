@@ -208,3 +208,7 @@ python -PBu docs/check_hf_spark.py --git --measure w3-shared --folder "$NEW" \
     --inputs "$OUT" --root "$CKPT" --fixtures "$FIX" --cached "$PRIV/ring-mid.safetensors"
 python3 -BES docs/check_hf_spark.py --git --folder "$NEW" --inputs "$OUT"
 ```
+
+## 반복되는 JSON을 1,024행으로 검증하기
+
+같은 네 패키지의 새 빌드에서 실제 `--spark-1024` 명령을 [각각 두 프로세스에서 실행했다](../reports/qwen4-gb10/spark-1024.md). [검사기](check_hf_wide.py)는 모델별로 두 설정을 순서를 바꿔 실행하고 전체 생성 ID, 각 위치의 전 어휘 로짓, 최종 캐시를 대조한다. JSON 200항목을 생성할 때 준비가 끝난 뒤 첫 토큰을 포함한 처리량은 무손실 BF16에서 **767.68토큰/초**, W3에서 **1,183.49토큰/초**였다. 평균 9.939초와 6.109초다. **모델을 처음 불러와 한 번만 생성하는 경우**에는 양쪽 모두 128행 설정이 빨랐다. [실측과 반복 횟수별 계산](../reports/qwen4-gb10/spark-start.html)은 파일을 저장해 오프라인에서 열 수 있다.
