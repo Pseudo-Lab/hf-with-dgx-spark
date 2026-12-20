@@ -1,6 +1,8 @@
 """Adaptive signed BF16 tables for the GB10 Qwen4 expert path.
 
-A group is the eight columns owned by one lane, not a continuous row.
+One group spans the eight columns owned by one lane. With sign128=True,
+walsh=True expands the 16 Walsh patterns over eight sets of levels.
+The default for seven-bit tags covers all 128 even-parity sign patterns.
 The table index costs four or seven bits per group. Use the padded representation
 as an independent four-bit carrier for either precision. All preparation
 takes place before graph capture. Projection only reads packed words.
@@ -50,16 +52,16 @@ def _op(device, name, *args, control=None):
 
 @torch.no_grad()
 def _check_walsh(levels, walsh, sign128=False):
-    if type(walsh) is not bool or (walsh and sign128):
+    if type(walsh) is not bool:
         raise ValueError("Expected a boolean Walsh flag")
     if (walsh or sign128) and not torch.equal(
         levels[::2].view(torch.int16) ^ -32768, levels[1::2].view(torch.int16)
     ):
-        raise ValueError("Walsh tables require exact sign mirrors")
+        raise ValueError("Signed patterns require exact sign mirrors")
 
 
-def _sign_masks(device, *, sign128=False):
-    if sign128:
+def _sign_masks(device, *, sign128=False, walsh=False):
+    if sign128 and not walsh:
         # The first seven signs determine the last by even parity.
         signs = []
         for t in range(128):
@@ -72,11 +74,11 @@ def _sign_masks(device, *, sign128=False):
     return torch.tensor(
         [
             [128 * ((t & 1) ^ (((t >> 1) & i).bit_count() & 1)) for i in range(8)]
-            for t in range(16)
+            for t in range(128 if sign128 else 16)
         ],
         device=device,
         dtype=torch.uint8,
-    ).view(8, 16)
+    ).view(-1, 16)
 
 
 def reference(raw, levels, *, walsh=False, sign128=False):
@@ -100,7 +102,7 @@ def reference(raw, levels, *, walsh=False, sign128=False):
         if walsh:
             h = (idx >> 1) & code
             idx = idx ^ ((h ^ (h >> 1) ^ (h >> 2)) & 1)
-        if sign128:
+        elif sign128:
             # Reconstruct the seven-index-bit pattern independently of the CUDA table.
             signs = (idx >> code) & 1
             signs[..., 0] = 0
@@ -132,7 +134,7 @@ class Encoder:
         )
         if walsh or sign128:
             self.table.view(torch.uint8).view(rows, 16)[1::2].copy_(
-                _sign_masks(dev, sign128=sign128)
+                _sign_masks(dev, sign128=sign128, walsh=walsh)
             )
         self.lut = torch.empty((65536, rows), dtype=torch.int64, device=dev)
         _op(
@@ -156,11 +158,7 @@ class Encoder:
         ):
             raise ValueError("Invalid assignment size")
         refine._tensor(x, (n, m, k), torch.bfloat16, dev, 2)
-        if (
-            type(self.sign128) is not bool
-            or type(self.walsh) is not bool
-            or (self.sign128 and self.walsh)
-        ):
+        if type(self.sign128) is not bool or type(self.walsh) is not bool:
             raise ValueError("Invalid sign table")
         refine._tensor(
             self.lut, (65536, 128 if self.sign128 else 16), torch.int64, dev, 8
@@ -171,7 +169,7 @@ class Encoder:
         raw = x.new_empty((n, m, k // 8), dtype=torch.int32)
         _op(
             dev,
-            "sign_assign"
+            ("sign_walsh_assign" if self.walsh else "sign_assign")
             if self.sign128
             else ("walsh_assign" if self.walsh else "lane_assign"),
             x.numel() // (32 if self.sign128 else 64),
@@ -192,11 +190,7 @@ class Encoder:
             or self.bits not in (2, 3)
         ):
             raise ValueError("Invalid storage mode")
-        if (
-            type(self.sign128) is not bool
-            or type(self.walsh) is not bool
-            or (self.sign128 and self.walsh)
-        ):
+        if type(self.sign128) is not bool or type(self.walsh) is not bool:
             raise ValueError("Invalid sign table")
         refine._tensor(self.table, (512 if self.sign128 else 64,), torch.int32, dev, 8)
         mode = 4 if padded else self.bits
@@ -253,7 +247,7 @@ class Projection:
             or type(self.pairs) is not bool
             or type(self.walsh) is not bool
             or type(self.sign128) is not bool
-            or sum((self.pairs, self.walsh, self.sign128)) > 1
+            or (self.pairs and (self.walsh or self.sign128))
             or not isinstance(self.low, torch.Tensor)
         ):
             raise ValueError("Invalid adaptive expert metadata")

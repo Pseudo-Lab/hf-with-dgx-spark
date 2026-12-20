@@ -30,7 +30,9 @@ def stamp(events):
         [
             k
             for k in events
-            if k.startswith(("pair", "lane", "walsh", "p4_", "prefix2_", "prefix3_"))
+            if k.startswith(
+                ("pair", "lane", "walsh", "sign128_", "p4_", "prefix2_", "prefix3_")
+            )
         ]
     )
 
@@ -119,10 +121,18 @@ def run(a):
         d["scheme"] = a.scheme
         book = {"grids": {str(bits): row["levels"]}, "words": {str(bits): row["words"]}}
         banks = build.prepare(
-            a.root, nested.lane_tables, book, bits, d, walsh=a.scheme == "walsh"
+            a.root,
+            nested.lane_tables,
+            book,
+            bits,
+            d,
+            walsh=a.scheme in ("walsh", "walsh128"),
+            sign128=a.scheme in check.EXPANDED,
         )
     d["prepare_ns"] = r.clock() - start
-    check.lane.matrices(d, refs[-1], expected_sample=row["words"])
+    check.lane.matrices(
+        d, refs[-1], expected_sample=row["words"], sign128=a.scheme in check.EXPANDED
+    )
     for tag in check.lane.order(bits):
         gc.collect()
         torch.cuda.empty_cache()

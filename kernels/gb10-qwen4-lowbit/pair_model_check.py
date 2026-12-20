@@ -23,7 +23,8 @@ SOURCES = panel.SOURCES | {
 }
 
 
-SCHEMES = ("pair", "same", "walsh")
+SCHEMES = ("pair", "same", "walsh", "sign128", "walsh128")
+EXPANDED = ("sign128", "walsh128")
 
 
 def extra(scheme):
@@ -54,13 +55,17 @@ def references(root, git, bits, *, scheme="pair"):
         data = ev.read(root / "pair-fit/result.json")
         fit.audit(data, refs[4], git=git)
     else:
-        data = ev.read(root / "walsh-fit/fit.json")
-        signs.audit(data, refs[4], git=git)
+        expanded = scheme in EXPANDED
+        data = ev.read(root / ("sign128-fit" if expanded else "walsh-fit") / "fit.json")
+        signs.audit(data, refs[4], git=git, expanded=expanded)
     return (*refs[:4], data, refs[-1]), controls
 
 
 def size(tag, *, scheme="pair"):
     extra(scheme)
+    if scheme in EXPANDED:
+        word = lane.word_width(tag, sign128=True)
+        return lane.base.widths.FIXED + budgets.EXPERTS * word // 64 + 80 * 2048
     if scheme != "pair":
         return lane.size(tag)
     return lane.size(tag) + 80 * ((1024 if tag == "packed2" else 4096) - 256)
@@ -69,6 +74,8 @@ def size(tag, *, scheme="pair"):
 def calls(tag, *, grouped, scheme="pair"):
     extra(scheme)
     prefix = f"{'lane' if scheme == 'same' else scheme}{5 * lane.width(tag)}_"
+    if scheme in EXPANDED:
+        prefix = f"sign128_{lane.word_width(tag, sign128=True)}_"
     if grouped:
         return ["lane_jobs", prefix + "batch_up", prefix + "batch_down"] * 40
     return [prefix + "up", prefix + "down"] * 40
@@ -122,6 +129,7 @@ def audit(d, inputs, git, bits, *, scheme="pair"):
         bits,
         SOURCES | extra(scheme),
         expected_sample=item(refs[4], bits, scheme)["words"],
+        sign128=scheme in EXPANDED,
     )
     ev.check(
         d["peak"] >= size(f"wide{bits}", scheme=scheme)
@@ -134,7 +142,9 @@ def audit(d, inputs, git, bits, *, scheme="pair"):
     grades = holdout.validate(
         {
             "results": results,
-            "profile": f"{scheme}{bits}5",
+            "profile": f"{scheme}{bits}875"
+            if scheme in EXPANDED
+            else f"{scheme}{bits}5",
             "revision": d["revision"],
             "protocol": refs[1]["protocol"],
         },

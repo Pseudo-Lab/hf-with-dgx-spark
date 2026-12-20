@@ -62,7 +62,7 @@ class PairModel(unittest.TestCase):
             tagged = {"sets": {f"same{b}": 123, f"walsh{b}": 456}}
             self.assertEqual(check.item(tagged, b, "same"), 123)
             self.assertEqual(check.item(tagged, b, "walsh"), 456)
-            for family in ("walsh", "same"):
+            for family in ("walsh", "same", "sign128", "walsh128"):
                 d = runs(b)
                 d["scheme"] = family
                 for x in d["passes"]:
@@ -73,6 +73,11 @@ class PairModel(unittest.TestCase):
                         + str(5 * check.lane.width(tag))
                         + "_"
                     )
+                    if family in ("sign128", "walsh128"):
+                        compact = tag.startswith("packed")
+                        x["bytes"] += 80 * (2048 - 256) + (1509949440 if compact else 0)
+                        prefix = "sign128_" + str(8 * b + 7 if compact else 32) + "_"
+                        self.assertEqual(check.size(tag, scheme=family), x["bytes"])
                     x["decode"] = check.prompt.stamp(
                         [prefix + "up", prefix + "down"] * 40
                     )

@@ -57,7 +57,15 @@ def size(name):
     return base.widths.FIXED + budgets.EXPERTS * width(name) // 16 + 80 * 256
 
 
-def matrices(d, expected, *, compact_only=False, expected_sample=None):
+def word_width(name, *, sign128=False):
+    """Physical bits per eight weights, excluding the decoder table."""
+    half = width(name)
+    if sign128 and not name.startswith("wide"):
+        return 8 * int(name[-1]) + 7
+    return 4 * half
+
+
+def matrices(d, expected, *, compact_only=False, expected_sample=None, sign128=False):
     bits = d["bits"]
     layout = modes(bits)
     if expected_sample is None:
@@ -93,7 +101,7 @@ def matrices(d, expected, *, compact_only=False, expected_sample=None):
             ev.check(
                 base.prefix.positive(z["ns"])
                 and z["values"] == 256 * m * k
-                and z["bytes"] == z["values"] * width(name) // 16,
+                and z["bytes"] == z["values"] * word_width(name, sign128=sign128) // 64,
                 "Invalid byte count or tile time",
             )
             ev.sha(z["sha256"])
@@ -115,7 +123,17 @@ def matrices(d, expected, *, compact_only=False, expected_sample=None):
     }
 
 
-def checks(d, refs, git, bits, sources, *, compact_only=False, expected_sample=None):
+def checks(
+    d,
+    refs,
+    git,
+    bits,
+    sources,
+    *,
+    compact_only=False,
+    expected_sample=None,
+    sign128=False,
+):
     ref, panel, _channel, sha, fitted, expected = refs
     retrieval_check.provenance(d, ref, sources, git, builds=search_check.BUILDS)
     ev.check(
@@ -132,7 +150,11 @@ def checks(d, refs, git, bits, sources, *, compact_only=False, expected_sample=N
         "Invalid memory peak",
     )
     return matrices(
-        d, expected, compact_only=compact_only, expected_sample=expected_sample
+        d,
+        expected,
+        compact_only=compact_only,
+        expected_sample=expected_sample,
+        sign128=sign128,
     )
 
 
