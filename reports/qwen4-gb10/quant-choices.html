@@ -96,6 +96,17 @@ body{font-size:14px}main{padding:18px 12px 27px}.box{padding:13px}.side{display:
 #packRepeat{background:var(--pale);padding:10px 13px;border-radius:9px}
 #packRepeat:empty{display:none}
 @media(max-width:840px){.packOptions,#packFacts{grid-template-columns:repeat(2,minmax(0,1fr))}.packOptions label:first-child{grid-column:1/-1}.packOptions select{font-size:14px;padding-inline:5px}}
+#lenPanel label{display:flex;gap:8px;align-items:center;font-weight:550;font-size:14px}
+#lenMode{width:auto;min-width:140px}
+#lenResults{display:grid;grid-template-columns:1.4fr 1fr;gap:5px 32px;align-items:center;margin:14px 0}
+.lenSide{display:grid;grid-template-columns:18px 1fr minmax(70px,auto);gap:8px;align-items:center}
+.lenSide+ .lenSide{margin-top:5px}
+.lenSide strong{text-align:right;font-size:19px}
+.lenSide .meter{height:12px;margin:0}
+.lenSide:last-child .meter i{background:var(--teal)}
+.lenDiff strong{font-size:21px;margin-right:10px}
+.lenDiff small{display:block;line-height:1.7}
+@media(max-width:790px){#lenResults{grid-template-columns:1fr;gap:10px}}
 </style>
 </head>
 <body>
@@ -134,6 +145,12 @@ body{font-size:14px}main{padding:18px 12px 27px}.box{padding:13px}.side{display:
 <p class="sub">ID와 FP32 로짓은 각 답변에서 생성한 전체 구간의 SHA-256으로 비교합니다. 정오가 같아도 내용이나 로짓은 다를 수 있습니다.</p>
 </div>
 </div>
+</section>
+<section class="box" id="lenPanel">
+<div class="line"><h2>실제로 생성한 답변 길이</h2><label>채점 결과<select id="lenMode" aria-label="답변 길이의 채점 범위"></select></label></div>
+<p id="lenScope" class="sub"></p>
+<div id="lenResults" aria-live="polite"></div>
+<p class="sub">종료 토큰을 포함한 생성 ID 수입니다. 한도까지 종료되지 않은 답변도 셉니다. 길이 차이만으로 속도나 답변 품질을 판단할 수 없습니다.</p>
 </section>
 <section class="box">
 <div class="line"><h2>모든 설정에서 같은 문항 비교하기</h2><button id="reset">처음으로</button></div>
@@ -281,6 +298,32 @@ function table(a,b) {
   }
 }
 const percentChange=x=>(x===1?"":x>1?"+":"−")+(100*Math.abs(x-1)).toFixed(2)+"%"
+function lengthStats(list,state){
+  const items=state?list.filter(t=>t.state===state):list
+  let a=0,b=0,low=0,high=0,ac=0,bc=0
+  for (const {x,y} of items){
+    a+=x[3];b+=y[3]
+    ac+=1-x[4];bc+=1-y[4]
+    low+=Number(y[3]<x[3]);high+=Number(y[3]>x[3])
+  }
+  return {n:items.length,a,b,ac,bc,low,high}
+}
+function lengthsView(){
+  const {n,a,b,ac,bc,low,high}=lengthStats(view,el("lenMode").value)
+  const scope=el("pick").selectedOptions[0].text
+  el("lenScope").textContent=scope+" · "+n+"건"+(n?" · 토큰 합계":"")
+  const result=el("lenResults")
+  if(!n){
+    result.textContent="이 조건에 해당하는 답변이 없습니다."
+    return
+  }
+  const line=(key,value)=>'<div class="lenSide"><b>'+key+'</b><span class="meter"><i style="width:'+rate(value,Math.max(a,b))+'"></i></span><strong>'+value.toLocaleString("ko-KR")+'</strong></div>'
+  result.innerHTML='<div>'+line("A",a)+line("B",b)+'</div><div class="lenDiff"><strong>'+percentChange(b/a)+'</strong>A 대비 B'+
+    '<small>짧아짐 '+low+'건 · 동일 '+(n-low-high)+'건 · 길어짐 '+high+'건</small>'+
+    '<small>한도에서 중단 · A '+ac+'건 / B '+bc+'건</small></div>'
+}
+fill("lenMode",[["","모두"],["yes",labels.yes],["loss",labels.loss],["gain",labels.gain],["no",labels.no]])
+el("lenMode").onchange=lengthsView
 function packView() {
   const r=menu.get(el("packModel").value)
   const extent=el("extent").value,metric=el("metric").value
@@ -311,6 +354,7 @@ function update() {
     packView()
   }
   view=compare(a,b,el("pick").value)
+  lengthsView()
   current=-1
   marked=""
   const n=view.length
@@ -371,6 +415,7 @@ function update() {
   paint()
 }
 function reset() {
+  el("lenMode").value="yes"
   el("extent").value="both"
   el("metric").value="all"
   delete el("packModel").dataset.chosen

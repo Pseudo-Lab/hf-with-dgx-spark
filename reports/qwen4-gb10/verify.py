@@ -83,6 +83,8 @@ CHECKS = (
     (DATA.parent, "walsh_plot.py", None),
     (DATA.parent, "quant_choices.py", None),
     (DATA.parent, "test_quant_choices.py", None),
+    (DATA.parent, "math_lengths.py", None),
+    (DATA.parent, "test_math_lengths.py", None),
     (DATA.parent, "young_storage.py", None),
     (DATA.parent, "test_young_storage.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--short", "both"),
