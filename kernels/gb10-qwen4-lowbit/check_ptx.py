@@ -198,6 +198,8 @@ EXPECTED = {
         "w3_vector_tiles_up": 8,
         "w3_vector_tiles_down": 8,
         "w3_column_tiles_up": 8,
+        "w3_broad_tiles_up": 8,
+        "w3_broad_tiles_down": 8,
         "w3_reuse_tiles_up": 8,
         "w3_column_tiles_down": 8,
         "w3_down": 9,
@@ -1192,6 +1194,9 @@ def column_tiles_ptx(text):
         ("w3_column_tiles_up", 3, 7),
         ("w3_reuse_tiles_up", 3, 7),
         ("w3_column_tiles_down", 4, 10),
+        # The 65-word route table adds 6- and 8-fragment arms.
+        ("w3_broad_tiles_up", 5, 21),
+        ("w3_broad_tiles_down", 6, 24),
     ):
         part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
         check(part is not None, f"Missing {name}")

@@ -1404,10 +1404,11 @@ def test_grouped_require_sparse(monkeypatch, capsys, flags):
     "flags",
     [
         ("--spark-1024", "bf16"),
+        ("--spark-1024", "w3"),
         *(
             (
                 "--spark",
-                "bf16",
+                family,
                 "--linked-shared",
                 "--linked-rows",
                 "fused",
@@ -1418,6 +1419,7 @@ def test_grouped_require_sparse(monkeypatch, capsys, flags):
                 width,
             )
             for width in ("256", "512")
+            for family in ("bf16", "w3")
         ),
     ],
 )
@@ -1436,8 +1438,9 @@ def test_expert_width(monkeypatch, flags):
     [
         (),
         ("--spark", "bf16"),
-        ("--spark-1024", "w3"),
+        ("--spark", "w3"),
         ("--spark-1024", "bf16", "--ranked-jobs"),
+        ("--spark-1024", "w3", "--ranked-jobs"),
     ],
 )
 def test_expert_width_rejected(monkeypatch, capsys, flags):

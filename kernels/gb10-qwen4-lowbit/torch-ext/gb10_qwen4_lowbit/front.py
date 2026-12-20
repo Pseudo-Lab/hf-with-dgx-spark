@@ -601,6 +601,8 @@ def _functions(context, index):
             "w3_narrow_down",
             "w3_vector_tiles_up",
             "w3_vector_tiles_down",
+            "w3_broad_tiles_up",
+            "w3_broad_tiles_down",
             "w3_column_tiles_up",
             "w3_reuse_tiles_up",
             "w3_column_tiles_down",
@@ -787,23 +789,29 @@ def _tile_shape(jobs, slots):
     )
 
 
+def _broad_shape(jobs, slots):
+    # At most one partial tile per expert. Keep the ordinary tile ABI separate.
+    return slots in (2048, 4096, 8192) and jobs.shape == (252 + slots // 64, 65)
+
+
 def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
-    """One private gather_tiles row per route. Reuse a decoded panel 1..4 times."""
+    """Consume private route tables. Reuse a decoded panel across up to eight fragments."""
     from . import checks, parity, refine
 
     if not isinstance(out, torch.Tensor) or out.ndim != 2:
         raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
     slots = out.size(0)
+    broad = _broad_shape(jobs, slots)
     if (
         tuple(w.shape) not in checks.PROJECTIONS
-        or not _tile_shape(jobs, slots)
+        or not (broad or _tile_shape(jobs, slots))
         or slots % 8
         or not (
             17 * 8 <= slots <= 128 * 8
             or (
                 slots in (2048, 4096, 8192)
                 and vectors is True
-                and jobs.shape == (_job_bound(slots), 33)
+                and (broad or jobs.shape == (_job_bound(slots), 33))
                 and _W3_COLUMNS.get() is not None
             )
         )
@@ -811,7 +819,7 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
     _, m, k = w.shape
     dev = w.low.device
-    refine._tensor(jobs, (jobs.size(0), 33), torch.int32, dev, 4)
+    refine._tensor(jobs, (jobs.size(0), 65 if broad else 33), torch.int32, dev, 4)
     if type(vectors) is not bool or (
         vectors
         and (
@@ -847,7 +855,9 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         aux = (w.high, w.scale, columns.columns[w])
         fmt, warps = "w3_column", 4
         passes = 1 if k == 2048 else 2
-        if k == 2048 and _W3_REUSE.get():
+        if broad:
+            fmt, passes = "w3_broad", (2 if k == 2048 else 4)
+        elif k == 2048 and _W3_REUSE.get():
             fmt, passes = "w3_reuse", 2
     elif vectors:
         fmt, warps = "w3_vector", 4

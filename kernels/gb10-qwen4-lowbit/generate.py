@@ -2207,7 +2207,7 @@ def main(*, loader=None, after_requests=None):
     parser.add_argument(
         "--expert-64",
         action="store_true",
-        help="Group up to 64 routes per expert job for wide unpaired BF16 verification (implies --expert-major)",
+        help="Group up to 64 routes per expert job for wide unpaired BF16 or W3 verification (implies --expert-major)",
     )
     parser.add_argument(
         "--expert-major",
@@ -2299,9 +2299,9 @@ def main(*, loader=None, after_requests=None):
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
     if args.expert_64:
-        if args.spark != "bf16" or args.cycle_width < 256:
+        if args.spark is None or args.cycle_width < 256:
             parser.error(
-                "--expert-64 requires --spark bf16 and a cycle width of 256 or more"
+                "--expert-64 requires --spark bf16 or w3 and a cycle width of 256 or more"
             )
         args.expert_major = True
     if args.expert_major and (

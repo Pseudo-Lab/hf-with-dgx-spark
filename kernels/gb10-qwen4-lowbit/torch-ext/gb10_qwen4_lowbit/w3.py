@@ -101,6 +101,12 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
     n, m, k = validate(w, transformed=True, allow_w2=True)
     dev = w.low.device
     sorted_rows = out is not None
+    broad = (
+        not sorted_rows
+        and vectors is True
+        and mapped is not None
+        and front._broad_shape(mapped, labels.numel())
+    )
     if type(vectors) is not bool or (
         vectors
         and (
@@ -114,12 +120,15 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
                 or labels.shape in ((256, 8), (512, 8), (1024, 8))
             )
             or (labels.size(0) <= 16 and mapped.shape != (labels.numel(), 9))
-            or (labels.size(0) > 16 and not front._tile_shape(mapped, labels.numel()))
+            or (
+                labels.size(0) > 16
+                and not (broad or front._tile_shape(mapped, labels.numel()))
+            )
             or w.bias.data_ptr() % 16
         )
     ):
         raise ValueError(
-            "Expected vector W3 rows with aligned book and matching 8- or 32-slot jobs"
+            "Expected vector W3 rows with aligned book and matching 8-, 32- or 64-slot jobs"
         )
     if sorted_rows:
         # Long sorted plans can place a two-row expert at the very end.
@@ -140,7 +149,7 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
                 or (
                     slots in (2048, 4096, 8192)
                     and vectors
-                    and mapped.shape == (front._job_bound(slots), 33)
+                    and (broad or mapped.shape == (front._job_bound(slots), 33))
                 )
             )
             or slots % 8
@@ -151,7 +160,7 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
         refine._tensor(labels, labels.shape, torch.int64, dev, 8)
         out = x.new_empty((slots, m))
     if mapped is not None:
-        if not sorted_rows and front._tile_shape(mapped, slots):
+        if not sorted_rows and (broad or front._tile_shape(mapped, slots)):
             return front._packed_tiles(x, w, mapped, w.bias, out, vectors=vectors)
         refine._tensor(mapped, (jobs, 9), torch.int32, dev, 4)
     rows = slots // 8 if k == 2048 and not sorted_rows else slots
