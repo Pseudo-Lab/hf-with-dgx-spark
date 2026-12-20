@@ -79,6 +79,7 @@ def linked_bf16(enabled=True):
 
 _REUSE_PREFLIGHT = ContextVar("gb10_reuse_preflight", default=None)
 _SHARED_PREFLIGHT = ContextVar("gb10_shared_preflight", default=False)
+_FAST_PREFLIGHT = ContextVar("gb10_fast_preflight", default=False)
 _DEVICE_PREFLIGHT = ContextVar("gb10_device_preflight", default=False)
 _LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
 
@@ -94,13 +95,16 @@ def linked_commit():
 
 
 @contextmanager
-def reuse_preflight(*, shared=False, device=False):
+def reuse_preflight(*, shared=False, device=False, fast=False):
     """Check every rollback. Optionally share one reference across wide graphs."""
     if type(shared) is not bool:
         raise TypeError("Pass a bool for the shared preflight option")
     if type(device) is not bool or (device and not shared):
         raise ValueError("Device comparisons need shared preflight")
+    if type(fast) is not bool or (fast and not device):
+        raise ValueError("One status read per prefix requires device comparisons")
     trace = []
+    combine = _FAST_PREFLIGHT.set(fast)
     checking = _DEVICE_PREFLIGHT.set(device)
     mode = _SHARED_PREFLIGHT.set(shared)
     saved = _REUSE_PREFLIGHT.set(trace)
@@ -110,6 +114,7 @@ def reuse_preflight(*, shared=False, device=False):
         _REUSE_PREFLIGHT.reset(saved)
         _SHARED_PREFLIGHT.reset(mode)
         _DEVICE_PREFLIGHT.reset(checking)
+        _FAST_PREFLIGHT.reset(combine)
 
 
 @contextmanager

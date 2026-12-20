@@ -1377,7 +1377,9 @@ def _linked_options(api, args):
             linked.enter_context(api.graph_gram_reads(args.graph_grams))
         if getattr(args, "reuse_preflight", False):
             linked.enter_context(
-                api.front.reuse_preflight(shared=True, device=True)
+                api.front.reuse_preflight(shared=True, device=True, fast=True)
+                if getattr(args, "fast_preflight", False)
+                else api.front.reuse_preflight(shared=True, device=True)
                 if getattr(args, "device_preflight", False)
                 else api.front.reuse_preflight(shared=True)
                 if getattr(args, "share_preflight", False)
@@ -2184,6 +2186,11 @@ def main(*, loader=None, after_requests=None):
         help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
     )
     parser.add_argument(
+        "--fast-preflight",
+        action="store_true",
+        help="Warm direct graphs once and check all accumulated failures before advancing each synthetic prefix. Requires --linked-commit and --device-preflight.",
+    )
+    parser.add_argument(
         "--device-preflight",
         action="store_true",
         help="Check logit, cache and position bits with CUDA Rust. Includes --share-preflight.",
@@ -2257,6 +2264,8 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.fast_preflight and not (args.linked_commit and args.device_preflight):
+        parser.error("--fast-preflight requires --linked-commit and --device-preflight")
     if args.linked_commit and (args.spark is None or not args.device_preflight):
         parser.error("--linked-commit requires --spark and --device-preflight")
     if args.bf16_prefill and args.spark != "bf16":
@@ -3078,6 +3087,8 @@ def main(*, loader=None, after_requests=None):
                                         row["share_preflight"] = True
                                     if args.device_preflight:
                                         row["device_preflight"] = True
+                                    if args.fast_preflight:
+                                        row["fast_preflight"] = True
                             if args.linked_shared:
                                 row["linked_shared"] = runner.blocks[32].linked_shared
                             if args.linked_experts:

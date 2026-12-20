@@ -539,7 +539,7 @@ class Stream(Decoder):
             # One long graph per width. Keep all 16-row causal windows.
             with self.attention.compact_suffix(width=fixed) as seen:
                 graph = capture(n)
-            if seen != [(32768, 16)] * (3 * 10 * (n // 16)):
+            if seen != [(32768, 16)] * (target._capture_passes(graph) * 10 * (n // 16)):
                 raise RuntimeError("Incomplete fixed QSA capture")
             graph.fixed = fixed
             return graph

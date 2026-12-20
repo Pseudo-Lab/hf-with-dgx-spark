@@ -23,6 +23,13 @@ from .checks import _CAPTURING
 from .qkv import Projection, joint
 
 
+def _capture_passes(block):
+    """Include the capture itself when auditing every QSA invocation."""
+    from . import front
+
+    return 2 if front._FAST_PREFLIGHT.get() and block._direct else 3
+
+
 def _mixed_residual(runner, op, parts):
     sizes = [v.size(0) for v in parts]
     y, f = _residual(
@@ -1009,7 +1016,7 @@ class Block:
         stream = torch.cuda.Stream(device=runner.device)
         stream.wait_stream(runner.stream)
         with torch.cuda.stream(stream):
-            for _ in range(2):
+            for _ in range(_capture_passes(self) - 1):
                 _, _, snapshots, pending = forward(
                     runner,
                     self.tokens,
@@ -1131,7 +1138,7 @@ def partition_linked(base, taps, *, _pending=None):
                 attn_tile=base.attn_tile,
                 rust_mixer=base.rust_mixer,
             )
-        if seen != [(32768, 16)] * (3 * 10 * (base.width // 16)):
+        if seen != [(32768, 16)] * (_capture_passes(mid) * 10 * (base.width // 16)):
             raise RuntimeError("Incomplete compact QSA capture")
         _same_capture(base, mid)
         if _pending is None:
@@ -1176,9 +1183,9 @@ def pair_linked(base, taps, *, _pending=None):
             attn_tile=base.attn_tile,
             rust_mixer=base.rust_mixer,
         )
-    # Two warm-up passes and one capture. Reject unqualified fallbacks
+    # Audit the warm-up pass(es) and the capture. Reject unqualified fallbacks
     # and a changed model layout before the first user request.
-    if seen != [runner.capacity] * (3 * 10 * (base.width // 16)):
+    if seen != [runner.capacity] * (_capture_passes(short) * 10 * (base.width // 16)):
         raise RuntimeError("Incomplete QSA pair capture")
     _same_capture(base, short)
     if _pending is None:
@@ -1186,7 +1193,7 @@ def pair_linked(base, taps, *, _pending=None):
     else:
         _pending.append(short)
     base.paired = short
-    return len(seen) // 3
+    return len(seen) // _capture_passes(short)
 
 
 def for_length(block, length):

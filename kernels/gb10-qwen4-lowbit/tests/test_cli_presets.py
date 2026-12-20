@@ -1295,3 +1295,25 @@ def test_delta_panels(monkeypatch, args):
     assert inline == dict(default, inline_decay=True, fused_delta_prepare=True)
     assert panels == dict(inline, delta_panels=True)
     assert panels == parse(monkeypatch, *args, "--inline-decay", "--delta-panels")
+
+
+@pytest.mark.parametrize("profile", ["bf16", "w3"])
+def test_prefix_barrier(monkeypatch, profile):
+    assert not parse(monkeypatch, "--spark-1024", profile)["fast_preflight"]
+    for options in (
+        ("--spark-1024", profile),
+        ("--spark", profile, "--linked-commit", "--device-preflight"),
+    ):
+        args = parse(monkeypatch, *options, "--fast-preflight")
+        assert (
+            args["fast_preflight"]
+            and args["linked_commit"]
+            and args["device_preflight"]
+        )
+    for options in (
+        (),
+        ("--spark", profile),
+        ("--spark", profile, "--device-preflight"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *options, "--fast-preflight")

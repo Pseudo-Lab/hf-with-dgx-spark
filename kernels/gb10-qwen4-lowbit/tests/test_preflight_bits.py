@@ -143,7 +143,8 @@ def test_compare_words(gb10, words):
     [(64, i, 31) for i in (0, 1, 2, 4, 7)]
     + [(512, 0, 512), (512, 7, 512), (1024, 0, 1024), (1024, 7, 1024)],
 )
-def test_device_rollback(gb10, width, fault, at):
+@pytest.mark.parametrize("combine", [False, True])
+def test_device_rollback(gb10, width, fault, at, combine):
     preflight = importlib.import_module(gb10.__name__ + ".preflight")
 
     class State:
@@ -201,8 +202,14 @@ def test_device_rollback(gb10, width, fault, at):
                     state.live.view(torch.int32).bitwise_xor_(1)
 
     state = State()
-    with gb10.front.reuse_preflight(shared=True, device=True) as trace:
-        blocks = [Block(32, 0), Block(width, fault)]
+    with gb10.front.reuse_preflight(shared=True, device=True, fast=combine) as trace:
+        if combine and at == 31:
+            # Faults from an earlier graph must survive a matching tail.
+            blocks = [Block(32, fault), Block(width, 0)]
+            if fault == 7:
+                blocks = [Block(32, b) for b in (1, 2, 4, 0)]
+        else:
+            blocks = [Block(32, 0), Block(width, fault)]
         if fault:
             with pytest.raises(RuntimeError, match=f"bits {fault} "):
                 preflight.shared(state, blocks, trace)
@@ -239,3 +246,24 @@ def test_vocab_table(gb10, width):
     keys[0, 1, n - 1, -1] = -0.0
     with pytest.raises(RuntimeError, match="bits 7 "):
         verify.check(now, None, scores, expected)
+
+
+def test_fast_preflight(kernel):
+    target = importlib.import_module(kernel.__name__ + ".target")
+    for options in (
+        {"fast": True},
+        {"fast": True, "shared": True},
+        {"fast": 1, "shared": True, "device": True},
+    ):
+        with pytest.raises(ValueError), kernel.front.reuse_preflight(**options):
+            pass
+    direct = SimpleNamespace(_direct=True)
+    standard = SimpleNamespace(_direct=False)
+    assert target._capture_passes(direct) == 3
+    with kernel.front.reuse_preflight(shared=True, device=True, fast=True):
+        assert target._capture_passes(direct) == 2
+        assert target._capture_passes(standard) == 3
+        with kernel.front.reuse_preflight():
+            assert target._capture_passes(direct) == 3
+        assert target._capture_passes(direct) == 2
+    assert target._capture_passes(direct) == 3
