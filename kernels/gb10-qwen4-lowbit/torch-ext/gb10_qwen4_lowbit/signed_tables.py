@@ -117,6 +117,7 @@ def validate(model, profile):
                 or not op.sign128
                 or op.walsh != (bits == 2)
                 or op.radix84 != (bits == 2)
+                or op.striped
                 or op.low.untyped_storage().data_ptr() in seen
             ):
                 raise ValueError("Changed signed projection")

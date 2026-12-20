@@ -29,6 +29,7 @@ class Expert(torch.nn.Module):
         self.sign128 = projection.sign128 if self.adaptive else False
         self.exceptions = projection.exceptions if self.adaptive else 0
         self.radix84 = projection.radix84 if self.adaptive else False
+        self.striped = projection.striped if self.adaptive else False
         if self.radix84 and (stream or panel):
             raise ValueError("Five-digit packets require standard table dispatch")
         if self.exceptions and (stream or panel):
@@ -68,6 +69,7 @@ class Expert(torch.nn.Module):
                 self.sign128,
                 self.exceptions,
                 self.radix84,
+                self.striped,
             )
         if (
             self.adaptive is not False
@@ -77,6 +79,7 @@ class Expert(torch.nn.Module):
             or self.sign128 is not False
             or self.exceptions != 0
             or self.radix84 is not False
+            or self.striped is not False
         ):
             raise ValueError("Invalid adaptive table flags")
         return progressive.Projection(self.shape, self.bits, self.low, self.table)
@@ -116,6 +119,7 @@ def routed(x, ids, gates, up, down, act):
         or up.sign128 is not down.sign128
         or up.exceptions != down.exceptions
         or up.radix84 is not down.radix84
+        or up.striped is not down.striped
     ):
         raise ValueError("Mismatched pair tables")
     if type(up.grouped) is not bool or up.grouped is not down.grouped:
@@ -185,6 +189,7 @@ def activate(model, pairs, *, grouped=False, stream=False, panel=False):
             or pair[0].sign128 is not pair[1].sign128
             or pair[0].exceptions != pair[1].exceptions
             or pair[0].radix84 is not pair[1].radix84
+            or pair[0].striped is not pair[1].striped
         ):
             raise ValueError("Mismatched pair tables")
         if panel and pair[0].bits != pair[1].bits:

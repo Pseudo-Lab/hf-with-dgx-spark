@@ -270,7 +270,9 @@ unsafe fn apply<
         }
         return;
     }
-    let shared = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
+    let shared = if LAYOUT == 3 {
+        sign_words::stage_scaled(book, (id as u32 * M + row) / 128)
+    } else if const { matches!(BITS, 23 | 31 | 32 | 84) } {
         sign_words::stage::<LAYOUT>(book)
     } else if PAIRS {
         pair_words::load::<BITS>(book)
@@ -669,6 +671,105 @@ entry!(
     false,
     0,
     2048
+);
+
+// Layout 3 stores a scale per 128 output rows. Launch only with 4
+// or 8 warps, so the entire block can share the same scaled table.
+entry!(
+    stripe84_up,
+    2048,
+    1024,
+    84,
+    false,
+    false,
+    false,
+    false,
+    false,
+    3
+);
+entry!(
+    stripe84_down,
+    512,
+    2048,
+    84,
+    false,
+    false,
+    false,
+    false,
+    false,
+    3
+);
+entry!(
+    stripe84_batch_up,
+    2048,
+    1024,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false,
+    3
+);
+entry!(
+    stripe84_batch_down,
+    512,
+    2048,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false,
+    3
+);
+entry!(
+    stripe84_token_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    3
+);
+entry!(
+    stripe84_token_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    3
+);
+entry!(
+    stripe84_vector_up,
+    2048,
+    1024,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    3
+);
+entry!(
+    stripe84_vector_down,
+    512,
+    2048,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    3
 );
 
 // 84 selects the bounded five-digit tag layout (not a bit count).

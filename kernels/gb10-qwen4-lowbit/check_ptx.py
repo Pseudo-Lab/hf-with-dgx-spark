@@ -220,7 +220,8 @@ EXPECTED = {
         "sign_pack": 3,
         "radix84_pack": 3,
         **{
-            f"radix84{tail}_{side}": 6
+            f"{family}{tail}_{side}": 6
+            for family in ("radix84", "stripe84")
             for tail in ("", "_batch", "_token", "_vector")
             for side in ("up", "down")
         },
@@ -529,7 +530,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|radix84(?:_batch|_token|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84)(?:_batch|_token|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1566,6 +1567,34 @@ def signed_vector_ptx(text):
         )
 
 
+def stripe84_ptx(text):
+    """Stage four scaled levels once. Keep integer tags and the same MMA loop."""
+    for suffix in ("", "_token", "_batch", "_vector"):
+        for side in ("up", "down"):
+            name = f"stripe84{suffix}_{side}"
+            match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+            check(match is not None, f"Missing {name}")
+            body = match.group(0)
+            vectors = suffix == "_vector"
+            mm = 32 if side == "down" or vectors else 16
+            check(
+                body.count("mul.rn.bf16x2") == 2
+                and body.count("ld.global.v4.u32")
+                == 1 + (3 if vectors else 1) * mm // 4
+                and body.count("st.shared.v4.u32") == body.count("bar.sync") == 1
+                and body.count("ld.shared.v4.u32") == body.count("mma.sync") == mm
+                and body.count("prmt.b32") == 8 * mm + 2
+                and body.rfind("mul.rn.bf16x2")
+                < body.index("bar.sync")
+                < body.index("mma.sync")
+                and all(
+                    s not in body
+                    for s in ("ld.shared.v2.u32", "rem.", "div.", ".local ", ".ftz")
+                ),
+                f"Different one-byte scale or packed projection in {name}",
+            )
+
+
 def radix84_ptx(text):
     """Pin vector packet reads and the exact shared decoder for each entry."""
     check("switch_$_table_$_radix84" not in text, "Unexpected global digit table")
@@ -2141,6 +2170,7 @@ def run(names, *, build=False, compile_again=False):
             walsh_ptx(ptx.read_text())
             sign128_ptx(ptx.read_text())
             radix84_ptx(ptx.read_text())
+            stripe84_ptx(ptx.read_text())
             exceptions_ptx(ptx.read_text())
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
