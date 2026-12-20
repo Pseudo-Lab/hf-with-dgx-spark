@@ -29,11 +29,13 @@ def slow(raw, levels, walsh=False, sign128=False):
         # Independently permute the dictionary rows per coordinate.
         levels = torch.stack(
             [
-                levels[[t ^ ((((t // 2) & i).bit_count()) % 2) for t in range(16)]]
+                levels[
+                    [t ^ ((((t // 2) & i).bit_count()) % 2) for t in range(len(levels))]
+                ]
                 for i in range(8)
             ]
         )
-    if sign128:
+    elif sign128:
 
         def pattern(t):
             interior = [(t >> k) & 1 for k in range(1, 7)]
@@ -59,8 +61,8 @@ def slow(raw, levels, walsh=False, sign128=False):
 @pytest.mark.parametrize("bits", [2, 3])
 @pytest.mark.parametrize(
     "walsh,sign128",
-    [(False, False), (True, False), (False, True)],
-    ids=["plain", "walsh", "sign128"],
+    [(False, False), (True, False), (False, True), (True, True)],
+    ids=["plain", "walsh", "sign128", "walsh128"],
 )
 def test_encoded_words(gb10, bits, same, walsh, sign128):
     mod = import_module(gb10.__name__ + ".lane_tables")
@@ -90,8 +92,8 @@ def test_encoded_words(gb10, bits, same, walsh, sign128):
 @pytest.mark.parametrize("k", [512, 2048])
 @pytest.mark.parametrize(
     "walsh,sign128",
-    [(False, False), (True, False), (False, True)],
-    ids=["plain", "walsh", "sign128"],
+    [(False, False), (True, False), (False, True), (True, True)],
+    ids=["plain", "walsh", "sign128", "walsh128"],
 )
 def test_project(gb10, bits, k, same, walsh, sign128):
     mod = import_module(gb10.__name__ + ".lane_tables")
@@ -165,7 +167,7 @@ def test_project(gb10, bits, k, same, walsh, sign128):
             replace(op, table=op.table[:-1]),
             replace(op, walsh=None),
             replace(op, sign128=None),
-            replace(op, sign128=True, walsh=True),
+            replace(op, sign128=True, pairs=True),
             replace(op, sign128=not sign128),
             replace(op, pairs=True, walsh=True),
             replace(op, low=op.low[:-1]),
@@ -241,8 +243,8 @@ def test_lane_jobs(gb10, n):
 @pytest.mark.parametrize("bits,padded", [(2, False), (3, False), (2, True), (3, True)])
 @pytest.mark.parametrize(
     "walsh,sign128",
-    [(False, False), (True, False), (False, True)],
-    ids=["plain", "walsh", "sign128"],
+    [(False, False), (True, False), (False, True), (True, True)],
+    ids=["plain", "walsh", "sign128", "walsh128"],
 )
 def test_lane_grouped(gb10, bits, padded, same, walsh, sign128):
     nested = import_module(gb10.__name__ + ".nested")
@@ -292,8 +294,8 @@ def test_lane_grouped(gb10, bits, padded, same, walsh, sign128):
 @pytest.mark.parametrize("bits", [2, 3])
 @pytest.mark.parametrize(
     "walsh,sign128",
-    [(False, False), (True, False), (False, True)],
-    ids=["plain", "walsh", "sign128"],
+    [(False, False), (True, False), (False, True), (True, True)],
+    ids=["plain", "walsh", "sign128", "walsh128"],
 )
 def test_stream_routes(gb10, same, bits, walsh, sign128):
     prefix = (
@@ -408,8 +410,8 @@ def test_stream_routes(gb10, same, bits, walsh, sign128):
 @pytest.mark.parametrize("bits", [2, 3])
 @pytest.mark.parametrize(
     "walsh,sign128",
-    [(False, False), (True, False), (False, True)],
-    ids=["plain", "walsh", "sign128"],
+    [(False, False), (True, False), (False, True), (True, True)],
+    ids=["plain", "walsh", "sign128", "walsh128"],
 )
 def test_verification_panel(gb10, same, bits, walsh, sign128):
     prefix = (
@@ -573,8 +575,15 @@ def test_sign128_signs(kernel, bits):
         assert [((start ^ int(v)) & 65535) for v in decoded[i].view(torch.int16)] == [
             z << 15 for z in signs
         ]
-    with pytest.raises(ValueError):
-        mod.reference(raw, levels, walsh=True, sign128=True)
+    repeat = mod._sign_masks("cpu", sign128=True, walsh=True).view(128, 8)
+    assert torch.equal(repeat, mod._sign_masks("cpu").view(16, 8).repeat(8, 1))
+    other = mod.reference(raw, levels, walsh=True, sign128=True)
+    second = other.view(-1, 4, 4, 2).transpose(1, 2).reshape(-1, 8)
+    for i, (t, symbol) in enumerate(zip(tags.tolist(), symbols.tolist(), strict=True)):
+        start = int(levels[t & ~1, symbol].view(torch.int16))
+        assert [((start ^ int(v)) & 65535) for v in second[i].view(torch.int16)] == [
+            z << 8 for z in repeat[t].tolist()
+        ]
     with pytest.raises(ValueError):
         mod.reference(raw, levels)
     levels[1, 0] = 0.0
@@ -583,11 +592,12 @@ def test_sign128_signs(kernel, bits):
 
 
 @pytest.mark.parametrize("bits", [2, 3])
-def test_sign128_bounds(gb10, same, bits):
+@pytest.mark.parametrize("walsh", [False, True])
+def test_sign128_bounds(gb10, same, bits, walsh):
     """All launch geometries, including the last metadata word of the last expert."""
     mod = import_module(gb10.__name__ + ".lane_tables")
     dev = torch.device("cuda", torch.cuda.current_device())
-    enc = mod.Encoder(grid(bits, dev, sign128=True), sign128=True)
+    enc = mod.Encoder(grid(bits, dev, sign128=True), sign128=True, walsh=walsh)
     binding = gb10.front.qualify(dev)
     assert binding is not None
     ids = torch.arange(8, device=dev).roll(1).repeat(2, 1)

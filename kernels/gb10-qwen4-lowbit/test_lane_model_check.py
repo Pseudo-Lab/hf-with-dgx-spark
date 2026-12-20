@@ -51,6 +51,26 @@ class LaneModel(unittest.TestCase):
             self.assertEqual(v.calls(wide), ["lane40_up", "lane40_down"] * 40)
             self.assertEqual(v.calls(packed), [f"lane{b}5_up", f"lane{b}5_down"] * 40)
 
+    def test_seven_bit_tags(self):
+        for b in (2, 3):
+            d = example(b)
+            packed = f"packed{b}"
+            expected = deepcopy(d["matrices"])
+            args = {"sign128": True, "expected_sample": "f" * 64}
+            d["sample"] = args["expected_sample"]
+            self.assertRaises(ValueError, v.matrices, d, expected, **args)
+            for row in d["matrices"]:
+                target = row["stores"][packed]
+                target["bytes"] = target["values"] * (8 * b + 7) // 64
+            self.assertEqual(
+                v.matrices(d, expected, **args)["checked_values"], 32212254720
+            )
+            self.assertRaises(
+                ValueError, v.matrices, d, expected, expected_sample=d["sample"]
+            )
+            d["matrices"][-1]["stores"][packed]["bytes"] -= 1
+            self.assertRaises(ValueError, v.matrices, d, expected, **args)
+
     def test_storage(self):
         for b in (2, 3):
             d = example(b)

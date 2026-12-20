@@ -1,5 +1,5 @@
 //! Eight signed scalar selectors and a seven-bit table index per lane.
-//! The 128 indices enumerate even-parity sign patterns. The coordinate
+//! The 128 rows use either all even-parity patterns or Walsh signs. All
 //! signs are applied to BF16 bits, preserving both signs of zero.
 //! Widths are in bits per eight values. Keep the same BF16 MMA operands
 //! and reduction order as the independent four-bit-per-weight carrier.
@@ -40,6 +40,20 @@ unsafe fn minimum(x: u32) -> u32 {
 // FP32 error terms. Smaller indices win ties at both levels.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn sign_assign(x: *const u16, entries: *const u64, dst: *mut u32) {
+    assign::<false>(x, entries, dst)
+}
+
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn sign_walsh_assign(
+    x: *const u16,
+    entries: *const u64,
+    dst: *mut u32,
+) {
+    assign::<true>(x, entries, dst)
+}
+
+#[inline(always)]
+unsafe fn assign<const WALSH: bool>(x: *const u16, entries: *const u64, dst: *mut u32) {
     let t = _thread_idx_x();
     let lane = t % 32;
     let group = _block_idx_x() * 4 + t / 32;
@@ -52,7 +66,9 @@ pub unsafe extern "ptx-kernel" fn sign_assign(x: *const u16, entries: *const u64
         let mut error = 0f32;
         let mut encoded = 0;
         for j in 0..8u32 {
-            let flip = if j == 0 {
+            let flip = if WALSH {
+                ((id >> 1) & j).count_ones() & 1
+            } else if j == 0 {
                 0
             } else if j < 7 {
                 (id >> j) & 1

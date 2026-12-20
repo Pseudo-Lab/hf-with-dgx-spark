@@ -11,6 +11,7 @@ import lane_fit_check as base
 import summarize
 
 OUT = ev.OUT.parent / "walsh-fit"
+EXPANDED = ev.OUT.parent / "sign128-fit"
 SOURCES = ("fit_lanes.rs", "fit_p4.rs", "lane_fit.py", "p4_fit.py", "walsh_fit.py")
 STEPS = (0, 1, 2, 4, 8, 16, 32, 48, 64, 96)
 # Independent CPU dry run on four fixed panels. The last one never
@@ -35,6 +36,34 @@ PINS = {
 }
 
 
+EXPANDED_PINS = {
+    "same1282": [
+        "47d4afe2085dff486f1e0729686997194d7efb950e136014bb7f1432f0176e25",
+        "9deea69f22f8cb1ac4eb3985b691ee40c7220fc9356b0455fc98a2d2b3df39cb",
+    ],
+    "same1283": [
+        "89a98c92a950811f3e93e0cbe4b9533f649ae26e872e5bd5a1d328cba7999689",
+        "af46a88518b4b934c51b17cc69a6d1501b39de20f38f5a0cdfaaa4842c204597",
+    ],
+    "sign1282": [
+        "1acdc0d4a5fb52eaa914ad80bf64ba8e89b053c21b00da8abb2b8a4f06c0b862",
+        "7659dd76737b754973b668edfe53ed35068ab4fb80d7241d99b3b4c8218bd3d5",
+    ],
+    "sign1283": [
+        "841e818870533e3e0e2fb977c68f2986a6f4a6424917605abdac3f535c1d7b13",
+        "aaaf7a76bda26c16ffa390ad32871bb8b7836889e21350ada726295f26b01717",
+    ],
+    "walsh1282": [
+        "bdd906994e53df0d4fba35943a943bf071c6f3204ec5a2fc09929ed818d9d535",
+        "82b57237ed1eb74955daad1822a4f89caa5131630f90e7109bea15131d117c74",
+    ],
+    "walsh1283": [
+        "dd36e6da84094e74a48ff03a5687d284acdcfce1ec7a76c4e5e4c486e00ca6d6",
+        "abe3655aec97bf5e3939ba36dfa224515f53177c4977f6339879fed80a5d7bad",
+    ],
+}
+
+
 def group(rows):
     energy, error, recovered = (math.fsum(r[i] for r in rows) for i in range(3))
     return {
@@ -46,17 +75,21 @@ def group(rows):
 
 
 def validate_one(k, item):
+    expanded = k in EXPANDED_PINS
+    pins = EXPANDED_PINS if expanded else PINS
+    ev.check(k in pins, "Unknown sign pattern")
+    count = 128 if expanded else 16
     bits = int(k[-1])
     rows = item["rows"]
     levels = item["levels"]
     loss = item["trace"]
     ev.check(
         set(item) == {"levels", "trace", "rows", "step", "words"}
-        and len(levels) == 16
+        and len(levels) == count
         and len(rows) == 80,
         "Missing panel or matrix",
     )
-    for i in range(0, 16, 2):
+    for i in range(0, count, 2):
         row = levels[i]
         vals = [base.as_float(v) for v in row]
         ev.check(
@@ -86,7 +119,7 @@ def validate_one(k, item):
             "Bad matrix or lane count",
         )
     ev.check(
-        [ev.fingerprint([rows, levels, loss]), item["words"]] == PINS[k],
+        [ev.fingerprint([rows, levels, loss]), item["words"]] == pins[k],
         "Different CPU results",
     )
     return {
@@ -95,7 +128,7 @@ def validate_one(k, item):
     }
 
 
-def audit(d, prior, *, git):
+def audit(d, prior, *, git, expanded=False):
     ev.check(
         d["verified"]
         == ev.fingerprint({k: v for k, v in d.items() if k != "verified"}),
@@ -121,33 +154,53 @@ def audit(d, prior, *, git):
                 "Source mismatch " + name,
             )
     sets = d["sets"]
-    ev.check(sets.keys() == PINS.keys(), "Missing paired fit")
+    pins = EXPANDED_PINS if expanded else PINS
+    ev.check(sets.keys() == pins.keys(), "Missing paired fit")
     stats = {k: validate_one(k, v) for k, v in sets.items()}
     result = {}
     for b in ("2", "3"):
-        a = "same" + b
-        c = "walsh" + b
+        suffix = ("128" if expanded else "") + b
+        a = "same" + suffix
+        c = ("sign" if expanded else "walsh") + suffix
+        label = "sign128" if expanded else "walsh"
         pairs = list(zip(sets[a]["rows"], sets[c]["rows"], strict=True))
         ev.check(all(x[0] == y[0] for x, y in pairs), "Different test weights")
         result[b] = {
             "baseline": stats[a],
-            "walsh": stats[c],
+            label: stats[c],
             "won": sum(x[1] > y[1] for x, y in pairs),
             "delta": 1 - stats[c]["all"]["relative"] / stats[a]["all"]["relative"],
             "values": sum(r[3] for r, _ in pairs) * 8,
-            "table_bytes": 256,
-            "bits": int(b) + 0.5,
+            "table_bytes": 2048 if expanded else 256,
+            "bits": int(b) + (0.875 if expanded else 0.5),
         }
+        if expanded:
+            w = "walsh" + suffix
+            control = list(zip(sets[w]["rows"], sets[c]["rows"], strict=True))
+            ev.check(
+                all(x[0] == y[0] for x, y in control), "Different comparison panel"
+            )
+            result[b].update(
+                walsh128=stats[w],
+                won_vs_walsh=sum(x[1] > y[1] for x, y in control),
+                delta_vs_walsh=1
+                - stats[c]["all"]["relative"] / stats[w]["all"]["relative"],
+            )
     return result
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--folder", type=Path, default=OUT)
+    p.add_argument("--folder", type=Path)
     p.add_argument("--prior", type=Path, default=base.OUT / "result.json")
     p.add_argument("--git", action="store_true")
+    p.add_argument("--expanded", action="store_true")
     a = p.parse_args()
-    result = audit(ev.read(a.folder / "fit.json"), ev.read(a.prior), git=a.git)
+    if a.folder is None:
+        a.folder = EXPANDED if a.expanded else OUT
+    result = audit(
+        ev.read(a.folder / "fit.json"), ev.read(a.prior), git=a.git, expanded=a.expanded
+    )
     ev.check(result == ev.read(a.folder / "summary.json"), "Summary mismatch")
     for b, record in result.items():
         print(b, record["won"], record["delta"])

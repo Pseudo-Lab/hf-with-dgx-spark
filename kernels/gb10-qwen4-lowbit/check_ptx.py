@@ -210,6 +210,7 @@ EXPECTED = {
         "walsh_assign": 3,
         "sign_dictionary": 2,
         "sign_assign": 3,
+        "sign_walsh_assign": 3,
         "sign_pack": 3,
         **{
             f"sign128_{bits}{kind}_{side}": 6

@@ -11,13 +11,21 @@ import walsh_fit_check as audit
 
 class Signs(unittest.TestCase):
     def test_walsh_fit(self):
-        folder = Path(os.environ.get("WALSH_FIT", audit.OUT))
+        self.verify(Path(os.environ.get("WALSH_FIT", audit.OUT)), False)
+
+    def test_sign128_fit(self):
+        self.verify(Path(os.environ.get("SIGN128_FIT", audit.EXPANDED)), True)
+
+    def verify(self, folder, expanded):
         d = ev.read(folder / "fit.json")
         prior = ev.read(audit.base.OUT / "result.json")
         self.assertEqual(
-            audit.audit(d, prior, git=False), ev.read(folder / "summary.json")
+            audit.audit(d, prior, git=False, expanded=expanded),
+            ev.read(folder / "summary.json"),
         )
-        for key in audit.PINS:
+        with self.assertRaisesRegex(ValueError, "paired fit"):
+            audit.audit(d, prior, git=False, expanded=not expanded)
+        for key in audit.EXPANDED_PINS if expanded else audit.PINS:
             original = d["sets"][key]
             for name, error in (
                 ("step", "screening"),

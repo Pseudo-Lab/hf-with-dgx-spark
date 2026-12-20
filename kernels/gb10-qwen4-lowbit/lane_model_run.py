@@ -21,12 +21,14 @@ import torch
 import wiki_trace
 
 
-def signed(mod, fit, bits, *, walsh=False):
+def signed(mod, fit, bits, *, walsh=False, sign128=False):
     v = (
         torch.tensor(fit["grids"][str(bits)], dtype=torch.int32, device="cuda")
         .short()
         .view(torch.bfloat16)
     )
+    if sign128:
+        return mod.Encoder(v, walsh=walsh, sign128=True)
     return mod.Encoder(v, walsh=True) if walsh else mod.Encoder(v)
 
 
@@ -39,6 +41,7 @@ def walsh_table(book, grid):
     mask = (torch.stack((h, -h), dim=1) < 0).to(
         device=book.device, dtype=torch.uint8
     ) * 128
+    mask = mask.repeat(len(book) // 16, 1, 1)
     actual = book[1::2].transpose(1, 2)
     ev.check(torch.equal(mask, actual), "Changed Walsh signs")
     mirrored = grid[::2].clone()
@@ -46,7 +49,34 @@ def walsh_table(book, grid):
     ev.check(torch.equal(mirrored, grid[1::2]), "Expected exact BF16 mirrors")
 
 
-def complete(panel, raw, encoded, *, walsh=False):
+def parity_table(book, grid):
+    """Reconstruct each eight-bit sign byte from its first seven signs."""
+    ev.check(torch.equal(book[::2], grid[::2]), "Changed base levels")
+    masks = []
+    for index in range(64):
+        # The even member starts positive. The odd member is its complement.
+        low = index << 1
+        high = (low.bit_count() & 1) << 7
+        line = [128 if (low | high) & (1 << j) else 0 for j in range(8)]
+        masks.append([line, [128 - v for v in line]])
+    want = torch.tensor(masks, dtype=torch.uint8, device=book.device)
+    ev.check(torch.equal(book[1::2].transpose(1, 2), want), "Changed sign parity")
+    mirrored = grid[::2].clone()
+    mirrored[:, :, 1] ^= 128
+    ev.check(torch.equal(mirrored, grid[1::2]), "Expected exact BF16 mirrors")
+
+
+def tag_pairs(words, start, count):
+    """Use byte offsets, independently of the GPU's 32-bit funnel shifts."""
+    ev.check(not start % 2 and not count % 2, "Unpaired lane check")
+    data = words.view(torch.uint8).view(-1, 7)[start // 2 : (start + count) // 2].int()
+    tail = data[:, 3]
+    left = data[:, 0] | (data[:, 1] << 8) | (data[:, 2] << 16) | ((tail & 15) << 24)
+    right = (tail >> 4) | (data[:, 4] << 4) | (data[:, 5] << 12) | (data[:, 6] << 20)
+    return torch.stack([left, right], dim=1).flatten()
+
+
+def complete(panel, raw, encoded, *, walsh=False, sign128=False):
     """Compare every symbol and tag, after undoing the tile permutation."""
     n, m, k = encoded.validate()
     words = encoded.low
@@ -60,11 +90,17 @@ def complete(panel, raw, encoded, *, walsh=False):
             grid = panel.repeat(1, 2)
         else:
             grid = panel
-        book = encoded.table.view(torch.uint8).view(16, 2, 8).transpose(1, 2)
-        grid = grid.view(torch.uint8).view(16, 8, 2)
+        size = 128 if sign128 else 16
+        book = encoded.table.view(torch.uint8).view(size, 2, 8).transpose(1, 2)
+        grid = grid.view(torch.uint8).view(size, 8, 2)
+        ev.check(
+            encoded.walsh is walsh and encoded.sign128 is sign128,
+            "Wrong decoder family",
+        )
         if walsh:
-            ev.check(encoded.walsh, "Wrong decoder family")
             walsh_table(book, grid)
+        elif sign128:
+            parity_table(book, grid)
         else:
             ev.check(torch.equal(book, grid), "Different decoder table")
     width = k // 32
@@ -82,8 +118,11 @@ def complete(panel, raw, encoded, *, walsh=False):
             passed &= (recovered == expected).all()
             continue
         low = words[: 2 * plane].view(plane, 2)[start : start + count]
+        meta = words[encoded.bits * plane :]
         tags = (
-            words[encoded.bits * plane :].view(torch.int16)[start : start + count].int()
+            tag_pairs(meta, start, count)
+            if sign128
+            else meta.view(torch.int16)[start : start + count].int()
         )
         high = (
             words[2 * plane + start : 2 * plane + start + count]
@@ -101,8 +140,9 @@ def complete(panel, raw, encoded, *, walsh=False):
             x = (low[:, j // 2] >> (2 * (j % 2))) & 0x33333333
             if high is not None:
                 x = x | (((high >> j) & 0x11111111) << 2)
-            for i in range(4):
-                x = x | (((tags >> (4 * j + i)) & 1) << (4 * i + 3))
+            span = 7 if sign128 else 4
+            for i in range(span):
+                x = x | (((tags >> (span * j + i)) & 1) << (4 * i + 3))
             passed &= (x == expected[:, j]).all()
     ev.check(passed.item(), "A packed value, tag or destination differs")
 
@@ -115,10 +155,21 @@ def selected(raw, i, op, m):
     return raw[expert, row].cpu().view(torch.uint8).numpy().tobytes()
 
 
-def prepare(root, mod, fit, bits, d, *, compact_only=False, pairs=None, walsh=False):
-    ev.check(not walsh or pairs is None, "Choose a single table family")
+def prepare(
+    root,
+    mod,
+    fit,
+    bits,
+    d,
+    *,
+    compact_only=False,
+    pairs=None,
+    walsh=False,
+    sign128=False,
+):
+    ev.check(pairs is None or not (walsh or sign128), "Choose a single table family")
     if pairs is None:
-        enc = signed(mod, fit, bits, walsh=walsh)
+        enc = signed(mod, fit, bits, walsh=walsh, sign128=sign128)
         levels = enc.levels
         sample = fit["words"][str(bits)]
     else:
@@ -159,7 +210,7 @@ def prepare(root, mod, fit, bits, d, *, compact_only=False, pairs=None, walsh=Fa
                 start = r.clock()
                 w = enc.pack(raw, padded=tag.startswith("wide"))
                 elapsed = r.clock() - start
-                complete(levels, raw, w, walsh=walsh)
+                complete(levels, raw, w, walsh=walsh, sign128=sign128)
                 record["stores"][tag] = {
                     "ns": elapsed,
                     "bytes": w.low.nbytes,

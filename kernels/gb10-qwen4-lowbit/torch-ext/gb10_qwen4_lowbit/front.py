@@ -638,6 +638,7 @@ def _functions(context, index):
             "walsh_assign",
             "sign_dictionary",
             "sign_assign",
+            "sign_walsh_assign",
             "sign_pack",
             "sign128_23_up",
             "sign128_23_down",
