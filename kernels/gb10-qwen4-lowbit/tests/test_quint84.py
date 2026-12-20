@@ -51,3 +51,23 @@ def test_packet_order(gb10, n, same):
             raw[-1, -1, -1] = bad
             with pytest.raises(ValueError):
                 api.quintets(raw, codes, grid)
+
+
+def test_quint_policy(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(Path(__file__).resolve().parents[1] / "torch-ext")
+    from gb10_qwen4_lowbit import lane_tables as api
+
+    initial = api._QUINT.get()
+    for bad in (True, None, 4, (True, 8), (1, 8), (4, 16), (4,), (4, 8, 4), [4, 8]):
+        with pytest.raises(ValueError), api.quint_warps(panel=bad):
+            pass
+        assert api._QUINT.get() == initial
+    with pytest.raises(RuntimeError), api.quint_warps(token=(4, 8), panel=(8, 4)):
+        assert api._QUINT.get() == ((4, 8), (8, 4))
+        with api.quint_warps():
+            assert api._QUINT.get() == initial
+        assert api._QUINT.get() == ((4, 8), (8, 4))
+        raise RuntimeError("capture cancelled")
+    assert api._QUINT.get() == initial

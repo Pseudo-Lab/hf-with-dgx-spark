@@ -59,6 +59,7 @@ class Profile:
     sources: set
     order: list
     hits: dict
+    warps: dict | None = None
 
 
 STANDARD = Profile("stripe", 2048, PTX, SOURCES, ORDER, HITS)
@@ -74,7 +75,9 @@ def times(d, profile=STANDARD):
     order = profile.order
     outputs = d["output"]
     check(
-        set(outputs) == set(order) and outputs[order[0]] == outputs[order[1]],
+        set(outputs) == set(order)
+        and outputs[order[0]] == outputs[order[1]]
+        and (profile.warps is None or len(set(outputs.values())) == 1),
         "A matched control changed the values",
     )
     for v in outputs.values():
@@ -82,19 +85,22 @@ def times(d, profile=STANDARD):
     rows = d["us"]
     check(
         len(rows) == TRIALS
-        and all(len(t) == 6 and all(ev.finite(x) and x > 0 for x in t) for t in rows),
+        and all(
+            len(t) == len(order) and all(ev.finite(x) and x > 0 for x in t)
+            for t in rows
+        ),
         "Wrong timing order",
     )
     return {
-        k: statistics.median((x[j] + x[5 - j]) / 2 for x in rows)
-        for j, k in enumerate(order[:3])
+        k: statistics.median((x[j] + x[-1 - j]) / 2 for x in rows)
+        for j, k in enumerate(order[: len(order) // 2])
     }
 
 
 def totals(pairs, profile=STANDARD):
     order = profile.order
-    result = {k: sum(t[k] for t in pairs) for k in order[:3]}
-    for k in order[1:3]:
+    result = {k: sum(t[k] for t in pairs) for k in order[: len(order) // 2]}
+    for k in order[1 : len(order) // 2]:
         result[k + "_wins"] = sum(t[k] < t[order[0]] for t in pairs)
         result[k + "_speed"] = result[order[0]] / result[k]
     return result
@@ -130,6 +136,10 @@ def audit(d, refs, git, profile=STANDARD):
         and d["order"] == profile.order
         and d["repeats"] == REPEATS,
         "Wrong model or launch",
+    )
+    check(
+        d.get("warps") == profile.warps,
+        "Changed block dimensions",
     )
     check(
         len(d["layers"]) == 40
