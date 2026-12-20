@@ -44,6 +44,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_replay_hf_release.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git"),
     (BASE.parent / "docs", "test_hf_wide.py", None),
+    (BASE.parent / "docs", "check_hf_sign_decode.py", "--git"),
+    (BASE.parent / "docs", "test_hf_sign_decode.py", None),
     (BASE.parent / "docs", "check_hf_head_scan.py", "--git"),
     (BASE.parent / "docs", "test_hf_head_scan.py", None),
     (BASE.parent / "docs", "check_hf_expert_jobs.py", "--git"),
@@ -824,6 +826,10 @@ CHECKS = (
     (LOWBIT, "test_lane_time.py", None),
     (LOWBIT, "walsh_grid_check.py", "--git"),
     (LOWBIT, "test_walsh_grid_check.py", None),
+    (LOWBIT, "sign_decode_check.py", "--git"),
+    (LOWBIT, "test_sign_decode_check.py", None),
+    (LOWBIT, "sign_code_check.py", "--git"),
+    (LOWBIT, "test_sign_code_check.py", None),
 )
 
 

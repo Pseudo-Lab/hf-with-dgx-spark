@@ -1,0 +1,14 @@
+{
+  "assembler": "Cuda compilation tools, release 13.0, V13.0.88",
+  "target": "sm_121",
+  "controls": 536,
+  "common": "7f0cb797f4976c0cec28315611d28dcfcd0b26cd597909fa44a644c1d2341a8b",
+  "changed": [],
+  "added": {
+    "sign128_23_token_down": "9092d4448679f00dab4a545ac3a2ddefbbb815883def29d477b4ed9f63a1eb32",
+    "sign128_23_token_up": "8a462c9fdd3b5d1cd520318581630fe4759c11f39e5c769ea5ea242a0cd2c69a",
+    "sign128_31_token_down": "ad303e2912ec754756a4cc2e99b64b027c90b25600113ccba0f6dcd22d5901b1",
+    "sign128_31_token_up": "362ac5c6cf977bf9463a6ce8811a063b273acf93f725e507c1a670178ebc6efe"
+  },
+  "stream_alias": true
+}
