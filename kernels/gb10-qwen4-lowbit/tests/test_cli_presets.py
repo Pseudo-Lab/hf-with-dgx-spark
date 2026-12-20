@@ -1242,3 +1242,36 @@ def test_short_residual(monkeypatch, profile, operation):
     base = parse(monkeypatch, "--spark-1024", profile)
     assert base["short_residual"] is None
     assert args == {**base, "short_residual": operation}
+
+
+@pytest.mark.parametrize("name", ["--spark", "--spark-1024"])
+@pytest.mark.parametrize("policy", ["fused", "staged"])
+def test_bf16_prefill(monkeypatch, name, policy):
+    before = parse(monkeypatch, name, "bf16")
+    actual = parse(monkeypatch, name, "bf16", "--bf16-prefill", policy)
+    assert before["bf16_prefill"] is None
+    assert actual == {
+        **before,
+        "bf16_prefill": policy,
+        "prompt_mixer": True,
+        "rust_scan": True,
+        "fused_delta_prepare": True,
+        "fused_residual": True,
+        "pipelined_qsa": True,
+        "sparse_values": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        (),
+        ("--spark", "w3"),
+        ("--spark-1024", "w3"),
+        ("--spark", "bf16", "--cached", "weights.safetensors"),
+        ("--spark", "bf16", "--reuse-prefix"),
+    ],
+)
+def test_bf16_prefill_conflicts(monkeypatch, args):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *args, "--bf16-prefill", "staged")

@@ -259,7 +259,7 @@ pub unsafe extern "ptx-kernel" fn w3_fused_one_up(
 }
 
 #[inline(always)]
-unsafe fn single<const K: u32, const M: u32, const GATE: bool>(
+pub(super) unsafe fn single<const K: u32, const M: u32, const GATE: bool>(
     x: *const u32,
     data: impl Reader,
     offs: *const u32,

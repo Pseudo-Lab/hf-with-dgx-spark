@@ -22,6 +22,7 @@ mod dual;
 mod embeddings;
 mod experts;
 mod exponent;
+mod exponent_stage;
 mod gate_kv;
 mod hc;
 mod hc_tail;

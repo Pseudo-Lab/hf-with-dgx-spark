@@ -591,3 +591,22 @@ prefill!(vzip_long_up, true, true, 2048, 1024, 8, false);
 prefill!(exp_long_down, false, false, 512, 2048, 8, false);
 prefill!(zip_long_down, true, false, 512, 2048, 8, false);
 prefill!(vzip_long_down, true, true, 512, 2048, 8, false);
+
+/// # Safety
+/// Checked single-row jobs, 32 blocks x 64 threads with one warp
+/// per projection half. See the staged exponent prefill contract.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn exp_fused_one_up(
+    x: *const u32,
+    low: *const u32,
+    high: *const u32,
+    side: *const u32,
+    offs: *const u32,
+    labels: *const u32,
+    y: *mut u16,
+    perm: *const u64,
+    silu: *const u16,
+) {
+    let data = Source::<false, false>(Data { low, high, side });
+    super::prefill::single::<2048, 1024, true>(x, data, offs, labels, y, perm, silu);
+}
