@@ -910,6 +910,10 @@ CHECKS = (
     (LOWBIT, "test_stripe_kernel.py", None),
     (LOWBIT, "lane_impact_check.py", "--git"),
     (LOWBIT, "test_lane_impact.py", None),
+    (LOWBIT, "dgpp_http_check.py", "--git"),
+    (LOWBIT, "test_dgpp_http.py", None),
+    (LOWBIT, "lane_reductions.py", "--git"),
+    (LOWBIT, "test_lane_reductions.py", None),
 )
 
 
@@ -1096,6 +1100,8 @@ FOCUS = {
         "test_lane_order.py",
         "lane_impact_check.py",
         "test_lane_impact.py",
+        "lane_reductions.py",
+        "test_lane_reductions.py",
         "lane_ties.py",
         "test_lane_ties.py",
         "quant_refit_order.py",
