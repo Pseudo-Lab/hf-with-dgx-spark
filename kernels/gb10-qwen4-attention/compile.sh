@@ -23,18 +23,19 @@ export CARGO_TARGET_DIR="$PWD/target"
 cargo build --locked --release --target nvptx64-nvidia-cuda -Zbuild-std=core
 file=target/nvptx64-nvidia-cuda/release/gb10_qwen4_attention.ptx
 grep -q '^\.target sm_121$' "$file"
-# Bound just the two-pass grouped kernel to admit three 128-thread
-# blocks per SM on GB10. Keep the original compiler output intact.
+# Admit three blocks of 128 threads with two channel passes or
+# four blocks with the smaller query tile. Cap only these kernels.
 tuned="$CARGO_TARGET_DIR/grouped.ptx"
 awk '
-    /^\.visible \.entry attend_channels\(/ { found = 1 }
+    /^\.visible \.entry attend_(channels|bands)\(/ { found = 168 }
+    /^\.visible \.entry attend_pairs\(/ { found = 128 }
     found && /^\{/ {
-        print ".maxnreg 168"
+        print ".maxnreg " found
         count++
         found = 0
     }
     { print }
-    END { if (count != 1 || found) exit 1 }
+    END { if (count != 3 || found) exit 1 }
 ' "$file" > "$tuned"
 file="$tuned"
 ptxas -v --gpu-name sm_121 "$file" -o "$CARGO_TARGET_DIR/check.cubin"

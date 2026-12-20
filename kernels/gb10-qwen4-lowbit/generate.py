@@ -1934,6 +1934,11 @@ def main(*, loader=None, after_requests=None):
         help="Use the 16/32-row sparse suffix kernels after prefix reuse (requires --sparse-values and --reuse-prefix)",
     )
     parser.add_argument(
+        "--qsa-prompt-tiles",
+        choices=("bands", "pairs", "auto"),
+        help="Group 4 (bands) or 2 (pairs) prompt positions per CTA or select by length (requires --grouped-query-prefill)",
+    )
+    parser.add_argument(
         "--qsa-channel-blocks",
         action="store_true",
         help="Accumulate grouped QSA value channels in two passes during full prefill (requires --grouped-query-prefill)",
@@ -2452,6 +2457,11 @@ def main(*, loader=None, after_requests=None):
         args.capacity = args.capacity or 2048
         args.expert_tile = args.expert_tile or 8
         args.attn_tile = args.attn_tile or 16
+    if args.qsa_prompt_tiles:
+        if not args.grouped_query_prefill:
+            parser.error("--qsa-prompt-tiles requires --grouped-query-prefill")
+        if args.qsa_channel_blocks:
+            parser.error("Choose --qsa-prompt-tiles or --qsa-channel-blocks")
     if args.qsa_channel_blocks and not args.grouped_query_prefill:
         parser.error("--qsa-channel-blocks requires --grouped-query-prefill")
     if args.grouped_query_prefill and not args.sparse_values:
@@ -2948,6 +2958,11 @@ def main(*, loader=None, after_requests=None):
                 tail=args.sparse_tail,
                 **({"grouped": True} if args.grouped_query_prefill else {}),
                 **({"channel_blocks": True} if args.qsa_channel_blocks else {}),
+                **(
+                    {"prompt_tiles": args.qsa_prompt_tiles}
+                    if args.qsa_prompt_tiles
+                    else {}
+                ),
             )
             if args.pipelined_qsa
             else nullcontext()
@@ -3270,6 +3285,8 @@ def main(*, loader=None, after_requests=None):
                     row["grouped_query_prefill_requested"] = True
                 if args.qsa_channel_blocks:
                     row["qsa_channel_blocks_requested"] = True
+                if args.qsa_prompt_tiles:
+                    row["qsa_prompt_tiles_requested"] = args.qsa_prompt_tiles
                 if args.fused_residual:
                     row["fused_residual_requested"] = True
                 if args.rust_window:

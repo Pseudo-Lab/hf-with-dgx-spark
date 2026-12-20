@@ -4,6 +4,7 @@ import os
 from collections import Counter
 from contextlib import contextmanager
 from contextvars import ContextVar
+from typing import NamedTuple
 
 import torch
 import triton
@@ -49,12 +50,36 @@ def _capture_equations():
         _capturing_equations.reset(mark)
 
 
+class _PairTile(NamedTuple):
+    """Bind the 16-row grid contract to the only kernel that uses it."""
+
+    function: object
+
+
+# On ten real W3 layers the two-position tile was slower through
+# 26,624 tokens and nearly tied at 28,672. Switch at the next sampled
+# size. This is an explicit GB10 policy, never a runtime timing loop.
+_PAIR_START = 30720
 _pipelined = ContextVar("gb10_pipelined_qsa", default=None)
+
+
+def _tile_name(tokens):
+    return "attend_pairs" if tokens >= _PAIR_START else "attend_bands"
+
+
+def _tile_grid(name, fn):
+    return _PairTile(fn) if name == "attend_pairs" else fn
 
 
 @contextmanager
 def pipelined_qsa(
-    enabled=True, *, skip_empty=False, tail=False, grouped=False, channel_blocks=False
+    enabled=True,
+    *,
+    skip_empty=False,
+    tail=False,
+    grouped=False,
+    channel_blocks=False,
+    prompt_tiles=None,
 ):
     """Try pipelined Q/K/V reads on GB10 prefill attention launches.
 
@@ -65,11 +90,26 @@ def pipelined_qsa(
     its selection mask across the eight queries of the same KV head.
     With channel_blocks, finish 32 of each warp's 64 value channels
     at a time while retaining the full reduction for every output.
+    Alternatively use prompt_tiles="bands" for a four-position tile
+    with a loop over ordered Q/K fragments, "pairs" for two positions
+    with a loop over value fragments, or "auto" to switch by length.
+    The suffix and draft verification paths do not use this switch.
     """
     if not all(
         type(x) is bool for x in (enabled, skip_empty, tail, grouped, channel_blocks)
     ):
         raise TypeError("Pass boolean switches to pipelined_qsa")
+    if prompt_tiles is not None:
+        if type(prompt_tiles) is not str or prompt_tiles not in (
+            "bands",
+            "pairs",
+            "auto",
+        ):
+            raise ValueError("Expected bands, pairs, auto or None for prompt_tiles")
+        if not grouped:
+            raise ValueError("Prompt tiles require grouped=True")
+        if channel_blocks:
+            raise ValueError("Choose prompt_tiles or channel_blocks")
     if channel_blocks and not grouped:
         raise ValueError("Channel blocks require grouped=True")
     if grouped and not skip_empty:
@@ -80,6 +120,8 @@ def pipelined_qsa(
     name = "attend_sparse" if skip_empty else "attend_prefetch"
     if grouped:
         name = "attend_channels" if channel_blocks else "attend_grouped"
+    if prompt_tiles is not None:
+        name = "attend_" + prompt_tiles
     mark = _pipelined.set((calls, name, tail) if enabled else None)
     try:
         yield calls
@@ -94,11 +136,13 @@ def _full(fn, x):
     if request is None:
         return fn
     calls, name, _ = request
+    if name == "attend_auto":
+        name = _tile_name(x.size(-2))
     if qualified(name, x.device):
         fns = membership._loaded(x.device)
         if fns is not None and name in fns:
             calls[name] += 1
-            return fns[name]
+            return _tile_grid(name, fns[name])
     return fn
 
 
@@ -188,7 +232,11 @@ def _attend(function, q, k, v, bits):
     packed = prep(q, k, v, bits)
     m = packed[-1].size(1)
     y = q.new_empty((1, m, 16, 256))
-    membership._launch(function, m // 32, 128, *packed, y, rows=16)
+    width = 32
+    if isinstance(function, _PairTile):
+        width = 16
+        function = function.function
+    membership._launch(function, m // width, 128, *packed, y, rows=16)
     return y[:, : q.size(-2)]
 
 
@@ -350,6 +398,8 @@ def check(name, device, generator):
             "attend_sparse",
             "attend_grouped",
             "attend_channels",
+            "attend_bands",
+            "attend_pairs",
             "attend_short_tail",
             "attend_sparse_tail",
         }:
@@ -379,6 +429,6 @@ def check(name, device, generator):
                     ref[:, start:], result[:, start:n]
                 ):
                     return False
-        elif not same(ref, _attend(fn, q, k, v, bits)):
+        elif not same(ref, _attend(_tile_grid(name, fn), q, k, v, bits)):
             return False
     return True

@@ -109,6 +109,7 @@ def expand(parser, args):
         "prompt_heads",
         "grouped_query_prefill",
         "qsa_channel_blocks",
+        "qsa_prompt_tiles",
         "linked_rows",
         "qsa_bands",
         "qsa_fixed",

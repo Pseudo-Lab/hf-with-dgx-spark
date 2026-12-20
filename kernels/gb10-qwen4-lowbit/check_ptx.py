@@ -57,6 +57,8 @@ EXPECTED = {
         "attend_sparse": 5,
         "attend_grouped": 5,
         "attend_channels": 5,
+        "attend_bands": 5,
+        "attend_pairs": 5,
         "batch_delta4": 9,
         "batch_delta8": 9,
         "batch_delta16": 9,
@@ -895,7 +897,7 @@ def prefetch_ptx(text):
     check(entry is not None, "Missing attend_channels")
     body = re.sub(r"//[^\n]*", "", entry.group(0))
     check(
-        re.findall(r"(?m)^\.maxnreg (\d+)$", text) == ["168"]
+        sorted(re.findall(r"(?m)^\.maxnreg (\d+)$", text)) == ["128", "168", "168"]
         and ".maxnreg 168\n{" in body
         and body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
         == body.count("mma.sync")
@@ -911,6 +913,33 @@ def prefetch_ptx(text):
         and ".local " not in body,
         "Changed two-pass value schedule",
     )
+    # The QK loop visits four 32-channel fragments per trip. With
+    # two positions, loop over the four value fragments instead.
+    # Count the emitted instructions, not their dynamic trip counts.
+    for name, limit, rows, mmas, global_reads, shared_reads in (
+        ("attend_bands", 168, 2, 434, 48, 104),
+        ("attend_pairs", 128, 1, 168, 40, 70),
+    ):
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, "Missing " + name)
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        check(
+            f".maxnreg {limit}\n{{" in body
+            and f"scratch[{12800 * rows}]" in body
+            and body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+            == body.count("mma.sync")
+            == mmas
+            and body.count("add.rn.f32") == 92 * rows
+            and body.count("fma.rn.f32") == 64 * rows
+            and body.count("redux.sync.or.b32") == 1
+            and "vote.sync" not in body
+            and body.count("ld.global.v4.u32") == global_reads
+            and body.count("ld.shared.v4.u32") == shared_reads
+            and body.count("st.shared.v4.u32") == 2 * rows
+            and body.count("bar.sync") == 3
+            and ".local " not in body,
+            "Changed grouped query tile " + name,
+        )
 
 
 def paired_ptx(text):
