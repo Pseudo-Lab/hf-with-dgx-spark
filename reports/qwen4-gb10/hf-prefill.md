@@ -2,6 +2,8 @@
 
 **Qwen4-35B-A3B에서 한국어 답변 6개, 총 2,560토큰을 만드는 데 평균 33.947초에서 27.733초로 줄었다.** 원본 Transformers가 낸 모든 토큰과 전체 어휘의 로짓, 최종 캐시가 비트 단위로 같았다. 비교 기준은 이미 [1,024행까지 검증하는 GB10 커널](spark-1024.md)이다. 개선한 부분은 새 입력을 읽는 프리필이다. 38토큰 대화에서는 첫 토큰까지의 처리량이 -4.00%로 역효과가 있어 기존 기본값을 유지한다.
 
+[후속 실험](grouped-query.md)에서는 아래의 staged와 W3를 기준으로 어텐션·혼합 투영·DeltaNet을 더 최적화했다. 32,257토큰에서 BF16은 6.974초, W3는 6.686초 만에 첫 토큰을 얻었다.
+
 [실험 요약](gb10-01/hf-prefill/summary.json) · [재현·검사 코드](../../docs/check_hf_prefill.py) · [CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/exponent_stage.rs) · [측정 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/7ea7fb55c4ce26e8bdbe4fdd1a1ac17813ad329e/kernels) · [체크포인트](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8)
 
 ![BF16 입력 3종의 첫 토큰 처리량과 6개 답변을 완성하는 시간](hf-prefill.svg)
