@@ -221,7 +221,7 @@ def broad_kernels(mode, arm):
 def job_kernels(mode, arm):
     ev.check(arm != "vectors" or mode == "bf16", "Expected BF16 vector jobs")
     return (
-        schedule(arm)
+        schedule("wide" if arm == "start" else arm)
         | broad_kernels(mode, arm)
         | {
             "capture_vector_tiled_" + side: 120 if arm == "vectors" else 0
@@ -236,7 +236,7 @@ def order(short=None, mode=None):
         "Unknown wide comparison",
     )
     if short == "jobs":
-        one = ("wide", "jobs", "expert", "broad")
+        one = ("wide", "start", "jobs", "expert", "broad")
         if mode == "bf16":
             one += ("vectors",)
         return one + one[::-1]
@@ -245,7 +245,7 @@ def order(short=None, mode=None):
 
 def sources(short):
     if short == "jobs":
-        return SOURCES | {
+        return sources("start") | {
             "src/ranked_routes.rs",
             "src/tile_vectors.rs",
             "src/tiled.rs",
@@ -469,8 +469,9 @@ def audit(d, inputs, mode, i, git, short=None):
     for k, rec in zip(SAMPLES, d["timings"], strict=True):
         rate(rec, k, d["proof"][k], paths[k])
     result = {}
-    if short == "start":
-        check_start(d["startup"], arm, d["until_output_ns"] - prompt * 1e9)
+    if short in ("start", "jobs"):
+        policy = "start" if arm == "start" else "wide"
+        check_start(d["startup"], policy, d["until_output_ns"] - prompt * 1e9)
         result["preflight_s"] = d["startup"]["ns"] / 1e9
     for k in (*CASES, "all"):
         keys = [k] if k != "all" else CASES
@@ -711,7 +712,7 @@ def measure(a, *, extend=None, validate=None):
 
         def checked_load(name):
             api = load(name)
-            if short == "start" and name == "gb10-qwen4-lowbit":
+            if short in ("start", "jobs") and name == "gb10-qwen4-lowbit":
                 observe_start(api, stack, d)
             if (short == "jobs" or short in SHORT) and name == "gb10-qwen4-lowbit":
                 nonlocal captured
@@ -765,7 +766,7 @@ if __name__ == "__main__":
         dest="short",
         action="store_const",
         const="jobs",
-        help="Compare gather and compaction to Rust jobs in first-occurrence and expert ID order with 32 or 64 slots, including vectorized BF16 activations.",
+        help="Compare fast preflight, Rust job ordering, 32 or 64 slots and vector BF16 activations against one wide control.",
     )
     variant.add_argument(
         "--start",
@@ -783,7 +784,7 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--measure", choices=snapshot.PINS)
-    p.add_argument("--index", type=int, choices=range(10))
+    p.add_argument("--index", type=int, choices=range(12))
     for key in ("root", "fixtures", "cached"):
         p.add_argument("--" + key, type=Path)
     args = p.parse_args()

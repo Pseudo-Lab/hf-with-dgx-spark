@@ -39,7 +39,7 @@ class Checks(unittest.TestCase):
             self.assertEqual(fast[1], "bf16" if mode == "bf16" else "w3")
 
     def test_vector_jobs(self):
-        half = ("wide", "jobs", "expert", "broad", "vectors")
+        half = ("wide", "start", "jobs", "expert", "broad", "vectors")
         self.assertEqual(wide.order("jobs", "bf16"), half + half[::-1])
         self.assertEqual(wide.order("jobs", "w3-shared"), wide.order("jobs"))
         self.assertEqual(
@@ -49,6 +49,15 @@ class Checks(unittest.TestCase):
         for fn in (wide.command, wide.job_kernels):
             self.assertRaises(ValueError, fn, "w3-shared", "vectors")
         self.assertEqual(wide.schedule("jobs"), wide.schedule("vectors"))
+        self.assertLess(wide.sources("start"), wide.sources("jobs"))
+        for mode in wide.snapshot.PINS:
+            self.assertEqual(
+                wide.job_kernels(mode, "start"), wide.job_kernels(mode, "wide")
+            )
+            baseline = tuple(
+                arm for arm in wide.order("jobs", mode) if arm in ("wide", "start")
+            )
+            self.assertEqual(baseline, wide.order("start"))
         for arm in half:
             hits = wide.job_kernels("bf16", arm)
             for side in ("up", "down"):
@@ -59,7 +68,18 @@ class Checks(unittest.TestCase):
     def test_schedule(self):
         self.assertEqual(
             wide.order("jobs"),
-            ("wide", "jobs", "expert", "broad", "broad", "expert", "jobs", "wide"),
+            (
+                "wide",
+                "start",
+                "jobs",
+                "expert",
+                "broad",
+                "broad",
+                "expert",
+                "jobs",
+                "start",
+                "wide",
+            ),
         )
         for mode in wide.snapshot.PINS:
             self.assertEqual(
