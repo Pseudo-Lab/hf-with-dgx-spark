@@ -315,6 +315,21 @@ def many(
         routed = [_prepare(op, group, tables, packed) for group in pieces]
         parts = [torch.cat(col) for col in zip(*routed, strict=True)]
         inputs = torch.cat(pieces)
+    if compact_jobs and len(inputs) >= 256 and rust._RANKED_JOBS.get():
+        from . import ranked_routes
+
+        if expert_tile != 32 or live is not None or not linked_shared:
+            raise ValueError("Ranked jobs require the unmasked linked 32-slot planner")
+        mapped, vectors = ranked_routes._project(
+            binding,
+            parts[-1],
+            inputs.view(len(inputs), 2048)
+            if _vector_pair(op, len(inputs), tile=32)
+            else None,
+        )
+        return _finish(op, inputs, tables, *parts, mapped, vectors=vectors).split(
+            [x.size(0) for x in rows]
+        )
     if _vector_pair(op, len(inputs), tile=expert_tile):
         mapped, vectors = rust._gather(
             binding,

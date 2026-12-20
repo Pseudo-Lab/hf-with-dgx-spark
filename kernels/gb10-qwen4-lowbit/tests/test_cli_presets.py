@@ -1317,3 +1317,14 @@ def test_prefix_barrier(monkeypatch, profile):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *options, "--fast-preflight")
+
+
+@pytest.mark.parametrize("profile", ["w3", "bf16"])
+def test_ranked_schedule(monkeypatch, profile):
+    args = parse(monkeypatch, "--spark-1024", profile, "--ranked-jobs")
+    plain = parse(monkeypatch, "--spark-1024", profile)
+    assert not plain["ranked_jobs"]
+    assert args == {**plain, "ranked_jobs": True}
+    for opts in ((), ("--spark", profile)):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *opts, "--ranked-jobs")

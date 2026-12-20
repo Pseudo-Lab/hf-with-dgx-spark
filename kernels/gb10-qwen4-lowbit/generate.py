@@ -1369,6 +1369,8 @@ def _linked_options(api, args):
             linked.enter_context(api.short_residual(args.short_residual))
         if getattr(args, "linked_commit", False):
             linked.enter_context(api.front.linked_commit())
+        if getattr(args, "ranked_jobs", False):
+            linked.enter_context(api.front.ranked_jobs())
         if getattr(args, "linked_ple", False):
             linked.enter_context(api.linked_ple())
         if getattr(args, "ahead_grams", False):
@@ -2186,6 +2188,11 @@ def main(*, loader=None, after_requests=None):
         help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
     )
     parser.add_argument(
+        "--ranked-jobs",
+        action="store_true",
+        help="Build the stable compact expert schedule directly at 256, 512 and 1024 positions. Requires --spark with a wide verifier.",
+    )
+    parser.add_argument(
         "--fast-preflight",
         action="store_true",
         help="Warm direct graphs once and check all accumulated failures before advancing each synthetic prefix. Requires --linked-commit and --device-preflight.",
@@ -2264,6 +2271,8 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.ranked_jobs and (args.spark is None or args.cycle_width < 256):
+        parser.error("--ranked-jobs requires --spark and a cycle width of 256 or more")
     if args.fast_preflight and not (args.linked_commit and args.device_preflight):
         parser.error("--fast-preflight requires --linked-commit and --device-preflight")
     if args.linked_commit and (args.spark is None or not args.device_preflight):
@@ -2998,6 +3007,8 @@ def main(*, loader=None, after_requests=None):
                     row["direct_draft_lengths"] = list(runner.predictor.direct)
                 if args.linked_commit:
                     row["linked_commit_plans"] = len(runner._commit_plans)
+                if args.ranked_jobs:
+                    row["ranked_jobs"] = True
                 if args.linked_ple:
                     row["linked_ple"] = runner.ple_panel is not None
                 if args.mapped_pack:

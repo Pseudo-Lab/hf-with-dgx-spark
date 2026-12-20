@@ -82,6 +82,30 @@ _SHARED_PREFLIGHT = ContextVar("gb10_shared_preflight", default=False)
 _FAST_PREFLIGHT = ContextVar("gb10_fast_preflight", default=False)
 _DEVICE_PREFLIGHT = ContextVar("gb10_device_preflight", default=False)
 _LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
+_RANKED_JOBS = ContextVar("gb10_ranked_jobs", default=False)
+
+
+@contextmanager
+def ranked_jobs():
+    """Check stable ranking once, then use it for wide verification only."""
+    from cuda.bindings import driver as cu
+
+    from . import ranked_routes
+
+    dev = torch.device("cuda", torch.cuda.current_device())
+    status, context = cu.cuCtxGetCurrent()
+    if (
+        status != cu.CUresult.CUDA_SUCCESS
+        or not int(context)
+        or torch.cuda.is_current_stream_capturing()
+    ):
+        raise RuntimeError("Prepare ranked jobs outside graph capture")
+    ranked_routes._check(int(context), dev)
+    token = _RANKED_JOBS.set(True)
+    try:
+        yield
+    finally:
+        _RANKED_JOBS.reset(token)
 
 
 @contextmanager
@@ -525,6 +549,7 @@ def _functions(context, index):
             "gather_tile_vectors_live",
             "compact_tiles",
             "compact_wide",
+            *(f"rank_jobs_{n}" for n in (256, 512, 1024)),
             "preflight_bits",
             "linked_commit",
             "ple_project32",

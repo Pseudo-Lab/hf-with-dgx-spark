@@ -51,6 +51,7 @@ mod residual;
 mod reuse;
 mod ring;
 mod ring_pairs;
+mod ranked_routes;
 mod routes;
 mod rows;
 mod screen;
