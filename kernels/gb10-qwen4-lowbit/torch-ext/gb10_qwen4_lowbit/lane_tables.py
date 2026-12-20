@@ -21,6 +21,26 @@ from . import checks, front, microscale, parity, refine
 _SINGLE_ROUTE = ContextVar("single_route_tables", default=())
 
 
+_QUINT = ContextVar("quint_warps", default=((8, 8), (4, 8)))
+
+
+@contextmanager
+def quint_warps(*, token=(8, 8), panel=(4, 8)):
+    """Choose up/down warp counts for the K-ordered decoder before capture."""
+    for pair in (token, panel):
+        if (
+            type(pair) is not tuple
+            or len(pair) != 2
+            or any(type(n) is not int or n not in (4, 8) for n in pair)
+        ):
+            raise ValueError("Each 128-row scale supports four or eight warps")
+    handle = _QUINT.set((token, panel))
+    try:
+        yield
+    finally:
+        _QUINT.reset(handle)
+
+
 _VERIFIER = ContextVar("signed_verifier_widths", default=())
 
 
@@ -433,7 +453,9 @@ class Projection:
         warps = 4 if k == 2048 else 8
         if stream:
             warps = 16 if self.bits == 2 else (2 if k == 2048 else 4)
-        if single and (self.exceptions or self.striped):
+        if single and self.quint:
+            warps = _QUINT.get()[0][int(k == 512)]
+        elif single and (self.exceptions or self.striped):
             warps = 8
         elif single:
             warps = (
@@ -688,7 +710,7 @@ def _panel(binding, x, ids, up, down):
             "radix84": (4, 8),
             "stripe84": (4, 8),
             "dual84": (4, 8),
-            "quint84": (4, 8),
+            "quint84": _QUINT.get()[1],
         }[up._format()]
     config = ((base + "_up", sizes[0]), (base + "_down", sizes[1]))
 

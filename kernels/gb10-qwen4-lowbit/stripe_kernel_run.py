@@ -139,6 +139,13 @@ def exercise(api, binding, x, ids, ops, reference):
 
 def timed(api, binding, variants, x, ids, want, profile=check.STANDARD):
     def call(t):
+        if profile.warps is None or t not in profile.warps:
+            return launch_pair(t)
+        dims = tuple(profile.warps[t])
+        with api.quint_warps(token=dims, panel=dims):
+            return launch_pair(t)
+
+    def launch_pair(t):
         if len(ids) == 1:
             return pair(api, variants[t], x, ids)
         launch, packed = api._panel(binding, x, ids, *variants[t])
@@ -153,7 +160,7 @@ def timed(api, binding, variants, x, ids, want, profile=check.STANDARD):
     graphs = {}
     output = {}
     with torch.cuda.stream(stream):
-        for t in order[:3]:
+        for t in order[: len(order) // 2]:
             for _ in range(2):
                 call(t)
             graph = torch.cuda.CUDAGraph()
@@ -182,6 +189,9 @@ def timed(api, binding, variants, x, ids, want, profile=check.STANDARD):
                 run.append((start, end))
             events.append(run)
         stream.synchronize()
+        if profile.warps is not None:
+            for result in output.values():
+                same(result, want)
         same(output[order[1]], output[order[0]])
         same(output[order[2]], want)
         times = [
@@ -202,7 +212,7 @@ def prepare(folder, idx, api, ref, table, inp):
 def stage_pair(a, i, api, binding, refs, parent, rng, profile, prepare_pair):
     x = torch.randn(32, 2048, device="cuda", dtype=torch.bfloat16, generator=rng)
     ids = torch.arange(256, device=x.device).reshape(32, 8)
-    ops = {k: [] for k in profile.order[:3]}
+    ops = {k: [] for k in profile.order[: len(profile.order) // 2]}
     ref = []
     records = []
     for side in range(2):
@@ -264,6 +274,8 @@ def run(a, *, profile=check.STANDARD, prepare_pair=prepare, fetch=check.inputs):
         "repeats": check.REPEATS,
         "layers": [],
     }
+    if profile.warps is not None:
+        data["warps"] = profile.warps
     for i in range(40):
         row = stage_pair(a, i, api, binding, refs, parent, rng, profile, prepare_pair)
         data["layers"].append(row)
