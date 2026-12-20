@@ -16,6 +16,10 @@ def script():
 
 
 CASES = {
+    "Qwen4LinkedBF16": "joint_linked joint_split out_linked out_split query_linked query_split vocab_linked vocab_split",
+    "Qwen4NarrowINT8": "joint1_narrow joint1_original joint2_narrow joint2_original joint3_narrow joint3_original joint4_narrow joint4_original joint5_narrow joint5_original joint6_narrow joint6_original joint7_narrow joint7_original joint8_narrow joint8_original output1_narrow output1_original output2_narrow output2_original output3_narrow output3_original output4_narrow output4_original output5_narrow output5_original output6_narrow output6_original output7_narrow output7_original output8_narrow output8_original query1_narrow query1_original query2_narrow query2_original query3_narrow query3_original query4_narrow query4_original query5_narrow query5_original query6_narrow query6_original query7_narrow query7_original query8_narrow query8_original",
+    "Qwen4PLEPanel": "ple128_linked ple128_split ple256_linked ple256_split ple32_linked ple32_split ple512_linked ple512_split ple64_linked ple64_split",
+    "Qwen4SharedExpert": "down128_linked down128_split down32_linked down32_split down64_linked down64_split gate128_linked gate128_split gate32_linked gate32_split gate64_linked gate64_split",
     "Qwen4PromptMixer": "p514 p514_last p2132 p2132_last p8241 p8241_last p17475 p17475_last",
     "W3PromptTiles": "up_short up_short_staged up_mid up_mid_staged up_long up_long_staged up_all up_all_staged up_p512 up_p512_staged up_p128 up_p128_staged down_short down_short_staged down_mid down_mid_staged down_long down_long_staged down_all down_all_staged down_p512 down_p512_staged down_p128 down_p128_staged",
     "W3TileLoads": "up0_planar up0_vector up0_column up248_planar up248_vector up248_column up510_planar up510_vector up510_column down0_planar down0_vector down0_column down248_planar down248_vector down248_column down510_planar down510_vector down510_column",
@@ -84,9 +88,26 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             work()
     for _ in range(2):
         # A stale buffer must fail, even when the eager run was correct.
-        item.out.view(torch.uint8).fill_(255)
+        with torch.inference_mode():
+            item.out.view(torch.uint8).fill_(255)
         graph.replay()
         same(item.out, gold)
+
+    if family in (
+        "Qwen4LinkedBF16",
+        "Qwen4NarrowINT8",
+        "Qwen4PLEPanel",
+        "Qwen4SharedExpert",
+    ):
+        # All projections prepare inference-mode tensors, including the
+        # output. Change the existing input storage after capture.
+        with torch.inference_mode():
+            item.x.neg_()
+            ref = getattr(item, "verify_" + workload)()
+            assert not torch.equal(ref.view(torch.int16), gold.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, ref)
 
     if family in ("W3PromptTiles", "SignedAttention"):
         with torch.inference_mode():

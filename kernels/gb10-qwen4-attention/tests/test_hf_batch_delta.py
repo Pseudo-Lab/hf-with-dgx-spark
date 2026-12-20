@@ -136,7 +136,18 @@ def test_replay_step():
     cls = workload()
     assert cls.steps == 4
     names = sorted(x[10:] for x in vars(cls) if x.startswith("benchmark_"))
-    assert len(names) == 18
+    assert len(names) == 23
+    striped = {
+        name.removesuffix("_striped") for name in names if name.endswith("_striped")
+    }
+    assert striped == {
+        "pair_tail",
+        "eight_tail",
+        "eight_long",
+        "five_final",
+        "eight_final",
+    }
+    assert all(name + "_bits" in names for name in striped)
     assert all(
         hasattr(cls, "setup_" + x) and hasattr(cls, "verify_" + x) for x in names
     )
