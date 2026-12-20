@@ -18,15 +18,19 @@ from . import checks, front, microscale, parity, refine
 
 # Enabled before graph capture. The table is never rewritten in global
 # memory and can be shared with the other projections and graph replays.
-_SINGLE_ROUTE = ContextVar("single_route_tables", default=False)
+_SINGLE_ROUTE = ContextVar("single_route_tables", default=())
 
 
 @contextmanager
-def single_route_tables(enabled=True):
-    """Use GB10 compact sign kernels for one input row (eight routes)."""
-    if type(enabled) is not bool:
+def single_route_tables(enabled=True, *, down_only=False):
+    """Select compact sign decoders by input width before graph capture."""
+    if type(enabled) is not bool or type(down_only) is not bool:
         raise ValueError("Use a boolean single-route policy")
-    token = _SINGLE_ROUTE.set(enabled)
+    if down_only and not enabled:
+        raise ValueError("Down-only routing requires single-route tables")
+    # The up projection reads 2,048 columns. The down projection reads 512.
+    widths = (512,) if down_only else (2048, 512)
+    token = _SINGLE_ROUTE.set(widths if enabled else ())
     try:
         yield
     finally:
@@ -307,7 +311,7 @@ class Projection:
             and not self.padded
             and size == 1
             and not stream
-            and _SINGLE_ROUTE.get()
+            and k in _SINGLE_ROUTE.get()
             and self.table.data_ptr() % 16 == 0
         )
         if single:

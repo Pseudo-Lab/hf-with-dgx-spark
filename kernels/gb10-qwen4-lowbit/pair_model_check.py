@@ -89,19 +89,32 @@ def size(tag, *, scheme="pair"):
     return lane.size(tag) + 80 * ((1024 if tag == "packed2" else 4096) - 256)
 
 
-SINGLE_ORDER = ("canonical", "single", "single", "canonical")
+def route_order(bits):
+    lane.modes(bits)
+    half = ("canonical", "single", "down") if bits == 3 else ("canonical", "single")
+    return half + half[::-1]
 
 
-def calls(tag, *, grouped, scheme="pair", single=False):
+def route_policy(tag, scheme):
+    if scheme != "cross128" or not tag.startswith("packed"):
+        return "canonical"
+    return "down" if tag == "packed3" else "single"
+
+
+def calls(tag, *, grouped, scheme="pair", route="canonical"):
     extra(scheme)
     prefix = f"{'lane' if scheme == 'same' else scheme}{5 * lane.width(tag)}_"
     if scheme in EXPANDED:
         prefix = f"sign128_{lane.word_width(tag, sign128=True)}_"
-    if single:
+    ev.check(route in ("canonical", "single", "down"), "Unknown signed route")
+    if route != "canonical":
         ev.check(
             not grouped and tag.startswith("packed") and scheme in EXPANDED,
             "Single-row tables need compact signs",
         )
+        if route == "down":
+            ev.check(tag == "packed3", "Expected compact 31-bit signs")
+            return [prefix + "up", prefix + "token_down"] * 40
         prefix += "token_"
     if grouped:
         return ["lane_jobs", prefix + "batch_up", prefix + "batch_down"] * 40
@@ -125,7 +138,7 @@ def examine(d, bits, *, scheme="pair"):
                     tag,
                     grouped=False,
                     scheme=scheme,
-                    single=scheme == "cross128" and tag.startswith("packed"),
+                    route=route_policy(tag, scheme),
                 )
             )
             and p["prefill"]
@@ -156,19 +169,19 @@ def examine(d, bits, *, scheme="pair"):
 
 
 def single_route(d, bits):
-    """Verify both captures against the full independent padded trace."""
+    """Verify all captures against the full independent padded trace."""
     scheme = d.get("scheme")
     if scheme != "cross128":
         ev.check("single_route" not in d, "Unexpected token comparison")
         return {}
     rows = d.get("single_route", [])
-    ev.check([p["mode"] for p in rows] == list(SINGLE_ORDER), "Wrong single-row order")
+    ev.check(
+        [p["mode"] for p in rows] == list(route_order(bits)), "Wrong single-row order"
+    )
     tag = f"packed{bits}"
     reference = d["passes"][1]
     for p in rows:
-        expected = calls(
-            tag, grouped=False, scheme=scheme, single=p["mode"] == "single"
-        )
+        expected = calls(tag, grouped=False, scheme=scheme, route=p["mode"])
         ev.check(
             p["bytes"] == size(tag, scheme=scheme)
             and p["decode"] == prompt.stamp(expected)
@@ -182,11 +195,17 @@ def single_route(d, bits):
         )
         for j in range(0, len(p["runs"]), 2):
             lane.base.timing(p["runs"][j : j + 2], reference["traces"])
-    return {
-        "single_route": prompt.summary(
-            {"passes": rows}, stream=True, arms_order=SINGLE_ORDER[:2]
+
+    def comparison(base, candidate):
+        return prompt.summary(
+            {"passes": rows}, stream=True, arms_order=(base, candidate)
         )
-    }
+
+    result = {"single_route": comparison("canonical", "single")}
+    if bits == 3:
+        result["down_only"] = comparison("canonical", "down")
+        result["down_vs_both"] = comparison("single", "down")
+    return result
 
 
 def audit(d, inputs, git, bits, *, scheme="pair"):

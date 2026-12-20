@@ -134,13 +134,15 @@ def run(a):
         d, refs[-1], expected_sample=row["words"], sign128=a.scheme in check.EXPANDED
     )
 
-    def measure(tag, enabled):
+    def measure(tag, route):
         # Set the launch policy before capturing. A replay never reselects
         # kernels and does not invoke a comparison or a reference decoder.
         gc.collect()
         torch.cuda.empty_cache()
         with (
-            nested.lane_tables.single_route_tables(enabled),
+            nested.lane_tables.single_route_tables(
+                route != "canonical", down_only=route == "down"
+            ),
             nested.activate(model, banks[tag], grouped=True),
             api.front.observe(graph_only=True) as calls,
             api.decoder(
@@ -164,24 +166,23 @@ def run(a):
             study.equal(
                 stamp(calls),
                 check.prompt.stamp(
-                    check.calls(tag, grouped=False, scheme=a.scheme, single=enabled)
+                    check.calls(tag, grouped=False, scheme=a.scheme, route=route)
                 ),
                 "Wrong decode kernels",
             )
             entry = evaluate(worker, api, tok, work, cases, tag, d["passes"], a.scheme)
             entry.update(bytes=width, decode=stamp(calls))
-            print("pass", tag, enabled, check.prompt.metrics(entry["runs"]), flush=True)
+            print("pass", tag, route, check.prompt.metrics(entry["runs"]), flush=True)
             return entry
 
     for tag in check.lane.order(bits):
-        single = a.scheme == "cross128" and tag.startswith("packed")
-        d["passes"].append(measure(tag, single))
+        d["passes"].append(measure(tag, check.route_policy(tag, a.scheme)))
     if a.scheme == "cross128":
-        # Keep the storage comparison intact. Isolate the kernel change
-        # with an ABBA comparison on the *same* compact tensor objects.
+        # Reuse the same compact tensors for forward and reverse orders.
+        # Hold the up path fixed in the 31-bit down-only comparison.
         d["single_route"] = []
-        for variant in check.SINGLE_ORDER:
-            entry = measure(f"packed{bits}", variant == "single")
+        for variant in check.route_order(bits):
+            entry = measure(f"packed{bits}", variant)
             entry["mode"] = variant
             d["single_route"].append(entry)
     d["peak"] = torch.cuda.max_memory_allocated()
