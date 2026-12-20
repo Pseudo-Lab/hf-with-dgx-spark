@@ -89,9 +89,11 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         for _ in range(10):
             work()
     for _ in range(2):
-        # A stale buffer must fail, even when the eager run was correct.
+        # Poison all bytes. Padding in an expert job is already 0xff.
         with torch.inference_mode():
-            item.out.view(torch.uint8).fill_(255)
+            item.out.view(torch.uint8).fill_(
+                0xA5 if family == "Qwen4ExpertJobs" else 255
+            )
         graph.replay()
         same(item.out, gold)
 
@@ -117,9 +119,16 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             item.x.copy_(item.x.roll(5, 0))
             expected = getattr(item, "verify_" + workload)()
             assert not torch.equal(expected.view(torch.int16), gold.view(torch.int16))
-            item.out.view(torch.uint8).fill_(255)
+            item.out.view(torch.uint8).fill_(
+                0xA5 if family == "Qwen4ExpertJobs" else 255
+            )
             graph.replay()
             same(item.out, expected)
+            if family == "Qwen4ExpertJobs":
+                assert item.ranked is workload.endswith("_ranked")
+                cpu = item.table(item.x.cpu().tolist())
+                assert item.out.dtype == torch.int32 and item.out.cpu().tolist() == cpu
+                return
             if family == "W3PromptTiles":
                 assert item.staged is workload.endswith("_staged")
                 assert item.kernel.front._STAGED.get() is None
