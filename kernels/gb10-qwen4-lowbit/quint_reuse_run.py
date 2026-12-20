@@ -18,9 +18,11 @@ import kernels
 
 
 def project(api, ops, rows, labels, name):
-    warps = tuple(check.kernel.PROFILE.warps.get(name.removesuffix("_reg"), (8, 8)))
-    sign_source = api.warp_signs() if name.endswith("_reg") else nullcontext()
-    with api.quint_warps(token=warps), sign_source:
+    base, _, suffix = name.partition("_")
+    warps = tuple(check.kernel.PROFILE.warps.get(base, (8, 8)))
+    sign_source = api.warp_signs() if suffix == "reg" else nullcontext()
+    digits = api.quint_digits(suffix) if suffix in ("digits", "mul") else nullcontext()
+    with api.quint_warps(token=warps), sign_source, digits:
         return [
             core.pair(api, ops, r, ids)
             for r, ids in zip(rows.split(1), labels.split(1), strict=True)
@@ -39,7 +41,9 @@ def capture(api, stream, ops, x, ids, name):
         finally:
             api.checks._CAPTURING.reset(token)
     family = "dual84" if name.removesuffix("_reg") == "dual" else "quint84"
-    route = "_warp_" if name.endswith("_reg") else "_token_"
+    route = {"": "_token_", "reg": "_warp_", "digits": "_digits_", "mul": "_mul_"}[
+        name.partition("_")[2]
+    ]
     pair = [family + route + side for side in ("up", "down")]
     ev.check(hits == pair * check.CALLS, "Unexpected captured token path")
     return graph, outputs, [hits.count(k) for k in pair]
@@ -157,8 +161,11 @@ def layer(private, api, refs, rng, raw, i, study):
 @torch.inference_mode()
 def run(a):
     torch.set_num_threads(1)
-    if a.warp_signs:
-        import warp_signs_check as study
+    if a.warp_signs or a.quint_digits:
+        if a.quint_digits:
+            import quint_digits_check as study
+        else:
+            import warp_signs_check as study
 
         sources = study.PROFILE.sources
         warps = study.PROFILE.warps
@@ -220,7 +227,13 @@ if __name__ == "__main__":
     p.add_argument("private", type=Path)
     p.add_argument("folder", type=Path)
     p.add_argument("--inputs", type=Path, default=ev.OUT.parent)
-    p.add_argument(
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--quint-digits",
+        action="store_true",
+        help="Compare independent digits with or without bounded division",
+    )
+    mode.add_argument(
         "--warp-signs",
         action="store_true",
         help="Compare sign sources on both layouts at eight warps",
