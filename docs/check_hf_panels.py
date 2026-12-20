@@ -27,18 +27,21 @@ PROJECTIONS = ("separate", "joint")
 
 
 QSA = ("sparse", "grouped", "combined")
+CHANNELS = ("combined", "channels")
 
 
-def phases(heads=False, grouped=False):
-    ev.check(not (heads and grouped), "Choose one panel comparison")
+def phases(heads=False, grouped=False, channels=False):
+    ev.check(sum((heads, grouped, channels)) <= 1, "Choose one panel comparison")
+    if channels:
+        return CHANNELS
     if grouped:
         return QSA
     return PROJECTIONS if heads else tuple(NAMES)
 
 
-def policies(i, heads=False, grouped=False):
+def policies(i, heads=False, grouped=False, channels=False):
     ev.check(type(i) is int and i in INDICES, "Unknown panel worker")
-    order = phases(heads, grouped)
+    order = phases(heads, grouped, channels)
     return order if i in INDICES[:2] else order[::-1]
 
 
@@ -48,9 +51,13 @@ def launches(i, policy):
     lengths = list(pf.LENGTHS.values()) * 3 + [pf.LENGTHS[k] for k in pf.ANSWERS] * 2
     if pf.config(i)[1] == "w3":
         lengths.append(pf.LENGTHS["pp1"])
-    if policy in QSA:
-        combined = policy == "combined"
-        name = "attend_sparse" if policy == "sparse" else "attend_grouped"
+    if policy in QSA or policy in CHANNELS:
+        combined = policy in CHANNELS
+        name = (
+            "attend_sparse"
+            if policy == "sparse"
+            else ("attend_channels" if policy == "channels" else "attend_grouped")
+        )
         return (
             launches(i, "joint" if combined else "separate")
             | launches(i, "panels" if combined else "external")
@@ -70,8 +77,8 @@ def launches(i, policy):
 
 @contextmanager
 def session(runner, policy, measurements):
-    if policy in QSA:
-        combined = policy == "combined"
+    if policy in QSA or policy in CHANNELS:
+        combined = policy in CHANNELS
         # Preserve identical decoder state and model weights even when
         # the CLI-selected combination is first in the reversed worker.
         with (
@@ -82,7 +89,9 @@ def session(runner, policy, measurements):
                 runner, "panels" if combined else "external", measurements
             ) as decay,
             runner.attention.pipelined_qsa(
-                skip_empty=True, grouped=policy != "sparse"
+                skip_empty=True,
+                grouped=policy != "sparse",
+                **({"channel_blocks": True} if policy == "channels" else {}),
             ) as qsa,
         ):
             merged = {}
@@ -135,10 +144,11 @@ def session(runner, policy, measurements):
     verdicts.clear()
 
 
-def probe_checks(i, probes):
+def probe_checks(i, probes, *, channels=False):
     lengths = [pf.LENGTHS[k] for k in pf.order(i) if pf.LENGTHS[k] > 6144]
     ev.check(
-        [t["tokens"] for t in probes] == list(dict.fromkeys(lengths))
+        [t["tokens"] for t in probes]
+        == list(dict.fromkeys(lengths)) * (2 if channels else 1)
         and all(
             t.keys() == {"tokens", "ns"}
             and type(t["tokens"]) is int
@@ -154,7 +164,19 @@ def proof(d):
     return ev.fingerprint([d["prompt"], d["events"], d["answer"], d.get("w3_answer")])
 
 
-def sweep(runner, tok, buf, d, raw, ref, targets, *, heads=False, grouped=False):
+def sweep(
+    runner,
+    tok,
+    buf,
+    d,
+    raw,
+    ref,
+    targets,
+    *,
+    heads=False,
+    grouped=False,
+    channels=False,
+):
     from copy import deepcopy
     from time import perf_counter_ns
 
@@ -163,7 +185,7 @@ def sweep(runner, tok, buf, d, raw, ref, targets, *, heads=False, grouped=False)
     i = d["index"]
     results = []
     probes = []
-    for policy in policies(i, heads, grouped):
+    for policy in policies(i, heads, grouped, channels):
         local = deepcopy(d)
         # Keep the full model, allocator, decoder and graph policy fixed.
         # No reference call or extra comparison takes place inside a timer.
@@ -193,10 +215,16 @@ def sweep(runner, tok, buf, d, raw, ref, targets, *, heads=False, grouped=False)
 
     # The full fingerprints are identical. Store each proof once, and keep
     # separate per-path digests, counters, timings and timed generation IDs.
-    key = "qsa" if grouped else ("heads" if heads else "decay")
-    base = phases(heads, grouped)[0]
-    if heads or grouped:
-        probe_checks(i, probes)
+    key = (
+        "channels"
+        if channels
+        else "qsa"
+        if grouped
+        else ("heads" if heads else "decay")
+    )
+    base = phases(heads, grouped, channels)[0]
+    if heads or grouped or channels:
+        probe_checks(i, probes, channels=channels)
         d["probes"] = probes
     external = next(sample for label, sample, _ in results if label == base)
     d.update(external)
@@ -208,14 +236,20 @@ def sweep(runner, tok, buf, d, raw, ref, targets, *, heads=False, grouped=False)
         d[key].append(row)
 
 
-def variants(d, heads=False, grouped=False):
+def variants(d, heads=False, grouped=False, channels=False):
     i = d["index"]
-    key = "qsa" if grouped else ("heads" if heads else "decay")
-    base = phases(heads, grouped)[0]
-    if heads or grouped:
-        probe_checks(i, d["probes"])
+    key = (
+        "channels"
+        if channels
+        else "qsa"
+        if grouped
+        else ("heads" if heads else "decay")
+    )
+    base = phases(heads, grouped, channels)[0]
+    if heads or grouped or channels:
+        probe_checks(i, d["probes"], channels=channels)
     ev.check(
-        [v["policy"] for v in d[key]] == list(policies(i, heads, grouped)),
+        [v["policy"] for v in d[key]] == list(policies(i, heads, grouped, channels)),
         "Wrong phase order",
     )
     stamp = proof(d)
@@ -244,17 +278,25 @@ def variants(d, heads=False, grouped=False):
     return out
 
 
-def options(heads, grouped=False):
+def options(heads, grouped=False, channels=False):
+    phases(heads, grouped, channels)
+    if channels:
+        return (
+            "--grouped-query-prefill",
+            "--prompt-heads",
+            "--delta-panels",
+            "--qsa-channel-blocks",
+        )
     if grouped:
         return ("--grouped-query-prefill", "--prompt-heads", "--delta-panels")
     return ("--prompt-heads",) if heads else ()
 
 
-def audit(d, inputs, i, git, *, heads=False, grouped=False):
+def audit(d, inputs, i, git, *, heads=False, grouped=False, channels=False):
     common = pf.audit(
-        d, inputs, i, git, drivers=DRIVERS, options=options(heads, grouped)
+        d, inputs, i, git, drivers=DRIVERS, options=options(heads, grouped, channels)
     )
-    variants(d, heads, grouped)
+    variants(d, heads, grouped, channels)
     # Also compare both precisions to separate processes that used the
     # previous, unmodified external-decay implementation.
     prior = ev.read(inputs / "hf-prefill" / pf.filename(i))
@@ -263,11 +305,11 @@ def audit(d, inputs, i, git, *, heads=False, grouped=False):
     return common
 
 
-def aggregate(rows, heads=False, grouped=False):
+def aggregate(rows, heads=False, grouped=False, channels=False):
     ev.check(
         [d["index"] for d in rows] == list(INDICES), "Missing worker or invalid order"
     )
-    splits = {d["index"]: variants(d, heads, grouped) for d in rows}
+    splits = {d["index"]: variants(d, heads, grouped, channels) for d in rows}
     out = {}
     for mode in ("bf16", "w3-shared"):
         group = [d for d in rows if d["mode"] == mode]
@@ -275,7 +317,7 @@ def aggregate(rows, heads=False, grouped=False):
             len(group) == 2 and proof(group[0]) == proof(group[1]), "Different workers"
         )
         summary = out[mode] = {"proof": proof(group[0]), "cases": {}, "suite": {}}
-        for label in phases(heads, grouped):
+        for label in phases(heads, grouped, channels):
             workers = [splits[d["index"]][label] for d in group]
             for k, n in pf.LENGTHS.items():
                 pair = [[t["ns"] for t in s["calls"] if t["key"] == k] for s in workers]
@@ -314,6 +356,11 @@ def main():
     p.add_argument("--folder", type=Path)
     variant = p.add_mutually_exclusive_group()
     variant.add_argument(
+        "--channels",
+        action="store_true",
+        help="Compare one or two value passes per warp with grouped QSA, joint heads and DeltaNet panels",
+    )
+    variant.add_argument(
         "--grouped",
         action="store_true",
         help="Compare sparse QSA, grouped QSA, and grouped QSA plus joint heads and DeltaNet panels",
@@ -331,7 +378,9 @@ def main():
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     a.folder = a.folder or (
-        OUT.with_name("hf-grouped")
+        OUT.with_name("hf-channels")
+        if a.channels
+        else OUT.with_name("hf-grouped")
         if a.grouped
         else (OUT.with_name("hf-heads") if a.heads else OUT)
     )
@@ -342,21 +391,25 @@ def main():
         )
         return pf.measure(
             a,
-            probe=partial(sweep, heads=a.heads, grouped=a.grouped),
-            validate=partial(audit, heads=a.heads, grouped=a.grouped),
+            probe=partial(sweep, heads=a.heads, grouped=a.grouped, channels=a.channels),
+            validate=partial(
+                audit, heads=a.heads, grouped=a.grouped, channels=a.channels
+            ),
             drivers=DRIVERS,
-            options=options(a.heads, a.grouped),
+            options=options(a.heads, a.grouped, a.channels),
         )
     rows = []
     common = None
     for i in INDICES:
         d = ev.read(a.folder / pf.filename(i))
-        tag = audit(d, a.inputs, i, a.git, heads=a.heads, grouped=a.grouped)
+        tag = audit(
+            d, a.inputs, i, a.git, heads=a.heads, grouped=a.grouped, channels=a.channels
+        )
         if common is None:
             common = tag
         ev.check(common == tag, "Mixed kernel packages")
         rows.append(d)
-    result = aggregate(rows, a.heads, a.grouped)
+    result = aggregate(rows, a.heads, a.grouped, a.channels)
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
