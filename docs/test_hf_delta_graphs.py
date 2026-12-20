@@ -21,6 +21,12 @@ class Capture(unittest.TestCase):
         self.assertEqual(check.recorded(0), check.recorded(7)[::-1])
         self.assertEqual(check.recorded(3), check.recorded(4)[::-1])
 
+    def test_caps(self):
+        self.assertEqual(check.answer_limit("4096-table"), 512)
+        self.assertEqual(check.answer_limit("4096-explain"), 256)
+        with self.assertRaises(ValueError):
+            check.answer_limit("prefix2048")
+
     def test_identity(self):
         ref = {"proof": {x: {"control": x, "jobs": x, "logits": x} for x in "ab"}}
         table = {
