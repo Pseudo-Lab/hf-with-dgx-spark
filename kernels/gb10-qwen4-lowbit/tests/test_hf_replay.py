@@ -18,7 +18,7 @@ def script():
 CASES = {
     "Qwen4SignedVerifier": " ".join(
         f"{profile}_n{n}_s{stride}_{route}"
-        for profile in ("sign31", "walsh84", "stripe84")
+        for profile in ("sign31", "walsh84", "stripe84", "dual84")
         for n in (2, 8, 16)
         for stride in (0, 4, 8)
         for route in ("separate", "group")
@@ -156,12 +156,19 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
 
     if family == "Qwen4SignedVerifier":
         assert not item.tables._VERIFIER.get()
-        striped = workload.startswith("stripe84_")
+        dual = workload.startswith("dual84_")
+        striped = dual or workload.startswith("stripe84_")
+        assert item.up.dual is item.down.dual is dual
+        if dual:
+            assert item.params["bank_bytes"] == 1344
+            assert torch.equal(item.up.table[:168], item.down.table[:168])
+            words = item.up.table[:168].view(42, 4)
+            assert torch.equal(words[:, :2].roll(-1, 0), words[:, 2:])
         assert item.up.striped is item.down.striped is striped
         if striped:
             assert (
                 item.up.table.nbytes + item.down.table.nbytes
-                == 4096 + item.params["scale_bytes"]
+                == (1344 if dual else 4096) + item.params["scale_bytes"]
             )
             assert item.params["scale_bytes"] == 8 * item.n * 24
         assert item.group is workload.endswith("_group")
@@ -422,6 +429,8 @@ def test_sign_decode_from_grad_enabled_cli(gb10, same):
         "walsh84_n8_s4_group",
         "stripe84_n2_s0_separate",
         "stripe84_n8_s8_group",
+        "dual84_n2_s8_separate",
+        "dual84_n16_s0_group",
     ],
 )
 def test_signed_verifier_from_grad_enabled_cli(gb10, same, job):

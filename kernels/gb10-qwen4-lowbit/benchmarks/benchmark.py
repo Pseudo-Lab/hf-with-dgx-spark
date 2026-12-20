@@ -3998,10 +3998,21 @@ class Qwen4SignedVerifier(Benchmark):
         dev = torch.empty((), device=self.device).device
         self.binding = self.kernel.front.qualify(dev)
         g = torch.Generator(device=dev).manual_seed(self.seed)
-        striped = profile == "stripe84"
+        dual = profile == "dual84"
+        striped = dual or profile == "stripe84"
         packet = striped or profile == "walsh84"
         lut = fixed.levels("walsh84" if striped else profile, dev)
         scale_hash = hashlib.sha256()
+        if dual:
+            # The second bank uses the next pair of mirrored rows. Wrap
+            # after pair 41. Reuse the same activations, routes, packets
+            # and multipliers as stripe84, with distinct reconstruction.
+            # levels() pads the 84 live rows to 128 for the encoder.
+            # Rotate only real rows. Pair 41 wraps to 0, never padding.
+            shifted = torch.cat((lut[2:84], lut[:2], lut[84:]), dim=0)
+            table = torch.cat((lut, shifted), dim=1)
+            banks = table[:84:2].contiguous()
+            bank_hash = hashlib.sha256(banks.view(torch.uint8).cpu().numpy())
         enc = self.tables.Encoder(lut, walsh=packet, sign128=True)
         self.silu = F.silu(torch.arange(65536, device=dev).short().view(torch.bfloat16))
         self.x = torch.randn(n, 2048, dtype=torch.bfloat16, device=dev, generator=g)
@@ -4047,7 +4058,12 @@ class Qwen4SignedVerifier(Benchmark):
                 raw |= ((t >> i) & 1) << (4 * i + 3)
             digest(raw)
             op = enc.pack(raw, radix84=packet)
-            expected = self.tables.reference(raw, lut, walsh=packet, sign128=True)
+            expected = self.tables.reference(
+                raw | 0x44440000 if dual else raw,
+                table if dual else lut,
+                walsh=packet,
+                sign128=True,
+            )
             if striped:
                 # Reuse the original unscaled random stream. Sweep all scale
                 # bytes without consuming another sample from the generator.
@@ -4059,7 +4075,11 @@ class Qwen4SignedVerifier(Benchmark):
                     .view(8 * n, m // 128)
                 )
                 scale_hash.update(codes.cpu().numpy())
-                op = self.tables.scale_stripes(op, codes)
+                op = (
+                    self.tables.dual_stripes(op, codes, banks)
+                    if dual
+                    else self.tables.scale_stripes(op, codes)
+                )
                 scale = (codes.to(torch.int16) + 0x3F00).view(torch.bfloat16)
                 factors = scale.repeat_interleave(128, dim=1).unsqueeze(-1)
                 expected = (expected.float() * factors.float()).bfloat16()
@@ -4070,7 +4090,7 @@ class Qwen4SignedVerifier(Benchmark):
         gold = self.reference()
         with self.kernel.front.observe() as calls:
             self.invoke()
-        family = "stripe84" if striped else ("radix84" if packet else "sign128_31")
+        family = profile if striped else ("radix84" if packet else "sign128_31")
         expected = family + ("_vector" if group else "")
         route = (["gather_vectors"] if group else []) + [
             expected + "_" + side for side in ("up", "down")
@@ -4098,6 +4118,14 @@ class Qwen4SignedVerifier(Benchmark):
                     h.digest() + scale_hash.digest()
                 ).hexdigest(),
                 scale_bytes=8 * n * (8 + 16),
+            )
+        if dual:
+            self.params.update(
+                banks_sha256=bank_hash.hexdigest(),
+                inputs_sha256=hashlib.sha256(
+                    h.digest() + scale_hash.digest() + bank_hash.digest()
+                ).hexdigest(),
+                bank_bytes=2 * banks.nbytes,
             )
 
     @torch.inference_mode()
@@ -4141,7 +4169,7 @@ def _signed_verifier_case(profile, width, stride, group):
     setattr(Qwen4SignedVerifier, "verify_" + key, Qwen4SignedVerifier.reference)
 
 
-for _table in ("sign31", "walsh84", "stripe84"):
+for _table in ("sign31", "walsh84", "stripe84", "dual84"):
     for _n in (2, 8, 16):
         for _stride in (0, 4, 8):
             for _group in (False, True):
