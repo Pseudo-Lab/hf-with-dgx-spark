@@ -3,11 +3,10 @@
 import importlib
 from types import SimpleNamespace as NS
 
+import generate
 import pytest
 import torch
 import torch.nn.functional as F
-
-import generate
 
 
 def test_widths_and_shape_guards(kernel):
@@ -338,3 +337,145 @@ def test_full_crossover(profile, mixer):
         runs[3]["proof"] = runs[0]["proof"]
         with pytest.raises(ValueError, match="graph"):
             audit.crossover(runs, slots, records, profile)
+
+
+def test_prepared_int8_scope(monkeypatch):
+    """Width 128 reuses restored weights. Smaller graphs keep ordinary INT8."""
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(Path(__file__).resolve().parents[1] / "torch-ext")
+    kernel = importlib.import_module("gb10_qwen4_lowbit")
+    front = kernel.front
+    target = importlib.import_module(kernel.__name__ + ".target")
+    bf = importlib.import_module(kernel.__name__ + ".bf16_panel")
+    signed = importlib.import_module(kernel.__name__ + ".int8_panel")
+    owner = object()
+    runner = NS(rust_int8=True, front=object(), _bf16_panels=owner, prefixes={})
+    op = NS(out_proj=object(), in_proj_qkv=object(), in_proj_z=object())
+    layer = NS(linear_attn=op, attn_hyper_connection=object())
+    chunks = torch.arange(128, dtype=torch.bfloat16).reshape(128, 1, 1).split(16)
+    hits = []
+
+    def wide(binding, x, *ops, prepared=None):
+        assert binding is runner.front and prepared is owner and x.size(0) == 128
+        hits.append(("wide", len(ops)))
+        return tuple(x for _ in ops)
+
+    def small_in(binding, op, vals, indexed):
+        hits.append(("small", len(vals)))
+        return [(t, t) for t in vals]
+
+    def small_out(binding, op, vals):
+        hits.append(("small", len(vals)))
+        return vals
+
+    monkeypatch.setattr(target, "_mixed_residual", lambda runner, op, xs: (xs, xs))
+    monkeypatch.setattr(bf, "_project", wide)
+    monkeypatch.setattr(signed, "inputs", small_in)
+    monkeypatch.setattr(signed, "outputs", small_out)
+    for layout, enabled in (("interleaved", True), ("quad", 1), ("quad", None)):
+        with (
+            pytest.raises(ValueError),
+            front.linked_attention(layout, prepared=enabled),
+        ):
+            pytest.fail("Invalid prepared profile")
+    assert not front._PREPARED_INT8.get()
+    with front.linked_attention("quad", prepared=True):
+        assert front._PREPARED_INT8.get()
+        for n in (2, 8):
+            rows = chunks[:n]
+            inputs = list(
+                target._linked_inputs(
+                    runner, layer, 2, rows, None, None, 32, rust_mixer=True
+                )
+            )
+            assert len(inputs) == n
+            out = list(
+                target._linked_outputs(runner, layer, 2, [(x, x, x) for x in rows])
+            )
+            assert torch.equal(torch.cat([z[1] for z in out]), torch.cat(rows))
+        with front.linked_attention("quad"):
+            assert not front._PREPARED_INT8.get()
+        assert front._PREPARED_INT8.get()
+    assert not front._PREPARED_INT8.get()
+    assert hits == [("small", 2), ("small", 2), ("wide", 2), ("wide", 1)]
+
+
+def test_prepared_int8_replay(gb10, same, monkeypatch):
+    panel = importlib.import_module(gb10.__name__ + ".int8_panel")
+    bf = importlib.import_module(gb10.__name__ + ".bf16_panel")
+    mod = panel.signed
+    device = torch.device("cuda", torch.cuda.current_device())
+    binding = gb10.front.qualify(device)
+    assert binding is not None
+
+    def op(shape):
+        w = mod.symmetric.Symmetric(shape, device)
+        w.low.random_(-128, 128)
+        w.scale.uniform_(0.0001, 0.25)
+        w.scale.view(torch.int16).flatten()[-6:] = torch.tensor(
+            [1, 2, 1023, 1024, 1025, 0x7BFF], device=device, dtype=torch.int16
+        )
+        mod.symmetric.transform(w, fragments=False)
+        return gb10.PackedLinear(w).eval()
+
+    q, z, o = map(op, (mod.Q, mod.Z, mod.OUT))
+    decode = mod.symmetric.restore
+
+    def broken(t):
+        data = decode(t)
+        data.view(torch.int16).flatten()[-1] ^= 1
+        return data
+
+    with monkeypatch.context() as patch:
+        patch.setattr(mod.symmetric, "restore", broken)
+        with pytest.raises(RuntimeError, match="Lost BF16"):
+            bf._Prepared((q,), signed=True)
+    cache = bf._Prepared((q, z, o), signed=True)
+    assert cache.nbytes == 2 * sum(v.packed.low.numel() for v in (q, z, o))
+    for v in (q, z, o):
+        w = cache.get(v, device)
+        same(
+            w.permute(0, 2, 3, 1, 5, 6, 4).reshape(v.packed.shape), v.packed.reference()
+        )
+    stream = torch.cuda.Stream()
+    for k, ops, name in (
+        (2048, (q, z), "joint"),
+        (2048, (q,), "query"),
+        (4096, (o,), "out"),
+    ):
+        x = torch.randn((128, 1, k), device=device, dtype=torch.bfloat16)
+        x[0].zero_()
+        x[1].fill_(-0.0)
+        x[2] *= 2.0**-132
+        x[3] *= 2.0**-123
+        x[4, :, ::8] *= 2.0**17
+        alt = x.roll(19, 0).neg()
+        actual = x.clone()
+        stream.wait_stream(torch.cuda.current_stream())
+        with gb10.front.linked_attention("quad", prepared=True):
+            with pytest.raises(ValueError, match="Missing prepared"):
+                bf._project(binding, actual, *ops)
+            with torch.cuda.stream(stream):
+                bf._project(binding, actual, *ops, prepared=cache)
+            graph = torch.cuda.CUDAGraph()
+            with (
+                gb10.front.observe(graph_only=True) as called,
+                torch.cuda.graph(graph, stream=stream),
+            ):
+                dst = bf._project(binding, actual, *ops, prepared=cache)
+        assert called == ["i8_prepared_" + name + "128"]
+        torch.cuda.current_stream().wait_stream(stream)
+        with gb10.front.linked_attention("quad"):
+            for source in (x, alt):
+                actual.copy_(source)
+                gold = panel.project(binding, source, *ops, interleaved=True, quad=True)
+                for y in dst:
+                    y.view(torch.int16).fill_(-1)
+                graph.replay()
+                for y, old, v in zip(dst, gold, ops, strict=True):
+                    weight = v.packed.reference().view(-1, k)
+                    ref = torch.cat([F.linear(t, weight) for t in source.split(1)])
+                    same(y, ref)
+                    same(y, old)
+        del graph, dst

@@ -30,6 +30,7 @@ def ready(runner):
     if len(runner.text.layers) != 40 or runner.front is None:
         raise ValueError("Expected all 40 Qwen4 layers and loaded CUDA Rust kernels")
     checks = []
+    modules = []
     for i, layer in enumerate(runner.text.layers):
         if i in runner.prefixes:
             op = layer.self_attn
@@ -43,9 +44,11 @@ def ready(runner):
             )
         for linear, shape in matrices:
             w = _payload(linear, shape, runner.device)
+            modules.append(linear)
             checks.append((torch.isfinite(w.scale) & (w.scale > 0)).all())
     if len(checks) != 110 or not torch.stack(checks).all():
         raise ValueError("Expected 110 positive finite INT8 scale tables")
+    return modules
 
 
 def project(binding, x, first, second=None, *, interleaved=False, quad=False):
@@ -151,8 +154,15 @@ def outputs(binding, op, rows):
     return y.split([x.size(0) for x in rows])
 
 
-def check_wave(runner, *, quad=False):
+def check_wave(runner, *, quad=False, modules=None):
     """Before capture, compare three real projections with the 32-way kernel."""
+    from . import bf16_panel
+
+    prepared = None
+    if front._PREPARED_INT8.get():
+        if not quad or modules is None or len(modules) != 110:
+            raise ValueError("Prepared INT8 requires all 110 validated projections")
+        prepared = bf16_panel._prepare(runner, modules, signed=True)
     first = runner.text.layers[0].linear_attn
     other = runner.text.layers[3].self_attn
     checks = []
@@ -167,10 +177,15 @@ def check_wave(runner, *, quad=False):
             x[30::32].fill_(-0.0)
             x[31::32] *= 2.0**-131
             expected = [project(runner.front, a, *ops) for a in x.split(32)]
-            test = project(runner.front, x, *ops, interleaved=True, quad=quad)
+            test = (
+                project(runner.front, x, *ops, interleaved=True, quad=quad)
+                if prepared is None
+                else bf16_panel._project(runner.front, x, *ops, prepared=prepared)
+            )
             for got, bands in zip(test, zip(*expected, strict=True), strict=True):
                 checks.append(
                     (got.view(torch.int16) == torch.cat(bands).view(torch.int16)).all()
                 )
     if not torch.stack(checks).all():
         raise RuntimeError("Interleaved projections did not match the 32-row panels")
+    return prepared

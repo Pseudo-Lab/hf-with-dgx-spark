@@ -319,7 +319,9 @@ def _linked_inputs(
         else:
             op = layer.self_attn if indexed else layer.linear_attn
             values = [y for _, y, _ in ready]
-            if getattr(runner, "rust_int8", False):
+            if getattr(runner, "rust_int8", False) and not (
+                span == 8 and front._PREPARED_INT8.get()
+            ):
                 from . import int8_panel
 
                 projected = int8_panel.inputs(runner.front, op, values, indexed)
@@ -340,11 +342,11 @@ def _linked_inputs(
 
 
 def _linked_outputs(runner, layer, i, waiting):
-    from . import bf16_panel, int8_panel
+    from . import bf16_panel, front, int8_panel
 
     xs, rows, fs = zip(*waiting, strict=True)
     op = layer.self_attn.o_proj if i in runner.prefixes else layer.linear_attn.out_proj
-    if runner.rust_int8:
+    if runner.rust_int8 and not (len(rows) == 8 and front._PREPARED_INT8.get()):
         ys = int8_panel.outputs(runner.front, op, rows)
     else:
         ys = bf16_panel.outputs(
@@ -879,7 +881,7 @@ class Block:
             if getattr(runner, "rust_int8", False):
                 from . import int8_panel
 
-                int8_panel.ready(runner)
+                int8_modules = int8_panel.ready(runner)
             else:
                 panel_ready(runner)
         if type(rust_mixer) is not bool or (
@@ -929,7 +931,9 @@ class Block:
         if self.linked_layout:
             if attn_tile != 32 or not runner.rust_int8:
                 raise ValueError("Interleaving requires 32-row INT8 panels")
-            int8_panel.check_wave(runner, quad=self.linked_layout == "quad")
+            self._bf16_panels = int8_panel.check_wave(
+                runner, quad=self.linked_layout == "quad", modules=int8_modules
+            )
         self.rust_vocab32 = (
             width in (32, 64, 128, 256, 512, 1024) and front._LINKED_VOCAB.get()
         )

@@ -41,6 +41,7 @@ _LINKED_VOCAB = ContextVar("gb10_linked_vocab", default=False)
 
 
 _LINKED_LAYOUT = ContextVar("gb10_linked_layout", default=None)
+_PREPARED_INT8 = ContextVar("gb10_prepared_int8", default=False)
 _LINKED_STATE = ContextVar("gb10_linked_state", default=False)
 _LINKED_ROWS = ContextVar("gb10_linked_rows", default=None)
 
@@ -203,7 +204,7 @@ def linked_state(enabled=True):
 
 
 @contextmanager
-def linked_attention(layout):
+def linked_attention(layout, *, prepared=False):
     """Use one projection for 128 positions, retaining causal state stripes.
 
     Applies only to linked 128-row graph capture. Smaller linked panels
@@ -211,12 +212,16 @@ def linked_attention(layout):
     """
     if type(layout) is not str or layout not in ("interleaved", "quad"):
         raise ValueError("Expected interleaved or quad attention")
+    if type(prepared) is not bool or (prepared and layout != "quad"):
+        raise ValueError("Only the 128-position quad layout supports prepared INT8")
     with paired_panel(mixed=True):
+        signed = _PREPARED_INT8.set(prepared)
         saved = _LINKED_LAYOUT.set(layout)
         try:
             yield
         finally:
             _LINKED_LAYOUT.reset(saved)
+            _PREPARED_INT8.reset(signed)
 
 
 _LINKED_SHARED = ContextVar("gb10_linked_shared", default=False)
