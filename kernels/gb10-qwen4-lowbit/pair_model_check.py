@@ -123,6 +123,19 @@ def calls(tag, *, grouped, scheme="pair", route="canonical"):
 
 def examine(d, bits, *, scheme="pair"):
     ev.check(d.get("scheme", "pair") == scheme, "Wrong table family")
+
+    def spec(tag):
+        return (
+            size(tag, scheme=scheme),
+            calls(tag, grouped=False, scheme=scheme, route=route_policy(tag, scheme)),
+            calls(tag, grouped=True, scheme=scheme),
+        )
+
+    return paired_passes(d, bits, spec)
+
+
+def paired_passes(d, bits, spec):
+    """Verify both storage layouts against the same captured outputs."""
     order = lane.order(bits)
     ev.check([p["mode"] for p in d["passes"]] == order, "Wrong ABBA order")
     initial = d["passes"][0]
@@ -130,22 +143,11 @@ def examine(d, bits, *, scheme="pair"):
     ev.check(len(first) == 450, "Incomplete answer set")
     for i, p in enumerate(d["passes"]):
         tag = p["mode"]
+        width, decode, prefill = spec(tag)
         ev.check(
-            p["bytes"] == size(tag, scheme=scheme)
-            and p["decode"]
-            == prompt.stamp(
-                calls(
-                    tag,
-                    grouped=False,
-                    scheme=scheme,
-                    route=route_policy(tag, scheme),
-                )
-            )
-            and p["prefill"]
-            == {
-                k: prompt.stamp(calls(tag, grouped=True, scheme=scheme))
-                for k in ev.CASES
-            }
+            p["bytes"] == width
+            and p["decode"] == prompt.stamp(decode)
+            and p["prefill"] == {k: prompt.stamp(prefill) for k in ev.CASES}
             and p["inputs"] == {k: v[1] for k, v in ev.CASES.items()}
             and p["traces"].keys() == ev.CASES.keys()
             and p["traces"] == initial["traces"]

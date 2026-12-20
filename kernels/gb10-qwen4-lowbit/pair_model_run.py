@@ -37,7 +37,9 @@ def stamp(events):
     )
 
 
-def evaluate(worker, api, tok, work, cases, tag, passes, scheme):
+def evaluate(worker, api, tok, work, cases, tag, passes, scheme, *, prefill=None):
+    if prefill is None:
+        prefill = check.calls(tag, grouped=True, scheme=scheme)
     fixed = r.inputs(tok)
     entry = {
         "mode": tag,
@@ -54,7 +56,7 @@ def evaluate(worker, api, tok, work, cases, tag, passes, scheme):
         entry["prefill"][name] = stamp(launches)
         study.equal(
             entry["prefill"][name],
-            check.prompt.stamp(check.calls(tag, grouped=True, scheme=scheme)),
+            check.prompt.stamp(prefill),
             "Wrong prefill kernels",
         )
     if passes:
