@@ -270,7 +270,7 @@ unsafe fn apply<
         }
         return;
     }
-    let shared = if LAYOUT == 4 {
+    let shared = if LAYOUT == 4 || LAYOUT == 5 {
         sign_words::stage_dual(book, (id as u32 * M + row) / 128)
     } else if LAYOUT == 3 {
         sign_words::stage_scaled(book, (id as u32 * M + row) / 128)
@@ -332,98 +332,126 @@ unsafe fn apply<
     } else {
         4
     };
-    for chunk in 0..K / (64 * step) {
-        macro_rules! panel {
-            ($offset:literal) => {{
-                let p = chunk * step + $offset;
-                let ptr = ((e * M + row) / 16 * (K / 64) + p) * 32 + lane;
-                let ix = input * (K / 2) + p * 32 + l;
-                // One u64 per lane in the coarse plane. The refinement
-                // reader indexes u32s, so skip both halves of every pair.
-                let pair_count = cap as u32 * (M * (K / 32));
-                let (raw, tags) = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
-                    sign_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
-                } else if PAIRS {
-                    (pair_words::fetch::<BITS>(low, ptr, pair_count), 0)
-                } else if BITS >= 25 {
-                    lane_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
-                } else {
-                    (words::<BITS, false>(low, ptr, 2 * pair_count), 0)
-                };
-                let base = lane & 28;
-                macro_rules! advance {
-                    ($k:literal) => {{
-                        let (a, b) = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
-                            (
-                                repaired::<LIMIT, LAYOUT, K>(
-                                    raw[$k],
-                                    tags >> (7 * $k),
-                                    shared,
-                                    low,
-                                    pair_count,
-                                    e,
-                                ),
-                                repaired::<LIMIT, LAYOUT, K>(
-                                    raw[$k + 1],
-                                    tags >> (7 * ($k + 1)),
-                                    shared,
-                                    low,
-                                    pair_count,
-                                    e,
-                                ),
-                            )
-                        } else if PAIRS {
-                            (
-                                pair_words::values::<BITS>(raw[$k], shared),
-                                pair_words::values::<BITS>(raw[$k + 1], shared),
-                            )
-                        } else if BITS >= 25 {
-                            (
-                                lane_words::values::<BITS, STREAM, WALSH>(
-                                    raw[$k],
-                                    tags >> (4 * $k),
-                                    shared,
-                                ),
-                                lane_words::values::<BITS, STREAM, WALSH>(
-                                    raw[$k + 1],
-                                    tags >> (4 * ($k + 1)),
-                                    shared,
-                                ),
-                            )
-                        } else {
-                            (
-                                nested::<BITS>(raw[$k], base, shared),
-                                nested::<BITS>(raw[$k + 1], base, shared),
-                            )
-                        };
-                        let x0 = ix + 8 * $k;
-                        if VECTORS {
-                            // Move the low two lane bits from a stride of
-                            // one pair to four pairs. Keep the MMA order.
-                            let [r, s, t, u] = vector(x, x0 + 3 * l);
-                            acc = mma([a[0], b[0], a[1], b[1]], r, s, acc);
-                            acc = mma([a[2], b[2], a[3], b[3]], t, u, acc);
-                        } else {
-                            acc = mma([a[0], b[0], a[1], b[1]], ld(x, x0), ld(x, x0 + 4), acc);
-                            acc = mma([a[2], b[2], a[3], b[3]], ld(x, x0 + 8), ld(x, x0 + 12), acc);
-                        }
-                    }};
-                }
-                advance!(0);
-                advance!(2);
-            }};
+    macro_rules! panel {
+        ($pos:expr,$packet:expr) => {{
+            let p = $pos;
+            let ptr = ((e * M + row) / 16 * (K / 64) + p) * 32 + lane;
+            let ix = input * (K / 2) + p * 32 + l;
+            // One u64 per lane in the coarse plane. The refinement
+            // reader indexes u32s, so skip both halves of every pair.
+            let pair_count = cap as u32 * (M * (K / 32));
+            let (raw, tags) = if LAYOUT == 5 {
+                (words::<2, STREAM>(low, ptr, 0), $packet)
+            } else if const { matches!(BITS, 23 | 31 | 32 | 84) } {
+                sign_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
+            } else if PAIRS {
+                (pair_words::fetch::<BITS>(low, ptr, pair_count), 0)
+            } else if BITS >= 25 {
+                lane_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
+            } else {
+                (words::<BITS, false>(low, ptr, 2 * pair_count), 0)
+            };
+            let base = lane & 28;
+            macro_rules! advance {
+                ($k:literal) => {{
+                    let (a, b) = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
+                        (
+                            repaired::<LIMIT, LAYOUT, K>(
+                                raw[$k],
+                                tags >> (7 * $k),
+                                shared,
+                                low,
+                                pair_count,
+                                e,
+                            ),
+                            repaired::<LIMIT, LAYOUT, K>(
+                                raw[$k + 1],
+                                tags >> (7 * ($k + 1)),
+                                shared,
+                                low,
+                                pair_count,
+                                e,
+                            ),
+                        )
+                    } else if PAIRS {
+                        (
+                            pair_words::values::<BITS>(raw[$k], shared),
+                            pair_words::values::<BITS>(raw[$k + 1], shared),
+                        )
+                    } else if BITS >= 25 {
+                        (
+                            lane_words::values::<BITS, STREAM, WALSH>(
+                                raw[$k],
+                                tags >> (4 * $k),
+                                shared,
+                            ),
+                            lane_words::values::<BITS, STREAM, WALSH>(
+                                raw[$k + 1],
+                                tags >> (4 * ($k + 1)),
+                                shared,
+                            ),
+                        )
+                    } else {
+                        (
+                            nested::<BITS>(raw[$k], base, shared),
+                            nested::<BITS>(raw[$k + 1], base, shared),
+                        )
+                    };
+                    let x0 = ix + 8 * $k;
+                    if VECTORS {
+                        // Move the low two lane bits from a stride of
+                        // one pair to four pairs. Keep the MMA order.
+                        let [r, s, t, u] = vector(x, x0 + 3 * l);
+                        acc = mma([a[0], b[0], a[1], b[1]], r, s, acc);
+                        acc = mma([a[2], b[2], a[3], b[3]], t, u, acc);
+                    } else {
+                        acc = mma([a[0], b[0], a[1], b[1]], ld(x, x0), ld(x, x0 + 4), acc);
+                        acc = mma([a[2], b[2], a[3], b[3]], ld(x, x0 + 8), ld(x, x0 + 12), acc);
+                    }
+                }};
+            }
+            advance!(0);
+            advance!(2);
+        }};
+    }
+    if LAYOUT == 5 {
+        let width = K / 64;
+        let groups = width / 5;
+        let tail = width % 5;
+        let base = (e * M + row) / 16;
+        let planes = cap as u32 * (M * (K / 32));
+        let bulk_packets = planes / width * groups;
+        for g in 0..groups {
+            let mut packet = vector(low, 2 * planes + 4 * ((base * groups + g) * 32 + lane));
+            panel!(g * 5, sign_words::peel(&mut packet));
+            panel!(g * 5 + 1, sign_words::peel(&mut packet));
+            panel!(g * 5 + 2, sign_words::peel(&mut packet));
+            panel!(g * 5 + 3, sign_words::peel(&mut packet));
+            panel!(g * 5 + 4, sign_words::peel(&mut packet));
         }
-        panel!(0);
-        panel!(1);
-        if step >= 4 {
-            panel!(2);
-            panel!(3);
+        let ptr = base * tail * 32 + lane;
+        // Reuse the generic reader on the compacted tail. Its last
+        // parameter is half the word offset of the first tag packet.
+        let start = planes + 2 * bulk_packets;
+        panel!(groups * 5, sign_words::unpack84(low, ptr, start));
+        panel!(groups * 5 + 1, sign_words::unpack84(low, ptr + 32, start));
+        if tail == 3 {
+            panel!(groups * 5 + 2, sign_words::unpack84(low, ptr + 64, start));
         }
-        if step == 8 {
-            panel!(4);
-            panel!(5);
-            panel!(6);
-            panel!(7);
+    } else {
+        for chunk in 0..K / (64 * step) {
+            panel!(chunk * step, 0);
+            panel!(chunk * step + 1, 0);
+            if step >= 4 {
+                panel!(chunk * step + 2, 0);
+                panel!(chunk * step + 3, 0);
+            }
+            if step == 8 {
+                panel!(chunk * step + 4, 0);
+                panel!(chunk * step + 5, 0);
+                panel!(chunk * step + 6, 0);
+                panel!(chunk * step + 7, 0);
+            }
         }
     }
 
@@ -861,6 +889,94 @@ entry!(
     true,
     false,
     4
+);
+
+// Layout 5 retains the same 42 pairs and 128-row scales. Its packet
+// traversal follows K, without changing MMA order or stripe alignment.
+entry!(quint84_up, 2048, 1024, 84, false, false, false, false, false, 5);
+entry!(
+    quint84_down,
+    512,
+    2048,
+    84,
+    false,
+    false,
+    false,
+    false,
+    false,
+    5
+);
+entry!(
+    quint84_batch_up,
+    2048,
+    1024,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false,
+    5
+);
+entry!(
+    quint84_batch_down,
+    512,
+    2048,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false,
+    5
+);
+entry!(
+    quint84_token_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    5
+);
+entry!(
+    quint84_token_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    5
+);
+entry!(
+    quint84_vector_up,
+    2048,
+    1024,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    5
+);
+entry!(
+    quint84_vector_down,
+    512,
+    2048,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    5
 );
 
 // 84 selects the bounded five-digit tag layout (not a bit count).

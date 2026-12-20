@@ -315,6 +315,7 @@ class Projection:
     radix84: bool = False
     striped: bool = False
     dual: bool = False
+    quint: bool = False
 
     def _width(self):
         if self.radix84:
@@ -326,7 +327,7 @@ class Projection:
     def _format(self):
         if self.radix84:
             if self.dual:
-                return "dual84"
+                return "quint84" if self.quint else "dual84"
             return "stripe84" if self.striped else "radix84"
         tail = f"_fix{self.exceptions}" if self.exceptions else ""
         return f"{self._family()}{self._width()}{tail}"
@@ -346,6 +347,8 @@ class Projection:
             or type(self.walsh) is not bool
             or type(self.sign128) is not bool
             or (self.pairs and (self.walsh or self.sign128))
+            or type(self.quint) is not bool
+            or (self.quint and not self.dual)
             or type(self.dual) is not bool
             or (self.dual and not self.striped)
             or type(self.striped) is not bool
@@ -376,7 +379,8 @@ class Projection:
             size = planes * 2 + _packet_words(planes)
         elif self.sign128 and not self.padded:
             size = n * m * k // 256 * self._width() + n * self.exceptions * 4
-        refine._tensor(self.low, (size,), torch.int32, self.low.device, 16)
+        shape = (size // 4, 4) if self.quint else (size,)
+        refine._tensor(self.low, shape, torch.int32, self.low.device, 16)
         words = 512 if self.sign128 else 64
         if self.pairs:
             words = 256 if self.bits == 2 and not self.padded else 1024
@@ -493,6 +497,13 @@ def dual_stripes(op, codes, levels):
         raise ValueError("Use an unscaled radix84 projection")
     n, m, _ = op.validate()
     dev = op.table.device
+    book = _dual_table(levels, codes, n, m, dev)
+    result = replace(op, table=book, striped=True, dual=True)
+    result.validate()
+    return result
+
+
+def _dual_table(levels, codes, n, m, dev):
     _ready(dev)
     refine._tensor(codes, (n, m // 128), torch.uint8, dev, 1)
     refine._tensor(levels, (42, 8), torch.bfloat16, dev, 2)
@@ -504,7 +515,45 @@ def dual_stripes(op, codes, levels):
     book = torch.cat((levels.view(torch.uint8).flatten(), codes.flatten())).view(
         torch.int32
     )
-    result = replace(op, table=book, striped=True, dual=True)
+    return book
+
+
+@torch.no_grad()
+def quintets(raw, codes, levels):
+    """Pack five consecutive K64 panels into one packet per lane.
+
+    The remaining two or three panels per row tile share a single
+    stream. The same 4+4 Walsh levels and scaled selectors apply.
+    Keep storage rank two to reject confused metadata before dispatch.
+    """
+    shape = _shape(raw)
+    n, m, k = shape
+    book = _dual_table(levels, codes, n, m, raw.device)
+    _active84(raw)
+    planes = raw.numel() // 4
+    words = raw.new_empty(((planes * 2 + _packet_words(planes)) // 4, 4))
+    _op(
+        raw.device,
+        "quint84_pack",
+        planes // 128,
+        128,
+        raw,
+        words,
+        control=4 + int(k == 2048),
+    )
+    result = Projection(
+        shape,
+        2,
+        words,
+        book,
+        False,
+        walsh=True,
+        sign128=True,
+        radix84=True,
+        striped=True,
+        dual=True,
+        quint=True,
+    )
     result.validate()
     return result
 
@@ -546,6 +595,7 @@ def grouped(x, labels, up, down, act):
         or up.radix84 is not down.radix84
         or up.striped is not down.striped
         or up.dual is not down.dual
+        or up.quint is not down.quint
         or up.low.device != down.low.device
         or not isinstance(labels, torch.Tensor)
         or labels.device != up.low.device
@@ -604,6 +654,7 @@ def _panel(binding, x, ids, up, down):
         or up.radix84 is not down.radix84
         or up.striped is not down.striped
         or up.dual is not down.dual
+        or up.quint is not down.quint
         or up.bits != down.bits
         or not isinstance(ids, torch.Tensor)
         or ids.ndim != 2
@@ -637,6 +688,7 @@ def _panel(binding, x, ids, up, down):
             "radix84": (4, 8),
             "stripe84": (4, 8),
             "dual84": (4, 8),
+            "quint84": (4, 8),
         }[up._format()]
     config = ((base + "_up", sizes[0]), (base + "_down", sizes[1]))
 
