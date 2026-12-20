@@ -3362,3 +3362,244 @@ def _narrow_projection_case(part, narrow):
 for _projection, *_widths in Qwen4NarrowINT8.shapes:
     for _narrow in (False, True):
         _narrow_projection_case(_projection, _narrow)
+
+
+class Qwen4PrefillExperts(Benchmark):
+    """Run a BF16 routed expert layer after scheduling, without checkpoint files.
+
+    Layer 17 counts are from real BF16 prompts. Expert assignments within
+    tokens are synthetic. Both graphs receive identical sorted indices,
+    six job lists, activations, gates, and lossless exponent planes.
+    Compare the complete layer before timing and on changed-input replay.
+    """
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 741
+    counts: ClassVar[dict[int, str]] = {
+        38: (
+            "000000000000000000000100000001000000000001000000090000000000000000000000"
+            "000000000000000000000300000001000000000000000700000001001a00020000000b00"
+            "000000000000020000000000000001000000000002000000000001000000000000000000"
+            "00000000000000000000000000000000000000000a000100030000000000060000000000"
+            "000000000000000000000200000000000000000000000000000000001b00000004000100"
+            "000000000000000000000000020001000000000002000500030000000000010001000100"
+            "000000000000000002000000000000000000000001000400000000000100000000000000"
+            "000003000000000002000100000000000100080001000000000000001500010001000000"
+            "000002000000010000000000000000000000000000000000020001000000020000000800"
+            "000000000000050000000000000002000000000000000000000005000000010000000000"
+            "000000000100000000000000000002000000000000000100000000000000000000000000"
+            "02000000010002000000000000001e000000000000000700000000000000000000000000"
+            "000000000000000003000300000012000000040001000000000002000000010000000000"
+            "000000000000000000000000030000000000010000000000000003000000000001000000"
+            "0100000000000200"
+        ),
+        2045: (
+            "030006000000050086000d0014000c0006001600f5041100840039000300a20002005100"
+            "3e020200000000000d00000000008b00190005000000140000006800a900050062033800"
+            "00000000020002000100020001000b000f00b8006c017c01000043000600000001000500"
+            "000009000500040057002000d6030000000006000000080004001900020011004a000000"
+            "2d0000004f006d000a0044000000d0001000320000000e00150000007900050000000100"
+            "0d00380000000100be00040007000200170004000d00030007000c000100080001002400"
+            "00000c000a00050006008600000006008b000400010003000c0000000000000000002500"
+            "38000700000000000e000e00000006008200090004001a00030000002501020000001700"
+            "0100380000006a00020000000000470000000000040029001e000f00a2000e000d000200"
+            "4a040000000007000200550000004a000000020000000f000500bf008b02e6000f000000"
+            "010000000e00030001000000f200660001001a01000029012200520000000c0012000100"
+            "07001c0000004801180000000900c3000700000000001f0000001d000d005e0015004301"
+            "6a00000015002b007e008701020042000200fe013600070002000a008200270101000000"
+            "8e0000000100050000000100060001004d0100000200cc00000006000000010001000000"
+            "01001a00d6010100"
+        ),
+        8154: (
+            "230014000000d904c400c903f20236002000170401058a0468022a000400ed0002002000"
+            "5a0209002f0029000f0002000200bf02350007000000280001007a017d023700f1011400"
+            "050000002000010007009e0000008400ad006f00820004000800010108002a0007000000"
+            "0000e3000b00000013004b007f012105000089004e0c3f00100042005e0a00003000fb00"
+            "d3000500040053020d008d000000910001003300070069000000080070001900ed000100"
+            "30006e00150004002e00000001000300560001007602e800230089002000f20012006f01"
+            "04006e00220001002700ee0301001f000000120025005e00030000008002000000008301"
+            "58000900000050040a00b90005000b001a0a2e004100ef00740125002f018a0077054000"
+            "0000d0010000ac03a9001d00000078010101f305160039009801030600006c003600e300"
+            "ff0800001400da024f00c50414003b006e0102000b00bc00010038016503cd0010001600"
+            "0800ab010c001100e2040000a0010700620426000a00d10146003701e100000014000000"
+            "01002b002600c6013c000000bb01bc00cc0000002001890000001100210000000600b300"
+            "d70f83042a000200ea000500f700130020006500910000000300bb015100d70000004c00"
+            "dd01000023000000d5002d0003000100ae0e05004d008c00000034004d001d0001000000"
+            "3600000092035d01"
+        ),
+        8195: (
+            "3e00120000000300d5015101300040001000aa00c3183b00e10366000d00db010900f401"
+            "ca0c040001000000510006000000270434005f000000100000002402aa000500ff0b5300"
+            "0000000002000200040003000000160011006904ba0377030300a6002800000037002b00"
+            "00001300050002008b001f0093140000000017000100060015002d0001001e00b6000100"
+            "400000004001ab038d0079000000700844026a00000011009a00060093000a0002000800"
+            "1e00e50000000100a7012600080003001d002000150008003d000e00040015000700c000"
+            "01001a002400060005004c010000060035023400120002000f0000000d0000000000bb00"
+            "370012000000000056001d0001001a00d600b90006006b0008000d004002020000003800"
+            "0e00b1010000ef04220000000500a700130010001200380031001a007a0114002d000100"
+            "b2110000000007000900910100001701000002000c00a1001100ee01010a4a02d7000000"
+            "010000003f001f0008000000ae05d40112000a030100ca016f02050200000c0020000300"
+            "07000d0200008d087a000000b90050010500000000002100000046001f005c002f002306"
+            "90020a0053005800a1005504030043000f0032026d003700020040009e00bc0105000900"
+            "bd000000010048000000030006008d00d10900002f00d101000008000c0001000d000000"
+            "0000640045040a00"
+        ),
+        16676: (
+            "4f00150000008705dc04cb087306bb001e00150ba009f105500840000400050206006700"
+            "130609004a0927001a0001000300690a6200260000006e000100fd029e02b3003a033800"
+            "20010000230004000800af000000a400aa008400bb00040071002c053c0034001d000000"
+            "00005504320000001b0094001604080500001d01f80d98001a0047005a0f00007000fe00"
+            "c50905000500c6071200f50000008603020092030a00670001000b00ce001f0028010b00"
+            "3c00f6021c00f5003a00000004001b00b0000100f1054002640026013a0038011400d501"
+            "06009900650001003900390501002d00010017004e00740004000000ca0500000000e401"
+            "c10708000000a2050b000101060059004c1334025a009c0392033400fe02cd0045066a00"
+            "01008d0200009b0d3d0221000000500210029f06f808510031030b0700008a000a01fa00"
+            "09150000150002039b00e40540008901fe02010014000a0306000a0242045e0115001a00"
+            "0600b10114001900bf050000340255002f084f000900d402f80036031801010015010000"
+            "0d004e00cc002c063b0000001e063a0141010500f0011201000057003b0001000a003e02"
+            "2a1fb105370037003c011100ff0015005800af000f01000004003004b90078010000b701"
+            "7008000021000000d6005700040001008618070089001905000033006300440019000000"
+            "70000000d4048701"
+        ),
+    }
+
+    @classmethod
+    def histogram(cls, n):
+        if type(n) is not int or n not in cls.counts:
+            raise ValueError("Expected a measured prompt length")
+        raw = bytes.fromhex(cls.counts[n])
+        counts = [
+            int.from_bytes(raw[i : i + 2], "little") for i in range(0, len(raw), 2)
+        ]
+        if len(raw) != 512 or max(counts) > n or sum(counts) != n * 8:
+            raise ValueError("Invalid BF16 routing counts")
+        return counts
+
+    @torch.inference_mode()
+    def prepare(self, n, staged):
+        import hashlib
+
+        counts = self.histogram(n)
+        if type(staged) is not bool:
+            raise ValueError("Use a boolean schedule")
+        self.stage = importlib.import_module(self.kernel.__name__ + ".exponent_stage")
+        dev = torch.empty(0, device=self.device).device
+        self.binding = self.stage.exponent.qualify(dev)
+        rng = torch.Generator(device=dev).manual_seed(self.seed + n)
+        self.staged = staged
+        self.restore = n > 8192
+        routing = torch.tensor(
+            [j for j, c in enumerate(counts) for _ in range(c)], device=dev
+        )
+        # A run has at most n labels. Striding by n avoids duplicate
+        # experts within a token. Shuffle the token dimension once.
+        self.ids = (
+            routing.view(8, n)
+            .T[torch.randperm(n, device=dev, generator=rng)]
+            .contiguous()
+        )
+        self.index, self.plan = (
+            self.kernel.kernels._extended_schedule(self.ids)
+            if self.restore
+            else self.kernel.kernels.schedule(self.ids, checked=True)
+        )
+
+        def sample(*shape):
+            return torch.randn(shape, dtype=torch.bfloat16, device=dev, generator=rng)
+
+        self.x = sample(n, 2048)
+        self.gates = sample(n, 8).softmax(-1)
+        self.x[0].zero_()
+        self.x[1] *= 2**-126
+        self.x[::19, ::32] = -0.0
+        self.table = F.silu(
+            torch.arange(65536, device=dev).short().view(torch.bfloat16)
+        )
+        digest = hashlib.sha256()
+
+        def hash_tensor(t):
+            digest.update(t.contiguous().view(torch.uint8).cpu().numpy())
+
+        for z in (self.x, self.ids, self.gates, self.index):
+            hash_tensor(z)
+
+        def build(m, k):
+            # Expand eight distinct sources with 32 distinct BF16 scales.
+            # Hash all factors before expansion. All 256 packed experts have
+            # independent storage and actual kernel strides.
+            bank = sample(8, m, k) / 32
+            bank[::2, 0].zero_()
+            bank[1::2, 3, ::32] *= 2.0**10
+            gain = (1 + torch.arange(32, device=dev, dtype=torch.bfloat16) / 64).view(
+                32, 1, 1, 1
+            )
+            hash_tensor(bank)
+            hash_tensor(gain)
+            return self.stage.exponent.Exponents(
+                (bank * gain).view(256, m, k), self.binding
+            )
+
+        self.up = build(1024, 2048)
+        self.down = build(2048, 512)
+        self.params = {
+            "tokens": n,
+            "rows": 8 * n,
+            "layer": 17,
+            "experts": sum(c > 0 for c in counts),
+            "staged": staged,
+            "output_elements": n * 2048,
+            "input_sha256": digest.hexdigest(),
+        }
+        self.invoke()
+        compare = Qwen4LinkedBF16.compare
+        gold = self._old(True)
+        if not torch.isfinite(gold).all():
+            raise RuntimeError("Invalid BF16 expert reference")
+        compare(self.out, gold)
+        compare(self.reference(), gold)
+
+    def _old(self, restore):
+        def apply(x, w):
+            if restore:
+                return F.grouped_mm(x, w.restore().transpose(1, 2), offs=self.plan[0])
+            return w.grouped(x, self.plan)
+
+        front = self.kernel.front
+        full, inv = front._fanout(self.binding, self.x, self.index)
+        z = apply(full, self.up)
+        del full
+        a, b = z.chunk(2, dim=-1)
+        y = F.silu(a) * b
+        del a, b, z
+        return front._reduce(self.binding, apply(y, self.down), self.gates, inv)
+
+    def _fast(self):
+        inv = self.stage._inverse(self.binding, self.index)
+        args = (self.index, self.plan, self.table)
+        y = self.stage._project(self.binding, self.x, self.up, *args)
+        z = self.stage._project(self.binding, y, self.down, *args)
+        return self.kernel.front._reduce(self.binding, z, self.gates, inv)
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._fast() if self.staged else self._old(self.restore)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._old(self.restore) if self.staged else self._fast()
+
+
+def _lossless_prompt(n, staged):
+    def setup(self):
+        self.prepare(n, staged)
+
+    tag = f"p{n}" + ("_staged" if staged else "_original")
+    setattr(Qwen4PrefillExperts, "setup_" + tag, setup)
+    setattr(Qwen4PrefillExperts, "benchmark_" + tag, Qwen4PrefillExperts.invoke)
+    setattr(Qwen4PrefillExperts, "verify_" + tag, Qwen4PrefillExperts.reference)
+
+
+for _tokens in Qwen4PrefillExperts.counts:
+    for _staged in (True, False):
+        _lossless_prompt(_tokens, _staged)
