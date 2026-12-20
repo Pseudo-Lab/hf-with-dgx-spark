@@ -113,8 +113,10 @@ def rates_rows(g, beta, span, count):
     return cum, scale
 
 
-def dispatch_rows(t, cum, beta, span):
+def dispatch_rows(t, cum, beta, span, *, skip_zero=False):
     """Prepare all real chunks in parallel and scan just this row's chunks."""
+    if type(skip_zero) is not bool:
+        raise ValueError("Expected a boolean zero-state flag")
     count = t.size(0)
     rows = _rows(span, t.device, count)
     if (
@@ -135,7 +137,7 @@ def dispatch_rows(t, cum, beta, span):
     final = cum.new_empty((rows, 32, 128, 128))
     out = t.new_empty((count, 64, 32, 128))
     membership._launch(
-        fns["delta_scan_rows"],
+        fns["delta_scan_start" if skip_zero else "delta_scan_rows"],
         128,
         128,
         *planes,

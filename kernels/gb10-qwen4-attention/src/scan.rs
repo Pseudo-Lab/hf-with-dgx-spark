@@ -75,8 +75,46 @@ macro_rules! panels {
 // The second variant visits all heads before the next 32-column slice
 // and expands 32 FP32 terms per iteration in both halves of the scan.
 // Neither variant splits a reduction or combines its epilogues.
+// Every first-chunk projection starts with +0 and multiplies by
+// exactly +0. For finite coefficients fma.rn(x, +0, +0) is +0,
+// including negative zero and subnormals. Keep the full original
+// arithmetic for the entire CTA on either infinity or any NaN.
+//
+// Both 64x128 planes occupy the same contiguous span in memory,
+// even though keys are stored transposed. Shift the sign out and
+// compare magnitudes as integers so that signaling NaNs are covered.
+#[inline(always)]
+unsafe fn all_finite(q: *const u32, keys: *const u32, a0: u32) -> bool {
+    let mut high = 0u32;
+    let base = a0 + _thread_idx_x() * 4;
+    let peak = |a: [u32; 4]| (a[0] << 1).max(a[1] << 1).max((a[2] << 1).max(a[3] << 1));
+    for j in 0..4 {
+        panels!(
+            off,
+            {
+                let i = base + (4 * j + off) * 512;
+                let queries = peak(global(q, i));
+                let solved = peak(global(keys, i));
+                high = high.max(queries.max(solved));
+            },
+            0,
+            1,
+            2,
+            3
+        );
+    }
+    let skip: u32;
+    // Every thread reaches this barrier or none does.
+    asm!("{{.reg .pred p,finite;
+        setp.lt.u32 p,{maximum},0xff000000;
+        bar.red.and.pred finite,0,p;
+        selp.u32 {skip},1,0,finite;
+    }}", maximum=in(reg32)high, skip=out(reg32)skip,options(nostack));
+    skip != 0
+}
+
 macro_rules! entry {
-    ($name:ident,$heads:literal,$fresh:literal) => {
+    ($name:ident,$heads:literal,$fresh:literal,$zero:literal) => {
         /// SAFETY: the host supplies [128 blocks, 128 threads] on the current GB10,
         /// and 256..32768 tokens of a single sequence. The four input planes have
         /// 32 * ceil(tokens/64) dense 64 x 128 FP32 tiles. Only keys and values
@@ -84,7 +122,7 @@ macro_rules! entry {
         /// head and chunk. State is [32,128,128] and output [tokens,32,128].
         /// The batched short path has grid.y independent rows of exactly 64
         /// or 128 padded tokens. The same shapes apply to each row separately.
-        /// For delta_scan_rows only, init points to packed u32 triples
+        /// For delta_scan_rows and delta_scan_start, init points to u32 triples
         /// (token, length, first chunk), one per grid.y. All planes are
         /// [chunk,head,...] and control is the total number of chunks.
         /// Chunks for different rows are disjoint. Each row starts at +0.
@@ -102,7 +140,7 @@ macro_rules! entry {
             out: *mut u32,
             control: u64,
         ) {
-            run::<$heads, $fresh>(
+            run::<$heads, $fresh, $zero>(
                 q,
                 k,
                 keys,
@@ -117,12 +155,13 @@ macro_rules! entry {
         }
     };
 }
-entry!(delta_scan, false, false);
-entry!(delta_scan_heads, true, false);
-entry!(delta_scan_rows, false, true);
+entry!(delta_scan, false, false, false);
+entry!(delta_scan_heads, true, false, false);
+entry!(delta_scan_rows, false, true, false);
+entry!(delta_scan_start, false, true, true);
 
 #[inline(always)]
-unsafe fn run<const HEADS: bool, const FRESH: bool>(
+unsafe fn run<const HEADS: bool, const FRESH: bool, const ZERO: bool>(
     q: *const u32,
     k: *const u32,
     keys: *const u32,
@@ -221,6 +260,7 @@ unsafe fn run<const HEADS: bool, const FRESH: bool>(
                 stage1!(3);
             }};
         }
+        let skip = ZERO && chunk == 0 && all_finite(q, keys, a0);
         if HEADS {
             for base in 0..4 {
                 panels!(
@@ -238,7 +278,7 @@ unsafe fn run<const HEADS: bool, const FRESH: bool>(
                     28
                 );
             }
-        } else {
+        } else if !skip {
             for base in 0..8 {
                 panels!(
                     off,
