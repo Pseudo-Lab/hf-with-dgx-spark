@@ -50,6 +50,22 @@ def fixture(i, mix=False):
 
 
 class Checks(unittest.TestCase):
+    @unittest.skipUnless(
+        (g.MIX_OUT / "0-w3.json").exists(), "Needs a long-input recording"
+    )
+    def test_first_token_from_short_control(self):
+        # The short CLI prompt isn't one of the captured mixer lengths.
+        # A valid prompt hash alone cannot certify the CLI's first token.
+        data = g.ev.read(g.MIX_OUT / "0-w3.json")
+        self.assertNotIn("conv", data["prompt"])
+        g.audit(data, g.MIX_OUT.parent, 0, False, mix=True)
+        data["cli"]["generated_ids"][0] ^= 1
+        data["verified"] = g.ev.fingerprint(
+            {k: v for k, v in data.items() if k != "verified"}
+        )
+        with self.assertRaisesRegex(ValueError, "Incorrect first prompt"):
+            g.audit(data, g.MIX_OUT.parent, 0, False, mix=True)
+
     def test_balanced(self):
         for i in g.routes.INDICES:
             rows = g.schedule(i)

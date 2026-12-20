@@ -94,8 +94,17 @@ def audit(d, inputs, i, git, mix=False):
     tails, lengths, answers = (
         (LONG, MIXERS, MIX_ANSWERS) if mix else (TAILS, LENGTHS, ANSWERS)
     )
+    prior = ev.read(inputs / "hf-prompt-routes" / pf.filename(i))
+    routes.audit(prior, inputs, i, git)
     common, ref = pf.environment(
-        d, inputs, i, git, drivers=DRIVERS, options=OPTIONS, sources=SOURCES
+        d,
+        inputs,
+        i,
+        git,
+        drivers=DRIVERS,
+        options=OPTIONS,
+        sources=SOURCES,
+        cli_reference=prior["prompt"] if mix else None,
     )
     cli = d["cli"]
     ev.check(
@@ -104,8 +113,6 @@ def audit(d, inputs, i, git, mix=False):
         and cli["prompt_route_layers"] == 40,
         "Missing CLI replay",
     )
-    prior = ev.read(inputs / "hf-prompt-routes" / pf.filename(i))
-    routes.audit(prior, inputs, i, git)
     ev.check(
         d["previous"] == prior["verified"]
         and all(
