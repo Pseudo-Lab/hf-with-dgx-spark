@@ -313,6 +313,7 @@ class Projection:
     sign128: bool = False
     exceptions: int = 0
     radix84: bool = False
+    striped: bool = False
 
     def _width(self):
         if self.radix84:
@@ -323,7 +324,7 @@ class Projection:
 
     def _format(self):
         if self.radix84:
-            return "radix84"
+            return "stripe84" if self.striped else "radix84"
         tail = f"_fix{self.exceptions}" if self.exceptions else ""
         return f"{self._family()}{self._width()}{tail}"
 
@@ -342,6 +343,8 @@ class Projection:
             or type(self.walsh) is not bool
             or type(self.sign128) is not bool
             or (self.pairs and (self.walsh or self.sign128))
+            or type(self.striped) is not bool
+            or (self.striped and not self.radix84)
             or type(self.radix84) is not bool
             or (
                 self.radix84
@@ -372,7 +375,15 @@ class Projection:
         words = 512 if self.sign128 else 64
         if self.pairs:
             words = 256 if self.bits == 2 and not self.padded else 1024
-        refine._tensor(self.table, (words,), torch.int32, self.low.device, 8)
+        if self.striped:
+            words += n * m // (128 * 4)
+        refine._tensor(
+            self.table,
+            (words,),
+            torch.int32,
+            self.low.device,
+            16 if self.striped else 8,
+        )
         return n, m, k
 
     def project(self, x, labels, *, stream=False):
@@ -411,7 +422,7 @@ class Projection:
         warps = 4 if k == 2048 else 8
         if stream:
             warps = 16 if self.bits == 2 else (2 if k == 2048 else 4)
-        if single and self.exceptions:
+        if single and (self.exceptions or self.striped):
             warps = 8
         elif single:
             warps = (
@@ -431,6 +442,34 @@ class Projection:
             control=2 * n,
         )
         return out
+
+
+def scale_stripes(op, codes):
+    """Attach a BF16 multiplier for each 128-row stripe of a packed projection.
+
+    The caller must assign the words with the scaled reconstruction levels.
+    The unscaled Encoder.encode does not fit these codes. A byte c represents
+    the BF16 word 0x3f00+c, with no clamping or special cases.
+    """
+    from dataclasses import replace
+
+    if type(op) is not Projection or not op.radix84 or op.striped:
+        raise ValueError("Use an unscaled radix84 projection")
+    n, m, _ = op.validate()
+    dev = op.table.device
+    _ready(dev)
+    refine._tensor(codes, (n, m // 128), torch.uint8, dev, 1)
+    rows = op.table.view(torch.uint8).view(64, 32)
+    # The two-bit table duplicates the four low and high bytes. Keep
+    # all four BF16 pairs together, then attach the corresponding sign
+    # masks. An aligned 16-byte read now suffices per table entry.
+    pairs = torch.stack((rows[:, :4], rows[:, 8:12]), dim=-1).reshape(64, 8)
+    masks = rows[:, 16:].reshape(128, 8)
+    data = torch.cat((pairs.repeat_interleave(2, dim=0), masks), dim=1)
+    book = torch.cat((data.flatten(), codes.flatten())).view(torch.int32)
+    result = replace(op, table=book, striped=True)
+    result.validate()
+    return result
 
 
 def _groups(labels):
@@ -468,6 +507,7 @@ def grouped(x, labels, up, down, act):
         or up.sign128 is not down.sign128
         or up.exceptions != down.exceptions
         or up.radix84 is not down.radix84
+        or up.striped is not down.striped
         or up.low.device != down.low.device
         or not isinstance(labels, torch.Tensor)
         or labels.device != up.low.device
@@ -524,6 +564,7 @@ def _panel(binding, x, ids, up, down):
         or up.exceptions
         or down.exceptions
         or up.radix84 is not down.radix84
+        or up.striped is not down.striped
         or up.bits != down.bits
         or not isinstance(ids, torch.Tensor)
         or ids.ndim != 2
@@ -551,9 +592,12 @@ def _panel(binding, x, ids, up, down):
     base = f"{up._format()}_vector"
     sizes = (2 if up.bits == 2 else 4, 2)
     if up.sign128:
-        sizes = {"sign128_23": (4, 4), "sign128_31": (4, 8), "radix84": (4, 8)}[
-            up._format()
-        ]
+        sizes = {
+            "sign128_23": (4, 4),
+            "sign128_31": (4, 8),
+            "radix84": (4, 8),
+            "stripe84": (4, 8),
+        }[up._format()]
     config = ((base + "_up", sizes[0]), (base + "_down", sizes[1]))
 
     def project(inputs, first):

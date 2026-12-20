@@ -303,6 +303,32 @@ unsafe fn put(base: u32, a: u32, b: u32, c: u32, d: u32) {
     asm!("st.shared.v4.u32 [{p}], {{{a},{b},{c},{d}}};",p=in(reg32)base,a=in(reg32)a,b=in(reg32)b,c=in(reg32)c,d=in(reg32)d,options(nostack));
 }
 
+// SAFETY: all threads of a 4- or 8-warp CTA reach this point for one
+// expert. Its 64 or 128 rows have a single scale, selected by stripe.
+// book starts with 128 aligned records of {four BF16 levels, eight
+// sign bytes}. The following E*M/128 bytes are the low bytes of the
+// BF16 scales in [0.5,2). Each projection has a multiple of four stripes.
+#[inline(always)]
+pub(super) unsafe fn stage_scaled(book: *const u32, stripe: u32) -> u32 {
+    let base: u32;
+    asm!("{{.shared .align 16 .b8 scaled_rows[2048];mov.u32 {p},scaled_rows;}}",
+        p=out(reg32)base,options(nostack));
+    let t = _thread_idx_x();
+    if t < 128 {
+        let scales = ld(book, 512 + stripe / 4);
+        let byte = (scales >> (8 * (stripe % 4))) & 255;
+        let factor = (0x3f00 + byte) * 0x10001;
+        let [a, b, s0, s1] = vector(book, 4 * t);
+        // Round the four reconstruction levels exactly once per block.
+        // Leave the two sign masks intact, including for signed zero.
+        let x = super::super::product(a, factor);
+        let y = super::super::product(b, factor);
+        put(base + 16 * t, lut(x, y, 0x6420), lut(x, y, 0x7531), s0, s1);
+    }
+    asm!("bar.sync 0;", options(nostack));
+    base
+}
+
 // SAFETY: a whole CTA reaches this call. The vector paths require a
 // 16-byte aligned source and at least 128 threads (four full warps).
 #[inline(always)]
@@ -343,7 +369,7 @@ pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) ->
         return values(word, tags, sm);
     }
     let (a, b, c, d, s0, s1): (u32, u32, u32, u32, u32, u32);
-    if LAYOUT == 2 {
+    if LAYOUT == 2 || LAYOUT == 3 {
         let ptr = sm + (tags & 127) * 16;
         asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",a=out(reg32)a,b=out(reg32)c,c=out(reg32)s0,d=out(reg32)s1,p=in(reg32)ptr,options(readonly,nostack));
         b = a;
