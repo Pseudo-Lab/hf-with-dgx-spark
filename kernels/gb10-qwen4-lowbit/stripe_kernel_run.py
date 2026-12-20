@@ -9,15 +9,15 @@ from collections import Counter
 from importlib import import_module
 from pathlib import Path
 
-import kernels
-import torch
-from torch.nn.functional import silu
-
 import evidence as ev
 import lane_model_run as build
 import matrix_grid_check as matrix
 import stripe_export as export
 import stripe_kernel_check as check
+import torch
+from torch.nn.functional import silu
+
+import kernels
 
 
 def sha(t):
@@ -137,7 +137,7 @@ def exercise(api, binding, x, ids, ops, reference):
     return dict(Counter(hits))
 
 
-def timed(api, binding, variants, x, ids, want):
+def timed(api, binding, variants, x, ids, want, profile=check.STANDARD):
     def call(t):
         if len(ids) == 1:
             return pair(api, variants[t], x, ids)
@@ -147,7 +147,7 @@ def timed(api, binding, variants, x, ids, want):
             z.view(-1, 4, 4, 2).transpose(1, 2).contiguous().view_as(z), False
         )
 
-    order = check.ORDER
+    order = profile.order
     stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
     graphs = {}
@@ -167,8 +167,8 @@ def timed(api, binding, variants, x, ids, want):
                 api.checks._CAPTURING.reset(token)
             graphs[t] = graph
             graph.replay()
-        same(output["unit"], output["plain"])
-        same(output["stripe"], want)
+        same(output[order[1]], output[order[0]])
+        same(output[order[2]], want)
         events = []
         for _ in range(check.TRIALS):
             run = []
@@ -182,8 +182,8 @@ def timed(api, binding, variants, x, ids, want):
                 run.append((start, end))
             events.append(run)
         stream.synchronize()
-        same(output["unit"], output["plain"])
-        same(output["stripe"], want)
+        same(output[order[1]], output[order[0]])
+        same(output[order[2]], want)
         times = [
             [a.elapsed_time(b) * 1000 / check.REPEATS for a, b in trial]
             for trial in events
@@ -193,42 +193,51 @@ def timed(api, binding, variants, x, ids, want):
     return {"output": hashes, "us": times}
 
 
-def stage_pair(a, i, api, binding, refs, parent, rng):
+def prepare(folder, idx, api, ref, table, inp):
+    op, base, levels, raw, codes, row = load(folder, idx, api, ref, table)
+    tied = api.scale_stripes(base, torch.full_like(codes, 128))
+    return (base, tied, op), row, dense(api, levels, raw, codes, inp)
+
+
+def stage_pair(a, i, api, binding, refs, parent, rng, profile, prepare_pair):
     x = torch.randn(32, 2048, device="cuda", dtype=torch.bfloat16, generator=rng)
     ids = torch.arange(256, device=x.device).reshape(32, 8)
-    ops = {k: [] for k in check.ORDER[:3]}
+    ops = {k: [] for k in profile.order[:3]}
     ref = []
     records = []
     for side in range(2):
         idx = i * 2 + side
-        op, base, levels, raw, codes, row = load(
-            a.private, idx, api, refs["rows"][idx], parent["levels"][idx]
-        )
-        ops["plain"].append(base)
-        ops["unit"].append(api.scale_stripes(base, torch.full_like(codes, 128)))
-        ops["stripe"].append(op)
         inp = x.repeat_interleave(8, 0) if side == 0 else act(ref[0])
-        result = dense(api, levels, raw, codes, inp)
+        variants, row, result = prepare_pair(
+            a.private, idx, api, refs["rows"][idx], parent["levels"][idx], inp
+        )
+        for name, op in zip(ops, variants, strict=True):
+            ops[name].append(op)
         ev.check(bool(torch.isfinite(result).all()), "Invalid reference projection")
         row["bf16"] = sha(result)
         records.append(row)
         ref.append(result)
-        del raw, levels, codes
-    hits = exercise(api, binding, x, ids, ops["stripe"], ref)
-    ev.check(hits == check.HITS, "Unexpected projection dispatch")
+    hits = exercise(api, binding, x, ids, ops[profile.order[2]], ref)
+    ev.check(hits == profile.hits, "Unexpected projection dispatch")
     trials = {}
     for n in (1, 8):
         j = (i % (32 // n)) * n
         trials[str(n)] = timed(
-            api, binding, ops, x[j : j + n], ids[j : j + n], ref[1][8 * j : 8 * (j + n)]
+            api,
+            binding,
+            ops,
+            x[j : j + n],
+            ids[j : j + n],
+            ref[1][8 * j : 8 * (j + n)],
+            profile,
         )
     return {"input": sha(x), "projections": records, "calls": hits, "trials": trials}
 
 
 @torch.inference_mode()
-def run(a):
+def run(a, *, profile=check.STANDARD, prepare_pair=prepare, fetch=check.inputs):
     torch.set_num_threads(1)
-    refs, parent = check.inputs(a.inputs, True)
+    refs, parent = fetch(a.inputs, True)
     a.folder.mkdir(parents=True, exist_ok=False)
     lib = kernels.get_local_kernel(ev.HERE / "build")
     api = import_module(lib.__name__ + ".lane_tables")
@@ -250,13 +259,13 @@ def run(a):
         "ptx": export.digest(ptx),
         "parent": refs["verified"],
         "seed": check.SEED,
-        "source": {k: export.digest(ev.HERE / k) for k in check.SOURCES},
-        "order": check.ORDER,
+        "source": {k: export.digest(ev.HERE / k) for k in profile.sources},
+        "order": profile.order,
         "repeats": check.REPEATS,
         "layers": [],
     }
     for i in range(40):
-        row = stage_pair(a, i, api, binding, refs, parent, rng)
+        row = stage_pair(a, i, api, binding, refs, parent, rng, profile, prepare_pair)
         data["layers"].append(row)
         print("checked", i, torch.cuda.max_memory_allocated(), flush=True)
         gc.collect()
@@ -264,7 +273,7 @@ def run(a):
     data["verified"] = ev.fingerprint(data)
     out = a.folder / "measure.json"
     out.write_text(json.dumps(data, indent=1, allow_nan=False) + "\n")
-    result = check.audit(data, refs, True)
+    result = check.audit(data, refs, True, profile)
     (a.folder / "summary.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n"
     )
