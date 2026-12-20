@@ -874,6 +874,9 @@ CHECKS = (
     (LOWBIT, "test_lane_ties.py", None),
     (LOWBIT, "projection_search.py", "--git"),
     (LOWBIT, "test_projection_search.py", None),
+    (LOWBIT, "w3_public_check.py", "--git"),
+    (LOWBIT, "w3_public_order.py", "--git"),
+    (LOWBIT, "test_w3_public_order.py", None),
 )
 
 
