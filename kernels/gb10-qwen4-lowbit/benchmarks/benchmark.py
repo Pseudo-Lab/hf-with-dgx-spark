@@ -3364,16 +3364,15 @@ for _projection, *_widths in Qwen4NarrowINT8.shapes:
         _narrow_projection_case(_projection, _narrow)
 
 
-class Qwen4PrefillExperts(Benchmark):
+class _ExpertPrefill:
     """Run a BF16 routed expert layer after scheduling, without checkpoint files.
 
     Layer 17 counts are from real BF16 prompts. Expert assignments within
-    tokens are synthetic. Both graphs receive identical sorted indices,
+    tokens are synthetic. Both paths receive identical sorted indices,
     six job lists, activations, gates, and lossless exponent planes.
     Compare the complete layer before timing and on changed-input replay.
     """
 
-    cuda_graph = True
     bitwise_verification = True
     seed = 741
     counts: ClassVar[dict[int, str]] = {
@@ -3590,14 +3589,31 @@ class Qwen4PrefillExperts(Benchmark):
         return self._old(self.restore) if self.staged else self._fast()
 
 
+class Qwen4PrefillExperts(_ExpertPrefill, Benchmark):
+    """Graph capture for the two device-only schedules."""
+
+    cuda_graph = True
+
+
+class Qwen4ExtendedExperts(_ExpertPrefill, Benchmark):
+    """The native grouped_mm path at >8192 tokens needs a host copy.
+
+    Time both schedules eagerly here. Direct tests separately replay
+    the CUDA Rust implementation against a fresh native result.
+    """
+
+    cuda_graph = False
+
+
 def _lossless_prompt(n, staged):
     def setup(self):
         self.prepare(n, staged)
 
     tag = f"p{n}" + ("_staged" if staged else "_original")
-    setattr(Qwen4PrefillExperts, "setup_" + tag, setup)
-    setattr(Qwen4PrefillExperts, "benchmark_" + tag, Qwen4PrefillExperts.invoke)
-    setattr(Qwen4PrefillExperts, "verify_" + tag, Qwen4PrefillExperts.reference)
+    target = Qwen4ExtendedExperts if n > 8192 else Qwen4PrefillExperts
+    setattr(target, "setup_" + tag, setup)
+    setattr(target, "benchmark_" + tag, target.invoke)
+    setattr(target, "verify_" + tag, target.reference)
 
 
 for _tokens in Qwen4PrefillExperts.counts:

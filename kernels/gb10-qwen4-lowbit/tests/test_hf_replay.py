@@ -16,7 +16,7 @@ def script():
 
 
 CASES = {
-    "Qwen4PrefillExperts": "p38_original p38_staged p2045_original p2045_staged p8154_original p8154_staged p8195_original p8195_staged p16676_original p16676_staged",
+    "Qwen4PrefillExperts": "p38_original p38_staged p2045_original p2045_staged p8154_original p8154_staged",
     "Qwen4LinkedBF16": "joint_linked joint_split out_linked out_split query_linked query_split vocab_linked vocab_split",
     "Qwen4NarrowINT8": "joint1_narrow joint1_original joint2_narrow joint2_original joint3_narrow joint3_original joint4_narrow joint4_original joint5_narrow joint5_original joint6_narrow joint6_original joint7_narrow joint7_original joint8_narrow joint8_original output1_narrow output1_original output2_narrow output2_original output3_narrow output3_original output4_narrow output4_original output5_narrow output5_original output6_narrow output6_original output7_narrow output7_original output8_narrow output8_original query1_narrow query1_original query2_narrow query2_original query3_narrow query3_original query4_narrow query4_original query5_narrow query5_original query6_narrow query6_original query7_narrow query7_original query8_narrow query8_original",
     "Qwen4PLEPanel": "ple128_linked ple128_split ple256_linked ple256_split ple32_linked ple32_split ple512_linked ple512_split ple64_linked ple64_split",
