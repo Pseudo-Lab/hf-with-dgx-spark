@@ -648,6 +648,19 @@ def test_sign128_bounds(gb10, same, bits, walsh):
         unaligned.copy_(ops[i].table)
         shifted = replace(ops[i], table=unaligned)
         assert unaligned.data_ptr() % 16 == 8
+        with mod.single_route_tables(down_only=True), gb10.front.observe() as selected:
+            same(expected[:8], ops[i].project(single, direct))
+            with mod.single_route_tables():
+                same(expected[:8], ops[i].project(single, direct))
+            same(expected[:8], ops[i].project(single, direct))
+            same(expected[:8], shifted.project(single, direct))
+        chosen = prefix + ("token_" if i else "") + side
+        assert [s for s in selected if s.startswith(prefix)] == [
+            chosen,
+            prefix + "token_" + side,
+            chosen,
+            prefix + side,
+        ]
         with mod.single_route_tables(), gb10.front.observe() as names:
             same(expected[:8], ops[i].project(single, direct))
             same(expected, ops[i].project(data, ids))
@@ -688,3 +701,11 @@ def test_sign128_bounds(gb10, same, bits, walsh):
         mod.grouped(x, ids, *ops, torch.nn.functional.silu),
         mod.grouped(x, ids, *bases, torch.nn.functional.silu),
     )
+
+
+def test_single_route_option(kernel):
+    mod = import_module(kernel.__name__ + ".lane_tables")
+    for on, down in ((False, True), (True, 1), (0, False), (None, None)):
+        with pytest.raises(ValueError), mod.single_route_tables(on, down_only=down):
+            pass
+    assert not mod._SINGLE_ROUTE.get()

@@ -96,7 +96,8 @@ class PairModel(unittest.TestCase):
                         if family == "cross128" and tag.startswith("packed")
                         else ""
                     )
-                    x["decode"] = check.prompt.stamp([dec + "up", dec + "down"] * 40)
+                    up = prefix if b == 3 else dec
+                    x["decode"] = check.prompt.stamp([up + "up", dec + "down"] * 40)
                     x["prefill"] = dict.fromkeys(
                         check.ev.CASES,
                         check.prompt.stamp(
@@ -134,7 +135,10 @@ class PairModel(unittest.TestCase):
                 tag = f"packed{b}"
                 self.assertRaises(ValueError, check.single_route, d, b)
                 rows = []
-                for variant in check.SINGLE_ORDER:
+                order = check.route_order(b)
+                self.assertEqual(order, order[::-1])
+                self.assertEqual(len(order), 4 if b == 2 else 6)
+                for variant in order:
                     p = deepcopy(d["passes"][2])
                     prefix = f"sign128_{b * 8 + 7}_" + (
                         "token_" if variant == "single" else ""
@@ -143,12 +147,23 @@ class PairModel(unittest.TestCase):
                         bytes=check.size(tag, scheme="cross128"),
                         mode=variant,
                         decode=check.prompt.stamp(
-                            [prefix + "up", prefix + "down"] * 40
+                            [
+                                prefix + "up",
+                                prefix
+                                + ("token_down" if variant == "down" else "down"),
+                            ]
+                            * 40
                         ),
                     )
                     rows.append(p)
                 d["single_route"] = rows
-                self.assertEqual(check.single_route(d, b), {"single_route": 42})
+                wanted = {"single_route": 42}
+                if b == 3:
+                    wanted.update(down_only=42, down_vs_both=42)
+                    wrong_up = deepcopy(d)
+                    wrong_up["single_route"][2]["decode"] = rows[1]["decode"]
+                    self.assertRaises(ValueError, check.single_route, wrong_up, b)
+                self.assertEqual(check.single_route(d, b), wanted)
                 for field, wrong in [
                     ("decode", rows[0]["decode"]),
                     ("bytes", 0),
