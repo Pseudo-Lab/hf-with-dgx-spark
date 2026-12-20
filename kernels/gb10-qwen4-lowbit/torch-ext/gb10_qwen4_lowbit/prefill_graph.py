@@ -1,10 +1,11 @@
 """Private, exact-length prefill graphs. Never cache or reuse an answer."""
 
+from contextlib import nullcontext
 from threading import get_ident
 
 import torch
 
-from . import checks, front
+from . import checks, front, prompt_routes
 from .replay import _same
 
 
@@ -87,6 +88,8 @@ class Plan:
     """Used only by the decoder under its request and graph lifetime guards."""
 
     def __init__(self, runner, n):
+        direct = prompt_routes._ACTIVE.get()
+        self.routes = prompt_routes.Captured(runner, n) if direct else None
         self.n = n
         self.stream = runner.stream
         self.device = runner.device
@@ -101,20 +104,30 @@ class Plan:
         self.graph = torch.cuda.CUDAGraph()
         side = torch.cuda.Stream(device=runner.device)
         side.wait_stream(self.stream)
-        with torch.cuda.stream(side), front.device_plan(), front.observe() as calls:
+        with (
+            torch.cuda.stream(side),
+            front.device_plan(not direct),
+            front.observe() as calls,
+        ):
             for v in (self._tokens, other):
                 runner._raw_inputs(v)
             cache = _fresh_cache(runner.text.config, self.device)
         self.stream.wait_stream(side)
-        if calls.count("device_jobs") != 80:
+        name = (
+            "prompt_routes_" + str(128 if n <= 128 else 512)
+            if direct
+            else "device_jobs"
+        )
+        if calls.count(name) != 80:
             raise ValueError("Prefill capture needs 40 supported resident expert pairs")
 
         side.wait_stream(self.stream)
         mark = checks._CAPTURING.set(True)
         try:
             with (
-                front.device_plan(),
+                front.device_plan(not direct),
                 runner.attention.prompt._capture_equations(),
+                front.observe(graph_only=True) as captured,
                 torch.cuda.graph(self.graph, stream=side),
             ):
                 for layer in cache.layers:
@@ -126,12 +139,22 @@ class Plan:
         finally:
             checks._CAPTURING.reset(mark)
 
+        self.route_layers = captured.count(name)
+        expected_symbol = (
+            "exp_staged" if front._EXP_GATE.get() is not None else "w3_prompt_inverse"
+        )
+        if direct and (
+            self.route_layers != 40 or captured.count(expected_symbol) != 40
+        ):
+            raise RuntimeError("Missing staged expert launch in prompt graph")
+
         # Compare both graph replays to independent, ordinary prefills.
         # No prompt or proposal from a client is needed for qualification.
         first = self._tokens.clone()
         with front.device_plan(False):
             for source in (other, first):
-                expected = runner._raw_inputs(source)
+                with self.routes.control() if direct else nullcontext():
+                    expected = runner._raw_inputs(source)
                 self._pending_marker()
                 _compare(self.replay(source), expected)
                 del expected
@@ -141,6 +164,8 @@ class Plan:
             tensor.fill_(-1)
 
     def replay(self, ids):
+        if self.routes is not None:
+            self.routes.validate()
         if (
             ids.shape != (1, self.n)
             or ids.device != self.device

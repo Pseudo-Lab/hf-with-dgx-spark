@@ -127,6 +127,8 @@ def expand(parser, args):
         "records",
     }
     keep.add("linked_shared")
+    if args.prompt_routes:
+        keep.add("prefill_graph")
     if args.spark == "bf16":
         keep.update(("graph_grams", "ahead_grams"))
     elif args.spark == "w3":

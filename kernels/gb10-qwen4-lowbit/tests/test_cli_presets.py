@@ -1483,3 +1483,25 @@ def test_bad_prompt_routes(monkeypatch, capsys, flags):
     with pytest.raises(SystemExit):
         parse(monkeypatch, *flags, "--prompt-routes")
     assert "--prompt-routes requires" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "flags", [("--spark", "w3"), ("--spark-1024", "bf16", "--bf16-prefill", "staged")]
+)
+def test_prompt_route_graphs(monkeypatch, capsys, flags):
+    args = parse(
+        monkeypatch,
+        *flags,
+        "--prompt-routes",
+        "--prefill-graph",
+        "38",
+        "--prefill-graph",
+        "255",
+    )
+    assert args["prefill_graph"] == [38, 255]
+    for n in (12, 256):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--prompt-routes", "--prefill-graph", str(n))
+        assert "13..255" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--prefill-graph", "38")

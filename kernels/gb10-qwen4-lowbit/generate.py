@@ -2343,10 +2343,12 @@ def main(*, loader=None, after_requests=None):
         args.fused_delta_prepare = True
     if args.prompt_heads and not args.prompt_mixer:
         parser.error("--prompt-heads requires --prompt-mixer")
+    if args.prompt_routes and any(not 13 <= n <= 255 for n in args.prefill_graph):
+        parser.error("--prompt-routes accepts --prefill-graph for 13..255 tokens")
     if args.prompt_mixer and (
         args.engine == "classic"
         or args.batch_size not in (None, 1)
-        or args.prefill_graph
+        or (args.prefill_graph and not args.prompt_routes)
         or args.reuse_prefix
         or args.bf16_batch128
         or args.w3_queue32
@@ -2356,7 +2358,7 @@ def main(*, loader=None, after_requests=None):
             "--prompt-mixer requires a fresh single stream without prefill graphs"
         )
     if args.fused_gate_prefill:
-        if args.prefill_graph or args.reuse_prefix:
+        if (args.prefill_graph and not args.prompt_routes) or args.reuse_prefix:
             parser.error(
                 "--fused-gate-prefill requires fresh prompts outside prefill graphs"
             )
@@ -3133,9 +3135,18 @@ def main(*, loader=None, after_requests=None):
                             "w3_inverse"
                         ) + gate_hits.count("w3_prompt_inverse")
                 if args.prompt_routes:
-                    row["prompt_route_layers"] = sum(
-                        k.startswith("prompt_routes_") for k in gate_hits
+                    route_replay = "prefill_replay" in gate_hits
+                    row["prompt_route_layers"] = (
+                        runner._prefill_graphs[ids.size(1)].route_layers
+                        if route_replay
+                        else sum(k.startswith("prompt_routes_") for k in gate_hits)
                     )
+                    if route_replay:
+                        row["prompt_route_replay"] = True
+                        if args.bf16_prefill == "staged":
+                            row["bf16_expert_layers"] = row["prompt_route_layers"]
+                        else:
+                            row["fused_gate_layers"] = row["prompt_route_layers"]
                 if args.rust_h16:
                     row["rust_h16"] = True
                     if getattr(args, "h16_shared", False):

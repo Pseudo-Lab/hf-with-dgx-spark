@@ -116,7 +116,7 @@ def _weights(w, shape, device):
 
 @contextmanager
 def enabled(silu):
-    """Use the decoder's immutable BF16 SiLU table outside captured graphs."""
+    """Select the decoder's immutable BF16 SiLU table before any capture."""
     from cuda.bindings import driver as cu
 
     device = torch.device("cuda", torch.cuda.current_device())
@@ -139,13 +139,18 @@ def enabled(silu):
 def routed(binding, x, ids, weights, up, down, act, silu):
     from transformers.activations import SiLUActivation
 
+    from . import prompt_routes
+
     n = len(x)
     device = x.device
     if (
         not 13 <= n <= 32768
         or device.index != torch.cuda.current_device()
         or torch.is_grad_enabled()
-        or torch.cuda.is_current_stream_capturing()
+        or (
+            torch.cuda.is_current_stream_capturing()
+            and prompt_routes._PENDING.get() is None
+        )
         or front._ROW_CACHE.get() is not None
         or front._PROMPTS.get()
         or front._PENDING.get() is not None
@@ -168,8 +173,6 @@ def routed(binding, x, ids, weights, up, down, act, silu):
     refine._tensor(ids, (n, 8), torch.int64, device, 8)
     refine._tensor(weights, (n, 8), torch.bfloat16, device, 2)
     refine._tensor(silu, (65536,), torch.bfloat16, device, 2)
-    from . import prompt_routes
-
     if prompt_routes._PENDING.get() is not None:
         index, inverse, plan = prompt_routes.staged(binding, ids)
     else:

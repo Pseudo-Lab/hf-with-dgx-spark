@@ -119,3 +119,52 @@ def enabled():
         yield
     finally:
         _ACTIVE.reset(token)
+
+
+class Captured:
+    """Keep every extra buffer alive and qualify against host scheduling once."""
+
+    def __init__(self, runner, n):
+        if not 13 <= n <= 255:
+            raise ValueError("Staged prompt graphs require 13..255 tokens")
+        self.columns = front._STAGED.get()
+        self.w3 = front._GATE_TABLE.get()
+        self.bf16 = front._EXP_GATE.get()
+        self.silu = runner.tables[0]
+        self.ptr = self.silu.data_ptr()
+        if not (
+            self.silu is not None
+            and (
+                (
+                    self.w3 is self.silu
+                    and self.bf16 is None
+                    and self.columns is not None
+                )
+                or (self.bf16 is self.silu and self.w3 is None and self.columns is None)
+            )
+        ):
+            raise RuntimeError("Expected the owning decoder's staged projections")
+        self.validate()
+
+    def validate(self):
+        if not (
+            _ACTIVE.get()
+            and _PENDING.get() is None
+            and self.silu.data_ptr() == self.ptr
+            and front._STAGED.get() is self.columns
+            and front._GATE_TABLE.get() is self.w3
+            and front._EXP_GATE.get() is self.bf16
+            and (self.columns is None or self.columns.ready())
+        ):
+            raise RuntimeError(
+                "Staged prefill graph outlived its weights or route scope"
+            )
+
+    @contextmanager
+    def control(self):
+        self.validate()
+        mark = _ACTIVE.set(False)
+        try:
+            yield
+        finally:
+            _ACTIVE.reset(mark)

@@ -470,22 +470,28 @@ def active(binding, ids, *, deferred=None):
         and 13 <= ids.size(1) <= 32768
         and not (watch and watch[0])
     )
+    from . import checks, prompt_routes
+
+    direct = allowed and ids.size(1) <= 2048 and prompt_routes._ACTIVE.get()
+    staged_graph = (
+        direct
+        and deferred is not None
+        and ids.size(1) <= 255
+        and checks._CAPTURING.get()
+    )
     if deferred is not None and not (
         type(deferred) is list
         and not deferred
         and allowed
-        and _DEVICE_PLAN.get()
+        and (_DEVICE_PLAN.get() or staged_graph)
         and torch.cuda.is_current_stream_capturing()
     ):
         raise RuntimeError("Only a private graph can defer its prompt checks")
-    from . import prompt_routes
-
-    direct = allowed and ids.size(1) <= 2048 and prompt_routes._ACTIVE.get()
     if direct and (
         _DEVICE_PLAN.get()
         or _PROMPTS.get()
         or _ROW_CACHE.get() is not None
-        or torch.cuda.is_current_stream_capturing()
+        or (torch.cuda.is_current_stream_capturing() and not staged_graph)
     ):
         raise RuntimeError("Direct prompt jobs require a fresh single-stream request")
     queue = [] if direct else None
@@ -499,7 +505,7 @@ def active(binding, ids, *, deferred=None):
         if deferred is None:
             _check_pending(queue if direct else checks)
         else:
-            deferred.extend(checks)
+            deferred.extend(queue if direct else checks)
     finally:
         residual_norm._READY.reset(prepared)
         _PENDING.reset(token)
