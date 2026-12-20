@@ -21,6 +21,21 @@ from . import checks, front, microscale, parity, refine
 _SINGLE_ROUTE = ContextVar("single_route_tables", default=())
 
 
+_WARP_SIGNS = ContextVar("warp_signs", default=False)
+
+
+@contextmanager
+def warp_signs(enabled=True):
+    """Select register masks only for a single-token dual Walsh launch."""
+    if type(enabled) is not bool:
+        raise ValueError("Expected a boolean mask choice")
+    token = _WARP_SIGNS.set(enabled)
+    try:
+        yield
+    finally:
+        _WARP_SIGNS.reset(token)
+
+
 _QUINT = ContextVar("quint_warps", default=((8, 8), (4, 8)))
 
 
@@ -447,7 +462,7 @@ class Projection:
             and self.table.data_ptr() % 16 == 0
         )
         if single:
-            family = "_token"
+            family = "_warp" if self.dual and _WARP_SIGNS.get() else "_token"
         op = f"{self._format()}{family}_" + ("up" if k == 2048 else "down")
         out = x.new_empty((8 * size, m))
         warps = 4 if k == 2048 else 8

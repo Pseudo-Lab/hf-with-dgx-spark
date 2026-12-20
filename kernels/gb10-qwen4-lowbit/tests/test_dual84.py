@@ -131,6 +131,22 @@ def test_dual_routes(gb10, same, quint):
         )
         with api.single_route_tables():
             assert not op.project(single, bad).view(torch.int16).any()
+            with api.warp_signs(), api.front.observe() as regs:
+                same(op.project(single, ids[:1]), want[:8])
+                assert not op.project(single, bad).view(torch.int16).any()
+                with api.warp_signs(False):
+                    same(op.project(single, ids[:1]), want[:8])
+                same(op.project(data, ids), want)
+            assert regs == [
+                family + suffix + "_" + side
+                for suffix in ("_warp", "_warp", "_token", "")
+            ]
+            assert not api._WARP_SIGNS.get()
+            with pytest.raises(TypeError), api.warp_signs():
+                raise TypeError("nested capture failed")
+            assert not api._WARP_SIGNS.get()
+            with pytest.raises(ValueError), api.warp_signs(1):
+                pass
     act = torch.nn.functional.silu
     gate, value = dense(x, ids, gold[0]).chunk(2, -1)
     expected = dense(act(gate) * value, ids, gold[1])
@@ -169,3 +185,7 @@ def test_every_multiplier(gb10, same, quint):
             same(op.project(x, ids), answer)
             with api.single_route_tables():
                 same(op.project(x, ids), answer)
+                with api.warp_signs():
+                    same(op.project(x, ids), answer)
+                    with api.quint_warps(token=(4, 4)):
+                        same(op.project(x, ids), answer)

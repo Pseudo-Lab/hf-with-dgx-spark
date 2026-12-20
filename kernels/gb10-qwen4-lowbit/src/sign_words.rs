@@ -402,10 +402,15 @@ pub(super) unsafe fn stage_scaled(book: *const u32, stripe: u32) -> u32 {
 // only depend on the low four bits of a tag, so synthesize all 16
 // masks locally instead of streaming the other 1,376 bytes per CTA.
 #[inline(always)]
-pub(super) unsafe fn stage_dual(book: *const u32, stripe: u32) -> u32 {
+pub(super) unsafe fn stage_dual<const REGISTERS: bool>(book: *const u32, stripe: u32) -> u32 {
     let base: u32;
-    asm!("{{.shared .align 16 .b8 dual_rows[800];mov.u32 {p},dual_rows;}}",
-        p=out(reg32)base,options(nostack));
+    if REGISTERS {
+        asm!("{{.shared .align 16 .b8 warp_rows[672];mov.u32 {p},warp_rows;}}",
+            p=out(reg32)base,options(nostack));
+    } else {
+        asm!("{{.shared .align 16 .b8 dual_rows[800];mov.u32 {p},dual_rows;}}",
+            p=out(reg32)base,options(nostack));
+    }
     let t = _thread_idx_x();
     if t < 42 {
         let scales = ld(book, 168 + stripe / 4);
@@ -423,7 +428,7 @@ pub(super) unsafe fn stage_dual(book: *const u32, stripe: u32) -> u32 {
             lut(z, w, 0x7531),
         );
     }
-    if t < 8 {
+    if !REGISTERS && t < 8 {
         // Column i uses the parity of (i & t). The odd tag is its
         // complement. Only bit seven in each high byte changes.
         let lo = (t & 1) * 0x80008000 ^ ((t >> 1) & 1) * 0x80800000;
@@ -487,18 +492,32 @@ pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) ->
         d = c;
     } else {
         let ptr = sm + (tags & 126) * 8;
-        let mask = if LAYOUT == 4 || LAYOUT == 5 {
+        let mask = if matches!(LAYOUT, 4..=7) {
             sm + 672 + (tags & 15) * 8
         } else {
             sm + 1024 + (tags & 127) * 8
         };
         asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,p=in(reg32)ptr,options(readonly,nostack));
-        asm!("ld.shared.v2.u32 {{{a},{b}}}, [{p}];",a=out(reg32)s0,b=out(reg32)s1,p=in(reg32)mask,options(readonly,nostack));
+        if const { matches!(LAYOUT, 6 | 7) } {
+            // The direct route predicate is uniform for the whole CTA.
+            // All 32 lanes reach both shuffles. Lane t owns the signs
+            // for tag t modulo 16. Odd t mirrors both halves and bit
+            // three mirrors just the last four columns.
+            let lane = _thread_idx_x();
+            let lo = (lane & 1) * 0x80808080
+                ^ ((lane >> 1) & 1) * 0x80008000
+                ^ ((lane >> 2) & 1) * 0x80800000;
+            let hi = lo ^ ((lane >> 3) & 1) * 0x80808080;
+            s0 = super::lane_read(lo, tags & 15);
+            s1 = super::lane_read(hi, tags & 15);
+        } else {
+            asm!("ld.shared.v2.u32 {{{a},{b}}}, [{p}];",a=out(reg32)s0,b=out(reg32)s1,p=in(reg32)mask,options(readonly,nostack));
+        }
     }
     // The tag's lower bank addresses positions 0..3, upper 4..7.
     // Clear both spare selector bits before PRMT. No tag-dependent
     // bank switch or extra condition on the matrix product path.
-    let q = if LAYOUT == 4 || LAYOUT == 5 {
+    let q = if matches!(LAYOUT, 4..=7) {
         (word & 0x33333333) | 0x44440000
     } else {
         word & 0x77777777
