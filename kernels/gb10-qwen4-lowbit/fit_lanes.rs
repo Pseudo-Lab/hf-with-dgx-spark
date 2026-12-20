@@ -365,16 +365,54 @@ fn refine<const D: usize, const K: usize, const PATTERN: u8>(args: &[String]) {
     let screen = reorder(&p4::load(&args[6]), true);
     let mut grid = prior;
     let mut best = (f64::INFINITY, prior);
-    for i in 0..=96 {
+    // Extension uses the identical initialization and first 96 updates.
+    // The third and last weight panels cannot influence early stopping.
+    let extended = args[1] == "extend";
+    let mut done = false;
+    let limit = if extended { 512 } else { 96 };
+    let mut short = None;
+    for i in 0..=limit {
         let (loss, next) = update::<D, K, PATTERN>(&train, 8, &grid, &prior, 2);
-        if [0, 1, 2, 4, 8, 16, 32, 48, 64, 96].contains(&i) {
+        let converged = extended
+            && grid
+                .iter()
+                .flatten()
+                .zip(next.iter().flatten())
+                .all(|(x, y)| x.to_bits() == y.to_bits());
+        if [0, 1, 2, 4, 8, 16, 32, 48, 64, 96].contains(&i)
+            || (extended && i > 96 && (i % 32 == 0 || converged))
+        {
             let (val, _) = update::<D, K, PATTERN>(&screen, 8, &grid, &prior, 2);
             println!("loss {i} {loss} {val}");
             if val < best.0 {
                 best = (val, grid);
             }
         }
+        if extended && i == 96 {
+            short = Some(best.1);
+        }
+        if converged && i >= 96 {
+            println!("fixed {i}");
+            done = true;
+            break;
+        }
         grid = next;
+    }
+    if extended {
+        if !done {
+            println!("limit {limit}");
+        }
+        // Evaluate the old selection and extended selection on the same
+        // third panel. The tagged sections use the standard output format.
+        println!("prior");
+        let old = short.unwrap();
+        for entry in old {
+            println!("book {:?}", entry.map(|v| v.to_bits() >> 16));
+        }
+        evaluate::<D, K, PATTERN>(&args[9], &args[10], &old);
+        println!("third");
+        evaluate::<D, K, PATTERN>(&args[9], &args[11], &best.1);
+        println!("last");
     }
     evaluate::<D, K, PATTERN>(&args[7], &args[8], &best.1);
     for row in best.1 {
@@ -384,8 +422,8 @@ fn refine<const D: usize, const K: usize, const PATTERN: u8>(args: &[String]) {
 
 fn main() {
     let args: Vec<_> = env::args().collect();
-    if args.get(1).is_some_and(|s| s == "refine") {
-        assert_eq!(args.len(), 9);
+    if args.get(1).is_some_and(|s| s == "refine" || s == "extend") {
+        assert_eq!(args.len(), if args[1] == "extend" { 12 } else { 9 });
         match (args[2].as_str(), args[3].as_str()) {
             ("2", "same") => refine::<4, 16, 0>(&args),
             ("2", "walsh") => refine::<4, 16, 1>(&args),
