@@ -290,3 +290,101 @@ macro_rules! broad_projection {
 }
 broad_projection!(broad_up, 2048, 1024);
 broad_projection!(broad_down, 512, 2048);
+
+// Wide verification uses all 32 live or sentinel slots in one job.
+// Only activations are permuted. Use independent loads for rare
+// literal exponents and visit all K16 fragments in their original order.
+#[inline(always)]
+unsafe fn vector_tile<const K: u32, const M: u32, const F: usize>(
+    x: *const u32,
+    data: Data,
+    e: u32,
+    meta: *const i32,
+    y: *mut u16,
+) {
+    let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let lane = t % 32;
+    let r = t / 32;
+    let row = lane / 4;
+    let l = lane % 4;
+    let mut at = [0u32; F];
+    let mut acc = [[0.0f32; 4]; F];
+    for u in 0..F {
+        let slot = ld(meta, 1 + row + 8 * u as u32).max(0) as u32;
+        at[u] = (if K == 2048 { slot / 8 } else { slot }) * (K / 2);
+    }
+    let mut values = [[0u32; 4]; F];
+    for i in 0..K / 128 {
+        let g = (e * (M / 16) + r) * (K / 128) + i;
+        data.tile(g, lane, F == 1, false, |j, w| {
+            for u in 0..F {
+                // In each 32-element stripe, move the low two lane
+                // bits above the two pair bits in the address. The
+                // next K16 step uses the second half of the same load.
+                if j & 1 == 0 {
+                    values[u] = super::vector(x, at[u] + i * 64 + j * 8 + 4 * l);
+                }
+                let pos = 2 * (j & 1) as usize;
+                acc[u] = mma(w, values[u][pos], values[u][pos + 1], acc[u]);
+            }
+        });
+    }
+    for u in 0..F {
+        for k in 0..2 {
+            let s = ld(meta, 1 + 8 * u as u32 + l * 2 + k);
+            if s >= 0 {
+                let base = (s as u32 * M + r * 16 + row) as usize;
+                *y.add(base) = bf(acc[u][k as usize]);
+                *y.add(base + 8) = bf(acc[u][k as usize + 2]);
+            }
+        }
+    }
+}
+
+#[inline(always)]
+unsafe fn vector_group<const K: u32, const M: u32>(
+    x: *const u32,
+    data: Data,
+    keys: *const i32,
+    y: *mut u16,
+) {
+    let meta = keys.add((_block_idx_y() * 33) as usize);
+    let id = ld(meta, 0) as u32;
+    if id >= 256 {
+        return;
+    }
+    if ld(meta, 17) >= 0 {
+        vector_tile::<K, M, 4>(x, data, id, meta, y)
+    } else if ld(meta, 9) >= 0 {
+        vector_tile::<K, M, 2>(x, data, id, meta, y)
+    } else {
+        vector_tile::<K, M, 1>(x, data, id, meta, y)
+    }
+}
+
+macro_rules! vector_input {
+    ($name:ident,$k:literal,$m:literal) => {
+        /// One warp per 16 output rows of the private 32-slot plan.
+        ///
+        /// # Safety
+        /// Launch M/(16*2) blocks of 64 threads in X and one block
+        /// in Y per initialized 33-word job. Weights use the scalar
+        /// lossless layout. The 16-byte aligned activation uses the
+        /// same permutation as the rank planner and vector SiLU.
+        /// Each nonnegative slot in the dense job prefix is in range
+        /// and occurs exactly once. No input may alias the output.
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            side: *const u32,
+            keys: *const i32,
+            y: *mut u16,
+        ) {
+            vector_group::<$k, $m>(x, Data { low, high, side }, keys, y)
+        }
+    };
+}
+vector_input!(vector_tiled_up, 2048, 1024);
+vector_input!(vector_tiled_down, 512, 2048);

@@ -191,10 +191,15 @@ def observe_start(api, stack, d):
 
 def schedule(arm):
     """Forty layers, one verifier for each eligible width."""
-    ev.check(arm in ("jobs", "wide", "expert", "broad"), "Unexpected job strategy")
+    ev.check(
+        arm in ("jobs", "vectors", "wide", "expert", "broad"), "Unexpected job strategy"
+    )
     return {
         "compact_wide": 120 if arm == "wide" else 0,
-        **{f"rank_jobs_{n}": 40 if arm == "jobs" else 0 for n in (256, 512, 1024)},
+        **{
+            f"rank_jobs_{n}": 40 if arm in ("jobs", "vectors") else 0
+            for n in (256, 512, 1024)
+        },
         **{f"expert_jobs_{n}": 40 if arm == "expert" else 0 for n in (256, 512, 1024)},
         **{f"broad_jobs_{n}": 40 if arm == "broad" else 0 for n in (256, 512, 1024)},
     }
@@ -213,21 +218,61 @@ def broad_kernels(mode, arm):
     }
 
 
-def order(short=None):
+PANELS = ("compact", "prepared")
+
+
+def panel_kernels(mode, arm):
+    """Count 1+2+4+8 waves of 128 at the four fixed verifier widths."""
+    ev.check(mode in snapshot.PINS, "Unexpected mode")
+    ev.check(mode == "bf16" or arm not in PANELS, "Expected lossless attention")
+    chosen = arm if arm in PANELS else "standard"
+    return {
+        "bf16_" + ("" if layout == "standard" else layout + "_") + side + "128": (
+            15 * layers if mode == "bf16" and chosen == layout else 0
+        )
+        for layout in ("standard", *PANELS)
+        for side, layers in (("joint", 30), ("query", 10), ("out", 40))
+    }
+
+
+def job_kernels(mode, arm):
+    ev.check(arm != "vectors" or mode == "bf16", "Expected BF16 vector jobs")
+    return (
+        panel_kernels(mode, arm)
+        | schedule("wide" if arm == "start" or arm in PANELS else arm)
+        | broad_kernels(mode, arm)
+        | {
+            "capture_vector_tiled_" + side: 120 if arm == "vectors" else 0
+            for side in ("up", "down")
+        }
+    )
+
+
+def order(short=None, mode=None):
     ev.check(
         short is None or short in SHORT or short in ("start", "jobs"),
         "Unknown wide comparison",
     )
     if short == "jobs":
-        return ("wide", "jobs", "expert", "broad", "broad", "expert", "jobs", "wide")
+        one = ("wide", "start", "jobs", "expert", "broad")
+        if mode == "bf16":
+            one += ("vectors", *PANELS)
+        return one + one[::-1]
     return ("wide", short, short, "wide") if short else ORDER
 
 
 def sources(short):
     if short == "jobs":
-        return SOURCES | {
+        return sources("start") | {
             "src/ranked_routes.rs",
             "src/tile_vectors.rs",
+            "src/bf16_panel.rs",
+            "src/exponent.rs",
+            "src/paired_panel.rs",
+            "src/qkv.rs",
+            "src/rows.rs",
+            "torch-ext/gb10_qwen4_lowbit/bf16_panel.py",
+            "torch-ext/gb10_qwen4_lowbit/qkv.py",
             "src/tiled.rs",
             "torch-ext/gb10_qwen4_lowbit/w3.py",
             "torch-ext/gb10_qwen4_lowbit/exponent.py",
@@ -252,6 +297,12 @@ def sources(short):
 
 
 def command(mode, arm):
+    if arm in PANELS:
+        ev.check(mode == "bf16", "Expected BF16 projection panels")
+        return command(mode, "wide") + ["--bf16-panel", arm]
+    if arm == "vectors":
+        ev.check(mode == "bf16", "Expected BF16 vector jobs")
+        return command(mode, "wide") + ["--bf16-tile-vectors"]
     if arm == "broad":
         return command(mode, "wide") + ["--expert-64"]
     if arm == "expert":
@@ -281,13 +332,22 @@ def expected(ref, mode, arm):
         args.update(short_residual=arm)
     if arm == "start":
         args.update(fast_preflight=True)
-    if arm == "jobs":
+    if arm in PANELS:
+        args.update(
+            bf16_panel=arm, bf16_panel_bytes=0 if arm == "compact" else 2516582400
+        )
+    if arm == "vectors":
+        args.update(bf16_tile_vectors=True)
+    if arm in ("jobs", "vectors"):
         args.update(ranked_jobs=True)
     if arm == "broad":
         args.update(expert_64=True)
     if arm in ("expert", "broad"):
         args.update(expert_major=True)
-    if arm in ("wide", "start", "jobs", "expert", "broad") or arm in SHORT:
+    if (
+        arm in ("wide", "start", "jobs", "vectors", "expert", "broad", *PANELS)
+        or arm in SHORT
+    ):
         args.update(
             cycle_width=1024,
             linked_shared=True,
@@ -334,7 +394,8 @@ def check_path(path, n, arm):
         <= maximum
         <= (
             1024
-            if arm in ("wide", "start", "jobs", "expert", "broad") or arm in SHORT
+            if arm in ("wide", "start", "jobs", "vectors", "expert", "broad", *PANELS)
+            or arm in SHORT
             else 128
         )
         and 0 < steps <= proposed <= (maximum - 1) * steps
@@ -366,10 +427,10 @@ def filename(mode, i):
 def audit(d, inputs, mode, i, git, short=None):
     ref = spark.gold(inputs, mode)
     source = anchor(inputs, mode)
-    arm = order(short)[i]
+    arm = order(short, mode)[i]
     if short == "jobs":
         ev.check(
-            d["jobs"] == (schedule(arm) | broad_kernels(mode, arm))
+            d["jobs"] == (job_kernels(mode, arm))
             and all(type(v) is int for v in d["jobs"].values()),
             "Wrong wide graph capture",
         )
@@ -443,8 +504,9 @@ def audit(d, inputs, mode, i, git, short=None):
     for k, rec in zip(SAMPLES, d["timings"], strict=True):
         rate(rec, k, d["proof"][k], paths[k])
     result = {}
-    if short == "start":
-        check_start(d["startup"], arm, d["until_output_ns"] - prompt * 1e9)
+    if short in ("start", "jobs"):
+        policy = "start" if arm == "start" else "wide"
+        check_start(d["startup"], policy, d["until_output_ns"] - prompt * 1e9)
         result["preflight_s"] = d["startup"]["ns"] / 1e9
     for k in (*CASES, "all"):
         keys = [k] if k != "all" else CASES
@@ -465,10 +527,10 @@ def audit(d, inputs, mode, i, git, short=None):
 
 
 def report(folder, inputs, git, short=None):
-    schedule = order(short)
     common = None
     table = {}
     for mode in snapshot.PINS:
+        schedule = order(short, mode)
         rows = []
         runs = []
         for i in range(len(schedule)):
@@ -540,8 +602,8 @@ def measure(a, *, extend=None, validate=None):
         "Choose a trial, checkpoint, fixtures and matching cache",
     )
     short = a.short
-    ev.check(0 <= i < len(order(short)), "Invalid index for requested policy")
-    arm = order(short)[i]
+    ev.check(0 <= i < len(order(short, mode)), "Invalid index for requested policy")
+    arm = order(short, mode)[i]
     a.folder.mkdir(parents=True, exist_ok=True)
     out = a.folder / filename(mode, i)
     pending = out.with_suffix(".pending")
@@ -603,7 +665,7 @@ def measure(a, *, extend=None, validate=None):
                 "Wrong first request",
             )
             if short == "jobs":
-                expected_jobs = schedule(arm) | broad_kernels(mode, arm)
+                expected_jobs = job_kernels(mode, arm)
                 d["jobs"] = {key: captured.count(key) for key in expected_jobs}
                 ev.check(
                     d["jobs"] == expected_jobs, f"Unexpected route graph {d['jobs']}"
@@ -685,7 +747,7 @@ def measure(a, *, extend=None, validate=None):
 
         def checked_load(name):
             api = load(name)
-            if short == "start" and name == "gb10-qwen4-lowbit":
+            if short in ("start", "jobs") and name == "gb10-qwen4-lowbit":
                 observe_start(api, stack, d)
             if (short == "jobs" or short in SHORT) and name == "gb10-qwen4-lowbit":
                 nonlocal captured
@@ -739,7 +801,7 @@ if __name__ == "__main__":
         dest="short",
         action="store_const",
         const="jobs",
-        help="Compare gather and compaction to Rust jobs in first-occurrence and expert ID order with 32 or 64 slots.",
+        help="Compare fast preflight, Rust job ordering, 32 or 64 slots, vector BF16 activations and eight-channel projections against one wide control.",
     )
     variant.add_argument(
         "--start",
@@ -757,7 +819,7 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--measure", choices=snapshot.PINS)
-    p.add_argument("--index", type=int, choices=range(8))
+    p.add_argument("--index", type=int, choices=range(16))
     for key in ("root", "fixtures", "cached"):
         p.add_argument("--" + key, type=Path)
     args = p.parse_args()

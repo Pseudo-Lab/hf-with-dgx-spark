@@ -50,6 +50,79 @@ def test_literal_bounds(api):
     assert not panel._tags(t)
 
 
+def test_layout_scope(api):
+    panel, front, _ = api
+    f = front._BF16_PANEL
+    assert f.get() == "standard"
+    for invalid in ("other", None, 1):
+        with pytest.raises(ValueError), front.linked_bf16(layout=invalid):
+            pytest.fail("Accepted invalid panel")
+    for layout in ("compact", "prepared"):
+        with pytest.raises(ValueError), front.linked_bf16(False, layout=layout):
+            pytest.fail("Accepted disabled panel")
+        with front.linked_bf16(layout=layout):
+            assert f.get() == layout
+            with front.linked_bf16(False):
+                assert f.get() == "standard"
+            assert f.get() == layout
+        assert f.get() == "standard"
+    assert panel._PREPARED_BYTES == 2516582400
+    assert panel._PLANS["prepared"]["joint"] == (1, 8, 3)
+    for layouts in panel._PLANS.values():
+        for role, (groups, warps, shift) in layouts.items():
+            for rows in {"joint": (8192, 4096), "query": (8192,), "out": (2048,)}[role]:
+                assert rows % (8 << shift) == 0
+                assert rows * (8 // groups) % (8 * warps) == 0
+
+
+@torch.inference_mode()
+def test_prepared_order(api, monkeypatch):
+    panel, _, _ = api
+
+    class Matrix:
+        def __init__(self):
+            self.raw = (
+                torch.arange(65536, dtype=torch.int32)
+                .short()
+                .view(torch.bfloat16)
+                .view(1, 32, 2048)
+            )
+            self.packed = NS(restore=lambda: self.raw, shape=self.raw.shape)
+            self.out_features, self.in_features = self.raw.shape[-2:]
+
+    op = Matrix()
+    device = op.raw.device
+    monkeypatch.setattr(panel, "_PREPARED_BYTES", op.raw.nbytes)
+    runner = NS(tensors=())
+    cache = panel._prepare(runner, [op])
+    assert panel._prepare(runner, [op]) is cache and len(runner.tensors) == 1
+    table = cache.get(op, device)
+    assert not table.is_inference()
+    # Exercise every BF16 encoding, including both zeroes and all NaN payloads.
+    u = torch.arange(65536)
+    row, col = u // 2048, u % 2048
+    offset = (
+        (
+            (((row // 8 * 16 + col // 128) * 4 + (row % 8) // 2) * 2 + row % 2) * 16
+            + col % 16
+        )
+        * 4
+        + (col % 128) // 32
+    ) * 2 + (col % 32) // 16
+    assert torch.equal(table.view(torch.int16).flatten()[offset], u.short())
+    with pytest.raises(ValueError):
+        cache.get(Matrix(), device)
+    with pytest.raises(ValueError):
+        panel._Prepared([op, op])
+    with pytest.raises(RuntimeError):
+        panel._prepare(runner, [Matrix()])
+    with pytest.raises(ValueError):
+        cache.get(op, torch.device("meta"))
+    _, _, _, ptr, stamp = runner.tensors[0]
+    table.fill_(0)
+    assert table.data_ptr() == ptr and table._version != stamp
+
+
 @pytest.mark.parametrize("indexed", [False, True])
 def test_causal_boundaries(api, monkeypatch, indexed):
     panel, front, target = api
@@ -63,7 +136,8 @@ def test_causal_boundaries(api, monkeypatch, indexed):
     spans = data.split(16)
     calls = []
 
-    def record(binding, x, *ops):
+    def record(binding, x, *ops, prepared=None):
+        assert prepared is None
         assert binding is runner.front and x.size(0) == 128
         calls.append(ops)
         return tuple(x + j + 1 for j in range(len(ops)))
@@ -89,7 +163,9 @@ def test_causal_boundaries(api, monkeypatch, indexed):
 
 
 @pytest.mark.parametrize("mode", ["joint", "query", "out"])
-def test_device(gb10, mode):
+@pytest.mark.parametrize("layout", ["standard", "compact", "prepared"])
+@torch.inference_mode()
+def test_device(gb10, mode, layout):
     from importlib import import_module
 
     panel = import_module(gb10.__name__ + ".bf16_panel")
@@ -120,7 +196,17 @@ def test_device(gb10, mode):
     x[31::32].fill_(-0.0)
     x[45] *= 2.0**-123
     x[96] *= 2.0**73
-    got = panel._project(binding, x, *ops)
+    with panel.front.linked_bf16(layout=layout):
+        prepared = panel._Prepared(ops) if layout == "prepared" else None
+        with panel.front.observe() as calls:
+            got = panel._project(binding, x, *ops, prepared=prepared)
+        stem = "bf16_" + ("" if layout == "standard" else layout + "_")
+        assert calls == [stem + mode + "128"]
+        if prepared is not None:
+            with pytest.raises(ValueError, match="Missing prepared"):
+                panel._project(binding, x, *ops)
+            with panel.front.linked_bf16(), pytest.raises(ValueError):
+                panel._project(binding, x, *ops, prepared=prepared)
     for out, w in zip(got, raw, strict=True):
         want = torch.cat([torch.nn.functional.linear(row, w) for row in x.split(1)])
         assert torch.equal(out.view(torch.int16), want.view(torch.int16))
