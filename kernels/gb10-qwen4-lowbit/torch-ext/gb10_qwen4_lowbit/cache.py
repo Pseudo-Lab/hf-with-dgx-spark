@@ -68,8 +68,12 @@ def save_cache(model, path):
     path = Path(path)
     if path.suffix != ".safetensors" or path.exists():
         raise ValueError("Expected a new .safetensors file")
+    from . import nested, signed_tables
+
+    signed = getattr(model, "_gb10_signed", None)
     if any(
-        getattr(w, "lane_words", False) or getattr(w, "fragment_words", False)
+        (getattr(w, "lane_words", False) or getattr(w, "fragment_words", False))
+        and not (signed is not None and type(w) is nested.Expert)
         for w in model.modules()
     ):
         raise ValueError("Save the portable cache before interleaving")
@@ -79,6 +83,9 @@ def save_cache(model, path):
         not isinstance(layer.mlp.experts, PackedExperts) for layer in layers
     ):
         raise ValueError("Convert both the experts and the n-gram table before saving")
+    if signed is not None:
+        signed_tables.validate(model, signed)
+        return _write(model, path, signed_tables.metadata(signed))
     assignment = getattr(model, "_gb10_expert_mask", None)
     if assignment is not None:
         from . import expert_store
@@ -194,20 +201,31 @@ def load_cache(root, path):
     """Use the original snapshot's configuration and a local converted tensor file."""
     from safetensors import safe_open
 
-    from . import expert_store
+    from . import expert_store, signed_tables
 
     device = torch.device("cuda", torch.cuda.current_device())
     with safe_open(path, framework="pt", device="cpu") as file:
         meta = file.metadata() or {}
+        signed = meta.get("format") == signed_tables.FORMAT
         per_expert = meta.get("format") == expert_store.FORMAT
         coded = meta.get("format") in (PARITY, PARTIAL)
         blend = per_expert or meta.get("format") == BLEND
         cyclic = coded or blend or meta.get("format") == CYCLIC
         micro = blend or meta.get("format") == MICRO
-        trellis = micro or cyclic or meta.get("format") == TRELLIS
+        trellis = signed or micro or cyclic or meta.get("format") == TRELLIS
         if not trellis and meta.get("format") != FORMAT:
             raise ValueError("Expected a gb10-qwen4-lowbit cache")
-        if per_expert:
+        if signed:
+            profile = signed_tables.parsed(meta)
+            bits = signed_tables.width(profile)
+            spec = {
+                "plan": bits,
+                "group": 128,
+                "compact": True,
+                "dense": "hybrid",
+                "ple_bits": bits,
+            }
+        elif per_expert:
             assignment = expert_store.layout(meta)
             choices = expert_store.widths(assignment)
             spec = {
@@ -247,7 +265,9 @@ def load_cache(root, path):
             if blend:
                 qualify(device, 3, 128, True, trellis=True, cyclic=True)
         for bits in sorted(
-            {width for pair in plan for width in pair} if not micro else set()
+            {width for pair in plan for width in pair}
+            if not micro and not signed
+            else set()
         ):
             qualify(
                 device,
@@ -275,6 +295,12 @@ def load_cache(root, path):
         model = _blank(Path(root), device)
         layers = model.model.language_model.layers
         for i, (layer, pair) in enumerate(zip(layers, plan, strict=True)):
+            if signed:
+                up, down = [
+                    signed_tables.empty(shape, profile) for shape in PROJECTIONS
+                ]
+                layer.mlp.experts = PackedExperts(layer.mlp.experts, up, down)
+                continue
             if per_expert:
                 up, down = [
                     expert_store.empty(shape, choices[2 * i + side])
@@ -334,6 +360,9 @@ def load_cache(root, path):
             model._gb10_h16_mask = mask
     if any(t.is_meta for t in (*model.parameters(), *model.buffers())):
         raise RuntimeError("Incomplete cache")
+    if signed:
+        model._gb10_signed = profile
+        signed_tables.validate(model.eval(), profile)
     if per_expert:
         model._gb10_expert_mask = assignment
         expert_store.validate(model.eval(), assignment)

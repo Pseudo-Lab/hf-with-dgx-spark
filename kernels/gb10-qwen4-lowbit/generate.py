@@ -112,6 +112,25 @@ def _trellis_build(api, args, options):
     return model
 
 
+SIGNS = ("sign31", "walsh84")
+
+
+def _signed_request(args):
+    if (
+        args.engine == "classic"
+        or args.batch_size != 1
+        or args.double_suffix
+        or args.staged_prefill
+        or args.rust_mixed_decode
+        or args.rust_w3
+        or args.rust_h16
+        or args.rust_cyclic
+    ):
+        raise ValueError(
+            "Signed tables need one stream, their own expert kernels and at most 16 verification positions"
+        )
+
+
 def prepare(api, a):
     trellis_fit = getattr(a, "rust_trellis_fit", False)
     if type(trellis_fit) is not bool or (
@@ -154,7 +173,10 @@ def prepare(api, a):
         return api.load_cache(a.root, a.cached)
     if a.profile == "lossless-plus":
         return api.load_lossless(a.root, dense="extended")
-    if a.profile in ("expert4", "expert35"):
+    if a.profile in SIGNS:
+        _signed_request(a)
+        model = api.load_signed(a.root, a.profile)
+    elif a.profile in ("expert4", "expert35"):
         if getattr(a, "engine", None) == "classic":
             raise ValueError("Per-expert W3/P4 requires stream decoding")
         import expert_widths
@@ -559,6 +581,7 @@ def _packed_request(args):
             "expert35",
             "spectral4",
             "variance4",
+            *SIGNS,
         )
         or getattr(args, "cached", None)
     )
@@ -1453,6 +1476,7 @@ def main(*, loader=None, after_requests=None):
             "expert35",
             "spectral4",
             "variance4",
+            *SIGNS,
             *MIXED,
             *UNIFORM,
         ],
@@ -2939,6 +2963,12 @@ def main(*, loader=None, after_requests=None):
     attn = loader("gb10-qwen4-attention")
     rms = loader("gb10-rmsnorm-gated")
     model = prepare(api, args)
+    signed_profile = getattr(model, "_gb10_signed", None)
+    if signed_profile is not None:
+        _signed_request(args)
+        # Match the signed-table verifier for both fresh conversions and caches.
+        if args.rust_int8:
+            args.rust_gate_kv = True
     if args.rust_embeddings:
         api.compact_embeddings_(model)
     configuration = options(api, model, args, loader=loader)
@@ -2964,6 +2994,9 @@ def main(*, loader=None, after_requests=None):
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
+        api.signed_tables.lane_tables.single_route_tables()
+        if signed_profile == "walsh84"
+        else nullcontext(),
         _linked_options(api, args),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         attn.long_first() if args.qsa_long_first else nullcontext(),
@@ -3102,7 +3135,7 @@ def main(*, loader=None, after_requests=None):
                     "verification_blocks": len(accepted),
                     "ttft_seconds": timer.times[1] - start,
                     "decode_tok_s": rate,
-                    "profile": args.profile or "user-cache",
+                    "profile": args.profile or signed_profile or "user-cache",
                     "prompt_tokens": ids.size(1),
                     "generated_ids": output,
                     "eos": output[-1] in (248044, 248046),

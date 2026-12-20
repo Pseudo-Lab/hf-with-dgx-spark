@@ -347,6 +347,23 @@ def interleave_experts_(
         raise ValueError("The H16 table requires rust_h16=True")
     if type(h16_shared) is not bool or (h16_shared and (not rust_h16 or h16_table)):
         raise ValueError("Shared H16 requires Rust H16 without the Walsh table")
+    signed = getattr(model, "_gb10_signed", None)
+    if signed is not None:
+        from . import signed_tables
+
+        if any(
+            (
+                rust_experts,
+                rust_paired_experts,
+                rust_vector_experts,
+                rust_h16,
+                rust_w3,
+                rust_cyclic,
+            )
+        ):
+            raise ValueError("Signed experts already use their own CUDA Rust layout")
+        signed_tables.validate(model, signed)
+        return model
     mask = getattr(model, "_gb10_expert_mask", None)
     if mask is not None:
         from . import expert_store
