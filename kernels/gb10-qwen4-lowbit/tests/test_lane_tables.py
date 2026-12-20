@@ -8,18 +8,30 @@ import pytest
 import torch
 
 
-def grid(bits, device):
+def grid(bits, device, walsh=False):
     z = torch.arange(16 << bits, device=device, dtype=torch.float32).reshape(16, -1)
     levels = ((z - 64.0) / 256).bfloat16()
     levels[3] = levels[0]
     levels[0, 1] = levels[0, 0]
     levels[1, 0] = -0.0
+    if walsh:
+        levels[0, 0] = 0.0
+        levels[0, 1] = 0.0
+        levels[1::2].copy_(-levels[::2])
     return levels
 
 
-def slow(raw, levels):
+def slow(raw, levels, walsh=False):
     # Explicit FP32 rounding and first-minimum tie rules, on CPU.
     x = raw.float().view(-1, 4, 4, 2).transpose(1, 2).reshape(-1, 8)
+    if walsh:
+        # Independently permute the dictionary rows per coordinate.
+        levels = torch.stack(
+            [
+                levels[[t ^ ((((t // 2) & i).bit_count()) % 2) for t in range(16)]]
+                for i in range(8)
+            ]
+        )
     err, code = (x[..., None, None] - levels.float()).square().min(-1)
     total = torch.zeros_like(err[:, 0])
     for j in range(8):
@@ -35,17 +47,18 @@ def slow(raw, levels):
 
 
 @pytest.mark.parametrize("bits", [2, 3])
-def test_encoded_words(gb10, bits, same):
+@pytest.mark.parametrize("walsh", [False, True], ids=["plain", "walsh"])
+def test_encoded_words(gb10, bits, same, walsh):
     mod = import_module(gb10.__name__ + ".lane_tables")
-    v = grid(bits, "cpu")
-    op = mod.Encoder(v.cuda())
+    v = grid(bits, "cpu", walsh)
+    op = mod.Encoder(v.cuda(), walsh=walsh)
     mags = torch.arange(0x4101).to(torch.int16).view(torch.bfloat16)
     raw = torch.nn.functional.pad(
         torch.cat((mags, -mags)), (0, 17 * 2048 - 2 * len(mags))
     ).view(1, 17, 2048)
     raw[:, 0, :32] = -0.0
     result = op.encode(raw.cuda()).cpu()
-    same(result, slow(raw, v))
+    same(result, slow(raw, v, walsh))
     for bad in (float("inf"), -float("inf"), float("nan"), 8.125):
         wrong = raw.cuda()
         wrong[0, -1, -1] = bad
@@ -61,11 +74,12 @@ def test_encoded_words(gb10, bits, same):
 
 @pytest.mark.parametrize("bits", [2, 3])
 @pytest.mark.parametrize("k", [512, 2048])
-def test_project(gb10, bits, k, same):
+@pytest.mark.parametrize("walsh", [False, True], ids=["plain", "walsh"])
+def test_project(gb10, bits, k, same, walsh):
     mod = import_module(gb10.__name__ + ".lane_tables")
     nested = import_module(gb10.__name__ + ".nested")
-    v = grid(bits, "cuda")
-    enc = mod.Encoder(v)
+    v = grid(bits, "cuda", walsh)
+    enc = mod.Encoder(v, walsh=walsh)
     n, m = 8, 1024 if k == 2048 else 2048
     x = (torch.randn((n, m, k), device="cuda") * 0.17).bfloat16()
     x[..., ::61] = -0.0
@@ -76,13 +90,14 @@ def test_project(gb10, bits, k, same):
         device=x.device,
         dtype=torch.int32,
     )
-    gold = mod.reference(raw, v)
+    gold = mod.reference(raw, v, walsh=walsh)
     for padded in (False, True):
         op = enc.pack(raw, padded=padded)
         assert op.low.nbytes == n * m * k * (8 if padded else 2 * bits + 1) // 16
         assert op.table.nbytes == 256
         proxy = nested.Expert(op)
         assert proxy.view().padded == padded
+        assert proxy.view().walsh is walsh
         for d in (1, 4, 8):
             ids = torch.rand(d, 8, device="cuda").argsort(1)
             data = torch.randn(
@@ -98,7 +113,7 @@ def test_project(gb10, bits, k, same):
             same(proxy.view().project(data, ids), y)
             if not padded:
                 same(op.project(data, ids, stream=True), y)
-                if bits == 2:
+                if bits == 2 and not walsh:
                     # The unused half of a two-bit table may hold arbitrary words.
                     table = op.table.clone()
                     table[1::2].fill_(-1)
@@ -124,6 +139,8 @@ def test_project(gb10, bits, k, same):
             replace(op, padded=1),
             replace(op, bits=4),
             replace(op, table=op.table[:-1]),
+            replace(op, walsh=None),
+            replace(op, pairs=True, walsh=True),
             replace(op, low=op.low[:-1]),
             replace(op, padded=not padded),
         ):
@@ -195,10 +212,11 @@ def test_lane_jobs(gb10, n):
 
 
 @pytest.mark.parametrize("bits,padded", [(2, False), (3, False), (2, True), (3, True)])
-def test_lane_grouped(gb10, bits, padded, same):
+@pytest.mark.parametrize("walsh", [False, True], ids=["plain", "walsh"])
+def test_lane_grouped(gb10, bits, padded, same, walsh):
     nested = import_module(gb10.__name__ + ".nested")
     mod = nested.lane_tables
-    encoder = mod.Encoder(grid(bits, "cuda"))
+    encoder = mod.Encoder(grid(bits, "cuda", walsh), walsh=walsh)
     projections = []
     for m, k in ((1024, 2048), (2048, 512)):
         x = torch.randn((8, m, k), device="cuda", dtype=torch.bfloat16) * 0.035
@@ -239,9 +257,11 @@ def test_lane_grouped(gb10, bits, padded, same):
 
 
 @pytest.mark.parametrize("bits", [2, 3])
-def test_stream_routes(gb10, same, bits):
+@pytest.mark.parametrize("walsh", [False, True], ids=["plain", "walsh"])
+def test_stream_routes(gb10, same, bits, walsh):
+    prefix = "walsh" if walsh else "lane"
     nested = import_module(gb10.__name__ + ".nested")
-    encoder = nested.lane_tables.Encoder(grid(bits, "cuda"))
+    encoder = nested.lane_tables.Encoder(grid(bits, "cuda", walsh), walsh=walsh)
     ops = []
     for m, k in ((1024, 2048), (2048, 512)):
         x = torch.randn((8, m, k), device="cuda", dtype=torch.bfloat16) * 0.035
@@ -277,9 +297,9 @@ def test_stream_routes(gb10, same, bits):
         finally:
             capture.reset(mark)
         assert not capture.get()
-    assert [s for s in calls if s.startswith("lane")] == [
-        f"lane{bits}5_stream_up",
-        f"lane{bits}5_stream_down",
+    assert [s for s in calls if s.startswith(prefix)] == [
+        f"{prefix}{bits}5_stream_up",
+        f"{prefix}{bits}5_stream_down",
     ]
     torch.cuda.current_stream().wait_stream(stream)
     for i in range(4):
@@ -335,18 +355,20 @@ def test_stream_routes(gb10, same, bits):
         ref = finish(prior)
         with gb10.front.observe() as dec:
             fresh = finish(new)
-        assert [s for s in dec if s.startswith("lane")] == [
-            f"lane{bits}5_stream_up",
-            f"lane{bits}5_stream_down",
+        assert [s for s in dec if s.startswith(prefix)] == [
+            f"{prefix}{bits}5_stream_up",
+            f"{prefix}{bits}5_stream_down",
         ]
         same(fresh, ref)
 
 
 @pytest.mark.parametrize("bits", [2, 3])
-def test_verification_panel(gb10, same, bits):
+@pytest.mark.parametrize("walsh", [False, True], ids=["plain", "walsh"])
+def test_verification_panel(gb10, same, bits, walsh):
+    prefix = "walsh" if walsh else "lane"
     nested = import_module(gb10.__name__ + ".nested")
     moe = import_module(gb10.__name__ + ".moe")
-    encoder = nested.lane_tables.Encoder(grid(bits, "cuda"))
+    encoder = nested.lane_tables.Encoder(grid(bits, "cuda", walsh), walsh=walsh)
     dev = torch.device("cuda", torch.cuda.current_device())
     binding = gb10.front.qualify(dev)
     assert binding is not None
@@ -403,9 +425,9 @@ def test_verification_panel(gb10, same, bits):
             candidate = run(active)
         same(candidate, run(baseline))
         tag = "vector_" if n > 1 else ""
-        assert [s for s in calls if s.startswith("lane")] == [
-            f"lane{bits}5_{tag}up",
-            f"lane{bits}5_{tag}down",
+        assert [s for s in calls if s.startswith(prefix)] == [
+            f"{prefix}{bits}5_{tag}up",
+            f"{prefix}{bits}5_{tag}down",
         ]
         assert calls.count("gather_vectors") == int(n > 1)
         if n not in (2, 8, 16):
@@ -442,3 +464,35 @@ def test_verification_panel(gb10, same, bits):
             y.fill_(float("nan"))
             graph.replay()
             same(y, run(baseline))
+
+
+@pytest.mark.parametrize("bits", [2, 3])
+def test_walsh_signs(kernel, bits):
+    mod = import_module(kernel.__name__ + ".lane_tables")
+    levels = grid(bits, "cpu", True)
+    # Independent all-symbol table check. Include both encodings of zero.
+    tags = torch.arange(16, dtype=torch.int32).repeat_interleave(1 << bits)
+    digits = torch.arange(1 << bits, dtype=torch.int32).repeat(16)
+    words = digits * 0x11111111
+    for j in range(4):
+        words |= ((tags >> j) & 1) << (4 * j + 3)
+    raw = words.repeat(2048 * 64 // len(words)).view(1, 2048, 64)
+    gold = mod.reference(raw, levels, walsh=True)
+    decoded = gold.view(-1, 4, 4, 2).transpose(1, 2).reshape(-1, 8)
+    masks = mod._sign_masks("cpu").view(16, 8)
+    for j, (tag, code) in enumerate(zip(tags.tolist(), digits.tolist(), strict=True)):
+        for pos in range(8):
+            flip = tag & 1
+            for b in range(3):
+                flip ^= (tag >> (b + 1)) & (pos >> b) & 1
+            value = levels[tag & ~1, code]
+            assert (
+                int(decoded[j, pos].view(torch.int16)) ^ int(value.view(torch.int16))
+            ) & 0xFFFF == flip << 15
+            assert masks[tag, pos] == flip * 128
+    for bad in [None, 1, 0]:
+        with pytest.raises(ValueError, match="boolean"):
+            mod.reference(raw, levels, walsh=bad)
+    levels[1, 0] = 0.0
+    with pytest.raises(ValueError, match="mirrors"):
+        mod.reference(raw, levels, walsh=True)

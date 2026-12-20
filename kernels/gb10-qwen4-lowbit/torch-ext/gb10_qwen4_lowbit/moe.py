@@ -393,6 +393,7 @@ def _finish(
             or type(op.experts.up) is not nested.Expert
             or type(op.experts.down) is not nested.Expert
             or op.experts.up.pairs is not op.experts.down.pairs
+            or op.experts.up.walsh is not op.experts.down.walsh
         ):
             raise ValueError("Use paired nested experts with direct serial routes")
         if (
