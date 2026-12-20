@@ -170,7 +170,7 @@ def timed(row, k, p):
     )
 
 
-def audit(d, inputs, i, git):
+def audit(d, inputs, i, git, *, drivers=DRIVERS):
     mode, arm, flags = config(i)
     ref = wide.anchor(inputs, mode)
     target = native(inputs)
@@ -194,10 +194,10 @@ def audit(d, inputs, i, git):
     rev = d["hub"]["revision"]
     ev.check(
         all(t["kernel"]["commit"] == rev for t in d["build"].values())
-        and set(d["drivers"]) == {path.name for path in DRIVERS},
+        and set(d["drivers"]) == {path.name for path in drivers},
         "Mixed packages",
     )
-    for path in DRIVERS:
+    for path in drivers:
         s = d["drivers"][path.name]
         ev.sha(s)
         if git:
@@ -241,6 +241,11 @@ def audit(d, inputs, i, git):
             mode != "bf16" or p == target[k],
             "Different native Korean answer, logit or state",
         )
+    timing(d, i)
+    return common
+
+
+def timing(d, i):
     keys = order(i)
     ev.check([s["key"] for s in d["calls"]] == keys + keys[::-1], "Wrong repeat order")
     for s in d["calls"]:
@@ -253,7 +258,6 @@ def audit(d, inputs, i, git):
     ev.check(len(d["complete"]) == len(ANSWERS), "Missing answer")
     for k, s in zip((k for k in keys if k in ANSWERS), d["complete"], strict=True):
         timed(s, k, d["answer"][k])
-    return common
 
 
 def run(runner, tok, buf, d, raw, ref, targets):
@@ -398,7 +402,8 @@ def run(runner, tok, buf, d, raw, ref, targets):
         d["w3_answer"] = ev.fingerprint(ref["proof"]["pp1"])
 
 
-def measure(a):
+def measure(a, *, probe=run, validate=audit, drivers=DRIVERS):
+    """Build one verified worker, allowing a matched within-worker comparison."""
     ev.check(
         "kernels" not in sys.modules and "huggingface_hub" not in sys.modules,
         "Use a fresh process",
@@ -443,7 +448,7 @@ def measure(a):
             build={
                 p.name: study.experiment.check_build(p) for p in search_check.BUILDS
             },
-            drivers={p.name: study.file_hash(p) for p in DRIVERS},
+            drivers={p.name: study.file_hash(p) for p in drivers},
             prompt={},
             events={},
             answer={},
@@ -461,7 +466,7 @@ def measure(a):
                 len(inputs) == 1 and inputs[0].flatten().tolist() == raw["conv"],
                 "Different first input",
             )
-            run(runner, tok, buf, d, raw, ref, targets)
+            probe(runner, tok, buf, d, raw, ref, targets)
 
         sys.argv = [
             "generate.py",
@@ -493,7 +498,7 @@ def measure(a):
         )
         d["verified"] = ev.fingerprint(d)
         r.save(pending, d)
-        audit(ev.read(pending), a.inputs, i, True)
+        validate(ev.read(pending), a.inputs, i, True)
         pending.rename(path)
         print(arm, d["verified"])
 
