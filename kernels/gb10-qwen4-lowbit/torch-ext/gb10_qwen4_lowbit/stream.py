@@ -1086,7 +1086,7 @@ class Stream(Decoder):
         )
 
     def staged_bf16_prefill(self):
-        """Run fresh prompts with the original BF16 expert planes, outside graphs."""
+        """Use the original BF16 expert planes on fresh or checked short prompts."""
         from . import exponent_stage
 
         if self.tables is None or len(self.text.layers) != 40:

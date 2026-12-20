@@ -138,3 +138,64 @@ def test_unprepared_length_uses_original(kernel):
         ids = torch.zeros((1, n), dtype=torch.long)
         out = stream.Stream._inputs(instance, ids)
         assert torch.equal(out, ids + int(n == 13))
+
+
+def test_checked_routes(pg, monkeypatch):
+    f = pg.front
+    p = pg.prompt_routes
+    src = torch.zeros(1, 38, dtype=torch.long)
+    monkeypatch.setattr(torch.cuda, "is_current_stream_capturing", lambda: True)
+    with pytest.raises(ValueError):
+        p.Captured(None, 256)
+    mark = p._ACTIVE.set(True)
+    try:
+        with pytest.raises(RuntimeError), f.active(object(), src, deferred=[]):
+            pass
+        recording = pg.checks._CAPTURING.set(True)
+        try:
+            with pytest.raises(RuntimeError), f.active(object(), src):
+                pass
+            with (
+                pytest.raises(RuntimeError),
+                f.active(object(), src.repeat(1, 8), deferred=[]),
+            ):
+                pass
+            deferred = []
+            with f.active(object(), src, deferred=deferred):
+                assert f._PENDING.get() is None
+                p._PENDING.get().append(torch.tensor([0] * 6 + [304, 10]))
+            pg._verify_jobs(deferred * 40, 38)
+            assert p._PENDING.get() is None
+        finally:
+            pg.checks._CAPTURING.reset(recording)
+    finally:
+        p._ACTIVE.reset(mark)
+
+
+@pytest.mark.parametrize("w3", [True, False])
+def test_route_bindings(pg, w3):
+    f, p = pg.front, pg.prompt_routes
+    gate = torch.ones(65536, dtype=torch.bfloat16)
+    runner = SimpleNamespace(tables=[gate])
+    column = SimpleNamespace(ready=lambda: True)
+    holders = [p._ACTIVE, f._EXP_GATE, f._GATE_TABLE, f._STAGED]
+    values = [True, None, gate, column] if w3 else [True, gate, None, None]
+    tokens = [k.set(v) for k, v in zip(holders, values, strict=True)]
+    try:
+        plan = p.Captured(runner, 128)
+        plan.validate()
+        with pytest.raises(RuntimeError), plan.control():
+            assert not p._ACTIVE.get()
+            raise RuntimeError
+        plan.validate()
+        with pytest.raises(RuntimeError):
+            p.Captured(SimpleNamespace(tables=[gate.clone()]), 128)
+        if w3:
+            column.ready = lambda: False
+            with pytest.raises(RuntimeError):
+                plan.validate()
+    finally:
+        for k, t in zip(holders, tokens, strict=True):
+            k.reset(t)
+    with pytest.raises(RuntimeError):
+        plan.validate()
