@@ -61,11 +61,15 @@ def orders(width):
 
 
 def proof(item, key):
-    n, digest = REQUESTS[key]
+    return check_proof(item, key, REQUESTS, N, WATCH)
+
+
+def check_proof(item, key, requests, limit, watch):
+    n, digest = requests[key]
     ev.check(
         item["input"] == digest
-        and item["shape"] == [N, ev.V]
-        and item["tokens"] == N
+        and item["shape"] == [limit, ev.V]
+        and item["tokens"] == limit
         and item["logits"] == item["scores"],
         "Missing raw scores",
     )
@@ -74,11 +78,11 @@ def proof(item, key):
     endings = item["eos"]
     ev.check(
         isinstance(endings, list)
-        and all(type(x) is int and 1 <= x <= N for x in endings)
+        and all(type(x) is int and 1 <= x <= limit for x in endings)
         and endings == sorted(set(endings)),
         "Unexpected EOS position",
     )
-    ev.check(set(item["watch"]) == {str(n) for n in WATCH}, "Missing watched position")
+    ev.check(set(item["watch"]) == {str(n) for n in watch}, "Missing watched position")
     for obs in item["watch"].values():
         ev.sha(obs["logits"])
         ev.sha(obs["token"])
@@ -86,34 +90,39 @@ def proof(item, key):
             type(obs["gap"]) is float and ev.finite(obs["gap"]) and obs["gap"] >= 0,
             "Invalid top-two margin",
         )
-    return ev.cache_size(item["cache"], n + N - 1)
+    return ev.cache_size(item["cache"], n + limit - 1)
 
 
 def schedule(rows):
+    return check_commits(rows, N, 4, 8)
+
+
+def check_commits(rows, limit, slots, maximum):
     ev.check(
-        isinstance(rows, list) and 1 <= len(rows) < N, "Unexpected number of replays"
+        isinstance(rows, list) and 1 <= len(rows) < limit,
+        "Unexpected number of replays",
     )
-    taken = [1] * 4
+    taken = [1] * slots
     histories = [[] for _ in taken]
     for step in rows:
         ev.check(
             isinstance(step, str)
-            and len(step) == 4
+            and len(step) == slots
             and step.isascii()
             and step.isdigit()
-            and min(taken) < N,
+            and min(taken) < limit,
             "Bad schedule",
         )
         for j, ch in enumerate(step):
             n = int(ch)
             ev.check(
-                (n > 0) == (taken[j] < N) and n <= min(8, N - taken[j]),
+                (n > 0) == (taken[j] < limit) and n <= min(maximum, limit - taken[j]),
                 "Invalid live or inactive slot",
             )
             if n:
                 histories[j].append(n)
                 taken[j] += n
-    ev.check(min(taken) == N, "Truncated request")
+    ev.check(min(taken) == limit, "Truncated request")
     return histories
 
 
