@@ -1,8 +1,10 @@
-"""Compare three GB10 DeltaNet preparation schedules on identical Qwen 4 requests."""
+"""Compare GB10 DeltaNet preparation schedules or joint prompt heads on identical Qwen 4 requests."""
 
 import argparse
 import json
 import sys
+from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from statistics import median
 
@@ -21,27 +23,99 @@ NAMES = {
 }
 
 
-def policies(i):
+PROJECTIONS = ("separate", "joint")
+
+
+def policies(i, heads=False):
     ev.check(type(i) is int and i in INDICES, "Unknown panel worker")
-    order = tuple(NAMES)
+    order = PROJECTIONS if heads else tuple(NAMES)
     return order if i in INDICES[:2] else order[::-1]
 
 
 def launches(i, policy):
     # One first-token proof and two clocks per prompt, a proof and clock
     # for each entire answer, plus an independent 32-token W3 check.
-    n = 3 * sum(n >= 256 for n in pf.LENGTHS.values()) + 2 * sum(
-        pf.LENGTHS[k] >= 256 for k in pf.ANSWERS
+    lengths = list(pf.LENGTHS.values()) * 3 + [pf.LENGTHS[k] for k in pf.ANSWERS] * 2
+    if pf.config(i)[1] == "w3":
+        lengths.append(pf.LENGTHS["pp1"])
+    if policy not in PROJECTIONS:
+        return {NAMES[policy]: 30 * sum(n >= 256 for n in lengths)}
+    calls = {
+        "prompt_mix32": 81 * sum(n > 2048 for n in lengths),
+        "prompt_mix64": 81 * sum(256 <= n <= 2048 for n in lengths),
+    }
+    if policy == "joint":
+        lengths = [n for n in lengths if n > 6144]
+        calls.update(prompt_heads=80 * len(lengths), heads_probes=len(set(lengths)))
+    return calls
+
+
+@contextmanager
+def session(runner, policy, measurements):
+    if policy not in PROJECTIONS:
+        with runner.attention.fused_delta_prepare(
+            inline_decay=policy == "inline", panels=policy == "panels"
+        ) as seen:
+            yield seen
+        return
+    from importlib import import_module
+    from time import perf_counter_ns
+    from unittest.mock import patch
+
+    import torch
+
+    module = import_module(type(runner).__module__.rsplit(".", 1)[0] + ".prompt_mix")
+    owner, _, counts = module._PLAN.get()
+    verdicts = module._HEADS.get()
+    ev.check(
+        owner is runner and verdicts == {}, "Expected the requested, unused heads path"
     )
-    n += int(pf.config(i)[1] == "w3")
-    return {NAMES[policy]: n * 30}
+    # Start both arms with the same decoder. Only switch off the joint
+    # dispatch for the control, including when it runs second.
+    calls = counts.copy()
+    token = module._HEADS.set(verdicts if policy == "joint" else None)
+    probe = module.prompt_heads._probe
+
+    def clocked(binding, dev, table, n):
+        torch.cuda.synchronize()
+        start = perf_counter_ns()
+        ok = probe(binding, dev, table, n)
+        torch.cuda.synchronize()
+        measurements.append({"tokens": n, "ns": perf_counter_ns() - start})
+        ev.check(ok, "BLAS probe failed")
+        return ok
+
+    delta = {}
+    try:
+        with patch.object(module.prompt_heads, "_probe", clocked):
+            yield delta
+    finally:
+        module._HEADS.reset(token)
+    delta.update(counts - calls)
+    # The candidate must run on its own empty map irrespective of order.
+    verdicts.clear()
+
+
+def probe_checks(i, probes):
+    lengths = [pf.LENGTHS[k] for k in pf.order(i) if pf.LENGTHS[k] > 6144]
+    ev.check(
+        [t["tokens"] for t in probes] == list(dict.fromkeys(lengths))
+        and all(
+            t.keys() == {"tokens", "ns"}
+            and type(t["tokens"]) is int
+            and type(t["ns"]) is int
+            and t["ns"] > 0
+            for t in probes
+        ),
+        "Missing or repeated shape qualification",
+    )
 
 
 def proof(d):
     return ev.fingerprint([d["prompt"], d["events"], d["answer"], d.get("w3_answer")])
 
 
-def sweep(runner, tok, buf, d, raw, ref, targets):
+def sweep(runner, tok, buf, d, raw, ref, targets, *, heads=False):
     from copy import deepcopy
     from time import perf_counter_ns
 
@@ -49,15 +123,14 @@ def sweep(runner, tok, buf, d, raw, ref, targets):
 
     i = d["index"]
     results = []
-    for policy in policies(i):
+    probes = []
+    for policy in policies(i, heads):
         local = deepcopy(d)
         # Keep the full model, allocator, decoder and graph policy fixed.
         # No reference call or extra comparison takes place inside a timer.
         torch.cuda.synchronize()
         start = perf_counter_ns()
-        with runner.attention.fused_delta_prepare(
-            inline_decay=policy == "inline", panels=policy == "panels"
-        ) as seen:
+        with session(runner, policy, probes) as seen:
             pf.run(runner, tok, buf, local, raw, ref, targets)
         torch.cuda.synchronize()
         ev.check(
@@ -81,27 +154,36 @@ def sweep(runner, tok, buf, d, raw, ref, targets):
 
     # The full fingerprints are identical. Store each proof once, and keep
     # separate per-path digests, counters, timings and timed generation IDs.
-    external = next(sample for label, sample, _ in results if label == "external")
+    key = "heads" if heads else "decay"
+    base = PROJECTIONS[0] if heads else "external"
+    if heads:
+        probe_checks(i, probes)
+        d["probes"] = probes
+    external = next(sample for label, sample, _ in results if label == base)
     d.update(external)
-    d["decay"] = []
+    d[key] = []
     for label, sample, counter in results:
         row = {"policy": label, "launches": counter, "proof": proof(sample)}
-        if label != "external":
+        if label != base:
             row.update(calls=sample["calls"], complete=sample["complete"])
-        d["decay"].append(row)
+        d[key].append(row)
 
 
-def variants(d):
+def variants(d, heads=False):
     i = d["index"]
+    key = "heads" if heads else "decay"
+    base = PROJECTIONS[0] if heads else "external"
+    if heads:
+        probe_checks(i, d["probes"])
     ev.check(
-        [v["policy"] for v in d["decay"]] == list(policies(i)), "Wrong phase order"
+        [v["policy"] for v in d[key]] == list(policies(i, heads)), "Wrong phase order"
     )
     stamp = proof(d)
     out = {}
-    for entry in d["decay"]:
+    for entry in d[key]:
         label = entry["policy"]
         required = {"policy", "proof", "launches"}
-        if label != "external":
+        if label != base:
             required |= {"calls", "complete"}
         ev.check(
             entry.keys() == required and entry["proof"] == stamp,
@@ -114,7 +196,7 @@ def variants(d):
         )
         sample = (
             d
-            if label == "external"
+            if label == base
             else dict(d, calls=entry["calls"], complete=entry["complete"])
         )
         pf.timing(sample, i)
@@ -122,9 +204,13 @@ def variants(d):
     return out
 
 
-def audit(d, inputs, i, git):
-    common = pf.audit(d, inputs, i, git, drivers=DRIVERS)
-    variants(d)
+def options(heads):
+    return ("--prompt-heads",) if heads else ()
+
+
+def audit(d, inputs, i, git, *, heads=False):
+    common = pf.audit(d, inputs, i, git, drivers=DRIVERS, options=options(heads))
+    variants(d, heads)
     # Also compare both precisions to separate processes that used the
     # previous, unmodified external-decay implementation.
     prior = ev.read(inputs / "hf-prefill" / pf.filename(i))
@@ -133,11 +219,11 @@ def audit(d, inputs, i, git):
     return common
 
 
-def aggregate(rows):
+def aggregate(rows, heads=False):
     ev.check(
         [d["index"] for d in rows] == list(INDICES), "Missing worker or invalid order"
     )
-    splits = {d["index"]: variants(d) for d in rows}
+    splits = {d["index"]: variants(d, heads) for d in rows}
     out = {}
     for mode in ("bf16", "w3-shared"):
         group = [d for d in rows if d["mode"] == mode]
@@ -145,7 +231,7 @@ def aggregate(rows):
             len(group) == 2 and proof(group[0]) == proof(group[1]), "Different workers"
         )
         summary = out[mode] = {"proof": proof(group[0]), "cases": {}, "suite": {}}
-        for label in NAMES:
+        for label in PROJECTIONS if heads else NAMES:
             workers = [splits[d["index"]][label] for d in group]
             for k, n in pf.LENGTHS.items():
                 pair = [[t["ns"] for t in s["calls"] if t["key"] == k] for s in workers]
@@ -181,7 +267,12 @@ def aggregate(rows):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--measure", choices=INDICES, type=int)
-    p.add_argument("--folder", type=Path, default=OUT)
+    p.add_argument("--folder", type=Path)
+    p.add_argument(
+        "--heads",
+        action="store_true",
+        help="Use --prompt-heads and compare to the original separate projection order",
+    )
     p.add_argument("--inputs", type=Path, default=OUT.parent)
     p.add_argument("--root", type=Path)
     p.add_argument("--fixtures", type=Path)
@@ -189,22 +280,29 @@ def main():
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    a.folder = a.folder or (OUT.with_name("hf-heads") if a.heads else OUT)
     if a.measure is not None:
         ev.check(
             a.folder.resolve() != (a.inputs / "hf-prefill").resolve(),
             "Input and output folders overlap",
         )
-        return pf.measure(a, probe=sweep, validate=audit, drivers=DRIVERS)
+        return pf.measure(
+            a,
+            probe=partial(sweep, heads=a.heads),
+            validate=partial(audit, heads=a.heads),
+            drivers=DRIVERS,
+            options=options(a.heads),
+        )
     rows = []
     common = None
     for i in INDICES:
         d = ev.read(a.folder / pf.filename(i))
-        tag = audit(d, a.inputs, i, a.git)
+        tag = audit(d, a.inputs, i, a.git, heads=a.heads)
         if common is None:
             common = tag
         ev.check(common == tag, "Mixed kernel packages")
         rows.append(d)
-    result = aggregate(rows)
+    result = aggregate(rows, a.heads)
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")

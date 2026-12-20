@@ -170,8 +170,9 @@ def timed(row, k, p):
     )
 
 
-def audit(d, inputs, i, git, *, drivers=DRIVERS):
+def audit(d, inputs, i, git, *, drivers=DRIVERS, options=()):
     mode, arm, flags = config(i)
+    flags.extend(options)
     ref = wide.anchor(inputs, mode)
     target = native(inputs)
     ev.check(
@@ -402,7 +403,7 @@ def run(runner, tok, buf, d, raw, ref, targets):
         d["w3_answer"] = ev.fingerprint(ref["proof"]["pp1"])
 
 
-def measure(a, *, probe=run, validate=audit, drivers=DRIVERS):
+def measure(a, *, probe=run, validate=audit, drivers=DRIVERS, options=()):
     """Build one verified worker, allowing a matched within-worker comparison."""
     ev.check(
         "kernels" not in sys.modules and "huggingface_hub" not in sys.modules,
@@ -410,6 +411,7 @@ def measure(a, *, probe=run, validate=audit, drivers=DRIVERS):
     )
     i = a.measure
     mode, arm, flags = config(i)
+    flags.extend(options)
     ev.check(
         a.root and a.fixtures and ((a.cached is None) == (mode == "bf16")),
         "Expected matching snapshot, cache and fixtures",

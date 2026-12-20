@@ -73,6 +73,60 @@ class TestPanels(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertRaises(ValueError, b.variants, d)
 
+    def test_projection_arms(self):
+        self.assertEqual(b.options(True), ("--prompt-heads",))
+        phases = []
+        for i in b.INDICES:
+            d = worker(i)
+            previous = {e["policy"]: e for e in d.pop("decay")}
+            joint = previous["panels"]
+            phases.append(d)
+            d["heads"] = []
+            order = b.policies(i, True)
+            self.assertEqual(order, b.policies(7 - i, True)[::-1])
+            for label in order:
+                entry = previous["external"] if label == "separate" else joint
+                entry.update(policy=label, launches=b.launches(i, label))
+                d["heads"].append(entry)
+            calls = joint["launches"]
+            w3 = i in (0, 7)
+            self.assertEqual(
+                calls,
+                {
+                    "prompt_mix32": (27 if w3 else 26) * 81,
+                    "prompt_mix64": 10 * 81,
+                    "prompt_heads": (22 if w3 else 21) * 80,
+                    "heads_probes": 4,
+                },
+            )
+            d["probes"] = [
+                {"tokens": n, "ns": 6112}
+                for n in dict.fromkeys(
+                    b.pf.LENGTHS[k] for k in b.pf.order(i) if b.pf.LENGTHS[k] > 6144
+                )
+            ]
+            b.variants(d, True)
+        for group in b.aggregate(phases, True).values():
+            self.assertEqual(group["cases"]["cut"]["joint"]["median_ms"], 5e-6)
+            self.assertEqual(group["suite"]["separate"]["answer_tokens"], 24)
+        for path, bad in [
+            (("heads", 1, "proof"), "x"),
+            (("heads", 0, "policy"), "joint"),
+            (("heads", 1, "launches", "heads_probes"), 5),
+            (("heads", 1, "launches", "prompt_heads"), 1759),
+            (("probes", 0, "ns"), True),
+            (("probes", 2, "tokens"), 16676),
+            (("probes",), phases[0]["probes"][:-1]),
+            (("probes",), phases[0]["probes"] * 2),
+        ]:
+            d = deepcopy(phases[0])
+            row = d
+            for key in path[:-1]:
+                row = row[key]
+            row[path[-1]] = bad
+            with self.subTest(path=path):
+                self.assertRaises(ValueError, b.variants, d, True)
+
     def test_stats(self):
         rows = list(map(worker, b.INDICES))
         for group in b.aggregate(rows).values():
