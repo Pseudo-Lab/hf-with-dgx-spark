@@ -4007,7 +4007,10 @@ class Qwen4SignedVerifier(Benchmark):
             # The second bank uses the next pair of mirrored rows. Wrap
             # after pair 41. Reuse the same activations, routes, packets
             # and multipliers as stripe84, with distinct reconstruction.
-            table = torch.cat((lut, lut.roll(-2, 0)), dim=1)
+            # levels() pads the 84 live rows to 128 for the encoder.
+            # Rotate only real rows. Pair 41 wraps to 0, never padding.
+            shifted = torch.cat((lut[2:84], lut[:2], lut[84:]), dim=0)
+            table = torch.cat((lut, shifted), dim=1)
             banks = table[:84:2].contiguous()
             bank_hash = hashlib.sha256(banks.view(torch.uint8).cpu().numpy())
         enc = self.tables.Encoder(lut, walsh=packet, sign128=True)
