@@ -42,6 +42,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_replay_hf_release.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git"),
     (BASE.parent / "docs", "test_hf_wide.py", None),
+    (BASE.parent / "docs", "check_hf_grouped_prefill.py", "--git"),
+    (BASE.parent / "docs", "test_hf_grouped_prefill.py", None),
     (BASE.parent / "docs", "check_hf_prefill.py", "--git"),
     (BASE.parent / "docs", "test_hf_prefill.py", None),
     (BASE.parent / "docs", "check_hf_expert_prefill.py", "--git"),

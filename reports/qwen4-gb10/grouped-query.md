@@ -32,6 +32,8 @@
 
 막대 위 선은 최솟값부터 최댓값까지다. 위 두 줄은 네 번의 첫 토큰 시간 중앙값, 아래는 두 프로세스에서 잰 여섯 답변의 합계 시간 평균이다. 각 구간에서 두 가중치의 시간 축은 같다. [그림 재생성 코드](grouped_plot.py)는 공개 집계에서 이 값들을 가져온다.
 
+38토큰에서는 세 커널의 사용 조건을 모두 벗어난다. 네 번 잰 시간의 범위는 BF16에서 A 172.54~181.64 ms, C 177.69~184.54 ms였고, W3에서 A 81.04~83.07 ms, C 82.01~85.20 ms였다. 따라서 표의 1.6~1.8% 감소를 새 커널 실행 비용으로 볼 수 없다.
+
 ## 답변을 끝까지 생성하면
 
 표 네 개는 512토큰, 설명 두 개는 256토큰으로 제한했다. 출력은 가중치별로 2,560토큰이었다. 입력 열은 38토큰 대화를 제외한 여덟 요청, 합계 81,660토큰을 첫 출력까지 처리한 초당 토큰 수다. 답변 열은 여섯 요청의 첫 토큰을 포함한 생성 시간을 합한 초다. 두 변화율은 각각 A 대비 C의 **처리량** 변화다.
@@ -87,4 +89,30 @@ for i in 0 3 4 7; do
     --fixtures "$FIX" --inputs "$OUT" --folder "$NEW" "${cache[@]}"
 done
 python3 -BES docs/check_hf_panels.py --grouped --folder "$NEW" --inputs "$OUT" --write --git
+```
+
+## 같은 마스크를 쓰는 한 층의 HF 벤치마크
+
+**32,257토큰에서 한 층에 걸린 시간은 197.83 → 142.43 ms였다.** 기존 CUDA Rust의 1.39배, 같은 마스크를 쓰는 SDPA 경로의 2.94배 속도다. 8,154토큰에서 두 Rust 경로의 차이는 0.11%였다. 네 번 중 세 번은 grouped가 빨랐지만 네 평균의 중앙값은 sparse가 작았다. 2,176토큰의 작은 값 검사에서는 그룹 경로가 2.71% 더 오래 걸렸다.
+
+[측정 데이터](gb10-01/hf-grouped-prefill.json) · [측정 당시 벤치마크](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/acd72d0763e994f4b75a6c64027ac908e19d1cdd/kernels/gb10-qwen4-attention/benchmarks/benchmark.py#L533) · [독립 그래프 검사](../../kernels/gb10-qwen4-attention/tests/test_hf_sparse.py) · [검산](../../docs/check_hf_grouped_prefill.py)
+
+| 입력 토큰 | SDPA 기준(ms) | sparse(ms) | grouped(ms) | sparse ÷ grouped | grouped가 더 빠른 실행 |
+|---:|---:|---:|---:|---:|---:|
+| 2,176 | 2.944 | 1.189 | 1.221 | 0.974배 | 0/4 |
+| 8,154 | 29.237 | 13.171 | 13.186 | 0.999배 | 3/4 |
+| 16,676 | 115.048 | 52.496 | 46.309 | 1.134배 | 4/4 |
+| 32,257 | 418.708 | 197.826 | 142.428 | 1.389배 | 4/4 |
+
+모델을 불러오지 않아도 실행할 수 있도록 Q·K·V와 선택 마스크를 합성했다. 8,154토큰 이상에서는 네 키를 한 묶음으로 하고, 충분한 이력이 쌓이면 가까운 64개와 과거를 448구간으로 나눠 구간별로 하나씩 고른다. 연속된 쿼리 16개가 같은 난수를 쓰되 과거 구간 여섯 개마다 한 곳은 각 쿼리에서 새로 뽑는다. 마지막에 아직 네 키가 차지 않은 묶음도 포함하고 미래 위치는 가린다. 2,176토큰은 별도 무작위 마스크와 극소 V를 쓴다. 이 입력의 마지막 128행에 **BF16 음의 0이 132,546개** 있었고 부호 비트까지 일치했다.
+
+기준 함수와 각 CUDA Rust 경로의 출력 전체를 BF16 비트로 먼저 검사했다. HF 개발판에서 [워크로드 지정](../../docs/hf-focus.md)과 [비트 검증](../../docs/hf-benchmark-bits.md)을 조합해 선택만 적용 → 둘 다 → 둘 다 → 선택만 적용 순으로 실행했다. 8개 작업 × 4회 모두 CUDA 그래프를 사용했다. 5회 준비 후 25회 측정한 장치 시간의 평균을 실행별로 구하고, 위에는 네 평균의 중앙값을 적었다. SDPA 열은 grouped와 같은 실행의 기준 시간이다. Rust 측정은 입력의 메모리 배치 변환을 포함하고 선택 마스크를 만드는 시간은 제외했다. 실제 모델에서의 이득은 앞의 A와 B를 비교해야 한다.
+
+```bash
+python3 -BES docs/check_hf_grouped_prefill.py --git
+python3 -BES docs/test_hf_grouped_prefill.py
+# 선택 패치를 적용한 환경에서 한 쌍만 다시 측정
+kernels benchmark ./kernels/gb10-qwen4-attention/build --warmup 5 --iterations 25 \
+  --workload Qwen4GroupedPrefill.p32257_sparse \
+  --workload Qwen4GroupedPrefill.p32257_grouped
 ```
