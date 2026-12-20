@@ -631,14 +631,21 @@ def test_sign128_bounds(gb10, same, bits, walsh):
                 (v & 0xFFFFFFFF) << (i * 32) for i, v in enumerate(tail[idx].tolist())
             )
             assert expected == actual
-    panel, _ = mod._panel(binding, x, ids, *ops)
+    panel, packed = mod._panel(binding, x, ids, *ops)
     for i, data in enumerate(
         (x, torch.randn((16, 512), device=dev, dtype=torch.bfloat16))
     ):
         expected = bases[i].project(data, ids)
         same(expected, ops[i].project(data, ids))
         same(expected, ops[i].project(data, ids, stream=True))
-        same(expected, panel(data, i == 0))
+        # Both vector kernels consume transposed 4x4 tiles of BF16
+        # pairs. gather_vectors produces these for up, and _activate
+        # does the same for down. Compare against unpermuted inputs
+        # in the streaming, compact and independently padded paths.
+        vectors = data.view(-1, 4, 4, 2).transpose(1, 2).contiguous().view_as(data)
+        if i == 0:
+            same(vectors, packed)
+        same(expected, panel(packed if i == 0 else vectors, i == 0))
     same(
         mod.grouped(x, ids, *ops, torch.nn.functional.silu),
         mod.grouped(x, ids, *bases, torch.nn.functional.silu),
