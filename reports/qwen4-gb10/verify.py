@@ -74,6 +74,7 @@ CHECKS = (
     (DATA.parent, "grouped_plot.py", None),
     (DATA.parent, "tiles_plot.py", None),
     (DATA.parent, "prompt_plot.py", None),
+    (DATA.parent, "weight_plot.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--short", "both"),
     (BASE.parent / "docs", "check_hf_start.py", None),
     (BASE.parent / "docs", "check_hf_residual.py", "--git"),
@@ -832,6 +833,8 @@ CHECKS = (
     (LOWBIT, "test_sign_decode_check.py", None),
     (LOWBIT, "sign_code_check.py", "--git"),
     (LOWBIT, "test_sign_code_check.py", None),
+    (LOWBIT, "weight_repair_check.py", "--git"),
+    (LOWBIT, "test_weight_repair.py", None),
 )
 
 

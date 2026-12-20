@@ -224,3 +224,7 @@ python -BES test_sign_decode_check.py
 python -BES sign_code_check.py --git
 python -BES test_sign_code_check.py
 ```
+
+## 이진 보정과 선택 복원
+
+[보정 크기를 일치시킨 실험](weight-repair.md)은 교차 초기화 표의 40개 층에서 전문가 1개씩을 골라 오차가 큰 값을 복원할지, 이진 벡터로 오차를 나눠 줄일지 비교한다. 전체 모델 3.99918비트 예산에서는 선택 복원이 표본 제곱오차를 2.09% 줄였다.
