@@ -918,6 +918,8 @@ CHECKS = (
     (LOWBIT, "test_dual_grid.py", None),
     (LOWBIT, "dual_long_check.py", "--git"),
     (LOWBIT, "test_dual_long.py", None),
+    (LOWBIT, "repair_model_check.py", "--git"),
+    (LOWBIT, "test_repair_model.py", None),
 )
 
 
@@ -1104,6 +1106,8 @@ FOCUS = {
         "test_lane_order.py",
         "lane_impact_check.py",
         "test_lane_impact.py",
+        "repair_model_check.py",
+        "test_repair_model.py",
         "lane_reductions.py",
         "test_lane_reductions.py",
         "lane_ties.py",
