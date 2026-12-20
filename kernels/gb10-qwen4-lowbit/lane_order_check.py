@@ -1,6 +1,7 @@
 """Pair every Qwen4 answer after changing only the order used to break ties."""
 
 import argparse
+import hashlib
 import json
 import re
 import struct
@@ -135,6 +136,135 @@ def probe(fit, bits):
     }
 
 
+# Matrix number 2*layer is gate+up. The next is down. Group indices
+# enumerate eight-value MMA lanes inside each flattened expert matrix.
+LOCATIONS = {
+    "2": {
+        "56": {
+            "30897374": {
+                "input_sha256": "f261350258e04d977ebeca07bea6267333366690c4f6007df535e655adf1ce8e",
+                "result_sha256": "f89d67d21ad158a53d9d9495d6a5acd8cf02c8a9f66d5f7a4a248c87995d9432",
+                "tags": [9, 9, 4],
+                "changed": 8,
+                "serial_gap": 1,
+                "tree_gap": 0,
+            }
+        },
+        "72": {
+            "48018073": {
+                "input_sha256": "874681752b7f2eef8f311a7901d26e1b0d9c5d5fd8f256a96f6b450c151294e8",
+                "result_sha256": "34bb1b54b4f5fc523754f354f4eba07f90a12b8ecebe3ea3fefd7243ecfb7acc",
+                "tags": [2, 6, 6],
+                "changed": 8,
+                "serial_gap": 0,
+                "tree_gap": 1,
+            }
+        },
+        "77": {
+            "25373702": {
+                "input_sha256": "6c104f862ee72f0f26ce124b5fa24b6ec8bc7358d7805c56efe791dca92ef7c3",
+                "result_sha256": "5089f789afab36dc16e0b9021cddc2d3769d0a77285e7ab51395a483b5d758b2",
+                "tags": [6, 6, 4],
+                "changed": 8,
+                "serial_gap": 1,
+                "tree_gap": 0,
+            }
+        },
+    },
+    "3": {
+        "67": {
+            "29054325": {
+                "input_sha256": "62fee8870af607ead6c2d636bdcc6819f05f481d289e105e3d4536ca91827bf5",
+                "result_sha256": "6f7a11ce64742d6673e0f2be8fdbb5386d2a42167c611b6ff4cec24a25933b4e",
+                "tags": [6, 8, 8],
+                "changed": 8,
+                "serial_gap": 0,
+                "tree_gap": 1,
+            }
+        }
+    },
+}
+SHAPE = (("gate_up_proj", 1024, 2048), ("down_proj", 2048, 512))
+
+
+def positions(i, g):
+    ev.check(type(i) is int and 0 <= i < 80, "Expected an expert tensor")
+    side, m, k = SHAPE[i % 2]
+    ev.check(type(g) is int and 0 <= g < 256 * m * k // 8, "Expected a group of eight")
+    row, code = divmod(g, k // 8)
+    expert, r = divmod(row, m)
+    block, lane = divmod(code, 4)
+    cols = [32 * block + 2 * lane + 8 * (j // 2) + j % 2 for j in range(8)]
+    return {"layer": i // 2, "side": side, "expert": expert, "row": r, "columns": cols}
+
+
+def extract(root, i, g):
+    where = positions(i, g)
+    key = f"model.language_model.layers.{i // 2}.mlp.experts.{where['side']}"
+    shards = ev.read(root / "model.safetensors.index.json")["weight_map"]
+    name = shards[key]
+    ev.check(
+        Path(name).name == name and name.endswith(".safetensors"), "Local shard only"
+    )
+    _, m, k = SHAPE[i % 2]
+    with (root / name).open("rb") as f:
+        (n,) = struct.unpack("<Q", f.read(8))
+        ev.check(0 < n < 16 * 1024**2, "Wrong metadata size")
+        spec = json.loads(f.read(n))[key]
+        lo, hi = spec["data_offsets"]
+        ev.check(
+            type(lo) is type(hi) is int
+            and 0 <= lo < hi
+            and hi - lo == 512 * m * k
+            and spec["dtype"] == "BF16"
+            and spec["shape"] == [256, m, k],
+            "Unexpected tensor",
+        )
+        f.seek(8 + n + lo + 2 * k * (where["expert"] * m + where["row"]))
+        row = struct.unpack(f"<{k}H", f.read(k * 2))
+    return [row[j] for j in where["columns"]]
+
+
+def observe(raw, grids):
+    a = scores(raw, grids)
+    low, high, alt = a["tags"]
+    ev.check(low != alt, "A reduction witness must change the selected table")
+    diff = sum(
+        grids[low][(a["first"] >> (4 * j)) & 7]
+        != grids[alt][(a["tree_first"] >> (4 * j)) & 7]
+        for j in range(8)
+    )
+    return {
+        "input_sha256": hashlib.sha256(struct.pack("<8H", *raw)).hexdigest(),
+        "result_sha256": ev.fingerprint(a),
+        "tags": [low, high, alt],
+        "changed": diff,
+        "serial_gap": a["serial_fp32"][alt] - a["serial_fp32"][low],
+        "tree_gap": a["tree_fp32"][low] - a["tree_fp32"][alt],
+    }
+
+
+def sites(cpu, b):
+    rows = []
+    for i, matrix in enumerate(cpu["matrices"]):
+        c = matrix["bits"][str(b)]["counts"]
+        found = [(int(k), r) for k, r in LOCATIONS[str(b)].get(str(i), {}).items()]
+        ev.check(
+            [g for g, _ in found] == matrix["bits"][str(b)]["locations"]
+            and len(found) == c["reduction"]
+            and sum(r["changed"] for _, r in found) == c["tree_values"]
+            and sum(r["changed"] > 0 for _, r in found) == c["tree_groups"],
+            "Incomplete reduction witnesses",
+        )
+        for g, result in found:
+            where = positions(i, g)
+            ev.check(
+                all(matrix[k] == where[k] for k in ("layer", "side")), "Wrong weight"
+            )
+            rows.append({"matrix": i, "group": g, **where, **result})
+    return rows
+
+
 def read(root, bits, git, refs=None):
     inputs = qa.references(root, git, bits, refs)
     baseline = ev.read(root / "lane-quality" / f"panel{bits}.json")
@@ -151,36 +281,71 @@ def read(root, bits, git, refs=None):
     return inputs[0], baseline, cpu | {"verified": digest}
 
 
-def sample(cpu, bits):
+# Only replay widths for which the exhaustive CPU pass finds at least
+# one different code when the eight errors are reduced as adjacent pairs.
+
+
+def policy(bits, tree):
+    if tree:
+        ev.check(bool(LOCATIONS[str(bits)]), "No differences to replay")
+        return {
+            "bits": bits,
+            "tag": "first",
+            "symbol": "first",
+            "reduction": "adjacent",
+        }
+    return {"bits": bits, "tag": "last", "symbol": "last", "invert": mask(bits)}
+
+
+def widths(tree):
+    return [b for b in (2, 3) if not tree or LOCATIONS[str(b)]]
+
+
+def filename(bits, tree):
+    return ("tree" if tree else "panel") + str(bits) + ".json"
+
+
+def sample(cpu, bits, tree=False):
     row = cpu["sample"]["bits"][str(bits)]
     ev.check(
         row["first"] == qa.lane.fit.WORDS[str(bits)] and row["first"] != row["last"],
         "Wrong comparison sample",
     )
     ev.sha(row["last"])
-    return row["last"]
+    return row["first"] if tree else row["last"]
 
 
-def compare_weights(d, base, cpu, bits):
+def compare_weights(d, base, cpu, bits, tree=False):
     tag = f"packed{bits}"
     old, new, evidence = base["matrices"], d["matrices"], cpu["matrices"]
     ev.check(
         len(evidence) == len(old) == len(new) == 80, "Incomplete weight comparison"
     )
-    for left, right, check in zip(old, new, evidence, strict=True):
+    if tree:
+        seen = {str(w["matrix"]) for w in sites(cpu, bits)}
+        ev.check(
+            seen == set(LOCATIONS[str(bits)]) and seen, "Missing balanced matrices"
+        )
+    for i, (left, right, check) in enumerate(zip(old, new, evidence, strict=True)):
         codes = check["bits"][str(bits)]
+        ref = codes["tree"] if tree else codes["last"]
+        if tree:
+            ev.check(
+                (codes["first"] != ref) == bool(codes["counts"]["reduction"]),
+                "Unexpected balanced word",
+            )
         ev.check(
             all(left[k] == right[k] == check[k] for k in ("layer", "side", "input"))
             and left["canonical"] == codes["first"]
-            and right["canonical"] == codes["last"],
+            and right["canonical"] == ref,
             "CPU and GPU disagree about the selected code",
         )
         ev.check(
             (left["stores"][tag]["sha256"] != right["stores"][tag]["sha256"])
-            == (codes["first"] != codes["last"]),
+            == (codes["first"] != ref),
             "Unexpected compact code change",
         )
-    ev.check(d["sample"] == sample(cpu, bits), "Incorrect sample codes")
+    ev.check(d["sample"] == sample(cpu, bits, tree), "Incorrect sample codes")
 
 
 def matched(a, b):
@@ -217,16 +382,16 @@ def differences(a, b):
     return {k: sum(v[k] for v in flags) for k in flags[0]}
 
 
-def report(d, inputs, git, bits):
+def report(d, inputs, git, bits, tree=False):
     refs, base, cpu = inputs
     ev.check(
-        d["policy"]
-        == {"bits": bits, "tag": "last", "symbol": "last", "invert": mask(bits)}
+        d["policy"] == policy(bits, tree)
         and d["control"] == base["verified"]
         and d["cpu"] == cpu["verified"],
         "Wrong order or baseline",
     )
     ev.check(d["probe"] == probe(refs[4], bits), "Changed assignment witnesses")
+    ev.check(d["witnesses"] == sites(cpu, bits), "Reduction witnesses differ")
     conversion = qa.lane.checks(
         d,
         refs,
@@ -234,10 +399,10 @@ def report(d, inputs, git, bits):
         bits,
         SOURCES,
         compact_only=True,
-        expected_sample=sample(cpu, bits),
+        expected_sample=sample(cpu, bits, tree),
     )
     same_code(d, base, git)
-    compare_weights(d, base, cpu, bits)
+    compare_weights(d, base, cpu, bits, tree)
     ev.check(
         d["bytes"] == qa.lane.size(f"packed{bits}")
         and d["calls"] == qa.lane.calls(f"packed{bits}")
@@ -302,13 +467,14 @@ def main():
     p.add_argument("--inputs", type=Path, default=ev.OUT.parent)
     p.add_argument("--folder", type=Path, default=OUT)
     p.add_argument("--write", action="store_true")
+    p.add_argument("--tree", action="store_true")
     a = p.parse_args()
     out = {}
-    for bits in (2, 3):
-        r = ev.read(a.folder / f"panel{bits}.json")
-        out[str(bits)] = report(r, read(a.inputs, bits, a.git), a.git, bits)
+    for bits in widths(a.tree):
+        r = ev.read(a.folder / filename(bits, a.tree))
+        out[str(bits)] = report(r, read(a.inputs, bits, a.git), a.git, bits, a.tree)
         print(bits, out[str(bits)]["correct"], out[str(bits)]["differences"])
-    path = a.folder / "summary.json"
+    path = a.folder / ("tree-summary.json" if a.tree else "summary.json")
     if a.write:
         path.write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")
     ev.check(ev.read(path) == out, "Different tie comparison")

@@ -46,6 +46,59 @@ class Policies(unittest.TestCase):
             self.assertLess(zero["tags"][0], zero["tags"][1])
             self.assertNotEqual(zero["first"], zero["last"])
 
+    def test_locations(self):
+        for op, (_, m, k) in enumerate(c.SHAPE):
+            last = 256 * m * k // 8 - 1
+            end = c.positions(78 + op, last)
+            self.assertEqual(
+                (end["expert"], end["row"], end["layer"]), (255, m - 1, 39)
+            )
+            self.assertEqual(end["columns"][-1], k - 1)
+            self.assertEqual(
+                c.positions(op, 0)["columns"], [0, 1, 8, 9, 16, 17, 24, 25]
+            )
+            for bad in (last + 1, -1, True):
+                with self.assertRaises(ValueError):
+                    c.positions(op, bad)
+
+    def test_reductions(self):
+        fit = c.ev.read(c.qa.lane.fit.OUT / "result.json")
+        for bits in (2, 3):
+            levels = fit["grids"][str(bits)]
+            summary = c.observe(c.CASES[bits]["order"], levels)
+            self.assertEqual([summary["serial_gap"], summary["tree_gap"]], [1, 0])
+            with self.assertRaisesRegex(ValueError, "witness"):
+                c.observe(c.CASES[bits]["midpoint"], levels)
+            cpu = {
+                "matrices": [
+                    {
+                        "bits": {
+                            str(bits): {
+                                "locations": [],
+                                "counts": {
+                                    "reduction": 1,
+                                    "tree_groups": 0,
+                                    "tree_values": 0,
+                                },
+                            }
+                        }
+                    }
+                ]
+            }
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                c.sites(cpu, bits)
+
+    def test_policies(self):
+        self.assertIn(2, c.widths(True))
+        for bits in c.widths(False):
+            self.assertEqual(c.policy(bits, False)["tag"], "last")
+            self.assertNotEqual(c.filename(bits, True), c.filename(bits, False))
+            if bits in c.widths(True):
+                self.assertEqual(c.policy(bits, True)["reduction"], "adjacent")
+            else:
+                with self.assertRaises(ValueError):
+                    c.policy(bits, True)
+
     def test_cpu_consistency(self):
         for b in (2, 3):
             stored = c.ev.read(c.qa.OUT / f"panel{b}.json")
