@@ -914,6 +914,8 @@ CHECKS = (
     (LOWBIT, "test_dgpp_http.py", None),
     (LOWBIT, "lane_reductions.py", "--git"),
     (LOWBIT, "test_lane_reductions.py", None),
+    (LOWBIT, "dual_grid_check.py", "--git"),
+    (LOWBIT, "test_dual_grid.py", None),
 )
 
 
@@ -1122,6 +1124,8 @@ FOCUS = {
         "stripe_kernel_check.py",
         "test_stripe_kernel.py",
         "test_stripe_grid.py",
+        "dual_grid_check.py",
+        "test_dual_grid.py",
         "test_matrix_grid.py",
         "lane_prompt_check.py",
         "pair_fit_check.py",
