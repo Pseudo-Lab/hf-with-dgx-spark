@@ -150,6 +150,21 @@ class Cohorts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "join-prefill"):
             g.validate(self.defaults(), list("abcd"))
 
+    def test_ragged(self):
+        for k in (4, 8):
+            for w3 in (True, False):
+                worker = Mock()
+                g.install(worker, k, w3=w3, ragged=True)
+                worker.set_prefill_group.assert_called_once_with(
+                    k, projections="ragged" if w3 else "bf16-ragged"
+                )
+        for changes in (
+            {"pack_chunks": True, "join_prefill": None},
+            {"pack_chunks": 1},
+        ):
+            with self.assertRaisesRegex(ValueError, "pack-chunks"):
+                g.validate(self.defaults(**changes), list("abcdefgh"))
+
     def test_prompt_length(self):
         x = Mock()
         x.size.return_value = 10
