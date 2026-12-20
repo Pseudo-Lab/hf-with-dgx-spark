@@ -189,6 +189,31 @@ TensorFold 표의 평균은 각 질문 속도에 같은 가중치를 준 값이�
 
 [1-bit VQ의 실제 구성](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L7-L16)에서 라우팅된 전문가는 4차원 코드북을 써서 가중치당 평균 2.406비트를 쓰고, 어텐션과 출력층은 Q4_K로 저장한다. 활성값으로 스케일을 정하고 보정 모듈을 학습하므로 캘리브레이션 없는 경로와 구분한다. 같은 프로젝트가 발표한 104.9~110.7토큰/초는 **다른 빌드**인 v6 K=164의 서버 결과다. [이 버전의 WikiText-2 512토큰 평가](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L89-L99)에서 원본 BF16과 다음 토큰 1위가 일치한 비율은 82.23%다. 이 지표만으로 정답률이나 유창성을 판단할 수는 없다.
 
+### 1비트 VQ 배포 파일에서 확인한 전문가 크기
+
+[공개 리비전](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/tree/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e)의 파일 목록과 텐서 헤더를 읽었다. **실제 라우팅 전문가 32,212,254,720개 가중치에는 평균 2.40668비트**가 든다. 여기에는 전문가별 FP16 코드북, 행별 배율, 4개씩 묶은 색인, 레코드 헤더와 내부 정렬을 포함했다. 텐서 사이 16바이트씩과 다음 토큰 예측용 MTP 층은 뺐다.
+
+| 코드북 항목 | 색인 비트 / 가중치 4개 | 층 수 | 층당 바이트 | 가중치당 비트 |
+|---:|---:|---:|---:|---:|
+| 512 | 9 | 20 | 229,156,880 | 2.27647 |
+| 1,024 | 10 | 20 | 255,371,280 | 2.53689 |
+| 전체 | | 40 | 합계 9,690,563,200 | 2.40668 |
+
+[배포 문서](https://huggingface.co/wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF/blob/a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e/docs/QWEN4_TECHNICAL.md#L7-L31)의 층 유형 설명대로 전체 어텐션 10개 층에만 큰 코드북을 쓰면 평균은 2.34157비트가 된다. 파일에서는 이 10개와 함께 **GDN의 0·1·2·4·5·6·34·36·37·38번**에도 큰 코드북을 쓴다. 층 번호는 0부터 센다. 문서의 평균치는 실제 파일과 가깝다. 층별 할당을 재현할 때는 [확인한 40개 크기와 MTP](young-storage.json)를 참고한다.
+
+[GGUF 디렉터리](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md#file-structure) 10,005,728바이트와 각 DQVL 블록의 헤더·위치표 6,160바이트, 첫 DQV4 행렬 헤더 32바이트만으로 재검산할 수 있다. [인코더의 배치](https://github.com/fodelf/YoungAi/blob/02dea96d1651e8860079393558856d69b145d66f/quant/quantize/qwen4_to_gguf_vq4.inc.c#L30-L64)와 [CUDA 판독부](https://github.com/fodelf/YoungAi/blob/02dea96d1651e8860079393558856d69b145d66f/engine/cuda/cuda_qwen4_vq4.inc.cu#L227-L258)를 참고해 41 × 256 × 3 = 31,488개 행렬의 시작 위치와 블록 끝을 대조했다. 나머지 행렬의 내용과 가중치 값은 검사하지 않았다.
+
+모델 GGUF 12,133,591,328바이트, PLE 10,560,236,576바이트, 복원 84개와 보정 41개 파일 112,797,068바이트, 비전 893,975,008바이트를 합치면 **128개 파일 23,700,599,980바이트**다. 여기서 MTP 텐서 31개 구간 304,555,040바이트를 빼고 비전을 포함한 원본 가중치 55,964,637,040개로 나누면 약 3.3444비트다. 파일 헤더와 메타데이터가 남으므로 [KREW의 텐서 기준](quantization.md)과 차이가 있다. 이 계산으로 실행 시 메모리, 처리량이나 품질을 추정할 수 없다.
+
+아래 [검산 스크립트](young_storage.py)는 기본 실행 시 저장된 수치를 대조한다. `--fetch`는 공개 Hub 파일 목록과 고정 리비전의 바이트 구간 83개를 다시 읽는다. 모델 코드나 설치 스크립트를 실행하지 않는다.
+
+```bash
+cd reports/qwen4-gb10
+python -BES young_storage.py
+python -BES test_young_storage.py
+python -BES young_storage.py --fetch
+```
+
 ### 단일 GB10 네 구현이 검증한 출력 범위
 
 다음 수치는 **외부 작성자가 자신의 장비에서 발표**했다. 네 문서의 커밋과 원본을 고정하고 [11개 표 행의 값](gb10-01/public-boundaries.json)을 다시 읽어 문서 안에서 같은 조건끼리 계산했다. [같은 시스템에서 측정한 24건](expert-widths.md#같은-gb10의-공개-구현과-남은-차이)과 섞어 순위를 매기지 않는다.

@@ -83,6 +83,8 @@ CHECKS = (
     (DATA.parent, "walsh_plot.py", None),
     (DATA.parent, "quant_choices.py", None),
     (DATA.parent, "test_quant_choices.py", None),
+    (DATA.parent, "young_storage.py", None),
+    (DATA.parent, "test_young_storage.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--short", "both"),
     (BASE.parent / "docs", "check_hf_start.py", None),
     (BASE.parent / "docs", "check_hf_residual.py", "--git"),
@@ -848,6 +850,8 @@ CHECKS = (
     (LOWBIT, "new_subjects.py", None),
     (LOWBIT, "test_new_subjects.py", None),
     (LOWBIT, "walsh_contrasts.py", "--git", "--expanded"),
+    (LOWBIT, "parity_repeat_check.py", "--git"),
+    (LOWBIT, "test_parity_repeat.py", None),
 )
 
 
