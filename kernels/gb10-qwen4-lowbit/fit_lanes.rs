@@ -104,6 +104,74 @@ fn measure<const D: usize, const K: usize>(
     update::<D, K, 0>(data, w, g, prior, mode)
 }
 
+// Each sign rule either preserves or swaps the two columns of each
+// mirror pair. Select four scores in parallel and keep the eight FP32
+// additions in their original order. The input comes from finite BF16
+// weights and levels bounded by 8, so every error is finite.
+#[cfg(all(target_arch = "aarch64", target_feature = "neon", not(scalar_scores)))]
+#[inline(always)]
+fn parallel<const K: usize>(cost: &[[f32; K]], group: &[u16], flips: &[[u32; K]; 8]) -> usize {
+    use std::arch::aarch64::*;
+    assert_eq!(K, 128);
+    let src: [&[f32; K]; 8] = std::array::from_fn(|j| &cost[group[j] as usize]);
+    let mut values = [0f32; K];
+    // SAFETY: 32 blocks of four f32/u32 values. Each row has exactly
+    // 128 elements. Loads and stores have no alignment requirement.
+    let best = unsafe {
+        let mut low = vdupq_n_f32(f32::INFINITY);
+        for block in 0..32 {
+            let i = block * 4;
+            let mut score = vdupq_n_f32(0.);
+            for j in 0..8 {
+                let x = vld1q_f32(src[j].as_ptr().add(i));
+                let m = vld1q_u32(flips[j].as_ptr().add(i));
+                score = vaddq_f32(score, vbslq_f32(m, vrev64q_f32(x), x));
+            }
+            vst1q_f32(values.as_mut_ptr().add(i), score);
+            low = vminq_f32(low, score);
+        }
+        vminvq_f32(low)
+    };
+    // First-minimum ties must match the encoder, including both zeros.
+    values
+        .iter()
+        .position(|&v| v == best)
+        .expect("expected a finite winner")
+}
+
+#[inline(always)]
+fn sequential<const K: usize>(
+    cost: &[[f32; K]],
+    group: &[u16],
+    indices: &[[usize; K]; 8],
+) -> usize {
+    let mut e = [0f32; K];
+    for (j, x) in group.iter().enumerate() {
+        let t = &cost[*x as usize];
+        for i in 0..K {
+            e[i] += t[indices[j][i]];
+        }
+    }
+    let mut best = 0;
+    for i in 1..K {
+        if e[i] < e[best] {
+            best = i;
+        }
+    }
+    best
+}
+
+#[cfg(all(target_arch = "aarch64", target_feature = "neon", not(scalar_scores)))]
+fn masks<const K: usize>(indices: &[[usize; K]; 8]) -> [[u32; K]; 8] {
+    std::array::from_fn(|j| {
+        std::array::from_fn(|i| match i ^ indices[j][i] {
+            0 => 0,
+            1 => u32::MAX,
+            _ => panic!("expected pairs"),
+        })
+    })
+}
+
 fn update<const D: usize, const K: usize, const PATTERN: u8>(
     data: &[u16],
     w: usize,
@@ -142,20 +210,17 @@ fn update<const D: usize, const K: usize, const PATTERN: u8>(
     let indices: [[usize; K]; 8] =
         std::array::from_fn(|j| std::array::from_fn(|i| row::<PATTERN>(i, j)));
     assert!(w == 8 && matches!(K, 16 | 128) && (PATTERN == 0 || mirrored));
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon", not(scalar_scores)))]
+    let flips = masks(&indices);
     for group in data.chunks_exact(w) {
-        let mut e = [0f32; K];
-        for (j, x) in group.iter().enumerate() {
-            let t = &cost[*x as usize];
-            for i in 0..K {
-                e[i] += t[indices[j][i]];
-            }
-        }
-        let mut best = 0;
-        for i in 1..K {
-            if e[i] < e[best] {
-                best = i;
-            }
-        }
+        #[cfg(all(target_arch = "aarch64", target_feature = "neon", not(scalar_scores)))]
+        let best = if K == 128 {
+            parallel(&cost, group, &flips)
+        } else {
+            sequential(&cost, group, &indices)
+        };
+        #[cfg(not(all(target_arch = "aarch64", target_feature = "neon", not(scalar_scores))))]
+        let best = sequential(&cost, group, &indices);
         for (j, &r) in group.iter().enumerate() {
             let best = indices[j][best];
             let x = float(r) as f64;
@@ -459,6 +524,49 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon", not(scalar_scores)))]
+    #[test]
+    fn same_winner_on_neon() {
+        fn compare<const PATTERN: u8>() {
+            let index: [[usize; 128]; 8] =
+                std::array::from_fn(|j| std::array::from_fn(|i| row::<PATTERN>(i, j)));
+            let flip = masks(&index);
+            let mut cost = vec![[0f32; 128]; 16];
+            let mut group = [0u16; 8];
+            let mut seed = 437u32;
+            let mut next = || {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                seed
+            };
+            for n in 0..384 {
+                for v in cost.iter_mut().flatten() {
+                    let sample = next();
+                    *v = match n % 5 {
+                        0 => 0.,
+                        1 => (sample % 8) as f32,
+                        2 => f32::from_bits(sample % 0x0080_0000),
+                        _ => ((sample >> 8) as f32) * (256. / 16777216.),
+                    };
+                }
+                for x in &mut group {
+                    *x = (next() >> 28) as u16;
+                }
+                assert_eq!(
+                    parallel(&cost, &group, &flip),
+                    sequential(&cost, &group, &index)
+                );
+            }
+            for column in 0..128 {
+                cost[0] = [1.; 128];
+                cost[0][column] = 0.;
+                cost[1] = [0.; 128];
+                assert_eq!(parallel(&cost, &[0, 1, 1, 1, 1, 1, 1, 1], &flip), column);
+            }
+        }
+        compare::<0>();
+        compare::<1>();
+        compare::<2>();
+    }
     #[test]
     fn column_order() {
         let x: [u16; 32] = std::array::from_fn(|i| i as u16);
