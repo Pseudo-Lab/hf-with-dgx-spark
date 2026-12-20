@@ -138,3 +138,16 @@ def test_enabled(gb10, same, monkeypatch):
             finally:
                 h.remove()
         assert front._EXP_GATE.get() is None
+
+    with stage.enabled(silu), front.prompt_routes(), front.observe() as hits:
+        monkeypatch.setattr(gb10.kernels, "schedule", forbidden)
+        with front.active(binding, labels[:, 0][None]):
+            same(call(), original)
+            same(call(), original)
+        assert hits.count("prompt_routes_512") == 2 and hits.count("job_transfer") == 1
+        assert "w3_inverse" not in hits
+        with (
+            pytest.raises(ValueError, match="expert"),
+            front.active(binding, labels[:, 0][None]),
+        ):
+            call(ids=torch.zeros_like(labels))

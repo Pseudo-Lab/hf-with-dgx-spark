@@ -228,3 +228,6 @@ entry!(expert_jobs_1024, 8, true, 32);
 entry!(broad_jobs_256, 2, true, 64);
 entry!(broad_jobs_512, 4, true, 64);
 entry!(broad_jobs_1024, 8, true, 64);
+
+#[path = "prompt_routes.rs"]
+mod prompt_routes;

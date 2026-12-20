@@ -1,6 +1,6 @@
 """Fused prefill inside the private, version-checked GB10 stream.
 
-Every permutation is constructed by the sort below (or by kernels.schedule).
+Every permutation is constructed by the private sort, schedule or prompt scan.
 It is never supplied by the caller. A token still gets its eight routed
 expert products in router order, each rounded to BF16 before the FP32 sum.
 """
@@ -422,6 +422,13 @@ def device_plan(enabled=True):
         _DEVICE_PLAN.reset(token)
 
 
+def prompt_routes():
+    """Defer validation to the end of a fresh short staged prefill."""
+    from .prompt_routes import enabled
+
+    return enabled()
+
+
 def _check_pending(pending):
     if not pending:
         return None
@@ -471,6 +478,18 @@ def active(binding, ids, *, deferred=None):
         and torch.cuda.is_current_stream_capturing()
     ):
         raise RuntimeError("Only a private graph can defer its prompt checks")
+    from . import prompt_routes
+
+    direct = allowed and ids.size(1) <= 2048 and prompt_routes._ACTIVE.get()
+    if direct and (
+        _DEVICE_PLAN.get()
+        or _PROMPTS.get()
+        or _ROW_CACHE.get() is not None
+        or torch.cuda.is_current_stream_capturing()
+    ):
+        raise RuntimeError("Direct prompt jobs require a fresh single-stream request")
+    queue = [] if direct else None
+    saved = prompt_routes._PENDING.set(queue)
     mark = _ACTIVE.set(binding if allowed else None)
     checks = [] if allowed and _DEVICE_PLAN.get() else None
     token = _PENDING.set(checks)
@@ -478,12 +497,13 @@ def active(binding, ids, *, deferred=None):
     try:
         yield
         if deferred is None:
-            _check_pending(checks)
+            _check_pending(queue if direct else checks)
         else:
             deferred.extend(checks)
     finally:
         residual_norm._READY.reset(prepared)
         _PENDING.reset(token)
+        prompt_routes._PENDING.reset(saved)
         _ACTIVE.reset(mark)
 
 
@@ -563,6 +583,7 @@ def _functions(context, index):
                 for order in ("rank", "expert", "broad")
                 for n in (256, 512, 1024)
             ),
+            *(f"prompt_routes_{n}" for n in (128, 512, 1024, 2048)),
             "preflight_bits",
             "linked_commit",
             "ple_project32",
@@ -1304,7 +1325,7 @@ def _padded_pair(up, down):
     return bits <= {2, 3} or bits <= {3, 4}
 
 
-def _gate_up(binding, x, index, plan, w, silu, act):
+def _gate_up(binding, x, index, plan, w, silu, act, *, inverse=None):
     """Read token rows by their private sorted route order. Return sorted SiLU(gate)*up."""
     from transformers.activations import SiLUActivation
 
@@ -1337,11 +1358,21 @@ def _gate_up(binding, x, index, plan, w, silu, act):
     refine._tensor(silu, (65536,), torch.bfloat16, dev, 2)
     _, functions, launch = binding
     slots = 8 * n
-    inv = index.new_empty((slots,), dtype=torch.int32)
-    launch(
-        functions["w3_inverse"], (slots + 127) // 128, 128, index, inv, control=slots
-    )
-    _hit("w3_inverse")
+    inv = inverse
+    if inv is None:
+        inv = index.new_empty((slots,), dtype=torch.int32)
+        launch(
+            functions["w3_inverse"],
+            (slots + 127) // 128,
+            128,
+            index,
+            inv,
+            control=slots,
+        )
+        _hit("w3_inverse")
+    else:
+        refine._tensor(inv, (slots,), torch.int32, dev, 4)
+        _hit("w3_prompt_inverse")
     y = x.new_empty((slots, 512))
     for j, size in ((0, "one"), (1, "short"), (2, "mid"), (4, "long")):
         if sizes[j]:
@@ -1382,6 +1413,10 @@ def routed(x, ids, weights, up, down, act):
         from . import exponent_stage
 
         return exponent_stage.routed(binding, x, ids, weights, up, down, act, silu)
+    from . import prompt_routes
+
+    direct = prompt_routes._PENDING.get() is not None
+    inverse = None
     memo = _ROW_CACHE.get()
     long_prompt = x.size(0) > 8192 and memo is None
     columns = _STAGED.get() if long_prompt else None
@@ -1404,7 +1439,17 @@ def routed(x, ids, weights, up, down, act):
             )
     else:
         pending = _PENDING.get()
-        if prompts:
+        if direct:
+            if not (
+                _GATE_TABLE.get() is not None
+                and _GROUP_NATIVE.get()
+                and _padded_pair(up, down)
+            ):
+                raise RuntimeError(
+                    "Direct W3 prompt jobs require fused padded projections"
+                )
+            idx, inverse, plan = prompt_routes.staged(binding, ids)
+        elif prompts:
             from . import prefill_group
 
             if not _padded_pair(up, down):
@@ -1454,7 +1499,9 @@ def routed(x, ids, weights, up, down, act):
         and _GROUP_NATIVE.get()
         and _PENDING.get() is None
     ):
-        activated, inverse = _gate_up(binding, x, idx, plan, up, gate, act)
+        activated, inverse = _gate_up(
+            binding, x, idx, plan, up, gate, act, inverse=inverse
+        )
     else:
         sorted_inputs, inverse = _fanout(binding, x, idx)
         z = apply(sorted_inputs, up)
