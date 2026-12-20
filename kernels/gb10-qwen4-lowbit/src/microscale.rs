@@ -176,6 +176,7 @@ unsafe fn apply<
     const STREAM: bool,
     const PAIRS: bool,
     const VECTORS: bool,
+    const WALSH: bool,
 >(
     x: *const u32,
     low: *const u32,
@@ -217,7 +218,7 @@ unsafe fn apply<
         pair_words::load::<BITS>(book)
     } else if BITS == 2 {
         ld(book, lane & 15)
-    } else if STREAM && BITS == 25 {
+    } else if STREAM && BITS == 25 && !WALSH {
         lane_words::load_pairs(book)
     } else {
         load_book(book)
@@ -273,12 +274,12 @@ unsafe fn apply<
                             )
                         } else if BITS >= 25 {
                             (
-                                lane_words::values::<BITS, STREAM>(
+                                lane_words::values::<BITS, STREAM, WALSH>(
                                     raw[$k],
                                     tags >> (4 * $k),
                                     shared,
                                 ),
-                                lane_words::values::<BITS, STREAM>(
+                                lane_words::values::<BITS, STREAM, WALSH>(
                                     raw[$k + 1],
                                     tags >> (4 * ($k + 1)),
                                     shared,
@@ -350,6 +351,9 @@ macro_rules! entry {
         entry!($name, $k, $m, $bits, $batch, $stream, $pair, false);
     };
     ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal,$vectors:literal) => {
+        entry!($name, $k, $m, $bits, $batch, $stream, $pair, $vectors, false);
+    };
+    ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal,$vectors:literal,$walsh:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -364,7 +368,9 @@ macro_rules! entry {
             } else {
                 (control, _grid_dim_y())
             };
-            apply::<$k, $m, $bits, $stream, $pair, $vectors>(x, low, book, labels, y, route, slots)
+            apply::<$k, $m, $bits, $stream, $pair, $vectors, $walsh>(
+                x, low, book, labels, y, route, slots,
+            )
         }
     };
 }
@@ -397,6 +403,199 @@ entry!(lane35_batch_up, 2048, 1024, 35, true);
 entry!(lane35_batch_down, 512, 2048, 35, true);
 entry!(lane40_batch_up, 2048, 1024, 40, true);
 entry!(lane40_batch_down, 512, 2048, 40, true);
+
+// These symbols accept a different dictionary ABI. The underlying
+// packed word format and the MMA reduction sequence are unchanged.
+entry!(walsh25_up, 2048, 1024, 25, false, false, false, false, true);
+entry!(
+    walsh25_down,
+    512,
+    2048,
+    25,
+    false,
+    false,
+    false,
+    false,
+    true
+);
+entry!(walsh35_up, 2048, 1024, 35, false, false, false, false, true);
+entry!(
+    walsh35_down,
+    512,
+    2048,
+    35,
+    false,
+    false,
+    false,
+    false,
+    true
+);
+entry!(walsh40_up, 2048, 1024, 40, false, false, false, false, true);
+entry!(
+    walsh40_down,
+    512,
+    2048,
+    40,
+    false,
+    false,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh25_stream_up,
+    2048,
+    1024,
+    25,
+    false,
+    true,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh25_stream_down,
+    512,
+    2048,
+    25,
+    false,
+    true,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh35_stream_up,
+    2048,
+    1024,
+    35,
+    false,
+    true,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh35_stream_down,
+    512,
+    2048,
+    35,
+    false,
+    true,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh25_vector_up,
+    2048,
+    1024,
+    25,
+    true,
+    true,
+    false,
+    true,
+    true
+);
+entry!(
+    walsh25_vector_down,
+    512,
+    2048,
+    25,
+    true,
+    true,
+    false,
+    true,
+    true
+);
+entry!(
+    walsh35_vector_up,
+    2048,
+    1024,
+    35,
+    true,
+    true,
+    false,
+    true,
+    true
+);
+entry!(
+    walsh35_vector_down,
+    512,
+    2048,
+    35,
+    true,
+    true,
+    false,
+    true,
+    true
+);
+entry!(
+    walsh25_batch_up,
+    2048,
+    1024,
+    25,
+    true,
+    false,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh25_batch_down,
+    512,
+    2048,
+    25,
+    true,
+    false,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh35_batch_up,
+    2048,
+    1024,
+    35,
+    true,
+    false,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh35_batch_down,
+    512,
+    2048,
+    35,
+    true,
+    false,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh40_batch_up,
+    2048,
+    1024,
+    40,
+    true,
+    false,
+    false,
+    false,
+    true
+);
+entry!(
+    walsh40_batch_down,
+    512,
+    2048,
+    40,
+    true,
+    false,
+    false,
+    false,
+    true
+);
 // Adjacent BF16 pairs. Direct compact reads use streaming loads.
 entry!(pair25_up, 2048, 1024, 25, false, true, true);
 entry!(pair25_down, 512, 2048, 25, false, true, true);

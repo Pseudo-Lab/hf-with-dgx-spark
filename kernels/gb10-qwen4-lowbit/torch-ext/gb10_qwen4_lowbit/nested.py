@@ -25,6 +25,7 @@ class Expert(torch.nn.Module):
             raise ValueError("Expected a prepared prefix or adaptive table")
         self.adaptive = type(projection) is lane_tables.Projection
         self.pairs = projection.pairs if self.adaptive else False
+        self.walsh = projection.walsh if self.adaptive else False
         if type(grouped) is not bool or (grouped and not self.adaptive):
             raise ValueError("Grouping requires adaptive-table projections")
         if type(stream) is not bool or (
@@ -50,12 +51,19 @@ class Expert(torch.nn.Module):
             raise ValueError("Expected an unmodified prepared projection")
         if self.adaptive is True:
             return lane_tables.Projection(
-                self.shape, self.bits, self.low, self.table, self.padded, self.pairs
+                self.shape,
+                self.bits,
+                self.low,
+                self.table,
+                self.padded,
+                self.pairs,
+                self.walsh,
             )
         if (
             self.adaptive is not False
             or self.padded is not None
             or self.pairs is not False
+            or self.walsh is not False
         ):
             raise ValueError("Invalid adaptive table flags")
         return progressive.Projection(self.shape, self.bits, self.low, self.table)
@@ -89,7 +97,7 @@ def routed(x, ids, gates, up, down, act):
         raise ValueError("Expected a pair of nested expert projections")
     a, b = up.view(), down.view()
 
-    if up.pairs is not down.pairs:
+    if up.pairs is not down.pairs or up.walsh is not down.walsh:
         raise ValueError("Mismatched pair tables")
     if type(up.grouped) is not bool or up.grouped is not down.grouped:
         raise ValueError("Mismatched expert grouping")
@@ -152,7 +160,7 @@ def activate(model, pairs, *, grouped=False, stream=False, panel=False):
             Expert(up, grouped=grouped, stream=stream, panel=panel),
             Expert(down, grouped=grouped, stream=stream, panel=panel),
         )
-        if pair[0].pairs is not pair[1].pairs:
+        if pair[0].pairs is not pair[1].pairs or pair[0].walsh is not pair[1].walsh:
             raise ValueError("Mismatched pair tables")
         if panel and pair[0].bits != pair[1].bits:
             raise ValueError("Verification panels require matched widths")

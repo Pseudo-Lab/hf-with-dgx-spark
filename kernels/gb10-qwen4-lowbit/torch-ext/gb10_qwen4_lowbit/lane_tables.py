@@ -44,10 +44,33 @@ def _op(device, name, *args, control=None):
 
 
 @torch.no_grad()
-def reference(raw, levels):
+def _check_walsh(levels, walsh):
+    if type(walsh) is not bool:
+        raise ValueError("Expected a boolean Walsh flag")
+    if walsh and not torch.equal(
+        levels[::2].view(torch.int16) ^ -32768, levels[1::2].view(torch.int16)
+    ):
+        raise ValueError("Walsh tables require exact sign mirrors")
+
+
+def _sign_masks(device):
+    # Each odd 16-byte row stores the signs for both tags of a mirror pair.
+    # These are XOR masks for the high bytes of eight BF16 values, including zero.
+    return torch.tensor(
+        [
+            [128 * ((t & 1) ^ (((t >> 1) & i).bit_count() & 1)) for i in range(8)]
+            for t in range(16)
+        ],
+        device=device,
+        dtype=torch.uint8,
+    ).view(8, 16)
+
+
+def reference(raw, levels, *, walsh=False):
     """Canonical words to BF16 without using the tiled layout or the GPU kernel."""
     n, m, k = _shape(raw)
     bits = _levels(levels)
+    _check_walsh(levels, walsh)
     if raw.device != levels.device:
         raise ValueError("Place weights and tables together")
     code = torch.arange(8, device=raw.device, dtype=torch.int32)
@@ -58,14 +81,20 @@ def reference(raw, levels):
             ((row >> 3) & 1) | ((row >> 6) & 2) | ((row >> 9) & 4) | ((row >> 12) & 8)
         )
         q = (row[..., None] >> (code * 4)) & ((1 << bits) - 1)
-        val = levels[table[..., None].long(), q.long()]
+        idx = table[..., None]
+        if walsh:
+            h = (idx >> 1) & code
+            idx = idx ^ ((h ^ (h >> 1) ^ (h >> 2)) & 1)
+        val = levels[idx.long(), q.long()]
         dst.copy_(val.view(-1, 4, 4, 2).transpose(1, 2).reshape_as(dst))
     return out
 
 
 class Encoder:
-    def __init__(self, levels):
+    def __init__(self, levels, *, walsh=False):
         self.bits = _levels(levels)
+        _check_walsh(levels, walsh)
+        self.walsh = walsh
         dev = levels.device
         _ready(dev)
         self.levels = levels.clone()
@@ -78,6 +107,8 @@ class Encoder:
             .view(torch.int32)
             .flatten()
         )
+        if walsh:
+            self.table.view(torch.uint8).view(16, 16)[1::2].copy_(_sign_masks(dev))
         self.lut = torch.empty((65536, 16), dtype=torch.int64, device=dev)
         _op(dev, "lane_dictionary", 8192, 128, full, self.lut)
 
@@ -98,7 +129,15 @@ class Encoder:
         if not bool((lo >= -8) & (hi <= 8)):
             raise ValueError("Expected finite BF16 weights in [-8,8]")
         raw = x.new_empty((n, m, k // 8), dtype=torch.int32)
-        _op(dev, "lane_assign", x.numel() // 64, 128, x, self.lut, raw)
+        _op(
+            dev,
+            "walsh_assign" if self.walsh else "lane_assign",
+            x.numel() // 64,
+            128,
+            x,
+            self.lut,
+            raw,
+        )
         return raw
 
     def pack(self, raw, *, padded=False):
@@ -124,7 +163,7 @@ class Encoder:
             words,
             control=mode * 2 + int(shape[2] == 2048),
         )
-        return Projection(shape, self.bits, words, self.table, padded)
+        return Projection(shape, self.bits, words, self.table, padded, walsh=self.walsh)
 
 
 @dataclass(frozen=True, eq=False)
@@ -135,6 +174,10 @@ class Projection:
     table: torch.Tensor
     padded: bool
     pairs: bool = False
+    walsh: bool = False
+
+    def _family(self):
+        return "walsh" if self.walsh else "pair" if self.pairs else "lane"
 
     def validate(self):
         microscale.validate_shape(self.shape)
@@ -143,6 +186,8 @@ class Projection:
             or self.bits not in (2, 3)
             or type(self.padded) is not bool
             or type(self.pairs) is not bool
+            or type(self.walsh) is not bool
+            or (self.pairs and self.walsh)
             or not isinstance(self.low, torch.Tensor)
         ):
             raise ValueError("Invalid adaptive expert metadata")
@@ -175,7 +220,7 @@ class Projection:
             raise ValueError("Streaming requires compact scalar tables")
         mode = 40 if self.padded else 10 * self.bits + 5
         family = "_stream" if stream else ""
-        prefix = "pair" if self.pairs else "lane"
+        prefix = self._family()
         op = f"{prefix}{mode}{family}_" + ("up" if k == 2048 else "down")
         out = x.new_empty((8 * size, m))
         warps = 4 if k == 2048 else 8
@@ -228,6 +273,7 @@ def grouped(x, labels, up, down, act):
         (m, k) != (1024, 2048)
         or down.validate() != (e, 2048, 512)
         or up.pairs is not down.pairs
+        or up.walsh is not down.walsh
         or up.low.device != down.low.device
         or not isinstance(labels, torch.Tensor)
         or labels.device != up.low.device
@@ -243,7 +289,7 @@ def grouped(x, labels, up, down, act):
         _, m, k = op.shape
         refine._tensor(inputs, (n if k == 2048 else slots, k), torch.bfloat16, dev, 4)
         mode = 40 if op.padded else op.bits * 10 + 5
-        prefix = "pair" if op.pairs else "lane"
+        prefix = op._family()
         name = f"{prefix}{mode}_batch_" + ("up" if k == 2048 else "down")
         warps = 4 if k == 2048 else 8
         result = inputs.new_zeros((slots, m))
@@ -281,6 +327,7 @@ def _panel(binding, x, ids, up, down):
         or down.padded
         or up.pairs
         or down.pairs
+        or up.walsh is not down.walsh
         or up.bits != down.bits
         or not isinstance(ids, torch.Tensor)
         or ids.ndim != 2
@@ -303,7 +350,7 @@ def _panel(binding, x, ids, up, down):
     refine._tensor(x, (n, 2048), torch.bfloat16, dev, 16)
     _, functions, launch = binding
     jobs, packed = front._gather(binding, ids, activation=x)
-    base = f"lane{up.bits}5_vector"
+    base = f"{up._family()}{up.bits}5_vector"
     config = ((base + "_up", 2 if up.bits == 2 else 4), (base + "_down", 2))
 
     def project(inputs, first):

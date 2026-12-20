@@ -206,6 +206,14 @@ EXPECTED = {
         "w3_restore": 6,
         "lane_dictionary": 2,
         "lane_assign": 3,
+        "walsh_assign": 3,
+        **{
+            f"walsh{bits}{kind}_{side}": 6
+            for bits in (25, 35, 40)
+            for kind in ("", "_batch", "_stream", "_vector")
+            if bits != 40 or kind in ("", "_batch")
+            for side in ("up", "down")
+        },
         "lane_pack": 3,
         "pair25_assign": 3,
         "pair35_assign": 3,
@@ -474,7 +482,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|lane(?:25|35|40)(?:_batch|_stream|_vector)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1350,6 +1358,28 @@ def prompt_mix_ptx(text):
         )
 
 
+def walsh_ptx(text):
+    for bits in (25, 35, 40):
+        for tail in ("", "_batch", "_stream", "_vector"):
+            if bits == 40 and tail in ("_stream", "_vector"):
+                continue
+            for side in ("up", "down"):
+                name = f"walsh{bits}{tail}_{side}"
+                match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+                check(match is not None, f"Missing {name}")
+                body = match.group(0)
+                check(
+                    body.count("ld.shared.v2.u32")
+                    == body.count("ld.shared.v4.u32")
+                    == body.count("mma.sync")
+                    > 0
+                    and body.count("bar.sync") == 1
+                    and ".local " not in body
+                    and ".ftz" not in body,
+                    f"Unexpected Walsh lookup or MMA sequence for {name}",
+                )
+
+
 def lane_stream_ptx(text):
     # Streaming is only a load policy, one MMA sequence per panel.
     for bits in (25, 35):
@@ -1790,6 +1820,7 @@ def run(names, *, build=False, compile_again=False):
             mixed_panel_ptx(ptx.read_text())
             prompt_mix_ptx(ptx.read_text())
             lane_stream_ptx(ptx.read_text())
+            walsh_ptx(ptx.read_text())
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())

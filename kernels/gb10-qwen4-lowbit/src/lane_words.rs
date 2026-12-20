@@ -48,6 +48,18 @@ pub(super) unsafe fn down<const J: u32>(x: u32) -> u32 {
 // N/64 CTAs. Ties favor the lower table and the lower symbol.
 #[no_mangle]
 pub unsafe extern "ptx-kernel" fn lane_assign(x: *const u16, book: *const u64, dst: *mut u32) {
+    assign::<false>(x, book, dst)
+}
+
+// SAFETY: same sizes and alignment as lane_assign. Odd dictionary rows
+// must be exact sign reflections of the preceding even row.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn walsh_assign(x: *const u16, book: *const u64, dst: *mut u32) {
+    assign::<true>(x, book, dst)
+}
+
+#[inline(always)]
+unsafe fn assign<const WALSH: bool>(x: *const u16, book: *const u64, dst: *mut u32) {
     let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let group = t / 16;
     let table = t & 15;
@@ -56,7 +68,14 @@ pub unsafe extern "ptx-kernel" fn lane_assign(x: *const u16, book: *const u64, d
     let mut sum = 0f32;
     for i in 0..8u32 {
         let v = ld(x, start + (i / 2) * 8 + i % 2);
-        let p = ld(book, (v as u32) * 16 + table);
+        // Coordinate i chooses its sign by the parity of i & (table / 2).
+        // Tags differing in bit zero still negate all eight entries.
+        let pos = if WALSH {
+            table ^ (((table >> 1) & i).count_ones() & 1)
+        } else {
+            table
+        };
+        let p = ld(book, (v as u32) * 16 + pos);
         encoded |= ((p as u32) & 7) << (4 * i);
         sum = add(sum, f32::from_bits((p >> 32) as u32));
     }
@@ -171,26 +190,38 @@ pub(super) unsafe fn load_pairs(book: *const u32) -> u32 {
 }
 
 #[inline(always)]
-pub(super) unsafe fn values<const BITS: u32, const STREAM: bool>(
+pub(super) unsafe fn values<const BITS: u32, const STREAM: bool, const WALSH: bool>(
     word: u32,
     tags: u32,
     sm: u32,
 ) -> [u32; 4] {
     let (a, b, c, d): (u32, u32, u32, u32);
-    if BITS == 25 && STREAM {
+    let signs: (u32, u32);
+    // An even row supplies the BF16 bytes. The following 16 bytes
+    // store the two eight-byte sign masks for the pair of tags.
+    if WALSH {
+        let ptr = sm + (tags & 14) * 16;
+        asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",
+        a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,p=in(reg32)ptr,options(readonly,nostack));
+        let (s0, s1): (u32, u32);
+        asm!("ld.shared.v2.u32 {{{a},{b}}}, [{p}];",a=out(reg32)s0,b=out(reg32)s1,p=in(reg32)ptr+16+(tags&1)*8,options(readonly,nostack));
+        signs = (s0, s1);
+    } else if BITS == 25 && STREAM {
+        signs = (0, 0);
         asm!("ld.shared.v2.u32 {{{a},{c}}}, [{p}];",
             a=out(reg32)a,c=out(reg32)c,p=in(reg32)sm+(tags&15)*8,options(readonly,nostack));
         b = a;
         d = c;
     } else {
+        signs = (0, 0);
         asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",
        a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,p=in(reg32)sm+(tags&15)*16,options(readonly,nostack));
     }
     let q = word & 0x77777777;
     let lo = lut(a, b, q);
-    let hi = lut(c, d, q);
+    let hi = lut(c, d, q) ^ signs.0;
     let lo2 = lut(a, b, q >> 16);
-    let hi2 = lut(c, d, q >> 16);
+    let hi2 = lut(c, d, q >> 16) ^ signs.1;
     [
         lut(lo, hi, 0x5140),
         lut(lo, hi, 0x7362),
