@@ -1934,6 +1934,11 @@ def main(*, loader=None, after_requests=None):
         help="Use the 16/32-row sparse suffix kernels after prefix reuse (requires --sparse-values and --reuse-prefix)",
     )
     parser.add_argument(
+        "--qsa-channel-blocks",
+        action="store_true",
+        help="Accumulate grouped QSA value channels in two passes during full prefill (requires --grouped-query-prefill)",
+    )
+    parser.add_argument(
         "--grouped-query-prefill",
         action="store_true",
         help="Reuse a QSA mask and K/V tile across eight heads during full prefill (requires --sparse-values)",
@@ -2453,6 +2458,8 @@ def main(*, loader=None, after_requests=None):
         args.capacity = args.capacity or 2048
         args.expert_tile = args.expert_tile or 8
         args.attn_tile = args.attn_tile or 16
+    if args.qsa_channel_blocks and not args.grouped_query_prefill:
+        parser.error("--qsa-channel-blocks requires --grouped-query-prefill")
     if args.grouped_query_prefill and not args.sparse_values:
         parser.error("--grouped-query-prefill requires --sparse-values")
     if args.sparse_tail and not (
@@ -2940,6 +2947,7 @@ def main(*, loader=None, after_requests=None):
                 skip_empty=args.sparse_values,
                 tail=args.sparse_tail,
                 **({"grouped": True} if args.grouped_query_prefill else {}),
+                **({"channel_blocks": True} if args.qsa_channel_blocks else {}),
             )
             if args.pipelined_qsa
             else nullcontext()
@@ -3277,6 +3285,8 @@ def main(*, loader=None, after_requests=None):
                     row["sparse_tail_requested"] = True
                 if args.grouped_query_prefill:
                     row["grouped_query_prefill_requested"] = True
+                if args.qsa_channel_blocks:
+                    row["qsa_channel_blocks_requested"] = True
                 if args.fused_residual:
                     row["fused_residual_requested"] = True
                 if args.rust_window:

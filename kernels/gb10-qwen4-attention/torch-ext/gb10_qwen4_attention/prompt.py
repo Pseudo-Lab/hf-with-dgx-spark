@@ -53,7 +53,9 @@ _pipelined = ContextVar("gb10_pipelined_qsa", default=None)
 
 
 @contextmanager
-def pipelined_qsa(enabled=True, *, skip_empty=False, tail=False, grouped=False):
+def pipelined_qsa(
+    enabled=True, *, skip_empty=False, tail=False, grouped=False, channel_blocks=False
+):
     """Try pipelined Q/K/V reads on GB10 prefill attention launches.
 
     Count only actual pipeline launches. With skip_empty, omit fully masked
@@ -61,9 +63,15 @@ def pipelined_qsa(enabled=True, *, skip_empty=False, tail=False, grouped=False):
     suffix kernels after an exact prefix match. The defaults keep the
     original suffix kernel. Set grouped to share one key/value tile and
     its selection mask across the eight queries of the same KV head.
+    With channel_blocks, finish 32 of each warp's 64 value channels
+    at a time while retaining the full reduction for every output.
     """
-    if not all(type(x) is bool for x in (enabled, skip_empty, tail, grouped)):
+    if not all(
+        type(x) is bool for x in (enabled, skip_empty, tail, grouped, channel_blocks)
+    ):
         raise TypeError("Pass boolean switches to pipelined_qsa")
+    if channel_blocks and not grouped:
+        raise ValueError("Channel blocks require grouped=True")
     if grouped and not skip_empty:
         raise ValueError("Grouped queries require skip_empty=True")
     if tail and not skip_empty:
@@ -71,7 +79,7 @@ def pipelined_qsa(enabled=True, *, skip_empty=False, tail=False, grouped=False):
     calls = Counter()
     name = "attend_sparse" if skip_empty else "attend_prefetch"
     if grouped:
-        name = "attend_grouped"
+        name = "attend_channels" if channel_blocks else "attend_grouped"
     mark = _pipelined.set((calls, name, tail) if enabled else None)
     try:
         yield calls
@@ -341,6 +349,7 @@ def check(name, device, generator):
         if name in {
             "attend_sparse",
             "attend_grouped",
+            "attend_channels",
             "attend_short_tail",
             "attend_sparse_tail",
         }:

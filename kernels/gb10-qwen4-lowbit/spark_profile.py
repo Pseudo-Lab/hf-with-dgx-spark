@@ -109,6 +109,7 @@ def expand(parser, args):
         "expert_64",
         "prompt_heads",
         "grouped_query_prefill",
+        "qsa_channel_blocks",
         "linked_rows",
         "qsa_bands",
         "qsa_fixed",

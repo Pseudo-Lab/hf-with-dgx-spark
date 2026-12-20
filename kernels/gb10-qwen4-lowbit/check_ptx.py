@@ -56,6 +56,7 @@ EXPECTED = {
         "attend_prefetch": 5,
         "attend_sparse": 5,
         "attend_grouped": 5,
+        "attend_channels": 5,
         "batch_delta4": 9,
         "batch_delta8": 9,
         "batch_delta16": 9,
@@ -911,6 +912,28 @@ def prefetch_ptx(text):
         and body.count("bar.sync") == 3
         and ".local " not in body,
         "Changed grouped sparse attention",
+    )
+    # The two value passes retain the same global loads and update
+    # order. They fetch BF16 probabilities from shared memory twice.
+    entry = re.search(r"(?ms)^\.visible \.entry attend_channels\(.*?^}", text)
+    check(entry is not None, "Missing attend_channels")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    check(
+        re.findall(r"(?m)^\.maxnreg (\d+)$", text) == ["168"]
+        and ".maxnreg 168\n{" in body
+        and body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+        == body.count("mma.sync")
+        == 562
+        and body.count("add.rn.f32") == 184
+        and body.count("fma.rn.f32") == 128
+        and body.count("redux.sync.or.b32") == 1
+        and "vote.sync" not in body
+        and body.count("ld.global.v4.u32") == 64
+        and body.count("ld.shared.v4.u32") == 168
+        and body.count("st.shared.v4.u32") == 4
+        and body.count("bar.sync") == 3
+        and ".local " not in body,
+        "Changed two-pass value schedule",
     )
 
 
