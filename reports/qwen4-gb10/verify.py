@@ -861,6 +861,10 @@ CHECKS = (
     (LOWBIT, "walsh_contrasts.py", "--git", "--crossed"),
     (LOWBIT, "quant_build_check.py", "--git"),
     (LOWBIT, "test_quant_build.py", None),
+    (LOWBIT, "quant_refit_order.py", "--git"),
+    (LOWBIT, "test_quant_order.py", None),
+    (LOWBIT, "quant_refit.py", "--git"),
+    (LOWBIT, "test_quant_refit.py", None),
 )
 
 
@@ -1043,6 +1047,12 @@ FOCUS = {
         "adaptive_check.py",
         "interleaved128_check.py",
         "lane_fit_check.py",
+        "quant_refit_order.py",
+        "test_quant_order.py",
+        "quant_refit.py",
+        "test_quant_refit.py",
+        "quant_build_check.py",
+        "test_quant_build.py",
         "lane_model_check.py",
         "lane_prompt_check.py",
         "pair_fit_check.py",

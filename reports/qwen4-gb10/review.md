@@ -88,7 +88,7 @@ python3 -BES reports/qwen4-gb10/review_diff.py --area hf --contains benchmark-sn
 | 디코더와 속도 | `python3 -BES reports/qwen4-gb10/verify.py --focus decode` | 거절한 초안의 상태 복원, 전체 생성 로짓, 공개 입력의 첫 토큰과 처리량, [혼합 전문가의 검증 시간](mixed-decode.md) |
 | 양자화와 답변 | `python3 -BES reports/qwen4-gb10/verify.py --focus quality` | [비트 예산과 답변 전환](quantization.md#4비트-한도를-어느-가중치에-적용할까), 같은 가중치의 구현별 일치, 450문항 비교 |
 
-`quality`에서 [3비트 모델의 문항별 변화와 불확실성](trellis-fit.md#비슷한-3비트-예산에서-정답이-바뀐-문항)을 확인한다. 같은 모델에서 변환기만 바꿔 비트가 유지되는지 확인하려면 `loading`으로 [n-gram 전체](packing.md#전체-128개-조각을-변환한-시간)와 [최초 변환](trellis-fit.md#전체-체크포인트로-확인한-최초-변환)을 검산한다.
+`quality`에는 [복원표 재학습](lane-tables.md#복원표를-처음부터-다시-학습하면)과 [동점 규칙](lane-tables.md#같은-오차로-다른-가중치가-만들어지는-경우) 검사도 포함한다. 저장한 자료를 검토할 때 Rust와 NumPy는 필요 없다. `quality`에서 [3비트 모델의 문항별 변화와 불확실성](trellis-fit.md#비슷한-3비트-예산에서-정답이-바뀐-문항)을 확인한다. 같은 모델에서 변환기만 바꿔 비트가 유지되는지 확인하려면 `loading`으로 [n-gram 전체](packing.md#전체-128개-조각을-변환한-시간)와 [최초 변환](trellis-fit.md#전체-체크포인트로-확인한-최초-변환)을 검산한다.
 
 두 가지 공통 점검은 따로 실행할 수 있다. `loading`은 가중치가 달라져도 생성 ID가 같은 실패 사례부터 수정 뒤의 전수 검사까지 다룬다. `hf`는 `docs`에 등록된 Hugging Face 패치·벤치마크 기록과 재현 도구 자체의 검사를 모은다. 실제 모델이나 CLI를 다시 실행하지 않는다.
 
