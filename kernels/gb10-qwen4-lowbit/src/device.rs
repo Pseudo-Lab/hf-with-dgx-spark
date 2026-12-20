@@ -43,6 +43,7 @@ mod ple;
 mod ple_panel;
 mod prefill;
 mod preflight;
+mod prompt_heads;
 mod prompt_mix;
 mod staged_prefill;
 mod qkv;

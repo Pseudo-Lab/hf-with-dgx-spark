@@ -1328,3 +1328,31 @@ def test_ranked_schedule(monkeypatch, profile):
     for opts in ((), ("--spark", profile)):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *opts, "--ranked-jobs")
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--spark-1024", "w3"),
+        ("--spark", "w3", "--cached", "weights.safetensors"),
+        ("--spark-1024", "bf16", "--bf16-prefill", "staged"),
+        ("--spark", "bf16", "--bf16-prefill", "fused"),
+        ("--profile", "ring-mid", "--prompt-mixer"),
+    ],
+)
+def test_joint_prompt_heads(monkeypatch, flags):
+    plain = parse(monkeypatch, *flags)
+    assert not plain["prompt_heads"] and plain["prompt_mixer"]
+    assert parse(monkeypatch, *flags, "--prompt-heads") == {
+        **plain,
+        "prompt_heads": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "flags", [(), ("--spark-1024", "bf16"), ("--profile", "ring-mid")]
+)
+def test_heads_require_mixer(monkeypatch, capsys, flags):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--prompt-heads")
+    assert "--prompt-heads requires" in capsys.readouterr().err

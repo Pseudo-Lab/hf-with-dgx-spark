@@ -706,6 +706,7 @@ def _functions(context, index):
             "expert_remap",
             *_GROUP_WARPS,
             *_STAGED_WARPS,
+            "prompt_heads",
             "prompt_mix32",
             "prompt_mix64",
             "w3_inverse",

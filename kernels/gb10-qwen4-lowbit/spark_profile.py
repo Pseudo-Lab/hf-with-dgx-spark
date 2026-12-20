@@ -104,6 +104,7 @@ def expand(parser, args):
         "device_preflight",
         "fast_preflight",
         "ranked_jobs",
+        "prompt_heads",
         "linked_rows",
         "qsa_bands",
         "qsa_fixed",

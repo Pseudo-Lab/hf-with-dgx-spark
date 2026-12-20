@@ -1937,6 +1937,11 @@ def main(*, loader=None, after_requests=None):
         help="Try pipelined Rust attention on a single prompt of 2049 to 32768 tokens",
     )
     parser.add_argument(
+        "--prompt-heads",
+        action="store_true",
+        help="Combine the 256 and 4 residual projections after a bit check at each new 6145..32768 token length. Requires --prompt-mixer.",
+    )
+    parser.add_argument(
         "--prompt-mixer",
         action="store_true",
         help="Join the gate projection with the residual mixer in CUDA Rust on 256..32768 token prompts. Requires a fresh single stream without prefill graphs.",
@@ -2291,6 +2296,8 @@ def main(*, loader=None, after_requests=None):
         args.inline_decay = True
     if args.inline_decay:
         args.fused_delta_prepare = True
+    if args.prompt_heads and not args.prompt_mixer:
+        parser.error("--prompt-heads requires --prompt-mixer")
     if args.prompt_mixer and (
         args.engine == "classic"
         or args.batch_size not in (None, 1)
@@ -2888,7 +2895,11 @@ def main(*, loader=None, after_requests=None):
         ExitStack() as sessions,
     ):
         if args.prompt_mixer:
-            hooks_mixer = sessions.enter_context(runner.prompt_mixer())
+            hooks_mixer = sessions.enter_context(
+                runner.prompt_mixer(heads=True)
+                if args.prompt_heads
+                else runner.prompt_mixer()
+            )
         if args.bf16_prefill == "staged":
             sessions.enter_context(runner.staged_bf16_prefill())
             if args.jsonl:
