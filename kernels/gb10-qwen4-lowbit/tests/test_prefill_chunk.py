@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 import torch
+
 from kernels import get_local_kernel
 
 
@@ -31,6 +32,22 @@ def test_span(kernel, sizes, width):
     assert chunk.width_for(sizes) == width
     if width is None:
         assert chunk.plan(sizes, None) is None
+
+
+def test_quartet(kernel):
+    chunk = import_module(kernel.__name__ + ".prefill_chunk")
+    for sizes, width in (
+        ([33, 46, 59, 64], 64),
+        ([65, 92, 107, 128], 128),
+        ([64, 65, 66, 67], None),
+        ([31] * 4, None),
+        ([128] * 3, None),
+        ([True, 33, 34, 35], None),
+    ):
+        assert chunk.width_for(sizes) is None
+        assert chunk.width_for(sizes, quartet=True) == width
+    with pytest.raises(ValueError, match="boolean"):
+        chunk.width_for([64] * 4, quartet=1)
 
 
 def test_switch(kernel, monkeypatch):
@@ -77,7 +94,7 @@ def execute(prefill, t, decay, scale):
     return prefill._chunk(q, k, v, decay, scale, None)
 
 
-@pytest.mark.parametrize("rows", [8, 16])
+@pytest.mark.parametrize("rows", [4, 8, 16])
 @pytest.mark.parametrize(
     "sizes", [(33, 35, 43, 38, 56, 59, 63, 64), (65, 66, 96, 97, 107, 115, 127, 128)]
 )
@@ -89,10 +106,10 @@ def test_exact(gb10, rows, sizes, edge):
     )
     prefill = import_module(attention.__name__ + ".prefill")
     conv = import_module(attention.__name__ + ".conv")
-    sizes = sizes * (rows // 8)
+    sizes = sizes[::3] + (sizes[-1],) if rows == 4 else sizes * (rows // 8)
     device = torch.device("cuda", torch.cuda.current_device())
     table = attention.tables.lookup(device)[0]
-    span, width = chunk.plan(sizes, device)
+    span, width = chunk.plan(sizes, device, quartet=rows == 4)
     x = torch.randn(1, sum(sizes), 8192, dtype=torch.bfloat16, device=device)
     g = -torch.rand(1, sum(sizes), 32, dtype=torch.float32, device=device) * 0.1
     beta = torch.randn(1, sum(sizes), 32, dtype=x.dtype, device=device).sigmoid()
@@ -131,7 +148,7 @@ def test_exact(gb10, rows, sizes, edge):
         chunk._prepare(x, w, table, g, beta.float(), span, width)
 
 
-@pytest.mark.parametrize("rows", [8, 16])
+@pytest.mark.parametrize("rows", [4, 8, 16])
 @pytest.mark.parametrize("n", [33, 34, 64, 65, 128])
 def test_half_ulp(gb10, rows, n):
     chunk = import_module(gb10.__name__ + ".prefill_chunk")
@@ -148,7 +165,7 @@ def test_half_ulp(gb10, rows, n):
         g[:, 33::n] = -(2.0**-24)
     single = prefill._cumulative(g[:, :n]).expand(rows, -1, -1, -1)
     naive = prefill._cumulative(g.view(rows, n, 32))
-    layout = chunk.plan([n] * rows, dev)
+    layout = chunk.plan([n] * rows, dev, quartet=rows == 4)
     got, _ = short.rates(g, g.bfloat16(), *layout)
     equal(single, got)
     assert (single != naive).sum().item() == (rows * 32 * 31 if 34 <= n <= 64 else 0)

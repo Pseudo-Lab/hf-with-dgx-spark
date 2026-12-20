@@ -136,18 +136,18 @@ def capture(worker, runner, tok, x, strings, d, old):
 
 
 @torch.inference_mode()
-def run(a):
+def run(a, *, suite=check, collect=capture):
     r.setup()
     a.folder.mkdir(exist_ok=True, parents=True)
     dest = a.folder / (a.profile + ".json")
     ev.check(not dest.exists(), "Use fresh output")
-    old = check.reference(a.inputs, a.profile, True)
+    old = suite.reference(a.inputs, a.profile, True)
     cfg = old["config"]
     tok, x = previous.prompts(a, cfg)
     strings = dict(
         zip(check.slots.REQUESTS, check.slots.peer.prompts(a.peer), strict=True)
     )
-    d = r.environment([retrieval_check.source(k) for k in sorted(check.SOURCE)])
+    d = r.environment([retrieval_check.source(k) for k in sorted(suite.SOURCE)])
     d.update(
         profile=a.profile,
         parent=old["verified"],
@@ -203,10 +203,10 @@ def run(a):
             "calls": dict(Counter(hits)),
         }
         ev.check(d["graph"] == old["graph"], "Changed graph capture")
-        capture(worker, runner, tok, x, strings, d, old)
+        collect(worker, runner, tok, x, strings, d, old)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
-    print(check.audit(d, old, True), flush=True)
+    print(suite.audit(d, old, True), flush=True)
     r.save(dest, d)
 
 

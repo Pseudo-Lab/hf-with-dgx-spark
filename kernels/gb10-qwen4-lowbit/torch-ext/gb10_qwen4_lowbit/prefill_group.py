@@ -334,7 +334,7 @@ def packed(
         elif projections.chunks:
             from . import prefill_chunk
 
-            layout = prefill_chunk.plan(sizes, runner.device)
+            layout = prefill_chunk.plan(sizes, runner.device, quartet=retain_hidden)
     if caches is not None and not _PADDED.get():
         raise ValueError("Only a private captured group owns preallocated caches")
     if caches is None:
