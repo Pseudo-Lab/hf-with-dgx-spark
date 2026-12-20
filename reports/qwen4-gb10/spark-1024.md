@@ -124,3 +124,31 @@ Qwen4는 각 토큰에 전문가 여덟 개를 배정한다. 선택 결과를 �
 python -BES docs/check_hf_expert_jobs.py --git
 python -BES docs/test_hf_expert_jobs.py
 ```
+
+## 실제 JSON 생성에서 작업 목록이 차지한 시간
+
+**해당 구간은 BF16 4.34배, W3 3.04배 빨라졌다.** 다만 이전 방식의 목록 준비는 GPU 커널 시간 합계에서 각각 0.20%, 0.35%였다. 이 구간만 단축해 줄일 수 있는 전체 시간은 작다.
+
+| 가중치 | 처리 | 생성 토큰 | 모든 커널 호출 | GPU 시간 합계 ms | 목록 관련 호출 | 목록 시간 ms | 비율 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| BF16 | 기존 | 7,630 | 444,289 | 9,845.20 | 640 | 20.006 | 0.203% |
+| BF16 | 순번 계산 통합 | 7,630 | 443,969 | 9,838.19 | 320 | 4.612 | 0.047% |
+| W3 | 기존 | 7,230 | 405,542 | 6,076.56 | 560 | 21.532 | 0.354% |
+| W3 | 순번 계산 통합 | 7,230 | 405,262 | 6,053.17 | 280 | 7.079 | 0.117% |
+
+- [BF16 기존](gb10-01/hf-job-share/bf16-wide.json)과 [통합](gb10-01/hf-job-share/bf16-jobs.json)은 1,024행 7회와 512행 1회를 각각 40개 층에서 처리했다. 기존 `gather_tiles`와 `compact_wide`를 합친 시간에 비해 `rank_jobs_1024`와 `rank_jobs_512`에서 15.394ms를 줄였다. 기존 커널 시간 합계의 **0.156%**다.
+- [W3 기존](gb10-01/hf-job-share/w3-shared-wide.json)과 [통합](gb10-01/hf-job-share/w3-shared-jobs.json)은 1,024행 7회에 해당한다. W3는 `gather_tile_vectors`에서 활성값도 재배치한다. 새 커널은 이 작업까지 함께 한다. 같은 방식으로 계산한 절감분은 14.453ms, **0.238%**다. 위의 합성 입력 실험은 활성값을 옮기지 않는다.
+- 다음 최적화 지점을 찾으려 어텐션 투영도 합산했다. 기존 BF16의 `bf16_in128`·`bf16_out128`이 **17.25%**, W3의 `panel_i8_quad_2048_128`·`panel_i8_query_2048_128`·`panel_i8_quad_4096_128`이 **18.48%**였다.
+
+각 설정을 독립 프로세스에서 `--spark-1024 --fast-preflight`로 준비하고 같은 JSON 요청을 한 번 처리한 다음 두 번째 요청의 입력부터 생성 완료까지 추적했다. 차이는 `--ranked-jobs` 사용 여부다. PyTorch 프로파일러의 `kernel` 이벤트 실행 시간을 더했다. CPU 작업·복사·대기 시간은 빠지고 여러 스트림에서 동시 실행된 구간은 겹쳐 집계될 수 있다. **설정당 추적은 한 번이며, 두 GPU 시간 합계의 차이로 전체 요청의 속도 개선을 주장하지 않는다.**
+
+[검산기](../../docs/verify-experts/check.py)는 네 실행의 생성 ID, 최종 캐시 지문과 검증 경로를 기존 1,024행 대조군과 비교한다. 실행 중에는 로짓 해시를 추가로 계산하지 않았다. 타이머 외부에서 수행한 이전 실험의 완전한 로짓 검증과 구분한다.
+
+[집계](gb10-01/hf-job-share/summary.json) · [측정기](../../docs/verify-experts/profile_jobs.py) · [커널·호출 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/850dee097bbd575f160d0687a4bb4b54e196a04f)
+
+```sh
+python -BES docs/verify-experts/check.py --git
+python -BES docs/verify-experts/test_checks.py
+```
+
+다시 측정하려면 위 커밋에 네 패키지를 빌드하고 [기존 실험](#재현)과 같은 입력·체크포인트를 준비한다. 현재 체크아웃의 측정기 경로를 보존한 채 해당 커밋의 `docs`와 `kernels/gb10-qwen4-lowbit`를 `PYTHONPATH` 앞에 둔다. 측정기에 `--root`, `--inputs`, `--fixtures`, 새 `--folder`와 `--mode bf16` 또는 `--mode w3-shared`를 지정한다. W3에는 `--cached`를 추가한다. 각 모드에서 `--arm wide`와 `--arm jobs`를 별도 프로세스로 실행한다. 검산기는 이 보고서에 기록한 실행의 지문을 고정한다.

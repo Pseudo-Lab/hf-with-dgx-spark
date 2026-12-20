@@ -46,6 +46,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_wide.py", None),
     (BASE.parent / "docs", "check_hf_expert_jobs.py", "--git"),
     (BASE.parent / "docs", "test_hf_expert_jobs.py", None),
+    (BASE.parent / "docs/verify-experts", "check.py", "--git"),
+    (BASE.parent / "docs/verify-experts", "test_checks.py", None),
     (BASE.parent / "docs", "check_hf_grouped_prefill.py", "--git"),
     (BASE.parent / "docs", "test_hf_grouped_prefill.py", None),
     (BASE.parent / "docs", "check_hf_prefill.py", "--git"),
@@ -811,6 +813,8 @@ CHECKS = (
     (LOWBIT, "test_extend_fit_check.py", None),
     (LOWBIT, "lane_time.py", "--git"),
     (LOWBIT, "test_lane_time.py", None),
+    (LOWBIT, "walsh_grid_check.py", "--git"),
+    (LOWBIT, "test_walsh_grid_check.py", None),
 )
 
 
