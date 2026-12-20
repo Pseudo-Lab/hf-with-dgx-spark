@@ -7,12 +7,38 @@ import pytest
 import torch
 
 
-def workload():
+def workload(kind="Qwen4SparsePrefill"):
     path = Path(__file__).resolve().parents[1] / "benchmarks" / "benchmark.py"
     spec = importlib.util.spec_from_file_location("gb10_hf_sparse", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.Qwen4SparsePrefill
+    return mod if kind == "module" else getattr(mod, kind)
+
+
+@pytest.mark.parametrize("n", [2176, 2177, 4093])
+def test_stratified_mask(n):
+    module = workload("module")
+    gen = torch.Generator().manual_seed(112)
+    words = module._stratified(n, "cpu", gen)
+    assert words.shape == (n, (n + 127) // 128)
+    assert words.dtype == torch.int32
+    assert torch.equal(words, module._stratified(n, "cpu", gen.manual_seed(112)))
+    for i, row in enumerate(words.tolist()):
+        valid = (i + 1) // 4
+        mask = int.from_bytes(
+            b"".join(x.to_bytes(4, "little", signed=True) for x in row), "little"
+        )
+        # Every complete group is present up to the top-k limit.
+        partial = int(valid < (n + 3) // 4)
+        assert mask.bit_count() == min(512, valid) + partial
+        assert mask >> valid == partial
+        local = min(valid, 64)
+        assert (mask >> (valid - local)) & ((1 << local) - 1) == (1 << local) - 1
+        if valid > 512:
+            for j in range(448):
+                start = j * (valid - 64) // 448
+                end = (j + 1) * (valid - 64) // 448
+                assert ((mask >> start) & ((1 << (end - start)) - 1)).bit_count() == 1
 
 
 def test_signed_zero_words():
@@ -26,11 +52,29 @@ def test_signed_zero_words():
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA replay")
-@pytest.mark.parametrize("kind,n", [("tiny", 2176), ("random", 4096), ("blocks", 8185)])
-@pytest.mark.parametrize("path", ["plain", "prefetch", "sparse"])
+@pytest.mark.parametrize(
+    "suite,kind,n,path",
+    [
+        *(
+            ("Qwen4SparsePrefill", kind, n, path)
+            for kind, n in (("tiny", 2176), ("random", 4096), ("blocks", 8185))
+            for path in ("plain", "prefetch", "sparse")
+        ),
+        *(
+            ("Qwen4GroupedPrefill", kind, n, path)
+            for kind, n in (
+                ("tiny", 2176),
+                ("p8154", 8154),
+                ("p16676", 16676),
+                ("p32257", 32257),
+            )
+            for path in ("sparse", "grouped")
+        ),
+    ],
+)
 @torch.inference_mode()
-def test_two_independent_graphs(kernel, gb10, kind, n, path):
-    cls = workload()
+def test_two_independent_graphs(kernel, gb10, suite, kind, n, path):
+    cls = workload(suite)
     assert cls.cuda_graph and cls.bitwise_verification
     job = cls()
     job.kernel = kernel

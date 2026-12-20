@@ -346,7 +346,44 @@ class Qwen4RankedAttention(Benchmark):
     verify_split4 = verify_split8 = verify_split16 = verify_split32 = verify_joint4
 
 
-class Qwen4SparsePrefill(Benchmark):
+def _stratified(n, device, gen):
+    """Return QSA membership words, including the current partial group.
+
+    Keep 64 nearby groups and one per stratum of the older history.
+    Most offsets are shared by 16 queries. Redraw one in six per query.
+    Group i represents keys 4*i..4*i+3. The consumer masks future keys.
+    """
+
+    def index(n):
+        return torch.arange(n, device=device, dtype=torch.int32)
+
+    valid = ((index(n) + 1) // 4)[:, None]
+    bins = 512 - 64
+    older = (valid - 64).clamp_min(bins)
+    b = index(bins)[None, :]
+    lo = b * older // bins
+    hi = (b + 1) * older // bins
+
+    def jitter(rows, cols):
+        return torch.randint(
+            0, 1 << 30, (rows, cols), device=device, generator=gen, dtype=torch.int32
+        )
+
+    offsets = jitter((n + 15) // 16, bins).repeat_interleave(16, dim=0)[:n]
+    offsets[:, ::6] = jitter(n, (bins + 5) // 6)
+    full = lo + offsets.remainder(hi - lo)
+    active = torch.cat((full, older + index(65)[None, :]), dim=1)
+    # Early rows see the entire prefix. A partial group at the exact
+    # right edge may lie beyond the last allocated word. Do not write it.
+    words = (n + 127) // 128
+    use = (active <= valid) & (active < (n + 3) // 4)
+    values = torch.where(use, 1 << (active % 32), 0)
+    mask = torch.zeros(n, words, device=device, dtype=torch.int32)
+    # Disjoint bit positions make the integer sum an exact OR.
+    return mask.scatter_add_(1, (active // 32).clamp_max(words - 1).long(), values)
+
+
+class _SparsePrefill:
     """Time packing and one QSA launch after eager device and layout checks."""
 
     seed = 391
@@ -379,14 +416,18 @@ class Qwen4SparsePrefill(Benchmark):
             ).transpose(1, 2)
             for h in (16, 2, 2)
         )
-        mask = torch.randint(
-            -(2**31),
-            2**31,
-            (n, (n + 127) // 128),
-            device=self.device,
-            dtype=torch.int32,
-            generator=gen,
-        )
+        if kind == "stratified":
+            mask = _stratified(n, self.device, gen)
+        else:
+            mask = torch.randint(
+                -(2**31),
+                2**31,
+                (n, (n + 127) // 128),
+                device=self.device,
+                dtype=torch.int32,
+                generator=gen,
+            )
+            mask[:, 0] |= 1
         if kind == "tiny":
             # The last tile needs both signs of zero. Catch the error even on
             # unmodified CLI versions, where equality has a tolerance.
@@ -396,9 +437,8 @@ class Qwen4SparsePrefill(Benchmark):
             # Empty interior tiles and empty 32-key panels. Keep a partial last tile.
             mask[:, 2:-1:4] = 0
             mask[:, 1:-1:2] &= 0x00FF00FF
-        elif kind != "random":
+        elif kind not in ("random", "stratified"):
             raise ValueError("Unknown sparse prefill workload")
-        mask[:, 0] |= 1
         self.prompt = self.kernel.integration.prompt
         self.passage = importlib.import_module(".passage", self.kernel.__name__)
         self.args = (q, k, v, mask)
@@ -409,7 +449,9 @@ class Qwen4SparsePrefill(Benchmark):
         if base is None:
             raise RuntimeError("QSA CUDA Rust path unavailable")
         with self.kernel.pipelined_qsa(
-            symbol != "attend", skip_empty=symbol == "attend_sparse"
+            symbol != "attend",
+            skip_empty=symbol in ("attend_sparse", "attend_grouped"),
+            grouped=symbol == "attend_grouped",
         ) as calls:
             self.fn = self.prompt._full(base, q)
         if calls != ({} if symbol == "attend" else {symbol: 1}):
@@ -436,6 +478,10 @@ class Qwen4SparsePrefill(Benchmark):
     @torch.inference_mode()
     def reference(self):
         return self.passage.prefill(*self.args[:3], self.selection)
+
+
+class Qwen4SparsePrefill(_SparsePrefill, Benchmark):
+    """Original signed-zero, random and block masks."""
 
     def setup_tiny_plain(self):
         self.inputs("tiny", 2176, "attend")
@@ -464,24 +510,74 @@ class Qwen4SparsePrefill(Benchmark):
     def setup_blocks_sparse(self):
         self.inputs("blocks", 8185, "attend_sparse")
 
-    benchmark_tiny_plain = invoke
-    verify_tiny_plain = reference
-    benchmark_tiny_prefetch = invoke
-    verify_tiny_prefetch = reference
-    benchmark_tiny_sparse = invoke
-    verify_tiny_sparse = reference
-    benchmark_random_plain = invoke
-    verify_random_plain = reference
-    benchmark_random_prefetch = invoke
-    verify_random_prefetch = reference
-    benchmark_random_sparse = invoke
-    verify_random_sparse = reference
-    benchmark_blocks_plain = invoke
-    verify_blocks_plain = reference
-    benchmark_blocks_prefetch = invoke
-    verify_blocks_prefetch = reference
-    benchmark_blocks_sparse = invoke
-    verify_blocks_sparse = reference
+    benchmark_tiny_plain = _SparsePrefill.invoke
+    verify_tiny_plain = _SparsePrefill.reference
+    benchmark_tiny_prefetch = _SparsePrefill.invoke
+    verify_tiny_prefetch = _SparsePrefill.reference
+    benchmark_tiny_sparse = _SparsePrefill.invoke
+    verify_tiny_sparse = _SparsePrefill.reference
+    benchmark_random_plain = _SparsePrefill.invoke
+    verify_random_plain = _SparsePrefill.reference
+    benchmark_random_prefetch = _SparsePrefill.invoke
+    verify_random_prefetch = _SparsePrefill.reference
+    benchmark_random_sparse = _SparsePrefill.invoke
+    verify_random_sparse = _SparsePrefill.reference
+    benchmark_blocks_plain = _SparsePrefill.invoke
+    verify_blocks_plain = _SparsePrefill.reference
+    benchmark_blocks_prefetch = _SparsePrefill.invoke
+    verify_blocks_prefetch = _SparsePrefill.reference
+    benchmark_blocks_sparse = _SparsePrefill.invoke
+    verify_blocks_sparse = _SparsePrefill.reference
+
+
+class Qwen4GroupedPrefill(_SparsePrefill, Benchmark):
+    """One packed QSA layer, comparing the same mask across two CUDA Rust layouts.
+
+    The long cases retain the top-k cardinality (512 completed groups + the
+    partial group) with synthetic local and scattered selections. Timers include
+    packing, not mask construction or the independent SDPA graph.
+    """
+
+    def setup_tiny_sparse(self):
+        self.inputs("tiny", 2176, "attend_sparse")
+
+    def setup_tiny_grouped(self):
+        self.inputs("tiny", 2176, "attend_grouped")
+
+    def setup_p8154_sparse(self):
+        self.inputs("stratified", 8154, "attend_sparse")
+
+    def setup_p8154_grouped(self):
+        self.inputs("stratified", 8154, "attend_grouped")
+
+    def setup_p16676_sparse(self):
+        self.inputs("stratified", 16676, "attend_sparse")
+
+    def setup_p16676_grouped(self):
+        self.inputs("stratified", 16676, "attend_grouped")
+
+    def setup_p32257_sparse(self):
+        self.inputs("stratified", 32257, "attend_sparse")
+
+    def setup_p32257_grouped(self):
+        self.inputs("stratified", 32257, "attend_grouped")
+
+    benchmark_tiny_sparse = _SparsePrefill.invoke
+    verify_tiny_sparse = _SparsePrefill.reference
+    benchmark_tiny_grouped = _SparsePrefill.invoke
+    verify_tiny_grouped = _SparsePrefill.reference
+    benchmark_p8154_sparse = _SparsePrefill.invoke
+    verify_p8154_sparse = _SparsePrefill.reference
+    benchmark_p8154_grouped = _SparsePrefill.invoke
+    verify_p8154_grouped = _SparsePrefill.reference
+    benchmark_p16676_sparse = _SparsePrefill.invoke
+    verify_p16676_sparse = _SparsePrefill.reference
+    benchmark_p16676_grouped = _SparsePrefill.invoke
+    verify_p16676_grouped = _SparsePrefill.reference
+    benchmark_p32257_sparse = _SparsePrefill.invoke
+    verify_p32257_sparse = _SparsePrefill.reference
+    benchmark_p32257_grouped = _SparsePrefill.invoke
+    verify_p32257_grouped = _SparsePrefill.reference
 
 
 class Qwen4DeltaRestore(Benchmark):
