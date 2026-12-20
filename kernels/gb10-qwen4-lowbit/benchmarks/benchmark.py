@@ -3743,6 +3743,7 @@ class Qwen4SignDecode(Benchmark):
     cuda_graph = True
     seed = 8219
 
+    @torch.inference_mode()
     def _setup(self, bits, up, groups, policy):
         import hashlib
 
@@ -3803,6 +3804,7 @@ class Qwen4SignDecode(Benchmark):
             raise RuntimeError(f"Expected {groups} calls to {key}, got {calls}")
         _check_projection(self.out, expected)
 
+    @torch.inference_mode()
     def _reference(self):
         x = self.x.repeat_interleave(8, dim=0) if self.up else self.x
         return (
@@ -3811,6 +3813,7 @@ class Qwen4SignDecode(Benchmark):
             .view(-1, 8, self.ref.size(1))
         )
 
+    @torch.inference_mode()
     def _run(self):
         context = self.kernel.checks._CAPTURING
         token = context.set(torch.cuda.is_current_stream_capturing())

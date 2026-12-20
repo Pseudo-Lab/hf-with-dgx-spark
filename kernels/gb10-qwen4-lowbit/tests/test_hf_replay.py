@@ -366,3 +366,20 @@ def test_w3_prompt_counts():
                 assert [sum(row) for row in zip(*bins, strict=True)] == [
                     0 if n == 1 else n for n in counts
                 ]
+
+
+def test_sign_decode_from_grad_enabled_cli(gb10, same):
+    # The HF runner invokes setup, verification, and the candidate
+    # without the inference-mode fixture used by the graph tests.
+    with torch.inference_mode(False), torch.enable_grad():
+        item = script().Qwen4SignDecode()
+        item.kernel = gb10
+        item.device = "cuda"
+        item.setup_down2_repeat_canonical()
+        assert torch.is_grad_enabled()
+        expected = item.verify_down2_repeat_canonical()
+        item.benchmark_down2_repeat_canonical()
+        same(item.out, expected)
+        assert torch.is_grad_enabled()
+        assert not torch.is_inference_mode_enabled()
+        assert not item.tables._SINGLE_ROUTE.get()
