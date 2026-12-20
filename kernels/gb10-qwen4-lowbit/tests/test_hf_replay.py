@@ -16,7 +16,13 @@ def script():
 
 
 CASES = {
-    "Qwen4SignedVerifier": "sign31_n2_s0_separate sign31_n2_s0_group sign31_n2_s4_separate sign31_n2_s4_group sign31_n2_s8_separate sign31_n2_s8_group sign31_n8_s0_separate sign31_n8_s0_group sign31_n8_s4_separate sign31_n8_s4_group sign31_n8_s8_separate sign31_n8_s8_group sign31_n16_s0_separate sign31_n16_s0_group sign31_n16_s4_separate sign31_n16_s4_group sign31_n16_s8_separate sign31_n16_s8_group walsh84_n2_s0_separate walsh84_n2_s0_group walsh84_n2_s4_separate walsh84_n2_s4_group walsh84_n2_s8_separate walsh84_n2_s8_group walsh84_n8_s0_separate walsh84_n8_s0_group walsh84_n8_s4_separate walsh84_n8_s4_group walsh84_n8_s8_separate walsh84_n8_s8_group walsh84_n16_s0_separate walsh84_n16_s0_group walsh84_n16_s4_separate walsh84_n16_s4_group walsh84_n16_s8_separate walsh84_n16_s8_group",
+    "Qwen4SignedVerifier": " ".join(
+        f"{profile}_n{n}_s{stride}_{route}"
+        for profile in ("sign31", "walsh84", "stripe84")
+        for n in (2, 8, 16)
+        for stride in (0, 4, 8)
+        for route in ("separate", "group")
+    ),
     "Qwen4SignDecode": "up2_repeat_canonical up2_repeat_stream up2_repeat_token up2_rotate_canonical up2_rotate_stream up2_rotate_token up3_repeat_canonical up3_repeat_stream up3_repeat_token up3_rotate_canonical up3_rotate_stream up3_rotate_token down2_repeat_canonical down2_repeat_stream down2_repeat_token down2_rotate_canonical down2_rotate_stream down2_rotate_token down3_repeat_canonical down3_repeat_stream down3_repeat_token down3_rotate_canonical down3_rotate_stream down3_rotate_token",
     "Qwen4ExpertJobs": "g256_spread_original g256_spread_ranked g256_common_original g256_common_ranked g512_spread_original g512_spread_ranked g512_common_original g512_common_ranked g1024_spread_original g1024_spread_ranked g1024_common_original g1024_common_ranked",
     "Qwen4PrefillExperts": "p38_original p38_staged p2045_original p2045_staged p8154_original p8154_staged",
@@ -150,6 +156,14 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
 
     if family == "Qwen4SignedVerifier":
         assert not item.tables._VERIFIER.get()
+        striped = workload.startswith("stripe84_")
+        assert item.up.striped is item.down.striped is striped
+        if striped:
+            assert (
+                item.up.table.nbytes + item.down.table.nbytes
+                == 4096 + item.params["scale_bytes"]
+            )
+            assert item.params["scale_bytes"] == 8 * item.n * 24
         assert item.group is workload.endswith("_group")
         assert item.n == int(workload.split("_")[1][1:])
         with torch.inference_mode():
@@ -401,7 +415,15 @@ def test_sign_decode_from_grad_enabled_cli(gb10, same):
         assert not item.tables._SINGLE_ROUTE.get()
 
 
-@pytest.mark.parametrize("job", ["sign31_n2_s8_separate", "walsh84_n8_s4_group"])
+@pytest.mark.parametrize(
+    "job",
+    [
+        "sign31_n2_s8_separate",
+        "walsh84_n8_s4_group",
+        "stripe84_n2_s0_separate",
+        "stripe84_n8_s8_group",
+    ],
+)
 def test_signed_verifier_from_grad_enabled_cli(gb10, same, job):
     with torch.inference_mode(False), torch.enable_grad():
         item = script().Qwen4SignedVerifier()
