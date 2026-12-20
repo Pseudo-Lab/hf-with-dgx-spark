@@ -893,6 +893,8 @@ CHECKS = (
     (LOWBIT, "test_radix.py", None),
     (LOWBIT, "test_radix_score.py", None),
     (LOWBIT, "test_matrix_grid.py", None),
+    (LOWBIT, "stripe_grid_check.py", "--git"),
+    (LOWBIT, "test_stripe_grid.py", None),
 )
 
 
@@ -1091,6 +1093,8 @@ FOCUS = {
         "radix_score_check.py",
         "test_radix_score.py",
         "matrix_grid_check.py",
+        "stripe_grid_check.py",
+        "test_stripe_grid.py",
         "test_matrix_grid.py",
         "lane_prompt_check.py",
         "pair_fit_check.py",
