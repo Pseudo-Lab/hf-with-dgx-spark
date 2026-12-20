@@ -143,6 +143,7 @@ CHECKS = (
     (BASE.parent / "docs/verify-zero", "test_checks.py", None),
     (BASE.parent / "docs/verify-clock", "check.py", "--git"),
     (BASE.parent / "docs/verify-clock", "test_checks.py", None),
+    (BASE.parent / "docs/verify-init", "check.py", None),
     (BASE.parent / "docs", "check_f32x2.py", None),
     (BASE.parent / "docs", "check_f32x2_series.py", None),
     (BASE.parent / "docs", "check_hf_graph_records.py", None),
@@ -802,6 +803,7 @@ CHECKS = (
     (LOWBIT, "test_linked_ple.py", None),
     (LOWBIT, "walsh_fit_check.py", "--git"),
     (LOWBIT, "test_walsh_fit_check.py", None),
+    (LOWBIT, "walsh_fit_check.py", "--git", "--expanded"),
 )
 
 
