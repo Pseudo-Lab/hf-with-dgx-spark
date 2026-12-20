@@ -3,7 +3,7 @@
 import argparse
 import json
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import partial
 from pathlib import Path
 from statistics import median
@@ -28,10 +28,14 @@ PROJECTIONS = ("separate", "joint")
 
 QSA = ("sparse", "grouped", "combined")
 CHANNELS = ("combined", "channels")
+TILES = ("base", "tiles", "head_order", "both")
+PAIR_START = 30720
 
 
-def phases(heads=False, grouped=False, channels=False):
-    ev.check(sum((heads, grouped, channels)) <= 1, "Choose one panel comparison")
+def phases(heads=False, grouped=False, channels=False, tiles=False):
+    ev.check(sum((heads, grouped, channels, tiles)) <= 1, "Choose one panel comparison")
+    if tiles:
+        return TILES
     if channels:
         return CHANNELS
     if grouped:
@@ -39,9 +43,9 @@ def phases(heads=False, grouped=False, channels=False):
     return PROJECTIONS if heads else tuple(NAMES)
 
 
-def policies(i, heads=False, grouped=False, channels=False):
+def policies(i, heads=False, grouped=False, channels=False, tiles=False):
     ev.check(type(i) is int and i in INDICES, "Unknown panel worker")
-    order = phases(heads, grouped, channels)
+    order = phases(heads, grouped, channels, tiles)
     return order if i in INDICES[:2] else order[::-1]
 
 
@@ -51,13 +55,27 @@ def launches(i, policy):
     lengths = list(pf.LENGTHS.values()) * 3 + [pf.LENGTHS[k] for k in pf.ANSWERS] * 2
     if pf.config(i)[1] == "w3":
         lengths.append(pf.LENGTHS["pp1"])
-    if policy in QSA or policy in CHANNELS:
-        combined = policy in CHANNELS
+    if policy in QSA or policy in CHANNELS or policy in TILES:
+        combined = policy in CHANNELS or policy in TILES
         name = (
             "attend_sparse"
             if policy == "sparse"
             else ("attend_channels" if policy == "channels" else "attend_grouped")
         )
+        if policy in TILES:
+            order = (
+                "delta_scan_heads" if policy in ("both", "head_order") else "delta_scan"
+            )
+            stats = launches(i, "joint") | launches(i, "panels")
+            stats[order] = 30 * sum(n >= 256 for n in lengths)
+            if policy in ("both", "tiles"):
+                stats.update(
+                    attend_pairs=10 * sum(n >= PAIR_START for n in lengths),
+                    attend_bands=10 * sum(2048 < n < PAIR_START for n in lengths),
+                )
+            else:
+                stats["attend_grouped"] = 10 * sum(n > 2048 for n in lengths)
+            return stats
         return (
             launches(i, "joint" if combined else "separate")
             | launches(i, "panels" if combined else "external")
@@ -77,8 +95,13 @@ def launches(i, policy):
 
 @contextmanager
 def session(runner, policy, measurements):
-    if policy in QSA or policy in CHANNELS:
-        combined = policy in CHANNELS
+    if policy in QSA or policy in CHANNELS or policy in TILES:
+        combined = policy in CHANNELS or policy in TILES
+        if policy in TILES:
+            from importlib import import_module
+
+            attention = import_module(runner.attention.__name__ + ".prompt")
+            ev.check(attention._PAIR_START == PAIR_START, "Different tile threshold")
         # Preserve identical decoder state and model weights even when
         # the CLI-selected combination is first in the reversed worker.
         with (
@@ -92,13 +115,20 @@ def session(runner, policy, measurements):
                 skip_empty=True,
                 grouped=policy != "sparse",
                 **({"channel_blocks": True} if policy == "channels" else {}),
+                **({"prompt_tiles": "auto"} if policy in ("both", "tiles") else {}),
             ) as qsa,
+            (
+                runner.attention.rust_scan(head_first=policy in ("both", "head_order"))
+                if policy in TILES
+                else nullcontext({})
+            ) as scan,
         ):
             merged = {}
             yield merged
         merged.update(projection)
         merged.update(decay)
         merged.update(qsa)
+        merged.update(scan)
         return
     if policy not in PROJECTIONS:
         with runner.attention.fused_delta_prepare(
@@ -144,11 +174,12 @@ def session(runner, policy, measurements):
     verdicts.clear()
 
 
-def probe_checks(i, probes, *, channels=False):
+def probe_checks(i, probes, *, channels=False, tiles=False):
     lengths = [pf.LENGTHS[k] for k in pf.order(i) if pf.LENGTHS[k] > 6144]
     ev.check(
         [t["tokens"] for t in probes]
-        == list(dict.fromkeys(lengths)) * (2 if channels else 1)
+        == list(dict.fromkeys(lengths))
+        * (len(TILES) if tiles else 2 if channels else 1)
         and all(
             t.keys() == {"tokens", "ns"}
             and type(t["tokens"]) is int
@@ -176,6 +207,7 @@ def sweep(
     heads=False,
     grouped=False,
     channels=False,
+    tiles=False,
 ):
     from copy import deepcopy
     from time import perf_counter_ns
@@ -185,7 +217,7 @@ def sweep(
     i = d["index"]
     results = []
     probes = []
-    for policy in policies(i, heads, grouped, channels):
+    for policy in policies(i, heads, grouped, channels, tiles):
         local = deepcopy(d)
         # Keep the full model, allocator, decoder and graph policy fixed.
         # No reference call or extra comparison takes place inside a timer.
@@ -216,15 +248,17 @@ def sweep(
     # The full fingerprints are identical. Store each proof once, and keep
     # separate per-path digests, counters, timings and timed generation IDs.
     key = (
-        "channels"
+        "tiles"
+        if tiles
+        else "channels"
         if channels
         else "qsa"
         if grouped
         else ("heads" if heads else "decay")
     )
-    base = phases(heads, grouped, channels)[0]
-    if heads or grouped or channels:
-        probe_checks(i, probes, channels=channels)
+    base = phases(heads, grouped, channels, tiles)[0]
+    if heads or grouped or channels or tiles:
+        probe_checks(i, probes, channels=channels, tiles=tiles)
         d["probes"] = probes
     external = next(sample for label, sample, _ in results if label == base)
     d.update(external)
@@ -236,20 +270,23 @@ def sweep(
         d[key].append(row)
 
 
-def variants(d, heads=False, grouped=False, channels=False):
+def variants(d, heads=False, grouped=False, channels=False, tiles=False):
     i = d["index"]
     key = (
-        "channels"
+        "tiles"
+        if tiles
+        else "channels"
         if channels
         else "qsa"
         if grouped
         else ("heads" if heads else "decay")
     )
-    base = phases(heads, grouped, channels)[0]
-    if heads or grouped or channels:
-        probe_checks(i, d["probes"], channels=channels)
+    base = phases(heads, grouped, channels, tiles)[0]
+    if heads or grouped or channels or tiles:
+        probe_checks(i, d["probes"], channels=channels, tiles=tiles)
     ev.check(
-        [v["policy"] for v in d[key]] == list(policies(i, heads, grouped, channels)),
+        [v["policy"] for v in d[key]]
+        == list(policies(i, heads, grouped, channels, tiles)),
         "Wrong phase order",
     )
     stamp = proof(d)
@@ -278,8 +315,17 @@ def variants(d, heads=False, grouped=False, channels=False):
     return out
 
 
-def options(heads, grouped=False, channels=False):
-    phases(heads, grouped, channels)
+def options(heads, grouped=False, channels=False, tiles=False):
+    phases(heads, grouped, channels, tiles)
+    if tiles:
+        return (
+            "--grouped-query-prefill",
+            "--prompt-heads",
+            "--delta-panels",
+            "--qsa-prompt-tiles",
+            "auto",
+            "--delta-head-order",
+        )
     if channels:
         return (
             "--grouped-query-prefill",
@@ -292,11 +338,18 @@ def options(heads, grouped=False, channels=False):
     return ("--prompt-heads",) if heads else ()
 
 
-def audit(d, inputs, i, git, *, heads=False, grouped=False, channels=False):
+def audit(
+    d, inputs, i, git, *, heads=False, grouped=False, channels=False, tiles=False
+):
     common = pf.audit(
-        d, inputs, i, git, drivers=DRIVERS, options=options(heads, grouped, channels)
+        d,
+        inputs,
+        i,
+        git,
+        drivers=DRIVERS,
+        options=options(heads, grouped, channels, tiles),
     )
-    variants(d, heads, grouped, channels)
+    variants(d, heads, grouped, channels, tiles)
     # Also compare both precisions to separate processes that used the
     # previous, unmodified external-decay implementation.
     prior = ev.read(inputs / "hf-prefill" / pf.filename(i))
@@ -305,11 +358,11 @@ def audit(d, inputs, i, git, *, heads=False, grouped=False, channels=False):
     return common
 
 
-def aggregate(rows, heads=False, grouped=False, channels=False):
+def aggregate(rows, heads=False, grouped=False, channels=False, tiles=False):
     ev.check(
         [d["index"] for d in rows] == list(INDICES), "Missing worker or invalid order"
     )
-    splits = {d["index"]: variants(d, heads, grouped, channels) for d in rows}
+    splits = {d["index"]: variants(d, heads, grouped, channels, tiles) for d in rows}
     out = {}
     for mode in ("bf16", "w3-shared"):
         group = [d for d in rows if d["mode"] == mode]
@@ -317,7 +370,7 @@ def aggregate(rows, heads=False, grouped=False, channels=False):
             len(group) == 2 and proof(group[0]) == proof(group[1]), "Different workers"
         )
         summary = out[mode] = {"proof": proof(group[0]), "cases": {}, "suite": {}}
-        for label in phases(heads, grouped, channels):
+        for label in phases(heads, grouped, channels, tiles):
             workers = [splits[d["index"]][label] for d in group]
             for k, n in pf.LENGTHS.items():
                 pair = [[t["ns"] for t in s["calls"] if t["key"] == k] for s in workers]
@@ -356,6 +409,11 @@ def main():
     p.add_argument("--folder", type=Path)
     variant = p.add_mutually_exclusive_group()
     variant.add_argument(
+        "--tiles",
+        action="store_true",
+        help="Cross prompt tile choice with DeltaNet block order in one build",
+    )
+    variant.add_argument(
         "--channels",
         action="store_true",
         help="Compare one or two value passes per warp with grouped QSA, joint heads and DeltaNet panels",
@@ -378,7 +436,9 @@ def main():
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
     a.folder = a.folder or (
-        OUT.with_name("hf-channels")
+        OUT.with_name("hf-tiles")
+        if a.tiles
+        else OUT.with_name("hf-channels")
         if a.channels
         else OUT.with_name("hf-grouped")
         if a.grouped
@@ -391,25 +451,42 @@ def main():
         )
         return pf.measure(
             a,
-            probe=partial(sweep, heads=a.heads, grouped=a.grouped, channels=a.channels),
+            probe=partial(
+                sweep,
+                heads=a.heads,
+                grouped=a.grouped,
+                channels=a.channels,
+                tiles=a.tiles,
+            ),
             validate=partial(
-                audit, heads=a.heads, grouped=a.grouped, channels=a.channels
+                audit,
+                heads=a.heads,
+                grouped=a.grouped,
+                channels=a.channels,
+                tiles=a.tiles,
             ),
             drivers=DRIVERS,
-            options=options(a.heads, a.grouped, a.channels),
+            options=options(a.heads, a.grouped, a.channels, a.tiles),
         )
     rows = []
     common = None
     for i in INDICES:
         d = ev.read(a.folder / pf.filename(i))
         tag = audit(
-            d, a.inputs, i, a.git, heads=a.heads, grouped=a.grouped, channels=a.channels
+            d,
+            a.inputs,
+            i,
+            a.git,
+            heads=a.heads,
+            grouped=a.grouped,
+            channels=a.channels,
+            tiles=a.tiles,
         )
         if common is None:
             common = tag
         ev.check(common == tag, "Mixed kernel packages")
         rows.append(d)
-    result = aggregate(rows, a.heads, a.grouped, a.channels)
+    result = aggregate(rows, a.heads, a.grouped, a.channels, a.tiles)
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
