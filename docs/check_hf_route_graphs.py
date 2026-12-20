@@ -48,6 +48,70 @@ POLICIES = ("direct", "graph")
 ANSWERS = ("conv", "prose")
 
 
+MIX_SOURCES = SOURCES | {
+    "torch-ext/gb10_qwen4_lowbit/mapped_grams.py",
+    "torch-ext/gb10_qwen4_lowbit/gram_transfer.py",
+}
+
+
+def host_state(api):
+    live = import_module(api.__name__ + ".mapped_grams")._LIVE
+    if live is None:
+        return None
+    t = live[2]
+    ev.check(not t._unused, "Prepared host slot was not captured")
+    return {
+        "capacity": t.storage.numel(),
+        "used": t.used,
+        "extra": [v.numel() for v in t._extra],
+    }
+
+
+def audit_host(mode, i, states):
+    steps = ordered(i, True)
+    ev.check(
+        type(states) is list and len(states) == 1 + len(steps), "Missing host counters"
+    )
+    if mode == "w3-shared":
+        ev.check(all(x is None for x in states), "Unexpected W3 host mapping")
+        return
+    ev.check(mode == "bf16", "Unexpected host precision")
+    for v in states:
+        ev.check(
+            type(v) is dict
+            and set(v) == {"capacity", "used", "extra"}
+            and type(v["used"]) is int
+            and type(v["capacity"]) is int
+            and v["capacity"] == 16 << 20
+            and 0 < v["used"] <= v["capacity"]
+            and v["used"] % 256 == 0
+            and type(v["extra"]) is list
+            and all(
+                type(s) is int and 0 < s <= _host_bytes(2048) and s % 256 == 0
+                for s in v["extra"]
+            )
+            and sum(v["extra"]) <= 64 << 20,
+            "Invalid host transfer budget",
+        )
+    ev.check(not states[0]["extra"], "Expected a fresh worker")
+    for key, a, b in zip(steps, states[:-1], states[1:], strict=True):
+        size = _host_bytes(MIXERS[key])
+        if a["used"] + size <= a["capacity"]:
+            ev.check(
+                b["used"] == a["used"] + size and a["extra"] == b["extra"],
+                "Incorrect base allocation",
+            )
+        else:
+            ev.check(
+                a["used"] == b["used"] and b["extra"] == [*a["extra"], size],
+                "Incorrect extra allocation",
+            )
+
+
+def _host_bytes(n):
+    return (n * 16 * (8 + 128 * 2) + 255) // 256 * 256
+
+
 def schedule(i):
     p, q = routes.order(i, POLICIES)
     # For each order every policy sees both unrelated sequences. Each
@@ -103,9 +167,11 @@ def audit(d, inputs, i, git, mix=False):
         git,
         drivers=DRIVERS,
         options=OPTIONS,
-        sources=SOURCES,
+        sources=MIX_SOURCES if mix else SOURCES,
         cli_reference=prior["prompt"] if mix else None,
     )
+    if mix:
+        audit_host(d["mode"], i, d["host"])
     cli = d["cli"]
     ev.check(
         cli["prefill_graph"] is True
@@ -288,6 +354,8 @@ def sweep(runner, tok, buf, d, raw, ref, targets, *, inputs, mix=False):
     api = pf.setup(runner, buf, d)
     prior = ev.read(inputs / "hf-prompt-routes" / pf.filename(d["index"]))
     d.update(tail={}, graphs={}, previous=prior["verified"])
+    if mix:
+        d["host"] = [host_state(api)]
     for k in ordered(d["index"], mix):
         n = routes.PROMPTS[k]
         expected = None
@@ -307,6 +375,8 @@ def sweep(runner, tok, buf, d, raw, ref, targets, *, inputs, mix=False):
             "b": torch.tensor([raw["pp1"][-n:]], device="cuda", dtype=torch.long),
         }
         trial(api, runner, data, k, d, expected)
+        if mix:
+            d["host"].append(host_state(api))
 
 
 def aggregate(rows, mix=False):
@@ -386,7 +456,7 @@ def main():
             validate=validate,
             drivers=DRIVERS,
             options=OPTIONS,
-            sources=SOURCES,
+            sources=MIX_SOURCES if a.mixers else SOURCES,
         )
     rows = []
     common = None

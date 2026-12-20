@@ -66,6 +66,24 @@ class Checks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Incorrect first prompt"):
             g.audit(data, g.MIX_OUT.parent, 0, False, mix=True)
 
+    def test_segmented_host_capture(self):
+        for i in (3, 4):
+            states = [{"capacity": 16 << 20, "used": 11 << 20, "extra": []}]
+            for key in g.ordered(i, True):
+                v = states[-1]
+                length = g._host_bytes(g.MIXERS[key])
+                used = v["used"] + length
+                if used <= v["capacity"]:
+                    states.append({**v, "used": used})
+                else:
+                    states.append({**v, "extra": [*v["extra"], length]})
+            g.audit_host("bf16", i, states)
+            self.assertGreater(len(states[-1]["extra"]), 1)
+            states[-1]["extra"][-1] -= 256
+            self.assertRaises(ValueError, g.audit_host, "bf16", i, states)
+            self.assertRaises(ValueError, g.audit_host, "w3-shared", i, states)
+            g.audit_host("w3-shared", i, [None] * len(states))
+
     def test_balanced(self):
         for i in g.routes.INDICES:
             rows = g.schedule(i)

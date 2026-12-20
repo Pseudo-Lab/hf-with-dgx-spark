@@ -5,7 +5,7 @@ from threading import get_ident
 
 import torch
 
-from . import checks, front, prompt_routes
+from . import checks, front, mapped_grams, prompt_routes
 from .replay import _same
 
 
@@ -121,6 +121,7 @@ class Plan:
         if calls.count(name) != 80:
             raise ValueError("Prefill capture needs 40 supported resident expert pairs")
 
+        mapped_grams._prepare_prefill(runner.table.ngram_embedding, n)
         side.wait_stream(self.stream)
         mark = checks._CAPTURING.set(True)
         try:
