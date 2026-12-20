@@ -671,3 +671,37 @@ python3 -BES dgpp_prompt_check.py "$NEW" --inputs "$INPUTS" --git --write
 ```
 
 [평가한 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/05594f55c1572fc2c97d689321d210be78f01646)에서는 준비된 코호트에 `set_prefill_group(8, projections="chunk")`를 한 번 호출한다. BF16에는 `"bf16-chunk"`를 쓴다. `set_prefill_group(4)`로 기본 상태를 복원한다. 입력 공유는 명시적으로 선택할 때만 사용한다.
+
+## 모델을 유지한 채 한 줄씩 요청하기
+
+[실행 파일](../../kernels/gb10-qwen4-lowbit/generate_cohort.py)의 `--jsonl`은 4건 또는 8건을 담은 문자열 배열을 한 줄씩 받는다. 첫 줄의 요청 수를 유지해야 한다. 각 묶음의 마지막 응답까지 내보낸 뒤 다음 줄을 읽는다. [입출력 측정 코드](../../kernels/gb10-qwen4-lowbit/cohort_lines_run.py)는 앞의 8개 결과가 모두 도착해야 다음 한 줄을 보낸다. 입력이 끝나기를 기다려 한꺼번에 답하는 경우에는 검사를 통과할 수 없다.
+
+**8건씩 6회, 프로세스 생성부터 종료까지 W3는 70.34초, BF16은 167.21초였다.** 최초 모델 준비, 가중치 형식, 생성된 길이가 다르므로 아래 두 열을 같은 품질에서의 가속 배율로 읽지 않는다.
+
+| 한 프로세스당 48건 | [W3](gb10-01/cohort-lines/ring-mid.json) | [BF16](gb10-01/cohort-lines/lossless-plus.json) |
+|---|---:|---:|
+| 실제 생성한 토큰 수 | 11,342 | 11,344 |
+| 최초 준비, 초 | 19.27 | 58.51 |
+| 실행부터 첫 8개 응답을 모두 받기까지, 초 | 27.37 | 87.46 |
+| 이후 5개 묶음 각각의 최단~최장, 초 | 8.08~8.48 | 14.86~15.94 |
+| 생성 시간 합계, 초 | 49.81 | 107.13 |
+| 생성 구간 처리량, 토큰/초 | 227.70 | 105.89 |
+| 준비·입출력·종료 포함, 토큰/초 | 161.26 | 67.84 |
+
+모델별로 한 번 실행했다. ‘최초 준비’는 첫 줄을 읽고 주요 모듈을 불러오는 시점부터 토크나이저, 첫 입력 인코딩, 모델, CUDA 그래프, 합성 입력 검사 준비가 끝날 때까지다. ‘생성’은 묶음마다 입력 ID로 시작해 `generate_queue`가 끝나고 CUDA를 동기화할 때까지다. ‘실행부터’와 ‘종료 포함’은 부모 프로세스에서 측정했다. 측정용 부모의 데이터 확인과 사후 검산은 제외했다. 이 수치로 단일 요청의 첫 토큰 지연을 추정할 수 없다.
+
+- `--join-prefill 8 --projections routes`를 사용했다. 요청마다 최대 256개까지 생성했고 EOS에서 멈췄다. 공개 질문 8개만 보낸 묶음 두 개, 그중 하나를 27토큰 산수 질문으로 교체한 묶음 두 개, 61토큰 한국어 열차 질문으로 교체한 묶음 두 개다. 각각 입력 순서를 뒤집어 다시 보냈다. 27토큰이 섞이면 기존 네 건 단위 경로로 돌아간다. 61토큰이 섞이면 투영은 공유하고 상태 갱신은 분리한다.
+- 각 가중치에서 **공개 질문 44건의 ID 11,264개와 텍스트**를 [별도 단독 생성](gb10-01/dgpp-slots/summary.json)과 대조했다. 두 추가 질문은 정방향과 역방향에서 같은 결과였다. 산수 답변은 9토큰, 열차 답변은 W3 30토큰, BF16 31토큰이었다. 이 CLI 시험에서는 매 단계의 로짓과 캐시를 기록하지 않았다. 앞 절의 로짓·캐시 비교는 공개 입력 8개를 사용한 별도 시험이다.
+
+[요약](gb10-01/cohort-lines/summary.json) · [검산](../../kernels/gb10-qwen4-lowbit/cohort_lines_check.py) · [빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/35617a83fc543e93c947c01ad19add1694add7b5/kernels)
+
+```bash
+# kernels/gb10-qwen4-lowbit 에서 이전 절과 동일한 자원과 새 출력 폴더를 사용한다.
+python3 -BES cohort_lines_check.py --git
+python3 -BES test_generate_cohort.py
+python3 -BES test_cohort_lines.py
+for k in lossless-plus ring-mid; do
+    python3 -Bu cohort_lines_run.py "$CKPT" "$PRIV" "$INPUTS" "$NEW" "$PEER" --profile "$k"
+done
+python3 -BES cohort_lines_check.py "$NEW" --inputs "$INPUTS" --git --write
+```

@@ -935,6 +935,8 @@ CHECKS = (
     (LOWBIT, "test_quint_reuse.py", None),
     (LOWBIT, "warp_signs_check.py", "--git"),
     (LOWBIT, "test_warp_signs.py", None),
+    (LOWBIT, "cohort_lines_check.py", "--git"),
+    (LOWBIT, "test_cohort_lines.py", None),
 )
 
 

@@ -609,7 +609,7 @@ with torch.inference_mode(), low.decoder(
 
 [직접 호출 측정값과 설정별 차이](../../reports/qwen4-gb10/localai.md#초안-모델의-투영을-여러-요청에서-함께-계산할-때) · [실행 파일](generate_cohort.py)
 
-이 디렉터리에서 로컬 체크포인트를 `CKPT`로 지정하고 같은 리비전으로 네 패키지를 빌드하세요. 각 프로세스는 길이가 4 또는 8인 문자열 배열 하나를 받습니다. 기본값은 BF16 무손실 가중치, 요청별 투영, 첫 EOS 종료, thinking 꺼짐입니다.
+이 디렉터리에서 로컬 체크포인트를 `CKPT`로 지정하고 같은 리비전으로 네 패키지를 빌드하세요. 기본 모드에서 프로세스는 길이가 4 또는 8인 문자열 배열 하나를 받습니다. 기본값은 BF16 무손실 가중치, 요청별 투영, 첫 EOS 종료, thinking 꺼짐입니다.
 
 ```bash
 python generate_cohort.py "$CKPT" --projections routes --reserve-gib 16 \
@@ -621,6 +621,15 @@ JSON
 - `--projections separate`는 요청별 계산, `qo`는 초안 모델의 Q/O 투영 공유, `routes`는 Q/O와 선택된 전문가 투영 공유입니다. Python API에서 각각 `runner.concurrent_mtp(4)`, `runner.concurrent_mtp(4, shared_qo=True)`, `runner.concurrent_mtp(4, shared_qo=True, shared_routes=True)`로 선택합니다.
 - `--w3-cache "$PRIVATE/ring-mid.safetensors"`는 손실 압축 가중치로 바꿉니다. `--capacity 4096`으로 긴 입력을 허용합니다. 출력은 입력 순서대로 한 줄에 JSON 한 개이며 진단 정보는 표준 오류로 보냅니다. `--fixed`는 EOS를 억제하므로 길이를 고정한 속도 시험에서만 사용하세요.
 - `--reserve-gib 16`은 프로세스의 CUDA 할당기 상한을 낮춥니다. CPU와 GPU가 물리 메모리를 공유하므로 다른 앱과 전체 시스템의 여유 메모리도 확인하세요.
+
+**프로세스를 유지하려면** `--jsonl`로 표준 입력에서 한 줄에 배열 하나를 읽습니다. 모든 줄의 요청 수는 4개 또는 8개 중 처음 정한 수로 유지하세요. 출력의 `batch`와 `index`는 0부터 시작합니다. 한 묶음의 결과가 모두 도착한 뒤 다음 줄을 보내도 됩니다. [8건씩 여섯 번 실행한 결과](../../reports/qwen4-gb10/community.md#모델을-유지한-채-한-줄씩-요청하기)와 같은 BF16 설정은 다음과 같습니다.
+
+```bash
+python generate_cohort.py "$CKPT" --jsonl --join-prefill 8 --bf16-tiles \
+  --projections routes --include-ids --max-new-tokens 256 < requests.jsonl
+```
+
+`--join-prefill 4` 또는 `--join-prefill 8`은 요청 8개를 각각 4개씩 또는 8개씩 묶어 입력 계산을 공유합니다. 용량은 2,048이고 MTP 깊이는 3입니다. 33~128토큰 범위를 벗어나는 입력이 있으면 일반 그룹을 사용합니다. W3는 위의 `--bf16-tiles` 대신 `--w3-cache "$PRIVATE/ring-mid.safetensors"`를 지정하세요. W3에서는 답변이 달라질 수 있습니다.
 
 ## 긴 입력의 W3 전문가와 여러 요청의 검증 폭
 
