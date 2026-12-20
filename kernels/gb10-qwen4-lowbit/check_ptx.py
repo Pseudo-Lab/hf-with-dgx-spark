@@ -220,6 +220,7 @@ EXPECTED = {
         "sign_pack": 3,
         "radix84_pack": 3,
         "quint84_pack": 3,
+        **{f"{f}_warp_{s}": 6 for f in ("dual84", "quint84") for s in ("up", "down")},
         **{
             f"{family}{tail}_{side}": 6
             for family in ("radix84", "stripe84", "dual84", "quint84")
@@ -531,7 +532,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84|dual84|quint84)(?:_batch|_token|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84|dual84|quint84)(?:_batch|_token|_vector)?|(?:dual84|quint84)_warp|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1586,7 +1587,9 @@ def stripe84_ptx(text, *, dual=False, quint=False):
             "Unexpected packet index division",
         )
     products = 4 if dual else 2
-    for suffix in ("", "_token", "_batch", "_vector"):
+    suffixes = ("", "_token", "_batch", "_vector")
+    for suffix in suffixes + (("_warp",) if dual else ()):
+        warp = suffix == "_warp"
         for side in ("up", "down"):
             name = f"{family}{suffix}_{side}"
             match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
@@ -1606,10 +1609,11 @@ def stripe84_ptx(text, *, dual=False, quint=False):
                 body.count("mul.rn.bf16x2") == products
                 and body.count("ld.global.v4.u32")
                 == 1 + packets + (mm // 2 if vectors else 0)
-                and body.count("st.shared.v4.u32") == (2 if dual else 1)
+                and body.count("st.shared.v4.u32") == (2 if dual and not warp else 1)
                 and body.count("bar.sync") == 1
-                and body.count("ld.shared.v2.u32") == (mm if dual else 0)
-                and ("[800]" if dual else "[2048]") in body
+                and body.count("ld.shared.v2.u32") == (mm if dual and not warp else 0)
+                and body.count("shfl.sync.idx.b32") == (2 * mm if warp else 0)
+                and ("[672]" if warp else "[800]" if dual else "[2048]") in body
                 and body.count("ld.shared.v4.u32") == body.count("mma.sync") == mm
                 and body.count("prmt.b32") == 8 * mm + products
                 and body.rfind("mul.rn.bf16x2")

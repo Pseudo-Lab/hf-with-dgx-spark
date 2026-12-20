@@ -270,8 +270,10 @@ unsafe fn apply<
         }
         return;
     }
-    let shared = if LAYOUT == 4 || LAYOUT == 5 {
-        sign_words::stage_dual(book, (id as u32 * M + row) / 128)
+    let shared = if matches!(LAYOUT, 6 | 7) {
+        sign_words::stage_dual::<true>(book, (id as u32 * M + row) / 128)
+    } else if LAYOUT == 4 || LAYOUT == 5 {
+        sign_words::stage_dual::<false>(book, (id as u32 * M + row) / 128)
     } else if LAYOUT == 3 {
         sign_words::stage_scaled(book, (id as u32 * M + row) / 128)
     } else if const { matches!(BITS, 23 | 31 | 32 | 84) } {
@@ -340,7 +342,7 @@ unsafe fn apply<
             // One u64 per lane in the coarse plane. The refinement
             // reader indexes u32s, so skip both halves of every pair.
             let pair_count = cap as u32 * (M * (K / 32));
-            let (raw, tags) = if LAYOUT == 5 {
+            let (raw, tags) = if matches!(LAYOUT, 5 | 6) {
                 (words::<2, STREAM>(low, ptr, 0), $packet)
             } else if const { matches!(BITS, 23 | 31 | 32 | 84) } {
                 sign_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
@@ -414,7 +416,7 @@ unsafe fn apply<
             advance!(2);
         }};
     }
-    if LAYOUT == 5 {
+    if matches!(LAYOUT, 5 | 6) {
         let width = K / 64;
         let groups = width / 5;
         let tail = width % 5;
@@ -977,6 +979,58 @@ entry!(
     true,
     false,
     5
+);
+
+// Two matched single-token paths. Layouts 6 and 7 read exactly the
+// packet streams of layouts 5 and 4, respectively. They share levels
+// across the CTA but compute the 16 sign masks in warp registers.
+entry!(
+    quint84_warp_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    6
+);
+entry!(
+    quint84_warp_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    6
+);
+entry!(
+    dual84_warp_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    7
+);
+entry!(
+    dual84_warp_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    7
 );
 
 // 84 selects the bounded five-digit tag layout (not a bit count).
