@@ -168,15 +168,19 @@ def routed(binding, x, ids, weights, up, down, act, silu):
     refine._tensor(ids, (n, 8), torch.int64, device, 8)
     refine._tensor(weights, (n, 8), torch.bfloat16, device, 2)
     refine._tensor(silu, (65536,), torch.bfloat16, device, 2)
-    # Both paths validate the int64 range before consuming any expert job.
-    index, plan = (
-        kernels._extended_schedule(ids)
-        if n > 8192
-        else kernels.schedule(ids, checked=True)
-    )
-    if plan[2][7] > n:
-        raise ValueError("Invalid expert multiplicity")
-    inverse = _inverse(binding, index)
+    from . import prompt_routes
+
+    if prompt_routes._PENDING.get() is not None:
+        index, inverse, plan = prompt_routes.staged(binding, ids)
+    else:
+        index, plan = (
+            kernels._extended_schedule(ids)
+            if n > 8192
+            else kernels.schedule(ids, checked=True)
+        )
+        if plan[2][7] > n:
+            raise ValueError("Invalid expert multiplicity")
+        inverse = _inverse(binding, index)
     activated = _project(binding, x, up, index, plan, silu)
     out = _project(binding, activated, down, index, plan, silu)
     front._hit("exp_staged")

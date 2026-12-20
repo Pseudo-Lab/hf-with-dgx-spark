@@ -2215,6 +2215,11 @@ def main(*, loader=None, after_requests=None):
         help="Group adjacent verifier jobs by expert ID, preserving original route slots and reduction order. Requires a wide Spark verifier.",
     )
     parser.add_argument(
+        "--prompt-routes",
+        action="store_true",
+        help="Build all six expert queues and the route permutation on the GPU for 13 to 2048 prompt tokens. Requires --spark w3 or staged --spark bf16.",
+    )
+    parser.add_argument(
         "--ranked-jobs",
         action="store_true",
         help="Build the stable compact expert schedule directly at 256, 512 and 1024 positions. Requires --spark with a wide verifier.",
@@ -2320,6 +2325,12 @@ def main(*, loader=None, after_requests=None):
         parser.error("--bf16-prefill requires --spark bf16 or --spark-1024 bf16")
     if args.linked_ple and args.spark is None:
         parser.error("--linked-ple requires single-request --spark bf16 or w3")
+    if args.prompt_routes and not (
+        args.spark == "w3" or (args.spark == "bf16" and args.bf16_prefill == "staged")
+    ):
+        parser.error(
+            "--prompt-routes requires --spark w3 or --spark bf16 --bf16-prefill staged"
+        )
     if args.spark is not None:
         from spark_profile import expand
 
@@ -2952,6 +2963,8 @@ def main(*, loader=None, after_requests=None):
             sessions.enter_context(api.front._staged_prefill(plan, gate=gate))
             if args.fused_gate_prefill and args.jsonl:
                 gate_hits = sessions.enter_context(api.front.observe())
+        if args.prompt_routes:
+            sessions.enter_context(api.front.prompt_routes())
         for size in dict.fromkeys(args.prefill_graph):
             runner.prepare_prefill(size)
         if args.reuse_suffix:
@@ -3116,7 +3129,13 @@ def main(*, loader=None, after_requests=None):
                     row["staged_column_bytes"] = plan.nbytes
                     if args.fused_gate_prefill:
                         row["fused_gate_prefill_requested"] = True
-                        row["fused_gate_layers"] = gate_hits.count("w3_inverse")
+                        row["fused_gate_layers"] = gate_hits.count(
+                            "w3_inverse"
+                        ) + gate_hits.count("w3_prompt_inverse")
+                if args.prompt_routes:
+                    row["prompt_route_layers"] = sum(
+                        k.startswith("prompt_routes_") for k in gate_hits
+                    )
                 if args.rust_h16:
                     row["rust_h16"] = True
                     if getattr(args, "h16_shared", False):

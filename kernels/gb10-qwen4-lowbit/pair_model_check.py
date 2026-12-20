@@ -1,4 +1,4 @@
-"""Check exact pair-table storage, both full runs, and paired quality controls."""
+"""Check both physical layouts, paired quality controls and the active table family."""
 
 import argparse
 import json
@@ -11,6 +11,7 @@ import lane_model_check as lane
 import lane_prompt_check as prompt
 import lane_quality_check as panel
 import pair_fit_check as fit
+import walsh_fit_check as signs
 
 OUT = lane.OUT.parent / "pair-model"
 SOURCES = panel.SOURCES | {
@@ -22,7 +23,21 @@ SOURCES = panel.SOURCES | {
 }
 
 
-def references(root, git, bits):
+SCHEMES = ("pair", "same", "walsh")
+
+
+def extra(scheme):
+    ev.check(scheme in SCHEMES, "Unknown table family")
+    return set() if scheme == "pair" else {*signs.SOURCES, "walsh_fit_check.py"}
+
+
+def item(data, bits, scheme):
+    extra(scheme)
+    return data["sets"][(scheme if scheme != "pair" else "") + str(bits)]
+
+
+def references(root, git, bits, *, scheme="pair"):
+    extra(scheme)
     lane.modes(bits)
     scalar_inputs = panel.references(root, git, bits)
     refs, _, controls = scalar_inputs
@@ -35,23 +50,32 @@ def references(root, git, bits):
             "results": [x["result"] for x in comparison["passes"][0]["answers"]],
         },
     }
-    data = ev.read(root / "pair-fit/result.json")
-    fit.audit(data, refs[4], git=git)
+    if scheme == "pair":
+        data = ev.read(root / "pair-fit/result.json")
+        fit.audit(data, refs[4], git=git)
+    else:
+        data = ev.read(root / "walsh-fit/fit.json")
+        signs.audit(data, refs[4], git=git)
     return (*refs[:4], data, refs[-1]), controls
 
 
-def size(tag):
+def size(tag, *, scheme="pair"):
+    extra(scheme)
+    if scheme != "pair":
+        return lane.size(tag)
     return lane.size(tag) + 80 * ((1024 if tag == "packed2" else 4096) - 256)
 
 
-def calls(tag, *, grouped):
-    prefix = f"pair{5 * lane.width(tag)}_"
+def calls(tag, *, grouped, scheme="pair"):
+    extra(scheme)
+    prefix = f"{'lane' if scheme == 'same' else scheme}{5 * lane.width(tag)}_"
     if grouped:
         return ["lane_jobs", prefix + "batch_up", prefix + "batch_down"] * 40
     return [prefix + "up", prefix + "down"] * 40
 
 
-def examine(d, bits):
+def examine(d, bits, *, scheme="pair"):
+    ev.check(d.get("scheme", "pair") == scheme, "Wrong table family")
     order = lane.order(bits)
     ev.check([p["mode"] for p in d["passes"]] == order, "Wrong ABBA order")
     initial = d["passes"][0]
@@ -60,10 +84,13 @@ def examine(d, bits):
     for i, p in enumerate(d["passes"]):
         tag = p["mode"]
         ev.check(
-            p["bytes"] == size(tag)
-            and p["decode"] == prompt.stamp(calls(tag, grouped=False))
+            p["bytes"] == size(tag, scheme=scheme)
+            and p["decode"] == prompt.stamp(calls(tag, grouped=False, scheme=scheme))
             and p["prefill"]
-            == {k: prompt.stamp(calls(tag, grouped=True)) for k in ev.CASES}
+            == {
+                k: prompt.stamp(calls(tag, grouped=True, scheme=scheme))
+                for k in ev.CASES
+            }
             and p["inputs"] == {k: v[1] for k, v in ev.CASES.items()}
             and p["traces"].keys() == ev.CASES.keys()
             and p["traces"] == initial["traces"]
@@ -86,23 +113,28 @@ def examine(d, bits):
     return first
 
 
-def audit(d, inputs, git, bits):
+def audit(d, inputs, git, bits, *, scheme="pair"):
     refs, controls = inputs
     conversion = lane.checks(
-        d, refs, git, bits, SOURCES, expected_sample=refs[4]["sets"][str(bits)]["words"]
+        d,
+        refs,
+        git,
+        bits,
+        SOURCES | extra(scheme),
+        expected_sample=item(refs[4], bits, scheme)["words"],
     )
     ev.check(
-        d["peak"] >= size(f"wide{bits}")
+        d["peak"] >= size(f"wide{bits}", scheme=scheme)
         and d["controls"] == {k: v["verified"] for k, v in controls.items()},
         "Wrong controls or peak",
     )
-    first = examine(d, bits)
+    first = examine(d, bits, scheme=scheme)
     quality = lane.base.quality(first, panel.INDICES, *refs[1:3])
     results = [r["result"] for r in first]
     grades = holdout.validate(
         {
             "results": results,
-            "profile": f"pair{bits}5",
+            "profile": f"{scheme}{bits}5",
             "revision": d["revision"],
             "protocol": refs[1]["protocol"],
         },
@@ -119,6 +151,7 @@ def audit(d, inputs, git, bits):
         )
     return {
         "bits": bits,
+        **({} if scheme == "pair" else {"scheme": scheme}),
         "conversion": conversion,
         "peak": d["peak"],
         "quality": quality,
@@ -139,7 +172,10 @@ def audit(d, inputs, git, bits):
             controls, results, controls=(*panel.CONTROLS, "scalar")
         ),
         "storage": {
-            name: {"bytes": size(name), "bits": 8 * size(name) / budgets.PARAMETERS}
+            name: {
+                "bytes": size(name, scheme=scheme),
+                "bits": 8 * size(name, scheme=scheme) / budgets.PARAMETERS,
+            }
             for name in lane.modes(bits)
         },
         **prompt.summary(d, stream=True, arms_order=lane.modes(bits)),
@@ -148,22 +184,26 @@ def audit(d, inputs, git, bits):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("folder", nargs="?", type=Path, default=OUT)
+    p.add_argument("folder", nargs="?", type=Path)
+    p.add_argument("--scheme", choices=SCHEMES, default="pair")
     p.add_argument("--inputs", type=Path, default=OUT.parent)
     p.add_argument("--bits", type=int, choices=(2, 3), required=True)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    if a.folder is None:
+        a.folder = a.inputs / (a.scheme + "-model")
     result = audit(
         ev.read(a.folder / f"model{a.bits}.json"),
-        references(a.inputs, a.git, a.bits),
+        references(a.inputs, a.git, a.bits, scheme=a.scheme),
         a.git,
         a.bits,
+        scheme=a.scheme,
     )
     path = a.folder / f"summary{a.bits}.json"
     if a.write:
         path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-    ev.check(ev.read(path) == result, "Old pair report")
+    ev.check(ev.read(path) == result, "Outdated table report")
     print(a.bits, result["quality"]["bf16"], result["speedup"]["both"]["all"])
 
 

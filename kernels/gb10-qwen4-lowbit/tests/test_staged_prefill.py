@@ -3,11 +3,10 @@
 from copy import deepcopy
 from importlib import import_module
 
-import pytest
-import torch
-
 import check_ptx
 import packed_prefill_check as check
+import pytest
+import torch
 
 
 def test_contract(kernel):
@@ -292,6 +291,23 @@ def test_fused_routes(gb10, same):
             with pytest.raises(ValueError):
                 front._gate_up(binding, x, index, plan, down, gate, act)
         assert front._GATE_TABLE.get() is None
+
+    with (
+        front._staged_prefill(cols, gate=gate),
+        front.prompt_routes(),
+        front.observe() as hits,
+    ):
+        with front.active(binding, labels[:, 0][None]):
+            same(routed(), reference)
+            same(routed(), reference)
+        assert hits.count("prompt_routes_128") == hits.count("w3_prompt_inverse") == 2
+        assert "w3_inverse" not in hits and hits.count("job_transfer") == 1
+        labels[0, 0] = -1
+        with (
+            pytest.raises(ValueError, match="expert"),
+            front.active(binding, labels[:, 0][None]),
+        ):
+            routed()
 
 
 @pytest.mark.parametrize("n", [13, 514, 8193, 17475])

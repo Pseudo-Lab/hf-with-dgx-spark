@@ -1447,3 +1447,39 @@ def test_expert_width_rejected(monkeypatch, capsys, flags):
     with pytest.raises(SystemExit):
         parse(monkeypatch, *flags, "--expert-64")
     assert "--expert-" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--spark", "w3"),
+        ("--spark-1024", "w3", "--cached", "weights.safetensors"),
+        ("--spark", "bf16", "--bf16-prefill", "staged"),
+        (
+            "--spark-1024",
+            "bf16",
+            "--bf16-prefill",
+            "staged",
+            "--delta-panels",
+            "--prompt-heads",
+            "--grouped-query-prefill",
+        ),
+    ],
+)
+def test_prompt_routes(monkeypatch, flags):
+    base = parse(monkeypatch, *flags)
+    assert not base["prompt_routes"]
+    assert parse(monkeypatch, *flags, "--prompt-routes") == {
+        **base,
+        "prompt_routes": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [(), ("--spark", "bf16"), ("--spark-1024", "bf16", "--bf16-prefill", "fused")],
+)
+def test_bad_prompt_routes(monkeypatch, capsys, flags):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--prompt-routes")
+    assert "--prompt-routes requires" in capsys.readouterr().err

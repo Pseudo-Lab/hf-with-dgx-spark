@@ -134,6 +134,7 @@ EXPECTED = {
             for order in ("rank", "expert", "broad")
             for n in (256, 512, 1024)
         },
+        **{f"prompt_routes_{n}": 7 for n in (128, 512, 1024, 2048)},
         "preflight_bits": 6,
         "linked_commit": 3,
         "ple_project32": 3,
@@ -459,6 +460,12 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     "Expected the row count and injection flag",
+                )
+                continue
+            if name.startswith("prompt_routes_") and i == 6:
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    "Expected prompt route count",
                 )
                 continue
             if name == "w3_inverse" and i == 2:
