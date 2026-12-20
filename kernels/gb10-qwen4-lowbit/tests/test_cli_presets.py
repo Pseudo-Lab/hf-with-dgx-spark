@@ -1356,3 +1356,17 @@ def test_heads_require_mixer(monkeypatch, capsys, flags):
     with pytest.raises(SystemExit):
         parse(monkeypatch, *flags, "--prompt-heads")
     assert "--prompt-heads requires" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("profile", ["w3", "bf16"])
+def test_expert_major(monkeypatch, profile):
+    opts = ("--spark-1024", profile)
+    plain = parse(monkeypatch, *opts)
+    assert not plain["expert_major"] and not plain["ranked_jobs"]
+    assert parse(monkeypatch, *opts, "--expert-major") == {
+        **plain,
+        "expert_major": True,
+    }
+    for flags in [(), ("--spark", profile), (*opts, "--ranked-jobs")]:
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--expert-major")

@@ -83,11 +83,12 @@ _FAST_PREFLIGHT = ContextVar("gb10_fast_preflight", default=False)
 _DEVICE_PREFLIGHT = ContextVar("gb10_device_preflight", default=False)
 _LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
 _RANKED_JOBS = ContextVar("gb10_ranked_jobs", default=False)
+_EXPERT_MAJOR = ContextVar("gb10_expert_major", default=False)
 
 
 @contextmanager
-def ranked_jobs():
-    """Check stable ranking once, then use it for wide verification only."""
+def ranked_jobs(*, expert_major=False):
+    """Check the job table once, then use it for wide verification only."""
     from cuda.bindings import driver as cu
 
     from . import ranked_routes
@@ -100,12 +101,16 @@ def ranked_jobs():
         or torch.cuda.is_current_stream_capturing()
     ):
         raise RuntimeError("Prepare ranked jobs outside graph capture")
-    ranked_routes._check(int(context), dev)
+    if type(expert_major) is not bool:
+        raise TypeError("Expected a boolean expert-major option")
+    ranked_routes._check(int(context), dev, expert_major)
+    order = _EXPERT_MAJOR.set(expert_major)
     token = _RANKED_JOBS.set(True)
     try:
         yield
     finally:
         _RANKED_JOBS.reset(token)
+        _EXPERT_MAJOR.reset(order)
 
 
 @contextmanager
@@ -549,7 +554,11 @@ def _functions(context, index):
             "gather_tile_vectors_live",
             "compact_tiles",
             "compact_wide",
-            *(f"rank_jobs_{n}" for n in (256, 512, 1024)),
+            *(
+                f"{order}_jobs_{n}"
+                for order in ("rank", "expert")
+                for n in (256, 512, 1024)
+            ),
             "preflight_bits",
             "linked_commit",
             "ple_project32",

@@ -6,7 +6,7 @@ import pytest
 import torch
 
 
-def expected(ids):
+def expected(ids, expert_major=False):
     """Independent CPU reference in first-occurrence order."""
     rows = []
     pending = {}
@@ -22,6 +22,8 @@ def expected(ids):
             del pending[e]
     bound = 248 + len(ids) // 32
     assert len(rows) <= bound
+    if expert_major:
+        rows.sort(key=lambda row: row[0])
     rows += [[] for _ in range(bound - len(rows))]
     return [r + [-1] * (33 - len(r)) for r in rows]
 
@@ -54,7 +56,8 @@ def test_reference(kernel, n):
 
 
 @pytest.mark.parametrize("n", [256, 512, 1024])
-def test_ranked_jobs(gb10, n):
+@pytest.mark.parametrize("expert_major", [False, True])
+def test_ranked_jobs(gb10, n, expert_major):
     routes = import_module(gb10.__name__ + ".ranked_routes")
     device = torch.device("cuda", torch.cuda.current_device())
     binding = gb10.front.qualify(device)
@@ -67,12 +70,14 @@ def test_ranked_jobs(gb10, n):
     )
 
     def both():
-        a, other = routes._project(binding, labels, None)
+        a, other = routes._project(binding, labels, None, expert_major=expert_major)
         assert other is None
-        b, p = routes._project(binding, labels, x)
+        b, p = routes._project(binding, labels, x, expert_major=expert_major)
         return a, b, p
 
-    with gb10.front.ranked_jobs():
+    assert not gb10.front._EXPERT_MAJOR.get()
+    with gb10.front.ranked_jobs(expert_major=expert_major):
+        assert gb10.front._EXPERT_MAJOR.get() is expert_major
         assert gb10.front._RANKED_JOBS.get()
         both()
         g = torch.cuda.CUDAGraph()
@@ -87,7 +92,7 @@ def test_ranked_jobs(gb10, n):
             jobs.fill_(-77)
             packed.zero_()
             g.replay()
-            raw = expected(item.tolist())
+            raw = expected(item.tolist(), expert_major)
             gold = torch.tensor(raw, dtype=torch.int32, device=device)
             assert torch.equal(solo, gold)
             assert torch.equal(jobs, gold)
@@ -101,12 +106,33 @@ def test_ranked_jobs(gb10, n):
             assert torch.equal(packed.view(torch.int32), y)
             if i + 1 < len(seq):
                 legacy, vec = gb10.front._gather(binding, labels, tile=32, activation=x)
-                assert torch.equal(jobs, gb10.front._compact(binding, legacy))
+                compacted = gb10.front._compact(binding, legacy)
+                if expert_major:
+                    ids = compacted[:, 0]
+                    order = torch.where(ids < 0, 256, ids).argsort(stable=True)
+                    compacted = compacted[order]
+                assert torch.equal(jobs, compacted)
                 assert torch.equal(vec.view(torch.int16), packed.view(torch.int16))
     assert not gb10.front._RANKED_JOBS.get()
+    assert not gb10.front._EXPERT_MAJOR.get()
+    with pytest.raises(TypeError), gb10.front.ranked_jobs(expert_major=1):
+        pass
     for ids in (labels.int(), labels.t(), labels[:128], labels[:, 1:]):
         with pytest.raises(ValueError):
             routes._project(binding, ids, None)
     for value in (x.float(), x[:, :2047], x.t(), x[:1]):
         with pytest.raises(ValueError):
             routes._project(binding, labels, value)
+
+
+def test_expert_job_order():
+    slots = [16, 3, 8, 1, 16, 3, 8, 1] * 256
+    ranked = expected(slots, False)
+    groups = expected(slots, True)
+    assert ranked != groups
+    assert all(x == -1 for x in groups[-1])
+    assert [row[0] for row in groups[:64]] == [
+        e for e in (1, 3, 8, 16) for _ in range(16)
+    ]
+    for e in (1, 3, 8, 16):
+        assert [r for r in groups if r[0] == e] == [r for r in ranked if r[0] == e]

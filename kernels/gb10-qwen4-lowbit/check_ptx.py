@@ -128,7 +128,11 @@ EXPECTED = {
         "gather_tile_vectors_live": 5,
         "compact_tiles": 3,
         "compact_wide": 3,
-        **{f"rank_jobs_{n}": 4 for n in (256, 512, 1024)},
+        **{
+            f"{order}_jobs_{n}": 4
+            for order in ("rank", "expert")
+            for n in (256, 512, 1024)
+        },
         "preflight_bits": 6,
         "linked_commit": 3,
         "ple_project32": 3,

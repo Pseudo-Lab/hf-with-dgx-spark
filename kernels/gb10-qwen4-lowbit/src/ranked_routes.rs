@@ -1,6 +1,7 @@
 //! Fuse the repeated scan and stable compaction of 32-slot verifier jobs.
-//! Each warp owns a consecutive 1/32 of the routes. All ordering is by
-//! original slot, independent of warp scheduling or activation layout.
+//! Each warp owns a consecutive 1/32 of the routes. Within each expert,
+//! order is always by original slot. Between experts, choose first slot
+//! or expert ID. Jobs always write back to their original route slots.
 use super::ld;
 use core::arch::{asm, nvptx::*};
 
@@ -45,7 +46,7 @@ unsafe fn vote(leader: bool) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn build<const S: usize>(labels: *const u64, out: *mut i32) {
+unsafe fn build<const S: usize, const BY_EXPERT: bool>(labels: *const u64, out: *mut i32) {
     let t = _thread_idx_x();
     let l = t % 32;
     let w = t / 32;
@@ -130,11 +131,15 @@ unsafe fn build<const S: usize>(labels: *const u64, out: *mut i32) {
         let group = off + get(p + 128) + rank / 32;
         let low = (id << 5) | (rank & 31);
         asm!("bfi.b32 {key},{g},{b},14,9;",key=out(reg32)keys[j],g=in(reg32)group,b=in(reg32)low,options(nostack));
-        leaders += vote(id < 256 && rank % 32 == 0).count_ones();
+        if !BY_EXPERT {
+            leaders += vote(id < 256 && rank % 32 == 0).count_ones();
+        }
     }
     // Exclusive scan of original slot leaders. Remap each temporary
     // index to the exact destination from a stable 32-way compaction.
-    {
+    // When equal experts share adjacent jobs the precomputed group
+    // already is the final row, with no leader scan or remapping.
+    if !BY_EXPERT {
         asm!("bar.sync 0;", options(nostack));
         if l == 0 {
             put(scan + 4 * w, leaders);
@@ -159,7 +164,11 @@ unsafe fn build<const S: usize>(labels: *const u64, out: *mut i32) {
     for j in 0..S {
         let key = keys[j];
         if key & (1 << 13) == 0 {
-            let row = get(order + 4 * (key >> 14));
+            let row = if BY_EXPERT {
+                key >> 14
+            } else {
+                get(order + 4 * (key >> 14))
+            };
             let addr = out.add((33 * row) as usize);
             if key % 32 == 0 {
                 *addr = ((key >> 5) & 255) as i32;
@@ -169,7 +178,7 @@ unsafe fn build<const S: usize>(labels: *const u64, out: *mut i32) {
     }
 }
 macro_rules! entry {
-    ($name:ident,$s:literal) => {
+    ($name:ident,$s:literal,$by:literal) => {
         /// # Safety
         /// 1024 threads. The first block reads n=1024*S labels and writes
         /// the compact (248+n/32,33) i32 table. The optional n/8 further
@@ -187,7 +196,7 @@ macro_rules! entry {
             }
             let block = _block_idx_x();
             if block == 0 {
-                build::<$s>(labels, out);
+                build::<$s, $by>(labels, out);
             } else if block <= 128 * $s {
                 let t = _thread_idx_x();
                 let p = (block - 1) * 1024 + t;
@@ -197,6 +206,9 @@ macro_rules! entry {
         }
     };
 }
-entry!(rank_jobs_256, 2);
-entry!(rank_jobs_512, 4);
-entry!(rank_jobs_1024, 8);
+entry!(rank_jobs_256, 2, false);
+entry!(rank_jobs_512, 4, false);
+entry!(rank_jobs_1024, 8, false);
+entry!(expert_jobs_256, 2, true);
+entry!(expert_jobs_512, 4, true);
+entry!(expert_jobs_1024, 8, true);

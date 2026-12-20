@@ -1371,6 +1371,8 @@ def _linked_options(api, args):
             linked.enter_context(api.front.linked_commit())
         if getattr(args, "ranked_jobs", False):
             linked.enter_context(api.front.ranked_jobs())
+        elif getattr(args, "expert_major", False):
+            linked.enter_context(api.front.ranked_jobs(expert_major=True))
         if getattr(args, "linked_ple", False):
             linked.enter_context(api.linked_ple())
         if getattr(args, "ahead_grams", False):
@@ -2193,6 +2195,11 @@ def main(*, loader=None, after_requests=None):
         help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
     )
     parser.add_argument(
+        "--expert-major",
+        action="store_true",
+        help="Group adjacent verifier jobs by expert ID, preserving original route slots and reduction order. Requires a wide Spark verifier.",
+    )
+    parser.add_argument(
         "--ranked-jobs",
         action="store_true",
         help="Build the stable compact expert schedule directly at 256, 512 and 1024 positions. Requires --spark with a wide verifier.",
@@ -2276,6 +2283,12 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.expert_major and (
+        args.ranked_jobs or args.spark is None or args.cycle_width < 256
+    ):
+        parser.error(
+            "--expert-major requires a wide Spark verifier without --ranked-jobs"
+        )
     if args.ranked_jobs and (args.spark is None or args.cycle_width < 256):
         parser.error("--ranked-jobs requires --spark and a cycle width of 256 or more")
     if args.fast_preflight and not (args.linked_commit and args.device_preflight):
@@ -3020,6 +3033,8 @@ def main(*, loader=None, after_requests=None):
                     row["linked_commit_plans"] = len(runner._commit_plans)
                 if args.ranked_jobs:
                     row["ranked_jobs"] = True
+                if args.expert_major:
+                    row["expert_major"] = True
                 if args.linked_ple:
                     row["linked_ple"] = runner.ple_panel is not None
                 if args.mapped_pack:

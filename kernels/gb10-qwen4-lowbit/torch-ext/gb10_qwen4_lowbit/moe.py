@@ -326,6 +326,7 @@ def many(
             inputs.view(len(inputs), 2048)
             if _vector_pair(op, len(inputs), tile=32)
             else None,
+            expert_major=rust._EXPERT_MAJOR.get(),
         )
         return _finish(op, inputs, tables, *parts, mapped, vectors=vectors).split(
             [x.size(0) for x in rows]

@@ -1,4 +1,4 @@
-"""Stable 32-slot route grouping for linked 256-, 512- and 1024-row graphs."""
+"""Stable routes within each 32-slot job. Only the order of complete jobs can change."""
 
 from functools import cache
 
@@ -9,7 +9,13 @@ from . import front, refine
 WIDTHS = (256, 512, 1024)
 
 
-def _project(binding, labels, activation):
+def _name(n, expert_major):
+    if type(expert_major) is not bool:
+        raise TypeError("Choose a boolean job order")
+    return f"expert_jobs_{n}" if expert_major else f"rank_jobs_{n}"
+
+
+def _project(binding, labels, activation, *, expert_major=False):
     """Only private, live top-eight labels. No batched live mask."""
     if not (
         isinstance(labels, torch.Tensor)
@@ -24,7 +30,7 @@ def _project(binding, labels, activation):
     if activation is not None:
         refine._tensor(activation, (n, 2048), torch.bfloat16, dev, 16)
     _, functions, launch = binding
-    name = f"rank_jobs_{n}"
+    name = _name(n, expert_major)
     jobs = labels.new_empty((front._job_bound(n * 8), 33), dtype=torch.int32)
     vectors = None
     if activation is None:
@@ -39,7 +45,7 @@ def _project(binding, labels, activation):
 
 @cache
 @torch.inference_mode()
-def _check(context, dev):
+def _check(context, dev, expert_major=False):
     """One small deterministic check per context, outside graphs and requests."""
     from cuda.bindings import driver as cu
 
@@ -47,7 +53,7 @@ def _check(context, dev):
     for n in WIDTHS:
         status, threads = cu.cuFuncGetAttribute(
             cu.CUfunction_attribute.CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK,
-            binding[1][f"rank_jobs_{n}"],
+            binding[1][_name(n, expert_major)],
         )
         if status != cu.CUresult.CUDA_SUCCESS or threads < 1024:
             raise RuntimeError("Insufficient resources for ranked jobs")
@@ -64,8 +70,15 @@ def _check(context, dev):
         # including signed zero and non-finite BF16 payloads.
         raw, ref = front._gather(binding, ids, tile=32, activation=x)
         gold = front._compact(binding, raw)
-        actual, vec = _project(binding, ids, x)
-        solo, _ = _project(binding, ids, None)
+        if expert_major:
+            # Preserve consecutive slices of a single expert and place
+            # empty rows after expert 255. Only used in this startup check.
+            key = gold[:, 0]
+            gold = gold.index_select(
+                0, torch.argsort(torch.where(key < 0, 256, key), stable=True)
+            )
+        actual, vec = _project(binding, ids, x, expert_major=expert_major)
+        solo, _ = _project(binding, ids, None, expert_major=expert_major)
         if not (
             torch.equal(actual, gold)
             and torch.equal(solo, gold)
