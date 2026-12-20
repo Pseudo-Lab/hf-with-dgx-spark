@@ -272,7 +272,7 @@ unsafe fn apply<
     }
     let shared = if matches!(LAYOUT, 6 | 7) {
         sign_words::stage_dual::<true>(book, (id as u32 * M + row) / 128)
-    } else if LAYOUT == 4 || LAYOUT == 5 {
+    } else if matches!(LAYOUT, 4 | 5 | 8 | 9) {
         sign_words::stage_dual::<false>(book, (id as u32 * M + row) / 128)
     } else if LAYOUT == 3 {
         sign_words::stage_scaled(book, (id as u32 * M + row) / 128)
@@ -335,14 +335,18 @@ unsafe fn apply<
         4
     };
     macro_rules! panel {
-        ($pos:expr,$packet:expr) => {{
+        ($pos:expr,$packet:expr) => {
+            panel!($pos, $packet, [0u32; 4])
+        };
+        ($pos:expr,$packet:expr,$digits:expr) => {{
+            let separate = $digits;
             let p = $pos;
             let ptr = ((e * M + row) / 16 * (K / 64) + p) * 32 + lane;
             let ix = input * (K / 2) + p * 32 + l;
             // One u64 per lane in the coarse plane. The refinement
             // reader indexes u32s, so skip both halves of every pair.
             let pair_count = cap as u32 * (M * (K / 32));
-            let (raw, tags) = if matches!(LAYOUT, 5 | 6) {
+            let (raw, tags) = if matches!(LAYOUT, 5 | 6 | 8 | 9) {
                 (words::<2, STREAM>(low, ptr, 0), $packet)
             } else if const { matches!(BITS, 23 | 31 | 32 | 84) } {
                 sign_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
@@ -360,7 +364,11 @@ unsafe fn apply<
                         (
                             repaired::<LIMIT, LAYOUT, K>(
                                 raw[$k],
-                                tags >> (7 * $k),
+                                if const { matches!(LAYOUT, 8 | 9) } {
+                                    separate[$k]
+                                } else {
+                                    tags >> (7 * $k)
+                                },
                                 shared,
                                 low,
                                 pair_count,
@@ -368,7 +376,11 @@ unsafe fn apply<
                             ),
                             repaired::<LIMIT, LAYOUT, K>(
                                 raw[$k + 1],
-                                tags >> (7 * ($k + 1)),
+                                if const { matches!(LAYOUT, 8 | 9) } {
+                                    separate[$k + 1]
+                                } else {
+                                    tags >> (7 * ($k + 1))
+                                },
                                 shared,
                                 low,
                                 pair_count,
@@ -416,7 +428,7 @@ unsafe fn apply<
             advance!(2);
         }};
     }
-    if matches!(LAYOUT, 5 | 6) {
+    if matches!(LAYOUT, 5 | 6 | 8 | 9) {
         let width = K / 64;
         let groups = width / 5;
         let tail = width % 5;
@@ -425,20 +437,53 @@ unsafe fn apply<
         let bulk_packets = planes / width * groups;
         for g in 0..groups {
             let mut packet = vector(low, 2 * planes + 4 * ((base * groups + g) * 32 + lane));
-            panel!(g * 5, sign_words::peel(&mut packet));
-            panel!(g * 5 + 1, sign_words::peel(&mut packet));
-            panel!(g * 5 + 2, sign_words::peel(&mut packet));
-            panel!(g * 5 + 3, sign_words::peel(&mut packet));
-            panel!(g * 5 + 4, sign_words::peel(&mut packet));
+            macro_rules! bulk {
+                ($n:literal) => {{
+                    if const { matches!(LAYOUT, 8 | 9) } {
+                        panel!(
+                            g * 5 + $n,
+                            0u32,
+                            if const { LAYOUT == 9 && $n != 0 } {
+                                sign_words::digits::<true>(&mut packet)
+                            } else {
+                                sign_words::digits::<false>(&mut packet)
+                            }
+                        );
+                    } else {
+                        panel!(g * 5 + $n, sign_words::peel(&mut packet));
+                    }
+                }};
+            }
+            bulk!(0);
+            bulk!(1);
+            bulk!(2);
+            bulk!(3);
+            bulk!(4);
         }
         let ptr = base * tail * 32 + lane;
         // Reuse the generic reader on the compacted tail. Its last
         // parameter is half the word offset of the first tag packet.
         let start = planes + 2 * bulk_packets;
-        panel!(groups * 5, sign_words::unpack84(low, ptr, start));
-        panel!(groups * 5 + 1, sign_words::unpack84(low, ptr + 32, start));
+        macro_rules! leftover {
+            ($n:literal) => {{
+                if const { matches!(LAYOUT, 8 | 9) } {
+                    panel!(
+                        groups * 5 + $n,
+                        0u32,
+                        sign_words::unpack_digits(low, ptr + $n * 32, start)
+                    );
+                } else {
+                    panel!(
+                        groups * 5 + $n,
+                        sign_words::unpack84(low, ptr + $n * 32, start)
+                    );
+                }
+            }};
+        }
+        leftover!(0);
+        leftover!(1);
         if tail == 3 {
-            panel!(groups * 5 + 2, sign_words::unpack84(low, ptr + 64, start));
+            leftover!(2);
         }
     } else {
         for chunk in 0..K / (64 * step) {
@@ -979,6 +1024,58 @@ entry!(
     true,
     false,
     5
+);
+
+// Match the layout-5 token kernels and weight buffers exactly.
+// Layout 8 keeps all digits separate. Layout 9 also specializes
+// the four remaining quotients following the first extraction.
+entry!(
+    quint84_digits_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    8
+);
+entry!(
+    quint84_digits_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    8
+);
+entry!(
+    quint84_mul_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    9
+);
+entry!(
+    quint84_mul_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    9
 );
 
 // Two matched single-token paths. Layouts 6 and 7 read exactly the

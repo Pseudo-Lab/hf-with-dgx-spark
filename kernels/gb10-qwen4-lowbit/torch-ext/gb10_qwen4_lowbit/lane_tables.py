@@ -22,6 +22,21 @@ _SINGLE_ROUTE = ContextVar("single_route_tables", default=())
 
 
 _WARP_SIGNS = ContextVar("warp_signs", default=False)
+_DIGITS = ContextVar("quint_digits", default="token")
+
+
+@contextmanager
+def quint_digits(mode="mul"):
+    """Choose how to decode the same single-token quint84 packet stream."""
+    if type(mode) is not str or mode not in ("token", "digits", "mul"):
+        raise ValueError("Use token, digits or mul")
+    if mode != "token" and _WARP_SIGNS.get():
+        raise ValueError("Separate digits use shared sign masks")
+    handle = _DIGITS.set(mode)
+    try:
+        yield
+    finally:
+        _DIGITS.reset(handle)
 
 
 @contextmanager
@@ -29,6 +44,8 @@ def warp_signs(enabled=True):
     """Select register masks only for a single-token dual Walsh launch."""
     if type(enabled) is not bool:
         raise ValueError("Expected a boolean mask choice")
+    if enabled and _DIGITS.get() != "token":
+        raise ValueError("Separate digits use shared sign masks")
     token = _WARP_SIGNS.set(enabled)
     try:
         yield
@@ -463,6 +480,8 @@ class Projection:
         )
         if single:
             family = "_warp" if self.dual and _WARP_SIGNS.get() else "_token"
+            if self.quint and family == "_token":
+                family = "_" + _DIGITS.get()
         op = f"{self._format()}{family}_" + ("up" if k == 2048 else "down")
         out = x.new_empty((8 * size, m))
         warps = 4 if k == 2048 else 8
