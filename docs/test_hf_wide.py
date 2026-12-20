@@ -38,6 +38,37 @@ class Checks(unittest.TestCase):
             self.assertEqual(fast[0], "--spark-1024")
             self.assertEqual(fast[1], "bf16" if mode == "bf16" else "w3")
 
+    def test_start(self):
+        self.assertEqual(wide.order("start"), ("wide", "start", "start", "wide"))
+        for mode in wide.snapshot.PINS:
+            self.assertEqual(
+                wide.command(mode, "start"),
+                wide.command(mode, "wide") + ["--fast-preflight"],
+            )
+        for arm, n in (("start", 1024), ("wide", 2112)):
+            row = wide.expectations(arm) | {"ns": 11}
+            self.assertEqual(row["comparisons"], 2112)
+            self.assertEqual(row["status_reads"], n)
+            self.assertEqual(row["forwards"], 24)
+            self.assertEqual(
+                row["bf16_logit_bytes"],
+                248320
+                * 2
+                * sum(i * (i + 1) // 2 for i in (32, 32, 64, 64, 128, 256, 512, 1024)),
+            )
+            wide.check_start(row, arm, 12)
+            for k in row:
+                bad = row | {k: [] if k == "warmups" else 0}
+                self.assertRaises(ValueError, wide.check_start, bad, arm, 12)
+            self.assertRaises(ValueError, wide.check_start, row, arm, 11)
+            self.assertRaises(
+                ValueError,
+                wide.check_start,
+                row,
+                "wide" if arm == "start" else "start",
+                12,
+            )
+
     def test_short(self):
         import hc_tail_run as blocks
 
