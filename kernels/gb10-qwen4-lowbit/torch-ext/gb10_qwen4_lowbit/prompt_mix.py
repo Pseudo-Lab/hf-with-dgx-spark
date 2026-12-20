@@ -88,6 +88,20 @@ def _probe(context, index, attention):
     return True
 
 
+def _recording(runner, n):
+    from . import checks, prompt_routes
+
+    plan = _PLAN.get()
+    return (
+        256 <= n <= 2048
+        and plan is not None
+        and plan[0] is runner
+        and checks._CAPTURING.get()
+        and prompt_routes._ACTIVE.get()
+        and prompt_routes._PENDING.get() is not None
+    )
+
+
 def _mix(original, runner, calls, hyper_input):
     x = hyper_input
     op = original.__self__
@@ -107,7 +121,10 @@ def _mix(original, runner, calls, hyper_input):
         or torch.is_grad_enabled()
         or torch.is_autocast_enabled("cuda")
         or torch.compiler.is_compiling()
-        or torch.cuda.is_current_stream_capturing()
+        or (
+            (capturing := torch.cuda.is_current_stream_capturing())
+            and not _recording(runner, x.size(1))
+        )
         or type(up) is not dense.PackedLinear
         or "forward" in vars(up)
         or up._forward_hooks
@@ -133,6 +150,8 @@ def _mix(original, runner, calls, hyper_input):
     if matrix is None:
         matrix = dense.unpack(up.packed).view(8192, 256)
     out, weights = _run(runner.front, inner, matrix, norm, inject, runner.tables)
+    if capturing:
+        front._hit("prompt_mix_graph")
     calls["prompt_mix64" if x.size(1) <= 2048 else "prompt_mix32"] += 1
     if weights is None:
         return out

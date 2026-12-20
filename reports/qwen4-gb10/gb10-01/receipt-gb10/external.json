@@ -1,0 +1,113 @@
+{
+  "repository": "cantkow/TensorFold",
+  "revision": "305fc6bfc812877408ca70a6a084a65cd9cfe764",
+  "receipt": "b53aa49bce4d3a8cad3b36a3307c8c679fd5a7830bb3239a935b637730ee9617",
+  "pack": "5647c3607229fbb83869ab2b88e0bdf48527425d4d2c887144e54bdcbddfed5d",
+  "published": {
+    "mean_base_tok_s": 31.41,
+    "mean_head_tok_s": 35.331,
+    "gain_pct": 12.483,
+    "base_noise_pct": 4.117
+  },
+  "order": [
+    "base",
+    "head",
+    "head",
+    "base"
+  ],
+  "rates": [
+    30.777,
+    35.378,
+    35.285,
+    32.044
+  ],
+  "base": [
+    {
+      "id": "prose_greedy",
+      "tokens": 128,
+      "cached_tokens": 0,
+      "prompt_tokens": 41,
+      "ttft_s": 0.0925,
+      "tok_s": 32.015
+    },
+    {
+      "id": "code_greedy",
+      "tokens": 128,
+      "cached_tokens": 0,
+      "prompt_tokens": 48,
+      "ttft_s": 0.0984,
+      "tok_s": 32.063
+    },
+    {
+      "id": "reasoning_greedy",
+      "tokens": 128,
+      "cached_tokens": 0,
+      "prompt_tokens": 59,
+      "ttft_s": 0.103,
+      "tok_s": 32.138
+    },
+    {
+      "id": "prose_seeded",
+      "tokens": 64,
+      "cached_tokens": 0,
+      "prompt_tokens": 35,
+      "ttft_s": 0.0865,
+      "tok_s": 31.875
+    }
+  ],
+  "head": [
+    {
+      "id": "prose_greedy",
+      "tokens": 128,
+      "cached_tokens": 0,
+      "prompt_tokens": 41,
+      "ttft_s": 0.0935,
+      "tok_s": 35.511
+    },
+    {
+      "id": "code_greedy",
+      "tokens": 128,
+      "cached_tokens": 0,
+      "prompt_tokens": 48,
+      "ttft_s": 0.0993,
+      "tok_s": 35.459
+    },
+    {
+      "id": "reasoning_greedy",
+      "tokens": 128,
+      "cached_tokens": 0,
+      "prompt_tokens": 59,
+      "ttft_s": 0.1031,
+      "tok_s": 35.301
+    },
+    {
+      "id": "prose_seeded",
+      "tokens": 64,
+      "cached_tokens": 0,
+      "prompt_tokens": 35,
+      "ttft_s": 0.0856,
+      "tok_s": 34.475
+    }
+  ],
+  "inputs": [
+    {
+      "name": "prose_greedy",
+      "tokens": 41,
+      "text": "e8306b2f5931fb3043c2d75193f82bab8fd825cc83e82ccdda0d88749949bd36",
+      "client": "1727c815c23356707525e722345cf1a328d53b40702603047d7c24c2c1938d3c"
+    },
+    {
+      "name": "code_greedy",
+      "tokens": 48,
+      "text": "b91e58ebe1870ed79ba3ba1d9e2e7d050b658a0c7bf1ba9c973134cffd75ecd1",
+      "client": "44ff25ce3b51eeca0b3fad2e16ec185dac7adf619174b5d9f63ad9c59f52b34e"
+    },
+    {
+      "name": "reasoning_greedy",
+      "tokens": 59,
+      "text": "f63cd96d8eb8b230546ba58f5d0effb663fb69833916cea4ce76517a6516b73b",
+      "client": "29e0272f3ec602cdfe48d3be3ee23911ad662fad275e0731c6b9a054c96ce6cf"
+    }
+  ],
+  "exactness": "1e80c64bb6e9740ddcb9978b3c5ce0d14d7b4348e298afc1dbc8d30eff09225d"
+}

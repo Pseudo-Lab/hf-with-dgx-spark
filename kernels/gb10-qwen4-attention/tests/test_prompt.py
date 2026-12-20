@@ -160,6 +160,18 @@ def test_prefix_outputs(kernel, gb10, n, case):
     with kernel.pipelined_qsa(skip_empty=True, grouped=True) as hits:
         _same(p.attend(q, k, v, selection), ref)
     assert hits == {"attend_grouped": 1}
+    with kernel.pipelined_qsa(
+        skip_empty=True, grouped=True, channel_blocks=True
+    ) as hits:
+        _same(p.attend(q, k, v, selection), ref)
+    assert hits == {"attend_channels": 1}
+    for mode in ("bands", "pairs", "auto"):
+        with kernel.pipelined_qsa(
+            skip_empty=True, grouped=True, prompt_tiles=mode
+        ) as tile_calls:
+            _same(p.attend(q, k, v, selection), ref)
+        which = p._tile_name(q.shape[-2]) if mode == "auto" else "attend_" + mode
+        assert tile_calls == {which: 1}
     _same(got, base.prefill(q, k, v, selection))
     with p.observe(attention=False) as calls:
         assert p.attend(q, k, v, selection) is None
@@ -219,6 +231,18 @@ def test_omitted_tile_zero_sign(kernel, gb10, n, case):
     with kernel.pipelined_qsa(skip_empty=True, grouped=True) as calls:
         _same(p.attend(q, k, v, selection), ref)
         assert calls == {"attend_grouped": 1}
+    with kernel.pipelined_qsa(
+        skip_empty=True, grouped=True, channel_blocks=True
+    ) as calls:
+        _same(p.attend(q, k, v, selection), ref)
+        assert calls == {"attend_channels": 1}
+    for mode in ("bands", "pairs", "auto"):
+        with kernel.pipelined_qsa(
+            skip_empty=True, grouped=True, prompt_tiles=mode
+        ) as tile_calls:
+            _same(p.attend(q, k, v, selection), ref)
+        which = p._tile_name(q.shape[-2]) if mode == "auto" else "attend_" + mode
+        assert tile_calls == {which: 1}
     with kernel.reuse_qsa() as log:
         _same(p.attend(q, k, v, selection, layer=3), ref)
         q[:, :, 261, 7] = q[:, :, 261, 7] + 4
@@ -360,6 +384,18 @@ def test_sparse_panels(kernel, gb10, n, variant):
     with kernel.pipelined_qsa(skip_empty=True, grouped=True) as calls:
         _same(p.attend(q, k, v, mask), ref)
     assert calls == {"attend_grouped": 1}
+    with kernel.pipelined_qsa(
+        skip_empty=True, grouped=True, channel_blocks=True
+    ) as calls:
+        _same(p.attend(q, k, v, mask), ref)
+    assert calls == {"attend_channels": 1}
+    for mode in ("bands", "pairs", "auto"):
+        with kernel.pipelined_qsa(
+            skip_empty=True, grouped=True, prompt_tiles=mode
+        ) as tile_calls:
+            _same(p.attend(q, k, v, mask), ref)
+        which = p._tile_name(q.shape[-2]) if mode == "auto" else "attend_" + mode
+        assert tile_calls == {which: 1}
 
 
 def test_grouped_control(kernel, monkeypatch):
@@ -411,3 +447,100 @@ def test_grouped_raw(kernel, gb10, n):
     v[..., 1::2] *= 2.0**-128
     ref = p._attend(fns["attend"], q, k, v, bits)
     _same(p._attend(fns["attend_grouped"], q, k, v, bits), ref)
+    _same(p._attend(fns["attend_channels"], q, k, v, bits), ref)
+    for name in ("attend_bands", "attend_pairs"):
+        _same(p._attend(p._tile_grid(name, fns[name]), q, k, v, bits), ref)
+
+
+def test_channel_block_control(kernel, monkeypatch):
+    p = _mod(kernel, "prompt")
+    x = torch.empty(0)
+    fns = {"attend_grouped": 2, "attend_channels": 3}
+    monkeypatch.setattr(p.membership, "_loaded", lambda _: fns)
+    monkeypatch.setattr(p, "qualified", lambda name, device: name == "attend_grouped")
+    with (
+        pytest.raises(ValueError, match="grouped"),
+        kernel.pipelined_qsa(skip_empty=True, channel_blocks=True),
+    ):
+        pass
+    with (
+        pytest.raises(TypeError, match="boolean"),
+        kernel.pipelined_qsa(skip_empty=True, grouped=True, channel_blocks=1),
+    ):
+        pass
+    with kernel.pipelined_qsa(skip_empty=True, grouped=True) as outer:
+        with kernel.pipelined_qsa(
+            skip_empty=True, grouped=True, channel_blocks=True
+        ) as inner:
+            assert p._full(1, x) == 1
+            monkeypatch.setattr(p, "qualified", lambda name, device: True)
+            assert p._full(1, x) == 3
+            del fns["attend_channels"]
+            assert p._full(1, x) == 1
+        assert p._full(1, x) == 2
+    assert outer == {"attend_grouped": 1} and inner == {"attend_channels": 1}
+    assert p._full(1, x) == 1
+
+
+def test_tile_control(kernel, monkeypatch):
+    p = _mod(kernel, "prompt")
+    fns = {"attend_bands": 3, "attend_pairs": 4}
+    monkeypatch.setattr(p.membership, "_loaded", lambda _: fns)
+    monkeypatch.setattr(p, "qualified", lambda name, device: True)
+
+    def select(n):
+        # This internal choice happens only after the usual CUDA, backend
+        # and layout gates. No GPU or model is needed for the dispatch test.
+        return p._full(1, torch.empty((n, 1)))
+
+    for mode in (False, 0, "", 42, "dynamic"):
+        with (
+            pytest.raises(ValueError, match="prompt_tiles"),
+            kernel.pipelined_qsa(skip_empty=True, grouped=True, prompt_tiles=mode),
+        ):
+            pass
+    with (
+        pytest.raises(ValueError, match="grouped"),
+        kernel.pipelined_qsa(skip_empty=True, prompt_tiles="auto"),
+    ):
+        pass
+    with (
+        pytest.raises(ValueError, match="channel_blocks"),
+        kernel.pipelined_qsa(
+            skip_empty=True, grouped=True, channel_blocks=True, prompt_tiles="bands"
+        ),
+    ):
+        pass
+    with kernel.pipelined_qsa(
+        skip_empty=True, grouped=True, prompt_tiles="auto"
+    ) as outer:
+        assert select(2049) == select(p._PAIR_START - 1) == 3
+        assert select(p._PAIR_START) == select(32768) == p._PairTile(4)
+        assert p._PAIR_START == 30720
+        with kernel.pipelined_qsa(
+            skip_empty=True, grouped=True, prompt_tiles="pairs"
+        ) as inner:
+            assert select(2049) == p._PairTile(4)
+        del fns["attend_pairs"]
+        assert select(32768) == 1
+        monkeypatch.setattr(p, "qualified", lambda name, device: False)
+        assert select(2049) == 1
+    assert select(2049) == 1
+    assert outer == {"attend_bands": 2, "attend_pairs": 2}
+    assert inner == {"attend_pairs": 1}
+
+
+def test_tile_launch_control(kernel, monkeypatch):
+    p = _mod(kernel, "prompt")
+    launches = []
+
+    def launch(fn, x, threads, *buffers, rows):
+        launches.append((fn, x, threads, rows))
+
+    monkeypatch.setattr(p.membership, "_launch", launch)
+    monkeypatch.setattr(p, "prep", lambda *args: (torch.empty(1, 384),))
+    q = torch.empty((257, 1))
+    for name in ("attend_channels", "attend_bands", "attend_pairs"):
+        result = p._attend(p._tile_grid(name, 7), q, None, None, None)
+        assert result.shape == (1, 257, 16, 256)
+    assert launches == [(7, 12, 128, 16), (7, 12, 128, 16), (7, 24, 128, 16)]

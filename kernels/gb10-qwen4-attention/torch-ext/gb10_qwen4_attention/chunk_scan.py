@@ -145,23 +145,31 @@ def eligible(q, k, keys, values, intra, decay, state, tokens):
 
 
 _active = ContextVar("gb10_rust_scan", default=None)
+_head_first = ContextVar("gb10_delta_head_first", default=False)
 
 
 @contextmanager
-def rust_scan(enabled=True):
+def rust_scan(enabled=True, *, head_first=False):
     """Opt into CUDA Rust prefill scans in this scope.
 
     Enter before the first prefill or graph capture. Already captured graphs
     keep their selected implementation. The returned counter measures host
     launches (including captures, excluding replays). No activations are kept.
+
+    With head_first=True, consecutive blocks handle separate heads and
+    the first two dot products advance in groups of 32 ordered terms.
     """
-    if type(enabled) is not bool:
-        raise TypeError("Pass a boolean to rust_scan")
+    if type(enabled) is not bool or type(head_first) is not bool:
+        raise TypeError("Pass booleans to rust_scan")
+    if head_first and not enabled:
+        raise ValueError("Head order requires the Rust scan")
     calls = Counter()
     mark = _active.set(calls if enabled else None)
+    order = _head_first.set(head_first)
     try:
         yield calls
     finally:
+        _head_first.reset(order)
         _active.reset(mark)
 
 
@@ -196,23 +204,23 @@ def _run(fn, q, k, keys, values, intra, decay, state, tokens):
 def dispatch(q, k, keys, values, intra, decay, state, tokens):
     """Called only after eligible() checks private layouts, types and precision."""
     calls = _active.get()
+    heads = _head_first.get()
     if calls is not None and (
         type(tokens) is int
         and supported(q)
         and _aligned(q, k, keys, values, intra, state)
-        and qualified("rust_scan", q.device)
+        and qualified("rust_scan_heads" if heads else "rust_scan", q.device)
     ):
         fns = membership._loaded(q.device)
         if fns is not None:
-            result = _run(
-                fns["delta_scan"], q, k, keys, values, intra, decay, state, tokens
-            )
-            calls["delta_scan"] += 1
+            name = "delta_scan_heads" if heads else "delta_scan"
+            result = _run(fns[name], q, k, keys, values, intra, decay, state, tokens)
+            calls[name] += 1
             return result
     return scan(q, k, keys, values, intra, decay, state, tokens)
 
 
-def check(device, gen, *, rust=False):
+def check(device, gen, *, rust=False, head_first=False):
     def random(*shape):
         return torch.randn(
             1, 32, *shape, dtype=torch.float32, device=device, generator=gen
@@ -243,7 +251,9 @@ def check(device, gen, *, rust=False):
         fns = membership._loaded(device)
         if fns is None:
             return False
-        actual, final = _run(fns["delta_scan"], *args)
+        actual, final = _run(
+            fns["delta_scan_heads" if head_first else "delta_scan"], *args
+        )
     else:
         actual, final = scan(*args)
     out = []

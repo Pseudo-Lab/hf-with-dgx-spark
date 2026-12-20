@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>한 번 띄워 몇 건을 처리할까? · KREW</title>
+<style>
+:root{--ink:#132d36;--note:#48626d;--line:#cfdddf;--sea:#006857;--base:#395b93;font:16px/1.6 "Noto Sans CJK KR","Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums;color:var(--ink);background:#f4f6f5}
+*{box-sizing:border-box}body,h1,h2,p,fieldset{margin:0}h1,h2{letter-spacing:-.046em;line-height:1.35}
+header{background:#102f39;color:#fff;border-top:5px solid #5fc6af}
+.wrap{width:min(1060px,94%);margin:auto}
+header .wrap{padding:24px 0 26px}h1{font-size:clamp(25px,3.3vw,39px);margin:8px 0}
+header .label{color:#9ae5cf;font-weight:700;font-size:14px;letter-spacing:.05em}header p{color:#dfeded}
+main{padding:22px 0 30px}section,.grid fieldset{border:1px solid var(--line);border-radius:16px;background:#fff;padding:clamp(14px,2.2vw,24px);min-width:0}
+.grid{display:grid;grid-template-columns: .96fr 1.8fr;gap:18px}h2,legend{font-weight:750;font-size:19px}legend{float:left;padding:0}legend+*{clear:both}
+button,select{font:inherit;color:inherit;cursor:pointer;background:white;border-radius:8px;border:1px solid #9ab0b7;font-size:15px;padding:7px 10px}
+button:hover,select:hover{background:#ebf2f1}input,select{width:100%}select{margin-top:11px}input[type=range]{margin:3px 0 0;accent-color:var(--sea);cursor:pointer}
+:focus-visible{outline:3px solid #a25719;outline-offset:3px}
+.controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px}
+.control{margin-top:12px}.line{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}.control output{font-weight:700;color:var(--sea)}.control label{font-size:15px}
+.sub,details,footer{font-size:14px;color:var(--note)}.sub{margin-top:8px}
+#verdict{font-weight:780;font-size:clamp(21px,2.6vw,29px);letter-spacing:-.045em;color:var(--sea);line-height:1.37;margin:12px 0 6px}
+.entry{margin-top:20px}.entry b{font-size:18px}.entry strong{font-size:21px}
+.track{width:100%;background:#edf2f4;border-radius:6px;display:flex;overflow:hidden;height:30px;margin:6px 0}.first{background:#82989e}.bar{background:var(--base)}#wide .bar{background:var(--sea)}
+.swatch{display:inline-block;width:.9em;height:.9em;margin:0 5px 0 0;border-radius:2px}
+.keys{margin-top:17px;display:flex;gap:15px;flex-wrap:wrap;font-size:14px}
+section+section,.more{margin-top:18px}.nums{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}.nums p{font-size:15px}
+.code{display:block;font-size:14px;overflow-wrap:anywhere;background:#eef3f4;padding:8px 10px;margin:8px 0;word-break:break-word;border-radius:6px}
+details{padding:14px 0 0;border-top:1px solid var(--line);margin-top:14px}
+summary{color:var(--ink);font-weight:650;cursor:pointer}
+footer{padding-top:16px}a{color:#005c73}
+#notice{padding:10px 12px;border-left:3px solid #aa632b;background:#fdf6ea;margin-top:14px;font-size:14px}
+@media(max-width:760px){.grid,.nums{grid-template-columns:1fr}.grid{gap:13px}.entry strong{font-size:19px}.control{margin-top:8px}header p{font-size:14px}.line{row-gap:0}}
+@media print{body{background:white}header{background:white;color:var(--ink)}header p,header .label{color:var(--note)}.track,.swatch{print-color-adjust:exact}.controls,input{display:none}}
+</style>
+<header><div class="wrap">
+<div class="label">HF KREW　/　DGX SPARK　/　QWEN4-35B-A3B</div>
+<h1>한 번 띄워 몇 건을 처리할까?</h1>
+<p>JSON 200항목을 한 번 생성한 뒤, 모델을 유지하고 요청을 한 건씩 더 보낼 때의 누적 시간을 비교합니다.</p>
+</div></header>
+<main class="wrap">
+<div class="grid">
+<fieldset>
+<legend>첫 JSON 이후의 요청</legend>
+<select id="mode" aria-label="가중치"><option value="bf16">BF16 · 무손실</option><option value="w3-shared">W3 · 보정 문장 없이 압축</option></select>
+<p class="sub" id="precision"></p>
+<div id="inputs"></div>
+<div class="controls"><button id="once">첫 요청만</button><button id="ten">JSON 총 10건</button><button id="equal">각 5건 추가</button></div>
+</fieldset>
+<section aria-live="polite" aria-atomic="true">
+<h2 id="title">누적 시간</h2>
+<p id="verdict"></p>
+<p id="breakEven"></p>
+<div id="base" class="entry"></div><div id="wide" class="entry"></div>
+<div class="keys"><span><i class="swatch first"></i>준비 포함 첫 요청</span><span><i class="swatch bar"></i>128행 추가 요청</span><span><i class="swatch" style="background:var(--sea)"></i>1,024행 추가 요청</span></div>
+<p id="notice"></p>
+</section>
+</div>
+<section class="more">
+<h2>같은 정밀도 안에서 두 실행 설정 비교</h2>
+<div class="nums"><div><strong>128행 상한</strong><code id="short" class="code"></code><p id="left"></p></div>
+<div><strong>1,024행 상한</strong><code id="long" class="code"></code><p id="right"></p></div></div>
+<p class="sub">저장소의 빌드와 체크포인트가 필요합니다. 측정한 W3에는 두 설정 모두 <code>--cached</code>로 같은 ring-mid 파일을 사용했습니다. 처음 양자화하는 비용은 빠져 있습니다.</p>
+<details><summary>계산식과 측정 범위</summary>
+<p>같은 설정으로 두 번 프로세스를 시작했습니다. 첫 시간은 CLI 진입부터 모델·그래프 준비와 검증, 최초 JSON의 텍스트 출력까지입니다. 이후 비용은 입력 처리와 마지막 출력 토큰까지의 동기화를 포함한 네 번의 평균에 추가 건수를 곱합니다. 파일·모듈 준비, 텍스트 변환, 증거 해시 계산은 반복 시간에 포함하지 않았습니다.</p>
+<p>막대 아래에는 각 프로세스에서 얻은 값으로 따로 추정한 누적 시간 둘을 표시합니다. 환경과 실행 순서에 따라 달라집니다. 이 두 값이 겹친다는 표시는 두 설정의 최솟값과 최댓값 구간이 겹친다는 뜻입니다. 통계적 신뢰구간은 계산하지 않았습니다.</p>
+<p>출력 수와 패턴이 같은 세 입력에 대한 단순 합산입니다. 동시 요청, 임의 질문의 속도, 장시간 운용에서의 발열과 모델의 답변 품질은 예측하지 않습니다.</p>
+</details>
+</section>
+<footer>저장소에서 확인할 수 있는 <a href="spark-1024.md">절차와 제한</a> · <a href="gb10-01/hf-wide/summary.json">원자료 집계</a> · 처음 부르는 명령부터 포함한 GB10 한 대의 기록</footer>
+<noscript>수치 표시에는 JavaScript가 필요합니다. 보고서에서 원자료를 열 수 있습니다.</noscript>
+</main>
+<script id="samples" type="application/json">{"bf16":{"base":[{"first":86129384232,"index":0,"peak":63945797632,"warm":{"conv":[18423629455,13513660642],"prose":[27079323918,20098677235],"struct":[13882211244,13947931273]}},{"first":86929683697,"index":3,"peak":63945797632,"warm":{"conv":[20554555065,13568401430],"prose":[31093009581,20020103488],"struct":[13931464642,13942212989]}}],"wide":[{"first":110449644164,"index":1,"peak":80085465600,"warm":{"conv":[13466895850,13448531468],"prose":[19881875267,19788326511],"struct":[9942033764,9940307841]}},{"first":110485258801,"index":2,"peak":80085465600,"warm":{"conv":[13543065032,13420041354],"prose":[20098425974,19741970321],"struct":[9938890190,9934897132]}}]},"w3-shared":{"base":[{"first":38532308684,"index":0,"peak":38051675648,"warm":{"conv":[7710845179,7745943995],"prose":[10601359436,10614339943],"struct":[7165785556,7173393016]}},{"first":35694343100,"index":3,"peak":38051675648,"warm":{"conv":[7718610152,7670393354],"prose":[10561065482,10534149059],"struct":[7176767267,7163611936]}}],"wide":[{"first":60762260169,"index":1,"peak":54546700288,"warm":{"conv":[7300154045,7323938974],"prose":[9982897691,9979338471],"struct":[6106235405,6104137693]}},{"first":58049774556,"index":2,"peak":54546700288,"warm":{"conv":[7317780499,7324959112],"prose":[10047780799,10051282472],"struct":[6112326543,6113436104]}}]}}</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("samples").textContent);
+const el=id=>document.getElementById(id), mean=a=>a.reduce((acc,x)=>acc+x,0)/a.length;
+const sec=x=>(x/1e9).toFixed(2)+"초";
+const labels={struct:"JSON 200항목",conv:"대화",prose:"산문"};
+const cases=Object.keys(labels);
+for(const k of cases){
+ const item=document.createElement("div");
+ item.className="control";
+ item.innerHTML='<div class="line"><label for="'+k+'">'+labels[k]+'</label><output id="count-'+k+'" for="'+k+'"></output></div><input id="'+k+'" type="range" min="0" max="40" value="0">';
+ el("inputs").append(item);
+ el(k).oninput=draw;
+}
+function summarize(rows,counts){
+ const first=mean(rows.map(r=>r.first));
+ const plus=k=>mean(rows.map(r=>mean(r.warm[k])));
+ const times=rows.map(r=>r.first+cases.reduce((s,k)=>s+counts[k]*mean(r.warm[k]),0));
+ return {first,plus,times,total:mean(times),peak:Math.max(...rows.map(r=>r.peak))/2**30};
+}
+function show(id,title,stats,max){
+ el(id).innerHTML='<div class="line"><b>'+title+'</b><strong>'+sec(stats.total)+'</strong></div><div class="track" aria-hidden="true"><div class="first"></div><div class="bar"></div></div><p class="sub"></p>';
+ const block=el(id);
+ block.querySelector(".first").style.width=stats.first/max*100+"%";
+ block.querySelector(".bar").style.width=(stats.total-stats.first)/max*100+"%";
+ block.querySelector(".sub").textContent="첫 요청 "+sec(stats.first)+" + 추가 "+sec(stats.total-stats.first)+" · 두 실행 추정값 "+stats.times.map(sec).join(" / ");
+}
+function draw(){
+ const bf=el("mode").value==="bf16",arms=data[el("mode").value];
+ const counts=Object.fromEntries(cases.map(k=>[k,+el(k).value]));
+ for(const k of cases) el("count-"+k).value="+"+counts[k]+"건";
+ const n=Object.values(counts).reduce((a,b)=>a+b,1);
+ const a=summarize(arms.base,counts),b=summarize(arms.wide,counts);
+ const margin=a.total-b.total,max=Math.max(a.total,b.total);
+ const gain=a.plus("struct")-b.plus("struct");
+ const min= gain>0 ? Math.max(0,Math.floor((b.first-a.first)/gain)+1)+1 : null;
+ el("title").textContent="총 "+n+"건 · "+(bf?"BF16":"W3")+(n===1?" 첫 실행 실측 평균":" 누적 시간 추정");
+ el("verdict").textContent=Math.abs(margin)<1e7?"차이가 0.01초 미만입니다":(margin>0?"1,024행":"128행")+" 설정이 "+sec(Math.abs(margin))+" 빠릅니다";
+ el("breakEven").textContent=min ? "JSON만 반복하면 총 "+min+"건부터 1,024행 쪽이 앞섭니다." : "JSON만 반복해도 1,024행의 이점이 없습니다.";
+ el("precision").textContent=bf?"원본 BF16의 세 응답과 대조했습니다.":"같은 W3 안에서 비교합니다. BF16과 답이 달라질 수 있습니다.";
+ show("base","128행 상한",a,max);show("wide","1,024행 상한",b,max);
+ const overlap=Math.max(Math.min(...a.times),Math.min(...b.times))<=Math.min(Math.max(...a.times),Math.max(...b.times));
+ el("notice").textContent=(overlap?"두 실행에서 얻은 추정 범위가 겹칩니다. ":"")+"동일한 세 입력의 관측값을 사용했습니다. 검증 폭과 함께 바뀐 커널 설정의 효과도 포함합니다.";
+ const name=bf?"bf16":"w3";
+ el("short").textContent="--spark "+name+(bf?"":" --linked-shared")+" --reuse-preflight";
+ el("long").textContent="--spark-1024 "+name;
+ for(const [id,stats] of [["left",a],["right",b]]){
+  el(id).textContent="최대 텐서 할당 "+stats.peak.toFixed(2)+" GiB · 추가 한 건당 "+cases.map(k=>labels[k]+" "+sec(stats.plus(k))).join(", ");
+ }
+}
+function reset(j,c,p){el("struct").value=j;el("conv").value=c;el("prose").value=p;draw()}
+el("mode").onchange=draw;
+el("once").onclick=()=>reset(0,0,0);
+el("ten").onclick=()=>reset(9,0,0);
+el("equal").onclick=()=>reset(5,5,5);
+reset(9,0,0);
+</script>
+</html>

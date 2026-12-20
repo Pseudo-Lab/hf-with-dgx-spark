@@ -215,6 +215,15 @@ def _check(status):
         raise RuntimeError(f"CUDA n-gram transfer failed with driver status {status}")
 
 
+# Extra, per-prompt CPU transfer slots past the initial 16 MiB.
+# The cap is for requested payload bytes, before allocator rounding.
+_EXTRA_BYTES = 64 << 20
+
+
+def _bytes(n):
+    return (n * 264 + 255) & -256
+
+
 class _Transfer:
     """One per worker. Only the CPU callback receives file addresses."""
 
@@ -238,20 +247,47 @@ class _Transfer:
             16 << 20, dtype=torch.uint8, device="cpu", pin_memory=True
         )
         self.used = 0
+        self._extra = []
+        self._unused = {}
         self.nodes = []
         self.page = os.sysconf("SC_PAGE_SIZE")
 
-    def _reserve(self, n):
-        length = (n * 264 + 255) & -256
+    def prepare_prefill(self, tokens):
+        """Reserve host rows outside capture, preserving all earlier addresses."""
+        if type(tokens) is not int or not 13 <= tokens <= 2048:
+            raise ValueError("Expected 13 to 2048 prompt tokens")
+        if torch.cuda.is_current_stream_capturing():
+            raise RuntimeError("Prepare n-gram buffers outside graph capture")
+        n = tokens * 16
+        length = _bytes(n)
         with self.lock:
-            if self.used + length > self.storage.numel():
+            if self.used + length <= self.storage.numel() or n in self._unused:
+                return
+            if length + sum(t.numel() for t in self._extra) > _EXTRA_BYTES:
                 raise RuntimeError(
                     "Mapped n-gram graph storage exhausted. Use a fresh worker"
                 )
-            base = self.storage.data_ptr() + self.used
+            # One additional span per capture. Hold it in this process
+            # even after the Python graph and model have been discarded.
+            buf = torch.empty(length, dtype=torch.uint8, device="cpu", pin_memory=True)
+            self._extra.append(buf)
+            self._unused[n] = buf
+
+    def _reserve(self, n):
+        length = _bytes(n)
+        with self.lock:
+            if self.used + length > self.storage.numel():
+                extra = self._unused.pop(n, None)
+                if extra is None:
+                    raise RuntimeError(
+                        "Mapped n-gram graph storage exhausted. Use a fresh worker"
+                    )
+                base = extra.data_ptr()
+            else:
+                base = self.storage.data_ptr() + self.used
+                self.used += length
             node = _Request(base, ctypes.addressof(self.bases), base + n * 8, n)
             self.nodes.append(node)
-            self.used += length
         return node
 
     @staticmethod

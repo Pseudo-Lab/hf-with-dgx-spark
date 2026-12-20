@@ -13,6 +13,8 @@
 
 오차는 BF16으로 복원한 값과 원본의 제곱 오차 합을 원본 제곱합으로 나눈 값이다. 전체 오차는 FP64 합계에서 구했다. 순환 W3는 원래 캐시의 해당 행을 복원했다. 3비트 기호와 128개당 FP16 배율, 열별 배율과 코드북을 쓴다. P4는 4비트 기호 자체에 표 선택 정보를 담는다. [이전의 16개 묶음 실험](adaptive-blocks.md)은 세 번째 표본을 써서 여기의 네 번째 표본과 행이 다르다.
 
+[위치별 부호 비교](walsh.md)에서는 8개짜리 묶음과 표 크기를 유지하고, 위치마다 부호를 선택하도록 바꿨다. 같은 횟수 후보에서 재학습한 대조군에 비해 가중치 오차가 2.5비트는 3.85%, 3.5비트는 1.56% 줄었다.
+
 [두 값을 함께 복원하는 후속 실험](pair-tables.md)에서는 같은 크기의 압축 데이터로 오차가 2.5비트에서 8.74%, 3.5비트에서 9.03% 더 줄었다. 별도 복원표의 크기와 인코딩 비용은 늘어난다.
 
 ## 스레드가 읽는 순서로 묶은 이유
@@ -235,4 +237,24 @@ do
   python -Bu lane_prompt_run.py "$CKPT" "$PRIVATE" "$INPUTS" "$OUTPUT" --stream --bits "$b"
   python -BES lane_prompt_check.py "$OUTPUT" --inputs "$INPUTS" --git --stream --bits "$b" --write
 done
+```
+
+## HF CLI에서 저장 폭만 줄인 비교
+
+**4개 위치에서 서로 다른 전문가를 8개씩 고른 경우에는 압축이 네 투영 모두에서 유리했다.** [벤치마크](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/548dc5cd164f1f3b3fdee7dc94fc52ad548da96b/kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py#L1727)의 `AdaptiveLaneExperts`에서 난수 시드 9307로 BF16 가중치와 입력, 전문가 순열을 고정했다. 같은 정수 코드와 표 번호를 4비트에 맞춰 채우거나 빈 비트 없이 저장했다. 시간은 넓은 형식에서 압축 형식으로 바꿨을 때의 호출당 GPU 중앙값이다.
+
+| 유효 비트 | 투영 | 코드와 표 MiB | HF 개발판 µs | 비트 검사판 µs |
+|---:|---|---:|---:|---:|
+| 2.5 | gate·up | 32→20 | 136.63→35.03 | 141.12→34.26 |
+| 2.5 | down | 16→10 | 17.89→14.71 | 16.84→14.93 |
+| 3.5 | gate·up | 32→28 | 134.40→95.48 | 138.67→99.43 |
+| 3.5 | down | 16→14 | 17.64→15.40 | 18.46→15.19 |
+
+저장량 표는 MiB로 반올림했다. 각 셀의 두 크기에 복원표 256바이트가 포함된다. 일반 배열로 복원한 BF16 가중치에 요청별 `torch.bmm`을 적용해 전체 결과를 정수 비트로 확인했다. 준비 단계에서는 지정한 CUDA Rust 커널 하나만 호출했는지도 검사했다. 표 구성과 검증은 시간에서 제외했다. 각 CLI는 5회 예열 후 10회 호출을 묶은 CUDA 그래프를 25회 측정했다. 이 비교는 **같은 양자화 값**의 저장 방식을 다룬다. [값 두 개를 함께 복원하는 경우](pair-tables.md#hf-cli에서-쌍-복원표의-읽기-비용)나 다른 전문가 분포에서도 같은 효과가 난다고 볼 수 없다.
+
+[원자료](gb10-01/hf-lane-experts.json)에는 [HF 개발판](https://github.com/huggingface/kernels/commit/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b), [비트 검사판](../../docs/hf-benchmark-bits.md), 0.19.1의 패키지 전체 189건씩을 기록했다. 0.19.1의 일반 호출은 표에서 뺐다. 별도로 패키지 시험 170건, 해당 커널을 고른 Compute Sanitizer 메모리 검사 8건을 통과했다.
+
+```bash
+python -BES docs/check_hf_lane_experts.py --git
+python -BES docs/test_hf_lane_experts.py
 ```

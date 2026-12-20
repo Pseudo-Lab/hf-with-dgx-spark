@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 624" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4-35B-A3B on GB10 · Time to first token and six complete responses</title>
+<desc id="desc">Times for the previous optimized model, grouped attention alone and all three kernel changes, compared within each precision. Each row starts at zero. Lines mark observed ranges.</desc>
+<rect width="960" height="624" rx="14" fill="#f5f8fa"/>
+<g font-family="DejaVu Sans, sans-serif" font-size="16" fill="#162c40">
+<text x="30" y="38" font-size="24" font-weight="700">Qwen4-35B-A3B   /   GB10</text>
+<text x="462" y="37" font-size="17" font-weight="400">Seconds   ·   shorter is better   ·   lines show range</text>
+<text x="139" y="82" font-size="20" font-weight="700">BF16</text>
+<text x="540" y="82" font-size="20" font-weight="700">W3   /   ring-mid</text>
+<path d="M30 103H930" stroke="#b8c8d8"/>
+<text x="30" y="129" font-size="17" font-weight="700">8,154 input tokens   /   to first token</text>
+<text x="789" y="129" font-size="15" font-weight="400">Axis   0 to 2 s</text>
+<text x="30" y="165" font-size="16" font-weight="700">A   Prior</text>
+<rect x="139" y="149" width="246.98" height="20" fill="#506478" rx="3"/>
+<path d="M384.58 159H387.46M384.58 151v16M387.46 151v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="165" font-size="17" font-weight="700">1.796 s</text>
+<rect x="540" y="149" width="225.04" height="20" fill="#506478" rx="3"/>
+<path d="M764.86 159H767.47M764.86 151v16M767.47 151v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="165" font-size="17" font-weight="700">1.637 s</text>
+<text x="30" y="203" font-size="16" font-weight="700">B   QSA</text>
+<rect x="139" y="187" width="246.61" height="20" fill="#245ca8" rx="3"/>
+<path d="M384.22 197H386.09M384.22 189v16M386.09 189v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="203" font-size="17" font-weight="700">1.794 s</text>
+<rect x="540" y="187" width="225.32" height="20" fill="#245ca8" rx="3"/>
+<path d="M764.86 197H765.66M764.86 189v16M765.66 189v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="203" font-size="17" font-weight="700">1.639 s</text>
+<text x="30" y="241" font-size="16" font-weight="700">C   All 3</text>
+<rect x="139" y="225" width="234.18" height="20" fill="#007565" rx="3"/>
+<path d="M371.71 235H374.03M371.71 227v16M374.03 227v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="241" font-size="17" font-weight="700">1.703 s</text>
+<rect x="540" y="225" width="213.46" height="20" fill="#007565" rx="3"/>
+<path d="M751.77 235H753.78M751.77 227v16M753.78 227v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="241" font-size="17" font-weight="700">1.552 s</text>
+<path d="M30 271H930" stroke="#b8c8d8"/>
+<text x="30" y="297" font-size="17" font-weight="700">32,257 input tokens   /   to first token</text>
+<text x="789" y="297" font-size="15" font-weight="400">Axis   0 to 9 s</text>
+<text x="30" y="333" font-size="16" font-weight="700">A   Prior</text>
+<rect x="139" y="317" width="242.18" height="20" fill="#506478" rx="3"/>
+<path d="M380.66 327H382.88M380.66 319v16M382.88 319v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="333" font-size="17" font-weight="700">7.926 s</text>
+<rect x="540" y="317" width="235.80" height="20" fill="#506478" rx="3"/>
+<path d="M775.05 327H776.89M775.05 319v16M776.89 319v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="333" font-size="17" font-weight="700">7.717 s</text>
+<text x="30" y="371" font-size="16" font-weight="700">B   QSA</text>
+<rect x="139" y="355" width="224.68" height="20" fill="#245ca8" rx="3"/>
+<path d="M362.22 365H364.12M362.22 357v16M364.12 357v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="371" font-size="17" font-weight="700">7.353 s</text>
+<rect x="540" y="355" width="217.26" height="20" fill="#245ca8" rx="3"/>
+<path d="M757.04 365H757.78M757.04 357v16M757.78 357v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="371" font-size="17" font-weight="700">7.110 s</text>
+<text x="30" y="409" font-size="16" font-weight="700">C   All 3</text>
+<rect x="139" y="393" width="213.11" height="20" fill="#007565" rx="3"/>
+<path d="M351.44 403H352.39M351.44 395v16M352.39 395v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="409" font-size="17" font-weight="700">6.974 s</text>
+<rect x="540" y="393" width="204.30" height="20" fill="#007565" rx="3"/>
+<path d="M744.12 403H744.83M744.12 395v16M744.83 395v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="409" font-size="17" font-weight="700">6.686 s</text>
+<path d="M30 439H930" stroke="#b8c8d8"/>
+<text x="30" y="465" font-size="17" font-weight="700">6 answers   /   2,560 output tokens including prompt processing</text>
+<text x="789" y="465" font-size="15" font-weight="400">Axis   0 to 30 s</text>
+<text x="30" y="501" font-size="16" font-weight="700">A   Prior</text>
+<rect x="139" y="485" width="253.49" height="20" fill="#506478" rx="3"/>
+<path d="M392.03 495H392.96M392.03 487v16M392.96 487v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="501" font-size="17" font-weight="700">27.654 s</text>
+<rect x="540" y="485" width="192.10" height="20" fill="#506478" rx="3"/>
+<path d="M731.88 495H732.33M731.88 487v16M732.33 487v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="501" font-size="17" font-weight="700">20.957 s</text>
+<text x="30" y="539" font-size="16" font-weight="700">B   QSA</text>
+<rect x="139" y="523" width="247.22" height="20" fill="#245ca8" rx="3"/>
+<path d="M385.99 533H386.45M385.99 525v16M386.45 525v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="539" font-size="17" font-weight="700">26.969 s</text>
+<rect x="540" y="523" width="186.57" height="20" fill="#245ca8" rx="3"/>
+<path d="M726.31 533H726.82M726.31 525v16M726.82 525v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="539" font-size="17" font-weight="700">20.353 s</text>
+<text x="30" y="577" font-size="16" font-weight="700">C   All 3</text>
+<rect x="139" y="561" width="241.80" height="20" fill="#007565" rx="3"/>
+<path d="M380.78 571H380.82M380.78 563v16M380.82 563v16" stroke="#131c24" stroke-width="2"/>
+<text x="424" y="577" font-size="17" font-weight="700">26.378 s</text>
+<rect x="540" y="561" width="180.11" height="20" fill="#007565" rx="3"/>
+<path d="M719.81 571H720.41M719.81 563v16M720.41 563v16" stroke="#131c24" stroke-width="2"/>
+<text x="825" y="577" font-size="17" font-weight="700">19.649 s</text>
+</g>
+</svg>

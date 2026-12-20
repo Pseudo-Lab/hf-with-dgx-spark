@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 600" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4-35B-A3B · GB10 · BF16</title>
+<desc id="desc">Input tokens per second to first token, then total time to generate six answers. Lines mark the range of four prompt measurements. All bars begin at zero.</desc>
+<rect width="910" height="600" rx="14" fill="#f4f7fa"/>
+<g font-family="DejaVu Sans, sans-serif" font-size="16" fill="#172c40">
+<text x="32" y="36" font-size="22" font-weight="700">Qwen4-35B-A3B    /    GB10    /    BF16</text>
+<text x="32" y="67" font-size="17" font-weight="400">Input tokens/s to first token   ·   median and range of 4 calls   ·   higher is better</text>
+<text x="32" y="101" font-size="17" font-weight="700">8,154 input tokens</text>
+<text x="38" y="130" font-size="16" font-weight="400">default</text>
+<rect x="149" y="116" width="304.71" height="18" rx="3" fill="#526579"/>
+<path d="M452.58 125H454.01M452.58 119v12M454.01 119v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="130" font-size="17" font-weight="700">3,047</text>
+<text x="792" y="130" font-size="16" font-weight="400">2.676 s</text>
+<text x="38" y="156" font-size="16" font-weight="400">fused</text>
+<rect x="149" y="142" width="356.27" height="18" rx="3" fill="#2464ac"/>
+<path d="M504.73 151H505.67M504.73 145v12M505.67 145v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="156" font-size="17" font-weight="700">3,563</text>
+<text x="792" y="156" font-size="16" font-weight="400">2.289 s</text>
+<text x="38" y="182" font-size="16" font-weight="700">staged</text>
+<rect x="149" y="168" width="454.32" height="18" rx="3" fill="#007565"/>
+<path d="M596.91 177H604.30M596.91 171v12M604.30 171v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="182" font-size="17" font-weight="700">4,543</text>
+<text x="792" y="182" font-size="16" font-weight="400">1.795 s</text>
+<text x="32" y="218" font-size="17" font-weight="700">16,676 input tokens</text>
+<text x="38" y="247" font-size="16" font-weight="400">default</text>
+<rect x="149" y="233" width="300.93" height="18" rx="3" fill="#526579"/>
+<path d="M448.91 242H450.90M448.91 236v12M450.90 236v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="247" font-size="17" font-weight="700">3,009</text>
+<text x="792" y="247" font-size="16" font-weight="400">5.541 s</text>
+<text x="38" y="273" font-size="16" font-weight="400">fused</text>
+<rect x="149" y="259" width="351.95" height="18" rx="3" fill="#2464ac"/>
+<path d="M499.63 268H503.43M499.63 262v12M503.43 262v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="273" font-size="17" font-weight="700">3,519</text>
+<text x="792" y="273" font-size="16" font-weight="400">4.738 s</text>
+<text x="38" y="299" font-size="16" font-weight="700">staged</text>
+<rect x="149" y="285" width="449.39" height="18" rx="3" fill="#007565"/>
+<path d="M588.59 294H600.45M588.59 288v12M600.45 288v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="299" font-size="17" font-weight="700">4,494</text>
+<text x="792" y="299" font-size="16" font-weight="400">3.711 s</text>
+<text x="32" y="335" font-size="17" font-weight="700">32,257 input tokens</text>
+<text x="38" y="364" font-size="16" font-weight="400">default</text>
+<rect x="149" y="350" width="294.28" height="18" rx="3" fill="#526579"/>
+<path d="M441.85 359H443.77M441.85 353v12M443.77 353v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="364" font-size="17" font-weight="700">2,943</text>
+<text x="792" y="364" font-size="16" font-weight="400">10.961 s</text>
+<text x="38" y="390" font-size="16" font-weight="400">fused</text>
+<rect x="149" y="376" width="349.19" height="18" rx="3" fill="#2464ac"/>
+<path d="M495.98 385H500.76M495.98 379v12M500.76 379v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="390" font-size="17" font-weight="700">3,492</text>
+<text x="792" y="390" font-size="16" font-weight="400">9.238 s</text>
+<text x="38" y="416" font-size="16" font-weight="700">staged</text>
+<rect x="149" y="402" width="405.36" height="18" rx="3" fill="#007565"/>
+<path d="M553.27 411H556.39M553.27 405v12M556.39 405v12" stroke="#101920" stroke-width="2.5"/>
+<text x="715" y="416" font-size="17" font-weight="700">4,054</text>
+<text x="792" y="416" font-size="16" font-weight="400">7.958 s</text>
+<path d="M32 432H877" stroke="#b8c8d8"/>
+<text x="32" y="463" font-size="17" font-weight="700">6 complete answers   ·   2,560 output tokens   ·   mean seconds   ·   lower is better</text>
+<text x="38" y="500" font-size="16" font-weight="400">default</text>
+<rect x="149" y="486" width="509.20" height="18" rx="3" fill="#526579"/>
+<text x="715" y="500" font-size="17" font-weight="700">33.947 s</text>
+<text x="38" y="534" font-size="16" font-weight="400">fused</text>
+<rect x="149" y="520" width="466.02" height="18" rx="3" fill="#2464ac"/>
+<text x="715" y="534" font-size="17" font-weight="700">31.068 s</text>
+<text x="38" y="568" font-size="16" font-weight="700">staged</text>
+<rect x="149" y="554" width="416.00" height="18" rx="3" fill="#007565"/>
+<text x="715" y="568" font-size="17" font-weight="700">27.733 s</text>
+</g>
+</svg>

@@ -5,7 +5,7 @@ from threading import get_ident
 
 import torch
 
-from . import checks, front, prompt_routes
+from . import checks, front, mapped_grams, prompt_routes
 from .replay import _same
 
 
@@ -114,13 +114,14 @@ class Plan:
             cache = _fresh_cache(runner.text.config, self.device)
         self.stream.wait_stream(side)
         name = (
-            "prompt_routes_" + str(128 if n <= 128 else 512)
+            "prompt_routes_" + str(next(b for b in prompt_routes._GEOMETRY if n <= b))
             if direct
             else "device_jobs"
         )
         if calls.count(name) != 80:
             raise ValueError("Prefill capture needs 40 supported resident expert pairs")
 
+        mapped_grams._prepare_prefill(runner.table.ngram_embedding, n)
         side.wait_stream(self.stream)
         mark = checks._CAPTURING.set(True)
         try:
@@ -144,7 +145,9 @@ class Plan:
             "exp_staged" if front._EXP_GATE.get() is not None else "w3_prompt_inverse"
         )
         if direct and (
-            self.route_layers != 40 or captured.count(expected_symbol) != 40
+            self.route_layers != 40
+            or captured.count(expected_symbol) != 40
+            or captured.count("prompt_mix_graph") != (81 if n >= 256 else 0)
         ):
             raise RuntimeError("Missing staged expert launch in prompt graph")
 

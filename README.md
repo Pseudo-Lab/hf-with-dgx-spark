@@ -30,10 +30,18 @@
 
 [GPU 없이 기록 확인하기 · 세 사람의 독립 검토](reports/qwen4-gb10/review.md) · [Hugging Face 배포 전 검사](docs/hf-snapshot.md) · [Kernels 기여 후보와 3인 검증](docs/hf-patches.md) · [CPU로 재현하는 출력 덮어쓰기](docs/hf-benchmark-output.md)
 
+[HF 벤치마크 493개를 다시 실행하기](docs/hf-patches.md#gb10에서-같은-493개-작업을-세-실행기로-비교하기) · [실행 속도를 가르는 72개 비교](reports/qwen4-gb10/hf-graphs.md)
+
 [Hugging Face FLA v3와 게이트 비교](reports/qwen4-gb10/hf-fla.md) · [체크포인트 없이 반올림 차이 재현](docs/hf-fla.md)
+
+[DGX Spark에서 바로 실행하기](kernels/gb10-qwen4-lowbit/README.md#dgx-spark-한-대에서-바로-실행하기) · 원본 비트가 중요하면 `--spark bf16`, 보정 데이터 없이 전문가를 3비트로 압축하려면 `--spark w3`를 선택하세요. [두 설정의 전체 모델 검증](reports/qwen4-gb10/basalt-speed.md#두-명령으로-재현하기)
 
 | 먼저 줄이고 싶은 비용 | DGX Spark 한 대에서 확인한 변화 | 선택할 때 주의할 점 |
 | --- | --- | --- |
+| [모델 준비부터 JSON 한 건 완료까지](reports/qwen4-gb10/basalt-speed.md#시작-검사에서-중복-계산-줄이기) | `--reuse-preflight`로 W3 75.06 → 37.57초, BF16 150.36 → 85.68초 | 8회 모두 해당 모델의 기준 ID와 일치. 준비 후 BF16 생성은 5.26% 길어짐 |
+| [32,257토큰에서 첫 출력까지](reports/qwen4-gb10/grouped-query.md) | 긴 입력에 CUDA Rust 커널 3종을 적용해 BF16 **7.926 → 6.974초**, W3 **7.717 → 6.686초** | 같은 가중치의 출력과 상태가 일치. 38토큰은 1.6~1.8% 하락 |
+| [BF16으로 긴 입력 읽기](reports/qwen4-gb10/hf-prefill.md) | 8,154토큰에서 초당 3,047 → 4,543토큰, 한국어 답변 6개 33.947 → 27.733초 | `--spark-1024 bf16 --bf16-prefill staged`. 38토큰은 -4.00% |
+| [모델을 유지하고 JSON 200항목 반복](reports/qwen4-gb10/spark-1024.md) | `--spark-1024`로 BF16 **767.68토큰/초**, W3 **1,183.49토큰/초** | 한 번만 실행하면 128행이 빠릅니다. [추가 요청 수로 시간 추정](reports/qwen4-gb10/spark-start.html) |
 | [원본과 똑같은 450개 답변](reports/qwen4-gb10/answer-time.md) | 한 요청씩 전체 2,295.32 → 400.34초. 27,589개 토큰이 일치하고 306개 정답 | 텍스트 40층을 실행한 결과. 모델 로딩 시간은 제외 |
 | [n-gram을 CPU에서 전달한 BF16 모델](reports/qwen4-gb10/mapped-grams.md#새-프로세스-여덟-개의-시작-시간) | 첫 토큰까지 평균 40.790 → 20.719초. 8회 중 최대 GPU 텐서 할당량 57.826GiB | n-gram 경로를 고정하고 전문가 준비 A와 C를 각각 두 번 측정. 파일 캐시의 영향이 포함됨 |
 | [BF16 모델 시작 시간](reports/qwen4-gb10/lossless-import.md) | CUDA Rust 압축으로 가중치 읽기와 준비가 57.13 → 52.26초 | 첫 토큰을 생성하기 전까지의 준비 시간 |

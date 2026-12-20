@@ -473,12 +473,7 @@ def active(binding, ids, *, deferred=None):
     from . import checks, prompt_routes
 
     direct = allowed and ids.size(1) <= 2048 and prompt_routes._ACTIVE.get()
-    staged_graph = (
-        direct
-        and deferred is not None
-        and ids.size(1) <= 255
-        and checks._CAPTURING.get()
-    )
+    staged_graph = direct and deferred is not None and checks._CAPTURING.get()
     if deferred is not None and not (
         type(deferred) is list
         and not deferred
@@ -650,6 +645,18 @@ def _functions(context, index):
             "sign128_23_stream_down",
             "sign128_23_vector_up",
             "sign128_23_vector_down",
+            "sign128_31_fix320_up",
+            "sign128_31_fix320_down",
+            "sign128_31_fix320_token_up",
+            "sign128_31_fix320_token_down",
+            "sign128_31_fix2048_token_up",
+            "sign128_31_fix2048_token_down",
+            "sign128_31_fix320_batch_up",
+            "sign128_31_fix320_batch_down",
+            "sign128_31_fix2048_up",
+            "sign128_31_fix2048_down",
+            "sign128_31_fix2048_batch_up",
+            "sign128_31_fix2048_batch_down",
             "sign128_31_up",
             "sign128_31_down",
             "sign128_31_token_up",

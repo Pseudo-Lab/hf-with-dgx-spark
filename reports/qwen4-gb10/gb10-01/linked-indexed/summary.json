@@ -1,0 +1,635 @@
+{
+  "tokens": 10234,
+  "logits": 2541306880,
+  "cache": 179047040,
+  "usage": {
+    "pair_quad": {
+      "struct": {
+        "linked": 55,
+        "linked_accepted": 6963,
+        "panels": 220,
+        "paired": 45,
+        "original": 10,
+        "pairs_calls": 3600
+      },
+      "csv": {
+        "linked": 6,
+        "linked_accepted": 734,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      },
+      "series": {
+        "linked": 13,
+        "linked_accepted": 1484,
+        "panels": 47,
+        "paired": 13,
+        "original": 0,
+        "pairs_calls": 940
+      },
+      "korean": {
+        "linked": 6,
+        "linked_accepted": 661,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      }
+    },
+    "column32": {
+      "struct": {
+        "linked": 55,
+        "linked_accepted": 6963,
+        "panels": 220,
+        "paired": 45,
+        "original": 10,
+        "pairs_calls": 3600
+      },
+      "csv": {
+        "linked": 6,
+        "linked_accepted": 734,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      },
+      "series": {
+        "linked": 13,
+        "linked_accepted": 1484,
+        "panels": 47,
+        "paired": 13,
+        "original": 0,
+        "pairs_calls": 940
+      },
+      "korean": {
+        "linked": 6,
+        "linked_accepted": 661,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      }
+    },
+    "pointer": {
+      "struct": {
+        "linked": 55,
+        "linked_accepted": 6963,
+        "panels": 220,
+        "paired": 45,
+        "original": 10,
+        "pairs_calls": 3600
+      },
+      "csv": {
+        "linked": 6,
+        "linked_accepted": 734,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      },
+      "series": {
+        "linked": 13,
+        "linked_accepted": 1484,
+        "panels": 47,
+        "paired": 13,
+        "original": 0,
+        "pairs_calls": 940
+      },
+      "korean": {
+        "linked": 6,
+        "linked_accepted": 661,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      }
+    },
+    "column": {
+      "struct": {
+        "linked": 55,
+        "linked_accepted": 6963,
+        "panels": 220,
+        "paired": 45,
+        "original": 10,
+        "pairs_calls": 3600
+      },
+      "csv": {
+        "linked": 6,
+        "linked_accepted": 734,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      },
+      "series": {
+        "linked": 13,
+        "linked_accepted": 1484,
+        "panels": 47,
+        "paired": 13,
+        "original": 0,
+        "pairs_calls": 940
+      },
+      "korean": {
+        "linked": 6,
+        "linked_accepted": 661,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      }
+    },
+    "shared": {
+      "struct": {
+        "linked": 55,
+        "linked_accepted": 6963,
+        "panels": 220,
+        "paired": 45,
+        "original": 10,
+        "pairs_calls": 3600
+      },
+      "csv": {
+        "linked": 6,
+        "linked_accepted": 734,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      },
+      "series": {
+        "linked": 13,
+        "linked_accepted": 1484,
+        "panels": 47,
+        "paired": 13,
+        "original": 0,
+        "pairs_calls": 940
+      },
+      "korean": {
+        "linked": 6,
+        "linked_accepted": 661,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      }
+    },
+    "reuse": {
+      "struct": {
+        "linked": 55,
+        "linked_accepted": 6963,
+        "panels": 220,
+        "paired": 45,
+        "original": 10,
+        "pairs_calls": 3600
+      },
+      "csv": {
+        "linked": 6,
+        "linked_accepted": 734,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      },
+      "series": {
+        "linked": 13,
+        "linked_accepted": 1484,
+        "panels": 47,
+        "paired": 13,
+        "original": 0,
+        "pairs_calls": 940
+      },
+      "korean": {
+        "linked": 6,
+        "linked_accepted": 661,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      }
+    }
+  },
+  "samples": {
+    "pair_quad": {
+      "struct": [
+        {
+          "first_ms": 99.380866,
+          "decode_tps": 917.4291026117002,
+          "wall_tps": 906.1275862480351,
+          "ms": 7979.008817
+        },
+        {
+          "first_ms": 99.526286,
+          "decode_tps": 915.278442282785,
+          "wall_tps": 904.0133772913701,
+          "ms": 7997.669262
+        }
+      ],
+      "csv": [
+        {
+          "first_ms": 99.414829,
+          "decode_tps": 855.8455293460879,
+          "wall_tps": 773.6103245067629,
+          "ms": 1022.478598
+        },
+        {
+          "first_ms": 98.598995,
+          "decode_tps": 847.7810289345573,
+          "wall_tps": 767.6307186559759,
+          "ms": 1030.44339
+        }
+      ],
+      "series": [
+        {
+          "first_ms": 95.264192,
+          "decode_tps": 1005.227865002675,
+          "wall_tps": 946.0896363876539,
+          "ms": 1602.385167
+        },
+        {
+          "first_ms": 97.447881,
+          "decode_tps": 1000.6798599152821,
+          "wall_tps": 940.785967460908,
+          "ms": 1611.418593
+        }
+      ],
+      "korean": [
+        {
+          "first_ms": 98.945909,
+          "decode_tps": 844.7600327133323,
+          "wall_tps": 755.2702116040876,
+          "ms": 922.848524
+        },
+        {
+          "first_ms": 99.592617,
+          "decode_tps": 843.2683725621558,
+          "wall_tps": 753.5520986395675,
+          "ms": 924.952636
+        }
+      ]
+    },
+    "column32": {
+      "struct": [
+        {
+          "first_ms": 97.63872,
+          "decode_tps": 965.4968523605258,
+          "wall_tps": 953.2001906216333,
+          "ms": 7584.975403
+        },
+        {
+          "first_ms": 97.784892,
+          "decode_tps": 964.298591305917,
+          "wall_tps": 952.0140763911209,
+          "ms": 7594.425523
+        }
+      ],
+      "csv": [
+        {
+          "first_ms": 98.636964,
+          "decode_tps": 894.8698799838577,
+          "wall_tps": 805.9529449253655,
+          "ms": 981.446876
+        },
+        {
+          "first_ms": 97.471998,
+          "decode_tps": 890.6495047872068,
+          "wall_tps": 803.4819825214389,
+          "ms": 984.465137
+        }
+      ],
+      "series": [
+        {
+          "first_ms": 96.700324,
+          "decode_tps": 1057.6060780938242,
+          "wall_tps": 991.3805185926534,
+          "ms": 1529.180745
+        },
+        {
+          "first_ms": 96.076374,
+          "decode_tps": 1059.1694024447208,
+          "wall_tps": 993.1589514667244,
+          "ms": 1526.442467
+        }
+      ],
+      "korean": [
+        {
+          "first_ms": 97.323984,
+          "decode_tps": 885.0175812366507,
+          "wall_tps": 788.685440369684,
+          "ms": 883.749039
+        },
+        {
+          "first_ms": 98.128551,
+          "decode_tps": 884.1694734124809,
+          "wall_tps": 787.2966635804186,
+          "ms": 885.307956
+        }
+      ]
+    },
+    "pointer": {
+      "struct": [
+        {
+          "first_ms": 97.701935,
+          "decode_tps": 935.5792097117766,
+          "wall_tps": 924.0246963582159,
+          "ms": 7824.466195
+        },
+        {
+          "first_ms": 97.503299,
+          "decode_tps": 934.5600902484343,
+          "wall_tps": 923.0541258496877,
+          "ms": 7832.693444
+        }
+      ],
+      "csv": [
+        {
+          "first_ms": 98.735393,
+          "decode_tps": 867.8653095010928,
+          "wall_tps": 783.9329285301243,
+          "ms": 1009.014893
+        },
+        {
+          "first_ms": 97.850654,
+          "decode_tps": 866.1720862063668,
+          "wall_tps": 783.2384205477401,
+          "ms": 1009.9096
+        }
+      ],
+      "series": [
+        {
+          "first_ms": 94.523651,
+          "decode_tps": 1027.1187589658273,
+          "wall_tps": 965.8982573517221,
+          "ms": 1569.523486
+        },
+        {
+          "first_ms": 96.364199,
+          "decode_tps": 1025.3660904315213,
+          "wall_tps": 963.2214194703568,
+          "ms": 1573.885266
+        }
+      ],
+      "korean": [
+        {
+          "first_ms": 97.797148,
+          "decode_tps": 858.616161054729,
+          "wall_tps": 767.2798976399739,
+          "ms": 908.403833
+        },
+        {
+          "first_ms": 98.978484,
+          "decode_tps": 857.1298091359967,
+          "wall_tps": 765.1009928645332,
+          "ms": 910.990845
+        }
+      ]
+    },
+    "column": {
+      "struct": [
+        {
+          "first_ms": 96.906709,
+          "decode_tps": 984.6211991746178,
+          "wall_tps": 971.9288037760257,
+          "ms": 7438.816477
+        },
+        {
+          "first_ms": 98.310592,
+          "decode_tps": 983.6092136209029,
+          "wall_tps": 970.7598437171606,
+          "ms": 7447.774078
+        }
+      ],
+      "csv": [
+        {
+          "first_ms": 98.95123,
+          "decode_tps": 909.7856366883206,
+          "wall_tps": 817.7505444768695,
+          "ms": 967.287647
+        },
+        {
+          "first_ms": 96.54166,
+          "decode_tps": 910.0872021825744,
+          "wall_tps": 820.0372347496001,
+          "ms": 964.590346
+        }
+      ],
+      "series": [
+        {
+          "first_ms": 95.639048,
+          "decode_tps": 1078.4644375721716,
+          "wall_tps": 1010.387692562424,
+          "ms": 1500.414159
+        },
+        {
+          "first_ms": 95.404513,
+          "decode_tps": 1080.004171938492,
+          "wall_tps": 1011.8965446157281,
+          "ms": 1498.176872
+        }
+      ],
+      "korean": [
+        {
+          "first_ms": 97.951626,
+          "decode_tps": 907.8526826982206,
+          "wall_tps": 806.1570197273898,
+          "ms": 864.595833
+        },
+        {
+          "first_ms": 99.134454,
+          "decode_tps": 901.7612263529784,
+          "wall_tps": 800.2687681416811,
+          "ms": 870.957393
+        }
+      ]
+    },
+    "shared": {
+      "struct": [
+        {
+          "first_ms": 97.664989,
+          "decode_tps": 1020.4860157974804,
+          "wall_tps": 1006.7472225310737,
+          "ms": 7181.544521
+        },
+        {
+          "first_ms": 98.642017,
+          "decode_tps": 1017.1153131335601,
+          "wall_tps": 1003.3309193237673,
+          "ms": 7205.997404
+        }
+      ],
+      "csv": [
+        {
+          "first_ms": 99.627415,
+          "decode_tps": 936.7584326768813,
+          "wall_tps": 838.8468486692066,
+          "ms": 942.961163
+        },
+        {
+          "first_ms": 98.683295,
+          "decode_tps": 939.4531349593924,
+          "wall_tps": 841.8493445421135,
+          "ms": 939.598047
+        }
+      ],
+      "series": [
+        {
+          "first_ms": 97.259258,
+          "decode_tps": 1125.889279467105,
+          "wall_tps": 1050.6893393597759,
+          "ms": 1442.862265
+        },
+        {
+          "first_ms": 96.60582,
+          "decode_tps": 1122.9311669307453,
+          "wall_tps": 1048.5881445743173,
+          "ms": 1445.753519
+        }
+      ],
+      "korean": [
+        {
+          "first_ms": 98.502915,
+          "decode_tps": 940.3863807137238,
+          "wall_tps": 831.1231409991764,
+          "ms": 838.624225
+        },
+        {
+          "first_ms": 97.984273,
+          "decode_tps": 936.2081122516324,
+          "wall_tps": 828.3726823549614,
+          "ms": 841.408722
+        }
+      ]
+    },
+    "reuse": {
+      "struct": [
+        {
+          "first_ms": 97.757785,
+          "decode_tps": 1018.7666983915888,
+          "wall_tps": 1005.0611156416345,
+          "ms": 7193.592397
+        },
+        {
+          "first_ms": 97.231726,
+          "decode_tps": 1016.8600719847637,
+          "wall_tps": 1003.2788869173427,
+          "ms": 7206.371124
+        }
+      ],
+      "csv": [
+        {
+          "first_ms": 98.083344,
+          "decode_tps": 937.4380419460591,
+          "wall_tps": 840.7687111123545,
+          "ms": 940.805705
+        },
+        {
+          "first_ms": 96.80392,
+          "decode_tps": 938.7529998238306,
+          "wall_tps": 842.9727803620311,
+          "ms": 938.345838
+        }
+      ],
+      "series": [
+        {
+          "first_ms": 95.258983,
+          "decode_tps": 1122.8724085981823,
+          "wall_tps": 1049.5146029229934,
+          "ms": 1444.477281
+        },
+        {
+          "first_ms": 95.384585,
+          "decode_tps": 1126.2949062718865,
+          "wall_tps": 1052.4101774803476,
+          "ms": 1440.502983
+        }
+      ],
+      "korean": [
+        {
+          "first_ms": 97.758773,
+          "decode_tps": 939.8022357141725,
+          "wall_tps": 831.4048061882436,
+          "ms": 838.340114
+        },
+        {
+          "first_ms": 96.34976,
+          "decode_tps": 940.1056438584525,
+          "wall_tps": 833.0424188653765,
+          "ms": 836.692087
+        }
+      ]
+    }
+  },
+  "totals": {
+    "pair_quad": {
+      "all": {
+        "ms": 11545.6024935,
+        "wall_tps": 886.3980901613049,
+        "decode_tps": 917.3640025572321
+      },
+      "local": {
+        "ms": 3557.263454,
+        "wall_tps": 844.4693621503133,
+        "decode_tps": 919.8097415693462
+      }
+    },
+    "column32": {
+      "all": {
+        "ms": 10984.996573,
+        "wall_tps": 931.6343370697199,
+        "decode_tps": 965.539246489677
+      },
+      "local": {
+        "ms": 3395.29611,
+        "wall_tps": 884.7534655821227,
+        "decode_tps": 967.0890001960562
+      }
+    },
+    "pointer": {
+      "all": {
+        "ms": 11319.443781000002,
+        "wall_tps": 904.1080284508371,
+        "decode_tps": 935.9803700366817
+      },
+      "local": {
+        "ms": 3490.8639615,
+        "wall_tps": 860.5319580282934,
+        "decode_tps": 938.1821446445356
+      }
+    },
+    "column": {
+      "all": {
+        "ms": 10776.3064025,
+        "wall_tps": 949.6760409137781,
+        "decode_tps": 984.8957156984524
+      },
+      "local": {
+        "ms": 3333.011125,
+        "wall_tps": 901.2871206663015,
+        "decode_tps": 986.7815791933486
+      }
+    },
+    "shared": {
+      "all": {
+        "ms": 10419.374933,
+        "wall_tps": 982.2086320732269,
+        "decode_tps": 1020.2565360919367
+      },
+      "local": {
+        "ms": 3225.6039705000003,
+        "wall_tps": 931.2984568078735,
+        "decode_tps": 1023.7874567841372
+      }
+    },
+    "reuse": {
+      "all": {
+        "ms": 10419.5637645,
+        "wall_tps": 982.1908317186727,
+        "decode_tps": 1019.7114990929945
+      },
+      "local": {
+        "ms": 3219.582004,
+        "wall_tps": 933.0403748896094,
+        "decode_tps": 1024.3151732743725
+      }
+    }
+  }
+}

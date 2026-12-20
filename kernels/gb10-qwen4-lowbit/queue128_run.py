@@ -261,8 +261,8 @@ def run(a):
     work, meta = replay.render(tok, a.suite, cuda=True)
     study.equal(meta, long["inputs"], "Different inputs")
     prompts = [x.input_ids for x in work]
-    d = r.environment(
-        [retrieval_check.source(n) for n in sorted(check.sources(profiles))]
+    d = r.named_environment(
+        {n: retrieval_check.source(n) for n in sorted(check.sources(profiles))}
     )
     settings = check.ab.local.settings(check.wide.PROFILE)
     d.update(
