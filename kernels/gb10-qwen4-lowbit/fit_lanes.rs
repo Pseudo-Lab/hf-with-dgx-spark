@@ -408,8 +408,9 @@ fn refine<const D: usize, const K: usize, const PATTERN: u8>(args: &[String]) {
         assert!(pair[0].iter().all(|v| v.abs() <= 8.));
         assert_eq!(pair[0].map(|v| (-v).to_bits()), pair[1].map(f32::to_bits));
     }
-    // Break ties between the eight copies of each 16-row prior.
-    // Use exactly the same deterministic perturbation for all patterns.
+    let sweep = args[1] == "sweep";
+    let scale = if sweep { jitter(&args[3]) } else { 1. };
+    // Keep the original tie break for the other modes.
     let prior: [[f32; D]; K] = std::array::from_fn(|t| {
         std::array::from_fn(|j| {
             if K == 16 {
@@ -421,8 +422,9 @@ fn refine<const D: usize, const K: usize, const PATTERN: u8>(args: &[String]) {
                 .rotate_right(15)
                 .wrapping_mul(0x85ebca6b);
             let f = (h >> 8) as f32 / 16777216.0 - 0.5;
-            let a = base[t & 14][j];
-            let v = a + f * (0.003 + 0.10 * a.abs());
+            let i = if sweep { (t >> 3) & 14 } else { t & 14 };
+            let a = base[i][j];
+            let v = a + scale * f * (0.003 + 0.10 * a.abs());
             bf(if t & 1 == 1 { -v } else { v })
         })
     });
@@ -479,14 +481,65 @@ fn refine<const D: usize, const K: usize, const PATTERN: u8>(args: &[String]) {
         evaluate::<D, K, PATTERN>(&args[9], &args[11], &best.1);
         println!("last");
     }
-    evaluate::<D, K, PATTERN>(&args[7], &args[8], &best.1);
+    if !sweep {
+        evaluate::<D, K, PATTERN>(&args[7], &args[8], &best.1);
+    }
     for row in best.1 {
         println!("book {:?}", row.map(|v| v.to_bits() >> 16));
     }
 }
 
+// Keep the same inference representation. Walsh signs use bits 1..3,
+// while bits 4..6 choose one of the eight initial mirror pairs.
+// No evaluation files are accepted in the training-only command.
+fn jitter(s: &str) -> f32 {
+    match s {
+        "none" => 0.,
+        "quarter" => 0.25,
+        "full" => 1.,
+        _ => panic!("unknown perturbation"),
+    }
+}
+
+fn replay<const D: usize>(args: &[String]) {
+    let raw = std::fs::read(&args[3]).unwrap();
+    assert_eq!(raw.len(), 128 * D * 2);
+    let book: [[f32; D]; 128] = std::array::from_fn(|i| {
+        std::array::from_fn(|j| {
+            let p = (i * D + j) * 2;
+            float(u16::from_le_bytes([raw[p], raw[p + 1]]))
+        })
+    });
+    for pair in book.chunks_exact(2) {
+        assert!(pair[0].iter().all(|v| v.abs() <= 8.));
+        assert_eq!(pair[0].map(|v| (-v).to_bits()), pair[1].map(f32::to_bits));
+    }
+    evaluate::<D, 128, 1>(&args[4], &args[5], &book);
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
+    match args.get(1).map(|s| s.as_str()) {
+        Some("sweep") => {
+            assert_eq!(args.len(), 7);
+            match args[2].as_str() {
+                "2" => refine::<4, 128, 1>(&args),
+                "3" => refine::<8, 128, 1>(&args),
+                _ => panic!("expected 2 or 3"),
+            }
+            return;
+        }
+        Some("replay") => {
+            assert_eq!(args.len(), 6);
+            match args[2].as_str() {
+                "2" => replay::<4>(&args),
+                "3" => replay::<8>(&args),
+                _ => panic!("expected 2 or 3"),
+            }
+            return;
+        }
+        _ => (),
+    }
     if args.get(1).is_some_and(|s| s == "refine" || s == "extend") {
         assert_eq!(args.len(), if args[1] == "extend" { 12 } else { 9 });
         match (args[2].as_str(), args[3].as_str()) {
