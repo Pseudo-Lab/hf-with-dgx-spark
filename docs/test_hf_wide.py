@@ -74,6 +74,56 @@ class Checks(unittest.TestCase):
                     hits["capture_vector_tiled_" + side], 120 if arm == "vectors" else 0
                 )
 
+    def test_resident(self):
+        self.assertLess(wide.sources("jobs"), wide.sources("resident"))
+        for mode in wide.snapshot.PINS:
+            half = ("wide", "keep-attention", "keep-both", "keep-vocab")
+            self.assertEqual(wide.order("resident", mode), half + half[::-1])
+            ref = wide.spark.gold(wide.OUT.parent, mode)
+            for arm in half:
+                attention = arm in ("keep-attention", "keep-both")
+                vocab = arm in ("keep-vocab", "keep-both")
+                flags = wide.command(mode, "wide")
+                extra = {}
+                if attention:
+                    if mode == "bf16":
+                        extra.update(
+                            bf16_panel="prepared", bf16_panel_bytes=2400 * 2**20
+                        )
+                        flags += ["--bf16-panel", "prepared"]
+                    else:
+                        extra.update(prepared_int8_bytes=2400 * 2**20)
+                        flags.append("--prepare-int8")
+                if vocab:
+                    extra.update(prepared_vocab_bytes=970 * 2**20)
+                    flags.append("--prepare-vocab")
+                self.assertEqual(wide.command(mode, arm), flags)
+                self.assertEqual(
+                    wide.expected(ref, mode, arm),
+                    wide.expected(ref, mode, "wide") | extra,
+                )
+                self.assertRaises(ValueError, wide.resident_kernels, mode, "jobs")
+                count = wide.expected_kernels("resident", mode, arm)
+                self.assertEqual(
+                    sum(v for k, v in count.items() if k.startswith("vocab")), 15
+                )
+                self.assertEqual(count["vocab_prepared_d128"], 15 * int(vocab))
+                for side, n, raw in (
+                    ("joint", 450, "z_panel_i8_quad_2048_128"),
+                    ("query", 150, "panel_i8_query_2048_128"),
+                    ("out", 600, "panel_i8_quad_4096_128"),
+                ):
+                    if mode == "bf16":
+                        old, new = (
+                            "bf16_" + side + "128",
+                            "bf16_prepared_" + side + "128",
+                        )
+                    else:
+                        old, new = raw, "i8_prepared_" + side + "128"
+                    self.assertEqual(
+                        (count[old], count[new]), (0, n) if attention else (n, 0)
+                    )
+
     def test_panel_accounting(self):
         for arm in ("compact", "prepared"):
             self.assertEqual(

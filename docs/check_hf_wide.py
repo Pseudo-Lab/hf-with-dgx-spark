@@ -248,11 +248,49 @@ def job_kernels(mode, arm):
     )
 
 
+# Both controls retain the exact original projection for widths below 128.
+RESIDENT = ("keep-attention", "keep-both", "keep-vocab")
+
+
+def prepared(mode, arm):
+    ev.check(
+        mode in snapshot.PINS and arm in ("wide", *RESIDENT), "Bad preparation arm"
+    )
+    return arm in ("keep-attention", "keep-both"), arm in ("keep-vocab", "keep-both")
+
+
+def resident_kernels(mode, arm):
+    """Cross-check both used and bypassed kernels in 15 captured waves."""
+    attention, vocab = prepared(mode, arm)
+    signed = mode == "w3-shared"
+    counts = job_kernels(mode, "prepared" if not signed and attention else "wide")
+    for side, base, layers in (
+        ("joint", "z_panel_i8_quad_2048_128", 30),
+        ("query", "panel_i8_query_2048_128", 10),
+        ("out", "panel_i8_quad_4096_128", 40),
+    ):
+        counts[base] = 15 * layers if signed and not attention else 0
+        counts[f"i8_prepared_{side}128"] = 15 * layers if signed and attention else 0
+    counts["vocab4_d128"] = 15 if signed and not vocab else 0
+    counts["vocab12_d128"] = 15 if not signed and not vocab else 0
+    counts["vocab_prepared_d128"] = 15 if vocab else 0
+    return counts
+
+
+def expected_kernels(short, mode, arm):
+    return (
+        resident_kernels(mode, arm) if short == "resident" else job_kernels(mode, arm)
+    )
+
+
 def order(short=None, mode=None):
     ev.check(
-        short is None or short in SHORT or short in ("start", "jobs"),
+        short is None or short in SHORT or short in ("start", "jobs", "resident"),
         "Unknown wide comparison",
     )
+    if short == "resident":
+        one = ("wide", *RESIDENT)
+        return one + one[::-1]
     if short == "jobs":
         one = ("wide", "start", "jobs", "expert", "broad")
         if mode == "bf16":
@@ -262,6 +300,18 @@ def order(short=None, mode=None):
 
 
 def sources(short):
+    if short == "resident":
+        return sources("jobs") | {
+            "src/int8_panel.rs",
+            "spark_profile.py",
+            "torch-ext/gb10_qwen4_lowbit/vocab_panel.py",
+            "torch-ext/gb10_qwen4_lowbit/pairs.py",
+            "torch-ext/gb10_qwen4_lowbit/lanes.py",
+            "torch-ext/gb10_qwen4_lowbit/int8_panel.py",
+            "torch-ext/gb10_qwen4_lowbit/symmetric.py",
+            "torch-ext/gb10_qwen4_lowbit/packing.py",
+            "torch-ext/gb10_qwen4_lowbit/lossless.py",
+        }
     if short == "jobs":
         return sources("start") | {
             "src/ranked_routes.rs",
@@ -297,6 +347,18 @@ def sources(short):
 
 
 def command(mode, arm):
+    if arm in RESIDENT:
+        attention, vocab = prepared(mode, arm)
+        cmd = command(mode, "wide")
+        if attention:
+            cmd += (
+                ["--prepare-int8"]
+                if mode == "w3-shared"
+                else ["--bf16-panel", "prepared"]
+            )
+        if vocab:
+            cmd.append("--prepare-vocab")
+        return cmd
     if arm in PANELS:
         ev.check(mode == "bf16", "Expected BF16 projection panels")
         return command(mode, "wide") + ["--bf16-panel", arm]
@@ -325,6 +387,15 @@ def command(mode, arm):
 
 def expected(ref, mode, arm):
     args = spark.expected(ref, mode)
+    if arm in RESIDENT:
+        attention, vocab = prepared(mode, arm)
+        if attention:
+            if mode == "w3-shared":
+                args.update(prepared_int8_bytes=2516582400)
+            else:
+                args.update(bf16_panel="prepared", bf16_panel_bytes=2516582400)
+        if vocab:
+            args.update(prepared_vocab_bytes=248320 * 2048 * 2)
     for k in (*STATS, "paired_steps"):
         del args[k]
     args.update(reuse_preflight=True)
@@ -345,7 +416,8 @@ def expected(ref, mode, arm):
     if arm in ("expert", "broad"):
         args.update(expert_major=True)
     if (
-        arm in ("wide", "start", "jobs", "vectors", "expert", "broad", *PANELS)
+        arm
+        in ("wide", "start", "jobs", "vectors", "expert", "broad", *PANELS, *RESIDENT)
         or arm in SHORT
     ):
         args.update(
@@ -394,7 +466,17 @@ def check_path(path, n, arm):
         <= maximum
         <= (
             1024
-            if arm in ("wide", "start", "jobs", "vectors", "expert", "broad", *PANELS)
+            if arm
+            in (
+                "wide",
+                "start",
+                "jobs",
+                "vectors",
+                "expert",
+                "broad",
+                *PANELS,
+                *RESIDENT,
+            )
             or arm in SHORT
             else 128
         )
@@ -428,9 +510,9 @@ def audit(d, inputs, mode, i, git, short=None):
     ref = spark.gold(inputs, mode)
     source = anchor(inputs, mode)
     arm = order(short, mode)[i]
-    if short == "jobs":
+    if short in ("jobs", "resident"):
         ev.check(
-            d["jobs"] == (job_kernels(mode, arm))
+            d["jobs"] == (expected_kernels(short, mode, arm))
             and all(type(v) is int for v in d["jobs"].values()),
             "Wrong wide graph capture",
         )
@@ -504,7 +586,7 @@ def audit(d, inputs, mode, i, git, short=None):
     for k, rec in zip(SAMPLES, d["timings"], strict=True):
         rate(rec, k, d["proof"][k], paths[k])
     result = {}
-    if short in ("start", "jobs"):
+    if short in ("start", "jobs", "resident"):
         policy = "start" if arm == "start" else "wide"
         check_start(d["startup"], policy, d["until_output_ns"] - prompt * 1e9)
         result["preflight_s"] = d["startup"]["ns"] / 1e9
@@ -555,7 +637,7 @@ def report(folder, inputs, git, short=None):
             )
         n = sum(p["tokens"] for p in runs[0]["proof"].values())
         table[mode] = {"tokens": n, "logits": n * ev.V, "rows": rows}
-        if short in ("start", "jobs"):
+        if short in ("start", "jobs", "resident"):
             ev.check(
                 all(runs[0]["paths"] == r["paths"] for r in runs[1:]),
                 "Changed target workload",
@@ -664,8 +746,8 @@ def measure(a, *, extend=None, validate=None):
                 and inputs[0].flatten().tolist() == raw["struct"],
                 "Wrong first request",
             )
-            if short == "jobs":
-                expected_jobs = job_kernels(mode, arm)
+            if short in ("jobs", "resident"):
+                expected_jobs = expected_kernels(short, mode, arm)
                 d["jobs"] = {key: captured.count(key) for key in expected_jobs}
                 ev.check(
                     d["jobs"] == expected_jobs, f"Unexpected route graph {d['jobs']}"
@@ -747,9 +829,11 @@ def measure(a, *, extend=None, validate=None):
 
         def checked_load(name):
             api = load(name)
-            if short in ("start", "jobs") and name == "gb10-qwen4-lowbit":
+            if short in ("start", "jobs", "resident") and name == "gb10-qwen4-lowbit":
                 observe_start(api, stack, d)
-            if (short == "jobs" or short in SHORT) and name == "gb10-qwen4-lowbit":
+            if (
+                short in ("jobs", "resident") or short in SHORT
+            ) and name == "gb10-qwen4-lowbit":
                 nonlocal captured
                 captured = stack.enter_context(api.front.observe(graph_only=True))
             return api
@@ -797,6 +881,13 @@ if __name__ == "__main__":
     p.add_argument("--folder", type=Path)
     variant = p.add_mutually_exclusive_group()
     variant.add_argument(
+        "--resident",
+        dest="short",
+        action="store_const",
+        const="resident",
+        help="Run the four combinations of retained attention and vocabulary panels in both orders.",
+    )
+    variant.add_argument(
         "--jobs",
         dest="short",
         action="store_const",
@@ -826,7 +917,7 @@ if __name__ == "__main__":
     if args.folder is None:
         args.folder = (
             OUT.with_name("hf-" + args.short)
-            if args.short in ("start", "jobs")
+            if args.short in ("start", "jobs", "resident")
             else OUT.with_name("hf-short-" + args.short)
             if args.short
             else OUT
