@@ -198,7 +198,7 @@ def emitted(index, sequence, proof):
     )
 
 
-def client(row, meta, proof, wall):
+def client(row, meta, proof, wall, *, limit=LIMIT):
     times = row["chunks"]
     ev.sha(row["text"])
     ev.check(
@@ -209,13 +209,13 @@ def client(row, meta, proof, wall):
         and row["usage"]
         == {
             "prompt_tokens": meta["length"],
-            "completion_tokens": LIMIT,
-            "total_tokens": meta["length"] + LIMIT,
+            "completion_tokens": limit,
+            "total_tokens": meta["length"] + limit,
         }
         and row["output"] == proof["output"]
         and row["decoded"] == row["text"]
         and row["input"] == meta["ids"]
-        and 2 <= len(times) <= LIMIT + 1
+        and 2 <= len(times) <= limit + 1
         and all(positive(t) for t in times)
         and all(a < b for a, b in itertools.pairwise(times))
         and times[-1] <= row["elapsed"],
