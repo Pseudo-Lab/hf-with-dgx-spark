@@ -3998,8 +3998,10 @@ class Qwen4SignedVerifier(Benchmark):
         dev = torch.empty((), device=self.device).device
         self.binding = self.kernel.front.qualify(dev)
         g = torch.Generator(device=dev).manual_seed(self.seed)
-        packet = profile == "walsh84"
-        lut = fixed.levels(profile, dev)
+        striped = profile == "stripe84"
+        packet = striped or profile == "walsh84"
+        lut = fixed.levels("walsh84" if striped else profile, dev)
+        scale_hash = hashlib.sha256()
         enc = self.tables.Encoder(lut, walsh=packet, sign128=True)
         self.silu = F.silu(torch.arange(65536, device=dev).short().view(torch.bfloat16))
         self.x = torch.randn(n, 2048, dtype=torch.bfloat16, device=dev, generator=g)
@@ -4046,6 +4048,21 @@ class Qwen4SignedVerifier(Benchmark):
             digest(raw)
             op = enc.pack(raw, radix84=packet)
             expected = self.tables.reference(raw, lut, walsh=packet, sign128=True)
+            if striped:
+                # Reuse the original unscaled random stream. Sweep all scale
+                # bytes without consuming another sample from the generator.
+                size = 8 * n * (m // 128)
+                indices = torch.arange(size, device=dev)
+                codes = (
+                    ((indices * 131 + self.seed + m // 128) % 256)
+                    .to(torch.uint8)
+                    .view(8 * n, m // 128)
+                )
+                scale_hash.update(codes.cpu().numpy())
+                op = self.tables.scale_stripes(op, codes)
+                scale = (codes.to(torch.int16) + 0x3F00).view(torch.bfloat16)
+                factors = scale.repeat_interleave(128, dim=1).unsqueeze(-1)
+                expected = (expected.float() * factors.float()).bfloat16()
             return op, expected.index_select(0, slots)
 
         self.up, self.a = weights(1024, 2048)
@@ -4053,9 +4070,8 @@ class Qwen4SignedVerifier(Benchmark):
         gold = self.reference()
         with self.kernel.front.observe() as calls:
             self.invoke()
-        expected = ("radix84" if packet else "sign128_31") + (
-            "_vector" if group else ""
-        )
+        family = "stripe84" if striped else ("radix84" if packet else "sign128_31")
+        expected = family + ("_vector" if group else "")
         route = (["gather_vectors"] if group else []) + [
             expected + "_" + side for side in ("up", "down")
         ]
@@ -4074,6 +4090,15 @@ class Qwen4SignedVerifier(Benchmark):
             ).hexdigest(),
             "projection_bytes": self.up.low.nbytes + self.down.low.nbytes,
         }
+        if striped:
+            self.params.update(
+                source_sha256=h.hexdigest(),
+                scales_sha256=scale_hash.hexdigest(),
+                inputs_sha256=hashlib.sha256(
+                    h.digest() + scale_hash.digest()
+                ).hexdigest(),
+                scale_bytes=8 * n * (8 + 16),
+            )
 
     @torch.inference_mode()
     def reference(self):
@@ -4116,7 +4141,7 @@ def _signed_verifier_case(profile, width, stride, group):
     setattr(Qwen4SignedVerifier, "verify_" + key, Qwen4SignedVerifier.reference)
 
 
-for _table in ("sign31", "walsh84"):
+for _table in ("sign31", "walsh84", "stripe84"):
     for _n in (2, 8, 16):
         for _stride in (0, 4, 8):
             for _group in (False, True):
