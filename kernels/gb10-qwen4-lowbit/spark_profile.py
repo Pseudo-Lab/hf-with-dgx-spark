@@ -121,6 +121,7 @@ def expand(parser, args):
         "bf16_prefill",
         "inline_decay",
         "delta_panels",
+        "delta_head_order",
         "thinking",
         "cached",
         "save_cache",

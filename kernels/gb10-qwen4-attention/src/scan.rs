@@ -71,16 +71,53 @@ macro_rules! panels {
     };
 }
 
-/// SAFETY: the host supplies [128 blocks, 128 threads] on the current GB10,
-/// and 256..32768 tokens of a single sequence. The four input planes have
-/// 32 * ceil(tokens/64) dense 64 x 128 FP32 tiles. Only keys and values
-/// are column-major. Intra has a 64 x 64 tile and decay one scalar per
-/// head and chunk. State is [32,128,128] and output [tokens,32,128].
-/// The batched short path has grid.y independent rows of exactly 64
-/// or 128 padded tokens. The same shapes apply to each row separately.
-/// All vectors are 16-byte aligned. Outputs use separate fresh storage.
-#[no_mangle]
-pub unsafe extern "ptx-kernel" fn delta_scan(
+// A different order for the same 32 heads x four disjoint slices.
+// The second variant visits all heads before the next 32-column slice
+// and expands 32 FP32 terms per iteration in both halves of the scan.
+// Neither variant splits a reduction or combines its epilogues.
+macro_rules! entry {
+    ($name:ident,$heads:literal) => {
+        /// SAFETY: the host supplies [128 blocks, 128 threads] on the current GB10,
+        /// and 256..32768 tokens of a single sequence. The four input planes have
+        /// 32 * ceil(tokens/64) dense 64 x 128 FP32 tiles. Only keys and values
+        /// are column-major. Intra has a 64 x 64 tile and decay one scalar per
+        /// head and chunk. State is [32,128,128] and output [tokens,32,128].
+        /// The batched short path has grid.y independent rows of exactly 64
+        /// or 128 padded tokens. The same shapes apply to each row separately.
+        /// All vectors are 16-byte aligned. Outputs use separate fresh storage.
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            q: *const u32,
+            k: *const u32,
+            keys: *const u32,
+            values: *const u32,
+            intra: *const u32,
+            decay: *const f32,
+            init: *const u32,
+            final_state: *mut u32,
+            out: *mut u32,
+            control: u64,
+        ) {
+            run::<$heads>(
+                q,
+                k,
+                keys,
+                values,
+                intra,
+                decay,
+                init,
+                final_state,
+                out,
+                control,
+            )
+        }
+    };
+}
+entry!(delta_scan, false);
+entry!(delta_scan_heads, true);
+
+#[inline(always)]
+unsafe fn run<const HEADS: bool>(
     q: *const u32,
     k: *const u32,
     keys: *const u32,
@@ -111,7 +148,12 @@ pub unsafe extern "ptx-kernel" fn delta_scan(
     let n = control as u32;
     let chunks = (n + 63) / 64;
     let t = _thread_idx_x();
-    let block = _block_idx_x();
+    let x = _block_idx_x();
+    let block = if HEADS {
+        (x % 32) * (128 / D) + x / 32
+    } else {
+        x
+    };
     let head = block / (128 / D);
     let row = t / (D / 4) * 4;
     let local = t % (D / 4) * 4;
@@ -132,32 +174,56 @@ pub unsafe extern "ptx-kernel" fn delta_scan(
         // The projections start at +0 and advance from K=0 to K=127.
         let mut pred = [[0.0f32; 4]; 4];
         let mut inter = [[0.0f32; 4]; 4];
-        for base in 0..8 {
-            panels!(
-                off,
-                {
-                    let c = base * 16 + off;
-                    let qa = row4(q, a0 + row * 128 + c, 128);
-                    macro_rules! stage1 {
-                        ($j:literal) => {{
-                            let idx = c + $j;
-                            let a = get4(keys, a0 + idx * 64 + row);
-                            let z = recv(sm + (idx * D + local) * 4);
-                            step(&mut pred, a, z);
-                            let y = column(&qa, $j);
-                            step(&mut inter, y, z);
-                        }};
-                    }
-                    stage1!(0);
-                    stage1!(1);
-                    stage1!(2);
-                    stage1!(3);
-                },
-                0,
-                4,
-                8,
-                12
-            );
+        macro_rules! projection {
+            ($c:expr) => {{
+                let c = $c;
+                let qa = row4(q, a0 + row * 128 + c, 128);
+                macro_rules! stage1 {
+                    ($j:literal) => {{
+                        let idx = c + $j;
+                        let a = get4(keys, a0 + idx * 64 + row);
+                        let z = recv(sm + (idx * D + local) * 4);
+                        step(&mut pred, a, z);
+                        let y = column(&qa, $j);
+                        step(&mut inter, y, z);
+                    }};
+                }
+                stage1!(0);
+                stage1!(1);
+                stage1!(2);
+                stage1!(3);
+            }};
+        }
+        if HEADS {
+            for base in 0..4 {
+                panels!(
+                    off,
+                    {
+                        projection!(base * 32 + off);
+                    },
+                    0,
+                    4,
+                    8,
+                    12,
+                    16,
+                    20,
+                    24,
+                    28
+                );
+            }
+        } else {
+            for base in 0..8 {
+                panels!(
+                    off,
+                    {
+                        projection!(base * 16 + off);
+                    },
+                    0,
+                    4,
+                    8,
+                    12
+                );
+            }
         }
         // Finish the prediction before subtracting it from the solved RHS.
         let v = row4(values, a0 + col * 64 + row, 64);

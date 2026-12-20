@@ -1457,3 +1457,19 @@ def test_blocked_qsa_requires_grouped(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--spark-1024", "w3", "--qsa-channel-blocks")
     assert "--qsa-channel-blocks requires" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        (),
+        ("--spark-1024", "bf16"),
+        ("--spark-1024", "w3"),
+        ("--spark", "bf16"),
+        ("--spark", "w3"),
+    ],
+)
+def test_delta_head_order(monkeypatch, flags):
+    args = parse(monkeypatch, *flags, "--delta-head-order")
+    assert args["rust_scan"] and args["delta_head_order"]
+    assert not parse(monkeypatch, *flags)["delta_head_order"]

@@ -95,6 +95,7 @@ EXPECTED = {
         "test_bf12": 4,
         "solve": 3,
         "delta_scan": 10,
+        "delta_scan_heads": 10,
         "equations": 8,
         "query_tiles": 7,
         "query_pairs": 8,
@@ -521,6 +522,7 @@ def signatures(text):
                 ("token_rows", 6),
                 ("ple_rows", 8),
                 ("delta_scan", 9),
+                ("delta_scan_heads", 9),
                 ("defer4", 9),
                 ("defer8", 9),
                 ("defer_flex", 9),
@@ -1023,15 +1025,16 @@ def state_sass(text, name):
     )
 
 
-def scan_ptx(text):
-    entry = re.search(r"(?ms)^\.visible \.entry delta_scan\(.*?^}", text)
-    check(entry is not None, "Missing delta_scan")
+def scan_ptx(text, heads=False):
+    name = "delta_scan_heads" if heads else "delta_scan"
+    entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+    check(entry is not None, "Missing " + name)
     body = re.sub(r"//[^\n]*", "", entry.group(0))
     # Pinned LLVM emits one copy of each panel inside its runtime loop.
-    # These counts catch changes in the selected 16/32 unrolling and the
+    # These counts catch changes in the 16/32 or 32/32 unrolling and the
     # separately rounded state epilogue. Order is checked on real data.
     instructions = {
-        "fma.rn.f32": 16 * 32 + 32 * 48,
+        "fma.rn.f32": (32 if heads else 16) * 32 + 32 * 48,
         "mul.rn.f32": 32,
         "add.rn.f32": 64 + 16 + 32,  # K=64 dots add positive zero.
         "cvt.rn.bf16x2.f32": 8,
@@ -1043,7 +1046,7 @@ def scan_ptx(text):
             for op, count in instructions.items()
         )
         and not any(s in body for s in ("mma.sync", ".ftz", ".local ")),
-        "Unexpected arithmetic, barriers or local storage in delta_scan",
+        "Unexpected arithmetic, barriers or local storage in " + name,
     )
 
 
@@ -1801,6 +1804,7 @@ def run(names, *, build=False, compile_again=False):
         )
         if name == ATTENTION:
             scan_ptx(ptx.read_text())
+            scan_ptx(ptx.read_text(), heads=True)
             verify_ptx(ptx.read_text())
             state_ptx(ptx.read_text())
             fused_prepare_ptx(ptx.read_text())

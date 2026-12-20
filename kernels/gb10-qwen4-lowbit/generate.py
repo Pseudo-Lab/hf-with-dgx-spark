@@ -1986,6 +1986,11 @@ def main(*, loader=None, after_requests=None):
         help="Try ordered CUDA Rust DeltaNet scans for single prompts of 256 to 32768 tokens",
     )
     parser.add_argument(
+        "--delta-head-order",
+        action="store_true",
+        help="Schedule the 32 DeltaNet heads before the next value slice, preserving FP32 reduction order. Implies --rust-scan.",
+    )
+    parser.add_argument(
         "--rust-delta",
         action="store_true",
         help="Use vector loads for the DeltaNet A and B coefficients in the stream engine",
@@ -2331,6 +2336,8 @@ def main(*, loader=None, after_requests=None):
         args = expand(parser, args)
     if args.prompt_ids and args.thinking:
         parser.error("--prompt-ids skips templating and cannot use --thinking")
+    if args.delta_head_order:
+        args.rust_scan = True
     if args.delta_panels:
         args.inline_decay = True
     if args.inline_decay:
@@ -2921,7 +2928,13 @@ def main(*, loader=None, after_requests=None):
         api.fused_residual() if args.fused_residual else nullcontext() as residuals,
         attn.compact_suffix() if args.compact_qsa else nullcontext() as compact_calls,
         attn.rust_window() if args.rust_window else nullcontext() as windows,
-        attn.rust_scan() if args.rust_scan else nullcontext() as scans,
+        (
+            attn.rust_scan(head_first=True)
+            if args.delta_head_order
+            else attn.rust_scan()
+            if args.rust_scan
+            else nullcontext()
+        ) as scans,
         (
             attn.fused_delta_prepare(
                 inline_decay=args.inline_decay, panels=args.delta_panels
@@ -3268,6 +3281,8 @@ def main(*, loader=None, after_requests=None):
                         )
                 if args.rust_scan:
                     row["rust_scan_requested"] = True
+                if args.delta_head_order:
+                    row["delta_head_order_requested"] = True
                 if args.rust_delta:
                     row["rust_delta"] = True
                     row["delta_bytes"] = runner.delta_bytes
