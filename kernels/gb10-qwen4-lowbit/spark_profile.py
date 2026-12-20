@@ -55,6 +55,16 @@ _W3 = (
 )
 
 
+_PREFILL = (
+    "--prompt-mixer",
+    "--rust-scan",
+    "--fused-delta-prepare",
+    "--fused-residual",
+    "--pipelined-qsa",
+    "--sparse-values",
+)
+
+
 def options(profile, cached=False):
     if profile == "bf16" and not cached:
         return _COMMON + _BF16
@@ -79,9 +89,10 @@ def expand(parser, args):
     # Derive defaults using the very same parser. Do not overwrite an
     # explicitly requested conflicting policy such as target screening.
     defaults = parser.parse_intermixed_args(["snapshot"])
-    chosen = parser.parse_intermixed_args(
-        ["snapshot", *options(args.spark, args.cached is not None)]
-    )
+    flags = options(args.spark, args.cached is not None)
+    if args.bf16_prefill:
+        flags += _PREFILL
+    chosen = parser.parse_intermixed_args(["snapshot", *flags])
     keep = {
         "root",
         "prompts",
@@ -100,6 +111,7 @@ def expand(parser, args):
         "linked_ple",
         "linked_commit",
         "short_residual",
+        "bf16_prefill",
         "thinking",
         "cached",
         "save_cache",

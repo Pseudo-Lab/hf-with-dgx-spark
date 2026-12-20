@@ -1083,6 +1083,18 @@ class Stream(Decoder):
             self.w3_prefill_plan(), gate=self.tables[0] if fused else None
         )
 
+    def staged_bf16_prefill(self):
+        """Run fresh prompts with the original BF16 expert planes, outside graphs."""
+        from . import exponent_stage
+
+        if self.tables is None or len(self.text.layers) != 40:
+            raise ValueError("Expected the qualified Qwen4 BF16 stream")
+        for layer in self.text.layers:
+            pair = layer.mlp.experts
+            exponent_stage._weights(pair.up, (256, 1024, 2048), self.device)
+            exponent_stage._weights(pair.down, (256, 2048, 512), self.device)
+        return exponent_stage.enabled(self.tables[0])
+
     def _check_w3(self):
         from . import trellis
         from .symmetric import Symmetric

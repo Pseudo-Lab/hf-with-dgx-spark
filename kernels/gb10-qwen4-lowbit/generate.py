@@ -1456,6 +1456,11 @@ def main(*, loader=None, after_requests=None):
         help="Use CUDA Rust for both W2 and W3 bare cyclic projections in ring-fit3 and cyclic-fit3",
     )
     parser.add_argument(
+        "--bf16-prefill",
+        choices=("fused", "staged"),
+        help="On --spark bf16, fuse the prompt mixer, DeltaNet, residual and QSA operations. Staged also reads lossless BF16 experts directly and fuses routing and SiLU.",
+    )
+    parser.add_argument(
         "--fused-gate-prefill",
         action="store_true",
         help="Fuse W3 prompt gathering, expert up projections and BF16 SiLU products in CUDA Rust. Implies --staged-prefill. Fresh single-stream prompts only.",
@@ -2249,6 +2254,8 @@ def main(*, loader=None, after_requests=None):
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
     if args.linked_commit and (args.spark is None or not args.device_preflight):
         parser.error("--linked-commit requires --spark and --device-preflight")
+    if args.bf16_prefill and args.spark != "bf16":
+        parser.error("--bf16-prefill requires --spark bf16 or --spark-1024 bf16")
     if args.linked_ple and args.spark is None:
         parser.error("--linked-ple requires single-request --spark bf16 or w3")
     if args.spark is not None:
@@ -2855,6 +2862,10 @@ def main(*, loader=None, after_requests=None):
     ):
         if args.prompt_mixer:
             hooks_mixer = sessions.enter_context(runner.prompt_mixer())
+        if args.bf16_prefill == "staged":
+            sessions.enter_context(runner.staged_bf16_prefill())
+            if args.jsonl:
+                gate_hits = sessions.enter_context(api.front.observe())
         if args.staged_prefill:
             plan = (
                 runner._linked_columns if args.w3_narrow else runner.w3_prefill_plan()
@@ -2892,7 +2903,9 @@ def main(*, loader=None, after_requests=None):
             hooks["grams"] = grams
         enabled = {key: ctr for key, ctr in hooks.items() if ctr is not None}
         for ids in inputs:
-            if args.fused_gate_prefill and args.jsonl:
+            if (
+                args.fused_gate_prefill or args.bf16_prefill == "staged"
+            ) and args.jsonl:
                 gate_hits.clear()
             if args.jsonl and enabled:
                 before = {key: dict(ctr) for key, ctr in enabled.items()}
@@ -3010,6 +3023,10 @@ def main(*, loader=None, after_requests=None):
                             for n, b in runner.blocks.items()
                             if b.linked_experts == "narrow"
                         )
+                if args.bf16_prefill:
+                    row["bf16_prefill"] = args.bf16_prefill
+                    if args.bf16_prefill == "staged":
+                        row["bf16_expert_layers"] = gate_hits.count("exp_staged")
                 if args.staged_prefill:
                     row["staged_prefill_requested"] = True
                     row["staged_column_bytes"] = plan.nbytes

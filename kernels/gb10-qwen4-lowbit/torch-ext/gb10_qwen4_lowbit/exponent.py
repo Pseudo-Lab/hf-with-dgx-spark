@@ -25,6 +25,12 @@ NAMES = (
     "vzip_restore",
     "vzip_up",
     "vzip_down",
+    "exp_fused_one_up",
+    *(
+        f"exp_fused_{size}_{side}"
+        for size in ("short", "mid", "long")
+        for side in ("up", "down")
+    ),
     "exp_up",
     "exp_down",
     "tiled_up",

@@ -45,7 +45,7 @@ unsafe fn copy<const K: u32, const W: usize>(
 // Lane groups 0..7 / 8..15 supply the addresses of the two K8 halves.
 // Groups 16..23 / 24..31 cover the next eight tokens in the same order.
 #[inline(always)]
-unsafe fn fragments(ptr: u32) -> [u32; 4] {
+pub(super) unsafe fn fragments(ptr: u32) -> [u32; 4] {
     let (a, b, c, d): (u32, u32, u32, u32);
     asm!("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {{{a},{b},{c},{d}}}, [{p}];",
         p=in(reg32)ptr,a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,options(nostack));
@@ -53,7 +53,7 @@ unsafe fn fragments(ptr: u32) -> [u32; 4] {
 }
 
 #[inline(always)]
-unsafe fn addresses<const K: u32, const W: usize, const GATE: bool>(
+pub(super) unsafe fn addresses<const K: u32, const W: usize, const GATE: bool>(
     perm: *const u64,
     begin: u32,
     last: u32,
@@ -73,7 +73,12 @@ unsafe fn addresses<const K: u32, const W: usize, const GATE: bool>(
 }
 
 #[inline(always)]
-unsafe fn copy_panel<const W: usize>(dst: u32, x: *const u32, src: [u32; 4], group: u32) {
+pub(super) unsafe fn copy_panel<const W: usize>(
+    dst: u32,
+    x: *const u32,
+    src: [u32; 4],
+    group: u32,
+) {
     for j in 0..W / 2 {
         let i = _thread_idx_x() + j as u32 * 256;
         let row = i / 16;
@@ -112,7 +117,7 @@ unsafe fn activate(silu: *const u16, v: u32, tid: u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn write_tile<const K: u32, const M: u32, const W: usize, const GATE: bool>(
+pub(super) unsafe fn write_tile<const K: u32, const M: u32, const W: usize, const GATE: bool>(
     a: [[f32; 4]; W],
     b: [[f32; 4]; W],
     c: [[f32; 4]; W],

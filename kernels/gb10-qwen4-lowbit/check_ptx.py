@@ -372,6 +372,12 @@ EXPECTED = {
         "p4_short_down": 9,
         "p4_mid_up": 9,
         "p4_mid_down": 9,
+        "exp_fused_one_up": 9,
+        **{
+            f"exp_fused_{size}_{side}": 9
+            for size in ("short", "mid", "long")
+            for side in ("up", "down")
+        },
         "exp_up": 6,
         "exp_down": 6,
         **{

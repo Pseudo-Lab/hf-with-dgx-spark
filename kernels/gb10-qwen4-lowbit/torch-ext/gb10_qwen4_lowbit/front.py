@@ -1034,6 +1034,7 @@ _STAGED_WARPS = {
 }
 _STAGED = ContextVar("gb10_staged_prefill", default=None)
 _GATE_TABLE = ContextVar("gb10_w3_gate_table", default=None)
+_EXP_GATE = ContextVar("gb10_exponent_gate", default=None)
 
 
 @contextmanager
@@ -1301,6 +1302,11 @@ def routed(x, ids, weights, up, down, act):
         raise ValueError("Cannot preserve the grouped prompt reduction")
     if binding is None or x.data_ptr() % 16:
         return None
+    silu = _EXP_GATE.get()
+    if silu is not None:
+        from . import exponent_stage
+
+        return exponent_stage.routed(binding, x, ids, weights, up, down, act, silu)
     memo = _ROW_CACHE.get()
     long_prompt = x.size(0) > 8192 and memo is None
     columns = _STAGED.get() if long_prompt else None
