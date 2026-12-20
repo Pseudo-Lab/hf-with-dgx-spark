@@ -310,6 +310,7 @@ EXPECTED = {
         "vocab4_d128": 6,
         "vocab12_d32": 6,
         "vocab12_d128": 6,
+        "vocab_prepared_d128": 4,
         "vocab4_seed": 7,
         "vocab4_score": 9,
         "native_head2": 9,
@@ -587,6 +588,7 @@ def signatures(text):
                 ("prefill_rates", 5),
                 ("bf16_compact_in128", 8),
                 ("bf16_compact_out128", 8),
+                ("vocab_prepared_d128", 3),
                 ("bf16_prepared_in128", 4),
                 ("bf16_prepared_out128", 4),
                 ("query_pairs", 7),
@@ -1810,6 +1812,7 @@ def eight_channel_ptx(text):
         ("bf16_compact_in128", 2, 4096, 64, 0, 96),
         ("bf16_compact_out128", 1, 4096, 64, 0, 256),
         ("bf16_prepared_in128", 1, 512, 8, 4, 0),
+        ("vocab_prepared_d128", 2, 2048, 32, 8, 0),
         ("bf16_prepared_out128", 1, 512, 0, 20, 0),
     ):
         entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)

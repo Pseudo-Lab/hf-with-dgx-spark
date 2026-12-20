@@ -1436,7 +1436,11 @@ def _linked_options(api, args):
         if args.linked_bf16:
             linked.enter_context(api.front.linked_bf16(layout=args.bf16_panel))
         if args.linked_vocab128:
-            linked.enter_context(api.front.linked_vocab128())
+            linked.enter_context(
+                api.front.linked_vocab128(prepared=True)
+                if getattr(args, "prepare_vocab", False)
+                else api.front.linked_vocab128()
+            )
         if args.linked_experts:
             linked.enter_context(api.front.linked_experts(args.linked_experts))
         if args.linked_rows:
@@ -2273,6 +2277,11 @@ def main(*, loader=None, after_requests=None):
         help="Build all six expert queues and the route permutation on the GPU for 13 to 2048 prompt tokens. Requires --spark w3 or staged --spark bf16.",
     )
     parser.add_argument(
+        "--prepare-vocab",
+        action="store_true",
+        help="Decode the Spark vocabulary weights once for 128-row projections. Retains 970 MiB, preserving the compact path for shorter batches.",
+    )
+    parser.add_argument(
         "--prepare-int8",
         action="store_true",
         help="For W3 Spark, restore the 110 INT8 attention matrices once for 128-row verifier projections. Keeps 2400 MiB extra until the decoder closes.",
@@ -2372,6 +2381,8 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.prepare_vocab and args.spark is None:
+        parser.error("--prepare-vocab requires --spark or --spark-1024")
     if args.prepare_int8 and args.spark != "w3":
         parser.error("--prepare-int8 requires --spark w3 or --spark-1024 w3")
     if args.bf16_panel != "standard" and args.spark != "bf16":
@@ -3335,6 +3346,10 @@ def main(*, loader=None, after_requests=None):
                             if args.linked_state:
                                 row["linked_state"] = runner.blocks[32].linked_state
                             if args.linked_vocab128:
+                                if args.prepare_vocab:
+                                    row["prepared_vocab_bytes"] = runner.blocks[
+                                        128
+                                    ]._vocab_panel.nbytes
                                 row["linked_vocab128"] = runner.blocks[
                                     128
                                 ].rust_vocab128

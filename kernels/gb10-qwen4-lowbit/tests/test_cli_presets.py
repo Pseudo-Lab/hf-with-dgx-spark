@@ -1622,3 +1622,22 @@ def test_prepared_int8(monkeypatch):
             parse(monkeypatch, name, "bf16", "--prepare-int8")
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--prepare-int8")
+
+
+def test_prepare_vocab(monkeypatch):
+    for name in ("--spark", "--spark-1024"):
+        for profile in ("w3", "bf16"):
+            current = parse(monkeypatch, name, profile)
+            assert not current["prepare_vocab"]
+            assert parse(monkeypatch, name, profile, "--prepare-vocab") == {
+                **current,
+                "prepare_vocab": True,
+            }
+            extra = (
+                ("--prepare-int8",) if profile == "w3" else ("--bf16-panel", "prepared")
+            )
+            assert parse(monkeypatch, name, profile, "--prepare-vocab", *extra)[
+                "prepare_vocab"
+            ]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--prepare-vocab")

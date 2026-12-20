@@ -264,22 +264,27 @@ def linked_experts(layout):
 
 
 _LINKED_VOCAB128 = ContextVar("gb10_linked_vocab128", default=False)
+_PREPARED_VOCAB = ContextVar("gb10_prepared_vocab", default=False)
 
 
 @contextmanager
-def linked_vocab128(enabled=True):
+def linked_vocab128(enabled=True, *, prepared=False):
     """Capture one full W4 or lossless vocabulary grid for 128 adjacent positions.
 
     Also enables the corresponding 32-row head for shorter linked verifiers.
     Ordinary batch graphs and the shortlist remain separate.
     """
-    if type(enabled) is not bool:
-        raise TypeError("linked_vocab128 expects a Boolean")
+    if type(enabled) is not bool or type(prepared) is not bool:
+        raise TypeError("linked_vocab128 expects Boolean arguments")
+    if prepared and not enabled:
+        raise ValueError("Preparation needs linked_vocab128")
     with linked_vocab32(enabled or _LINKED_VOCAB.get()):
         saved = _LINKED_VOCAB128.set(enabled)
+        flag = _PREPARED_VOCAB.set(prepared)
         try:
             yield
         finally:
+            _PREPARED_VOCAB.reset(flag)
             _LINKED_VOCAB128.reset(saved)
 
 
@@ -821,6 +826,7 @@ def _functions(context, index):
             "vocab4_d128",
             "vocab12_d32",
             "vocab12_d128",
+            "vocab_prepared_d128",
             "vocab4_seed",
             "vocab4_score",
             "native_head2",

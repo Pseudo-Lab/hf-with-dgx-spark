@@ -253,3 +253,46 @@ macro_rules! prepared_entry {
 }
 prepared_entry!(bf16_prepared_in128, 2048);
 prepared_entry!(bf16_prepared_out128, 4096);
+
+// SAFETY: launch rows/8 blocks of four warps.
+// Rows is 2560*n, 1<=n<=97. The 128 packed inputs have 2048 channels.
+// Matrix is [rows/8,16,4,2,16,4,2] BF16. Pairs of adjacent 16-position
+// panels share the same sixteen loads of each eight-channel weight group.
+// Shift the position pair after 64 groups. 2560/8 is divisible by 64.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn vocab_prepared_d128(
+    x: *const u32,
+    matrix: *const u32,
+    y: *mut u16,
+    rows: u64,
+) {
+    let tid = _block_idx_x() * _block_dim_x() + _thread_idx_x();
+    let warp = tid / 32;
+    let group = (warp & 63) | ((warp >> 2) & !63);
+    let start = ((warp >> 6) & 3) * 32;
+    let lane = tid % 32;
+    let base = x.add((start * 1024) as usize);
+    let words = matrix.add((group * 8 * 1024) as usize);
+    let mut sums = [[[[0f32; 2]; 8]; 2]; 4];
+    for step in 0..8 {
+        let mut all = [[[0u32; 4]; 4]; 2];
+        each2!(2, s, {
+            let j = step * 2 + s as u32;
+            each4!(4, c, {
+                all[s][c] = vector(words, ((j * 4 + c as u32) * 32 + lane) * 4);
+            });
+        });
+        each2!(2, s, {
+            let first = (step * 2 + s as u32) * 128 + lane % 16;
+            accumulate::<2048, 2, true>(base, first, all[s], &mut sums);
+        });
+    }
+    let stride = rows as u32;
+    write(
+        y.add((start * stride) as usize),
+        group * 8,
+        stride,
+        lane,
+        &sums,
+    );
+}

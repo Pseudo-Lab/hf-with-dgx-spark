@@ -176,6 +176,8 @@ def test_block_cutover(kernel, width, direct):
             )
         ),
         _linked_columns=None,
+        _bf16_panels=None,
+        _vocab_panel=None,
         width=width,
         tokens=torch.zeros(width, 1, dtype=torch.long),
         runner=worker,
