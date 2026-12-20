@@ -294,6 +294,8 @@ def setup(runner, buf, d):
     wanted = {
         "prompt_tokens",
         "prompt_route_layers",
+        "prefill_graph",
+        "prompt_route_replay",
         "engine",
         "profile",
         "generated_ids",
