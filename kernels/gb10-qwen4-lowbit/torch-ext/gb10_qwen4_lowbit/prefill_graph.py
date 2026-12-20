@@ -128,6 +128,13 @@ class Plan:
             with (
                 front.device_plan(not direct),
                 runner.attention.prompt._capture_equations(),
+                runner.attention.fused._capture_prepare(n, self.device)
+                if direct
+                and n >= 256
+                and hasattr(
+                    getattr(runner.attention, "fused", None), "_capture_prepare"
+                )
+                else nullcontext({}) as delta,
                 front.observe(graph_only=True) as captured,
                 torch.cuda.graph(self.graph, stream=side),
             ):
@@ -140,6 +147,7 @@ class Plan:
         finally:
             checks._CAPTURING.reset(mark)
 
+        self.delta_calls = dict(delta)
         self.route_layers = captured.count(name)
         expected_symbol = (
             "exp_staged" if front._EXP_GATE.get() is not None else "w3_prompt_inverse"

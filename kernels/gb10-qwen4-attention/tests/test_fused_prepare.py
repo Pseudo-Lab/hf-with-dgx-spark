@@ -248,3 +248,74 @@ def test_exp_non_nan(kernel, gb10):
             seen += size
     assert seen == 4278190082
     print("bitwise exp", seen)
+
+
+def test_capture_scope(kernel):
+    f = kernel.fused
+    prompt = kernel.prompt
+    dev = torch.device("cpu")
+    with patch.object(torch.cuda, "is_current_stream_capturing", return_value=False):
+        with pytest.raises(ValueError), f._capture_prepare(257, dev):
+            pytest.fail("No enclosing graph")
+        with prompt._capture_equations():
+            for n in (True, 255, 2049):
+                with pytest.raises(ValueError), f._capture_prepare(n, dev):
+                    pytest.fail("Invalid size")
+            with pytest.raises(RuntimeError), f._capture_prepare(257, dev) as hits:
+                assert not hits and Context().run(f._record.get) is None
+                with pytest.raises(ValueError), f._capture_prepare(257, dev):
+                    pytest.fail("Nested recording")
+                with patch.object(
+                    torch.cuda, "is_current_stream_capturing", return_value=True
+                ):
+                    assert f._recordable(torch.empty(1, 257))
+                    assert not f._recordable(torch.empty(1, 256))
+                    assert not f._recordable(torch.empty(1, 257, device="meta"))
+                raise RuntimeError("restore")
+            assert f._record.get() is None
+
+
+@torch.inference_mode()
+@pytest.mark.parametrize("n", [256, 257, 2048])
+@pytest.mark.parametrize("method", ["external", "inline", "panels"])
+def test_capture_prepare(n, method, kernel, gb10, same):
+    f, p = kernel.fused, gb10.prefill
+    side = torch.cuda.Stream()
+    dev = side.device
+    opts = {"inline_decay": method == "inline", "panels": method == "panels"}
+    name = {
+        "external": "fused_delta_prepare",
+        "inline": "fused_delta_inline",
+        "panels": "fused_delta_panels",
+    }[method]
+    inputs = data(n, "cuda")
+    side.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(side), kernel.fused_delta_prepare(**opts) as eager:
+        p._prepare(*inputs, None)
+        p._prepare(*inputs, None)
+    assert eager == {name: 2}
+    torch.cuda.current_stream().wait_stream(side)
+    graph = torch.cuda.CUDAGraph()
+    with (
+        kernel.fused_delta_prepare(**opts) as seen,
+        kernel.prompt._capture_equations(),
+        f._capture_prepare(n, dev) as hits,
+        patch.object(p, "_separate", side_effect=AssertionError("fallback in graph")),
+        torch.cuda.graph(graph, stream=side),
+    ):
+        result = p._prepare(*inputs, None)
+    assert hits == seen == {name: 1} and f._record.get() is None
+    for d in (0, 1):
+        values = data(n, "cuda")
+        values[0][:, ::7].fill_(-0.0)
+        values[1][:, 1::9].mul_(2.0**-63)
+        values[3][:, ::3].mul_(100 if d else 1)
+        for x, y in zip(inputs, values, strict=True):
+            x.copy_(y)
+        graph.replay()
+        with kernel.fused_delta_prepare(False), kernel.prompt.observe(equations=False):
+            expected = p._prepare(*inputs, None)
+        for x, y in zip(result[:-1], expected[:-1], strict=True):
+            same(x, y)
+        assert result[-1] == expected[-1] == n
+    assert hits == seen == {name: 1}
