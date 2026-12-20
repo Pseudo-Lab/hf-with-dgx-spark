@@ -127,6 +127,55 @@ class TestPanels(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertRaises(ValueError, b.variants, d, True)
 
+    def test_channel_arms(self):
+        self.assertRaises(ValueError, b.phases, True, False, True)
+        self.assertRaises(ValueError, b.options, False, True, True)
+        self.assertEqual(
+            b.options(False, channels=True),
+            (*b.options(False, True), "--qsa-channel-blocks"),
+        )
+        rows = []
+        for i in b.INDICES:
+            d = worker(i)
+            d["channels"] = [x for x in d.pop("decay") if x["policy"] != "inline"]
+            d["probes"] = [
+                {"tokens": n, "ns": 11}
+                for n in dict.fromkeys(
+                    b.pf.LENGTHS[k] for k in b.pf.order(i) if b.pf.LENGTHS[k] > 6144
+                )
+            ] * 2
+            order = b.policies(i, channels=True)
+            self.assertEqual(order, b.policies(7 - i, channels=True)[::-1])
+            for row, label in zip(d["channels"], order, strict=True):
+                stats = b.launches(i, label)
+                row.update(policy=label, launches=stats)
+                name = "attend_channels" if label == "channels" else "attend_grouped"
+                n = 27 if i in (0, 7) else 26
+                self.assertEqual(stats[name], n * 10)
+                self.assertEqual(stats["fused_delta_panels"], (n + 10) * 30)
+                self.assertEqual(stats["heads_probes"], 4)
+                self.assertEqual(len([v for v in stats if v.startswith("attend_")]), 1)
+            rows.append(d)
+        for group in b.aggregate(rows, channels=True).values():
+            self.assertEqual(group["cases"]["cut"]["channels"]["median_ms"], 5e-6)
+            self.assertEqual(group["suite"]["combined"]["answer_tokens"], 24)
+        for path, bad in [
+            (("channels", 0, "policy"), "channels"),
+            (("channels", 1, "launches", "attend_channels"), 260),
+            (("channels", 1, "launches", "attend_grouped"), 270),
+            (("channels", 0, "launches", "heads_probes"), 1),
+            (("channels", 1, "proof"), "no"),
+            (("channels", 1, "complete", 0, "cache"), "no"),
+            (("probes",), rows[0]["probes"][:-1]),
+        ]:
+            d = deepcopy(rows[0])
+            item = d
+            for k in path[:-1]:
+                item = item[k]
+            item[path[-1]] = bad
+            with self.subTest(path=path):
+                self.assertRaises(ValueError, b.variants, d, channels=True)
+
     def test_grouped_arms(self):
         self.assertRaises(ValueError, b.phases, True, True)
         self.assertEqual(
