@@ -926,6 +926,8 @@ CHECKS = (
     (LOWBIT, "test_dual_kernel.py", None),
     (LOWBIT, "dual_sweep_check.py", "--git"),
     (LOWBIT, "test_dual_sweep.py", None),
+    (LOWBIT, "dgpp_prompt_check.py", "--git"),
+    (LOWBIT, "test_dgpp_prompt.py", None),
 )
 
 

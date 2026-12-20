@@ -405,3 +405,42 @@ python -B -m pytest -q tests/test_dual_sweep_solver.py
 python -Bu dual_sweep.py "$CKPT" "$WORDS" "$DUAL" "$NEW/dual-sweep" --inputs "$INPUTS"
 python -BES dual_sweep_check.py "$NEW/dual-sweep" --inputs "$INPUTS" --git
 ```
+
+## 84진수 한 묶음을 다섯 번에 나눠 읽기
+
+[CUDA Rust 패커](../../kernels/gb10-qwen4-lowbit/src/sign_words.rs)와 [계산 코드](../../kernels/gb10-qwen4-lowbit/src/microscale.rs)에 `quint84`를 추가했다. 앞 절의 `dual84`와 같은 두 복원표, 같은 배율, 같은 2비트 선택자를 쓴다. 달라지는 것은 84진수 부호를 나열하는 순서다.
+
+기존에는 부호 네 개를 얻으려고 각 단계마다 32비트 네 단어를 읽고, 다섯 자리 중 필요한 한 자리를 골랐다. 새 방식은 **한 레인이 처리할 연속 다섯 단계**의 부호를 같은 단어에 넣는다. 128비트를 한 번 읽어 네 단어의 나머지를 꺼낸 뒤 몫을 레지스터에 보관한다. 가중치를 곱하고 더하는 순서를 유지하며 다음 단계에 그 몫을 쓴다.
+
+| 투영 | 내부 차원 / 64 | 다섯 단계 묶음 | 남은 단계 | 레인당 부호 읽기 호출 |
+|---|---:|---:|---:|---:|
+| 게이트와 상향 | 32 | 6 | 2 | 32 → 8 |
+| 하향 | 8 | 1 | 3 | 8 → 4 |
+
+남은 단계는 워프별로 패딩하지 않고 한데 모아 원래 방식으로 읽었다. 끝의 불완전한 한 묶음에만 0을 넣어 모델 전체 크기를 그대로 유지했다. 위의 호출 수는 소스에서 센 값이다. 캐시 재사용과 메모리 트랜잭션의 차이 때문에 실제 읽은 바이트가 같은 비율로 줄었다는 뜻은 아니다.
+
+### 컴파일과 검사
+
+같은 [빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/13afe8371342d034ab534842a1560b7544c1fe02)의 `sm_121` 조립 결과에서 스레드당 레지스터 수를 비교했다. 상향의 단일 토큰 경로는 오히려 58개에서 66개로 늘었다. 워프 수를 따로 비교한 이유다. 블록당 공유 메모리는 800바이트다.
+
+| 경로 | 상향 레지스터 | 하향 레지스터 |
+|---|---:|---:|
+| 단일 토큰 | 58 → 66 | 44 → 44 |
+| 일반 | 70 → 66 | 46 → 44 |
+| 배치 | 70 → 70 | 46 → 44 |
+| 벡터 | 126 → 83 | 54 → 44 |
+
+[경계 검사](../../kernels/gb10-qwen4-lowbit/tests/test_quint84.py)에서 끝에 남는 자리 수, 입력 제한과 복원을 확인했다. [투영 비교](../../kernels/gb10-qwen4-lowbit/tests/test_dual84.py)를 포함한 저비트 경로 191개와 어텐션 14개 검사가 통과했다. 아래 네 종류의 Compute Sanitizer 검사에서는 오류나 경합을 발견하지 못했다. 초기화 검사에는 호출한 보조 커널도 포함했다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -B -m pytest -q tests/test_quint84.py tests/test_dual84.py
+for tool in memcheck initcheck synccheck racecheck; do
+    opts=(--kernel-name 'regex=^quint84_.*')
+    if [ "$tool" = initcheck ]; then opts=(); fi
+    if [ "$tool" = synccheck ]; then opts+=(--num-cuda-barriers 64); fi
+    compute-sanitizer --tool "$tool" "${opts[@]}" --error-exitcode 47 \
+      --target-processes all --report-api-errors no \
+      python3 -B -m pytest -q tests/test_dual84.py -k 'test_dual_routes and quint84'
+done
+```
