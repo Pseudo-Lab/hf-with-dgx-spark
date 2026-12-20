@@ -90,3 +90,77 @@ python -BES projection_search.py --git --rerun "$NEW/expert" "$NEW/attention"
 ```
 
 `NEW`는 저장소 밖의 절대 경로를 쓴다. 컴파일만 확인할 때는 `run.py`에 `--build-only`를 추가한다. `--rerun`은 새 측정에서 선택 결과를 다시 구한다. 별도의 `--git` 검사는 공개한 측정값과 소스 해시를 고정한다.
+
+## 같은 BF16 값인데 메모리 시작 위치에 따라 기준값이 바뀐다
+
+**비교 기준은 16바이트 경계에서 시작하는 BF16 입력 한 행과 가중치에 대한 `torch.nn.functional.linear`다.** GB10의 이 빌드에서 주소가 다른 슬라이스에 같은 함수가 돌려주는 값까지 동시에 보장할 수 없다. [수정 전](gb10-01/projection-layout/before.txt)과 [수정 후](gb10-01/projection-layout/after.txt)의 수치 오차를 두 종류로 분리했다.
+
+### 일반 난수의 아홉 차이
+
+입력 차원 4,096, 출력 차원 2,048인 투영에서 시드 741·742·1261의 입력을 한 행씩 대조했다. 같은 BF16 콘텐츠를 두 바이트 밀었을 때 세 번의 8 × 2,048개 출력에서 각각 4·3·2개가 달랐다. 이 아홉 값은 이전 커널과 폭별 커널이 모두 정렬된 한 행 기준과 일치했다. 예를 들어 시드 741의 0부터 센 3행 1,321열은 FP32 누적 `0x3bff8000`을 BF16으로 최근접 짝수 반올림하면 `0x3c00`이다. 두 바이트 밀린 입력으로 PyTorch를 실행하면 `0x3bff`였다.
+
+더 분명한 반례는 한 행의 0·16·32열에 각각 2²⁶, −2²⁶, 1을 놓고 다른 열을 0으로 둔 것이다. 16개 경로로 나눠 더하면 앞의 두 수가 상쇄되어 1이다. 32개 경로에서는 1이 처음 큰 수와 더해지면서 사라져 0이다. 이 결과로 해당 라이브러리의 내부 구현을 단정할 수는 없다.
+
+[추가 검사](gb10-01/projection-layout/measure.json)에서는 이 세 수를 서로 다른 열에 두었다. 입력과 가중치의 시작점을 각각 0~16바이트 범위에서 2바이트씩 옮겼다. PyTorch 열은 한 행 기준으로 각 조합에서 한 값이라도 다르면 1건으로 센다. Rust는 기존 모드와 전용 모드에서 1·2·4·6·8행을 독립적인 [CPU 합산 결과](../../kernels/gb10-qwen4-lowbit/projection_layout.py)와 비교했다.
+
+| 출력 × 입력 | PyTorch에서 기준과 다른 주소 쌍 / 81 | PyTorch의 서로 다른 출력 벡터 수 | 입력만 2바이트 옮길 때 바뀐 원소 | 입력만 4바이트 옮길 때 바뀐 원소 | Rust 불일치 / 비교 원소 |
+|---|---:|---:|---:|---:|---:|
+| 2,048 × 4,096 | 77 | 3 | 16 | 751 | 0 / 6,967,296 |
+| 8,192 × 2,048 | 21 | 2 | 0 | 3,067 | 0 / 27,869,184 |
+| 4,096 × 2,048 | 21 | 2 | 0 | 1,520 | 0 / 13,934,592 |
+
+세 수의 위치를 고른 합성 검사다. 119/243은 임의의 모델 입력에서 오류가 발생할 확률이 아니다. 시작점이 16바이트 경계인 양쪽 끝에서는 모든 조합이 기준과 같았다.
+
+### 아주 작은 값에서 실제로 달랐던 한 행 누적
+
+별개로 이전 한 행 커널에서는 곱과 합을 따로 반올림해 0에 가까운 값이 달라졌다. 합성 시험의 대표 경로에서 2,048개 중 683개, 8,192개 중 2,731개, 4,096개 중 1,364개가 달랐다. 여러 행의 경로에서는 같은 현상이 없었다. [수정한 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/85fc84421e9ea595f22fb723d37b2719549f0031)는 명시적으로 FP32 `fma.rn`을 쓰며 동일 조건에서 차이가 모두 0개였다.
+
+[시작 검사](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/qkv.py)는 입력의 네 위치를 2⁻¹³³으로 놓는다. 가중치는 2⁻¹⁶, 2⁻¹⁷, 0.5, −2⁻¹⁶이다. FMA로 차례로 누적한 값은 32,769 × 2⁻¹⁴⁹이라 BF16 비트가 `0x0001`이 된다. 곱을 따로 반올림하면 32,768 × 2⁻¹⁴⁹이어서 BF16에서 0이 된다. 최초 검증에서 이 한 원소를 확인한다. 추론 중에는 참조 연산을 반복하지 않는다. 이전 빌드에서 비트 동등성이 필요하면 다시 빌드해야 한다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES projection_layout_check.py --git
+python3 -BES test_projection_layout.py
+
+# 이전 및 수정한 빌드를 각각 해당 디렉터리의 build에 설치한다.
+# SCRIPTS는 PR의 이 디렉터리, BEFORE와 AFTER는 각 리비전의 같은 경로다.
+# 이전 빌드는 487ab31eccbfc0fe22b6fec38077c9233aee31bf
+# 수정 빌드는 85fc84421e9ea595f22fb723d37b2719549f0031
+mkdir -p "$NEW"
+(cd "$BEFORE" && python3 -Bu "$SCRIPTS/projection_edge_run.py") >"$NEW/before.txt"
+(cd "$AFTER" && python3 -Bu "$SCRIPTS/projection_edge_run.py") >"$NEW/after.txt"
+python3 -Bu projection_layout_run.py "$AFTER" "$NEW/measure.json"
+python3 -BES projection_layout_check.py "$NEW" --git
+```
+
+## 여섯 전용 커널을 Qwen 4 전체 모델에 적용하면
+
+[실측 자료](gb10-01/narrow-dense/measure.json) · [검산한 요약](gb10-01/narrow-dense/summary.json) · [전용 경로](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/qkv.py) · [평가 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/85fc84421e9ea595f22fb723d37b2719549f0031)
+
+[원본 BF16과 비교한 40층 모델](basalt-speed.md#원본-bf16과-같은-답변을-끝까지-생성한-시간)의 `periodic128` 설정에서 같은 MTP 초안을 검증했다. 어텐션 결합 입력 30곳과 쿼리 입력 10곳에는 6·8행용 두 커널, 출력 40곳에는 2·4·6·8행용 네 커널을 적용했다. 홀수 폭은 다음 짝수용 경로를 쓴다. 입력의 작은 폭은 기존 커널을 유지했다. 두 모드에서 똑같이 한 행의 FMA를 고쳤다.
+
+대화에서는 투영 호출 16,800개, 산문에서는 25,520개를 바꿨다. 타이밍 전에 원본 BF16과 생성 ID 2,106개, 전체 어휘의 FP32 로짓 522,961,920개와 마지막 캐시 56,412,480개를 비트열 해시로 대조했다. 두 모드 모두 일치했다. 측정 중에는 기준값을 다시 계산하지 않는다. 매회 생성 ID, 마지막 캐시, 초안 검증 이력, 처리 폭을 검사했다.
+
+| 생성량 | 기존 투영 tok/s | 전용 투영 tok/s | 합산 변화 | 첫 비교 | 역순 비교 |
+|---|---:|---:|---:|---:|---:|
+| 대화 906개 | 66.67 | 67.02 | +0.52% | +0.81% | +0.24% |
+| 산문 1,200개 | 59.93 | 60.14 | +0.35% | +0.14% | +0.56% |
+| 합계 2,106개 | 62.66 | 62.92 | +0.42% | +0.41% | +0.43% |
+
+같은 프로세스에서 두 모드의 그래프를 먼저 캡처하고, 기존 → 전용 → 전용 → 기존으로 실행했다. 뒤의 두 번은 산문을 먼저 실행했다. 표의 합산은 생성 토큰을 입력 처리부터 생성 완료까지 걸린 시간으로 나눈 값이다. 모델 로드와 그래프 캡처는 제외했다. 두 번의 비교만으로 작은 차이를 일반화하기 어렵다.
+
+별도 층의 6행 출력 투영은 시간이 약 22% 줄었지만 전체 실행의 **처리량은 0.42%** 늘었다. 이 측정에서 바뀐 것은 검증할 때 쓰는 일부 어텐션 투영이다. 가중치가 다른 모델이나 긴 문맥, 초안 생성 시간까지 같은 비율로 줄어든다고 볼 근거는 없다. 따라서 `qkv.narrow(device)`는 [그래프를 만들 때](../../kernels/gb10-qwen4-lowbit/narrow_dense_run.py)만 선택하는 실험 옵션으로 남겨 뒀다. 한 행 반올림 수정은 두 모드에 모두 적용했다.
+
+### 전용 투영 검증
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES narrow_dense_check.py --git
+python3 -BES test_narrow_dense.py
+
+# 위 평가 빌드에서 실행한다. FIX는 Basalt 입력, INPUTS는 기존 gb10-01 디렉터리다.
+python3 -Bu narrow_dense_run.py "$CKPT" "$FIX" "$INPUTS/basalt-dense" "$NEW" --records "$INPUTS/lowbit"
+python3 -BES narrow_dense_check.py "$NEW" --prior "$INPUTS/basalt-dense" --records "$INPUTS/lowbit" --git --write
+```
+
+투영과 짝수 폭 관련 GPU 회귀 시험 96개가 통과했다. 여섯 전용 함수를 호출하는 `test_narrow_target`에서 Compute Sanitizer의 memcheck·initcheck·synccheck·racecheck가 오류나 경합을 보고하지 않았다. 이 검사 범위는 전체 모델의 모든 GPU 코드가 아니다.

@@ -898,6 +898,10 @@ CHECKS = (
     (LOWBIT, "lane_order_check.py", "--git"),
     (LOWBIT, "lane_order_check.py", "--git", "--tree"),
     (LOWBIT, "test_lane_order.py", None),
+    (LOWBIT, "narrow_dense_check.py", "--git"),
+    (LOWBIT, "test_narrow_dense.py", None),
+    (LOWBIT, "projection_layout_check.py", "--git"),
+    (LOWBIT, "test_projection_layout.py", None),
 )
 
 
