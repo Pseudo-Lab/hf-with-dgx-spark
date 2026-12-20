@@ -528,3 +528,36 @@ done
 kernels benchmark ./kernels/gb10-qwen4-lowbit/build \
   --warmup 5 --iterations 25 --json "${filters[@]}"
 ```
+
+## 같은 전문가를 계속 쓸 때의 인덱스 계산
+
+**같은 8개 전문가만 반복하면 인덱스를 따로 쓰는 방식이 기존 `quint84`보다 13.80% 빨랐다.** 서로 다른 전문가를 한 번씩 쓰면서 256개 전부를 순회하면 같은 변경으로 처리량이 7.15% 낮아졌다. 앞의 [실제 40개 층 실험](../reports/qwen4-gb10/radix84.md#84로-나누는-계산을-줄이면)에서는 매 4회 또는 매회 다른 전문가 집합으로 넘어갔다. 계속 같은 8개만 반복하는 조건의 결과를 전체 모델에 적용하지 않았다.
+
+[벤치마크 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/5aa8815be0d89388412197d15a84a1977196f806/kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py) · [측정 32건](../reports/qwen4-gb10/gb10-01/hf-quint-digits.json) · [검산](check_hf_quint_digits.py)
+
+| 그래프에서 한 번에 재생하는 작업 | dual84 | quint84 | 직접 인덱스 | 직접 인덱스와 곱셈 |
+|---|---:|---:|---:|---:|
+| 1회, 같은 전문가 8개 반복 | 39.07 | 39.22 | 34.46 | 35.70 |
+| 32회, 8개씩 교체해 총 256개 | 68.46 | 56.75 | 61.12 | 64.31 |
+
+단위는 위치 하나당 µs다. 합성 BF16 입력에서 상향 투영, 활성화, 하향 투영을 실행했다. 32회 조건에는 결과를 한 텐서로 이어 붙이는 시간도 포함된다. 행 사이의 시간 차이는 순전히 캐시 효과로 분리할 수 없다. 각 행에서 네 구현이 같은 가중치, 입력, 전문가 ID와 기준 출력을 썼는지 확인했다. HF CLI에서 연속한 8개 출력 벡터의 모든 BF16 비트를 검사했다. 실제 라우팅과 전체 모델의 시간은 제외했다.
+
+- 개별 작업 선택 패치와 비트 검증 패치를 적용한 두 로컬 CLI를 순서를 뒤집어 4회 실행했다. 각 프로세스에서 5회 예열 뒤 그래프를 10회 재생한 시간을 25번 쟀다. 그래프당 위치 수로 나눠 프로세스별 평균을 구하고 네 평균의 중앙값을 표에 썼다.
+- 직접 인덱스는 첫 조건 4/4회, 둘째 조건 0/4회에서 기존 `quint84`를 앞섰다. 여기에 곱셈 치환만 추가하면 직접 인덱스 대비 각각 −3.48%, −4.96%였고 8회 모두 느렸다.
+- 256개를 순회했을 때 기존 `quint84`는 `dual84`보다 20.65% 빨랐다. 같은 전문가 8개를 반복하는 1회 조건에서는 −0.39%였다. 이번 결과만으로 매 호출마다 두 경로를 바꾸는 정책을 권장하지 않는다.
+
+```bash
+python3 -BES docs/check_hf_quint_digits.py --git
+python3 -BES docs/test_hf_quint_digits.py
+
+# 위 커밋의 빌드와 패치를 적용한 로컬 CLI를 사용한다.
+filters=()
+for n in 1 32; do
+  filters+=(--workload "Qwen4SignedVerifier.dual84_n${n}_s8_token")
+  for mode in token digits mul; do
+    filters+=(--workload "Qwen4SignedVerifier.quint84_n${n}_s8_${mode}")
+  done
+done
+kernels benchmark ./kernels/gb10-qwen4-lowbit/build \
+  --warmup 5 --iterations 25 --json "${filters[@]}"
+```

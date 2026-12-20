@@ -56,6 +56,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_stripe_verifier.py", None),
     (BASE.parent / "docs", "check_hf_dual_verifier.py", "--git"),
     (BASE.parent / "docs", "test_hf_dual_verifier.py", None),
+    (BASE.parent / "docs", "check_hf_quint_digits.py", "--git"),
+    (BASE.parent / "docs", "test_hf_quint_digits.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--jobs"),
     (BASE.parent / "docs", "check_hf_json.py", None),
     (BASE.parent / "docs", "test_hf_json.py", None),
