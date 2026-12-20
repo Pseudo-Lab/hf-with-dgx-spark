@@ -509,3 +509,30 @@ python3 -BES test_quint_reuse.py
 python3 -Bu quint_reuse_run.py "$DUAL" "$NEW/quint-reuse" --inputs "$INPUTS"
 python3 -BES quint_reuse_check.py "$NEW/quint-reuse" --inputs "$INPUTS" --git
 ```
+
+## 부호 표를 공유 메모리 대신 레지스터에서 읽으면
+
+**네 비교 모두 공유 메모리가 빨랐다.** 워프의 레지스터에서 부호를 읽는 방식은 `quint84`에서 처리량이 4.56~5.49%, `dual84`에서 4.03~4.19% 낮아졌다. 160개 층별 비교에서 레지스터 방식이 더 빠른 경우는 없었다. 공유 메모리를 기본으로 유지했다.
+
+| 순회하는 전문가 수 | 배치 | 공유 메모리 µs | 레지스터 µs | 레지스터 방식 처리량 변화 | 빨랐던 층 |
+|---:|---|---:|---:|---:|---:|
+| 8 | dual84 | 2474.14 | 2578.07 | −4.03% | 0/40 |
+| 8 | quint84 | 2021.18 | 2138.62 | −5.49% | 0/40 |
+| 256 | dual84 | 2827.53 | 2951.18 | −4.19% | 0/40 |
+| 256 | quint84 | 2381.25 | 2495.13 | −4.56% | 0/40 |
+
+같은 두 표, 배율, 패킹과 활성화를 썼다. 이번에는 상향과 하향 모두 **8워프로 고정**하고 두 저장 형식과 두 부호 처리 방식의 조합을 비교했다. 앞의 실험처럼 호출 128회를 그래프 하나에 담았다. 한 번에는 전문가 여덟 개씩, 순회 범위는 8개 또는 256개로 정했다. 경로와 순회 범위마다 BF16 83,886,080개가 기존 실험의 검산과 일치했다. 정역순 9쌍, 층별로 측정 시작점 교대, 40층의 중앙값 합계를 사용했다. 직접 비교하려면 이 표의 같은 행을 사용한다.
+
+[CUDA Rust 구현](../../kernels/gb10-qwen4-lowbit/src/sign_words.rs)은 각 워프의 레인 번호로 16가지 부호를 만든다. 기존에는 64비트 마스크를 공유 메모리에서 한 번 읽었다. 새 방식은 32비트 마스크 두 개를 `shfl.sync.idx`로 각각 가져온다. 블록당 공유 메모리는 800바이트에서 672바이트로 줄었다. 다만 하향 투영에서 스레드당 레지스터는 `dual84`에서 44 → 42개, `quint84`에서 44 → 52개였다. 이 기록만으로 속도 저하가 셔플 명령 또는 레지스터 수 중 어느 쪽 때문인지 분리하지는 못했다.
+
+[검사 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/4faeb9f4d2ec0ef585f83f57e1571684cc293251)에서 저비트 검사 191개, HF 벤치마크 입력 검사 21개, 어텐션 검사 14개를 통과했다. 앞 절과 같은 4종류의 Compute Sanitizer 검사에서 오류·경합은 0건이었다. 메모리 접근·동기화·경합은 `regex=^(quint84|dual84)_warp_.*`로 제한했고 초기화는 전체를 검사했다. 대상은 `tests/test_dual84.py -k test_dual_routes`의 두 경우다.
+
+[측정 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/df406a013614402bf64e0ae70be2107f0e669f24) · [원자료](gb10-01/warp-signs/measure.json) · [요약](gb10-01/warp-signs/summary.json) · [검산 코드](../../kernels/gb10-qwen4-lowbit/warp_signs_check.py)
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES warp_signs_check.py --git
+python3 -BES test_warp_signs.py
+python3 -Bu quint_reuse_run.py --warp-signs "$DUAL" "$NEW/warp-signs" --inputs "$INPUTS"
+python3 -BES warp_signs_check.py "$NEW/warp-signs" --inputs "$INPUTS" --git
+```
