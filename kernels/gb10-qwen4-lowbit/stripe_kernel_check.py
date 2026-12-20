@@ -3,6 +3,7 @@
 import argparse
 import re
 import statistics
+from dataclasses import dataclass
 from pathlib import Path
 
 import evidence as ev
@@ -50,17 +51,31 @@ HITS = {
 }
 
 
+@dataclass(frozen=True)
+class Profile:
+    scheme: str
+    table_bytes: int
+    ptx: str
+    sources: set
+    order: list
+    hits: dict
+
+
+STANDARD = Profile("stripe", 2048, PTX, SOURCES, ORDER, HITS)
+
+
 def inputs(folder, git):
     parent, _ = matrix.verify(folder / "matrix-grid", folder, git)
     source, _ = stripe.verify(folder / "stripe-grid", folder, git)
     return source, parent
 
 
-def times(d):
+def times(d, profile=STANDARD):
+    order = profile.order
     outputs = d["output"]
     check(
-        set(outputs) == set(ORDER) and outputs["plain"] == outputs["unit"],
-        "Identity scales changed the values",
+        set(outputs) == set(order) and outputs[order[0]] == outputs[order[1]],
+        "A matched control changed the values",
     )
     for v in outputs.values():
         ev.sha(v)
@@ -72,44 +87,47 @@ def times(d):
     )
     return {
         k: statistics.median((x[j] + x[5 - j]) / 2 for x in rows)
-        for j, k in enumerate(ORDER[:3])
+        for j, k in enumerate(order[:3])
     }
 
 
-def totals(pairs):
-    result = {k: sum(t[k] for t in pairs) for k in ORDER[:3]}
-    for k in ("unit", "stripe"):
-        result[k + "_wins"] = sum(t[k] < t["plain"] for t in pairs)
-        result[k + "_speed"] = result["plain"] / result[k]
+def totals(pairs, profile=STANDARD):
+    order = profile.order
+    result = {k: sum(t[k] for t in pairs) for k in order[:3]}
+    for k in order[1:3]:
+        result[k + "_wins"] = sum(t[k] < t[order[0]] for t in pairs)
+        result[k + "_speed"] = result[order[0]] / result[k]
     return result
 
 
-def row(data, expected, i):
+def row(data, expected, i, profile=STANDARD):
     m, k = GEO[i % 2]
     check(
         data["matrix"] == i
         and data["source"] == expected["input"]
-        and data["words"] == expected["candidates"]["stripe"]["words"]
+        and data["words"] == expected["candidates"][profile.scheme]["words"]
         and data["scales"] == expected["scales"],
         "Different private input",
     )
     for key in ("table", "packed", "bf16"):
         ev.sha(data[key])
     lanes = 256 * m * k // 32
-    size = 4 * (2 * lanes + 4 * ((lanes + 4) // 5)) + 2048 + 256 * m // 128
+    size = (
+        4 * (2 * lanes + 4 * ((lanes + 4) // 5)) + profile.table_bytes + 256 * m // 128
+    )
     check(data["bytes"] == size, "Missed scale byte or packet tail")
     return size
 
 
-def audit(d, refs, git):
+def audit(d, refs, git, profile=STANDARD):
     check(
         d["model"] == ev.REVISION
-        and d["ptx"] == PTX
+        and d["ptx"] == profile.ptx
         and d["parent"] == refs["verified"]
         and d["seed"] == SEED
         and "GB10" in d["gpu"]
         and re.fullmatch("[0-9a-f]{40}", d["revision"])
-        and d["order"] == ORDER
+        and d["order"] == profile.order
         and d["repeats"] == REPEATS,
         "Wrong model or launch",
     )
@@ -117,7 +135,7 @@ def audit(d, refs, git):
         len(d["layers"]) == 40
         and type(d["peak"]) is int
         and d["peak"] > 0
-        and set(d["source"]) == SOURCES
+        and set(d["source"]) == profile.sources
         and d["verified"]
         == ev.fingerprint({k: v for k, v in d.items() if k != "verified"}),
         "Incomplete trace",
@@ -131,7 +149,7 @@ def audit(d, refs, git):
             )
     if git:
         check(
-            summarize.historical(d["revision"], ev.HERE / DEVICE) == PTX,
+            summarize.historical(d["revision"], ev.HERE / DEVICE) == profile.ptx,
             "Different device code",
         )
     projections = []
@@ -139,20 +157,20 @@ def audit(d, refs, git):
     for layer in d["layers"]:
         ev.sha(layer["input"])
         check(
-            len(layer["projections"]) == 2 and layer["calls"] == HITS,
+            len(layer["projections"]) == 2 and layer["calls"] == profile.hits,
             "Missing or extra launches",
         )
         projections.extend(layer["projections"])
         check(set(layer["trials"]) == set(groups), "Unexpected timing case")
         for k, arr in groups.items():
-            arr.append(times(layer["trials"][k]))
+            arr.append(times(layer["trials"][k], profile))
     check(
         len({t["input"] for t in d["layers"]}) == 40
         and all(len({r[k] for r in projections}) == 80 for k in ("packed", "bf16")),
         "Repeated projections",
     )
     size = sum(
-        row(a, b, i)
+        row(a, b, i, profile)
         for i, (a, b) in enumerate(zip(projections, refs["rows"], strict=True))
     )
     return {
@@ -162,8 +180,8 @@ def audit(d, refs, git):
         "projections": len(projections) * 256,
         "weights": 40 * 256 * sum(m * k for m, k in GEO),
         "dense_values": 40 * 256 * sum(m for m, k in GEO),
-        "calls": {k: v * 40 for k, v in HITS.items()},
-        "sum_layer_medians_us": {k: totals(a) for k, a in groups.items()},
+        "calls": {k: v * 40 for k, v in profile.hits.items()},
+        "sum_layer_medians_us": {k: totals(a, profile) for k, a in groups.items()},
     }
 
 
