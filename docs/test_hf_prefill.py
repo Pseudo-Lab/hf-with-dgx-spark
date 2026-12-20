@@ -16,6 +16,14 @@ class Checks(unittest.TestCase):
             bench.config(3)[2], ["--spark-1024", "bf16", "--bf16-prefill", "staged"]
         )
 
+    def test_histogram(self):
+        def counts(n):
+            return (n.to_bytes(2, "little") * 8 + bytes(496)).hex()
+
+        self.assertEqual(bench.histogram(counts(32768), 32768), [32768] * 8 + [0] * 248)
+        for x in (counts(32768)[2:], counts(8192), counts(32768) + "00"):
+            self.assertRaises(ValueError, bench.histogram, x, 32768)
+
     def test_coverage(self):
         events = {
             "routed": 40,

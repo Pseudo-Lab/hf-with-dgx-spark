@@ -99,6 +99,14 @@ def filename(i):
     return f"{i}-{ORDER[i]}.json"
 
 
+def histogram(payload, n):
+    encoded = bytes.fromhex(payload)
+    ev.check(len(encoded) == 512 and payload == encoded.hex(), "Bad packed counts")
+    counts = [int.from_bytes(encoded[i : i + 2], "little") for i in range(0, 512, 2)]
+    ev.check(max(counts) <= n and sum(counts) == n * 8, "Invalid expert histogram")
+    return counts
+
+
 def dispatch(hits, n, arm):
     ev.check(
         hits.get("routed") == 40
@@ -215,6 +223,8 @@ def audit(d, inputs, i, git):
     )
     for k, n in LENGTHS.items():
         p = d["prompt"][k]
+        histogram(p["layer17"], n)
+        ev.sha(p["routes"])
         ev.tokens([p["id"]], 1)
         ev.sha(p["logits"])
         ev.cache_size(p["cache"], n)
@@ -247,6 +257,7 @@ def audit(d, inputs, i, git):
 
 
 def run(runner, tok, buf, d, raw, ref, targets):
+    import hashlib
     from importlib import import_module
     from unittest.mock import patch
 
@@ -297,6 +308,7 @@ def run(runner, tok, buf, d, raw, ref, targets):
         print(d["index"], d["arm"], *args, file=sys.stderr, flush=True)
 
     original = type(runner)._prefill
+    routed = api.front.routed
     for k in keys:
         x = items[k]
         n = LENGTHS[k]
@@ -315,12 +327,42 @@ def run(runner, tok, buf, d, raw, ref, targets):
             )
             return out
 
+        # Outside timers only. Retain all 40 route tensors until the
+        # prefill finishes. Publish a digest and one set of counts only.
+        choices = []
+
+        def observe(x, ids, gates, *args, choices=choices):
+            choices.append((ids.clone(), gates.clone()))
+            return routed(x, ids, gates, *args)
+
         with (
+            patch.object(api.front, "routed", observe),
             patch.object(type(runner), "_prefill", capture),
             api.front.observe() as hits,
         ):
             ids, _ = runner.generate(x, 1)
-        ev.check(ids == [p["id"]], "Greedy mismatch")
+        ev.check(
+            ids == [p["id"]] and len(choices) == 40, "Greedy mismatch or missing routes"
+        )
+        h = hashlib.sha256()
+        for level, (selected, gates) in enumerate(choices):
+            ev.check(
+                selected.shape == gates.shape == (n, 8)
+                and selected.dtype == torch.int64
+                and gates.dtype == torch.bfloat16,
+                "Bad routing",
+            )
+            h.update(r.bits(selected).cpu().numpy())
+            h.update(r.bits(gates).cpu().numpy())
+            if level == 17:
+                counts = selected.flatten().cpu().bincount(minlength=256).tolist()
+                p["layer17"] = b"".join(
+                    value.to_bytes(2, "little") for value in counts
+                ).hex()
+                histogram(p["layer17"], n)
+        p["routes"] = h.hexdigest()
+        choices.clear()
+        del selected, gates
         d["prompt"][k] = p
         events = d["events"][k] = dict(Counter(hits))
         dispatch(events, n, d["arm"])
