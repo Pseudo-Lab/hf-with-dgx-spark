@@ -208,6 +208,16 @@ EXPECTED = {
         "lane_dictionary": 2,
         "lane_assign": 3,
         "walsh_assign": 3,
+        "sign_dictionary": 2,
+        "sign_assign": 3,
+        "sign_pack": 3,
+        **{
+            f"sign128_{bits}{kind}_{side}": 6
+            for bits in (23, 31, 32)
+            for kind in ("", "_batch", "_stream", "_vector")
+            if bits != 32 or kind in ("", "_batch")
+            for side in ("up", "down")
+        },
         **{
             f"walsh{bits}{kind}_{side}": 6
             for bits in (25, 35, 40)
@@ -489,7 +499,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -497,7 +507,7 @@ def signatures(text):
                 or (name in ("p4_encode", "p4_lookup", "lane_jobs") and i == 3)
                 or (
                     (
-                        name in ("lane_pack", "pair_pack")
+                        name in ("lane_pack", "pair_pack", "sign_pack")
                         or re.fullmatch("prefix_tile[234]", name)
                     )
                     and i == 2
@@ -1365,6 +1375,28 @@ def prompt_mix_ptx(text):
         )
 
 
+def sign128_ptx(text):
+    for bits in (23, 31, 32):
+        for tail in ("", "_batch", "_stream", "_vector"):
+            if bits == 32 and tail in ("_stream", "_vector"):
+                continue
+            for side in ("up", "down"):
+                name = f"sign128_{bits}{tail}_{side}"
+                match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+                check(match is not None, f"Missing {name}")
+                body = match.group(0)
+                check(
+                    body.count("ld.shared.v2.u32")
+                    == body.count("ld.shared.v4.u32")
+                    == body.count("mma.sync")
+                    > 0
+                    and body.count("bar.sync") == 1
+                    and ".local " not in body
+                    and ".ftz" not in body,
+                    f"Unexpected even-sign lookup or MMA sequence for {name}",
+                )
+
+
 def walsh_ptx(text):
     for bits in (25, 35, 40):
         for tail in ("", "_batch", "_stream", "_vector"):
@@ -1828,6 +1860,7 @@ def run(names, *, build=False, compile_again=False):
             prompt_mix_ptx(ptx.read_text())
             lane_stream_ptx(ptx.read_text())
             walsh_ptx(ptx.read_text())
+            sign128_ptx(ptx.read_text())
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
             shared_down_ptx(ptx.read_text())

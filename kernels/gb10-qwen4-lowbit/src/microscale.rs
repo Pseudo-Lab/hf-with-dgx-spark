@@ -24,6 +24,8 @@
 mod lane_words;
 #[path = "pair_words.rs"]
 mod pair_words;
+#[path = "sign_words.rs"]
+mod sign_words;
 use super::experts::{bf, mma};
 use super::{ld, rows::each4, vector};
 use core::arch::{asm, nvptx::*};
@@ -214,7 +216,9 @@ unsafe fn apply<
         }
         return;
     }
-    let shared = if PAIRS {
+    let shared = if const { matches!(BITS, 23 | 31 | 32) } {
+        sign_words::load(book)
+    } else if PAIRS {
         pair_words::load::<BITS>(book)
     } else if BITS == 2 {
         ld(book, lane & 15)
@@ -243,7 +247,7 @@ unsafe fn apply<
     // unrolling to two K64 tiles to keep multiple jobs in flight.
     let step = if VECTORS {
         2
-    } else if STREAM && (BITS == 25 || K == 512) {
+    } else if STREAM && (const { BITS == 25 || BITS == 23 } || K == 512) {
         8
     } else {
         4
@@ -257,7 +261,9 @@ unsafe fn apply<
                 // One u64 per lane in the coarse plane. The refinement
                 // reader indexes u32s, so skip both halves of every pair.
                 let pair_count = cap as u32 * (M * (K / 32));
-                let (raw, tags) = if PAIRS {
+                let (raw, tags) = if const { matches!(BITS, 23 | 31 | 32) } {
+                    sign_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
+                } else if PAIRS {
                     (pair_words::fetch::<BITS>(low, ptr, pair_count), 0)
                 } else if BITS >= 25 {
                     lane_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
@@ -267,7 +273,12 @@ unsafe fn apply<
                 let base = lane & 28;
                 macro_rules! advance {
                     ($k:literal) => {{
-                        let (a, b) = if PAIRS {
+                        let (a, b) = if const { matches!(BITS, 23 | 31 | 32) } {
+                            (
+                                sign_words::values(raw[$k], tags >> (7 * $k), shared),
+                                sign_words::values(raw[$k + 1], tags >> (7 * ($k + 1)), shared),
+                            )
+                        } else if PAIRS {
                             (
                                 pair_words::values::<BITS>(raw[$k], shared),
                                 pair_words::values::<BITS>(raw[$k + 1], shared),
@@ -374,6 +385,230 @@ macro_rules! entry {
         }
     };
 }
+
+// Seven-bit selectors. Width is in bits per group of eight. Both
+// projections have a 2048-byte lookup table and a separate tag plane
+// unless the padded carrier is selected. See sign_words for bounds.
+entry!(
+    sign128_23_up,
+    2048,
+    1024,
+    23,
+    false,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_23_down,
+    512,
+    2048,
+    23,
+    false,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_23_batch_up,
+    2048,
+    1024,
+    23,
+    true,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_23_batch_down,
+    512,
+    2048,
+    23,
+    true,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_23_stream_up,
+    2048,
+    1024,
+    23,
+    false,
+    true,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_23_stream_down,
+    512,
+    2048,
+    23,
+    false,
+    true,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_23_vector_up,
+    2048,
+    1024,
+    23,
+    true,
+    true,
+    false,
+    true,
+    false
+);
+entry!(
+    sign128_23_vector_down,
+    512,
+    2048,
+    23,
+    true,
+    true,
+    false,
+    true,
+    false
+);
+entry!(
+    sign128_31_up,
+    2048,
+    1024,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_31_down,
+    512,
+    2048,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_31_batch_up,
+    2048,
+    1024,
+    31,
+    true,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_31_batch_down,
+    512,
+    2048,
+    31,
+    true,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_31_stream_up,
+    2048,
+    1024,
+    31,
+    false,
+    true,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_31_stream_down,
+    512,
+    2048,
+    31,
+    false,
+    true,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_31_vector_up,
+    2048,
+    1024,
+    31,
+    true,
+    true,
+    false,
+    true,
+    false
+);
+entry!(
+    sign128_31_vector_down,
+    512,
+    2048,
+    31,
+    true,
+    true,
+    false,
+    true,
+    false
+);
+entry!(
+    sign128_32_up,
+    2048,
+    1024,
+    32,
+    false,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_32_down,
+    512,
+    2048,
+    32,
+    false,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_32_batch_up,
+    2048,
+    1024,
+    32,
+    true,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    sign128_32_batch_down,
+    512,
+    2048,
+    32,
+    true,
+    false,
+    false,
+    false,
+    false
+);
 
 // Tenths of a bit per weight for the adaptive tables. These three
 // formats use 16 signed table rows, no route remapping, and a cap of 256.

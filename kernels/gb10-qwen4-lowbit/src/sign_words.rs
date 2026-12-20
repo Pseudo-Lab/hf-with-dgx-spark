@@ -1,0 +1,196 @@
+//! Eight signed scalar selectors and a seven-bit table index per lane.
+//! The 128 indices enumerate even-parity sign patterns. The coordinate
+//! signs are applied to BF16 bits, preserving both signs of zero.
+//! Widths are in bits per eight values. Keep the same BF16 MMA operands
+//! and reduction order as the independent four-bit-per-weight carrier.
+use super::{each4, lane_words::add, ld, lut, vector, words};
+use core::arch::{asm, nvptx::*};
+
+// SAFETY: 128x8 BF16 grid of finite levels (repeat four twice at two
+// bits), 65536x128 u64 results. Exactly 65536 blocks of 128 threads.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn sign_dictionary(levels: *const u16, entries: *mut u64) {
+    let index = _block_idx_x();
+    let t = _thread_idx_x();
+    let x = f32::from_bits(index << 16);
+    let mut best = f32::INFINITY;
+    let mut symbol = 0u64;
+    for j in 0..8 {
+        let level = f32::from_bits((ld(levels, t * 8 + j) as u32) << 16);
+        let dx = add(x, -level);
+        let e = dx * dx;
+        if e < best {
+            best = e;
+            symbol = j as u64;
+        }
+    }
+    *entries.add((index * 128 + t) as usize) = ((best.to_bits() as u64) << 32) | symbol;
+}
+
+#[inline(always)]
+unsafe fn minimum(x: u32) -> u32 {
+    let v;
+    asm!("redux.sync.min.u32 {v},{x},0xffffffff;",v=out(reg32)v,x=in(reg32)x,options(nomem,nostack));
+    v
+}
+
+// SAFETY: 128 threads per block, N/32 blocks for N BF16 weights
+// in [-8,8]. Disjoint 65536x128 u64 dictionary and N/8 u32 outputs.
+// Assign all 128 rows in one warp per group. Never reorder the eight
+// FP32 error terms. Smaller indices win ties at both levels.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn sign_assign(x: *const u16, entries: *const u64, dst: *mut u32) {
+    let t = _thread_idx_x();
+    let lane = t % 32;
+    let group = _block_idx_x() * 4 + t / 32;
+    let start = group / 4 * 32 + group % 4 * 2;
+    let mut score = f32::INFINITY;
+    let mut winner = 0;
+    let mut word = 0;
+    for p in 0..4 {
+        let id = p * 32 + lane;
+        let mut error = 0f32;
+        let mut encoded = 0;
+        for j in 0..8u32 {
+            let flip = if j == 0 {
+                0
+            } else if j < 7 {
+                (id >> j) & 1
+            } else {
+                (id >> 1).count_ones() & 1
+            };
+            let raw = ld(x, start + (j / 2) * 8 + j % 2);
+            let e = ld(entries, raw as u32 * 128 + (id ^ flip));
+            error = add(error, f32::from_bits((e >> 32) as u32));
+            encoded |= (e as u32 & 7) << (4 * j);
+        }
+        if error < score {
+            score = error;
+            winner = id;
+            word = encoded;
+        }
+    }
+    // Finite sums of squares are non-negative, so raw unsigned order
+    // agrees with numeric order. The last high nibble bit is always zero.
+    let best = minimum(score.to_bits());
+    let selected = minimum(if score.to_bits() == best { winner } else { 128 });
+    if selected == winner {
+        for i in 0..7 {
+            word |= ((winner >> i) & 1) << (4 * i + 3);
+        }
+        *dst.add(group as usize) = word;
+    }
+}
+
+#[inline(always)]
+fn tag(word: u32) -> u32 {
+    let mut id = 0;
+    for i in 0..7 {
+        id |= (word >> (3 + 3 * i)) & (1 << i);
+    }
+    id
+}
+
+// SAFETY: 128 threads, P/128 blocks for P=N/32. Source is N/8 u32
+// canonical words, output is P*4, P*23/8 or P*31/8 u32 words. As in
+// lane_pack, control bit zero selects K=2048 or 512. The other bits
+// contain 4 for padded output or the 2/3-bit symbol width.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn sign_pack(src: *const u32, dst: *mut u32, control: u64) {
+    let t = _block_idx_x() * 128 + _thread_idx_x();
+    let p = _grid_dim_x() * 128;
+    let lane = t % 32;
+    let cols = if control & 1 == 0 { 16u32 } else { 64u32 };
+    let bits = (control >> 1) as u32;
+    let tile = t / 32;
+    let start = (tile / (cols / 2) * 16 + lane / 4) * cols + tile % (cols / 2) * 2;
+    let mut low = [0u32; 2];
+    let mut high = 0;
+    let mut tags = 0;
+    each4!(4, j, {
+        let row = start + (j % 2) as u32 * 8 * cols + (j / 2) as u32;
+        let w = ld(src, row * 4 + lane % 4);
+        if bits == 4 {
+            *dst.add((4 * t + j as u32) as usize) = w;
+        }
+        low[j / 2] |= (w & 0x33333333) << (2 * (j % 2));
+        high |= ((w >> 2) & 0x11111111) << j;
+        tags |= tag(w) << (7 * j);
+    });
+    if bits == 4 {
+        return;
+    }
+    *dst.add((2 * t) as usize) = low[0];
+    *dst.add((2 * t + 1) as usize) = low[1];
+    if bits == 3 {
+        *dst.add((2 * p + t) as usize) = high;
+    }
+    // Eight lanes contribute 224 bits to seven adjacent words.
+    let next: u32;
+    asm!("shfl.sync.down.b32 {y},{x},1,31,0xffffffff;",y=out(reg32)next,x=in(reg32)tags,options(nomem,nostack));
+    let j = t % 8;
+    if j < 7 {
+        let z = (tags >> (4 * j)) | (next << (28 - 4 * j));
+        *dst.add((bits * p + t / 8 * 7 + j) as usize) = z;
+    }
+}
+
+#[inline(always)]
+pub(super) unsafe fn fetch<const WIDTH: u32, const STREAM: bool>(
+    low: *const u32,
+    ptr: u32,
+    p: u32,
+) -> ([u32; 4], u32) {
+    if WIDTH == 32 {
+        let v = vector(low, ptr * 4);
+        return (
+            v,
+            tag(v[0]) | (tag(v[1]) << 7) | (tag(v[2]) << 14) | (tag(v[3]) << 21),
+        );
+    }
+    let (v, offset) = if WIDTH == 23 {
+        (words::<2, STREAM>(low, ptr, 0), 2 * p)
+    } else {
+        (words::<3, STREAM>(low, ptr, 2 * p), 3 * p)
+    };
+    let i = offset + ptr * 7 / 8;
+    // The final lane uses bits 4..31 of the last word. Never issue an
+    // extra load one past the end of the last expert, even speculatively.
+    let a = ld(low, i);
+    let b = ld(low, i + (ptr % 8 != 7) as u32);
+    let tags;
+    asm!("shf.r.wrap.b32 {z},{a},{b},{s};",z=out(reg32)tags,a=in(reg32)a,b=in(reg32)b,s=in(reg32)ptr*28,options(nomem,nostack,pure));
+    (v, tags)
+}
+
+#[inline(always)]
+pub(super) unsafe fn load(book: *const u32) -> u32 {
+    let base: u32;
+    asm!("{{.shared .align 16 .b8 signed_rows[2048];mov.u32 {p},signed_rows;}}",p=out(reg32)base,options(nostack));
+    let mut i = _thread_idx_x();
+    while i < 512 {
+        asm!("st.shared.u32 [{a}],{x};",a=in(reg32)base+4*i,x=in(reg32)ld(book,i),options(nostack));
+        i += _block_dim_x();
+    }
+    asm!("bar.sync 0;", options(nostack));
+    base
+}
+
+#[inline(always)]
+pub(super) unsafe fn values(word: u32, tags: u32, sm: u32) -> [u32; 4] {
+    let (a, b, c, d, s0, s1): (u32, u32, u32, u32, u32, u32);
+    let ptr = sm + (tags & 126) * 16;
+    asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,p=in(reg32)ptr,options(readonly,nostack));
+    asm!("ld.shared.v2.u32 {{{a},{b}}}, [{p}];",a=out(reg32)s0,b=out(reg32)s1,p=in(reg32)ptr+16+(tags&1)*8,options(readonly,nostack));
+    let q = word & 0x77777777;
+    let x = lut(a, b, q);
+    let y = lut(c, d, q) ^ s0;
+    let z = lut(a, b, q >> 16);
+    let w = lut(c, d, q >> 16) ^ s1;
+    [
+        lut(x, y, 0x5140),
+        lut(x, y, 0x7362),
+        lut(z, w, 0x5140),
+        lut(z, w, 0x7362),
+    ]
+}
