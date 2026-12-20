@@ -159,9 +159,11 @@ def probe(runner, tok, buf, d, raw, ref, targets):
     ops = import_module(attn.__name__ + ".prompt")
     prompts = inputs(tok, raw)
     device = prompts["pp1"].device
+    # The dispatcher qualifies the base kernel even when a specialized
+    # path is selected. Its test calls _attend on synthetic lengths.
     ev.check(
         ops._PAIR_START == PAIR_START
-        and all(ops.qualified(n, device) for n in (*NAMES, "attend_sparse")),
+        and all(ops.qualified(n, device) for n in ("attend", "attend_sparse", *NAMES)),
         "Failed preflight",
     )
     for key, n in EXTENT.items():
