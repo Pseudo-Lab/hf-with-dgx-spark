@@ -43,6 +43,73 @@ def worker(i):
 
 
 class TestPanels(unittest.TestCase):
+    def test_tiles_and_scan_order(self):
+        self.assertRaises(ValueError, b.phases, False, False, True, True)
+        self.assertRaises(ValueError, b.options, False, True, False, True)
+        self.assertEqual(
+            b.options(False, tiles=True),
+            (
+                *b.options(False, True),
+                "--qsa-prompt-tiles",
+                "auto",
+                "--delta-head-order",
+            ),
+        )
+        rows = []
+        for i in b.INDICES:
+            d = worker(i)
+            # Clone the same full trace for all four policies.
+            entries = {v["policy"]: v for v in d.pop("decay")}
+            d["tiles"] = []
+            d["probes"] = [
+                {"tokens": n, "ns": 11}
+                for n in dict.fromkeys(
+                    b.pf.LENGTHS[k] for k in b.pf.order(i) if b.pf.LENGTHS[k] > 6144
+                )
+            ] * 4
+            order = b.policies(i, tiles=True)
+            self.assertEqual(order, b.policies(7 - i, tiles=True)[::-1])
+            n = 1110 if i in (0, 7) else 1080
+            for label in order:
+                row = deepcopy(entries["external" if label == "base" else "panels"])
+                stats = b.launches(i, label)
+                row.update(policy=label, launches=stats)
+                d["tiles"].append(row)
+                heads = label in ("head_order", "both")
+                self.assertEqual(
+                    stats["delta_scan_heads" if heads else "delta_scan"], n
+                )
+                self.assertEqual(stats["fused_delta_panels"], n)
+                self.assertEqual(stats["heads_probes"], 4)
+                if label in ("tiles", "both"):
+                    self.assertEqual(stats["attend_pairs"], 50)
+                    self.assertEqual(stats["attend_bands"], n // 3 - 150)
+                    self.assertNotIn("attend_grouped", stats)
+                else:
+                    self.assertEqual(stats["attend_grouped"], n // 3 - 100)
+            rows.append(d)
+        for group in b.aggregate(rows, tiles=True).values():
+            self.assertEqual(group["cases"]["cut"]["both"]["median_ms"], 5e-6)
+            self.assertEqual(group["suite"]["base"]["answer_tokens"], 24)
+        for path, bad in [
+            (("tiles", 0, "policy"), "both"),
+            (("tiles", 1, "launches", "attend_pairs"), 40),
+            (("tiles", 1, "launches", "attend_bands"), 230),
+            (("tiles", 2, "launches", "delta_scan_heads"), 1080),
+            (("tiles", 2, "launches", "delta_scan"), 0),
+            (("tiles", 3, "launches", "heads_probes"), 1),
+            (("tiles", 3, "proof"), "no"),
+            (("tiles", 1, "complete", 0, "cache"), "no"),
+            (("probes",), rows[0]["probes"][:-1]),
+        ]:
+            d = deepcopy(rows[0])
+            item = d
+            for k in path[:-1]:
+                item = item[k]
+            item[path[-1]] = bad
+            with self.subTest(path=path):
+                self.assertRaises(ValueError, b.variants, d, tiles=True)
+
     def test_balance(self):
         for i in b.INDICES:
             self.assertEqual(b.policies(i), b.policies(7 - i)[::-1])
