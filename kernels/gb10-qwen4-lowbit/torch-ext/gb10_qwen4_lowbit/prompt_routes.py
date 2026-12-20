@@ -125,8 +125,15 @@ class Captured:
     """Keep every extra buffer alive and qualify against host scheduling once."""
 
     def __init__(self, runner, n):
-        if not 13 <= n <= 255:
-            raise ValueError("Staged prompt graphs require 13..255 tokens")
+        from . import prompt_mix
+
+        if not 13 <= n <= 2048:
+            raise ValueError("Staged prompt graphs require 13..2048 tokens")
+        self.mixer = None
+        if n >= 256:
+            self.mixer = prompt_mix._PLAN.get()
+            if self.mixer is None or self.mixer[0] is not runner:
+                raise ValueError("Long staged graphs need the owner's prompt mixer")
         self.columns = front._STAGED.get()
         self.w3 = front._GATE_TABLE.get()
         self.bf16 = front._EXP_GATE.get()
@@ -147,8 +154,11 @@ class Captured:
         self.validate()
 
     def validate(self):
+        from . import prompt_mix
+
         if not (
             _ACTIVE.get()
+            and (self.mixer is None or prompt_mix._PLAN.get() is self.mixer)
             and _PENDING.get() is None
             and self.silu.data_ptr() == self.ptr
             and front._STAGED.get() is self.columns

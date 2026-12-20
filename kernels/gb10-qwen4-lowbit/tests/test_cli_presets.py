@@ -1506,12 +1506,16 @@ def test_prompt_route_graphs(monkeypatch, capsys, flags):
         "38",
         "--prefill-graph",
         "255",
+        "--prefill-graph",
+        "256",
+        "--prefill-graph",
+        "2048",
     )
-    assert args["prefill_graph"] == [38, 255]
-    for n in (12, 256):
+    assert args["prefill_graph"] == [38, 255, 256, 2048]
+    for n in (12, 2049):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *flags, "--prompt-routes", "--prefill-graph", str(n))
-        assert "13..255" in capsys.readouterr().err
+        assert "13..2048" in capsys.readouterr().err
     with pytest.raises(SystemExit):
         parse(monkeypatch, *flags, "--prefill-graph", "38")
 

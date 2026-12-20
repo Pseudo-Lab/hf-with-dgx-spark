@@ -2360,8 +2360,8 @@ def main(*, loader=None, after_requests=None):
         args.fused_delta_prepare = True
     if args.prompt_heads and not args.prompt_mixer:
         parser.error("--prompt-heads requires --prompt-mixer")
-    if args.prompt_routes and any(not 13 <= n <= 255 for n in args.prefill_graph):
-        parser.error("--prompt-routes accepts --prefill-graph for 13..255 tokens")
+    if args.prompt_routes and any(not 13 <= n <= 2048 for n in args.prefill_graph):
+        parser.error("--prompt-routes accepts --prefill-graph for 13..2048 tokens")
     if args.prompt_mixer and (
         args.engine == "classic"
         or args.batch_size not in (None, 1)

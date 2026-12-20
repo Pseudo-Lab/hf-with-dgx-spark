@@ -146,7 +146,7 @@ def test_checked_routes(pg, monkeypatch):
     src = torch.zeros(1, 38, dtype=torch.long)
     monkeypatch.setattr(torch.cuda, "is_current_stream_capturing", lambda: True)
     with pytest.raises(ValueError):
-        p.Captured(None, 256)
+        p.Captured(None, 2049)
     mark = p._ACTIVE.set(True)
     try:
         with pytest.raises(RuntimeError), f.active(object(), src, deferred=[]):
@@ -157,7 +157,7 @@ def test_checked_routes(pg, monkeypatch):
                 pass
             with (
                 pytest.raises(RuntimeError),
-                f.active(object(), src.repeat(1, 8), deferred=[]),
+                f.active(object(), src.repeat(1, 55), deferred=[]),
             ):
                 pass
             deferred = []
@@ -199,3 +199,43 @@ def test_route_bindings(pg, w3):
             k.reset(t)
     with pytest.raises(RuntimeError):
         plan.validate()
+
+
+@pytest.mark.parametrize("n", [256, 512, 513, 1024, 1025, 2048])
+def test_route_graph_mixer(pg, n):
+    mx = import_module(pg.__package__ + ".prompt_mix")
+    p, f = pg.prompt_routes, pg.front
+    gate = torch.ones(65536, dtype=torch.bfloat16)
+    runner = SimpleNamespace(tables=[gate])
+    # A new mixer on the same runner does not own this capture.
+    checks = pg.checks._CAPTURING
+    holders = (p._ACTIVE, f._EXP_GATE, mx._PLAN, checks, p._PENDING)
+    tokens = [
+        k.set(v) for k, v in zip(holders, (True, gate, None, True, None), strict=True)
+    ]
+    try:
+        with pytest.raises(ValueError, match="mixer"):
+            p.Captured(runner, n)
+        mx._PLAN.set((object(), (), {}))
+        with pytest.raises(ValueError, match="mixer"):
+            p.Captured(runner, n)
+        mx._PLAN.set((runner, (), {}))
+        plan = p.Captured(runner, n)
+        assert not mx._recording(runner, n)
+        q = p._PENDING.set([])
+        try:
+            assert mx._recording(runner, n)
+            assert not mx._recording(runner, 255)
+            assert not mx._recording(runner, 2049)
+            assert not mx._recording(object(), n)
+            checks.set(False)
+            assert not mx._recording(runner, n)
+        finally:
+            p._PENDING.reset(q)
+        plan.validate()
+        mx._PLAN.set((runner, (), {}))
+        with pytest.raises(RuntimeError):
+            plan.validate()
+    finally:
+        for k, t in zip(holders, tokens, strict=True):
+            k.reset(t)
