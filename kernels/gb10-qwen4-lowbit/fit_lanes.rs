@@ -71,7 +71,29 @@ fn signed_grid<const D: usize, const K: usize>(mode: usize) -> [[f32; D]; K] {
         })
     })
 }
+// Tags t and t^1 form a mirror pair. Walsh mode uses the parity of
+// (t/2) & j at coordinate j to choose which row supplies the value.
+// Never change the order of the eight FP32 scores or first-minimum ties.
+#[inline(always)]
+fn row<const WALSH: bool>(t: usize, j: usize) -> usize {
+    if WALSH {
+        t ^ (((t >> 1) & j).count_ones() as usize & 1)
+    } else {
+        t
+    }
+}
+
 fn measure<const D: usize, const K: usize>(
+    data: &[u16],
+    w: usize,
+    g: &[[f32; D]; K],
+    prior: &[[f32; D]; K],
+    mode: usize,
+) -> (f64, [[f32; D]; K]) {
+    update::<D, K, false>(data, w, g, prior, mode)
+}
+
+fn update<const D: usize, const K: usize, const WALSH: bool>(
     data: &[u16],
     w: usize,
     g: &[[f32; D]; K],
@@ -106,12 +128,15 @@ fn measure<const D: usize, const K: usize>(
     let mut sums = [[0f64; D]; K];
     let mut counts = [[0usize; D]; K];
     let mirrored = mode != 0 && mode != 4 && mode != 3;
+    let indices: [[usize; K]; 8] =
+        std::array::from_fn(|j| std::array::from_fn(|i| row::<WALSH>(i, j)));
+    assert!(w == 8 && K == 16 && (!WALSH || mirrored));
     for group in data.chunks_exact(w) {
         let mut e = [0f32; K];
-        for x in group {
+        for (j, x) in group.iter().enumerate() {
             let t = &cost[*x as usize];
             for i in 0..K {
-                e[i] += t[i];
+                e[i] += t[indices[j][i]];
             }
         }
         let mut best = 0;
@@ -120,7 +145,8 @@ fn measure<const D: usize, const K: usize>(
                 best = i;
             }
         }
-        for &r in group {
+        for (j, &r) in group.iter().enumerate() {
+            let best = indices[j][best];
             let x = float(r) as f64;
             let k = digit[r as usize][best] as usize;
             let delta = x - g[best][k] as f64;
@@ -183,7 +209,7 @@ fn reorder(data: &[[u16; 32]], strided: bool) -> Vec<u16> {
 // Reference stream before MMA tiling. One little-endian word per lane,
 // low 3 bits of each nibble select a signed value. The high bit of
 // nibbles 0..3 encodes one of 16 tables. Other high bits stay clear.
-fn evaluate<const D: usize>(file: &str, path: &str, grid: &[[f32; D]; 16]) {
+fn evaluate<const D: usize, const WALSH: bool>(file: &str, path: &str, grid: &[[f32; D]; 16]) {
     use std::io::{BufWriter, Write};
     let mut out = BufWriter::new(std::fs::File::create_new(path).unwrap());
     let data = p4::load(file);
@@ -211,8 +237,9 @@ fn evaluate<const D: usize>(file: &str, path: &str, grid: &[[f32; D]; 16]) {
                         (loss, index)
                     });
                     for k in 0..16 {
-                        costs[k] += e[k];
-                        selectors[k] |= code[k] << (j * 4);
+                        let t = row::<WALSH>(k, j);
+                        costs[k] += e[t];
+                        selectors[k] |= code[t] << (j * 4);
                     }
                 }
                 let mut best = 0usize;
@@ -228,7 +255,7 @@ fn evaluate<const D: usize>(file: &str, path: &str, grid: &[[f32; D]; 16]) {
                 }
                 for (j, &v) in values.iter().enumerate() {
                     let a = float(v) as f64;
-                    let y = grid[best][((word >> (4 * j)) & 7) as usize] as f64;
+                    let y = grid[row::<WALSH>(best, j)][((word >> (4 * j)) & 7) as usize] as f64;
                     energy += a * a;
                     error += (a - y) * (a - y);
                     restored += y * y;
@@ -277,7 +304,7 @@ fn fit<const D: usize>(mode: usize, strided: bool, a: &[String]) {
     }
     if a.len() == 8 {
         assert!(mode == 2 && strided);
-        evaluate(&a[6], &a[7], &grid);
+        evaluate::<D, false>(&a[6], &a[7], &grid);
         if D == 8 {
             p4_reference(&a[6]);
         }
@@ -286,8 +313,55 @@ fn fit<const D: usize>(mode: usize, strided: bool, a: &[String]) {
         println!("book {:?}", row.map(|v| v.to_bits() >> 16));
     }
 }
+fn refine<const D: usize, const WALSH: bool>(args: &[String]) {
+    // An existing table is the common prior for both ablation arms.
+    // Only the second split chooses when to stop. Never fit the final panel.
+    let raw = std::fs::read(&args[4]).unwrap();
+    assert_eq!(raw.len(), 16 * D * 2);
+    let prior: [[f32; D]; 16] = std::array::from_fn(|i| {
+        std::array::from_fn(|j| {
+            let p = (i * D + j) * 2;
+            float(u16::from_le_bytes([raw[p], raw[p + 1]]))
+        })
+    });
+    for pair in prior.chunks_exact(2) {
+        assert!(pair[0].iter().all(|v| v.abs() <= 8.));
+        assert_eq!(pair[0].map(|v| (-v).to_bits()), pair[1].map(f32::to_bits));
+    }
+    let train = reorder(&p4::load(&args[5]), true);
+    let screen = reorder(&p4::load(&args[6]), true);
+    let mut grid = prior;
+    let mut best = (f64::INFINITY, prior);
+    for i in 0..=96 {
+        let (loss, next) = update::<D, 16, WALSH>(&train, 8, &grid, &prior, 2);
+        if [0, 1, 2, 4, 8, 16, 32, 48, 64, 96].contains(&i) {
+            let (val, _) = update::<D, 16, WALSH>(&screen, 8, &grid, &prior, 2);
+            println!("loss {i} {loss} {val}");
+            if val < best.0 {
+                best = (val, grid);
+            }
+        }
+        grid = next;
+    }
+    evaluate::<D, WALSH>(&args[7], &args[8], &best.1);
+    for row in best.1 {
+        println!("book {:?}", row.map(|v| v.to_bits() >> 16));
+    }
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
+    if args.get(1).is_some_and(|s| s == "refine") {
+        assert_eq!(args.len(), 9);
+        match (args[2].as_str(), args[3].as_str()) {
+            ("2", "same") => refine::<4, false>(&args),
+            ("2", "walsh") => refine::<4, true>(&args),
+            ("3", "same") => refine::<8, false>(&args),
+            ("3", "walsh") => refine::<8, true>(&args),
+            _ => panic!("Use refine 2|3 same|walsh PRIOR TRAIN SCREEN TEST OUT"),
+        }
+        return;
+    }
     assert!(matches!(args.len(), 6 | 8));
     let m: usize = args[4].parse().unwrap();
     assert!(m < 5);
@@ -316,6 +390,31 @@ mod tests {
         let mut y = z;
         y.sort_unstable();
         assert_eq!(y, x);
+    }
+    #[test]
+    fn walsh_rows() {
+        for t in 0..16 {
+            for i in 0..8 {
+                assert_eq!(row::<false>(t, i), t);
+                assert_eq!(row::<true>(row::<true>(t, i), i), t);
+                assert_eq!(row::<true>(t ^ 1, i), row::<true>(t, i) ^ 1);
+            }
+            for u in 0..16 {
+                let diff = (0..8)
+                    .filter(|&i| ((row::<true>(t, i) ^ row::<true>(u, i)) & 1) > 0)
+                    .count();
+                assert_eq!(
+                    diff,
+                    if t == u {
+                        0
+                    } else if t == u ^ 1 {
+                        8
+                    } else {
+                        4
+                    }
+                );
+            }
+        }
     }
     #[test]
     fn mirrored() {
