@@ -416,6 +416,8 @@ def summary(folder, inputs, git):
     for mode in controls.MODES:
         ref = ev.read(controls.reference_file(folder, mode))
         controls.reference(ref, mode, inputs, git)
+        if mode == "w3-shared":
+            ev.check(ref["source"] == files.RING_SOURCE, "Different W3 cache")
         observed = controls.source(ref, git)
         ev.check(rev is None or rev == observed, "Different kernel builds")
         rev = observed
@@ -446,6 +448,7 @@ def summary(folder, inputs, git):
     return {
         "revision": rev,
         "workers": workers,
+        "w3": files.ring_budget(),
         "public": {
             "recipe": files.COMMIT,
             "engine": files.ENGINE,

@@ -215,6 +215,68 @@ def verify(root):
     )
 
 
+RING_SOURCE = "c61077ed77034389e21f8a72deae5463674a5c6f89fc66ee0fcde822bb839c57"
+RING_HEADER = "31ea406108ee5ae165733e4220bbc869f77b51dbae35213a5212e635cac061d2"
+RING = {
+    "index": 280,
+    "lm_head": 318246912,
+    "other": 3060525312,
+    "visual": 893142496,
+    "experts": 12635668480,
+    "table": 8000179456,
+}
+
+
+def verify_ring(path):
+    # The full file SHA-256 is checked during the reference load. This optional
+    # check only reads the header and confirms the byte accounting.
+    with path.open("rb") as f:
+        n = struct.unpack("<Q", f.read(8))[0]
+        check(n == 260480, "Unexpected W3 header")
+        index = json.loads(checked(f.read(n), RING_HEADER))
+    index.pop("__metadata__")
+    counts = collections.Counter()
+    spans = []
+    for name, row in index.items():
+        a, b = row["data_offsets"]
+        family = name.split(".")[int(name.startswith("model."))]
+        if family == "language_model":
+            family = (
+                "experts"
+                if ".mlp.experts." in name
+                else "table"
+                if ".ngram_embedding." in name
+                else "index"
+                if row["dtype"] == "I64"
+                else "other"
+            )
+        counts[family] += b - a
+        spans.append((a, b))
+    offset = 0
+    for a, b in sorted(spans):
+        check(offset == a and b >= a, "W3 offset")
+        offset = b
+    check(
+        counts == RING and offset + n + 8 == path.stat().st_size and len(index) == 1907,
+        "W3 payload",
+    )
+
+
+def ring_budget():
+    total = sum(RING.values())
+    text = total - RING["visual"] - RING["index"]
+    return {
+        "source": RING_SOURCE,
+        "shards": total + 260488,
+        "headers": 260488,
+        "groups": RING,
+        "text": text,
+        "text_bpw": text * 8 / TEXT,
+        "experts_bpw": RING["experts"] * 8 / 32_212_254_720,
+        "table_bpw": RING["table"] * 8 / 20_480_458_752,
+    }
+
+
 def budget():
     groups = collections.Counter()
     for key, value in PAYLOAD.items():
@@ -226,9 +288,10 @@ def budget():
     total = sum(groups.values())
     size = sum(f["bytes"] for f in SHARDS)
     check(sum(f["hs"] for f in SHARDS) + total == size, "Overhead")
-    text = total - groups["visual"] - groups["mtp"]
+    text = total - groups["visual"] - groups["mtp"] - PAYLOAD["other/I64/w"]
     return {
         "groups": dict(groups),
+        "index": PAYLOAD["other/I64/w"],
         "weights_and_scales": total,
         "headers": size - total,
         "shards": size,
@@ -247,6 +310,7 @@ def budget():
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--recipe", type=Path)
+    p.add_argument("--cached", type=Path)
     action = p.add_mutually_exclusive_group()
     action.add_argument("--metadata", type=Path)
     action.add_argument("--online", action="store_true")
@@ -255,4 +319,6 @@ if __name__ == "__main__":
         extract(a.recipe)
     if a.metadata or a.online:
         verify(a.metadata)
-    print(budget())
+    if a.cached:
+        verify_ring(a.cached)
+    print(budget(), ring_budget())

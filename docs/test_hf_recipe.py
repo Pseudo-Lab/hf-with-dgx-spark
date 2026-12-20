@@ -94,10 +94,14 @@ class Input(unittest.TestCase):
     def test_budget(self):
         b = r.files.budget()
         self.assertEqual(b["shards"], 35378757100)
-        self.assertEqual(b["text"], 33912789532)
+        self.assertEqual(b["text"], 33912789252)
         self.assertAlmostEqual(b["experts_bpw"], 4.500030517578125)
         self.assertEqual(b["text_scales"], 3337859076)
-        self.assertAlmostEqual(b["text_bpw"], 4.8867393412523015)
+        self.assertAlmostEqual(b["text_bpw"], 4.886739300905075)
+        a = r.files.ring_budget()
+        self.assertEqual(a["text"], 24014620160)
+        self.assertEqual(a["shards"], 24908023424)
+        self.assertAlmostEqual(a["text_bpw"], 3.4604404627454355)
         with self.assertRaises(ValueError):
             r.files.checked(b"x", Z)
 
