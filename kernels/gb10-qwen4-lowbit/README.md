@@ -108,7 +108,7 @@ python verify_example.py "$CKPT" --reference
 
 고정 길이 입력을 자주 처리하면 [입력 그래프의 준비 시간과 회수 횟수](../../reports/qwen4-gb10/prefill-graph.md)를 확인하세요. `--prefill-graph 49`는 템플릿 적용 후 정확히 49토큰인 입력에 사용합니다. 옵션을 반복해 길이별로 등록할 수 있습니다. 13~2,048토큰 안에서 한 번에 한 요청을 받습니다. [P4와 W3·P4 혼합 모델의 결과](../../reports/qwen4-gb10/prefill-graph.md#p4와-w3p4-혼합-모델)에서 49토큰은 준비 비용 회수에 46~60회가 필요했고 1,536·2,048토큰 일부 설정은 이득이 없었습니다.
 
-같은 길이의 입력을 반복한다면 `--spark-1024 bf16 --bf16-prefill staged --prompt-routes --prefill-graph 256`으로 그래프를 준비할 수 있습니다. W3는 `--spark-1024 w3 --prompt-routes --prefill-graph 256`을 씁니다. 템플릿을 포함한 입력 ID 수가 정확히 맞을 때 재생합니다. [실제 요청별 준비 비용과 측정값](../../reports/qwen4-gb10/hf-routes.md#256토큰부터-2048토큰까지-그래프-재생)에서 256토큰은 BF16 35건, W3 351건을 처리해야 준비 시간을 상쇄했습니다. 2,048토큰은 두 모델 모두 직접 실행이 빨랐습니다.
+같은 길이의 입력을 반복한다면 `--spark-1024 bf16 --bf16-prefill staged --prompt-routes --prefill-graph 256`으로 그래프를 준비할 수 있습니다. W3는 `--spark-1024 w3 --prompt-routes --prefill-graph 256`을 씁니다. 템플릿을 포함한 입력 ID 수가 정확히 맞을 때 재생합니다. [DeltaNet 준비 커널을 결합한 재생 측정값](../../reports/qwen4-gb10/hf-routes.md#deltanet-준비-커널을-유지한-그래프-재생)에서 256토큰은 BF16 27건, W3 62건으로 준비 시간을 상쇄했습니다. 2,048토큰은 직접 실행보다 각각 7.23%, 0.80% 단축됐지만 준비비를 회수하려면 약 96건, 765건을 같은 길이로 처리해야 합니다. 드물게 쓰는 길이는 그래프를 미리 만들지 않아도 됩니다.
 
 ### 한 번에 여러 토큰 검증하기
 

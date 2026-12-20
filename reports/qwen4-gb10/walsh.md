@@ -2,7 +2,7 @@
 
 **같은 저장 폭에서 전문가 가중치의 상대 제곱오차가 2.5비트는 3.85%, 3.5비트는 1.56% 줄었다.** Qwen4-35B-A3B의 전문가 투영 80개에서 가중치 6,553,600개를 따로 떼어 확인했다. 보정용 문장과 활성값은 사용하지 않았다. 이 수치는 가중치 복원 오차다. [두 값씩 복원했던 실험](pair-tables.md)에서는 가중치 오차를 더 줄이고도 450문항의 정답 수가 감소했다. 이 지표만으로 답변 품질을 판단할 수 없다.
 
-[새 10과목 1,000문항의 분리 검증](new-subjects.md) · [표본·학습 이력과 BF16 복원표](gb10-01/walsh-fit/fit.json) · [합계](gb10-01/walsh-fit/summary.json) · [직전 복원표](lane-tables.md) · [독립 검산](../../kernels/gb10-qwen4-lowbit/walsh_fit_check.py) · [CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/lane_words.rs)
+[450문항에서 두 설정을 직접 비교](quant-choices.html) · [새 10과목 1,000문항의 분리 검증](new-subjects.md) · [표본·학습 이력과 BF16 복원표](gb10-01/walsh-fit/fit.json) · [합계](gb10-01/walsh-fit/summary.json) · [직전 복원표](lane-tables.md) · [독립 검산](../../kernels/gb10-qwen4-lowbit/walsh_fit_check.py) · [CUDA Rust](../../kernels/gb10-qwen4-lowbit/src/lane_words.rs)
 
 | 8개당 데이터 | 위치 무관 | 위치별 부호 | 감소율 | 개선된 행렬 | 선택한 갱신 횟수 |
 |---|---:|---:|---:|---:|---:|
@@ -401,4 +401,20 @@ for key in walsh1283 sign1283 sign1282 walsh1282; do
   python -Bu pair_model_run.py "$CKPT" "$PRIV" "$OUT" "$folder" --scheme "$kind" --bits "$b"
   python -BES pair_model_check.py "$folder" --inputs "$OUT" --git --write --scheme "$kind" --bits "$b"
 done
+```
+
+## 두 설정의 정오와 비트 일치를 직접 확인하기
+
+[비교 화면](quant-choices.html)을 내려받아 브라우저에서 연다. 네트워크 연결이 필요 없다. 한 칸이 한 문항이다. **놓친 정답**을 선택하면 A가 맞히고 B가 틀린 문항만 강조한다. **추가 정답**은 반대 방향이다. A와 B를 바꾸거나 과목을 고를 수 있다. 수학의 두 언어판은 원본 행 번호가 같고 통계적으로 독립인 두 문제가 아니다.
+
+- BF16에서 3.875비트 짝수 패리티로 바꾸면 정답이 306개에서 320개가 된다. 바뀐 48건 중 31건을 추가로 맞히고 17건을 놓쳤다. 전체 토큰열이 같은 답변은 161건이다.
+- BF16과 3.875비트 확장 Walsh는 정답이 각각 306개다. 21건씩 서로 다른 문항을 맞혔다. 토큰열은 155건만 같았다. 두 비교 모두 답변의 모든 단계에서 전체 FP32 로짓이 일치한 문항은 0건이다. 정답 수와 토큰 일치만으로 비트 동등성을 판단할 수 없다.
+
+[변환기](quant_choices.py)는 원본 행과 입력 ID의 SHA-256을 맞춘 뒤, 출력 ID와 로짓의 지문을 문항 안에서만 유효한 별도 번호로 바꾼다. 같은 토큰열에 서로 다른 채점, 종료 조건 또는 길이가 붙으면 중단한다. BF16 기준은 [원본](gb10-01/holdout/reference.json)과 [무손실 결과](gb10-01/holdout/lossless-plus.json)가 전 문항에서 같은지 확인했다. 압축 모델은 같은 부호와 크기 정보를 32비트에 펼친 대조군과 비교했다. 문제, 정답 키, 생성 본문을 저장하지 않는다.
+
+화면 아래쪽의 처리량은 **고정 길이 실험**이다. 49·847토큰 입력에 각각 128토큰을 생성한 압축 경로를 표시한다. 문항을 필터링해도 속도는 바뀌지 않는다. 저장량은 모델에 유지한 텐서 기준이다. 양자화로 정답이 달라지는 문제와 같은 양자화 결과를 더 빠르게 계산하는 문제를 구분한다.
+
+```bash
+python3 -BES reports/qwen4-gb10/quant_choices.py
+python3 -BES reports/qwen4-gb10/test_quant_choices.py
 ```
