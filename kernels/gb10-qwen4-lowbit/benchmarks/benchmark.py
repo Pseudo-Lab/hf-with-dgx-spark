@@ -3979,6 +3979,10 @@ class Qwen4SignedVerifier(Benchmark):
     those same eight IDs, shares four with its neighbour, or uses eight new
     IDs. Count a second job after eight occurrences of an expert. Both
     paths return all pre-mix BF16 slots in original top-k order.
+
+    The single-token workloads reuse eight experts on every replay or
+    visit all 256 in 32 calls. Test two identical sets of weights with
+    different tag layouts, and three decoders of the five-panel layout.
     """
 
     bitwise_verification = True
@@ -3986,7 +3990,7 @@ class Qwen4SignedVerifier(Benchmark):
     seed = 19741
 
     @torch.inference_mode()
-    def _setup(self, profile, n, step, group):
+    def _setup(self, profile, n, step, group, *, token_policy=None):
         import hashlib
 
         name = self.kernel.__name__
@@ -3998,7 +4002,10 @@ class Qwen4SignedVerifier(Benchmark):
         dev = torch.empty((), device=self.device).device
         self.binding = self.kernel.front.qualify(dev)
         g = torch.Generator(device=dev).manual_seed(self.seed)
-        dual = profile == "dual84"
+        self.token_policy = token_policy
+        self.token_warps = (8, 8) if profile == "dual84" else (4, 8)
+        quint = profile == "quint84"
+        dual = quint or profile == "dual84"
         striped = dual or profile == "stripe84"
         packet = striped or profile == "walsh84"
         lut = fixed.levels("walsh84" if striped else profile, dev)
@@ -4057,7 +4064,7 @@ class Qwen4SignedVerifier(Benchmark):
             for i in range(7):
                 raw |= ((t >> i) & 1) << (4 * i + 3)
             digest(raw)
-            op = enc.pack(raw, radix84=packet)
+            op = None if quint else enc.pack(raw, radix84=packet)
             expected = self.tables.reference(
                 raw | 0x44440000 if dual else raw,
                 table if dual else lut,
@@ -4075,11 +4082,12 @@ class Qwen4SignedVerifier(Benchmark):
                     .view(8 * n, m // 128)
                 )
                 scale_hash.update(codes.cpu().numpy())
-                op = (
-                    self.tables.dual_stripes(op, codes, banks)
-                    if dual
-                    else self.tables.scale_stripes(op, codes)
-                )
+                if quint:
+                    op = self.tables.quintets(raw, codes, banks)
+                elif dual:
+                    op = self.tables.dual_stripes(op, codes, banks)
+                else:
+                    op = self.tables.scale_stripes(op, codes)
                 scale = (codes.to(torch.int16) + 0x3F00).view(torch.bfloat16)
                 factors = scale.repeat_interleave(128, dim=1).unsqueeze(-1)
                 expected = (expected.float() * factors.float()).bfloat16()
@@ -4095,6 +4103,10 @@ class Qwen4SignedVerifier(Benchmark):
         route = (["gather_vectors"] if group else []) + [
             expected + "_" + side for side in ("up", "down")
         ]
+        if token_policy is not None:
+            route = [
+                family + "_" + token_policy + "_" + side for side in ("up", "down")
+            ] * n
         if calls != route:
             raise RuntimeError(f"Wrong kernel path {calls}")
         _check_projection(self.out, gold)
@@ -4119,6 +4131,8 @@ class Qwen4SignedVerifier(Benchmark):
                 ).hexdigest(),
                 scale_bytes=8 * n * (8 + 16),
             )
+        if token_policy is not None:
+            self.params.update(token_policy=token_policy, warps=list(self.token_warps))
         if dual:
             self.params.update(
                 banks_sha256=bank_hash.hexdigest(),
@@ -4127,6 +4141,25 @@ class Qwen4SignedVerifier(Benchmark):
                 ).hexdigest(),
                 bank_bytes=2 * banks.nbytes,
             )
+
+    @torch.inference_mode()
+    def _single_rows(self):
+        # One call per token to exercise the exact decoder path. Keep
+        # concatenation in all rotated runs and out of all single runs.
+        outputs = []
+        with (
+            self.tables.single_route_tables(),
+            self.tables.quint_warps(token=self.token_warps),
+            self.tables.quint_digits(self.token_policy),
+        ):
+            for x, ids in zip(self.x.split(1), self.ids.split(1), strict=True):
+                z = self.up.project(x, ids)
+                mid = x.new_empty((8, 512))
+                self.moe._activate[(32,)](
+                    z, self.silu, mid, None, VECTORS=False, num_warps=1
+                )
+                outputs.append(self.down.project(mid, ids))
+        self.out = torch.cat(outputs, dim=0) if self.n > 1 else outputs[0]
 
     @torch.inference_mode()
     def reference(self):
@@ -4140,6 +4173,9 @@ class Qwen4SignedVerifier(Benchmark):
         context = self.kernel.checks._CAPTURING
         token = context.set(torch.cuda.is_current_stream_capturing())
         try:
+            if self.token_policy is not None:
+                self._single_rows()
+                return
             if self.group:
                 project, packed = self.tables._panel(
                     self.binding, self.x, self.ids, self.up, self.down
@@ -4174,6 +4210,22 @@ for _table in ("sign31", "walsh84", "stripe84", "dual84"):
         for _stride in (0, 4, 8):
             for _group in (False, True):
                 _signed_verifier_case(_table, _n, _stride, _group)
+
+
+def _single_verifier_case(profile, n, policy):
+    def setup(self):
+        self._setup(profile, n, 8, False, token_policy=policy)
+
+    key = f"{profile}_n{n}_s8_{policy}"
+    setattr(Qwen4SignedVerifier, "setup_" + key, setup)
+    setattr(Qwen4SignedVerifier, "benchmark_" + key, Qwen4SignedVerifier.invoke)
+    setattr(Qwen4SignedVerifier, "verify_" + key, Qwen4SignedVerifier.reference)
+
+
+for _n in (1, 32):
+    _single_verifier_case("dual84", _n, "token")
+    for _policy in ("token", "digits", "mul"):
+        _single_verifier_case("quint84", _n, _policy)
 
 
 class Qwen4VocabPanel(Benchmark):
