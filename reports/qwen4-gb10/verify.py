@@ -51,6 +51,10 @@ CHECKS = (
     (BASE.parent / "docs", "check_hf_expert_prefill.py", "--git"),
     (BASE.parent / "docs", "test_hf_expert_prefill.py", None),
     (BASE.parent / "docs", "test_hf_panels.py", None),
+    (BASE.parent / "docs", "check_hf_route_graphs.py", "--git"),
+    (BASE.parent / "docs", "test_hf_route_graphs.py", None),
+    (BASE.parent / "docs", "check_hf_prompt_routes.py", "--git"),
+    (BASE.parent / "docs", "test_hf_prompt_routes.py", None),
     (BASE.parent / "docs", "check_hf_panels.py", "--git", "--grouped"),
     (DATA.parent, "prefill_plot.py", None),
     (DATA.parent, "grouped_plot.py", None),
@@ -137,6 +141,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_shapes.py", None),
     (BASE.parent / "docs/verify-zero", "check.py", "--git"),
     (BASE.parent / "docs/verify-zero", "test_checks.py", None),
+    (BASE.parent / "docs/verify-clock", "check.py", "--git"),
+    (BASE.parent / "docs/verify-clock", "test_checks.py", None),
     (BASE.parent / "docs", "check_f32x2.py", None),
     (BASE.parent / "docs", "check_f32x2_series.py", None),
     (BASE.parent / "docs", "check_hf_graph_records.py", None),
@@ -794,6 +800,8 @@ CHECKS = (
     (LOWBIT, "test_ahead_grams.py", None),
     (LOWBIT, "linked_ple_check.py", "--git"),
     (LOWBIT, "test_linked_ple.py", None),
+    (LOWBIT, "walsh_fit_check.py", "--git"),
+    (LOWBIT, "test_walsh_fit_check.py", None),
 )
 
 
