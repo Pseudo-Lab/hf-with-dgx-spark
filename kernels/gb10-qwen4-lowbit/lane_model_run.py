@@ -7,8 +7,6 @@ import json
 from importlib import import_module
 from pathlib import Path
 
-import torch
-
 import dash_run as dash
 import evidence as ev
 import holdout
@@ -19,19 +17,36 @@ import record as r
 import retrieval_check
 import search_check
 import study
+import torch
 import wiki_trace
 
 
-def signed(mod, fit, bits):
+def signed(mod, fit, bits, *, walsh=False):
     v = (
         torch.tensor(fit["grids"][str(bits)], dtype=torch.int32, device="cuda")
         .short()
         .view(torch.bfloat16)
     )
-    return mod.Encoder(v)
+    return mod.Encoder(v, walsh=True) if walsh else mod.Encoder(v)
 
 
-def complete(panel, raw, encoded):
+def walsh_table(book, grid):
+    """Reconstruct both tag mirrors from Sylvester's recursion, not the encoder's index formula."""
+    ev.check(torch.equal(book[::2], grid[::2]), "Changed Walsh base levels")
+    h = torch.ones(1, 1, dtype=torch.int16)
+    for _ in range(3):
+        h = torch.cat((torch.cat((h, h), dim=1), torch.cat((h, -h), dim=1)))
+    mask = (torch.stack((h, -h), dim=1) < 0).to(
+        device=book.device, dtype=torch.uint8
+    ) * 128
+    actual = book[1::2].transpose(1, 2)
+    ev.check(torch.equal(mask, actual), "Changed Walsh signs")
+    mirrored = grid[::2].clone()
+    mirrored[:, :, 1] ^= 128
+    ev.check(torch.equal(mirrored, grid[1::2]), "Expected exact BF16 mirrors")
+
+
+def complete(panel, raw, encoded, *, walsh=False):
     """Compare every symbol and tag, after undoing the tile permutation."""
     n, m, k = encoded.validate()
     words = encoded.low
@@ -46,10 +61,12 @@ def complete(panel, raw, encoded):
         else:
             grid = panel
         book = encoded.table.view(torch.uint8).view(16, 2, 8).transpose(1, 2)
-        ev.check(
-            torch.equal(book, grid.view(torch.uint8).view(16, 8, 2)),
-            "Different decoder table",
-        )
+        grid = grid.view(torch.uint8).view(16, 8, 2)
+        if walsh:
+            ev.check(encoded.walsh, "Wrong decoder family")
+            walsh_table(book, grid)
+        else:
+            ev.check(torch.equal(book, grid), "Different decoder table")
     width = k // 32
     rows = m // 16
     step = 4
@@ -98,9 +115,10 @@ def selected(raw, i, op, m):
     return raw[expert, row].cpu().view(torch.uint8).numpy().tobytes()
 
 
-def prepare(root, mod, fit, bits, d, *, compact_only=False, pairs=None):
+def prepare(root, mod, fit, bits, d, *, compact_only=False, pairs=None, walsh=False):
+    ev.check(not walsh or pairs is None, "Choose a single table family")
     if pairs is None:
-        enc = signed(mod, fit, bits)
+        enc = signed(mod, fit, bits, walsh=walsh)
         levels = enc.levels
         sample = fit["words"][str(bits)]
     else:
@@ -141,7 +159,7 @@ def prepare(root, mod, fit, bits, d, *, compact_only=False, pairs=None):
                 start = r.clock()
                 w = enc.pack(raw, padded=tag.startswith("wide"))
                 elapsed = r.clock() - start
-                complete(levels, raw, w)
+                complete(levels, raw, w, walsh=walsh)
                 record["stores"][tag] = {
                     "ns": elapsed,
                     "bytes": w.low.nbytes,
@@ -161,13 +179,15 @@ def prepare(root, mod, fit, bits, d, *, compact_only=False, pairs=None):
     return {k: list(zip(v[::2], v[1::2], strict=True)) for k, v in bank.items()}
 
 
-def setup(args, spec, bits, *, refs=None):
+def setup(args, spec, bits, *, refs=None, extra_sources=()):
     if refs is None:
         refs = check.references(args.inputs, True)
     _, base_panel, _, sha, fit, _ = refs
     path = args.private / "channel4.safetensors"
     ev.check(study.file_hash(path) == sha, "Wrong base checkpoint")
-    d = r.environment([retrieval_check.source(n) for n in sorted(spec.SOURCES)])
+    d = r.environment(
+        [retrieval_check.source(n) for n in sorted(spec.SOURCES.union(extra_sources))]
+    )
     d.update(
         source=sha,
         panel=base_panel["verified"],

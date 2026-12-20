@@ -56,6 +56,52 @@ class PairModel(unittest.TestCase):
             self.assertEqual(len(check.calls(tag, grouped=False)), 80)
         self.assertRaises(ValueError, check.size, "packed4")
 
+    def test_table_family(self):
+        self.assertRaises(ValueError, check.extra, "unknown")
+        for b in (2, 3):
+            tagged = {"sets": {f"same{b}": 123, f"walsh{b}": 456}}
+            self.assertEqual(check.item(tagged, b, "same"), 123)
+            self.assertEqual(check.item(tagged, b, "walsh"), 456)
+            for family in ("walsh", "same"):
+                d = runs(b)
+                d["scheme"] = family
+                for x in d["passes"]:
+                    tag = x["mode"]
+                    x["bytes"] = check.lane.size(tag)
+                    prefix = (
+                        ("lane" if family == "same" else "walsh")
+                        + str(5 * check.lane.width(tag))
+                        + "_"
+                    )
+                    x["decode"] = check.prompt.stamp(
+                        [prefix + "up", prefix + "down"] * 40
+                    )
+                    x["prefill"] = dict.fromkeys(
+                        check.ev.CASES,
+                        check.prompt.stamp(
+                            ["lane_jobs", prefix + "batch_up", prefix + "batch_down"]
+                            * 40
+                        ),
+                    )
+                with (
+                    patch.object(check.ev, "trace"),
+                    patch.object(check.lane.base, "timing"),
+                ):
+                    self.assertEqual(len(check.examine(d, b, scheme=family)), 450)
+                    self.assertRaises(ValueError, check.examine, d, b)
+                    for key, bad in [
+                        ("bytes", check.size("wide2")),
+                        ("decode", [80, "00"]),
+                        ("prefill", {}),
+                    ]:
+                        copy = deepcopy(d)
+                        copy["passes"][1][key] = bad
+                        self.assertRaises(
+                            ValueError, check.examine, copy, b, scheme=family
+                        )
+                    d["scheme"] = "same" if family == "walsh" else "walsh"
+                    self.assertRaises(ValueError, check.examine, d, b, scheme=family)
+
     def test_passes(self):
         with patch.object(check.ev, "trace"), patch.object(check.lane.base, "timing"):
             for bits in (2, 3):
