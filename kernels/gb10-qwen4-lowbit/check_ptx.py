@@ -219,7 +219,7 @@ EXPECTED = {
         **{
             f"sign128_31_fix{cap}{tail}_{side}": 6
             for cap in (320, 2048)
-            for tail in ("", "_batch")
+            for tail in ("", "_batch", "_token")
             for side in ("up", "down")
         },
         **{
@@ -510,7 +510,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|sign128_31_fix(?:320|2048)(?:_batch)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1462,20 +1462,24 @@ def sign128_ptx(text):
 
 
 def exceptions_ptx(text):
-    """One BF16 side vector or one table lookup per eight values, same MMA order."""
+    """Preserve MMA order while switching to eight panels for aligned tokens."""
     for cap in (320, 2048):
-        for tail in ("", "_batch"):
+        for tail in ("", "_batch", "_token"):
             for side in ("up", "down"):
                 name = f"sign128_31_fix{cap}{tail}_{side}"
                 match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
                 check(match is not None, f"Missing {name}")
                 body = match.group(0)
+                one = tail == "_token"
+                n = 32 if one else 16
+                predicated = one and (cap == 2048 or side == "down")
                 check(
                     body.count("mma.sync")
-                    == body.count("ld.global.v4.u32")
                     == body.count("ld.shared.v4.u32")
                     == body.count("ld.shared.v2.u32")
-                    == 16
+                    == n
+                    and body.count("ld.global.v4.u32") == n + (2 if one else 0)
+                    and body.count("@take ld.global.v4.u32") == (n if predicated else 0)
                     and body.count("bar.sync") == 1
                     and ".local " not in body
                     and ".ftz" not in body,

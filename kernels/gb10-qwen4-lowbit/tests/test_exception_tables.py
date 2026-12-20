@@ -146,8 +146,31 @@ def test_exception_routes(gb10, limit, same):
                     for r, z in zip(ids, vectors.split(8), strict=True)
                 ]
             )
-            with mod.lanes.single_route_tables():
+            op_name = op._format()
+            suffix = "_up" if k == 2048 else "_down"
+            # An eight-byte aligned slice is valid for the general kernel.
+            # The token kernel requires two 128-bit loads of its table row.
+            view = torch.empty(514, device=x.device, dtype=torch.int32)[2:]
+            view.copy_(op.table)
+            assert view.data_ptr() % 16 == 8
+            with mod.lanes.single_route_tables(), mod.lanes.front.observe() as events:
                 same(expert.view().project(data, ids), target)
+                same(replace(op, table=view).project(data, ids), target)
+            name = op_name + ("_token" if n == 1 else "") + suffix
+            assert events == [name, op_name + suffix]
+            with (
+                mod.lanes.single_route_tables(down_only=True),
+                mod.lanes.front.observe() as events,
+            ):
+                same(expert.view().project(data, ids), target)
+            assert events == [name if k == 512 else op_name + suffix]
+            if n == 1:
+                with mod.lanes.single_route_tables():
+                    invalid = torch.tensor(
+                        [[-1, 3, 256, 2**31, 2**32, -(2**63), 2**48, 4]],
+                        device=ids.device,
+                    )
+                    assert not op.project(data, invalid).view(torch.int16).any()
             with pytest.raises(ValueError):
                 op.project(data, ids, stream=True)
     act = torch.nn.functional.silu

@@ -13,7 +13,10 @@ import weight_repair_check as screen
 
 ROOT = ev.OUT.parent / "repair-model"
 LIMITS = (320, 2048)
-ORDER = {"literal": ("literal",), "table": ("control", "patched", "patched", "control")}
+ORDER = {
+    "literal": ("literal",),
+    "table": ("control", "general", "patched", "patched", "general", "control"),
+}
 EXTRA = base.extra("cross128") | {
     "repair_model_run.py",
     "repair_model_check.py",
@@ -50,10 +53,11 @@ def projection(row, limit):
             for k, v in ev.CASES.items()
         }
     else:
-        ev.check(name in ("patched", "control"), "Unexpected route")
-        if name == "patched":
+        ev.check(name in ("general", "patched", "control"), "Unexpected route")
+        if name in ("general", "patched"):
             root = f"sign128_31_fix{limit}"
-            single = [root + "_up", root + "_down"] * 40
+            token = root + ("_token" if name == "patched" else "")
+            single = [token + "_up", token + "_down"] * 40
             multi = ["lane_jobs", root + "_batch_up", root + "_batch_down"] * 40
         else:
             single = base.calls(
@@ -198,7 +202,8 @@ def audit(d, inputs, *, git):
         ev.check(
             entry["bytes"] == (BYTES if name == "control" else stats["live"])
             and traces.keys() == ev.CASES.keys()
-            and traces == seen.setdefault(name, traces)
+            and traces
+            == seen.setdefault("patched" if name == "general" else name, traces)
             and len(entry["runs"]) == 2 * base.prompt.REPS,
             "Changed run",
         )
@@ -206,7 +211,7 @@ def audit(d, inputs, *, git):
             ev.trace(t, k)
         for j in range(0, len(entry["runs"]), 2):
             base.lane.base.timing(entry["runs"][j : j + 2], traces)
-        if name != "control" and proof is None:
+        if name in ("literal", "patched") and proof is None:
             ev.check(
                 base.lane.base.prefix.positive(entry["validation_ns"]),
                 "Missing validation",
@@ -282,7 +287,7 @@ def summary(folder, inputs, *, git):
             builds.add(ev.fingerprint([record["build"], record["sources"]]))
         checked = audit(d, refs, git=git)
         independent = audit(ref, refs, git=git)
-        a = d["passes"][1]
+        a = d["passes"][2]
         b = ref["passes"][0]
         ev.check(
             all(
@@ -310,6 +315,9 @@ def summary(folder, inputs, *, git):
                 "rates": base.prompt.metrics(b["runs"]),
             },
             "size": storage(limit),
+            "dispatch": base.prompt.summary(
+                d, stream=True, arms_order=("general", "patched")
+            ),
             "contrasts": base.panel.contrasts(prior, after, controls=tuple(prior)),
             **base.prompt.summary(d, stream=True, arms_order=("control", "patched")),
         }

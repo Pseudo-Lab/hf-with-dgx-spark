@@ -318,7 +318,6 @@ class Projection:
         single = (
             self.sign128
             and not self.padded
-            and not self.exceptions
             and size == 1
             and not stream
             and k in _SINGLE_ROUTE.get()
@@ -331,7 +330,9 @@ class Projection:
         warps = 4 if k == 2048 else 8
         if stream:
             warps = 16 if self.bits == 2 else (2 if k == 2048 else 4)
-        if single:
+        if single and self.exceptions:
+            warps = 8
+        elif single:
             warps = (
                 (8 if k == 2048 else 16) if self.bits == 2 else (4 if k == 2048 else 8)
             )

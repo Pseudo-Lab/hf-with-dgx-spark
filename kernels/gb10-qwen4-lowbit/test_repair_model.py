@@ -33,11 +33,18 @@ class Repairs(unittest.TestCase):
             start = f"sign128_31_fix{n}_"
             prompt = ["lane_jobs", start + "batch_up", start + "batch_down"] * 40
             row = {
-                "mode": "patched",
+                "mode": "general",
                 "decode": stamp([start + "up", start + "down"] * 40),
                 "prefill": {k: stamp(prompt) for k in ev.CASES},
             }
             c.projection(row, n)
+            tuned = {**row, "mode": "patched"}
+            with self.assertRaises(ValueError):
+                c.projection(tuned, n)
+            tuned["decode"] = stamp([start + "token_up", start + "token_down"] * 40)
+            c.projection(tuned, n)
+            with self.assertRaises(ValueError):
+                c.projection({**tuned, "mode": "general"}, n)
             with self.assertRaises(ValueError):
                 c.projection(row, 320 if n != 320 else 2048)
 

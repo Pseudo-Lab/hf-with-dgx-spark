@@ -317,7 +317,7 @@ def measure(api, worker, tok, work, cases, mode, capture, width, passes, limit):
     before = next((v for v in passes if v["mode"] == mode), None)
     if before:
         study.equal(entry["traces"], before["traces"], "Changed replay")
-    if not before and mode != "control":
+    if not before and mode in ("patched", "literal"):
         start = r.clock()
         answers = []
         for j in range(0, 450, 25):
@@ -386,11 +386,16 @@ def run(a):
         activation = (
             independent_experts(api, model)
             if mode == "literal"
-            else nested.activate(model, banks[mode], grouped=True)
+            else nested.activate(
+                model, banks["patched" if mode == "general" else mode], grouped=True
+            )
         )
         with (
             activation,
-            nested.lane_tables.single_route_tables(down_only=True),
+            nested.lane_tables.single_route_tables(
+                enabled=mode != "general",
+                down_only=mode == "control",
+            ),
             api.front.observe(graph_only=True) as launches,
             api.decoder(
                 model,

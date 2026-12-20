@@ -172,7 +172,7 @@ unsafe fn words<const BITS: u32, const STREAM: bool>(
 // The host relocates any coincidental marker before packing. Malformed
 // words must still stay inside the selected expert's array.
 #[inline(always)]
-unsafe fn repaired<const LIMIT: u32, const LAYOUT: u32>(
+unsafe fn repaired<const LIMIT: u32, const LAYOUT: u32, const K: u32>(
     word: u32,
     tags: u32,
     sm: u32,
@@ -180,6 +180,31 @@ unsafe fn repaired<const LIMIT: u32, const LAYOUT: u32>(
     pairs: u32,
     expert: u32,
 ) -> [u32; 4] {
+    if LIMIT != 0 && LAYOUT == 1 {
+        // Choose a valid address even for ordinary selectors. A cleared
+        // predicate never issues the global load. Using the same two table
+        // reads for every lane avoids branching around them on rare hits.
+        let cap = if LIMIT == 320 { 4 } else { 32 };
+        let idx = if LIMIT == 320 {
+            ((tags & 127) * 4 + (word & 3)).min(319)
+        } else {
+            (tags & 127) * 16 + (word & 7) + ((word >> 1) & 8)
+        };
+        let ptr = low.add(((pairs / 8) * 31 + (expert * LIMIT + idx) * 4) as usize);
+        let [mut a, mut b, mut c, mut d] = sign_words::decode::<LAYOUT>(word, tags, sm);
+        if LIMIT == 320 && K == 2048 {
+            // The rarer gate/up markers do better with the compiler's select.
+            if word < cap {
+                return vector(ptr, 0);
+            }
+        } else {
+            asm!("{{ .reg .pred take; setp.lt.u32 take,{w},{cap};",
+                "@take ld.global.v4.u32 {{{a},{b},{c},{d}}},[{ptr}]; }}",
+                a=inout(reg32)a,b=inout(reg32)b,c=inout(reg32)c,d=inout(reg32)d,
+                w=in(reg32)word,cap=in(reg32)cap,ptr=in(reg64)ptr,options(readonly,nostack));
+        }
+        return [a, b, c, d];
+    }
     if LIMIT != 0 && word < (if LIMIT == 320 { 4 } else { 32 }) {
         let i = if LIMIT == 320 {
             ((tags & 127) * 4 + word).min(319)
@@ -274,7 +299,11 @@ unsafe fn apply<
     // for a long lifetime and unroll all eight panels on the down path.
     // Verifier panels have more independent work per job. Limit the
     // unrolling to two K64 tiles to keep multiple jobs in flight.
-    let step = if LAYOUT != 0 {
+    let step = if LAYOUT == 1 && LIMIT != 0 {
+        // Eight independent K64 panels. Split the levels and signs in
+        // shared memory for these aligned single-route projections.
+        8
+    } else if LAYOUT != 0 {
         // Keep four panels live for gate/up. Unroll the shorter down axis.
         if K == 2048 {
             4
@@ -311,7 +340,7 @@ unsafe fn apply<
                     ($k:literal) => {{
                         let (a, b) = if const { matches!(BITS, 23 | 31 | 32) } {
                             (
-                                repaired::<LIMIT, LAYOUT>(
+                                repaired::<LIMIT, LAYOUT, K>(
                                     raw[$k],
                                     tags >> (7 * $k),
                                     shared,
@@ -319,7 +348,7 @@ unsafe fn apply<
                                     pair_count,
                                     e,
                                 ),
-                                repaired::<LIMIT, LAYOUT>(
+                                repaired::<LIMIT, LAYOUT, K>(
                                     raw[$k + 1],
                                     tags >> (7 * ($k + 1)),
                                     shared,
@@ -441,6 +470,61 @@ macro_rules! entry {
         }
     };
 }
+
+// Token dispatch requires 16-byte-aligned sign tables, eight warps,
+// direct int64 routes, plus the same bounded records as the batch path.
+entry!(
+    sign128_31_fix320_token_up,
+    2048,
+    1024,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false,
+    1,
+    320
+);
+entry!(
+    sign128_31_fix320_token_down,
+    512,
+    2048,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false,
+    1,
+    320
+);
+entry!(
+    sign128_31_fix2048_token_up,
+    2048,
+    1024,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false,
+    1,
+    2048
+);
+entry!(
+    sign128_31_fix2048_token_down,
+    512,
+    2048,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false,
+    1,
+    2048
+);
 
 // Both formats use the canonical 31-bit planes plus a bounded array
 // of eight BF16 values per marker. Both retain the same MMA order.
