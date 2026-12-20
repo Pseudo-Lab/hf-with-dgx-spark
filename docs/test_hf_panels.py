@@ -1,4 +1,4 @@
-"""Offline tests for the three-way DeltaNet comparison."""
+"""Offline tests for the DeltaNet, projection and grouped QSA comparisons."""
 
 import unittest
 from copy import deepcopy
@@ -126,6 +126,66 @@ class TestPanels(unittest.TestCase):
             row[path[-1]] = bad
             with self.subTest(path=path):
                 self.assertRaises(ValueError, b.variants, d, True)
+
+    def test_grouped_arms(self):
+        self.assertRaises(ValueError, b.phases, True, True)
+        self.assertEqual(
+            b.options(False, True),
+            ("--grouped-query-prefill", "--prompt-heads", "--delta-panels"),
+        )
+        rows = []
+        for i in b.INDICES:
+            d = worker(i)
+            d["qsa"] = d.pop("decay")
+            d["probes"] = [
+                {"tokens": n, "ns": 3301}
+                for n in dict.fromkeys(
+                    b.pf.LENGTHS[k] for k in b.pf.order(i) if b.pf.LENGTHS[k] > 6144
+                )
+            ]
+            order = b.policies(i, grouped=True)
+            self.assertEqual(order, b.policies(7 - i, grouped=True)[::-1])
+            for row, label in zip(d["qsa"], order, strict=True):
+                calls = b.launches(i, label)
+                row.update(policy=label, launches=calls)
+                n = 27 if i in (0, 7) else 26
+                self.assertEqual(
+                    calls["attend_sparse" if label == "sparse" else "attend_grouped"],
+                    n * 10,
+                )
+                self.assertEqual(calls["prompt_mix32"], n * 81)
+                self.assertEqual(
+                    calls.get("prompt_heads", 0),
+                    (n - 5) * 80 if label == "combined" else 0,
+                )
+                self.assertEqual(
+                    calls[
+                        "fused_delta_panels"
+                        if label == "combined"
+                        else "fused_delta_prepare"
+                    ],
+                    (n + 10) * 30,
+                )
+            rows.append(d)
+        for group in b.aggregate(rows, grouped=True).values():
+            self.assertEqual(group["cases"]["cut"]["grouped"]["median_ms"], 7e-6)
+            self.assertEqual(group["suite"]["combined"]["answer_tokens"], 24)
+        for path, bad in [
+            ((1, "policy"), "combined"),
+            ((2, "launches", "attend_grouped"), 269),
+            ((0, "launches", "attend_sparse"), True),
+            ((1, "launches", "fused_delta_panels"), 1110),
+            ((2, "launches", "heads_probes"), 0),
+            ((2, "proof"), "x"),
+            ((1, "complete", 1, "cache"), "x"),
+        ]:
+            d = deepcopy(rows[0])
+            entry = d["qsa"]
+            for key in path[:-1]:
+                entry = entry[key]
+            entry[path[-1]] = bad
+            with self.subTest(path=path):
+                self.assertRaises(ValueError, b.variants, d, False, True)
 
     def test_stats(self):
         rows = list(map(worker, b.INDICES))
