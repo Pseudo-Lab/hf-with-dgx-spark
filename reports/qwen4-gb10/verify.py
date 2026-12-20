@@ -39,6 +39,8 @@ CHECKS = (
         DATA / "hf-release-repeat.json",
     ),
     (BASE.parent / "docs", "test_hf_release.py", None),
+    (BASE.parent / "docs", "check_hf_consistency.py", "--git", "--check-doc"),
+    (BASE.parent / "docs", "test_hf_consistency.py", None),
     (BASE.parent / "docs", "test_replay_hf_release.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git"),
     (BASE.parent / "docs", "test_hf_wide.py", None),
