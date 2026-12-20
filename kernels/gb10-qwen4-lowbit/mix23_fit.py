@@ -13,7 +13,7 @@ import mix23_check as check
 import walsh_grid
 
 
-def measure(root, shards, exe, book, threads, i, op):
+def measure(root, shards, exe, book, threads, i, op, *, schemes=check.SCHEMES):
     side, m, k = check.GEOMETRY[op]
     key = f"model.language_model.layers.{i}.mlp.experts.{side}"
     name = shards[key]
@@ -47,7 +47,7 @@ def measure(root, shards, exe, book, threads, i, op):
         "energy": energy,
         "candidates": {
             family: {"loss": error, "words": digest}
-            for family, error, digest in zip(check.SCHEMES, loss, hashes, strict=True)
+            for family, error, digest in zip(schemes, loss, hashes, strict=True)
         },
     }
 

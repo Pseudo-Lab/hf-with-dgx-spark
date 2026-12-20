@@ -1,10 +1,20 @@
-//! Full, weight-only CPU audit of three CUDA tables. Each invocation
+//! Full, weight-only CPU audit of fixed CUDA tables. Each invocation
 //! consumes one projection in expert order. Keep only errors and digests.
 use std::io::{self, Read, Write};
 use std::process::{Command, Stdio};
 
+// The optional radix study evaluates the 64, 76, 84 and 90 active
+// candidates in one streaming pass. Each bank starts at a multiple of
+// sixteen, so the original per-position Walsh signs stay unchanged.
+#[cfg(radix)]
+const BANKS: [(usize, usize); 4] = [(0, 64), (64, 76), (144, 84), (240, 90)];
+#[cfg(radix)]
+const N: usize = 336;
+#[cfg(not(radix))]
+const BANKS: [(usize, usize); 3] = [(0, 16), (16, 16), (32, 128)];
+#[cfg(not(radix))]
 const N: usize = 160;
-const START: [usize; 3] = [0, 16, 32];
+const B: usize = BANKS.len();
 const BLOCK: usize = 1024 * 1024;
 
 struct Dict {
@@ -14,7 +24,7 @@ struct Dict {
 }
 
 fn row(t: usize, j: usize) -> usize {
-    if t < 16 {
+    if !cfg!(radix) && t < 16 {
         t
     } else {
         t ^ ((((t >> 1) & j).count_ones() as usize) & 1)
@@ -70,7 +80,7 @@ impl Dict {
     }
 
     #[inline(always)]
-    fn encoding(&self, values: [usize; 8], stats: &mut Stats) -> [u32; 3] {
+    fn encoding(&self, values: [usize; 8], stats: &mut Stats) -> [u32; B] {
         let rows: [&[f32; N]; 8] = std::array::from_fn(|j| &self.error[(j << 16) + values[j]]);
         let mut bits = [0u32; N];
         for (k, dst) in bits.iter_mut().enumerate() {
@@ -86,14 +96,13 @@ impl Dict {
         }
         // Nonnegative squared error sums have the same floating and unsigned
         // ordering. Select the first table and symbol on every tie.
-        let mut words = [0; 3];
+        let mut words = [0; B];
         for (j, q) in values.into_iter().enumerate() {
             let x = f64::from(as_float(q as u16));
             stats.energy[j] += x * x;
         }
-        for b in 0..3 {
-            let start = START[b];
-            let end = if b == 2 { N } else { start + 16 };
+        for (b, (start, width)) in BANKS.into_iter().enumerate() {
+            let end = start + width;
             let scores = &bits[start..end];
             let low = *scores.iter().min().unwrap();
             let table = scores.iter().position(|&v| v == low).unwrap();
@@ -134,11 +143,11 @@ impl Dict {
 #[derive(Default)]
 struct Stats {
     energy: [f64; 8],
-    loss: [[f64; 8]; 3],
+    loss: [[f64; 8]; B],
 }
 struct Record {
     stats: Stats,
-    streams: [Vec<u8>; 3],
+    streams: [Vec<u8>; B],
 }
 
 fn main() -> io::Result<()> {
@@ -148,7 +157,7 @@ fn main() -> io::Result<()> {
     let threads = args[3].parse::<usize>().unwrap();
     assert!((1..=1024).contains(&blocks) && (1..=16).contains(&threads));
     let dict = Dict::read(&args[1]);
-    let mut hashes: Vec<_> = (0..4)
+    let mut hashes: Vec<_> = (0..=B)
         .map(|_| {
             Command::new("sha256sum")
                 .stdin(Stdio::piped())
@@ -159,7 +168,7 @@ fn main() -> io::Result<()> {
         .collect();
     let mut raw = vec![0u8; threads * 8 * BLOCK];
     let mut energy = 0f64;
-    let mut loss = [0f64; 3];
+    let mut loss = [0f64; B];
     let mut input = io::stdin().lock();
     for first in (0..blocks).step_by(8 * threads) {
         let n = (blocks - first).min(threads * 8) * BLOCK;
@@ -183,7 +192,11 @@ fn main() -> io::Result<()> {
             }
         }
     }
-    println!("{energy} {} {} {}", loss[0], loss[1], loss[2]);
+    print!("{energy}");
+    for score in loss {
+        print!(" {score}");
+    }
+    println!();
     for mut hash in hashes {
         drop(hash.stdin.take());
         let value = hash.wait_with_output()?;
