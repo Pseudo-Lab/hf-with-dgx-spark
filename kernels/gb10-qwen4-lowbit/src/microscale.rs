@@ -270,7 +270,7 @@ unsafe fn apply<
         }
         return;
     }
-    let shared = if const { matches!(BITS, 23 | 31 | 32) } {
+    let shared = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
         sign_words::stage::<LAYOUT>(book)
     } else if PAIRS {
         pair_words::load::<BITS>(book)
@@ -326,7 +326,7 @@ unsafe fn apply<
                 // One u64 per lane in the coarse plane. The refinement
                 // reader indexes u32s, so skip both halves of every pair.
                 let pair_count = cap as u32 * (M * (K / 32));
-                let (raw, tags) = if const { matches!(BITS, 23 | 31 | 32) } {
+                let (raw, tags) = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
                     sign_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
                 } else if PAIRS {
                     (pair_words::fetch::<BITS>(low, ptr, pair_count), 0)
@@ -338,7 +338,7 @@ unsafe fn apply<
                 let base = lane & 28;
                 macro_rules! advance {
                     ($k:literal) => {{
-                        let (a, b) = if const { matches!(BITS, 23 | 31 | 32) } {
+                        let (a, b) = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
                             (
                                 repaired::<LIMIT, LAYOUT, K>(
                                     raw[$k],
@@ -631,6 +631,68 @@ entry!(
     false,
     0,
     2048
+);
+
+// 84 selects the bounded five-digit tag layout (not a bit count).
+// Integer expand precedes the same eight BF16 products as sign128_23.
+// Only the token path reads an aligned table with at least four warps.
+entry!(
+    radix84_token_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    1
+);
+entry!(
+    radix84_token_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    2
+);
+entry!(radix84_up, 2048, 1024, 84, false, false, false, false, false);
+entry!(
+    radix84_down,
+    512,
+    2048,
+    84,
+    false,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    radix84_batch_up,
+    2048,
+    1024,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    radix84_batch_down,
+    512,
+    2048,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false
 );
 
 // One prompt row, eight int64 routes, aligned book, 4..16 warps.

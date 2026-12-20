@@ -218,6 +218,12 @@ EXPECTED = {
         "sign_assign": 3,
         "sign_walsh_assign": 3,
         "sign_pack": 3,
+        "radix84_pack": 3,
+        **{
+            f"radix84{tail}_{side}": 6
+            for tail in ("", "_batch", "_token")
+            for side in ("up", "down")
+        },
         **{
             f"sign128_31_fix{cap}{tail}_{side}": 6
             for cap in (320, 2048)
@@ -516,7 +522,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|radix84(?:_batch|_token)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -524,7 +530,7 @@ def signatures(text):
                 or (name in ("p4_encode", "p4_lookup", "lane_jobs") and i == 3)
                 or (
                     (
-                        name in ("lane_pack", "pair_pack", "sign_pack")
+                        name in ("lane_pack", "pair_pack", "sign_pack", "radix84_pack")
                         or re.fullmatch("prefix_tile[234]", name)
                     )
                     and i == 2
@@ -1463,6 +1469,29 @@ def prompt_mix_ptx(text):
         )
 
 
+def radix84_ptx(text):
+    """Pin vector packet reads and the exact shared decoder for each entry."""
+    check("switch_$_table_$_radix84" not in text, "Unexpected global digit table")
+    for suffix in ("", "_batch", "_token"):
+        for side in ("up", "down"):
+            name = f"radix84{suffix}_{side}"
+            match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+            check(match is not None, f"Missing {name}")
+            body = match.group(0)
+            token = suffix == "_token"
+            fused = token and side == "down"
+            mm = 32 if fused else 16
+            check(
+                body.count("ld.global.v4.u32") == mm // 4 + 2 * int(token and not fused)
+                and body.count("ld.shared.v2.u32") == (0 if fused else mm)
+                and body.count("ld.shared.v4.u32") == body.count("mma.sync") == mm
+                and body.count("prmt.b32") == 8 * mm
+                and body.count("bar.sync") == 1
+                and all(w not in body for w in ("div.", "rem.", ".local ", ".ftz")),
+                f"Unexpected packet reads or MMA sequence for {name}",
+            )
+
+
 def sign128_ptx(text):
     for bits in (23, 31, 32):
         for tail in ("", "_batch", "_stream", "_vector", "_token"):
@@ -2012,6 +2041,7 @@ def run(names, *, build=False, compile_again=False):
             lane_stream_ptx(ptx.read_text())
             walsh_ptx(ptx.read_text())
             sign128_ptx(ptx.read_text())
+            radix84_ptx(ptx.read_text())
             exceptions_ptx(ptx.read_text())
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())
